@@ -167,18 +167,21 @@ function toSheet(css: string | CSSStyleSheet): CSSStyleSheet {
   return sheet;
 }
 
-// Only for the error message: a type error names the type it wanted, so `Why` is in it.
-// Every `this` fits, so nothing else is an error.
-type Taken<Why extends string> = Reason<Why> | null | undefined | void;
-// eslint-disable-next-line @typescript-eslint/no-empty-object-type, @typescript-eslint/no-unused-vars
-interface Reason<Why extends string> {}
-
+// The sentence is there for the error message: a type error prints the type it wanted.
+// Every `this` fits the rest, so nothing else is an error. Written out, without a name of
+// its own: TypeScript copies it into the declarations of an exported mixin.
 // Before the class: TypeScript reports the first member that differs.
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
 interface JodsElementBase {
   /** Takes the element out of the page. jods calls it too. */
   remove(
-    this: Taken<"HTMLElement has a method remove(), and jods calls it. Use another name, such as removeItem().">
+    this:
+      | "HTMLElement has a method remove(), and jods calls it. Use another name, such as removeItem()."
+      // eslint-disable-next-line @typescript-eslint/no-empty-object-type
+      | {}
+      | null
+      | undefined
+      | void
   ): void;
 }
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging

@@ -17,6 +17,7 @@ function check(text: string): string[] {
   const options: ts.CompilerOptions = {
     strict: true,
     noEmit: true,
+    declaration: true,
     skipLibCheck: true,
     target: ts.ScriptTarget.ESNext,
     module: ts.ModuleKind.ESNext,
@@ -29,8 +30,8 @@ function check(text: string): string[] {
   host.getSourceFile = (name, ...rest) =>
     name === file ? ts.createSourceFile(name, text, ts.ScriptTarget.ESNext, true) : getSourceFile(name, ...rest);
   const program = ts.createProgram([file], options, host);
-  return program
-    .getSemanticDiagnostics(program.getSourceFile(file))
+  const source = program.getSourceFile(file);
+  return [...program.getSemanticDiagnostics(source), ...program.getDeclarationDiagnostics(source)]
     .map((d) => ts.flattenDiagnosticMessageText(d.messageText, "\n"));
 }
 
@@ -65,6 +66,13 @@ document.querySelector<App>("remove-app")?.remove();
 element.append(node);`;
   for (const members of allowed) expect(errors(members, uses), members).toEqual([]);
   expect(errors("remove(this: App) { this.click(); }", "app.remove();")).toEqual([]);
+}, 60_000);
+
+it("can be written into the declarations of a library", () => {
+  expect(errors("", `
+export const mixin = <B extends new (...args: any[]) => JodsElement>(Base: B) => class extends Base { extra = 1; };
+export const Card = class extends JodsElement { size = 1; };
+export const { remove } = app;`)).toEqual([]);
 }, 60_000);
 
 it("is still the method of the browser", () => {

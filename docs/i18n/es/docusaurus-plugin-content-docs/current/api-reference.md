@@ -405,7 +405,7 @@ Desde la versión 4.6, `jods`, `jods/element` y `jods/persist/local` avisan en l
 | --- | --- |
 | `store([1, 2])`, `store(() => ({ ... }))`, `store("x")` | Pasa un objeto con claves: `store({ items: [...] })` |
 | `total.value` en un `computed()` | `total()`, o `store.total` |
-| `view.rows` en `const view = computed(() => ({ rows }))`, que es undefined | `view().rows`, o `store.view.rows` |
+| `view.rows` en `const view = computed(() => ({ rows }))`, que es undefined (desde la 4.9.1) | `view().rows`, o `store.view.rows` |
 | `onUpdate(s.items, ...)` | Pasa el store completo |
 | `persist("todos", s)` de `jods/persist/local`, que lanza un error | `persist(s, "todos")` |
 | `persist(localStorage, [a, b])`, cuando los dos stores tienen una clave con valores distintos (desde la 4.9) | Otro nombre para la clave en un store, o un `persist()` para cada store, con su propia `key` |

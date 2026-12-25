@@ -87,6 +87,9 @@ describe("computed() and onUpdate()", () => {
   it("computed(value)", () => {
     dev.computed(3 as any);
     expect(jodsHints()).toEqual([expect.stringContaining("computed() needs a function, but got number")]);
+    // As before the hint: no error
+    const total: any = dev.computed("x" as any);
+    expect([Object.keys(dev.store({ total })), JSON.stringify({ total }), total.rows]).toEqual([["total"], "{}", undefined]);
   });
 
   it("onUpdate() with swapped arguments, or a part of a store", () => {
