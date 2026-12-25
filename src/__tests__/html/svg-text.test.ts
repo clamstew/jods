@@ -4,7 +4,7 @@ import { JodsElement } from "../../element";
 import { html } from "../../html";
 
 let n = 0;
-const draw = (render: () => unknown) => {
+const draw = (render: () => ReturnType<typeof html>) => {
   const tag = `svg-text-${n++}`;
   customElements.define(tag, class extends JodsElement {
     render() {
@@ -13,7 +13,7 @@ const draw = (render: () => unknown) => {
   });
   const el = document.createElement(tag);
   document.body.append(el);
-  return (selector: string) => [...(el.shadowRoot || el).querySelectorAll(selector)].map((x) => x.textContent);
+  return (selector: string) => Array.from((el.shadowRoot || el).querySelectorAll(selector), (x) => x.textContent);
 };
 
 it("a title and a style in an svg can hold a value", async () => {

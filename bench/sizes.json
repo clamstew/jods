@@ -1,6 +1,6 @@
 {
   "measured": "2026-12-25",
-  "version": "4.9.1",
+  "version": "4.10.0",
   "store": 4481,
   "adds": {
     "computed": 391,
@@ -13,6 +13,7 @@
     "jods/remix": 3591,
     "jods/element": 1787,
     "jods/html": 2990,
+    "jods/html/hydrate": 4168,
     "jods/h": 289,
     "jods/list": 396,
     "jods/persist/local": 1019,
@@ -51,6 +52,7 @@
     "jods/react-router": 13013,
     "jods/h": 424,
     "jods/html": 3210,
+    "jods/html/hydrate": 4402,
     "jods/list": 554,
     "jods/batch": 1700,
     "jods/i18n": 624,

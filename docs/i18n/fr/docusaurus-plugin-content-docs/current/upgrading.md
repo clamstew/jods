@@ -65,6 +65,9 @@ Ces petits changements peuvent compter si vous venez d'une 4.x plus ancienne :
 | 4.9 | Avec `jods/persist/local`, un enregistrement prend plus de temps quand un autre onglet vient de modifier la même liste. Lors d'une mesure : 11 ms au lieu de 1,3 avec 1 000 éléments, et 150 ms au lieu de 13 avec 10 000. |
 | 4.9 | Avec `moduleResolution: node10`, importer un type depuis un fichier situé dans `dist`, comme `jods/dist/element/index`, ne fonctionne plus. Importez-le depuis `jods/element`. |
 | 4.9.1 | Un store enregistré avec `jods/persist/session` ou `jods/persist/indexeddb` reste en mémoire jusqu'à ce que vous appeliez la fonction que `persist()` retourne : environ 8 ko pour un petit store. Cela ne compte que si votre application crée beaucoup de stores de ce type. En TypeScript, deux cas rares ne compilent plus : une interface qui étend un élément et un autre type avec `remove(this: …)`, et un test de types qui compare aussi le `this` de `remove`. |
+| 4.10 | `aria-expanded=${false}` dans `jods/html` et `jods/h` écrit `aria-expanded="false"`, et `true` écrit `"true"`. Avant, `false` retirait l'attribut. Un CSS comme `[aria-expanded]` a maintenant besoin de la valeur : `[aria-expanded="true"]`. Cela vaut pour tous les attributs `aria-` : `aria-current=${here && "page"}` écrit maintenant aussi `"false"`. Pour le retirer, écrivez `here ? "page" : null`. |
+| 4.10 | Avec React, `usePersist()` indique `isLoading: true` sur le serveur aussi. Donc, avec `if (isLoading) return <p>Chargement…</p>`, le HTML du serveur est ce texte, et non vos valeurs de départ. |
+| 4.10 | `createCookieStorage` de `jods/remix` et `jods/react-router` enregistre chaque clé séparément, et le cookie commence maintenant par `jods-keys:`. Les anciens cookies sont toujours lus. Lisez avec la clé utilisée pour écrire. Votre propre code qui lit le cookie, et les serveurs encore en 4.9, ne comprennent pas la nouvelle forme. |
 
 **Mieux dans la 4.9, sans rien changer :**
 

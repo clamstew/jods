@@ -494,10 +494,10 @@ TodoList.define("todo-list");
     notes: ["Only with jods/h or plain jods/element. In jods/html, write key=${id} on the row instead."],
   },
   hydrate: {
-    subpath: "jods/element",
+    subpath: "jods/html/hydrate",
     code: `import { store } from "jods";
 import { JodsElement } from "jods/element";
-import { html } from "jods/html";
+import { html } from "jods/html/hydrate";
 
 const cart = store({ count: 0 });
 
@@ -511,7 +511,8 @@ class CartCount extends JodsElement {
 CartCount.define("cart-count");
 `,
     notes: [
-      "Keeps the server's HTML until the first change, then replaces it. Until then, @event handlers in the template do nothing; after it, focus is lost.",
+      "Opt-in SSR hydration: import html from jods/html/hydrate. Adopts matching server HTML on connect, attaches @event handlers, and patches those nodes in place so focus stays.",
+      "If the server HTML does not match the template, jods replaces it so the controls still work. Apps that do not hydrate keep jods/html (smaller default).",
       "Is the HTML already right? Leave this off, and change the existing elements in render().",
       'With <template shadowrootmode="open">, add static shadow = true.',
     ],
@@ -786,6 +787,7 @@ const ALIASES: Record<string, ExampleTopic> = {
   "static-props": "props",
   "static-styles": "styles",
   "static-hydrate": "hydrate",
+  "jods/html/hydrate": "hydrate",
 };
 
 export function getJodsExample(
