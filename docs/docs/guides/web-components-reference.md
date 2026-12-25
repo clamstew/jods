@@ -327,7 +327,7 @@ a.items = [...a.items, "x"]; // reactive replace
 
 Use **Shadow DOM** (`static shadow = true`) when you need zero-clash encapsulation for embeddable or portable widgets. Scoped styles stay inside. Prefer real `.css` files over inline `<style>` strings.
 
-`static styles` takes CSS text, a `CSSStyleSheet` (for example from `import sheet from "./x.css" with { type: "css" }`), or a list: `static styles = [baseStyles, counterStyles]`. Elements with the same text share one stylesheet. `@import` inside the text does not work, which is a rule of the browser. A subclass adds to the list with `static styles = [...Base.styles, more]`; in TypeScript, give the first list the type `(string | CSSStyleSheet)[]`. The browser drops these styles when you move an element into another document, such as an iframe.
+`static styles` takes CSS text, a `CSSStyleSheet` (for example from `import sheet from "./x.css" with { type: "css" }`), or a list: `static styles = [baseStyles, counterStyles]`. Elements with the same text share one stylesheet. `@import` inside the text does not work, which is a rule of the browser. A subclass adds to the styles of its base, a text or a list, with `static styles = [super.styles, more]`. Do not write `...super.styles`: that takes a text apart into letters. If the base has no styles, leave `super.styles` out, or none of the styles apply. In TypeScript, write `static styles: any = …` in the base. The browser drops these styles when you move an element into another document, such as an iframe.
 
 `true` means `{ mode: "open" }`. Pass a full `ShadowRootInit` for closed mode. An existing `shadowRoot` (declarative shadow DOM) is reused.
 
