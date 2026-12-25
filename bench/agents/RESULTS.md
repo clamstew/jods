@@ -341,7 +341,7 @@ Without the guide 20 failed tests in 4 apps, with it 4 in 4 apps.
 | Version | Task | Failed | Why |
 | --- | --- | ---: | --- |
 | jods-without | concert | 17 | `const timeline = computed(...)` outside of a store, then `timeline.rows` instead of `timeline().rows`. **The type check accepts that**, and the timetable is never drawn |
-| jods-without | repairs | 1 | Draws in `onUpdate()`, which runs after each single write. The first write puts the old rows back, just after they were removed |
+| jods-without | repairs | 1 | Draws in `onUpdate()`, which runs after each single write to something it has read. The first write puts the old rows back, just after they were removed |
 | jods-without | repairs | 1 | "Try again" is there, the message that loading failed is not |
 | jods-without | bikes | 1 | Leaving the price field draws the list again, so the click on a bike that ended the typing is lost. The second click works |
 | jods-with | camp | 1 | Waits for the next draw to set the focus. The message is there already, so nothing changes, and `subscribe()` is not called |
@@ -349,7 +349,7 @@ Without the guide 20 failed tests in 4 apps, with it 4 in 4 apps.
 | jods-with | camp | 1 | No "Back" at the last step |
 | jods-with | bikes | 1 | A click on a link with Ctrl is stopped too, so there is no new tab |
 
-**No sentence of the guide is wrong in these apps.** But it leads to `subscribe()` without saying when it is called: at once after each single write, and not when the value stays the same. That would have helped in the first "camp" app. The mistake with `computed()` is on the guide ("Only a computed() outside of a store is called"), and no app with the guide has it. Only one app without the guide has such a `computed()` at all, so this proves nothing.
+**No sentence of the guide is wrong in these apps.** But it leads to `subscribe()` without saying when it is called: at once after each single write to something it has read, and not when the value stays the same. That would have helped in the first "camp" app. The mistake with `computed()` is on the guide ("Only a computed() outside of a store is called"), and no app with the guide has it. Only one app without the guide has such a `computed()` at all, so this proves nothing.
 
 ### What to change, in the order of #486
 
