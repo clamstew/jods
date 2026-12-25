@@ -47,18 +47,56 @@ Bytes are minified and gzipped. Times are the middle of many runs, in Chromium, 
 
 ### Drawing
 
-These are from December 24 and against 4.6.0. Later changes to the core can have moved them:
+A table of 1,000 rows in Chromium. 21 rounds on December 25, on a machine that did little else. Middle, and in brackets the lowest and the highest. Raw numbers: `bench/next.json`.
 
-| | 4.6.0 | next |
-| --- | ---: | ---: |
-| First drawing of 1,000 rows | 8.29 ms | 4.55 ms |
-| Edit one row of 1,000 | 1.02 ms | 0.61 ms, with `row()` 0.01 |
-| A write with history, 1,000 rows | 0.09 ms | 0.10 ms |
+| Milliseconds | 4.7.1 | next | next with `row()` | Preact with signals |
+| --- | ---: | ---: | ---: | ---: |
+| Draw 1,000 rows | 32.9 (29.7-56.9) | 30.9 (28.4-46.6) | 31.5 (28.3-47.9) | 32.6 (30.6-61.1) |
+| Edit one row | 4.9 (4.1-6.5) | 3.7 (2.7-4.6) | 2.7 (2.1-3.5) | 2.3 (1.8-2.9) |
+| Edit each tenth row | 17.4 (13.4-27.6) | 17.0 (10.4-27.3) | 13.9 (11.2-20.9) | 14.1 (11.3-21.9) |
+| Select a row | 2.9 (2-4.8) | 1.3 (1-1.6) | 1.7 (1.3-2.3) | 0.9 (0.8-1.1) |
+| Swap two rows | 6.4 (5.1-8.4) | 4.6 (3.4-7.1) | 4.4 (3.7-10.1) | 4.5 (3.6-6) |
+| Turn the list around | 32.3 (26.9-50.5) | 31.6 (28.4-63.5) | 35.8 (28.1-57.8) | 32.1 (28.9-67.2) |
+| Remove a row | 5.8 (4.9-7.6) | 4.0 (3.3-5.7) | 5.3 (4-7.1) | 3.1 (2.6-4.5) |
+| Add 1,000 rows | 50.6 (43.8-69.7) | 54.4 (37.8-75.9) | 51.0 (39.6-69.6) | 48.3 (42.9-73.3) |
+| JavaScript memory for 1,000 rows, with the data | 2,268 kB | 805 kB | 1,121 kB | 4,128 kB |
+| Code of the page | 9,527 B | 8,972 B | 9,425 B | 8,562 B |
 
-To measure again, on a machine that does nothing else: 4.7.1 from npm, this build, this build with `row()`, and Preact with signals, in all tests of the page, and memory.
+Read it with the ranges: where they overlap a lot, there is no difference to speak of.
+
+- **Faster than 4.7.1:** edit one row, select, swap, remove
+- **Only as fast as 4.7.1:** draw 1,000 rows, edit each tenth row, turn the list around, add 1,000 rows. For "add" the middle is even higher than that of 4.7.1
+- **Slower than Preact with signals:** edit one row (1.4 ms), select (0.4 ms), remove (0.9 ms), and the middle for each tenth row and for "add". Its page is also 410 B smaller
+- **The same as Preact with signals:** draw 1,000 rows, swap, turn around
+- **Less than both:** memory. The elements of the page themselves need about 8,000 kB more, with each library
+
+#### What `row()` gives
+
+One row is drawn alone, so an edit takes 2.7 instead of 3.7 ms, and each tenth row 13.9 instead of 17.0 (these ranges overlap). It costs a slower select (1.7 instead of 1.3 ms), a slower remove (5.3 instead of 4.0), 316 kB more memory for 1,000 rows, about 450 B of code, and a second way to write a list.
+
+| Milliseconds, script only (*) | next | next with `row()` | Preact with signals |
+| --- | ---: | ---: | ---: |
+| Edit one row: in the call, then drawing | 0.32 + 1.36 | 0.29 + 0.21 | 0.07 + 0.18 |
+| Select a row | 0.07 + 1.55 | 0.46 + 1.60 | 0.29 + 0.75 |
+| Remove a row, the first change after a new list | 0.28 + 1.48 | 0.29 + 2.96 | 0.09 + 1.05 |
+| Remove a row, later | 0.22 + 1.41 | 0.22 + 1.30 | 0.07 + 1.08 |
+
+(*) `performance.now()` around each part, 5 rounds, with other programs running: compare the columns. The layout of the browser comes on top, 0.2 ms for select and about 3 to 4 for the others, much the same for all three.
+
+- **Remove** is slower only once. The first drawing of a list remembers nothing, because many lists never change. The second one makes 1,000 watchers, and the test removes a row right after a new list. To make them earlier would only move that 1.5 ms to the first drawing
+- **Select** is slower because each row reads `s.selected`. All 1,000 hear of the write one by one, and then each is drawn on its own, though only two look different
+- **A fix that makes it a clear win was not found.** At best, select and remove would be as fast as without `row()`, and what is left is about 1 ms for an edit in 1,000 rows
+
+#### Why edit and select take longer than in Preact with signals
+
+There, each label is a signal of its own, so an edit writes one text. Here the element runs again and makes and compares all 1,000 rows, which is 1.4 instead of 0.2 ms. In the profile of an edit about 0.4 ms go to running the row function, 0.65 to comparing the values of each row (`set`, `update`, `content`, `flat`), 0.45 to noting what is read (`get`, `read`, `skip`, `relink`), and the garbage collector needs 0.4 instead of 0.25. Another 0.25 ms are in the call itself: `rows.find()` goes through the store for each row it looks at. Select has the same full drawing, but Preact has to ask 1,000 computed values there, so it is only 0.4 ms ahead. The profile counts the profiler's own cost too, so its parts add up to more than the times above.
+
+Not explained: when a longer text makes a column wider, the layout takes about 21 ms with jods, 4.7.1 too, and 16 to 17 with Preact. Without the spaces between the tags it was the same.
+
+To measure again, on a machine that does nothing else:
 
 ```bash
-pnpm build && CHROME=<path of Chromium> node bench/run.mjs 21 --next   # writes bench/next.json
+pnpm build && CHROME=<path of Chromium> node bench/run.mjs 21 --next   # about 10 minutes, writes bench/next.json
 ```
 
 The programs for #460 are new and harder than those in the issue, so do not compare 4,586 with the numbers there.
@@ -138,7 +176,7 @@ The docs that say otherwise have to change with it, in all languages: faq (`text
 ## Decisions, open for Clay
 
 - **Is the rule worth its bytes?** The table above says what each part costs. Without 1 to 4 the page is at most about 670 B smaller. For 4 it would be less: running them after the write needs a queue, which is not in the 176 B
-- **`row()`, not a guess.** `.map(line)` always draws all rows, so code that is right in 4.6 stays right. `const line = row((todo) => html...)` from `jods/html` draws rows alone: one label costs about 0.01 instead of 0.6 ms. Its function may use its item, the index, the list and stores; development names one that uses something else. The name is open.
+- **Does `row()` go in?** `.map(line)` always draws all rows, so code that is right in 4.7 stays right. `const line = row((todo) => html...)` from `jods/html` draws rows alone. Its function may use its item, the index, the list and stores; development names one that uses something else. See "What `row()` gives" for what it is worth. The name is open too
 - The subscribers of a store hear of changes in a store inside it, also when made by its own name
 - `json(store)` in `render()` is a normal read, so it does not go stale
 
