@@ -1,33 +1,35 @@
 # next: the base for 5.0
 
-A smaller core with the API of 4.7, less what Clay took out on December 25, `row()`, `store.setState()` and the arguments of `onUpdate()`, and the old names in `jods/history`, which were announced to end with version 5. `jods/batch`, `jods/history`, `jods/persist`, `jods/persist/local` and `jods/sync` run on it. main is merged up to 98fbade07, which is 4.10.0 (#544).
+A smaller core with the API of 4.7, less what Clay took out on December 25, `row()`, `store.setState()` and the arguments of `onUpdate()`, and the old names in `jods/history`, which were announced to end with version 5. `jods/batch`, `jods/history`, `jods/persist`, `jods/persist/local` and `jods/sync` run on it. main is merged up to 29584acb1, which is 4.10.0 and its docs (#548).
 
 **The rule: code that is right in 4.7 stays right, except for the things above.** It costs about 1.5 kB, see below.
 
 **Run:** `experiments/lab/README.md` for speed, size and random programs, `npx vitest run` for the tests. The tables below: `NPM_JODS=<4.9.1 from npm>/dist node --expose-gc experiments/lab/check/final.mjs`.
 
-## Against 4.9.1 from npm
+## Size
 
-Measured on December 25, on 73f558ebf. Bytes are minified and gzipped, with `size-limit`.
+Against 4.10.0 from npm, on December 25, with the changes of the review. Minified and gzipped, with `size-limit`.
 
-| A page with `store`, `element` and `html` | 4.9.1 | next | |
+| A page with `store`, `element` and `html` | 4.10.0 | next | |
 | --- | ---: | ---: | ---: |
-| Nothing else | 9,162 B | 8,181 B | -981 B |
-| and `json()` | 10,115 B | 8,891 B | -1,224 B |
-| and `jods/persist/local` | 10,152 B | 9,186 B | -966 B |
-| and `jods/persist/session` | 9,759 B | 8,784 B | -975 B |
-| and `jods/persist/indexeddb` | 10,192 B | 9,395 B | -797 B |
-| and `jods/persist` | 13,098 B | 11,929 B | -1,169 B |
-| and `jods/history` | 12,631 B | 11,762 B | -869 B |
-| and `jods/batch` | 10,035 B | 8,374 B | -1,661 B |
-| and `jods/sync` | 13,676 B | 12,416 B | -1,260 B |
-| `store()` only, without the page | 4,481 B | 3,233 B | -1,248 B |
+| Nothing else | 9,200 B | 8,222 B | -978 B |
+| and `json()` | 10,153 B | 8,943 B | -1,210 B |
+| and `jods/persist/local` | 10,191 B | 9,238 B | -953 B |
+| and `jods/persist/session` | 9,796 B | 8,839 B | -957 B |
+| and `jods/persist/indexeddb` | 10,399 B | 9,453 B | -946 B |
+| and `jods/persist` | 13,147 B | 11,984 B | -1,163 B |
+| and `jods/history` | 12,671 B | 11,857 B | -814 B |
+| and `jods/batch` | 10,070 B | 8,426 B | -1,644 B |
+| and `jods/sync` | 13,731 B | 12,466 B | -1,265 B |
+| `store()` only, without the page | 4,481 B | 3,244 B | -1,237 B |
 
-With `jods/persist/indexeddb`, 189 B of what is there now are the fix of #544, which 4.9.1 does not have.
+4.9.1 is between 0 and 55 B smaller than 4.10.0, and with `jods/persist/indexeddb` 207 B.
 
 `.size-limit.json` has larger numbers for `history`, `persist/local`, `html`, `element`, `stream` and `batch` than on main. There each file is measured alone, and here each of them brings the core along. In an app with a store the core is there once.
 
-### Speed and memory
+## Speed and memory against 4.9.1
+
+Measured on December 25, on 73f558ebf.
 
 The machine did nothing else. Middle of 3 to 12 runs that took turns, in Node, if nothing else is said. The scripts are `experiments/lab/check/final.mjs`, `experiments/lab/check/listeners.mjs` and `bench/store.mjs`.
 
@@ -67,10 +69,12 @@ The machine did nothing else. Middle of 3 to 12 runs that took turns, in Node, i
 | `json()` after another key changed, 10,000 rows next to it | 0.6 us | 2.4 us |
 | A subscriber that reads 1,000 rows, after one edit | 0.32 ms | 0.39 ms |
 | A subscriber that reads only the length of a list, after one edit | 1.3 us | 2.3 us |
-| 1,000 subscribers, one of them reads another key after each write | 26 us | 33 us |
 | 1,000 subscribers with a key each of one object, one write | 0.82 ms | 0.99 ms |
 | A write that nobody hears | 0.9 us | 1.3 us |
+| 1,000 subscribers of one key, and one more that reads another key after each write (***) | 8.5 us | 10.8 us |
 | A write four levels deep | 1.4 us | 2.0 us |
+
+(***) Measured after the changes of the review, three times. When others read those keys too, both need the same.
 
 `bench/store.mjs` finds that a small store, a write and a computed value cost about a fifth less here, and `listeners.mjs` that a write costs about half more. The two do it in different ways, and both are about a millionth of a second. What a person could notice is only the list of 10,000, and that once.
 
@@ -175,6 +179,7 @@ Code that is right in 4.7 should stay right. These are the differences the tests
 | Reads another store as a whole, with `json()`, `JSON.stringify()` or `getState()` | Hears of its own store only | The same. Single keys of the other store wake it, there and here (`other-store.test.ts`) |
 | A store inside a store, written by its own name | The outer one's subscribers hear nothing | They hear. So one that reads `json(inner)` and later writes to `inner` hears of its own write, and can go on without an end |
 | Order, when several stores are read | Those of the written store last | The order in which they subscribed. After a write inside of an object, those of that store first |
+| Order, after a `batch()` that wrote several keys | Who reads the key written first comes first | The order in which they subscribed |
 | Asks for the list of keys, for example `Object.keys(store)`, and a batch writes keys that were there | Does not run | Runs once |
 | Undo to a step where a computed value was deleted, or defined twice | The deleted one comes back, or the older one | Stays deleted, or the newer one |
 | `undo()` after `history.destroy()` | Readers of `canUndo` hear nothing | They hear |
@@ -232,12 +237,12 @@ The docs say so, in all languages. [Upgrading](docs/docs/upgrading.md) has what 
 
 ## Tests
 
-All 2,882 pass with 4.10.0 merged, 4 are skipped, on the build of `pnpm build`. In CI also those of `packages/mcp`, the models in `formal/protocols` and the build of the docs. Types, lint and the checks of the package pass. `knip` names the same files as on main when `packages/mcp` is not installed, and `AGENTS.d.ts`.
+All 2,887 pass with 4.10.0 and the changes of the review, 4 are skipped, on the build of `pnpm build`. In CI also those of `packages/mcp`, the models in `formal/protocols` and the build of the docs. Types, lint and the checks of the package pass. `knip` names the same files as on main when `packages/mcp` is not installed, and `AGENTS.d.ts`.
 
 | More checks | Result |
 | --- | --- |
-| With what Clay decided (**): `scripts/fuzz/fuzz.mjs dist --oracle` | Nothing in 2,988 programs, and in 4,256 before `setState()` went |
-| The same: `experiments/lab/check/json.mjs` | Nothing in 16,828 programs |
+| After the review, with 4.10.0: `scripts/fuzz/fuzz.mjs dist --oracle` | Nothing in 5,380 programs |
+| The same: `experiments/lab/check/json.mjs` | Nothing in 42,462 programs |
 | The same, in Chromium: two tabs, a full storage, the Back button, one undo for typing, saving two stores and then writing the time into the second one | As 4.9.1. The last one ends after one request |
 | `formal/checkers/repro-bugs.mjs` (**) | Only CE-7, which the docs describe: a `batch()` that throws keeps what was written before |
 | After merging 4.9.1 and the fix of `json()`: `scripts/fuzz/fuzz.mjs dist --oracle` | Nothing in 11,540 programs |
@@ -281,11 +286,11 @@ One warning is only in this repository and reaches no app, as in 4.7: values tha
 Another agent tried to break what Clay decided, on 73f558ebf, with its own programs. All of it is fixed, with tests (`in-a-subscriber.test.ts`, `svg-text.test.ts`):
 
 - `undo()` called every `set` of the store, also when its value was the same. One that throws stopped the keys after it. It came with the end of `setState()`
-- `undo()` in a subscriber that reads a key went one step too far, and `clear()` kept one step too many. This was older. In 3,000 random programs (`experiments/lab/check/undo.mjs`), 1,089 were different from 4.9.1. Now 18 are, all of them with one subscriber that calls `undo()` and another that calls `redo()` on the same change
+- `undo()` in a subscriber that reads a key went one step too far, and `clear()` kept one step too many. This was older. In 3,000 random programs (`experiments/lab/check/undo.mjs`), 1,089 were different from 4.9.1. Now 18 are. In 17 of them one subscriber calls `undo()` and another `redo()` or the like, so they work against each other: both versions go back and forth and stop at another place. In the last one two subscribers come in another order after a `batch()`, see the table above
 - An object with 100 readers of its keys, and 10,000 keys written, kept 12 MB for the list of who reads what
 - `<svg><title>${text}</title></svg>` showed nothing. The author of the docs found this
 
-No fault: 7,500 random programs with and without that list, 3,000 with `undo()` against 4.9.1, and 10 kinds of subscribers with 27 ways to read another store. With the list, elements that write in `onrender()` can draw in another order. None was old at the end.
+No fault, by its report: 7,500 random programs with and without that list, 3,000 with `undo()` against 4.9.1, and 10 kinds of subscribers with 27 ways to read another store. With the list, elements that write in `onrender()` can draw in another order. None was old at the end.
 
 ## What Grokbot found on December 25
 

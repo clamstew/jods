@@ -9,7 +9,7 @@ description: What to change when you move an app to jods 5
 npm install jods@5
 ```
 
-Most code for version 4 works as it is. Three things are gone: the arguments of `onUpdate()`, `store.setState()`, and the old names in `jods/history`. In return, a row on the page takes less than a third of the memory it takes with 4.9, and `store`, `jods/element` and `jods/html` together are about 12% smaller.
+Most code for version 4 works as it is. Three things are gone: the arguments of `onUpdate()`, `store.setState()`, and the old names in `jods/history`. In return, a row on the page takes less than a third of the memory it takes with 4.9, and `store`, `jods/element` and `jods/html` together are about 10% smaller.
 
 ## From version 4 {#from-version-4}
 

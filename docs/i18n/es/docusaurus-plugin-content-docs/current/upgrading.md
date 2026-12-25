@@ -9,7 +9,7 @@ description: Qué cambiar al pasar una aplicación a jods 5
 npm install jods@5
 ```
 
-Casi todo el código de la versión 4 funciona tal cual. Tres cosas desaparecen: los argumentos de `onUpdate()`, `store.setState()` y los nombres antiguos de `jods/history`. A cambio, una fila en la página ocupa menos de un tercio de la memoria que ocupa con la 4.9, y `store`, `jods/element` y `jods/html` juntos pesan un 12 % menos, más o menos.
+Casi todo el código de la versión 4 funciona tal cual. Tres cosas desaparecen: los argumentos de `onUpdate()`, `store.setState()` y los nombres antiguos de `jods/history`. A cambio, una fila en la página ocupa menos de un tercio de la memoria que ocupa con la 4.9, y `store`, `jods/element` y `jods/html` juntos pesan un 10 % menos, más o menos.
 
 ## Desde la versión 4 {#from-version-4}
 
