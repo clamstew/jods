@@ -1,18 +1,32 @@
-// @ts-nocheck
-import { G, bare as raw, copiesOf } from "../core/store/engine";
-// object -> { o: it, c: the copy, old: it was written since, in: the same of the objects inside }
-let last, quick; // quick: a part of a store, and nobody listens
+import type { Store, StoreState } from "../core/store";
+import { G, bare as raw, copiesOf, isPlain } from "../core/store/engine";
+
+/** The last copy of an object. */
+type Entry = {
+  o: object; // o: the object
+  c: any; // c: the copy
+  old?: number; // old: it was written since
+  in: Entry[] | false; // in: the same of the objects inside. false: something inside can change without a write
+  r?: number; // r, ok: what clean() said last, and in which round
+  ok?: boolean;
+};
+let last: WeakMap<object, Entry>;
+let quick: boolean; // quick: a part of a store, and nobody listens
 /** Is the last copy still right? Then nothing in it has to be looked at. */
-const clean = (e) => {
+const clean = (e: Entry): boolean => {
   if (e.old || !e.in) return false;
   if (e.r !== G.round) {
     (e.r = G.round), (e.ok = false); // an object inside of itself: look at all of it
     e.ok = e.in.every(clean);
   }
-  return e.ok;
+  return e.ok!;
 };
-/** A plain copy, with the values of computed keys. Parts that did not change are the same objects as in the copy before. */
-export function json(v) {
+/**
+ * A plain copy of a store, or of a part of it, with the values of computed keys.
+ * Parts that did not change are the same objects as in the copy before, so treat it as read-only.
+ */
+export function json<T extends StoreState>(storeOrState: T | (T & Store<T>)): T {
+  let v: any = storeOrState;
   // Nothing was written since: the same copy. Someone who listens has to read it all.
   const o = raw(v), was = !G.cur && o !== v && all.get(o);
   if (was && was[0] === G.gen) return was[1];
@@ -20,7 +34,7 @@ export function json(v) {
   last = copiesOf();
   G.round++;
   const at = G.gen, before = quick;
-  let out;
+  let out: any;
   quick = !G.cur && o !== v;
   try {
     out = copy(v, new Map(), v);
@@ -30,10 +44,9 @@ export function json(v) {
   if (!G.cur && o !== v) all.set(o, [at, out]);
   return out;
 }
-const all = new WeakMap();
-const isPlain = (v, p = Object.getPrototypeOf(v)) => Array.isArray(v) || !p || p === Object.prototype;
+const all = new WeakMap<object, [gen: number, copy: any]>();
 /** own: it comes from a computed value. What is not from a store there is given on as it is, such as a Date or an element. */
-function copy(v, seen, root, own) {
+function copy(v: any, seen: Map<any, any>, root: any, own?: boolean | 0 | 1): any {
   if (typeof v !== "object" || !v) return v;
   if (own && !isPlain(raw(v))) return v;
   if (v instanceof Date) return v.toJSON();
@@ -41,10 +54,10 @@ function copy(v, seen, root, own) {
   if (seen.has(o)) return seen.get(o);
   const e = last.get(o);
   if (quick && !own && e && clean(e)) return seen.set(o, e.c), e.c;
-  const old = e?.c, list = Array.isArray(v), keys = list ? v : Object.keys(v), out = list ? [] : {}, n = keys.length;
+  const old = e?.c, list = Array.isArray(v), keys = list ? v : Object.keys(v), out: any = list ? [] : {}, n = keys.length;
   seen.set(o, out);
-  let inside = quick && !own && isPlain(o) && []; // false: something inside can change without a write
-  let was, alone = own && o === v, same = old && n === (list ? old : (was = Object.keys(old))).length;
+  let inside: Entry[] | false = quick && !own && isPlain(o) && []; // false: something inside can change without a write
+  let was!: string[], alone = own && o === v, same = old && n === (list ? old : (was = Object.keys(old))).length;
   for (let i = 0; i < n; i++) {
     const k = list ? i : keys[i];
     const is = v[k];
@@ -53,7 +66,7 @@ function copy(v, seen, root, own) {
     const next = inside && e?.in && typeof is === "object" && is && e.in[inside.length];
     if (next && next.o === raw(is) && clean(next)) {
       out[k] = next.c;
-      inside.push(next);
+      (inside as Entry[]).push(next);
       if (same && !(Object.is(old[k], next.c) && (list ? i in old : was[i] === k))) same = false;
       continue;
     }
@@ -73,7 +86,7 @@ function copy(v, seen, root, own) {
   if (alone) return seen.set(o, v), v;
   if (same) {
     seen.set(o, old);
-    if (inside) (e.in = inside), (e.old = 0);
+    if (inside) (e!.in = inside), (e!.old = 0);
     return old;
   }
   if (e) e.old = 1;

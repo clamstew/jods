@@ -1,26 +1,31 @@
-// @ts-nocheck
-import { G, watch, changed, stop } from "../core/store/engine";
+import { G, watch, changed, stop, type Watcher } from "../core/store/engine";
 
-const hinted = new WeakSet();
-const differ = (a, b) => {
-  if (a?.strings) return a.strings !== b?.strings || a.values.some((v, i) => differ(v, b.values[i]));
-  if (Array.isArray(a)) return !Array.isArray(b) || a.length !== b.length || a.some((v, i) => differ(v, b[i]));
-  return typeof a !== typeof b || !(Object.is(a, b) || typeof a === "function" || (a && b && typeof a === "object"));
-};
+type RowFn = (item: any, i: number, list: readonly any[]) => any;
+/** One row that is drawn alone. */
+export interface Row extends Watcher {
+  k: any; // k: the item
+  i: number; // i: its place in the list
+  v?: any; // v: the result it shows
+  e?: number; // e: drawing it did not end: it throws
+  d(): any; // d: draws it
+}
+type All = Map<RowFn, Map<any, Row[]>>;
 
 /** The rows of one connection of an element. The element calls: begin, end of a drawing, late rows, stop. */
-class Rows {
-  constructor(s) {
-    this.s = s;
-    this.now = new Map(); // function -> item -> its rows
+export class Rows {
+  declare now: All; // now: function -> item -> its rows
+  declare last: All;
+  declare late: Set<Row>; // late: rows that heard of a change
+  constructor() {
+    this.now = new Map();
     this.last = new Map();
-    this.late = new Set(); // rows that heard of a change
+    this.late = new Set();
   }
   begin() {
     this.last = this.now;
     this.now = new Map();
   }
-  each(all, fn) {
+  each(all: All, fn: (row: Row) => void) {
     all.forEach((items) => items.forEach((rows) => rows.forEach(fn)));
   }
   end() {
@@ -31,8 +36,8 @@ class Rows {
     this.each(this.now, stop);
   }
   /** Draws the rows that changed. True: that is not enough, the element has to draw. */
-  draw(el) {
-    let all; // el: the element has onrender(), which runs after a drawing of the element
+  draw(el: any): any {
+    let all: any; // el: the element has onrender(), which runs after a drawing of the element
     for (const row of this.late)
       try {
         const old = row.v;
@@ -43,25 +48,6 @@ class Rows {
     this.late.clear();
     return all;
   }
-  /** Development: is the result still the same? */
-  check(el) {
-    for (const [fn, items] of this.now)
-      this.each([items], (row) => {
-        if (hinted.has(fn) || !row.on || row.e || changed(row)) return;
-        const w = { on: 1, a: 1, l: [], f() {} };
-        try {
-          if (!differ(row.v, watch(w, () => fn(row.k, row.i)))) return;
-          hinted.add(fn);
-          console.warn(
-            `[jods/html] <${el.localName}>: the function in row() ${fn.name || String(fn).slice(0, 60)} gives another result for the same data, so its rows can show old values. It uses something that is not in a store. Put that into a store, or take row() away.`
-          );
-        } catch {
-          /* the next drawing reports it */
-        } finally {
-          stop(w);
-        }
-      });
-  }
 }
 
 /**
@@ -69,19 +55,19 @@ class Rows {
  * `render()`, then `todos.map(line)`. A change in one row draws only that row.
  * The function may use its item, the index and what is in stores. Anything else would show old values.
  */
-export const row = (fn) => {
+export function row<T, R>(fn: (item: T, index: number, list: readonly T[]) => R): (item: T, index: number, list: readonly T[]) => R {
   // One parameter that is only the item, `(todo) => ...`: then the place in the list does not matter.
-  const only = /^\(?[^,=.()]*\)?\s*=>/.test(fn);
+  const only = /^\(?[^,=.()]*\)?\s*=>/.test("" + fn);
   // It looks at the whole list: no row can be drawn alone.
-  const all = fn.length > 2 || /^[^(]*\([^)]*\.\.\.|\barguments\b/.test(fn);
+  const all = fn.length > 2 || /^[^(]*\([^)]*\.\.\.|\barguments\b/.test("" + fn);
   return (item, i, list) => (all ? fn(item, i, list) : draw(fn, only, item, i, list));
-};
-const draw = (fn, only, item, i, list) => {
+}
+const draw = (fn: RowFn, only: boolean, item: any, i: number, list: readonly any[]): any => {
   const s = G.cur;
   if (!s?.d) return fn(item, i, list); // not in render() of an element
   // A row that changes is no reason to draw the element, also when it has `store`.
-  if (!s.x && s.deep[0]) (s.deep = []), (s.l = s.l.filter((_, i, l) => !l[i - (i % 3)].in));
-  const x = (s.x ||= new Rows(s)), last = x.last.get(fn);
+  if (!s.x && s.deep[0]) (s.deep = []), (s.l = s.l.filter((_: any, i: number, l: any[]) => !l[i - (i % 3)].in));
+  const x: Rows = (s.x ||= new Rows()), last = x.last.get(fn);
   let now = x.now.get(fn);
   if (!now) x.now.set(fn, (now = new Map()));
   // The first drawing remembers nothing: many lists never change.
@@ -90,7 +76,11 @@ const draw = (fn, only, item, i, list) => {
   if (r) r.n = 1; // n: taken
   if (!r || s.all || r.e || r.c || changed(r)) {
     if (r) stop(r);
-    r = { on: 1, a: 1, l: [], k: item, i, f: () => (x.late.add(r), s.f()), d: () => ((r.e = 1), (r.v = watch(r, () => fn(item, i, list))), (r.e = 0), r.v) }; // e: it threw
+    const made: Row = (r = {
+      on: 1, a: 1, l: [], k: item, i,
+      f: () => (x.late.add(made), s.f()),
+      d: () => ((made.e = 1), (made.v = watch(made, () => fn(item, i, list))), (made.e = 0), made.v),
+    });
   }
   const rows = now.get(item);
   rows ? rows.push(r) : now.set(item, [r]);

@@ -1,37 +1,50 @@
-// @ts-nocheck
-import { G, open, close, deliver, isOpen, storeOf } from "../core/store/engine";
+import type { Store } from "../core/store";
+import { G, open, close, deliver, isOpen, isPlain, storeOf, type StoreSource } from "../core/store/engine";
+
 const { batches } = G;
 /** Of what is inside a state, for `previous`: writes change those objects in place. */
-const copy = (v, seen = new Map()) => {
-  const p = v && typeof v === "object" && Object.getPrototypeOf(v);
-  if (!v || typeof v !== "object" || (p && p !== Object.prototype && !Array.isArray(v)) || storeOf(v)) return v;
+const copy = (v: any, seen = new Map<any, any>()): any => {
+  if (!v || typeof v !== "object" || !isPlain(v) || storeOf(v)) return v;
   if (seen.has(v)) return seen.get(v);
-  const out = Array.isArray(v) ? [] : Object.create(p);
+  const out = Array.isArray(v) ? [] : Object.create(Object.getPrototypeOf(v));
   seen.set(v, out);
   for (const k of Reflect.ownKeys(v)) {
-    const d = Object.getOwnPropertyDescriptor(v, k);
+    const d = Object.getOwnPropertyDescriptor(v, k)!;
     if (!d.get) Object.defineProperty(out, k, { ...d, value: copy(d.value, seen) });
   }
   return out;
 };
 /** Opens a batch. For subscribers that look at `previous` it is copied before the first write to something inside. */
-export const beginBatch = (x) => {
+const begin = (x: any): StoreSource => {
   const s = storeOf(x);
   if (!s) throw new TypeError("batch expects a jods store root");
   if (!batches.includes(s))
     s.q = () => {
-      const made = new Map();
+      const made = new Map<any, any>();
       for (const w of s.looks) made.has(w.p) || made.set(w.p, copy(w.p)), (w.p = made.get(w.p));
       s.q = undefined;
     };
   open(x);
   return s;
 };
-export const commitBatch = close;
-export const isBatchActive = () => isOpen();
-/** The subscribers of the store `x` hear once of the writes in `fn`, at the end. */
-export const batch = (x, fn) => {
-  const inside = batches.includes(storeOf(x)), at = batches.length, s = beginBatch(x);
+/** Opens a batch by hand. Each one needs its own commitBatch(). */
+export function beginBatch<T extends object>(store: Store<T>): void {
+  begin(store);
+}
+/** Ends the batch that was opened last. Subscribers hear at the end of the outermost one of their store. */
+export function commitBatch(): void {
+  close();
+}
+/** Is a batch open, of any store? */
+export function isBatchActive(): boolean {
+  return isOpen();
+}
+/**
+ * The subscribers of `store` hear once of the writes in `fn`, at the end. Returns what `fn` returns.
+ * If `fn` throws, they hear of what it wrote until then, and the error goes on.
+ */
+export function batch<T extends object, R>(store: Store<T>, fn: () => R): R {
+  const at = batches.length, inside = batches.includes(storeOf(store)!), s = begin(store);
   try {
     return fn();
   } catch (e) {
@@ -43,4 +56,4 @@ export const batch = (x, fn) => {
     if (i >= 0) batches.splice(i, 1);
     if (!inside) deliver(s); // also when `fn` left a beginBatch() open
   }
-};
+}

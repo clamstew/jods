@@ -1,8 +1,6 @@
-// @ts-nocheck
 import { isComputed } from "../computed-value";
 import { debug } from "../../utils/debug";
-import { bare, storeOf, untracked } from "./engine";
-const isPlainObject = (v: object, p = Object.getPrototypeOf(v)) => !p || p === Object.prototype;
+import { bare, isPlain, storeOf, untracked } from "./engine";
 
 /**
  * Development-only guards for non-JSON-serializable store values.
@@ -28,7 +26,7 @@ function holds(value: any, sc: object, seen: Set<object>): boolean {
   if (ctx === sc) return true;
   if (seen.has(raw)) return false;
   seen.add(raw);
-  if (!Array.isArray(raw) && !isPlainObject(raw)) return false;
+  if (!isPlain(raw)) return false;
   // Descriptors, so that no getter runs.
   return Object.values(Object.getOwnPropertyDescriptors(raw)).some((d: any) =>
     holds(d.value, sc, seen)
@@ -124,7 +122,7 @@ function walk(
     return;
   }
 
-  if (!isPlainObject(value)) {
+  if (!isPlain(value)) {
     const ctor = (value as object).constructor;
     const name = ctor?.name ? ctor.name : "object";
     warnNonSerializable(

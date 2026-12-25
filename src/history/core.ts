@@ -209,7 +209,7 @@ export class History<T extends StoreState> implements IHistory<T> {
     ]) {
       const value = (this as any)[key];
       Object.defineProperty(this, key, {
-        value: typeof value === "function" && !isComputed(value) ? value.bind(this) : value,
+        value: typeof value === "function" && !isComputed(value) ? (value as any).bind(this) : value,
         writable: true,
         enumerable: false,
         configurable: true,

@@ -7,7 +7,8 @@
  * error. And a wrong hint is worse than none: if a check can be wrong for code
  * that works, leave it out.
  */
-import { untracked as quietly } from "../core/store/engine";
+import { changed, stop, untracked as quietly, watch, type Watcher } from "../core/store/engine";
+import type { Rows } from "../html/row";
 
 const said = new Set<string>(); // said: hints given so far
 /** Say it once per kind of element, not once per render. */
@@ -127,4 +128,33 @@ export function checkForms(el: Element): void {
     // Sent to a new tab (Ctrl+click), or prevented: a later navigation is not the form's
     setTimeout(() => timer || stop(), 100);
   });
+}
+
+/** Functions given to row() that have had their hint. */
+const hinted = new WeakSet<object>();
+/** Do two templates show something different? */
+const differ = (a: any, b: any): boolean => {
+  if (a?.strings) return a.strings !== b?.strings || a.values.some((v: any, i: number) => differ(v, b.values[i]));
+  if (Array.isArray(a)) return !Array.isArray(b) || a.length !== b.length || a.some((v: any, i: number) => differ(v, b[i]));
+  return typeof a !== typeof b || !(Object.is(a, b) || typeof a === "function" || (a && b && typeof a === "object"));
+};
+
+/** The rows of row() that were not drawn again: would they be the same now? */
+export function checkRows(el: Element, rows: Rows | undefined): void {
+  for (const [fn, items] of rows?.now || [])
+    rows!.each(new Map([[fn, items]]), (row) => {
+      if (hinted.has(fn) || !row.on || row.e || changed(row)) return;
+      const w: Watcher = { on: 1, a: 1, l: [], f() {} };
+      try {
+        if (!differ(row.v, watch(w, () => (fn as any)(row.k, row.i)))) return;
+        hinted.add(fn);
+        console.warn(
+          `[jods/html] <${el.localName}>: the function in row() ${fn.name || String(fn).slice(0, 60)} gives another result for the same data, so its rows can show old values. It uses something that is not in a store. Put that into a store, or take row() away.`
+        );
+      } catch {
+        /* the next drawing reports it */
+      } finally {
+        stop(w);
+      }
+    });
 }

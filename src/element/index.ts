@@ -1,6 +1,6 @@
-// @ts-nocheck
-import { watch, stop, changed, storeOf, settle } from "../core/store/engine";
-import { checkClass, checkForms, checkResult } from "./hints";
+import { watch, stop, changed, storeOf, settle, NODE, type Watcher } from "../core/store/engine";
+import type { Rows } from "../html/row";
+import { checkClass, checkForms, checkResult, checkRows } from "./hints";
 
 export type JodsStoreLike = {
   subscribe(fn: (...args: unknown[]) => void): () => void;
@@ -148,6 +148,21 @@ function initProps(el: JodsElement): void {
   }
 }
 
+/** One connection of an element to the page. */
+interface Connection extends Watcher {
+  u: (() => void)[]; // u: to unsubscribe from stores that are not of jods
+  ac?: AbortController; // ac: behind `this.signal`
+  x?: Rows; // x: rows that are drawn alone, see row() in jods/html
+  d?: number; // d: render() runs
+  o?: any; // o: draw, whatever it read
+  all?: any; // all: the same, for the drawing that runs
+  r?: number; // r: update() is called only because of a write
+  p?: number; // p: drawings one after the other, to stop a loop
+  again?: number; // again: a store that is not of jods changed during the first drawing
+}
+/** Its `store` and `stores`. */
+const storesOf = (el: JodsElementBase): any[] => [el.store, el.stores].flat();
+
 const sheets = new Map<string, CSSStyleSheet>(); // sheets: one stylesheet for the same CSS text
 
 function toSheet(css: string | CSSStyleSheet): CSSStyleSheet {
@@ -167,6 +182,8 @@ class JodsElementBase extends HTMLElement {
   declare _pv?: PropsBag; // _pv: prop values
   declare _pa?: Record<string, number>; // _pa: props assigned in JS
   declare _hd?: number; // _hd: hydrate dirty
+  declare _s?: Connection | null; // _s: the connection, while it is on the page
+  declare _subs?: Connection | null; // _subs: the same, from the first drawing on
   declare static hydrate?: boolean;
   /** `true` for an open shadow root, or a `ShadowRootInit`. */
   declare static shadow?: boolean | ShadowRootInit;
@@ -311,10 +328,13 @@ class JodsElementBase extends HTMLElement {
       s?.ac?.abort();
     }
   }
-  _end() {
+  _end(): void {
     const s = this._s;
     this._s = this._subs = null;
-    if (s) stop(s), s.x?.stop(), s.u.forEach((u) => u());
+    if (!s) return;
+    stop(s);
+    s.x?.stop();
+    s.u.forEach((u) => u());
   }
   get root(): ShadowRoot | this {
     return (this._root || this) as ShadowRoot | this;
@@ -354,15 +374,21 @@ class JodsElementBase extends HTMLElement {
       f = this.root.firstElementChild;
       this.build?.(this.root);
     }
-    // s: this connection. a: called at once after a write, l: what render() read, u: to unsubscribe, n: painted
-    const s = (this._s = { a: 1, on: 1, l: [], u: [], f: () => { s.r = 1; this.update(); s.r = 0; } }); // r: only because of a write. x: rows that are drawn alone, see row() in jods/html
+    const s: Connection = (this._s = {
+      a: 1, on: 1, l: [], u: [],
+      f: () => {
+        s.r = 1;
+        this.update();
+        s.r = 0;
+      },
+    });
     // With `store` it hears of everything below the keys it reads, as in 4.6. Without, only of what it reads.
-    s.deep = [this.store, this.stores].flat().map(storeOf);
+    s.deep = storesOf(this).map(storeOf);
     s.n = first; // n: what render() writes itself is no reason to draw again
-    const paint = (f?) => this._paint(f);
+    const paint = (f?: any) => this._paint(f);
     try {
       // jods' own stores are followed by reading them.
-      for (const x of [this.store, this.stores].flat()) if (x && !x[Symbol.for("jods.n")]) {
+      for (const x of storesOf(this)) if (x && !x[NODE]) {
         const u = x.subscribe(() => (this._subs ? this.update() : (s.again = s.p)));
         this._s === s ? s.u.push(u) : u();
       }
@@ -371,7 +397,7 @@ class JodsElementBase extends HTMLElement {
       if (this._s === s) this._end();
       throw e;
     }
-    if (f && this.constructor.hydrate && !this._hd) {
+    if (f && (this.constructor as any).hydrate && !this._hd) {
       paint(f);
       this.onconnect?.();
       if (this._s === s && (this._hd || s.o || changed(s))) (s.o = 0), paint();
@@ -392,15 +418,15 @@ class JodsElementBase extends HTMLElement {
       if (this._s !== s) return;
       // onrender() runs after every drawing, so with it no row is drawn alone.
       if (s.o || s.c || changed(s) || s.x?.draw(this.onrender)) this._paint();
-      else if (process.env.NODE_ENV !== "production") s.x?.check(this);
+      else if (process.env.NODE_ENV !== "production") checkRows(this, s.x);
     });
   }
-  _paint(f?: any): void | number {
+  _paint(f?: any): void {
     // f: first-connect static child
-    const s = this._s || { l: [] };
-    if ((s.p = -~s.p) > 8) {
+    const s: Connection = this._s || ({ l: [] } as any);
+    if ((s.p = (s.p || 0) + 1) > 8) {
       if (process.env.NODE_ENV !== "production") console.warn("[jods/element] render spin cap");
-      return (s.p = 0);
+      return void (s.p = 0);
     }
     s.all = s.o; // update() was called: something changed that no row can know
     s.o = 0;
@@ -410,12 +436,12 @@ class JodsElementBase extends HTMLElement {
     s.n = 0;
     try {
       watch(s, () => {
-        const v = this.render?.(this);
+        const v: any = this.render?.(this);
         // It reads nothing yet: every change of its stores counts.
-        if (!s.l[0]) [this.store, this.stores].flat().forEach((x) => x?.[Symbol.for("jods.n")] && x.getState());
-        if (!(f && this.constructor.hydrate && !this._hd)) {
-          const r = this.root, fn = v?.[Symbol.for("jods.render")], ns = [];
-          const add = (x) => {
+        if (!s.l[0]) storesOf(this).forEach((x) => x?.[NODE] && x.getState());
+        if (!(f && (this.constructor as any).hydrate && !this._hd)) {
+          const r = this.root, fn = v?.[Symbol.for("jods.render")], ns: any[] = [];
+          const add = (x: any): void => {
             if (x == null || typeof x == "boolean") return;
             if (Array.isArray(x)) x.forEach(add);
             else ns.push(x.nodeType ? x : x + "");
@@ -438,7 +464,7 @@ class JodsElementBase extends HTMLElement {
     if (mine && s.own) settle(s, s.own);
     s.own = 0;
     if (this._s === s) this._subs = s;
-    if (process.env.NODE_ENV !== "production") s.x?.check(this);
+    if (process.env.NODE_ENV !== "production") checkRows(this, s.x);
     if (s.on && (s.again || changed(s))) (s.again = 0), (s.n = 1), this.update();
     if (!s.t && (queued || !(this as any)._queued)) s.p = 0;
   }
