@@ -276,5 +276,60 @@ describe("useJodsPreact selector", () => {
     expect(screen.getByTestId("count").textContent).toBe("4");
     expect(renders.mock.calls.length).toBeLessThan(10);
   });
+
+  it("preserves Date and Set selector results and updates them", async () => {
+    const app = store({ ts: 1000, ids: [1], other: 0 });
+
+    function Stamp() {
+      const when = useJods(app, (s) => new Date(s.ts));
+      const ids = useJods(app, (s) => new Set(s.ids));
+      return h("div", {}, [
+        h(
+          "span",
+          { "data-testid": "date" },
+          when instanceof Date ? String(when.getTime()) : "bad"
+        ),
+        h(
+          "span",
+          { "data-testid": "set" },
+          ids instanceof Set ? [...ids].join(",") : "bad"
+        ),
+      ]);
+    }
+
+    render(h(Stamp, null));
+    expect(screen.getByTestId("date").textContent).toBe("1000");
+    expect(screen.getByTestId("set").textContent).toBe("1");
+
+    await act(async () => {
+      app.ts = 2000;
+      app.ids.push(2);
+    });
+    expect(screen.getByTestId("date").textContent).toBe("2000");
+    expect(screen.getByTestId("set").textContent).toBe("1,2");
+  });
+
+  it("does not re-render a NaN selector on unrelated writes", async () => {
+    const app = store({ v: Number.NaN, other: 0 });
+    const renders = vi.fn();
+
+    function NanView() {
+      renders();
+      const v = useJods(app, (s) => s.v);
+      return h("div", { "data-testid": "nan" }, Number.isNaN(v) ? "nan" : String(v));
+    }
+
+    render(h(NanView, null));
+    expect(screen.getByTestId("nan").textContent).toBe("nan");
+    const mounted = renders.mock.calls.length;
+    renders.mockClear();
+
+    await act(async () => {
+      app.other = 1;
+    });
+    expect(renders).not.toHaveBeenCalled();
+    expect(screen.getByTestId("nan").textContent).toBe("nan");
+    expect(mounted).toBe(1);
+  });
 });
 

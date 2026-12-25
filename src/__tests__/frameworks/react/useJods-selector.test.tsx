@@ -7,6 +7,7 @@ import {
   act,
   fireEvent,
 } from "@testing-library/react";
+import { useLayoutEffect } from "react";
 import { renderToString } from "react-dom/server";
 import * as React from "react";
 import { useJods } from "../../../frameworks/react/useJods";
@@ -315,6 +316,80 @@ describe("useJods selector + useSyncExternalStore", () => {
     });
     expect(screen.getByTestId("count").textContent).toBe("4");
     expect(renders.mock.calls.length).toBeLessThan(10);
+  });
+
+  it("preserves Date and Set selector results and updates them", async () => {
+    const app = store({ ts: 1000, ids: [1], other: 0 });
+
+    function Stamp() {
+      const when = useJods(app, (s) => new Date(s.ts));
+      const ids = useJods(app, (s) => new Set(s.ids));
+      return (
+        <div>
+          <span data-testid="date">{when instanceof Date ? when.getTime() : "bad"}</span>
+          <span data-testid="set">
+            {ids instanceof Set ? [...ids].join(",") : "bad"}
+          </span>
+        </div>
+      );
+    }
+
+    render(<Stamp />);
+    expect(screen.getByTestId("date").textContent).toBe("1000");
+    expect(screen.getByTestId("set").textContent).toBe("1");
+
+    await act(async () => {
+      app.ts = 2000;
+      app.ids.push(2);
+    });
+    expect(screen.getByTestId("date").textContent).toBe("2000");
+    expect(screen.getByTestId("set").textContent).toBe("1,2");
+  });
+
+  it("does not re-render a NaN selector on unrelated writes", async () => {
+    const app = store({ v: Number.NaN, other: 0 });
+    const renders = vi.fn();
+
+    function NanView() {
+      renders();
+      const v = useJods(app, (s) => s.v);
+      return <div data-testid="nan">{Number.isNaN(v) ? "nan" : String(v)}</div>;
+    }
+
+    render(<NanView />);
+    expect(screen.getByTestId("nan").textContent).toBe("nan");
+    expect(renders).toHaveBeenCalledTimes(1);
+    renders.mockClear();
+
+    await act(async () => {
+      app.other = 1;
+    });
+    expect(renders).not.toHaveBeenCalled();
+    expect(screen.getByTestId("nan").textContent).toBe("nan");
+  });
+
+  it("catches a store write between render and subscribe", async () => {
+    const app = store({ count: 0 });
+
+    function Reader() {
+      const count = useJods(app, (s) => s.count);
+      return <div data-testid="count">{count}</div>;
+    }
+
+    function Mutator() {
+      useLayoutEffect(() => {
+        app.count = 42;
+      }, []);
+      return null;
+    }
+
+    render(
+      <>
+        <Reader />
+        <Mutator />
+      </>
+    );
+    expect(screen.getByTestId("count").textContent).toBe("42");
   });
 });
 
