@@ -23,17 +23,17 @@
   "packed": {
     "commit": "949308b8ff1e4d056d876915d8c82c5a67b15ddc",
     "sha256": "8b0c4c41bb930442ec2e95e377830c6726c6bed7012477521786d7e6ebb05c08",
-    "branch": "claude/round-2-package, only for this test",
+    "branch": "claude/round-2-package, only for this test. Keep it until the round is over",
     "note": "pnpm install, pnpm build and pnpm pack at this commit. The same file came out twice, in two folders",
     "changed": "On 2026-12-25, before the first run. The first package had #520 at 93b6d29b8. Its review then found two mistakes: types of an exported mixin with declaration: true, and computed(5).rows threw in development",
     "has": [
       "4.9.0 (d84e7574d): one type file for each entry (#504), two tabs that change one list (#501), onError in session and indexeddb (#514), a hint for shared keys (#510)",
       "one page for agents, USAGE.md (claude/guide-2, 81e3bb81f)",
-      "errors that are easier to read (#520 as approved, 58da29781). Production JavaScript is the same, in development there is one more hint"
+      "errors that are easier to read (#520 as approved and merged, 58da29781). Production JavaScript is the same, in development there is one more hint"
     ],
     "hasNot": [
       "an element that reads another store as a whole follows it (#505)",
-      "all that came to main after d84e7574d"
+      "all else that came to main after d84e7574d"
     ]
   },
   "runs": 20,
