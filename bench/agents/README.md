@@ -277,12 +277,12 @@ Round 1 showed what builders still look up, and [#486](https://github.com/clamst
 
 **Written before the first run:**
 
-- `jods-before` is 4.8.0 as npm has it, with `AGENTS.d.ts` and `USAGE.md`. `jods-after` is the package packed from main with three changes: one type file for each entry ([#504](https://github.com/clamstew/jods/pull/504)), errors that are easier to read, and one page for agents instead of two. If it helps, nobody can say which of the three did it
+- `jods-before` is 4.8.0 as npm has it, with `AGENTS.d.ts` and `USAGE.md`. `jods-after` is packed from `claude/round-2-package`, a branch only for this test. It is 4.9.0 with two changes that are not released: one page for agents instead of two, and errors that are easier to read ([#520](https://github.com/clamstew/jods/pull/520)). 4.9.0 itself has one type file for each entry ([#504](https://github.com/clamstew/jods/pull/504)), and #501, #510 and #514 about saving. If it helps, nobody can say which of these did it. Not in it: [#505](https://github.com/clamstew/jods/pull/505), an element that reads another store as a whole
 - **[rounds/2.md](./rounds/2.md) has all commands, from an empty machine to the result.** [rounds/2.json](./rounds/2.json) has the order, the tasks, and the commit and sha256 of the packed file. `setup.mjs` stops when the file is another one, and `run-round.mjs` when something is missing there
 - Everything else is as in round 1: the prompt, a start page of plain HTML, no `GUIDE.md`, at most three builders at a time, 40 minutes each, the same small current model and effort
 - **20 runs for each version and task, 160 builders.** The first plan had 10. The number was doubled before the first run, because with 10 the answer stays open too often, see below. What we say for which result did not change
 - **No restarts, and no stop because of the results.** Nobody looks at tokens or tests before the last builder has ended, and `summary.mjs` does not show them before. A round may only end early for a technical reason: the machine goes away, the network, the login or a limit fails. Then the complete pairs count: before and after of the same task, in the same line of the order. We say how many pairs there are and why it ended. With fewer than 10 pairs of a task there is no verdict
-- Whoever makes the three changes may not read the tasks and tests. Whoever writes those may not read the page
+- Whoever makes the changes may not read the tasks and tests. Whoever writes those may not read the page
 - It runs on one machine that does nothing else, from the first builder to the last score
 
 **What we say.** The first row that is true counts:

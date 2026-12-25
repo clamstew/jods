@@ -10,9 +10,19 @@
   "tasks": [],
   "tasksNote": "The four names in alphabetical order, filled in before the first run. The order below has only their numbers",
   "packed": {
-    "commit": null,
-    "sha256": null,
-    "note": "The package under test: pnpm install, pnpm build and pnpm pack at this commit. Filled in and pushed before the first run"
+    "commit": "eea56bdc32cabc57afda0d5b8dd35420199ff159",
+    "sha256": "165c1efe8bcff5df023c399a4d6bfba7b72bfd9f474064e8858a76cd71b5d4d1",
+    "branch": "claude/round-2-package, only for this test",
+    "note": "pnpm install, pnpm build and pnpm pack at this commit. The same file came out twice, in two folders",
+    "has": [
+      "4.9.0 (d84e7574d): one type file for each entry (#504), two tabs that change one list (#501), onError in session and indexeddb (#514), a hint for shared keys (#510)",
+      "one page for agents, USAGE.md (claude/guide-2, 81e3bb81f)",
+      "errors that are easier to read (#520 at 93b6d29b8). Production JavaScript is the same, in development there is one more hint"
+    ],
+    "hasNot": [
+      "an element that reads another store as a whole follows it (#505)",
+      "all that came to main after d84e7574d"
+    ]
   },
   "runs": 20,
   "runsNote": "Doubled from 10 on 2026-12-25, before the first run, because 10 leave the answer open too often in a simulation. The first 10 lines of the order and all lines for the result are as before",
