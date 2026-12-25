@@ -1,5 +1,5 @@
 import type { Store, StoreState } from "../core/store";
-import { G, bare as raw, copiesOf, isPlain } from "../core/store/engine";
+import { G, bare as raw, copiesOf, isPlain, storeOf, type Watcher } from "../core/store/engine";
 
 /** The last copy of an object. */
 type Entry = {
@@ -7,11 +7,13 @@ type Entry = {
   c: any; // c: the copy
   old?: number; // old: it was written since
   in: Entry[] | false; // in: the same of the objects inside. false: something inside can change without a write
+  up?: 1; // up: another copy has it inside, so a write to it makes that one old too
   r?: number; // r, ok: what clean() said last, and in which round
   ok?: boolean;
 };
 let last: WeakMap<object, Entry>;
-let quick: boolean; // quick: a part of a store, and nobody listens
+let quick: boolean; // quick: a part of a store, and nobody notes single values
+let asks: Watcher | 0; // asks: who reads the whole store. It hears of all of it, and notes only what computed values and getters read
 /** Is the last copy still right? Then nothing in it has to be looked at. */
 const clean = (e: Entry): boolean => {
   if (e.old || !e.in) return false;
@@ -29,18 +31,24 @@ const clean = (e: Entry): boolean => {
 export function json<T extends StoreState>(storeOrState: T | (T & Store<T>)): T {
   let v: any = storeOrState;
   // Nothing was written since: the same copy. Someone who listens has to read it all.
-  const o = raw(v), was = !G.cur && o !== v && all.get(o);
+  const o = raw(v), w: Watcher | 0 = storeOf(v) && G.cur, was = !G.cur && o !== v && all.get(o);
   if (was && was[0] === G.gen) return was[1];
   if (o === v && typeof v?.getState === "function") v = v.getState(); // something else that works like a store
   last = copiesOf();
-  G.round++;
-  const at = G.gen, before = quick;
+  const at = G.gen, before = quick, asked = asks;
   let out: any;
+  if (w) {
+    v.getState(); // so `w` hears of all of the store
+    G.cur = null;
+  }
+  asks = w;
   quick = !G.cur && o !== v;
   try {
     out = copy(v, new Map(), v);
   } finally {
     quick = before;
+    asks = asked;
+    if (w) G.cur = w;
   }
   if (!G.cur && o !== v) all.set(o, [at, out]);
   return out;
@@ -61,10 +69,13 @@ function copy(v: any, seen: Map<any, any>, root: any, own?: boolean | 0 | 1): an
   let was!: string[], alone = own && o === v, same = old && n === (list ? old : (was = Object.keys(old))).length;
   for (let i = 0; i < n; i++) {
     const k = list ? i : keys[i];
+    const d = !list && (inside || asks) && Object.getOwnPropertyDescriptor(o, k), live = d && (d.get || d.value?.[Symbol.for("jods.cv")]);
+    const notes = live && asks && !G.cur;
+    if (notes) G.cur = asks;
     const is = v[k];
     let x = is, by = own;
     // The same object in the same place, and its copy is still right.
-    const next = inside && e?.in && typeof is === "object" && is && e.in[inside.length];
+    const next = !live && inside && e?.in && typeof is === "object" && is && e.in[inside.length];
     if (next && next.o === raw(is) && clean(next)) {
       out[k] = next.c;
       (inside as Entry[]).push(next);
@@ -76,12 +87,16 @@ function copy(v: any, seen: Map<any, any>, root: any, own?: boolean | 0 | 1): an
       by = 1;
       x = x.call(root);
     }
-    out[k] = x = copy(G.cur ? x : raw(x), seen, root, by); // nobody listens: no need to go through the proxies
+    out[k] = x = copy(G.cur ? x : raw(x), seen, root, by); // nobody notes it: no need to go through the proxies
+    if (notes) G.cur = null;
     if (inside) {
-      if (by || typeof is === "function" || (!list && Object.getOwnPropertyDescriptor(o, k)?.get)) inside = false;
+      if (by || typeof is === "function" || live) inside = false;
       else if (typeof is === "object" && is) {
         const entry = last.get(raw(is));
-        if (entry && entry.c === x) inside.push(entry);
+        if (entry && entry.c === x) {
+          entry.up = 1;
+          inside.push(entry);
+        }
         else inside = false;
       }
     }
@@ -97,7 +112,10 @@ function copy(v: any, seen: Map<any, any>, root: any, own?: boolean | 0 | 1): an
     }
     return old;
   }
-  if (e) e.old = 1;
+  if (e) {
+    e.old = 1;
+    if (e.up) G.round++;
+  }
   last.set(o, { o, c: out, in: inside });
   return out;
 }

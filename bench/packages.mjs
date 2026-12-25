@@ -5,12 +5,12 @@ import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } fr
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 
-/** `node bench/run.mjs 21 --next`: only the page, with this repository's own build next to jods 4.7.1. */
+/** `node bench/run.mjs 21 --next`: only the page, with this repository's own build next to jods 4.9.1. */
 export const next = process.argv.includes("--next");
 export const folder = join(tmpdir(), next ? "jods-bench-next" : "jods-bench");
 
 const packages = next ? {
-  "jods-4.7": "npm:jods@4.7.1",
+  "jods-4.9": "npm:jods@4.9.1",
   preact: "latest",
   "@preact/signals": "latest",
   esbuild: "latest",

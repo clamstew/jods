@@ -1,7 +1,7 @@
 import { json } from "../json";
 import { onUpdate } from "../life-cycle/on-update";
 import { isComputed } from "../core/computed-value";
-import { bare as getRawValue } from "../core/store/engine";
+import { bare as getRawValue, untracked } from "../core/store/engine";
 import type { Store } from "../core/store";
 import type {
   PersistStorage,
@@ -208,7 +208,8 @@ export function setupSubscriptions<T>(
 ): (() => void)[] {
   const unsubscribes = stores.map((store) => {
     return onUpdate(store, () => {
-      const combinedState = getCombinedState(stores);
+      // It notes nothing, so it hears of every change in its own store
+      const combinedState = untracked(() => getCombinedState(stores));
       save(combinedState as VersionedState<T>);
     });
   });

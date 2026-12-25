@@ -168,7 +168,7 @@ const app = window.app = {
 };`;
 
 export const versions = next ? {
-  "jods 4.7.1": jods("jods-4.7"),
+  "jods 4.9.1": jods("jods-4.9"),
   next: jods("jods-next"),
   "next, row()": jodsRow("jods-next"),
   "Preact with signals": signals,

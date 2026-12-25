@@ -73,12 +73,20 @@ export const raw = (v: any): any => {
 /** The object behind a proxy, of a store too. */
 export const bare = (v: any): any => nodeOf(v)?.o || v;
 /** What `fn` reads is nobody's dependency. */
-export const untracked = <T>(fn: () => T): T => watch(0, fn);
+export const untracked = <T>(fn: () => T): T => {
+  const was = G.cur;
+  G.cur = null;
+  try {
+    return fn();
+  } finally {
+    G.cur = was;
+  }
+};
 
 /**
  * What all copies of this version on one page have in common, for example one by `import` and one by `require`:
  * cur: who reads now. gen: counts all writes. running: stores whose subscribers run. batches: the open ones.
- * dirty: what was written in them, store -> object -> keys. copies, round: for jods/json. lazy: see Slot.
+ * dirty: what was written in them, store -> object -> keys. copies, round: for jods/json. round counts the writes to something inside of a copy. lazy: see Slot.
  * hint: development, called when a subscriber ran twice. See index.dev.ts
  */
 export const G: {
@@ -222,7 +230,10 @@ const wake = (n: Node, v: any, key?: PropertyKey): void => {
   from.k = key;
   n.t = s.t = ++G.gen;
   const copy = G.copies?.get(n.o);
-  if (copy) copy.old = 1;
+  if (copy) {
+    copy.old = 1;
+    if (copy.up) G.round++;
+  }
   s.n++;
   s.k?.forEach((slot, k) => {
     if (!slot.w.size && !G.cur) return drop(slot);

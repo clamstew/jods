@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Compares jods from npm with other libraries and with older versions of itself:
 //   node bench/run.mjs [rounds]
-//   node bench/run.mjs [rounds] --next   only the page: this repository's build next to 4.7.1, writes bench/next.json
+//   node bench/run.mjs [rounds] --next   only the page: this repository's build next to 4.9.1, writes bench/next.json
 // Run it on a machine that does nothing else. It writes bench/results.json.
 // Without Google Chrome, set CHROME to the path of a Chromium.
 import { execFileSync } from "node:child_process";
