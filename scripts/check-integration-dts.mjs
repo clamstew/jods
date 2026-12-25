@@ -31,6 +31,12 @@ const app = mkdtempSync(join(tmpdir(), "jods-resolve-"));
 try {
   mkdirSync(join(app, "node_modules"));
   symlinkSync(root, join(app, "node_modules/jods"), "dir");
+  for (const [way, options, mode] of ways) {
+    // An editor would offer it as an import, and no runtime finds it.
+    if (ts.resolveModuleName("jods/index", join(app, "app.ts"), options, ts.sys, undefined, undefined, mode).resolvedModule) {
+      failures.push(`jods/index (${way}): must not be found`);
+    }
+  }
   for (const subpath of Object.keys(pkg.exports)) {
     const name = subpath === "." ? "index" : subpath.slice(2).replaceAll("/", "-");
     for (const [way, options, mode, extension] of ways) {
