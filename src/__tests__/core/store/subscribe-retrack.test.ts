@@ -3,10 +3,10 @@
  */
 import { describe, it, expect } from "vitest";
 import { store } from "../../../core/store";
-import { computed, markComputedDirty } from "../../../computed";
+import { computed } from "../../../computed";
 import { history } from "../../../history";
-import { getCurrentSubscriber } from "../../../core/store/signal";
-import { STORE_CTX } from "../../../core/store/store-meta";
+import { G } from "../../../core/store/engine";
+import { readersOf } from "../../../test/engineTestUtils";
 import { batch } from "../../../batch/index";
 
 describe("subscribe dynamic dependency re-tracking", () => {
@@ -58,7 +58,7 @@ describe("subscribe dynamic dependency re-tracking", () => {
       });
     }).toThrow("boom");
 
-    expect(getCurrentSubscriber()).toBeNull();
+    expect(G.cur).toBeFalsy();
 
     // Throwing during the initial call unsubscribes; later writes still work.
     let saw = false;
@@ -69,7 +69,7 @@ describe("subscribe dynamic dependency re-tracking", () => {
     saw = false;
     s.n = 1;
     expect(saw).toBe(true);
-    expect(getCurrentSubscriber()).toBeNull();
+    expect(G.cur).toBeFalsy();
   });
 
   it("preserves prior deps when notify callback does not read (deferred UI)", async () => {
@@ -179,7 +179,7 @@ describe("subscribe dynamic dependency re-tracking", () => {
     outerCalls = 0;
     outer.a = 2;
     expect(outerCalls).toBe(1);
-    expect(getCurrentSubscriber()).toBeNull();
+    expect(G.cur).toBeFalsy();
   });
 
   it("restores prior deps when retrack throws before reading anything", () => {
@@ -197,7 +197,7 @@ describe("subscribe dynamic dependency re-tracking", () => {
     expect(() => {
       s.a = 2;
     }).toThrow("boom");
-    expect(getCurrentSubscriber()).toBeNull();
+    expect(G.cur).toBeFalsy();
 
     // Prior dep on `a` restored — subscription still live.
     shouldThrow = false;
@@ -469,22 +469,6 @@ describe("subscribe dynamic dependency re-tracking", () => {
     expect(seen.length).toBe(after); // no leftover __pc fire
   });
 
-  it("notifies via markComputedDirty and does not leak __pc to later writes", () => {
-    const s = store({ a: 1, unrelated: 0 });
-    const c = computed(() => s.a * 2);
-    expect(c()).toBe(2);
-    const seen: number[] = [];
-    s.subscribe(() => {
-      seen.push(c());
-    });
-    seen.length = 0;
-    markComputedDirty(c);
-    expect(seen).toEqual([2]);
-    const n = seen.length;
-    s.unrelated = 1;
-    expect(seen.length).toBe(n); // no leftover pending computed notify
-  });
-
   it("restores foreign-only deps when notify throws before any own-store read", () => {
     const s1 = store({ x: 0 });
     const s2 = store({ b: 1 });
@@ -684,7 +668,7 @@ describe("subscribe dynamic dependency re-tracking", () => {
     }
   });
 
-  it("removes a self-unsubscribing subscriber from globals", () => {
+  it("a subscriber that stops itself leaves nothing behind", () => {
     const s = store({ a: 1 });
     let unsub = () => {};
     let armed = false;
@@ -695,11 +679,7 @@ describe("subscribe dynamic dependency re-tracking", () => {
     });
     armed = true;
     s.a = 2; // unsubscribes during this notify
-    const sc = (s as any)[STORE_CTX];
-    expect(sc.globals.size).toBe(0);
-    expect(sc.active.size).toBe(0);
-    expect(sc.sd.size).toBe(0);
-    expect(sc.cbs.size).toBe(0);
+    expect(readersOf(s)).toBe(0);
 
     let n = 0;
     s.subscribe(() => {

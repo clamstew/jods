@@ -2,7 +2,9 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { batch, beginBatch, commitBatch } from "../batch/index";
 import { store } from "../core/store";
 import { computed } from "../computed";
-import { isBatchActive, resetBatchState } from "../core/batch-hook";
+import { isBatchActive } from "../batch";
+import { storeOf } from "../core/store/engine";
+import { resetBatchState } from "../test/engineTestUtils";
 
 describe("batch operations", () => {
   beforeEach(() => {
@@ -1001,17 +1003,15 @@ describe("batch operations", () => {
     expect(seenB).toEqual([2, 3]);
   });
 
-  it("does not grow signalDeferral.a across repeated completed batches", () => {
+  it("leaves no batch open, whatever happened in it", () => {
     const s = store({ n: 0 });
     const other = store({ n: 0 });
-    const sd = (globalThis as any)[Symbol.for("jods.sd")]; // sd: signalDeferral
-    const start = sd.a.length;
 
     for (let i = 1; i <= 5; i++) {
       batch(s, () => {
         s.n = i;
       });
-      expect(sd.a.length).toBe(start);
+      expect(isBatchActive()).toBe(false);
     }
 
     beginBatch(s);
@@ -1019,9 +1019,9 @@ describe("batch operations", () => {
     beginBatch(other);
     other.n = 1;
     commitBatch();
-    expect(sd.a.length).toBe(start + 1);
+    expect(isBatchActive()).toBe(true);
     commitBatch();
-    expect(sd.a.length).toBe(start);
+    expect(isBatchActive()).toBe(false);
 
     expect(() => {
       batch(s, () => {
@@ -1029,7 +1029,7 @@ describe("batch operations", () => {
         throw new Error("outer");
       });
     }).toThrow("outer");
-    expect(sd.a.length).toBe(start);
+    expect(isBatchActive()).toBe(false);
 
     batch(s, () => {
       try {
@@ -1039,7 +1039,7 @@ describe("batch operations", () => {
       } catch {}
       s.n = 8;
     });
-    expect(sd.a.length).toBe(start);
+    expect(isBatchActive()).toBe(false);
   });
 
   it("keeps `previous` right when a subscriber leaves a beginBatch() open", () => {
@@ -1064,6 +1064,6 @@ describe("batch operations", () => {
     commitBatch();
     expect(seen).toEqual(["[0,0,1,0]", "[1,0,2,5]"]);
     // Nothing is left that would copy the store on later nested writes.
-    expect((s as any)[Symbol.for("jods.sc")].bd).toBeUndefined();
+    expect(storeOf(s)!.q).toBeUndefined();
   });
 });

@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { store } from "../../../core/store";
 import { computed } from "../../../computed";
-import { markComputedDirty } from "../../../computed";
 
 /**
  * Helper function to generate large nested state objects
@@ -185,8 +184,6 @@ describe("Performance: Large State Objects", () => {
     console.log(`Direct read of value: ${directRead}`);
     expect(directRead).toBe(newValue);
 
-    // Force recomputation by manually marking the computed function as dirty
-    markComputedDirty(deepValue);
     const valueAfterDeepUpdate = deepValue();
     console.log(`Computed value after update: ${valueAfterDeepUpdate}`);
 

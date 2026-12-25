@@ -65,7 +65,7 @@ describe("code that is right in 4.6: a subscriber hears of everything below a ke
     s.items = [...s.items, { t: "d", o: { v: 1 } }];
     s.items[3].o.v = 2;
     row.extra = { v: 1 }; // behind the back of the store
-    s.items[2].extra.v = 2;
+    (s.items[2] as any).extra.v = 2;
     expect(count).toBe(6);
   });
 
@@ -195,7 +195,7 @@ describe("code that is right in 4.6: `previous`", () => {
 it("code that is right in 4.6: diff(previous, state) shows a nested change in a batch", () => {
   const s = store({ a: 0, rows: [{ n: 1 }] });
   let change: unknown;
-  s.subscribe((now, before) => (change = diff(before, now)), { skipInitialCall: true });
+  s.subscribe((now, before) => (change = diff(before!, now)), { skipInitialCall: true });
   batch(s, () => (s.rows[0].n = 2));
   expect(change).toEqual({ rows: { 0: { n: { __old: 1, __new: 2 } } } });
 });

@@ -1,3 +1,10 @@
+/**
+ * Optional tagged-template HTML (`jods/html`).
+ *
+ * `html` returns `{ strings, values }`. `render(container, result)` mounts once
+ * and updates drop zones in place when the same call-site `TemplateStringsArray`
+ * is reused. Import from `jods/html` so unused apps pay 0 bytes elsewhere.
+ */
 // Tagged templates. Each call site is parsed once, then cloned. A hole in the content becomes one
 // empty text node: it shows a text itself, and anything else stands in front of it.
 export { row } from "./row";
@@ -108,7 +115,8 @@ const parse = (strings: TemplateStringsArray, svg: boolean): Template => {
     next = walk.nextNode();
     const el = node.nodeType === 1 ? node.getAttribute(M) : node.data.startsWith(M) && node.data.slice(M.length);
     if (el) at[el] = node;
-    node.nodeType === 1 ? node.removeAttribute(M) : el && node.replaceWith((at[el] = txt("")));
+    if (node.nodeType === 1) node.removeAttribute(M);
+    else if (el) node.replaceWith((at[el] = txt("")));
   }
   // Where a part's node is: the way down from the root, as child numbers.
   for (const p of parts)
@@ -194,7 +202,9 @@ class Inst {
         const start = first || fresh.has(i), was = start ? undefined : old[hole];
         if (t === 5 || late !== +(t === 2 || field)) continue;
         if (late && !field) {
-          if (el[n] !== x) n === "value" ? setValue(el, x) : (el[n] = x);
+          if (el[n] === x) continue;
+          if (n === "value") setValue(el, x);
+          else el[n] = x;
         } else if (b) {
           if (start || b.some((h, i) => i % 2 && v[+h] !== old[+h])) el.setAttribute(n, b.map((s, i) => (i % 2 ? text(v[+s]) : s)).join(""));
         } else if (t === 4) {
@@ -256,19 +266,29 @@ const shows = (c: Shown, v: any): Shown => {
 const same = (c: Shown, v: any, k: any): any =>
   v instanceof Result ? c.s === v.strings && Object.is(c.k, k) : v.nodeType > 0 ? c.n === v && homes.get(v) === c && v.parentNode : c.data != null;
 const update = (c: Shown, v: any): Shown => {
-  if (c.s) c._v !== v && (c.set(v.values), shows(c, v));
-  else if (!c.n && c.data !== String(v)) c.data = v;
+  if (c.s) {
+    if (c._v === v) return c;
+    c.set(v.values);
+    shows(c, v);
+  } else if (!c.n && c.data !== String(v)) c.data = v;
   return c;
 };
 const first = (c: Shown): any => c.a || c.n || c;
 const last = (c: Shown): any => c.z || c.n || c;
 const nodes = (c: Shown, fn: (n: any) => void): void => {
   if (c.n) return void (homes.get(c.n) === c && fn(c.n)); // another hole may have taken it since
-  for (let n = first(c), next; n; n = next) (next = n === last(c) ? 0 : n.nextSibling), fn(n);
+  for (let n = first(c), next; n; n = next) {
+    next = n === last(c) ? 0 : n.nextSibling;
+    fn(n);
+  }
 };
 const place = (c: Shown, before: any): void => {
   const p = before.parentNode, { root } = c;
-  if (root) root.nodeType === 1 ? before.before(...root.childNodes) : p.insertBefore(root, before), (c.root = 0);
+  if (root) {
+    if (root.nodeType === 1) before.before(...root.childNodes);
+    else p.insertBefore(root, before);
+    c.root = 0;
+  }
   // moveBefore() keeps focus, frames and animations.
   else nodes(c, (n) => p[p.moveBefore && n.parentNode === p ? "moveBefore" : "insertBefore"](n, before));
 };
@@ -352,7 +372,11 @@ export function render(root: ParentNode, result: HtmlResult): void {
       roots.delete(root);
       const i = new Inst(result, inSvg(root), 1), n = [...i.root.childNodes];
       // A setter may have asked for another template meanwhile: do not show this one first.
-      if ((busy.get(root) || result).strings === result.strings) roots.set(root, i), root.replaceChildren(...n), (i.root = 0);
+      if ((busy.get(root) || result).strings === result.strings) {
+        roots.set(root, i);
+        root.replaceChildren(...n);
+        i.root = 0;
+      }
     }
   } finally {
     const next = busy.get(root);

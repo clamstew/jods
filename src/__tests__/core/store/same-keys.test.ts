@@ -1,22 +1,28 @@
 import { describe, expect, it } from "vitest";
 import { computed, json, store } from "../../../index";
 import { batch } from "../../../batch";
-import { STORE_CTX } from "../../../core/store/store-meta";
+import { isComputed } from "../../../index";
+import { bare } from "../../../core/store/engine";
+import { readersOf } from "../../../test/engineTestUtils";
 
-/**
- * The proxy traps count on this: a key that the store has is on the proxy's
- * target and has a live signal, and a computed key is one of those.
- */
+/** Every way to ask for the keys gives the same ones, and a computed key is one of them. */
 const check = (s: any) => {
-  const { signals, ck } = s[STORE_CTX];
-  const live = [...signals].filter(([, signal]) => !signal[0].__del).map(([key]) => key);
-  expect(new Set(live)).toEqual(new Set(Object.keys(s)));
-  for (const key of live) expect(Object.getOwnPropertyDescriptor(s, key)?.enumerable).toBe(true);
-  for (const key of ck) expect(live).toContain(key);
-  expect(Object.keys(s.getState()).sort()).toEqual([...live].sort());
+  const keys = Object.keys(s);
+  expect(Reflect.ownKeys(s)).toEqual(keys);
+  const listed: string[] = [];
+  for (const key in s) listed.push(key);
+  expect(listed).toEqual(keys);
+  for (const key of keys) {
+    expect(key in s).toBe(true);
+    expect(Object.getOwnPropertyDescriptor(s, key)?.enumerable).toBe(true);
+  }
+  expect(Object.keys(s.getState())).toEqual(keys);
+  expect(Object.keys(json(s))).toEqual(keys);
+  const raw = bare(s);
+  for (const key of keys) expect(isComputed(raw[key]) && isComputed(s[key])).toBe(false);
 };
 
-describe("signals, target and computed keys name the same keys", () => {
+describe("every way to ask for the keys of a store gives the same ones", () => {
   const make = (): any =>
     store({
       a: 1,
@@ -61,7 +67,7 @@ describe("signals, target and computed keys name the same keys", () => {
     check(s);
   });
 
-  it("an unsubscribed function is on no signal, of this store or another", () => {
+  it("an unsubscribed function reads nothing any more, of this store or another", () => {
     const s = make();
     const other: any = store({ x: 1, deep: { y: 1 } });
     let runs = 0;
@@ -77,10 +83,6 @@ describe("signals, target and computed keys name the same keys", () => {
     other.deep.y = 2;
     other.z = 1;
     expect(runs).toBe(0);
-    for (const one of [s, other])
-      for (const signal of one[STORE_CTX].signals.values()) {
-        const left = [...signal[0].subscribers].filter((cb: any) => !cb.__m); // __m: a computed's own
-        expect(left).toEqual([]);
-      }
+    expect([readersOf(s), readersOf(other)]).toEqual([0, 0]);
   });
 });

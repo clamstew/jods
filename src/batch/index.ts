@@ -1,3 +1,23 @@
+/**
+ * Optional batch helpers (`jods/batch`).
+ *
+ * Import from `jods/batch` so apps that never batch pay 0 bytes on the main
+ * `jods` entry.
+ *
+ * @example
+ * ```ts
+ * import { store } from "jods";
+ * import { batch } from "jods/batch";
+ *
+ * const user = store({ name: "Ada", age: 36 });
+ * batch(user, () => {
+ *   user.name = "Grace";
+ *   user.age = 40;
+ * });
+ * ```
+ *
+ * @packageDocumentation
+ */
 import type { Store } from "../core/store";
 import { G, open, close, deliver, isOpen, isPlain, storeOf, type StoreSource } from "../core/store/engine";
 
@@ -21,7 +41,10 @@ const begin = (x: any): StoreSource => {
   if (!batches.includes(s))
     s.q = () => {
       const made = new Map<any, any>();
-      for (const w of s.looks) made.has(w.p) || made.set(w.p, copy(w.p)), (w.p = made.get(w.p));
+      for (const w of s.looks) {
+        if (!made.has(w.p)) made.set(w.p, copy(w.p));
+        w.p = made.get(w.p);
+      }
       s.q = undefined;
     };
   open(x);

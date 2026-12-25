@@ -379,13 +379,13 @@ describe("the answers are true", () => {
     expect(cart.items).toEqual(["a", "b"]);
   });
 
-  it("a textarea needs .defaultValue", () => {
+  it("a textarea shows its value, from 5.0 on also without .defaultValue", () => {
     const shown = (template: ReturnType<typeof html>) => {
       const box = document.createElement("div");
       render(box, template);
       return box.querySelector("textarea")!.value;
     };
-    expect(shown(html`<textarea value=${"Hi"}></textarea>`)).toBe("");
+    expect(shown(html`<textarea value=${"Hi"}></textarea>`)).toBe("Hi");
     expect(shown(html`<textarea>${"Hi"}</textarea>`)).not.toBe("Hi");
     expect(shown(html`<textarea .defaultValue=${"Hi"}></textarea>`)).toBe("Hi");
   });

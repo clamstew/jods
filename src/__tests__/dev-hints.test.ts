@@ -6,6 +6,8 @@ import * as main from "../index";
 import * as local from "../persist/local";
 import * as devLocal from "../persist-local.dev";
 import { html } from "../html";
+import { store } from "../index";
+import { readersOf } from "../test/engineTestUtils";
 
 type Dev = typeof import("../index.dev");
 type Element = typeof import("../element");
@@ -73,12 +75,16 @@ describe("store()", () => {
     class Point {
       x = 1;
     }
-    dev.store({ a: [1], m: new Map(), d: new Date(), n: null, get g() { return getter(); } });
+    const state = () => ({ a: [1], m: new Map(), d: new Date(), n: null, get g() { return getter(); } });
+    store(state());
+    const runs = getter.mock.calls.length;
+    getter.mockClear();
+    dev.store(state());
     dev.store(new Point() as any);
     dev.store({});
     dev.store(Object.assign(new Map(), { a: 1 }) as any);
     dev.store(Object.assign(() => {}, { a: 1 }) as any);
-    expect(getter).toHaveBeenCalledTimes(1);
+    expect(getter).toHaveBeenCalledTimes(runs);
     expect(jodsHints()).toEqual([]);
   });
 });
@@ -322,8 +328,7 @@ describe("a development build does what the published one does", () => {
     const total = dev.computed(run);
     mount(() => html`${JSON.stringify(dev.json({ total }))} ${JSON.stringify(dev.json(s))}`).remove();
     expect(run).toHaveBeenCalledTimes(1);
-    const { signals } = s[Symbol.for("jods.sc")];
-    expect([...signals.get("a")[0].subscribers]).toEqual([(total as any).markDirty]);
+    expect(readersOf(s)).toBe(0);
   });
 
   it("assigning a computed fails in the same way", () => {

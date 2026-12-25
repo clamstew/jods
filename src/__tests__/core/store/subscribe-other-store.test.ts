@@ -3,9 +3,9 @@ import { history } from "../../../history";
 import { computed, json, store } from "../../..";
 
 const make = () => {
-  const other = store({ n: 1, total: computed(() => (other as any).n * 10) });
-  const free = computed(() => (other as any).n * 100);
-  return { s: store({ a: 1, b: 1, mine: computed(function (this: any) { return this.b * 2; }) }) as any, other: other as any, free };
+  const other: any = store({ n: 1, total: computed(() => other.n * 10) });
+  const free = computed(() => other.n * 100);
+  return { s: store({ a: 1, b: 1, mine: computed(function (this: any) { return this.b * 2; }) }) as any, other, free };
 };
 // The state it is given cannot say which keys were read, so it hears of every change of its own store.
 it.each([

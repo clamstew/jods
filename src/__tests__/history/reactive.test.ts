@@ -45,27 +45,17 @@ describe("jods/history reactive navigation", () => {
     expect(h.currentIndex).toBe(1);
   });
 
-  it("hides internal ents, idx, navSubs, and rec from Object.keys and JSON", () => {
+  it("hides its own fields from Object.keys and JSON", () => {
     const s = store({ count: 0 });
     const h = history(s);
     const keys = Object.keys(h);
-    expect(keys).not.toContain("ents");
-    expect(keys).not.toContain("idx");
-    expect(keys).not.toContain("navSubs");
-    expect(keys).not.toContain("rec");
-    expect(keys).not.toContain("open");
-    expect(keys).not.toContain("pre");
-    expect(keys).not.toContain("sigs");
-    expect(keys).not.toContain("setSig");
+    // Only what is public: `store`, `maxEntries` and so on were there in 4.x too.
     const json = JSON.parse(JSON.stringify(h));
-    expect(json).not.toHaveProperty("ents");
-    expect(json).not.toHaveProperty("idx");
-    expect(json).not.toHaveProperty("navSubs");
-    expect(json).not.toHaveProperty("rec");
-    expect(json).not.toHaveProperty("open");
-    expect(json).not.toHaveProperty("pre");
-    expect(json).not.toHaveProperty("sigs");
-    expect(json).not.toHaveProperty("setSig");
+    for (const name of ["ents", "idx", "open", "places", "moved", "bump", "seen", "count", "at", "typed", "last", "was", "index", "before", "after"]) {
+      expect(name in h).toBe(true);
+      expect(keys).not.toContain(name);
+      expect(json).not.toHaveProperty(name);
+    }
   });
 
   it("notifies trackers in the same turn as a store mutation", () => {
@@ -476,35 +466,44 @@ describe("jods/history reactive navigation", () => {
     stop();
   });
 
-  it("drops navigation subscribers when a tracker unsubscribes", () => {
+  it("lets go of a reader of canUndo that stopped", () => {
     const s = store({ count: 0 });
     const h = history(s);
     const probe = store({ n: 0 });
+    let runs = 0;
     const stop = onUpdate(probe, () => {
+      runs++;
       void h.canUndo;
     });
 
-    expect((h as any).navSubs.size).toBeGreaterThan(0);
+    s.count = 1;
+    expect(runs).toBe(2);
     stop();
-    expect((h as any).navSubs.size).toBe(0);
+    h.undo();
+    s.count = 2;
+    expect(runs).toBe(2);
   });
 
-  it("drops computed markDirty from navSubs after the last reader unsubscribes", () => {
+  it("a computed value over canUndo does not run after its last reader stopped", () => {
     const s = store({ count: 0 });
     const h = history(s);
-    const canUndo = computed(() => h.canUndo);
+    let runs = 0;
+    const canUndo = computed(() => (runs++, h.canUndo));
     const probe = store({ n: 0 });
     const stop = onUpdate(probe, () => {
       void canUndo();
     });
 
-    expect((h as any).navSubs.size).toBeGreaterThan(0);
     stop();
+    runs = 0;
     s.count = 1;
-    expect((h as any).navSubs.size).toBe(0);
+    h.undo();
+    expect(runs).toBe(0);
+    h.redo();
+    expect(canUndo()).toBe(true);
   });
 
-  it("destroy() stops recording and drops navigation subscribers", () => {
+  it("destroy() stops recording; undo() still works, and is heard", () => {
     const s = store({ count: 0 });
     const h = history(s);
     const probe = store({ n: 0 });
@@ -528,7 +527,7 @@ describe("jods/history reactive navigation", () => {
     h.undo();
     expect(s.count).toBe(0);
     expect(h.currentIndex).toBe(0);
-    expect(calls).toBe(afterPush);
+    expect(calls).toBe(afterPush + 1); // canUndo is different now. In 4.7 it did not hear of that
     stop();
   });
 });

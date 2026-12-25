@@ -16,7 +16,8 @@ let quick: boolean; // quick: a part of a store, and nobody listens
 const clean = (e: Entry): boolean => {
   if (e.old || !e.in) return false;
   if (e.r !== G.round) {
-    (e.r = G.round), (e.ok = false); // an object inside of itself: look at all of it
+    e.r = G.round;
+    e.ok = false; // an object inside of itself: look at all of it
     e.ok = e.in.every(clean);
   }
   return e.ok!;
@@ -71,13 +72,17 @@ function copy(v: any, seen: Map<any, any>, root: any, own?: boolean | 0 | 1): an
       continue;
     }
     if (o[k] !== x && o[k]?.[Symbol.for("jods.cv")]) by = 1;
-    if (typeof x === "function" && x[Symbol.for("jods.cv")]) (by = 1), (x = x.call(root));
+    if (typeof x === "function" && x[Symbol.for("jods.cv")]) {
+      by = 1;
+      x = x.call(root);
+    }
     out[k] = x = copy(G.cur ? x : raw(x), seen, root, by); // nobody listens: no need to go through the proxies
     if (inside) {
       if (by || typeof is === "function" || (!list && Object.getOwnPropertyDescriptor(o, k)?.get)) inside = false;
       else if (typeof is === "object" && is) {
         const entry = last.get(raw(is));
-        entry && entry.c === x ? inside.push(entry) : (inside = false);
+        if (entry && entry.c === x) inside.push(entry);
+        else inside = false;
       }
     }
     if (alone && !Object.is(x, is)) alone = false;
@@ -86,7 +91,10 @@ function copy(v: any, seen: Map<any, any>, root: any, own?: boolean | 0 | 1): an
   if (alone) return seen.set(o, v), v;
   if (same) {
     seen.set(o, old);
-    if (inside) (e!.in = inside), (e!.old = 0);
+    if (inside) {
+      e!.in = inside;
+      e!.old = 0;
+    }
     return old;
   }
   if (e) e.old = 1;

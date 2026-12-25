@@ -7,7 +7,7 @@ import {
   commitBatch,
   isBatchActive,
 } from "../../batch";
-import { resetBatchState } from "../../core/batch-hook";
+import { resetBatchState } from "../../test/engineTestUtils";
 import { stream } from "../../stream";
 
 describe("jods/batch", () => {

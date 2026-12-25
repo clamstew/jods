@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { json, store } from "../../../index";
 import { batch, beginBatch, commitBatch } from "../../../batch";
-import { resetBatchState } from "../../../core/batch-hook";
+import { resetBatchState } from "../../../test/engineTestUtils";
 import { history } from "../../../history";
 import { computed } from "../../../computed";
 

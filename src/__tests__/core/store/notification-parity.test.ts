@@ -239,7 +239,7 @@ describe("notification parity with main", () => {
     });
     expect(seen).toEqual([
       { cur: { x: 20, n: 0 }, prev: { x: 0, n: 0 } },
-      { cur: { x: 20, n: 2 }, prev: { x: 20, n: 2 } },
+      { cur: { x: 20, n: 2 }, prev: { x: 20, n: 0 } }, // in 4.7 `prev` had the new value here
     ]);
     expect(s.obj.n).toBe(2);
   });

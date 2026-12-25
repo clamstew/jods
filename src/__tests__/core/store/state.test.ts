@@ -1,70 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
-import {
-  initializeStateAndSignals,
-  getState_impl,
-} from "../../../core/store/state";
-import { createSignal } from "../../../core/store/signal";
-import { computed, ComputedValue } from "../../../computed";
-import type { Signal } from "../../../types";
-import { isComputed } from "../../../computed";
 import { store } from "../../../core/store";
 
-describe("State Management (state.ts)", () => {
-  describe("initializeStateAndSignals", () => {
-    it("should initialize signals for all properties in initialState", () => {
-      const initialState = { count: 0, name: "test" };
-      const signals = new Map<string, Signal<any>>();
-      const ck = new Set<string>();
-
-      initializeStateAndSignals(initialState, signals, ck);
-
-      expect(signals.has("count")).toBe(true);
-      expect(signals.has("name")).toBe(true);
-      expect(signals.get("count")![0]()).toBe(0);
-      expect(signals.get("name")![0]()).toBe("test");
-      expect(ck.size).toBe(0);
-    });
-
-    it("should identify and initialize computed properties", () => {
-      const signals = new Map<string, Signal<any>>();
-      const ck = new Set<string>();
-
-      interface TestState {
-        a: number;
-        b: ComputedValue<number>;
-      }
-
-      const initialState: TestState = {
-        a: 1,
-        b: computed<number>(() => initialState.a + 1),
-      };
-      initializeStateAndSignals(initialState, signals, ck);
-
-      expect(ck.has("b")).toBe(true);
-      expect(signals.has("b")).toBe(true);
-
-      const computedSignalContent = signals.get("b")![0]();
-      expect(typeof computedSignalContent).toBe("function");
-      expect(isComputed(computedSignalContent)).toBe(true);
-
-      const compFunction = signals.get("b")![0]() as ComputedValue<number>;
-      expect(compFunction()).toBe(2);
-    });
-
-    // TODO: Add test for activeTestHooks.onComputedPropertyAdded when it's implemented/mockable
-  });
-
-  describe("getState_impl", () => {
-    it("should return the current state from signals", () => {
-      const signals = new Map<string, Signal<any>>();
-      signals.set("count", createSignal(10));
-      signals.set("name", createSignal("example"));
-
-      const state = getState_impl(signals);
-      expect(state).toEqual({ count: 10, name: "example" });
-    });
-  });
-
+describe("setState()", () => {
   describe("store.setState (public API)", () => {
     it("updates existing properties and returns changedKeys / states", () => {
       const s = store({ count: 0, name: "initial" });

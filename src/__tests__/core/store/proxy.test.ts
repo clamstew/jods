@@ -1,457 +1,118 @@
 import { describe, it, expect, vi } from "vitest";
-import { createProxyHandler } from "../../../core/store/proxy";
-import { StoreState, Store } from "../../../core/store/types";
-import { SubscriptionContext } from "../../../core/store/subscription";
-import { Signal, Subscriber } from "../../../types";
-import {
-  createSignal,
-  getCurrentSubscriber,
-  setCurrentSubscriber,
-} from "../../../core/store/signal";
+import { store } from "../../../core/store";
 import { computed } from "../../../computed";
-import { getState_impl } from "../../../core/store/state";
-import {
-  notifySubscribersForProxySet,
-  subscribe_impl,
-} from "../../../core/store/subscription";
 
-vi.mock("../../../core/store/state", async (importOriginal) => {
-  const actual = await importOriginal<
-    typeof import("../../../core/store/state")
-  >();
-  return {
-    ...actual,
-    getState_impl: vi.fn(),
-  };
-});
-
-vi.mock("../../../core/store/subscription", async (importOriginal) => {
-  const actual = await importOriginal<
-    typeof import("../../../core/store/subscription")
-  >();
-  return {
-    ...actual,
-    notifySubscribersForProxySet: vi.fn(),
-    subscribe_impl: vi.fn(),
-  };
-});
-
-vi.mock("../../../core/store/signal", async (importOriginal) => {
-  const actual = await importOriginal<
-    typeof import("../../../core/store/signal")
-  >();
-  return {
-    ...actual,
-    getCurrentSubscriber: vi.fn(),
-    setCurrentSubscriber: vi.fn(),
-    createSignal: vi.fn((val) => actual.createSignal(val)), // Use actual createSignal but allow spying
-  };
-});
-
-describe("Proxy Handler (proxy.ts)", () => {
-  let signals: Map<string, Signal<any>>;
-  let ck: Set<string>;
-  let sd: Map<Subscriber<any>, Set<string>>;
-  let pb: { value: any };
-  let mockStoreInstance: Store<any> & StoreState;
-  let mockSubscriptionContext: SubscriptionContext<any>;
-  let handler: ProxyHandler<any>;
-  let target: any;
-  let proxy: any;
-
-  const mockSubscriberFn = vi.fn();
-
-  beforeEach(() => {
-    signals = new Map<string, Signal<any>>();
-    ck = new Set<string>();
-    sd = new Map<Subscriber<any>, Set<string>>();
-    pb = { value: {} };
-
-    // Mock the store instance that the proxy handler might interact with
-    mockStoreInstance = {
-      getState: vi.fn(),
-      setState: vi.fn(),
-      subscribe: vi.fn(),
-      toJSON: vi.fn(),
-      // any other methods or properties accessed by proxy
-    } as any;
-
-    mockSubscriptionContext = {
-      signals,
-      ck,
-      proxy: mockStoreInstance, // This will be the proxy itself, set later
-      pb,
-      sd,
-      globals: new Set(),
-      busy: new Set(),
-      cbs: new Map(),
-      cbMap: new Map(),
-      active: new Set(),
-    };
-
-    target = {}; // Start with an empty target object
-    handler = createProxyHandler(mockSubscriptionContext);
-    proxy = new Proxy(target, handler);
-
-    // After creating proxy, assign it to contexts where it is needed
-    mockSubscriptionContext.proxy = proxy;
-
-    // Reset mocks
-    vi.mocked(getState_impl).mockReset();
-    vi.mocked(notifySubscribersForProxySet).mockReset();
-    vi.mocked(subscribe_impl).mockReset();
-    vi.mocked(getCurrentSubscriber).mockReset();
-    vi.mocked(setCurrentSubscriber).mockReset();
-    vi.mocked(createSignal).mockClear(); // Clear calls for createSignal, but it still uses actual implementation
-  });
-
-  describe("get trap", () => {
-    it("should return value from signal if property exists in signals", () => {
-      const countSignal = createSignal(10);
-      signals.set("count", countSignal);
-      expect(proxy.count).toBe(10);
+// What the traps of a store do, seen from outside. (Until 4.7 this file called the traps with parts made by hand.)
+describe("a store as an object", () => {
+  describe("get", () => {
+    it("gives values, and a computed key gives its value", () => {
+      const s = store({ count: 10, doubled: computed(() => 20) });
+      expect(s.count).toBe(10);
+      expect(s.doubled).toBe(20);
+      expect((s as any).nothing).toBeUndefined();
     });
 
-    it("should return evaluated computed value if property is a defined computed key", () => {
-      const computedFn = computed(() => 20);
-      target.doubled = computedFn; // Computed defined on target
-      ck.add("doubled");
-      expect(proxy.doubled).toBe(20);
+    it("has getState, setState, subscribe and toJSON, which are not keys", () => {
+      const s: any = store({ a: 1 });
+      for (const name of ["getState", "setState", "subscribe", "toJSON"]) expect(typeof s[name]).toBe("function");
+      expect(Object.keys(s)).toEqual(["a"]);
+      expect(s.toJSON()).toEqual({ a: 1 });
+      expect(s.getState()).not.toBe(s.getState());
+      expect([...s.setState({ a: 2 }).changedKeys]).toEqual(["a"]);
+      expect(s.a).toBe(2);
+      const { getState, setState } = s; // they need no `this`
+      setState({ a: 3 });
+      expect(getState()).toEqual({ a: 3 });
     });
 
-    it("should return methods like getState, setState, subscribe, toJSON from inst", () => {
-      expect(typeof proxy.getState).toBe("function");
-      expect(typeof proxy.setState).toBe("function");
-      expect(typeof proxy.subscribe).toBe("function");
-      expect(typeof proxy.toJSON).toBe("function");
-
-      // Test that the correct implementations are returned/called via proxy
-      const mockGetStateResult = { a: 1 };
-      vi.mocked(getState_impl).mockReturnValue(mockGetStateResult);
-      expect(proxy.getState()).toBe(mockGetStateResult);
-      expect(getState_impl).toHaveBeenCalledWith(signals);
-
-      // setState writes signals directly (own keys, skip computeds / no-ops)
-      signals.set("b", createSignal(0));
-      pb.value = { b: 0 };
-      vi.mocked(getState_impl).mockReturnValue({ b: 2 });
-      const setResult = proxy.setState({ b: 2 });
-      expect(setResult).not.toBeNull();
-      expect(setResult!.changedKeys).toEqual(new Set(["b"]));
-      expect(signals.get("b")![0]()).toBe(2);
-
-      const subFn = vi.fn();
-      const subOptions = { skipInitialCall: true };
-      proxy.subscribe(subFn, subOptions);
-      expect(subscribe_impl).toHaveBeenCalledWith(
-        subFn,
-        mockSubscriptionContext,
-        subOptions
-      );
-
-      // For toJSON, it should use getState_impl and then stringify/parse
-      // The mock of getState_impl is already set up
-      // We expect a deep clone essentially
-      const stateForToJSON = { data: "test" };
-      vi.mocked(getState_impl).mockReturnValue(stateForToJSON);
-      const jsonResult = proxy.toJSON();
-      expect(jsonResult).toEqual(stateForToJSON);
-      expect(jsonResult).not.toBe(stateForToJSON); // Ensure it's a clone
-      expect(getState_impl).toHaveBeenCalledWith(signals);
+    it("a key of the app comes before a method with the same name", () => {
+      const s: any = store({ getState: "mine" });
+      expect(s.getState).toBe("mine");
     });
 
-    it("should track dependency if a subscriber is active", () => {
-      const countSignal = createSignal(5);
-      signals.set("count", countSignal);
-      const mockSubCallback = vi.fn();
-      vi.mocked(getCurrentSubscriber).mockReturnValue(mockSubCallback);
-      mockSubscriptionContext.cbMap.set(
-        mockSubCallback,
-        mockSubscriberFn
-      );
-
-      void proxy.count; // Access to track
-
-      expect(sd.has(mockSubscriberFn)).toBe(true);
-      expect(sd.get(mockSubscriberFn)).toContain("count");
-    });
-
-    it("should track dependency for computed property if a subscriber is active", () => {
-      target.myComputed = computed(() => 100);
-      ck.add("myComputed");
-      const mockSubCallback = vi.fn();
-      vi.mocked(getCurrentSubscriber).mockReturnValue(mockSubCallback);
-      mockSubscriptionContext.cbMap.set(
-        mockSubCallback,
-        mockSubscriberFn
-      );
-
-      void proxy.myComputed; // Access to track
-
-      expect(sd.has(mockSubscriberFn)).toBe(true);
-      expect(sd.get(mockSubscriberFn)).toContain("myComputed");
-    });
-
-    it("should return undefined for non-existent properties", () => {
-      expect(proxy.nonExistent).toBeUndefined();
-    });
-
-    it("should return functions from target prototype if not in signals", () => {
-      class TestTarget {
-        protoMethod() {
-          return "from proto";
-        }
-      }
-      target = new TestTarget();
-      handler = createProxyHandler(mockSubscriptionContext); // Recreate with new target
-      proxy = new Proxy(target, handler);
-      proxy = proxy; // Update contexts
-      mockSubscriptionContext.proxy = proxy;
-
-      expect(typeof proxy.protoMethod).toBe("function");
-      expect(proxy.protoMethod()).toBe("from proto");
+    it("a subscriber runs again for a key and a computed key it read, and for no other", () => {
+      const s = store({ count: 5, other: 0, doubled: computed(function (this: any): number { return this.count * 2; }) });
+      const count = vi.fn(() => void s.count), doubled = vi.fn(() => void s.doubled);
+      s.subscribe(count);
+      s.subscribe(doubled);
+      s.other = 1;
+      expect([count.mock.calls.length, doubled.mock.calls.length]).toEqual([1, 1]);
+      s.count = 6;
+      expect([count.mock.calls.length, doubled.mock.calls.length]).toEqual([2, 2]);
     });
   });
 
-  describe("set trap", () => {
-    beforeEach(() => {
-      // Notify is skipped when there are no active subscribers (#69). Register one
-      // so these unit tests still exercise the notifySubscribersForProxySet path.
-      mockSubscriptionContext.active.add(mockSubscriberFn);
-
-      // Ensure getState_impl returns a consistent object for prev/current state checks
-      vi.mocked(getState_impl).mockImplementation((s) => {
-        const state: Record<string, any> = {};
-        s.forEach((sig, key) => (state[key] = sig[0]()));
-        return state;
-      });
+  describe("set", () => {
+    it("tells subscribers of a value and of a new key, not of the same value", () => {
+      const s: any = store({ count: 0, nan: NaN });
+      const seen: string[] = [];
+      s.subscribe((state: any) => void seen.push(JSON.stringify(state)), { skipInitialCall: true });
+      s.count = 1;
+      s.count = 1;
+      s.nan = NaN;
+      s.fresh = "hello";
+      expect(seen).toEqual(['{"count":1,"nan":null}', '{"count":1,"nan":null,"fresh":"hello"}']);
     });
 
-    it("should update signal value and notify subscribers", () => {
-      const initialSignalValue = 0;
-      const countSignal = createSignal(initialSignalValue); // Uses actual createSignal due to mock setup
-      signals.set("count", countSignal);
-      // target.count = initialSignalValue; // Not strictly needed if getState_impl reads from signals
-
-      // Set pb.value explicitly for this test, as it's used by some internal logic
-      // though for notifySubscribersForProxySet, the relevant previous state is what getState_impl returns before modification.
-      pb.value = { count: initialSignalValue };
-
-      proxy.count = 1; // Update from 0 to 1
-
-      expect(countSignal[0]()).toBe(1); // Signal value itself should be updated
-      expect(notifySubscribersForProxySet).toHaveBeenCalledTimes(1);
-
-      // Fast path (#88): notify owns lazy/COW snapshots — only key is passed.
-      expect(notifySubscribersForProxySet).toHaveBeenCalledWith(
-        mockSubscriptionContext,
-        "count",
-        undefined // no other readers
-      );
+    it("calls the setter of a computed value once, and tells its readers", () => {
+      const base = store({ n: 30 });
+      const value: any = computed(() => base.n);
+      value.set = vi.fn((v: number) => void (base.n = v));
+      const s: any = store({ value });
+      const seen: number[] = [];
+      s.subscribe(() => void seen.push(s.value));
+      s.value = 35;
+      expect(value.set).toHaveBeenCalledTimes(1);
+      expect(value.set).toHaveBeenCalledWith(35);
+      expect(seen).toEqual([30, 35]);
     });
 
-    it("should create a new signal if property does not exist and notify", () => {
-      pb.value = {}; // Empty initial
-      proxy.newProp = "hello";
-
-      expect(signals.has("newProp")).toBe(true);
-      expect(signals.get("newProp")![0]()).toBe("hello");
-      expect(notifySubscribersForProxySet).toHaveBeenCalledTimes(1);
-      expect(notifySubscribersForProxySet).toHaveBeenCalledWith(
-        mockSubscriptionContext,
-        "newProp",
-        undefined // no other readers
-      );
-    });
-
-    it("should not notify if value is same (Object.is comparison)", () => {
-      const countSignal = createSignal(0);
-      signals.set("count", countSignal);
-      proxy.count = 0; // Set to same value
-      expect(notifySubscribersForProxySet).not.toHaveBeenCalled();
-    });
-
-    it("should call set on a settable computed property and notify", () => {
-      const getterValue = { value: 30 }; // Use an object to allow mutation by setter
-      const setter = vi.fn((newValue) => {
-        getterValue.value = newValue; // Simulate setter updating underlying state
-      });
-      const computedFn = computed(() => getterValue.value);
-      // Manually attach a .set method to the computed function object
-      (computedFn as any).set = setter;
-
-      target.mySettableComputed = computedFn;
-      ck.add("mySettableComputed");
-
-      // Mock initial state: getState_impl will be called by proxy to get previous and current state
-      // Call 1 (before set): Previous state
-      vi.mocked(getState_impl).mockReturnValueOnce({ mySettableComputed: 30 });
-      // Call 2 (after set, for notification): Current state
-      // This mock should reflect the state *after* the setter has conceptually run
-      vi.mocked(getState_impl).mockReturnValueOnce({ mySettableComputed: 35 });
-
-      // Set prevState explicitly for this test case, as it's used by the proxy handler.
-      pb.value = { mySettableComputed: 30 };
-      // The setter runs as part of the wave, so that its errors are collected.
-      vi.mocked(notifySubscribersForProxySet).mockImplementationOnce(
-        (_sc, _key, held) => held?.forEach((run) => run())
-      );
-
-      proxy.mySettableComputed = 35;
-
-      expect(setter).toHaveBeenCalledWith(35);
-      expect(notifySubscribersForProxySet).toHaveBeenCalledTimes(1);
-      expect(notifySubscribersForProxySet).toHaveBeenCalledWith(
-        mockSubscriptionContext,
-        "mySettableComputed",
-        expect.any(Set) // the setter call
-      );
-      // pb is advanced inside notifySubscribersForProxySet (mocked here).
+    it("a computed value without a setter is read-only", () => {
+      const s: any = store({ value: computed(() => 1) });
+      expect(() => { "use strict"; s.value = 2; }).toThrow(TypeError);
+      expect(s.value).toBe(1);
     });
   });
 
-  describe("deleteProperty trap", () => {
-    beforeEach(() => {
-      mockSubscriptionContext.active.add(mockSubscriberFn);
-
-      // Copied from "set trap" describe block to ensure getState_impl is properly mocked
-      vi.mocked(getState_impl).mockImplementation((s) => {
-        const state: Record<string, any> = {};
-        s.forEach((sig, key) => (state[key] = sig[0]()));
-        return state;
-      });
+  describe("delete", () => {
+    it("takes the key away and tells its readers", () => {
+      const s: any = store({ gone: "value", kept: 1 });
+      const gone = vi.fn(() => void s.gone), kept = vi.fn(() => void s.kept);
+      s.subscribe(gone);
+      s.subscribe(kept);
+      expect(delete s.gone).toBe(true);
+      expect("gone" in s).toBe(false);
+      expect([gone.mock.calls.length, kept.mock.calls.length]).toEqual([2, 1]);
+      s.gone = "again"; // who read it still hears of it
+      expect(gone).toHaveBeenCalledTimes(3);
     });
 
-    it("should tombstone signal and notify subscribers", () => {
-      signals.set("toBeDeleted", createSignal("value"));
-      target.toBeDeleted = "value";
-      pb.value = { toBeDeleted: "value" };
-
-      const success = delete proxy.toBeDeleted;
-
-      expect(success).toBe(true);
-      // No subscriber holds this key, so the idle tombstone is pruned.
-      expect(signals.has("toBeDeleted")).toBe(false);
-      expect("toBeDeleted" in proxy).toBe(false);
-      expect(ck.has("toBeDeleted")).toBe(false); // Ensure also removed from defined keys if it was
-      expect(notifySubscribersForProxySet).toHaveBeenCalledTimes(1);
-      expect(notifySubscribersForProxySet).toHaveBeenCalledWith(
-        mockSubscriptionContext,
-        "toBeDeleted",
-        undefined // no other readers
-      );
-      // pb is advanced inside notifySubscribersForProxySet (mocked here).
-    });
-
-    it("keeps a tombstone when a subscriber still holds the key", () => {
-      const signal = createSignal("value");
-      (signal[0] as any).subscribers.add(() => {});
-      signals.set("held", signal);
-      target.held = "value";
-      pb.value = { held: "value" };
-
-      expect(delete proxy.held).toBe(true);
-      expect(signals.has("held")).toBe(true);
-      expect((signals.get("held")![0] as any).__del).toBeTruthy();
-    });
-
-    it("keeps a tombstone when a store subscriber still lists the key in sd", () => {
-      signals.set("held", createSignal("value"));
-      target.held = "value";
-      pb.value = { held: "value" };
-      sd.set(mockSubscriberFn, new Set(["held"]));
-
-      expect(delete proxy.held).toBe(true);
-      expect(signals.has("held")).toBe(true);
-      expect((signals.get("held")![0] as any).__del).toBeTruthy();
-    });
-
-    it("should return Reflect.deleteProperty result for non-signal properties", () => {
-      target.plainProp = "abc";
-      const success = delete proxy.plainProp;
-      expect(success).toBe(true);
-      expect(target.hasOwnProperty("plainProp")).toBe(false);
-      expect(notifySubscribersForProxySet).not.toHaveBeenCalled();
+    it("a key that is not there is no change", () => {
+      const s: any = store({ a: 1 });
+      const fn = vi.fn(() => void Object.keys(s));
+      s.subscribe(fn);
+      expect(delete s.nothing).toBe(true);
+      expect(fn).toHaveBeenCalledTimes(1);
     });
   });
 
-  describe("has trap", () => {
-    it("should return true if property is in signals", () => {
-      // Each signal's key is on the target too, see same-keys.test.ts
-      signals.set("propInSignal", createSignal(1));
-      target.propInSignal = 1;
-      expect("propInSignal" in proxy).toBe(true);
+  describe("in, Object.keys() and descriptors", () => {
+    it("`in` knows values, computed keys and keys that are not there", () => {
+      const s: any = store({ value: 1, late: undefined, total: computed(() => 2) });
+      expect(["value", "late", "total", "nothing"].map((k) => k in s)).toEqual([true, true, true, false]);
     });
 
-    it("should return true if property is in ck", () => {
-      ck.add("propIsComputed");
-      target.propIsComputed = computed(() => 2);
-      expect("propIsComputed" in proxy).toBe(true);
+    it("each key once, computed ones too", () => {
+      const s: any = store({ a: 1, c: computed(() => "c") });
+      s.b = 2;
+      s.a = 3;
+      expect(Reflect.ownKeys(s)).toEqual(["a", "c", "b"]);
     });
 
-    it("should return Reflect.has result for other properties", () => {
-      target.regularProp = 3;
-      expect("regularProp" in proxy).toBe(true);
-      expect("nonExistentProp" in proxy).toBe(false);
-    });
-
-    it("has trap returns false for a missing key", async () => {
-      const { hasTrap } = await import("../../../core/store/traps/other");
-      expect(hasTrap({ signals, ck } as any, target, "nonExistentProp")).toBe(
-        false
-      );
-    });
-  });
-
-  describe("ownKeys trap", () => {
-    it("should return a unique set of keys from signals, target, and ck", () => {
-      signals.set("signalKey", createSignal("s"));
-      target.targetKey = "t";
-      ck.add("computedKey");
-      target.computedKey = computed(() => "c");
-
-      // Add a key that exists in multiple places to test uniqueness
-      signals.set("sharedKey", createSignal("s"));
-      target.sharedKey = "t_val"; // Target might have it from initialState
-
-      const keys = Reflect.ownKeys(proxy);
-      expect(keys).toContain("signalKey");
-      expect(keys).toContain("targetKey");
-      expect(keys).toContain("computedKey");
-      expect(keys).toContain("sharedKey");
-      expect(new Set(keys).size).toBe(keys.length); // Check for uniqueness
-      expect(keys.length).toBe(4); // signalKey, targetKey, computedKey, sharedKey
-    });
-  });
-
-  describe("getOwnPropertyDescriptor trap", () => {
-    it("should return a property descriptor for properties in signals", () => {
-      signals.set("signalProp", createSignal("value"));
-      const descriptor = Object.getOwnPropertyDescriptor(proxy, "signalProp");
-      expect(descriptor).toEqual({
-        configurable: true,
-        enumerable: true,
-        writable: true,
-        value: "value",
-      });
-    });
-
-    it("should return Reflect.getOwnPropertyDescriptor for other properties", () => {
-      target.regularProp = "value";
-      Object.defineProperty(target, "nonWritable", {
-        value: "test",
-        writable: false,
-      });
-      const descriptor = Object.getOwnPropertyDescriptor(proxy, "regularProp");
-      expect(descriptor).toEqual(
-        Object.getOwnPropertyDescriptor(target, "regularProp")
-      );
-
-      const nonWritableDesc = Object.getOwnPropertyDescriptor(
-        proxy,
-        "nonWritable"
-      );
-      expect(nonWritableDesc?.writable).toBe(false);
+    it("the descriptor of a value", () => {
+      const s = store({ a: "value" });
+      expect(Object.getOwnPropertyDescriptor(s, "a")).toEqual({ configurable: true, enumerable: true, writable: true, value: "value" });
+      expect(Object.getOwnPropertyDescriptor(s, "nothing")).toBeUndefined();
     });
   });
 });

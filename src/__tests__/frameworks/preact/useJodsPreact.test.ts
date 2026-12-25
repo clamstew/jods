@@ -16,7 +16,7 @@ import {
 import { useJods } from "../../../frameworks/preact/useJodsPreact";
 import { store, StoreState } from "../../../core";
 import { computed } from "../../../computed";
-import { resetBatchState } from "../../../core/batch-hook";
+import { resetBatchState } from "../../../test/engineTestUtils";
 import { batch } from "../../../batch/index";
 
 // Force environment to identify as test

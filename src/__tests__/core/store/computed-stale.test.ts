@@ -434,7 +434,7 @@ describe("computed stale / freshness", () => {
     expect(len()).toBe(3);
   });
 
-  it("subscriber reading multi-index computed sees consistent snapshot after reverse", () => {
+  it("a subscriber that only reads a computed value does not run when the value is the same", () => {
     const s = store({ items: [1, 2, 3] as number[] });
     const sum = computed(
       () => (s.items[0] as number) + (s.items[1] as number) + (s.items[2] as number)
@@ -448,9 +448,11 @@ describe("computed stale / freshness", () => {
     seen.length = 0;
 
     s.items.reverse();
-    expect(seen).toEqual([6]);
+    expect(seen).toEqual([]);
     expect(sum()).toBe(6);
     expect([...s.items]).toEqual([3, 2, 1]);
+    s.items[0] = 4;
+    expect(seen).toEqual([7]);
   });
 
   it("subscriber reading nested indices+length sees consistent snapshot after shift", () => {

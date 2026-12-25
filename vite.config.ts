@@ -55,14 +55,19 @@ export default defineConfig(({ command }) => ({
       formats: ["es", "cjs"],
     },
     rollupOptions: {
-      output: {
-        exports: "named",
-        // Keep subscriber-bag in its own chunk so element.dev can share it.
-        manualChunks(id) {
-          if (id.replace(/\\/g, "/").includes("/core/store/subscriber-bag"))
-            return "subscriber-bag";
+      output: (["es", "cjs"] as const).map((format) => ({
+        format,
+        exports: "named" as const,
+        entryFileNames: `[name].${format === "es" ? "js" : "cjs"}`,
+        // The core is one file with a fixed name, so that element.dev and index.dev can share it.
+        manualChunks(id: string) {
+          if (/\/core\/(store\/engine|computed-value)\.ts$/.test(id.replace(/\\/g, "/"))) return "engine";
         },
-      },
+        chunkFileNames: (chunk: { name: string }) =>
+          `[name]${chunk.name === "engine" ? "" : "-[hash]"}.${format === "es" ? "js" : "cjs"}`,
+        // They import its functions by name.
+        minifyInternalExports: false,
+      })),
       // Peers/optionals: leave for the host app (Remix/Zod already declared
       // as optional peerDependencies in package.json).
       external: [
@@ -88,50 +93,6 @@ export default defineConfig(({ command }) => ({
     // One-place production strip of debug.* call sites (see vite.strip-debug.js).
     // Vitest/dev keep full logging; only `vite build` applies this.
     ...(command === "build" ? [stripDebugCalls()] : []),
-    ...(command === "build"
-      ? [
-          {
-            name: "jods-stable-subscriber-bag",
-            generateBundle(
-              options: { format?: string },
-              bundle: Record<
-                string,
-                { type: string; name?: string; fileName: string; code?: string }
-              >
-            ) {
-              const isCjs =
-                options.format === "cjs" || options.format === "commonjs";
-              const stable = isCjs
-                ? "subscriber-bag.cjs"
-                : "subscriber-bag.js";
-              let hashed: string | undefined;
-              for (const [fileName, file] of Object.entries(bundle)) {
-                if (file.type === "chunk" && file.name === "subscriber-bag") {
-                  hashed = fileName;
-                  break;
-                }
-              }
-              if (!hashed || hashed === stable) return;
-              const chunk = bundle[hashed];
-              delete bundle[hashed];
-              chunk.fileName = stable;
-              bundle[stable] = chunk;
-              const hashedMap = `${hashed}.map`;
-              const stableMap = `${stable}.map`;
-              if (bundle[hashedMap]) {
-                const map = bundle[hashedMap];
-                delete bundle[hashedMap];
-                map.fileName = stableMap;
-                bundle[stableMap] = map;
-              }
-              for (const file of Object.values(bundle)) {
-                if (file.type !== "chunk" || !file.code) continue;
-                file.code = file.code.split(hashed).join(stable);
-              }
-            },
-          },
-        ]
-      : []),
     // Removed vite-plugin-dts - using tsc directly for type declarations
     // Run: pnpm build:types after vite build
   ],

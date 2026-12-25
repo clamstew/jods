@@ -6,7 +6,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { store, json, computed } from "../../../index";
 import { batch } from "../../../batch/index";
-import { STORE_CTX } from "../../../core/store/store-meta";
+import { bare } from "../../../core/store/engine";
 import { debug } from "../../../utils/debug";
 
 type AnyStore = Record<string, any> & {
@@ -20,24 +20,8 @@ type AnyStore = Record<string, any> & {
 function createStoreWithTarget<T extends Record<string, any>>(
   initial: T
 ): { s: T & AnyStore; target: Record<string, unknown> } {
-  const captured: object[] = [];
-  const OrigProxy = globalThis.Proxy;
-  globalThis.Proxy = new Proxy(OrigProxy, {
-    construct(Target, args) {
-      captured.push(args[0] as object);
-      return Reflect.construct(Target, args);
-    },
-  }) as ProxyConstructor;
-  try {
-    const s = store(initial) as T & AnyStore;
-    const target = captured.find((candidate) => STORE_CTX in candidate) as
-      | Record<string, unknown>
-      | undefined;
-    if (!target) throw new Error("store proxy target was not captured");
-    return { s, target };
-  } finally {
-    globalThis.Proxy = OrigProxy;
-  }
+  const s = store(initial) as T & AnyStore;
+  return { s, target: bare(s) };
 }
 
 describe("setState proxy target sync (#246)", () => {

@@ -99,7 +99,11 @@ export const copiesOf = () => (G.copies ||= new WeakMap());
 export const watch = <T>(w: Watcher | 0, fn: () => T): T => {
   const before = G.cur, old = w ? w.l : undefined;
   G.cur = w || null;
-  if (w) (w.l = []), (w.g = G.gen), (w.c = 0);
+  if (w) {
+    w.l = [];
+    w.g = G.gen;
+    w.c = 0;
+  }
   let ok;
   try {
     const out = fn();
@@ -114,14 +118,17 @@ export const watch = <T>(w: Watcher | 0, fn: () => T): T => {
   }
 };
 /** What `old` read, with the values of now. */
-const again = (old: Log, to: Log) => {
+export const again = (old: Log, to: Log) => {
   for (let i = 0; i < old.length; i += 3) to.push(old[i], old[i + 1], peek(old[i], old[i + 1]));
 };
 /** `from` wakes `w`. A computed value listens to what it read only while someone listens to it, so nothing keeps it alive. */
 const on = (from: Source, w: any): void => {
   if (from.w.has(w)) return;
   from.w.add(w);
-  if (from.fn && from.w.size < 2) (from.z = G.gen), each(from.l, (f) => on(f, from));
+  if (from.fn && from.w.size < 2) {
+    from.z = G.gen;
+    each(from.l, (f) => on(f, from));
+  }
 };
 const off = (from: Source, w: any): any => from.w.delete(w) && !from.w.size && (from.fn ? each(from.l, (f) => off(f, from)) : from.in && drop(from as Slot));
 const drop = (slot: Slot) => slot.s.k!.forEach((x, k, all) => x === slot && all.delete(k));
@@ -160,8 +167,10 @@ const run = (w: Watcher): void => {
     w.f();
     if (w.on && G.gen !== w.g && changed(w)) {
       w.f();
-      if (process.env.NODE_ENV !== "production" && !w.said && w.on && G.gen !== w.g && changed(w))
-        (w.said = 1), console.warn("[jods] A subscriber changes what it reads, each time it runs. It ran twice and stopped, so it has not seen its last change.");
+      if (process.env.NODE_ENV !== "production" && !w.said && w.on && G.gen !== w.g && changed(w)) {
+        w.said = 1;
+        console.warn("[jods] A subscriber changes what it reads, each time it runs. It ran twice and stopped, so it has not seen its last change.");
+      }
     }
   } finally {
     settle(w);
@@ -188,12 +197,19 @@ const wake = (n: Node, v: any, key?: PropertyKey): void => {
     from.push(slot);
   });
   s.up?.forEach((slot) => (slot.add(v), from.push(slot)));
-  for (const f of from) if (f.in) (f.t = G.gen), f.n++;
+  for (const f of from)
+    if (f.in) {
+      f.t = G.gen;
+      f.n++;
+    }
   if (G.cur?.b && G.cur.a) from.forEach((f) => (G.cur.own ||= new Set()).add(f)); // own: an element writes while it draws
   if (!batches.includes(s)) return news(from);
   if (!dirty.has(s)) dirty.set(s, new Map());
   const all = dirty.get(s)!; // object -> the keys that were written
-  for (const f of from) all.has(f) || all.set(f, new Set()), all.get(f)!.add(f === n ? key : undefined);
+  for (const f of from) {
+    if (!all.has(f)) all.set(f, new Set());
+    all.get(f)!.add(f === n ? key : undefined);
+  }
 };
 const news = (from: Source[] & { k?: PropertyKey }, keys?: Map<Source, Set<any>>): void => {
   // now: elements. They look at once, but not before all computed values know. late: subscribers that hear of it through a computed value
@@ -209,11 +225,13 @@ const news = (from: Source[] & { k?: PropertyKey }, keys?: Map<Source, Set<any>>
   const outer = G.running, at = G.gen;
   let error: any, failed;
   G.running ||= new Set();
-  for (const f of from) f.s && (G.running as Set<StoreSource>).add(f.s);
+  for (const f of from) if (f.s) (G.running as Set<StoreSource>).add(f.s);
   // They run inside of the write. If one writes, others hear of that before it goes on.
   // i: how many writes it still has to hear of. For one of those before, it waits, unless this one is about something it read.
   const about = keys || (outer || dirty.size ? new Map(from.map((f) => [f, new Set<any>([f === from[0] ? from.k : undefined])])) : undefined);
-  for (const w of subs) (w.i || dirty.size) && !late.has(w) && !reads(w, about!) ? subs.delete(w) : (w.i = (w.i || 0) + 1);
+  for (const w of subs)
+    if ((w.i || dirty.size) && !late.has(w) && !reads(w, about!)) subs.delete(w);
+    else w.i = (w.i || 0) + 1;
   for (const w of subs)
     try {
       w.i!--;
@@ -236,8 +254,15 @@ const reads = ({ l }: Watcher, about: Map<Source, Set<any>>) => l.some((f, i) =>
 const tell = (from: Source, now: Watcher[], subs: Set<Watcher>, late?: Set<Watcher>): void => {
   for (const w of from.w)
     // z: when a computed value heard of a write
-    if (w.fn) w.z !== G.gen && ((w.z = G.gen), tell(w, now, late || subs));
-    else w.on ? (w.a ? (late || (w.y = G.gen), now.push(w)) : subs.add(w)) : from.w.delete(w);
+    if (w.fn) {
+      if (w.z === G.gen) continue;
+      w.z = G.gen;
+      tell(w, now, late || subs);
+    } else if (!w.on) from.w.delete(w);
+    else if (w.a) {
+      if (!late) w.y = G.gen;
+      now.push(w);
+    } else subs.add(w);
 };
 /** Is a batch open, of the store `x` or of any one? */
 export const isOpen = (x?: any): boolean => (x ? batches.includes(x[NODE].s) && !x[NODE].s.f : batches.length > 0);
@@ -305,18 +330,27 @@ const holds = (slot: Slot, n: Node, k: any): true | undefined => {
 const slot = (s: StoreSource, k: string, v: any) => {
   const all = (s.k ||= new Map());
   let at = all.get(k);
-  if (!at) all.set(k, (at = new Slot(s))), at.add(v);
-  if (at.l !== G.cur.l) (at.l = G.cur.l), G.cur.l.push(at, 0, at.n);
+  if (!at) {
+    all.set(k, (at = new Slot(s)));
+    at.add(v);
+  }
+  if (at.l === G.cur.l) return;
+  at.l = G.cur.l;
+  at.l.push(at, 0, at.n);
 };
 
 /** The same key twice in a row counts once. Of a long list, one note is enough: when it was written last. */
 const read = (n: Node, k: PropertyKey, v: any) => {
   const { l } = G.cur;
-  if (n.l !== l) (n.l = l), (n.c = Array.isArray(n.o) ? 0 : NaN);
-  else if (n.j === k || n.c! < 0) return;
+  if (n.l !== l) {
+    n.l = l;
+    n.c = Array.isArray(n.o) ? 0 : NaN;
+  } else if (n.j === k || n.c! < 0) return;
   n.j = k;
-  if (++n.c! > 9) (n.c = -1), l.push(n, ALL, n.t);
-  else l.push(n, k, v);
+  if (++n.c! > 9) {
+    n.c = -1;
+    l.push(n, ALL, n.t);
+  } else l.push(n, k, v);
 };
 
 /** What one object of one store needs. It is also the handler of its proxy. */
@@ -376,7 +410,10 @@ class Node implements Source {
       // 4.6: who reads a list under a root key hears of push(), sort() and so on, whatever it reads of it.
       else if (Array.isArray(v)) {
         const n = x[NODE];
-        if (n && n.q !== G.cur.l) (n.q = G.cur.l), G.cur.l.push(n, MOVED, n.u);
+        if (n && n.q !== G.cur.l) {
+          n.q = G.cur.l;
+          n.q.push(n, MOVED, n.u);
+        }
       }
     }
     return x;
@@ -399,7 +436,10 @@ class Node implements Source {
     const had = Object.hasOwn(o, k);
     if (had) before(this.s, o);
     if (!Reflect.deleteProperty(o, k)) return false;
-    if (had) this.k++, wake(this, undefined, k);
+    if (had) {
+      this.k++;
+      wake(this, undefined, k);
+    }
     return true;
   }
   keys() {
@@ -463,7 +503,10 @@ const api = {
         const old = o[k];
         if (old?.[COMPUTED_SYMBOL] && !v?.[COMPUTED_SYMBOL]) {
           if (process.env.NODE_ENV !== "production" && !old.set) console.warn(`[jods] setState ignored read-only computed key "${k}"`);
-        } else if (!(k in o) || !Object.is(old, raw(v))) changedKeys.add(k), (x[k] = v);
+        } else if (!(k in o) || !Object.is(old, raw(v))) {
+          changedKeys.add(k);
+          x[k] = v;
+        }
       }
     } finally {
       close();
@@ -482,8 +525,9 @@ const api = {
         if (!w.l.length) {
           again(old, w.l);
           // It read from an object that was replaced meanwhile, and has not seen the new one: everything counts.
-          if (old.every((v, i) => i % 3 < 2 || typeof v !== "object" || Object.is(v, w.l[i]))) old.length || whole(w, s, n);
-          else for (const at of new Set(old.map((from, i) => i % 3 ? s : from.s || (from.x ? from : s)))) whole(w, at);
+          if (old.every((v, i) => i % 3 < 2 || typeof v !== "object" || Object.is(v, w.l[i]))) {
+            if (!old.length) whole(w, s, n);
+          } else for (const at of new Set(old.map((from, i) => i % 3 ? s : from.s || (from.x ? from : s)))) whole(w, at);
         }
         // It takes the state, and read no key of this store itself.
         else if ((takes || w.l.all) && w.l.every((from, i) => i % 3 || from !== s.x)) whole(w, s, n);
@@ -546,7 +590,13 @@ export function computed<T, S = any>(fn: ComputeFunction<T>): ComputedValue<T, S
       c.e = 0;
       // e: it threw, and c.r is the error. Who reads it gets the same error until something changes.
       const w = { l: [] as Log } as Watcher;
-      try { c.r = watch(w, () => fn.call(c.me)); } catch (e) { (c.r = e), (c.e = 1), again(old, w.l); } // it did not get to all it reads
+      try {
+        c.r = watch(w, () => fn.call(c.me));
+      } catch (e) {
+        c.r = e;
+        c.e = 1;
+        again(old, w.l); // it did not get to all it reads
+      }
       if (!other || was !== c.r) c.h = {};
       c.l = w.l;
       c.g = w.g;

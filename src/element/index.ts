@@ -1,4 +1,4 @@
-import { watch, stop, changed, storeOf, settle, NODE, type Watcher } from "../core/store/engine";
+import { again, watch, stop, changed, storeOf, settle, NODE, type Watcher } from "../core/store/engine";
 import type { Rows } from "../html/row";
 import { checkClass, checkForms, checkResult, checkRows } from "./hints";
 
@@ -182,8 +182,9 @@ class JodsElementBase extends HTMLElement {
   declare _pv?: PropsBag; // _pv: prop values
   declare _pa?: Record<string, number>; // _pa: props assigned in JS
   declare _hd?: number; // _hd: hydrate dirty
-  declare _s?: Connection | null; // _s: the connection, while it is on the page
-  declare _subs?: Connection | null; // _subs: the same, from the first drawing on
+  declare _s?: any; // _s: its Connection, while it is on the page
+  declare _subs?: any; // _subs: the same, from the first drawing on
+  declare _queued?: any; // _queued: for an update() of your own that waits, see the docs
   declare static hydrate?: boolean;
   /** `true` for an open shadow root, or a `ShadowRootInit`. */
   declare static shadow?: boolean | ShadowRootInit;
@@ -329,7 +330,7 @@ class JodsElementBase extends HTMLElement {
     }
   }
   _end(): void {
-    const s = this._s;
+    const s: Connection = this._s;
     this._s = this._subs = null;
     if (!s) return;
     stop(s);
@@ -390,7 +391,8 @@ class JodsElementBase extends HTMLElement {
       // jods' own stores are followed by reading them.
       for (const x of storesOf(this)) if (x && !x[NODE]) {
         const u = x.subscribe(() => (this._subs ? this.update() : (s.again = s.p)));
-        this._s === s ? s.u.push(u) : u();
+        if (this._s === s) s.u.push(u);
+        else u();
       }
     } catch (e) {
       paint(f);
@@ -400,14 +402,17 @@ class JodsElementBase extends HTMLElement {
     if (f && (this.constructor as any).hydrate && !this._hd) {
       paint(f);
       this.onconnect?.();
-      if (this._s === s && (this._hd || s.o || changed(s))) (s.o = 0), paint();
+      if (this._s === s && (this._hd || s.o || changed(s))) {
+        s.o = 0;
+        paint();
+      }
     } else {
       this.onconnect?.();
       if (this._s === s) paint(f);
     }
   }
   update(): void {
-    const s = this._subs; // from the first drawing on
+    const s: Connection = this._subs;
     if (!s) return void (this._hd = 1);
     s.o ||= !s.r; // o: draw, whatever it read
     if (s.t) return; // t: update scheduled
@@ -431,14 +436,17 @@ class JodsElementBase extends HTMLElement {
     s.all = s.o; // update() was called: something changed that no row can know
     s.o = 0;
     s.x?.begin();
-    const mine = s.n, queued = (this as any)._queued; // _queued: an own update() waits for the next frame
+    const old = s.l, mine = s.n, queued = this._queued;
     s.d = s.b = 1; // d: in render(). b: drawing
     s.n = 0;
     try {
       watch(s, () => {
         const v: any = this.render?.(this);
-        // It reads nothing yet: every change of its stores counts.
-        if (!s.l[0]) storesOf(this).forEach((x) => x?.[NODE] && x.getState());
+        // It read nothing: what it read before still counts, and every change of its stores.
+        if (!s.l[0]) {
+          again(old, s.l);
+          storesOf(this).forEach((x) => x?.[NODE] && x.getState());
+        }
         if (!(f && (this.constructor as any).hydrate && !this._hd)) {
           const r = this.root, fn = v?.[Symbol.for("jods.render")], ns: any[] = [];
           const add = (x: any): void => {
@@ -453,7 +461,10 @@ class JodsElementBase extends HTMLElement {
           }
         }
         s.d = s.b = 0;
-        if (this._s === s) (this._subs = s), this.onrender?.();
+        if (this._s === s) {
+          this._subs = s;
+          this.onrender?.();
+        }
         if (process.env.NODE_ENV !== "production") checkResult(this, v);
       });
     } catch (e) {
@@ -465,8 +476,12 @@ class JodsElementBase extends HTMLElement {
     s.own = 0;
     if (this._s === s) this._subs = s;
     if (process.env.NODE_ENV !== "production") checkRows(this, s.x);
-    if (s.on && (s.again || changed(s))) (s.again = 0), (s.n = 1), this.update();
-    if (!s.t && (queued || !(this as any)._queued)) s.p = 0;
+    if (s.on && (s.again || changed(s))) {
+      s.again = 0;
+      s.n = 1;
+      this.update();
+    }
+    if (!s.t && (queued || !this._queued)) s.p = 0;
   }
 }
 

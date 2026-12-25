@@ -3,7 +3,7 @@ import { batch, beginBatch, commitBatch } from "../../../batch/index";
 import { store } from "../../../core/store";
 import { json } from "../../../json";
 import { computed } from "../../../computed";
-import { resetBatchState } from "../../../core/batch-hook";
+import { resetBatchState } from "../../../test/engineTestUtils";
 
 /**
  * Regression coverage for #90 batch hot-path changes:
@@ -85,7 +85,7 @@ describe("batch performance semantics (#90)", () => {
     expect(sub).toHaveBeenCalledTimes(1);
   });
 
-  it("defers settable computed setters until batch commit", () => {
+  it("runs the setter of a computed value at once, and tells subscribers at the end", () => {
     const setter = vi.fn(function (this: any, v: number) {
       this.a = v / 2;
       this.b = v / 2;
@@ -102,10 +102,9 @@ describe("batch performance semantics (#90)", () => {
 
     batch(s, () => {
       (s as any).sum = 20;
-      // Setter deferred — a/b unchanged until commit.
-      expect(s.a).toBe(1);
-      expect(s.b).toBe(2);
-      expect(setter).not.toHaveBeenCalled();
+      // As for every other write. In 4.7 the setter waited, so these still were the old values.
+      expect([s.a, s.b, (s as any).sum]).toEqual([10, 10, 20]);
+      expect(sub).not.toHaveBeenCalled();
     });
 
     expect(setter).toHaveBeenCalledTimes(1);

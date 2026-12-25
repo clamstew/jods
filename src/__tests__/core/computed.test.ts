@@ -3,8 +3,6 @@ import {
   computed,
   isComputed,
   ComputedValue,
-  COMPUTED_IS_DIRTY,
-  markComputedDirty,
 } from "../../computed";
 import { store } from "../../core/store";
 
@@ -89,29 +87,4 @@ describe("computed", () => {
     vi.restoreAllMocks();
   });
 
-  it("does not console.log when COMPUTED_IS_DIRTY is set", () => {
-    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
-    const value = computed(() => 1);
-
-    value[COMPUTED_IS_DIRTY] = true;
-    markComputedDirty(value);
-    expect(value()).toBe(1);
-
-    expect(logSpy).not.toHaveBeenCalled();
-  });
-
-  it("recomputes after markComputedDirty without logging", () => {
-    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
-    let calls = 0;
-    const value = computed(() => {
-      calls += 1;
-      return calls;
-    });
-
-    expect(value()).toBe(1);
-    expect(value()).toBe(1);
-    markComputedDirty(value);
-    expect(value()).toBe(2);
-    expect(logSpy).not.toHaveBeenCalled();
-  });
 });

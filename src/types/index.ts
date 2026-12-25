@@ -38,24 +38,6 @@ export type UnwrapComputedStore<T> = {
 };
 
 /**
- * Signal read function type
- * @public
- */
-export type SignalReader<T> = () => T;
-
-/**
- * Signal write function type
- * @public
- */
-export type SignalWriter<T> = (value: T, force?: unknown) => void;
-
-/**
- * Signal tuple type [read, write]
- * @public
- */
-export type Signal<T> = [SignalReader<T>, SignalWriter<T>];
-
-/**
  * Diff result object that contains information about differences
  * @public
  */

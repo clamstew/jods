@@ -55,18 +55,21 @@ export class Rows {
  * `render()`, then `todos.map(line)`. A change in one row draws only that row.
  * The function may use its item, the index and what is in stores. Anything else would show old values.
  */
-export function row<T, R>(fn: (item: T, index: number, list: readonly T[]) => R): (item: T, index: number, list: readonly T[]) => R {
+export function row<T, R>(fn: (item: T, index: number, list: T[]) => R): (item: T, index: number, list: readonly T[]) => R {
   // One parameter that is only the item, `(todo) => ...`: then the place in the list does not matter.
   const only = /^\(?[^,=.()]*\)?\s*=>/.test("" + fn);
   // It looks at the whole list: no row can be drawn alone.
   const all = fn.length > 2 || /^[^(]*\([^)]*\.\.\.|\barguments\b/.test("" + fn);
-  return (item, i, list) => (all ? fn(item, i, list) : draw(fn, only, item, i, list));
+  return (item, i, list) => (all ? fn(item, i, list as T[]) : draw(fn as RowFn, only, item, i, list));
 }
 const draw = (fn: RowFn, only: boolean, item: any, i: number, list: readonly any[]): any => {
   const s = G.cur;
   if (!s?.d) return fn(item, i, list); // not in render() of an element
   // A row that changes is no reason to draw the element, also when it has `store`.
-  if (!s.x && s.deep[0]) (s.deep = []), (s.l = s.l.filter((_: any, i: number, l: any[]) => !l[i - (i % 3)].in));
+  if (!s.x && s.deep[0]) {
+    s.deep = [];
+    s.l = s.l.filter((_: any, i: number, l: any[]) => !l[i - (i % 3)].in);
+  }
   const x: Rows = (s.x ||= new Rows()), last = x.last.get(fn);
   let now = x.now.get(fn);
   if (!now) x.now.set(fn, (now = new Map()));
@@ -83,7 +86,8 @@ const draw = (fn: RowFn, only: boolean, item: any, i: number, list: readonly any
     });
   }
   const rows = now.get(item);
-  rows ? rows.push(r) : now.set(item, [r]);
+  if (rows) rows.push(r);
+  else now.set(item, [r]);
   if (!r.v || r.e)
     try {
       r.d();

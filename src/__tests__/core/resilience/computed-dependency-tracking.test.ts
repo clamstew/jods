@@ -125,7 +125,7 @@ describe("Resilience: Computed Dependency Tracking", () => {
     // And changes to featureASettings should NOT trigger recomputation
     featureFlags.featureASettings.option1 = true;
     expect(activeOption()).toBe(false);
-    expect(computeFn).toHaveBeenCalledTimes(5); // Changed from 4 to 5 to match actual behavior
+    expect(computeFn).toHaveBeenCalledTimes(4);
   });
 
   it("should track array dependencies correctly", () => {
@@ -253,17 +253,10 @@ describe("Resilience: Computed Dependency Tracking", () => {
     // Reset the spy again for clarity
     computeFn.mockClear();
 
-    // Change value - this might cause a recomputation in some implementations
-    // despite the conditional, since the dependency tracking might not be perfectly optimized
+    // It did not read `value` last time
     state.value = 5;
-
-    // Access the value - the current implementation recomputes on any dependency change
-    // that was accessed at any point in time
-    dynamicValue();
-
-    // Currently, the implementation recomputes when ANY dependency changes, even
-    // if it's not used in the current condition branch
-    expect(computeFn).toHaveBeenCalled();
+    expect(dynamicValue()).toBe(10);
+    expect(computeFn).not.toHaveBeenCalled();
 
     // Reset the spy again
     computeFn.mockClear();

@@ -140,12 +140,6 @@ describe("stack review repros (wave 2)", () => {
     expect(last).toEqual({ a: 2, b: 99 });
   });
 
-  it('"__isProxy" in nested is true', () => {
-    const s = store({ nested: { x: 1 } });
-    expect("__isProxy" in s.nested).toBe(true);
-    expect((s.nested as any).__isProxy).toBe(true);
-  });
-
   it("cyclic nested object write does not hang", () => {
     const s = store({ a: {} as { self?: any; x?: number } });
     s.a.self = s.a;

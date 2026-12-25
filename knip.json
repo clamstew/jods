@@ -33,7 +33,8 @@
     "examples/**/*",
     "docs/**/*",
     "scripts/**/*",
-    "bench/**/*"
+    "bench/**/*",
+    "experiments/**/*"
   ],
   "ignoreDependencies": [
     "@testing-library/*",
