@@ -1,4 +1,4 @@
-// Independent Checker #2: fast-check Property-Based Tests against clamstew/jods main @ 7c170c466 (earlier baselines 6cd65753a, 97921d84, 81a06e9c, 2f11d16d, fc01b76f, a8e0affb, f4c60f9, e857da1)
+// Independent Checker #2: fast-check Property-Based Tests against clamstew/jods main @ 8482c1d9d (earlier baselines 6cd65753a, 97921d84, 81a06e9c, 2f11d16d, fc01b76f, a8e0affb, f4c60f9, e857da1)
 import fc from "fast-check";
 import { writeFileSync } from "node:fs";
 import { JODS_INDEX_URL, JODS_HISTORY_URL, JODS_BATCH_URL, JODS_PERSIST_URL, JODS_PERSIST_LOCAL_URL, resultsFile } from "./paths.mjs";
@@ -10,7 +10,7 @@ const assign = (s, part) => batch(s, () => Object.assign(s, part));
 const { persist: persistCore } = await import(JODS_PERSIST_URL());
 const { persist: persistLocal } = await import(JODS_PERSIST_LOCAL_URL());
 
-const COMMIT = "7c170c466472da1be4d6cf8150eff4f88c756f2a";
+const COMMIT = "8482c1d9d51a5951c9b2a6121a738b428705261f";
 const NUM_RUNS = 200;
 const BASE_SEED = 20261218;
 
@@ -1019,7 +1019,7 @@ runProperty(
 runProperty(
   "PBT-12",
   "Delete tracking notifies computed & subscribers and detaches on unsub; Object.assign() syncs proxy target; diff handles DAGs and cycles",
-  "src/core/store/engine.ts:176-179, 515-527, 603-614; src/diff/walk.ts:8-92",
+  "src/core/store/engine.ts:176-179, 515-527, 603-614; src/diff/walk.ts:8-91",
   fc.property(
     fc.array(fc.integer({ min: 1, max: 50 }), { minLength: 2, maxLength: 6 }),
     (vals) => {
@@ -1312,7 +1312,7 @@ runProperty(
 runProperty(
   "PBT-17",
   "Throwing batch(A, fn) after beginBatch(B) must not leave store B stuck in an open batch (FV-500-1)",
-  "MultiStoreBatch.NoLeakedCrossStoreBatch; src/batch/index.ts:31-46",
+  "MultiStoreBatch.NoLeakedCrossStoreBatch; src/batch/index.ts:31-48",
   fc.property(
     fc.integer({ min: 1, max: 50 }),
     fc.integer({ min: 51, max: 100 }),

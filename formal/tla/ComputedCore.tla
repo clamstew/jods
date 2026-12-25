@@ -2,9 +2,9 @@
 (*
  * Faithful abstract TLA+ specification of Jods computed values, memoization,
  * dirty propagation, and batch interaction at clamstew/jods main @
- * 7c170c466472da1be4d6cf8150eff4f88c756f2a (jods@5.0.1).
+ * 8482c1d9d51a5951c9b2a6121a738b428705261f (jods@5.0.2).
  *
- * Mode = "main"        : main @ 7c170c466 (jods@5.0.1 read-log engine). Computed
+ * Mode = "main"        : main @ 8482c1d9d (jods@5.0.2 read-log engine). Computed
  *     values record their reads in c.l via watch() and validate freshness lazily
  *     on read via changed(c) and G.gen (engine.ts:189-194, 638-720), while writes
  *     propagate through tell() (engine.ts:300-322) and batches defer delivery in
@@ -15,19 +15,19 @@
  * Mode = "main_e857da1": earlier baseline, where writes inside a batch only set
  *     pendingC1Mark and the commit left chained c2 clean but stale.
  *
- * Maps to (clamstew/jods @ 7c170c466, jods@5.0.1):
+ * Maps to (clamstew/jods @ 8482c1d9d, jods@5.0.2):
  *   - src/computed/index.ts (re-export of computed 1-3)
  *   - src/core/computed-value.ts (COMPUTED_SYMBOL 9, isComputed 30-32)
  *   - src/core/store/engine.ts (watch 105-127, peek 181-187, changed 189-194,
  *       wake 228-266, tell 300-322, deliver 332-341, computed 638-720)
- *   - src/batch/index.ts (batch 31-46)
+ *   - src/batch/index.ts (batch 31-48)
  *)
 EXTENDS Integers, FiniteSets
 
 CONSTANTS
     Vals,
     MaxSteps,
-    Mode        \* "main" (= main @ 7c170c466) or "main_e857da1"
+    Mode        \* "main" (= main @ 8482c1d9d) or "main_e857da1"
 
 MainF4 == Mode = "main"
 

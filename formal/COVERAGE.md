@@ -1,7 +1,7 @@
 # Jods Core Formal Verification Coverage Map
 
 - **Repository:** `clamstew/jods` (`main`)
-- **Pinned Commit SHA:** `7c170c466472da1be4d6cf8150eff4f88c756f2a` (`9ebb87513`, `jods@5.0.1`, Release PR #539 on 2026-12-25; previous pin `6cd65753a`). Previous baselines `6cd65753a`, `97921d84`, `cdc267c0`, `81a06e9c`, `2f11d16d`, `fc01b76f`, `a8e0affb`, `7ba791bd`, `25abae0f`, `35876335`, `a2af28f`, `40597ec`, `f4c60f9` and `e857da1` (`main_e857da1` mode) retained for audit.
+- **Pinned Commit SHA:** `8482c1d9d51a5951c9b2a6121a738b428705261f` (`8482c1d9d`, `jods@5.0.2`, Release PR #560 on 2026-12-25; previous pin `7c170c466`). Previous baselines `6cd65753a`, `97921d84`, `cdc267c0`, `81a06e9c`, `2f11d16d`, `fc01b76f`, `a8e0affb`, `7ba791bd`, `25abae0f`, `35876335`, `a2af28f`, `40597ec`, `f4c60f9` and `e857da1` (`main_e857da1` mode) retained for audit.
 - **TLC mode `main`:** models `9ebb87513` (`jods@4.10.0`) behaviour (including CE-1, CE-8, BUG-95-2, and HIST-11 fixes from 4.x, plus PR #206 synchronous `isTimeTraveling` reset in `HistoryCore`, PR #199 top-level `computed()` subscriber snapshots, PR #198 nested/array history recording, PR #170 `jods/batch` split and `src/` folder cleanup, PR #116 `throttleMs` coalescing in `HistoryCore`, per-store batch scoping (PR #97), and the batch dependency filter); model outcomes quoted below as `main` are outcomes for that mode. Historical modes `main_fc01b76f` (`HistoryCore` pre-#206 10 ms window), `main_25abae0f` (`HistoryCore` pre-#116), and `main_40597ec` (`StoreCore`, `MultiStoreBatch`, `HistoryCore`) keep earlier behaviours.
 - **Line numbers:** every `file:lines` reference in this document is for `9ebb87513` (`jods@4.10.0`, refreshed from `6cd65753a`, including `src/element/index.ts` lines updated for PR #537).
 - **Source inventory:** independent coverage inventory of `clamstew/jods` @ `f4c60f9`, with line numbers remapped to `9ebb87513` (125 items; 80 in reactive core across `src/core`, `src/batch`, `src/computed`, `src/diff`, `src/json`, `src/life-cycle`)
@@ -12,7 +12,7 @@
 
 ## Summary
 
-All line numbers in this document refer to `clamstew/jods` @ `7c170c466472da1be4d6cf8150eff4f88c756f2a`. Counts below equal the row counts of the tables that follow and of `coverage.json`.
+All line numbers in this document refer to `clamstew/jods` @ `8482c1d9d51a5951c9b2a6121a738b428705261f`. Counts below equal the row counts of the tables that follow and of `coverage.json`.
 
 | Scope | Covered | Partly covered | Not covered | Total |
 |---|---:|---:|---:|---:|
@@ -24,7 +24,7 @@ All line numbers in this document refer to `clamstew/jods` @ `7c170c466472da1be4
 | **Total inventory** | **39** | **13** | **73** | **125** |
 | PR #107 behaviors (`PR107-P1`..`PR107-P17`, tracked separately, not part of the 125 inventory items) | 0 | 10 | 7 | 17 |
 
-## HistoryCore action -> source mapping (line numbers @ 7c170c466; TLC mode main = 7c170c466 behaviour)
+## HistoryCore action -> source mapping (line numbers @ 8482c1d9d; TLC mode main = 8482c1d9d behaviour)
 
 | TLA+ action | Source file & lines | Function(s) | Inventory IDs | Notes |
 |---|---|---|---|---|
@@ -60,7 +60,7 @@ All line numbers in this document refer to `clamstew/jods` @ `7c170c466472da1be4
 - `ThrottleCoalescesWrites` is vacuous whenever `ThrottleMs = 0` (its antecedent is false), including the default cfg. It is meaningful in `main_throttle100`, where it **PASS**es on `main` @ `a8e0affb` (PR #116 / #147 implemented coalescing), and still **FAIL**s in historical `main_25abae0f_throttle100` (pre-#116 `HIST-8`). It is weak: it allows up to 2 entries and says nothing about writes after a `Tick`.
 - `fixed` mode is a proposed design, not an implemented PR; it still shows the 10 ms lock bug because the proposed fixes did not address it.
 
-## Modeled Actions & Interleavings -> Source Code Mapping (line numbers @ 7c170c466; TLC mode main = 7c170c466 behaviour)
+## Modeled Actions & Interleavings -> Source Code Mapping (line numbers @ 8482c1d9d; TLC mode main = 8482c1d9d behaviour)
 
 | TLA+ Model | Action / Transition | Source File & Lines | Function(s) | Inventory IDs |
 |---|---|---|---|---|
@@ -73,14 +73,14 @@ All line numbers in this document refer to `clamstew/jods` @ `7c170c466472da1be4
 | `StoreCore.tla` | `ProxySetInsideBatch` | `src/core/store/engine.ts:492-514`, `src/core/store/engine.ts:324-351` | `setTrap`, `recordBatchChange` | CORE-007, 036, 056 |
 | `StoreCore.tla` | `SetStateCall` | `src/core/store/engine.ts:456-491`, `src/core/store/engine.ts:571-614` | `getTrap`, `setState_impl` | CORE-013, 014 |
 | `StoreCore.tla` | `ProxyDeleteOutsideBatch` | `src/core/store/engine.ts:515-527` | `deletePropertyTrap` | CORE-042 |
-| `StoreCore.tla` | `BeginBatch` / `EndBatchNormal` / `EndBatchThrows` | `src/batch/index.ts:8-46, 130-155, 162-219, 225-238, 241-264`, `src/core/store/engine.ts:324-351`, `src/core/store/engine.ts:105-266, 125-149` | `batch`, `beginBatch`, `commitBatch`, `flushOuterBatchNotifications`, `applyBatchedChanges` | CORE-008, 009, 055, 058..063 |
+| `StoreCore.tla` | `BeginBatch` / `EndBatchNormal` / `EndBatchThrows` | `src/batch/index.ts:8-48, 130-155, 162-219, 225-238, 241-264`, `src/core/store/engine.ts:324-351`, `src/core/store/engine.ts:105-266, 125-149` | `batch`, `beginBatch`, `commitBatch`, `flushOuterBatchNotifications`, `applyBatchedChanges` | CORE-008, 009, 055, 058..063 |
 | `StoreCore.tla` | `ReentrantWriteStart` / `ReentrantWriteFinish` | `src/core/store/engine.ts:571-601, 220-233` | `trackingCallback` (`busy` -> `__rq`, follow-up re-notify), `notifyOne` | CORE-048, 052, PR107-P3 |
 | `ComputedCore.tla` | `ReadC1` / `ReadC2` | `src/core/store/engine.ts:638-720`, `src/core/store/engine.ts:456-491, 119-123` | `computed` getter, `getTrap` | CORE-006, 017, 019, 064, 067, 068, 070 |
 | `ComputedCore.tla` | `WriteX` | `src/core/store/engine.ts:105-266`, `src/core/store/engine.ts:638-720` | `createSignal.write`, `markDirty` | CORE-007, 064, 065 |
-| `ComputedCore.tla` | `BeginBatch` / `CommitBatch` | `src/batch/index.ts:8-46, 225-264`, `src/core/computed-value.ts:1-33`, `src/core/store/engine.ts:105-266, 125-139` | `flushOuterBatchNotifications`, `markAllComputedDirty`, `flushDeferredSignalNotifications` | CORE-008, 009, 058, 065, 071, PR107-P9 |
-| `MultiStoreBatch.tla` | `StartBatch` / `WriteStore` / `EndBatch` | `src/core/store/engine.ts:324-351, 27-33`, `src/batch/index.ts:8-46`, `src/core/store/engine.ts:492-514`, `src/core/store/engine.ts:571-601` | global `batchStack`, `isBatchActive`, `batch`, `queueStoreTrackersForKey` | CORE-004, 007, 008, 036, 037, 055, 058..061, PR107-P8 |
+| `ComputedCore.tla` | `BeginBatch` / `CommitBatch` | `src/batch/index.ts:8-48, 225-264`, `src/core/computed-value.ts:1-33`, `src/core/store/engine.ts:105-266, 125-139` | `flushOuterBatchNotifications`, `markAllComputedDirty`, `flushDeferredSignalNotifications` | CORE-008, 009, 058, 065, 071, PR107-P9 |
+| `MultiStoreBatch.tla` | `StartBatch` / `WriteStore` / `EndBatch` | `src/core/store/engine.ts:324-351, 27-33`, `src/batch/index.ts:8-48`, `src/core/store/engine.ts:492-514`, `src/core/store/engine.ts:571-601` | global `batchStack`, `isBatchActive`, `batch`, `queueStoreTrackersForKey` | CORE-004, 007, 008, 036, 037, 055, 058..061, PR107-P8 |
 
-### Property notes for TLC mode `main` (models `main` @ `7c170c466`; the historical comparison mode `main_f4c60f9` is `ComputedEdgeCases` only)
+### Property notes for TLC mode `main` (models `main` @ `8482c1d9d`; the historical comparison mode `main_f4c60f9` is `ComputedEdgeCases` only)
 
 - `StoreCore.LatestStateWhenIdle`: the earlier failure on `main` came from the re-entrant abstraction (a key-tracking subscriber that reverted its own key was not re-notified in the model, while JS re-notifies it through the `__rq` follow-up, `[0,1,0]`). The model now re-notifies such subscribers, notifies the other eligible subscribers of the triggering write, and treats a `skipInitialCall` subscriber as not yet called. A global subscriber is not re-notified by its own re-entrant write in JS; the specification variable `selfReentered` records that case until the subscriber is notified again. With these changes the invariant passes on `main`.
 - `ComputedCore.BatchSnapshotFresh`: previously compared the batch-commit snapshot with `x` after later writes, so it failed on `main` for `BeginBatch -> CommitBatch -> WriteX`. It now compares against `snapX`, the value of `x` at commit time, and passes on `main`. It still fails on `main_e857da1` (CE-3/CE-4 era staleness).
@@ -127,7 +127,7 @@ All line numbers in this document refer to `clamstew/jods` @ `7c170c466472da1be4
 | CORE-034 | proxy set (root) | `src/core/store/engine.ts:492-514` | `setTrap: dev serializable check` | **not covered** | - | Dev-only serializable check on setTrap. |
 | CORE-035 | proxy set (root) | `src/core/store/engine.ts:492-514` | `setTrap: settable computed key, batch` | **not covered** | - | Settable computed assignment during batch not yet modeled. |
 | CORE-036 | proxy set (root) | `src/core/store/engine.ts:492-514` | `setTrap: batched regular key` | **covered** | StoreCore, ComputedCore, MultiStoreBatch, trace-validator, property-tests | Batched regular key set updates signal immediately and defers notify; includes tombstone revive (71-78) and queueStoreTrackersForKey (92). |
-| CORE-037 | proxy set (root) | `src/core/store/engine.ts:492-514`, `src/batch/index.ts:8-46` | `STORE_QUIET check on notify` | **covered** | StoreCore, MultiStoreBatch, trace-validator, repro-bugs | STORE_QUIET save/restore semantics. |
+| CORE-037 | proxy set (root) | `src/core/store/engine.ts:492-514`, `src/batch/index.ts:8-48` | `STORE_QUIET check on notify` | **covered** | StoreCore, MultiStoreBatch, trace-validator, repro-bugs | STORE_QUIET save/restore semantics. |
 | CORE-038 | proxy set (root) | `src/core/store/engine.ts:492-514` | `setTrap: computed key, non-batch` | **not covered** | - | Settable computed / replacing computed key outside batch not yet modeled. |
 | CORE-039 | proxy set (root) | `src/core/store/engine.ts:492-514` | `setTrap: regular key, non-batch` | **covered** | StoreCore, ComputedCore, MultiStoreBatch, trace-validator, property-tests | Regular key non-batch write, Object.is check, signal write; includes tombstone revive (71-78) and computed assignment (83-88). |
 | CORE-040 | proxy set (root) | `src/core/store/engine.ts:492-514` | `setTrap: notify` | **partly covered** | StoreCore, trace-validator, property-tests (PBT-2), repro-bugs | Post-write notify modeled; first-write double-notify (gen 0->1 bump order) caught by JS verification & PBT-2. |
@@ -148,12 +148,12 @@ All line numbers in this document refer to `clamstew/jods` @ `7c170c466472da1be4
 | CORE-055 | batching | `src/core/store/engine.ts:324-351, 27-29` | `batchStack / isBatchActive` | **covered** | StoreCore, MultiStoreBatch, trace-validator, property-tests (PBT-6), repro-bugs (CE-1, CE-2) | Global batchStack and global isBatchActive() cross-store interference. |
 | CORE-056 | batching | `src/core/store/engine.ts:324-351` | `recordBatchChange` | **covered** | StoreCore, MultiStoreBatch, trace-validator | recordBatchChange into top global batch frame. |
 | CORE-057 | batching | `src/core/store/engine.ts:324-351` | `resetBatchState` | **not covered** | - | Test-only resetBatchState / clearBatchStack. |
-| CORE-058 | batching | `src/batch/index.ts:8-46` | `flushOuterBatchNotifications` | **covered** | StoreCore, ComputedCore, MultiStoreBatch, trace-validator, property-tests (PBT-3, PBT-5), repro-bugs (CE-3, CE-5, CE-6) | flushOuterBatchNotifications order (markAllComputedDirty -> getState -> flushDeferred -> notify all active). |
-| CORE-059 | batching | `src/batch/index.ts:8-46` | `batch (jods/batch)` | **covered** | StoreCore, MultiStoreBatch, trace-validator, property-tests (PBT-3, PBT-6), repro-bugs (CE-1, CE-6, CE-7) | store.batch() nesting, throwing-batch notify before rethrow (CE-7), cross-store stuck STORE_QUIET (CE-1). |
-| CORE-060 | batching | `src/batch/index.ts:8-46` | `beginBatch` | **covered** | StoreCore, ComputedCore, MultiStoreBatch, trace-validator | Manual beginBatch(). |
-| CORE-061 | batching | `src/batch/index.ts:8-46` | `commitBatch` | **covered** | StoreCore, ComputedCore, MultiStoreBatch, trace-validator | Manual commitBatch(). |
-| CORE-062 | batching | `src/batch/index.ts:8-46` | `applyBatchedChanges` | **partly covered** | StoreCore, ComputedCore, trace-validator | applyBatchedChanges flush path covered; settable computed deferred setter not yet modeled. |
-| CORE-063 | batching | `src/batch/index.ts:8-46` | `batchContext (jods/batch entry)` | **covered** | StoreCore, MultiStoreBatch, trace-validator, property-tests | Non-enumerable batch/beginBatch/commitBatch methods on proxy target. |
+| CORE-058 | batching | `src/batch/index.ts:8-48` | `flushOuterBatchNotifications` | **covered** | StoreCore, ComputedCore, MultiStoreBatch, trace-validator, property-tests (PBT-3, PBT-5), repro-bugs (CE-3, CE-5, CE-6) | flushOuterBatchNotifications order (markAllComputedDirty -> getState -> flushDeferred -> notify all active). |
+| CORE-059 | batching | `src/batch/index.ts:8-48` | `batch (jods/batch)` | **covered** | StoreCore, MultiStoreBatch, trace-validator, property-tests (PBT-3, PBT-6), repro-bugs (CE-1, CE-6, CE-7) | store.batch() nesting, throwing-batch notify before rethrow (CE-7), cross-store stuck STORE_QUIET (CE-1). |
+| CORE-060 | batching | `src/batch/index.ts:8-48` | `beginBatch` | **covered** | StoreCore, ComputedCore, MultiStoreBatch, trace-validator | Manual beginBatch(). |
+| CORE-061 | batching | `src/batch/index.ts:8-48` | `commitBatch` | **covered** | StoreCore, ComputedCore, MultiStoreBatch, trace-validator | Manual commitBatch(). |
+| CORE-062 | batching | `src/batch/index.ts:8-48` | `applyBatchedChanges` | **partly covered** | StoreCore, ComputedCore, trace-validator | applyBatchedChanges flush path covered; settable computed deferred setter not yet modeled. |
+| CORE-063 | batching | `src/batch/index.ts:8-48` | `batchContext (jods/batch entry)` | **covered** | StoreCore, MultiStoreBatch, trace-validator, property-tests | Non-enumerable batch/beginBatch/commitBatch methods on proxy target. |
 | CORE-064 | computed | `src/core/store/engine.ts:638-720` | `computed` | **covered** | ComputedCore, trace-validator (C1-C6), property-tests (PBT-5), repro-bugs (CE-3, CE-4) | computed() memoization, lazy evaluation, dirty flag, chaining. |
 | CORE-065 | computed | `src/core/store/engine.ts:638-720` | `computed.markDirty` | **covered** | ComputedCore, trace-validator (C3, C4), property-tests (PBT-5), repro-bugs (CE-3, CE-4) | markDirty early return when isSignalNotificationDeferred() -> stale c2 after batch (CE-3, #120/#121/#123). |
 | CORE-066 | computed | `src/core/store/engine.ts:638-720` | `computed getter: context` | **not covered** | - | computed getter `this` / GLOBAL_ROOT / storeRef context resolution. |
@@ -172,7 +172,7 @@ All line numbers in this document refer to `clamstew/jods` @ `7c170c466472da1be4
 | CORE-079 | dev checks | `src/core/store/serializable.ts:1-161` | `checkStoreStateSerializable / walk` | **not covered** | - | Dev-only checkStoreStateSerializable. |
 | CORE-080 | test hooks | `src/test/engineTestUtils.ts` | `activeTestHooks` | **not covered** | - | Dev-only activeTestHooks harness. |
 
-## History inventory items (line numbers @ 7c170c466; TLC mode main = 7c170c466 behaviour)
+## History inventory items (line numbers @ 8482c1d9d; TLC mode main = 8482c1d9d behaviour)
 
 | ID | Source (`file:lines`) | Status | Notes |
 |---|---|---|---|
@@ -185,7 +185,7 @@ All line numbers in this document refer to `clamstew/jods` @ `7c170c466472da1be4
 | HIST-087 | `src/history/test-adapter.ts:1-185` | **not covered** | Test-only adapter. |
 | HIST-088 | `src/history/types.ts:1-25` | **partly covered** | throttleMs (#116 / #147) coalescing, navigation/clear flush, and destroy cancel modeled on main @ `cdc267c0`. |
 
-## PR #107 behaviors (line numbers @ 7c170c466; TLC mode main = 7c170c466 behaviour)
+## PR #107 behaviors (line numbers @ 8482c1d9d; TLC mode main = 8482c1d9d behaviour)
 
 Behaviors added or changed by PR #107. Status is honest: `partial` means some model touches the surrounding behavior; `uncovered` means no model covers it.
 
@@ -206,7 +206,7 @@ Behaviors added or changed by PR #107. Status is honest: `partial` means some mo
 | PR107-P13 | Delete keeps tombstoned signal (__del) for computed rebind; revive clears __del and sets N; has/ownKeys/getState skip __del | `src/core/store/engine.ts:515-527`: delete tombstones (25); revive set.ts:74-78; state.ts:90-114; skip __del other.ts:16,30,47; state.ts:29,60 | **partial** | CE-13 (delete leaves computed stale) no longer reproduces on f4c60f9 and DeleteRefreshesComputed passes; tombstone mechanics not modelled directly. |
 | PR107-P14 | setState flushes __pc in finally; getState marks __g | `src/core/store/engine.ts:456-491`: setState (75-98, flush 96), getState (58-69, __g at 65) | **uncovered** | Not modelled. |
 | PR107-P15 | Nested delete split into deep vs depth-1 paths; nested quiet/batch path queues trackers; nested notify no longer returns early when active.size === 0 | `src/core/store/engine.ts:438-539`: nested deleteProperty (263-282), notifyRootKeySubscribers (54-80, queue at 74) | **uncovered** | Nested proxies not modelled. |
-| PR107-P16 | Batch flush no longer skips busy subscribers | `src/batch/index.ts:8-46`: flushOuterBatchNotifications (66-100) | **uncovered** | Not modelled. |
+| PR107-P16 | Batch flush no longer skips busy subscribers | `src/batch/index.ts:8-48`: flushOuterBatchNotifications (66-100) | **uncovered** | Not modelled. |
 | PR107-P17 | element connectedCallback paints inside subscribe (no first-flag) | `src/element/index.ts:338-500`: connectedCallback (292-351), _paint (366-422); subscriber-bag.ts (32-41, 43-65) | **partial** | Since PR #108 (merged in 9cd55ec), connectedCallback collects the connect-time subscriptions in a subscriber bag and calls _paint() once after subscribing. ElementBinding is a regression sketch: on mode main it now records one initial paint and no stale branch paints. |
 
 ## Source Behavior NOT Yet Modeled in TLA+
@@ -222,22 +222,22 @@ The following `src/core` behaviors are explicitly out of scope for this first ve
 
 ---
 
-## Model Permutations -> Source Code (line numbers @ 7c170c466; TLC mode main = 7c170c466 behaviour)
+## Model Permutations -> Source Code (line numbers @ 8482c1d9d; TLC mode main = 8482c1d9d behaviour)
 
 Outcomes are stated for TLC mode `main` (which models `main` @ fc01b76f) and, where relevant, the earlier baseline `main_e857da1`. Line numbers are a8e0affb.
 
 | Model | Permutation / Interleaving | Source (`file:lines` @ fc01b76f) | Property / Outcome | Bug Ref |
 |---|---|---|---|---|
 | `StoreCore.tla` | `SubscribeThrows -> idle` | `src/core/store/engine.ts:571-601 (initial call in try/catch/finally on f4c60f9; leak only on main_e857da1)` | CleanFlagsWhenIdle (FAIL on main_e857da1; PASS on main) | ISSUE-95-3 / CE-9 |
-| `StoreCore.tla` | `BeginBatch -> EndBatchNormal (0 writes)` | `src/batch/index.ts:8-46 (flushOuterBatchNotifications)` | NoSpuriousEmptyBatchNotify (FAIL on main_e857da1 and main) | ISSUE-105-BATCH-OVERNOTIFY / CE-6 |
-| `StoreCore.tla` | `BeginBatch -> ProxyWriteInsideBatch -> EndBatchThrows` | `src/batch/index.ts:8-46 (error path flushes pre-throw writes)` | NoNotifyOnThrowingBatch (FAIL - documented behavior / doc clarification per docs/docs/batch.md, not a bug) | FV-CE-7 |
+| `StoreCore.tla` | `BeginBatch -> EndBatchNormal (0 writes)` | `src/batch/index.ts:8-48 (flushOuterBatchNotifications)` | NoSpuriousEmptyBatchNotify (FAIL on main_e857da1 and main) | ISSUE-105-BATCH-OVERNOTIFY / CE-6 |
+| `StoreCore.tla` | `BeginBatch -> ProxyWriteInsideBatch -> EndBatchThrows` | `src/batch/index.ts:8-48 (error path flushes pre-throw writes)` | NoNotifyOnThrowingBatch (FAIL - documented behavior / doc clarification per docs/docs/batch.md, not a bug) | FV-CE-7 |
 | `StoreCore.tla` | `BeginBatch -> SetStateCall -> EndBatchNormal` | `src/core/store/engine.ts:571-614 (setState_impl ignores batching)` | NoNotifyInsideBatch (FAIL on main_e857da1 and main) | FV-CE-8 |
 | `StoreCore.tla` | `SubscribeSkipInitial -> ProxyWriteOutsideBatch` | `src/core/store/engine.ts:571-601 (skipInitialCall adds to globals on f4c60f9)` | LatestStateWhenIdle (FAIL on main_e857da1; PASS on main, CE-10 fixed) | ISSUE-84-SKIP / CE-10 |
 | `ComputedCore.tla` | `ReadC1 -> BeginBatch -> WriteX -> ReadC1` | `src/core/store/engine.ts:105-266 (signal write), src/core/store/engine.ts:638-720 (markDirty)` | C1FreshMidBatch (FAIL on main_e857da1; PASS on main) | ISSUE-120-1 / CE-4 |
-| `ComputedCore.tla` | `ReadC2 -> BeginBatch -> WriteX -> CommitBatch -> ReadC2` | `src/batch/index.ts:8-46, src/core/computed-value.ts:1-33` | C2FreshOutsideBatch (FAIL on main_e857da1; PASS on main) | ISSUE-120-1 / CE-3 |
-| `MultiStoreBatch.tla` | `StartBatch(A) -> StartBatch(B) -> EndBatch(B) -> EndBatch(A) -> WriteStore(B)` | `src/core/store/engine.ts:324-351, src/batch/index.ts:8-46 (global batchStack, STORE_QUIET stuck true)` | NoStuckQuietFlag (FAIL on main_e857da1 and main; CE-1 partly fixed) | FV-CE-1 |
-| `MultiStoreBatch.tla` | `StartBatch(A) -> WriteStore(B) -> EndBatch(A)` | `src/core/store/engine.ts:324-351, 27-29, src/batch/index.ts:8-46 (global isBatchActive); subscription.ts:393-406 (queueStoreTrackersForKey)` | AllStoresNotifiedWhenIdle (FAIL on main_e857da1 for CE-2; FAIL on main because of remaining CE-1, not CE-2) | FV-CE-2 |
-| `NestedAndNotify.tla` | `BeginBatch -> ProxyWriteCount(1) -> ProxyWriteCount(2) -> CommitBatch` | `src/batch/index.ts:8-46, src/core/store/engine.ts:105-266` | BatchCoalescesToSingleNotify (FAIL on pre_77; PASS on main_e857da1 & fixed) | ISSUE-70 |
+| `ComputedCore.tla` | `ReadC2 -> BeginBatch -> WriteX -> CommitBatch -> ReadC2` | `src/batch/index.ts:8-48, src/core/computed-value.ts:1-33` | C2FreshOutsideBatch (FAIL on main_e857da1; PASS on main) | ISSUE-120-1 / CE-3 |
+| `MultiStoreBatch.tla` | `StartBatch(A) -> StartBatch(B) -> EndBatch(B) -> EndBatch(A) -> WriteStore(B)` | `src/core/store/engine.ts:324-351, src/batch/index.ts:8-48 (global batchStack, STORE_QUIET stuck true)` | NoStuckQuietFlag (FAIL on main_e857da1 and main; CE-1 partly fixed) | FV-CE-1 |
+| `MultiStoreBatch.tla` | `StartBatch(A) -> WriteStore(B) -> EndBatch(A)` | `src/core/store/engine.ts:324-351, 27-29, src/batch/index.ts:8-48 (global isBatchActive); subscription.ts:393-406 (queueStoreTrackersForKey)` | AllStoresNotifiedWhenIdle (FAIL on main_e857da1 for CE-2; FAIL on main because of remaining CE-1, not CE-2) | FV-CE-2 |
+| `NestedAndNotify.tla` | `BeginBatch -> ProxyWriteCount(1) -> ProxyWriteCount(2) -> CommitBatch` | `src/batch/index.ts:8-48, src/core/store/engine.ts:105-266` | BatchCoalescesToSingleNotify (FAIL on pre_77; PASS on main_e857da1 & fixed) | ISSUE-70 |
 | `NestedAndNotify.tla` | `NestedWrite(1)` | `src/core/store/engine.ts:438-539, src/core/store/engine.ts:571-601` | WholeStoreNotifiedOnNestedWrite (FAIL on pre_79; PASS on main_e857da1 & fixed) | ISSUE-72 |
 | `NestedAndNotify.tla` | `NestedWrite(1) -> SetStateCount(1)` | `src/core/store/engine.ts:571-614 (bumpStoreGen ordering), src/core/store/engine.ts:571-601` | SetStateNotifiesAfterNestedWrite (FAIL on main_e857da1; PASS on main and fixed) | FV-CE-12 |
 | `NestedAndNotify.tla` | `Init (storeGen=0) -> ProxyWriteCount(1)` | `src/core/store/engine.ts:571-601 (__gen dedupe), src/core/store/engine.ts:492-514` | AtMostOneNotifyPerWrite (FAIL on main_e857da1; PASS on main and fixed) | ISSUE-84-DOUBLE / PBT-2 |
@@ -311,3 +311,9 @@ Outcomes are stated for TLC mode `main` (which models `main` @ fc01b76f) and, wh
 - **Read-log core consolidation (PR #530 `4978e8dec`, Release PR #550 `efe7193c4` + PR #552 `d6d2e5bd8` (`perf(json)` + getter `this` fix in `src/json/index.ts:33-128`) + Release PR #554 `7c170c466`):** consolidated the 12 legacy 4.x `src/core/store/*` and `src/core/*-hook*.ts` files into `src/core/store/engine.ts` (721 lines), replaced the legacy 4.x computed-registry module with per-entry `this.places` WeakMap in `src/history/core.ts`, and removed `store.setState()`, `(state, previous)` callback args, `history` `back/forward/canBack/canForward` aliases, and `jods/remix` + `jods/react-router`.
 - **Semantic TLA+ updates:** `StoreCore.tla` (`CE-6` fixed on `main`), `MultiStoreBatch.tla` (added `ThrowOuterBatch` + `NoLeakedCrossStoreBatch` modeling open bug `FV-500-1`), and `HistoryCore.tla` (per-entry `this.places` fixing `HIST-3,4,5,7,9`; `HIST-2,6` still open). Historical `main_9ebb8751` mode preserves 4.10.0 counterexamples.
 - **Verification:** TLC 164 checks (112 pass, 52 fail), trace validation 37/37 admitted (162 transitions, 0 diverged), property-tests 26/29 passed (3 expected failures: `PBT-H3`, `PBT-H4`, `PBT-17`), `repro-bugs` 2/20 (`CE-7` doc behavior + `FV-500-1`), `repro-history` 2/13 (`HIST-2`, `HIST-6`).
+
+### Updates at `8482c1d9d` (`jods@5.0.2`, Release PR #560)
+
+- **Cross-store throwing batch fix (PR #559 `90da6a290`):** `src/batch/index.ts:31-48` (specifically lines `39-40`: `if (failed) while (batches.length > at) close();`) fixes `FV-500-1`. `MultiStoreBatch.tla` `Mode = "main"` now passes all 4 invariants including `NoLeakedCrossStoreBatch`; historical `Mode = "main_7c170c46"` preserves the `jods@5.0.1` counterexample.
+- **Other `5.0.2` changes audited:** PR #558 `16905255c` (`src/core/store/engine.ts:508`, `src/diff/walk.ts:25,30,85` [file now 91 lines], `src/json/index.ts:36,55,75,107`, `src/life-cycle/on-update.tsx:12`) and PR #564 `4f47328c1` (`src/persist/local.ts` `put()` helper and deferred `clash` calculation; `random-tabs.mjs --self-test` passes 3600/3600).
+- **Verification:** TLC 168 checks (116 pass, 52 fail), trace validation 37/37 admitted (162 transitions, 0 diverged), property-tests 27/29 passed (2 expected failures: `PBT-H3`, `PBT-H4`; `PBT-17` now passes 200/200), `repro-bugs` 1/20 (`CE-7` doc behavior only), `repro-history` 2/13 (`HIST-2`, `HIST-6`).

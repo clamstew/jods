@@ -3,7 +3,7 @@
  * HistoryCore - abstract model of jods time-travel history and its computed
  * definition restoration.
  *
- * Source (clamstew/jods main @ 7c170c466472da1be4d6cf8150eff4f88c756f2a, jods@5.0.1):
+ * Source (clamstew/jods main @ 8482c1d9d51a5951c9b2a6121a738b428705261f, jods@5.0.2):
  *   - src/history/core.ts      computedIn (23-32), History constructor + store
  *       subscriber (124-186), commitLive/replaceOpen (211-235), remember/recall
  *       (237-246), scheduleCapture (248-259), flush (275-292),
@@ -20,10 +20,10 @@
  * (computed assigned inside batch()). However, travelTo() (core.ts:453-482)
  * only deletes plain keys present in ents[idx].state and only writes back
  * places.get(targetEntry), never removing computed keys that did not exist at
- * targetEntry, so HIST-2 and HIST-6 still reproduce on main @ 7c170c466.
+ * targetEntry, so HIST-2 and HIST-6 still reproduce on main @ 8482c1d9d.
  *
  * Modes:
- *   - Mode = "main"          : behaviour of main @ 7c170c466 (jods@5.0.1: per-entry
+ *   - Mode = "main"          : behaviour of main @ 8482c1d9d (jods@5.0.2: per-entry
  *       places WeakMap fixes HIST-3, HIST-4, HIST-5, HIST-7, HIST-9; travelTo()
  *       still never removes absent computed keys, so HIST-2 and HIST-6 remain open).
  *   - Mode = "main_9ebb8751" : historical main @ 9ebb87513 (jods@4.10.0, computed-registry.ts
