@@ -1,0 +1,306 @@
+{
+  "reviews": [
+    {
+      "nr": 1,
+      "app": "jods-orders-2",
+      "planted": true
+    },
+    {
+      "nr": 2,
+      "app": "preact-timers-2",
+      "planted": true
+    },
+    {
+      "nr": 3,
+      "app": "preact-orders-1",
+      "planted": true
+    },
+    {
+      "nr": 4,
+      "app": "react-orders-2",
+      "planted": false
+    },
+    {
+      "nr": 5,
+      "app": "react-orders-1",
+      "planted": true
+    },
+    {
+      "nr": 6,
+      "app": "jods-orders-1",
+      "planted": true
+    },
+    {
+      "nr": 7,
+      "app": "jods-timers-1",
+      "planted": true
+    },
+    {
+      "nr": 8,
+      "app": "preact-timers-1",
+      "planted": true
+    },
+    {
+      "nr": 9,
+      "app": "jods-timers-2",
+      "planted": false
+    },
+    {
+      "nr": 10,
+      "app": "preact-orders-2",
+      "planted": false
+    },
+    {
+      "nr": 11,
+      "app": "react-timers-2",
+      "planted": false
+    },
+    {
+      "nr": 12,
+      "app": "react-timers-1",
+      "planted": true
+    },
+    {
+      "nr": 13,
+      "app": "preact-orders-2",
+      "planted": true
+    },
+    {
+      "nr": 14,
+      "app": "preact-timers-2",
+      "planted": false
+    },
+    {
+      "nr": 15,
+      "app": "react-orders-2",
+      "planted": true
+    },
+    {
+      "nr": 16,
+      "app": "jods-orders-2",
+      "planted": true
+    },
+    {
+      "nr": 17,
+      "app": "preact-orders-1",
+      "planted": true
+    },
+    {
+      "nr": 18,
+      "app": "jods-timers-1",
+      "planted": false
+    },
+    {
+      "nr": 19,
+      "app": "react-timers-2",
+      "planted": true
+    },
+    {
+      "nr": 20,
+      "app": "jods-timers-2",
+      "planted": true
+    },
+    {
+      "nr": 21,
+      "app": "preact-timers-1",
+      "planted": false
+    },
+    {
+      "nr": 22,
+      "app": "react-orders-1",
+      "planted": true
+    },
+    {
+      "nr": 23,
+      "app": "jods-orders-1",
+      "planted": true
+    },
+    {
+      "nr": 24,
+      "app": "react-timers-1",
+      "planted": true
+    },
+    {
+      "nr": 25,
+      "app": "preact-orders-1",
+      "planted": true
+    },
+    {
+      "nr": 26,
+      "app": "preact-orders-2",
+      "planted": true
+    },
+    {
+      "nr": 27,
+      "app": "preact-timers-1",
+      "planted": true
+    },
+    {
+      "nr": 28,
+      "app": "react-timers-1",
+      "planted": true
+    },
+    {
+      "nr": 29,
+      "app": "jods-orders-2",
+      "planted": true
+    },
+    {
+      "nr": 30,
+      "app": "jods-timers-1",
+      "planted": true
+    },
+    {
+      "nr": 31,
+      "app": "jods-orders-1",
+      "planted": true
+    },
+    {
+      "nr": 32,
+      "app": "react-timers-2",
+      "planted": true
+    },
+    {
+      "nr": 33,
+      "app": "react-orders-2",
+      "planted": true
+    },
+    {
+      "nr": 34,
+      "app": "preact-timers-2",
+      "planted": true
+    },
+    {
+      "nr": 35,
+      "app": "jods-timers-2",
+      "planted": true
+    },
+    {
+      "nr": 36,
+      "app": "react-orders-1",
+      "planted": true
+    },
+    {
+      "nr": 37,
+      "app": "preact-timers-1",
+      "planted": true
+    },
+    {
+      "nr": 38,
+      "app": "preact-timers-2",
+      "planted": true
+    },
+    {
+      "nr": 39,
+      "app": "jods-orders-2",
+      "planted": true
+    },
+    {
+      "nr": 40,
+      "app": "react-timers-2",
+      "planted": true
+    },
+    {
+      "nr": 41,
+      "app": "jods-timers-1",
+      "planted": true
+    },
+    {
+      "nr": 42,
+      "app": "react-orders-2",
+      "planted": true
+    },
+    {
+      "nr": 43,
+      "app": "jods-orders-1",
+      "planted": false
+    },
+    {
+      "nr": 44,
+      "app": "react-timers-1",
+      "planted": false
+    },
+    {
+      "nr": 45,
+      "app": "preact-orders-1",
+      "planted": false
+    },
+    {
+      "nr": 46,
+      "app": "preact-orders-2",
+      "planted": true
+    },
+    {
+      "nr": 47,
+      "app": "jods-timers-2",
+      "planted": true
+    },
+    {
+      "nr": 48,
+      "app": "react-orders-1",
+      "planted": false
+    },
+    {
+      "nr": 49,
+      "app": "jods-orders-1",
+      "planted": true
+    },
+    {
+      "nr": 50,
+      "app": "react-orders-2",
+      "planted": true
+    },
+    {
+      "nr": 51,
+      "app": "preact-orders-2",
+      "planted": true
+    },
+    {
+      "nr": 52,
+      "app": "react-orders-1",
+      "planted": true
+    },
+    {
+      "nr": 53,
+      "app": "jods-orders-2",
+      "planted": false
+    },
+    {
+      "nr": 54,
+      "app": "jods-timers-1",
+      "planted": true
+    },
+    {
+      "nr": 55,
+      "app": "preact-timers-2",
+      "planted": true
+    },
+    {
+      "nr": 56,
+      "app": "preact-orders-1",
+      "planted": true
+    },
+    {
+      "nr": 57,
+      "app": "preact-timers-1",
+      "planted": true
+    },
+    {
+      "nr": 58,
+      "app": "react-timers-2",
+      "planted": true
+    },
+    {
+      "nr": 59,
+      "app": "react-timers-1",
+      "planted": true
+    },
+    {
+      "nr": 60,
+      "app": "jods-timers-2",
+      "planted": true
+    }
+  ],
+  "discarded": [],
+  "truth": []
+}
