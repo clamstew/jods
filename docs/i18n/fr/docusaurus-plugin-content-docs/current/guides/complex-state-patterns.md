@@ -28,7 +28,7 @@ cart.total = computed(() => cart.subtotal * (1 + cart.taxRate));
 
 Découpez un store quand ses parties ont des vies différentes. Par exemple, gardez dans son propre store ce qui peut être annulé, car `history` et `sync` travaillent sur le store entier que vous leur donnez.
 
-Un store peut aussi contenir un autre store : `const app = store({ cart, page: 1 })`. À partir de la 4.7, tout ce qui lit `app.cart.items` voit un changement fait avec `cart.items.push(…)`. Mais annulez, enregistrez et synchronisez `cart` lui-même : `history`, `persist/local` et `sync` sur `app` ne remarquent pas ce changement, et une annulation sur `app`, ou son chargement avec `jods/persist`, met une simple copie à la place de `cart`. `json(app)` relit tout `cart` à chaque appel, alors gardez les grandes listes dans un seul store.
+Un store peut aussi contenir un autre store : `const app = store({ cart, page: 1 })`. À partir de la 4.7, tout ce qui lit `app.cart.items` voit un changement fait avec `cart.items.push(…)`. À partir de la 5.0, `history` et `persist` sur `app` remarquent aussi ce changement. Mais annulez, enregistrez et synchronisez `cart` lui-même : une annulation sur `app`, ou son chargement avec `jods/persist`, met une simple copie à la place de `cart`, et les deux ne se suivent plus.
 
 ## Dériver plutôt que copier
 
@@ -114,7 +114,7 @@ const board = store({
 board.people[101].name = "Alicia"; // correct everywhere at once
 ```
 
-Il en va de même pour l'élément sélectionné ou ouvert : gardez son identifiant, pas l'objet. Après `list.selected = list.rows[0]`, un même objet est à deux endroits. Un changement fait par l'un peut laisser l'ancienne valeur dans l'autre, aussi dans `json()`, `jods/persist` et `jods/sync`, et après un rechargement ce sont deux objets.
+Il en va de même pour l'élément sélectionné ou ouvert : gardez son identifiant, pas l'objet. Après `list.selected = list.rows[0]`, un même objet est à deux endroits. Un changement de l'un ne se voit dans l'autre que jusqu'à un rechargement ou une annulation : ce sont alors deux objets.
 
 ```js
 list.selectedId = list.rows[0].id;

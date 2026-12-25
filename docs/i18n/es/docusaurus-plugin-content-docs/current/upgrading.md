@@ -1,21 +1,53 @@
 ---
-title: Actualizar a la versión 4
-description: Qué cambiar al pasar una aplicación a jods 4
+title: Actualizar a la versión 5
+description: Qué cambiar al pasar una aplicación a jods 5
 ---
 
-# Actualizar a la versión 4 {#upgrading-to-version-4}
+# Actualizar a la versión 5 {#upgrading-to-version-5}
 
 ```bash
-npm install jods@4
+npm install jods@5
 ```
 
-La versión 4 es la primera que recomendamos para producción. Si usas `store()`, `computed()`, `onUpdate()` y `json()`, probablemente no tengas que cambiar nada.
+Casi todo el código de la versión 4 funciona tal cual. Dos cosas desaparecen: los argumentos de `onUpdate()` y `store.setState()`. A cambio, una fila en la página ocupa menos de un tercio de la memoria que ocupa con la 4.9, y `store`, `jods/element` y `jods/html` juntos pesan un 12 % menos, más o menos.
 
-**¿Usabas `sync` con `sensitiveKeys`, `allowPaths` o `validateSchema`?** Antes de la versión 4 se ignoraban, así que es posible que se enviaran claves privadas. Si había una contraseña o un token en ese store, cámbialo. [Detalles](https://github.com/clamstew/jods/issues/340)
+## Desde la versión 4 {#from-version-4}
+
+Busca lo que usas:
+
+| Usas | Qué ha cambiado |
+| --- | --- |
+| `onUpdate(cart, (state, previous) => …)`, o lo mismo con `cart.subscribe()` | La función no recibe argumentos. Lee del store: `onUpdate(cart, () => show(cart.total))`. Para comparar con el estado anterior, mira [más abajo](#compare). |
+| `cart.setState({ … })` | Ya no existe. Escribe las claves, `cart.note = "Gift"`, o varias con `Object.assign(cart, { … })`. Para una sola ejecución de `onUpdate()` y un solo paso de deshacer, ponlo dentro de [`batch()`](./batch). Deja fuera las claves `computed()`: escribir una lanza un error. El `setState()` de `defineStore()` en `jods/remix` y `jods/react-router` se queda. |
+| La misma función pasada dos veces a `onUpdate()` o `subscribe()` | Ahora se ejecuta dos veces, y cada llamada devuelve su propia función para detenerla. Antes, la segunda llamada no añadía nada. |
+| `key=${…}` en un elemento dentro de otro HTML | Con una clave nueva, jods crea ahora de nuevo ese elemento, así que el texto escrito en él desaparece. Antes era solo un atributo. Si necesitas el atributo, llámalo `data-key`. |
+| `json(store)` o `store.getState()` en `render()` | El elemento sigue ahora al store y se renderiza tras cada cambio. [Qué hacer en su lugar](./guides/performance-best-practices) |
+| Un store dentro de otro store | Lo que escucha al store exterior, como `history` y `persist`, nota ahora también los cambios que haces a través del interior. |
+
+TypeScript muestra los dos primeros como errores. En JavaScript, busca `setState(`, `onUpdate(` y `subscribe(`. Una función que lee `state.count` lanza un error en su primera ejecución.
+
+### Comparar con el estado anterior {#compare}
+
+Guarda el último `json()`:
+
+```js
+let before = json(cart);
+onUpdate(cart, () => {
+  const now = json(cart);
+  console.log(diff(before, now));
+  before = now;
+});
+```
+
+**Mejor en la 5.0, sin cambiar nada:**
+
+- Un objeto en dos sitios, como tras `list.selected = list.rows[0]`: un cambio en uno se ve en el otro, también en `json()`, `persist` y `sync`. Tras recargar o deshacer siguen siendo dos objetos, así que [guarda el id](./faq#selected-item).
+- `value=${…}` funciona en un `<textarea>` y en un `<select>`.
+- Un `onUpdate()` que solo lee un `computed()` se ejecuta solo cuando cambia su valor.
 
 ## Dentro de la versión 4 {#within-4}
 
-Estos cambios pequeños pueden afectar a código que ya tienes:
+Estos cambios pequeños pueden importar si vienes de una 4.x anterior:
 
 | Desde | Qué ha cambiado |
 | --- | --- |
@@ -42,7 +74,9 @@ Estos cambios pequeños pueden afectar a código que ya tienes:
 
 ## Desde la versión 3 {#from-version-3}
 
-Busca lo que usas:
+**¿Usabas `sync` con `sensitiveKeys`, `allowPaths` o `validateSchema`?** Antes de la versión 4 se ignoraban, así que es posible que se enviaran claves privadas. Si había una contraseña o un token en ese store, cámbialo. [Detalles](https://github.com/clamstew/jods/issues/340)
+
+Haz las partes de la versión 4 de arriba, y busca lo que usas:
 
 | Usas | Qué ha cambiado |
 | --- | --- |

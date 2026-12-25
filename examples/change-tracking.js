@@ -8,7 +8,7 @@ const user = store({
   age: 32,
 });
 
-// Subscribe with diff tracking
+// Subscribe with diff tracking: keep the last json() to compare
 let oldUserState = json(user);
 const unsubscribe = onUpdate(user, () => {
   const newUserState = json(user);

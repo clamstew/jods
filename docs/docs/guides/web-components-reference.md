@@ -78,7 +78,9 @@ html`<ul>
 </ul>`;
 ```
 
-`key` is identity only and is never written to the DOM. Keys should be unique within one child hole. With duplicates every row still renders, but only the first of them keeps its nodes and the others are recreated. The key must be one value: write `` key=${`${a}-${b}`} ``, not `key="${a}-${b}"`, which stays a normal attribute. A `key` on any other element stays a normal attribute.
+`key` is identity only and is never written to the DOM. Keys should be unique within one child hole. With duplicates every row still renders, but typed text can end up in the wrong one. The key must be one value: write `` key=${`${a}-${b}`} ``, not `key="${a}-${b}"`, which stays a normal attribute.
+
+From 5.0 on, a `key` also works on an element further inside: with a new key, jods makes that element again, so typed text and its own state are gone. Before 5.0, it is a normal attribute there.
 
 ### `jods/html` caveats {#jodshtml-caveats}
 
@@ -88,9 +90,9 @@ html`<ul>
 - **Rendering inside a render.** If a component's code calls `render()` on a container that is being rendered, that call runs when the current one is done. With several such calls, only the last one counts.
 - **Input methods.** If `.value` changes while someone is composing a word (Japanese, Chinese), the browser ends that word.
 - **Caret in `type="email"`.** When `.value` changes, the caret goes to the end, because browsers do not tell where it is in such a field.
-- **Raw-text elements.** Holes inside `<textarea>`, `<style>`, `<title>`, and `<script>` are not reliable. Those elements treat markup as text. Set `.value` / `textContent` instead.
+- **Raw-text elements.** Holes between the tags of `<textarea>`, `<style>`, `<title>`, and `<script>` show nothing. Write `value=${…}` on a `<textarea>` (before 5.0, `.defaultValue=`), and `.textContent=${…}` on the others.
 - **`<template>` content.** Holes inside a nested `<template>` element are not walked.
-- **Comment markers.** Child holes leave nonce comment markers in the live DOM (`innerHTML` will show them). Internal comment and attribute markers use a per-load nonce so static comments such as `<!--j#0-->` do not collide.
+- **Comment markers.** From 5.0 on, `jods/html` leaves none in the page. `jods/html/hydrate` does: `innerHTML` shows a comment before and after each hole.
 - **Browser-only.** `render` needs `document`.
 - **Trusted Types.** Mounting assigns `innerHTML` on a `<template>`. A Trusted Types CSP must allow that assignment (or a policy that can produce the markup).
 - **Cleared containers.** If something else calls `container.replaceChildren()` or sets `innerHTML = ""`, the next `render` with the same template remounts instead of updating detached nodes.
@@ -436,7 +438,7 @@ repaint even if a given `render()` does not read it.
 
 :::note ⚠️ Auto-tracking caveats
 
-- Calling `json(store)` or `getState()` inside `render()` does not auto-subscribe on undeclared stores. Declare `store` or `stores` when you need whole-store subscription.
+- `json(store)` and `store.getState()` inside `render()` read the whole store, so the element renders after every change to it. Before 5.0, they are not followed: declare `store` or `stores` there.
 - If `render()` throws before any store read, the element has not subscribed yet and will not recover automatically on later store writes until you call `update()` or an observed attribute changes.
 - A read-modify-write inside `render()` (such as `telemetry.renders += 1`) reads the key and subscribes the element to its own write, so keep writes in event handlers or local counters.
 - `update()` and observed attributes during the connect paint do not schedule another paint. A jods store write during the first connect paint also does not repaint (the display can stay behind that store). Prefer writing from event handlers. A custom store that notifies during `subscribe()` and is written during the first connect paint follows up so the display matches. A reconnect or later paint that writes a store it reads follows up once. The spin cap of 8 still stops a later `render()` that keeps calling `update()`.
@@ -592,6 +594,7 @@ Caveats:
 - Values typed into form fields before upgrade can be overwritten when hydration writes `.value` from the store. Keep the typed value in the store, or read the live field in `render()`.
 - Adoption runs only on the first connect. A reconnect commits current state. If the adopted nodes are still in the root, that commit patches them in place.
 - Listener-only `onconnect()` keeps the adopted SSR DOM.
+- The template works as in version 4: a `key` only works on its first element, and a `<textarea>` takes `.defaultValue=`, not `value=`.
 
 ## Lit interop {#lit}
 
@@ -615,7 +618,7 @@ class LitCounter extends LitElement {
 
 ## Still your job
 
-- Read the **live** store in `render()` (`counter.count`), not the snapshot args from `subscribe`. Reading a snapshot (or reading no keys) tracks nothing, so you re-render on every change until a paint records fine-grained deps.
+- Read the store in `render()`, such as `counter.count`. `subscribe()` passes no arguments (from 5.0 on). A callback that reads nothing runs after every change.
 - Dependencies are **re-tracked on every notification** (and on each `JodsElement` paint). Keys you start reading after a condition flips later are tracked on that run, and keys you stop reading no longer notify that subscriber.
 - Patch nodes in `render()`, return `html\`...\``, or return a `Node` / `Node[]` from `h(...)`. Do not reassign `innerHTML` (loses focus / input state). Prefer keyed list updates over wiping children. Returning `undefined` keeps an imperative paint. Returning `null` / `false` clears `this.root`. Returning `Node` / `Node[]` replaces `build(root)` style nodes; use `adoptedStyleSheets` or return the style node in the array.
 - Put user text in `textContent`, never as HTML.

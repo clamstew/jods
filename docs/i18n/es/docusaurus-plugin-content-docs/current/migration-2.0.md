@@ -8,7 +8,7 @@ description: Cambios incompatibles en las rutas de importación y nuevas funcion
 
 :::note
 
-Esta página trata de una versión antigua. Para actualizar una aplicación hoy, consulta [Actualizar a la versión 4](./upgrading.md).
+Esta página trata de una versión antigua. Para actualizar una aplicación hoy, consulta [Actualizar a la versión 5](./upgrading.md).
 
 :::
 

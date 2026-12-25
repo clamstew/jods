@@ -9,13 +9,74 @@ function rules(snippet: string) {
 }
 
 describe("check_jods_usage", () => {
-  it("flags snapshot mutation inside subscribe", () => {
-    const findings = rules(`
-      counter.subscribe((state, prevState) => {
-        state.count = 1;
-      });
-    `);
-    expect(findings).toContain("subscribe-snapshot-mutation");
+  it("flags a function with arguments given to onUpdate() or subscribe()", () => {
+    const made = 'import { store, onUpdate } from "jods";\nconst s = store({ a: 1 });\n';
+    const found = (code: string) =>
+      checkJodsUsage({ snippet: code }).findings.filter(({ rule }) => rule === "subscriber-arguments");
+    for (const code of [
+      "onUpdate(s, (state) => log(state.a));",
+      "onUpdate(s, state => { log(state.a); });",
+      "onUpdate(s, ({ a }) => log(a), { skipInitialCall: true });",
+      "s.subscribe((state, previous) => log(previous.a));",
+      "function show(state) { log(state.a); }\nonUpdate(s, show);",
+      "const show = (state: any) => log(state.a);\ns.subscribe(show);",
+    ]) {
+      expect(found(made + code), code).toMatchObject([{ severity: "error" }]);
+    }
+    expect(found(made + "onUpdate(s, (state) => log(s.a));")).toMatchObject([{ severity: "warning" }]);
+    expect(found(made + "onUpdate(s, (state) => log(s.state));")).toMatchObject([{ severity: "warning" }]);
+    expect(found(made + "onUpdate(s, (state) => log(s.a));\ns.subscribe((state) => log(state.a));")).toMatchObject([{ severity: "error" }]);
+    // From another file, but surely a store of jods
+    const other = 'import { json, onUpdate } from "jods";\nimport { s } from "./stores";\n';
+    expect(found(other + "onUpdate(s, (state) => log(state.a));")).toHaveLength(1);
+    expect(found(other + "send(json(s));\ns.subscribe((state) => send(state));")).toHaveLength(1);
+    for (const fine of [
+      "onUpdate(s, () => log(s.a));",
+      "onUpdate(s, (force = false) => draw(force));",
+      "onUpdate(s, (force?: boolean) => draw(force));",
+      "onUpdate(s, (...rest) => log(rest));",
+      "onUpdate(s, function (this: void) { log(s.a); });",
+      "onUpdate(s, show);", // from somewhere else
+      "onUpdate(s, () => s.rows.forEach((row) => log(row)));",
+    ]) {
+      expect(found(made + fine), fine).toEqual([]);
+    }
+  });
+
+  it("flags setState() of a store", () => {
+    const made = 'import { store } from "jods";\nconst s = store({ a: 1 });\n';
+    expect(rules(made + "s.setState({ a: 2 });")).toEqual(["set-state"]);
+    expect(rules('import { history } from "jods/history";\nimport { s } from "./s";\nhistory(s);\ns.setState({ a: 2 });')).toEqual(["set-state"]);
+    expect(rules(made + "s.a = 2;\nObject.assign(s, { a: 3 });")).toEqual([]);
+  });
+
+  it("leaves subscribe() and setState() of others alone", () => {
+    const uses = "x.subscribe((value) => log(value));\nx.subscribe((state, previous) => log(state));\nx.setState({ a: 1 });";
+    const jods = 'import { store, json } from "jods";\nconst s = store({ a: 1 });\nlog(json(s));\n';
+    for (const from of [
+      "", // nothing says what x is
+      'import { x } from "./x";\n',
+      'import { create } from "zustand";\nconst x = create(() => ({ a: 1 }));\n',
+      'import { writable } from "svelte/store";\nconst x = writable(0);\n',
+      'import { BehaviorSubject } from "rxjs";\nconst x = new BehaviorSubject(0);\n',
+      'import { store as make } from "./redux";\nconst x = make();\n',
+      'import { defineStore } from "jods/remix";\nconst x = defineStore({ name: "x", schema });\n',
+    ]) {
+      const found = rules(from + jods + uses);
+      expect(found, from).not.toContain("subscriber-arguments");
+      expect(found, from).not.toContain("set-state");
+    }
+    for (const code of [
+      'import { useState } from "react";\nconst [state, setState] = useState(0);\nsetState((value) => value + 1);',
+      "class A extends React.Component { go() { this.setState({ a: 1 }); } }",
+      "const editor = new Editor({ onUpdate: ({ editor }) => log(editor) });",
+      'import { onUpdate } from "./firebase";\nonUpdate(s, (change) => log(change));',
+      "function each(s) { s.subscribe((value) => log(value)); }", // another s
+    ]) {
+      const found = rules(jods + code);
+      expect(found, code).not.toContain("subscriber-arguments");
+      expect(found, code).not.toContain("set-state");
+    }
   });
 
   it("flags copying an object or array to change part of it", () => {
@@ -222,9 +283,9 @@ s.open.title = text;`;
         el("return html`<a @click=${() => note.rows = [...note.rows, 1]}>+</a>`;"),
       ],
       [
-        "subscribe-snapshot-mutation",
-        "note.subscribe((state) => { state.text = 1; });",
-        "note.subscribe(state => { state.text = 1; });",
+        "subscriber-arguments",
+        "onUpdate(note, (state) => { log(state.text); });",
+        "onUpdate(note, state => { log(state.text); });",
       ],
     ]) {
       for (const code of forms) expect(rules(code), code).toContain(rule);
@@ -341,7 +402,7 @@ class Live extends JodsElement { onconnect() { ${line} } render() { return ""; }
 
   it("returns structured findings", () => {
     const result = checkJodsUsage({
-      snippet: `state.subscribe((snap) => { snap.count = 1; });`,
+      snippet: `onUpdate(counter, (state) => { log(state.count); });`,
     });
     expect(result.ok).toBe(false);
     expect(result.findings[0]).toEqual(
@@ -364,19 +425,9 @@ class A extends JodsElement { render() { return html\`${template}\`; } }
 A.define("a-a");
 ${rest}`;
 
-  it("knows a comparison from a change in subscribe(), and jods from RxJS", () => {
-    const found = (code: string) => rules(code).includes("subscribe-snapshot-mutation");
-    expect(found('s.subscribe((state) => { if (state.status === "done") go(); });')).toBe(false);
-    expect(found("s.subscribe((state) => { this.hidden = state.user.role !== x; });")).toBe(false);
-    expect(found("const clicks = new Subject();\nclicks.subscribe((e) => { e.target.value = 1; });")).toBe(false);
-    expect(found('import { of$ } from "./a";\nimport "rxjs";\nof$.subscribe((e) => { e.a.b = 1; });')).toBe(false);
-    expect(found("s.subscribe((state) => { state.items[0].done = true; });")).toBe(true);
-    expect(found("s.subscribe((state) => { state.items.push(1); });")).toBe(true);
-  });
-
   it("answers quickly, or says why not", () => {
     const start = performance.now();
-    for (const part of ["html`<form ", "<button ", "a.", "/*", "<!--", "import {", "class A extends JodsElement {"]) {
+    for (const part of ["a.subscribe(b);", "onUpdate(a, (b) => a);", "html`<form ", "<button ", "a.", "/*", "<!--", "import {", "class A extends JodsElement {"]) {
       try {
         checkJodsUsage({ snippet: part.repeat(95_000 / part.length) });
       } catch (error) {
@@ -525,14 +576,14 @@ A.define("a-a"); B.define("b-b");`;
   });
 
   it("skips a file of other packages, and checks a part of a file", () => {
-    const wrong = "s.subscribe((state) => { state.a = 1; });";
+    const wrong = "onUpdate(s, (state) => log(state.a));";
     expect(checkJodsUsage({ snippet: `import { s } from "other";\n${wrong}` })).toEqual({
       findings: [],
       ok: true,
       note: "Not checked: this file does not import jods.",
     });
     for (const start of ["", 'import { s } from "./stores";\n', 'import "other";\nconst { json } = await import("jods");\n']) {
-      expect(rules(start + wrong), start).toContain("subscribe-snapshot-mutation");
+      expect(rules(start + wrong), start).toContain("subscriber-arguments");
     }
   });
 
@@ -558,6 +609,10 @@ A.define("a-a"); B.define("b-b");`;
 
   it("flags a key that is not on the first element of its template", () => {
     const found = (template: string) => rules(inRender(template)).includes("key-inside-markup");
+    // It works from 5.0 on, but not in jods/html/hydrate
+    const inside = inRender("<main><todo-edit key=${s.id} .todo=${s}></todo-edit></main>");
+    expect(checkJodsUsage({ snippet: inside }).findings).toMatchObject([{ severity: "info" }]);
+    expect(checkJodsUsage({ snippet: inside.replace("jods/html", "jods/html/hydrate") }).findings).toMatchObject([{ severity: "warning" }]);
     expect(found("<main><todo-edit key=${s.id} .todo=${s}></todo-edit></main>")).toBe(true);
     expect(found("<p>${s.a}</p><todo-edit .todo=${s} key=${s.id}></todo-edit>")).toBe(true);
     for (const fine of [

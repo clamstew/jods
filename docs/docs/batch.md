@@ -66,4 +66,3 @@ Prefer `batch()`. It also ends when your code throws. `isBatchActive()` tells wh
 - **If your function throws,** the writes made before stay, readers are told, and you get the error.
 - **A batch inside another one** on the same store joins it: readers are told when the outer one ends.
 - **Each store has its own batch.** Writes to another store are told at once.
-- **The first nested write** in a batch, such as `cart.items.push(item)`, copies the state of the whole store. With a very large store, write only top-level keys, or skip the batch.

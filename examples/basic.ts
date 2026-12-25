@@ -48,8 +48,8 @@ let updateCount = 0;
 
 // Subscribe to changes - onUpdate fires ONCE for EACH property change
 onUpdate(user, () => {
-  updateCount++;
   const newState = json(user);
+  updateCount++;
   console.log(`User updated! (Update #${updateCount})`);
   console.log("Changes:", diff(oldState, newState));
   console.log("New state:", newState);

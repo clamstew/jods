@@ -40,7 +40,7 @@ Use `json(app)` when you want every change, for example to compare the old and t
 | --- | --- |
 | `render()` in a `JodsElement` | a value it read changes, once for several writes |
 | `computed()` | a value it read has changed, and someone asks for the result |
-| `onUpdate(store, fn)`, `store.subscribe(fn)` | something below a top-level key it read changes |
+| `onUpdate(store, fn)`, `store.subscribe(fn)` | something below a top-level key it read changes, or a `computed()` it read gets another value |
 | `useJods(store)` in React and Preact | anything in the store changes |
 
 For `onUpdate`, a callback that reads `app.user.name` also runs when `app.user.age` changes, because both are below `user`.
@@ -69,7 +69,7 @@ Lists of keys count too. `Object.keys(app.user)`, `"age" in app.user` and readin
 - **The object stays the same.** After `app.items.push(1)`, `app.items` is still the same array. To notice such a change, read a value such as `app.items.length`.
 - **Read before you wait.** What a callback reads later, for example after `await` or in a timer, is not noted.
 - **One error does not stop the others.** If a callback throws, all the others still run, and then the line that made the change gets the error.
-- **Do not call `json(store)` in `render()`.** The component would miss later changes. [What to do instead](./guides/performance-best-practices).
+- **`json(store)` in `render()` reads everything,** so the component renders after every change. Read the keys you show. [What to do instead](./guides/performance-best-practices)
 
 ## Stop listening
 

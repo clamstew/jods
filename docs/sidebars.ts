@@ -232,7 +232,7 @@ const sidebars: SidebarsConfig = {
     {
       type: "doc",
       id: "upgrading",
-      label: "⬆️ Upgrading to Version 4",
+      label: "⬆️ Upgrading to Version 5",
     },
     {
       type: "doc",
