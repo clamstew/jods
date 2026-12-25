@@ -30,6 +30,7 @@ const SPECIAL: Record<string, string> = {
   "jods/react-router": "src/react-router-integration.ts",
   "jods/remix": "src/remix-integration.ts",
   "jods/zod": "src/zod.ts",
+  "jods/html/hydrate": "src/html/hydrate.ts",
 };
 
 const entryOf = (name: string) =>
