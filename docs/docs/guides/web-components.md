@@ -53,18 +53,23 @@ Inside `` html`...` ``:
 
 | You write | It does |
 | --- | --- |
-| `${value}` | Shows text, a node, another template or a list. `null` and `false` show nothing. |
+| `${value}` | Shows text, a node, another template or a list. `null`, `false` and `""` show nothing, but `0` shows. |
 | `@click=${fn}` | Listens for an event |
 | `.value=${text}` | Sets a property. Use it for inputs, objects and lists. |
 | `class="card ${size}"` | Sets an attribute |
 | `?disabled=${busy}` | Adds or removes an attribute |
 | `key=${id}` | On a list row: keeps the row's elements when the list changes order |
 
-To show only a list, put it in a template: return `` html`${rows}` ``.
+To show only a list, put it in a template: return `` html`${rows}` ``. To show something only if it is there, write `` ${user.note && html`<p>${user.note}</p>`} ``. With a number, compare: `count > 0 && …`, or the page shows `0`.
 
-Text is always shown as text, so user input cannot add HTML.
+**A part without its own state can be a function.** It renders together with the component that calls it. Make it an element when it has its own state, or is a row in a [large, busy list](./performance-best-practices.md#rows).
 
-To show HTML that you trust, such as your own rendered Markdown, set the property: `` html`<div .innerHTML=${article.html}></div>` ``. Text from other people must first go through a cleaner such as [DOMPurify](https://github.com/cure53/DOMPurify).
+```js
+const priceTag = price => html`<b>${price} €</b>`;
+html`<p>Total: ${priceTag(cart.total)}</p>`;
+```
+
+Text is always shown as text, so user input cannot add HTML. To show HTML that you trust, such as your own rendered Markdown, set the property: `` html`<div .innerHTML=${article.html}></div>` ``. Text from other people must first go through a cleaner such as [DOMPurify](https://github.com/cure53/DOMPurify).
 
 ## Pass data in {#props}
 
@@ -145,15 +150,10 @@ TodoEdit.define("todo-edit");
 
 `value=` is only the start value, so a render does not replace typed text. `reset()` after saving matters: without it, a field someone typed in no longer shows later changes from the store.
 
-Give the element a `key`, so typed text stays with its item:
+Give the element a `key`, so typed text stays with its item. A `key` only works in its own `` html`…` `` inside `${…}`, also when one place shows first one item, then another:
 
 ```js
 html`${list.todos.map(todo => html`<todo-edit key=${todo.id} .todo=${todo}></todo-edit>`)}`;
-```
-
-Do the same when one place shows first one item, then another. There, a `key` only works in its own `` html`…` `` inside `${…}`:
-
-```js
 html`<main>${html`<todo-edit key=${todo.id} .todo=${todo}></todo-edit>`}</main>`;
 ```
 
@@ -224,9 +224,7 @@ For a form with a Save button, set only the start value, with `value=` and `?sel
 
 ```js
 function save(event) {
-  const { name, size } = event.target.elements;
-  settings.name = name.value;
-  settings.size = size.value;
+  Object.assign(settings, Object.fromEntries(new FormData(event.target)));
   event.target.reset();
 }
 
@@ -248,9 +246,9 @@ class SettingsForm extends JodsElement {
 SettingsForm.define("settings-form");
 ```
 
-A `<textarea>` has no `value` attribute. Set its start value with `.defaultValue=`.
+`FormData` takes each field that has a `name`, as text, so convert numbers yourself. A checkbox that is off is missing: add `settings.news = event.target.elements.news.checked`. A `<textarea>` has no `value` attribute: set its start value with `.defaultValue=`.
 
-`reset()` after saving lets the fields follow the store again. It resets every field in the form, so save all of them first. Text in a field you did not save is lost.
+`reset()` after saving lets the fields follow the store again. It also removes the text in fields you did not save.
 
 Browsers ignore `autofocus` when something on the page already has the focus. To focus a field that has just appeared, see [Do something after a render](#after-render).
 
@@ -276,6 +274,8 @@ class LiveClock extends JodsElement {
 ```
 
 For anything that does not take a signal, clean up when it ends, as for the timer here. `ondisconnect()` works too.
+
+**Keyboard shortcuts** should not run while someone types. Start the handler with `if (event.composedPath()[0].closest("input, textarea, select, [contenteditable]")) return;` With `event.target`, you miss a field in a shadow root: it is then the element around the field.
 
 ## Do something after a render {#after-render}
 
@@ -326,7 +326,7 @@ Components use the page's normal CSS, so your stylesheets, themes and Tailwind w
 }
 ```
 
-For a widget that runs on other people's pages, use Shadow DOM. Page styles then stay out, and yours stay in:
+For a widget that runs on other people's pages, use Shadow DOM. Page styles then stay out, and yours stay in. Your reset stays out too, so repeat it in these styles: `*, ::before, ::after { box-sizing: border-box; }`.
 
 ```js
 import widgetStyles from "./my-widget.css?inline"; // Vite
@@ -376,8 +376,8 @@ Start with `jods/html`. The others are for when size matters more.
 | --- | ---: | --- |
 | `jods/html` | **9.16 kB** | You want normal HTML. The best choice for most apps. |
 | `jods/h` | **6.50 kB** | You want the smallest bundle. You write `h("b", null, text)`. It makes new elements on each render, so keep inputs, buttons and links in `build()`, or they lose focus. |
-| `jods/element` | **6.26 kB** | You change the page yourself. |
-| `jods/list` | **+393 B** | Extra. Keyed rows for `jods/h`, or for lists you build yourself. |
+| `jods/element` | **6.25 kB** | You change the page yourself. |
+| `jods/list` | **+396 B** | Extra. Keyed rows for `jods/h`, or for lists you build yourself. |
 
 **Why do some components have `build()`?** `jods/html` updates the elements in place, so `render()` is all you need. With the other two, you keep the elements yourself: `build(root)` runs once and makes them, and `render()` runs on every change and updates them.
 

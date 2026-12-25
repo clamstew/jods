@@ -16,7 +16,7 @@ Browsers already have components, events and forms. What they lack is a simple w
 
 - **Few things to learn.** State is an object, and a component is a class with one method, `render()`.
 - **Less code.** The three components in [our comparison](./guides/web-components#by-hand) took less than half the code of the same three by hand. The versions by hand were a smaller download, and usually faster.
-- **For coding agents too.** There is an [`llms.txt`](https://jods.run/llms.txt) for them to read. In [our first test](https://github.com/clamstew/jods/blob/main/bench/agents/RESULTS.md), agents made about as few mistakes with jods as with React, Preact or lit-html. Their apps had a quarter fewer lines, but they needed more tokens to write them.
+- **For coding agents too.** There is an [`llms.txt`](https://jods.run/llms.txt) for them to read. In [our first test](https://github.com/clamstew/jods/blob/main/bench/agents/RESULTS.md), agents passed 98% of the hidden tests with jods and with lit-html, and all of them with React and Preact. The apps with jods had a quarter fewer lines than those with React, but took more tokens to write.
 
 ## What comes first
 

@@ -28,7 +28,7 @@ jods es joven, y no es el más pequeño. Compara [los tamaños](./benchmarks#siz
 
 Con [Valtio](https://github.com/pmndrs/valtio) también cambias un objeto normal, incluso sus valores anidados. En React, `useSnapshot()` solo renderiza un componente cuando cambia algo que leyó. `useJods()` renderiza con cada cambio del store, así que ahí conviene tener stores pequeños.
 
-Valtio es más pequeño. jods añade componentes, deshacer, guardado y sincronización, y [en nuestras pruebas](./benchmarks#store) es más rápido al copiar el estado y con valores calculados, y más lento con muchos suscriptores.
+Valtio es más pequeño. jods añade componentes, deshacer, guardado y sincronización, y [en nuestras pruebas](./benchmarks#store) es más rápido al copiar el estado y con valores calculados, y más lento en los cambios simples y con muchos suscriptores.
 
 ### MobX
 
