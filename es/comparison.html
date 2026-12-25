@@ -22,7 +22,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/es/assets/css/styles.778e3bb9.css">
-<script src="/es/assets/js/runtime~main.b4f2fdd7.js" defer="defer"></script>
+<script src="/es/assets/js/runtime~main.75f40e70.js" defer="defer"></script>
 <script src="/es/assets/js/main.1a5df41c.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -34,7 +34,7 @@
 <h2 class="anchor anchorWithStickyNavbar_gDIi" id="closest">Los más parecidos<a href="#closest" class="hash-link" aria-label="Enlace directo al Los más parecidos" title="Enlace directo al Los más parecidos">​</a></h2>
 <h3 class="anchor anchorWithStickyNavbar_gDIi" id="valtio">Valtio<a href="#valtio" class="hash-link" aria-label="Enlace directo al Valtio" title="Enlace directo al Valtio">​</a></h3>
 <p>Con <a href="https://github.com/pmndrs/valtio" target="_blank" rel="noopener noreferrer">Valtio</a> también cambias un objeto normal, incluso sus valores anidados. En React, <code>useSnapshot()</code> solo renderiza un componente cuando cambia algo que leyó. <code>useJods()</code> renderiza con cada cambio del store, así que ahí conviene tener stores pequeños.</p>
-<p>Valtio es más pequeño. jods añade componentes, deshacer, guardado y sincronización, y <a href="/es/benchmarks#store">en nuestras pruebas</a> es más rápido al copiar el estado y con valores calculados, y más lento con muchos suscriptores.</p>
+<p>Valtio es más pequeño. jods añade componentes, deshacer, guardado y sincronización, y <a href="/es/benchmarks#store">en nuestras pruebas</a> es más rápido al copiar el estado y con valores calculados, y más lento en los cambios simples y con muchos suscriptores.</p>
 <h3 class="anchor anchorWithStickyNavbar_gDIi" id="mobx">MobX<a href="#mobx" class="hash-link" aria-label="Enlace directo al MobX" title="Enlace directo al MobX">​</a></h3>
 <p><a href="https://github.com/mobxjs/mobx" target="_blank" rel="noopener noreferrer">MobX</a> sigue lo que usa cada lector, igual que jods. Lleva muchos años en uso, y hay más que aprender, como las acciones y cómo marcar una clase como observable. En jods necesitas <code>store()</code>, y <code>computed()</code> para los valores que dependen de otros.</p>
 <h3 class="anchor anchorWithStickyNavbar_gDIi" id="preact-signals">Preact Signals<a href="#preact-signals" class="hash-link" aria-label="Enlace directo al Preact Signals" title="Enlace directo al Preact Signals">​</a></h3>
