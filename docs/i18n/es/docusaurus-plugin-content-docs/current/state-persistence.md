@@ -227,7 +227,7 @@ persist(localStorage, settings, {
 persist(localStorage, [userProfile, appSettings], { key: "app-data" });
 ```
 
-Los stores no pueden compartir una clave de primer nivel. Si los dos tienen `name`, por ejemplo, `persist()` lanza un error y nombra la clave. Ponle otro nombre en uno de los stores, o llama a `persist()` una vez para cada store, con su propia `key`. Si tu app ya guardó las dos bajo una sola clave, el valor guardado es el del último store: cambia el nombre en el primer store para que ese valor se siga cargando ahí, y dale al segundo store su propio nombre.
+Los stores no pueden compartir una clave de primer nivel. Si los dos tienen `name`, por ejemplo, solo se guarda el `name` del último store. En el store donde esa clave es nueva, ponle otro nombre. Si tu app ya está publicada con las dos, cambia el nombre en el primer store, porque el valor guardado es el del último. O llama a `persist()` una vez para cada store, con su propia `key`: entonces no se carga lo que se guardó con la clave anterior.
 
 ### Mirar, borrar y preguntar {#helper-functions}
 

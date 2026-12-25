@@ -491,11 +491,8 @@ describe.skipIf(!existsSync(resolve(root, "dist/index.dev.js")))("the built pack
         try { save("todos", store({ a: 1 })); } catch { console.log("threw"); }
       for (const [full, real] of [[fullPersist, await import("./dist/persist.js")], [require("jods/persist"), require("./dist/persist.cjs")]]) {
         const [a, b] = [store({ n: 1 }), store({ n: 2 })], data = {};
-        try { full.persist({ getItem: () => null, setItem: (k, v) => (data[k] = v) }, [a, b], { key: "k" }); }
-        catch { console.log("shared"); }
-        const [c, d] = [store({ x: 1 }), store({ y: 2 })];
-        const stop = full.persist({ getItem: () => null, setItem: (k, v) => (data[k] = v) }, [c, d], { key: "k" });
-        c.x = 3;
+        const stop = full.persist({ getItem: () => null, setItem: (k, v) => (data[k] = v) }, [a, b], { key: "k" });
+        a.n = 3;
         stop();
         console.log(data.k, full.NEVER_PERSIST === real.NEVER_PERSIST, full.getPersisted === real.getPersisted);
       }
@@ -508,19 +505,19 @@ describe.skipIf(!existsSync(resolve(root, "dist/index.dev.js")))("the built pack
         batch(s, () => { s.a.b = 2; s.a.b = 3; });
         console.log(calls, JSON.stringify(json(s)), JSON.stringify(cjs.json(s)));
       }`], { cwd: root, encoding: "utf8" }).trim().split("\n");
-  const saves = '{"x":3,"y":2} true true';
+  const saves = '{"n":2} true true';
   const works = Array(2).fill('1 {"a":{"b":3}} {"a":{"b":3}}');
 
   it("gives hints with the development condition", () => {
     expect(run(["-C", "development"])).toEqual([
       ...Array(2).fill(["hint [jods] persist() of jods", "threw"]).flat(),
-      ...Array(2).fill(["shared", saves]).flat(),
+      ...Array(2).fill(["hint [jods] persist() got sev", saves]).flat(),
       ...Array(2).fill("hint [jods] store() got an ar"),
       ...works,
     ]);
   });
 
   it("has none without it", () => {
-    expect(run([])).toEqual(["threw", "threw", "shared", saves, "shared", saves, ...works]);
+    expect(run([])).toEqual(["threw", "threw", saves, saves, ...works]);
   });
 });

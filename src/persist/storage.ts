@@ -51,7 +51,7 @@ export function loadStored<T>(
     // Validate state if a validator is provided
     if (options.validate) {
       const result = options.validate(state);
-      if (!(typeof result == "boolean" ? result : result.valid))
+      if (!(typeof result === "boolean" ? result : result.valid))
         throw Error(
           (result as { message?: string }).message || "Validation failed"
         );

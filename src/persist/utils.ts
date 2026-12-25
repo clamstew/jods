@@ -38,30 +38,7 @@ export function defaultErrorHandler(
 
 /** Skip stringified symbols, including the old `"Symbol()"` metadata key, and prototype keys. */
 function isUnsafePersistKey(key: string): boolean {
-  return (
-    key.startsWith("Symbol(") ||
-    key == "__proto__" ||
-    key == "constructor" ||
-    key == "prototype"
-  );
-}
-
-/** Two stores in one persist() must not share a saved top-level key. */
-export function assertDistinctPersistKeys(stores: Store<any>[]): void {
-  const seen: any = {}; // seen: keys already taken by an earlier store
-  const done: any[] = []; // done: stores already checked, so the same store twice is fine
-  if (!stores[1]) return;
-  stores.forEach((store) => {
-    if (done.includes(store)) return;
-    done.push(store);
-    const state = store.getState();
-    const ck = (store as any)[STORE_CTX]?.ck; // ck: definedComputedKeys
-    for (const key in state)
-      if (!isUnsafePersistKey(key) && (typeof state[key] != "function" || ck?.has(key))) {
-        if (key in seen) throw TypeError('persist() stores share "' + key + '"');
-        seen[key] = 1;
-      }
-  });
+  return /^(Symbol\(|__proto__$|constructor$|prototype$)/.test(key);
 }
 
 function isComputedKey(target: any, key: string): boolean {
@@ -190,7 +167,7 @@ function assign(
         for (const k in raw)
           if (
             !(k in next) &&
-            typeof raw[k] !== "function" &&
+            typeof raw[k] !== "function" && // a method is never saved
             !hasComputedInRaw(raw[k])
           )
             delete current[k];
@@ -253,14 +230,11 @@ export function setupSubscriptions<T>(
   stores: Store<any>[],
   save: (state: VersionedState<T>) => void
 ): (() => void)[] {
-  const unsubscribes = stores.map((store) => {
-    return onUpdate(store, () => {
-      const combinedState = getCombinedState(stores);
-      save(combinedState as VersionedState<T>);
-    });
-  });
-
-  return unsubscribes;
+  return stores.map((store) =>
+    onUpdate(store, () => {
+      save(getCombinedState(stores) as VersionedState<T>);
+    })
+  );
 }
 
 /** Deep equality of two snapshots. Parts that did not change are the same object. */
@@ -336,7 +310,6 @@ export function keepWrites(
  * Get combined state from all stores
  */
 export function getCombinedState<T>(stores: Store<any>[]): T {
-  assertDistinctPersistKeys(stores);
   const states = stores.map(snapshotStoreState);
   // A single store's own snapshot: json() reuses the parts that did not change
   return states[1] ? Object.assign({}, ...states) : states[0];
@@ -355,17 +328,12 @@ export function createDebouncedSave<T>(
   let saveTimer: ReturnType<typeof setTimeout> | undefined;
   let pendingState: VersionedState<T> | null = null;
   const debounceMs = options.debounceMs ?? options.throttleMs ?? 100;
-  const serialize =
-    options.serialize ??
-    ((state: VersionedState<T>) =>
-      JSON.stringify(state, (key, value) =>
-        key.startsWith("Symbol(") ? void 0 : value
-      ));
+  const serialize = options.serialize ?? JSON.stringify;
 
   // Runs once per save, not once per write
   const prepare = (state: VersionedState<T>): VersionedState<T> => {
     // With several stores, each key is filtered by the rules of the store that owns it
-    const lastFirst = [...stores].reverse();
+    const lastFirst = stores.slice().reverse();
     state = stores[1]
       ? Object.assign(
           {},
@@ -384,10 +352,14 @@ export function createDebouncedSave<T>(
       state = options.partial(state) as VersionedState<T>;
     }
 
-    // Add version if specified. A copy, because json() caches its snapshot.
-    return options.version === undefined
-      ? state
-      : { ...state, version: options.version };
+    // A copy, because json() caches its snapshot. Symbol keys are not saved.
+    state = { ...state };
+    for (const key in state)
+      if (isUnsafePersistKey(key)) delete state[key];
+
+    // Add version if specified.
+    if (options.version !== undefined) state.version = options.version;
+    return state;
   };
 
   // The page may close before the timer fires. A phone can also end a page it
@@ -458,10 +430,9 @@ export function unmarkStoresAsPersisted(stores: Store<any>[]): void {
  */
 export function isPersistStorage(value: unknown): value is PersistStorage {
   return (
-    typeof value == "object" &&
-    !!value &&
-    typeof (value as PersistStorage).getItem == "function" &&
-    typeof (value as PersistStorage).setItem == "function"
+    typeof value !== "function" &&
+    typeof (value as PersistStorage)?.getItem === "function" &&
+    typeof (value as PersistStorage).setItem === "function"
   );
 }
 
