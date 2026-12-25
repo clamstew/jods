@@ -12,6 +12,17 @@ import {
   SyncOptions,
 } from "./types";
 
+/**
+ * A BroadcastChannel. Written out, because a server project may not have the
+ * types of the browser, and `sync()` would then take anything.
+ */
+interface SyncTabs
+  extends Pick<SyncSocket, "addEventListener" | "removeEventListener"> {
+  name: string; // a Worker and a MessagePort have none: they need an adapter
+  postMessage: (msg: any) => void;
+  self?: undefined; // not a window
+}
+
 /** Sends that wait until a remote change is applied completely. */
 let waiting: Set<() => void> | undefined;
 
@@ -37,21 +48,21 @@ let waiting: Set<() => void> | undefined;
  * @returns Cleanup function that stops syncing and removes listeners
  */
 export function sync<T extends StoreState>(
-  socket: SyncSocket | BroadcastChannel,
+  socket: SyncSocket | SyncTabs,
   store: Store<T>,
   options?: SyncOptions<T>,
 ): () => void;
 export function sync<T extends StoreState>(
-  socket: SyncSocket | BroadcastChannel,
+  socket: SyncSocket | SyncTabs,
   store: T & Partial<Store<T>>,
   options?: SyncOptions<T>,
 ): () => void;
 export function sync<T extends StoreState>(
-  link: SyncSocket | BroadcastChannel,
+  link: SyncSocket | SyncTabs,
   store: T & Partial<Store<T>>,
   options: SyncOptions<T> = {},
 ): () => void {
-  const socket = link as SyncSocket & Pick<BroadcastChannel, "postMessage">;
+  const socket = link as SyncSocket & Partial<SyncTabs>;
   // In every build: swapped arguments would sync nothing, silently.
   if (!socket?.addEventListener && !("onmessage" in Object(socket)))
     throw new TypeError("Arguments are (socket, store)");
@@ -380,8 +391,8 @@ export function sync<T extends StoreState>(
           `Message size (${size} bytes) exceeds maximum allowed size (${maxMessageSize} bytes)`,
         );
       sending = true;
-      if (socket.send) socket.send(payload);
-      else socket.postMessage(payload);
+      if (!socket.send && socket.postMessage) socket.postMessage(payload);
+      else socket.send(payload);
       reconnectAttempts = 0;
       debug.log("sync", `Sent changes: ${payload.substring(0, 100)}`);
     } catch (err) {
