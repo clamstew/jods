@@ -87,6 +87,9 @@ describe("computed() and onUpdate()", () => {
   it("computed(value)", () => {
     dev.computed(3 as any);
     expect(jodsHints()).toEqual([expect.stringContaining("computed() needs a function, but got number")]);
+    // As before the hint: no error
+    const total: any = dev.computed("x" as any);
+    expect([Object.keys(dev.store({ total })), JSON.stringify({ total }), total.rows]).toEqual([["total"], "{}", undefined]);
   });
 
   it("onUpdate() with swapped arguments, or a part of a store", () => {
@@ -113,6 +116,44 @@ describe("calls from other libraries", () => {
     expect(jodsHints()).toEqual([expect.stringContaining("total(), not total.value")]);
     total.value = 5; // an app's own field
     expect(total.value).toBe(5);
+  });
+
+  it("a key of the result, read from the computed itself", () => {
+    let runs = 0;
+    const rows = [1, 2];
+    const view: any = dev.computed(() => {
+      runs++;
+      return { rows, days: 2, get done() { return true; } };
+    });
+    expect(view.rows).toBeUndefined();
+    expect(view.rows).toBeUndefined();
+    const { days, done } = view;
+    expect([days, done, runs]).toEqual([undefined, undefined, 0]);
+    expect(jodsHints()).toEqual([
+      expect.stringContaining("Call it: view().rows, not view.rows."),
+      expect.stringContaining("view().days"),
+      expect.stringContaining("view().done"),
+    ]);
+  });
+
+  it("says nothing where the key works, or when a library asks for one", async () => {
+    const s: any = dev.store({
+      list: [1, 2],
+      view: dev.computed((): any => ({ rows: s.list, days: 2 })),
+      count() { return this.view.rows.length; },
+    });
+    const total: any = dev.computed(() => s.list.filter((n: number) => n > 1));
+    expect([s.view.rows.length, s.count(), dev.json(s).view.days, total().length]).toEqual([2, 2, 2, 1]);
+    dev.onUpdate(s, (state: any) => state.view.rows);
+    const view: any = dev.computed(() => ({ rows: s.list }));
+    for (const key of ["then", "toJSON", "nodeType", "$$typeof", "asymmetricMatch", "displayName", "__esModule"]) void view[key];
+    await view;
+    JSON.stringify({ view });
+    expect(view).not.toEqual({ rows: [1] });
+    expect([view().rows.length, view.name, view.length]).toEqual([2, main.computed(() => 1).name, 1]);
+    view.rows = 5; // an app's own field
+    expect(view.rows).toBe(5);
+    expect(jodsHints()).toEqual([]);
   });
 
   it("leaves a computed as it is", () => {

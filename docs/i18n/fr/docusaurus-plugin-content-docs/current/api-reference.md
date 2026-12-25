@@ -405,6 +405,7 @@ Seulement pour un DOM fait à la main. Avec `html`, utilisez `key=${item.id}`.
 | --- | --- |
 | `store([1, 2])`, `store(() => ({ ... }))`, `store("x")` | Donnez un objet avec des clés : `store({ items: [...] })` |
 | `total.value` sur un `computed()` | `total()`, ou `store.total` |
+| `view.rows` sur `const view = computed(() => ({ rows }))`, qui vaut undefined (à partir de la 4.9.1) | `view().rows`, ou `store.view.rows` |
 | `onUpdate(s.items, ...)` | Passez le store lui-même |
 | `persist("todos", s)` de `jods/persist/local`, qui lève une erreur | `persist(s, "todos")` |
 | `persist(localStorage, [a, b])`, quand les deux stores ont une clé avec des valeurs différentes (à partir de la 4.9) | Un autre nom pour la clé dans un des stores, ou un `persist()` pour chaque store, avec sa propre `key` |
