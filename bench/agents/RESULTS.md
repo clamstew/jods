@@ -1,15 +1,62 @@
 # Results
 
+## Eight tests were corrected on 2026-12-25
+
+**The other libraries gain, jods gains nothing, and now it passes the fewest hidden tests.** In the small round it has 98.0%, together with lit-html, while Preact and React pass 100%. Over all 24 runs of jods 4.6.0 it is 98.3%, and Svelte, Vue, Angular and Solid pass 100% ([least/](./least/RESULTS.md)). What jods misses is in "packing": nearly every app fails "typing goes on while another tab changes the list". For a third of these apps, that test is [faster than a person](#one-more-test-is-too-fast-and-was-not-corrected).
+
+Eight tests in "packing" and "orders" failed apps that were right. They came up when an app with Svelte, one with Vue and all four "packing" apps with Angular failed. So all 108 kept apps of these two tasks were scored again. The old numbers stay on this page, the new ones are next to them.
+
+| Test | Why the old one was unfair |
+| --- | --- |
+| packing: keeps list, order, names and packed after a reload | It moved a row and clicked in the first row a few milliseconds later. A library that draws in the next frame still had the old row there |
+| packing: keeps a change made right before the reload | It reloaded before such a library had shown and saved the change. No person is that fast |
+| orders: an older answer that comes late does not replace the newer one | It held back every page of a search and answered only the first. An app that reads all pages before it shows them, which the API allows, waited forever |
+| orders: an older search that fails late shows no error | The same |
+| orders: shows that it is searching until the last search is answered | The same: "searching" was still true, because page 2 had no answer |
+| orders: shows a failed search (with an error) and tries again | The same, after the second try |
+| orders: shows a failed search (offline) and tries again | The same, after the second try |
+| orders: typing a note goes on while stock and results change | The same: the results never came |
+
+Now the first two wait until the page shows the change, and the other six hold back only the first page. **The tests still find mistakes:** all reference apps pass, and each planted mistake in [broken.mjs](./broken.mjs) is noticed. Four of the eight tests had no planted mistake of their own, so three mistakes were added. One of them saves a third of a second late, and is still noticed.
+
+| Round | Version | Tests passed before | With the corrected tests |
+| --- | --- | ---: | ---: |
+| Small round | jods | 98.0% | 98.0% |
+| | Preact | 96.1% | **100%** |
+| | lit-html | 98.0% | 98.0% |
+| | React | 99.3% | **100%** ¹ |
+| Started again | jods, Preact, lit-html, React | 98.0%, 100%, 94.1%, 100% | the same |
+| jods against jods | `jods`, `jods-both` | 98.4%, 97.3% | the same |
+| Page for agents | `jods-npm`, `jods-page` | 97.4%, 98.7% | the same |
+| Four more libraries | Svelte | 97.1% | **100%** |
+| | Vue | 97.1% | **100%** |
+| | Angular | 97.1% | **100%** |
+| | Solid | 100% | 100% |
+
+¹ Not through the eight tests. One app with React passed "typing goes on while another tab changes the list" this time. That test depends on timing for this app, see below. The apps with jods failed it again.
+
+**No verdict changes.** In the small round jods was 2.0 points ahead of Preact and is now 2.0 points behind Preact and React. The rule says "stop" both times. 8 of the 108 apps have a new number, and no app fails a test that it passed before. Every app is in [rescored.json](./rescored.json), made with [rescore.mjs](./rescore.mjs). `summary.mjs` uses it with `--corrected`.
+
+### One more test is too fast, and was not corrected
+
+In all rounds, 21 of 26 "packing" apps with jods fail "typing goes on while another tab changes the list". The review of 2026-12-25 read the code of all 21:
+
+- **8 apps: a mistake.** A batch stays open while a name is typed, so changes from the other tab are not shown
+- **6 apps: a mistake.** The typed name is only in the field until it is left, so the next draw puts the old name back
+- **7 apps: the test.** `persist()` saves 100 ms after the last letter, and the test changes the other tab before that. No person is that fast, and `persist()` saves at once when its tab is hidden, which does not happen in the test
+
+One of the seven was tried with a wait of half a second, and passed. The others were only read. If all seven passed, jods would have 98.7% in the small round, ahead of lit-html, and 98.8% over the 24 runs, still behind the six others. `jods-both` would have 97.6%. `jods-npm` and `jods-page` would both have 98.7%, so the page would not help in the tests. The verdicts would be the same.
+
 ## Small round, 2026-12-24
 
-36 builders with a smaller, cheaper model: 4 versions, 3 tasks, 3 runs, no changes. The rules are in [README.md](./README.md#start-with-a-small-round). jods 4.6.0.
+36 builders with a smaller, cheaper model: 4 versions, 3 tasks, 3 runs, no changes. The text below is from that day, with the old tests, unless it says otherwise. The rules are in [README.md](./README.md#start-with-a-small-round). jods 4.6.0.
 
-| | Tests passed | Output tokens | All tokens | Lines | Tokens of code |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| jods | 98.0% | 25,763 | 379,850 | 195 | 2,034 |
-| Preact | 96.1% | 22,139 | 215,806 | 262 | 2,489 |
-| lit-html on plain objects | 98.0% | 21,398 | 175,571 | 256 | 2,492 |
-| React | 99.3% | 23,094 | 184,990 | 264 | 2,600 |
+| | Tests passed | Corrected tests, 2026-12-25 | Output tokens | All tokens | Lines | Tokens of code |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| jods | 98.0% | 98.0% | 25,763 | 379,850 | 195 | 2,034 |
+| Preact | 96.1% | 100% | 22,139 | 215,806 | 262 | 2,489 |
+| lit-html on plain objects | 98.0% | 98.0% | 21,398 | 175,571 | 256 | 2,492 |
+| React | 99.3% | 100% | 23,094 | 184,990 | 264 | 2,600 |
 
 **`summary.mjs --first` says: stop, and drop "best for agents".** jods is 0.0 points ahead of plain objects (90% range -2.0 to 2.0) and needs 20% more output tokens (11 to 31% more).
 
@@ -21,8 +68,8 @@ All apps build, with no type or console errors. The apps with jods have the fewe
 
 - **jods, "packing", 3 of 3:** "typing goes on while another tab changes the list" fails, each time for another reason, as far as the code and the error show. One app kept a batch open while a name was typed, so changes from the other tab waited too. One kept the typed name only in the field until it was left, and the next draw put the old name back. In the third, `persist()` saves a moment after typing, and the other tab probably wrote its older list over it before that. That third one passes when the test waits half a second after typing (tried on a copy)
 - **lit-html, "orders", 1 of 3:** a missing `update()` after typing the email, so "Send order" stayed disabled
-- **Preact, "orders", 1 of 3:** six tests around search
-- **React, "packing", 1 of 3:** the same test as jods. It passed before the test was changed and when the app was tested again, so it depends on timing
+- **Preact, "orders", 1 of 3:** six tests around search. The app was right and the tests were not: 17 of 17 with the corrected tests
+- **React, "packing", 1 of 3:** the same test as jods. It passed before the test was changed and when the app was tested again, so it depends on timing. On 2026-12-25 it passed too
 - 8 of 9 builders with jods looked into `node_modules/jods`, mostly to read the types. Of the other 27, six looked there, nearly all only at file names or `package.json`.
 - **Why "all tokens" of jods is double:** each round sends everything so far again, and jods needed 11 rounds on average, lit-html 7. Counted in the transcripts, reading in `node_modules` is about 60% of the difference to lit-html (the rounds for it, and what was read, sent again in later rounds). The rounds to repair type errors are about 15%. The rest is other extra rounds. Most of these tokens come from the cache, so in money jods costs 39% more than lit-html, not double
 - 4 of 9 builders with jods named a method `remove`. An element already has one, so the type check failed and they renamed it
@@ -47,7 +94,7 @@ The two-tab test counted the rows of the second tab before the saved list was th
 | preact | packing | 17/17 | 17,320 | 164,093 | 221 | 72 |
 | preact | packing | 17/17 | 23,334 | 128,408 | 223 | 97 |
 | preact | packing | 17/17 | 21,700 | 171,044 | 213 | 92 |
-| preact | orders | 11/17 | 30,429 | 539,583 | 339 | 128 |
+| preact | orders | 11/17 (corrected tests: 17/17) | 30,429 | 539,583 | 339 | 128 |
 | preact | orders | 17/17 | 25,236 | 247,863 | 317 | 107 |
 | preact | orders | 17/17 | 28,199 | 158,642 | 289 | 117 |
 | preact | timers | 17/17 | 15,155 | 182,048 | 286 | 64 |
@@ -63,7 +110,7 @@ The two-tab test counted the rows of the second tab before the saved list was th
 | lit-html | timers | 17/17 | 20,936 | 170,234 | 259 | 89 |
 | lit-html | timers | 17/17 | 11,563 | 103,576 | 211 | 50 |
 | react | packing | 17/17 | 21,337 | 144,024 | 212 | 89 |
-| react | packing | 16/17 | 30,213 | 248,598 | 248 | 126 |
+| react | packing | 16/17 (2026-12-25: 17/17) | 30,213 | 248,598 | 248 | 126 |
 | react | packing | 17/17 | 17,431 | 164,792 | 237 | 76 |
 | react | orders | 17/17 | 26,597 | 208,073 | 289 | 110 |
 | react | orders | 17/17 | 31,355 | 231,039 | 336 | 128 |

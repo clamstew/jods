@@ -5,7 +5,11 @@
 //   node bench/agents/summary.mjs --page    jods 4.7.0 without and with AGENTS.d.ts: 6 runs, no changes
 //   node bench/agents/summary.mjs --round   the guide with four new tasks: 10 runs, no changes
 //   node bench/agents/summary.mjs --round --hint   the same with another model: 2 runs, no verdict
-import { allVersions, newTasks, pageVersions, readLedger, roundVersions, tasks as firstTasks, versions } from "./lib.mjs";
+//   ... --corrected                         with the tests as corrected on 2026-12-25, from rescored.json
+import { join } from "node:path";
+import {
+  allVersions, here, newTasks, pageVersions, readJson, readLedger, roundVersions, tasks as firstTasks, versions,
+} from "./lib.mjs";
 
 const first = process.argv.includes("--first");
 const short = process.argv.includes("--short");
@@ -16,6 +20,13 @@ const tasks = round ? newTasks : firstTasks;
 const onlyTasks = first || short || page || round;
 const RUNS = hint ? 2 : first ? 3 : page ? 6 : round ? 10 : 5; // for each version, task and kind
 const scored = readLedger().filter((run) => run.result);
+if (process.argv.includes("--corrected")) {
+  for (const { id, after, stillFailed, nowFailed } of readJson(join(here, "rescored.json"))) {
+    const run = scored.find((run) => run.id === id);
+    const missedRepaints = [...stillFailed, ...nowFailed].filter((name) => name.includes("[repaint]")).length;
+    if (run) Object.assign(run.result, { passed: after, missedRepaints });
+  }
+}
 const kinds = onlyTasks ? ["task"] : ["task", "followup"];
 const cells = tasks.flatMap((task) => kinds.map((kind) => ({ task, kind })));
 const runsOf = (version, { task, kind }) =>

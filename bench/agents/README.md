@@ -62,6 +62,12 @@ node bench/agents/new-run.mjs --followup <id>
 node bench/agents/summary.mjs                # tables, and the verdict when all is there
 ```
 
+When a test was wrong and is corrected, score the kept apps again. This only reads the folder of the round:
+
+```bash
+node bench/agents/rescore.mjs <folder of the round> <file for the results> packing orders
+```
+
 ### Start with a small round
 
 36 builders: 4 versions × 3 tasks × 3 runs, **without changes**, with a smaller and cheaper model that makes more mistakes. Then `node bench/agents/summary.mjs --first`. Do one run of each first (12), to see that everything works.
@@ -121,6 +127,8 @@ node bench/agents/prove.mjs preact/packing   # one, with its mistakes
 **The versions** are jods 4.6.0, Preact 11.3.0 with signals 2.12.0, React 19.3.1 and lit-html 3.3.3, all with the same Vite and TypeScript. The scripts pin these, but not what Vite itself needs.
 
 **What the review changed before the first run.** The tests for a full and for a damaged storage asked for something that no task said, and that `persist()` does by itself. They were 3 of 18 tests in two of the three tasks, about 10 points in the average, as much as the pass line. Now the tasks say it, all guides show it, and damage is one test instead of two. "Sends an order only once" clicked twice without letting the page draw in between, which no user can do and which only failed apps that draw later, such as React.
+
+**What was changed after the runs.** On 2026-12-25, eight tests in "packing" and "orders" were corrected, because they failed apps that were right, and all kept apps were scored again. This helps the other libraries and not jods, which then passes the fewest tests. The reasons and both numbers are in [RESULTS.md](./RESULTS.md#eight-tests-were-corrected-on-2026-12-25).
 
 **What it cannot show:** kinds of apps that are missing here: lists that are loaded from and changed on a server, forms with many checks, several pages with addresses, dialogs, large tables, sign-in. All three tasks are one page with one list, and two of them save in the browser. Also large apps, other models than the one used, work with a person who answers questions, and how an app looks. All tasks and tests were written by one agent that knew the goal of jods, and that also wrote the solutions.
 

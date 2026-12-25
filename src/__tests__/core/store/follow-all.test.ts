@@ -1,0 +1,175 @@
+/**
+ * A subscriber whose run reads nothing keeps what it followed before: keys,
+ * other stores, or everything (#498).
+ */
+import { describe, expect, it } from "vitest";
+import { computed, json, store } from "../../../index";
+import { sync } from "../../../sync";
+
+const start = () => ({
+  mine: store<any>({ a: 0, b: 0, deep: { n: 0 } }),
+  other: store<any>({ x: 0, y: 0 }),
+});
+type Stores = ReturnType<typeof start>;
+
+const reads: Record<string, (stores: Stores) => unknown> = {
+  a: ({ mine }) => mine.a,
+  all: ({ mine }) => json(mine),
+  x: ({ other }) => other.x,
+};
+const writes: Record<string, (stores: Stores) => unknown> = {
+  a: ({ mine }) => mine.a++,
+  b: ({ mine }) => mine.b++,
+  deep: ({ mine }) => mine.deep.n++,
+  x: ({ other }) => other.x++,
+  y: ({ other }) => other.y++,
+};
+
+/** Which writes call a subscriber whose runs read this. The last one repeats. */
+function follows(runs: string[]) {
+  const stores = start();
+  let run = 0;
+  let calls = 0;
+  stores.mine.subscribe(() => {
+    calls++;
+    const names = runs[Math.min(run++, runs.length - 1)];
+    for (const name of names.split(" ").filter(Boolean)) reads[name](stores);
+  });
+  // Until it is at the last one. Each of these keys is read by some run
+  while (run < runs.length) {
+    const before = run;
+    stores.mine.a++;
+    if (run === before) stores.other.x++;
+  }
+  return Object.keys(writes)
+    .filter((name) => {
+      // Twice, because the first call can change what it follows
+      const [first, second] = [1, 2].map(() => {
+        calls = 0;
+        writes[name](stores);
+        return calls;
+      });
+      expect(second, name).toBe(first);
+      expect(first, name).toBeLessThan(2);
+      return first;
+    })
+    .join(" ");
+}
+
+describe("a run that reads nothing", () => {
+  // The same in 4.7.1
+  it.each([
+    ["nothing from the start", [""], "a b deep"],
+    ["a key, then nothing", ["a", ""], "a"],
+    ["nothing, a key, then nothing", ["", "a", ""], "a"],
+    ["everything, then nothing", ["all", ""], "a b deep"],
+    ["everything, a key, then nothing", ["all", "a", ""], "a"],
+    ["another store, then nothing", ["x", ""], "x"],
+    ["a key and another store, then nothing", ["a x", ""], "a x"],
+    ["everything and another store each time", ["all x"], "a b deep x"],
+  ])("%s", (_, runs, expected) => {
+    expect(follows(runs)).toBe(expected);
+  });
+
+  // In 4.7.1 it forgot that it follows everything
+  it.each([
+    ["everything and a key, then nothing", ["all a", ""], "a b deep"],
+    ["everything and another store, then nothing", ["all x", ""], "a b deep x"],
+    ["everything, a key and another store, then nothing", ["all a x", ""], "a b deep x"],
+  ])("%s", (_, runs, expected) => {
+    expect(follows(runs)).toBe(expected);
+  });
+
+  it("a computed, then nothing: (state, prev) still gets every change", () => {
+    const { mine } = start();
+    const total = computed(() => mine.a + 1);
+    const calls: string[] = [];
+    let first = true;
+    // In 4.7.1 only a change of `total` called it from the second run on
+    mine.subscribe((_state: unknown, _prev: unknown) => {
+      calls.push("state");
+      if (first) total();
+    });
+    // Without arguments it follows what it reads
+    mine.subscribe(() => {
+      calls.push("none");
+      if (first) total();
+    });
+    first = false;
+    for (let i = 0; i < 2; i++) {
+      calls.length = 0;
+      mine.a++;
+      expect(calls.sort()).toEqual(["none", "state"]);
+      calls.length = 0;
+      mine.b++;
+      expect(calls).toEqual(["state"]);
+    }
+  });
+
+  it("a subscriber added inside another one: each keeps its own", () => {
+    const { mine } = start();
+    const calls: string[] = [];
+    let outer = 0;
+    let inner = 0;
+    mine.subscribe(() => {
+      calls.push("outer");
+      if (outer++) return;
+      void mine.a;
+      mine.subscribe(() => {
+        calls.push("inner");
+        if (!inner++) json(mine);
+      });
+    });
+    for (let i = 0; i < 2; i++) {
+      calls.length = 0;
+      mine.a++;
+      expect(calls.sort()).toEqual(["inner", "outer"]);
+      calls.length = 0;
+      mine.b++;
+      expect(calls).toEqual(["inner"]);
+    }
+  });
+
+  it("a subscriber that runs inside another one's run: each keeps its own", () => {
+    const { mine, other } = start();
+    const calls: string[] = [];
+    let runs = 0;
+    other.subscribe(() => {
+      calls.push("other");
+      if (runs++) return;
+      void other.x;
+    });
+    mine.subscribe(() => {
+      calls.push("mine");
+      other.x = mine.a;
+    });
+    for (let i = 0; i < 2; i++) {
+      calls.length = 0;
+      mine.a++;
+      expect(calls.sort()).toEqual(["mine", "other"]);
+      calls.length = 0;
+      mine.b++;
+      other.y++;
+      expect(calls).toEqual([]);
+    }
+  });
+});
+
+it("sync() keeps sending when the socket delivers inside send() (#498)", () => {
+  const x: any = { onmessage: null, send: (data: string) => y.onmessage({ data }) };
+  const y: any = { onmessage: null, send: (data: string) => x.onmessage({ data }) };
+  const a = store({ box: { n: 0 }, more: 0 });
+  const b = store({ box: { n: 0 }, more: 0 });
+  sync(x, a, { throttleMs: 0 });
+  sync(y, b, { throttleMs: 0 });
+
+  a.box.n = 1;
+  b.box.n = 2;
+  a.box.n = 3;
+  expect(json(b)).toEqual({ box: { n: 3 }, more: 0 });
+  a.more = 4;
+  b.box.n = 5;
+  a.box.n = 6;
+  expect(json(a)).toEqual({ box: { n: 6 }, more: 4 });
+  expect(json(b)).toEqual(json(a));
+});

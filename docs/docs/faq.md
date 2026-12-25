@@ -192,7 +192,7 @@ The same lists and objects would otherwise be shared, and the changes in them wo
 
 ### After a reload, my date is text and my Map is empty. What can a store hold? {#dates-and-maps}
 
-Best are text, numbers, lists and plain objects. After saving, syncing or an undo, a date is a text, and a `Map` or `Set` is an empty object. So store a date as text or a number. A change inside a date, a `Map`, a `Set` or a class instance also does not update the page, unless you [put in a new one](./api-reference#store). [More](./state-persistence#what-is-saved)
+Best are text, numbers, lists and plain objects. After saving or syncing, a date is a text, and a `Map` or `Set` is an empty object. Undo keeps them (from version 4.8 on). So store a date as text or a number. A change inside a date, a `Map`, a `Set` or a class instance also does not update the page, unless you [put in a new one](./api-reference#store). [More](./state-persistence#what-is-saved)
 
 ### How do I get a plain copy, to log or send? {#plain-copy}
 
@@ -360,7 +360,7 @@ class MyApp extends JodsElement {
 }
 ```
 
-For addresses without `#`, or to load data for each page, use a router, such as [React Router](./react-router/index.md).
+With more pages, [put the views in an object](./guides/complex-state-patterns.md#pages). For addresses without `#`, or to load data for each page, use a router, such as [React Router](./react-router/index.md).
 
 ### How do I start and stop timers, requests and page events? {#timers}
 

@@ -168,10 +168,12 @@ export const subscribe_impl = <T extends StoreState>(
     deps: Set<string>,
     prev: Set<string>,
     prevFx: Set<() => void>[] | null,
+    wasGlobal: boolean,
   ) => {
     // Foreign-only subscribers have no prev deps but prevFx set — must restore
-    // foreign regs without promoting to global.
-    if (!prev.size && !prevFx) context.globals.add(subscriber);
+    // foreign regs without promoting to global. One that followed everything
+    // (wasGlobal) still does, also when it read another store as well (#498).
+    if (wasGlobal || (!prev.size && !prevFx)) context.globals.add(subscriber);
     for (const k of prev) deps.add(k);
     for (const subs of prevFx || []) {
       subs.add(
@@ -200,8 +202,7 @@ export const subscribe_impl = <T extends StoreState>(
       // restore the previous own + foreign dependency snapshot.
       deps.clear();
       detachFx(tc);
-      restorePrev(deps, prev, prevFx);
-      if (wasGlobal) context.globals.add(subscriber);
+      restorePrev(deps, prev, prevFx, wasGlobal);
       throw err;
     } finally {
       setCurrentSubscriber(prevSub);
@@ -223,7 +224,7 @@ export const subscribe_impl = <T extends StoreState>(
       let hasForeign = 0;
       if (fx) for (const subs of fx) if (!(subs as any)._c) hasForeign = 1; // _c: computed subscriber-set tag
       if (!hasForeign) {
-        if (!fx?.size) restorePrev(deps, prev, prevFx);
+        if (!fx?.size) restorePrev(deps, prev, prevFx, wasGlobal);
         else if (prev.size) for (const k of prev) deps.add(k);
         else if (
           isSnapshotStyleSubscriber(subscriber as (...args: any[]) => unknown)

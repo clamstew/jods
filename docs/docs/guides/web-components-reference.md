@@ -63,7 +63,7 @@ Drop zones:
 
 | Syntax | Role |
 | --- | --- |
-| `` html`<p>${v}</p>` `` | Text / child. Strings, numbers, `Node`, nested `html` results, nested arrays. Skips `null` / `undefined` / `false` / `true`. |
+| `` html`<p>${v}</p>` `` | Text / child. Strings, numbers, `Node`, nested `html` results, nested arrays. Skips `null` / `undefined` / `false` / `true`, but shows `0`. |
 | `` attr=${v} `` / `` attr="${v}" `` | Whole-value attribute. `null` / `undefined` / `false` remove it; `true` sets `""`. An `aria-` attribute needs a text: `` aria-expanded=${String(open)} ``. |
 | `` class="card ${active ? "on" : ""}" `` | Partial / multi-hole attribute. Static segments + stringified values; `null` / `undefined` / `false` become `""`. Also `style="width:${w}%"` and `href="/items/${id}/${slug}"`. |
 | `` ?disabled=${cond} `` | Boolean attribute. Truthy sets `""`; falsy removes. |
@@ -389,7 +389,7 @@ For intentional theming across a shadow boundary, use CSS custom properties (`--
 | Your styles leak out | yes | no |
 | `document.querySelector` finds children | yes | no |
 | Existing children / slots | easy | use `<slot>` |
-| Event `target` retargeting | no | yes. Listen on nodes inside `root`, not the host |
+| Event `target` retargeting | no | yes. Listen on nodes inside `root`, or read `event.composedPath()[0]` |
 
 `JodsElement` encapsulates the **lifecycle** only, not state, not styles. A module-level `const counter = store(...)` is shared by every instance. For per-instance state:
 
@@ -431,22 +431,7 @@ class Summary extends JodsElement {
 dependencies from that paint (and later renders), so unread keys do not
 repaint. A change in a read key on either store schedules one re-render.
 
-Explicit `store` / `stores` remain supported:
-
-```js
-import { JodsElement } from "jods/element";
-import { html } from "jods/html";
-import { counter, todos } from "./stores";
-
-class Summary extends JodsElement {
-  stores = [counter, todos];
-  render() {
-    return html`${counter.count} / ${todos.left}`;
-  }
-}
-```
-
-Use explicit declarations for custom `subscribe()` stores, or when a store should
+A field `stores = [counter, todos]` still works. Use it for custom `subscribe()` stores, or when a store should
 repaint even if a given `render()` does not read it.
 
 :::note ⚠️ Auto-tracking caveats

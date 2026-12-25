@@ -5,7 +5,7 @@ import {
 } from "../core/store/subscriber-bag";
 import { flushPendingComputedSubscribers } from "../core/store/signal";
 import { diffSnapshots, isObj } from "../diff/walk";
-import { snapshot } from "./snapshot";
+import { restore, snapshot } from "./snapshot";
 import { DiffResult } from "../types";
 import { debug } from "../utils/debug";
 import { HistoryEntry, HistoryOptions, IHistory } from "./types";
@@ -106,20 +106,15 @@ export class History<T extends StoreState> implements IHistory<T> {
   private setSig: Map<string, any>["set"] | null = null; // setSig: original signals.set
   private typed: HistoryEntry<T> | null = null; // typed: the step that typing can still change
   private last = 0; // last: number of the input event that changed it last
-  private was: any; // was: the state before that event, or before the letters that were deleted
+  private was: any = null; // was: the state before that event, or before the letters that were deleted
 
   constructor(store: T & Store<T>, options: HistoryOptions = {}) {
     this.hideInternals();
     this.store = store;
     this.maxEntries = options.maxEntries || 50;
     // Non-finite and <= 0 keep the original immediate, timer-free recording path.
-    const throttleMs = options.throttleMs;
-    this.throttleMs =
-      typeof throttleMs === "number" &&
-      Number.isFinite(throttleMs) &&
-      throttleMs > 0
-        ? throttleMs
-        : 0;
+    const ms = options.throttleMs!;
+    this.throttleMs = Number.isFinite(ms) && ms > 0 ? ms : 0;
     // Default active: importing jods/history opts into recording (undo/redo in
     // production too). Pass `{ active: false }` to disable. Do not key off
     // NODE_ENV - the library build replaces it with "production", which would
@@ -214,17 +209,7 @@ export class History<T extends StoreState> implements IHistory<T> {
   // method of a subclass first.
   private hideInternals(): void {
     for (const key of [
-      "ents",
-      "idx",
-      "navSubs",
-      "rec",
-      "open",
-      "pre",
-      "sigs",
-      "setSig",
-      "typed",
-      "last",
-      "was",
+      ...Object.keys(this), // the fields above that start with a value
       "undo",
       "redo",
       "back",
@@ -316,7 +301,7 @@ export class History<T extends StoreState> implements IHistory<T> {
     const entry = this.ents[this.idx];
     entry.state = state;
     entry.timestamp = Date.now();
-    const prev = this.idx > 0 ? this.ents[this.idx - 1].state : null;
+    const prev = this.ents[this.idx - 1]?.state;
     const diff = prev && diffSnapshots(prev, state);
     if (diff) entry.diff = diff;
     else delete entry.diff;
@@ -361,11 +346,7 @@ export class History<T extends StoreState> implements IHistory<T> {
       return;
     }
 
-    this.throttlePending = false;
-    if (this.throttleTimer !== null) {
-      clearTimeout(this.throttleTimer);
-      this.throttleTimer = null;
-    }
+    this.cancelPendingCapture();
 
     // destroy() unsubscribes; never write history after teardown.
     if (!this.unsubscribe) {
@@ -378,10 +359,8 @@ export class History<T extends StoreState> implements IHistory<T> {
 
   private cancelPendingCapture(): void {
     this.throttlePending = false;
-    if (this.throttleTimer !== null) {
-      clearTimeout(this.throttleTimer);
-      this.throttleTimer = null;
-    }
+    if (this.throttleTimer) clearTimeout(this.throttleTimer);
+    this.throttleTimer = null;
   }
 
   // Capture the current state and add it to history if it's different
@@ -395,10 +374,8 @@ export class History<T extends StoreState> implements IHistory<T> {
 
     // Last stored entry is already a deep clone, so nested identity cannot
     // make the previous snapshot look identical to the live state.
-    const previousEntry =
-      this.ents.length > 0 ? this.ents[this.idx] : null;
-
-    const previousState = previousEntry ? previousEntry.state : null;
+    const previousEntry = this.ents[this.idx];
+    const previousState = previousEntry?.state;
 
     if (!previousState) {
       if (process.env.NODE_ENV !== "production" && this.debugEnabled) {
@@ -494,12 +471,11 @@ export class History<T extends StoreState> implements IHistory<T> {
 
     // Regular behavior - Remove oldest entries if we exceed maxEntries
     if (this.ents.length > this.maxEntries) {
-      const overflow = this.ents.length - this.maxEntries;
-      this.ents = this.ents.slice(overflow);
+      this.ents = this.ents.slice(-this.maxEntries);
       this.idx = this.ents.length - 1;
 
       if (process.env.NODE_ENV !== "production" && this.debugEnabled) {
-        debug.log("history", `Removed ${overflow} oldest entries`);
+        debug.log("history", "Removed the oldest entries");
       }
     }
 
@@ -537,7 +513,10 @@ export class History<T extends StoreState> implements IHistory<T> {
       }
 
       // Create clean copy to avoid reference issues
-      const stateCopy = JSON.parse(JSON.stringify(targetEntry.state));
+      const stateCopy = restore(
+        targetEntry.state,
+        JSON.parse(JSON.stringify(targetEntry.state))
+      );
 
       // Keys added since then go. Values that are not data, such as functions,
       // are in no entry and stay.
@@ -744,25 +723,15 @@ export class History<T extends StoreState> implements IHistory<T> {
     this.open = false;
 
     // Already a single current snapshot: skip the no-op notify.
-    if (this.ents.length <= 1 && this.idx <= 0) {
+    if (!this.ents[1]) {
       return;
     }
 
-    if (this.idx >= 0) {
-      const currentEntry = this.ents[this.idx];
-      this.ents = [currentEntry];
-      this.idx = 0;
+    this.ents = [this.ents[this.idx]];
+    this.idx = 0;
 
-      if (process.env.NODE_ENV !== "production" && this.debugEnabled) {
-        debug.log("history", "Cleared all entries except current");
-      }
-    } else {
-      this.ents = [];
-      this.idx = -1;
-
-      if (process.env.NODE_ENV !== "production" && this.debugEnabled) {
-        debug.log("history", "Cleared all entries");
-      }
+    if (process.env.NODE_ENV !== "production" && this.debugEnabled) {
+      debug.log("history", "Cleared all entries except current");
     }
 
     this.notifyNav();

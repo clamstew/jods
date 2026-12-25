@@ -41,6 +41,22 @@ export const broken = {
       ],
       fails: ["enables undo and redo only when"],
     },
+    {
+      name: "what is packed is not saved",
+      edits: [["state.ts", "JSON.stringify(next)", "JSON.stringify(next.map((item) => ({ ...item, packed: false })))"]],
+      fails: ["keeps list, order, names and packed after a reload", "keeps a change made right before the reload"],
+    },
+    {
+      name: "a change is saved only a third of a second later",
+      edits: [
+        [
+          "state.ts",
+          "    localStorage.setItem(KEY, JSON.stringify(next));",
+          "    setTimeout(() => localStorage.setItem(KEY, JSON.stringify(items.value)), 300);",
+        ],
+      ],
+      fails: ["keeps a change made right before the reload"],
+    },
   ],
   "lit-html/packing": [
     {
@@ -93,6 +109,11 @@ export const broken = {
     },
   ],
   "preact/orders": [
+    {
+      name: "after a failed search, nothing can be tried again",
+      edits: [["state.ts", "  attempt.value; // a retry searches again\n", ""]],
+      fails: ["shows a failed search (with an error)", "shows a failed search (offline)"],
+    },
     {
       name: "answers of older searches are not left out",
       edits: [

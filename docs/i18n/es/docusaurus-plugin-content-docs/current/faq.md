@@ -192,7 +192,7 @@ Si no, se compartirían las mismas listas y objetos, y sus cambios se quedarían
 
 ### Tras recargar, mi fecha es texto y mi Map está vacío. ¿Qué puede guardar un store? {#dates-and-maps}
 
-Lo mejor es texto, números, listas y objetos normales. Tras guardar, sincronizar o deshacer, una fecha es un texto, y un `Map` o `Set` es un objeto vacío. Así que guarda una fecha como texto o número. Además, un cambio dentro de una fecha, un `Map`, un `Set` o una instancia de clase no actualiza la página, salvo que [pongas uno nuevo](./api-reference#store). [Más](./state-persistence#what-is-saved)
+Lo mejor es texto, números, listas y objetos normales. Tras guardar o sincronizar, una fecha es un texto, y un `Map` o `Set` es un objeto vacío. Deshacer los conserva (desde la versión 4.8). Así que guarda una fecha como texto o número. Además, un cambio dentro de una fecha, un `Map`, un `Set` o una instancia de clase no actualiza la página, salvo que [pongas uno nuevo](./api-reference#store). [Más](./state-persistence#what-is-saved)
 
 ### ¿Cómo obtengo una copia normal, para mostrarla en la consola o enviarla? {#plain-copy}
 
@@ -360,7 +360,7 @@ class MyApp extends JodsElement {
 }
 ```
 
-Para direcciones sin `#`, o para cargar datos en cada página, usa un router, como [React Router](./react-router/index.md).
+Con más páginas, [pon las vistas en un objeto](./guides/complex-state-patterns.md#pages). Para direcciones sin `#`, o para cargar datos en cada página, usa un router, como [React Router](./react-router/index.md).
 
 ### ¿Cómo inicio y paro temporizadores, peticiones y eventos de la página? {#timers}
 
