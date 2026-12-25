@@ -6,7 +6,38 @@
   border-bottom: 2px solid var(--outline);
 }
 
+/* The text stands in the middle, so the room under it is half of the header less half of the text (16.25rem,
+   enough for one more line in Spanish). The left hill stays below that, so no line runs through the text.
+   In rem, because the text grows with the font size of the browser. */
+.hills {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: calc((50% - 16.25rem) / 0.4);
+  pointer-events: none;
+}
+
+.hills path {
+  stroke: var(--hill-line);
+  stroke-width: 3;
+  vector-effect: non-scaling-stroke;
+}
+
+.far {
+  fill: var(--hill-far);
+}
+
+.near {
+  fill: var(--hill-near);
+}
+
+.ground {
+  fill: var(--hill-ground);
+}
+
 .grid {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
   gap: 48px;
@@ -27,6 +58,14 @@
 }
 
 @media (max-width: 960px) {
+  /* The text is far above. Wider than the window, or the hills would be steep. */
+  .hills {
+    right: -30%;
+    left: auto;
+    width: 200%;
+    height: 430px;
+  }
+
   .grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 6px;
