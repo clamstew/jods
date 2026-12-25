@@ -119,8 +119,10 @@ function createMemoryIndexedDB(options?: {
               error: null,
               oncomplete: null,
               onerror: null,
+              onabort: null,
               objectStore() {
                 return {
+                  transaction: tx,
                   get(key: string) {
                     const getReq: any = {
                       result: undefined,
@@ -137,16 +139,16 @@ function createMemoryIndexedDB(options?: {
                   put(value: unknown, key: string) {
                     const putReq: any = {
                       result: undefined,
-                      error: options?.failWrite
-                        ? new DOMException("quota", "QuotaExceededError")
-                        : null,
+                      error: null,
                       onsuccess: null,
                       onerror: null,
                     };
                     later(() => {
                       if (options?.failWrite) {
-                        putReq.onerror?.({ target: putReq });
-                        tx.onerror?.({ target: tx });
+                        // As Chrome does when the storage is full: the put works
+                        putReq.onsuccess?.({ target: putReq });
+                        tx.error = new DOMException("full", "QuotaExceededError");
+                        tx.onabort?.({ target: tx });
                         return;
                       }
                       rows.set(key, value);
@@ -561,28 +563,94 @@ describe("jods/persist/indexeddb", () => {
     expect(primStore.count).toBe(1);
   });
 
-  it("swallows quota, transaction, and serialization errors", async () => {
-    idb = createMemoryIndexedDB({ failWrite: true });
+  const use = (options: Parameters<typeof createMemoryIndexedDB>[0]) => {
+    idb = createMemoryIndexedDB(options);
     Object.defineProperty(globalThis, "indexedDB", {
       configurable: true,
       value: idb,
     });
-    const testStore = store({ count: 0 });
-    const stop = await persist(testStore, "quota", { debounceMs: 0 });
-    expect(() => {
-      testStore.count = 1;
-    }).not.toThrow();
-    await wait(10);
-    stop();
+    return vi.spyOn(console, "error").mockImplementation(() => {});
+  };
 
-    const cyclic: any = store({ count: 0 });
+  it("calls onError at each save that fails, as with a full storage (#497)", async () => {
+    const disk = { failWrite: true };
+    const error = use(disk);
+    const onError = vi.fn();
+    const s = store({ n: 0 });
+    const stop = await persist(s, "full", { debounceMs: 0, onError });
+    for (s.n = 1; s.n < 3; s.n++) await wait(5);
+    expect(onError.mock.calls.map(([err]) => err.name)).toEqual([
+      "QuotaExceededError",
+      "QuotaExceededError",
+    ]);
+
+    disk.failWrite = false;
+    s.n = 9;
+    await wait(5);
+    stop();
+    expect(JSON.parse(idb.read("jods", "persist", "full") as string).n).toBe(9);
+    expect(onError).toHaveBeenCalledTimes(2);
+    expect(error).not.toHaveBeenCalled();
+  });
+
+  it("without onError, a save that fails goes to the console once (#497)", async () => {
+    const error = use({ failWrite: true });
+    const s: any = store({ n: 0 });
+    const stop = await persist(s, "full", { debounceMs: 0 });
+    for (s.n = 1; s.n < 4; s.n++) await wait(5);
+    stop();
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(error.mock.calls[0][0]).toMatchObject({ name: "QuotaExceededError" });
+
+    const cyclic: any = store({ n: 0 });
     cyclic.self = cyclic;
     const stopCyclic = await persist(cyclic, "cycle", { debounceMs: 0 });
-    expect(() => {
-      cyclic.count = 1;
-    }).not.toThrow();
-    await wait(10);
+    cyclic.n = 1;
+    await wait(5);
     stopCyclic();
+    expect(error).toHaveBeenCalledTimes(2);
+  });
+
+  it("calls onError when the browser refuses to open the database again (#497)", async () => {
+    const disk = { failOpen: false };
+    use(disk);
+    const onError = vi.fn();
+    const s = store({ n: 0 });
+    const stop = await persist(s, "k", { debounceMs: 0, onError });
+    disk.failOpen = true;
+    idb._connections[0].db.onversionchange(); // jods closes, and opens again to save
+    s.n = 1;
+    await wait(5);
+    stop();
+    expect(onError.mock.calls).toEqual([[new Error("open failed")]]);
+  });
+
+  it("says nothing when IndexedDB is refused at the start, or when all is well", async () => {
+    const disk = { failOpen: true };
+    const error = use(disk);
+    const onError = vi.fn();
+    const s = store({ n: 0 });
+    (await persist(s, "k", { debounceMs: 0, onError }))();
+    disk.failOpen = false;
+    const stop = await persist(s, "k", { debounceMs: 0, onError });
+    s.n = 1;
+    await wait(5);
+    stop();
+    expect(onError).not.toHaveBeenCalled();
+    expect(error).not.toHaveBeenCalled();
+  });
+
+  it("tells about data that could not be loaded, and still about the save after it (#497)", async () => {
+    const error = use({ failWrite: true });
+    idb.seed("jods", "persist");
+    idb.write("jods", "persist", "k", '{"n":7');
+    const s = store({ n: 0 });
+    const stop = await persist(s, "k", { debounceMs: 0 });
+    expect(error.mock.calls).toEqual([[expect.any(SyntaxError)]]);
+    s.n = 1;
+    await wait(5);
+    stop();
+    expect(error).toHaveBeenCalledTimes(2);
   });
 
   it("does not mutate prototypes when loading __proto__, constructor, or prototype", async () => {

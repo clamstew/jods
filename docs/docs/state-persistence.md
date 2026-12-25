@@ -29,7 +29,7 @@ Start with `jods/persist/local`. Use the full `jods/persist` for what only it ca
 | Choose what is saved | `include`, `exclude`: top-level keys | the same | the same | nested keys too, or your own function |
 | `version`, `migrate` | yes | yes | yes | yes |
 | `validate` | yes | no | no | yes |
-| `onError` | yes | no | no | yes |
+| `onError` | yes | from 4.9 on | from 4.9 on | yes |
 | Several stores in one key | no | no | no | yes |
 
 **Mind the order:** the small ones take the store first. The full one takes the storage first. See [what each one adds to your app](./bundle-size#adds).
@@ -242,7 +242,7 @@ To sign someone out, first call the function that `persist()` returned, then `cl
 ## When something goes wrong {#error-handling}
 
 - **Data that can't be loaded is kept.** If it is cut off, or `migrate` or `validate` fails, it stays in storage. The first change in the app copies it to `<key>.backup` before saving. An existing backup is never replaced. The small versions do the same. There, a new `version` without `migrate` starts fresh and makes no backup.
-- **If a save fails,** for example because the storage is full, your app keeps working and the next change tries again. The full version calls `onError(error, "save")`, and from 4.8 on, `jods/persist/local` calls `onError(error)`. Without `onError`, the first error goes to the console (from 4.8 on). The full version does the same when loading fails. The other small versions say nothing.
+- **If a save fails,** for example because the storage is full, your app keeps working and the next change tries again. The full version calls `onError(error, "save")`, and the small versions call `onError(error)`: `jods/persist/local` from 4.8 on, `jods/persist/session` and `jods/persist/indexeddb` from 4.9 on. Without `onError`, the first error goes to the console. The full version, `session` and `indexeddb` do the same when loading fails. If the browser blocks the storage, the small versions do nothing and say nothing.
 - **If storage can't be read at all,** for example because a server is down, `jods/persist` saves nothing until a read works. A store that has already read this key keeps saving.
 - **Nothing is written until the app changes the store,** or until a filter or `migrate` changes what was loaded.
 

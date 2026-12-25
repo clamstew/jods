@@ -45,14 +45,14 @@
     "path": "dist/persist-session.js",
     "import": "*",
     "gzip": true,
-    "limit": "770 B"
+    "limit": "800 B"
   },
   {
     "name": "persist/indexeddb entry",
     "path": "dist/persist-indexeddb.js",
     "import": "*",
     "gzip": true,
-    "limit": "1.21 kB"
+    "limit": "1.26 kB"
   },
   {
     "name": "sync entry",

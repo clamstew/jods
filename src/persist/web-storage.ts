@@ -19,6 +19,13 @@ export interface WebPersistOptions<T = any> {
   version?: string | number;
   /** Gets what another version saved. Without it, that is not loaded. */
   migrate?: (stored: any) => any;
+  /**
+   * A save failed, for example because the storage is full, or `migrate` threw. The
+   * store keeps its values, and the next change tries again. Without it, the first
+   * error goes to the console. Not called when the browser blocks the storage.
+   * In `session` and `indexeddb` also when what is stored is cut off.
+   */
+  onError?: (error: any) => void;
 }
 
 // bad: unsafe prototype key
@@ -80,6 +87,7 @@ export function persistWebStorage<T extends object>(
     o.exclude?.includes(k) ||
     (ver != undefined && k == "version"); // drop: skip top-level key
 
+  let say = o.onError || console.error; // say: tells the app about an error, or the console once
   let lost: string | null = null; // lost: stored value that could not be loaded
   try {
     lost = s.getItem(key);
@@ -92,8 +100,8 @@ export function persistWebStorage<T extends object>(
         lost = null;
       }
     }
-  } catch {
-    /* ignore missing, blocked, or corrupt storage */
+  } catch (err) {
+    say(err); // cut off, or `migrate` threw
   }
 
   const save = (): void => {
@@ -109,8 +117,9 @@ export function persistWebStorage<T extends object>(
         lost = null;
       }
       s!.setItem(key, JSON.stringify(snap));
-    } catch {
-      /* quota / serialization errors */
+    } catch (err) {
+      say?.(err);
+      say = o.onError!; // the console only once
     }
   };
 

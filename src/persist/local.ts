@@ -24,12 +24,6 @@ export interface LocalPersistOptions<T = any> extends WebPersistOptions<T> {
    * stored. That goes to `<key>.backup` first, unless there is a backup already.
    */
   validate?: (stored: any) => boolean | { valid: boolean; message?: string };
-  /**
-   * A save failed, for example because the storage is full, or `migrate` threw. The
-   * store keeps its values, and the next change tries again. Without it, the first
-   * error goes to the console. Not called when the browser blocks the storage.
-   */
-  onError?: (error: any) => void;
 }
 
 const text = JSON.stringify;
