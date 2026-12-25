@@ -3,7 +3,7 @@
  * HistoryCore - abstract model of jods time-travel history and the computed
  * definition registry it uses to restore computed() properties.
  *
- * Source (clamstew/jods main @ 97921d84fc8cecf845b551f5a428f7b668e7d680, jods@3.4.0):
+ * Source (clamstew/jods main @ 6cd65753af95eee1eff18648b6a2286ed634f6b3, jods@4.9.1):
  *   - src/history/core.ts      History constructor + store subscriber (40-128),
  *       watchWrites/commitLive/replaceOpen (163-215), scheduleCapture (217-233),
  *       flushPendingCapture (235-252), cancelPendingCapture (254-261),
@@ -15,7 +15,7 @@
  *       getComputedDefinition (103-131), getComputedKeys (140-146),
  *       setStoreHistoryIndex (180-185)
  *   - src/core/computed-hooks.ts    registerComputedDefinition (33-39)
- *   - registration call sites: src/core/store/traps/set.ts:40,86; proxy.ts:218
+ *   - registration call sites: src/core/store/traps/set.ts, src/core/store/traps/helpers.ts, src/core/store/proxy.ts
  *
  * Abstraction
  *   One store: data key "count" (0..MaxCount) and ONE root computed slot "dbl".
@@ -43,7 +43,7 @@
  *         latest record (in assignment order) among those with the greatest
  *         idx <= t; NoDef if none.
  *
- * Mode = "main"          : behaviour of main @ 97921d84 (jods@3.4.0, includes PR #206
+ * Mode = "main"          : behaviour of main @ 6cd65753a (jods@4.9.1, includes PR #206
  *     synchronous isTimeTraveling reset in finally + PR #116 throttleMs coalescing,
  *     flush on travel/back/forward/clear, cancel on destroy)
  * Mode = "main_fc01b76f" : historical main @ fc01b76f (jods@3.1.0), before PR #206
@@ -54,8 +54,8 @@
  *     PR #116, and PR #206, where a computed assigned inside store.batch() was not
  *     registered (HIST-9), throttleMs was ignored (HIST-8), and HIST-1 held
  * Mode = "fixed"         : proposed fixes for the remaining open history bugs
- *   - synchronous isTimeTraveling reset (now also in main @ 97921d84)
- *   - throttleMs > 0 coalesces writes inside a window (now also in main @ 97921d84)
+ *   - synchronous isTimeTraveling reset (now also in main @ 6cd65753a)
+ *   - throttleMs > 0 coalesces writes inside a window (now also in main @ 6cd65753a)
  *   - getComputedDefinition: no definitions[0] fallback, latest record wins on
  *     equal index, tombstone recorded on delete
  *   - registry index kept in retained coordinates (rebased on trim and clear)
@@ -83,7 +83,7 @@
  *     post-destroy travel as a separate flag from recording, except that Travel
  *     is guarded by StartActive rather than recording, so post-destroy travel
  *     is enabled when StartActive = TRUE.
- *   - isTimeTraveling reset (HIST-1 / #201): FIXED on main @ 97921d84 (PR #206 /
+ *   - isTimeTraveling reset (HIST-1 / #201): FIXED on main @ 6cd65753a (PR #206 /
  *     94119329, jods@3.1.1). travelTo() now clears isTimeTraveling synchronously
  *     in finally (core.ts:290), and the subscriber reads store.getState() before
  *     the isTimeTraveling guard (core.ts:72) so whole-store tracking survives
@@ -413,7 +413,7 @@ Travel(t) ==
             /\ ck' = IF l # NoDef THEN TRUE ELSE ck
     /\ pending' = FALSE
     /\ flushes' = IF DoFlush THEN flushes + 1 ELSE flushes
-    \* core.ts:374 isTimeTraveling = true; on main @ 97921d84 (PR #206) core.ts:406
+    \* core.ts:374 isTimeTraveling = true; on main @ 6cd65753a (PR #206) core.ts:406
     \* clears it synchronously in finally. Historical modes retain the 10 ms window.
     /\ ttLock' = IF SyncTimeTravelReset THEN FALSE ELSE TRUE
     /\ steps' = steps + 1

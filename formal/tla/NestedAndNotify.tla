@@ -17,17 +17,17 @@
  *     trackingCallback runs via signal + notifySubscribersForProxySet while
  *     gen === 0 skips __gen dedupe.
  *
- * Status at main @ 97921d84fc8cecf845b551f5a428f7b668e7d680 (jods@3.4.0): CE-12 and PBT-2 are
+ * Status at main @ 6cd65753af95eee1eff18648b6a2286ed634f6b3 (jods@4.9.1): CE-12 and PBT-2 are
  * fixed (PR #107). Limit: CommitBatch of an empty batch does not notify in this
  * model, but JS notifies on an empty batch (CE-6, modelled in StoreCore). No
  * property of this module depends on empty batches.
  *
- * Maps to (clamstew/jods @ 97921d84fc8cecf845b551f5a428f7b668e7d680):
+ * Maps to (clamstew/jods @ 6cd65753af95eee1eff18648b6a2286ed634f6b3):
  *   - src/core/store/proxy.ts (nested set 222-260)
  *   - src/core/store/subscription.ts (trackingCallback __gen dedupe 200-204,
  *       which also requires STORE_SNAP and !__fxn; notifySubscribersForProxySet
  *       343-444)
- *   - src/core/store/state.ts (setState_impl 107-215, bumpStoreGen 174 before notify; PR #221 / #218)
+ *   - src/core/store/state.ts (setState_impl 60-112, bumpStoreGen before notify; PR #221 / #218)
  *   - src/core/store/store-meta.ts (STORE_GEN, bumpStoreGen)
  *   - src/batch/index.ts (batch, flushOuterBatchNotifications)
  *)
@@ -35,7 +35,7 @@ EXTENDS Integers, FiniteSets
 
 CONSTANTS
     Vals,       \* e.g. {0, 1, 2}
-    Mode,       \* "pre_77", "pre_79", "main_e857da1", "main" (= main @ 97921d84), "fixed"
+    Mode,       \* "pre_77", "pre_79", "main_e857da1", "main" (= main @ 6cd65753a), "fixed"
     MaxSteps    \* e.g. 5
 
 VARIABLES

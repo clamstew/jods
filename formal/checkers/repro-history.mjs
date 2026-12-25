@@ -1,5 +1,5 @@
 // History reproductions for TLC counterexamples of tla/HistoryCore.tla against
-// clamstew/jods main @ 97921d84fc8cecf845b551f5a428f7b668e7d680 (dist/history.js).
+// clamstew/jods main @ 6cd65753af95eee1eff18648b6a2286ed634f6b3 (dist/history.js).
 // Each case prints REPRODUCED / NOT_REPRO plus the observed values.
 import { JODS_INDEX_URL, JODS_HISTORY_URL, JODS_BATCH_URL, resultsFile } from "./paths.mjs";
 const { store, computed } = await import(JODS_INDEX_URL());
@@ -8,7 +8,7 @@ const { batch } = await import(JODS_BATCH_URL());
 import { writeFileSync } from "node:fs";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const COMMIT = "97921d84fc8cecf845b551f5a428f7b668e7d680";
+const COMMIT = "6cd65753af95eee1eff18648b6a2286ed634f6b3";
 const E = (h) => JSON.stringify(h.getEntries().map((e) => e.state)) + "@" + h.getCurrentIndex();
 const D = (s, k = "dbl") => {
   const raw = s.getState()[k];
@@ -277,7 +277,7 @@ await test("HIST-10", "[Fixed in PR #198 / jods@3.1.0] Nested writes, nested del
 });
 
 // HIST-11 (blind review H-NEW-B): undo does not remove keys added after the target entry
-await test("HIST-11", "back()/travelTo() does not remove keys that were added after the target entry; the next write then records an entry containing the leftover key", "core.ts:272 (travelTo restores with setState); state.ts:106-187 (setState only writes keys present in the snapshot)", async () => {
+await test("HIST-11", "[Fixed in PR #323 / jods@4.0.0] back()/travelTo() does not remove keys that were added after the target entry; the next write then records an entry containing the leftover key", "core.ts:272 (travelTo restores with setState); state.ts:106-187 (setState only writes keys present in the snapshot)", async () => {
   const obs = {};
   let addedKeySurvives = false;
   let leftoverRecorded = false;

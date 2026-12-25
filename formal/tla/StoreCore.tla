@@ -1,9 +1,9 @@
 ---------------------------- MODULE StoreCore ----------------------------
 (*
  * Faithful abstract TLA+ specification of Jods core single-store behavior
- * at clamstew/jods main commit 97921d84fc8cecf845b551f5a428f7b668e7d680 (jods@3.4.0).
+ * at clamstew/jods main commit 6cd65753af95eee1eff18648b6a2286ed634f6b3 (jods@4.9.1).
  *
- * Mode = "main"        : behaviour of main @ 97921d84 (jods@3.4.0, after PR #107, #94-#101, #170, #199):
+ * Mode = "main"        : behaviour of main @ 6cd65753a (jods@4.9.1, after PR #323 setState-in-batch fix):
  *     - an outer batch commit notifies global subscribers always, but a
  *       dependency-tracking subscriber only if a key it tracks changed during
  *       the batch (set.ts:91-94, src/batch/index.ts:109-123; CE-6 partially fixed)
@@ -13,6 +13,7 @@
  *       unsubscribes the throwing subscriber (subscription.ts:291-339)
  *     - subscriber snapshots evaluate top-level computed() keys via
  *       snapshotForSubscriber / evaluatedWaveSnap (state.ts:77-102, subscription.ts:44-74)
+ * Mode = "main_97921d84": behaviour of main @ 97921d84 (jods@3.4.0, before PR #323 CE-8 fix; kept for comparison)
  * Mode = "main_40597ec": behaviour of main @ 40597ec, before #94-#101 (kept for comparison)
  * Mode = "main_e857da1": behaviour of the earlier baseline e857da1 (kept for audit)
  *
@@ -20,11 +21,11 @@
  *   - src/core/store/core.ts (createStore)
  *   - src/core/store/signal.ts (createSignal, signalDeferral.d)
  *   - src/core/store/subscription.ts (subscribe_impl, notifySubscribersForProxySet)
- *   - src/core/store/state.ts (setState_impl 107-215, bumpStoreGen 174, Reflect.set target sync 151/166, getState_impl 55-71)
+ *   - src/core/store/state.ts (setState_impl 60-112, batch routing line 93, getState_impl 20-35)
  *   - src/core/store/traps/set.ts (setTrap)
- *   - src/core/store/traps/get.ts (getTrap 13-151)
- *   - src/core/store/traps/delete.ts (deletePropertyTrap 11-51, pruneIdleTombstones 35/41; helpers.ts 31-46)
- *   - src/batch/index.ts (batch, beginBatch, commitBatch, flushOuterBatchNotifications) + src/core/batch-hook.ts
+ *   - src/core/store/traps/get.ts (getTrap 14-88)
+ *   - src/core/store/traps/delete.ts (deletePropertyTrap 10-35; helpers.ts pruneIdleTombstones 111-127)
+ *   - src/batch/index.ts (batch 191-225, beginBatch 228-235, commitBatch 237-252) + src/core/batch-hook.ts
  *   - src/core/store/store-meta.ts (STORE_GEN, STORE_QUIET)
  *)
 EXTENDS Integers, Sequences, FiniteSets
@@ -35,7 +36,7 @@ CONSTANTS
     Subs,          \* Set of subscriber IDs, e.g. {"s1", "s2"}
     MaxBatchDepth, \* Maximum nested batch depth, e.g. 2
     MaxSteps,      \* Step bound for exhaustive finite state exploration
-    Mode           \* "main" (= main @ 97921d84), "main_40597ec" (historical main @ 40597ec), or "main_e857da1"
+    Mode           \* "main" (= main @ 6cd65753a), "main_97921d84", "main_40597ec", or "main_e857da1"
 
 \* Modes of a subscriber's read behavior:
 \*   "key_a"   - reads store.a unconditionally
@@ -43,7 +44,7 @@ CONSTANTS
 \*   "cond"    - reads store.a, and if store.a = 1 also reads store.b (dynamic dep)
 SubModes == {"key_a", "global", "cond"}
 
-MainF4 == Mode \in {"main", "main_40597ec"}
+MainF4 == Mode \in {"main", "main_97921d84", "main_40597ec"}
 
 VARIABLES
     val,              \* [Keys -> Vals \cup {-1}] (-1 = DELETED)
@@ -259,29 +260,43 @@ ProxySetInsideBatch(k, v) ==
 
 (*
  * SetStateCall(k, v):
- * Models store.setState({ [k]: v }) (state.ts:106-187).
- * Faithful detail: setState_impl does NOT check isBatchActive() or STORE_QUIET,
- * so it notifies subscribers immediately even when inside a batch!
+ * Models store.setState({ [k]: v }) (src/core/store/state.ts:60-112).
+ * Since PR #323 (commit f2956b61, Mode = "main"), when sc[STORE_QUIET] is true
+ * (inside a batch), setState routes writes through the proxy so they join the
+ * batch and defer notification until commit (CE-8 fixed).
+ * In historical modes ("main_97921d84", "main_40597ec", "main_e857da1"),
+ * setState notified immediately mid-batch (CE-8).
  *)
 SetStateCall(k, v) ==
     /\ steps < MaxSteps
     /\ ~reentrantPending
     /\ val[k] # v
-    /\ LET oldV == val[k]
-           newVal == [val EXCEPT ![k] = v]
-           toNotify == EligibleForKey(k, oldV, v)
-       IN
-       /\ val' = newVal
-       /\ gen' = gen + 1
-       /\ prevVal' = val
-       /\ lastSeen' = [s \in Subs |-> IF s \in toNotify THEN newVal ELSE lastSeen[s]]
-       /\ selfReentered' = selfReentered \ toNotify
-       /\ lastWaveNotified' = toNotify
-       /\ deps' = [t \in Subs |-> IF t \in toNotify THEN DepsAfterNotify(t, newVal) ELSE deps[t]]
-       /\ lastAction' = IF batchDepth > 0 THEN "SetStateInBatch" ELSE "SetState"
-       /\ steps' = steps + 1
-       /\ UNCHANGED <<quiet, batchDepth, batchDirty, deferralDepth, active, busy,
-                      globals, subMode, currentSub, reentrantPending, skipBase, batchChanged>>
+    /\ IF Mode = "main" /\ batchDepth > 0 THEN
+           /\ val' = [val EXCEPT ![k] = v]
+           /\ gen' = gen + 1
+           /\ batchDirty' = TRUE
+           /\ batchChanged' = batchChanged \cup {k}
+           /\ lastWaveNotified' = {}
+           /\ lastAction' = "SetStateInBatch"
+           /\ steps' = steps + 1
+           /\ UNCHANGED <<prevVal, quiet, batchDepth, deferralDepth, active, busy,
+                          deps, globals, subMode, lastSeen, currentSub, reentrantPending, selfReentered, skipBase>>
+       ELSE
+           LET oldV == val[k]
+               newVal == [val EXCEPT ![k] = v]
+               toNotify == EligibleForKey(k, oldV, v)
+           IN
+           /\ val' = newVal
+           /\ gen' = gen + 1
+           /\ prevVal' = val
+           /\ lastSeen' = [s \in Subs |-> IF s \in toNotify THEN newVal ELSE lastSeen[s]]
+           /\ selfReentered' = selfReentered \ toNotify
+           /\ lastWaveNotified' = toNotify
+           /\ deps' = [t \in Subs |-> IF t \in toNotify THEN DepsAfterNotify(t, newVal) ELSE deps[t]]
+           /\ lastAction' = IF batchDepth > 0 THEN "SetStateInBatch" ELSE "SetState"
+           /\ steps' = steps + 1
+           /\ UNCHANGED <<quiet, batchDepth, batchDirty, deferralDepth, active, busy,
+                          globals, subMode, currentSub, reentrantPending, skipBase, batchChanged>>
 
 ProxyDeleteOutsideBatch(k) ==
     /\ steps < MaxSteps

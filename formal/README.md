@@ -5,8 +5,8 @@
 Formal TLA+ specifications, TLC model checking, TLC trace validation against real JavaScript execution, `fast-check` property-based tests, and bug coverage mapping for `clamstew/jods`.
 
 - **Repository:** `clamstew/jods` (default branch `main`)
-- **Pinned Commit SHA:** `97921d84fc8cecf845b551f5a428f7b668e7d680` (`97921d84`, `jods@3.4.0`, Release PR #256 on 2026-12-21, bundling reactive `history` navigation (`canBack`, `canForward`, `currentIndex`, `entries`), `JodsElement` `static hydrate` + DSD warning + `Node`/`Node[]` render mounting, `pruneIdleTombstones` + `diff()` ancestor-pair cycle/DAG detection, `setState()` proxy-target sync, and `StoreData<T>` TypeScript improvements; previous pin `cdc267c0`). Previous baselines `cdc267c0`, `81a06e9c`, `2f11d16d`, `fc01b76f`, `a8e0affb`, `7ba791bd`, `25abae0f`, `a2af28f`, and `40597ec`. JavaScript checkers (trace validation, property tests, reproductions) run against the build of this commit.
-- **TLC mode `main`:** encodes the behaviour of `main` @ `97921d84` (`jods@3.4.0`), including PR #206 synchronous `isTimeTraveling` reset in `HistoryCore`, PR #199 top-level `computed()` subscriber snapshots, PR #198 nested/array history recording, PR #170 `jods/batch` split, PR #116 `throttleMs` coalescing in `HistoryCore`, per-store batch scoping from PR #97, and the batch dependency filter. Historical modes `main_fc01b76f` (`HistoryCore` pre-#206 10 ms `isTimeTraveling` window), `main_25abae0f` (`HistoryCore` pre-#116 unthrottled mode), `main_40597ec` (`StoreCore`, `MultiStoreBatch` and `HistoryCore`), `main_f4c60f9` (`ComputedEdgeCases` only), `main_a2af28f` (`ElementBinding` only), and `main_e857da1` are kept for comparison. See `Checker Results at 97921d84` below.
+- **Pinned Commit SHA:** `6cd65753af95eee1eff18648b6a2286ed634f6b3` (`6cd65753a`, `jods@4.9.1`, Release PR #529 on 2026-12-25, covering `4.0.0` through `4.9.1` including per-store batch scoping fixing CE-1, `setState()` joining active batches fixing CE-8, top-level/nested key-existence tracking fixing BUG-95-2, `history.back()`/`undo()` removing added keys fixing HIST-11, `undo()`/`redo()` API (#424/#455), typing undo coalescing (#473/#476), store-in-store forwarding (#444), global subscriber persistence (#499), `batch()` queue cleanup (#528), `Date`/`Map`/`Set` undo (#494), `jods/persist/local` multi-tab & list merge (#389/#501/#522), and `formal/protocols/` replay models; previous pin `97921d84`). Previous baselines `97921d84`, `cdc267c0`, `81a06e9c`, `2f11d16d`, `fc01b76f`, `a8e0affb`, `7ba791bd`, `25abae0f`, `a2af28f`, and `40597ec`. JavaScript checkers (trace validation, property tests, reproductions) run against the build of this commit.
+- **TLC mode `main`:** encodes the behaviour of `main` @ `6cd65753a` (`jods@4.9.1`), including per-store outer batch scoping fixing CE-1 (`e3965a5f`, `19e47849`), `setState()` joining active batches fixing CE-8 (PR #323 / `f2956b61`), key-existence tracking fixing BUG-95-2 (PR #314 / `26285272`), plus earlier fixes from `3.4.0` (#206, #199, #198, #170, #116, #97). Historical mode `main_97921d84` (`jods@3.4.0`, pre-CE-1/CE-8/BUG-95-2 fixes) is preserved alongside `main_fc01b76f`, `main_25abae0f`, `main_40597ec`, `main_f4c60f9`, `main_a2af28f`, and `main_e857da1` for comparison. See `Checker Results at 6cd65753a` below.
 - **TLC Version:** `TLC2 2026.12.16` (`tla2tools.jar`)
 - **Coverage maps:** [COVERAGE.md](./COVERAGE.md), [coverage.json](./coverage.json), [BUG_COVERAGE.md](./BUG_COVERAGE.md), [BUG_COVERAGE.json](./BUG_COVERAGE.json)
 
@@ -27,7 +27,7 @@ Formal TLA+ specifications, TLC model checking, TLC trace validation against rea
 git clone https://github.com/clamstew/jods.git
 cd jods
 git fetch origin
-git checkout --detach 97921d84fc8cecf845b551f5a428f7b668e7d680
+git checkout --detach 6cd65753af95eee1eff18648b6a2286ed634f6b3
 pnpm install
 pnpm build
 
@@ -44,7 +44,7 @@ The checkers import `<repo>/dist/index.js`, `<repo>/dist/history.js`, and `<repo
 Run these from `formal/`. `pnpm trace`, `pnpm pbt`, `pnpm repro` and `pnpm repro:history` need a built `dist/`; `pnpm tlc` / `pnpm all` only run TLC and do not need `dist/`.
 
 ```bash
-# All 144 TLC checks across 8 specs -> results/tlc-results.json (about 2 minutes)
+# All 152 TLC checks across 8 specs -> results/tlc-results.json (about 2 minutes)
 pnpm tlc        # same as: pnpm all
 
 # TLC trace validation against dist/ -> results/trace-validation.json
@@ -74,6 +74,7 @@ A trace counts as admitted only if TLC computed at least one initial state, expl
 ## Modes
 
 - `main`: behaviour of `main` @ `97921d84` (`jods@3.4.0`), including PR #206 synchronous `isTimeTraveling` reset in `HistoryCore`, PR #199 top-level `computed()` subscriber snapshots, PR #198 nested/array history recording, PR #170 `jods/batch` split, and PR #116 `throttleMs` coalescing in `HistoryCore`.
+- `main_97921d84`: `StoreCore`, `MultiStoreBatch`, and `DynamicDeps`; behaviour of `main` @ `97921d84` (`jods@3.4.0`, before CE-1, CE-8, and BUG-95-2 fixes), kept for comparison.
 - `main_fc01b76f`: `HistoryCore` only; behaviour of `main` @ `fc01b76f` (`jods@3.1.0`) before PR #206 (10 ms `setTimeout` `isTimeTraveling` reset window, `HIST-1`), kept for comparison.
 - `main_25abae0f`: `HistoryCore` only; behaviour of `main` @ `25abae0f` before PR #116 (unthrottled / `throttleMs` ignored), kept for comparison (used as `main_25abae0f_throttle100` with `ThrottleMs = 100`).
 - `main_a2af28f`: `ElementBinding` only; behaviour of `main` @ `a2af28f` before PR #108 (two initial paints for two stores), kept for comparison.
@@ -82,7 +83,7 @@ A trace counts as admitted only if TLC computed at least one initial state, expl
 - `main_e857da1`: earlier baseline behaviour, kept so previous results can be reproduced.
 - `fixed`, `fixed_pr107`, `fixed_pr108`, `fixed_pr121`, `fixed_all`, `pre_77`, `pre_79`: proposed fixes / historical versions.
 
-## TLC Results (144 checks, 95 pass, 49 fail)
+## TLC Results (152 checks, 102 pass, 50 fail)
 
 FAIL means the invariant is violated, which for bug-tracking invariants is the expected counterexample; see BUG_COVERAGE.md for interpretation. State counts can vary slightly between runs when TLC stops at the first violation.
 
@@ -90,20 +91,20 @@ FAIL means the invariant is violated, which for bug-tracking invariants is the e
 |---|---|---|---|---|
 | `StoreCore` | `main_e857da1` | `TypeOK` | **PASS** | 72769 / 29008 |
 | `StoreCore` | `main_e857da1` | `NoNotifyAfterUnsub` | **PASS** | 72769 / 29008 |
-| `StoreCore` | `main_e857da1` | `CleanFlagsWhenIdle` | **FAIL** | 75 / 64 |
-| `StoreCore` | `main_e857da1` | `NoSpuriousEmptyBatchNotify` | **FAIL** | 1756 / 1450 |
-| `StoreCore` | `main_e857da1` | `NoNotifyOnThrowingBatch` | **FAIL** | 1798 / 1482 |
-| `StoreCore` | `main_e857da1` | `NoNotifyInsideBatch` | **FAIL** | 1739 / 1442 |
+| `StoreCore` | `main_e857da1` | `CleanFlagsWhenIdle` | **FAIL** | 67 / 58 |
+| `StoreCore` | `main_e857da1` | `NoSpuriousEmptyBatchNotify` | **FAIL** | 1810 / 1488 |
+| `StoreCore` | `main_e857da1` | `NoNotifyOnThrowingBatch` | **FAIL** | 1776 / 1472 |
+| `StoreCore` | `main_e857da1` | `NoNotifyInsideBatch` | **FAIL** | 1698 / 1395 |
 | `StoreCore` | `main_e857da1` | `LatestStateWhenIdle` | **FAIL** | 69 / 61 |
 | `StoreCore` | `main_e857da1` | `EventuallyBatchCompletes` | **PASS** | 72769 / 29008 |
 | `ComputedCore` | `main_e857da1` | `TypeOK` | **PASS** | 3026 / 1419 |
 | `ComputedCore` | `main_e857da1` | `C1FreshOutsideBatch` | **PASS** | 3026 / 1419 |
-| `ComputedCore` | `main_e857da1` | `C2FreshOutsideBatch` | **FAIL** | 616 / 352 |
-| `ComputedCore` | `main_e857da1` | `C1FreshMidBatch` | **FAIL** | 255 / 162 |
-| `ComputedCore` | `main_e857da1` | `BatchSnapshotFresh` | **FAIL** | 521 / 305 |
+| `ComputedCore` | `main_e857da1` | `C2FreshOutsideBatch` | **FAIL** | 521 / 294 |
+| `ComputedCore` | `main_e857da1` | `C1FreshMidBatch` | **FAIL** | 300 / 185 |
+| `ComputedCore` | `main_e857da1` | `BatchSnapshotFresh` | **FAIL** | 546 / 314 |
 | `MultiStoreBatch` | `main_e857da1` | `TypeOK` | **PASS** | 593 / 295 |
-| `MultiStoreBatch` | `main_e857da1` | `NoStuckQuietFlag` | **FAIL** | 435 / 235 |
-| `MultiStoreBatch` | `main_e857da1` | `AllStoresNotifiedWhenIdle` | **FAIL** | 301 / 170 |
+| `MultiStoreBatch` | `main_e857da1` | `NoStuckQuietFlag` | **FAIL** | 261 / 158 |
+| `MultiStoreBatch` | `main_e857da1` | `AllStoresNotifiedWhenIdle` | **FAIL** | 260 / 150 |
 | `NestedAndNotify` | `pre_77` | `BatchCoalescesToSingleNotify` | **FAIL** | 932 / 403 |
 | `NestedAndNotify` | `pre_79` | `WholeStoreNotifiedOnNestedWrite` | **FAIL** | 25 / 20 |
 | `NestedAndNotify` | `main_e857da1` | `TypeOK` | **PASS** | 947 / 466 |
@@ -116,8 +117,8 @@ FAIL means the invariant is violated, which for bug-tracking invariants is the e
 | `NestedAndNotify` | `fixed` | `SetStateNotifiesAfterNestedWrite` | **PASS** | 632 / 285 |
 | `NestedAndNotify` | `fixed` | `AtMostOneNotifyPerWrite` | **PASS** | 632 / 285 |
 | `DynamicDeps` | `main_e857da1` | `TypeOK` | **PASS** | 554 / 204 |
-| `DynamicDeps` | `main_e857da1` | `ConditionalDepNotifiesAfterBranchFlip` | **FAIL** | 293 / 129 |
-| `DynamicDeps` | `main_e857da1` | `NewKeyNotifiesSubscriber` | **FAIL** | 155 / 84 |
+| `DynamicDeps` | `main_e857da1` | `ConditionalDepNotifiesAfterBranchFlip` | **FAIL** | 346 / 150 |
+| `DynamicDeps` | `main_e857da1` | `NewKeyNotifiesSubscriber` | **FAIL** | 120 / 67 |
 | `DynamicDeps` | `main_e857da1` | `NoLeakedTrackingAfterThrow` | **FAIL** | 105 / 49 |
 | `DynamicDeps` | `hypothetical_fix_all_95` | `ConditionalDepNotifiesAfterBranchFlip` | **PASS** | 229 / 64 |
 | `DynamicDeps` | `hypothetical_fix_all_95` | `NewKeyNotifiesSubscriber` | **PASS** | 229 / 64 |
@@ -125,10 +126,10 @@ FAIL means the invariant is violated, which for bug-tracking invariants is the e
 | `ComputedEdgeCases` | `main_e857da1` | `TypeOK` | **PASS** | 228 / 109 |
 | `ComputedEdgeCases` | `main_e857da1` | `ArrayLengthComputedFresh` | **FAIL** | 68 / 56 |
 | `ComputedEdgeCases` | `main_e857da1` | `NestedComputedReplaceFresh` | **FAIL** | 24 / 23 |
-| `ComputedEdgeCases` | `main_e857da1` | `DeleteRefreshesComputed` | **FAIL** | 138 / 85 |
+| `ComputedEdgeCases` | `main_e857da1` | `DeleteRefreshesComputed` | **FAIL** | 141 / 86 |
 | `ComputedEdgeCases` | `fixed_pr121` | `ArrayLengthComputedFresh` | **PASS** | 243 / 124 |
-| `ComputedEdgeCases` | `fixed_pr121` | `NestedComputedReplaceFresh` | **FAIL** | 154 / 94 |
-| `ComputedEdgeCases` | `fixed_pr121` | `DeleteRefreshesComputed` | **FAIL** | 138 / 89 |
+| `ComputedEdgeCases` | `fixed_pr121` | `NestedComputedReplaceFresh` | **FAIL** | 167 / 100 |
+| `ComputedEdgeCases` | `fixed_pr121` | `DeleteRefreshesComputed` | **FAIL** | 148 / 93 |
 | `ComputedEdgeCases` | `fixed_all` | `ArrayLengthComputedFresh` | **PASS** | 228 / 109 |
 | `ComputedEdgeCases` | `fixed_all` | `NestedComputedReplaceFresh` | **PASS** | 228 / 109 |
 | `ComputedEdgeCases` | `fixed_all` | `DeleteRefreshesComputed` | **PASS** | 228 / 109 |
@@ -140,76 +141,84 @@ FAIL means the invariant is violated, which for bug-tracking invariants is the e
 | `ElementBinding` | `main_a2af28f` | `NoStaleBranchPaints` | **PASS** | 11 / 11 |
 | `ElementBinding` | `fixed_pr108` | `SingleInitialPaint` | **PASS** | 11 / 11 |
 | `ElementBinding` | `fixed_pr108` | `NoStaleBranchPaints` | **PASS** | 11 / 11 |
-| `StoreCore` | `main` | `TypeOK` | **PASS** | 56865 / 20617 |
-| `StoreCore` | `main` | `NoNotifyAfterUnsub` | **PASS** | 56865 / 20617 |
-| `StoreCore` | `main` | `CleanFlagsWhenIdle` | **PASS** | 56865 / 20617 |
-| `StoreCore` | `main` | `NoSpuriousEmptyBatchNotify` | **FAIL** | 1818 / 1239 |
-| `StoreCore` | `main` | `NoNotifyOnThrowingBatch` | **FAIL** | 1983 / 1365 |
-| `StoreCore` | `main` | `NoNotifyInsideBatch` | **FAIL** | 1803 / 1249 |
-| `StoreCore` | `main` | `LatestStateWhenIdle` | **PASS** | 56865 / 20617 |
-| `StoreCore` | `main` | `EventuallyBatchCompletes` | **PASS** | 56865 / 20617 |
+| `StoreCore` | `main` | `TypeOK` | **PASS** | 56937 / 20653 |
+| `StoreCore` | `main` | `NoNotifyAfterUnsub` | **PASS** | 56937 / 20653 |
+| `StoreCore` | `main` | `CleanFlagsWhenIdle` | **PASS** | 56937 / 20653 |
+| `StoreCore` | `main` | `NoSpuriousEmptyBatchNotify` | **FAIL** | 1856 / 1253 |
+| `StoreCore` | `main` | `NoNotifyOnThrowingBatch` | **FAIL** | 1954 / 1342 |
+| `StoreCore` | `main` | `NoNotifyInsideBatch` | **PASS** | 56937 / 20653 |
+| `StoreCore` | `main` | `LatestStateWhenIdle` | **PASS** | 56937 / 20653 |
+| `StoreCore` | `main` | `EventuallyBatchCompletes` | **PASS** | 56937 / 20653 |
 | `ComputedCore` | `main` | `TypeOK` | **PASS** | 2311 / 930 |
 | `ComputedCore` | `main` | `C1FreshOutsideBatch` | **PASS** | 2311 / 930 |
 | `ComputedCore` | `main` | `C2FreshOutsideBatch` | **PASS** | 2311 / 930 |
 | `ComputedCore` | `main` | `C1FreshMidBatch` | **PASS** | 2311 / 930 |
 | `ComputedCore` | `main` | `BatchSnapshotFresh` | **PASS** | 2311 / 930 |
-| `MultiStoreBatch` | `main` | `TypeOK` | **PASS** | 399 / 199 |
-| `MultiStoreBatch` | `main` | `NoStuckQuietFlag` | **FAIL** | 301 / 164 |
-| `MultiStoreBatch` | `main` | `AllStoresNotifiedWhenIdle` | **FAIL** | 399 / 199 |
+| `MultiStoreBatch` | `main` | `TypeOK` | **PASS** | 325 / 139 |
+| `MultiStoreBatch` | `main` | `NoStuckQuietFlag` | **PASS** | 325 / 139 |
+| `MultiStoreBatch` | `main` | `AllStoresNotifiedWhenIdle` | **PASS** | 325 / 139 |
 | `NestedAndNotify` | `main` | `TypeOK` | **PASS** | 632 / 285 |
 | `NestedAndNotify` | `main` | `WholeStoreNotifiedOnNestedWrite` | **PASS** | 632 / 285 |
 | `NestedAndNotify` | `main` | `BatchCoalescesToSingleNotify` | **PASS** | 632 / 285 |
 | `NestedAndNotify` | `main` | `SetStateNotifiesAfterNestedWrite` | **PASS** | 632 / 285 |
 | `NestedAndNotify` | `main` | `AtMostOneNotifyPerWrite` | **PASS** | 632 / 285 |
-| `DynamicDeps` | `main` | `TypeOK` | **PASS** | 253 / 76 |
-| `DynamicDeps` | `main` | `ConditionalDepNotifiesAfterBranchFlip` | **PASS** | 253 / 76 |
-| `DynamicDeps` | `main` | `NewKeyNotifiesSubscriber` | **FAIL** | 103 / 48 |
-| `DynamicDeps` | `main` | `NoLeakedTrackingAfterThrow` | **PASS** | 253 / 76 |
+| `DynamicDeps` | `main` | `TypeOK` | **PASS** | 229 / 64 |
+| `DynamicDeps` | `main` | `ConditionalDepNotifiesAfterBranchFlip` | **PASS** | 229 / 64 |
+| `DynamicDeps` | `main` | `NewKeyNotifiesSubscriber` | **PASS** | 229 / 64 |
+| `DynamicDeps` | `main` | `NoLeakedTrackingAfterThrow` | **PASS** | 229 / 64 |
 | `ComputedEdgeCases` | `main` | `TypeOK` | **PASS** | 228 / 109 |
 | `ComputedEdgeCases` | `main` | `ArrayLengthComputedFresh` | **PASS** | 228 / 109 |
 | `ComputedEdgeCases` | `main` | `NestedComputedReplaceFresh` | **PASS** | 228 / 109 |
 | `ComputedEdgeCases` | `main` | `DeleteRefreshesComputed` | **PASS** | 228 / 109 |
+| `StoreCore` | `main_97921d84` | `TypeOK` | **PASS** | 56507 / 20260 |
+| `StoreCore` | `main_97921d84` | `NoNotifyInsideBatch` | **FAIL** | 1537 / 1043 |
+| `StoreCore` | `main_97921d84` | `NoSpuriousEmptyBatchNotify` | **FAIL** | 1847 / 1256 |
+| `MultiStoreBatch` | `main_97921d84` | `TypeOK` | **PASS** | 399 / 199 |
+| `MultiStoreBatch` | `main_97921d84` | `NoStuckQuietFlag` | **FAIL** | 386 / 196 |
+| `MultiStoreBatch` | `main_97921d84` | `AllStoresNotifiedWhenIdle` | **FAIL** | 398 / 199 |
+| `DynamicDeps` | `main_97921d84` | `TypeOK` | **PASS** | 253 / 76 |
+| `DynamicDeps` | `main_97921d84` | `NewKeyNotifiesSubscriber` | **FAIL** | 91 / 45 |
 | `StoreCore` | `main_40597ec` | `TypeOK` | **PASS** | 56507 / 20260 |
 | `StoreCore` | `main_40597ec` | `NoNotifyAfterUnsub` | **PASS** | 56507 / 20260 |
 | `StoreCore` | `main_40597ec` | `CleanFlagsWhenIdle` | **PASS** | 56507 / 20260 |
-| `StoreCore` | `main_40597ec` | `NoSpuriousEmptyBatchNotify` | **FAIL** | 1482 / 1002 |
-| `StoreCore` | `main_40597ec` | `NoNotifyOnThrowingBatch` | **FAIL** | 1479 / 1009 |
-| `StoreCore` | `main_40597ec` | `NoNotifyInsideBatch` | **FAIL** | 1632 / 1105 |
+| `StoreCore` | `main_40597ec` | `NoSpuriousEmptyBatchNotify` | **FAIL** | 1713 / 1184 |
+| `StoreCore` | `main_40597ec` | `NoNotifyOnThrowingBatch` | **FAIL** | 1708 / 1185 |
+| `StoreCore` | `main_40597ec` | `NoNotifyInsideBatch` | **FAIL** | 1820 / 1236 |
 | `StoreCore` | `main_40597ec` | `LatestStateWhenIdle` | **PASS** | 56507 / 20260 |
 | `StoreCore` | `main_40597ec` | `EventuallyBatchCompletes` | **PASS** | 56507 / 20260 |
 | `MultiStoreBatch` | `main_40597ec` | `TypeOK` | **PASS** | 549 / 261 |
-| `MultiStoreBatch` | `main_40597ec` | `NoStuckQuietFlag` | **FAIL** | 432 / 225 |
+| `MultiStoreBatch` | `main_40597ec` | `NoStuckQuietFlag` | **FAIL** | 404 / 208 |
 | `MultiStoreBatch` | `main_40597ec` | `AllStoresNotifiedWhenIdle` | **FAIL** | 548 / 261 |
 | `ComputedEdgeCases` | `main_f4c60f9` | `TypeOK` | **PASS** | 243 / 124 |
-| `ComputedEdgeCases` | `main_f4c60f9` | `ArrayLengthComputedFresh` | **FAIL** | 73 / 61 |
-| `ComputedEdgeCases` | `main_f4c60f9` | `NestedComputedReplaceFresh` | **FAIL** | 25 / 24 |
+| `ComputedEdgeCases` | `main_f4c60f9` | `ArrayLengthComputedFresh` | **FAIL** | 73 / 59 |
+| `ComputedEdgeCases` | `main_f4c60f9` | `NestedComputedReplaceFresh` | **FAIL** | 24 / 23 |
 | `ComputedEdgeCases` | `main_f4c60f9` | `DeleteRefreshesComputed` | **PASS** | 243 / 124 |
 | `ElementBinding` | `main` | `TypeOK` | **PASS** | 11 / 11 |
 | `ElementBinding` | `main` | `SingleInitialPaint` | **PASS** | 11 / 11 |
 | `ElementBinding` | `main` | `NoStaleBranchPaints` | **PASS** | 11 / 11 |
 | `HistoryCore` | `main` | `TypeOK` | **PASS** | 626317 / 325058 |
 | `HistoryCore` | `main` | `StateMatchesCurrentEntry` | **PASS** | 626317 / 325058 |
-| `HistoryCore` | `main` | `ComputedMatchesHistoryPosition` | **FAIL** | 428 / 359 |
+| `HistoryCore` | `main` | `ComputedMatchesHistoryPosition` | **FAIL** | 616 / 450 |
 | `HistoryCore` | `main` | `RecordingConsistent` | **PASS** | 626317 / 325058 |
 | `HistoryCore` | `main` | `ThrottleCoalescesWrites` | **PASS** | 626317 / 325058 |
 | `HistoryCore` | `main_fc01b76f` | `TypeOK` | **PASS** | 692691 / 363989 |
-| `HistoryCore` | `main_fc01b76f` | `StateMatchesCurrentEntry` | **FAIL** | 743 / 510 |
-| `HistoryCore` | `main_fc01b76f` | `ComputedMatchesHistoryPosition` | **FAIL** | 466 / 337 |
-| `HistoryCore` | `main_fc01b76f` | `RecordingConsistent` | **FAIL** | 1124 / 810 |
+| `HistoryCore` | `main_fc01b76f` | `StateMatchesCurrentEntry` | **FAIL** | 741 / 530 |
+| `HistoryCore` | `main_fc01b76f` | `ComputedMatchesHistoryPosition` | **FAIL** | 420 / 308 |
+| `HistoryCore` | `main_fc01b76f` | `RecordingConsistent` | **FAIL** | 1165 / 799 |
 | `HistoryCore` | `main_fc01b76f` | `ThrottleCoalescesWrites` | **PASS** | 692691 / 363989 |
 | `HistoryCore` | `main_40597ec` | `TypeOK` | **PASS** | 2447072 / 1730303 |
-| `HistoryCore` | `main_40597ec` | `StateMatchesCurrentEntry` | **FAIL** | 1137 / 1057 |
-| `HistoryCore` | `main_40597ec` | `ComputedMatchesHistoryPosition` | **FAIL** | 377 / 362 |
-| `HistoryCore` | `main_40597ec` | `RecordingConsistent` | **FAIL** | 877 / 822 |
+| `HistoryCore` | `main_40597ec` | `StateMatchesCurrentEntry` | **FAIL** | 816 / 748 |
+| `HistoryCore` | `main_40597ec` | `ComputedMatchesHistoryPosition` | **FAIL** | 343 / 326 |
+| `HistoryCore` | `main_40597ec` | `RecordingConsistent` | **FAIL** | 1630 / 1517 |
 | `HistoryCore` | `main_40597ec` | `ThrottleCoalescesWrites` | **PASS** | 2447072 / 1730303 |
 | `HistoryCore` | `main_throttle100` | `TypeOK` | **PASS** | 339029 / 134392 |
 | `HistoryCore` | `main_throttle100` | `StateMatchesCurrentEntry` | **PASS** | 339029 / 134392 |
-| `HistoryCore` | `main_throttle100` | `ComputedMatchesHistoryPosition` | **FAIL** | 2556 / 1392 |
+| `HistoryCore` | `main_throttle100` | `ComputedMatchesHistoryPosition` | **FAIL** | 3577 / 1971 |
 | `HistoryCore` | `main_throttle100` | `RecordingConsistent` | **PASS** | 339029 / 134392 |
 | `HistoryCore` | `main_throttle100` | `ThrottleCoalescesWrites` | **PASS** | 339029 / 134392 |
 | `HistoryCore` | `main_25abae0f_throttle100` | `TypeOK` | **PASS** | 922340 / 457401 |
-| `HistoryCore` | `main_25abae0f_throttle100` | `StateMatchesCurrentEntry` | **FAIL** | 556 / 403 |
-| `HistoryCore` | `main_25abae0f_throttle100` | `ComputedMatchesHistoryPosition` | **FAIL** | 408 / 318 |
+| `HistoryCore` | `main_25abae0f_throttle100` | `StateMatchesCurrentEntry` | **FAIL** | 1012 / 751 |
+| `HistoryCore` | `main_25abae0f_throttle100` | `ComputedMatchesHistoryPosition` | **FAIL** | 444 / 329 |
 | `HistoryCore` | `main_25abae0f_throttle100` | `RecordingConsistent` | **PASS** | 922340 / 457401 |
 | `HistoryCore` | `main_25abae0f_throttle100` | `ThrottleCoalescesWrites` | **FAIL** | 2 / 2 |
 | `HistoryCore` | `main_inactive` | `TypeOK` | **PASS** | 43450 / 16818 |
@@ -237,26 +246,41 @@ FAIL means the invariant is violated, which for bug-tracking invariants is the e
 
 | File | SHA-256 |
 |---|---|
-| `tla/StoreCore.tla` | `aff4edc3f9bf04b6fad6a59ae36b24f446f75bbd496ebd2ebb9eb2662b9f1000` |
+| `tla/StoreCore.tla` | `08218faa49d4f04f9ca5cec4ad17fdf6060d0a760b881541d043f978ea68b0c7` |
 | `tla/StoreCore.cfg` | `b2d9eaa71bceb3f29d6d2c5b8aa618832b120f4f835d94af479029e98ecf64ae` |
-| `tla/ComputedCore.tla` | `a261bf1e50479946827bbb692cb01ca4df9b6b7435e4095a3b390a0ed7b4abef` |
+| `tla/ComputedCore.tla` | `17f56bdf7f97fb77d36b51c088b2c5ace57164ce2e935c542380ad2b6e81e9c7` |
 | `tla/ComputedCore.cfg` | `c88502604682bbd06abfb5bf9a65b92795052c5a69506d32d67805ec6755de55` |
-| `tla/MultiStoreBatch.tla` | `886f0064f3584d5b54d98c47aaa162a30ad475dba7c27dc5b02ea7f8068c22ab` |
+| `tla/MultiStoreBatch.tla` | `f913e157af840b5be0e25a8b0af98065387ee4c901a664744bd7a851f75d3614` |
 | `tla/MultiStoreBatch.cfg` | `6df4cdfba4b6b31d1fae429e8fdb62fb1f31da0358a9e944d4a6345403f0a7e2` |
-| `tla/NestedAndNotify.tla` | `c77aa18b8215394a81974bf5d03e518efbf156f85edd356baad76b2c6e18c5bf` |
+| `tla/NestedAndNotify.tla` | `d0375e2d38d927fa10bbca8eb6dc03f034d01ef42d93b40e2b27466b057c806e` |
 | `tla/NestedAndNotify.cfg` | `5494416e7602eaf08655bde43864bf2efa2a47956dbbd0f03474bfb1e0956990` |
-| `tla/DynamicDeps.tla` | `0f453068206b33cfe36965191e7c709cdc559e5c9ad69631e4374f8dc40f0978` |
+| `tla/DynamicDeps.tla` | `b4b632a57233cf12afef29c986a433e8499f0240253983b6edbdeb392c1daa5d` |
 | `tla/DynamicDeps.cfg` | `43758d4f03713425f32a475595d0605253a822a1e5be603abed50209221dbb3c` |
-| `tla/ComputedEdgeCases.tla` | `89df763cc9403a137e77334e98bc51b7df6ebe6d4d180d43aad6eca91e8b275c` |
+| `tla/ComputedEdgeCases.tla` | `b1183494aeffea22eab7daff4843b96984178e091e3787ebf5c3e583bde20c79` |
 | `tla/ComputedEdgeCases.cfg` | `ea2435899a5870e6311d2f3ea55a5e271d7c64891279d21b654e6e8198bde5d1` |
-| `tla/ElementBinding.tla` | `609209c3e41ec845ead9a48ab0d1636b1f10e6f7a006a89743b00d5937f097a5` |
+| `tla/ElementBinding.tla` | `b90d66a5916ec832ba0d44c83767e1bf81c4f5abf2c32f48f3f096ade34dcad6` |
 | `tla/ElementBinding.cfg` | `ea2435899a5870e6311d2f3ea55a5e271d7c64891279d21b654e6e8198bde5d1` |
 | `tla/StoreCoreTrace.tla` | `858b9e9559da9c544a856eb6d3bf288cabb08c0c56fd28d0772154535c79fcfe` |
 | `tla/ComputedCoreTrace.tla` | `2cd0f491f81c8ee0dea83ac717f93e1fc5d3878692af41c7d10c6daba775cf7e` |
 | `tla/MultiStoreBatchTrace.tla` | `417b0dd6491e95d6663227206f85e4b9f0341c6b752079d8d50caff0f103f25c` |
-| `tla/HistoryCore.tla` | `9766d1aeafdda10628d60c09560c502795d71fe49da953abb837949ecbc5906a` |
+| `tla/HistoryCore.tla` | `aa58114bfa088c0eb2f356e00cc103bdce161962af2f4c8868dcf285967fbbe1` |
 | `tla/HistoryCore.cfg` | `51e4b37d6f96679758b5cbcddae5b011140a5a4d8c38fe8873e634756a961e0a` |
 | `tla/HistoryCoreTrace.tla` | `1488bc8e253e18101b4255bbff0969566a1da67fd9409a58dec395b5cbab33ba` |
+
+## Checker Results at 6cd65753a (`jods@4.9.1`)
+
+- **TLC (`checkers/run-all.mjs`):** 152 checks (102 pass, 50 expected counterexamples). In mode `main`, `MultiStoreBatch.NoStuckQuietFlag`, `MultiStoreBatch.AllStoresNotifiedWhenIdle`, `StoreCore.NoNotifyInsideBatch`, and `DynamicDeps.NewKeyNotifiesSubscriber` now PASS; historical mode `main_97921d84` preserves all four pre-fix counterexamples.
+- **Trace validation (`checkers/trace-validator.mjs`):** 36/36 traces admitted (158 JS transitions), 0 diverged, 0 vacuous. `M3` (nested cross-store batch) and `S7` (`setState` inside batch) validate the fixed `4.9.1` behaviour.
+- **Property-based tests (`checkers/property-tests.mjs`):** 24/27 passed, 3 failed (200 runs each, seeds `20261219..20261248`). `PBT-4` (CE-8) and `PBT-6` (CE-1) now pass; 5 new properties (`PBT-H11` `undo()`/`redo()`, `PBT-13` store-in-store #444, `PBT-14` global subscriber #499, `PBT-15` `batch()` cleanup #528, `PBT-H12` `Date`/`Map`/`Set` undo #494) all pass 200/200. Only open-bug properties `PBT-3` (CE-6 global sub), `PBT-H3` (HIST-2..7), and `PBT-H4` (HIST-6) still fail.
+- **Core bug reproductions (`checkers/repro-bugs.mjs`):** 2/18 reproduced (down from 5/18 at `97921d84`): `CE-6` (partial: global subscriber only) and `CE-7` (documented behavior, not a bug). `CE-1`, `CE-8`, and `BUG-95-2` no longer reproduce.
+- **History reproductions (`checkers/repro-history.mjs`):** 6/13 reproduced (+2 controls, down from 7/13 at `97921d84`): `HIST-2`..`HIST-7` still reproduce; `HIST-11` no longer reproduces.
+- **Protocol models (`formal/protocols/`):** Separate replay-checked suite covering `jods/sync` (`SyncPeers`, `SyncList`), `jods/persist` / `jods/persist/local` (`PersistTabs`, `PersistVersions`, `PersistSync`), and `LazyCore`. Replayed against `6cd65753a`: all 6 replay checkers, JS reproductions, `every-order`, `random-tabs` (3600 programs), and `random-stream` (3000 runs) pass.
+
+## Changes from 97921d84 to 6cd65753a (`jods@4.9.1`)
+
+- Fixed on `main` since `3.4.0`: `CE-1` (`e3965a5f`, `19e47849`), `BUG-95-2` (PR #314 / `26285272`), `CE-8` (PR #323 / `f2956b61`), and `HIST-11` (PR #323 / `f2956b61`).
+- Added `formal/protocols/` in PRs #295, #361, #406, #437, #512 for `jods/sync` and `jods/persist` multi-tab/multi-peer protocols.
+- Added `4.6.0`-`4.9.1` features and fixes including `undo()`/`redo()` (#424/#455), typing undo coalescing (#473/#476), store-in-store (#444), sync server fanout (#448), core/element/html size & perf refactor (#459), global subscriber retention (#499), `jods/persist/local` concurrent list merge (#501) and Back-button persistence (#522), and `batch()` queue cleanup (#528).
 
 ## Checker Results at 97921d84 (`jods@3.4.0`)
 
