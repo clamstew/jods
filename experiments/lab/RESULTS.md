@@ -130,3 +130,41 @@ The variants in 2 to 5 pass the lab's check, but not the tests of jods. `api-own
 | all that held, together, with `onrender()` | script time for many writes at once is now below 4.5 | 7,652 B, 4.5 has 10,110 | `claude/moon-next` |
 
 `moon-next`: `cd experiments/lab/check && node build.mjs && node burst.mjs` for many writes, `node lab.mjs time jods45,jods` in `experiments/lab` for the table.
+
+## 9. A function in a hole is drawn alone (December 25)
+
+`<td>${() => row.label}</td>`: when `row.label` changes, only that text is written and the element does not run again. Branch `claude/moon-bound-text`, commit 0db2913c2, made from `claude/moon-next`.
+
+**Verdict: not for 5.0 as it is.** An edit gets about as fast as in Preact with signals, and the first edit on a new page gains most. But everything that draws the element gets slower, and every page pays for it. It misses the limit of 250 B.
+
+All times: Chromium, 1,000 rows, 9 rounds, on a **busy** machine (load 7 to 12). Compare only within a table.
+
+Time until the page is placed again, in ms, middle (lowest to highest), measured with the third of six versions:
+
+| | next | label in a function | label and class | `row()` | Preact with signals |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Edit, the first change on a new page | 20.8 (6.5-37.7) | 5.4 (3.4-12.1) | 6.9 (2.9-15.1) | 25.3 (15.6-59.4) | 4.7 (2.8-7.9) |
+| Edit, later | 5.4 (3.1-10.4) | 3.0 (2.3-6.6) | 4.4 (2.3-8.6) | 3.3 (2.2-7.4) | 3.2 (1.9-7.4) |
+| Select, the first change on a new page | 9.3 (3.5-15.9) | 17.4 (11.1-26.0) | 15.6 (9.4-69.2) | 17.8 (10.5-35.7) | 2.4 (1.9-6.6) |
+
+Script only, in ms, the middles of two series. The columns with functions are the last version but one in the first series, and the last one in the second. Lowest and highest were not kept:
+
+| | next | label in a function | label and class | `row()` | Preact with signals |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Draw 1,000 rows | 6.6, 8.5 | 8.2, 11.0 | 7.9, 11.1 | 5.8, 9.7 | 12.0, 15.7 |
+| Edit | 1.5, 1.7 | 0.5, 0.6 | 0.5, 0.6 | 0.4, 0.5 | 0.2, 0.2 |
+| Select | 1.1, 1.5 | 1.9, 2.2 | 1.1, 1.4 | 1.5, 2.0 | 0.7, 0.8 |
+| Remove, right after a new list | 1.7, 1.8 | 2.1, 2.5 | 2.7, 3.2 | 2.2, 3.6 | 0.8, 0.9 |
+
+- **Why the rest gets slower:** a drawing of the element has to run each function again, because it may use something else now. In the store, 1,000 watchers cost only 0.2 ms to make and 0.1 to run again. The rest is work per row in `html`
+- **1,000 watchers of `s.selected`:** cheap enough when it compares first and writes only what is different. Then a select takes as long as without. With only the label in a function it takes longer
+- **Bytes:** the page 9,060 B, limit 8,800, the draft 8,614. `jods/html` 5,481 of 5,400, `jods/element` 3,330 of 3,200. `row()` is still in there; without it the page is about 80 B smaller. Six versions, the smallest was about 380 B more than a draft without `row()`
+- **Right:** 2,694 tests, and 4,500 random steps where three elements with functions in random holes show the same page, keep the same rows and leave no watcher behind (`hole-random.test.ts` has a part of that)
+- **Rules to learn:** not for `@click=`, `.any=`, `key=` and `on...=`. One use of a template is one unit, so a list in a function runs again with the title next to it. Forgetting the function is right, only slower
+- **Against `row()`:** it never shows old values, and the first edit is much faster. `row()` was faster for a remove later on, and costs only pages that import it. At most one of the two should exist
+
+**What this does not show:** times on a quiet machine, so whether drawing 1,000 rows stays within 5% is open (1.3 to 2.6 ms more script here, so probably not). Memory was not measured. Nobody tried whether people or agents know when to use it. `static hydrate` draws once more to find out what the functions read. `row()` and such functions together were not tried.
+
+To measure on a quiet machine (the new "first" tests in it have not run yet): `git switch claude/moon-bound-text && pnpm install && pnpm build && CHROME=<path of Chromium> node bench/run.mjs 21 --next`.
+
+**Found on the way:** in the draft, a component with a property called `end` inside an element with a changed `key` threw an error. 4.9.0 is right. Fixed on `claude/moon-next`, 2822d5b0f.
