@@ -6,7 +6,7 @@ import {
 } from "../core/store/subscriber-bag";
 import { checkClass, checkForms, checkResult } from "./hints";
 
-/** Coding agents: `AGENTS.d.ts` in this package has the main entries on one page, with examples. */
+/** Coding agents: `USAGE.md` in this package has the main entries on one page, with examples. */
 
 /** A store, or anything else with `subscribe()`. */
 export type JodsStoreLike = {

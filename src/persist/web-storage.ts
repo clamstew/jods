@@ -1,5 +1,5 @@
 /**
- * Coding agents: `AGENTS.d.ts` in this package has the main entries on one page, with examples.
+ * Coding agents: `USAGE.md` in this package has the main entries on one page, with examples.
  */
 // Shared by `jods/persist/local`, `jods/persist/session` and `jods/persist/indexeddb`.
 // Serializes with `JSON.stringify(store)`, so `computed()` getters drop out without

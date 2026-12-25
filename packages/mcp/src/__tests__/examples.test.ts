@@ -1,7 +1,5 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { SUBPATHS } from "../constants.js";
-import { agentPage } from "../page.js";
 import { EXAMPLE_TOPICS, getJodsExample } from "../examples.js";
 
 // run-examples.test.ts checks that the code works.
@@ -35,20 +33,6 @@ describe("get_jods_example", () => {
       expect(text).toContain(point);
     }
     for (const [, topic] of text.matchAll(/\(topic (\w+)\)/g)) expect(EXAMPLE_TOPICS).toContain(topic);
-  });
-
-  it("makes the page for agents from the first answer", () => {
-    const page = agentPage();
-    expect(page).toContain(getJodsExample().code);
-    // The package it ships in has the new names, and types for `e`. No number to keep up to date.
-    expect(page).not.toMatch(/\.back\(|\.forward\(|canBack|canForward|e: any|jods@?\s?\d/);
-    for (const subpath of SUBPATHS) expect(page).toContain(subpath);
-    // Every session pays for it: about 1,000 tokens.
-    expect(page.length).toBeLessThan(4400);
-    expect(
-      readFileSync("../../USAGE.md", "utf8"),
-      "run: pnpm build && node scripts/write-page.mjs"
-    ).toBe(page);
   });
 
   it.each(SUBPATHS)("has an example for %s that imports it", (subpath) => {

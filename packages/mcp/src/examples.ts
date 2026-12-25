@@ -69,7 +69,6 @@ TodoApp.define("todo-app");
       '@submit does not reload the page: no preventDefault(). Other buttons in a form need type="button".',
       'Edit form with Save: <form @submit=${e => { todo.text = e.target.elements.text.value; e.target.reset(); }}> with <input name="text" value=${todo.text}>. Not .value= here: each render would put the saved text back. In a <textarea>: .defaultValue=. As a component in its own html, or key does nothing: <main>${html`<todo-edit key=${todo.id} .todo=${todo}></todo-edit>`}</main>. No copied draft.',
       "Props: static props = { todo: null as any }, render({ todo }: typeof TodoRow.props), and <todo-row .todo=${todo}>.",
-      // Without this server, that page has no other topics: page.ts leaves this note out.
       'Short forms. A part without its own state can be a function: const badge = user => html`<b>${user.name}</b>`, used as ${badge(user)}. Only if it is there: ${user.note && html`...`}, but count > 0 && ... for a number, because 0 shows. A form with several fields: Object.assign with FormData (topic edit). Several pages: one object with a view for each (topic pages). More: get_jods_example with a topic.',
     ],
   },

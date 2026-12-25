@@ -1,71 +1,80 @@
-# jods for coding agents
+# jods on one page
 
-A small app with a form, a list, saved state and undo. In JavaScript, leave out the types.
+For coding agents: a whole app, short forms, what happens at runtime. No need to read `dist`.
 
 ```ts
 import { computed, store } from "jods";
 import { JodsElement } from "jods/element";
 import { history } from "jods/history";
-import { html } from "jods/html";
+import { html, render } from "jods/html";
 import { persist } from "jods/persist/local";
 
-type Todo = { id: number; text: string; done: boolean };
-
-const todos = store({
-  items: [] as Todo[],
-  left: computed((): number => todos.items.filter(t => !t.done).length),
+type Note = { id: number; text: string; done: boolean };
+const notes = store({
+  list: [] as Note[], // an empty list needs its type
+  open: computed((): number => notes.list.filter(n => !n.done).length),
 });
-persist(todos, "todos", { validate: data => Array.isArray(data.items) });
-const todosHistory = history(todos); // after persist()
-
-// What someone is typing: its own store, so it is not saved and makes no undo steps.
-const form = store({ text: "" });
+persist(notes, "notes", { validate: data => Array.isArray(data.list) });
+const steps = history(notes); // after persist()
+const form = store({ text: "" }); // its own store: not saved, no undo steps
 
 function add() {
-  const text = form.text.trim();
-  if (!text) return;
-  todos.items.push({ id: Date.now(), text, done: false });
+  notes.list.push({ id: Date.now(), text: form.text, done: false }); // change it directly, no copies
   form.text = "";
 }
+// A part without its own state is a function
+const row = (note: Note) => html`<li key=${note.id}>
+  <input type="checkbox" .checked=${note.done} @change=${() => note.done = !note.done} /> ${note.text}
+  <button @click=${() => notes.list = notes.list.filter(n => n.id !== note.id)}>Remove</button>
+</li>`;
 
-class TodoApp extends JodsElement {
+class NotesApp extends JodsElement {
   render() {
     return html`
       <form @submit=${add}>
-        <label>New todo <input .value=${form.text} @input=${e => form.text = e.target.value} /></label>
-        <button>Add</button>
+        <input .value=${form.text} @input=${e => form.text = e.target.value} />
+        <button ?disabled=${!form.text}>Add</button>
       </form>
-      <ul>
-        ${todos.items.map(
-          todo => html`<li key=${todo.id}>
-            <label>
-              <input type="checkbox" .checked=${todo.done} @change=${() => todo.done = !todo.done} />
-              ${todo.text}
-            </label>
-            <button @click=${() => todos.items = todos.items.filter(t => t.id !== todo.id)}>Remove</button>
-          </li>`
-        )}
-      </ul>
-      <p>${todos.left} left</p>
-      <button ?disabled=${!todosHistory.canUndo} @click=${todosHistory.undo}>Undo</button>
-      <button ?disabled=${!todosHistory.canRedo} @click=${todosHistory.redo}>Redo</button>
+      <ul>${notes.list.map(row)}</ul>
+      ${notes.open > 0 && html`<p>${notes.open} open</p>`}
+      <button ?disabled=${!steps.canUndo} @click=${steps.undo}>Undo</button>
     `;
   }
 }
-TodoApp.define("todo-app");
+NotesApp.define("notes-app"); // <notes-app></notes-app>
 ```
 
-- These import paths are exact. A component is a class with render(), registered after it with .define(). In the page: <todo-app></todo-app>.
-- render() runs again when a store value it read changes: once per event, right after your handler. Focus and typed text stay. There is no shadow root, so the page's CSS applies.
-- Change the store directly: todos.items.push(x), todo.done = true. No copies with map() or {...}. Removing with filter() is fine.
-- computed: read todos.left, without () or .value.
-- persist(store, key) loads at once and saves by itself, undone changes too. When validate returns false, the start values stay. Open tabs follow each other too, so do not add sync for that. What belongs to one tab goes in another store.
-- Undo is .undo(), redo is .redo(). history() comes after persist(), or Undo removes what was loaded. One step per write (from another tab too), 49 back at most, gone after a reload. Several writes as one: batch(todos, () => { ... }) from jods/batch.
-- html: @event, .property (inputs, textarea, objects), ?attribute (on or off), attribute=${value}, key=${id} on a row's first element. Text is escaped. null and false show nothing. Return one template, never a bare list.
-- @submit does not reload the page: no preventDefault(). Other buttons in a form need type="button".
-- Edit form with Save: <form @submit=${e => { todo.text = e.target.elements.text.value; e.target.reset(); }}> with <input name="text" value=${todo.text}>. Not .value= here: each render would put the saved text back. In a <textarea>: .defaultValue=. As a component in its own html, or key does nothing: <main>${html`<todo-edit key=${todo.id} .todo=${todo}></todo-edit>`}</main>. No copied draft.
-- Props: static props = { todo: null as any }, render({ todo }: typeof TodoRow.props), and <todo-row .todo=${todo}>.
-- Selected item: keep its id, s.selectedId = row.id, and find it with computed(). Not s.selected = row: one object in two places gets out of step.
-- Other entries, with their types in `dist`: jods/h, jods/list, jods/persist, jods/persist/adapters, jods/persist/session, jods/persist/indexeddb, jods/sync, jods/stream, jods/batch, jods/i18n, jods/react, jods/preact, jods/react-router, jods/remix, jods/zod.
-- Without a bundler: https://jods.run/tutorials/quickstart#no-build-html-note. Guides: https://jods.run
-- A question, or something does not work: https://jods.run/faq.md
+More:
+
+```ts
+// Props, and a form with Save. FormData: all is text, a checkbox that is off is missing
+class NoteForm extends JodsElement {
+  static props = { note: null as Note | null };
+  render({ note }: typeof NoteForm.props) {
+    return html`<form @submit=${e => Object.assign(note!, Object.fromEntries(new FormData(e.target)))}>
+      <input name="text" value=${note!.text} /> <button>Save</button>
+    </form>`;
+  }
+}
+NoteForm.define("note-form"); // <note-form key=${note.id} .note=${note}></note-form>
+// Pages, without an element. "?? home": unknown address
+const nav = store({ page: location.hash });
+addEventListener("hashchange", () => nav.page = location.hash);
+const home = () => html`<notes-app></notes-app>`;
+const pages: Record<string, typeof home> = { "#help": () => html`<h1>Help</h1>` };
+nav.subscribe(() => render(document.querySelector("#app")!, (pages[nav.page] ?? home)()));
+```
+
+- **Store:** the next line sees a change. `notes.open` is a value, but a `computed()` outside of a store is called: `total().rows`. `total.rows` is undefined.
+- `const stop = notes.subscribe(...)` runs now, then after each write to a key it read, before your next line. Not for the same value. `batch(notes, () => { ... })` from `jods/batch` makes several writes one.
+- Selected row: keep its id. One object in two places gets out of step.
+- **Element:** render() runs again when a key it read changed: once, after your handler. Read keys, not `json(notes)`. Then `onrender()`, for `focus()`. Focus, caret and typed text stay, also when rows with a `key` move.
+- `onconnect()`, `ondisconnect()`. Listeners with `{ signal: this.signal }` end by themselves.
+- Do not call a method `remove`, `focus`, `click`, `title`, `hidden`, `id`, `update`, `root` or `signal`. jods calls `remove()` itself.
+- The page's CSS applies. With `static shadow = true` it stays out: repeat `* { box-sizing: border-box }` in `static styles`.
+- **html:** `null`, `false` and `""` show nothing, `0` shows: `n > 0 && ...`. Text is escaped.
+- Each render sets `.value` again, so keep what is typed in a store.
+- `@submit` does not reload the page. Other buttons there: `type="button"`.
+- **persist:** loads before it returns, saves by itself, follows other tabs. Damaged data goes to `notes.backup`, the first values stay. A failed save calls `onError`, nothing is thrown.
+- **history:** `undo()`, `redo()`, `canUndo`, `canRedo`. A step is one write, one `batch()`, or typing in one field until a pause of a second.
+- React, Preact, sync and more: one type file each, as `dist/react.d.ts`. Questions: https://jods.run/faq.md

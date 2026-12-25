@@ -1,41 +1,50 @@
-// What AGENTS.d.ts, the page for coding agents in the package, says must be true.
+// What USAGE.md, the page for coding agents in the package, says must be true.
 import { readFileSync } from "node:fs";
 import ts from "typescript";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { computed, store } from "..";
+import { computed, onUpdate, store } from "..";
 import { batch } from "../batch";
 import { JodsElement } from "../element";
 import { history } from "../history";
-import { html } from "../html";
+import { html, render } from "../html";
 import { persist } from "../persist/local";
 
-const page = readFileSync("AGENTS.d.ts", "utf8");
+const page = readFileSync("USAGE.md", "utf8");
 const pkg = JSON.parse(readFileSync("package.json", "utf8"));
-const code = [...page.matchAll(/```ts\n(.*?)```/gs)].flatMap(([, block]) =>
-  block.split("\n").map(line => line.slice(3))
+const blocks = [...page.matchAll(/```ts\n(.*?)```/gs)].map(
+  ([, block]) => block,
 );
-const imports = code.filter(line => line.startsWith("import "));
-const rest = code.filter(line => !line.startsWith("import "));
-const wait = (ms = 0) => new Promise(done => setTimeout(done, ms));
+const code = blocks.join("\n");
+const wait = (ms = 0) => new Promise((done) => setTimeout(done, ms));
 
-describe("AGENTS.d.ts", () => {
+describe("USAGE.md", () => {
   beforeEach(() => localStorage.clear());
 
   it("is in the package, short, and named where agents look first", () => {
-    expect(pkg.files).toContain("AGENTS.d.ts");
-    expect(pkg["//"]).toContain("AGENTS.d.ts");
-    expect(page.length).toBeLessThan(4400);
-    for (const entry of ["index", "element/index", "html/index", "history/index", "batch/index", "persist/local"])
-      expect(readFileSync(`src/${entry}.ts`, "utf8").slice(0, 300), entry).toContain("AGENTS.d.ts");
+    expect(pkg.files).toContain("USAGE.md");
+    expect(pkg["//"]).toContain("USAGE.md");
+    // It replaces two pages of this length. A new line takes the place of an old one.
+    expect(page.length).toBeLessThan(4290);
+    for (const entry of [
+      "index",
+      "element/index",
+      "html/index",
+      "history/index",
+      "batch/index",
+      "persist/local",
+    ])
+      expect(
+        readFileSync(`src/${entry}.ts`, "utf8").slice(0, 300),
+        entry,
+      ).toContain("USAGE.md");
   });
 
   it("has examples that type-check", () => {
     const file = "src/__agents-page__.ts";
-    const text = `${imports.join("\n").replace(/"jods(\/?)/g, (_, slash) => (slash ? '"./' : '"./index'))}
-type Note = { id: number; text: string; pinned: boolean };
-declare const first: Note;
-${rest.join("\n")}`;
-    expect(imports).toHaveLength(6);
+    const text = code.replace(/"jods(\/?)/g, (_, slash) =>
+      slash ? '"./' : '"./index',
+    );
+    expect(blocks).toHaveLength(2);
     const options: ts.CompilerOptions = {
       strict: true,
       noEmit: true,
@@ -48,56 +57,120 @@ ${rest.join("\n")}`;
     };
     const host = ts.createCompilerHost(options);
     const { getSourceFile, fileExists } = host;
-    host.fileExists = name => name.endsWith(file) || fileExists(name);
+    host.fileExists = (name) => name.endsWith(file) || fileExists(name);
     host.getSourceFile = (name, ...more) =>
-      name.endsWith(file) ? ts.createSourceFile(name, text, ts.ScriptTarget.ESNext) : getSourceFile(name, ...more);
+      name.endsWith(file)
+        ? ts.createSourceFile(name, text, ts.ScriptTarget.ESNext)
+        : getSourceFile(name, ...more);
     const program = ts.createProgram([file], options, host);
-    const errors = ts.getPreEmitDiagnostics(program, program.getSourceFile(file));
-    expect(errors.map(error => ts.flattenDiagnosticMessageText(error.messageText, "\n")), text).toEqual([]);
+    const errors = ts.getPreEmitDiagnostics(
+      program,
+      program.getSourceFile(file),
+    );
+    expect(
+      errors.map((error) =>
+        ts.flattenDiagnosticMessageText(error.messageText, "\n"),
+      ),
+      text,
+    ).toEqual([]);
   }, 60_000);
 
   it("has examples that run", async () => {
+    const warn = vi.spyOn(console, "warn");
     let stopSaving = () => {};
-    const save = (...args: Parameters<typeof persist>) => (stopSaving = persist(...args));
-    const names = { batch, computed, history, html, JodsElement, persist: save, store };
-    const { outputText } = ts.transpileModule(rest.join("\n"), {
-      compilerOptions: { target: ts.ScriptTarget.ESNext, module: ts.ModuleKind.ESNext },
-    });
-    const first = { id: 2, text: "First", pinned: true };
-    const log = vi.spyOn(console, "log").mockImplementation(() => {});
-    const { notes, notesHistory, stop } = new Function(
+    const save = (...args: Parameters<typeof persist>) =>
+      (stopSaving = persist(...args));
+    const names = {
+      computed,
+      history,
+      html,
+      JodsElement,
+      persist: save,
+      render,
+      store,
+    };
+    const { outputText } = ts.transpileModule(
+      code.replace(/^import .*$/gm, ""),
+      {
+        compilerOptions: {
+          target: ts.ScriptTarget.ESNext,
+          module: ts.ModuleKind.ESNext,
+        },
+      },
+    );
+    document.body.innerHTML = '<div id="app"></div>';
+    const app = document.querySelector("#app")!;
+    const { notes, steps, form, nav } = new Function(
       ...Object.keys(names),
-      "first",
-      `${outputText}; return { notes, notesHistory, stop };`
-    )(...Object.values(names), first);
-    const lengths = log.mock.calls.flat().filter(value => typeof value === "number");
-    log.mockRestore();
-    stop();
-    expect(lengths).toEqual([1, 1]); // at once, and after the batch
-    expect([notes.list.length, notes.list[0].text, notes.pinned]).toEqual([1, "First", 1]);
+      `${outputText}; return { notes, steps, form, nav };`,
+    )(...Object.values(names));
 
-    const card = document.createElement("note-card") as any;
-    card.note = notes.list[0];
-    document.body.append(card);
-    const input = card.querySelector("input")!;
-    expect(input.value).toBe("First");
-    input.value = "Typed";
-    input.dispatchEvent(new Event("input"));
-    expect(notes.list[0].text).toBe("Typed");
-    card.remove();
+    // The app: type, add, tick, remove, undo
+    const field = () => app.querySelector<HTMLInputElement>("form input")!;
+    const button = (text: string) =>
+      Array.from(app.querySelectorAll("button")).find(
+        (b) => b.textContent === text,
+      )!;
+    expect(button("Add").disabled).toBe(true);
+    field().value = "Hi";
+    field().dispatchEvent(new Event("input"));
+    await wait();
+    expect(button("Add").disabled).toBe(false);
+    app
+      .querySelector("form")!
+      .dispatchEvent(new Event("submit", { cancelable: true }));
+    await wait();
+    expect([notes.list.length, notes.open, form.text, field().value]).toEqual([
+      1,
+      1,
+      "",
+      "",
+    ]);
+    expect(app.querySelector("li")!.textContent).toContain("Hi");
+    expect(app.querySelector("p")!.textContent).toBe("1 open");
+    const tick = app.querySelector<HTMLInputElement>("li input")!;
+    tick.checked = true;
+    tick.dispatchEvent(new Event("change"));
+    await wait();
+    expect([notes.open, app.querySelector("p")]).toEqual([0, null]);
+    button("Remove").click();
+    await wait();
+    expect(app.querySelector("li")).toBe(null);
+    button("Undo").click();
+    await wait();
+    expect(app.querySelector("li")!.textContent).toContain("Hi");
     stopSaving();
-    expect(localStorage.getItem("notes")).toContain('"Typed"');
+    expect(localStorage.getItem("notes")).toContain('"Hi"');
 
-    notesHistory.undo();
-    notesHistory.undo();
-    expect([notes.list[0].text, notes.pinned, notesHistory.canUndo]).toEqual(["Hi", 0, false]);
-    notesHistory.destroy();
+    // The form with Save
+    const edit = document.createElement("note-form") as any;
+    edit.note = notes.list[0];
+    document.body.append(edit);
+    await wait();
+    const input = edit.querySelector("input");
+    expect(input.value).toBe("Hi");
+    input.value = "Saved";
+    edit
+      .querySelector("form")
+      .dispatchEvent(new Event("submit", { cancelable: true }));
+    expect(notes.list[0].text).toBe("Saved");
+
+    // The pages
+    nav.page = "#help";
+    expect(app.textContent).toBe("Help");
+    nav.page = "#nobody-knows";
+    expect(app.querySelector("notes-app")).not.toBe(null);
+    steps.destroy();
+    document.body.innerHTML = "";
+    expect(warn).not.toHaveBeenCalled(); // jods itself has nothing to say about the code
+    warn.mockRestore();
   });
 
   it("names methods that an element has already", () => {
     for (const name of ["remove", "focus", "click", "title", "hidden", "id"])
       expect(name in HTMLElement.prototype, name).toBe(true);
-    for (const name of ["update", "root", "signal"]) expect(name in JodsElement.prototype, name).toBe(true);
+    for (const name of ["update", "root", "signal"])
+      expect(name in JodsElement.prototype, name).toBe(true);
   });
 
   it("runs a method called remove() when it takes the element out of the page", async () => {
@@ -124,21 +197,94 @@ ${rest.join("\n")}`;
     el.remove();
   });
 
-  it("store: a change is there on the next line, and subscribe() runs at once", () => {
+  it("store: a change is there on the next line, and a computed() outside of a store is called", () => {
     const notes = store({ list: [{ id: 1 }, { id: 2 }] });
-    let calls = 0;
-    notes.subscribe(() => calls++);
-    expect(calls).toBe(1);
     notes.list.push(notes.list[0]);
     notes.list = notes.list.filter((_, i) => i > 0);
     expect(JSON.stringify(notes.list)).toBe('[{"id":2},{"id":1}]');
+    const total = computed(() => ({ rows: notes.list.length }));
+    expect([(total as any).rows, total().rows]).toEqual([undefined, 2]);
+  });
+
+  it.each([
+    ["subscribe", (s: any, fn: () => void) => s.subscribe(fn)],
+    ["onUpdate", onUpdate],
+  ] as const)(
+    "%s() runs now, and before the next line after each write to something it read",
+    (_, follow) => {
+      const s = store({ a: 1, b: 1, c: 1 });
+      const seen: number[] = [];
+      const stop = follow(s as any, () => seen.push(s.a + s.b));
+      expect(seen).toEqual([2]);
+      s.a = 2;
+      expect(seen).toEqual([2, 3]);
+      s.a = 2;
+      s.c = 2;
+      expect(seen).toEqual([2, 3]);
+      s.a = 3;
+      s.b = 3;
+      expect(seen).toEqual([2, 3, 4, 6]);
+      batch(s, () => {
+        s.a = 4;
+        s.b = 4;
+      });
+      expect(seen).toEqual([2, 3, 4, 6, 8]);
+      stop();
+      s.a = 5;
+      expect(seen).toHaveLength(5);
+    },
+  );
+
+  it("html: null, false and an empty text show nothing, 0 shows", () => {
+    const box = document.createElement("div");
+    render(box, html`[${null}${undefined}${false}${""}${0}]`);
+    expect(box.textContent).toBe("[0]");
+  });
+
+  it("element: focus, caret and typed text stay when a row with a key moves", async () => {
+    const s = store({
+      list: [1, 2, 3].map((id) => ({ id, text: `Row ${id}` })),
+    });
+    class PageMoves extends JodsElement {
+      render() {
+        return html`${s.list.map(
+          (row) =>
+            html`<input
+              key=${row.id}
+              .value=${row.text}
+              @input=${(e) => (row.text = e.target.value)}
+            />`,
+        )}`;
+      }
+    }
+    PageMoves.define("page-moves");
+    const el = document.createElement("page-moves");
+    document.body.append(el);
+    const input = el.querySelectorAll("input")[2];
+    input.focus();
+    input.setRangeText("AB", 0, 0, "end");
+    input.dispatchEvent(new Event("input"));
+    s.list = [...s.list].reverse();
+    await wait();
+    expect(Array.from(el.querySelectorAll("input"), (i) => i.value)).toEqual([
+      "ABRow 3",
+      "Row 2",
+      "Row 1",
+    ]);
+    expect([
+      document.activeElement === input,
+      el.querySelector("input") === input,
+      input.selectionStart,
+    ]).toEqual([true, true, 2]);
+    el.remove();
   });
 
   it("render: after the handler, not inside it", async () => {
     const note = store({ text: "a" });
     class PageNote extends JodsElement {
       render() {
-        return html`<input .value=${note.text} /><p>${note.text}</p>`;
+        return html`<input .value=${note.text} />
+          <p>${note.text}</p>`;
       }
     }
     PageNote.define("page-note");
@@ -179,9 +325,11 @@ ${rest.join("\n")}`;
     };
     try {
       const notes = store({ list: [0] });
-      const stop = persist(notes, "full", { debounceMs: 0 });
+      const onError = vi.fn();
+      const stop = persist(notes, "full", { debounceMs: 0, onError });
       notes.list.push(1);
       expect(notes.list).toEqual([0, 1]);
+      expect(onError).toHaveBeenCalled();
       stop();
     } finally {
       Storage.prototype.setItem = setItem;

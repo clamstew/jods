@@ -7,7 +7,6 @@ import { createServer } from "./server.js";
 export { createServer } from "./server.js";
 export { getJodsApi } from "./api.js";
 export { getJodsExample } from "./examples.js";
-export { agentPage } from "./page.js";
 export { recommendJodsPattern } from "./pattern.js";
 export { planJodsSetup } from "./setup.js";
 export { checkJodsUsage } from "./check.js";

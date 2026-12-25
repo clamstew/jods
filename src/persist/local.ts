@@ -1,5 +1,5 @@
 /**
- * Coding agents: `AGENTS.d.ts` in this package has the main entries on one page, with examples.
+ * Coding agents: `USAGE.md` in this package has the main entries on one page, with examples.
  */
 // Open tabs share a key. A save keeps what another tab changed and this tab did not,
 // and puts it into the store: top-level keys, keys of nested objects, places in a list.
