@@ -10,7 +10,7 @@ import {
   setCurrentSubscriber,
 } from "./signal";
 import { deliver, type SubscriptionContext } from "./subscription";
-import { getRawValue, writeKey } from "./traps/helpers";
+import { getRawValue, holdAll, writeKey } from "./traps/helpers";
 import { bumpStoreGen, STORE_QUIET } from "./store-meta";
 import { debug } from "../../utils/debug";
 
@@ -106,7 +106,7 @@ export const setState_impl = <T extends StoreState>(
   const currentState = getState_impl<T>(signals);
   pb.value = { ...currentState };
   const keys = [...changedKeys];
-  deliver(sc, currentState, prevState, (deps) => keys.some((key) => deps.has(key)), held);
+  deliver(sc, currentState, prevState, (deps) => keys.some((key) => deps.has(key)), holdAll(sc, held));
   return { changedKeys, prevState, currentState };
 };
 

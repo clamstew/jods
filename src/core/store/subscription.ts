@@ -34,6 +34,8 @@ export interface SubscriptionContext<T extends StoreState> {
   signals: Map<string, Signal<any>>;
   ck: Set<string>; // ck: definedComputedKeys
   ks?: Signal<any>; // ks: keysSignal, written when a root key comes or goes
+  al?: Set<() => void>; // al: allReaders, trackers of other stores that read all of this one
+  ta?: (sc: SubscriptionContext<any>) => void; // ta: trackAll, for json(), which would pay for the import
   proxy: T & Store<T>;
   /** The proxy that a nested object has already. Set by createProxyHandler(). */
   seenProxy?: (value: object, key: string) => any;

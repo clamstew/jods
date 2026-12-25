@@ -24,7 +24,7 @@ Look in the console: in development, jods [names some mistakes](./api-reference#
 Either you changed something that is not the store, or `render()` does not read the store:
 
 - **A value in a variable outside `render()`** never changes. Read `app.count` inside `render()` or `computed()`.
-- **A copy:** `json(store)`, `[...store.items]` and `store.items.filter(...)` return new lists. Change `store.items` itself, and do not read `json(store)` in `render()`: the page does not follow it.
+- **A copy:** `json(store)`, `[...store.items]` and `store.items.filter(...)` return new lists. Change `store.items` itself.
 - **The object you put in:** after `store.items.push(item)`, change `store.items.at(-1).done`, not `item.done`.
 - **A list in `static props`:** if it is from a store, change it, `card.items.push(x)`. With `card.items = next`, only the child shows the new list, and the parent keeps the old one. To replace it for both, pass its owner, `.cart=${cart}`, and write `cart.items = next`. If the list is not from a store, assign a new one.
 - **One object in two places,** as after `list.selected = list.rows[0]`: a change through one can be missed by what reads the other. [Keep the id](#selected-item).
@@ -171,7 +171,7 @@ After `list.selected = list.rows[0]`, one object is in two places. An element fo
 
 ### How do I run code when something changes, and stop it again? {#on-change}
 
-`const stop = onUpdate(app, () => document.title = app.title)`. It runs once now, and again when something it read in `app` has changed. It does not follow other stores that it reads. Call `stop()` to end it. To send changes to a server, skip the first run, or each page load sends a request: `app.subscribe(send, { skipInitialCall: true })`. [More](./api-reference#onupdate)
+`const stop = onUpdate(app, () => document.title = app.title)`. It runs once now, and again when something it read in `app` has changed. Of another store, it follows `other.key`, but not `json(other)`: read that through a `computed(() => json(other))`, or call `onUpdate()` for both stores. Then do not write to `other` in it, or it never ends. Call `stop()` to end it. To send changes to a server, skip the first run, or each page load sends a request: `app.subscribe(send, { skipInitialCall: true })`. [More](./api-reference#onupdate)
 
 ### How do I make several changes count as one? {#batch}
 

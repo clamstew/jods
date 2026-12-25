@@ -104,7 +104,7 @@ const chatHistory = history(chat, { throttleMs: 300 });
 
 ## No llames a `json(store)` en `render()`
 
-`json()` devuelve una instantánea simple. El componente no se entera de los cambios posteriores dentro de ella y puede quedar desactualizado. Lee el store directamente, o pon la llamada a `json()` en un `computed()`:
+`json()` lee el store completo. Entonces cada cambio vuelve a renderizar el componente, también los de valores que no muestra. Lee el store directamente, o pon la llamada a `json()` en un `computed()`:
 
 ```js
 store.total = computed(() =>

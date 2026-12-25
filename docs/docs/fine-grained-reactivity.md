@@ -69,7 +69,7 @@ Lists of keys count too. `Object.keys(app.user)`, `"age" in app.user` and readin
 - **The object stays the same.** After `app.items.push(1)`, `app.items` is still the same array. To notice such a change, read a value such as `app.items.length`.
 - **Read before you wait.** What a callback reads later, for example after `await` or in a timer, is not noted.
 - **One error does not stop the others.** If a callback throws, all the others still run, and then the line that made the change gets the error.
-- **Do not call `json(store)` in `render()`.** The component would miss later changes. [What to do instead](./guides/performance-best-practices).
+- **Do not call `json(store)` in `render()`.** Every change of the store would render the component again. [What to do instead](./guides/performance-best-practices).
 
 ## Stop listening
 

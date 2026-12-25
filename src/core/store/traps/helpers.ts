@@ -76,6 +76,43 @@ export function trackKeys(sc: SubscriptionContext<any>): void { // sc: subscript
   if (sub) observe((sc.ks ||= createSignal<any>(0, sc)), sub); // ks: keysSignal
 }
 
+/**
+ * The running reader depends on everything in this store: json() or getState().
+ * Not a subscriber of another store, before 5.0: one that saves both stores and
+ * then writes to this one would never end. It follows all of its own store.
+ */
+export function trackAll(
+  sc: SubscriptionContext<any> // sc: subscriptionContext
+): void {
+  const sub: any = getCurrentSubscriber();
+  if (!sub) return;
+  sub.__g = 1; // __g: global dependency flag
+  if (sub.k === sc) return; // k: subscriptionContext
+  if (!sub._j) trackKeys(sc); // a computed(). _j: jods store tracker
+  else if (sc.cbMap.has(sub)) {
+    // The bag of an element that declares this store: it maps to itself.
+    sub.rec = 1; // rec: recorded own-store dependency
+    sc.globals.add(sub);
+  } else if (sub.w && !sub.k) { // w: in render()
+    // An element that does not declare this store.
+    const readers = (sc.al ||= new Set()); // al: allReaders
+    readers.add(sub);
+    (sub._fx ||= new Set()).add(readers); // _fx: foreign subscription sets
+  }
+}
+
+/** Add those who read all of this store from another one to `held`, or to the batch. */
+export function holdAll(
+  sc: SubscriptionContext<any>, // sc: subscriptionContext
+  held?: Set<() => void> // held: other readers, from holdReaders()
+): Set<() => void> | undefined {
+  if (sc.al?.size) { // al: allReaders
+    const to = sc.bq?.p || (held ||= new Set()); // bq: batchQueues; p: readers and trackers
+    sc.al.forEach((reader) => to.add(reader));
+  }
+  return held;
+}
+
 /** Tell readers of a key list that a key was added or removed. */
 export function bumpKeys(keys?: Signal<any>): void {
   keys?.[1]({}); // never equal to the last value
@@ -129,6 +166,7 @@ export function announce(
   key: string,
   held?: Set<() => void> // held: other readers, from holdReaders()
 ): void {
+  held = holdAll(sc, held);
   // A batch also leaves STORE_GEN to its single flush (#90).
   // bq: batchQueues; u: undo, set while this store is batching.
   if (sc.bq?.u) return queueStoreTrackersForKey(sc, key);
