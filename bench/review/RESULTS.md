@@ -37,10 +37,11 @@ Against React the test hangs on **one bug**. With 46 found instead of 47, jods w
 
 ## What it does not show
 
-- **That the lead over Preact in tokens comes from less code.** The apps differ by about 300 tokens of code, the reviews by about 4,600 input tokens. Each round sends everything so far again, so one more look into a file costs more than the whole difference in code. Four of the 20 Preact reviews took six rounds and used about 42,000 tokens each. With four rounds, the reviews need 24,600 (jods), 25,100 (Preact) and 25,700 (React). Without one of the Preact apps (`preact-orders-2`) the lead is 9%, not 15%
+- **That the lead in tokens comes from less code.** Most of it comes from extra requests. A review needs three requests to the model, and each one sends everything so far again. All 20 jods reviews took three. Five Preact reviews and one React review took a fourth, for one more look into a file or a list of files, and used about 42,000 and 43,000 tokens. Among the reviews with three requests, jods needs 3% fewer input tokens than Preact and 3% fewer than React (each task counted the same). Three of the five Preact ones are from one app, so whether the fourth request has to do with the library cannot be told
+- **A saving in output tokens.** It changes with the task. "orders": the same as Preact, 11% fewer than React. "timers": 7% fewer than Preact, 2% more than React
 - **Differences in found bugs.** The bugs were too easy: four of the six were found in every review of every version. Everything hangs on `sent-twice` and `next-paused`
-- **Why React is behind.** Three of its six misses are `sent-twice`, all in "orders". One model and four apps cannot tell whether that is React or these apps
-- **"packing",** where jods saves the most code. It was left out because no app with jods passed all tests there
+- **Why React is behind.** Three of its six misses are `sent-twice`, all in "orders", and three are `next-paused`, all in one app. Two of the `sent-twice` misses are in `react-orders-2`. There a comment of the builder says that the fields are disabled while sending, which may have hidden the bug. No other app has such a comment. 47 against 42 of 48 is also possible by chance (p = 0.11, even when all reviews count as independent)
+- **"packing",** where jods saves the most code. It was left out because no app with jods passed all tests there (0 of 3, Preact 3, React 2). The plan only says that this is bad for jods. It is also good for jods: its weakest task is not in the test, where each of its three apps failed a test
 - **Bugs that jods makes impossible** by saving and undo of its own. They were left out, because each bug had to be possible in all versions
 - People, large apps, reviews of a change, stronger or other models
 
@@ -83,9 +84,18 @@ The reviewers also found real bugs that nobody planted and that the hidden tests
 - **No review was discarded or started again.** All 60 gave an answer, none looked outside of its folder
 - One try-out before, as planned, with an app that is not in the test. It worked, and no script was changed after it before the reviews ran
 - **One script was changed after the results were known:** `summary` printed "held" and did not check for "may be chance", as the README asks for. Now it does. This made the verdict weaker, not stronger. The numbers are the same
-- The paragraph about rounds, and the numbers without one app, were looked at after the results. They explain, they do not decide
+- The numbers about requests and about single tasks were looked at after the results. They explain, they do not decide
+- **Checked by a second agent after the results:** the plan was pushed at 02:38 UTC, the first review started at 02:41. The numbers of all 60 reviews are the same as in the transcripts. In all 9 reviews with a missed bug, the text really does not mention it, so the judge took nothing away. The judge was not fully blind: pieces of code such as `state.timers` or `?disabled` were still in some reviews
 - Every review, each point and each verdict is in [runs.json](./runs.json)
 
 ## If somebody goes on
 
-A better test needs harder bugs, so that about half are found, more than two apps for each task, and "packing". Whoever does it should write a new plan first and not add runs to this one.
+A better test needs harder bugs, so that about half are found, many more apps, "packing", and changes to an app (a diff) instead of whole apps, because that is what people review. The number of apps matters more than the number of reviews for each app. A rough simulation, with guessed differences between apps and bugs, and three or four bugs in each app of which half are found:
+
+| Apps for each version | Reviews for each app | Reviews in all, three versions | 15 points are seen | 10 points are seen |
+| ---: | ---: | ---: | ---: | ---: |
+| 4 (as here) | 4 | 48 | 37% | 26% |
+| 16 | 4 | 192 | 84% | 56% |
+| 30 | 3 | 270 | 96% | 73% |
+
+Input tokens are a poor measure for small apps: most of them are the same in every review, whatever the code. Whoever does it should write a new plan first and not add runs to this one.
