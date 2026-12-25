@@ -173,7 +173,7 @@ export function buildPublicApiRootContent(): string {
     "JodsElement.render() auto-tracks jods store reads. Explicit store / stores remain supported.",
     "JodsElement.render() may return a Node or Node[] (for example h(...)). The element mounts that value into this.root. undefined keeps an imperative paint. null / false clear children.",
     "Prefer MyEl.define(tag) after the class body (zero ordering footgun). static { this.define(tag); } also works below static props and static shadow; development warns if reversed. Both return the subclass constructor (no-op if already registered).",
-    "Optional static hydrate = true keeps existing Light DOM or open Declarative Shadow DOM until the first update. Pair open DSD with static shadow = true; development warns if an open shadowRoot exists without it.",
+    "Optional static hydrate = true adopts matching Light DOM or open Declarative Shadow DOM on connect, attaches html @event handlers, and patches those nodes in place. A structure mismatch falls back to a fresh render. Pair open DSD with static shadow = true; development warns if an open shadowRoot exists without it.",
     `Optional keyed lists: import reconcileList from jods/list (adds ${formatSize(adds["jods/list"])} gzip). Keep markup order above; add jods/list only when rows need stable DOM identity.`,
     "jods/history history() makes one step of what someone types into a field. It accepts throttleMs to coalesce rapid mutations into one trailing entry per window. canUndo, canRedo, currentIndex, and entries are reactive (JodsElement.render, computed, onUpdate).",
     "JodsElement supports plain-object static props for parent-to-child fields and observed attributes.",

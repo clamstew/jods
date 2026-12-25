@@ -513,7 +513,8 @@ class CartCount extends JodsElement {
 CartCount.define("cart-count");
 `,
     notes: [
-      "Keeps the server's HTML until the first change, then replaces it. Until then, @event handlers in the template do nothing; after it, focus is lost.",
+      "Adopts matching server HTML on connect, attaches @event handlers, and patches those nodes in place so focus stays.",
+      "If the server HTML does not match the template, jods replaces it so the controls still work.",
       "Is the HTML already right? Leave this off, and change the existing elements in render().",
       'With <template shadowrootmode="open">, add static shadow = true.',
     ],
