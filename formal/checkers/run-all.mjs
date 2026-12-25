@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-const COMMIT = "6cd65753af95eee1eff18648b6a2286ed634f6b3";
+const COMMIT = "9ebb87513679ca3db7c1401221b523697d392171";
 import { FORMAL_ROOT as ROOT, TLA_DIR, resolveTla2toolsJar, resolveJava, resultsFile } from "./paths.mjs";
 const JAR = resolveTla2toolsJar();
 const JAVA = resolveJava();

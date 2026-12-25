@@ -1,10 +1,10 @@
 # Jods Core Formal Verification Coverage Map
 
 - **Repository:** `clamstew/jods` (`main`)
-- **Pinned Commit SHA:** `6cd65753af95eee1eff18648b6a2286ed634f6b3` (`97921d84`, `jods@3.4.0`, Release PR #256 on 2026-12-21; previous pin `cdc267c0`). Previous baselines `cdc267c0`, `81a06e9c`, `2f11d16d`, `fc01b76f`, `a8e0affb`, `7ba791bd`, `25abae0f`, `35876335`, `a2af28f`, `40597ec`, `f4c60f9` and `e857da1` (`main_e857da1` mode) retained for audit.
-- **TLC mode `main`:** models `97921d84` (`jods@3.4.0`) behaviour, including PR #206 synchronous `isTimeTraveling` reset in `HistoryCore`, PR #199 top-level `computed()` subscriber snapshots, PR #198 nested/array history recording, PR #170 `jods/batch` split and `src/` folder cleanup, PR #116 `throttleMs` coalescing in `HistoryCore`, per-store batch scoping (PR #97), and the batch dependency filter; model outcomes quoted below as `main` are outcomes for that mode. Historical modes `main_fc01b76f` (`HistoryCore` pre-#206 10 ms window), `main_25abae0f` (`HistoryCore` pre-#116), and `main_40597ec` (`StoreCore`, `MultiStoreBatch`, `HistoryCore`) keep earlier behaviours.
-- **Line numbers:** every `file:lines` reference in this document is for `97921d84` (refreshed after `jods@3.4.0` changes in `src/history/core.ts`, `src/element/index.ts`, `src/core/store/{state,subscription,traps/delete,traps/helpers}.ts`, and `src/diff/index.ts`), remapped from `cdc267c0`.
-- **Source inventory:** independent coverage inventory of `clamstew/jods` @ `f4c60f9`, with line numbers remapped to `97921d84` (125 items; 80 in reactive core across `src/core`, `src/batch`, `src/computed`, `src/diff`, `src/json`, `src/life-cycle`)
+- **Pinned Commit SHA:** `9ebb87513679ca3db7c1401221b523697d392171` (`9ebb87513`, `jods@4.10.0`, Release PR #539 on 2026-12-25; previous pin `6cd65753a`). Previous baselines `6cd65753a`, `97921d84`, `cdc267c0`, `81a06e9c`, `2f11d16d`, `fc01b76f`, `a8e0affb`, `7ba791bd`, `25abae0f`, `35876335`, `a2af28f`, `40597ec`, `f4c60f9` and `e857da1` (`main_e857da1` mode) retained for audit.
+- **TLC mode `main`:** models `9ebb87513` (`jods@4.10.0`) behaviour (including CE-1, CE-8, BUG-95-2, and HIST-11 fixes from 4.x, plus PR #206 synchronous `isTimeTraveling` reset in `HistoryCore`, PR #199 top-level `computed()` subscriber snapshots, PR #198 nested/array history recording, PR #170 `jods/batch` split and `src/` folder cleanup, PR #116 `throttleMs` coalescing in `HistoryCore`, per-store batch scoping (PR #97), and the batch dependency filter); model outcomes quoted below as `main` are outcomes for that mode. Historical modes `main_fc01b76f` (`HistoryCore` pre-#206 10 ms window), `main_25abae0f` (`HistoryCore` pre-#116), and `main_40597ec` (`StoreCore`, `MultiStoreBatch`, `HistoryCore`) keep earlier behaviours.
+- **Line numbers:** every `file:lines` reference in this document is for `9ebb87513` (`jods@4.10.0`, refreshed from `6cd65753a`, including `src/element/index.ts` lines updated for PR #537).
+- **Source inventory:** independent coverage inventory of `clamstew/jods` @ `f4c60f9`, with line numbers remapped to `9ebb87513` (125 items; 80 in reactive core across `src/core`, `src/batch`, `src/computed`, `src/diff`, `src/json`, `src/life-cycle`)
 
 ## Spec kinds
 
@@ -12,7 +12,7 @@
 
 ## Summary
 
-All line numbers in this document refer to `clamstew/jods` @ `6cd65753af95eee1eff18648b6a2286ed634f6b3`. Counts below equal the row counts of the tables that follow and of `coverage.json`.
+All line numbers in this document refer to `clamstew/jods` @ `9ebb87513679ca3db7c1401221b523697d392171`. Counts below equal the row counts of the tables that follow and of `coverage.json`.
 
 | Scope | Covered | Partly covered | Not covered | Total |
 |---|---:|---:|---:|---:|
@@ -24,7 +24,7 @@ All line numbers in this document refer to `clamstew/jods` @ `6cd65753af95eee1ef
 | **Total inventory** | **39** | **13** | **73** | **125** |
 | PR #107 behaviors (`PR107-P1`..`PR107-P17`, tracked separately, not part of the 125 inventory items) | 0 | 10 | 7 | 17 |
 
-## HistoryCore action -> source mapping (line numbers @ 6cd65753a; TLC mode main = 6cd65753a behaviour)
+## HistoryCore action -> source mapping (line numbers @ 9ebb87513; TLC mode main = 9ebb87513 behaviour)
 
 | TLA+ action | Source file & lines | Function(s) | Inventory IDs | Notes |
 |---|---|---|---|---|
@@ -60,7 +60,7 @@ All line numbers in this document refer to `clamstew/jods` @ `6cd65753af95eee1ef
 - `ThrottleCoalescesWrites` is vacuous whenever `ThrottleMs = 0` (its antecedent is false), including the default cfg. It is meaningful in `main_throttle100`, where it **PASS**es on `main` @ `a8e0affb` (PR #116 / #147 implemented coalescing), and still **FAIL**s in historical `main_25abae0f_throttle100` (pre-#116 `HIST-8`). It is weak: it allows up to 2 entries and says nothing about writes after a `Tick`.
 - `fixed` mode is a proposed design, not an implemented PR; it still shows the 10 ms lock bug because the proposed fixes did not address it.
 
-## Modeled Actions & Interleavings -> Source Code Mapping (line numbers @ 6cd65753a; TLC mode main = 6cd65753a behaviour)
+## Modeled Actions & Interleavings -> Source Code Mapping (line numbers @ 9ebb87513; TLC mode main = 9ebb87513 behaviour)
 
 | TLA+ Model | Action / Transition | Source File & Lines | Function(s) | Inventory IDs |
 |---|---|---|---|---|
@@ -80,7 +80,7 @@ All line numbers in this document refer to `clamstew/jods` @ `6cd65753af95eee1ef
 | `ComputedCore.tla` | `BeginBatch` / `CommitBatch` | `src/batch/index.ts:94-128, 225-264`, `src/core/computed-value.ts:1-56`, `src/core/store/signal.ts:51-57, 125-139` | `flushOuterBatchNotifications`, `markAllComputedDirty`, `flushDeferredSignalNotifications` | CORE-008, 009, 058, 065, 071, PR107-P9 |
 | `MultiStoreBatch.tla` | `StartBatch` / `WriteStore` / `EndBatch` | `src/core/batch-hook.ts:18-20, 27-33`, `src/batch/index.ts:162-219`, `src/core/store/traps/set.ts:1-49`, `src/core/store/subscription.ts:446-450` | global `batchStack`, `isBatchActive`, `batch`, `queueStoreTrackersForKey` | CORE-004, 007, 008, 036, 037, 055, 058..061, PR107-P8 |
 
-### Property notes for TLC mode `main` (models `main` @ `6cd65753a`; the historical comparison mode `main_f4c60f9` is `ComputedEdgeCases` only)
+### Property notes for TLC mode `main` (models `main` @ `9ebb87513`; the historical comparison mode `main_f4c60f9` is `ComputedEdgeCases` only)
 
 - `StoreCore.LatestStateWhenIdle`: the earlier failure on `main` came from the re-entrant abstraction (a key-tracking subscriber that reverted its own key was not re-notified in the model, while JS re-notifies it through the `__rq` follow-up, `[0,1,0]`). The model now re-notifies such subscribers, notifies the other eligible subscribers of the triggering write, and treats a `skipInitialCall` subscriber as not yet called. A global subscriber is not re-notified by its own re-entrant write in JS; the specification variable `selfReentered` records that case until the subscriber is notified again. With these changes the invariant passes on `main`.
 - `ComputedCore.BatchSnapshotFresh`: previously compared the batch-commit snapshot with `x` after later writes, so it failed on `main` for `BeginBatch -> CommitBatch -> WriteX`. It now compares against `snapX`, the value of `x` at commit time, and passes on `main`. It still fails on `main_e857da1` (CE-3/CE-4 era staleness).
@@ -172,7 +172,7 @@ All line numbers in this document refer to `clamstew/jods` @ `6cd65753af95eee1ef
 | CORE-079 | dev checks | `src/core/store/serializable.ts:1-161` | `checkStoreStateSerializable / walk` | **not covered** | - | Dev-only checkStoreStateSerializable. |
 | CORE-080 | test hooks | `src/utils/core/store.test-hook-harness.ts:70-95` | `activeTestHooks` | **not covered** | - | Dev-only activeTestHooks harness. |
 
-## History inventory items (line numbers @ 6cd65753a; TLC mode main = 6cd65753a behaviour)
+## History inventory items (line numbers @ 9ebb87513; TLC mode main = 9ebb87513 behaviour)
 
 | ID | Source (`file:lines`) | Status | Notes |
 |---|---|---|---|
@@ -185,7 +185,7 @@ All line numbers in this document refer to `clamstew/jods` @ `6cd65753af95eee1ef
 | HIST-087 | `src/history/test-adapter.ts:1-185` | **not covered** | Test-only adapter. |
 | HIST-088 | `src/history/types.ts:1-25` | **partly covered** | throttleMs (#116 / #147) coalescing, navigation/clear flush, and destroy cancel modeled on main @ `cdc267c0`. |
 
-## PR #107 behaviors (line numbers @ 6cd65753a; TLC mode main = 6cd65753a behaviour)
+## PR #107 behaviors (line numbers @ 9ebb87513; TLC mode main = 9ebb87513 behaviour)
 
 Behaviors added or changed by PR #107. Status is honest: `partial` means some model touches the surrounding behavior; `uncovered` means no model covers it.
 
@@ -207,7 +207,7 @@ Behaviors added or changed by PR #107. Status is honest: `partial` means some mo
 | PR107-P14 | setState flushes __pc in finally; getState marks __g | `src/core/store/traps/get.ts:1-88`: setState (75-98, flush 96), getState (58-69, __g at 65) | **uncovered** | Not modelled. |
 | PR107-P15 | Nested delete split into deep vs depth-1 paths; nested quiet/batch path queues trackers; nested notify no longer returns early when active.size === 0 | `src/core/store/proxy.ts:262-281`: nested deleteProperty (263-282), notifyRootKeySubscribers (54-80, queue at 74) | **uncovered** | Nested proxies not modelled. |
 | PR107-P16 | Batch flush no longer skips busy subscribers | `src/batch/index.ts:94-128`: flushOuterBatchNotifications (66-100) | **uncovered** | Not modelled. |
-| PR107-P17 | element connectedCallback paints inside subscribe (no first-flag) | `src/element/index.ts:292-422`: connectedCallback (292-351), _paint (366-422); subscriber-bag.ts (32-41, 43-65) | **partial** | Since PR #108 (merged in 9cd55ec), connectedCallback collects the connect-time subscriptions in a subscriber bag and calls _paint() once after subscribing. ElementBinding is a regression sketch: on mode main it now records one initial paint and no stale branch paints. |
+| PR107-P17 | element connectedCallback paints inside subscribe (no first-flag) | `src/element/index.ts:338-500`: connectedCallback (292-351), _paint (366-422); subscriber-bag.ts (32-41, 43-65) | **partial** | Since PR #108 (merged in 9cd55ec), connectedCallback collects the connect-time subscriptions in a subscriber bag and calls _paint() once after subscribing. ElementBinding is a regression sketch: on mode main it now records one initial paint and no stale branch paints. |
 
 ## Source Behavior NOT Yet Modeled in TLA+
 
@@ -222,7 +222,7 @@ The following `src/core` behaviors are explicitly out of scope for this first ve
 
 ---
 
-## Model Permutations -> Source Code (line numbers @ 6cd65753a; TLC mode main = 6cd65753a behaviour)
+## Model Permutations -> Source Code (line numbers @ 9ebb87513; TLC mode main = 9ebb87513 behaviour)
 
 Outcomes are stated for TLC mode `main` (which models `main` @ fc01b76f) and, where relevant, the earlier baseline `main_e857da1`. Line numbers are a8e0affb.
 
@@ -247,7 +247,7 @@ Outcomes are stated for TLC mode `main` (which models `main` @ fc01b76f) and, wh
 | `ComputedEdgeCases.tla` | `ReadCLen -> ArrayPush` | `src/core/store/proxy.ts:122-166 (nested get: array mutators)` | ArrayLengthComputedFresh (FAIL on main_e857da1; PASS on fixed_pr121 & fixed_all) | ISSUE-120-2 |
 | `ComputedEdgeCases.tla` | `ReplaceNestedWithComputed (-> DeleteX)` | `src/core/store/proxy.ts:208-261 (nested set, computed assignment 214-218), src/core/store/traps/delete.ts:1-35` | NestedComputedReplaceFresh (FAIL on main_e857da1 & on DeleteX in fixed_pr121; PASS on fixed_all) | ISSUE-120-3 |
 | `ComputedEdgeCases.tla` | `ReadCDel -> DeleteX` | `src/core/store/traps/delete.ts:1-35 (deletePropertyTrap)` | DeleteRefreshesComputed (FAIL on main_e857da1 & fixed_pr121; PASS on main and fixed_all) | FV-CE-13 |
-| `ElementBinding.tla` | `Connect -> SwitchToHome -> WriteDetail` | `src/element/index.ts:292-351, 366-422 (connectedCallback, _paint)` | SingleInitialPaint (PASS on main since PR #108; FAIL on main_a2af28f and main_e857da1) & NoStaleBranchPaints (FAIL on main_e857da1; PASS on main) | ISSUE-105-ELEMENT-PAINT |
+| `ElementBinding.tla` | `Connect -> SwitchToHome -> WriteDetail` | `src/element/index.ts:338-410, 366-422 (connectedCallback, _paint)` | SingleInitialPaint (PASS on main since PR #108; FAIL on main_a2af28f and main_e857da1) & NoStaleBranchPaints (FAIL on main_e857da1; PASS on main) | ISSUE-105-ELEMENT-PAINT |
 | `StoreCore.tla` | `SubscribeNormal(s1, key_a) -> ReentrantWriteStart(s1, a, 1) -> ReentrantWriteFinish(s1, a, 0)` | `src/core/store/subscription.ts:194-197, 220-233 (__rq follow-up re-notify)` | LatestStateWhenIdle (PASS on main after modelling the follow-up re-notify; the earlier failure was a model artifact) | FV-CE-14 |
 
 ## Updates at `7ba791bd` (`jods@2.4.0`)
@@ -300,3 +300,8 @@ Outcomes are stated for TLC mode `main` (which models `main` @ fc01b76f) and, wh
 - Cross-reference: `formal/protocols/` (added in PRs #295, #361, #406, #437, #512) now provides CI-replayed TLA+ models for `jods/sync` (`SyncPeers`, `SyncList`), `jods/persist` and `jods/persist/local` (`PersistTabs`, `PersistVersions`, `PersistSync`), and `LazyCore`.
 - Added 5 `fast-check` PBTs (`PBT-H11` `undo()`/`redo()` #424/#455, `PBT-13` store-in-store #444, `PBT-14` global subscriber #499, `PBT-15` `batch()` cleanup #528, `PBT-H12` `Date`/`Map`/`Set` undo #494).
 - Still outside legacy `formal/tla/` scope (honest limits): `#501` concurrent list merge in `jods/persist/local` (tested by `formal/protocols/checkers/random-tabs.mjs`), `#522` Back-button / bfcache persistence, `#473`/`#476` typing undo coalescing in form fields, `#490` cross-tab history as one undo step, `#432` subscriberless computed reading history, `#448`/`#491`/`#495` sync fanout/`BroadcastChannel`/list-to-object, and `#459` core/element/html size refactor.
+
+## Updates at `9ebb87513` (`jods@4.10.0`)
+
+- Re-pinned `formal/` to `9ebb87513679ca3db7c1401221b523697d392171` (`jods@4.10.0`, Release PR #539) and refreshed `src/element/index.ts` line references (`connectedCallback` 338-410, `_paint` 426-500, PR #537 SSR hydrate adoption 439-454).
+- `src/core/`, `src/batch/`, and `src/history/` had zero changes in `4.10.0`; all 152 TLC checks, 36/36 traces (158 JS transitions), 24/27 PBTs, 2/18 core reproductions, and 6/13 history reproductions match `6cd65753a`.

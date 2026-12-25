@@ -1,4 +1,4 @@
-// Standalone reproduction suite for TLC counterexamples & past Jods bugs against clamstew/jods main @ 6cd65753a (earlier baselines 97921d84, 81a06e9c, 2f11d16d, fc01b76f, a8e0affb, f4c60f9, e857da1)
+// Standalone reproduction suite for TLC counterexamples & past Jods bugs against clamstew/jods main @ 9ebb87513 (earlier baselines 6cd65753a, 97921d84, 81a06e9c, 2f11d16d, fc01b76f, a8e0affb, f4c60f9, e857da1)
 // Updated per independent-review-1: fixed CE-9 (no hardcoded true), fixed CE-11 (checks missing b=10 update),
 // clarified CE-5 (contract/doc mismatch: types.ts promises a JSON-serializable snapshot), CE-7 (documented behavior / doc clarification per docs/docs/batch.md),
 // CE-14 (does not reproduce), and added #120 array .length / nested computed replace & #95 new key repros.
@@ -342,4 +342,4 @@ test("PBT-2", "First proxy write calls key-tracking subscriber twice (#84 / #105
 
 console.log("\nSummary:", results.filter(r => r.reproduced).length, "of", results.length, "reproduced.");
 import { writeFileSync } from "node:fs";
-writeFileSync(resultsFile("repro-bugs.json"), JSON.stringify({ commit: "6cd65753af95eee1eff18648b6a2286ed634f6b3", reproduced: results.filter(r => r.reproduced).length, total: results.length, results }, null, 2));
+writeFileSync(resultsFile("repro-bugs.json"), JSON.stringify({ commit: "9ebb87513679ca3db7c1401221b523697d392171", reproduced: results.filter(r => r.reproduced).length, total: results.length, results }, null, 2));
