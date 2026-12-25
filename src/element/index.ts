@@ -4,7 +4,7 @@ import {
   getCurrentSubscriber,
   setCurrentSubscriber,
 } from "../core/store/subscriber-bag";
-import { checkClass, checkForms, checkResult } from "./hints";
+import { checkClass, checkForms, checkReads, checkResult, noteReads } from "./hints";
 
 /** Coding agents: `AGENTS.d.ts` in this package has the main entries on one page, with examples. */
 
@@ -435,7 +435,12 @@ class JodsElementBase extends HTMLElement {
     const paint = () => {
       s.n = s.o = !(s.s = 1); // n: paint pending; o: paint again; s: painting
       try {
+        // Not an `if`: inside this `try`, the published build would keep its shell.
+        // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+        process.env.NODE_ENV !== "production" && noteReads(this);
         const v: any = this.render?.(this); // v: render result
+        // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+        process.env.NODE_ENV !== "production" && checkReads(this);
         if (!(f && (this.constructor as any).hydrate && !this._hd)) {
           const r: any = this.root, // r: render root
             fn = v?.[Symbol.for("jods.render")]; // fn: html commit
@@ -455,7 +460,6 @@ class JodsElementBase extends HTMLElement {
           this.onrender?.();
         }
         // After onrender(), which can still change what shows.
-        // Not an `if`: inside this `try`, the published build would keep its shell.
         // eslint-disable-next-line @typescript-eslint/no-unused-expressions
         process.env.NODE_ENV !== "production" && checkResult(this, v);
       } catch (e) {

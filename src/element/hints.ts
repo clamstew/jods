@@ -11,6 +11,9 @@ import {
   getCurrentSubscriber,
   setCurrentSubscriber,
 } from "../core/store/subscriber-bag";
+import { watchReads } from "./old-values";
+
+export { noteReads } from "./old-values";
 
 const said = new Set<string>(); // said: hints given so far
 /** Say it once per kind of element, not once per render. */
@@ -31,6 +34,16 @@ export function checkClass(name: string, ctor: any): void {
         name +
         '");'
     );
+}
+
+/** The page stays behind a store that render() read as a whole. Needs noteReads() before render(). */
+export function checkReads(el: any): void {
+  watchReads(el, () =>
+    hint(
+      el,
+      "shows an old value: render() reads a store with json() or getState(), and the element does not follow it. Read its keys instead, such as store.count, or declare it: stores = [store]."
+    )
+  );
 }
 
 const isView = (x: any): boolean => !!x?.[Symbol.for("jods.render")];

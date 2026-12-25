@@ -413,6 +413,7 @@ Desde la versión 4.6, `jods`, `jods/element` y `jods/persist/local` avisan en l
 | `define("my-app", () => ...)` | Una clase: `class MyApp extends JodsElement` |
 | `${total}` en una plantilla, que muestra el código de la función | `${total()}` |
 | Un botón en un formulario sin `@submit` que recargó la página | `type="button"`, o `@submit` |
+| `json(s)` o `s.getState()` en `render()`, cuando la página se queda con un valor antiguo (desde la 4.10) | `s.key`, o el campo `stores = [s]` |
 | `json()` con un valor antiguo, porque un objeto está en dos claves (desde la 4.7) | Guarda su id: `list.selectedId = row.id` |
 
 Las versiones publicadas no incluyen nada de esto. Vite (`vite dev`) y webpack (`mode: "development"`) cargan los avisos por sí solos. En Node, usa `node -C development app.js`. Sin bundler, importa `dist/index.dev.js` y `dist/element.dev.js`.

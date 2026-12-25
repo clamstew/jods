@@ -13,6 +13,7 @@
 import {
   computed as computed0,
   isComputed,
+  json as json0,
   onUpdate as onUpdate0,
   store as store0,
 } from "./index";
@@ -20,9 +21,10 @@ import {
   getCurrentSubscriber,
   setCurrentSubscriber,
 } from "./core/store/subscriber-bag";
+import { STORE_CTX } from "./core/store/store-meta";
 import { watchSharedRows } from "./shared-rows.dev";
 
-export { diff, isComputed, json } from "./index";
+export { diff, isComputed } from "./index";
 export type * from "./index";
 
 const said = new Set<string>();
@@ -66,12 +68,35 @@ function checkRoot(value: any): void {
   );
 }
 
+/**
+ * For `src/element/old-values.ts`: `render()` reads all of a store that its
+ * element does not declare. Only an element of a development build has `nd`.
+ */
+function noteRead(ctx: any, got?: unknown): void {
+  const reader: any = getCurrentSubscriber();
+  if (ctx && !ctx.cbMap.has(reader)) reader.nd.set(ctx, got ?? reader.nd.get(ctx)); // cbMap: callbackToSubscriber
+}
+const isWatched = (): boolean => !!(getCurrentSubscriber() as any)?.nd;
+
 export const store = ((initial: any) => {
   untracked(() => checkRoot(initial));
   const made = store0(initial);
   untracked(() => watchSharedRows(made));
+  // getState() and toJSON() go through all signals, and nobody else in a render()
+  const ctx = (made as any)[STORE_CTX];
+  const all = ctx.signals[Symbol.iterator];
+  ctx.signals[Symbol.iterator] = function () {
+    if (isWatched()) noteRead(ctx);
+    return all.call(this);
+  };
   return made;
 }) as typeof store0;
+
+export const json = ((value: any) => {
+  const copy = json0(value);
+  if (isWatched()) noteRead(value?.[STORE_CTX], copy);
+  return copy;
+}) as typeof json0;
 
 /**
  * Does the source make an object with this key: `() => ({ rows })`? It is not run
