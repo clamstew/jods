@@ -91,7 +91,7 @@ Server-rendered HTML: import `html` from `jods/html/hydrate` and set `static hyd
 - **`build(root)` runs once.** Make the elements here.
 - **`render()` runs on every change.** Update their text and properties here.
 
-**With `jods/h`** (5.15 kB in total with your store, vs 8.33 kB for `jods/html`):
+**With `jods/h`** (5.15 kB in total with your store, against 8.33 kB for `jods/html`):
 
 ```js
 import { JodsElement } from "jods/element";
