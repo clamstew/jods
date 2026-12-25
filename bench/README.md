@@ -4,7 +4,7 @@ These files compare jods with Valtio, Zustand, Preact, Preact signals, Lit and c
 
 ```bash
 node bench/run.mjs      # 7 rounds, about 10 minutes, writes bench/results.json
-node bench/run.mjs 21   # about 30 minutes, for the numbers on the page
+node bench/run.mjs 15   # about 20 minutes, for the numbers on the page
 node bench/run.mjs 1    # one round, to try it
 ```
 
