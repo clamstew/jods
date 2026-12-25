@@ -179,7 +179,7 @@ const stopSync = syncWithBroadcastChannel(board, "board", {
 });
 ```
 
-`syncWithBroadcastChannel()` opens the channel, and closes it when you stop. From 4.7.2 on, you can also use a channel of your own: call `sync(channel, board)` and close it yourself.
+`syncWithBroadcastChannel()` opens the channel, and closes it when you stop. From 4.8 on, you can also use a channel of your own: call `sync(channel, board)` and close it yourself.
 
 ### Workers and `MessagePort` {#workers}
 
