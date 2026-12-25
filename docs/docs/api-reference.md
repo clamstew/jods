@@ -92,7 +92,7 @@ stop();
 
 A value that follows from others. It is worked out when someone reads it, and again only after something it used has changed.
 
-Put it in the object you give to `store()`. That works in JavaScript and under `tsc --strict`:
+Put it in the object you give to `store()`. In JavaScript:
 
 ```js
 import { computed, store } from "jods";
@@ -100,6 +100,21 @@ import { computed, store } from "jods";
 const cart = store({
   prices: [10, 20],
   total: computed(() => cart.prices.reduce((sum, price) => sum + price, 0)),
+});
+
+cart.total; // 30
+cart.prices.push(5);
+cart.total; // 35
+```
+
+In TypeScript, `tsc --strict` also needs the return type, because the callback reads `cart` while `cart` is still being created:
+
+```ts
+import { computed, store } from "jods";
+
+const cart = store({
+  prices: [10, 20],
+  total: computed((): number => cart.prices.reduce((sum, price) => sum + price, 0)),
 });
 
 cart.total; // 30
@@ -117,7 +132,7 @@ const status = computed(() =>
 status(); // "ready"
 ```
 
-A `computed()` on a store is read like any other key, without `()`. It is read-only: `cart.total = 1` throws a `TypeError`. It can also read other stores. In TypeScript, give the return type: `computed((): number => ...)`.
+A `computed()` on a store is read like any other key, without `()`. It is read-only: `cart.total = 1` throws a `TypeError`. It can also read other stores.
 
 ### 🔍 `diff(oldState, newState)` {#diff}
 

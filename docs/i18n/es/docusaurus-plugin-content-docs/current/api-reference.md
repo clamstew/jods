@@ -92,7 +92,7 @@ stop();
 
 Un valor que depende de otros. Se calcula cuando alguien lo lee, y otra vez solo después de que cambie algo que usó.
 
-Ponlo en el objeto que das a `store()`. Funciona en JavaScript y con `tsc --strict`:
+Ponlo en el objeto que das a `store()`. En JavaScript:
 
 ```js
 import { computed, store } from "jods";
@@ -100,6 +100,21 @@ import { computed, store } from "jods";
 const cart = store({
   prices: [10, 20],
   total: computed(() => cart.prices.reduce((sum, price) => sum + price, 0)),
+});
+
+cart.total; // 30
+cart.prices.push(5);
+cart.total; // 35
+```
+
+En TypeScript, `tsc --strict` también necesita el tipo de retorno, porque el callback lee `cart` mientras `cart` todavía se está creando:
+
+```ts
+import { computed, store } from "jods";
+
+const cart = store({
+  prices: [10, 20],
+  total: computed((): number => cart.prices.reduce((sum, price) => sum + price, 0)),
 });
 
 cart.total; // 30
@@ -117,7 +132,7 @@ const status = computed(() =>
 status(); // "ready"
 ```
 
-Un `computed()` en un store se lee como cualquier otra clave, sin `()`. Es de solo lectura: `cart.total = 1` lanza un `TypeError`. También puede leer otros stores. En TypeScript, indica el tipo de retorno: `computed((): number => ...)`.
+Un `computed()` en un store se lee como cualquier otra clave, sin `()`. Es de solo lectura: `cart.total = 1` lanza un `TypeError`. También puede leer otros stores.
 
 ### 🔍 `diff(oldState, newState)` {#diff}
 
