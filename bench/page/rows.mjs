@@ -162,6 +162,7 @@ export const versions = {
   "By hand": byHand,
   jods: jods("jods"),
   "jods, an element per row": jodsRows("jods"),
+  "jods 4.4": jods("jods-4.4"),
   "jods 4.0": jods("jods-4.0"),
   "jods 3.4": jods("jods-3.4"),
   Lit: lit,

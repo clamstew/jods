@@ -13,7 +13,7 @@ import { runPages } from "./page/run.mjs";
 const rounds = Number(process.argv[2]) || 7;
 const here = import.meta.dirname;
 const versions = install();
-const libraries = ["jods", "jods-4.0", "jods-3.4", "valtio", "zustand", "signals"];
+const libraries = ["jods", "jods-4.4", "jods-4.0", "jods-3.4", "valtio", "zustand", "signals"];
 
 const all = Object.fromEntries(libraries.map((name) => [name, {}]));
 for (let round = 0; round < rounds; round++) {

@@ -66,7 +66,7 @@ Un custom element se coloca al lado del anterior por defecto, así que añade `t
 
 Pásale a la fila el objeto mismo (`.todo=${todo}`). Un cambio en `todo.done` ahora solo renderiza esa fila.
 
-- **El precio:** con 1.000 filas, el primer render tarda cerca de un tercio más. Mira los [Benchmarks](../benchmarks.md#page)
+- **El precio:** con 1.000 filas, dibujar y añadir filas tarda entre un 15 y un 30 % más. Mira los [Benchmarks](../benchmarks.md#page)
 - **En una `<table>`** dale a la fila `display: table-row` en tu CSS, o sus celdas no quedan alineadas
 
 ## Varias escrituras en un clic ya son un solo render

@@ -1,16 +1,17 @@
 {
-  "date": "2026-12-24",
+  "date": "2026-12-25",
   "machine": {
     "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz, 4 cores",
     "system": "linux 6.18.44-fc-v5705",
     "node": "v22.24.0",
     "chrome": "159.0.8154.112"
   },
-  "rounds": 7,
+  "rounds": 21,
   "versions": {
-    "jods": "4.4.0",
+    "jods": "4.7.0",
     "jods-3.4": "3.4.0",
     "jods-4.0": "4.0.1",
+    "jods-4.4": "4.4.0",
     "valtio": "2.3.2",
     "valtio-reactive": "0.2.0",
     "zustand": "5.1.1",
@@ -24,357 +25,567 @@
   "store": {
     "jods": {
       "create": {
-        "perSecond": 300777,
-        "from": 133435,
-        "to": 310801
+        "perSecond": 256157,
+        "from": 154461,
+        "to": 296927
       },
       "open": {
-        "perSecond": 9775,
-        "from": 5972,
-        "to": 10009
+        "perSecond": 8172,
+        "from": 5923,
+        "to": 9520
       },
       "write": {
-        "perSecond": 2190841,
-        "from": 1454945,
-        "to": 2741525
+        "perSecond": 1874250,
+        "from": 1457783,
+        "to": 2389825
       },
       "deep": {
-        "perSecond": 1449914,
-        "from": 1386333,
-        "to": 1509145
+        "perSecond": 1270920,
+        "from": 821567,
+        "to": 1506771
       },
       "batch": {
-        "perSecond": 6878,
-        "from": 4433,
-        "to": 7338
+        "perSecond": 4544,
+        "from": 3340,
+        "to": 6384
       },
       "copy": {
-        "perSecond": 1614355,
-        "from": 852819,
-        "to": 1747844
+        "perSecond": 768520,
+        "from": 583376,
+        "to": 1285357
       },
       "computed": {
-        "perSecond": 2431787,
-        "from": 2022736,
-        "to": 2514106
+        "perSecond": 1469158,
+        "from": 1240250,
+        "to": 2175341
       },
       "many": {
-        "perSecond": 1736999,
-        "from": 1107185,
-        "to": 1781430
+        "perSecond": 1156167,
+        "from": 899074,
+        "to": 1701391
+      }
+    },
+    "jods-4.4": {
+      "create": {
+        "perSecond": 245994,
+        "from": 150447,
+        "to": 281781
+      },
+      "open": {
+        "perSecond": 7140,
+        "from": 5247,
+        "to": 9413
+      },
+      "write": {
+        "perSecond": 2051259,
+        "from": 1458279,
+        "to": 2482741
+      },
+      "deep": {
+        "perSecond": 969789,
+        "from": 817684,
+        "to": 1440561
+      },
+      "batch": {
+        "perSecond": 6050,
+        "from": 3601,
+        "to": 6977
+      },
+      "copy": {
+        "perSecond": 1304591,
+        "from": 817661,
+        "to": 1592716
+      },
+      "computed": {
+        "perSecond": 1640380,
+        "from": 1448040,
+        "to": 2350861
+      },
+      "many": {
+        "perSecond": 1285084,
+        "from": 973486,
+        "to": 1687265
       }
     },
     "jods-4.0": {
       "create": {
-        "perSecond": 294324,
-        "from": 182637,
-        "to": 303148
+        "perSecond": 242520,
+        "from": 133143,
+        "to": 288130
       },
       "open": {
-        "perSecond": 9536,
-        "from": 6659,
-        "to": 10258
+        "perSecond": 7742,
+        "from": 4721,
+        "to": 9105
       },
       "write": {
-        "perSecond": 2623356,
-        "from": 1834950,
-        "to": 2876515
+        "perSecond": 2115125,
+        "from": 1606194,
+        "to": 2394957
       },
       "deep": {
-        "perSecond": 1426707,
-        "from": 982544,
-        "to": 1527460
+        "perSecond": 1102515,
+        "from": 847905,
+        "to": 1496480
       },
       "batch": {
-        "perSecond": 6931,
-        "from": 4645,
-        "to": 7510
+        "perSecond": 5389,
+        "from": 3716,
+        "to": 6678
       },
       "copy": {
-        "perSecond": 1621031,
-        "from": 1546984,
-        "to": 1716370
+        "perSecond": 976427,
+        "from": 737690,
+        "to": 1611056
       },
       "computed": {
-        "perSecond": 2374087,
-        "from": 1430314,
-        "to": 2442880
+        "perSecond": 1571570,
+        "from": 1345256,
+        "to": 2385567
       },
       "many": {
-        "perSecond": 1609359,
-        "from": 1058820,
-        "to": 1828581
+        "perSecond": 1277983,
+        "from": 1002075,
+        "to": 1594880
       }
     },
     "jods-3.4": {
       "create": {
-        "perSecond": 292874,
-        "from": 237192,
-        "to": 301607
+        "perSecond": 189104,
+        "from": 135671,
+        "to": 279576
       },
       "open": {
-        "perSecond": 16155,
-        "from": 15180,
-        "to": 17019
+        "perSecond": 10156,
+        "from": 9121,
+        "to": 14606
       },
       "write": {
-        "perSecond": 1858565,
-        "from": 1642547,
-        "to": 1958306
+        "perSecond": 1373303,
+        "from": 1098630,
+        "to": 1625255
       },
       "deep": {
-        "perSecond": 788869,
-        "from": 326556,
-        "to": 830249
+        "perSecond": 467776,
+        "from": 383873,
+        "to": 760145
       },
       "batch": {
-        "perSecond": 6672,
-        "from": 4769,
-        "to": 7061
+        "perSecond": 3839,
+        "from": 3218,
+        "to": 6636
       },
       "copy": {
-        "perSecond": 1745224,
-        "from": 1073574,
-        "to": 1766104
+        "perSecond": 1141106,
+        "from": 999860,
+        "to": 1782579
       },
       "computed": {
-        "perSecond": 2847614,
-        "from": 1843258,
-        "to": 2956741
+        "perSecond": 2028561,
+        "from": 1795357,
+        "to": 2997649
       },
       "many": {
-        "perSecond": 1429828,
-        "from": 1102295,
-        "to": 1604755
+        "perSecond": 1136558,
+        "from": 973170,
+        "to": 1537073
       }
     },
     "valtio": {
       "create": {
-        "perSecond": 3480,
-        "from": 2664,
-        "to": 3824
+        "perSecond": 2856,
+        "from": 2017,
+        "to": 3200
       },
       "open": {
-        "perSecond": 3074,
-        "from": 2668,
-        "to": 3446
+        "perSecond": 2449,
+        "from": 2009,
+        "to": 3095
       },
       "write": {
-        "perSecond": 4276370,
-        "from": 2592620,
-        "to": 4578049
+        "perSecond": 2746902,
+        "from": 2367401,
+        "to": 4443995
       },
       "deep": {
-        "perSecond": 2202062,
-        "from": 2160096,
-        "to": 2286808
+        "perSecond": 1436910,
+        "from": 1323247,
+        "to": 2309112
       },
       "batch": {
-        "perSecond": 4376,
-        "from": 3440,
-        "to": 4977
+        "perSecond": 3405,
+        "from": 2449,
+        "to": 4716
       },
       "copy": {
-        "perSecond": 297068,
-        "from": 196725,
-        "to": 310869
+        "perSecond": 203856,
+        "from": 189673,
+        "to": 281146
       },
       "computed": {
-        "perSecond": 720748,
-        "from": 620342,
-        "to": 778283
+        "perSecond": 563748,
+        "from": 422135,
+        "to": 733080
       },
       "many": {
-        "perSecond": 361149,
-        "from": 237802,
-        "to": 383820
+        "perSecond": 264504,
+        "from": 216237,
+        "to": 365821
       }
     },
     "zustand": {
       "create": {
-        "perSecond": 444019,
-        "from": 262701,
-        "to": 450194
+        "perSecond": 384148,
+        "from": 256409,
+        "to": 433097
       },
       "open": {
-        "perSecond": 201628,
-        "from": 107949,
-        "to": 205344
+        "perSecond": 161366,
+        "from": 105435,
+        "to": 196302
       },
       "write": {
-        "perSecond": 9896205,
-        "from": 6023166,
-        "to": 10764645
+        "perSecond": 8636104,
+        "from": 5549872,
+        "to": 10200086
       },
       "deep": {
-        "perSecond": 7857954,
-        "from": 3863194,
-        "to": 8209046
+        "perSecond": 5749658,
+        "from": 3725899,
+        "to": 7817766
       },
       "batch": {
-        "perSecond": 9351,
-        "from": 5895,
-        "to": 10448
+        "perSecond": 9509,
+        "from": 5561,
+        "to": 10244
       },
       "many": {
-        "perSecond": 9834696,
-        "from": 5546741,
-        "to": 10309215
+        "perSecond": 7960351,
+        "from": 5214062,
+        "to": 9881363
       }
     },
     "signals": {
       "create": {
-        "perSecond": 473182,
-        "from": 261937,
-        "to": 485884
+        "perSecond": 408029,
+        "from": 169745,
+        "to": 454864
       },
       "open": {
-        "perSecond": 206838,
-        "from": 171174,
-        "to": 210243
+        "perSecond": 136254,
+        "from": 112100,
+        "to": 204922
       },
       "write": {
-        "perSecond": 15464028,
-        "from": 8605385,
-        "to": 16266727
+        "perSecond": 9750086,
+        "from": 7966776,
+        "to": 15851031
       },
       "deep": {
-        "perSecond": 7965683,
-        "from": 4466024,
-        "to": 8159695
+        "perSecond": 5105475,
+        "from": 4206489,
+        "to": 8254530
       },
       "batch": {
-        "perSecond": 33127,
-        "from": 22029,
-        "to": 35277
+        "perSecond": 24710,
+        "from": 15859,
+        "to": 33609
       },
       "computed": {
-        "perSecond": 30314221,
-        "from": 17672907,
-        "to": 32711351
+        "perSecond": 22335266,
+        "from": 14957139,
+        "to": 29507863
       },
       "many": {
-        "perSecond": 382491,
-        "from": 289774,
-        "to": 423933
+        "perSecond": 311475,
+        "from": 197821,
+        "to": 410177
       }
     }
   },
   "page": {
     "By hand": {
       "create": {
-        "ms": 33.9,
-        "from": 33.1,
-        "to": 40.5
+        "ms": 38.3,
+        "from": 27.2,
+        "to": 53.3
       },
       "edit": {
-        "ms": 2.1,
-        "from": 1.8,
-        "to": 2.5
+        "ms": 2.6,
+        "from": 1.9,
+        "to": 3.7
       },
       "tenth": {
-        "ms": 16.4,
-        "from": 10.8,
-        "to": 17.5
+        "ms": 14.1,
+        "from": 10.1,
+        "to": 25.4
       },
       "select": {
-        "ms": 0.2,
+        "ms": 0.3,
         "from": 0.2,
-        "to": 0.3
+        "to": 0.4
       },
       "swap": {
-        "ms": 2.7,
+        "ms": 3.7,
         "from": 2.5,
-        "to": 3.3
+        "to": 5.1
       },
       "reverse": {
-        "ms": 39.4,
-        "from": 29.8,
-        "to": 51.4
+        "ms": 39.7,
+        "from": 31.5,
+        "to": 63.7
       },
       "remove": {
-        "ms": 2.8,
-        "from": 2.4,
-        "to": 3
+        "ms": 3.1,
+        "from": 2.3,
+        "to": 4.8
       },
       "add": {
-        "ms": 49.8,
-        "from": 38.8,
-        "to": 54.1
+        "ms": 55.3,
+        "from": 41.4,
+        "to": 63.9
       }
     },
     "jods": {
       "create": {
-        "ms": 33.8,
-        "from": 29.7,
-        "to": 50.4
+        "ms": 41.9,
+        "from": 32.6,
+        "to": 66.1
       },
       "edit": {
-        "ms": 4.2,
-        "from": 3.6,
-        "to": 5.1
+        "ms": 5.7,
+        "from": 4.2,
+        "to": 7.1
       },
       "tenth": {
-        "ms": 14.8,
-        "from": 11.3,
-        "to": 32.8
+        "ms": 23.4,
+        "from": 14.5,
+        "to": 26.9
       },
       "select": {
-        "ms": 2.5,
-        "from": 1.8,
-        "to": 3.6
+        "ms": 3.1,
+        "from": 2.4,
+        "to": 4.7
       },
       "swap": {
-        "ms": 6.1,
-        "from": 4.4,
+        "ms": 7.2,
+        "from": 4.5,
         "to": 9.5
       },
       "reverse": {
-        "ms": 35.3,
-        "from": 29.2,
-        "to": 52.5
+        "ms": 35.8,
+        "from": 29.8,
+        "to": 61.8
       },
       "remove": {
-        "ms": 5.5,
-        "from": 4.5,
-        "to": 8.6
+        "ms": 6.8,
+        "from": 5,
+        "to": 8.2
       },
       "add": {
-        "ms": 48.4,
-        "from": 47.9,
-        "to": 51.4
+        "ms": 59.6,
+        "from": 44.9,
+        "to": 76.4
       }
     },
     "jods, an element per row": {
       "create": {
-        "ms": 45.4,
-        "from": 41,
-        "to": 109.4
+        "ms": 48.4,
+        "from": 36.9,
+        "to": 62.4
       },
       "edit": {
-        "ms": 2.5,
-        "from": 2.2,
-        "to": 2.6
+        "ms": 3.4,
+        "from": 2.3,
+        "to": 4.3
       },
       "tenth": {
-        "ms": 13.8,
-        "from": 9.8,
-        "to": 26.3
+        "ms": 16.2,
+        "from": 11.1,
+        "to": 28.1
       },
       "select": {
-        "ms": 2.2,
-        "from": 1.9,
-        "to": 2.7
+        "ms": 3.1,
+        "from": 2.1,
+        "to": 4.3
       },
       "swap": {
-        "ms": 4.9,
-        "from": 4.6,
-        "to": 5.7
+        "ms": 6.9,
+        "from": 4.2,
+        "to": 11.1
       },
       "reverse": {
-        "ms": 39.2,
-        "from": 34.4,
-        "to": 44.2
+        "ms": 43.5,
+        "from": 32.5,
+        "to": 81.9
+      },
+      "remove": {
+        "ms": 6,
+        "from": 4.4,
+        "to": 7.5
+      },
+      "add": {
+        "ms": 76.5,
+        "from": 53.6,
+        "to": 87.3
+      }
+    },
+    "jods 4.4": {
+      "create": {
+        "ms": 35.9,
+        "from": 30.2,
+        "to": 46.9
+      },
+      "edit": {
+        "ms": 5.1,
+        "from": 4,
+        "to": 7
+      },
+      "tenth": {
+        "ms": 20.2,
+        "from": 12.4,
+        "to": 30.1
+      },
+      "select": {
+        "ms": 3.2,
+        "from": 2.4,
+        "to": 4.2
+      },
+      "swap": {
+        "ms": 6.7,
+        "from": 4.5,
+        "to": 9.9
+      },
+      "reverse": {
+        "ms": 42.2,
+        "from": 30.4,
+        "to": 68.1
+      },
+      "remove": {
+        "ms": 6.4,
+        "from": 4.5,
+        "to": 9.9
+      },
+      "add": {
+        "ms": 54.4,
+        "from": 46.2,
+        "to": 72.3
+      }
+    },
+    "jods 4.0": {
+      "create": {
+        "ms": 42.6,
+        "from": 33.5,
+        "to": 55.7
+      },
+      "edit": {
+        "ms": 5.6,
+        "from": 4.4,
+        "to": 6.9
+      },
+      "tenth": {
+        "ms": 21.1,
+        "from": 14.5,
+        "to": 25.4
+      },
+      "select": {
+        "ms": 3.1,
+        "from": 2.3,
+        "to": 5.2
+      },
+      "swap": {
+        "ms": 41.2,
+        "from": 30.5,
+        "to": 61.7
+      },
+      "reverse": {
+        "ms": 41.3,
+        "from": 31.3,
+        "to": 62.4
+      },
+      "remove": {
+        "ms": 6.6,
+        "from": 5,
+        "to": 8.6
+      },
+      "add": {
+        "ms": 59.9,
+        "from": 44.2,
+        "to": 94.8
+      }
+    },
+    "jods 3.4": {
+      "create": {
+        "ms": 50.5,
+        "from": 39.9,
+        "to": 71.9
+      },
+      "edit": {
+        "ms": 7,
+        "from": 5,
+        "to": 13
+      },
+      "tenth": {
+        "ms": 22.3,
+        "from": 13.9,
+        "to": 33.9
+      },
+      "select": {
+        "ms": 3.4,
+        "from": 2.5,
+        "to": 5.4
+      },
+      "swap": {
+        "ms": 7.2,
+        "from": 5.7,
+        "to": 12.6
+      },
+      "reverse": {
+        "ms": 31,
+        "from": 20.3,
+        "to": 54.4
+      },
+      "remove": {
+        "ms": 24.2,
+        "from": 13.9,
+        "to": 40.3
+      },
+      "add": {
+        "ms": 74.9,
+        "from": 52.4,
+        "to": 101
+      }
+    },
+    "Lit": {
+      "create": {
+        "ms": 37.8,
+        "from": 30.1,
+        "to": 51.5
+      },
+      "edit": {
+        "ms": 3.1,
+        "from": 2.5,
+        "to": 4.9
+      },
+      "tenth": {
+        "ms": 18.9,
+        "from": 11.3,
+        "to": 23.9
+      },
+      "select": {
+        "ms": 1.8,
+        "from": 1.4,
+        "to": 2.3
+      },
+      "swap": {
+        "ms": 5.5,
+        "from": 4.2,
+        "to": 9.3
+      },
+      "reverse": {
+        "ms": 35.7,
+        "from": 26.5,
+        "to": 59.7
       },
       "remove": {
         "ms": 5.5,
@@ -382,268 +593,143 @@
         "to": 7.5
       },
       "add": {
-        "ms": 63.2,
-        "from": 51.8,
-        "to": 89.1
-      }
-    },
-    "jods 4.0": {
-      "create": {
-        "ms": 37.5,
-        "from": 32,
-        "to": 46.1
-      },
-      "edit": {
-        "ms": 4.7,
-        "from": 3.8,
-        "to": 5.8
-      },
-      "tenth": {
-        "ms": 17.7,
-        "from": 15.3,
-        "to": 27.5
-      },
-      "select": {
-        "ms": 2.6,
-        "from": 2,
-        "to": 3.2
-      },
-      "swap": {
-        "ms": 35.8,
-        "from": 29.6,
-        "to": 51.1
-      },
-      "reverse": {
-        "ms": 33.5,
-        "from": 29.1,
-        "to": 51
-      },
-      "remove": {
-        "ms": 5.9,
-        "from": 5.1,
-        "to": 6.9
-      },
-      "add": {
-        "ms": 58.9,
-        "from": 53.6,
-        "to": 68.2
-      }
-    },
-    "jods 3.4": {
-      "create": {
-        "ms": 53.6,
-        "from": 40.9,
-        "to": 66.9
-      },
-      "edit": {
-        "ms": 5.5,
-        "from": 4.4,
-        "to": 6.8
-      },
-      "tenth": {
-        "ms": 16.3,
-        "from": 12.7,
-        "to": 21.8
-      },
-      "select": {
-        "ms": 3.5,
-        "from": 3,
-        "to": 4.1
-      },
-      "swap": {
-        "ms": 6.3,
-        "from": 5.3,
-        "to": 7.3
-      },
-      "reverse": {
-        "ms": 24.8,
-        "from": 21.5,
-        "to": 27.1
-      },
-      "remove": {
-        "ms": 21.4,
-        "from": 17.6,
-        "to": 26.2
-      },
-      "add": {
-        "ms": 73.2,
-        "from": 54.8,
-        "to": 79.1
-      }
-    },
-    "Lit": {
-      "create": {
-        "ms": 33.8,
-        "from": 29.1,
-        "to": 54.5
-      },
-      "edit": {
-        "ms": 2.4,
-        "from": 2,
-        "to": 2.9
-      },
-      "tenth": {
-        "ms": 14,
-        "from": 9.7,
-        "to": 23.4
-      },
-      "select": {
-        "ms": 1.5,
-        "from": 1.4,
-        "to": 1.9
-      },
-      "swap": {
-        "ms": 4.6,
-        "from": 3.9,
-        "to": 5.6
-      },
-      "reverse": {
-        "ms": 38.8,
-        "from": 30.1,
-        "to": 51.3
-      },
-      "remove": {
-        "ms": 4.7,
-        "from": 4.2,
-        "to": 5.7
-      },
-      "add": {
-        "ms": 50.2,
-        "from": 46.7,
-        "to": 76
+        "ms": 63.3,
+        "from": 44.5,
+        "to": 76.5
       }
     },
     "Preact": {
       "create": {
-        "ms": 31.6,
-        "from": 28.9,
-        "to": 33.8
+        "ms": 37.9,
+        "from": 28.7,
+        "to": 46.6
       },
       "edit": {
-        "ms": 4.1,
-        "from": 3.7,
-        "to": 4.8
-      },
-      "tenth": {
-        "ms": 16.5,
-        "from": 13.3,
-        "to": 23.1
-      },
-      "select": {
-        "ms": 2.1,
-        "from": 1.8,
-        "to": 2.5
-      },
-      "swap": {
-        "ms": 4.6,
-        "from": 4,
+        "ms": 4.7,
+        "from": 3.6,
         "to": 5.6
       },
+      "tenth": {
+        "ms": 17.2,
+        "from": 12.4,
+        "to": 26.4
+      },
+      "select": {
+        "ms": 2.6,
+        "from": 1.9,
+        "to": 3.1
+      },
+      "swap": {
+        "ms": 5.3,
+        "from": 4.2,
+        "to": 6.6
+      },
       "reverse": {
-        "ms": 34.9,
-        "from": 29.4,
-        "to": 37.8
+        "ms": 33.4,
+        "from": 27.9,
+        "to": 60.2
       },
       "remove": {
-        "ms": 4.7,
-        "from": 4.2,
-        "to": 5.7
+        "ms": 4.6,
+        "from": 3.4,
+        "to": 6.3
       },
       "add": {
-        "ms": 48.3,
-        "from": 44.2,
-        "to": 53.9
+        "ms": 53.5,
+        "from": 42,
+        "to": 76.4
       }
     },
     "Preact, memo rows": {
       "create": {
-        "ms": 35.1,
-        "from": 31.5,
-        "to": 44.8
+        "ms": 36.7,
+        "from": 30.4,
+        "to": 52
       },
       "edit": {
-        "ms": 3,
-        "from": 2.8,
-        "to": 3.3
+        "ms": 3.3,
+        "from": 2.3,
+        "to": 8.7
       },
       "tenth": {
-        "ms": 14.2,
-        "from": 12.3,
-        "to": 19.8
+        "ms": 16,
+        "from": 10,
+        "to": 23.7
       },
       "select": {
-        "ms": 0.7,
+        "ms": 0.9,
         "from": 0.7,
-        "to": 0.8
+        "to": 1.1
       },
       "swap": {
-        "ms": 3.5,
-        "from": 3.3,
-        "to": 4.1
+        "ms": 4.5,
+        "from": 3.1,
+        "to": 5.9
       },
       "reverse": {
-        "ms": 33.9,
-        "from": 27.6,
-        "to": 66.1
+        "ms": 39.8,
+        "from": 26.3,
+        "to": 66.8
       },
       "remove": {
-        "ms": 2.9,
-        "from": 2.7,
-        "to": 4.1
+        "ms": 4.1,
+        "from": 2.6,
+        "to": 5.1
       },
       "add": {
-        "ms": 49.5,
-        "from": 40.9,
-        "to": 57.7
+        "ms": 59.1,
+        "from": 40.4,
+        "to": 75.2
       }
     },
     "Preact with signals": {
       "create": {
-        "ms": 38,
-        "from": 28,
-        "to": 49.1
+        "ms": 37.1,
+        "from": 30,
+        "to": 55.8
       },
       "edit": {
-        "ms": 2.2,
-        "from": 1.8,
-        "to": 2.7
+        "ms": 2.8,
+        "from": 2,
+        "to": 3.2
       },
       "tenth": {
-        "ms": 14.1,
-        "from": 10.4,
-        "to": 17.5
+        "ms": 17.7,
+        "from": 12.1,
+        "to": 23.9
       },
       "select": {
-        "ms": 0.8,
-        "from": 0.7,
-        "to": 0.9
+        "ms": 0.9,
+        "from": 0.8,
+        "to": 1.1
       },
       "swap": {
-        "ms": 3.9,
-        "from": 2.9,
-        "to": 4.8
+        "ms": 4.4,
+        "from": 3.4,
+        "to": 6.2
       },
       "reverse": {
-        "ms": 37.3,
-        "from": 30.2,
-        "to": 54.2
+        "ms": 33.6,
+        "from": 27.4,
+        "to": 57.2
       },
       "remove": {
-        "ms": 3.4,
+        "ms": 3.9,
         "from": 2.8,
-        "to": 4.5
+        "to": 5
       },
       "add": {
-        "ms": 51.6,
-        "from": 45.9,
-        "to": 61.5
+        "ms": 50.1,
+        "from": 42.2,
+        "to": 74.7
       }
     }
   },
   "pageBytes": {
     "By hand": 571,
-    "jods": 10023,
-    "jods, an element per row": 10073,
+    "jods": 9527,
+    "jods, an element per row": 9568,
+    "jods 4.4": 10023,
     "jods 4.0": 9845,
     "jods 3.4": 9417,
     "Lit": 7065,
