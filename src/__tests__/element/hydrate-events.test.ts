@@ -268,6 +268,30 @@ describe("static hydrate event adoption", () => {
     }
   });
 
+  it("writes aria-* true and false as text on adopted SSR nodes", async () => {
+    const s = store({ open: false, label: "Menu" });
+    class Panel extends JodsElement {
+      static hydrate = true;
+      render() {
+        return html`<button aria-expanded=${s.open as never}>${s.label}</button>`;
+      }
+    }
+    const tag = uniqueName("hy-aria");
+    define(tag, Panel);
+    const el = document.createElement(tag);
+    el.innerHTML = `<button aria-expanded="false">Menu</button>`;
+    const button = el.querySelector("button") as HTMLButtonElement;
+    document.body.appendChild(el);
+
+    expect(el.querySelector("button")).toBe(button);
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+
+    s.open = true;
+    await tick();
+    expect(el.querySelector("button")).toBe(button);
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+  });
+
   it("leaves default jods/html unchanged: static hydrate still skips the first paint", async () => {
     const count = store({ n: 0 });
     class Counter extends JodsElement {
