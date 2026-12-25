@@ -26,9 +26,6 @@ const persistMeta: WeakMap<object, PersistMeta> = ((
   globalThis as Record<PropertyKey, unknown>
 )[PERSIST_META_KEY] ??= new WeakMap()) as WeakMap<object, PersistMeta>; // persistMeta: persisted-store metadata
 
-/** Legacy string key written when `Symbol()` was coerced by the store proxy. */
-const LEGACY_META_KEY = "Symbol()";
-
 /**
  * What happens with an error when there is no `onError`: it goes to the console
  */
@@ -39,9 +36,32 @@ export function defaultErrorHandler(
   console.error(`[jods/persist] could not ${operation}:`, error);
 }
 
-/** Skip our old metadata key, and keys that would change a prototype. */
+/** Skip stringified symbols, including the old `"Symbol()"` metadata key, and prototype keys. */
 function isUnsafePersistKey(key: string): boolean {
-  return key === LEGACY_META_KEY || key === "__proto__" || key === "constructor" || key === "prototype";
+  return (
+    key.startsWith("Symbol(") ||
+    key == "__proto__" ||
+    key == "constructor" ||
+    key == "prototype"
+  );
+}
+
+/** Two stores in one persist() must not share a saved top-level key. */
+export function assertDistinctPersistKeys(stores: Store<any>[]): void {
+  const seen: any = {}; // seen: keys already taken by an earlier store
+  const done: any[] = []; // done: stores already checked, so the same store twice is fine
+  if (!stores[1]) return;
+  stores.forEach((store) => {
+    if (done.includes(store)) return;
+    done.push(store);
+    const state = store.getState();
+    const ck = (store as any)[STORE_CTX]?.ck; // ck: definedComputedKeys
+    for (const key in state)
+      if (!isUnsafePersistKey(key) && (typeof state[key] != "function" || ck?.has(key))) {
+        if (key in seen) throw TypeError('persist() stores share "' + key + '"');
+        seen[key] = 1;
+      }
+  });
 }
 
 function isComputedKey(target: any, key: string): boolean {
@@ -170,7 +190,7 @@ function assign(
         for (const k in raw)
           if (
             !(k in next) &&
-            typeof raw[k] !== "function" && // a method is never saved
+            typeof raw[k] !== "function" &&
             !hasComputedInRaw(raw[k])
           )
             delete current[k];
@@ -316,6 +336,7 @@ export function keepWrites(
  * Get combined state from all stores
  */
 export function getCombinedState<T>(stores: Store<any>[]): T {
+  assertDistinctPersistKeys(stores);
   const states = stores.map(snapshotStoreState);
   // A single store's own snapshot: json() reuses the parts that did not change
   return states[1] ? Object.assign({}, ...states) : states[0];
@@ -334,7 +355,12 @@ export function createDebouncedSave<T>(
   let saveTimer: ReturnType<typeof setTimeout> | undefined;
   let pendingState: VersionedState<T> | null = null;
   const debounceMs = options.debounceMs ?? options.throttleMs ?? 100;
-  const serialize = options.serialize ?? JSON.stringify;
+  const serialize =
+    options.serialize ??
+    ((state: VersionedState<T>) =>
+      JSON.stringify(state, (key, value) =>
+        key.startsWith("Symbol(") ? void 0 : value
+      ));
 
   // Runs once per save, not once per write
   const prepare = (state: VersionedState<T>): VersionedState<T> => {
@@ -432,8 +458,10 @@ export function unmarkStoresAsPersisted(stores: Store<any>[]): void {
  */
 export function isPersistStorage(value: unknown): value is PersistStorage {
   return (
-    typeof (value as PersistStorage)?.getItem === "function" &&
-    typeof (value as PersistStorage).setItem === "function"
+    typeof value == "object" &&
+    !!value &&
+    typeof (value as PersistStorage).getItem == "function" &&
+    typeof (value as PersistStorage).setItem == "function"
   );
 }
 

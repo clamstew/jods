@@ -66,7 +66,6 @@ const allows = (
   rules.some((rule) => {
     const found = relation(rule, path, fullPath);
     return (
-      // A plain value has nothing below it to keep
       (found < 0 && (value == null || typeof value === "object")) ||
       (found > 0 &&
         (rule === fullPath || !rules.some((r) => r.startsWith(rule + "."))))

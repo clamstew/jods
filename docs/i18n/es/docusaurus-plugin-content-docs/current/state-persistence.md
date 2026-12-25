@@ -43,6 +43,7 @@ Empieza con `jods/persist/local`. Usa el `jods/persist` completo para lo que sol
 - **Cuando la página se cierra o se oculta,** un cambio pendiente se guarda enseguida. Eso solo es seguro con `localStorage` y `sessionStorage`. Los demás pueden no terminar a tiempo.
 - **Tras el botón Atrás,** el navegador puede mostrar una página tal como la dejaste, con sus valores antiguos. Desde la 4.9.1, esa página toma entonces cada clave de primer nivel que otra página guardó mientras tanto, y no toca las demás. Si alguien vuelve atrás en unos 100 ms tras un cambio, la página puede mirar demasiado pronto: se queda con el valor antiguo, y su siguiente cambio lo guarda. En `jods/persist/session` pasa lo mismo cuando la página tiene un cambio que no se guardó antes de salir de ella. `jods/persist/local` sigue a las otras páginas todo el tiempo.
 - **Las claves `__proto__`, `constructor` y `prototype`** se saltan al cargar.
+- **Las claves symbol no se guardan,** tampoco una clave llamada como `Symbol(jods.neverPersist)`.
 - **No guardes contraseñas ni tokens.** Cualquier script de la página puede leerlos.
 
 ## Los objetos guardados se mezclan con tu valor inicial {#merge}
@@ -226,7 +227,7 @@ persist(localStorage, settings, {
 persist(localStorage, [userProfile, appSettings], { key: "app-data" });
 ```
 
-Los stores no pueden compartir una clave de primer nivel. Si los dos tienen `name`, por ejemplo, solo se guarda el `name` del último store. En el store donde esa clave es nueva, ponle otro nombre. Si tu app ya está publicada con las dos, cambia el nombre en el primer store, porque el valor guardado es el del último. O llama a `persist()` una vez para cada store, con su propia `key`: entonces no se carga lo que se guardó con la clave anterior.
+Los stores no pueden compartir una clave de primer nivel. Si los dos tienen `name`, por ejemplo, `persist()` lanza un error y nombra la clave. Ponle otro nombre en uno de los stores, o llama a `persist()` una vez para cada store, con su propia `key`. Si tu app ya guardó las dos bajo una sola clave, el valor guardado es el del último store: cambia el nombre en el primer store para que ese valor se siga cargando ahí, y dale al segundo store su propio nombre.
 
 ### Mirar, borrar y preguntar {#helper-functions}
 

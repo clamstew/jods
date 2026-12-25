@@ -43,6 +43,7 @@ Start with `jods/persist/local`. Use the full `jods/persist` for what only it ca
 - **When the page is closed or hidden,** a waiting change is saved at once. That is certain only for `localStorage` and `sessionStorage`. Others may not finish in time.
 - **After the Back button,** the browser can show a page again just as you left it, with its old values. From 4.9.1 on, that page then takes each top-level key that another page saved since, and leaves the others alone. If someone goes back within about 100 ms after a change, the page can look too early: it keeps the old value, and its next change saves that. In `jods/persist/session` the same happens when the page has a change that was not saved before it went away. `jods/persist/local` follows other pages all the time.
 - **The keys `__proto__`, `constructor` and `prototype`** are skipped when loading.
+- **Symbol keys are not saved,** including a key named like `Symbol(jods.neverPersist)`.
 - **Do not save passwords or tokens.** Every script on the page can read them.
 
 ## Saved objects are merged into your start value {#merge}
@@ -226,7 +227,7 @@ persist(localStorage, settings, {
 persist(localStorage, [userProfile, appSettings], { key: "app-data" });
 ```
 
-The stores must not share a top-level key. If both have `name`, for example, only the last store's `name` is saved. Give it another name in the store where it is new. If your app is already live with both, rename it in the first store, because the saved value is that of the last one. Or call `persist()` once for each store, with its own `key`: what is saved under the old key is not loaded then.
+The stores must not share a top-level key. If both have `name`, for example, `persist()` throws and names the key. Give it another name in one store, or call `persist()` once for each store, with its own `key`. If your app already saved both under one key, the last store's value is what is stored: rename the key in the first store so that saved value still loads there, then give the second store its own name.
 
 ### Look, clear and ask {#helper-functions}
 
