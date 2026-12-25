@@ -281,3 +281,21 @@ it("json() keeps -0 next to a nested computed", () => {
   s.o.z = -0;
   expect(Object.is((json(s as any) as Bag).o.z, -0)).toBe(true);
 });
+
+it("a computed value that throws a text, and then returns the same text", () => {
+  const s = store({ bad: true });
+  const c = computed(() => {
+    if (s.bad) throw "oops";
+    return "oops";
+  });
+  const seen: string[] = [];
+  s.subscribe(() => {
+    try {
+      seen.push("value " + c());
+    } catch (e) {
+      seen.push("error " + e);
+    }
+  });
+  s.bad = false;
+  expect(seen).toEqual(["error oops", "value oops"]);
+});

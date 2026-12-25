@@ -234,7 +234,7 @@ The docs that say otherwise have to change with it, in all languages: faq (`text
 
 ## Tests
 
-All 2,847 pass with 4.9.1 merged, 4 are skipped, on the build of `pnpm build`. Before that merge also the 317 of `packages/mcp`. Types, lint and the checks of the package pass. `knip` names the same files as on main when `packages/mcp` is not installed, and `AGENTS.d.ts`.
+All 2,848 pass with 4.9.1 merged, 4 are skipped, on the build of `pnpm build`. Before that merge also the 317 of `packages/mcp`. Types, lint and the checks of the package pass. `knip` names the same files as on main when `packages/mcp` is not installed, and `AGENTS.d.ts`.
 
 | More checks | Result |
 | --- | --- |
@@ -257,7 +257,7 @@ All 2,847 pass with 4.9.1 merged, 4 are skipped, on the build of `pnpm build`. B
 Not checked:
 
 - The model of the core (`LazyCore`): `replay-core.mjs` replays it against `@preact/signals-core`, not against this core. That needs an adapter
-- `formal/checkers/trace-validator.mjs` admits 0 of 36 traces, on main too, so it says nothing here
+- `formal/checkers/trace-validator.mjs` only works with `TLA2TOOLS_JAR` set. Until December 25 this page said that it admits 0 of 36 traces: that was without it. [Grokbot](https://github.com/clamstew/jods/pull/530#issuecomment-8070531553) ran it: 32 of 36, and the other 4 differ because this core does not have the bugs that the old models describe
 
 Tests that looked inside of the old core now look from the outside. Deleted, because what they tested is gone:
 
@@ -270,6 +270,13 @@ Tests that looked inside of the old core now look from the outside. Deleted, bec
 The hints of 4.7 are all there, except the one for one object under two keys, which works here. New: a subscriber that writes what it reads, each time it runs, with the name of the key. The core calls `G.hint` for that, and only `dist/index.dev.js` sets it.
 
 Two warnings are only in this repository and reach no app, as in 4.7: `setState()` with a computed key, and values that cannot be saved as JSON.
+
+## What Grokbot found on December 25
+
+- **Fixed:** a computed value that throws a text and later returns the same text. Its readers missed that. 4.9.1 does not
+- **As in 4.9.1, tried on both:** a `beginBatch(b)` that nobody ends when `batch(a)` throws keeps `b` quiet until `commitBatch()`. Who changes a copy from `json()` changes what the next `json()` gives. `JSON.stringify(store)` has no computed values. `subscribe()` reads the text of the function to see whether it takes the state
+- **Tried, works:** an object that moves from one key to another
+- **Their advice, open:** drop `row()`; keep subscribers to their own store, as 4.9.1 does; freeze the copies of `json()` in development; model the read log in TLA+
 
 ## Missing
 

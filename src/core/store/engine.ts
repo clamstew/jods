@@ -177,12 +177,12 @@ export const stop = (w: Watcher) => {
   w.on = 0;
   each(w.l, (f) => off(f, w));
 };
-/** The value of now. One that throws is different each time, so its readers run and see the error themselves. */
+/** The value of now. A computed value that throws is different after each run, so its readers see the error themselves. */
 const peek = (n: Source, k: any) => {
   try {
     return n.v(k);
   } catch (e) {
-    return e;
+    return n.h || e;
   }
 };
 /** Is a value that `w` read different now? */
@@ -671,8 +671,8 @@ export function computed<T, S = any>(fn: ComputeFunction<T>): ComputedValue<T, S
   c.l = [];
   c.w = new Set();
   c.by = c;
-  // h: new each time it ran. It can give the same list, with something else in it.
-  const is = () => (typeof c.r === "object" && c.r && !c.e ? c.h : c.r);
+  // h: new each time it ran. It can give the same list, with something else in it, or throw a text that it returns later.
+  const is = () => (c.e || (typeof c.r === "object" && c.r) ? c.h : c.r);
   c.v = () => (c.on ? {} : (c.u(), is()));
   c.u = () => {
     const other = c.by !== c.me;
