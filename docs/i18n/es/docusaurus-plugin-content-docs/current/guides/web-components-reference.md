@@ -63,7 +63,7 @@ Zonas de inserción:
 
 | Sintaxis | Función |
 | --- | --- |
-| `` html`<p>${v}</p>` `` | Texto / hijo. Cadenas, números, `Node`, resultados `html` anidados, arrays anidados. Omite `null` / `undefined` / `false` / `true`. |
+| `` html`<p>${v}</p>` `` | Texto / hijo. Cadenas, números, `Node`, resultados `html` anidados, arrays anidados. Omite `null` / `undefined` / `false` / `true`, pero muestra `0`. |
 | `` attr=${v} `` / `` attr="${v}" `` | Atributo de valor completo. `null` / `undefined` / `false` lo quitan; `true` asigna `""`. Un atributo `aria-` necesita un texto: `` aria-expanded=${String(open)} ``. |
 | `` class="card ${active ? "on" : ""}" `` | Atributo parcial / con varios huecos. Segmentos estáticos + valores convertidos a string; `null` / `undefined` / `false` se convierten en `""`. También `style="width:${w}%"` y `href="/items/${id}/${slug}"`. |
 | `` ?disabled=${cond} `` | Atributo booleano. Un valor truthy asigna `""`; un valor falsy lo quita. |
@@ -389,7 +389,7 @@ Para theming intencional a través de un límite shadow, usa propiedades persona
 | Tus estilos se filtran hacia fuera | sí | no |
 | `document.querySelector` encuentra hijos | sí | no |
 | Hijos existentes / slots | fácil | usa `<slot>` |
-| Retargeting de `target` en eventos | no | sí. Escucha en nodos dentro de `root`, no en el host |
+| Retargeting de `target` en eventos | no | sí. Escucha en nodos dentro de `root`, o lee `event.composedPath()[0]` |
 
 `JodsElement` encapsula solo el **ciclo de vida**, no el estado ni los estilos. Un `const counter = store(...)` a nivel de módulo lo comparten todas las instancias. Para estado por instancia:
 
@@ -431,22 +431,7 @@ class Summary extends JodsElement {
 finas de ese pintado (y de renders posteriores), así que las claves no leídas no
 vuelven a pintar. Un cambio en una clave leída de cualquiera de los stores programa un re-render.
 
-Las declaraciones explícitas `store` / `stores` siguen admitidas:
-
-```js
-import { JodsElement } from "jods/element";
-import { html } from "jods/html";
-import { counter, todos } from "./stores";
-
-class Summary extends JodsElement {
-  stores = [counter, todos];
-  render() {
-    return html`${counter.count} / ${todos.left}`;
-  }
-}
-```
-
-Usa declaraciones explícitas para stores personalizados con `subscribe()`, o cuando un store deba
+Un campo `stores = [counter, todos]` sigue funcionando. Úsalo para stores personalizados con `subscribe()`, o cuando un store deba
 volver a pintar aunque un `render()` concreto no lo lea.
 
 :::note ⚠️ Caveats del auto-seguimiento

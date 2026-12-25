@@ -53,7 +53,7 @@ Dans `` html`...` `` :
 
 | Vous écrivez | Effet |
 | --- | --- |
-| `${value}` | Affiche du texte, un nœud, un autre modèle ou une liste. `null` et `false` n'affichent rien. |
+| `${value}` | Affiche du texte, un nœud, un autre modèle ou une liste. `null`, `false` et `""` n'affichent rien, mais `0` s'affiche. |
 | `@click=${fn}` | Écoute un événement |
 | `.value=${text}` | Définit une propriété. À utiliser pour les inputs, objets et listes. |
 | `class="card ${size}"` | Définit un attribut |
@@ -61,6 +61,31 @@ Dans `` html`...` `` :
 | `key=${id}` | Sur une ligne de liste : garde ses éléments quand l'ordre change |
 
 Pour n'afficher qu'une liste, mettez-la dans un template : renvoyez `` html`${rows}` ``.
+
+**Pour n'afficher quelque chose que s'il existe,** utilisez `&&`. Avec un nombre, comparez : `count > 0 && …`, sinon la page affiche `0`.
+
+```js
+// Avant
+html`${user.note ? html`<p>${user.note}</p>` : ""}`;
+// Après
+html`${user.note && html`<p>${user.note}</p>`}`;
+```
+
+**Une partie sans état propre peut être une fonction.** Son rendu se fait avec celui du composant qui l'appelle. Faites-en un élément quand elle a son propre état, ou quand c'est une ligne d'une [grande liste très active](./performance-best-practices.md#rows).
+
+```js
+// Avant
+class PriceTag extends JodsElement {
+  static props = { price: 0 };
+  render({ price }) { return html`<b>${price} €</b>`; }
+}
+PriceTag.define("price-tag");
+html`<price-tag .price=${item.price}></price-tag>`;
+
+// Après
+const priceTag = price => html`<b>${price} €</b>`;
+html`${priceTag(item.price)}`;
+```
 
 Le texte est toujours affiché comme du texte : une saisie ne peut pas ajouter de HTML.
 
@@ -214,6 +239,24 @@ TodoList.define("todo-list");
 
 La page ne se recharge pas : `@submit` sur un formulaire sans `action` ni `method` appelle `preventDefault()` pour vous. Un bouton qui ne doit pas envoyer le formulaire a besoin de `type="button"`.
 
+**Plusieurs champs qui écrivent dans le store pendant la saisie** n'ont besoin que d'un gestionnaire, sur un élément qui les entoure :
+
+```js
+// Avant
+html`<div>
+  <input .value=${user.first} @input=${e => user.first = e.target.value} />
+  <input .value=${user.last} @input=${e => user.last = e.target.value} />
+</div>`;
+
+// Après
+html`<div @input=${e => user[e.target.name] = e.target.value}>
+  <input name="first" .value=${user.first} />
+  <input name="last" .value=${user.last} />
+</div>`;
+```
+
+Chaque champ à l'intérieur a alors besoin d'un `name`. Les nombres arrivent sous forme de texte. TypeScript demande `(user as any)[e.target.name]`. Pour une case à cocher, prenez `e.target.type === "checkbox" ? e.target.checked : e.target.value`, même si la case a son propre gestionnaire.
+
 **Un composant est aussi un élément HTML,** et chaque élément a déjà des méthodes comme `remove()`, `append()` et `closest()`. Nommez donc la vôtre `removeItem()`, et non `remove()`.
 
 ### Les champs lus seulement à l'envoi {#form-fields}
@@ -224,9 +267,8 @@ Pour un formulaire avec un bouton Enregistrer, ne donnez que la valeur de dépar
 
 ```js
 function save(event) {
-  const { name, size } = event.target.elements;
-  settings.name = name.value;
-  settings.size = size.value;
+  // Avant : settings.name = event.target.elements.name.value, etc.
+  Object.assign(settings, Object.fromEntries(new FormData(event.target)));
   event.target.reset();
 }
 
@@ -247,6 +289,8 @@ class SettingsForm extends JodsElement {
 }
 SettingsForm.define("settings-form");
 ```
+
+`FormData` contient les champs qui ont un `name`, tous sous forme de texte : convertissez donc les nombres vous-même. Une case non cochée y manque : écrivez `settings.news = event.target.elements.news.checked`.
 
 Un `<textarea>` n'a pas d'attribut `value`. Donnez sa valeur de départ avec `.defaultValue=`.
 
@@ -276,6 +320,15 @@ class LiveClock extends JodsElement {
 ```
 
 Ce qui n'accepte pas de signal, nettoyez-le quand celui-ci prend fin, comme le minuteur ici. `ondisconnect()` marche aussi.
+
+**Les raccourcis clavier** ne doivent pas agir pendant la saisie. `event.target` ne suffit pas pour cela : pour un champ dans un shadow root, c'est l'élément qui le contient. En TypeScript, écrivez `(event.composedPath()[0] as Element)`.
+
+```js
+// Avant : ne voit pas les champs dans un shadow root
+if (event.target.closest("input, textarea")) return;
+// Après
+if (event.composedPath()[0].closest("input, textarea, select, [contenteditable]")) return;
+```
 
 ## Agir après un rendu {#after-render}
 
@@ -340,6 +393,8 @@ class MyWidget extends JodsElement {
   }
 }
 ```
+
+Votre reset n'entre pas non plus, répétez-le donc dans ces styles : `*, ::before, ::after { box-sizing: border-box; }`.
 
 ## Tester un composant {#testing}
 

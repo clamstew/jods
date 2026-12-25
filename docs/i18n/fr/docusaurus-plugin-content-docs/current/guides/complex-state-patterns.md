@@ -58,6 +58,20 @@ export function addToCart(product) {
 }
 ```
 
+## Une vue par page {#pages}
+
+Avec plus de deux pages, mettez les vues dans un objet plutôt que dans une suite de conditions. Chacune est une fonction qui renvoie `` html`…` `` :
+
+```js
+// Avant
+html`${nav.page === "#cart" ? cartPage() : nav.page === "#orders" ? ordersPage() : homePage()}`;
+// Après
+const pages = { "#cart": cartPage, "#orders": ordersPage };
+html`${(pages[nav.page] ?? homePage)()}`;
+```
+
+Gardez le `?? homePage`. Sans lui, `render()` échoue pour une adresse inconnue, et l'ancienne page reste. En TypeScript, donnez à l'objet le type `Record<string, typeof homePage>`.
+
 ## Charger des données {#load-data}
 
 Gardez l'état de chargement à côté des données. Si quelqu'un change vite, une ancienne réponse peut arriver après une plus récente : arrêtez donc la requête précédente :
@@ -120,6 +134,8 @@ form.errors = computed(() => ({
 }));
 form.valid = computed(() => !form.errors.email && !form.errors.password);
 ```
+
+Un `computed()` peut renvoyer plusieurs valeurs, comme `form.errors` ici. Le rendu d'un composant qui en lit une recommence dès que l'une d'elles change.
 
 ## Tester
 

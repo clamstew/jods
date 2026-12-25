@@ -53,7 +53,7 @@ Inside `` html`...` ``:
 
 | You write | It does |
 | --- | --- |
-| `${value}` | Shows text, a node, another template or a list. `null` and `false` show nothing. |
+| `${value}` | Shows text, a node, another template or a list. `null`, `false` and `""` show nothing, but `0` shows. |
 | `@click=${fn}` | Listens for an event |
 | `.value=${text}` | Sets a property. Use it for inputs, objects and lists. |
 | `class="card ${size}"` | Sets an attribute |
@@ -61,6 +61,31 @@ Inside `` html`...` ``:
 | `key=${id}` | On a list row: keeps the row's elements when the list changes order |
 
 To show only a list, put it in a template: return `` html`${rows}` ``.
+
+**To show something only if it is there,** use `&&`. With a number, compare: `count > 0 && …`, or the page shows `0`.
+
+```js
+// Before
+html`${user.note ? html`<p>${user.note}</p>` : ""}`;
+// After
+html`${user.note && html`<p>${user.note}</p>`}`;
+```
+
+**A part without its own state can be a function.** It renders together with the component that calls it, so make it an element when it has its own state, or is a row in a [large, busy list](./performance-best-practices.md#rows).
+
+```js
+// Before
+class PriceTag extends JodsElement {
+  static props = { price: 0 };
+  render({ price }) { return html`<b>${price} €</b>`; }
+}
+PriceTag.define("price-tag");
+html`<price-tag .price=${item.price}></price-tag>`;
+
+// After
+const priceTag = price => html`<b>${price} €</b>`;
+html`${priceTag(item.price)}`;
+```
 
 Text is always shown as text, so user input cannot add HTML.
 
@@ -214,6 +239,24 @@ TodoList.define("todo-list");
 
 The page does not reload: `@submit` on a form without `action` or `method` calls `preventDefault()` for you. A button that should not send the form needs `type="button"`.
 
+**Several fields that write to the store as someone types** need one handler, on an element around them:
+
+```js
+// Before
+html`<div>
+  <input .value=${user.first} @input=${e => user.first = e.target.value} />
+  <input .value=${user.last} @input=${e => user.last = e.target.value} />
+</div>`;
+
+// After
+html`<div @input=${e => user[e.target.name] = e.target.value}>
+  <input name="first" .value=${user.first} />
+  <input name="last" .value=${user.last} />
+</div>`;
+```
+
+Each field in it then needs a `name`. Numbers arrive as text. TypeScript wants `(user as any)[e.target.name]`. For a checkbox, take `e.target.type === "checkbox" ? e.target.checked : e.target.value`, also if the checkbox has a handler of its own.
+
 **A component is also an HTML element,** and each element already has methods such as `remove()`, `append()` and `closest()`. So call yours `removeItem()`, not `remove()`.
 
 ### Fields you read only on submit {#form-fields}
@@ -224,9 +267,8 @@ For a form with a Save button, set only the start value, with `value=` and `?sel
 
 ```js
 function save(event) {
-  const { name, size } = event.target.elements;
-  settings.name = name.value;
-  settings.size = size.value;
+  // Before: settings.name = event.target.elements.name.value, and so on
+  Object.assign(settings, Object.fromEntries(new FormData(event.target)));
   event.target.reset();
 }
 
@@ -247,6 +289,8 @@ class SettingsForm extends JodsElement {
 }
 SettingsForm.define("settings-form");
 ```
+
+`FormData` holds the fields that have a `name`, all as text, so convert a number yourself. A checkbox that is off is missing in it: write `settings.news = event.target.elements.news.checked`.
 
 A `<textarea>` has no `value` attribute. Set its start value with `.defaultValue=`.
 
@@ -276,6 +320,15 @@ class LiveClock extends JodsElement {
 ```
 
 For anything that does not take a signal, clean up when it ends, as for the timer here. `ondisconnect()` works too.
+
+**Keyboard shortcuts** should not run while someone types. `event.target` is not enough for that: for a field in a shadow root, it is the element around the field. In TypeScript, write `(event.composedPath()[0] as Element)`.
+
+```js
+// Before: misses fields in a shadow root
+if (event.target.closest("input, textarea")) return;
+// After
+if (event.composedPath()[0].closest("input, textarea, select, [contenteditable]")) return;
+```
 
 ## Do something after a render {#after-render}
 
@@ -340,6 +393,8 @@ class MyWidget extends JodsElement {
   }
 }
 ```
+
+Your reset stays out too, so repeat it in these styles: `*, ::before, ::after { box-sizing: border-box; }`.
 
 ## Test a component {#testing}
 
