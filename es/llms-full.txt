@@ -1340,6 +1340,7 @@ Desde la versión 4.6, `jods`, `jods/element` y `jods/persist/local` avisan en l
 | `total.value` en un `computed()` | `total()`, o `store.total` |
 | `onUpdate(s.items, ...)` | Pasa el store completo |
 | `persist("todos", s)` de `jods/persist/local`, que lanza un error | `persist(s, "todos")` |
+| `persist(localStorage, [a, b])`, cuando los dos stores tienen una clave con valores distintos (desde la 4.9) | Otro nombre para la clave en un store, o un `persist()` para cada store, con su propia `key` |
 | `render()` que devuelve una lista de plantillas o HTML como texto | Devuelve ``html`...` `` |
 | `define("my-app", () => ...)` | Una clase: `class MyApp extends JodsElement` |
 | `${total}` en una plantilla, que muestra el código de la función | `${total()}` |
@@ -2201,7 +2202,7 @@ persist(localStorage, settings, {
 persist(localStorage, [userProfile, appSettings], { key: "app-data" });
 ```
 
-Los stores no pueden compartir una clave de primer nivel.
+Los stores no pueden compartir una clave de primer nivel. Si los dos tienen `name`, por ejemplo, solo se guarda el `name` del último store. En el store donde esa clave es nueva, ponle otro nombre. O llama a `persist()` una vez para cada store, con su propia `key`: entonces no se carga lo que se guardó con la clave anterior.
 
 #### Mirar, borrar y preguntar {#helper-functions}
 
