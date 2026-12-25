@@ -22,7 +22,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/fr/assets/css/styles.96343670.css">
-<script src="/fr/assets/js/runtime~main.e1a3d509.js" defer="defer"></script>
+<script src="/fr/assets/js/runtime~main.096a6f03.js" defer="defer"></script>
 <script src="/fr/assets/js/main.aa9fdad4.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -44,7 +44,7 @@
 <li><strong>Avec <code>throttleMs: 300</code>,</strong> tous les changements dans les 300 ms qui suivent le premier forment une seule étape. C&#x27;est adapté aux valeurs qui changent d&#x27;elles-mêmes, comme une réponse qui arrive par morceaux. Le changement suivant commence une nouvelle étape.</li>
 <li><strong><code>flush()</code> termine une étape tout de suite.</strong> Continuer dans le même champ en commence alors une nouvelle.</li>
 <li><strong><a href="/fr/batch"><code>batch()</code></a> réunit plusieurs écritures en une étape,</strong> comme déplacer une carte d&#x27;une liste à une autre.</li>
-<li><strong>Annuler défait le dernier changement du store,</strong> même s&#x27;il vient d&#x27;une autre personne ou d&#x27;un autre onglet. Mettez dans des stores séparés ce qui ne doit pas être annulé ensemble.</li>
+<li><strong>Annuler défait le dernier changement du store,</strong> même s&#x27;il vient d&#x27;une autre personne ou d&#x27;un autre onglet. Avec <code>jods/persist/local</code>, ce qu&#x27;un autre onglet a changé en une fois est une seule étape. Avec <code>jods/sync</code>, il peut y en avoir plusieurs, une par clé. Mettez dans des stores séparés ce qui ne doit pas être annulé ensemble.</li>
 <li><strong>Après une annulation, un nouveau changement supprime les étapes à rétablir.</strong></li>
 <li><strong>Les valeurs <code>computed()</code> suivent.</strong> Elles sont recalculées à partir de l&#x27;état restauré.</li>
 </ul>

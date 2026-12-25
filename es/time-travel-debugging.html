@@ -22,7 +22,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/es/assets/css/styles.778e3bb9.css">
-<script src="/es/assets/js/runtime~main.70fe827a.js" defer="defer"></script>
+<script src="/es/assets/js/runtime~main.f2374345.js" defer="defer"></script>
 <script src="/es/assets/js/main.d425d21d.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -44,7 +44,7 @@
 <li><strong>Con <code>throttleMs: 300</code>,</strong> todos los cambios en los 300 ms que siguen al primero son un solo paso. Va bien para valores que cambian solos, como una respuesta que llega por partes. El siguiente cambio empieza un paso nuevo.</li>
 <li><strong><code>flush()</code> termina un paso ahora.</strong> Seguir en el mismo campo empieza entonces uno nuevo.</li>
 <li><strong><a href="/es/batch"><code>batch()</code></a> hace un solo paso de varias escrituras,</strong> como mover una tarjeta de una lista a otra.</li>
-<li><strong>Deshacer quita el último cambio del store,</strong> también cuando vino de otra persona o de otra pestaña. Pon en stores distintos lo que no debe deshacerse junto.</li>
+<li><strong>Deshacer quita el último cambio del store,</strong> también cuando vino de otra persona o de otra pestaña. Con <code>jods/persist/local</code>, lo que otra pestaña cambió a la vez es un solo paso. Con <code>jods/sync</code> pueden ser varios, uno por clave. Pon en stores distintos lo que no debe deshacerse junto.</li>
 <li><strong>Después de deshacer, un cambio nuevo borra los pasos para rehacer.</strong></li>
 <li><strong>Los valores <code>computed()</code> se adaptan.</strong> Se vuelven a calcular con el estado restaurado.</li>
 </ul>

@@ -22,7 +22,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/assets/css/styles.46b4caf7.css">
-<script src="/assets/js/runtime~main.0684240b.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.af62d4e3.js" defer="defer"></script>
 <script src="/assets/js/main.fc2bfb81.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -44,7 +44,7 @@
 <li><strong>With <code>throttleMs: 300</code>,</strong> all changes within 300 ms of the first one are one step. That suits values that change by themselves, such as an answer that arrives in parts. The next change after that starts a new step.</li>
 <li><strong><code>flush()</code> ends a step now.</strong> Going on in the same field then starts a new one.</li>
 <li><strong><a href="/batch"><code>batch()</code></a> makes one step of several writes,</strong> such as moving a card from one list to another.</li>
-<li><strong>Undo takes back the last change to the store,</strong> also when it came from another person or tab. Put what should not be undone together into separate stores.</li>
+<li><strong>Undo takes back the last change to the store,</strong> also when it came from another person or tab. With <code>jods/persist/local</code>, what another tab changed at once is one step. With <code>jods/sync</code> it can be several, one for each key. Put what should not be undone together into separate stores.</li>
 <li><strong>After an undo, a new change removes the redo steps.</strong></li>
 <li><strong><code>computed()</code> values follow.</strong> They are worked out again from the restored state.</li>
 </ul>
