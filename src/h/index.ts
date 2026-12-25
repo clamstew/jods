@@ -40,6 +40,7 @@ function append(el: HTMLElement, children: readonly unknown[]): void {
  * - `on*` with a function → `addEventListener(name.slice(2), fn)`
  * - `.prop` → DOM property, applied after children (`<select .value>` works)
  * - otherwise HTML attributes (`false` / `null` / `undefined` remove; `true` sets `""`)
+ * - `aria-*` writes `true` and `false` as `"true"` and `"false"`; `null` / `undefined` still remove
  *
  * Children: skip `null` / `undefined` / `false` / `true`; flatten arrays; append
  * `Node`s; stringify other primitives as text.
@@ -66,10 +67,11 @@ export function h(
       const v = props[k];
       if (k[0] === "o" && k[1] === "n" && typeof v === "function") {
         el.addEventListener(k.slice(2), v as EventListener);
-      } else if (v == null || v === false) {
-        el.removeAttribute(k);
       } else {
-        el.setAttribute(k, v === true ? "" : String(v));
+        // a: aria-* attribute
+        const a = /^aria-/i.test(k);
+        if (v == null || (v === false && !a)) el.removeAttribute(k);
+        else el.setAttribute(k, v === true && !a ? "" : String(v));
       }
     }
   }

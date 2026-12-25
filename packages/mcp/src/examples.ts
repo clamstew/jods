@@ -176,7 +176,7 @@ XCounter.define("x-counter");
       '${value}: text (always escaped), a template or a list. null, false and "" show nothing, but 0 shows: count > 0 && html`...`.',
       "A part without its own state can be a function: const badge = user => html`<b>${user.name}</b>`, used as ${badge(user)}. It renders with the component that calls it.",
       "@event, .property (inputs, objects, lists), ?attribute (on or off), attribute=${value}.",
-      "false removes an attribute. ARIA needs the word: aria-expanded=${String(menu.open)}.",
+      "false removes an attribute. aria-expanded=${open} writes the words true and false.",
       "Only what changed is updated, so inputs keep their focus and text.",
       "State for one element only: a field, state = store({ ... }), and render({ state }).",
       "Timers and page events: start them in onconnect(), with { signal: this.signal } or a clean-up in ondisconnect().",
