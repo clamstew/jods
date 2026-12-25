@@ -6,7 +6,7 @@ sidebar_position: 3
 
 How fast is jods next to Preact, Lit, Valtio and Zustand?
 
-- **On the page,** jods draws 1,000 rows in 42 ms, and Preact and Lit in 38 ms. Small changes take up to 3 ms more than in the fastest version of Preact, and changing every tenth row takes 7 ms more.
+- **On the page,** jods draws 1,000 rows in 42 ms, and Preact and Lit in 38 ms. We count that as equal. Small changes take up to 3 ms more than in the fastest version of Preact, and changing every tenth row takes 7 ms more.
 - **In the store,** jods is 2.5 to 4.5 times as fast as Valtio at copying, at computed values and with many subscribers. Valtio is up to 1.5 times as fast at plain changes.
 - **Zustand and Preact signals** are faster still at plain changes. They do less: they do not follow what you change inside an object.
 - **On size,** jods is the biggest of these. The table below needs 9.5 kB of code with jods, and 6 to 9 kB with Preact or Lit.
@@ -73,7 +73,7 @@ Only the state, without a page, in Node. Times per second. **Higher is better.**
 | Change a value and copy the store (per second) | 1.1 million | 980,000 | 1.3 million | 770,000 |
 | Change a value and read a computed one (per second) | 2.0 million | 1.6 million | 1.6 million | 1.5 million |
 
-Since 3.4, jods removes a row in less than a third of the time, and changes deep values more than twice as fast. Swapping was slow in 4.0, and 4.3.1 fixed that. Reading a whole new store for the first time became slower.
+Since 3.4, jods removes a row in less than a third of the time, and changes deep values more than twice as fast. Swapping was slow in 4.0, and 4.3.1 fixed that. A plain change is a little over a third faster. Changing a value and then copying the store, or reading a computed one, became slower.
 
 **Changing a value and copying the store is slower in 4.7 than in 4.4,** and that is not chance. [We are looking for the reason](https://github.com/clamstew/jods/issues/478). Drawing 1,000 rows took 42 ms with 4.7 and 36 ms with 4.4, but the rounds of one version differ by more than that. The same is true for the other differences between these two.
 

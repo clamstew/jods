@@ -6,7 +6,7 @@ sidebar_position: 3
 
 ¿Qué tan rápido es jods junto a Preact, Lit, Valtio y Zustand?
 
-- **En la página,** jods dibuja 1.000 filas en 42 ms, y Preact y Lit en 38 ms. Los cambios pequeños tardan hasta 3 ms más que en la versión más rápida de Preact, y cambiar una de cada diez filas tarda 7 ms más.
+- **En la página,** jods dibuja 1.000 filas en 42 ms, y Preact y Lit en 38 ms. Lo contamos como igual. Los cambios pequeños tardan hasta 3 ms más que en la versión más rápida de Preact, y cambiar una de cada diez filas tarda 7 ms más.
 - **En el store,** jods es entre 2,5 y 4,5 veces más rápido que Valtio al copiar, con valores calculados y con muchos suscriptores. Valtio es hasta 1,5 veces más rápido en los cambios simples.
 - **Zustand y Preact signals** son aún más rápidos en los cambios simples. Hacen menos: no siguen lo que cambias dentro de un objeto.
 - **En tamaño,** jods es el más grande de todos ellos. La tabla de abajo necesita 9,5 kB de código con jods, y de 6 a 9 kB con Preact o Lit.
@@ -73,7 +73,7 @@ Solo el estado, sin página, en Node. Veces por segundo. **Más es mejor.**
 | Cambiar un valor y copiar el store (por segundo) | 1,1 M | 980.000 | 1,3 M | 770.000 |
 | Cambiar un valor y leer uno calculado (por segundo) | 2,0 M | 1,6 M | 1,6 M | 1,5 M |
 
-Desde la 3.4, jods quita una fila en menos de un tercio del tiempo y cambia valores profundos más del doble de rápido. Intercambiar filas era lento en la 4.0, y la 4.3.1 lo arregló. Leer por primera vez un store nuevo entero es más lento que antes.
+Desde la 3.4, jods quita una fila en menos de un tercio del tiempo y cambia valores profundos más del doble de rápido. Intercambiar filas era lento en la 4.0, y la 4.3.1 lo arregló. Un cambio simple es algo más de un tercio más rápido. Cambiar un valor y luego copiar el store, o leer uno calculado, es más lento que antes.
 
 **Cambiar un valor y copiar el store es más lento en la 4.7 que en la 4.4,** y no es casualidad. [Estamos buscando la causa](https://github.com/clamstew/jods/issues/478). Dibujar 1.000 filas tardó 42 ms con la 4.7 y 36 ms con la 4.4, pero las rondas de una misma versión difieren más que eso. Lo mismo vale para las demás diferencias entre estas dos.
 

@@ -6,7 +6,7 @@ sidebar_position: 3
 
 Quelle est la vitesse de jods à côté de Preact, Lit, Valtio et Zustand ?
 
-- **Sur la page,** jods dessine 1 000 lignes en 42 ms, et Preact et Lit en 38 ms. Les petits changements prennent jusqu'à 3 ms de plus qu'avec la version la plus rapide de Preact, et changer une ligne sur dix prend 7 ms de plus.
+- **Sur la page,** jods dessine 1 000 lignes en 42 ms, et Preact et Lit en 38 ms. Nous comptons cela comme égal. Les petits changements prennent jusqu'à 3 ms de plus qu'avec la version la plus rapide de Preact, et changer une ligne sur dix prend 7 ms de plus.
 - **Dans le store,** jods est 2,5 à 4,5 fois plus rapide que Valtio pour copier, pour les valeurs calculées et avec beaucoup d'abonnés. Valtio est jusqu'à 1,5 fois plus rapide pour les changements simples.
 - **Zustand et Preact signals** sont encore plus rapides pour les changements simples. Ils en font moins : ils ne suivent pas ce que vous changez dans un objet.
 - **En taille,** jods est le plus gros de tous. Le tableau ci-dessous demande 9,5 ko de code avec jods, et 6 à 9 ko avec Preact ou Lit.
@@ -73,7 +73,7 @@ Seulement l'état, sans page, dans Node. Nombre de fois par seconde. **Plus, c'e
 | Changer une valeur et copier le store (par seconde) | 1,1 M | 980 000 | 1,3 M | 770 000 |
 | Changer une valeur et lire une valeur calculée (par seconde) | 2,0 M | 1,6 M | 1,6 M | 1,5 M |
 
-Depuis la 3.4, jods retire une ligne en moins d'un tiers du temps et change les valeurs profondes plus de deux fois plus vite. Échanger des lignes était lent en 4.0, et la 4.3.1 l'a corrigé. Lire en entier un nouveau store pour la première fois est plus lent qu'avant.
+Depuis la 3.4, jods retire une ligne en moins d'un tiers du temps et change les valeurs profondes plus de deux fois plus vite. Échanger des lignes était lent en 4.0, et la 4.3.1 l'a corrigé. Un changement simple est un peu plus d'un tiers plus rapide. Changer une valeur puis copier le store, ou lire une valeur calculée, est plus lent qu'avant.
 
 **Changer une valeur et copier le store est plus lent en 4.7 qu'en 4.4,** et ce n'est pas un hasard. [Nous en cherchons la cause](https://github.com/clamstew/jods/issues/478). Dessiner 1 000 lignes a pris 42 ms avec la 4.7 et 36 ms avec la 4.4, mais les tours d'une même version diffèrent de plus que cela. Il en va de même pour les autres différences entre ces deux versions.
 
