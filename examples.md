@@ -143,9 +143,7 @@ todos.items[0].done = true; // the title says "0 to do"
 
 To save the list, use [`persist`](/state-persistence), not `onUpdate`.
 
-## 🌍 Localization (`jods/i18n`) {#localization-jodsi18n}
-
-Inline strings are fine for a quick demo. For real JSON catalogs, import the fallback locale statically and `import()` the rest on demand so every language is not in the first bundle. See [Localization](/i18n).
+## 🌍 Localization (`jods/i18n`)
 
 ```ts
 import { store } from "jods";
@@ -165,7 +163,7 @@ i18nStore.locale = "es";
 t("hello", { name: "Ada" }); // "¡Hola, Ada!"
 ```
 
-See [Localization](/i18n) for plurals, dates, money, and lazy locale JSON loading.
+See [Localization](/i18n) for plurals, dates and money.
 
 ## 🧭 React Router and Remix
 

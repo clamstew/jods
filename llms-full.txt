@@ -1135,7 +1135,7 @@ batch(user, () => {
 
 #### 🌍 `i18n(state)` (`jods/i18n`) {#i18n}
 
-Translations from a store. When `locale` changes, everything that called `t()` updates. You can add a locale to `messages` later (for example after `await import("./locales/es.json")`) and then set `locale`; see [Localization](/i18n) for the lazy JSON pattern.
+Translations from a store. When `locale` changes, everything that called `t()` updates.
 
 ```js
 import { store } from "jods";
@@ -1580,9 +1580,7 @@ todos.items[0].done = true; // the title says "0 to do"
 
 To save the list, use [`persist`](/state-persistence), not `onUpdate`.
 
-### 🌍 Localization (`jods/i18n`) {#localization-jodsi18n}
-
-Inline strings are fine for a quick demo. For real JSON catalogs, import the fallback locale statically and `import()` the rest on demand so every language is not in the first bundle. See [Localization](/i18n).
+### 🌍 Localization (`jods/i18n`)
 
 ```ts
 import { store } from "jods";
@@ -1602,7 +1600,7 @@ i18nStore.locale = "es";
 t("hello", { name: "Ada" }); // "¡Hola, Ada!"
 ```
 
-See [Localization](/i18n) for plurals, dates, money, and lazy locale JSON loading.
+See [Localization](/i18n) for plurals, dates and money.
 
 ### 🧭 React Router and Remix
 
@@ -5900,48 +5898,28 @@ Load JSON catalogs and put them on a store. Bundlers such as Vite import JSON as
 }
 ```
 
-Import the fallback locale statically so the first render is synchronous. Load other locales with dynamic `import()` so the initial bundle does not pull in every language up front:
-
 ```js
 import { store } from "jods";
 import { i18n } from "jods/i18n";
 import en from "./locales/en.json";
+import es from "./locales/es.json";
 
 export const i18nStore = store({
   locale: "en",
   fallback: "en",
-  messages: { en },
+  messages: { en, es },
 });
 
 export const t = i18n(i18nStore);
-
-const localeLoaders = {
-  es: () => import("./locales/es.json"),
-  fr: () => import("./locales/fr.json"),
-};
-
-let pendingLocale = null;
-
-/** Load a non-default locale on demand, then flip `locale`. */
-export async function setLocale(code) {
-  pendingLocale = code;
-  if (!i18nStore.messages[code]) {
-    const load = localeLoaders[code];
-    if (!load) throw new Error(`Unknown locale: ${code}`);
-    const mod = await load();
-    if (pendingLocale !== code) return; // stale request
-    i18nStore.messages[code] = mod.default;
-  }
-  if (pendingLocale !== code) return;
-  i18nStore.locale = code;
-}
 ```
 
-In TypeScript, write `store<I18nState>({ ... })` so adding locale keys later type-checks.
+In TypeScript, write `store<I18nState>({ ... })` if you add locales later.
 
-If you persist `locale` (for example with `jods/persist/local`), call `setLocale(i18nStore.locale)` once at startup so a saved non-default language loads before (or right after) the first paint. Until that chunk arrives, `fallback` still shows English.
+To switch language, write to the store:
 
-For a tiny demo you can put a few strings inline instead of JSON files; see [Examples](/examples#localization-jodsi18n). Prefer the lazy `import()` pattern above once you keep real catalogs on disk.
+```js
+i18nStore.locale = "es";
+```
 
 ### API
 
@@ -5986,14 +5964,14 @@ Call `t` while you render, so the component hears about a language change.
 ```js
 import { JodsElement } from "jods/element";
 import { html } from "jods/html";
-import { i18nStore, setLocale, t } from "./i18n-store";
+import { i18nStore, t } from "./i18n-store";
 
 class XGreeting extends JodsElement {
   render() {
     return html`
       <p>${t("hello", { name: "Ada" })}</p>
       <p>${t.currency(19.99, "USD")}</p>
-      <button @click=${() => setLocale("es")}>ES</button>
+      <button @click=${() => i18nStore.locale = "es"}>ES</button>
     `;
   }
 }
