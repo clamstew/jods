@@ -11,8 +11,18 @@ import { resetBatchState } from "../../../test/engineTestUtils";
 interface AppState extends StoreState {
   count: number;
   name: string;
+  other: number;
   items: { id: number; label: string }[];
+  user: { name: string };
 }
+
+const seed = (): AppState => ({
+  count: 0,
+  name: "Ada",
+  other: 0,
+  items: [],
+  user: { name: "Ada" },
+});
 
 describe("useJodsPreact selector", () => {
   beforeEach(() => {
@@ -25,11 +35,7 @@ describe("useJodsPreact selector", () => {
   });
 
   it("skips re-renders when an unrelated key changes", async () => {
-    const app = store<AppState>({
-      count: 0,
-      name: "Ada",
-      items: [],
-    });
+    const app = store<AppState>(seed());
     const renders = vi.fn();
 
     function CountOnly() {
@@ -56,8 +62,8 @@ describe("useJodsPreact selector", () => {
 
   it("keeps a stable snapshot with a custom isEqual for new object slices", async () => {
     const app = store<AppState>({
+      ...seed(),
       count: 1,
-      name: "Ada",
       items: [{ id: 1, label: "a" }],
     });
     const renders = vi.fn();
@@ -102,8 +108,7 @@ describe("useJodsPreact selector", () => {
 
   it("updates when a dynamic selector closure captures a new prop", async () => {
     const app = store<AppState>({
-      count: 0,
-      name: "Ada",
+      ...seed(),
       items: [
         { id: 1, label: "one" },
         { id: 2, label: "two" },
@@ -126,11 +131,7 @@ describe("useJodsPreact selector", () => {
   });
 
   it("stays backwards-compatible without a selector", async () => {
-    const app = store<AppState>({
-      count: 0,
-      name: "Ada",
-      items: [],
-    });
+    const app = store<AppState>(seed());
     const renders = vi.fn();
 
     function Full() {
@@ -154,11 +155,7 @@ describe("useJodsPreact selector", () => {
   });
 
   it("infers selected and full-state types", () => {
-    const app = store<AppState>({
-      count: 0,
-      name: "Ada",
-      items: [],
-    });
+    const app = store<AppState>(seed());
 
     function TypeProbe() {
       // Assignability is checked by `pnpm type-check`.
@@ -168,6 +165,116 @@ describe("useJodsPreact selector", () => {
     }
 
     render(h(TypeProbe, null));
+  });
+
+  it("re-renders when a selected array is mutated in place", async () => {
+    const app = store<AppState>({
+      ...seed(),
+      items: [{ id: 1, label: "a" }],
+    });
+
+    function ItemsView() {
+      const items = useJods(app, (s) => s.items);
+      return h(
+        "div",
+        { "data-testid": "items" },
+        items.map((i) => i.label).join(",")
+      );
+    }
+
+    render(h(ItemsView, null));
+    expect(screen.getByTestId("items").textContent).toBe("a");
+
+    await act(async () => {
+      app.items.push({ id: 2, label: "b" });
+    });
+    expect(screen.getByTestId("items").textContent).toBe("a,b");
+  });
+
+  it("re-renders when a selected object is mutated in place", async () => {
+    const app = store<AppState>(seed());
+
+    function UserView() {
+      const user = useJods(app, (s) => s.user);
+      return h("div", { "data-testid": "user" }, user.name);
+    }
+
+    render(h(UserView, null));
+    expect(screen.getByTestId("user").textContent).toBe("Ada");
+
+    await act(async () => {
+      app.user.name = "Grace";
+    });
+    expect(screen.getByTestId("user").textContent).toBe("Grace");
+  });
+
+  it("skips re-renders for nested selectors when an unrelated key changes", async () => {
+    const app = store<AppState>({
+      ...seed(),
+      items: [{ id: 1, label: "a" }],
+    });
+    const renders = vi.fn();
+
+    function ItemsView() {
+      renders();
+      const items = useJods(app, (s) => s.items);
+      return h("div", { "data-testid": "len" }, String(items.length));
+    }
+
+    render(h(ItemsView, null));
+    renders.mockClear();
+
+    await act(async () => {
+      app.other = 2;
+    });
+    expect(renders).not.toHaveBeenCalled();
+    expect(screen.getByTestId("len").textContent).toBe("1");
+  });
+
+  it("does not re-subscribe or loop when a parent re-renders an inline selector", async () => {
+    const app = store<AppState>({ ...seed(), count: 1 });
+    const renders = vi.fn();
+
+    function Slice({ tick }: { tick: number }) {
+      renders();
+      const slice = useJods(app, (s) => ({ count: s.count }));
+      return h("div", { "data-testid": "count" }, `${slice.count}:${tick}`);
+    }
+
+    const { rerender } = render(h(Slice, { tick: 0 }));
+    expect(screen.getByTestId("count").textContent).toBe("1:0");
+    renders.mockClear();
+
+    rerender(h(Slice, { tick: 1 }));
+    expect(screen.getByTestId("count").textContent).toBe("1:1");
+    expect(renders).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      app.count = 4;
+    });
+    expect(screen.getByTestId("count").textContent).toBe("4:1");
+    expect(renders.mock.calls.length).toBeLessThan(5);
+  });
+
+  it("does not loop on an inline object selector", async () => {
+    const app = store<AppState>({ ...seed(), count: 1 });
+    const renders = vi.fn();
+
+    function Slice() {
+      renders();
+      const slice = useJods(app, (s) => ({ count: s.count }));
+      return h("div", { "data-testid": "count" }, String(slice.count));
+    }
+
+    render(h(Slice, null));
+    expect(screen.getByTestId("count").textContent).toBe("1");
+    expect(renders.mock.calls.length).toBeLessThan(5);
+
+    await act(async () => {
+      app.count = 4;
+    });
+    expect(screen.getByTestId("count").textContent).toBe("4");
+    expect(renders.mock.calls.length).toBeLessThan(10);
   });
 });
 

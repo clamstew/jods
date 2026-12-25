@@ -15,15 +15,36 @@ function proxied<T extends object>(target: T, store: T & Store<T>): T {
   });
 }
 
+const isObj = (v: unknown): v is object => v !== null && typeof v === "object";
+
+/** Clone so later in-place mutations cannot rewrite the cached snapshot. */
+function heldOf<S>(live: S): S {
+  return isObj(live) ? (JSON.parse(JSON.stringify(live)) as S) : live;
+}
+
+function unchanged<S>(
+  held: S,
+  live: S,
+  eq: (a: S, b: S) => boolean,
+  custom: boolean
+): boolean {
+  if (custom) return eq(held, live);
+  if (isObj(live) || isObj(held)) {
+    return JSON.stringify(held) === JSON.stringify(live);
+  }
+  return Object.is(held, live);
+}
+
 type StoreOf<T extends StoreState> = T & Store<T>;
 
 /**
  * React hook for a Jods store. Uses `useSyncExternalStore` for tear-free
- * concurrent rendering and SSR (`getServerSnapshot`).
+ * concurrent rendering and SSR (`getServerSnapshot`). Requires React 18+.
  *
  * Optional `selector` / `isEqual` (default `Object.is`) skip re-renders when
- * the selected slice is unchanged. Cached references stay stable when
- * `isEqual` reports no change, so selectors that return new objects are safe.
+ * the selected slice is unchanged. Object/array slices are snapshotted so
+ * in-place mutations (`items.push`, `user.name = ...`) still re-render, and
+ * cached references stay stable when the snapshot is unchanged.
  *
  * @example
  * ```jsx
@@ -45,7 +66,8 @@ export function useJods<T extends StoreState, S>(
     store: StoreOf<T>;
     select: typeof selector;
     eq: typeof isEqual;
-    value: S | undefined;
+    held: S | undefined;
+    shown: S | T | undefined;
     ready: boolean;
     gen: number;
     seenGen: number;
@@ -59,7 +81,8 @@ export function useJods<T extends StoreState, S>(
       store,
       select: selector,
       eq: isEqual,
-      value: undefined,
+      held: undefined,
+      shown: undefined,
       ready: false,
       gen: 0,
       seenGen: -1,
@@ -71,38 +94,53 @@ export function useJods<T extends StoreState, S>(
   b.select = selector;
   b.eq = isEqual;
 
-  const getSnapshot = (): S => {
+  const getSnapshot = (): S | T => {
     if (
       b.ready &&
       b.seenGen === b.gen &&
       b.seenSelect === b.select &&
       b.seenEq === b.eq
     ) {
-      return b.value as S;
+      return b.shown as S | T;
     }
-    const next = (
-      b.select ? b.select(proxied(store.getState(), store)) : proxied(store.getState(), store)
-    ) as S;
-    if (b.ready && b.eq(b.value as S, next)) {
+
+    const state = proxied(store.getState(), store);
+    if (!b.select) {
+      b.shown = state;
+      b.ready = true;
       b.seenGen = b.gen;
       b.seenSelect = b.select;
       b.seenEq = b.eq;
-      return b.value as S;
+      return state;
     }
-    b.value = next;
+
+    const live = b.select(state);
+    const custom = b.eq !== Object.is;
+    if (b.ready && unchanged(b.held as S, live, b.eq, custom)) {
+      b.seenGen = b.gen;
+      b.seenSelect = b.select;
+      b.seenEq = b.eq;
+      return b.shown as S;
+    }
+
+    b.held = heldOf(live);
+    b.shown = isObj(live) ? b.held : live;
     b.ready = true;
     b.seenGen = b.gen;
     b.seenSelect = b.select;
     b.seenEq = b.eq;
-    return next;
+    return b.shown as S;
   };
 
   const subscribe = useCallback(
     (onChange: () => void) =>
-      store.subscribe(() => {
-        b.gen++;
-        onChange();
-      }),
+      store.subscribe(
+        () => {
+          b.gen++;
+          onChange();
+        },
+        { skipInitialCall: true }
+      ),
     [store]
   );
 

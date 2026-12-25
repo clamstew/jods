@@ -37,6 +37,13 @@ describe("plan_jods_setup", () => {
     expect(result.gzip).toContain("jods/i18n");
   });
 
+  it("does not recommend hydrate examples for a React app", () => {
+    const result = planJodsSetup({ answers: { hydrate: true, react: true } });
+    if (result.mode !== "plan") throw new Error("expected plan");
+    expect(result.helper).toBe("jods/react");
+    expect(result.examples).not.toContain("hydrate");
+  });
+
   it("returns a starter, examples and sizes for what was asked", () => {
     const result = planJodsSetup({
       answers: { templateStyle: "smallest", list: true, persist: true, history: true },

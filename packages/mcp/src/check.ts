@@ -805,23 +805,40 @@ function walkCodeFiles(root: string, out: string[] = []): string[] {
   return out;
 }
 
+function missingPathFinding(path: string): Finding {
+  return {
+    severity: "error",
+    rule: "missing-path",
+    message: `Path does not exist: ${path}`,
+    suggestion: "Pass an existing projectDir or file/directory path.",
+  };
+}
+
 function resolveCheckTargets(input: {
   paths?: string[];
   projectDir?: string;
-}): { root: string; files: string[] } {
+}): { root: string; files: string[]; missing: Finding[] } {
   const root = resolve(input.projectDir ?? process.cwd());
+  const missing: Finding[] = [];
+  if (input.projectDir && !existsSync(root)) {
+    missing.push(missingPathFinding(input.projectDir));
+    return { root, files: [], missing };
+  }
   if (input.paths?.length) {
     const files = input.paths.flatMap((path) => {
       const abs = resolve(root, path);
-      if (!existsSync(abs)) return [];
+      if (!existsSync(abs)) {
+        missing.push(missingPathFinding(path));
+        return [];
+      }
       const stat = statSync(abs);
       if (stat.isDirectory()) return walkCodeFiles(abs);
       if (stat.isFile() && CODE_EXT.test(abs)) return [abs];
       return [];
     });
-    return { root, files: [...new Set(files)].slice(0, MAX_FILES) };
+    return { root, files: [...new Set(files)].slice(0, MAX_FILES), missing };
   }
-  return { root, files: walkCodeFiles(root).slice(0, MAX_FILES) };
+  return { root, files: walkCodeFiles(root).slice(0, MAX_FILES), missing };
 }
 
 /**
@@ -845,8 +862,20 @@ export function checkJodsUsage(input: {
     return checkSnippet(input.snippet ?? "");
   }
 
-  const { root, files } = resolveCheckTargets(input);
+  const { root, files, missing } = resolveCheckTargets(input);
   const fileResults: FileCheckResult[] = [];
+  if (missing.length) {
+    return {
+      findings: missing,
+      ok: false,
+      note: "One or more scan paths do not exist.",
+      files: missing.map((finding) => ({
+        path: finding.message.replace(/^Path does not exist: /, ""),
+        findings: [finding],
+        ok: false,
+      })),
+    };
+  }
 
   for (const abs of files) {
     let text: string;

@@ -708,4 +708,17 @@ A.define("a-a"); B.define("b-b");`;
       rmSync(root, { recursive: true, force: true });
     }
   });
+
+  it("reports missing projectDir and paths instead of a false-clean result", () => {
+    const missingDir = checkJodsUsage({ projectDir: "/tmp/jods-check-missing-dir-does-not-exist" });
+    expect(missingDir.ok).toBe(false);
+    expect(missingDir.findings).toMatchObject([{ rule: "missing-path", severity: "error" }]);
+
+    const missingPath = checkJodsUsage({
+      projectDir: process.cwd(),
+      paths: ["definitely-missing-jods-file.ts"],
+    });
+    expect(missingPath.ok).toBe(false);
+    expect(missingPath.findings.some((item) => item.rule === "missing-path")).toBe(true);
+  });
 });

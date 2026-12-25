@@ -15,7 +15,9 @@ import { store } from "../../../core/store";
 interface AppState {
   count: number;
   name: string;
+  other: number;
   items: { id: number; label: string }[];
+  user: { name: string };
 }
 
 describe("useJods selector + useSyncExternalStore", () => {
@@ -31,7 +33,9 @@ describe("useJods selector + useSyncExternalStore", () => {
     const app = store<AppState>({
       count: 0,
       name: "Ada",
+      other: 0,
       items: [],
+      user: { name: "Ada" },
     });
     const renders = vi.fn();
 
@@ -61,7 +65,9 @@ describe("useJods selector + useSyncExternalStore", () => {
     const app = store<AppState>({
       count: 1,
       name: "Ada",
+      other: 0,
       items: [{ id: 1, label: "a" }],
+      user: { name: "Ada" },
     });
     const renders = vi.fn();
     const shallowItems = (
@@ -100,10 +106,12 @@ describe("useJods selector + useSyncExternalStore", () => {
     const app = store<AppState>({
       count: 0,
       name: "Ada",
+      other: 0,
       items: [
         { id: 1, label: "one" },
         { id: 2, label: "two" },
       ],
+      user: { name: "Ada" },
     });
 
     function ItemLabel({ id }: { id: number }) {
@@ -122,7 +130,9 @@ describe("useJods selector + useSyncExternalStore", () => {
     const app = store<AppState>({
       count: 7,
       name: "SSR",
+      other: 0,
       items: [],
+      user: { name: "SSR" },
     });
 
     function App() {
@@ -145,7 +155,9 @@ describe("useJods selector + useSyncExternalStore", () => {
     const app = store<AppState>({
       count: 0,
       name: "Ada",
+      other: 0,
       items: [],
+      user: { name: "Ada" },
     });
     const renders = vi.fn();
 
@@ -187,7 +199,9 @@ describe("useJods selector + useSyncExternalStore", () => {
     const app = store<AppState>({
       count: 0,
       name: "Ada",
+      other: 0,
       items: [],
+      user: { name: "Ada" },
     });
 
     function TypeProbe() {
@@ -202,6 +216,105 @@ describe("useJods selector + useSyncExternalStore", () => {
     }
 
     render(<TypeProbe />);
+  });
+
+  it("re-renders when a selected array is mutated in place", async () => {
+    const app = store<AppState>({
+      count: 0,
+      name: "Ada",
+      other: 0,
+      items: [{ id: 1, label: "a" }],
+      user: { name: "Ada" },
+    });
+
+    function ItemsView() {
+      const items = useJods(app, (s) => s.items);
+      return <div data-testid="items">{items.map((i) => i.label).join(",")}</div>;
+    }
+
+    render(<ItemsView />);
+    expect(screen.getByTestId("items").textContent).toBe("a");
+
+    await act(async () => {
+      app.items.push({ id: 2, label: "b" });
+    });
+    expect(screen.getByTestId("items").textContent).toBe("a,b");
+  });
+
+  it("re-renders when a selected object is mutated in place", async () => {
+    const app = store<AppState>({
+      count: 0,
+      name: "Ada",
+      other: 0,
+      items: [],
+      user: { name: "Ada" },
+    });
+
+    function UserView() {
+      const user = useJods(app, (s) => s.user);
+      return <div data-testid="user">{user.name}</div>;
+    }
+
+    render(<UserView />);
+    expect(screen.getByTestId("user").textContent).toBe("Ada");
+
+    await act(async () => {
+      app.user.name = "Grace";
+    });
+    expect(screen.getByTestId("user").textContent).toBe("Grace");
+  });
+
+  it("skips re-renders for nested selectors when an unrelated key changes", async () => {
+    const app = store<AppState>({
+      count: 0,
+      name: "Ada",
+      other: 0,
+      items: [{ id: 1, label: "a" }],
+      user: { name: "Ada" },
+    });
+    const renders = vi.fn();
+
+    function ItemsView() {
+      renders();
+      const items = useJods(app, (s) => s.items);
+      return <div data-testid="len">{items.length}</div>;
+    }
+
+    render(<ItemsView />);
+    renders.mockClear();
+
+    await act(async () => {
+      app.other = 2;
+    });
+    expect(renders).not.toHaveBeenCalled();
+    expect(screen.getByTestId("len").textContent).toBe("1");
+  });
+
+  it("does not loop on an inline object selector", async () => {
+    const app = store<AppState>({
+      count: 1,
+      name: "Ada",
+      other: 0,
+      items: [],
+      user: { name: "Ada" },
+    });
+    const renders = vi.fn();
+
+    function Slice() {
+      renders();
+      const slice = useJods(app, (s) => ({ count: s.count }));
+      return <div data-testid="count">{slice.count}</div>;
+    }
+
+    render(<Slice />);
+    expect(screen.getByTestId("count").textContent).toBe("1");
+    expect(renders.mock.calls.length).toBeLessThan(5);
+
+    await act(async () => {
+      app.count = 4;
+    });
+    expect(screen.getByTestId("count").textContent).toBe("4");
+    expect(renders.mock.calls.length).toBeLessThan(10);
   });
 });
 

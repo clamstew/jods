@@ -168,7 +168,7 @@ export function planJodsSetup(input: { answers?: SetupAnswers } = {}) {
       answers.persist && "persist",
       answers.sync && "sync",
       answers.stream && "stream",
-      answers.hydrate && "hydrate",
+      answers.hydrate && helper === "jods/html/hydrate" && "hydrate",
       answers.i18n && "i18n",
     ].filter((topic) => typeof topic === "string"),
     rules: isFramework ? RULES.slice(1, 2) : RULES,
