@@ -271,6 +271,7 @@ class LiveClock extends JodsElement {
     return html`<time>${clock.now}</time>`;
   }
 }
+LiveClock.define("live-clock");
 ```
 
 For anything that does not take a signal, clean up when it ends, as for the timer here. `ondisconnect()` works too.
@@ -298,6 +299,7 @@ class HelpDialog extends JodsElement {
     if (!state.open) dialog.close();
   }
 }
+HelpDialog.define("help-dialog");
 ```
 
 A store value you read in it renders the element again, as in `render()`. It runs often, so check first if there is something to do.
@@ -458,7 +460,7 @@ We wrote three components both ways (a counter, a todo list and a user card) and
 | | By hand | jods |
 | --- | ---: | ---: |
 | Lines of code | 227 to 252 | **93 to 109** |
-| Size (gzip), all three | **1.8 kB** | 10.7 kB |
+| Size (gzip), all three | **1.8 kB** | 8.72 kB |
 | Change one of 1,000 rows | **0.7 ms** | 3 to 6 ms |
 | The same, when each row is its own element | - | **0.6 ms** |
 

@@ -271,6 +271,7 @@ class LiveClock extends JodsElement {
     return html`<time>${clock.now}</time>`;
   }
 }
+LiveClock.define("live-clock");
 ```
 
 Lo que no acepta una señal, límpialo cuando esta termine, como el temporizador de aquí. `ondisconnect()` también sirve.
@@ -298,6 +299,7 @@ class HelpDialog extends JodsElement {
     if (!state.open) dialog.close();
   }
 }
+HelpDialog.define("help-dialog");
 ```
 
 Un valor del store que lees en él vuelve a renderizar el elemento, como en `render()`. Se ejecuta a menudo, así que comprueba primero si hay algo que hacer.
@@ -458,7 +460,7 @@ Escribimos tres componentes de las dos maneras (un contador, una lista de tareas
 | | A mano | jods |
 | --- | ---: | ---: |
 | Líneas de código | 227 a 252 | **93 a 109** |
-| Tamaño (gzip), los tres | **1,8 kB** | 10,7 kB |
+| Tamaño (gzip), los tres | **1,8 kB** | 8,72 kB |
 | Cambiar una de 1000 filas | **0,7 ms** | de 3 a 6 ms |
 | Lo mismo, si cada fila es un elemento propio | - | **0,6 ms** |
 

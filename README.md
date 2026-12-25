@@ -28,7 +28,7 @@
   </picture>
 </div>
 
-> ⚠️ **Use version 4 or 5, not 3.4 or older.** In older versions, `sync` can send keys you marked as private, and opening a second tab can make `persist` lose an edit. [Details](https://github.com/clamstew/jods/issues/340)
+> ⚠️ **Use version 5 (or 4.x), not 3.4 or older.** In older versions, `sync` can send keys you marked as private, and opening a second tab can make `persist` lose an edit. [Details](https://github.com/clamstew/jods/issues/340)
 >
 > jods is young and largely written by AI agents.
 
@@ -91,7 +91,7 @@ Server-rendered HTML: import `html` from `jods/html/hydrate` and set `static hyd
 - **`build(root)` runs once.** Make the elements here.
 - **`render()` runs on every change.** Update their text and properties here.
 
-**With `jods/h`** (5.15 kB in total with your store, against 8.33 kB for `jods/html`):
+**With `jods/h`** (5.15 kB in total with your store, vs 8.33 kB for `jods/html`):
 
 ```js
 import { JodsElement } from "jods/element";
@@ -156,7 +156,7 @@ function AcornStash() {
 
 | | |
 | --- | --- |
-| 🧱 **Web Components** | `jods/element` + `jods/html`, or `jods/h` / `jods/list` for the smallest bundle |
+| 🧱 **Web Components** | `jods/html` + `jods/element`, or `jods/h` / `jods/list` for the smallest bundle |
 | ☁️ **Zero dependencies** | Tiny core; ESM + CJS |
 | 🔄 **Reactive `store()`** | Direct mutation + `onUpdate` / `subscribe` |
 | 🧮 **`computed()`** | Built-in derived values |

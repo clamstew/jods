@@ -58,7 +58,7 @@ export const SIZE_LIMIT_REFERENCE = {
   },
 };
 
-/** "about 6.75 kB: store 4.95 kB, jods/element adds 1.80 kB". Whole entries share code, so they do not add up. */
+/** "about 4.89 kB: store 3.32 kB, jods/element adds 1.57 kB". Whole entries share code, so they do not add up. */
 export function productionSizes(subpaths: string[]): string {
   const added = subpaths.filter((subpath) => subpath !== "jods");
   const store = `store ${formatBytes(SIZES.store)}`;
