@@ -221,7 +221,7 @@ persist(localStorage, settings, {
 persist(localStorage, [userProfile, appSettings], { key: "app-data" });
 ```
 
-The stores must not share a top-level key. If both have `name`, for example, only the last store's `name` is saved. Give it another name in the store where it is new. Or call `persist()` once for each store, with its own `key`: what is saved under the old key is not loaded then.
+The stores must not share a top-level key. If both have `name`, for example, only the last store's `name` is saved. Give it another name in the store where it is new. If your app is already live with both, rename it in the first store, because the saved value is that of the last one. Or call `persist()` once for each store, with its own `key`: what is saved under the old key is not loaded then.
 
 ### Look, clear and ask {#helper-functions}
 

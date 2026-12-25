@@ -221,7 +221,7 @@ persist(localStorage, settings, {
 persist(localStorage, [userProfile, appSettings], { key: "app-data" });
 ```
 
-Les stores ne doivent pas avoir de clé de premier niveau en commun. Si les deux ont `name`, par exemple, seul le `name` du dernier store est enregistré. Dans le store où cette clé est nouvelle, donnez-lui un autre nom. Ou appelez `persist()` une fois pour chaque store, avec sa propre `key` : ce qui est enregistré sous l'ancienne clé n'est alors pas chargé.
+Les stores ne doivent pas avoir de clé de premier niveau en commun. Si les deux ont `name`, par exemple, seul le `name` du dernier store est enregistré. Dans le store où cette clé est nouvelle, donnez-lui un autre nom. Si votre app est déjà en ligne avec les deux, changez le nom dans le premier store, car la valeur enregistrée est celle du dernier. Ou appelez `persist()` une fois pour chaque store, avec sa propre `key` : ce qui est enregistré sous l'ancienne clé n'est alors pas chargé.
 
 ### Regarder, effacer et demander {#helper-functions}
 
