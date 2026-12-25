@@ -72,6 +72,21 @@ async function memory(page) {
   return Object.fromEntries(Object.keys(after).map((k) => [k, Math.round(after[k] - before[k])]));
 }
 
+/** The first change on a new page: the browser has not optimised the code yet. */
+const firstChange = (page, what) => page.evaluate(async (what) => {
+  const task = () => new Promise((done) => { const { port1, port2 } = new MessageChannel(); port1.onmessage = done; port2.postMessage(0); });
+  window.app.set(Array.from({ length: 1000 }, (_, i) => ({ id: i + 1, label: "acorn " + (i + 1) })));
+  await task();
+  void document.body.offsetHeight;
+  await new Promise((done) => requestAnimationFrame(() => setTimeout(done)));
+  const from = performance.now();
+  window.app[what](500);
+  await task();
+  const drawn = performance.now();
+  void document.body.offsetHeight;
+  return { ["first " + what]: performance.now() - from, ["first " + what + ", without layout"]: drawn - from };
+}, what);
+
 export async function runPages(rounds = 5, only = Object.keys(versions)) {
   const { build } = need("esbuild");
   const { chromium } = need("playwright-core");
@@ -107,6 +122,11 @@ export async function runPages(rounds = 5, only = Object.keys(versions)) {
       const other = await open();
       for (const [part, kB] of Object.entries(await memory(other))) ((kilobytes[name] ??= {})[part] ??= []).push(kB);
       await other.close();
+      for (const what of ["edit", "tenth", "select"]) {
+        const fresh = await open();
+        for (const [test, ms] of Object.entries(await firstChange(fresh, what))) (all[name][test] ??= []).push(Math.round(ms * 10) / 10);
+        await fresh.close();
+      }
     }
   }
   const version = browser.version();

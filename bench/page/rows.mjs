@@ -54,6 +54,12 @@ class App`)
   .replace("const { rows, selected } = s;", "const { rows } = s;")
   .replace(/\$\{rows\.map\(\(row\)[\s\S]*?<\/tr>`\)\}/, "${rows.map(line)}");
 
+/** jods 5: the same table with a function in the hole of the label, so an edit draws one row. both: and one for the class, so selecting does not draw the table. */
+const jodsHoles = (name, both) => {
+  const code = jods(name).replace("${row.label}", "${() => row.label}");
+  return both ? code.replace("const { rows, selected } = s;", "const { rows } = s;").replace('class=${row.id === selected ? "on" : ""}', 'class=${() => (row.id === s.selected ? "on" : "")}') : code;
+};
+
 const preact = `
 import { h, render } from "preact";
 import { useState } from "preact/hooks";
@@ -170,6 +176,8 @@ const app = window.app = {
 export const versions = next ? {
   "jods 4.7.1": jods("jods-4.7"),
   next: jods("jods-next"),
+  "next, label in a function": jodsHoles("jods-next"),
+  "next, label and class in functions": jodsHoles("jods-next", true),
   "next, row()": jodsRow("jods-next"),
   "Preact with signals": signals,
 } : {

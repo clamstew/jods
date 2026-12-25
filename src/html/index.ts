@@ -9,6 +9,7 @@
  */
 // Tagged templates. Each call site is parsed once, then cloned. A hole in the content becomes one
 // empty text node: it shows a text itself, and anything else stands in front of it.
+import { G } from "../core/store/engine";
 export { row } from "./row";
 
 /** Runtime key is `Symbol.for("jods.render")`. */
@@ -47,6 +48,7 @@ type Template = {
   root: Node; // root: is cloned for each use
   key: number; // key: the number of the value that is the key, or undefined
   parts: Part[];
+  live: number[]; // live: the numbers of the values that may be a function to call: not an event, a property or a key
   up: boolean; // up: it has a component
 };
 /** What a hole shows, one by one: an Inst, a Text of ours, or { n } for a node of the app. */
@@ -96,13 +98,13 @@ export function html(strings: TemplateStringsArray, ...values: HtmlValue[]): Htm
 }
 
 const parse = (strings: TemplateStringsArray, svg: boolean): Template => {
-  const t = document.createElement("template"), parts: Part[] = [], src = strings.reduce((a, b, i) => a + M + (i - 1) + "_" + b);
+  const t = document.createElement("template"), parts: Part[] = [], live: number[] = [], src = strings.reduce((a, b, i) => a + M + (i - 1) + "_" + b);
   let key: any, tags = 0, raw = 0;
   const code = src.replace(
     new RegExp(`<!--[^]*?-->|<[!?][^>]*>|<(/?[a-z][^\\s/>]*)((?:"[^"]*"|'[^']*'|[^"'>])*)>|${M}(\\d+)_`, "gi"),
     (all: string, tag: string, attrs: string, hole: string, at: number): any => {
       if (at < raw || !(tag || hole)) return all.replace(MARK, "");
-      if (hole) return parts.push({ i: +hole, t: 0, el: hole }), `<!--${M}${hole}-->`;
+      if (hole) return live.push(+hole), parts.push({ i: +hole, t: 0, el: hole }), `<!--${M}${hole}-->`;
       if (tag[0] === "/") return all;
       if (/^(textarea|title|style|script)$/i.test(tag)) raw = src.toLowerCase().indexOf("</" + tag.toLowerCase(), at);
       const n = tags++;
@@ -116,6 +118,8 @@ const parse = (strings: TemplateStringsArray, svg: boolean): Template => {
         // On the first element it is the key of the template. Further inside, a changed key makes the element again.
         if (/^key$/i.test(name) && holes.length < 2 && !n) return (key = holes[0]), end;
         const kind = /^key$/i.test(name) && whole ? 5 : ".?@".indexOf(name[0]) + 2; // 1 attribute, 2 property, 3 boolean, 4 event
+        // `onclick=${() => remove(id)}` does nothing, as before. To call it here would remove every row.
+        if ((kind === 1 && !/^on/i.test(name)) || kind === 3 || (name === ".value" && FIELD.test(tag))) live.push(...holes);
         parts.push({ i: holes[0], t: kind, el: "e" + n, n: kind > 1 ? name.slice(1) : name, b: !whole && bits });
         return end;
       });
@@ -139,7 +143,7 @@ const parse = (strings: TemplateStringsArray, svg: boolean): Template => {
     root.prepend("");
     for (const p of parts) if (p.at) p.at[0]++;
   }
-  return { root, key, parts: parts.filter((p) => p.at), up: /<\w+-/.test(code) };
+  return { root, key, live, parts: parts.filter((p) => p.at), up: /<\w+-/.test(code) };
 };
 const template = (s: TemplateStringsArray, svg: boolean): Template => {
   let t = templates.get(s);
@@ -162,7 +166,7 @@ const upgrade = (t: Template, root: Node): void => {
   customElements.upgrade(root);
 };
 /** What a person types into. */
-const FIELD = /^(input|textarea|select)$/;
+const FIELD = /^(input|textarea|select)$/i;
 
 /** One use of a template. */
 class Inst {
@@ -170,7 +174,8 @@ class Inst {
   declare root: any; // root: holds its nodes until they are on the page
   declare s: TemplateStringsArray;
   declare k: any; // k: its key
-  declare v: readonly any[]; // v: the values it shows
+  declare v?: readonly any[]; // v: the values it shows
+  declare w?: any; // w: watches its functions, see Live in jods/element
   declare a: any; // a, z: its first and its last node
   declare z: any;
   declare at: any[]; // at: the node of each part, or its Content
@@ -180,22 +185,35 @@ class Inst {
     const t = (this.t = template(result.strings, svg)), root: any = (this.root = t.root.cloneNode(true));
     this.s = result.strings;
     this.k = result.values[t.key] ?? undefined;
-    this.v = [];
     this.a = root.firstChild;
     this.z = root.lastChild;
     this.at = find(t, root);
     upgrade(t, root);
     // Before the holes are filled: what they show may leave later, these nodes stay.
     if (top) this.n = [...root.childNodes];
-    this.set(result.values, 1);
+    this.set(result.values);
   }
   // One listener for all its events, which calls the function of the last drawing.
   handleEvent(e: Event): void {
     const el = e.currentTarget;
-    call(this.v[this.t.parts.find((p, i) => p.t === 4 && this.at[i] === el && p.n === e.type)!.i], el, e);
+    call(this.v![this.t.parts.find((p, i) => p.t === 4 && this.at[i] === el && p.n === e.type)!.i], el, e);
   }
-  set(v: readonly any[], first?: number): void {
-    const old = this.v, { parts } = this.t, fresh = new Set<number>(), swaps: any[] = [];
+  // alone: only what a function read has changed.
+  set(v: readonly any[], alone?: any): void {
+    const { cur } = G, { parts, live } = this.t, { w } = this, old = this.v || [], first = !this.v;
+    let now: any;
+    if (w) w.v = v;
+    for (const i of live)
+      if (typeof v[i] === "function") {
+        // In an element it is drawn alone. Anywhere else whoever draws it has read what the functions read.
+        if (cur?.e?._s && cur !== w) return cur.e._d(this, v);
+        (now ||= [...v])[i] = v[i]();
+      }
+    if (now) {
+      if (alone && now.every((x: any, i: number) => x === old[i])) return; // compare first: mostly nothing is different
+      v = now;
+    }
+    const fresh = new Set<number>(), swaps: any[] = [];
     this.v = v;
     if (!first)
       parts.forEach(({ t, i: hole }, i) => {
@@ -203,7 +221,11 @@ class Inst {
         const was = this.at[i], at = find(this.t, this.t.root.cloneNode(true)), el = at[i];
         el.remove();
         upgrade(this.t, el);
-        this.at.forEach((x, k) => was.contains(x.end || x) && ((this.at[k] = at[k]), fresh.add(k)));
+        this.at.forEach((x, k) => {
+          if (!was.contains(parts[k].t ? x : x.end || x)) return;
+          this.at[k] = at[k];
+          fresh.add(k);
+        });
         for (const k of ["a", "z"] as const) if (this[k] === was) this[k] = el;
         this.n = this.n?.map((n) => (n === was ? el : n));
         swaps.push([was, el]);
@@ -378,6 +400,9 @@ export function render(root: ParentNode, result: HtmlResult): void {
   // Rows that move or leave can run code that renders this container again. That waits for this one.
   if (busy.has(root)) return void busy.set(root, result);
   busy.set(root, 0);
+  // Another place than the root of the element can leave the page and come back. The element draws that itself.
+  const { cur } = G, e = cur?.e;
+  if (e && e.root !== root) cur.e = 0;
   try {
     const at = roots.get(root);
     if (at?.s === result.strings && Object.is(at.k, keyOf(result)) && (at.n![0] ? at.n!.every((n) => n.parentNode === root) : !root.firstChild)) at.set(result.values);
@@ -392,6 +417,7 @@ export function render(root: ParentNode, result: HtmlResult): void {
       }
     }
   } finally {
+    if (e) cur.e = e;
     const next = busy.get(root);
     busy.delete(root);
     if (next) render(root, next);

@@ -156,12 +156,20 @@ interface Connection extends Watcher {
   u: (() => void)[]; // u: to unsubscribe from stores that are not of jods
   ac?: AbortController; // ac: behind `this.signal`
   x?: Rows; // x: rows that are drawn alone, see row() in jods/html
+  e: any; // e: the element
   d?: number; // d: render() runs
   o?: any; // o: draw, whatever it read
   all?: any; // all: the same, for the drawing that runs
   r?: number; // r: update() is called only because of a write
   p?: number; // p: drawings one after the other, to stop a loop
   again?: number; // again: a store that is not of jods changed during the first drawing
+}
+/** One use of a template with functions in its holes: `${() => row.label}`. A change of what they read draws only that. */
+interface Live extends Watcher {
+  e: any; // e: the element
+  i: any; // i: the Inst, see jods/html
+  v?: any; // v: its values, with the functions
+  d(alone?: any): void; // d: draws it
 }
 /** Its `store` and `stores`. */
 const storesOf = (el: JodsElementBase): any[] => [el.store, el.stores].flat();
@@ -187,6 +195,7 @@ class JodsElementBase extends HTMLElement {
   declare _hd?: number; // _hd: hydrate dirty
   declare _s?: any; // _s: its Connection, while it is on the page
   declare _subs?: any; // _subs: the same, from the first drawing on
+  declare _h?: Set<Live>; // _h: what is drawn alone. The outer ones come first: they may take an inner one away
   declare _queued?: any; // _queued: for an update() of your own that waits, see the docs
   declare static hydrate?: boolean;
   /** `true` for an open shadow root, or a `ShadowRootInit`. */
@@ -338,6 +347,7 @@ class JodsElementBase extends HTMLElement {
     if (!s) return;
     stop(s);
     s.x?.stop();
+    this._h?.forEach((w) => (stop(w), (w.l = [])));
     s.u.forEach((u) => u());
   }
   get root(): ShadowRoot | this {
@@ -379,7 +389,7 @@ class JodsElementBase extends HTMLElement {
       this.build?.(this.root);
     }
     const s: Connection = (this._s = {
-      a: 1, on: 1, l: [], u: [],
+      a: 1, on: 1, l: [], u: [], e: this,
       f: () => {
         s.r = 1;
         this.update();
@@ -425,9 +435,47 @@ class JodsElementBase extends HTMLElement {
       s.t = 0;
       if (this._s !== s) return;
       // onrender() runs after every drawing, so with it no row is drawn alone.
-      if (s.o || s.c || changed(s) || s.x?.draw(this.onrender)) this._paint();
+      if (s.o || s.c || changed(s) || s.x?.draw(this.onrender) || this._live(this.onrender)) this._paint();
       else if (process.env.NODE_ENV !== "production") checkRows(this, s.x);
     });
+  }
+  /** jods/html: draws `i`, which has functions in its holes, with the values `v`. */
+  _d(i: any, v: any): void {
+    const s: Connection = this._s, w: Live = (i.w ||= {
+      e: this, i, a: 1, l: [],
+      f: () => {
+        w.t = 1;
+        this._s.f();
+      },
+      d(alone) {
+        w.on = w.t = 1; // t: what it writes itself is no reason to run again
+        try {
+          watch(w, () => i.set(w.v, alone));
+        } catch (e) {
+          console.error(e); // it stays as it was, the others are drawn
+        }
+        w.t = 0;
+      },
+    });
+    // What only such a function reads is no reason to draw the element, also when it has `store`.
+    if (s.deep![0]) {
+      s.deep = [];
+      s.l = s.l.filter((_: any, i: number, l: any[]) => !l[i - (i % 3)].in) as any;
+    }
+    (this._h ||= new Set()).add(w);
+    w.v = v;
+    w.d();
+  }
+  /** Draws those that changed. True: the element has to draw, because it has onrender(). */
+  _live(all?: any): any {
+    for (const w of this._h || [])
+      if (!w.i.a.isConnected) this._h!.delete(w), stop(w);
+      else if (w.t || !w.on) {
+        const is = !w.on || w.c || changed(w);
+        if (is && all) return 1;
+        w.t = 0;
+        if (is) w.d(1);
+      }
   }
   _paint(f?: any): void {
     // f: first-connect static child
@@ -445,13 +493,10 @@ class JodsElementBase extends HTMLElement {
     try {
       watch(s, () => {
         const v: any = this.render?.(this);
-        // It read nothing: what it read before still counts, and every change of its stores.
-        if (!s.l[0]) {
-          again(old, s);
-          storesOf(this).forEach((x) => x?.[NODE] && x.getState());
-        }
+        const none = !s.l[0];
+        const fn = v?.[Symbol.for("jods.render")];
         if (!(f && (this.constructor as any).hydrate && !this._hd)) {
-          const r = this.root, fn = v?.[Symbol.for("jods.render")], ns: any[] = [];
+          const r = this.root, ns: any[] = [];
           const add = (x: any): void => {
             if (x == null || typeof x == "boolean") return;
             if (Array.isArray(x)) x.forEach(add);
@@ -462,10 +507,16 @@ class JodsElementBase extends HTMLElement {
             add(v);
             r.replaceChildren(...ns);
           }
+        } else if (typeof fn == "function") fn.call(v, document.createDocumentFragment()); // only to know what it reads
+        // It read nothing: what it read before still counts, and every change of its stores.
+        if (none && !this._h?.size) {
+          again(old, s);
+          storesOf(this).forEach((x) => x?.[NODE] && x.getState());
         }
         s.d = s.b = 0;
         if (this._s === s) {
           this._subs = s;
+          this._live(); // before onrender() looks at them
           this.onrender?.();
         }
         if (process.env.NODE_ENV !== "production") checkResult(this, v);
@@ -475,6 +526,7 @@ class JodsElementBase extends HTMLElement {
     }
     s.d = s.b = 0;
     s.x?.end();
+    this._live();
     if (mine && s.own) settle(s, s.own);
     s.own = 0;
     if (this._s === s) this._subs = s;

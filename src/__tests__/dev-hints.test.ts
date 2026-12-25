@@ -250,22 +250,21 @@ describe("what render() returns", () => {
     expect(jodsHints()).toEqual([]);
   });
 
-  it("a computed shown as its source code, but not a handler or a property", () => {
+  it("a computed value needs no call, so there is nothing to say", () => {
     const total = dev.computed(() => 1);
-    mount(() => html`<p>${[html`<b>${total}</b>`]}</p>`);
+    expect(mount(() => html`<p>${[html`<b>${total}</b>`]}</p>`).textContent).toBe("1");
     mount(() => html`<button @click=${() => 1} .foo=${() => 2} @focus="${() => 3}">${1}</button><!-- ${() => 4} -->`);
     mount(() => html`<pre>${() => 5}</pre>`); // a page that shows code
-    mount(() => html`<p>${Object.assign(dev.computed(() => 1), { toString: () => "1" })}</p>`);
-    expect(jodsHints()).toEqual([expect.stringContaining("${total()}, not ${total}")]);
+    expect(jodsHints()).toEqual([]);
   });
 
   it("also in a row that comes later", async () => {
     const s = dev.store({ list: [] as number[] });
     const total = dev.computed(() => 1);
-    mount(() => html`<ul>${s.list.map(() => html`<li>${total}</li>`)}</ul>`);
+    const el = mount(() => html`<ul>${s.list.map(() => html`<li>${total}</li>`)}</ul>`);
     s.list.push(1);
     await wait();
-    expect(jodsHints()).toEqual([expect.stringContaining("${total()}, not ${total}")]);
+    expect([el.textContent, jodsHints()]).toEqual(["1", []]);
   });
 });
 
