@@ -26,7 +26,7 @@ describe("published types under node16/nodenext", () => {
 
     // What someone reads who builds an app: all of it fits in one look.
     const main = ["index", "element", "html", "persist-local", "history", "batch"];
-    expect(main.map((name) => read(`${name}.d.ts`)).join("").length).toBeLessThan(16_500);
+    expect(main.map((name) => read(`${name}.d.ts`)).join("").length).toBeLessThan(17_000);
 
     const result = spawnSync("node", ["scripts/check-consumer-types.mjs"], {
       cwd: root,

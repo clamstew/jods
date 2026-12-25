@@ -115,6 +115,44 @@ describe("calls from other libraries", () => {
     expect(total.value).toBe(5);
   });
 
+  it("a key of the result, read from the computed itself", () => {
+    let runs = 0;
+    const rows = [1, 2];
+    const view: any = dev.computed(() => {
+      runs++;
+      return { rows, days: 2, get done() { return true; } };
+    });
+    expect(view.rows).toBeUndefined();
+    expect(view.rows).toBeUndefined();
+    const { days, done } = view;
+    expect([days, done, runs]).toEqual([undefined, undefined, 0]);
+    expect(jodsHints()).toEqual([
+      expect.stringContaining("Call it: view().rows, not view.rows."),
+      expect.stringContaining("view().days"),
+      expect.stringContaining("view().done"),
+    ]);
+  });
+
+  it("says nothing where the key works, or when a library asks for one", async () => {
+    const s: any = dev.store({
+      list: [1, 2],
+      view: dev.computed((): any => ({ rows: s.list, days: 2 })),
+      count() { return this.view.rows.length; },
+    });
+    const total: any = dev.computed(() => s.list.filter((n: number) => n > 1));
+    expect([s.view.rows.length, s.count(), dev.json(s).view.days, total().length]).toEqual([2, 2, 2, 1]);
+    dev.onUpdate(s, (state: any) => state.view.rows);
+    const view: any = dev.computed(() => ({ rows: s.list }));
+    for (const key of ["then", "toJSON", "nodeType", "$$typeof", "asymmetricMatch", "displayName", "__esModule"]) void view[key];
+    await view;
+    JSON.stringify({ view });
+    expect(view).not.toEqual({ rows: [1] });
+    expect([view().rows.length, view.name, view.length]).toEqual([2, main.computed(() => 1).name, 1]);
+    view.rows = 5; // an app's own field
+    expect(view.rows).toBe(5);
+    expect(jodsHints()).toEqual([]);
+  });
+
   it("leaves a computed as it is", () => {
     const [mine, published]: any[] = [dev.computed(() => 2), main.computed(() => 2)];
     expect("value" in mine).toBe(false);
