@@ -536,7 +536,7 @@ class NavLinks extends JodsElement {
 NavLinks.define("nav-links");
 ```
 
-`static hydrate = true` es para el otro caso: `render()` devuelve una plantilla `html` y el servidor ya escribió markup que coincide. En la primera conexión, jods adopta esos nodos in situ, conecta los manejadores `@event` y escribe los valores actuales en los huecos existentes. Las actualizaciones posteriores parchean los mismos nodos, así que el foco en un botón o campo se mantiene.
+`static hydrate = true` es para el otro caso: `render()` devuelve una plantilla `html` de `jods/html/hydrate` y el servidor ya escribió markup que coincide. En la primera conexión, jods adopta esos nodos in situ, conecta los manejadores `@event` y escribe los valores actuales en los huecos existentes. Las actualizaciones posteriores parchean los mismos nodos, así que el foco en un botón o campo se mantiene. Importa `html` desde `jods/html` cuando la app no hidrata: esa entrada sigue siendo el valor por defecto más pequeño.
 
 Si el HTML del servidor no coincide con la estructura de la plantilla, jods lo reemplaza con un render fresco para que los controles sigan funcionando. En desarrollo avisa que el HTML no coincidió.
 
@@ -553,6 +553,8 @@ Light DOM:
 ```
 
 ```js
+import { html } from "jods/html/hydrate";
+
 class CounterEl extends JodsElement {
   static hydrate = true;
   render() {
@@ -571,6 +573,8 @@ Shadow DOM declarativo abierto (combínalo con `static shadow = true`):
 ```
 
 ```js
+import { html } from "jods/html/hydrate";
+
 class CounterEl extends JodsElement {
   static shadow = true;
   static hydrate = true;

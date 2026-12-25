@@ -2,6 +2,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { store } from "../..";
 import { JodsElement } from "../../element";
 import { html } from "../../html";
+import { html as hydrateHtml } from "../../html/hydrate";
 
 let n = 0;
 function make<T extends typeof JodsElement>(ctor: T): InstanceType<T> {
@@ -211,7 +212,7 @@ it("runs with static hydrate, where the first render adopts the HTML", async () 
   class El extends JodsElement {
     static hydrate = true;
     render() {
-      return html`<b>${s.count}</b>`;
+      return hydrateHtml`<b>${s.count}</b>`;
     }
     onrender() {
       after(this.textContent);
