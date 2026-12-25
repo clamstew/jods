@@ -15,7 +15,7 @@ export type JodsStoreLike = {
 
 type PropsBag = Record<string, unknown>;
 
-/** Child values accepted in a `render()` node array. */
+/** What a list that `render()` returns can have. */
 export type JodsRenderChild =
   | Node
   | string
@@ -26,8 +26,8 @@ export type JodsRenderChild =
   | readonly JodsRenderChild[];
 
 /**
- * Value `JodsElement.render()` may return.
- * `undefined` keeps an imperative paint. `null` / `false` clear children.
+ * What `render()` can return: an `html` template, a node or a list, null for nothing.
+ * Without a return the page stays as it is.
  */
 export type JodsRenderResult =
   | void
@@ -179,42 +179,25 @@ class JodsElementBase extends HTMLElement {
   declare _pa?: Record<string, number>; // _pa: props assigned in JS
   declare _hd?: number; // _hd: hydrate dirty
   declare static hydrate?: boolean;
-  /** `true` for an open shadow root, or a `ShadowRootInit`. */
+  /** `true`: an open shadow root. Without it the CSS of the page applies. */
   declare static shadow?: boolean | ShadowRootInit;
-  /**
-   * Styles for the shadow root: CSS text, a stylesheet, or a list of them.
-   * Needs `static shadow`.
-   */
+  /** CSS for the shadow root. */
   declare static styles?: string | CSSStyleSheet | (string | CSSStyleSheet)[];
-  /** Plain-object defaults. Primitive keys become observed attributes. */
+  /** First values of the props. Text, numbers and booleans can be attributes too. */
   declare static props?: PropsBag;
-  /**
-   * One-time DOM setup on first connect.
-   * `root` is the shadow root when `static shadow` is set, otherwise the host.
-   * Existing overrides may still type `root` as `ParentNode`, `HTMLElement`,
-   * or `ShadowRoot`.
-   */
+  /** Runs once, before the first render. */
   build?(root: ShadowRoot | HTMLElement): void;
+  /** In the page. Listeners with `{ signal: this.signal }` end by themselves. */
   onconnect?(): void;
   ondisconnect?(): void;
   /**
-   * Runs after each render, the first one too, when the new elements are in
-   * the page. Use it for `showModal()`, `focus()`, or to measure something.
-   * A store value it reads renders the element again, as in `render()`.
-   * Not for `async`: what comes after an `await` is not tracked or caught.
+   * After each render, with the new elements in the page, for `showModal()` or `focus()`.
+   * What it reads renders again too, as in `render()`, but not after an `await`.
    */
   onrender?(): void;
   /**
-   * Patch the live DOM, or return a value `_paint()` mounts into `this.root`.
-   *
-   * It gets the element itself, so you can take props out of it:
-   * `render({ user, size }) { ... }`.
-   *
-   * - `undefined` / omitted: leave the DOM as this method left it
-   * - `null` / `false`: clear `this.root` children
-   * - `Node` / `Node[]` (mixed arrays may include string / number / skip values):
-   *   `replaceChildren(...)`
-   * - object with `Symbol.for("jods.render")`: existing `jods/html` protocol
+   * Runs again when a store value it read changed: once, after your handler. It gets the
+   * element, so `render({ user }) {}` takes a prop out of it.
    */
   render?(el?: any): JodsRenderResult; // any: `el?: this` would refuse `render({ size }: UserCard)`
   static get observedAttributes(): string[] {
@@ -496,25 +479,24 @@ export interface JodsElementConstructor extends Statics {
 }
 
 /**
- * Base class for a component. In TypeScript, `static props` can also type
- * `this.size`, `render()` and `element.size` from outside:
+ * Base class for a component:
  *
  * ```ts
- * class UserCard extends JodsElement<typeof UserCard.props> {
- *   static props = { user: null as User | null, size: 40 };
- *   render({ user, size }: UserCard) { ... }
+ * class NoteCard extends JodsElement<typeof NoteCard.props> { // <...> types note.text and card.note
+ *   static props = { note: null as Note | null };
+ *   render({ note }: NoteCard) {
+ *     return html`<p>${note?.text}</p>`; // from jods/html
+ *   }
  * }
+ * NoteCard.define("note-card"); // html`<note-card .note=${note}></note-card>`
  * ```
  *
- * It is an `HTMLElement`, so do not call a method `remove`, `focus` or `click`. That is
- * not always a type error, and jods calls `remove()` when it takes the element out of the page:
- *
- * ```ts
- * removeUser() { ... } // not remove()
- * ```
+ * It is an `HTMLElement`. Do not call a method `remove`, `focus` or `click`: write `removeNote()`,
+ * not `remove()`. jods calls `remove()` when it takes the element out of the page.
  */
 export const JodsElement = JodsElementBase as JodsElementConstructor;
 
+/** The same as `ctor.define(name)`, for any element class. */
 export function define(name: string, ctor: CustomElementConstructor): void {
   if (process.env.NODE_ENV !== "production") checkClass(name, ctor);
   if (!customElements.get(name)) customElements.define(name, ctor);

@@ -57,11 +57,8 @@ export function markComputedDirty(computed: ComputedValue<any, any>): void {
 }
 
 /**
- * Creates a computed property that will recalculate its value
- * only when accessed and any of its dependencies have changed
- *
- * @param fn - The function to compute the value
- * @returns A function that returns the computed value
+ * A value made from other values. It is worked out again when one of them changed.
+ * In a store you read it like a value, outside of a store you call it: `total()`.
  */
 export function computed<T, S = any>(
   fn: ComputeFunction<T>

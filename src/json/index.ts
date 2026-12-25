@@ -174,15 +174,14 @@ function buildStoreSnapshot(ctx: Ctx, prev: any, prevCp: Path[] | undefined, cp:
   return next;
 }
 
+// jods stores (branded with STORE_CTX) cache against STORE_GEN and reuse
+// unchanged nested snapshots after shallow writes. Nested writes mark all
+// nested keys. json() rebuilds each top-level key that had a nested change
+// and reuses unchanged snapshots. Stores with computed() keep the cached
+// root on a STORE_GEN hit and re-read only tracked computed paths.
 /**
- * Transforms a store into a plain JSON object with computed values resolved.
- *
- * jods stores (branded with STORE_CTX) cache against STORE_GEN and reuse
- * unchanged nested snapshots after shallow writes. Nested writes mark all
- * nested keys. json() rebuilds each top-level key that had a nested change
- * and reuses unchanged snapshots. Stores with computed() keep the cached
- * root on a STORE_GEN hit and re-read only tracked computed paths.
- * Treat snapshots as read-only.
+ * A plain copy of a store, with the results of computed values, for example to send it.
+ * Do not write to it: parts that did not change are the same objects the next time.
  */
 export function json<T extends StoreState>(
   storeOrState: T | (T & Store<T>)

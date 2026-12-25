@@ -3,12 +3,7 @@ import { json } from "../json";
 import { Store, StoreState } from "../core/store";
 import { diffSnapshots } from "./walk";
 
-/**
- * Compares two objects and returns their differences
- * @param a - The first object
- * @param b - The second object
- * @returns An object containing differences, or undefined if objects are equal
- */
+/** What changed from `a` to `b`, for example `{ n: { __old: 1, __new: 2 } }`, or undefined. */
 export function diff<T extends StoreState, U extends StoreState>(
   a: T | (T & Store<T>),
   b: U | (U & Store<U>)

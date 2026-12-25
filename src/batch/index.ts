@@ -1,25 +1,5 @@
 /**
  * Coding agents: `AGENTS.d.ts` in this package has the main entries on one page, with examples.
- *
- * Optional batch helpers (`jods/batch`).
- *
- * Import from `jods/batch` so apps that never batch pay 0 bytes on the main
- * `jods` entry. Core keeps only a tiny stack hook so writes still coalesce
- * when a batch is open.
- *
- * @example
- * ```ts
- * import { store } from "jods";
- * import { batch } from "jods/batch";
- *
- * const user = store({ name: "Ada", age: 36 });
- * batch(user, () => {
- *   user.name = "Grace";
- *   user.age = 40;
- * });
- * ```
- *
- * @packageDocumentation
  */
 
 import type { Store } from "../core/store";
@@ -199,10 +179,14 @@ function finishFrame(frame: Frame, outer?: boolean): void {
   if (firstError !== undefined) throw firstError;
 }
 
+// Nested batches merge into the parent. Throws rethrow after cleanup. Nested throws unwind
+// only that batch's frames.
 /**
- * Run `fn` and coalesce store writes into one subscriber notification.
- * Nested batches merge into the parent. Throws rethrow after cleanup.
- * Nested throws unwind only that batch's frames.
+ * Several writes as one: subscribers and elements run once after it, and `history()` makes it one step.
+ *
+ * ```ts
+ * batch(notes, () => { notes.title = ""; notes.list = []; });
+ * ```
  */
 export function batch<T extends object, R>(
   store: Store<T>,
@@ -240,9 +224,7 @@ export function batch<T extends object, R>(
   return result;
 }
 
-/**
- * Start a manual batch. Pair with {@link commitBatch}.
- */
+/** The same without a function. Nothing is drawn until `commitBatch()`. */
 export function beginBatch<T extends object>(
   store: Store<T>
 ): void {
@@ -251,7 +233,7 @@ export function beginBatch<T extends object>(
   openFrame(context);
 }
 
-/** Commit the innermost open batch and notify once at the outer commit. */
+/** Ends the last `beginBatch()`. */
 export function commitBatch(): void {
   if (!batchStack.length) return;
 
