@@ -257,7 +257,9 @@ const wake = (n: Node, v: any, key?: PropertyKey): void => {
 const news = (from: Source[] & { k?: PropertyKey }, keys?: Map<Source, Set<any>>): void => {
   // now: elements. They look at once, but not before all computed values know. late: subscribers that hear of it through a computed value
   const now: Watcher[] = [], subs = new Set<Watcher>(), late = new Set<Watcher>();
-  for (const n of from) tell(n, now, subs, late);
+  // Those who listen to a root key or the store come first, then those who read the object inside itself, maybe from another store.
+  for (const n of from) if (n.at === undefined) tell(n, now, subs, late);
+  for (const n of from) if (n.at !== undefined) tell(n, now, subs, late);
   for (const w of late) subs.add(w);
   // c: it read something that is different now. That stays so if the value goes back: a field may show other text meanwhile.
   // y: a computed value it read may be different. To ask can take long, so it asks once, when it is about to draw.
@@ -589,8 +591,10 @@ const api = {
         if (!w.l.length) {
           // It read nothing: what it read before still counts. Nothing before either: it wants to know about everything.
           if (!old.length) return whole(w, s, n);
-          w.l = old;
-          refresh(w);
+          if (w.on) {
+            w.l = old;
+            refresh(w);
+          }
         }
         // It takes the state, and read no key of this store itself.
         else if ((takes || w.l.all) && w.l.every((from, i) => i % 3 || from !== s.x)) whole(w, s, n);

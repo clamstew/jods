@@ -2,12 +2,14 @@
 //   node bench/agents/summary.mjs
 //   node bench/agents/summary.mjs --first   the small first round: 3 runs, no changes
 //   node bench/agents/summary.mjs --short   jods against jods with the short form: 5 runs, no changes
-import { allVersions, readLedger, tasks, versions } from "./lib.mjs";
+//   node bench/agents/summary.mjs --page    jods 4.7.0 without and with AGENTS.d.ts: 6 runs, no changes
+import { allVersions, pageVersions, readLedger, tasks, versions } from "./lib.mjs";
 
 const first = process.argv.includes("--first");
 const short = process.argv.includes("--short");
-const onlyTasks = first || short;
-const RUNS = first ? 3 : 5; // for each version, task and kind
+const page = process.argv.includes("--page");
+const onlyTasks = first || short || page;
+const RUNS = first ? 3 : page ? 6 : 5; // for each version, task and kind
 const scored = readLedger().filter((run) => run.result);
 const kinds = onlyTasks ? ["task"] : ["task", "followup"];
 const cells = tasks.flatMap((task) => kinds.map((kind) => ({ task, kind })));
@@ -25,7 +27,7 @@ const show = (n, digits = 0) => (Number.isFinite(n) ? n.toFixed(digits) : "-");
 const counts = (version) => cells.map((cell) => runsOf(version, cell).length);
 const complete = (version) =>
   Math.min(...counts(version)) >= RUNS && Number.isFinite(average(version, of("outputTokens")) + average(version, of("tokens")));
-const shown = allVersions.filter((version) => versions.includes(version) || Math.max(...counts(version)));
+const shown = page ? pageVersions : allVersions.filter((version) => versions.includes(version) || Math.max(...counts(version)));
 
 const row = (values) => console.log(`| ${values.join(" | ")} |`);
 function table(titles, value) {
@@ -124,7 +126,17 @@ function compare(a, b) {
 }
 
 console.log("\nCompared\n");
-if (short) {
+if (page) {
+  if (!pageVersions.every(complete)) {
+    console.log(`No verdict yet. It needs ${RUNS} scored runs with tokens for each task, for ${pageVersions.join(" and ")}.`);
+  } else {
+    compare("jods-page", "jods-npm");
+    const [low, high] = savesRange("jods-page", "jods-npm", "tokens");
+    const saved = saves("jods-page", "jods-npm", "tokens");
+    console.log(`- all tokens: ${show(100 * saved, 1)}% fewer (${show(100 * low, 1)} to ${show(100 * high, 1)})`);
+    console.log(saved >= 0.25 && low > 0 && ahead("jods-page", "jods-npm") >= -1 ? "\nREACHED" : "\nNOT REACHED");
+  }
+} else if (short) {
   if (!complete("jods") || !complete("jods-both")) {
     console.log(`No verdict yet. It needs ${RUNS} scored runs with tokens for each task, for jods and jods-both.`);
   } else {

@@ -1,4 +1,6 @@
 /**
+ * Coding agents: `AGENTS.d.ts` in this package has the main entries on one page, with examples.
+ *
  * Lean `localStorage` persistence (`jods/persist/local`).
  * Store-first API; SSR and blocked storage return a no-op unsubscribe.
  *
@@ -34,6 +36,14 @@ const parse = (raw?: string | null, value?: unknown): any => {
   }
 };
 
+/**
+ * Loads what is stored, then saves each change and follows other tabs.
+ * Damaged JSON is not loaded. When the storage is full, nothing throws.
+ *
+ * ```ts
+ * persist(notes, "notes", { validate: data => Array.isArray(data.list) });
+ * ```
+ */
 export function persist<T extends object>(
   store: T,
   options?: LocalPersistOptions<T>

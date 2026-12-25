@@ -543,17 +543,7 @@ describe("jods/persist/local in two tabs", () => {
       const b = open();
       const other = store({ n: 0 });
       let runs = 0;
-      let stop: (() => void) | undefined;
-      // First: those who read the same list run in the order in which they came.
-      stops.push(
-        b.subscribe(() => {
-          void b.items.length;
-          if (!stop) return;
-          stop();
-          el.remove();
-        })
-      );
-      stop = other.subscribe(() => {
+      const stop = other.subscribe(() => {
         runs++;
         void b.items.length;
       });
@@ -567,6 +557,15 @@ describe("jods/persist/local in two tabs", () => {
       TabsReader.define("tabs-reader");
       const el = document.body.appendChild(document.createElement("tabs-reader"));
       runs = renders = 0;
+      stops.push(
+        b.subscribe(
+          () => {
+            stop();
+            el.remove();
+          },
+          { skipInitialCall: true }
+        )
+      );
       take({ items: items(3, 4) });
       wait();
       expect([runs, renders]).toEqual([0, 0]);

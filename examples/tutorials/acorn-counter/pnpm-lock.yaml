@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       jods:
-        specifier: ^4.7.0
-        version: 4.7.0
+        specifier: ^4.7.1
+        version: 4.7.1
     devDependencies:
       typescript:
         specifier: ~5.7.2
@@ -329,8 +329,8 @@ packages:
     engines: {node: ^8.16.0 || ^10.6.0 || >=11.0.0}
     os: [darwin]
 
-  jods@4.7.0:
-    resolution: {integrity: sha512-H/OCM9REScDLw4wwJgRf9cA0mmqvKZJZTx4voVfP3r45VfDuk4BNKNrAnclaICOQL1TfQEa/TCJDJFwZWUp9VA==}
+  jods@4.7.1:
+    resolution: {integrity: sha512-4pm4EXqrwG3V/hPmLiODs6uKzTM7vdY7tP8dyRdc2ofhHy+06ev8EasN7aiiDg5MOH7eBhvVs8D6xeJy92q12w==}
     peerDependencies:
       '@remix-run/node': '>=1.0.0'
       '@remix-run/react': '>=1.0.0'
@@ -622,7 +622,7 @@ snapshots:
   fsevents@2.3.3:
     optional: true
 
-  jods@4.7.0: {}
+  jods@4.7.1: {}
 
   nanoid@3.3.20: {}
 

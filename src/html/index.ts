@@ -1,4 +1,6 @@
 /**
+ * Coding agents: `AGENTS.d.ts` in this package has the main entries on one page, with examples.
+ *
  * Optional tagged-template HTML (`jods/html`).
  *
  * `html` returns `{ strings, values }`. `render(container, result)` mounts once
@@ -78,6 +80,17 @@ class Result {
     render(root, this);
   }
 }
+/**
+ * Tagged template that returns a lightweight `{ strings, values }` result.
+ * Parsed once per call-site `TemplateStringsArray`.
+ *
+ * A render sets `.value` when the field shows something else, so keep what is
+ * typed in a store, or a later render puts the old text back:
+ *
+ * ```ts
+ * html`<input .value=${note.text} @input=${e => note.text = e.target.value} />`
+ * ```
+ */
 export function html(strings: TemplateStringsArray, ...values: HtmlValue[]): HtmlResult {
   return new Result(strings, values);
 }

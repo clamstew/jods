@@ -369,17 +369,23 @@ describe("manual derive (not like-for-like; reference ceiling)", () => {
 /* -------------------------------------------------------------------------- */
 
 describe("subscriber fan-out (100 subscribers)", () => {
+  let calls = 0;
+  // A new function each time: jods and Zustand keep the same function only once.
+  const subscriber = () => () => {
+    calls++;
+  };
+
   const jodsStore = store(createNestedState());
-  for (let i = 0; i < 100; i++) jodsStore.subscribe(noop);
+  for (let i = 0; i < 100; i++) jodsStore.subscribe(subscriber());
 
   const valtioState = proxy(createNestedState());
-  for (let i = 0; i < 100; i++) valtioSubscribe(valtioState, noop, true);
+  for (let i = 0; i < 100; i++) valtioSubscribe(valtioState, subscriber(), true);
 
   const zustandStore = createStore<NestedState>(() => createNestedState());
-  for (let i = 0; i < 100; i++) zustandStore.subscribe(noop);
+  for (let i = 0; i < 100; i++) zustandStore.subscribe(subscriber());
 
   const preactSig = signal(createNestedState());
-  for (let i = 0; i < 100; i++) preactSig.subscribe(noop);
+  for (let i = 0; i < 100; i++) preactSig.subscribe(subscriber());
 
   let n = 0;
 

@@ -1,0 +1,27 @@
+:root {
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+body {
+  max-width: 48rem;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+
+.new-timer,
+.timer {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.timers {
+  list-style: none;
+  padding: 0;
+}
+
+.timer {
+  margin: 0.5rem 0;
+}

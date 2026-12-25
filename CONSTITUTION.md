@@ -4,6 +4,10 @@ This file says what jods is for and how we choose when two good things conflict.
 
 Clay Stewart decides. People and agents can argue with anything here, and should, in an issue.
 
+## Where jods came from
+
+jods began in April 2025 as "a minimal, reactive JSON state layer for Node.js and the browser". The idea was that you change a plain object and everything follows. Remix, Web Components and coding agents came later. If a later goal fails, this idea stays.
+
 ## The goal
 
 **Be the best front-end library for apps written by coding agents.**
@@ -45,7 +49,7 @@ A small loss in one can be worth a big gain in another below it, except for the 
 
 1. **State is plain data.** You change it like any object. `json()` turns it into JSON.
 2. **The next line sees the change.** After a write, reads and `computed()` values are up to date.
-3. **No silent failure.** If jods cannot do what you asked, it says so and names the right call.
+3. **No silent failure.** If jods cannot do what you asked, it says so and names the right call. An option that does nothing is a bug, so every option has a test that fails without it.
 4. **We never write over data we could not read.** A failed load is not an empty one.
 5. **You pay only for what you import.** Undo, saving, sync and the rest stay in their own entries. The core has no dependencies.
 6. **The platform comes first.** We use Web Components, events and forms as browsers define them. We add only what they lack.
@@ -65,6 +69,7 @@ Changing your data directly is the heart of jods: `counter.count++`, and the pag
 
 ## How we decide what is true
 
+- **Look back first.** Before you propose something, search the closed issues. Say what was tried and what is different now.
 - **Measure before you claim.** Give the numbers, the setup, and where jods loses.
 - **Compare fairly.** Use the best version of the other library, and the same features on both sides.
 - **Test the whole app.** A faster loop that no user can notice is not a win.

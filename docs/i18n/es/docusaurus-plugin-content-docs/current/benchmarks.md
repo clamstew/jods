@@ -7,7 +7,7 @@ sidebar_position: 3
 ¿Qué tan rápido es jods junto a Preact, Lit, Valtio y Zustand?
 
 - **En la página,** jods dibuja 1.000 filas en 42 ms, y Preact y Lit en 38 ms. Lo contamos como igual. Los cambios pequeños tardan hasta 3 ms más que en la versión más rápida de Preact, y cambiar una de cada diez filas tarda 7 ms más.
-- **En el store,** jods es entre 2,5 y 4,5 veces más rápido que Valtio al copiar, con valores calculados y con muchos suscriptores. Valtio es hasta 1,5 veces más rápido en los cambios simples.
+- **En el store,** jods es entre 2,5 y 4 veces más rápido que Valtio al copiar y con valores calculados. Valtio es hasta 1,5 veces más rápido en los cambios simples. Con 100 suscriptores en un store, jods es el más lento de los cuatro, y Valtio es unas 10 veces más rápido.
 - **Zustand y Preact signals** son aún más rápidos en los cambios simples. Hacen menos: no siguen lo que cambias dentro de un objeto.
 - **En tamaño,** jods es el más grande de todos ellos. La tabla de abajo necesita 9,5 kB de código con jods, y de 6 a 9 kB con Preact o Lit.
 
@@ -48,7 +48,7 @@ Solo el estado, sin página, en Node. Veces por segundo. **Más es mejor.**
 | Cambiar un valor 1.000 veces en un batch | 4.500 | 3.400 | 9.500 | **25.000** |
 | Cambiar un valor y copiar el store | **770.000** | 200.000 | – | – |
 | Cambiar un valor y leer uno calculado | 1,5 M | 560.000 | – | **22 M** |
-| Cambiar un valor con 100 suscriptores | 1,2 M | 260.000 | **8,0 M** | 310.000 |
+| Cambiar un valor con 100 suscriptores | 29.000 | 280.000 | **960.000** | 180.000 |
 
 - **Valtio** es el pariente más cercano: en los dos cambias los valores directamente, también en niveles profundos.
 - **Zustand y Preact signals** guardan aquí objetos simples. Reemplazas lo que cambió y copias cada nivel por el camino. Preact signals también puede usar un signal por valor, que sería aún más rápido.
@@ -56,6 +56,7 @@ Solo el estado, sin página, en Node. Veces por segundo. **Más es mejor.**
 - **Copiar** es `json()` en jods y `snapshot()` en Valtio. Los otros dos no lo necesitan: su estado se reemplaza, nunca se cambia, así que ya es una copia.
 - **Los valores calculados** de Valtio vienen de su paquete adicional `valtio-reactive`. Zustand no los tiene.
 - **Los suscriptores** reciben el aviso al momento en todas las librerías. A Valtio tuvimos que pedírselo: normalmente avisa un instante después, una vez para todos los cambios. La prueba del batch usa esa forma normal. Zustand no tiene batch y avisa 1.000 veces.
+- **Con 100 suscriptores,** Zustand, Valtio y Preact signals son mucho más rápidos. jods hace más en cada llamada: vuelve a anotar lo que lee cada suscriptor, para llamar después solo a los que afecta un cambio. Valtio y Zustand solo llaman a cada función, y Preact signals solo anota que se leyó el signal. Un cambio con 100 suscriptores tarda unos 0,035 ms en jods.
 
 ## jods con el tiempo {#versions}
 
@@ -75,15 +76,17 @@ Solo el estado, sin página, en Node. Veces por segundo. **Más es mejor.**
 
 Desde la 3.4, jods quita una fila en menos de un tercio del tiempo y cambia valores profundos más del doble de rápido. Intercambiar filas era lento en la 4.0, y la 4.3.1 lo arregló. Un cambio simple es algo más de un tercio más rápido. Cambiar un valor y luego copiar el store, o leer uno calculado, es más lento que antes.
 
-**Cambiar un valor y copiar el store es más lento en la 4.7 que en la 4.4,** y no es casualidad. [Estamos buscando la causa](https://github.com/clamstew/jods/issues/478). Dibujar 1.000 filas tardó 42 ms con la 4.7 y 36 ms con la 4.4, pero las rondas de una misma versión difieren más que eso. Lo mismo vale para las demás diferencias entre estas dos.
+En la 3.4, intercambiar filas e invertir el orden solo cambiaba el texto dentro de las filas. Desde la 4.0 se mueven las filas mismas. Por eso, estas dos líneas no comparan el mismo trabajo.
+
+**Cambiar un valor y copiar el store era más lento en la 4.7.0 que en la 4.4,** y no era casualidad. [La 4.7.1 lo arregló](https://github.com/clamstew/jods/issues/478). Dibujar 1.000 filas tardó 42 ms con la 4.7 y 36 ms con la 4.4, pero las rondas de una misma versión difieren más que eso. Lo mismo vale para las demás diferencias entre estas dos.
 
 ## Tamaño {#size}
 
-Lo que importas para crear un store de la forma habitual (2026-12-24), minificado y comprimido con [size-limit](https://github.com/ai/size-limit). En Redux Toolkit es `configureStore` con `createSlice`. `node scripts/sizes/write.mjs` mide de nuevo y actualiza esta tabla.
+Lo que importas para crear un store de la forma habitual (2026-12-25), minificado y comprimido con [size-limit](https://github.com/ai/size-limit). En Redux Toolkit es `configureStore` con `createSlice`. `node scripts/sizes/write.mjs` mide de nuevo y actualiza esta tabla.
 
 | Biblioteca | Versión | Importación | Gzip |
 | --- | --- | --- | ---: |
-| jods | 4.7.0 | `{ store }` | 4,48 kB |
+| jods | 4.7.1 | `{ store }` | 4,48 kB |
 | valtio | 2.3.2 | `{ proxy }` | 964 B |
 | zustand | 5.1.0 | `{ createStore }` | 209 B |
 | @preact/signals-core | 1.15.0 | `{ signal }` | 1,60 kB |
@@ -105,6 +108,7 @@ Lo que importas para crear un store de la forma habitual (2026-12-24), minificad
 - Cada número es el valor central de 21 rondas, cada una en otro orden. Después de cada cambio en la página se comprueba que el resultado es correcto.
 - Todo viene de npm, en la versión que la gente instala. Solo Valtio se queda en la 2.x: npm ya da una alfa de la versión 3, y `valtio-reactive` no funciona con ella.
 - Los números varían de una ronda a otra, y ese día variaron mucho: el valor más alto es a menudo cerca del doble del más bajo. Considera iguales las diferencias de menos de un tercio. Los valores más bajos y más altos están en [`results.json`](https://github.com/clamstew/jods/blob/main/bench/results.json).
+- La fila con 100 suscriptores estuvo mal hasta el 25 de diciembre de 2026. Nuestra prueba añadía 100 veces la misma función, y jods y Zustand guardan una función solo una vez, así que tenían mucho menos que hacer. Ahora cada librería recibe 100 funciones distintas, y la prueba comprueba que se llama a todas. Medimos esta fila de nuevo por separado, mientras otros programas funcionaban en la máquina.
 - Escribimos estas pruebas nosotros. Si alguna es injusta con una librería, [dínoslo](https://github.com/clamstew/jods/issues).
 
 Ejecútalas tú, en unos 30 minutos. Necesitas Google Chrome, o pon en `CHROME` la ruta de un Chromium:

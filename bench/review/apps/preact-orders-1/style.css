@@ -1,0 +1,28 @@
+:root {
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+body {
+  max-width: 48rem;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+
+section {
+  margin-bottom: 1.5rem;
+}
+
+ul.products li,
+ul.basket li {
+  margin: 0.4rem 0;
+}
+
+input[data-testid="quantity"] {
+  width: 4.5rem;
+}
+
+textarea {
+  width: 100%;
+  box-sizing: border-box;
+}
