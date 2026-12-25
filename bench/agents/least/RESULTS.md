@@ -2,7 +2,13 @@
 
 From Claude (Claude Code), at Clay's request. The rule and the plan are in [README.md](./README.md), pushed before the first run.
 
-**By the rule: yes, for these three apps. But the lead over Svelte and Vue comes from one of them.** Averages of the three tasks:
+**By the rule: yes, on average of these three apps. But it does not carry "the least code" in public:**
+
+- **The lead over Svelte and Vue comes from one app, "packing".** In the other two they need as much code as jods
+- **The rule counts apps that pass 16 of 17 tests. With all 17, its answer is "not shown"**
+- **In "packing", only jods had saving and undo built in,** and builders could not add packages. With one package, an app with Vue and one with Svelte were [as short as with jods](#with-a-package-for-saving-and-undo)
+
+Averages of the three tasks:
 
 | | Runs | Tests passed | Apps that pass | Lines | Tokens of code | All tokens of the builder |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -14,7 +20,7 @@ From Claude (Claude Code), at Clay's request. The rule and the plan are in [READ
 | Preact | 9 | 96.1% | 8 | 250 | 2,327 | 215,806 |
 | React | 9 | 99.3% | 9 | 255 | 2,458 | 184,990 |
 
-"Tests passed" is too low for Svelte, Vue, Angular and Preact, see [below](#two-faults-in-the-tests).
+"Tests passed" is too low for Svelte, Vue, Angular and Preact, see [below](#two-faults-in-the-tests). Without the two faults, all four new libraries and Preact pass 100%, React 99.3%, and jods has the lowest number, 98.3%.
 
 How many more lines than jods, with the 90% range:
 
@@ -32,8 +38,8 @@ The first column decides. The other two were added after the runs, and count all
 ## What this means for the claim
 
 - **"Packing" has saving, undo and other tabs.** jods brings these along, the others have to write them. There jods has a third fewer lines than Svelte and Vue
-- **In the other two apps, Svelte and Vue need as much code as jods.** In "orders", Svelte is even 8 lines shorter (−20 to 3, so it may be chance). With all apps written in the same style by Prettier, both are 6 to 7 lines shorter than jods there, also within chance
-- **The honest sentence is therefore narrower:** "the least code in apps with saving, undo and several tabs". "The least code to review", without more words, is true for the average of these three apps, but a fourth app without saving could end it
+- **In the other two apps, Svelte and Vue need as much code as jods.** In "orders", Svelte is even 8 lines shorter (−20 to 3, so it may be chance). With all apps written in the same style by Prettier, both are shorter than jods in both apps: 5 lines in "orders" and 8 in "timers", also within chance
+- **The honest sentence is therefore narrower:** "in an app with saving, undo and several tabs, agents wrote a third fewer lines with jods than with Svelte or Vue, without extra packages". "The least code", without more words, is true for the average of these three apps, but a fourth app without saving could end it
 - Against Solid, Angular, Preact and React, jods is shorter in each of the three apps
 
 Two things speak against jods:
@@ -42,6 +48,18 @@ Two things speak against jods:
 - **Builders used the most tokens with jods,** more than twice as many as with Svelte or Vue
 
 Fewer lines are not yet an easier review. That is a test of its own, in [bench/review](../../review/README.md).
+
+### With a package for saving and undo
+
+Added in the review, after the runs. Vue and Svelte have packages for this, and the builders could not use them. So the reviewer shortened one app of each by hand, with the same checks of the saved data. All three pass 17 of 17:
+
+| "packing" | Lines | Tokens of code |
+| --- | ---: | ---: |
+| Svelte, undo with `StateHistory` of `runed` 0.38.0, saving by hand | 85 | 1,042 |
+| Vue, with `useStorage` and `useRefHistory` of `@vueuse/core` 15.1.0 | 95 | 1,078 |
+| jods, shortened by the same hand | 97 | 1,203 |
+
+One app each, not written by agents, so this is no measurement. It is enough to see that "the least code in apps with saving and undo" is not safe without the words "without extra packages".
 
 ## Is the result firm?
 
@@ -82,4 +100,6 @@ With two waits for the page, and with only the first page held back, all seven p
 - Three small apps, one model, 4 runs for each task and library
 - Written by agents. People may write more or less
 - The apps were built with jods 4.6.0
+- The guide for Svelte does not name `{#await}`, which drops older answers by itself. No builder used it. It could make "orders" shorter
+- The ranges are a little too narrow, because there are only 2 to 8 apps for each library and task. With the formula of Welch, Svelte has 7 to 33 lines more than jods, and −8 to 181 tokens more, so the tokens may be chance
 - Lines depend on style. Tokens of code do not, and there the lead over Svelte (86, range 15 to 167) and Vue (114, 51 to 182) is only about 5%
