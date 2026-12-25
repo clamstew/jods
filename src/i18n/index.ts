@@ -11,27 +11,14 @@
  * import { store } from "jods";
  * import { i18n } from "jods/i18n";
  * import en from "./locales/en.json";
+ * import es from "./locales/es.json";
  *
- * // Static import for the fallback locale (sync first render).
- * // Dynamic import() for other locales so they stay out of the initial bundle.
  * const i18nStore = store({
  *   locale: "en",
  *   fallback: "en",
- *   messages: { en },
+ *   messages: { en, es },
  * });
  * const t = i18n(i18nStore);
- * const loaders = {
- *   es: () => import("./locales/es.json"),
- *   fr: () => import("./locales/fr.json"),
- * };
- * async function setLocale(code: string) {
- *   if (!i18nStore.messages[code]) {
- *     const mod = await loaders[code]();
- *     i18nStore.messages[code] = mod.default;
- *   }
- *   i18nStore.locale = code;
- * }
- *
  * t("hello", { name: "Ada" });
  * ```
  *
