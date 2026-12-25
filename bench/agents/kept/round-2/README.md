@@ -15,3 +15,5 @@ To score them again:
 `rescore.mjs` skips runs without a score in `runs.json`.
 
 27 builders left something changed in `node_modules` (`modulesChanged`). The copies here do not have it.
+
+**Do not run `npm install` in them:** every `package.json` says jods 4.8.0, also for `jods-after`. Those builders had 4.9.0 in `node_modules`, all 80 of them the files of the package that the plan names. `rescore.mjs` takes the right one.
