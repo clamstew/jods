@@ -269,6 +269,8 @@ node bench/agents/summary.mjs --round                # tables, and what we say. 
 node bench/agents/lookups.mjs                        # what builders looked up
 ```
 
+The results: [RESULTS.md](./RESULTS.md#round-1-the-guide-with-four-new-tasks-2026-12-25).
+
 ## Svelte, Vue, Angular and Solid
 
 The same three apps with four more libraries, to see whether jods needs the least code of all: [the plan](./least/README.md) and [the results](./least/RESULTS.md).

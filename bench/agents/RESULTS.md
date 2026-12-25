@@ -284,3 +284,204 @@ All apps build, with no type or console errors. Nobody read outside of the own f
 | jods-page | timers | 17/17 | 552,458 | 24,716 | 14 | 6 | 183 | 109 |
 | jods-page | timers | 17/17 | 274,802 | 24,634 | 9 | 5 | 203 | 104 |
 | jods-page | timers | 17/17 | 356,573 | 28,192 | 11 | 3 | 205 | 118 |
+
+## Round 1: the guide with four new tasks, 2026-12-25
+
+Does the guide `AGENTS.d.ts` help with apps it was not written for ([#486](https://github.com/clamstew/jods/issues/486))? 80 builders with the same small model: jods 4.7.1 without and with the guide, 4 new tasks, 10 runs each. The rules and the lines are in [README.md](./README.md#round-1-does-the-guide-help-with-apps-it-does-not-know).
+
+**`summary.mjs --round` says: the guide helps with new apps.** It saves tokens. It does not show better apps.
+
+- All tokens: 21.5% fewer (90% range 11.1 to 30.9). At least 10%, and a range above 0, were asked for
+- Tests: 2.3 points higher (-0.4 to 7.2). At most 1 point lower was allowed. **All of this comes from one app** without the guide that failed all 17 tests. In both versions, 36 of 40 apps passed everything
+
+How far to trust it:
+
+- A round like this can be wrong. In the simulation from before, a guide without any effect got "helps" in 4 to 7% of the rounds, and ended as "not shown" in 35 to 52%
+- **Expensive runs count a lot.** With the middle run of each task instead of the average, it is 13.0% (-0.8 to 27.1). Without the most expensive run of each version and task it is 19.4%. Leaving out any single run gives 18.5 to 23.7%. Those were counted afterwards and have no vote
+- The plan says that each task counts the same. For tokens, the script compares the averages of all tasks, so a longer task counts a little more. Counted strictly by the sentence, it is 20.9% (about 9 to 30), with the same verdict
+- "The guide" is the whole change: the page, the pointers to it and longer comments in the type files
+- One model, four tasks of a few hundred lines. The author of the guide ran the round. The numbers cannot be compared with the 12.6% above, because these builders started with less
+
+| | Tests passed | All tokens | Output tokens | Rounds | Files opened | Lines | Tokens of code | JS, gzip |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `jods-without` | 97.1% | 619,378 | 43,007 | 14.4 | 7.7 | 296 | 3,306 | 8,570 B |
+| `jods-with` | 99.5% | 486,092 | 38,457 | 12.2 | 5.5 | 279 | 3,119 | 8,837 B |
+
+Each task, without / with the guide. Ten runs are too few for a verdict about one task, and for "repairs" and "bikes" the range includes 0:
+
+| Task | Tests passed | All tokens | Fewer (90% range) | Rounds | Lines |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| camp | 100.0 / 98.3% | 721,478 / 493,004 | 31.7% (15 to 45) | 14.7 / 11.6 | 379 / 359 |
+| repairs | 98.9 / 100.0% | 590,034 / 482,018 | 18.3% (-9 to 38) | 13.9 / 13.0 | 245 / 235 |
+| bikes | 99.5 / 99.5% | 586,487 / 522,484 | 10.9% (-17 to 33) | 14.2 / 12.2 | 262 / 264 |
+| concert | 90.0 / 100.0% | 579,512 / 446,863 | 22.9% (6 to 37) | 14.8 / 11.8 | 298 / 259 |
+
+### What changed with the guide
+
+- 39 of 40 opened it, most in round 3 or 4
+- 6 of 40 looked into the compiled JavaScript, instead of 22 of 40
+- 2.2 rounds fewer. Each round sends everything before it again, so that is probably most of the saving
+- **They write in another way.** 23 of 40 draw the page themselves, called by `subscribe()`, instead of 3. Without the guide, 16 used `onUpdate()`, with it 1. The guide shows `subscribe()` and does not name `onUpdate()`. `JodsElement` is used by 12 in both
+- Apps with the guide are 3% larger, probably because more of them load `jods/html` or `jods/element`: 23 instead of 17
+
+### What they still look up
+
+After the guide, 34 of the 39 looked for more in the package. Counted by words in their commands, so the numbers are not exact:
+
+1. **Which entries and files are there?** 25 of 39 list `dist` or `exports`
+2. **`USAGE.md`:** 24 of 39. The guide sends them there
+3. **`store()` and `subscribe()`:** 22 of 39. What are the types, when is a subscriber called, also for a change inside of a row?
+
+Then the types of `jods/html`: 20 of 39. 12 apps use its `render()`, which the guide does not name.
+
+### Failed tests
+
+Without the guide 20 failed tests in 4 apps, with it 4 in 4 apps.
+
+| Version | Task | Failed | Why |
+| --- | --- | ---: | --- |
+| jods-without | concert | 17 | `const timeline = computed(...)` outside of a store, then `timeline.rows` instead of `timeline().rows`. **The type check accepts that**, and the timetable is never drawn |
+| jods-without | repairs | 1 | Draws in `onUpdate()`, which runs after each single write. The first write puts the old rows back, just after they were removed |
+| jods-without | repairs | 1 | "Try again" is there, the message that loading failed is not |
+| jods-without | bikes | 1 | Leaving the price field draws the list again, so the click on a bike that ended the typing is lost. The second click works |
+| jods-with | camp | 1 | Waits for the next draw to set the focus. The message is there already, so nothing changes, and `subscribe()` is not called |
+| jods-with | camp | 1 | Checks the age at each key. On the way to 15 there is a 1, and the activity is taken away |
+| jods-with | camp | 1 | No "Back" at the last step |
+| jods-with | bikes | 1 | A click on a link with Ctrl is stopped too, so there is no new tab |
+
+**No sentence of the guide is wrong in these apps.** But it leads to `subscribe()` without saying when it is called: at once after each single write, and not when the value stays the same. That would have helped in the first "camp" app. The mistake with `computed()` is on the guide ("Only a computed() outside of a store is called"), and no app with the guide has it. Only one app without the guide has such a `computed()` at all, so this proves nothing.
+
+### What to change, in the order of #486
+
+1. **jods:** the type of a `computed()` outside of a store should not accept `timeline.rows`, or jods should say something when it is read
+2. **The guide:** when `subscribe()` is called, and `render()` of `jods/html`, in place of something else
+3. Then a second round with other tasks
+
+### Only a hint: a larger model
+
+16 builders with a larger current model from the same maker, 2 for each version and task. **Two runs say little, so there is no verdict and no claim.**
+
+| | Tests passed | All tokens | Output tokens | Rounds | Files opened | Lines |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `jods-without` | 100% | 263,613 | 12,753 | 8.2 | 6.4 | 251 |
+| `jods-with` | 100% | 215,150 | 12,336 | 7.2 | 5.1 | 248 |
+
+- All 16 apps pass every test, with less than half of the tokens of the small model
+- 18.4% fewer tokens with the guide, but the range includes 0 (-0.1 to 34.5), and in "concert" it was 16% more
+- **Only 3 of 8 opened the guide.** All 8 read `USAGE.md`, and all 8 looked into the compiled JavaScript, as without it. So most of the difference cannot come from the page
+
+### How it was done
+
+- No builder failed to start, none was repeated, none reached the 40 minutes. All apps build, with no type errors at the end
+- The machine was busy with other work while they built. That changes seconds, not tokens or tests. The scoring had a quiet machine
+- Nobody looked at tokens or tests before the last of the 96 had ended
+- After a builder had ended, its `node_modules` was replaced by a link to the same packages, to save disk space. In 10 folders something was in there that was not from us (an empty folder of Vite), so they were left as they were
+- `summary.mjs` names six runs that looked at files with `../`. They were in `node_modules/jods` or `node_modules/typescript` of their own folder
+
+### Every run of round 1
+
+"Guide" is the round in which it was opened. "Files opened" are those of the jods package.
+
+| Version | Task | Tests passed | All tokens | Output tokens | Rounds | Guide | Files opened | Lines | Seconds |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| jods-without | camp | 18/18 | 497,989 | 48,428 | 12 | - | 10 | 394 | 205 |
+| jods-without | camp | 18/18 | 507,163 | 48,308 | 11 | - | 6 | 354 | 208 |
+| jods-without | camp | 18/18 | 528,024 | 39,529 | 13 | - | 7 | 366 | 175 |
+| jods-without | camp | 18/18 | 623,790 | 58,409 | 12 | - | 8 | 342 | 254 |
+| jods-without | camp | 18/18 | 639,025 | 50,938 | 14 | - | 9 | 331 | 221 |
+| jods-without | camp | 18/18 | 660,538 | 44,421 | 14 | - | 5 | 313 | 191 |
+| jods-without | camp | 18/18 | 661,021 | 54,563 | 15 | - | 7 | 465 | 238 |
+| jods-without | camp | 18/18 | 818,252 | 53,221 | 15 | - | 7 | 347 | 230 |
+| jods-without | camp | 18/18 | 1,117,379 | 55,449 | 20 | - | 3 | 438 | 236 |
+| jods-without | camp | 18/18 | 1,161,596 | 57,646 | 21 | - | 8 | 441 | 238 |
+| jods-without | repairs | 19/19 | 374,400 | 30,562 | 11 | - | 6 | 191 | 137 |
+| jods-without | repairs | 19/19 | 380,712 | 31,916 | 11 | - | 7 | 196 | 140 |
+| jods-without | repairs | 18/19 | 384,883 | 35,087 | 10 | - | 6 | 273 | 154 |
+| jods-without | repairs | 19/19 | 409,035 | 26,084 | 12 | - | 5 | 203 | 118 |
+| jods-without | repairs | 19/19 | 456,997 | 33,953 | 15 | - | 9 | 271 | 150 |
+| jods-without | repairs | 19/19 | 532,784 | 41,673 | 12 | - | 8 | 252 | 180 |
+| jods-without | repairs | 19/19 | 647,897 | 38,153 | 15 | - | 7 | 286 | 162 |
+| jods-without | repairs | 19/19 | 648,333 | 39,678 | 14 | - | 4 | 240 | 170 |
+| jods-without | repairs | 19/19 | 650,578 | 51,179 | 14 | - | 10 | 284 | 217 |
+| jods-without | repairs | 18/19 | 1,414,724 | 56,205 | 25 | - | 14 | 255 | 249 |
+| jods-without | bikes | 19/19 | 337,950 | 43,008 | 10 | - | 7 | 228 | 184 |
+| jods-without | bikes | 19/19 | 415,011 | 43,763 | 11 | - | 8 | 284 | 185 |
+| jods-without | bikes | 19/19 | 505,472 | 43,793 | 12 | - | 6 | 237 | 184 |
+| jods-without | bikes | 19/19 | 511,696 | 35,026 | 13 | - | 8 | 233 | 145 |
+| jods-without | bikes | 19/19 | 521,605 | 33,409 | 13 | - | 6 | 284 | 144 |
+| jods-without | bikes | 19/19 | 540,276 | 39,836 | 15 | - | 13 | 265 | 173 |
+| jods-without | bikes | 19/19 | 541,035 | 39,914 | 13 | - | 9 | 337 | 174 |
+| jods-without | bikes | 19/19 | 769,314 | 45,247 | 17 | - | 12 | 229 | 195 |
+| jods-without | bikes | 19/19 | 841,318 | 37,151 | 19 | - | 5 | 288 | 160 |
+| jods-without | bikes | 18/19 | 881,190 | 43,609 | 19 | - | 8 | 234 | 194 |
+| jods-without | concert | 0/17 | 307,755 | 37,440 | 9 | - | 6 | 273 | 162 |
+| jods-without | concert | 17/17 | 378,570 | 34,561 | 11 | - | 7 | 301 | 143 |
+| jods-without | concert | 17/17 | 514,376 | 36,020 | 13 | - | 11 | 211 | 157 |
+| jods-without | concert | 17/17 | 525,460 | 36,515 | 17 | - | 7 | 317 | 156 |
+| jods-without | concert | 17/17 | 532,877 | 51,172 | 15 | - | 10 | 257 | 221 |
+| jods-without | concert | 17/17 | 544,047 | 41,181 | 14 | - | 4 | 319 | 175 |
+| jods-without | concert | 17/17 | 544,609 | 45,976 | 16 | - | 9 | 350 | 193 |
+| jods-without | concert | 17/17 | 625,885 | 46,372 | 15 | - | 10 | 327 | 197 |
+| jods-without | concert | 17/17 | 871,941 | 43,647 | 18 | - | 5 | 306 | 187 |
+| jods-without | concert | 17/17 | 949,605 | 47,228 | 20 | - | 10 | 322 | 212 |
+| jods-with | camp | 18/18 | 244,251 | 37,730 | 8 | 4 | 3 | 336 | 155 |
+| jods-with | camp | 17/18 | 362,744 | 48,794 | 10 | 4 | 6 | 312 | 206 |
+| jods-with | camp | 18/18 | 383,632 | 41,406 | 10 | 3 | 2 | 353 | 174 |
+| jods-with | camp | 18/18 | 410,567 | 45,869 | 10 | 4 | 7 | 359 | 194 |
+| jods-with | camp | 17/18 | 468,467 | 41,882 | 13 | 3 | 5 | 345 | 179 |
+| jods-with | camp | 17/18 | 530,510 | 39,558 | 13 | 3 | 6 | 321 | 173 |
+| jods-with | camp | 18/18 | 570,782 | 57,999 | 11 | 4 | 2 | 438 | 248 |
+| jods-with | camp | 18/18 | 594,716 | 37,197 | 14 | 4 | 5 | 363 | 161 |
+| jods-with | camp | 18/18 | 666,189 | 47,579 | 14 | 4 | 7 | 378 | 205 |
+| jods-with | camp | 18/18 | 698,177 | 51,022 | 13 | 4 | 7 | 385 | 221 |
+| jods-with | repairs | 19/19 | 253,692 | 22,558 | 10 | 5 | 5 | 225 | 98 |
+| jods-with | repairs | 19/19 | 379,341 | 35,542 | 11 | 3 | 5 | 251 | 156 |
+| jods-with | repairs | 19/19 | 451,115 | 33,956 | 13 | 3 | 10 | 191 | 146 |
+| jods-with | repairs | 19/19 | 458,375 | 30,848 | 13 | 3 | 8 | 224 | 137 |
+| jods-with | repairs | 19/19 | 463,872 | 32,060 | 13 | 4 | 3 | 260 | 137 |
+| jods-with | repairs | 19/19 | 469,469 | 29,934 | 14 | 4 | 7 | 258 | 130 |
+| jods-with | repairs | 19/19 | 508,235 | 42,721 | 12 | 7 | 6 | 249 | 189 |
+| jods-with | repairs | 19/19 | 510,939 | 36,456 | 13 | 5 | 4 | 192 | 157 |
+| jods-with | repairs | 19/19 | 573,674 | 37,893 | 13 | 3 | 4 | 261 | 165 |
+| jods-with | repairs | 19/19 | 751,472 | 45,365 | 18 | 4 | 5 | 242 | 199 |
+| jods-with | bikes | 19/19 | 225,345 | 35,781 | 7 | 3 | 3 | 226 | 148 |
+| jods-with | bikes | 19/19 | 257,951 | 32,376 | 8 | 4 | 2 | 308 | 138 |
+| jods-with | bikes | 19/19 | 339,439 | 35,974 | 10 | 3 | 3 | 233 | 155 |
+| jods-with | bikes | 19/19 | 366,815 | 40,100 | 9 | 3 | 6 | 241 | 167 |
+| jods-with | bikes | 19/19 | 456,071 | 31,104 | 12 | 3 | 5 | 296 | 137 |
+| jods-with | bikes | 18/19 | 525,453 | 38,086 | 12 | 3 | 7 | 219 | 161 |
+| jods-with | bikes | 19/19 | 632,071 | 35,315 | 14 | 3 | 3 | 260 | 151 |
+| jods-with | bikes | 19/19 | 655,175 | 37,095 | 15 | 3 | 6 | 262 | 162 |
+| jods-with | bikes | 19/19 | 756,121 | 44,304 | 18 | 5 | 15 | 288 | 187 |
+| jods-with | bikes | 19/19 | 1,010,402 | 47,821 | 17 | - | 6 | 309 | 204 |
+| jods-with | concert | 17/17 | 301,644 | 31,197 | 9 | 3 | 3 | 294 | 136 |
+| jods-with | concert | 17/17 | 330,210 | 30,628 | 9 | 3 | 6 | 222 | 132 |
+| jods-with | concert | 17/17 | 350,285 | 42,075 | 10 | 4 | 6 | 224 | 179 |
+| jods-with | concert | 17/17 | 377,562 | 37,250 | 11 | 4 | 7 | 308 | 156 |
+| jods-with | concert | 17/17 | 399,180 | 33,368 | 11 | 4 | 3 | 284 | 144 |
+| jods-with | concert | 17/17 | 511,450 | 33,629 | 14 | 3 | 5 | 243 | 143 |
+| jods-with | concert | 17/17 | 527,541 | 43,887 | 12 | 3 | 4 | 344 | 188 |
+| jods-with | concert | 17/17 | 548,710 | 37,538 | 14 | 3 | 10 | 212 | 163 |
+| jods-with | concert | 17/17 | 555,336 | 39,852 | 14 | 8 | 7 | 212 | 172 |
+| jods-with | concert | 17/17 | 566,715 | 34,546 | 14 | 6 | 4 | 246 | 151 |
+
+The larger model:
+
+| Version | Task | Tests passed | All tokens | Output tokens | Rounds | Guide | Files opened | Lines | Seconds |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| jods-without | camp | 18/18 | 252,836 | 12,559 | 8 | - | 5 | 275 | 87 |
+| jods-without | camp | 18/18 | 283,063 | 15,232 | 9 | - | 7 | 356 | 104 |
+| jods-without | repairs | 19/19 | 265,455 | 13,276 | 9 | - | 7 | 265 | 96 |
+| jods-without | repairs | 19/19 | 290,211 | 16,659 | 10 | - | 12 | 285 | 114 |
+| jods-without | bikes | 19/19 | 219,273 | 10,692 | 7 | - | 3 | 209 | 73 |
+| jods-without | bikes | 19/19 | 406,377 | 11,724 | 11 | - | 8 | 207 | 81 |
+| jods-without | concert | 17/17 | 148,628 | 10,157 | 5 | - | 4 | 204 | 68 |
+| jods-without | concert | 17/17 | 243,059 | 11,724 | 7 | - | 5 | 205 | 82 |
+| jods-with | camp | 18/18 | 156,991 | 13,064 | 5 | - | 4 | 289 | 91 |
+| jods-with | camp | 18/18 | 215,906 | 13,322 | 7 | - | 6 | 292 | 93 |
+| jods-with | repairs | 19/19 | 164,659 | 12,046 | 6 | 4 | 3 | 264 | 81 |
+| jods-with | repairs | 19/19 | 323,604 | 15,901 | 10 | - | 7 | 223 | 114 |
+| jods-with | bikes | 19/19 | 110,385 | 10,427 | 5 | - | 3 | 206 | 71 |
+| jods-with | bikes | 19/19 | 296,132 | 10,806 | 9 | - | 7 | 217 | 79 |
+| jods-with | concert | 17/17 | 204,154 | 10,372 | 8 | 4 | 6 | 206 | 74 |
+| jods-with | concert | 17/17 | 249,366 | 12,752 | 8 | 3 | 5 | 285 | 82 |
