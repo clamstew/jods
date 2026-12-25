@@ -25,6 +25,15 @@ Ces petits changements peuvent concerner du code que vous avez déjà :
 | 4.7 | Dans `jods/history`, ce que quelqu'un tape dans un champ est une seule étape, et non une par lettre. `throttleMs` fonctionne comme avant. Pour une étape par lettre, appelez `flush()` après chaque écriture. |
 | 4.8 | `diff()` retourne `{ __old, __new }` quand une liste devient un objet, ou un objet une liste. Avant, il énumérait les clés des deux. |
 | 4.8 | Dans `jods/sync`, `sync(new BroadcastChannel("board"), board)` envoie aussi les changements. Avant, il ne faisait que les recevoir. Si c'est ce que vous voulez, mettez `receiveOnly: true`. |
+| 4.9 | Avec `jods/persist/session` et `jods/persist/indexeddb`, le premier enregistrement qui échoue s'affiche dans la console, tout comme les données enregistrées qui ne peuvent pas être chargées. Avant, rien ne s'affichait. Pour le traiter vous-même, utilisez [`onError`](https://jods.run/fr/state-persistence.md#error-handling). |
+| 4.9 | Avec `jods/persist/local`, un enregistrement prend plus de temps quand un autre onglet vient de modifier la même liste. Lors d'une mesure : 11 ms au lieu de 1,3 avec 1 000 éléments, et 150 ms au lieu de 13 avec 10 000. |
+| 4.9 | Avec `moduleResolution: node10`, importer un type depuis un fichier situé dans `dist`, comme `jods/dist/element/index`, ne fonctionne plus. Importez-le depuis `jods/element`. |
+
+**Mieux dans la 4.9, sans rien changer :**
+
+- Avec `jods/persist/local`, deux onglets peuvent modifier des éléments différents d'une même liste, et les deux modifications restent. Une modification peut encore être perdue si les deux modifient le même élément ou en ajoutent un, si l'un ajoute, retire ou déplace un élément devant celui que l'autre modifie, ou si les deux enregistrent au même moment. [Détails](https://jods.run/fr/state-persistence.md#two-tabs-with-jodspersistlocal)
+- En développement, `persist(storage, [a, b], { key })` signale que deux de ses stores ont [la même clé](https://jods.run/fr/state-persistence.md#multiple-stores) avec des valeurs différentes. Une seule des deux est enregistrée.
+- Le paquet contient 41 fichiers de types au lieu de 263. Les types sont les mêmes.
 
 ## Depuis la version 3 {#from-version-3}
 

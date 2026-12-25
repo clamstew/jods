@@ -82,7 +82,7 @@ Ce que vous importez pour créer un store de la façon habituelle (2026-12-25), 
 
 | Bibliothèque | Version | Import | Gzip |
 | --- | --- | --- | ---: |
-| jods | 4.8.0 | `{ store }` | 4,48 ko |
+| jods | 4.9.0 | `{ store }` | 4,48 ko |
 | valtio | 2.3.2 | `{ proxy }` | 964 o |
 | zustand | 5.1.0 | `{ createStore }` | 209 o |
 | @preact/signals-core | 1.15.0 | `{ signal }` | 1,60 ko |

@@ -25,6 +25,15 @@ Estos cambios pequeños pueden afectar a código que ya tienes:
 | 4.7 | En `jods/history`, lo que alguien escribe en un campo es un solo paso, no uno por letra. `throttleMs` funciona como antes. Para un paso por letra, llama a `flush()` después de cada escritura. |
 | 4.8 | `diff()` devuelve `{ __old, __new }` cuando una lista se convierte en un objeto, o un objeto en una lista. Antes enumeraba las claves de los dos. |
 | 4.8 | En `jods/sync`, `sync(new BroadcastChannel("board"), board)` también envía cambios. Antes solo los recibía. Si es lo que quieres, pon `receiveOnly: true`. |
+| 4.9 | Con `jods/persist/session` y `jods/persist/indexeddb`, el primer guardado que falla sale en la consola, y también los datos guardados que no se pueden cargar. Antes no decían nada. Para tratarlo tú, usa [`onError`](https://jods.run/es/state-persistence.md#error-handling). |
+| 4.9 | Con `jods/persist/local`, guardar tarda más cuando otra pestaña acaba de cambiar la misma lista. En una medición: 11 ms en vez de 1,3 con 1.000 elementos, y 150 ms en vez de 13 con 10.000. |
+| 4.9 | Con `moduleResolution: node10`, ya no funciona importar un tipo desde un archivo dentro de `dist`, como `jods/dist/element/index`. Impórtalo desde `jods/element`. |
+
+**Mejor en la 4.9, sin cambiar nada:**
+
+- Con `jods/persist/local`, dos pestañas pueden cambiar elementos distintos de una misma lista, y los dos cambios se quedan. Todavía se puede perder un cambio si las dos cambian el mismo elemento o añaden uno, si una añade, quita o mueve un elemento delante del que cambia la otra, o si las dos guardan en el mismo momento. [Detalles](https://jods.run/es/state-persistence.md#two-tabs-with-jodspersistlocal)
+- En desarrollo, `persist(storage, [a, b], { key })` avisa cuando dos de sus stores tienen [la misma clave](https://jods.run/es/state-persistence.md#multiple-stores) con valores distintos. Solo se guarda uno de los dos.
+- El paquete tiene 41 archivos de tipos en vez de 263. Los tipos son los mismos.
 
 ## Desde la versión 3 {#from-version-3}
 
