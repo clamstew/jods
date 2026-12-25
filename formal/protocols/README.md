@@ -53,6 +53,7 @@ fresh temp directory per run.
 | `checkers/repro.mjs` | A JS reproduction, against the build, of every counterexample |
 | `checkers/replay-*.mjs` | Model-to-code conformance (see below) |
 | `checkers/every-order.mjs` | Not a model: runs the real `sync()` through every order in which one side deletes an item and the other one edits it, also with a server between them (#373) |
+| `checkers/random-tabs.mjs` | Not a model: seeded random programs for two and three tabs with `jods/persist/local` (see below) |
 | `checkers/random-stream.mjs` | Not a model: a seeded random test of `jods/stream`, as the example of what is cheaper to test than to model |
 | `checkers/graph.mjs`, `tlc.mjs` | TLC driver, state-graph reader, edge-cover planner |
 
@@ -72,7 +73,7 @@ fresh temp directory per run.
 
 `PersistTabs.tla` has two sets of steps. `PerKeyMerge` picks one: off is
 `jods/persist`, on is `jods/persist/local`, where a tab takes the keys that
-only another tab changed. The rows `M1` to `M5x` say, for two tabs:
+only another tab changed. The rows `M1` to `M8x` say, for two tabs:
 
 - Different keys: no write is lost (`M1`). Without the merge one is (`M1x`,
   and `P8` for `jods/persist`).
@@ -88,6 +89,27 @@ only another tab changed. The rows `M1` to `M5x` say, for two tabs:
 
 - A page that is hidden or closes saves early, so saves come in any order
   (`M6`, `M7`).
+- A key can be deleted: every tab that saw it stored deletes it too (`M8`,
+  and `M8x` for a tab that forgets that it saw the key).
+
+The model has numbers under two keys. `random-tabs.mjs` covers what it leaves
+out, on the build: lists and nested objects, three tabs, an item whose keys get
+another order, ids that every tab counts itself, `debounceMs: 0`, a tab that
+stops and starts again, and a storage that is cleared, cut off or holds
+something else. After a random program, every tab must equal a plain object
+after the same steps. Where two tabs change the same place, all tabs must be
+equal, and no item may be doubled or made out of two. It is a sample, so the
+model stays the check for every order of few steps. Its output lists as `known`
+what is so on purpose (a deleted key stays in a tab that never saw it stored)
+or not repaired (a lost change next to an item whose keys got another order).
+
+**A green run does not mean that nothing is lost.** When two tabs change the same
+place before both have saved, one change is lost, also when both add an item to
+one list. The first `known` line counts the programs where the result is not what
+one tab would have. Two saves at the same moment can lose a change in any place.
+The script does not try that, because each save runs whole.
+`--self-test` builds `local.ts` with one mistake at a time, and each one must be
+found.
 
 ## An old and a new version of an app
 
@@ -172,13 +194,13 @@ caching policy differs from Preact's.
 ## What the models leave out
 
 - Values are small integers; states are flat (`x`, `y`, and one nested object
-  `u` with two keys) or one array. Deletes of object keys (see `every-order.mjs`), nested arrays,
+  `u` with two keys) or one array. Deletes of object keys in `sync()` (see `every-order.mjs`), nested arrays,
   `computed()` keys in synced state, `mapToPatch` and the other callbacks are
   not modelled. Neither are `receiveOnly` and a change of the socket object.
-- For `jods/persist/local`: nested values, deleted keys, `include` and
+- For `jods/persist/local`: nested values, `include` and
   `exclude`, `debounceMs: 0`, clearing the storage, `pagehide` and
   `pageshow`, and that a tab skips a value it has already seen. The tests in
-  `src/__tests__/persist` cover them. The replay runs
+  `src/__tests__/persist` and `random-tabs.mjs` cover them. The replay runs
   each save whole, because one process cannot stop a save halfway; for that,
   see `persist-7` in `repro.mjs`.
 - `PersistSync` has one key, and a socket that never closes. `PersistVersions`

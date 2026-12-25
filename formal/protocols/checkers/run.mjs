@@ -19,8 +19,8 @@ import { today } from "./today.mjs";
 
 const sync = { Peers: ["A", "B"], Paths: ["x", "ua", "ub"], WritersOf: "disjoint", MaxWrites: 3, MaxFaults: 0, FaultAt: "any",
   Throttled: true, Batching: false, Reorder: false, Blocked: [], ...today("SyncPeers") };
-const persist = { Tabs: ["T1"], Keys: ["a", "b"], OldData: true, Async: false, InOrder: true, MaxWrites: 3, CanUnload: false, CanClear: false,
-  WritersOf: "any", SameDebounce: true, PerKeyMerge: false, Locked: true, Stamp: [], ...today("PersistTabs") };
+const persist = { Tabs: ["T1"], Keys: ["a", "b"], OldData: true, OldValue: 9, Async: false, InOrder: true, MaxWrites: 3, CanUnload: false, CanClear: false,
+  WritersOf: "any", SameDebounce: true, PerKeyMerge: false, Locked: true, Stamp: [], Deletes: [], ...today("PersistTabs") };
 const local = { ...persist, Tabs: ["T1", "T2"], PerKeyMerge: true };
 const versions = { MaxEdits: 5, MaxOpens: 3, ...today("PersistVersions") };
 const both = { Peers: ["T1", "T2"], Tabs: ["T1", "T2"], Writers: ["T1"], MaxWrites: 2, MaxSends: 99, Takes: true, ...today("PersistSync") };
@@ -85,6 +85,8 @@ export const ROWS = [
   row("M5x", "PersistTabs", "can-fail", "fail", "same, that value counts as a change of this tab", { ...local, OldData: false, Stamp: ["b"], AbsorbAnswers: false }, ["NoAnswers"]),
   row("M6", "PersistTabs", "holds", "pass", "same as M1, a save may come early: the page is hidden or closes", { ...local, WritersOf: "disjoint", SameDebounce: false }, ["NoLostKey", "Agree"]),
   row("M7", "PersistTabs", "holds", "pass", "same as M2, a save may come early", { ...local, SameDebounce: false }, ["LastSaveWins", "Agree"]),
+  row("M8", "PersistTabs", "holds", "pass", "same as M2, b can be deleted, and the start values are stored", { ...local, OldValue: 0, Deletes: ["b"] }, ["LastSaveWins", "Agree"]),
+  row("M8x", "PersistTabs", "can-fail", "fail", "same, a tab does not note a stored value that it has already", { ...local, OldValue: 0, Deletes: ["b"], NotesEqual: false }, ["Agree"]),
   // ---- jods/persist/local, tabs with two versions of an app ---------------
   row("V1", "PersistVersions", "holds", "pass", "an old tab stays open while new ones come and go", versions, ["BackedUp"]),
   row("V1x", "PersistVersions", "can-fail", "fail", "same, no backup of what another version saved (4.5.0)", { ...versions, BackUpOther: false }, ["BackedUp"]),
