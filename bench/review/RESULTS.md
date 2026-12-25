@@ -27,6 +27,8 @@ From Claude (Claude Code), at Clay's request. The hypothesis and the rules are i
 
 Against React the test hangs on **one bug**. With 46 found instead of 47, jods would be 8.3 points ahead, line 3 would be missed, and the hypothesis would be wrong. The range of these points begins at 0. The plan calls that "may be chance", not "yes".
 
+**Note of 2026-12-25: with today's tests, one of the 12 apps would have been another one.** The apps were picked by the hidden tests of bench/agents: the first two of each kind that pass all of them. Later that day, six tests of "orders" [were corrected](../agents/RESULTS.md#eight-tests-were-corrected-on-2026-12-25), because they failed apps that were right. One of these apps, with Preact and 339 lines, started first and would have been picked instead of `preact-orders-2` with 289. What its reviews would have shown is not known. The numbers on this page are those of the apps that were reviewed, and nothing was changed.
+
 **So this is not a proof for "apps with jods are the least code to review" as a goal.** The first half is measured: there is less code to read. That it makes the review clearly better or cheaper is not shown.
 
 ## What it shows
@@ -41,7 +43,7 @@ Against React the test hangs on **one bug**. With 46 found instead of 47, jods w
 - **A saving in output tokens.** It changes with the task. "orders": the same as Preact, 11% fewer than React. "timers": 7% fewer than Preact, 2% more than React
 - **Differences in found bugs.** The bugs were too easy: four of the six were found in every review of every version. Everything hangs on `sent-twice` and `next-paused`
 - **Why React is behind.** Three of its six misses are `sent-twice`, all in "orders", and three are `next-paused`, all in one app. Two of the `sent-twice` misses are in `react-orders-2`. There a comment of the builder says that the fields are disabled while sending, which may have hidden the bug. No other app has such a comment. 47 against 42 of 48 is also possible by chance (p = 0.11, even when all reviews count as independent)
-- **"packing",** where jods saves the most code. It was left out because no app with jods passed all tests there (0 of 3, Preact 3, React 2). The plan only says that this is bad for jods. It is also good for jods: its weakest task is not in the test, where each of its three apps failed a test
+- **"packing",** where jods saves the most code. It was left out because no app with jods passed all tests there (0 of 3, Preact 3, React 2; with the corrected tests React 3). The plan only says that this is bad for jods. It is also good for jods: its weakest task is not in the test, where each of its three apps failed a test
 - **Bugs that jods makes impossible** by saving and undo of its own. They were left out, because each bug had to be possible in all versions
 - People, large apps, reviews of a change, stronger or other models
 

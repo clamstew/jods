@@ -3,7 +3,9 @@
 //   node bench/agents/summary.mjs --first   the small first round: 3 runs, no changes
 //   node bench/agents/summary.mjs --short   jods against jods with the short form: 5 runs, no changes
 //   node bench/agents/summary.mjs --page    jods 4.7.0 without and with AGENTS.d.ts: 6 runs, no changes
-import { allVersions, pageVersions, readLedger, tasks, versions } from "./lib.mjs";
+//   ... --corrected                         with the tests as corrected on 2026-12-25, from rescored.json
+import { join } from "node:path";
+import { allVersions, here, pageVersions, readJson, readLedger, tasks, versions } from "./lib.mjs";
 
 const first = process.argv.includes("--first");
 const short = process.argv.includes("--short");
@@ -11,6 +13,13 @@ const page = process.argv.includes("--page");
 const onlyTasks = first || short || page;
 const RUNS = first ? 3 : page ? 6 : 5; // for each version, task and kind
 const scored = readLedger().filter((run) => run.result);
+if (process.argv.includes("--corrected")) {
+  for (const { id, after, stillFailed, nowFailed } of readJson(join(here, "rescored.json"))) {
+    const run = scored.find((run) => run.id === id);
+    const missedRepaints = [...stillFailed, ...nowFailed].filter((name) => name.includes("[repaint]")).length;
+    if (run) Object.assign(run.result, { passed: after, missedRepaints });
+  }
+}
 const kinds = onlyTasks ? ["task"] : ["task", "followup"];
 const cells = tasks.flatMap((task) => kinds.map((kind) => ({ task, kind })));
 const runsOf = (version, { task, kind }) =>
