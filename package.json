@@ -23,6 +23,7 @@
       "default": "./dist/element.js"
     },
     "./html": { "import": "./dist/html.js", "require": "./dist/html.cjs" },
+    "./html/hydrate": { "import": "./dist/html-hydrate.js", "require": "./dist/html-hydrate.cjs" },
     "./persist/local": {
       "import": { "types": "./dist/persist-local.d.ts", "development": "./dist/persist-local.dev.js", "default": "./dist/persist-local.js" },
       "require": { "types": "./dist/persist-local.d.cts", "development": "./dist/persist-local.dev.cjs", "default": "./dist/persist-local.cjs" }
@@ -58,6 +59,7 @@
       "react-router": ["dist/react-router.d.ts"], "zod": ["dist/zod.d.ts"], "history": ["dist/history.d.ts"],
       "persist": ["dist/persist.d.ts"], "sync": ["dist/sync.d.ts"], "stream": ["dist/stream.d.ts"],
       "element": ["dist/element.d.ts"], "h": ["dist/h.d.ts"], "html": ["dist/html.d.ts"],
+      "html/hydrate": ["dist/html-hydrate.d.ts"],
       "list": ["dist/list.d.ts"], "batch": ["dist/batch.d.ts"], "i18n": ["dist/i18n.d.ts"],
       "persist/*": ["dist/persist-*.d.ts"]
     }

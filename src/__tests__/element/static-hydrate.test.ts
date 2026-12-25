@@ -8,7 +8,7 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { store } from "../../core";
 import { JodsElement, define } from "../../element";
-import { html } from "../../html";
+import { html } from "../../html/hydrate";
 
 const tick = () => new Promise<void>((r) => setTimeout(r));
 
