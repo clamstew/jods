@@ -7,7 +7,12 @@
     "jods-after"
   ],
   "jods": "4.8.0",
-  "tasks": [],
+  "tasks": [
+    "expenses",
+    "pocket",
+    "prices",
+    "sketch"
+  ],
   "tasksNote": "The four names in alphabetical order, filled in before the first run. The order below has only their numbers",
   "packed": {
     "commit": "eea56bdc32cabc57afda0d5b8dd35420199ff159",

@@ -319,7 +319,7 @@ test("sends the claim only once", async ({ page, office }) => {
   await person(page);
   await expense(page, 0, { amount: "5" });
   await button(page, "Send").dblclick({ delay: 60 }); // two clicks: the page can draw in between
-  await expect(button(page, "Send")).toBeDisabled();
+  await expect(page.getByRole("button", { name: /^Send/ })).toBeDisabled(); // also "Sending…"
   await settle(page);
   expect(office.got).toHaveLength(1);
   done();
