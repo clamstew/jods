@@ -543,7 +543,7 @@ import { persist } from "jods/persist/session";
 const filters = store({ query: "", page: 1 });
 persist(filters, "filters");
 `,
-    notes: ["Like jods/persist/local, but each tab has its own data until it closes. No validate."],
+    notes: ["Like jods/persist/local, but each tab has its own data until it closes. No validate or onError."],
   },
   indexeddb: {
     subpath: "jods/persist/indexeddb",
@@ -555,7 +555,7 @@ await persist(drawings, "drawings");
 `,
     notes: [
       "For more than about 5 MB. Otherwise use jods/persist/local.",
-      "Wait for it before you change the store: loading takes a moment. No validate.",
+      "Wait for it before you change the store: loading takes a moment. No validate or onError.",
     ],
   },
   adapters: {
