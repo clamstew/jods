@@ -1,5 +1,5 @@
 const { selectors } = require("playwright/test");
-const { test, expect, button, choose, field, keys, leave, put, says, saysNot, settle, type } = require("./person.js");
+const { test, expect, button, choose, field, keys, leave, put, says, saysNot, settle, type, visibleText } = require("./person.js");
 
 // What is right for the parts in tasks/prices/files/data/parts.ts
 const list = (page) => page.getByRole("list", { name: "Parts", exact: true });
@@ -9,6 +9,17 @@ const items = (page) => list(page).getByRole("listitem").filter({ hasText: "pack
 const row = (page, name) =>
   list(page).getByRole("listitem").filter({ hasText: new RegExp(`${name.replace(/[,. ]+/g, "[,.\\s]+")}(?!\\d)`) });
 const price = (page, name) => field(row(page, name), "Price");
+/** How many parts a person sees that show this text. A row may well keep a text that it hides. */
+const showing = (page, text = "") =>
+  items(page).evaluateAll(
+    (all, [source, text]) => {
+      const visibleText = new Function(`return ${source}`)();
+      return all.filter((el) => el.checkVisibility() && visibleText(el).includes(text)).length;
+    },
+    [visibleText.toString(), text]
+  );
+const expectShowing = (page, number, text) =>
+  expect.poll(() => showing(page, text), `${number} parts show "${text ?? ""}"`).toBe(number);
 
 // The fields and buttons above the list. getByLabel() and getByRole() need seconds for them if all
 // 4800 parts are in the page, and that is not the fault of the page. This looks only outside of the parts.
@@ -99,10 +110,10 @@ test("finds parts with all words of the search [repaint]", async ({ page }) => {
   await expectParts(page, 100, "Wood screw, brass, 3 mm, pack of 1", "Wood screw, brass, 3 mm, pack of 5");
   await search(page).fill("COPPER box 12 200");
   await expectParts(page, 1, "Box hinge, copper, 12 mm, pack of 200");
-  await expect(items(page)).toHaveCount(1);
+  await expectShowing(page, 1);
   await search(page).fill("zebra");
   await says(page, "Found: 0");
-  await expect(items(page)).toHaveCount(0);
+  await expectShowing(page, 0);
   await search(page).fill("  ");
   await expectParts(page, 4800, "Wood screw, steel, 3 mm, pack of 1");
 });
@@ -153,7 +164,7 @@ test("changes a price with Enter, not while typing [repaint]", async ({ page }) 
   await says(page, "Changed: 1");
   await says(row(page, name), "was $2.00");
   await expect(price(page, name)).toHaveValue("2.75");
-  await expect(items(page).filter({ hasText: "was" })).toHaveCount(1);
+  await expectShowing(page, 1, "was");
 });
 
 test("changes a price when the field is left [repaint]", async ({ page }) => {
@@ -243,7 +254,7 @@ test("changes and resets all 4800 prices [repaint]", async ({ page }) => {
   await expect(price(page, last)).toHaveValue("12.35");
   await search(page).fill("");
   await expect(price(page, first)).toHaveValue("1.00");
-  await expect(items(page).filter({ hasText: "was" })).toHaveCount(0);
+  await expectShowing(page, 0, "was");
 });
 
 test("shows only what is changed, together with a search [repaint]", async ({ page }) => {
@@ -253,13 +264,13 @@ test("shows only what is changed, together with a search [repaint]", async ({ pa
   await setPrice(page, "Wood screw, steel, 3 mm, pack of 5", "2.50");
   await choose(above(page, "Only changed"));
   await expectParts(page, 2, "Wood screw, steel, 3 mm, pack of 5", "Box hinge, copper, 12 mm, pack of 200");
-  await expect(items(page)).toHaveCount(2);
+  await expectShowing(page, 2);
   await search(page).fill("hinge");
   await expectParts(page, 1, "Box hinge, copper, 12 mm, pack of 200");
   await button(items(page).first(), "Reset").click();
   await says(page, "Found: 0");
   await says(page, "Changed: 1");
-  await expect(items(page)).toHaveCount(0);
+  await expectShowing(page, 0);
   await search(page).fill("");
   await expectParts(page, 1, "Wood screw, steel, 3 mm, pack of 5");
   await choose(above(page, "Only changed"));
@@ -271,7 +282,7 @@ test("keeps a changed price whatever is searched next", async ({ page }) => {
   await setPrice(page, name, "2.50");
   await search(page).fill("nylon");
   await expectParts(page, 800, "Wood screw, nylon, 3 mm, pack of 1");
-  await expect(items(page).filter({ hasText: "was" })).toHaveCount(0);
+  await expectShowing(page, 0, "was");
   await search(page).fill("steel");
   await expect(price(page, name)).toHaveValue("2.50");
   await says(row(page, name), "was $2.00");
