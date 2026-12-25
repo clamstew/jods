@@ -106,7 +106,7 @@ class XCounter extends JodsElement {
   declare b: HTMLElement;
 
   // Se ejecuta una vez, así que los botones conservan el foco.
-  build(root: ParentNode) {
+  build(root: HTMLElement | ShadowRoot) {
     this.b = h("b");
     root.append(
       h("button", { onclick: () => counter.count-- }, "-"),
@@ -146,7 +146,7 @@ import { JodsElement } from "jods/element";
 import { counter } from "./stores";
 
 class XCounter extends JodsElement {
-  build(root) {
+  build(root: HTMLElement | ShadowRoot) {
     const dec = document.createElement("button");
     const inc = document.createElement("button");
     dec.textContent = "-";
@@ -337,7 +337,7 @@ import counterStyles from "./counter.css?inline";
 class XCounter extends JodsElement {
   static shadow = true;
   static styles = counterStyles;
-  build(root) {
+  build(root: HTMLElement | ShadowRoot) {
     const dec = document.createElement("button");
     const inc = document.createElement("button");
     dec.textContent = "-";

@@ -88,18 +88,47 @@ stop();
 
 Une valeur qui dépend d'autres valeurs. Elle est calculée quand quelqu'un la lit, puis de nouveau seulement après un changement de ce qu'elle a utilisé.
 
+Placez-la dans l'objet que vous donnez à `store()`. En JavaScript :
+
 ```js
 import { computed, store } from "jods";
 
-const cart = store({ prices: [10, 20] });
-cart.total = computed(() => cart.prices.reduce((sum, price) => sum + price, 0));
+const cart = store({
+  prices: [10, 20],
+  total: computed(() => cart.prices.reduce((sum, price) => sum + price, 0)),
+});
 
 cart.total; // 30
 cart.prices.push(5);
 cart.total; // 35
 ```
 
-Elle est en lecture seule : `cart.total = 1` lève une `TypeError`. Elle peut aussi lire d'autres stores. En TypeScript, placez-la dans l'objet que vous donnez à `store()`, avec le type qu'elle retourne : `computed((): number => …)`.
+En TypeScript, `tsc --strict` a aussi besoin du type de retour, car le callback lit `cart` pendant que `cart` est encore en cours de création :
+
+```ts
+import { computed, store } from "jods";
+
+const cart = store({
+  prices: [10, 20],
+  total: computed((): number => cart.prices.reduce((sum, price) => sum + price, 0)),
+});
+
+cart.total; // 30
+cart.prices.push(5);
+cart.total; // 35
+```
+
+Vous pouvez aussi garder un `computed()` autonome hors d'un store. Appelez-le comme une fonction, par exemple `status()` ou `` `${status()}` `` :
+
+```js
+const status = computed(() =>
+  cart.prices.length === 0 ? "empty" : "ready"
+);
+
+status(); // "ready"
+```
+
+Un `computed()` sur un store se lit comme n'importe quelle autre clé, sans `()`. Il est en lecture seule : `cart.total = 1` lève une `TypeError`. Il peut aussi lire d'autres stores.
 
 ### 🔍 `diff(oldState, newState)` {#diff}
 
@@ -301,7 +330,7 @@ Appelez `define()` après la classe. Si la balise existe déjà, il ne fait rien
 | Membre | Ce qu'il fait |
 | --- | --- |
 | `render(element)` | Retourne `html`, un nœud DOM ou une liste de nœuds. Il reçoit l'élément lui-même : vous pouvez donc écrire `render({ label })`. Avec `null` ou `false`, rien n'est affiché. Avec `undefined`, la page reste telle quelle : pour du code qui modifie lui-même le DOM |
-| `build(root)` | S'exécute une fois, avant le premier `render()`, pour créer le DOM à la main |
+| `build(root: HTMLElement \| ShadowRoot)` | S'exécute une fois, avant le premier `render()`, pour créer le DOM à la main |
 | `onconnect()`, `ondisconnect()` | S'exécutent quand l'élément arrive dans la page ou la quitte |
 | `onrender()` | S'exécute après chaque rendu, quand les nouveaux éléments sont dans la page. [Exemple](https://jods.run/fr/guides/web-components.md#after-render). À partir de la 4.6 |
 
@@ -323,7 +352,7 @@ Appelez `define()` après la classe. Si la balise existe déjà, il ne fait rien
 | `signal` | Un `AbortSignal` qui prend fin quand l'élément quitte la page. Utilisez-le dans `onconnect()` ou dans un gestionnaire, pour `fetch()` et `addEventListener()` |
 | `update()` | Demande un nouveau rendu |
 
-- **Un attribut booléen vaut true quand il est présent.** Une prop qui commence à `true` devient donc `false` sur un élément sans l'attribut. Faites-la commencer à `false`.
+- **Les booléens de `static props` suivent les attributs booléens HTML.** Un attribut absent signifie `false`. Ainsi, `static props = { enabled: true }` passe à `false` au montage si l'attribut est absent. Mettez les booléens à `false` par défaut, et utilisez un nom positif quand l'attribut est présent, comme `disabled: false` ou `open: false`.
 - **Les listes et les objets de `static props`** sont partagés par tous les éléments. Mettez-en un nouveau, `this.items = [...this.items, item]`, ou utilisez un store : `state = store({ items: [] })`.
 - **En développement,** jods signale les erreurs courantes dans la console.
 

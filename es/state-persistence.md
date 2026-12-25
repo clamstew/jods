@@ -70,10 +70,12 @@ persist(settings, "app-settings", {
 
 | Opción | Qué hace |
 | --- | --- |
+| `key` | El nombre en el almacenamiento, si solo das opciones. También puedes pasarlo como segundo argumento. Por defecto `"jods"` |
 | `include`, `exclude` | Claves de primer nivel que se guardan, o que se dejan fuera |
 | `version`, `migrate` | `migrate(old)` se ejecuta cuando la versión guardada es otra, y devuelve los datos nuevos. Sin él, el store empieza de cero |
 | `debounceMs` | Cuánto esperar antes de guardar. 100 por defecto, 0 guarda enseguida |
 | `validate` | Solo en `jods/persist/local`: mira más abajo |
+| `onError` | `(error) => void`. Falló un guardado, por ejemplo porque el almacenamiento está lleno, o `migrate` lanzó un error. Ver [Cuando algo falla](#error-handling) |
 | `dbName`, `storeName` | Solo en `jods/persist/indexeddb`. Por defecto `"jods"` y `"persist"` |
 
 `persist()` devuelve una función que guarda un cambio pendiente y después se detiene. Llámala cuando desaparezca un elemento o una vista que creó su propio store. Si no, el store se queda en memoria, unos 6 a 8 kB si es pequeño. La versión completa, `jods/persist`, no lo retiene. Si el navegador bloquea el almacenamiento, `persist()` no hace nada y tu app funciona como siempre.
@@ -192,7 +194,7 @@ persist(localStorage, appStore, {
   key: "app-state",
   version: 3,
   migrate: old => {
-    const from = old.version ?? 1; // no hay ninguna si guardaste sin versión
+    const from = Number(old.version ?? 1); // no hay ninguna si guardaste sin versión
     const next = { ...old };
     if (from < 2) next.theme ??= "light";
     if (from < 3) next.preferences = { fontSize: next.fontSize };

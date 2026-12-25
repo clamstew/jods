@@ -1025,18 +1025,47 @@ stop();
 
 Une valeur qui dépend d'autres valeurs. Elle est calculée quand quelqu'un la lit, puis de nouveau seulement après un changement de ce qu'elle a utilisé.
 
+Placez-la dans l'objet que vous donnez à `store()`. En JavaScript :
+
 ```js
 import { computed, store } from "jods";
 
-const cart = store({ prices: [10, 20] });
-cart.total = computed(() => cart.prices.reduce((sum, price) => sum + price, 0));
+const cart = store({
+  prices: [10, 20],
+  total: computed(() => cart.prices.reduce((sum, price) => sum + price, 0)),
+});
 
 cart.total; // 30
 cart.prices.push(5);
 cart.total; // 35
 ```
 
-Elle est en lecture seule : `cart.total = 1` lève une `TypeError`. Elle peut aussi lire d'autres stores. En TypeScript, placez-la dans l'objet que vous donnez à `store()`, avec le type qu'elle retourne : `computed((): number => …)`.
+En TypeScript, `tsc --strict` a aussi besoin du type de retour, car le callback lit `cart` pendant que `cart` est encore en cours de création :
+
+```ts
+import { computed, store } from "jods";
+
+const cart = store({
+  prices: [10, 20],
+  total: computed((): number => cart.prices.reduce((sum, price) => sum + price, 0)),
+});
+
+cart.total; // 30
+cart.prices.push(5);
+cart.total; // 35
+```
+
+Vous pouvez aussi garder un `computed()` autonome hors d'un store. Appelez-le comme une fonction, par exemple `status()` ou `` `${status()}` `` :
+
+```js
+const status = computed(() =>
+  cart.prices.length === 0 ? "empty" : "ready"
+);
+
+status(); // "ready"
+```
+
+Un `computed()` sur un store se lit comme n'importe quelle autre clé, sans `()`. Il est en lecture seule : `cart.total = 1` lève une `TypeError`. Il peut aussi lire d'autres stores.
 
 #### 🔍 `diff(oldState, newState)` {#diff}
 
@@ -1238,7 +1267,7 @@ Appelez `define()` après la classe. Si la balise existe déjà, il ne fait rien
 | Membre | Ce qu'il fait |
 | --- | --- |
 | `render(element)` | Retourne `html`, un nœud DOM ou une liste de nœuds. Il reçoit l'élément lui-même : vous pouvez donc écrire `render({ label })`. Avec `null` ou `false`, rien n'est affiché. Avec `undefined`, la page reste telle quelle : pour du code qui modifie lui-même le DOM |
-| `build(root)` | S'exécute une fois, avant le premier `render()`, pour créer le DOM à la main |
+| `build(root: HTMLElement \| ShadowRoot)` | S'exécute une fois, avant le premier `render()`, pour créer le DOM à la main |
 | `onconnect()`, `ondisconnect()` | S'exécutent quand l'élément arrive dans la page ou la quitte |
 | `onrender()` | S'exécute après chaque rendu, quand les nouveaux éléments sont dans la page. [Exemple](https://jods.run/fr/guides/web-components.md#after-render). À partir de la 4.6 |
 
@@ -1260,7 +1289,7 @@ Appelez `define()` après la classe. Si la balise existe déjà, il ne fait rien
 | `signal` | Un `AbortSignal` qui prend fin quand l'élément quitte la page. Utilisez-le dans `onconnect()` ou dans un gestionnaire, pour `fetch()` et `addEventListener()` |
 | `update()` | Demande un nouveau rendu |
 
-- **Un attribut booléen vaut true quand il est présent.** Une prop qui commence à `true` devient donc `false` sur un élément sans l'attribut. Faites-la commencer à `false`.
+- **Les booléens de `static props` suivent les attributs booléens HTML.** Un attribut absent signifie `false`. Ainsi, `static props = { enabled: true }` passe à `false` au montage si l'attribut est absent. Mettez les booléens à `false` par défaut, et utilisez un nom positif quand l'attribut est présent, comme `disabled: false` ou `open: false`.
 - **Les listes et les objets de `static props`** sont partagés par tous les éléments. Mettez-en un nouveau, `this.items = [...this.items, item]`, ou utilisez un store : `state = store({ items: [] })`.
 - **En développement,** jods signale les erreurs courantes dans la console.
 
@@ -2052,10 +2081,12 @@ persist(settings, "app-settings", {
 
 | Option | Ce qu'elle fait |
 | --- | --- |
+| `key` | Le nom dans le stockage, si vous ne donnez que des options. Vous pouvez aussi le passer en deuxième argument. `"jods"` par défaut |
 | `include`, `exclude` | Clés de premier niveau à enregistrer, ou à écarter |
 | `version`, `migrate` | `migrate(old)` s'exécute quand la version enregistrée est différente, et retourne les nouvelles données. Sans elle, le store repart de zéro |
 | `debounceMs` | Combien de temps attendre avant d'enregistrer. 100 par défaut, 0 enregistre tout de suite |
 | `validate` | Seulement dans `jods/persist/local` : voir plus bas |
+| `onError` | `(error) => void`. Un enregistrement a échoué, par exemple parce que le stockage est plein, ou que `migrate` a levé une erreur. Voir [Quand quelque chose échoue](#error-handling) |
 | `dbName`, `storeName` | Seulement dans `jods/persist/indexeddb`. `"jods"` et `"persist"` par défaut |
 
 `persist()` retourne une fonction qui enregistre un changement en attente, puis s'arrête. Appelez-la quand un élément ou une vue qui a créé son propre store disparaît. Sinon, le store reste en mémoire, environ 6 à 8 ko s'il est petit. La version complète, `jods/persist`, ne le retient pas. Si le navigateur bloque le stockage, `persist()` ne fait rien et votre app marche comme d'habitude.
@@ -2174,7 +2205,7 @@ persist(localStorage, appStore, {
   key: "app-state",
   version: 3,
   migrate: old => {
-    const from = old.version ?? 1; // absente si vous avez enregistré sans version
+    const from = Number(old.version ?? 1); // absente si vous avez enregistré sans version
     const next = { ...old };
     if (from < 2) next.theme ??= "light";
     if (from < 3) next.preferences = { fontSize: next.fontSize };
@@ -3519,7 +3550,7 @@ class XCounter extends JodsElement {
   declare b: HTMLElement;
 
   // S'exécute une seule fois : les boutons gardent donc le focus.
-  build(root: ParentNode) {
+  build(root: HTMLElement | ShadowRoot) {
     this.b = h("b");
     root.append(
       h("button", { onclick: () => counter.count-- }, "-"),
@@ -3559,7 +3590,7 @@ import { JodsElement } from "jods/element";
 import { counter } from "./stores";
 
 class XCounter extends JodsElement {
-  build(root) {
+  build(root: HTMLElement | ShadowRoot) {
     const dec = document.createElement("button");
     const inc = document.createElement("button");
     dec.textContent = "-";
@@ -3750,7 +3781,7 @@ import counterStyles from "./counter.css?inline";
 class XCounter extends JodsElement {
   static shadow = true;
   static styles = counterStyles;
-  build(root) {
+  build(root: HTMLElement | ShadowRoot) {
     const dec = document.createElement("button");
     const inc = document.createElement("button");
     dec.textContent = "-";
@@ -4401,7 +4432,9 @@ class MyWidget extends JodsElement {
 
 ### Tester un composant {#testing}
 
-Les tests peuvent tourner dans Node, sans navigateur. `linkedom` et `jsdom` conviennent tous les deux. Définissez trois variables globales avant d'importer le composant :
+Les tests peuvent tourner dans Node, sans navigateur. `linkedom` et `jsdom` conviennent tous les deux. Définissez les variables globales avant d'importer le composant.
+
+Avec `linkedom`, définissez trois variables globales :
 
 ```js
 // counter.test.js, run with: node --test
@@ -4424,7 +4457,25 @@ test("the counter counts", async () => {
 });
 ```
 
-Utilisez un vrai navigateur pour le focus, la mise en page et les animations. `linkedom` ne les a pas. Il ne peut pas non plus définir `.value` sur un `<select>` ; `jsdom` le peut.
+Avec `jsdom`, définissez aussi `AbortController` et `AbortSignal` depuis la même fenêtre. Sinon, `window.addEventListener(..., { signal: this.signal })` dans `onconnect()` lève une `TypeError`, car l'`AbortSignal` de Node vient d'un autre realm :
+
+```js
+import { JSDOM } from "jsdom";
+
+const { window } = new JSDOM("<!doctype html><html><body></body></html>");
+Object.assign(globalThis, {
+  window,
+  document: window.document,
+  HTMLElement: window.HTMLElement,
+  customElements: window.customElements,
+  AbortController: window.AbortController,
+  AbortSignal: window.AbortSignal,
+});
+```
+
+Pour voir les avertissements de développement de jods dans les tests Node, lancez `node -C development --test`. Un simple `node --test` charge les exports de production même si `NODE_ENV=development`.
+
+Utilisez un vrai navigateur pour le focus, la mise en page et les animations. `linkedom` ne les a pas. `linkedom` lève aussi une `TypeError` sur `<select .value=...>` et interrompt le rendu du composant : les tests de `<select>` contrôlés demandent donc `jsdom` ou un vrai navigateur.
 
 ### Quand utiliser quoi {#when-to-use-which}
 

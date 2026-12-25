@@ -70,10 +70,12 @@ persist(settings, "app-settings", {
 
 | Option | Ce qu'elle fait |
 | --- | --- |
+| `key` | Le nom dans le stockage, si vous ne donnez que des options. Vous pouvez aussi le passer en deuxième argument. `"jods"` par défaut |
 | `include`, `exclude` | Clés de premier niveau à enregistrer, ou à écarter |
 | `version`, `migrate` | `migrate(old)` s'exécute quand la version enregistrée est différente, et retourne les nouvelles données. Sans elle, le store repart de zéro |
 | `debounceMs` | Combien de temps attendre avant d'enregistrer. 100 par défaut, 0 enregistre tout de suite |
 | `validate` | Seulement dans `jods/persist/local` : voir plus bas |
+| `onError` | `(error) => void`. Un enregistrement a échoué, par exemple parce que le stockage est plein, ou que `migrate` a levé une erreur. Voir [Quand quelque chose échoue](#error-handling) |
 | `dbName`, `storeName` | Seulement dans `jods/persist/indexeddb`. `"jods"` et `"persist"` par défaut |
 
 `persist()` retourne une fonction qui enregistre un changement en attente, puis s'arrête. Appelez-la quand un élément ou une vue qui a créé son propre store disparaît. Sinon, le store reste en mémoire, environ 6 à 8 ko s'il est petit. La version complète, `jods/persist`, ne le retient pas. Si le navigateur bloque le stockage, `persist()` ne fait rien et votre app marche comme d'habitude.
@@ -192,7 +194,7 @@ persist(localStorage, appStore, {
   key: "app-state",
   version: 3,
   migrate: old => {
-    const from = old.version ?? 1; // absente si vous avez enregistré sans version
+    const from = Number(old.version ?? 1); // absente si vous avez enregistré sans version
     const next = { ...old };
     if (from < 2) next.theme ??= "light";
     if (from < 3) next.preferences = { fontSize: next.fontSize };

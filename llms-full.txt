@@ -1025,18 +1025,47 @@ stop();
 
 A value that follows from others. It is worked out when someone reads it, and again only after something it used has changed.
 
+Put it in the object you give to `store()`. In JavaScript:
+
 ```js
 import { computed, store } from "jods";
 
-const cart = store({ prices: [10, 20] });
-cart.total = computed(() => cart.prices.reduce((sum, price) => sum + price, 0));
+const cart = store({
+  prices: [10, 20],
+  total: computed(() => cart.prices.reduce((sum, price) => sum + price, 0)),
+});
 
 cart.total; // 30
 cart.prices.push(5);
 cart.total; // 35
 ```
 
-It is read-only: `cart.total = 1` throws a `TypeError`. It can also read other stores. In TypeScript, put it into the object you give to `store()`, with the type it returns: `computed((): number => …)`.
+In TypeScript, `tsc --strict` also needs the return type, because the callback reads `cart` while `cart` is still being created:
+
+```ts
+import { computed, store } from "jods";
+
+const cart = store({
+  prices: [10, 20],
+  total: computed((): number => cart.prices.reduce((sum, price) => sum + price, 0)),
+});
+
+cart.total; // 30
+cart.prices.push(5);
+cart.total; // 35
+```
+
+You can also keep a standalone `computed()` outside a store. Call it as a function, for example `status()` or `` `${status()}` ``:
+
+```js
+const status = computed(() =>
+  cart.prices.length === 0 ? "empty" : "ready"
+);
+
+status(); // "ready"
+```
+
+A `computed()` on a store is read like any other key, without `()`. It is read-only: `cart.total = 1` throws a `TypeError`. It can also read other stores.
 
 #### 🔍 `diff(oldState, newState)` {#diff}
 
@@ -1238,7 +1267,7 @@ Call `define()` after the class. If the tag exists already, it does nothing.
 | Member | What it does |
 | --- | --- |
 | `render(element)` | Returns `html`, a DOM node or a list of nodes. It gets the element itself, so you can write `render({ label })`. `null` or `false` shows nothing. With `undefined`, the page stays as it is: for code that changes the DOM itself |
-| `build(root)` | Runs once, before the first `render()`, to make the DOM by hand |
+| `build(root: HTMLElement \| ShadowRoot)` | Runs once, before the first `render()`, to make the DOM by hand |
 | `onconnect()`, `ondisconnect()` | Run when the element comes into the page or leaves it |
 | `onrender()` | Runs after each render, when the new elements are in the page. [Example](https://jods.run/guides/web-components.md#after-render). From 4.6 on |
 
@@ -1260,7 +1289,7 @@ Call `define()` after the class. If the tag exists already, it does nothing.
 | `signal` | An `AbortSignal` that ends when the element leaves the page. Use it in `onconnect()` or in a handler, for `fetch()` and `addEventListener()` |
 | `update()` | Asks for a new render |
 
-- **A boolean attribute is true when it is there.** So a prop that starts as `true` becomes `false` on an element without the attribute. Let it start as `false`.
+- **Boolean `static props` follow HTML boolean attributes.** A missing attribute means `false`. So `static props = { enabled: true }` flips to `false` on mount when the attribute is absent. Default booleans to `false`, and use a positive-when-present name such as `disabled: false` or `open: false`.
 - **Lists and objects in `static props`** are shared by all elements. Put a new one there, `this.items = [...this.items, item]`, or use a store: `state = store({ items: [] })`.
 - **In development,** jods warns in the console about common mistakes.
 
@@ -2052,10 +2081,12 @@ persist(settings, "app-settings", {
 
 | Option | What it does |
 | --- | --- |
+| `key` | The name in the storage, if you give only options. You can also pass it as the second argument. `"jods"` by default |
 | `include`, `exclude` | Top-level keys to save, or to leave out |
 | `version`, `migrate` | `migrate(old)` runs when the saved version is another one, and returns the new data. Without it, the store starts fresh |
 | `debounceMs` | How long to wait before saving. 100 by default, 0 saves at once |
 | `validate` | Only in `jods/persist/local`: see below |
+| `onError` | `(error) => void`. A save failed, for example because the storage is full, or `migrate` threw. See [Error handling](#error-handling) |
 | `dbName`, `storeName` | Only in `jods/persist/indexeddb`. `"jods"` and `"persist"` by default |
 
 `persist()` returns a function that saves a waiting change and then stops. Call it when an element or view that made its own store goes away. Otherwise the store stays in memory, about 6 to 8 kB for a small one. The full `jods/persist` does not hold it. If the browser blocks storage, `persist()` does nothing and your app works as usual.
@@ -2174,7 +2205,7 @@ persist(localStorage, appStore, {
   key: "app-state",
   version: 3,
   migrate: old => {
-    const from = old.version ?? 1; // none when you saved without a version
+    const from = Number(old.version ?? 1); // none when you saved without a version
     const next = { ...old };
     if (from < 2) next.theme ??= "light";
     if (from < 3) next.preferences = { fontSize: next.fontSize };
@@ -3519,7 +3550,7 @@ class XCounter extends JodsElement {
   declare b: HTMLElement;
 
   // Runs once, so the buttons keep their focus.
-  build(root: ParentNode) {
+  build(root: HTMLElement | ShadowRoot) {
     this.b = h("b");
     root.append(
       h("button", { onclick: () => counter.count-- }, "-"),
@@ -3559,7 +3590,7 @@ import { JodsElement } from "jods/element";
 import { counter } from "./stores";
 
 class XCounter extends JodsElement {
-  build(root) {
+  build(root: HTMLElement | ShadowRoot) {
     const dec = document.createElement("button");
     const inc = document.createElement("button");
     dec.textContent = "-";
@@ -3750,7 +3781,7 @@ import counterStyles from "./counter.css?inline";
 class XCounter extends JodsElement {
   static shadow = true;
   static styles = counterStyles;
-  build(root) {
+  build(root: HTMLElement | ShadowRoot) {
     const dec = document.createElement("button");
     const inc = document.createElement("button");
     dec.textContent = "-";
@@ -4401,7 +4432,9 @@ class MyWidget extends JodsElement {
 
 ### Test a component {#testing}
 
-Tests can run in Node, without a browser. `linkedom` and `jsdom` both work. Set three globals before you import the component:
+Tests can run in Node, without a browser. `linkedom` and `jsdom` both work. Set the globals before you import the component.
+
+With `linkedom`, set three globals:
 
 ```js
 // counter.test.js, run with: node --test
@@ -4424,7 +4457,25 @@ test("the counter counts", async () => {
 });
 ```
 
-Use a real browser for focus, layout and animation. `linkedom` does not have them. It also cannot set `.value` on a `<select>`; `jsdom` can.
+With `jsdom`, also set `AbortController` and `AbortSignal` from the same window. Otherwise `window.addEventListener(..., { signal: this.signal })` in `onconnect()` throws a `TypeError`, because Node's `AbortSignal` is from another realm:
+
+```js
+import { JSDOM } from "jsdom";
+
+const { window } = new JSDOM("<!doctype html><html><body></body></html>");
+Object.assign(globalThis, {
+  window,
+  document: window.document,
+  HTMLElement: window.HTMLElement,
+  customElements: window.customElements,
+  AbortController: window.AbortController,
+  AbortSignal: window.AbortSignal,
+});
+```
+
+To see jods's development warnings in Node tests, run `node -C development --test`. Plain `node --test` loads production exports even when `NODE_ENV=development`.
+
+Use a real browser for focus, layout and animation. `linkedom` does not have them. `linkedom` also throws a `TypeError` on `<select .value=...>` and aborts the component's render, so controlled `<select>` tests need `jsdom` or a real browser.
 
 ### When to use which {#when-to-use-which}
 

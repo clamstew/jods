@@ -70,10 +70,12 @@ persist(settings, "app-settings", {
 
 | Option | What it does |
 | --- | --- |
+| `key` | The name in the storage, if you give only options. You can also pass it as the second argument. `"jods"` by default |
 | `include`, `exclude` | Top-level keys to save, or to leave out |
 | `version`, `migrate` | `migrate(old)` runs when the saved version is another one, and returns the new data. Without it, the store starts fresh |
 | `debounceMs` | How long to wait before saving. 100 by default, 0 saves at once |
 | `validate` | Only in `jods/persist/local`: see below |
+| `onError` | `(error) => void`. A save failed, for example because the storage is full, or `migrate` threw. See [Error handling](#error-handling) |
 | `dbName`, `storeName` | Only in `jods/persist/indexeddb`. `"jods"` and `"persist"` by default |
 
 `persist()` returns a function that saves a waiting change and then stops. Call it when an element or view that made its own store goes away. Otherwise the store stays in memory, about 6 to 8 kB for a small one. The full `jods/persist` does not hold it. If the browser blocks storage, `persist()` does nothing and your app works as usual.
@@ -192,7 +194,7 @@ persist(localStorage, appStore, {
   key: "app-state",
   version: 3,
   migrate: old => {
-    const from = old.version ?? 1; // none when you saved without a version
+    const from = Number(old.version ?? 1); // none when you saved without a version
     const next = { ...old };
     if (from < 2) next.theme ??= "light";
     if (from < 3) next.preferences = { fontSize: next.fontSize };
