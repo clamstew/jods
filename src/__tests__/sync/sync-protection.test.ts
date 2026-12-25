@@ -101,7 +101,8 @@ describe("sync rules on lists, entries and empty values", () => {
 
   it("a number blocks items of a list that is not there yet", () => {
     const { s, receive } = setup({ users: null }, { sensitiveKeys: ["users.0.email"] });
-    receive({ users: { 1: { __added: { name: "x", email: "EVIL" } } } });
+    // Plain object creates the missing list; a nested __added marker would be dropped (6.0)
+    receive({ users: { 1: { name: "x", email: "EVIL" } } });
     expect(JSON.stringify(json(s))).toContain('"x"');
     expect(JSON.stringify(json(s))).not.toContain("EVIL");
   });
@@ -127,6 +128,8 @@ describe("sync rules on lists, entries and empty values", () => {
   it("a number in allowPaths allows nothing, also in a list that is not there yet", () => {
     const { s, receive } = setup({ n: 0 }, { allowPaths: ["slots.1", "slots.3", "n"] });
     receive({ slots: { 1: { __added: "R1" }, 3: { __added: "R3" } }, n: { __new: 1 } });
+    // Plain values would create missing slots; numbered allowPaths still allow nothing
+    receive({ slots: { 1: "R1", 3: "R3" } });
     expect(json(s)).toEqual({ n: 1 });
   });
 
