@@ -2,10 +2,10 @@
 
 > Quelle est la vitesse de jods à côté de Preact, Lit, Valtio et Zustand ?
 
-- **Sur la page,** jods dessine 1 000 lignes en 44 ms, Lit en 39 ms et Preact en 35 ms. Les tours d'une même bibliothèque diffèrent de plus que cela. Preact et Lit sont plus rapides pour les petits changements : jods prend jusqu'à 3,4 ms de plus que le plus rapide d'entre eux, et 7 ms de plus quand une ligne sur dix change.
-- **Dans le store,** jods est 4,6 fois plus rapide que Valtio pour copier, et 3 fois pour les valeurs calculées. Valtio est jusqu'à 1,8 fois plus rapide pour les changements simples. Avec 100 abonnés sur un store, jods est le plus lent des quatre, et Valtio est environ 12 fois plus rapide.
+- **Sur la page,** jods dessine 1 000 lignes en 33 ms, Preact en 39 ms et Lit en 42 ms. Les tours d'une même bibliothèque diffèrent de plus que cela. Pour les petits changements, jods prend au plus 1,1 ms de plus que le plus rapide des autres. Quand une ligne sur dix change, il prend 3 ms de plus, et 8 ms de plus pour ajouter 1 000 lignes.
+- **Dans le store,** jods est 3,7 fois plus rapide que Valtio pour copier et pour les valeurs calculées, et à peu près aussi rapide pour les changements simples. Valtio est 1,4 fois plus rapide pour les changements en profondeur. Avec 100 abonnés sur un store, jods est le plus lent des quatre, et Valtio est 6 fois plus rapide.
 - **Zustand et Preact signals** sont encore plus rapides pour les changements simples. Ils en font moins : ils ne suivent pas ce que vous changez dans un objet.
-- **En taille,** jods est le plus gros de tous. Le tableau ci-dessous demande 9,5 ko de code avec jods, et 6 à 9 ko avec Preact ou Lit.
+- **En taille et en mémoire,** le tableau ci-dessous demande 8,7 ko de code avec jods, autant qu'avec Preact et signals. Preact seul demande 5,8 ko et Lit 7,1 ko. Quand il est ouvert, jods et Lit sont les bibliothèques qui prennent le moins de mémoire.
 
 Vous ne verrez pas la plupart de ces différences. Un écran affiche une nouvelle image toutes les 16,7 ms. Changer, sélectionner, échanger ou retirer une ligne prend moins de la moitié avec chaque bibliothèque.
 
@@ -15,21 +15,22 @@ Le même tableau de 1 000 lignes, dans Chrome. Millisecondes entre le changement
 
 |  | jods | Preact | Preact, lignes avec `memo` | Preact avec signals | Lit | jods, un élément par ligne | À la main |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Dessiner 1 000 lignes | 44 | 35 | 38 | 38 | 39 | 49 | 35 |
-| En ajouter 1 000 | 58 | 50 | 52 | 61 | 54 | 77 | 56 |
-| Changer le texte d’une ligne | 6,0 | 4,9 | 3,2 | 2,6 | 3,3 | 3,4 | 2,7 |
-| Changer une ligne sur dix | 22 | 19 | 18 | 15 | 15 | 18 | 17 |
-| Sélectionner une ligne | 3,3 | 2,5 | 0,9 | 1,0 | 1,9 | 2,9 | 0,3 |
-| Échanger les lignes 2 et 999 | 6,7 | 5,4 | 4,5 | 5,2 | 5,8 | 6,9 | 3,8 |
-| Inverser l’ordre | 38 | 35 | 37 | 36 | 46 | 49 | 42 |
-| Retirer une ligne | 7,1 | 4,5 | 3,9 | 3,8 | 5,6 | 5,9 | 3,5 |
-| Code à charger, avec gzip | 9,5 ko | 5,8 ko | 7,3 ko | 8,6 ko | 7,1 ko | 9,6 ko | 0,6 ko |
+| Dessiner 1 000 lignes | 33 | 39 | 39 | 43 | 42 | 42 | 40 |
+| En ajouter 1 000 | 59 | 51 | 51 | 52 | 60 | 56 | 51 |
+| Changer le texte d’une ligne | 3,9 | 4,6 | 3,5 | 2,9 | 3,1 | 3,0 | 2,8 |
+| Changer une ligne sur dix | 19 | 19 | 20 | 20 | 16 | 16 | 19 |
+| Sélectionner une ligne | 1,3 | 2,8 | 1,0 | 1,0 | 2,0 | 1,2 | 0,3 |
+| Échanger les lignes 2 et 999 | 5,2 | 5,4 | 4,7 | 5,1 | 5,5 | 4,9 | 3,8 |
+| Inverser l’ordre | 34 | 43 | 40 | 36 | 45 | 41 | 39 |
+| Retirer une ligne | 4,9 | 5,2 | 3,9 | 3,8 | 5,7 | 4,4 | 3,7 |
+| Mémoire JavaScript avec 1 000 lignes | 0,8 Mo | 1,3 Mo | 1,9 Mo | 4,1 Mo | 0,8 Mo | 1,3 Mo | 0,3 Mo |
+| Code à charger, avec gzip | 8,7 ko | 5,8 ko | 7,3 ko | 8,6 ko | 7,1 ko | 8,7 ko | 0,6 ko |
 
 « À la main » n'utilise aucune bibliothèque, seulement ce que le navigateur propose.
 
-**Là où jods est plus lent :** quand une ligne change, jods exécute à nouveau le code de toutes les lignes et n'écrit que ce qui a changé. Preact tout simple fait de même. Avec `memo` ou les signals, Preact n'exécute que la ligne qui a changé, ou même moins. Lit parcourt aussi toutes les lignes, mais plus vite.
+**Là où d'autres sont plus rapides :** quand une ligne change, jods exécute à nouveau le code de toutes les lignes et n'écrit que ce qui a changé. Preact tout simple fait de même. Avec `memo` ou les signals, Preact n'exécute que la ligne qui a changé, ou même moins. Lit parcourt aussi toutes les lignes, mais plus vite.
 
-**Un élément par ligne** fait cela dans jods. Changer une ligne est plus rapide, mais dessiner des lignes prend 12 % de plus, et en ajouter 33 %.
+**Un élément par ligne** fait cela dans jods. Changer une ligne est un peu plus rapide, mais dessiner 1 000 lignes prend 29 % de plus, et demande plus de mémoire.
 
 ## Dans le store {#store}
 
@@ -37,44 +38,50 @@ Seulement l'état, sans page, dans Node. Nombre de fois par seconde. **Plus, c'e
 
 |  | jods | Valtio | Zustand | Preact signals |
 | --- | ---: | ---: | ---: | ---: |
-| Créer un store | 290 000 | 3 000 | **450 000** | **440 000** |
-| Créer un store et lire tout son contenu | 9 200 | 2 800 | **200 000** | **200 000** |
-| Changer une valeur | 2,4 M | 4,3 M | **10 M** | **13 M** |
-| Changer une valeur à quatre niveaux | 1,4 M | 2,2 M | **7,5 M** | **7,7 M** |
-| Changer une valeur 1 000 fois dans un batch | 6 000 | 4 400 | 9 800 | **34 000** |
-| Changer une valeur et copier le store | **1,3 M** | 290 000 | – | – |
-| Changer une valeur et lire une valeur calculée | 2,2 M | 700 000 | – | **29 M** |
-| Changer une valeur avec 100 abonnés | 30 000 | 350 000 | **1,6 M** | 300 000 |
+| Créer un store | 230 000 | 2 700 | **340 000** | **370 000** |
+| Créer un store et lire tout son contenu | 8 700 | 2 300 | 110 000 | **160 000** |
+| Changer une valeur | 2,7 M | 2,7 M | 5,9 M | **11 M** |
+| Changer une valeur à quatre niveaux | 1,1 M | 1,6 M | **4,6 M** | **4,7 M** |
+| Changer une valeur 1 000 fois dans un batch | 5 200 | 2 900 | 6 200 | **31 000** |
+| Changer une valeur et copier le store | **740 000** | 200 000 | – | – |
+| Changer une valeur et lire une valeur calculée | 1,9 M | 520 000 | – | **26 M** |
+| Changer une valeur avec 100 abonnés | 50 000 | 300 000 | **950 000** | 260 000 |
 
 - **Valtio** est le plus proche parent : dans les deux, vous changez les valeurs directement, même en profondeur.
 - **Zustand et Preact signals** gardent ici des objets simples. Vous remplacez ce qui a changé et copiez chaque niveau au passage. Preact signals peut aussi avoir un signal par valeur, ce qui serait encore plus rapide.
-- **Créer :** jods prépare les valeurs intérieures à leur première lecture, et Valtio les prépare toutes d'un coup. La deuxième ligne est donc la plus juste. Là, Zustand et Preact signals sont environ 20 fois plus rapides que jods.
+- **Créer :** jods prépare les valeurs intérieures à leur première lecture, et Valtio les prépare toutes d'un coup. La deuxième ligne est donc la plus juste. Là, Zustand et Preact signals sont 13 à 18 fois plus rapides que jods.
 - **Copier**, c'est `json()` dans jods et `snapshot()` dans Valtio. Les deux autres n'en ont pas besoin : leur état est remplacé, jamais modifié, c'est donc déjà une copie.
 - **Les valeurs calculées** de Valtio viennent de son paquet supplémentaire `valtio-reactive`. Zustand n'en a pas.
 - **Les abonnés** sont prévenus tout de suite dans chaque bibliothèque. Pour Valtio, il a fallu le demander : normalement, il les prévient un instant plus tard, une fois pour tous les changements. Le test du batch utilise cette façon normale. Zustand n'a pas de batch et les prévient 1 000 fois.
-- **Avec 100 abonnés,** Zustand, Valtio et Preact signals sont beaucoup plus rapides. jods en fait plus à chaque appel : il note à nouveau ce que lit chaque abonné, pour n'appeler ensuite que ceux qu'un changement concerne. Valtio et Zustand appellent seulement chaque fonction, et Preact signals note seulement que le signal a été lu. Un changement avec 100 abonnés prend environ 0,034 ms avec jods.
+- **Avec 100 abonnés,** Zustand, Valtio et Preact signals sont beaucoup plus rapides. jods en fait plus à chaque appel : il note à nouveau ce que lit chaque abonné, pour n'appeler ensuite que ceux qu'un changement concerne. Valtio et Zustand appellent seulement chaque fonction, et Preact signals note seulement que le signal a été lu. Un changement avec 100 abonnés prend environ 0,02 ms avec jods.
 
 ## jods au fil du temps {#versions}
 
-| | 3.4 | 4.0 | 4.4 | 4.8 |
+| | 3.4 | 4.0 | 4.10 | 5.0 |
 | --- | ---: | ---: | ---: | ---: |
-| Dessiner 1 000 lignes (ms) | 48 | 47 | 38 | 44 |
-| En ajouter 1 000 (ms) | 67 | 56 | 57 | 58 |
-| Changer le texte d’une ligne (ms) | 7,4 | 6,2 | 6,0 | 6,0 |
-| Échanger les lignes 2 et 999 (ms) | 6,9 | 45 | 7,1 | 6,7 |
-| Inverser l’ordre (ms) | 39 | 43 | 46 | 38 |
-| Retirer une ligne (ms) | 22 | 6,9 | 6,7 | 7,1 |
-| Créer un store et lire tout son contenu (par seconde) | 14 000 | 9 200 | 9 500 | 9 200 |
-| Changer une valeur (par seconde) | 1,6 M | 2,3 M | 2,3 M | 2,4 M |
-| Changer une valeur à quatre niveaux (par seconde) | 690 000 | 1,5 M | 1,5 M | 1,4 M |
-| Changer une valeur et copier le store (par seconde) | 1,7 M | 1,6 M | 1,5 M | 1,3 M |
-| Changer une valeur et lire une valeur calculée (par seconde) | 2,9 M | 2,4 M | 2,3 M | 2,2 M |
+| Dessiner 1 000 lignes (ms) | 57 | 41 | 43 | 33 |
+| En ajouter 1 000 (ms) | 72 | 60 | 58 | 59 |
+| Changer le texte d’une ligne (ms) | 7,3 | 5,7 | 5,3 | 3,9 |
+| Sélectionner une ligne (ms) | 3,6 | 2,8 | 3,2 | 1,3 |
+| Échanger les lignes 2 et 999 (ms) | 6,6 | 41 | 6,2 | 5,2 |
+| Inverser l’ordre (ms) | 31 | 36 | 38 | 34 |
+| Retirer une ligne (ms) | 23 | 6,1 | 6,8 | 4,9 |
+| Mémoire JavaScript avec 1 000 lignes | 2,2 Mo | 2,3 Mo | 2,3 Mo | 0,8 Mo |
+| Créer un store et lire tout son contenu (par seconde) | 10 000 | 5 900 | 7 800 | 8 700 |
+| Changer une valeur (par seconde) | 1,2 M | 1,9 M | 2,0 M | 2,7 M |
+| Changer une valeur à quatre niveaux (par seconde) | 530 000 | 1,1 M | 1,1 M | 1,1 M |
+| Changer une valeur 1 000 fois dans un batch (par seconde) | 4 300 | 6 200 | 6 800 | 5 200 |
+| Changer une valeur et copier le store (par seconde) | 1,2 M | 860 000 | 930 000 | 740 000 |
+| Changer une valeur et lire une valeur calculée (par seconde) | 2,1 M | 1,4 M | 1,8 M | 1,9 M |
+| Changer une valeur avec 100 abonnés (par seconde) | 22 000 | 21 000 | 27 000 | 50 000 |
 
-Depuis la 3.4, jods retire une ligne en moins d'un tiers du temps, change les valeurs profondes deux fois plus vite, et fait les changements simples 1,5 fois plus vite. Échanger des lignes était lent en 4.0, et la 4.3.1 l'a corrigé. Créer un store et lire tout son contenu est un tiers plus lent qu'en 3.4. Copier et les valeurs calculées sont 20 à 25 % plus lents.
+**La version 5 a un nouveau cœur.** Par rapport à la 4.10, elle sélectionne une ligne en moins de la moitié du temps, prend environ un tiers de la mémoire JavaScript, et est presque deux fois plus rapide avec 100 abonnés. Dessiner 1 000 lignes, en changer une et en retirer une a pris environ un quart de temps en moins, et les changements simples sont 1,4 fois plus rapides.
+
+**Deux choses sont plus lentes qu'en 4.10 :** changer une valeur et copier le store, de 21 %, et 1 000 changements dans un batch, de 24 %. Les tours d'une même version diffèrent de plus que cela, mais nous avons aussi vu les deux en les mesurant seules. Copier était le plus rapide en 3.4 : c'est 40 % plus lent maintenant.
+
+Échanger des lignes était lent en 4.0, et la 4.3.1 l'a corrigé.
 
 En 3.4, échanger des lignes et inverser l'ordre changeait seulement le texte dans les lignes. Depuis la 4.0, ce sont les lignes elles-mêmes qui se déplacent. Ces deux lignes du tableau ne comparent donc pas le même travail.
-
-**Changer une valeur et copier le store est environ 13 % plus lent qu'en 4.4,** et dessiner 1 000 lignes prend 44 ms au lieu de 38. Les tours d'une même version diffèrent de plus que cela : cette différence et les autres entre ces deux versions peuvent donc être un hasard.
 
 ## Taille {#size}
 
@@ -82,7 +89,7 @@ Ce que vous importez pour créer un store de la façon habituelle (2026-12-25), 
 
 | Bibliothèque | Version | Import | Gzip |
 | --- | --- | --- | ---: |
-| jods | 5.0.0 | `{ store }` | 3,32 ko |
+| jods | 5.0.2 | `{ store }` | 3,32 ko |
 | valtio | 2.3.2 | `{ proxy }` | 964 o |
 | zustand | 5.1.0 | `{ createStore }` | 209 o |
 | @preact/signals-core | 1.15.0 | `{ signal }` | 1,60 ko |
@@ -97,13 +104,14 @@ Ce que vous importez pour créer un store de la façon habituelle (2026-12-25), 
 | | |
 | --- | --- |
 | Date | 2026-12-25 |
-| Versions | jods `4.8.0`, `4.4.0`, `4.0.1` et `3.4.0`, Preact `11.3.0`, `@preact/signals` `2.12.0`, Lit `3.3.3`, Valtio `2.3.2`, `valtio-reactive` `0.2.0`, Zustand `5.1.1`, `@preact/signals-core` `1.15.0` |
+| Versions | jods `5.0.1`, `4.10.0`, `4.0.1` et `3.4.0`, Preact `11.3.0`, `@preact/signals` `2.12.0`, Lit `3.3.3`, Valtio `2.3.2`, `valtio-reactive` `0.2.1`, Zustand `5.1.1`, `@preact/signals-core` `1.15.0` |
 | Machine | Un serveur cloud avec 4 cœurs à 2,3 GHz |
 | Logiciels | Node 22.24.0, Chrome 159 |
 
 - Chaque nombre est la valeur centrale de 15 tours, chacun dans un autre ordre. Après chaque changement sur la page, un contrôle vérifie que le résultat est correct.
 - Tout vient de npm, dans la version que les gens installent. Seul Valtio reste en 2.x : npm donne déjà une alpha de la version 3, et `valtio-reactive` ne fonctionne pas avec elle.
-- Les nombres varient d'un tour à l'autre : la valeur la plus haute est souvent presque le double de la plus basse. Considérez comme égales les différences de moins d'un tiers. La machine était plus calme que la dernière fois : ne comparez donc pas ces nombres avec une ancienne version de cette page. Les valeurs les plus basses et les plus hautes sont dans [`results.json`](https://github.com/clamstew/jods/blob/main/bench/results.json).
+- Les nombres varient d'un tour à l'autre : la valeur la plus haute est souvent presque le double de la plus basse. Considérez comme égales les différences de moins d'un tiers. La machine n'est pas toujours aussi calme : ne comparez donc pas ces nombres avec une ancienne version de cette page. Les valeurs les plus basses et les plus hautes sont dans [`results.json`](https://github.com/clamstew/jods/blob/main/bench/results.json).
+- La mémoire est ce que JavaScript garde après un nettoyage, sans les éléments de la page. Ceux-ci prennent environ 8 Mo avec chaque bibliothèque.
 - La ligne avec 100 abonnés était fausse jusqu'au 25 décembre 2026. Notre test ajoutait 100 fois la même fonction, et jods et Zustand ne gardent une fonction qu'une seule fois, ils avaient donc beaucoup moins à faire. Maintenant, chaque bibliothèque reçoit 100 fonctions différentes.
 - Nous avons écrit ces tests nous-mêmes. Si l'un d'eux est injuste envers une bibliothèque, [dites-le-nous](https://github.com/clamstew/jods/issues).
 

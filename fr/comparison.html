@@ -23,7 +23,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/fr/assets/css/styles.550dbed1.css">
-<script src="/fr/assets/js/runtime~main.4c325f56.js" defer="defer"></script>
+<script src="/fr/assets/js/runtime~main.d8ebefb3.js" defer="defer"></script>
 <script src="/fr/assets/js/main.3fa6dbf4.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -35,7 +35,7 @@
 <h2 class="anchor anchorWithStickyNavbar_gDIi" id="closest">Les plus proches<a href="#closest" class="hash-link" aria-label="Lien direct vers Les plus proches" title="Lien direct vers Les plus proches">​</a></h2>
 <h3 class="anchor anchorWithStickyNavbar_gDIi" id="valtio">Valtio<a href="#valtio" class="hash-link" aria-label="Lien direct vers Valtio" title="Lien direct vers Valtio">​</a></h3>
 <p>Avec <a href="https://github.com/pmndrs/valtio" target="_blank" rel="noopener noreferrer">Valtio</a>, vous modifiez aussi un objet ordinaire, y compris ses valeurs imbriquées. Dans React, <code>useSnapshot()</code> ne rend un composant que si quelque chose qu&#x27;il a lu a changé. <code>useJods()</code> rend à chaque changement du store : gardez donc de petits stores dans ce cas.</p>
-<p>Valtio est plus petit. jods ajoute les composants, l&#x27;annulation, la sauvegarde et la synchronisation, et <a href="/fr/benchmarks#store">dans nos tests</a> il est plus rapide pour copier l&#x27;état et pour les valeurs calculées, et plus lent pour les changements simples et avec beaucoup d&#x27;abonnés.</p>
+<p>Valtio est plus petit. jods ajoute les composants, l&#x27;annulation, la sauvegarde et la synchronisation, et <a href="/fr/benchmarks#store">dans nos tests</a> il est plus rapide pour copier l&#x27;état et pour les valeurs calculées, et plus lent pour les changements en profondeur et avec beaucoup d&#x27;abonnés.</p>
 <h3 class="anchor anchorWithStickyNavbar_gDIi" id="mobx">MobX<a href="#mobx" class="hash-link" aria-label="Lien direct vers MobX" title="Lien direct vers MobX">​</a></h3>
 <p><a href="https://github.com/mobxjs/mobx" target="_blank" rel="noopener noreferrer">MobX</a> suit ce que chaque lecteur utilise, comme jods. Il est utilisé depuis de nombreuses années, et il y a plus à apprendre, comme les actions et la façon de rendre une classe observable. Avec jods, il vous faut <code>store()</code>, et <code>computed()</code> pour les valeurs qui dépendent d&#x27;autres.</p>
 <h3 class="anchor anchorWithStickyNavbar_gDIi" id="preact-signals">Preact Signals<a href="#preact-signals" class="hash-link" aria-label="Lien direct vers Preact Signals" title="Lien direct vers Preact Signals">​</a></h3>

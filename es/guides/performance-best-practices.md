@@ -62,7 +62,7 @@ Un custom element se coloca al lado del anterior por defecto, así que añade `t
 
 Pásale a la fila el objeto mismo (`.todo=${todo}`). Un cambio en `todo.done` ahora solo renderiza esa fila.
 
-- **El precio:** con 1.000 filas, dibujar y añadir filas tarda hasta un tercio más. Mira los [Benchmarks](https://jods.run/es/benchmarks.md#page)
+- **El precio:** dibujar 1.000 filas tarda hasta un tercio más, y ocupa más memoria. Mira los [Benchmarks](https://jods.run/es/benchmarks.md#page)
 - **En una `<table>`** dale a la fila `display: table-row` en tu CSS, o sus celdas no quedan alineadas
 
 ## Varias escrituras en un clic ya son un solo render
