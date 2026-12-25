@@ -1,6 +1,5 @@
 import { json } from "../json";
 import { onUpdate } from "../life-cycle/on-update";
-import { debug } from "../utils/debug";
 import { isComputed } from "../core/computed-value";
 import { STORE_CTX } from "../core/store/store-meta";
 import { getRawValue, isPlainObject } from "../core/store/traps/helpers";
@@ -31,13 +30,13 @@ const persistMeta: WeakMap<object, PersistMeta> = ((
 const LEGACY_META_KEY = "Symbol()";
 
 /**
- * Default error handler that logs to debug
+ * What happens with an error when there is no `onError`: it goes to the console
  */
 export function defaultErrorHandler(
   error: Error,
   operation: PersistOperation
 ): void {
-  debug.error("persist", `Error during ${operation} operation:`, error);
+  console.error(`[jods/persist] could not ${operation}:`, error);
 }
 
 /** Skip our old metadata key, and keys that would change a prototype. */
