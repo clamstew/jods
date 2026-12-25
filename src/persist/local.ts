@@ -97,7 +97,7 @@ export function persist(
   // seen: what was stored when this tab last looked, so what this tab had before a
   // change that is not saved. Before that, the start values.
   let seen: any = { ...parse("", store) };
-  // last: what was stored, with keys that were deleted since. A key that was never
+  // last: has each key that was ever stored, also deleted ones. A key that was never
   // stored is not deleted when a tab with an older app saves without it.
   let last: any;
   let used: string | null | undefined; // used: stored text that may be replaced
@@ -123,12 +123,14 @@ export function persist(
       } catch {
         /* no */
       }
-      if (ok?.valid ?? ok) used = raw;
-      else out = last;
+      if (ok?.valid ?? ok) {
+        used = raw;
+        last = { ...last, ...out };
+      } else out = seen;
 
       const wait: any = new Set();
       busy = wait.p = wait.c = wait;
-      for (const k in (last = { ...last, ...out })) {
+      for (const k in last) {
         sc.bq ||= wait;
         const quiet = sc[QUIET]; // quiet: on while a batch is open
         try {

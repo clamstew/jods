@@ -449,6 +449,28 @@ describe("jods/persist/local: the keys of an item are in another order in the ot
   });
 });
 
+it("jods/persist/local: a key deleted in the other tab stays deleted when the storage is cleared", () => {
+  const start = { note: "", token: "secret" };
+  const a = tab(start);
+  const b = tab(start);
+  a.note = "1";
+  wait();
+  tell();
+  delete b.token; // someone signs out there
+  wait();
+  tell();
+  expect("token" in a).toBe(false);
+  for (const raw of ["{cut off", null]) {
+    if (raw) localStorage.setItem("k", raw);
+    else localStorage.clear();
+    tell();
+    expect("token" in a).toBe(false);
+  }
+  a.note = "2";
+  wait();
+  expect(stored()).toEqual({ note: "2" });
+});
+
 it("jods/persist/local: a key deleted in the other tab stays deleted when letters are taken back", () => {
   const a = tab({ list: [{ name: "a" }], note: "" });
   const b = tab({ list: [{ name: "a" }], note: "" });
