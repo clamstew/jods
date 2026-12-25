@@ -1,13 +1,37 @@
 .box {
   /* The height of the counter, so that the page does not move when it loads. */
-  min-height: 19.1rem;
+  --acorn-ink: var(--outline);
+  --acorn-panel: var(--surface);
+  --acorn-wash: #fff1dc;
+  --acorn-accent: #c45c3a;
+  --acorn-add: #0f5f73;
+  --acorn-add-text: #ffffff;
+  --acorn-muted: var(--muted);
+  min-height: 19.6rem;
   max-width: 24rem;
   margin: 0 auto 1.5rem;
-  padding: 1.5rem 1rem;
-  border: 2px solid var(--outline);
-  border-radius: 20px;
-  background: var(--surface-2);
+  padding: 1.35rem 1.1rem 1.25rem;
+  border: 3px solid var(--acorn-ink);
+  border-radius: 22px;
+  background:
+    radial-gradient(ellipse 80% 55% at 20% 0%, rgba(255, 209, 102, 0.35), transparent 60%),
+    radial-gradient(ellipse 70% 50% at 90% 100%, rgba(196, 92, 58, 0.12), transparent 55%),
+    var(--acorn-wash);
+  box-shadow: 5px 5px 0 var(--offset);
   text-align: center;
+  color: var(--text);
+}
+
+html[data-theme="dark"] .box {
+  --acorn-wash: #332a23;
+  --acorn-panel: #26201b;
+  --acorn-accent: #fdba74;
+  --acorn-add: #7dd3e8;
+  --acorn-add-text: #0b2f38;
+  background:
+    radial-gradient(ellipse 80% 55% at 18% 0%, rgba(251, 191, 36, 0.14), transparent 60%),
+    radial-gradient(ellipse 70% 50% at 88% 100%, rgba(125, 211, 232, 0.1), transparent 55%),
+    var(--acorn-wash);
 }
 
 .box p {
@@ -18,50 +42,106 @@
   display: flex;
   align-items: end;
   justify-content: center;
-  width: 12rem;
-  height: 6.5rem;
+  width: 12.5rem;
+  height: 6.75rem;
   margin: 0 auto 1rem;
-  padding: 0.5rem;
-  border: 3px solid var(--outline);
-  border-top-width: 0.6rem;
-  border-radius: 0.5rem 0.5rem 1.75rem 1.75rem;
-  background: var(--surface);
-  font-size: 1.6rem;
+  padding: 0.55rem 0.6rem 0.45rem;
+  border: 3px solid var(--acorn-ink);
+  border-top-width: 0.7rem;
+  border-radius: 0.55rem 0.55rem 1.85rem 1.85rem;
+  background: var(--acorn-panel);
+  box-shadow: inset 0 -6px 0 rgba(43, 33, 24, 0.06), 3px 3px 0 var(--offset);
+  font-size: 1.65rem;
   line-height: 1.25;
   text-align: left;
   word-break: break-all;
 }
 
+html[data-theme="dark"] .box :global(.jar) {
+  box-shadow: inset 0 -6px 0 rgba(0, 0, 0, 0.22), 3px 3px 0 var(--offset);
+}
+
 .box :global(.count) {
-  font-size: 2.2rem;
+  margin: 0.15rem 0 0.2rem;
+  font-family: var(--jods-font-display);
+  font-size: 2.35rem;
   font-weight: 800;
-  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  line-height: 1.15;
+  color: var(--text);
 }
 
 .box :global(.status) {
-  margin-bottom: 1rem;
+  margin-bottom: 1.05rem;
+  color: var(--acorn-muted);
+  font-weight: 700;
+  font-size: 0.98rem;
 }
 
 .box :global(.row) {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: 0.55rem;
   justify-content: center;
+  align-items: center;
 }
 
 .box button {
-  min-height: 44px;
-  padding: 0 18px;
-  border: 2px solid var(--outline);
+  min-width: 3rem;
+  min-height: 46px;
+  padding: 0 16px;
+  border: 3px solid var(--acorn-ink);
   border-radius: var(--btn-radius);
-  background: var(--surface);
-  color: inherit;
-  font: inherit;
-  font-weight: 700;
+  background: var(--acorn-panel);
+  color: var(--text);
+  box-shadow: 3px 3px 0 var(--offset);
+  font: 800 1rem/1 var(--jods-font);
   cursor: pointer;
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+
+.box button:hover:not(:disabled) {
+  transform: translate(1px, 1px);
+  box-shadow: 2px 2px 0 var(--offset);
+}
+
+.box button:active:not(:disabled) {
+  transform: translate(3px, 3px);
+  box-shadow: 0 0 0 var(--offset);
+}
+
+.box button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
 }
 
 .box button:disabled {
-  opacity: 0.4;
+  opacity: 0.38;
   cursor: default;
+  box-shadow: 2px 2px 0 var(--offset);
+}
+
+/* Primary Add control */
+.box button:nth-child(2) {
+  min-width: 3.4rem;
+  background: var(--acorn-add);
+  color: var(--acorn-add-text);
+}
+
+/* Reset stays quieter */
+.box button:nth-child(3) {
+  background: transparent;
+  color: var(--acorn-accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .box button {
+    transition: none;
+  }
+
+  .box button:hover:not(:disabled),
+  .box button:active:not(:disabled) {
+    transform: none;
+  }
 }

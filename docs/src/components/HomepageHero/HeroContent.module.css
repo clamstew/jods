@@ -1,3 +1,21 @@
+.celebrate {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  width: fit-content;
+  margin: 0 0 10px;
+  padding: 0.22rem 0.65rem;
+  border: 2px solid var(--outline);
+  border-radius: var(--btn-radius);
+  background: var(--badge-bg);
+  color: var(--badge-text);
+  box-shadow: 3px 3px 0 var(--offset);
+  font: 800 0.85rem/1.15 var(--jods-font-display);
+  letter-spacing: 0.01em;
+  transform: rotate(-2deg);
+  animation: celebrateFloat 3s ease-in-out infinite;
+}
+
 .title {
   margin: 0;
   font-family: var(--jods-font-display);
@@ -146,10 +164,24 @@
   }
 }
 
+@keyframes celebrateFloat {
+  0%,
+  100% {
+    transform: rotate(-2deg) translateY(0);
+  }
+  50% {
+    transform: rotate(-1deg) translateY(-2px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .button,
   .button:hover {
     transition: none;
     transform: none;
+  }
+
+  .celebrate {
+    animation: none;
   }
 }

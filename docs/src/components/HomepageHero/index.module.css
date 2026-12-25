@@ -6,15 +6,15 @@
   border-bottom: 2px solid var(--outline);
 }
 
-/* The text stands in the middle, so the room under it is half of the header less half of the text (16.25rem,
-   enough for one more line in Spanish). The left hill stays below that, so no line runs through the text.
-   In rem, because the text grows with the font size of the browser. */
+/* The text stands in the middle, so the room under it is half of the header less half of the text (18.25rem,
+   enough for the v5 badge plus one more line in Spanish). The left hill stays below that, so no line runs
+   through the text. In rem, because the text grows with the font size of the browser. */
 .hills {
   position: absolute;
   bottom: 0;
   left: 0;
   width: 100%;
-  height: calc((50% - 16.25rem) / 0.4);
+  height: calc((50% - 18.25rem) / 0.4);
   pointer-events: none;
 }
 
@@ -43,7 +43,8 @@
   gap: 48px;
   align-items: center;
   min-height: min(800px, calc(100svh - var(--ifm-navbar-height)));
-  padding-block: 20px 28px;
+  /* Extra top room so party bunting can sit above the stage without overlapping it. */
+  padding-block: 56px 28px;
 }
 
 /* For screen readers only. */
@@ -71,5 +72,10 @@
     gap: 6px;
     min-height: 0;
     padding-block: 18px 32px;
+  }
+
+  /* On phones the party strip sits with the hero badge, not above the stage. */
+  .grid :global([class*="party"]) {
+    display: none;
   }
 }

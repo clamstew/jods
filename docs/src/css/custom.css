@@ -393,13 +393,46 @@ article .markdown h1 {
 
 /* Refined navbar brand */
 .navbar__brand {
-  margin-right: 2rem;
+  margin-right: 1.25rem;
+  align-items: center;
+  gap: 0;
+  min-width: 0;
 }
 
 .navbar__title {
   font-weight: 700;
   font-size: 1.3rem;
   letter-spacing: -0.01em;
+}
+
+/* v5 celebration sticker sits beside the logo title without crowding links */
+.navbar__brand > span[aria-label="jods version 5.0"] {
+  flex-shrink: 0;
+}
+
+/* Keep the phone drawer brand at 44px targets: no sticker in the sidebar header */
+.navbar-sidebar__brand > span[aria-label="jods version 5.0"] {
+  display: none;
+}
+
+@media (max-width: 996px) {
+  .navbar__brand {
+    margin-right: 0.5rem;
+  }
+
+  .navbar__title {
+    font-size: 1.15rem;
+  }
+}
+
+/* Very narrow phones: shorter sticker so the brand row does not wrap */
+@media (max-width: 360px) {
+  .navbar__brand > span[aria-label="jods version 5.0"] {
+    margin-left: 0.2rem;
+    padding: 0.08rem 0.32rem;
+    font-size: 0.58rem;
+    box-shadow: 1px 1px 0 var(--offset);
+  }
 }
 
 /* Navbar links with improved hover effect */

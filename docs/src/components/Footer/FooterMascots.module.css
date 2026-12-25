@@ -25,13 +25,21 @@
 }
 
 .mascot:focus-visible {
-  outline: 3px solid #fff8ee;
+  outline: 3px solid #2b2118;
   outline-offset: -4px;
+}
+
+html[data-theme="dark"] .mascot:focus-visible {
+  outline-color: #fff8ee;
 }
 
 /* Only with a mouse: on a touch screen, hover stays on after a tap. */
 @media (hover: hover) {
   .mascot:hover {
+    background: rgba(43, 33, 24, 0.12);
+  }
+
+  html[data-theme="dark"] .mascot:hover {
     background: rgba(255, 255, 255, 0.1);
   }
 }

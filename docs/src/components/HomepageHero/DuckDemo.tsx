@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useAnimationState } from "../AnimationPauseControl";
 import { createDemo, show, type Request } from "./demo";
+import PartyAccents from "../V5Celebration/PartyAccents";
 import DuckDesk from "./DuckDesk";
 import DuckStage from "./DuckStage";
 import styles from "./DuckDemo.module.css";
@@ -71,6 +72,8 @@ export default function DuckDemo({ announce }: Props): React.ReactElement {
 
   return (
     <div className={styles.demo}>
+      {/* Sibling of [data-scene]: handover tests screenshot the stage node alone. */}
+      <PartyAccents />
       <DuckStage demo={demo} still={still} ask={ask} />
       <DuckDesk demo={demo} ask={ask} line={line} />
     </div>
