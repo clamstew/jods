@@ -1,6 +1,8 @@
 import type { Store, StoreState } from "../core/store";
 import { G, bare as raw, copiesOf, followed, isPlain, raw as part, storeOf, type Watcher } from "../core/store/engine";
 
+const CV = Symbol.for("jods.cv"); // cv: computed
+
 /** The last copy of an object. */
 type Entry = {
   o: object; // o: the object
@@ -63,43 +65,47 @@ function copy(v: any, seen: Map<any, any>, root: any, own?: boolean | 0 | 1): an
   if (seen.has(o)) return seen.get(o);
   const e = last.get(o);
   if (quick && !own && e && clean(e)) return seen.set(o, e.c), e.c;
-  const old = e?.c, list = Array.isArray(v), keys = list ? v : Object.keys(v), out: any = list ? [] : {}, n = keys.length;
+  const old = e?.c, list = Array.isArray(v), keys = list ? v : Object.keys(G.cur ? v : o), out: any = list ? [] : {}, n = keys.length;
   seen.set(o, out);
   let inside: Entry[] | false = quick && !own && isPlain(o) && []; // false: something inside can change without a write
   let was!: string[], alone = own && o === v, same = old && n === (list ? old : (was = Object.keys(old))).length;
   for (let i = 0; i < n; i++) {
     const k = list ? i : keys[i];
-    const d = !list && (inside || asks) && Object.getOwnPropertyDescriptor(o, k), live = d && (d.get || d.value?.[Symbol.for("jods.cv")]);
-    const notes = live && asks && !G.cur;
-    if (notes) G.cur = asks;
-    const is = v[k];
-    let x = is, by = own;
-    // The same object in the same place, and its copy is still right.
-    const next = !live && inside && e?.in && typeof is === "object" && is && e.in[inside.length];
-    if (next && next.o === raw(is) && clean(next)) {
-      out[k] = next.c;
-      (inside as Entry[]).push(next);
-      if (same && !(Object.is(old[k], next.c) && (list ? i in old : was[i] === k))) same = false;
-      continue;
-    }
-    if (o[k] !== x && o[k]?.[Symbol.for("jods.cv")]) by = 1;
-    if (typeof x === "function" && x[Symbol.for("jods.cv")]) {
-      by = 1;
-      x = x.call(root);
-    }
-    out[k] = x = copy(G.cur ? x : part(x), seen, root, by); // nobody notes it: no need to go through the proxies. A store inside stays one: its getters need it as `this`
-    if (notes) G.cur = null;
-    if (inside) {
-      if (by || typeof is === "function" || live) inside = false;
-      else if (typeof is === "object" && is) {
-        const entry = last.get(raw(is));
-        if (entry && entry.c === x) {
-          entry.up = 1;
-          inside.push(entry);
+    const d: any = !list && (inside || asks) && Object.getOwnPropertyDescriptor(o, k), plain = d.value;
+    let is = plain, x = is;
+    // Most values are numbers and texts: nothing to copy, and nobody to tell
+    if (G.cur || plain == null || typeof plain === "function" || typeof plain === "object") {
+      const live = d && (d.get || plain?.[CV]), notes = live && asks && !G.cur;
+      if (notes) G.cur = asks;
+      x = is = v[k];
+      let by = own;
+      // The same object in the same place, and its copy is still right.
+      const next = !live && inside && e?.in && typeof is === "object" && is && e.in[inside.length];
+      if (next && next.o === raw(is) && clean(next)) {
+        x = next.c;
+        (inside as Entry[]).push(next);
+      } else {
+        if (o[k] !== x && o[k]?.[CV]) by = 1;
+        if (typeof x === "function" && x[CV]) {
+          by = 1;
+          x = x.call("set" in x ? v : root); // set: it was a `get`. Its `this` is the object that has it, also in a getState()
         }
-        else inside = false;
+        x = copy(G.cur ? x : part(x), seen, root, by); // nobody notes it: no need to go through the proxies. A store inside stays one: its getters need it as `this`
+        if (notes) G.cur = null;
+        if (inside) {
+          if (by || typeof is === "function" || live) inside = false;
+          else if (typeof is === "object" && is) {
+            const entry = last.get(raw(is));
+            if (entry && entry.c === x) {
+              entry.up = 1;
+              inside.push(entry);
+            }
+            else inside = false;
+          }
+        }
       }
     }
+    out[k] = x;
     if (alone && !Object.is(x, is)) alone = false;
     if (same && !(Object.is(old[k], x) && (list ? i in old : was[i] === k))) same = false;
   }
