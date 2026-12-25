@@ -113,7 +113,7 @@ Les changements faits pendant que le socket est fermé sont envoyés dès qu'il 
 
 ## Quand deux personnes changent la même valeur
 
-jods ne fusionne pas les textes et ne règle pas les conflits. Le dernier changement arrivé l'emporte, et deux personnes qui écrivent au même moment peuvent finir chacune avec la valeur de l'autre. Si c'est important, laissez un serveur garder l'état final et l'envoyer à tous.
+jods ne fusionne pas les textes et ne règle pas les conflits. Le dernier changement arrivé l'emporte, et deux personnes qui écrivent au même moment peuvent finir chacune avec la valeur de l'autre. Si c'est important pour le même champ ou texte, ou pour des modifications hors ligne qui doivent fusionner, utilisez [Yjs avec Jods](../guides/yjs-crdt.md). Ou laissez un serveur garder l'état final et l'envoyer à tous.
 
 ## Autres transports
 
