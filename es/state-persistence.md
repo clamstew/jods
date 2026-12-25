@@ -39,6 +39,7 @@ Empieza con `jods/persist/local`. Usa el `jods/persist` completo para lo que sol
 - **Cuando la página se cierra o se oculta,** un cambio pendiente se guarda enseguida. Eso solo es seguro con `localStorage` y `sessionStorage`. `jods/persist/indexeddb` también copia un cambio en espera a `sessionStorage` en `pagehide`, para que la página siguiente de la misma pestaña pueda recuperarlo si IndexedDB no terminó. Cerrar la pestaña sigue dependiendo de que IndexedDB termine a tiempo.
 - **Tras el botón Atrás,** el navegador puede mostrar una página tal como la dejaste, con sus valores antiguos. Desde la 4.9.1, esa página toma entonces cada clave de primer nivel que otra página guardó mientras tanto, y no toca las demás. Si alguien vuelve atrás en unos 100 ms tras un cambio, la página puede mirar demasiado pronto: se queda con el valor antiguo, y su siguiente cambio lo guarda. En `jods/persist/session` pasa lo mismo cuando la página tiene un cambio que no se guardó antes de salir de ella. `jods/persist/local` sigue a las otras páginas todo el tiempo.
 - **Las claves `__proto__`, `constructor` y `prototype`** se saltan al cargar.
+- **Las claves symbol no se guardan,** tampoco una clave llamada como `Symbol(jods.neverPersist)`.
 - **No guardes contraseñas ni tokens.** Cualquier script de la página puede leerlos.
 
 ## Los objetos guardados se mezclan con tu valor inicial {#merge}
