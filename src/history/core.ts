@@ -1,7 +1,8 @@
 import { Store, StoreState } from "../core/store";
-import { assign, bare, computed, createStore, G, isOpen, later, untracked } from "../core/store/engine";
+import { assign, bare, computed, G, isOpen, later, untracked } from "../core/store/engine";
 import { isComputed } from "../core/computed-value";
 import { diffSnapshots, isObj } from "../diff/walk";
+import { bump as bumpPulse, pulse, track } from "./pulse";
 import { met, restore, snapshot } from "./snapshot";
 import { DiffResult } from "../types";
 import { debug } from "../utils/debug";
@@ -95,12 +96,12 @@ export class History<T extends StoreState> {
   private open = false; // open: the last entry is of a write whose subscribers still run
   private half = false; // half: someone read canUndo or the like in a batch, before its writes were recorded
   private places = new WeakMap<object, Place[]>(); // places: computed values at the time of an entry
-  // moved: changes when history does something that is no write to the store
-  private moved: any = createStore({ n: 0 });
+  // moved: pulse cell (not createStore) so standalone history can drop Node/Proxy.
+  private moved = pulse();
   // What others read. Each records a new write first, so a reader never sees an old index.
   // As computed values, they tell a reader only when the answer is different.
   private seen: any = computed(() => {
-    void this.moved.n;
+    track(this.moved);
     if (this.unsubscribe) this.store.getState(); // every write counts
     this.commitLive();
     if (isOpen(this.store)) this.half = true;
@@ -109,7 +110,7 @@ export class History<T extends StoreState> {
   private bump = () =>
     untracked(() => {
       const { gen } = G;
-      this.moved.n++;
+      bumpPulse(this.moved);
       if (this.at === gen && G.gen === gen + 1) this.at++; // nobody wrote anything meanwhile
     });
   private at = -1; // at: the last write that was looked at
