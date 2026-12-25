@@ -137,7 +137,11 @@ export function sync<T extends StoreState>(
     clearTimeout(reconnectTimeout);
     reconnectTimeout = setTimeout(() => {
       // For WebSocket-like objects, try reconnecting
-      if (!isSocketOpen() && typeof (socket as any).reconnect === "function") {
+      if (
+        socket.readyState !== 1 &&
+        socket.readyState !== "open" &&
+        typeof (socket as any).reconnect === "function"
+      ) {
         try {
           (socket as any).reconnect();
         } catch (err) {
