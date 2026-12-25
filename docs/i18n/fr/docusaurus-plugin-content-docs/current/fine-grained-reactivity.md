@@ -69,7 +69,7 @@ Les listes de clés comptent aussi. `Object.keys(app.user)`, `"age" in app.user`
 - **L'objet reste le même.** Après `app.items.push(1)`, `app.items` est toujours la même liste. Pour remarquer un tel changement, lisez une valeur comme `app.items.length`.
 - **Lisez avant d'attendre.** Ce qu'un callback lit plus tard, par exemple après `await` ou dans un minuteur, n'est pas noté.
 - **Une erreur n'arrête pas les autres.** Si un callback lève une erreur, tous les autres s'exécutent quand même, puis l'erreur arrive à la ligne qui a fait le changement.
-- **N'appelez pas `json(store)` dans `render()`.** Le composant manquerait les changements suivants. [Que faire à la place](./guides/performance-best-practices).
+- **N'appelez pas `json(store)` dans `render()`.** Chaque changement du store afficherait à nouveau le composant. [Que faire à la place](./guides/performance-best-practices).
 
 ## Arrêter d'écouter
 

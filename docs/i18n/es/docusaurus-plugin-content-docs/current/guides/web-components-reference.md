@@ -436,7 +436,7 @@ volver a pintar aunque un `render()` concreto no lo lea.
 
 :::note ⚠️ Caveats del auto-seguimiento
 
-- Llamar a `json(store)` o `getState()` dentro de `render()` no auto-suscribe en stores no declarados. Declara `store` o `stores` cuando necesites suscripción al store completo.
+- `json(store)` o `getState()` dentro de `render()` lee el store completo: cada cambio de ese store vuelve a renderizar el elemento, esté declarado o no. Hasta la 4.8, solo lo hacía un store declarado.
 - Si `render()` lanza antes de cualquier lectura de store, el elemento aún no se ha suscrito y no se recuperará automáticamente con escrituras posteriores al store hasta que llames a `update()` o cambie un atributo observado.
 - Un read-modify-write dentro de `render()` (como `telemetry.renders += 1`) lee la clave y suscribe el elemento a su propia escritura, así que mantén las escrituras en manejadores de eventos o contadores locales.
 - `update()` y los atributos observados durante el pintado de connect no programan otro pintado. Una escritura a un store de jods durante el primer pintado de connect tampoco vuelve a pintar (la pantalla puede quedarse detrás de ese store). Prefiere escribir desde manejadores de eventos. Un store personalizado que notifica durante `subscribe()` y se escribe durante el primer pintado de connect hace un follow-up para que la pantalla coincida. Una reconexión o un pintado posterior que escribe un store que lee hace un follow-up una vez. El tope de spin de 8 sigue deteniendo un `render()` posterior que sigue llamando a `update()`.

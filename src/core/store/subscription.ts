@@ -34,6 +34,8 @@ export interface SubscriptionContext<T extends StoreState> {
   signals: Map<string, Signal<any>>;
   ck: Set<string>; // ck: definedComputedKeys
   ks?: Signal<any>; // ks: keysSignal, written when a root key comes or goes
+  al?: Set<() => void>; // al: allReaders, trackers of other stores that read all of this one
+  ta?: (sc: SubscriptionContext<any>) => void; // ta: trackAll, for json(), which would pay for the import
   proxy: T & Store<T>;
   /** The proxy that a nested object has already. Set by createProxyHandler(). */
   seenProxy?: (value: object, key: string) => any;
@@ -190,7 +192,7 @@ export const subscribe_impl = <T extends StoreState>(
     context.sd.set(subscriber, deps);
     const prevFx = tc._fx?.size ? ([...tc._fx] as Set<() => void>[]) : null; // _fx: foreign subscription sets
     const wasGlobal = context.globals.delete(subscriber);
-    tc.__g = 0; // __g: global dependency flag
+    tc.__g = tc.ao = tc.nr = 0; // __g: global dependency flag; ao: read all of another store; nr: nested own-store read
     if (prevFx) detachFx(tc);
     // Nest-safe: a subscribe() inside `run` must not clobber the outer tracker.
     const prevSub = getCurrentSubscriber();
@@ -210,8 +212,10 @@ export const subscribe_impl = <T extends StoreState>(
     // Unsubscribed during run (self-unsub) — do not revive via restore/global.
     if (!context.active.has(subscriber)) return;
     // getState() → global (unrelated writes), even with computed own deps/fx.
-    if (tc.__g) {
-      // __g: global dependency flag
+    // json() of another store does this too, if the subscriber may have read more
+    // of its own store than `deps` says: its (state) argument or a nested object.
+    if (tc.__g || (tc.ao && (looks || tc.nr))) {
+      // __g: global dependency flag; ao: read all of another store; nr: nested own-store read
       context.globals.add(subscriber);
       return;
     }

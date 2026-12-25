@@ -24,7 +24,7 @@ Look in the console: in development, jods [names some mistakes](./api-reference#
 Either you changed something that is not the store, or `render()` does not read the store:
 
 - **A value in a variable outside `render()`** never changes. Read `app.count` inside `render()` or `computed()`.
-- **A copy:** `json(store)`, `[...store.items]` and `store.items.filter(...)` return new lists. Change `store.items` itself, and do not read `json(store)` in `render()`: the page does not follow it.
+- **A copy:** `json(store)`, `[...store.items]` and `store.items.filter(...)` return new lists. Change `store.items` itself, and do not read `json(store)` in `render()`: every change of the store would render everything again.
 - **The object you put in:** after `store.items.push(item)`, change `store.items.at(-1).done`, not `item.done`.
 - **A list in `static props`:** if it is from a store, change it, `card.items.push(x)`. With `card.items = next`, only the child shows the new list, and the parent keeps the old one. To replace it for both, pass its owner, `.cart=${cart}`, and write `cart.items = next`. If the list is not from a store, assign a new one.
 - **One object in two places,** as after `list.selected = list.rows[0]`: a change through one can be missed by what reads the other. [Keep the id](#selected-item).

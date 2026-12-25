@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computed, store } from "../..";
+import { computed, json, store } from "../..";
 import { batch, beginBatch, commitBatch } from "../../batch";
 // A bundle of the published package
 import * as published from "./fixtures/jods-4.5.0.mjs";
@@ -107,4 +107,20 @@ describe.each([
     s.n = 3;
     expect(seen).toEqual([0, 2, 3]);
   });
+});
+
+it("json() of this version reads a store of 4.5.0", () => {
+  const theirs = old.store({ n: 1 });
+  const mine = store({ a: 0, b: 0 });
+  let calls = 0;
+  mine.subscribe(() => {
+    calls++;
+    void mine.a;
+    json(theirs);
+  });
+  // Versions do not follow each other, but nothing throws or is lost
+  mine.a++;
+  mine.b++;
+  expect(calls).toBe(3);
+  expect(computed(() => json(theirs))()).toEqual({ n: 1 });
 });

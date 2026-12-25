@@ -128,8 +128,9 @@ export function createProxyHandler<T extends StoreState>(
     const outsider = () => {
       const sub = getCurrentSubscriber() as any;
       // _j: jods store tracker; k: subscriptionContext
-      if (!sub?._j || (sub.k !== sc && !sc.cbMap.has(sub)))
-        return sub;
+      if (!sub?._j) return sub;
+      if (sub.k === sc) sub.nr = 1; // nr: nested own-store read
+      else if (!sc.cbMap.has(sub)) return sub;
     };
 
     // #92: signals are made for readers only, never on a write.

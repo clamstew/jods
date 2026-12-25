@@ -13,6 +13,7 @@ type Ctx = { // Ctx: store subscription context
   signals: Map<string, { 0: () => any }>;
   ck: Set<string>; // ck: definedComputedKeys
   proxy: any;
+  ta?: (ctx: any) => void; // ta: trackAll
 };
 
 type Path = (string | number)[]; // Path: computed slot path
@@ -191,20 +192,16 @@ export function json<T extends StoreState>(
 
   if (ctx) {
     const c: any = getCurrentSubscriber(); // c: currentSubscriber
-    if (c) {
-      c.__g = 1; // __g: global dependency flag
-      if (!c._j) Reflect.ownKeys(ctx.proxy); // tracks the key list; _j: jods store tracker
-      if ((ctx as any).cbMap.get(c) === c) {
-        c.rec = 1; // rec: recorded own-store dependency
-        (ctx as any).globals.add(c);
-      }
-    }
+    // ta: trackAll. A store of an older jods on the same page does not have it.
+    if (c && ctx.ta) ctx.ta(ctx);
+    else if (c) c.__g = 1; // __g: global dependency flag
     const storeRef = ctx.proxy; // through another store, the argument is another object
     const gen = ctx[STORE_GEN] ?? 0;
     const cached = storeSnapshots.get(storeRef);
     if (cached?.gen === gen && !ctx[STORE_QUIET]) {
-      if (c) for (const signal of ctx.signals.values()) signal[0]();
-      return refreshComputed(ctx.proxy, cached) as T;
+      // A computed() is told by each key's signal. _j: jods store tracker, which is not
+      if (c && !c._j) for (const signal of ctx.signals.values()) signal[0]();
+      return (cached.cp![0] ? refreshComputed(ctx.proxy, cached) : cached.snap) as T;
     }
     const cp: Paths = []; // cp: computedPaths
     cp.own = ctx;

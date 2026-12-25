@@ -686,47 +686,69 @@ describe("JodsElement zero-config auto-track", () => {
       expect(renders).toBe(2);
       expect(el.textContent).toBe("1");
     });
+  });
 
-    it("json(store) on an undeclared store does not auto-subscribe", async () => {
-      const s = store({ a: 1, b: 2 });
+  // Until 4.8, the page did not follow these
+  describe.each<[string, (s: any) => unknown]>([
+    ["json(store)", (s) => json(s)],
+    ["getState()", (s) => s.getState()],
+  ])("%s in render()", (_, read) => {
+    const mount = (stores: any[] | undefined, render: () => unknown) => {
       let renders = 0;
       class El extends JodsElement {
+        stores = stores;
         render() {
           renders++;
-          this.textContent = JSON.stringify(json(s));
+          this.textContent = JSON.stringify(render());
         }
       }
-      define(uniqueName("at-json"), El);
+      define(uniqueName("at-whole"), El);
       const el = new El();
       document.body.appendChild(el);
-      expect(el.textContent).toBe('{"a":1,"b":2}');
-      expect(renders).toBe(1);
+      return { el, renders: () => renders };
+    };
 
-      s.a = 9;
+    it.each([
+      ["an undeclared store", false],
+      ["a store that is not the declared one", true],
+    ])("follows all of %s", async (_name, declared) => {
+      const s = store<any>({ a: 1, deep: { n: 1 } });
+      const mine = store({ m: 1 });
+      const { el, renders } = mount(declared ? [mine] : undefined, () => read(s));
+      expect(renders()).toBe(1);
+
+      s.a = 2;
+      s.deep.n = 2;
       await tick();
-      expect(renders).toBe(1);
-      expect(el.textContent).toBe('{"a":1,"b":2}');
+      expect(renders()).toBe(2);
+      s.extra = 3;
+      await tick();
+      expect(el.textContent).toBe('{"a":2,"deep":{"n":2},"extra":3}');
+      expect(renders()).toBe(3);
+
+      // It reads nothing of this one. Declared, it renders as before
+      mine.m++;
+      await tick();
+      expect(renders()).toBe(declared ? 4 : 3);
+
+      const before = renders();
+      el.remove();
+      s.a = 4;
+      await tick();
+      expect(renders()).toBe(before);
     });
 
-    it("getState() on an undeclared store does not auto-subscribe", async () => {
-      const s = store({ a: 1, b: 2 });
-      let renders = 0;
-      class El extends JodsElement {
-        render() {
-          renders++;
-          this.textContent = JSON.stringify(s.getState());
-        }
-      }
-      define(uniqueName("at-getstate"), El);
-      const el = new El();
-      document.body.appendChild(el);
-      expect(el.textContent).toBe('{"a":1,"b":2}');
-      expect(renders).toBe(1);
-
-      s.b = 7;
+    it("still follows the declared store when it shows a row that it kept", async () => {
+      const s = store({ a: 1 });
+      const mine = store({ rows: [{ n: 1 }] });
+      const row = mine.rows[0];
+      const { el } = mount([mine], () => [read(s), row.n]);
+      mine.rows[0].n = 2;
       await tick();
-      expect(renders).toBe(1);
-      expect(el.textContent).toBe('{"a":1,"b":2}');
+      s.a = 2;
+      mine.rows[0].n = 3;
+      await tick();
+      expect(el.textContent).toBe('[{"a":2},3]');
     });
   });
 });

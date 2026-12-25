@@ -69,7 +69,7 @@ Las listas de claves también cuentan. A `Object.keys(app.user)`, a `"age" in ap
 - **El objeto sigue siendo el mismo.** Después de `app.items.push(1)`, `app.items` es la misma lista. Para notar un cambio así, lee un valor como `app.items.length`.
 - **Lee antes de esperar.** Lo que un callback lee más tarde, por ejemplo después de `await` o en un temporizador, no se anota.
 - **Un error no detiene a los demás.** Si un callback lanza un error, los demás se ejecutan igual, y después el error llega a la línea que hizo el cambio.
-- **No llames a `json(store)` en `render()`.** El componente se perdería los cambios siguientes. [Qué hacer en su lugar](./guides/performance-best-practices).
+- **No llames a `json(store)` en `render()`.** Cada cambio del store volvería a renderizar el componente. [Qué hacer en su lugar](./guides/performance-best-practices).
 
 ## Dejar de escuchar
 

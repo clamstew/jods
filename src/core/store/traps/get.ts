@@ -6,8 +6,8 @@ import { subscribe_impl, type SubscriptionContext } from "../subscription";
 import {
   getRawValue,
   observe,
+  trackAll,
   trackKey,
-  trackKeys,
   trackOwn,
 } from "./helpers";
 
@@ -44,15 +44,9 @@ export function getTrap<T extends StoreState>(
 
   if (key === "getState")
     return () => {
-      // Accessing getState during a subscriber run means the callback depends
-      // on the whole snapshot — promote to global even if it also read a
-      // computed (which alone would stay fine-grained / `__pc`-only).
-      const c: any = getCurrentSubscriber(); // c: currentSubscriber
-      if (c) {
-        c.__g = c.rec = 1; // __g: global dependency flag; rec: recorded own-store dependency
-        if (sc.cbMap.get(c) === c) sc.globals.add(c);
-        if (!c._j) trackKeys(sc); // _j: jods store tracker
-      }
+      // A read of the whole store, also after a read of a computed, which
+      // alone would stay fine-grained (`__pc`-only).
+      trackAll(sc);
       return getState_impl(signals);
     };
 

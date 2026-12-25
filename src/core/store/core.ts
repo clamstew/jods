@@ -5,6 +5,7 @@ import { Store, StoreState } from "./types";
 import { getState_impl, initializeStateAndSignals } from "./state";
 import { openWave, type SubscriptionContext } from "./subscription";
 import { createProxyHandler } from "./proxy";
+import { trackAll } from "./traps/helpers";
 import { checkStoreStateSerializable } from "./serializable";
 import { STORE_CTX, STORE_OWN } from "./store-meta";
 
@@ -39,6 +40,7 @@ export function createStore<T extends StoreState>(
     // Holds each computed() itself. Reading it through the proxy would run it.
     pb: { value: getState_impl(signals) }, // pb: previousStateContainer
     ow: openWave,
+    ta: trackAll,
     sd: new Map(), // sd: subscriberDeps
     globals: new Set(), // globals: allSubscribers
     busy: new Set(), // busy: trackingInProgress
