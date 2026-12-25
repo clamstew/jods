@@ -36,7 +36,7 @@ Everything else:
 | `jods/h` | +265 B | A smaller way to make elements | `h` |
 | `jods/list` | +396 B | Lists that keep their rows | `reconcileList` |
 | `jods/persist/session` | +627 B | Save in `sessionStorage` | `persist` |
-| `jods/persist/indexeddb` | +1.07 kB | Save in IndexedDB | `persist` |
+| `jods/persist/indexeddb` | +1.15 kB | Save in IndexedDB | `persist` |
 | `jods/persist/adapters` | +295 B | IndexedDB for `jods/persist`; there are more like it | `createIndexedDBStorage` |
 | `jods/batch` | +892 B | Several writes, one update | `batch` |
 | `jods/stream` | +2.33 kB | Events from a server into a store | `stream` |
@@ -87,7 +87,7 @@ CI fails when an entry goes over its limit in [`.size-limit.json`](https://githu
 | `jods/list` | 554 B | 600 B |
 | `jods/persist/local` | 1.22 kB | 1.22 kB |
 | `jods/persist/session` | 820 B | 820 B |
-| `jods/persist/indexeddb` | 1.26 kB | 1.26 kB |
+| `jods/persist/indexeddb` | 1.34 kB | 1.37 kB |
 | `jods/persist` | 5.00 kB | 5 kB |
 | `jods/persist/adapters` | 1.52 kB | 3 kB |
 | `jods/history` | 3.99 kB | 4 kB |

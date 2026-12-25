@@ -247,6 +247,7 @@ describe("jods/persist/indexeddb", () => {
   afterEach(() => {
     vi.restoreAllMocks();
     vi.useRealTimers();
+    sessionStorage.clear();
     if (descriptor) Object.defineProperty(globalThis, "indexedDB", descriptor);
     else delete (globalThis as any).indexedDB;
   });
@@ -959,6 +960,7 @@ describe("jods/persist/indexeddb with fake-indexeddb", () => {
   });
 
   afterEach(() => {
+    sessionStorage.clear();
     if (descriptor) Object.defineProperty(globalThis, "indexedDB", descriptor);
     else delete (globalThis as any).indexedDB;
   });
