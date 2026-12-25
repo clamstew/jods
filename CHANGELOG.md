@@ -1,5 +1,11 @@
 # jods
 
+## 5.0.1
+
+### Patch Changes
+
+- [#552](https://github.com/clamstew/jods/pull/552) [`d6d2e5b`](https://github.com/clamstew/jods/commit/d6d2e5bd8557a37c0d47888e6a96cf971efbaa11) Thanks [@clamstew](https://github.com/clamstew)! - `json()` after a change is 1.5 to 5 times as fast as in 5.0.0. For a store with many plain values it is as fast as in 4.10. And `json({ cart: cart.getState() })` works when `cart` has a getter.
+
 ## 5.0.0
 
 ### Major Changes
