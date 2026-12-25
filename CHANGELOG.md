@@ -1,5 +1,24 @@
 # jods
 
+## 4.9.0
+
+### Minor Changes
+
+- [#514](https://github.com/clamstew/jods/pull/514) [`7d69ddd`](https://github.com/clamstew/jods/commit/7d69dddc21e986d244d460935f68f7497f047b68) Thanks [@clamstew](https://github.com/clamstew)! - `jods/persist/session` and `jods/persist/indexeddb` say when a save fails, for example because the storage is full. Before, they said nothing, and the changes were gone after a reload.
+  
+  - Both have `onError`: `persist(filters, "filters", { onError: () => (page.warning = "Not saved") })`. It runs at each save that fails, and when saved data cannot be loaded.
+  - Without `onError`, the first save that fails goes to the console, and so does data that cannot be loaded.
+
+- [#510](https://github.com/clamstew/jods/pull/510) [`a2c95b8`](https://github.com/clamstew/jods/commit/a2c95b88064b0d6132615c6805903c8c635e4e7f) Thanks [@clamstew](https://github.com/clamstew)! - In development, `persist(storage, [a, b], { key })` from `jods/persist` says when two of its stores have the same key with different values. Only the value of the last store is saved, and after a reload the first store gets it. The hint names the key and two ways out: another name for it in one store, or a `persist()` with its own `key` for each store. Production builds, and what is saved, are the same as before.
+
+- [#501](https://github.com/clamstew/jods/pull/501) [`6d3be0f`](https://github.com/clamstew/jods/commit/6d3be0fb1dcf398552ef8f691ec6e369c7fd2200) Thanks [@clamstew](https://github.com/clamstew)! - `jods/persist/local`: two tabs can now change the same list or object at the same time. Someone types in one item, and another tab adds, changes or removes another item: both changes stay. Before, the last save won for the whole top-level key, so the letters or the new item were lost.
+  
+  If both tabs change the same place, the last save still wins for that top-level key. Items are compared by their place in the list, so this is also so when one tab adds, removes or moves an item in front of the one that the other changes, and when both tabs make an item with the same new `id`. When jods saves has not changed.
+
+### Patch Changes
+
+- [#504](https://github.com/clamstew/jods/pull/504) [`d66c2a1`](https://github.com/clamstew/jods/commit/d66c2a126bc25ace08764ba7f5b3e1727af63473) Thanks [@clamstew](https://github.com/clamstew)! - Each entry has one type file next to its JavaScript, `dist/element.d.ts` for `jods/element`, with what a reader needs and nothing else: 41 type files in the package instead of 263. `exports` in package.json is less than half as long and finds the same files. The comments that an editor shows say what goes wrong most often. The types and the JavaScript are the same. With `moduleResolution: node10`, a type import from a file inside `dist`, such as `jods/dist/element/index`, no longer works. `exports` never allowed it.
+
 ## 4.8.0
 
 ### Minor Changes
