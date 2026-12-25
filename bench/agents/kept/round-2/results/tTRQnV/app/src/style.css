@@ -1,0 +1,71 @@
+:root {
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+body {
+  max-width: 48rem;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.counts span {
+  margin-right: 1.5rem;
+}
+
+#scroller {
+  height: 60vh;
+  overflow-y: auto;
+  border: 1px solid #999;
+}
+
+#parts {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.part {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 44px;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0 0.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-bottom: 1px solid #ddd;
+}
+
+.part .name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.part .group {
+  width: 6rem;
+}
+
+.part .price {
+  width: 6rem;
+  text-align: right;
+}
+
+.part .was {
+  color: #a00;
+  white-space: nowrap;
+}

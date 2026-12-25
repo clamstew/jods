@@ -1,0 +1,33 @@
+:root {
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+body {
+  max-width: 48rem;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+fieldset {
+  margin: 0;
+  padding: 0.25rem 0.5rem;
+}
+
+#paper {
+  display: block;
+  width: 600px;
+  height: 400px;
+  border: 1px solid #888;
+  background: #fff;
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}

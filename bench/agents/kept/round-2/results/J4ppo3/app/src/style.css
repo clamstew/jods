@@ -1,0 +1,51 @@
+:root {
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+body {
+  max-width: 48rem;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+
+.field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.4rem 0;
+}
+
+.field label {
+  min-width: 7rem;
+}
+
+.error {
+  color: #b00020;
+  display: block;
+  width: 100%;
+}
+
+.expenses {
+  list-style: none;
+  padding: 0;
+}
+
+.expense {
+  border: 1px solid #ccc;
+  padding: 0.5rem;
+  margin: 0.5rem 0;
+}
+
+[aria-invalid="true"] {
+  border-color: #b00020;
+}
+
+.total {
+  font-weight: bold;
+}
+
+.sent {
+  color: #1b5e20;
+}

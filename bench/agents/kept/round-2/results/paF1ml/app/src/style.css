@@ -1,0 +1,29 @@
+:root {
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+body {
+  max-width: 48rem;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+
+canvas {
+  display: block;
+  background: #fff;
+  box-shadow: 0 0 0 1px #888;
+  touch-action: none;
+  user-select: none;
+  cursor: crosshair;
+  margin: 1rem 0;
+}
+
+fieldset {
+  display: inline-block;
+  margin: 0 1rem 0.5rem 0;
+}
+
+.actions button {
+  margin-right: 0.5rem;
+}

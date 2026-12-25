@@ -1,0 +1,59 @@
+:root {
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+body {
+  max-width: 56rem;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+  margin-bottom: 0.75rem;
+}
+
+.counts {
+  display: flex;
+  gap: 2rem;
+  font-weight: bold;
+}
+
+#parts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  height: 60vh;
+  overflow-y: auto;
+  border: 1px solid #ccc;
+}
+
+#parts li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.25rem 0.5rem;
+  border-bottom: 1px solid #eee;
+}
+
+#parts .name {
+  flex: 1 1 20rem;
+}
+
+#parts .group {
+  width: 6rem;
+  color: #666;
+}
+
+#parts input {
+  width: 6rem;
+}

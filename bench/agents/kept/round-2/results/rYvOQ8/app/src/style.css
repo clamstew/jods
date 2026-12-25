@@ -1,0 +1,26 @@
+:root {
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+body {
+  margin: 2rem;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  margin-bottom: 0.75rem;
+}
+
+canvas {
+  display: block;
+  width: 600px;
+  height: 400px;
+  background: #fff;
+  box-shadow: 0 0 0 1px #999;
+  touch-action: none;
+  user-select: none;
+  cursor: crosshair;
+}

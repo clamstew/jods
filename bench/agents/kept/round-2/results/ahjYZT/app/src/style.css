@@ -1,0 +1,40 @@
+:root {
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+body {
+  max-width: 48rem;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+
+label {
+  display: block;
+  font-weight: 600;
+}
+
+input,
+select {
+  margin-top: 0.25rem;
+  padding: 0.25rem;
+}
+
+li {
+  list-style: none;
+  border-bottom: 1px solid #ddd;
+  padding: 0.5rem 0;
+}
+
+.field {
+  margin: 0.5rem 0;
+}
+
+.worth {
+  margin-left: 0.5rem;
+}
+
+.error {
+  color: #b00020;
+  margin: 0.25rem 0 0;
+}

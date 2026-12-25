@@ -1,0 +1,36 @@
+:root {
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+body {
+  margin: 2rem;
+}
+
+.toolbar fieldset {
+  display: inline-block;
+  margin: 0 0.5rem 0.5rem 0;
+}
+
+.buttons {
+  margin-bottom: 1rem;
+}
+
+.buttons button {
+  margin-right: 0.25rem;
+}
+
+.paper-wrap {
+  display: inline-block;
+  border: 1px solid #888;
+}
+
+#paper {
+  display: block;
+  width: 600px;
+  height: 400px;
+  background: #fff;
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}

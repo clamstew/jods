@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Expense claim</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="app">
+      <h1>Expense claim</h1>
+      <form id="claim" novalidate>
+        <div class="field">
+          <label for="name">Your name</label>
+          <input id="name" data-f="name" autocomplete="name" aria-describedby="err-name" />
+          <span class="error" id="err-name"></span>
+        </div>
+
+        <div class="field">
+          <label for="account">Account number</label>
+          <input id="account" data-f="account" inputmode="numeric" aria-describedby="err-account" />
+          <span class="error" id="err-account"></span>
+        </div>
+
+        <ul id="expenses" aria-label="Expenses"></ul>
+
+        <p><button type="button" id="add" data-action="add">Add an expense</button></p>
+
+        <p id="total">Total: $0.00</p>
+
+        <div class="field" id="reason-field" hidden>
+          <label for="reason">Reason</label>
+          <input id="reason" data-f="reason" aria-describedby="err-reason" />
+          <span class="error" id="err-reason"></span>
+        </div>
+
+        <p><button type="submit" id="send">Send</button></p>
+        <p class="error" id="general" role="alert"></p>
+        <p id="status" role="status"></p>
+      </form>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

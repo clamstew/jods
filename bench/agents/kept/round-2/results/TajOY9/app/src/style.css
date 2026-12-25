@@ -1,0 +1,70 @@
+:root {
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+body {
+  max-width: 48rem;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.field {
+  display: grid;
+  gap: 0.25rem;
+  margin-bottom: 0.75rem;
+}
+
+input,
+select {
+  font: inherit;
+  padding: 0.25rem 0.4rem;
+}
+
+input[aria-invalid="true"] {
+  border: 2px solid #b00020;
+}
+
+.error {
+  color: #b00020;
+  margin: 0;
+}
+
+.error:empty {
+  display: none;
+}
+
+#expenses {
+  list-style: none;
+  padding: 0;
+}
+
+.expense {
+  display: grid;
+  gap: 0.5rem;
+  border: 1px solid #ccc;
+  padding: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.slot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: end;
+}
+
+.worth {
+  padding-bottom: 0.75rem;
+}

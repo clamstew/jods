@@ -1,0 +1,48 @@
+:root {
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+body {
+  max-width: 48rem;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+
+#parts {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  height: 60vh;
+  overflow-y: auto;
+  border: 1px solid #ccc;
+}
+
+#parts li {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.25rem 0.5rem;
+  border-bottom: 1px solid #eee;
+}
+
+#parts .name {
+  flex: 1;
+}
+
+#parts .group,
+#parts .was {
+  color: #666;
+}
+
+#parts input {
+  width: 6rem;
+}

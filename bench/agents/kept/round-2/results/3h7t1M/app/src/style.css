@@ -1,0 +1,43 @@
+:root {
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+body {
+  max-width: 48rem;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+
+.parts {
+  max-height: 60vh;
+  overflow-y: auto;
+  list-style: none;
+  padding: 0;
+  border: 1px solid #ccc;
+}
+
+.parts li {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.25rem 0.5rem;
+  border-bottom: 1px solid #eee;
+}
+
+.parts .name {
+  flex: 1;
+}
+
+.parts .price {
+  width: 6rem;
+  text-align: right;
+}

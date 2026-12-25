@@ -1,0 +1,35 @@
+:root {
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+body {
+  max-width: 48rem;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+
+input,
+select {
+  display: block;
+  margin: 0.25rem 0 0.5rem;
+}
+
+li {
+  border-bottom: 1px solid #ccc;
+  margin-bottom: 1rem;
+  padding-bottom: 0.5rem;
+}
+
+.worth {
+  margin-left: 0.5rem;
+}
+
+.error {
+  color: #b00020;
+  margin: 0 0 0.5rem;
+}
+
+[aria-invalid="true"] {
+  border-color: #b00020;
+}

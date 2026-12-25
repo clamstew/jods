@@ -1,0 +1,33 @@
+:root {
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+body {
+  max-width: 48rem;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+
+.toolbar fieldset {
+  display: inline-block;
+  margin: 0 0.5rem 0.5rem 0;
+}
+
+.buttons {
+  margin: 0.5rem 0;
+}
+
+.buttons button {
+  margin-right: 0.25rem;
+}
+
+/* box-shadow instead of border: a border would shift the paper's coordinates */
+canvas#paper {
+  display: block;
+  background: #fff;
+  box-shadow: 0 0 0 1px #999;
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}

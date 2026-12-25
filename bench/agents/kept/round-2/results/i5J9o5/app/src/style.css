@@ -1,0 +1,81 @@
+:root {
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+body {
+  max-width: 48rem;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.counts {
+  margin: 0.5rem 0;
+  font-weight: bold;
+}
+
+.counts span {
+  margin-right: 1.5rem;
+}
+
+/* The list is scrolled in #scroll; rows are placed by JavaScript at a fixed height of 48px. */
+#scroll {
+  position: relative;
+  height: 60vh;
+  overflow-y: auto;
+  border: 1px solid #bbb;
+}
+
+#parts {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.row {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 48px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 0.5rem;
+  border-bottom: 1px solid #eee;
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.group {
+  width: 6rem;
+}
+
+.price {
+  width: 6rem;
+  text-align: right;
+}
+
+.was {
+  color: #a00;
+  white-space: nowrap;
+}

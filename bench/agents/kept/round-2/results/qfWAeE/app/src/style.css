@@ -1,0 +1,63 @@
+:root {
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+body {
+  max-width: 48rem;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+}
+
+.scroller {
+  height: 60vh;
+  overflow-y: auto;
+  border: 1px solid #999;
+}
+
+#list {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 40px;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0 0.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-bottom: 1px solid #ddd;
+}
+
+.row .name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.row .group {
+  width: 6rem;
+}
+
+.row .price {
+  width: 6rem;
+}
+
+.row.changed .price {
+  font-weight: bold;
+}

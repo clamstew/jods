@@ -1,0 +1,51 @@
+:root {
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+body {
+  max-width: 48rem;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.field {
+  display: block;
+  margin: 0.25rem 0;
+}
+
+.message {
+  display: block;
+  color: #b00020;
+}
+
+.message:empty {
+  display: none;
+}
+
+.expenses {
+  list-style: none;
+  padding: 0;
+}
+
+.expenses li {
+  border: 1px solid #ccc;
+  padding: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.worth {
+  margin-left: 0.5rem;
+}
+
+.notice {
+  color: #b00020;
+}
+
+.done {
+  color: #1b5e20;
+}

@@ -1,0 +1,35 @@
+:root {
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+body {
+  max-width: 48rem;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.75rem 0;
+}
+
+/* outline instead of border, so the element's box stays exactly 600 x 400 */
+canvas {
+  display: block;
+  width: 600px;
+  height: 400px;
+  background: #fff;
+  outline: 1px solid #888;
+  touch-action: none;
+  user-select: none;
+  cursor: crosshair;
+}

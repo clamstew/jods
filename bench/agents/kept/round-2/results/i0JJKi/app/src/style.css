@@ -1,0 +1,59 @@
+:root {
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+body {
+  max-width: 48rem;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+/* The list scrolls in its own box. Its height and the row height (44px) are
+   used by the code to decide which rows are in the page. */
+#parts {
+  box-sizing: border-box;
+  height: 60vh;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid #bbb;
+}
+
+#parts li {
+  box-sizing: border-box;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 0.5rem;
+  border-bottom: 1px solid #eee;
+  white-space: nowrap;
+}
+
+#parts .name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#parts .group {
+  color: #666;
+}
+
+#parts input {
+  width: 6rem;
+}
+
+#parts .was {
+  color: #a00;
+}

@@ -1,0 +1,32 @@
+:root {
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+body {
+  max-width: 48rem;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+fieldset {
+  margin: 0;
+  padding: 0.25rem 0.5rem;
+}
+
+/* Fixed size, so the page does not shrink the paper. The outline is a shadow, so the size stays 600 x 400. */
+canvas {
+  display: block;
+  width: 600px;
+  height: 400px;
+  background: #fff;
+  box-shadow: 0 0 0 1px #888;
+  touch-action: none;
+}

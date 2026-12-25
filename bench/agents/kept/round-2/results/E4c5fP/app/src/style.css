@@ -1,0 +1,36 @@
+:root {
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+body {
+  margin: 1rem;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.5rem;
+}
+
+fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+#paper {
+  display: block;
+  width: 600px;
+  height: 400px;
+  flex-shrink: 0;
+  background: #fff;
+  /* box-shadow instead of border, so the element's box is exactly the paper */
+  box-shadow: 0 0 0 1px #888;
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}

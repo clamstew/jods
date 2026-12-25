@@ -1,0 +1,28 @@
+:root {
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+body {
+  max-width: 48rem;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+
+form,
+label,
+li {
+  margin: 0.25rem 0;
+}
+
+label {
+  display: block;
+}
+
+li > * {
+  margin-right: 0.75rem;
+}
+
+[role="alert"] {
+  color: #b00020;
+}

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sketch pad</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="app">
+      <h1>Sketch pad</h1>
+      <div class="controls">
+        <fieldset>
+          <legend>Tool</legend>
+          <label><input type="radio" name="tool" value="pen" checked /> Pen</label>
+          <label><input type="radio" name="tool" value="line" /> Line</label>
+          <label><input type="radio" name="tool" value="rect" /> Rectangle</label>
+        </fieldset>
+        <fieldset>
+          <legend>Color</legend>
+          <label><input type="radio" name="color" value="#000000" checked /> Black</label>
+          <label><input type="radio" name="color" value="#ff0000" /> Red</label>
+          <label><input type="radio" name="color" value="#0000ff" /> Blue</label>
+        </fieldset>
+        <fieldset>
+          <legend>Width</legend>
+          <label><input type="radio" name="width" value="2" checked /> Thin</label>
+          <label><input type="radio" name="width" value="12" /> Thick</label>
+        </fieldset>
+      </div>
+      <div class="controls">
+        <button id="undo" disabled>Undo</button>
+        <button id="redo" disabled>Redo</button>
+        <button id="clear">Clear</button>
+        <button id="play">Play</button>
+        <button id="download">Download</button>
+      </div>
+      <canvas id="paper" role="img" aria-label="Sketch" width="600" height="400"></canvas>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

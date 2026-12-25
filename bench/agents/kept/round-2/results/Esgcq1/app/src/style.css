@@ -1,0 +1,35 @@
+:root {
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+body {
+  max-width: 48rem;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+
+form,
+p,
+ul {
+  margin: 0.75rem 0;
+}
+
+li {
+  margin: 0.25rem 0;
+}
+
+label {
+  display: block;
+  margin: 0.4rem 0;
+}
+
+input[type="text"],
+input:not([type]) {
+  padding: 0.2rem;
+  min-width: 14rem;
+}
+
+button {
+  margin-left: 0.25rem;
+}

@@ -1,0 +1,55 @@
+:root {
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+body {
+  max-width: 48rem;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+  margin-bottom: 0.75rem;
+}
+
+#parts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 60vh;
+  overflow-y: auto;
+  border: 1px solid #ccc;
+}
+
+#parts li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  align-items: center;
+  padding: 0.3rem 0.5rem;
+  border-bottom: 1px solid #eee;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 2.2rem;
+}
+
+#parts .name {
+  flex: 1 1 14rem;
+}
+
+#parts .group,
+#parts .was {
+  color: #666;
+}
+
+#parts input[type="text"] {
+  width: 6rem;
+}

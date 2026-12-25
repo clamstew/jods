@@ -1,0 +1,15 @@
+:root {
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+body {
+  max-width: 48rem;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+
+.error {
+  color: #b00020;
+  min-height: 1.5em;
+}

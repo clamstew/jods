@@ -1,0 +1,43 @@
+:root {
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+body {
+  max-width: 48rem;
+  margin: 2rem auto;
+  padding: 0 1rem;
+  user-select: none;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+fieldset {
+  margin: 0;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1rem 0;
+}
+
+.frame {
+  display: inline-block;
+  border: 1px solid #888;
+  line-height: 0;
+}
+
+canvas {
+  display: block;
+  width: 600px;
+  height: 400px;
+  background: #fff;
+  cursor: crosshair;
+  touch-action: none;
+}

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Hardware store prices</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <h1>Hardware store prices</h1>
+
+    <div class="controls">
+      <label>Search <input id="search" type="search" autocomplete="off" /></label>
+      <label>Group
+        <select id="group">
+          <option>All</option>
+          <option>Screws</option>
+          <option>Nuts</option>
+          <option>Hooks</option>
+          <option>Hinges</option>
+        </select>
+      </label>
+      <label><input id="only-changed" type="checkbox" /> Only changed</label>
+    </div>
+
+    <div class="controls">
+      <label>Percent <input id="percent" type="number" step="any" /></label>
+      <button id="change-prices" type="button">Change prices</button>
+      <button id="reset-all" type="button">Reset all</button>
+    </div>
+
+    <p class="counts">
+      <span id="found">Found: 0</span>
+      <span id="changed">Changed: 0</span>
+    </p>
+
+    <ul id="parts" role="list" aria-label="Parts"></ul>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

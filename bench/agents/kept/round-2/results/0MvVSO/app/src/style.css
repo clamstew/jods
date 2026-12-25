@@ -1,0 +1,55 @@
+:root {
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+body {
+  max-width: 48rem;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+#parts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 60vh;
+  overflow-y: auto;
+  border: 1px solid #999;
+}
+
+#parts li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 44px;
+  box-sizing: border-box;
+  padding: 0 0.5rem;
+  overflow: hidden;
+  white-space: nowrap;
+  border-bottom: 1px solid #eee;
+}
+
+#parts .name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#parts .group {
+  width: 4.5rem;
+  color: #555;
+}
+
+#parts input {
+  width: 6rem;
+}

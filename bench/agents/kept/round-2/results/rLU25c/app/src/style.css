@@ -1,0 +1,21 @@
+:root {
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+body {
+  max-width: 48rem;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+
+/* Reserve the line, so a message appearing on blur does not move the button under the mouse. */
+.err {
+  display: block;
+  min-height: 1.5em;
+  color: #b00;
+}
+
+li {
+  margin-bottom: 0.5rem;
+}
