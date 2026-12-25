@@ -62,7 +62,7 @@ Your own elements stand side by side by default, so add `todo-row { display: blo
 
 Give the row the object itself (`.todo=${todo}`). A change to `todo.done` now renders that one row.
 
-- **The price:** with 1,000 rows, the first render takes about a third longer. See [Benchmarks](https://jods.run/benchmarks.md#page)
+- **The price:** with 1,000 rows, drawing and adding rows takes 15 to 30% longer. See [Benchmarks](https://jods.run/benchmarks.md#page)
 - **In a `<table>`** give the row `display: table-row` in your CSS, or its cells do not line up
 
 ## Several writes in a click handler are already one render
