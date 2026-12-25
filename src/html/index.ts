@@ -83,14 +83,16 @@ export function html(strings: TemplateStringsArray, ...values: HtmlValue[]): Htm
 
 const parse = (strings: TemplateStringsArray, svg: boolean): Template => {
   const t = document.createElement("template"), parts: Part[] = [], src = strings.reduce((a, b, i) => a + M + (i - 1) + "_" + b);
-  let key: any, tags = 0, raw = 0;
+  let key: any, tags = 0, raw = 0, foreign = svg;
   const code = src.replace(
     new RegExp(`<!--[^]*?-->|<[!?][^>]*>|<(/?[a-z][^\\s/>]*)((?:"[^"]*"|'[^']*'|[^"'>])*)>|${M}(\\d+)_`, "gi"),
     (all: string, tag: string, attrs: string, hole: string, at: number): any => {
       if (at < raw || !(tag || hole)) return all.replace(MARK, "");
       if (hole) return parts.push({ i: +hole, t: 0, el: hole }), `<!--${M}${hole}-->`;
+      if (/^\/?(svg|foreignobject)$/i.test(tag)) foreign = /^(svg|\/f)/i.test(tag);
       if (tag[0] === "/") return all;
-      if (/^(textarea|title|style|script)$/i.test(tag)) raw = src.toLowerCase().indexOf("</" + tag.toLowerCase(), at);
+      // Only text can stand in these. In an <svg>, a title and a style are elements like any other.
+      if ((foreign ? /^textarea$/i : /^(textarea|title|style|script)$/i).test(tag)) raw = src.toLowerCase().indexOf("</" + tag.toLowerCase(), at);
       const n = tags++;
       if (!attrs.includes(M)) return all;
       attrs = attrs.replace(/([^\s=]+)(?:\s*=\s*("[^"]*"|'[^']*'|[^\s"'>]*))?/g, (a: string, name: string, value = ""): any => {

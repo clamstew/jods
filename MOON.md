@@ -67,6 +67,7 @@ The machine did nothing else. Middle of 3 to 12 runs that took turns, in Node, i
 | `json()` after another key changed, 10,000 rows next to it | 0.6 us | 2.4 us |
 | A subscriber that reads 1,000 rows, after one edit | 0.32 ms | 0.39 ms |
 | A subscriber that reads only the length of a list, after one edit | 1.3 us | 2.3 us |
+| 1,000 subscribers, one of them reads another key after each write | 26 us | 33 us |
 | 1,000 subscribers with a key each of one object, one write | 0.82 ms | 0.99 ms |
 | A write that nobody hears | 0.9 us | 1.3 us |
 | A write four levels deep | 1.4 us | 2.0 us |
@@ -172,7 +173,7 @@ Code that is right in 4.7 should stay right. These are the differences the tests
 | Reads only a computed value, and that stays the same | Runs | Does not run |
 | Calls `json(store)` | Hears of plain keys | Hears of what the computed values in it read, too |
 | Reads another store as a whole, with `json()`, `JSON.stringify()` or `getState()` | Hears of its own store only | The same. Single keys of the other store wake it, there and here (`other-store.test.ts`) |
-| A store inside a store, written by its own name | The outer one's subscribers hear nothing | They hear |
+| A store inside a store, written by its own name | The outer one's subscribers hear nothing | They hear. So one that reads `json(inner)` and later writes to `inner` hears of its own write, and can go on without an end |
 | Order, when several stores are read | Those of the written store last | The order in which they subscribed. After a write inside of an object, those of that store first |
 | Asks for the list of keys, for example `Object.keys(store)`, and a batch writes keys that were there | Does not run | Runs once |
 | Undo to a step where a computed value was deleted, or defined twice | The deleted one comes back, or the older one | Stays deleted, or the newer one |
@@ -188,13 +189,14 @@ Code that is right in 4.7 should stay right. These are the differences the tests
 | **Elements** | | |
 | `json(store)` or `getState()` in `render()` | Not followed, so it goes stale | Followed |
 | `key` on an element inside of a template | Stays as an attribute | No attribute; a new key makes a new element |
-| `<textarea>${text}</textarea>` | Sets the text once | Sets the value |
+| `<textarea value=${text}>` | An attribute, so the field stays empty | Its text, and it follows until someone types |
+| `<textarea>${text}</textarea>` | Shows a marker, not the text | Stays empty |
 | Rows with custom elements | Made and connected one by one | All made, then connected |
 | **Two versions on one page** | | |
 | `batch(store)` with a store of the other version | Works from 4.5 on | Throws "batch expects a jods store root" |
 | `store.__isProxy`, `store.__raw`, `Symbol(jods.sc)` in `Reflect.ownKeys(store)` | There, not documented | Gone |
 
-The docs that say otherwise have to change with it, in all languages: faq (`textarea`), which-tool (`json()` in `render()`), and the hint for one object under two keys in the API reference.
+The docs say so, in all languages. [Upgrading](docs/docs/upgrading.md) has what an app can really meet.
 
 ## Done
 
@@ -273,6 +275,17 @@ New: `onUpdate()` with a function that takes arguments.
 
 One warning is only in this repository and reaches no app, as in 4.7: values that cannot be saved as JSON.
 
+## What the review of December 25 found
+
+Another agent tried to break what Clay decided, on 73f558ebf, with its own programs. All of it is fixed, with tests (`in-a-subscriber.test.ts`, `svg-text.test.ts`):
+
+- `undo()` called every `set` of the store, also when its value was the same. One that throws stopped the keys after it. It came with the end of `setState()`
+- `undo()` in a subscriber that reads a key went one step too far, and `clear()` kept one step too many. This was older. In 3,000 random programs (`experiments/lab/check/undo.mjs`), 1,089 were different from 4.9.1. Now 18 are, all of them with one subscriber that calls `undo()` and another that calls `redo()` on the same change
+- An object with 100 readers of its keys, and 10,000 keys written, kept 12 MB for the list of who reads what
+- `<svg><title>${text}</title></svg>` showed nothing. The author of the docs found this
+
+No fault: 7,500 random programs with and without that list, 3,000 with `undo()` against 4.9.1, and 10 kinds of subscribers with 27 ways to read another store. With the list, elements that write in `onrender()` can draw in another order. None was old at the end.
+
 ## What Grokbot found on December 25
 
 - **Fixed:** a computed value that throws a text and later returns the same text. Its readers missed that. 4.9.1 does not
@@ -283,9 +296,9 @@ One warning is only in this repository and reaches no app, as in 4.7: values tha
 
 ## Missing
 
-- The MCP server and the sample apps describe 4.9.1. The docs too, except for `setState()` and the arguments of `onUpdate()`. The page about upgrading says nothing of 5.0 yet
+- The sample apps use 4.x
 - `jods/html/hydrate` has its own copy of the 4.x drawing code (`src/html/runtime.ts`). It works here, but it does not have what is new in `src/html/index.ts`, and a page that uses both pays for both
-- An independent review of the merge with 4.9.1 and of the new `json()`. Grokbot has read `engine.ts` and `persist/local.ts` as of 9dbcbddb7. Before that merge, another agent tried to break this branch and found one loss of data, which is fixed, with tests
+- An independent review of the merge with 4.9.1 as a whole. Grokbot has read `engine.ts` and `persist/local.ts` as of 9dbcbddb7. Before that merge, another agent tried to break this branch and found one loss of data, which is fixed, with tests
 - Safari and Firefox: nothing here was tried there
 - The TLA+ models in `formal/tla` describe the old core. The checks in `formal/` that run against a build are in the table above
 - Undo, sync and saving that name items: `claude/moon-items`
