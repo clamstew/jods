@@ -18,9 +18,13 @@ import { Store, StoreState, StoreData } from "./types";
  */
 export function store<T extends StoreState>(
   initialState: T
-): StoreData<T> & Store<StoreData<T>> {
-  return createStore(initialState) as StoreData<T> & Store<StoreData<T>>;
+): JodsStore<T> {
+  return createStore(initialState) as JodsStore<T>;
 }
 
 // Export types
 export type { Store, StoreState, StoreData } from "./types";
+
+// Only a name: without it, hover and errors print the parts of StoreData
+// ("{} & {} & { n: number }"). Not exported, so declarations stay as they were.
+type JodsStore<T extends StoreState> = StoreData<T> & Store<StoreData<T>>;
