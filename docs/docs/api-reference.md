@@ -220,6 +220,7 @@ persist(settings, "app-settings");
 | `version`, `migrate` | `string` or `number`, `(old) => next` | `migrate` runs when the saved version is another one |
 | `debounceMs` | `number` | Wait this long after the last change. 100 by default, 0 saves at once |
 | `validate` | `(saved) => boolean` | Only `jods/persist/local`: `false` or an error [loads nothing](/state-persistence#validate-local) |
+| `onError` | `(error) => void` | Only `jods/persist/local`: a save failed, for example because the storage is [full](/state-persistence#error-handling), or `migrate` threw |
 
 Saved objects are [merged into your start value](/state-persistence#merge). Without storage, for example on a server, it does nothing.
 
@@ -235,7 +236,7 @@ const notes = store({ list: [] });
 const stop = await persist(notes, "notes", { dbName: "my-app" });
 ```
 
-It has the options above, except `validate`, and two more:
+It has the options above, except `validate` and `onError`, and two more:
 
 | Option | Type | What it does |
 | --- | --- | --- |

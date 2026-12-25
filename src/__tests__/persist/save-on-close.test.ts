@@ -38,15 +38,13 @@ it.each([
   expect(storage.getItem("k")).not.toContain("after");
 });
 
-it.each([
-  ["jods/persist", (s: any) => persist(localStorage, s, { key: "k" })],
-  ["jods/persist/local", (s: any) => persistLocal(s, "k")],
-] as const)("%s holds the page's listener only while a write waits", (_, start) => {
+// Not jods/persist/local: it listens for other tabs all the time, so it holds the store anyway
+it("jods/persist holds the page's listener only while a write waits", () => {
   const add = vi.spyOn(window, "addEventListener");
   const remove = vi.spyOn(window, "removeEventListener");
   const calls = (spy: { mock: { calls: any[][] } }) => spy.mock.calls.filter(([type]) => type === "pagehide").length;
   const s = store({ text: "" });
-  start(s); // never stopped, so a listener would keep the store in memory
+  persist(localStorage, s, { key: "k" }); // never stopped, so a listener would keep the store in memory
   expect(calls(add)).toBe(0);
   s.text = "a";
   expect(calls(add)).toBe(1);
