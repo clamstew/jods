@@ -79,7 +79,7 @@ npm install jods
 
 Keep each component class in its own file, and call `MyElement.define("my-element")` after the class.
 
-Server-rendered HTML: `static hydrate = true` keeps it until the first change. Until then, events in the template do nothing ([details](https://jods.run/guides/web-components-reference#static-hydrate)).
+Server-rendered HTML: `static hydrate = true` adopts matching markup on connect, so `@click` works immediately and later updates keep focus ([details](https://jods.run/guides/web-components-reference#static-hydrate)).
 
 <details>
 <summary><b>Two smaller ways to write a component</b></summary>

@@ -44,27 +44,24 @@ describe("JodsElement static hydrate", () => {
     const tag = uniqueName("hy-light");
     define(tag, Counter);
     const el = document.createElement(tag);
-    el.innerHTML = `<b class="static">0</b>`;
-    const staticNode = el.querySelector("b.static")!;
+    el.innerHTML = `<b class="live">0</b>`;
+    const staticNode = el.querySelector("b.live")!;
     document.body.appendChild(el);
 
     expect(renders).toBe(1);
-    expect(el.querySelector("b.static")).toBe(staticNode);
-    expect(el.querySelector("b.live")).toBeNull();
+    expect(el.querySelector("b.live")).toBe(staticNode);
     expect(staticNode.textContent).toBe("0");
 
     s.other = 9;
     await tick();
     expect(renders).toBe(1);
-    expect(el.querySelector("b.static")).toBe(staticNode);
+    expect(el.querySelector("b.live")).toBe(staticNode);
 
     s.count = 1;
     await tick();
     expect(renders).toBe(2);
-    expect(el.querySelector("b.static")).toBeNull();
     const live = el.querySelector("b.live")!;
-    expect(live).toBeTruthy();
-    expect(live).not.toBe(staticNode);
+    expect(live).toBe(staticNode);
     expect(live.textContent).toBe("1");
 
     s.count = 2;
@@ -87,22 +84,21 @@ describe("JodsElement static hydrate", () => {
     define(tag, Shadowed);
     const el = document.createElement(tag) as Shadowed;
     const shadow = el.attachShadow({ mode: "open" });
-    shadow.innerHTML = `<span class="static">3</span>`;
-    const staticNode = shadow.querySelector("span.static")!;
+    shadow.innerHTML = `<span class="live">3</span>`;
+    const staticNode = shadow.querySelector("span.live")!;
     const spy = vi.spyOn(el, "attachShadow");
     document.body.appendChild(el);
 
     expect(spy).not.toHaveBeenCalled();
     expect(el.shadowRoot).toBe(shadow);
     expect(el.root).toBe(shadow);
-    expect(shadow.querySelector("span.static")).toBe(staticNode);
-    expect(shadow.querySelector("span.live")).toBeNull();
+    expect(shadow.querySelector("span.live")).toBe(staticNode);
     expect(el.querySelector("span")).toBeNull();
 
     s.n = 8;
     await tick();
-    expect(shadow.querySelector("span.static")).toBeNull();
     const live = shadow.querySelector("span.live")!;
+    expect(live).toBe(staticNode);
     expect(live.textContent).toBe("8");
 
     s.n = 9;
@@ -139,14 +135,13 @@ describe("JodsElement static hydrate", () => {
     const tag = uniqueName("hy-re");
     define(tag, Counter);
     const el = document.createElement(tag);
-    el.innerHTML = `<b class="static">1</b>`;
-    const staticNode = el.querySelector("b.static")!;
+    el.innerHTML = `<b class="live">1</b>`;
+    const staticNode = el.querySelector("b.live")!;
     document.body.appendChild(el);
-    expect(el.querySelector("b.static")).toBe(staticNode);
+    expect(el.querySelector("b.live")).toBe(staticNode);
 
     el.remove();
     document.body.appendChild(el);
-    expect(el.querySelector("b.static")).toBeNull();
     expect(el.querySelector("b.live")!.textContent).toBe("1");
 
     s.count = 2;
@@ -190,10 +185,11 @@ describe("JodsElement static hydrate", () => {
     const tag = uniqueName("hy-oc-attr");
     define(tag, Counter);
     const el = document.createElement(tag);
-    el.innerHTML = `<b class="static">a:1</b>`;
+    el.innerHTML = `<b class="live">a:1</b>`;
+    const node = el.querySelector("b.live")!;
     document.body.appendChild(el);
-    expect(el.querySelector("b.static")).toBeNull();
-    expect(el.querySelector("b.live")!.textContent).toBe("from-connect:1");
+    expect(el.querySelector("b.live")).toBe(node);
+    expect(node.textContent).toBe("from-connect:1");
   });
 
   it("commits when onconnect() mutates the store", () => {
@@ -210,10 +206,11 @@ describe("JodsElement static hydrate", () => {
     const tag = uniqueName("hy-oc-store");
     define(tag, Counter);
     const el = document.createElement(tag);
-    el.innerHTML = `<b class="static">1</b>`;
+    el.innerHTML = `<b class="live">1</b>`;
+    const node = el.querySelector("b.live")!;
     document.body.appendChild(el);
-    expect(el.querySelector("b.static")).toBeNull();
-    expect(el.querySelector("b.live")!.textContent).toBe("7");
+    expect(el.querySelector("b.live")).toBe(node);
+    expect(node.textContent).toBe("7");
   });
 
   it("preserves static DOM when onconnect() only adds a listener", () => {
@@ -230,11 +227,10 @@ describe("JodsElement static hydrate", () => {
     const tag = uniqueName("hy-oc-listen");
     define(tag, Counter);
     const el = document.createElement(tag);
-    el.innerHTML = `<b class="static">1</b>`;
-    const staticNode = el.querySelector("b.static")!;
+    el.innerHTML = `<b class="live">1</b>`;
+    const staticNode = el.querySelector("b.live")!;
     document.body.appendChild(el);
-    expect(el.querySelector("b.static")).toBe(staticNode);
-    expect(el.querySelector("b.live")).toBeNull();
+    expect(el.querySelector("b.live")).toBe(staticNode);
     expect(staticNode.textContent).toBe("1");
   });
 
@@ -254,10 +250,11 @@ describe("JodsElement static hydrate", () => {
     const tag = uniqueName("hy-oc-prop");
     define(tag, Counter);
     const el = document.createElement(tag);
-    el.innerHTML = `<b class="static">a:1</b>`;
+    el.innerHTML = `<b class="live">a:1</b>`;
+    const node = el.querySelector("b.live")!;
     document.body.appendChild(el);
-    expect(el.querySelector("b.static")).toBeNull();
-    expect(el.querySelector("b.live")!.textContent).toBe("from-connect:1");
+    expect(el.querySelector("b.live")).toBe(node);
+    expect(node.textContent).toBe("from-connect:1");
   });
 
   it("commits when setAttribute() runs before connect", () => {
@@ -293,12 +290,11 @@ describe("JodsElement static hydrate", () => {
     }
     const tag = uniqueName("hy-ssr-in");
     define(tag, Counter);
-    document.body.innerHTML = `<${tag} label="x"><b class="static">x:1</b></${tag}>`;
+    document.body.innerHTML = `<${tag} label="x"><b class="live">x:1</b></${tag}>`;
     const el = document.body.firstElementChild as Counter;
-    const staticNode = el.querySelector("b.static")!;
+    const staticNode = el.querySelector("b.live")!;
     expect(el.label).toBe("x");
-    expect(el.querySelector("b.static")).toBe(staticNode);
-    expect(el.querySelector("b.live")).toBeNull();
+    expect(el.querySelector("b.live")).toBe(staticNode);
     expect(staticNode.textContent).toBe("x:1");
   });
 
@@ -315,14 +311,13 @@ describe("JodsElement static hydrate", () => {
     const tag = uniqueName("hy-ssr-det");
     define(tag, Counter);
     const box = document.createElement("div");
-    box.innerHTML = `<${tag} label="x"><b class="static">x:1</b></${tag}>`;
+    box.innerHTML = `<${tag} label="x"><b class="live">x:1</b></${tag}>`;
     const el = box.firstElementChild as Counter;
-    const staticNode = el.querySelector("b.static")!;
+    const staticNode = el.querySelector("b.live")!;
     expect(el.isConnected).toBe(false);
     document.body.appendChild(box);
     expect(el.label).toBe("x");
-    expect(el.querySelector("b.static")).toBe(staticNode);
-    expect(el.querySelector("b.live")).toBeNull();
+    expect(el.querySelector("b.live")).toBe(staticNode);
     expect(staticNode.textContent).toBe("x:1");
   });
 
@@ -337,15 +332,14 @@ describe("JodsElement static hydrate", () => {
     const tag = uniqueName("hy-re-mut");
     define(tag, Counter);
     const el = document.createElement(tag);
-    el.innerHTML = `<b class="static">1</b>`;
+    el.innerHTML = `<b class="live">1</b>`;
     document.body.appendChild(el);
-    expect(el.querySelector("b.static")!.textContent).toBe("1");
+    expect(el.querySelector("b.live")!.textContent).toBe("1");
 
     el.remove();
     s.n = 5;
     await tick();
     document.body.appendChild(el);
-    expect(el.querySelector("b.static")).toBeNull();
     expect(el.querySelector("b.live")!.textContent).toBe("5");
   });
 
@@ -368,7 +362,7 @@ describe("JodsElement static hydrate", () => {
     expect(el.querySelector("b.live")!.textContent).toBe("4");
   });
 
-  it("commits on this.update() after a skipped connect paint", async () => {
+  it("patches in place on this.update() after adopting SSR DOM", async () => {
     const s = store({ count: 5 });
     class Counter extends JodsElement {
       static hydrate = true;
@@ -379,15 +373,16 @@ describe("JodsElement static hydrate", () => {
     const tag = uniqueName("hy-upd");
     define(tag, Counter);
     const el = document.createElement(tag) as Counter;
-    el.innerHTML = `<b class="static">5</b>`;
-    const staticNode = el.querySelector("b.static")!;
+    el.innerHTML = `<b class="live">5</b>`;
+    const staticNode = el.querySelector("b.live")!;
     document.body.appendChild(el);
-    expect(el.querySelector("b.static")).toBe(staticNode);
+    expect(el.querySelector("b.live")).toBe(staticNode);
 
+    s.count = 6;
     el.update();
     await tick();
-    expect(el.querySelector("b.static")).toBeNull();
-    expect(el.querySelector("b.live")!.textContent).toBe("5");
+    expect(el.querySelector("b.live")).toBe(staticNode);
+    expect(staticNode.textContent).toBe("6");
   });
 
   it("commits on a prop or attribute change after a skipped connect paint", async () => {
@@ -403,16 +398,16 @@ describe("JodsElement static hydrate", () => {
     const tag = uniqueName("hy-prop");
     define(tag, Counter);
     const box = document.createElement("div");
-    box.innerHTML = `<${tag} label="x"><b class="static">x:1</b></${tag}>`;
+    box.innerHTML = `<${tag} label="x"><b class="live">x:1</b></${tag}>`;
     const el = box.firstElementChild as Counter;
-    const staticNode = el.querySelector("b.static")!;
+    const staticNode = el.querySelector("b.live")!;
     document.body.appendChild(box);
-    expect(el.querySelector("b.static")).toBe(staticNode);
+    expect(el.querySelector("b.live")).toBe(staticNode);
 
     el.label = "y";
     await tick();
-    expect(el.querySelector("b.static")).toBeNull();
-    expect(el.querySelector("b.live")!.textContent).toBe("y:1");
+    expect(el.querySelector("b.live")).toBe(staticNode);
+    expect(staticNode.textContent).toBe("y:1");
   });
 
   it("leaves default behavior unchanged when static hydrate is unset", async () => {
