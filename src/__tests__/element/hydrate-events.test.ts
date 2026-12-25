@@ -292,6 +292,84 @@ describe("static hydrate event adoption", () => {
     expect(button.getAttribute("aria-expanded")).toBe("true");
   });
 
+  it("binds @click and dynamic attributes to the right nodes when SSR HTML has a foreign comment", async () => {
+    const s = store({ cls: "primary" });
+    let clicks = 0;
+    class Box extends JodsElement {
+      static hydrate = true;
+      render() {
+        return html`<div>
+          <span>Label</span>
+          <button class=${s.cls} @click=${() => clicks++}>Go</button>
+        </div>`;
+      }
+    }
+    const tag = uniqueName("hy-cmt");
+    define(tag, Box);
+    const el = document.createElement(tag);
+    el.innerHTML = `<div><!-- note --><span>Label</span><button class="old">Go</button></div>`;
+    const span = el.querySelector("span")!;
+    const button = el.querySelector("button") as HTMLButtonElement;
+    document.body.appendChild(el);
+
+    expect(el.querySelector("button")).toBe(button);
+    expect(button.getAttribute("class")).toBe("primary");
+    expect(span.getAttribute("class")).toBeNull();
+    button.click();
+    await tick();
+    expect(clicks).toBe(1);
+    span.click();
+    await tick();
+    expect(clicks).toBe(1);
+  });
+
+  it("adopts in place when the static template comment is also in the SSR HTML", async () => {
+    let clicks = 0;
+    class Box extends JodsElement {
+      static hydrate = true;
+      render() {
+        return html`<div><!-- tpl-note --><button @click=${() => clicks++}>Go</button></div>`;
+      }
+    }
+    const tag = uniqueName("hy-keep-cmt");
+    define(tag, Box);
+    const el = document.createElement(tag);
+    el.innerHTML = `<div><!-- tpl-note --><button>Go</button></div>`;
+    const button = el.querySelector("button") as HTMLButtonElement;
+    document.body.appendChild(el);
+
+    expect(el.querySelector("button")).toBe(button);
+    button.click();
+    await tick();
+    expect(clicks).toBe(1);
+    expect(el.querySelector("button")).toBe(button);
+  });
+
+  it("falls back cleanly when a static template comment is missing from SSR HTML", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    let clicks = 0;
+    class Box extends JodsElement {
+      static hydrate = true;
+      render() {
+        return html`<div><!-- tpl-note --><button @click=${() => clicks++}>Go</button></div>`;
+      }
+    }
+    const tag = uniqueName("hy-miss-cmt");
+    define(tag, Box);
+    const el = document.createElement(tag);
+    el.innerHTML = `<div><button>Go</button></div>`;
+    document.body.appendChild(el);
+
+    const button = el.querySelector("button") as HTMLButtonElement;
+    expect(button).toBeTruthy();
+    button.click();
+    await tick();
+    expect(clicks).toBe(1);
+    expect(warn.mock.calls.map((c) => String(c[0])).join("\n")).toMatch(
+      /did not match the template/
+    );
+  });
+
   it("leaves default jods/html unchanged: static hydrate still skips the first paint", async () => {
     const count = store({ n: 0 });
     class Counter extends JodsElement {

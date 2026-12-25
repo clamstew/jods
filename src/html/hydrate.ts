@@ -98,7 +98,8 @@ function adopt(
   // adopt: bind an html result onto existing SSR nodes
   const c = getCompiled(result.strings); // c: compiled template
   const proto = ((c.tpl ||= [])[+svg] ||= parse(c, svg));
-  const next = kids(proto.root, parent, from, stop); // next: node after this instance
+  const found: Node[] = []; // found: elements and comments in template order
+  const next = kids(proto.root, parent, from, stop, found); // next: node after this instance
   if (next === false) return null;
   let begin = from || parent.firstChild; // begin: first root node
   const fm = // fm: first proto node is a start marker
@@ -108,27 +109,6 @@ function adopt(
   const roots: Node[] = [];
   for (let n = begin; n && n !== (from || stop ? next : stop); n = n.nextSibling)
     roots.push(n);
-  const found: Node[] = []; // found: elements and comments in template order
-  const visit = (node: Node): Node => {
-    // visit: collect template nodes, skipping hole contents
-    if (node.nodeType === 1 || node.nodeType === 8) found.push(node);
-    if (node.nodeType === 8) {
-      const m = MARKER.exec((node as Comment).data);
-      if (m && !m[1]) {
-        let n: Node | null = node.nextSibling;
-        while (n && !(n.nodeType === 8 && (n as Comment).data === "/" + (node as Comment).data))
-          n = n.nextSibling;
-        if (n) found.push(n);
-        return n || node;
-      }
-      return node;
-    }
-    if (node.nodeType === 1)
-      for (let d = node.firstChild; d; ) d = visit(d).nextSibling;
-    return node;
-  };
-  const after = roots.length ? roots[roots.length - 1].nextSibling : stop; // after: node past this instance
-  for (let n: Node | null = roots[0] || null; n && n !== after; ) n = visit(n).nextSibling;
   const inst = bind(result, c, proto, found, roots);
   for (const part of inst.parts)
     if (!part.t && !fill(part, result.values[part.i], svg || isSvgContext(part.start?.parentNode)))
@@ -173,9 +153,10 @@ function kids(
   proto: Node,
   live: Node,
   from: Node | null,
-  stop: Node | null
+  stop: Node | null,
+  found: Node[]
 ): Node | null | false {
-  // kids: match proto children to live children
+  // kids: match proto children to live children and collect found nodes
   const pk = proto.childNodes; // pk: proto children
   let ln: Node | null = from || live.firstChild; // ln: live cursor
   for (let i = 0; i < pk.length; i++) {
@@ -213,19 +194,37 @@ function kids(
           }
           if (!ln || ln === stop || !same(ln, bound)) return false;
         } else while (ln && ln !== stop) ln = ln.nextSibling;
-        mark(live, (p as Comment).data, startAt);
-        ln = mark(live, END + m[2], bound ? ln : stop).nextSibling;
+        found.push(mark(live, (p as Comment).data, startAt));
+        const end = mark(live, END + m[2], bound ? ln : stop); // end: hole end marker
+        found.push(end);
+        ln = end.nextSibling;
         i = e;
         continue;
       }
       if (m?.[1]) continue;
+      const want = (p as Comment).data; // want: static template comment
+      while (
+        ln &&
+        ln !== stop &&
+        ((ln.nodeType === 3 && !(ln as Text).data.trim()) ||
+          (ln.nodeType === 8 &&
+            (ln as Comment).data !== want &&
+            !MARKER.test((ln as Comment).data)))
+      )
+        ln = ln.nextSibling;
+      if (!ln || ln === stop || ln.nodeType !== 8 || (ln as Comment).data !== want)
+        return false;
+      found.push(ln);
+      ln = ln.nextSibling;
+      continue;
     }
     if (p.nodeType === 3 && !(p as Text).data.trim()) continue;
     ln = junk(ln, stop);
     if (p.nodeType === 1) {
       if (!ln || ln === stop || ln.nodeType !== 1 || (ln as Element).localName !== (p as Element).localName)
         return false;
-      if (kids(p, ln, (ln as Element).firstChild, null) === false) return false;
+      found.push(ln);
+      if (kids(p, ln, (ln as Element).firstChild, null, found) === false) return false;
       ln = ln.nextSibling;
     } else if (p.nodeType === 3) {
       if (!ln || ln === stop || ln.nodeType !== 3) return false;
@@ -235,8 +234,7 @@ function kids(
         (ln as Text).splitText(want.length);
         ln = ln.nextSibling;
       } else return false;
-    } else if (p.nodeType === 8 && ln?.nodeType === 8 && (ln as Comment).data === (p as Comment).data)
-      ln = ln.nextSibling;
+    }
   }
   if (from || stop) return ln;
   ln = junk(ln, stop);
@@ -249,7 +247,11 @@ function same(live: Node, proto: Node): boolean {
     return live.nodeType === 1 && (live as Element).localName === (proto as Element).localName;
   if (proto.nodeType === 3)
     return live.nodeType === 3 && (live as Text).data.startsWith((proto as Text).data);
-  return proto.nodeType === 8 && live.nodeType === 8;
+  return (
+    proto.nodeType === 8 &&
+    live.nodeType === 8 &&
+    (live as Comment).data === (proto as Comment).data
+  );
 }
 
 function fill(part: PartInst, value: unknown, svg: boolean): boolean {
