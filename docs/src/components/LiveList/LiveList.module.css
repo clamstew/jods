@@ -176,8 +176,8 @@
 }
 
 .list :global(.bar) > button:not(:disabled, [aria-disabled="true"]) {
-  background: var(--remix-btn);
-  color: var(--on-remix-btn);
+  background: var(--yellow);
+  color: var(--on-yellow);
 }
 
 .list :global(.bar) > button:is(:disabled, [aria-disabled="true"]) {

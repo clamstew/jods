@@ -33,8 +33,6 @@ import {
 } from "jods/i18n";
 import { useJods as useJodsReact } from "jods/react";
 import { useJods as useJodsPreact } from "jods/preact";
-import { defineStore as defineRemixStore } from "jods/remix";
-import { defineStore as defineReactRouterStore } from "jods/react-router";
 import { j } from "jods/zod";
 
 type Expect<T extends true> = T;
@@ -48,11 +46,9 @@ const count: number = counter.count;
 const label: string = counter.label;
 const doubled = computed(() => counter.count * 2);
 const doubledValue: number = doubled;
-const stop = onUpdate(counter, (state, prev) => {
-  const next: number = state.count;
-  const before: number | undefined = prev?.count;
+const stop = onUpdate(counter, () => {
+  const next: number = counter.count;
   void next;
-  void before;
 });
 
 const counterHistory = history(counter);
@@ -60,10 +56,6 @@ counterHistory.undo();
 counterHistory.redo();
 const canUndo: boolean = counterHistory.canUndo;
 const canRedo: boolean = counterHistory.canRedo;
-counterHistory.back(); // the old names, until 5.0
-counterHistory.forward();
-const canBack: boolean = counterHistory.canBack;
-const canForward: boolean = counterHistory.canForward;
 const historyIndex: number = counterHistory.getCurrentIndex();
 
 const memory = createMemoryStorage();
@@ -142,8 +134,6 @@ const formatted: string = translator.currency(9.99, "USD");
 
 const reactHook: typeof useJodsReact = useJodsReact;
 const preactHook: typeof useJodsPreact = useJodsPreact;
-const remixFactory: typeof defineRemixStore = defineRemixStore;
-const routerFactory: typeof defineReactRouterStore = defineReactRouterStore;
 const schema = j.object({ count: j.number() });
 
 type _Count = Expect<Equal<typeof count, number>>;
@@ -166,8 +156,6 @@ void elementCtor;
 void elementDefine;
 void reactHook;
 void preactHook;
-void remixFactory;
-void routerFactory;
 void schema;
 void batching;
 void greeting;

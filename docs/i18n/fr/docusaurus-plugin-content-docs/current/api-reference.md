@@ -15,7 +15,6 @@ Toutes les fonctions de jods, par import. C'est votre première fois ? Commencez
 | `jods/react`, `jods/preact` | [Hooks](#framework-integration) |
 | `jods/sync`, `jods/stream` | [Partager](#sync), et [des événements vers un store](#stream) |
 | `jods/i18n`, `jods/zod` | [Traductions](#i18n), et [schémas](#zod) |
-| `jods/react-router`, `jods/remix` | [Loaders et formulaires](#remix) |
 
 ## 🧰 Fonctions principales
 
@@ -35,11 +34,10 @@ counter.note = "On peut ajouter des clés plus tard";
 
 **Les dates, les `Map`, les `Set` et les instances de classes** peuvent être dans un store, mais un changement à l'intérieur ne met pas la page à jour. Mettez-en un nouveau : `s.tags = new Set([...s.tags, "red"])`. Les listes et les objets simples n'ont pas besoin de cela, et [s'enregistrent mieux](/state-persistence#what-is-saved).
 
-Le store a aussi trois méthodes :
+Le store a aussi deux méthodes :
 
 | Méthode | Ce qu'elle fait |
 | --- | --- |
-| `setState(part)` | Écrit plusieurs clés. Ignore les clés `computed()`. Retourne `{ changedKeys, prevState, currentState }`, ou `null` si rien n'a changé |
 | `subscribe(fn, { skipInitialCall? })` | Comme [`onUpdate`](#onupdate). Avec `skipInitialCall: true`, `fn` ne s'exécute pas au début |
 | `getState()` | L'objet d'état lui-même, avec les clés `computed()` sous forme de fonctions. Le plus souvent, il vous faut [`json(store)`](#-jsonstore) |
 
@@ -62,30 +60,29 @@ user.first = "Ash";
 json(user).meta === before.meta; // true: les parties inchangées sont le même objet
 ```
 
-Ne modifiez pas ce qu'il retourne, car les copies suivantes en partagent des parties. Dans `render()`, lisez le store lui-même, sinon le composant manque les changements suivants.
+Ne modifiez pas ce qu'il retourne, car les copies suivantes en partagent des parties. Dans `render()`, lisez les clés que vous affichez : avec `json(store)`, le composant se rend après chaque changement du store.
 
 ### 👂 `onUpdate(store, callback)` {#onupdate}
 
 Exécute `callback` maintenant, puis après chaque changement de quelque chose qu'il a lu. Retourne une fonction qui l'arrête.
 
 ```js
-import { diff, onUpdate, store } from "jods";
+import { onUpdate, store } from "jods";
 
 const counter = store({ count: 0, theme: "light" });
 
 // Lit le store : s'exécute quand count change
 const stop = onUpdate(counter, () => console.log(counter.count));
 
-// Ne lit que ses arguments : s'exécute après chaque changement
-onUpdate(counter, (now, before) => console.log(diff(before, now)));
+// Ne lit rien dans le store : s'exécute après chaque changement
+onUpdate(counter, () => console.log("changed"));
 
 counter.count = 1;
 stop();
 ```
 
-- **La première fois,** il reçoit deux fois le même état : `diff()` y vaut donc `undefined`.
-- **Les arguments sont de simples copies.** jods ne peut pas voir ce que vous y lisez. [En savoir plus](/fine-grained-reactivity#read-the-store).
-- **Les clés `computed()`** des arguments ne sont calculées qu'au premier niveau. Un callback n'est prévenu d'une valeur calculée qui utilise un autre store que s'il lit cette valeur dans le store.
+- **Le callback ne reçoit pas d'arguments.** Lisez dans le store. S'il ne lit rien, il s'exécute après chaque changement.
+- **Pour voir ce qui a changé,** gardez le dernier `json()`, comme dans [cet exemple](/examples#-basic-usage).
 - **Une erreur dans un callback** n'arrête pas les autres. Elle est levée ensuite, à la ligne qui a fait le changement.
 
 ### 🧮 `computed(fn)`
@@ -444,7 +441,8 @@ Seulement pour un DOM fait à la main. Avec `html`, utilisez `key=${item.id}`.
 | `define("my-app", () => ...)` | Une classe : `class MyApp extends JodsElement` |
 | `${total}` dans un template, qui affiche le code de la fonction | `${total()}` |
 | Un bouton dans un formulaire sans `@submit` qui a rechargé la page | `type="button"`, ou `@submit` |
-| `json()` avec une ancienne valeur, parce qu'un objet est sous deux clés (à partir de la 4.7) | Gardez son identifiant : `list.selectedId = row.id` |
+| `onUpdate(s, state => ...)`, une fonction avec des arguments (à partir de la 5.0) | Lisez dans le store : `onUpdate(s, () => s.count)` |
+| Un abonné qui change ce qu'il lit, à chaque exécution (à partir de la 5.0) | Ne l'écrivez que s'il doit changer |
 
 Les versions publiées ne contiennent rien de tout cela. Vite (`vite dev`) et webpack (`mode: "development"`) chargent les conseils d'eux-mêmes. Avec Node, lancez `node -C development app.js`. Sans bundler, importez `dist/index.dev.js` et `dist/element.dev.js`.
 
@@ -466,11 +464,7 @@ function Counter() {
 }
 ```
 
-`usePersist(storage, store, options?)` lance le [`persist()`](#persist-full) complet après le premier rendu et retourne `{ isLoading, error, clear }`. Voir [React et Preact](/state-persistence#framework-integration), et [plus sur les deux hooks](/guides/framework-integrations).
-
-### 🧭 React Router et Remix (`jods/react-router`, `jods/remix`) {#remix}
-
-`defineStore()` place un loader, des gestionnaires de formulaires et un schéma à côté d'un store, et `useJods()` donne à une route son état et ses formulaires. Voir [React Router](/react-router) et [ses fonctions](/react-router/api-reference), ou [Remix](/remix) et [ses fonctions](/remix/api-reference).
+`usePersist(storage, store, options?)` lance le [`persist()`](#persist-full) complet après le premier rendu et retourne `{ isLoading, error, clear }`. Voir [React et Preact](/state-persistence#framework-integration), et [plus sur les deux hooks](/guides/framework-integrations). Dans [React Router et Remix](/guides/remix-react-router), vous utilisez les deux mêmes.
 
 ## 📡 Données de l'extérieur
 

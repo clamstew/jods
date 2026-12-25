@@ -3,8 +3,6 @@ import { existsSync } from "node:fs";
 import { expect, it } from "vitest";
 import { z } from "zod";
 import { computed, store } from "../../index";
-import * as reactRouter from "../../frameworks/react-router";
-import * as remix from "../../frameworks/remix";
 import { j, jod } from "../../zod";
 
 it("j and jod are Zod's z", () => {
@@ -19,11 +17,6 @@ it("carries Zod's types", () => {
   // @ts-expect-error id is a string
   const wrong: j.infer<typeof Todo> = { id: 1, done: true };
   expect(() => Todo.parse(wrong)).toThrow();
-});
-
-it("the framework entries do not need Zod", () => {
-  expect(remix).not.toHaveProperty("j");
-  expect(reactRouter).not.toHaveProperty("j");
 });
 
 // The old wrapper worked in CommonJS and in tests, but validated nothing in an ES module.

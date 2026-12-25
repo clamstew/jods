@@ -11,10 +11,10 @@ const user = store({
 let updateCount = 0;
 
 // Subscribe to changes - onUpdate fires ONCE for EACH property change
-onUpdate(user, (newState) => {
+onUpdate(user, () => {
   updateCount++;
   console.log(`Update #${updateCount} triggered`);
-  console.log("Current state:", json(newState));
+  console.log("Current state:", json(user));
   console.log("----------------------------");
 });
 

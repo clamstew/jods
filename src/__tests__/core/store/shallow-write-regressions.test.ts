@@ -2,9 +2,11 @@ import { describe, it, expect, vi } from "vitest";
 import { store } from "../../../core/store";
 import { computed } from "../../../computed";
 import { json } from "../../../json";
+import { assign } from "../../../core/store/engine";
+import { follow } from "../../helpers/follow";
 
 /**
- * Regressions for #88 follow-ups: pb / notify correctness and setState
+ * Regressions for #88 follow-ups: pb / notify correctness and assign
  * semantics matching main (0617af7).
  */
 describe("shallow-write regressions (#88 follow-up)", () => {
@@ -12,7 +14,7 @@ describe("shallow-write regressions (#88 follow-up)", () => {
     it("keeps subscriber snapshots in sync after top-level array mutators", () => {
       const s = store({ items: [1], count: 0 });
       const seen: Array<{ items: number[]; count: number }> = [];
-      s.subscribe((state) => {
+      follow(s, (state) => {
         seen.push({
           items: [...(state.items as number[])],
           count: state.count as number,
@@ -36,7 +38,7 @@ describe("shallow-write regressions (#88 follow-up)", () => {
       s.count = 1;
 
       const sub = vi.fn();
-      s.subscribe(sub);
+      follow(s, sub);
       expect(sub.mock.calls[0][0].items).toEqual([1, 2, 3]);
       expect(s.getState().items).toEqual([1, 2, 3]);
     });
@@ -47,7 +49,7 @@ describe("shallow-write regressions (#88 follow-up)", () => {
         count: 0,
       });
       const seen: Array<{ obj: Record<string, number>; count: number }> = [];
-      s.subscribe((state) => {
+      follow(s, (state) => {
         seen.push({
           obj: { ...(state.obj as Record<string, number>) },
           count: state.count as number,
@@ -70,7 +72,7 @@ describe("shallow-write regressions (#88 follow-up)", () => {
       const s = store({ a: 0, b: 0 });
       const snaps: Array<{ a: number; b: number }> = [];
 
-      s.subscribe((state) => {
+      follow(s, (state) => {
         snaps.push({ a: state.a as number, b: state.b as number });
         if (state.a === 1 && state.b === 0) {
           s.b = 5;
@@ -93,7 +95,7 @@ describe("shallow-write regressions (#88 follow-up)", () => {
     it("still advances pb and clears the shared snapshot slot", () => {
       const s = store({ a: 0, b: 0 });
       let throws = true;
-      s.subscribe((state) => {
+      follow(s, (state) => {
         if (throws && state.a === 1) {
           throws = false;
           throw new Error("boom");
@@ -108,7 +110,7 @@ describe("shallow-write regressions (#88 follow-up)", () => {
         st: { a: number; b: number };
         prev: { a: number; b: number };
       }> = [];
-      s.subscribe((st, prev) => {
+      follow(s, (st, prev) => {
         snaps.push({
           st: { a: st.a as number, b: st.b as number },
           prev: {
@@ -131,7 +133,7 @@ describe("shallow-write regressions (#88 follow-up)", () => {
       const s = store({ a: 0, b: 0 });
       const snaps: Array<{ a: number; b: number }> = [];
 
-      s.subscribe((state) => {
+      follow(s, (state) => {
         // Snapshot before mutating — next wave must not see prior mutations.
         snaps.push({ a: state.a as number, b: state.b as number });
         if ((state.a as number) >= 1) {
@@ -152,8 +154,8 @@ describe("shallow-write regressions (#88 follow-up)", () => {
     });
   });
 
-  describe("setState public API", () => {
-    it("does not notify on no-op setState({}) or unchanged values", () => {
+  describe("assign public API", () => {
+    it("does not notify on an empty assign() or unchanged values", () => {
       const s = store({ count: 0, name: "a" });
       let fires = 0;
       s.subscribe(() => {
@@ -161,10 +163,10 @@ describe("shallow-write regressions (#88 follow-up)", () => {
       });
       fires = 0;
 
-      expect(s.setState({})).toBeNull();
+      assign(s, {});
       expect(fires).toBe(0);
 
-      expect(s.setState({ count: 0 })).toBeNull();
+      assign(s, { count: 0 });
       expect(fires).toBe(0);
     });
 
@@ -177,7 +179,7 @@ describe("shallow-write regressions (#88 follow-up)", () => {
       });
       fires = 0;
 
-      s.setState({ a: 99 });
+      assign(s, { a: 99 });
       expect(fires).toBe(0);
       expect(s.getState()).toEqual({ a: 99, b: 2 });
 
@@ -185,13 +187,13 @@ describe("shallow-write regressions (#88 follow-up)", () => {
       expect(fires).toBeGreaterThan(0);
     });
 
-    it("ignores read-only computed keys (including setState(json(s)))", () => {
+    it("ignores read-only computed keys (including assign(json(s)))", () => {
       const s = store<{ count: number; double?: number }>({ count: 1 });
       s.double = computed(function (this: { count: number }) {
         return this.count * 2;
       }) as any;
 
-      expect(() => s.setState(json(s))).not.toThrow();
+      expect(() => assign(s, json(s))).not.toThrow();
       expect(s.double).toBe(2);
 
       s.count = 5;
@@ -206,7 +208,7 @@ describe("shallow-write regressions (#88 follow-up)", () => {
       patch.own = 2;
 
       const s = store({ own: 0, count: 0 });
-      s.setState(patch);
+      assign(s, patch);
 
       const state = s.getState();
       expect(state.own).toBe(2);
@@ -215,20 +217,6 @@ describe("shallow-write regressions (#88 follow-up)", () => {
         false
       );
       expect((s as any).inherited).toBeUndefined();
-    });
-
-    it("notifies global subscribers once when a key changes", () => {
-      const s = store({ count: 0, name: "a" });
-      const sub = vi.fn();
-      s.subscribe(sub);
-      sub.mockClear();
-
-      const result = s.setState({ count: 5 });
-      expect(result).not.toBeNull();
-      expect(result!.changedKeys).toEqual(new Set(["count"]));
-      expect(sub).toHaveBeenCalled();
-      expect(sub.mock.calls[0][0]).toMatchObject({ count: 5, name: "a" });
-      expect(sub.mock.calls[0][1]).toMatchObject({ count: 0, name: "a" });
     });
   });
 });

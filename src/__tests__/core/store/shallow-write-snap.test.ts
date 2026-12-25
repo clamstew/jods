@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import { store } from "../../../core/store";
 import { computed } from "../../../computed";
 import { json } from "../../../json";
+import { follow } from "../../helpers/follow";
 
 /**
  * Regression tests for #88: shallow writes must not require eager getState
@@ -12,7 +13,7 @@ describe("shallow write snapshots (#88)", () => {
     const s = store({ count: 0, name: "a" });
     const seen: Array<{ state: unknown; prev: unknown }> = [];
 
-    s.subscribe((state, prev) => {
+    follow(s, (state, prev) => {
       seen.push({
         state: { ...state },
         prev: { ...prev },
@@ -35,7 +36,7 @@ describe("shallow write snapshots (#88)", () => {
     const s = store({ count: 0, label: "x" });
     let heldPrev: { count: number; label: string } | undefined;
 
-    s.subscribe((state, prev) => {
+    follow(s, (state, prev) => {
       if (heldPrev === undefined && state.count === 1) {
         heldPrev = prev as { count: number; label: string };
       }
@@ -56,7 +57,7 @@ describe("shallow write snapshots (#88)", () => {
     s.name = "z";
 
     const sub = vi.fn();
-    s.subscribe(sub);
+    follow(s, sub);
 
     // Initial subscribe call: previous should reflect writes that happened
     // with nobody listening (pb kept up to date via COW).
@@ -73,7 +74,7 @@ describe("shallow write snapshots (#88)", () => {
         void state.count;
       }
     );
-    s.subscribe(sub);
+    follow(s, sub);
     sub.mockClear();
 
     s.count = 1;
@@ -104,7 +105,7 @@ describe("shallow write snapshots (#88)", () => {
       return this.count * 2;
     }) as any;
     const sub = vi.fn();
-    s.subscribe(sub);
+    follow(s, sub);
     sub.mockClear();
 
     s.count = 3;

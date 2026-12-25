@@ -11,6 +11,7 @@ import * as React from "react";
 import { useJods } from "../../../frameworks/react/useJods";
 import { store, StoreState, Store } from "../../../core/store";
 import { sync, SyncSocket } from "../../../sync";
+import { assign } from "../../../core/store/engine";
 
 // Define the type for message event listeners
 type MessageEventListener = (event: { data: string }) => void;
@@ -234,7 +235,7 @@ describe("React integration with sync", () => {
       };
 
       // Create a completely new reference to force a change detection
-      todoStore.setState({
+      assign(todoStore, {
         ...todoStore.getState(),
         todos: [...todoStore.todos, newTodo],
       });

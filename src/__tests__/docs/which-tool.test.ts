@@ -90,12 +90,12 @@ describe("undo and save", () => {
 
 describe("json(store)", () => {
   // If this starts to fail, the warning in the guide can go.
-  it("goes stale in render()", async () => {
+  it("is followed in render(), from 5.0 on", async () => {
     const s = store({ list: [{ n: 1 }] });
     const { el } = mount(() => html`${json(s).list[0].n}`);
     s.list[0].n = 2;
     await tick();
-    expect(el.textContent).toBe("1");
+    expect(el.textContent).toBe("2");
   });
   it("is fine inside computed()", async () => {
     const s = store({ list: [{ n: 1 }], total: 0 as any });

@@ -120,11 +120,6 @@ The `json()` method ✨🔥🚀 makes it easy to serialize your state.
 - Use ⚛️ for React-specific features
 - Use 🪝 for React hooks
 
-### Remix Documentation
-
-- Use 💿 for Remix-specific features
-- Use 🔄 for Remix data flow concepts
-
 ---
 
 These guidelines help maintain a consistent, accessible, and professional documentation style while still keeping the friendly, approachable tone that makes JODS documentation engaging.

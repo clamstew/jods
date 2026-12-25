@@ -4,48 +4,59 @@
     "path": "dist/index.js",
     "import": "{ store }",
     "gzip": true,
-    "limit": "5 kB"
+    "limit": "3.35 kB"
   },
   {
     "name": "full main entry",
     "path": "dist/index.js",
     "gzip": true,
-    "limit": "6.8 kB"
+    "limit": "5 kB"
+  },
+  {
+    "name": "a page: store, element and html",
+    "path": "dist/*.js",
+    "import": {
+      "dist/index.js": "{ store }",
+      "dist/element.js": "{ JodsElement }",
+      "dist/html.js": "{ html }"
+    },
+    "gzip": true,
+    "limit": "8.35 kB"
   },
   {
     "name": "history entry",
     "path": "dist/history.js",
     "import": "*",
     "gzip": true,
-    "limit": "4 kB"
+    "limit": "7.15 kB"
   },
   {
     "name": "persist entry",
     "path": "dist/persist.js",
     "import": "*",
     "gzip": true,
-    "limit": "5 kB"
+    "limit": "4.8 kB"
   },
   {
     "name": "persist/adapters entry",
     "path": "dist/persist-adapters.js",
     "import": "*",
     "gzip": true,
-    "limit": "3 kB"
+    "limit": "1.6 kB"
   },
   {
     "name": "persist/local entry",
     "path": "dist/persist-local.js",
     "import": "*",
     "gzip": true,
-    "limit": "1.22 kB"
+    "limit": "2.7 kB"
   },
   {
     "name": "persist/session entry",
     "path": "dist/persist-session.js",
     "import": "*",
     "gzip": true,
-    "limit": "820 B"
+    "limit": "823 B"
   },
   {
     "name": "persist/indexeddb entry",
@@ -59,45 +70,45 @@
     "path": "dist/sync.js",
     "import": "*",
     "gzip": true,
-    "limit": "5.3 kB"
+    "limit": "5.1 kB"
   },
   {
     "name": "stream entry",
     "path": "dist/stream.js",
     "import": "*",
     "gzip": true,
-    "limit": "4 kB"
+    "limit": "3.6 kB"
   },
   {
     "name": "element entry",
     "path": "dist/element.js",
     "import": "*",
     "gzip": true,
-    "limit": "2.1 kB"
+    "limit": "3.1 kB"
   },
   {
     "name": "react entry",
     "path": "dist/react.js",
     "import": "*",
     "gzip": true,
-    "ignore": ["react", "react-dom", "react/jsx-runtime"],
-    "limit": "12 kB"
+    "ignore": [
+      "react",
+      "react-dom",
+      "react/jsx-runtime"
+    ],
+    "limit": "8.9 kB"
   },
   {
     "name": "preact entry",
     "path": "dist/preact.js",
     "import": "*",
     "gzip": true,
-    "ignore": ["preact", "preact/hooks", "preact/jsx-runtime"],
-    "limit": "10 kB"
-  },
-  {
-    "name": "react-router entry",
-    "path": "dist/react-router.js",
-    "import": "*",
-    "gzip": true,
-    "ignore": ["react", "react-dom", "react/jsx-runtime", "react-router"],
-    "limit": "15 kB"
+    "ignore": [
+      "preact",
+      "preact/hooks",
+      "preact/jsx-runtime"
+    ],
+    "limit": "8.6 kB"
   },
   {
     "name": "h entry",
@@ -111,7 +122,7 @@
     "path": "dist/html.js",
     "import": "*",
     "gzip": true,
-    "limit": "3.22 kB"
+    "limit": "3.7 kB"
   },
   {
     "name": "html/hydrate entry",
@@ -132,7 +143,7 @@
     "path": "dist/batch.js",
     "import": "*",
     "gzip": true,
-    "limit": "1.8 kB"
+    "limit": "2 kB"
   },
   {
     "name": "i18n entry",

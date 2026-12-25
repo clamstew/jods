@@ -1,8 +1,7 @@
 import { json } from "../json";
 import { onUpdate } from "../life-cycle/on-update";
 import { isComputed } from "../core/computed-value";
-import { STORE_CTX } from "../core/store/store-meta";
-import { getRawValue, isPlainObject } from "../core/store/traps/helpers";
+import { bare as getRawValue, untracked } from "../core/store/engine";
 import type { Store } from "../core/store";
 import type {
   PersistStorage,
@@ -12,6 +11,12 @@ import type {
   PersistMeta,
 } from "./types";
 import { applySecurityFiltering } from "./security";
+
+const isPlainObject = (value: unknown): value is Record<string, any> => {
+  if (!value || typeof value !== "object") return false;
+  const p = Object.getPrototypeOf(value); // p: prototype
+  return p === Object.prototype || p === null;
+};
 
 /**
  * Symbol used to track which stores are being persisted.
@@ -42,8 +47,6 @@ function isUnsafePersistKey(key: string): boolean {
 }
 
 function isComputedKey(target: any, key: string): boolean {
-  const ctx = target?.[STORE_CTX]; // ctx: store subscription context
-  if (ctx) return !!ctx.ck?.has?.(key); // ck: definedComputedKeys
   return isComputed(getRawValue(target)?.[key]);
 }
 
@@ -64,26 +67,12 @@ function hasComputedInRaw(
   return found;
 }
 
-function storeHasComputed(store: Store<any>): boolean {
-  const ctx = (store as any)[STORE_CTX]; // ctx: store subscription context
-  if (ctx?.ck?.size) return true; // ck: definedComputedKeys
-  if (ctx?.signals) {
-    for (const signal of ctx.signals.values()) {
-      if (hasComputedInRaw(signal[0]())) return true;
-    }
-    return false;
-  }
-  return hasComputedInRaw(store.getState());
-}
+const storeHasComputed = (store: Store<any>): boolean => hasComputedInRaw(store);
 
-function liveHasComputed(
+const liveHasComputed = (
   live: any,
   memo: WeakMap<object, boolean> // memo: cached subtree computed flags
-): boolean {
-  return live?.[STORE_CTX] // STORE_CTX: store subscription context
-    ? storeHasComputed(live)
-    : hasComputedInRaw(live, undefined, memo);
-}
+): boolean => hasComputedInRaw(live, undefined, memo);
 
 export function clonePersistedValue(value: any): any {
   if (typeof structuredClone !== "function") return value;
@@ -94,36 +83,20 @@ export function clonePersistedValue(value: any): any {
   }
 }
 
-function omitComputedFromSnapshot(snapshot: any, raw: any): any {
-  if (Array.isArray(snapshot)) {
-    return snapshot.map((item, index) =>
-      omitComputedFromSnapshot(item, raw?.[index])
-    );
-  }
-  if (!isPlainObject(snapshot)) return snapshot;
-
-  const result: Record<string, any> = {};
-  const rawObj = getRawValue(raw);
-  for (const key of Object.keys(snapshot)) {
-    if (isUnsafePersistKey(key)) continue;
-    if (isComputed(rawObj?.[key])) continue;
-    result[key] = omitComputedFromSnapshot(snapshot[key], rawObj?.[key]);
-  }
-  return result;
+/** The data of `v` without computed values. They are not even read: one that throws must not stop a save. */
+function withoutComputed(v: any, seen = new Map<any, any>()): any {
+  const raw = getRawValue(v);
+  if (!Array.isArray(raw) && !isPlainObject(raw)) return v;
+  if (seen.has(raw)) return seen.get(raw);
+  const out: any = Array.isArray(raw) ? [] : {};
+  seen.set(raw, out);
+  for (const key of Object.keys(raw))
+    if (!isUnsafePersistKey(key) && !isComputedKey(raw, key)) out[key] = withoutComputed(v[key], seen);
+  return out;
 }
 
-function snapshotStoreState(store: Store<any>): any {
-  const snap = json(store);
-  if (!storeHasComputed(store)) return snap;
-  const ctx = (store as any)[STORE_CTX]; // ctx: store subscription context
-  if (!ctx?.signals) return omitComputedFromSnapshot(snap, store.getState());
-
-  const raw: Record<string, any> = {};
-  for (const [key, signal] of ctx.signals) {
-    if (!(signal[0] as any).__del) raw[key] = signal[0](); // __del: deleted tombstone
-  }
-  return omitComputedFromSnapshot(snap, raw);
-}
+const snapshotStoreState = (store: Store<any>): any =>
+  json(storeHasComputed(store) ? withoutComputed(store) : store);
 
 /** Run `fn` for every item, then throw the first error, if any. */
 function each<T>(list: T[], fn: (item: T, i: number) => void): void {
@@ -232,7 +205,8 @@ export function setupSubscriptions<T>(
 ): (() => void)[] {
   return stores.map((store) =>
     onUpdate(store, () => {
-      save(getCombinedState(stores) as VersionedState<T>);
+      // It notes nothing, so it hears of every change in its own store
+      save(untracked(() => getCombinedState(stores)) as VersionedState<T>);
     })
   );
 }
@@ -248,8 +222,11 @@ export function same(a: any, b: any): boolean {
   );
 }
 
-/** The stores' own values, not copies. */
-const liveState = (stores: Store<any>[]) => Object.assign({}, ...stores);
+/** The stores' own values, not copies. Without computed values: one that throws must not stop a load. */
+const liveState = (stores: Store<any>[]): any =>
+  Object.fromEntries(
+    stores.flatMap((s: any) => Object.keys(s).flatMap((key) => (isComputedKey(s, key) ? [] : [[key, s[key]]])))
+  );
 
 /** Every list in the stores, to tell later whether it is still the same one. */
 export function findLists(stores: Store<any>[]): WeakSet<object> {

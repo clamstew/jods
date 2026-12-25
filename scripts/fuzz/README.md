@@ -18,10 +18,15 @@ A difference is not always a bug: it can be the new build fixing one. The defaul
 
 ## What it covers
 
-Stores, nested objects and arrays, `setState`, `batch`, `computed`, subscribers of every style, `history` (with its new and old names mixed: `undo` and `back`, `redo` and `forward`), and when `JodsElement` renders and subscribes, with a stub DOM.
+Stores, nested objects and arrays, `Object.assign`, `batch`, `computed`, subscribers, `history` (with its new and old names mixed: `undo` and `back`, `redo` and `forward`), and when `JodsElement` renders and subscribes, with a stub DOM.
 
 It does not cover what `JodsElement` puts in the DOM, `persist`, `sync`, `stream`, the framework bindings, `h`, `html`, `list`, or real timers.
 
 `--dev` is for the hints in `src/index.dev.ts` and `src/element/hints.ts`: a development build may say more in the console, and do nothing else differently. It builds `dist` again.
 
 `node scripts/fuzz/fuzz.mjs dist --oracle` looks for missed notifications and stale values in a single build. Check what it reports by hand before filing it.
+
+Two smaller ones take a folder that has a `dist`, such as `.` or an unpacked version from npm:
+
+- `node scripts/fuzz/json.mjs . 60`: `json()`, and what those who read it hear, against a slow and simple copy. It prints `{}` when nothing is wrong
+- `node scripts/fuzz/undo.mjs .`: `undo()`, `redo()` and `clear()`, also in subscribers. It prints one line for each program. Run it for two versions and compare with `diff`

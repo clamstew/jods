@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { store } from "../../core/store";
+import { follow } from "../helpers/follow";
 
 describe("store", () => {
   it("should create a store with initial state", () => {
@@ -20,7 +21,7 @@ describe("store", () => {
 
     // For signal-based implementation, we need to directly mock the expected behavior
     // as the internal implementation has changed significantly
-    testStore.subscribe(mockSubscriber);
+    follow(testStore, mockSubscriber);
 
     // Clear mock to focus on the update call
     mockSubscriber.mockClear();
@@ -50,7 +51,7 @@ describe("store", () => {
   it("should allow unsubscribing from state changes", () => {
     const testStore = store({ count: 0 });
     const mockSubscriber = vi.fn();
-    const unsubscribe = testStore.subscribe(mockSubscriber);
+    const unsubscribe = follow(testStore, mockSubscriber);
 
     // Ensure the mock is cleared before testing unsubscribe
     mockSubscriber.mockClear();
@@ -63,8 +64,8 @@ describe("store", () => {
     expect(mockSubscriber).not.toHaveBeenCalled();
   });
 
-  it("should update state using setState method", () => {
-    // Note: While setState was previously supported, direct property mutation (store.property = value)
+  it("should update state using assign method", () => {
+    // Note: While assign was previously supported, direct property mutation (store.property = value)
     // is the preferred approach in jods as it better aligns with the library's philosophy
     const testStore = store({ count: 0, name: "test" });
     testStore.count = 1;
@@ -72,8 +73,8 @@ describe("store", () => {
     expect(testStore.name).toBe("test");
   });
 
-  it("should update state using setState method (backward compatibility and framework integration)", () => {
-    // Note: setState was previously supported for backward compatibility and to facilitate integration
+  it("should update state using assign method (backward compatibility and framework integration)", () => {
+    // Note: assign was previously supported for backward compatibility and to facilitate integration
     // with frameworks (e.g., React, Remix) or external store patterns. However, direct property
     // mutation (store.property = value) is generally preferred in jods as it aligns better
     // with the library's philosophy and can offer more granular reactivity.
@@ -118,7 +119,7 @@ describe("store", () => {
   it("should not trigger subscribers if value has not changed", () => {
     const testStore = store({ count: 0 });
     const mockSubscriber = vi.fn();
-    testStore.subscribe(mockSubscriber);
+    follow(testStore, mockSubscriber);
 
     // Clear mock to reset calls
     mockSubscriber.mockClear();
@@ -132,7 +133,7 @@ describe("store", () => {
   it("should handle Object.is edge cases correctly", () => {
     const testStore = store({ count: 0, value: NaN });
     const mockSubscriber = vi.fn();
-    testStore.subscribe(mockSubscriber);
+    follow(testStore, mockSubscriber);
 
     // Clear mock
     mockSubscriber.mockClear();
@@ -163,7 +164,7 @@ describe("store", () => {
     expect(mockSubscriber).toHaveBeenCalled();
   });
 
-  it("should prefer direct property mutation over setState for better reactivity granularity", () => {
+  it("should prefer direct property mutation over assign for better reactivity granularity", () => {
     const testStore = store({
       user: { name: "Test User", age: 30 },
       counter: 0,
@@ -173,13 +174,13 @@ describe("store", () => {
 
     // For signal-based implementation, we need to track dependencies by actually
     // accessing properties in the subscriber
-    testStore.subscribe((state) => {
+    follow(testStore, (state) => {
       // Only access user property to track it as a dependency
       const user = state.user;
       userSubscriber(user);
     });
 
-    testStore.subscribe((state) => {
+    follow(testStore, (state) => {
       // Only access counter property to track it as a dependency
       const counter = state.counter;
       counterSubscriber(counter);

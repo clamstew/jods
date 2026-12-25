@@ -1,6 +1,5 @@
 /**
- * Shared access to React for the `jods/react`, `jods/remix` and
- * `jods/react-router` entries.
+ * Shared access to React for the `jods/react` entry.
  *
  * React is a static import (left external by the build). A runtime
  * `require("react")` breaks in ESM: Vite 5-7 leave it in production bundles
@@ -67,14 +66,6 @@ export function getUseMemo(): UseMemoHook {
  */
 export function getUseRef(): UseRefHook {
   return getReact().useRef;
-}
-
-/**
- * Gets React's createElement function
- * @returns The createElement function
- */
-export function getCreateElement() {
-  return getReact().createElement;
 }
 
 /**

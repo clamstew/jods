@@ -7,8 +7,9 @@ import {
   commitBatch,
   isBatchActive,
 } from "../../batch";
-import { resetBatchState } from "../../core/batch-hook";
+import { resetBatchState } from "../../test/engineTestUtils";
 import { stream } from "../../stream";
+import { follow } from "../helpers/follow";
 
 describe("jods/batch", () => {
   beforeEach(() => {
@@ -87,7 +88,7 @@ describe("jods/batch", () => {
     const a = store({ a: 0 });
     const b = store({ b: 0 });
     const seenB: number[] = [];
-    b.subscribe((state) => seenB.push(state.b));
+    follow(b, (state) => seenB.push(state.b));
     seenB.length = 0;
 
     batch(a, () => {
@@ -181,5 +182,18 @@ describe("jods/batch", () => {
     expect(() => beginBatch(value as any)).toThrow(
       /batch expects a jods store root/
     );
+  });
+
+  it("commitBatch() inside of batch() ends that batch, and subscribers still hear of the write", () => {
+    const s = store({ n: 0 });
+    const seen: number[] = [];
+    s.subscribe(() => void seen.push(s.n));
+    beginBatch(s);
+    batch(s, () => {
+      s.n = 1;
+      commitBatch();
+    });
+    expect(isBatchActive()).toBe(false);
+    expect(seen).toEqual([0, 1]);
   });
 });

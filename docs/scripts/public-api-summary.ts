@@ -17,8 +17,6 @@ const ENTRY_FILES: Record<string, string> = {
   ".": "index.ts",
   "./react": "react-integration.ts",
   "./preact": "preact-integration.ts",
-  "./remix": "remix-integration.ts",
-  "./react-router": "react-router-integration.ts",
   "./zod": "zod.ts",
   "./history": "history/index.ts",
   "./persist": "persist/index.ts",

@@ -1,8 +1,10 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { computed, json, store } from "../../../index";
 import { batch, beginBatch, commitBatch } from "../../../batch";
-import { resetBatchState } from "../../../core/batch-hook";
+import { resetBatchState } from "../../../test/engineTestUtils";
 import { history } from "../../../history";
+import { assign } from "../../../core/store/engine";
+import { follow } from "../../helpers/follow";
 
 // #291. The rule: every subscriber runs for every write, and the first error
 // is thrown after that.
@@ -20,8 +22,8 @@ describe("a subscriber that throws", () => {
     ["index", (s) => (s.l[0] = 1)],
     ["delete", (s) => delete s.n],
     ["new key", (s) => (s.w = 1)],
-    ["setState", (s) => s.setState({ n: 2, w: 1 })],
-    ["setState with a computed", (s) => s.setState({ w: computed(() => 1) })],
+    ["assign", (s) => assign(s, { n: 2, w: 1 })],
+    ["assign with a computed", (s) => assign(s, { w: computed(() => 1) })],
     ["computed setter", (s) => (s.set = 5)],
     ["batch", (s) => batch(s as any, () => void ((s.n = 2), s.l.push(1)))],
     [
@@ -70,7 +72,7 @@ describe("a subscriber that throws", () => {
         const c = computed(() => all(s));
         const watch = () => {
           s.subscribe(() => (seen.own = all(s)));
-          s.subscribe((state: Bag) => (seen.snapshot = state.n));
+          follow(s, (state: Bag) => (seen.snapshot = state.n));
           s.subscribe(() => (seen.computed = c()));
           bag({ z: 0 }).subscribe(() => (seen.foreign = all(s)));
           bag({ z: 0 }).subscribe(() => (seen.foreignComputed = c()));
@@ -132,19 +134,18 @@ describe("history", () => {
   });
 });
 
-describe("setState with a computed", () => {
-  it("reports the key and tells subscribers", () => {
+describe("assign() with a computed", () => {
+  it("tells subscribers", () => {
     const s = bag({ n: 2 });
     let own = 0;
     let snapshot: Bag = {};
     let foreign: unknown;
     s.subscribe(() => (own++, void s.twice));
-    s.subscribe((state: Bag) => (snapshot = state));
+    follow(s, (state: Bag) => (snapshot = state));
     bag({ z: 0 }).subscribe(() => (foreign = s.twice));
-    const result = s.setState({ twice: computed(() => s.n * 2), x: 1 });
-    expect([...result.changedKeys].sort()).toEqual(["twice", "x"]);
+    assign(s, { twice: computed(() => s.n * 2), x: 1 });
     expect([own, snapshot.twice, foreign]).toEqual([2, 4, 4]);
-    s.setState({ twice: computed(() => s.n * 3) });
+    assign(s, { twice: computed(() => s.n * 3) });
     expect([own, snapshot.twice, foreign]).toEqual([3, 6, 6]);
   });
 });
@@ -153,7 +154,7 @@ describe("batch", () => {
   const readers = (s: Bag, key: string) => {
     const seen: Bag = {};
     s.subscribe(() => (seen.own = s[key]));
-    s.subscribe((state: Bag) => (seen.snapshot = state[key]));
+    follow(s, (state: Bag) => (seen.snapshot = state[key]));
     bag({ z: 0 }).subscribe(() => (seen.foreign = s[key]));
     return seen;
   };
@@ -209,7 +210,7 @@ describe("batch", () => {
       if (s.a === 1 && s.b < 5) s.b = 5;
     });
     watch("after");
-    s.subscribe((state: Bag) => (last.snapshot = [state.a, state.b]));
+    follow(s, (state: Bag) => (last.snapshot = [state.a, state.b]));
     batch(s as any, () => {
       s.a = 1;
       s.b = 1;
@@ -265,7 +266,7 @@ describe("batch", () => {
 
   it("json(store) in a computed is right after a batch", () => {
     const s = bag({ n: 1, c: computed(() => json(s as any).n) });
-    s.subscribe((state: Bag) => void state.c);
+    follow(s, (state: Bag) => void state.c);
     json(s as any);
     batch(s as any, () => {
       s.n = 2;
@@ -280,4 +281,22 @@ it("json() keeps -0 next to a nested computed", () => {
   json(s as any);
   s.o.z = -0;
   expect(Object.is((json(s as any) as Bag).o.z, -0)).toBe(true);
+});
+
+it("a computed value that throws a text, and then returns the same text", () => {
+  const s = store({ bad: true });
+  const c = computed(() => {
+    if (s.bad) throw "oops";
+    return "oops";
+  });
+  const seen: string[] = [];
+  s.subscribe(() => {
+    try {
+      seen.push("value " + c());
+    } catch (e) {
+      seen.push("error " + e);
+    }
+  });
+  s.bad = false;
+  expect(seen).toEqual(["error oops", "value oops"]);
 });

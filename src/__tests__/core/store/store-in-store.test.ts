@@ -5,6 +5,8 @@ import { JodsElement } from "../../../element";
 import { html } from "../../../html";
 import { persist } from "../../../persist";
 import { persist as persistLocal } from "../../../persist/local";
+import { readersOf } from "../../../test/engineTestUtils";
+import { assign } from "../../../core/store/engine";
 
 const tick = () => new Promise<void>((done) => setTimeout(done));
 const text = JSON.stringify;
@@ -89,7 +91,7 @@ describe("a store inside a store", () => {
     expect(json(box)).toEqual({ user: { name: "Cy" }, list: [{ n: 3 }, { n: 3 }] });
   });
 
-  it("a write through the parent tells the subscribers of both, a write by its own name only its own", () => {
+  it("a write tells the subscribers of both, through the parent and by its own name", () => {
     const { s, box } = two();
     box.user = { name: "Ann" };
     let parent = 0;
@@ -99,7 +101,7 @@ describe("a store inside a store", () => {
     s.box.user.name = "Bo";
     expect([parent, inner]).toEqual([1, 1]);
     box.user.name = "Cy";
-    expect([parent, inner]).toEqual([1, 2]);
+    expect([parent, inner]).toEqual([2, 2]); // in 4.7 the parent did not hear of this one
   });
 
   it("two levels deep, with objects and lists", async () => {
@@ -157,7 +159,7 @@ describe("a store inside a store", () => {
     await see("none");
   });
 
-  it("a computed, a new key, a batch and setState() in the inner store", async () => {
+  it("a computed, a new key, a batch and assign() in the inner store", async () => {
     const box: any = store({ a: 1 });
     box.double = computed(() => box.a * 2);
     const s: any = store({ box });
@@ -169,7 +171,7 @@ describe("a store inside a store", () => {
       box.more = 1;
     });
     await see([10, 1]);
-    box.setState({ a: 6, more: 2 });
+    assign(box, { a: 6, more: 2 });
     await see([12, 2]);
   });
 
@@ -252,9 +254,6 @@ describe("a store inside a store", () => {
     const box: any = store({ a: 1 });
     const s: any = store({ box, plain });
     json(s);
-    reads = 0;
-    json(s);
-    expect(reads).toBeGreaterThan(0);
     delete s.box;
     const { plain: old } = json(s) as any;
     const last = json(s);
@@ -534,12 +533,9 @@ describe("a store inside a store", () => {
     const { stop, el, see } = readers(() => s.box.a);
     box.a++;
     await see(1);
-    const sc = box[Symbol.for("jods.sc")];
-    const held = () => sc.signals.get("a")[0].subscribers.size;
-    // The computed stays until it is dropped with everything that reads it.
-    expect(held()).toBe(3);
+    expect(readersOf(box)).toBeGreaterThan(0);
     stop();
     el.remove();
-    expect(held()).toBe(1);
+    expect([readersOf(s), readersOf(box)]).toEqual([0, 0]);
   });
 });

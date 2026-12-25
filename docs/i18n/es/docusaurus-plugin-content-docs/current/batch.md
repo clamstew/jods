@@ -66,4 +66,3 @@ Es mejor usar `batch()`: también termina cuando tu código lanza un error. `isB
 - **Si tu función lanza un error,** las escrituras anteriores se quedan, se avisa a los lectores y recibes el error.
 - **Un lote dentro de otro** en el mismo store se une a él: se avisa a los lectores cuando termina el de fuera.
 - **Cada store tiene su propio lote.** Las escrituras en otro store avisan enseguida.
-- **La primera escritura anidada** de un lote, como `cart.items.push(item)`, copia el estado de todo el store. Con un store muy grande, escribe solo claves de primer nivel, o no uses el lote.

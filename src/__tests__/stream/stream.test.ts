@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { store } from "../../core/store";
 import { json } from "../../json";
-import { isBatchActive } from "../../core/batch-hook";
+import { isBatchActive } from "../../batch";
 import { stream, fromLineStream } from "../../stream";
 
 /**

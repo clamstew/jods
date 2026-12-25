@@ -27,10 +27,10 @@ describe("jods/html keyed children", () => {
     expect(text()).toEqual(["t4", "t2", "t5", "t1"]);
   });
 
-  it("never renders key as an attribute, and keeps it on non-root elements", () => {
+  it("never renders key as an attribute, on an element inside of the template either", () => {
     render(root, html`<p key=${1}><b key=${"x"}>y</b></p>`);
     expect(root.querySelector("p")!.hasAttribute("key")).toBe(false);
-    expect(root.querySelector("b")!.getAttribute("key")).toBe("x");
+    expect(root.querySelector("b")!.hasAttribute("key")).toBe(false);
   });
 
   it("remounts a single child when its key changes", () => {

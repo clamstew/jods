@@ -5,6 +5,7 @@ import { json } from "../../json";
 import { onUpdate } from "../../life-cycle/on-update";
 import { patch, sync } from "../../sync";
 import type { SyncOptions } from "../../sync";
+import { follow } from "../helpers/follow";
 
 const tick = (ms: number) => vi.advanceTimersByTimeAsync(ms);
 
@@ -106,7 +107,7 @@ describe("jods/sync keeps every write (#288)", () => {
 
   it("does not hold back an answer after a write that changed nothing", async () => {
     const { A, B, b } = pair(() => ({ n: 0, ack: 0, ui: 0, note: "" }), {}, 1);
-    B.subscribe((s: any) => {
+    follow(B, (s: any) => {
       if (s.ack !== s.n) B.ack = s.n;
     });
     B.ui = 1;

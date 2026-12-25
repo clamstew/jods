@@ -1,9 +1,4 @@
-import {
-  withSubscriberBag,
-  runWithSubscriberBag,
-  getCurrentSubscriber,
-  setCurrentSubscriber,
-} from "../core/store/subscriber-bag";
+import { again, watch, stop, changed, storeOf, settle, NODE, type Watcher } from "../core/store/engine";
 import { checkClass, checkForms, checkResult } from "./hints";
 
 /** Coding agents: `AGENTS.d.ts` in this package has the main entries on one page, with examples. */
@@ -155,6 +150,18 @@ function initProps(el: JodsElement): void {
   }
 }
 
+/** One connection of an element to the page. */
+interface Connection extends Watcher {
+  u: (() => void)[]; // u: to unsubscribe from stores that are not of jods
+  ac?: AbortController; // ac: behind `this.signal`
+  o?: any; // o: draw, whatever it read
+  r?: number; // r: update() is called only because of a write
+  p?: number; // p: drawings one after the other, to stop a loop
+  again?: number; // again: a store that is not of jods changed during the first drawing
+}
+/** Its `store` and `stores`. */
+const storesOf = (el: JodsElementBase): any[] => [el.store, el.stores].flat();
+
 const sheets = new Map<string, CSSStyleSheet>(); // sheets: one stylesheet for the same CSS text
 
 function toSheet(css: string | CSSStyleSheet): CSSStyleSheet {
@@ -188,14 +195,13 @@ interface JodsElementBase {
 class JodsElementBase extends HTMLElement {
   declare store?: JodsStoreLike;
   declare stores?: JodsStoreLike[];
-  declare _subs?: any; // _subs: committed subscriber bag
-  declare _s?: any; // _s: connect subscriber bag
-  declare _queued?: any; // _queued: subclass scheduler flag
   declare _root?: ParentNode; // _root: render root
-  declare _n?: number; // _n: paint spin count
   declare _pv?: PropsBag; // _pv: prop values
   declare _pa?: Record<string, number>; // _pa: props assigned in JS
   declare _hd?: number; // _hd: hydrate dirty
+  declare _s?: any; // _s: its Connection, while it is on the page
+  declare _subs?: any; // _subs: the same, from the first drawing on
+  declare _queued?: any; // _queued: for an update() of your own that waits, see the docs
   declare static hydrate?: boolean;
   /** `true`: an open shadow root. Without it the CSS of the page applies. */
   declare static shadow?: boolean | ShadowRootInit;
@@ -283,17 +289,7 @@ class JodsElementBase extends HTMLElement {
     }
     return this;
   }
-  _q(): any {
-    // _q: teardown subscriptions; returns the connect AbortController
-    const bag = this._s as any, a = bag?.u; // bag: subscriber bag; a: auto-tracker
-    for (const set of a?._fx || []) set.delete(a); // _fx: foreign subscription sets
-    for (const u of bag || []) u();
-    this._s = this._subs = null;
-    this._n = 0;
-    return bag?.ac; // ac: connect AbortController
-  }
   get signal(): AbortSignal {
-    // signal: connect-scoped AbortSignal; ac: connect AbortController
     if (this._s) return (this._s.ac ||= new AbortController()).signal;
     if (process.env.NODE_ENV !== "production")
       console.warn(
@@ -325,12 +321,20 @@ class JodsElementBase extends HTMLElement {
     if (!this._s) this._hd = 1;
   }
   disconnectedCallback(): void {
-    const ac = this._q(); // ac: connect AbortController
+    const s = this._s;
+    this._end();
     try {
       this.ondisconnect?.();
     } finally {
-      ac?.abort();
+      s?.ac?.abort();
     }
+  }
+  _end(): void {
+    const s: Connection = this._s;
+    this._s = this._subs = null;
+    if (!s) return;
+    stop(s);
+    s.u.forEach((u) => u());
   }
   get root(): ShadowRoot | this {
     return (this._root || this) as ShadowRoot | this;
@@ -370,133 +374,109 @@ class JodsElementBase extends HTMLElement {
       f = this.root.firstElementChild;
       this.build?.(this.root);
     }
-    const ss = this.stores || ([].concat as any)(this.store || []); // ss: stores
-    const s = (this._s = []) as any; // s: subscriber bag
-    s.n = first; // n: paint pending
-    s.u = () => { // u: on store notify
-      if (s.s) s.o = 1; // s: painting; o: paint again
-      else {
-        s.n = 0;
-        if (s.c) this.update();
-      }
-    };
-    s.u._j = 1; // _j: jods store tracker
+    const s: Connection = (this._s = {
+      a: 1, on: 1, l: [], u: [],
+      f: () => {
+        s.r = 1;
+        this.update();
+        s.r = 0;
+      },
+    });
+    // With `store` it hears of everything below the keys it reads, as in 4.6. Without, only of what it reads.
+    s.deep = storesOf(this).map(storeOf);
+    s.n = first; // n: what render() writes itself is no reason to draw again
+    const paint = (f?: any) => this._paint(f);
     try {
-      s.c = withSubscriberBag(() => { // c: subscriber callbacks
-        for (const x of ss) {
-          const u = (x as any).subscribe(s.u, { j: 1 }); // u: unsubscribe; x: store; j: jods subscriber marker
-          if (this._s === s) s.push(u);
-          else u();
-        }
-      });
+      // jods' own stores are followed by reading them.
+      for (const x of storesOf(this)) if (x && !x[NODE]) {
+        const u = x.subscribe(() => (this._subs ? this.update() : (s.again = s.p)));
+        if (this._s === s) s.u.push(u);
+        else u();
+      }
     } catch (e) {
-      this._paint(f);
-      this._q()?.abort();
+      paint(f);
+      if (this._s === s) this._end();
       throw e;
     }
-    // Track before onconnect so auto-tracked store writes there can dirty the skip.
-    const hyd = !!(f && (this.constructor as any).hydrate && !this._hd); // hyd: hydrate skip candidate
-    if (hyd) {
-      this._paint(f);
+    if (f && (this.constructor as any).hydrate && !this._hd) {
+      paint(f);
       this.onconnect?.();
-      const bag = this._subs as any; // bag: committed subscriber bag
-      if (this._hd || bag?.t) { // t: update scheduled
-        if (bag) bag.t = 0;
-        this._paint();
+      if (this._s === s && (this._hd || s.o || changed(s))) {
+        s.o = 0;
+        paint();
       }
     } else {
       this.onconnect?.();
-      this._paint(f);
+      if (this._s === s) paint(f);
     }
   }
   update(): void {
-    const s = this._subs;
-    if (!s) {
-      this._hd = 1;
-      return;
-    }
+    const s: Connection = this._subs;
+    if (!s) return void (this._hd = 1);
+    s.o ||= !s.r; // o: draw, whatever it read
     if (s.t) return; // t: update scheduled
     s.t = 1;
     queueMicrotask(() => {
-      if (!s.t || this._subs !== s) return;
+      if (!s.t) return;
       s.t = 0;
-      this._paint();
+      if (this._s !== s) return;
+      if (s.o || s.c || changed(s)) this._paint();
     });
   }
-  _paint(f?: any): void | number {
+  _paint(f?: any): void {
     // f: first-connect static child
-    const s: any = this._s || []; // s: subscriber bag
-    if ((this._n = -~this._n!) > 8) {
-      if (process.env.NODE_ENV !== "production")
-        console.warn("[jods/element] render spin cap");
-      return (this._n = 0);
+    const s: Connection = this._s || ({ l: [] } as any);
+    if ((s.p = (s.p || 0) + 1) > 8) {
+      if (process.env.NODE_ENV !== "production") console.warn("[jods/element] render spin cap");
+      return void (s.p = 0);
     }
-    const hold = s.n, q0 = this._queued, list = s.c || []; // hold: first-paint flag; q0: queued before paint; list: explicit trackingCallbacks
-    const paint = () => {
-      s.n = s.o = !(s.s = 1); // n: paint pending; o: paint again; s: painting
-      try {
-        const v: any = this.render?.(this); // v: render result
-        const hyd = !!(f && (this.constructor as any).hydrate && !this._hd); // hyd: adopt SSR DOM
-        const r: any = this.root, // r: render root
-          fn = v?.[Symbol.for("jods.render")]; // fn: html commit
-        if (typeof fn == "function") {
-          if (!hyd) fn.call(v, r);
-          else if (v[Symbol.for("jods.hydrate")]) {
-            if (
-              fn.call(v, r, 1) === false &&
-              process.env.NODE_ENV !== "production"
-            )
-              console.warn(
-                "[jods/element] <" +
-                  this.localName +
-                  "> static hydrate: the HTML did not match the template, so it was replaced."
-              );
-          }
-        } else if (
-          !hyd &&
-          (v === null || v === false || v?.nodeType || Array.isArray(v))
-        ) {
-          r.replaceChildren(
-            ...[v]
-              .flat(1 / 0)
-              .filter((x) => x != null && typeof x != "boolean")
-              .map((x) => (x.nodeType ? x : x + "")) // Node / DocumentFragment / Text, or text
-          );
+    s.o = 0;
+    const old = s.l, mine = s.n, queued = this._queued;
+    s.b = 1; // b: drawing
+    s.n = 0;
+    try {
+      watch(s, () => {
+        const v: any = this.render?.(this);
+        // It read nothing: what it read before still counts, and every change of its stores.
+        if (!s.l[0]) {
+          again(old, s);
+          storesOf(this).forEach((x) => x?.[NODE] && x.getState());
         }
+        const r = this.root, fn = v?.[Symbol.for("jods.render")], ns: any[] = [];
+        const add = (x: any): void => {
+          if (x == null || typeof x == "boolean") return;
+          if (Array.isArray(x)) x.forEach(add);
+          else ns.push(x.nodeType ? x : x + "");
+        };
+        if (f && (this.constructor as any).hydrate && !this._hd) {
+          // What the server sent stays. `html` of jods/html/hydrate binds its handlers to it.
+          if (v?.[Symbol.for("jods.hydrate")] && fn.call(v, r, 1) === false && process.env.NODE_ENV !== "production")
+            console.warn(`[jods/element] <${this.localName}> static hydrate: the HTML did not match the template, so it was replaced.`);
+        } else if (typeof fn == "function") fn.call(v, r);
+        else if (v !== undefined && v !== true && (v === null || v === false || v.nodeType || Array.isArray(v))) {
+          add(v);
+          r.replaceChildren(...ns);
+        }
+        s.b = 0;
         if (this._s === s) {
-          s.s = 0; // a write from here on is a normal one: it plans the next render
           this._subs = s;
           this.onrender?.();
         }
-        // After onrender(), which can still change what shows.
-        // Not an `if`: inside this `try`, the published build would keep its shell.
-        // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-        process.env.NODE_ENV !== "production" && checkResult(this, v);
-      } catch (e) {
-        console.error(e);
-      } finally {
-        s.s = 0;
-      }
-    };
-    // Auto-track jods reads when no explicit trackingCallbacks (empty runWithSubscriberBag would wipe _fx).
-    const a = !list.length && s.u; // a: auto-tracker
-    const outer = getCurrentSubscriber(); // outer: who is reading around this paint
-    if (a) {
-      for (const set of a._fx || []) set.delete(a); // _fx: foreign subscription sets
-      a._fx = 0;
-      setCurrentSubscriber(a);
+        if (process.env.NODE_ENV !== "production") checkResult(this, v);
+      });
+    } catch (e) {
+      console.error(e);
     }
-    try {
-      if (list.length) runWithSubscriberBag(list, paint);
-      else paint();
-    } finally {
-      if (a) setCurrentSubscriber(outer);
-    }
+    s.b = 0;
+    if (mine && s.own) settle(s, s.own);
+    s.own = 0;
     if (this._s === s) this._subs = s;
-    if (s.o && !hold) {
+    if (s.on && (s.again || changed(s))) {
+      s.again = 0;
       s.n = 1;
       this.update();
-    } else if (!(s.t || (!q0 && this._queued))) this._n = 0;
+    }
+    if (!s.t && (queued || !this._queued)) s.p = 0;
   }
 }
 

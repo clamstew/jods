@@ -8,6 +8,7 @@
 // lost. sessionStorage belongs to one tab, so none of this
 // is in web-storage.ts: `jods/persist/session` would pay for it. The load, backup,
 // pagehide and pageshow rules are alike there, so a fix here may be needed there too.
+import { close, isOpen, open } from "../core/store/engine";
 import { bad, merge, shape, type WebPersistOptions } from "./web-storage";
 
 export type { WebPersistOptions };
@@ -21,9 +22,6 @@ export interface LocalPersistOptions<T = any> extends WebPersistOptions<T> {
 }
 
 const text = JSON.stringify;
-// STORE_QUIET of core/store/store-meta.ts: no subscriber of the store runs.
-// By name, because importing that file costs more bytes.
-const QUIET: any = /*#__PURE__*/ Symbol.for("jods.sq");
 // parse: the value in `raw`, or without it a copy of `value` as JSON keeps it
 const parse = (raw?: string | null, value?: unknown): any => {
   try {
@@ -82,7 +80,6 @@ export function persist(
     o.exclude?.includes(k) ||
     (k == "version" && ver != undefined); // drop: skip top-level key
 
-  const sc = store[Symbol.for("jods.sc")] || {}; // sc: subscriptionContext, STORE_CTX
   let s: Storage | undefined; // s: localStorage
   // seen: what was stored when this tab last looked, so what this tab had before a
   // change that is not saved. Before that, the start values.
@@ -118,11 +115,10 @@ export function persist(
         last = { ...last, ...out };
       } else out = seen;
 
-      const wait: any = new Set();
-      busy = wait.p = wait.c = wait;
+      busy = 1;
+      const told = !isOpen(store); // told: no batch of the app is open, so each change was told
+      open(store); // subscribers run once, when every value is complete
       for (const k in last) {
-        sc.bq ||= wait;
-        const quiet = sc[QUIET]; // quiet: on while a batch is open
         try {
           if (!drop(k) && text(out[k]) != text(seen[k])) {
             // Merge what this tab changed and did not save: a waiting change, or in an open batch
@@ -130,7 +126,7 @@ export function persist(
             // made an item with the same new id, as `nextId++` does. Then nothing is merged, or
             // two items would have that id. It reads `store`: `both` changes `now`, even if it throws.
             const next =
-              (!event || timer || quiet) && text(now[k]) != text(seen[k])
+              (!event || timer || !told) && text(now[k]) != text(seen[k])
                 ? parse(
                     "",
                     both(
@@ -144,27 +140,19 @@ export function persist(
             // As for the store below. So the keys of an item get the same order in both,
             // which `text` compares too. A copy, because the store may change `out[k]`.
             merge(seen, { ...seen, [k]: parse("", out[k]) }, true);
-            if (shape(next) && shape(next) == shape(store[k])) {
-              sc[QUIET] = 1;
+            if (shape(next) && shape(next) == shape(store[k]))
               merge(store[k], next, shape(next) > first); // the first time only lists are exact
-              store[k][QUIET] = 1; // a key nobody sees: dropping it tells the subscribers
-              sc[QUIET] = quiet;
-              delete store[k][QUIET];
-            } else if (next === undefined) delete store[k];
+            else if (next === undefined) delete store[k];
             else store[k] = next;
           }
         } catch {
-          // A subscriber threw, the value is frozen, or both tabs changed the same place
-          sc[QUIET] = quiet;
+          // The value is frozen, or both tabs changed the same place
         }
       }
-      if (sc.bq == wait) sc.bq = 0;
-      for (const run of wait) {
-        try {
-          (run.__fw || run)(); // __fw: foreign wrapper
-        } catch {
-          /* a subscriber threw */
-        }
+      try {
+        close();
+      } catch {
+        /* a subscriber threw */
       }
       busy = 0;
 

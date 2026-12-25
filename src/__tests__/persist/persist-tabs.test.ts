@@ -6,6 +6,7 @@ import { html } from "../../html";
 import { json } from "../../json";
 import { persist } from "../../persist/local";
 import { persist as persistSession } from "../../persist/session";
+import { follow } from "../helpers/follow";
 
 // Two stores with one key stand for two tabs. A browser sends "storage" only to
 // the other tabs, so each test sends it by hand.
@@ -324,7 +325,7 @@ describe("jods/persist/local in two tabs", () => {
     const calls: string[] = [];
     stops.push(
       b.subscribe(() => calls.push(JSON.stringify(b.l)), { skipInitialCall: true }),
-      b.subscribe((now: any) => calls.push("arg " + JSON.stringify(now.l)), {
+      follow(b, (now: any) => calls.push("arg " + JSON.stringify(now.l)), {
         skipInitialCall: true,
       }),
       other.subscribe(() => void (other.n = b.l.length))

@@ -9,8 +9,6 @@
     "diff": 1345,
     "jods/react": 200,
     "jods/preact": 118,
-    "jods/react-router": 3620,
-    "jods/remix": 3591,
     "jods/element": 1787,
     "jods/html": 2990,
     "jods/html/hydrate": 4168,
@@ -49,14 +47,12 @@
     "jods/element": 2095,
     "jods/react": 10092,
     "jods/preact": 9824,
-    "jods/react-router": 13013,
     "jods/h": 424,
     "jods/html": 3210,
     "jods/html/hydrate": 4402,
     "jods/list": 554,
     "jods/batch": 1700,
     "jods/i18n": 624,
-    "jods/remix": 12989,
     "jods/zod": 100
   },
   "others": {

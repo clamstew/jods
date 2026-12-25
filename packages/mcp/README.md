@@ -61,7 +61,7 @@ It recommends one way for each job:
 - **Parts of a page:** a function that returns `` html`…` ``, and one object with a view for each page
 - **Undo:** `history()` after `persist()`
 
-jods is for the browser, so there is no setup for a server. `jods/react-router` and `jods/remix` have their own example.
+jods is for the browser, so there is no setup for a server. The example `react-router` shows a route with a loader, an action and a form draft in a `store()`.
 
 `estimate_bundle_size` gzips each published `dist/` file, including local ESM chunks. Those figures are unbundled estimates. The same response includes size-limit production numbers from [`bench/sizes.json`](../../bench/sizes.json). Those are smaller, because a bundler leaves out unused exports and joins the chunks.
 

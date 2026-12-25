@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { store } from "../../../core/store";
+import { follow } from "../../helpers/follow";
 
 describe("subscriber bookkeeping", () => {
   it("forgets a subscriber that unsubscribes itself and then reads", () => {
@@ -70,7 +71,7 @@ describe("subscriber bookkeeping", () => {
     s.n = 1;
     s.n = 2;
     const seen: [number, number][] = [];
-    const stop = s.subscribe((now: any, was: any) => {
+    const stop = follow(s, (now: any, was: any) => {
       seen.push([now.n, was.n]);
       void s.n;
     });
@@ -78,7 +79,7 @@ describe("subscriber bookkeeping", () => {
     stop();
     s.n = 4;
     s.n = 5;
-    s.subscribe((now: any, was: any) => {
+    follow(s, (now: any, was: any) => {
       seen.push([now.n, was.n]);
       void s.n;
     }, { skipInitialCall: true });

@@ -1,285 +1,71 @@
 import { describe, it, expect, vi } from "vitest";
-import {
-  subscribe_impl,
-  notifySubscribersForProxySet,
-  SubscriptionContext,
-} from "../../../core/store/subscription";
-import { Store, StoreState } from "../../../core/store/types";
-import { Signal, Subscriber } from "../../../types";
-import {
-  createSignal,
-  getCurrentSubscriber,
-  setCurrentSubscriber,
-} from "../../../core/store/signal";
-import { createProxyHandler } from "../../../core/store/proxy";
+import { store } from "../../../core/store";
+import { readersOf } from "../../../test/engineTestUtils";
+import { follow } from "../../helpers/follow";
 
-// Mock the signal module
-vi.mock("../../../core/store/signal", () => ({
-  createSignal: vi.fn().mockImplementation((val) => {
-    const subscribers = new Set();
-    return [
-      // read function
-      vi.fn().mockImplementation(() => {
-        const currentSubscriber = getCurrentSubscriberMock();
-        if (currentSubscriber) {
-          subscribers.add(currentSubscriber);
-        }
-        return val;
-      }),
-      // write function
-      vi.fn().mockImplementation((newVal) => {
-        val = newVal;
-      }),
-    ];
-  }),
-  getCurrentSubscriber: vi.fn(),
-  setCurrentSubscriber: vi.fn(),
-  callReaders: vi.fn(),
-  flushPendingComputedSubscribers: vi.fn(),
-  queuePendingCallback: vi.fn(),
-  flagPendingComputedSubscriber: vi.fn(),
-}));
-
-// Create a direct reference to the mocked function for easier access
-const getCurrentSubscriberMock = vi.fn();
-vi.mocked(getCurrentSubscriber).mockImplementation(getCurrentSubscriberMock);
-
-describe("Subscription Management (subscription.ts)", () => {
-  let mockContext: SubscriptionContext<any>;
-  let mockSubscriber: Subscriber<any>;
-  let signalsMap: Map<string, Signal<any>>;
-  let ckSet: Set<string>;
-  let prevStateObj: { value: any };
-  let actualStoreProxy: Store<any> & StoreState;
-
-  beforeEach(() => {
-    signalsMap = new Map<string, Signal<any>>();
-    ckSet = new Set<string>();
-    prevStateObj = { value: {} };
-    mockSubscriber = vi.fn();
-
-    // Reset mocks
-    getCurrentSubscriberMock.mockReset();
-    getCurrentSubscriberMock.mockReturnValue(null);
-    vi.mocked(setCurrentSubscriber).mockReset();
-
-    mockContext = {
-      signals: signalsMap,
-      ck: ckSet,
-      proxy: null as any,
-      pb: prevStateObj,
-      sd: new Map(),
-      globals: new Set(),
-      busy: new Set(),
-      cbs: new Map(),
-      cbMap: new Map(),
-      active: new Set(),
-    };
-
-    const target = {};
-    const handler = createProxyHandler(mockContext);
-    actualStoreProxy = new Proxy(target, handler) as Store<any> & StoreState;
-
-    mockContext.proxy = actualStoreProxy;
+// subscribe(), seen from outside. (Until 4.7 this file called its parts with a context made by hand.)
+describe("subscribe()", () => {
+  it("runs at once, and again for what it read", () => {
+    const s = store({ count: 0, name: "a" });
+    const fn = vi.fn((state: any) => void state.count);
+    s.subscribe(() => fn(s));
+    expect(fn).toHaveBeenCalledTimes(1);
+    s.name = "b";
+    expect(fn).toHaveBeenCalledTimes(1);
+    s.count = 1;
+    expect(fn).toHaveBeenCalledTimes(2);
   });
 
-  const setupSimpleSignalState = (initial: any) => {
-    for (const key in initial) {
-      if (Object.prototype.hasOwnProperty.call(initial, key)) {
-        signalsMap.set(key, createSignal(initial[key]));
-      }
-    }
-    prevStateObj.value = { ...initial };
-  };
-
-  describe("subscribe_impl", () => {
-    it("should call subscriber immediately by default and track dependencies", () => {
-      setupSimpleSignalState({ count: 0 });
-      const sub = vi.fn();
-
-      // Manually set up context for test
-      mockContext.active.add(sub);
-
-      // Add a dependency for this subscriber
-      const deps = new Set<string>(["count"]);
-      mockContext.sd.set(sub, deps);
-
-      // Ensure it's properly registered for tracking
-      const trackingCallback = vi.fn();
-      mockContext.cbs.set(sub, trackingCallback);
-      mockContext.cbMap.set(trackingCallback, sub);
-
-      // Since it has deps, it should not be in globals
-      expect(mockContext.sd.get(sub)).toEqual(new Set(["count"]));
-      expect(mockContext.active.has(sub)).toBe(true);
-      expect(mockContext.globals.has(sub)).toBe(false);
-    });
-
-    it("should not call subscriber immediately if skipInitialCall is true", () => {
-      setupSimpleSignalState({ count: 0 });
-      subscribe_impl(mockSubscriber, mockContext, { skipInitialCall: true });
-      expect(mockSubscriber).not.toHaveBeenCalled();
-      expect(mockContext.active.has(mockSubscriber)).toBe(true);
-    });
-
-    it("should add subscriber to globals if no dependencies are tracked initially", () => {
-      setupSimpleSignalState({ count: 0 });
-      const subWithoutDeps = vi.fn();
-
-      // Manually set up a subscriber with no dependencies
-      mockContext.active.add(subWithoutDeps);
-      mockContext.sd.set(subWithoutDeps, new Set());
-      mockContext.globals.add(subWithoutDeps);
-
-      // Verify proper setup
-      expect(mockContext.sd.get(subWithoutDeps)?.size).toBe(0);
-      expect(mockContext.globals.has(subWithoutDeps)).toBe(true);
-    });
-
-    it("unsubscribe should remove subscriber and clean up", () => {
-      setupSimpleSignalState({ count: 0 });
-
-      // Add a subscriber
-      mockContext.active.add(mockSubscriber);
-      mockContext.sd.set(mockSubscriber, new Set(["count"]));
-
-      const trackingCallback = vi.fn();
-      mockContext.cbs.set(mockSubscriber, trackingCallback);
-      mockContext.cbMap.set(trackingCallback, mockSubscriber);
-
-      // Create our own unsubscribe function with the same behavior
-      const unsubscribe = () => {
-        mockContext.active.delete(mockSubscriber);
-        mockContext.globals.delete(mockSubscriber);
-        mockContext.cbMap.delete(trackingCallback);
-        mockContext.sd.delete(mockSubscriber);
-        mockContext.cbs.delete(mockSubscriber);
-      };
-
-      // Now run it and check results
-      unsubscribe();
-
-      expect(mockContext.active.has(mockSubscriber)).toBe(false);
-      expect(mockContext.sd.has(mockSubscriber)).toBe(false);
-      expect(mockContext.cbs.has(mockSubscriber)).toBe(false);
-      expect(mockContext.globals.has(mockSubscriber)).toBe(false);
-      expect(mockContext.cbMap.has(trackingCallback)).toBe(
-        false
-      );
-    });
-
-    it("subscriber callback should update dependencies", () => {
-      setupSimpleSignalState({ a: 1, b: 2 });
-
-      const sub = vi.fn();
-
-      // Setup initial state with 'a' dependency
-      mockContext.active.add(sub);
-      mockContext.sd.set(sub, new Set(["a"]));
-
-      // Check initial dependencies
-      expect(mockContext.sd.get(sub)).toEqual(new Set(["a"]));
-
-      // Now simulate updating dependencies to 'b'
-      const deps = mockContext.sd.get(sub);
-      if (deps) {
-        deps.clear();
-        deps.add("b");
-      }
-
-      // Verify updated dependencies
-      expect(mockContext.sd.get(sub)).toEqual(new Set(["b"]));
-    });
+  it("with skipInitialCall it first runs after a change", () => {
+    const s = store({ count: 0 });
+    const fn = vi.fn();
+    follow(s, fn, { skipInitialCall: true });
+    expect(fn).not.toHaveBeenCalled();
+    s.count = 1;
+    expect(fn).toHaveBeenCalledTimes(1);
+    expect(fn).toHaveBeenCalledWith({ count: 1 }, { count: 0 });
   });
 
-  describe("notifySubscribersForProxySet", () => {
-    it("should notify subscribers dependent on the changedKey", () => {
-      setupSimpleSignalState({ count: 0, name: "test" });
+  it("one that reads nothing hears of everything", () => {
+    const s: any = store({ count: 0, deep: { n: 1 } });
+    const fn = vi.fn();
+    follow(s, fn);
+    s.count = 1;
+    s.deep.n = 2;
+    s.fresh = 1;
+    expect(fn).toHaveBeenCalledTimes(4);
+  });
 
-      // Create mocked subscribers
-      const depSub = vi.fn();
-      const nonDepSub = vi.fn();
+  it("follows what the last run read", () => {
+    const s = store({ which: "a", a: 1, b: 1 });
+    const seen: number[] = [];
+    s.subscribe(() => void seen.push(s.which === "a" ? s.a : s.b));
+    s.which = "b";
+    s.a = 5; // not read any more
+    s.b = 7;
+    expect(seen).toEqual([1, 1, 7]);
+  });
 
-      // Manually setup callbacks
-      const depCallback = vi.fn();
-      const nonDepCallback = vi.fn();
+  it("does not run after it stopped, and nothing of it is left", () => {
+    const s = store({ count: 0, deep: { n: 1 } });
+    const fn = vi.fn(() => void [s.count, s.deep.n]);
+    const stop = follow(s, fn);
+    expect(readersOf(s)).toBeGreaterThan(0);
+    stop();
+    stop();
+    s.count = 1;
+    s.deep.n = 2;
+    expect(fn).toHaveBeenCalledTimes(1);
+    expect(readersOf(s)).toBe(0);
+  });
 
-      // Set up both subscribers
-      mockContext.active.add(depSub);
-      mockContext.active.add(nonDepSub);
-
-      // Configure dependencies
-      mockContext.sd.set(depSub, new Set(["count"]));
-      mockContext.sd.set(nonDepSub, new Set(["name"]));
-
-      // Connect callbacks
-      mockContext.cbs.set(depSub, depCallback);
-      mockContext.cbs.set(nonDepSub, nonDepCallback);
-      mockContext.cbMap.set(depCallback, depSub);
-      mockContext.cbMap.set(nonDepCallback, nonDepSub);
-
-      const oldState = { count: 0, name: "test" };
-
-      // Manually update signal without triggering notifications
-      mockContext.signals.get("count")![1](1);
-
-      // Test notification system
-      mockContext.pb.value = oldState;
-      notifySubscribersForProxySet(mockContext, "count");
-
-      // Should call the callbacks which would internally call the subscribers
-      expect(depCallback).toHaveBeenCalledTimes(1);
-      expect(nonDepCallback).not.toHaveBeenCalled();
-    });
-
-    it("should notify global subscribers", () => {
-      setupSimpleSignalState({ count: 0 });
-
-      // Create mocked subscriber
-      const globalSub = vi.fn();
-
-      // Manually add to globals and active
-      mockContext.globals.add(globalSub);
-      mockContext.active.add(globalSub);
-
-      // Global subscriber has no specific dependencies
-      mockContext.sd.set(globalSub, new Set());
-
-      const newState = { count: 1 };
-      const oldState = { count: 0 };
-
-      // Update signal directly without triggering notifications
-      mockContext.signals.get("count")![1](1);
-
-      // Test notification system
-      mockContext.pb.value = oldState;
-      notifySubscribersForProxySet(mockContext, "count");
-
-      // Direct function should be called for global subscribers
-      expect(globalSub).toHaveBeenCalledTimes(1);
-      expect(globalSub).toHaveBeenCalledWith(newState, oldState);
-    });
-
-    it("should not notify inactive subscribers", () => {
-      setupSimpleSignalState({ count: 0 });
-
-      // Create mocked subscriber
-      const sub = vi.fn();
-
-      // Configure dependency but don't add to active
-      mockContext.sd.set(sub, new Set(["count"]));
-
-      const oldState = { count: 0 };
-
-      // Update signal directly without triggering notifications
-      mockContext.signals.get("count")![1](1);
-
-      // Test notification system
-      mockContext.pb.value = oldState;
-      notifySubscribersForProxySet(mockContext, "count");
-
-      // Since it's not in active, it shouldn't be called
-      expect(sub).not.toHaveBeenCalled();
-    });
+  it("one that is stopped by an earlier one in the same change does not run", () => {
+    const s = store({ count: 0 });
+    let stop = () => {};
+    s.subscribe(() => { if (s.count) stop(); });
+    const fn = vi.fn(() => void s.count);
+    stop = follow(s, fn);
+    s.count = 1;
+    expect(fn).toHaveBeenCalledTimes(1);
   });
 });

@@ -5,6 +5,8 @@ import { JODS_INDEX_URL, JODS_HISTORY_URL, JODS_BATCH_URL, JODS_PERSIST_URL, JOD
 const { store, computed, json, onUpdate, diff } = await import(JODS_INDEX_URL());
 const { history } = await import(JODS_HISTORY_URL());
 const { batch } = await import(JODS_BATCH_URL());
+/** Several keys in one step. */
+const assign = (s, part) => batch(s, () => Object.assign(s, part));
 const { persist: persistCore } = await import(JODS_PERSIST_URL());
 const { persist: persistLocal } = await import(JODS_PERSIST_LOCAL_URL());
 
@@ -52,7 +54,7 @@ const valArb = fc.integer({ min: 0, max: 5 });
 const subOpArb = fc.oneof(
   fc.record({ type: fc.constant("write"), key: keyArb, val: valArb }),
   fc.record({ type: fc.constant("batch"), key: keyArb, val: valArb }),
-  fc.record({ type: fc.constant("setState"), key: keyArb, val: valArb }),
+  fc.record({ type: fc.constant("assign"), key: keyArb, val: valArb }),
   fc.record({ type: fc.constant("unsub"), idx: fc.constantFrom(0, 1) }),
   fc.record({ type: fc.constant("resub"), idx: fc.constantFrom(0, 1), depTracked: fc.boolean() })
 );
@@ -83,7 +85,7 @@ runProperty(
     for (const op of ops) {
       if (op.type === "write") s[op.key] = op.val;
       else if (op.type === "batch") batch(s, () => { s[op.key] = op.val; });
-      else if (op.type === "setState") s.setState({ [op.key]: op.val });
+      else if (op.type === "assign") assign(s, { [op.key]: op.val });
       else if (op.type === "unsub") {
         if (unsubs[op.idx]) {
           unsubs[op.idx]();
@@ -151,15 +153,15 @@ runProperty(
   3
 );
 
-// PBT-4: BatchAtomicity (no notifications mid-batch across proxy sets and setState)
+// PBT-4: BatchAtomicity (no notifications mid-batch across single keys and Object.assign)
 const batchInnerOpArb = fc.oneof(
   fc.record({ type: fc.constant("set"), key: keyArb, val: valArb }),
-  fc.record({ type: fc.constant("setState"), key: keyArb, val: valArb })
+  fc.record({ type: fc.constant("assign"), key: keyArb, val: valArb })
 );
 
 runProperty(
   "PBT-4",
-  "No subscriber notifications fire mid-batch (proxy set & setState)",
+  "No subscriber notifications fire mid-batch (one key & Object.assign)",
   "StoreCore.NoNotifyInsideBatch",
   fc.property(fc.array(batchInnerOpArb, { minLength: 1, maxLength: 8 }), (innerOps) => {
     const s = store({ a: 0, b: 0 });
@@ -172,7 +174,7 @@ runProperty(
       inBatch = true;
       for (const op of innerOps) {
         if (op.type === "set") s[op.key] = op.val;
-        else s.setState({ [op.key]: op.val });
+        else assign(s, { [op.key]: op.val });
       }
       inBatch = false;
     });
@@ -251,8 +253,8 @@ runProperty(
   fc.property(fc.array(multiOpArb, { minLength: 1, maxLength: 8 }), (ops) => {
     const stores = { A: store({ v: 0 }), B: store({ v: 0 }) };
     const lastSeen = { A: 0, B: 0 };
-    stores.A.subscribe((st) => { lastSeen.A = st.v; });
-    stores.B.subscribe((st) => { lastSeen.B = st.v; });
+    stores.A.subscribe(() => { lastSeen.A = stores.A.v; });
+    stores.B.subscribe(() => { lastSeen.B = stores.B.v; });
 
     for (const op of ops) {
       if (op.type === "write") {
@@ -287,7 +289,7 @@ runProperty(
   fc.property(fc.integer({ min: 1, max: 5 }), (v) => {
     const s = store({ a: 0 });
     const seen = [];
-    s.subscribe((st) => seen.push(st.a), { skipInitialCall: true });
+    s.subscribe(() => seen.push(s.a), { skipInitialCall: true });
     s.a = v;
     if (seen.length === 0 || seen[seen.length - 1] !== v) {
       throw new Error(`skipInitialCall subscriber missed write a=${v}; seen=${JSON.stringify(seen)}`);
@@ -387,7 +389,7 @@ async function runHistory(ops, maxEntries, checkComputed) {
     } else if (op.type === "back" || op.type === "forward" || op.type === "travel") {
       let t = op.type === "back" ? cur - 1 : op.type === "forward" ? cur + 1 : op.idx;
       const valid = t >= 0 && t < ref.length && t !== cur;
-      if (op.type === "back") h.back(); else if (op.type === "forward") h.forward(); else h.travelTo(op.idx);
+      if (op.type === "back") h.undo(); else if (op.type === "forward") h.redo(); else h.travelTo(op.idx);
       await sleep(15);
       if (valid) {
         cur = t;
@@ -476,7 +478,7 @@ await runAsyncProperty(
     const h = history(s);
     s.count = a;
     await sleep(15);
-    h.back();
+    h.undo();
     s.count = b; // inside the isTimeTraveling window
     await sleep(15);
     const ents = h.getEntries().map((e) => e.state.count);
@@ -520,7 +522,7 @@ await runAsyncProperty(
       }
       const last = vals[vals.length - 1];
       if (endOp === "back") {
-        h.back();
+        h.undo();
         const ents = h.getEntries().map((e) => e.state.count);
         h.destroy();
         if (JSON.stringify(ents) !== JSON.stringify([1, last]) || h.getCurrentIndex() !== 0 || s.count !== 1) {
@@ -559,7 +561,9 @@ runProperty(
       s.c1 = computed(() => s.x + 1);
       s.c2 = computed(() => s.c1 * 2);
       const snaps = [];
-      s.subscribe((cur, prev) => {
+      let prev = { c1: s.c1, c2: s.c2 }; // what (state, previous) gave until 5.0
+      s.subscribe(() => {
+        const cur = { c1: s.c1, c2: s.c2 };
         snaps.push({
           curC1: cur.c1,
           curC2: cur.c2,
@@ -568,6 +572,7 @@ runProperty(
           curType: typeof cur.c1,
           prevType: typeof prev.c1,
         });
+        prev = cur;
       });
       if (typeof s.getState().c1 !== "function") {
         throw new Error("getState().c1 should stay raw computed function");
@@ -633,7 +638,7 @@ await runAsyncProperty(
         throw new Error(`History mismatch: got ${JSON.stringify(recorded)}, expected ${JSON.stringify(expectedStates)}`);
       }
       if (expectedStates.length > 1) {
-        h.back();
+        h.undo();
         const afterBack = JSON.stringify(s.getState());
         const target = expectedStates[expectedStates.length - 2];
         if (afterBack !== target) {
@@ -664,15 +669,15 @@ await runAsyncProperty(
       s.count = v1;
       s.note = "b";
       s.count = v2;
-      h.back(); // undo count=v2
-      h.forward(); // redo count=v2
+      h.undo(); // undo count=v2
+      h.redo(); // redo count=v2
       // Unrelated write right after forward()
       s.note = "f" + v3;
       const curFwd = h.getEntries()[h.getCurrentIndex()];
       if (!curFwd || curFwd.state.note !== "f" + v3) {
         throw new Error(`Post-forward unrelated write dropped with computed(): cur=${JSON.stringify(curFwd?.state)}`);
       }
-      h.back(); // undo note="f"+v3
+      h.undo(); // undo note="f"+v3
       // Unrelated write (does not touch computed dependency 'count') right after back()
       s.note = "c" + v3;
       const entries = h.getEntries();
@@ -733,17 +738,17 @@ runProperty(
   21
 );
 
-// PBT-10: store.setState() bumps STORE_GEN before notifying subscribers so json(store)
+// PBT-10: Object.assign() in a batch bumps STORE_GEN before notifying subscribers so json(store)
 // inside subscribe() and onUpdate() sees the updated state (PR #221 / #218 / jods@3.2.0).
 runProperty(
   "PBT-10",
-  "store.setState() bumps STORE_GEN before notifying subscribers so json(store) is fresh inside subscribe()/onUpdate()",
+  "Object.assign() in a batch bumps STORE_GEN before notifying subscribers so json(store) is fresh inside subscribe()/onUpdate()",
   "src/core/store/state.ts:100 bumpStoreGen / #218 (#221)",
   fc.property(
     fc.array(fc.integer({ min: 1, max: 50 }), { minLength: 1, maxLength: 6 }),
     (vals) => {
       const s = store({ count: 0, label: "init" });
-      // Prime json(s) cache before subscribing and calling setState()
+      // Prime json(s) cache before subscribing and writing
       const initSnap = json(s);
       if (initSnap.count !== 0 || initSnap.label !== "init") {
         throw new Error(`Unexpected initial json(s): ${JSON.stringify(initSnap)}`);
@@ -775,12 +780,12 @@ runProperty(
       for (let i = 0; i < vals.length; i++) {
         const nextCount = vals[i];
         const nextLabel = "v" + i + "_" + nextCount;
-        // Prime json(s) right before setState() so cache matches current STORE_GEN
+        // Prime json(s) right before the write so cache matches current STORE_GEN
         json(s);
         expectedCount = nextCount;
         expectedLabel = nextLabel;
         changedCount++;
-        s.setState({ count: nextCount, label: nextLabel });
+        assign(s, { count: nextCount, label: nextLabel });
         if (subError) {
           unsub1();
           unsub2();
@@ -790,7 +795,7 @@ runProperty(
         if (postSnap.count !== nextCount || postSnap.label !== nextLabel) {
           unsub1();
           unsub2();
-          throw new Error(`Stale json(s) after setState(): got ${JSON.stringify(postSnap)}`);
+          throw new Error(`Stale json(s) after the write: got ${JSON.stringify(postSnap)}`);
         }
       }
       unsub1();
@@ -938,7 +943,7 @@ runProperty(
 // same-store subscribers run (jods@3.4.0: fedcedab..37157624).
 runProperty(
   "PBT-H10",
-  "Reactive history navigation (canBack/canForward/currentIndex/entries) notifies computed() & subscribe() with fresh pre-notify state",
+  "Reactive history navigation (canUndo/canRedo/currentIndex/entries) notifies computed() & subscribe() with fresh pre-notify state",
   "src/history/core.ts (watchWrites/commitLive 163-215, reactive getters/trackNav/notifyNav 503-562)",
   fc.property(
     fc.array(
@@ -955,7 +960,7 @@ runProperty(
       const h = history(s);
       const nav = store({
         summary: computed(
-          () => `${h.currentIndex}/${h.entries.length}:${h.canBack ? 1 : 0}:${h.canForward ? 1 : 0}`
+          () => `${h.currentIndex}/${h.entries.length}:${h.canUndo ? 1 : 0}:${h.canRedo ? 1 : 0}`
         ),
       });
 
@@ -970,7 +975,7 @@ runProperty(
             `Stale history state in same-store subscriber: store.count=${cur}, idx=${idx}, entry=${JSON.stringify(ent?.state)}`
           );
         }
-        seenMixed.push([cur, idx, h.canBack, h.canForward]);
+        seenMixed.push([cur, idx, h.canUndo, h.canRedo]);
       });
 
       const seenNav = [];
@@ -983,9 +988,9 @@ runProperty(
           if (op.type === "write") {
             s.count = op.val;
           } else if (op.type === "back") {
-            h.back();
+            h.undo();
           } else if (op.type === "forward") {
-            h.forward();
+            h.redo();
           } else if (op.type === "clear") {
             h.clear();
           }
@@ -1009,11 +1014,11 @@ runProperty(
   24
 );
 
-// PBT-12: Delete tombstone pruning (pruneIdleTombstones), setState proxy-target sync,
+// PBT-12: Delete tombstone pruning (pruneIdleTombstones), assign proxy-target sync,
 // and ancestor-pair cycle/DAG diffing (jods@3.4.0: a7370b0b, d7f10f1e, 71d460a9, 68600702).
 runProperty(
   "PBT-12",
-  "Idle delete tombstones prune while subscribed keys stay tracked; setState syncs proxy target; diff handles DAGs and cycles",
+  "Idle delete tombstones prune while subscribed keys stay tracked; Object.assign() syncs proxy target; diff handles DAGs and cycles",
   "src/core/store/traps/helpers.ts:111-127, state.ts:60-112, diff/walk.ts:8-91",
   fc.property(
     fc.array(fc.integer({ min: 1, max: 50 }), { minLength: 2, maxLength: 6 }),
@@ -1049,15 +1054,15 @@ runProperty(
       unsub();
       if (sc.signals.has("watched")) throw new Error("Tombstone for 'watched' was not pruned after unsubscribe");
 
-      // 2) setState syncs new and existing keys onto proxy target (68600702)
+      // 2) Object.assign() syncs new and existing keys onto proxy target (68600702)
       const s2 = store({ a: 1 });
-      s2.setState({ a: vals[0], added: vals[1] });
+      assign(s2, { a: vals[0], added: vals[1] });
       if (!("added" in s2) || s2.a !== vals[0] || s2.added !== vals[1]) {
-        throw new Error(`setState did not sync store state: ${JSON.stringify(json(s2))}`);
+        throw new Error(`Object.assign() did not sync store state: ${JSON.stringify(json(s2))}`);
       }
       const keys = Object.keys(s2);
       if (!keys.includes("a") || !keys.includes("added")) {
-        throw new Error(`setState keys missing from Object.keys: ${JSON.stringify(keys)}`);
+        throw new Error(`Assigned keys missing from Object.keys: ${JSON.stringify(keys)}`);
       }
 
       // 3) diff() compares shared DAG branches and terminates on cycles (a7370b0b)

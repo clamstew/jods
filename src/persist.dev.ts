@@ -11,10 +11,7 @@
  * Nor does a value that a filter or `partial` changed: it can be what the app wants.
  */
 import { persist as persist0 } from "./persist/index";
-import {
-  getCurrentSubscriber,
-  setCurrentSubscriber,
-} from "./core/store/subscriber-bag";
+import { untracked } from "./core/store/engine";
 
 export * from "./persist/index";
 
@@ -57,14 +54,10 @@ export const persist = ((storage: any, stores: any, options: any = {}) => {
   ) {
     const serialize = (state: any) => {
       const json = JSON.stringify(state);
-      const reader = getCurrentSubscriber();
-      setCurrentSubscriber(null);
       try {
-        check(state, stores, options);
+        untracked(() => check(state, stores, options));
       } catch {
         // A value that cannot be looked at gets no hint
-      } finally {
-        setCurrentSubscriber(reader);
       }
       return json;
     };

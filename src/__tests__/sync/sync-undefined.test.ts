@@ -4,6 +4,7 @@ import { json } from "../../json";
 import { diff } from "../../diff";
 import { sync } from "../../sync";
 import type { SyncOptions } from "../../sync";
+import { assign } from "../../core/store/engine";
 
 /** Two stores that start equal. What `A` sends goes to `B` as text, at once. */
 function pair(init: () => any, options: SyncOptions<any> = {}) {
@@ -43,7 +44,7 @@ describe("jods/sync and undefined", () => {
 
   it("other changes in the same message still arrive", () => {
     const { A, B } = pair(init);
-    A.setState({ error: undefined, x: 2, user: { name: "Bo", note: undefined } });
+    assign(A, { error: undefined, x: 2, user: { name: "Bo", note: undefined } });
     expect(asJson(B)).toEqual(asJson(A));
     expect(asJson(B)).toEqual({ ...init(), x: 2, user: { name: "Bo" } });
   });
@@ -87,7 +88,7 @@ describe("jods/sync and undefined", () => {
   it("sends only what older versions read the same way", () => {
     const { A, sent } = pair(init);
     A.list.push(undefined);
-    A.setState({ x: undefined, error: undefined });
+    assign(A, { x: undefined, error: undefined });
     expect(sent).toEqual([{ list: { 2: { __added: null } } }, { x: { __old: 1 } }]);
   });
 

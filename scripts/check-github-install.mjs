@@ -61,8 +61,8 @@ const required = [
   join("dist", "element.dev.js"),
   join("dist", "element.dev.cjs"),
   join("dist", "element.d.ts"),
-  join("dist", "subscriber-bag.js"),
-  join("dist", "subscriber-bag.cjs"),
+  join("dist", "engine.js"),
+  join("dist", "engine.cjs"),
 ];
 
 try {

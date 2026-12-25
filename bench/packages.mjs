@@ -1,13 +1,21 @@
 // What the benchmarks compare. Everything comes from npm, so it is what people install.
 import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 
-export const folder = join(tmpdir(), "jods-bench");
+/** `node bench/run.mjs 21 --next`: only the page, with this repository's own build next to jods 4.9.1. */
+export const next = process.argv.includes("--next");
+export const folder = join(tmpdir(), next ? "jods-bench-next" : "jods-bench");
 
-const packages = {
+const packages = next ? {
+  "jods-4.9": "npm:jods@4.9.1",
+  preact: "latest",
+  "@preact/signals": "latest",
+  esbuild: "latest",
+  "playwright-core": "latest",
+} : {
   jods: "npm:jods@latest",
   "jods-3.4": "npm:jods@3.4.0",
   "jods-4.0": "npm:jods@4.0.1",
@@ -32,13 +40,23 @@ export function install() {
   mkdirSync(folder, { recursive: true });
   writeFileSync(join(folder, "package.json"), JSON.stringify({ private: true, type: "module", dependencies: packages }));
   execFileSync("npm", ["install", "--no-audit", "--no-fund", "--prefer-online", "--legacy-peer-deps"], { cwd: folder, stdio: ["ignore", "ignore", "inherit"] });
-  return Object.fromEntries(
+  if (next) {
+    // The files that would be published. Run `pnpm build` first.
+    const root = join(import.meta.dirname, ".."), to = join(folder, "node_modules/jods-next");
+    if (!existsSync(join(root, "dist/index.js"))) throw new Error("no dist/: run pnpm build first");
+    mkdirSync(to);
+    cpSync(join(root, "package.json"), join(to, "package.json"));
+    cpSync(join(root, "dist"), join(to, "dist"), { recursive: true });
+  }
+  const versions = Object.fromEntries(
     Object.keys(packages).map((name) => {
       const file = join(folder, "node_modules", name, "package.json");
       if (!existsSync(file)) throw new Error(`${name} is not installed`);
       return [name, JSON.parse(readFileSync(file, "utf8")).version];
     })
   );
+  if (next) versions["jods-next"] = execFileSync("git", ["rev-parse", "HEAD"], { cwd: import.meta.dirname, encoding: "utf8" }).trim();
+  return versions;
 }
 
 export const need = createRequire(join(folder, "package.json"));

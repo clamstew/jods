@@ -16,11 +16,7 @@ import {
   onUpdate as onUpdate0,
   store as store0,
 } from "./index";
-import {
-  getCurrentSubscriber,
-  setCurrentSubscriber,
-} from "./core/store/subscriber-bag";
-import { watchSharedRows } from "./shared-rows.dev";
+import { api, bare, G, untracked as quietly } from "./core/store/engine";
 
 export { diff, isComputed, json } from "./index";
 export type * from "./index";
@@ -35,15 +31,13 @@ function hint(text: string): void {
 
 /** Look at a value without making the running reader follow it. */
 function untracked(check: () => void): void {
-  const reader = getCurrentSubscriber();
-  setCurrentSubscriber(null);
-  try {
-    check();
-  } catch {
-    // A value that cannot be looked at gets no hint
-  } finally {
-    setCurrentSubscriber(reader);
-  }
+  quietly(() => {
+    try {
+      check();
+    } catch {
+      // A value that cannot be looked at gets no hint
+    }
+  });
 }
 
 function checkRoot(value: any): void {
@@ -66,11 +60,33 @@ function checkRoot(value: any): void {
   );
 }
 
+// The core calls this after a subscriber changed what it reads, so that it ran a second time.
+G.hint = (w) => {
+  if (!w.on || G.gen === w.g) return;
+  untracked(() => {
+    for (let i = 0; i < w.l.length; i += 3) {
+      const [from, key, seen] = w.l.slice(i, i + 3);
+      if (Object.is(from.v(key), seen)) continue;
+      return hint(
+        `A subscriber changes ${typeof key === "string" ? `"${key}", which it also reads` : "what it reads"}, each time it runs. ` +
+          "It ran twice and then stopped, so it has not seen its last change. Write it only when it has to change." 
+      );
+    }
+  });
+};
+
+// onUpdate() ends here too. In 4.x the function got the state. One that saves `JSON.stringify(state)` would
+// save the word "undefined" now, without an error.
+const { subscribe } = api;
+api.subscribe = (s, fn, options) => {
+  if (typeof fn === "function" && fn.length)
+    hint("The function of onUpdate() and subscribe() gets no arguments since 5.0. Read from the store itself: onUpdate(counter, () => console.log(counter.count)).");
+  return subscribe(s, fn, options);
+};
+
 export const store = ((initial: any) => {
   untracked(() => checkRoot(initial));
-  const made = store0(initial);
-  untracked(() => watchSharedRows(made));
-  return made;
+  return store0(initial);
 }) as typeof store0;
 
 /**
@@ -114,8 +130,8 @@ export const computed = ((fn: any) => {
 export const onUpdate = ((target: any, callback: any) => {
   untracked(() => {
     if (typeof target === "function" && typeof callback !== "function" && !target.subscribe)
-      hint("onUpdate() takes the store first: onUpdate(store, (state) => ...).");
-    else if (target?.__isProxy === true && !target.subscribe) // __isProxy: part of a store
+      hint("onUpdate() takes the store first: onUpdate(store, () => ...).");
+    else if (bare(target) !== target && !target.subscribe) // part of a store
       hint("onUpdate() got a part of a store, so it runs once and never again. Pass the store itself: onUpdate(store, ...).");
   });
   return onUpdate0(target, callback);

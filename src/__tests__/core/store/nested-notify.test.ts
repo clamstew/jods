@@ -47,9 +47,9 @@ describe("nested write notifications (#72)", () => {
       profile: { prefs: { nested: { meta: { version: 1 } } } },
       count: 0,
     });
-    const nestedReader = vi.fn((state) => {
+    const nestedReader = vi.fn(() => {
       // Touch the deep path so this subscriber depends on it
-      void state.profile.prefs.nested.meta.version;
+      void s.profile.prefs.nested.meta.version;
     });
     s.subscribe(nestedReader);
     nestedReader.mockClear();

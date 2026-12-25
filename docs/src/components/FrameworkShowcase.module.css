@@ -42,8 +42,8 @@
   height: 36px;
   border: 2px solid var(--outline);
   border-radius: 50%;
-  background: var(--remix-btn);
-  color: var(--on-remix-btn);
+  background: var(--yellow);
+  color: var(--on-yellow);
   font-size: 1.15rem;
 }
 
@@ -74,8 +74,8 @@
 }
 
 .tabs button[aria-selected="true"] {
-  background: var(--remix-btn);
-  color: var(--on-remix-btn);
+  background: var(--yellow);
+  color: var(--on-yellow);
 }
 
 .tabs button:focus-visible,

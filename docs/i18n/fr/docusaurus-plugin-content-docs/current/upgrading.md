@@ -1,28 +1,71 @@
 ---
-title: Passer à la version 4
-description: Ce qu'il faut changer pour passer une application à jods 4
+title: Passer à la version 5
+description: Ce qu'il faut changer pour passer une application à jods 5
 ---
 
-# Passer à la version 4 {#upgrading-to-version-4}
+# Passer à la version 5 {#upgrading-to-version-5}
 
 ```bash
-npm install jods@4
+npm install jods@5
 ```
 
-La version 4 est la première que nous recommandons en production. Si vous utilisez `store()`, `computed()`, `onUpdate()` et `json()`, vous n'avez probablement rien à changer.
+Presque tout le code de la version 4 marche tel quel. Quatre choses disparaissent : `jods/remix` et `jods/react-router`, les arguments de `onUpdate()`, `store.setState()` et les anciens noms de `jods/history`. En échange, une ligne sur la page prend moins d'un tiers de la mémoire qu'elle prend avec la 4.9, et `store`, `jods/element` et `jods/html` ensemble sont environ 10 % plus petits.
 
-**Utilisiez-vous `sync` avec `sensitiveKeys`, `allowPaths` ou `validateSchema` ?** Avant la version 4, ces options étaient ignorées : des clés privées ont donc pu être envoyées. Si un mot de passe ou un jeton se trouvait dans un tel store, changez-le. [Détails](https://github.com/clamstew/jods/issues/340)
+## Depuis la version 4 {#from-version-4}
+
+Cherchez ce que vous utilisez :
+
+| Vous utilisez | Ce qui a changé |
+| --- | --- |
+| `onUpdate(cart, (state, previous) => …)`, ou la même chose avec `cart.subscribe()` | La fonction ne reçoit pas d'arguments. Lisez dans le store : `onUpdate(cart, () => show(cart.total))`. Pour comparer avec l'état d'avant, voir [plus bas](#compare). |
+| `cart.setState({ … })` | Elle n'existe plus. Écrivez les clés, `cart.note = "Gift"`, ou plusieurs avec `Object.assign(cart, { … })`. Pour une seule exécution de `onUpdate()` et une seule étape d'annulation, mettez cela dans [`batch()`](./batch). Laissez de côté les clés `computed()` : en écrire une lève une erreur. |
+| `jods/remix` ou `jods/react-router` | Les deux n'existent plus. Utilisez les loaders et les actions de votre framework, et un simple `store()` avec `jods/react` : [quoi utiliser maintenant](./guides/remix-react-router#from-version-4). |
+| `back()`, `forward()`, `canBack` ou `canForward` de `history()` | Ils n'existent plus. `undo()`, `redo()`, `canUndo` et `canRedo` font la même chose. |
+| La même fonction donnée deux fois à `onUpdate()` ou `subscribe()` | Elle s'exécute maintenant deux fois, et chaque appel retourne sa propre fonction pour l'arrêter. Avant, le second appel n'ajoutait rien. |
+| `key=${…}` sur un élément à l'intérieur d'un autre HTML | Avec une nouvelle clé, jods recrée maintenant cet élément, donc le texte saisi dedans disparaît. Avant, ce n'était qu'un attribut. S'il vous faut l'attribut, appelez-le `data-key`. |
+| `json(store)` ou `store.getState()` dans `render()` | L'élément suit maintenant le store et se rend après chaque changement. [Que faire à la place](./guides/performance-best-practices) |
+| Un store dans un autre store | Ce qui écoute le store extérieur, comme `history` et `jods/persist/local`, remarque maintenant aussi les changements que vous faites par le store intérieur. |
+
+TypeScript signale les quatre premiers comme des erreurs, mais pas une fonction dont le paramètre est optionnel. En JavaScript, cherchez `jods/remix`, `jods/react-router`, `setState(`, `onUpdate(`, `subscribe(`, `.back(`, `.forward(`, `canBack` et `canForward`.
+
+:::warning Une fonction qui ne fait que transmettre l'état ne lève pas d'erreur
+
+`cart.subscribe(state => localStorage.setItem("cart", JSON.stringify(state)))` enregistre maintenant le mot `undefined` à la place des données, sans erreur. Écrivez `JSON.stringify(json(cart))`, ou utilisez [`persist`](./state-persistence). En développement, la console nomme l'erreur. Une fonction qui lit `state.count` lève une erreur quand elle s'exécute.
+
+:::
+
+### Comparer avec l'état d'avant {#compare}
+
+Gardez le dernier `json()` :
+
+```js
+import { diff, json, onUpdate } from "jods";
+
+let before = json(cart);
+onUpdate(cart, () => {
+  const now = json(cart);
+  console.log(diff(before, now));
+  before = now;
+});
+```
+
+**Mieux dans la 5.0, sans rien changer :**
+
+- Un objet à deux endroits, comme après `list.selected = list.rows[0]` : un changement de l'un se voit dans l'autre, aussi dans `json()`, `persist` et `sync`. Après un rechargement ou une annulation, ce sont toujours deux objets, alors [gardez l'id](./faq#selected-item).
+- `value=${…}` marche sur un `<textarea>` et un `<select>`. Pour un `<select>` dans un formulaire avec `reset()`, utilisez [`?selected=`](./faq#forms) sur les options.
+- Un `onUpdate()` qui ne lit qu'un `computed()` ne s'exécute que lorsque sa valeur change.
+- Un getter dans un store, `get total() { … }`, reste à jour. Avant, il gardait sa première valeur. `json(cart)` a sa valeur, et `JSON.stringify(cart)` l'omet, comme avec `computed()`. Dans un objet plus à l'intérieur, comme une ligne, il devient une simple valeur après un rechargement ou une annulation, alors utilisez-y une fonction.
 
 ## Au sein de la version 4 {#within-4}
 
-Ces petits changements peuvent concerner du code que vous avez déjà :
+Ces petits changements peuvent compter si vous venez d'une 4.x plus ancienne :
 
 | Depuis | Ce qui a changé |
 | --- | --- |
 | 4.1 | `render()` reçoit l'élément en argument. Si le vôtre a son propre paramètre facultatif, comme `render(force = false)`, lisez cette valeur dans `this`. |
 | 4.3 | `@submit` dans `jods/html` ne recharge plus la page, sauf si le formulaire a un `action` ou une `method`. Pour retrouver le rechargement, écrivez `action=""`. |
 | 4.4 | `static styles` est maintenant le CSS du shadow root. Si le vôtre a un autre sens, renommez-le. |
-| 4.6 | Dans `jods/history`, `undo()`, `redo()`, `canUndo` et `canRedo` remplacent `back()`, `forward()`, `canBack` et `canForward`. Les anciens noms fonctionnent jusqu'à la version 5. |
+| 4.6 | Dans `jods/history`, `undo()`, `redo()`, `canUndo` et `canRedo` remplacent `back()`, `forward()`, `canBack` et `canForward`. Les anciens noms ont fonctionné jusqu'à la version 5. |
 | 4.6 | `onrender()` s'exécute après chaque rendu. Si votre composant a déjà une méthode ou une prop de ce nom, renommez-la. |
 | 4.6 | Dans `jods/sync`, les messages et `patch()` ne peuvent plus changer la longueur d'une liste. Pour la vider, écrivez `list: []`. |
 | 4.7 | Dans `jods/history`, ce que quelqu'un tape dans un champ est une seule étape, et non une par lettre. `throttleMs` fonctionne comme avant. Pour une étape par lettre, appelez `flush()` après chaque écriture. |
@@ -34,7 +77,6 @@ Ces petits changements peuvent concerner du code que vous avez déjà :
 | 4.9.1 | Un store enregistré avec `jods/persist/session` ou `jods/persist/indexeddb` reste en mémoire jusqu'à ce que vous appeliez la fonction que `persist()` retourne : environ 8 ko pour un petit store. Cela ne compte que si votre application crée beaucoup de stores de ce type. En TypeScript, deux cas rares ne compilent plus : une interface qui étend un élément et un autre type avec `remove(this: …)`, et un test de types qui compare aussi le `this` de `remove`. |
 | 4.10 | `aria-expanded=${false}` dans `jods/html` et `jods/h` écrit `aria-expanded="false"`, et `true` écrit `"true"`. Avant, `false` retirait l'attribut. Un CSS comme `[aria-expanded]` a maintenant besoin de la valeur : `[aria-expanded="true"]`. Cela vaut pour tous les attributs `aria-` : `aria-current=${here && "page"}` écrit maintenant aussi `"false"`. Pour le retirer, écrivez `here ? "page" : null`. |
 | 4.10 | Avec React, `usePersist()` indique `isLoading: true` sur le serveur aussi. Donc, avec `if (isLoading) return <p>Chargement…</p>`, le HTML du serveur est ce texte, et non vos valeurs de départ. |
-| 4.10 | `createCookieStorage` de `jods/remix` et `jods/react-router` enregistre chaque clé séparément, et le cookie commence maintenant par `jods-keys:`. Les anciens cookies sont toujours lus. Lisez avec la clé utilisée pour écrire. Votre propre code qui lit le cookie, et les serveurs encore en 4.9, ne comprennent pas la nouvelle forme. |
 
 **Mieux dans la 4.9, sans rien changer :**
 
@@ -45,7 +87,9 @@ Ces petits changements peuvent concerner du code que vous avez déjà :
 
 ## Depuis la version 3 {#from-version-3}
 
-Cherchez ce que vous utilisez :
+**Utilisiez-vous `sync` avec `sensitiveKeys`, `allowPaths` ou `validateSchema` ?** Avant la version 4, ces options étaient ignorées : des clés privées ont donc pu être envoyées. Si un mot de passe ou un jeton se trouvait dans un tel store, changez-le. [Détails](https://github.com/clamstew/jods/issues/340)
+
+Faites les parties sur la version 4 ci-dessus, et cherchez ce que vous utilisez :
 
 | Vous utilisez | Ce qui a changé |
 | --- | --- |
@@ -53,10 +97,6 @@ Cherchez ce que vous utilisez :
 | `persist` avec un stockage asynchrone | Ce que l'application écrit pendant le chargement est fusionné avec la valeur stockée. Si vous affichez des valeurs provisoires, faites d'abord `await persist()`. |
 | `persist` avec `allowList`, `denyList`, `sensitiveKeys` ou `persistenceFilter` | Ils s'appliquent aussi à l'intérieur des tableaux. Un filtre qui énumère les clés à garder doit aussi vérifier `path`. |
 | `createAPIStorage`, `createEncryptedStorage`, `createFallbackStorage` | Une lecture qui échoue lève une erreur et ne renvoie plus `null`. `persist()` transmet l'erreur à `onError`. |
-| `jods/remix` ou `jods/react-router` | Sur le serveur, chaque requête a son propre état. `getState()`, `setState()` et `store.store` y lèvent une erreur, ainsi que dans les tests sans DOM. Utilisez ce que renvoie le loader ou l'action. |
-| Une `action` dans `jods/remix` ou `jods/react-router` | Ce qu'elle modifie disparaît à la requête suivante. Enregistrez-le dans le handler et renvoyez-le depuis le `loader`. |
-| Une route qui ajoute des données au résultat d'un loader | Gardez le résultat entier : `{ ...(await user.loader(args)), posts }`. Si vous n'en prenez que certains stores, la page affiche les valeurs par défaut. |
-| `j` ou `jod` depuis `jods/remix` ou `jods/react-router` | Importez-les depuis `jods/zod`. |
 | `jods/zod` | Il vérifie maintenant vraiment les données dans les modules ES, et peut donc refuser des données qui passaient avant. Zod doit être installé. |
 | `JodsElement` avec votre propre `signal` | Renommez-le. `this.signal` est désormais un `AbortSignal` qui se termine quand l'élément quitte la page. |
 | Vos propres éléments dans un template `jods/html` | Ils reçoivent leurs props avant l'exécution de `connectedCallback()`, et non après. |

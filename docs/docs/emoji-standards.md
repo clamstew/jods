@@ -25,7 +25,6 @@ This document outlines the standardized emoji usage across jods documentation an
 | ----- | ---------- | ------------------------------------------ |
 | ⚛️    | **React**  | React integration and hooks                |
 | ⚡    | **Preact** | Preact integration and performance         |
-| 💿    | **Remix**  | Remix integration and server-side features |
 
 ## 📚 Documentation Organization
 
@@ -79,7 +78,7 @@ const myStore = store({ count: 0 });
 myStore.doubled = computed(() => myStore.count * 2);
 
 // 🔄 Reactivity handling
-onUpdate(myStore, newState => {
+onUpdate(myStore, () => {
   console.log("State updated!");
 });
 
@@ -93,7 +92,7 @@ const changes = diff(oldState, newState);
 const myHistory = history(myStore);
 
 // 👂 Subscription
-onUpdate(myStore, state => console.log("Store updated"));
+onUpdate(myStore, () => console.log("Store updated"));
 ```
 
 ## 🔄 Review and Updates

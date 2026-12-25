@@ -399,9 +399,8 @@ describe("json", () => {
         }),
       });
       expect(() => json(throwing)).toThrow("boom");
-      // A throwing computed clears its dirty flag, so a repeated json()
-      // call follows the existing fallback and does not throw again.
-      expect(json(throwing).boom).toBeUndefined();
+      // Again, until something it read is different. In 4.7 the second call gave undefined.
+      expect(() => json(throwing)).toThrow("boom");
 
       let fail = false;
       const foreign = store({ n: 2 });
@@ -470,7 +469,7 @@ describe("json", () => {
       expect(after).not.toBe(first);
     });
 
-    it("does not leak dependency tracking into an outer onUpdate subscriber", () => {
+    it("a subscriber that calls json() hears of what the computed values in it read", () => {
       const orders = store({ items: [10, 20] as number[] });
       const analytics = store({
         total: computed(() => orders.items.reduce((a, b) => a + b, 0)),
@@ -485,13 +484,13 @@ describe("json", () => {
       spy.mockClear();
       seen.length = 0;
 
+      // In 4.7 it did not hear of this one, and had an old total until `note` changed.
       orders.items.push(30);
-      expect(spy).not.toHaveBeenCalled();
-      expect(json(analytics).total).toBe(60);
+      expect(seen).toEqual([60]);
 
       analytics.note = "b";
-      expect(spy).toHaveBeenCalledTimes(1);
-      expect(seen).toEqual([60]);
+      expect(spy).toHaveBeenCalledTimes(2);
+      expect(seen).toEqual([60, 60]);
     });
   });
 });

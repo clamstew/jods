@@ -8,7 +8,7 @@
     "description": "Gradient part of framework showcase section title"
   },
   "homepage.frameworks.description": {
-    "message": "Seamlessly integrate jods with React, Preact, and Remix using dedicated adapters",
+    "message": "Seamlessly integrate jods with React and Preact using dedicated adapters",
     "description": "Framework showcase section description"
   },
   "homepage.frameworks.react.title": {
@@ -26,14 +26,6 @@
   "homepage.frameworks.preact.description": {
     "message": "Lightweight integration for Preact applications",
     "description": "Preact framework description"
-  },
-  "homepage.frameworks.remix.title": {
-    "message": "Remix",
-    "description": "Remix framework title"
-  },
-  "homepage.frameworks.remix.description": {
-    "message": "Specialized integration for Remix applications",
-    "description": "Remix framework description"
   },
   "homepage.frameworks.react.code.counter": {
     "message": "counter",

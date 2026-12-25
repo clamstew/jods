@@ -155,7 +155,7 @@ describe("the edit form", () => {
     list.todos[0].text = "Sleep";
     await paint();
     field(row(1)).value = "Mine";
-    steps.back();
+    steps.undo();
     await paint();
     expect(field(row(1)).value).toBe("Mine");
     save(row(1));

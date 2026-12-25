@@ -35,8 +35,6 @@ const PUBLIC_SUBPATHS = [
   ".",
   "./react",
   "./preact",
-  "./remix",
-  "./react-router",
   "./zod",
   "./history",
   "./persist",
@@ -148,12 +146,9 @@ function linkPackage(consumerDir) {
     "react",
     "react-dom",
     "preact",
-    "react-router",
     "zod",
     "@types/react",
     "@types/react-dom",
-    "@remix-run/react",
-    "@remix-run/node",
   ];
   for (const name of peers) {
     const from = join(root, "node_modules", name);
@@ -215,7 +210,7 @@ function typecheck(consumerDir, module, moduleResolution, kind) {
     .split("\n")
     .filter((line) => /error TS\d+/.test(line));
   const relevant = errorLines.filter((line) => {
-    // Third-party declaration bugs (for example Remix File.bytes) are out of
+    // Third-party declaration bugs are out of
     // scope. Keep consumer errors and errors inside the linked jods package.
     if (line.includes("/node_modules/") && !line.includes("/node_modules/jods/")) {
       return false;
@@ -296,7 +291,7 @@ function declarationEmit(consumerDir, module, moduleResolution) {
 
 /** The oldest TypeScript that the README names, with its default target (ES5) and every file checked. */
 function oldestTypeScript(consumerDir) {
-  const own = PUBLIC_SUBPATHS.filter((p) => !/react|remix|zod|\/h$/.test(p)); // the others need a package of their own
+  const own = PUBLIC_SUBPATHS.filter((p) => !/react|zod|\/h$/.test(p)); // the others need a package of their own
   writeFileSync(
     join(consumerDir, "oldest.ts"),
     own.map((p, i) => `import * as m${i} from "jods${p.slice(1)}";\nexport type M${i} = typeof m${i};\n`).join("") +

@@ -148,16 +148,16 @@ class TodoEdit extends JodsElement {
 TodoEdit.define("todo-edit");
 ```
 
-`value=` is only the start value, so a render does not replace typed text. `reset()` after saving matters: without it, a field someone typed in no longer shows later changes from the store.
+`value=` is only the start value, so a render does not replace typed text. `reset()` after saving matters when you change the text first, for example with `trim()`: without it, the field no longer shows later changes from the store. Before 5.0, it always matters.
 
-Give the element a `key`, so typed text stays with its item. A `key` only works in its own `` html`…` `` inside `${…}`, also when one place shows first one item, then another:
+Give the element a `key`, so typed text stays with its item, in a list and also when one place shows first one item, then another:
 
 ```js
 html`${list.todos.map(todo => html`<todo-edit key=${todo.id} .todo=${todo}></todo-edit>`)}`;
-html`<main>${html`<todo-edit key=${todo.id} .todo=${todo}></todo-edit>`}</main>`;
+html`<main><todo-edit key=${todo.id} .todo=${todo}></todo-edit></main>`;
 ```
 
-With `<todo-edit>` written straight into `<main>`, the `key` does nothing, and text typed for the first item is saved into the second.
+Without the `key`, text typed for the first item is saved into the second. Before 5.0, a `key` inside other markup does nothing: write `` <main>${html`<todo-edit key=…></todo-edit>`}</main> `` there.
 
 ### Tell the page that something happened {#events}
 
@@ -246,7 +246,7 @@ class SettingsForm extends JodsElement {
 SettingsForm.define("settings-form");
 ```
 
-`FormData` takes each field that has a `name`, as text, so convert numbers yourself. A checkbox that is off is missing: add `settings.news = event.target.elements.news.checked`. A `<textarea>` has no `value` attribute: set its start value with `.defaultValue=`.
+`FormData` takes each field that has a `name`, as text, so convert numbers yourself. A checkbox that is off is missing: add `settings.news = event.target.elements.news.checked`. `value=` works on a `<textarea>` too. Before 5.0, use `.defaultValue=` there.
 
 `reset()` after saving lets the fields follow the store again. It also removes the text in fields you did not save.
 

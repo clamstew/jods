@@ -78,7 +78,9 @@ html`<ul>
 </ul>`;
 ```
 
-`key` ne sert qu'à l'identité et n'est jamais écrit dans le DOM. Les clés doivent être uniques dans une même zone d'insertion. En cas de doublons, toutes les lignes s'affichent, mais seule la première garde ses nœuds et les autres sont recréées. La clé doit être une seule valeur : écrivez `` key=${`${a}-${b}`} ``, et non `key="${a}-${b}"`, qui reste un attribut normal. Un `key` sur tout autre élément reste aussi un attribut normal.
+`key` ne sert qu'à l'identité et n'est jamais écrit dans le DOM. Les clés doivent être uniques dans une même zone d'insertion. En cas de doublons, toutes les lignes s'affichent, mais le texte saisi peut se retrouver dans une autre. La clé doit être une seule valeur : écrivez `` key=${`${a}-${b}`} ``, et non `key="${a}-${b}"`, qui reste un attribut normal.
+
+À partir de la 5.0, un `key` marche aussi sur un élément plus à l'intérieur : avec une nouvelle clé, jods recrée cet élément, donc le texte saisi et son propre état disparaissent. Avant la 5.0, c'est là un attribut normal.
 
 ### Mises en garde de `jods/html` {#jodshtml-caveats}
 
@@ -88,9 +90,9 @@ html`<ul>
 - **Un rendu dans un rendu.** Si le code d'un composant appelle `render()` sur un conteneur en cours de rendu, cet appel s'exécute quand le rendu en cours est terminé. S'il y en a plusieurs, seul le dernier compte.
 - **Méthodes de saisie.** Si `.value` change pendant que quelqu'un compose un mot (japonais, chinois), le navigateur termine ce mot.
 - **Le curseur dans `type="email"`.** Quand `.value` change, le curseur va à la fin, car les navigateurs ne disent pas où il se trouve dans ce type de champ.
-- **Éléments à texte brut.** Les trous à l'intérieur de `<textarea>`, `<style>`, `<title>` et `<script>` ne sont pas fiables. Ces éléments traitent le markup comme du texte. Définissez plutôt `.value` / `textContent`.
+- **Éléments à texte brut.** Les trous entre les balises de `<textarea>`, `<style>`, `<title>` et `<script>` n'affichent rien. Écrivez `value=${…}` sur un `<textarea>` (avant la 5.0, `.defaultValue=`), et `.textContent=${…}` sur les autres.
 - **Contenu de `<template>`.** Les trous à l'intérieur d'un élément `<template>` imbriqué ne sont pas parcourus.
-- **Marqueurs de commentaire.** Les trous d'enfant laissent des marqueurs de commentaire avec nonce dans le DOM vivant (`innerHTML` les affichera). Les marqueurs internes de commentaire et d'attribut utilisent un nonce par chargement, afin que des commentaires statiques tels que `<!--j#0-->` n'entrent pas en collision.
+- **Marqueurs de commentaire.** À partir de la 5.0, `jods/html` n'en laisse aucun dans la page. `jods/html/hydrate` en laisse : `innerHTML` montre un commentaire avant et après chaque trou.
 - **Navigateur uniquement.** `render` a besoin de `document`.
 - **Trusted Types.** Le montage assigne `innerHTML` sur un `<template>`. Une CSP Trusted Types doit autoriser cette assignation (ou une politique capable de produire le markup).
 - **Conteneurs vidés.** Si autre chose appelle `container.replaceChildren()` ou définit `innerHTML = ""`, le `render` suivant avec le même template remonte au lieu de mettre à jour des nœuds détachés.
@@ -436,7 +438,7 @@ repeindre même si un `render()` donné ne le lit pas.
 
 :::note ⚠️ Mises en garde du suivi automatique
 
-- Appeler `json(store)` ou `getState()` dans `render()` ne s'abonne pas automatiquement sur les stores non déclarés. Déclarez `store` ou `stores` lorsque vous avez besoin d'un abonnement au store entier.
+- `json(store)` et `store.getState()` dans `render()` lisent tout le store, donc l'élément se rend après chaque changement. Avant la 5.0, ils ne sont pas suivis : déclarez-y `store` ou `stores`.
 - Si `render()` lève avant toute lecture de store, l'élément ne s'est pas encore abonné et ne se rétablira pas automatiquement sur les écritures de store ultérieures tant que vous n'appelez pas `update()` ou qu'un attribut observé ne change.
 - Une lecture-modification-écriture dans `render()` (telle que `telemetry.renders += 1`) lit la clé et abonne l'élément à sa propre écriture, donc gardez les écritures dans les gestionnaires d'événements ou des compteurs locaux.
 - `update()` et les attributs observés pendant le rendu de connexion ne planifient pas un autre rendu. Une écriture de store jods pendant le premier rendu de connexion ne repeint pas non plus (l'affichage peut rester en retard sur ce store). Préférez écrire depuis les gestionnaires d'événements. Un store personnalisé qui notifie pendant `subscribe()` et est écrit pendant le premier rendu de connexion suit pour que l'affichage corresponde. Une reconnexion ou un rendu ultérieur qui écrit un store qu'il lit suit une fois. Le plafond de 8 tours arrête toujours un `render()` ultérieur qui continue d'appeler `update()`.
@@ -592,6 +594,7 @@ Points d'attention :
 - Les valeurs saisies dans des champs de formulaire avant l'upgrade peuvent être écrasées quand l'hydratation écrit `.value` depuis le store. Gardez la saisie dans le store, ou lisez le champ vivant dans `render()`.
 - L'adoption ne s'exécute qu'à la première connexion. Une reconnexion valide l'état courant. Si les nœuds adoptés sont encore dans la racine, ce commit les patche sur place.
 - Un `onconnect()` limité aux écouteurs conserve le DOM SSR adopté.
+- Le template marche comme dans la version 4 : un `key` ne marche que sur son premier élément, et un `<textarea>` accepte `.defaultValue=`, pas `value=`.
 
 ## Interop Lit {#lit}
 
@@ -615,7 +618,7 @@ class LitCounter extends LitElement {
 
 ## Toujours à votre charge
 
-- Lisez le store **vivant** dans `render()` (`counter.count`), pas les arguments de snapshot de `subscribe`. Lire un snapshot (ou ne lire aucune clé) ne suit rien, donc vous re-rendez à chaque changement jusqu'à ce qu'un rendu enregistre des dépendances fines.
+- Lisez le store dans `render()`, par exemple `counter.count`. `subscribe()` ne passe pas d'arguments (à partir de la 5.0). Une fonction qui ne lit rien s'exécute après chaque changement.
 - Les dépendances sont **re-suivies à chaque notification** (et à chaque paint `JodsElement`). Les clés que vous commencez à lire après qu'une condition bascule plus tard sont suivies à ce passage, et les clés que vous arrêtez de lire ne notifient plus cet abonné.
 - Patchez les nœuds dans `render()`, renvoyez `html\`...\``, ou renvoyez un `Node` / `Node[]` depuis `h(...)`. Ne réassignez pas `innerHTML` (perd le focus / l'état des inputs). Préférez les mises à jour de listes avec clé plutôt que d'effacer les enfants. Renvoyer `undefined` conserve un rendu impératif. Renvoyer `null` / `false` vide `this.root`. Renvoyer `Node` / `Node[]` remplace les nœuds de style de `build(root)` ; utilisez `adoptedStyleSheets` ou renvoyez le nœud de style dans le tableau.
 - Placez le texte utilisateur dans `textContent`, jamais en HTML.

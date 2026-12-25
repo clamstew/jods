@@ -25,7 +25,6 @@ Ce document décrit l'usage standardisé des emojis dans la documentation et le 
 | ----- | ---------- | ---------------------------------------------- |
 | ⚛️    | **React**  | Intégration React et hooks                     |
 | ⚡    | **Preact** | Intégration Preact et performance              |
-| 💿    | **Remix**  | Intégration Remix et fonctionnalités serveur   |
 
 ## 📚 Organisation de la documentation
 
@@ -79,7 +78,7 @@ const myStore = store({ count: 0 });
 myStore.doubled = computed(() => myStore.count * 2);
 
 // 🔄 Gestion de la réactivité
-onUpdate(myStore, newState => {
+onUpdate(myStore, () => {
   console.log("État mis à jour !");
 });
 
@@ -93,7 +92,7 @@ const changes = diff(oldState, newState);
 const myHistory = history(myStore);
 
 // 👂 Abonnement
-onUpdate(myStore, state => console.log("Store mis à jour"));
+onUpdate(myStore, () => console.log("Store mis à jour"));
 ```
 
 ## 🔄 Revue et mises à jour

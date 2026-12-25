@@ -6,7 +6,6 @@ import {
   calledName,
   cutBetween,
   isFn,
-  isMember,
   nodesIn,
   readSnippet,
   returnsOf,
@@ -188,6 +187,37 @@ function mayBeStore({ declared, isJods }: Snippet, id: string): boolean {
   );
 }
 
+/** Functions of jods that take a store. */
+const TAKES_STORE = ["onUpdate", "json", "persist", "history", "sync", "batch"];
+
+/**
+ * The names that are surely a store of jods: made with its store(), or given to one of its
+ * functions. Other libraries have subscribe() and setState() too, so any other name is not enough.
+ */
+function storesOf({ nodes, declared, imports, isJods }: Snippet): Set<string> {
+  const stores = new Set<string>();
+  for (const [name, made] of declared) {
+    const isStore = made.every(
+      (value) => value && ts.isCallExpression(value) && ts.isIdentifier(value.expression) && isJods(value.expression.text, "store")
+    );
+    if (isStore) stores.add(name);
+  }
+  for (const node of nodes) {
+    if (!ts.isCallExpression(node) || !ts.isIdentifier(node.expression)) continue;
+    const [one, two] = node.arguments;
+    const called = node.expression.text;
+    // sync(socket, store), and persist(storage, store) of jods/persist. In persist(store, key) of the others it comes first.
+    const from = imports.find((item) => item.local === called)?.source;
+    const isSecond =
+      isJods(called, "sync") ||
+      (isJods(called, "persist") && (from ? from === "jods/persist" : !!two && !ts.isStringLiteralLike(two)));
+    const made = isSecond ? two : one;
+    if (!made || !ts.isIdentifier(made) || declared.has(made.text)) continue;
+    if (TAKES_STORE.some((name) => isJods(called, name))) stores.add(made.text);
+  }
+  return stores;
+}
+
 /** Methods of every element whose names also fit a method for a list. */
 const ELEMENT_METHODS = new Set(["after", "animate", "append", "before", "closest", "matches", "prepend", "remove", "toggleAttribute"]);
 
@@ -195,8 +225,17 @@ function wrongImports({ imports, reexports }: Snippet): Finding[] {
   const findings = new Map<string, Finding>();
   for (const { name: id, source } of [...imports, ...reexports]) {
     if (!/^jods(?:\/|$)/.test(source) || source === "jods/package.json") continue;
-    const entry = Object.hasOwn(EXPORTS, source) ? EXPORTS[source] : undefined;
-    if (!entry) {
+    // Newer than 4.9.1, and the same names as jods/html.
+    const known = source === "jods/html/hydrate" ? "jods/html" : source;
+    const entry = Object.hasOwn(EXPORTS, known) ? EXPORTS[known] : undefined;
+    if (source === "jods/remix" || source === "jods/react-router") {
+      findings.set(source, {
+        severity: "error",
+        rule: "wrong-import",
+        message: `"${source}" is gone since jods 5.0.`,
+        suggestion: "Use the loaders and actions of your framework, and a plain store() with jods/react: https://jods.run/guides/remix-react-router",
+      });
+    } else if (!entry) {
       findings.set(source, {
         severity: "error",
         rule: "wrong-import",
@@ -299,30 +338,54 @@ export function checkJodsUsage(
     });
   }
 
-  for (const { expression, arguments: args } of calls) {
-    const [listener] = args;
-    if (!ts.isPropertyAccessExpression(expression) || expression.name.text !== "subscribe" || !isFn(listener)) continue;
-    // Other libraries have subscribe() too.
-    const owner = rootOf(expression.expression);
-    if (!mayBeStore(snippet, owner) || (!declared.has(owner) && /["']rxjs/.test(code))) continue;
-    for (const { name: param } of listener.parameters) {
-      if (!ts.isIdentifier(param)) continue;
-      const isPart = (place: ts.Expression) => isMember(place) && rootOf(place) === param.text;
-      const changes = [...nodesIn(listener)].some((node) => {
-        const place = writtenBy(node);
-        if (place) return isPart(place);
-        if (!ts.isCallExpression(node) || !ts.isPropertyAccessExpression(node.expression)) return false;
-        return MUTATORS.has(node.expression.name.text) && isPart(node.expression.expression);
-      });
-      if (!changes) continue;
-      findings.push({
-        severity: "error",
-        rule: "subscribe-snapshot-mutation",
-        message: `subscribe() callback mutates snapshot argument "${param.text}".`,
-        suggestion:
-          "Treat (state, prevState) as read-only JSON snapshots. Mutate the live store proxy instead.",
-      });
-    }
+  const stores = storesOf(snippet);
+  const isMethodOf = (call: ts.Expression, name: string): call is ts.PropertyAccessExpression =>
+    ts.isPropertyAccessExpression(call) && call.name.text === name && ts.isIdentifier(call.expression) && stores.has(call.expression.text);
+  /** The functions given to onUpdate(store, ...) and store.subscribe(...). */
+  const subscribers = [
+    ...callsOf("onUpdate").map(({ arguments: args }) => ({ how: "onUpdate()", store: args[0], listener: args[1] })),
+    ...calls.flatMap(({ expression, arguments: args }) =>
+      isMethodOf(expression, "subscribe") ? [{ how: "subscribe()", store: expression.expression, listener: args[0] }] : []
+    ),
+  ];
+  const withArguments: Finding[] = [];
+  for (const { how, store, listener } of subscribers) {
+    const given = listener && bare(listener);
+    const known = given && ts.isIdentifier(given) ? declared.get(given.text) : [given];
+    const fn = known?.length === 1 ? known[0] : undefined;
+    if (!store || !isFn(fn)) continue;
+    // What it takes for its other callers can be left out.
+    const params = fn.parameters.filter(
+      ({ name, initializer, questionToken, dotDotDotToken }) =>
+        !initializer && !questionToken && !dotDotDotToken && name.getText() !== "this"
+    );
+    if (!params.length) continue;
+    const names = params.flatMap(({ name }) => [...nodesIn(name)].filter(ts.isIdentifier).map(({ text }) => text));
+    // Written somewhere else, it may have other callers that give it something.
+    const isUsed = given === fn && !!fn.body && [...nodesIn(fn.body)].some(
+      (node) =>
+        ts.isIdentifier(node) && names.includes(node.text) && !(ts.isPropertyAccessExpression(node.parent) && node.parent.name === node)
+    );
+    const id = /^[\w$.]+$/.test(store.getText()) ? store.getText() : "store";
+    withArguments.push({
+      severity: isUsed ? "error" : "warning",
+      rule: "subscriber-arguments",
+      message: `Since jods 5.0, the function given to ${how} gets no arguments${isUsed ? `, so ${params[0].name.getText()} is undefined` : ""}.`,
+      suggestion: `Read from the store: onUpdate(${id}, () => console.log(${id}.count)). To compare with the state before, keep the last json(${id}) in a variable.`,
+    });
+  }
+  const worst = withArguments.find(({ severity }) => severity === "error") ?? withArguments[0];
+  if (worst) findings.push(worst);
+
+  const setState = calls.find(({ expression }) => isMethodOf(expression, "setState"));
+  if (setState) {
+    const id = rootOf(setState.expression);
+    findings.push({
+      severity: "error",
+      rule: "set-state",
+      message: "A store has no setState() since jods 5.0.",
+      suggestion: `Write the keys, or several with Object.assign(${id}, { ... }). As one update and one undo step: batch(${id}, () => Object.assign(${id}, { ... })) from jods/batch.`,
+    });
   }
 
   const classes = nodes.filter(
@@ -377,10 +440,11 @@ export function checkJodsUsage(
   }
 
   if ([...templateValues(snippet)].some(({ before, tags }) => tags > 1 && /\skey=["']?$/.test(before))) {
+    const hydrate = imports.some(({ name, source }) => name === "html" && source === "jods/html/hydrate");
     findings.push({
-      severity: "warning",
+      severity: hydrate ? "warning" : "info",
       rule: "key-inside-markup",
-      message: "key=${...} only works on the first element of a template. Here it is a plain attribute, so typed text can end up in another item.",
+      message: `${hydrate ? "In jods/html/hydrate" : "Before jods 5.0"}, key=\${...} only works on the first element of a template. Further inside it is a plain attribute, so typed text can end up in another item.`,
       suggestion: "Give the element its own template: <main>${html`<todo-edit key=${todo.id} .todo=${todo}></todo-edit>`}</main>.",
     });
   }
@@ -530,7 +594,7 @@ export function checkJodsUsage(
     findings.push({
       severity: "warning",
       rule: "same-object-twice",
-      message: `${place} is the same object as one in ${from}. After loading, sync or undo they are two, or one keeps an old value.`,
+      message: `${place} is the same object as one in ${from}. After loading, sync or undo they are two, and a change to one does not show in the other.`,
       suggestion: `Keep the id, ${id}.${key}Id, and find the object when you need it: computed(() => ${from}.find((item) => item.id === ${id}.${key}Id)).`,
     });
     break;
@@ -591,9 +655,9 @@ export function checkJodsUsage(
       findings.push({
         severity: "warning",
         rule: "json-in-render",
-        message: "The element does not follow json(store) or store.getState() in render(), so it can keep old values.",
+        message: "json(store) and store.getState() in render() read the whole store, so the element renders after every change. Before jods 5.0, it does not follow them and can keep old values.",
         suggestion:
-          "Read the keys of the store directly, or put the call inside a computed() and read that.",
+          "Read the keys that you show, or put the call inside a computed() and read that.",
       });
     }
     if (own.some((node) => writtenBy(node)?.getText() === "this.signal")) {

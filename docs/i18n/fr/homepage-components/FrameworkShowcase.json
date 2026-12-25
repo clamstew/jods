@@ -8,7 +8,7 @@
     "description": "Gradient part of framework showcase section title"
   },
   "homepage.frameworks.description": {
-    "message": "Intégrez facilement jods avec React, Preact et Remix en utilisant des adaptateurs dédiés",
+    "message": "Intégrez facilement jods avec React et Preact en utilisant des adaptateurs dédiés",
     "description": "Framework showcase section description"
   },
   "homepage.frameworks.react.title": {
@@ -26,14 +26,6 @@
   "homepage.frameworks.preact.description": {
     "message": "Intégration légère pour les applications Preact",
     "description": "Preact framework description"
-  },
-  "homepage.frameworks.remix.title": {
-    "message": "Remix",
-    "description": "Remix framework title"
-  },
-  "homepage.frameworks.remix.description": {
-    "message": "Intégration spécialisée pour les applications Remix",
-    "description": "Remix framework description"
   },
   "homepage.frameworks.react.code.counter": {
     "message": "compteur",

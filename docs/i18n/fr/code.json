@@ -591,10 +591,6 @@
     "message": "Prochaine",
     "description": "The label for version current"
   },
-  "sidebar.jodsSidebar.category.💿 Remix Integration": {
-    "message": "💿 Intégration Remix",
-    "description": "The label for category 💿 Remix Integration in sidebar jodsSidebar"
-  },
   "sidebar.jodsSidebar.category.🎨 Design Iterations": {
     "message": "🎨 Itérations de design",
     "description": "The label for category 🎨 Design Iterations in sidebar jodsSidebar"
@@ -613,7 +609,7 @@
   },
   "sidebar.jodsSidebar.doc.📚 API Reference": {
     "message": "📚 Référence de l'API",
-    "description": "The label for the doc item 📚 API Reference in sidebar jodsSidebar, linking to the doc remix/api-reference"
+    "description": "The label for the doc item 📚 API Reference in sidebar jodsSidebar, linking to the doc sync/api-reference"
   },
   "sidebar.jodsSidebar.doc.💡 Examples": {
     "message": "💡 Exemples",
@@ -626,22 +622,6 @@
   "sidebar.jodsSidebar.doc.🕰️ Time-Travel Debugging (Old)": {
     "message": "🕰️ Débogage temporel (ancienne version)",
     "description": "The label for the doc item 🕰️ Time-Travel Debugging (Old) in sidebar jodsSidebar, linking to the doc time-travel-debugging-old"
-  },
-  "sidebar.jodsSidebar.doc.🌐 Overview": {
-    "message": "🌐 Aperçu",
-    "description": "The label for the doc item 🌐 Overview in sidebar jodsSidebar, linking to the doc remix/index"
-  },
-  "sidebar.jodsSidebar.doc.🔄 Migration Guide": {
-    "message": "🔄 Guide de migration",
-    "description": "The label for the doc item 🔄 Migration Guide in sidebar jodsSidebar, linking to the doc remix/migration-guide"
-  },
-  "sidebar.jodsSidebar.doc.🧩 Common Patterns": {
-    "message": "🧩 Motifs courants",
-    "description": "The label for the doc item 🧩 Common Patterns in sidebar jodsSidebar, linking to the doc remix/common-patterns"
-  },
-  "sidebar.jodsSidebar.doc.⚡ Performance Tips": {
-    "message": "⚡ Conseils de performance",
-    "description": "The label for the doc item ⚡ Performance Tips in sidebar jodsSidebar, linking to the doc remix/performance-tips"
   },
   "sidebar.jodsSidebar.doc.🛠️ Maintainer's Guide": {
     "message": "🛠️ Guide du mainteneur",
@@ -686,10 +666,6 @@
   "sidebar.jodsSidebar.doc.⚙️ Advanced Usage": {
     "message": "⚙️ Utilisation avancée",
     "description": "The label for the doc item ⚙️ Advanced Usage in sidebar jodsSidebar, linking to the doc design-iterations/screenshot-system/advanced"
-  },
-  "sidebar.jodsSidebar.doc.🪝 useJods - Unified Hook": {
-    "message": "🪝 useJods - Hook unifié",
-    "description": "The label for the doc item 🪝 useJods - Unified Hook in sidebar jodsSidebar, linking to the doc remix/useJods"
   },
   "item.label.Docs": {
     "message": "Documentation",

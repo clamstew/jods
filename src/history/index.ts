@@ -5,11 +5,6 @@
 import { Store, StoreState } from "../core/store";
 import { History } from "./core";
 import { HistoryOptions, HistoryEntry, IHistory } from "./types";
-import { ensureComputedRegistryInstalled } from "./computed-registry";
-
-// Install eagerly when the history entry is imported (before user code that
-// assigns computed properties), so definitions are recorded for time-travel.
-ensureComputedRegistryInstalled();
 
 /**
  * Undo and redo for a store. After `persist()`, so that loading is no step:

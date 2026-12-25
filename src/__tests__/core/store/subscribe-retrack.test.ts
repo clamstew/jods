@@ -3,11 +3,12 @@
  */
 import { describe, it, expect } from "vitest";
 import { store } from "../../../core/store";
-import { computed, markComputedDirty } from "../../../computed";
+import { computed } from "../../../computed";
 import { history } from "../../../history";
-import { getCurrentSubscriber } from "../../../core/store/signal";
-import { STORE_CTX } from "../../../core/store/store-meta";
+import { G } from "../../../core/store/engine";
+import { readersOf } from "../../../test/engineTestUtils";
 import { batch } from "../../../batch/index";
+import { assign } from "../../../core/store/engine";
 
 describe("subscribe dynamic dependency re-tracking", () => {
   it("picks up conditional reads after a branch flips", () => {
@@ -58,7 +59,7 @@ describe("subscribe dynamic dependency re-tracking", () => {
       });
     }).toThrow("boom");
 
-    expect(getCurrentSubscriber()).toBeNull();
+    expect(G.cur).toBeFalsy();
 
     // Throwing during the initial call unsubscribes; later writes still work.
     let saw = false;
@@ -69,7 +70,7 @@ describe("subscribe dynamic dependency re-tracking", () => {
     saw = false;
     s.n = 1;
     expect(saw).toBe(true);
-    expect(getCurrentSubscriber()).toBeNull();
+    expect(G.cur).toBeFalsy();
   });
 
   it("preserves prior deps when notify callback does not read (deferred UI)", async () => {
@@ -179,7 +180,7 @@ describe("subscribe dynamic dependency re-tracking", () => {
     outerCalls = 0;
     outer.a = 2;
     expect(outerCalls).toBe(1);
-    expect(getCurrentSubscriber()).toBeNull();
+    expect(G.cur).toBeFalsy();
   });
 
   it("restores prior deps when retrack throws before reading anything", () => {
@@ -197,7 +198,7 @@ describe("subscribe dynamic dependency re-tracking", () => {
     expect(() => {
       s.a = 2;
     }).toThrow("boom");
-    expect(getCurrentSubscriber()).toBeNull();
+    expect(G.cur).toBeFalsy();
 
     // Prior dep on `a` restored — subscription still live.
     shouldThrow = false;
@@ -449,7 +450,7 @@ describe("subscribe dynamic dependency re-tracking", () => {
     expect(calls).toBe(1);
   });
 
-  it("notifies computed-only subscriber via setState and does not leak __pc", () => {
+  it("notifies computed-only subscriber via assign and does not leak __pc", () => {
     const s = store({
       a: 1,
       unrelated: 0,
@@ -462,27 +463,11 @@ describe("subscribe dynamic dependency re-tracking", () => {
       seen.push(s.dbl as unknown as number);
     });
     seen.length = 0;
-    (s as any).setState({ a: 5 });
+    assign((s as any), { a: 5 });
     expect(seen).toEqual([10]);
     const after = seen.length;
     s.unrelated = 1;
     expect(seen.length).toBe(after); // no leftover __pc fire
-  });
-
-  it("notifies via markComputedDirty and does not leak __pc to later writes", () => {
-    const s = store({ a: 1, unrelated: 0 });
-    const c = computed(() => s.a * 2);
-    expect(c()).toBe(2);
-    const seen: number[] = [];
-    s.subscribe(() => {
-      seen.push(c());
-    });
-    seen.length = 0;
-    markComputedDirty(c);
-    expect(seen).toEqual([2]);
-    const n = seen.length;
-    s.unrelated = 1;
-    expect(seen.length).toBe(n); // no leftover pending computed notify
   });
 
   it("restores foreign-only deps when notify throws before any own-store read", () => {
@@ -591,7 +576,7 @@ describe("subscribe dynamic dependency re-tracking", () => {
     expect(seen).toEqual([undefined]);
   });
 
-  it("flushes pending computed on setState even when a subscriber throws", () => {
+  it("flushes pending computed on assign even when a subscriber throws", () => {
     const s = store({ a: 1, unrelated: 0 });
     const c = computed(() => s.a * 2);
     const seenC: number[] = [];
@@ -606,10 +591,10 @@ describe("subscribe dynamic dependency re-tracking", () => {
     seenC.length = 0;
     boom = true;
     expect(() => {
-      (s as any).setState({ a: 2 });
+      assign((s as any), { a: 2 });
     }).toThrow("sub1 fail");
     boom = false;
-    // Delivered in setState's finally (a=2 → c=4), not leaked to a later write.
+    // Delivered in assign's finally (a=2 → c=4), not leaked to a later write.
     // (main can leave c stale at 2; we keep the computed fresh.)
     expect(seenC).toEqual([4]);
     const n = seenC.length;
@@ -684,7 +669,7 @@ describe("subscribe dynamic dependency re-tracking", () => {
     }
   });
 
-  it("removes a self-unsubscribing subscriber from globals", () => {
+  it("a subscriber that stops itself leaves nothing behind", () => {
     const s = store({ a: 1 });
     let unsub = () => {};
     let armed = false;
@@ -695,11 +680,7 @@ describe("subscribe dynamic dependency re-tracking", () => {
     });
     armed = true;
     s.a = 2; // unsubscribes during this notify
-    const sc = (s as any)[STORE_CTX];
-    expect(sc.globals.size).toBe(0);
-    expect(sc.active.size).toBe(0);
-    expect(sc.sd.size).toBe(0);
-    expect(sc.cbs.size).toBe(0);
+    expect(readersOf(s)).toBe(0);
 
     let n = 0;
     s.subscribe(() => {
@@ -708,281 +689,6 @@ describe("subscribe dynamic dependency re-tracking", () => {
     n = 0;
     s.a = 3;
     expect(n).toBe(1);
-  });
-
-  it("notifies snapshot-style subscribers that also read computed on unrelated writes", () => {
-    // Use the snapshot args so esbuild cannot DCE them (void-only is stripped).
-    const forms: Array<[string, (s: any, c: () => number, n: { v: number }) => void]> = [
-      [
-        "(cur)",
-        (s, c, n) =>
-          s.subscribe((cur: unknown) => {
-            n.v += cur ? 1 : 1;
-            void c();
-          }),
-      ],
-      [
-        "(cur,prev)",
-        (s, c, n) =>
-          s.subscribe((cur: unknown, prev: unknown) => {
-            n.v += cur || prev ? 1 : 1;
-            void c();
-          }),
-      ],
-      [
-        "(...args)",
-        (s, c, n) =>
-          s.subscribe((...args: unknown[]) => {
-            n.v += args.length >= 0 ? 1 : 0;
-            void c();
-          }),
-      ],
-      [
-        "(cur=null)",
-        (s, c, n) =>
-          s.subscribe((cur: unknown = null) => {
-            n.v += cur !== undefined ? 1 : 1;
-            void c();
-          }),
-      ],
-    ];
-    for (const [label, setup] of forms) {
-      const s = store({ p: 1, q: 0 });
-      const c = computed(() => s.p * 2);
-      const n = { v: 0 };
-      setup(s, c, n);
-      n.v = 0;
-      s.q = 1;
-      expect(n.v, label).toBe(1);
-    }
-
-    // Body `arguments` is not snapshot intent — computed-only stays fine-grained.
-    {
-      const s = store({ p: 1, q: 0 });
-      const c = computed(() => s.p * 2);
-      let n = 0;
-      s.subscribe(function (this: void) {
-        n += arguments.length >= 0 ? 1 : 0;
-        void c();
-      });
-      n = 0;
-      s.q = 1;
-      expect(n).toBe(0);
-    }
-
-    // Classic function bodies with `=` or `...` are not snapshot intent.
-    {
-      const s = store({ p: 1, q: 0 });
-      const c = computed(() => s.p * 2);
-      let n = 0;
-      s.subscribe(function () {
-        const f = function (x = 1) {
-          return x;
-        };
-        void f;
-        n++;
-        void c();
-      });
-      n = 0;
-      s.q = 1;
-      expect(n).toBe(0);
-    }
-    {
-      const s = store({ p: 1, q: 0 });
-      const c = computed(() => s.p * 2);
-      let n = 0;
-      s.subscribe(function () {
-        const xs = [1];
-        const f = function (...ys: number[]) {
-          return ys;
-        };
-        void f(...xs);
-        n++;
-        void c();
-      });
-      n = 0;
-      s.q = 1;
-      expect(n).toBe(0);
-    }
-    {
-      const s = store({ p: 1, q: 0 });
-      const c = computed(() => s.p * 2);
-      let n = 0;
-      s.subscribe(() => {
-        const f = function (x = 1) {
-          return x;
-        };
-        void f;
-        n++;
-        void c();
-      });
-      n = 0;
-      s.q = 1;
-      expect(n).toBe(0);
-    }
-
-    // Destructured parameters, including defaults, are snapshot intent.
-    {
-      const forms: Array<[string, (s: any, c: () => number, n: { v: number }) => void]> = [
-        [
-          "function ({ p = 0 } = {})",
-          (s, c, n) =>
-            s.subscribe(function ({ p = 0 }: { p?: number } = {}) {
-              n.v++;
-              void c();
-              void p;
-            }),
-        ],
-        [
-          "({ p = 0 } = {}) =>",
-          (s, c, n) =>
-            s.subscribe(({ p = 0 }: { p?: number } = {}) => {
-              n.v++;
-              void c();
-              void p;
-            }),
-        ],
-        [
-          "function ({ p } = {})",
-          (s, c, n) =>
-            s.subscribe(function ({ p }: { p?: number } = {}) {
-              n.v++;
-              void c();
-              void p;
-            }),
-        ],
-        [
-          "({ p } = {}) =>",
-          (s, c, n) =>
-            s.subscribe(({ p }: { p?: number } = {}) => {
-              n.v++;
-              void c();
-              void p;
-            }),
-        ],
-        [
-          "function ({ p })",
-          (s, c, n) =>
-            s.subscribe(function ({ p }: { p?: number }) {
-              n.v++;
-              void c();
-              void p;
-            }),
-        ],
-        [
-          "(...[st]) =>",
-          (s, c, n) =>
-            s.subscribe((...[st]: unknown[]) => {
-              n.v++;
-              void c();
-              void st;
-            }),
-        ],
-        [
-          "async function ({ p = 0 } = {})",
-          (s, c, n) =>
-            s.subscribe(async function ({ p = 0 }: { p?: number } = {}) {
-              n.v++;
-              void c();
-              void p;
-            }),
-        ],
-      ];
-      for (const [label, setup] of forms) {
-        const s = store({ p: 1, q: 0, nested: { a: 1 } });
-        const c = computed(() => s.p * 2);
-        const n = { v: 0 };
-        setup(s, c, n);
-        n.v = 0;
-        s.q = 2;
-        expect(n.v, label + " q").toBe(1);
-        s.nested.a = 5;
-        expect(n.v, label + " nested").toBe(2);
-        s.p = 3;
-        expect(n.v, label + " p").toBe(3);
-      }
-    }
-
-    // Method shorthand bodies with `=` or `...` are not snapshot intent.
-    {
-      const s = store({ p: 1, q: 0 });
-      const c = computed(() => s.p * 2);
-      let n = 0;
-      const reader = {
-        m() {
-          const f = function (x = 1) {
-            return x;
-          };
-          void f;
-          n++;
-          void c();
-        },
-      };
-      s.subscribe(reader.m);
-      n = 0;
-      s.q = 1;
-      expect(n).toBe(0);
-    }
-    {
-      const s = store({ p: 1, q: 0 });
-      const c = computed(() => s.p * 2);
-      let n = 0;
-      const reader = {
-        m() {
-          const xs = [1];
-          const f = function (...ys: number[]) {
-            return ys;
-          };
-          void f(...xs);
-          n++;
-          void c();
-        },
-      };
-      s.subscribe(reader.m);
-      n = 0;
-      s.q = 1;
-      expect(n).toBe(0);
-    }
-
-    // Named, rest, and default parameters stay snapshot intent for classic functions.
-    {
-      const s = store({ p: 1, q: 0 });
-      const c = computed(() => s.p * 2);
-      let n = 0;
-      s.subscribe(function (state: { p: number; q: number }) {
-        n++;
-        void c();
-        void state;
-      });
-      n = 0;
-      s.q = 1;
-      expect(n).toBe(1);
-    }
-    {
-      const s = store({ p: 1, q: 0 });
-      const c = computed(() => s.p * 2);
-      let n = 0;
-      s.subscribe(function (state: { p: number; q: number } = { p: 1, q: 0 }) {
-        n++;
-        void c();
-        void state;
-      });
-      n = 0;
-      s.q = 1;
-      expect(n).toBe(1);
-    }
-
-    // Bare computed-only stays on __pc — unrelated must not re-fire.
-    const s = store({ p: 1, q: 0 });
-    const c = computed(() => s.p * 2);
-    let n = 0;
-    s.subscribe(() => {
-      n++;
-      void c();
-    });
-    n = 0;
-    s.q = 1;
-    expect(n).toBe(0);
   });
 
   it("notifies no-arg getState()+computed subscribers on unrelated writes", () => {
@@ -1050,13 +756,13 @@ describe("subscribe dynamic dependency re-tracking", () => {
     expect(c()).toBeUndefined();
   });
 
-  it("updates in-check computed after delete and setState undefined", () => {
+  it("updates in-check computed after delete and assign undefined", () => {
     const s = store({ a: 1 } as { a?: number });
     const c = computed(() => ("a" in s ? s.a : -1));
     expect(c()).toBe(1);
     delete s.a;
     expect(c()).toBe(-1);
-    (s as any).setState({ a: undefined });
+    assign((s as any), { a: undefined });
     expect("a" in s).toBe(true);
     expect(c()).toBeUndefined();
   });
@@ -1074,12 +780,12 @@ describe("subscribe dynamic dependency re-tracking", () => {
     expect(s.x).toBe(10);
   });
 
-  it("re-notifies after a subscriber clamps with setState", () => {
+  it("re-notifies after a subscriber clamps with assign", () => {
     const s = store({ x: 0 });
     const seen: number[] = [];
     s.subscribe(() => {
       seen.push(s.x);
-      if (s.x > 10) (s as any).setState({ x: 10 });
+      if (s.x > 10) assign((s as any), { x: 10 });
     });
     seen.length = 0;
     s.x = 20;
@@ -1168,14 +874,14 @@ describe("subscribe dynamic dependency re-tracking", () => {
     expect(calls).toBe(1);
   });
 
-  it("updates in-check computed after delete and setState restore", () => {
+  it("updates in-check computed after delete and assign restore", () => {
     const s = store({ a: 1, q: 0 } as { a?: number; q: number });
     const c = computed(() => ("a" in s ? s.a! : -1));
     expect(c()).toBe(1);
     delete s.a;
     expect(c()).toBe(-1);
     expect("a" in s).toBe(false);
-    (s as any).setState({ a: 3 });
+    assign((s as any), { a: 3 });
     expect("a" in s).toBe(true);
     expect(c()).toBe(3);
   });

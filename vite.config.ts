@@ -32,8 +32,6 @@ export default defineConfig(({ command }) => ({
         index: resolve(__dirname, "src/index.ts"),
         react: resolve(__dirname, "src/react-integration.ts"),
         preact: resolve(__dirname, "src/preact-integration.ts"),
-        remix: resolve(__dirname, "src/remix-integration.ts"),
-        "react-router": resolve(__dirname, "src/react-router-integration.ts"),
         zod: resolve(__dirname, "src/zod.ts"),
         // Optional extras as separate entries so unused apps pay 0 bytes on
         // the main `jods` entry (see package.json "exports").
@@ -52,18 +50,19 @@ export default defineConfig(({ command }) => ({
         list: resolve(__dirname, "src/list/index.ts"),
         batch: resolve(__dirname, "src/batch/index.ts"),
         i18n: resolve(__dirname, "src/i18n/index.ts"),
+        // The core is one file with a fixed name and all its exports, so that element.dev and index.dev can share it.
+        // It is not in "exports" of package.json.
+        engine: resolve(__dirname, "src/core/store/engine.ts"),
       },
       formats: ["es", "cjs"],
     },
     rollupOptions: {
-      output: {
-        exports: "named",
-        // Keep subscriber-bag in its own chunk so element.dev can share it.
-        manualChunks(id) {
-          if (id.replace(/\\/g, "/").includes("/core/store/subscriber-bag"))
-            return "subscriber-bag";
-        },
-      },
+      output: (["es", "cjs"] as const).map((format) => ({
+        format,
+        exports: "named" as const,
+        entryFileNames: `[name].${format === "es" ? "js" : "cjs"}`,
+        chunkFileNames: `[name]-[hash].${format === "es" ? "js" : "cjs"}`,
+      })),
       // Peers/optionals: leave for the host app (Remix/Zod already declared
       // as optional peerDependencies in package.json).
       external: [
@@ -71,9 +70,6 @@ export default defineConfig(({ command }) => ({
         "preact",
         "preact/hooks",
         "zod",
-        "react-router",
-        "@remix-run/react",
-        "@remix-run/node",
       ],
     },
     sourcemap: true,
@@ -89,50 +85,6 @@ export default defineConfig(({ command }) => ({
     // One-place production strip of debug.* call sites (see vite.strip-debug.js).
     // Vitest/dev keep full logging; only `vite build` applies this.
     ...(command === "build" ? [stripDebugCalls()] : []),
-    ...(command === "build"
-      ? [
-          {
-            name: "jods-stable-subscriber-bag",
-            generateBundle(
-              options: { format?: string },
-              bundle: Record<
-                string,
-                { type: string; name?: string; fileName: string; code?: string }
-              >
-            ) {
-              const isCjs =
-                options.format === "cjs" || options.format === "commonjs";
-              const stable = isCjs
-                ? "subscriber-bag.cjs"
-                : "subscriber-bag.js";
-              let hashed: string | undefined;
-              for (const [fileName, file] of Object.entries(bundle)) {
-                if (file.type === "chunk" && file.name === "subscriber-bag") {
-                  hashed = fileName;
-                  break;
-                }
-              }
-              if (!hashed || hashed === stable) return;
-              const chunk = bundle[hashed];
-              delete bundle[hashed];
-              chunk.fileName = stable;
-              bundle[stable] = chunk;
-              const hashedMap = `${hashed}.map`;
-              const stableMap = `${stable}.map`;
-              if (bundle[hashedMap]) {
-                const map = bundle[hashedMap];
-                delete bundle[hashedMap];
-                map.fileName = stableMap;
-                bundle[stableMap] = map;
-              }
-              for (const file of Object.values(bundle)) {
-                if (file.type !== "chunk" || !file.code) continue;
-                file.code = file.code.split(hashed).join(stable);
-              }
-            },
-          },
-        ]
-      : []),
     // Removed vite-plugin-dts - using tsc directly for type declarations
     // Run: pnpm build:types after vite build
   ],

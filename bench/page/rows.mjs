@@ -1,6 +1,6 @@
 // The same table in each library, written the way its own guide says.
 // Every version has: set(rows), edit(id), tenth(), select(id), swap(), remove(id), add(rows), reverse().
-import { folder } from "../packages.mjs";
+import { folder, next } from "../packages.mjs";
 
 const plain = `
 const swapped = (rows) => { const next = [...rows]; [next[1], next[998]] = [next[998], next[1]]; return next; };`;
@@ -158,7 +158,11 @@ const app = window.app = {
   reverse: () => { el.table.replaceChildren(...[...el.table.children].reverse()); },
 };`;
 
-export const versions = {
+export const versions = next ? {
+  "jods 4.9.1": jods("jods-4.9"),
+  next: jods("jods-next"),
+  "Preact with signals": signals,
+} : {
   "By hand": byHand,
   jods: jods("jods"),
   "jods, an element per row": jodsRows("jods"),

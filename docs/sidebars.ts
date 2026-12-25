@@ -156,63 +156,9 @@ const sidebars: SidebarsConfig = {
       label: "🔌 Framework Integrations",
     },
     {
-      type: "category",
-      label: "💿 Remix Integration",
-      collapsed: true,
-      items: [
-        {
-          type: "doc",
-          id: "remix/index",
-          label: "🌐 Overview",
-        },
-        {
-          type: "doc",
-          id: "philosophy/remix-philosophy",
-          label: "💭 Remix Philosophy",
-        },
-        {
-          type: "doc",
-          id: "remix/useJods",
-          label: "🪝 useJods - Unified Hook",
-        },
-        {
-          type: "doc",
-          id: "remix/migration-guide",
-          label: "🔄 Migration Guide",
-        },
-        {
-          type: "doc",
-          id: "remix/common-patterns",
-          label: "🧩 Common Patterns",
-        },
-        {
-          type: "doc",
-          id: "remix/performance-tips",
-          label: "⚡ Performance Tips",
-        },
-        {
-          type: "doc",
-          id: "remix/api-reference",
-          label: "📚 API Reference",
-        },
-      ],
-    },
-    {
-      type: "category",
-      label: "🧭 React Router Integration",
-      collapsed: true,
-      items: [
-        {
-          type: "doc",
-          id: "react-router/index",
-          label: "🌐 Overview",
-        },
-        {
-          type: "doc",
-          id: "react-router/api-reference",
-          label: "📚 API Reference",
-        },
-      ],
+      type: "doc",
+      id: "guides/remix-react-router",
+      label: "🧭 React Router and Remix",
     },
     {
       type: "doc",
@@ -232,7 +178,7 @@ const sidebars: SidebarsConfig = {
     {
       type: "doc",
       id: "upgrading",
-      label: "⬆️ Upgrading to Version 4",
+      label: "⬆️ Upgrading to Version 5",
     },
     {
       type: "doc",

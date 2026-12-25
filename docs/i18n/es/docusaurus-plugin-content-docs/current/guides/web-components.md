@@ -148,16 +148,16 @@ class TodoEdit extends JodsElement {
 TodoEdit.define("todo-edit");
 ```
 
-`value=` es solo el valor inicial, así que un render no reemplaza el texto escrito. El `reset()` después de guardar importa: sin él, un campo en el que alguien ha escrito ya no muestra los cambios posteriores del store.
+`value=` es solo el valor inicial, así que un render no reemplaza el texto escrito. El `reset()` después de guardar importa si antes cambias el texto, por ejemplo con `trim()`: sin él, el campo ya no muestra los cambios posteriores del store. Antes de la 5.0, importa siempre.
 
-Pon un `key` al elemento para que el texto escrito se quede con su tarea. Un `key` solo funciona en su propio `` html`…` `` dentro de `${…}`, también cuando un mismo sitio muestra primero una tarea y luego otra:
+Pon un `key` al elemento para que el texto escrito se quede con su tarea. Hazlo en una lista y también cuando un mismo sitio muestra primero una tarea y luego otra:
 
 ```js
 html`${list.todos.map(todo => html`<todo-edit key=${todo.id} .todo=${todo}></todo-edit>`)}`;
-html`<main>${html`<todo-edit key=${todo.id} .todo=${todo}></todo-edit>`}</main>`;
+html`<main><todo-edit key=${todo.id} .todo=${todo}></todo-edit></main>`;
 ```
 
-Si escribes `<todo-edit>` directamente en `<main>`, el `key` no hace nada, y el texto escrito para la primera se guarda en la segunda.
+Sin el `key`, el texto escrito para la primera se guarda en la segunda. Antes de la 5.0, un `key` dentro de otro HTML no hace nada: escribe allí `` <main>${html`<todo-edit key=…></todo-edit>`}</main> ``.
 
 ### Avisa a la página de que pasó algo {#events}
 
@@ -246,7 +246,7 @@ class SettingsForm extends JodsElement {
 SettingsForm.define("settings-form");
 ```
 
-`FormData` toma cada campo que tiene un `name`, como texto, así que convierte tú los números. Un checkbox sin marcar falta: añade `settings.news = event.target.elements.news.checked`. Un `<textarea>` no tiene atributo `value`: pon su valor inicial con `.defaultValue=`.
+`FormData` toma cada campo que tiene un `name`, como texto, así que convierte tú los números. Un checkbox sin marcar falta: añade `settings.news = event.target.elements.news.checked`. `value=` también funciona en un `<textarea>`. Antes de la 5.0, usa ahí `.defaultValue=`.
 
 Con `reset()` después de guardar, los campos vuelven a seguir al store. También borra el texto de los campos que no guardaste.
 

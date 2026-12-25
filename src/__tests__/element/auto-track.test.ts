@@ -687,7 +687,7 @@ describe("JodsElement zero-config auto-track", () => {
       expect(el.textContent).toBe("1");
     });
 
-    it("json(store) on an undeclared store does not auto-subscribe", async () => {
+    it("json(store) of an undeclared store is a read of all of it", async () => {
       const s = store({ a: 1, b: 2 });
       let renders = 0;
       class El extends JodsElement {
@@ -704,11 +704,11 @@ describe("JodsElement zero-config auto-track", () => {
 
       s.a = 9;
       await tick();
-      expect(renders).toBe(1);
-      expect(el.textContent).toBe('{"a":1,"b":2}');
+      expect(renders).toBe(2);
+      expect(el.textContent).toBe('{"a":9,"b":2}');
     });
 
-    it("getState() on an undeclared store does not auto-subscribe", async () => {
+    it("getState() of an undeclared store is a read of all of it", async () => {
       const s = store({ a: 1, b: 2 });
       let renders = 0;
       class El extends JodsElement {
@@ -725,8 +725,8 @@ describe("JodsElement zero-config auto-track", () => {
 
       s.b = 7;
       await tick();
-      expect(renders).toBe(1);
-      expect(el.textContent).toBe('{"a":1,"b":2}');
+      expect(renders).toBe(2);
+      expect(el.textContent).toBe('{"a":1,"b":7}');
     });
   });
 });

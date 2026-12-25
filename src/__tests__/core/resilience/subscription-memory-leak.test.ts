@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { store } from "../../../core/store";
 import { debug } from "../../../utils/debug";
+import { follow } from "../../helpers/follow";
 
 // Mark the whole file as a slow test
 describe.concurrent("Resilience: Subscription Memory Leaks", () => {
@@ -57,8 +58,7 @@ describe.concurrent("Resilience: Subscription Memory Leaks", () => {
 
     // Add a single subscription just to ensure the system is still operational
     // after all the subscribe/unsubscribe operations
-    const countingUnsubscribe = testStore.subscribe(
-      (state: any) => {
+    const countingUnsubscribe = follow(testStore, (state: any) => {
         // Access a property to ensure dependency tracking
         debug.log("store", `Current count: ${state.count}`);
       },
@@ -92,8 +92,7 @@ describe.concurrent("Resilience: Subscription Memory Leaks", () => {
     }
 
     // Create a subscription we can track but don't need to count calls
-    const unsubscribe = testStore.subscribe(
-      (state: any) => {
+    const unsubscribe = follow(testStore, (state: any) => {
         // Explicitly access a property to track it as a dependency
         debug.log("store", `Value changed to: ${state.value}`);
       },
@@ -161,8 +160,7 @@ describe.concurrent("Resilience: Subscription Memory Leaks", () => {
     const dynamicSubscribers: Array<() => void> = [];
 
     // First subscription - will add more subscribers after each update
-    const firstUnsubscribe = testStore.subscribe(
-      (state: any) => {
+    const firstUnsubscribe = follow(testStore, (state: any) => {
         // Use the value to ensure dependency tracking
         debug.log(
           "store",
@@ -172,8 +170,7 @@ describe.concurrent("Resilience: Subscription Memory Leaks", () => {
 
         // Add new subscribers directly instead of in setTimeout
         // This is more direct and reliable for the test
-        const newUnsubscribe = testStore.subscribe(
-          (s: any) => {
+        const newUnsubscribe = follow(testStore, (s: any) => {
             // Access the value to track dependencies
             debug.log("store", `Nested subscription sees value: ${s.value}`);
             results.push(2);

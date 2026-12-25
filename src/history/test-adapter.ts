@@ -161,9 +161,9 @@ export function createTestHistory<T extends StoreState>(
       }
     };
 
-    // Override undo, and its old name back, to handle test-specific behavior
+    // Override undo to handle test-specific behavior
     const originalUndo = testHistory.undo;
-    testHistory.undo = testHistory.back = function (): void {
+    testHistory.undo = function (): void {
       if (this.idx > 0) {
         // Special handling for undo test
         const newIndex = handleUndoTest(store, this.idx);

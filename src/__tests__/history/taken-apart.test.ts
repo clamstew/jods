@@ -16,8 +16,8 @@ const setup = () => {
 describe("history methods taken apart", () => {
   it("work after destructuring", () => {
     const { counter, counterHistory } = setup();
-    const { undo, redo, back, forward, travelTo, clear, destroy, getEntries, getCurrentIndex } = counterHistory;
-    const steps: Array<[() => void, number]> = [[undo, 1], [redo, 2], [back, 1], [forward, 2], [() => travelTo(0), 0]];
+    const { undo, redo, travelTo, clear, destroy, getEntries, getCurrentIndex } = counterHistory;
+    const steps: Array<[() => void, number]> = [[undo, 1], [redo, 2], [() => travelTo(0), 0]];
     for (const [step, count] of steps) {
       step();
       expect([counter.count, getCurrentIndex()]).toEqual([count, count]);
@@ -97,7 +97,7 @@ describe("history methods taken apart", () => {
 
   it("do not show up in Object.keys(), for...in or JSON", () => {
     const { counterHistory } = setup();
-    const names = ["undo", "redo", "back", "forward", "travelTo", "flush", "clear", "destroy", "getEntries", "getCurrentIndex"];
+    const names = ["undo", "redo", "travelTo", "flush", "clear", "destroy", "getEntries", "getCurrentIndex"];
     const shown: string[] = [];
     for (const key in counterHistory) shown.push(key);
     for (const name of names) {

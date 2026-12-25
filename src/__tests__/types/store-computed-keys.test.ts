@@ -8,8 +8,9 @@ import type { Store, StoreState } from "../../core/store";
 import { computed } from "../../computed";
 import { json } from "../../json";
 import { diff } from "../../diff";
-import { onUpdate } from "../../life-cycle/on-update";
 import { history } from "../../history";
+import { assign } from "../../core/store/engine";
+import { follow } from "../helpers/follow";
 
 type Expect<T extends true> = T;
 type Equal<A, B> =
@@ -62,29 +63,34 @@ describe("store computed key types", () => {
       }),
     });
 
+    if (false) {
+      // @ts-expect-error gone in 5.0: write the keys, or batch()
+      s.setState({ count: 2 });
+      // @ts-expect-error gone in 5.0: read from the store
+      s.subscribe((state: any) => void state.count);
+    }
     s.count = 1;
     if (false) {
       // @ts-expect-error computed() keys are read-only
       s.doubled = 5;
     }
     const n: number = s.doubled;
-    const updated = s.setState({ count: 2 });
+    s.count = 2;
     const snapshot = s.getState();
     const jsonCount: number = json(s).count;
     const jsonDoubled: number = json(s).doubled;
     diff(s, { count: 2, doubled: 4 });
-    const stop = onUpdate(s, (state) => {
+    const stop = follow(s, (state) => {
       const next: number = state.doubled;
       void next;
     });
-    const unsub = s.subscribe((state) => {
+    const unsub = follow(s, (state) => {
       const next: number = state.count;
       void next;
     });
     const tracked = history(s);
     expect(s.count).toBe(2);
     expect(n).toBe(2);
-    expect(updated === null || updated.currentState.count === 2).toBe(true);
     expect(snapshot.count).toBe(2);
     expect(jsonCount).toBe(2);
     expect(jsonDoubled).toBe(4);
@@ -103,8 +109,8 @@ describe("store computed key types", () => {
 
     const taken = take(s);
     const takenAny = takeAny(s);
-    taken.setState({ count: 2 });
-    takenAny.setState({ count: 3 });
+    assign(taken, { count: 2 });
+    assign(takenAny, { count: 3 });
     const takenDoubled: number = taken.doubled;
     const takenAnyDoubled: number = takenAny.doubled;
     expect(taken.count).toBe(3);

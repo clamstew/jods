@@ -1,5 +1,8 @@
 import { isObj } from "../diff/walk";
 
+/** fn: a snapshot met a function below the root, maybe a computed value. */
+export const met = { fn: false };
+
 /** What `JSON.parse(JSON.stringify(v))` gives for a value inside an object. */
 function leaf(v: any): any {
   if (typeof v === "number") return Number.isFinite(v) ? v + 0 : null; // + 0: -0 becomes 0
@@ -54,7 +57,10 @@ export function restore(snap: any, copy: any): any {
 export function snapshot(v: any, old?: any, depth = 0): any {
   const had = !depth || special; // had: that of `old`
   special = null;
-  if (!isObj(v)) return leaf(v);
+  if (!isObj(v)) {
+    if (typeof v === "function") met.fn = true; // in a list, so below the root
+    return leaf(v);
+  }
 
   const arr = Array.isArray(v);
   const proto = arr || Object.getPrototypeOf(v);
@@ -98,6 +104,7 @@ export function snapshot(v: any, old?: any, depth = 0): any {
     for (const key of Object.keys(v)) {
       const prev = old && Object.hasOwn(old, key) ? old[key] : undefined;
       const item = v[key];
+      if (depth && typeof item === "function") met.fn = true;
       let next = leaf(item);
       if (isObj(item)) { // a plain value has nothing in `own`, and most values are plain
         special = was?.[key];

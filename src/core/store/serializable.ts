@@ -1,8 +1,6 @@
 import { isComputed } from "../computed-value";
 import { debug } from "../../utils/debug";
-import { getRawValue, isPlainObject } from "./traps/helpers";
-import { getCurrentSubscriber, setCurrentSubscriber } from "./signal";
-import { STORE_CTX } from "./store-meta";
+import { bare, isPlain, storeOf, untracked } from "./engine";
 
 /**
  * Development-only guards for non-JSON-serializable store values.
@@ -23,17 +21,12 @@ function warnNonSerializable(path: string, reason: string): void {
 /** True when `value` is the store with the context `sc`, or holds it somewhere. */
 function holds(value: any, sc: object, seen: Set<object>): boolean {
   if (value === null || typeof value !== "object") return false;
-  // First: on a store, getRawValue() would read a key.
-  const ctx = value[STORE_CTX];
-  const raw = ctx ?? getRawValue(value);
-  if (raw === sc) return true;
+  const ctx = storeOf(value);
+  const raw = bare(value);
+  if (ctx === sc) return true;
   if (seen.has(raw)) return false;
   seen.add(raw);
-  if (ctx)
-    return [...ctx.signals.values()].some((signal) =>
-      holds(signal[0](), sc, seen)
-    );
-  if (!Array.isArray(raw) && !isPlainObject(raw)) return false;
+  if (!isPlain(raw)) return false;
   // Descriptors, so that no getter runs.
   return Object.values(Object.getOwnPropertyDescriptors(raw)).some((d: any) =>
     holds(d.value, sc, seen)
@@ -85,14 +78,14 @@ function walk(
 
   // A store in a store is fine, and it has checked its own state. Only a store
   // that ends up inside itself is a circle.
-  if ((value as any)[STORE_CTX]) {
+  if (storeOf(value)) {
     if (sc && holds(value, sc, seen!))
       warnNonSerializable(path, "circular reference (the store is inside itself)");
     return;
   }
 
   // Unwrap nested jods proxies so we inspect the raw value
-  const raw = getRawValue(value);
+  const raw = bare(value);
   if (raw !== value) {
     walk(raw, path, visited, sc, seen);
     return;
@@ -129,7 +122,7 @@ function walk(
     return;
   }
 
-  if (!isPlainObject(value)) {
+  if (!isPlain(value)) {
     const ctor = (value as object).constructor;
     const name = ctor?.name ? ctor.name : "object";
     warnNonSerializable(
@@ -172,12 +165,5 @@ export function checkStoreStateSerializable(
   sc?: object
 ): void {
   if (process.env.NODE_ENV === "production") return;
-  // Looking must not make the running reader depend on what is seen.
-  const reader = getCurrentSubscriber();
-  setCurrentSubscriber(null);
-  try {
-    walk(value, path, new WeakSet(), sc, new Set());
-  } finally {
-    setCurrentSubscriber(reader);
-  }
+  untracked(() => walk(value, path, new WeakSet(), sc, new Set()));
 }

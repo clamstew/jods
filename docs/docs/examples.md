@@ -18,9 +18,12 @@ const user = store({
   full: computed(() => `${user.first} ${user.last}`),
 });
 
-// Runs now (with no difference yet), and after every change
-onUpdate(user, (now, before) => {
-  console.log(diff(before, now));
+// Runs after every change, and compares with the state before
+let before = json(user);
+onUpdate(user, () => {
+  const now = json(user);
+  console.log(diff(before, now)); // undefined at the start
+  before = now;
 });
 
 user.first = "Ash"; // logs { first: { __old: "Pip", __new: "Ash" }, full: … }
@@ -166,8 +169,8 @@ t("hello", { name: "Ada" }); // "¡Hola, Ada!"
 
 See [Localization](/i18n) for plurals, dates and money.
 
-## 💿 Remix Integration
+## 🧭 React Router and Remix
 
-See [Remix](/remix) and [React Router](/react-router) for loaders and forms.
+A draft that survives a reload, and one store for several pages: [React Router and Remix](/guides/remix-react-router).
 
 More code is in the [examples folder](https://github.com/clamstew/jods/tree/main/examples) on GitHub 🐿️ 🦆.

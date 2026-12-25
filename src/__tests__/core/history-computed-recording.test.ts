@@ -7,6 +7,7 @@ import { describe, it, expect } from "vitest";
 import { store, computed } from "../../index";
 import { history } from "../../history";
 import type { ComputedValue } from "../../computed";
+import { assign } from "../../core/store/engine";
 
 interface CartState {
   price: number;
@@ -86,11 +87,11 @@ describe("history recording after time travel with computed()", () => {
       h.destroy();
     });
 
-    it("records setState updates", () => {
+    it("records assign updates", () => {
       const { s, h } = createCart();
       h.undo();
 
-      s.setState({ other: 4, nested: { x: 5 } });
+      assign(s, { other: 4, nested: { x: 5 } });
 
       expect(h.getCurrentIndex()).toBe(1);
       expect(s.other).toBe(4);
@@ -119,7 +120,7 @@ describe("history recording after time travel with computed()", () => {
   });
 
   describe("after redo()", () => {
-    it("records unrelated, nested, array, and setState edits", () => {
+    it("records unrelated, nested, array, and assign edits", () => {
       const { s, h } = createCart();
       s.other = 7;
       h.undo();
@@ -141,7 +142,7 @@ describe("history recording after time travel with computed()", () => {
       s.items.splice(0, 1);
       expect(h.getCurrentIndex()).toBe(7);
 
-      s.setState({ other: 12 });
+      assign(s, { other: 12 });
       expect(h.getCurrentIndex()).toBe(8);
       expect(s.other).toBe(12);
       expectComputedAccurate(s);
@@ -169,7 +170,7 @@ describe("history recording after time travel with computed()", () => {
   });
 
   describe("after travelTo()", () => {
-    it("records unrelated, nested, array, and setState edits", () => {
+    it("records unrelated, nested, array, and assign edits", () => {
       const { s, h } = createCart();
       s.nested.x = 3;
       s.items.push(3);
@@ -193,7 +194,7 @@ describe("history recording after time travel with computed()", () => {
       s.items.splice(1, 1);
       expect(h.getCurrentIndex()).toBe(5);
 
-      s.setState({ other: 15 });
+      assign(s, { other: 15 });
       expect(h.getCurrentIndex()).toBe(6);
       expect(s.other).toBe(15);
       expectComputedAccurate(s);

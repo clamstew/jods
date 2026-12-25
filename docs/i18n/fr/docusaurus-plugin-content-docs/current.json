@@ -15,14 +15,6 @@
     "message": "🔄 sync",
     "description": "The label for category 🔄 sync in sidebar jodsSidebar"
   },
-  "sidebar.jodsSidebar.category.💿 Remix Integration": {
-    "message": "💿 Intégration Remix",
-    "description": "The label for category 💿 Remix Integration in sidebar jodsSidebar"
-  },
-  "sidebar.jodsSidebar.category.🧭 React Router Integration": {
-    "message": "🧭 Intégration React Router",
-    "description": "The label for category 🧭 React Router Integration in sidebar jodsSidebar"
-  },
   "sidebar.jodsSidebar.category.🎨 Design Iterations": {
     "message": "🎨 Itérations de design",
     "description": "The label for category 🎨 Design Iterations in sidebar jodsSidebar"
@@ -62,6 +54,10 @@
   "sidebar.jodsSidebar.doc.🔌 Framework Integrations": {
     "message": "🔌 Intégrations frameworks",
     "description": "The label for the doc item 🔌 Framework Integrations in sidebar jodsSidebar"
+  },
+  "sidebar.jodsSidebar.doc.🧭 React Router and Remix": {
+    "message": "🧭 React Router et Remix",
+    "description": "The label for the doc item 🧭 React Router and Remix in sidebar jodsSidebar, linking to the doc guides/remix-react-router"
   },
   "sidebar.jodsSidebar.doc.🧩 Organize Your State": {
     "message": "🧩 Organiser votre état",
@@ -119,30 +115,6 @@
     "message": "📡 Streaming",
     "description": "The label for the doc item 📡 Streaming in sidebar jodsSidebar"
   },
-  "sidebar.jodsSidebar.doc.🌐 Overview": {
-    "message": "🌐 Aperçu",
-    "description": "The label for the doc item 🌐 Overview in sidebar jodsSidebar"
-  },
-  "sidebar.jodsSidebar.doc.💭 Remix Philosophy": {
-    "message": "💭 Philosophie Remix",
-    "description": "The label for the doc item 💭 Remix Philosophy in sidebar jodsSidebar"
-  },
-  "sidebar.jodsSidebar.doc.🪝 useJods - Unified Hook": {
-    "message": "🪝 useJods - Hook unifié",
-    "description": "The label for the doc item 🪝 useJods - Unified Hook in sidebar jodsSidebar, linking to the doc remix/useJods"
-  },
-  "sidebar.jodsSidebar.doc.🔄 Migration Guide": {
-    "message": "🔄 Guide de migration",
-    "description": "The label for the doc item 🔄 Migration Guide in sidebar jodsSidebar, linking to the doc remix/migration-guide"
-  },
-  "sidebar.jodsSidebar.doc.🧩 Common Patterns": {
-    "message": "🧩 Motifs courants",
-    "description": "The label for the doc item 🧩 Common Patterns in sidebar jodsSidebar, linking to the doc remix/common-patterns"
-  },
-  "sidebar.jodsSidebar.doc.⚡ Performance Tips": {
-    "message": "⚡ Conseils de performance",
-    "description": "The label for the doc item ⚡ Performance Tips in sidebar jodsSidebar, linking to the doc remix/performance-tips"
-  },
   "sidebar.jodsSidebar.doc.🧠 Comparison": {
     "message": "🧠 Comparaison",
     "description": "The label for the doc item 🧠 Comparison in sidebar jodsSidebar"
@@ -155,9 +127,9 @@
     "message": "📊 Benchmarks",
     "description": "The label for the doc item 📊 Benchmarks in sidebar jodsSidebar"
   },
-  "sidebar.jodsSidebar.doc.⬆️ Upgrading to Version 4": {
-    "message": "⬆️ Passer à la version 4",
-    "description": "The label for the doc item ⬆️ Upgrading to Version 4 in sidebar jodsSidebar"
+  "sidebar.jodsSidebar.doc.⬆️ Upgrading to Version 5": {
+    "message": "⬆️ Passer à la version 5",
+    "description": "The label for the doc item ⬆️ Upgrading to Version 5 in sidebar jodsSidebar"
   },
   "sidebar.jodsSidebar.doc.🛠️ Maintainer's Guide": {
     "message": "🛠️ Guide du mainteneur",

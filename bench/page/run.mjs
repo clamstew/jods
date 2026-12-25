@@ -51,6 +51,27 @@ async function inPage() {
   return result;
 }
 
+/** Kilobytes that 1,000 rows need after one was edited: of JavaScript, with the data, and of the browser for the elements. In a page of its own. */
+async function memory(page) {
+  const session = await page.context().newCDPSession(page);
+  const used = async () => {
+    for (let i = 0; i < 3; i++) await session.send("HeapProfiler.collectGarbage");
+    const { usedSize, embedderHeapUsedSize = 0 } = await session.send("Runtime.getHeapUsage");
+    return { script: usedSize / 1024, elements: embedderHeapUsedSize / 1024 };
+  };
+  const step = (change) => page.evaluate(async (change) => {
+    if (change === "set") window.app.set(Array.from({ length: 1000 }, (_, i) => ({ id: i + 1, label: "acorn " + (i + 1) })));
+    else window.app.edit(500);
+    await new Promise((done) => requestAnimationFrame(() => setTimeout(done)));
+    if (document.querySelectorAll("button").length !== 1000) throw new Error("wrong page in the memory test");
+  }, change);
+  const before = await used();
+  await step("set");
+  await step("edit");
+  const after = await used();
+  return Object.fromEntries(Object.keys(after).map((k) => [k, Math.round(after[k] - before[k])]));
+}
+
 /** `test` runs in each new page, and returns milliseconds by name. It gets `kind`. */
 export async function runPages(rounds = 5, only = Object.keys(versions), test = inPage, kind) {
   const { build } = need("esbuild");
@@ -67,23 +88,31 @@ export async function runPages(rounds = 5, only = Object.keys(versions), test = 
   }
   const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: "chrome" });
   const all = Object.fromEntries(only.map((name) => [name, {}]));
+  const kilobytes = {};
   for (let round = 0; round < rounds; round++) {
     // Each round in another order, each version in a new page.
     const order = only.map((_, i) => only[(i + round * 3) % only.length]);
     for (const name of order) {
-      const page = await browser.newPage();
-      page.on("pageerror", (error) => { throw new Error(`${name}: ${error.message}`); });
-      await page.setContent("<!doctype html><style>.on{background:gold}.table>*{display:table-row}.table{display:table}td{padding:2px 8px}</style><body></body>");
-      await page.addScriptTag({ type: "module", content: scripts[name] });
-      await page.waitForFunction(() => window.app);
+      const open = async () => {
+        const page = await browser.newPage();
+        page.on("pageerror", (error) => { throw new Error(`${name}: ${error.message}`); });
+        await page.setContent("<!doctype html><style>.on{background:gold}.table>*{display:table-row}.table{display:table}td{padding:2px 8px}</style><body></body>");
+        await page.addScriptTag({ type: "module", content: scripts[name] });
+        await page.waitForFunction(() => window.app);
+        return page;
+      };
+      const page = await open();
       const result = await page.evaluate(test, kind).catch((error) => { throw new Error(`${name}: ${error.message.split("\n")[0]}`); });
       for (const [test, ms] of Object.entries(result)) (all[name][test] ??= []).push(Math.round(ms * 10) / 10);
       await page.close();
+      const other = await open();
+      for (const [part, kB] of Object.entries(await memory(other))) ((kilobytes[name] ??= {})[part] ??= []).push(kB);
+      await other.close();
     }
   }
   const version = browser.version();
   await browser.close();
-  return { chrome: version, bytes, results: Object.fromEntries(only.map((name) => [name, Object.fromEntries(Object.entries(all[name]).map(([test, times]) => [test, { ms: median(times), from: Math.min(...times), to: Math.max(...times) }]))])) };
+  return { chrome: version, bytes, kilobytes: Object.fromEntries(Object.entries(kilobytes).map(([name, parts]) => [name, Object.fromEntries(Object.entries(parts).map(([part, all]) => [part, median(all)]))])), results: Object.fromEntries(only.map((name) => [name, Object.fromEntries(Object.entries(all[name]).map(([test, times]) => [test, { ms: median(times), from: Math.min(...times), to: Math.max(...times) }]))])) };
 }
 
 if (process.argv[1] === import.meta.filename) {

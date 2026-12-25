@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { store } from "../../../core/store";
 import { computed } from "../../../computed";
-import { markComputedDirty } from "../../../computed";
 
 /**
  * Helper function to generate large nested state objects
@@ -115,7 +114,7 @@ describe("Performance: Large State Objects", () => {
     const start = performance.now();
     for (let i = 0; i < updateCount; i++) {
       const path = getDeepPath(depth, breadth);
-      // Mutate through the proxy (setState(fn) previously no-op'd on functions).
+      // Mutate through the proxy (assign(fn) previously no-op'd on functions).
       let cursor: any = testStore;
       for (let p = 0; p < path.length - 1; p++) cursor = cursor[path[p]];
       cursor[path[path.length - 1]] = i;
@@ -185,8 +184,6 @@ describe("Performance: Large State Objects", () => {
     console.log(`Direct read of value: ${directRead}`);
     expect(directRead).toBe(newValue);
 
-    // Force recomputation by manually marking the computed function as dirty
-    markComputedDirty(deepValue);
     const valueAfterDeepUpdate = deepValue();
     console.log(`Computed value after update: ${valueAfterDeepUpdate}`);
 

@@ -255,9 +255,9 @@ describe("jods/html template clones", () => {
       expect(log).toEqual([
         "construct connected=false own=false attr=null",
         "set v=1",
-        "connected attr=a1",
         "construct connected=false own=false attr=null",
         "set v=2",
+        "connected attr=a1",
         "connected attr=a2",
       ]);
     });

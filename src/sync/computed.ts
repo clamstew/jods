@@ -1,12 +1,10 @@
 import { json } from "../json";
 import { isComputed } from "../core/computed-value";
-import { STORE_CTX } from "../core/store/store-meta";
+import { bare as raw } from "../core/store/engine";
 import { isObj } from "../diff/walk";
 import type { StoreState } from "../core/store";
 
 export type Memo = WeakMap<object, boolean>; // Memo: cached subtree computed flags
-
-const raw = (value: any): any => (value?.__isProxy ? value.__raw : value); // __isProxy: nested proxy marker; __raw: raw nested value
 
 export function isPlain(value: any): value is Record<string, any> {
   if (!isObject(value)) return false;
@@ -14,15 +12,9 @@ export function isPlain(value: any): value is Record<string, any> {
   return proto === Object.prototype || proto === null;
 }
 
-export function isComputedKey(target: any, key: string): boolean {
-  const ctx = target?.[STORE_CTX]; // ctx: store subscription context
-  return ctx ? !!ctx.ck?.has?.(key) : isComputed(raw(target)?.[key]); // ck: definedComputedKeys
-}
+export const isComputedKey = (target: any, key: string): boolean => isComputed(raw(target)?.[key]);
 
-function liveValue(target: any, key: string): any {
-  const signal = target?.[STORE_CTX]?.signals?.get?.(key); // STORE_CTX: store subscription context
-  return signal ? signal[0]() : raw(target)?.[key];
-}
+const liveValue = (target: any, key: string): any => raw(target)?.[key];
 
 export function hasComputed(
   value: any,
@@ -31,7 +23,7 @@ export function hasComputed(
 ): boolean {
   if (isComputed(value)) return true;
   if (!value || typeof value !== "object") return false;
-  const target = (value as any).__raw ?? value; // __raw: raw nested value
+  const target = raw(value);
   if (seen.has(target)) return false;
   const cached = memo?.get(target);
   if (cached !== undefined) return cached;
@@ -39,16 +31,6 @@ export function hasComputed(
   const found = Object.values(target).some((v) => hasComputed(v, seen, memo));
   memo?.set(target, found);
   return found;
-}
-
-function treeHasComputed(target: any): boolean {
-  const ctx = target?.[STORE_CTX]; // ctx: store subscription context
-  if (ctx?.ck?.size) return true; // ck: definedComputedKeys
-  if (ctx?.signals) {
-    const seen = new WeakSet<object>();
-    return [...ctx.signals.values()].some((s) => hasComputed(s[0](), seen));
-  }
-  return hasComputed(target);
 }
 
 export { isObj };
@@ -109,7 +91,7 @@ export function syncSnapshot<T extends StoreState>(store: T): T {
   // json() returns the same object until something changes
   let out = snapshots.get(snap);
   if (!out)
-    snapshots.set(snap, (out = treeHasComputed(store) ? copy(snap, store) : snap));
+    snapshots.set(snap, (out = hasComputed(store) ? copy(snap, store) : snap));
   return out;
 }
 

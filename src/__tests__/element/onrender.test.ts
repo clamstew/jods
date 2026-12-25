@@ -2,6 +2,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { store } from "../..";
 import { JodsElement } from "../../element";
 import { html } from "../../html";
+import { assign } from "../../core/store/engine";
 import { html as hydrateHtml } from "../../html/hydrate";
 
 let n = 0;
@@ -105,7 +106,7 @@ it.each([true, false])(
 );
 
 it.each([true, false])(
-  "setState() in it shows too, and draws once more (declared store: %s)",
+  "assign() in it shows too, and draws once more (declared store: %s)",
   async (declared) => {
     const s = store({ width: 0 });
     let renders = 0;
@@ -116,7 +117,7 @@ it.each([true, false])(
         return html`<b>${s.width}</b>`;
       }
       onrender() {
-        s.setState({ width: 300 });
+        assign(s, { width: 300 });
       }
     }
     const el = make(El);
@@ -129,7 +130,7 @@ it.each([true, false])(
 
 it.each([
   ["an assignment", (s: any) => void s.count++],
-  ["setState()", (s: any) => void s.setState({ count: s.count + 1 })],
+  ["assign()", (s: any) => void assign(s, { count: s.count + 1 })],
 ])("stops a loop of writes by %s, and works again afterwards", async (_, write) => {
   const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
   const s = store({ count: 0, loop: true });

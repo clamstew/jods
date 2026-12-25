@@ -2,7 +2,7 @@
   "name": "jods",
   "version": "4.10.0",
   "//": "Coding agents: AGENTS.d.ts has the main entries on one page, with examples.",
-  "description": "State as a plain object, and Web Components that follow it. Also works with React, Preact, Remix and React Router.",
+  "description": "State as a plain object, and Web Components that follow it. Also works with React and Preact.",
   "homepage": "https://jods.run",
   "repository": {
     "type": "git",
@@ -32,8 +32,6 @@
     "./batch": { "import": "./dist/batch.js", "require": "./dist/batch.cjs" },
     "./react": { "import": "./dist/react.js", "require": "./dist/react.cjs" },
     "./preact": { "import": "./dist/preact.js", "require": "./dist/preact.cjs" },
-    "./remix": { "import": "./dist/remix.js", "require": "./dist/remix.cjs" },
-    "./react-router": { "import": "./dist/react-router.js", "require": "./dist/react-router.cjs" },
     "./zod": { "import": "./dist/zod.js", "require": "./dist/zod.cjs" },
     "./persist": {
       "import": { "types": "./dist/persist.d.ts", "development": "./dist/persist.dev.js", "default": "./dist/persist.js" },
@@ -55,8 +53,8 @@
   ],
   "typesVersions": {
     "*": {
-      "react": ["dist/react.d.ts"], "preact": ["dist/preact.d.ts"], "remix": ["dist/remix.d.ts"],
-      "react-router": ["dist/react-router.d.ts"], "zod": ["dist/zod.d.ts"], "history": ["dist/history.d.ts"],
+      "react": ["dist/react.d.ts"], "preact": ["dist/preact.d.ts"],
+      "zod": ["dist/zod.d.ts"], "history": ["dist/history.d.ts"],
       "persist": ["dist/persist.d.ts"], "sync": ["dist/sync.d.ts"], "stream": ["dist/stream.d.ts"],
       "element": ["dist/element.d.ts"], "h": ["dist/h.d.ts"], "html": ["dist/html.d.ts"],
       "html/hydrate": ["dist/html-hydrate.d.ts"],
@@ -119,9 +117,6 @@
     "@changesets/changelog-github": "^2.0.1",
     "@changesets/cli": "^3.2.0",
     "@preact/signals-core": "^1.15.0",
-    "@remix-run/node": "^2.17.5",
-    "@remix-run/react": "^2.17.5",
-    "@remix-run/testing": "^2.17.5",
     "@size-limit/preset-small-lib": "^11.2.0",
     "@testing-library/jest-dom": "^6.6.3",
     "@testing-library/preact": "^3.2.6",
@@ -144,7 +139,6 @@
     "preact": "^11.3.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-router": "^8.5.5",
     "size-limit": "^11.2.0",
     "terser": "^5.39.2",
     "typescript": "^5.9.3",
@@ -158,11 +152,8 @@
     "zustand": "^5.1.0"
   },
   "peerDependencies": {
-    "@remix-run/node": ">=1.0.0",
-    "@remix-run/react": ">=1.0.0",
     "preact": ">=10.0.0",
     "react": ">=16.8.0",
-    "react-router": "*",
     "zod": ">=3.0.0"
   },
   "peerDependenciesMeta": {
@@ -170,15 +161,6 @@
       "optional": true
     },
     "preact": {
-      "optional": true
-    },
-    "@remix-run/node": {
-      "optional": true
-    },
-    "@remix-run/react": {
-      "optional": true
-    },
-    "react-router": {
       "optional": true
     },
     "zod": {

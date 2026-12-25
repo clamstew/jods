@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { computed, store } from "../..";
 import { batch, beginBatch, commitBatch } from "../../batch";
 // A bundle of the published package
@@ -15,12 +15,34 @@ function watched(v: any, state: any) {
   return { s, seen };
 }
 
-// Two versions of jods on one page: `B` has the batch(), `S` makes the store.
-describe.each([
-  ["this version", "a store of 4.5.0", now, old],
-  ["4.5.0", "a store of this version", old, now],
-  ["this version", "a store of this version", now, now],
-])("batch() of %s with %s", (_b, _s, B, S) => {
+// Two copies of this version share what they need, see core/store/two-copies.test.ts.
+describe("4.x and this version on one page", () => {
+  it.each([
+    ["this version", "4.5.0", now, old],
+    ["4.5.0", "this version", old, now],
+  ])("batch() of %s says no to a store of %s, and both go on working", (_b, _s, B, S) => {
+    const { s, seen } = watched(S, { n: 0 });
+    const mine = watched(B, { n: 0 });
+    const fn = vi.fn();
+    expect(() => B.batch(s, fn)).toThrow("batch expects a jods store root");
+    expect(() => B.beginBatch(s)).toThrow("batch expects a jods store root");
+    expect(fn).not.toHaveBeenCalled();
+    S.batch(s, () => void ((s.n = 1), (s.n = 2)));
+    B.batch(mine.s, () => void ((mine.s.n = 1), (mine.s.n = 2)));
+    expect([seen, mine.seen]).toEqual([[0, 2], [0, 2]]);
+  });
+
+  it("a subscriber of one that reads the other hears only of its own", () => {
+    const a = old.store({ n: 1 }), b: any = store({ n: 1 });
+    const seen: number[] = [];
+    b.subscribe(() => void seen.push(a.n + b.n));
+    a.n = 5;
+    b.n = 2;
+    expect(seen).toEqual([2, 7]);
+  });
+});
+
+describe.each([["this version", now, now]])("batch() with a store of %s", (_s, B, S) => {
   it("tells subscribers once, also after an earlier batch", () => {
     const { s, seen } = watched(S, { n: 0, list: [1] });
     for (const n of [2, 4]) {

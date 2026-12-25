@@ -20,19 +20,19 @@ app.theme = "dark"; // only the second one runs
 
 Both also run once at the start. That is how jods learns what they read.
 
-## Read the store, not the argument {#read-the-store}
+## Read only what you need {#read-the-store}
 
-A callback can take the new and the old state as arguments. Those are plain copies, so jods cannot see what you read in them. **Such a callback runs after every change:**
+A callback gets no arguments. It reads from the store, and jods sees what it reads. **A callback that reads everything runs after every change:**
 
 ```js
 // Runs after every change to the store
-onUpdate(app, state => console.log(state.count));
+onUpdate(app, () => console.log(json(app)));
 
 // Runs only when count changes
 onUpdate(app, () => console.log(app.count));
 ```
 
-Use the arguments when you want every change, for example to compare the old and the new state with `diff()`. A callback that reads nothing from the store also runs after every change.
+Use `json(app)` when you want every change, for example to compare the old and the new state with `diff()`. A callback that reads nothing from the store also runs after every change.
 
 ## Who reads what
 
@@ -40,7 +40,7 @@ Use the arguments when you want every change, for example to compare the old and
 | --- | --- |
 | `render()` in a `JodsElement` | a value it read changes, once for several writes |
 | `computed()` | a value it read has changed, and someone asks for the result |
-| `onUpdate(store, fn)`, `store.subscribe(fn)` | something below a top-level key it read changes |
+| `onUpdate(store, fn)`, `store.subscribe(fn)` | something below a top-level key it read changes, or a `computed()` it read gets another value |
 | `useJods(store)` in React and Preact | anything in the store changes |
 
 For `onUpdate`, a callback that reads `app.user.name` also runs when `app.user.age` changes, because both are below `user`.
@@ -69,7 +69,7 @@ Lists of keys count too. `Object.keys(app.user)`, `"age" in app.user` and readin
 - **The object stays the same.** After `app.items.push(1)`, `app.items` is still the same array. To notice such a change, read a value such as `app.items.length`.
 - **Read before you wait.** What a callback reads later, for example after `await` or in a timer, is not noted.
 - **One error does not stop the others.** If a callback throws, all the others still run, and then the line that made the change gets the error.
-- **Do not call `json(store)` in `render()`.** The component would miss later changes. [What to do instead](./guides/performance-best-practices).
+- **`json(store)` in `render()` reads everything,** so the component renders after every change. Read the keys you show. [What to do instead](./guides/performance-best-practices)
 
 ## Stop listening
 

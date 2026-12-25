@@ -3,7 +3,7 @@ import { batch } from "../../../batch/index";
 import { store } from "../../../core/store";
 import { json } from "../../../json";
 import { computed } from "../../../computed";
-import { resetBatchState } from "../../../core/batch-hook";
+import { resetBatchState } from "../../../test/engineTestUtils";
 
 describe("stack review repros", () => {
   beforeEach(() => {

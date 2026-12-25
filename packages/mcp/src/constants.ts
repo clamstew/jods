@@ -20,8 +20,6 @@ export const SUBPATHS = [
   "jods/i18n",
   "jods/react",
   "jods/preact",
-  "jods/react-router",
-  "jods/remix",
   "jods/zod",
 ] as const;
 
@@ -46,8 +44,6 @@ export const OLD_SUBPATH_DTS: Record<JodsSubpath, string> = {
   "jods/i18n": "dist/i18n/index.d.ts",
   "jods/react": "dist/react-integration.d.ts",
   "jods/preact": "dist/preact-integration.d.ts",
-  "jods/react-router": "dist/react-router-integration.d.ts",
-  "jods/remix": "dist/remix-integration.d.ts",
   "jods/zod": "dist/zod.d.ts",
 };
 
@@ -69,8 +65,6 @@ export const SUBPATH_JS: Record<JodsSubpath, string> = {
   "jods/i18n": "dist/i18n.js",
   "jods/react": "dist/react.js",
   "jods/preact": "dist/preact.js",
-  "jods/react-router": "dist/react-router.js",
-  "jods/remix": "dist/remix.js",
   "jods/zod": "dist/zod.js",
 };
 
@@ -85,7 +79,7 @@ export const RULES = [
   "render() runs again when something it read changes. No subscribe, no store field.",
   "Change the part you mean: store.votes[id]++, store.items.push(x), item.done = true. A copied parent renders every reader.",
   "Several writes in one event are already one render.",
-  "In render(), no json(store): the element does not follow it.",
+  "In render(), read the keys you show, not json(store): that renders after every change (before 5.0, the element does not follow it).",
   "Little `this`: take what you need out of the element, render({ user, state }). Only read and return there, no bookkeeping.",
   "render() returns one html`...` template. For a bare list: html`${rows}`.",
   "A part without its own state can be a function: const badge = user => html`<b>${user.name}</b>`, used as ${badge(user)}.",

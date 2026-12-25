@@ -27,8 +27,6 @@ const SPECIAL: Record<string, string> = {
   "jods/persist/indexeddb": "src/persist/indexeddb.ts",
   "jods/react": "src/react-integration.ts",
   "jods/preact": "src/preact-integration.ts",
-  "jods/react-router": "src/react-router-integration.ts",
-  "jods/remix": "src/remix-integration.ts",
   "jods/zod": "src/zod.ts",
   "jods/html/hydrate": "src/html/hydrate.ts",
 };

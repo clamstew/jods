@@ -6,7 +6,7 @@ import { store } from "../../core";
 import { computed } from "../../computed";
 import { json } from "../../json";
 import { JodsElement, define } from "../../element";
-import { STORE_CTX } from "../../core/store/store-meta";
+import { readersOf } from "../../test/engineTestUtils";
 import { batch } from "../../batch/index";
 
 const tick = () => new Promise<void>((r) => setTimeout(r));
@@ -622,16 +622,7 @@ describe("JodsElement helper (jods/element)", () => {
     El.define(uniqueName("je-self-rm"));
     document.body.appendChild(new El());
 
-    for (const s of [s1, s2]) {
-      const sc = (s as any)[STORE_CTX];
-      expect(sc.active.size).toBe(0);
-      expect(sc.globals.size).toBe(0);
-      expect(sc.cbs.size).toBe(0);
-      expect(sc.sd.size).toBe(0);
-      for (const signal of sc.signals.values()) {
-        expect((signal[0] as any).subscribers?.size ?? 0).toBe(0);
-      }
-    }
+    expect([readersOf(s1), readersOf(s2)]).toEqual([0, 0]);
   });
 
   it("moving a node ends up subscribed exactly once", async () => {
@@ -1132,7 +1123,7 @@ describe("JodsElement helper (jods/element)", () => {
     expect(paints).toBe(3);
   });
 
-  it("multi-store getState does not leave undefined in globals", async () => {
+  it("getState() of one of its stores hears of everything in it, until the element leaves", async () => {
     const a = store({ n: 1, extra: 0 });
     const b = store({ m: 2 });
     let paints = 0;
@@ -1147,19 +1138,12 @@ describe("JodsElement helper (jods/element)", () => {
     El.define(uniqueName("je-gs-multi"));
     const el = new El();
     document.body.appendChild(el);
-    const ga = (a as any)[STORE_CTX].globals as Set<unknown>;
-    const gb = (b as any)[STORE_CTX].globals as Set<unknown>;
-    expect(ga.has(undefined)).toBe(false);
-    expect(gb.has(undefined)).toBe(false);
-    expect(ga.size).toBe(1);
     a.extra = 1;
     await tick();
     expect(paints).toBe(2);
     expect(el.textContent).toBe("1:2");
     el.remove();
-    expect(ga.size).toBe(0);
-    expect(gb.size).toBe(0);
-    expect(ga.has(undefined)).toBe(false);
+    expect([readersOf(a), readersOf(b)]).toEqual([0, 0]);
   });
 
   it("connect write resets the spin counter", async () => {
@@ -1176,7 +1160,6 @@ describe("JodsElement helper (jods/element)", () => {
     document.body.appendChild(el);
     await tick();
     expect(s.x).toBe(1);
-    expect(el._n).toBe(0);
 
     let paints = 0;
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -1218,7 +1201,7 @@ describe("JodsElement helper (jods/element)", () => {
     expect(el.textContent).toBe("2:10");
   });
 
-  it("gated paint restores the foreign wrapper, not the bare tracker", async () => {
+  it("a drawing that reads nothing keeps what the last one read, of other stores too", async () => {
     const s1 = store({ n: 0 });
     const s2 = store({ x: 1 });
     let allow = true;
@@ -1243,24 +1226,6 @@ describe("JodsElement helper (jods/element)", () => {
     await tick();
     expect(el.textContent).toBe("gate");
 
-    const sig = (s2 as any)[STORE_CTX].signals.get("x");
-    const subs = [...((sig[0] as any).subscribers || [])] as Array<{
-      _j?: number;
-      __fw?: unknown;
-    }>;
-    expect(subs).toHaveLength(1);
-    expect(subs[0]._j ?? 0).toBe(0);
-    expect(subs[0].__fw).toBeUndefined();
-
-    const own = (s1 as any)[STORE_CTX];
-    expect([...own.sd.values()][0].has("n")).toBe(true);
-    const ownSig = own.signals.get("n");
-    expect(
-      [...((ownSig[0] as any).subscribers || [])].some(
-        (cb: { _j?: number }) => cb._j
-      )
-    ).toBe(false);
-
     const beforeForeign = paints;
     s2.x = 2;
     await tick();
@@ -1273,10 +1238,10 @@ describe("JodsElement helper (jods/element)", () => {
     expect(el.textContent).toBe("2");
 
     el.remove();
-    expect((sig[0] as any).subscribers?.size ?? 0).toBe(0);
+    expect([readersOf(s1), readersOf(s2)]).toEqual([0, 0]);
   });
 
-  it("gated paint restores a foreign computed tracker on the computed set", async () => {
+  it("a drawing that reads nothing keeps a computed value of another store", async () => {
     const s1 = store({ n: 0 });
     const s2 = store({ x: 1 }) as { x: number; dbl?: number } & ReturnType<
       typeof store
@@ -1304,14 +1269,6 @@ describe("JodsElement helper (jods/element)", () => {
     s1.n = 1;
     await tick();
 
-    const csubs = [...((dbl as any).subscribers || [])] as Array<{
-      _j?: number;
-      __fw?: unknown;
-    }>;
-    expect(csubs).toHaveLength(1);
-    expect(csubs[0]._j).toBe(1);
-    expect(csubs[0].__fw).toBeTypeOf("function");
-
     allow = true;
     s1.n = 2;
     await tick();
@@ -1321,7 +1278,7 @@ describe("JodsElement helper (jods/element)", () => {
     expect(el.textContent).toBe("6");
 
     el.remove();
-    expect((dbl as any).subscribers?.size ?? 0).toBe(0);
+    expect([readersOf(s1), readersOf(s2)]).toEqual([0, 0]);
   });
 
   it("spin cap stops update()-scheduled render loops", async () => {
@@ -1868,7 +1825,6 @@ describe("JodsElement helper (jods/element)", () => {
     expect(alwaysPaints).toBe(9);
     expect(alwaysEl.textContent).toBe("2");
     expect(warn).toHaveBeenCalled();
-    expect(alwaysEl._n).toBe(0);
     warn.mockRestore();
 
     alwaysEl.remove();
@@ -2015,7 +1971,7 @@ describe("JodsElement helper (jods/element)", () => {
     el.remove();
   });
 
-  it("reconnects after a subscribe() throw", () => {
+  it("reconnects after a subscribe() throw", async () => {
     let calls = 0;
     const s = store({ n: 1 });
     const flaky = {
@@ -2042,7 +1998,9 @@ describe("JodsElement helper (jods/element)", () => {
     window.removeEventListener("error", onError);
     expect(calls).toBe(2);
     expect(el.textContent).toBe("1");
-    expect(el._subs?.length).toBe(1);
+    s.n = 2;
+    await tick();
+    expect(el.textContent).toBe("2");
     el.remove();
   });
 

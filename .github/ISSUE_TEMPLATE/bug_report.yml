@@ -37,8 +37,6 @@ body:
         - jods/list
         - jods/react
         - jods/preact
-        - jods/remix
-        - jods/react-router
         - jods/zod
         - Not sure
     validations:

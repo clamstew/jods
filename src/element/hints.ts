@@ -7,10 +7,7 @@
  * error. And a wrong hint is worse than none: if a check can be wrong for code
  * that works, leave it out.
  */
-import {
-  getCurrentSubscriber,
-  setCurrentSubscriber,
-} from "../core/store/subscriber-bag";
+import { untracked as quietly } from "../core/store/engine";
 
 const said = new Set<string>(); // said: hints given so far
 /** Say it once per kind of element, not once per render. */
@@ -60,9 +57,7 @@ function checkValues(el: Element, v: any, r: Node): void {
 export function checkResult(el: Element, v: any): void {
   const r: ParentNode = (el as any)._root; // r: render root
   // The element must not follow what only these checks read
-  const reader = getCurrentSubscriber();
-  setCurrentSubscriber(null);
-  try {
+  quietly(() => { try {
     if (Array.isArray(v) && v.flat(9).some(isView) && r.textContent!.includes("[object Object]"))
       hint(
         el,
@@ -73,9 +68,7 @@ export function checkResult(el: Element, v: any): void {
     checkValues(el, v, r);
   } catch {
     // A value that cannot be looked at gets no hint
-  } finally {
-    setCurrentSubscriber(reader);
-  }
+  } });
 }
 
 const sent = new WeakSet<Event>(); // sent: submit events looked at

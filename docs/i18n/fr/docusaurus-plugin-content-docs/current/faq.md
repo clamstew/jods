@@ -24,10 +24,10 @@ Regardez la console : en développement, jods y [nomme certaines erreurs](./api-
 Soit vous avez changé autre chose que le store, soit `render()` ne lit pas le store :
 
 - **Une valeur dans une variable hors de `render()`** ne change jamais. Lisez `app.count` dans `render()` ou `computed()`.
-- **Une copie :** `json(store)`, `[...store.items]` et `store.items.filter(...)` renvoient de nouvelles listes. Changez `store.items` directement, et ne lisez pas `json(store)` dans `render()` : la page ne le suit pas.
+- **Une copie :** `json(store)`, `[...store.items]` et `store.items.filter(...)` renvoient de nouvelles listes. Changez `store.items` directement.
 - **L'objet que vous avez mis dedans :** après `store.items.push(item)`, changez `store.items.at(-1).done`, pas `item.done`.
 - **Une liste dans `static props` :** si elle vient d'un store, changez-la, `card.items.push(x)`. Avec `card.items = next`, seul l'enfant montre la nouvelle liste, et le parent garde l'ancienne. Pour la remplacer chez les deux, passez son propriétaire, `.cart=${cart}`, et écrivez `cart.items = next`. Si la liste ne vient pas d'un store, affectez-en une nouvelle.
-- **Un objet à deux endroits,** comme après `list.selected = list.rows[0]` : ce qui lit l'un peut manquer un changement fait par l'autre. [Gardez l'id](#selected-item).
+- **Un objet à deux endroits,** comme après `list.selected = list.rows[0]` : après un rechargement ou une annulation ce sont deux objets, et un changement de l'un ne se voit pas dans l'autre. [Gardez l'id](#selected-item).
 - **Un `Date`, `Map`, `Set` ou une instance de classe :** mettez-en un nouveau.
 - **Dans React :** écrivez dans le store, pas dans ce que `useJods()` a renvoyé. [Plus](./guides/framework-integrations#troubleshooting)
 
@@ -70,10 +70,10 @@ Oui. Un attribut `aria-` écrit `true` et `false` comme `"true"` et `"false"`. `
 Le même champ affiche maintenant un autre élément, et il a gardé ce qui a été tapé. Donnez une `key`, dans une liste et aussi quand un même endroit affiche d'abord un élément, puis un autre :
 
 ```js
-html`<main>${html`<todo-edit key=${todo.id} .todo=${todo}></todo-edit>`}</main>`;
+html`<main><todo-edit key=${todo.id} .todo=${todo}></todo-edit></main>`;
 ```
 
-Ici, la `key` ne fonctionne que dans son propre `` html`…` `` à l'intérieur de `${…}`, comme ci-dessus. [Plus](./guides/web-components#props-or-state)
+Avant la 5.0, cette `key` ne fonctionne que dans son propre `` html`…` `` : `` <main>${html`<todo-edit key=…></todo-edit>`}</main> ``. [Plus](./guides/web-components#props-or-state)
 
 ### Mon champ perd le focus, ou mes lignes se mélangent. Pourquoi ? {#focus-lost}
 
@@ -93,7 +93,7 @@ Les stores, oui ; les composants ont besoin d'un navigateur. **Dans des tests,**
 
 ### Après un rendu sur le serveur, le store est vide dans le navigateur, ou React signale un problème d'hydratation. Pourquoi ? {#hydration-warning}
 
-Le navigateur a sa propre copie du store, et son premier rendu doit montrer la même chose que le serveur. Dans React Router et Remix, remplissez-la avec `rehydrateClient()`, avant `hydrateRoot()` puis après chaque formulaire. Pour des données enregistrées dans le navigateur, utilisez `usePersist`, sans ligne `if (isLoading)`. Une date ou un nombre aléatoire dans le premier rendu donne aussi l'avertissement. [React Router](./react-router/index.md#hydration), [Remix](./remix/index.md#hydration), [données enregistrées](./state-persistence#server-side-rendering-ssr)
+Le navigateur a sa propre copie du store, et son premier rendu doit montrer la même chose que le serveur. Pour les données du serveur, utilisez ce que votre framework apporte au navigateur, comme `useLoaderData()`. Pour des données enregistrées dans le navigateur, appelez `persist()` dans un effet, ou utilisez `usePersist`, sans ligne `if (isLoading)`. Une date ou un nombre aléatoire dans le premier rendu donne aussi l'avertissement. [React Router et Remix](./guides/remix-react-router.md), [données enregistrées](./state-persistence#server-side-rendering-ssr)
 
 ## Commencer {#start}
 
@@ -167,11 +167,11 @@ const selected = computed(() => list.rows.find(row => row.id === list.selectedId
 
 Sélectionnez avec `list.selectedId = row.id`. Lisez-le et changez-le avec `selected()`, comme dans `selected().title = "Oat milk"`. C'est `undefined` quand l'élément n'existe plus.
 
-Après `list.selected = list.rows[0]`, un objet est à deux endroits. Au début, un composant suit les deux, mais après un rechargement ou une annulation ce sont deux objets, et un changement de l'un ne se voit plus dans l'autre. `subscribe()`, `json()` et `jods/sync` peuvent manquer un changement même avant cela.
+Après `list.selected = list.rows[0]`, un objet est à deux endroits. Un changement de l'un se voit dans l'autre, mais seulement jusqu'à un rechargement ou une annulation : ce sont alors deux objets. Avant la 5.0, `subscribe()`, `json()` et `jods/sync` peuvent manquer un changement même plus tôt.
 
 ### Comment exécuter du code quand quelque chose change, et l'arrêter ? {#on-change}
 
-`const stop = onUpdate(app, () => document.title = app.title)`. Il s'exécute une fois maintenant, puis quand une chose qu'il a lue dans `app` a changé. Il ne suit pas les autres stores qu'il lit. Appelez `stop()` pour y mettre fin. Pour envoyer des changements à un serveur, sautez la première exécution, sinon chaque chargement de la page envoie une requête : `app.subscribe(send, { skipInitialCall: true })`. [Plus](./api-reference#onupdate)
+`const stop = onUpdate(app, () => document.title = app.title)`. Il s'exécute une fois maintenant, puis quand une chose qu'il a lue dans `app` a changé. Il suit aussi les valeurs isolées qu'il lit dans d'autres stores, mais pas `json(autre)`. Appelez `stop()` pour y mettre fin. Pour envoyer des changements à un serveur, sautez la première exécution, sinon chaque chargement de la page envoie une requête : `app.subscribe(send, { skipInitialCall: true })`. [Plus](./api-reference#onupdate)
 
 ### Comment faire compter plusieurs changements comme un seul ? {#batch}
 
@@ -360,7 +360,7 @@ class MyApp extends JodsElement {
 }
 ```
 
-Avec plus de pages, [mettez les vues dans un objet](./guides/complex-state-patterns.md#pages). Pour des adresses sans `#`, ou pour charger des données pour chaque page, utilisez un routeur, comme [React Router](./react-router/index.md).
+Avec plus de pages, [mettez les vues dans un objet](./guides/complex-state-patterns.md#pages). Pour des adresses sans `#`, ou pour charger des données pour chaque page, utilisez un routeur, comme [React Router](./guides/remix-react-router.md).
 
 ### Comment lancer et arrêter des minuteurs, des requêtes et des événements de la page ? {#timers}
 
@@ -392,7 +392,7 @@ html`<form @submit=${save}>
 </form>`;
 ```
 
-Après `reset()`, les champs suivent de nouveau le store : enregistrez-les donc tous avant. Un textarea reste vide avec `value=`, et `${…}` entre ses balises ne marche pas : utilisez `.defaultValue=${settings.note}`. Pour un select, utilisez `?selected=` sur ses options. Dans une liste, donnez une `key` à chaque ligne.
+Après `reset()`, les champs suivent de nouveau le store : enregistrez-les donc tous avant. Un `<textarea>` accepte aussi `value=` (avant la 5.0, utilisez `.defaultValue=`), mais `${…}` entre ses balises n'affiche rien. Pour un select, utilisez `?selected=` sur ses options. Dans une liste, donnez une `key` à chaque ligne.
 
 Sans bouton Enregistrer, écrivez chaque lettre dans le store : `` .value=${form.name} @input=${e => form.name = e.target.value} ``. [Plus](./guides/web-components#form-fields)
 
@@ -509,10 +509,8 @@ Les Server-Sent Events avec `fetch`, Socket.io, les workers et les iframes march
 
 ### Comment utiliser jods avec les loaders, les actions et les formulaires de React Router ou Remix ? {#loaders}
 
-`defineStore()` de `jods/react-router` ou `jods/remix` contient les valeurs de départ, le loader et les gestionnaires de formulaires. [React Router](./react-router/index.md), [Remix](./remix/index.md).
-
-Pour les erreurs de formulaire, renvoyez-les depuis le gestionnaire et lisez-les dans la page : [erreurs](./remix/common-patterns#-form-validation), [attente](./remix/common-patterns#-tracking-loadingsubmission-state), [montrer le résultat plus tôt](./remix/common-patterns#-optimistic-ui-updates). Sans loaders, `jods/react` suffit.
+Ce qui est sur le serveur passe par le `loader` et l'`action` d'une route, sans jods. Un brouillon, ou ce qui est ouvert sur la page, va dans un `store()`, et `useJods()` de `jods/react` le lit. [Un formulaire avec brouillon, et un store pour plusieurs pages](./guides/remix-react-router). À partir de la 5.0, `jods/react-router` et `jods/remix` n'existent plus : [quoi utiliser maintenant](./guides/remix-react-router#from-version-4)
 
 ### Comment séparer les données des différents utilisateurs sur le serveur ? {#users-apart}
 
-Un store dans un module sur un serveur est partagé par tous les visiteurs. Utilisez `defineStore()`, qui en crée un nouveau pour chaque requête, et enregistrez dans une base de données. Tout ce que contient un tel store va au navigateur : laissez les secrets dehors. [Plus](./guides/framework-integrations#on-a-server)
+Un store dans un module sur un serveur est partagé par tous les visiteurs : n'y écrivez donc jamais là-bas. Gardez les données dans une base de données, et passez-les à la page avec votre framework, par exemple avec un `loader`. Tout ce qu'une page reçoit peut être lu dans le navigateur : laissez les secrets dehors. [Plus](./guides/framework-integrations#on-a-server)

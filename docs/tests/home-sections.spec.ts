@@ -20,7 +20,6 @@ test("components come right after the header, then frameworks, then cards", asyn
   expect(order.slice(1, 6)).toEqual(["web-components", "framework-showcase", "features", "try-jods-live", "compare"]);
   // Screen readers and reader views look for the main part of the page.
   await expect(page.locator("main > section")).toHaveCount(order.length);
-  await expect(page.locator("#remix-integration")).toHaveCount(0);
   await expect(components(page).getByRole("tab")).toHaveCount(0);
   await expect(components(page).locator("pre")).toHaveCount(1);
 });
@@ -48,8 +47,6 @@ test("each framework is one click away, or an arrow key", async ({ page }) => {
   const panel = frameworks(page).getByRole("tabpanel");
   for (const [name, entry] of [
     ["Preact", "jods/preact"],
-    ["Remix", "jods/remix"],
-    ["React Router", "jods/react-router"],
     ["React", "jods/react"],
   ]) {
     await frameworks(page).getByRole("tab", { name, exact: true }).click();
@@ -57,7 +54,7 @@ test("each framework is one click away, or an arrow key", async ({ page }) => {
     await expect(panel.getByRole("link", { name: `${name} guide` })).toBeVisible();
   }
   await page.keyboard.press("ArrowLeft");
-  const last = frameworks(page).getByRole("tab", { name: "React Router", exact: true });
+  const last = frameworks(page).getByRole("tab", { name: "Preact", exact: true });
   await expect(last).toBeFocused();
   await expect(last).toHaveAttribute("aria-selected", "true");
 });

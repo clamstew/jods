@@ -3,6 +3,7 @@ import { store } from "../../../core/store";
 import { onUpdate } from "../../../life-cycle/on-update";
 import { computed } from "../../../computed";
 import { json } from "../../../json";
+import { follow } from "../../helpers/follow";
 
 describe("onUpdate computed snapshots (#197)", () => {
   it("delivers evaluated same-store computed values on snap", () => {
@@ -10,7 +11,7 @@ describe("onUpdate computed snapshots (#197)", () => {
     s.fullName = computed(() => `${s.firstName} ${s.lastName}`);
 
     const seen: unknown[] = [];
-    onUpdate(s, (snap) => {
+    follow(s, (snap) => {
       seen.push(snap.fullName);
     });
 
@@ -33,7 +34,7 @@ describe("onUpdate computed snapshots (#197)", () => {
     );
 
     let snapTotal: unknown;
-    onUpdate(analytics, (snap) => {
+    follow(analytics, (snap) => {
       snapTotal = snap.total;
     });
 
@@ -48,7 +49,7 @@ describe("onUpdate computed snapshots (#197)", () => {
     s.doubled = computed(() => s.n * 2);
 
     const pairs: Array<{ snap: unknown; prev: unknown }> = [];
-    onUpdate(s, (snap, prev) => {
+    follow(s, (snap, prev) => {
       pairs.push({ snap: snap.doubled, prev: prev?.doubled });
     });
 
@@ -68,7 +69,7 @@ describe("onUpdate computed snapshots (#197)", () => {
     const s = store({ n: 1, fn });
 
     let snapFn: unknown;
-    onUpdate(s, (snap) => {
+    follow(s, (snap) => {
       snapFn = snap.fn;
     });
 
@@ -94,7 +95,7 @@ describe("onUpdate computed snapshots (#197)", () => {
     );
 
     let snapName: unknown;
-    onUpdate(s, (snap) => {
+    follow(s, (snap) => {
       snapName = snap.user.fullName;
     });
 
@@ -115,7 +116,7 @@ describe("onUpdate computed snapshots (#197)", () => {
     s.label = computed(() => `n=${s.n}, d=${s.doubled}`);
 
     let calls = 0;
-    onUpdate(s, (snap) => {
+    follow(s, (snap) => {
       calls++;
       if (calls > 10) throw new Error("onUpdate snapshot evaluation looped");
       expect(snap.doubled).toBe(s.n * 2);
@@ -135,7 +136,7 @@ describe("onUpdate computed snapshots (#197)", () => {
 
     let calls = 0;
     expect(() => {
-      onUpdate(s, (snap) => {
+      follow(s, (snap) => {
         calls++;
         if (calls > 10) throw new Error("cyclic computed snapshot looped");
         void snap.y;
@@ -157,33 +158,26 @@ describe("onUpdate computed snapshots (#197)", () => {
     );
 
     const bare = vi.fn();
-    const snapReader = vi.fn((snap: { total: unknown }) => {
-      void snap.total;
-    });
     const proxyReader = vi.fn(() => {
       void analytics.total;
     });
 
     onUpdate(analytics, bare);
-    onUpdate(analytics, snapReader);
     onUpdate(analytics, proxyReader);
     bare.mockClear();
-    snapReader.mockClear();
     proxyReader.mockClear();
 
     orders.subtotal = 300;
     expect(bare).not.toHaveBeenCalled();
-    expect(snapReader).not.toHaveBeenCalled();
     expect(proxyReader).toHaveBeenCalledTimes(1);
 
     analytics.note = "b";
     expect(bare).toHaveBeenCalled();
-    expect(snapReader).toHaveBeenCalled();
   });
 
   it("keeps nested object identity when no nested computed is present", () => {
     const s = store({ items: [1, 2], count: 0 });
-    onUpdate(s, (snap) => {
+    follow(s, (snap) => {
       expect(snap.items).toBe(s.getState().items);
     });
     s.count = 1;
@@ -192,7 +186,7 @@ describe("onUpdate computed snapshots (#197)", () => {
   it("keeps nested array identity when a top-level computed is present", () => {
     const s = store({ items: [1, 2], n: 1, doubled: 0 as any });
     s.doubled = computed(() => s.n * 2);
-    onUpdate(s, (snap) => {
+    follow(s, (snap) => {
       expect(snap.doubled).toBe(s.n * 2);
       expect(snap.items).toBe(s.getState().items);
     });
@@ -203,8 +197,7 @@ describe("onUpdate computed snapshots (#197)", () => {
     const s = store({ n: 1, doubled: 0 as any });
     const pairs: Array<{ snapN: number; prevN: number | undefined; prevD: unknown }> = [];
 
-    s.subscribe(
-      (snap, prev) => {
+    follow(s, (snap, prev) => {
         pairs.push({ snapN: snap.n, prevN: prev?.n, prevD: prev?.doubled });
       },
       { skipInitialCall: true }
@@ -229,8 +222,12 @@ describe("onUpdate computed snapshots (#197)", () => {
       return s.n;
     });
 
-    const first = vi.fn((snap: { boom: unknown }) => {
-      void snap.boom;
+    const first = vi.fn(() => {
+      try {
+        void s.boom;
+      } catch {
+        // its own business
+      }
     });
     const second = vi.fn();
     s.subscribe(first);

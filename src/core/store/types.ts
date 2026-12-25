@@ -49,21 +49,11 @@ export interface Store<T extends StoreState> {
   /** The state as a plain object. `render()` follows it only with `stores`. With computed values: `json(store)`. */
   getState(): T;
 
-  /** Writes several keys, but not computed ones. Returns null when nothing changed. */
-  setState(partial: Partial<T>): {
-    changedKeys: Set<string>;
-    prevState: T;
-    currentState: T;
-  } | null;
-
   /**
    * The same as `onUpdate(store, subscriber)`. Returns a function that stops it.
    * With `skipInitialCall: true` it does not run at the start.
    */
-  subscribe(
-    subscriber: Subscriber<T>,
-    options?: { skipInitialCall?: boolean }
-  ): Unsubscribe;
+  subscribe(subscriber: Subscriber, options?: { skipInitialCall?: boolean }): Unsubscribe;
 }
 
 import type { Subscriber, Unsubscribe } from "../../types";

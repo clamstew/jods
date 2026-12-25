@@ -31,7 +31,8 @@ describe("jods/persist issue 317 regressions", () => {
     s.n = 2;
     vi.advanceTimersByTime(200);
     const saved = JSON.parse(storage.data.k);
-    expect(saved).toEqual({ n: 2, secret: "x" });
+    // In 4.x the mark on a store did nothing, and `secret` was saved. Now it counts.
+    expect(saved).toEqual({ n: 2 });
     expect(saved).not.toHaveProperty("Symbol(jods.neverPersist)");
     expect(saved).not.toHaveProperty("Symbol(jods.alwaysPersist)");
     expect(Object.keys(saved).some((key) => key.startsWith("Symbol("))).toBe(

@@ -82,7 +82,7 @@ persist(settings, "app-settings", {
 | `onError` | `(error) => void`. Falló un guardado, por ejemplo porque el almacenamiento está lleno, o `migrate` lanzó un error. Ver [Cuando algo falla](#error-handling) |
 | `dbName`, `storeName` | Solo en `jods/persist/indexeddb`. Por defecto `"jods"` y `"persist"` |
 
-`persist()` devuelve una función que guarda un cambio pendiente y después se detiene. Llámala cuando desaparezca un elemento o una vista que creó su propio store. Si no, el store se queda en memoria, unos 6 a 8 kB si es pequeño. La versión completa, `jods/persist`, no lo retiene. Si el navegador bloquea el almacenamiento, `persist()` no hace nada y tu app funciona como siempre.
+`persist()` devuelve una función que guarda un cambio pendiente y después se detiene. Llámala cuando desaparezca un elemento o una vista que creó su propio store. Si no, el store se queda en memoria, unos 2 a 3 kB si es pequeño. La versión completa, `jods/persist`, no lo retiene. Si el navegador bloquea el almacenamiento, `persist()` no hace nada y tu app funciona como siempre.
 
 ### Revisa lo que se guardó {#validate-local}
 
@@ -309,4 +309,4 @@ usePersist(typeof window === "undefined" ? null : localStorage, settings, {
 
 El servidor genera la página con tus valores iniciales, y los guardados aparecen un momento después. Con `usePersist`, `isLoading` es `true` en el servidor y en el primer render del navegador (React y Preact), así que `if (isLoading)` hidrata sin desajuste. Si quieres que el HTML del servidor muestre tus valores iniciales en lugar de la línea de carga, omite `if (isLoading)`. Con `persist()` junto al store, el primer render del navegador puede no coincidir con el servidor, y React avisa de un problema de hidratación (hydration): usa ahí `usePersist`. Una fecha o un número aleatorio en el primer render da el mismo aviso.
 
-**Nunca pongas los datos de un visitante en un store creado en un módulo del servidor.** Todos los visitantes comparten ese store. En [Remix](./remix/index.md) y [React Router](./react-router/index.md), `defineStore` los mantiene separados.
+**Nunca pongas los datos de un visitante en un store creado en un módulo del servidor.** Todos los visitantes comparten ese store. [En React Router y Remix](./guides/remix-react-router.md#server)

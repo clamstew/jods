@@ -304,13 +304,13 @@ describe("JodsElement static props default freeze", () => {
     expect(el.onSelect()).toBe("ok");
   });
 
-  it("shares subscriber-bag between dist index and element.dev for ESM and CJS", async () => {
+  it("shares the core between dist index and element.dev for ESM and CJS", async () => {
     const distIndex = resolve(__dirname, "../../../dist/index.js");
     const distDev = resolve(__dirname, "../../../dist/element.dev.js");
     const distIndexCjs = resolve(__dirname, "../../../dist/index.cjs");
     const distDevCjs = resolve(__dirname, "../../../dist/element.dev.cjs");
-    const bagJs = resolve(__dirname, "../../../dist/subscriber-bag.js");
-    const bagCjs = resolve(__dirname, "../../../dist/subscriber-bag.cjs");
+    const bagJs = resolve(__dirname, "../../../dist/engine.js");
+    const bagCjs = resolve(__dirname, "../../../dist/engine.cjs");
     if (
       !existsSync(distIndex) ||
       !existsSync(distDev) ||
@@ -321,13 +321,13 @@ describe("JodsElement static props default freeze", () => {
     )
       return;
 
-    expect(readFileSync(distDev, "utf8")).toContain("./subscriber-bag.js");
+    expect(readFileSync(distDev, "utf8")).toContain("./engine.js");
     expect(readFileSync(resolve(__dirname, "../../../dist/element.js"), "utf8")).toContain(
-      "./subscriber-bag.js"
+      "./engine.js"
     );
-    expect(readFileSync(distDevCjs, "utf8")).toContain("./subscriber-bag.cjs");
+    expect(readFileSync(distDevCjs, "utf8")).toContain("./engine.cjs");
     expect(readFileSync(resolve(__dirname, "../../../dist/element.cjs"), "utf8")).toContain(
-      "./subscriber-bag.cjs"
+      "./engine.cjs"
     );
 
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
