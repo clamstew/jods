@@ -106,9 +106,19 @@ describe("one change from another tab is one undo step (#461)", () => {
 
   it("a history that is destroyed in between gets no more entries", () => {
     const { s, h } = app();
-    stops.push(s.subscribe(() => void (s.nextId === 2 && h.destroy())));
+    let then = 0;
+    stops.push(
+      s.subscribe(() => {
+        if (s.nextId !== 2) return;
+        h.destroy();
+        then = h.entries.length;
+      })
+    );
     otherTab(other);
     expect(s.nextId).toBe(2);
-    expect(h.entries.length).toBe(1);
+    // The values arrive together, so the step was whole when the app stopped the history.
+    expect(h.entries.at(-1)!.state).toEqual(other);
+    s.nextId = 3;
+    expect([then, h.entries.length]).toEqual([2, 2]);
   });
 });

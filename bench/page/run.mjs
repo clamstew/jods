@@ -51,6 +51,26 @@ async function inPage() {
   return result;
 }
 
+/** Kilobytes that 1,000 rows need, their data too, after one was edited. In a page of its own. */
+async function memory(page) {
+  const session = await page.context().newCDPSession(page);
+  const used = async () => {
+    for (let i = 0; i < 3; i++) await session.send("HeapProfiler.collectGarbage");
+    const { usedSize, embedderHeapUsedSize = 0 } = await session.send("Runtime.getHeapUsage");
+    return usedSize + embedderHeapUsedSize; // JavaScript, and the elements of the page
+  };
+  const step = (change) => page.evaluate(async (change) => {
+    if (change === "set") window.app.set(Array.from({ length: 1000 }, (_, i) => ({ id: i + 1, label: "acorn " + (i + 1) })));
+    else window.app.edit(500);
+    await new Promise((done) => requestAnimationFrame(() => setTimeout(done)));
+    if (document.querySelectorAll("button").length !== 1000) throw new Error("wrong page in the memory test");
+  }, change);
+  const before = await used();
+  await step("set");
+  await step("edit");
+  return (await used() - before) / 1024;
+}
+
 export async function runPages(rounds = 5, only = Object.keys(versions)) {
   const { build } = need("esbuild");
   const { chromium } = need("playwright-core");
@@ -66,23 +86,31 @@ export async function runPages(rounds = 5, only = Object.keys(versions)) {
   }
   const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: "chrome" });
   const all = Object.fromEntries(only.map((name) => [name, {}]));
+  const kilobytes = {};
   for (let round = 0; round < rounds; round++) {
     // Each round in another order, each version in a new page.
     const order = only.map((_, i) => only[(i + round * 3) % only.length]);
     for (const name of order) {
-      const page = await browser.newPage();
-      page.on("pageerror", (error) => { throw new Error(`${name}: ${error.message}`); });
-      await page.setContent("<!doctype html><style>.on{background:gold}.table>*{display:table-row}.table{display:table}td{padding:2px 8px}</style><body></body>");
-      await page.addScriptTag({ type: "module", content: scripts[name] });
-      await page.waitForFunction(() => window.app);
+      const open = async () => {
+        const page = await browser.newPage();
+        page.on("pageerror", (error) => { throw new Error(`${name}: ${error.message}`); });
+        await page.setContent("<!doctype html><style>.on{background:gold}.table>*{display:table-row}.table{display:table}td{padding:2px 8px}</style><body></body>");
+        await page.addScriptTag({ type: "module", content: scripts[name] });
+        await page.waitForFunction(() => window.app);
+        return page;
+      };
+      const page = await open();
       const result = await page.evaluate(inPage).catch((error) => { throw new Error(`${name}: ${error.message.split("\n")[0]}`); });
       for (const [test, ms] of Object.entries(result)) (all[name][test] ??= []).push(Math.round(ms * 10) / 10);
       await page.close();
+      const other = await open();
+      (kilobytes[name] ??= []).push(Math.round(await memory(other)));
+      await other.close();
     }
   }
   const version = browser.version();
   await browser.close();
-  return { chrome: version, bytes, results: Object.fromEntries(only.map((name) => [name, Object.fromEntries(Object.entries(all[name]).map(([test, times]) => [test, { ms: median(times), from: Math.min(...times), to: Math.max(...times) }]))])) };
+  return { chrome: version, bytes, kilobytes: Object.fromEntries(Object.entries(kilobytes).map(([name, all]) => [name, { kB: median(all), from: Math.min(...all), to: Math.max(...all) }])), results: Object.fromEntries(only.map((name) => [name, Object.fromEntries(Object.entries(all[name]).map(([test, times]) => [test, { ms: median(times), from: Math.min(...times), to: Math.max(...times) }]))])) };
 }
 
 if (process.argv[1] === import.meta.filename) {

@@ -19,7 +19,6 @@ export interface Watcher {
   t?: number; // t: a drawing is planned
   y?: number; // y: the write that may have changed a computed value it read
   n?: any; // n: used by elements and rows
-  i?: number; // i: how many writes it still has to hear of
   at?: number; // at: the write it last ran for
   p?: any; // p: the state it saw last, for `previous`
   deep?: any[]; // deep: of these stores, it hears of everything below a root key it read
@@ -258,8 +257,10 @@ const news = (from: Source[] & { k?: PropertyKey }, keys?: Map<Source, Set<any>>
   // now: elements. They look at once, but not before all computed values know. late: subscribers that hear of it through a computed value
   const now: Watcher[] = [], subs = new Set<Watcher>(), late = new Set<Watcher>();
   // Those who listen to a root key or the store come first, then those who read the object inside itself, maybe from another store.
-  for (const n of from) if (n.at === undefined) tell(n, now, subs, late);
-  for (const n of from) if (n.at !== undefined) tell(n, now, subs, late);
+  const told = (n: Source) => tell(n, now, subs, late, keys ? keys.get(n) : n === from[0] ? from.k : undefined);
+  for (const n of from) if (n.at === undefined) told(n);
+  for (const n of from) if (n.at !== undefined) told(n);
+  const direct = keys && new Set(subs);
   for (const w of late) subs.add(w);
   // c: it read something that is different now. That stays so if the value goes back: a field may show other text meanwhile.
   // y: a computed value it read may be different. To ask can take long, so it asks once, when it is about to draw.
@@ -272,16 +273,10 @@ const news = (from: Source[] & { k?: PropertyKey }, keys?: Map<Source, Set<any>>
   G.running ||= new Set();
   for (const f of from) if (f.s) (G.running as Set<StoreSource>).add(f.s);
   // They run inside of the write. If one writes, others hear of that before it goes on.
-  // i: how many writes it still has to hear of. For one of those before, it waits, unless this one is about something it read.
-  const about = keys || (outer || dirty.size ? new Map(from.map((f) => [f, new Set<any>([f === from[0] ? from.k : undefined])])) : undefined);
-  for (const w of subs)
-    if ((w.i || dirty.size) && !late.has(w) && !reads(w, about!)) subs.delete(w);
-    else w.i = (w.i || 0) + 1;
   for (const w of subs)
     try {
-      w.i!--;
       // keys: after a batch it also runs for a value that was written and is the same again, as in 4.6
-      if (w.on && !w.b && (changed(w) || (keys && !(w.at! > at) && reads(w, keys)))) run(w);
+      if (w.on && !w.b && (changed(w) || (keys && !(w.at! > at) && direct!.has(w)))) run(w);
     } catch (e) {
       failed ||= ((error = e), 1);
     }
@@ -291,23 +286,24 @@ const news = (from: Source[] & { k?: PropertyKey }, keys?: Map<Source, Set<any>>
   }
   if (failed) throw error;
 };
-/** Did `w` read what was written? about: object -> keys, undefined for all of them */
-const reads = ({ l }: Watcher, about: Map<Source, Set<any>>) => l.some((f, i) => {
-  const keys = i % 3 < 1 && about.get(f), k = l[i + 1];
-  return keys && (keys.has(undefined) || keys.has(k) || k === ALL || k === KEYS);
-});
-const tell = (from: Source, now: Watcher[], subs: Set<Watcher>, late?: Set<Watcher>): void => {
+/** Did `l` note one of `keys` of `from`, or all of them? */
+const noted = (l: Log, from: Source, keys: any): true | undefined => {
+  for (let i = 0, k; i < l.length; i += 3) if (l[i] === from && ((k = l[i + 1]) === keys || k === ALL || k === KEYS || keys.has?.(k))) return true;
+};
+/** Who listens to `from` hears of it. keys: the key that was written there, or a set of them, or undefined for all. Who read only others has nothing to do. */
+const tell = (from: Source, now: Watcher[], subs: Set<Watcher>, late?: Set<Watcher>, keys?: any): void => {
   for (const w of from.w)
-    // z: when a computed value heard of a write
-    if (w.fn) {
-      if (w.z === G.gen) continue;
-      w.z = G.gen;
-      tell(w, now, late || subs);
-    } else if (!w.on) from.w.delete(w);
-    else if (w.a) {
-      if (!late) w.y = G.gen;
-      now.push(w);
-    } else subs.add(w);
+    if (!w.fn && !w.on) from.w.delete(w);
+    else if (!keys || keys.has?.(undefined) || noted(w.l, from, keys))
+      // z: when a computed value heard of a write
+      if (w.fn) {
+        if (w.z === G.gen) continue;
+        w.z = G.gen;
+        tell(w, now, late || subs);
+      } else if (w.a) {
+        if (!late) w.y = G.gen;
+        now.push(w);
+      } else subs.add(w);
 };
 /** Is a batch open, of the store `x` or of any one? */
 export const isOpen = (x?: any): boolean => (x ? batches.includes(x[NODE].s) && !x[NODE].s.f : batches.length > 0);
@@ -385,7 +381,8 @@ const below = (slot: Slot, n: Node): true | undefined => {
   slot.add(n.o);
   return true;
 };
-const holds = (slot: Slot, n: Node) => below(slot, n) || (slot.r && (slot.walk(), slot.in.has(n.o)));
+// Nobody has to look when all who listen to the key listen to the whole store too: they hear of `n` anyway. One that runs may have read something else now.
+const holds = (slot: Slot, n: Node) => below(slot, n) || (slot.r && (G.cur || ![...slot.w].every((w) => !w.b && n.s.w.has(w))) && (slot.walk(), slot.in.has(n.o)));
 const slot = (s: StoreSource, k: string, v: any) => {
   const all = (s.k ||= new Map());
   let at = all.get(k);
@@ -496,7 +493,7 @@ class Node implements Source {
     if (!Reflect.set(o, k, v)) return false;
     const keys = !old || o.length !== size;
     if (keys) this.k++;
-    wake(this, v, keys && Array.isArray(o) ? undefined : k); // of a list, `length` can change too
+    wake(this, v, (keys && Array.isArray(o)) || old?.set ? undefined : k); // of a list, `length` can change too, and a setter can write any key
     return true;
   }
   deleteProperty(o: any, k: string) {

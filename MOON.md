@@ -86,9 +86,11 @@ Code that is right in 4.7 should stay right. These are the differences the tests
 | Reads only a computed value, and that stays the same | Runs | Does not run |
 | Calls `json(store)` | Hears of plain keys | Hears of what the computed values in it read, too |
 | A store inside a store, written by its own name | The outer one's subscribers hear nothing | They hear |
-| Order, when several stores are read | Those of the written store last | The order in which they subscribed |
+| Order, when several stores are read | Those of the written store last | The order in which they subscribed. After a write inside of an object, those of that store first |
+| Asks for the list of keys, for example `Object.keys(store)`, and a batch writes keys that were there | Does not run | Runs once |
 | `previous` in a batch with nested writes | Can have new values | The values from before the batch |
 | `undo()` after `history.destroy()` | Readers of `canUndo` hear nothing | They hear |
+| `history.destroy()` in a subscriber, while `jods/persist/local` takes over what another tab saved | The values arrive one by one, so the history does not have that step | They arrive together, and it has the whole step (`other-tab.test.ts`) |
 | **Computed values** | | |
 | With a setter, in a batch | Set at the end | Set at once |
 | One that throws, in `json()` | The second `json()` does not throw | Throws until something changes |
@@ -116,6 +118,9 @@ The docs that say otherwise have to change with it, in all languages: faq (`text
 - What someone types into a field is one undo step (#473)
 - A function in `row()` may use the list too, its third argument
 - A store inside a store (#444). One object under two keys works, so the hint of #469 is not needed here and is not in
+- A write to one key does not ask those who read only other keys of the same object. 100 of them made a write 7 times slower before (`other-keys.test.ts`)
+- The first write under another key does not look through a long list when all who listen to the list listen to the whole store too, as `persist`, `history`, `sync` and `onUpdate()` do
+- Main's fix #499 is not needed here: its tests passed without a change
 - History has no hooks in the store. Reading `canUndo` first records what was written
 
 ## Decisions, open for Clay

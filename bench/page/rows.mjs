@@ -1,6 +1,6 @@
 // The same table in each library, written the way its own guide says.
 // Every version has: set(rows), edit(id), tenth(), select(id), swap(), remove(id), add(rows), reverse().
-import { folder } from "../packages.mjs";
+import { folder, next } from "../packages.mjs";
 
 const plain = `
 const swapped = (rows) => { const next = [...rows]; [next[1], next[998]] = [next[998], next[1]]; return next; };`;
@@ -44,6 +44,15 @@ define("x-row", Row);
 class App`)
   .replace(/<tr key=[\s\S]*?<\/tr>/, '<x-row key=\\${row.id} class=\\${row.id === selected ? "on" : ""} .row=\\${row}></x-row>'.replaceAll("\\$", "$"))
   .replace("<table>", "<div class=table>").replace("</table>", "</div>");
+
+/** jods 5: the same table with a row function in row(), so a change draws one row. */
+const jodsRow = (name) => jods(name)
+  .replace("import { html }", "import { html, row }")
+  .replace("class App", `const line = row((item) => html\`<tr key=\${item.id} class=\${item.id === s.selected ? "on" : ""}>
+      <td>\${item.id}</td><td>\${item.label}</td><td><button @click=\${() => app.remove(item.id)}>x</button></td></tr>\`);
+class App`)
+  .replace("const { rows, selected } = s;", "const { rows } = s;")
+  .replace(/\$\{rows\.map\(\(row\)[\s\S]*?<\/tr>`\)\}/, "${rows.map(line)}");
 
 const preact = `
 import { h, render } from "preact";
@@ -158,7 +167,12 @@ const app = window.app = {
   reverse: () => { el.table.replaceChildren(...[...el.table.children].reverse()); },
 };`;
 
-export const versions = {
+export const versions = next ? {
+  "jods 4.7.1": jods("jods-4.7"),
+  next: jods("jods-next"),
+  "next, row()": jodsRow("jods-next"),
+  "Preact with signals": signals,
+} : {
   "By hand": byHand,
   jods: jods("jods"),
   "jods, an element per row": jodsRows("jods"),
