@@ -345,7 +345,7 @@ Appelez `define()` après la classe. Si la balise existe déjà, il ne fait rien
 | `static props` | Les props avec leurs valeurs de départ. Les textes, nombres et booléens peuvent aussi être des attributs : `maxItems` devient `max-items`. Pour les types, à partir de la 4.6 : `extends JodsElement<typeof MyCard.props>` |
 | `static shadow` | Avec `true`, utilise un shadow root : les styles de la page n'y entrent pas. Accepte aussi les options de `attachShadow()` |
 | `static styles` | Le CSS du shadow root : du texte, un `CSSStyleSheet`, ou une liste des deux. Nécessite `static shadow` |
-| `static hydrate` | Avec `true`, garde le HTML déjà présent dans l'élément jusqu'au premier changement. [Quand l'utiliser](./guides/web-components-reference#static-hydrate) |
+| `static hydrate` | Avec `true`, adopte le HTML serveur correspondant à la connexion, attache les événements de la template et patche ces nœuds sur place. [Quand l'utiliser](./guides/web-components-reference#static-hydrate) |
 | `store`, `stores` | Des stores à suivre, pour du code que `render()` ne voit pas. Rarement utile |
 
 **Ce que vous pouvez utiliser**
