@@ -305,7 +305,7 @@ StockList.define("stock-list");
 market.stocks[0].price = 11; // renders one row
 `,
     notes: [
-      "For busy lists of over 1,000 rows. The first render takes about a third longer, so use topic list for the others.",
+      "For busy lists of over 1,000 rows. Drawing and adding rows takes 15 to 30% longer, so use topic list for the others.",
       "Pass the object itself, not a copy. The default is null: an object there would be shared by all rows.",
       "CSS: stock-row { display: block; }, or display: table-row in a table.",
     ],

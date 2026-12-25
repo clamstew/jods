@@ -3,7 +3,8 @@
 These files compare jods with Valtio, Zustand, Preact, Preact signals, Lit and code written by hand, and with older versions of itself. The results are on the [Benchmarks](../docs/docs/benchmarks.md) page.
 
 ```bash
-node bench/run.mjs      # about 10 minutes, writes bench/results.json
+node bench/run.mjs      # 7 rounds, about 10 minutes, writes bench/results.json
+node bench/run.mjs 21   # about 30 minutes, for the numbers on the page
 node bench/run.mjs 1    # one round, to try it
 ```
 
