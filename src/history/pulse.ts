@@ -30,33 +30,37 @@ export function pulse(read: {
     n: 0,
     t: 0,
     ...read,
-    v: (k: number) => (k === 0 ? cell.u() : k === 1 ? cell.r() : k === 2 ? cell.i() : cell.c()),
+    v: (k: number) => [cell.u, cell.r, cell.i, cell.c][k](),
   } as Pulse;
   return cell;
 }
 
-/** Note one navigation value on the current reader. */
-export function track(cell: Pulse, key: number): void {
-  const w = G.cur;
-  if (w?.l) w.l.push(cell, key, cell.v(key));
-}
-
-/** Wake readers. changed() keeps those whose peeked value is the same. */
-export function bump(cell: Pulse): void {
-  cell.n++;
+/** Wake readers. changed() keeps those whose peeked value is the same.
+ * `later` holds whole-store subscribers that still have to run for this write:
+ * they hear history then, after `open` ends. */
+export function bump(cell: Pulse, later?: Set<any>): void {
   cell.t = ++G.gen;
   // deliver() re-runs a subscriber when dirty keys are set, even if the
   // peeked value is the same (4.6 batch rule). A same-store reader already
   // ran for this write, so mark at ahead of G.gen for this notify only.
-  const saved: [any, number | undefined][] = [];
+  const saved: any[] = [];
+  const held: any[] = [];
   for (const w of cell.w) {
-    saved.push([w, w.at]);
-    w.at = 1e15;
+    if (w.fn) continue;
+    if (later?.has(w)) {
+      held.push(w);
+      w.b = 1;
+    } else {
+      saved.push(w, w.at);
+      w.at = 1e15;
+    }
   }
   G.dirty.set(cell as unknown as StoreSource, new Map([[cell, new Set([undefined])]]));
   try {
     deliver(cell as unknown as StoreSource);
   } finally {
-    for (const [w, at] of saved) w.at = at;
+    for (const w of held) w.b = 0;
+    // run() writes w.at = G.gen. Restore only readers that did not run.
+    for (let i = 0; i < saved.length; i += 2) if (saved[i].at === 1e15) saved[i].at = saved[i + 1];
   }
 }

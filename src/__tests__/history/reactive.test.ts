@@ -279,6 +279,27 @@ describe("jods/history reactive navigation", () => {
     stop();
   });
 
+  it("does not double-fire onUpdate or subscribe for one write inside batch()", () => {
+    const s = store({ count: 0 });
+    const h = history(s);
+    const fromUpdate: Array<[number, boolean]> = [];
+    const fromSubscribe: Array<[number, boolean]> = [];
+    const stopUpdate = onUpdate(s, () => {
+      fromUpdate.push([s.count, h.canUndo]);
+    });
+    const stopSubscribe = s.subscribe(() => {
+      fromSubscribe.push([s.count, h.canUndo]);
+    });
+
+    batch(s, () => {
+      s.count = 1;
+    });
+    expect(fromUpdate.filter((row) => row[0] === 1)).toEqual([[1, true]]);
+    expect(fromSubscribe.filter((row) => row[0] === 1)).toEqual([[1, true]]);
+    stopUpdate();
+    stopSubscribe();
+  });
+
   it("keeps entries aligned with currentIndex inside same-store subscribers", () => {
     const s = store({ n: 0 });
     const h = history(s);
@@ -435,6 +456,22 @@ describe("jods/history reactive navigation", () => {
     stop();
   });
 
+  it("lets a snapshot-style subscriber hear clear()", () => {
+    const s = store({ n: 0 });
+    const h = history(s);
+    const seen: number[] = [];
+    const stop = follow(s, () => {
+      seen.push(h.currentIndex);
+    });
+
+    s.n = 1;
+    s.n = 2;
+    h.clear();
+    expect(seen.at(-1)).toBe(0);
+    expect(h.currentIndex).toBe(0);
+    stop();
+  });
+
   it("records a nested write made after a mixed subscriber sees current history", () => {
     const s = store({ n: 0 });
     const h = history(s);
@@ -503,6 +540,55 @@ describe("jods/history reactive navigation", () => {
     expect(runs).toBe(0);
     h.redo();
     expect(canUndo()).toBe(true);
+  });
+
+  it("does not re-evaluate computed canUndo while that answer stays the same", () => {
+    const s = store({ count: 0 });
+    const h = history(s);
+    let undoEvals = 0;
+    let redoEvals = 0;
+    let indexEvals = 0;
+    const canUndo = computed(() => (undoEvals++, h.canUndo));
+    const canRedo = computed(() => (redoEvals++, h.canRedo));
+    const historyIndex = computed(() => (indexEvals++, h.currentIndex));
+    const view = computed(() => ({ undo: h.canUndo }));
+    const seen: boolean[] = [];
+    const stop = onUpdate(s, () => {
+      seen.push(!!canUndo());
+      void canRedo();
+      void view();
+    });
+
+    s.count = 1;
+    expect(historyIndex()).toBe(1);
+    const undoAfter1 = undoEvals;
+    const redoAfter1 = redoEvals;
+    const indexAfter1 = indexEvals;
+    const seenAfter1 = seen.length;
+    s.count = 2;
+    s.count = 3;
+    expect(canUndo()).toBe(true);
+    expect(canRedo()).toBe(false);
+    expect(historyIndex()).toBe(3);
+    expect(undoEvals).toBe(undoAfter1);
+    expect(redoEvals).toBe(redoAfter1);
+    expect(indexEvals).toBeGreaterThan(indexAfter1);
+    expect(seen).toHaveLength(seenAfter1);
+    stop();
+  });
+
+  it("keeps a write from a canUndo reader in the open undo step", () => {
+    const s = store({ count: 0, extra: 0 });
+    const h = history(s);
+    const stop = onUpdate(s, () => {
+      if (h.canUndo && s.extra === 0) s.extra = 1;
+    });
+
+    s.count = 1;
+    expect(s.extra).toBe(1);
+    expect(h.entries).toHaveLength(2);
+    expect(h.entries[1].state).toMatchObject({ count: 1, extra: 1 });
+    stop();
   });
 
   it("destroy() stops recording; undo() still works, and is heard", () => {
@@ -643,6 +729,36 @@ describe("JodsElement.render() history auto-track", () => {
     await tick();
     expect(el.textContent).toBe("0:00");
     expect(h.entries.length).toBe(1);
+  });
+
+  it("does not repaint a computed canUndo object while canUndo stays true", async () => {
+    const s = store({ count: 0 });
+    const h = history(s);
+    const view = computed(() => ({ undo: h.canUndo }));
+    let renders = 0;
+
+    class HistoryView extends JodsElement {
+      render() {
+        renders++;
+        this.textContent = view().undo ? "undo" : "none";
+      }
+    }
+
+    define(uniqueName("hist-view"), HistoryView);
+    const el = new HistoryView();
+    document.body.appendChild(el);
+    expect(el.textContent).toBe("none");
+
+    s.count = 1;
+    await tick();
+    expect(el.textContent).toBe("undo");
+    const afterUndo = renders;
+
+    s.count = 2;
+    s.count = 3;
+    await tick();
+    expect(el.textContent).toBe("undo");
+    expect(renders).toBe(afterUndo);
   });
 
   it("stops auto-repaint after destroy() and element disconnect", async () => {

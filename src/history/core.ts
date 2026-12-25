@@ -2,7 +2,7 @@ import { Store, StoreState } from "../core/store";
 import { assign, bare, G, isOpen, later, NODE, untracked } from "../core/store/engine";
 import { isComputed } from "../core/computed-value";
 import { diffSnapshots, isObj } from "../diff/walk";
-import { bump as bumpPulse, pulse, track } from "./pulse";
+import { bump as bumpPulse, pulse } from "./pulse";
 import { met, restore, snapshot } from "./snapshot";
 import { DiffResult } from "../types";
 import { debug } from "../utils/debug";
@@ -48,7 +48,7 @@ const onInput = (event: any) => {
     old = now;
     return;
   }
-  held = [input, event].every((e) => /^d/.test(e?.inputType));
+  held = [input, event].every((e: any) => /^d/.test(e?.inputType));
   input = event;
   inputs++;
   // The letters between what is the same at the start and at the end. An IME
@@ -104,10 +104,10 @@ export class History<T extends StoreState> {
     i: () => this.idx,
     c: () => this.count,
   });
-  private bump = () =>
+  private bump = (later?: Set<any>) =>
     untracked(() => {
-      const { gen } = G;
-      bumpPulse(this.moved);
+      const gen = G.gen;
+      bumpPulse(this.moved, later);
       if (this.at === gen && G.gen === gen + 1) this.at++; // nobody wrote anything meanwhile
     });
   private at = -1; // at: the last write that was looked at
@@ -149,18 +149,24 @@ export class History<T extends StoreState> {
       // Add initial state as first entry
       this.addEntry(initialState, null, this.lastProcessedState);
 
-      // Subscribe to store changes - global subscriber to catch all signal changes
+      // Subscribe to store changes. Root-key reads put `live` with other key
+      // listeners, so computed() sees the new index before they read it. `rec`
+      // hears the store after those readers, so a nested write is its own step.
+      const who = (store as any)[NODE].s.w;
+      const live = () => {
+        for (const k in store) void store[k];
+        this.commit();
+      };
       const rec = () => {
         const currentState = store.getState(); // it hears of every change, also of new stores inside
         untracked(() => {
           if (this.isTimeTraveling) return;
           if (isOpen(store)) return later(store);
-          this.commitLive();
+          this.commit();
           // Before `open` ends: what a reader of canUndo writes belongs to this step
           try {
             this.half = false;
-            this.open = false; // bump can run readers that write; that is a new step
-            this.bump();
+            this.bump(who);
           } finally {
             this.open = false; // also when such a reader throws
           }
@@ -172,7 +178,9 @@ export class History<T extends StoreState> {
           this.scheduleCapture();
         });
       };
-      this.unsubscribe = store.subscribe(rec);
+      const stopLive = store.subscribe(live);
+      const stopRec = store.subscribe(rec);
+      this.unsubscribe = () => (stopLive(), stopRec());
     }
   }
 
@@ -202,7 +210,7 @@ export class History<T extends StoreState> {
   }
 
   /** Records what was written since the last entry. Inside `batch()` the store is half way, so that waits. */
-  private commitLive(): void {
+  private commit(): void {
     if (!this.active || this.isTimeTraveling || !this.unsubscribe || this.throttleMs > 0 || isOpen(this.store) || this.at === G.gen)
       return;
     this.at = G.gen; // nothing was written since: nothing to look for
@@ -211,9 +219,14 @@ export class History<T extends StoreState> {
       if (next === this.lastProcessedState) return this.recall();
       this.lastProcessedState = next;
       // A subscriber wrote while others of the same write still run: one entry.
-      if (this.open && this.idx >= 0) return this.replaceOpen(next);
-      this.captureCurrentState(next);
-      this.open = true;
+      if (this.open && this.idx >= 0) this.replaceOpen(next);
+      else {
+        this.captureCurrentState(next);
+        this.open = true;
+      }
+      // Live nav may have moved. Readers peek v(key); bump() still wakes them.
+      this.moved.t = G.gen;
+      this.moved.w.forEach((w) => (w.z = G.gen));
     });
   }
 
@@ -267,7 +280,7 @@ export class History<T extends StoreState> {
    * a new step, also when someone goes on typing.
    */
   flush(): void {
-    this.commitLive(); // in a subscriber, the write that it hears of may not be an entry yet
+    this.commit(); // in a subscriber, the write that it hears of may not be an entry yet
     this.typed = null;
     if (!this.throttlePending) {
       return;
@@ -544,16 +557,9 @@ export class History<T extends StoreState> {
    * still hears this one.
    */
   private look(key = 3): number {
-    this.commitLive();
+    this.commit();
     if (isOpen(this.store)) this.half = true;
-    // computed() runs with a watcher that has no deep/a. Track the store so
-    // a write invalidates the computed before a subscriber reads it.
-    const cur = G.cur;
-    if (cur?.l && this.unsubscribe && !cur.deep && !cur.a) {
-      const src = (this.store as any)[NODE].s;
-      cur.l.push(src, 0, src.n);
-    }
-    if (cur) track(this.moved, key);
+    if (G.cur?.l) G.cur.l.push(this.moved, key, this.moved.v(key));
     return this.idx;
   }
 
@@ -586,7 +592,7 @@ export class History<T extends StoreState> {
    */
   destroy(): void {
     this.cancelPendingCapture();
-    this.commitLive();
+    this.commit();
 
     if (this.unsubscribe) {
       this.unsubscribe();
