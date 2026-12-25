@@ -110,7 +110,7 @@ async function measure(checks) {
 
 /** Each entry as a whole, as `pnpm size` measures it, with its limit. */
 async function measureEntries() {
-  const checks = readJson(".size-limit.json");
+  const checks = readJson(".size-limit.json").filter((check) => !check.path.includes("*")); // not the whole page: SETS has it
   const files = Object.fromEntries(
     Object.keys(readJson("package.json").exports).map((key) => {
       const entry = key.replace(".", "jods");
