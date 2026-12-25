@@ -24,7 +24,6 @@ export interface Watcher {
   p?: any; // p: the state it saw last, for `previous`
   deep?: any[]; // deep: of these stores, it hears of everything below a root key it read
   own?: Set<Source> | 0; // own: what an element writes while it draws
-  said?: number; // said: development, it was warned
 }
 
 /** Something that can be read: an object of a store, a whole store, all below a root key, or a computed value. */
@@ -80,7 +79,8 @@ export const untracked = <T>(fn: () => T): T => watch(0, fn);
 /**
  * What all copies of this version on one page have in common, for example one by `import` and one by `require`:
  * cur: who reads now. gen: counts all writes. running: stores whose subscribers run. batches: the open ones.
- * dirty: what was written in them, store -> object -> keys. copies, round: for jods/json.
+ * dirty: what was written in them, store -> object -> keys. copies, round: for jods/json. lazy: see Slot.
+ * hint: development, called when a subscriber ran twice. See index.dev.ts
  */
 export const G: {
   cur: any;
@@ -90,8 +90,10 @@ export const G: {
   dirty: Map<StoreSource, Map<Source, Set<any>>>;
   copies?: WeakMap<object, any>;
   round: number;
-} = ((globalThis as any)[Symbol.for("jods.5")] ||= { cur: undefined, gen: 0, running: 0, batches: [], dirty: new Map(), copies: undefined, round: 0 });
-const { batches, dirty } = G;
+  lazy: Set<WeakRef<Slot>>;
+  hint?: (w: Watcher) => void;
+} = ((globalThis as any)[Symbol.for("jods.5")] ||= { cur: undefined, gen: 0, running: 0, batches: [], dirty: new Map(), copies: undefined, round: 0, lazy: new Set() });
+const { batches, dirty, lazy } = G;
 /** jods/json: the last copy of each object. A write marks it as old. */
 export const copiesOf = () => (G.copies ||= new WeakMap());
 
@@ -112,14 +114,31 @@ export const watch = <T>(w: Watcher | 0, fn: () => T): T => {
   } finally {
     G.cur = before;
     if (w) {
-      if (!ok && old) again(old, w.l);
+      if (!ok && old) again(old, w);
       relink(w, old || []);
     }
   }
 };
-/** What `old` read, with the values of now. */
-export const again = (old: Log, to: Log) => {
-  for (let i = 0; i < old.length; i += 3) to.push(old[i], old[i + 1], peek(old[i], old[i + 1]));
+/** `w` read less than before, so what it read before still counts, with the values of now. */
+export const again = (old: Log, w: Watcher) => {
+  const { l } = w;
+  for (let i = 0; i < old.length; i += 3) l.push(old[i], old[i + 1], peek(old[i], old[i + 1]));
+  for (let i = l.length - old.length, j = 2; j < old.length; j += 3) if (!Object.is(old[j], l[i + j])) unseen(w, old[j - 2], old[j - 1], l[i + j]);
+};
+/**
+ * `w` did not look at `v`, the new value of what it read. An object can change inside,
+ * so it hears of all changes below that root key, or in the store when that has other keys.
+ */
+const unseen = (w: Watcher, from: any, k: any, v: any): void => {
+  if (Object(v) !== v && typeof k !== "symbol") return; // symbol: an object has other keys, or a list other rows
+  if (from.fn) return void from.l.forEach((f: any, i: number, l: Log) => i % 3 || unseen(w, f, l[i + 1], v));
+  for (; from.up; from = from.up) k = from.at;
+  const { s } = from, { l } = w, was = G.cur;
+  if (l.includes(s) || l.includes(s.k?.get(k) || s)) return;
+  if (from !== s.x || typeof k === "symbol") return whole(w, s);
+  G.cur = w;
+  slot(s, k, valueAt(from.o, k));
+  G.cur = was;
 };
 /** `from` wakes `w`. A computed value listens to what it read only while someone listens to it, so nothing keeps it alive. */
 const on = (from: Source, w: any): void => {
@@ -130,14 +149,22 @@ const on = (from: Source, w: any): void => {
     each(from.l, (f) => on(f, from));
   }
 };
-const off = (from: Source, w: any): any => from.w.delete(w) && !from.w.size && (from.fn ? each(from.l, (f) => off(f, from)) : from.in && drop(from as Slot));
-const drop = (slot: Slot) => slot.s.k!.forEach((x, k, all) => x === slot && all.delete(k));
+const off = (from: Source, w: any): any => from.w.delete(w) && !from.w.size && 
+  // While someone reads, a slot waits: that one may have read it, and listens when it is done. The next write drops it.
+  (from.fn ? each(from.l, (f) => off(f, from)) : from.in && !G.cur && drop(from as Slot));
+const drop = ({ r, s, k }: Slot) => {
+  if (r) lazy.delete(r);
+  s.k!.delete(k);
+};
 const each = (log: Log, fn: (from: Source) => void) => {
   for (let i = 0; i < log.length; i += 3) if (log[i] !== log[i - 3]) fn(log[i]);
 };
 const relink = (w: any, old: Log) => {
-  if (w.on) each(w.l, (f) => ((f.m = w.l), on(f, w)));
-  each(old, (f) => f.m !== w.l && off(f, w));
+  const { l } = w;
+  // Mostly it reads the same as before, and then it listens to all of it already.
+  if (w.on && l.length === old.length && l.every((from: any, i: number) => i % 3 || from === old[i])) return;
+  if (w.on) each(l, (f) => ((f.m = l), on(f, w)));
+  each(old, (f) => f.m !== l && off(f, w));
 };
 export const stop = (w: Watcher) => {
   w.on = 0;
@@ -167,10 +194,7 @@ const run = (w: Watcher): void => {
     w.f();
     if (w.on && G.gen !== w.g && changed(w)) {
       w.f();
-      if (process.env.NODE_ENV !== "production" && !w.said && w.on && G.gen !== w.g && changed(w)) {
-        w.said = 1;
-        console.warn("[jods] A subscriber changes what it reads, each time it runs. It ran twice and stopped, so it has not seen its last change.");
-      }
+      G.hint?.(w);
     }
   } finally {
     settle(w);
@@ -180,8 +204,14 @@ const run = (w: Watcher): void => {
 /** What `w` changed itself is no reason to run again. */
 export const settle = (w: Watcher, only?: Set<Source>): void => {
   if (G.gen === w.g) return;
-  const { l } = w;
-  for (let i = 0; i < l.length; i += 3) if (!only || only.has(l[i])) l[i + 2] = peek(l[i], l[i + 1]);
+  const { l } = w, n = l.length;
+  for (let i = 0; i < n; i += 3) if (!only || only.has(l[i])) {
+    const v = peek(l[i], l[i + 1]);
+    if (Object.is(v, l[i + 2])) continue;
+    l[i + 2] = v;
+    if (w.on) unseen(w, l[i], l[i + 1], v);
+  }
+  if (l.length > n) each(l.slice(n), (f) => on(f, w));
   if (!only) w.g = G.gen;
 };
 const wake = (n: Node, v: any, key?: PropertyKey): void => {
@@ -192,10 +222,19 @@ const wake = (n: Node, v: any, key?: PropertyKey): void => {
   if (copy) copy.old = 1;
   s.n++;
   s.k?.forEach((slot, k) => {
-    if (!holds(slot, n, k)) return;
+    if (!slot.w.size && !G.cur) return drop(slot);
+    if (n === s.x ? !slot.in.has(n.o) : !holds(slot, n)) {
+      if (n === s.x && k === key) slot.add(v);
+      return;
+    }
     slot.add(v);
     from.push(slot);
   });
+  for (const r of lazy) {
+    const slot = r.deref();
+    if (!slot) lazy.delete(r);
+    else if (slot.s !== s) slot.walk(); // this store may be inside of it
+  }
   s.up?.forEach((slot) => (slot.add(v), from.push(slot)));
   for (const f of from)
     if (f.in) {
@@ -287,7 +326,11 @@ export const close = () => {
 /** Before a write to something inside. */
 const before = (s: StoreSource, o: object) => o !== s.x.o && s.q?.();
 
-/** All objects below one root key, for subscribers: code that is right in 4.6 may take a list now and read it later. */
+/**
+ * All objects below one root key, for subscribers: code that is right in 4.6 may take a list now and read it later.
+ * To look at all of a long list takes long. As long as each write says itself where it belongs, that waits.
+ * G.lazy has those that wait, weakly, so that it keeps no store alive.
+ */
 class Slot implements Source {
   declare s: StoreSource;
   declare w: Set<any>;
@@ -295,8 +338,11 @@ class Slot implements Source {
   declare n: number; // n: goes up with each write below the key
   declare t: number;
   declare l: any;
-  constructor(s: StoreSource) {
+  declare k: string; // k: the root key
+  declare r?: WeakRef<Slot>; // r: nobody looked yet at what is below it
+  constructor(s: StoreSource, k: string) {
     this.s = s;
+    this.k = k;
     this.w = new Set();
     this.in = new WeakSet();
     this.n = 0;
@@ -305,7 +351,13 @@ class Slot implements Source {
   v() {
     return this.n;
   }
+  walk() {
+    lazy.delete(this.r!);
+    this.r = undefined;
+    this.add(valueAt(this.s.x.o, this.k));
+  }
   add(v: any) {
+    if (this.r) return;
     const todo = [v];
     while (todo.length) {
       v = todo.pop();
@@ -319,20 +371,22 @@ class Slot implements Source {
     }
   }
 }
-/** Is `n` below the root key `k`? One that was put there behind the back of the store is found by where it was read. */
-const holds = (slot: Slot, n: Node, k: any): true | undefined => {
+/** Is `n` below the root key of `slot`? One that was put there behind the back of the store is found by where it was read. */
+const below = (slot: Slot, n: Node): true | undefined => {
   if (slot.in.has(n.o)) return true;
   const { up } = n;
-  if (!up || !(up === n.s.x ? n.at === k : holds(slot, up, k))) return;
+  if (!up || !(up === n.s.x ? n.at === slot.k : below(slot, up))) return;
   slot.add(n.o);
   return true;
 };
+const holds = (slot: Slot, n: Node) => below(slot, n) || (slot.r && (slot.walk(), slot.in.has(n.o)));
 const slot = (s: StoreSource, k: string, v: any) => {
   const all = (s.k ||= new Map());
   let at = all.get(k);
   if (!at) {
-    all.set(k, (at = new Slot(s)));
-    at.add(v);
+    all.set(k, (at = new Slot(s, k)));
+    if (valueAt(s.x.o, k) === v) lazy.add((at.r = new WeakRef(at)));
+    else at.add(v); // a getter made it
   }
   if (at.l === G.cur.l) return;
   at.l = G.cur.l;
@@ -523,11 +577,8 @@ const api = {
         fn(is, was);
         // It read nothing, now or before: it wants to know about everything.
         if (!w.l.length) {
-          again(old, w.l);
-          // It read from an object that was replaced meanwhile, and has not seen the new one: everything counts.
-          if (old.every((v, i) => i % 3 < 2 || typeof v !== "object" || Object.is(v, w.l[i]))) {
-            if (!old.length) whole(w, s, n);
-          } else for (const at of new Set(old.map((from, i) => i % 3 ? s : from.s || (from.x ? from : s)))) whole(w, at);
+          again(old, w);
+          if (!old.length) whole(w, s, n);
         }
         // It takes the state, and read no key of this store itself.
         else if ((takes || w.l.all) && w.l.every((from, i) => i % 3 || from !== s.x)) whole(w, s, n);
@@ -553,9 +604,11 @@ const api = {
 export function createStore(initial: any): any {
   if (process.env.NODE_ENV !== "production") checkStoreStateSerializable(initial);
   const nodes = new WeakMap<object, Node>(), s = { w: new Set(), looks: new Set(), n: 0, t: G.gen, v: () => s.n, wrap(o: any, up?: Node, at?: PropertyKey) {
-    if (o[NODE] || !isPlain(o)) return o;
     let n = nodes.get(o);
-    if (!n) nodes.set(o, (n = new Node(o, s, up, at)));
+    if (!n) {
+      if (o[NODE] || !isPlain(o)) return o;
+      nodes.set(o, (n = new Node(o, s, up, at)));
+    }
     return n.x;
   } } as unknown as StoreSource;
   s.s = s;
@@ -613,7 +666,7 @@ export function computed<T, S = any>(fn: ComputeFunction<T>): ComputedValue<T, S
           } catch (e) {
             c.r = e;
             c.e = 1;
-            again(old, w.l); // it did not get to all it reads
+            again(old, w); // it did not get to all it reads
           }
           if (!other || was !== c.r) c.h = {};
           c.l = w.l;

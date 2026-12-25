@@ -444,7 +444,7 @@ class JodsElementBase extends HTMLElement {
         const v: any = this.render?.(this);
         // It read nothing: what it read before still counts, and every change of its stores.
         if (!s.l[0]) {
-          again(old, s.l);
+          again(old, s);
           storesOf(this).forEach((x) => x?.[NODE] && x.getState());
         }
         if (!(f && (this.constructor as any).hydrate && !this._hd)) {

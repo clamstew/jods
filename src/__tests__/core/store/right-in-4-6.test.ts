@@ -108,19 +108,15 @@ describe("code that is right in 4.6: a subscriber hears of everything below a ke
 
 describe("code that is right in 4.6: a subscriber that writes", () => {
   it("runs once more when it changes what it read, not again and again", () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const s = store({ runs: 0, x: 0 });
     s.subscribe(() => (s.runs = s.runs + 1));
     expect(s.runs).toBe(1);
     s.x = 1; // not read
     expect(s.runs).toBe(1);
-    expect(warn).not.toHaveBeenCalled();
     s.runs = 100;
     expect(s.runs).toBe(102);
     s.runs = 200;
     expect(s.runs).toBe(202);
-    expect(warn).toHaveBeenCalledTimes(1);
-    warn.mockRestore();
   });
 
   it("two that change what the other one read come to an end", () => {

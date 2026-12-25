@@ -1,6 +1,6 @@
 # next: the base for 5.0
 
-A smaller core with the API of 4.6. `jods/batch`, `jods/history`, `jods/persist`, `jods/persist/local` and `jods/sync` run on it. main is merged up to #473.
+A smaller core with the API of 4.7. `jods/batch`, `jods/history`, `jods/persist`, `jods/persist/local` and `jods/sync` run on it. main is merged up to 4.7.1.
 
 **The rule: code that is right in 4.6 stays right.** It costs about 1 kB, see below.
 
@@ -50,16 +50,34 @@ Each part was taken out alone and the page weighed again (8,103 B with `store`, 
 
 `jods/batch` itself went from 55 to 314 B, mostly for `previous`: the values from before the batch, nested ones too.
 
-**What a 4.6 app can still notice:**
+## What a 4.7 app can still notice
 
-1. Nothing was found that hears less. Readers sometimes hear more, for example `json(store)` or `getState()` in `render()`
-2. The development build warns. A subscriber that takes the state but reads nothing of it counts as a reader of everything
-3. A computed value with a setter is set at once in a batch, not at its end
-4. The subscribers of another store run after those of the store that was written. In 4.6 they ran before. A list row gets its properties before it connects, but the order of connecting can differ in nested lists
+Code that is right in 4.7 should stay right. These are the differences the tests of main and random programs showed. Each has a test here, or the test of main was changed and says so.
 
-Checked with 48,000 random steps next to 4.6.0. In 2,909 of the readings 4.6 is old and next is right. In 9 it is the other way around, and none is a loss: neither of the two ran the reader, 4.6 was already old one step before, and then the value came back. In 4 programs the state differs, each time in one key that two subscribers fight over.
+| Where | 4.7 | next |
+| --- | --- | --- |
+| **Subscribers** | | |
+| The same function given to `subscribe()` twice | One subscription; one `stop()` ends both | Two, each with its own `stop()` |
+| Reads only a computed value, and that stays the same | Runs | Does not run |
+| Calls `json(store)` | Hears of plain keys | Hears of what the computed values in it read, too |
+| A store inside a store, written by its own name | The outer one's subscribers hear nothing | They hear |
+| Order, when several stores are read | Those of the written store last | The order in which they subscribed |
+| `previous` in a batch with nested writes | Can have new values | The values from before the batch |
+| `undo()` after `history.destroy()` | Readers of `canUndo` hear nothing | They hear |
+| **Computed values** | | |
+| With a setter, in a batch | Set at the end | Set at once |
+| One that throws, in `json()` | The second `json()` does not throw | Throws until something changes |
+| Read each other through `json(store)` | Can stay old | Right |
+| **Elements** | | |
+| `json(store)` or `getState()` in `render()` | Not followed, so it goes stale | Followed |
+| `key` on an element inside of a template | Stays as an attribute | No attribute; a new key makes a new element |
+| `<textarea>${text}</textarea>` | Sets the text once | Sets the value |
+| Rows with custom elements | Made and connected one by one | All made, then connected |
+| **Two versions on one page** | | |
+| `batch(store)` with a store of the other version | Works from 4.5 on | Throws "batch expects a jods store root" |
+| `store.__isProxy`, `store.__raw`, `Symbol(jods.sc)` in `Reflect.ownKeys(store)` | There, not documented | Gone |
 
-Tests of main: 2,485 of 2,569 pass, one of the others only needs a build.
+The docs that say otherwise have to change with it, in all languages: faq (`textarea`), which-tool (`json()` in `render()`), and the hint for one object under two keys in the API reference.
 
 ## Done
 
@@ -82,24 +100,24 @@ Tests of main: 2,485 of 2,569 pass, one of the others only needs a build.
 - The subscribers of a store hear of changes in a store inside it, also when made by its own name
 - `json(store)` in `render()` is a normal read, so it does not go stale
 
-## Tests that fail
+## Tests
 
-| Where | How many |
-| --- | ---: |
-| core | 47 |
-| batch | 16 |
-| element | 9 |
-| history | 4 |
-| html, docs | 4 |
-| hints | 2 |
-| persist | 1 |
-| types (needs a build) | 1 |
+@@TESTS@@
 
-They are mostly about the inside of the old core (signals, tombstones, dirty marks), and the points in "What a 4.6 app can still notice".
+Tests that looked inside of the old core now look from the outside. Deleted, because what they tested is gone:
+
+- `core/store/signal.test.ts`: `createSignal`
+- `core/store/state.test.ts`, all but `setState()`: the inside of `state.ts`
+- One in `stack-review-repros-2.test.ts`: `"__isProxy" in nested`
+
+## Development hints
+
+The hints of 4.7 are all there, except the one for one object under two keys, which works here. New: a subscriber that writes what it reads, each time it runs, with the name of the key. The core calls `G.hint` for that, and only `dist/index.dev.js` sets it.
+
+Two warnings are only in this repository and reach no app, as in 4.7: `setState()` with a computed key, and values that cannot be saved as JSON.
 
 ## Missing
 
-- An independent check of history, persist and sync on this core
-- Types in the engine, `json`, `html` and `element` (`@ts-nocheck`), and the real build of the package
-- The files of the old core are still there, 64 kB of source that only tests import
+- The docs, the MCP server and the sample apps still describe 4.7
+- The TLA+ models in `formal/tla` describe the old core. The checks in `formal/` that run against a build are in the table above
 - Undo, sync and saving that name items: `claude/moon-items`

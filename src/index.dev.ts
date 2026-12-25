@@ -16,7 +16,7 @@ import {
   onUpdate as onUpdate0,
   store as store0,
 } from "./index";
-import { bare, untracked as quietly } from "./core/store/engine";
+import { bare, G, untracked as quietly } from "./core/store/engine";
 
 export { diff, isComputed, json } from "./index";
 export type * from "./index";
@@ -31,11 +31,13 @@ function hint(text: string): void {
 
 /** Look at a value without making the running reader follow it. */
 function untracked(check: () => void): void {
-  quietly(() => { try {
-    check();
-  } catch {
-    // A value that cannot be looked at gets no hint
-  } });
+  quietly(() => {
+    try {
+      check();
+    } catch {
+      // A value that cannot be looked at gets no hint
+    }
+  });
 }
 
 function checkRoot(value: any): void {
@@ -58,10 +60,24 @@ function checkRoot(value: any): void {
   );
 }
 
+// The core calls this after a subscriber changed what it reads, so that it ran a second time.
+G.hint = (w) => {
+  if (!w.on || G.gen === w.g) return;
+  untracked(() => {
+    for (let i = 0; i < w.l.length; i += 3) {
+      const [from, key, seen] = w.l.slice(i, i + 3);
+      if (Object.is(from.v(key), seen)) continue;
+      return hint(
+        `A subscriber changes ${typeof key === "string" ? `"${key}", which it also reads` : "what it reads"}, each time it runs. ` +
+          "It ran twice and then stopped, so it has not seen its last change. Write it only when it has to change." 
+      );
+    }
+  });
+};
+
 export const store = ((initial: any) => {
   untracked(() => checkRoot(initial));
-  const made = store0(initial);
-  return made;
+  return store0(initial);
 }) as typeof store0;
 
 /**

@@ -109,6 +109,20 @@ describe("computed() and onUpdate()", () => {
   });
 });
 
+describe("a subscriber that writes what it reads", () => {
+  it("once per key, and only when it did not end by itself", () => {
+    const s = dev.store<any>({ go: 0, n: 0, max: 0, rows: [] as number[] });
+    s.subscribe(() => void (s.max = Math.max(s.max, s.n))); // ends: the second time it is the same
+    s.n = 3;
+    expect(s.max).toBe(3);
+    expect(jodsHints()).toEqual([]);
+    s.subscribe(() => void (s.go && s.n++));
+    s.go = 1;
+    s.go = 2;
+    expect(jodsHints()).toEqual([expect.stringContaining('A subscriber changes "n", which it also reads, each time it runs')]);
+  });
+});
+
 describe("calls from other libraries", () => {
   it("computed().value", () => {
     const total: any = dev.computed(() => 2);
