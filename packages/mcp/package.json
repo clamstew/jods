@@ -34,7 +34,7 @@
     "@types/node": "^20.17.47",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "jods-latest": "npm:jods@4.9.0",
+    "jods-latest": "npm:jods@4.9.1",
     "jods-repo": "link:../..",
     "jsdom": "^26.1.0",
     "preact": "^10.29.8",
