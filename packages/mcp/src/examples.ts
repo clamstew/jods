@@ -531,6 +531,7 @@ persist(todos, "todos", {
       "When validate returns false, nothing is loaded, and the old data goes to todos.backup.",
       'Open tabs share the data. Leave out what belongs to one tab: exclude: ["openId"], or another store.',
       "Saved as JSON: a Date comes back as text.",
+      'When a save fails, for example because the storage is full (from jods 4.8 on): onError: () => (page.warning = "Not saved").',
       "Until the tab closes: jods/persist/session. Much data: jods/persist/indexeddb. Server or encrypted: jods/persist.",
     ],
   },
