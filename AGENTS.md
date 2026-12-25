@@ -166,6 +166,10 @@ If you built something with jods, end your report with "Questions I still had" a
 - Do not add paid services or alter size limits / CI gates without maintainer agreement.
 - Do not push to other open PRs’ branches to “fix” overlap; stack or rebase instead.
 
+## Before a release
+
+When `src/` changed, compare the speed with the version on npm **before** you publish. Build the new version, and run `bench/store.mjs` for both, taking turns, at least 20 times each. Look at the middle value and at the best round. If a test is more than 10% slower in both, find out why first. Version 4.7.0 went out without this, with a slower `json()` (#478).
+
 ## After a release
 
 A new version is not done when it is on npm. Go through this list, with one pull request per topic.

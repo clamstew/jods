@@ -152,7 +152,8 @@ function buildStoreSnapshot(ctx: Ctx, prev: any, prevCp: Path[] | undefined, cp:
         nested !== true &&
         nested !== key &&
         seen!.get(key) === raw &&
-        !prevCp?.some((p) => p[0] === key && p.length > 1)
+        // An empty list is the common case, and a call for each key is slow.
+        !(prevCp![0] && prevCp!.some((p) => p[0] === key && p.length > 1))
       ) {
         next[key] = prev[key];
       } else {
@@ -201,7 +202,7 @@ export function json<T extends StoreState>(
     const storeRef = ctx.proxy; // through another store, the argument is another object
     const gen = ctx[STORE_GEN] ?? 0;
     const cached = storeSnapshots.get(storeRef);
-    if (!ctx[STORE_QUIET] && cached && cached.gen === gen) {
+    if (cached?.gen === gen && !ctx[STORE_QUIET]) {
       if (c) for (const signal of ctx.signals.values()) signal[0]();
       return refreshComputed(ctx.proxy, cached) as T;
     }
