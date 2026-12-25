@@ -48,8 +48,8 @@ Two more, decided in #530:
 - A store inside a store: a subscriber of the outer one that reads `json(inner)`, and later writes to `inner`, hears of its own write and can go on without an end
 - The order of subscribers after a `batch()` depends on what they read, and is not always that of 4.x. Do not build on it
 - A `get` in an object inside the store is plain JavaScript: JSON has its value, so after an undo or a load it is a plain value. One of the store itself is a computed value that keeps no result
-- Two kinds of `set` tell nobody, and the next `json()` can be the old copy. One is in the store itself and writes only a variable outside of it. The other writes into another object through `this`, such as `this.log.n = v`, and is in an object inside the store or has no `get`. `this.n = v` is heard. What we tried (#564): to run it with the proxy as `this` calls subscribers twice, and to skip the second call gives an old computed value. A batch around it is right, and costs about 70 B
-- `json()` looks past a proxy that an app puts around a whole store, for example to hide a field. 5.0.0 did not. One inside a store, or around a plain object, is read as the app wrote it. A fix costs about 45 B
+- After two kinds of `set`, the next `json()` can be the old copy, and not everyone hears of it. One is in the store itself and writes only a variable outside of it. The other writes into another object through `this`, such as `this.log.n = v`, and is in an object inside the store or has no `get`: a `computed()` or an element that reads `log.n` does not hear of it. `this.n = v` is always heard. What we tried (#564): to run it with the proxy as `this` calls subscribers twice, and to skip the second call gives an old computed value. A batch around it is right, and costs about 70 B
+- `json()` looks past a proxy that an app puts around a store or a part of one, for example to hide a field. 5.0.0 did not. One inside a store, or around a plain object, is read as the app wrote it. A fix costs about 45 B
 - `formal/tla` has the models of the 4.x core. The checks in `formal/checkers` run against this one, and say what is different
 
 ## When you change it
