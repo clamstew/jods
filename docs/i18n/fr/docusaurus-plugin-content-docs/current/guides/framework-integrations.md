@@ -10,8 +10,7 @@ Votre état est un store. Chaque framework a un hook qui le lit, et vous modifie
 | --- | --- |
 | [React](#react-integration) | `useJods` de `jods/react` |
 | [Preact](#preact-integration) | `useJods` de `jods/preact` |
-| [React Router](#react-router-integration) avec loaders et actions | `jods/react-router` |
-| [Remix](#remix-integration) | `jods/remix` |
+| [React Router et Remix](#react-router-integration) | `useJods` de `jods/react` |
 | Vue, Svelte et les autres | [un composant](#other-frameworks), ou `onUpdate()` |
 
 ## React {#react-integration}
@@ -63,15 +62,9 @@ export function Counter() {
 }
 ```
 
-## React Router {#react-router-integration}
+## React Router et Remix {#react-router-integration}
 
-Vous utilisez React Router seulement pour les pages, sans loaders ? Alors `jods/react` suffit.
-
-Avec des loaders et des actions, `jods/react-router` donne à un store un `loader`, des gestionnaires de formulaires et une vérification des données. Voir [React Router](../react-router/index.md).
-
-## Remix {#remix-integration}
-
-La même chose pour Remix 2, depuis `jods/remix`. Voir [Remix](../remix/index.md).
+`useJods()` de `jods/react` y marche comme dans toute application React. Les données de votre serveur passent par les loaders et les actions, sans jods. Voir [React Router et Remix](./remix-react-router.md) pour un formulaire avec brouillon et un store pour plusieurs pages.
 
 ## Vue, Svelte et les autres {#other-frameworks}
 
@@ -90,7 +83,7 @@ const stop = onUpdate(counter, () => {
 
 ## Sur un serveur {#on-a-server}
 
-jods est fait pour le navigateur. Un store placé dans un module du serveur est partagé par tous les visiteurs : n'y mettez pas les données d'une personne. `defineStore` de `jods/react-router` et `jods/remix` en crée un nouveau pour chaque requête.
+jods est fait pour le navigateur. Un store placé dans un module du serveur est partagé par tous les visiteurs : n'y mettez pas les données d'une personne. [Dans React Router et Remix](./remix-react-router.md#server)
 
 ## Rien ne se met à jour ? {#troubleshooting}
 

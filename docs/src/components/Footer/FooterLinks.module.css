@@ -43,14 +43,14 @@
   left: 0;
   width: 50px;
   height: 2px;
-  background: var(--remix-btn, #ffd166);
+  background: var(--yellow, #ffd166);
   transform-origin: left;
   animation: titleUnderline 3s ease-in-out infinite alternate;
 }
 
 /* Dark mode title underline */
 [data-theme="dark"] .title:after {
-  background: var(--remix-btn, #fbbf24);
+  background: var(--yellow, #fbbf24);
 }
 
 @keyframes titleUnderline {

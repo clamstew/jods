@@ -2,15 +2,13 @@ import React, { useRef, useState } from "react";
 import Link from "@docusaurus/Link";
 import Translate, { translate } from "@docusaurus/Translate";
 import CodeCard from "./CodeCard";
-import { PreactLogo, ReactLogo, ReactRouterLogo, RemixLogo } from "./FrameworkLogos";
+import { PreactLogo, ReactLogo } from "./FrameworkLogos";
 import { oneByOne, samples } from "./FrameworkShowcaseCodeSamples";
 import styles from "./FrameworkShowcase.module.css";
 
 const FRAMEWORKS = [
   { id: "react", name: "React", Logo: ReactLogo, guide: "/guides/framework-integrations#react-integration" },
   { id: "preact", name: "Preact", Logo: PreactLogo, guide: "/guides/framework-integrations#preact-integration" },
-  { id: "remix", name: "Remix", Logo: RemixLogo, guide: "/remix" },
-  { id: "reactRouter", name: "React Router", Logo: ReactRouterLogo, guide: "/react-router" },
 ] as const;
 
 export default function FrameworkShowcase(): React.ReactElement {

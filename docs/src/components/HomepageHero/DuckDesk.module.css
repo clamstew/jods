@@ -34,8 +34,8 @@
 }
 
 .requests button:hover {
-  background: var(--remix-btn);
-  color: var(--on-remix-btn);
+  background: var(--yellow);
+  color: var(--on-yellow);
 }
 
 .requests button:active {

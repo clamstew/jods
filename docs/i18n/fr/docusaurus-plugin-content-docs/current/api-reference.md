@@ -15,7 +15,6 @@ Toutes les fonctions de jods, par import. C'est votre première fois ? Commencez
 | `jods/react`, `jods/preact` | [Hooks](#framework-integration) |
 | `jods/sync`, `jods/stream` | [Partager](#sync), et [des événements vers un store](#stream) |
 | `jods/i18n`, `jods/zod` | [Traductions](#i18n), et [schémas](#zod) |
-| `jods/react-router`, `jods/remix` | [Loaders et formulaires](#remix) |
 
 ## 🧰 Fonctions principales
 
@@ -465,11 +464,7 @@ function Counter() {
 }
 ```
 
-`usePersist(storage, store, options?)` lance le [`persist()`](#persist-full) complet après le premier rendu et retourne `{ isLoading, error, clear }`. Voir [React et Preact](/state-persistence#framework-integration), et [plus sur les deux hooks](/guides/framework-integrations).
-
-### 🧭 React Router et Remix (`jods/react-router`, `jods/remix`) {#remix}
-
-`defineStore()` place un loader, des gestionnaires de formulaires et un schéma à côté d'un store, et `useJods()` donne à une route son état et ses formulaires. Voir [React Router](/react-router) et [ses fonctions](/react-router/api-reference), ou [Remix](/remix) et [ses fonctions](/remix/api-reference).
+`usePersist(storage, store, options?)` lance le [`persist()`](#persist-full) complet après le premier rendu et retourne `{ isLoading, error, clear }`. Voir [React et Preact](/state-persistence#framework-integration), et [plus sur les deux hooks](/guides/framework-integrations). Dans [React Router et Remix](/guides/remix-react-router), vous utilisez les deux mêmes.
 
 ## 📡 Données de l'extérieur
 

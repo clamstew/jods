@@ -93,7 +93,7 @@ Les stores, oui ; les composants ont besoin d'un navigateur. **Dans des tests,**
 
 ### Après un rendu sur le serveur, le store est vide dans le navigateur, ou React signale un problème d'hydratation. Pourquoi ? {#hydration-warning}
 
-Le navigateur a sa propre copie du store, et son premier rendu doit montrer la même chose que le serveur. Dans React Router et Remix, remplissez-la avec `rehydrateClient()`, avant `hydrateRoot()` puis après chaque formulaire. Pour des données enregistrées dans le navigateur, utilisez `usePersist`, sans ligne `if (isLoading)`. Une date ou un nombre aléatoire dans le premier rendu donne aussi l'avertissement. [React Router](./react-router/index.md#hydration), [Remix](./remix/index.md#hydration), [données enregistrées](./state-persistence#server-side-rendering-ssr)
+Le navigateur a sa propre copie du store, et son premier rendu doit montrer la même chose que le serveur. Pour les données du serveur, utilisez ce que votre framework apporte au navigateur, comme `useLoaderData()`. Pour des données enregistrées dans le navigateur, appelez `persist()` dans un effet, ou utilisez `usePersist`, sans ligne `if (isLoading)`. Une date ou un nombre aléatoire dans le premier rendu donne aussi l'avertissement. [React Router et Remix](./guides/remix-react-router.md), [données enregistrées](./state-persistence#server-side-rendering-ssr)
 
 ## Commencer {#start}
 
@@ -360,7 +360,7 @@ class MyApp extends JodsElement {
 }
 ```
 
-Avec plus de pages, [mettez les vues dans un objet](./guides/complex-state-patterns.md#pages). Pour des adresses sans `#`, ou pour charger des données pour chaque page, utilisez un routeur, comme [React Router](./react-router/index.md).
+Avec plus de pages, [mettez les vues dans un objet](./guides/complex-state-patterns.md#pages). Pour des adresses sans `#`, ou pour charger des données pour chaque page, utilisez un routeur, comme [React Router](./guides/remix-react-router.md).
 
 ### Comment lancer et arrêter des minuteurs, des requêtes et des événements de la page ? {#timers}
 
@@ -509,10 +509,8 @@ Les Server-Sent Events avec `fetch`, Socket.io, les workers et les iframes march
 
 ### Comment utiliser jods avec les loaders, les actions et les formulaires de React Router ou Remix ? {#loaders}
 
-`defineStore()` de `jods/react-router` ou `jods/remix` contient les valeurs de départ, le loader et les gestionnaires de formulaires. [React Router](./react-router/index.md), [Remix](./remix/index.md).
-
-Pour les erreurs de formulaire, renvoyez-les depuis le gestionnaire et lisez-les dans la page : [erreurs](./remix/common-patterns#-form-validation), [attente](./remix/common-patterns#-tracking-loadingsubmission-state), [montrer le résultat plus tôt](./remix/common-patterns#-optimistic-ui-updates). Sans loaders, `jods/react` suffit.
+Ce qui est sur le serveur passe par le `loader` et l'`action` d'une route, sans jods. Un brouillon, ou ce qui est ouvert sur la page, va dans un `store()`, et `useJods()` de `jods/react` le lit. [Un formulaire avec brouillon, et un store pour plusieurs pages](./guides/remix-react-router). À partir de la 5.0, `jods/react-router` et `jods/remix` n'existent plus : [quoi utiliser maintenant](./guides/remix-react-router#from-version-4)
 
 ### Comment séparer les données des différents utilisateurs sur le serveur ? {#users-apart}
 
-Un store dans un module sur un serveur est partagé par tous les visiteurs. Utilisez `defineStore()`, qui en crée un nouveau pour chaque requête, et enregistrez dans une base de données. Tout ce que contient un tel store va au navigateur : laissez les secrets dehors. [Plus](./guides/framework-integrations#on-a-server)
+Un store dans un module sur un serveur est partagé par tous les visiteurs : n'y écrivez donc jamais là-bas. Gardez les données dans une base de données, et passez-les à la page avec votre framework, par exemple avec un `loader`. Tout ce qu'une page reçoit peut être lu dans le navigateur : laissez les secrets dehors. [Plus](./guides/framework-integrations#on-a-server)

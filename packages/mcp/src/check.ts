@@ -228,7 +228,14 @@ function wrongImports({ imports, reexports }: Snippet): Finding[] {
     // Newer than 4.9.1, and the same names as jods/html.
     const known = source === "jods/html/hydrate" ? "jods/html" : source;
     const entry = Object.hasOwn(EXPORTS, known) ? EXPORTS[known] : undefined;
-    if (!entry) {
+    if (source === "jods/remix" || source === "jods/react-router") {
+      findings.set(source, {
+        severity: "error",
+        rule: "wrong-import",
+        message: `"${source}" is gone since jods 5.0.`,
+        suggestion: "Use the loaders and actions of your framework, and a plain store() with jods/react: https://jods.run/guides/remix-react-router",
+      });
+    } else if (!entry) {
       findings.set(source, {
         severity: "error",
         rule: "wrong-import",

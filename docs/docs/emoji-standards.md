@@ -25,7 +25,6 @@ This document outlines the standardized emoji usage across jods documentation an
 | ----- | ---------- | ------------------------------------------ |
 | ⚛️    | **React**  | React integration and hooks                |
 | ⚡    | **Preact** | Preact integration and performance         |
-| 💿    | **Remix**  | Remix integration and server-side features |
 
 ## 📚 Documentation Organization
 

@@ -55,62 +55,6 @@
     "message": "First-class support for React and Preact with dedicated hooks that make state management simple and intuitive.",
     "description": "Framework integration feature description"
   },
-  "homepage.features.remix_integration.title": {
-    "message": "Remixing Remix",
-    "description": "Remix integration feature title"
-  },
-  "homepage.features.remix_integration.description": {
-    "message": "Full-stack state management for Remix applications with server-side features, automatic hydration, and form handling.",
-    "description": "Remix integration feature description"
-  },
-  "homepage.features.remix_integration.bullet1.prefix": {
-    "message": "",
-    "description": "Text before code in first bullet point for Remix integration"
-  },
-  "homepage.features.remix_integration.bullet1.code": {
-    "message": "useJods()",
-    "description": "Code part in first bullet point for Remix integration"
-  },
-  "homepage.features.remix_integration.bullet1.suffix": {
-    "message": " for unified store access and form handling",
-    "description": "Text after code in first bullet point for Remix integration"
-  },
-  "homepage.features.remix_integration.bullet2.prefix": {
-    "message": "",
-    "description": "Text before code in second bullet point for Remix integration"
-  },
-  "homepage.features.remix_integration.bullet2.code": {
-    "message": "defineStore()",
-    "description": "Code part in second bullet point for Remix integration"
-  },
-  "homepage.features.remix_integration.bullet2.suffix": {
-    "message": " for declarative server-aware stores",
-    "description": "Text after code in second bullet point for Remix integration"
-  },
-  "homepage.features.remix_integration.bullet3.prefix": {
-    "message": "",
-    "description": "Text before code in third bullet point for Remix integration"
-  },
-  "homepage.features.remix_integration.bullet3.code": {
-    "message": "useJodsStore()",
-    "description": "Code part in third bullet point for Remix integration"
-  },
-  "homepage.features.remix_integration.bullet3.suffix": {
-    "message": " for reactive state subscription",
-    "description": "Text after code in third bullet point for Remix integration"
-  },
-  "homepage.features.remix_integration.bullet4.prefix": {
-    "message": "",
-    "description": "Text before code in fourth bullet point for Remix integration"
-  },
-  "homepage.features.remix_integration.bullet4.code": {
-    "message": "useJodsForm()",
-    "description": "Code part in fourth bullet point for Remix integration"
-  },
-  "homepage.features.remix_integration.bullet4.suffix": {
-    "message": " for implicit action dispatching",
-    "description": "Text after code in fourth bullet point for Remix integration"
-  },
   "homepage.features.mental_model.title": {
     "message": "Simple Mental Model",
     "description": "Mental model feature title"

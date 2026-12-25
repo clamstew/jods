@@ -132,4 +132,4 @@ test("guarda el contador", () => {
 
 ## Cookies en Remix y React Router {#remix-cookie-storage}
 
-`createCookieStorage` lee una cookie de la petición y la pone en la respuesta. Mira [Guardar en una cookie](./remix/api-reference#cookie-storage).
+Usa `createCookie()` o `createCookieSessionStorage()` del framework en un `loader` o una `action`. `createCookieStorage` era parte de `jods/remix` y `jods/react-router`, que [ya no existen desde la 5.0](./guides/remix-react-router#from-version-4).

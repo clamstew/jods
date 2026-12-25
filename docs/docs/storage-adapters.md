@@ -132,4 +132,4 @@ test("saves the count", () => {
 
 ## Cookies in Remix and React Router {#remix-cookie-storage}
 
-`createCookieStorage` reads a cookie from the request and puts it on the response. See [Save in a cookie](./remix/api-reference#cookie-storage).
+Use `createCookie()` or `createCookieSessionStorage()` of the framework in a `loader` or an `action`. `createCookieStorage` was part of `jods/remix` and `jods/react-router`, which are [gone since 5.0](./guides/remix-react-router#from-version-4).

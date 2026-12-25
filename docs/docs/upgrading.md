@@ -9,7 +9,7 @@ description: What to change when you move an app to jods 5
 npm install jods@5
 ```
 
-Most code for version 4 works as it is. Three things are gone: the arguments of `onUpdate()`, `store.setState()`, and the old names in `jods/history`. In return, a row on the page takes less than a third of the memory it takes with 4.9, and `store`, `jods/element` and `jods/html` together are about 10% smaller.
+Most code for version 4 works as it is. Four things are gone: `jods/remix` and `jods/react-router`, the arguments of `onUpdate()`, `store.setState()`, and the old names in `jods/history`. In return, a row on the page takes less than a third of the memory it takes with 4.9, and `store`, `jods/element` and `jods/html` together are about 10% smaller.
 
 ## From version 4 {#from-version-4}
 
@@ -18,14 +18,15 @@ Look for what you use:
 | You use | What changed |
 | --- | --- |
 | `onUpdate(cart, (state, previous) => …)`, or the same with `cart.subscribe()` | The function gets no arguments. Read from the store: `onUpdate(cart, () => show(cart.total))`. To compare with the state before, see [below](#compare). |
-| `cart.setState({ … })` | It is gone. Write the keys, `cart.note = "Gift"`, or several with `Object.assign(cart, { … })`. For one run of `onUpdate()` and one undo step, put that into [`batch()`](./batch). Leave out `computed()` keys: writing one throws. `setState()` of `defineStore()` in `jods/remix` and `jods/react-router` stays. |
+| `cart.setState({ … })` | It is gone. Write the keys, `cart.note = "Gift"`, or several with `Object.assign(cart, { … })`. For one run of `onUpdate()` and one undo step, put that into [`batch()`](./batch). Leave out `computed()` keys: writing one throws. |
+| `jods/remix` or `jods/react-router` | Both are gone. Use the loaders and actions of your framework, and a plain `store()` with `jods/react`: [what to use now](./guides/remix-react-router#from-version-4). |
 | `back()`, `forward()`, `canBack` or `canForward` of `history()` | They are gone. `undo()`, `redo()`, `canUndo` and `canRedo` do the same. |
 | The same function given to `onUpdate()` or `subscribe()` twice | It now runs twice, and each call returns its own function to stop it. Before, the second call added nothing. |
 | `key=${…}` on an element inside other markup | With a new key, jods now makes that element again, so typed text in it is gone. Before, it was only an attribute. If you need the attribute, call it `data-key`. |
 | `json(store)` or `store.getState()` in `render()` | The element now follows the store, and renders after every change to it. [What to do instead](./guides/performance-best-practices) |
 | A store inside another store | What listens to the outer store, such as `history` and `jods/persist/local`, now also notices changes that you make through the inner one. |
 
-TypeScript shows the first three as errors, but not a function whose parameter is optional. In JavaScript, search for `setState(`, `onUpdate(`, `subscribe(`, `.back(`, `.forward(`, `canBack` and `canForward`.
+TypeScript shows the first four as errors, but not a function whose parameter is optional. In JavaScript, search for `jods/remix`, `jods/react-router`, `setState(`, `onUpdate(`, `subscribe(`, `.back(`, `.forward(`, `canBack` and `canForward`.
 
 :::warning A function that only passes the state on does not throw
 
@@ -76,7 +77,6 @@ These small changes can matter if you come from an earlier 4.x:
 | 4.9.1 | A store saved with `jods/persist/session` or `jods/persist/indexeddb` stays in memory until you call the function that `persist()` returns: about 8 kB for a small one. This only matters if your app makes many such stores. In TypeScript, two rare things no longer compile: an interface that extends an element and another type with `remove(this: …)`, and a type test that also compares the `this` of `remove`. |
 | 4.10 | `aria-expanded=${false}` in `jods/html` and `jods/h` writes `aria-expanded="false"`, and `true` writes `"true"`. Before, `false` removed the attribute. CSS such as `[aria-expanded]` now needs the value: `[aria-expanded="true"]`. This is so for every `aria-` attribute: `aria-current=${here && "page"}` now writes `"false"` too. To remove it, write `here ? "page" : null`. |
 | 4.10 | In React, `usePersist()` says `isLoading: true` on the server too. So with `if (isLoading) return <p>Loading…</p>`, the HTML from the server is that text, and not your start values. |
-| 4.10 | `createCookieStorage` in `jods/remix` and `jods/react-router` saves each key separately, and the cookie now begins with `jods-keys:`. Old cookies are still read. Read with the key you wrote with. Your own code that reads the cookie, and servers still on 4.9, do not understand the new form. |
 
 **Better in 4.9, with nothing to change:**
 
@@ -97,10 +97,6 @@ Do the parts for version 4 above, and look for what you use:
 | `persist` with async storage | What the app writes while loading is merged into the stored value. If you show placeholder values, `await persist()` first. |
 | `persist` with `allowList`, `denyList`, `sensitiveKeys` or `persistenceFilter` | They also apply inside arrays. A filter that lists the keys to keep must check `path` too. |
 | `createAPIStorage`, `createEncryptedStorage`, `createFallbackStorage` | A read that fails throws, and no longer returns `null`. `persist()` passes the error to `onError`. |
-| `jods/remix` or `jods/react-router` | On the server, each request has its own state. `getState()`, `setState()` and `store.store` throw there, and in tests without a DOM. Use what the loader or action returns. |
-| An `action` in `jods/remix` or `jods/react-router` | What it sets is gone at the next request. Save it in the handler, and return it from the `loader`. |
-| A route that adds data to a loader's result | Keep the whole result: `{ ...(await user.loader(args)), posts }`. If you pick single stores out of it, the page shows the defaults. |
-| `j` or `jod` from `jods/remix` or `jods/react-router` | Import them from `jods/zod`. |
 | `jods/zod` | It now really checks data in ES modules, so it can reject data that passed before. Zod must be installed. |
 | `JodsElement` with your own `signal` | Rename it. `this.signal` is now an `AbortSignal` that ends when the element leaves the page. |
 | Your own elements in a `jods/html` template | They get their props before `connectedCallback()` runs, not after. |

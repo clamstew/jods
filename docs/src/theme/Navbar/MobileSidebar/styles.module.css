@@ -110,8 +110,8 @@ html:has(:global(.navbar-sidebar--show)) {
 .list a[aria-current="page"],
 .list a[aria-current="page"]:hover {
   border-color: var(--outline);
-  background: var(--remix-btn);
-  color: var(--on-remix-btn);
+  background: var(--yellow);
+  color: var(--on-yellow);
   font-weight: 800;
 }
 

@@ -33,8 +33,8 @@
   --primary: #0f5f73;
   --primary-hover: #0b4a5a;
   --on-primary: #ffffff;
-  --remix-btn: #ffd166;
-  --on-remix-btn: #3b2a05;
+  --yellow: #ffd166;
+  --on-yellow: #3b2a05;
   --secondary: #ffffff;
   --on-secondary: #9a3412;
 
@@ -132,8 +132,8 @@ html[data-theme="dark"] {
   --primary: #7dd3e8;
   --primary-hover: #a5e3f1;
   --on-primary: #0b2f38;
-  --remix-btn: #fbbf24;
-  --on-remix-btn: #2b1d02;
+  --yellow: #fbbf24;
+  --on-yellow: #2b1d02;
   --secondary: #2e2721;
   --on-secondary: #fdba74;
 

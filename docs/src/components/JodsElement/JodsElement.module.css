@@ -137,8 +137,8 @@
   height: 48px;
   border: 2px solid var(--outline);
   border-radius: 14px;
-  background: var(--remix-btn);
-  color: var(--on-remix-btn);
+  background: var(--yellow);
+  color: var(--on-yellow);
   font: 800 1.4rem/1 var(--jods-font);
   cursor: pointer;
 }

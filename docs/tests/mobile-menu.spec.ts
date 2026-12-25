@@ -28,8 +28,8 @@ for (const from of ["/", "/blog", "/about", "/guides/web-components"]) {
     page,
   }) => {
     await openMenu(page, from);
-    await menu(page).getByRole("link", { name: "Common Patterns" }).tap();
-    await expect(page).toHaveURL(/\/remix\/common-patterns$/);
+    await menu(page).getByRole("link", { name: "Sync a Store" }).tap();
+    await expect(page).toHaveURL(/\/sync\/framework-integration$/);
     await expect(menu(page)).toBeHidden();
   });
 
@@ -41,15 +41,15 @@ for (const from of ["/", "/blog", "/about", "/guides/web-components"]) {
 }
 
 test("opens at the current page", async ({ page }) => {
-  await openMenu(page, "/remix/common-patterns");
+  await openMenu(page, "/sync/framework-integration");
   const current = menu(page).locator('[aria-current="page"]');
   await expect(current).toHaveCount(1);
-  await expect(current).toContainText("Common Patterns");
+  await expect(current).toContainText("Sync a Store");
   await expect(current).toBeInViewport({ ratio: 1 });
 });
 
 test("the page behind stays where it was", async ({ page }) => {
-  await page.goto("/remix/common-patterns");
+  await page.goto("/sync/framework-integration");
   await page.evaluate(() => window.scrollTo({ top: 600, behavior: "instant" }));
   await menuButton(page).tap();
   await expect(menu(page)).toBeVisible();

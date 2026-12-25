@@ -10,8 +10,7 @@ Your state is one store. Each framework gets a hook that reads it, and you chang
 | --- | --- |
 | [React](#react-integration) | `useJods` from `jods/react` |
 | [Preact](#preact-integration) | `useJods` from `jods/preact` |
-| [React Router](#react-router-integration) with loaders and actions | `jods/react-router` |
-| [Remix](#remix-integration) | `jods/remix` |
+| [React Router and Remix](#react-router-integration) | `useJods` from `jods/react` |
 | Vue, Svelte and others | [a component](#other-frameworks), or `onUpdate()` |
 
 ## React {#react-integration}
@@ -63,15 +62,9 @@ export function Counter() {
 }
 ```
 
-## React Router {#react-router-integration}
+## React Router and Remix {#react-router-integration}
 
-Do you use React Router only for the pages, without loaders? Then `jods/react` is all you need.
-
-With loaders and actions, `jods/react-router` gives a store a `loader`, form handlers and a check of the data. See [React Router](../react-router/index.md).
-
-## Remix {#remix-integration}
-
-The same for Remix 2, from `jods/remix`. See [Remix](../remix/index.md).
+`useJods()` from `jods/react` works there as in any React app. Data from your server goes through loaders and actions, without jods. See [React Router and Remix](./remix-react-router.md) for a form with a draft, and one store for several pages.
 
 ## Vue, Svelte and others {#other-frameworks}
 
@@ -90,7 +83,7 @@ const stop = onUpdate(counter, () => {
 
 ## On a server {#on-a-server}
 
-jods is made for the browser. A store in a module on a server is shared by everyone who visits, so do not put one person's data into it. `defineStore` from `jods/react-router` and `jods/remix` makes a new one for each request.
+jods is made for the browser. A store in a module on a server is shared by everyone who visits, so do not put one person's data into it. [In React Router and Remix](./remix-react-router.md#server)
 
 ## It does not update? {#troubleshooting}
 

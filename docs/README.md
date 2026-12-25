@@ -65,5 +65,4 @@ The documentation includes:
 - Framework Integrations Guide
 - Time-travel debugging
 - Tutorials for basic usage
-- Remix Integration Guide
 - Maintainer's Guide

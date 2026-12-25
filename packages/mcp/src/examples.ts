@@ -671,88 +671,66 @@ export function Counter() {
     notes: ["Read from useJods(), change the store itself."],
   },
   "react-router": {
-    subpath: "jods/react-router",
-    code: `// app/stores/todos.ts
-import { defineStore } from "jods/react-router";
-import { j } from "jods/zod";
-
-export const todos = defineStore({
-  name: "todos",
-  schema: j.object({ items: j.array(j.string()) }),
-  defaults: { items: [] as string[] },
-});
-
-// app/stores/todos.server.ts
-import { defineStore } from "jods/react-router";
-import { todos } from "./todos";
-
-export const todosServer = defineStore({
-  ...todos,
-  loader: async () => ({ items: ["from your database"] }),
-  handlers: {
-    // Save the new item here too: the server keeps nothing between requests.
-    add: ({ current, form }) => ({ items: [...current.items, String(form.get("text"))] }),
-  },
-});
-
-// app/root.tsx
+    subpath: "jods/react",
+    code: `// app/routes/todos.tsx
 import { useEffect } from "react";
-import { Links, Meta, Outlet, Scripts, useLoaderData } from "react-router";
-import { rehydrateClient, withJods } from "jods/react-router";
-import { todos } from "./stores/todos";
-import { todosServer } from "./stores/todos.server";
+import { Form, useActionData, useLoaderData, useNavigation } from "react-router";
+import { store } from "jods";
+import { persist } from "jods/persist/local";
+import { useJods } from "jods/react";
+import { addTodo, getTodos } from "../db.server";
 
-export const loader = withJods([todosServer]);
+const draft = store({ text: "" });
 
-export default function Root() {
-  const data = useLoaderData();
-  useEffect(() => rehydrateClient(data.__jods, [todos]), [data]);
-  const json = JSON.stringify(data.__jods).replace(/</g, "\\\\u003c");
-  return (
-    <html lang="en">
-      <head>
-        <Meta />
-        <Links />
-      </head>
-      <body>
-        <Outlet />
-        <script dangerouslySetInnerHTML={{ __html: "window.__JODS_DATA__ = " + json }} />
-        <Scripts />
-      </body>
-    </html>
-  );
+export async function loader() {
+  return { todos: await getTodos() };
 }
 
-// app/entry.client.tsx, before hydrateRoot()
-import { rehydrateClient } from "jods/react-router";
-import { todos } from "./stores/todos";
-
-rehydrateClient((window as any).__JODS_DATA__, [todos]);
-
-// app/routes/todos.tsx
-import { useJods } from "jods/react-router";
-import { todos } from "../stores/todos";
-import { todosServer } from "../stores/todos.server";
-
-export const action = todosServer.action;
+export async function action({ request }: { request: Request }) {
+  const form = await request.formData();
+  const text = String(form.get("text") ?? "").trim();
+  if (!text) return { error: "Write something first." };
+  await addTodo(text);
+  return { error: "" };
+}
 
 export default function Todos() {
-  const { stores, actions } = useJods(todos, "add");
+  const { todos } = useLoaderData<typeof loader>();
+  const { text } = useJods(draft);
+  const result = useActionData<typeof action>();
+  const saving = useNavigation().state !== "idle";
+
+  useEffect(() => persist(draft, "todo-draft"), []);
+  useEffect(() => {
+    if (result && !result.error) draft.text = "";
+  }, [result]);
+
   return (
     <>
-      <ul>{stores.items.map((text: string) => <li key={text}>{text}</li>)}</ul>
-      <actions.add.Form>
-        <input name="text" aria-label="Todo" />
-        <button>Add</button>
-      </actions.add.Form>
+      <ul>{todos.map((todo, index) => <li key={index}>{todo}</li>)}</ul>
+      <Form method="post">
+        <fieldset disabled={saving}>
+          <input name="text" aria-label="Todo" value={text} onChange={event => draft.text = event.target.value} />
+          <button>Add</button>
+        </fieldset>
+        {result?.error && <p role="alert">{result.error}</p>}
+      </Form>
     </>
   );
 }
+
+// app/db.server.ts, your database
+const todos: string[] = [];
+export const getTodos = async () => todos;
+export const addTodo = async (text: string) => {
+  todos.push(text);
+};
 `,
     notes: [
-      "Load every store in the root route. In another route, the browser shows the start values.",
-      "In Remix, import from jods/remix and @remix-run/react.",
-      "Never use a plain store() on a server: all visitors would share it.",
+      "Data from the server goes through loader and action, without jods. A store() holds what belongs to the browser: a draft, an open menu, a filter.",
+      "Never write to a store in a loader, an action or a render: on the server, all visitors share it. Event handlers and effects run only in the browser.",
+      "persist() goes in an effect, so that the first render is the same as on the server.",
+      "In Remix 2, import from @remix-run/react. jods/react-router and jods/remix are gone since jods 5.0: https://jods.run/guides/remix-react-router",
     ],
   },
   zod: {

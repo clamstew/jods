@@ -25,7 +25,6 @@ Ce document décrit l'usage standardisé des emojis dans la documentation et le 
 | ----- | ---------- | ---------------------------------------------- |
 | ⚛️    | **React**  | Intégration React et hooks                     |
 | ⚡    | **Preact** | Intégration Preact et performance              |
-| 💿    | **Remix**  | Intégration Remix et fonctionnalités serveur   |
 
 ## 📚 Organisation de la documentation
 

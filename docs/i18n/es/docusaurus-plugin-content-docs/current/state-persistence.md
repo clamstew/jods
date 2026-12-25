@@ -309,4 +309,4 @@ usePersist(typeof window === "undefined" ? null : localStorage, settings, {
 
 El servidor genera la página con tus valores iniciales, y los guardados aparecen un momento después. Con `usePersist`, `isLoading` es `true` en el servidor y en el primer render del navegador (React y Preact), así que `if (isLoading)` hidrata sin desajuste. Si quieres que el HTML del servidor muestre tus valores iniciales en lugar de la línea de carga, omite `if (isLoading)`. Con `persist()` junto al store, el primer render del navegador puede no coincidir con el servidor, y React avisa de un problema de hidratación (hydration): usa ahí `usePersist`. Una fecha o un número aleatorio en el primer render da el mismo aviso.
 
-**Nunca pongas los datos de un visitante en un store creado en un módulo del servidor.** Todos los visitantes comparten ese store. En [Remix](./remix/index.md) y [React Router](./react-router/index.md), `defineStore` los mantiene separados.
+**Nunca pongas los datos de un visitante en un store creado en un módulo del servidor.** Todos los visitantes comparten ese store. [En React Router y Remix](./guides/remix-react-router.md#server)

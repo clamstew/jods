@@ -8,8 +8,8 @@
   padding: 3px 13px;
   border: 2px solid var(--outline);
   border-radius: var(--btn-radius);
-  background: var(--remix-btn);
-  color: var(--on-remix-btn);
+  background: var(--yellow);
+  color: var(--on-yellow);
   box-shadow: 2px 2px 0 var(--offset);
   font-size: 1.02rem;
   font-weight: 800;

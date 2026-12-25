@@ -139,6 +139,23 @@ const config: Config = {
     // Gives the phone menu the docs list on every page.
     ["./plugins/docs-list.ts", { sidebarId: "jodsSidebar" }],
     [
+      "./plugins/old-addresses.ts",
+      {
+        to: "guides/remix-react-router",
+        from: [
+          "remix",
+          "remix/useJods",
+          "remix/migration-guide",
+          "remix/common-patterns",
+          "remix/performance-tips",
+          "remix/api-reference",
+          "react-router",
+          "react-router/api-reference",
+          "philosophy/remix-philosophy",
+        ],
+      },
+    ],
+    [
       "docusaurus-plugin-llms",
       {
         // Docs are served at the site root (routeBasePath: "/").
@@ -165,10 +182,10 @@ const config: Config = {
         removeDuplicateHeadings: true,
         title: "jods",
         description:
-          "Minimal reactive JSON state library (zero deps) with computed values, snapshots, history, persist, sync, stream, and Web Components (jods/element, jods/h, jods/html, jods/list). Also React/Preact/Remix integrations.",
+          "Minimal reactive JSON state library (zero deps) with computed values, snapshots, history, persist, sync, stream, and Web Components (jods/element, jods/h, jods/html, jods/list). Also React and Preact hooks.",
         rootContent: buildPublicApiRootContent(),
         // Patterns with a slash match full paths (plugin uses matchBase: true,
-        // so bare "api-reference.md" would also match remix/ and sync/ copies).
+        // so bare "api-reference.md" would also match the one in sync/).
         includeOrder: [
           "intro.md",
           "about.md",
@@ -184,7 +201,6 @@ const config: Config = {
           "batch.md",
           "fine-grained-reactivity.md",
           "docs/guides/**",
-          "docs/remix/**",
           "zod-integration.md",
         ],
       },

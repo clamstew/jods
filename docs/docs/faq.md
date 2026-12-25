@@ -93,7 +93,7 @@ Stores do, components need a browser. **In tests,** set the globals of `linkedom
 
 ### After server rendering, the store is empty in the browser, or React warns about hydration. Why? {#hydration-warning}
 
-The browser has its own copy of the store, and its first render must show the same as the server. In React Router and Remix, fill it with `rehydrateClient()`, before `hydrateRoot()` and again after each form. For data saved in the browser, use `usePersist`, without an `if (isLoading)` line. A date or a random number in the first render also gives the warning. [React Router](./react-router/index.md#hydration), [Remix](./remix/index.md#hydration), [saved data](./state-persistence#server-side-rendering-ssr)
+The browser has its own copy of the store, and its first render must show the same as the server. For data from the server, use what your framework brings into the browser, such as `useLoaderData()`. For data saved in the browser, call `persist()` in an effect, or use `usePersist`, without an `if (isLoading)` line. A date or a random number in the first render also gives the warning. [React Router and Remix](./guides/remix-react-router.md), [saved data](./state-persistence#server-side-rendering-ssr)
 
 ## Start {#start}
 
@@ -360,7 +360,7 @@ class MyApp extends JodsElement {
 }
 ```
 
-With more pages, [put the views in an object](./guides/complex-state-patterns.md#pages). For addresses without `#`, or to load data for each page, use a router, such as [React Router](./react-router/index.md).
+With more pages, [put the views in an object](./guides/complex-state-patterns.md#pages). For addresses without `#`, or to load data for each page, use a router, such as [React Router](./guides/remix-react-router.md).
 
 ### How do I start and stop timers, requests and page events? {#timers}
 
@@ -509,10 +509,8 @@ Server-Sent Events with `fetch`, Socket.io, workers and iframes work too: [examp
 
 ### How do I use jods with loaders, actions and forms in React Router or Remix? {#loaders}
 
-`defineStore()` from `jods/react-router` or `jods/remix` holds the start values, the loader and the form handlers. [React Router](./react-router/index.md), [Remix](./remix/index.md).
-
-For form errors, return them from the handler, and read them on the page: [errors](./remix/common-patterns#-form-validation), [pending](./remix/common-patterns#-tracking-loadingsubmission-state), [show the result early](./remix/common-patterns#-optimistic-ui-updates). Without loaders, `jods/react` is enough.
+What is on the server goes through the `loader` and the `action` of a route, without jods. A draft, or what is open on the page, goes into a `store()`, and `useJods()` from `jods/react` reads it. [A form with a draft, and one store for several pages](./guides/remix-react-router). From 5.0 on, `jods/react-router` and `jods/remix` are gone: [what to use now](./guides/remix-react-router#from-version-4)
 
 ### How do I keep the data of different users apart on the server? {#users-apart}
 
-A store in a module on a server is shared by all visitors. Use `defineStore()`, which makes a new one for each request, and save in a database. Everything in such a store goes to the browser, so leave secrets out. [More](./guides/framework-integrations#on-a-server)
+A store in a module on a server is shared by all visitors, so never write to it there. Keep the data in a database, and pass it to the page with your framework, for example with a `loader`. Everything a page gets can be read in the browser, so leave secrets out. [More](./guides/framework-integrations#on-a-server)

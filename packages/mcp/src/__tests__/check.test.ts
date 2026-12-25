@@ -246,6 +246,12 @@ s.open.title = text;`;
     expect(wrong('import { html } from "jods/web";\nhtml`x`;')).toHaveLength(1);
     expect(wrong('import { store, history } from "jods";')[0].suggestion).toContain('"jods/history"');
     expect(wrong('import { html, define } from "jods/html";')[0].suggestion).toContain('"jods/element"');
+    for (const gone of ["jods/remix", "jods/react-router"]) {
+      const [finding, ...more] = wrong(`import { defineStore, useJods } from "${gone}";`);
+      expect(more).toEqual([]);
+      expect(finding.message).toBe(`"${gone}" is gone since jods 5.0.`);
+      expect(finding.suggestion).toContain("https://jods.run/guides/remix-react-router");
+    }
     for (const fine of [
       'import { store, computed, json, diff, onUpdate, type Store } from "jods";',
       'import { JodsElement, define } from "jods/element";',

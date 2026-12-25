@@ -20,8 +20,6 @@ export const SUBPATHS = [
   "jods/i18n",
   "jods/react",
   "jods/preact",
-  "jods/react-router",
-  "jods/remix",
   "jods/zod",
 ] as const;
 
@@ -46,8 +44,6 @@ export const OLD_SUBPATH_DTS: Record<JodsSubpath, string> = {
   "jods/i18n": "dist/i18n/index.d.ts",
   "jods/react": "dist/react-integration.d.ts",
   "jods/preact": "dist/preact-integration.d.ts",
-  "jods/react-router": "dist/react-router-integration.d.ts",
-  "jods/remix": "dist/remix-integration.d.ts",
   "jods/zod": "dist/zod.d.ts",
 };
 
@@ -69,8 +65,6 @@ export const SUBPATH_JS: Record<JodsSubpath, string> = {
   "jods/i18n": "dist/i18n.js",
   "jods/react": "dist/react.js",
   "jods/preact": "dist/preact.js",
-  "jods/react-router": "dist/react-router.js",
-  "jods/remix": "dist/remix.js",
   "jods/zod": "dist/zod.js",
 };
 

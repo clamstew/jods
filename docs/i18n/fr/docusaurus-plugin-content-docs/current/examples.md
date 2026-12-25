@@ -169,8 +169,8 @@ t("hello", { name: "Ada" }); // "¡Hola, Ada!"
 
 Voir [Localisation](/i18n) pour les pluriels, les dates et l'argent.
 
-## 💿 Intégration Remix
+## 🧭 React Router et Remix
 
-Voir [Remix](/remix) et [React Router](/react-router) pour les loaders et les formulaires.
+Un brouillon qui survit à un rechargement, et un store pour plusieurs pages : [React Router et Remix](/guides/remix-react-router).
 
 Il y a plus de code dans le [dossier d'exemples](https://github.com/clamstew/jods/tree/main/examples) sur GitHub 🐿️ 🦆.
