@@ -21,6 +21,7 @@ Local stdio MCP server: packages/mcp (bin jods-mcp; not on npm yet). Tools: get_
 - `jods`: `computed`, `diff`, `isComputed`, `json`, `onUpdate`, `store`
 - `jods/element`: `define`, `JodsElement`
 - `jods/html`: `html`, `render`
+- `jods/html/hydrate`: `html`, `render`
 - `jods/persist/local`: `persist`
 - `jods/history`: `history`, `History`
 - `jods/batch`: `batch`, `beginBatch`, `commitBatch`, `isBatchActive`
