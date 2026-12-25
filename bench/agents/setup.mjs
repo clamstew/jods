@@ -1,11 +1,13 @@
 // Installs the packages of every version once. Runs copy them, so a run needs no network.
 //   node bench/agents/setup.mjs
+//   node bench/agents/setup.mjs svelte vue    only these
 import { execFileSync } from "node:child_process";
 import { rmSync } from "node:fs";
 import { join } from "node:path";
 import { allVersions, cache, writeTemplate } from "./lib.mjs";
 
-for (const version of allVersions) {
+const wanted = process.argv.slice(2);
+for (const version of wanted.length ? wanted : allVersions) {
   const folder = join(cache, version);
   rmSync(folder, { recursive: true, force: true });
   writeTemplate(version, folder);

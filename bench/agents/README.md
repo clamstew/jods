@@ -152,6 +152,10 @@ node bench/agents/new-run.mjs jods-both packing      # and score.mjs, as above
 node bench/agents/summary.mjs --short                # tables, and the verdict
 ```
 
+## Svelte, Vue, Angular and Solid
+
+The same three apps with four more libraries, to see whether jods needs the least code of all: [least/](./least/README.md).
+
 ## Second part: is there less to review?
 
 A similar test with apps that agents wrote, and with other bugs, is in [bench/review](../review/README.md).
