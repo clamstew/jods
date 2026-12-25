@@ -6,8 +6,8 @@
 // When both changed the same place, the last save wins for that top-level key.
 // localStorage has no lock, so of two saves at the same moment one can still be
 // lost. sessionStorage belongs to one tab, so none of this
-// is in web-storage.ts: `jods/persist/session` would pay for it. The load, backup
-// and pagehide rules are the same there, so a fix here may be needed there too.
+// is in web-storage.ts: `jods/persist/session` would pay for it. The load, backup,
+// pagehide and pageshow rules are alike there, so a fix here may be needed there too.
 import { bad, merge, shape, type WebPersistOptions } from "./web-storage";
 
 export type { WebPersistOptions };

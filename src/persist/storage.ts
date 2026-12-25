@@ -10,6 +10,7 @@ import {
   applyLoadedData,
   clonePersistedValue,
   keepWrites,
+  same,
   type Early,
 } from "./utils";
 
@@ -22,12 +23,13 @@ export function loadStored<T>(
   stores: Store<any>[],
   options: PersistOptions<T>,
   handleError: (err: Error, op: PersistOperation) => void,
-  early?: Early // the app wrote while this was loading
+  early?: Early | false, // the app wrote while this was loading
+  was?: string | null | false // stored when this page last looked: take only what changed since
 ): boolean {
   // clearPersisted() writes "" when the storage has no removeItem
   if (!stored) return true;
-  try {
-    let state: VersionedState<T> = (options.deserialize ?? JSON.parse)(stored);
+  const read = (text: string): VersionedState<T> => {
+    let state: VersionedState<T> = (options.deserialize ?? JSON.parse)(text);
 
     // Apply migration if version changed
     if (
@@ -41,6 +43,10 @@ export function loadStored<T>(
       );
       state = options.migrate(state);
     }
+    return clonePersistedValue(state); // deserialize() may return a shared object
+  };
+  try {
+    let state: any = read(stored);
 
     // Validate state if a validator is provided
     if (options.validate) {
@@ -51,11 +57,15 @@ export function loadStored<T>(
         );
     }
 
-    state = clonePersistedValue(state); // deserialize() may return a shared object
+    const old: any = was && read(was);
+    for (const k in old)
+      if (!(k in state)) stores.forEach((store: any) => delete store[k]);
+      else if (same(old[k], state[k])) delete state[k];
     applyLoadedData(
       early ? keepWrites(early, state, stores) : state,
       stores,
-      options.version !== undefined
+      options.version !== undefined,
+      old
     );
     return true;
   } catch (err) {
@@ -164,8 +174,19 @@ export function enqueueSave(
   else runSave(queue, save);
 }
 
+/**
+ * Calls `look` when the page comes back through the Back button. Holds it weakly:
+ * the page's listener must not keep a store in memory.
+ */
+export function onBack(look: () => void): () => void {
+  const ref = new WeakRef(look);
+  const back = (event: any) => event.persisted && ref.deref()?.();
+  globalThis.addEventListener?.("pageshow", back);
+  return () => globalThis.removeEventListener?.("pageshow", back);
+}
+
 /** Run `fn` on a value now, or once its promise settles. */
-function after<V, R>(value: V | Promise<V>, fn: (v: V) => R): R | Promise<R> {
+export function after<V, R>(value: V | Promise<V>, fn: (v: V) => R): R | Promise<R> {
   return value instanceof Promise
     ? (value.then(fn) as Promise<R>)
     : fn(value);
@@ -191,6 +212,9 @@ export function backUp(
   }) as void | Promise<void>;
 }
 
+const remove = (storage: PersistStorage, key: string): void | Promise<void> =>
+  storage.removeItem ? storage.removeItem(key) : storage.setItem(key, "");
+
 /**
  * Clears persisted state from storage, and the backup of a failed load
  */
@@ -207,19 +231,16 @@ export function clearPersisted(
     return queue.busy.then(() => clearPersisted(storage, key));
   }
 
-  const remove = (k: string) =>
-    storage.removeItem ? storage.removeItem(k) : storage.setItem(k, "");
-
   // The backup can hold the same private data, so it goes too
-  const cleared = remove(key);
+  const cleared = remove(storage, key);
   const clearBackup = (old: string | null) => {
-    if (old) return remove(backupKey(key));
+    if (old) return remove(storage, backupKey(key));
   };
   // A failed read may hide a backup, so remove it unseen. Storage that refuses
   // unknown keys fails again here, and then there is no backup.
   const removeUnseen = (): void | Promise<void> => {
     try {
-      const removed = remove(backupKey(key));
+      const removed = remove(storage, backupKey(key));
       return removed instanceof Promise ? removed.catch(() => {}) : removed;
     } catch {
       // Same as above, for sync storage
@@ -272,37 +293,16 @@ export function isPersistAvailable(
   debug.log("persist", "Testing storage availability");
 
   try {
-    // Try to write to storage
-    const result = storage.setItem(testKey, "test");
-
-    const cleanup = () => {
+    const works = after(storage.setItem(testKey, "test"), () => {
+      debug.log("persist", "Storage is available");
       try {
-        if (storage.removeItem) {
-          storage.removeItem(testKey);
-        } else {
-          storage.setItem(testKey, "");
-        }
+        remove(storage, testKey);
       } catch {
         // Ignore cleanup errors
       }
-    };
-
-    if (result instanceof Promise) {
-      return result
-        .then(() => {
-          cleanup();
-          debug.log("persist", "Async storage is available");
-          return true;
-        })
-        .catch(() => {
-          debug.log("persist", "Async storage is NOT available");
-          return false;
-        });
-    } else {
-      cleanup();
-      debug.log("persist", "Sync storage is available");
       return true;
-    }
+    });
+    return works instanceof Promise ? works.catch(() => false) : works;
   } catch {
     debug.log("persist", "Storage is NOT available");
     return false;

@@ -41,6 +41,7 @@ Start with `jods/persist/local`. Use the full `jods/persist` for what only it ca
 - **A key that is deleted or `undefined` is not saved,** so after a reload it has its start value again. Use `null` for "nothing".
 - **Changes are saved together,** after 100 ms without a change. `debounceMs` sets another time.
 - **When the page is closed or hidden,** a waiting change is saved at once. That is certain only for `localStorage` and `sessionStorage`. Others may not finish in time.
+- **After the Back button,** the browser can show a page again just as you left it, with its old values. From 4.9.1 on, that page then takes each top-level key that another page saved since, and leaves the others alone. If someone goes back within about 100 ms after a change, the page can look too early: it keeps the old value, and its next change saves that. In `jods/persist/session` the same happens when the page has a change that was not saved before it went away. `jods/persist/local` follows other pages all the time.
 - **The keys `__proto__`, `constructor` and `prototype`** are skipped when loading.
 - **Do not save passwords or tokens.** Every script on the page can read them.
 
@@ -78,7 +79,7 @@ persist(settings, "app-settings", {
 | `validate` | Only in `jods/persist/local`: see below |
 | `dbName`, `storeName` | Only in `jods/persist/indexeddb`. `"jods"` and `"persist"` by default |
 
-`persist()` returns a function that saves a waiting change and then stops. If the browser blocks storage, `persist()` does nothing and your app works as usual.
+`persist()` returns a function that saves a waiting change and then stops. Call it when an element or view that made its own store goes away. Otherwise the store stays in memory, about 6 to 8 kB for a small one. The full `jods/persist` does not hold it. If the browser blocks storage, `persist()` does nothing and your app works as usual.
 
 ### Check what was saved {#validate-local}
 
