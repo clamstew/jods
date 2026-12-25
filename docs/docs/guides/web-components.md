@@ -343,7 +343,9 @@ class MyWidget extends JodsElement {
 
 ## Test a component {#testing}
 
-Tests can run in Node, without a browser. `linkedom` and `jsdom` both work. Set three globals before you import the component:
+Tests can run in Node, without a browser. `linkedom` and `jsdom` both work. Set the globals before you import the component.
+
+With `linkedom`, set three globals:
 
 ```js
 // counter.test.js, run with: node --test
@@ -366,7 +368,25 @@ test("the counter counts", async () => {
 });
 ```
 
-Use a real browser for focus, layout and animation. `linkedom` does not have them. It also cannot set `.value` on a `<select>`; `jsdom` can.
+With `jsdom`, also set `AbortController` and `AbortSignal` from the same window. Otherwise `window.addEventListener(..., { signal: this.signal })` in `onconnect()` throws a `TypeError`, because Node's `AbortSignal` is from another realm:
+
+```js
+import { JSDOM } from "jsdom";
+
+const { window } = new JSDOM("<!doctype html><html><body></body></html>");
+Object.assign(globalThis, {
+  window,
+  document: window.document,
+  HTMLElement: window.HTMLElement,
+  customElements: window.customElements,
+  AbortController: window.AbortController,
+  AbortSignal: window.AbortSignal,
+});
+```
+
+To see jods's development warnings in Node tests, run `node -C development --test`. Plain `node --test` loads production exports even when `NODE_ENV=development`.
+
+Use a real browser for focus, layout and animation. `linkedom` does not have them. `linkedom` also throws a `TypeError` on `<select .value=...>` and aborts the component's render, so controlled `<select>` tests need `jsdom` or a real browser.
 
 ## When to use which {#when-to-use-which}
 
