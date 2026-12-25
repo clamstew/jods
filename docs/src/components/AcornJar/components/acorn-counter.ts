@@ -14,21 +14,18 @@ class AcornCounter extends JodsElement {
       <p class="status">${status()}</p>
       <div class="row">
         <button
-          aria-label="Remove"
           ?disabled=${count === 0}
           @click=${() => acorns.count--}
         >
-          −
+          Remove
         </button>
         <button
-          aria-label="Add"
           ?disabled=${count === goal}
           @click=${() => acorns.count++}
         >
-          +
+          Add
         </button>
         <button
-          aria-label="Reset"
           @click=${() => (acorns.count = 0)}
         >
           Reset

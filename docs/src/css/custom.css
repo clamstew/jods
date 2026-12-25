@@ -406,12 +406,13 @@ article .markdown h1 {
 }
 
 /* v5 celebration sticker sits beside the logo title without crowding links */
-.navbar__brand > span[aria-label="jods version 5.0"] {
+.navbar__brand + [data-v5-badge] {
   flex-shrink: 0;
 }
 
 /* Keep the phone drawer brand at 44px targets: no sticker in the sidebar header */
-.navbar-sidebar__brand > span[aria-label="jods version 5.0"] {
+.navbar-sidebar__brand + [data-v5-badge],
+.navbar-sidebar__brand [data-v5-badge] {
   display: none;
 }
 
@@ -427,7 +428,7 @@ article .markdown h1 {
 
 /* Very narrow phones: shorter sticker so the brand row does not wrap */
 @media (max-width: 360px) {
-  .navbar__brand > span[aria-label="jods version 5.0"] {
+  .navbar__brand + [data-v5-badge] {
     margin-left: 0.2rem;
     padding: 0.08rem 0.32rem;
     font-size: 0.58rem;

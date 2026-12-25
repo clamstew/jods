@@ -3,7 +3,7 @@
   --acorn-ink: var(--outline);
   --acorn-panel: var(--surface);
   --acorn-wash: #fff1dc;
-  --acorn-accent: #c45c3a;
+  --acorn-accent: #a84426;
   --acorn-add: #0f5f73;
   --acorn-add-text: #ffffff;
   --acorn-muted: var(--muted);
@@ -88,7 +88,7 @@ html[data-theme="dark"] .box :global(.jar) {
 }
 
 .box button {
-  min-width: 3rem;
+  min-width: 4.5rem;
   min-height: 46px;
   padding: 0 16px;
   border: 3px solid var(--acorn-ink);
@@ -124,7 +124,7 @@ html[data-theme="dark"] .box :global(.jar) {
 
 /* Primary Add control */
 .box button:nth-child(2) {
-  min-width: 3.4rem;
+  min-width: 4.8rem;
   background: var(--acorn-add);
   color: var(--acorn-add-text);
 }
