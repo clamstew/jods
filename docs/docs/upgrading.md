@@ -32,6 +32,8 @@ These small changes can matter for code you already have:
 | 4.9 | With `jods/persist/local`, a save takes longer when another tab has just changed the same list. In one measurement: 11 ms instead of 1.3 with 1,000 items, and 150 ms instead of 13 with 10,000. |
 | 4.9 | With `moduleResolution: node10`, importing a type from a file inside `dist`, such as `jods/dist/element/index`, no longer works. Import it from `jods/element`. |
 | 4.9.1 | A store saved with `jods/persist/session` or `jods/persist/indexeddb` stays in memory until you call the function that `persist()` returns: about 8 kB for a small one. This only matters if your app makes many such stores. In TypeScript, two rare things no longer compile: an interface that extends an element and another type with `remove(this: …)`, and a type test that also compares the `this` of `remove`. |
+| 4.10 | `aria-expanded=${false}` in `jods/html` and `jods/h` writes `aria-expanded="false"`, and `true` writes `"true"`. Before, `false` removed the attribute. CSS such as `[aria-expanded]` now needs the value: `[aria-expanded="true"]`. |
+| 4.10 | In React, `usePersist()` says `isLoading: true` on the server too. So with `if (isLoading) return <p>Loading…</p>`, the HTML from the server is that text, and not your start values. |
 
 **Better in 4.9, with nothing to change:**
 

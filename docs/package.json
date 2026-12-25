@@ -34,7 +34,7 @@
     "@fontsource-variable/nunito": "^5.3.1",
     "@mdx-js/react": "^3.0.0",
     "clsx": "^2.0.0",
-    "jods": "4.9.1",
+    "jods": "4.10.0",
     "prism-react-renderer": "^2.3.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
