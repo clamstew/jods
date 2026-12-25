@@ -4,6 +4,7 @@ export const EXPORTS: Record<string, readonly string[]> = {
   "jods/element": "define JodsElement JodsElementConstructor JodsRenderChild JodsRenderResult JodsStoreLike".split(" "),
   "jods/h": "h HChild HProps".split(" "),
   "jods/html": "html HtmlResult HtmlValue render".split(" "),
+  "jods/html/hydrate": "html HtmlResult HtmlValue render".split(" "),
   "jods/list": "ListKeyFn ListRenderFn reconcileList".split(" "),
   "jods/history": "history History HistoryEntry HistoryOptions IHistory".split(" "),
   "jods/persist": "ALWAYS_PERSIST clearPersisted defaultErrorHandler getPersisted getPersistMeta isPersistAvailable isPersisted isPersistStorage NEVER_PERSIST persist PersistMeta PersistOperation PersistOptions PersistStorage VersionedState".split(" "),
