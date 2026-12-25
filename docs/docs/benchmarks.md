@@ -75,15 +75,15 @@ Only the state, without a page, in Node. Times per second. **Higher is better.**
 
 Since 3.4, jods removes a row in less than a third of the time, and changes deep values more than twice as fast. Swapping was slow in 4.0, and 4.3.1 fixed that. A plain change is a little over a third faster. Changing a value and then copying the store, or reading a computed one, became slower.
 
-**Changing a value and copying the store is slower in 4.7 than in 4.4,** and that is not chance. [We are looking for the reason](https://github.com/clamstew/jods/issues/478). Drawing 1,000 rows took 42 ms with 4.7 and 36 ms with 4.4, but the rounds of one version differ by more than that. The same is true for the other differences between these two.
+**Changing a value and copying the store was slower in 4.7.0 than in 4.4,** and that was not chance. [4.7.1 fixed it](https://github.com/clamstew/jods/issues/478). Drawing 1,000 rows took 42 ms with 4.7 and 36 ms with 4.4, but the rounds of one version differ by more than that. The same is true for the other differences between these two.
 
 ## Size {#size}
 
-What you import to make a store the usual way (2026-12-24), minified and gzipped with [size-limit](https://github.com/ai/size-limit). For Redux Toolkit that is `configureStore` with `createSlice`. `node scripts/sizes/write.mjs` measures again and updates this table.
+What you import to make a store the usual way (2026-12-25), minified and gzipped with [size-limit](https://github.com/ai/size-limit). For Redux Toolkit that is `configureStore` with `createSlice`. `node scripts/sizes/write.mjs` measures again and updates this table.
 
 | Library | Version | Import | Gzipped |
 | --- | --- | --- | ---: |
-| jods | 4.7.0 | `{ store }` | 4.48 kB |
+| jods | 4.7.1 | `{ store }` | 4.48 kB |
 | valtio | 2.3.2 | `{ proxy }` | 964 B |
 | zustand | 5.1.0 | `{ createStore }` | 209 B |
 | @preact/signals-core | 1.15.0 | `{ signal }` | 1.60 kB |
