@@ -452,9 +452,10 @@ export function deliver<T extends StoreState>(
     const notifyOne = (sub: Subscriber<T>, lazy?: unknown, cb?: any) => {
       // An element that is drawing has no callback: it is called itself.
       if (!cb || cb.st.a) cb = context.cbs.get(sub) || sub;
+      // One that ended itself and then threw can still be listed.
+      if (cb === sub && !context.active.has(sub)) return;
       const st: State = (cb.st ||= {});
-      // Once for this change. One that ended itself and threw can still be listed.
-      if (st.w === wave || (cb === sub && !context.active.has(sub))) return;
+      if (st.w === wave) return; // once for this change
       if (nested) wave.push([st, st.w]);
       st.w = wave;
       try {

@@ -284,4 +284,21 @@ describe("many subscribers on one store", () => {
     s.x = 3;
     expect(calls).toBe(1);
   });
+
+  it("one that ended itself and then threw is not called or changed", () => {
+    const s: any = store({ x: 0 });
+    let calls = 0;
+    const f = Object.freeze(() => {
+      if (++calls === 1) return;
+      stop();
+      throw new Error("no");
+    });
+    const stop = s.subscribe(f);
+    let others = 0;
+    s.subscribe(() => void others++);
+    expect(() => (s.x = 1)).toThrow("no");
+    calls = others = 0;
+    s.x = 2;
+    expect([calls, others]).toEqual([0, 1]);
+  });
 });
