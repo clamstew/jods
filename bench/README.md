@@ -9,7 +9,7 @@ node bench/run.mjs 1    # one round, to try it
 ```
 
 - Everything comes from npm, so it is what people install. The packages go into a temporary folder, not into this repository.
-- [`store.mjs`](./store.mjs) measures the store in Node, each library in its own process.
+- [`store.mjs`](./store.mjs) measures the store in Node, each library in its own process. It stops if a library does not call its subscribers as often as the test needs.
 - [`page/`](./page) draws a table of 1,000 rows in Chrome and changes it. After each change it checks that the page is right. Without Google Chrome, set `CHROME` to the path of a Chromium.
 - Let the machine do nothing else. Each round uses another order, and the results show the middle value with the lowest and highest.
 

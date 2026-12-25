@@ -22,6 +22,9 @@
     "esbuild": "0.28.2",
     "playwright-core": "1.66.1"
   },
+  "notes": {
+    "many": "Measured again on 2026-12-25, on its own, in 21 rounds with the same versions on the same kind of machine. Before, every subscriber was the same function, and jods and Zustand call that only once. Other programs were running (load 6 to 9 on 4 cores)."
+  },
   "store": {
     "jods": {
       "create": {
@@ -60,9 +63,9 @@
         "to": 2175341
       },
       "many": {
-        "perSecond": 1156167,
-        "from": 899074,
-        "to": 1701391
+        "perSecond": 28611,
+        "from": 15601,
+        "to": 43036
       }
     },
     "jods-4.4": {
@@ -102,9 +105,9 @@
         "to": 2350861
       },
       "many": {
-        "perSecond": 1285084,
-        "from": 973486,
-        "to": 1687265
+        "perSecond": 25854,
+        "from": 12821,
+        "to": 40050
       }
     },
     "jods-4.0": {
@@ -144,9 +147,9 @@
         "to": 2385567
       },
       "many": {
-        "perSecond": 1277983,
-        "from": 1002075,
-        "to": 1594880
+        "perSecond": 27521,
+        "from": 14927,
+        "to": 34662
       }
     },
     "jods-3.4": {
@@ -186,9 +189,9 @@
         "to": 2997649
       },
       "many": {
-        "perSecond": 1136558,
-        "from": 973170,
-        "to": 1537073
+        "perSecond": 23329,
+        "from": 19999,
+        "to": 33242
       }
     },
     "valtio": {
@@ -228,9 +231,9 @@
         "to": 733080
       },
       "many": {
-        "perSecond": 264504,
-        "from": 216237,
-        "to": 365821
+        "perSecond": 283924,
+        "from": 222407,
+        "to": 435295
       }
     },
     "zustand": {
@@ -260,9 +263,9 @@
         "to": 10244
       },
       "many": {
-        "perSecond": 7960351,
-        "from": 5214062,
-        "to": 9881363
+        "perSecond": 964439,
+        "from": 844122,
+        "to": 1442688
       }
     },
     "signals": {
@@ -297,9 +300,9 @@
         "to": 29507863
       },
       "many": {
-        "perSecond": 311475,
-        "from": 197821,
-        "to": 410177
+        "perSecond": 184894,
+        "from": 124651,
+        "to": 290153
       }
     }
   },
