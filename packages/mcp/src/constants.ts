@@ -27,7 +27,7 @@ export const SUBPATHS = [
 
 export type JodsSubpath = (typeof SUBPATHS)[number];
 
-/** Up to jods 4.7. Later versions have the types next to the JavaScript. */
+/** Up to jods 4.8. Later versions have the types next to the JavaScript. */
 export const OLD_SUBPATH_DTS: Record<JodsSubpath, string> = {
   jods: "dist/index.d.ts",
   "jods/element": "dist/element/index.d.ts",

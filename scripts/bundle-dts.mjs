@@ -42,7 +42,8 @@ function declarationOf(name) {
 }
 const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
 const entries = new Map(
-  Object.values(pkg.exports).map(({ import: file }) => {
+  Object.entries(pkg.exports).map(([subpath, { import: file }]) => {
+    if (!file) fail(`exports["${subpath}"] in package.json has no \`import\`: not an entry with types`);
     const name = basename(file.default ?? file, ".js");
     return [name, declarationOf(name)];
   })
@@ -57,6 +58,11 @@ const program = ts.createProgram([...entries.values()], {
 });
 const checker = program.getTypeChecker();
 const ours = (node) => node.getSourceFile().fileName.startsWith(types);
+for (const file of program.getSourceFiles().filter(ours)) {
+  // `declare global` and `declare module` belong to no export, so they would be lost here.
+  const lost = file.statements.find(ts.isModuleDeclaration);
+  if (lost) fail(`${file.fileName}: cannot take over \`declare ${lost.getText(file).match(/(global|module|namespace)[^{]*/)?.[0].trim()}\``);
+}
 
 /** Follows imports and exports to where a name is declared, here or in another package. */
 function origin(symbol) {
@@ -105,6 +111,7 @@ const copies = new Map();
 
 function bundle(entry) {
   const exported = exportsOf.get(entry);
+  if (exported.some((e) => e.as === "default")) fail(`${entry}: no \`export default\` in an entry, give it a name`);
   const names = new Map(); // symbol or "module name" -> the name it has in this file
   const taken = new Map();
   const imports = new Map(); // module -> [name, name here]
