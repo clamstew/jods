@@ -175,6 +175,7 @@ Code that is right in 4.7 should stay right. These are the differences the tests
 | A store inside a store, written by its own name | The outer one's subscribers hear nothing | They hear |
 | Order, when several stores are read | Those of the written store last | The order in which they subscribed. After a write inside of an object, those of that store first |
 | Asks for the list of keys, for example `Object.keys(store)`, and a batch writes keys that were there | Does not run | Runs once |
+| Undo to a step where a computed value was deleted, or defined twice | The deleted one comes back, or the older one | Stays deleted, or the newer one |
 | `undo()` after `history.destroy()` | Readers of `canUndo` hear nothing | They hear |
 | `history.destroy()` in a subscriber, while `jods/persist/local` takes over what another tab saved | The values arrive one by one, so the history does not have that step | They arrive together, and it has the whole step (`other-tab.test.ts`) |
 | **Gone, decided by Clay** | | |
@@ -255,7 +256,7 @@ All 2,882 pass with 4.10.0 merged, 4 are skipped, on the build of `pnpm build`. 
 Not checked:
 
 - The model of the core (`LazyCore`): `replay-core.mjs` replays it against `@preact/signals-core`, not against this core. That needs an adapter
-- `formal/checkers/trace-validator.mjs` only works with `TLA2TOOLS_JAR` set. With what Clay decided it admits 33 of 36 traces. S5 differs because an empty batch tells nobody here. H8 and H13 are about undo and computed values; a small program for H13 gives the same as 4.9.1. [Grokbot](https://github.com/clamstew/jods/pull/530#issuecomment-8070531553) had 32 of 36 before
+- `formal/checkers/trace-validator.mjs` only works with `TLA2TOOLS_JAR` set. With what Clay decided it admits 33 of 36 traces, and 4.9.1 all 36. The models describe 4.9.1 with its known bugs, and these three are gone here: an empty batch tells nobody (S5, CE-6), undo does not bring back a computed value that was deleted (H8, HIST-3), and of two definitions at the same step it takes the newer one (H13, HIST-4). [Grokbot](https://github.com/clamstew/jods/pull/530#issuecomment-8070531553) had 32 of 36 before
 
 Tests that looked inside of the old core now look from the outside. Deleted, because what they tested is gone:
 
