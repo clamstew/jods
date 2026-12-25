@@ -19,13 +19,13 @@ La misma tabla con 1.000 filas, en Chrome. Milisegundos desde el cambio hasta qu
 
 |  | jods | Preact | Preact, filas con `memo` | Preact con signals | Lit | jods, un elemento por fila | A mano |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Dibujar 1.000 filas | 44 | 35 | 38 | 38 | 39 | 49 | 34 |
+| Dibujar 1.000 filas | 44 | 35 | 38 | 38 | 39 | 49 | 35 |
 | Añadir 1.000 más | 58 | 50 | 52 | 61 | 54 | 77 | 56 |
 | Cambiar el texto de una fila | 6,0 | 4,9 | 3,2 | 2,6 | 3,3 | 3,4 | 2,7 |
 | Cambiar una de cada diez filas | 22 | 19 | 18 | 15 | 15 | 18 | 17 |
 | Seleccionar una fila | 3,3 | 2,5 | 0,9 | 1,0 | 1,9 | 2,9 | 0,3 |
 | Intercambiar las filas 2 y 999 | 6,7 | 5,4 | 4,5 | 5,2 | 5,8 | 6,9 | 3,8 |
-| Invertir el orden | 38 | 35 | 37 | 36 | 46 | 48 | 42 |
+| Invertir el orden | 38 | 35 | 37 | 36 | 46 | 49 | 42 |
 | Quitar una fila | 7,1 | 4,5 | 3,9 | 3,8 | 5,6 | 5,9 | 3,5 |
 | Código que se carga, con gzip | 9,5 kB | 5,8 kB | 7,3 kB | 8,6 kB | 7,1 kB | 9,6 kB | 0,6 kB |
 
@@ -52,7 +52,7 @@ Solo el estado, sin página, en Node. Veces por segundo. **Más es mejor.**
 
 - **Valtio** es el pariente más cercano: en los dos cambias los valores directamente, también en niveles profundos.
 - **Zustand y Preact signals** guardan aquí objetos simples. Reemplazas lo que cambió y copias cada nivel por el camino. Preact signals también puede usar un signal por valor, que sería aún más rápido.
-- **Crear:** jods prepara los valores interiores cuando los lees por primera vez, y Valtio los prepara todos de una vez. Por eso la segunda línea es la más justa.
+- **Crear:** jods prepara los valores interiores cuando los lees por primera vez, y Valtio los prepara todos de una vez. Por eso la segunda línea es la más justa. Ahí, Zustand y Preact signals son unas 20 veces más rápidos que jods.
 - **Copiar** es `json()` en jods y `snapshot()` en Valtio. Los otros dos no lo necesitan: su estado se reemplaza, nunca se cambia, así que ya es una copia.
 - **Los valores calculados** de Valtio vienen de su paquete adicional `valtio-reactive`. Zustand no los tiene.
 - **Los suscriptores** reciben el aviso al momento en todas las librerías. A Valtio tuvimos que pedírselo: normalmente avisa un instante después, una vez para todos los cambios. La prueba del batch usa esa forma normal. Zustand no tiene batch y avisa 1.000 veces.
@@ -78,7 +78,7 @@ Desde la 3.4, jods quita una fila en menos de un tercio del tiempo, cambia valor
 
 En la 3.4, intercambiar filas e invertir el orden solo cambiaba el texto dentro de las filas. Desde la 4.0 se mueven las filas mismas. Por eso, estas dos líneas no comparan el mismo trabajo.
 
-**Cambiar un valor y copiar el store sigue siendo cerca de un 13 % más lento que en la 4.4,** y dibujar 1.000 filas tarda 44 ms en lugar de 38. Las rondas de una misma versión difieren más que eso, así que esta y las demás diferencias entre las dos pueden ser casualidad.
+**Cambiar un valor y copiar el store es cerca de un 13 % más lento que en la 4.4,** y dibujar 1.000 filas tarda 44 ms en lugar de 38. Las rondas de una misma versión difieren más que eso, así que esta y las demás diferencias entre las dos pueden ser casualidad.
 
 ## Tamaño {#size}
 

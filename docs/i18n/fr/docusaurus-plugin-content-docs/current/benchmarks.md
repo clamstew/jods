@@ -19,13 +19,13 @@ Le même tableau de 1 000 lignes, dans Chrome. Millisecondes entre le changement
 
 |  | jods | Preact | Preact, lignes avec `memo` | Preact avec signals | Lit | jods, un élément par ligne | À la main |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Dessiner 1 000 lignes | 44 | 35 | 38 | 38 | 39 | 49 | 34 |
+| Dessiner 1 000 lignes | 44 | 35 | 38 | 38 | 39 | 49 | 35 |
 | En ajouter 1 000 | 58 | 50 | 52 | 61 | 54 | 77 | 56 |
 | Changer le texte d’une ligne | 6,0 | 4,9 | 3,2 | 2,6 | 3,3 | 3,4 | 2,7 |
 | Changer une ligne sur dix | 22 | 19 | 18 | 15 | 15 | 18 | 17 |
 | Sélectionner une ligne | 3,3 | 2,5 | 0,9 | 1,0 | 1,9 | 2,9 | 0,3 |
 | Échanger les lignes 2 et 999 | 6,7 | 5,4 | 4,5 | 5,2 | 5,8 | 6,9 | 3,8 |
-| Inverser l’ordre | 38 | 35 | 37 | 36 | 46 | 48 | 42 |
+| Inverser l’ordre | 38 | 35 | 37 | 36 | 46 | 49 | 42 |
 | Retirer une ligne | 7,1 | 4,5 | 3,9 | 3,8 | 5,6 | 5,9 | 3,5 |
 | Code à charger, avec gzip | 9,5 ko | 5,8 ko | 7,3 ko | 8,6 ko | 7,1 ko | 9,6 ko | 0,6 ko |
 
@@ -52,7 +52,7 @@ Seulement l'état, sans page, dans Node. Nombre de fois par seconde. **Plus, c'e
 
 - **Valtio** est le plus proche parent : dans les deux, vous changez les valeurs directement, même en profondeur.
 - **Zustand et Preact signals** gardent ici des objets simples. Vous remplacez ce qui a changé et copiez chaque niveau au passage. Preact signals peut aussi avoir un signal par valeur, ce qui serait encore plus rapide.
-- **Créer :** jods prépare les valeurs intérieures à leur première lecture, et Valtio les prépare toutes d'un coup. La deuxième ligne est donc la plus juste.
+- **Créer :** jods prépare les valeurs intérieures à leur première lecture, et Valtio les prépare toutes d'un coup. La deuxième ligne est donc la plus juste. Là, Zustand et Preact signals sont environ 20 fois plus rapides que jods.
 - **Copier**, c'est `json()` dans jods et `snapshot()` dans Valtio. Les deux autres n'en ont pas besoin : leur état est remplacé, jamais modifié, c'est donc déjà une copie.
 - **Les valeurs calculées** de Valtio viennent de son paquet supplémentaire `valtio-reactive`. Zustand n'en a pas.
 - **Les abonnés** sont prévenus tout de suite dans chaque bibliothèque. Pour Valtio, il a fallu le demander : normalement, il les prévient un instant plus tard, une fois pour tous les changements. Le test du batch utilise cette façon normale. Zustand n'a pas de batch et les prévient 1 000 fois.
@@ -78,7 +78,7 @@ Depuis la 3.4, jods retire une ligne en moins d'un tiers du temps, change les va
 
 En 3.4, échanger des lignes et inverser l'ordre changeait seulement le texte dans les lignes. Depuis la 4.0, ce sont les lignes elles-mêmes qui se déplacent. Ces deux lignes du tableau ne comparent donc pas le même travail.
 
-**Changer une valeur et copier le store reste environ 13 % plus lent qu'en 4.4,** et dessiner 1 000 lignes prend 44 ms au lieu de 38. Les tours d'une même version diffèrent de plus que cela : cette différence et les autres entre ces deux versions peuvent donc être un hasard.
+**Changer une valeur et copier le store est environ 13 % plus lent qu'en 4.4,** et dessiner 1 000 lignes prend 44 ms au lieu de 38. Les tours d'une même version diffèrent de plus que cela : cette différence et les autres entre ces deux versions peuvent donc être un hasard.
 
 ## Taille {#size}
 

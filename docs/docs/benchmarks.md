@@ -19,13 +19,13 @@ The same table with 1,000 rows, in Chrome. Milliseconds from the change until th
 
 |  | jods | Preact | Preact, `memo` rows | Preact with signals | Lit | jods, one element per row | By hand |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Draw 1,000 rows | 44 | 35 | 38 | 38 | 39 | 49 | 34 |
+| Draw 1,000 rows | 44 | 35 | 38 | 38 | 39 | 49 | 35 |
 | Add 1,000 more | 58 | 50 | 52 | 61 | 54 | 77 | 56 |
 | Change the text in one row | 6.0 | 4.9 | 3.2 | 2.6 | 3.3 | 3.4 | 2.7 |
 | Change every tenth row | 22 | 19 | 18 | 15 | 15 | 18 | 17 |
 | Select a row | 3.3 | 2.5 | 0.9 | 1.0 | 1.9 | 2.9 | 0.3 |
 | Swap rows 2 and 999 | 6.7 | 5.4 | 4.5 | 5.2 | 5.8 | 6.9 | 3.8 |
-| Turn the order around | 38 | 35 | 37 | 36 | 46 | 48 | 42 |
+| Turn the order around | 38 | 35 | 37 | 36 | 46 | 49 | 42 |
 | Remove a row | 7.1 | 4.5 | 3.9 | 3.8 | 5.6 | 5.9 | 3.5 |
 | Code to load, gzipped | 9.5 kB | 5.8 kB | 7.3 kB | 8.6 kB | 7.1 kB | 9.6 kB | 0.6 kB |
 
@@ -52,7 +52,7 @@ Only the state, without a page, in Node. Times per second. **Higher is better.**
 
 - **Valtio** is the closest relative: you change values directly in both, also deep inside.
 - **Zustand and Preact signals** keep plain objects here. You replace what changed, copying each level on the way. Preact signals can also hold one signal per value, which would be faster still.
-- **Creating:** jods prepares the values inside when you first read them, and Valtio prepares all of them at once. So the second line is the fairer one.
+- **Creating:** jods prepares the values inside when you first read them, and Valtio prepares all of them at once. So the second line is the fairer one. There, Zustand and Preact signals are about 20 times as fast as jods.
 - **Copying** is `json()` in jods and `snapshot()` in Valtio. The other two do not need it: their state is replaced, never changed, so it already is a copy.
 - **Computed values** in Valtio come from its extra package `valtio-reactive`. Zustand has none.
 - **Subscribers** are told at once in every library. For Valtio we had to ask for that: normally it tells them a moment later, once for all changes. The batch test uses that normal way. Zustand has no batch and tells them 1,000 times.
@@ -78,7 +78,7 @@ Since 3.4, jods removes a row in less than a third of the time, changes deep val
 
 In 3.4, swapping rows and turning the order around only changed the text inside the rows. Since 4.0, the rows themselves move. So these two lines do not compare the same work.
 
-**Changing a value and copying the store is still about 13% slower than in 4.4,** and drawing 1,000 rows takes 44 ms instead of 38. The rounds of one version differ by more than that, so this and the other differences between the two can be chance.
+**Changing a value and copying the store is about 13% slower than in 4.4,** and drawing 1,000 rows takes 44 ms instead of 38. The rounds of one version differ by more than that, so this and the other differences between the two can be chance.
 
 ## Size {#size}
 
