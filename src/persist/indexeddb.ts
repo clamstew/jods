@@ -36,6 +36,7 @@ export async function persist<T extends object>(
   const key = typeof keyOrOptions == "string" ? keyOrOptions : o.key || "jods";
   const dn = o.dbName || "jods"; // dn: database name
   const sn = o.storeName || "persist"; // sn: object store name
+  const sk = dn + "\n" + sn + "\n" + key; // sk: sessionStorage spill key
 
   let db: IDBDatabase | undefined; // db: open database
   // open: versionless open, or open at v when creating a missing store
@@ -88,13 +89,27 @@ export async function persist<T extends object>(
   let last: any; // last: stored text when this page last looked
   let seen: any = "{}"; // seen: the values in it, as text. 0 when they could not be loaded
   let timer: any; // timer: debounce handle, set as long as a change is not saved
+
+  // snap: JSON text a save writes. Date and similar values become what JSON already stores
+  const snap = (): string => {
+    const data = JSON.parse(text(store)); // data: JSON snapshot
+    for (const k in data) if (drop(k)) delete data[k];
+    data.version = ver ?? data.version;
+    return text(data);
+  };
+
   // Loads. Looks again when the page comes back through the Back button, and takes the
   // top-level keys that another page changed: this page still has its old values.
   const load = async (event?: any): Promise<void> => {
     clearTimeout(timer); // a waiting change is saved below, or it would save old values
     try {
       const d = db || (await ready());
-      const raw = await done(d.transaction(sn).objectStore(sn).get(key));
+      let raw = await done(d.transaction(sn).objectStore(sn).get(key));
+      try {
+        raw = sessionStorage[sk] || raw; // spill wins: WebKit can drop the pagehide IDB write
+      } catch {
+        /* no sessionStorage */
+      }
       if (raw && raw != last) {
         const old = JSON.parse(seen);
         seen = 0;
@@ -114,15 +129,18 @@ export async function persist<T extends object>(
       say?.(err); // cut off, or `migrate` threw
     }
     flush();
+    try {
+      if (sessionStorage[sk]) save();
+    } catch {
+      /* no sessionStorage */
+    }
   };
 
   let pending: Promise<void> | 0 = 0; // pending: in-flight save
   const save = (): Promise<void> =>
     (pending = (async () => {
       try {
-        const snap = JSON.parse(text(store)); // snap: JSON snapshot
-        for (const k in snap) if (drop(k)) delete snap[k];
-        snap.version = ver ?? snap.version;
+        const raw = snap();
         // d: connection for this save. No await when it is open: the page may be closing.
         const d = db || (await ready());
         const t = d.transaction(sn, "readwrite").objectStore(sn); // t: write transaction
@@ -131,12 +149,16 @@ export async function persist<T extends object>(
           const old = await done(t.get(key)); // old: value about to be replaced
           if (old && !(await done(t.get(bak)))) await done(t.put(old, bak));
         }
-        const raw = text(snap);
         t.put(raw, key);
         t.transaction.commit?.(); // a closing page drops writes not committed yet
         // The transaction, not only the `put`: with a full storage, the `put` still works
         await done(t.transaction);
         last = seen = raw;
+        try {
+          sessionStorage.removeItem(sk);
+        } catch {
+          /* no sessionStorage */
+        }
       } catch (err) {
         say?.(err);
         say = o.onError!; // the console only once
@@ -151,9 +173,18 @@ export async function persist<T extends object>(
     }
   };
   await load();
+  // leave: spill a waiting write, then flush. WebKit can drop the IndexedDB commit
+  const leave = (): void => {
+    try {
+      if (timer) sessionStorage[sk] = snap();
+    } catch {
+      /* quota, private mode, or no sessionStorage */
+    }
+    flush();
+  };
   // hide: not when the page is shown again. Then it looks first, or it would save old values
   const hide = (): void => {
-    if (document.hidden) flush();
+    if (document.hidden) leave();
   };
   let on: any; // on: subscribed. The first call is not about a change
   // unsub: store unsubscribe
@@ -170,7 +201,7 @@ export async function persist<T extends object>(
   const listen = (call: string): void => {
     const g: any = globalThis;
     g[call]?.("pageshow", load);
-    g[call]?.("pagehide", flush);
+    g[call]?.("pagehide", leave);
     g[call]?.("visibilitychange", hide);
   };
   listen("addEventListener");

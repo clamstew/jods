@@ -36,7 +36,7 @@ Tout le reste :
 | `jods/h` | +265 o | Une façon plus petite de créer des éléments | `h` |
 | `jods/list` | +396 o | Des listes qui gardent leurs lignes | `reconcileList` |
 | `jods/persist/session` | +627 o | Enregistrer dans `sessionStorage` | `persist` |
-| `jods/persist/indexeddb` | +1,07 ko | Enregistrer dans IndexedDB | `persist` |
+| `jods/persist/indexeddb` | +1,15 ko | Enregistrer dans IndexedDB | `persist` |
 | `jods/persist/adapters` | +295 o | IndexedDB pour `jods/persist` ; il y en a d'autres | `createIndexedDBStorage` |
 | `jods/batch` | +892 o | Plusieurs écritures, une mise à jour | `batch` |
 | `jods/stream` | +2,33 ko | Les événements d'un serveur vers un store | `stream` |
@@ -87,7 +87,7 @@ La CI échoue quand une entrée dépasse sa limite dans [`.size-limit.json`](htt
 | `jods/list` | 554 o | 600 o |
 | `jods/persist/local` | 1,22 ko | 1,22 ko |
 | `jods/persist/session` | 820 o | 820 o |
-| `jods/persist/indexeddb` | 1,26 ko | 1,26 ko |
+| `jods/persist/indexeddb` | 1,34 ko | 1,26 ko |
 | `jods/persist` | 5,00 ko | 5 ko |
 | `jods/persist/adapters` | 1,52 ko | 3 ko |
 | `jods/history` | 3,99 ko | 4 ko |
