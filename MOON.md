@@ -124,7 +124,7 @@ The programs for #460 are new and harder than those in the issue, so do not comp
 - One use of a template is one unit: all its functions run again together. A list in a function next to a title in a function runs again with the title
 - Each drawing of the element runs all of them again, so there are no old values, as `row()` can have. Without the function the page is right too, only slower
 - An error stays in its template. An element with `onrender()` draws as a whole. A computed value needs no call: `${total}`
-- Do not mix it with `row()`: rows of `row()` show such a function once
+- Do not mix it with `row()`. That was not tried, and from the code such a function would be called only once there
 
 ## What the rule costs
 
