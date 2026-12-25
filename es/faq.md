@@ -359,7 +359,7 @@ class MyApp extends JodsElement {
 }
 ```
 
-Para direcciones sin `#`, o para cargar datos en cada página, usa un router, como [React Router](https://jods.run/es/react-router.md).
+Con más páginas, [pon las vistas en un objeto](https://jods.run/es/guides/complex-state-patterns.md#pages). Para direcciones sin `#`, o para cargar datos en cada página, usa un router, como [React Router](https://jods.run/es/react-router.md).
 
 ### ¿Cómo inicio y paro temporizadores, peticiones y eventos de la página? {#timers}
 

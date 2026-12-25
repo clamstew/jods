@@ -3027,6 +3027,18 @@ export function addToCart(product) {
 }
 ```
 
+### Une vue par page {#pages}
+
+Avec plus de deux pages, mettez les vues dans un objet. Chacune est une fonction qui renvoie `` html`…` ``, et [`nav.page` est l'adresse](https://jods.run/fr/faq.md#pages) :
+
+```js
+const pages = { "#cart": cartPage, "#orders": ordersPage };
+
+html`${(pages[nav.page] ?? homePage)()}`;
+```
+
+Gardez le `?? homePage`. Sans lui, `render()` échoue pour une adresse inconnue, et l'ancienne page reste. En TypeScript, donnez à l'objet le type `Record<string, typeof homePage>`.
+
 ### Charger des données {#load-data}
 
 Gardez l'état de chargement à côté des données. Si quelqu'un change vite, une ancienne réponse peut arriver après une plus récente : arrêtez donc la requête précédente :
@@ -3089,6 +3101,8 @@ form.errors = computed(() => ({
 }));
 form.valid = computed(() => !form.errors.email && !form.errors.password);
 ```
+
+Un `computed()` peut renvoyer plusieurs valeurs, comme `form.errors` ici. Le rendu d'un composant qui en lit une recommence dès que l'une d'elles change.
 
 ### Tester
 
@@ -3451,7 +3465,7 @@ Zones d'insertion :
 
 | Syntaxe | Rôle |
 | --- | --- |
-| `` html`<p>${v}</p>` `` | Texte / enfant. Chaînes, nombres, `Node`, résultats `html` imbriqués, tableaux imbriqués. Ignore `null` / `undefined` / `false` / `true`. |
+| `` html`<p>${v}</p>` `` | Texte / enfant. Chaînes, nombres, `Node`, résultats `html` imbriqués, tableaux imbriqués. Ignore `null` / `undefined` / `false` / `true`, mais affiche `0`. |
 | `` attr=${v} `` / `` attr="${v}" `` | Attribut à valeur entière. `null` / `undefined` / `false` le retirent ; `true` définit `""`. Un attribut `aria-` a besoin d'un texte : `` aria-expanded=${String(open)} ``. |
 | `` class="card ${active ? "on" : ""}" `` | Attribut partiel / à plusieurs trous. Segments statiques + valeurs converties en chaîne ; `null` / `undefined` / `false` deviennent `""`. Aussi `style="width:${w}%"` et `href="/items/${id}/${slug}"`. |
 | `` ?disabled=${cond} `` | Attribut booléen. Une valeur truthy définit `""` ; une valeur falsy le retire. |
@@ -3777,7 +3791,7 @@ Pour un thème intentionnel à travers une frontière shadow, utilisez des propr
 | Vos styles fuient vers l'extérieur | oui | non |
 | `document.querySelector` trouve les enfants | oui | non |
 | Enfants / slots existants | facile | utilisez `<slot>` |
-| Retargeting de `target` d'événement | non | oui. Écoutez sur les nœuds dans `root`, pas sur l'hôte |
+| Retargeting de `target` d'événement | non | oui. Écoutez sur les nœuds dans `root`, ou lisez `event.composedPath()[0]` |
 
 `JodsElement` encapsule uniquement le **cycle de vie**, pas l'état, pas les styles. Un `const counter = store(...)` au niveau du module est partagé par chaque instance. Pour un état par instance :
 
@@ -3819,22 +3833,7 @@ class Summary extends JodsElement {
 dépendances fines de ce rendu (et des rendus suivants), donc les clés non lues ne
 repeignent pas. Un changement d'une clé lue sur l'un ou l'autre store planifie un seul re-rendu.
 
-Les `store` / `stores` explicites restent pris en charge :
-
-```js
-import { JodsElement } from "jods/element";
-import { html } from "jods/html";
-import { counter, todos } from "./stores";
-
-class Summary extends JodsElement {
-  stores = [counter, todos];
-  render() {
-    return html`${counter.count} / ${todos.left}`;
-  }
-}
-```
-
-Utilisez des déclarations explicites pour les stores `subscribe()` personnalisés, ou lorsqu'un store doit
+Un champ `stores = [counter, todos]` fonctionne toujours. Utilisez-le pour les stores `subscribe()` personnalisés, ou lorsqu'un store doit
 repeindre même si un `render()` donné ne le lit pas.
 
 :::note ⚠️ Mises en garde du suivi automatique
@@ -4104,18 +4103,23 @@ Dans `` html`...` `` :
 
 | Vous écrivez | Effet |
 | --- | --- |
-| `${value}` | Affiche du texte, un nœud, un autre modèle ou une liste. `null` et `false` n'affichent rien. |
+| `${value}` | Affiche du texte, un nœud, un autre modèle ou une liste. `null`, `false` et `""` n'affichent rien, mais `0` s'affiche. |
 | `@click=${fn}` | Écoute un événement |
 | `.value=${text}` | Définit une propriété. À utiliser pour les inputs, objets et listes. |
 | `class="card ${size}"` | Définit un attribut |
 | `?disabled=${busy}` | Ajoute ou retire un attribut |
 | `key=${id}` | Sur une ligne de liste : garde ses éléments quand l'ordre change |
 
-Pour n'afficher qu'une liste, mettez-la dans un template : renvoyez `` html`${rows}` ``.
+Pour n'afficher qu'une liste, mettez-la dans un template : renvoyez `` html`${rows}` ``. Pour n'afficher quelque chose que s'il existe, écrivez `` ${user.note && html`<p>${user.note}</p>`} ``. Avec un nombre, comparez : `count > 0 && …`, sinon la page affiche `0`.
 
-Le texte est toujours affiché comme du texte : une saisie ne peut pas ajouter de HTML.
+**Une partie sans état propre peut être une fonction.** Son rendu se fait avec celui du composant qui l'appelle. Faites-en un élément quand elle a son propre état, ou quand c'est une ligne d'une [grande liste très active](https://jods.run/fr/guides/performance-best-practices.md#rows).
 
-Pour afficher du HTML de confiance, comme votre propre Markdown converti, utilisez la propriété : `` html`<div .innerHTML=${article.html}></div>` ``. Le texte d'autres personnes doit d'abord passer par un nettoyeur comme [DOMPurify](https://github.com/cure53/DOMPurify).
+```js
+const priceTag = price => html`<b>${price} €</b>`;
+html`<p>Total: ${priceTag(cart.total)}</p>`;
+```
+
+Le texte est toujours affiché comme du texte : une saisie ne peut pas ajouter de HTML. Pour afficher du HTML de confiance, comme votre propre Markdown converti, utilisez la propriété : `` html`<div .innerHTML=${article.html}></div>` ``. Le texte d'autres personnes doit d'abord passer par un nettoyeur comme [DOMPurify](https://github.com/cure53/DOMPurify).
 
 ### Passer des données {#props}
 
@@ -4196,15 +4200,10 @@ TodoEdit.define("todo-edit");
 
 `value=` n'est que la valeur de départ : un rendu ne remplace donc pas le texte saisi. Le `reset()` après l'enregistrement compte : sans lui, un champ où quelqu'un a écrit n'affiche plus les changements suivants du store.
 
-Donnez une `key` à l'élément, pour que le texte saisi reste avec sa tâche :
+Donnez une `key` à l'élément, pour que le texte saisi reste avec sa tâche. Une `key` ne fonctionne que dans son propre `` html`…` `` à l'intérieur de `${…}`, y compris quand un même endroit affiche d'abord une tâche, puis une autre :
 
 ```js
 html`${list.todos.map(todo => html`<todo-edit key=${todo.id} .todo=${todo}></todo-edit>`)}`;
-```
-
-Faites de même quand un même endroit affiche d'abord une tâche, puis une autre. Là, une `key` ne fonctionne que dans son propre `` html`…` `` à l'intérieur de `${…}` :
-
-```js
 html`<main>${html`<todo-edit key=${todo.id} .todo=${todo}></todo-edit>`}</main>`;
 ```
 
@@ -4275,9 +4274,7 @@ Pour un formulaire avec un bouton Enregistrer, ne donnez que la valeur de dépar
 
 ```js
 function save(event) {
-  const { name, size } = event.target.elements;
-  settings.name = name.value;
-  settings.size = size.value;
+  Object.assign(settings, Object.fromEntries(new FormData(event.target)));
   event.target.reset();
 }
 
@@ -4299,9 +4296,9 @@ class SettingsForm extends JodsElement {
 SettingsForm.define("settings-form");
 ```
 
-Un `<textarea>` n'a pas d'attribut `value`. Donnez sa valeur de départ avec `.defaultValue=`.
+`FormData` prend chaque champ qui a un `name`, sous forme de texte : convertissez donc les nombres vous-même. Une case non cochée y manque : ajoutez `settings.news = event.target.elements.news.checked`. Un `<textarea>` n'a pas d'attribut `value` : donnez sa valeur de départ avec `.defaultValue=`.
 
-Avec `reset()` après l'enregistrement, les champs suivent de nouveau le store. Il réinitialise tous les champs du formulaire : enregistrez-les donc tous avant. Le texte d'un champ que vous n'avez pas enregistré est perdu.
+Avec `reset()` après l'enregistrement, les champs suivent de nouveau le store. Il efface aussi le texte des champs que vous n'avez pas enregistrés.
 
 Les navigateurs ignorent `autofocus` quand quelque chose dans la page a déjà le focus. Pour donner le focus à un champ qui vient d'apparaître, voyez [Agir après un rendu](#after-render).
 
@@ -4327,6 +4324,8 @@ class LiveClock extends JodsElement {
 ```
 
 Ce qui n'accepte pas de signal, nettoyez-le quand celui-ci prend fin, comme le minuteur ici. `ondisconnect()` marche aussi.
+
+**Les raccourcis clavier** ne doivent pas agir pendant la saisie. Commencez le gestionnaire par `if (event.composedPath()[0].closest("input, textarea, select, [contenteditable]")) return;` Avec `event.target`, vous manquez un champ dans un shadow root : c'est alors l'élément qui le contient.
 
 ### Agir après un rendu {#after-render}
 
@@ -4377,7 +4376,7 @@ Les composants utilisent le CSS normal de la page : vos feuilles de style, thèm
 }
 ```
 
-Pour un widget destiné aux pages d'autres personnes, utilisez Shadow DOM. Les styles de la page n'entrent pas, et les vôtres ne sortent pas :
+Pour un widget destiné aux pages d'autres personnes, utilisez Shadow DOM. Les styles de la page n'entrent pas, et les vôtres ne sortent pas. Votre reset n'entre pas non plus, répétez-le donc dans ces styles : `*, ::before, ::after { box-sizing: border-box; }`.
 
 ```js
 import widgetStyles from "./my-widget.css?inline"; // Vite
@@ -6078,7 +6077,7 @@ class MyApp extends JodsElement {
 }
 ```
 
-Pour des adresses sans `#`, ou pour charger des données pour chaque page, utilisez un routeur, comme [React Router](https://jods.run/fr/react-router.md).
+Avec plus de pages, [mettez les vues dans un objet](https://jods.run/fr/guides/complex-state-patterns.md#pages). Pour des adresses sans `#`, ou pour charger des données pour chaque page, utilisez un routeur, comme [React Router](https://jods.run/fr/react-router.md).
 
 #### Comment lancer et arrêter des minuteurs, des requêtes et des événements de la page ? {#timers}
 

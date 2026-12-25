@@ -3027,6 +3027,18 @@ export function addToCart(product) {
 }
 ```
 
+### One view for each page {#pages}
+
+With more than two pages, put the views in an object. Each one is a function that returns `` html`…` ``, and [`nav.page` is the address](https://jods.run/faq.md#pages):
+
+```js
+const pages = { "#cart": cartPage, "#orders": ordersPage };
+
+html`${(pages[nav.page] ?? homePage)()}`;
+```
+
+Keep the `?? homePage`. Without it, `render()` fails for an address you do not know, and the old page stays. In TypeScript, give the object the type `Record<string, typeof homePage>`.
+
 ### Load data {#load-data}
 
 Keep the loading state next to the data. When someone switches quickly, an old answer can arrive after a newer one, so stop the old request:
@@ -3089,6 +3101,8 @@ form.errors = computed(() => ({
 }));
 form.valid = computed(() => !form.errors.email && !form.errors.password);
 ```
+
+One `computed()` can return several values, as `form.errors` does here. A component that reads one of them renders when any of them changes.
 
 ### Test it
 
@@ -3451,7 +3465,7 @@ Drop zones:
 
 | Syntax | Role |
 | --- | --- |
-| `` html`<p>${v}</p>` `` | Text / child. Strings, numbers, `Node`, nested `html` results, nested arrays. Skips `null` / `undefined` / `false` / `true`. |
+| `` html`<p>${v}</p>` `` | Text / child. Strings, numbers, `Node`, nested `html` results, nested arrays. Skips `null` / `undefined` / `false` / `true`, but shows `0`. |
 | `` attr=${v} `` / `` attr="${v}" `` | Whole-value attribute. `null` / `undefined` / `false` remove it; `true` sets `""`. An `aria-` attribute needs a text: `` aria-expanded=${String(open)} ``. |
 | `` class="card ${active ? "on" : ""}" `` | Partial / multi-hole attribute. Static segments + stringified values; `null` / `undefined` / `false` become `""`. Also `style="width:${w}%"` and `href="/items/${id}/${slug}"`. |
 | `` ?disabled=${cond} `` | Boolean attribute. Truthy sets `""`; falsy removes. |
@@ -3777,7 +3791,7 @@ For intentional theming across a shadow boundary, use CSS custom properties (`--
 | Your styles leak out | yes | no |
 | `document.querySelector` finds children | yes | no |
 | Existing children / slots | easy | use `<slot>` |
-| Event `target` retargeting | no | yes. Listen on nodes inside `root`, not the host |
+| Event `target` retargeting | no | yes. Listen on nodes inside `root`, or read `event.composedPath()[0]` |
 
 `JodsElement` encapsulates the **lifecycle** only, not state, not styles. A module-level `const counter = store(...)` is shared by every instance. For per-instance state:
 
@@ -3819,22 +3833,7 @@ class Summary extends JodsElement {
 dependencies from that paint (and later renders), so unread keys do not
 repaint. A change in a read key on either store schedules one re-render.
 
-Explicit `store` / `stores` remain supported:
-
-```js
-import { JodsElement } from "jods/element";
-import { html } from "jods/html";
-import { counter, todos } from "./stores";
-
-class Summary extends JodsElement {
-  stores = [counter, todos];
-  render() {
-    return html`${counter.count} / ${todos.left}`;
-  }
-}
-```
-
-Use explicit declarations for custom `subscribe()` stores, or when a store should
+A field `stores = [counter, todos]` still works. Use it for custom `subscribe()` stores, or when a store should
 repaint even if a given `render()` does not read it.
 
 :::note ⚠️ Auto-tracking caveats
@@ -4104,18 +4103,23 @@ Inside `` html`...` ``:
 
 | You write | It does |
 | --- | --- |
-| `${value}` | Shows text, a node, another template or a list. `null` and `false` show nothing. |
+| `${value}` | Shows text, a node, another template or a list. `null`, `false` and `""` show nothing, but `0` shows. |
 | `@click=${fn}` | Listens for an event |
 | `.value=${text}` | Sets a property. Use it for inputs, objects and lists. |
 | `class="card ${size}"` | Sets an attribute |
 | `?disabled=${busy}` | Adds or removes an attribute |
 | `key=${id}` | On a list row: keeps the row's elements when the list changes order |
 
-To show only a list, put it in a template: return `` html`${rows}` ``.
+To show only a list, put it in a template: return `` html`${rows}` ``. To show something only if it is there, write `` ${user.note && html`<p>${user.note}</p>`} ``. With a number, compare: `count > 0 && …`, or the page shows `0`.
 
-Text is always shown as text, so user input cannot add HTML.
+**A part without its own state can be a function.** It renders together with the component that calls it. Make it an element when it has its own state, or is a row in a [large, busy list](https://jods.run/guides/performance-best-practices.md#rows).
 
-To show HTML that you trust, such as your own rendered Markdown, set the property: `` html`<div .innerHTML=${article.html}></div>` ``. Text from other people must first go through a cleaner such as [DOMPurify](https://github.com/cure53/DOMPurify).
+```js
+const priceTag = price => html`<b>${price} €</b>`;
+html`<p>Total: ${priceTag(cart.total)}</p>`;
+```
+
+Text is always shown as text, so user input cannot add HTML. To show HTML that you trust, such as your own rendered Markdown, set the property: `` html`<div .innerHTML=${article.html}></div>` ``. Text from other people must first go through a cleaner such as [DOMPurify](https://github.com/cure53/DOMPurify).
 
 ### Pass data in {#props}
 
@@ -4196,15 +4200,10 @@ TodoEdit.define("todo-edit");
 
 `value=` is only the start value, so a render does not replace typed text. `reset()` after saving matters: without it, a field someone typed in no longer shows later changes from the store.
 
-Give the element a `key`, so typed text stays with its item:
+Give the element a `key`, so typed text stays with its item. A `key` only works in its own `` html`…` `` inside `${…}`, also when one place shows first one item, then another:
 
 ```js
 html`${list.todos.map(todo => html`<todo-edit key=${todo.id} .todo=${todo}></todo-edit>`)}`;
-```
-
-Do the same when one place shows first one item, then another. There, a `key` only works in its own `` html`…` `` inside `${…}`:
-
-```js
 html`<main>${html`<todo-edit key=${todo.id} .todo=${todo}></todo-edit>`}</main>`;
 ```
 
@@ -4275,9 +4274,7 @@ For a form with a Save button, set only the start value, with `value=` and `?sel
 
 ```js
 function save(event) {
-  const { name, size } = event.target.elements;
-  settings.name = name.value;
-  settings.size = size.value;
+  Object.assign(settings, Object.fromEntries(new FormData(event.target)));
   event.target.reset();
 }
 
@@ -4299,9 +4296,9 @@ class SettingsForm extends JodsElement {
 SettingsForm.define("settings-form");
 ```
 
-A `<textarea>` has no `value` attribute. Set its start value with `.defaultValue=`.
+`FormData` takes each field that has a `name`, as text, so convert numbers yourself. A checkbox that is off is missing: add `settings.news = event.target.elements.news.checked`. A `<textarea>` has no `value` attribute: set its start value with `.defaultValue=`.
 
-`reset()` after saving lets the fields follow the store again. It resets every field in the form, so save all of them first. Text in a field you did not save is lost.
+`reset()` after saving lets the fields follow the store again. It also removes the text in fields you did not save.
 
 Browsers ignore `autofocus` when something on the page already has the focus. To focus a field that has just appeared, see [Do something after a render](#after-render).
 
@@ -4327,6 +4324,8 @@ class LiveClock extends JodsElement {
 ```
 
 For anything that does not take a signal, clean up when it ends, as for the timer here. `ondisconnect()` works too.
+
+**Keyboard shortcuts** should not run while someone types. Start the handler with `if (event.composedPath()[0].closest("input, textarea, select, [contenteditable]")) return;` With `event.target`, you miss a field in a shadow root: it is then the element around the field.
 
 ### Do something after a render {#after-render}
 
@@ -4377,7 +4376,7 @@ Components use the page's normal CSS, so your stylesheets, themes and Tailwind w
 }
 ```
 
-For a widget that runs on other people's pages, use Shadow DOM. Page styles then stay out, and yours stay in:
+For a widget that runs on other people's pages, use Shadow DOM. Page styles then stay out, and yours stay in. Your reset stays out too, so repeat it in these styles: `*, ::before, ::after { box-sizing: border-box; }`.
 
 ```js
 import widgetStyles from "./my-widget.css?inline"; // Vite
@@ -6078,7 +6077,7 @@ class MyApp extends JodsElement {
 }
 ```
 
-For addresses without `#`, or to load data for each page, use a router, such as [React Router](https://jods.run/react-router.md).
+With more pages, [put the views in an object](https://jods.run/guides/complex-state-patterns.md#pages). For addresses without `#`, or to load data for each page, use a router, such as [React Router](https://jods.run/react-router.md).
 
 #### How do I start and stop timers, requests and page events? {#timers}
 
