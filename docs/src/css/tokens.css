@@ -41,6 +41,10 @@
   /* Hero */
   --hero-bg: #ffe8c7;
   --hero-text: #2b2118;
+  --hill-far: #ffd596;
+  --hill-near: #fbbf6b;
+  --hill-ground: #e8944a;
+  --hill-line: #1f1916;
   --fj: rgba(124, 74, 30, 0.16);
   --bubble-bg: #ffffff;
   --bubble-text: #2b2118;
@@ -135,6 +139,10 @@ html[data-theme="dark"] {
 
   --hero-bg: #2a211a;
   --hero-text: #f8efe4;
+  --hill-far: #3a2c20;
+  --hill-near: #4b3624;
+  --hill-ground: #6b4526;
+  --hill-line: #1f1916;
   --fj: rgba(253, 224, 180, 0.12);
   --bubble-bg: #332a23;
   --bubble-text: #f8efe4;

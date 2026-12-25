@@ -227,3 +227,42 @@ test("the duck of the picture never leaves its place, also not on arrival", asyn
   // The hop makes it a little wider, but does not move it.
   expect(Math.max(...places) - Math.min(...places)).toBeLessThan(6);
 });
+
+test("no line of the hills runs through the text", async ({ page }) => {
+  await openHome(page);
+  for (const [width, height] of [
+    [1024, 700],
+    [1280, 600],
+    [1440, 900],
+    [2560, 1440],
+    [390, 844],
+  ]) {
+    await page.setViewportSize({ width, height });
+    const room = await page
+      .getByTestId("jods-hero-section")
+      .evaluate((hero) => {
+        const [far] =
+          hero.querySelectorAll<SVGPathElement>("[data-hills] path");
+        const toPage = far.getScreenCTM()!;
+        const walk = document.createTreeWalker(
+          hero.querySelector(".container")!.firstElementChild!,
+          NodeFilter.SHOW_TEXT,
+        );
+        const lines: DOMRect[] = [];
+        while (walk.nextNode()) {
+          const range = document.createRange();
+          range.selectNodeContents(walk.currentNode);
+          lines.push(...range.getClientRects());
+        }
+        let least = Infinity;
+        for (let at = 0; at < far.getTotalLength() / 2; at += 10) {
+          const { x, y } = far.getPointAtLength(at).matrixTransform(toPage);
+          for (const line of lines)
+            if (x >= line.left && x <= line.right)
+              least = Math.min(least, y - line.bottom);
+        }
+        return least;
+      });
+    expect(room, `${width} x ${height}`).toBeGreaterThan(8);
+  }
+});
