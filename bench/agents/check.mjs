@@ -5,7 +5,7 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node
 import { tmpdir } from "node:os";
 import { delimiter, dirname, extname, join, relative } from "node:path";
 import { gzipSync } from "node:zlib";
-import { cache, here, readJson, tasks, writeTemplate } from "./lib.mjs";
+import { cache, checkCommand, here, ownBuild, readJson, tasks, writeTaskFiles, writeTemplate } from "./lib.mjs";
 
 // Playwright is not a dependency of this repository. A global one is found too.
 function findPlaywright() {
@@ -37,14 +37,17 @@ const linesOf = (text) => text.split("\n").map((line) => line.trim()).filter(Boo
 function codeOutsideSrc(folder, version) {
   const given = mkdtempSync(join(tmpdir(), "given-"));
   try {
-    writeTemplate(version, given);
+    for (const task of tasks) {
+      writeTemplate(version, join(given, task));
+      writeTaskFiles(version, task, join(given, task));
+    }
     const known = (path) =>
-      [given, ...tasks.map((task) => join(here, "tasks", task, "files"))]
-        .map((from) => join(from, path))
+      tasks
+        .map((task) => join(given, task, path))
         .filter(existsSync)
         .map((file) => readFileSync(file, "utf8"));
     return readdirSync(folder, { withFileTypes: true })
-      .filter(({ name }) => !["src", "dist", "node_modules"].includes(name))
+      .filter(({ name }) => !["src", "dist", "node_modules", ".angular"].includes(name))
       .flatMap((entry) => (entry.isDirectory() ? filesIn(join(folder, entry.name)) : [join(folder, entry.name)]))
       .filter((file) => /\.[cm]?[jt]sx?$/.test(file))
       .map((file) => ({ path: relative(folder, file), text: readFileSync(file, "utf8") }))
@@ -104,12 +107,19 @@ function readTests(report) {
  */
 export function check(folder, version, specs) {
   const out = mkdtempSync(join(tmpdir(), "check-"));
-  const dist = join(out, "dist");
+  const own = ownBuild(version); // Angular
+  const dist = own ? join(folder, own.dist) : join(out, "dist");
   const bin = (name) => join(folder, "node_modules/.bin", name);
   try {
-    const types = run(bin("tsc"), ["--noEmit", "--pretty", "false"], { cwd: folder });
-    const typeErrors = (types.stdout.match(/error TS\d+/g) ?? []).length;
-    const build = run(bin("vite"), ["build", "--outDir", dist, "--emptyOutDir"], { cwd: folder });
+    const [checker, ...options] = checkCommand(version);
+    const svelte = checker === "svelte-check";
+    const types = run(bin(checker), [...options, ...(svelte ? ["--output", "machine", "--threshold", "error"] : ["--pretty", "false"])], { cwd: folder });
+    const found = types.stdout.replace(/\x1b\[[\d;]*m/g, ""); // ngc always writes in colour
+    const typeErrors = (found.match(svelte ? /^\d+ ERROR /gm : /error (?:TS-?|NG)\d+/g) ?? []).length;
+    if (types.status && !typeErrors) throw new Error(`The type check did not work:\n${types.stdout}${types.stderr}`);
+    if (own) rmSync(join(folder, "dist"), { recursive: true, force: true });
+    const [builder, ...parts] = own ? own.build.split(" ") : ["vite", "build", "--outDir", dist, "--emptyOutDir"];
+    const build = run(bin(builder), parts, { cwd: folder });
     const wanted = readJson(join(cache, version, "package.json"));
     const got = readJson(join(folder, "package.json"));
     const source = measureSource(folder);
