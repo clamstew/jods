@@ -515,3 +515,113 @@ it("jods/persist/local leaves the storage alone when JSON cannot write the store
   expect(onError).toHaveBeenCalledTimes(1);
   expect(localStorage.getItem("k")).toBe('{"version":1,"a":1}');
 });
+
+describe("jods/persist/local: both tabs make an item with the same new id", () => {
+  // Apps that count (`id: nextId++`), or a server that sends an item to both tabs
+  const two = {
+    list: [
+      { id: 1, name: "a" },
+      { id: 2, name: "b" },
+    ],
+  };
+  const ids = (list: any[]) => list.map((item) => item.id);
+
+  for (const first of ["A", "B"]) {
+    it(`one tab also removed an item: no list gets two items with one id; ${first} saves first`, () => {
+      const a = tab(two);
+      const b = tab(two);
+      const removeAndAdd = () => {
+        a.list.pop();
+        a.list.push({ id: 3, name: "from A" });
+      };
+      const add = () => b.list.push({ id: 3, name: "from B" });
+      const [one, other] =
+        first == "A" ? [removeAndAdd, add] : [add, removeAndAdd];
+      one();
+      wait(50);
+      other();
+      wait(60);
+      tell();
+      wait(60);
+      tell();
+      // As before jods merged lists: the last save wins
+      const want = first == "A" ? [1, 2, 3] : [1, 3];
+      expect([ids(a.list), ids(b.list), ids(stored().list)]).toEqual([
+        want,
+        want,
+        want,
+      ]);
+      expect(a.list.at(-1).name).toBe(first == "A" ? "from B" : "from A");
+    });
+  }
+
+  it("the two items are in two lists of one top-level key", () => {
+    const start = { board: { todo: two.list, done: [] } };
+    const a = tab(start);
+    const b = tab(start);
+    a.board.todo.push({ id: 3, name: "from A" });
+    b.board.done.push({ id: 3, name: "from B" });
+    wait();
+    tell();
+    expect(ids(a.board.todo)).toEqual([1, 2]);
+    expect(copy(a.board.done)).toEqual([{ id: 3, name: "from B" }]);
+    expect(copy(b)).toEqual(copy(a));
+  });
+
+  it("with different new ids both changes stay", () => {
+    const a = tab(two);
+    const b = tab(two);
+    a.list.pop();
+    a.list.push({ id: "x", name: "from A" });
+    b.list.push({ id: "y", name: "from B" });
+    wait();
+    tell();
+    expect([ids(a.list), ids(b.list)]).toEqual([
+      [1, "x", "y"],
+      [1, "x", "y"],
+    ]);
+  });
+
+  it("typing stays, also when the new item has an `id` inside that is not new", () => {
+    const by = { id: 7 };
+    const start = {
+      list: [
+        { id: 1, name: "a", by },
+        { id: 2, name: "b", by },
+      ],
+    };
+    const a = tab(start);
+    const b = tab(start);
+    a.list[0].name = 'says "id":3';
+    b.list.push({ id: 3, name: "c", by });
+    wait();
+    tell();
+    expect(names(a)).toEqual(['says "id":3', "b", "c"]);
+    expect(names(b)).toEqual(names(a));
+  });
+
+  it("a list in which both changed one item does not hold back the next list", () => {
+    const start = {
+      first: [
+        { id: 1, name: "a" },
+        { id: 2, name: "b" },
+      ],
+      ...two,
+    };
+    const a = tab(start);
+    const b = tab(start);
+    a.first[0] = { id: 8, name: "from A" };
+    a.first[1].name = "from A";
+    b.first[1].name = "from B";
+    a.list[0].name = "A";
+    b.list.push({ id: 3, name: "c" });
+    wait();
+    tell();
+    expect(copy(a.first)).toEqual([
+      { id: 1, name: "a" },
+      { id: 2, name: "from B" },
+    ]);
+    expect(names(a)).toEqual(["A", "b", "c"]);
+    expect(names(b)).toEqual(names(a));
+  });
+});

@@ -45,14 +45,16 @@ const parse = (raw?: string | null, value?: unknown): any => {
   }
 };
 
+// ids: how many different ids are in the data? Read from the JSON text, so in all lists.
+const ids = (...data: any[]): number => new Set(text(data).match(/"id":[^,}]+/g)).size;
+
 // both: `was` with the changes of both tabs. Throws when both changed the same place.
 // An item of a list (inside > 1) counts as one place: the other tab may have moved the
-// items, and then two different ones would be mixed. Changes `theirs`.
+// items, and then two different ones would be mixed. Changes `mine`.
 const both = (was: any, mine: any, theirs: any, inside?: any): any => {
   const type = shape(mine);
-  const old = text(was);
-  if (old == text(mine)) return theirs;
-  if (old == text(theirs)) return mine;
+  if (text(was) == text(mine)) return theirs;
+  if (text(was) == text(theirs)) return mine;
   if (inside > 1 || !type || type != shape(theirs)) throw 0;
   for (const k in { ...was, ...theirs }) mine[k] = both(was[k], mine[k], theirs[k], type);
   // Without the places that one of the tabs took out: `undefined` has no text
@@ -135,9 +137,22 @@ export function persist(
         const quiet = sc[QUIET]; // quiet: on while a batch is open
         try {
           if (!drop(k) && text(out[k]) != text(seen[k])) {
-            // Not saved: a waiting change, or in an open batch one that is not told yet
+            // Merge what this tab changed and did not save: a waiting change, or in an open batch
+            // one that is not told yet. The last argument of `both` is more than 1 when both tabs
+            // made an item with the same new id, as `nextId++` does. Then nothing is merged, or
+            // two items would have that id. It reads `store`: `both` changes `now`, even if it throws.
             const next =
-              timer || !event || quiet ? parse("", both(seen[k], now[k], out[k])) : out[k];
+              (!event || timer || quiet) && text(now[k]) != text(seen[k])
+                ? parse(
+                    "",
+                    both(
+                      seen[k],
+                      now[k],
+                      out[k],
+                      1 + ids(seen, out) + ids(seen, store) - ids(seen, out, store) - ids(seen)
+                    )
+                  )
+                : out[k];
             // As for the store below. So the keys of an item get the same order in both,
             // which `text` compares too. A copy, because the store may change `out[k]`.
             merge(seen, { ...seen, [k]: parse("", out[k]) }, true);
