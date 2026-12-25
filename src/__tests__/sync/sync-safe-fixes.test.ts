@@ -22,16 +22,28 @@ function link(state: any, start: any, oa: SyncOptions<any> = {}, ob: SyncOptions
   return { a, b, x, y };
 }
 
-describe("a side that does not have the object yet still gets it (#398)", () => {
-  it("a client that starts empty", () => {
-    const { a, b } = link({ messages: [], settings: { theme: "l", size: 1 } }, {});
-    a.messages.push("hi");
-    a.messages.push("yo");
-    a.settings.theme = "d";
-    expect(json(b)).toEqual({ messages: ["hi", "yo"], settings: { theme: "d" } });
+describe("a side that does not have the object yet (#398, 6.0)", () => {
+  it("a client that starts empty does not get a half-filled object from later changes", () => {
+    const empty = link({ messages: [], settings: { theme: "l", size: 1 } }, {});
+    empty.a.messages.push("hi");
+    empty.a.settings.theme = "d";
+    expect(json(empty.b)).toEqual({});
+
+    // Seed the empty side with plain state, then later changes arrive
+    const seeded = link({ messages: [], settings: { theme: "l", size: 1 } }, {});
+    seeded.y.onmessage({
+      data: JSON.stringify({
+        clientId: "seed",
+        changes: { messages: [], settings: { theme: "l", size: 1 } },
+      }),
+    });
+    expect(json(seeded.b)).toEqual({ messages: [], settings: { theme: "l", size: 1 } });
+    seeded.a.messages.push("hi");
+    seeded.a.settings.theme = "d";
+    expect(json(seeded.b)).toEqual({ messages: ["hi"], settings: { theme: "d", size: 1 } });
   });
 
-  it("a server that starts empty passes the new object on with what is in it", () => {
+  it("a server that starts empty drops a partial settings change, and passes a plain seed on", () => {
     const hub = store<any>({});
     const all = [0, 1].map(() => {
       const socket: any = { sent: [], onmessage: null, send: (m: string) => socket.sent.push(m) };
@@ -40,28 +52,52 @@ describe("a side that does not have the object yet still gets it (#398)", () => 
     });
     const changes = { settings: { theme: { __old: "l", __new: "d" } } };
     all[0].onmessage({ data: JSON.stringify({ clientId: "remote", changes }) });
-    expect(json(hub)).toEqual({ settings: { theme: "d" } });
+    expect(json(hub)).toEqual({});
+    expect(all[1].sent).toEqual([]);
+    all[0].onmessage({
+      data: JSON.stringify({
+        clientId: "remote",
+        changes: { settings: { theme: "d", size: 1 } },
+      }),
+    });
+    expect(json(hub)).toEqual({ settings: { theme: "d", size: 1 } });
     expect(all[1].sent.map((m: string) => JSON.parse(m).changes)).toEqual([
-      { settings: { __added: { theme: "d" } } },
+      { settings: { __added: { theme: "d", size: 1 } } },
     ]);
   });
 
-  it("changes that mapToPatch or mapFromPatch put under a new key", () => {
+  it("changes that mapToPatch or mapFromPatch put under a new key need a plain seed", () => {
     const cursors = (changes: any) => ({ cursors: { ann: changes.me } });
-    for (const [oa, ob] of [[{ mapToPatch: cursors }, {}], [{}, { mapFromPatch: cursors }]]) {
-      const { a, b } = link({ me: { x: 0, y: 0 } }, {}, oa as any, ob as any);
+    for (const [oa, ob, seed] of [
+      [{ mapToPatch: cursors }, {}, { cursors: { ann: { x: 0, y: 0 } } }],
+      // mapFromPatch remaps incoming `me`; seed with that shape
+      [{}, { mapFromPatch: cursors }, { me: { x: 0, y: 0 } }],
+    ]) {
+      const dropped = link({ me: { x: 0, y: 0 } }, {}, oa as any, ob as any);
+      dropped.a.me.x = 5;
+      dropped.a.me.y = 6;
+      expect(json(dropped.b)).toEqual({});
+
+      const { a, b, y } = link({ me: { x: 0, y: 0 } }, {}, oa as any, ob as any);
+      y.onmessage({
+        data: JSON.stringify({ clientId: "seed", changes: seed }),
+      });
       a.me.x = 5;
       a.me.y = 6;
       expect(json(b)).toEqual({ cursors: { ann: { x: 5, y: 6 } } });
     }
   });
 
-  it("a new item that was refused at first", () => {
+  it("a new item that was refused at first stays missing until a whole item arrives", () => {
     const filter = (changes: any) => !JSON.stringify(changes).includes("draft");
     const { a, b } = link({ docs: {} }, { docs: {} }, { filter });
     a.docs.d = { state: "draft", title: "t" };
     a.docs.d.title = "t2";
-    expect(json(b)).toEqual({ docs: { d: { title: "t2" } } });
+    expect(json(b)).toEqual({ docs: {} });
+    // A field-only edit would still be a marker update and stay dropped; re-add whole
+    delete a.docs.d;
+    a.docs.d = { state: "ready", title: "t2" };
+    expect(json(b)).toEqual({ docs: { d: { state: "ready", title: "t2" } } });
   });
 });
 
@@ -89,11 +125,10 @@ describe("what a remote can send (#318)", () => {
   );
 
   it("cannot store a change object, or an unsafe key, over a primitive", () => {
-    // 4.5 stored `{ y: { __new: 2 } }`
+    // 5.x vivified `{ y: 2 }` from markers; 6.0 drops a marker update over a primitive
     const { s, receive } = receiver({ x: 5 });
     receive(JSON.parse('{"x":{"constructor":{"__new":1},"__proto__":{"p":1},"y":{"__new":2}}}'));
-    expect(json(s)).toEqual({ x: { y: 2 } });
-    s.x = 5;
+    expect(json(s)).toEqual({ x: 5 });
     receive(JSON.parse('{"x":{"constructor":1,"__proto__":{"p":1},"y":2}}'));
     expect(Object.getOwnPropertyNames(json(s).x)).toEqual(["y"]);
   });

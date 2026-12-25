@@ -33,9 +33,12 @@ function isIndexKey(key: string): boolean {
   return /^(0|[1-9]\d*)$/.test(key);
 }
 
-function containerFor(change: Record<string, any>): any[] | Record<string, any> {
-  const keys = Object.keys(change);
-  return keys.length > 0 && keys.every(isIndexKey) ? [] : {};
+/** True when a change came from `diff()`: it has a marker, here or further down. */
+function hasMarker(change: unknown): boolean {
+  return (
+    !!markerOf(change) ||
+    (isObject(change) && Object.values(change).some(hasMarker))
+  );
 }
 
 let errors: unknown[]; // where write() puts them, set by collect()
@@ -107,7 +110,12 @@ function writeMerged(live: any, key: string, next: any, memo: Memo | null): void
   } else write(() => (live[key] = next));
 }
 
-function applyPatch(target: any, changes: any, memo: Memo | null): any {
+function applyPatch(
+  target: any,
+  changes: any,
+  memo: Memo | null,
+  whole?: boolean
+): any {
   const list = Array.isArray(target);
   let removed: number[] | undefined; // indexes to close up, for a list
 
@@ -144,15 +152,14 @@ function applyPatch(target: any, changes: any, memo: Memo | null): any {
     } else if (isObject(value)) {
       const current = target[key];
       if (isObj(current)) applyPatch(current, value, memo);
-      // Nothing to change here: make it from the change, so that no marker is
-      // stored. Filled first, so that subscribers and other sync()s see it whole
-      else
+      // A change inside something that is not here (it was deleted meanwhile)
+      // is dropped: it would bring back only the part that changed. A plain
+      // value is whole, so it is set.
+      else if (whole || !hasMarker(value))
         writeMerged(
           target,
           key,
-          current == null || isPlain(value)
-            ? applyPatch(current == null ? containerFor(value) : {}, value, null)
-            : value,
+          isPlain(value) ? applyPatch({}, value, memo, true) : value,
           memo
         );
     } else if (value !== undefined) {
