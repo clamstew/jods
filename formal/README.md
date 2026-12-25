@@ -5,8 +5,8 @@
 Formal TLA+ specifications, TLC model checking, TLC trace validation against real JavaScript execution, `fast-check` property-based tests, and bug coverage mapping for `clamstew/jods`.
 
 - **Repository:** `clamstew/jods` (default branch `main`)
-- **Pinned Commit SHA:** `6cd65753af95eee1eff18648b6a2286ed634f6b3` (`6cd65753a`, `jods@4.9.1`, Release PR #529 on 2026-12-25, covering `4.0.0` through `4.9.1` including per-store batch scoping fixing CE-1, `setState()` joining active batches fixing CE-8, top-level/nested key-existence tracking fixing BUG-95-2, `history.back()`/`undo()` removing added keys fixing HIST-11, `undo()`/`redo()` API (#424/#455), typing undo coalescing (#473/#476), store-in-store forwarding (#444), global subscriber persistence (#499), `batch()` queue cleanup (#528), `Date`/`Map`/`Set` undo (#494), `jods/persist/local` multi-tab & list merge (#389/#501/#522), and `formal/protocols/` replay models; previous pin `97921d84`). Previous baselines `97921d84`, `cdc267c0`, `81a06e9c`, `2f11d16d`, `fc01b76f`, `a8e0affb`, `7ba791bd`, `25abae0f`, `a2af28f`, and `40597ec`. JavaScript checkers (trace validation, property tests, reproductions) run against the build of this commit.
-- **TLC mode `main`:** encodes the behaviour of `main` @ `6cd65753a` (`jods@4.9.1`), including per-store outer batch scoping fixing CE-1 (`e3965a5f`, `19e47849`), `setState()` joining active batches fixing CE-8 (PR #323 / `f2956b61`), key-existence tracking fixing BUG-95-2 (PR #314 / `26285272`), plus earlier fixes from `3.4.0` (#206, #199, #198, #170, #116, #97). Historical mode `main_97921d84` (`jods@3.4.0`, pre-CE-1/CE-8/BUG-95-2 fixes) is preserved alongside `main_fc01b76f`, `main_25abae0f`, `main_40597ec`, `main_f4c60f9`, `main_a2af28f`, and `main_e857da1` for comparison. See `Checker Results at 6cd65753a` below.
+- **Pinned Commit SHA:** `9ebb87513679ca3db7c1401221b523697d392171` (`9ebb87513`, `jods@4.10.0`, Release PR #539 on 2026-12-25, covering `4.10.0` changes including opt-in `jods/html/hydrate` SSR node adoption (#537/#545/#546), `jods/persist` IndexedDB WebKit `pagehide` spill and cross-tab/Back-button preservation (#543/#544), symbol key / `isPersistStorage` fixes (#535), `sync` open-socket reconnect guard (#540), `patch()` array guard and cookie-key guards (#531), `aria-*` boolean text fix (#533), and React `usePersist` SSR `isLoading` alignment (#532); previous pin `6cd65753a`). Previous baselines `6cd65753a`, `97921d84`, `cdc267c0`, `81a06e9c`, `2f11d16d`, `fc01b76f`, `a8e0affb`, `7ba791bd`, `25abae0f`, `a2af28f`, and `40597ec`. JavaScript checkers (trace validation, property tests, reproductions) run against the build of this commit.
+- **TLC mode `main`:** encodes the behaviour of `main` @ `9ebb87513` (`jods@4.10.0`), including per-store outer batch scoping fixing CE-1 (`e3965a5f`, `19e47849`), `setState()` joining active batches fixing CE-8 (PR #323 / `f2956b61`), key-existence tracking fixing BUG-95-2 (PR #314 / `26285272`), plus earlier fixes from `3.4.0` (#206, #199, #198, #170, #116, #97). Historical mode `main_97921d84` (`jods@3.4.0`, pre-CE-1/CE-8/BUG-95-2 fixes) is preserved alongside `main_fc01b76f`, `main_25abae0f`, `main_40597ec`, `main_f4c60f9`, `main_a2af28f`, and `main_e857da1` for comparison. See `Checker Results at 9ebb87513` below.
 - **TLC Version:** `TLC2 2026.12.16` (`tla2tools.jar`)
 - **Coverage maps:** [COVERAGE.md](./COVERAGE.md), [coverage.json](./coverage.json), [BUG_COVERAGE.md](./BUG_COVERAGE.md), [BUG_COVERAGE.json](./BUG_COVERAGE.json)
 
@@ -27,7 +27,7 @@ Formal TLA+ specifications, TLC model checking, TLC trace validation against rea
 git clone https://github.com/clamstew/jods.git
 cd jods
 git fetch origin
-git checkout --detach 6cd65753af95eee1eff18648b6a2286ed634f6b3
+git checkout --detach 9ebb87513679ca3db7c1401221b523697d392171
 pnpm install
 pnpm build
 
@@ -67,13 +67,13 @@ printf 'SPECIFICATION Spec\nCONSTANTS\n    Mode = "fixed"\n    MaxCount = 3\n   
 java -cp ../tools/tla2tools.jar tlc2.TLC -deadlock -cleanup -config /tmp/hc.cfg HistoryCore.tla
 ```
 
-Local runs write their JSON outputs to `formal/results/`, which is gitignored (together with `formal/tools/`, `formal/tla/states/` and `formal/node_modules/`; see `formal/.gitignore`), so a run does not dirty `git status`. `results/` is created automatically if it does not exist. The pinned `97921d84` (`jods@3.4.0`) TLC state counts and summary tables are kept in this README and in `BUG_COVERAGE.md` (with historical `main_fc01b76f` and `main_25abae0f_throttle100` rows retained for comparison). Checkers exit 0 even when a reproduction reproduces or a property fails: read the printed summary. In TLC output, FAIL means the invariant has a counterexample, which is expected for bug-tracking invariants (see BUG_COVERAGE.md).
+Local runs write their JSON outputs to `formal/results/`, which is gitignored (together with `formal/tools/`, `formal/tla/states/` and `formal/node_modules/`; see `formal/.gitignore`), so a run does not dirty `git status`. `results/` is created automatically if it does not exist. The pinned `9ebb87513` (`jods@4.10.0`) TLC state counts and summary tables are kept in this README and in `BUG_COVERAGE.md` (with historical `main_fc01b76f` and `main_25abae0f_throttle100` rows retained for comparison). Checkers exit 0 even when a reproduction reproduces or a property fails: read the printed summary. In TLC output, FAIL means the invariant has a counterexample, which is expected for bug-tracking invariants (see BUG_COVERAGE.md).
 
 A trace counts as admitted only if TLC computed at least one initial state, explored at least one distinct state per recorded observation, and reached `pc = Len(Trace)` (checked with the `TraceComplete` invariant). A run that explores no states, for example because the trace initial observation does not match the model `Init`, is reported as DIVERGED, not admitted. Each `results/trace-validation.json` entry records `initialStates`, `distinctStates`, `traceLength` and `reachedEnd`.
 
 ## Modes
 
-- `main`: behaviour of `main` @ `97921d84` (`jods@3.4.0`), including PR #206 synchronous `isTimeTraveling` reset in `HistoryCore`, PR #199 top-level `computed()` subscriber snapshots, PR #198 nested/array history recording, PR #170 `jods/batch` split, and PR #116 `throttleMs` coalescing in `HistoryCore`.
+- `main`: behaviour of `main` @ `9ebb87513` (`jods@4.10.0`), including per-store outer batch scoping fixing CE-1 (`e3965a5f`, `19e47849`), `setState()` joining active batches fixing CE-8 (PR #323 / `f2956b61`), key-existence tracking fixing BUG-95-2 (PR #314 / `26285272`), plus earlier fixes from `3.4.0` (#206, #199, #198, #170, #116, #97).
 - `main_97921d84`: `StoreCore`, `MultiStoreBatch`, and `DynamicDeps`; behaviour of `main` @ `97921d84` (`jods@3.4.0`, before CE-1, CE-8, and BUG-95-2 fixes), kept for comparison.
 - `main_fc01b76f`: `HistoryCore` only; behaviour of `main` @ `fc01b76f` (`jods@3.1.0`) before PR #206 (10 ms `setTimeout` `isTimeTraveling` reset window, `HIST-1`), kept for comparison.
 - `main_25abae0f`: `HistoryCore` only; behaviour of `main` @ `25abae0f` before PR #116 (unthrottled / `throttleMs` ignored), kept for comparison (used as `main_25abae0f_throttle100` with `ThrottleMs = 100`).
@@ -246,26 +246,42 @@ FAIL means the invariant is violated, which for bug-tracking invariants is the e
 
 | File | SHA-256 |
 |---|---|
-| `tla/StoreCore.tla` | `08218faa49d4f04f9ca5cec4ad17fdf6060d0a760b881541d043f978ea68b0c7` |
+| `tla/StoreCore.tla` | `955cf73466c703258c04bd253b92ea8b8b5becdb6ec0013062c2caedf6476b30` |
 | `tla/StoreCore.cfg` | `b2d9eaa71bceb3f29d6d2c5b8aa618832b120f4f835d94af479029e98ecf64ae` |
-| `tla/ComputedCore.tla` | `17f56bdf7f97fb77d36b51c088b2c5ace57164ce2e935c542380ad2b6e81e9c7` |
+| `tla/ComputedCore.tla` | `e26273a615e083d2bd02f5560e9501af1dc3ba1b21b54767c97d443d19f5bc14` |
 | `tla/ComputedCore.cfg` | `c88502604682bbd06abfb5bf9a65b92795052c5a69506d32d67805ec6755de55` |
-| `tla/MultiStoreBatch.tla` | `f913e157af840b5be0e25a8b0af98065387ee4c901a664744bd7a851f75d3614` |
+| `tla/MultiStoreBatch.tla` | `aea598c19366e35ca6f521fa4bab70e51e1f6901715df6dfb4b4af225bf68a43` |
 | `tla/MultiStoreBatch.cfg` | `6df4cdfba4b6b31d1fae429e8fdb62fb1f31da0358a9e944d4a6345403f0a7e2` |
-| `tla/NestedAndNotify.tla` | `d0375e2d38d927fa10bbca8eb6dc03f034d01ef42d93b40e2b27466b057c806e` |
+| `tla/NestedAndNotify.tla` | `94be90ff363758d184a00350c1c0d629ad007ed33f4f175e851129fbd190b0ac` |
 | `tla/NestedAndNotify.cfg` | `5494416e7602eaf08655bde43864bf2efa2a47956dbbd0f03474bfb1e0956990` |
-| `tla/DynamicDeps.tla` | `b4b632a57233cf12afef29c986a433e8499f0240253983b6edbdeb392c1daa5d` |
+| `tla/DynamicDeps.tla` | `5270278a99a708a5d674bec27d7672a040aab9f6831029e71161b41da032d5c7` |
 | `tla/DynamicDeps.cfg` | `43758d4f03713425f32a475595d0605253a822a1e5be603abed50209221dbb3c` |
-| `tla/ComputedEdgeCases.tla` | `b1183494aeffea22eab7daff4843b96984178e091e3787ebf5c3e583bde20c79` |
+| `tla/ComputedEdgeCases.tla` | `7555196cedbbf0acad669bf2f1d006de473bac7203f62bb8505d0df40ea6630c` |
 | `tla/ComputedEdgeCases.cfg` | `ea2435899a5870e6311d2f3ea55a5e271d7c64891279d21b654e6e8198bde5d1` |
-| `tla/ElementBinding.tla` | `b90d66a5916ec832ba0d44c83767e1bf81c4f5abf2c32f48f3f096ade34dcad6` |
+| `tla/ElementBinding.tla` | `aca91e976aaa8df1d0d9ad345f5d2a3f7f268e99f053bc2daca14b382857da9e` |
 | `tla/ElementBinding.cfg` | `ea2435899a5870e6311d2f3ea55a5e271d7c64891279d21b654e6e8198bde5d1` |
 | `tla/StoreCoreTrace.tla` | `858b9e9559da9c544a856eb6d3bf288cabb08c0c56fd28d0772154535c79fcfe` |
 | `tla/ComputedCoreTrace.tla` | `2cd0f491f81c8ee0dea83ac717f93e1fc5d3878692af41c7d10c6daba775cf7e` |
 | `tla/MultiStoreBatchTrace.tla` | `417b0dd6491e95d6663227206f85e4b9f0341c6b752079d8d50caff0f103f25c` |
-| `tla/HistoryCore.tla` | `aa58114bfa088c0eb2f356e00cc103bdce161962af2f4c8868dcf285967fbbe1` |
+| `tla/HistoryCore.tla` | `941e19329dc47c39d3b494d8eaf7c410cb606b4795695a7088b46135edd5aec5` |
 | `tla/HistoryCore.cfg` | `51e4b37d6f96679758b5cbcddae5b011140a5a4d8c38fe8873e634756a961e0a` |
 | `tla/HistoryCoreTrace.tla` | `1488bc8e253e18101b4255bbff0969566a1da67fd9409a58dec395b5cbab33ba` |
+
+## Checker Results at 9ebb87513 (`jods@4.10.0`)
+
+- **TLC (`checkers/run-all.mjs`):** 152 checks (102 pass, 50 expected counterexamples; identical pass/fail matrix to `6cd65753a` as `src/core/`, `src/batch/`, and `src/history/` did not change in `4.10.0`).
+- **Trace validation (`checkers/trace-validator.mjs`):** 36/36 traces admitted (158 JS transitions), 0 diverged, 0 vacuous.
+- **Property-based tests (`checkers/property-tests.mjs`):** 24/27 passed, 3 failed (200 runs each, seeds `20261219..20261248`). Only open-bug properties `PBT-3` (CE-6 global sub), `PBT-H3` (HIST-2..7), and `PBT-H4` (HIST-6) fail.
+- **Core bug reproductions (`checkers/repro-bugs.mjs`):** 2/18 reproduced (unchanged from `6cd65753a`): `CE-6` (partial: global subscriber only) and `CE-7` (documented behavior, not a bug).
+- **History reproductions (`checkers/repro-history.mjs`):** 6/13 reproduced (+2 controls, unchanged from `6cd65753a`): `HIST-2`..`HIST-7` still reproduce.
+- **Protocol models (`formal/protocols/`):** Separate replay-checked suite covering `jods/sync`, `jods/persist` / `jods/persist/local`, and `LazyCore`. Replayed against `9ebb87513`: all 6 replay checkers, JS reproductions, `every-order`, `random-tabs` (3600 programs), and `random-stream` (3000 runs) pass.
+
+## Changes from 6cd65753a to 9ebb87513 (`jods@4.10.0`)
+
+- `src/core/`, `src/batch/`, and `src/history/` had zero changes between `4.9.1` and `4.10.0`; no TLA+ spec required semantic changes and no tracked bugs changed status.
+- `src/element/index.ts`, `src/html/hydrate.ts`, `src/html/runtime.ts` (#537, #545, #546): added opt-in `jods/html/hydrate` SSR node adoption for `static hydrate` events (`_paint` 439-454). Refreshed `src/element/index.ts` line references in `ElementBinding.tla`, `COVERAGE.md`, and `coverage.json`.
+- `src/persist/` (#535, #543, #544), `src/sync/` (#531, #540), `src/h/index.ts` & `src/html/index.ts` (#533), and `src/frameworks/` (#531, #532): IndexedDB WebKit `pagehide` spill and cross-tab/Back-button preservation, symbol-key / `isPersistStorage` fixes (#317), `sync` open-socket reconnect guard, `patch()` array guard, cookie-key guards, `aria-*` boolean text fix, and React `usePersist` SSR `isLoading` alignment (all outside legacy `formal/tla/` reactive-core scope).
+- All 20 pinned specification SHA-256 hashes in `formal/README.md` and `formal/coverage.json` recomputed and verified.
 
 ## Checker Results at 6cd65753a (`jods@4.9.1`)
 

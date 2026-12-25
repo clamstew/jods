@@ -30,7 +30,7 @@
 EXTENDS Integers, FiniteSets
 
 CONSTANTS
-    Mode,       \* "main_e857da1", "main_97921d84", "main" (= main @ 6cd65753a), or "hypothetical_fix_all_95"
+    Mode,       \* "main_e857da1", "main_97921d84", "main" (= main @ 9ebb87513), or "hypothetical_fix_all_95"
     MaxSteps    \* e.g. 5
 
 VARIABLES
