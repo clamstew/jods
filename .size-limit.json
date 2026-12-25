@@ -38,7 +38,7 @@
       "dist/history.js": "*"
     },
     "gzip": true,
-    "limit": "6.85 kB"
+    "limit": "6.90 kB"
   },
   {
     "name": "persist entry",

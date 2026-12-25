@@ -48,8 +48,10 @@ export function bump(cell: Pulse, later?: Set<any>): void {
   for (const w of cell.w) {
     if (w.fn) continue;
     if (later?.has(w)) {
-      held.push(w);
-      w.b = 1;
+      if (!w.b) {
+        held.push(w);
+        w.b = 1;
+      }
     } else {
       saved.push(w, w.at);
       w.at = 1e15;

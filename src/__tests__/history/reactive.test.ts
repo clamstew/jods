@@ -456,6 +456,68 @@ describe("jods/history reactive navigation", () => {
     stop();
   });
 
+  it("does not re-enter a whole-store subscriber that writes twice", () => {
+    const s = store({ step: 0 });
+    const h = history(s);
+    let depth = 0;
+    let maxDepth = 0;
+    let runs = 0;
+    const stop = s.subscribe(() => {
+      depth++;
+      maxDepth = Math.max(maxDepth, depth);
+      runs++;
+      void s.getState();
+      void h.currentIndex;
+      if (s.step === 1) s.step = 2;
+      depth--;
+    });
+
+    s.step = 1;
+    expect(maxDepth).toBe(1);
+    expect(s.step).toBe(2);
+    expect(runs).toBeGreaterThan(1);
+    stop();
+  });
+
+  it("does not evaluate unread root computed or getters on write", () => {
+    let lazyEvals = 0;
+    let boomEvals = 0;
+    let getterReads = 0;
+    const s = store({
+      count: 0,
+      lazy: computed(() => {
+        lazyEvals++;
+        return 1;
+      }),
+      boom: computed(() => {
+        boomEvals++;
+        throw new Error("unread computed");
+      }),
+      get hidden() {
+        getterReads++;
+        throw new Error("unread getter");
+      },
+    });
+    const h = history(s);
+
+    expect(lazyEvals).toBe(0);
+    expect(boomEvals).toBe(0);
+    expect(getterReads).toBe(0);
+
+    expect(() => {
+      s.count = 1;
+    }).not.toThrow();
+    expect(lazyEvals).toBe(0);
+    expect(boomEvals).toBe(0);
+    expect(getterReads).toBe(0);
+    expect(h.currentIndex).toBe(1);
+
+    s.count = 2;
+    expect(lazyEvals).toBe(0);
+    expect(boomEvals).toBe(0);
+    expect(getterReads).toBe(0);
+  });
+
   it("lets a snapshot-style subscriber hear clear()", () => {
     const s = store({ n: 0 });
     const h = history(s);

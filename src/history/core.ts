@@ -154,7 +154,12 @@ export class History<T extends StoreState> {
       // hears the store after those readers, so a nested write is its own step.
       const who = (store as any)[NODE].s.w;
       const live = () => {
-        for (const k in store) void store[k];
+        const raw = bare(store);
+        for (const k in store) {
+          // Unread computed() and native getters stay lazy: touching store[k] would run them.
+          if (Object.getOwnPropertyDescriptor(raw, k)?.get || isComputed(raw[k])) continue;
+          void store[k];
+        }
         this.commit();
       };
       const rec = () => {
