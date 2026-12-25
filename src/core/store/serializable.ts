@@ -142,8 +142,15 @@ function walk(
     }
 
     const descriptor = Object.getOwnPropertyDescriptor(value, key);
-    // Getter-defined computed properties are intentionally supported
-    if (descriptor?.get) continue;
+    // A getter of the store itself is a computed value. One further inside is not.
+    if (descriptor?.get) {
+      if (path !== "state")
+        debug.warn(
+          "store",
+          `"${path}.${key}" is a getter inside of an object. It works until an undo or a reload puts its plain value there. Use a getter of the store itself, or a function.`
+        );
+      continue;
+    }
 
     walk(
       (value as Record<string, unknown>)[key],

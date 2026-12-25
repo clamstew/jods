@@ -155,3 +155,14 @@ it("in a getState(), `this` of a getter is that copy", () => {
   copy.items = [{ p: 9 }];
   expect([copy.total, cart.total]).toEqual([9, 5]);
 });
+
+it("a `set` without a `get` hears of every value, also undefined", () => {
+  const heard: any[] = [];
+  const s: any = store({ set size(to: any) {
+    heard.push(to);
+  } });
+  s.size = 1;
+  s.size = undefined;
+  s.size = undefined;
+  expect(heard).toEqual([1, undefined, undefined]);
+});

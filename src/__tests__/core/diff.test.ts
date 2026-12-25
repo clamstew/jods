@@ -224,4 +224,14 @@ describe("diff", () => {
     // We should have at least 3 circular references in the diff result
     expect(circularRefCount).toBeGreaterThanOrEqual(3);
   });
+
+  it("a key with the name of a method of every object", () => {
+    expect(diff({ toString: 1, constructor: 2 }, {})).toEqual({ toString: { __removed: 1 }, constructor: { __removed: 2 } });
+    expect(diff({}, { valueOf: 1 })).toEqual({ valueOf: { __added: 1 } });
+  });
+
+  it("NaN is the same as NaN, and 0 the same as -0", () => {
+    expect(diff({ x: NaN, y: 0 }, { x: NaN, y: -0 })).toBeUndefined();
+    expect(diff({ x: NaN }, { x: 1 })).toEqual({ x: { __old: NaN, __new: 1 } });
+  });
 });

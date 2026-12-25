@@ -9,7 +9,7 @@ export function onUpdate(store: object, callback: () => void): () => void {
   try {
     callback();
   } catch (err) {
-    console.error("Error in onUpdate callback:", err);
+    console.error(err);
   }
   return () => {};
 }
