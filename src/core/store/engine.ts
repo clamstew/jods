@@ -55,7 +55,7 @@ export interface StoreSource extends Source {
 export const NODE: any = /*#__PURE__*/ Symbol.for("jods.n");
 const KEYS: any = /*#__PURE__*/ Symbol(), ALL: any = /*#__PURE__*/ Symbol(), MOVED: any = /*#__PURE__*/ Symbol();
 export const isPlain = (v: any, p = Object.getPrototypeOf(v)) => Array.isArray(v) || !p || p === Object.prototype;
-export const nodeOf = (v: any): any => (typeof v === "object" && v ? v[NODE] : 0);
+const nodeOf = (v: any): any => (typeof v === "object" && v ? v[NODE] : 0);
 /** The store itself, when `v` is one. */
 export const storeOf = (v: any): StoreSource | undefined => {
   const n = nodeOf(v);
@@ -505,17 +505,11 @@ class Node implements Source {
     const old = Object.getOwnPropertyDescriptor(o, k), size = o.length;
     const c = old?.value; // a computed value is read-only, unless it has a setter
     if (c?.[COMPUTED_SYMBOL] && !v?.[COMPUTED_SYMBOL]) return !!c.set && (c.set.call(this.x, v), true);
-    if (old?.set) {
-      const at = G.gen;
-      old.set.call(this.x, v); // with the store as `this`, so what it writes is heard
-      if (G.gen === at) wake(this, v); // it wrote something else, such as a variable
-      return true;
-    }
-    if (old && !old.get && Object.is(c, v)) return true;
+    if (old && !old.get && !old.set && Object.is(c, v)) return true;
     if (!Reflect.set(o, k, v)) return false;
     const keys = !old || o.length !== size;
     if (keys) this.k++;
-    wake(this, v, keys && Array.isArray(o) ? undefined : k); // of a list, `length` can change too
+    wake(this, v, (keys && Array.isArray(o)) || old?.set ? undefined : k); // of a list, `length` can change too, and a setter can write any key
     return true;
   }
   deleteProperty(o: any, k: string) {

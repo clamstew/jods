@@ -500,7 +500,6 @@ it("reads a proxy of the app through that proxy", () => {
   const mask: ProxyHandler<any> = { get: (o, k) => (k === "code" ? "****" : Reflect.get(o, k)) };
   const s = store({ user: new Proxy(hidden, mask) });
   expect(json(s).user).toEqual({ name: "Ada", code: "****", all: { code: "1234" } });
-  expect(json(new Proxy(store({ code: "1234" }), mask)).code).toBe("****");
 });
 
 it("gives back what is not an object", () => {

@@ -1,5 +1,5 @@
 import type { Store, StoreState } from "../core/store";
-import { G, bare as raw, copiesOf, followed, isPlain, nodeOf, raw as part, storeOf, type Watcher } from "../core/store/engine";
+import { G, bare as raw, copiesOf, followed, isPlain, raw as part, storeOf, type Watcher } from "../core/store/engine";
 
 const CV = Symbol.for("jods.cv"); // cv: computed
 
@@ -33,7 +33,7 @@ const clean = (e: Entry): boolean => {
 export function json<T extends StoreState>(storeOrState: T | (T & Store<T>)): T {
   let v: any = storeOrState;
   // Nothing was written since: the same copy. Someone who listens has to read it all.
-  const o = raw(v), s = storeOf(v), w: Watcher | 0 = s && G.cur, own = v && nodeOf(v)?.x === v, kept = !G.cur && own, was = kept && all.get(o); // own: not a proxy of the app around it
+  const o = raw(v), s = storeOf(v), w: Watcher | 0 = s && G.cur, kept = !G.cur && o && o !== v, was = kept && all.get(o);
   if (was && was[0] === G.gen) return was[1];
   if (o === v && typeof v?.getState === "function") v = v.getState(); // something else that works like a store
   last = copiesOf();
@@ -44,7 +44,7 @@ export function json<T extends StoreState>(storeOrState: T | (T & Store<T>)): T 
     G.cur = null;
   }
   asks = w && followed(w, s!) === s ? w : 0;
-  quick = !G.cur && own;
+  quick = !G.cur && o !== v;
   try {
     out = copy(v, new Map(), v);
   } finally {

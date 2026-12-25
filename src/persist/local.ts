@@ -127,7 +127,8 @@ export function persist(
       const told = !isOpen(store); // told: no batch of the app is open, so each change was told
       open(store); // subscribers run once, when every value is complete
       // clash: more than 1 when both tabs made an item with the same new id, as `nextId++` does.
-      // Then nothing is merged, or two items would have that id. It never gets more on the way.
+      // Then nothing is merged, or two items would have that id. Once it is 1, it stays: what
+      // comes in from the other tab after that is no clash. And to count takes long.
       let clash = 2;
       for (const k in last) {
         try {
