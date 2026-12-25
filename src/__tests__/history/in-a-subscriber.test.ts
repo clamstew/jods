@@ -90,3 +90,21 @@ it("what a subscriber writes from canUndo belongs to the step, also after a batc
     expect([s.a, s.can]).toEqual([0, false]);
   }
 });
+
+it("a reader of canUndo that throws after a batch() costs no undo step", () => {
+  const s = store({ a: 0 }), h = history(s);
+  onUpdate(s, () => {
+    if (h.canUndo && s.a === 1) throw new Error("ui");
+  });
+  expect(() =>
+    batch(s, () => {
+      s.a = 1;
+      void h.canUndo;
+    })
+  ).toThrow("ui");
+  s.a = 2;
+  h.undo();
+  expect(s.a).toBe(1);
+  h.undo();
+  expect(s.a).toBe(0);
+});
