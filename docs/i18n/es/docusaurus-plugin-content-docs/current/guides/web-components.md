@@ -343,7 +343,9 @@ class MyWidget extends JodsElement {
 
 ## Prueba un componente {#testing}
 
-Las pruebas pueden ejecutarse en Node, sin navegador. Sirven `linkedom` y `jsdom`. Define tres globales antes de importar el componente:
+Las pruebas pueden ejecutarse en Node, sin navegador. Sirven `linkedom` y `jsdom`. Define las globales antes de importar el componente.
+
+Con `linkedom`, define tres globales:
 
 ```js
 // counter.test.js, run with: node --test
@@ -366,7 +368,25 @@ test("the counter counts", async () => {
 });
 ```
 
-Usa un navegador real para el foco, el diseño y las animaciones. `linkedom` no los tiene. Tampoco puede asignar `.value` a un `<select>`; `jsdom` sí.
+Con `jsdom`, define también `AbortController` y `AbortSignal` de la misma ventana. Si no, `window.addEventListener(..., { signal: this.signal })` en `onconnect()` lanza un `TypeError`, porque el `AbortSignal` de Node es de otro realm:
+
+```js
+import { JSDOM } from "jsdom";
+
+const { window } = new JSDOM("<!doctype html><html><body></body></html>");
+Object.assign(globalThis, {
+  window,
+  document: window.document,
+  HTMLElement: window.HTMLElement,
+  customElements: window.customElements,
+  AbortController: window.AbortController,
+  AbortSignal: window.AbortSignal,
+});
+```
+
+Para ver los avisos de desarrollo de jods en pruebas de Node, ejecuta `node -C development --test`. Un `node --test` normal carga las exportaciones de producción aunque `NODE_ENV=development`.
+
+Usa un navegador real para el foco, el diseño y las animaciones. `linkedom` no los tiene. `linkedom` también lanza un `TypeError` con `<select .value=...>` y aborta el render del componente, así que las pruebas de `<select>` controlados necesitan `jsdom` o un navegador real.
 
 ## Cuándo usar cuál {#when-to-use-which}
 
