@@ -48,7 +48,7 @@ The first column decides. The second gives the same verdict. The last two were a
 
 Two things speak against jods:
 
-- **Shorter, but with a mistake.** In "packing", 7 of 8 apps with jods fail one test that is not one of the faults below: typing in a field is disturbed when another tab changes the list. All apps with Svelte, Vue, Solid, Angular and Preact pass it. Only one app with jods passes all 17 tests there (114 lines)
+- **Shorter, but with a mistake.** In "packing", 7 of 8 apps with jods fail one test that is not one of the faults below: typing in a field is disturbed when another tab changes the list. For two of the seven, [the test is faster than a person](../RESULTS.md#one-more-test-is-too-fast-and-was-not-corrected). All apps with Svelte, Vue, Solid, Angular and Preact pass it. Only one app with jods passes all 17 tests there (114 lines)
 - **Builders used the most tokens with jods,** more than twice as many as with Svelte or Vue
 
 Fewer lines are not yet an easier review. That is a test of its own, in [bench/review](../../review/README.md).

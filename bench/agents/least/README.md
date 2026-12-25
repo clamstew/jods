@@ -72,6 +72,8 @@ The numbers for jods, Preact and React, counted with this script, before the fir
 
 Nothing is known about the four new ones.
 
+Later on 2026-12-25 [eight tests were corrected](../RESULTS.md#eight-tests-were-corrected-on-2026-12-25). When all apps were scored again, Preact and React passed 100%, so all 9 apps of each pass.
+
 ## Run it
 
 ```bash

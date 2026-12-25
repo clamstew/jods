@@ -2,7 +2,7 @@
 
 ## Eight tests were corrected on 2026-12-25
 
-**The other libraries gain, jods gains nothing, and now it passes the fewest hidden tests.** In the small round it has 98.0%, together with lit-html, while Preact and React pass 100%. Over all 24 runs of jods 4.6.0 it is 98.3%, and Svelte, Vue, Angular and Solid pass 100% ([least/](./least/RESULTS.md)). What jods misses is in "packing": nearly every app fails "typing goes on while another tab changes the list".
+**The other libraries gain, jods gains nothing, and now it passes the fewest hidden tests.** In the small round it has 98.0%, together with lit-html, while Preact and React pass 100%. Over all 24 runs of jods 4.6.0 it is 98.3%, and Svelte, Vue, Angular and Solid pass 100% ([least/](./least/RESULTS.md)). What jods misses is in "packing": nearly every app fails "typing goes on while another tab changes the list". For a third of these apps, that test is [faster than a person](#one-more-test-is-too-fast-and-was-not-corrected).
 
 Eight tests in "packing" and "orders" failed apps that were right. They came up when an app with Svelte, one with Vue and all four "packing" apps with Angular failed. So all 108 kept apps of these two tasks were scored again. The old numbers stay on this page, the new ones are next to them.
 
@@ -36,6 +36,16 @@ Now the first two wait until the page shows the change, and the other six hold b
 ¹ Not through the eight tests. One app with React passed "typing goes on while another tab changes the list" this time. That test depends on timing for this app, see below. The apps with jods failed it again.
 
 **No verdict changes.** In the small round jods was 2.0 points ahead of Preact and is now 2.0 points behind Preact and React. The rule says "stop" both times. 8 of the 108 apps have a new number, and no app fails a test that it passed before. Every app is in [rescored.json](./rescored.json), made with [rescore.mjs](./rescore.mjs). `summary.mjs` uses it with `--corrected`.
+
+### One more test is too fast, and was not corrected
+
+In all rounds, 21 of 26 "packing" apps with jods fail "typing goes on while another tab changes the list". The review of 2026-12-25 read the code of all 21:
+
+- **8 apps: a mistake.** A batch stays open while a name is typed, so changes from the other tab are not shown
+- **6 apps: a mistake.** The typed name is only in the field until it is left, so the next draw puts the old name back
+- **7 apps: the test.** `persist()` saves 100 ms after the last letter, and the test changes the other tab before that. No person is that fast, and `persist()` saves at once when its tab is hidden, which does not happen in the test
+
+One of the seven was tried with a wait of half a second, and passed. The others were only read. If all seven passed, jods would have 98.7% in the small round, ahead of lit-html, and 98.8% over the 24 runs, still behind the six others. `jods-both` would have 97.6%. `jods-npm` and `jods-page` would both have 98.7%, so the page would not help in the tests. The verdicts would be the same.
 
 ## Small round, 2026-12-24
 
