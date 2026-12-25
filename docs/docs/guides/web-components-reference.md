@@ -436,7 +436,7 @@ repaint even if a given `render()` does not read it.
 
 :::note ⚠️ Auto-tracking caveats
 
-- `json(store)` or `getState()` inside `render()` reads the whole store: every change of that store renders the element again, declared or not. Up to 4.8, only a declared store did that.
+- `json(store)` or `getState()` inside `render()` reads the whole store: every change of that store renders the element again, declared or not. Up to 4.8.0, only a declared store did that.
 - If `render()` throws before any store read, the element has not subscribed yet and will not recover automatically on later store writes until you call `update()` or an observed attribute changes.
 - A read-modify-write inside `render()` (such as `telemetry.renders += 1`) reads the key and subscribes the element to its own write, so keep writes in event handlers or local counters.
 - `update()` and observed attributes during the connect paint do not schedule another paint. A jods store write during the first connect paint also does not repaint (the display can stay behind that store). Prefer writing from event handlers. A custom store that notifies during `subscribe()` and is written during the first connect paint follows up so the display matches. A reconnect or later paint that writes a store it reads follows up once. The spin cap of 8 still stops a later `render()` that keeps calling `update()`.

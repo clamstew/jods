@@ -688,7 +688,7 @@ describe("JodsElement zero-config auto-track", () => {
     });
   });
 
-  // Until 4.8, the page did not follow these
+  // Up to 4.8.0, the page did not follow these
   describe.each<[string, (s: any) => unknown]>([
     ["json(store)", (s) => json(s)],
     ["getState()", (s) => s.getState()],
