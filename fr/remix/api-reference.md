@@ -135,7 +135,7 @@ export async function action({ request }) {
 }
 ```
 
-Un cookie contient une seule valeur : la clé que vous passez n'est pas utilisée. Un navigateur garde environ 4 ko.
+Chaque clé est enregistrée à part dans le cookie. Utilisez la même clé pour lire et pour écrire. Un cookie enregistré avant que les clés soient stockées se lit encore avec n'importe quelle clé. Un navigateur garde environ 4 ko.
 
 ## Autres fonctions
 

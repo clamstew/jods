@@ -152,7 +152,7 @@ local.cards.push("c1");
 patch(remote, diff(before, json(local))); // remote.cards es ["c1"]
 ```
 
-También acepta valores normales, `{ count: 2 }`. Se saltan las claves `__proto__`, `constructor` y `prototype`, y las claves `computed()`.
+También acepta valores normales, `{ count: 2 }`. Se saltan las claves `__proto__`, `constructor` y `prototype`, y las claves `computed()`. Una lista u otro valor que no sea un objeto plano se ignora, igual que `null`.
 
 ## Otros transportes {#transports}
 

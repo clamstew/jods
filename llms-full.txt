@@ -2574,7 +2574,7 @@ local.cards.push("c1");
 patch(remote, diff(before, json(local))); // remote.cards is ["c1"]
 ```
 
-It also takes plain values, `{ count: 2 }`. The keys `__proto__`, `constructor` and `prototype`, and `computed()` keys, are skipped.
+It also takes plain values, `{ count: 2 }`. The keys `__proto__`, `constructor` and `prototype`, and `computed()` keys, are skipped. A list or other value that is not a plain object is ignored, the same as `null`.
 
 ### Other transports {#transports}
 
@@ -4655,7 +4655,7 @@ export async function action({ request }) {
 }
 ```
 
-One cookie holds one value: the key you pass is not used. A browser keeps about 4 kB.
+Each key is stored separately in the cookie. Use the same key to read and to write. A cookie saved before keys were stored is still read for any key. A browser keeps about 4 kB.
 
 ### Other functions
 

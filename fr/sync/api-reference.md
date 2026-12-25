@@ -152,7 +152,7 @@ local.cards.push("c1");
 patch(remote, diff(before, json(local))); // remote.cards vaut ["c1"]
 ```
 
-Il accepte aussi des valeurs simples, `{ count: 2 }`. Les clés `__proto__`, `constructor` et `prototype`, ainsi que les clés `computed()`, sont ignorées.
+Il accepte aussi des valeurs simples, `{ count: 2 }`. Les clés `__proto__`, `constructor` et `prototype`, ainsi que les clés `computed()`, sont ignorées. Une liste ou une autre valeur qui n'est pas un objet simple est ignorée, comme `null`.
 
 ## Autres transports {#transports}
 

@@ -2574,7 +2574,7 @@ local.cards.push("c1");
 patch(remote, diff(before, json(local))); // remote.cards vaut ["c1"]
 ```
 
-Il accepte aussi des valeurs simples, `{ count: 2 }`. Les clés `__proto__`, `constructor` et `prototype`, ainsi que les clés `computed()`, sont ignorées.
+Il accepte aussi des valeurs simples, `{ count: 2 }`. Les clés `__proto__`, `constructor` et `prototype`, ainsi que les clés `computed()`, sont ignorées. Une liste ou une autre valeur qui n'est pas un objet simple est ignorée, comme `null`.
 
 ### Autres transports {#transports}
 
@@ -4655,7 +4655,7 @@ export async function action({ request }) {
 }
 ```
 
-Un cookie contient une seule valeur : la clé que vous passez n'est pas utilisée. Un navigateur garde environ 4 ko.
+Chaque clé est enregistrée à part dans le cookie. Utilisez la même clé pour lire et pour écrire. Un cookie enregistré avant que les clés soient stockées se lit encore avec n'importe quelle clé. Un navigateur garde environ 4 ko.
 
 ### Autres fonctions
 

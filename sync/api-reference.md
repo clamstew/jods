@@ -152,7 +152,7 @@ local.cards.push("c1");
 patch(remote, diff(before, json(local))); // remote.cards is ["c1"]
 ```
 
-It also takes plain values, `{ count: 2 }`. The keys `__proto__`, `constructor` and `prototype`, and `computed()` keys, are skipped.
+It also takes plain values, `{ count: 2 }`. The keys `__proto__`, `constructor` and `prototype`, and `computed()` keys, are skipped. A list or other value that is not a plain object is ignored, the same as `null`.
 
 ## Other transports {#transports}
 
