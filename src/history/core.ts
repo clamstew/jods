@@ -359,7 +359,7 @@ export class History<T extends StoreState> implements IHistory<T> {
 
   private cancelPendingCapture(): void {
     this.throttlePending = false;
-    clearTimeout(this.throttleTimer!);
+    if (this.throttleTimer) clearTimeout(this.throttleTimer);
     this.throttleTimer = null;
   }
 
