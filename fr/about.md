@@ -14,7 +14,7 @@ Les navigateurs ont déjà des composants, des événements et des formulaires. 
 
 - **Peu à apprendre.** L'état est un objet, et un composant est une classe avec une méthode, `render()`.
 - **Moins de code.** Les trois composants de [notre comparaison](https://jods.run/fr/guides/web-components.md#by-hand) ont demandé moins de la moitié du code des trois mêmes écrits à la main. Les versions écrites à la main étaient plus légères à télécharger, et le plus souvent plus rapides.
-- **Pour les agents de code aussi.** Il y a un [`llms.txt`](https://jods.run/llms.txt) à leur faire lire. Dans [notre premier test](https://github.com/clamstew/jods/blob/main/bench/agents/RESULTS.md), les agents ont réussi 98 % des tests cachés avec jods et avec lit-html, et tous avec React et Preact. Les applications avec jods avaient un quart de lignes en moins que celles avec React, mais il a fallu plus de tokens pour les écrire.
+- **Pour les agents de code aussi.** Il y a un [`llms.txt`](https://jods.run/llms.txt) à leur faire lire. Dans [notre premier test](https://github.com/clamstew/jods/blob/main/bench/agents/RESULTS.md), les agents ont réussi 98 % des tests cachés avec jods et avec lit-html, et tous avec React et Preact. Les applications avec jods avaient un quart de lignes en moins que celles avec React, mais il a fallu plus de tokens pour les écrire. Face à Svelte et Vue, l'avance en nombre de lignes venait d'[une seule application sur trois](https://github.com/clamstew/jods/blob/main/bench/agents/least/RESULTS.md).
 
 ## Ce qui passe en premier
 
