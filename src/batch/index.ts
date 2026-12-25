@@ -1,4 +1,6 @@
 /**
+ * Coding agents: `AGENTS.d.ts` in this package has the main entries on one page, with examples.
+ *
  * Optional batch helpers (`jods/batch`).
  *
  * Import from `jods/batch` so apps that never batch pay 0 bytes on the main

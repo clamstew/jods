@@ -1,4 +1,6 @@
 /**
+ * Coding agents: `AGENTS.d.ts` in this package has the main entries on one page, with examples.
+ *
  * Shared persist helpers for `jods/persist/local`, `jods/persist/session`,
  * and `jods/persist/indexeddb`. Serializes with `JSON.stringify(store)` so
  * `computed()` getters drop out without importing `json()`.
@@ -6,11 +8,16 @@
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 export interface WebPersistOptions<T = any> {
+  /** Default: "jods" */
   key?: string;
+  /** Wait before a save, 100 by default. A page that closes saves at once. */
   debounceMs?: number;
+  /** Save only these top-level keys. */
   include?: string[];
+  /** Do not save these top-level keys. */
   exclude?: string[];
   version?: string | number;
+  /** Gets what another version saved. Without it, that is not loaded. */
   migrate?: (stored: any) => any;
 }
 
