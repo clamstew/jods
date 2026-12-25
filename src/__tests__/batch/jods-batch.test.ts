@@ -182,4 +182,17 @@ describe("jods/batch", () => {
       /batch expects a jods store root/
     );
   });
+
+  it("commitBatch() inside of batch() ends that batch, and subscribers still hear of the write", () => {
+    const s = store({ n: 0 });
+    const seen: number[] = [];
+    s.subscribe(() => void seen.push(s.n));
+    beginBatch(s);
+    batch(s, () => {
+      s.n = 1;
+      commitBatch();
+    });
+    expect(isBatchActive()).toBe(false);
+    expect(seen).toEqual([0, 1]);
+  });
 });

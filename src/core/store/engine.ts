@@ -5,7 +5,7 @@ import { COMPUTED_SYMBOL, type ComputedValue } from "../computed-value";
 import type { ComputeFunction } from "../../types";
 
 /** [source, key, value], one after the other in one flat list. */
-type Log = any[] & { all?: 1; k?: Source }; // all: it took the whole state. k: whose list of keys was read last
+type Log = any[] & { all?: 1; k?: Source; o?: Set<Watcher> }; // all: it took the whole state. k: whose list of keys was read last. o: runs of computed values that it read before they were done
 
 /** Someone who reads: a subscriber, an element, a row of a list, or a computed value while it runs. */
 export interface Watcher {
@@ -567,12 +567,27 @@ export function createStore(initial: any): any {
 export function computed<T, S = any>(fn: ComputeFunction<T>): ComputedValue<T, S> {
   const c: any = function (this: any, inst?: S) {
     const me = this !== undefined && this !== globalThis ? this : inst || c.me;
-    if (c.on) return c.r; // on: it is running, and reads itself
+    const l: Log | undefined = G.cur?.l;
+    const unfinished = (runs: Iterable<Watcher>) => {
+      for (const w of runs) (l!.o ||= new Set()).add(w);
+    };
+    if (c.on) {
+      // It is running and reads itself, maybe through others: json() inside of a computed value asks all of them.
+      if (l) {
+        l.push(c, 0, c.r);
+        unfinished([c.on]);
+      }
+      return c.r;
+    }
     c.me = me;
     try {
       return c.u();
     } finally {
-      G.cur?.l.push(c, 0, is());
+      // Not done: who reads it listens to what it read, so that no two listen to each other.
+      if (l && c.x) {
+        for (const x of c.l) l.push(x);
+        unfinished(c.x);
+      } else if (l) l.push(c, 0, is());
     }
   };
   c.fn = fn;
@@ -581,27 +596,49 @@ export function computed<T, S = any>(fn: ComputeFunction<T>): ComputedValue<T, S
   c.by = c;
   // h: new each time it ran. It can give the same list, with something else in it.
   const is = () => (typeof c.r === "object" && c.r && !c.e ? c.h : c.r);
-  c.v = () => (c.u(), is());
+  c.v = () => (c.on ? {} : (c.u(), is()));
   c.u = () => {
-    if (c.by !== c.me || (c.q !== G.gen && !(c.w.size && c.z <= c.q && !dirty.size) && changed(c))) {
-      const old = c.l, was = c.r, other = c.by !== c.me;
-      c.by = c.me;
-      c.on = 1;
-      c.e = 0;
-      // e: it threw, and c.r is the error. Who reads it gets the same error until something changes.
-      const w = { l: [] as Log } as Watcher;
+    const other = c.by !== c.me;
+    // When someone listens, it heard of every write.
+    if (other || c.x || (c.q !== G.gen && !(c.w.size && c.z <= c.q && !dirty.size))) {
+      const w = (c.on = { l: [], b: 1 } as unknown as Watcher), old = c.l, was = c.r;
       try {
-        c.r = watch(w, () => fn.call(c.me));
-      } catch (e) {
-        c.r = e;
-        c.e = 1;
-        again(old, w.l); // it did not get to all it reads
+        // x: it read these runs before they were done, so it counts only while they run.
+        if (other || (c.x ? c.q !== G.gen || ![...c.x].some((run: Watcher) => run.b) : changed(c))) {
+          c.by = c.me;
+          // e: it threw, and c.r is the error. Who reads it gets the same error until something changes.
+          c.e = 0;
+          try {
+            c.r = watch(w, () => fn.call(c.me));
+          } catch (e) {
+            c.r = e;
+            c.e = 1;
+            again(old, w.l); // it did not get to all it reads
+          }
+          if (!other || was !== c.r) c.h = {};
+          c.l = w.l;
+          c.x = w.l.o;
+          if (c.x) {
+            // Without itself, and each only once: many that read each other would double it each time.
+            const seen = new Map<Source, Set<any>>();
+            let keep: boolean;
+            c.l = w.l.filter((from, i, l) => {
+              if (i % 3) return keep;
+              if (!seen.has(from)) seen.set(from, new Set());
+              const keys = seen.get(from)!;
+              keep = from !== c && !keys.has(l[i + 1]);
+              keys.add(l[i + 1]);
+              return keep;
+            });
+            c.x.delete(w);
+            if (!c.x.size) c.x = 0;
+          }
+          c.g = w.g;
+          if (c.w.size) relink(c, old);
+        }
+      } finally {
+        c.on = w.b = 0;
       }
-      if (!other || was !== c.r) c.h = {};
-      c.l = w.l;
-      c.g = w.g;
-      if (c.w.size) relink(c, old);
-      c.on = 0;
     }
     c.q = G.gen;
     if (c.e) throw c.r;

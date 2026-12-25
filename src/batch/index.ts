@@ -77,6 +77,7 @@ export function batch<T extends object, R>(store: Store<T>, fn: () => R): R {
   } finally {
     const i = batches.lastIndexOf(s);
     if (i >= 0) batches.splice(i, 1);
-    if (!inside) deliver(s); // also when `fn` left a beginBatch() open
+    // Also when `fn` left a beginBatch() open, or ended the one around it with commitBatch().
+    if (!inside || !batches.includes(s)) deliver(s);
   }
 }
