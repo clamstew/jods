@@ -252,6 +252,7 @@ function runMultiStoreScenario(name, ops) {
       // Runs batch(op.store, () => { beginBatch(op.inner); inner.v = op.val; throw err; })
       // and records each atomic transition matching MultiStoreBatch.tla:
       // StartBatch(outer), StartBatch(inner), WriteStore(inner, val), ThrowOuterBatch(outer).
+      const savedLen = stack.length;
       try {
         batch(stores[op.store], () => {
           stack.push(op.store);
@@ -264,13 +265,10 @@ function runMultiStoreScenario(name, ops) {
           throw new Error("boom");
         });
       } catch {
-        // batch(outer) only removed outer from G.batches; inner stays leaked on G.batches
-        const idx = stack.lastIndexOf(op.store);
-        if (idx >= 0) stack.splice(idx, 1);
+        // PR #559 (jods@5.0.2): throwing batch(outer) unwinds every frame opened at or above savedLen
+        stack.length = savedLen;
       }
-      // Clean up leaked inner batch after recording the post-throw observation
       trace.push(snap());
-      // Remaining cleanup happens after scenario completes
       continue;
     }
     trace.push(snap());
@@ -423,7 +421,7 @@ const multiStoreScenarios = [
     { type: "write", store: "B", val: 1 },
     { type: "endBatch" },
   ]],
-  ["M5: throwing batch(A) after beginBatch(B) leaks B on G.batches (FV-500-1 open in jods@5.0.0)", [
+  ["M5: throwing batch(A) after beginBatch(B) unwinds B from G.batches (FV-500-1 fixed in jods@5.0.2)", [
     { type: "throwOuterBatch", store: "A", inner: "B", val: 1 },
   ]],
 ];
@@ -561,7 +559,7 @@ writeFileSync(
   resultsFile("trace-validation.json"),
   JSON.stringify(
     {
-      commit: "7c170c466472da1be4d6cf8150eff4f88c756f2a",
+      commit: "8482c1d9d51a5951c9b2a6121a738b428705261f",
       totalTraces: allResults.length,
       admitted,
       diverged,

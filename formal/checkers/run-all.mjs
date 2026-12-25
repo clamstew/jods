@@ -1,10 +1,10 @@
-// Master runner: pins commit SHA + spec SHA-256 hashes, runs TLC on all 8 models (TLC mode main = main @ 7c170c466 jods@5.0.1 behaviour; historical modes main_9ebb8751, main_97921d84, main_fc01b76f, main_f4c60f9, main_40597ec, main_e857da1, and fixed modes)
+// Master runner: pins commit SHA + spec SHA-256 hashes, runs TLC on all 8 models (TLC mode main = main @ 8482c1d9d jods@5.0.2 behaviour; historical modes main_7c170c46, main_9ebb8751, main_97921d84, main_fc01b76f, main_f4c60f9, main_40597ec, main_e857da1, and fixed modes)
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-const COMMIT = "7c170c466472da1be4d6cf8150eff4f88c756f2a";
+const COMMIT = "8482c1d9d51a5951c9b2a6121a738b428705261f";
 import { FORMAL_ROOT as ROOT, TLA_DIR, resolveTla2toolsJar, resolveJava, resultsFile } from "./paths.mjs";
 const JAR = resolveTla2toolsJar();
 const JAVA = resolveJava();
@@ -244,6 +244,11 @@ const checks = [
   ["MultiStoreBatch", "fixed", multiBaseFor("fixed"), "INVARIANT", "NoStuckQuietFlag"],
   ["MultiStoreBatch", "fixed", multiBaseFor("fixed"), "INVARIANT", "AllStoresNotifiedWhenIdle"],
   ["MultiStoreBatch", "fixed", multiBaseFor("fixed"), "INVARIANT", "NoLeakedCrossStoreBatch"],
+  // Historical main @ 7c170c466 (jods@5.0.1, before PR #559 FV-500-1 fix)
+  ["MultiStoreBatch", "main_7c170c46", multiBaseFor("main_7c170c46"), "INVARIANT", "TypeOK"],
+  ["MultiStoreBatch", "main_7c170c46", multiBaseFor("main_7c170c46"), "INVARIANT", "NoStuckQuietFlag"],
+  ["MultiStoreBatch", "main_7c170c46", multiBaseFor("main_7c170c46"), "INVARIANT", "AllStoresNotifiedWhenIdle"],
+  ["MultiStoreBatch", "main_7c170c46", multiBaseFor("main_7c170c46"), "INVARIANT", "NoLeakedCrossStoreBatch"],
   ["NestedAndNotify", "main", nestedCfg("main"), "INVARIANT", "TypeOK"],
   ["NestedAndNotify", "main", nestedCfg("main"), "INVARIANT", "WholeStoreNotifiedOnNestedWrite"],
   ["NestedAndNotify", "main", nestedCfg("main"), "INVARIANT", "BatchCoalescesToSingleNotify"],

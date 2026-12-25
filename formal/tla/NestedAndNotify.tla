@@ -13,22 +13,22 @@
  *   - PBT-2 / #84 / #105 (fixed in PR #97/#107; stays fixed in 5.0.0):
  *     first proxy write notifies key-tracking subscriber twice.
  *
- * Status at main @ 7c170c466472da1be4d6cf8150eff4f88c756f2a (jods@5.0.1): all four stay fixed under the
+ * Status at main @ 8482c1d9d51a5951c9b2a6121a738b428705261f (jods@5.0.2): all four stay fixed under the
  * read-log engine (G.gen increments on every wake(), news() deduplicates watchers
  * in a Set, and empty batches no longer notify; store.setState() was removed in
  * 5.0.0 and replaced by Object.assign(store, part) via assign()).
  *
- * Maps to (clamstew/jods @ 7c170c466, jods@5.0.1):
+ * Maps to (clamstew/jods @ 8482c1d9d, jods@5.0.2):
  *   - src/core/store/engine.ts (G.gen 90-100, wake 228-266, news 267-293,
  *       tell 300-322, deliver 332-341, Slot 353-416, Node nested proxy traps
  *       438-538, whole 542-551, assign 603-614)
- *   - src/batch/index.ts (batch 31-46)
+ *   - src/batch/index.ts (batch 31-48)
  *)
 EXTENDS Integers, FiniteSets
 
 CONSTANTS
     Vals,       \* e.g. {0, 1, 2}
-    Mode,       \* "pre_77", "pre_79", "main_e857da1", "main" (= main @ 7c170c466), "fixed"
+    Mode,       \* "pre_77", "pre_79", "main_e857da1", "main" (= main @ 8482c1d9d), "fixed"
     MaxSteps    \* e.g. 5
 
 VARIABLES

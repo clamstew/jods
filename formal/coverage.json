@@ -1,25 +1,25 @@
 {
-  "commit": "7c170c466472da1be4d6cf8150eff4f88c756f2a",
+  "commit": "8482c1d9d51a5951c9b2a6121a738b428705261f",
   "inventorySource": "Independent coverage inventory of clamstew/jods @ f4c60f9 (124 items; 80 in src/core)",
   "specHashes": {
-    "tla/StoreCore.tla": "bb1fe6b713cf5c48d7b6901e9fcf8898be3a8d22b52d1f3b0c2840f7c7375086",
+    "tla/StoreCore.tla": "c2c8fa4482f2b13c229355e910f54108f7e1f8e4d78fc6b26a6feef6d6fa1efd",
     "tla/StoreCore.cfg": "b2d9eaa71bceb3f29d6d2c5b8aa618832b120f4f835d94af479029e98ecf64ae",
-    "tla/ComputedCore.tla": "60793f7c746fe1c26cc235398731606a8393f834d6c5df81e9f510c4de00b56e",
+    "tla/ComputedCore.tla": "bdaa9fc59c42348b971b37f5111cccb2f19cf16c53159970dc35ec081718a35e",
     "tla/ComputedCore.cfg": "c88502604682bbd06abfb5bf9a65b92795052c5a69506d32d67805ec6755de55",
-    "tla/MultiStoreBatch.tla": "489a048a2848a5eee47721ccf766f4b7c638ce15b2a26d6aa1580492411836a7",
+    "tla/MultiStoreBatch.tla": "64f18a5de209409d953d175f8af8a82cbd474220a501f275e6887799efe189c3",
     "tla/MultiStoreBatch.cfg": "6df4cdfba4b6b31d1fae429e8fdb62fb1f31da0358a9e944d4a6345403f0a7e2",
-    "tla/NestedAndNotify.tla": "d80420e305dbcdf17e36889580eb2ad90a7d5dd3ce1bb9c7c099df8b37b9be5c",
+    "tla/NestedAndNotify.tla": "8666b135a3351436ba7e39fc3edbaa81a27199d09aabd4ed15359e9d100cae0c",
     "tla/NestedAndNotify.cfg": "5494416e7602eaf08655bde43864bf2efa2a47956dbbd0f03474bfb1e0956990",
-    "tla/DynamicDeps.tla": "840090a29b6b56fbcb94463be4eb3eb9b8919d0aa33a953f45d663d52314ce66",
+    "tla/DynamicDeps.tla": "58b597535e969a23f87e36763249a3a95350386749224caf02670c81c07a38ec",
     "tla/DynamicDeps.cfg": "43758d4f03713425f32a475595d0605253a822a1e5be603abed50209221dbb3c",
-    "tla/ComputedEdgeCases.tla": "f758fe801c95cc028f195ad16453cd59fa011f6dfaab617296fac63d4d40cac5",
+    "tla/ComputedEdgeCases.tla": "df1bc9c5a745616325d80f20408eb49ba6f6010ed81e4fdab70cab285df5addb",
     "tla/ComputedEdgeCases.cfg": "ea2435899a5870e6311d2f3ea55a5e271d7c64891279d21b654e6e8198bde5d1",
-    "tla/ElementBinding.tla": "97dec50b30294f58ecb59986bf831e34b565d250b6b633152f60e834a2853e32",
+    "tla/ElementBinding.tla": "830d38675d76ffb04f700a2e6438fb648b61c5f85cca586a8ad5ab7a9cfc7254",
     "tla/ElementBinding.cfg": "ea2435899a5870e6311d2f3ea55a5e271d7c64891279d21b654e6e8198bde5d1",
     "tla/StoreCoreTrace.tla": "858b9e9559da9c544a856eb6d3bf288cabb08c0c56fd28d0772154535c79fcfe",
     "tla/ComputedCoreTrace.tla": "2cd0f491f81c8ee0dea83ac717f93e1fc5d3878692af41c7d10c6daba775cf7e",
     "tla/MultiStoreBatchTrace.tla": "ae041b7c633859f42ca9138ce33d2f50626cc1db2fdcea54c974baf064b8d3af",
-    "tla/HistoryCore.tla": "df1ac5e2606f2d417c8a7e27ce78fc371091eef1c03f3cd0d4ec71ed3eba434f",
+    "tla/HistoryCore.tla": "efbba3b68a1cfd4177fa2497576cb0ed3bb9984c80df1556d2133a408010c442",
     "tla/HistoryCore.cfg": "51e4b37d6f96679758b5cbcddae5b011140a5a4d8c38fe8873e634756a961e0a",
     "tla/HistoryCoreTrace.tla": "1488bc8e253e18101b4255bbff0969566a1da67fd9409a58dec395b5cbab33ba"
   },
@@ -1824,14 +1824,14 @@
     {
       "model": "StoreCore.tla",
       "permutation": "BeginBatch -> EndBatchNormal (0 writes)",
-      "source": "src/batch/index.ts:8-46 (flushOuterBatchNotifications)",
+      "source": "src/batch/index.ts:8-48 (flushOuterBatchNotifications)",
       "property": "NoSpuriousEmptyBatchNotify (FAIL on main_e857da1 and main)",
       "bugRef": "ISSUE-105-BATCH-OVERNOTIFY / CE-6"
     },
     {
       "model": "StoreCore.tla",
       "permutation": "BeginBatch -> ProxyWriteInsideBatch -> EndBatchThrows",
-      "source": "src/batch/index.ts:8-46 (error path flushes pre-throw writes)",
+      "source": "src/batch/index.ts:8-48 (error path flushes pre-throw writes)",
       "property": "NoNotifyOnThrowingBatch (FAIL - design question per docs/docs/batch.md)",
       "bugRef": "FV-CE-7"
     },
@@ -1859,28 +1859,28 @@
     {
       "model": "ComputedCore.tla",
       "permutation": "ReadC2 -> BeginBatch -> WriteX -> CommitBatch -> ReadC2",
-      "source": "src/batch/index.ts:8-46, src/core/computed-value.ts:1-33",
+      "source": "src/batch/index.ts:8-48, src/core/computed-value.ts:1-33",
       "property": "C2FreshOutsideBatch (FAIL on main_e857da1; PASS on main)",
       "bugRef": "ISSUE-120-1 / CE-3"
     },
     {
       "model": "MultiStoreBatch.tla",
       "permutation": "StartBatch(A) -> StartBatch(B) -> EndBatch(B) -> EndBatch(A) -> WriteStore(B)",
-      "source": "src/core/store/engine.ts:324-351, src/batch/index.ts:8-46 (global batchStack, STORE_QUIET stuck true)",
+      "source": "src/core/store/engine.ts:324-351, src/batch/index.ts:8-48 (global batchStack, STORE_QUIET stuck true)",
       "property": "NoStuckQuietFlag (FAIL on main_e857da1 and main; CE-1 partly fixed)",
       "bugRef": "FV-CE-1"
     },
     {
       "model": "MultiStoreBatch.tla",
       "permutation": "StartBatch(A) -> WriteStore(B) -> EndBatch(A)",
-      "source": "src/core/store/engine.ts:324-351, 27-29, src/batch/index.ts:8-46 (global isBatchActive); subscription.ts:393-406 (queueStoreTrackersForKey)",
+      "source": "src/core/store/engine.ts:324-351, 27-29, src/batch/index.ts:8-48 (global isBatchActive); subscription.ts:393-406 (queueStoreTrackersForKey)",
       "property": "AllStoresNotifiedWhenIdle (FAIL on main_e857da1 for CE-2; FAIL on main because of remaining CE-1, not CE-2)",
       "bugRef": "FV-CE-2"
     },
     {
       "model": "NestedAndNotify.tla",
       "permutation": "BeginBatch -> ProxyWriteCount(1) -> ProxyWriteCount(2) -> CommitBatch",
-      "source": "src/batch/index.ts:8-46, src/core/store/engine.ts:105-266",
+      "source": "src/batch/index.ts:8-48, src/core/store/engine.ts:105-266",
       "property": "BatchCoalescesToSingleNotify (FAIL on pre_77; PASS on main_e857da1 & fixed)",
       "bugRef": "ISSUE-70"
     },
@@ -1962,7 +1962,7 @@
       "bugRef": "FV-CE-14"
     }
   ],
-  "previousCommit": "9ebb87513679ca3db7c1401221b523697d392171",
+  "previousCommit": "7c170c466472da1be4d6cf8150eff4f88c756f2a",
   "historyItems": [
     {
       "id": "HIST-081",
@@ -2296,8 +2296,8 @@
       "source": "src/element/index.ts:338-500 (connectedCallback 338-410, _paint 426-500, _q 254-261, static define 203-253, static hydrate + DSD warning 281-284/295-302/338-350/352-365/379, Node/Node[] mount 378-396, auto-tracking fallback 403-416); src/core/store/engine.ts:105-127, 43-65; src/core/store/engine.ts:571-601"
     }
   ],
-  "lineRefCommit": "7c170c466472da1be4d6cf8150eff4f88c756f2a",
-  "tlcModeMain": "main @ 7c170c466 (jods@5.0.1 read-log engine: CE-6 fixed, HIST-3/4/5/7/9 fixed, HIST-2/6 open, FV-500-1 open)",
+  "lineRefCommit": "8482c1d9d51a5951c9b2a6121a738b428705261f",
+  "tlcModeMain": "main @ 8482c1d9d (jods@5.0.2 read-log engine: CE-6 fixed, FV-500-1 fixed in PR #559, HIST-3/4/5/7/9 fixed, HIST-2/6 open)",
   "specKinds": {
     "regressionSketches": "ElementBinding.tla, ComputedEdgeCases.tla, and the mode-toggled parts of DynamicDeps.tla are regression sketches (mode-toggled abstractions, not mechanistic models of src/); they will be deepened into mechanistic models in follow-up PRs."
   },
@@ -2395,6 +2395,53 @@
       "passed": 26,
       "total": 29,
       "failed": 3
+    }
+  },
+  "updatesAt8482c1d9d": {
+    "version": "5.0.2",
+    "releasePr": 560,
+    "batchFixPr": 559,
+    "batchFixCommit": "90da6a290a0f982491b332cc546326b17253684b",
+    "reviewFixesPr": 558,
+    "reviewFixesCommit": "16905255c",
+    "persistPerfPr": 564,
+    "persistPerfCommit": "4f47328c1",
+    "bugsFixedIn502": [
+      "FV-500-1"
+    ],
+    "bugsOpenIn502": [
+      "HIST-2",
+      "HIST-6"
+    ],
+    "tlcChecks": {
+      "total": 168,
+      "passed": 116,
+      "failed": 52
+    },
+    "traceValidation": {
+      "admitted": 37,
+      "total": 37,
+      "transitions": 162,
+      "diverged": 0
+    },
+    "propertyTests": {
+      "passed": 27,
+      "total": 29,
+      "failed": 2
+    },
+    "reproBugs": {
+      "reproduced": 1,
+      "total": 20,
+      "notes": "Only CE-7 (documented behavior) reproduces; FV-500-1 is now NOT_REPRO (fixed in PR #559)"
+    },
+    "reproHistory": {
+      "reproduced": 2,
+      "total": 13,
+      "controls": 2,
+      "open": [
+        "HIST-2",
+        "HIST-6"
+      ]
     }
   }
 }

@@ -4,23 +4,29 @@
  * global G.batches stack and per-store batch deferral.
  *
  * Baseline e857da1: clamstew/jods main commit e857da1c60b65a0c162b9392ff926ccb59dcca8e.
- * Current main:    clamstew/jods main commit 7c170c466472da1be4d6cf8150eff4f88c756f2a (jods@5.0.1).
+ * Current main:    clamstew/jods main commit 8482c1d9d51a5951c9b2a6121a738b428705261f (jods@5.0.2).
  *
- * Mode = "main" (main @ 7c170c466, jods@5.0.1):
+ * Mode = "main" (main @ 8482c1d9d, jods@5.0.2):
  *   - Batching is scoped per store via G.batches (src/core/store/engine.ts:90-100,
- *     257-265, 324-351) and src/batch/index.ts:8-46.
+ *     257-265, 324-351) and src/batch/index.ts:8-48.
  *   - CE-1 stays FIXED: nested batch(B, ...) inside batch(A, ...) flushes B and
  *     restores B when B's batch exits; later ordinary writes on B notify normally.
  *     Both NoStuckQuietFlag and AllStoresNotifiedWhenIdle hold on normal exit.
  *   - CE-2 stays FIXED: writes to B inside batch(A, ...) notify B immediately.
- *   - FV-500-1 (OPEN in jods@5.0.0): when batch(A, fn) throws after fn called
- *     beginBatch(B) on another store B, src/batch/index.ts:38-45 only splices
- *     entries matching A (batches[i] === s) and leaves B permanently leaked on
- *     G.batches. Subsequent ordinary writes on B are silently deferred forever.
- *     Modeled by ThrowOuterBatch(s); violates NoLeakedCrossStoreBatch.
- * Mode = "fixed": proposed fix for FV-500-1 where batch(A, fn)'s catch/finally
- *   unwinds all frames opened at or above 'at' on G.batches, flushing and
- *   restoring every unwound store. NoLeakedCrossStoreBatch holds.
+ *   - FV-500-1 is now FIXED (PR #559, 90da6a290): when batch(A, fn) throws after
+ *     fn called beginBatch(B) on another store B, src/batch/index.ts:39-40
+ *     ("if (failed) while (batches.length > at) close();") unwinds every batch
+ *     frame opened at or above 'at', flushing and restoring every unwound store.
+ *     NoLeakedCrossStoreBatch holds on main.
+ *     Model boundary: ThrowOuterBatch assumes subscriber callbacks triggered by
+ *     close() during unwind do not themselves throw (if an inner store's
+ *     subscriber throws during unwind, JS stops unwinding at that frame).
+ * Mode = "fixed": identical to Mode = "main" at jods@5.0.2 (kept for audit
+ *   continuity with the pre-#559 proposed fix).
+ * Mode = "main_7c170c46": historical main @ 7c170c466 (jods@5.0.1, before PR #559
+ *   90da6a290): batch(A, fn)'s catch/finally only spliced entries matching A
+ *   (batches[i] === s) and left B permanently leaked on G.batches (FV-500-1).
+ *   Modeled by ThrowOuterBatch(s); violates NoLeakedCrossStoreBatch.
  * Mode = "main_97921d84": historical main @ 97921d84 (jods@3.4.0, before e3965a5f):
  *   per-store write deferral, but inner batch(B, ...) inside batch(A, ...) left
  *   B's STORE_QUIET stuck true (CE-1 partial fix). Kept for comparison.
@@ -30,9 +36,9 @@
  *   dropped (CE-2) and a nested B.batch() neither delivered its write nor left B
  *   writable afterwards (CE-1).
  *
- * Maps to (clamstew/jods @ 7c170c466, jods@5.0.1):
+ * Maps to (clamstew/jods @ 8482c1d9d, jods@5.0.2):
  *   - src/batch/index.ts (begin 8-13, beginBatch 15-17, commitBatch 20-22,
- *       isBatchActive 24-26, batch 31-46)
+ *       isBatchActive 24-26, batch 31-48, throw-unwind 39-40)
  *   - src/core/store/engine.ts (G.batches/dirty 90-100, wake 228-266,
  *       isOpen/open/later/deliver/close 324-351)
  *)
@@ -43,10 +49,10 @@ CONSTANTS
     Vals,
     MaxStackDepth,
     MaxOps,
-    Mode        \* "main" (= main @ 7c170c466), "fixed", "main_97921d84", "main_40597ec", or "main_e857da1"
+    Mode        \* "main" (= main @ 8482c1d9d), "fixed", "main_7c170c46", "main_97921d84", "main_40597ec", or "main_e857da1"
 
-MainF4 == Mode \in {"main", "fixed", "main_97921d84", "main_40597ec"}
-PerStoreScoped == Mode \in {"main", "fixed"}
+MainF4 == Mode \in {"main", "fixed", "main_7c170c46", "main_97921d84", "main_40597ec"}
+PerStoreScoped == Mode \in {"main", "fixed", "main_7c170c46"}
 
 VARIABLES
     val,
@@ -88,7 +94,7 @@ StartBatch(s) ==
     /\ UNCHANGED <<val, lastSeen, touched, leaked>>
 
 Deferred(s) ==
-    IF Mode \in {"main", "fixed", "main_97921d84"} THEN IsBatching(s) ELSE Len(batchStack) > 0
+    IF Mode \in {"main", "fixed", "main_7c170c46", "main_97921d84"} THEN IsBatching(s) ELSE Len(batchStack) > 0
 
 WriteStore(s, v) ==
     /\ ops < MaxOps
@@ -142,10 +148,11 @@ EndBatch ==
        /\ UNCHANGED <<val, prevQuiet>>
 
 \* FV-500-1: batch(s, fn) at stack position i throws while fn left beginBatch(t)
-\* open on another store t # s (src/batch/index.ts:34-45).
-\* In Mode = "main" (jods@5.0.0), catch/finally only splices entries matching s,
-\* leaving t permanently leaked on G.batches.
-\* In Mode = "fixed", catch/finally unwinds every frame opened at or above i.
+\* open on another store t # s (src/batch/index.ts:31-48).
+\* In Mode = "main_7c170c46" (jods@5.0.0 / 5.0.1, before PR #559), catch/finally
+\* only spliced entries matching s, leaving t permanently leaked on G.batches.
+\* In Mode = "main" (jods@5.0.2, PR #559 90da6a290) and Mode = "fixed", finally
+\* unwinds every frame opened at or above i via while (batches.length > at) close().
 ThrowOuterBatch(s) ==
     /\ PerStoreScoped
     /\ ops < MaxOps
@@ -157,7 +164,7 @@ ThrowOuterBatch(s) ==
                   prefix == SubSeq(batchStack, 1, i - 1)
                   suffixNoS == SelectSeq(SubSeq(batchStack, i + 1, Len(batchStack)), LAMBDA x : x # s)
               IN
-              IF Mode = "main" THEN
+              IF Mode = "main_7c170c46" THEN
                   LET newStack == prefix \o suffixNoS
                       sStillOnStack == \E k \in 1..Len(newStack) : newStack[k] = s
                   IN
@@ -171,7 +178,7 @@ ThrowOuterBatch(s) ==
                   /\ deferralDepth' = IF Len(newStack) = 0 THEN 0 ELSE deferralDepth
                   /\ leaked' = leaked \cup otherAbove
               ELSE
-                  \* Fixed: unwind all frames opened at or above i.
+                  \* Fixed on main @ 8482c1d9d (jods@5.0.2, PR #559): unwind all frames opened at or above i.
                   LET unwound == above \cup {s}
                       stillOnPrefix(t) == \E k \in 1..Len(prefix) : prefix[k] = t
                       closed == { t \in unwound : ~stillOnPrefix(t) }

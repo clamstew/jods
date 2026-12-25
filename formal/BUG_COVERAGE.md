@@ -1,14 +1,25 @@
 # Jods Past Bugs & Formal Verification Coverage
 
 - **Repository:** `clamstew/jods`
-- **Pinned Commit:** `7c170c466472da1be4d6cf8150eff4f88c756f2a` (`7c170c466`, `jods@5.0.1`, Release PR #554 on 2026-12-25 following PR #530 `4978e8dec` and PR #552 `d6d2e5bd8`; previous pin `9ebb87513` / `jods@4.10.0`); previous baselines `9ebb87513`, `6cd65753a`, `97921d84`, `cdc267c0`, `81a06e9c`, `2f11d16d`, `fc01b76f`, `a8e0affb`, `7ba791bd`, `25abae0f`, `35876335`, `a2af28f`, `40597ec`, `f4c60f9` and `e857da1c60b65a0c162b9392ff926ccb59dcca8e`
-- **Source line numbers:** historical entries labelled `e857da1` cite `e857da1` lines. Live 5.0.0 findings (`FV-500-1`, `FV-500-PEEK`, `HIST-*`, `CE-6`, `ElementBinding`) cite `7c170c466` (`jods@5.0.1`) paths in `src/core/store/engine.ts`, `src/batch/index.ts`, `src/history/core.ts`, and `src/element/index.ts`.
+- **Pinned Commit:** `8482c1d9d51a5951c9b2a6121a738b428705261f` (`8482c1d9d`, `jods@5.0.2`, Release PR #560 on 2026-12-25 following PR #559 `90da6a290` FV-500-1 fix, PR #558 `16905255c` 5.0.0 review fixes, and PR #564 `4f47328c1` persist/local perf fix; previous pin `7c170c466` / `jods@5.0.1`); previous baselines `7c170c466`, `9ebb87513`, `6cd65753a`, `97921d84`, `cdc267c0`, `81a06e9c`, `2f11d16d`, `fc01b76f`, `a8e0affb`, `7ba791bd`, `25abae0f`, `35876335`, `a2af28f`, `40597ec`, `f4c60f9` and `e857da1c60b65a0c162b9392ff926ccb59dcca8e`
+- **Source line numbers:** historical entries labelled `e857da1` cite `e857da1` lines. Live 5.0.x findings (`FV-500-1`, `FV-500-PEEK`, `HIST-*`, `CE-6`, `ElementBinding`) cite `8482c1d9d` (`jods@5.0.2`) paths in `src/core/store/engine.ts`, `src/batch/index.ts`, `src/history/core.ts`, and `src/element/index.ts`.
 - **Total tracked bugs & findings:** 37
   - **Covered by TLA+ models:** 21
   - **Partly covered:** 5
   - **Uncovered (modelable runtime bugs):** 2
   - **Outside formal modeling (packaging, types, build, docs, dev warnings):** 9
 
+
+## Status on main @ 8482c1d9d51a5951c9b2a6121a738b428705261f (`jods@5.0.2`)
+
+- **Core bug reproductions (`repro-bugs.mjs`):** **1/20 reproduce** (down from 2/20 at `7c170c466`): only `CE-7` (documented behavior, not a bug).
+  - **FIXED in `5.0.2` (PR #559 `90da6a290`):** `FV-500-1` (`src/batch/index.ts:31-48`, specifically lines `39-40`: `if (failed) while (batches.length > at) close();` unwinds every batch frame opened above `at`, including `beginBatch(B)` on another store; `MultiStoreBatch[main].NoLeakedCrossStoreBatch` now **PASSES** in 375/156 states; `PBT-17` passes 200/200; trace `M5` admitted). Model boundary: assumes subscriber callbacks run by `close()` during unwind do not themselves throw.
+  - `CE-6` and `FV-500-PEEK` remain **FIXED** (since `5.0.0`).
+- **History reproductions (`repro-history.mjs`):** **2/13 reproduce** (+2 controls, unchanged from `7c170c466`): `HIST-2` and `HIST-6` remain open; `HIST-3`, `HIST-4`, `HIST-5`, `HIST-7`, and `HIST-9` remain **FIXED**.
+- **TLC (`run-all.mjs`):** 168 checks (116 pass, 52 expected counterexamples). `MultiStoreBatch[main]` now passes all 4 invariants including `NoLeakedCrossStoreBatch`; historical mode `MultiStoreBatch[main_7c170c46]` preserves the `jods@5.0.1` `FV-500-1` counterexample (FAIL in 149/87 states).
+- **Trace validation (`trace-validator.mjs`):** 37/37 traces admitted (162 JS transitions), 0 diverged (trace `M5` updated to validate the `5.0.2` cross-store unwind on throw).
+- **Property-based tests (`property-tests.mjs`):** 27/29 pass, 2 fail (`PBT-H3`, `PBT-H4`; 200 runs each). `PBT-17` (`FV-500-1`) now passes 200/200.
+- **Other `5.0.2` changes audited:** PR #558 `16905255c` (small fixes in `src/core/store/engine.ts:508` setter-only descriptor check, `src/diff/walk.ts:25,30,85` NaN equality and `Object.hasOwn`, `src/json/index.ts:36,55,75,107` null/proxy fast-path guard, `src/life-cycle/on-update.tsx:12` console.error) and PR #564 `4f47328c1` (`src/persist/local.ts` `put()` helper and deferred `clash` calculation; `random-tabs.mjs --self-test` passes 3600/3600 programs).
 
 ## Status on main @ 7c170c466472da1be4d6cf8150eff4f88c756f2a (`jods@5.0.1`)
 
@@ -475,16 +486,16 @@ HIST-11 notes: the added-key case reproduces for top-level keys. In the same che
 - **Notes:** Documentation site content and Docusaurus build.
 
 ### FV-500-1: Throwing batch(A, fn) after beginBatch(B) leaves store B permanently leaked on G.batches
-- **Link:** https://github.com/clamstew/jods/pull/530#issuecomment-8070531553 (related: https://github.com/clamstew/jods/pull/530, https://github.com/clamstew/jods/pull/550)
-- **Status:** `open_on_main` (verified REPRODUCED on `7c170c466` / `jods@5.0.1`) | **Coverage:** **covered**
-- **Source (`7c170c466`, `jods@5.0.1`):** `src/batch/index.ts:31-46 (batch catch/finally only splices batches[i] === s)`; `src/core/store/engine.ts:90-100, 324-351 (G.batches, open/deliver/close)`
+- **Link:** https://github.com/clamstew/jods/pull/530#issuecomment-8070531553 (related: https://github.com/clamstew/jods/pull/530, https://github.com/clamstew/jods/pull/550, https://github.com/clamstew/jods/pull/559, https://github.com/clamstew/jods/pull/560)
+- **Status:** `fixed_on_main` (fixed in PR #559 `90da6a290`; verified NOT_REPRO on `8482c1d9d` / `jods@5.0.2`) | **Coverage:** **covered**
+- **Source (`8482c1d9d`, `jods@5.0.2`):** `src/batch/index.ts:31-48 (finally unwinds while (batches.length > at) close() on lines 39-40)`; `src/core/store/engine.ts:90-100, 324-351 (G.batches, open/deliver/close)`
 - **Model:** `tla/MultiStoreBatch.tla` | **Actions:** `StartBatch`, `WriteStore`, `ThrowOuterBatch` | **Properties:** `NoLeakedCrossStoreBatch`
-- **TLC Results:** `main`: FAIL (gen=146, distinct=86); `fixed`: PASS (gen=375, distinct=156)
-- **Notes:** Confirmed live in `jods@5.0.0`. Validated by trace `M5`, reproduced by `repro-bugs.mjs` (`FV-500-1`), and caught by `PBT-17`.
+- **TLC Results:** `main`: PASS (gen=375, distinct=156); `fixed`: PASS (gen=375, distinct=156); `main_7c170c46`: FAIL (gen=149, distinct=87)
+- **Notes:** Found during the PR #530 audit and open in `jods@5.0.0`/`5.0.1`; fixed in PR #559 (`90da6a290`, shipped in `jods@5.0.2`). Verified fixed by trace `M5`, `repro-bugs.mjs` (`FV-500-1` NOT_REPRO), and `PBT-17` (200/200 pass). Model boundary: assumes subscriber callbacks run by `close()` during unwind do not themselves throw.
 
 ### FV-500-PEEK: peek() conflated thrown vs returned identical primitives from computed()
 - **Link:** https://github.com/clamstew/jods/pull/530#issuecomment-8070531553 (related: https://github.com/clamstew/jods/pull/530)
-- **Status:** `fixed_on_main` (fixed before PR #530 merged; verified NOT_REPRO on `7c170c466` / `jods@5.0.1`) | **Coverage:** **partly_covered**
-- **Source (`7c170c466`, `jods@5.0.0`):** `src/core/store/engine.ts:181-187 (peek returns n.h || e), 696 (c.h = {})`
+- **Status:** `fixed_on_main` (fixed before PR #530 merged; verified NOT_REPRO on `8482c1d9d` / `jods@5.0.2`) | **Coverage:** **partly_covered**
+- **Source (`8482c1d9d`, `jods@5.0.2`):** `src/core/store/engine.ts:181-187 (peek returns n.h || e), 696 (c.h = {})`
 - **Model:** `tla/ComputedCore.tla` + `PBT-16` (200/200) + `repro-bugs.mjs` (`FV-500-PEEK`)
 - **Notes:** Reported during the PR #530 audit on `9dbcbddb7` and fixed before #530 merged into `jods@5.0.0`.
