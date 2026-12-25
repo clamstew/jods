@@ -17,11 +17,8 @@ import {
 
 export type { HtmlResult, HtmlValue };
 
-/** `Symbol.for("jods.render")` */
-const jodsRender = Symbol.for("jods.render");
-
 class ClientResult extends Result {
-  [jodsRender](root: ParentNode): void {
+  [Symbol.for("jods.render")](root: ParentNode): void {
     render(root, this as unknown as HtmlResult);
   }
 }
@@ -54,30 +51,26 @@ export function html(
  */
 export function render(container: ParentNode, result: HtmlResult): void {
   if (!isHtmlResult(result)) {
-    throw new TypeError("html`...` result required");
+    throw new TypeError("html result required");
   }
-  // Rows that move or leave can run code that renders this container again. That
-  // render waits for this one, or both would change the same nodes.
   if (busy.has(container)) {
     busy.set(container, result);
     return;
   }
-  busy.set(container, undefined);
+  busy.set(container, 0);
   try {
     const inst = views.get(container as Node);
     if (
-      inst?.strings === result.strings &&
-      Object.is(inst.key, keyOf(result)) &&
-      (inst.nodes.length
-        ? inst.nodes.every((n) => n.parentNode === container)
+      inst?.st == result.strings &&
+      Object.is(inst.k, keyOf(result)) &&
+      (inst.n.length
+        ? inst.n.every((n) => n.parentNode == container)
         : !container.childNodes.length)
     )
       commitInst(inst, result.values);
     else
       mountInst(result, isSvgContext(container as Node), (nodes, made) => {
-        // A setter may have asked for another template: do not show this one first.
-        // It may have taken nodes from the page, so the next one starts fresh.
-        if ((busy.get(container) || result).strings !== result.strings)
+        if ((busy.get(container) || result).strings != result.strings)
           return void views.delete(container);
         views.set(container as Node, made);
         container.replaceChildren(...nodes);

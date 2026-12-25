@@ -5,87 +5,83 @@
 import {
   NO_VAL,
   X,
+  attrText as txt,
   getCompiled,
   isSvgContext,
   keyOf,
   mountInst,
-  parse,
   setValue,
   walkFrom,
   type HtmlResult,
   type Inst,
 } from "./runtime";
 
-const FIELD = /^(input|textarea|select)$/; // FIELD: typed fields
-
-function remountKeyed(inst: Inst, values: readonly unknown[]): [Element, Element][] {
-  const out: [Element, Element][] = [];
-  for (let p = 0; p < inst.parts.length; p++) {
-    const part = inst.parts[p];
-    // Nested whole `key=${id}`: remount when it changes.
-    if (part.t !== 1 || part.c.name !== "key" || !part.c.whole || Object.is(values[part.i], part.prev))
-      continue;
-    const was = part.el!,
-      c = getCompiled(inst.strings),
-      svg = isSvgContext(was.parentNode),
-      proto = (c.tpl![+svg] ||= parse(c, svg)),
-      found: (Node | null)[] = [],
-      w = walkFrom(proto.root.cloneNode(true));
-    for (let n = 0; n < proto.n; n++) found.push(w.nextNode());
-    const el = found[proto.at[p * 2]] as Element;
-    el.remove();
-    if (c.e && document.adoptNode) {
-      document.adoptNode(el);
-      (customElements as any).initialize?.(el);
-      customElements.upgrade(el);
-    }
-    for (let k = 0; k < inst.parts.length; k++) {
-      const o = inst.parts[k],
-        node = o.t ? o.el : o.start;
-      if (!node || !was.contains(node)) continue;
-      o.el = found[proto.at[k * 2]] as Element;
-      o.start = found[proto.at[k * 2]] as Comment;
-      o.end = found[proto.at[k * 2 + 1]] as Comment;
-      o.prev = NO_VAL;
-      o.slots = [];
-      o.handler = null;
-    }
-    for (let i = 0; i < inst.nodes.length; i++) if (inst.nodes[i] === was) inst.nodes[i] = el;
-    out.push([was, el]);
-    part.prev = values[part.i];
-  }
-  return out;
-}
-
 export function installClient(): void {
   const lean = X.c;
   X.n = (item: HtmlResult, svg: boolean) => {
     const nested = mountInst(item, svg, (nodes, made) => {
-      made.nodes =
-        nodes.length === 1 && nodes[0].nodeType === 11
-          ? Array.from(nodes[0].childNodes)
-          : (nodes as Node[]);
+      made.n =
+        nodes.length == 1 && nodes[0].nodeType == 11 ? Array.from(nodes[0].childNodes) : nodes;
     });
-    nested.key = keyOf(item);
+    nested.k = keyOf(item);
     return nested;
   };
   X.c = (inst: Inst, values: readonly unknown[]) => {
-    const swaps = remountKeyed(inst, values),
-      old = inst.parts.map((p) => p.prev);
+    const parts = inst.ps;
+    if (!parts.some((p) => p.t == 1 && p.c.w && (p.c.nm == "key" || p.c.nm == "value")))
+      return lean(inst, values);
+    const swaps: [Element, Element][] = [],
+      old = parts.map((p) => p.pr),
+      compiled = getCompiled(inst.st);
+    for (let p = 0; p < parts.length; p++) {
+      const part = parts[p];
+      if (part.t != 1 || part.c.nm != "key" || !part.c.w) continue;
+      if (part.pr == NO_VAL) {
+        part.pr = values[part.i];
+        continue;
+      }
+      if (Object.is(values[part.i], part.pr)) continue;
+      const was = part.el!,
+        svg = isSvgContext(was.parentNode),
+        proto = compiled.tp![+svg]!,
+        found: any[] = [],
+        w = walkFrom(proto.root.cloneNode(true));
+      for (let n = 0; n < proto.n; n++) found.push(w.nextNode());
+      const el = found[proto.at[p * 2]];
+      el.remove();
+      if (compiled.e && document.adoptNode) {
+        document.adoptNode(el);
+        (customElements as any).initialize?.(el);
+        customElements.upgrade(el);
+      }
+      for (let k = 0; k < parts.length; k++) {
+        const o = parts[k],
+          node = o.t ? o.el : o.a;
+        if (!node || !was.contains(node)) continue;
+        o.el = found[proto.at[k * 2]];
+        o.a = found[proto.at[k * 2]];
+        o.z = found[proto.at[k * 2 + 1]];
+        o.pr = NO_VAL;
+        o.s = [];
+        o.h = null;
+      }
+      for (let i = 0; i < inst.n.length; i++) if (inst.n[i] == was) inst.n[i] = el;
+      swaps.push([was, el]);
+      part.pr = values[part.i];
+    }
     lean(inst, values);
     for (const s of swaps) s[0].replaceWith(s[1]);
-    for (let i = 0; i < inst.parts.length; i++) {
-      const p = inst.parts[i],
-        el = p.el as any;
-      if (p.t !== 1 || !el || p.c.name !== "value" || !FIELD.test(el.localName)) continue;
-      const v = values[p.i],
-        t = v == null || v === false ? "" : String(v),
+    for (let i = 0; i < parts.length; i++) {
+      const p = parts[i],
+        el = p.el as any,
         was = old[i];
-      if (
-        (was === NO_VAL || el.value === (was == null || was === false ? "" : String(was))) &&
-        el.value !== t
-      )
-        setValue(el, t);
+      if (el && p.t == 1 && p.c.w && p.c.nm == "value" && /^(input|textarea|select)$/.test(el.localName)) {
+        const t = txt(values[p.i]);
+        if (was == NO_VAL || el.value === txt(was)) {
+          if (el.localName == "textarea") el.defaultValue = t;
+          if (el.value !== t) setValue(el, t);
+        }
+      }
     }
   };
 }
