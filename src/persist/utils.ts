@@ -26,9 +26,6 @@ const persistMeta: WeakMap<object, PersistMeta> = ((
   globalThis as Record<PropertyKey, unknown>
 )[PERSIST_META_KEY] ??= new WeakMap()) as WeakMap<object, PersistMeta>; // persistMeta: persisted-store metadata
 
-/** Legacy string key written when `Symbol()` was coerced by the store proxy. */
-const LEGACY_META_KEY = "Symbol()";
-
 /**
  * What happens with an error when there is no `onError`: it goes to the console
  */
@@ -39,9 +36,9 @@ export function defaultErrorHandler(
   console.error(`[jods/persist] could not ${operation}:`, error);
 }
 
-/** Skip our old metadata key, and keys that would change a prototype. */
+/** Skip stringified symbols, including the old `"Symbol()"` metadata key, and prototype keys. */
 function isUnsafePersistKey(key: string): boolean {
-  return key === LEGACY_META_KEY || key === "__proto__" || key === "constructor" || key === "prototype";
+  return /^(Symbol\(|__proto__$|constructor$|prototype$)/.test(key);
 }
 
 function isComputedKey(target: any, key: string): boolean {
@@ -233,14 +230,11 @@ export function setupSubscriptions<T>(
   stores: Store<any>[],
   save: (state: VersionedState<T>) => void
 ): (() => void)[] {
-  const unsubscribes = stores.map((store) => {
-    return onUpdate(store, () => {
-      const combinedState = getCombinedState(stores);
-      save(combinedState as VersionedState<T>);
-    });
-  });
-
-  return unsubscribes;
+  return stores.map((store) =>
+    onUpdate(store, () => {
+      save(getCombinedState(stores) as VersionedState<T>);
+    })
+  );
 }
 
 /** Deep equality of two snapshots. Parts that did not change are the same object. */
@@ -339,7 +333,7 @@ export function createDebouncedSave<T>(
   // Runs once per save, not once per write
   const prepare = (state: VersionedState<T>): VersionedState<T> => {
     // With several stores, each key is filtered by the rules of the store that owns it
-    const lastFirst = [...stores].reverse();
+    const lastFirst = stores.slice().reverse();
     state = stores[1]
       ? Object.assign(
           {},
@@ -358,10 +352,14 @@ export function createDebouncedSave<T>(
       state = options.partial(state) as VersionedState<T>;
     }
 
-    // Add version if specified. A copy, because json() caches its snapshot.
-    return options.version === undefined
-      ? state
-      : { ...state, version: options.version };
+    // A copy, because json() caches its snapshot. Symbol keys are not saved.
+    state = { ...state };
+    for (const key in state)
+      if (isUnsafePersistKey(key)) delete state[key];
+
+    // Add version if specified.
+    if (options.version !== undefined) state.version = options.version;
+    return state;
   };
 
   // The page may close before the timer fires. A phone can also end a page it
@@ -432,6 +430,7 @@ export function unmarkStoresAsPersisted(stores: Store<any>[]): void {
  */
 export function isPersistStorage(value: unknown): value is PersistStorage {
   return (
+    typeof value !== "function" &&
     typeof (value as PersistStorage)?.getItem === "function" &&
     typeof (value as PersistStorage).setItem === "function"
   );
