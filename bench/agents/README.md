@@ -107,7 +107,7 @@ A full round is 4 versions × 3 tasks × 5 runs × 2 (task and change) = **120 b
 **The tests can be passed.** [solutions/](./solutions) has apps that pass everything, with no type or console errors. **The tests can fail.** [broken.mjs](./broken.mjs) has common mistakes, and for each the test that notices it. One mistake fails at most six tests, so none counts far too much. **Unusual apps pass too:** [react/orders-unusual](./solutions/react/orders-unusual) and [lit-html/packing-unusual](./solutions/lit-html/packing-unusual) are built in quite another way.
 
 ```bash
-node bench/agents/prove.mjs                  # all of it, about ten minutes
+node bench/agents/prove.mjs                  # all of it, about 20 minutes
 node bench/agents/prove.mjs preact/packing   # one, with its mistakes
 ```
 
@@ -123,6 +123,31 @@ node bench/agents/prove.mjs preact/packing   # one, with its mistakes
 **What the review changed before the first run.** The tests for a full and for a damaged storage asked for something that no task said, and that `persist()` does by itself. They were 3 of 18 tests in two of the three tasks, about 10 points in the average, as much as the pass line. Now the tasks say it, all guides show it, and damage is one test instead of two. "Sends an order only once" clicked twice without letting the page draw in between, which no user can do and which only failed apps that draw later, such as React.
 
 **What it cannot show:** kinds of apps that are missing here: lists that are loaded from and changed on a server, forms with many checks, several pages with addresses, dialogs, large tables, sign-in. All three tasks are one page with one list, and two of them save in the browser. Also large apps, other models than the one used, work with a person who answers questions, and how an app looks. All tasks and tests were written by one agent that knew the goal of jods, and that also wrote the solutions.
+
+## Four new tasks, to measure with once
+
+The question here is another one: does a guide help an agent with apps that the guide does not know? A guide that was written after the three tasks above cannot be measured with them. So there are four more, about other things:
+
+| Task | What it needs | Tests |
+| --- | --- | ---: |
+| [camp](./tasks/camp/TASK.md) | A form with four steps. Later questions and checks depend on earlier answers | 18 |
+| [repairs](./tasks/repairs/TASK.md) | A list from a server that fails now and then: retry, more pages, changes that count before the server answers | 19 |
+| [bikes](./tasks/bikes/TASK.md) | A list whose choices and pages are in the address, so that Back, Forward, reload and links work | 19 |
+| [concert](./tasks/concert/TASK.md) | Sorting with the mouse and the keyboard, and two views of the same data that stay in step | 17 |
+
+**They are for one round only.** After it they are known, like the first three. Nobody may write or change a guide, the docs or an example because of these tasks or of what builders got wrong in them, and then measure with them again. The next question needs new tasks. Do not read them before you change a guide that is still to be measured.
+
+**Who wrote them.** An agent that had not read the guide or the docs of jods, only this README, the first three tasks with their tests, and the scripts. The texts say what a user sees and does, and name no library.
+
+**What is different.** The elements have no `data-testid`. The tests find them by role, label and visible text, and each task fixes these in a table. `new-run.mjs` changes a few words in the prompt for this, the same for all versions. There are no changes (`FOLLOWUP.md`) for these tasks, and `summary.mjs` does not count them: its verdicts are about the first three.
+
+**Is it fair?** Each app was built twice, and both pass all tests: with React, and without any library ([solutions/plain](./solutions/plain)). The two are built in different ways. For example, one sorts with the browser's own drag and drop, and the other follows the pointer. Each of the eight apps was then broken in three ways that happen in a hurry, and for each of the 24 mistakes a test fails (`broken.mjs`).
+
+```bash
+node bench/agents/setup.mjs                           # as above, once
+node bench/agents/prove.mjs plain/camp react/camp     # two apps with their mistakes
+node bench/agents/new-run.mjs react camp              # a folder for a builder, as above
+```
 
 ## jods against jods: does a short form help?
 

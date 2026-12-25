@@ -8,6 +8,10 @@ export const versions = ["jods", "preact", "lit-html", "react"];
 /** A side question: is jods better with a second, shorter way to write a component? */
 export const allVersions = [...versions, "jods-both"];
 export const tasks = ["packing", "orders", "timers"];
+/** Tasks that measure once whether a guide helps with apps that it does not know. See README.md. */
+export const newTasks = ["camp", "repairs", "bikes", "concert"];
+/** Only for solutions/: no library at all. */
+export const proofVersions = ["plain"];
 
 // Everything that is made here goes outside of the repository.
 export const work = resolve(process.env.AGENT_BENCH_DIR ?? join(tmpdir(), "agent-bench"));
@@ -23,7 +27,7 @@ const config = readJson(join(here, "templates/versions.json"));
 
 /** The template of one version, without node_modules. */
 export function writeTemplate(version, folder) {
-  const { dependencies, devDependencies = {}, main, jsxImportSource, extends: base } = config[version];
+  const { dependencies = {}, devDependencies = {}, main, jsxImportSource, extends: base } = config[version];
   const shared = join(here, "templates/shared");
   mkdirSync(folder, { recursive: true });
   cpSync(shared, folder, { recursive: true });
@@ -51,6 +55,9 @@ export function writeTemplate(version, folder) {
   }
 }
 
+/** "packing" for "preact/packing-followup" and for "lit-html/packing-unusual". */
+export const taskOf = (solution) => solution.split("/")[1].replace(/-(followup|unusual)$/, "");
+
 /** Puts a solution such as "preact/packing" into a folder that can be built, and changes its text. */
 export function placeSolution(folder, solution, edits = []) {
   const [version] = solution.split("/");
@@ -58,7 +65,9 @@ export function placeSolution(folder, solution, edits = []) {
   rmSync(folder, { recursive: true, force: true });
   writeTemplate(version, folder);
   symlinkSync(modules, join(folder, "node_modules"));
-  rmSync(join(folder, "GUIDE.md"));
+  rmSync(join(folder, "GUIDE.md"), { force: true });
+  const given = join(here, "tasks", taskOf(solution), "files");
+  if (existsSync(given)) cpSync(given, folder, { recursive: true });
   cpSync(join(here, "solutions", solution), join(folder, "src"), { recursive: true });
   for (const [file, from, to] of edits) {
     const path = join(folder, "src", file);

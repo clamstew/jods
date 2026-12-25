@@ -5,7 +5,7 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node
 import { tmpdir } from "node:os";
 import { delimiter, dirname, extname, join, relative } from "node:path";
 import { gzipSync } from "node:zlib";
-import { cache, here, readJson, tasks, writeTemplate } from "./lib.mjs";
+import { cache, here, newTasks, readJson, tasks, writeTemplate } from "./lib.mjs";
 
 // Playwright is not a dependency of this repository. A global one is found too.
 function findPlaywright() {
@@ -39,7 +39,7 @@ function codeOutsideSrc(folder, version) {
   try {
     writeTemplate(version, given);
     const known = (path) =>
-      [given, ...tasks.map((task) => join(here, "tasks", task, "files"))]
+      [given, ...[...tasks, ...newTasks].map((task) => join(here, "tasks", task, "files"))]
         .map((from) => join(from, path))
         .filter(existsSync)
         .map((file) => readFileSync(file, "utf8"));

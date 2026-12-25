@@ -7,7 +7,7 @@ import { readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { broken } from "./broken.mjs";
 import { check } from "./check.mjs";
-import { here, placeSolution, work } from "./lib.mjs";
+import { here, placeSolution, taskOf, work } from "./lib.mjs";
 
 const wanted = process.argv.slice(2);
 const solutions = readdirSync(join(here, "solutions")).flatMap((version) =>
@@ -19,7 +19,7 @@ function run(solution, edits) {
   const [version, name] = solution.split("/");
   const folder = join(work, `prove-${process.pid}`, solution.replace("/", "-"));
   placeSolution(folder, solution, edits);
-  const task = name.replace(/-(followup|unusual)$/, "");
+  const task = taskOf(solution);
   return check(folder, version, name.endsWith("-followup") ? [task, name] : [task]);
 }
 

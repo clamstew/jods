@@ -3,9 +3,9 @@
 import { execFileSync } from "node:child_process";
 import { rmSync } from "node:fs";
 import { join } from "node:path";
-import { allVersions, cache, writeTemplate } from "./lib.mjs";
+import { allVersions, cache, proofVersions, writeTemplate } from "./lib.mjs";
 
-for (const version of allVersions) {
+for (const version of [...allVersions, ...proofVersions]) {
   const folder = join(cache, version);
   rmSync(folder, { recursive: true, force: true });
   writeTemplate(version, folder);
