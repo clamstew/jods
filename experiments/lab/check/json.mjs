@@ -13,7 +13,7 @@ while (Date.now() < end) {
   const s = store({ n: 0, rows: [R(), R(), R()], sel: null, map: { a: R() }, inner, sum: computed(() => s.rows.reduce((a, r) => a + r.v, 0) + s.n), far: computed(() => other.q.v), pick: computed(() => s.rows[0] ?? null), get got() { return s.n * 2 + other.k; } });
   let seen, seen2; const all = computed(() => T(json(s))); const kind = rnd(4);
   if (kind & 1) s.subscribe(() => { const c = json(s); seen = T(c); });
-  if (kind & 2) other.subscribe(() => { seen2 = T(json(s)); });
+  if (kind & 2) other.subscribe(() => { seen2 = all(); }); // json(s) itself would not wake it: a subscriber that takes another store as a whole follows only its own
   const log = [];
   const step = () => { const o = rnd(16), i = rnd(4), r = s.rows[i % (s.rows.length || 1)]; log.push(o + ":" + i);
     if (o === 0) s.n++; else if (o === 1 && r) r.v = rnd(9); else if (o === 2 && r) r.sub.t = rnd(9); else if (o === 3) s.rows.push(R()); else if (o === 4) s.rows.splice(i, 1); else if (o === 5) s.sel = r || null; else if (o === 6 && s.sel) s.sel.sub.t = rnd(9);

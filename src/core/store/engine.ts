@@ -23,6 +23,7 @@ export interface Watcher {
   p?: any; // p: the state it saw last, for `previous`
   deep?: any[]; // deep: of these stores, it hears of everything below a root key it read
   own?: Set<Source> | 0; // own: what an element writes while it draws
+  was?: Log | 0; // was: what it read before, while it runs. It still listens to that
 }
 
 /** Something that can be read: an object of a store, a whole store, all below a root key, or a computed value. */
@@ -36,6 +37,7 @@ export interface Source {
   l?: any; // l: what a computed value read, or a mark for who read here last
   z?: number; // z: the write a computed value heard of last
   in?: WeakSet<object>; // in: see Slot
+  ks?: Map<any, Iterable<any>> | 0; // ks: who hears of a write to a key, until someone listens to something else. See tell()
   n?: any; // n: goes up with each write
   [more: string]: any;
 }
@@ -109,6 +111,7 @@ export const watch = <T>(w: Watcher | 0, fn: () => T): T => {
   const before = G.cur, old = w ? w.l : undefined;
   G.cur = w || null;
   if (w) {
+    w.was = old;
     w.l = [];
     w.g = G.gen;
     w.c = 0;
@@ -123,6 +126,7 @@ export const watch = <T>(w: Watcher | 0, fn: () => T): T => {
     if (w) {
       if (!ok && old) again(old, w);
       relink(w, old || []);
+      w.was = 0;
     }
   }
 };
@@ -149,6 +153,7 @@ const unseen = (w: Watcher, from: any, k: any, v: any): void => {
 };
 /** `from` wakes `w`. A computed value listens to what it read only while someone listens to it, so nothing keeps it alive. */
 const on = (from: Source, w: any): void => {
+  from.ks = 0;
   if (from.w.has(w)) return;
   from.w.add(w);
   if (from.fn && from.w.size < 2) {
@@ -156,7 +161,7 @@ const on = (from: Source, w: any): void => {
     each(from.l, (f) => on(f, from));
   }
 };
-const off = (from: Source, w: any): any => from.w.delete(w) && !from.w.size && 
+const off = (from: Source, w: any): any => ((from.ks = 0), from.w.delete(w)) && !from.w.size &&
   // While someone reads, a slot waits: that one may have read it, and listens when it is done. The next write drops it.
   (from.fn ? each(from.l, (f) => off(f, from)) : from.in && !G.cur && drop(from as Slot));
 const drop = ({ r, s, k }: Slot) => {
@@ -169,7 +174,7 @@ const each = (log: Log, fn: (from: Source) => void) => {
 const relink = (w: any, old: Log) => {
   const { l } = w;
   // Mostly it reads the same as before, and then it listens to all of it already.
-  if (w.on && l.length === old.length && l.every((from: any, i: number) => i % 3 || from === old[i])) return;
+  if (w.on && l.length === old.length && l.every((x: any, i: number) => i % 3 > 1 || x === old[i])) return;
   if (w.on) each(l, (f) => ((f.m = l), on(f, w)));
   each(old, (f) => f.m !== l && off(f, w));
 };
@@ -297,15 +302,25 @@ const news = (from: Source[] & { k?: PropertyKey }, keys?: Map<Source, Set<any>>
   }
   if (failed) throw error;
 };
-/** Did `l` note one of `keys` of `from`, or all of them? */
-const noted = (l: Log, from: Source, keys: any): true | undefined => {
+/** Did `w` note one of `keys` of `from`, or all of them? */
+const noted = (w: Watcher, from: Source, keys: any): true | undefined => {
+  const l = w.was || w.l;
   for (let i = 0, k; i < l.length; i += 3) if (l[i] === from && ((k = l[i + 1]) === keys || k === ALL || k === KEYS || keys.has?.(k))) return true;
 };
 /** Who listens to `from` hears of it. keys: the key that was written there, or a set of them, or undefined for all. Who read only others has nothing to do. */
 const tell = (from: Source, now: Watcher[], subs: Set<Watcher>, late?: Set<Watcher>, keys?: any): void => {
-  for (const w of from.w)
+  let who: Iterable<any> = from.w;
+  if (keys?.has?.(undefined)) keys = 0;
+  // Many listen to one object: ask each of them only once per key. A list of many objects would only need more memory for it.
+  if (keys && !keys.has && from.w.size > 9) {
+    const ks = (from.ks ||= new Map());
+    who = ks.get(keys) || [...who].filter((w) => noted(w, from, keys));
+    ks.set(keys, who);
+    keys = 0;
+  }
+  for (const w of who)
     if (!w.fn && !w.on) from.w.delete(w);
-    else if (!keys || keys.has?.(undefined) || noted(w.l, from, keys))
+    else if (!keys || noted(w, from, keys))
       // z: when a computed value heard of a write
       if (w.fn) {
         if (w.z === G.gen) continue;
@@ -437,6 +452,7 @@ class Node implements Source {
   declare w: Set<any>;
   declare t: number;
   declare k: number; // k: changes with the list of keys
+  declare ks?: Map<any, Iterable<any>> | 0;
   declare u: number; // u: changes with each call of push(), sort() and so on
   declare x: any; // x: its proxy
   declare l: any; // l, c, j: who read here last, how much, and which key. See read()
@@ -513,6 +529,7 @@ class Node implements Source {
     if (!Reflect.deleteProperty(o, k)) return false;
     if (had) {
       this.k++;
+      this.ks = 0; // so it has no more keys than the object
       wake(this, undefined, k);
     }
     return true;
