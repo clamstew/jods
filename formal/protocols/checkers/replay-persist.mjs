@@ -29,7 +29,7 @@ const parsed = (text) => { try { return JSON.parse(text); } catch { return `not 
 
 function world(c) {
   timers = [];
-  let disk = c.OldData ? JSON.stringify(Object.fromEntries(c.Keys.map((k) => [k, 9]))) : null;
+  let disk = c.OldData ? JSON.stringify(Object.fromEntries(c.Keys.map((k) => [k, c.OldValue]))) : null;
   const flight = []; // async setItem calls: { value, done }
   const reads = {};  // tab -> resolvers of its pending getItem promises
   const tabs = {};
@@ -83,7 +83,7 @@ function world(c) {
 // browser, which tells the other tabs that listen when the stored text changed.
 function localWorld(c) {
   timers = [];
-  let disk = c.OldData ? JSON.stringify(Object.fromEntries(c.Keys.map((k) => [k, 9]))) : null;
+  let disk = c.OldData ? JSON.stringify(Object.fromEntries(c.Keys.map((k) => [k, c.OldValue]))) : null;
   const tabs = {};
   globalThis.addEventListener = (type, fn) => { if (type === "storage") tabs[current].hear = fn; };
   globalThis.removeEventListener = (type, fn) => { if (tabs[current].hear === fn && type === "storage") { tabs[current].hear = null; tabs[current].told = false; } };
@@ -105,7 +105,7 @@ function localWorld(c) {
       const tab = tabs[t];
       as(t, () => {
         if (kind === "Start") tab.stop = persistLocal(tab.s, "k");
-        else if (kind === "Write") tab.s[k] = v;
+        else if (kind === "Write") { if (v === GONE) delete tab.s[k]; else tab.s[k] = v; }
         else if (kind === "Take") { tab.told = false; tab.hear({ key: "k" }); }
         else if (kind === "TimerFire") {
           const i = timers.findIndex((x) => x.tab === t);
@@ -123,16 +123,18 @@ function localWorld(c) {
     }),
   };
 }
+const GONE = 98; // a deleted key in the model
 const none = (v) => (Array.isArray(v) && v.length === 0 ? null : v);
+const present = (o) => o && Object.fromEntries(Object.entries(o).filter(([, v]) => v !== GONE));
 const modelView = (st, c) => ({
-  disk: none(st.disk), store: st.store, timer: st.timer,
+  disk: present(none(st.disk)), store: Object.fromEntries(Object.entries(st.store).map(([t, s]) => [t, present(s)])), timer: st.timer,
   ...(c.PerKeyMerge
     ? { told: Object.fromEntries(Object.entries(st.told).map(([t, told]) => [t, told && st.phase[t] === "on"])) }
     : { flight: st.flight.map((f) => f.v) }),
 });
 
-const base = { Tabs: ["T1"], Keys: ["a", "b"], OldData: true, Async: false, InOrder: false, MaxWrites: 3, CanUnload: false, CanClear: true, WritersOf: "any", SameDebounce: true,
-  PerKeyMerge: false, Locked: true, Stamp: [], ...today("PersistTabs") };
+const base = { Tabs: ["T1"], Keys: ["a", "b"], OldData: true, OldValue: 9, Async: false, InOrder: false, MaxWrites: 3, CanUnload: false, CanClear: true, WritersOf: "any", SameDebounce: true,
+  PerKeyMerge: false, Locked: true, Stamp: [], Deletes: [], ...today("PersistTabs") };
 const local = { Tabs: ["T1", "T2"], PerKeyMerge: true };
 const flip = (rule, constants) => wrong("PersistTabs", rule, { ...base, ...constants });
 await conformance("replay-persist", {
@@ -146,6 +148,8 @@ await conformance("replay-persist", {
     ["local",           { ...base, ...local }],
     ["local, empty key", { ...base, ...local, OldData: false, MaxWrites: 2 }],
     ["local, subscriber", { ...base, ...local, Stamp: ["b"] }],
+    ["local, delete",    { ...base, ...local, OldValue: 0, Deletes: ["b"], MaxWrites: 2 }],
+    ["local, delete, empty", { ...base, ...local, OldData: false, Deletes: ["b"], MaxWrites: 2 }],
   ],
   wrong: [ // CancelOnStop is not here: it says nothing while FlushOnStop is on
     flip("LoadMerges", { Async: true }),
@@ -155,5 +159,6 @@ await conformance("replay-persist", {
     flip("OneAtATime", { Async: true }),
     flip("KeepUnsaved", local),
     flip("AbsorbAnswers", { ...local, OldData: false, Stamp: ["b"] }),
+    flip("NotesEqual", { ...local, OldValue: 0, Deletes: ["b"] }),
   ],
 });
