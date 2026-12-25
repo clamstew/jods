@@ -21,7 +21,7 @@
       "dist/html.js": "{ html }"
     },
     "gzip": true,
-    "limit": "8.7 kB"
+    "limit": "8.8 kB"
   },
   {
     "name": "history entry",
@@ -92,7 +92,7 @@
     "import": "*",
     "gzip": true,
     "ignore": ["react", "react-dom", "react/jsx-runtime"],
-    "limit": "8.7 kB"
+    "limit": "8.8 kB"
   },
   {
     "name": "preact entry",
@@ -100,7 +100,7 @@
     "import": "*",
     "gzip": true,
     "ignore": ["preact", "preact/hooks", "preact/jsx-runtime"],
-    "limit": "8.4 kB"
+    "limit": "8.5 kB"
   },
   {
     "name": "react-router entry",
@@ -108,7 +108,7 @@
     "import": "*",
     "gzip": true,
     "ignore": ["react", "react-dom", "react/jsx-runtime", "react-router"],
-    "limit": "11.4 kB"
+    "limit": "11.5 kB"
   },
   {
     "name": "h entry",

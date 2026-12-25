@@ -24,6 +24,12 @@ export interface LocalPersistOptions<T = any> extends WebPersistOptions<T> {
    * stored. That goes to `<key>.backup` first, unless there is a backup already.
    */
   validate?: (stored: any) => boolean | { valid: boolean; message?: string };
+  /**
+   * A save failed, for example because the storage is full, or `migrate` threw. The
+   * store keeps its values, and the next change tries again. Without it, the first
+   * error goes to the console. Not called when the browser blocks the storage.
+   */
+  onError?: (error: any) => void;
 }
 
 const text = JSON.stringify;
@@ -77,10 +83,11 @@ export function persist(
   };
 
   let s: Storage | undefined; // s: localStorage
-  let base: any = { ...read() }; // base: the store's values that are saved, or came from storage
+  let base: any = read() || {}; // base: the store's values that are saved, or came from storage
   let seen: any; // seen: what was stored when this tab last looked
   let found: string | null | undefined; // found: what was stored at the start
   let lost: string | null | undefined; // lost: stored value that could not be loaded
+  let say = o.onError || console.error; // say: tells the app about an error, or the console once
   let busy: 0 | 1 | undefined; // busy: stored values are going into the store
 
   // Takes what other tabs changed, then saves what this tab changed. The first call
@@ -166,26 +173,20 @@ export function persist(
         seen = parse(out);
         base = now;
       }
-    } catch {
-      /* blocked storage, a full one, or a migrate that throws */
+    } catch (err) {
+      // Blocked storage at the start says nothing: `seen` is not set yet
+      if (seen) {
+        say?.(err);
+        say = o.onError!;
+      }
     }
   };
 
   let timer: ReturnType<typeof setTimeout> | 0 | undefined; // timer: pending debounce handle
-  // leave: save early when the page closes, or when it is hidden: a phone can end
-  // a hidden page without "pagehide"
-  const leave = (call: string): void => {
-    g[call]?.("pagehide", flush);
-    g[call]?.("visibilitychange", flush);
-  };
   // flush: save a waiting write now
   const flush = (): void => {
-    leave("removeEventListener");
     clearTimeout(timer);
-    if (timer) {
-      timer = 0;
-      save();
-    }
+    if (timer) save((timer = 0));
   };
   // unsub: store unsubscribe
   const unsub = store.subscribe(
@@ -196,21 +197,25 @@ export function persist(
       if (!ms) return save();
       clearTimeout(timer);
       timer = setTimeout(flush, ms);
-      leave("addEventListener");
     },
     { skipInitialCall: true }
   );
 
   save();
-  if (s) {
-    // Other tabs get "storage". A page that comes back through the Back button
-    // missed those events, so it looks again on "pageshow".
-    g.addEventListener?.("storage", save);
-    g.addEventListener?.("pageshow", save);
-  } else unsub();
+  // These hold the store in memory until the app stops saving. "storage" needs that.
+  // listen: other tabs get "storage". A page that comes back through the Back button
+  // missed those events, so it looks again on "pageshow". Save early when the page
+  // closes, or when it is hidden: a phone can end a hidden page without "pagehide".
+  const listen = (call: string): void => {
+    g[call]?.("storage", save);
+    g[call]?.("pageshow", save);
+    g[call]?.("pagehide", flush);
+    g[call]?.("visibilitychange", flush);
+  };
+  if (s) listen("addEventListener");
+  else unsub();
   return () => {
-    g.removeEventListener?.("storage", save);
-    g.removeEventListener?.("pageshow", save);
+    listen("removeEventListener");
     unsub();
     flush();
   };
