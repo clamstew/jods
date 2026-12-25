@@ -185,7 +185,6 @@ export const subscribe_impl = <T extends StoreState>(
 ): Unsubscribe => {
   settle(context);
   const looks = takesState(subscriber as any);
-  context.fin = settle;
   const states = (context.st ||= new WeakMap());
   const known = states.get(subscriber);
   const st: State = known || {};
@@ -479,7 +478,7 @@ export function deliver<T extends StoreState>(
     firstError ??= error;
   } finally {
     // Inside another wave: put back what that one noted.
-    for (const [st, w] of wave.splice(0)) st.w = w;
+    for (const [st, w] of wave) st.w = w;
     if (close) close();
   }
   if (firstError !== undefined) throw firstError;
