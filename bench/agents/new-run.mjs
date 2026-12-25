@@ -4,7 +4,7 @@
 import { cpSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
-import { allVersions, cache, changeLedger, here, pick, readLedger, tasks, work, writeTemplate } from "./lib.mjs";
+import { allVersions, cache, changeLedger, here, pageVersions, pick, readLedger, tasks, work, writeTemplate } from "./lib.mjs";
 
 const [first, second] = process.argv.slice(2);
 const followup = first === "--followup";
@@ -13,7 +13,7 @@ if (followup && (!parent?.result || parent.kind !== "task")) {
   console.error("Give the id of a task run that is scored already.");
   process.exit(1);
 }
-const version = followup ? parent.version : pick(first, allVersions, "version");
+const version = followup ? parent.version : pick(first, [...allVersions, ...pageVersions], "version");
 const task = followup ? parent.task : pick(second, tasks, "task");
 if (!existsSync(join(cache, version, "node_modules"))) {
   console.error("Run node bench/agents/setup.mjs first.");
@@ -37,7 +37,7 @@ if (followup) {
 
 copy(join(cache, version, "node_modules"), join(folder, "node_modules"));
 
-const names = { preact: "Preact", react: "React", "jods-both": "jods" };
+const names = { preact: "Preact", react: "React", "jods-both": "jods", "jods-npm": "jods", "jods-page": "jods" };
 const prompt = readFileSync(join(here, followup ? "prompt-followup.md" : "prompt.md"), "utf8")
   .replaceAll("{folder}", folder)
   .replaceAll("{library}", names[version] ?? version);

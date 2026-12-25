@@ -152,6 +152,37 @@ node bench/agents/new-run.mjs jods-both packing      # and score.mjs, as above
 node bench/agents/summary.mjs --short                # tables, and the verdict
 ```
 
+## jods 4.7.0 against itself: does a page for agents save tokens?
+
+In the runs so far, most of the extra tokens of jods came from reading its package ([RESULTS.md](./RESULTS.md)). So the package gets `AGENTS.d.ts`, one page with the main entries, a pointer to it at the top of the main type files and of `package.json`, and more in the comments where builders searched longest. This asks whether that helps. It has no part in the verdicts above.
+
+**Written before the first run:**
+
+- Two versions, both jods 4.7.0. `jods-npm` is the package as npm has it, with `USAGE.md`. `jods-page` is the same with the new files. Only comments in type files, source maps, `package.json` and the new page differ, no JavaScript file does
+- Same three tasks, same hidden tests, same prompt, and the same guide for both. It is the guide of the small round and still says 4.6
+- 6 runs for each version and task, no changes: **36 builders**. Same model and effort as in the small round. Random order in six blocks, each with every version and task once. At most three at a time
+- The packed file of `jods-page` has the sha256 `c9da769ee86ede6e11a73b185f3b58fb53ea36abf8d9eca4f68494cfa765813d`. It is not changed during the round
+- No restarts: a builder that stumbles counts as it is. Only a single run may be done again, and only when the machine or the network failed. A run that is thrown away is published with its reason
+
+**The line.** The page has reached its goal only if all three are true:
+
+- `jods-page` needs **at least 25% fewer tokens in all** than `jods-npm`, as the average over the three tasks
+- The 90% range of that saving does not include 0
+- It passes at most 1 point fewer hidden tests
+
+Simulated with the 24 runs of jods 4.6.0 that we have (all tokens vary by about 28% between runs of one task): the 90% range is about ±10 points wide. A true saving of 25% is told from none 19 times out of 20, but gets above the line only every second time. A true saving of 30% gets there 3 times out of 4, one of 15% in 1 of 11 cases, and none at all in no case.
+
+**What it cannot show.** The page answers what builders of these three tasks searched for, because no other runs exist. It names none of the tasks, and only says what is true for every app, but other apps may ask other questions. So the result can be better than it would be elsewhere.
+
+Reported too, but without a vote: who opened the page and when, and what builders still looked up after it.
+
+```bash
+# <jods.tgz>: tag v4.7.0 with the changes of this pull request in src/, package.json and AGENTS.d.ts, then build and npm pack
+node bench/agents/setup.mjs --page <jods.tgz>
+node bench/agents/new-run.mjs jods-page packing      # and score.mjs, as above
+node bench/agents/summary.mjs --page                 # tables, and the line
+```
+
 ## Second part: is there less to review?
 
 A similar test with apps that agents wrote, and with other bugs, is in [bench/review](../review/README.md).
