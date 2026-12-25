@@ -1,10 +1,10 @@
-// Standalone reproduction suite for TLC counterexamples & past Jods bugs against clamstew/jods main @ 9ebb87513 (earlier baselines 6cd65753a, 97921d84, 81a06e9c, 2f11d16d, fc01b76f, a8e0affb, f4c60f9, e857da1)
+// Standalone reproduction suite for TLC counterexamples & past Jods bugs against clamstew/jods main @ 7c170c466 (earlier baselines 6cd65753a, 97921d84, 81a06e9c, 2f11d16d, fc01b76f, a8e0affb, f4c60f9, e857da1)
 // Updated per independent-review-1: fixed CE-9 (no hardcoded true), fixed CE-11 (checks missing b=10 update),
 // clarified CE-5 (contract/doc mismatch: types.ts promises a JSON-serializable snapshot), CE-7 (documented behavior / doc clarification per docs/docs/batch.md),
 // CE-14 (does not reproduce), and added #120 array .length / nested computed replace & #95 new key repros.
 import { JODS_INDEX_URL, JODS_BATCH_URL, resultsFile } from "./paths.mjs";
 const { store, computed } = await import(JODS_INDEX_URL());
-const { batch } = await import(JODS_BATCH_URL());
+const { batch, beginBatch, commitBatch } = await import(JODS_BATCH_URL());
 
 const results = [];
 function test(id, name, fn) {
@@ -118,7 +118,7 @@ test("CE-5", "[Fixed for subscriber snapshots in PR #199 / jods@3.1.0] Subscribe
 // On main @ 97921d84 (#94-#101) an empty batch no longer notifies dependency-tracking
 // subscribers, but global (snapshot-only) subscribers are still notified, so the
 // case is reported as reproduced while any subscriber is notified spuriously.
-test("CE-6", "[Low-severity open bug] Empty batch(store, () => {}) notifies all subscribers despite zero mutations", () => {
+test("CE-6", "[Fixed in PR #530 / jods@5.0.0] Empty batch(store, () => {}) notifies all subscribers despite zero mutations", () => {
   const s = store({ a: 0, b: 0 });
   let depCalls = 0;
   let globalCalls = 0;
@@ -181,7 +181,7 @@ test("CE-8", "[Fixed in PR #323 / jods@4.0.0] store.setState() inside batch(stor
 // call threw (subscription.ts:300-304). The old check (calls === 1) cannot distinguish
 // "unsubscribed after throw" from "busy leaked", so it is kept only as a note; the
 // leak is now checked by verifying that currentSubscriber did not leak into later reads.
-test("CE-9", "Throwing initial subscribe() leaks currentSubscriber & busy (no try/finally in subscribe_impl, #95 item 3)", () => {
+test("CE-9", "[Fixed in PR #107 / jods@5.0.0] Throwing initial subscribe() leaks currentSubscriber & busy (#95 item 3)", () => {
   const s = store({ a: 0, b: 0 });
   let calls = 0;
   let threwInit = false;
@@ -340,6 +340,57 @@ test("PBT-2", "First proxy write calls key-tracking subscriber twice (#84 / #105
   };
 });
 
+
+// FV-500-PEEK (reported during PR #530 audit; fixed before #530 merged in jods@5.0.0)
+test("FV-500-PEEK", "[Fixed in PR #530 / jods@5.0.0] peek() conflates thrown vs returned identical primitive from computed()", () => {
+  const s = store({
+    fail: true,
+    v: computed(function () {
+      if (this.fail) throw "oops";
+      return "oops";
+    }),
+  });
+  const seen = [];
+  const unsub = s.subscribe(() => {
+    try { seen.push("VAL:" + s.v); } catch (e) { seen.push("ERR:" + e); }
+  });
+  s.fail = false;
+  unsub();
+  return {
+    reproduced: seen.length !== 2 || seen[0] !== "ERR:oops" || seen[1] !== "VAL:oops",
+    status: seen.length === 2 ? "FIXED" : "OPEN",
+    detail: `seen=${JSON.stringify(seen)}, currentV=${JSON.stringify(s.v)} (expected ["ERR:oops","VAL:oops"])`,
+  };
+});
+
+// FV-500-1 (MultiStoreBatch.NoLeakedCrossStoreBatch; open in jods@5.0.0, src/batch/index.ts:34-45)
+test("FV-500-1", "[OPEN in jods@5.0.0] Throwing batch(A, fn) after beginBatch(B) leaves store B permanently leaked on G.batches", () => {
+  const a = store({ x: 0 });
+  const b = store({ y: 0 });
+  const seenB = [];
+  const unsub = b.subscribe(() => seenB.push(b.y));
+  try {
+    batch(a, () => {
+      a.x = 1;
+      beginBatch(b);
+      b.y = 1;
+      throw new Error("boom");
+    });
+  } catch {
+    // expected
+  }
+  b.y = 2;
+  const leaked = seenB[seenB.length - 1] !== 2;
+  // Clean up leaked frame so process state is tidy
+  if (leaked) commitBatch();
+  unsub();
+  return {
+    reproduced: leaked,
+    status: leaked ? "OPEN" : "FIXED",
+    detail: `seenB after throwing batch(A) + ordinary b.y=2: ${JSON.stringify(seenB)} (expected [0, 1, 2] or [0, 2]; leaked=${leaked})`,
+  };
+});
+
 console.log("\nSummary:", results.filter(r => r.reproduced).length, "of", results.length, "reproduced.");
 import { writeFileSync } from "node:fs";
-writeFileSync(resultsFile("repro-bugs.json"), JSON.stringify({ commit: "9ebb87513679ca3db7c1401221b523697d392171", reproduced: results.filter(r => r.reproduced).length, total: results.length, results }, null, 2));
+writeFileSync(resultsFile("repro-bugs.json"), JSON.stringify({ commit: "7c170c466472da1be4d6cf8150eff4f88c756f2a", reproduced: results.filter(r => r.reproduced).length, total: results.length, results }, null, 2));

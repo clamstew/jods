@@ -1,10 +1,10 @@
 {
   "repository": "clamstew/jods",
-  "pinnedCommit": "9ebb87513679ca3db7c1401221b523697d392171",
+  "pinnedCommit": "7c170c466472da1be4d6cf8150eff4f88c756f2a",
   "summary": {
-    "total": 35,
-    "covered": 20,
-    "partly_covered": 4,
+    "total": 37,
+    "covered": 21,
+    "partly_covered": 5,
     "uncovered": 2,
     "outside_formal_modeling": 9
   },
@@ -349,7 +349,7 @@
       "relatedUrls": [
         "https://github.com/clamstew/jods/pull/97"
       ],
-      "status": "partially fixed on main @ a8e0affb (low-severity): dependency-tracking subscribers no longer notified by empty/no-op batches, global subscribers still notified; PR #97 merged",
+      "status": "fixed_on_main (PR #530 / commit 4978e8dec; verified NOT_REPRO on 7c170c466 / jods@5.0.1)",
       "source": {
         "commit": "e857da1c60b65a0c162b9392ff926ccb59dcca8e",
         "files": [
@@ -367,10 +367,12 @@
           "NoSpuriousEmptyBatchNotify"
         ],
         "tlcResult": {
-          "main_e857da1": "FAIL (gen=1612, distinct=1329)"
+          "main_e857da1": "FAIL (gen=1612, distinct=1329)",
+          "main_9ebb8751": "FAIL (gen=1758, distinct=1189)",
+          "main": "PASS (gen=57127, distinct=20907)"
         }
       },
-      "explanation": "Modeled in StoreCore.tla and reproduced in CE-6. Fixed in PR #97.",
+      "explanation": "Fixed in jods@5.0.0 (PR #530): deliver(s) (src/core/store/engine.ts:332-341) returns immediately when G.dirty.get(s) is empty, notifying zero subscribers. StoreCore[main].NoSpuriousEmptyBatchNotify passes and PBT-3 passes 200/200; historical main_9ebb8751 preserves the 4.10.0 partial-CE-6 counterexample.",
       "classification": "partially fixed real open bug on main @ 7ba791bd (low-severity)"
     },
     {
@@ -960,6 +962,72 @@
       "coverageStatus": "outside_formal_modeling",
       "modelCoverage": null,
       "explanation": "Documentation site content and Docusaurus build."
+    },
+    {
+      "id": "FV-500-1",
+      "title": "Throwing batch(A, fn) after beginBatch(B) leaves store B permanently leaked on G.batches",
+      "url": "https://github.com/clamstew/jods/pull/530#issuecomment-8070531553",
+      "relatedUrls": [
+        "https://github.com/clamstew/jods/pull/530",
+        "https://github.com/clamstew/jods/pull/550",
+        "https://github.com/clamstew/jods/pull/554"
+      ],
+      "status": "open_on_main (verified REPRODUCED on 7c170c466 / jods@5.0.1)",
+      "source": {
+        "commit": "7c170c466472da1be4d6cf8150eff4f88c756f2a",
+        "files": [
+          "src/batch/index.ts:31-46 (batch catch/finally only splices batches[i] === s)",
+          "src/core/store/engine.ts:90-100, 324-351 (G.batches, open/deliver/close)"
+        ]
+      },
+      "coverageStatus": "covered",
+      "modelCoverage": {
+        "spec": "tla/MultiStoreBatch.tla",
+        "actions": [
+          "StartBatch",
+          "WriteStore",
+          "ThrowOuterBatch"
+        ],
+        "properties": [
+          "NoLeakedCrossStoreBatch"
+        ],
+        "tlcResult": {
+          "main": "FAIL (gen=146, distinct=86)",
+          "fixed": "PASS (gen=375, distinct=156)"
+        }
+      },
+      "explanation": "Found during the PR #530 formal verification audit and still live in jods@5.0.0 (efe7193c4). When batch(A, fn) throws after fn called beginBatch(B), src/batch/index.ts:38-45 only removes A from G.batches, leaving B permanently stuck on G.batches so subsequent ordinary writes to B never notify. Modeled by ThrowOuterBatch in MultiStoreBatch.tla, validated by trace M5, reproduced by repro-bugs.mjs (FV-500-1), and caught by PBT-17."
+    },
+    {
+      "id": "FV-500-PEEK",
+      "title": "peek() conflated thrown vs returned identical primitives from computed()",
+      "url": "https://github.com/clamstew/jods/pull/530#issuecomment-8070531553",
+      "relatedUrls": [
+        "https://github.com/clamstew/jods/pull/530"
+      ],
+      "status": "fixed_on_main (fixed before PR #530 merged; verified NOT_REPRO on 7c170c466 / jods@5.0.1)",
+      "source": {
+        "commit": "7c170c466472da1be4d6cf8150eff4f88c756f2a",
+        "files": [
+          "src/core/store/engine.ts:181-187 (peek returns n.h || e)",
+          "src/core/store/engine.ts:696 (c.h = {} allocated per re-evaluation)"
+        ]
+      },
+      "coverageStatus": "partly_covered",
+      "modelCoverage": {
+        "spec": "tla/ComputedCore.tla",
+        "actions": [
+          "WriteX",
+          "ReadC1"
+        ],
+        "properties": [
+          "C1FreshOutsideBatch"
+        ],
+        "tlcResult": {
+          "main": "PASS (gen=2311, distinct=930; JS verified by PBT-16 200/200 and repro-bugs FV-500-PEEK)"
+        }
+      },
+      "explanation": "Found during the PR #530 audit on 9dbcbddb7 and fixed before #530 merged into 5.0.0 (efe7193c4): peek() returns n.h || e where c.h is a fresh object token, so switching from throwing a primitive to returning the identical primitive now notifies subscribers. Verified by PBT-16 (200/200) and repro-bugs.mjs (FV-500-PEEK)."
     }
   ],
   "previousPinnedCommit": "6cd65753af95eee1eff18648b6a2286ed634f6b3",

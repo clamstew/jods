@@ -1,32 +1,34 @@
 ---------------------------- MODULE StoreCore ----------------------------
 (*
  * Faithful abstract TLA+ specification of Jods core single-store behavior
- * at clamstew/jods main commit 9ebb87513679ca3db7c1401221b523697d392171 (jods@4.10.0).
+ * at clamstew/jods main commit 7c170c466472da1be4d6cf8150eff4f88c756f2a (jods@5.0.1).
  *
- * Mode = "main"        : behaviour of main @ 9ebb87513 (jods@4.10.0, after PR #323 setState-in-batch fix):
- *     - an outer batch commit notifies global subscribers always, but a
- *       dependency-tracking subscriber only if a key it tracks changed during
- *       the batch (set.ts:91-94, src/batch/index.ts:109-123; CE-6 partially fixed)
- *     - skipInitialCall subscribers are added to globals (subscription.ts:318-325)
- *     - subscriber deps are re-tracked on every notification (subscription.ts:132-190)
- *     - a throwing initial subscribe() resets currentSubscriber/busy (finally) and
- *       unsubscribes the throwing subscriber (subscription.ts:291-339)
- *     - subscriber snapshots evaluate top-level computed() keys via
- *       snapshotForSubscriber / evaluatedWaveSnap (state.ts:77-102, subscription.ts:44-74)
+ * In jods@5.0.0 (PR #530), the signal-per-key core was replaced with a read-log
+ * engine in src/core/store/engine.ts, and store.setState() plus the (state, previous)
+ * callback arguments were removed (bulk updates use Object.assign(store, ...), which
+ * this model's SetState action abstracts; subscribers receive zero arguments and
+ * record their reads in Watcher.l).
+ *
+ * Mode = "main"        : behaviour of main @ 7c170c466 (jods@5.0.1):
+ *     - an outer batch commit calls deliver(s) (engine.ts:332-341); if dirty.get(s)
+ *       is empty (empty batch / no-op writes), zero subscribers are notified
+ *       (CE-6 FIXED; NoSpuriousEmptyBatchNotify now passes)
+ *     - skipInitialCall subscribers watch the whole store via whole() (engine.ts:542-551, 586-590)
+ *     - subscriber deps are re-recorded on every run via watch() + relink() (engine.ts:105-127, 169-175)
+ *     - a throwing initial subscribe() unwinds G.cur in watch()'s finally block and
+ *       calls stop(w) so it never leaks tracking state (engine.ts:119-126, 577-585)
+ *     - bulk Object.assign(store, part) inside a batch defers until commit (engine.ts:603-614)
+ * Mode = "main_9ebb8751": behaviour of main @ 9ebb87513 (jods@4.10.0, before 5.0.0 CE-6 fix; kept for comparison)
  * Mode = "main_97921d84": behaviour of main @ 97921d84 (jods@3.4.0, before PR #323 CE-8 fix; kept for comparison)
  * Mode = "main_40597ec": behaviour of main @ 40597ec, before #94-#101 (kept for comparison)
  * Mode = "main_e857da1": behaviour of the earlier baseline e857da1 (kept for audit)
  *
- * Maps to:
- *   - src/core/store/core.ts (createStore)
- *   - src/core/store/signal.ts (createSignal, signalDeferral.d)
- *   - src/core/store/subscription.ts (subscribe_impl, notifySubscribersForProxySet)
- *   - src/core/store/state.ts (setState_impl 60-112, batch routing line 93, getState_impl 20-35)
- *   - src/core/store/traps/set.ts (setTrap)
- *   - src/core/store/traps/get.ts (getTrap 14-88)
- *   - src/core/store/traps/delete.ts (deletePropertyTrap 10-35; helpers.ts pruneIdleTombstones 111-127)
- *   - src/batch/index.ts (batch 191-225, beginBatch 228-235, commitBatch 237-252) + src/core/batch-hook.ts
- *   - src/core/store/store-meta.ts (STORE_GEN, STORE_QUIET)
+ * Maps to (clamstew/jods @ 7c170c466, jods@5.0.1):
+ *   - src/core/store/engine.ts (createStore 616-636, watch 105-127, relink 169-175,
+ *       stop 176-179, changed 189-194, run 196-210, wake 228-266, news 267-293,
+ *       tell 300-322, deliver 332-341, Node proxy traps 438-538, api.subscribe 571-601,
+ *       assign 603-614)
+ *   - src/batch/index.ts (beginBatch 15-17, commitBatch 20-22, batch 31-46)
  *)
 EXTENDS Integers, Sequences, FiniteSets
 
@@ -44,7 +46,7 @@ CONSTANTS
 \*   "cond"    - reads store.a, and if store.a = 1 also reads store.b (dynamic dep)
 SubModes == {"key_a", "global", "cond"}
 
-MainF4 == Mode \in {"main", "main_97921d84", "main_40597ec"}
+MainF4 == Mode \in {"main", "main_9ebb8751", "main_97921d84", "main_40597ec"}
 
 VARIABLES
     val,              \* [Keys -> Vals \cup {-1}] (-1 = DELETED)
@@ -107,12 +109,16 @@ EligibleForBatchFlush ==
 
 \* main @ 35876335 (#94-#101 stack, batch dep filter): the commit of an outer batch
 \* always notifies global (snapshot-only) subscribers, even when nothing changed
-\* (src/batch/index.ts:109-123 iterates sc.globals), but notifies a dependency-tracking
+\* (legacy 4.x batch commit iterated sc.globals), but notifies a dependency-tracking
 \* subscriber only if a key it tracks changed during the batch. An empty batch or a
 \* batch whose writes were all no-ops therefore notifies globals only (CE-6 partial).
 \* Modes before a2af28f notified every active subscriber at commit.
 CommitNotify ==
     IF Mode = "main"
+    THEN IF batchDirty
+         THEN { s \in active : s \notin busy /\ (s \in globals \/ (deps[s] \cap batchChanged) # {}) }
+         ELSE {}
+    ELSE IF Mode = "main_9ebb8751"
     THEN { s \in active : s \notin busy /\ (s \in globals \/ (deps[s] \cap batchChanged) # {}) }
     ELSE EligibleForBatchFlush
 
@@ -260,7 +266,7 @@ ProxySetInsideBatch(k, v) ==
 
 (*
  * SetStateCall(k, v):
- * Models store.setState({ [k]: v }) (src/core/store/state.ts:60-112).
+ * Models store.setState({ [k]: v }) (src/core/store/engine.ts:603-614).
  * Since PR #323 (commit f2956b61, Mode = "main"), when sc[STORE_QUIET] is true
  * (inside a batch), setState routes writes through the proxy so they join the
  * batch and defer notification until commit (CE-8 fixed).
@@ -271,7 +277,7 @@ SetStateCall(k, v) ==
     /\ steps < MaxSteps
     /\ ~reentrantPending
     /\ val[k] # v
-    /\ IF Mode = "main" /\ batchDepth > 0 THEN
+    /\ IF Mode \in {"main", "main_9ebb8751"} /\ batchDepth > 0 THEN
            /\ val' = [val EXCEPT ![k] = v]
            /\ gen' = gen + 1
            /\ batchDirty' = TRUE

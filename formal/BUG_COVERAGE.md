@@ -1,14 +1,28 @@
 # Jods Past Bugs & Formal Verification Coverage
 
 - **Repository:** `clamstew/jods`
-- **Pinned Commit:** `9ebb87513679ca3db7c1401221b523697d392171` (`9ebb87513`, `jods@4.10.0`, Release PR #539 on 2026-12-25; previous pin `6cd65753a` / `jods@4.9.1`); previous baselines `6cd65753a`, `97921d84`, `cdc267c0`, `81a06e9c`, `2f11d16d`, `fc01b76f`, `a8e0affb`, `7ba791bd`, `25abae0f`, `35876335`, `a2af28f`, `40597ec`, `f4c60f9` and `e857da1c60b65a0c162b9392ff926ccb59dcca8e`
-- **Source line numbers:** entries labelled `e857da1` cite `e857da1` lines. History finding (HIST-*), `CE-5`, `json`, `state.ts`/`traps/get.ts`, and `ElementBinding` source lines are refreshed for `9ebb87513` (`jods@4.10.0`).
-- **Total tracked bugs & findings:** 35
-  - **Covered by TLA+ models:** 20
-  - **Partly covered:** 4
+- **Pinned Commit:** `7c170c466472da1be4d6cf8150eff4f88c756f2a` (`7c170c466`, `jods@5.0.1`, Release PR #554 on 2026-12-25 following PR #530 `4978e8dec` and PR #552 `d6d2e5bd8`; previous pin `9ebb87513` / `jods@4.10.0`); previous baselines `9ebb87513`, `6cd65753a`, `97921d84`, `cdc267c0`, `81a06e9c`, `2f11d16d`, `fc01b76f`, `a8e0affb`, `7ba791bd`, `25abae0f`, `35876335`, `a2af28f`, `40597ec`, `f4c60f9` and `e857da1c60b65a0c162b9392ff926ccb59dcca8e`
+- **Source line numbers:** historical entries labelled `e857da1` cite `e857da1` lines. Live 5.0.0 findings (`FV-500-1`, `FV-500-PEEK`, `HIST-*`, `CE-6`, `ElementBinding`) cite `7c170c466` (`jods@5.0.1`) paths in `src/core/store/engine.ts`, `src/batch/index.ts`, `src/history/core.ts`, and `src/element/index.ts`.
+- **Total tracked bugs & findings:** 37
+  - **Covered by TLA+ models:** 21
+  - **Partly covered:** 5
   - **Uncovered (modelable runtime bugs):** 2
   - **Outside formal modeling (packaging, types, build, docs, dev warnings):** 9
 
+
+## Status on main @ 7c170c466472da1be4d6cf8150eff4f88c756f2a (`jods@5.0.1`)
+
+- **Core bug reproductions (`repro-bugs.mjs`):** **2/20 reproduce**: `CE-7` (documented behavior, not a bug) and **`FV-500-1`** (new open bug in `5.0.0`: throwing `batch(A, fn)` after `beginBatch(B)` leaks `B` on `G.batches`, `src/batch/index.ts:31-46`). Two bugs are now **FIXED** in `5.0.0`:
+  - `CE-6` (`ISSUE-105-BATCH-OVERNOTIFY`): **FIXED** in PR #530 (`deliver(s)` at `src/core/store/engine.ts:332-341` skips notify when `G.dirty.get(s)` is empty; `StoreCore[main].NoSpuriousEmptyBatchNotify` passes; `PBT-3` passes 200/200; trace `S5` admitted).
+  - `FV-500-PEEK`: reported during the PR #530 audit (`9dbcbddb7`) and **FIXED** before #530 merged (`peek()` returns `n.h || e` at `src/core/store/engine.ts:181-187, 696`; `PBT-16` passes 200/200).
+- **History reproductions (`repro-history.mjs`):** **2/13 reproduce** (+2 controls, down from 6/13 at `9ebb87513`):
+  - **FIXED in `5.0.0`** (per-entry `this.places` WeakMap in `src/history/core.ts:97, 243-246` replacing `computed-registry.ts`): `HIST-3`, `HIST-4`, `HIST-5`, `HIST-7`, and `HIST-9`.
+  - **STILL OPEN in `5.0.0`:** `HIST-2` and `HIST-6` (`travelTo()` at `src/history/core.ts:453-482` only deletes keys present in `ents[idx].state` and writes back `places.get(targetEntry)`, never deleting computed keys absent from `targetEntry`).
+- **TLC (`run-all.mjs`):** 164 checks (112 pass, 52 expected counterexamples). `StoreCore[main]`, `MultiStoreBatch[main]` / `MultiStoreBatch[fixed]`, and `HistoryCore[main]` updated for `5.0.0`; historical `main_9ebb8751` preserves 4.10.0 counterexamples.
+- **Trace validation (`trace-validator.mjs`):** 37/37 traces admitted (162 JS transitions), 0 diverged (including new trace `M5` for `FV-500-1`).
+- **Property-based tests (`property-tests.mjs`):** 26/29 pass, 3 fail (`PBT-H3`, `PBT-H4`, `PBT-17`; 200 runs each).
+- **`5.0.1` patch (PR #552 `d6d2e5bd8`, Release PR #554 `7c170c466`):** plain-value fast path in `src/json/index.ts:33-128` and getter `this` binding fix for `json({ cart: cart.getState() })`; zero changes to `src/core/`, `src/batch/`, `src/history/`, or `src/element/`.
+- **Removed in `5.0.0` (PR #530):** `store.setState()`, `(state, previous)` callback arguments, `jods/history` `back/forward/canBack/canForward` aliases, and `jods/remix` + `jods/react-router`.
 
 ## Status on main @ 9ebb87513679ca3db7c1401221b523697d392171 (`jods@4.10.0`)
 
@@ -459,3 +473,18 @@ HIST-11 notes: the added-key case reproduces for top-level keys. In the same che
 - **Status:** `fixed_on_main` | **Coverage:** **outside_formal_modeling**
 - **Source (`e857da1`):** `docs/`
 - **Notes:** Documentation site content and Docusaurus build.
+
+### FV-500-1: Throwing batch(A, fn) after beginBatch(B) leaves store B permanently leaked on G.batches
+- **Link:** https://github.com/clamstew/jods/pull/530#issuecomment-8070531553 (related: https://github.com/clamstew/jods/pull/530, https://github.com/clamstew/jods/pull/550)
+- **Status:** `open_on_main` (verified REPRODUCED on `7c170c466` / `jods@5.0.1`) | **Coverage:** **covered**
+- **Source (`7c170c466`, `jods@5.0.1`):** `src/batch/index.ts:31-46 (batch catch/finally only splices batches[i] === s)`; `src/core/store/engine.ts:90-100, 324-351 (G.batches, open/deliver/close)`
+- **Model:** `tla/MultiStoreBatch.tla` | **Actions:** `StartBatch`, `WriteStore`, `ThrowOuterBatch` | **Properties:** `NoLeakedCrossStoreBatch`
+- **TLC Results:** `main`: FAIL (gen=146, distinct=86); `fixed`: PASS (gen=375, distinct=156)
+- **Notes:** Confirmed live in `jods@5.0.0`. Validated by trace `M5`, reproduced by `repro-bugs.mjs` (`FV-500-1`), and caught by `PBT-17`.
+
+### FV-500-PEEK: peek() conflated thrown vs returned identical primitives from computed()
+- **Link:** https://github.com/clamstew/jods/pull/530#issuecomment-8070531553 (related: https://github.com/clamstew/jods/pull/530)
+- **Status:** `fixed_on_main` (fixed before PR #530 merged; verified NOT_REPRO on `7c170c466` / `jods@5.0.1`) | **Coverage:** **partly_covered**
+- **Source (`7c170c466`, `jods@5.0.0`):** `src/core/store/engine.ts:181-187 (peek returns n.h || e), 696 (c.h = {})`
+- **Model:** `tla/ComputedCore.tla` + `PBT-16` (200/200) + `repro-bugs.mjs` (`FV-500-PEEK`)
+- **Notes:** Reported during the PR #530 audit on `9dbcbddb7` and fixed before #530 merged into `jods@5.0.0`.

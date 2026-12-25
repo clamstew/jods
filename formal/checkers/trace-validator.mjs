@@ -248,10 +248,38 @@ function runMultiStoreScenario(name, ops) {
       commitBatch();
     } else if (op.type === "write") {
       stores[op.store].v = op.val;
+    } else if (op.type === "throwOuterBatch") {
+      // Runs batch(op.store, () => { beginBatch(op.inner); inner.v = op.val; throw err; })
+      // and records each atomic transition matching MultiStoreBatch.tla:
+      // StartBatch(outer), StartBatch(inner), WriteStore(inner, val), ThrowOuterBatch(outer).
+      try {
+        batch(stores[op.store], () => {
+          stack.push(op.store);
+          trace.push(snap());
+          beginBatch(stores[op.inner]);
+          stack.push(op.inner);
+          trace.push(snap());
+          stores[op.inner].v = op.val;
+          trace.push(snap());
+          throw new Error("boom");
+        });
+      } catch {
+        // batch(outer) only removed outer from G.batches; inner stays leaked on G.batches
+        const idx = stack.lastIndexOf(op.store);
+        if (idx >= 0) stack.splice(idx, 1);
+      }
+      // Clean up leaked inner batch after recording the post-throw observation
+      trace.push(snap());
+      // Remaining cleanup happens after scenario completes
+      continue;
     }
     trace.push(snap());
   }
 
+  while (stack.length > 0) {
+    stack.pop();
+    commitBatch();
+  }
   const records = trace.map(
     (t) =>
       `[val |-> ${tlaStoreMap(t.val)}, lastSeen |-> ${tlaStoreMap(t.lastSeen)}, batchStack |-> ${tlaSeq(t.batchStack)}]`
@@ -284,7 +312,7 @@ const storeScenarios = [
     { type: "set", key: "b", val: 1 },
     { type: "commitBatch" },
   ]],
-  ["S5: empty batch notifies all subscribers (CE-6)", [
+  ["S5: empty batch notifies zero subscribers (CE-6 fixed in jods@5.0.0)", [
     { type: "sub", sub: "s1", mode: "key_a" },
     { type: "sub", sub: "s2", mode: "global" },
     { type: "beginBatch" },
@@ -395,6 +423,9 @@ const multiStoreScenarios = [
     { type: "write", store: "B", val: 1 },
     { type: "endBatch" },
   ]],
+  ["M5: throwing batch(A) after beginBatch(B) leaks B on G.batches (FV-500-1 open in jods@5.0.0)", [
+    { type: "throwOuterBatch", store: "A", inner: "B", val: 1 },
+  ]],
 ];
 
 
@@ -470,7 +501,7 @@ const historyScenarios = [
     { type: "write", val: 2 }, { type: "def", m: 2 }, { type: "back" }]],
   ["H7: computed defined at idx 0, forward/back keeps it", {}, [
     { type: "def", m: 3 }, { type: "write", val: 2 }, { type: "back" }, { type: "forward" }]],
-  ["H8: delete computed then travel away and back resurrects it", {}, [
+  ["H8: delete computed then travel away and back keeps it deleted (HIST-3 fixed in jods@5.0.0)", {}, [
     { type: "def", m: 2 }, { type: "write", val: 2 }, { type: "del" }, { type: "write", val: 3 }, { type: "travel", idx: 1 }, { type: "travel", idx: 2 }]],
   ["H9: write synchronously right after back is recorded immediately (#201 / HIST-1 fixed)", {}, [
     { type: "write", val: 2 }, { type: "write", val: 3 }, { type: "back" }, { type: "write", val: 5, inWindow: true }]],
@@ -481,7 +512,7 @@ const historyScenarios = [
   // back restores the batch-assigned definition (on 40597ec the batch-assigned
   // computed was not registered; HIST-9). A plain overwrite of any computed now
   // throws, so the old "plain overwrite" step is no longer a legal JS operation.
-  ["H13: computed assigned inside batch() is registered; back() after replacing it restores the batch-assigned definition", {}, [
+  ["H13: computed assigned inside batch() then replaced at same index restores the later definition (HIST-4/HIST-9 fixed in jods@5.0.0)", {}, [
     { type: "def", m: 3, batch: true }, { type: "def", m: 4 }, { type: "write", val: 2 }, { type: "back" }]],
   ["H10: throttleMs=40 coalesces rapid writes and records trailing snapshot on window elapse (#116 fixed)", { throttleMs: 40 }, [
     { type: "write", val: 2, inWindow: true }, { type: "write", val: 3, inWindow: true }, { type: "tick", ms: 70 }]],
@@ -530,7 +561,7 @@ writeFileSync(
   resultsFile("trace-validation.json"),
   JSON.stringify(
     {
-      commit: "9ebb87513679ca3db7c1401221b523697d392171",
+      commit: "7c170c466472da1be4d6cf8150eff4f88c756f2a",
       totalTraces: allResults.length,
       admitted,
       diverged,

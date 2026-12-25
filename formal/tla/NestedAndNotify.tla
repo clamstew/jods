@@ -1,41 +1,34 @@
 -------------------------- MODULE NestedAndNotify --------------------------
 (*
  * TLA+ specification covering Jods nested writes, notification multiplicity,
- * STORE_GEN / __gen deduplication, setState after nested write, and batch
- * coalescing.
+ * generation deduplication, bulk assign after nested write, and batch coalescing.
  *
  * Covers bugs:
  *   - Issue #72 (closed, fixed in PR #79): nested writes did not notify
- *     whole-store subscribers that hadn't read the nested signal.
- *   - Issue #70 (closed, fixed in PR #77): store.batch() did not coalesce
+ *     whole-store subscribers that had not read the nested object.
+ *   - Issue #70 (closed, fixed in PR #77): batch() did not coalesce
  *     subscriber notifications (notified on every write inside batch).
- *   - CE-12 (open on main e857da1, fixed in PR #94/#107): setState() after
- *     a nested write skips whole-store subscriber because bumpStoreGen runs
- *     after setState notifies while nested write stamped subGen = storeGen.
- *   - PBT-2 / #84 / #105 (open on main e857da1, fixed in PR #97/#107):
- *     first proxy write notifies key-tracking subscriber twice because
- *     trackingCallback runs via signal + notifySubscribersForProxySet while
- *     gen === 0 skips __gen dedupe.
+ *   - CE-12 (fixed in PR #94/#107; stays fixed in 5.0.0 with Object.assign):
+ *     bulk write after a nested write skips whole-store subscriber due to stale gen.
+ *   - PBT-2 / #84 / #105 (fixed in PR #97/#107; stays fixed in 5.0.0):
+ *     first proxy write notifies key-tracking subscriber twice.
  *
- * Status at main @ 9ebb87513679ca3db7c1401221b523697d392171 (jods@4.10.0): CE-12 and PBT-2 are
- * fixed (PR #107). Limit: CommitBatch of an empty batch does not notify in this
- * model, but JS notifies on an empty batch (CE-6, modelled in StoreCore). No
- * property of this module depends on empty batches.
+ * Status at main @ 7c170c466472da1be4d6cf8150eff4f88c756f2a (jods@5.0.1): all four stay fixed under the
+ * read-log engine (G.gen increments on every wake(), news() deduplicates watchers
+ * in a Set, and empty batches no longer notify; store.setState() was removed in
+ * 5.0.0 and replaced by Object.assign(store, part) via assign()).
  *
- * Maps to (clamstew/jods @ 9ebb87513679ca3db7c1401221b523697d392171):
- *   - src/core/store/proxy.ts (nested set 222-260)
- *   - src/core/store/subscription.ts (trackingCallback __gen dedupe 200-204,
- *       which also requires STORE_SNAP and !__fxn; notifySubscribersForProxySet
- *       343-444)
- *   - src/core/store/state.ts (setState_impl 60-112, bumpStoreGen before notify; PR #221 / #218)
- *   - src/core/store/store-meta.ts (STORE_GEN, bumpStoreGen)
- *   - src/batch/index.ts (batch, flushOuterBatchNotifications)
+ * Maps to (clamstew/jods @ 7c170c466, jods@5.0.1):
+ *   - src/core/store/engine.ts (G.gen 90-100, wake 228-266, news 267-293,
+ *       tell 300-322, deliver 332-341, Slot 353-416, Node nested proxy traps
+ *       438-538, whole 542-551, assign 603-614)
+ *   - src/batch/index.ts (batch 31-46)
  *)
 EXTENDS Integers, FiniteSets
 
 CONSTANTS
     Vals,       \* e.g. {0, 1, 2}
-    Mode,       \* "pre_77", "pre_79", "main_e857da1", "main" (= main @ 9ebb87513), "fixed"
+    Mode,       \* "pre_77", "pre_79", "main_e857da1", "main" (= main @ 7c170c466), "fixed"
     MaxSteps    \* e.g. 5
 
 VARIABLES

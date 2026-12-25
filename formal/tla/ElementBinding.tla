@@ -6,27 +6,24 @@
  * Covers bugs:
  *   - JodsElement.connectedCallback() paints once per bound store (N stores ->
  *     N synchronous initial _paint() calls) on main e857da1 and main a2af28f.
- *     PR #108 (merged in 9cd55ec) collects the connect-time subscriptions in a
- *     subscriber bag and paints once after subscribing, so main @ 9ebb87513
- *     paints once.
+ *     PR #108 fixed this, and jods@5.0.0 preserves single initial paint using a
+ *     single element Watcher (w.a = 1) tracked by watch() during _paint().
  *   - Leaving a conditional branch that read a second store (S2) continues
- *     triggering paints on S2 writes until stale deps are cleared.
+ *     triggering paints on S2 writes until stale deps are cleared; in jods@5.0.0
+ *     relink() detaches sources no longer read in the latest _paint().
  *
- * Maps to (clamstew/jods @ 9ebb87513679ca3db7c1401221b523697d392171, jods@4.10.0):
- *   - src/element/index.ts (connectedCallback 338-410, _paint 426-500; note: static props
- *     and dev-only deep-freeze, static define() with dev ordering warning at 234-284 (#225),
- *     static hydrate skip + SSR node adoption (setAttribute 323-325, connectedCallback 398-409,
- *     update 412-424, _paint 439-454, PR #537) and DSD warning (345-351), Node/Node[] render
- *     mounting (_paint 455-465), and zero-config auto-tracking fallback in _paint 481-493 /
- *     _q 286-294 added in PR #217 / #213 when no explicit store/stores are declared are unmodelled)
- *   - src/core/store/subscriber-bag.ts (withSubscriberBag 32-41,
- *     runWithSubscriberBag 43-65)
- *   - src/core/store/subscription.ts (connect-time bag option { j: 1 }, 284-289)
+ * Maps to (clamstew/jods @ 7c170c466472da1be4d6cf8150eff4f88c756f2a, jods@5.0.1):
+ *   - src/element/index.ts (static define 240-290, setAttribute 319-325,
+ *       disconnectedCallback 323-340, connectedCallback 342-411, update 413-425,
+ *       _paint 426-505; note: static props/dev deep-freeze, static hydrate SSR
+ *       node adoption (401-410, 451-458), and zero-config auto-tracking are unmodelled)
+ *   - src/core/store/engine.ts (Watcher.a element scheduling in news 267-293,
+ *       watch 105-127, relink 169-175, stop 176-179)
  *)
 EXTENDS Integers, FiniteSets
 
 CONSTANTS
-    Mode,       \* "main_e857da1", "main_a2af28f", "main" (= main @ 9ebb87513), or "fixed_pr108"
+    Mode,       \* "main_e857da1", "main_a2af28f", "main" (= main @ 7c170c466), or "fixed_pr108"
     MaxSteps    \* e.g. 5
 
 VARIABLES

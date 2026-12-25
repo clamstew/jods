@@ -1,10 +1,10 @@
-// Master runner: pins commit SHA + spec SHA-256 hashes, runs TLC on all 8 models (TLC mode main = main @ 97921d84 behaviour; historical modes main_f4c60f9 and main_e857da1, and fixed modes)
+// Master runner: pins commit SHA + spec SHA-256 hashes, runs TLC on all 8 models (TLC mode main = main @ 7c170c466 jods@5.0.1 behaviour; historical modes main_9ebb8751, main_97921d84, main_fc01b76f, main_f4c60f9, main_40597ec, main_e857da1, and fixed modes)
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-const COMMIT = "9ebb87513679ca3db7c1401221b523697d392171";
+const COMMIT = "7c170c466472da1be4d6cf8150eff4f88c756f2a";
 import { FORMAL_ROOT as ROOT, TLA_DIR, resolveTla2toolsJar, resolveJava, resultsFile } from "./paths.mjs";
 const JAR = resolveTla2toolsJar();
 const JAVA = resolveJava();
@@ -145,6 +145,7 @@ const historyProps = ["TypeOK", "StateMatchesCurrentEntry", "ComputedMatchesHist
 const historyChecks = [];
 for (const [mode, thr, act, label] of [
   ["main", 0, "TRUE", "main"],
+  ["main_9ebb8751", 0, "TRUE", "main_9ebb8751"],
   ["main_fc01b76f", 0, "TRUE", "main_fc01b76f"],
   ["main_40597ec", 0, "TRUE", "main_40597ec"],
   ["main", 100, "TRUE", "main_throttle100"],
@@ -238,6 +239,11 @@ const checks = [
   ["MultiStoreBatch", "main", multiMain, "INVARIANT", "TypeOK"],
   ["MultiStoreBatch", "main", multiMain, "INVARIANT", "NoStuckQuietFlag"],
   ["MultiStoreBatch", "main", multiMain, "INVARIANT", "AllStoresNotifiedWhenIdle"],
+  ["MultiStoreBatch", "main", multiMain, "INVARIANT", "NoLeakedCrossStoreBatch"],
+  ["MultiStoreBatch", "fixed", multiBaseFor("fixed"), "INVARIANT", "TypeOK"],
+  ["MultiStoreBatch", "fixed", multiBaseFor("fixed"), "INVARIANT", "NoStuckQuietFlag"],
+  ["MultiStoreBatch", "fixed", multiBaseFor("fixed"), "INVARIANT", "AllStoresNotifiedWhenIdle"],
+  ["MultiStoreBatch", "fixed", multiBaseFor("fixed"), "INVARIANT", "NoLeakedCrossStoreBatch"],
   ["NestedAndNotify", "main", nestedCfg("main"), "INVARIANT", "TypeOK"],
   ["NestedAndNotify", "main", nestedCfg("main"), "INVARIANT", "WholeStoreNotifiedOnNestedWrite"],
   ["NestedAndNotify", "main", nestedCfg("main"), "INVARIANT", "BatchCoalescesToSingleNotify"],
@@ -252,6 +258,9 @@ const checks = [
   ["ComputedEdgeCases", "main", compEdgeCfg("main"), "INVARIANT", "NestedComputedReplaceFresh"],
   ["ComputedEdgeCases", "main", compEdgeCfg("main"), "INVARIANT", "DeleteRefreshesComputed"],
   // ---- historical main @ 40597ec (before the #94-#101 performance stack), kept for comparison ----
+  // ---- historical main @ 9ebb8751 (jods@4.10.0, before 5.0.0 CE-6 fix), kept for comparison ----
+  ["StoreCore", "main_9ebb8751", storeBaseFor("main_9ebb8751"), "INVARIANT", "TypeOK"],
+  ["StoreCore", "main_9ebb8751", storeBaseFor("main_9ebb8751"), "INVARIANT", "NoSpuriousEmptyBatchNotify"],
   // ---- historical main @ 97921d84 (jods@3.4.0, before CE-1 / CE-8 / BUG-95-2 fixes), kept for comparison ----
   ["StoreCore", "main_97921d84", storeBaseFor("main_97921d84"), "INVARIANT", "TypeOK"],
   ["StoreCore", "main_97921d84", storeBaseFor("main_97921d84"), "INVARIANT", "NoNotifyInsideBatch"],
