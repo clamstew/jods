@@ -87,6 +87,8 @@ export const RULES = [
   "In render(), no json(store): it misses nested changes.",
   "Little `this`: take what you need out of the element, render({ user, state }). Only read and return there, no bookkeeping.",
   "render() returns one html`...` template. For a bare list: html`${rows}`.",
+  "A part without its own state can be a function: const badge = user => html`<b>${user.name}</b>`, used as ${badge(user)}.",
+  "Only if it is there: ${user.note && html`...`}. For a number, count > 0 && html`...`, because 0 shows.",
   'Props: static props = { user: null }, passed in with .user=${user}. Register after the class: UserCard.define("user-card").',
   "A component is an HTML element, and that has remove(), append() and closest() already: call yours removeItem().",
 ] as const;
@@ -109,7 +111,7 @@ export const ROLE_RULES: Record<string, readonly string[]> = {
     "@submit on the form, not @click on its button. It does not reload the page, so no preventDefault().",
     'type="button" on every button that should not send the form.',
     ".value=${form.name} with @input, .checked=${...} with @change.",
-    "A form with Save needs no copied draft: name= and value=${todo.text} on the fields, read them in @submit (example: edit). Not .value= there, and .defaultValue= in a <textarea>.",
+    "A form with Save needs no copied draft: name= and value=${todo.text} on the fields, read them in @submit with FormData (example: edit). Not .value= there, and .defaultValue= in a <textarea>.",
     TYPING,
   ],
   inspector: [KEYS, TYPING],

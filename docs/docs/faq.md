@@ -360,7 +360,7 @@ class MyApp extends JodsElement {
 }
 ```
 
-For addresses without `#`, or to load data for each page, use a router, such as [React Router](./react-router/index.md).
+With more pages, [put the views in an object](./guides/complex-state-patterns.md#pages). For addresses without `#`, or to load data for each page, use a router, such as [React Router](./react-router/index.md).
 
 ### How do I start and stop timers, requests and page events? {#timers}
 

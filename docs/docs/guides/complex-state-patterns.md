@@ -58,6 +58,18 @@ export function addToCart(product) {
 }
 ```
 
+## One view for each page {#pages}
+
+With more than two pages, put the views in an object. Each one is a function that returns `` html`…` ``, and [`nav.page` is the address](../faq.md#pages):
+
+```js
+const pages = { "#cart": cartPage, "#orders": ordersPage };
+
+html`${(pages[nav.page] ?? homePage)()}`;
+```
+
+Keep the `?? homePage`. Without it, `render()` fails for an address you do not know, and the old page stays. In TypeScript, give the object the type `Record<string, typeof homePage>`.
+
 ## Load data {#load-data}
 
 Keep the loading state next to the data. When someone switches quickly, an old answer can arrive after a newer one, so stop the old request:
@@ -120,6 +132,8 @@ form.errors = computed(() => ({
 }));
 form.valid = computed(() => !form.errors.email && !form.errors.password);
 ```
+
+One `computed()` can return several values, as `form.errors` does here. A component that reads one of them renders when any of them changes.
 
 ## Test it
 

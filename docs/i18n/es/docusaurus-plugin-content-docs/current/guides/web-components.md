@@ -53,18 +53,23 @@ Dentro de `` html`...` ``:
 
 | Escribes | Hace |
 | --- | --- |
-| `${value}` | Muestra texto, un nodo, otra plantilla o una lista. `null` y `false` no muestran nada. |
+| `${value}` | Muestra texto, un nodo, otra plantilla o una lista. `null`, `false` y `""` no muestran nada, pero `0` sí se muestra. |
 | `@click=${fn}` | Escucha un evento |
 | `.value=${text}` | Asigna una propiedad. Úsalo para inputs, objetos y listas. |
 | `class="card ${size}"` | Asigna un atributo |
 | `?disabled=${busy}` | Añade o quita un atributo |
 | `key=${id}` | En una fila: conserva sus elementos cuando la lista cambia de orden |
 
-Para mostrar solo una lista, ponla en una plantilla: devuelve `` html`${rows}` ``.
+Para mostrar solo una lista, ponla en una plantilla: devuelve `` html`${rows}` ``. Para mostrar algo solo si existe, escribe `` ${user.note && html`<p>${user.note}</p>`} ``. Con un número, compara: `count > 0 && …`, o la página muestra `0`.
 
-El texto siempre se muestra como texto, así que lo que escribe un usuario no puede añadir HTML.
+**Una parte sin estado propio puede ser una función.** Se renderiza junto con el componente que la llama. Haz un elemento cuando tenga estado propio o sea una fila de una [lista grande y activa](./performance-best-practices.md#rows).
 
-Para mostrar HTML en el que confías, como tu propio Markdown ya convertido, usa la propiedad: `` html`<div .innerHTML=${article.html}></div>` ``. El texto de otras personas tiene que pasar antes por un limpiador como [DOMPurify](https://github.com/cure53/DOMPurify).
+```js
+const priceTag = price => html`<b>${price} €</b>`;
+html`<p>Total: ${priceTag(cart.total)}</p>`;
+```
+
+El texto siempre se muestra como texto, así que lo que escribe un usuario no puede añadir HTML. Para mostrar HTML en el que confías, como tu propio Markdown ya convertido, usa la propiedad: `` html`<div .innerHTML=${article.html}></div>` ``. El texto de otras personas tiene que pasar antes por un limpiador como [DOMPurify](https://github.com/cure53/DOMPurify).
 
 ## Pasa datos {#props}
 
@@ -145,15 +150,10 @@ TodoEdit.define("todo-edit");
 
 `value=` es solo el valor inicial, así que un render no reemplaza el texto escrito. El `reset()` después de guardar importa: sin él, un campo en el que alguien ha escrito ya no muestra los cambios posteriores del store.
 
-Pon un `key` al elemento para que el texto escrito se quede con su tarea:
+Pon un `key` al elemento para que el texto escrito se quede con su tarea. Un `key` solo funciona en su propio `` html`…` `` dentro de `${…}`, también cuando un mismo sitio muestra primero una tarea y luego otra:
 
 ```js
 html`${list.todos.map(todo => html`<todo-edit key=${todo.id} .todo=${todo}></todo-edit>`)}`;
-```
-
-Haz lo mismo cuando un mismo sitio muestra primero una tarea y luego otra. Ahí, un `key` solo funciona en su propio `` html`…` `` dentro de `${…}`:
-
-```js
 html`<main>${html`<todo-edit key=${todo.id} .todo=${todo}></todo-edit>`}</main>`;
 ```
 
@@ -224,9 +224,7 @@ En un formulario con un botón Guardar, pon solo el valor inicial, con `value=` 
 
 ```js
 function save(event) {
-  const { name, size } = event.target.elements;
-  settings.name = name.value;
-  settings.size = size.value;
+  Object.assign(settings, Object.fromEntries(new FormData(event.target)));
   event.target.reset();
 }
 
@@ -248,9 +246,9 @@ class SettingsForm extends JodsElement {
 SettingsForm.define("settings-form");
 ```
 
-Un `<textarea>` no tiene atributo `value`. Pon su valor inicial con `.defaultValue=`.
+`FormData` toma cada campo que tiene un `name`, como texto, así que convierte tú los números. Un checkbox sin marcar falta: añade `settings.news = event.target.elements.news.checked`. Un `<textarea>` no tiene atributo `value`: pon su valor inicial con `.defaultValue=`.
 
-Con `reset()` después de guardar, los campos vuelven a seguir al store. Restablece todos los campos del formulario, así que guárdalos todos antes. El texto de un campo que no guardaste se pierde.
+Con `reset()` después de guardar, los campos vuelven a seguir al store. También borra el texto de los campos que no guardaste.
 
 Los navegadores ignoran `autofocus` cuando algo en la página ya tiene el foco. Para poner el foco en un campo que acaba de aparecer, consulta [Haz algo después de un render](#after-render).
 
@@ -276,6 +274,8 @@ class LiveClock extends JodsElement {
 ```
 
 Lo que no acepta una señal, límpialo cuando esta termine, como el temporizador de aquí. `ondisconnect()` también sirve.
+
+**Los atajos de teclado** no deben ejecutarse mientras alguien escribe. Empieza el manejador con `if (event.composedPath()[0].closest("input, textarea, select, [contenteditable]")) return;` Con `event.target` no ves un campo dentro de un shadow root: es entonces el elemento que lo contiene.
 
 ## Haz algo después de un render {#after-render}
 
@@ -326,7 +326,7 @@ Los componentes usan el CSS normal de la página, así que tus hojas de estilo, 
 }
 ```
 
-Para un widget que va en páginas de otros, usa Shadow DOM. Los estilos de la página no entran y los tuyos no salen:
+Para un widget que va en páginas de otros, usa Shadow DOM. Los estilos de la página no entran y los tuyos no salen. Tu reset tampoco entra, así que repítelo en estos estilos: `*, ::before, ::after { box-sizing: border-box; }`.
 
 ```js
 import widgetStyles from "./my-widget.css?inline"; // Vite

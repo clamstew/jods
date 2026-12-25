@@ -101,3 +101,14 @@ it("plain values are copies, and sets need a new one", () => {
   app.tags = new Set([...app.tags, "c"]);
   expect(runs).toHaveBeenCalledTimes(1);
 });
+
+it("one view for each page, also for an address that nobody knows", () => {
+  const text = readFileSync("docs/docs/guides/complex-state-patterns.md", "utf8");
+  const code = [...text.matchAll(/```js\n([\s\S]*?)```/g)].map((m) => m[1]).find((c) => c.includes("homePage"))!;
+  const html = (_: TemplateStringsArray, value: unknown) => value;
+  const show = (page: string) =>
+    new Function("nav", "html", "homePage", "cartPage", "ordersPage", code.replace("html`", "return html`"))(
+      { page }, html, () => "home", () => "cart", () => "orders"
+    );
+  expect(["", "#cart", "#orders", "#nothing"].map(show)).toEqual(["home", "cart", "orders", "home"]);
+});
