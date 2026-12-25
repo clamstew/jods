@@ -1,20 +1,23 @@
-/* Copyright: high contrast on both footer skies */
+/* Copyright: high contrast on the frosted copyright bar. */
 .copyright {
   font-size: 0.9rem;
-  color: #1f1610;
+  color: #1a120c;
   line-height: 1.6;
-  text-shadow: 0 1px 0 rgba(255, 236, 200, 0.45);
-  font-weight: 600;
+  text-shadow: none;
+  font-weight: 650;
   position: relative;
   z-index: 2;
+  text-align: center;
+  margin: 0;
+  max-width: 42rem;
 }
 
 .copyright a {
-  color: #0b3d4a;
+  color: #083844;
   text-decoration: none;
-  font-weight: 700;
+  font-weight: 800;
   position: relative;
-  text-shadow: 0 1px 0 rgba(255, 236, 200, 0.45);
+  text-shadow: none;
 }
 
 .copyright a:after {
@@ -24,7 +27,7 @@
   height: 2px;
   bottom: -1px;
   left: 0;
-  background: #0b3d4a;
+  background: #083844;
   transition: width 0.3s ease;
 }
 
@@ -33,17 +36,17 @@
 }
 
 html[data-theme="dark"] .copyright {
-  color: #f1e3d2;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+  color: #f8fafc;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
 }
 
 html[data-theme="dark"] .copyright a {
-  color: #7dd3e8;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
+  color: #a5f3fc;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
 }
 
 html[data-theme="dark"] .copyright a:after {
-  background: #7dd3e8;
+  background: #a5f3fc;
 }
 
 .heart {

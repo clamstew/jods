@@ -17,15 +17,20 @@ export default function Footer(): React.ReactElement {
 
   return (
     <footer ref={footer} className={`${styles.footer} ${seen ? "" : styles.resting}`} data-testid="jods-footer">
-      {/* Background effects */}
       <FooterBackground />
 
-      {/* Main content */}
-      <FooterLinks />
+      {/* Frosted panel for link columns so Aurora / Joshua Tree art stays vivid behind readable text. */}
+      <div className={styles.content}>
+        <FooterLinks />
+      </div>
 
-      {/* Signature section */}
+      {/* Unboxed mascots sit directly on the sky art. */}
       <div className={styles.signature}>
         <FooterMascots />
+      </div>
+
+      {/* Slim frosted bar keeps copyright crisp without boxing the mascots. */}
+      <div className={styles.copyrightBar}>
         <FooterCopyright />
       </div>
     </footer>

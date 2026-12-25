@@ -4,6 +4,7 @@
   background: var(--hero-bg);
   color: var(--hero-text);
   border-bottom: 2px solid var(--outline);
+  isolation: isolate;
 }
 
 /* The text stands in the middle, so the room under it is half of the header less half of the text (18.25rem,
@@ -13,6 +14,7 @@
   position: absolute;
   bottom: 0;
   left: 0;
+  z-index: 1;
   width: 100%;
   height: calc((50% - 18.25rem) / 0.4);
   pointer-events: none;
@@ -38,6 +40,7 @@
 
 .grid {
   position: relative;
+  z-index: 1;
   display: grid;
   grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
   gap: 48px;

@@ -2,15 +2,15 @@
 .footer {
   position: relative;
   overflow: hidden;
-  color: #1f1610;
-  padding-top: 3rem;
-  padding-bottom: 3.25rem;
+  color: #140e09;
+  padding-top: 2.75rem;
+  padding-bottom: 2.75rem;
   background: transparent;
   isolation: isolate;
 }
 
 html[data-theme="dark"] .footer {
-  color: #f8efe4;
+  color: #ffffff;
   background: transparent;
 }
 
@@ -35,26 +35,98 @@ html[data-theme="dark"] .footer::after {
   background: linear-gradient(90deg, #34d399, #22d3ee, #a78bfa);
 }
 
-.signature {
-  text-align: center;
-  margin: 3rem auto 0;
-  padding: 1.25rem 1.5rem 1rem;
-  width: fit-content;
-  max-width: calc(100% - 2rem);
-  border: 2px solid rgba(43, 33, 24, 0.22);
-  border-radius: 18px;
-  background: rgba(255, 244, 220, 0.82);
-  box-shadow: 3px 3px 0 rgba(43, 33, 24, 0.18);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.75rem;
+/* Frosted scrim over the sky art so columns and copyright stay readable. */
+.content {
   position: relative;
   z-index: 2;
+  width: min(1120px, calc(100% - 2rem));
+  margin: 0 auto;
+  padding: 1.75rem 1.35rem 1.4rem;
+  border: 2px solid rgba(43, 33, 24, 0.18);
+  border-radius: 24px;
+  background:
+    linear-gradient(180deg, rgba(255, 248, 236, 0.92) 0%, rgba(255, 236, 214, 0.88) 100%);
+  box-shadow: 4px 4px 0 rgba(43, 33, 24, 0.14);
+  backdrop-filter: blur(10px) saturate(1.08);
+  -webkit-backdrop-filter: blur(10px) saturate(1.08);
 }
 
-html[data-theme="dark"] .signature {
-  border-color: rgba(125, 211, 232, 0.28);
-  background: rgba(8, 14, 32, 0.72);
-  box-shadow: 0 0 18px rgba(45, 212, 191, 0.12);
+html[data-theme="dark"] .content {
+  border-color: rgba(148, 163, 184, 0.22);
+  background:
+    linear-gradient(180deg, rgba(6, 12, 28, 0.88) 0%, rgba(8, 16, 36, 0.84) 55%, rgba(10, 18, 40, 0.9) 100%);
+  box-shadow: 0 0 0 1px rgba(125, 211, 232, 0.08), 0 12px 36px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(12px) saturate(1.15);
+  -webkit-backdrop-filter: blur(12px) saturate(1.15);
+}
+
+/* Unboxed mascots sit on the Aurora / Joshua Tree sky, not in a card. */
+.signature {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  margin: 1.25rem auto 0.85rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.copyrightBar {
+  position: relative;
+  z-index: 2;
+  width: fit-content;
+  max-width: calc(100% - 2rem);
+  margin: 0 auto;
+  padding: 0.7rem 1.25rem;
+  border: 2px solid rgba(43, 33, 24, 0.16);
+  border-radius: 16px;
+  background: rgba(255, 248, 236, 0.92);
+  box-shadow: 3px 3px 0 rgba(43, 33, 24, 0.12);
+  backdrop-filter: blur(8px) saturate(1.06);
+  -webkit-backdrop-filter: blur(8px) saturate(1.06);
+}
+
+html[data-theme="dark"] .copyrightBar {
+  border-color: rgba(148, 163, 184, 0.22);
+  background: rgba(6, 12, 28, 0.9);
+  box-shadow: 0 0 0 1px rgba(125, 211, 232, 0.08), 0 8px 24px rgba(0, 0, 0, 0.3);
+  backdrop-filter: blur(10px) saturate(1.12);
+  -webkit-backdrop-filter: blur(10px) saturate(1.12);
+}
+
+@media (max-width: 576px) {
+  .content {
+    width: calc(100% - 1rem);
+    padding: 1.35rem 0.95rem 1.1rem;
+    border-radius: 20px;
+  }
+
+  .copyrightBar {
+    max-width: calc(100% - 1rem);
+    padding: 0.65rem 0.95rem;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .content {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: #fff6ea;
+  }
+
+  html[data-theme="dark"] .content {
+    background: #0a1024;
+  }
+
+  .copyrightBar {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: #fffaf2;
+  }
+
+  html[data-theme="dark"] .copyrightBar {
+    background: #060c1c;
+  }
 }

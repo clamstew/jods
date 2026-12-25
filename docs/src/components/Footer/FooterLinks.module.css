@@ -1,11 +1,10 @@
-/* Links container */
+/* Links sit inside the frosted content panel. */
 .links {
-  margin-bottom: 3rem;
+  margin-bottom: 0;
   position: relative;
   z-index: 3;
 }
 
-/* Remove default bullets from footer lists since they have emojis */
 .items {
   list-style-type: none;
   padding-left: 0;
@@ -18,9 +17,9 @@
   z-index: 3;
 }
 
-/* Light footer: ink on warm desert sky (WCAG AA+) */
+/* Light: deep espresso ink on warm frosted panel (~12:1 on #fff6ea). */
 .title {
-  color: #1a1208;
+  color: #140e09;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 2px;
@@ -28,7 +27,7 @@
   margin-bottom: 1.5rem;
   position: relative;
   display: inline-block;
-  text-shadow: 0 1px 0 rgba(255, 236, 200, 0.55);
+  text-shadow: none;
 }
 
 .title:after {
@@ -38,58 +37,61 @@
   left: 0;
   width: 50px;
   height: 3px;
-  background: #2b2118;
+  background: #140e09;
   border-radius: 2px;
   transform-origin: left;
   animation: titleUnderline 3s ease-in-out infinite alternate;
 }
 
 .item a {
-  color: #1f1610;
+  color: #1a120c;
   transition: transform 0.15s ease, color 0.15s ease;
   display: inline-block;
   padding: 0.2rem 0;
   font-weight: 700;
   letter-spacing: 0.3px;
-  text-shadow: 0 1px 0 rgba(255, 236, 200, 0.4);
+  text-shadow: none;
 }
 
 .item a span[role="img"],
 .item a span.emoji {
   display: inline-block;
   margin-right: 0.4rem;
-  filter: drop-shadow(0 1px 0 rgba(255, 236, 200, 0.5));
 }
 
 .item a:hover {
-  color: #0b3d4a;
+  color: #083844;
   text-decoration: none;
   transform: translateX(3px);
 }
 
 .column {
-  margin-bottom: 2rem;
+  margin-bottom: 1.5rem;
 }
 
-/* Dark footer: cream on twilight (WCAG AA+) */
+.column:last-child {
+  margin-bottom: 0;
+}
+
+/* Dark: near-white on deep navy frosted panel (~15:1 on #0a1024). */
 html[data-theme="dark"] .title {
-  color: #f8efe4;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75);
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
 }
 
 html[data-theme="dark"] .title:after {
-  background: #fbbf24;
-  box-shadow: 0 0 8px rgba(251, 191, 36, 0.45);
+  background: #fde68a;
+  box-shadow: 0 0 10px rgba(253, 230, 138, 0.45);
 }
 
 html[data-theme="dark"] .item a {
-  color: #f3e7d8;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+  color: #f1f5f9;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
 }
 
 html[data-theme="dark"] .item a:hover {
-  color: #7dd3e8;
-  text-shadow: 0 0 8px rgba(125, 211, 232, 0.45), 0 1px 3px rgba(0, 0, 0, 0.7);
+  color: #a5f3fc;
+  text-shadow: 0 0 10px rgba(165, 243, 252, 0.35), 0 1px 2px rgba(0, 0, 0, 0.45);
 }
 
 @keyframes titleUnderline {
