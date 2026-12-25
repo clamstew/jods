@@ -86,6 +86,11 @@ const sidebars: SidebarsConfig = {
           id: "guides/state-update-flow",
           label: "🔁 What Happens When You Write",
         },
+        {
+          type: "doc",
+          id: "guides/yjs-crdt",
+          label: "🔄 Yjs + Jods",
+        },
       ],
     },
     {

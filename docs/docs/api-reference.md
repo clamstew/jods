@@ -466,7 +466,7 @@ See [Streaming](/streaming).
 
 ### 🔄 `sync(socket, store, options?)` (`jods/sync`) {#sync}
 
-Keeps a store the same in several tabs or on several computers. See [Sync a store](/sync/framework-integration) and [its options](/sync/api-reference).
+Keeps a store the same in several tabs or on several computers. See [Sync a store](/sync/framework-integration) and [its options](/sync/api-reference). When two people edit the same field or text at once, or edit offline and reconnect, see [Yjs + Jods](/guides/yjs-crdt).
 
 ### 🧪 `j` (`jods/zod`) {#zod}
 

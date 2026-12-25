@@ -75,6 +75,10 @@
     "message": "🔁 Qué pasa cuando escribes",
     "description": "The label for the doc item 🔁 What Happens When You Write in sidebar jodsSidebar"
   },
+  "sidebar.jodsSidebar.doc.🔄 Yjs + Jods": {
+    "message": "🔄 Yjs + Jods",
+    "description": "The label for the doc item 🔄 Yjs + Jods in sidebar jodsSidebar"
+  },
   "sidebar.jodsSidebar.doc.🧬 Fine-Grained Reactivity": {
     "message": "🧬 Reactividad de grano fino",
     "description": "The label for the doc item 🧬 Fine-Grained Reactivity in sidebar jodsSidebar"
