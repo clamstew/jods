@@ -82,6 +82,13 @@ s.open.title = text;`;
     expect(rules(el("return html`${json(s).a}`;"))).toContain("json-in-render");
     expect(rules(el("return html`${s.getState().a}`;"))).toContain("json-in-render");
     expect(rules(el("return html`${s.a}`;", "save() { post(s.getState()); }"))).not.toContain("json-in-render");
+    // An element follows these
+    const followed = ["json(s.rows).length", "s.rows.map((row) => json(row).a)"].map((value) => el(`return html\`\${${value}}\`;`));
+    for (const call of ["json(s).a", "s.getState().a"]) followed.push(el(`return html\`\${${call}}\`;`, "stores = [other, s];"));
+    // Not from jods
+    followed.push(`import { JodsElement } from "jods/element"; import { createStore } from "redux"; const s = createStore(reducer); ${el("return html`${s.getState().a}`;")}`);
+    for (const code of followed) expect(rules(code), code).not.toContain("json-in-render");
+    expect(rules(el("return html`${json(s).a}`;", "stores = [other];"))).toContain("json-in-render");
     expect(
       rules("class A extends JodsElement { render({ user, size }) { return html`${json(s).a}`; } }")
     ).toContain("json-in-render");
@@ -477,7 +484,7 @@ ${rest}`;
   it("allows json() in a handler inside render()", () => {
     const code = (template: string) => inRender(template).replace("{ store }", "{ json, store }");
     expect(rules(code("<button @click=${() => copy(json(s))}>${s.a}</button>"))).toEqual([]);
-    expect(rules(code("${s.items.map((item) => json(item).a)}"))).toEqual(["json-in-render"]);
+    expect(rules(code("${s.items.map((item) => json(s).a)}"))).toEqual(["json-in-render"]);
   });
 
   it("looks for h and html in one component, not in one file", () => {
