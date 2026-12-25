@@ -499,7 +499,7 @@ TodoList.define("todo-list");
     subpath: "jods/element",
     code: `import { store } from "jods";
 import { JodsElement } from "jods/element";
-import { html } from "jods/html/hydrate";
+import { html } from "jods/html";
 
 const cart = store({ count: 0 });
 
@@ -513,8 +513,7 @@ class CartCount extends JodsElement {
 CartCount.define("cart-count");
 `,
     notes: [
-      "Import html from jods/html/hydrate. Adopts matching server HTML on connect, attaches @event handlers, and patches those nodes in place so focus stays.",
-      "If the server HTML does not match the template, jods replaces it so the controls still work.",
+      "Keeps the server's HTML until the first change, then replaces it. Until then, @event handlers in the template do nothing; after it, focus is lost.",
       "Is the HTML already right? Leave this off, and change the existing elements in render().",
       'With <template shadowrootmode="open">, add static shadow = true.',
     ],
