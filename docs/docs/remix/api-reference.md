@@ -137,7 +137,7 @@ export async function action({ request }) {
 }
 ```
 
-One cookie holds one value: the key you pass is not used. A browser keeps about 4 kB.
+Each key is stored separately in the cookie. Use the same key to read and to write. A cookie saved before keys were stored is still read for any key. A browser keeps about 4 kB.
 
 ## Other functions
 

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { store } from "../../core/store";
+import { json } from "../../json";
 import { sync } from "../../sync";
 import { patch } from "../../sync/patch";
 
@@ -376,6 +377,22 @@ describe("sync", () => {
       // Undefined
       patch(obj, undefined as any);
       expect(obj).toEqual({ a: 1 });
+    });
+
+    it("ignores an array or other non-plain changes value", () => {
+      const s = store({ name: "ok" });
+
+      patch(s, ["x", "y"] as any);
+      expect(json(s)).toEqual({ name: "ok" });
+      expect(Object.keys(s)).toEqual(["name"]);
+      expect("0" in s).toBe(false);
+      expect("1" in s).toBe(false);
+
+      patch(s, new Date() as any);
+      expect(json(s)).toEqual({ name: "ok" });
+
+      patch(s, "nope" as any);
+      expect(json(s)).toEqual({ name: "ok" });
     });
   });
 });
