@@ -294,6 +294,7 @@ describe("the retry count (#318)", () => {
   it.each(["send", "message", "open"])("goes back to zero after a %s", async (type) => {
     const { on, socket, s } = setup();
     await tick(100); // the first try
+    socket.readyState = 3;
     on.close();
     await tick(199);
     expect(socket.reconnect).toHaveBeenCalledTimes(1); // the second waits longer
@@ -303,8 +304,107 @@ describe("the retry count (#318)", () => {
     if (type === "send") s.x = 1;
     else on[type]({ data: "{}" });
     expect(socket.send).toHaveBeenCalledTimes(type === "send" ? 1 : 0);
+    socket.readyState = 3;
     on.close();
     await tick(100);
     expect(socket.reconnect).toHaveBeenCalledTimes(3);
   });
+});
+
+describe("open cancels a pending reconnect (#534)", () => {
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => void vi.useRealTimers());
+
+  const setup = (readyState: number) => {
+    const on: Record<string, (e?: any) => void> = {};
+    const socket: any = {
+      readyState,
+      reconnect: vi.fn(),
+      send: vi.fn(),
+      addEventListener: (type: string, fn: any) => (on[type] = fn),
+    };
+    const stop = sync(socket, store({ x: 0 }), {
+      throttleMs: 0,
+      reconnectDelay: 100,
+    });
+    return { on, socket, stop };
+  };
+
+  it("does not call reconnect() when a CONNECTING socket opens before the delay", async () => {
+    const { on, socket, stop } = setup(0);
+    socket.readyState = 1;
+    on.open();
+    await tick(100);
+    expect(socket.reconnect).not.toHaveBeenCalled();
+    stop();
+  });
+
+  it("does not call reconnect() when open fires before a scheduled retry", async () => {
+    const { on, socket, stop } = setup(3);
+    await tick(50);
+    socket.readyState = 1;
+    on.open();
+    await tick(100);
+    expect(socket.reconnect).not.toHaveBeenCalled();
+    stop();
+  });
+
+  it("still reconnects a socket that stays closed", async () => {
+    const { socket, stop } = setup(3);
+    await tick(100);
+    expect(socket.reconnect).toHaveBeenCalledTimes(1);
+    stop();
+  });
+
+  it("still reconnects after a CONNECTING socket closes", async () => {
+    const { on, socket, stop } = setup(0);
+    socket.readyState = 3;
+    on.close();
+    await tick(199);
+    expect(socket.reconnect).not.toHaveBeenCalled();
+    await tick(1);
+    expect(socket.reconnect).toHaveBeenCalledTimes(1);
+    stop();
+  });
+
+  it("still reconnects a CONNECTING socket that never opens", async () => {
+    const { socket, stop } = setup(0);
+    await tick(100);
+    expect(socket.reconnect).toHaveBeenCalledTimes(1);
+    stop();
+  });
+});
+
+describe("a socket without readyState still reconnects (#534)", () => {
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => void vi.useRealTimers());
+
+  const setup = () => {
+    const on: Record<string, (e?: any) => void> = {};
+    const statuses: string[] = [];
+    const socket: any = {
+      reconnect: vi.fn(),
+      send: vi.fn(),
+      addEventListener: (type: string, fn: any) => (on[type] = fn),
+    };
+    const stop = sync(socket, store({ x: 0 }), {
+      throttleMs: 0,
+      reconnectDelay: 100,
+      onConnectionStatusChange: (status) => statuses.push(status),
+    });
+    return { on, socket, statuses, stop };
+  };
+
+  it.each(["close", "error"])(
+    "calls reconnect() after %s and does not resume as connected",
+    async (type) => {
+      const { on, socket, statuses, stop } = setup();
+      on[type]();
+      await tick(100);
+      expect(socket.reconnect).toHaveBeenCalledTimes(1);
+      expect(statuses.at(-1)).not.toBe("connected");
+      expect(socket.send).not.toHaveBeenCalled();
+      stop();
+    },
+  );
 });
