@@ -80,6 +80,7 @@ export const store = ((initial: any) => {
  */
 function makesKey(source: any, key: string): boolean {
   return (
+    typeof source === "function" && // computed(5) has its own hint
     /^[\w$]+$/.test(key) &&
     new RegExp(`[{,]\\s*(get\\s+)?${key.replace(/\$/g, "\\$")}\\s*[,:}(]`).test(
       Function.prototype.toString.call(source)
