@@ -531,6 +531,7 @@ persist(todos, "todos", {
       "When validate returns false, nothing is loaded, and the old data goes to todos.backup.",
       'Open tabs share the data. Leave out what belongs to one tab: exclude: ["openId"], or another store.',
       "Saved as JSON: a Date comes back as text.",
+      'When a save fails, for example because the storage is full (from jods 4.8 on): onError: () => (page.warning = "Not saved").',
       "Until the tab closes: jods/persist/session. Much data: jods/persist/indexeddb. Server or encrypted: jods/persist.",
     ],
   },
@@ -542,7 +543,7 @@ import { persist } from "jods/persist/session";
 const filters = store({ query: "", page: 1 });
 persist(filters, "filters");
 `,
-    notes: ["Like jods/persist/local, but each tab has its own data until it closes. No validate."],
+    notes: ["Like jods/persist/local, but each tab has its own data until it closes. No validate or onError."],
   },
   indexeddb: {
     subpath: "jods/persist/indexeddb",
@@ -554,7 +555,7 @@ await persist(drawings, "drawings");
 `,
     notes: [
       "For more than about 5 MB. Otherwise use jods/persist/local.",
-      "Wait for it before you change the store: loading takes a moment. No validate.",
+      "Wait for it before you change the store: loading takes a moment. No validate or onError.",
     ],
   },
   adapters: {
