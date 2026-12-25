@@ -1,6 +1,7 @@
 // Starts the builders of this round, three at a time, in the order of round.json. It never starts one twice.
 //   AGENT_BENCH_DIR=<folder> node bench/agents/least/run.mjs --model <model> --effort <effort>
 //   AGENT_BENCH_DIR=<folder> node bench/agents/least/run.mjs --score     afterwards, on a quiet machine
+//   --plan <file>   another round.json than the one in this folder
 //   node bench/agents/least/run.mjs --order                             writes round.json, once, before the first run
 import { spawn, spawnSync } from "node:child_process";
 import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, writeFileSync } from "node:fs";
@@ -10,9 +11,9 @@ import { random } from "./summary.mjs";
 import { here, readJson, tasks, work, writeJson } from "../lib.mjs";
 
 const { values } = parseArgs({
-  options: { model: { type: "string" }, effort: { type: "string" }, score: { type: "boolean" }, order: { type: "boolean" } },
+  options: { model: { type: "string" }, effort: { type: "string" }, score: { type: "boolean" }, order: { type: "boolean" }, plan: { type: "string" } },
 });
-const plan = join(import.meta.dirname, "round.json");
+const plan = values.plan ?? join(import.meta.dirname, "round.json");
 
 if (values.order) {
   if (existsSync(plan)) throw new Error("The order is fixed already");

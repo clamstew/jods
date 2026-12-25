@@ -3,12 +3,13 @@
 //   node bench/agents/setup.mjs svelte vue           only these
 //   node bench/agents/setup.mjs --page <jods.tgz>    only jods-npm and jods-page, see README.md
 //   node bench/agents/setup.mjs --round <jods.tgz>   only jods-without and jods-with, see README.md
+//   node bench/agents/setup.mjs --look <jods.tgz>    only the two of one-look/README.md
 import { execFileSync } from "node:child_process";
 import { mkdirSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { allVersions, cache, pageVersions, proofVersions, roundVersions, writeTemplate } from "./lib.mjs";
+import { allVersions, cache, lookVersions, pageVersions, proofVersions, roundVersions, writeTemplate } from "./lib.mjs";
 
-const pair = { "--page": pageVersions, "--round": roundVersions }[process.argv[2]];
+const pair = { "--page": pageVersions, "--round": roundVersions, "--look": lookVersions }[process.argv[2]];
 const packed = pair && resolve(process.argv[3]);
 
 const wanted = process.argv.slice(2);

@@ -14,6 +14,8 @@ export const tasks = ["packing", "orders", "timers"];
 export const newTasks = ["camp", "repairs", "bikes", "concert"];
 /** The same jods from npm, without and with the guide for agents, on the new tasks. No GUIDE.md. */
 export const roundVersions = ["jods-without", "jods-with"];
+/** jods 4.8.0, and the same with one type file for each entry. See one-look/README.md. */
+export const lookVersions = ["jods-many-files", "jods-one-look"];
 /** Only for solutions/: no library at all. */
 export const proofVersions = ["plain"];
 

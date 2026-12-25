@@ -1,0 +1,34 @@
+[
+  {
+    "version": "jods-many-files",
+    "task": "concert"
+  },
+  {
+    "version": "jods-one-look",
+    "task": "concert"
+  },
+  {
+    "version": "jods-many-files",
+    "task": "repairs"
+  },
+  {
+    "version": "jods-one-look",
+    "task": "repairs"
+  },
+  {
+    "version": "jods-many-files",
+    "task": "camp"
+  },
+  {
+    "version": "jods-one-look",
+    "task": "camp"
+  },
+  {
+    "version": "jods-one-look",
+    "task": "bikes"
+  },
+  {
+    "version": "jods-many-files",
+    "task": "bikes"
+  }
+]
