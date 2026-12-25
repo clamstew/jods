@@ -150,7 +150,7 @@ function AcornStash() {
 **To move over step by step,** put your state in a store first. Then replace one component at a time with a custom element. `<acorn-stash>` works inside your React app, and both read the same store.
 
 - **React and Preact:** `useJods`. Tested with React 19 and Preact 11; React 16.8 and Preact 10 or later should work. [Guide](https://jods.run/guides/framework-integrations)
-- **Remix and React Router:** loaders, forms, hydration and optimistic updates. [Remix](https://jods.run/remix) · [React Router](https://jods.run/react-router)
+- **React Router and Remix:** a plain `store()` next to your loaders and actions. [Guide](https://jods.run/guides/remix-react-router)
 
 ## ✨ Features
 
@@ -165,7 +165,6 @@ function AcornStash() {
 | 🔋 **Batched updates** | `batch(store, fn)` from `jods/batch` |
 | 🌍 **Localization** | Opt-in `jods/i18n` over a plain locale + messages store |
 | ⚛️ **React / Preact** | `useJods` via `useSyncExternalStore` |
-| 💿 **Remix / React Router** | Loaders, forms, hydration, optimistic updates |
 | 💾 **Persist** | `jods/persist`, lean `jods/persist/local` / `session` / `indexeddb`, adapters |
 | 🕰️ **History** | Undo and redo, with reactive `canUndo` / `canRedo` (`jods/history`) |
 | 🌐 **Sync / Stream** | Bidirectional sync + one-way event streaming |
@@ -174,7 +173,7 @@ function AcornStash() {
 
 ## 📦 Subpaths & bundle size
 
-Import only what you use. The size is what the main import of each row adds to an app that already has `store`, minified and gzipped. React, Preact, React Router, Remix and Zod are not counted.
+Import only what you use. The size is what the main import of each row adds to an app that already has `store`, minified and gzipped. React, Preact and Zod are not counted.
 
 More: [Bundle size](https://jods.run/bundle-size) · [API reference](https://jods.run/api-reference).
 
@@ -199,8 +198,6 @@ More: [Bundle size](https://jods.run/bundle-size) · [API reference](https://jod
 | `jods/zod` | `j`, `jod` (peer: `zod`) | +32 B | [Zod](https://jods.run/zod-integration) |
 | `jods/react` | `useJods` | +200 B | [Frameworks](https://jods.run/guides/framework-integrations) |
 | `jods/preact` | `useJods` | +118 B | [Frameworks](https://jods.run/guides/framework-integrations) |
-| `jods/react-router` | `defineStore`, `useJods` | +3.62 kB | [React Router](https://jods.run/react-router) |
-| `jods/remix` | `defineStore`, `useJods` | +3.59 kB | [Remix](https://jods.run/remix) |
 
 ## 💾 Save and check data
 

@@ -15,7 +15,6 @@ export type DebugCategory =
   | "json"
   | "react"
   | "preact"
-  | "remix"
   | "persist"
   | "sync"
   | "batch"

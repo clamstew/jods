@@ -111,19 +111,6 @@
     "limit": "8.6 kB"
   },
   {
-    "name": "react-router entry",
-    "path": "dist/react-router.js",
-    "import": "*",
-    "gzip": true,
-    "ignore": [
-      "react",
-      "react-dom",
-      "react/jsx-runtime",
-      "react-router"
-    ],
-    "limit": "11.9 kB"
-  },
-  {
     "name": "h entry",
     "path": "dist/h.js",
     "import": "*",

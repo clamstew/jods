@@ -1,8 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { store } from "../../../core/store";
 import { computed } from "../../../computed";
-import { defineStore } from "../../../frameworks/remix/defineStore";
-import { j } from "../../../zod";
 import { debug } from "../../../utils/debug";
 import { assign } from "../../../core/store/engine";
 
@@ -210,17 +208,6 @@ describe("store serializability guards (dev)", () => {
     warnSpy.mockClear();
     s.nested.fn = () => {};
     expectWarnAt('"nested.fn"');
-  });
-
-  it("warns via defineStore defaults (through store())", () => {
-    defineStore({
-      name: "bad",
-      schema: j.object({}),
-      defaults: {
-        action: () => "nope",
-      } as any,
-    });
-    expectWarnAt('"action"');
   });
 
   it("does not throw — store still works with warned values", () => {

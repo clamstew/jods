@@ -5,8 +5,6 @@
     "src/*.dev.ts",
     "src/react-integration.ts",
     "src/preact-integration.ts",
-    "src/remix-integration.ts",
-    "src/react-router-integration.ts",
     "src/zod.ts",
     "src/history/index.ts",
     "src/persist/index.ts",
@@ -83,14 +81,6 @@
     "preact": {
       "entry": [
         "src/preact/**/*.{jsx,tsx}",
-        "examples/**/*.{jsx,tsx}",
-        "!src/**/*.test.{jsx,tsx}",
-        "!src/**/*.spec.{jsx,tsx}"
-      ]
-    },
-    "remix": {
-      "entry": [
-        "src/remix/**/*.{jsx,tsx}",
         "examples/**/*.{jsx,tsx}",
         "!src/**/*.test.{jsx,tsx}",
         "!src/**/*.spec.{jsx,tsx}"

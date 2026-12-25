@@ -27,7 +27,6 @@ Knip is configured in `knip.json` in the project root. The current configuration
     "src/index.ts",
     "src/react.ts",
     "src/preact.ts",
-    "src/remix.ts",
     "src/zod.ts"
   ],
   "project": ["src/**/*.{js,ts,tsx}"],

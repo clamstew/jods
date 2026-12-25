@@ -18,14 +18,11 @@ const PEERS = [
   "preact",
   "preact/hooks",
   "preact/jsx-runtime",
-  "react-router",
-  "@remix-run/node",
-  "@remix-run/react",
   "zod",
 ];
 
 /** Entries that have no limit in .size-limit.json. */
-const WITHOUT_LIMIT = ["jods/remix", "jods/zod"];
+const WITHOUT_LIMIT = ["jods/zod"];
 
 /** What an app imports next to `store`. The first four come from `jods` too. */
 const FEATURES = {
@@ -35,8 +32,6 @@ const FEATURES = {
   diff: "{ diff }",
   "jods/react": "{ useJods }",
   "jods/preact": "{ useJods }",
-  "jods/react-router": "{ defineStore, useJods }",
-  "jods/remix": "{ defineStore, useJods }",
   "jods/element": "{ JodsElement }",
   "jods/html": "{ html }",
   "jods/html/hydrate": "{ html }",

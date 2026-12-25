@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 import * as main from "../../index";
 import * as persist from "../../persist";
-import * as reactRouter from "../../react-router-integration";
-import * as remix from "../../remix-integration";
 
 // A new public name is a decision, not a side effect of `export *`.
 describe("public exports", () => {
@@ -30,14 +28,5 @@ describe("public exports", () => {
       "isPersisted",
       "persist",
     ]);
-  });
-
-  it("jods/react-router and jods/remix hide the core object", () => {
-    for (const entry of [reactRouter, remix]) {
-      expect(entry).not.toHaveProperty("JodsCore");
-      expect(entry).toHaveProperty("store");
-      expect(entry).toHaveProperty("computed");
-      expect(entry).toHaveProperty("defineStore");
-    }
   });
 });
