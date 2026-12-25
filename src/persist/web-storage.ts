@@ -1,11 +1,11 @@
 /**
  * Coding agents: `AGENTS.d.ts` in this package has the main entries on one page, with examples.
- *
- * Shared persist helpers for `jods/persist/local`, `jods/persist/session`,
- * and `jods/persist/indexeddb`. Serializes with `JSON.stringify(store)` so
- * `computed()` getters drop out without importing `json()`.
  */
+// Shared by `jods/persist/local`, `jods/persist/session` and `jods/persist/indexeddb`.
+// Serializes with `JSON.stringify(store)`, so `computed()` getters drop out without
+// importing `json()`.
 
+/** Options of `persist()`. */
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 export interface WebPersistOptions<T = any> {
   /** Default: "jods" */

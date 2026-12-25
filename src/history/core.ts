@@ -8,7 +8,7 @@ import { diffSnapshots, isObj } from "../diff/walk";
 import { restore, snapshot } from "./snapshot";
 import { DiffResult } from "../types";
 import { debug } from "../utils/debug";
-import { HistoryEntry, HistoryOptions, IHistory } from "./types";
+import { HistoryEntry, HistoryOptions } from "./types";
 import {
   getComputedKeys,
   getComputedDefinition,
@@ -80,10 +80,8 @@ const samePlace = (before: any, last: any, now: any): boolean =>
           samePlace((before as any)[key], (last as any)[key], (now as any)[key])
         ));
 
-/**
- * History implementation providing time-travel capabilities for stores
- */
-export class History<T extends StoreState> implements IHistory<T> {
+/** What `history()` returns. */
+export class History<T extends StoreState> {
   private ents: HistoryEntry<T>[] = []; // ents: entries
   private idx: number = -1; // idx: currentIndex
   private maxEntries: number;

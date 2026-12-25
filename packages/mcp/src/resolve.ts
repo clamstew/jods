@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  SUBPATH_DTS,
+  OLD_SUBPATH_DTS,
   SUBPATH_JS,
   type JodsSubpath,
   SUBPATHS,
@@ -116,7 +116,8 @@ export function isJodsSubpath(value: string): value is JodsSubpath {
 }
 
 export function dtsPathFor(resolved: ResolvedJods, subpath: JodsSubpath): string {
-  return join(resolved.packageRoot, SUBPATH_DTS[subpath]);
+  const next = join(resolved.packageRoot, SUBPATH_JS[subpath].replace(/\.js$/, ".d.ts"));
+  return existsSync(next) ? next : join(resolved.packageRoot, OLD_SUBPATH_DTS[subpath]);
 }
 
 export function jsPathFor(resolved: ResolvedJods, subpath: JodsSubpath): string {
