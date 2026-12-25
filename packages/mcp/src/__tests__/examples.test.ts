@@ -96,4 +96,13 @@ describe("get_jods_example", () => {
     expect(notes("edit")).toContain("typed text stays with its item");
     expect(getJodsExample({ topic: "persist" }).code).toMatch(/version: 2,\n {2}migrate: old =>/);
   });
+
+  it("points hydrate at the opt-in jods/html/hydrate entry", () => {
+    const { code, notes, subpath } = getJodsExample({ topic: "hydrate" });
+    expect(subpath).toBe("jods/html/hydrate");
+    expect(code).toContain('from "jods/html/hydrate"');
+    expect(getJodsExample({ topic: "jods/html/hydrate" }).code).toBe(code);
+    expect(notes.join("\n")).toMatch(/jods\/html\/hydrate/);
+    expect(notes.join("\n")).not.toMatch(/focus is lost/);
+  });
 });

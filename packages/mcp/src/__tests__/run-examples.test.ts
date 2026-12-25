@@ -11,9 +11,10 @@ import { planJodsSetup, type SetupAnswers } from "../setup.js";
 
 /**
  * Every piece of code this server hands out is type-checked and run with the released
- * jods (`jods-latest`), and with the one in this repo.
+ * jods (`jods-latest`), and with the one in this repo. Snippets that need an entry
+ * the released package does not export yet are checked only against jods-repo.
  */
-const PACKAGES = ["jods-latest", "jods-repo"];
+const PACKAGES = ["jods-latest", "jods-repo"] as const;
 
 const looks: SetupAnswers[] = [
   { templateStyle: "html-first" },
@@ -35,6 +36,19 @@ const snippets: { name: string; code: string }[] = [
     })
   ),
 ];
+
+/** True when every `from "jods/..."` path exists in that package's exports. */
+function supportedBy(jods: (typeof PACKAGES)[number], code: string): boolean {
+  const { exports } = JSON.parse(readFileSync(`node_modules/${jods}/package.json`, "utf8")) as {
+    exports?: Record<string, unknown>;
+  };
+  if (!exports) return false;
+  for (const match of code.matchAll(/from "(jods(?:\/[^"]*)?)"/g)) {
+    const key = match[1] === "jods" ? "." : `.${match[1].slice("jods".length)}`;
+    if (!(key in exports)) return false;
+  }
+  return true;
+}
 
 // Inside node_modules, so that vitest leaves the files to Node.
 const dir = join(process.cwd(), "node_modules/.jods-examples");
@@ -111,7 +125,8 @@ it("tests with the version that the examples name", () => {
 });
 
 describe.each(PACKAGES)("with %s", (jods) => {
-  const files = snippets.flatMap(({ name, code }, i) =>
+  const packageSnippets = snippets.filter(({ code }) => supportedBy(jods, code));
+  const files = packageSnippets.flatMap(({ name, code }, i) =>
     partsOf(code).map((part) => ({ name, ...toFile(part.code, `${jods}-${i}`, jods, part.path) }))
   );
   beforeAll(() => files.forEach(({ file }) => mkdirSync(dirname(file), { recursive: true })));
@@ -148,7 +163,7 @@ describe.each(PACKAGES)("with %s", (jods) => {
     return { exports, elements };
   }
 
-  it.each(snippets)("the checker finds nothing in $name", ({ code }) => {
+  it.each(packageSnippets)("the checker finds nothing in $name", ({ code }) => {
     expect(checkJodsUsage({ snippet: code }).findings).toEqual([]);
   });
 
@@ -163,7 +178,7 @@ describe.each(PACKAGES)("with %s", (jods) => {
     expect(errors).toEqual([]);
   }, 60_000);
 
-  it.each(snippets)("runs $name", async ({ name }) => {
+  it.each(packageSnippets)("runs $name", async ({ name }) => {
     const complaints: unknown[] = [];
     const spies = (["warn", "error"] as const).map((level) =>
       vi.spyOn(console, level).mockImplementation((...args) => void complaints.push(args.join(" ")))

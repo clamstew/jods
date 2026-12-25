@@ -31,6 +31,7 @@ const ENTRY_FILES: Record<string, string> = {
   "./element": "element/index.ts",
   "./h": "h/index.ts",
   "./html": "html/index.ts",
+  "./html/hydrate": "html/hydrate.ts",
   "./list": "list/index.ts",
   "./batch": "batch/index.ts",
   "./i18n": "i18n/index.ts",
