@@ -19,7 +19,8 @@ function findPlaywright() {
 function run(command, args, options) {
   const wait = process.env.AGENT_BENCH_RUN;
   const all = wait ? [wait, command, ...args] : [command, ...args];
-  return spawnSync(all[0], all.slice(1), { encoding: "utf8", ...options });
+  // Failed tests print the text of the page. With the normal limit of 1 MB, node stops the tests of a long page.
+  return spawnSync(all[0], all.slice(1), { encoding: "utf8", maxBuffer: Infinity, ...options });
 }
 
 const filesIn = (folder) =>
