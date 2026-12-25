@@ -41,6 +41,7 @@ Empieza con `jods/persist/local`. Usa el `jods/persist` completo para lo que sol
 - **Una clave borrada o `undefined` no se guarda,** así que tras recargar vuelve a tener su valor inicial. Usa `null` para "nada".
 - **Los cambios se guardan juntos,** tras 100 ms sin cambios. Con `debounceMs` eliges otro tiempo.
 - **Cuando la página se cierra o se oculta,** un cambio pendiente se guarda enseguida. Eso solo es seguro con `localStorage` y `sessionStorage`. Los demás pueden no terminar a tiempo.
+- **Tras el botón Atrás,** el navegador puede mostrar una página tal como la dejaste, con sus valores antiguos. Desde la 4.9.1, esa página toma entonces cada clave de primer nivel que otra página guardó mientras tanto, y no toca las demás. Si alguien vuelve atrás en unos 100 ms tras un cambio, la página puede mirar demasiado pronto: se queda con el valor antiguo, y su siguiente cambio lo guarda. `jods/persist/local` sigue a las otras páginas todo el tiempo.
 - **Las claves `__proto__`, `constructor` y `prototype`** se saltan al cargar.
 - **No guardes contraseñas ni tokens.** Cualquier script de la página puede leerlos.
 

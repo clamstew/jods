@@ -40,6 +40,7 @@ it("commits a waiting write when the page is hidden", async () => {
   await persist(s, "k", { debounceMs: 5000 });
   s.text = "last";
   const commit = vi.spyOn(IDBTransaction.prototype as any, "commit");
+  vi.spyOn(Document.prototype, "hidden", "get").mockReturnValue(true);
   document.dispatchEvent(new Event("visibilitychange", { bubbles: true }));
   expect(commit).toHaveBeenCalledTimes(1);
 });

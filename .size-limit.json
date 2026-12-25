@@ -45,7 +45,7 @@
     "path": "dist/persist-session.js",
     "import": "*",
     "gzip": true,
-    "limit": "800 B"
+    "limit": "820 B"
   },
   {
     "name": "persist/indexeddb entry",

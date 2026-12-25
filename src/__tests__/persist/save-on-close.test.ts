@@ -91,6 +91,7 @@ it.each([
   const s = store({ text: "" });
   start(s);
   s.text = "last";
+  vi.spyOn(Document.prototype, "hidden", "get").mockReturnValue(true);
   document.dispatchEvent(new Event("visibilitychange", { bubbles: true }));
   expect(JSON.parse(storage.getItem("k")!).text).toBe("last");
 });
