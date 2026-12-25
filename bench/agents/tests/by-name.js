@@ -57,4 +57,4 @@ const answer = (route, [status, body]) =>
       })
   ).catch(() => {}); // the page gave up on this request
 
-module.exports = { settle, field, button, choice, says, saysNot, seen, type, answer };
+module.exports = { settle, field, button, choice, says, saysNot, seen, visibleText, type, answer };
