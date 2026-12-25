@@ -252,7 +252,7 @@ export const subscribe_impl = <T extends StoreState>(
       settle(context);
       tc.dp.clear(); // dp: live dependency set
       detachFx(tc);
-      if (st.on && restorePrev(prev, prevFx, wasGlobal)) globals.add(subscriber);
+      if (restorePrev(prev, prevFx, wasGlobal)) globals.add(subscriber);
       throw err;
     } finally {
       setCurrentSubscriber(prevSub);
@@ -454,7 +454,8 @@ export function deliver<T extends StoreState>(
       // An element that is drawing has no callback: it is called itself.
       if (!cb || cb.st.a) cb = context.cbs.get(sub) || sub;
       const st: State = (cb.st ||= {});
-      if (st.w === wave) return; // once for this change
+      // Once for this change. One that ended itself and threw can still be listed.
+      if (st.w === wave || (cb === sub && !context.active.has(sub))) return;
       if (nested) wave.push([st, st.w]);
       st.w = wave;
       try {
