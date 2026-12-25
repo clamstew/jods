@@ -51,7 +51,7 @@ export function html(
  */
 export function render(container: ParentNode, result: HtmlResult): void {
   if (!isHtmlResult(result)) {
-    throw new TypeError("html result required");
+    throw new TypeError("html");
   }
   if (busy.has(container)) {
     busy.set(container, result);

@@ -50,7 +50,7 @@ export type AttrPart = {
   nm: string; // nm: attribute name
   el: number; // el: element index
   o: number[]; // o: hole indexes
-  strs: string[]; // strs: string segments
+  sg: string[]; // sg: string segments
   w: boolean; // w: the hole is the whole attribute value
 };
 
@@ -77,7 +77,7 @@ export type Slot =
 export type PartInst = {
   t: number; // t: part kind
   i: number; // i: template value index
-  c: AttrPart; // c: compiled part (name, holes, strs, whole)
+  c: AttrPart; // c: compiled part (name, holes, sg, whole)
   pr: unknown; // pr: previous value
   el?: Element; // el: bound element (attribute, property, event parts)
   h?: EventListener | null; // h: handler
@@ -130,7 +130,7 @@ function compile(strings: TemplateStringsArray): Compiled {
   let quote = "";
   let pending = ""; // pending: source of the current attribute
   let holes: number[] = [];
-  let strs = [""];
+  let sg = [""]; // sg: string segments
 
   const finishAttr = () => {
     if (!holes.length) {
@@ -149,23 +149,24 @@ function compile(strings: TemplateStringsArray): Compiled {
         nm: t > 1 ? attrName.slice(1) : attrName,
         el: tags,
         o: holes,
-        strs,
-        w: holes.length < 2 && !strs.join(""),
+        sg,
+        w: holes.length < 2 && !sg.join(""),
       });
     }
     holes = [];
-    strs = [""];
+    sg = [""];
     attrName = pending = "";
     st = 2;
   };
 
-  strings.forEach((str, s) => {
+  for (let s = 0; s < strings.length; s++) {
+    const str = strings[s];
     if (s) {
       // The hole in front of this string. In a comment it is ignored.
       if (st > 1) {
         if (st < 6) st = 5;
         holes.push(s - 1);
-        strs.push("");
+        sg.push("");
       } else if (!st && (!until || until[1] == "/")) {
         parts.push({ t: 0, i: s - 1 });
         markup += "<!--" + START + (s - 1) + "--><!--" + END + (s - 1) + "-->";
@@ -190,7 +191,7 @@ function compile(strings: TemplateStringsArray): Compiled {
       } else if (st == 6) {
         pending += c;
         if (c == quote) finishAttr();
-        else strs[strs.length - 1] += c;
+        else sg[sg.length - 1] += c;
       } else if (c == ">" || (c == "/" && next == ">")) {
         if (st > 1) finishAttr();
         markup += mark + c;
@@ -218,11 +219,11 @@ function compile(strings: TemplateStringsArray): Compiled {
           st = 6;
         } else {
           st = 5;
-          strs[strs.length - 1] += c;
+          sg[sg.length - 1] += c;
         }
       }
     }
-  });
+  }
 
   return { mk: markup, ps: parts, k: key };
 }
@@ -317,7 +318,8 @@ function mountInst(
   const parts: PartInst[] = [];
   const nodes = Array.from(root.childNodes);
   let tops: Map<Node, PartInst> | undefined;
-  c.ps.forEach((part, p) => {
+  for (let p = 0; p < c.ps.length; p++) {
+    const part = c.ps[p];
     const node = found[at[p * 2]];
     const inst: PartInst = {
       t: part.t,
@@ -335,7 +337,7 @@ function mountInst(
     if (!part.t && nodes.includes(node as ChildNode)) {
       (tops ||= new Map()).set(node!, inst);
     }
-  });
+  }
   const inst: Inst = { st: result.strings, n: nodes, ps: parts, u: tops, k: result.values[c.k!] };
   const early = (c.e ??= /<\w+-/.test(c.mk));
   if (early) {
@@ -443,7 +445,7 @@ function commitChild(part: PartInst, value: unknown): void {
       return slot;
     }
   });
-  unused.forEach((slot) => eachNode(slot, (node) => (node as ChildNode).remove()));
+  for (const slot of unused) eachNode(slot, (node) => (node as ChildNode).remove());
 
   const next = items.map((item, i): Slot => {
     let slot = match[i];
@@ -468,8 +470,9 @@ function commitChild(part: PartInst, value: unknown): void {
     (parent as any)[moves && node.parentNode == parent ? "moveBefore" : "insertBefore"](node, before);
   const holdsFocus = (node: Node) => !moves && node.contains((parent.getRootNode() as Document).activeElement);
   const nodes: Node[] = [];
-  next.forEach((slot) => eachNode(slot, (node) => nodes.push(node)));
-  nodes.forEach((node, i) => {
+  for (const slot of next) eachNode(slot, (node) => nodes.push(node));
+  for (let i = 0; i < nodes.length; i++) {
+    const node = nodes[i];
     if (node != cursor) {
       // Put aside what is in front of this node, when that is less work than moving
       // this node: only one is in front, and it does not belong right behind this one.
@@ -481,14 +484,14 @@ function commitChild(part: PartInst, value: unknown): void {
       for (; n && n != end && n != node && (typing || !front[0]); n = n.nextSibling) front.push(n);
       if (n == node && (typing || (nodes[i + 1] != cursor && !holdsFocus(cursor!)))) {
         const to = typing ? node.nextSibling : end;
-        front.forEach((other) => move(other, to));
+        for (const other of front) move(other, to);
         // A move can run a component's code, which can remove this node.
         cursor = node.parentNode == parent ? node : end;
       }
     }
     if (node == cursor) cursor = node.nextSibling;
     else move(node, cursor);
-  });
+  }
   while (cursor && cursor != end) {
     const after: Node | null = cursor.nextSibling;
     (cursor as ChildNode).remove();
@@ -551,7 +554,7 @@ function leanCommit(inst: Inst, values: readonly unknown[]): void {
       const { t, c } = part;
       const el = part.el as any;
       if (+(t == 3) !== late || (t && !el)) continue;
-      const { nm: name, strs } = c;
+      const { nm: name, sg } = c;
       const prev = part.pr as unknown[];
       let v = values[part.i];
       if (late) {
@@ -563,7 +566,7 @@ function leanCommit(inst: Inst, values: readonly unknown[]): void {
         const all = c.o.map((h) => values[h]);
         if (prev == NO_VAL || all.some((x, h) => x !== prev[h])) {
           part.pr = all;
-          el.setAttribute(name, strs.reduce((out, str, h) => out + attrText(all[h - 1]) + str));
+          el.setAttribute(name, sg.reduce((out, str, h) => out + attrText(all[h - 1]) + str));
         }
       } else if (prev !== v) {
         part.pr = v;
