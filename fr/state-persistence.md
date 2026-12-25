@@ -95,12 +95,13 @@ Si la fonction renvoie `false` ou lance une erreur, rien n'est chargé et le sto
 
 ### Deux onglets avec `jods/persist/local` {#two-tabs-with-jodspersistlocal}
 
-Quand deux onglets utilisent la même clé de stockage, `jods/persist/local` garde les modifications des deux. Il le fait pour chaque clé de premier niveau du store :
+Quand deux onglets utilisent la même clé de stockage, `jods/persist/local` garde les modifications des deux :
 
-- Si seul l'autre onglet a modifié une clé, cet onglet prend la nouvelle valeur après l'enregistrement de l'autre. Une clé supprimée là-bas est aussi supprimée ici.
-- Si cet onglet a modifié une clé, sa valeur reste et est enregistrée. Le texte qui n'est pas encore enregistré n'est pas remplacé.
-- Si les deux onglets ont modifié la même clé avant que l'un voie l'enregistrement de l'autre, le dernier enregistrement l'emporte pour toute cette clé. Deux onglets qui ajoutent à la même liste au même moment ne gardent qu'un des deux éléments.
-- Le navigateur ne verrouille pas `localStorage`. Si deux onglets enregistrent à environ une milliseconde d'intervalle, par exemple depuis le même minuteur, un des deux enregistrements peut être perdu, même pour des clés différentes. Quand un onglet se ferme ou se recharge avec une modification non enregistrée, cela peut arriver jusqu'à environ 15 millisecondes d'intervalle.
+- Ce que seul l'autre onglet a modifié, cet onglet le prend après l'enregistrement de l'autre. Ce qui a été supprimé là-bas est aussi supprimé ici.
+- Ce que cet onglet a modifié reste et est enregistré. Le texte qui n'est pas encore enregistré n'est pas remplacé.
+- À partir de la 4.9, cela marche aussi dans une même liste ou un même objet : dans un onglet, on écrit dans un élément, et l'autre en ajoute, modifie ou retire un autre. jods compare les éléments par leur place dans la liste. Avant la 4.9, cela ne marchait que pour des clés de premier niveau différentes.
+- Si les deux onglets ont modifié la même place avant que l'un voie l'enregistrement de l'autre, le dernier enregistrement l'emporte pour toute la clé de premier niveau. C'est le cas quand les deux modifient un même élément, quand les deux en ajoutent un, et quand l'un ajoute, retire ou déplace un élément placé avant celui que l'autre modifie. C'est aussi le cas quand les deux créent un élément avec le même nouvel `id` : sinon, une liste pourrait avoir deux éléments avec un même `id`.
+- Le navigateur ne verrouille pas `localStorage`. Si deux onglets enregistrent à environ une milliseconde d'intervalle, par exemple depuis le même minuteur, un des deux enregistrements peut être perdu, même pour des clés différentes. Quand un onglet se ferme ou se recharge avec une modification non enregistrée, cela peut arriver jusqu'à environ 15 millisecondes d'intervalle. Une très grande liste demande plus de temps : avec 10 000 éléments, cela peut arriver jusqu'à quelques centaines de millisecondes d'intervalle.
 
 Les clés que `include` ou `exclude` écarte ne sont pas partagées. Un onglet ne prend pas les données enregistrées avec une autre `version`. À partir de la 4.6, il copie ces données dans `<key>.backup` avant son propre prochain enregistrement, sauf s'il y a déjà une copie. Si un autre onglet vide le stockage, celui-ci garde ses valeurs et les enregistre toutes à nouveau à sa prochaine modification.
 
@@ -108,6 +109,9 @@ Avant de l'utiliser dans une application que l'on ouvre dans deux onglets :
 
 - Utilisez les mêmes `include` et `exclude` dans tous les onglets, ou une autre clé. Une clé qu'un onglet écarte est retirée du stockage quand cet onglet enregistre, puis de l'autre onglet.
 - Écartez ce qui appartient à un seul onglet, comme l'élément ouvert ou un indicateur d'occupation : mettez-le dans `exclude` ou dans un autre store. Sinon, il suit l'autre onglet.
+- N'enregistrez pas une valeur qui découle d'autres valeurs, comme un total. Deux onglets peuvent modifier des éléments différents, et le total enregistré ne correspond alors qu'à l'un d'eux. Faites-en un `computed()` : il n'est pas enregistré, il est recalculé.
+- Ne comptez pas pour obtenir un `id`, comme dans `id: s.nextId++` : deux onglets peuvent alors créer deux éléments avec le même `id`. Dans une même clé de premier niveau, l'un des deux est presque toujours perdu. Dans deux clés de premier niveau, les deux restent. Utilisez `crypto.randomUUID()`.
+- Chaque clé d'un objet est une place à part. De deux valeurs qui vont ensemble, comme `from` et `to`, chacune peut venir d'un onglet différent : vérifiez-les là où vous les utilisez. Un élément d'une liste n'est jamais mélangé.
 - Ne laissez pas chaque onglet insister sur sa propre valeur pour une clé. Les onglets se répondraient sans fin.
 - N'utilisez pas `jods/persist/local` et `jods/sync` pour les mêmes clés. Une modification arrive alors dans l'autre onglet par deux chemins, et une ancienne valeur peut remplacer une plus récente. Utilisez le `jods/persist` complet avec `jods/sync` : `persist(localStorage, store, { key })`.
 - Un onglet qui utilise encore jods 4.1 ou plus ancien écrase toute la valeur jusqu'à ce qu'il soit fermé ou rechargé. Les clés que seule votre nouvelle version possède sont alors retirées, aussi d'un nouvel onglet ouvert : un code comme `state.settings.font` peut y lever une erreur.

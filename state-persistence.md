@@ -95,12 +95,13 @@ If it returns `false` or throws, nothing is loaded and the store keeps its own v
 
 ### Two tabs with `jods/persist/local`
 
-When two tabs use the same storage key, `jods/persist/local` keeps both tabs' changes. It does this for each top-level key of the store:
+When two tabs use the same storage key, `jods/persist/local` keeps both tabs' changes:
 
-- If only the other tab changed a key, this tab takes the new value after the other tab saves. A key that was deleted there is deleted here too.
-- If this tab changed a key, its value stays and is saved. Text that is not saved yet is not replaced.
-- If both tabs changed the same key before one saw the other's save, the last save wins for that whole key. Two tabs that add to the same list at the same moment keep only one of the two items.
-- The browser does not lock `localStorage`. If two tabs save within about a millisecond of each other, for example from the same timer, one of the two saves can be lost, even for different keys. When a tab closes or reloads with an unsaved change, this can happen up to about 15 milliseconds apart.
+- What only the other tab changed, this tab takes after the other tab saves. What was deleted there is deleted here too.
+- What this tab changed stays and is saved. Text that is not saved yet is not replaced.
+- From 4.9 on, this also works inside one list or object: one tab types in an item, and the other adds, changes or removes another one. jods compares the items by their place in the list. Before 4.9, it only worked for different top-level keys.
+- If both tabs changed the same place before one saw the other's save, the last save wins for the whole top-level key. That is so when both change one item, when both add an item, and when one tab adds, removes or moves an item in front of the one that the other changes. It is also so when both make an item with the same new `id`: otherwise one list could get two items with one `id`.
+- The browser does not lock `localStorage`. If two tabs save within about a millisecond of each other, for example from the same timer, one of the two saves can be lost, even for different keys. When a tab closes or reloads with an unsaved change, this can happen up to about 15 milliseconds apart. A very large list needs more time: with 10,000 items, it can happen up to a few hundred milliseconds apart.
 
 Keys that `include` or `exclude` leaves out are not shared. A tab does not take data that was saved with another `version`. From 4.6 on, it copies that data to `<key>.backup` before its own next save, unless there is a backup already. If another tab clears the storage, this tab keeps its values and saves them all again on its next change.
 
@@ -108,6 +109,9 @@ Before you use it in an app that people open in two tabs:
 
 - Use the same `include` and `exclude` in every tab, or another key. A key that one tab leaves out is removed from storage when that tab saves, and then from the other tab.
 - Keep out what belongs to one tab, such as the open item or a busy flag: put it in `exclude` or in another store. Otherwise it follows the other tab.
+- Do not save a value that follows from other values, such as a total. Two tabs can change different items, and then the saved total belongs to only one of them. Make it a `computed()`: that is not saved, but worked out again.
+- Do not count to get an `id`, as in `id: s.nextId++`: two tabs can then make two items with the same `id`. In one top-level key, one of the two is usually lost. In two top-level keys, both stay. Use `crypto.randomUUID()`.
+- Each key of an object is a place of its own. Of two values that belong together, such as `from` and `to`, one can come from each tab: check them where you use them. An item of a list is never mixed.
 - Do not let each tab insist on its own value for one key. The tabs would answer each other forever.
 - Do not use `jods/persist/local` and `jods/sync` for the same keys. A change then reaches the other tab in two ways, and an older value can replace a newer one. Use the full `jods/persist` with `jods/sync`: `persist(localStorage, store, { key })`.
 - A tab that still runs jods 4.1 or older overwrites the whole value until it is closed or reloaded. Keys that only your new version has are then removed, also from an open new tab, so code such as `state.settings.font` can throw there.

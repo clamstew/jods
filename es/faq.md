@@ -458,7 +458,7 @@ En la consola, una vez, con `jods/persist/local` y con el `jods/persist` complet
 
 ### Dos pestañas escriben a la vez: ¿quién gana? {#two-tabs}
 
-Con `jods/persist/local`, los dos cambios se quedan si están en claves de primer nivel distintas. En la misma clave, gana el último guardado para toda la clave: si las dos añaden algo a `items` en unos 100 ms, uno de los dos se pierde. Si una pestaña ya guardó antes de que la otra cambie algo, los dos se quedan. El `jods/persist` completo no mezcla: ahí gana el último guardado en todo. [Más](https://jods.run/es/state-persistence.md#which-one)
+Con `jods/persist/local`, los dos cambios se quedan si están en lugares distintos, también en una misma lista (desde la 4.9): alguien escribe en un elemento, y la otra pestaña añade uno. Si en unos 100 ms las dos cambian el mismo elemento, las dos añaden uno, o una añade, quita o mueve un elemento que está antes del que cambia la otra, gana el último guardado para toda la clave de primer nivel, y uno de los dos cambios se pierde. Si una pestaña ya guardó antes de que la otra cambie algo, los dos se quedan. El `jods/persist` completo no mezcla: ahí gana el último guardado en todo. [Más](https://jods.run/es/state-persistence.md#which-one)
 
 ### ¿Cómo guardo solo algunos campos, o dejo fuera los secretos? {#save-some}
 

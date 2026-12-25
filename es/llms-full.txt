@@ -2075,12 +2075,13 @@ Si devuelve `false` o lanza un error, no se carga nada y el store conserva sus p
 
 #### Dos pestañas con `jods/persist/local` {#two-tabs-with-jodspersistlocal}
 
-Cuando dos pestañas usan la misma clave de almacenamiento, `jods/persist/local` conserva los cambios de ambas. Lo hace para cada clave de primer nivel del store:
+Cuando dos pestañas usan la misma clave de almacenamiento, `jods/persist/local` conserva los cambios de ambas:
 
-- Si solo la otra pestaña cambió una clave, esta pestaña toma el valor nuevo después de que la otra guarde. Una clave borrada allí también se borra aquí.
-- Si esta pestaña cambió una clave, su valor se queda y se guarda. El texto que aún no se ha guardado no se reemplaza.
-- Si ambas pestañas cambiaron la misma clave antes de que una viera el guardado de la otra, gana el último guardado para toda esa clave. Dos pestañas que añaden a la misma lista en el mismo momento conservan solo uno de los dos elementos.
-- El navegador no bloquea `localStorage`. Si dos pestañas guardan con cerca de un milisegundo de diferencia, por ejemplo desde el mismo temporizador, uno de los dos guardados se puede perder, incluso con claves distintas. Cuando una pestaña se cierra o se recarga con un cambio sin guardar, puede pasar con hasta unos 15 milisegundos de diferencia.
+- Lo que solo cambió la otra pestaña, esta lo toma después de que la otra guarde. Lo que se borró allí también se borra aquí.
+- Lo que cambió esta pestaña se queda y se guarda. El texto que aún no se ha guardado no se reemplaza.
+- Desde la 4.9, esto también funciona dentro de una misma lista o un mismo objeto: en una pestaña alguien escribe en un elemento, y la otra añade, cambia o quita otro. jods compara los elementos por su lugar en la lista. Antes de la 4.9, solo funcionaba con claves de primer nivel distintas.
+- Si ambas pestañas cambiaron el mismo lugar antes de que una viera el guardado de la otra, gana el último guardado para toda la clave de primer nivel. Pasa cuando ambas cambian un mismo elemento, cuando ambas añaden uno, y cuando una añade, quita o mueve un elemento que está antes del que cambia la otra. También pasa cuando ambas crean un elemento con el mismo `id` nuevo: si no, una lista podría tener dos elementos con un mismo `id`.
+- El navegador no bloquea `localStorage`. Si dos pestañas guardan con cerca de un milisegundo de diferencia, por ejemplo desde el mismo temporizador, uno de los dos guardados se puede perder, incluso con claves distintas. Cuando una pestaña se cierra o se recarga con un cambio sin guardar, puede pasar con hasta unos 15 milisegundos de diferencia. Una lista muy grande necesita más tiempo: con 10.000 elementos, puede pasar con hasta unos cientos de milisegundos de diferencia.
 
 Las claves que `include` o `exclude` deja fuera no se comparten. Una pestaña no toma datos guardados con otra `version`. Desde la 4.6, copia esos datos a `<key>.backup` antes de su propio próximo guardado, salvo que ya haya una copia. Si otra pestaña vacía el almacenamiento, esta conserva sus valores y los guarda todos de nuevo en su próximo cambio.
 
@@ -2088,6 +2089,9 @@ Antes de usarlo en una app que la gente abre en dos pestañas:
 
 - Usa los mismos `include` y `exclude` en todas las pestañas, u otra clave. Una clave que una pestaña deja fuera se quita del almacenamiento cuando esa pestaña guarda, y después de la otra pestaña.
 - Deja fuera lo que pertenece a una sola pestaña, como el elemento abierto o un indicador de ocupado: ponlo en `exclude` o en otro store. Si no, sigue a la otra pestaña.
+- No guardes un valor que sale de otros, como un total. Dos pestañas pueden cambiar elementos distintos, y entonces el total guardado corresponde solo a una de ellas. Hazlo un `computed()`: no se guarda, se calcula de nuevo.
+- No cuentes para obtener un `id`, como en `id: s.nextId++`: dos pestañas pueden crear entonces dos elementos con el mismo `id`. En una misma clave de primer nivel, casi siempre se pierde uno de los dos. En dos claves de primer nivel, se quedan los dos. Usa `crypto.randomUUID()`.
+- Cada clave de un objeto es un lugar propio. De dos valores que van juntos, como `from` y `to`, puede venir uno de cada pestaña: compruébalos donde los uses. Un elemento de una lista nunca se mezcla.
 - No dejes que cada pestaña insista en su propio valor para una clave. Las pestañas se responderían sin fin.
 - No uses `jods/persist/local` y `jods/sync` para las mismas claves. Un cambio llega entonces a la otra pestaña por dos caminos, y un valor antiguo puede reemplazar a uno más nuevo. Usa el `jods/persist` completo con `jods/sync`: `persist(localStorage, store, { key })`.
 - Una pestaña que aún usa jods 4.1 o anterior sobrescribe todo el valor hasta que se cierra o se recarga. Entonces se quitan las claves que solo tiene tu versión nueva, también de una pestaña nueva abierta, así que un código como `state.settings.font` puede lanzar un error allí.
@@ -5520,7 +5524,7 @@ La CI falla cuando una entrada supera su límite en [`.size-limit.json`](https:/
 | `jods/html` | 3,19 kB | 3,2 kB |
 | `jods/h` | 398 B | 500 B |
 | `jods/list` | 554 B | 600 B |
-| `jods/persist/local` | 1,17 kB | 1,17 kB |
+| `jods/persist/local` | 1,17 kB | 1,22 kB |
 | `jods/persist/session` | 769 B | 770 B |
 | `jods/persist/indexeddb` | 1,21 kB | 1,21 kB |
 | `jods/persist` | 4,76 kB | 5 kB |
@@ -6176,7 +6180,7 @@ En la consola, una vez, con `jods/persist/local` y con el `jods/persist` complet
 
 #### Dos pestañas escriben a la vez: ¿quién gana? {#two-tabs}
 
-Con `jods/persist/local`, los dos cambios se quedan si están en claves de primer nivel distintas. En la misma clave, gana el último guardado para toda la clave: si las dos añaden algo a `items` en unos 100 ms, uno de los dos se pierde. Si una pestaña ya guardó antes de que la otra cambie algo, los dos se quedan. El `jods/persist` completo no mezcla: ahí gana el último guardado en todo. [Más](https://jods.run/es/state-persistence.md#which-one)
+Con `jods/persist/local`, los dos cambios se quedan si están en lugares distintos, también en una misma lista (desde la 4.9): alguien escribe en un elemento, y la otra pestaña añade uno. Si en unos 100 ms las dos cambian el mismo elemento, las dos añaden uno, o una añade, quita o mueve un elemento que está antes del que cambia la otra, gana el último guardado para toda la clave de primer nivel, y uno de los dos cambios se pierde. Si una pestaña ya guardó antes de que la otra cambie algo, los dos se quedan. El `jods/persist` completo no mezcla: ahí gana el último guardado en todo. [Más](https://jods.run/es/state-persistence.md#which-one)
 
 #### ¿Cómo guardo solo algunos campos, o dejo fuera los secretos? {#save-some}
 

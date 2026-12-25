@@ -84,7 +84,7 @@ CI fails when an entry goes over its limit in [`.size-limit.json`](https://githu
 | `jods/html` | 3.19 kB | 3.2 kB |
 | `jods/h` | 398 B | 500 B |
 | `jods/list` | 554 B | 600 B |
-| `jods/persist/local` | 1.17 kB | 1.17 kB |
+| `jods/persist/local` | 1.17 kB | 1.22 kB |
 | `jods/persist/session` | 769 B | 770 B |
 | `jods/persist/indexeddb` | 1.21 kB | 1.21 kB |
 | `jods/persist` | 4.76 kB | 5 kB |
