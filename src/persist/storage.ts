@@ -51,8 +51,8 @@ export function loadStored<T>(
     // Validate state if a validator is provided
     if (options.validate) {
       const result = options.validate(state);
-      if (!(typeof result === "boolean" ? result : result.valid))
-        throw new Error(
+      if (!(typeof result == "boolean" ? result : result.valid))
+        throw Error(
           (result as { message?: string }).message || "Validation failed"
         );
     }
@@ -289,7 +289,7 @@ export function getPersisted<T>(
 export function isPersistAvailable(
   storage: PersistStorage
 ): boolean | Promise<boolean> {
-  const testKey = "jods-test-" + Math.random().toString(36).substring(2, 9);
+  const testKey = "jods-test-" + Math.random().toString(36).slice(2, 9);
   debug.log("persist", "Testing storage availability");
 
   try {

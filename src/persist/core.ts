@@ -11,6 +11,7 @@ import {
   setupSubscriptions,
   markStoresAsPersisted,
   unmarkStoresAsPersisted,
+  assertDistinctPersistKeys,
 } from "./utils";
 import { after, backUp, enqueueSave, loadStored, onBack, pendingSave } from "./storage";
 
@@ -70,9 +71,11 @@ export function persist<T extends Record<string, any>>(
     !stores.every((store) => store?.subscribe) ||
     typeof options === "string"
   )
-    throw new TypeError(
+    throw TypeError(
       "Use persist(storage, store, { key }). jods/persist/local takes (store, key)"
     );
+
+  assertDistinctPersistKeys(stores);
 
   // Mark stores as being persisted
   markStoresAsPersisted(stores, key, storage);

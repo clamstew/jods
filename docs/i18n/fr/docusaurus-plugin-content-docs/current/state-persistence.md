@@ -43,6 +43,7 @@ Commencez par `jods/persist/local`. Prenez le `jods/persist` complet pour ce que
 - **Quand la page est fermée ou masquée,** un changement en attente est enregistré tout de suite. Ce n'est certain qu'avec `localStorage` et `sessionStorage`. Les autres peuvent ne pas finir à temps.
 - **Après le bouton Retour,** le navigateur peut réafficher une page telle que vous l'avez laissée, avec ses anciennes valeurs. À partir de la 4.9.1, cette page prend alors chaque clé de premier niveau qu'une autre page a enregistrée entre-temps, et ne touche pas aux autres. Si l'on revient en arrière dans les 100 ms environ après un changement, la page peut regarder trop tôt : elle garde l'ancienne valeur, et son prochain changement l'enregistre. Avec `jods/persist/session`, il se passe la même chose quand la page a un changement qui n'a pas été enregistré avant qu'on la quitte. `jods/persist/local` suit les autres pages en permanence.
 - **Les clés `__proto__`, `constructor` et `prototype`** sont ignorées au chargement.
+- **Les clés symbol ne sont pas enregistrées,** y compris une clé nommée comme `Symbol(jods.neverPersist)`.
 - **N'enregistrez pas de mots de passe ni de tokens.** Tout script de la page peut les lire.
 
 ## Les objets enregistrés sont fusionnés avec votre valeur de départ {#merge}
@@ -226,7 +227,7 @@ persist(localStorage, settings, {
 persist(localStorage, [userProfile, appSettings], { key: "app-data" });
 ```
 
-Les stores ne doivent pas avoir de clé de premier niveau en commun. Si les deux ont `name`, par exemple, seul le `name` du dernier store est enregistré. Dans le store où cette clé est nouvelle, donnez-lui un autre nom. Si votre app est déjà en ligne avec les deux, changez le nom dans le premier store, car la valeur enregistrée est celle du dernier. Ou appelez `persist()` une fois pour chaque store, avec sa propre `key` : ce qui est enregistré sous l'ancienne clé n'est alors pas chargé.
+Les stores ne doivent pas avoir de clé de premier niveau en commun. Si les deux ont `name`, par exemple, `persist()` lève une erreur et nomme la clé. Donnez-lui un autre nom dans l'un des stores, ou appelez `persist()` une fois pour chaque store, avec sa propre `key`. Si votre app a déjà enregistré les deux sous une seule clé, la valeur enregistrée est celle du dernier store : changez le nom dans le premier store pour que cette valeur s'y charge encore, puis donnez au second store son propre nom.
 
 ### Regarder, effacer et demander {#helper-functions}
 
