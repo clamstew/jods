@@ -56,25 +56,26 @@ import { sync } from "jods/sync";
 sync(socket, todo, { validateSchema: Todo, onError: console.error });
 ```
 
-## Check form posts on the server
+## Check form posts on the server {#server}
 
-In Remix and React Router, `defineStore` checks what a handler returns before it stores it. Wrong data throws a `ZodError`, and the store keeps its old state.
+In the `action` of a React Router or Remix route, check the form before you save it, and return what is wrong:
 
 ```ts
-import { defineStore } from "jods/react-router"; // or "jods/remix"
 import { j } from "jods/zod";
+import { saveTodo } from "../db.server";
 
-export const todos = defineStore({
-  name: "todos",
-  schema: j.object({ items: j.array(j.string()) }),
-  defaults: { items: [] as string[] },
-  handlers: {
-    add: ({ current, form }) => ({
-      items: [...current.items, String(form.get("text"))],
-    }),
-  },
-});
+const Todo = j.object({ text: j.string().min(1, "Write something") });
+
+export async function action({ request }: { request: Request }) {
+  const form = Object.fromEntries(await request.formData());
+  const result = Todo.safeParse(form);
+  if (!result.success) return { error: result.error.issues[0].message };
+  await saveTodo(result.data);
+  return { error: "" };
+}
 ```
+
+The page reads it with `useActionData()`. [A whole form](https://jods.run/guides/remix-react-router.md#draft)
 
 ## When to check
 

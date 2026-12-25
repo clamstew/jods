@@ -1,6 +1,6 @@
 # jods
 
-> Minimal reactive JSON state library (zero deps) with computed values, snapshots, history, persist, sync, stream, and Web Components (jods/element, jods/h, jods/html, jods/list). Also React/Preact/Remix integrations.
+> Minimal reactive JSON state library (zero deps) with computed values, snapshots, history, persist, sync, stream, and Web Components (jods/element, jods/h, jods/html, jods/list). Also React and Preact hooks.
 
 This file contains all documentation content in a single document following the llmstxt.org standard.
 
@@ -59,7 +59,7 @@ stash.missing; // 2
 
 Utilisez-le dans `render()` comme n'importe quelle valeur. Un `computed()` se met à jour seul, et ne s'exécute de nouveau que si quelque chose qu'il lit a changé.
 
-En TypeScript, mettez-le dans le store dès le départ, avec un type de retour : `missing: computed((): number => ...)`. Donnez aussi son type à une liste vide : `names: [] as string[]`. Un getter ordinaire (`get missing()`) ne se met pas à jour.
+En TypeScript, mettez-le dans le store dès le départ, avec un type de retour : `missing: computed((): number => ...)`. Donnez aussi son type à une liste vide : `names: [] as string[]`. Un getter (`get missing()`) marche aussi, mais s'exécute à nouveau à chaque lecture. `computed()` garde son résultat.
 
 ### Vous utilisez déjà React ou Preact ?
 
@@ -170,7 +170,8 @@ Pour choisir entre jods et d'autres bibliothèques, voyez la [comparaison](https
 
 - **Printemps 2025 :** React et Preact en quelques jours. Ensuite, un suivi de qui lit quoi, pour qu'un changement n'atteigne que ses lecteurs. Puis Remix.
 - **Décembre 2026 :** une équipe d'agents de code l'a reconstruite, a ajouté les Web Components et a corrigé les bugs que chacun a trouvés dans le travail des autres.
-- **Version 4, décembre 2026 :** la première version pour la production, avec les Web Components d'abord. [Ce qui a changé](https://jods.run/fr/upgrading.md).
+- **Version 4, décembre 2026 :** la première version pour la production, avec les Web Components d'abord. [Ce qui a changé](https://jods.run/fr/upgrading.md#from-version-3).
+- **Version 5 :** moins de mémoire et moins de code. [Ce qui a changé](https://jods.run/fr/upgrading.md).
 
 Sur la page d'accueil, il y a **Pip**, l'écureuil qui garde vos données, et **Dewey**, le canard qui écrit le code.
 
@@ -948,7 +949,6 @@ Toutes les fonctions de jods, par import. C'est votre première fois ? Commencez
 | `jods/react`, `jods/preact` | [Hooks](#framework-integration) |
 | `jods/sync`, `jods/stream` | [Partager](#sync), et [des événements vers un store](#stream) |
 | `jods/i18n`, `jods/zod` | [Traductions](#i18n), et [schémas](#zod) |
-| `jods/react-router`, `jods/remix` | [Loaders et formulaires](#remix) |
 
 ### 🧰 Fonctions principales
 
@@ -968,11 +968,10 @@ counter.note = "On peut ajouter des clés plus tard";
 
 **Les dates, les `Map`, les `Set` et les instances de classes** peuvent être dans un store, mais un changement à l'intérieur ne met pas la page à jour. Mettez-en un nouveau : `s.tags = new Set([...s.tags, "red"])`. Les listes et les objets simples n'ont pas besoin de cela, et [s'enregistrent mieux](/state-persistence#what-is-saved).
 
-Le store a aussi trois méthodes :
+Le store a aussi deux méthodes :
 
 | Méthode | Ce qu'elle fait |
 | --- | --- |
-| `setState(part)` | Écrit plusieurs clés. Ignore les clés `computed()`. Retourne `{ changedKeys, prevState, currentState }`, ou `null` si rien n'a changé |
 | `subscribe(fn, { skipInitialCall? })` | Comme [`onUpdate`](#onupdate). Avec `skipInitialCall: true`, `fn` ne s'exécute pas au début |
 | `getState()` | L'objet d'état lui-même, avec les clés `computed()` sous forme de fonctions. Le plus souvent, il vous faut [`json(store)`](#-jsonstore) |
 
@@ -995,30 +994,29 @@ user.first = "Ash";
 json(user).meta === before.meta; // true: les parties inchangées sont le même objet
 ```
 
-Ne modifiez pas ce qu'il retourne, car les copies suivantes en partagent des parties. Dans `render()`, lisez le store lui-même, sinon le composant manque les changements suivants.
+Ne modifiez pas ce qu'il retourne, car les copies suivantes en partagent des parties. Dans `render()`, lisez les clés que vous affichez : avec `json(store)`, le composant se rend après chaque changement du store.
 
 #### 👂 `onUpdate(store, callback)` {#onupdate}
 
 Exécute `callback` maintenant, puis après chaque changement de quelque chose qu'il a lu. Retourne une fonction qui l'arrête.
 
 ```js
-import { diff, onUpdate, store } from "jods";
+import { onUpdate, store } from "jods";
 
 const counter = store({ count: 0, theme: "light" });
 
 // Lit le store : s'exécute quand count change
 const stop = onUpdate(counter, () => console.log(counter.count));
 
-// Ne lit que ses arguments : s'exécute après chaque changement
-onUpdate(counter, (now, before) => console.log(diff(before, now)));
+// Ne lit rien dans le store : s'exécute après chaque changement
+onUpdate(counter, () => console.log("changed"));
 
 counter.count = 1;
 stop();
 ```
 
-- **La première fois,** il reçoit deux fois le même état : `diff()` y vaut donc `undefined`.
-- **Les arguments sont de simples copies.** jods ne peut pas voir ce que vous y lisez. [En savoir plus](/fine-grained-reactivity#read-the-store).
-- **Les clés `computed()`** des arguments ne sont calculées qu'au premier niveau. Un callback n'est prévenu d'une valeur calculée qui utilise un autre store que s'il lit cette valeur dans le store.
+- **Le callback ne reçoit pas d'arguments.** Lisez dans le store. S'il ne lit rien, il s'exécute après chaque changement.
+- **Pour voir ce qui a changé,** gardez le dernier `json()`, comme dans [cet exemple](/examples#-basic-usage).
 - **Une erreur dans un callback** n'arrête pas les autres. Elle est levée ensuite, à la ligne qui a fait le changement.
 
 #### 🧮 `computed(fn)`
@@ -1377,7 +1375,8 @@ Seulement pour un DOM fait à la main. Avec `html`, utilisez `key=${item.id}`.
 | `define("my-app", () => ...)` | Une classe : `class MyApp extends JodsElement` |
 | `${total}` dans un template, qui affiche le code de la fonction | `${total()}` |
 | Un bouton dans un formulaire sans `@submit` qui a rechargé la page | `type="button"`, ou `@submit` |
-| `json()` avec une ancienne valeur, parce qu'un objet est sous deux clés (à partir de la 4.7) | Gardez son identifiant : `list.selectedId = row.id` |
+| `onUpdate(s, state => ...)`, une fonction avec des arguments (à partir de la 5.0) | Lisez dans le store : `onUpdate(s, () => s.count)` |
+| Un abonné qui change ce qu'il lit, à chaque exécution (à partir de la 5.0) | Ne l'écrivez que s'il doit changer |
 
 Les versions publiées ne contiennent rien de tout cela. Vite (`vite dev`) et webpack (`mode: "development"`) chargent les conseils d'eux-mêmes. Avec Node, lancez `node -C development app.js`. Sans bundler, importez `dist/index.dev.js` et `dist/element.dev.js`.
 
@@ -1399,11 +1398,7 @@ function Counter() {
 }
 ```
 
-`usePersist(storage, store, options?)` lance le [`persist()`](#persist-full) complet après le premier rendu et retourne `{ isLoading, error, clear }`. Voir [React et Preact](/state-persistence#framework-integration), et [plus sur les deux hooks](/guides/framework-integrations).
-
-#### 🧭 React Router et Remix (`jods/react-router`, `jods/remix`) {#remix}
-
-`defineStore()` place un loader, des gestionnaires de formulaires et un schéma à côté d'un store, et `useJods()` donne à une route son état et ses formulaires. Voir [React Router](/react-router) et [ses fonctions](/react-router/api-reference), ou [Remix](/remix) et [ses fonctions](/remix/api-reference).
+`usePersist(storage, store, options?)` lance le [`persist()`](#persist-full) complet après le premier rendu et retourne `{ isLoading, error, clear }`. Voir [React et Preact](/state-persistence#framework-integration), et [plus sur les deux hooks](/guides/framework-integrations). Dans [React Router et Remix](/guides/remix-react-router), vous utilisez les deux mêmes.
 
 ### 📡 Données de l'extérieur
 
@@ -1442,7 +1437,7 @@ Garde un store identique dans plusieurs onglets ou sur plusieurs ordinateurs. Vo
 
 De petits morceaux complets à copier. Pour des apps entières, voir le [démarrage rapide](https://jods.run/fr/tutorials/quickstart.md) et le [tutoriel du chat](https://jods.run/fr/tutorials/llm-portal.md).
 
-### 🧩 Utilisation de base
+### 🧩 Utilisation de base {#-basic-usage}
 
 ```js
 import { computed, diff, json, onUpdate, store } from "jods";
@@ -1454,9 +1449,12 @@ const user = store({
   full: computed(() => `${user.first} ${user.last}`),
 });
 
-// S'exécute maintenant (encore sans différence), puis après chaque changement
-onUpdate(user, (now, before) => {
-  console.log(diff(before, now));
+// S'exécute après chaque changement et compare avec l'état d'avant
+let before = json(user);
+onUpdate(user, () => {
+  const now = json(user);
+  console.log(diff(before, now)); // undefined au début
+  before = now;
 });
 
 user.first = "Ash"; // affiche { first: { __old: "Pip", __new: "Ash" }, full: … }
@@ -1602,9 +1600,9 @@ t("hello", { name: "Ada" }); // "¡Hola, Ada!"
 
 Voir [Localisation](/i18n) pour les pluriels, les dates et l'argent.
 
-### 💿 Intégration Remix
+### 🧭 React Router et Remix
 
-Voir [Remix](/remix) et [React Router](/react-router) pour les loaders et les formulaires.
+Un brouillon qui survit à un rechargement, et un store pour plusieurs pages : [React Router et Remix](/guides/remix-react-router).
 
 Il y a plus de code dans le [dossier d'exemples](https://github.com/clamstew/jods/tree/main/examples) sur GitHub 🐿️ 🦆.
 
@@ -2091,7 +2089,7 @@ persist(settings, "app-settings", {
 | `onError` | `(error) => void`. Un enregistrement a échoué, par exemple parce que le stockage est plein, ou que `migrate` a levé une erreur. Voir [Quand quelque chose échoue](#error-handling) |
 | `dbName`, `storeName` | Seulement dans `jods/persist/indexeddb`. `"jods"` et `"persist"` par défaut |
 
-`persist()` retourne une fonction qui enregistre un changement en attente, puis s'arrête. Appelez-la quand un élément ou une vue qui a créé son propre store disparaît. Sinon, le store reste en mémoire, environ 6 à 8 ko s'il est petit. La version complète, `jods/persist`, ne le retient pas. Si le navigateur bloque le stockage, `persist()` ne fait rien et votre app marche comme d'habitude.
+`persist()` retourne une fonction qui enregistre un changement en attente, puis s'arrête. Appelez-la quand un élément ou une vue qui a créé son propre store disparaît. Sinon, le store reste en mémoire, environ 2 à 3 ko s'il est petit. La version complète, `jods/persist`, ne le retient pas. Si le navigateur bloque le stockage, `persist()` ne fait rien et votre app marche comme d'habitude.
 
 #### Vérifier ce qui a été enregistré {#validate-local}
 
@@ -2318,7 +2316,7 @@ usePersist(typeof window === "undefined" ? null : localStorage, settings, {
 
 Le serveur génère la page avec vos valeurs de départ, et les valeurs enregistrées apparaissent un instant plus tard. Avec `usePersist`, `isLoading` vaut `true` sur le serveur et au premier rendu dans le navigateur (React et Preact), donc `if (isLoading)` s'hydrate sans écart. Si vous voulez que le HTML du serveur affiche vos valeurs de départ plutôt que la ligne de chargement, omettez `if (isLoading)`. Avec `persist()` à côté du store, le premier rendu dans le navigateur peut ne pas correspondre au serveur, et React signale un problème d'hydratation (hydration) : utilisez-y `usePersist`. Une date ou un nombre aléatoire dans le premier rendu donne le même avertissement.
 
-**Ne mettez jamais les données d'un visiteur dans un store créé dans un module du serveur.** Tous les visiteurs partagent ce store. Dans [Remix](https://jods.run/fr/remix.md) et [React Router](https://jods.run/fr/react-router.md), `defineStore` les garde séparées.
+**Ne mettez jamais les données d'un visiteur dans un store créé dans un module du serveur.** Tous les visiteurs partagent ce store. [Dans React Router et Remix](https://jods.run/fr/guides/remix-react-router.md#server)
 
 ---
 
@@ -2452,7 +2450,7 @@ test("enregistre le compteur", () => {
 
 ### Cookies dans Remix et React Router {#remix-cookie-storage}
 
-`createCookieStorage` lit un cookie dans la requête et le place dans la réponse. Voir [Enregistrer dans un cookie](https://jods.run/fr/remix/api-reference.md#cookie-storage).
+Utilisez `createCookie()` ou `createCookieSessionStorage()` du framework dans un `loader` ou une `action`. `createCookieStorage` faisait partie de `jods/remix` et `jods/react-router`, qui [n'existent plus depuis la 5.0](https://jods.run/fr/guides/remix-react-router.md#from-version-4).
 
 ---
 
@@ -2926,7 +2924,6 @@ Préférez `batch()` : il se termine aussi quand votre code lève une erreur. `i
 - **Si votre fonction lève une erreur,** les écritures déjà faites restent, les lecteurs sont prévenus et vous recevez l'erreur.
 - **Un lot dans un autre** sur le même store le rejoint : les lecteurs sont prévenus à la fin du lot extérieur.
 - **Chaque store a son propre lot.** Les écritures dans un autre store préviennent tout de suite.
-- **La première écriture imbriquée** d'un lot, comme `cart.items.push(item)`, copie l'état de tout le store. Avec un très grand store, n'écrivez que des clés de premier niveau, ou passez-vous du lot.
 
 ---
 
@@ -2948,19 +2945,19 @@ app.theme = "dark"; // seul le second s'exécute
 
 Les deux s'exécutent aussi une fois au début. C'est ainsi que jods apprend ce qu'ils lisent.
 
-### Lisez le store, pas l'argument {#read-the-store}
+### Ne lisez que ce qu'il vous faut {#read-the-store}
 
-Un callback peut recevoir en arguments le nouvel état et l'ancien. Ce sont de simples copies : jods ne peut pas voir ce que vous y lisez. **Un tel callback s'exécute après chaque changement :**
+Un callback ne reçoit pas d'arguments. Il lit dans le store, et jods voit ce qu'il lit. **Un callback qui lit tout s'exécute après chaque changement :**
 
 ```js
 // S'exécute après chaque changement du store
-onUpdate(app, state => console.log(state.count));
+onUpdate(app, () => console.log(json(app)));
 
 // S'exécute seulement quand count change
 onUpdate(app, () => console.log(app.count));
 ```
 
-Utilisez les arguments quand tous les changements vous intéressent, par exemple pour comparer l'ancien état et le nouveau avec `diff()`. Un callback qui ne lit rien dans le store s'exécute lui aussi après chaque changement.
+Utilisez `json(app)` quand tous les changements vous intéressent, par exemple pour comparer l'ancien état et le nouveau avec `diff()`. Un callback qui ne lit rien dans le store s'exécute lui aussi après chaque changement.
 
 ### Qui lit quoi
 
@@ -2968,7 +2965,7 @@ Utilisez les arguments quand tous les changements vous intéressent, par exemple
 | --- | --- |
 | `render()` dans un `JodsElement` | une valeur qu'il a lue change, une fois pour plusieurs écritures |
 | `computed()` | une valeur qu'il a lue a changé, et que quelqu'un demande le résultat |
-| `onUpdate(store, fn)`, `store.subscribe(fn)` | quelque chose change sous une clé de premier niveau qu'il a lue |
+| `onUpdate(store, fn)`, `store.subscribe(fn)` | quelque chose change sous une clé de premier niveau qu'il a lue, ou un `computed()` qu'il a lu donne une autre valeur |
 | `useJods(store)` dans React et Preact | n'importe quoi change dans le store |
 
 Avec `onUpdate`, un callback qui lit `app.user.name` s'exécute aussi quand `app.user.age` change, car les deux sont sous `user`.
@@ -2997,7 +2994,7 @@ Les listes de clés comptent aussi. `Object.keys(app.user)`, `"age" in app.user`
 - **L'objet reste le même.** Après `app.items.push(1)`, `app.items` est toujours la même liste. Pour remarquer un tel changement, lisez une valeur comme `app.items.length`.
 - **Lisez avant d'attendre.** Ce qu'un callback lit plus tard, par exemple après `await` ou dans un minuteur, n'est pas noté.
 - **Une erreur n'arrête pas les autres.** Si un callback lève une erreur, tous les autres s'exécutent quand même, puis l'erreur arrive à la ligne qui a fait le changement.
-- **N'appelez pas `json(store)` dans `render()`.** Le composant manquerait les changements suivants. [Que faire à la place](https://jods.run/fr/guides/performance-best-practices.md).
+- **`json(store)` dans `render()` lit tout,** donc le composant se rend après chaque changement. Lisez les clés que vous affichez. [Que faire à la place](https://jods.run/fr/guides/performance-best-practices.md)
 
 ### Arrêter d'écouter
 
@@ -3038,7 +3035,7 @@ cart.total = computed(() => cart.subtotal * (1 + cart.taxRate));
 
 Découpez un store quand ses parties ont des vies différentes. Par exemple, gardez dans son propre store ce qui peut être annulé, car `history` et `sync` travaillent sur le store entier que vous leur donnez.
 
-Un store peut aussi contenir un autre store : `const app = store({ cart, page: 1 })`. À partir de la 4.7, tout ce qui lit `app.cart.items` voit un changement fait avec `cart.items.push(…)`. Mais annulez, enregistrez et synchronisez `cart` lui-même : `history`, `persist/local` et `sync` sur `app` ne remarquent pas ce changement, et une annulation sur `app`, ou son chargement avec `jods/persist`, met une simple copie à la place de `cart`. `json(app)` relit tout `cart` à chaque appel, alors gardez les grandes listes dans un seul store.
+Un store peut aussi contenir un autre store : `const app = store({ cart, page: 1 })`. À partir de la 4.7, tout ce qui lit `app.cart.items` voit un changement fait avec `cart.items.push(…)`. À partir de la 5.0, `history` et `jods/persist/local` sur `app` remarquent aussi ce changement. Mais annulez, enregistrez et synchronisez `cart` lui-même : une annulation sur `app`, ou son chargement avec `jods/persist`, met une simple copie à la place de `cart`, et les deux ne se suivent plus.
 
 ### Dériver plutôt que copier
 
@@ -3124,7 +3121,7 @@ const board = store({
 board.people[101].name = "Alicia"; // correct everywhere at once
 ```
 
-Il en va de même pour l'élément sélectionné ou ouvert : gardez son identifiant, pas l'objet. Après `list.selected = list.rows[0]`, un même objet est à deux endroits. Un changement fait par l'un peut laisser l'ancienne valeur dans l'autre, aussi dans `json()`, `jods/persist` et `jods/sync`, et après un rechargement ce sont deux objets.
+Il en va de même pour l'élément sélectionné ou ouvert : gardez son identifiant, pas l'objet. Après `list.selected = list.rows[0]`, un même objet est à deux endroits. Un changement de l'un ne se voit dans l'autre que jusqu'à un rechargement ou une annulation : ce sont alors deux objets.
 
 ```js
 list.selectedId = list.rows[0].id;
@@ -3171,8 +3168,7 @@ Votre état est un store. Chaque framework a un hook qui le lit, et vous modifie
 | --- | --- |
 | [React](#react-integration) | `useJods` de `jods/react` |
 | [Preact](#preact-integration) | `useJods` de `jods/preact` |
-| [React Router](#react-router-integration) avec loaders et actions | `jods/react-router` |
-| [Remix](#remix-integration) | `jods/remix` |
+| [React Router et Remix](#react-router-integration) | `useJods` de `jods/react` |
 | Vue, Svelte et les autres | [un composant](#other-frameworks), ou `onUpdate()` |
 
 ### React {#react-integration}
@@ -3224,15 +3220,9 @@ export function Counter() {
 }
 ```
 
-### React Router {#react-router-integration}
+### React Router et Remix {#react-router-integration}
 
-Vous utilisez React Router seulement pour les pages, sans loaders ? Alors `jods/react` suffit.
-
-Avec des loaders et des actions, `jods/react-router` donne à un store un `loader`, des gestionnaires de formulaires et une vérification des données. Voir [React Router](https://jods.run/fr/react-router.md).
-
-### Remix {#remix-integration}
-
-La même chose pour Remix 2, depuis `jods/remix`. Voir [Remix](https://jods.run/fr/remix.md).
+`useJods()` de `jods/react` y marche comme dans toute application React. Les données de votre serveur passent par les loaders et les actions, sans jods. Voir [React Router et Remix](https://jods.run/fr/guides/remix-react-router.md) pour un formulaire avec brouillon et un store pour plusieurs pages.
 
 ### Vue, Svelte et les autres {#other-frameworks}
 
@@ -3251,7 +3241,7 @@ const stop = onUpdate(counter, () => {
 
 ### Sur un serveur {#on-a-server}
 
-jods est fait pour le navigateur. Un store placé dans un module du serveur est partagé par tous les visiteurs : n'y mettez pas les données d'une personne. `defineStore` de `jods/react-router` et `jods/remix` en crée un nouveau pour chaque requête.
+jods est fait pour le navigateur. Un store placé dans un module du serveur est partagé par tous les visiteurs : n'y mettez pas les données d'une personne. [Dans React Router et Remix](https://jods.run/fr/guides/remix-react-router.md#server)
 
 ### Rien ne se met à jour ? {#troubleshooting}
 
@@ -3362,7 +3352,7 @@ const chatHistory = history(chat, { throttleMs: 300 });
 
 ### N'appelez pas `json(store)` dans `render()`
 
-`json()` renvoie un simple instantané. Le composant ne voit pas les changements ultérieurs à l'intérieur et peut rester périmé. Lisez le store directement, ou placez l'appel à `json()` dans un `computed()` :
+Il lit tout, donc le composant se rend après chaque changement du store, même pour des clés qu'il n'affiche pas. Avant la 5.0, il ne suit pas le store et peut rester périmé. Lisez le store directement, ou placez l'appel à `json()` dans un `computed()`. Le composant ne se rend alors que lorsque le résultat change :
 
 ```js
 store.total = computed(() =>
@@ -3377,6 +3367,136 @@ store.total = computed(() =>
 3. Si la page est longue, affichez moins de lignes. Aucune bibliothèque ne rend 10 000 lignes visibles peu coûteuses.
 
 Voir aussi : [Réactivité fine](https://jods.run/fr/fine-grained-reactivity.md) pour le fonctionnement du suivi, et [Benchmarks](https://jods.run/fr/benchmarks.md) pour les mesures.
+
+---
+
+## React Router et Remix
+
+Les deux se partagent le travail. Ce qui est sur votre serveur passe par le `loader` et l'`action` d'une route. Ce qui appartient au navigateur, comme un brouillon ou un menu ouvert, est un [`store()`](https://jods.run/fr/api-reference.md#store), et un composant le lit avec [`useJods()`](https://jods.run/fr/guides/framework-integrations.md#react-integration) de `jods/react`.
+
+```bash
+npm install jods
+```
+
+Le code de cette page est pour React Router 7 et 8 avec des loaders et des actions. Dans Remix 2, importez `Form`, `useActionData` et `useNavigation` depuis `@remix-run/react`.
+
+### Un brouillon qui survit à un rechargement {#draft}
+
+```tsx
+// app/routes/new-post.tsx
+import { useEffect } from "react";
+import { Form, useActionData, useNavigation } from "react-router";
+import { store } from "jods";
+import { persist } from "jods/persist/local";
+import { useJods } from "jods/react";
+import { createPost } from "../db.server";
+
+const draft = store({ title: "", body: "" });
+
+export async function action({ request }: { request: Request }) {
+  const form = await request.formData();
+  const title = String(form.get("title") ?? "").trim();
+  if (!title) return { error: "Write a title first." };
+  await createPost({ title, body: String(form.get("body") ?? "") });
+  return { error: "" };
+}
+
+export default function NewPost() {
+  const { title, body } = useJods(draft);
+  const result = useActionData<typeof action>();
+  const saving = useNavigation().state !== "idle";
+
+  // Dans un effet : le premier rendu doit être le même que sur le serveur
+  useEffect(() => persist(draft, "new-post"), []);
+
+  useEffect(() => {
+    if (result && !result.error) {
+      Object.assign(draft, { title: "", body: "" });
+    }
+  }, [result]);
+
+  return (
+    <Form method="post">
+      <fieldset disabled={saving}>
+        <input
+          name="title"
+          required
+          value={title}
+          onChange={event => draft.title = event.target.value}
+        />
+        <textarea
+          name="body"
+          value={body}
+          onChange={event => draft.body = event.target.value}
+        />
+        <button>{saving ? "Saving…" : "Save"}</button>
+      </fieldset>
+      {result?.error && <p role="alert">{result.error}</p>}
+    </Form>
+  );
+}
+```
+
+- **Pendant l'enregistrement, le formulaire est désactivé,** donc personne ne saisit un texte qui est ensuite effacé. Après une erreur, le texte reste.
+- **Sans JavaScript, le formulaire enregistre aussi.** Après une erreur de l'`action`, il revient alors vide.
+
+### Un store pour plusieurs pages {#shared}
+
+```ts
+// app/ui.ts
+import { store } from "jods";
+
+export const ui = store({ sidebarOpen: false });
+```
+
+```tsx
+// app/components/SidebarButton.tsx
+import { useJods } from "jods/react";
+import { ui } from "../ui";
+
+export function SidebarButton() {
+  const { sidebarOpen } = useJods(ui);
+  return (
+    <button onClick={() => ui.sidebarOpen = !sidebarOpen}>
+      {sidebarOpen ? "Hide" : "Show"} the sidebar
+    </button>
+  );
+}
+```
+
+Chaque page peut lire `ui` de la même façon. Il garde sa valeur quand vous passez à une autre page. Pour la garder après un rechargement, ajoutez `persist()` dans un effet, comme pour le brouillon.
+
+### N'écrivez jamais dans un store sur le serveur {#server}
+
+:::danger Un store placé dans un module d'un serveur est partagé par tous les visiteurs
+
+Si un `loader`, une `action` ou un rendu y écrit, le visiteur suivant voit ces données. Renvoyez les données depuis le `loader`, et lisez-les avec `useLoaderData()`.
+
+:::
+
+Les deux stores ci-dessus sont sûrs. Seuls des gestionnaires d'événements et des effets y écrivent, et ils ne s'exécutent que dans le navigateur.
+
+### Depuis `jods/react-router` et `jods/remix` {#from-version-4}
+
+Les deux parties disparaissent dans la version 5. Elles marchent toujours dans la version 4 : [React Router](https://github.com/clamstew/jods/tree/v4.10.0/docs/docs/react-router), [Remix](https://github.com/clamstew/jods/tree/v4.10.0/docs/docs/remix).
+
+| Avant | Maintenant |
+| --- | --- |
+| `loader` dans `defineStore()`, `withJods()` | Le `loader` de la route, et `useLoaderData()` |
+| `rehydrateClient()`, `getJodsSnapshot()` | Rien. Le framework apporte au navigateur ce qu'un `loader` renvoie |
+| `handlers` dans `defineStore()`, `useJodsForm()`, `connectActionToJods()` | L'`action` de la route, avec `<Form method="post">` ou `useFetcher()`. Pour plusieurs formulaires dans une route, mettez un champ caché dans chacun et lisez-le dans l'`action` |
+| `schema` dans `defineStore()` | [Zod dans l'`action`](https://jods.run/fr/zod-integration.md#server) |
+| `useJods()`, `useJodsStore()` | `useLoaderData()` pour les données du serveur, `useJods()` de `jods/react` pour un store dans le navigateur |
+| `useJodsFetchers()`, `useJodsTransition()` | `useFetchers()`, `useNavigation()` |
+| `useOptimisticUpdate()` | `fetcher.formData`, qui a la nouvelle valeur pendant l'envoi |
+| `useClientPersist()` | [`usePersist()`](https://jods.run/fr/state-persistence.md#framework-integration) de `jods/react`, ou `persist()` comme pour le brouillon |
+| `createCookieStorage()`, `createPersistedStore()` | `createCookie()` ou `createCookieSessionStorage()` du framework. Donnez un autre nom au nouveau cookie, car l'ancien a son propre format |
+| `store`, `computed`, `json`, `diff` | Les mêmes noms depuis `jods` |
+| `persist` et ce qui va avec | Les mêmes noms depuis `jods/persist` |
+
+### Remix 3 {#remix-3}
+
+Remix 3 n'utilise pas React, donc `jods/react` n'y marche pas. Utilisez `store()` avec [`jods/element` ou `jods/h`](https://jods.run/fr/guides/web-components.md).
 
 ---
 
@@ -3521,7 +3641,9 @@ html`<ul>
 </ul>`;
 ```
 
-`key` ne sert qu'à l'identité et n'est jamais écrit dans le DOM. Les clés doivent être uniques dans une même zone d'insertion. En cas de doublons, toutes les lignes s'affichent, mais seule la première garde ses nœuds et les autres sont recréées. La clé doit être une seule valeur : écrivez `` key=${`${a}-${b}`} ``, et non `key="${a}-${b}"`, qui reste un attribut normal. Un `key` sur tout autre élément reste aussi un attribut normal.
+`key` ne sert qu'à l'identité et n'est jamais écrit dans le DOM. Les clés doivent être uniques dans une même zone d'insertion. En cas de doublons, toutes les lignes s'affichent, mais le texte saisi peut se retrouver dans une autre. La clé doit être une seule valeur : écrivez `` key=${`${a}-${b}`} ``, et non `key="${a}-${b}"`, qui reste un attribut normal.
+
+À partir de la 5.0, un `key` marche aussi sur un élément plus à l'intérieur : avec une nouvelle clé, jods recrée cet élément, donc le texte saisi et son propre état disparaissent. Avant la 5.0, c'est là un attribut normal.
 
 #### Mises en garde de `jods/html` {#jodshtml-caveats}
 
@@ -3531,9 +3653,9 @@ html`<ul>
 - **Un rendu dans un rendu.** Si le code d'un composant appelle `render()` sur un conteneur en cours de rendu, cet appel s'exécute quand le rendu en cours est terminé. S'il y en a plusieurs, seul le dernier compte.
 - **Méthodes de saisie.** Si `.value` change pendant que quelqu'un compose un mot (japonais, chinois), le navigateur termine ce mot.
 - **Le curseur dans `type="email"`.** Quand `.value` change, le curseur va à la fin, car les navigateurs ne disent pas où il se trouve dans ce type de champ.
-- **Éléments à texte brut.** Les trous à l'intérieur de `<textarea>`, `<style>`, `<title>` et `<script>` ne sont pas fiables. Ces éléments traitent le markup comme du texte. Définissez plutôt `.value` / `textContent`.
+- **Éléments à texte brut.** Les trous entre les balises de `<textarea>`, `<style>`, `<title>` et `<script>` n'affichent rien. Écrivez `value=${…}` sur un `<textarea>` (avant la 5.0, `.defaultValue=`), et `.textContent=${…}` sur les autres.
 - **Contenu de `<template>`.** Les trous à l'intérieur d'un élément `<template>` imbriqué ne sont pas parcourus.
-- **Marqueurs de commentaire.** Les trous d'enfant laissent des marqueurs de commentaire avec nonce dans le DOM vivant (`innerHTML` les affichera). Les marqueurs internes de commentaire et d'attribut utilisent un nonce par chargement, afin que des commentaires statiques tels que `<!--j#0-->` n'entrent pas en collision.
+- **Marqueurs de commentaire.** À partir de la 5.0, `jods/html` n'en laisse aucun dans la page. `jods/html/hydrate` en laisse : `innerHTML` montre un commentaire avant et après chaque trou.
 - **Navigateur uniquement.** `render` a besoin de `document`.
 - **Trusted Types.** Le montage assigne `innerHTML` sur un `<template>`. Une CSP Trusted Types doit autoriser cette assignation (ou une politique capable de produire le markup).
 - **Conteneurs vidés.** Si autre chose appelle `container.replaceChildren()` ou définit `innerHTML = ""`, le `render` suivant avec le même template remonte au lieu de mettre à jour des nœuds détachés.
@@ -3879,7 +4001,7 @@ repeindre même si un `render()` donné ne le lit pas.
 
 :::note ⚠️ Mises en garde du suivi automatique
 
-- Appeler `json(store)` ou `getState()` dans `render()` ne s'abonne pas automatiquement sur les stores non déclarés. Déclarez `store` ou `stores` lorsque vous avez besoin d'un abonnement au store entier.
+- `json(store)` et `store.getState()` dans `render()` lisent tout le store, donc l'élément se rend après chaque changement. Avant la 5.0, ils ne sont pas suivis : déclarez-y `store` ou `stores`.
 - Si `render()` lève avant toute lecture de store, l'élément ne s'est pas encore abonné et ne se rétablira pas automatiquement sur les écritures de store ultérieures tant que vous n'appelez pas `update()` ou qu'un attribut observé ne change.
 - Une lecture-modification-écriture dans `render()` (telle que `telemetry.renders += 1`) lit la clé et abonne l'élément à sa propre écriture, donc gardez les écritures dans les gestionnaires d'événements ou des compteurs locaux.
 - `update()` et les attributs observés pendant le rendu de connexion ne planifient pas un autre rendu. Une écriture de store jods pendant le premier rendu de connexion ne repeint pas non plus (l'affichage peut rester en retard sur ce store). Préférez écrire depuis les gestionnaires d'événements. Un store personnalisé qui notifie pendant `subscribe()` et est écrit pendant le premier rendu de connexion suit pour que l'affichage corresponde. Une reconnexion ou un rendu ultérieur qui écrit un store qu'il lit suit une fois. Le plafond de 8 tours arrête toujours un `render()` ultérieur qui continue d'appeler `update()`.
@@ -4035,6 +4157,7 @@ Points d'attention :
 - Les valeurs saisies dans des champs de formulaire avant l'upgrade peuvent être écrasées quand l'hydratation écrit `.value` depuis le store. Gardez la saisie dans le store, ou lisez le champ vivant dans `render()`.
 - L'adoption ne s'exécute qu'à la première connexion. Une reconnexion valide l'état courant. Si les nœuds adoptés sont encore dans la racine, ce commit les patche sur place.
 - Un `onconnect()` limité aux écouteurs conserve le DOM SSR adopté.
+- Le template marche comme dans la version 4 : un `key` ne marche que sur son premier élément, et un `<textarea>` accepte `.defaultValue=`, pas `value=`.
 
 ### Interop Lit {#lit}
 
@@ -4058,7 +4181,7 @@ class LitCounter extends LitElement {
 
 ### Toujours à votre charge
 
-- Lisez le store **vivant** dans `render()` (`counter.count`), pas les arguments de snapshot de `subscribe`. Lire un snapshot (ou ne lire aucune clé) ne suit rien, donc vous re-rendez à chaque changement jusqu'à ce qu'un rendu enregistre des dépendances fines.
+- Lisez le store dans `render()`, par exemple `counter.count`. `subscribe()` ne passe pas d'arguments (à partir de la 5.0). Une fonction qui ne lit rien s'exécute après chaque changement.
 - Les dépendances sont **re-suivies à chaque notification** (et à chaque paint `JodsElement`). Les clés que vous commencez à lire après qu'une condition bascule plus tard sont suivies à ce passage, et les clés que vous arrêtez de lire ne notifient plus cet abonné.
 - Patchez les nœuds dans `render()`, renvoyez `html\`...\``, ou renvoyez un `Node` / `Node[]` depuis `h(...)`. Ne réassignez pas `innerHTML` (perd le focus / l'état des inputs). Préférez les mises à jour de listes avec clé plutôt que d'effacer les enfants. Renvoyer `undefined` conserve un rendu impératif. Renvoyer `null` / `false` vide `this.root`. Renvoyer `Node` / `Node[]` remplace les nœuds de style de `build(root)` ; utilisez `adoptedStyleSheets` ou renvoyez le nœud de style dans le tableau.
 - Placez le texte utilisateur dans `textContent`, jamais en HTML.
@@ -4243,16 +4366,16 @@ class TodoEdit extends JodsElement {
 TodoEdit.define("todo-edit");
 ```
 
-`value=` n'est que la valeur de départ : un rendu ne remplace donc pas le texte saisi. Le `reset()` après l'enregistrement compte : sans lui, un champ où quelqu'un a écrit n'affiche plus les changements suivants du store.
+`value=` n'est que la valeur de départ : un rendu ne remplace donc pas le texte saisi. Le `reset()` après l'enregistrement compte si vous modifiez d'abord le texte, par exemple avec `trim()` : sans lui, le champ n'affiche plus les changements suivants du store. Avant la 5.0, il compte toujours.
 
-Donnez une `key` à l'élément, pour que le texte saisi reste avec sa tâche. Une `key` ne fonctionne que dans son propre `` html`…` `` à l'intérieur de `${…}`, y compris quand un même endroit affiche d'abord une tâche, puis une autre :
+Donnez une `key` à l'élément, pour que le texte saisi reste avec sa tâche. Faites-le dans une liste, et aussi quand un même endroit affiche d'abord une tâche, puis une autre :
 
 ```js
 html`${list.todos.map(todo => html`<todo-edit key=${todo.id} .todo=${todo}></todo-edit>`)}`;
-html`<main>${html`<todo-edit key=${todo.id} .todo=${todo}></todo-edit>`}</main>`;
+html`<main><todo-edit key=${todo.id} .todo=${todo}></todo-edit></main>`;
 ```
 
-Si vous écrivez `<todo-edit>` directement dans `<main>`, la `key` ne fait rien, et le texte saisi pour la première est enregistré dans la seconde.
+Sans la `key`, le texte saisi pour la première est enregistré dans la seconde. Avant la 5.0, une `key` à l'intérieur d'un autre HTML ne fait rien : écrivez alors `` <main>${html`<todo-edit key=…></todo-edit>`}</main> ``.
 
 #### Prévenir la page que quelque chose s'est passé {#events}
 
@@ -4341,7 +4464,7 @@ class SettingsForm extends JodsElement {
 SettingsForm.define("settings-form");
 ```
 
-`FormData` prend chaque champ qui a un `name`, sous forme de texte : convertissez donc les nombres vous-même. Une case non cochée y manque : ajoutez `settings.news = event.target.elements.news.checked`. Un `<textarea>` n'a pas d'attribut `value` : donnez sa valeur de départ avec `.defaultValue=`.
+`FormData` prend chaque champ qui a un `name`, sous forme de texte : convertissez donc les nombres vous-même. Une case non cochée y manque : ajoutez `settings.news = event.target.elements.news.checked`. `value=` marche aussi sur un `<textarea>`. Avant la 5.0, utilisez-y `.defaultValue=`.
 
 Avec `reset()` après l'enregistrement, les champs suivent de nouveau le store. Il efface aussi le texte des champs que vous n'avez pas enregistrés.
 
@@ -4726,724 +4849,6 @@ Laissez la liste lire `list.ids`, et faites de chaque carte son propre composant
 
 ---
 
-## Référence de l'API (Remix)
-
-## 📚 Référence de l'API : jods/remix
-
-C'est votre première fois ? Commencez par l'[aperçu](/remix).
-
-### `defineStore(options)` {#definestoreoptions}
-
-| Option | Ce que c'est |
-| --- | --- |
-| `name` | Un nom qu'aucun autre store ne porte |
-| `defaults` | Les valeurs de départ |
-| `schema` | Un schéma [Zod](/zod-integration), ou tout objet avec `parse()`. Nécessaire si vous avez des gestionnaires |
-| `loader` | `({ request }) => state` |
-| `handlers` | `({ current, form, request }) => state`, un par formulaire |
-
-Vous recevez un objet avec :
-
-- `loader` et `action`, à exporter depuis une route
-- `store`, `getState()` et `setState(part)`, pour le navigateur seulement
-
-`action` trouve le gestionnaire grâce au champ caché `_jods_handler`, vérifie ce qu'il retourne avec `schema`, et répond `{ [name]: state }`.
-
-Placez `loader` et `handlers` dans un [fichier `.server`](/remix#define). Avec un import de `db.server` dans le fichier du store, l'app ne compile pas.
-
-### État sur le serveur {#state-on-the-server}
-
-Un serveur traite de nombreux utilisateurs dans un seul processus : un store gardé dans un module mélangerait donc leurs données. C'est pourquoi, sur le serveur, `defineStore()` n'utilise jamais son store partagé :
-
-- `loader` et `action` travaillent sur une nouvelle copie de `defaults` à chaque appel. `action` exécute d'abord le `loader` du store : dans un handler, `current` est donc l'état de l'utilisateur qui a envoyé le formulaire.
-- `useJods()`, `useJodsStore()` et `useOptimisticUpdate()` affichent les données du loader de la requête en cours, ou `defaults` si aucun loader n'a renvoyé ce store. Exportez le loader du store, ou `withJods([...])`, depuis la [route racine](/remix#hydration).
-- `store.store`, `getState()`, `setState()`, `getJodsSnapshot()` et `rehydrateClient()` lèvent une erreur. Dans les loaders et les actions, utilisez la valeur renvoyée par `loader` ou `action`.
-- `createPersistedStore().getState(request)` renvoie un nouveau store à chaque appel. Passez celui-ci à `persistState()`, car le `store` exporté lève aussi une erreur.
-
-Une route peut ajouter d'autres données au résultat du loader d'un store : `{ ...(await user.loader(args)), posts }`. Gardez le résultat complet. Sa clé `"__jods:user"` marque les données `user` comme l'état de ce store : la page ne le confond donc jamais avec d'autres données de loader nommées `user`. Les données de `withJods()` n'ont pas besoin de cette clé.
-
-Le serveur affiche ces clés telles quelles. Ne renvoyez jamais comme données de loader un objet dont les clés de premier niveau viennent de quelqu'un d'autre, comme un document enregistré. Placez-le sous un nom à vous : `{ document }`. Si vous écrivez `__jods` vous-même, incluez tous les champs du store, car ceux qui manquent ne sont pas complétés par `defaults`.
-
-Un état défini uniquement par une action disparaît après la requête. Enregistrez-le dans le handler, par exemple dans une base de données, une session ou un cookie, et relisez-le dans `loader`.
-
-« Sur le serveur » signifie qu'il n'y a pas de `document` global. Si votre serveur en définit un, par exemple avec jsdom, le store partagé est utilisé et cette protection est inactive. Les tests unitaires qui utilisent `store.store` ou `getState()` ont besoin d'un environnement de test avec DOM. Les instances de classes dans `defaults` ne sont pas copiées, et un `store()` ordinaire créé dans un module reste partagé par toutes les requêtes.
-
-### `withJods(stores, loaderFn?)` {#withjodsstores-loaderfn}
-
-Un loader pour plusieurs stores, avec vos propres données à côté :
-
-```ts
-export const loader = withJods([user, cart], async ({ request }) => ({
-  flash: await getFlash(request),
-}));
-// { flash: "Saved", __jods: { user: {…}, cart: {…} } }
-```
-
-### `rehydrateClient(snapshot, stores)` {#rehydrateclientjodssnapshot-stores}
-
-Place les données du loader dans les stores du navigateur. Toute app en a besoin, dans `entry.client.tsx` et dans la route racine. [L'aperçu](/remix#hydration) montre les deux.
-
-### `useJods(store, handlers?)` {#usejods}
-
-L'état, les formulaires et les données du loader dans un seul hook. Il a [sa propre page](/remix/useJods).
-
-### `useJodsStore(store)` {#usejodsstorestore}
-
-Retourne seulement l'état, pour la lecture. Le composant se rend de nouveau quand le store du navigateur change.
-
-```tsx
-const { name, email } = useJodsStore<User>(user);
-```
-
-### `useJodsForm(store, handler)` {#usejodsformstore-handlername}
-
-Retourne `{ Form, fetcher }`. `Form` envoie ses champs à ce gestionnaire, et `fetcher` est l'objet [`useFetcher`](https://remix.run/docs/en/main/hooks/use-fetcher) de Remix lui-même.
-
-```tsx
-const { Form, fetcher } = useJodsForm(user, "updateProfile");
-const saving = fetcher.state !== "idle";
-```
-
-### `useJodsFetchers(actionId)` {#usejodsfetchersactionid}
-
-Dit à n'importe quel composant si un formulaire est en cours d'envoi : `{ isSubmitting, isComplete, count, fetchers }`. L'id est le nom du store et le gestionnaire.
-
-**Dans Remix, le formulaire a besoin d'un champ de plus,** sinon rien n'est trouvé :
-
-```tsx
-const { isSubmitting } = useJodsFetchers("cart.addItem");
-
-<Form>
-  <input type="hidden" name="__jods_action" value="cart.addItem" />
-  <button disabled={isSubmitting}>Add</button>
-</Form>;
-```
-
-Dans le composant qui contient le formulaire, `fetcher.state` est plus simple.
-
-### `useOptimisticUpdate(store, handler, update)` {#useoptimisticupdatestore-actionname-optimisticdatafn}
-
-Retourne l'état avec votre changement pendant l'envoi du formulaire, puis l'état normal. Dans Remix, le formulaire a besoin du même champ `__jods_action`.
-
-```tsx
-const { items } = useOptimisticUpdate(cart, "addItem", current => ({
-  items: [...current.items, newItem],
-}));
-```
-
-### `useJodsTransition(actionId?)` {#usejodstransitionactionid}
-
-Retourne `{ isSubmitting, isPending, formData }` pour la navigation normale entre les pages. Il ne voit pas les formulaires de `useJods()` et `useJodsForm()`, car ils ne naviguent pas.
-
-### Enregistrer dans un cookie {#cookie-storage}
-
-`createCookieStorage` lit un cookie dans la requête. Après `setItem()`, placez-le dans la réponse avec `commitToHeaders()` :
-
-```ts
-import { createCookie, json, redirect } from "@remix-run/node";
-import { createCookieStorage } from "jods/remix";
-
-const cookie = createCookie("prefs", { maxAge: 60 * 60 * 24 * 7 });
-
-export async function loader({ request }) {
-  const saved = await createCookieStorage({ cookie, request }).getItem("prefs");
-  return json({ prefs: saved ? JSON.parse(saved) : { theme: "light" } });
-}
-
-export async function action({ request }) {
-  const form = await request.formData();
-  const storage = createCookieStorage({ cookie, request });
-  await storage.setItem("prefs", JSON.stringify({ theme: form.get("theme") }));
-
-  const headers = new Headers();
-  await storage.commitToHeaders(headers);
-  return redirect("/settings", { headers });
-}
-```
-
-Chaque clé est enregistrée à part dans le cookie. Utilisez la même clé pour lire et pour écrire. Un cookie enregistré avant que les clés soient stockées se lit encore avec n'importe quelle clé. Un navigateur garde environ 4 ko.
-
-### Autres fonctions
-
-- `createPersistedStore({ initialState, key?, storage? })` vous donne `getState(request)` et `persistState(response, state)`, avec votre propre code pour lire et écrire.
-- `useClientPersist(storage, store, options?)` est comme [`usePersist`](/state-persistence#framework-integration).
-- `getJodsSnapshot(stores)` retourne l'état de plusieurs stores par nom, dans le navigateur seulement.
-- `connectActionToJods(store, action)` exécute votre action et retourne son résultat. En 4.5, elle ne met pas le store à jour : déplacez plutôt le code dans un gestionnaire.
-
-`store`, `computed`, `json`, `diff` et les fonctions de persist sont aussi exportés ici. Importez-les plutôt depuis `jods` et `jods/persist`.
-
-### Différences avec React Router {#differences}
-
-`jods/react-router` a les mêmes fonctions, et :
-
-- il ajoute le champ `__jods_action` pour vous
-- les cookies viennent de `react-router`, pas de `@remix-run/node`
-
----
-
-## Motifs courants
-
-## 🧩 Motifs courants avec jods et Remix
-
-Ils marchent aussi dans React Router, avec `jods/react-router`.
-
-Pour rester courts, les exemples montrent le store en un seul morceau. Dans votre app, `loader` et `handlers` vont dans un fichier `.server`, comme à [l'étape 1](/remix#define). Si le store n'a pas de `loader`, écrivez `loader: undefined` après la ligne avec `...`. Sinon, le store du serveur reprend le loader déjà terminé de l'autre, et les types ne correspondent pas.
-
-### ✅ Vérifier un formulaire et afficher les erreurs {#-form-validation}
-
-Les erreurs appartiennent au formulaire envoyé, pas au store de la page. Lisez-les donc dans `fetcher.data`. Le schéma du store doit les accepter, car le gestionnaire les retourne :
-
-```tsx
-import { defineStore, useJodsForm } from "jods/remix";
-import { j } from "jods/zod";
-
-const Contact = j.object({
-  email: j.email("Saisissez une adresse e-mail"),
-  message: j.string().min(10, "Écrivez au moins 10 caractères"),
-});
-
-const State = j.object({
-  errors: j.record(j.string(), j.array(j.string())),
-  sent: j.boolean(),
-});
-
-export const contact = defineStore({
-  name: "contact",
-  schema: State,
-  defaults: { errors: {}, sent: false },
-  handlers: {
-    async submit({ form }) {
-      const result = Contact.safeParse(Object.fromEntries(form));
-      if (!result.success) {
-        return { errors: j.flattenError(result.error).fieldErrors, sent: false };
-      }
-      await sendMail(result.data);
-      return { errors: {}, sent: true };
-    },
-  },
-});
-
-export function ContactForm() {
-  const { Form, fetcher } = useJodsForm(contact, "submit");
-  const data = fetcher.data as { contact: j.infer<typeof State> } | undefined;
-  const result = data?.contact;
-  return (
-    <Form>
-      <input name="email" />
-      {result?.errors.email && <p>{result.errors.email[0]}</p>}
-      <textarea name="message" />
-      {result?.errors.message && <p>{result.errors.message[0]}</p>}
-      <button type="submit">Envoyer</button>
-      {result?.sent && <p>Merci !</p>}
-    </Form>
-  );
-}
-```
-
-En cas d'erreur, la page est rendue de nouveau et les champs sont vides. Pour garder le texte, utilisez `<fetcher.Form>` de `useFetcher()`, comme à [l'étape 2](/remix#use). Son `fetcher.data` contient les mêmes erreurs.
-
-Si un gestionnaire retourne quelque chose qui ne correspond pas au schéma, ou lève une erreur, Remix affiche la page d'erreur de la route.
-
-### 🔄 Montrer qu'un formulaire est en cours d'envoi {#-tracking-loadingsubmission-state}
-
-```tsx
-function SaveButton() {
-  const { Form, fetcher } = useJodsForm(user, "updateProfile");
-  const busy = fetcher.state !== "idle";
-  return (
-    <Form>
-      <button disabled={busy}>{busy ? "Enregistrement…" : "Enregistrer"}</button>
-    </Form>
-  );
-}
-```
-
-### ⚡ Montrer le résultat avant la réponse du serveur {#-optimistic-ui-updates}
-
-Le formulaire contient déjà la nouvelle valeur : utilisez-la pendant l'envoi :
-
-```tsx
-function Todo({ item }: { item: { id: string; done: boolean } }) {
-  const { Form, fetcher } = useJodsForm(todos, "setDone");
-  const sent = fetcher.formData?.get("done");
-  const done = sent ? sent === "true" : item.done;
-  return (
-    <Form>
-      <input type="hidden" name="id" value={item.id} />
-      <input type="hidden" name="done" value={String(!done)} />
-      <button type="submit">{done ? "✅" : "⬜"}</button>
-    </Form>
-  );
-}
-```
-
-Si le serveur refuse, `fetcher.formData` disparaît et l'ancienne valeur revient.
-
-### 🔗 Un store a besoin des données d'un autre {#-dependent-data-loading}
-
-Un loader ne reçoit que `{ request }`. Appelez la fonction qui charge les autres données :
-
-```ts
-export const posts = defineStore({
-  name: "posts",
-  schema: Posts,
-  defaults: { items: [] },
-  loader: async ({ request }) => {
-    const user = await getUser(request);
-    return { items: user ? await getPosts(user.id) : [] };
-  },
-});
-```
-
-### 📋 Données imbriquées {#-nested-forms}
-
-```tsx
-export const profile = defineStore({
-  name: "profile",
-  schema: Profile,
-  defaults: { name: "", address: { street: "", city: "" } },
-  loader: async ({ request }) => getProfile(request),
-  handlers: {
-    async moveHouse({ current, form, request }) {
-      const next = {
-        ...current,
-        address: {
-          street: String(form.get("street")),
-          city: String(form.get("city")),
-        },
-      };
-      await saveProfile(request, next);
-      return next;
-    },
-  },
-});
-```
-
-### 📝 Un formulaire en plusieurs étapes {#-sequential-form-submissions}
-
-Gardez toutes les étapes dans un seul `<Form>` de Remix, pas de jods, et masquez celles qui ne sont pas ouvertes. Le navigateur retient ce qui a été saisi, et vous l'envoyez une seule fois. `disabled` évite que la touche Entrée envoie le formulaire trop tôt à la première étape :
-
-```tsx
-import { Form } from "@remix-run/react";
-
-function SignUp() {
-  const [step, setStep] = useState(1);
-  return (
-    <Form method="post">
-      <input type="hidden" name="_jods_handler" value="create" />
-      <fieldset hidden={step !== 1}>
-        <input name="name" />
-        <button type="button" onClick={() => setStep(2)}>Suivant</button>
-      </fieldset>
-      <fieldset hidden={step !== 2} disabled={step !== 2}>
-        <input name="email" type="email" />
-        <button type="button" onClick={() => setStep(1)}>Retour</button>
-        <button type="submit">Créer le compte</button>
-      </fieldset>
-    </Form>
-  );
-}
-```
-
-Si les gens doivent pouvoir continuer un autre jour, enregistrez chaque étape dans son gestionnaire, et relisez-la dans le `loader`.
-
----
-
-## Aperçu de l'intégration Remix
-
-## 💿 🐿️ 🦆 Remix
-
-`jods/remix` est pour Remix 2. Une seule définition contient les valeurs de départ d'un store, son loader, ses gestionnaires de formulaires et la vérification de ses données. Une nouvelle app ? Remix 2 continue sous le nom de React Router : prenez donc [`jods/react-router`](https://jods.run/fr/react-router.md).
-
-```bash
-npm install jods zod
-```
-
-### 1. Définir le store {#define}
-
-Faites deux fichiers : ce que les deux côtés connaissent, et ce que seul le serveur fait. En un seul fichier, l'app ne compile pas, car le navigateur ne peut pas importer `db.server`.
-
-```ts
-// app/jods/user.jods.ts
-import { defineStore } from "jods/remix";
-import { j } from "jods/zod";
-
-export const user = defineStore({
-  name: "user",
-  schema: j.object({ name: j.string(), email: j.string() }),
-  defaults: { name: "", email: "" },
-});
-```
-
-```ts
-// app/jods/user.server.ts
-import { defineStore } from "jods/remix";
-import { getUser, saveUser } from "~/db.server";
-import { user } from "./user.jods";
-
-export const userServer = defineStore({
-  ...user,
-  loader: async ({ request }) => getUser(request),
-  handlers: {
-    async updateProfile({ current, form, request }) {
-      const next = {
-        ...current,
-        name: String(form.get("name")),
-        email: String(form.get("email")),
-      };
-      await saveUser(request, next);
-      return next;
-    },
-  },
-});
-```
-
-**Enregistrez dans le gestionnaire.** Le serveur oublie tout le reste après la requête. `current` est ce que le loader a lu à l'arrivée de ce formulaire. Si vous enregistrez une liste entière faite à partir de lui, deux formulaires envoyés rapidement peuvent s'écraser. Enregistrez seulement l'élément qui change.
-
-### 2. L'utiliser dans une route {#use}
-
-```tsx
-// app/routes/profile.tsx
-import { useJods } from "jods/remix";
-import { user } from "~/jods/user.jods";
-import { userServer } from "~/jods/user.server";
-
-export const action = userServer.action;
-
-export default function Profile() {
-  const { stores, actions } = useJods(user, "updateProfile");
-  return (
-    <>
-      <h1>Hello, {stores.name}</h1>
-      <actions.updateProfile.Form>
-        <input name="name" defaultValue={stores.name} />
-        <input name="email" type="email" defaultValue={stores.email} />
-        <button type="submit">Save</button>
-      </actions.updateProfile.Form>
-    </>
-  );
-}
-```
-
-À partir de la 4.5, ce formulaire reçoit de nouveaux champs à chaque nouveau rendu de la page : le texte saisi peut donc se perdre. Pour le garder, utilisez le `<Form method="post">` de Remix, ou `<fetcher.Form method="post">` de `useFetcher()`, avec `<input type="hidden" name="_jods_handler" value="updateProfile" />` dedans. Le texte y reste aussi après l'envoi. Si ce formulaire peut afficher un autre élément, donnez-lui `key={item.id}`.
-
-### 3. Amener les données dans le navigateur {#hydration}
-
-Le navigateur a sa propre copie du store. Remplissez-la avec ce que le loader a envoyé, une fois au début, puis après chaque formulaire :
-
-```tsx
-// app/root.tsx
-import { useEffect } from "react";
-import { Links, Meta, Outlet, Scripts, useLoaderData } from "@remix-run/react";
-import { rehydrateClient, withJods } from "jods/remix";
-import { user } from "./jods/user.jods";
-import { userServer } from "./jods/user.server";
-
-export const loader = withJods([userServer]);
-
-export default function App() {
-  const data = useLoaderData<any>();
-  // Après un formulaire, Remix recharge. Placer les nouvelles données dans le store
-  useEffect(() => rehydrateClient(data.__jods, [user]), [data]);
-
-  // "<" est échappé pour qu'un texte avec "</script>" ne puisse pas s'échapper
-  const json = JSON.stringify(data.__jods).replace(/</g, "\\u003c");
-  return (
-    <html lang="en">
-      <head>
-        <Meta />
-        <Links />
-      </head>
-      <body>
-        <Outlet />
-        <script
-          dangerouslySetInnerHTML={{ __html: `window.__JODS_DATA__ = ${json}` }}
-        />
-        <Scripts />
-      </body>
-    </html>
-  );
-}
-```
-
-```tsx
-// app/entry.client.tsx
-import { RemixBrowser } from "@remix-run/react";
-import { rehydrateClient } from "jods/remix";
-import { hydrateRoot } from "react-dom/client";
-import { user } from "./jods/user.jods";
-
-rehydrateClient((window as any).__JODS_DATA__, [user]);
-hydrateRoot(document, <RemixBrowser />);
-```
-
-Sans le dernier fichier, React affiche d'abord les valeurs de départ et signale que la page est différente. Sans le `useEffect`, le résultat d'un formulaire envoyé n'apparaît pas sur la page.
-
-Chargez tous les stores ici, dans la route racine. Si seul le loader d'une autre route retourne un store, le navigateur affiche ses valeurs de départ. Pour les données qu'une seule page affiche, utilisez le loader de cette route et `useLoaderData()`, sans store.
-
-:::danger Tout ce qui est dans le store arrive dans le navigateur
-
-Laissez les champs secrets hors du store, ou retirez-les dans le `loader` :
-
-```ts
-loader: async ({ request }) => {
-  const { passwordHash, ...safe } = await getUser(request);
-  return safe;
-},
-```
-
-:::
-
-### Le modifier dans le navigateur
-
-Écrivez dans `.store`. La page suit, mais le serveur n'en sait rien :
-
-```tsx
-<button onClick={() => user.store.name = "Pip"}>Call me Pip</button>
-```
-
-`stores` de `useJods()` sert à lire.
-
-### Suite
-
-- [`useJods`](/remix/useJods) : un hook pour l'état et les formulaires
-- [Motifs courants](/remix/common-patterns) : erreurs, vérifications, étapes
-- [Migrer une app](/remix/migration-guide), route par route
-- [État sur le serveur](/remix/api-reference#state-on-the-server), et [toutes les fonctions](/remix/api-reference)
-
----
-
-## Migrer vers jods
-
-## 🚀 Passer des loaders et actions à jods
-
-Vous pouvez le faire route par route. Les routes sans jods continuent de marcher.
-
-**Est-ce que cela vaut la peine ?** Si une page affiche seulement ce que le loader a retourné, laissez-la telle quelle. Un store aide quand plusieurs composants partagent des données, ou quand la page les modifie.
-
-### 1. Avant
-
-```tsx
-export const loader = async ({ request }) => json({ user: await getUser(request) });
-
-export const action = async ({ request }) => {
-  const form = await request.formData();
-  await saveUser(request, { name: form.get("name") });
-  return redirect("/profile");
-};
-
-export default function Profile() {
-  const { user } = useLoaderData();
-  return (
-    <Form method="post">
-      <input name="name" defaultValue={user.name} />
-      <button type="submit">Save</button>
-    </Form>
-  );
-}
-```
-
-### 2. Mettre les données dans un store
-
-```ts
-// app/jods/user.jods.ts
-import { defineStore } from "jods/remix";
-import { j } from "jods/zod";
-
-export const user = defineStore({
-  name: "user",
-  schema: j.object({ name: j.string() }),
-  defaults: { name: "" },
-});
-```
-
-```ts
-// app/jods/user.server.ts
-import { defineStore } from "jods/remix";
-import { getUser, saveUser } from "~/db.server";
-import { user } from "./user.jods";
-
-export const userServer = defineStore({
-  ...user,
-  loader: async ({ request }) => getUser(request),
-  handlers: {
-    async rename({ current, form, request }) {
-      const next = { ...current, name: String(form.get("name")) };
-      await saveUser(request, next);
-      return next;
-    },
-  },
-});
-```
-
-### 3. L'utiliser dans la route
-
-```tsx
-import { useJods } from "jods/remix";
-import { user } from "~/jods/user.jods";
-import { userServer } from "~/jods/user.server";
-
-export const action = userServer.action;
-
-export default function Profile() {
-  const { stores, actions } = useJods(user, "rename");
-  return (
-    <actions.rename.Form>
-      <input name="name" defaultValue={stores.name} />
-      <button type="submit">Save</button>
-    </actions.rename.Form>
-  );
-}
-```
-
-Faites ensuite une fois [l'étape 3 de l'aperçu](/remix#hydration). Elle charge le store dans `root.tsx` et l'amène dans le navigateur.
-
-### Envoyer les gens vers une autre page {#-handling-redirects}
-
-Lancez le redirect dans un gestionnaire :
-
-```ts
-// app/jods/account.server.ts
-import { redirect } from "@remix-run/node";
-
-export const accountServer = defineStore({
-  ...account,
-  loader: async ({ request }) => {
-    const user = await findUser(request);
-    return user ? { name: user.name } : account.defaults;
-  },
-  handlers: {
-    async create({ form }) {
-      const user = await createUser(String(form.get("name")));
-      throw redirect(`/users/${user.id}`);
-    },
-  },
-});
-```
-
-Pour une page qui demande une connexion, lancez-le dans le loader de cette route :
-
-```tsx
-// app/routes/account.tsx
-export async function loader({ request }) {
-  if (!(await findUser(request))) throw redirect("/login");
-  return null;
-}
-```
-
-Pas dans le loader d'un store. La route racine l'appelle pour toutes les pages, donc aussi pour `/login`, et le redirect ne finirait jamais. Le loader d'un store retourne les valeurs de départ si personne n'est connecté.
-
-Vérifiez aussi la connexion dans chaque gestionnaire, car un formulaire peut être envoyé sans ouvrir la page :
-
-```ts
-async rename({ current, form, request }) {
-  const me = await findUser(request);
-  if (!me) throw redirect("/login");
-  const name = String(form.get("name"));
-  await saveName(me.id, name);
-  return { ...current, name };
-},
-```
-
----
-
-## Conseils de performance
-
-## 🚀 Conseils de performance
-
-**Envoyez moins.** Tout ce qui est dans un store va dans la page sous forme de texte. Chargez une liste par parties, et laissez de côté les champs que la page n'affiche pas.
-
-**Faites plusieurs petits stores.** Un composant avec `useJods(store)` se rend à chaque changement de ce store. Mettez dans un store à part ce qui change souvent, comme un texte de recherche.
-
-**Gardez le loader racine rapide.** Il charge les stores pour toutes les pages, et de nouveau après chaque formulaire. Les données qu'une seule page affiche vont dans le loader de cette route, avec `useLoaderData()` et sans store.
-
-**Calculez les valeurs là où vous les affichez.** Un store de `defineStore()` contient des données du serveur : calculez dans le composant ou dans une fonction :
-
-```tsx
-export function CartTotal() {
-  const { items } = useJodsStore<CartState>(cart);
-  const total = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
-  return <b>{total.toFixed(2)}</b>;
-}
-```
-
-Plus de détails dans [Quel outil utiliser](https://jods.run/fr/guides/performance-best-practices.md).
-
----
-
-## useJods - Le hook unifié
-
-## useJods
-
-Un seul hook vous donne l'état, les formulaires et les données du loader d'une route :
-
-```tsx
-import { useJods } from "jods/remix";
-import { todoStore } from "~/jods/todos.jods";
-
-export default function Todos() {
-  const { stores, actions, loaderData } = useJods(todoStore, ["add", "remove"]);
-
-  return (
-    <>
-      <h1>{loaderData.title}</h1>
-      <ul>
-        {stores.items.map((item: { id: string; text: string }) => (
-          <li key={item.id}>
-            {item.text}
-            <actions.remove.Form>
-              <input type="hidden" name="id" value={item.id} />
-              <button type="submit">Remove</button>
-            </actions.remove.Form>
-          </li>
-        ))}
-      </ul>
-      <actions.add.Form>
-        <input name="text" />
-        <button type="submit">Add</button>
-      </actions.add.Form>
-    </>
-  );
-}
-```
-
-- **`stores`** est l'état, pour la lecture.
-- **`actions.add.Form`** envoie ses champs au gestionnaire `add`. Remix le fait sans recharger la page. Le texte saisi peut se perdre : voir [l'étape 2](/remix#use).
-- **`actions.add.fetcher`** vous dit où cela en est : `fetcher.state` vaut `"idle"` quand rien n'est envoyé, et `fetcher.data` est ce que le dernier formulaire a retourné.
-- **`loaderData`** est ce que le loader de cette route a retourné.
-
-### Plusieurs stores {#-multiple-stores}
-
-```tsx
-const { stores, actions } = useJods([userStore, todoStore], {
-  user: ["rename"],
-  todos: ["add", "remove"],
-});
-
-stores.user.name;
-<actions.todos.add.Form>…</actions.todos.add.Form>;
-```
-
-Les noms sont le `name` de chaque `defineStore()`, pas ceux de vos variables.
-
-### Modifier l'état {#-direct-mutations}
-
-**Pour garder un changement,** envoyez un formulaire. Le gestionnaire l'enregistre sur le serveur.
-
-**Pour ce qui ne concerne que cette page,** comme un menu ouvert, écrivez dans le store du navigateur :
-
-```tsx
-<button onClick={() => uiStore.store.menuOpen = true}>Menu</button>
-```
-
-N'écrivez pas dans le `stores` du hook. `stores.name = "Pip"` ne change qu'une copie, et la page ne suit pas.
-
-### Seulement l'état, ou seulement un formulaire
-
-`useJodsStore(store)` retourne l'état, et `useJodsForm(store, "add")` retourne `{ Form, fetcher }`. C'est ce que `useJods` utilise en interne.
-
----
-
 ## 🧪 Intégration Zod
 
 [Zod](https://zod.dev) vérifie que les données ont la forme attendue. `jods/zod` vous donne Zod sous un nom assorti à jods : **`j` est le `z` de Zod**, avec tout ce qu'il sait faire. `jod` est le même objet.
@@ -5502,25 +4907,26 @@ import { sync } from "jods/sync";
 sync(socket, todo, { validateSchema: Todo, onError: console.error });
 ```
 
-### Vérifier les formulaires sur le serveur
+### Vérifier les formulaires sur le serveur {#server}
 
-Dans Remix et React Router, `defineStore` vérifie ce que renvoie un handler avant de l'enregistrer. Des données incorrectes lèvent une `ZodError`, et le store garde son ancien état.
+Dans l'`action` d'une route React Router ou Remix, vérifiez le formulaire avant de l'enregistrer, et renvoyez ce qui ne va pas :
 
 ```ts
-import { defineStore } from "jods/react-router"; // or "jods/remix"
 import { j } from "jods/zod";
+import { saveTodo } from "../db.server";
 
-export const todos = defineStore({
-  name: "todos",
-  schema: j.object({ items: j.array(j.string()) }),
-  defaults: { items: [] as string[] },
-  handlers: {
-    add: ({ current, form }) => ({
-      items: [...current.items, String(form.get("text"))],
-    }),
-  },
-});
+const Todo = j.object({ text: j.string().min(1, "Write something") });
+
+export async function action({ request }: { request: Request }) {
+  const form = Object.fromEntries(await request.formData());
+  const result = Todo.safeParse(form);
+  if (!result.success) return { error: result.error.issues[0].message };
+  await saveTodo(result.data);
+  return { error: "" };
+}
 ```
+
+La page le lit avec `useActionData()`. [Un formulaire entier](https://jods.run/fr/guides/remix-react-router.md#draft)
 
 ### Quand vérifier
 
@@ -5679,8 +5085,6 @@ Tout le reste :
 | --- | ---: | --- | --- |
 | `onUpdate` | +65 o | Exécuter du code après un changement | `onUpdate` |
 | `diff` | +1,35 ko | Ce qui a changé entre deux copies | `diff` |
-| `jods/react-router` | +3,62 ko | React Router | `defineStore`, `useJods` |
-| `jods/remix` | +3,59 ko | Remix | `defineStore`, `useJods` |
 | `jods/html/hydrate` | +4,17 ko | Adopter le HTML serveur correspondant | `html` |
 | `jods/h` | +289 o | Une façon plus petite de créer des éléments | `h` |
 | `jods/list` | +396 o | Des listes qui gardent leurs lignes | `reconcileList` |
@@ -5728,8 +5132,6 @@ La CI échoue quand une entrée dépasse sa limite dans [`.size-limit.json`](htt
 | `jods` | 6,29 ko | 6,8 ko |
 | `jods/react` | 10,09 ko | 12 ko |
 | `jods/preact` | 9,82 ko | 10 ko |
-| `jods/react-router` | 13,01 ko | 15 ko |
-| `jods/remix` | 12,99 ko | aucune |
 | `jods/element` | 2,10 ko | 2,1 ko |
 | `jods/html` | 3,21 ko | 3,22 ko |
 | `jods/html/hydrate` | 4,40 ko | 4,5 ko |
@@ -5956,10 +5358,10 @@ Regardez la console : en développement, jods y [nomme certaines erreurs](https:
 Soit vous avez changé autre chose que le store, soit `render()` ne lit pas le store :
 
 - **Une valeur dans une variable hors de `render()`** ne change jamais. Lisez `app.count` dans `render()` ou `computed()`.
-- **Une copie :** `json(store)`, `[...store.items]` et `store.items.filter(...)` renvoient de nouvelles listes. Changez `store.items` directement, et ne lisez pas `json(store)` dans `render()` : la page ne le suit pas.
+- **Une copie :** `json(store)`, `[...store.items]` et `store.items.filter(...)` renvoient de nouvelles listes. Changez `store.items` directement.
 - **L'objet que vous avez mis dedans :** après `store.items.push(item)`, changez `store.items.at(-1).done`, pas `item.done`.
 - **Une liste dans `static props` :** si elle vient d'un store, changez-la, `card.items.push(x)`. Avec `card.items = next`, seul l'enfant montre la nouvelle liste, et le parent garde l'ancienne. Pour la remplacer chez les deux, passez son propriétaire, `.cart=${cart}`, et écrivez `cart.items = next`. Si la liste ne vient pas d'un store, affectez-en une nouvelle.
-- **Un objet à deux endroits,** comme après `list.selected = list.rows[0]` : ce qui lit l'un peut manquer un changement fait par l'autre. [Gardez l'id](#selected-item).
+- **Un objet à deux endroits,** comme après `list.selected = list.rows[0]` : après un rechargement ou une annulation ce sont deux objets, et un changement de l'un ne se voit pas dans l'autre. [Gardez l'id](#selected-item).
 - **Un `Date`, `Map`, `Set` ou une instance de classe :** mettez-en un nouveau.
 - **Dans React :** écrivez dans le store, pas dans ce que `useJods()` a renvoyé. [Plus](https://jods.run/fr/guides/framework-integrations.md#troubleshooting)
 
@@ -6002,10 +5404,10 @@ Oui. Un attribut `aria-` écrit `true` et `false` comme `"true"` et `"false"`. `
 Le même champ affiche maintenant un autre élément, et il a gardé ce qui a été tapé. Donnez une `key`, dans une liste et aussi quand un même endroit affiche d'abord un élément, puis un autre :
 
 ```js
-html`<main>${html`<todo-edit key=${todo.id} .todo=${todo}></todo-edit>`}</main>`;
+html`<main><todo-edit key=${todo.id} .todo=${todo}></todo-edit></main>`;
 ```
 
-Ici, la `key` ne fonctionne que dans son propre `` html`…` `` à l'intérieur de `${…}`, comme ci-dessus. [Plus](https://jods.run/fr/guides/web-components.md#props-or-state)
+Avant la 5.0, cette `key` ne fonctionne que dans son propre `` html`…` `` : `` <main>${html`<todo-edit key=…></todo-edit>`}</main> ``. [Plus](https://jods.run/fr/guides/web-components.md#props-or-state)
 
 #### Mon champ perd le focus, ou mes lignes se mélangent. Pourquoi ? {#focus-lost}
 
@@ -6025,7 +5427,7 @@ Les stores, oui ; les composants ont besoin d'un navigateur. **Dans des tests,**
 
 #### Après un rendu sur le serveur, le store est vide dans le navigateur, ou React signale un problème d'hydratation. Pourquoi ? {#hydration-warning}
 
-Le navigateur a sa propre copie du store, et son premier rendu doit montrer la même chose que le serveur. Dans React Router et Remix, remplissez-la avec `rehydrateClient()`, avant `hydrateRoot()` puis après chaque formulaire. Pour des données enregistrées dans le navigateur, utilisez `usePersist`, sans ligne `if (isLoading)`. Une date ou un nombre aléatoire dans le premier rendu donne aussi l'avertissement. [React Router](https://jods.run/fr/react-router.md#hydration), [Remix](https://jods.run/fr/remix.md#hydration), [données enregistrées](https://jods.run/fr/state-persistence.md#server-side-rendering-ssr)
+Le navigateur a sa propre copie du store, et son premier rendu doit montrer la même chose que le serveur. Pour les données du serveur, utilisez ce que votre framework apporte au navigateur, comme `useLoaderData()`. Pour des données enregistrées dans le navigateur, appelez `persist()` dans un effet, ou utilisez `usePersist`, sans ligne `if (isLoading)`. Une date ou un nombre aléatoire dans le premier rendu donne aussi l'avertissement. [React Router et Remix](https://jods.run/fr/guides/remix-react-router.md), [données enregistrées](https://jods.run/fr/state-persistence.md#server-side-rendering-ssr)
 
 ### Commencer {#start}
 
@@ -6099,11 +5501,11 @@ const selected = computed(() => list.rows.find(row => row.id === list.selectedId
 
 Sélectionnez avec `list.selectedId = row.id`. Lisez-le et changez-le avec `selected()`, comme dans `selected().title = "Oat milk"`. C'est `undefined` quand l'élément n'existe plus.
 
-Après `list.selected = list.rows[0]`, un objet est à deux endroits. Au début, un composant suit les deux, mais après un rechargement ou une annulation ce sont deux objets, et un changement de l'un ne se voit plus dans l'autre. `subscribe()`, `json()` et `jods/sync` peuvent manquer un changement même avant cela.
+Après `list.selected = list.rows[0]`, un objet est à deux endroits. Un changement de l'un se voit dans l'autre, mais seulement jusqu'à un rechargement ou une annulation : ce sont alors deux objets. Avant la 5.0, `subscribe()`, `json()` et `jods/sync` peuvent manquer un changement même plus tôt.
 
 #### Comment exécuter du code quand quelque chose change, et l'arrêter ? {#on-change}
 
-`const stop = onUpdate(app, () => document.title = app.title)`. Il s'exécute une fois maintenant, puis quand une chose qu'il a lue dans `app` a changé. Il ne suit pas les autres stores qu'il lit. Appelez `stop()` pour y mettre fin. Pour envoyer des changements à un serveur, sautez la première exécution, sinon chaque chargement de la page envoie une requête : `app.subscribe(send, { skipInitialCall: true })`. [Plus](https://jods.run/fr/api-reference.md#onupdate)
+`const stop = onUpdate(app, () => document.title = app.title)`. Il s'exécute une fois maintenant, puis quand une chose qu'il a lue dans `app` a changé. Il suit aussi les valeurs isolées qu'il lit dans d'autres stores, mais pas `json(autre)`. Appelez `stop()` pour y mettre fin. Pour envoyer des changements à un serveur, sautez la première exécution, sinon chaque chargement de la page envoie une requête : `app.subscribe(send, { skipInitialCall: true })`. [Plus](https://jods.run/fr/api-reference.md#onupdate)
 
 #### Comment faire compter plusieurs changements comme un seul ? {#batch}
 
@@ -6292,7 +5694,7 @@ class MyApp extends JodsElement {
 }
 ```
 
-Avec plus de pages, [mettez les vues dans un objet](https://jods.run/fr/guides/complex-state-patterns.md#pages). Pour des adresses sans `#`, ou pour charger des données pour chaque page, utilisez un routeur, comme [React Router](https://jods.run/fr/react-router.md).
+Avec plus de pages, [mettez les vues dans un objet](https://jods.run/fr/guides/complex-state-patterns.md#pages). Pour des adresses sans `#`, ou pour charger des données pour chaque page, utilisez un routeur, comme [React Router](https://jods.run/fr/guides/remix-react-router.md).
 
 #### Comment lancer et arrêter des minuteurs, des requêtes et des événements de la page ? {#timers}
 
@@ -6324,7 +5726,7 @@ html`<form @submit=${save}>
 </form>`;
 ```
 
-Après `reset()`, les champs suivent de nouveau le store : enregistrez-les donc tous avant. Un textarea reste vide avec `value=`, et `${…}` entre ses balises ne marche pas : utilisez `.defaultValue=${settings.note}`. Pour un select, utilisez `?selected=` sur ses options. Dans une liste, donnez une `key` à chaque ligne.
+Après `reset()`, les champs suivent de nouveau le store : enregistrez-les donc tous avant. Un `<textarea>` accepte aussi `value=` (avant la 5.0, utilisez `.defaultValue=`), mais `${…}` entre ses balises n'affiche rien. Pour un select, utilisez `?selected=` sur ses options. Dans une liste, donnez une `key` à chaque ligne.
 
 Sans bouton Enregistrer, écrivez chaque lettre dans le store : `` .value=${form.name} @input=${e => form.name = e.target.value} ``. [Plus](https://jods.run/fr/guides/web-components.md#form-fields)
 
@@ -6441,13 +5843,11 @@ Les Server-Sent Events avec `fetch`, Socket.io, les workers et les iframes march
 
 #### Comment utiliser jods avec les loaders, les actions et les formulaires de React Router ou Remix ? {#loaders}
 
-`defineStore()` de `jods/react-router` ou `jods/remix` contient les valeurs de départ, le loader et les gestionnaires de formulaires. [React Router](https://jods.run/fr/react-router.md), [Remix](https://jods.run/fr/remix.md).
-
-Pour les erreurs de formulaire, renvoyez-les depuis le gestionnaire et lisez-les dans la page : [erreurs](https://jods.run/fr/remix/common-patterns.md#-form-validation), [attente](https://jods.run/fr/remix/common-patterns.md#-tracking-loadingsubmission-state), [montrer le résultat plus tôt](https://jods.run/fr/remix/common-patterns.md#-optimistic-ui-updates). Sans loaders, `jods/react` suffit.
+Ce qui est sur le serveur passe par le `loader` et l'`action` d'une route, sans jods. Un brouillon, ou ce qui est ouvert sur la page, va dans un `store()`, et `useJods()` de `jods/react` le lit. [Un formulaire avec brouillon, et un store pour plusieurs pages](https://jods.run/fr/guides/remix-react-router.md). À partir de la 5.0, `jods/react-router` et `jods/remix` n'existent plus : [quoi utiliser maintenant](https://jods.run/fr/guides/remix-react-router.md#from-version-4)
 
 #### Comment séparer les données des différents utilisateurs sur le serveur ? {#users-apart}
 
-Un store dans un module sur un serveur est partagé par tous les visiteurs. Utilisez `defineStore()`, qui en crée un nouveau pour chaque requête, et enregistrez dans une base de données. Tout ce que contient un tel store va au navigateur : laissez les secrets dehors. [Plus](https://jods.run/fr/guides/framework-integrations.md#on-a-server)
+Un store dans un module sur un serveur est partagé par tous les visiteurs : n'y écrivez donc jamais là-bas. Gardez les données dans une base de données, et passez-les à la page avec votre framework, par exemple avec un `loader`. Tout ce qu'une page reçoit peut être lu dans le navigateur : laissez les secrets dehors. [Plus](https://jods.run/fr/guides/framework-integrations.md#on-a-server)
 
 ---
 
@@ -6628,7 +6028,7 @@ La compilation écrit aussi `llms.txt` et `llms-full.txt`. Un merge dans `main` 
 
 :::note
 
-Cette page concerne une ancienne version. Pour mettre à jour une application aujourd'hui, voir [Passer à la version 4](https://jods.run/fr/upgrading.md).
+Cette page concerne une ancienne version. Pour mettre à jour une application aujourd'hui, voir [Passer à la version 5](https://jods.run/fr/upgrading.md).
 
 :::
 
@@ -6696,294 +6096,69 @@ Si vous n'utilisez que `store` / `computed` / `json`, vous obtenez automatiqueme
 
 ---
 
-## La philosophie derrière Remixing Remix
-
-Remix a repris ce qui marchait sur le web des débuts : le serveur envoie une page, et un formulaire change les données. Rails a montré combien de code on peut s'épargner quand le cas habituel a une place fixe.
-
-`jods/remix` réunit les deux. Tout ce qui concerne un type de données a sa place dans `defineStore()` :
-
-| Question | Dans `defineStore()` |
-| --- | --- |
-| À quoi cela ressemble ? | `schema` et `defaults` |
-| D'où cela vient ? | `loader` |
-| Comment cela peut changer ? | `handlers` |
-
-Une route exporte ensuite le loader et l'action, et le composant affiche l'état.
-
-### Ce que ce n'est pas
-
-**Ce n'est pas un même état à deux endroits.** Le serveur envoie une copie, et le navigateur a dès lors son propre store. Le serveur n'apprend un changement que lorsqu'un formulaire est envoyé. Votre base de données reste le seul endroit qui fait foi.
-
-Pour un état dont seule la page a besoin, un [`store()`](https://jods.run/fr/api-reference.md) ordinaire est plus simple.
-
-### Suite
-
-- [Remix](/remix) et [React Router](/react-router)
-- [Motifs courants](/remix/common-patterns)
-
----
-
-## Référence de l'API React Router
-
-Tout ce qui est ici vient de `jods/react-router`. `jods/remix` a les mêmes fonctions, avec [deux différences](https://jods.run/fr/remix/api-reference.md#differences).
-
-### `defineStore(config)`
-
-| Champ | Ce que c'est |
-| --- | --- |
-| `name` | Un nom qu'aucun autre store ne porte |
-| `defaults` | Les valeurs de départ |
-| `schema` | Un schéma [Zod](https://jods.run/fr/zod-integration.md), ou tout objet avec `parse()`. Nécessaire si vous avez des gestionnaires |
-| `loader` | `({ request }) => state` |
-| `handlers` | `({ current, form, request }) => state`, un par formulaire |
-
-Vous recevez le même objet, avec `loader` et `action` prêts à être exportés depuis une route, et pour le navigateur `store`, `getState()` et `setState(part)`.
-
-`action` trouve le gestionnaire grâce au champ caché `_jods_handler`, vérifie ce qu'il retourne avec `schema`, et répond `{ [name]: state }`. Pour aller à une autre page, lancez un `redirect()` dans le gestionnaire. Voir aussi [État sur le serveur](https://jods.run/fr/react-router.md#state-on-the-server).
-
-Placez `loader` et `handlers` dans un [fichier `.server`](https://jods.run/fr/react-router.md#quick-start). Avec un import de `db.server` dans le fichier du store, l'app ne compile pas.
-
-### `withJods(stores, loaderFn?)`
-
-Un loader pour plusieurs stores, avec vos propres données à côté :
-
-```ts
-export const loader = withJods([user, cart], async ({ request }) => ({
-  locale: getLocale(request),
-}));
-// { locale: "en", __jods: { user: {…}, cart: {…} } }
-```
-
-Le loader de chaque store ne reçoit que `{ request }`, sans `params` ni les données des autres stores.
-
-### `rehydrateClient(snapshot, stores)`
-
-Place les données du loader dans les stores du navigateur. Voir [où l'appeler](https://jods.run/fr/react-router.md#hydration).
-
-### `useJods(store, handlers?)`
-
-Retourne `{ stores, actions, loaderData }`.
-
-| | Un store | Plusieurs stores |
-| --- | --- | --- |
-| Appel | `useJods(user, ["rename"])` | `useJods([user, todos], { user: ["rename"], todos: ["add"] })` |
-| Lire | `stores.name` | `stores.user.name` |
-| Formulaire | `<actions.rename.Form>` | `<actions.user.rename.Form>` |
-
-Chaque action a aussi le `fetcher` : `actions.rename.fetcher.state !== "idle"` signifie que le formulaire est en cours d'envoi. `loaderData` est ce que le loader de cette route a retourné.
-
-`useJodsStore(store)` ne donne que l'état, et `useJodsForm(store, handler)` que `{ Form, fetcher }`.
-
-### Pendant l'envoi d'un formulaire
-
-- `useJodsFetchers("user.rename")` retourne `{ isSubmitting, isComplete, count, fetchers }` pour ce gestionnaire, depuis n'importe quel composant.
-- `useOptimisticUpdate(store, handler, (current) => part)` retourne l'état avec `part` pendant l'envoi du formulaire.
-- `useJodsTransition(id?)` suit la navigation normale entre les pages. Il ne voit pas les formulaires de `useJods()`, car ils ne naviguent pas.
-
-### Enregistrer
-
-- `createCookieStorage({ cookie, request, limits? })` : voir [Enregistrer dans un cookie](https://jods.run/fr/remix/api-reference.md#cookie-storage)
-- `createPersistedStore({ initialState, key?, storage? })` : `getState(request)` et `persistState(response, state)`, avec votre propre code pour lire et écrire
-- `useClientPersist(storage, store, options?)` : comme [`usePersist`](https://jods.run/fr/state-persistence.md#framework-integration)
-
-### Le reste
-
-`getJodsSnapshot(stores)` retourne l'état de plusieurs stores, dans le navigateur seulement. `store`, `computed`, `json`, `diff` et les fonctions de persist sont aussi exportés ici. Importez-les plutôt depuis `jods` et `jods/persist`.
-
----
-
-## React Router
-
-`jods/react-router` est pour les apps [React Router](https://reactrouter.com) avec des loaders et des actions. Une seule définition contient les valeurs de départ d'un store, son loader, ses gestionnaires de formulaires et la vérification de ses données.
-
-**Sans loaders ni actions,** utilisez [`jods/react`](https://jods.run/fr/guides/framework-integrations.md#react-integration). C'est plus simple.
+## Passer à la version 5
 
 ```bash
-npm install jods react-router zod
+npm install jods@5
 ```
 
-React Router 7 et 8 fonctionnent. Nous testons avec la 8. Avec la version 6, la compilation s'arrête et dit que `useFetcher` n'est pas exporté.
+Presque tout le code de la version 4 marche tel quel. Quatre choses disparaissent : `jods/remix` et `jods/react-router`, les arguments de `onUpdate()`, `store.setState()` et les anciens noms de `jods/history`. En échange, une ligne sur la page prend moins d'un tiers de la mémoire qu'elle prend avec la 4.9, et `store`, `jods/element` et `jods/html` ensemble sont environ 10 % plus petits.
 
-### 1. Définir le store {#quick-start}
+### Depuis la version 4 {#from-version-4}
 
-Faites deux fichiers : ce que les deux côtés connaissent, et ce que seul le serveur fait. En un seul fichier, l'app ne compile pas, car le navigateur ne peut pas importer `db.server`.
+Cherchez ce que vous utilisez :
 
-```ts
-// app/stores/todos.ts
-import { defineStore } from "jods/react-router";
-import { j } from "jods/zod";
+| Vous utilisez | Ce qui a changé |
+| --- | --- |
+| `onUpdate(cart, (state, previous) => …)`, ou la même chose avec `cart.subscribe()` | La fonction ne reçoit pas d'arguments. Lisez dans le store : `onUpdate(cart, () => show(cart.total))`. Pour comparer avec l'état d'avant, voir [plus bas](#compare). |
+| `cart.setState({ … })` | Elle n'existe plus. Écrivez les clés, `cart.note = "Gift"`, ou plusieurs avec `Object.assign(cart, { … })`. Pour une seule exécution de `onUpdate()` et une seule étape d'annulation, mettez cela dans [`batch()`](https://jods.run/fr/batch.md). Laissez de côté les clés `computed()` : en écrire une lève une erreur. |
+| `jods/remix` ou `jods/react-router` | Les deux n'existent plus. Utilisez les loaders et les actions de votre framework, et un simple `store()` avec `jods/react` : [quoi utiliser maintenant](https://jods.run/fr/guides/remix-react-router.md#from-version-4). |
+| `back()`, `forward()`, `canBack` ou `canForward` de `history()` | Ils n'existent plus. `undo()`, `redo()`, `canUndo` et `canRedo` font la même chose. |
+| La même fonction donnée deux fois à `onUpdate()` ou `subscribe()` | Elle s'exécute maintenant deux fois, et chaque appel retourne sa propre fonction pour l'arrêter. Avant, le second appel n'ajoutait rien. |
+| `key=${…}` sur un élément à l'intérieur d'un autre HTML | Avec une nouvelle clé, jods recrée maintenant cet élément, donc le texte saisi dedans disparaît. Avant, ce n'était qu'un attribut. S'il vous faut l'attribut, appelez-le `data-key`. |
+| `json(store)` ou `store.getState()` dans `render()` | L'élément suit maintenant le store et se rend après chaque changement. [Que faire à la place](https://jods.run/fr/guides/performance-best-practices.md) |
+| Un store dans un autre store | Ce qui écoute le store extérieur, comme `history` et `jods/persist/local`, remarque maintenant aussi les changements que vous faites par le store intérieur. |
 
-const Todo = j.object({ id: j.string(), text: j.string() });
+TypeScript signale les quatre premiers comme des erreurs, mais pas une fonction dont le paramètre est optionnel. En JavaScript, cherchez `jods/remix`, `jods/react-router`, `setState(`, `onUpdate(`, `subscribe(`, `.back(`, `.forward(`, `canBack` et `canForward`.
 
-export const todoStore = defineStore({
-  name: "todos",
-  schema: j.object({ items: j.array(Todo) }),
-  defaults: { items: [] as j.infer<typeof Todo>[] },
-});
-```
+:::warning Une fonction qui ne fait que transmettre l'état ne lève pas d'erreur
 
-```ts
-// app/stores/todos.server.ts
-import { defineStore } from "jods/react-router";
-import { getTodos, insertTodo } from "../db.server";
-import { todoStore } from "./todos";
-
-export const todoServer = defineStore({
-  ...todoStore,
-  loader: async ({ request }) => ({ items: await getTodos(request) }),
-  handlers: {
-    async addTodo({ current, form, request }) {
-      const item = { id: crypto.randomUUID(), text: String(form.get("text")) };
-      await insertTodo(request, item);
-      return { items: [...current.items, item] };
-    },
-  },
-});
-```
-
-**Enregistrez dans le gestionnaire.** Le serveur oublie tout le reste après la requête. Enregistrez seulement ce que le formulaire change, ici un nouvel élément. `current` est ce que le loader a lu à l'arrivée de ce formulaire. Si vous enregistrez une liste entière faite à partir de lui, deux formulaires envoyés rapidement peuvent s'écraser.
-
-### 2. L'utiliser dans une route {#use}
-
-```tsx
-// app/routes/todos.tsx
-import { useJods } from "jods/react-router";
-import { todoStore } from "../stores/todos";
-import { todoServer } from "../stores/todos.server";
-
-export const action = todoServer.action;
-
-export default function Todos() {
-  const { stores, actions } = useJods(todoStore, "addTodo");
-  return (
-    <>
-      <ul>
-        {stores.items.map((item: { id: string; text: string }) => (
-          <li key={item.id}>{item.text}</li>
-        ))}
-      </ul>
-      <actions.addTodo.Form>
-        <input name="text" />
-        <button type="submit">Add</button>
-      </actions.addTodo.Form>
-    </>
-  );
-}
-```
-
-À partir de la 4.5, ce formulaire reçoit de nouveaux champs à chaque nouveau rendu de la page : le texte saisi peut donc se perdre. Pour le garder, utilisez le `<Form method="post">` de React Router, ou `<fetcher.Form method="post">` de `useFetcher()`, avec `<input type="hidden" name="_jods_handler" value="addTodo" />` dedans. Le texte y reste aussi après l'envoi. Si ce formulaire peut afficher un autre élément, donnez-lui `key={item.id}`.
-
-### 3. Amener les données dans le navigateur {#hydration}
-
-Le navigateur a sa propre copie du store. Remplissez-la avec ce que le loader a envoyé, une fois au début, puis après chaque formulaire :
-
-```tsx
-// app/root.tsx
-import { useEffect } from "react";
-import { Links, Meta, Outlet, Scripts, useLoaderData } from "react-router";
-import { rehydrateClient, withJods } from "jods/react-router";
-import { todoStore } from "./stores/todos";
-import { todoServer } from "./stores/todos.server";
-
-export const loader = withJods([todoServer]);
-
-export default function Root() {
-  const data = useLoaderData();
-  // Après un formulaire, React Router recharge. Placer les nouvelles données dans le store
-  useEffect(() => rehydrateClient(data.__jods, [todoStore]), [data]);
-
-  // "<" est échappé pour qu'un texte avec "</script>" ne puisse pas s'échapper
-  const json = JSON.stringify(data.__jods).replace(/</g, "\\u003c");
-  return (
-    <html lang="en">
-      <head>
-        <Meta />
-        <Links />
-      </head>
-      <body>
-        <Outlet />
-        <script
-          dangerouslySetInnerHTML={{ __html: `window.__JODS_DATA__ = ${json}` }}
-        />
-        <Scripts />
-      </body>
-    </html>
-  );
-}
-```
-
-```tsx
-// app/entry.client.tsx, avant hydrateRoot()
-import { rehydrateClient } from "jods/react-router";
-import { todoStore } from "./stores/todos";
-
-rehydrateClient((window as any).__JODS_DATA__, [todoStore]);
-```
-
-Sans le dernier fichier, React affiche d'abord les valeurs de départ et signale que la page est différente. Sans le `useEffect`, le résultat d'un formulaire envoyé n'apparaît pas sur la page.
-
-Chargez tous les stores ici, dans la route racine. Si seul le loader d'une autre route retourne un store, le navigateur affiche ses valeurs de départ. Pour les données qu'une seule page affiche, utilisez le loader de cette route et `useLoaderData()`, sans store.
-
-:::danger Tout ce qui est dans le store arrive dans le navigateur
-
-Laissez les champs secrets hors du store, ou retirez-les dans le `loader`.
+`cart.subscribe(state => localStorage.setItem("cart", JSON.stringify(state)))` enregistre maintenant le mot `undefined` à la place des données, sans erreur. Écrivez `JSON.stringify(json(cart))`, ou utilisez [`persist`](https://jods.run/fr/state-persistence.md). En développement, la console nomme l'erreur. Une fonction qui lit `state.count` lève une erreur quand elle s'exécute.
 
 :::
 
-### Le modifier dans le navigateur
+#### Comparer avec l'état d'avant {#compare}
 
-Écrivez dans `.store`. La page suit, mais le serveur n'en sait rien :
+Gardez le dernier `json()` :
 
-```tsx
-<button onClick={() => todoStore.store.items = []}>Tout masquer</button>
+```js
+import { diff, json, onUpdate } from "jods";
+
+let before = json(cart);
+onUpdate(cart, () => {
+  const now = json(cart);
+  console.log(diff(before, now));
+  before = now;
+});
 ```
 
-`stores` de `useJods()` sert à lire.
+**Mieux dans la 5.0, sans rien changer :**
 
-### État sur le serveur {#state-on-the-server}
-
-Un serveur traite de nombreux utilisateurs dans un seul processus : un store gardé dans un module mélangerait donc leurs données. C'est pourquoi, sur le serveur, `defineStore()` n'utilise jamais son store partagé :
-
-- `loader` et `action` travaillent sur une nouvelle copie de `defaults` à chaque appel. `action` exécute d'abord le `loader` du store : dans un handler, `current` est donc l'état de l'utilisateur qui a envoyé le formulaire.
-- `useJods()`, `useJodsStore()` et `useOptimisticUpdate()` affichent les données du loader de la requête en cours, ou `defaults` si aucun loader n'a renvoyé ce store. Exportez le loader du store, ou `withJods([...])`, depuis la [route racine](#hydration).
-- `store.store`, `getState()`, `setState()`, `getJodsSnapshot()` et `rehydrateClient()` lèvent une erreur. Dans les loaders et les actions, utilisez la valeur renvoyée par `loader` ou `action`.
-- `createPersistedStore().getState(request)` renvoie un nouveau store à chaque appel. Passez celui-ci à `persistState()`, car le `store` exporté lève aussi une erreur.
-
-Une route peut ajouter d'autres données au résultat du loader d'un store : `{ ...(await user.loader(args)), posts }`. Gardez le résultat complet. Sa clé `"__jods:user"` marque les données `user` comme l'état de ce store : la page ne le confond donc jamais avec d'autres données de loader nommées `user`. Les données de `withJods()` n'ont pas besoin de cette clé.
-
-Le serveur affiche ces clés telles quelles. Ne renvoyez jamais comme données de loader un objet dont les clés de premier niveau viennent de quelqu'un d'autre, comme un document enregistré. Placez-le sous un nom à vous : `{ document }`. Si vous écrivez `__jods` vous-même, incluez tous les champs du store, car ceux qui manquent ne sont pas complétés par `defaults`.
-
-Un état défini uniquement par une action disparaît après la requête. Enregistrez-le dans le handler, par exemple dans une base de données, une session ou un cookie, et relisez-le dans `loader`.
-
-« Sur le serveur » signifie qu'il n'y a pas de `document` global. Si votre serveur en définit un, par exemple avec jsdom, le store partagé est utilisé et cette protection est inactive. Les tests unitaires qui utilisent `store.store` ou `getState()` ont besoin d'un environnement de test avec DOM. Les instances de classes dans `defaults` ne sont pas copiées, et un `store()` ordinaire créé dans un module reste partagé par toutes les requêtes.
-
-### Suite
-
-- [Toutes les fonctions](https://jods.run/fr/react-router/api-reference.md) de `jods/react-router`
-- [Motifs courants](https://jods.run/fr/remix/common-patterns.md) : erreurs, vérifications, étapes. Ils sont écrits pour Remix, et marchent de la même façon ici avec `jods/react-router`
-
----
-
-## Passer à la version 4
-
-```bash
-npm install jods@4
-```
-
-La version 4 est la première que nous recommandons en production. Si vous utilisez `store()`, `computed()`, `onUpdate()` et `json()`, vous n'avez probablement rien à changer.
-
-**Utilisiez-vous `sync` avec `sensitiveKeys`, `allowPaths` ou `validateSchema` ?** Avant la version 4, ces options étaient ignorées : des clés privées ont donc pu être envoyées. Si un mot de passe ou un jeton se trouvait dans un tel store, changez-le. [Détails](https://github.com/clamstew/jods/issues/340)
+- Un objet à deux endroits, comme après `list.selected = list.rows[0]` : un changement de l'un se voit dans l'autre, aussi dans `json()`, `persist` et `sync`. Après un rechargement ou une annulation, ce sont toujours deux objets, alors [gardez l'id](https://jods.run/fr/faq.md#selected-item).
+- `value=${…}` marche sur un `<textarea>` et un `<select>`. Pour un `<select>` dans un formulaire avec `reset()`, utilisez [`?selected=`](https://jods.run/fr/faq.md#forms) sur les options.
+- Un `onUpdate()` qui ne lit qu'un `computed()` ne s'exécute que lorsque sa valeur change.
+- Un getter dans un store, `get total() { … }`, reste à jour. Avant, il gardait sa première valeur. `json(cart)` a sa valeur, et `JSON.stringify(cart)` l'omet, comme avec `computed()`. Dans un objet plus à l'intérieur, comme une ligne, il devient une simple valeur après un rechargement ou une annulation, alors utilisez-y une fonction.
 
 ### Au sein de la version 4 {#within-4}
 
-Ces petits changements peuvent concerner du code que vous avez déjà :
+Ces petits changements peuvent compter si vous venez d'une 4.x plus ancienne :
 
 | Depuis | Ce qui a changé |
 | --- | --- |
 | 4.1 | `render()` reçoit l'élément en argument. Si le vôtre a son propre paramètre facultatif, comme `render(force = false)`, lisez cette valeur dans `this`. |
 | 4.3 | `@submit` dans `jods/html` ne recharge plus la page, sauf si le formulaire a un `action` ou une `method`. Pour retrouver le rechargement, écrivez `action=""`. |
 | 4.4 | `static styles` est maintenant le CSS du shadow root. Si le vôtre a un autre sens, renommez-le. |
-| 4.6 | Dans `jods/history`, `undo()`, `redo()`, `canUndo` et `canRedo` remplacent `back()`, `forward()`, `canBack` et `canForward`. Les anciens noms fonctionnent jusqu'à la version 5. |
+| 4.6 | Dans `jods/history`, `undo()`, `redo()`, `canUndo` et `canRedo` remplacent `back()`, `forward()`, `canBack` et `canForward`. Les anciens noms ont fonctionné jusqu'à la version 5. |
 | 4.6 | `onrender()` s'exécute après chaque rendu. Si votre composant a déjà une méthode ou une prop de ce nom, renommez-la. |
 | 4.6 | Dans `jods/sync`, les messages et `patch()` ne peuvent plus changer la longueur d'une liste. Pour la vider, écrivez `list: []`. |
 | 4.7 | Dans `jods/history`, ce que quelqu'un tape dans un champ est une seule étape, et non une par lettre. `throttleMs` fonctionne comme avant. Pour une étape par lettre, appelez `flush()` après chaque écriture. |
@@ -6995,7 +6170,6 @@ Ces petits changements peuvent concerner du code que vous avez déjà :
 | 4.9.1 | Un store enregistré avec `jods/persist/session` ou `jods/persist/indexeddb` reste en mémoire jusqu'à ce que vous appeliez la fonction que `persist()` retourne : environ 8 ko pour un petit store. Cela ne compte que si votre application crée beaucoup de stores de ce type. En TypeScript, deux cas rares ne compilent plus : une interface qui étend un élément et un autre type avec `remove(this: …)`, et un test de types qui compare aussi le `this` de `remove`. |
 | 4.10 | `aria-expanded=${false}` dans `jods/html` et `jods/h` écrit `aria-expanded="false"`, et `true` écrit `"true"`. Avant, `false` retirait l'attribut. Un CSS comme `[aria-expanded]` a maintenant besoin de la valeur : `[aria-expanded="true"]`. Cela vaut pour tous les attributs `aria-` : `aria-current=${here && "page"}` écrit maintenant aussi `"false"`. Pour le retirer, écrivez `here ? "page" : null`. |
 | 4.10 | Avec React, `usePersist()` indique `isLoading: true` sur le serveur aussi. Donc, avec `if (isLoading) return <p>Chargement…</p>`, le HTML du serveur est ce texte, et non vos valeurs de départ. |
-| 4.10 | `createCookieStorage` de `jods/remix` et `jods/react-router` enregistre chaque clé séparément, et le cookie commence maintenant par `jods-keys:`. Les anciens cookies sont toujours lus. Lisez avec la clé utilisée pour écrire. Votre propre code qui lit le cookie, et les serveurs encore en 4.9, ne comprennent pas la nouvelle forme. |
 
 **Mieux dans la 4.9, sans rien changer :**
 
@@ -7006,7 +6180,9 @@ Ces petits changements peuvent concerner du code que vous avez déjà :
 
 ### Depuis la version 3 {#from-version-3}
 
-Cherchez ce que vous utilisez :
+**Utilisiez-vous `sync` avec `sensitiveKeys`, `allowPaths` ou `validateSchema` ?** Avant la version 4, ces options étaient ignorées : des clés privées ont donc pu être envoyées. Si un mot de passe ou un jeton se trouvait dans un tel store, changez-le. [Détails](https://github.com/clamstew/jods/issues/340)
+
+Faites les parties sur la version 4 ci-dessus, et cherchez ce que vous utilisez :
 
 | Vous utilisez | Ce qui a changé |
 | --- | --- |
@@ -7014,10 +6190,6 @@ Cherchez ce que vous utilisez :
 | `persist` avec un stockage asynchrone | Ce que l'application écrit pendant le chargement est fusionné avec la valeur stockée. Si vous affichez des valeurs provisoires, faites d'abord `await persist()`. |
 | `persist` avec `allowList`, `denyList`, `sensitiveKeys` ou `persistenceFilter` | Ils s'appliquent aussi à l'intérieur des tableaux. Un filtre qui énumère les clés à garder doit aussi vérifier `path`. |
 | `createAPIStorage`, `createEncryptedStorage`, `createFallbackStorage` | Une lecture qui échoue lève une erreur et ne renvoie plus `null`. `persist()` transmet l'erreur à `onError`. |
-| `jods/remix` ou `jods/react-router` | Sur le serveur, chaque requête a son propre état. `getState()`, `setState()` et `store.store` y lèvent une erreur, ainsi que dans les tests sans DOM. Utilisez ce que renvoie le loader ou l'action. |
-| Une `action` dans `jods/remix` ou `jods/react-router` | Ce qu'elle modifie disparaît à la requête suivante. Enregistrez-le dans le handler et renvoyez-le depuis le `loader`. |
-| Une route qui ajoute des données au résultat d'un loader | Gardez le résultat entier : `{ ...(await user.loader(args)), posts }`. Si vous n'en prenez que certains stores, la page affiche les valeurs par défaut. |
-| `j` ou `jod` depuis `jods/remix` ou `jods/react-router` | Importez-les depuis `jods/zod`. |
 | `jods/zod` | Il vérifie maintenant vraiment les données dans les modules ES, et peut donc refuser des données qui passaient avant. Zod doit être installé. |
 | `JodsElement` avec votre propre `signal` | Renommez-le. `this.signal` est désormais un `AbortSignal` qui se termine quand l'élément quitte la page. |
 | Vos propres éléments dans un template `jods/html` | Ils reçoivent leurs props avant l'exécution de `connectedCallback()`, et non après. |

@@ -6,7 +6,7 @@
 
 :::note
 
-This page is about an old version. To update an app today, see [Upgrading to version 4](https://jods.run/upgrading.md).
+This page is about an old version. To update an app today, see [Upgrading to version 5](https://jods.run/upgrading.md).
 
 :::
 

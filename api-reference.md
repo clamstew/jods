@@ -11,7 +11,6 @@
 | `jods/react`, `jods/preact` | [Hooks](#framework-integration) |
 | `jods/sync`, `jods/stream` | [Sharing](#sync), and [events into a store](#stream) |
 | `jods/i18n`, `jods/zod` | [Translations](#i18n), and [schemas](#zod) |
-| `jods/react-router`, `jods/remix` | [Loaders and forms](#remix) |
 
 ## 🧰 Core Functions
 
@@ -31,11 +30,10 @@ counter.note = "Keys can be added later";
 
 **Dates, maps, sets and class instances** can be in a store, but a change inside them does not update the page. Put in a new one: `s.tags = new Set([...s.tags, "red"])`. Lists and plain objects need no such step, and [survive saving](/state-persistence#what-is-saved) better.
 
-Three more methods are on the store:
+Two more methods are on the store:
 
 | Method | What it does |
 | --- | --- |
-| `setState(part)` | Writes several keys. Skips `computed()` keys. Returns `{ changedKeys, prevState, currentState }`, or `null` if nothing changed |
 | `subscribe(fn, { skipInitialCall? })` | The same as [`onUpdate`](#onupdate). With `skipInitialCall: true`, `fn` does not run at the start |
 | `getState()` | The state object itself, with `computed()` keys as functions. You mostly want [`json(store)`](#-jsonstore) |
 
@@ -58,30 +56,29 @@ user.first = "Ash";
 json(user).meta === before.meta; // true: unchanged parts are the same object
 ```
 
-Do not change what it returns, because later copies share parts of it. In `render()`, read the store itself, or the component misses later changes.
+Do not change what it returns, because later copies share parts of it. In `render()`, read the keys you show: with `json(store)`, the component renders after every change to the store.
 
 ### 👂 `onUpdate(store, callback)` {#onupdate}
 
 Runs `callback` now, and again after each change to something it read. Returns a function that stops it.
 
 ```js
-import { diff, onUpdate, store } from "jods";
+import { onUpdate, store } from "jods";
 
 const counter = store({ count: 0, theme: "light" });
 
 // Reads the store: runs when count changes
 const stop = onUpdate(counter, () => console.log(counter.count));
 
-// Reads only its arguments: runs after every change
-onUpdate(counter, (now, before) => console.log(diff(before, now)));
+// Reads nothing from the store: runs after every change
+onUpdate(counter, () => console.log("changed"));
 
 counter.count = 1;
 stop();
 ```
 
-- **The first run** gets the same state twice, so `diff()` is `undefined` there.
-- **Arguments are plain copies.** jods cannot see what you read in them. [More about this](/fine-grained-reactivity#read-the-store).
-- **`computed()` keys** in the arguments are worked out at the top level only. A callback hears about a computed value that uses another store only if it reads the value from the store.
+- **The callback gets no arguments.** Read from the store. If it reads nothing, it runs after every change.
+- **To see what changed,** keep the last `json()`, as in [this example](/examples#-basic-usage).
 - **An error in one callback** does not stop the others. It is thrown afterwards, at the line that made the change.
 
 ### 🧮 `computed(fn)`
@@ -440,7 +437,8 @@ From 4.6 on, `jods`, `jods/element` and `jods/persist/local` tell you in the con
 | `define("my-app", () => ...)` | A class: `class MyApp extends JodsElement` |
 | `${total}` in a template, which shows the function's code | `${total()}` |
 | A button in a form without `@submit` that loaded the page again | `type="button"`, or `@submit` |
-| `json()` with an old value, because one object is under two keys (from 4.7 on) | Keep its id: `list.selectedId = row.id` |
+| `onUpdate(s, state => ...)`, a function with arguments (from 5.0 on) | Read from the store: `onUpdate(s, () => s.count)` |
+| A subscriber that changes what it reads, each time it runs (from 5.0 on) | Write it only when it has to change |
 
 Published builds have none of this. Vite (`vite dev`) and webpack (`mode: "development"`) load the hints by themselves. In Node, run `node -C development app.js`. Without a bundler, import `dist/index.dev.js` and `dist/element.dev.js`.
 
@@ -462,11 +460,7 @@ function Counter() {
 }
 ```
 
-`usePersist(storage, store, options?)` starts the full [`persist()`](#persist-full) after the first render and returns `{ isLoading, error, clear }`. See [React and Preact](/state-persistence#framework-integration), and [more about both hooks](/guides/framework-integrations).
-
-### 🧭 React Router and Remix (`jods/react-router`, `jods/remix`) {#remix}
-
-`defineStore()` puts a loader, form handlers and a schema next to a store, and `useJods()` gives a route its state and forms. See [React Router](/react-router) and [its functions](/react-router/api-reference), or [Remix](/remix) and [its functions](/remix/api-reference).
+`usePersist(storage, store, options?)` starts the full [`persist()`](#persist-full) after the first render and returns `{ isLoading, error, clear }`. See [React and Preact](/state-persistence#framework-integration), and [more about both hooks](/guides/framework-integrations). In [React Router and Remix](/guides/remix-react-router) you use the same two.
 
 ## 📡 Data from outside
 

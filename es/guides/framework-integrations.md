@@ -6,8 +6,7 @@
 | --- | --- |
 | [React](#react-integration) | `useJods` de `jods/react` |
 | [Preact](#preact-integration) | `useJods` de `jods/preact` |
-| [React Router](#react-router-integration) con loaders y actions | `jods/react-router` |
-| [Remix](#remix-integration) | `jods/remix` |
+| [React Router y Remix](#react-router-integration) | `useJods` de `jods/react` |
 | Vue, Svelte y otros | [un componente](#other-frameworks), u `onUpdate()` |
 
 ## React {#react-integration}
@@ -59,15 +58,9 @@ export function Counter() {
 }
 ```
 
-## React Router {#react-router-integration}
+## React Router y Remix {#react-router-integration}
 
-¿Usas React Router solo para las páginas, sin loaders? Entonces te basta con `jods/react`.
-
-Con loaders y actions, `jods/react-router` da a un store un `loader`, manejadores de formularios y una comprobación de los datos. Mira [React Router](https://jods.run/es/react-router.md).
-
-## Remix {#remix-integration}
-
-Lo mismo para Remix 2, desde `jods/remix`. Mira [Remix](https://jods.run/es/remix.md).
+`useJods()` de `jods/react` funciona ahí como en cualquier aplicación de React. Los datos de tu servidor pasan por loaders y actions, sin jods. Mira [React Router y Remix](https://jods.run/es/guides/remix-react-router.md) para un formulario con borrador y un store para varias páginas.
 
 ## Vue, Svelte y otros {#other-frameworks}
 
@@ -86,7 +79,7 @@ const stop = onUpdate(counter, () => {
 
 ## En un servidor {#on-a-server}
 
-jods está hecho para el navegador. Un store que vive en un módulo del servidor lo comparten todas las visitas, así que no pongas en él los datos de una persona. `defineStore` de `jods/react-router` y `jods/remix` crea uno nuevo para cada petición.
+jods está hecho para el navegador. Un store que vive en un módulo del servidor lo comparten todas las visitas, así que no pongas en él los datos de una persona. [En React Router y Remix](https://jods.run/es/guides/remix-react-router.md#server)
 
 ## ¿No se actualiza? {#troubleshooting}
 

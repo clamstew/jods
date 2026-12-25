@@ -75,7 +75,9 @@ html`<ul>
 </ul>`;
 ```
 
-`key` solo da identidad y nunca se escribe en el DOM. Las claves deben ser únicas dentro de un mismo hueco. Si se repiten, todas las filas se muestran, pero solo la primera conserva sus nodos y las demás se vuelven a crear. La clave debe ser un único valor: escribe `` key=${`${a}-${b}`} ``, no `key="${a}-${b}"`, que queda como un atributo normal. Un `key` en cualquier otro elemento también es un atributo normal.
+`key` solo da identidad y nunca se escribe en el DOM. Las claves deben ser únicas dentro de un mismo hueco. Si se repiten, todas las filas se muestran, pero el texto escrito puede acabar en otra. La clave debe ser un único valor: escribe `` key=${`${a}-${b}`} ``, no `key="${a}-${b}"`, que queda como un atributo normal.
+
+Desde la 5.0, un `key` también funciona en un elemento más adentro: con una clave nueva, jods crea de nuevo ese elemento, así que el texto escrito y su propio estado desaparecen. Antes de la 5.0, ahí es un atributo normal.
 
 ### Caveats de `jods/html` {#jodshtml-caveats}
 
@@ -85,9 +87,9 @@ html`<ul>
 - **Renderizar dentro de un render.** Si el código de un componente llama a `render()` sobre un contenedor que se está renderizando, esa llamada se ejecuta cuando termina la actual. Si hay varias, solo cuenta la última.
 - **Métodos de entrada.** Si `.value` cambia mientras alguien compone una palabra (japonés, chino), el navegador termina esa palabra.
 - **El cursor en `type="email"`.** Cuando cambia `.value`, el cursor va al final, porque los navegadores no dicen dónde está en ese tipo de campo.
-- **Elementos de texto crudo.** Los huecos dentro de `<textarea>`, `<style>`, `<title>` y `<script>` no son fiables. Esos elementos tratan el markup como texto. Usa `.value` / `textContent` en su lugar.
+- **Elementos de texto crudo.** Los huecos entre las etiquetas de `<textarea>`, `<style>`, `<title>` y `<script>` no muestran nada. Escribe `value=${…}` en un `<textarea>` (antes de la 5.0, `.defaultValue=`), y `.textContent=${…}` en los demás.
 - **Contenido de `<template>`.** Los huecos dentro de un `<template>` anidado no se recorren.
-- **Marcadores de comentario.** Los huecos hijos dejan marcadores de comentario nonce en el DOM vivo (`innerHTML` los mostrará). Los marcadores internos de comentario y atributo usan un nonce por carga para que comentarios estáticos como `<!--j#0-->` no colisionen.
+- **Marcadores de comentario.** Desde la 5.0, `jods/html` no deja ninguno en la página. `jods/html/hydrate` sí: `innerHTML` muestra un comentario antes y después de cada hueco.
 - **Solo navegador.** `render` necesita `document`.
 - **Trusted Types.** El montaje asigna `innerHTML` en un `<template>`. Un CSP de Trusted Types debe permitir esa asignación (o una política que pueda producir el markup).
 - **Contenedores vaciados.** Si otra cosa llama a `container.replaceChildren()` o asigna `innerHTML = ""`, el siguiente `render` con la misma plantilla remonta en lugar de actualizar nodos desconectados.
@@ -433,7 +435,7 @@ volver a pintar aunque un `render()` concreto no lo lea.
 
 :::note ⚠️ Caveats del auto-seguimiento
 
-- Llamar a `json(store)` o `getState()` dentro de `render()` no auto-suscribe en stores no declarados. Declara `store` o `stores` cuando necesites suscripción al store completo.
+- `json(store)` y `store.getState()` dentro de `render()` leen todo el store, así que el elemento se renderiza tras cada cambio. Antes de la 5.0 no se siguen: declara ahí `store` o `stores`.
 - Si `render()` lanza antes de cualquier lectura de store, el elemento aún no se ha suscrito y no se recuperará automáticamente con escrituras posteriores al store hasta que llames a `update()` o cambie un atributo observado.
 - Un read-modify-write dentro de `render()` (como `telemetry.renders += 1`) lee la clave y suscribe el elemento a su propia escritura, así que mantén las escrituras en manejadores de eventos o contadores locales.
 - `update()` y los atributos observados durante el pintado de connect no programan otro pintado. Una escritura a un store de jods durante el primer pintado de connect tampoco vuelve a pintar (la pantalla puede quedarse detrás de ese store). Prefiere escribir desde manejadores de eventos. Un store personalizado que notifica durante `subscribe()` y se escribe durante el primer pintado de connect hace un follow-up para que la pantalla coincida. Una reconexión o un pintado posterior que escribe un store que lee hace un follow-up una vez. El tope de spin de 8 sigue deteniendo un `render()` posterior que sigue llamando a `update()`.
@@ -589,6 +591,7 @@ Advertencias:
 - Los valores tecleados en campos de formulario antes del upgrade pueden sobrescribirse cuando la hidratación escribe `.value` desde el store. Guarda lo tecleado en el store, o lee el campo vivo en `render()`.
 - La adopción corre solo en la primera conexión. Una reconexión confirma el estado actual. Si los nodos adoptados siguen en el root, ese commit los parchea in situ.
 - Un `onconnect()` solo de listeners mantiene el DOM SSR adoptado.
+- La plantilla funciona como en la versión 4: un `key` solo funciona en su primer elemento, y un `<textarea>` acepta `.defaultValue=`, no `value=`.
 
 ## Interop con Lit {#lit}
 
@@ -612,7 +615,7 @@ class LitCounter extends LitElement {
 
 ## Sigue siendo tu trabajo
 
-- Lee el store **vivo** en `render()` (`counter.count`), no los args de snapshot de `subscribe`. Leer un snapshot (o no leer ninguna clave) no rastrea nada, así que vuelves a renderizar en cada cambio hasta que un pintado registre deps finas.
+- Lee el store en `render()`, por ejemplo `counter.count`. `subscribe()` no pasa argumentos (desde la 5.0). Una función que no lee nada se ejecuta tras cada cambio.
 - Las dependencias se **vuelven a rastrear en cada notificación** (y en cada pintado de `JodsElement`). Las claves que empiezas a leer tras un cambio de condición se rastrean en esa pasada, y las claves que dejas de leer ya no notifican a ese suscriptor.
 - Parchea nodos en `render()`, devuelve `html\`...\``, o devuelve un `Node` / `Node[]` de `h(...)`. No reasignes `innerHTML` (pierdes foco / estado de input). Prefiere actualizaciones de lista con clave a vaciar hijos. Devolver `undefined` conserva un pintado imperativo. Devolver `null` / `false` vacía `this.root`. Devolver `Node` / `Node[]` reemplaza los nodos de estilo de `build(root)`; usa `adoptedStyleSheets` o devuelve el nodo de estilo en el array.
 - Pon el texto de usuario en `textContent`, nunca como HTML.

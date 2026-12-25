@@ -1,6 +1,6 @@
 # jods
 
-> Minimal reactive JSON state library (zero deps) with computed values, snapshots, history, persist, sync, stream, and Web Components (jods/element, jods/h, jods/html, jods/list). Also React/Preact/Remix integrations.
+> Minimal reactive JSON state library (zero deps) with computed values, snapshots, history, persist, sync, stream, and Web Components (jods/element, jods/h, jods/html, jods/list). Also React and Preact hooks.
 
 Optional modules are separate import paths so unused features add 0 bytes. store is 4.48 kB gzip. What a feature adds to it: https://jods.run/bundle-size
 Web Components markup: use jods/html (adds 2.99 kB gzip) by default. Use jods/h (adds 289 B gzip) only when bundle size matters most, because it makes new elements on each render. Use plain jods/element (adds 1.79 kB gzip) for hand-written DOM.
@@ -27,8 +27,6 @@ Local stdio MCP server: packages/mcp (bin jods-mcp; not on npm yet). Tools: get_
 - `jods/batch`: `batch`, `beginBatch`, `commitBatch`, `isBatchActive`
 - `jods/react`: `clearPersisted`, `computed`, `createDebugger`, `diff`, `getPersisted`, `isComputed`, `isPersisted`, `json`, `onUpdate`, `persist`, `store`, `useJods`, `usePersist`
 - `jods/preact`: `clearPersisted`, `computed`, `diff`, `getPersisted`, `isComputed`, `isPersisted`, `json`, `onUpdate`, `persist`, `store`, `useJods`, `usePersist`
-- `jods/remix`: `ALWAYS_PERSIST`, `clearPersisted`, `computed`, `connectActionToJods`, `createCookieStorage`, `createPersistedStore`, `defaultErrorHandler`, `defineStore`, `diff`, `getJodsSnapshot`, `getPersisted`, `getPersistMeta`, `isPersistAvailable`, `isPersisted`, `isPersistStorage`, `json`, `NEVER_PERSIST`, `persist`, `rehydrateClient`, `store`, `useClientPersist`, `useJods`, `useJodsFetchers`, `useJodsForm`, `useJodsStore`, `useJodsTransition`, `useOptimisticUpdate`, `withJods`
-- `jods/react-router`: `ALWAYS_PERSIST`, `clearPersisted`, `computed`, `connectActionToJods`, `createCookieStorage`, `createPersistedStore`, `defaultErrorHandler`, `defineStore`, `diff`, `getJodsSnapshot`, `getPersisted`, `getPersistMeta`, `isPersistAvailable`, `isPersisted`, `isPersistStorage`, `json`, `NEVER_PERSIST`, `persist`, `rehydrateClient`, `store`, `useClientPersist`, `useJods`, `useJodsFetchers`, `useJodsForm`, `useJodsStore`, `useJodsTransition`, `useOptimisticUpdate`, `withJods`
 - `jods/zod`: `j`, `jod`
 - `jods/persist`: `ALWAYS_PERSIST`, `clearPersisted`, `defaultErrorHandler`, `getPersisted`, `getPersistMeta`, `isPersistAvailable`, `isPersisted`, `isPersistStorage`, `NEVER_PERSIST`, `persist`
 - `jods/persist/adapters`: `createAPIStorage`, `createEncryptedStorage`, `createFallbackStorage`, `createIndexedDBStorage`, `createMemoryStorage`
@@ -60,16 +58,11 @@ Local stdio MCP server: packages/mcp (bin jods-mcp; not on npm yet). Tools: get_
 - [Organiser votre état](https://jods.run/fr/guides/complex-state-patterns.md): Comment découper, dériver, modifier et tester l'état d'une grande application
 - [Utiliser jods dans un framework](https://jods.run/fr/guides/framework-integrations.md): Votre état est un store. Chaque framework a un hook qui le lit, et vous modifiez le store lui-même.
 - [Quel outil choisir](https://jods.run/fr/guides/performance-best-practices.md): Un choix simple pour chaque tâche, et le moment où un outil plus précis devient utile
+- [React Router et Remix](https://jods.run/fr/guides/remix-react-router.md): Utiliser un simple store jods dans une application React Router ou Remix
 - [Ce qui se passe quand vous écrivez](https://jods.run/fr/guides/state-update-flow.md): D'une affectation à la page à jour, en une seule page
 - [Référence des Web Components](https://jods.run/fr/guides/web-components-reference.md): Règles, détails et cas limites de jods/element, jods/html et jods/h
 - [Web Components](https://jods.run/fr/guides/web-components.md): Créer des composants avec un store jods, sans framework
 - [Yjs + Jods](https://jods.run/fr/guides/yjs-crdt.md): Partagez un tableau avec des CRDT Yjs, et laissez Jods le projeter et l'afficher
-- [Référence de l'API](https://jods.run/fr/remix/api-reference.md): Toutes les fonctions de jods/remix
-- [Motifs courants](https://jods.run/fr/remix/common-patterns.md): Erreurs, vérification de formulaires, états d'attente et étapes avec jods et Remix
-- [Aperçu de l'intégration Remix](https://jods.run/fr/remix.md): Utiliser un store jods avec les loaders, actions et formulaires de Remix
-- [Migrer vers jods](https://jods.run/fr/remix/migration-guide.md): Passer une app Remix aux stores jods, route par route
-- [Conseils de performance](https://jods.run/fr/remix/performance-tips.md): Garder une app Remix avec jods rapide
-- [useJods - Le hook unifié](https://jods.run/fr/remix/useJods.md): Lire un store et obtenir ses formulaires avec un seul hook
 - [🧪 Intégration Zod](https://jods.run/fr/zod-integration.md): Zod vérifie que les données ont la forme attendue. `jods/zod` vous donne Zod sous un nom assorti à jods : **`j` est le `z` de Zod**, avec tout ce q...
 - [Benchmarks](https://jods.run/fr/benchmarks.md): Quelle est la vitesse de jods à côté de Preact, Lit, Valtio et Zustand ?
 - [Taille du bundle](https://jods.run/fr/bundle-size.md): Ce que votre application paie pour jods, fonction par fonction, et la taille de chaque point d'entrée
@@ -79,7 +72,4 @@ Local stdio MCP server: packages/mcp (bin jods-mcp; not on npm yet). Tools: get_
 - [🌍 Localisation (`jods/i18n`)](https://jods.run/fr/i18n.md): Traduisez votre application avec un store ordinaire : gardez-y la langue et les messages, et appelez `t()` pendant le rendu. Les formats utilisent ...
 - [Guide du mainteneur](https://jods.run/fr/maintainers-guide.md): Comment travailler sur jods. Trois fichiers du dépôt disent tout, cette page ne fait donc que les indiquer :
 - [Migration vers 2.0](https://jods.run/fr/migration-2.0.md): Changements incompatibles des chemins d'import et nouvelles fonctionnalités de jods 2.0
-- [La philosophie derrière Remixing Remix](https://jods.run/fr/philosophy/remix-philosophy.md): Ce qu'un store jods apporte aux loaders, actions et formulaires
-- [Référence de l'API React Router](https://jods.run/fr/react-router/api-reference.md): Tout ce qui est ici vient de `jods/react-router`. `jods/remix` a les mêmes fonctions, avec deux différences.
-- [React Router](https://jods.run/fr/react-router.md): `jods/react-router` est pour les apps React Router avec des loaders et des actions. Une seule définition contient les valeurs de départ d'un store,...
-- [Passer à la version 4](https://jods.run/fr/upgrading.md): Ce qu'il faut changer pour passer une application à jods 4
+- [Passer à la version 5](https://jods.run/fr/upgrading.md): Ce qu'il faut changer pour passer une application à jods 5

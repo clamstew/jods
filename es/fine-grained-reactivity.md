@@ -16,19 +16,19 @@ app.theme = "dark"; // solo se ejecuta el segundo
 
 Los dos también se ejecutan una vez al principio. Así sabe jods qué leen.
 
-## Lee el store, no el argumento {#read-the-store}
+## Lee solo lo que necesitas {#read-the-store}
 
-Un callback puede recibir como argumentos el estado nuevo y el anterior. Son copias normales, así que jods no puede ver qué lees en ellas. **Un callback así se ejecuta después de cada cambio:**
+Un callback no recibe argumentos. Lee del store, y jods ve qué lee. **Un callback que lo lee todo se ejecuta después de cada cambio:**
 
 ```js
 // Se ejecuta después de cada cambio del store
-onUpdate(app, state => console.log(state.count));
+onUpdate(app, () => console.log(json(app)));
 
 // Solo se ejecuta cuando cambia count
 onUpdate(app, () => console.log(app.count));
 ```
 
-Usa los argumentos cuando te interesen todos los cambios, por ejemplo para comparar el estado anterior y el nuevo con `diff()`. Un callback que no lee nada del store también se ejecuta después de cada cambio.
+Usa `json(app)` cuando te interesen todos los cambios, por ejemplo para comparar el estado anterior y el nuevo con `diff()`. Un callback que no lee nada del store también se ejecuta después de cada cambio.
 
 ## Quién lee qué
 
@@ -36,7 +36,7 @@ Usa los argumentos cuando te interesen todos los cambios, por ejemplo para compa
 | --- | --- |
 | `render()` en un `JodsElement` | cambia un valor que leyó, una vez para varias escrituras |
 | `computed()` | ha cambiado un valor que leyó, y alguien pide el resultado |
-| `onUpdate(store, fn)`, `store.subscribe(fn)` | cambia algo por debajo de una clave de primer nivel que leyó |
+| `onUpdate(store, fn)`, `store.subscribe(fn)` | cambia algo por debajo de una clave de primer nivel que leyó, o un `computed()` que leyó da otro valor |
 | `useJods(store)` en React y Preact | cambia cualquier cosa del store |
 
 Con `onUpdate`, un callback que lee `app.user.name` también se ejecuta cuando cambia `app.user.age`, porque los dos están debajo de `user`.
@@ -65,7 +65,7 @@ Las listas de claves también cuentan. A `Object.keys(app.user)`, a `"age" in ap
 - **El objeto sigue siendo el mismo.** Después de `app.items.push(1)`, `app.items` es la misma lista. Para notar un cambio así, lee un valor como `app.items.length`.
 - **Lee antes de esperar.** Lo que un callback lee más tarde, por ejemplo después de `await` o en un temporizador, no se anota.
 - **Un error no detiene a los demás.** Si un callback lanza un error, los demás se ejecutan igual, y después el error llega a la línea que hizo el cambio.
-- **No llames a `json(store)` en `render()`.** El componente se perdería los cambios siguientes. [Qué hacer en su lugar](https://jods.run/es/guides/performance-best-practices.md).
+- **`json(store)` en `render()` lo lee todo,** así que el componente se renderiza tras cada cambio. Lee las claves que muestras. [Qué hacer en su lugar](https://jods.run/es/guides/performance-best-practices.md)
 
 ## Dejar de escuchar
 

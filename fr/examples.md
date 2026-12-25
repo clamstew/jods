@@ -2,7 +2,7 @@
 
 > De petits morceaux complets à copier. Pour des apps entières, voir le [démarrage rapide](https://jods.run/fr/tutorials/quickstart.md) et le [tutoriel du chat](https://jods.run/fr/tutorials/llm-portal.md).
 
-## 🧩 Utilisation de base
+## 🧩 Utilisation de base {#-basic-usage}
 
 ```js
 import { computed, diff, json, onUpdate, store } from "jods";
@@ -14,9 +14,12 @@ const user = store({
   full: computed(() => `${user.first} ${user.last}`),
 });
 
-// S'exécute maintenant (encore sans différence), puis après chaque changement
-onUpdate(user, (now, before) => {
-  console.log(diff(before, now));
+// S'exécute après chaque changement et compare avec l'état d'avant
+let before = json(user);
+onUpdate(user, () => {
+  const now = json(user);
+  console.log(diff(before, now)); // undefined au début
+  before = now;
 });
 
 user.first = "Ash"; // affiche { first: { __old: "Pip", __new: "Ash" }, full: … }
@@ -162,8 +165,8 @@ t("hello", { name: "Ada" }); // "¡Hola, Ada!"
 
 Voir [Localisation](/i18n) pour les pluriels, les dates et l'argent.
 
-## 💿 Intégration Remix
+## 🧭 React Router et Remix
 
-Voir [Remix](/remix) et [React Router](/react-router) pour les loaders et les formulaires.
+Un brouillon qui survit à un rechargement, et un store pour plusieurs pages : [React Router et Remix](/guides/remix-react-router).
 
 Il y a plus de code dans le [dossier d'exemples](https://github.com/clamstew/jods/tree/main/examples) sur GitHub 🐿️ 🦆.

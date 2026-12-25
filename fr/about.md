@@ -42,7 +42,8 @@ Pour choisir entre jods et d'autres bibliothèques, voyez la [comparaison](https
 
 - **Printemps 2025 :** React et Preact en quelques jours. Ensuite, un suivi de qui lit quoi, pour qu'un changement n'atteigne que ses lecteurs. Puis Remix.
 - **Décembre 2026 :** une équipe d'agents de code l'a reconstruite, a ajouté les Web Components et a corrigé les bugs que chacun a trouvés dans le travail des autres.
-- **Version 4, décembre 2026 :** la première version pour la production, avec les Web Components d'abord. [Ce qui a changé](https://jods.run/fr/upgrading.md).
+- **Version 4, décembre 2026 :** la première version pour la production, avec les Web Components d'abord. [Ce qui a changé](https://jods.run/fr/upgrading.md#from-version-3).
+- **Version 5 :** moins de mémoire et moins de code. [Ce qui a changé](https://jods.run/fr/upgrading.md).
 
 Sur la page d'accueil, il y a **Pip**, l'écureuil qui garde vos données, et **Dewey**, le canard qui écrit le code.
 

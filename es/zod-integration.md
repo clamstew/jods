@@ -56,25 +56,26 @@ import { sync } from "jods/sync";
 sync(socket, todo, { validateSchema: Todo, onError: console.error });
 ```
 
-## Comprobar formularios en el servidor
+## Comprobar formularios en el servidor {#server}
 
-En Remix y React Router, `defineStore` comprueba lo que devuelve un handler antes de guardarlo. Los datos incorrectos lanzan un `ZodError` y el store conserva su estado anterior.
+En la `action` de una ruta de React Router o Remix, comprueba el formulario antes de guardarlo y devuelve lo que está mal:
 
 ```ts
-import { defineStore } from "jods/react-router"; // or "jods/remix"
 import { j } from "jods/zod";
+import { saveTodo } from "../db.server";
 
-export const todos = defineStore({
-  name: "todos",
-  schema: j.object({ items: j.array(j.string()) }),
-  defaults: { items: [] as string[] },
-  handlers: {
-    add: ({ current, form }) => ({
-      items: [...current.items, String(form.get("text"))],
-    }),
-  },
-});
+const Todo = j.object({ text: j.string().min(1, "Write something") });
+
+export async function action({ request }: { request: Request }) {
+  const form = Object.fromEntries(await request.formData());
+  const result = Todo.safeParse(form);
+  if (!result.success) return { error: result.error.issues[0].message };
+  await saveTodo(result.data);
+  return { error: "" };
+}
 ```
+
+La página lo lee con `useActionData()`. [Un formulario completo](https://jods.run/es/guides/remix-react-router.md#draft)
 
 ## Cuándo comprobar
 

@@ -23,10 +23,10 @@ Mira la consola: en desarrollo, jods [nombra ahí algunos errores](https://jods.
 O cambiaste algo que no es el store, o `render()` no lee el store:
 
 - **Un valor en una variable fuera de `render()`** no cambia nunca. Lee `app.count` dentro de `render()` o `computed()`.
-- **Una copia:** `json(store)`, `[...store.items]` y `store.items.filter(...)` devuelven listas nuevas. Cambia `store.items` directamente, y no leas `json(store)` en `render()`: la página no lo sigue.
+- **Una copia:** `json(store)`, `[...store.items]` y `store.items.filter(...)` devuelven listas nuevas. Cambia `store.items` directamente.
 - **El objeto que metiste:** después de `store.items.push(item)`, cambia `store.items.at(-1).done`, no `item.done`.
 - **Una lista en `static props`:** si viene de un store, cámbiala, `card.items.push(x)`. Con `card.items = next`, solo el hijo muestra la lista nueva, y el padre conserva la antigua. Para sustituirla en los dos, pasa su dueño, `.cart=${cart}`, y escribe `cart.items = next`. Si la lista no viene de un store, asigna una nueva.
-- **Un objeto en dos sitios,** como tras `list.selected = list.rows[0]`: quien lee uno puede no enterarse de un cambio hecho por el otro. [Guarda el id](#selected-item).
+- **Un objeto en dos sitios,** como tras `list.selected = list.rows[0]`: tras recargar o deshacer son dos objetos, y un cambio en uno no se ve en el otro. [Guarda el id](#selected-item).
 - **Un `Date`, `Map`, `Set` o una instancia de clase:** pon uno nuevo.
 - **En React:** escribe en el store, no en lo que devolvió `useJods()`. [Más](https://jods.run/es/guides/framework-integrations.md#troubleshooting)
 
@@ -69,10 +69,10 @@ Sí. Un atributo `aria-` escribe `true` y `false` como `"true"` y `"false"`. `nu
 El mismo campo muestra ahora otro elemento, y ha conservado lo escrito. Pon un `key`, en una lista y también cuando un mismo sitio muestra primero un elemento y luego otro:
 
 ```js
-html`<main>${html`<todo-edit key=${todo.id} .todo=${todo}></todo-edit>`}</main>`;
+html`<main><todo-edit key=${todo.id} .todo=${todo}></todo-edit></main>`;
 ```
 
-Aquí el `key` solo funciona en su propio `` html`…` `` dentro de `${…}`, como arriba. [Más](https://jods.run/es/guides/web-components.md#props-or-state)
+Antes de la 5.0, este `key` solo funciona en su propio `` html`…` ``: `` <main>${html`<todo-edit key=…></todo-edit>`}</main> ``. [Más](https://jods.run/es/guides/web-components.md#props-or-state)
 
 ### Mi campo pierde el foco, o mis filas se mezclan. ¿Por qué? {#focus-lost}
 
@@ -92,7 +92,7 @@ Los stores sí, los componentes necesitan un navegador. **En pruebas,** pon las 
 
 ### Tras renderizar en el servidor, el store está vacío en el navegador, o React avisa de la hidratación. ¿Por qué? {#hydration-warning}
 
-El navegador tiene su propia copia del store, y su primer render debe mostrar lo mismo que el servidor. En React Router y Remix, llénala con `rehydrateClient()`, antes de `hydrateRoot()` y otra vez después de cada formulario. Para datos guardados en el navegador, usa `usePersist`, sin una línea `if (isLoading)`. Una fecha o un número al azar en el primer render también da el aviso. [React Router](https://jods.run/es/react-router.md#hydration), [Remix](https://jods.run/es/remix.md#hydration), [datos guardados](https://jods.run/es/state-persistence.md#server-side-rendering-ssr)
+El navegador tiene su propia copia del store, y su primer render debe mostrar lo mismo que el servidor. Para datos del servidor, usa lo que tu framework lleva al navegador, como `useLoaderData()`. Para datos guardados en el navegador, llama a `persist()` en un efecto, o usa `usePersist`, sin una línea `if (isLoading)`. Una fecha o un número al azar en el primer render también da el aviso. [React Router y Remix](https://jods.run/es/guides/remix-react-router.md), [datos guardados](https://jods.run/es/state-persistence.md#server-side-rendering-ssr)
 
 ## Empezar {#start}
 
@@ -166,11 +166,11 @@ const selected = computed(() => list.rows.find(row => row.id === list.selectedId
 
 Selecciona con `list.selectedId = row.id`. Léelo y cámbialo con `selected()`, como en `selected().title = "Oat milk"`. Es `undefined` cuando el elemento ya no existe.
 
-Tras `list.selected = list.rows[0]`, un objeto está en dos sitios. Al principio un componente sigue a los dos, pero tras recargar o deshacer son dos objetos, y un cambio en uno ya no se ve en el otro. `subscribe()`, `json()` y `jods/sync` pueden perderse un cambio incluso antes.
+Tras `list.selected = list.rows[0]`, un objeto está en dos sitios. Un cambio en uno se ve en el otro, pero solo hasta recargar o deshacer: entonces son dos objetos. Antes de la 5.0, `subscribe()`, `json()` y `jods/sync` pueden perderse un cambio incluso antes.
 
 ### ¿Cómo ejecuto código cuando algo cambia, y cómo lo paro? {#on-change}
 
-`const stop = onUpdate(app, () => document.title = app.title)`. Se ejecuta una vez ahora, y otra vez cuando cambia algo que leyó en `app`. No sigue a otros stores que lea. Llama a `stop()` para terminar. Para enviar cambios a un servidor, salta la primera ejecución, o cada carga de la página envía una petición: `app.subscribe(send, { skipInitialCall: true })`. [Más](https://jods.run/es/api-reference.md#onupdate)
+`const stop = onUpdate(app, () => document.title = app.title)`. Se ejecuta una vez ahora, y otra vez cuando cambia algo que leyó en `app`. También sigue los valores sueltos que lee de otros stores, pero no `json(otro)`. Llama a `stop()` para terminar. Para enviar cambios a un servidor, salta la primera ejecución, o cada carga de la página envía una petición: `app.subscribe(send, { skipInitialCall: true })`. [Más](https://jods.run/es/api-reference.md#onupdate)
 
 ### ¿Cómo hago que varios cambios cuenten como uno? {#batch}
 
@@ -359,7 +359,7 @@ class MyApp extends JodsElement {
 }
 ```
 
-Con más páginas, [pon las vistas en un objeto](https://jods.run/es/guides/complex-state-patterns.md#pages). Para direcciones sin `#`, o para cargar datos en cada página, usa un router, como [React Router](https://jods.run/es/react-router.md).
+Con más páginas, [pon las vistas en un objeto](https://jods.run/es/guides/complex-state-patterns.md#pages). Para direcciones sin `#`, o para cargar datos en cada página, usa un router, como [React Router](https://jods.run/es/guides/remix-react-router.md).
 
 ### ¿Cómo inicio y paro temporizadores, peticiones y eventos de la página? {#timers}
 
@@ -391,7 +391,7 @@ html`<form @submit=${save}>
 </form>`;
 ```
 
-Tras `reset()`, los campos vuelven a seguir al store, así que guárdalos todos antes. Un textarea se queda vacío con `value=`, y `${…}` entre sus etiquetas no funciona: usa `.defaultValue=${settings.note}`. En un select, usa `?selected=` en sus opciones. En una lista, pon un `key` a cada fila.
+Tras `reset()`, los campos vuelven a seguir al store, así que guárdalos todos antes. Un `<textarea>` también acepta `value=` (antes de la 5.0, usa `.defaultValue=`), pero `${…}` entre sus etiquetas no muestra nada. En un select, usa `?selected=` en sus opciones. En una lista, pon un `key` a cada fila.
 
 Sin un botón Guardar, escribe cada letra en el store: `` .value=${form.name} @input=${e => form.name = e.target.value} ``. [Más](https://jods.run/es/guides/web-components.md#form-fields)
 
@@ -508,10 +508,8 @@ Server-Sent Events con `fetch`, Socket.io, workers e iframes también funcionan:
 
 ### ¿Cómo uso jods con loaders, actions y formularios en React Router o Remix? {#loaders}
 
-`defineStore()` de `jods/react-router` o `jods/remix` contiene los valores iniciales, el loader y los manejadores de formularios. [React Router](https://jods.run/es/react-router.md), [Remix](https://jods.run/es/remix.md).
-
-Para los errores de un formulario, devuélvelos desde el manejador y léelos en la página: [errores](https://jods.run/es/remix/common-patterns.md#-form-validation), [pendiente](https://jods.run/es/remix/common-patterns.md#-tracking-loadingsubmission-state), [mostrar antes el resultado](https://jods.run/es/remix/common-patterns.md#-optimistic-ui-updates). Sin loaders, basta con `jods/react`.
+Lo que está en el servidor pasa por el `loader` y la `action` de una ruta, sin jods. Un borrador, o lo que está abierto en la página, va en un `store()`, y `useJods()` de `jods/react` lo lee. [Un formulario con borrador, y un store para varias páginas](https://jods.run/es/guides/remix-react-router.md). Desde la 5.0, `jods/react-router` y `jods/remix` ya no existen: [qué usar ahora](https://jods.run/es/guides/remix-react-router.md#from-version-4)
 
 ### ¿Cómo separo los datos de distintos usuarios en el servidor? {#users-apart}
 
-Un store en un módulo del servidor lo comparten todos los visitantes. Usa `defineStore()`, que crea uno nuevo para cada petición, y guarda en una base de datos. Todo lo que hay en ese store va al navegador, así que deja fuera los secretos. [Más](https://jods.run/es/guides/framework-integrations.md#on-a-server)
+Un store en un módulo del servidor lo comparten todos los visitantes, así que nunca escribas en él ahí. Guarda los datos en una base de datos y pásalos a la página con tu framework, por ejemplo con un `loader`. Todo lo que recibe una página se puede leer en el navegador, así que deja fuera los secretos. [Más](https://jods.run/es/guides/framework-integrations.md#on-a-server)

@@ -147,16 +147,16 @@ class TodoEdit extends JodsElement {
 TodoEdit.define("todo-edit");
 ```
 
-`value=` n'est que la valeur de départ : un rendu ne remplace donc pas le texte saisi. Le `reset()` après l'enregistrement compte : sans lui, un champ où quelqu'un a écrit n'affiche plus les changements suivants du store.
+`value=` n'est que la valeur de départ : un rendu ne remplace donc pas le texte saisi. Le `reset()` après l'enregistrement compte si vous modifiez d'abord le texte, par exemple avec `trim()` : sans lui, le champ n'affiche plus les changements suivants du store. Avant la 5.0, il compte toujours.
 
-Donnez une `key` à l'élément, pour que le texte saisi reste avec sa tâche. Une `key` ne fonctionne que dans son propre `` html`…` `` à l'intérieur de `${…}`, y compris quand un même endroit affiche d'abord une tâche, puis une autre :
+Donnez une `key` à l'élément, pour que le texte saisi reste avec sa tâche. Faites-le dans une liste, et aussi quand un même endroit affiche d'abord une tâche, puis une autre :
 
 ```js
 html`${list.todos.map(todo => html`<todo-edit key=${todo.id} .todo=${todo}></todo-edit>`)}`;
-html`<main>${html`<todo-edit key=${todo.id} .todo=${todo}></todo-edit>`}</main>`;
+html`<main><todo-edit key=${todo.id} .todo=${todo}></todo-edit></main>`;
 ```
 
-Si vous écrivez `<todo-edit>` directement dans `<main>`, la `key` ne fait rien, et le texte saisi pour la première est enregistré dans la seconde.
+Sans la `key`, le texte saisi pour la première est enregistré dans la seconde. Avant la 5.0, une `key` à l'intérieur d'un autre HTML ne fait rien : écrivez alors `` <main>${html`<todo-edit key=…></todo-edit>`}</main> ``.
 
 ### Prévenir la page que quelque chose s'est passé {#events}
 
@@ -245,7 +245,7 @@ class SettingsForm extends JodsElement {
 SettingsForm.define("settings-form");
 ```
 
-`FormData` prend chaque champ qui a un `name`, sous forme de texte : convertissez donc les nombres vous-même. Une case non cochée y manque : ajoutez `settings.news = event.target.elements.news.checked`. Un `<textarea>` n'a pas d'attribut `value` : donnez sa valeur de départ avec `.defaultValue=`.
+`FormData` prend chaque champ qui a un `name`, sous forme de texte : convertissez donc les nombres vous-même. Une case non cochée y manque : ajoutez `settings.news = event.target.elements.news.checked`. `value=` marche aussi sur un `<textarea>`. Avant la 5.0, utilisez-y `.defaultValue=`.
 
 Avec `reset()` après l'enregistrement, les champs suivent de nouveau le store. Il efface aussi le texte des champs que vous n'avez pas enregistrés.
 

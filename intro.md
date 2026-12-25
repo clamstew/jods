@@ -53,7 +53,7 @@ stash.missing; // 2
 
 Use it in `render()` like any other value. A `computed()` updates by itself, and runs again only when something it reads has changed.
 
-In TypeScript, put it in the store from the start, with a return type: `missing: computed((): number => ...)`. Give an empty list its type too: `names: [] as string[]`. A plain getter (`get missing()`) does not update.
+In TypeScript, put it in the store from the start, with a return type: `missing: computed((): number => ...)`. Give an empty list its type too: `names: [] as string[]`. A getter (`get missing()`) works too, but runs again each time it is read. `computed()` keeps its result.
 
 ## Already using React or Preact?
 

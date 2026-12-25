@@ -128,4 +128,4 @@ test("enregistre le compteur", () => {
 
 ## Cookies dans Remix et React Router {#remix-cookie-storage}
 
-`createCookieStorage` lit un cookie dans la requête et le place dans la réponse. Voir [Enregistrer dans un cookie](https://jods.run/fr/remix/api-reference.md#cookie-storage).
+Utilisez `createCookie()` ou `createCookieSessionStorage()` du framework dans un `loader` ou une `action`. `createCookieStorage` faisait partie de `jods/remix` et `jods/react-router`, qui [n'existent plus depuis la 5.0](https://jods.run/fr/guides/remix-react-router.md#from-version-4).

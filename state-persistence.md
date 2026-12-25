@@ -78,7 +78,7 @@ persist(settings, "app-settings", {
 | `onError` | `(error) => void`. A save failed, for example because the storage is full, or `migrate` threw. See [Error handling](#error-handling) |
 | `dbName`, `storeName` | Only in `jods/persist/indexeddb`. `"jods"` and `"persist"` by default |
 
-`persist()` returns a function that saves a waiting change and then stops. Call it when an element or view that made its own store goes away. Otherwise the store stays in memory, about 6 to 8 kB for a small one. The full `jods/persist` does not hold it. If the browser blocks storage, `persist()` does nothing and your app works as usual.
+`persist()` returns a function that saves a waiting change and then stops. Call it when an element or view that made its own store goes away. Otherwise the store stays in memory, about 2 to 3 kB for a small one. The full `jods/persist` does not hold it. If the browser blocks storage, `persist()` does nothing and your app works as usual.
 
 ### Check what was saved {#validate-local}
 
@@ -305,4 +305,4 @@ usePersist(typeof window === "undefined" ? null : localStorage, settings, {
 
 The server draws the page with your start values, and the saved ones appear a moment later. With `usePersist`, `isLoading` is `true` on the server and on the first render in the browser (React and Preact), so `if (isLoading)` hydrates without a mismatch. If you want the server HTML to show your start values instead of the loading line, leave out `if (isLoading)`. With `persist()` next to the store, the first browser render may not match the server, and React warns about hydration: use `usePersist` there. A date or a random number in the first render gives the same warning.
 
-**Never put one visitor's data into a store that is made in a module on the server.** All visitors share that store. In [Remix](https://jods.run/remix.md) and [React Router](https://jods.run/react-router.md), `defineStore` keeps them apart.
+**Never put one visitor's data into a store that is made in a module on the server.** All visitors share that store. [In React Router and Remix](https://jods.run/guides/remix-react-router.md#server)
