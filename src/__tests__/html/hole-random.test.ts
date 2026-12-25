@@ -38,9 +38,7 @@ class Live extends Plain {
   fn = 1;
 }
 class LiveStore extends Live {
-  get store() {
-    return s;
-  }
+  store = s;
 }
 class LiveOnrender extends Live {
   seen = "";
@@ -50,7 +48,7 @@ class LiveOnrender extends Live {
 }
 const kinds = [Plain, Live, LiveStore, LiveOnrender];
 kinds.forEach((kind, i) => kind.define(`hole-random-${i}`));
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => void vi.restoreAllMocks());
 
 it.each(Array.from({ length: 25 }, (_, i) => i + 1))("random program %i", async (seed) => {
   const error = vi.spyOn(console, "error");
@@ -87,7 +85,7 @@ it.each(Array.from({ length: 25 }, (_, i) => i + 1))("random program %i", async 
     () => els[rnd(4)].update(),
   ];
   const page = (el: Element) => el.innerHTML.replace(/<!--.*?-->/g, ""), known = new WeakSet<Element>();
-  const kept = (el: Element) => [...el.querySelectorAll("[data-k]")].map((node) => { const old = known.has(node); known.add(node); return `${(node as any).dataset.k}${old ? "" : " new"}`; });
+  const kept = (el: Element) => Array.from(el.querySelectorAll("[data-k]")).map((node) => { const old = known.has(node); known.add(node); return `${(node as any).dataset.k}${old ? "" : " new"}`; });
   for (let step = 0; step < 25; step++) {
     const away = els.map((el) => !el.isConnected);
     for (let n = rnd(3) ? 1 : 2 + rnd(4); n--; ) steps[rnd(steps.length)]();
@@ -102,7 +100,7 @@ it.each(Array.from({ length: 25 }, (_, i) => i + 1))("random program %i", async 
     });
     const fresh = kinds.slice(1).map((_, i) => document.body.appendChild(document.createElement(`hole-random-${i + 1}`)) as any);
     fresh.forEach((el, i) => {
-      if (els[i + 1].isConnected) expect(els[i + 1]._h?.size || 0).toBe(el._h?.size || 0);
+      if (els[i + 1].isConnected) expect(els[i + 1]._live?.size || 0).toBe(el._live?.size || 0);
       el.remove();
     });
   }

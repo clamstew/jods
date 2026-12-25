@@ -115,6 +115,17 @@ The programs for #460 are new and harder than those in the issue, so do not comp
 
 **100 subscribers (#487):** most of the time is what they read themselves. A trial that did not note what they read was at most 28% faster (34 to 24 us), and it was not safe. A subscriber that reads nothing itself, and only takes the state, keeps its list now.
 
+#### Experiment, only on this branch: a function in a hole is drawn alone
+
+`<td>${() => row.label}</td>` and `class=${() => (s.selected === row.id ? "on" : "")}`. **Result: an edit becomes about as fast as in Preact with signals, but it is not worth its bytes, and whatever draws the element gets slower.** Numbers, and what they do not show: `experiments/lab/RESULTS.md` on `claude/moon-lab`, part 9.
+
+- Called: a function in the content, in an attribute, in `?hidden=` and in `.value=` of a field. Not called: `@click=`, `.any=`, `key=` and attributes that start with `on`. `onclick=${() => remove(id)}` would otherwise remove every row while it draws
+- Today such a function is never called, here and in 4.9.0: its source text is shown. So no code that is right today changes
+- One use of a template is one unit: all its functions run again together. A list in a function next to a title in a function runs again with the title
+- Each drawing of the element runs all of them again, so there are no old values, as `row()` can have. Without the function the page is right too, only slower
+- An error stays in its template. An element with `onrender()` draws as a whole. A computed value needs no call: `${total}`
+- Do not mix it with `row()`: rows of `row()` show such a function once
+
 ## What the rule costs
 
 Each part was taken out alone and the page weighed again. That was on December 24, when the page had 8,103 B. The parts overlap, so they do not add up exactly to the difference to the smaller core of before (7,409 B for the table page).

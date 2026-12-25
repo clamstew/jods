@@ -195,7 +195,7 @@ class JodsElementBase extends HTMLElement {
   declare _hd?: number; // _hd: hydrate dirty
   declare _s?: any; // _s: its Connection, while it is on the page
   declare _subs?: any; // _subs: the same, from the first drawing on
-  declare _h?: Set<Live>; // _h: what is drawn alone. The outer ones come first: they may take an inner one away
+  declare _live?: Set<Live>; // _live: what is drawn alone. The outer ones come first: they may take an inner one away
   declare _queued?: any; // _queued: for an update() of your own that waits, see the docs
   declare static hydrate?: boolean;
   /** `true` for an open shadow root, or a `ShadowRootInit`. */
@@ -347,7 +347,7 @@ class JodsElementBase extends HTMLElement {
     if (!s) return;
     stop(s);
     s.x?.stop();
-    this._h?.forEach((w) => (stop(w), (w.l = [])));
+    this._live?.forEach((w) => (stop(w), (w.l = [])));
     s.u.forEach((u) => u());
   }
   get root(): ShadowRoot | this {
@@ -435,19 +435,19 @@ class JodsElementBase extends HTMLElement {
       s.t = 0;
       if (this._s !== s) return;
       // onrender() runs after every drawing, so with it no row is drawn alone.
-      if (s.o || s.c || changed(s) || s.x?.draw(this.onrender) || this._live(this.onrender)) this._paint();
+      if (s.o || s.c || changed(s) || s.x?.draw(this.onrender) || this._drawLive(this.onrender)) this._paint();
       else if (process.env.NODE_ENV !== "production") checkRows(this, s.x);
     });
   }
   /** jods/html: draws `i`, which has functions in its holes, with the values `v`. */
-  _d(i: any, v: any): void {
+  _hole(i: any, v: any): void {
     const s: Connection = this._s, w: Live = (i.w ||= {
       e: this, i, a: 1, l: [],
       f: () => {
         w.t = 1;
         this._s.f();
       },
-      d(alone) {
+      d(alone?: any) {
         w.on = w.t = 1; // t: what it writes itself is no reason to run again
         try {
           watch(w, () => i.set(w.v, alone));
@@ -462,15 +462,17 @@ class JodsElementBase extends HTMLElement {
       s.deep = [];
       s.l = s.l.filter((_: any, i: number, l: any[]) => !l[i - (i % 3)].in) as any;
     }
-    (this._h ||= new Set()).add(w);
+    (this._live ||= new Set()).add(w);
     w.v = v;
     w.d();
   }
   /** Draws those that changed. True: the element has to draw, because it has onrender(). */
-  _live(all?: any): any {
-    for (const w of this._h || [])
-      if (!w.i.a.isConnected) this._h!.delete(w), stop(w);
-      else if (w.t || !w.on) {
+  _drawLive(all?: any): any {
+    for (const w of this._live || [])
+      if (!w.i.a.isConnected) {
+        this._live!.delete(w);
+        stop(w);
+      } else if (w.t || !w.on) {
         const is = !w.on || w.c || changed(w);
         if (is && all) return 1;
         w.t = 0;
@@ -509,14 +511,14 @@ class JodsElementBase extends HTMLElement {
           }
         } else if (typeof fn == "function") fn.call(v, document.createDocumentFragment()); // only to know what it reads
         // It read nothing: what it read before still counts, and every change of its stores.
-        if (none && !this._h?.size) {
+        if (none && !this._live?.size) {
           again(old, s);
           storesOf(this).forEach((x) => x?.[NODE] && x.getState());
         }
         s.d = s.b = 0;
         if (this._s === s) {
           this._subs = s;
-          this._live(); // before onrender() looks at them
+          this._drawLive(); // before onrender() looks at them
           this.onrender?.();
         }
         if (process.env.NODE_ENV !== "production") checkResult(this, v);
@@ -526,7 +528,7 @@ class JodsElementBase extends HTMLElement {
     }
     s.d = s.b = 0;
     s.x?.end();
-    this._live();
+    this._drawLive();
     if (mine && s.own) settle(s, s.own);
     s.own = 0;
     if (this._s === s) this._subs = s;
