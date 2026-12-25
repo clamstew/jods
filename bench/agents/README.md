@@ -216,10 +216,10 @@ The npm package gets a short guide for agents, `AGENTS.d.ts`. It saved 12.6% of 
 
 - Two versions, both jods 4.7.1. `jods-without` is the package as npm has it, with its `README.md` and `USAGE.md`. `jods-with` is the same with the guide as it is on main at `d8d59efef`: `AGENTS.d.ts`, the pointers to it, and the longer comments in the type files. No JavaScript file differs
 - The packed file of `jods-with` has the sha256 `571e4dc35cb2f13f5ccce4a06a5e41e714926d84cb70d88d1f87044ab27f6ec2`. Nobody changes the guide before the round is over. Its author prepared and runs this round, and knows of the new tasks only the table above, not their texts or tests
-- **Builders get the task and jods, and nothing else.** That is new: until now, each got a `GUIDE.md` of 900 words in the project, and started from a page with a component. Users have neither. So the page to start from is plain HTML, and the prompt says "Use the library jods. It is installed already" instead of naming a guide. It says nothing about the files in the package. The numbers cannot be compared with those of the old tasks
-- 4 tasks, 5 runs for each version and task, no changes: **40 builders**. Same model, effort and tools as in all rounds before. Random order in five blocks, each with every version and task once. At most three at a time, 40 minutes each
+- **Builders get the task and jods, and nothing else.** That is new: until now, each got a `GUIDE.md` of 900 words in the project, and started from a page with a component. Users have neither. So the page to start from is plain HTML, and the prompt says "Use the library jods. It is installed already" instead of naming a guide. It says nothing about the files in the package. **So no number of this round can be compared with the 12.6% or any other number from before.** Only the two versions here can be compared with each other
+- 4 tasks, 10 runs for each version and task, no changes: **80 builders**. Same model, effort and tools as in all rounds before. Random order in ten blocks, each with every version and task once. At most three at a time, 40 minutes each
 - No restarts: a builder that stumbles, stops half way or does not use jods counts as it is. Only a single run may be done again, and only when the machine or the network failed. It is published with its reason
-- Nobody looks at tokens or tests before all 40 have ended, and none is added afterwards
+- Nobody looks at tokens or tests before all 80 have ended, and none is added afterwards
 
 **How it is counted.** Each task counts the same, whatever its size. "All tokens" are those that `claude` reports for the whole run: input, read from and written to the cache, and output. Tests are those that pass, in %, of all hidden tests of a task. The 90% range comes from drawing the runs of each task and version again, 5,000 times. `summary.mjs --round` does all of it.
 
@@ -229,23 +229,26 @@ The npm package gets a short guide for agents, `AGENTS.d.ts`. It saved 12.6% of 
 | --- | --- |
 | At least 10% fewer tokens in all, the 90% range is above 0, and tests at most 1 point lower | **The guide helps with new apps** |
 | Or tests at least 3 points higher, their 90% range is above 0, and at most 10% more tokens | **The guide helps with new apps** |
-| Tests are lower, with the whole 90% range below 0. Or less than 5% fewer tokens, and tests less than 3 points higher | **The guide does not help with new apps** |
-| Anything else | **Not shown.** Nobody may say that it helps |
+| The whole 90% range of the saving is below 10%, and tests are less than 3 points higher. Or the whole 90% range of the tests is below 0 | **The guide does not help with new apps** |
+| Anything else | **Not shown,** neither the one nor the other. Nobody may say that it helps, or that it does not |
 
-If it does not help, #486 and the table there say so. Then more or other text in the guide is not the answer: first the API and the messages of jods change, and a second round with other tasks decides whether the guide stays in the package.
+If it does not help, #486 and the table there say so. Then more or other text in the guide is not the answer: first the API and the messages of jods change, and there is a second round with other tasks. Whether the guide stays in the package is not a result of this table. The owner of jods decides that after the second round.
 
-**What a round of this size can see.** Simulated with the 60 runs of jods that we have (single runs differ by about 24%), and with runs that differ 1.4 times as much, because these builders have to find more by themselves. The first number of each pair is for the first case:
+**What a round of this size can see.** The first plan, also from before any run, had 5 runs for each version and task, and said "does not help" at less than 5% saved. Simulated, that would have called a guide that really saves 12.6% useless in 22 to 30% of all rounds. With 10 runs, the most we do, it was still 14 to 21%, and at most 10% was asked for. So there are 10 runs now, and "does not help" needs evidence too: the range has to exclude a saving of 10%.
+
+Simulated with the 60 runs of jods that we have. Single runs of one task differ by about 26% there. The second number of each pair is for runs that differ 1.4 times as much, because these builders have to find more by themselves:
 
 | The guide really saves | "Helps" | "Does not help" | "Not shown" |
 | --- | --- | --- | --- |
-| nothing | 6 to 7% | 76 to 70% | 19 to 23% |
-| 12.6%, as with the old tasks | 54 to 35% | 20 to 33% | 25 to 33% |
-| 20% | 78 to 60% | 10 to 12% | 12 to 28% |
-| 30% | 89 to 82% | 7 to 9% | 4 to 9% |
+| nothing | 4 or 7% | 62 or 41% | 35 or 52% |
+| 5% | 16 or 17% | 30 or 25% | 54 or 59% |
+| 12.6%, as with the old tasks | 62 or 50% | 8 or 9% | 30 or 41% |
+| 20% | 92 or 80% | 5 or 7% | 3 or 13% |
+| 30% | 93 or 92% | 6 or 7% | 1 or 2% |
 
-So a small saving is easily missed, and one time in three to five it even looks like none. If the tests of single runs differ a lot, "not shown" gets more likely. The range is about 10 to 16 points to each side.
+So a saving of 12.6% is seen in about every second round, and rarely called useless. The price is that a guide without any effect is often only "not shown". The 5 to 7% in the last two rows come from tests that are lower by chance. If the tests of single runs differ a lot too (by 8 points instead of 3), a saving of 12.6% is seen in 38% of the rounds and called useless in 9%. The range is about 8 to 11 points to each side.
 
-**A second model, only as a hint.** 2 more runs for each version and task with an older, weaker model: **16 builders**, after the 40, in a folder of their own. The guide should help there most. Two runs say little, so there is no verdict, they are not mixed with the 40, and they are reported apart.
+**A second model, only as a hint.** 2 more runs for each version and task with an older, weaker model: **16 builders**, after the 80, in a folder of their own. The guide should help there most. Two runs say little, so there is no verdict, they are not mixed with the 80, and they are reported apart. The effort setting is the same, but it does little there: the same short question took 1,057 output tokens on average at the lowest and 1,257 at the highest effort, with six calls each from 602 to 1,683. With the model of the 80, one call each took 223 and 980.
 
 Reported too, without a vote: rounds, files of the package that were opened, searches, looks into the compiled JavaScript, failed type checks, in which round the guide, `USAGE.md` or `README.md` was opened (`lookups.mjs`), and which entries of jods the app imports, if any.
 

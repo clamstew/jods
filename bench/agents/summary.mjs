@@ -3,7 +3,7 @@
 //   node bench/agents/summary.mjs --first   the small first round: 3 runs, no changes
 //   node bench/agents/summary.mjs --short   jods against jods with the short form: 5 runs, no changes
 //   node bench/agents/summary.mjs --page    jods 4.7.0 without and with AGENTS.d.ts: 6 runs, no changes
-//   node bench/agents/summary.mjs --round   the guide with four new tasks: 5 runs, no changes
+//   node bench/agents/summary.mjs --round   the guide with four new tasks: 10 runs, no changes
 //   node bench/agents/summary.mjs --round --hint   the same with another model: 2 runs, no verdict
 import { allVersions, newTasks, pageVersions, readLedger, roundVersions, tasks as firstTasks, versions } from "./lib.mjs";
 
@@ -14,7 +14,7 @@ const round = process.argv.includes("--round");
 const hint = process.argv.includes("--hint");
 const tasks = round ? newTasks : firstTasks;
 const onlyTasks = first || short || page || round;
-const RUNS = hint ? 2 : first ? 3 : page ? 6 : 5; // for each version, task and kind
+const RUNS = hint ? 2 : first ? 3 : page ? 6 : round ? 10 : 5; // for each version, task and kind
 const scored = readLedger().filter((run) => run.result);
 const kinds = onlyTasks ? ["task"] : ["task", "followup"];
 const cells = tasks.flatMap((task) => kinds.map((kind) => ({ task, kind })));
@@ -146,8 +146,8 @@ if (round) {
     const better = tests >= 3 && worst > 0 && saved > -0.1;
     if (hint) console.log("\nONLY A HINT, no verdict");
     else if (cheaper || better) console.log(`\nTHE GUIDE HELPS with new apps: ${cheaper ? "fewer tokens" : "more tests passed"}`);
-    else if (best < 0 || (saved < 0.05 && tests < 3)) console.log("\nTHE GUIDE DOES NOT HELP with new apps");
-    else console.log("\nNOT SHOWN that the guide helps with new apps");
+    else if (best < 0 || (high < 0.1 && tests < 3)) console.log("\nTHE GUIDE DOES NOT HELP with new apps");
+    else console.log("\nNOT SHOWN, neither that the guide helps with new apps nor that it does not");
   }
 } else if (page) {
   if (!pageVersions.every(complete)) {
