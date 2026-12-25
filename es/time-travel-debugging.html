@@ -22,7 +22,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/es/assets/css/styles.778e3bb9.css">
-<script src="/es/assets/js/runtime~main.a471153b.js" defer="defer"></script>
+<script src="/es/assets/js/runtime~main.0f4a6732.js" defer="defer"></script>
 <script src="/es/assets/js/main.d425d21d.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -47,6 +47,7 @@
 <li><strong>Deshacer quita el último cambio del store,</strong> también cuando vino de otra persona o de otra pestaña. Con <code>jods/persist/local</code>, lo que otra pestaña cambió a la vez es un solo paso. Con <code>jods/sync</code> pueden ser varios, uno por clave. Pon en stores distintos lo que no debe deshacerse junto.</li>
 <li><strong>Después de deshacer, un cambio nuevo borra los pasos para rehacer.</strong></li>
 <li><strong>Los valores <code>computed()</code> se adaptan.</strong> Se vuelven a calcular con el estado restaurado.</li>
+<li><strong>Un <code>Date</code>, <code>Map</code> o <code>Set</code> lo sigue siendo.</strong> Deshacer recupera la fecha de ese paso. Un cambio en un <code>Map</code> o <code>Set</code> no es un paso, tampoco cuando pones uno nuevo: para poder deshacerlo, usa listas y objetos simples.</li>
 </ul>
 <h2 class="anchor anchorWithStickyNavbar_gDIi" id="large-stores">Stores grandes<a href="#large-stores" class="hash-link" aria-label="Enlace directo al Stores grandes" title="Enlace directo al Stores grandes">​</a></h2>
 <p>Cada paso guarda el estado tal como era. Por defecto se conservan 50 estados. Uno de ellos es el actual, así que puedes volver 49 pasos.</p>

@@ -1931,6 +1931,7 @@ function Counter() {
 - **Undo takes back the last change to the store,** also when it came from another person or tab. With `jods/persist/local`, what another tab changed at once is one step. With `jods/sync` it can be several, one for each key. Put what should not be undone together into separate stores.
 - **After an undo, a new change removes the redo steps.**
 - **`computed()` values follow.** They are worked out again from the restored state.
+- **A `Date`, `Map` or `Set` stays one.** Undo brings back the date of that step. A change in a `Map` or `Set` is not a step, also when you put in a new one: use lists and plain objects for what people can undo.
 
 ### Large stores {#large-stores}
 
@@ -5909,7 +5910,7 @@ The same lists and objects would otherwise be shared, and the changes in them wo
 
 #### After a reload, my date is text and my Map is empty. What can a store hold? {#dates-and-maps}
 
-Best are text, numbers, lists and plain objects. After saving, syncing or an undo, a date is a text, and a `Map` or `Set` is an empty object. So store a date as text or a number. A change inside a date, a `Map`, a `Set` or a class instance also does not update the page, unless you [put in a new one](https://jods.run/api-reference.md#store). [More](https://jods.run/state-persistence.md#what-is-saved)
+Best are text, numbers, lists and plain objects. After saving or syncing, a date is a text, and a `Map` or `Set` is an empty object. Undo keeps them (from version 4.8 on). So store a date as text or a number. A change inside a date, a `Map`, a `Set` or a class instance also does not update the page, unless you [put in a new one](https://jods.run/api-reference.md#store). [More](https://jods.run/state-persistence.md#what-is-saved)
 
 #### How do I get a plain copy, to log or send? {#plain-copy}
 

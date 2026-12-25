@@ -93,6 +93,7 @@ function Counter() {
 - **Deshacer quita el último cambio del store,** también cuando vino de otra persona o de otra pestaña. Con `jods/persist/local`, lo que otra pestaña cambió a la vez es un solo paso. Con `jods/sync` pueden ser varios, uno por clave. Pon en stores distintos lo que no debe deshacerse junto.
 - **Después de deshacer, un cambio nuevo borra los pasos para rehacer.**
 - **Los valores `computed()` se adaptan.** Se vuelven a calcular con el estado restaurado.
+- **Un `Date`, `Map` o `Set` lo sigue siendo.** Deshacer recupera la fecha de ese paso. Un cambio en un `Map` o `Set` no es un paso, tampoco cuando pones uno nuevo: para poder deshacerlo, usa listas y objetos simples.
 
 ## Stores grandes {#large-stores}
 

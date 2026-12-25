@@ -191,7 +191,7 @@ Sinon, les mêmes listes et objets seraient partagés, et leurs changements rest
 
 ### Après un rechargement, ma date est un texte et ma Map est vide. Que peut contenir un store ? {#dates-and-maps}
 
-Le mieux : du texte, des nombres, des listes et des objets simples. Après un enregistrement, une synchronisation ou une annulation, une date est un texte, et un `Map` ou `Set` est un objet vide. Gardez donc une date en texte ou en nombre. De plus, un changement à l'intérieur d'une date, d'un `Map`, d'un `Set` ou d'une instance de classe ne met pas la page à jour, sauf si vous [en mettez un nouveau](https://jods.run/fr/api-reference.md#store). [Plus](https://jods.run/fr/state-persistence.md#what-is-saved)
+Le mieux : du texte, des nombres, des listes et des objets simples. Après un enregistrement ou une synchronisation, une date est un texte, et un `Map` ou `Set` est un objet vide. L'annulation les conserve (depuis la version 4.8). Gardez donc une date en texte ou en nombre. De plus, un changement à l'intérieur d'une date, d'un `Map`, d'un `Set` ou d'une instance de classe ne met pas la page à jour, sauf si vous [en mettez un nouveau](https://jods.run/fr/api-reference.md#store). [Plus](https://jods.run/fr/state-persistence.md#what-is-saved)
 
 ### Comment obtenir une copie simple, à afficher dans la console ou à envoyer ? {#plain-copy}
 

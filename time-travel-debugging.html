@@ -22,7 +22,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/assets/css/styles.46b4caf7.css">
-<script src="/assets/js/runtime~main.979af2a1.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.d6e54307.js" defer="defer"></script>
 <script src="/assets/js/main.fc2bfb81.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -47,6 +47,7 @@
 <li><strong>Undo takes back the last change to the store,</strong> also when it came from another person or tab. With <code>jods/persist/local</code>, what another tab changed at once is one step. With <code>jods/sync</code> it can be several, one for each key. Put what should not be undone together into separate stores.</li>
 <li><strong>After an undo, a new change removes the redo steps.</strong></li>
 <li><strong><code>computed()</code> values follow.</strong> They are worked out again from the restored state.</li>
+<li><strong>A <code>Date</code>, <code>Map</code> or <code>Set</code> stays one.</strong> Undo brings back the date of that step. A change in a <code>Map</code> or <code>Set</code> is not a step, also when you put in a new one: use lists and plain objects for what people can undo.</li>
 </ul>
 <h2 class="anchor anchorWithStickyNavbar_gDIi" id="large-stores">Large stores<a href="#large-stores" class="hash-link" aria-label="Direct link to Large stores" title="Direct link to Large stores">​</a></h2>
 <p>Each step keeps the state as it was. By default 50 states are kept. One of them is the current one, so you can go back 49 steps.</p>

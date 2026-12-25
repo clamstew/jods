@@ -1931,6 +1931,7 @@ function Counter() {
 - **Deshacer quita el último cambio del store,** también cuando vino de otra persona o de otra pestaña. Con `jods/persist/local`, lo que otra pestaña cambió a la vez es un solo paso. Con `jods/sync` pueden ser varios, uno por clave. Pon en stores distintos lo que no debe deshacerse junto.
 - **Después de deshacer, un cambio nuevo borra los pasos para rehacer.**
 - **Los valores `computed()` se adaptan.** Se vuelven a calcular con el estado restaurado.
+- **Un `Date`, `Map` o `Set` lo sigue siendo.** Deshacer recupera la fecha de ese paso. Un cambio en un `Map` o `Set` no es un paso, tampoco cuando pones uno nuevo: para poder deshacerlo, usa listas y objetos simples.
 
 ### Stores grandes {#large-stores}
 
@@ -5909,7 +5910,7 @@ Si no, se compartirían las mismas listas y objetos, y sus cambios se quedarían
 
 #### Tras recargar, mi fecha es texto y mi Map está vacío. ¿Qué puede guardar un store? {#dates-and-maps}
 
-Lo mejor es texto, números, listas y objetos normales. Tras guardar, sincronizar o deshacer, una fecha es un texto, y un `Map` o `Set` es un objeto vacío. Así que guarda una fecha como texto o número. Además, un cambio dentro de una fecha, un `Map`, un `Set` o una instancia de clase no actualiza la página, salvo que [pongas uno nuevo](https://jods.run/es/api-reference.md#store). [Más](https://jods.run/es/state-persistence.md#what-is-saved)
+Lo mejor es texto, números, listas y objetos normales. Tras guardar o sincronizar, una fecha es un texto, y un `Map` o `Set` es un objeto vacío. Deshacer los conserva (desde la versión 4.8). Así que guarda una fecha como texto o número. Además, un cambio dentro de una fecha, un `Map`, un `Set` o una instancia de clase no actualiza la página, salvo que [pongas uno nuevo](https://jods.run/es/api-reference.md#store). [Más](https://jods.run/es/state-persistence.md#what-is-saved)
 
 #### ¿Cómo obtengo una copia normal, para mostrarla en la consola o enviarla? {#plain-copy}
 

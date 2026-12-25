@@ -93,6 +93,7 @@ function Counter() {
 - **Annuler défait le dernier changement du store,** même s'il vient d'une autre personne ou d'un autre onglet. Avec `jods/persist/local`, ce qu'un autre onglet a changé en une fois est une seule étape. Avec `jods/sync`, il peut y en avoir plusieurs, une par clé. Mettez dans des stores séparés ce qui ne doit pas être annulé ensemble.
 - **Après une annulation, un nouveau changement supprime les étapes à rétablir.**
 - **Les valeurs `computed()` suivent.** Elles sont recalculées à partir de l'état restauré.
+- **Un `Date`, `Map` ou `Set` le reste.** L'annulation rétablit la date de cette étape. Un changement dans un `Map` ou un `Set` n'est pas une étape, même si vous en mettez un nouveau : pour pouvoir l'annuler, utilisez des listes et des objets simples.
 
 ## Grands stores {#large-stores}
 

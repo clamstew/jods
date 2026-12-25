@@ -22,7 +22,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/fr/assets/css/styles.96343670.css">
-<script src="/fr/assets/js/runtime~main.df393d0a.js" defer="defer"></script>
+<script src="/fr/assets/js/runtime~main.debda684.js" defer="defer"></script>
 <script src="/fr/assets/js/main.aa9fdad4.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -47,6 +47,7 @@
 <li><strong>Annuler défait le dernier changement du store,</strong> même s&#x27;il vient d&#x27;une autre personne ou d&#x27;un autre onglet. Avec <code>jods/persist/local</code>, ce qu&#x27;un autre onglet a changé en une fois est une seule étape. Avec <code>jods/sync</code>, il peut y en avoir plusieurs, une par clé. Mettez dans des stores séparés ce qui ne doit pas être annulé ensemble.</li>
 <li><strong>Après une annulation, un nouveau changement supprime les étapes à rétablir.</strong></li>
 <li><strong>Les valeurs <code>computed()</code> suivent.</strong> Elles sont recalculées à partir de l&#x27;état restauré.</li>
+<li><strong>Un <code>Date</code>, <code>Map</code> ou <code>Set</code> le reste.</strong> L&#x27;annulation rétablit la date de cette étape. Un changement dans un <code>Map</code> ou un <code>Set</code> n&#x27;est pas une étape, même si vous en mettez un nouveau : pour pouvoir l&#x27;annuler, utilisez des listes et des objets simples.</li>
 </ul>
 <h2 class="anchor anchorWithStickyNavbar_gDIi" id="large-stores">Grands stores<a href="#large-stores" class="hash-link" aria-label="Lien direct vers Grands stores" title="Lien direct vers Grands stores">​</a></h2>
 <p>Chaque étape garde l&#x27;état tel qu&#x27;il était. Par défaut, 50 états sont conservés. L&#x27;un d&#x27;eux est l&#x27;état actuel : vous pouvez donc revenir de 49 étapes.</p>
