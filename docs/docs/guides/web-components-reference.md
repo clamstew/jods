@@ -536,16 +536,15 @@ class NavLinks extends JodsElement {
 NavLinks.define("nav-links");
 ```
 
-`static hydrate = true` is for the other case: `render()` returns a template, and you want the server's HTML to stay visible until something changes. **It keeps the old HTML and later replaces it. It does not connect the template to it.** So, until the first change:
+`static hydrate = true` is for the other case: `render()` returns an `html` template from `jods/html/hydrate`, and the server already wrote matching markup. On the first connect, jods adopts those nodes in place, attaches `@event` handlers, and writes the current values into the existing holes. Later updates patch the same nodes, so focus on a button or field stays. Import `html` from `jods/html` when the app does not hydrate: that entry stays the smaller default.
 
-- **An `@click` in the template does nothing.** If that click is the only thing that changes the store, the button never works.
-- **Wrong HTML stays.** If the server wrote "Guest" and the store says "Ada", the page says "Guest".
+If the server HTML does not match the template structure, jods replaces it with a fresh render so the controls still work. In development it warns that the HTML did not match.
 
-The first change then replaces all the elements, so focus is lost.
+`render()` that returns a `Node` still keeps the server HTML until the first change, because there is no template to adopt.
 
-With this option, `onrender()` (from 4.6 on) first runs before `onconnect()`, and it then sees the server's HTML.
+With this option, `onrender()` (from 4.6 on) first runs before `onconnect()`. After a successful adopt it sees the hydrated HTML.
 
-**The exact rules.** On the first connect, when the render root already has a `firstElementChild` before `build()` runs, no `html` template has been committed yet, and connect is not dirty, `render()` still runs so auto-tracking records store reads, but the returned `html` result is not committed. Whitespace-only empty shells still render immediately, even if `build()` appends a child. Parser and `innerHTML` attributes do not dirty hydrate. Pre-connect prop writes, programmatic `setAttribute()`, `onconnect()` attribute, prop, or store updates, and any reconnect commit fresh DOM. Listener-only `onconnect()` keeps the static tree. The first later paint (`store` mutation, prop or attribute change, or `this.update()`) commits `html` once, then later updates patch in place. Without `static hydrate = true`, connect still replaces static markup immediately.
+**The exact rules.** On the first connect, when the render root already has a `firstElementChild` before `build()` runs, and connect is not dirty, `render()` runs so auto-tracking records store reads. If it returns an `html` result, jods tries to adopt the existing nodes. Whitespace-only empty shells still render immediately, even if `build()` appends a child. Parser and `innerHTML` attributes do not dirty hydrate. Pre-connect prop writes, programmatic `setAttribute()`, and any reconnect skip adoption and commit fresh DOM. Listener-only `onconnect()` keeps the adopted tree. Store writes, prop writes, or `setAttribute()` inside `onconnect()` update the adopted tree in place. Without `static hydrate = true`, connect still replaces static markup immediately.
 
 Light DOM:
 
@@ -554,6 +553,8 @@ Light DOM:
 ```
 
 ```js
+import { html } from "jods/html/hydrate";
+
 class CounterEl extends JodsElement {
   static hydrate = true;
   render() {
@@ -572,6 +573,8 @@ Open Declarative Shadow DOM (pair with `static shadow = true`):
 ```
 
 ```js
+import { html } from "jods/html/hydrate";
+
 class CounterEl extends JodsElement {
   static shadow = true;
   static hydrate = true;
@@ -584,10 +587,11 @@ CounterEl.define("counter-el");
 
 Caveats:
 
-- Delegated listeners on the host keep working across the first commit. Listeners attached directly to static child nodes are lost when that first commit replaces those nodes.
-- Values typed into form fields before upgrade are not copied into the first `html` commit. Read live input state in `render()`, or delay the first commit until after you capture those values.
-- Hydrate skips the first commit only on the initial connect. A reconnect always commits current state.
-- Listener-only `onconnect()` keeps static SSR DOM. Store writes, prop writes, or `setAttribute()` inside `onconnect()` commit fresh DOM.
+- Adoption matches tag names and hole positions. Extra or missing elements count as a mismatch and fall back to a fresh render.
+- Static attributes from the template, such as `class="live"`, are not rewritten on adopt. Server HTML should already use the same static attributes.
+- Values typed into form fields before upgrade can be overwritten when hydration writes `.value` from the store. Keep the typed value in the store, or read the live field in `render()`.
+- Adoption runs only on the first connect. A reconnect commits current state. If the adopted nodes are still in the root, that commit patches them in place.
+- Listener-only `onconnect()` keeps the adopted SSR DOM.
 
 ## Lit interop {#lit}
 

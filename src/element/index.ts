@@ -436,18 +436,32 @@ class JodsElementBase extends HTMLElement {
       s.n = s.o = !(s.s = 1); // n: paint pending; o: paint again; s: painting
       try {
         const v: any = this.render?.(this); // v: render result
-        if (!(f && (this.constructor as any).hydrate && !this._hd)) {
-          const r: any = this.root, // r: render root
-            fn = v?.[Symbol.for("jods.render")]; // fn: html commit
-          if (typeof fn == "function") fn.call(v, r);
-          else if (v === null || v === false || v?.nodeType || Array.isArray(v)) {
-            r.replaceChildren(
-              ...[v]
-                .flat(1 / 0)
-                .filter((x) => x != null && typeof x != "boolean")
-                .map((x) => (x.nodeType ? x : x + "")) // Node / DocumentFragment / Text, or text
-            );
+        const hyd = !!(f && (this.constructor as any).hydrate && !this._hd); // hyd: adopt SSR DOM
+        const r: any = this.root, // r: render root
+          fn = v?.[Symbol.for("jods.render")]; // fn: html commit
+        if (typeof fn == "function") {
+          if (!hyd) fn.call(v, r);
+          else if (v[Symbol.for("jods.hydrate")]) {
+            if (
+              fn.call(v, r, 1) === false &&
+              process.env.NODE_ENV !== "production"
+            )
+              console.warn(
+                "[jods/element] <" +
+                  this.localName +
+                  "> static hydrate: the HTML did not match the template, so it was replaced."
+              );
           }
+        } else if (
+          !hyd &&
+          (v === null || v === false || v?.nodeType || Array.isArray(v))
+        ) {
+          r.replaceChildren(
+            ...[v]
+              .flat(1 / 0)
+              .filter((x) => x != null && typeof x != "boolean")
+              .map((x) => (x.nodeType ? x : x + "")) // Node / DocumentFragment / Text, or text
+          );
         }
         if (this._s === s) {
           s.s = 0; // a write from here on is a normal one: it plans the next render
