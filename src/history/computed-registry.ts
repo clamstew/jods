@@ -23,7 +23,7 @@ export interface ComputedDefinition {
   /** The computed value (the callable function returned by computed()) */
   computedValue: ComputedValue<any>;
   /** The history index when this definition was set (for versioned tracking) */
-  historyIndex?: number;
+  historyIndex: number;
 }
 
 /**
@@ -105,29 +105,15 @@ export function getComputedDefinition<T extends StoreState>(
   path: string,
   historyIndex: number
 ): ComputedValue<any> | undefined {
-  const map = storeComputedDefinitions.get(store);
-  if (!map) return undefined;
+  const definitions = storeComputedDefinitions.get(store)?.get(path);
+  if (!definitions) return undefined;
 
-  const definitions = map.get(path);
-  if (!definitions || definitions.length === 0) return undefined;
-
-  // Find the definition that was active at the given history index
-  // Walk backwards through definitions to find the most recent one <= historyIndex
-  let bestMatch: ComputedDefinition | undefined;
-  for (const def of definitions) {
-    if (def.historyIndex !== undefined && def.historyIndex <= historyIndex) {
-      if (!bestMatch || (def.historyIndex > (bestMatch.historyIndex ?? -1))) {
-        bestMatch = def;
-      }
-    }
-  }
-
-  // If no versioned match found, use the first definition (initial computed)
-  if (!bestMatch && definitions.length > 0) {
-    bestMatch = definitions[0];
-  }
-
-  return bestMatch?.computedValue;
+  // The latest one that is not newer than historyIndex, else the first one
+  let best: ComputedDefinition | undefined;
+  for (const def of definitions)
+    if (def.historyIndex <= historyIndex && !(def.historyIndex <= (best?.historyIndex as number)))
+      best = def;
+  return (best || definitions[0]).computedValue;
 }
 
 /**
@@ -159,9 +145,7 @@ export function setNestedValue(obj: any, path: string, value: any): void {
   // Navigate to the parent of the target property
   for (let i = 0; i < parts.length - 1; i++) {
     const part = parts[i];
-    if (current[part] === undefined || current[part] === null) {
-      current[part] = {};
-    }
+    current[part] ??= {};
     current = current[part];
   }
 

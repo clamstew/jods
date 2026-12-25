@@ -5,7 +5,7 @@ import {
 } from "../core/store/subscriber-bag";
 import { flushPendingComputedSubscribers } from "../core/store/signal";
 import { diffSnapshots, isObj } from "../diff/walk";
-import { snapshot } from "./snapshot";
+import { restore, snapshot } from "./snapshot";
 import { DiffResult } from "../types";
 import { debug } from "../utils/debug";
 import { HistoryEntry, HistoryOptions, IHistory } from "./types";
@@ -106,7 +106,7 @@ export class History<T extends StoreState> implements IHistory<T> {
   private setSig: Map<string, any>["set"] | null = null; // setSig: original signals.set
   private typed: HistoryEntry<T> | null = null; // typed: the step that typing can still change
   private last = 0; // last: number of the input event that changed it last
-  private was: any; // was: the state before that event, or before the letters that were deleted
+  private was: any = null; // was: the state before that event, or before the letters that were deleted
 
   constructor(store: T & Store<T>, options: HistoryOptions = {}) {
     this.hideInternals();
@@ -212,17 +212,7 @@ export class History<T extends StoreState> implements IHistory<T> {
   // method of a subclass first.
   private hideInternals(): void {
     for (const key of [
-      "ents",
-      "idx",
-      "navSubs",
-      "rec",
-      "open",
-      "pre",
-      "sigs",
-      "setSig",
-      "typed",
-      "last",
-      "was",
+      ...Object.keys(this), // the fields above that start with a value
       "undo",
       "redo",
       "back",
@@ -359,11 +349,7 @@ export class History<T extends StoreState> implements IHistory<T> {
       return;
     }
 
-    this.throttlePending = false;
-    if (this.throttleTimer !== null) {
-      clearTimeout(this.throttleTimer);
-      this.throttleTimer = null;
-    }
+    this.cancelPendingCapture();
 
     // destroy() unsubscribes; never write history after teardown.
     if (!this.unsubscribe) {
@@ -376,10 +362,8 @@ export class History<T extends StoreState> implements IHistory<T> {
 
   private cancelPendingCapture(): void {
     this.throttlePending = false;
-    if (this.throttleTimer !== null) {
-      clearTimeout(this.throttleTimer);
-      this.throttleTimer = null;
-    }
+    if (this.throttleTimer) clearTimeout(this.throttleTimer);
+    this.throttleTimer = null;
   }
 
   // Capture the current state and add it to history if it's different
@@ -492,12 +476,11 @@ export class History<T extends StoreState> implements IHistory<T> {
 
     // Regular behavior - Remove oldest entries if we exceed maxEntries
     if (this.ents.length > this.maxEntries) {
-      const overflow = this.ents.length - this.maxEntries;
-      this.ents = this.ents.slice(overflow);
+      this.ents = this.ents.slice(-this.maxEntries);
       this.idx = this.ents.length - 1;
 
       if (process.env.NODE_ENV !== "production" && this.debugEnabled) {
-        debug.log("history", `Removed ${overflow} oldest entries`);
+        debug.log("history", "Removed the oldest entries");
       }
     }
 
@@ -535,7 +518,10 @@ export class History<T extends StoreState> implements IHistory<T> {
       }
 
       // Create clean copy to avoid reference issues
-      const stateCopy = JSON.parse(JSON.stringify(targetEntry.state));
+      const stateCopy = restore(
+        targetEntry.state,
+        JSON.parse(JSON.stringify(targetEntry.state))
+      );
 
       // Keys added since then go. Values that are not data, such as functions,
       // are in no entry and stay.
@@ -746,21 +732,11 @@ export class History<T extends StoreState> implements IHistory<T> {
       return;
     }
 
-    if (this.idx >= 0) {
-      const currentEntry = this.ents[this.idx];
-      this.ents = [currentEntry];
-      this.idx = 0;
+    this.ents = [this.ents[this.idx]];
+    this.idx = 0;
 
-      if (process.env.NODE_ENV !== "production" && this.debugEnabled) {
-        debug.log("history", "Cleared all entries except current");
-      }
-    } else {
-      this.ents = [];
-      this.idx = -1;
-
-      if (process.env.NODE_ENV !== "production" && this.debugEnabled) {
-        debug.log("history", "Cleared all entries");
-      }
+    if (process.env.NODE_ENV !== "production" && this.debugEnabled) {
+      debug.log("history", "Cleared all entries except current");
     }
 
     this.notifyNav();
