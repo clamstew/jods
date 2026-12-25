@@ -1,0 +1,20 @@
+{
+  "round": "Round 1 of #486: jods 4.7.1 without and with the guide",
+  "what": "THE GUIDE",
+  "versions": [
+    "jods-without",
+    "jods-with"
+  ],
+  "jods": "4.7.1",
+  "tasks": [
+    "camp",
+    "repairs",
+    "bikes",
+    "concert"
+  ],
+  "packed": {
+    "sha256": "571e4dc35cb2f13f5ccce4a06a5e41e714926d84cb70d88d1f87044ab27f6ec2"
+  },
+  "runs": 10,
+  "hintRuns": 2
+}

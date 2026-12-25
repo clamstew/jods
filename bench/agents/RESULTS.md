@@ -380,6 +380,7 @@ Without the guide 20 failed tests in 4 apps, with it 4 in 4 apps.
 - Nobody looked at tokens or tests before the last of the 96 had ended
 - After a builder had ended, its `node_modules` was replaced by a link to the same packages, to save disk space. In 10 folders something was in there that was not from us (an empty folder of Vite), so they were left as they were
 - `summary.mjs` names six runs that looked at files with `../`. They were in `node_modules/jods` or `node_modules/typescript` of their own folder
+- **Found afterwards:** scoring left the compiled hidden tests in `/tmp/playwright-transform-cache-0`, where a later builder could have read them. All 273 transcripts that we have, from all rounds, with 4,955 tool calls, were checked: no builder has named that folder, a test or any other path outside of its own folder
 
 ### Every run of round 1
 
@@ -488,3 +489,282 @@ The larger model:
 | jods-with | bikes | 19/19 | 296,132 | 10,806 | 9 | - | 7 | 217 | 79 |
 | jods-with | concert | 17/17 | 204,154 | 10,372 | 8 | 4 | 6 | 206 | 74 |
 | jods-with | concert | 17/17 | 249,366 | 12,752 | 8 | 3 | 5 | 285 | 82 |
+
+## Round 2: jods 4.8.0 against everything new together, 2026-12-25
+
+Does the next jods need fewer tokens than 4.8.0 ([#486](https://github.com/clamstew/jods/issues/486))? 160 builders with the same small model as in round 1: jods 4.8.0 from npm (`jods-before`) and 4.9.0 with one page for agents and errors that are easier to read (`jods-after`), 4 new tasks, 20 runs each. The rules and the lines were written before the first run and are in [README.md](./README.md#round-2-jods-480-against-everything-new-together).
+
+**`summary.mjs --round 2` says: THE NEW VERSION DOES NOT HELP with new apps.**
+
+- All tokens: 1.9% fewer (90% range -6.5 to 9.9). At least 10% was asked for. The middle runs need 2.8% more (from 11.6% more to 9.2% fewer)
+- Tests: 2.2 points higher (-0.3 to 4.9). At least 3 was asked for
+- By the price that `claude` reports, a run costs 0.7% more (from 5.4% more to 3.7% less)
+
+How far to trust it:
+
+- **It is close to "not shown".** The line asks for a whole range below 10%, and it ends at 9.9. The ranges are drawn at random. Drawn again 200 times, the end was at 10 or more 3 times
+- In the simulation from before, this verdict comes in 63% of the rounds when the new version saves nothing, in 28% when it really saves 5%, and in 6% when it really saves 10%. So a small saving is still possible, a large one is not likely
+- **One check in "prices" was unfair, see below.** With the corrected test, the verdict is the same
+- **What it does not show:** other models, larger apps, changes to an app that is there already, and people. It says nothing about how good the changes are for a person who reads the page or an error. And nobody can say from it what a single one of the changes does
+
+Tests passed in %, with the lowest and highest run:
+
+| | expenses | pocket | prices | sketch | all |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `jods-before` | 100.0 (100 to 100) | 99.2 (94 to 100) | 82.8 (0 to 100) | 99.7 (94 to 100) | 95.4 |
+| `jods-after` | 100.0 (100 to 100) | 99.4 (94 to 100) | 91.3 (75 to 100) | 99.7 (94 to 100) | 97.6 |
+
+Average of a run:
+
+| | Output tokens | All tokens | Rounds | Files opened | Missed repaints | Lines | Tokens of code | JS, gzip | Type errors | Console errors |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `jods-before` | 36,299 | 492,538 | 13.3 | 7.1 | 0.42 | 285 | 3,149 | 9,083 B | 0.00 | 0.00 |
+| `jods-after` | 36,565 | 483,127 | 12.2 | 5.5 | 0.28 | 275 | 3,185 | 8,608 B | 0.00 | 0.00 |
+
+Tokens saved in each task, in %. The verdict is about all of them together:
+
+| Task | All tokens, before / after | Saved | Middle run | Tests, points | All other tasks without it |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| expenses | 564,485 / 560,414 | 1 (-18 to 17) | -15 (-30 to 11) | 0.0 | 2 (-7 to 11) |
+| pocket | 493,699 / 505,373 | -2 (-18 to 11) | -7 (-19 to 12) | 0.3 | 3 (-7 to 13) |
+| prices | 439,343 / 416,183 | 5 (-14 to 20) | 15 (-19 to 31) | 8.4 | 1 (-9 to 10) |
+| sketch | 472,623 / 450,538 | 5 (-13 to 19) | -2 (-20 to 18) | 0.0 | 1 (-9 to 10) |
+
+**Without "pocket",** which slightly favours the new page by the review from before: 3.3% fewer tokens (-7 to 13), tests 2.8 points higher (-0.4 to 6.5). The task that should have helped the new page did not: it is the only one where the new version needs more tokens on average.
+
+**Too easy or too hard:**
+
+- **"expenses" was too easy for its tests:** every builder passed all. It still counts, as the plan says
+- "pocket" and "sketch" are nearly as easy: 35 and 38 of 40 passed all. So only "prices" could show a difference in the tests
+- No task was too hard. In "prices" 16 of 40 passed all, 20 of 40 with the corrected test
+
+### One check in "prices" was unfair
+
+Seven checks counted rows by their whole text, also by text that the app hides. Some apps keep `was $3.20` in every row and show it only when the price is changed. The owner sees a page that is right, but three tests failed. 11 of 40 apps lose tests by that, 5 with the old and 6 with the new version.
+
+After the verdict, the test was corrected and all 40 apps of "prices" were scored again, as the [README](./README.md) asks for. The reference apps pass, and all 6 planted mistakes are still noticed. `tests/prices.spec.js` is the corrected one now. The one from before is in fcdbaf03d.
+
+| | Before | Corrected |
+| --- | ---: | ---: |
+| "prices", `jods-before` / `jods-after` | 82.8 / 91.3% | 86.9 / 96.3% |
+| All tasks, `jods-before` / `jods-after` | 95.4 / 97.6% | 96.4 / 98.8% |
+| Points higher | 2.2 (-0.3 to 4.9) | 2.4 (0.2 to 5.0) |
+| Points higher without "pocket" | 2.8 (-0.4 to 6.5) | 3.1 (0.2 to 6.6) |
+
+**The verdict is the same:** 2.4 is below 3. No app fails a test that it passed before.
+
+The last row is above 3, and with it alone the second line would say "helps". It has no vote, and it was counted afterwards. **It also depends on one app:** `vaNmJx`, with 4.8.0, fails all 16 tests because its list has no name, which the task asks for. A mistake like that has little to do with jods. Without that app, the difference in all four tasks is 1.1 points, and 1.3 with the corrected test.
+
+### Failed tests
+
+With 4.8.0 59 tests failed in 14 apps, with the new version 31 in 17 apps. With the corrected test it is 46 in 12 apps and 15 in 15 apps. These are left:
+
+| Task | What fails | Before | After |
+| --- | --- | ---: | ---: |
+| prices | The last part cannot be reached. In one of these apps, the list also does not start at the top after another search | 5 apps | 5 apps |
+| prices | "Only changed" with a search: after "Reset" the part is still there, or the number is wrong | 3 apps | 6 apps |
+| prices | The list has no name (`vaNmJx`), all 16 tests | 1 app | - |
+| prices | Two apps with several mistakes: a new price is not taken over, or `was 2.00` without the `$` | 2 apps | - |
+| prices | The list does not stay where it is when a price changes | 3 apps | 1 app |
+| pocket | "Save" with an empty form does not say what is missing | 3 apps | 2 apps |
+| sketch | A click with the pen leaves no dot | 1 app | 1 app |
+
+Some apps are in more than one row.
+
+**Why the last part cannot be reached:** all ten apps draw only the rows near the screen and put padding on the list for the others. The padding counts into the height of the list, so the list itself is about 190,000 to 270,000 pixels high instead of a part of the window, and scrolling gets stuck. All ten were scrolled again with pauses, as a person does, and none reached the end. So that test is fair. The mistake is in the layout, not in jods, and both versions have it equally often.
+
+### What builders looked up
+
+Counted by words in their commands, so the numbers are not exact.
+
+| Of 80 builders each | Before | After |
+| --- | ---: | ---: |
+| Opened the page for agents (`AGENTS.d.ts`, now `USAGE.md`) | 79 | 78 |
+| Then a second page (`USAGE.md`) | 52 | - |
+| Looked into the compiled JavaScript | 20 | **36** |
+| Use `jods/element` | 17 | 3 |
+| Use `jods/batch` | 18 | 4 |
+| Use `jods/html` | 33 | 37 |
+
+They open fewer files (5.5 instead of 7.1) and need about one round less. That does not make the average run clearly cheaper.
+
+**More of them look into the compiled JavaScript.** By their own descriptions, they want to know how `jods/html` treats `key`, `style` and other attributes, when `subscribe()` calls, how `onUpdate()` and deleting in a store work, and what the history drops. The page could answer that.
+
+### How it was done
+
+- No builder failed, none was repeated, none reached the 40 minutes. They ran from 13:54 to 16:17 UTC, three at a time, on a machine that did nothing else (4 cores, 16 GB, Node 22.24)
+- **Scoring stopped once, after 41 of 160 apps, at 16:35 UTC.** One app fails many tests, which print the text of 4,800 parts. That was 1.1 MB, more than Node allows by default, so our script ended its tests. One line in `check.mjs` was changed at 16:40, and scoring went on until 17:37. No test, no task and none of the 41 scores changed. Leaving such apps out would have made the numbers look better
+- **41 rows of the results were seen before the last app was scored,** because `lookups.mjs` printed them also when scoring was not complete. It does not anymore. It was at 16:36, so before the line above was changed. All builders had ended by then, and the line changes only how much the tests may print
+- `run-round.mjs` wrote "no result" for all 160 builders. That is wrong: each has a complete result with success. The script looks for a line that starts in a certain way, and the current `claude` writes its fields in another order. That is fixed too. Tokens and tests do not use it
+- `summary.mjs` names six runs with `../`. All were in `node_modules/jods` of their own folder
+- 27 builders left an empty lock folder of Vite in `node_modules/jods`, so those folders were kept as they were
+- Every `package.json` says jods 4.8.0, also for `jods-after`. Those 80 builders had 4.9.0, file for file the packed one
+- There was no round with a larger model
+- The apps are on the branch `claude/lab-round-2-apps`, to score them again. The logs name the model, so they are not in the repository
+
+### Every run of round 2
+
+"Run" is the name of its folder there. "Guide" is the round in which the page for agents was opened. "Files opened" are those of the jods package. The number in brackets is the one with the corrected test, if it is another one.
+
+| Version | Task | Run | Tests passed | All tokens | Output tokens | Rounds | Guide | Files opened | Lines | Seconds |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| jods-before | expenses | MHxOP1 | 16/16 | 341,105 | 37,414 | 10 | 4 | 7 | 312 | 161 |
+| jods-before | expenses | Oobos9 | 16/16 | 346,379 | 44,977 | 11 | 4 | 7 | 459 | 183 |
+| jods-before | expenses | xChew5 | 16/16 | 358,978 | 48,367 | 10 | 4 | 6 | 264 | 200 |
+| jods-before | expenses | GXNt6v | 16/16 | 370,729 | 38,995 | 10 | 5 | 5 | 408 | 166 |
+| jods-before | expenses | ahjYZT | 16/16 | 380,357 | 42,538 | 10 | 6 | 5 | 268 | 179 |
+| jods-before | expenses | 5b6MM8 | 16/16 | 399,780 | 41,467 | 11 | 3 | 7 | 277 | 175 |
+| jods-before | expenses | QaR8dc | 16/16 | 465,433 | 50,202 | 11 | 3 | 6 | 328 | 207 |
+| jods-before | expenses | 1iDNnx | 16/16 | 480,656 | 42,024 | 12 | 4 | 5 | 286 | 178 |
+| jods-before | expenses | lgiPHD | 16/16 | 483,962 | 46,337 | 12 | 4 | 6 | 429 | 189 |
+| jods-before | expenses | wDFbIu | 16/16 | 484,259 | 46,987 | 11 | 4 | 5 | 306 | 194 |
+| jods-before | expenses | dBvrlf | 16/16 | 537,342 | 47,441 | 12 | 4 | 5 | 326 | 199 |
+| jods-before | expenses | 4xjnVv | 16/16 | 566,071 | 54,830 | 12 | 4 | 6 | 365 | 229 |
+| jods-before | expenses | Aj0bet | 16/16 | 567,634 | 42,607 | 14 | 4 | 8 | 324 | 181 |
+| jods-before | expenses | uDsro8 | 16/16 | 591,919 | 40,407 | 13 | 4 | 7 | 393 | 170 |
+| jods-before | expenses | TajOY9 | 16/16 | 620,841 | 50,927 | 12 | 4 | 6 | 476 | 215 |
+| jods-before | expenses | u5AHMc | 16/16 | 642,758 | 49,686 | 15 | 4 | 7 | 358 | 215 |
+| jods-before | expenses | 2rq5Cr | 16/16 | 875,955 | 63,715 | 16 | 4 | 6 | 372 | 273 |
+| jods-before | expenses | ndlOrb | 16/16 | 891,411 | 49,507 | 19 | 4 | 7 | 382 | 208 |
+| jods-before | expenses | dG62Jx | 16/16 | 927,289 | 52,090 | 20 | 4 | 9 | 345 | 231 |
+| jods-before | expenses | 6ofje1 | 16/16 | 956,838 | 56,445 | 16 | 4 | 6 | 480 | 230 |
+| jods-before | pocket | CZTRll | 18/18 | 226,993 | 31,465 | 8 | 3 | 3 | 296 | 135 |
+| jods-before | pocket | mT3pTI | 18/18 | 305,120 | 30,304 | 10 | 3 | 5 | 371 | 135 |
+| jods-before | pocket | scV6K5 | 18/18 | 351,014 | 25,243 | 11 | 3 | 7 | 297 | 109 |
+| jods-before | pocket | jCd3nM | 18/18 | 381,800 | 30,317 | 12 | 3 | 5 | 354 | 131 |
+| jods-before | pocket | VOvKRJ | 18/18 | 397,602 | 39,886 | 14 | 3 | 5 | 398 | 164 |
+| jods-before | pocket | 7P05LS | 18/18 | 424,501 | 30,156 | 12 | - | 7 | 395 | 134 |
+| jods-before | pocket | Esgcq1 | 17/18 | 424,638 | 32,029 | 13 | 4 | 12 | 301 | 137 |
+| jods-before | pocket | Xk1WtE | 18/18 | 458,733 | 35,055 | 13 | 3 | 7 | 322 | 152 |
+| jods-before | pocket | rMr43p | 18/18 | 467,615 | 36,701 | 13 | 3 | 6 | 416 | 156 |
+| jods-before | pocket | QbxYfE | 18/18 | 468,063 | 40,680 | 12 | 3 | 6 | 300 | 173 |
+| jods-before | pocket | oqrOUO | 17/18 | 477,819 | 34,890 | 13 | 3 | 13 | 276 | 149 |
+| jods-before | pocket | JnyvJQ | 18/18 | 491,053 | 39,568 | 13 | 3 | 5 | 390 | 163 |
+| jods-before | pocket | qs0syn | 18/18 | 524,407 | 37,528 | 14 | 3 | 8 | 321 | 168 |
+| jods-before | pocket | VWog04 | 18/18 | 558,697 | 33,312 | 14 | 3 | 6 | 364 | 152 |
+| jods-before | pocket | DSknwd | 18/18 | 571,827 | 42,307 | 14 | 4 | 10 | 404 | 177 |
+| jods-before | pocket | JxPC2i | 17/18 | 576,771 | 42,326 | 18 | 5 | 9 | 281 | 182 |
+| jods-before | pocket | uFEijJ | 18/18 | 606,522 | 43,393 | 15 | 4 | 14 | 339 | 182 |
+| jods-before | pocket | 6Uvpiu | 18/18 | 691,769 | 38,077 | 21 | 3 | 9 | 316 | 163 |
+| jods-before | pocket | hXsoqt | 18/18 | 720,684 | 53,782 | 15 | 5 | 12 | 457 | 225 |
+| jods-before | pocket | PI5qnE | 18/18 | 748,361 | 42,734 | 17 | 4 | 9 | 313 | 183 |
+| jods-before | prices | 3h7t1M | 16/16 | 139,019 | 21,392 | 6 | 3 | 3 | 143 | 96 |
+| jods-before | prices | 5mS0ER | 11/16 (14) | 206,696 | 30,744 | 7 | 3 | 2 | 225 | 132 |
+| jods-before | prices | eUAyoD | 16/16 | 246,733 | 27,298 | 9 | 3 | 4 | 211 | 124 |
+| jods-before | prices | kPN4hd | 13/16 (16) | 256,839 | 26,076 | 9 | 3 | 5 | 180 | 110 |
+| jods-before | prices | QZNYMp | 16/16 | 290,608 | 24,925 | 11 | 3 | 7 | 142 | 111 |
+| jods-before | prices | pzkgOy | 16/16 | 297,568 | 23,469 | 11 | 4 | 4 | 143 | 103 |
+| jods-before | prices | V9GEHI | 7/16 (8) | 324,790 | 22,567 | 12 | 3 | 7 | 191 | 101 |
+| jods-before | prices | xZXAhO | 6/16 | 372,979 | 28,080 | 12 | 5 | 9 | 168 | 126 |
+| jods-before | prices | vaNmJx | 0/16 | 435,534 | 26,360 | 14 | 3 | 6 | 164 | 117 |
+| jods-before | prices | HyDBah | 16/16 | 439,177 | 30,863 | 14 | 3 | 10 | 181 | 137 |
+| jods-before | prices | EPDrrs | 10/16 (13) | 463,996 | 36,095 | 14 | 3 | 7 | 231 | 157 |
+| jods-before | prices | gDYgXI | 13/16 (16) | 496,095 | 26,392 | 13 | 5 | 10 | 157 | 114 |
+| jods-before | prices | kyj3kk | 16/16 | 517,812 | 29,662 | 15 | 3 | 6 | 156 | 133 |
+| jods-before | prices | izuPrv | 16/16 | 530,727 | 35,546 | 14 | 3 | 11 | 218 | 157 |
+| jods-before | prices | mIAyfl | 16/16 | 597,582 | 30,405 | 17 | 3 | 9 | 140 | 138 |
+| jods-before | prices | zCiUfF | 15/16 | 604,275 | 36,404 | 17 | 3 | 7 | 233 | 173 |
+| jods-before | prices | KGD5RO | 16/16 | 612,172 | 34,389 | 17 | 4 | 7 | 172 | 153 |
+| jods-before | prices | i0JJKi | 15/16 | 617,226 | 39,745 | 14 | 3 | 8 | 152 | 181 |
+| jods-before | prices | mXPujC | 16/16 | 628,274 | 35,542 | 17 | 3 | 9 | 266 | 157 |
+| jods-before | prices | XZfsSP | 15/16 | 708,767 | 44,474 | 15 | 3 | 9 | 165 | 204 |
+| jods-before | sketch | elKjSZ | 16/16 | 268,898 | 25,397 | 10 | 3 | 8 | 323 | 108 |
+| jods-before | sketch | gNjX9p | 16/16 | 319,909 | 27,906 | 11 | 3 | 4 | 249 | 119 |
+| jods-before | sketch | Ykpa39 | 15/16 | 337,348 | 27,928 | 12 | 3 | 7 | 245 | 125 |
+| jods-before | sketch | hyxx2E | 16/16 | 363,462 | 35,368 | 11 | 4 | 11 | 297 | 152 |
+| jods-before | sketch | E4c5fP | 16/16 | 372,271 | 26,606 | 12 | 3 | 4 | 211 | 118 |
+| jods-before | sketch | jiEIgo | 16/16 | 374,315 | 34,158 | 12 | 3 | 10 | 243 | 143 |
+| jods-before | sketch | BJKYjA | 16/16 | 390,033 | 24,285 | 13 | 3 | 5 | 229 | 110 |
+| jods-before | sketch | Nq1YsG | 16/16 | 390,575 | 27,565 | 13 | 3 | 7 | 273 | 118 |
+| jods-before | sketch | W1jPHT | 16/16 | 397,652 | 23,440 | 13 | 4 | 9 | 244 | 102 |
+| jods-before | sketch | cHL8An | 16/16 | 411,155 | 29,507 | 13 | 3 | 6 | 236 | 128 |
+| jods-before | sketch | Henjhk | 16/16 | 422,229 | 30,101 | 13 | 3 | 6 | 261 | 129 |
+| jods-before | sketch | cn24mU | 16/16 | 435,312 | 30,791 | 13 | 3 | 5 | 290 | 131 |
+| jods-before | sketch | qYMhzv | 16/16 | 480,249 | 31,408 | 14 | 3 | 9 | 249 | 135 |
+| jods-before | sketch | 99GDo3 | 16/16 | 486,994 | 29,095 | 15 | 3 | 10 | 230 | 129 |
+| jods-before | sketch | hVnGDA | 16/16 | 543,306 | 31,501 | 17 | 4 | 9 | 230 | 136 |
+| jods-before | sketch | zUQbCc | 16/16 | 584,152 | 32,030 | 17 | 5 | 6 | 233 | 137 |
+| jods-before | sketch | 4XtQtf | 16/16 | 611,718 | 29,738 | 16 | 4 | 6 | 269 | 129 |
+| jods-before | sketch | lJvQIP | 16/16 | 698,756 | 35,618 | 17 | 3 | 8 | 239 | 154 |
+| jods-before | sketch | IobmYy | 16/16 | 750,719 | 39,249 | 20 | 4 | 12 | 279 | 169 |
+| jods-before | sketch | p91ohk | 16/16 | 813,398 | 35,047 | 19 | 3 | 5 | 277 | 152 |
+| jods-after | expenses | IyIb2p | 16/16 | 203,712 | 33,300 | 7 | 3 | 5 | 288 | 146 |
+| jods-after | expenses | rjtGop | 16/16 | 238,310 | 32,945 | 8 | 4 | 5 | 367 | 140 |
+| jods-after | expenses | Gbjvss | 16/16 | 308,382 | 36,690 | 9 | - | 3 | 326 | 155 |
+| jods-after | expenses | EEC1aC | 16/16 | 398,891 | 34,511 | 11 | 5 | 4 | 315 | 147 |
+| jods-after | expenses | UGphwX | 16/16 | 459,551 | 32,311 | 12 | 3 | 6 | 314 | 143 |
+| jods-after | expenses | ToGSAk | 16/16 | 477,153 | 52,557 | 11 | - | 5 | 328 | 215 |
+| jods-after | expenses | J4ppo3 | 16/16 | 480,283 | 41,872 | 11 | 3 | 5 | 376 | 170 |
+| jods-after | expenses | IQHDEw | 16/16 | 513,086 | 44,111 | 12 | 4 | 5 | 343 | 182 |
+| jods-after | expenses | 8efRzv | 16/16 | 517,993 | 52,377 | 11 | 5 | 3 | 412 | 216 |
+| jods-after | expenses | sBDYn7 | 16/16 | 564,443 | 49,135 | 12 | 4 | 4 | 506 | 199 |
+| jods-after | expenses | MTu383 | 16/16 | 608,892 | 38,801 | 13 | 4 | 6 | 372 | 162 |
+| jods-after | expenses | 07wEvo | 16/16 | 609,948 | 63,613 | 11 | 4 | 3 | 471 | 262 |
+| jods-after | expenses | F3UeUk | 16/16 | 611,665 | 39,680 | 14 | 4 | 8 | 317 | 175 |
+| jods-after | expenses | rLU25c | 16/16 | 627,306 | 40,749 | 14 | 4 | 6 | 342 | 180 |
+| jods-after | expenses | ZI8tIW | 16/16 | 628,304 | 53,270 | 13 | 4 | 5 | 276 | 223 |
+| jods-after | expenses | 4JA1pU | 16/16 | 679,783 | 47,018 | 16 | 4 | 7 | 279 | 198 |
+| jods-after | expenses | Unu4Wi | 16/16 | 707,744 | 44,314 | 14 | 3 | 6 | 264 | 190 |
+| jods-after | expenses | CUFikF | 16/16 | 808,832 | 46,294 | 17 | 4 | 5 | 305 | 198 |
+| jods-after | expenses | oF89ZE | 16/16 | 854,803 | 54,039 | 16 | 4 | 9 | 339 | 235 |
+| jods-after | expenses | 5eqcTV | 16/16 | 909,206 | 60,067 | 15 | 4 | 5 | 394 | 245 |
+| jods-after | pocket | P5W0PF | 18/18 | 273,424 | 33,887 | 8 | 3 | 9 | 330 | 142 |
+| jods-after | pocket | GG6rEs | 18/18 | 329,439 | 38,594 | 10 | 6 | 4 | 329 | 160 |
+| jods-after | pocket | os4guo | 18/18 | 364,432 | 32,341 | 11 | 5 | 5 | 271 | 139 |
+| jods-after | pocket | ZttiEd | 18/18 | 369,639 | 33,062 | 11 | 3 | 6 | 319 | 140 |
+| jods-after | pocket | EuZfkD | 17/18 | 409,263 | 31,139 | 12 | 4 | 6 | 287 | 135 |
+| jods-after | pocket | mW8rTf | 18/18 | 414,781 | 29,787 | 12 | 5 | 7 | 308 | 125 |
+| jods-after | pocket | ByP0cX | 18/18 | 419,150 | 40,795 | 11 | 5 | 8 | 314 | 174 |
+| jods-after | pocket | 7ktWLk | 18/18 | 476,473 | 45,149 | 11 | 5 | 10 | 268 | 190 |
+| jods-after | pocket | yvdEw8 | 18/18 | 486,098 | 44,758 | 11 | 4 | 8 | 336 | 186 |
+| jods-after | pocket | IrZhNq | 18/18 | 506,548 | 32,900 | 13 | 3 | 9 | 247 | 146 |
+| jods-after | pocket | eAyand | 18/18 | 507,213 | 45,152 | 12 | 3 | 8 | 335 | 190 |
+| jods-after | pocket | egqsrv | 18/18 | 530,218 | 37,448 | 13 | 5 | 5 | 401 | 153 |
+| jods-after | pocket | vxbeKK | 18/18 | 541,776 | 36,467 | 14 | 4 | 8 | 308 | 159 |
+| jods-after | pocket | FrlGwW | 18/18 | 545,734 | 36,655 | 13 | 3 | 5 | 295 | 157 |
+| jods-after | pocket | dp55vG | 18/18 | 547,139 | 41,013 | 13 | 3 | 8 | 288 | 181 |
+| jods-after | pocket | r4qjeu | 18/18 | 553,415 | 43,988 | 12 | 3 | 7 | 267 | 184 |
+| jods-after | pocket | qK5Ecj | 17/18 | 643,232 | 38,046 | 15 | 4 | 8 | 256 | 161 |
+| jods-after | pocket | FVMAir | 18/18 | 661,087 | 51,862 | 13 | 3 | 8 | 310 | 218 |
+| jods-after | pocket | wmV3kq | 18/18 | 759,336 | 42,593 | 16 | 3 | 7 | 263 | 186 |
+| jods-after | pocket | OT91xh | 18/18 | 769,062 | 45,856 | 16 | 5 | 8 | 347 | 210 |
+| jods-after | prices | 1PEYmF | 15/16 (16) | 257,765 | 21,820 | 9 | 3 | 4 | 176 | 97 |
+| jods-after | prices | i5J9o5 | 15/16 | 259,301 | 25,734 | 9 | 3 | 4 | 228 | 118 |
+| jods-after | prices | 9LFtR0 | 13/16 (16) | 284,504 | 23,537 | 10 | 3 | 3 | 183 | 103 |
+| jods-after | prices | BL1sZT | 16/16 | 304,790 | 24,429 | 10 | 3 | 7 | 173 | 108 |
+| jods-after | prices | yMYaSO | 12/16 (15) | 314,248 | 26,594 | 10 | 3 | 4 | 168 | 119 |
+| jods-after | prices | QopFMY | 15/16 | 316,931 | 34,295 | 9 | 3 | 3 | 201 | 152 |
+| jods-after | prices | qfWAeE | 15/16 | 345,489 | 24,804 | 11 | 4 | 3 | 226 | 108 |
+| jods-after | prices | 0MvVSO | 15/16 | 363,066 | 38,747 | 10 | 3 | 5 | 155 | 173 |
+| jods-after | prices | atvXPC | 15/16 | 365,618 | 25,995 | 11 | 4 | 4 | 249 | 116 |
+| jods-after | prices | Er3jTu | 12/16 (15) | 365,958 | 30,734 | 10 | 4 | 4 | 166 | 133 |
+| jods-after | prices | WcGOTO | 12/16 (15) | 404,269 | 47,155 | 10 | 3 | 5 | 220 | 204 |
+| jods-after | prices | ez62Io | 16/16 | 422,623 | 29,150 | 13 | 3 | 7 | 188 | 131 |
+| jods-after | prices | 3chVTd | 15/16 | 428,232 | 32,660 | 11 | 3 | 3 | 230 | 140 |
+| jods-after | prices | tTRQnV | 15/16 | 429,993 | 34,314 | 12 | 3 | 4 | 194 | 152 |
+| jods-after | prices | bvJ5Qp | 15/16 | 434,295 | 32,244 | 12 | 3 | 5 | 213 | 154 |
+| jods-after | prices | cAWE2d | 12/16 (15) | 475,278 | 33,939 | 12 | 4 | 6 | 221 | 153 |
+| jods-after | prices | 943HNH | 16/16 | 579,058 | 45,301 | 13 | 3 | 7 | 166 | 200 |
+| jods-after | prices | 6F7waO | 16/16 | 630,392 | 35,013 | 15 | 3 | 5 | 218 | 157 |
+| jods-after | prices | 3mRNGy | 16/16 | 632,637 | 28,874 | 16 | 4 | 6 | 186 | 128 |
+| jods-after | prices | oszV0a | 16/16 | 709,203 | 47,552 | 14 | 3 | 6 | 185 | 210 |
+| jods-after | sketch | kfn2id | 16/16 | 214,131 | 25,428 | 8 | 3 | 3 | 226 | 112 |
+| jods-after | sketch | yGdBI8 | 16/16 | 241,912 | 26,432 | 8 | 3 | 3 | 240 | 111 |
+| jods-after | sketch | SuXNXu | 16/16 | 319,287 | 23,389 | 11 | 4 | 4 | 261 | 101 |
+| jods-after | sketch | paF1ml | 16/16 | 329,055 | 29,348 | 11 | 6 | 5 | 244 | 132 |
+| jods-after | sketch | Tb5umA | 15/16 | 329,115 | 29,906 | 10 | 3 | 5 | 256 | 131 |
+| jods-after | sketch | UKB31x | 16/16 | 333,221 | 29,720 | 10 | 3 | 4 | 265 | 126 |
+| jods-after | sketch | QB9W9w | 16/16 | 382,815 | 30,403 | 11 | 3 | 8 | 255 | 131 |
+| jods-after | sketch | neUsau | 16/16 | 388,817 | 33,758 | 11 | 3 | 3 | 274 | 140 |
+| jods-after | sketch | rYvOQ8 | 16/16 | 400,491 | 28,118 | 12 | 3 | 5 | 245 | 122 |
+| jods-after | sketch | VoQjNp | 16/16 | 421,226 | 31,945 | 12 | 4 | 6 | 214 | 136 |
+| jods-after | sketch | Km1ykr | 16/16 | 430,347 | 29,548 | 12 | 5 | 4 | 219 | 123 |
+| jods-after | sketch | qUOGXz | 16/16 | 454,592 | 28,109 | 12 | 3 | 5 | 266 | 122 |
+| jods-after | sketch | L52Bdc | 16/16 | 458,579 | 30,694 | 14 | 3 | 5 | 264 | 135 |
+| jods-after | sketch | vwgqHd | 16/16 | 492,640 | 37,028 | 13 | 4 | 4 | 226 | 158 |
+| jods-after | sketch | le2R98 | 16/16 | 528,448 | 26,301 | 15 | 3 | 6 | 280 | 120 |
+| jods-after | sketch | yWfeMC | 16/16 | 536,376 | 36,397 | 14 | 4 | 4 | 243 | 156 |
+| jods-after | sketch | 23PkTz | 16/16 | 569,542 | 28,958 | 15 | 5 | 7 | 281 | 127 |
+| jods-after | sketch | 2dng52 | 16/16 | 615,909 | 28,510 | 17 | 3 | 6 | 271 | 125 |
+| jods-after | sketch | ZgRGZV | 16/16 | 685,107 | 35,597 | 17 | 3 | 6 | 259 | 151 |
+| jods-after | sketch | cVRDSI | 16/16 | 879,155 | 33,547 | 20 | 4 | 6 | 261 | 159 |

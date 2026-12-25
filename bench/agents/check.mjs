@@ -1,12 +1,11 @@
 // Builds one app, runs the hidden tests on it and measures it. Used by score.mjs and prove.mjs.
 import { execFileSync, spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { delimiter, dirname, extname, join, relative } from "node:path";
 import { gzipSync } from "node:zlib";
 import {
-  cache, checkCommand, here, newTasks, ownBuild, readJson, tasks, writeTaskFiles, writeTemplate,
+  cache, checkCommand, here, hiddenFolder, newTasks, ownBuild, readJson, tasks, writeTaskFiles, writeTemplate,
 } from "./lib.mjs";
 
 // Playwright is not a dependency of this repository. A global one is found too.
@@ -20,7 +19,8 @@ function findPlaywright() {
 function run(command, args, options) {
   const wait = process.env.AGENT_BENCH_RUN;
   const all = wait ? [wait, command, ...args] : [command, ...args];
-  return spawnSync(all[0], all.slice(1), { encoding: "utf8", ...options });
+  // Failed tests print the text of the page. With the normal limit of 1 MB, node stops the tests of a long page.
+  return spawnSync(all[0], all.slice(1), { encoding: "utf8", maxBuffer: Infinity, ...options });
 }
 
 const filesIn = (folder) =>
@@ -37,7 +37,7 @@ const linesOf = (text) => text.split("\n").map((line) => line.trim()).filter(Boo
 
 /** Code that the builder has put next to src/, for example into lib/. Files of the template count only for what was added. */
 function codeOutsideSrc(folder, version) {
-  const given = mkdtempSync(join(tmpdir(), "given-"));
+  const given = hiddenFolder("given-");
   const all = [...tasks, ...newTasks];
   try {
     for (const task of all) {
@@ -109,7 +109,7 @@ function readTests(report) {
  * @param specs  names of test files, such as ["packing", "packing-followup"]
  */
 export function check(folder, version, specs) {
-  const out = mkdtempSync(join(tmpdir(), "check-"));
+  const out = hiddenFolder("check-");
   const own = ownBuild(version); // Angular
   const dist = own ? join(folder, own.dist) : join(out, "dist");
   const bin = (name) => join(folder, "node_modules/.bin", name);
@@ -153,6 +153,7 @@ export function check(folder, version, specs) {
         env: {
           ...process.env,
           NODE_PATH: dirname(playwright),
+          PWTEST_CACHE_DIR: join(out, "compiled"), // or the tests stay in /tmp, where a builder could read them
           APP_DIST: dist,
           APP_SPECS: specs.join(","),
           APP_REPORT: report,

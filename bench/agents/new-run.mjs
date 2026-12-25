@@ -1,11 +1,10 @@
 // Makes the folder for one builder and prints its prompt.
 //   node bench/agents/new-run.mjs jods packing
 //   node bench/agents/new-run.mjs --followup <id of a scored run>
-import { cpSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { cpSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import {
-  allVersions, cache, changeLedger, here, newTasks, pageVersions, pick, readLedger, roundVersions, tasks, work, writeTaskFiles, writeTemplate,
+  allVersions, cache, changeLedger, here, newFolder, newTasks, pageVersions, pick, readLedger, roundVersions, tasks, work, writeTaskFiles, writeTemplate,
 } from "./lib.mjs";
 
 const [first, second] = process.argv.slice(2);
@@ -23,7 +22,7 @@ if (!existsSync(join(cache, version, "node_modules"))) {
 }
 
 // The name of the folder says nothing about versions, tasks or tests.
-const folder = mkdtempSync(join(tmpdir(), "app-"));
+const folder = newFolder();
 const id = basename(folder).slice(4);
 const copy = (from, to = folder) => cpSync(from, to, { recursive: true, verbatimSymlinks: true });
 const taskFolder = join(here, "tasks", task);

@@ -3,23 +3,40 @@
 //   node bench/agents/summary.mjs --first   the small first round: 3 runs, no changes
 //   node bench/agents/summary.mjs --short   jods against jods with the short form: 5 runs, no changes
 //   node bench/agents/summary.mjs --page    jods 4.7.0 without and with AGENTS.d.ts: 6 runs, no changes
-//   node bench/agents/summary.mjs --round   the guide with four new tasks: 10 runs, no changes
-//   node bench/agents/summary.mjs --round --hint   the same with another model: 2 runs, no verdict
+//   node bench/agents/summary.mjs --round 2        a round of #486, with the lines of rounds/2.json
+//   node bench/agents/summary.mjs --round 2 --hint   the same with another model: 2 runs, no verdict
 //   ... --corrected                         with the tests as corrected on 2026-12-25, from rescored.json
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 import {
-  allVersions, here, newTasks, pageVersions, readJson, readLedger, roundVersions, tasks as firstTasks, versions,
+  allVersions, here, pageVersions, readJson, readLedger, readRound, roundFile, tasks as firstTasks, versions,
 } from "./lib.mjs";
 
 const first = process.argv.includes("--first");
 const short = process.argv.includes("--short");
 const page = process.argv.includes("--page");
-const round = process.argv.includes("--round");
+const round = process.argv.includes("--round") && readRound(Number(process.argv[process.argv.indexOf("--round") + 1]) || 1);
 const hint = process.argv.includes("--hint");
-const tasks = round ? newTasks : firstTasks;
+const tasks = round ? round.tasks : firstTasks;
 const onlyTasks = first || short || page || round;
-const RUNS = hint ? 2 : first ? 3 : page ? 6 : round ? 10 : 5; // for each version, task and kind
-const scored = readLedger().filter((run) => run.result);
+let RUNS = round ? (hint ? round.hintRuns : round.runs) : first ? 3 : page ? 6 : 5; // for each version, task and kind
+let scored = readLedger().filter((run) => run.result);
+if (round?.main) {
+  // Nobody sees results half way. In a round that was cut off, the complete pairs count.
+  const { runs, cutOff } = existsSync(roundFile) ? readJson(roundFile) : { runs: [] };
+  const wanted = runs.filter((run) => !run.failed);
+  const done = wanted.filter((run) => run.scored);
+  if (!done.length || (!cutOff && done.length < wanted.length)) {
+    console.log(`${done.length} of ${wanted.length} runs are scored. Results are shown when all are.`);
+    process.exit(1);
+  }
+  const paired = done.filter((run) => done.some((other) => other.line === run.line && other.task === run.task && other.version !== run.version));
+  scored = scored.filter(({ id }) => paired.some((run) => run.id === id));
+  if (cutOff) {
+    if (!hint) RUNS = round.pairsAtLeast;
+    console.log(`CUT OFF at ${cutOff.at}: ${cutOff.reason}. ${paired.length / 2} of ${wanted.length / 2} pairs are complete and count.\n`);
+  }
+}
 if (process.argv.includes("--corrected")) {
   for (const { id, after, stillFailed, nowFailed } of readJson(join(here, "rescored.json"))) {
     const run = scored.find((run) => run.id === id);
@@ -34,16 +51,21 @@ const runsOf = (version, { task, kind }) =>
 
 const mean = (numbers) => numbers.reduce((sum, n) => sum + n, 0) / numbers.length;
 const percent = (run) => (100 * run.result.passed) / run.result.total;
+/** The middle run. One very expensive run does not move it. */
+const middle = (numbers) => {
+  const sorted = [...numbers].sort((x, y) => x - y);
+  return (sorted[Math.floor((sorted.length - 1) / 2)] + sorted[Math.ceil((sorted.length - 1) / 2)]) / 2;
+};
 /** Each task and kind counts the same, however many tests it has. */
-const average = (version, value, only = cells) =>
-  mean(only.map((cell) => mean(runsOf(version, cell).map(value))));
+const average = (version, value, only = cells, typical = mean) =>
+  mean(only.map((cell) => typical(runsOf(version, cell).map(value))));
 const of = (key) => (run) => run.result[key] ?? NaN;
 const show = (n, digits = 0) => (Number.isFinite(n) ? n.toFixed(digits) : "-");
 
 const counts = (version) => cells.map((cell) => runsOf(version, cell).length);
 const complete = (version) =>
   Math.min(...counts(version)) >= RUNS && Number.isFinite(average(version, of("outputTokens")) + average(version, of("tokens")));
-const shown = page ? pageVersions : round ? roundVersions : allVersions.filter((version) => versions.includes(version) || Math.max(...counts(version)));
+const shown = page ? pageVersions : round ? round.versions : allVersions.filter((version) => versions.includes(version) || Math.max(...counts(version)));
 
 const row = (values) => console.log(`| ${values.join(" | ")} |`);
 function table(titles, value) {
@@ -105,11 +127,11 @@ for (const { id, version, result } of scored) {
  * An average like `average()`, of runs that are drawn again at random. A change starts from the app
  * of its first run and inherits its mistakes, so the two are drawn together.
  */
-function drawnAgain(version, value) {
-  const sums = tasks.map((task) => {
+function drawnAgain(version, value, typical = mean, some = tasks) {
+  const sums = some.map((task) => {
     const starts = runsOf(version, { task, kind: "task" });
     const drawn = starts.map(() => starts[Math.floor(Math.random() * starts.length)]);
-    const parts = [mean(drawn.map(value))];
+    const parts = [typical(drawn.map(value))];
     if (!onlyTasks) {
       const changes = drawn.flatMap(({ id }) => runsOf(version, { task, kind: "followup" }).filter((run) => run.from === id));
       parts.push(changes.length ? mean(changes.map(value)) : NaN);
@@ -119,18 +141,18 @@ function drawnAgain(version, value) {
   return mean(sums.flat());
 }
 /** 90% of the results of `compare` when the runs are drawn again, 5,000 times. */
-function interval(a, b, value, compare) {
-  const all = Array.from({ length: 5000 }, () => compare(drawnAgain(a, value), drawnAgain(b, value)))
+function interval(a, b, value, compare, typical, some) {
+  const all = Array.from({ length: 5000 }, () => compare(drawnAgain(a, value, typical, some), drawnAgain(b, value, typical, some)))
     .filter(Number.isFinite)
     .sort((x, y) => x - y);
   return [all[Math.floor(all.length * 0.05)], all[Math.ceil(all.length * 0.95) - 1]];
 }
 const aheadRange = (a, b) => interval(a, b, percent, (x, y) => x - y);
-const savesRange = (a, b, key = "outputTokens") => interval(a, b, of(key), (x, y) => 1 - x / y);
+const savesRange = (a, b, key = "outputTokens", typical, some) => interval(a, b, of(key), (x, y) => 1 - x / y, typical, some);
 /** By how many points a is better than b. */
 const ahead = (a, b, only) => average(a, percent, only) - average(b, percent, only);
 /** 0.25 means: a uses 25% fewer than b. */
-const saves = (a, b, key) => 1 - average(a, of(key)) / average(b, of(key));
+const saves = (a, b, key, typical, only = cells) => 1 - average(a, of(key), only, typical) / average(b, of(key), only, typical);
 
 function compare(a, b) {
   const [low, high] = aheadRange(a, b);
@@ -143,22 +165,46 @@ function compare(a, b) {
 
 console.log("\nCompared\n");
 if (round) {
-  const [without, guide] = roundVersions;
-  if (!roundVersions.every(complete)) {
-    console.log(`No verdict yet. It needs ${RUNS} scored runs with tokens for each task, for ${roundVersions.join(" and ")}.`);
+  const [before, after] = round.versions;
+  if (!round.versions.every(complete)) {
+    console.log(`No verdict. It needs ${RUNS} scored runs with tokens for each task, for ${round.versions.join(" and ")}.`);
   } else {
-    compare(guide, without);
-    const saved = saves(guide, without, "tokens");
-    const [low, high] = savesRange(guide, without, "tokens");
-    const tests = ahead(guide, without);
-    const [worst, best] = aheadRange(guide, without);
-    console.log(`- all tokens: ${show(100 * saved, 1)}% fewer (${show(100 * low, 1)} to ${show(100 * high, 1)})`);
-    const cheaper = saved >= 0.1 && low > 0 && tests >= -1;
+    compare(after, before);
+    const saved = saves(after, before, "tokens");
+    const [low, high] = savesRange(after, before, "tokens");
+    const typically = saves(after, before, "tokens", middle);
+    const tests = ahead(after, before);
+    const [worst, best] = aheadRange(after, before);
+    const line = (name, value, range) => console.log(`- ${name}: ${show(100 * value, 1)}% fewer (${range.map((n) => show(100 * n, 1)).join(" to ")})`);
+    line("all tokens", saved, [low, high]);
+    line("all tokens, middle run of each task", typically, savesRange(after, before, "tokens", middle));
+    // A builder that was stopped has tokens, but no price.
+    const priced = round.versions.every((version) => cells.every((cell) => runsOf(version, cell).every(({ result }) => result.dollars != null)));
+    if (priced) line("price", saves(after, before, "dollars"), savesRange(after, before, "dollars"));
+    else console.log("- price: not known for every run");
+
+    console.log("\nTokens saved in each task, in %. What we say is about all of them together\n");
+    row(["Task", "all tokens", "middle run", "tests, points", "all other tasks without it"]);
+    row(["---", "---:", "---:", "---:", "---:"]);
+    const cell = (some, typical) => {
+      const range = savesRange(after, before, "tokens", typical, some).map((n) => show(100 * n)).join(" to ");
+      return `${show(100 * saves(after, before, "tokens", typical, cells.filter(({ task }) => some.includes(task))))} (${range})`;
+    };
+    for (const task of tasks)
+      row([task, cell([task]), cell([task], middle), show(ahead(after, before, cells.filter((one) => one.task === task)), 1), cell(tasks.filter((other) => other !== task))]);
+    // Named, but never left out. The limits are from before the first run, see README.md.
+    for (const one of cells) {
+      const runs = round.versions.flatMap((version) => runsOf(version, one));
+      const stopped = runs.filter(({ result }) => result.finished === false).length;
+      if (runs.every(({ result }) => result.passed === result.total)) console.log(`\n${one.task} was TOO EASY for its tests: every builder passed all. It still counts.`);
+      if (mean(runs.map(percent)) < 50 || stopped > runs.length / 4) console.log(`\n${one.task} was TOO HARD: ${show(mean(runs.map(percent)))}% of the tests passed, ${stopped} of ${runs.length} did not finish. It still counts.`);
+    }
+    const cheaper = saved >= 0.1 && low > 0 && typically >= (round.medianAtLeast ?? -Infinity) && tests >= -1;
     const better = tests >= 3 && worst > 0 && saved > -0.1;
     if (hint) console.log("\nONLY A HINT, no verdict");
-    else if (cheaper || better) console.log(`\nTHE GUIDE HELPS with new apps: ${cheaper ? "fewer tokens" : "more tests passed"}`);
-    else if (best < 0 || (high < 0.1 && tests < 3)) console.log("\nTHE GUIDE DOES NOT HELP with new apps");
-    else console.log("\nNOT SHOWN, neither that the guide helps with new apps nor that it does not");
+    else if (cheaper || better) console.log(`\n${round.what} HELPS with new apps: ${cheaper ? "fewer tokens" : "more tests passed"}`);
+    else if (best < 0 || (high < 0.1 && tests < 3)) console.log(`\n${round.what} DOES NOT HELP with new apps`);
+    else console.log("\nNOT SHOWN, neither that it helps with new apps nor that it does not");
   }
 } else if (page) {
   if (!pageVersions.every(complete)) {
