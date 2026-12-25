@@ -55,10 +55,10 @@
   <text x="438" y="402" text-anchor="middle" font-family='ui-monospace, "JetBrains Mono", SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="15" font-weight="600" fill="#f8efe4">jods/preact</text>
 
   <rect x="568" y="372" width="240" height="48" rx="12" fill="#2e2721" stroke="#43382e" stroke-width="1.5"/>
-  <text x="688" y="402" text-anchor="middle" font-family='ui-monospace, "JetBrains Mono", SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="15" font-weight="600" fill="#f8efe4">jods/remix</text>
+  <text x="688" y="402" text-anchor="middle" font-family='ui-monospace, "JetBrains Mono", SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="15" font-weight="600" fill="#f8efe4">jods/list</text>
 
   <rect x="220" y="440" width="440" height="48" rx="12" fill="#2e2721" stroke="#43382e" stroke-width="1.5"/>
-  <text x="440" y="470" text-anchor="middle" font-family='ui-monospace, "JetBrains Mono", SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="15" font-weight="600" fill="#f8efe4">jods/react-router</text>
+  <text x="440" y="470" text-anchor="middle" font-family='ui-monospace, "JetBrains Mono", SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="15" font-weight="600" fill="#f8efe4">jods/html/hydrate</text>
 
   <!-- State group (trimmed) -->
   <rect x="68" y="570" width="370" height="330" rx="16" fill="#26201b" stroke="#43382e" stroke-width="1.5" stroke-dasharray="6 5"/>
