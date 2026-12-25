@@ -199,7 +199,7 @@ batch(user, () => {
 
 ### 🌍 `i18n(state)` (`jods/i18n`) {#i18n}
 
-Traducciones desde un store. Cuando cambia `locale`, se actualiza todo lo que llamó a `t()`.
+Traducciones desde un store. Cuando cambia `locale`, se actualiza todo lo que llamó a `t()`. Puedes añadir un idioma a `messages` más tarde (por ejemplo tras `await import("./locales/es.json")`) y luego fijar `locale`; mira [Localización](/i18n) para el patrón JSON perezoso.
 
 ```js
 import { store } from "jods";

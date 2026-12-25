@@ -160,6 +160,32 @@ describe("jods/i18n", () => {
     expect(t("hello", { name: "Ada" })).toBe("Bonjour, Ada!");
   });
 
+  it("starts with only the fallback locale and lazy-loads another reactively", async () => {
+    const i18nStore = store<I18nState>({
+      locale: "en",
+      fallback: "en",
+      messages: { en },
+    });
+    const t = i18n(i18nStore);
+    const seen: string[] = [];
+    const stop = onUpdate(i18nStore, () => {
+      seen.push(t("hello", { name: "Ada" }));
+    });
+
+    expect(t("hello", { name: "Ada" })).toBe("Hello, Ada!");
+    expect(Object.keys(i18nStore.messages)).toEqual(["en"]);
+
+    // Simulate dynamic import("./locales/es.json") resolving later.
+    const mod = await Promise.resolve({ default: es });
+    i18nStore.messages.es = mod.default;
+    i18nStore.locale = "es";
+
+    expect(t("hello", { name: "Ada" })).toBe("¡Hola, Ada!");
+    expect(t("onlyEn")).toBe("English only"); // fallback while es lacks the key
+    expect(seen.at(-1)).toBe("¡Hola, Ada!");
+    stop();
+  });
+
   it("exports only i18n at runtime (types are erased)", async () => {
     const src = await import("../../i18n");
     expect(typeof src.i18n).toBe("function");
