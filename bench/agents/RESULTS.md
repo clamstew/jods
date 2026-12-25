@@ -292,15 +292,16 @@ Does the guide `AGENTS.d.ts` help with apps it was not written for ([#486](https
 **`summary.mjs --round` says: the guide helps with new apps.** It saves tokens. It does not show better apps.
 
 - All tokens: 21.5% fewer (90% range 11.1 to 30.9). At least 10%, and a range above 0, were asked for
-- Tests: 2.3 points higher (-0.4 to 7.2). At most 1 point lower was allowed. **All of this comes from one app** without the guide that failed all 17 tests. In both versions, 36 of 40 apps passed everything
+- Tests: 2.3 points higher (-0.4 to 7.2). At most 1 point lower was allowed. **All of this comes from one app** without the guide that failed all 17 tests. Without that app it is 99.6% and 99.5%. In both versions, 36 of 40 apps passed everything
 
 How far to trust it:
 
 - A round like this can be wrong. In the simulation from before, a guide without any effect got "helps" in 4 to 7% of the rounds, and ended as "not shown" in 35 to 52%
-- **Expensive runs count a lot.** With the middle run of each task instead of the average, it is 13.0% (-0.8 to 27.1). Without the most expensive run of each version and task it is 19.4%. Leaving out any single run gives 18.5 to 23.7%. Those were counted afterwards and have no vote
+- **Expensive runs count a lot.** With the middle run of each task instead of the average, it is 13 to 14%, and the range starts at about 0. Without the most expensive and the cheapest run of each version and task it is 18.3% (about 7 to 30). Leaving out any single run gives 18.5 to 23.7%. Those were counted afterwards and have no vote
+- **The price falls less than the tokens.** 82% of all tokens are read from the cache, at a tenth of the price. By the price that `claude` reports, a run is 12.4% cheaper (7.1 to 17.3). That was counted afterwards too
 - The plan says that each task counts the same. For tokens, the script compares the averages of all tasks, so a longer task counts a little more. Counted strictly by the sentence, it is 20.9% (about 9 to 30), with the same verdict
 - "The guide" is the whole change: the page, the pointers to it and longer comments in the type files
-- One model, four tasks of a few hundred lines. The author of the guide ran the round. The numbers cannot be compared with the 12.6% above, because these builders started with less
+- **What it does not show:** other models, larger apps, changes to an app that is there already, and people. It is one model and four new apps of a few hundred lines. The author of the guide ran the round. The numbers cannot be compared with the 12.6% above, because these builders started with less
 
 | | Tests passed | All tokens | Output tokens | Rounds | Files opened | Lines | Tokens of code | JS, gzip |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -318,7 +319,7 @@ Each task, without / with the guide. Ten runs are too few for a verdict about on
 
 ### What changed with the guide
 
-- 39 of 40 opened it, most in round 3 or 4
+- 39 of 40 opened it, most in round 3 or 4. The one that did not was the most expensive with the guide. So nobody can say here whether builders save as much without opening it
 - 6 of 40 looked into the compiled JavaScript, instead of 22 of 40
 - 2.2 rounds fewer. Each round sends everything before it again, so that is probably most of the saving
 - **They write in another way.** 23 of 40 draw the page themselves, called by `subscribe()`, instead of 3. Without the guide, 16 used `onUpdate()`, with it 1. The guide shows `subscribe()` and does not name `onUpdate()`. `JodsElement` is used by 12 in both
@@ -368,7 +369,7 @@ Without the guide 20 failed tests in 4 apps, with it 4 in 4 apps.
 
 - All 16 apps pass every test, with less than half of the tokens of the small model
 - 18.4% fewer tokens with the guide, but the range includes 0 (-0.1 to 34.5), and in "concert" it was 16% more
-- **Only 3 of 8 opened the guide.** All 8 read `USAGE.md`, and all 8 looked into the compiled JavaScript, as without it. So most of the difference cannot come from the page
+- **Only 3 of 8 opened the guide.** All 8 read `USAGE.md`, and all 8 looked into the compiled JavaScript, as without it. Against the average of the same tasks without the guide, the 5 that did not open it needed 23% fewer tokens, and the 3 that did 8% fewer. So the page cannot be the main reason here, and all of it can be chance
 
 ### How it was done
 
