@@ -2,11 +2,11 @@
 (*
  * Faithful abstract TLA+ specification of Jods computed values, memoization,
  * dirty propagation, and batch interaction at clamstew/jods main @
- * 97921d84fc8cecf845b551f5a428f7b668e7d680 (jods@3.4.0; PR #199 now also
+ * 6cd65753af95eee1eff18648b6a2286ed634f6b3 (jods@4.9.1; PR #199 now also
  * evaluates top-level computed() keys in subscriber snapshots while getState()
  * stays raw, matching snapC1/snapC2 for subscriber-delivered snapshots).
  *
- * Mode = "main"        : main @ 97921d84. Signal writes mark dependent computeds
+ * Mode = "main"        : main @ 6cd65753a. Signal writes mark dependent computeds
  *     dirty immediately even while a batch defers notifications, and computed
  *     markDirty flags store trackers into a shared pending set that the batch
  *     flush paints (computed.ts markDirty, signal.ts flagPendingComputedSubscriber).
@@ -16,12 +16,12 @@
  *     pendingC1Mark and the commit left chained c2 clean but stale.
  *
  * Maps to:
- *   - src/computed/index.ts (computed 73-199, markDirty 86-121)
+ *   - src/computed/index.ts (computed, markDirty)
  *   - src/core/computed-value.ts (markAllComputedDirty, lines 54-63)
  *   - src/core/store/signal.ts (createSignal, signalDeferral.d,
  *       pendingSignalCallbacks, flushDeferredSignalNotifications; read 141-150,
  *       write 152-178, deferral 31-49, deferred flush 54-62 and 112-121)
- *   - src/batch/index.ts (flushOuterBatchNotifications 94-128, batch 162-219)
+ *   - src/batch/index.ts (batch 191-225, finishFrame)
  *)
 EXTENDS Integers, FiniteSets
 

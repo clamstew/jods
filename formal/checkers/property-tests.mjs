@@ -1,4 +1,4 @@
-// Independent Checker #2: fast-check Property-Based Tests against clamstew/jods main @ 97921d84 (earlier baselines 97921d84, 81a06e9c, 2f11d16d, fc01b76f, a8e0affb, f4c60f9, e857da1)
+// Independent Checker #2: fast-check Property-Based Tests against clamstew/jods main @ 6cd65753a (earlier baselines 97921d84, 81a06e9c, 2f11d16d, fc01b76f, a8e0affb, f4c60f9, e857da1)
 import fc from "fast-check";
 import { writeFileSync } from "node:fs";
 import { JODS_INDEX_URL, JODS_HISTORY_URL, JODS_BATCH_URL, JODS_PERSIST_URL, JODS_PERSIST_LOCAL_URL, resultsFile } from "./paths.mjs";
@@ -8,7 +8,7 @@ const { batch } = await import(JODS_BATCH_URL());
 const { persist: persistCore } = await import(JODS_PERSIST_URL());
 const { persist: persistLocal } = await import(JODS_PERSIST_LOCAL_URL());
 
-const COMMIT = "97921d84fc8cecf845b551f5a428f7b668e7d680";
+const COMMIT = "6cd65753af95eee1eff18648b6a2286ed634f6b3";
 const NUM_RUNS = 200;
 const BASE_SEED = 20261218;
 
@@ -738,7 +738,7 @@ runProperty(
 runProperty(
   "PBT-10",
   "store.setState() bumps STORE_GEN before notifying subscribers so json(store) is fresh inside subscribe()/onUpdate()",
-  "src/core/store/state.ts:174 bumpStoreGen / #218 (#221)",
+  "src/core/store/state.ts:100 bumpStoreGen / #218 (#221)",
   fc.property(
     fc.array(fc.integer({ min: 1, max: 50 }), { minLength: 1, maxLength: 6 }),
     (vals) => {
@@ -1014,7 +1014,7 @@ runProperty(
 runProperty(
   "PBT-12",
   "Idle delete tombstones prune while subscribed keys stay tracked; setState syncs proxy target; diff handles DAGs and cycles",
-  "src/core/store/traps/helpers.ts:31-46, state.ts:151/166, diff/index.ts:11-167",
+  "src/core/store/traps/helpers.ts:111-127, state.ts:60-112, diff/walk.ts:8-91",
   fc.property(
     fc.array(fc.integer({ min: 1, max: 50 }), { minLength: 2, maxLength: 6 }),
     (vals) => {
@@ -1080,6 +1080,185 @@ runProperty(
     }
   ),
   25
+);
+
+
+// PBT-H11: undo() / redo() API (PR #424, #455) works both bound and destructured.
+runProperty(
+  "PBT-H11",
+  "history undo()/redo() and destructured unbound undo/redo match state transitions (#424, #455)",
+  "src/history/core.ts (undo/redo/canUndo/canRedo)",
+  fc.property(
+    fc.array(fc.integer({ min: 1, max: 100 }), { minLength: 2, maxLength: 6 }),
+    (vals) => {
+      const s = store({ v: 0 });
+      const h = history(s);
+      const { undo, redo } = h;
+      const expected = [0];
+      for (const v of vals) {
+        if (s.v !== v) {
+          s.v = v;
+          expected.push(v);
+        }
+      }
+      let idx = expected.length - 1;
+      while (idx > 0) {
+        if (!h.canUndo) throw new Error(`Expected canUndo=true at idx=${idx}`);
+        undo();
+        idx--;
+        if (s.v !== expected[idx]) throw new Error(`After undo to idx=${idx}: got ${s.v}, expected ${expected[idx]}`);
+      }
+      if (h.canUndo) throw new Error("Expected canUndo=false at idx=0");
+      while (idx < expected.length - 1) {
+        if (!h.canRedo) throw new Error(`Expected canRedo=true at idx=${idx}`);
+        redo();
+        idx++;
+        if (s.v !== expected[idx]) throw new Error(`After redo to idx=${idx}: got ${s.v}, expected ${expected[idx]}`);
+      }
+      if (h.canRedo) throw new Error("Expected canRedo=false at head");
+      h.destroy();
+      return true;
+    }
+  ),
+  26
+);
+
+// PBT-13: Store inside a store propagates child writes made by child's own reference (#444).
+runProperty(
+  "PBT-13",
+  "A store nested inside another store notifies parent subscribers when written via child reference (#444)",
+  "src/core/store/proxy.ts (nested store forwarding)",
+  fc.property(
+    fc.array(fc.integer({ min: 1, max: 100 }), { minLength: 1, maxLength: 6 }),
+    (vals) => {
+      const child = store({ n: 0 });
+      const parent = store({ child });
+      const seen = [];
+      const unsub = parent.subscribe(() => {
+        seen.push(parent.child.n);
+      });
+      for (const v of vals) {
+        if (child.n !== v) {
+          child.n = v;
+          if (seen[seen.length - 1] !== v) {
+            unsub();
+            throw new Error(`Parent subscriber missed child.n=${v}; seen=${JSON.stringify(seen)}`);
+          }
+        }
+      }
+      unsub();
+      return true;
+    }
+  ),
+  27
+);
+
+// PBT-14: Global subscriber stays subscribed after a run that reads no keys (#499).
+runProperty(
+  "PBT-14",
+  "A whole-store subscriber keeps firing after a callback run that reads zero keys (#499)",
+  "src/core/store/subscription.ts (subscribe_impl global tracking)",
+  fc.property(
+    fc.array(fc.integer({ min: 1, max: 50 }), { minLength: 2, maxLength: 6 }),
+    (vals) => {
+      const s = store({ a: 0, b: 0 });
+      let calls = 0;
+      const unsub = s.subscribe((_state) => {
+        // Deliberately reads no keys on s or _state
+        calls++;
+      });
+      const initialCalls = calls;
+      let expectedWrites = 0;
+      for (const v of vals) {
+        if (s.a !== v) {
+          s.a = v;
+          expectedWrites++;
+        }
+      }
+      unsub();
+      if (calls !== initialCalls + expectedWrites) {
+        throw new Error(`Expected ${initialCalls + expectedWrites} calls, got ${calls}`);
+      }
+      return true;
+    }
+  ),
+  28
+);
+
+// PBT-15: batch() cleans up per-store queues so subsequent ordinary writes behave cleanly (#528).
+runProperty(
+  "PBT-15",
+  "batch() cleans up per-store batch queues after commit so ordinary writes notify accurately (#528)",
+  "src/batch/index.ts (endStoreQueues, batch)",
+  fc.property(
+    fc.array(fc.integer({ min: 1, max: 100 }), { minLength: 2, maxLength: 6 }),
+    (vals) => {
+      const s = store({ x: 0, y: 0 });
+      const seen = [];
+      const unsub = s.subscribe(() => {
+        seen.push(s.x);
+      });
+      batch(s, () => {
+        s.x = vals[0];
+        s.y = vals[0];
+      });
+      if (seen[seen.length - 1] !== vals[0]) {
+        unsub();
+        throw new Error(`After batch, last seen x=${seen[seen.length - 1]}, expected ${vals[0]}`);
+      }
+      for (let i = 1; i < vals.length; i++) {
+        if (s.x !== vals[i]) {
+          const prevLen = seen.length;
+          s.x = vals[i];
+          if (seen.length !== prevLen + 1 || seen[seen.length - 1] !== vals[i]) {
+            unsub();
+            throw new Error(`Post-batch write x=${vals[i]} produced seen=${JSON.stringify(seen)}`);
+          }
+        }
+      }
+      unsub();
+      return true;
+    }
+  ),
+  29
+);
+
+// PBT-H12: Date, Map, and Set survive history undo() (#494).
+runProperty(
+  "PBT-H12",
+  "Date, Map, and Set values survive history undo() without losing type or entries (#494)",
+  "src/history/snapshot.ts (structured cloning of Date/Map/Set)",
+  fc.property(
+    fc.integer({ min: 1_700_000_000_000, max: 1_800_000_000_000 }),
+    fc.integer({ min: 1, max: 50 }),
+    (ts, n) => {
+      const d0 = new Date(ts);
+      const m0 = new Map([["k", n]]);
+      const set0 = new Set([n, n + 1]);
+      const s = store({ d: d0, m: m0, set: set0 });
+      const h = history(s);
+      s.d = new Date(ts + 1000);
+      s.m = new Map([["k", n + 10]]);
+      s.set = new Set([n + 20]);
+      h.undo();
+      h.undo();
+      h.undo();
+      const ok =
+        s.d instanceof Date &&
+        s.d.getTime() === ts &&
+        s.m instanceof Map &&
+        s.m.get("k") === n &&
+        s.set instanceof Set &&
+        s.set.has(n) &&
+        s.set.has(n + 1);
+      h.destroy();
+      if (!ok) {
+        throw new Error(`Date/Map/Set did not survive undo: d=${s.d}, m=${s.m}, set=${s.set}`);
+      }
+      return true;
+    }
+  ),
+  30
 );
 
 writeFileSync(resultsFile("property-tests.json"), JSON.stringify(report, null, 2));

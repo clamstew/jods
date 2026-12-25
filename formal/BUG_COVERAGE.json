@@ -1,6 +1,6 @@
 {
   "repository": "clamstew/jods",
-  "pinnedCommit": "97921d84fc8cecf845b551f5a428f7b668e7d680",
+  "pinnedCommit": "6cd65753af95eee1eff18648b6a2286ed634f6b3",
   "summary": {
     "total": 35,
     "covered": 20,
@@ -54,7 +54,7 @@
       "source": {
         "commit": "e857da1c60b65a0c162b9392ff926ccb59dcca8e",
         "files": [
-          "src/core/store/traps/set.ts:165-190 (setTrap nested write bubbling)",
+          "src/core/store/traps/set.ts:1-49 (setTrap nested write bubbling)",
           "src/core/store/subscription.ts:195-248 (notifySubscribersForProxySet)"
         ]
       },
@@ -115,11 +115,11 @@
       "relatedUrls": [
         "https://github.com/clamstew/jods/pull/107"
       ],
-      "status": "reproduces_on_main; issue #95 closed",
+      "status": "fixed_on_main (PR #314 / commit 26285272; verified NOT_REPRO on 6cd65753a / jods@4.9.1)",
       "source": {
         "commit": "e857da1c60b65a0c162b9392ff926ccb59dcca8e",
         "files": [
-          "src/core/store/traps/set.ts:155-185 (new key signal creation)",
+          "src/core/store/traps/set.ts:1-49 (new key signal creation)",
           "src/core/store/subscription.ts:59-106 (subscribe_impl)"
         ]
       },
@@ -224,8 +224,8 @@
       "source": {
         "commit": "e857da1c60b65a0c162b9392ff926ccb59dcca8e",
         "files": [
-          "src/core/store/traps/get.ts:55-95 (array mutator wrapper)",
-          "src/core/store/traps/set.ts:155-185 (index assignment)"
+          "src/core/store/traps/get.ts:1-88 (array mutator wrapper)",
+          "src/core/store/traps/set.ts:1-49 (index assignment)"
         ]
       },
       "coverageStatus": "covered",
@@ -257,7 +257,7 @@
       "source": {
         "commit": "e857da1c60b65a0c162b9392ff926ccb59dcca8e",
         "files": [
-          "src/core/store/traps/set.ts:95-115 (nested computed assignment)"
+          "src/core/store/traps/set.ts:1-49 (nested computed assignment)"
         ]
       },
       "coverageStatus": "covered",
@@ -322,7 +322,7 @@
         "commit": "e857da1c60b65a0c162b9392ff926ccb59dcca8e",
         "files": [
           "src/core/store/subscription.ts:66-71 (trackingCallback __gen check skipped when gen === 0)",
-          "src/core/store/traps/set.ts:172-187 (signal write + notifySubscribersForProxySet)"
+          "src/core/store/traps/set.ts:1-49 (signal write + notifySubscribersForProxySet)"
         ]
       },
       "coverageStatus": "covered",
@@ -378,7 +378,7 @@
       "title": "Nested cross-store batch leaves inner store STORE_QUIET stuck true, dropping later ordinary writes",
       "url": "https://github.com/clamstew/jods/blob/e857da1c60b65a0c162b9392ff926ccb59dcca8e/src/core/batch.ts",
       "relatedUrls": [],
-      "status": "open",
+      "status": "fixed_on_main (commits e3965a5f, 19e47849; verified NOT_REPRO on 6cd65753a / jods@4.9.1)",
       "source": {
         "commit": "e857da1c60b65a0c162b9392ff926ccb59dcca8e",
         "files": [
@@ -442,7 +442,7 @@
       "relatedUrls": [
         "https://github.com/clamstew/jods/pull/101"
       ],
-      "status": "open bug on main @ a8e0affb; PR #101 merged, still reproduces",
+      "status": "fixed_on_main (PR #323 / commit f2956b61; verified NOT_REPRO on 6cd65753a / jods@4.9.1)",
       "source": {
         "commit": "e857da1c60b65a0c162b9392ff926ccb59dcca8e",
         "files": [
@@ -510,7 +510,7 @@
       "source": {
         "commit": "e857da1c60b65a0c162b9392ff926ccb59dcca8e",
         "files": [
-          "src/core/store/traps/delete.ts:48-81 (deletePropertyTrap does not mark dependent computeds dirty)"
+          "src/core/store/traps/delete.ts:1-35 (deletePropertyTrap does not mark dependent computeds dirty)"
         ]
       },
       "coverageStatus": "covered",
@@ -669,7 +669,7 @@
       "source": {
         "commit": "e857da1c60b65a0c162b9392ff926ccb59dcca8e",
         "files": [
-          "src/core/store/traps/get.ts:55-95 (array mutators)",
+          "src/core/store/traps/get.ts:1-88 (array mutators)",
           "src/core/store/state.ts (setState_impl)"
         ]
       },
@@ -781,7 +781,7 @@
         "commit": "e857da1c60b65a0c162b9392ff926ccb59dcca8e",
         "files": [
           "src/core/batch.ts (settable computed changes Map)",
-          "src/core/store/traps/set.ts:51,108 (settable computed write)"
+          "src/core/store/traps/set.ts:1-49,108 (settable computed write)"
         ]
       },
       "coverageStatus": "uncovered",
@@ -962,7 +962,7 @@
       "explanation": "Documentation site content and Docusaurus build."
     }
   ],
-  "previousPinnedCommit": "cdc267c0b12572804d3ed07bcee4762b800dd62e",
+  "previousPinnedCommit": "97921d84fc8cecf845b551f5a428f7b668e7d680",
   "newFindingsAtF4c60f9": [
     {
       "id": "HIST-1",
@@ -1209,9 +1209,9 @@
     "traces": "36/36 admitted (158 JS transitions), 0 diverged, 0 vacuous",
     "tlc": "144 checks (95 pass, 49 expected CE; unchanged pass/fail matrix from 2f11d16d)",
     "ISSUE213": "SHIPPED on main @ 81a06e9c (PR #217, commit 36c5088d): zero-config automatic store tracking in JodsElement.render() (src/element/index.ts:264-277, teardown in _q 163-170) when no explicit store/stores are declared. ElementBinding.tla line refs refreshed (connectedCallback 197-234, _paint 245-283); auto-tracking fallback is documented as outside current ElementBinding model scope.",
-    "ISSUE218": "FIXED on main @ 81a06e9c (PR #221, commit 145f99a0): bumpStoreGen(sc) moved into setState_impl (src/core/store/state.ts:151-153) before notifying subscribers so json(store) inside subscribe()/onUpdate()/jods/persist/jods/history/jods/sync sees the updated state rather than stale cached JSON. Verified by PBT-10 (PASS, 200/200)."
+    "ISSUE218": "FIXED on main @ 81a06e9c (PR #221, commit 145f99a0): bumpStoreGen(sc) moved into setState_impl (src/core/store/state.ts:60-112) before notifying subscribers so json(store) inside subscribe()/onUpdate()/jods/persist/jods/history/jods/sync sees the updated state rather than stale cached JSON. Verified by PBT-10 (PASS, 200/200)."
   },
-  "commit": "97921d84fc8cecf845b551f5a428f7b668e7d680",
+  "commit": "6cd65753af95eee1eff18648b6a2286ed634f6b3",
   "statusAtCdc267c0": {
     "commit": "cdc267c0b12572804d3ed07bcee4762b800dd62e",
     "release": "jods@3.3.0 (Release PR #226)",
@@ -1234,8 +1234,19 @@
     "tlc": "144 checks (95 pass, 49 expected CE; unchanged pass/fail matrix from cdc267c0)",
     "reactiveHistoryNav": "SHIPPED on main @ 97921d84 (commits fedcedab, 86ecfa16, 84e9e418, 08debdda, 37157624): reactive canBack/canForward/currentIndex/entries getters (src/history/core.ts:503-562) and pre-notify write hook (163-215) so same-store subscribers see fresh navigation state once per write and mixed history readers notify computed() and record nested writes. Outside current HistoryCore.tla scope; verified by PBT-H10 (PASS, 200/200).",
     "elementHydrateAndNodeRender": "SHIPPED on main @ 97921d84 (commits dbaa9e4f, 3848d44b, a1c1210a, 826842df, f1a552b3): static hydrate first-connect skip + dirty tracking (src/element/index.ts:281-284, 338-350, 352-365, 379), open DSD dev warning (295-302), and Node/Node[]/null/false render mounting (378-396). Outside ElementBinding.tla scope; line refs refreshed (connectedCallback 292-351, _paint 366-422, _q 254-261, static define 203-253, auto-tracking fallback 403-416).",
-    "tombstonePruneAndDiffCycles": "SHIPPED on main @ 97921d84 (commits a7370b0b, d7f10f1e, 71d460a9): pruneIdleTombstones (src/core/store/traps/helpers.ts:31-46, called from delete.ts:35,41 and subscription.ts:276) prunes idle __del tombstones while retaining tombstones held by signal subscribers or sd; diff() (src/diff/index.ts:11-167) uses WeakMap/WeakSet ancestor-pair cycle detection so shared DAG references are compared. Verified by PBT-12 (PASS, 200/200).",
-    "setStateTargetSync": "SHIPPED on main @ 97921d84 (commit 68600702): setState_impl (src/core/store/state.ts:151,166) syncs writes onto proxy target via Reflect.set and logs a dev warning when ignoring read-only computed keys (128-142). Verified by PBT-12 (PASS, 200/200).",
+    "tombstonePruneAndDiffCycles": "SHIPPED on main @ 97921d84 (commits a7370b0b, d7f10f1e, 71d460a9): pruneIdleTombstones (src/core/store/traps/helpers.ts:31-46, called from delete.ts:35,41 and subscription.ts:276) prunes idle __del tombstones while retaining tombstones held by signal subscribers or sd; diff() (src/diff/index.ts:7-12, src/diff/walk.ts:8-91) uses WeakMap/WeakSet ancestor-pair cycle detection so shared DAG references are compared. Verified by PBT-12 (PASS, 200/200).",
+    "setStateTargetSync": "SHIPPED on main @ 97921d84 (commit 68600702): setState_impl (src/core/store/state.ts:60-112,166) syncs writes onto proxy target via Reflect.set and logs a dev warning when ignoring read-only computed keys (128-142). Verified by PBT-12 (PASS, 200/200).",
     "typeFixes": "SHIPPED on main @ 97921d84 (commits c625955f, 125e69f4): exported StoreData<T>, inferred h() tags and JodsElement roots, and readonly required computed keys (type-level only; outside TLA+ runtime scope)."
+  },
+  "statusAt6cd65753a": {
+    "commit": "6cd65753af95eee1eff18648b6a2286ed634f6b3",
+    "release": "jods@4.9.1 (Release PR #529)",
+    "coreReproductions": "2/18 reproduce (down from 5/18 at 97921d84): CE-6 partial (global sub only), CE-7 documented behavior. Fixed since 3.4.0: CE-1 (e3965a5f, 19e47849), CE-8 (#323 / f2956b61), BUG-95-2 (#314 / 26285272).",
+    "historyReproductions": "6/13 reproduce (+2 controls, down from 7/13 at 97921d84): HIST-2..HIST-7 still reproduce; HIST-11 fixed (#323 / f2956b61).",
+    "propertyTests": "24/27 pass, 3 fail (PBT-4 and PBT-6 now pass; added PBT-H11, PBT-13, PBT-14, PBT-15, PBT-H12, all 200/200; only PBT-3, PBT-H3, PBT-H4 fail).",
+    "traces": "36/36 admitted (158 JS transitions), 0 diverged, 0 vacuous.",
+    "tlc": "152 checks (102 pass, 50 expected CE; main mode passes NoStuckQuietFlag, AllStoresNotifiedWhenIdle, NoNotifyInsideBatch, NewKeyNotifiesSubscriber; historical mode main_97921d84 preserves pre-fix CEs).",
+    "protocolsSuite": "formal/protocols/ (PRs #295, #361, #406, #437, #512) covers jods/sync, jods/persist, jods/persist/local, and LazyCore via CI-replayed TLC state graphs, random-tabs (3600 programs), every-order, and random-stream (3000 runs).",
+    "releases460To491": "Covers #424/#455 undo/redo (PBT-H11), #444 store-in-store (PBT-13), #499 global subscriber retention (PBT-14), #528 batch queue cleanup (PBT-15), #494 Date/Map/Set undo (PBT-H12), plus #501/#522 persist/local list merge & Back-button, #473/#476 typing undo coalescing, #448/#491/#495 sync fixes, and #459 core perf/size refactor (outside legacy TLA+ scope)."
   }
 }

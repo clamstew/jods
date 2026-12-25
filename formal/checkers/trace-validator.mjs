@@ -290,7 +290,7 @@ const storeScenarios = [
     { type: "commitBatch" },
     { type: "commitBatch" },
   ]],
-  ["S7: setState inside batch notifies immediately (CE-8)", [
+  ["S7: setState inside batch defers until commit (CE-8 fixed in PR #323)", [
     { type: "sub", sub: "s1", mode: "global" },
     { type: "beginBatch" },
     { type: "setState", key: "a", val: 1 },
@@ -370,7 +370,7 @@ const multiStoreScenarios = [
     { type: "write", store: "B", val: 1 },
     { type: "endBatch" },
   ]],
-  ["M3: nested B.batch inside A.batch delivers B's batched write, but B stays quiet for the later ordinary write (CE-1 partially fixed since f4c60f9)", [
+  ["M3: nested B.batch inside A.batch flushes B and restores B quiet for later ordinary writes (CE-1 fixed in e3965a5f)", [
     { type: "startBatch", store: "A" },
     { type: "startBatch", store: "B" },
     { type: "write", store: "B", val: 1 },
@@ -521,7 +521,7 @@ writeFileSync(
   resultsFile("trace-validation.json"),
   JSON.stringify(
     {
-      commit: "97921d84fc8cecf845b551f5a428f7b668e7d680",
+      commit: "6cd65753af95eee1eff18648b6a2286ed634f6b3",
       totalTraces: allResults.length,
       admitted,
       diverged,
