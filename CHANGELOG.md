@@ -1,5 +1,28 @@
 # jods
 
+## 4.9.1
+
+### Patch Changes
+
+- [#528](https://github.com/clamstew/jods/pull/528) [`a4da600`](https://github.com/clamstew/jods/commit/a4da60033e7fc3cf61e5ec702b7b766d8ddb116e) Thanks [@clamstew](https://github.com/clamstew)! - `batch()` is faster: with 3 writes, 0.8 instead of 3.2 µs on a store without subscribers, 1.2 instead of 3.9 with one, 28 instead of 39 with 100. Each write after the first `batch()` is faster too.
+
+- [#522](https://github.com/clamstew/jods/pull/522) [`439bd05`](https://github.com/clamstew/jods/commit/439bd05aeddf4acf212db3e7de02a9e7c4a8e3a5) Thanks [@clamstew](https://github.com/clamstew)! - After the Back button, a page takes what the next page saved. The browser can show a page again from memory, with its old values, and its next change then removed what the next page had saved. `jods/persist/session`, `jods/persist/indexeddb` and the full `jods/persist` now look at the storage again when the page comes back, and take what changed there. `jods/persist/local` already did.
+  
+  Two cases are not solved:
+  
+  - If someone goes back within about 100 ms after a change, the page can look before the next page has saved. Then it shows the old value, and its next change saves that. With a slow async storage, this can happen later too. `jods/persist/local` does not have this.
+  - If this page has a change that is not saved yet, for example made while it went away: `session` saves it together with its other old values, so what the next page saved is gone. `indexeddb` keeps the next page's value when both changed the same top-level key.
+  
+  Also:
+  
+  - `jods/persist/indexeddb` opens its database again after someone cleared the site data while the page was open. Before, each later save failed.
+  - An empty text in the storage is no longer reported as an error by `session` and `indexeddb`.
+  - `session` and `indexeddb` now listen to the page as long as they save. So a store that you never stop stays in memory, about 8 kB for a small one. Call the function that `persist()` returns when you are done with a store.
+
+- [#520](https://github.com/clamstew/jods/pull/520) [`7ba0b24`](https://github.com/clamstew/jods/commit/7ba0b24852d0b709da6f223d9f4fa148760ff213) Thanks [@clamstew](https://github.com/clamstew)! - Type errors that say what to do. A method `remove(id)` in a `JodsElement` now gets the reason in the error: HTMLElement has a method `remove()`, use another name. Hover and errors show a store as `JodsStore<{ list: Note[] }>` instead of `{} & {} & { list: Note[] } & Store<...>`. In development, reading `view.rows` from `const view = computed(() => ({ rows }))` says in the console that it needs a call: `view().rows`. The published JavaScript is the same. Code that compiled before still compiles, except for two rare things: a type test that `remove` is exactly the type of `HTMLElement["remove"]`, and an interface that extends an element and another type with its own `remove()`.
+
+- [#526](https://github.com/clamstew/jods/pull/526) [`d80f843`](https://github.com/clamstew/jods/commit/d80f843e07caaafe781e64b300fe6b353135b360) Thanks [@clamstew](https://github.com/clamstew)! - The editor text of `json()` and `getState()` says that an element follows them in `render()` only with `stores = [store]`. No code changes.
+
 ## 4.9.0
 
 ### Minor Changes
