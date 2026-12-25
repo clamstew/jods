@@ -1,0 +1,50 @@
+{
+  "round": "Round 2 of #486: jods 4.8.0 from npm against everything new together",
+  "what": "THE NEW VERSION",
+  "written": "2026-12-25, before the first run",
+  "versions": [
+    "jods-before",
+    "jods-after"
+  ],
+  "jods": "4.8.0",
+  "tasks": [],
+  "tasksNote": "The four names in alphabetical order, filled in before the first run. The order below has only their numbers",
+  "packed": {
+    "commit": null,
+    "sha256": null,
+    "note": "The package under test: pnpm install, pnpm build and pnpm pack at this commit. Filled in and pushed before the first run"
+  },
+  "runs": 10,
+  "hintRuns": 2,
+  "lines": {
+    "first": "The first line that is true counts. Ranges are 90% ranges, from drawing the runs of each task and version again 5,000 times",
+    "helps": "At least 10% fewer tokens by the mean, with the range above 0, at least 5% fewer by the median, and tests at most 1 point lower. Or tests at least 3 points higher, with the range above 0, and at most 10% more tokens",
+    "doesNotHelp": "The whole range of the saving (mean) is below 10%, and tests are less than 3 points higher. Or the whole range of the tests is below 0",
+    "otherwise": "Not shown",
+    "meanAndMedian": "Of the runs of each task and version, then averaged over the tasks for each version, then compared. Both are printed, each with its range",
+    "hint": "The larger model gets no verdict"
+  },
+  "medianAtLeast": 0.05,
+  "effort": "medium",
+  "atATime": 3,
+  "minutes": 40,
+  "scoreBelowLoad": 2,
+  "noRestarts": "Every builder counts as it is. Only a single run may be done again, and only when the machine or the network failed",
+  "order": "random, each line has every version and task once. main: seed 2486, hint: seed 24862",
+  "main": [
+    "before-4 after-3 after-2 before-2 after-1 before-1 after-4 before-3",
+    "after-4 before-2 after-2 before-3 after-3 after-1 before-1 before-4",
+    "before-3 after-2 before-4 after-4 before-1 after-1 before-2 after-3",
+    "after-2 before-3 before-2 after-1 after-4 after-3 before-4 before-1",
+    "before-3 before-2 before-4 after-4 after-3 before-1 after-1 after-2",
+    "after-4 before-3 before-4 before-1 after-3 after-2 before-2 after-1",
+    "after-2 after-3 before-3 before-1 before-2 before-4 after-1 after-4",
+    "before-3 before-1 after-1 after-2 before-2 after-4 after-3 before-4",
+    "after-3 after-4 before-4 after-2 before-1 before-2 before-3 after-1",
+    "after-4 before-4 after-2 before-3 before-1 after-3 after-1 before-2"
+  ],
+  "hint": [
+    "after-3 before-3 after-4 before-4 before-1 before-2 after-2 after-1",
+    "before-1 after-3 before-4 before-3 after-2 after-1 after-4 before-2"
+  ]
+}

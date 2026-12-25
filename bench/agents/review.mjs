@@ -4,11 +4,10 @@
 //   node bench/agents/review.mjs judge <id> <transcript>  prints the prompt for the judge
 //   node bench/agents/review.mjs score <id> <answer>      takes over the answer of the judge
 //   node bench/agents/review.mjs summary
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { check, measureSource } from "./check.mjs";
-import { here, pick, placeSolution, readJson, versions, work, writeJson } from "./lib.mjs";
+import { here, newFolder, pick, placeSolution, readJson, versions, work, writeJson } from "./lib.mjs";
 import { bugs, harmless, moreTask, review } from "./review/changes.mjs";
 
 const RUNS = 5;
@@ -66,7 +65,7 @@ function prove(only = versions) {
 }
 
 function newReview(version) {
-  const folder = mkdtempSync(join(tmpdir(), "app-"));
+  const folder = newFolder();
   place(folder, version, planted(version));
   // Only the code and the task.
   for (const name of ["node_modules", "package.json", "tsconfig.json", "vite.config.ts", "src/style.css"]) {

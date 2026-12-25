@@ -46,7 +46,7 @@ On a busy machine, set `AGENT_BENCH_RUN` to a script that waits for its turn and
 Start the builder in that folder, and nothing else in it:
 
 ```bash
-cd /tmp/app-<id>
+cd /srv/apps/<random>/app-<id>
 claude -p "$(cat /tmp/agent-bench/prompt-<id>.txt)" --model <model> \
   --safe-mode --strict-mcp-config --no-session-persistence \
   --tools "Bash,Read,Write,Edit,Glob,Grep" --permission-mode dontAsk \
@@ -101,12 +101,12 @@ A full round is 4 versions × 3 tasks × 5 runs × 2 (task and change) = **120 b
 - Report every run, also the bad ones
 - **Do not start a round again.** That happened twice at the beginning, see below, and must not happen again: who repeats a round until nothing goes wrong can also repeat it until the right version wins. The prompt is final. A builder that stumbles counts as it is, for every version. Only a single run may be done again, and only when the machine or the network failed
 
-**Builders stay blind.** They must not know that libraries are compared, or that tests exist. The command above lets them read files outside of their folder too, so keep `AGENT_BENCH_DIR` and the clone of this repository out of `/tmp`, or on another machine:
+**Builders stay blind.** They must not know that libraries are compared, or that tests exist. The command above lets them read files outside of their folder too, so keep `AGENT_BENCH_DIR` and the clone of this repository out of `/tmp`, or on another machine. `setup.mjs` stops when compiled tests lie in `/tmp`, or when builders would find something of ours above their folder:
 
-- The folder is outside of the repository and called `app-` with random letters. The prompt ([prompt.md](./prompt.md), [prompt-followup.md](./prompt-followup.md)) differs only in folder and library
+- The folder is `/srv/apps/<random>/app-<id>`, or under `AGENT_BENCH_APPS`. Tests and their results never leave `AGENT_BENCH_DIR`. The prompt ([prompt.md](./prompt.md), [prompt-followup.md](./prompt-followup.md)) differs only in folder and library
 - The prompt says which shell commands work, and that they still work after another one was denied. Without that, builders tried `ls && cat ...`, were denied, took the whole shell for closed, and never ran the type check or the build. The first round was stopped for this after four builders. In the second, one of twelve still did it. Both were started again from zero, before anything was scored. That one built with jods. So the twelve of the second round are scored too, after the real ones and with the same script, and their table is published next to the real one, with that run marked. They do not count for the verdict, but everybody can see whether starting again helped jods
 - Use `claude -p` as above. A subagent of a longer session may get messages of that session, and these talk about jods
-- `summary.mjs` lists runs whose tool calls name other folders, and packages that were added. Read these transcripts, and leave out a run that has seen the repository or another app
+- `summary.mjs` and `run-round.mjs` list runs whose tool calls name other folders, and packages that were added. Read these transcripts, and leave out a run that has seen the repository or another app
 
 ## Is it fair?
 
@@ -263,13 +263,61 @@ Reported too, without a vote: rounds, files of the package that were opened, sea
 ```bash
 # <jods.tgz>: the package from npm, with the type files, source maps and AGENTS.d.ts from a build of
 # tag v4.7.1 with the changes of main at d8d59efef in AGENTS.d.ts and src/, and the two lines in package.json
-node bench/agents/setup.mjs --round <jods.tgz>
+node bench/agents/setup.mjs --round 1 <jods.tgz>
 node bench/agents/new-run.mjs jods-with camp         # and score.mjs, as above
-node bench/agents/summary.mjs --round                # tables, and what we say. With --hint for the second model
+node bench/agents/summary.mjs --round 1              # tables, and what we say. With --hint for the second model
 node bench/agents/lookups.mjs                        # what builders looked up
 ```
 
 The results: [RESULTS.md](./RESULTS.md#round-1-the-guide-with-four-new-tasks-2026-12-25).
+
+## Round 2: jods 4.8.0 against everything new together
+
+Round 1 showed what builders still look up, and [#486](https://github.com/clamstew/jods/issues/486) says what was changed for it. This round asks once for all of it: does the next jods need fewer tokens than 4.8.0, again with four new tasks?
+
+**Written before the first run:**
+
+- `jods-before` is 4.8.0 as npm has it, with `AGENTS.d.ts` and `USAGE.md`. `jods-after` is the package packed from main with three changes: one type file for each entry ([#504](https://github.com/clamstew/jods/pull/504)), errors that are easier to read, and one page for agents instead of two. If it helps, nobody can say which of the three did it
+- [rounds/2.json](./rounds/2.json) has the order, the tasks, and the commit and sha256 of the packed file. `setup.mjs` stops when the file is another one, and `run-round.mjs` when something is missing there
+- Everything else is as in round 1: the prompt, a start page of plain HTML, no `GUIDE.md`, 10 runs for each version and task, **80 builders**, at most three at a time, 40 minutes each, the same small current model and effort. No restarts, and nobody looks at tokens or tests before the last one has ended
+- Whoever makes the three changes may not read the tasks and tests. Whoever writes those may not read the page
+- It runs on one machine that does nothing else, from the first builder to the last score
+
+**What we say.** The first row that is true counts:
+
+| Result | Then we say |
+| --- | --- |
+| At least 10% fewer tokens on average, the 90% range is above 0, **the middle runs save at least 5% too**, and tests at most 1 point lower | **The new version helps with new apps** |
+| Or tests at least 3 points higher, their 90% range is above 0, and at most 10% more tokens | **The new version helps with new apps** |
+| The whole 90% range of the saving is below 10%, and tests are less than 3 points higher. Or the whole 90% range of the tests is below 0 | **The new version does not help with new apps** |
+| Anything else | **Not shown** |
+
+**The middle runs are new.** In round 1 the average said 21.5% and the middle runs about 13%, because a few runs were very expensive. So both stand next to each other from the start, each with its range. "Middle" is the median of the ten runs of a version and task. For both, the numbers of the four tasks are averaged for each version, and then the versions are compared. So a longer task counts a little more. The price is shown too, without a vote: it falls less than the tokens, because most of them come from the cache.
+
+**What a round of this size can see,** simulated with the 80 runs of round 1:
+
+| The new version really saves | "Helps" | "Does not help" | "Not shown" |
+| --- | ---: | ---: | ---: |
+| nothing | 6% | 45% | 49% |
+| 5% | 19% | 20% | 61% |
+| 10% | 45% | 6% | 49% |
+| 15% | 72% | 1% | 27% |
+| 20% | 90% | 0% | 10% |
+
+4.8.0 has a guide already, so there is less left to save than in round 1. For the type files alone, #504 estimates about 10%. **"Not shown" is a likely result, and it does not mean "useless".** The rule about the middle runs costs at most one point in each row.
+
+**A larger model, only as a hint.** 16 more builders after the 80, in a folder of their own. In round 1, only 3 of 8 opened the guide there. All 8 read `USAGE.md` and went on into the compiled JavaScript. Now the guide is `USAGE.md`. So here we count: how many open it, and how many still read `dist/*.js`? No verdict and no claim.
+
+```bash
+# The package: pnpm install, pnpm build and pnpm pack at the commit. Its sha256 and the four tasks go into rounds/2.json, then push
+export AGENT_BENCH_DIR=<new folder>
+node bench/agents/setup.mjs --round 2 <jods.tgz>
+node bench/agents/run-round.mjs 2 --model <model>    # can be started again, goes on where it stopped
+node bench/agents/run-round.mjs 2 --score            # after the last builder has ended
+node bench/agents/summary.mjs --round 2              # tables, and what we say
+node bench/agents/lookups.mjs                        # what builders looked up
+# The same in another new folder, with --hint and the larger model
+```
 
 ## Svelte, Vue, Angular and Solid
 
@@ -302,7 +350,7 @@ A bug that cannot exist is not planted and not counted as found. The verdict com
 
 ```bash
 node bench/agents/review.mjs new jods                    # folder and prompt for a reviewer
-cd /tmp/app-<id>
+cd /srv/apps/<random>/app-<id>
 claude -p "$(cat /tmp/agent-bench/prompt-<id>.txt)" --model <model> \
   --safe-mode --strict-mcp-config --no-session-persistence \
   --tools "Read,Glob,Grep" --permission-mode dontAsk --allowedTools "Read,Glob,Grep" \

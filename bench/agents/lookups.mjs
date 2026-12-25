@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { readLedger, work } from "./lib.mjs";
 
 const pages = {
-  guide: "jods on one page, for coding agents",
+  guide: "jods on one page",
   usage: "# jods for coding agents",
 };
 const textOf = ({ content }) => (typeof content === "string" ? content : (content ?? []).map((part) => part.text ?? "").join(""));

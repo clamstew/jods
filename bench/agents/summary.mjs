@@ -3,22 +3,22 @@
 //   node bench/agents/summary.mjs --first   the small first round: 3 runs, no changes
 //   node bench/agents/summary.mjs --short   jods against jods with the short form: 5 runs, no changes
 //   node bench/agents/summary.mjs --page    jods 4.7.0 without and with AGENTS.d.ts: 6 runs, no changes
-//   node bench/agents/summary.mjs --round   the guide with four new tasks: 10 runs, no changes
-//   node bench/agents/summary.mjs --round --hint   the same with another model: 2 runs, no verdict
+//   node bench/agents/summary.mjs --round 2        a round of #486, with the lines of rounds/2.json
+//   node bench/agents/summary.mjs --round 2 --hint   the same with another model: 2 runs, no verdict
 //   ... --corrected                         with the tests as corrected on 2026-12-25, from rescored.json
 import { join } from "node:path";
 import {
-  allVersions, here, newTasks, pageVersions, readJson, readLedger, roundVersions, tasks as firstTasks, versions,
+  allVersions, here, pageVersions, readJson, readLedger, readRound, tasks as firstTasks, versions,
 } from "./lib.mjs";
 
 const first = process.argv.includes("--first");
 const short = process.argv.includes("--short");
 const page = process.argv.includes("--page");
-const round = process.argv.includes("--round");
+const round = process.argv.includes("--round") && readRound(Number(process.argv[process.argv.indexOf("--round") + 1]) || 1);
 const hint = process.argv.includes("--hint");
-const tasks = round ? newTasks : firstTasks;
+const tasks = round ? round.tasks : firstTasks;
 const onlyTasks = first || short || page || round;
-const RUNS = hint ? 2 : first ? 3 : page ? 6 : round ? 10 : 5; // for each version, task and kind
+const RUNS = round ? (hint ? round.hintRuns : round.runs) : first ? 3 : page ? 6 : 5; // for each version, task and kind
 const scored = readLedger().filter((run) => run.result);
 if (process.argv.includes("--corrected")) {
   for (const { id, after, stillFailed, nowFailed } of readJson(join(here, "rescored.json"))) {
@@ -34,16 +34,21 @@ const runsOf = (version, { task, kind }) =>
 
 const mean = (numbers) => numbers.reduce((sum, n) => sum + n, 0) / numbers.length;
 const percent = (run) => (100 * run.result.passed) / run.result.total;
+/** The middle run. One very expensive run does not move it. */
+const middle = (numbers) => {
+  const sorted = [...numbers].sort((x, y) => x - y);
+  return (sorted[Math.floor((sorted.length - 1) / 2)] + sorted[Math.ceil((sorted.length - 1) / 2)]) / 2;
+};
 /** Each task and kind counts the same, however many tests it has. */
-const average = (version, value, only = cells) =>
-  mean(only.map((cell) => mean(runsOf(version, cell).map(value))));
+const average = (version, value, only = cells, typical = mean) =>
+  mean(only.map((cell) => typical(runsOf(version, cell).map(value))));
 const of = (key) => (run) => run.result[key] ?? NaN;
 const show = (n, digits = 0) => (Number.isFinite(n) ? n.toFixed(digits) : "-");
 
 const counts = (version) => cells.map((cell) => runsOf(version, cell).length);
 const complete = (version) =>
   Math.min(...counts(version)) >= RUNS && Number.isFinite(average(version, of("outputTokens")) + average(version, of("tokens")));
-const shown = page ? pageVersions : round ? roundVersions : allVersions.filter((version) => versions.includes(version) || Math.max(...counts(version)));
+const shown = page ? pageVersions : round ? round.versions : allVersions.filter((version) => versions.includes(version) || Math.max(...counts(version)));
 
 const row = (values) => console.log(`| ${values.join(" | ")} |`);
 function table(titles, value) {
@@ -105,11 +110,11 @@ for (const { id, version, result } of scored) {
  * An average like `average()`, of runs that are drawn again at random. A change starts from the app
  * of its first run and inherits its mistakes, so the two are drawn together.
  */
-function drawnAgain(version, value) {
+function drawnAgain(version, value, typical = mean) {
   const sums = tasks.map((task) => {
     const starts = runsOf(version, { task, kind: "task" });
     const drawn = starts.map(() => starts[Math.floor(Math.random() * starts.length)]);
-    const parts = [mean(drawn.map(value))];
+    const parts = [typical(drawn.map(value))];
     if (!onlyTasks) {
       const changes = drawn.flatMap(({ id }) => runsOf(version, { task, kind: "followup" }).filter((run) => run.from === id));
       parts.push(changes.length ? mean(changes.map(value)) : NaN);
@@ -119,18 +124,18 @@ function drawnAgain(version, value) {
   return mean(sums.flat());
 }
 /** 90% of the results of `compare` when the runs are drawn again, 5,000 times. */
-function interval(a, b, value, compare) {
-  const all = Array.from({ length: 5000 }, () => compare(drawnAgain(a, value), drawnAgain(b, value)))
+function interval(a, b, value, compare, typical) {
+  const all = Array.from({ length: 5000 }, () => compare(drawnAgain(a, value, typical), drawnAgain(b, value, typical)))
     .filter(Number.isFinite)
     .sort((x, y) => x - y);
   return [all[Math.floor(all.length * 0.05)], all[Math.ceil(all.length * 0.95) - 1]];
 }
 const aheadRange = (a, b) => interval(a, b, percent, (x, y) => x - y);
-const savesRange = (a, b, key = "outputTokens") => interval(a, b, of(key), (x, y) => 1 - x / y);
+const savesRange = (a, b, key = "outputTokens", typical) => interval(a, b, of(key), (x, y) => 1 - x / y, typical);
 /** By how many points a is better than b. */
 const ahead = (a, b, only) => average(a, percent, only) - average(b, percent, only);
 /** 0.25 means: a uses 25% fewer than b. */
-const saves = (a, b, key) => 1 - average(a, of(key)) / average(b, of(key));
+const saves = (a, b, key, typical) => 1 - average(a, of(key), cells, typical) / average(b, of(key), cells, typical);
 
 function compare(a, b) {
   const [low, high] = aheadRange(a, b);
@@ -143,22 +148,29 @@ function compare(a, b) {
 
 console.log("\nCompared\n");
 if (round) {
-  const [without, guide] = roundVersions;
-  if (!roundVersions.every(complete)) {
-    console.log(`No verdict yet. It needs ${RUNS} scored runs with tokens for each task, for ${roundVersions.join(" and ")}.`);
+  const [before, after] = round.versions;
+  if (!round.versions.every(complete)) {
+    console.log(`No verdict yet. It needs ${RUNS} scored runs with tokens for each task, for ${round.versions.join(" and ")}.`);
   } else {
-    compare(guide, without);
-    const saved = saves(guide, without, "tokens");
-    const [low, high] = savesRange(guide, without, "tokens");
-    const tests = ahead(guide, without);
-    const [worst, best] = aheadRange(guide, without);
-    console.log(`- all tokens: ${show(100 * saved, 1)}% fewer (${show(100 * low, 1)} to ${show(100 * high, 1)})`);
-    const cheaper = saved >= 0.1 && low > 0 && tests >= -1;
+    compare(after, before);
+    const saved = saves(after, before, "tokens");
+    const [low, high] = savesRange(after, before, "tokens");
+    const typically = saves(after, before, "tokens", middle);
+    const tests = ahead(after, before);
+    const [worst, best] = aheadRange(after, before);
+    const line = (name, value, range) => console.log(`- ${name}: ${show(100 * value, 1)}% fewer (${range.map((n) => show(100 * n, 1)).join(" to ")})`);
+    line("all tokens", saved, [low, high]);
+    line("all tokens, middle run of each task", typically, savesRange(after, before, "tokens", middle));
+    // A builder that was stopped has tokens, but no price.
+    const priced = round.versions.every((version) => cells.every((cell) => runsOf(version, cell).every(({ result }) => result.dollars != null)));
+    if (priced) line("price", saves(after, before, "dollars"), savesRange(after, before, "dollars"));
+    else console.log("- price: not known for every run");
+    const cheaper = saved >= 0.1 && low > 0 && typically >= (round.medianAtLeast ?? -Infinity) && tests >= -1;
     const better = tests >= 3 && worst > 0 && saved > -0.1;
     if (hint) console.log("\nONLY A HINT, no verdict");
-    else if (cheaper || better) console.log(`\nTHE GUIDE HELPS with new apps: ${cheaper ? "fewer tokens" : "more tests passed"}`);
-    else if (best < 0 || (high < 0.1 && tests < 3)) console.log("\nTHE GUIDE DOES NOT HELP with new apps");
-    else console.log("\nNOT SHOWN, neither that the guide helps with new apps nor that it does not");
+    else if (cheaper || better) console.log(`\n${round.what} HELPS with new apps: ${cheaper ? "fewer tokens" : "more tests passed"}`);
+    else if (best < 0 || (high < 0.1 && tests < 3)) console.log(`\n${round.what} DOES NOT HELP with new apps`);
+    else console.log("\nNOT SHOWN, neither that it helps with new apps nor that it does not");
   }
 } else if (page) {
   if (!pageVersions.every(complete)) {

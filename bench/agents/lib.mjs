@@ -1,5 +1,7 @@
 // Shared by the scripts in this folder.
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, rmdirSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+  cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, rmdirSync, symlinkSync, writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
@@ -10,10 +12,6 @@ export const allVersions = [...versions, "jods-both", "svelte", "vue", "angular"
 /** Another one: do agents need fewer tokens when the package has AGENTS.d.ts? Both are jods 4.7.0. */
 export const pageVersions = ["jods-npm", "jods-page"];
 export const tasks = ["packing", "orders", "timers"];
-/** Tasks that measure once whether a guide helps with apps that it does not know. See README.md. */
-export const newTasks = ["camp", "repairs", "bikes", "concert"];
-/** The same jods from npm, without and with the guide for agents, on the new tasks. No GUIDE.md. */
-export const roundVersions = ["jods-without", "jods-with"];
 /** Only for solutions/: no library at all. */
 export const proofVersions = ["plain"];
 
@@ -21,13 +19,36 @@ export const proofVersions = ["plain"];
 export const work = resolve(process.env.AGENT_BENCH_DIR ?? join(tmpdir(), "agent-bench"));
 export const cache = join(work, "cache");
 export const ledgerFile = join(work, "runs.json");
+/** Builders work here, away from other temporary files. Nothing of ours may be above it. */
+export const apps = resolve(process.env.AGENT_BENCH_APPS ?? "/srv/apps");
 
 export const readJson = (file) => JSON.parse(readFileSync(file, "utf8"));
 export const writeJson = (file, data) =>
   writeFileSync(file, JSON.stringify(data, null, 2) + "\n");
+/** Versions, tasks and order of a round, written before its first run. */
+export const readRound = (number) => readJson(join(here, "rounds", `${number}.json`));
 export const readLedger = () => (existsSync(ledgerFile) ? readJson(ledgerFile) : []);
 
 const config = readJson(join(here, "templates/versions.json"));
+
+/** The rounds of #486: jods before and after a change, on tasks that measure once. No GUIDE.md. */
+const rounds = readdirSync(join(here, "rounds")).sort().map((name) => readJson(join(here, "rounds", name)));
+export const newTasks = rounds.flatMap(({ tasks }) => tasks);
+export const roundVersions = rounds.flatMap(({ versions }) => versions);
+for (const { versions, jods } of rounds)
+  for (const version of versions) config[version] = { extends: "plain", dependencies: { jods }, main: "main.ts" };
+
+/** A folder for one builder. It has a parent of its own, so that "../" shows no other app. */
+export function newFolder() {
+  mkdirSync(apps, { recursive: true });
+  return mkdtempSync(join(mkdtempSync(join(apps, "/")), "app-"));
+}
+
+/** A folder for things that builders must not find, such as tests and their results. */
+export function hiddenFolder(name) {
+  mkdirSync(work, { recursive: true });
+  return mkdtempSync(join(work, name));
+}
 
 /** The template of one version, without node_modules. */
 export function writeTemplate(version, folder) {

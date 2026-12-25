@@ -60,8 +60,8 @@ function readTranscript(file) {
     .flatMap((line) => line.message.content)
     .filter((part) => part.type === "tool_use");
   for (const { input } of calls) {
-    const { content, new_string, old_string, ...rest } = input; // code is not a path
-    const paths = JSON.stringify(rest).match(/(?<![\w.:/<-])(?:\/(?:home|root|tmp|opt|usr|etc|var|srv)\b|\.\.\/)[^\s"'\\;)]*/g);
+    const { content, new_string, old_string, description, ...rest } = input; // code and sentences are not paths
+    const paths = JSON.stringify(rest).match(/(?<![\w.:/<\-$])(?:\/(?:home|root|tmp|opt|usr|etc|var|srv|proc|mnt)\b|\.\.\/|~\/|\$\{?(?:HOME|TMPDIR|OLDPWD)\b)[^\s"'\\;)]*|(?<= )\/(?=[\s"])/g);
     for (const path of paths ?? []) if (!path.startsWith(run.folder)) outside.add(path);
   }
   const input =

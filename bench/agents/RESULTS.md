@@ -378,6 +378,7 @@ Without the guide 20 failed tests in 4 apps, with it 4 in 4 apps.
 - Nobody looked at tokens or tests before the last of the 96 had ended
 - After a builder had ended, its `node_modules` was replaced by a link to the same packages, to save disk space. In 10 folders something was in there that was not from us (an empty folder of Vite), so they were left as they were
 - `summary.mjs` names six runs that looked at files with `../`. They were in `node_modules/jods` or `node_modules/typescript` of their own folder
+- **Found afterwards:** scoring left the compiled hidden tests in `/tmp/playwright-transform-cache-0`, where a later builder could have read them. All 273 transcripts that we have, from all rounds, with 4,955 tool calls, were checked: no builder has named that folder, a test or any other path outside of its own folder
 
 ### Every run of round 1
 
