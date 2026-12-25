@@ -113,7 +113,9 @@ Les changements qui arrivent passent par `mapFromPatch`, les règles de chemins 
 
 Une écriture de votre part arrive de l'autre côté si toutes ces conditions sont réunies :
 
+- **Les deux côtés partent du même état.** Seuls les changements sont envoyés. À partir de la 6.0, un changement dans un objet que l'autre côté n'a pas y est ignoré. Pour remplir un côté qui part vide, envoyez-lui l'état complet dans `changes`, sans marqueurs, ou appelez-y `patch(store, state)` avant `sync()`. Après `sync()`, ce patch est envoyé à tous et remplace des objets entiers.
 - **Un seul côté écrit chaque clé.** Si deux côtés modifient la même clé presque en même temps, ils peuvent finir avec des valeurs différentes. Cela vaut aussi pour les ajouts à une même liste : aucun élément ne devient un trou, mais l'ordre peut différer et un élément peut être perdu. Donnez à chaque côté sa propre clé, ou rangez les éléments par id dans un objet.
+- **Personne ne supprime l'objet qui la contient.** Si un côté supprime un objet pendant qu'un autre y change quelque chose, la suppression l'emporte (à partir de la 6.0). Le changement ne ramène pas une partie de l'objet.
 - **Les messages arrivent dans l'ordre.** C'est le cas de WebSocket, `BroadcastChannel` et `MessagePort`, mais pas d'appels `fetch` séparés.
 - **Le socket reste ouvert, ou seul celui de l'émetteur se ferme.** Ce que vous écrivez pendant que votre socket est fermé est envoyé à sa réouverture. Les messages envoyés par les autres entre-temps ne sont pas répétés : rechargez l'état actuel après une déconnexion. Cela vaut pour un même objet socket qui se rouvre. Si vous créez un nouveau socket et rappelez `sync()`, ce qui a été écrit entre-temps n'est pas envoyé.
 - **Elle n'est pas faite pendant l'application d'un changement distant.** Quand un abonné écrit dans le store en réponse à un changement distant, cette écriture n'envoie pas de message à elle seule, pour que les deux côtés ne se répondent pas sans fin. Elle peut partir avec une écriture suivante, ou jamais : ne comptez pas sur son arrivée de l'autre côté.
@@ -154,7 +156,7 @@ local.cards.push("c1");
 patch(remote, diff(before, json(local))); // remote.cards vaut ["c1"]
 ```
 
-Il accepte aussi des valeurs simples, `{ count: 2 }`. Les clés `__proto__`, `constructor` et `prototype`, ainsi que les clés `computed()`, sont ignorées. Une liste ou une autre valeur qui n'est pas un objet simple est ignorée, comme `null`.
+Il accepte aussi des valeurs simples, `{ count: 2 }`. Les clés `__proto__`, `constructor` et `prototype`, ainsi que les clés `computed()`, sont ignorées. À partir de la 6.0, un changement dans un objet ou un élément de liste qui n'est pas là l'est aussi. Une liste ou une autre valeur qui n'est pas un objet simple est ignorée, comme `null`.
 
 ## Autres transports {#transports}
 

@@ -113,7 +113,9 @@ Los cambios que llegan pasan por `mapFromPatch`, las reglas de rutas y `filter`,
 
 Una escritura tuya llega al otro lado si se cumple todo esto:
 
+- **Los dos lados empiezan con el mismo estado.** Solo se envían cambios. Desde la 6.0, un cambio dentro de un objeto que el otro lado no tiene se omite allí. Para llenar un lado que empieza vacío, envíale el estado completo como `changes` sin marcadores, o llama allí a `patch(store, state)` antes de `sync()`. Después de `sync()`, ese patch se envía a todos y sustituye objetos enteros.
 - **Solo un lado escribe cada clave.** Si dos lados cambian la misma clave casi a la vez, pueden quedar con valores distintos. Esto incluye añadir a la misma lista: ningún elemento se convierte en un hueco, pero el orden puede diferir y puede perderse un elemento. Da a cada lado su propia clave o guarda los elementos por id en un objeto.
+- **Nadie elimina el objeto que la contiene.** Si un lado elimina un objeto mientras otro cambia algo dentro, gana la eliminación (desde la 6.0). El cambio no recupera una parte del objeto.
 - **Los mensajes llegan en orden.** WebSocket, `BroadcastChannel` y `MessagePort` lo cumplen. Las llamadas separadas a `fetch` no.
 - **El socket sigue abierto, o solo se cierra el del emisor.** Lo que escribes con tu socket cerrado se envía cuando se vuelve a abrir. Los mensajes que otros enviaron mientras tanto no se repiten, así que vuelve a cargar el estado actual tras una desconexión. Esto vale para un mismo objeto socket que se vuelve a abrir. Si creas un socket nuevo y llamas otra vez a `sync()`, lo escrito entre medias no se envía.
 - **No se hace mientras se aplica un cambio remoto.** Cuando un suscriptor escribe en el store como respuesta a un cambio remoto, esa escritura no envía un mensaje propio, para que los dos lados no se respondan sin fin. Puede salir con una escritura posterior, o no salir nunca, así que no cuentes con que llegue al otro lado.
@@ -154,7 +156,7 @@ local.cards.push("c1");
 patch(remote, diff(before, json(local))); // remote.cards es ["c1"]
 ```
 
-También acepta valores normales, `{ count: 2 }`. Se saltan las claves `__proto__`, `constructor` y `prototype`, y las claves `computed()`. Una lista u otro valor que no sea un objeto plano se ignora, igual que `null`.
+También acepta valores normales, `{ count: 2 }`. Se saltan las claves `__proto__`, `constructor` y `prototype`, y las claves `computed()`. Desde la 6.0 también se salta un cambio dentro de un objeto o de un elemento de una lista que no está ahí. Una lista u otro valor que no sea un objeto plano se ignora, igual que `null`.
 
 ## Otros transportes {#transports}
 
