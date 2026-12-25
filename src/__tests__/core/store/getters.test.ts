@@ -145,3 +145,13 @@ it("store() leaves the functions of the object alone", () => {
   ten.b = 2;
   expect([one.b, ten.b]).toEqual([2, 20]);
 });
+
+it("in a getState(), `this` of a getter is that copy", () => {
+  const cart = store({ items: [{ p: 2 }, { p: 3 }], get total() {
+    return this.items.reduce((sum, { p }) => sum + p, 0);
+  } });
+  expect(json({ cart: cart.getState() }).cart.total).toBe(5);
+  const copy = store(cart.getState());
+  copy.items = [{ p: 9 }];
+  expect([copy.total, cart.total]).toEqual([9, 5]);
+});
