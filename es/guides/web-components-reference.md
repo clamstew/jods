@@ -533,16 +533,15 @@ class NavLinks extends JodsElement {
 NavLinks.define("nav-links");
 ```
 
-`static hydrate = true` es para el otro caso: `render()` devuelve una plantilla y quieres que el HTML del servidor siga visible hasta que algo cambie. **Conserva el HTML antiguo y después lo reemplaza. No conecta la plantilla con él.** Por eso, hasta el primer cambio:
+`static hydrate = true` es para el otro caso: `render()` devuelve una plantilla `html` de `jods/html/hydrate` y el servidor ya escribió markup que coincide. En la primera conexión, jods adopta esos nodos in situ, conecta los manejadores `@event` y escribe los valores actuales en los huecos existentes. Las actualizaciones posteriores parchean los mismos nodos, así que el foco en un botón o campo se mantiene. Importa `html` desde `jods/html` cuando la app no hidrata: esa entrada sigue siendo el valor por defecto más pequeño.
 
-- **Un `@click` de la plantilla no hace nada.** Si ese clic es lo único que cambia el store, el botón nunca funciona.
-- **El HTML incorrecto se queda.** Si el servidor escribió "Invitado" y el store dice "Ada", la página dice "Invitado".
+Si el HTML del servidor no coincide con la estructura de la plantilla, jods lo reemplaza con un render fresco para que los controles sigan funcionando. En desarrollo avisa que el HTML no coincidió.
 
-El primer cambio reemplaza todos los elementos, así que se pierde el foco.
+Un `render()` que devuelve un `Node` sigue conservando el HTML del servidor hasta el primer cambio, porque no hay plantilla que adoptar.
 
-Con esta opción, `onrender()` (desde la 4.6) se ejecuta la primera vez antes de `onconnect()`, y entonces ve el HTML del servidor.
+Con esta opción, `onrender()` (desde la 4.6) se ejecuta la primera vez antes de `onconnect()`. Tras una adopción correcta ve el HTML hidratado.
 
-**Las reglas exactas.** En la primera conexión, cuando el root de renderizado ya tiene un `firstElementChild` antes de que corra `build()`, aún no se ha confirmado ninguna plantilla `html` y la conexión no está sucia, `render()` sigue ejecutándose para que el auto-seguimiento registre lecturas del store, pero el resultado `html` no se confirma. Los shells vacíos solo con espacios en blanco siguen renderizando de inmediato, incluso si `build()` añade un hijo. Los atributos del parser y de `innerHTML` no ensucian la hidratación. Las escrituras de props antes de conectar, `setAttribute()` programático, actualizaciones de atributo, prop o store en `onconnect()`, y cualquier reconexión confirman DOM fresco. Un `onconnect()` solo de listeners mantiene el árbol estático. El siguiente pintado (mutación del `store`, cambio de prop o atributo, o `this.update()`) confirma el `html` una vez; luego las actualizaciones parchean in situ. Sin `static hydrate = true`, la conexión sigue reemplazando el markup estático de inmediato.
+**Las reglas exactas.** En la primera conexión, cuando el root de renderizado ya tiene un `firstElementChild` antes de que corra `build()` y la conexión no está sucia, `render()` se ejecuta para que el auto-seguimiento registre lecturas del store. Si devuelve un resultado `html`, jods intenta adoptar los nodos existentes. Los shells vacíos solo con espacios en blanco siguen renderizando de inmediato, incluso si `build()` añade un hijo. Los atributos del parser y de `innerHTML` no ensucian la hidratación. Las escrituras de props antes de conectar, `setAttribute()` programático y cualquier reconexión omiten la adopción y confirman DOM fresco. Un `onconnect()` solo de listeners mantiene el árbol adoptado. Las escrituras al store, a props o `setAttribute()` dentro de `onconnect()` actualizan el árbol adoptado in situ. Sin `static hydrate = true`, la conexión sigue reemplazando el markup estático de inmediato.
 
 Light DOM:
 
@@ -551,6 +550,8 @@ Light DOM:
 ```
 
 ```js
+import { html } from "jods/html/hydrate";
+
 class CounterEl extends JodsElement {
   static hydrate = true;
   render() {
@@ -569,6 +570,8 @@ Shadow DOM declarativo abierto (combínalo con `static shadow = true`):
 ```
 
 ```js
+import { html } from "jods/html/hydrate";
+
 class CounterEl extends JodsElement {
   static shadow = true;
   static hydrate = true;
@@ -581,10 +584,11 @@ CounterEl.define("counter-el");
 
 Advertencias:
 
-- Los listeners delegados en el host siguen funcionando tras el primer commit. Los listeners unidos directamente a nodos hijos estáticos se pierden cuando ese primer commit reemplaza esos nodos.
-- Los valores tecleados en campos de formulario antes del upgrade no se copian al primer commit de `html`. Lee el estado vivo del input en `render()`, o retrasa el primer commit hasta después de capturar esos valores.
-- La hidratación omite el primer commit solo en la conexión inicial. Una reconexión siempre confirma el estado actual.
-- Un `onconnect()` solo de listeners mantiene el DOM SSR estático. Escrituras al store, a props o `setAttribute()` dentro de `onconnect()` confirman DOM fresco.
+- La adopción compara nombres de etiqueta y posiciones de hueco. Elementos de más o de menos cuentan como desajuste y se pasa a un render fresco.
+- Los atributos estáticos de la plantilla, como `class="live"`, no se reescriben al adoptar. El HTML del servidor debe usar ya los mismos atributos estáticos.
+- Los valores tecleados en campos de formulario antes del upgrade pueden sobrescribirse cuando la hidratación escribe `.value` desde el store. Guarda lo tecleado en el store, o lee el campo vivo en `render()`.
+- La adopción corre solo en la primera conexión. Una reconexión confirma el estado actual. Si los nodos adoptados siguen en el root, ese commit los parchea in situ.
+- Un `onconnect()` solo de listeners mantiene el DOM SSR adoptado.
 
 ## Interop con Lit {#lit}
 

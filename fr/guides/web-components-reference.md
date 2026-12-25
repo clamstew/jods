@@ -533,16 +533,15 @@ class NavLinks extends JodsElement {
 NavLinks.define("nav-links");
 ```
 
-`static hydrate = true` sert à l'autre cas : `render()` renvoie une template et vous voulez que le HTML du serveur reste visible jusqu'au premier changement. **L'option garde l'ancien HTML, puis le remplace. Elle ne relie pas la template à ce HTML.** Donc, jusqu'au premier changement :
+`static hydrate = true` sert à l'autre cas : `render()` renvoie une template `html` de `jods/html/hydrate` et le serveur a déjà écrit un markup correspondant. À la première connexion, jods adopte ces nœuds sur place, attache les gestionnaires `@event` et écrit les valeurs courantes dans les trous existants. Les mises à jour suivantes patchent les mêmes nœuds, donc le focus d'un bouton ou d'un champ reste. Importez `html` depuis `jods/html` quand l'app n'hydrate pas : cette entrée reste le défaut le plus petit.
 
-- **Un `@click` dans la template ne fait rien.** Si ce clic est la seule chose qui modifie le store, le bouton ne marche jamais.
-- **Un HTML faux reste affiché.** Si le serveur a écrit « Invité » et que le store dit « Ada », la page dit « Invité ».
+Si le HTML du serveur ne correspond pas à la structure de la template, jods le remplace par un rendu neuf pour que les contrôles marchent encore. En développement, un avertissement dit que le HTML ne correspondait pas.
 
-Le premier changement remplace tous les éléments : le focus est perdu.
+Un `render()` qui renvoie un `Node` garde encore le HTML du serveur jusqu'au premier changement, car il n'y a pas de template à adopter.
 
-Avec cette option, `onrender()` (à partir de la 4.6) s'exécute la première fois avant `onconnect()`, et voit alors le HTML du serveur.
+Avec cette option, `onrender()` (à partir de la 4.6) s'exécute la première fois avant `onconnect()`. Après une adoption réussie, il voit le HTML hydraté.
 
-**Les règles exactes.** À la première connexion, lorsque la racine de rendu a déjà un `firstElementChild` avant que `build()` ne s'exécute, qu'aucune template `html` n'a encore été validée et que la connexion n'est pas sale, `render()` s'exécute tout de même pour que le suivi automatique enregistre les lectures du store, mais le résultat `html` n'est pas validé. Les coquilles vides ne contenant que des espaces s'affichent toujours immédiatement, même si `build()` ajoute un enfant. Les attributs du parseur et de `innerHTML` ne salissent pas l'hydratation. Les écritures de props avant la connexion, `setAttribute()` programmatique, les mises à jour d'attribut, de prop ou de store dans `onconnect()`, et toute reconnexion valident un DOM frais. Un `onconnect()` limité aux écouteurs conserve l'arbre statique. Le prochain rendu (mutation du `store`, changement de prop ou d'attribut, ou `this.update()`) valide le `html` une fois ; les mises à jour suivantes patchent sur place. Sans `static hydrate = true`, la connexion remplace toujours immédiatement le markup statique.
+**Les règles exactes.** À la première connexion, lorsque la racine de rendu a déjà un `firstElementChild` avant que `build()` ne s'exécute et que la connexion n'est pas sale, `render()` s'exécute pour que le suivi automatique enregistre les lectures du store. S'il renvoie un résultat `html`, jods essaie d'adopter les nœuds existants. Les coquilles vides ne contenant que des espaces s'affichent toujours immédiatement, même si `build()` ajoute un enfant. Les attributs du parseur et de `innerHTML` ne salissent pas l'hydratation. Les écritures de props avant la connexion, `setAttribute()` programmatique et toute reconnexion sautent l'adoption et valident un DOM frais. Un `onconnect()` limité aux écouteurs conserve l'arbre adopté. Les écritures de store, de prop ou `setAttribute()` dans `onconnect()` mettent à jour l'arbre adopté sur place. Sans `static hydrate = true`, la connexion remplace toujours immédiatement le markup statique.
 
 Light DOM :
 
@@ -551,6 +550,8 @@ Light DOM :
 ```
 
 ```js
+import { html } from "jods/html/hydrate";
+
 class CounterEl extends JodsElement {
   static hydrate = true;
   render() {
@@ -569,6 +570,8 @@ Shadow DOM déclaratif ouvert (à combiner avec `static shadow = true`) :
 ```
 
 ```js
+import { html } from "jods/html/hydrate";
+
 class CounterEl extends JodsElement {
   static shadow = true;
   static hydrate = true;
@@ -581,10 +584,11 @@ CounterEl.define("counter-el");
 
 Points d'attention :
 
-- Les écouteurs délégués sur l'hôte restent valides après le premier commit. Les écouteurs attachés directement aux nœuds enfants statiques sont perdus lorsque ce premier commit remplace ces nœuds.
-- Les valeurs saisies dans des champs de formulaire avant l'upgrade ne sont pas copiées dans le premier commit `html`. Lisez l'état live de l'input dans `render()`, ou retardez le premier commit jusqu'après avoir capturé ces valeurs.
-- L'hydratation n'omet le premier commit que lors de la connexion initiale. Une reconnexion valide toujours l'état courant.
-- Un `onconnect()` limité aux écouteurs conserve le DOM SSR statique. Les écritures au store, aux props ou `setAttribute()` dans `onconnect()` valident un DOM frais.
+- L'adoption compare les noms de balise et les positions des trous. Des éléments en trop ou manquants comptent comme un écart et passent à un rendu neuf.
+- Les attributs statiques de la template, comme `class="live"`, ne sont pas réécrits à l'adoption. Le HTML du serveur doit déjà utiliser les mêmes attributs statiques.
+- Les valeurs saisies dans des champs de formulaire avant l'upgrade peuvent être écrasées quand l'hydratation écrit `.value` depuis le store. Gardez la saisie dans le store, ou lisez le champ vivant dans `render()`.
+- L'adoption ne s'exécute qu'à la première connexion. Une reconnexion valide l'état courant. Si les nœuds adoptés sont encore dans la racine, ce commit les patche sur place.
+- Un `onconnect()` limité aux écouteurs conserve le DOM SSR adopté.
 
 ## Interop Lit {#lit}
 

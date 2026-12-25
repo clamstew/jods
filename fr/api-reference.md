@@ -341,7 +341,7 @@ Appelez `define()` après la classe. Si la balise existe déjà, il ne fait rien
 | `static props` | Les props avec leurs valeurs de départ. Les textes, nombres et booléens peuvent aussi être des attributs : `maxItems` devient `max-items`. Pour les types, à partir de la 4.6 : `extends JodsElement<typeof MyCard.props>` |
 | `static shadow` | Avec `true`, utilise un shadow root : les styles de la page n'y entrent pas. Accepte aussi les options de `attachShadow()` |
 | `static styles` | Le CSS du shadow root : du texte, un `CSSStyleSheet`, ou une liste des deux. Nécessite `static shadow` |
-| `static hydrate` | Avec `true`, garde le HTML déjà présent dans l'élément jusqu'au premier changement. [Quand l'utiliser](https://jods.run/fr/guides/web-components-reference.md#static-hydrate) |
+| `static hydrate` | Avec `true`, adopte le HTML serveur correspondant à la connexion quand `html` vient de `jods/html/hydrate`, attache les événements de la template et patche ces nœuds sur place. [Quand l'utiliser](https://jods.run/fr/guides/web-components-reference.md#static-hydrate) |
 | `store`, `stores` | Des stores à suivre, pour du code que `render()` ne voit pas. Rarement utile |
 
 **Ce que vous pouvez utiliser**
@@ -394,6 +394,8 @@ render(document.body, view());
 ```
 
 `html` retourne `{ strings, values }` (`HtmlResult`). `render(container, result)` monte une fois et met à jour les zones d'insertion lorsque le même template du site d'appel est réutilisé. Prend en charge les trous d'enfants, les attributs de valeur entière et partiels, `?boolean`, `.property` et `@event`. Les tableaux d'enfants sont positionnels, sauf si le premier élément du template de la ligne a `key=${id}` : chaque ligne garde alors ses nœuds DOM lors d'un réordonnancement, d'une insertion ou d'une suppression. Navigateur uniquement. Voir le [guide Web Components](/guides/web-components) pour les mises en garde (éléments de texte brut, contenu de `<template>`, marqueurs de commentaire, Trusted Types).
+
+Pour `static hydrate = true`, importez le même `html` et `render` depuis `jods/html/hydrate`. Cette entrée peut adopter le HTML serveur correspondant. `jods/html` reste le défaut pour les apps qui n'hydratent pas.
 
 Dans un handler écrit dans le template, `event` n'a pas besoin de type en TypeScript (à partir de la 4.6) : `@input=${(event) => (form.name = event.target.value)}`. Ce que vous lisez dans l'événement n'est pas vérifié, sauf si vous lui donnez un type : `(event: KeyboardEvent) => …`. Une fonction pour une propriété, comme `.format=${…}`, a besoin de ses propres types.
 
