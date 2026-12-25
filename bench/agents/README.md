@@ -278,8 +278,10 @@ Round 1 showed what builders still look up, and [#486](https://github.com/clamst
 **Written before the first run:**
 
 - `jods-before` is 4.8.0 as npm has it, with `AGENTS.d.ts` and `USAGE.md`. `jods-after` is the package packed from main with three changes: one type file for each entry ([#504](https://github.com/clamstew/jods/pull/504)), errors that are easier to read, and one page for agents instead of two. If it helps, nobody can say which of the three did it
-- [rounds/2.json](./rounds/2.json) has the order, the tasks, and the commit and sha256 of the packed file. `setup.mjs` stops when the file is another one, and `run-round.mjs` when something is missing there
-- Everything else is as in round 1: the prompt, a start page of plain HTML, no `GUIDE.md`, 10 runs for each version and task, **80 builders**, at most three at a time, 40 minutes each, the same small current model and effort. No restarts, and nobody looks at tokens or tests before the last one has ended
+- **[rounds/2.md](./rounds/2.md) has all commands, from an empty machine to the result.** [rounds/2.json](./rounds/2.json) has the order, the tasks, and the commit and sha256 of the packed file. `setup.mjs` stops when the file is another one, and `run-round.mjs` when something is missing there
+- Everything else is as in round 1: the prompt, a start page of plain HTML, no `GUIDE.md`, at most three builders at a time, 40 minutes each, the same small current model and effort
+- **20 runs for each version and task, 160 builders.** The first plan had 10. The number was doubled before the first run, because with 10 the answer stays open too often, see below. What we say for which result did not change
+- **No restarts, and no stop because of the results.** Nobody looks at tokens or tests before the last builder has ended, and `summary.mjs` does not show them before. A round may only end early for a technical reason: the machine goes away, the network, the login or a limit fails. Then the complete pairs count: before and after of the same task, in the same line of the order. We say how many pairs there are and why it ended. With fewer than 10 pairs of a task there is no verdict
 - Whoever makes the three changes may not read the tasks and tests. Whoever writes those may not read the page
 - It runs on one machine that does nothing else, from the first builder to the last score
 
@@ -292,32 +294,23 @@ Round 1 showed what builders still look up, and [#486](https://github.com/clamst
 | The whole 90% range of the saving is below 10%, and tests are less than 3 points higher. Or the whole 90% range of the tests is below 0 | **The new version does not help with new apps** |
 | Anything else | **Not shown** |
 
-**The middle runs are new.** In round 1 the average said 21.5% and the middle runs about 13%, because a few runs were very expensive. So both stand next to each other from the start, each with its range. "Middle" is the median of the ten runs of a version and task. For both, the numbers of the four tasks are averaged for each version, and then the versions are compared. So a longer task counts a little more. The price is shown too, without a vote: it falls less than the tokens, because most of them come from the cache.
+**The middle runs are new.** In round 1 the average said 21.5% and the middle runs about 13%, because a few runs were very expensive. So both stand next to each other from the start, each with its range. "Middle" is the median of all runs of a version and task. For both, the numbers of the four tasks are averaged for each version, and then the versions are compared. So a longer task counts a little more. The price is shown too, without a vote: it falls less than the tokens, because most of them come from the cache.
 
-**What a round of this size can see,** simulated with the 80 runs of round 1:
+**What a round of this size can see.** Simulated 4,000 times for each row, with runs that differ as much as the 80 of round 1:
 
-| The new version really saves | "Helps" | "Does not help" | "Not shown" |
-| --- | ---: | ---: | ---: |
-| nothing | 6% | 45% | 49% |
-| 5% | 19% | 20% | 61% |
-| 10% | 45% | 6% | 49% |
-| 15% | 72% | 1% | 27% |
-| 20% | 90% | 0% | 10% |
+| The new version really saves | "Helps" | "Does not help" | "Not shown" | "Helps" with 10 runs |
+| --- | ---: | ---: | ---: | ---: |
+| nothing | 2% | 63% | 35% | 6% |
+| 5% | 15% | 28% | 57% | 19% |
+| 10% | 49% | 6% | 45% | 42% |
+| 15% | 84% | 0% | 16% | 71% |
+| 20% | 99% | 0% | 1% | 91% |
 
-4.8.0 has a guide already, so there is less left to save than in round 1. For the type files alone, #504 estimates about 10%. **"Not shown" is a likely result, and it does not mean "useless".** The rule about the middle runs costs at most one point in each row.
+So 20 runs find a saving of 15% or more, and are rarely wrong when there is none. **A real saving of 10% stays a coin toss, with any number of runs,** because the line is at 10%.
 
-**A larger model, only as a hint.** 16 more builders after the 80, in a folder of their own. In round 1, only 3 of 8 opened the guide there. All 8 read `USAGE.md` and went on into the compiled JavaScript. Now the guide is `USAGE.md`. So here we count: how many open it, and how many still read `dist/*.js`? No verdict and no claim.
+4.8.0 has a guide already, so there is less left to save than in round 1. For the type files alone, #504 estimates about 10%. So **"not shown" is still a likely result, and it does not mean "useless".** The rule about the middle runs costs at most one point in each row.
 
-```bash
-# The package: pnpm install, pnpm build and pnpm pack at the commit. Its sha256 and the four tasks go into rounds/2.json, then push
-export AGENT_BENCH_DIR=<new folder>
-node bench/agents/setup.mjs --round 2 <jods.tgz>
-node bench/agents/run-round.mjs 2 --model <model>    # can be started again, goes on where it stopped
-node bench/agents/run-round.mjs 2 --score            # after the last builder has ended
-node bench/agents/summary.mjs --round 2              # tables, and what we say
-node bench/agents/lookups.mjs                        # what builders looked up
-# The same in another new folder, with --hint and the larger model
-```
+**A larger model, only as a hint.** 16 more builders after the 160, in a folder of their own. In round 1, only 3 of 8 opened the guide there. All 8 read `USAGE.md` and went on into the compiled JavaScript. Now the guide is `USAGE.md`. So here we count: how many open it, and how many still read `dist/*.js`? No verdict and no claim.
 
 ## Svelte, Vue, Angular and Solid
 

@@ -14,7 +14,8 @@
     "sha256": null,
     "note": "The package under test: pnpm install, pnpm build and pnpm pack at this commit. Filled in and pushed before the first run"
   },
-  "runs": 10,
+  "runs": 20,
+  "runsNote": "Doubled from 10 on 2026-12-25, before the first run, because 10 leave the answer open too often in a simulation. The first 10 lines of the order and all lines for the result are as before",
   "hintRuns": 2,
   "lines": {
     "first": "The first line that is true counts. Ranges are 90% ranges, from drawing the runs of each task and version again 5,000 times",
@@ -25,11 +26,13 @@
     "hint": "The larger model gets no verdict"
   },
   "medianAtLeast": 0.05,
+  "pairsAtLeast": 10,
   "effort": "medium",
   "atATime": 3,
   "minutes": 40,
   "scoreBelowLoad": 2,
   "noRestarts": "Every builder counts as it is. Only a single run may be done again, and only when the machine or the network failed",
+  "stop": "Only for a technical reason, never because of a look at the results. Then the complete pairs count: before and after of the same task in the same line of the order. With fewer than 10 pairs of a task there is no verdict. We say how many pairs there are, and why it was stopped",
   "order": "random, each line has every version and task once. main: seed 2486, hint: seed 24862",
   "main": [
     "before-4 after-3 after-2 before-2 after-1 before-1 after-4 before-3",
@@ -41,7 +44,17 @@
     "after-2 after-3 before-3 before-1 before-2 before-4 after-1 after-4",
     "before-3 before-1 after-1 after-2 before-2 after-4 after-3 before-4",
     "after-3 after-4 before-4 after-2 before-1 before-2 before-3 after-1",
-    "after-4 before-4 after-2 before-3 before-1 after-3 after-1 before-2"
+    "after-4 before-4 after-2 before-3 before-1 after-3 after-1 before-2",
+    "before-1 after-1 before-4 before-2 before-3 after-4 after-2 after-3",
+    "after-3 before-2 after-2 before-1 before-4 after-1 after-4 before-3",
+    "after-3 after-1 after-2 after-4 before-4 before-3 before-2 before-1",
+    "before-4 after-4 after-2 before-2 after-3 before-3 after-1 before-1",
+    "after-3 after-2 after-4 before-1 before-4 before-2 before-3 after-1",
+    "before-3 after-2 after-4 before-1 after-1 before-4 before-2 after-3",
+    "after-2 before-3 before-4 after-4 before-2 after-1 after-3 before-1",
+    "before-3 after-1 before-2 after-2 before-4 after-3 before-1 after-4",
+    "after-4 before-2 after-1 before-3 before-1 after-3 before-4 after-2",
+    "before-1 before-2 after-4 before-4 after-1 before-3 after-3 after-2"
   ],
   "hint": [
     "after-3 before-3 after-4 before-4 before-1 before-2 after-2 after-1",

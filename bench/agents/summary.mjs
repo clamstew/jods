@@ -6,9 +6,10 @@
 //   node bench/agents/summary.mjs --round 2        a round of #486, with the lines of rounds/2.json
 //   node bench/agents/summary.mjs --round 2 --hint   the same with another model: 2 runs, no verdict
 //   ... --corrected                         with the tests as corrected on 2026-12-25, from rescored.json
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 import {
-  allVersions, here, pageVersions, readJson, readLedger, readRound, tasks as firstTasks, versions,
+  allVersions, here, pageVersions, readJson, readLedger, readRound, roundFile, tasks as firstTasks, versions,
 } from "./lib.mjs";
 
 const first = process.argv.includes("--first");
@@ -18,8 +19,24 @@ const round = process.argv.includes("--round") && readRound(Number(process.argv[
 const hint = process.argv.includes("--hint");
 const tasks = round ? round.tasks : firstTasks;
 const onlyTasks = first || short || page || round;
-const RUNS = round ? (hint ? round.hintRuns : round.runs) : first ? 3 : page ? 6 : 5; // for each version, task and kind
-const scored = readLedger().filter((run) => run.result);
+let RUNS = round ? (hint ? round.hintRuns : round.runs) : first ? 3 : page ? 6 : 5; // for each version, task and kind
+let scored = readLedger().filter((run) => run.result);
+if (round?.main) {
+  // Nobody sees results half way. In a round that was cut off, the complete pairs count.
+  const { runs, cutOff } = existsSync(roundFile) ? readJson(roundFile) : { runs: [] };
+  const wanted = runs.filter((run) => !run.failed);
+  const done = wanted.filter((run) => run.scored);
+  if (!done.length || (!cutOff && done.length < wanted.length)) {
+    console.log(`${done.length} of ${wanted.length} runs are scored. Results are shown when all are.`);
+    process.exit(1);
+  }
+  const paired = done.filter((run) => done.some((other) => other.line === run.line && other.task === run.task && other.version !== run.version));
+  scored = scored.filter(({ id }) => paired.some((run) => run.id === id));
+  if (cutOff) {
+    if (!hint) RUNS = round.pairsAtLeast;
+    console.log(`CUT OFF at ${cutOff.at}: ${cutOff.reason}. ${paired.length / 2} of ${wanted.length / 2} pairs are complete and count.\n`);
+  }
+}
 if (process.argv.includes("--corrected")) {
   for (const { id, after, stillFailed, nowFailed } of readJson(join(here, "rescored.json"))) {
     const run = scored.find((run) => run.id === id);
@@ -150,7 +167,7 @@ console.log("\nCompared\n");
 if (round) {
   const [before, after] = round.versions;
   if (!round.versions.every(complete)) {
-    console.log(`No verdict yet. It needs ${RUNS} scored runs with tokens for each task, for ${round.versions.join(" and ")}.`);
+    console.log(`No verdict. It needs ${RUNS} scored runs with tokens for each task, for ${round.versions.join(" and ")}.`);
   } else {
     compare(after, before);
     const saved = saves(after, before, "tokens");

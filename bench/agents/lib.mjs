@@ -27,12 +27,14 @@ export const writeJson = (file, data) =>
   writeFileSync(file, JSON.stringify(data, null, 2) + "\n");
 /** Versions, tasks and order of a round, written before its first run. */
 export const readRound = (number) => readJson(join(here, "rounds", `${number}.json`));
+/** What happened in a round: its runs in their order, and why it was cut off, if it was. */
+export const roundFile = join(work, "round.json");
 export const readLedger = () => (existsSync(ledgerFile) ? readJson(ledgerFile) : []);
 
 const config = readJson(join(here, "templates/versions.json"));
 
 /** The rounds of #486: jods before and after a change, on tasks that measure once. No GUIDE.md. */
-const rounds = readdirSync(join(here, "rounds")).sort().map((name) => readJson(join(here, "rounds", name)));
+const rounds = readdirSync(join(here, "rounds")).filter((name) => name.endsWith(".json")).sort().map((name) => readJson(join(here, "rounds", name)));
 export const newTasks = rounds.flatMap(({ tasks }) => tasks);
 export const roundVersions = rounds.flatMap(({ versions }) => versions);
 for (const { versions, jods } of rounds)
