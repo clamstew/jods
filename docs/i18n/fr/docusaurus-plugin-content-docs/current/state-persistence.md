@@ -238,7 +238,7 @@ Pour déconnecter quelqu'un, appelez d'abord la fonction que `persist()` a retou
 ## Quand quelque chose échoue {#error-handling}
 
 - **Les données impossibles à charger sont conservées.** Si elles sont tronquées, ou si `migrate` ou `validate` échoue, elles restent dans le stockage. Le premier changement dans l'app les copie dans `<key>.backup` avant d'enregistrer. Une copie existante n'est jamais remplacée. Les petites versions font la même chose. Chez elles, une nouvelle `version` sans `migrate` repart de zéro et ne fait pas de copie.
-- **Si un enregistrement échoue,** par exemple parce que le stockage est plein, votre app continue de fonctionner et le changement suivant réessaie. `jods/persist/local` appelle `onError(error)`, et la version complète `onError(error, "save")`. Sans `onError`, la première erreur va dans la console. Les autres petites versions ne disent rien.
+- **Si un enregistrement échoue,** par exemple parce que le stockage est plein, votre app continue de fonctionner et le changement suivant réessaie. La version complète appelle `onError(error, "save")` et, à partir de la 4.8, `jods/persist/local` appelle `onError(error)`. Sans `onError`, la première erreur va dans la console (à partir de la 4.8). Les autres petites versions ne disent rien.
 - **Si le stockage est illisible,** par exemple parce qu'un serveur est en panne, `jods/persist` n'enregistre rien jusqu'à ce qu'une lecture réussisse. Un store qui a déjà lu cette clé continue d'enregistrer.
 - **Rien n'est écrit avant que l'app modifie le store,** ou qu'un filtre ou `migrate` change ce qui a été chargé.
 

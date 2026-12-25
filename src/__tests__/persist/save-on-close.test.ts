@@ -7,6 +7,7 @@ import { persist as persistSession } from "../../persist/session";
 beforeEach(() => void vi.useFakeTimers());
 afterEach(() => {
   vi.useRealTimers();
+  vi.restoreAllMocks();
   localStorage.clear();
   sessionStorage.clear();
 });
@@ -52,6 +53,25 @@ it("jods/persist holds the page's listener only while a write waits", () => {
   vi.advanceTimersByTime(100);
   expect(calls(remove)).toBe(before + 1);
   vi.restoreAllMocks();
+});
+
+it("jods/persist/local adds its listeners once, and stop() removes them, also in onError", () => {
+  const add = vi.spyOn(window, "addEventListener");
+  const remove = vi.spyOn(window, "removeEventListener");
+  const kinds = ["pagehide", "pageshow", "storage", "visibilitychange"];
+  const pairs = (spy: { mock: { calls: any[][] } }) => spy.mock.calls.filter(([type]) => kinds.includes(type));
+  const s = store({ n: 0 });
+  const stop = persistLocal(s, "k", { onError: () => stop() });
+  for (s.n = 1; s.n < 5; s.n++) vi.advanceTimersByTime(100);
+  expect(pairs(add).map(([type]) => type).sort()).toEqual(kinds);
+  expect(pairs(remove)).toEqual([]);
+
+  vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+    throw new Error("full");
+  });
+  s.n = 9;
+  vi.advanceTimersByTime(100);
+  expect(pairs(remove)).toEqual(pairs(add)); // the same functions, so they are really gone
 });
 
 it("jods/persist/local saves a write made while it saves", () => {

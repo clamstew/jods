@@ -455,7 +455,7 @@ Votre valeur de départ le contient encore. Quand jods charge, une clé absente 
 
 ### Le stockage est plein ou bloqué : erreur ou silence ? {#storage-full}
 
-Dans la console, une fois, avec `jods/persist/local` et avec le `jods/persist` complet. L'app continue de fonctionner, et le changement reste dans la page. jods réessaie au changement suivant, mais après un rechargement, ce qui n'a pas été enregistré est perdu. Pour prévenir les gens, utilisez `persist(todos, "todos", { onError: () => (page.warning = "Non enregistré") })`. La fonction est appelée à chaque enregistrement qui échoue. Si le navigateur bloque le stockage, `jods/persist/local` ne fait rien et ne dit rien. [Plus](./state-persistence#error-handling)
+Dans la console, une fois, avec `jods/persist/local` et avec le `jods/persist` complet (à partir de la 4.8). L'app continue de fonctionner, et le changement reste dans la page. jods réessaie au changement suivant, mais après un rechargement, ce qui n'a pas été enregistré est perdu. Pour prévenir les gens, utilisez `persist(todos, "todos", { onError: () => (page.warning = "Non enregistré") })`. La fonction est appelée à chaque enregistrement qui échoue. Si le navigateur bloque le stockage, `jods/persist/local` ne fait rien et ne dit rien. [Plus](./state-persistence#error-handling)
 
 ### Deux onglets écrivent en même temps : qui gagne ? {#two-tabs}
 
