@@ -2,7 +2,7 @@
 
 Agents build the same three small apps with jods, Preact, React, or lit-html on plain objects. Each builder gets the task and a guide of the same length. Then a fresh agent changes the app. Tests that no builder has seen count what works. This is part 2 of [#304](https://github.com/clamstew/jods/issues/304).
 
-**It is made to be able to say no.** The rules below were written before any builder ran. No builder has run yet.
+**It is made to be able to say no.** The rules below were written before any builder ran. The results are in [RESULTS.md](./RESULTS.md).
 
 ## The pass line
 
@@ -22,8 +22,6 @@ Compared are the averages over the three tasks, each with its change. Every task
 The first two lines are from the issue. We added three things to it: tokens may not be bought with failed tests, Preact and React count too, because "best" means better than those as well, and there is one rule for a result in between. An independent review before the first run added the last row and the range for all differences, not only for one.
 
 **If every version passes nearly everything, jods has lost.** Above 90%, plain objects cannot be beaten by 10 points any more, and then only tokens can save the claim. That is on purpose: it would mean that agents do not need the help. Do not make the tasks harder afterwards.
-
-The results so far are in [RESULTS.md](./RESULTS.md).
 
 ## What is measured
 
@@ -99,7 +97,7 @@ A full round is 4 versions × 3 tasks × 5 runs × 2 (task and change) = **120 b
 - A builder that stops half way, also at a time limit, counts as it is. Its tokens are then added up from its messages. Run it again only when the machine or the network failed, and write that down
 - Do not change tasks, guides, tests or the pass line after the first run. If a test turns out to be wrong, say so, fix it, and score **all** kept apps again
 - Report every run, also the bad ones
-- **Do not start a round again.** That happened twice at the beginning, see below, and must not happen again: who repeats a round until nothing goes wrong can also repeat it until the right version wins. The prompt is final. A builder that stumbles counts as it is, for every version. Only a single run may be done again, and only when the machine or the network failed
+- **Do not start a round again.** That happened twice at the beginning, see below, and once in the round for the short form, see "One exception". It must not happen again: who repeats a round until nothing goes wrong can also repeat it until the right version wins. The prompt is final. A builder that stumbles counts as it is, for every version. Only a single run may be done again, and only when the machine or the network failed
 
 **Builders stay blind.** They must not know that libraries are compared, or that tests exist. The command above lets them read files outside of their folder too, so keep `AGENT_BENCH_DIR` and the clone of this repository out of `/tmp`, or on another machine:
 
@@ -335,6 +333,6 @@ The solutions in this folder already say something, though they are not the test
 | Preact | 5,126 | 6,660 | 1,534 |
 | React | 5,181 | not written | |
 
-Here jods is not smaller than plain objects. It saves the most in "packing", with undo and two tabs built in, and loses that again when the page has to say that saving failed: `jods/persist/local` cannot report it.
+Here jods is not smaller than plain objects. It saves the most in "packing", with undo and two tabs built in, and loses that again when the page has to say that saving failed: `jods/persist/local` could not report it before 4.8.0 (`onError`, [#489](https://github.com/clamstew/jods/pull/489)).
 
 These apps have a few hundred lines. They cannot show what happens in a large code base.
