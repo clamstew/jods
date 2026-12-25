@@ -154,7 +154,7 @@ node bench/agents/summary.mjs --short                # tables, and the verdict
 
 ## Svelte, Vue, Angular and Solid
 
-The same three apps with four more libraries, to see whether jods needs the least code of all: [least/](./least/README.md).
+The same three apps with four more libraries, to see whether jods needs the least code of all: [the plan](./least/README.md) and [the results](./least/RESULTS.md).
 
 ## Second part: is there less to review?
 

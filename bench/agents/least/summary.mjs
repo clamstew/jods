@@ -130,7 +130,15 @@ async function main() {
     })]);
   }
 
-  for (const [title, passes] of [[`apps with at least ${PASS} of 17 tests`, nearly], ["only apps with all 17 tests", (run) => run.passed === run.total]]) {
+  const everyApp = () => true;
+  for (const [title, passes] of [
+    [`apps with at least ${PASS} of 17 tests`, nearly],
+    ["only apps with all 17 tests", (run) => run.passed === run.total],
+    // Added after the runs. The verdict does not use them.
+    ["all apps", everyApp],
+    ['all apps, without "packing"', (run) => run.task !== "packing"],
+    ...tasks.map((task) => [`all apps, only "${task}"`, (run) => run.task === task]),
+  ]) {
     console.log(`\nMore than jods, ${title}: average and 90% range\n`);
     row(["", "tasks", "lines", "tokens of code", "lines without the start", "lines, same style"]);
     row(["---", "---", "---:", "---:", "---:", "---:"]);
