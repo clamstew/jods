@@ -88,6 +88,8 @@ test("moves twice with the keyboard, down and up", async ({ page }) => {
 test("keeps list, order, names and packed after a reload", async ({ page }) => {
   await add(page, "A", "B", "C");
   await button(page, 0, "down").click();
+  // Without this, the next click comes before a library that draws in the next frame has moved the row.
+  await expectValues(page, "name", ["B", "A", "C"]);
   await button(page, 0, "packed").click();
   await rename(page, 2, "Cup");
   await expectValues(page, "name", ["B", "A", "Cup"]);
@@ -101,6 +103,7 @@ test("keeps list, order, names and packed after a reload", async ({ page }) => {
 test("keeps a change made right before the reload", async ({ page }) => {
   await add(page, "Tent");
   await button(page, 0, "packed").click();
+  await left(page, 0); // nobody reloads before the page shows the change, a few milliseconds after the click
   await page.reload();
   await expectValues(page, "name", ["Tent"]);
   await expect(button(page, 0, "packed")).toBeChecked();

@@ -1,11 +1,12 @@
 // Counts the code of all apps with count.mjs, and applies the rule in README.md.
 //   AGENT_BENCH_DIR=<new runs> node bench/agents/least/summary.mjs <folder of recorded runs> ...
-//   ... --save    also writes runs.json, with one line for each run
+//   ... --save        also writes runs.json, with one line for each run
+//   ... --corrected   with the tests as corrected on 2026-12-25, from ../rescored.json
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { cache, readJson, tasks, work, writeTemplate } from "../lib.mjs";
+import { cache, here, readJson, tasks, work, writeTemplate } from "../lib.mjs";
 
 export const libraries = ["svelte", "vue", "angular", "solid", "preact", "react"];
 const PASS = 16; // of 17 hidden tests
@@ -85,6 +86,7 @@ async function main() {
   }
 
   const folders = [work, ...process.argv.slice(2).filter((word) => !word.startsWith("--"))];
+  const again = new Map(readJson(join(here, "rescored.json")).map((run) => [run.id, run.after]));
   const runs = [];
   for (const folder of folders) {
     for (const { id, version, task, kind, result } of readJson(join(folder, "runs.json"))) {
@@ -93,12 +95,14 @@ async function main() {
       const { passed, total, tokens, outputTokens, typeErrors, consoleErrors } = result;
       const code = count(files);
       runs.push({
-        id, version, task, passed, total, lines: code.lines, tokens: code.tokens, ownLines: ownLines(files, version), styleLines: code.styleLines,
+        id, version, task, passed, passedCorrected: again.get(id) ?? passed, total, lines: code.lines, tokens: code.tokens, ownLines: ownLines(files, version), styleLines: code.styleLines,
         sameStyle: await sameStyle(files, version), allTokens: tokens, outputTokens, typeErrors, consoleErrors, new: folder === work,
       });
     }
   }
   if (process.argv.includes("--save")) writeFileSync(join(import.meta.dirname, "runs.json"), `[\n${runs.map((run) => "  " + JSON.stringify(run)).join(",\n")}\n]\n`);
+
+  if (process.argv.includes("--corrected")) for (const run of runs) run.passed = run.passedCorrected;
 
   const row = (values) => console.log(`| ${values.join(" | ")} |`);
   const show = (n, digits = 0) => (Number.isFinite(n) ? n.toLocaleString("en", { minimumFractionDigits: digits, maximumFractionDigits: digits }) : "-");

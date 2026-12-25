@@ -10,6 +10,11 @@ const test = base.extend({
   },
 });
 
+/**
+ * For `hold`. The tests answer the first page of a search. The API has more pages, and an app may read
+ * them all before it shows something, so the others are answered at once.
+ */
+const firstPage = (q, number) => number === 1;
 const settle = (page) => page.waitForTimeout(150);
 const search = (page) => page.getByTestId("search");
 const line = (page, at, id) => page.getByTestId("line").nth(at).getByTestId(id);
@@ -51,7 +56,7 @@ test("says when nothing was found, and shows nothing for an empty field", async 
 });
 
 test("an older answer that comes late does not replace the newer one", async ({ page, api }) => {
-  api.hold = () => true;
+  api.hold = firstPage;
   await search(page).fill("tea");
   const first = await api.asked("tea");
   await search(page).fill("teapot");
@@ -65,7 +70,7 @@ test("an older answer that comes late does not replace the newer one", async ({ 
 });
 
 test("an older search that fails late shows no error", async ({ page, api }) => {
-  api.hold = () => true;
+  api.hold = firstPage;
   await search(page).fill("tea");
   const first = await api.asked("tea");
   await search(page).fill("teapot");
@@ -78,7 +83,7 @@ test("an older search that fails late shows no error", async ({ page, api }) => 
 });
 
 test("an answer that comes after the field was emptied shows nothing", async ({ page, api }) => {
-  api.hold = () => true;
+  api.hold = firstPage;
   await search(page).fill("tea");
   const first = await api.asked("tea");
   await search(page).fill("");
@@ -90,7 +95,7 @@ test("an answer that comes after the field was emptied shows nothing", async ({ 
 });
 
 test("shows that it is searching until the last search is answered [repaint]", async ({ page, api }) => {
-  api.hold = () => true;
+  api.hold = firstPage;
   await search(page).fill("tea");
   const first = await api.asked("tea");
   await expect(page.getByTestId("searching")).toBeVisible();
@@ -109,7 +114,7 @@ for (const [how, reply] of [
   ["offline", ["offline"]],
 ]) {
   test(`shows a failed search (${how}) and tries again [repaint]`, async ({ page, api }) => {
-    api.hold = () => true;
+    api.hold = firstPage;
     await search(page).fill("black");
     await (await api.asked("black")).answer(reply);
     await expect(page.getByTestId("search-error")).toBeVisible();
@@ -185,7 +190,7 @@ test("keeps the last stock when an update fails, and asks again", async ({ page,
 });
 
 test("typing a note goes on while stock and results change", async ({ page, api }) => {
-  api.hold = () => true;
+  api.hold = firstPage;
   await search(page).fill("green");
   const answer = await api.asked("green");
   const note = page.getByTestId("note");
