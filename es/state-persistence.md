@@ -25,7 +25,8 @@ Empieza con `jods/persist/local`. Usa el `jods/persist` completo para lo que sol
 | Elegir qué se guarda | `include`, `exclude`: claves de primer nivel | igual | igual | también claves anidadas, o tu propia función |
 | `version`, `migrate` | sí | sí | sí | sí |
 | `validate` | sí | no | no | sí |
-| `onError`, varios stores en una clave | no | no | no | sí |
+| `onError` | sí | no | no | sí |
+| Varios stores en una clave | no | no | no | sí |
 
 **Cuidado con el orden:** las pequeñas reciben primero el store. La completa recibe primero el almacenamiento. Mira [cuánto añade cada una a tu app](https://jods.run/es/bundle-size.md#adds).
 
@@ -233,6 +234,7 @@ Para cerrar la sesión de alguien, llama primero a la función que devolvió `pe
 ## Cuando algo falla {#error-handling}
 
 - **Los datos que no se pueden cargar se conservan.** Si están cortados, o falla `migrate` o `validate`, se quedan en el almacenamiento. El primer cambio de la app los copia a `<key>.backup` antes de guardar. Una copia que ya existe nunca se reemplaza. Las versiones pequeñas hacen lo mismo. En ellas, una `version` nueva sin `migrate` empieza de cero y no hace copia.
+- **Si falla un guardado,** por ejemplo porque el almacenamiento está lleno, tu app sigue funcionando y el siguiente cambio lo intenta otra vez. La versión completa llama a `onError(error, "save")` y, desde la 4.8, `jods/persist/local` llama a `onError(error)`. Sin `onError`, el primer error va a la consola (desde la 4.8). Las otras versiones pequeñas no dicen nada.
 - **Si el almacenamiento no se puede leer,** por ejemplo porque un servidor está caído, `jods/persist` no guarda nada hasta que una lectura funcione. Un store que ya leyó esta clave sigue guardando.
 - **No se escribe nada hasta que la app cambia el store,** o hasta que un filtro o `migrate` cambia lo que se cargó.
 

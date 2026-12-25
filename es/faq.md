@@ -454,7 +454,7 @@ Tu valor inicial todavía lo tiene. Cuando jods carga, una clave que falta en lo
 
 ### El almacenamiento está lleno o bloqueado: ¿error o silencio? {#storage-full}
 
-Silencio con `jods/persist/local`. La app sigue funcionando, y el cambio se queda en la página. jods lo intenta otra vez en el siguiente cambio, pero tras recargar se pierde lo que no se guardó. Para avisar a la gente, usa el `jods/persist` completo: llama a `onError(error, "save")`. Sin `onError`, también calla. [Más](https://jods.run/es/state-persistence.md#error-handling)
+En la consola, una vez, con `jods/persist/local` y con el `jods/persist` completo (desde la 4.8). La app sigue funcionando, y el cambio se queda en la página. jods lo intenta otra vez en el siguiente cambio, pero tras recargar se pierde lo que no se guardó. Para avisar a la gente, usa `persist(todos, "todos", { onError: () => (page.warning = "No guardado") })`. Se llama en cada guardado que falla. Si el navegador bloquea el almacenamiento, `jods/persist/local` no hace ni dice nada. [Más](https://jods.run/es/state-persistence.md#error-handling)
 
 ### Dos pestañas escriben a la vez: ¿quién gana? {#two-tabs}
 

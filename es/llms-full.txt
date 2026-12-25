@@ -1153,6 +1153,7 @@ persist(settings, "app-settings");
 | `version`, `migrate` | `string` o `number`, `(old) => next` | `migrate` se ejecuta cuando la versión guardada es otra |
 | `debounceMs` | `number` | Espera este tiempo tras el último cambio. 100 por defecto, 0 guarda enseguida |
 | `validate` | `(saved) => boolean` | Solo `jods/persist/local`: con `false` o un error [no se carga nada](/state-persistence#validate-local) |
+| `onError` | `(error) => void` | Solo `jods/persist/local`, desde la 4.8: falló un guardado, por ejemplo porque el almacenamiento está [lleno](/state-persistence#error-handling), o `migrate` lanzó un error |
 
 Los objetos guardados [se mezclan con tu valor inicial](/state-persistence#merge). Sin almacenamiento, por ejemplo en un servidor, no hace nada.
 
@@ -1168,7 +1169,7 @@ const notes = store({ list: [] });
 const stop = await persist(notes, "notes", { dbName: "my-app" });
 ```
 
-Tiene las opciones de arriba, menos `validate`, y dos más:
+Tiene las opciones de arriba, menos `validate` y `onError`, y dos más:
 
 | Opción | Tipo | Qué hace |
 | --- | --- | --- |
@@ -2003,7 +2004,8 @@ Empieza con `jods/persist/local`. Usa el `jods/persist` completo para lo que sol
 | Elegir qué se guarda | `include`, `exclude`: claves de primer nivel | igual | igual | también claves anidadas, o tu propia función |
 | `version`, `migrate` | sí | sí | sí | sí |
 | `validate` | sí | no | no | sí |
-| `onError`, varios stores en una clave | no | no | no | sí |
+| `onError` | sí | no | no | sí |
+| Varios stores en una clave | no | no | no | sí |
 
 **Cuidado con el orden:** las pequeñas reciben primero el store. La completa recibe primero el almacenamiento. Mira [cuánto añade cada una a tu app](https://jods.run/es/bundle-size.md#adds).
 
@@ -2211,6 +2213,7 @@ Para cerrar la sesión de alguien, llama primero a la función que devolvió `pe
 ### Cuando algo falla {#error-handling}
 
 - **Los datos que no se pueden cargar se conservan.** Si están cortados, o falla `migrate` o `validate`, se quedan en el almacenamiento. El primer cambio de la app los copia a `<key>.backup` antes de guardar. Una copia que ya existe nunca se reemplaza. Las versiones pequeñas hacen lo mismo. En ellas, una `version` nueva sin `migrate` empieza de cero y no hace copia.
+- **Si falla un guardado,** por ejemplo porque el almacenamiento está lleno, tu app sigue funcionando y el siguiente cambio lo intenta otra vez. La versión completa llama a `onError(error, "save")` y, desde la 4.8, `jods/persist/local` llama a `onError(error)`. Sin `onError`, el primer error va a la consola (desde la 4.8). Las otras versiones pequeñas no dicen nada.
 - **Si el almacenamiento no se puede leer,** por ejemplo porque un servidor está caído, `jods/persist` no guarda nada hasta que una lectura funcione. Un store que ya leyó esta clave sigue guardando.
 - **No se escribe nada hasta que la app cambia el store,** o hasta que un filtro o `migrate` cambia lo que se cargó.
 
@@ -3213,7 +3216,7 @@ Empieza con la opción por defecto de cada fila. Pasa a la más precisa solo cua
 | Valor derivado | `computed()` | recorrer [`json(store).list`](https://jods.run/es/api-reference.md) dentro | tiene 1.000 filas o más, y el resto del store cambia menos que la lista |
 | Varias escrituras | escrituras normales | [`batch(store, fn)`](https://jods.run/es/batch.md) | `onUpdate` o `history` están escuchando |
 | Deshacer | [`history(store)`](https://jods.run/es/time-travel-debugging.md) | un store pequeño aparte para lo que se puede deshacer | el store tiene más de 1.000 objetos |
-| Guardar | [`jods/persist/local`](https://jods.run/es/state-persistence.md) | [`jods/persist`](https://jods.run/es/storage-adapters.md) | guardas en un servidor, o necesitas claves anidadas u `onError` |
+| Guardar | [`jods/persist/local`](https://jods.run/es/state-persistence.md) | [`jods/persist`](https://jods.run/es/storage-adapters.md) | guardas en un servidor, o necesitas claves anidadas |
 
 A partir de 1.000 es donde medimos una diferencia; no es un límite estricto. Si la aplicación va rápida, quédate con la opción por defecto.
 
@@ -6167,7 +6170,7 @@ Tu valor inicial todavía lo tiene. Cuando jods carga, una clave que falta en lo
 
 #### El almacenamiento está lleno o bloqueado: ¿error o silencio? {#storage-full}
 
-Silencio con `jods/persist/local`. La app sigue funcionando, y el cambio se queda en la página. jods lo intenta otra vez en el siguiente cambio, pero tras recargar se pierde lo que no se guardó. Para avisar a la gente, usa el `jods/persist` completo: llama a `onError(error, "save")`. Sin `onError`, también calla. [Más](https://jods.run/es/state-persistence.md#error-handling)
+En la consola, una vez, con `jods/persist/local` y con el `jods/persist` completo (desde la 4.8). La app sigue funcionando, y el cambio se queda en la página. jods lo intenta otra vez en el siguiente cambio, pero tras recargar se pierde lo que no se guardó. Para avisar a la gente, usa `persist(todos, "todos", { onError: () => (page.warning = "No guardado") })`. Se llama en cada guardado que falla. Si el navegador bloquea el almacenamiento, `jods/persist/local` no hace ni dice nada. [Más](https://jods.run/es/state-persistence.md#error-handling)
 
 #### Dos pestañas escriben a la vez: ¿quién gana? {#two-tabs}
 

@@ -1153,6 +1153,7 @@ persist(settings, "app-settings");
 | `version`, `migrate` | `string` ou `number`, `(old) => next` | `migrate` s'exécute quand la version enregistrée est différente |
 | `debounceMs` | `number` | Attend cette durée après le dernier changement. 100 par défaut, 0 enregistre tout de suite |
 | `validate` | `(saved) => boolean` | Seulement `jods/persist/local` : avec `false` ou une erreur, [rien n'est chargé](/state-persistence#validate-local) |
+| `onError` | `(error) => void` | Seulement `jods/persist/local`, à partir de la 4.8 : un enregistrement a échoué, par exemple parce que le stockage est [plein](/state-persistence#error-handling), ou `migrate` a lancé une erreur |
 
 Les objets enregistrés sont [fusionnés avec votre valeur de départ](/state-persistence#merge). Sans stockage, par exemple sur un serveur, il ne fait rien.
 
@@ -1168,7 +1169,7 @@ const notes = store({ list: [] });
 const stop = await persist(notes, "notes", { dbName: "my-app" });
 ```
 
-Il a les options ci-dessus, sauf `validate`, et deux de plus :
+Il a les options ci-dessus, sauf `validate` et `onError`, et deux de plus :
 
 | Option | Type | Ce qu'elle fait |
 | --- | --- | --- |
@@ -2003,7 +2004,8 @@ Commencez par `jods/persist/local`. Prenez le `jods/persist` complet pour ce que
 | Choisir ce qui est enregistré | `include`, `exclude` : clés de premier niveau | pareil | pareil | aussi des clés imbriquées, ou votre propre fonction |
 | `version`, `migrate` | oui | oui | oui | oui |
 | `validate` | oui | non | non | oui |
-| `onError`, plusieurs stores dans une clé | non | non | non | oui |
+| `onError` | oui | non | non | oui |
+| Plusieurs stores dans une clé | non | non | non | oui |
 
 **Attention à l'ordre :** les petites versions prennent d'abord le store. La version complète prend d'abord le stockage. Voir [ce que chacune ajoute à votre app](https://jods.run/fr/bundle-size.md#adds).
 
@@ -2211,6 +2213,7 @@ Pour déconnecter quelqu'un, appelez d'abord la fonction que `persist()` a retou
 ### Quand quelque chose échoue {#error-handling}
 
 - **Les données impossibles à charger sont conservées.** Si elles sont tronquées, ou si `migrate` ou `validate` échoue, elles restent dans le stockage. Le premier changement dans l'app les copie dans `<key>.backup` avant d'enregistrer. Une copie existante n'est jamais remplacée. Les petites versions font la même chose. Chez elles, une nouvelle `version` sans `migrate` repart de zéro et ne fait pas de copie.
+- **Si un enregistrement échoue,** par exemple parce que le stockage est plein, votre app continue de fonctionner et le changement suivant réessaie. La version complète appelle `onError(error, "save")` et, à partir de la 4.8, `jods/persist/local` appelle `onError(error)`. Sans `onError`, la première erreur va dans la console (à partir de la 4.8). Les autres petites versions ne disent rien.
 - **Si le stockage est illisible,** par exemple parce qu'un serveur est en panne, `jods/persist` n'enregistre rien jusqu'à ce qu'une lecture réussisse. Un store qui a déjà lu cette clé continue d'enregistrer.
 - **Rien n'est écrit avant que l'app modifie le store,** ou qu'un filtre ou `migrate` change ce qui a été chargé.
 
@@ -3213,7 +3216,7 @@ Commencez par le choix par défaut de chaque ligne. Passez à l'outil plus préc
 | Valeur dérivée | `computed()` | parcourir [`json(store).list`](https://jods.run/fr/api-reference.md) à l'intérieur | elle a 1 000 lignes ou plus, et le reste du store change moins souvent que la liste |
 | Plusieurs écritures | des écritures simples | [`batch(store, fn)`](https://jods.run/fr/batch.md) | `onUpdate` ou `history` écoute |
 | Annuler | [`history(store)`](https://jods.run/fr/time-travel-debugging.md) | un petit store à part pour ce qui peut être annulé | le store contient plus de 1 000 objets |
-| Enregistrer | [`jods/persist/local`](https://jods.run/fr/state-persistence.md) | [`jods/persist`](https://jods.run/fr/storage-adapters.md) | vous enregistrez sur un serveur, ou il vous faut des clés imbriquées ou `onError` |
+| Enregistrer | [`jods/persist/local`](https://jods.run/fr/state-persistence.md) | [`jods/persist`](https://jods.run/fr/storage-adapters.md) | vous enregistrez sur un serveur, ou il vous faut des clés imbriquées |
 
 C'est à partir de 1 000 que nous avons mesuré une différence ; ce n'est pas une limite stricte. Si l'application est rapide, gardez le choix par défaut.
 
@@ -6167,7 +6170,7 @@ Votre valeur de départ le contient encore. Quand jods charge, une clé absente 
 
 #### Le stockage est plein ou bloqué : erreur ou silence ? {#storage-full}
 
-Silence avec `jods/persist/local`. L'app continue de fonctionner, et le changement reste dans la page. jods réessaie au changement suivant, mais après un rechargement, ce qui n'a pas été enregistré est perdu. Pour prévenir les gens, utilisez le `jods/persist` complet : il appelle `onError(error, "save")`. Sans `onError`, il se tait aussi. [Plus](https://jods.run/fr/state-persistence.md#error-handling)
+Dans la console, une fois, avec `jods/persist/local` et avec le `jods/persist` complet (à partir de la 4.8). L'app continue de fonctionner, et le changement reste dans la page. jods réessaie au changement suivant, mais après un rechargement, ce qui n'a pas été enregistré est perdu. Pour prévenir les gens, utilisez `persist(todos, "todos", { onError: () => (page.warning = "Non enregistré") })`. La fonction est appelée à chaque enregistrement qui échoue. Si le navigateur bloque le stockage, `jods/persist/local` ne fait rien et ne dit rien. [Plus](https://jods.run/fr/state-persistence.md#error-handling)
 
 #### Deux onglets écrivent en même temps : qui gagne ? {#two-tabs}
 

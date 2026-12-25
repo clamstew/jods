@@ -1153,6 +1153,7 @@ persist(settings, "app-settings");
 | `version`, `migrate` | `string` or `number`, `(old) => next` | `migrate` runs when the saved version is another one |
 | `debounceMs` | `number` | Wait this long after the last change. 100 by default, 0 saves at once |
 | `validate` | `(saved) => boolean` | Only `jods/persist/local`: `false` or an error [loads nothing](/state-persistence#validate-local) |
+| `onError` | `(error) => void` | Only `jods/persist/local`, from 4.8 on: a save failed, for example because the storage is [full](/state-persistence#error-handling), or `migrate` threw |
 
 Saved objects are [merged into your start value](/state-persistence#merge). Without storage, for example on a server, it does nothing.
 
@@ -1168,7 +1169,7 @@ const notes = store({ list: [] });
 const stop = await persist(notes, "notes", { dbName: "my-app" });
 ```
 
-It has the options above, except `validate`, and two more:
+It has the options above, except `validate` and `onError`, and two more:
 
 | Option | Type | What it does |
 | --- | --- | --- |
@@ -2003,7 +2004,8 @@ Start with `jods/persist/local`. Use the full `jods/persist` for what only it ca
 | Choose what is saved | `include`, `exclude`: top-level keys | the same | the same | nested keys too, or your own function |
 | `version`, `migrate` | yes | yes | yes | yes |
 | `validate` | yes | no | no | yes |
-| `onError`, several stores in one key | no | no | no | yes |
+| `onError` | yes | no | no | yes |
+| Several stores in one key | no | no | no | yes |
 
 **Mind the order:** the small ones take the store first. The full one takes the storage first. See [what each one adds to your app](https://jods.run/bundle-size.md#adds).
 
@@ -2211,6 +2213,7 @@ To sign someone out, first call the function that `persist()` returned, then `cl
 ### When something goes wrong {#error-handling}
 
 - **Data that can't be loaded is kept.** If it is cut off, or `migrate` or `validate` fails, it stays in storage. The first change in the app copies it to `<key>.backup` before saving. An existing backup is never replaced. The small versions do the same. There, a new `version` without `migrate` starts fresh and makes no backup.
+- **If a save fails,** for example because the storage is full, your app keeps working and the next change tries again. The full version calls `onError(error, "save")`, and from 4.8 on, `jods/persist/local` calls `onError(error)`. Without `onError`, the first error goes to the console (from 4.8 on). The other small versions say nothing.
 - **If storage can't be read at all,** for example because a server is down, `jods/persist` saves nothing until a read works. A store that has already read this key keeps saving.
 - **Nothing is written until the app changes the store,** or until a filter or `migrate` changes what was loaded.
 
@@ -3213,7 +3216,7 @@ Start with the default in each row. Move to the sharper tool only when the last 
 | Derived value | `computed()` | loop over [`json(store).list`](https://jods.run/api-reference.md) inside it | it has 1,000 rows or more, and the rest of the store changes less often than the list |
 | Several writes | plain writes | [`batch(store, fn)`](https://jods.run/batch.md) | `onUpdate` or `history` is listening |
 | Undo | [`history(store)`](https://jods.run/time-travel-debugging.md) | a separate small store for what can be undone | the store holds over 1,000 objects |
-| Save | [`jods/persist/local`](https://jods.run/state-persistence.md) | [`jods/persist`](https://jods.run/storage-adapters.md) | you save on a server, or need nested keys or `onError` |
+| Save | [`jods/persist/local`](https://jods.run/state-persistence.md) | [`jods/persist`](https://jods.run/storage-adapters.md) | you save on a server, or need nested keys |
 
 The sizes 1,000 and up are where we measured a difference, not hard limits. If the app feels fast, keep the default.
 
@@ -6167,7 +6170,7 @@ Your start value still has it. When jods loads, a key that is missing in the sav
 
 #### Storage is full or blocked: error or silence? {#storage-full}
 
-Silence with `jods/persist/local`. The app keeps working, and the change stays on the page. jods tries again at the next change, but after a reload, what was not saved is gone. To tell people, use the full `jods/persist`: it calls `onError(error, "save")`. Without `onError`, it is silent too. [More](https://jods.run/state-persistence.md#error-handling)
+In the console, once, with `jods/persist/local` and the full `jods/persist` (from 4.8 on). The app keeps working, and the change stays on the page. jods tries again at the next change, but after a reload, what was not saved is gone. To tell people, use `persist(todos, "todos", { onError: () => (page.warning = "Not saved") })`. It is called at each save that fails. If the browser blocks the storage, `jods/persist/local` does nothing and says nothing. [More](https://jods.run/state-persistence.md#error-handling)
 
 #### Two tabs write at the same time: who wins? {#two-tabs}
 
