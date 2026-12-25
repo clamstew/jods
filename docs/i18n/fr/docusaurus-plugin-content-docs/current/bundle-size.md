@@ -16,7 +16,7 @@ Un bundler ne prend que ce que vous importez. Commencez donc par `store`, puis a
 | `json` | +977 o | Une copie simple du store | `json` |
 | `jods/react` | +200 o | React | `useJods` |
 | `jods/preact` | +118 o | Preact | `useJods` |
-| `jods/element` | +1,77 ko | Web Components | `JodsElement` |
+| `jods/element` | +1,79 ko | Web Components | `JodsElement` |
 | `jods/html` | +2,99 ko | Des templates HTML pour eux | `html` |
 | `jods/persist/local` | +1,02 ko | Enregistrer dans `localStorage` | `persist` |
 | `jods/persist` | +4,06 ko | Enregistrer dans tout stockage, avec des versions et plus d'options | `persist` |
@@ -51,9 +51,9 @@ Les fonctions partagent du code : ensemble, elles peuvent coûter un peu moins q
 
 | Votre application utilise | Total (gzip) |
 | --- | ---: |
-| `store` + `jods/element` | 6,25 ko |
-| `store` + `jods/element` + `jods/h` | 6,53 ko |
-| `store` + `jods/element` + `jods/html` | 9,18 ko |
+| `store` + `jods/element` | 6,27 ko |
+| `store` + `jods/element` + `jods/h` | 6,54 ko |
+| `store` + `jods/element` + `jods/html` | 9,20 ko |
 | `store` + `jods/react` | 4,68 ko |
 | `store` + `jods/react` + `jods/persist` + `jods/history` | 12,12 ko |
 
@@ -81,7 +81,7 @@ La CI échoue quand une entrée dépasse sa limite dans [`.size-limit.json`](htt
 | `jods/preact` | 9,82 ko | 10 ko |
 | `jods/react-router` | 13,01 ko | 15 ko |
 | `jods/remix` | 12,99 ko | aucune |
-| `jods/element` | 2,07 ko | 2,1 ko |
+| `jods/element` | 2,10 ko | 2,1 ko |
 | `jods/html` | 3,21 ko | 3,22 ko |
 | `jods/h` | 424 o | 500 o |
 | `jods/list` | 554 o | 600 o |

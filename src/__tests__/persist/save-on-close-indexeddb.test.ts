@@ -117,6 +117,24 @@ describe("a spill that stays, because the page was gone before it could remove i
     expect(await tab()).toEqual({ dark: true, b: "first" });
   });
 
+  it("counts also when nothing was ever saved", async () => {
+    await leave(false);
+    expect(await tab()).toEqual({ dark: true, b: "" });
+    expect(await tab()).toEqual({ dark: true, b: "" });
+  });
+
+  it("keeps its number away from stores with other names", async () => {
+    const other: any = store({ n: 0 });
+    const stop = await persist(other, "k.id", { debounceMs: 0 });
+    other.n = 7;
+    await wait();
+    stop();
+    await tab((s) => (s.b = "first"));
+    const again: any = store({ n: 0 });
+    (await persist(again, "k.id"))();
+    expect(again.n).toBe(7);
+  });
+
   it.each<[string, (s: any) => void, any]>([
     ["something new", (s) => (s.b = "tab 2"), { b: "tab 2" }],
     ["the values from before", (s) => (s.dark = false), { dark: false }],

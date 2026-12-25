@@ -87,7 +87,9 @@ export async function persist<T extends object>(
 
   let say = o.onError || console.error; // say: tells the app about an error, or the console once
   let last: any; // last: stored text when this page last looked
-  let id: any; // id: new with each save. The same text can be stored again later
+  // id: new with each save, because the same text can be stored again later. It is stored at `[key]`,
+  // which is never the name of another store
+  let id: any;
   let seen: any = "{}"; // seen: the values in it, as text. 0 when they could not be loaded
   let timer: any; // timer: debounce handle, set as long as a change is not saved
   let busy: any; // busy: looking what is stored. A save now could remove what another page saved
@@ -109,11 +111,11 @@ export async function persist<T extends object>(
       const d = db || (await ready());
       const t = d.transaction(sn).objectStore(sn); // t: read transaction
       let raw = await done(t.get(key));
-      id = await done(t.get(key + ".id"));
+      id = await done(t.get([key]));
       try {
         // The spill counts only if nobody saved since: it could be older than what is stored
         const [then, mine] = JSON.parse(sessionStorage[sk]);
-        if (raw + id == then) raw = mine;
+        if ("" + raw + id == then) raw = mine;
         else sessionStorage.removeItem(sk);
       } catch {
         /* no spill, or no sessionStorage */
@@ -168,7 +170,7 @@ export async function persist<T extends object>(
         }
         const now = Math.random(); // now: id of this save
         t.put(raw, key);
-        t.put(now, key + ".id");
+        t.put(now, [key]);
         t.transaction.commit?.(); // a closing page drops writes not committed yet
         // The transaction, not only the `put`: with a full storage, the `put` still works
         await done(t.transaction);
@@ -197,7 +199,7 @@ export async function persist<T extends object>(
   // the IndexedDB commit. Not over a text that could not be loaded: that needs its backup
   const leave = (): void => {
     try {
-      if (timer && seen) sessionStorage[sk] = text([last + id, snap()]);
+      if (timer && seen) sessionStorage[sk] = text(["" + last + id, snap()]);
     } catch {
       /* quota, private mode, or no sessionStorage */
     }

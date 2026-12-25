@@ -91,7 +91,7 @@ Server-rendered HTML: import `html` from `jods/html/hydrate` and set `static hyd
 - **`build(root)` runs once.** Make the elements here.
 - **`render()` runs on every change.** Update their text and properties here.
 
-**With `jods/h`** (6.53 kB in total with your store, against 9.18 kB for `jods/html`):
+**With `jods/h`** (6.54 kB in total with your store, against 9.20 kB for `jods/html`):
 
 ```js
 import { JodsElement } from "jods/element";
@@ -110,7 +110,7 @@ class AcornStash extends JodsElement {
 AcornStash.define("acorn-stash");
 ```
 
-**With only `jods/element`** (6.25 kB), make the elements with `document.createElement` instead of `h`.
+**With only `jods/element`** (6.27 kB), make the elements with `document.createElement` instead of `h`.
 
 For lists in these two, `reconcileList(parent, items, keyOf, render)` from `jods/list` keeps the row elements when the order changes.
 
@@ -183,7 +183,7 @@ More: [Bundle size](https://jods.run/bundle-size) · [API reference](https://jod
 | `jods` | `{ store }`, `computed`, `json`, `diff`, `onUpdate` | **4.48 kB** with only `store` | [API](https://jods.run/api-reference) |
 | `jods/batch` | `batch`, `beginBatch`, `commitBatch` | +892 B | [Batch](https://jods.run/batch) |
 | `jods/i18n` | `i18n` | +474 B | [Localization](https://jods.run/i18n) |
-| `jods/element` | `JodsElement`, `define` | +1.77 kB | [Web Components](https://jods.run/guides/web-components) |
+| `jods/element` | `JodsElement`, `define` | +1.79 kB | [Web Components](https://jods.run/guides/web-components) |
 | `jods/html` | `html` | +2.99 kB | [Web Components](https://jods.run/guides/web-components) |
 | `jods/h` | `h` | +289 B | [Web Components](https://jods.run/guides/web-components) |
 | `jods/list` | `reconcileList` | +396 B | [Web Components](https://jods.run/guides/web-components#lists-and-inputs) |

@@ -16,7 +16,7 @@ A bundler takes only what you import. So start with `store`, and add what you us
 | `json` | +977 B | A plain copy of the store | `json` |
 | `jods/react` | +200 B | React | `useJods` |
 | `jods/preact` | +118 B | Preact | `useJods` |
-| `jods/element` | +1.77 kB | Web Components | `JodsElement` |
+| `jods/element` | +1.79 kB | Web Components | `JodsElement` |
 | `jods/html` | +2.99 kB | HTML templates for them | `html` |
 | `jods/persist/local` | +1.02 kB | Save in `localStorage` | `persist` |
 | `jods/persist` | +4.06 kB | Save in any storage, with versions and more options | `persist` |
@@ -51,9 +51,9 @@ Features share code, so together they can cost a little less than the sum.
 
 | Your app uses | Total (gzip) |
 | --- | ---: |
-| `store` + `jods/element` | 6.25 kB |
-| `store` + `jods/element` + `jods/h` | 6.53 kB |
-| `store` + `jods/element` + `jods/html` | 9.18 kB |
+| `store` + `jods/element` | 6.27 kB |
+| `store` + `jods/element` + `jods/h` | 6.54 kB |
+| `store` + `jods/element` + `jods/html` | 9.20 kB |
 | `store` + `jods/react` | 4.68 kB |
 | `store` + `jods/react` + `jods/persist` + `jods/history` | 12.12 kB |
 
@@ -81,7 +81,7 @@ CI fails when an entry goes over its limit in [`.size-limit.json`](https://githu
 | `jods/preact` | 9.82 kB | 10 kB |
 | `jods/react-router` | 13.01 kB | 15 kB |
 | `jods/remix` | 12.99 kB | none |
-| `jods/element` | 2.07 kB | 2.1 kB |
+| `jods/element` | 2.10 kB | 2.1 kB |
 | `jods/html` | 3.21 kB | 3.22 kB |
 | `jods/h` | 424 B | 500 B |
 | `jods/list` | 554 B | 600 B |
