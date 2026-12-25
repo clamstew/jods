@@ -147,7 +147,9 @@ todos.items[0].done = true; // el título dice "0 pendientes"
 
 Para guardar la lista, usa [`persist`](/state-persistence), no `onUpdate`.
 
-## 🌍 Localización (`jods/i18n`)
+## 🌍 Localización (`jods/i18n`) {#localization-jodsi18n}
+
+Las cadenas en línea valen para una demo rápida. Con catálogos JSON reales, importa el idioma de reserva de forma estática y haz `import()` del resto bajo demanda para que el primer bundle no lleve todos los idiomas. Mira [Localización](/i18n).
 
 ```ts
 import { store } from "jods";
@@ -167,7 +169,7 @@ i18nStore.locale = "es";
 t("hello", { name: "Ada" }); // "¡Hola, Ada!"
 ```
 
-Mira [Localización](/i18n) para plurales, fechas y dinero.
+Mira [Localización](/i18n) para plurales, fechas, dinero y la carga perezosa de JSON de idiomas.
 
 ## 🧭 React Router y Remix
 
