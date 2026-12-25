@@ -1,5 +1,11 @@
 # jods
 
+## 4.7.1
+
+### Patch Changes
+
+- [#480](https://github.com/clamstew/jods/pull/480) [`7416b88`](https://github.com/clamstew/jods/commit/7416b885cbc332e3f8f9b5bb18c95d9190803474) Thanks [@clamstew](https://github.com/clamstew)! - `json()` after a change is about as fast as in 4.6 again. In 4.7.0 it was up to 30% slower in some apps.
+
 ## 4.7.0
 
 ### Minor Changes
