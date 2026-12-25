@@ -17,7 +17,7 @@ for (let seed = 1; seed <= N && bad < 5; seed++) {
   for (let i = 1 + rnd(4); i--; ) add();
   const write = () => { const s = S[rnd(2)], k = rnd(17), v = rnd(4); log.push(k + "," + v);
     [() => (s.a = v), () => (s.b = v), () => (s.on = !s.on), () => s.user && (s.user.name = "n" + v), () => s.user?.deep && (s.user.deep.v = v), () => (s.user = v ? { name: "m" + v, deep: { v } } : undefined), () => s.rows.push({ id: rnd(9), n: v }), () => s.rows.pop(),
-     () => s.rows[0] && (s.rows[0].n = v), () => (s.rows = s.rows.filter((r) => r.n !== v)), () => s.rows.reverse(), () => (s.x = v), () => delete s.x, () => s.rows.sort((p, q) => p.n - q.n), () => s.setState({ a: v, b: v }), () => s.user && delete s.user.deep, () => (s.rows.length = Math.min(s.rows.length, v))][k](); };
+     () => s.rows[0] && (s.rows[0].n = v), () => (s.rows = s.rows.filter((r) => r.n !== v)), () => s.rows.reverse(), () => (s.x = v), () => delete s.x, () => s.rows.sort((p, q) => p.n - q.n), () => Object.assign(s, { a: v, b: v }), () => s.user && delete s.user.deep, () => (s.rows.length = Math.min(s.rows.length, v))][k](); };
   for (let step = 0; step < 25; step++) {
     if (rnd(12) === 0 && subs.length) subs.splice(rnd(subs.length), 1)[0].stop(); else if (rnd(12) === 0) add();
     const before = subs.map((w) => [w.runs, w.e()]);

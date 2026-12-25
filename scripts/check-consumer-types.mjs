@@ -49,6 +49,7 @@ const PUBLIC_SUBPATHS = [
   "./element",
   "./h",
   "./html",
+  "./html/hydrate",
   "./list",
   "./batch",
   "./i18n",

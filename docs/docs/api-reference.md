@@ -343,7 +343,7 @@ Call `define()` after the class. If the tag exists already, it does nothing.
 | `static props` | The props with their start values. Text, numbers and booleans can also be set as attributes: `maxItems` is `max-items`. For types, from 4.6 on: `extends JodsElement<typeof MyCard.props>` |
 | `static shadow` | `true` uses a shadow root, so page styles do not get in. Or give the options of `attachShadow()` |
 | `static styles` | CSS for the shadow root: text, a `CSSStyleSheet`, or a list of them. Needs `static shadow` |
-| `static hydrate` | `true` keeps the HTML that is already in the element until the first change. [When to use it](./guides/web-components-reference#static-hydrate) |
+| `static hydrate` | `true` adopts matching server HTML on connect when `html` comes from `jods/html/hydrate`, attaches template events, and patches those nodes in place. [When to use it](./guides/web-components-reference#static-hydrate) |
 | `store`, `stores` | Stores to follow, for code that `render()` does not see. Rarely needed |
 
 **What you can use**
@@ -396,6 +396,8 @@ render(document.body, view());
 ```
 
 `html` returns `{ strings, values }` (`HtmlResult`). `render(container, result)` mounts once and updates drop zones when the same call-site template is reused. Supports child holes, whole-value and partial attributes, `?boolean`, `.property`, and `@event`. Child arrays are positional, unless the first element of the row template has `key=${id}`: then each row keeps its DOM nodes across reorder, insert, and delete. Browser-only. See the [Web Components guide](/guides/web-components) for caveats (raw-text elements, `<template>` content, comment markers, Trusted Types).
+
+For `static hydrate = true`, import the same `html` and `render` from `jods/html/hydrate`. That entry can adopt matching server HTML. `jods/html` stays the default for apps that do not hydrate.
 
 In a handler written in the template, `event` needs no type in TypeScript (from 4.6 on): `@input=${(event) => (form.name = event.target.value)}`. What you read from the event is not checked, unless you give it a type: `(event: KeyboardEvent) => …`. A function for a property, such as `.format=${…}`, needs its own types.
 

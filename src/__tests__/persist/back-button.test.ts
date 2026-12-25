@@ -129,6 +129,23 @@ describe.each(kinds)("%s after the Back button", (name, start, box) => {
     expect(await stored()).toEqual({ name: "Ann", address: "Main Street 1" });
   });
 
+  // IndexedDB answers later. What someone types until then is newer than what is stored
+  it.each([0, 5])("keeps what is typed right after Back, debounceMs %i", async (debounceMs) => {
+    const s = await page(form(), { debounceMs });
+    s.name = "Ann";
+    await hide();
+    await next(form(), (n) => {
+      n.name = "Bob";
+      n.address = "Main Street 1";
+    });
+    const shown = show();
+    s.name = "Anna";
+    await shown;
+    await wait();
+    expect({ ...s }).toEqual({ name: "Anna", address: "Main Street 1" });
+    expect(await stored()).toEqual({ name: "Anna", address: "Main Street 1" });
+  });
+
   it("follows keys that the next page deleted, and lists", async () => {
     const start = () => ({ list: [1, 2, 3], byId: {} as any, more: "x" });
     const s = await page(start());

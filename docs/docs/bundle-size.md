@@ -16,12 +16,12 @@ A bundler takes only what you import. So start with `store`, and add what you us
 | `json` | +977 B | A plain copy of the store | `json` |
 | `jods/react` | +200 B | React | `useJods` |
 | `jods/preact` | +118 B | Preact | `useJods` |
-| `jods/element` | +1.77 kB | Web Components | `JodsElement` |
-| `jods/html` | +2.97 kB | HTML templates for them | `html` |
+| `jods/element` | +1.79 kB | Web Components | `JodsElement` |
+| `jods/html` | +2.99 kB | HTML templates for them | `html` |
 | `jods/persist/local` | +1.02 kB | Save in `localStorage` | `persist` |
-| `jods/persist` | +4.05 kB | Save in any storage, with versions and more options | `persist` |
+| `jods/persist` | +4.06 kB | Save in any storage, with versions and more options | `persist` |
 | `jods/history` | +3.54 kB | Undo and time travel | `history` |
-| `jods/sync` | +4.62 kB | Two-way sync between tabs or devices | `sync` |
+| `jods/sync` | +4.63 kB | Two-way sync between tabs or devices | `sync` |
 
 Your framework and Zod are not counted, because your app has them already.
 
@@ -31,12 +31,12 @@ Everything else:
 | --- | ---: | --- | --- |
 | `onUpdate` | +65 B | Run code after a change | `onUpdate` |
 | `diff` | +1.35 kB | What changed between two copies | `diff` |
-| `jods/react-router` | +3.64 kB | React Router | `defineStore`, `useJods` |
-| `jods/remix` | +3.62 kB | Remix | `defineStore`, `useJods` |
-| `jods/h` | +265 B | A smaller way to make elements | `h` |
+| `jods/react-router` | +3.62 kB | React Router | `defineStore`, `useJods` |
+| `jods/remix` | +3.59 kB | Remix | `defineStore`, `useJods` |
+| `jods/h` | +289 B | A smaller way to make elements | `h` |
 | `jods/list` | +396 B | Lists that keep their rows | `reconcileList` |
 | `jods/persist/session` | +627 B | Save in `sessionStorage` | `persist` |
-| `jods/persist/indexeddb` | +1.15 kB | Save in IndexedDB | `persist` |
+| `jods/persist/indexeddb` | +1.25 kB | Save in IndexedDB | `persist` |
 | `jods/persist/adapters` | +295 B | IndexedDB for `jods/persist`; there are more like it | `createIndexedDBStorage` |
 | `jods/batch` | +892 B | Several writes, one update | `batch` |
 | `jods/stream` | +2.33 kB | Events from a server into a store | `stream` |
@@ -51,9 +51,9 @@ Features share code, so together they can cost a little less than the sum.
 
 | Your app uses | Total (gzip) |
 | --- | ---: |
-| `store` + `jods/element` | 6.25 kB |
-| `store` + `jods/element` + `jods/h` | 6.50 kB |
-| `store` + `jods/element` + `jods/html` | 9.16 kB |
+| `store` + `jods/element` | 6.27 kB |
+| `store` + `jods/element` + `jods/h` | 6.54 kB |
+| `store` + `jods/element` + `jods/html` | 9.20 kB |
 | `store` + `jods/react` | 4.68 kB |
 | `store` + `jods/react` + `jods/persist` + `jods/history` | 12.12 kB |
 
@@ -77,22 +77,22 @@ CI fails when an entry goes over its limit in [`.size-limit.json`](https://githu
 | --- | ---: | ---: |
 | `store` | 4.48 kB | 5 kB |
 | `jods` | 6.29 kB | 6.8 kB |
-| `jods/react` | 10.10 kB | 12 kB |
-| `jods/preact` | 9.81 kB | 10 kB |
-| `jods/react-router` | 12.85 kB | 15 kB |
-| `jods/remix` | 12.82 kB | none |
-| `jods/element` | 2.07 kB | 2.1 kB |
-| `jods/html` | 3.19 kB | 3.2 kB |
-| `jods/h` | 398 B | 500 B |
+| `jods/react` | 10.09 kB | 12 kB |
+| `jods/preact` | 9.82 kB | 10 kB |
+| `jods/react-router` | 13.01 kB | 15 kB |
+| `jods/remix` | 12.99 kB | none |
+| `jods/element` | 2.10 kB | 2.1 kB |
+| `jods/html` | 3.21 kB | 3.22 kB |
+| `jods/h` | 424 B | 500 B |
 | `jods/list` | 554 B | 600 B |
 | `jods/persist/local` | 1.22 kB | 1.22 kB |
 | `jods/persist/session` | 820 B | 820 B |
-| `jods/persist/indexeddb` | 1.34 kB | 1.37 kB |
+| `jods/persist/indexeddb` | 1.44 kB | 1.45 kB |
 | `jods/persist` | 5.00 kB | 5 kB |
 | `jods/persist/adapters` | 1.52 kB | 3 kB |
 | `jods/history` | 3.99 kB | 4 kB |
 | `jods/batch` | 1.70 kB | 1.8 kB |
-| `jods/sync` | 5.28 kB | 5.3 kB |
+| `jods/sync` | 5.30 kB | 5.3 kB |
 | `jods/stream` | 3.26 kB | 4 kB |
 | `jods/i18n` | 624 B | 1 kB |
 | `jods/zod` | 100 B | none |

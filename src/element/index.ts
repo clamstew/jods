@@ -442,18 +442,20 @@ class JodsElementBase extends HTMLElement {
           again(old, s);
           storesOf(this).forEach((x) => x?.[NODE] && x.getState());
         }
-        if (!(f && (this.constructor as any).hydrate && !this._hd)) {
-          const r = this.root, fn = v?.[Symbol.for("jods.render")], ns: any[] = [];
-          const add = (x: any): void => {
-            if (x == null || typeof x == "boolean") return;
-            if (Array.isArray(x)) x.forEach(add);
-            else ns.push(x.nodeType ? x : x + "");
-          };
-          if (typeof fn == "function") fn.call(v, r);
-          else if (v !== undefined && v !== true && (v === null || v === false || v.nodeType || Array.isArray(v))) {
-            add(v);
-            r.replaceChildren(...ns);
-          }
+        const r = this.root, fn = v?.[Symbol.for("jods.render")], ns: any[] = [];
+        const add = (x: any): void => {
+          if (x == null || typeof x == "boolean") return;
+          if (Array.isArray(x)) x.forEach(add);
+          else ns.push(x.nodeType ? x : x + "");
+        };
+        if (f && (this.constructor as any).hydrate && !this._hd) {
+          // What the server sent stays. `html` of jods/html/hydrate binds its handlers to it.
+          if (v?.[Symbol.for("jods.hydrate")] && fn.call(v, r, 1) === false && process.env.NODE_ENV !== "production")
+            console.warn(`[jods/element] <${this.localName}> static hydrate: the HTML did not match the template, so it was replaced.`);
+        } else if (typeof fn == "function") fn.call(v, r);
+        else if (v !== undefined && v !== true && (v === null || v === false || v.nodeType || Array.isArray(v))) {
+          add(v);
+          r.replaceChildren(...ns);
         }
         s.b = 0;
         if (this._s === s) {

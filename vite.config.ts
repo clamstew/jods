@@ -48,6 +48,7 @@ export default defineConfig(({ command }) => ({
         element: resolve(__dirname, "src/element/index.ts"),
         h: resolve(__dirname, "src/h/index.ts"),
         html: resolve(__dirname, "src/html/index.ts"),
+        "html-hydrate": resolve(__dirname, "src/html/hydrate.ts"),
         list: resolve(__dirname, "src/list/index.ts"),
         batch: resolve(__dirname, "src/batch/index.ts"),
         i18n: resolve(__dirname, "src/i18n/index.ts"),

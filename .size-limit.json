@@ -4,13 +4,13 @@
     "path": "dist/index.js",
     "import": "{ store }",
     "gzip": true,
-    "limit": "3.7 kB"
+    "limit": "3.3 kB"
   },
   {
     "name": "full main entry",
     "path": "dist/index.js",
     "gzip": true,
-    "limit": "5.3 kB"
+    "limit": "5 kB"
   },
   {
     "name": "a page: store, element and html",
@@ -21,14 +21,14 @@
       "dist/html.js": "{ html }"
     },
     "gzip": true,
-    "limit": "8.8 kB"
+    "limit": "8.3 kB"
   },
   {
     "name": "history entry",
     "path": "dist/history.js",
     "import": "*",
     "gzip": true,
-    "limit": "7.3 kB"
+    "limit": "7.1 kB"
   },
   {
     "name": "persist entry",
@@ -42,14 +42,14 @@
     "path": "dist/persist-adapters.js",
     "import": "*",
     "gzip": true,
-    "limit": "1.7 kB"
+    "limit": "1.6 kB"
   },
   {
     "name": "persist/local entry",
     "path": "dist/persist-local.js",
     "import": "*",
     "gzip": true,
-    "limit": "3 kB"
+    "limit": "2.7 kB"
   },
   {
     "name": "persist/session entry",
@@ -63,28 +63,28 @@
     "path": "dist/persist-indexeddb.js",
     "import": "*",
     "gzip": true,
-    "limit": "1.37 kB"
+    "limit": "1.45 kB"
   },
   {
     "name": "sync entry",
     "path": "dist/sync.js",
     "import": "*",
     "gzip": true,
-    "limit": "5.2 kB"
+    "limit": "5.1 kB"
   },
   {
     "name": "stream entry",
     "path": "dist/stream.js",
     "import": "*",
     "gzip": true,
-    "limit": "4.1 kB"
+    "limit": "3.6 kB"
   },
   {
     "name": "element entry",
     "path": "dist/element.js",
     "import": "*",
     "gzip": true,
-    "limit": "3.2 kB"
+    "limit": "3.1 kB"
   },
   {
     "name": "react entry",
@@ -96,7 +96,7 @@
       "react-dom",
       "react/jsx-runtime"
     ],
-    "limit": "9.2 kB"
+    "limit": "8.9 kB"
   },
   {
     "name": "preact entry",
@@ -108,7 +108,7 @@
       "preact/hooks",
       "preact/jsx-runtime"
     ],
-    "limit": "8.9 kB"
+    "limit": "8.6 kB"
   },
   {
     "name": "react-router entry",
@@ -121,7 +121,7 @@
       "react/jsx-runtime",
       "react-router"
     ],
-    "limit": "12 kB"
+    "limit": "11.9 kB"
   },
   {
     "name": "h entry",
@@ -135,7 +135,7 @@
     "path": "dist/html.js",
     "import": "*",
     "gzip": true,
-    "limit": "5.4 kB"
+    "limit": "3.7 kB"
   },
   {
     "name": "list entry",
@@ -149,7 +149,7 @@
     "path": "dist/batch.js",
     "import": "*",
     "gzip": true,
-    "limit": "2.5 kB"
+    "limit": "2 kB"
   },
   {
     "name": "i18n entry",

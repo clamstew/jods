@@ -7,7 +7,6 @@ const make = () => store({ count: 0, rows: Array.from({ length: n }, (_, id) => 
 const both = (name, wire) => { let s = make(); wire(s); time(name + ": a counter", (i) => { s.count = i; }); s = make(); wire(s); time(name + ": one row", (i) => { s.rows[7].id = i; }); };
 both("nobody", () => {});
 both("subscribe(() => json(s))", (s) => s.subscribe(() => { sink += json(s).count; }));
-both("subscribe(state => json(state))", (s) => s.subscribe((st) => { sink += json(st).count; }));
 both("onUpdate, json(s)", (s) => onUpdate(s, () => { sink += json(s).count; }));
 both("subscribe(() => JSON.stringify(json(s)))", (s) => s.subscribe(() => { sink += JSON.stringify(json(s)).length; }));
 both("subscribe(() => JSON.stringify(s))", (s) => s.subscribe(() => { sink += JSON.stringify(s).length; }));

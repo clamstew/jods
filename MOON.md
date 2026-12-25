@@ -1,8 +1,8 @@
 # next: the base for 5.0
 
-A smaller core with the API of 4.7. `jods/batch`, `jods/history`, `jods/persist`, `jods/persist/local` and `jods/sync` run on it. main is merged up to 4.9.1 and its docs (6cd65753a).
+A smaller core with the API of 4.7, less three things that Clay took out on December 25: `row()`, `store.setState()` and the arguments of `onUpdate()`. `jods/batch`, `jods/history`, `jods/persist`, `jods/persist/local` and `jods/sync` run on it. main is merged up to 98fbade07, which is 4.10.0 (#544).
 
-**The rule: code that is right in 4.7 stays right.** It costs about 1.5 kB, see below.
+**The rule: code that is right in 4.7 stays right, except for the three things above.** It costs about 1.5 kB, see below.
 
 **Run:** `experiments/lab/README.md` for speed, size and random programs, `npx vitest run` for the tests. The tables below: `NPM_JODS=<4.9.1 from npm>/dist node --expose-gc experiments/lab/check/final.mjs`.
 
@@ -107,22 +107,9 @@ Read it with the ranges: where they overlap a lot, there is no difference to spe
 - **Faster than Preact with signals:** the middle for drawing 1,000 rows. The ranges overlap a little
 - **Less than both:** memory
 
-#### What `row()` gives
+#### Why there is no `row()`
 
-One row is drawn alone, so an edit takes 1.6 instead of 2.2 ms. It costs a slower select (1.0 instead of 0.8 ms), a slower remove (3.6 instead of 2.8), 319 kB more memory for 1,000 rows, about 450 B of code, and a second way to write a list. The table below was measured before 4.9.1 was merged, on a busier machine.
-
-| Milliseconds, script only (*) | next | next with `row()` | Preact with signals |
-| --- | ---: | ---: | ---: |
-| Edit one row: in the call, then drawing | 0.32 + 1.36 | 0.29 + 0.21 | 0.07 + 0.18 |
-| Select a row | 0.07 + 1.55 | 0.46 + 1.60 | 0.29 + 0.75 |
-| Remove a row, the first change after a new list | 0.28 + 1.48 | 0.29 + 2.96 | 0.09 + 1.05 |
-| Remove a row, later | 0.22 + 1.41 | 0.22 + 1.30 | 0.07 + 1.08 |
-
-(*) `performance.now()` around each part, 5 rounds, with other programs running: compare the columns. The layout of the browser comes on top, 0.2 ms for select and about 3 to 4 for the others, much the same for all three.
-
-- **Remove** is slower only once. The first drawing of a list remembers nothing, because many lists never change. The second one makes 1,000 watchers, and the test removes a row right after a new list. To make them earlier would only move that 1.5 ms to the first drawing
-- **Select** is slower because each row reads `s.selected`. All 1,000 hear of the write one by one, and then each is drawn on its own, though only two look different
-- **A fix that makes it a clear win was not found.** At best, select and remove would be as fast as without `row()`, and what is left is about 1 ms for an edit in 1,000 rows
+It was here until December 25: a function from `jods/html` that draws one row alone. An edit in 1,000 rows then took 1.6 instead of 2.2 ms. It cost a slower select (1.0 instead of 0.8 ms), a slower remove (3.6 instead of 2.8), 319 kB more memory for 1,000 rows, about 450 B of code, and a second way to write a list. No way was found to make it a clear win. Clay took it out. The code is in e.g. ced8d4084, and the numbers of then in the history of this file.
 
 #### Why edit and select take longer than in Preact with signals
 
@@ -132,13 +119,13 @@ There, each label is a signal of its own, so an edit writes one text. Here the e
 
 This is what a visitor feels. A second machine that did nothing else changed each tenth row, 15 rounds taking turns. Middle, in ms:
 
-| | 4.7.1 | next | next with `row()` | Preact with signals |
-| --- | ---: | ---: | ---: | ---: |
-| The first change, all of it | 19.6 | 19.5 | 21.9 | 13.3 |
-| of that, drawing | 5.2 | 5.0 | 8.3 | 0.4 |
-| Layout, any change | 13.9 | 13.2 | 13.1 | 13.7 |
+| | 4.7.1 | next | Preact with signals |
+| --- | ---: | ---: | ---: |
+| The first change, all of it | 19.6 | 19.5 | 13.3 |
+| of that, drawing | 5.2 | 5.0 | 0.4 |
+| Layout, any change | 13.9 | 13.2 | 13.7 |
 
-Later, "next" draws the same change in 1.6 ms. **Why the first one is slow:** the browser has not optimised the code yet, and here that code goes over all 1,000 rows. When the code had run before, the first change of a new list was drawn in 1.7 instead of 7.0 ms (another, busy machine, one row edited, 9 rounds). Only `row()` really sets something up then: its 1,000 watchers, 8.7 ms even when the code had run before.
+Later, "next" draws the same change in 1.6 ms. **Why the first one is slow:** the browser has not optimised the code yet, and here that code goes over all 1,000 rows. When the code had run before, the first change of a new list was drawn in 1.7 instead of 7.0 ms (another, busy machine, one row edited, 9 rounds).
 
 **Correction:** this page said that the layout takes 20 to 22 ms with jods and 16 to 17 with Preact when a column gets wider. That is not so. The second machine found no difference in layout: a second copy of Preact took 13.2, and all ranges overlap.
 
@@ -165,8 +152,6 @@ Each part was taken out alone and the page weighed again. That was on December 2
 | 4. Subscribers run inside of the write | 176 | A subscriber that writes, and then reads what another one makes of it, gets the old value |
 | Two copies of jods on one page | 13 | Computed values, `batch()` and elements of the other copy show old values |
 
-`jods/batch` itself went from 55 to 314 B, mostly for `previous`: the values from before the batch, nested ones too.
-
 Added since then, 445 B together, not measured one by one:
 
 - A reader hears of an object that it did not look at, for example because it was paused. Found by the independent check: `sync` with `throttleMs: 0` lost edits (`subscribe-pause.test.ts`, `sync-passes-on.test.ts`)
@@ -184,13 +169,15 @@ Code that is right in 4.7 should stay right. These are the differences the tests
 | The same function given to `subscribe()` twice | One subscription; one `stop()` ends both | Two, each with its own `stop()` |
 | Reads only a computed value, and that stays the same | Runs | Does not run |
 | Calls `json(store)` | Hears of plain keys | Hears of what the computed values in it read, too |
-| **Reads another store as a whole, with `json()`, `JSON.stringify()` or `getState()`, and writes to that store later, for example `status.savedAt` after a request** | Does not hear of the other store, so it ends after one request, in 4.9.1 too | **Hears of its own write, and never ends.** Open decision, see below |
+| Reads another store as a whole, with `json()`, `JSON.stringify()` or `getState()` | Hears of its own store only | The same. Single keys of the other store wake it, there and here (`other-store.test.ts`) |
 | A store inside a store, written by its own name | The outer one's subscribers hear nothing | They hear |
 | Order, when several stores are read | Those of the written store last | The order in which they subscribed. After a write inside of an object, those of that store first |
 | Asks for the list of keys, for example `Object.keys(store)`, and a batch writes keys that were there | Does not run | Runs once |
-| `previous` in a batch with nested writes | Can have new values | The values from before the batch |
 | `undo()` after `history.destroy()` | Readers of `canUndo` hear nothing | They hear |
 | `history.destroy()` in a subscriber, while `jods/persist/local` takes over what another tab saved | The values arrive one by one, so the history does not have that step | They arrive together, and it has the whole step (`other-tab.test.ts`) |
+| **Gone, decided by Clay** | | |
+| `onUpdate(store, (state, previous) => ...)`, the same with `subscribe()` | The state after and before | No arguments. Read from the store; to compare, keep the last `json()`. TypeScript says so, a development build too, and `state.count` throws at the first run |
+| `store.setState({ ... })` | Writes several keys in one step, not those of computed values | `batch(store, () => Object.assign(store, { ... }))`, or just write the keys. A computed value without a setter throws there, as it does with `=` |
 | **Computed values** | | |
 | With a setter, in a batch | Set at the end | Set at once |
 | One that throws, in `json()` | The second `json()` does not throw | Throws until something changes |
@@ -213,24 +200,29 @@ The docs that say otherwise have to change with it, in all languages: faq (`text
 - A subscriber that read nothing for a while hears of objects that were replaced meanwhile. Without this, `jods/sync` lost a new key in 1 of 300 random sessions (`subscribe-pause.test.ts`)
 - A handler that writes a text and then a part of it corrects the field (`write-and-back.test.ts`)
 - An element with `onrender()` and a computed value is not drawn for a write that does not change what it shows
-- `json()` has the order of the keys of now. No warning from `setState()` for a computed value with a setter
+- `json()` has the order of the keys of now
 - Two copies of jods on one page (one by `import`, one by `require`) work together: they share one counter, `globalThis[Symbol.for("jods.5")]` (`two-copies.test.ts`)
 - What someone types into a field is one undo step (#473)
-- A function in `row()` may use the list too, its third argument
 - A store inside a store (#444). One object under two keys works, so the hint of #469 is not needed here and is not in
 - A write to one key does not ask those who read only other keys of the same object. 100 of them made a write 7 times slower before (`other-keys.test.ts`)
-- The first write under another key does not look through a long list when all who listen to the list listen to the whole store too, as `persist`, `history`, `sync` and `onUpdate()` do
+- The first write under another key does not look through a long list when all who listen to the list listen to the whole store too, as `persist`, `history`, `sync` and an `onUpdate()` that reads nothing do
 - Main's fix #499 is not needed here: its tests passed without a change
 - History has no hooks in the store. Reading `canUndo` first records what was written
 
-## Decisions, open for Clay
+## Decided by Clay on December 25
 
-- **An app that ends today can loop.** A subscriber of one store saves two stores with `json()` and then writes the time into the second one. 4.9.1 sends one request, next sends one after the other without an end. That is against the rule. But following everything is also why an element here never shows old values of another store, which 4.9.1 does (#443, #505). Three ways: follow other stores only in elements and computed values; follow them everywhere and name it as a breaking change; or stop and warn in development
-- **`persist/session` is 823 B and `persist/indexeddb` 1,261 B.** That is 3 B and 1 B over the limits of main. The limits on this branch are exactly these sizes
-- **Is the rule worth its bytes?** The table above says what each part costs. Without 1 to 4 the page is at most about 670 B smaller. For 4 it would be less: running them after the write needs a queue, which is not in the 176 B
-- **Does `row()` go in?** `.map(line)` always draws all rows, so code that is right in 4.7 stays right. `const line = row((todo) => html...)` from `jods/html` draws rows alone. Its function may use its item, the index, the list and stores; development names one that uses something else. See "What `row()` gives" for what it is worth. The name is open too
+- **There will be a 5.0,** for its size and its memory
+- **`row()` is out,** see above
+- **A subscriber that takes another store as a whole hears only of its own store,** as in 4.9.1. Until then, one that saved two stores with `json()` and wrote the time into the second one sent requests without an end. Elements and computed values follow all stores that they read, so an element here never shows old values of another store (#443, #505)
+- **`store.setState()` and the arguments of `onUpdate()` are out.** That is 488 B of a store, 499 B of all of `jods`, and 466 B of a page
+- **A write asks only those who read that key,** Grokbot's idea. His index was there for each object and made the memory of a row twice as large (574 to 1,216 B). Here an object has one only with 10 listeners or more, and only until one of them reads something else
+
+## Open for Clay
+
+- **Is the rest of the rule worth its bytes?** The table above says what each part costs. Without 1 to 4 the page is at most about 670 B smaller. For 4 it would be less: running them after the write needs a queue, which is not in the 176 B
 - The subscribers of a store hear of changes in a store inside it, also when made by its own name
 - `json(store)` in `render()` is a normal read, so it does not go stale
+- `jods/remix` and `jods/react-router` in 5.0 (#453)
 
 ## Tests
 
@@ -262,25 +254,30 @@ Not checked:
 Tests that looked inside of the old core now look from the outside. Deleted, because what they tested is gone:
 
 - `core/store/signal.test.ts`: `createSignal`
-- `core/store/state.test.ts`, all but `setState()`: the inside of `state.ts`
+- `core/store/state.test.ts`: the inside of `state.ts`, and `setState()`
+- What only checked `previous`, or what `setState()` returned and warned about. The other tests that used one of the two read the store now, or use `src/__tests__/helpers/follow.ts`, which gives the state after and before. `setstate-*.test.ts` are now `assign-*.test.ts`: `history` still writes that way
 - One in `stack-review-repros-2.test.ts`: `"__isProxy" in nested`
 
 ## Development hints
 
 The hints of 4.7 are all there, except the one for one object under two keys, which works here. New: a subscriber that writes what it reads, each time it runs, with the name of the key. The core calls `G.hint` for that, and only `dist/index.dev.js` sets it.
 
-Two warnings are only in this repository and reach no app, as in 4.7: `setState()` with a computed key, and values that cannot be saved as JSON.
+New: `onUpdate()` with a function that takes arguments.
+
+One warning is only in this repository and reaches no app, as in 4.7: values that cannot be saved as JSON.
 
 ## What Grokbot found on December 25
 
 - **Fixed:** a computed value that throws a text and later returns the same text. Its readers missed that. 4.9.1 does not
-- **As in 4.9.1, tried on both:** a `beginBatch(b)` that nobody ends when `batch(a)` throws keeps `b` quiet until `commitBatch()`. Who changes a copy from `json()` changes what the next `json()` gives. `JSON.stringify(store)` has no computed values. `subscribe()` reads the text of the function to see whether it takes the state
+- **As in 4.9.1, tried on both:** a `beginBatch(b)` that nobody ends when `batch(a)` throws keeps `b` quiet until `commitBatch()`. Who changes a copy from `json()` changes what the next `json()` gives. `JSON.stringify(store)` has no computed values
 - **Tried, works:** an object that moves from one key to another
-- **Their advice, open:** drop `row()`; keep subscribers to their own store, as 4.9.1 does; freeze the copies of `json()` in development; model the read log in TLA+
+- **Their advice, done:** drop `row()`; keep subscribers to their own store; ask only who read the key
+- **Their advice, open:** freeze the copies of `json()` in development; model the read log in TLA+
 
 ## Missing
 
-- The docs, the MCP server and the sample apps describe 4.9.1
+- The MCP server and the sample apps describe 4.9.1. The docs too, except for `setState()` and the arguments of `onUpdate()`. The page about upgrading says nothing of 5.0 yet
+- `jods/html/hydrate` has its own copy of the 4.x drawing code (`src/html/runtime.ts`). It works here, but it does not have what is new in `src/html/index.ts`, and a page that uses both pays for both
 - An independent review of the merge with 4.9.1 and of the new `json()`. Grokbot has read `engine.ts` and `persist/local.ts` as of 9dbcbddb7. Before that merge, another agent tried to break this branch and found one loss of data, which is fixed, with tests
 - Safari and Firefox: nothing here was tried there
 - The TLA+ models in `formal/tla` describe the old core. The checks in `formal/` that run against a build are in the table above

@@ -87,8 +87,12 @@ export async function persist<T extends object>(
 
   let say = o.onError || console.error; // say: tells the app about an error, or the console once
   let last: any; // last: stored text when this page last looked
+  // id: new with each save, because the same text can be stored again later. It is stored at `[key]`,
+  // which is never the name of another store
+  let id: any;
   let seen: any = "{}"; // seen: the values in it, as text. 0 when they could not be loaded
   let timer: any; // timer: debounce handle, set as long as a change is not saved
+  let busy: any; // busy: looking what is stored. A save now could remove what another page saved
 
   // snap: JSON text a save writes. Date and similar values become what JSON already stores
   const snap = (): string => {
@@ -101,14 +105,20 @@ export async function persist<T extends object>(
   // Loads. Looks again when the page comes back through the Back button, and takes the
   // top-level keys that another page changed: this page still has its old values.
   const load = async (event?: any): Promise<void> => {
-    clearTimeout(timer); // a waiting change is saved below, or it would save old values
+    busy = 1; // a waiting change is saved below
     try {
+      const was = event && JSON.parse(text(store)); // was: the values here before it looks
       const d = db || (await ready());
-      let raw = await done(d.transaction(sn).objectStore(sn).get(key));
+      const t = d.transaction(sn).objectStore(sn); // t: read transaction
+      let raw = await done(t.get(key));
+      id = await done(t.get([key]));
       try {
-        raw = sessionStorage[sk] || raw; // spill wins: WebKit can drop the pagehide IDB write
+        // The spill counts only if nobody saved since: it could be older than what is stored
+        const [then, mine] = JSON.parse(sessionStorage[sk]);
+        if ("" + raw + id == then) raw = mine;
+        else sessionStorage.removeItem(sk);
       } catch {
-        /* no sessionStorage */
+        /* no spill, or no sessionStorage */
       }
       if (raw && raw != last) {
         const old = JSON.parse(seen);
@@ -118,19 +128,28 @@ export async function persist<T extends object>(
           data = event ? 0 : o.migrate ? o.migrate(data) : {}; // no migrate: start fresh
         if (shape(data) == 1) {
           seen = text(data);
-          // A key that did not change there keeps its value here, which can be a waiting change
+          // A key that did not change there keeps its value here, which can be a waiting change.
+          // So does one that changed here while this page looked
           const waits = timer;
-          merge(store, data, event, (k) => drop(k) || (event && text(old[k]) == text(data[k])));
+          merge(
+            store,
+            data,
+            event,
+            (k) =>
+              drop(k) ||
+              (event && (text(old[k]) == text(data[k]) || text(was[k]) != text(store[k as keyof T])))
+          );
           timer = waits; // that is stored already. A save could remove what another page saves now
         }
       }
     } catch (err) {
-      seen = 0;
+      busy = seen = 0; // first, because onError can throw too
       say?.(err); // cut off, or `migrate` threw
     }
+    busy = 0;
     flush();
     try {
-      if (sessionStorage[sk]) save();
+      if (seen && sessionStorage[sk]) save();
     } catch {
       /* no sessionStorage */
     }
@@ -149,11 +168,14 @@ export async function persist<T extends object>(
           const old = await done(t.get(key)); // old: value about to be replaced
           if (old && !(await done(t.get(bak)))) await done(t.put(old, bak));
         }
+        const now = Math.random(); // now: id of this save
         t.put(raw, key);
+        t.put(now, [key]);
         t.transaction.commit?.(); // a closing page drops writes not committed yet
         // The transaction, not only the `put`: with a full storage, the `put` still works
         await done(t.transaction);
         last = seen = raw;
+        id = now;
         try {
           sessionStorage.removeItem(sk);
         } catch {
@@ -167,16 +189,17 @@ export async function persist<T extends object>(
 
   // flush: save a waiting write now
   const flush = (): void => {
-    if (timer) {
+    if (timer && !busy) {
       timer = 0;
       save();
     }
   };
   await load();
-  // leave: spill a waiting write, then flush. WebKit can drop the IndexedDB commit
+  // leave: spill a waiting write with what was stored before it, then flush. WebKit can drop
+  // the IndexedDB commit. Not over a text that could not be loaded: that needs its backup
   const leave = (): void => {
     try {
-      if (timer) sessionStorage[sk] = snap();
+      if (timer && seen) sessionStorage[sk] = text(["" + last + id, snap()]);
     } catch {
       /* quota, private mode, or no sessionStorage */
     }
@@ -214,6 +237,7 @@ export async function persist<T extends object>(
   return () => {
     listen("removeEventListener");
     unsub();
+    busy = 0;
     flush();
     if (pending) pending.then(close, close);
     else close();

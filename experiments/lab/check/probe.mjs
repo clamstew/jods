@@ -36,7 +36,7 @@ const P={
  sortRet({store}){const s=store({r:[{n:2},{n:1}]});const x=s.r.sort((a,b)=>a.n-b.n);let c=[];s.subscribe(()=>c.push(s.r[0].n));x[0].n=0;return [x===s.r,c]},
  keysNamed({store}){const s=store({subscribe:1,toJSON:2});let e;try{s.subscribe}catch(x){e=x.message}return [typeof s.subscribe,e]},
  getStateLive({store}){const s=store({a:1,u:{n:1}});const g=s.getState();s.a=2;s.u.n=2;return [g.a,g.u.n,(()=>{try{g.u.n=7;return s.u.n}catch(e){return e.name}})()]},
- setStateRead({store,computed}){const s=store({n:1});s.d=computed(()=>s.n*2);let c=[];s.subscribe(()=>c.push(s.d));const r=s.setState({n:2,z:1});return [c,[...(r?.changedKeys||[])],s.z]},
+ setStateRead({store,computed}){const s=store({n:1});s.d=computed(()=>s.n*2);let c=[];s.subscribe(()=>c.push(s.d));Object.assign(s,{n:2,z:1});return [c,s.z]},
  unsub({store}){const s=store({n:0});let c=[];const off=s.subscribe(()=>{c.push(s.n)});off();s.n=1;off();return c},
  unsubInside({store}){const s=store({n:0});let c=[];let off=s.subscribe(()=>{c.push(s.n);if(s.n)off()});s.n=1;s.n=2;return c},
  noReads({store}){const s=store({n:0});let c=0;s.subscribe(()=>{c++});s.n=1;s.m=1;return c},

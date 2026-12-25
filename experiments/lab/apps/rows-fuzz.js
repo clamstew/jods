@@ -71,7 +71,7 @@ window.fuzz = async (name, programs, steps, from = 1) => {
       byId: () => { s.byId["a" + rnd(5)] = row(); }, byIdEdit: () => { const k = Object.keys(s.byId); if (k.length) s.byId[k[rnd(k.length)]].label = "b" + rnd(9); }, byIdDrop: () => { delete s.byId["a" + rnd(5)]; },
       extra: () => some((r) => { if (r.extra) delete r.extra; else r.extra = 1; }), size: () => { el.size = rnd(9); }, pick: () => { el.pick = s.rows[0]?.id; el.update(); }, module: () => { editing = s.rows[1]?.id; el.update(); },
       batch: () => batch(s, () => { some((r) => { r.label = "b" + rnd(9); }); some((r) => { r.n = 5; }); s.rows.push(row()); }), undo: () => (past.undo || past.back).call(past), redo: () => (past.redo || past.forward).call(past),
-      detach: () => { el.remove(); some((r) => { r.label = "d" + rnd(9); }); document.body.append(el); }, setState: () => { s.setState({ title: "S" + rnd(9), rows: [...s.rows] }); },
+      detach: () => { el.remove(); some((r) => { r.label = "d" + rnd(9); }); document.body.append(el); }, assign: () => { Object.assign(s, { title: "S" + rnd(9), rows: [...s.rows] }); },
       ...(name === "untold" ? { quiet: () => { el.quiet = rnd(9); } } : {}),
     }, names = Object.keys(ops);
     for (let k = 0; k < steps; k++) {
