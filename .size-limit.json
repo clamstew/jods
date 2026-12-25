@@ -111,7 +111,7 @@
     "path": "dist/html.js",
     "import": "*",
     "gzip": true,
-    "limit": "3.2 kB"
+    "limit": "3.22 kB"
   },
   {
     "name": "list entry",

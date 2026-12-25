@@ -61,9 +61,9 @@ In development, the console [names some of these](./api-reference#development-hi
 
 Yes, it is safe: text in a template never becomes HTML. For HTML that you trust, set the property: `.innerHTML=${article.html}`. Clean HTML from other people first, for example with DOMPurify. Check links too, because `href=${url}` also takes `javascript:...`: accept only addresses that start with `https://`.
 
-### `aria-expanded=${false}` is not on the page. Why? {#aria-false}
+### Does `aria-expanded=${false}` write the word? {#aria-false}
 
-`false` removes an attribute, and `true` sets it to an empty text. An `aria-` attribute needs the word, so write `` aria-expanded=${String(menu.open)} ``. [All kinds of values](./guides/web-components-reference#html)
+Yes. An `aria-` attribute writes `true` and `false` as `"true"` and `"false"`. `null` and `undefined` still remove it. Other attributes keep the HTML rule: `false` removes them, and `true` sets an empty text. [All kinds of values](./guides/web-components-reference#html)
 
 ### My edit box shows the text of the previous item, or saves it into the wrong one. Why? {#wrong-item}
 

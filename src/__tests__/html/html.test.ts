@@ -225,6 +225,48 @@ describe("jods/html", () => {
     expect(btn.hasAttribute("disabled")).toBe(false);
   });
 
+  it("writes aria-* true and false as text, and still removes nullish values", () => {
+    const view = (v: unknown) =>
+      html`<button
+        aria-expanded=${v as never}
+        aria-pressed="${v as never}"
+        disabled=${v as never}
+        hidden=${false}
+        checked=${true}
+      ></button>`;
+    render(root, view(false));
+    const btn = root.querySelector("button")!;
+    expect(btn.getAttribute("aria-expanded")).toBe("false");
+    expect(btn.getAttribute("aria-pressed")).toBe("false");
+    expect(btn.hasAttribute("disabled")).toBe(false);
+    expect(btn.hasAttribute("hidden")).toBe(false);
+    expect(btn.getAttribute("checked")).toBe("");
+
+    render(root, view(true));
+    expect(btn.getAttribute("aria-expanded")).toBe("true");
+    expect(btn.getAttribute("aria-pressed")).toBe("true");
+    expect(btn.getAttribute("disabled")).toBe("");
+
+    render(root, view("mixed"));
+    expect(btn.getAttribute("aria-expanded")).toBe("mixed");
+    expect(btn.getAttribute("aria-pressed")).toBe("mixed");
+
+    render(root, view("true"));
+    expect(btn.getAttribute("aria-expanded")).toBe("true");
+
+    render(root, view(null));
+    expect(btn.hasAttribute("aria-expanded")).toBe(false);
+    expect(btn.hasAttribute("aria-pressed")).toBe(false);
+    expect(btn.hasAttribute("disabled")).toBe(false);
+
+    render(root, view(undefined));
+    expect(btn.hasAttribute("aria-expanded")).toBe(false);
+    expect(btn.hasAttribute("aria-pressed")).toBe(false);
+
+    render(root, html`<i ARIA-EXPANDED=${false}></i>`);
+    expect(root.querySelector("i")!.getAttribute("aria-expanded")).toBe("false");
+  });
+
   it("binds .value on input without rewriting the same value", () => {
     const view = (v: string, extra: string) =>
       html`<input .value=${v} /><span>${extra}</span>`;
