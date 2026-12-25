@@ -12,16 +12,16 @@ A bundler takes only what you import. So start with `store`, and add what you us
 | Feature | Adds (gzip) | For | You import |
 | --- | ---: | --- | --- |
 | `store` | **3.32 kB** | Your state | `store` |
-| `computed` | +439 B | Values that follow other values | `computed` |
-| `json` | +746 B | A plain copy of the store | `json` |
-| `jods/react` | +228 B | React | `useJods` |
-| `jods/preact` | +137 B | Preact | `useJods` |
+| `computed` | +437 B | Values that follow other values | `computed` |
+| `json` | +783 B | A plain copy of the store | `json` |
+| `jods/react` | +229 B | React | `useJods` |
+| `jods/preact` | +139 B | Preact | `useJods` |
 | `jods/element` | +1.57 kB | Web Components | `JodsElement` |
 | `jods/html` | +3.49 kB | HTML templates for them | `html` |
-| `jods/persist/local` | +1.06 kB | Save in `localStorage` | `persist` |
-| `jods/persist` | +3.87 kB | Save in any storage, with versions and more options | `persist` |
-| `jods/history` | +3.75 kB | Undo and time travel | `history` |
-| `jods/sync` | +4.34 kB | Two-way sync between tabs or devices | `sync` |
+| `jods/persist/local` | +1.09 kB | Save in `localStorage` | `persist` |
+| `jods/persist` | +3.89 kB | Save in any storage, with versions and more options | `persist` |
+| `jods/history` | +3.76 kB | Undo and time travel | `history` |
+| `jods/sync` | +4.38 kB | Two-way sync between tabs or devices | `sync` |
 
 Your framework and Zod are not counted, because your app has them already.
 
@@ -29,16 +29,16 @@ Everything else:
 
 | Feature | Adds (gzip) | For | You import |
 | --- | ---: | --- | --- |
-| `onUpdate` | +68 B | Run code after a change | `onUpdate` |
-| `diff` | +1.12 kB | What changed between two copies | `diff` |
+| `onUpdate` | +48 B | Run code after a change | `onUpdate` |
+| `diff` | +1.15 kB | What changed between two copies | `diff` |
 | `jods/html/hydrate` | +4.20 kB | Adopt matching server HTML | `html` |
 | `jods/h` | +278 B | A smaller way to make elements | `h` |
 | `jods/list` | +419 B | Lists that keep their rows | `reconcileList` |
-| `jods/persist/session` | +646 B | Save in `sessionStorage` | `persist` |
+| `jods/persist/session` | +647 B | Save in `sessionStorage` | `persist` |
 | `jods/persist/indexeddb` | +1.29 kB | Save in IndexedDB | `persist` |
 | `jods/persist/adapters` | +290 B | IndexedDB for `jods/persist`; there are more like it | `createIndexedDBStorage` |
-| `jods/batch` | +220 B | Several writes, one update | `batch` |
-| `jods/stream` | +1.69 kB | Events from a server into a store | `stream` |
+| `jods/batch` | +233 B | Several writes, one update | `batch` |
+| `jods/stream` | +1.70 kB | Events from a server into a store | `stream` |
 | `jods/i18n` | +468 B | Translations | `i18n` |
 | `jods/zod` | +30 B | A short name for Zod | `j` |
 
@@ -50,11 +50,11 @@ Features share code, so together they can cost a little less than the sum.
 
 | Your app uses | Total (gzip) |
 | --- | ---: |
-| `store` + `jods/element` | 4.89 kB |
+| `store` + `jods/element` | 4.90 kB |
 | `store` + `jods/element` + `jods/h` | 5.15 kB |
 | `store` + `jods/element` + `jods/html` | 8.33 kB |
 | `store` + `jods/react` | 3.55 kB |
-| `store` + `jods/react` + `jods/persist` + `jods/history` | 11.02 kB |
+| `store` + `jods/react` + `jods/persist` + `jods/history` | 11.05 kB |
 
 ## Is that small? {#compared}
 
@@ -75,23 +75,23 @@ CI fails when an entry goes over its limit in [`.size-limit.json`](https://githu
 | Entry | Everything in it (gzip) | Limit |
 | --- | ---: | ---: |
 | `store` | 3.32 kB | 3.35 kB |
-| `jods` | 4.97 kB | 5 kB |
-| `jods/react` | 8.80 kB | 8.9 kB |
-| `jods/preact` | 8.54 kB | 8.6 kB |
+| `jods` | 5.00 kB | 5 kB |
+| `jods/react` | 8.85 kB | 8.9 kB |
+| `jods/preact` | 8.58 kB | 8.6 kB |
 | `jods/element` | 3.05 kB | 3.1 kB |
 | `jods/html` | 3.70 kB | 3.7 kB |
 | `jods/html/hydrate` | 4.40 kB | 4.5 kB |
 | `jods/h` | 424 B | 500 B |
 | `jods/list` | 554 B | 600 B |
-| `jods/persist/local` | 2.63 kB | 2.7 kB |
+| `jods/persist/local` | 2.66 kB | 2.7 kB |
 | `jods/persist/session` | 823 B | 823 B |
 | `jods/persist/indexeddb` | 1.44 kB | 1.45 kB |
-| `jods/persist` | 4.77 kB | 4.8 kB |
+| `jods/persist` | 4.79 kB | 4.8 kB |
 | `jods/persist/adapters` | 1.52 kB | 1.6 kB |
-| `jods/history` | 7.12 kB | 7.15 kB |
-| `jods/batch` | 1.89 kB | 2 kB |
-| `jods/sync` | 5.05 kB | 5.1 kB |
-| `jods/stream` | 3.47 kB | 3.6 kB |
+| `jods/history` | 7.13 kB | 7.15 kB |
+| `jods/batch` | 1.88 kB | 2 kB |
+| `jods/sync` | 5.08 kB | 5.1 kB |
+| `jods/stream` | 3.49 kB | 3.6 kB |
 | `jods/i18n` | 624 B | 1 kB |
 | `jods/zod` | 100 B | none |
 
@@ -99,7 +99,7 @@ CI fails when an entry goes over its limit in [`.size-limit.json`](https://githu
 
 ## How we measure {#how}
 
-All sizes on this page come from one run (jods 5.0.0, 2026-12-25). [size-limit](https://github.com/ai/size-limit) bundles and minifies the import with esbuild, then compresses it with gzip. It takes off the 46 B of an empty bundle, the same for every library. Your bundler may give slightly different numbers.
+All sizes on this page come from one run (jods 5.0.2, 2026-12-25). [size-limit](https://github.com/ai/size-limit) bundles and minifies the import with esbuild, then compresses it with gzip. It takes off the 46 B of an empty bundle, the same for every library. Your bundler may give slightly different numbers.
 
 To measure again, and to write the new numbers into the docs:
 

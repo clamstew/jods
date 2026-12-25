@@ -68,7 +68,7 @@ Drop zones:
 | `` class="card ${active ? "on" : ""}" `` | Partial / multi-hole attribute. Static segments + stringified values; `null` / `undefined` / `false` become `""`. Also `style="width:${w}%"` and `href="/items/${id}/${slug}"`. |
 | `` ?disabled=${cond} `` | Boolean attribute. Truthy sets `""`; falsy removes. |
 | `` .value=${v} `` / `` .checked=${v} `` | DOM property, applied after children (`<select .value=${v}>`). Reverts rejected user edits on re-render while preserving focus, and keeps the caret behind the same letter when the text changes. A caret at the end stays at the end. Attribute forms (`value=${v}`) leave user edits alone. |
-| `` @click=${fn} `` | Event listener. Swaps when the function identity changes; removes on `null` / `undefined` / `false`; no-ops when the same reference is passed again. On a `<form>` without `action` or `method`, `@submit` also stops the page reload; write `action=""` to keep it. |
+| `` @click=${fn} `` | Event listener. A new function on each `render()` costs nothing: the listener stays, and calls the new one. `null`, `undefined` or `false` removes it. On a `<form>` without `action` or `method`, `@submit` also stops the page reload; write `action=""` to keep it. |
 
 Child arrays reconcile **by position** unless the row template has a `key`. Put `key=${id}` on the row's first element and the row keeps its DOM nodes across reorder, insert, and delete:
 
