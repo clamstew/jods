@@ -34,7 +34,7 @@ Estos cambios pequeños pueden afectar a código que ya tienes:
 
 **Mejor en la 4.9, sin cambiar nada:**
 
-- Con `jods/persist/local`, dos pestañas pueden cambiar elementos distintos de una misma lista, y los dos cambios se quedan. Si las dos cambian el mismo elemento, añaden uno o guardan en el mismo momento, todavía se puede perder un cambio. [Detalles](./state-persistence#two-tabs-with-jodspersistlocal)
+- Con `jods/persist/local`, dos pestañas pueden cambiar elementos distintos de una misma lista, y los dos cambios se quedan. Todavía se puede perder un cambio si las dos cambian el mismo elemento o añaden uno, si una añade, quita o mueve un elemento delante del que cambia la otra, o si las dos guardan en el mismo momento. [Detalles](./state-persistence#two-tabs-with-jodspersistlocal)
 - En desarrollo, `persist(storage, [a, b], { key })` avisa cuando dos de sus stores tienen [la misma clave](./state-persistence#multiple-stores) con valores distintos. Solo se guarda uno de los dos.
 - El paquete tiene 41 archivos de tipos en vez de 263. Los tipos son los mismos.
 

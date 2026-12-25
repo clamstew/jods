@@ -34,7 +34,7 @@ Ces petits changements peuvent concerner du code que vous avez déjà :
 
 **Mieux dans la 4.9, sans rien changer :**
 
-- Avec `jods/persist/local`, deux onglets peuvent modifier des éléments différents d'une même liste, et les deux modifications restent. Si les deux modifient le même élément, en ajoutent un ou enregistrent au même moment, une modification peut encore être perdue. [Détails](./state-persistence#two-tabs-with-jodspersistlocal)
+- Avec `jods/persist/local`, deux onglets peuvent modifier des éléments différents d'une même liste, et les deux modifications restent. Une modification peut encore être perdue si les deux modifient le même élément ou en ajoutent un, si l'un ajoute, retire ou déplace un élément devant celui que l'autre modifie, ou si les deux enregistrent au même moment. [Détails](./state-persistence#two-tabs-with-jodspersistlocal)
 - En développement, `persist(storage, [a, b], { key })` signale que deux de ses stores ont [la même clé](./state-persistence#multiple-stores) avec des valeurs différentes. Une seule des deux est enregistrée.
 - Le paquet contient 41 fichiers de types au lieu de 263. Les types sont les mêmes.
 

@@ -34,7 +34,7 @@ These small changes can matter for code you already have:
 
 **Better in 4.9, with nothing to change:**
 
-- With `jods/persist/local`, two tabs can change different items of one list, and both changes stay. If both change the same item, both add one, or both save at the same moment, one change can still be lost. [Details](./state-persistence#two-tabs-with-jodspersistlocal)
+- With `jods/persist/local`, two tabs can change different items of one list, and both changes stay. One change can still be lost if both change the same item or both add one, if one tab adds, removes or moves an item in front of the one that the other changes, or if both save at the same moment. [Details](./state-persistence#two-tabs-with-jodspersistlocal)
 - In development, `persist(storage, [a, b], { key })` says when two of its stores have [the same key](./state-persistence#multiple-stores) with different values. Only one of the two is saved.
 - The package has 41 type files instead of 263. The types are the same.
 
