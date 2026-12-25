@@ -82,7 +82,7 @@ persist(settings, "app-settings", {
 | `onError` | `(error) => void`. A save failed, for example because the storage is full, or `migrate` threw. See [Error handling](#error-handling) |
 | `dbName`, `storeName` | Only in `jods/persist/indexeddb`. `"jods"` and `"persist"` by default |
 
-`persist()` returns a function that saves a waiting change and then stops. Call it when an element or view that made its own store goes away. Otherwise the store stays in memory, about 6 to 8 kB for a small one. The full `jods/persist` does not hold it. If the browser blocks storage, `persist()` does nothing and your app works as usual.
+`persist()` returns a function that saves a waiting change and then stops. Call it when an element or view that made its own store goes away. Otherwise the store stays in memory, about 2 to 3 kB for a small one. The full `jods/persist` does not hold it. If the browser blocks storage, `persist()` does nothing and your app works as usual.
 
 ### Check what was saved {#validate-local}
 

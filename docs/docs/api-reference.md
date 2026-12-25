@@ -61,7 +61,7 @@ user.first = "Ash";
 json(user).meta === before.meta; // true: unchanged parts are the same object
 ```
 
-Do not change what it returns, because later copies share parts of it. In `render()`, read the store itself, or the component misses later changes.
+Do not change what it returns, because later copies share parts of it. In `render()`, read the keys you show: with `json(store)`, the component renders after every change to the store.
 
 ### 👂 `onUpdate(store, callback)` {#onupdate}
 
@@ -442,7 +442,8 @@ From 4.6 on, `jods`, `jods/element` and `jods/persist/local` tell you in the con
 | `define("my-app", () => ...)` | A class: `class MyApp extends JodsElement` |
 | `${total}` in a template, which shows the function's code | `${total()}` |
 | A button in a form without `@submit` that loaded the page again | `type="button"`, or `@submit` |
-| `json()` with an old value, because one object is under two keys (from 4.7 on) | Keep its id: `list.selectedId = row.id` |
+| `onUpdate(s, state => ...)`, a function with arguments (from 5.0 on) | Read from the store: `onUpdate(s, () => s.count)` |
+| A subscriber that changes what it reads, each time it runs (from 5.0 on) | Write it only when it has to change |
 
 Published builds have none of this. Vite (`vite dev`) and webpack (`mode: "development"`) load the hints by themselves. In Node, run `node -C development app.js`. Without a bundler, import `dist/index.dev.js` and `dist/element.dev.js`.
 

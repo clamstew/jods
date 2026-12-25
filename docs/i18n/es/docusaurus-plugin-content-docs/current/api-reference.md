@@ -61,7 +61,7 @@ user.first = "Ash";
 json(user).meta === before.meta; // true: las partes sin cambios son el mismo objeto
 ```
 
-No cambies lo que devuelve, porque las copias siguientes comparten partes con ella. En `render()`, lee el propio store; si no, el componente se pierde los cambios siguientes.
+No cambies lo que devuelve, porque las copias siguientes comparten partes con ella. En `render()`, lee las claves que muestras: con `json(store)`, el componente se renderiza tras cada cambio del store.
 
 ### 👂 `onUpdate(store, callback)` {#onupdate}
 
@@ -442,7 +442,8 @@ Desde la versión 4.6, `jods`, `jods/element` y `jods/persist/local` avisan en l
 | `define("my-app", () => ...)` | Una clase: `class MyApp extends JodsElement` |
 | `${total}` en una plantilla, que muestra el código de la función | `${total()}` |
 | Un botón en un formulario sin `@submit` que recargó la página | `type="button"`, o `@submit` |
-| `json()` con un valor antiguo, porque un objeto está en dos claves (desde la 4.7) | Guarda su id: `list.selectedId = row.id` |
+| `onUpdate(s, state => ...)`, una función con argumentos (desde la 5.0) | Lee del store: `onUpdate(s, () => s.count)` |
+| Un suscriptor que cambia lo que lee, cada vez que se ejecuta (desde la 5.0) | Escríbelo solo cuando tenga que cambiar |
 
 Las versiones publicadas no incluyen nada de esto. Vite (`vite dev`) y webpack (`mode: "development"`) cargan los avisos por sí solos. En Node, usa `node -C development app.js`. Sin bundler, importa `dist/index.dev.js` y `dist/element.dev.js`.
 

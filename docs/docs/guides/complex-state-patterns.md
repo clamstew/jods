@@ -28,7 +28,7 @@ cart.total = computed(() => cart.subtotal * (1 + cart.taxRate));
 
 Split a store when its parts have different lives. For example, keep what can be undone in its own store, because `history` and `sync` work on the whole store you give them.
 
-A store can also hold another store: `const app = store({ cart, page: 1 })`. From 4.7 on, everything that reads `app.cart.items` sees a change made with `cart.items.push(…)`. But undo, save and sync `cart` itself: `history`, `persist/local` and `sync` on `app` do not notice such a change, and an undo on `app`, or loading it with `jods/persist`, puts a plain copy in place of `cart`. `json(app)` reads all of `cart` again at each call, so keep large lists in one store.
+A store can also hold another store: `const app = store({ cart, page: 1 })`. From 4.7 on, everything that reads `app.cart.items` sees a change made with `cart.items.push(…)`. From 5.0 on, `history` and `persist` on `app` notice such a change too. But undo, save and sync `cart` itself: an undo on `app`, or loading it with `jods/persist`, puts a plain copy in place of `cart`, and the two no longer follow each other.
 
 ## Derive, do not copy
 
@@ -114,7 +114,7 @@ const board = store({
 board.people[101].name = "Alicia"; // correct everywhere at once
 ```
 
-The same goes for the selected or open item: keep its id, not the object. After `list.selected = list.rows[0]` one object is in two places. A change through one can leave the old value in the other, also in `json()`, `jods/persist` and `jods/sync`, and after a reload they are two objects.
+The same goes for the selected or open item: keep its id, not the object. After `list.selected = list.rows[0]` one object is in two places. A change to one shows in the other only until a reload or an undo: then they are two objects.
 
 ```js
 list.selectedId = list.rows[0].id;

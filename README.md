@@ -28,7 +28,7 @@
   </picture>
 </div>
 
-> ⚠️ **Use version 4, not 3.4 or older.** In older versions, `sync` can send keys you marked as private, and opening a second tab can make `persist` lose an edit. [Details](https://github.com/clamstew/jods/issues/340)
+> ⚠️ **Use version 4 or 5, not 3.4 or older.** In older versions, `sync` can send keys you marked as private, and opening a second tab can make `persist` lose an edit. [Details](https://github.com/clamstew/jods/issues/340)
 >
 > jods is young and largely written by AI agents.
 

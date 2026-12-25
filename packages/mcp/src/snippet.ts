@@ -49,11 +49,6 @@ export function rootOf(node: ts.Expression): string {
   return ts.isIdentifier(node) ? node.text : "";
 }
 
-export const isMember = (node: ts.Expression) => {
-  node = bare(node);
-  return ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node);
-};
-
 /** What `=`, `+=`, `++` and the like write to. */
 export function writtenBy(node: ts.Node): ts.Expression | undefined {
   if (ts.isBinaryExpression(node)) {

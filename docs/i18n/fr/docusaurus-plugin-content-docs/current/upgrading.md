@@ -1,21 +1,53 @@
 ---
-title: Passer à la version 4
-description: Ce qu'il faut changer pour passer une application à jods 4
+title: Passer à la version 5
+description: Ce qu'il faut changer pour passer une application à jods 5
 ---
 
-# Passer à la version 4 {#upgrading-to-version-4}
+# Passer à la version 5 {#upgrading-to-version-5}
 
 ```bash
-npm install jods@4
+npm install jods@5
 ```
 
-La version 4 est la première que nous recommandons en production. Si vous utilisez `store()`, `computed()`, `onUpdate()` et `json()`, vous n'avez probablement rien à changer.
+Presque tout le code de la version 4 marche tel quel. Deux choses disparaissent : les arguments de `onUpdate()` et `store.setState()`. En échange, une ligne sur la page prend moins d'un tiers de la mémoire qu'elle prend avec la 4.9, et `store`, `jods/element` et `jods/html` ensemble sont environ 12 % plus petits.
 
-**Utilisiez-vous `sync` avec `sensitiveKeys`, `allowPaths` ou `validateSchema` ?** Avant la version 4, ces options étaient ignorées : des clés privées ont donc pu être envoyées. Si un mot de passe ou un jeton se trouvait dans un tel store, changez-le. [Détails](https://github.com/clamstew/jods/issues/340)
+## Depuis la version 4 {#from-version-4}
+
+Cherchez ce que vous utilisez :
+
+| Vous utilisez | Ce qui a changé |
+| --- | --- |
+| `onUpdate(cart, (state, previous) => …)`, ou la même chose avec `cart.subscribe()` | La fonction ne reçoit pas d'arguments. Lisez dans le store : `onUpdate(cart, () => show(cart.total))`. Pour comparer avec l'état d'avant, voir [plus bas](#compare). |
+| `cart.setState({ … })` | Elle n'existe plus. Écrivez les clés, `cart.note = "Gift"`, ou plusieurs avec `Object.assign(cart, { … })`. Pour une seule exécution de `onUpdate()` et une seule étape d'annulation, mettez cela dans [`batch()`](./batch). Laissez de côté les clés `computed()` : en écrire une lève une erreur. Le `setState()` de `defineStore()` dans `jods/remix` et `jods/react-router` reste. |
+| La même fonction donnée deux fois à `onUpdate()` ou `subscribe()` | Elle s'exécute maintenant deux fois, et chaque appel retourne sa propre fonction pour l'arrêter. Avant, le second appel n'ajoutait rien. |
+| `key=${…}` sur un élément à l'intérieur d'un autre HTML | Avec une nouvelle clé, jods recrée maintenant cet élément, donc le texte saisi dedans disparaît. Avant, ce n'était qu'un attribut. S'il vous faut l'attribut, appelez-le `data-key`. |
+| `json(store)` ou `store.getState()` dans `render()` | L'élément suit maintenant le store et se rend après chaque changement. [Que faire à la place](./guides/performance-best-practices) |
+| Un store dans un autre store | Ce qui écoute le store extérieur, comme `history` et `persist`, remarque maintenant aussi les changements que vous faites par le store intérieur. |
+
+TypeScript signale les deux premiers comme des erreurs. En JavaScript, cherchez `setState(`, `onUpdate(` et `subscribe(`. Une fonction qui lit `state.count` lève une erreur à sa première exécution.
+
+### Comparer avec l'état d'avant {#compare}
+
+Gardez le dernier `json()` :
+
+```js
+let before = json(cart);
+onUpdate(cart, () => {
+  const now = json(cart);
+  console.log(diff(before, now));
+  before = now;
+});
+```
+
+**Mieux dans la 5.0, sans rien changer :**
+
+- Un objet à deux endroits, comme après `list.selected = list.rows[0]` : un changement de l'un se voit dans l'autre, aussi dans `json()`, `persist` et `sync`. Après un rechargement ou une annulation, ce sont toujours deux objets, alors [gardez l'id](./faq#selected-item).
+- `value=${…}` marche sur un `<textarea>` et un `<select>`.
+- Un `onUpdate()` qui ne lit qu'un `computed()` ne s'exécute que lorsque sa valeur change.
 
 ## Au sein de la version 4 {#within-4}
 
-Ces petits changements peuvent concerner du code que vous avez déjà :
+Ces petits changements peuvent compter si vous venez d'une 4.x plus ancienne :
 
 | Depuis | Ce qui a changé |
 | --- | --- |
@@ -42,7 +74,9 @@ Ces petits changements peuvent concerner du code que vous avez déjà :
 
 ## Depuis la version 3 {#from-version-3}
 
-Cherchez ce que vous utilisez :
+**Utilisiez-vous `sync` avec `sensitiveKeys`, `allowPaths` ou `validateSchema` ?** Avant la version 4, ces options étaient ignorées : des clés privées ont donc pu être envoyées. Si un mot de passe ou un jeton se trouvait dans un tel store, changez-le. [Détails](https://github.com/clamstew/jods/issues/340)
+
+Faites les parties sur la version 4 ci-dessus, et cherchez ce que vous utilisez :
 
 | Vous utilisez | Ce qui a changé |
 | --- | --- |

@@ -24,10 +24,10 @@ Look in the console: in development, jods [names some mistakes](./api-reference#
 Either you changed something that is not the store, or `render()` does not read the store:
 
 - **A value in a variable outside `render()`** never changes. Read `app.count` inside `render()` or `computed()`.
-- **A copy:** `json(store)`, `[...store.items]` and `store.items.filter(...)` return new lists. Change `store.items` itself, and do not read `json(store)` in `render()`: the page does not follow it.
+- **A copy:** `json(store)`, `[...store.items]` and `store.items.filter(...)` return new lists. Change `store.items` itself.
 - **The object you put in:** after `store.items.push(item)`, change `store.items.at(-1).done`, not `item.done`.
 - **A list in `static props`:** if it is from a store, change it, `card.items.push(x)`. With `card.items = next`, only the child shows the new list, and the parent keeps the old one. To replace it for both, pass its owner, `.cart=${cart}`, and write `cart.items = next`. If the list is not from a store, assign a new one.
-- **One object in two places,** as after `list.selected = list.rows[0]`: a change through one can be missed by what reads the other. [Keep the id](#selected-item).
+- **One object in two places,** as after `list.selected = list.rows[0]`: after a reload or an undo they are two objects, and a change to one does not show in the other. [Keep the id](#selected-item).
 - **A `Date`, `Map`, `Set` or class instance:** put in a new one.
 - **In React:** write to the store, not to what `useJods()` returned. [More](./guides/framework-integrations#troubleshooting)
 
@@ -70,10 +70,10 @@ Yes. An `aria-` attribute writes `true` and `false` as `"true"` and `"false"`. `
 The same field now shows another item, and it kept what was typed. Give the element a `key`, in a list and also when one place shows first one item, then another:
 
 ```js
-html`<main>${html`<todo-edit key=${todo.id} .todo=${todo}></todo-edit>`}</main>`;
+html`<main><todo-edit key=${todo.id} .todo=${todo}></todo-edit></main>`;
 ```
 
-Here the `key` only works in its own `` html`…` `` inside `${…}`, as above. [More](./guides/web-components#props-or-state)
+Before 5.0, this `key` only works in its own `` html`…` ``: `` <main>${html`<todo-edit key=…></todo-edit>`}</main> ``. [More](./guides/web-components#props-or-state)
 
 ### My input loses focus, or my rows get mixed up. Why? {#focus-lost}
 
@@ -167,11 +167,11 @@ const selected = computed(() => list.rows.find(row => row.id === list.selectedId
 
 Select with `list.selectedId = row.id`. Read and change it with `selected()`, as in `selected().title = "Oat milk"`. It is `undefined` when the item is gone.
 
-After `list.selected = list.rows[0]`, one object is in two places. An element follows both at first, but after a reload or an undo they are two objects, and a change to one no longer shows in the other. `subscribe()`, `json()` and `jods/sync` can miss a change even before that.
+After `list.selected = list.rows[0]`, one object is in two places. A change to one shows in the other, but only until a reload or an undo: then they are two objects. Before 5.0, `subscribe()`, `json()` and `jods/sync` can miss a change even earlier.
 
 ### How do I run code when something changes, and stop it again? {#on-change}
 
-`const stop = onUpdate(app, () => document.title = app.title)`. It runs once now, and again when something it read in `app` has changed. It does not follow other stores that it reads. Call `stop()` to end it. To send changes to a server, skip the first run, or each page load sends a request: `app.subscribe(send, { skipInitialCall: true })`. [More](./api-reference#onupdate)
+`const stop = onUpdate(app, () => document.title = app.title)`. It runs once now, and again when something it read in `app` has changed. It also follows single values that it reads from other stores, but not `json(other)`. Call `stop()` to end it. To send changes to a server, skip the first run, or each page load sends a request: `app.subscribe(send, { skipInitialCall: true })`. [More](./api-reference#onupdate)
 
 ### How do I make several changes count as one? {#batch}
 
@@ -392,7 +392,7 @@ html`<form @submit=${save}>
 </form>`;
 ```
 
-`reset()` lets the fields follow the store again, so save all of them first. A textarea stays empty with `value=`, and `${…}` between its tags does not work: use `.defaultValue=${settings.note}`. For a select, use `?selected=` on its options. In a list, give each row a `key`.
+`reset()` lets the fields follow the store again, so save all of them first. A `<textarea>` takes `value=` too (before 5.0, use `.defaultValue=`), but `${…}` between its tags shows nothing. For a select, use `?selected=` on its options. In a list, give each row a `key`.
 
 Without a Save button, write each letter to the store: `` .value=${form.name} @input=${e => form.name = e.target.value} ``. [More](./guides/web-components#form-fields)
 

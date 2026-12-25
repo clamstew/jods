@@ -61,7 +61,7 @@ user.first = "Ash";
 json(user).meta === before.meta; // true: les parties inchangées sont le même objet
 ```
 
-Ne modifiez pas ce qu'il retourne, car les copies suivantes en partagent des parties. Dans `render()`, lisez le store lui-même, sinon le composant manque les changements suivants.
+Ne modifiez pas ce qu'il retourne, car les copies suivantes en partagent des parties. Dans `render()`, lisez les clés que vous affichez : avec `json(store)`, le composant se rend après chaque changement du store.
 
 ### 👂 `onUpdate(store, callback)` {#onupdate}
 
@@ -442,7 +442,8 @@ Seulement pour un DOM fait à la main. Avec `html`, utilisez `key=${item.id}`.
 | `define("my-app", () => ...)` | Une classe : `class MyApp extends JodsElement` |
 | `${total}` dans un template, qui affiche le code de la fonction | `${total()}` |
 | Un bouton dans un formulaire sans `@submit` qui a rechargé la page | `type="button"`, ou `@submit` |
-| `json()` avec une ancienne valeur, parce qu'un objet est sous deux clés (à partir de la 4.7) | Gardez son identifiant : `list.selectedId = row.id` |
+| `onUpdate(s, state => ...)`, une fonction avec des arguments (à partir de la 5.0) | Lisez dans le store : `onUpdate(s, () => s.count)` |
+| Un abonné qui change ce qu'il lit, à chaque exécution (à partir de la 5.0) | Ne l'écrivez que s'il doit changer |
 
 Les versions publiées ne contiennent rien de tout cela. Vite (`vite dev`) et webpack (`mode: "development"`) chargent les conseils d'eux-mêmes. Avec Node, lancez `node -C development app.js`. Sans bundler, importez `dist/index.dev.js` et `dist/element.dev.js`.
 

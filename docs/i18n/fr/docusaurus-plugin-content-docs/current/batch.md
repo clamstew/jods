@@ -66,4 +66,3 @@ Préférez `batch()` : il se termine aussi quand votre code lève une erreur. `i
 - **Si votre fonction lève une erreur,** les écritures déjà faites restent, les lecteurs sont prévenus et vous recevez l'erreur.
 - **Un lot dans un autre** sur le même store le rejoint : les lecteurs sont prévenus à la fin du lot extérieur.
 - **Chaque store a son propre lot.** Les écritures dans un autre store préviennent tout de suite.
-- **La première écriture imbriquée** d'un lot, comme `cart.items.push(item)`, copie l'état de tout le store. Avec un très grand store, n'écrivez que des clés de premier niveau, ou passez-vous du lot.

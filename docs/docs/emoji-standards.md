@@ -79,7 +79,7 @@ const myStore = store({ count: 0 });
 myStore.doubled = computed(() => myStore.count * 2);
 
 // 🔄 Reactivity handling
-onUpdate(myStore, newState => {
+onUpdate(myStore, () => {
   console.log("State updated!");
 });
 

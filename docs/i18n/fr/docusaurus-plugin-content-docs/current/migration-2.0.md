@@ -8,7 +8,7 @@ description: Changements incompatibles des chemins d'import et nouvelles fonctio
 
 :::note
 
-Cette page concerne une ancienne version. Pour mettre à jour une application aujourd'hui, voir [Passer à la version 4](./upgrading.md).
+Cette page concerne une ancienne version. Pour mettre à jour une application aujourd'hui, voir [Passer à la version 5](./upgrading.md).
 
 :::
 

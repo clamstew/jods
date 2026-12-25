@@ -24,10 +24,10 @@ Mira la consola: en desarrollo, jods [nombra ahí algunos errores](./api-referen
 O cambiaste algo que no es el store, o `render()` no lee el store:
 
 - **Un valor en una variable fuera de `render()`** no cambia nunca. Lee `app.count` dentro de `render()` o `computed()`.
-- **Una copia:** `json(store)`, `[...store.items]` y `store.items.filter(...)` devuelven listas nuevas. Cambia `store.items` directamente, y no leas `json(store)` en `render()`: la página no lo sigue.
+- **Una copia:** `json(store)`, `[...store.items]` y `store.items.filter(...)` devuelven listas nuevas. Cambia `store.items` directamente.
 - **El objeto que metiste:** después de `store.items.push(item)`, cambia `store.items.at(-1).done`, no `item.done`.
 - **Una lista en `static props`:** si viene de un store, cámbiala, `card.items.push(x)`. Con `card.items = next`, solo el hijo muestra la lista nueva, y el padre conserva la antigua. Para sustituirla en los dos, pasa su dueño, `.cart=${cart}`, y escribe `cart.items = next`. Si la lista no viene de un store, asigna una nueva.
-- **Un objeto en dos sitios,** como tras `list.selected = list.rows[0]`: quien lee uno puede no enterarse de un cambio hecho por el otro. [Guarda el id](#selected-item).
+- **Un objeto en dos sitios,** como tras `list.selected = list.rows[0]`: tras recargar o deshacer son dos objetos, y un cambio en uno no se ve en el otro. [Guarda el id](#selected-item).
 - **Un `Date`, `Map`, `Set` o una instancia de clase:** pon uno nuevo.
 - **En React:** escribe en el store, no en lo que devolvió `useJods()`. [Más](./guides/framework-integrations#troubleshooting)
 
@@ -70,10 +70,10 @@ Sí. Un atributo `aria-` escribe `true` y `false` como `"true"` y `"false"`. `nu
 El mismo campo muestra ahora otro elemento, y ha conservado lo escrito. Pon un `key`, en una lista y también cuando un mismo sitio muestra primero un elemento y luego otro:
 
 ```js
-html`<main>${html`<todo-edit key=${todo.id} .todo=${todo}></todo-edit>`}</main>`;
+html`<main><todo-edit key=${todo.id} .todo=${todo}></todo-edit></main>`;
 ```
 
-Aquí el `key` solo funciona en su propio `` html`…` `` dentro de `${…}`, como arriba. [Más](./guides/web-components#props-or-state)
+Antes de la 5.0, este `key` solo funciona en su propio `` html`…` ``: `` <main>${html`<todo-edit key=…></todo-edit>`}</main> ``. [Más](./guides/web-components#props-or-state)
 
 ### Mi campo pierde el foco, o mis filas se mezclan. ¿Por qué? {#focus-lost}
 
@@ -167,11 +167,11 @@ const selected = computed(() => list.rows.find(row => row.id === list.selectedId
 
 Selecciona con `list.selectedId = row.id`. Léelo y cámbialo con `selected()`, como en `selected().title = "Oat milk"`. Es `undefined` cuando el elemento ya no existe.
 
-Tras `list.selected = list.rows[0]`, un objeto está en dos sitios. Al principio un componente sigue a los dos, pero tras recargar o deshacer son dos objetos, y un cambio en uno ya no se ve en el otro. `subscribe()`, `json()` y `jods/sync` pueden perderse un cambio incluso antes.
+Tras `list.selected = list.rows[0]`, un objeto está en dos sitios. Un cambio en uno se ve en el otro, pero solo hasta recargar o deshacer: entonces son dos objetos. Antes de la 5.0, `subscribe()`, `json()` y `jods/sync` pueden perderse un cambio incluso antes.
 
 ### ¿Cómo ejecuto código cuando algo cambia, y cómo lo paro? {#on-change}
 
-`const stop = onUpdate(app, () => document.title = app.title)`. Se ejecuta una vez ahora, y otra vez cuando cambia algo que leyó en `app`. No sigue a otros stores que lea. Llama a `stop()` para terminar. Para enviar cambios a un servidor, salta la primera ejecución, o cada carga de la página envía una petición: `app.subscribe(send, { skipInitialCall: true })`. [Más](./api-reference#onupdate)
+`const stop = onUpdate(app, () => document.title = app.title)`. Se ejecuta una vez ahora, y otra vez cuando cambia algo que leyó en `app`. También sigue los valores sueltos que lee de otros stores, pero no `json(otro)`. Llama a `stop()` para terminar. Para enviar cambios a un servidor, salta la primera ejecución, o cada carga de la página envía una petición: `app.subscribe(send, { skipInitialCall: true })`. [Más](./api-reference#onupdate)
 
 ### ¿Cómo hago que varios cambios cuenten como uno? {#batch}
 
@@ -392,7 +392,7 @@ html`<form @submit=${save}>
 </form>`;
 ```
 
-Tras `reset()`, los campos vuelven a seguir al store, así que guárdalos todos antes. Un textarea se queda vacío con `value=`, y `${…}` entre sus etiquetas no funciona: usa `.defaultValue=${settings.note}`. En un select, usa `?selected=` en sus opciones. En una lista, pon un `key` a cada fila.
+Tras `reset()`, los campos vuelven a seguir al store, así que guárdalos todos antes. Un `<textarea>` también acepta `value=` (antes de la 5.0, usa `.defaultValue=`), pero `${…}` entre sus etiquetas no muestra nada. En un select, usa `?selected=` en sus opciones. En una lista, pon un `key` a cada fila.
 
 Sin un botón Guardar, escribe cada letra en el store: `` .value=${form.name} @input=${e => form.name = e.target.value} ``. [Más](./guides/web-components#form-fields)
 

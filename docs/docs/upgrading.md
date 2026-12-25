@@ -1,21 +1,53 @@
 ---
-title: Upgrading to version 4
-description: What to change when you move an app to jods 4
+title: Upgrading to version 5
+description: What to change when you move an app to jods 5
 ---
 
-# Upgrading to version 4
+# Upgrading to version 5
 
 ```bash
-npm install jods@4
+npm install jods@5
 ```
 
-Version 4 is the first one we recommend for production. If you use `store()`, `computed()`, `onUpdate()` and `json()`, you probably have nothing to change.
+Most code for version 4 works as it is. Two things are gone: the arguments of `onUpdate()`, and `store.setState()`. In return, a row on the page takes less than a third of the memory it takes with 4.9, and `store`, `jods/element` and `jods/html` together are about 12% smaller.
 
-**Did you use `sync` with `sensitiveKeys`, `allowPaths` or `validateSchema`?** Before version 4 they were ignored, so private keys may have been sent. If a password or token was in such a store, change it. [Details](https://github.com/clamstew/jods/issues/340)
+## From version 4 {#from-version-4}
+
+Look for what you use:
+
+| You use | What changed |
+| --- | --- |
+| `onUpdate(cart, (state, previous) => …)`, or the same with `cart.subscribe()` | The function gets no arguments. Read from the store: `onUpdate(cart, () => show(cart.total))`. To compare with the state before, see [below](#compare). |
+| `cart.setState({ … })` | It is gone. Write the keys, `cart.note = "Gift"`, or several with `Object.assign(cart, { … })`. For one run of `onUpdate()` and one undo step, put that into [`batch()`](./batch). Leave out `computed()` keys: writing one throws. `setState()` of `defineStore()` in `jods/remix` and `jods/react-router` stays. |
+| The same function given to `onUpdate()` or `subscribe()` twice | It now runs twice, and each call returns its own function to stop it. Before, the second call added nothing. |
+| `key=${…}` on an element inside other markup | With a new key, jods now makes that element again, so typed text in it is gone. Before, it was only an attribute. If you need the attribute, call it `data-key`. |
+| `json(store)` or `store.getState()` in `render()` | The element now follows the store, and renders after every change to it. [What to do instead](./guides/performance-best-practices) |
+| A store inside another store | What listens to the outer store, such as `history` and `persist`, now also notices changes that you make through the inner one. |
+
+TypeScript shows the first two as errors. In JavaScript, search for `setState(`, `onUpdate(` and `subscribe(`. A function that reads `state.count` throws at its first run.
+
+### Compare with the state before {#compare}
+
+Keep the last `json()`:
+
+```js
+let before = json(cart);
+onUpdate(cart, () => {
+  const now = json(cart);
+  console.log(diff(before, now));
+  before = now;
+});
+```
+
+**Better in 5.0, with nothing to change:**
+
+- One object in two places, as after `list.selected = list.rows[0]`: a change to one shows in the other, also in `json()`, `persist` and `sync`. After a reload or an undo they are still two objects, so [keep the id](./faq#selected-item).
+- `value=${…}` works on a `<textarea>` and a `<select>`.
+- An `onUpdate()` that reads only a `computed()` runs only when its value changes.
 
 ## Within version 4 {#within-4}
 
-These small changes can matter for code you already have:
+These small changes can matter if you come from an earlier 4.x:
 
 | From | What changed |
 | --- | --- |
@@ -42,7 +74,9 @@ These small changes can matter for code you already have:
 
 ## From version 3
 
-Look for what you use:
+**Did you use `sync` with `sensitiveKeys`, `allowPaths` or `validateSchema`?** Before version 4 they were ignored, so private keys may have been sent. If a password or token was in such a store, change it. [Details](https://github.com/clamstew/jods/issues/340)
+
+Do the parts for version 4 above, and look for what you use:
 
 | You use | What changed |
 | --- | --- |
