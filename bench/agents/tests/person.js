@@ -21,7 +21,19 @@ async function type(target, text) {
   await target.pressSequentially(text, { delay: 100 });
 }
 
+/** Takes a radio button or changes a checkbox: with a click, or with the keyboard if a click does
+ *  not reach it, because the page draws one of its own over it. */
+async function choose(target) {
+  await target.click({ timeout: 2_000 }).catch(async () => {
+    await target.focus();
+    await target.press("Space");
+  });
+}
+
+/** Puts a text into a field at once. Only letters need keys: a field for numbers refuses fill() then. */
+const put = (target, text) => (/[a-z]/i.test(text) ? type(target, text) : target.fill(text));
+
 /** Leaves a field with a click on nothing. */
 const leave = (page) => page.mouse.click(3, 3);
 
-module.exports = { ...names, test, expect, setCaret, caret, keys, type, leave };
+module.exports = { ...names, test, expect, setCaret, caret, keys, type, put, choose, leave };

@@ -1,4 +1,4 @@
-const { test: base, expect, button, choice, settle } = require("./person.js");
+const { test: base, expect, button, choice, choose, settle } = require("./person.js");
 const { readFileSync } = require("node:fs");
 
 const test = base.extend({
@@ -66,10 +66,13 @@ async function draw(page, points, { release = true } = {}) {
   for (const point of points.slice(1)) await moveTo(page, point);
   if (release) await page.mouse.up();
 }
-const pick = (page, ...names) =>
-  names.reduce((before, name) => before.then(() => choice(page, "radio", name).check()), Promise.resolve());
+async function pick(page, ...names) {
+  for (const name of names) await choose(choice(page, "radio", name));
+}
 
 test.use({ viewport: { width: 1000, height: 900 } });
+test.describe.configure({ timeout: 45_000 }); // a person needs longer than a script
+
 test.beforeEach(({ page, site }) => page.goto(site));
 
 test("the pen follows the mouse, while it moves [repaint]", async ({ page, colors }) => {

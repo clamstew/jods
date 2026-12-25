@@ -1,5 +1,5 @@
 const {
-  test: base, expect, answer, button, caret, field, keys, leave, says, saysNot, setCaret, settle, type,
+  test: base, expect, answer, button, caret, field, keys, leave, put, says, saysNot, setCaret, settle, type,
 } = require("./person.js");
 
 const messages = {
@@ -48,6 +48,8 @@ async function person(page) {
 }
 const send = (page) => button(page, "Send").click();
 
+test.describe.configure({ timeout: 45_000 }); // a person needs longer than a script
+
 test("sends the claim, and is ready for the next one [repaint]", async ({ page, office }) => {
   await field(page, "Your name").fill(" Ada Lovelace ");
   await field(page, "Account number").fill("12345678");
@@ -89,7 +91,7 @@ test("adds up while someone types [repaint]", async ({ page, office }) => {
   await keys(page, "5");
   await says(page, "Total: $45.10");
   await expect(second).toBeFocused();
-  await keys(page, "x");
+  await keys(page, ".125"); // three digits after the point
   await says(page, "Total: $0.10");
 });
 
@@ -166,10 +168,10 @@ test("takes the account numbers and amounts that are right, and no others", asyn
     [amount, messages.amount, ["12", "12.5", "12.50"], ["", "0", "-3", "1.234", "ten"]],
   ]) {
     for (const [i, bad] of wrong.entries()) {
-      await target.fill(bad);
+      await put(target, bad);
       await leave(page);
       await says(page, message);
-      await target.fill(right[i % right.length]);
+      await put(target, right[i % right.length]);
       await leave(page);
       await saysNot(page, message);
     }
@@ -335,7 +337,7 @@ test("typing goes on while the page changes around it", async ({ page, office })
   expect(await caret(what)).toEqual([2, 2]);
   const amount = field(row(page, 1), "Amount");
   await amount.click();
-  await setCaret(amount, 0);
+  await amount.press("Home");
   await keys(page, "2"); // now there is a field for the reason too
   await expect(field(page, "Reason")).toBeVisible();
   await keys(page, "3");

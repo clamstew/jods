@@ -1,4 +1,4 @@
-const { test, expect, button, choice, field, says, saysNot, settle } = require("./person.js");
+const { test, expect, button, choice, choose, field, put, says, saysNot, settle } = require("./person.js");
 
 const nothing = "There is nothing here";
 const old = {
@@ -9,10 +9,11 @@ const old = {
 
 const link = (where, name) => where.getByRole("link", { name, exact: true });
 const heading = (page, name) => page.getByRole("heading", { name, exact: true });
-const children = (page) =>
-  page.getByRole("list", { name: "Children", exact: true }).getByRole("listitem");
-const entries = (page) =>
-  page.getByRole("list", { name: "Entries", exact: true }).getByRole("listitem");
+/** The items of a list, but not one that only says that there is nothing yet. */
+const items = (page, list, part) =>
+  page.getByRole("list", { name: list, exact: true }).getByRole("listitem").filter({ has: page.getByRole(part) });
+const children = (page) => items(page, "Children", "link");
+const entries = (page) => items(page, "Entries", "button");
 const entry = (page, at) => entries(page).nth(at);
 const toAll = (page) => link(page, "All children").click();
 
@@ -46,7 +47,7 @@ async function open(page, name) {
 /** From the view of a child to the form and back. */
 async function addEntry(page, what, amount) {
   await link(page, "New entry").click();
-  if (amount < 0) await choice(page, "radio", "Spends").check();
+  if (amount < 0) await choose(choice(page, "radio", "Spends"));
   await field(page, "What for").fill(what);
   await field(page, "Amount").fill(String(Math.abs(amount)));
   await button(page, "Save").click();
@@ -59,6 +60,8 @@ async function openWithOld(page, site, saved = JSON.stringify(old)) {
   await page.evaluate((text) => localStorage.setItem("pocket-money", text), saved);
   await page.goto(site);
 }
+
+test.describe.configure({ timeout: 45_000 }); // a person needs longer than a script
 
 test("adds children, each name once [repaint]", async ({ page, site }) => {
   await page.goto(site);
@@ -121,7 +124,7 @@ test("the form saves nothing that is not complete", async ({ page, site }) => {
   await saysNot(page, message);
   for (const [what, amount] of [["  ", "5"], ["Comic", ""], ["Comic", "0"], ["Comic", "-1"], ["Comic", "two"]]) {
     await field(page, "What for").fill(what);
-    await field(page, "Amount").fill(amount);
+    await put(field(page, "Amount"), amount);
     await button(page, "Save").click();
     await says(page, message);
   }
@@ -136,7 +139,7 @@ test("Cancel keeps nothing, and the next form is empty [repaint]", async ({ page
   await addChild(page, "Mia");
   await open(page, "Mia");
   await link(page, "New entry").click();
-  await choice(page, "radio", "Spends").check();
+  await choose(choice(page, "radio", "Spends"));
   await field(page, "What for").fill("Comic");
   await field(page, "Amount").fill("3");
   await button(page, "Cancel").click();
@@ -163,7 +166,7 @@ test("changes an entry, which stays at its place [repaint]", async ({ page, site
   await link(entry(page, 2), "Change").click();
   await expect(field(page, "What for")).toHaveValue("Pocket money");
   await expect(choice(page, "radio", "Gets")).toBeChecked();
-  await choice(page, "radio", "Spends").check();
+  await choose(choice(page, "radio", "Spends"));
   await button(page, "Save").click();
   await says(page, "Balance: $12.00");
 });

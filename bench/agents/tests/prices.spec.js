@@ -1,14 +1,43 @@
-const { test, expect, button, choice, field, keys, leave, says, saysNot, settle, type } = require("./person.js");
+const { selectors } = require("playwright/test");
+const { test, expect, button, choose, field, keys, leave, put, says, saysNot, settle, type } = require("./person.js");
 
 // What is right for the parts in tasks/prices/files/data/parts.ts
 const list = (page) => page.getByRole("list", { name: "Parts", exact: true });
-const items = (page) => list(page).getByRole("listitem");
+/** The parts, but not an item that only says that there is none. */
+const items = (page) => list(page).getByRole("listitem").filter({ hasText: "pack of" });
 /** A list may have only those items in the page that are on the screen. */
 const row = (page, name) =>
-  items(page).filter({ hasText: new RegExp(`${name.replace(/[,. ]+/g, "[,.\\s]+")}(?!\\d)`) });
+  list(page).getByRole("listitem").filter({ hasText: new RegExp(`${name.replace(/[,. ]+/g, "[,.\\s]+")}(?!\\d)`) });
 const price = (page, name) => field(row(page, name), "Price");
-const search = (page) => field(page, "Search");
-const onlyChanged = (page) => choice(page, "checkbox", "Only changed");
+
+// The fields and buttons above the list. getByLabel() and getByRole() need seconds for them if all
+// 4800 parts are in the page, and that is not the fault of the page. This looks only outside of the parts.
+selectors.register("tool", () => ({
+  query(root, name) {
+    return this.queryAll(root, name)[0] ?? null;
+  },
+  queryAll(root, selector) {
+    const [, tags, name] = /^(\S+) (.*)$/.exec(selector);
+    const found = [];
+    const text = (nodes) => [...nodes].map((node) => node?.textContent ?? "").join(" ");
+    const nameOf = (el) =>
+      text((el.getAttribute("aria-labelledby") ?? "").split(/\s+/).map((id) => el.getRootNode().getElementById(id))).trim() ||
+      el.getAttribute("aria-label") || text(el.labels ?? []).trim() || el.textContent.trim() || el.title || el.placeholder || "";
+    const walk = (root) => {
+      for (const el of root.querySelectorAll("*")) {
+        if (el.shadowRoot) walk(el.shadowRoot);
+        if (!el.matches(tags) || el.closest("li, [role=listitem]")?.textContent.includes("pack of")) continue;
+        const own = nameOf(el).replace(/\s+/g, " ").trim();
+        if (tags.startsWith("button") ? own === name : own.startsWith(name)) found.push(el);
+      }
+    };
+    walk(root);
+    return found;
+  },
+}));
+const above = (page, name) => page.locator(`tool=input,select ${name}`);
+const press = (page, name) => page.locator(`tool=button,[role=button] ${name}`).click();
+const search = (page) => above(page, "Search");
 
 /** The list has so many parts, and begins with these. */
 async function expectParts(page, found, ...first) {
@@ -16,12 +45,20 @@ async function expectParts(page, found, ...first) {
   for (const [i, name] of first.entries()) await expect(items(page).nth(i)).toContainText(name);
 }
 
+const isOnScreen = (target) =>
+  target
+    .evaluate(
+      (el) => new Promise((done) => new IntersectionObserver(([{ isIntersecting }]) => done(isIntersecting)).observe(el)),
+      null,
+      { timeout: 500 }
+    )
+    .catch(() => false); // it is not in the page any more
+
 /** Turns the wheel over the list until this part is on the screen. */
 async function scrollTo(page, name, step) {
   await items(page).first().hover();
   for (let i = 0; i < 150; i++) {
-    const there = await expect(row(page, name)).toBeInViewport({ timeout: 50 }).then(() => true, () => false);
-    if (there) return;
+    if ((await row(page, name).count()) && (await isOnScreen(row(page, name)))) return;
     await page.mouse.wheel(0, step);
   }
   throw new Error(`${name} did not come onto the screen`);
@@ -33,10 +70,11 @@ async function setPrice(page, name, text) {
   await price(page, name).press("Enter");
 }
 
+test.describe.configure({ timeout: 45_000 }); // a person needs longer than a script
+
 test.beforeEach(({ page, site }) => page.goto(site));
 
 test("shows all parts, down to the last one [repaint]", async ({ page }) => {
-  test.setTimeout(60_000);
   await expectParts(page, 4800, "Wood screw, steel, 3 mm, pack of 1", "Wood screw, steel, 3 mm, pack of 5");
   await says(page, "Changed: 0");
   await says(items(page).first(), "Screws");
@@ -60,13 +98,13 @@ test("finds parts with all words of the search [repaint]", async ({ page }) => {
 });
 
 test("combines the search with a group [repaint]", async ({ page }) => {
-  await field(page, "Group").selectOption({ label: "Nuts" });
+  await above(page, "Group").selectOption({ label: "Nuts" });
   await expectParts(page, 1200, "Hex nut, steel, 3 mm, pack of 1");
   await search(page).fill("nylon 16");
   await expectParts(page, 20, "Hex nut, nylon, 16 mm, pack of 1");
-  await field(page, "Group").selectOption({ label: "Hinges" });
+  await above(page, "Group").selectOption({ label: "Hinges" });
   await expectParts(page, 20, "Door hinge, nylon, 16 mm, pack of 1");
-  await field(page, "Group").selectOption({ label: "All" });
+  await above(page, "Group").selectOption({ label: "All" });
   await says(page, "Found: 80");
 });
 
@@ -89,7 +127,7 @@ test("starts at the top again after another search", async ({ page }) => {
   await says(page, "Found: 1200");
   await expect(row(page, "Wood screw, steel, 3 mm, pack of 1")).toBeInViewport();
   await scrollTo(page, "Wood screw, steel, 12 mm, pack of 1", 400);
-  await field(page, "Group").selectOption({ label: "Nuts" });
+  await above(page, "Group").selectOption({ label: "Nuts" });
   await search(page).fill("");
   await expect(row(page, "Hex nut, steel, 3 mm, pack of 1")).toBeInViewport();
 });
@@ -124,14 +162,14 @@ test("changes a price when the field is left [repaint]", async ({ page }) => {
 test("a price that is not a number above 0 is not taken", async ({ page }) => {
   const name = "Wood screw, steel, 3 mm, pack of 5";
   for (const [i, wrong] of ["cheap", "", "0", "-1"].entries()) {
-    await price(page, name).fill(wrong);
+    await put(price(page, name), wrong);
     if (i % 2) await price(page, name).press("Enter");
     else await leave(page);
     await expect(price(page, name)).toHaveValue("2.00");
   }
   await says(page, "Changed: 0");
   await setPrice(page, name, "2.50");
-  await price(page, name).fill("x");
+  await put(price(page, name), "x");
   await leave(page);
   await expect(price(page, name)).toHaveValue("2.50");
   await says(row(page, name), "was $2.00");
@@ -152,8 +190,8 @@ test("resets one price [repaint]", async ({ page }) => {
 test("changes all prices that are found, by percent [repaint]", async ({ page }) => {
   await search(page).fill("hex nylon 16");
   await expectParts(page, 10, "Hex nut, nylon, 16 mm, pack of 1");
-  await field(page, "Percent").fill("20");
-  await button(page, "Change prices").click();
+  await above(page, "Percent").fill("20");
+  await press(page, "Change prices");
   await says(page, "Changed: 10");
   await expect(price(page, "Hex nut, nylon, 16 mm, pack of 1")).toHaveValue("2.46");
   await expect(price(page, "Hex nut, nylon, 16 mm, pack of 5")).toHaveValue("3.66");
@@ -167,31 +205,30 @@ test("starts from the price of now, and rounds to the cent", async ({ page }) =>
   const name = "Hex nut, nylon, 16 mm, pack of 1";
   await search(page).fill("hex nylon 16");
   await setPrice(page, name, "2.00");
-  await field(page, "Percent").fill("3.4");
-  await button(page, "Change prices").click();
+  await above(page, "Percent").fill("3.4");
+  await press(page, "Change prices");
   await expect(price(page, name)).toHaveValue("2.07");
-  await button(page, "Change prices").click(); // 2.14038
+  await press(page, "Change prices"); // 2.14038
   await expect(price(page, name)).toHaveValue("2.14");
   await says(row(page, name), "was $2.05");
-  await field(page, "Percent").fill("-50");
-  await button(page, "Change prices").click();
+  await above(page, "Percent").fill("-50");
+  await press(page, "Change prices");
   await expect(price(page, name)).toHaveValue("1.07");
-  await field(page, "Percent").fill("");
-  const empty = button(page, "Change prices");
-  if (await empty.isEnabled()) await empty.click();
+  await above(page, "Percent").fill("");
+  await press(page, "Change prices").catch(() => {}); // the button may also be disabled now
   await settle(page);
   await expect(price(page, name)).toHaveValue("1.07");
 });
 
 test("changes and resets all 4800 prices [repaint]", async ({ page }) => {
   const [first, last] = ["Wood screw, steel, 3 mm, pack of 1", "Box hinge, white, 25 mm, pack of 500"];
-  await field(page, "Percent").fill("100");
-  await button(page, "Change prices").click();
+  await above(page, "Percent").fill("100");
+  await press(page, "Change prices");
   await says(page, "Changed: 4800");
   await expect(price(page, first)).toHaveValue("2.00");
   await search(page).fill("box white 25 mm 500");
   await expect(price(page, last)).toHaveValue("24.70");
-  await button(page, "Reset all").click();
+  await press(page, "Reset all");
   await says(page, "Changed: 0");
   await expect(price(page, last)).toHaveValue("12.35");
   await search(page).fill("");
@@ -204,7 +241,7 @@ test("shows only what is changed, together with a search [repaint]", async ({ pa
   await setPrice(page, "Box hinge, copper, 12 mm, pack of 200", "11");
   await search(page).fill("");
   await setPrice(page, "Wood screw, steel, 3 mm, pack of 5", "2.50");
-  await onlyChanged(page).click();
+  await choose(above(page, "Only changed"));
   await expectParts(page, 2, "Wood screw, steel, 3 mm, pack of 5", "Box hinge, copper, 12 mm, pack of 200");
   await expect(items(page)).toHaveCount(2);
   await search(page).fill("hinge");
@@ -215,7 +252,7 @@ test("shows only what is changed, together with a search [repaint]", async ({ pa
   await expect(items(page)).toHaveCount(0);
   await search(page).fill("");
   await expectParts(page, 1, "Wood screw, steel, 3 mm, pack of 5");
-  await onlyChanged(page).click();
+  await choose(above(page, "Only changed"));
   await says(page, "Found: 4800");
 });
 
@@ -237,7 +274,7 @@ test("Reset all also resets what is not found now", async ({ page }) => {
   await search(page).fill("brass");
   await setPrice(page, "Wood screw, brass, 3 mm, pack of 1", "9.00");
   await says(page, "Changed: 2");
-  await button(page, "Reset all").click();
+  await press(page, "Reset all");
   await says(page, "Changed: 0");
   await expect(price(page, "Wood screw, brass, 3 mm, pack of 1")).toHaveValue("1.10");
   await search(page).fill("");
