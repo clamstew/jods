@@ -11,7 +11,7 @@ Empieza con la opción por defecto de cada fila. Pasa a la más precisa solo cua
 | Formulario | `.value=${s.x}` con `@input` | [campos con `name=`](https://jods.run/es/guides/web-components.md#form-fields), leídos al enviar | nada más necesita el borrador mientras la persona escribe |
 | Valor derivado | `computed()` | recorrer [`json(store).list`](https://jods.run/es/api-reference.md) dentro | tiene 1.000 filas o más, y el resto del store cambia menos que la lista |
 | Varias escrituras | escrituras normales | [`batch(store, fn)`](https://jods.run/es/batch.md) | `onUpdate` o `history` están escuchando |
-| Deshacer | [`history(store, { throttleMs: 300 })`](https://jods.run/es/time-travel-debugging.md) | un store pequeño aparte para lo que se puede deshacer | el store tiene más de 1.000 objetos |
+| Deshacer | [`history(store)`](https://jods.run/es/time-travel-debugging.md) | un store pequeño aparte para lo que se puede deshacer | el store tiene más de 1.000 objetos |
 | Guardar | [`jods/persist/local`](https://jods.run/es/state-persistence.md) | [`jods/persist`](https://jods.run/es/storage-adapters.md) | guardas en un servidor, o necesitas claves anidadas u `onError` |
 
 A partir de 1.000 es donde medimos una diferencia; no es un límite estricto. Si la aplicación va rápida, quédate con la opción por defecto.
@@ -90,17 +90,13 @@ batch(form, () => {
 
 ## Deshacer palabras, no letras sueltas {#undo}
 
-Desde la 4.7 basta con `history(note)`: lo que alguien escribe en un campo es un solo paso, hasta una pausa de un segundo u otro cambio.
+Basta con `history(note)`: lo que alguien escribe en un campo es un solo paso, hasta una pausa de un segundo u otro cambio. Antes de la 4.7, cada letra es un paso.
 
-Antes de la 4.7, registra cada letra como un paso. Con `throttleMs: 300`, todo lo que ocurre en los 300 ms que siguen a la primera letra es un solo paso.
+Para valores que cambian solos, como una respuesta que llega por partes, junta los cambios de 300 ms:
 
 ```js
-const noteHistory = history(note, {
-  throttleMs: 300,
-});
+const chatHistory = history(chat, { throttleMs: 300 });
 ```
-
-Llama a `noteHistory.flush()` cuando un campo pierda el foco para terminar ahí el paso.
 
 ## No llames a `json(store)` en `render()`
 

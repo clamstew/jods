@@ -118,7 +118,7 @@ Les boutons changent l'objet directement. Il n'y a ni actions ni setters à écr
 :::
 
 :::note 🛠️ HTML sans build
-Pour l'essayer dans un seul fichier HTML sans Vite, utilisez l'[import map avec jods@4.6.0](#no-build-html-note) en bas de cette page.
+Pour l'essayer dans un seul fichier HTML sans Vite, utilisez l'[import map avec jods@4.7.0](#no-build-html-note) en bas de cette page.
 :::
 
 ## 👉 Étape 4. Monter le composant
@@ -180,9 +180,9 @@ Enregistrez ceci dans un fichier `.html` et ouvrez-le :
     <script type="importmap">
       {
         "imports": {
-          "jods": "https://cdn.jsdelivr.net/npm/jods@4.6.0/dist/index.js",
-          "jods/element": "https://cdn.jsdelivr.net/npm/jods@4.6.0/dist/element.js",
-          "jods/html": "https://cdn.jsdelivr.net/npm/jods@4.6.0/dist/html.js"
+          "jods": "https://cdn.jsdelivr.net/npm/jods@4.7.0/dist/index.js",
+          "jods/element": "https://cdn.jsdelivr.net/npm/jods@4.7.0/dist/element.js",
+          "jods/html": "https://cdn.jsdelivr.net/npm/jods@4.7.0/dist/html.js"
         }
       }
     </script>

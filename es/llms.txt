@@ -2,18 +2,18 @@
 
 > Minimal reactive JSON state library (zero deps) with computed values, snapshots, history, persist, sync, stream, and Web Components (jods/element, jods/h, jods/html, jods/list). Also React/Preact/Remix integrations.
 
-Optional modules are separate import paths so unused features add 0 bytes. store is 4.46 kB gzip. What a feature adds to it: https://jods.run/bundle-size
-Web Components markup: use jods/html (adds 2.97 kB gzip) by default. Use jods/h (adds 261 B gzip) only when bundle size matters most, because it makes new elements on each render. Use plain jods/element (adds 1.77 kB gzip) for hand-written DOM.
+Optional modules are separate import paths so unused features add 0 bytes. store is 4.48 kB gzip. What a feature adds to it: https://jods.run/bundle-size
+Web Components markup: use jods/html (adds 2.97 kB gzip) by default. Use jods/h (adds 265 B gzip) only when bundle size matters most, because it makes new elements on each render. Use plain jods/element (adds 1.77 kB gzip) for hand-written DOM.
 JodsElement.signal is a lazy connect-scoped AbortSignal. It aborts on disconnect and a reconnect gets a fresh signal. Read it in onconnect() or an event handler.
 JodsElement.render() auto-tracks jods store reads. Explicit store / stores remain supported.
 JodsElement.render() may return a Node or Node[] (for example h(...)). The element mounts that value into this.root. undefined keeps an imperative paint. null / false clear children.
 Prefer MyEl.define(tag) after the class body (zero ordering footgun). static { this.define(tag); } also works below static props and static shadow; development warns if reversed. Both return the subclass constructor (no-op if already registered).
 Optional static hydrate = true keeps existing Light DOM or open Declarative Shadow DOM until the first update. Pair open DSD with static shadow = true; development warns if an open shadowRoot exists without it.
 Optional keyed lists: import reconcileList from jods/list (adds 393 B gzip). Keep markup order above; add jods/list only when rows need stable DOM identity.
-jods/history history() accepts throttleMs to coalesce rapid mutations into one trailing entry per window. canUndo, canRedo, currentIndex, and entries are reactive (JodsElement.render, computed, onUpdate).
+jods/history history() makes one step of what someone types into a field. It accepts throttleMs to coalesce rapid mutations into one trailing entry per window. canUndo, canRedo, currentIndex, and entries are reactive (JodsElement.render, computed, onUpdate).
 JodsElement supports plain-object static props for parent-to-child fields and observed attributes.
 Homepage comparison table (jods vs Zustand/Redux/Preact Signals): https://jods.run/
-What costs least at run time: change the part you mean (store.votes[id]++, store.items.push(x)); copying the parent renders every reader. Several writes in one event are already one render, so use batch() only when onUpdate, history, sync or subscribe listens. Do not call json(store) in render(). For text undo use history(store, { throttleMs: 300 }). Full table: /guides/performance-best-practices
+What costs least at run time: change the part you mean (store.votes[id]++, store.items.push(x)); copying the parent renders every reader. Several writes in one event are already one render, so use batch() only when onUpdate, history, sync or subscribe listens. Do not call json(store) in render(). history(store) makes one undo step of typed text. Full table: /guides/performance-best-practices
 Local stdio MCP server: packages/mcp (bin jods-mcp; not on npm yet). Tools: get_jods_api, get_jods_example, recommend_jods_pattern, plan_jods_setup, check_jods_usage, estimate_bundle_size, compare_migration_size. Resource: jods://llms.txt. Docs: /tutorials/llm-portal#jods-mcp
 
 ### Public API (import paths)

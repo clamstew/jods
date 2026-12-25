@@ -24,7 +24,7 @@ cart.total = computed(() => cart.subtotal * (1 + cart.taxRate));
 
 Découpez un store quand ses parties ont des vies différentes. Par exemple, gardez dans son propre store ce qui peut être annulé, car `history` et `sync` travaillent sur le store entier que vous leur donnez.
 
-Un store peut aussi contenir un autre store : `const app = store({ cart, page: 1 })`. À partir de la 4.6.1, tout ce qui lit `app.cart.items` voit un changement fait avec `cart.items.push(…)`. Mais annulez, enregistrez et synchronisez `cart` lui-même : `history`, `persist/local` et `sync` sur `app` ne remarquent pas ce changement, et une annulation sur `app`, ou son chargement avec `jods/persist`, met une simple copie à la place de `cart`. `json(app)` relit tout `cart` à chaque appel, alors gardez les grandes listes dans un seul store.
+Un store peut aussi contenir un autre store : `const app = store({ cart, page: 1 })`. À partir de la 4.7, tout ce qui lit `app.cart.items` voit un changement fait avec `cart.items.push(…)`. Mais annulez, enregistrez et synchronisez `cart` lui-même : `history`, `persist/local` et `sync` sur `app` ne remarquent pas ce changement, et une annulation sur `app`, ou son chargement avec `jods/persist`, met une simple copie à la place de `cart`. `json(app)` relit tout `cart` à chaque appel, alors gardez les grandes listes dans un seul store.
 
 ## Dériver plutôt que copier
 

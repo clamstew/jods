@@ -304,7 +304,7 @@ The buttons change the object directly. There are no actions or setters to write
 :::
 
 :::note 🛠️ No-build HTML
-To try it in one HTML file without Vite, use the [import map with jods@4.6.0](#no-build-html-note) at the end of this page.
+To try it in one HTML file without Vite, use the [import map with jods@4.7.0](#no-build-html-note) at the end of this page.
 :::
 
 ### 👉 Step 4. Mount the component
@@ -366,9 +366,9 @@ Save this as an `.html` file and open it:
     <script type="importmap">
       {
         "imports": {
-          "jods": "https://cdn.jsdelivr.net/npm/jods@4.6.0/dist/index.js",
-          "jods/element": "https://cdn.jsdelivr.net/npm/jods@4.6.0/dist/element.js",
-          "jods/html": "https://cdn.jsdelivr.net/npm/jods@4.6.0/dist/html.js"
+          "jods": "https://cdn.jsdelivr.net/npm/jods@4.7.0/dist/index.js",
+          "jods/element": "https://cdn.jsdelivr.net/npm/jods@4.7.0/dist/element.js",
+          "jods/html": "https://cdn.jsdelivr.net/npm/jods@4.7.0/dist/html.js"
         }
       }
     </script>
@@ -881,7 +881,7 @@ export const chatHistory = history(chat, { throttleMs: 300 });
 // chatHistory.redo();
 ```
 
-`throttleMs: 300` turns fast typing into a few steps instead of one per key. `status` is not in this history, so going back never brings back "Thinking...". More in [Time-Travel Debugging](https://jods.run/time-travel-debugging.md).
+The answer arrives in parts. `throttleMs: 300` turns them into a few steps instead of one per part. `status` is not in this history, so going back never brings back "Thinking...". More in [Time-Travel Debugging](https://jods.run/time-travel-debugging.md).
 
 ### 🔌 Local MCP server (`jods-mcp`) {#jods-mcp}
 
@@ -1060,7 +1060,7 @@ import { store } from "jods";
 import { history } from "jods/history";
 
 const note = store({ text: "" });
-const noteHistory = history(note, { throttleMs: 300 });
+const noteHistory = history(note);
 
 note.text = "Acorns";
 noteHistory.undo(); // ""
@@ -1070,7 +1070,7 @@ noteHistory.redo(); // "Acorns"
 | Option | What it does |
 | --- | --- |
 | `maxEntries` | How many states to keep, with the current one. 50 by default, so 49 steps back |
-| `throttleMs` | One step for all changes within this time, counted from the first one. Without it, each write is a step, and from 4.7 on [typed text](https://jods.run/time-travel-debugging.md#steps) is one step |
+| `throttleMs` | One step for all changes within this time, counted from the first one. Without it, each write is a step, and [typed text](https://jods.run/time-travel-debugging.md#steps) is one step |
 | `active` | `false` records nothing |
 | `debug` | Writes more to the console |
 
@@ -1343,7 +1343,7 @@ From 4.6 on, `jods`, `jods/element` and `jods/persist/local` tell you in the con
 | `define("my-app", () => ...)` | A class: `class MyApp extends JodsElement` |
 | `${total}` in a template, which shows the function's code | `${total()}` |
 | A button in a form without `@submit` that loaded the page again | `type="button"`, or `@submit` |
-| `json()` with an old value, because one object is under two keys (from 4.6.1 on) | Keep its id: `list.selectedId = row.id` |
+| `json()` with an old value, because one object is under two keys (from 4.7 on) | Keep its id: `list.selectedId = row.id` |
 
 Published builds have none of this. Vite (`vite dev`) and webpack (`mode: "development"`) load the hints by themselves. In Node, run `node -C development app.js`. Without a bundler, import `dist/index.dev.js` and `dist/element.dev.js`.
 
@@ -1865,9 +1865,7 @@ import { history } from "jods/history";
 import { html } from "jods/html";
 
 const note = store({ text: "" });
-const noteHistory = history(note, {
-  throttleMs: 300,
-});
+const noteHistory = history(note);
 
 class NoteEditor extends JodsElement {
   render() {
@@ -1875,7 +1873,6 @@ class NoteEditor extends JodsElement {
       <textarea
         .value=${note.text}
         @input=${event => note.text = event.target.value}
-        @blur=${noteHistory.flush}
       ></textarea>
       <button
         ?disabled=${!noteHistory.canUndo}
@@ -1925,10 +1922,10 @@ function Counter() {
 
 ### What is one step? {#steps}
 
-- **Each write is a step,** also inside lists and objects, such as `push()` or `cards[0].title = "New"`.
-- **Typed text is one step, from 4.7 on.** The step ends after a pause of a second, or when anything else is written: another field, a button, another tab, `jods/sync`. Pasting into the field belongs to it, but deleting or replacing more than one letter at once begins a new step, so that undo can bring the text back. A click, a checkbox, a slider and a list to choose from are a step each time. It works when the `input` handler writes to the store, not when a timer or a request does so later.
-- **With `throttleMs: 300`,** all changes within 300 ms of the first one are one step. That suits typing before 4.7, and values that change by themselves. The next change after that starts a new step.
-- **`flush()` ends a step now.** Call it when a field loses the focus.
+- **Each write is a step,** also inside lists and objects, such as `push()` or `cards[0].title = "New"`. A click that writes twice makes two steps, unless you use `batch()`.
+- **Typed text is one step.** The step ends after a pause of a second, or when anything else is written: another field, a button, another tab, `jods/sync`. Pasting into the field belongs to it, but deleting or replacing more than one letter at once begins a new step, so that undo can bring the text back. A checkbox, a slider and a list to choose from are a step each time. It works when the `input` handler writes to the store, not when a timer or a request does so later. Before 4.7, each letter is a step.
+- **With `throttleMs: 300`,** all changes within 300 ms of the first one are one step. That suits values that change by themselves, such as an answer that arrives in parts. The next change after that starts a new step.
+- **`flush()` ends a step now.** Going on in the same field then starts a new one.
 - **[`batch()`](https://jods.run/batch.md) makes one step of several writes,** such as moving a card from one list to another.
 - **Undo takes back the last change to the store,** also when it came from another person or tab. Put what should not be undone together into separate stores.
 - **After an undo, a new change removes the redo steps.**
@@ -2992,7 +2989,7 @@ cart.total = computed(() => cart.subtotal * (1 + cart.taxRate));
 
 Split a store when its parts have different lives. For example, keep what can be undone in its own store, because `history` and `sync` work on the whole store you give them.
 
-A store can also hold another store: `const app = store({ cart, page: 1 })`. From 4.6.1 on, everything that reads `app.cart.items` sees a change made with `cart.items.push(…)`. But undo, save and sync `cart` itself: `history`, `persist/local` and `sync` on `app` do not notice such a change, and an undo on `app`, or loading it with `jods/persist`, puts a plain copy in place of `cart`. `json(app)` reads all of `cart` again at each call, so keep large lists in one store.
+A store can also hold another store: `const app = store({ cart, page: 1 })`. From 4.7 on, everything that reads `app.cart.items` sees a change made with `cart.items.push(…)`. But undo, save and sync `cart` itself: `history`, `persist/local` and `sync` on `app` do not notice such a change, and an undo on `app`, or loading it with `jods/persist`, puts a plain copy in place of `cart`. `json(app)` reads all of `cart` again at each call, so keep large lists in one store.
 
 ### Derive, do not copy
 
@@ -3213,7 +3210,7 @@ Start with the default in each row. Move to the sharper tool only when the last 
 | Form | `.value=${s.x}` with `@input` | [`name=` fields](https://jods.run/guides/web-components.md#form-fields), read on submit | nothing else needs the draft while the person types |
 | Derived value | `computed()` | loop over [`json(store).list`](https://jods.run/api-reference.md) inside it | it has 1,000 rows or more, and the rest of the store changes less often than the list |
 | Several writes | plain writes | [`batch(store, fn)`](https://jods.run/batch.md) | `onUpdate` or `history` is listening |
-| Undo | [`history(store, { throttleMs: 300 })`](https://jods.run/time-travel-debugging.md) | a separate small store for what can be undone | the store holds over 1,000 objects |
+| Undo | [`history(store)`](https://jods.run/time-travel-debugging.md) | a separate small store for what can be undone | the store holds over 1,000 objects |
 | Save | [`jods/persist/local`](https://jods.run/state-persistence.md) | [`jods/persist`](https://jods.run/storage-adapters.md) | you save on a server, or need nested keys or `onError` |
 
 The sizes 1,000 and up are where we measured a difference, not hard limits. If the app feels fast, keep the default.
@@ -3292,17 +3289,13 @@ batch(form, () => {
 
 ### Undo words, not single letters {#undo}
 
-From 4.7 on, `history(note)` is enough: what someone types into a field is one undo step, until a pause of a second or another change.
+`history(note)` is enough: what someone types into a field is one undo step, until a pause of a second or another change. Before 4.7, each letter is a step.
 
-Before 4.7, it records every letter as a step. With `throttleMs: 300`, everything within 300 ms of the first letter is one step.
+For values that change by themselves, such as an answer that arrives in parts, join the changes within 300 ms:
 
 ```js
-const noteHistory = history(note, {
-  throttleMs: 300,
-});
+const chatHistory = history(chat, { throttleMs: 300 });
 ```
-
-Call `noteHistory.flush()` when a field loses focus to end the step there.
 
 ### Do not call `json(store)` in `render()`
 
@@ -4264,6 +4257,8 @@ TodoList.define("todo-list");
 
 The page does not reload: `@submit` on a form without `action` or `method` calls `preventDefault()` for you. A button that should not send the form needs `type="button"`.
 
+**A component is also an HTML element,** and each element already has methods such as `remove()`, `append()` and `closest()`. So call yours `removeItem()`, not `remove()`.
+
 #### Fields you read only on submit {#form-fields}
 
 `.value=` sets the field at every render. If the store does not follow with `@input` or `@change`, the next render puts the old value back, and a `<select>` jumps to its old choice.
@@ -4422,9 +4417,9 @@ Start with `jods/html`. The others are for when size matters more.
 
 | Choice | Total size (gzip), with your store | Use when |
 | --- | ---: | --- |
-| `jods/html` | **9.14 kB** | You want normal HTML. The best choice for most apps. |
-| `jods/h` | **6.48 kB** | You want the smallest bundle. You write `h("b", null, text)`. It makes new elements on each render, so keep inputs, buttons and links in `build()`, or they lose focus. |
-| `jods/element` | **6.23 kB** | You change the page yourself. |
+| `jods/html` | **9.16 kB** | You want normal HTML. The best choice for most apps. |
+| `jods/h` | **6.50 kB** | You want the smallest bundle. You write `h("b", null, text)`. It makes new elements on each render, so keep inputs, buttons and links in `build()`, or they lose focus. |
+| `jods/element` | **6.26 kB** | You change the page yourself. |
 | `jods/list` | **+393 B** | Extra. Keyed rows for `jods/h`, or for lists you build yourself. |
 
 **Why do some components have `build()`?** `jods/html` updates the elements in place, so `render()` is all you need. With the other two, you keep the elements yourself: `build(root)` runs once and makes them, and `render()` runs on every change and updates them.
@@ -4910,7 +4905,7 @@ export default function Profile() {
 }
 ```
 
-In 4.5 and 4.6, this form gets new fields each time the page renders again, so typed text can get lost. To keep it, use Remix's own `<Form method="post">`, or `<fetcher.Form method="post">` from `useFetcher()`, with `<input type="hidden" name="_jods_handler" value="updateProfile" />` in it. There, the text also stays after a send. If that form can show another item, give it `key={item.id}`.
+From 4.5 on, this form gets new fields each time the page renders again, so typed text can get lost. To keep it, use Remix's own `<Form method="post">`, or `<fetcher.Form method="post">` from `useFetcher()`, with `<input type="hidden" name="_jods_handler" value="updateProfile" />` in it. There, the text also stays after a send. If that form can show another item, give it `key={item.id}`.
 
 ### 3. Bring the data into the browser {#hydration}
 
@@ -5392,7 +5387,7 @@ What you import to make a store the usual way (2026-12-24), minified and gzipped
 
 | Library | Version | Import | Gzipped |
 | --- | --- | --- | ---: |
-| jods | 4.6.0 | `{ store }` | 4.46 kB |
+| jods | 4.7.0 | `{ store }` | 4.48 kB |
 | valtio | 2.3.2 | `{ proxy }` | 964 B |
 | zustand | 5.1.0 | `{ createStore }` | 209 B |
 | @preact/signals-core | 1.15.0 | `{ signal }` | 1.60 kB |
@@ -5438,17 +5433,17 @@ A bundler takes only what you import. So start with `store`, and add what you us
 
 | Feature | Adds (gzip) | For | You import |
 | --- | ---: | --- | --- |
-| `store` | **4.46 kB** | Your state | `store` |
-| `computed` | +388 B | Values that follow other values | `computed` |
-| `json` | +842 B | A plain copy of the store | `json` |
-| `jods/react` | +196 B | React | `useJods` |
-| `jods/preact` | +116 B | Preact | `useJods` |
+| `store` | **4.48 kB** | Your state | `store` |
+| `computed` | +391 B | Values that follow other values | `computed` |
+| `json` | +974 B | A plain copy of the store | `json` |
+| `jods/react` | +200 B | React | `useJods` |
+| `jods/preact` | +118 B | Preact | `useJods` |
 | `jods/element` | +1.77 kB | Web Components | `JodsElement` |
 | `jods/html` | +2.97 kB | HTML templates for them | `html` |
 | `jods/persist/local` | +952 B | Save in `localStorage` | `persist` |
-| `jods/persist` | +3.62 kB | Save in any storage, with versions and more options | `persist` |
-| `jods/history` | +3.02 kB | Undo and time travel | `history` |
-| `jods/sync` | +4.58 kB | Two-way sync between tabs or devices | `sync` |
+| `jods/persist` | +3.76 kB | Save in any storage, with versions and more options | `persist` |
+| `jods/history` | +3.46 kB | Undo and time travel | `history` |
+| `jods/sync` | +4.59 kB | Two-way sync between tabs or devices | `sync` |
 
 Your framework and Zod are not counted, because your app has them already.
 
@@ -5456,19 +5451,19 @@ Everything else:
 
 | Feature | Adds (gzip) | For | You import |
 | --- | ---: | --- | --- |
-| `onUpdate` | +63 B | Run code after a change | `onUpdate` |
-| `diff` | +1.33 kB | What changed between two copies | `diff` |
-| `jods/react-router` | +3.61 kB | React Router | `defineStore`, `useJods` |
-| `jods/remix` | +3.58 kB | Remix | `defineStore`, `useJods` |
-| `jods/h` | +261 B | A smaller way to make elements | `h` |
+| `onUpdate` | +64 B | Run code after a change | `onUpdate` |
+| `diff` | +1.34 kB | What changed between two copies | `diff` |
+| `jods/react-router` | +3.63 kB | React Router | `defineStore`, `useJods` |
+| `jods/remix` | +3.61 kB | Remix | `defineStore`, `useJods` |
+| `jods/h` | +265 B | A smaller way to make elements | `h` |
 | `jods/list` | +393 B | Lists that keep their rows | `reconcileList` |
-| `jods/persist/session` | +561 B | Save in `sessionStorage` | `persist` |
-| `jods/persist/indexeddb` | +990 B | Save in IndexedDB | `persist` |
-| `jods/persist/adapters` | +288 B | IndexedDB for `jods/persist`; there are more like it | `createIndexedDBStorage` |
-| `jods/batch` | +901 B | Several writes, one update | `batch` |
-| `jods/stream` | +2.33 kB | Events from a server into a store | `stream` |
-| `jods/i18n` | +468 B | Translations | `i18n` |
-| `jods/zod` | +28 B | A short name for Zod | `j` |
+| `jods/persist/session` | +565 B | Save in `sessionStorage` | `persist` |
+| `jods/persist/indexeddb` | +989 B | Save in IndexedDB | `persist` |
+| `jods/persist/adapters` | +294 B | IndexedDB for `jods/persist`; there are more like it | `createIndexedDBStorage` |
+| `jods/batch` | +899 B | Several writes, one update | `batch` |
+| `jods/stream` | +2.34 kB | Events from a server into a store | `stream` |
+| `jods/i18n` | +474 B | Translations | `i18n` |
+| `jods/zod` | +31 B | A short name for Zod | `j` |
 
 `computed`, `json`, `onUpdate` and `diff` come from `jods`, like `store`.
 
@@ -5478,11 +5473,11 @@ Features share code, so together they can cost a little less than the sum.
 
 | Your app uses | Total (gzip) |
 | --- | ---: |
-| `store` + `jods/element` | 6.23 kB |
-| `store` + `jods/element` + `jods/h` | 6.48 kB |
-| `store` + `jods/element` + `jods/html` | 9.14 kB |
-| `store` + `jods/react` | 4.66 kB |
-| `store` + `jods/react` + `jods/persist` + `jods/history` | 11.16 kB |
+| `store` + `jods/element` | 6.26 kB |
+| `store` + `jods/element` + `jods/h` | 6.50 kB |
+| `store` + `jods/element` + `jods/html` | 9.16 kB |
+| `store` + `jods/react` | 4.68 kB |
+| `store` + `jods/react` + `jods/persist` + `jods/history` | 11.74 kB |
 
 ### Is that small? {#compared}
 
@@ -5502,12 +5497,12 @@ CI fails when an entry goes over its limit in [`.size-limit.json`](https://githu
 
 | Entry | Everything in it (gzip) | Limit |
 | --- | ---: | ---: |
-| `store` | 4.46 kB | 5 kB |
-| `jods` | 6.24 kB | 6.8 kB |
-| `jods/react` | 9.75 kB | 12 kB |
-| `jods/preact` | 9.47 kB | 10 kB |
-| `jods/react-router` | 12.51 kB | 15 kB |
-| `jods/remix` | 12.49 kB | none |
+| `store` | 4.48 kB | 5 kB |
+| `jods` | 6.28 kB | 6.8 kB |
+| `jods/react` | 9.80 kB | 12 kB |
+| `jods/preact` | 9.52 kB | 10 kB |
+| `jods/react-router` | 12.57 kB | 15 kB |
+| `jods/remix` | 12.55 kB | none |
 | `jods/element` | 2.07 kB | 2.1 kB |
 | `jods/html` | 3.19 kB | 3.2 kB |
 | `jods/h` | 398 B | 500 B |
@@ -5515,11 +5510,11 @@ CI fails when an entry goes over its limit in [`.size-limit.json`](https://githu
 | `jods/persist/local` | 1.17 kB | 1.17 kB |
 | `jods/persist/session` | 769 B | 770 B |
 | `jods/persist/indexeddb` | 1.21 kB | 1.21 kB |
-| `jods/persist` | 4.56 kB | 5 kB |
+| `jods/persist` | 4.71 kB | 5 kB |
 | `jods/persist/adapters` | 1.52 kB | 3 kB |
-| `jods/history` | 3.46 kB | 4 kB |
+| `jods/history` | 3.90 kB | 4 kB |
 | `jods/batch` | 1.71 kB | 1.8 kB |
-| `jods/sync` | 5.29 kB | 5.3 kB |
+| `jods/sync` | 5.30 kB | 5.3 kB |
 | `jods/stream` | 3.26 kB | 4 kB |
 | `jods/i18n` | 624 B | 1 kB |
 | `jods/zod` | 100 B | none |
@@ -5528,7 +5523,7 @@ CI fails when an entry goes over its limit in [`.size-limit.json`](https://githu
 
 ### How we measure {#how}
 
-All sizes on this page come from one run (jods 4.6.0, 2026-12-24). [size-limit](https://github.com/ai/size-limit) bundles and minifies the import with esbuild, then compresses it with gzip. It takes off the 46 B of an empty bundle, the same for every library. Your bundler may give slightly different numbers.
+All sizes on this page come from one run (jods 4.7.0, 2026-12-24). [size-limit](https://github.com/ai/size-limit) bundles and minifies the import with esbuild, then compresses it with gzip. It takes off the 46 B of an empty bundle, the same for every library. Your bundler may give slightly different numbers.
 
 To measure again, and to write the new numbers into the docs:
 
@@ -6118,12 +6113,12 @@ Against sending twice, set `form.busy = true` before the request and `false` in 
 ```js
 import { history } from "jods/history";
 
-const boardHistory = history(board, { throttleMs: 300 });
+const boardHistory = history(board);
 ```
 
 Then call `boardHistory.undo()` and `boardHistory.redo()`. For the buttons, use `?disabled=${!boardHistory.canUndo}`, read from the history each time.
 
-- **Single letters:** from 4.7 on, what someone types into a field is one step, until a pause of a second or another change. Leave `throttleMs` out then. Before 4.7, `throttleMs` joins the changes of 300 ms, counted from the first one, and only then `canUndo` is true. Call `flush()` when the field loses the focus.
+- **Single letters:** what someone types into a field is one step, until a pause of a second or another change. This needs jods 4.7 or newer.
 - **Empty data:** loading saved data counted as a change. Call `persist()` first, and `history()` after it.
 - **Several changes as one step:** [`batch()`](#batch).
 
@@ -6648,7 +6643,7 @@ export default function Todos() {
 }
 ```
 
-In 4.5 and 4.6, this form gets new fields each time the page renders again, so typed text can get lost. To keep it, use React Router's own `<Form method="post">`, or `<fetcher.Form method="post">` from `useFetcher()`, with `<input type="hidden" name="_jods_handler" value="addTodo" />` in it. There, the text also stays after a send. If that form can show another item, give it `key={item.id}`.
+From 4.5 on, this form gets new fields each time the page renders again, so typed text can get lost. To keep it, use React Router's own `<Form method="post">`, or `<fetcher.Form method="post">` from `useFetcher()`, with `<input type="hidden" name="_jods_handler" value="addTodo" />` in it. There, the text also stays after a send. If that form can show another item, give it `key={item.id}`.
 
 ### 3. Bring the data into the browser {#hydration}
 
@@ -6761,6 +6756,7 @@ These small changes can matter for code you already have:
 | 4.6 | In `jods/history`, `undo()`, `redo()`, `canUndo` and `canRedo` replace `back()`, `forward()`, `canBack` and `canForward`. The old names work until version 5. |
 | 4.6 | `onrender()` runs after each render. If your component already has a method or a prop with that name, rename it. |
 | 4.6 | In `jods/sync`, messages and `patch()` can no longer set the length of a list. To empty one, write `list: []`. |
+| 4.7 | In `jods/history`, what someone types into a field is one step, not one per letter. `throttleMs` works as before. For one step per letter, call `flush()` after each write. |
 
 ### From version 3
 

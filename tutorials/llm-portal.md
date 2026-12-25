@@ -478,7 +478,7 @@ export const chatHistory = history(chat, { throttleMs: 300 });
 // chatHistory.redo();
 ```
 
-`throttleMs: 300` turns fast typing into a few steps instead of one per key. `status` is not in this history, so going back never brings back "Thinking...". More in [Time-Travel Debugging](https://jods.run/time-travel-debugging.md).
+The answer arrives in parts. `throttleMs: 300` turns them into a few steps instead of one per part. `status` is not in this history, so going back never brings back "Thinking...". More in [Time-Travel Debugging](https://jods.run/time-travel-debugging.md).
 
 ## 🔌 Local MCP server (`jods-mcp`) {#jods-mcp}
 

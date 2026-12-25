@@ -478,7 +478,7 @@ export const chatHistory = history(chat, { throttleMs: 300 });
 // chatHistory.redo();
 ```
 
-`throttleMs: 300` convierte la escritura rápida en unos pocos pasos, en vez de uno por tecla. `status` no está en este historial, así que retroceder nunca hace volver «Thinking...». Más en [Depuración con viaje en el tiempo](https://jods.run/es/time-travel-debugging.md).
+La respuesta llega por partes. `throttleMs: 300` las convierte en unos pocos pasos, en vez de uno por parte. `status` no está en este historial, así que retroceder nunca hace volver «Thinking...». Más en [Depuración con viaje en el tiempo](https://jods.run/es/time-travel-debugging.md).
 
 ## 🔌 Servidor MCP local (`jods-mcp`) {#jods-mcp}
 
