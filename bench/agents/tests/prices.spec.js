@@ -57,7 +57,7 @@ const isOnScreen = (target) =>
 /** Half of what is visible of the list: with such a step, no part is jumped over. */
 const halfOfList = (page) =>
   items(page).first().evaluate((el) => {
-    while ((el = el.parentElement ?? el.getRootNode().host))
+    while ((el = el.assignedSlot ?? el.parentElement ?? el.getRootNode().host))
       if (/auto|scroll/.test(getComputedStyle(el).overflowY) && el.scrollHeight > el.clientHeight)
         return Math.min(el.clientHeight, innerHeight) / 2;
     return innerHeight / 2;
