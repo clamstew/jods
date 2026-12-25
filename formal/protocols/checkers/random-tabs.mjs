@@ -192,7 +192,7 @@ function check(persist, once) {
 // The real local.ts with one line changed back to a mistake that it once had, or could have
 const FAULTS = [
   ["a deleted key comes back after the storage was cleared", "} else out = seen;", "} else out = last;"],
-  ["the keys of an item keep the order of the other tab", 'merge(seen, { ...seen, [k]: parse("", out[k]) }, true);', 'seen = { ...seen, [k]: parse("", out[k]) };'],
+  ["the keys of an item keep the order of the other tab", 'put(seen, k, parse("", out[k]), true);', 'seen = { ...seen, [k]: parse("", out[k]) };'],
   ["a stored value that a tab has already is not noted", "last = { ...last, ...out };", "for (const k in out) if (text(out[k]) != text(seen[k])) last = { ...last, [k]: 1 };"],
   ["nothing inside a key is merged", "if (inside > 1 ||", "if (1 ||"],
   ["fields of one item are merged", "if (inside > 1 ||", "if ("],
