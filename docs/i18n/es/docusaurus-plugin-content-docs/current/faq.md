@@ -24,7 +24,7 @@ Mira la consola: en desarrollo, jods [nombra ahí algunos errores](./api-referen
 O cambiaste algo que no es el store, o `render()` no lee el store:
 
 - **Un valor en una variable fuera de `render()`** no cambia nunca. Lee `app.count` dentro de `render()` o `computed()`.
-- **Una copia:** `json(store)`, `[...store.items]` y `store.items.filter(...)` devuelven listas nuevas. Cambia `store.items` directamente, y no leas `json(store)` en `render()`: cada cambio del store volvería a renderizar todo.
+- **Una copia:** `json(store)`, `[...store.items]` y `store.items.filter(...)` devuelven listas nuevas. Cambia `store.items` directamente.
 - **El objeto que metiste:** después de `store.items.push(item)`, cambia `store.items.at(-1).done`, no `item.done`.
 - **Una lista en `static props`:** si viene de un store, cámbiala, `card.items.push(x)`. Con `card.items = next`, solo el hijo muestra la lista nueva, y el padre conserva la antigua. Para sustituirla en los dos, pasa su dueño, `.cart=${cart}`, y escribe `cart.items = next`. Si la lista no viene de un store, asigna una nueva.
 - **Un objeto en dos sitios,** como tras `list.selected = list.rows[0]`: quien lee uno puede no enterarse de un cambio hecho por el otro. [Guarda el id](#selected-item).

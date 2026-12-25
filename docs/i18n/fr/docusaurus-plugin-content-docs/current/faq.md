@@ -24,7 +24,7 @@ Regardez la console : en développement, jods y [nomme certaines erreurs](./api-
 Soit vous avez changé autre chose que le store, soit `render()` ne lit pas le store :
 
 - **Une valeur dans une variable hors de `render()`** ne change jamais. Lisez `app.count` dans `render()` ou `computed()`.
-- **Une copie :** `json(store)`, `[...store.items]` et `store.items.filter(...)` renvoient de nouvelles listes. Changez `store.items` directement, et ne lisez pas `json(store)` dans `render()` : chaque changement du store afficherait tout à nouveau.
+- **Une copie :** `json(store)`, `[...store.items]` et `store.items.filter(...)` renvoient de nouvelles listes. Changez `store.items` directement.
 - **L'objet que vous avez mis dedans :** après `store.items.push(item)`, changez `store.items.at(-1).done`, pas `item.done`.
 - **Une liste dans `static props` :** si elle vient d'un store, changez-la, `card.items.push(x)`. Avec `card.items = next`, seul l'enfant montre la nouvelle liste, et le parent garde l'ancienne. Pour la remplacer chez les deux, passez son propriétaire, `.cart=${cart}`, et écrivez `cart.items = next`. Si la liste ne vient pas d'un store, affectez-en une nouvelle.
 - **Un objet à deux endroits,** comme après `list.selected = list.rows[0]` : ce qui lit l'un peut manquer un changement fait par l'autre. [Gardez l'id](#selected-item).
