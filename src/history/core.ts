@@ -167,7 +167,7 @@ export class History<T extends StoreState> implements IHistory<T> {
           this.dropEmpty();
           if (this.throttleMs <= 0) return;
           const next = snapshot(currentState, this.lastProcessedState);
-          if (next === this.lastProcessedState) return;
+          if (next === this.lastProcessedState) return this.recall();
           this.lastProcessedState = next;
           this.scheduleCapture();
         });
@@ -224,7 +224,7 @@ export class History<T extends StoreState> implements IHistory<T> {
     this.at = G.gen; // nothing was written since: nothing to look for
     untracked(() => {
       const next = snapshot(this.store.getState(), this.lastProcessedState);
-      if (next === this.lastProcessedState) return;
+      if (next === this.lastProcessedState) return this.recall();
       this.lastProcessedState = next;
       // A subscriber wrote while others of the same write still run: one entry.
       if (this.open && this.idx >= 0) return this.replaceOpen(next);
@@ -246,7 +246,12 @@ export class History<T extends StoreState> implements IHistory<T> {
 
   private remember(entry: HistoryEntry<T>): void {
     this.count++;
-    this.places.set(entry, computedIn(this.store, met.fn));
+    this.recall(entry);
+  }
+
+  // Which computed values the store has. Also when only one of them was put in or replaced: that is no entry of its own.
+  private recall(entry = this.ents[this.idx]): void {
+    if (entry) this.places.set(entry, computedIn(this.store, met.fn));
   }
 
   // One entry when the window ends.
@@ -340,6 +345,7 @@ export class History<T extends StoreState> implements IHistory<T> {
       if (process.env.NODE_ENV !== "production" && this.debugEnabled) {
         debug.log("history", "State unchanged, skipping");
       }
+      this.recall();
       return;
     }
 

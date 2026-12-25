@@ -8,6 +8,7 @@
 
 import { describe, it, expect } from "vitest";
 import { store, computed } from "../index";
+import { batch } from "../batch";
 import { history } from "../history";
 import { ComputedValue } from "../computed";
 
@@ -318,5 +319,20 @@ describe("Computed Properties + History Integration", () => {
       deepHistory.destroy();
     });
   });
-});
 
+  it.each([false, true])("brings back the one that was there when only it was replaced, in a batch: %s", (inBatch) => {
+    const s: any = store({ count: 1 });
+    const h = history(s);
+    const set = () => void (s.total = computed(() => s.count * 3));
+    if (inBatch) batch(s, set);
+    else set();
+    s.count = 2;
+    s.total = computed(() => s.count * 5);
+    s.count = 3;
+    expect(s.total).toBe(15);
+    h.travelTo(0);
+    expect(s.total).toBe(3);
+    h.travelTo(1);
+    expect(s.total).toBe(10);
+  });
+});
