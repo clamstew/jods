@@ -25,12 +25,7 @@ type ComputedResult<P> = undefined extends P
     ? V
     : never;
 
-/**
- * Unwrap `computed()` values so store reads use the computed return type.
- * Homomorphic mapped type: required keys stay required.
- * Required computed keys are readonly. Optional computed keys stay writable
- * so later `computed()` assignment still type-checks. Plain data keys stay mutable.
- */
+/** The state as you read it: a computed value has the type of its result, and is readonly. */
 export type StoreData<T> = {
   readonly [K in keyof T as IsComputedProp<T[K]> extends true
     ? IsOptionalKey<T, K> extends true
@@ -49,19 +44,12 @@ export type StoreData<T> = {
     : K]: T[K];
 };
 
-/**
- * Store interface for interacting with jods store
- */
+/** What each store has besides your keys. */
 export interface Store<T extends StoreState> {
-  /**
-   * Get a JSON-serializable snapshot of the current state
-   */
+  /** The state as a plain object. For a copy with computed values use `json(store)`. */
   getState(): T;
 
-  /**
-   * Apply a partial update (own keys only; skips read-only computed keys).
-   * No-ops when nothing changed.
-   */
+  /** Writes several keys, but not computed ones. Returns null when nothing changed. */
   setState(partial: Partial<T>): {
     changedKeys: Set<string>;
     prevState: T;
@@ -69,10 +57,8 @@ export interface Store<T extends StoreState> {
   } | null;
 
   /**
-   * Subscribe to store changes with automatic dependency tracking
-   * @param subscriber Callback function that receives current and previous state
-   * @param options Subscription options (skipInitialCall)
-   * @returns Unsubscribe function
+   * The same as `onUpdate(store, subscriber)`. Returns a function that stops it.
+   * With `skipInitialCall: true` it does not run at the start.
    */
   subscribe(
     subscriber: Subscriber<T>,

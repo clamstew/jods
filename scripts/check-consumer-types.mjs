@@ -302,8 +302,10 @@ function checkExportsShape() {
       failures.push(`package.json exports missing ${subpath}`);
       continue;
     }
-    const importTypes = entry.import?.types ?? entry.types;
-    const requireTypes = entry.require?.types;
+    // Without `types`, TypeScript takes the .d.ts or .d.cts next to the JavaScript.
+    const next = (to) => typeof to === "string" && to.replace(/\.(c?)js$/, ".d.$1ts");
+    const importTypes = entry.import?.types ?? next(entry.import);
+    const requireTypes = entry.require?.types ?? next(entry.require);
     if (!importTypes) failures.push(`${subpath}: missing import types`);
     if (!requireTypes) failures.push(`${subpath}: missing require types (.d.cts)`);
     if (requireTypes && !requireTypes.endsWith(".d.cts")) {

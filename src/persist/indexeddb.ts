@@ -1,7 +1,4 @@
-/**
- * Lean IndexedDB persistence (`jods/persist/indexeddb`).
- * Store-first API; SSR, blocked, or failing IndexedDB resolve to a no-op.
- */
+// Lean IndexedDB persistence. SSR, blocked, or failing IndexedDB resolve to a no-op.
 import { bad, merge, type WebPersistOptions } from "./web-storage";
 
 export interface IndexedDBPersistOptions<T = any> extends WebPersistOptions<T> {
@@ -19,6 +16,7 @@ function done(r: any): Promise<any> {
   });
 }
 
+/** `jods/persist/local` for IndexedDB. Wait for it: `await persist(notes, "notes")` has loaded what is stored. */
 export function persist<T extends object>(
   store: T,
   options?: IndexedDBPersistOptions<T>

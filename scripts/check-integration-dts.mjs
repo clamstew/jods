@@ -1,61 +1,55 @@
 #!/usr/bin/env node
 /**
- * Verify published integration entry points have matching declaration files
- * referenced by package.json `exports` / `typesVersions`.
+ * Asks TypeScript which declaration file it finds for each public entry, in each
+ * way it can look: node16 `import` and `require`, bundler, and node10, which reads
+ * `typesVersions`. `require` must get a `.d.cts`: this package is `"type": "module"`.
  *
- * ESM `import` resolves `.d.ts`; CJS `require` resolves `.d.cts` so node16 /
- * nodenext consumers do not load ESM declarations from this `"type": "module"`
- * package.
+ * Also checks that dist/ has no other declaration files. One file for each entry is
+ * all that people and coding agents have to read.
  */
-import { readFileSync, existsSync } from "node:fs";
-import { resolve, dirname } from "node:path";
+import { mkdtempSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, relative, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import ts from "typescript";
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const pkg = JSON.parse(readFileSync(resolve(root, "package.json"), "utf8"));
+const root = realpathSync(resolve(dirname(fileURLToPath(import.meta.url)), ".."));
+const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+const { ModuleKind: M, ModuleResolutionKind: R } = ts;
+
+const ways = [
+  ["node16 import", { module: M.Node16, moduleResolution: R.Node16 }, M.ESNext, ".d.ts"],
+  ["node16 require", { module: M.Node16, moduleResolution: R.Node16 }, M.CommonJS, ".d.cts"],
+  ["bundler", { module: M.ESNext, moduleResolution: R.Bundler }, undefined, ".d.ts"],
+  ["development", { module: M.ESNext, moduleResolution: R.Bundler, customConditions: ["development"] }, undefined, ".d.ts"],
+  ["node10", { module: M.CommonJS, moduleResolution: R.Node10 }, undefined, ".d.ts"],
+];
 
 const failures = [];
-
-function conditionTypes(condition) {
-  if (!condition) return undefined;
-  if (typeof condition === "string") return undefined;
-  if (typeof condition.types === "string") return condition.types;
-  return undefined;
+const wanted = new Set();
+const app = mkdtempSync(join(tmpdir(), "jods-resolve-"));
+try {
+  mkdirSync(join(app, "node_modules"));
+  symlinkSync(root, join(app, "node_modules/jods"), "dir");
+  for (const subpath of Object.keys(pkg.exports)) {
+    const name = subpath === "." ? "index" : subpath.slice(2).replaceAll("/", "-");
+    for (const [way, options, mode, extension] of ways) {
+      const want = `dist/${name}${extension}`;
+      wanted.add(want);
+      const found = ts.resolveModuleName(
+        join("jods", subpath), join(app, "app.ts"), options, ts.sys, undefined, undefined, mode
+      ).resolvedModule?.resolvedFileName;
+      const got = found && relative(root, realpathSync(found));
+      if (got !== want) failures.push(`${subpath} (${way}): expected ${want}, got ${got}`);
+    }
+  }
+} finally {
+  rmSync(app, { recursive: true, force: true });
 }
 
-for (const [subpath, conditions] of Object.entries(pkg.exports ?? {})) {
-  if (!conditions || typeof conditions !== "object") continue;
-
-  const importTypes =
-    conditionTypes(conditions.import) ??
-    (typeof conditions.types === "string" ? conditions.types : undefined);
-  const requireTypes = conditionTypes(conditions.require);
-
-  if (!importTypes) {
-    failures.push(`${subpath}: missing exports import types`);
-  } else if (!existsSync(resolve(root, importTypes))) {
-    failures.push(`${subpath}: import types file missing at ${importTypes}`);
-  }
-
-  if (!requireTypes) {
-    failures.push(`${subpath}: missing exports require types`);
-  } else if (!requireTypes.endsWith(".d.cts")) {
-    failures.push(`${subpath}: require types should end with .d.cts`);
-  } else if (!existsSync(resolve(root, requireTypes))) {
-    failures.push(`${subpath}: require types file missing at ${requireTypes}`);
-  }
-
-  // typesVersions mirror for non-root subpaths (classic resolution)
-  if (subpath !== ".") {
-    const key = subpath.replace(/^\.\//, "");
-    const tv = pkg.typesVersions?.["*"]?.[key];
-    if (!tv || !tv.length) {
-      failures.push(`${subpath}: missing typesVersions["*"]["${key}"]`);
-    } else if (importTypes && tv[0] !== importTypes) {
-      failures.push(
-        `${subpath}: typesVersions ${tv[0]} !== exports import types ${importTypes}`
-      );
-    }
+for (const file of readdirSync(join(root, "dist"), { recursive: true })) {
+  if (/\.d\.c?ts$/.test(file) && !wanted.has(`dist/${file}`)) {
+    failures.push(`dist/${file}: nobody can import this`);
   }
 }
 
@@ -64,6 +58,4 @@ if (failures.length) {
   process.exit(1);
 }
 
-console.log(
-  `OK: ${Object.keys(pkg.exports).length} export entries have resolvable types paths.`
-);
+console.log(`OK: ${Object.keys(pkg.exports).length} export entries have resolvable types paths.`);

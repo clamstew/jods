@@ -1,10 +1,8 @@
 import { Store, StoreState } from "../core/store";
 
 /**
- * Subscribe to updates from a store, with type safety for the callback
- * @param store - Store to subscribe to
- * @param callback - Callback function to receive updates
- * @returns Unsubscribe function
+ * Runs `callback` now, and again when something it read in `store` changed.
+ * With `state => ...` it runs after every change. Returns a function that stops it.
  */
 export function onUpdate<T extends StoreState>(
   store: Store<T>,

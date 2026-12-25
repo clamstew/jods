@@ -1,19 +1,13 @@
 /**
  * Coding agents: `AGENTS.d.ts` in this package has the main entries on one page, with examples.
- *
- * Optional tagged-template HTML (`jods/html`).
- *
- * `html` returns `{ strings, values }`. `render(container, result)` mounts once
- * and updates drop zones in place when the same call-site `TemplateStringsArray`
- * is reused. Import from `jods/html` so unused apps pay 0 bytes elsewhere.
  */
 
-/** Runtime key is `Symbol.for("jods.render")`. */
+/** `Symbol.for("jods.render")` */
 const jodsRender: unique symbol = Symbol.for("jods.render") as never;
 
 /**
  * Anything can go into a template. An event handler needs no types:
- * `(event) => (state.draft = event.target.value)`, `(event) => event.key`.
+ * `e => state.draft = e.target.value`.
  */
 export type HtmlValue =
   | ((event: Event & { [key: string]: any; target: any; currentTarget: any }) => unknown)
@@ -27,7 +21,6 @@ export type HtmlValue =
 export type HtmlResult = {
   readonly strings: TemplateStringsArray;
   readonly values: readonly unknown[];
-  /** Mount or update this result into `root`. */
   [jodsRender](root: ParentNode): void;
 };
 
@@ -574,15 +567,17 @@ function commitInst(inst: Inst, values: readonly unknown[]): void {
   }
 }
 
+// The example is last: an editor takes ` @input` for a tag and ends the text there.
 /**
- * Tagged template that returns a lightweight `{ strings, values }` result.
- * Parsed once per call-site `TemplateStringsArray`.
+ * What `render()` of an element returns. `null`, `undefined` and `false` show nothing.
  *
- * A render sets `.value` when the field shows something else, so keep what is
- * typed in a store, or a later render puts the old text back:
+ * A render sets `.value` when the field shows something else, so keep what is typed in a store,
+ * or a later render puts the old text back.
  *
  * ```ts
- * html`<input .value=${note.text} @input=${e => note.text = e.target.value} />`
+ * html`<ul>${notes.list.map(n => html`<li key=${n.id}>${n.text}</li>`)}</ul>
+ *   <input .value=${note.text} @input=${e => note.text = e.target.value} />
+ *   <button ?disabled=${!note.text} @click=${() => save(note)}>Save</button>`
  * ```
  */
 export function html(
@@ -592,11 +587,11 @@ export function html(
   return new Result(strings, values);
 }
 
+// Remounts if `container` was cleared externally. A call from inside a render of the same
+// container runs when that render is done; the last one wins.
 /**
- * Mount `result` into `container`, or update drop zones in place when the same
- * call-site template is rendered again. Preserves DOM nodes, focus, and input
- * state. Remounts if `container` was cleared externally. A call from inside a
- * render of the same container runs when that render is done; the last one wins.
+ * Shows `result` in `container`, outside of an element. The next call changes only what is
+ * different, so focus and typed text stay.
  */
 export function render(container: ParentNode, result: HtmlResult): void {
   if (!isHtmlResult(result)) {

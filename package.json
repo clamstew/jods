@@ -14,246 +14,38 @@
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "development": {
-        "import": {
-          "types": "./dist/index.d.ts",
-          "default": "./dist/index.dev.js"
-        },
-        "require": {
-          "types": "./dist/index.d.cts",
-          "default": "./dist/index.dev.cjs"
-        }
-      },
-      "import": {
-        "types": "./dist/index.d.ts",
-        "default": "./dist/index.js"
-      },
-      "require": {
-        "types": "./dist/index.d.cts",
-        "default": "./dist/index.cjs"
-      }
+      "import": { "types": "./dist/index.d.ts", "development": "./dist/index.dev.js", "default": "./dist/index.js" },
+      "require": { "types": "./dist/index.d.cts", "development": "./dist/index.dev.cjs", "default": "./dist/index.cjs" }
     },
-    "./react": {
-      "import": {
-        "types": "./dist/react-integration.d.ts",
-        "default": "./dist/react.js"
-      },
-      "require": {
-        "types": "./dist/react-integration.d.cts",
-        "default": "./dist/react.cjs"
-      }
-    },
-    "./preact": {
-      "import": {
-        "types": "./dist/preact-integration.d.ts",
-        "default": "./dist/preact.js"
-      },
-      "require": {
-        "types": "./dist/preact-integration.d.cts",
-        "default": "./dist/preact.cjs"
-      }
-    },
-    "./remix": {
-      "import": {
-        "types": "./dist/remix-integration.d.ts",
-        "default": "./dist/remix.js"
-      },
-      "require": {
-        "types": "./dist/remix-integration.d.cts",
-        "default": "./dist/remix.cjs"
-      }
-    },
-    "./react-router": {
-      "import": {
-        "types": "./dist/react-router-integration.d.ts",
-        "default": "./dist/react-router.js"
-      },
-      "require": {
-        "types": "./dist/react-router-integration.d.cts",
-        "default": "./dist/react-router.cjs"
-      }
-    },
-    "./zod": {
-      "import": {
-        "types": "./dist/zod.d.ts",
-        "default": "./dist/zod.js"
-      },
-      "require": {
-        "types": "./dist/zod.d.cts",
-        "default": "./dist/zod.cjs"
-      }
-    },
-    "./history": {
-      "import": {
-        "types": "./dist/history/index.d.ts",
-        "default": "./dist/history.js"
-      },
-      "require": {
-        "types": "./dist/history/index.d.cts",
-        "default": "./dist/history.cjs"
-      }
-    },
+    "./react": { "import": "./dist/react.js", "require": "./dist/react.cjs" },
+    "./preact": { "import": "./dist/preact.js", "require": "./dist/preact.cjs" },
+    "./remix": { "import": "./dist/remix.js", "require": "./dist/remix.cjs" },
+    "./react-router": { "import": "./dist/react-router.js", "require": "./dist/react-router.cjs" },
+    "./zod": { "import": "./dist/zod.js", "require": "./dist/zod.cjs" },
+    "./history": { "import": "./dist/history.js", "require": "./dist/history.cjs" },
     "./persist": {
-      "development": {
-        "import": {
-          "types": "./dist/persist/index.d.ts",
-          "default": "./dist/persist.dev.js"
-        },
-        "require": {
-          "types": "./dist/persist/index.d.cts",
-          "default": "./dist/persist.dev.cjs"
-        }
-      },
-      "import": {
-        "types": "./dist/persist/index.d.ts",
-        "default": "./dist/persist.js"
-      },
-      "require": {
-        "types": "./dist/persist/index.d.cts",
-        "default": "./dist/persist.cjs"
-      }
+      "import": { "types": "./dist/persist.d.ts", "development": "./dist/persist.dev.js", "default": "./dist/persist.js" },
+      "require": { "types": "./dist/persist.d.cts", "development": "./dist/persist.dev.cjs", "default": "./dist/persist.cjs" }
     },
-    "./persist/adapters": {
-      "import": {
-        "types": "./dist/persist-adapters.d.ts",
-        "default": "./dist/persist-adapters.js"
-      },
-      "require": {
-        "types": "./dist/persist-adapters.d.cts",
-        "default": "./dist/persist-adapters.cjs"
-      }
-    },
+    "./persist/adapters": { "import": "./dist/persist-adapters.js", "require": "./dist/persist-adapters.cjs" },
     "./persist/local": {
-      "development": {
-        "import": {
-          "types": "./dist/persist/local.d.ts",
-          "default": "./dist/persist-local.dev.js"
-        },
-        "require": {
-          "types": "./dist/persist/local.d.cts",
-          "default": "./dist/persist-local.dev.cjs"
-        }
-      },
-      "import": {
-        "types": "./dist/persist/local.d.ts",
-        "default": "./dist/persist-local.js"
-      },
-      "require": {
-        "types": "./dist/persist/local.d.cts",
-        "default": "./dist/persist-local.cjs"
-      }
+      "import": { "types": "./dist/persist-local.d.ts", "development": "./dist/persist-local.dev.js", "default": "./dist/persist-local.js" },
+      "require": { "types": "./dist/persist-local.d.cts", "development": "./dist/persist-local.dev.cjs", "default": "./dist/persist-local.cjs" }
     },
-    "./persist/session": {
-      "import": {
-        "types": "./dist/persist/session.d.ts",
-        "default": "./dist/persist-session.js"
-      },
-      "require": {
-        "types": "./dist/persist/session.d.cts",
-        "default": "./dist/persist-session.cjs"
-      }
-    },
-    "./persist/indexeddb": {
-      "import": {
-        "types": "./dist/persist/indexeddb.d.ts",
-        "default": "./dist/persist-indexeddb.js"
-      },
-      "require": {
-        "types": "./dist/persist/indexeddb.d.cts",
-        "default": "./dist/persist-indexeddb.cjs"
-      }
-    },
-    "./sync": {
-      "import": {
-        "types": "./dist/sync/index.d.ts",
-        "default": "./dist/sync.js"
-      },
-      "require": {
-        "types": "./dist/sync/index.d.cts",
-        "default": "./dist/sync.cjs"
-      }
-    },
-    "./stream": {
-      "import": {
-        "types": "./dist/stream/index.d.ts",
-        "default": "./dist/stream.js"
-      },
-      "require": {
-        "types": "./dist/stream/index.d.cts",
-        "default": "./dist/stream.cjs"
-      }
-    },
+    "./persist/session": { "import": "./dist/persist-session.js", "require": "./dist/persist-session.cjs" },
+    "./persist/indexeddb": { "import": "./dist/persist-indexeddb.js", "require": "./dist/persist-indexeddb.cjs" },
+    "./sync": { "import": "./dist/sync.js", "require": "./dist/sync.cjs" },
+    "./stream": { "import": "./dist/stream.js", "require": "./dist/stream.cjs" },
     "./element": {
-      "development": {
-        "import": {
-          "types": "./dist/element/index.d.ts",
-          "default": "./dist/element.dev.js"
-        },
-        "require": {
-          "types": "./dist/element/index.d.cts",
-          "default": "./dist/element.dev.cjs"
-        }
-      },
-      "import": {
-        "types": "./dist/element/index.d.ts",
-        "default": "./dist/element.js"
-      },
-      "require": {
-        "types": "./dist/element/index.d.cts",
-        "default": "./dist/element.cjs"
-      },
+      "import": { "types": "./dist/element.d.ts", "development": "./dist/element.dev.js", "default": "./dist/element.js" },
+      "require": { "types": "./dist/element.d.cts", "development": "./dist/element.dev.cjs", "default": "./dist/element.cjs" },
       "default": "./dist/element.js"
     },
-    "./h": {
-      "import": {
-        "types": "./dist/h/index.d.ts",
-        "default": "./dist/h.js"
-      },
-      "require": {
-        "types": "./dist/h/index.d.cts",
-        "default": "./dist/h.cjs"
-      }
-    },
-    "./html": {
-      "import": {
-        "types": "./dist/html/index.d.ts",
-        "default": "./dist/html.js"
-      },
-      "require": {
-        "types": "./dist/html/index.d.cts",
-        "default": "./dist/html.cjs"
-      }
-    },
-    "./list": {
-      "import": {
-        "types": "./dist/list/index.d.ts",
-        "default": "./dist/list.js"
-      },
-      "require": {
-        "types": "./dist/list/index.d.cts",
-        "default": "./dist/list.cjs"
-      }
-    },
-    "./batch": {
-      "import": {
-        "types": "./dist/batch/index.d.ts",
-        "default": "./dist/batch.js"
-      },
-      "require": {
-        "types": "./dist/batch/index.d.cts",
-        "default": "./dist/batch.cjs"
-      }
-    },
-    "./i18n": {
-      "import": {
-        "types": "./dist/i18n/index.d.ts",
-        "default": "./dist/i18n.js"
-      },
-      "require": {
-        "types": "./dist/i18n/index.d.cts",
-        "default": "./dist/i18n.cjs"
-      }
-    }
+    "./h": { "import": "./dist/h.js", "require": "./dist/h.cjs" },
+    "./html": { "import": "./dist/html.js", "require": "./dist/html.cjs" },
+    "./list": { "import": "./dist/list.js", "require": "./dist/list.cjs" },
+    "./batch": { "import": "./dist/batch.js", "require": "./dist/batch.cjs" },
+    "./i18n": { "import": "./dist/i18n.js", "require": "./dist/i18n.cjs" }
   },
   "files": [
     "dist",
@@ -261,72 +53,14 @@
     "AGENTS.d.ts"
   ],
   "typesVersions": {
-    "*": {
-      "react": [
-        "./dist/react-integration.d.ts"
-      ],
-      "preact": [
-        "./dist/preact-integration.d.ts"
-      ],
-      "remix": [
-        "./dist/remix-integration.d.ts"
-      ],
-      "react-router": [
-        "./dist/react-router-integration.d.ts"
-      ],
-      "zod": [
-        "./dist/zod.d.ts"
-      ],
-      "history": [
-        "./dist/history/index.d.ts"
-      ],
-      "persist": [
-        "./dist/persist/index.d.ts"
-      ],
-      "persist/adapters": [
-        "./dist/persist-adapters.d.ts"
-      ],
-      "persist/local": [
-        "./dist/persist/local.d.ts"
-      ],
-      "persist/session": [
-        "./dist/persist/session.d.ts"
-      ],
-      "persist/indexeddb": [
-        "./dist/persist/indexeddb.d.ts"
-      ],
-      "sync": [
-        "./dist/sync/index.d.ts"
-      ],
-      "stream": [
-        "./dist/stream/index.d.ts"
-      ],
-      "element": [
-        "./dist/element/index.d.ts"
-      ],
-      "h": [
-        "./dist/h/index.d.ts"
-      ],
-      "html": [
-        "./dist/html/index.d.ts"
-      ],
-      "list": [
-        "./dist/list/index.d.ts"
-      ],
-      "batch": [
-        "./dist/batch/index.d.ts"
-      ],
-      "i18n": [
-        "./dist/i18n/index.d.ts"
-      ]
-    }
+    "*": { "persist/*": ["dist/persist-*.d.ts"], "*": ["dist/*.d.ts", "*"] }
   },
   "sideEffects": false,
   "scripts": {
     "dev": "vite",
-    "build": "vite build && vite build --config vite.element-dev.config.ts && tsc -p tsconfig.build.json && node scripts/fix-dts-extensions.mjs",
+    "build": "vite build && vite build --config vite.element-dev.config.ts && tsc -p tsconfig.build.json && node scripts/bundle-dts.mjs && node scripts/fix-dts-extensions.mjs",
     "build:js": "vite build && vite build --config vite.element-dev.config.ts",
-    "build:types": "tsc -p tsconfig.build.json && node scripts/fix-dts-extensions.mjs",
+    "build:types": "tsc -p tsconfig.build.json && node scripts/bundle-dts.mjs && node scripts/fix-dts-extensions.mjs",
     "check:debug-stripped": "node scripts/check-debug-stripped.mjs",
     "test": "vitest run",
     "test:watch": "vitest",

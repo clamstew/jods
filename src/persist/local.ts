@@ -1,27 +1,21 @@
 /**
  * Coding agents: `AGENTS.d.ts` in this package has the main entries on one page, with examples.
- *
- * Lean `localStorage` persistence (`jods/persist/local`).
- * Store-first API; SSR and blocked storage return a no-op unsubscribe.
- *
- * Open tabs share a key. A save keeps what another tab changed and this tab did not,
- * and puts it into the store: top-level keys, keys of nested objects, places in a list.
- * When both changed the same place, the last save wins for that top-level key.
- * localStorage has no lock, so of two saves at the same moment one can still be
- * lost. sessionStorage belongs to one tab, so none of this
- * is in web-storage.ts: `jods/persist/session` would pay for it. The load, backup
- * and pagehide rules are the same there, so a fix here may be needed there too.
  */
+// Open tabs share a key. A save keeps what another tab changed and this tab did not,
+// and puts it into the store: top-level keys, keys of nested objects, places in a list.
+// When both changed the same place, the last save wins for that top-level key.
+// localStorage has no lock, so of two saves at the same moment one can still be
+// lost. sessionStorage belongs to one tab, so none of this
+// is in web-storage.ts: `jods/persist/session` would pay for it. The load, backup
+// and pagehide rules are the same there, so a fix here may be needed there too.
 import { bad, merge, shape, type WebPersistOptions } from "./web-storage";
 
 export type { WebPersistOptions };
 
 export interface LocalPersistOptions<T = any> extends WebPersistOptions<T> {
   /**
-   * Can the app use what is stored? Runs after `migrate`, at the start and each time
-   * jods looks at the storage again. When it returns false or throws, nothing is
-   * loaded: the store keeps its own values, and the next save replaces what was
-   * stored. That goes to `<key>.backup` first, unless there is a backup already.
+   * Can the app use what is stored? When it returns false or throws, the store keeps its
+   * own values, and the next save replaces what was stored. That goes to `<key>.backup` first.
    */
   validate?: (stored: any) => boolean | { valid: boolean; message?: string };
 }
@@ -56,8 +50,8 @@ const both = (was: any, mine: any, theirs: any, inside?: any): any => {
 };
 
 /**
- * Loads what is stored, then saves each change and follows other tabs.
- * Damaged JSON is not loaded. When the storage is full, nothing throws.
+ * Loads what is stored before it returns, then saves each change by itself and takes over what
+ * other tabs change. Damaged data is not loaded, and a full or blocked storage throws nothing.
  *
  * ```ts
  * persist(notes, "notes", { validate: data => Array.isArray(data.list) });
