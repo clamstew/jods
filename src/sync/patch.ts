@@ -174,7 +174,9 @@ function applyPatch(target: any, changes: any, memo: Memo | null): any {
  * @returns The modified target object
  */
 export function patch<T extends StoreState>(target: T, changes: Changes<T>): T {
-  if (!isObj(changes)) return target;
+  // Arrays and other non-plain values are ignored, as null and undefined are.
+  // An array would otherwise write numbered keys onto the store.
+  if (!isPlain(changes)) return target;
 
   const memo = patchTouchesComputed(target, changes) ? new WeakMap() : null; // memo: computed flags, or null on the plain fast path
   const failed = collect(() => applyPatch(target, changes, memo));

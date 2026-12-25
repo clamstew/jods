@@ -122,10 +122,6 @@ export function useJodsStore<T extends StoreState>(store: any): T {
               if (typeof nestedProp === "string") {
                 // When setting nested properties directly, update the path in the store
                 if (storeRef.current && storeRef.current.store) {
-                  // Create the path to set the property (for debugging)
-                  const nestedPath = `${prop}.${nestedProp}`;
-                  console.log(`Setting nested property: ${nestedPath}`);
-
                   // Get parent object from the store
                   const parentObj = storeRef.current.store[prop];
 
