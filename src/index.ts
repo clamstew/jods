@@ -1,4 +1,6 @@
 /**
+ * Coding agents: `AGENTS.d.ts` in this package has the main entries on one page, with examples.
+ *
  * Main jods entry: core reactive APIs only.
  *
  * Optional features are separate subpath entries so unused apps pay 0 bytes:

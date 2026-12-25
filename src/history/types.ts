@@ -14,6 +14,7 @@ export interface HistoryEntry<T extends StoreState> {
  * Configuration options for history module
  */
 export interface HistoryOptions {
+  /** The start counts too. Default: 50 */
   maxEntries?: number;
   /**
    * When true, record store changes for time-travel.

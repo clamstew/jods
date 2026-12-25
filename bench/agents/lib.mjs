@@ -7,6 +7,8 @@ export const here = import.meta.dirname;
 export const versions = ["jods", "preact", "lit-html", "react"];
 /** A side question: is jods better with a second, shorter way to write a component? */
 export const allVersions = [...versions, "jods-both", "svelte", "vue", "angular", "solid"];
+/** Another one: do agents need fewer tokens when the package has AGENTS.d.ts? Both are jods 4.7.0. */
+export const pageVersions = ["jods-npm", "jods-page"];
 export const tasks = ["packing", "orders", "timers"];
 
 // Everything that is made here goes outside of the repository.
@@ -29,7 +31,8 @@ export function writeTemplate(version, folder) {
   // Angular has a build tool of its own, and brings all its files.
   if (!cli) cpSync(shared, folder, { recursive: true });
   if (base) cpSync(join(here, "templates", base), folder, { recursive: true });
-  cpSync(join(here, "templates", version), folder, { recursive: true });
+  const own = join(here, "templates", version);
+  if (existsSync(own)) cpSync(own, folder, { recursive: true });
 
   if (!cli) {
     const index = join(folder, "index.html");

@@ -1,4 +1,4 @@
-// One library in its own process, started by run.mjs: node bench/store.mjs <library>
+// One library in its own process, started by run.mjs: node bench/store.mjs <library> [test,test]
 // Prints the operations per second for each test as JSON.
 import { writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
@@ -11,7 +11,12 @@ const door = join(folder, "load.mjs");
 writeFileSync(door, "export default (name) => import(name);");
 const { default: load } = await import(pathToFileURL(door));
 
-const nothing = () => {};
+let calls = 0;
+/** A new function for each subscriber: jods and Zustand keep the same function only once. */
+const subscriber = () => () => { calls++; };
+/** How often one test has to call its subscribers. If a library does less, the test is unfair, and stops. */
+const told = (library) => ({ write: 1, deep: 1, many: 100, batch: library === "zustand" ? 1000 : 1 });
+
 const start = () => ({
   id: "bench-store",
   count: 0,
@@ -46,14 +51,14 @@ const libraries = {
     const { batch } = await load(`${name}/batch`);
     const made = (subscribers, state = start()) => {
       const s = store(state);
-      for (let i = 0; i < subscribers; i++) s.subscribe(nothing);
+      for (let i = 0; i < subscribers; i++) s.subscribe(subscriber());
       return s;
     };
     const [a, b, c, d, e] = [made(1), made(1), made(1), made(0), made(100)];
     const derived = (subscribers) => {
       const s = store({ count: 1 });
       s.double = computed(() => s.count * 2);
-      for (let i = 0; i < subscribers; i++) s.subscribe(nothing);
+      for (let i = 0; i < subscribers; i++) s.subscribe(subscriber());
       return s;
     };
     const f = derived(0);
@@ -74,12 +79,12 @@ const libraries = {
     const { computed } = await load("valtio-reactive");
     const made = (subscribers) => {
       const s = proxy(start());
-      for (let i = 0; i < subscribers; i++) subscribe(s, nothing, true);
+      for (let i = 0; i < subscribers; i++) subscribe(s, subscriber(), true);
       return s;
     };
     const [a, b, d, e] = [made(1), made(1), made(0), made(100)];
     const c = proxy(start());
-    subscribe(c, nothing); // tells once, after all writes, unless you ask for "at once" as above
+    subscribe(c, subscriber()); // tells once, after all writes, unless you ask for "at once" as above
     const f = proxy({ count: 1 });
     const g = computed({ double: () => f.count * 2 });
     return {
@@ -97,7 +102,7 @@ const libraries = {
     const { createStore } = await load("zustand/vanilla");
     const made = (subscribers) => {
       const s = createStore(start);
-      for (let i = 0; i < subscribers; i++) s.subscribe(nothing);
+      for (let i = 0; i < subscribers; i++) s.subscribe(subscriber());
       return s;
     };
     const [a, b, c, e] = [made(1), made(1), made(1), made(100)];
@@ -116,7 +121,7 @@ const libraries = {
     const { signal, computed, batch } = await load("@preact/signals-core");
     const made = (subscribers) => {
       const s = signal(start());
-      for (let i = 0; i < subscribers; i++) s.subscribe(nothing);
+      for (let i = 0; i < subscribers; i++) s.subscribe(subscriber());
       return s;
     };
     const [a, b, c, e] = [made(1), made(1), made(1), made(100)];
@@ -137,15 +142,17 @@ const libraries = {
 let sink;
 let n = 1;
 /** Runs for about `ms`, and returns the operations per second. */
-async function measure(test, ms) {
+async function measure(name, test, ms) {
   let count = 1;
   for (;;) {
+    calls = 0;
     const from = performance.now();
     for (let i = 0; i < count; i++) {
       sink = test(++n);
       if (sink instanceof Promise) await sink; // time to tell the subscribers
     }
     const took = performance.now() - from;
+    if (name in expected && calls !== count * expected[name]) throw new Error(`${library}, ${name}: ${calls} calls for ${count} times, not ${count * expected[name]}`);
     if (took >= ms) return (count / took) * 1000;
     count = Math.ceil(count * Math.min(10, Math.max(1.5, (ms * 1.2) / Math.max(took, 0.01))));
   }
@@ -153,11 +160,14 @@ async function measure(test, ms) {
 
 const kind = library.startsWith("jods") ? "jods" : library;
 const tests = await libraries[kind](library);
+const expected = told(kind);
+const only = process.argv[3]?.split(",");
 const result = {};
 for (const [name, test] of Object.entries(tests)) {
-  await measure(test, 60); // warm up
+  if (only && !only.includes(name)) continue;
+  await measure(name, test, 60); // warm up
   await new Promise((done) => setTimeout(done, 5));
-  result[name] = median([await measure(test, 60), await measure(test, 60), await measure(test, 60)]);
+  result[name] = median([await measure(name, test, 60), await measure(name, test, 60), await measure(name, test, 60)]);
 }
 if (sink === "never") console.log(sink);
 console.log(JSON.stringify(result));
