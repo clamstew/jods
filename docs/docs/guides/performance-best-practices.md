@@ -16,7 +16,7 @@ Start with the default in each row. Move to the sharper tool only when the last 
 | Derived value | `computed()` | loop over [`json(store).list`](../api-reference.md) inside it | it has 1,000 rows or more, and the rest of the store changes less often than the list |
 | Several writes | plain writes | [`batch(store, fn)`](../batch.md) | `onUpdate` or `history` is listening |
 | Undo | [`history(store)`](../time-travel-debugging.md) | a separate small store for what can be undone | the store holds over 1,000 objects |
-| Save | [`jods/persist/local`](../state-persistence.md) | [`jods/persist`](../storage-adapters.md) | you save on a server, or need nested keys or `onError` |
+| Save | [`jods/persist/local`](../state-persistence.md) | [`jods/persist`](../storage-adapters.md) | you save on a server, or need nested keys |
 
 The sizes 1,000 and up are where we measured a difference, not hard limits. If the app feels fast, keep the default.
 

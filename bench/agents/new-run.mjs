@@ -5,7 +5,7 @@ import { cpSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from "no
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import {
-  allVersions, cache, changeLedger, here, newTasks, pageVersions, pick, readLedger, roundVersions, tasks, work, writeTemplate,
+  allVersions, cache, changeLedger, here, newTasks, pageVersions, pick, readLedger, roundVersions, tasks, work, writeTaskFiles, writeTemplate,
 } from "./lib.mjs";
 
 const [first, second] = process.argv.slice(2);
@@ -34,12 +34,12 @@ if (followup) {
 } else {
   writeTemplate(version, folder);
   copy(join(taskFolder, "TASK.md"), join(folder, "TASK.md"));
-  if (existsSync(join(taskFolder, "files"))) copy(join(taskFolder, "files"));
+  writeTaskFiles(version, task, folder);
 }
 
 copy(join(cache, version, "node_modules"), join(folder, "node_modules"));
 
-const names = { preact: "Preact", react: "React" };
+const names = { preact: "Preact", react: "React", svelte: "Svelte", vue: "Vue", angular: "Angular", solid: "Solid" };
 for (const same of ["jods-both", ...pageVersions, ...roundVersions]) names[same] = "jods";
 const prompt = readFileSync(join(here, followup ? "prompt-followup.md" : "prompt.md"), "utf8")
   // The new tasks name elements by role and label.
@@ -47,7 +47,8 @@ const prompt = readFileSync(join(here, followup ? "prompt-followup.md" : "prompt
   // These builders get the library and nothing else.
   .replace(/`GUIDE.md` explains the library to use, {library}\./, roundVersions.includes(version) ? "Use the library {library}." : "$&")
   .replaceAll("{folder}", folder)
-  .replaceAll("{library}", names[version] ?? version);
+  .replaceAll("{library}", names[version] ?? version)
+  .replaceAll("{tool}", version === "angular" ? "the Angular CLI" : "Vite");
 const promptFile = join(work, `prompt-${id}.txt`);
 writeFileSync(promptFile, prompt);
 

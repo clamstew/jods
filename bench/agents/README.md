@@ -141,7 +141,7 @@ The question here is another one: does a guide help an agent with apps that the 
 
 **What is different.** The elements have no `data-testid`. The tests find them by role, label and visible text, and each task fixes these in a table. `new-run.mjs` changes a few words in the prompt for this, the same for all versions. There are no changes (`FOLLOWUP.md`) for these tasks, and `summary.mjs` counts them only with `--round`: its other verdicts are about the first three.
 
-**Is it fair?** Each app was built twice, and both pass all tests: with React, and without any library ([solutions/plain](./solutions/plain)). The two are built in different ways. For example, one sorts with the browser's own drag and drop, and the other follows the pointer. Each of the eight apps was then broken in three ways that happen in a hurry, and for each of the 24 mistakes a test fails (`broken.mjs`).
+**Is it fair?** Each app was built twice, and both pass all tests: with React, and without any library ([solutions/plain](./solutions/plain)). The two are built in different ways. For example, one sorts with the browser's own drag and drop, and the other follows the pointer. Each of the eight apps was then broken in three ways that happen in a hurry, and for each of the 24 mistakes a test fails (`broken.mjs`). A reviewer also built each app with jods 4.6.0, to see whether a task or a test stands in its way: all 73 tests passed. Those four are not kept in `solutions/`.
 
 ```bash
 node bench/agents/setup.mjs                           # as above, once
@@ -260,6 +260,10 @@ node bench/agents/new-run.mjs jods-with camp         # and score.mjs, as above
 node bench/agents/summary.mjs --round                # tables, and what we say. With --hint for the second model
 node bench/agents/lookups.mjs                        # what builders looked up
 ```
+
+## Svelte, Vue, Angular and Solid
+
+The same three apps with four more libraries, to see whether jods needs the least code of all: [the plan](./least/README.md) and [the results](./least/RESULTS.md).
 
 ## Second part: is there less to review?
 

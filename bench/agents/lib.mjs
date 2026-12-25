@@ -6,7 +6,7 @@ import { join, resolve } from "node:path";
 export const here = import.meta.dirname;
 export const versions = ["jods", "preact", "lit-html", "react"];
 /** A side question: is jods better with a second, shorter way to write a component? */
-export const allVersions = [...versions, "jods-both"];
+export const allVersions = [...versions, "jods-both", "svelte", "vue", "angular", "solid"];
 /** Another one: do agents need fewer tokens when the package has AGENTS.d.ts? Both are jods 4.7.0. */
 export const pageVersions = ["jods-npm", "jods-page"];
 export const tasks = ["packing", "orders", "timers"];
@@ -31,34 +31,67 @@ const config = readJson(join(here, "templates/versions.json"));
 
 /** The template of one version, without node_modules. */
 export function writeTemplate(version, folder) {
-  const { dependencies = {}, devDependencies = {}, main, jsxImportSource, extends: base } = config[version];
+  const { dependencies = {}, devDependencies = {}, main, jsxImportSource, compilerOptions, check, cli, extends: base } = config[version];
   const shared = join(here, "templates/shared");
   mkdirSync(folder, { recursive: true });
-  cpSync(shared, folder, { recursive: true });
+  // Angular has a build tool of its own, and brings all its files.
+  if (!cli) cpSync(shared, folder, { recursive: true });
   if (base) cpSync(join(here, "templates", base), folder, { recursive: true });
   const own = join(here, "templates", version);
   if (existsSync(own)) cpSync(own, folder, { recursive: true });
 
-  const index = join(folder, "index.html");
-  writeFileSync(index, readFileSync(index, "utf8").replace("MAIN", main));
+  if (!cli) {
+    const index = join(folder, "index.html");
+    writeFileSync(index, readFileSync(index, "utf8").replace("MAIN", main));
+  }
 
   writeJson(join(folder, "package.json"), {
     name: "app",
     private: true,
     type: "module",
-    scripts: { dev: "vite", build: "vite build", check: "tsc --noEmit" },
+    scripts: { dev: cli?.dev ?? "vite", build: cli?.build ?? "vite build", check: checkCommand(version).join(" ") },
     dependencies,
     devDependencies: Object.fromEntries(
-      Object.entries({ ...devDependencies, ...config.tools }).sort()
+      Object.entries({ ...(cli ? {} : config.tools), ...devDependencies }).sort()
     ),
   });
 
-  if (jsxImportSource) {
+  if (jsxImportSource || compilerOptions) {
     const tsconfig = readJson(join(folder, "tsconfig.json"));
-    Object.assign(tsconfig.compilerOptions, { jsx: "react-jsx", jsxImportSource });
+    Object.assign(tsconfig.compilerOptions, jsxImportSource ? { jsx: "react-jsx", jsxImportSource } : compilerOptions);
     writeJson(join(folder, "tsconfig.json"), tsconfig);
   }
+  usePlugin(version, folder);
 }
+
+/** Puts the Vite plugin of a library into vite.config.ts, for those that have one. */
+function usePlugin(version, folder) {
+  const { plugin } = config[version];
+  if (!plugin) return;
+  const file = join(folder, "vite.config.ts");
+  const before = readFileSync(file, "utf8");
+  const after = before
+    .replace("defineConfig({ plugins: [", () => `defineConfig({ plugins: [${plugin.call}, `)
+    .replace("defineConfig({})", () => `defineConfig({ plugins: [${plugin.call}] })`)
+    .replace(/^import /m, () => `${plugin.import}\nimport `);
+  if (!after.includes(`[${plugin.call}`)) throw new Error(`No place for the plugin in ${file}`);
+  writeFileSync(file, after);
+}
+
+/** The files that a task brings, such as API.md. */
+export function writeTaskFiles(version, task, folder) {
+  const files = join(here, "tasks", task, "files");
+  if (!existsSync(files)) return;
+  const { cli } = config[version];
+  cpSync(files, folder, { recursive: true, filter: (path) => !cli || !path.endsWith("vite.config.ts") });
+  if (!cli && existsSync(join(files, "vite.config.ts"))) usePlugin(version, folder);
+}
+
+/** For a library with a build tool of its own: its build command, and where it puts the app. */
+export const ownBuild = (version) => config[version].cli;
+
+/** The command of `npm run check`, as a list. */
+export const checkCommand = (version) => (config[version].cli?.check ?? config[version].check ?? "tsc --noEmit").split(" ");
 
 /** "packing" for "preact/packing-followup" and for "lit-html/packing-unusual". */
 export const taskOf = (solution) => solution.split("/")[1].replace(/-(followup|unusual)$/, "");
@@ -71,8 +104,7 @@ export function placeSolution(folder, solution, edits = []) {
   writeTemplate(version, folder);
   symlinkSync(modules, join(folder, "node_modules"));
   rmSync(join(folder, "GUIDE.md"), { force: true });
-  const given = join(here, "tasks", taskOf(solution), "files");
-  if (existsSync(given)) cpSync(given, folder, { recursive: true });
+  writeTaskFiles(version, taskOf(solution), folder);
   cpSync(join(here, "solutions", solution), join(folder, "src"), { recursive: true });
   for (const [file, from, to] of edits) {
     const path = join(folder, "src", file);

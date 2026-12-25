@@ -1,5 +1,6 @@
 // Installs the packages of every version once. Runs copy them, so a run needs no network.
 //   node bench/agents/setup.mjs
+//   node bench/agents/setup.mjs svelte vue           only these
 //   node bench/agents/setup.mjs --page <jods.tgz>    only jods-npm and jods-page, see README.md
 //   node bench/agents/setup.mjs --round <jods.tgz>   only jods-without and jods-with, see README.md
 import { execFileSync } from "node:child_process";
@@ -10,7 +11,9 @@ import { allVersions, cache, pageVersions, proofVersions, roundVersions, writeTe
 const pair = { "--page": pageVersions, "--round": roundVersions }[process.argv[2]];
 const packed = pair && resolve(process.argv[3]);
 
-for (const version of pair ?? [...allVersions, ...proofVersions]) {
+const wanted = process.argv.slice(2);
+
+for (const version of pair ?? (wanted.length ? wanted : [...allVersions, ...proofVersions])) {
   const folder = join(cache, version);
   rmSync(folder, { recursive: true, force: true });
   writeTemplate(version, folder);

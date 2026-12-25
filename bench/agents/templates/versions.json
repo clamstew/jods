@@ -46,5 +46,51 @@
     "devDependencies": { "@types/react": "19.3.4", "@types/react-dom": "19.3.0" },
     "main": "main.tsx",
     "jsxImportSource": "react"
+  },
+  "svelte": {
+    "dependencies": { "svelte": "5.63.0" },
+    "devDependencies": { "@sveltejs/vite-plugin-svelte": "7.4.0", "svelte-check": "4.8.2", "typescript": "6.0.3" },
+    "main": "main.ts",
+    "compilerOptions": { "verbatimModuleSyntax": true, "types": ["svelte", "vite/client"] },
+    "check": "svelte-check --tsconfig ./tsconfig.json",
+    "plugin": { "import": "import { svelte } from \"@sveltejs/vite-plugin-svelte\";", "call": "svelte()" }
+  },
+  "vue": {
+    "dependencies": { "vue": "3.5.48" },
+    "devDependencies": { "@vitejs/plugin-vue": "6.1.2", "vue-tsc": "3.4.4", "typescript": "6.0.3" },
+    "main": "main.ts",
+    "compilerOptions": { "verbatimModuleSyntax": true, "jsx": "preserve", "jsxImportSource": "vue" },
+    "check": "vue-tsc --noEmit",
+    "plugin": { "import": "import vue from \"@vitejs/plugin-vue\";", "call": "vue()" }
+  },
+  "solid": {
+    "dependencies": { "@solidjs/web": "2.0.6", "solid-js": "2.0.6" },
+    "devDependencies": { "@solidjs/vite-plugin": "3.0.1" },
+    "main": "main.tsx",
+    "compilerOptions": { "jsx": "preserve", "jsxImportSource": "@solidjs/web" },
+    "plugin": { "import": "import solid from \"@solidjs/vite-plugin\";", "call": "solid()" }
+  },
+  "angular": {
+    "dependencies": {
+      "@angular/common": "22.3.4",
+      "@angular/compiler": "22.3.4",
+      "@angular/core": "22.3.4",
+      "@angular/forms": "22.3.4",
+      "@angular/platform-browser": "22.3.4",
+      "rxjs": "7.8.2",
+      "tslib": "2.8.1"
+    },
+    "devDependencies": {
+      "@angular/build": "22.3.2",
+      "@angular/cli": "22.3.2",
+      "@angular/compiler-cli": "22.3.4",
+      "typescript": "6.0.3"
+    },
+    "cli": {
+      "dev": "ng serve",
+      "build": "ng build",
+      "check": "ngc -p tsconfig.app.json --noEmit",
+      "dist": "dist/app/browser"
+    }
   }
 }
