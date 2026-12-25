@@ -33,6 +33,7 @@ Everything else:
 | `diff` | +1.35 kB | What changed between two copies | `diff` |
 | `jods/react-router` | +3.62 kB | React Router | `defineStore`, `useJods` |
 | `jods/remix` | +3.59 kB | Remix | `defineStore`, `useJods` |
+| `jods/html/hydrate` | +4.17 kB | Adopt matching server HTML | `html` |
 | `jods/h` | +289 B | A smaller way to make elements | `h` |
 | `jods/list` | +396 B | Lists that keep their rows | `reconcileList` |
 | `jods/persist/session` | +627 B | Save in `sessionStorage` | `persist` |
@@ -83,6 +84,7 @@ CI fails when an entry goes over its limit in [`.size-limit.json`](https://githu
 | `jods/remix` | 12.99 kB | none |
 | `jods/element` | 2.10 kB | 2.1 kB |
 | `jods/html` | 3.21 kB | 3.22 kB |
+| `jods/html/hydrate` | 4.40 kB | 4.5 kB |
 | `jods/h` | 424 B | 500 B |
 | `jods/list` | 554 B | 600 B |
 | `jods/persist/local` | 1.22 kB | 1.22 kB |

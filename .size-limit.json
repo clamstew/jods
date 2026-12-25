@@ -114,6 +114,13 @@
     "limit": "3.22 kB"
   },
   {
+    "name": "html/hydrate entry",
+    "path": "dist/html-hydrate.js",
+    "import": "*",
+    "gzip": true,
+    "limit": "4.5 kB"
+  },
+  {
     "name": "list entry",
     "path": "dist/list.js",
     "import": "*",
