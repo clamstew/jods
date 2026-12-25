@@ -107,6 +107,8 @@ export function createServer(): McpServer {
             persist: z.boolean().optional(),
             sync: z.boolean().optional(),
             stream: z.boolean().optional(),
+            hydrate: z.boolean().optional(),
+            i18n: z.boolean().optional(),
             react: z.boolean().optional(),
             preact: z.boolean().optional(),
           })
@@ -127,9 +129,17 @@ export function createServer(): McpServer {
     "check_jods_usage",
     {
       description:
-        "Find common jods mistakes in code. Run it on each file before you finish.",
+        "Find common jods mistakes in code. Pass a snippet, or paths / projectDir to scan many files.",
       inputSchema: {
-        snippet: z.string().describe("A whole file works best"),
+        snippet: z.string().optional().describe("A whole file works best"),
+        paths: z
+          .array(z.string())
+          .optional()
+          .describe("Files or directories to check (.ts, .tsx, .js, .jsx, .mjs, .cjs)"),
+        projectDir: z
+          .string()
+          .optional()
+          .describe("Project root for relative paths, or the directory to scan"),
       },
     },
     async (args) => {

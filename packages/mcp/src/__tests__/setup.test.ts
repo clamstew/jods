@@ -16,10 +16,25 @@ describe("plan_jods_setup", () => {
         "persist",
         "sync",
         "stream",
+        "hydrate",
+        "i18n",
         "react",
         "preact",
       ])
     );
+  });
+
+  it("recommends jods/html/hydrate and jods/i18n when asked", () => {
+    const result = planJodsSetup({
+      answers: { hydrate: true, i18n: true, persist: true },
+    });
+    if (result.mode !== "plan") throw new Error("expected plan");
+    expect(result.helper).toBe("jods/html/hydrate");
+    expect(result.code).toContain('from "jods/html/hydrate"');
+    expect(result.code).toContain('from "jods/i18n"');
+    expect(result.examples).toEqual(expect.arrayContaining(["hydrate", "i18n", "persist"]));
+    expect(result.gzip).toContain("jods/html/hydrate");
+    expect(result.gzip).toContain("jods/i18n");
   });
 
   it("returns a starter, examples and sizes for what was asked", () => {

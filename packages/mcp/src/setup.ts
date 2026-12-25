@@ -10,6 +10,10 @@ export type SetupAnswers = {
   stream?: boolean;
   react?: boolean;
   preact?: boolean;
+  /** Server-rendered HTML that hydrates with jods/html/hydrate. */
+  hydrate?: boolean;
+  /** Multiple languages with jods/i18n. */
+  i18n?: boolean;
 };
 
 export const SETUP_QUESTIONS = [
@@ -27,17 +31,20 @@ export const SETUP_QUESTIONS = [
   { id: "persist", prompt: "Keep the state after a reload, in localStorage?" },
   { id: "sync", prompt: "Should open pages follow each other live, over a WebSocket?" },
   { id: "stream", prompt: "Do events come in from a server, one way?" },
+  { id: "hydrate", prompt: "Server-rendered HTML that hydrates in the browser?" },
+  { id: "i18n", prompt: "Multiple languages?" },
   { id: "react", prompt: "Is it a React app?" },
   { id: "preact", prompt: "Is it a Preact app?" },
 ] as const;
 
-type Helper = "jods/html" | "jods/h" | "jods/element" | "jods/react" | "jods/preact";
+type Helper = "jods/html" | "jods/html/hydrate" | "jods/h" | "jods/element" | "jods/react" | "jods/preact";
 
 function pickHelper(answers: SetupAnswers): Helper {
   if (answers.react) return "jods/react";
   if (answers.preact) return "jods/preact";
   if (answers.templateStyle === "smallest") return "jods/h";
   if (answers.templateStyle === "plain") return "jods/element";
+  if (answers.hydrate) return "jods/html/hydrate";
   return "jods/html";
 }
 
@@ -59,7 +66,7 @@ function component(helper: Helper, undo: boolean): string {
 }
 `;
   }
-  if (helper === "jods/html") {
+  if (helper === "jods/html" || helper === "jods/html/hydrate") {
     return `class XCounter extends JodsElement {
   render() {
     return html\`
@@ -103,19 +110,28 @@ XCounter.define("x-counter");
 
 function starter(answers: SetupAnswers, helper: Helper): string {
   const isElement = helper !== "jods/react" && helper !== "jods/preact";
+  const htmlFrom =
+    helper === "jods/html/hydrate"
+      ? "jods/html/hydrate"
+      : helper === "jods/html"
+        ? "jods/html"
+        : null;
   const lines = [
     `import { store } from "jods";`,
     isElement && `import { JodsElement } from "jods/element";`,
-    helper === "jods/html" && `import { html } from "jods/html";`,
+    htmlFrom && `import { html } from "${htmlFrom}";`,
     helper === "jods/h" && `import { h } from "jods/h";`,
     !isElement && `import { useJods } from "${helper}";`,
     answers.history && `import { history } from "jods/history";`,
     answers.persist && `import { persist } from "jods/persist/local";`,
+    answers.i18n && `import { i18n } from "jods/i18n";`,
     "",
     "const counter = store({ count: 0 });",
     answers.persist && `persist(counter, "counter");`,
     answers.history &&
       `const counterHistory = history(counter);${answers.persist ? " // after persist()" : ""}`,
+    answers.i18n &&
+      `const t = i18n(store({ locale: "en", messages: { en: { hello: "Hello" } } }));`,
     "",
   ].filter((line) => typeof line === "string");
   return `${lines.join("\n")}\n${component(helper, Boolean(answers.history))}`;
@@ -140,6 +156,7 @@ export function planJodsSetup(input: { answers?: SetupAnswers } = {}) {
     answers.persist && "jods/persist/local",
     answers.sync && "jods/sync",
     answers.stream && "jods/stream",
+    answers.i18n && "jods/i18n",
   ].filter((subpath) => typeof subpath === "string");
   return {
     mode: "plan" as const,
@@ -151,6 +168,8 @@ export function planJodsSetup(input: { answers?: SetupAnswers } = {}) {
       answers.persist && "persist",
       answers.sync && "sync",
       answers.stream && "stream",
+      answers.hydrate && "hydrate",
+      answers.i18n && "i18n",
     ].filter((topic) => typeof topic === "string"),
     rules: isFramework ? RULES.slice(1, 2) : RULES,
     gzip: productionSizes(subpaths),

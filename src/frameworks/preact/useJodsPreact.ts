@@ -2,21 +2,11 @@ import { useState, useEffect } from "preact/hooks";
 import { Store, StoreState } from "../../core/store";
 import { isComputed } from "../../core/computed-value";
 
-/**
- * Creates a proxy that automatically resolves computed properties
- * when accessed, without calling them directly.
- */
-function createComputedProxy<T extends object>(
-  target: T,
-  store: T & Store<T>
-): T {
+function proxied<T extends object>(target: T, store: T & Store<T>): T {
   return new Proxy(target, {
     get(obj, prop) {
       const value = Reflect.get(obj, prop);
-      // If the property is a computed value, automatically invoke it with store
       if (isComputed(value)) {
-        // Call the computed property with the store as the this context
-        // Cast needed because ComputedValue<T> extends T for DX, but is still callable
         return (value as unknown as (this: typeof store) => unknown).call(store);
       }
       return value;
@@ -24,31 +14,36 @@ function createComputedProxy<T extends object>(
   });
 }
 
+type StoreOf<T extends StoreState> = T & Store<T>;
+
 /**
- * Preact-specific hook to subscribe to a Jods store and get its state.
- * Automatically resolves computed properties when accessed.
- *
- * @param store The store to subscribe to
- * @returns The current state of the store with computed properties automatically resolved
+ * Preact hook for a Jods store. Optional `selector` / `isEqual` (default
+ * `Object.is`) skip re-renders when the selected slice is unchanged.
  */
-export function useJods<T extends StoreState>(
-  store: T & Store<T>
-): T {
-  // Get the current state - ensure we have a valid state to start with
-  const [state, setState] = useState<T>(() => store.getState());
+export function useJods<T extends StoreState>(store: StoreOf<T>): T;
+export function useJods<T extends StoreState, S>(
+  store: StoreOf<T>,
+  selector: (state: T) => S,
+  isEqual?: (a: S, b: S) => boolean
+): S;
+export function useJods<T extends StoreState, S>(
+  store: StoreOf<T>,
+  sel?: (state: T) => S,
+  eq: (a: S, b: S) => boolean = Object.is
+): T | S {
+  const [v, set] = useState<S>(() => {
+    const s = proxied(store.getState(), store);
+    return (sel ? sel(s) : s) as S;
+  });
 
-  // Subscribe to the store
   useEffect(() => {
-    // Set up subscription - store.subscribe handles signal subscriptions internally
-    const unsubscribe = store.subscribe(() => {
-      // Update component state only when the store actually changes
-      setState(store.getState());
+    // subscribe() runs the listener once immediately, so selector changes re-sync.
+    return store.subscribe(() => {
+      const s = proxied(store.getState(), store);
+      const n = (sel ? sel(s) : s) as S;
+      set((p) => (eq(p, n) ? p : n));
     });
+  }, [store, sel, eq]);
 
-    // Cleanup on unmount
-    return unsubscribe;
-  }, [store]);
-
-  // Return proxied state that auto-resolves computed properties
-  return createComputedProxy(state, store);
+  return v;
 }

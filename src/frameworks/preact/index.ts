@@ -17,22 +17,18 @@ import type { PersistOptions, PersistStorage } from "../../persist/types";
  *
  * @template T - Type of the store state
  * @param store - Jods store to subscribe to
- * @returns Current state with computed properties available
+ * @param selector - Optional slice of state; skips re-renders when unrelated keys change
+ * @param isEqual - Optional equality check for the selected value (default `Object.is`)
+ * @returns Current state (or selected slice) with computed properties available
  *
  * @remarks
- * IMPORTANT: Computed properties are returned as functions that must be
- * called to access their values. For example:
+ * Computed properties on the returned state are auto-resolved when accessed.
+ * Prefer a selector when the component only needs part of the store:
  *
  * ```tsx
+ * const count = useJods(counter, (s) => s.count);
  * const state = useJods(userStore);
- *
- * // Access a regular property
  * const name = state.name;
- *
- * // Access a computed property (must be called)
- * const fullName = typeof state.fullName === 'function'
- *   ? state.fullName()
- *   : state.fullName;
  * ```
  */
 export { useJods } from "./useJodsPreact";

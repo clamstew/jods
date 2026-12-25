@@ -1,0 +1,207 @@
+/** @jsxImportSource react */
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import {
+  render,
+  screen,
+  cleanup,
+  act,
+  fireEvent,
+} from "@testing-library/react";
+import { renderToString } from "react-dom/server";
+import * as React from "react";
+import { useJods } from "../../../frameworks/react/useJods";
+import { store } from "../../../core/store";
+
+interface AppState {
+  count: number;
+  name: string;
+  items: { id: number; label: string }[];
+}
+
+describe("useJods selector + useSyncExternalStore", () => {
+  beforeEach(() => {
+    cleanup();
+  });
+
+  afterEach(() => {
+    cleanup();
+  });
+
+  it("skips re-renders when an unrelated key changes", async () => {
+    const app = store<AppState>({
+      count: 0,
+      name: "Ada",
+      items: [],
+    });
+    const renders = vi.fn();
+
+    function CountOnly() {
+      renders();
+      const count = useJods(app, (s) => s.count);
+      return <div data-testid="count">{count}</div>;
+    }
+
+    render(<CountOnly />);
+    renders.mockClear();
+
+    await act(async () => {
+      app.name = "Grace";
+    });
+    expect(renders).not.toHaveBeenCalled();
+    expect(screen.getByTestId("count").textContent).toBe("0");
+
+    await act(async () => {
+      app.count = 3;
+    });
+    expect(renders).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId("count").textContent).toBe("3");
+  });
+
+  it("keeps a stable snapshot with a custom isEqual for new object slices", async () => {
+    const app = store<AppState>({
+      count: 1,
+      name: "Ada",
+      items: [{ id: 1, label: "a" }],
+    });
+    const renders = vi.fn();
+    const shallowItems = (
+      a: { id: number; label: string }[],
+      b: { id: number; label: string }[]
+    ) =>
+      a.length === b.length &&
+      a.every((item, i) => item.id === b[i].id && item.label === b[i].label);
+
+    function ItemsView() {
+      renders();
+      const items = useJods(
+        app,
+        (s) => s.items.map((item) => ({ ...item })),
+        shallowItems
+      );
+      return <div data-testid="items">{items.map((i) => i.label).join(",")}</div>;
+    }
+
+    render(<ItemsView />);
+    renders.mockClear();
+
+    await act(async () => {
+      app.name = "changed";
+    });
+    expect(renders).not.toHaveBeenCalled();
+
+    await act(async () => {
+      app.items = [{ id: 1, label: "a" }, { id: 2, label: "b" }];
+    });
+    expect(renders).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId("items").textContent).toBe("a,b");
+  });
+
+  it("updates when a dynamic selector closure captures a new prop", async () => {
+    const app = store<AppState>({
+      count: 0,
+      name: "Ada",
+      items: [
+        { id: 1, label: "one" },
+        { id: 2, label: "two" },
+      ],
+    });
+
+    function ItemLabel({ id }: { id: number }) {
+      const label = useJods(app, (s) => s.items.find((item) => item.id === id)?.label);
+      return <div data-testid="label">{label ?? ""}</div>;
+    }
+
+    const { rerender } = render(<ItemLabel id={1} />);
+    expect(screen.getByTestId("label").textContent).toBe("one");
+
+    rerender(<ItemLabel id={2} />);
+    expect(screen.getByTestId("label").textContent).toBe("two");
+  });
+
+  it("renders the store snapshot on the server with getServerSnapshot", () => {
+    const app = store<AppState>({
+      count: 7,
+      name: "SSR",
+      items: [],
+    });
+
+    function App() {
+      const count = useJods(app, (s) => s.count);
+      const name = useJods(app, (s) => s.name);
+      return (
+        <div>
+          <span data-count={count}>{count}</span>
+          <span data-name={name}>{name}</span>
+        </div>
+      );
+    }
+
+    const html = renderToString(<App />);
+    expect(html).toContain("7");
+    expect(html).toContain("SSR");
+  });
+
+  it("stays backwards-compatible without a selector", async () => {
+    const app = store<AppState>({
+      count: 0,
+      name: "Ada",
+      items: [],
+    });
+    const renders = vi.fn();
+
+    function Full() {
+      renders();
+      const state = useJods(app);
+      return (
+        <div>
+          <span data-testid="count">{state.count}</span>
+          <span data-testid="name">{state.name}</span>
+          <button
+            data-testid="bump"
+            onClick={() => {
+              app.count++;
+            }}
+          />
+        </div>
+      );
+    }
+
+    render(<Full />);
+    expect(screen.getByTestId("count").textContent).toBe("0");
+
+    await act(async () => {
+      fireEvent.click(screen.getByTestId("bump"));
+    });
+    expect(screen.getByTestId("count").textContent).toBe("1");
+
+    renders.mockClear();
+    await act(async () => {
+      app.name = "Grace";
+    });
+    // No selector: any store write still re-renders.
+    expect(renders).toHaveBeenCalled();
+    expect(screen.getByTestId("name").textContent).toBe("Grace");
+  });
+
+  it("infers selected and full-state types", () => {
+    const app = store<AppState>({
+      count: 0,
+      name: "Ada",
+      items: [],
+    });
+
+    function TypeProbe() {
+      // Assignability is checked by `pnpm type-check`.
+      const full: AppState = useJods(app);
+      const count: number = useJods(app, (s) => s.count);
+      return (
+        <div>
+          {full.name}:{count}
+        </div>
+      );
+    }
+
+    render(<TypeProbe />);
+  });
+});
+

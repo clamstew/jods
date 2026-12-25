@@ -66,6 +66,6 @@ TodoApp.define("todo-app");
 - Edit form with Save: <form @submit=${e => { todo.text = e.target.elements.text.value; e.target.reset(); }}> with <input name="text" value=${todo.text}>. Not .value= here: each render would put the saved text back. In a <textarea>: .defaultValue=. As a component, with a key: <main><todo-edit key=${todo.id} .todo=${todo}></todo-edit></main> (before 5.0, key only works in its own html: ${html`<todo-edit key=...>`}). No copied draft.
 - Props: static props = { todo: null as any }, render({ todo }: typeof TodoRow.props), and <todo-row .todo=${todo}>.
 - Selected item: keep its id, s.selectedId = row.id, and find it with computed(). Not s.selected = row: after a reload or an undo, that is a copy.
-- Other entries, with their types in `dist`: jods/h, jods/list, jods/persist, jods/persist/adapters, jods/persist/session, jods/persist/indexeddb, jods/sync, jods/stream, jods/batch, jods/i18n, jods/react, jods/preact, jods/zod.
+- Other entries, with their types in `dist`: jods/batch, jods/h, jods/html/hydrate, jods/i18n, jods/list, jods/persist, jods/persist/adapters, jods/persist/indexeddb, jods/persist/session, jods/preact, jods/react, jods/stream, jods/sync, jods/zod.
 - Without a bundler: https://jods.run/tutorials/quickstart#no-build-html-note. Guides: https://jods.run
 - A question, or something does not work: https://jods.run/faq.md

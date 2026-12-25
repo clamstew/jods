@@ -1,22 +1,13 @@
+import { useCallback, useRef, useSyncExternalStore } from "react";
 import { Store, StoreState } from "../../core/store";
 import { isComputed } from "../../core/computed-value";
-import { getBasicHooks } from "../../utils/reactUtils";
 
-/**
- * Creates a proxy that automatically resolves computed properties
- * when accessed, without calling them directly.
- */
-function createComputedProxy<T extends object>(
-  target: T,
-  store: T & Store<T>
-): T {
+/** Proxy that auto-invokes computed properties when accessed. */
+function proxied<T extends object>(target: T, store: T & Store<T>): T {
   return new Proxy(target, {
     get(obj, prop) {
       const value = Reflect.get(obj, prop);
-      // If the property is a computed value, automatically invoke it with store as 'this' context
       if (isComputed(value)) {
-        // Call the computed property with the store as the this context
-        // Cast needed because ComputedValue<T> extends T for DX, but is still callable
         return (value as unknown as (this: typeof store) => unknown).call(store);
       }
       return value;
@@ -24,56 +15,96 @@ function createComputedProxy<T extends object>(
   });
 }
 
+type StoreOf<T extends StoreState> = T & Store<T>;
+
 /**
- * React hook to use JODS stores in components
- * Compatible with React 16.8+ and Preact
+ * React hook for a Jods store. Uses `useSyncExternalStore` for tear-free
+ * concurrent rendering and SSR (`getServerSnapshot`).
  *
- * @param store - The JODS store to subscribe to
- * @returns The current state of the store with computed properties automatically resolved when accessed
+ * Optional `selector` / `isEqual` (default `Object.is`) skip re-renders when
+ * the selected slice is unchanged. Cached references stay stable when
+ * `isEqual` reports no change, so selectors that return new objects are safe.
  *
  * @example
  * ```jsx
- * import { useJods } from 'jods/react';
- * import { userStore } from './stores/user';
- *
- * function UserProfile() {
- *   const user = useJods(userStore);
- *
- *   return (
- *     <div>
- *       <h1>{user.fullName}</h1>
- *       <button onClick={() => userStore.isActive = !userStore.isActive}>
- *         Toggle Active Status
- *       </button>
- *     </div>
- *   );
- * }
+ * const name = useJods(userStore, (s) => s.name);
  * ```
  */
-export function useJods<T extends StoreState>(
-  store: T & Store<T>
-): T {
-  // Get necessary React hooks
-  const { useState, useEffect, useMemo } = getBasicHooks();
+export function useJods<T extends StoreState>(store: StoreOf<T>): T;
+export function useJods<T extends StoreState, S>(
+  store: StoreOf<T>,
+  selector: (state: T) => S,
+  isEqual?: (a: S, b: S) => boolean
+): S;
+export function useJods<T extends StoreState, S>(
+  store: StoreOf<T>,
+  selector?: (state: T) => S,
+  isEqual: (a: S, b: S) => boolean = Object.is
+): T | S {
+  type Box = {
+    store: StoreOf<T>;
+    select: typeof selector;
+    eq: typeof isEqual;
+    value: S | undefined;
+    ready: boolean;
+    gen: number;
+    seenGen: number;
+    seenSelect: typeof selector;
+    seenEq: typeof isEqual;
+  };
 
-  // Use React's useState to manage the component state
-  const [state, setState] = useState<T>(() => store.getState());
+  const box = useRef<Box>(null as unknown as Box);
+  if (!box.current || box.current.store !== store) {
+    box.current = {
+      store,
+      select: selector,
+      eq: isEqual,
+      value: undefined,
+      ready: false,
+      gen: 0,
+      seenGen: -1,
+      seenSelect: selector,
+      seenEq: isEqual,
+    };
+  }
+  const b = box.current;
+  b.select = selector;
+  b.eq = isEqual;
 
-  // Setup subscription to store changes
-  useEffect(() => {
-    // Create subscription to store changes
-    const unsubscribe = store.subscribe(() => {
-      setState(store.getState());
-    });
+  const getSnapshot = (): S => {
+    if (
+      b.ready &&
+      b.seenGen === b.gen &&
+      b.seenSelect === b.select &&
+      b.seenEq === b.eq
+    ) {
+      return b.value as S;
+    }
+    const next = (
+      b.select ? b.select(proxied(store.getState(), store)) : proxied(store.getState(), store)
+    ) as S;
+    if (b.ready && b.eq(b.value as S, next)) {
+      b.seenGen = b.gen;
+      b.seenSelect = b.select;
+      b.seenEq = b.eq;
+      return b.value as S;
+    }
+    b.value = next;
+    b.ready = true;
+    b.seenGen = b.gen;
+    b.seenSelect = b.select;
+    b.seenEq = b.eq;
+    return next;
+  };
 
-    // Clean up subscription when component unmounts
-    return unsubscribe;
-  }, [store]); // Only re-run effect if store reference changes
+  const subscribe = useCallback(
+    (onChange: () => void) =>
+      store.subscribe(() => {
+        b.gen++;
+        onChange();
+      }),
+    [store]
+  );
 
-  // Create and memoize the computed proxy to prevent unnecessary re-renders
-  const proxiedState = useMemo(() => {
-    return createComputedProxy(state, store);
-  }, [state, store]);
-
-  return proxiedState;
+  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 }

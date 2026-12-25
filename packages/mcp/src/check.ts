@@ -1,3 +1,5 @@
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { join, relative, resolve } from "node:path";
 import ts from "typescript";
 import { JODS_VERSION, SUBPATHS } from "./constants.js";
 import { EXPORTS } from "./exports.js";
@@ -21,6 +23,25 @@ export type Finding = {
   message: string;
   suggestion: string;
 };
+
+export type FileCheckResult = {
+  path: string;
+  findings: Finding[];
+  ok: boolean;
+  note?: string;
+};
+
+export type CheckJodsUsageResult = {
+  findings: Finding[];
+  ok: boolean;
+  note: string;
+  files?: FileCheckResult[];
+};
+
+const CODE_EXT = /\.(?:[cm]?[jt]sx?)$/;
+const SKIP_DIRS = new Set(["node_modules", "dist", ".git", "coverage", ".next", "build"]);
+const MAX_FILES = 200;
+const MAX_FILE_BYTES = 512_000;
 
 /** The entry to suggest for a name that several entries export. */
 const HOME: Record<string, string> = { persist: "jods/persist/local" };
@@ -225,9 +246,7 @@ function wrongImports({ imports, reexports }: Snippet): Finding[] {
   const findings = new Map<string, Finding>();
   for (const { name: id, source } of [...imports, ...reexports]) {
     if (!/^jods(?:\/|$)/.test(source) || source === "jods/package.json") continue;
-    // Newer than 4.9.1, and the same names as jods/html.
-    const known = source === "jods/html/hydrate" ? "jods/html" : source;
-    const entry = Object.hasOwn(EXPORTS, known) ? EXPORTS[known] : undefined;
+    const entry = Object.hasOwn(EXPORTS, source) ? EXPORTS[source] : undefined;
     if (source === "jods/remix" || source === "jods/react-router") {
       findings.set(source, {
         severity: "error",
@@ -303,13 +322,14 @@ function wrongReads(snippet: Snippet): Set<string> {
   return wrong;
 }
 
-export function checkJodsUsage(
-  input: { snippet: string }
-): { findings: Finding[]; ok: boolean; note: string } {
-  const snippet = readSnippet(input.snippet ?? "");
+function checkSnippet(inputCode: string): CheckJodsUsageResult {
+  const snippet = readSnippet(inputCode);
   const { code, nodes, imports, reexports, declared, used, isJods } = snippet;
   const sources = [...imports, ...reexports].map(({ source }) => source);
-  if (sources.some((source) => !source.startsWith(".")) && !/["'`](?:[^"'`\s]*\/)?jods(?:[@/][^"'`]*)?["'`]/.test(code)) {
+  if (
+    sources.some((source) => !source.startsWith(".")) &&
+    !/["'`](?:[^"'`\s]*\/)?jods(?:[@/][^"'`]*)?["'`]/.test(code)
+  ) {
     return { findings: [], ok: true, note: "Not checked: this file does not import jods." };
   }
   const findings = wrongImports(snippet);
@@ -756,5 +776,136 @@ export function checkJodsUsage(
     findings,
     ok: findings.every((item) => item.severity !== "error"),
     note: "Finds known mistakes only. No finding is no proof that the code works: run it.",
+  };
+}
+
+function shouldSkipDir(name: string): boolean {
+  return SKIP_DIRS.has(name) || name.startsWith(".");
+}
+
+/** Collect code files under `root`, skipping node_modules / dist / .git. */
+function walkCodeFiles(root: string, out: string[] = []): string[] {
+  if (out.length >= MAX_FILES) return out;
+  let entries;
+  try {
+    entries = readdirSync(root, { withFileTypes: true });
+  } catch {
+    return out;
+  }
+  for (const entry of entries) {
+    if (out.length >= MAX_FILES) break;
+    if (entry.isDirectory()) {
+      if (shouldSkipDir(entry.name)) continue;
+      walkCodeFiles(join(root, entry.name), out);
+      continue;
+    }
+    if (!entry.isFile() || !CODE_EXT.test(entry.name)) continue;
+    out.push(join(root, entry.name));
+  }
+  return out;
+}
+
+function resolveCheckTargets(input: {
+  paths?: string[];
+  projectDir?: string;
+}): { root: string; files: string[] } {
+  const root = resolve(input.projectDir ?? process.cwd());
+  if (input.paths?.length) {
+    const files = input.paths.flatMap((path) => {
+      const abs = resolve(root, path);
+      if (!existsSync(abs)) return [];
+      const stat = statSync(abs);
+      if (stat.isDirectory()) return walkCodeFiles(abs);
+      if (stat.isFile() && CODE_EXT.test(abs)) return [abs];
+      return [];
+    });
+    return { root, files: [...new Set(files)].slice(0, MAX_FILES) };
+  }
+  return { root, files: walkCodeFiles(root).slice(0, MAX_FILES) };
+}
+
+/**
+ * Find common jods mistakes in a code snippet, or across files in a project.
+ * Snippet mode stays backwards-compatible. With `paths` and/or `projectDir`,
+ * returns per-file findings as well as a flat `findings` list.
+ */
+export function checkJodsUsage(input: {
+  snippet?: string;
+  paths?: string[];
+  projectDir?: string;
+}): CheckJodsUsageResult {
+  const hasSnippet = typeof input.snippet === "string";
+  const hasScan = Boolean(input.paths?.length || input.projectDir);
+
+  if (!hasSnippet && !hasScan) {
+    throw new Error('check_jods_usage needs a "snippet", or "paths" / "projectDir" to scan.');
+  }
+
+  if (hasSnippet && !hasScan) {
+    return checkSnippet(input.snippet ?? "");
+  }
+
+  const { root, files } = resolveCheckTargets(input);
+  const fileResults: FileCheckResult[] = [];
+
+  for (const abs of files) {
+    let text: string;
+    try {
+      const size = statSync(abs).size;
+      if (size > MAX_FILE_BYTES) {
+        fileResults.push({
+          path: relative(root, abs) || abs,
+          findings: [],
+          ok: true,
+          note: `Skipped: file larger than ${MAX_FILE_BYTES} bytes.`,
+        });
+        continue;
+      }
+      text = readFileSync(abs, "utf8");
+    } catch {
+      fileResults.push({
+        path: relative(root, abs) || abs,
+        findings: [],
+        ok: true,
+        note: "Skipped: could not read file.",
+      });
+      continue;
+    }
+
+    // Optional snippet is checked as an extra virtual file when scanning.
+    const result = checkSnippet(text);
+    fileResults.push({
+      path: relative(root, abs) || abs,
+      findings: result.findings,
+      ok: result.ok,
+      note: result.note,
+    });
+  }
+
+  if (hasSnippet) {
+    const snippetResult = checkSnippet(input.snippet ?? "");
+    fileResults.unshift({
+      path: "<snippet>",
+      findings: snippetResult.findings,
+      ok: snippetResult.ok,
+      note: snippetResult.note,
+    });
+  }
+
+  const findings = fileResults.flatMap((file) =>
+    file.findings.map((finding) => ({
+      ...finding,
+      message: `${file.path}: ${finding.message}`,
+    }))
+  );
+
+  return {
+    findings,
+    ok: fileResults.every((file) => file.ok),
+    note:
+      files.length >= MAX_FILES
+        ? `Checked ${fileResults.length} file(s) (capped at ${MAX_FILES}). Finds known mistakes only.`
+        : `Checked ${fileResults.length} file(s). Finds known mistakes only. No finding is no proof that the code works: run it.`,
+    files: fileResults,
   };
 }

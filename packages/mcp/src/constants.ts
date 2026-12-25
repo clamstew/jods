@@ -1,29 +1,11 @@
+import { SUBPATHS, SUBPATH_JS, type GeneratedSubpath } from "./subpaths.generated.js";
+
 export const JODS_VERSION = "5.0.0";
 export const MCP_NAME = "jods-mcp";
 export const MCP_VERSION = "0.1.0";
 
-export const SUBPATHS = [
-  "jods",
-  "jods/element",
-  "jods/h",
-  "jods/html",
-  "jods/list",
-  "jods/history",
-  "jods/persist",
-  "jods/persist/adapters",
-  "jods/persist/local",
-  "jods/persist/session",
-  "jods/persist/indexeddb",
-  "jods/sync",
-  "jods/stream",
-  "jods/batch",
-  "jods/i18n",
-  "jods/react",
-  "jods/preact",
-  "jods/zod",
-] as const;
-
-export type JodsSubpath = (typeof SUBPATHS)[number];
+export { SUBPATHS, SUBPATH_JS };
+export type JodsSubpath = GeneratedSubpath;
 
 /** Up to jods 4.8. Later versions have the types next to the JavaScript. */
 export const OLD_SUBPATH_DTS: Record<JodsSubpath, string> = {
@@ -31,6 +13,7 @@ export const OLD_SUBPATH_DTS: Record<JodsSubpath, string> = {
   "jods/element": "dist/element/index.d.ts",
   "jods/h": "dist/h/index.d.ts",
   "jods/html": "dist/html/index.d.ts",
+  "jods/html/hydrate": "dist/html-hydrate.d.ts",
   "jods/list": "dist/list/index.d.ts",
   "jods/history": "dist/history/index.d.ts",
   "jods/persist": "dist/persist/index.d.ts",
@@ -45,27 +28,6 @@ export const OLD_SUBPATH_DTS: Record<JodsSubpath, string> = {
   "jods/react": "dist/react-integration.d.ts",
   "jods/preact": "dist/preact-integration.d.ts",
   "jods/zod": "dist/zod.d.ts",
-};
-
-export const SUBPATH_JS: Record<JodsSubpath, string> = {
-  jods: "dist/index.js",
-  "jods/element": "dist/element.js",
-  "jods/h": "dist/h.js",
-  "jods/html": "dist/html.js",
-  "jods/list": "dist/list.js",
-  "jods/history": "dist/history.js",
-  "jods/persist": "dist/persist.js",
-  "jods/persist/adapters": "dist/persist-adapters.js",
-  "jods/persist/local": "dist/persist-local.js",
-  "jods/persist/session": "dist/persist-session.js",
-  "jods/persist/indexeddb": "dist/persist-indexeddb.js",
-  "jods/sync": "dist/sync.js",
-  "jods/stream": "dist/stream.js",
-  "jods/batch": "dist/batch.js",
-  "jods/i18n": "dist/i18n.js",
-  "jods/react": "dist/react.js",
-  "jods/preact": "dist/preact.js",
-  "jods/zod": "dist/zod.js",
 };
 
 /** The first thing an agent reads about this server, in every session. Keep it short. */

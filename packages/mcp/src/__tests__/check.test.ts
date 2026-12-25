@@ -256,12 +256,18 @@ s.open.title = text;`;
       'import { store, computed, json, diff, onUpdate, type Store } from "jods";',
       'import { JodsElement, define } from "jods/element";',
       'import { html, render } from "jods/html";',
+      'import { html } from "jods/html/hydrate";',
       'import { useJods, persist } from "jods/react";',
       'import { persist } from "jods/persist/session";',
       'import { html } from "lit";',
     ]) {
       expect(wrong(fine), fine).toEqual([]);
     }
+  });
+
+  it("includes jods/html/hydrate in generated SUBPATHS", () => {
+    expect(SUBPATHS).toContain("jods/html/hydrate");
+    expect(EXPORTS["jods/html/hydrate"]).toEqual(expect.arrayContaining(["html", "render"]));
   });
 
   it("knows what the entries of the released jods export", () => {
@@ -660,5 +666,46 @@ A.define("a-a"); B.define("b-b");`;
 
   it("says that no finding is no proof", () => {
     expect(checkJodsUsage({ snippet: "" })).toMatchObject({ ok: true, note: expect.stringContaining("no proof") });
+  });
+
+  it("scans multiple files under paths / projectDir", async () => {
+    const { mkdtempSync, writeFileSync, mkdirSync, rmSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const { tmpdir } = await import("node:os");
+    const root = mkdtempSync(join(tmpdir(), "jods-check-"));
+    try {
+      mkdirSync(join(root, "src"));
+      mkdirSync(join(root, "node_modules", "ignore-me"), { recursive: true });
+      writeFileSync(
+        join(root, "src", "ok.ts"),
+        'import { store } from "jods";\nconst s = store({ a: 1 });\ns.a = 2;\n'
+      );
+      writeFileSync(
+        join(root, "src", "bad.tsx"),
+        'import { store } from "jods";\nconst s = store({ a: 1 });\ns.setState({ a: 2 });\n'
+      );
+      writeFileSync(
+        join(root, "node_modules", "ignore-me", "evil.js"),
+        'import { signal } from "jods";\nsignal(1);\n'
+      );
+      writeFileSync(join(root, "readme.md"), "not code");
+
+      const scanned = checkJodsUsage({ projectDir: root });
+      expect(scanned.files?.map((file) => file.path).sort()).toEqual(["src/bad.tsx", "src/ok.ts"]);
+      expect(scanned.files?.find((file) => file.path === "src/ok.ts")?.ok).toBe(true);
+      expect(scanned.files?.find((file) => file.path === "src/bad.tsx")?.findings).toMatchObject([
+        { rule: "set-state" },
+      ]);
+      expect(scanned.ok).toBe(false);
+
+      const byPath = checkJodsUsage({
+        projectDir: root,
+        paths: ["src/ok.ts", "src/bad.tsx"],
+      });
+      expect(byPath.files).toHaveLength(2);
+      expect(byPath.findings.some((item) => item.message.includes("src/bad.tsx"))).toBe(true);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });
