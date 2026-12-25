@@ -3,14 +3,14 @@
 import { pathToFileURL } from "node:url";
 const d = pathToFileURL(process.argv[2] + "/dist/"); const { store, json, computed } = await import(d + "index.js"); const { batch } = await import(d + "batch.js");
 const end = Date.now() + 1000 * (+process.argv[3] || 40); let seed = +process.argv[4] || 1, n = 0, bad = {}, first = {};
-const plain = (s, inner, other) => ({ n: s.n, rows: s.rows.map(row), sel: s.sel ? row(s.sel) : null, map: Object.fromEntries(Object.entries(s.map).map(([k, v]) => [k, row(v)])), inner: { m: inner.m, list: inner.list.map(row) }, sum: s.rows.reduce((a, r) => a + r.v, 0) + s.n, far: other.q.v, pick: s.rows[0] ? row(s.rows[0]) : null, got: s.n * 2 + other.k });
+const plain = (s, inner, other) => ({ n: s.n, rows: s.rows.map(row), sel: s.sel ? row(s.sel) : null, map: Object.fromEntries(Object.entries(s.map).map(([k, v]) => [k, row(v)])), inner: { m: inner.m, list: inner.list.map(row), mine: inner.m + inner.list.length, size: inner.list.length }, sum: s.rows.reduce((a, r) => a + r.v, 0) + s.n, far: other.q.v, pick: s.rows[0] ? row(s.rows[0]) : null, got: s.n * 2 + other.k, own: s.n + s.rows.length });
 const row = (r) => ({ v: r.v, sub: { t: r.sub.t } });
 const T = JSON.stringify, note = (k, what) => { bad[k] = (bad[k] || 0) + 1; first[k] ||= what; };
 while (Date.now() < end) {
   const start = seed++; let x = (start * 2654435761) >>> 0; const rnd = (m) => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x % m; };
   const R = () => ({ v: rnd(5), sub: { t: rnd(5) } });
-  const other = store({ q: { v: 0 }, k: 0 }), inner = store({ m: 0, list: [R()] });
-  const s = store({ n: 0, rows: [R(), R(), R()], sel: null, map: { a: R() }, inner, sum: computed(() => s.rows.reduce((a, r) => a + r.v, 0) + s.n), far: computed(() => other.q.v), pick: computed(() => s.rows[0] ?? null), get got() { return s.n * 2 + other.k; } });
+  const other = store({ q: { v: 0 }, k: 0 }), inner = store({ m: 0, list: [R()], get mine() { return this.m + this.list.length; }, size: computed(function () { return this.list.length; }) });
+  const s = store({ n: 0, rows: [R(), R(), R()], sel: null, map: { a: R() }, inner, sum: computed(() => s.rows.reduce((a, r) => a + r.v, 0) + s.n), far: computed(() => other.q.v), pick: computed(() => s.rows[0] ?? null), get got() { return s.n * 2 + other.k; }, get own() { return this.n + this.rows.length; } });
   let seen, seen2; const all = computed(() => T(json(s))); const kind = rnd(4);
   if (kind & 1) s.subscribe(() => { const c = json(s); seen = T(c); });
   if (kind & 2) other.subscribe(() => { seen2 = all(); }); // json(s) itself would not wake it: a subscriber that takes another store as a whole follows only its own

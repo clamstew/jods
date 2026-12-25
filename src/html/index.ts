@@ -83,20 +83,20 @@ export function html(strings: TemplateStringsArray, ...values: HtmlValue[]): Htm
 
 const parse = (strings: TemplateStringsArray, svg: boolean): Template => {
   const t = document.createElement("template"), parts: Part[] = [], src = strings.reduce((a, b, i) => a + M + (i - 1) + "_" + b);
-  const foreign = [svg]; // foreign: in which <svg>, <math> or <foreignObject> are we?
+  const inside = [svg ? "svg" : ""]; // inside: which <svg>, <math> or <foreignObject> are we in?
   let key: any, tags = 0, raw = 0;
   const code = src.replace(
     new RegExp(`<!--[^]*?-->|<[!?][^>]*>|<(/?[a-z][^\\s/>]*)((?:"[^"]*"|'[^']*'|[^"'>])*)>|${M}(\\d+)_`, "gi"),
     (all: string, tag: string, attrs: string, hole: string, at: number): any => {
       if (at < raw || !(tag || hole)) return all.replace(MARK, "");
       if (hole) return parts.push({ i: +hole, t: 0, el: hole }), `<!--${M}${hole}-->`;
-      const close = tag[0] === "/";
-      if (/^\/?(svg|math|foreignobject)$/i.test(tag) && !attrs.endsWith("/"))
-        if (close) foreign.shift();
-        else foreign.unshift(tag.length < 9);
+      const name = tag.toLowerCase(), close = name[0] === "/";
+      if (/^\/?(svg|math|foreignobject)$/.test(name) && !attrs.endsWith("/"))
+        if (!close) inside.unshift(name);
+        else if (name === "/" + inside[0]) inside.shift();
       if (close) return all;
       // Only text can stand in these. In an <svg>, a title and a style are elements like any other.
-      if ((foreign[0] ? /^textarea$/i : /^(textarea|title|style|script)$/i).test(tag)) raw = src.toLowerCase().indexOf("</" + tag.toLowerCase(), at);
+      if (name === "textarea" || (/^(title|style|script)$/.test(name) && !/^[sm]/.test(inside[0]))) raw = src.toLowerCase().indexOf("</" + name, at);
       const n = tags++;
       if (!attrs.includes(M)) return all;
       attrs = attrs.replace(/([^\s=]+)(?:\s*=\s*("[^"]*"|'[^']*'|[^\s"'>]*))?/g, (a: string, name: string, value = ""): any => {

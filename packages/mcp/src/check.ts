@@ -194,7 +194,7 @@ const TAKES_STORE = ["onUpdate", "json", "persist", "history", "sync", "batch"];
  * The names that are surely a store of jods: made with its store(), or given to one of its
  * functions. Other libraries have subscribe() and setState() too, so any other name is not enough.
  */
-function storesOf({ nodes, declared, isJods }: Snippet): Set<string> {
+function storesOf({ nodes, declared, imports, isJods }: Snippet): Set<string> {
   const stores = new Set<string>();
   for (const [name, made] of declared) {
     const isStore = made.every(
@@ -206,10 +206,14 @@ function storesOf({ nodes, declared, isJods }: Snippet): Set<string> {
     if (!ts.isCallExpression(node) || !ts.isIdentifier(node.expression)) continue;
     const [one, two] = node.arguments;
     const called = node.expression.text;
-    // sync(socket, store), and persist(storage, store) of jods/persist. In persist(store, "key") it comes first.
-    const first = isJods(called, "sync") || (isJods(called, "persist") && two && !ts.isStringLiteralLike(two)) ? two : one;
-    if (!first || !ts.isIdentifier(first) || declared.has(first.text)) continue;
-    if (TAKES_STORE.some((name) => isJods(called, name))) stores.add(first.text);
+    // sync(socket, store), and persist(storage, store) of jods/persist. In persist(store, key) of the others it comes first.
+    const from = imports.find((item) => item.local === called)?.source;
+    const isSecond =
+      isJods(called, "sync") ||
+      (isJods(called, "persist") && (from ? from === "jods/persist" : !!two && !ts.isStringLiteralLike(two)));
+    const made = isSecond ? two : one;
+    if (!made || !ts.isIdentifier(made) || declared.has(made.text)) continue;
+    if (TAKES_STORE.some((name) => isJods(called, name))) stores.add(made.text);
   }
   return stores;
 }

@@ -1,5 +1,5 @@
 import type { Store, StoreState } from "../core/store";
-import { G, bare as raw, copiesOf, followed, isPlain, storeOf, type Watcher } from "../core/store/engine";
+import { G, bare as raw, copiesOf, followed, isPlain, raw as part, storeOf, type Watcher } from "../core/store/engine";
 
 /** The last copy of an object. */
 type Entry = {
@@ -87,7 +87,7 @@ function copy(v: any, seen: Map<any, any>, root: any, own?: boolean | 0 | 1): an
       by = 1;
       x = x.call(root);
     }
-    out[k] = x = copy(G.cur ? x : raw(x), seen, root, by); // nobody notes it: no need to go through the proxies
+    out[k] = x = copy(G.cur ? x : part(x), seen, root, by); // nobody notes it: no need to go through the proxies. A store inside stays one: its getters need it as `this`
     if (notes) G.cur = null;
     if (inside) {
       if (by || typeof is === "function" || live) inside = false;

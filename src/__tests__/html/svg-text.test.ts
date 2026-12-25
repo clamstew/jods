@@ -36,7 +36,7 @@ it("after the svg, and in a foreignObject, they are text again", async () => {
 
 it("after an svg inside another one, in a math element, and after an empty svg", async () => {
   const s = store({ name: "one" });
-  const see = draw(() => html`<svg><svg><path/></svg><foreignObject/><title>${s.name}</title></svg><math><title>${s.name}</title></math><svg/><style>a > b { }</style><i>${s.name}</i>`);
+  const see = draw(() => html`<svg><svg><path/></svg><foreignObject/><title>${s.name}</title></svg><math><title>${s.name}</title></math><svg></math><title>${s.name}</title></svg><svg/><style>a > b { }</style><i>${s.name}</i>`);
   await 0;
-  expect([see("title"), see("style"), see("i")]).toEqual([["one", "one"], ["a > b { }"], ["one"]]);
+  expect([see("title"), see("style"), see("i")]).toEqual([["one", "one", "one"], ["a > b { }"], ["one"]]);
 });

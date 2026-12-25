@@ -161,11 +161,12 @@ export class History<T extends StoreState> {
           if (this.isTimeTraveling) return;
           if (isOpen(store)) return later(store);
           this.commitLive();
-          this.open = false;
+          // Before `open` ends: what a reader of canUndo writes belongs to this step
           if (this.half) {
             this.half = false;
             this.bump();
           }
+          this.open = false;
           this.dropEmpty();
           if (this.throttleMs <= 0) return;
           const next = snapshot(currentState, this.lastProcessedState);

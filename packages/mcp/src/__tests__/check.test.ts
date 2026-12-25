@@ -61,6 +61,7 @@ describe("check_jods_usage", () => {
       'import { sync } from "jods/sync";\nimport { socket, app } from "./s";\nsync(socket, app);',
       'import { persist } from "jods/persist";\nimport { app } from "./s";\npersist(localStorage, app, { key: "k" });',
       'import { persist } from "jods/persist/local";\nimport { app } from "./s";\npersist(app, "k");',
+      'import { persist } from "jods/persist/local";\nimport { app, KEY } from "./s";\npersist(app, KEY);',
     ])
       expect(rules(wrong + "\napp.subscribe((state) => log(state.a));"), wrong).toContain("subscriber-arguments");
   });

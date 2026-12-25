@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { computed, json, onUpdate, store } from "../../../index";
+import { computed, diff, json, onUpdate, store } from "../../../index";
 import { batch } from "../../../batch";
 import { history } from "../../../history";
 import { persist } from "../../../persist/local";
@@ -105,4 +105,43 @@ it("so do persist, a patch from sync, and assign()", async () => {
   assign(u, { last: "Ray", loud: "BO", full: "x" });
   expect([u.full, u.edits]).toEqual(["Bo Ray", 0]);
   expect(error).not.toHaveBeenCalled();
+});
+
+it("in a store inside a store, `this` is the inner one", () => {
+  const inside = () => store({
+    name: "inner",
+    items: [{ p: 2 }],
+    get total() {
+      return this.items.reduce((sum, { p }) => sum + p, 0);
+    },
+    get label() {
+      return `I am ${this.name}`;
+    },
+    size: computed(function (this: any): number {
+      return this.items.length;
+    }),
+  });
+  const cart = inside(), app = store({ name: "outer", part: { cart }, all: [inside()] }), seen: any[] = [];
+  const is = { name: "inner", items: [{ p: 2 }], total: 2, label: "I am inner", size: 1 };
+  onUpdate(app, () => void seen.push(json(app)));
+  expect([json(app), json(app.part), json({ cart })]).toEqual([{ name: "outer", part: { cart: is }, all: [is] }, { cart: is }, { cart: is }]);
+  cart.items.push({ p: 3 });
+  const now = { ...is, items: [{ p: 2 }, { p: 3 }], total: 5, size: 2 };
+  expect([json(app).part.cart, json(app.part).cart, seen.at(-1).part.cart]).toEqual([now, now, now]);
+  expect(diff(app, store({ name: "outer", part: { cart: inside() }, all: [inside()] }))).toMatchObject({ part: { cart: { total: { __old: 5, __new: 2 } } } });
+});
+
+it("store() leaves the functions of the object alone", () => {
+  const get = Object.freeze(function (this: any) {
+    return this.a;
+  });
+  const make = (set: (this: any, to: number) => void) => store(Object.defineProperty({ a: 1 } as any, "b", { get, set, enumerable: true }));
+  const one = make(function (to) {
+    this.a = to;
+  }), ten = make(function (to) {
+    this.a = to * 10;
+  });
+  one.b = 2;
+  ten.b = 2;
+  expect([one.b, ten.b]).toEqual([2, 20]);
 });

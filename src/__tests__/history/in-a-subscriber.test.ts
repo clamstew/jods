@@ -72,3 +72,21 @@ it("a batch() that writes only a store inside is a step of its own", () => {
     expect([s.a, s.inner.p]).toEqual([0, 2]);
   }
 });
+
+it("what a subscriber writes from canUndo belongs to the step, also after a batch() in which it was read", () => {
+  for (const inBatch of [false, true]) {
+    const s = store({ a: 0, can: false }), h = history(s);
+    onUpdate(s, () => {
+      void s.a;
+      if (inBatch) s.can = h.canUndo;
+      else batch(s, () => void (s.can = h.canUndo));
+    });
+    batch(s, () => {
+      s.a = 1;
+      if (inBatch) void h.canUndo;
+    });
+    expect([s.can, h.getEntries().length]).toEqual([true, 2]);
+    h.undo();
+    expect([s.a, s.can]).toEqual([0, false]);
+  }
+});

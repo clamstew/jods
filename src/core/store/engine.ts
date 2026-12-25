@@ -628,7 +628,7 @@ export function createStore(initial: any): any {
   // A `get` is a computed value that keeps no result. So JSON, undo and what loads data leave it alone.
   for (const k in all) {
     const { get, set, enumerable } = all[k];
-    if (get) all[k] = { value: Object.assign(get, { [COMPUTED_SYMBOL]: true, set }), enumerable, configurable: true, writable: true };
+    if (get) all[k] = { value: Object.assign(function (this: any) { return get.call(this); }, { [COMPUTED_SYMBOL]: true, set }), enumerable, configurable: true, writable: true };
   }
   s.x = new Node(Object.defineProperties({}, all), s);
   return s.x.x;
