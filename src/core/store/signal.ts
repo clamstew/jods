@@ -114,7 +114,8 @@ export function beginStoreQueues(sc: object): void { // sc: subscriptionContext
 
 /** Drop per-store pending queues after the outer batch flush. */
 export function endStoreQueues(sc: object): void { // sc: subscriptionContext
-  delete (sc as any).bq; // bq: batchQueues
+  // Not deleted: that makes each later use of this object slower in V8.
+  (sc as any).bq = 0; // bq: batchQueues
   const a = signalDeferral.a;
   const i = a.lastIndexOf(sc);
   if (i >= 0) a.splice(i, 1);
