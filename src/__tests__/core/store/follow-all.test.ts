@@ -3,7 +3,7 @@
  * other stores, or everything (#498).
  */
 import { describe, expect, it } from "vitest";
-import { json, store } from "../../../index";
+import { computed, json, store } from "../../../index";
 import { sync } from "../../../sync";
 
 const start = () => ({
@@ -78,6 +78,32 @@ describe("a run that reads nothing", () => {
     ["everything, a key and another store, then nothing", ["all a x", ""], "a b deep x"],
   ])("%s", (_, runs, expected) => {
     expect(follows(runs)).toBe(expected);
+  });
+
+  it("a computed, then nothing: (state, prev) still gets every change", () => {
+    const { mine } = start();
+    const total = computed(() => mine.a + 1);
+    const calls: string[] = [];
+    let first = true;
+    // In 4.7.1 only a change of `total` called it from the second run on
+    mine.subscribe((_state: unknown, _prev: unknown) => {
+      calls.push("state");
+      if (first) total();
+    });
+    // Without arguments it follows what it reads
+    mine.subscribe(() => {
+      calls.push("none");
+      if (first) total();
+    });
+    first = false;
+    for (let i = 0; i < 2; i++) {
+      calls.length = 0;
+      mine.a++;
+      expect(calls.sort()).toEqual(["none", "state"]);
+      calls.length = 0;
+      mine.b++;
+      expect(calls).toEqual(["state"]);
+    }
   });
 
   it("a subscriber added inside another one: each keeps its own", () => {

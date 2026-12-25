@@ -1,5 +1,30 @@
 # jods
 
+## 4.8.0
+
+### Minor Changes
+
+- [#489](https://github.com/clamstew/jods/pull/489) [`380829d`](https://github.com/clamstew/jods/commit/380829dd03488b53e7bcfc0c51998a2b6f5dea9a) Thanks [@clamstew](https://github.com/clamstew)! - When a save fails, for example because the storage is full, jods says so.
+  
+  - `jods/persist/local` has `onError`: `persist(todos, "todos", { onError: () => (page.warning = "Not saved") })`. It runs at each save that fails, and when `migrate` throws.
+  - Without `onError`, `jods/persist/local` and the full `jods/persist` write the error to the console, once. Before, they said nothing. The full `jods/persist` does the same when loading fails.
+
+### Patch Changes
+
+- [#485](https://github.com/clamstew/jods/pull/485) [`d8d59ef`](https://github.com/clamstew/jods/commit/d8d59efefb6ad9de930893168f3c870c46085994) Thanks [@clamstew](https://github.com/clamstew)! - The package has a page for coding agents, `AGENTS.d.ts`: the main entries with examples and what happens at runtime. The type files point to it and say more in their comments. No code in an app changes.
+
+- [#499](https://github.com/clamstew/jods/pull/499) [`2aa4d46`](https://github.com/clamstew/jods/commit/2aa4d460ae29089a8835518b7a3f954394055741) Thanks [@clamstew](https://github.com/clamstew)! - A subscriber that reads the whole store with `json()` or `getState()`, and also a key or another store, keeps following the whole store when a later run reads nothing. The same goes for a `(state, previous)` subscriber that calls a computed. Before, both missed changes from then on. One place where this showed: `sync()` with `throttleMs: 0` stopped sending when its socket delivers inside `send()`.
+
+- [#495](https://github.com/clamstew/jods/pull/495) [`e7d7e0e`](https://github.com/clamstew/jods/commit/e7d7e0e47a9928eb1cd5a7dc28c9e3178f27505a) Thanks [@clamstew](https://github.com/clamstew)! - `jods/sync`: a list that becomes an object, or an object that becomes a list, now arrives as it is. Before, `{ x: 1 }` in the place of a list arrived as `[]`, and `[7, 1]` in the place of `{}` as `{ 0: 7, 1: 1 }`. The side that makes the change needs this version; the other side can be older.
+  
+  `diff()` now gives `{ __old, __new }` for such a value, as for every other new value. Before, it listed the keys of both.
+
+- [#491](https://github.com/clamstew/jods/pull/491) [`6832528`](https://github.com/clamstew/jods/commit/68325283d50a92ed31731d4ee3e919f0eeeb2fbb) Thanks [@clamstew](https://github.com/clamstew)! - `sync(new BroadcastChannel("board"), board)` now sends changes too. Before, it only received them, and said nothing. `syncWithBroadcastChannel(board, "board")` works as before, and also closes the channel when you stop.
+
+- [#494](https://github.com/clamstew/jods/pull/494) [`7019a2a`](https://github.com/clamstew/jods/commit/7019a2a614012acdf470802f84c353869c9aacf5) Thanks [@clamstew](https://github.com/clamstew)! - After an undo, a `Date` in the store is still a `Date`, and a `Map` or `Set` keeps what is in it. Before, `undo()` and `redo()` turned a date into text and a `Map` or `Set` into `{}`. The states in `entries` hold dates as text, as before.
+
+- [#490](https://github.com/clamstew/jods/pull/490) [`323c45c`](https://github.com/clamstew/jods/commit/323c45cade2cc476f3506f89d1c68142b98f5859) Thanks [@clamstew](https://github.com/clamstew)! - Undo with `jods/persist/local`: a change from another tab is now one step in `jods/history`. Before, each top-level key was a step of its own, so one `undo()` could bring back an old `nextId` and keep the item that used it.
+
 ## 4.7.1
 
 ### Patch Changes
