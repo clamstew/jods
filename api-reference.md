@@ -401,6 +401,7 @@ From 4.6 on, `jods`, `jods/element` and `jods/persist/local` tell you in the con
 | --- | --- |
 | `store([1, 2])`, `store(() => ({ ... }))`, `store("x")` | Give it an object with keys: `store({ items: [...] })` |
 | `total.value` on a `computed()` | `total()`, or `store.total` |
+| `view.rows` on `const view = computed(() => ({ rows }))`, which is undefined (from 4.9.1 on) | `view().rows`, or `store.view.rows` |
 | `onUpdate(s.items, ...)` | Pass the store itself |
 | `persist("todos", s)` from `jods/persist/local`, which throws | `persist(s, "todos")` |
 | `persist(localStorage, [a, b])`, when both stores have a key with different values (from 4.9 on) | Another name for the key in one store, or one `persist()` for each store, with its own `key` |
