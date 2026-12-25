@@ -2018,7 +2018,7 @@ Commencez par `jods/persist/local`. Prenez le `jods/persist` complet pour ce que
 - **Les valeurs `computed()` ne sont pas enregistrées.** Elles sont recalculées.
 - **Une clé supprimée ou `undefined` n'est pas enregistrée :** après un rechargement, elle a de nouveau sa valeur de départ. Utilisez `null` pour « rien ».
 - **Les changements sont enregistrés ensemble,** après 100 ms sans changement. `debounceMs` fixe une autre durée.
-- **Quand la page est fermée ou masquée,** un changement en attente est enregistré tout de suite. Ce n'est certain qu'avec `localStorage` et `sessionStorage`. Les autres peuvent ne pas finir à temps.
+- **Quand la page est fermée ou masquée,** un changement en attente est enregistré tout de suite. Ce n'est certain qu'avec `localStorage` et `sessionStorage`. `jods/persist/indexeddb` copie aussi un changement en attente dans `sessionStorage` lors de `pagehide`, pour que la page suivante du même onglet puisse le récupérer si IndexedDB n'a pas fini. Fermer l'onglet dépend encore de ce qu'IndexedDB finisse à temps.
 - **Après le bouton Retour,** le navigateur peut réafficher une page telle que vous l'avez laissée, avec ses anciennes valeurs. À partir de la 4.9.1, cette page prend alors chaque clé de premier niveau qu'une autre page a enregistrée entre-temps, et ne touche pas aux autres. Si l'on revient en arrière dans les 100 ms environ après un changement, la page peut regarder trop tôt : elle garde l'ancienne valeur, et son prochain changement l'enregistre. Avec `jods/persist/session`, il se passe la même chose quand la page a un changement qui n'a pas été enregistré avant qu'on la quitte. `jods/persist/local` suit les autres pages en permanence.
 - **Les clés `__proto__`, `constructor` et `prototype`** sont ignorées au chargement.
 - **N'enregistrez pas de mots de passe ni de tokens.** Tout script de la page peut les lire.
@@ -5478,7 +5478,7 @@ Tout le reste :
 | `jods/h` | +265 o | Une façon plus petite de créer des éléments | `h` |
 | `jods/list` | +396 o | Des listes qui gardent leurs lignes | `reconcileList` |
 | `jods/persist/session` | +627 o | Enregistrer dans `sessionStorage` | `persist` |
-| `jods/persist/indexeddb` | +1,07 ko | Enregistrer dans IndexedDB | `persist` |
+| `jods/persist/indexeddb` | +1,15 ko | Enregistrer dans IndexedDB | `persist` |
 | `jods/persist/adapters` | +295 o | IndexedDB pour `jods/persist` ; il y en a d'autres | `createIndexedDBStorage` |
 | `jods/batch` | +892 o | Plusieurs écritures, une mise à jour | `batch` |
 | `jods/stream` | +2,33 ko | Les événements d'un serveur vers un store | `stream` |
@@ -5529,7 +5529,7 @@ La CI échoue quand une entrée dépasse sa limite dans [`.size-limit.json`](htt
 | `jods/list` | 554 o | 600 o |
 | `jods/persist/local` | 1,22 ko | 1,22 ko |
 | `jods/persist/session` | 820 o | 820 o |
-| `jods/persist/indexeddb` | 1,26 ko | 1,26 ko |
+| `jods/persist/indexeddb` | 1,34 ko | 1,37 ko |
 | `jods/persist` | 5,00 ko | 5 ko |
 | `jods/persist/adapters` | 1,52 ko | 3 ko |
 | `jods/history` | 3,99 ko | 4 ko |

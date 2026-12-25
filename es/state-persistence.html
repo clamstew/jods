@@ -22,7 +22,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/es/assets/css/styles.13fd6496.css">
-<script src="/es/assets/js/runtime~main.12ffdeac.js" defer="defer"></script>
+<script src="/es/assets/js/runtime~main.3e55985d.js" defer="defer"></script>
 <script src="/es/assets/js/main.675da751.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -39,7 +39,7 @@
 <li><strong>Los valores <code>computed()</code> no se guardan.</strong> Se vuelven a calcular.</li>
 <li><strong>Una clave borrada o <code>undefined</code> no se guarda,</strong> así que tras recargar vuelve a tener su valor inicial. Usa <code>null</code> para &quot;nada&quot;.</li>
 <li><strong>Los cambios se guardan juntos,</strong> tras 100 ms sin cambios. Con <code>debounceMs</code> eliges otro tiempo.</li>
-<li><strong>Cuando la página se cierra o se oculta,</strong> un cambio pendiente se guarda enseguida. Eso solo es seguro con <code>localStorage</code> y <code>sessionStorage</code>. Los demás pueden no terminar a tiempo.</li>
+<li><strong>Cuando la página se cierra o se oculta,</strong> un cambio pendiente se guarda enseguida. Eso solo es seguro con <code>localStorage</code> y <code>sessionStorage</code>. <code>jods/persist/indexeddb</code> también copia un cambio en espera a <code>sessionStorage</code> en <code>pagehide</code>, para que la página siguiente de la misma pestaña pueda recuperarlo si IndexedDB no terminó. Cerrar la pestaña sigue dependiendo de que IndexedDB termine a tiempo.</li>
 <li><strong>Tras el botón Atrás,</strong> el navegador puede mostrar una página tal como la dejaste, con sus valores antiguos. Desde la 4.9.1, esa página toma entonces cada clave de primer nivel que otra página guardó mientras tanto, y no toca las demás. Si alguien vuelve atrás en unos 100 ms tras un cambio, la página puede mirar demasiado pronto: se queda con el valor antiguo, y su siguiente cambio lo guarda. En <code>jods/persist/session</code> pasa lo mismo cuando la página tiene un cambio que no se guardó antes de salir de ella. <code>jods/persist/local</code> sigue a las otras páginas todo el tiempo.</li>
 <li><strong>Las claves <code>__proto__</code>, <code>constructor</code> y <code>prototype</code></strong> se saltan al cargar.</li>
 <li><strong>No guardes contraseñas ni tokens.</strong> Cualquier script de la página puede leerlos.</li>

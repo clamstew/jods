@@ -22,7 +22,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/fr/assets/css/styles.0fb121b0.css">
-<script src="/fr/assets/js/runtime~main.2e63841f.js" defer="defer"></script>
+<script src="/fr/assets/js/runtime~main.ee5425b8.js" defer="defer"></script>
 <script src="/fr/assets/js/main.857dbb43.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -39,7 +39,7 @@
 <li><strong>Les valeurs <code>computed()</code> ne sont pas enregistrées.</strong> Elles sont recalculées.</li>
 <li><strong>Une clé supprimée ou <code>undefined</code> n&#x27;est pas enregistrée :</strong> après un rechargement, elle a de nouveau sa valeur de départ. Utilisez <code>null</code> pour « rien ».</li>
 <li><strong>Les changements sont enregistrés ensemble,</strong> après 100 ms sans changement. <code>debounceMs</code> fixe une autre durée.</li>
-<li><strong>Quand la page est fermée ou masquée,</strong> un changement en attente est enregistré tout de suite. Ce n&#x27;est certain qu&#x27;avec <code>localStorage</code> et <code>sessionStorage</code>. Les autres peuvent ne pas finir à temps.</li>
+<li><strong>Quand la page est fermée ou masquée,</strong> un changement en attente est enregistré tout de suite. Ce n&#x27;est certain qu&#x27;avec <code>localStorage</code> et <code>sessionStorage</code>. <code>jods/persist/indexeddb</code> copie aussi un changement en attente dans <code>sessionStorage</code> lors de <code>pagehide</code>, pour que la page suivante du même onglet puisse le récupérer si IndexedDB n&#x27;a pas fini. Fermer l&#x27;onglet dépend encore de ce qu&#x27;IndexedDB finisse à temps.</li>
 <li><strong>Après le bouton Retour,</strong> le navigateur peut réafficher une page telle que vous l&#x27;avez laissée, avec ses anciennes valeurs. À partir de la 4.9.1, cette page prend alors chaque clé de premier niveau qu&#x27;une autre page a enregistrée entre-temps, et ne touche pas aux autres. Si l&#x27;on revient en arrière dans les 100 ms environ après un changement, la page peut regarder trop tôt : elle garde l&#x27;ancienne valeur, et son prochain changement l&#x27;enregistre. Avec <code>jods/persist/session</code>, il se passe la même chose quand la page a un changement qui n&#x27;a pas été enregistré avant qu&#x27;on la quitte. <code>jods/persist/local</code> suit les autres pages en permanence.</li>
 <li><strong>Les clés <code>__proto__</code>, <code>constructor</code> et <code>prototype</code></strong> sont ignorées au chargement.</li>
 <li><strong>N&#x27;enregistrez pas de mots de passe ni de tokens.</strong> Tout script de la page peut les lire.</li>

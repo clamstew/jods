@@ -22,7 +22,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/assets/css/styles.53839c66.css">
-<script src="/assets/js/runtime~main.4b6e9542.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.9b7d28b6.js" defer="defer"></script>
 <script src="/assets/js/main.787f48d3.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -39,7 +39,7 @@
 <li><strong><code>computed()</code> values are not saved.</strong> They are worked out again.</li>
 <li><strong>A key that is deleted or <code>undefined</code> is not saved,</strong> so after a reload it has its start value again. Use <code>null</code> for &quot;nothing&quot;.</li>
 <li><strong>Changes are saved together,</strong> after 100 ms without a change. <code>debounceMs</code> sets another time.</li>
-<li><strong>When the page is closed or hidden,</strong> a waiting change is saved at once. That is certain only for <code>localStorage</code> and <code>sessionStorage</code>. Others may not finish in time.</li>
+<li><strong>When the page is closed or hidden,</strong> a waiting change is saved at once. That is certain only for <code>localStorage</code> and <code>sessionStorage</code>. <code>jods/persist/indexeddb</code> also copies a waiting change to <code>sessionStorage</code> on <code>pagehide</code>, so the next page of the same tab can recover it if IndexedDB did not finish. Closing the tab still depends on IndexedDB finishing in time.</li>
 <li><strong>After the Back button,</strong> the browser can show a page again just as you left it, with its old values. From 4.9.1 on, that page then takes each top-level key that another page saved since, and leaves the others alone. If someone goes back within about 100 ms after a change, the page can look too early: it keeps the old value, and its next change saves that. In <code>jods/persist/session</code> the same happens when the page has a change that was not saved before it went away. <code>jods/persist/local</code> follows other pages all the time.</li>
 <li><strong>The keys <code>__proto__</code>, <code>constructor</code> and <code>prototype</code></strong> are skipped when loading.</li>
 <li><strong>Do not save passwords or tokens.</strong> Every script on the page can read them.</li>
