@@ -31,6 +31,16 @@
     "limit": "5.2 kB"
   },
   {
+    "name": "{ store } + history",
+    "path": "dist/*.js",
+    "import": {
+      "dist/index.js": "{ store }",
+      "dist/history.js": "*"
+    },
+    "gzip": true,
+    "limit": "6.85 kB"
+  },
+  {
     "name": "persist entry",
     "path": "dist/persist.js",
     "import": "*",
