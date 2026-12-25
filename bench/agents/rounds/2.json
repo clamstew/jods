@@ -13,7 +13,13 @@
     "prices",
     "sketch"
   ],
-  "tasksNote": "The four names in alphabetical order, filled in before the first run. The order below has only their numbers",
+  "tasksNote": "The four names in alphabetical order. The order below has only their numbers",
+  "tasksCommit": "c2257fdacf50bf29d81c23bbcb66d751017acae6",
+  "weakPoints": [
+    "pocket slightly favours the new page, says the fairness review. So the saving is shown for each task, and for the others without it",
+    "How hard the tasks are is a guess"
+  ],
+  "tooEasyOrTooHard": "Too easy: every builder of both versions passes all tests. Too hard: fewer than half of the tests pass on average, or more than a quarter of the builders do not finish. Such a task is named in the result and stays in all numbers. No task is changed, left out or replaced after the first run",
   "packed": {
     "commit": "949308b8ff1e4d056d876915d8c82c5a67b15ddc",
     "sha256": "8b0c4c41bb930442ec2e95e377830c6726c6bed7012477521786d7e6ebb05c08",

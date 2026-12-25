@@ -283,6 +283,8 @@ Round 1 showed what builders still look up, and [#486](https://github.com/clamst
 - **20 runs for each version and task, 160 builders.** The first plan had 10. The number was doubled before the first run, because with 10 the answer stays open too often, see below. What we say for which result did not change
 - **No restarts, and no stop because of the results.** Nobody looks at tokens or tests before the last builder has ended, and `summary.mjs` does not show them before. A round may only end early for a technical reason: the machine goes away, the network, the login or a limit fails. Then the complete pairs count: before and after of the same task, in the same line of the order. We say how many pairs there are and why it ended. With fewer than 10 pairs of a task there is no verdict
 - Whoever makes the changes may not read the tasks and tests. Whoever writes those may not read the page
+- **Two weak points, known before the first run.** The tasks went through a review of whether they are fair. It says that `pocket` slightly favours the new page. So the saving is shown for each task, and for the other three without it. And how hard the tasks are is a guess
+- **A task that is too easy or too hard is named and stays in all numbers.** Too easy: every builder of both versions passes all tests. Then its tests say nothing, but its tokens do. Too hard: fewer than half of the tests pass on average, or more than a quarter of the builders do not finish. No task is changed, left out or replaced after the first run. The next round gets others
 - It runs on one machine that does nothing else, from the first builder to the last score
 
 **What we say.** The first row that is true counts:

@@ -127,8 +127,8 @@ for (const { id, version, result } of scored) {
  * An average like `average()`, of runs that are drawn again at random. A change starts from the app
  * of its first run and inherits its mistakes, so the two are drawn together.
  */
-function drawnAgain(version, value, typical = mean) {
-  const sums = tasks.map((task) => {
+function drawnAgain(version, value, typical = mean, some = tasks) {
+  const sums = some.map((task) => {
     const starts = runsOf(version, { task, kind: "task" });
     const drawn = starts.map(() => starts[Math.floor(Math.random() * starts.length)]);
     const parts = [typical(drawn.map(value))];
@@ -141,18 +141,18 @@ function drawnAgain(version, value, typical = mean) {
   return mean(sums.flat());
 }
 /** 90% of the results of `compare` when the runs are drawn again, 5,000 times. */
-function interval(a, b, value, compare, typical) {
-  const all = Array.from({ length: 5000 }, () => compare(drawnAgain(a, value, typical), drawnAgain(b, value, typical)))
+function interval(a, b, value, compare, typical, some) {
+  const all = Array.from({ length: 5000 }, () => compare(drawnAgain(a, value, typical, some), drawnAgain(b, value, typical, some)))
     .filter(Number.isFinite)
     .sort((x, y) => x - y);
   return [all[Math.floor(all.length * 0.05)], all[Math.ceil(all.length * 0.95) - 1]];
 }
 const aheadRange = (a, b) => interval(a, b, percent, (x, y) => x - y);
-const savesRange = (a, b, key = "outputTokens", typical) => interval(a, b, of(key), (x, y) => 1 - x / y, typical);
+const savesRange = (a, b, key = "outputTokens", typical, some) => interval(a, b, of(key), (x, y) => 1 - x / y, typical, some);
 /** By how many points a is better than b. */
 const ahead = (a, b, only) => average(a, percent, only) - average(b, percent, only);
 /** 0.25 means: a uses 25% fewer than b. */
-const saves = (a, b, key, typical) => 1 - average(a, of(key), cells, typical) / average(b, of(key), cells, typical);
+const saves = (a, b, key, typical, only = cells) => 1 - average(a, of(key), only, typical) / average(b, of(key), only, typical);
 
 function compare(a, b) {
   const [low, high] = aheadRange(a, b);
@@ -182,6 +182,23 @@ if (round) {
     const priced = round.versions.every((version) => cells.every((cell) => runsOf(version, cell).every(({ result }) => result.dollars != null)));
     if (priced) line("price", saves(after, before, "dollars"), savesRange(after, before, "dollars"));
     else console.log("- price: not known for every run");
+
+    console.log("\nTokens saved in each task, in %. What we say is about all of them together\n");
+    row(["Task", "all tokens", "middle run", "tests, points", "all other tasks without it"]);
+    row(["---", "---:", "---:", "---:", "---:"]);
+    const cell = (some, typical) => {
+      const range = savesRange(after, before, "tokens", typical, some).map((n) => show(100 * n)).join(" to ");
+      return `${show(100 * saves(after, before, "tokens", typical, cells.filter(({ task }) => some.includes(task))))} (${range})`;
+    };
+    for (const task of tasks)
+      row([task, cell([task]), cell([task], middle), show(ahead(after, before, cells.filter((one) => one.task === task)), 1), cell(tasks.filter((other) => other !== task))]);
+    // Named, but never left out. The limits are from before the first run, see README.md.
+    for (const one of cells) {
+      const runs = round.versions.flatMap((version) => runsOf(version, one));
+      const stopped = runs.filter(({ result }) => result.finished === false).length;
+      if (runs.every(({ result }) => result.passed === result.total)) console.log(`\n${one.task} was TOO EASY for its tests: every builder passed all. It still counts.`);
+      if (mean(runs.map(percent)) < 50 || stopped > runs.length / 4) console.log(`\n${one.task} was TOO HARD: ${show(mean(runs.map(percent)))}% of the tests passed, ${stopped} of ${runs.length} did not finish. It still counts.`);
+    }
     const cheaper = saved >= 0.1 && low > 0 && typically >= (round.medianAtLeast ?? -Infinity) && tests >= -1;
     const better = tests >= 3 && worst > 0 && saved > -0.1;
     if (hint) console.log("\nONLY A HINT, no verdict");
