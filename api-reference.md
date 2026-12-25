@@ -5,7 +5,7 @@
 | Import | What is in it |
 | --- | --- |
 | `jods` | [`store`](#store), [`computed`](#-computedfn), [`onUpdate`](#onupdate), [`json`](#-jsonstore), [`diff`](#diff) |
-| `jods/element`, `jods/html`, `jods/h`, `jods/list` | [Web Components](#jodselement) |
+| `jods/html`, `jods/h`, `jods/element`, `jods/list` | [Web Components](#jodselement) |
 | `jods/history`, `jods/batch` | [Undo](#history), and [several writes as one](#batch) |
 | `jods/persist`, `jods/persist/local`, `/session`, `/indexeddb` | [Saving](#persist) |
 | `jods/react`, `jods/preact` | [Hooks](#framework-integration) |
@@ -195,7 +195,7 @@ batch(user, () => {
 
 ### 🌍 `i18n(state)` (`jods/i18n`) {#i18n}
 
-Translations from a store. When `locale` changes, everything that called `t()` updates.
+Translations from a store. When `locale` changes, everything that called `t()` updates. You can add a locale to `messages` later (for example after `await import("./locales/es.json")`) and then set `locale`; see [Localization](/i18n) for the lazy JSON pattern.
 
 ```js
 import { store } from "jods";
@@ -353,28 +353,9 @@ Call `define()` after the class. If the tag exists already, it does nothing.
 - **Lists and objects in `static props`** are shared by all elements. Put a new one there, `this.items = [...this.items, item]`, or use a store: `state = store({ items: [] })`.
 - **In development,** jods warns in the console about common mistakes.
 
-### 🧷 `h` (`jods/h`) {#h}
-
-Makes one HTML element.
-
-```js
-import { h } from "jods/h";
-
-h("button", { type: "button", onclick: () => counter.count++ }, "+");
-h("p", null, "No props, only text");
-```
-
-| In the second argument | What it does |
-| --- | --- |
-| `onclick: fn` | Listens to an event. The name is in small letters |
-| `".value": "b"` | Sets a property, after the children are there |
-| `class: "card"` | Anything else is an attribute |
-
-Children that are `null`, `undefined`, `true` or `false` are left out. Never give text from other people to `.innerHTML` or to an `onclick` in quotes.
-
 ### 📄 `html` / `render` (`jods/html`)
 
-HTML in your JavaScript. Only what changed is updated on the page. Return it from `render()` in a `JodsElement`, or put it anywhere with `render(container, …)`.
+HTML in your JavaScript. Only what changed is updated on the page. Return it from `render()` in a `JodsElement`, or put it anywhere with `render(container, …)`. This is the usual choice for people writing components by hand.
 
 `@submit` stops the page from reloading, unless the form has an `action` or a `method`.
 
@@ -395,6 +376,25 @@ render(document.body, view());
 For `static hydrate = true`, import the same `html` and `render` from `jods/html/hydrate`. That entry can adopt matching server HTML. `jods/html` stays the default for apps that do not hydrate.
 
 In a handler written in the template, `event` needs no type in TypeScript (from 4.6 on): `@input=${(event) => (form.name = event.target.value)}`. What you read from the event is not checked, unless you give it a type: `(event: KeyboardEvent) => …`. A function for a property, such as `.format=${…}`, needs its own types.
+
+### 🧷 `h` (`jods/h`) {#h}
+
+Makes one HTML element. Prefer this when the bundle must stay small: with your store it totals 5.15 kB, vs 8.33 kB for `jods/html`. Coding agents should default to `jods/h`. Keep inputs and buttons in `build()`, or they lose focus on each render.
+
+```js
+import { h } from "jods/h";
+
+h("button", { type: "button", onclick: () => counter.count++ }, "+");
+h("p", null, "No props, only text");
+```
+
+| In the second argument | What it does |
+| --- | --- |
+| `onclick: fn` | Listens to an event. The name is in small letters |
+| `".value": "b"` | Sets a property, after the children are there |
+| `class: "card"` | Anything else is an attribute |
+
+Children that are `null`, `undefined`, `true` or `false` are left out. Never give text from other people to `.innerHTML` or to an `onclick` in quotes.
 
 ### `reconcileList` (`jods/list`)
 

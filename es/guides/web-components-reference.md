@@ -424,6 +424,7 @@ class Summary extends JodsElement {
     return html`${counter.count} / ${todos.left}`;
   }
 }
+Summary.define("x-summary");
 ```
 
 `render()` hace auto-seguimiento de cada store de jods que lee. Cada store rastrea dependencias

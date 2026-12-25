@@ -414,6 +414,8 @@ Construye en TypeScript una aplicación de chat como ChatGPT: varios chats, resp
 
 Harás un store para todos los datos, un sustituto de la IA y cinco componentes pequeños. Los componentes solo dicen cómo es la página. jods la mantiene al día.
 
+Este tutorial usa `jods/html` para que el marcado se lea con facilidad. Los agentes de código que escriban apps nuevas deberían usar `jods/h` por defecto (paquete más pequeño) y dejar los elementos interactivos en `build()`. Consulta [Cuándo usar cuál](https://jods.run/es/guides/web-components.md#when-to-use-which).
+
 ### 1. Preparación
 
 ```bash
@@ -916,7 +918,7 @@ Todavía no está en npm. Apunta el cliente a `packages/mcp/dist/index.js`.
 | Herramienta | Propósito |
 | --- | --- |
 | `get_jods_api` | Exportaciones TypeScript exactas desde `dist/*.d.ts` |
-| `get_jods_example` | Ejemplos cortos de jods 4 |
+| `get_jods_example` | Ejemplos cortos de jods |
 | `recommend_jods_pattern` | Elección de ayudante según el rol e impacto en el bundle |
 | `plan_jods_setup` | Preguntas de configuración, imports, presupuesto gzip, snippet de inicio |
 | `check_jods_usage` | Hallazgos estructurados en snippets |
@@ -943,7 +945,7 @@ Todas las funciones de jods, por import. ¿Es tu primera vez? Empieza por la [gu
 | Import | Qué contiene |
 | --- | --- |
 | `jods` | [`store`](#store), [`computed`](#-computedfn), [`onUpdate`](#onupdate), [`json`](#-jsonstore), [`diff`](#diff) |
-| `jods/element`, `jods/html`, `jods/h`, `jods/list` | [Web Components](#jodselement) |
+| `jods/html`, `jods/h`, `jods/element`, `jods/list` | [Web Components](#jodselement) |
 | `jods/history`, `jods/batch` | [Deshacer](#history), y [varias escrituras como una](#batch) |
 | `jods/persist`, `jods/persist/local`, `/session`, `/indexeddb` | [Guardar](#persist) |
 | `jods/react`, `jods/preact` | [Hooks](#framework-integration) |
@@ -1133,7 +1135,7 @@ batch(user, () => {
 
 #### 🌍 `i18n(state)` (`jods/i18n`) {#i18n}
 
-Traducciones desde un store. Cuando cambia `locale`, se actualiza todo lo que llamó a `t()`.
+Traducciones desde un store. Cuando cambia `locale`, se actualiza todo lo que llamó a `t()`. Puedes añadir un idioma a `messages` más tarde (por ejemplo tras `await import("./locales/es.json")`) y luego fijar `locale`; mira [Localización](/i18n) para el patrón JSON perezoso.
 
 ```js
 import { store } from "jods";
@@ -1291,28 +1293,9 @@ Llama a `define()` después de la clase. Si la etiqueta ya existe, no hace nada.
 - **Las listas y los objetos de `static props`** los comparten todos los elementos. Pon uno nuevo, `this.items = [...this.items, item]`, o usa un store: `state = store({ items: [] })`.
 - **En desarrollo,** jods avisa en la consola de los errores habituales.
 
-#### 🧷 `h` (`jods/h`) {#h}
-
-Crea un elemento HTML.
-
-```js
-import { h } from "jods/h";
-
-h("button", { type: "button", onclick: () => counter.count++ }, "+");
-h("p", null, "Sin props, solo texto");
-```
-
-| En el segundo argumento | Qué hace |
-| --- | --- |
-| `onclick: fn` | Escucha un evento. El nombre va en minúsculas |
-| `".value": "b"` | Pone una propiedad, cuando los hijos ya están |
-| `class: "card"` | Todo lo demás es un atributo |
-
-Los hijos que son `null`, `undefined`, `true` o `false` se dejan fuera. Nunca pongas texto de otras personas en `.innerHTML` ni en un `onclick` entre comillas.
-
 #### 📄 `html` / `render` (`jods/html`)
 
-HTML en tu JavaScript. En la página solo se actualiza lo que cambió. Devuélvelo desde `render()` en un `JodsElement`, o ponlo en cualquier sitio con `render(container, …)`.
+HTML en tu JavaScript. En la página solo se actualiza lo que cambió. Devuélvelo desde `render()` en un `JodsElement`, o ponlo en cualquier sitio con `render(container, …)`. Esta es la opción habitual para quien escribe componentes a mano.
 
 `@submit` evita que la página se recargue, salvo que el formulario tenga un `action` o un `method`.
 
@@ -1333,6 +1316,25 @@ render(document.body, view());
 Para `static hydrate = true`, importa el mismo `html` y `render` desde `jods/html/hydrate`. Esa entrada puede adoptar el HTML del servidor que coincide. `jods/html` sigue siendo el valor por defecto para las apps que no hidratan.
 
 En un handler escrito en la plantilla, `event` no necesita tipo en TypeScript (desde la 4.6): `@input=${(event) => (form.name = event.target.value)}`. Lo que lees del evento no se comprueba, a menos que le des un tipo: `(event: KeyboardEvent) => …`. Una función para una propiedad, como `.format=${…}`, necesita sus propios tipos.
+
+#### 🧷 `h` (`jods/h`) {#h}
+
+Crea un elemento HTML. Prefiere esto cuando el paquete deba seguir siendo pequeño: con tu store suma 5,15 kB, frente a 8,33 kB con `jods/html`. Los agentes de código deberían usar `jods/h` por defecto. Deja los inputs y botones en `build()`, o pierden el foco en cada render.
+
+```js
+import { h } from "jods/h";
+
+h("button", { type: "button", onclick: () => counter.count++ }, "+");
+h("p", null, "Sin props, solo texto");
+```
+
+| En el segundo argumento | Qué hace |
+| --- | --- |
+| `onclick: fn` | Escucha un evento. El nombre va en minúsculas |
+| `".value": "b"` | Pone una propiedad, cuando los hijos ya están |
+| `class: "card"` | Todo lo demás es un atributo |
+
+Los hijos que son `null`, `undefined`, `true` o `false` se dejan fuera. Nunca pongas texto de otras personas en `.innerHTML` ni en un `onclick` entre comillas.
 
 #### `reconcileList` (`jods/list`)
 
@@ -1578,7 +1580,9 @@ todos.items[0].done = true; // el título dice "0 pendientes"
 
 Para guardar la lista, usa [`persist`](/state-persistence), no `onUpdate`.
 
-### 🌍 Localización (`jods/i18n`)
+### 🌍 Localización (`jods/i18n`) {#localization-jodsi18n}
+
+Las cadenas en línea valen para una demo rápida. Con catálogos JSON reales, importa el idioma de reserva de forma estática y haz `import()` del resto bajo demanda para que el primer bundle no lleve todos los idiomas. Mira [Localización](/i18n).
 
 ```ts
 import { store } from "jods";
@@ -1598,7 +1602,7 @@ i18nStore.locale = "es";
 t("hello", { name: "Ada" }); // "¡Hola, Ada!"
 ```
 
-Mira [Localización](/i18n) para plurales, fechas y dinero.
+Mira [Localización](/i18n) para plurales, fechas, dinero y la carga perezosa de JSON de idiomas.
 
 ### 🧭 React Router y Remix
 
@@ -2089,7 +2093,7 @@ persist(settings, "app-settings", {
 | `onError` | `(error) => void`. Falló un guardado, por ejemplo porque el almacenamiento está lleno, o `migrate` lanzó un error. Ver [Cuando algo falla](#error-handling) |
 | `dbName`, `storeName` | Solo en `jods/persist/indexeddb`. Por defecto `"jods"` y `"persist"` |
 
-`persist()` devuelve una función que guarda un cambio pendiente y después se detiene. Llámala cuando desaparezca un elemento o una vista que creó su propio store. Si no, el store se queda en memoria, unos 2 a 3 kB si es pequeño. La versión completa, `jods/persist`, no lo retiene. Si el navegador bloquea el almacenamiento, `persist()` no hace nada y tu app funciona como siempre.
+`persist()` devuelve una función que guarda un cambio pendiente y después se detiene. Llámala cuando desaparezca un elemento o una vista que creó su propio store. Si no, el store se queda en memoria: unos 2 a 3 kB si es pequeño con `jods/persist/local`, unos 8 kB con `jods/persist/session` o `jods/persist/indexeddb`. La versión completa, `jods/persist`, no lo retiene. Si el navegador bloquea el almacenamiento, `persist()` no hace nada y tu app funciona como siempre.
 
 #### Revisa lo que se guardó {#validate-local}
 
@@ -3990,6 +3994,7 @@ class Summary extends JodsElement {
     return html`${counter.count} / ${todos.left}`;
   }
 }
+Summary.define("x-summary");
 ```
 
 `render()` hace auto-seguimiento de cada store de jods que lee. Cada store rastrea dependencias
@@ -4489,6 +4494,7 @@ class LiveClock extends JodsElement {
     return html`<time>${clock.now}</time>`;
   }
 }
+LiveClock.define("live-clock");
 ```
 
 Lo que no acepta una señal, límpialo cuando esta termine, como el temporizador de aquí. `ondisconnect()` también sirve.
@@ -4516,6 +4522,7 @@ class HelpDialog extends JodsElement {
     if (!state.open) dialog.close();
   }
 }
+HelpDialog.define("help-dialog");
 ```
 
 Un valor del store que lees en él vuelve a renderizar el elemento, como en `render()`. Se ejecuta a menudo, así que comprueba primero si hay algo que hacer.
@@ -4676,7 +4683,7 @@ Escribimos tres componentes de las dos maneras (un contador, una lista de tareas
 | | A mano | jods |
 | --- | ---: | ---: |
 | Líneas de código | 227 a 252 | **93 a 109** |
-| Tamaño (gzip), los tres | **1,8 kB** | 10,7 kB |
+| Tamaño (gzip), los tres | **1,8 kB** | 8,72 kB |
 | Cambiar una de 1000 filas | **0,7 ms** | de 3 a 6 ms |
 | Lo mismo, si cada fila es un elemento propio | - | **0,6 ms** |
 
@@ -5893,28 +5900,48 @@ Carga catálogos JSON y ponlos en un store. Los bundlers como Vite importan JSON
 }
 ```
 
+Importa el idioma de reserva de forma estática para que el primer render sea síncrono. Carga los demás con `import()` dinámico para que el bundle inicial no arrastre todos los idiomas:
+
 ```js
 import { store } from "jods";
 import { i18n } from "jods/i18n";
 import en from "./locales/en.json";
-import es from "./locales/es.json";
 
 export const i18nStore = store({
   locale: "en",
   fallback: "en",
-  messages: { en, es },
+  messages: { en },
 });
 
 export const t = i18n(i18nStore);
+
+const localeLoaders = {
+  es: () => import("./locales/es.json"),
+  fr: () => import("./locales/fr.json"),
+};
+
+let pendingLocale = null;
+
+/** Carga un idioma que no es el de reserva bajo demanda y luego cambia `locale`. */
+export async function setLocale(code) {
+  pendingLocale = code;
+  if (!i18nStore.messages[code]) {
+    const load = localeLoaders[code];
+    if (!load) throw new Error(`Unknown locale: ${code}`);
+    const mod = await load();
+    if (pendingLocale !== code) return; // petición antigua
+    i18nStore.messages[code] = mod.default;
+  }
+  if (pendingLocale !== code) return;
+  i18nStore.locale = code;
+}
 ```
 
-En TypeScript, escribe `store<I18nState>({ ... })` si añades idiomas después.
+En TypeScript, escribe `store<I18nState>({ ... })` para que añadir claves de idioma después tipifique bien.
 
-Para cambiar de idioma, escribe en el store:
+Si guardas `locale` (por ejemplo con `jods/persist/local`), llama a `setLocale(i18nStore.locale)` una vez al arrancar para que un idioma guardado que no sea el de reserva se cargue antes (o justo después) del primer pintado. Hasta que llegue ese trozo, `fallback` sigue mostrando inglés.
 
-```js
-i18nStore.locale = "es";
-```
+Para una demo pequeña puedes poner unas pocas cadenas en línea en lugar de archivos JSON; ver [Ejemplos](/examples#localization-jodsi18n). Prefiere el patrón con `import()` perezoso de arriba cuando tengas catálogos reales en disco.
 
 ### API
 
@@ -5959,14 +5986,14 @@ Llama a `t` mientras renderizas, para que el componente se entere cuando cambia 
 ```js
 import { JodsElement } from "jods/element";
 import { html } from "jods/html";
-import { i18nStore, t } from "./i18n-store";
+import { i18nStore, setLocale, t } from "./i18n-store";
 
 class XGreeting extends JodsElement {
   render() {
     return html`
       <p>${t("hello", { name: "Ada" })}</p>
       <p>${t.currency(19.99, "USD")}</p>
-      <button @click=${() => i18nStore.locale = "es"}>ES</button>
+      <button @click=${() => setLocale("es")}>ES</button>
     `;
   }
 }

@@ -10,6 +10,8 @@ Construye en TypeScript una aplicación de chat como ChatGPT: varios chats, resp
 
 Harás un store para todos los datos, un sustituto de la IA y cinco componentes pequeños. Los componentes solo dicen cómo es la página. jods la mantiene al día.
 
+Este tutorial usa `jods/html` para que el marcado se lea con facilidad. Los agentes de código que escriban apps nuevas deberían usar `jods/h` por defecto (paquete más pequeño) y dejar los elementos interactivos en `build()`. Consulta [Cuándo usar cuál](https://jods.run/es/guides/web-components.md#when-to-use-which).
+
 ## 1. Preparación
 
 ```bash
@@ -512,7 +514,7 @@ Todavía no está en npm. Apunta el cliente a `packages/mcp/dist/index.js`.
 | Herramienta | Propósito |
 | --- | --- |
 | `get_jods_api` | Exportaciones TypeScript exactas desde `dist/*.d.ts` |
-| `get_jods_example` | Ejemplos cortos de jods 4 |
+| `get_jods_example` | Ejemplos cortos de jods |
 | `recommend_jods_pattern` | Elección de ayudante según el rol e impacto en el bundle |
 | `plan_jods_setup` | Preguntas de configuración, imports, presupuesto gzip, snippet de inicio |
 | `check_jods_usage` | Hallazgos estructurados en snippets |

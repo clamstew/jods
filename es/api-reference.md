@@ -5,7 +5,7 @@
 | Import | Qué contiene |
 | --- | --- |
 | `jods` | [`store`](#store), [`computed`](#-computedfn), [`onUpdate`](#onupdate), [`json`](#-jsonstore), [`diff`](#diff) |
-| `jods/element`, `jods/html`, `jods/h`, `jods/list` | [Web Components](#jodselement) |
+| `jods/html`, `jods/h`, `jods/element`, `jods/list` | [Web Components](#jodselement) |
 | `jods/history`, `jods/batch` | [Deshacer](#history), y [varias escrituras como una](#batch) |
 | `jods/persist`, `jods/persist/local`, `/session`, `/indexeddb` | [Guardar](#persist) |
 | `jods/react`, `jods/preact` | [Hooks](#framework-integration) |
@@ -195,7 +195,7 @@ batch(user, () => {
 
 ### 🌍 `i18n(state)` (`jods/i18n`) {#i18n}
 
-Traducciones desde un store. Cuando cambia `locale`, se actualiza todo lo que llamó a `t()`.
+Traducciones desde un store. Cuando cambia `locale`, se actualiza todo lo que llamó a `t()`. Puedes añadir un idioma a `messages` más tarde (por ejemplo tras `await import("./locales/es.json")`) y luego fijar `locale`; mira [Localización](/i18n) para el patrón JSON perezoso.
 
 ```js
 import { store } from "jods";
@@ -353,28 +353,9 @@ Llama a `define()` después de la clase. Si la etiqueta ya existe, no hace nada.
 - **Las listas y los objetos de `static props`** los comparten todos los elementos. Pon uno nuevo, `this.items = [...this.items, item]`, o usa un store: `state = store({ items: [] })`.
 - **En desarrollo,** jods avisa en la consola de los errores habituales.
 
-### 🧷 `h` (`jods/h`) {#h}
-
-Crea un elemento HTML.
-
-```js
-import { h } from "jods/h";
-
-h("button", { type: "button", onclick: () => counter.count++ }, "+");
-h("p", null, "Sin props, solo texto");
-```
-
-| En el segundo argumento | Qué hace |
-| --- | --- |
-| `onclick: fn` | Escucha un evento. El nombre va en minúsculas |
-| `".value": "b"` | Pone una propiedad, cuando los hijos ya están |
-| `class: "card"` | Todo lo demás es un atributo |
-
-Los hijos que son `null`, `undefined`, `true` o `false` se dejan fuera. Nunca pongas texto de otras personas en `.innerHTML` ni en un `onclick` entre comillas.
-
 ### 📄 `html` / `render` (`jods/html`)
 
-HTML en tu JavaScript. En la página solo se actualiza lo que cambió. Devuélvelo desde `render()` en un `JodsElement`, o ponlo en cualquier sitio con `render(container, …)`.
+HTML en tu JavaScript. En la página solo se actualiza lo que cambió. Devuélvelo desde `render()` en un `JodsElement`, o ponlo en cualquier sitio con `render(container, …)`. Esta es la opción habitual para quien escribe componentes a mano.
 
 `@submit` evita que la página se recargue, salvo que el formulario tenga un `action` o un `method`.
 
@@ -395,6 +376,25 @@ render(document.body, view());
 Para `static hydrate = true`, importa el mismo `html` y `render` desde `jods/html/hydrate`. Esa entrada puede adoptar el HTML del servidor que coincide. `jods/html` sigue siendo el valor por defecto para las apps que no hidratan.
 
 En un handler escrito en la plantilla, `event` no necesita tipo en TypeScript (desde la 4.6): `@input=${(event) => (form.name = event.target.value)}`. Lo que lees del evento no se comprueba, a menos que le des un tipo: `(event: KeyboardEvent) => …`. Una función para una propiedad, como `.format=${…}`, necesita sus propios tipos.
+
+### 🧷 `h` (`jods/h`) {#h}
+
+Crea un elemento HTML. Prefiere esto cuando el paquete deba seguir siendo pequeño: con tu store suma 5,15 kB, frente a 8,33 kB con `jods/html`. Los agentes de código deberían usar `jods/h` por defecto. Deja los inputs y botones en `build()`, o pierden el foco en cada render.
+
+```js
+import { h } from "jods/h";
+
+h("button", { type: "button", onclick: () => counter.count++ }, "+");
+h("p", null, "Sin props, solo texto");
+```
+
+| En el segundo argumento | Qué hace |
+| --- | --- |
+| `onclick: fn` | Escucha un evento. El nombre va en minúsculas |
+| `".value": "b"` | Pone una propiedad, cuando los hijos ya están |
+| `class: "card"` | Todo lo demás es un atributo |
+
+Los hijos que son `null`, `undefined`, `true` o `false` se dejan fuera. Nunca pongas texto de otras personas en `.innerHTML` ni en un `onclick` entre comillas.
 
 ### `reconcileList` (`jods/list`)
 

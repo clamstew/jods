@@ -5,7 +5,7 @@
 | Import | Ce qu'il contient |
 | --- | --- |
 | `jods` | [`store`](#store), [`computed`](#-computedfn), [`onUpdate`](#onupdate), [`json`](#-jsonstore), [`diff`](#diff) |
-| `jods/element`, `jods/html`, `jods/h`, `jods/list` | [Web Components](#jodselement) |
+| `jods/html`, `jods/h`, `jods/element`, `jods/list` | [Web Components](#jodselement) |
 | `jods/history`, `jods/batch` | [Annuler](#history), et [plusieurs écritures en une](#batch) |
 | `jods/persist`, `jods/persist/local`, `/session`, `/indexeddb` | [Enregistrer](#persist) |
 | `jods/react`, `jods/preact` | [Hooks](#framework-integration) |
@@ -195,7 +195,7 @@ batch(user, () => {
 
 ### 🌍 `i18n(state)` (`jods/i18n`) {#i18n}
 
-Des traductions à partir d'un store. Quand `locale` change, tout ce qui a appelé `t()` se met à jour.
+Des traductions à partir d'un store. Quand `locale` change, tout ce qui a appelé `t()` se met à jour. Vous pouvez ajouter une langue à `messages` plus tard (par exemple après `await import("./locales/es.json")`) puis fixer `locale` ; voir [Localisation](/i18n) pour le motif JSON paresseux.
 
 ```js
 import { store } from "jods";
@@ -353,28 +353,9 @@ Appelez `define()` après la classe. Si la balise existe déjà, il ne fait rien
 - **Les listes et les objets de `static props`** sont partagés par tous les éléments. Mettez-en un nouveau, `this.items = [...this.items, item]`, ou utilisez un store : `state = store({ items: [] })`.
 - **En développement,** jods signale les erreurs courantes dans la console.
 
-### 🧷 `h` (`jods/h`) {#h}
-
-Crée un élément HTML.
-
-```js
-import { h } from "jods/h";
-
-h("button", { type: "button", onclick: () => counter.count++ }, "+");
-h("p", null, "Sans props, seulement du texte");
-```
-
-| Dans le deuxième argument | Ce que cela fait |
-| --- | --- |
-| `onclick: fn` | Écoute un événement. Le nom est en minuscules |
-| `".value": "b"` | Définit une propriété, une fois les enfants en place |
-| `class: "card"` | Tout le reste est un attribut |
-
-Les enfants `null`, `undefined`, `true` ou `false` sont ignorés. Ne donnez jamais le texte d'autres personnes à `.innerHTML` ni à un `onclick` entre guillemets.
-
 ### 📄 `html` / `render` (`jods/html`)
 
-Du HTML dans votre JavaScript. Seul ce qui a changé est mis à jour dans la page. Retournez-le depuis `render()` dans un `JodsElement`, ou placez-le où vous voulez avec `render(container, …)`.
+Du HTML dans votre JavaScript. Seul ce qui a changé est mis à jour dans la page. Retournez-le depuis `render()` dans un `JodsElement`, ou placez-le où vous voulez avec `render(container, …)`. C'est le choix habituel pour qui écrit des composants à la main.
 
 `@submit` empêche la page de se recharger, sauf si le formulaire a un `action` ou une `method`.
 
@@ -395,6 +376,25 @@ render(document.body, view());
 Pour `static hydrate = true`, importez le même `html` et `render` depuis `jods/html/hydrate`. Cette entrée peut adopter le HTML serveur correspondant. `jods/html` reste le défaut pour les apps qui n'hydratent pas.
 
 Dans un handler écrit dans le template, `event` n'a pas besoin de type en TypeScript (à partir de la 4.6) : `@input=${(event) => (form.name = event.target.value)}`. Ce que vous lisez dans l'événement n'est pas vérifié, sauf si vous lui donnez un type : `(event: KeyboardEvent) => …`. Une fonction pour une propriété, comme `.format=${…}`, a besoin de ses propres types.
+
+### 🧷 `h` (`jods/h`) {#h}
+
+Crée un élément HTML. Préférez ceci quand le bundle doit rester petit : avec votre store, cela fait 5,15 ko, contre 8,33 ko pour `jods/html`. Les agents de code devraient choisir `jods/h` par défaut. Gardez les champs et boutons dans `build()`, sinon ils perdent le focus à chaque rendu.
+
+```js
+import { h } from "jods/h";
+
+h("button", { type: "button", onclick: () => counter.count++ }, "+");
+h("p", null, "Sans props, seulement du texte");
+```
+
+| Dans le deuxième argument | Ce que cela fait |
+| --- | --- |
+| `onclick: fn` | Écoute un événement. Le nom est en minuscules |
+| `".value": "b"` | Définit une propriété, une fois les enfants en place |
+| `class: "card"` | Tout le reste est un attribut |
+
+Les enfants `null`, `undefined`, `true` ou `false` sont ignorés. Ne donnez jamais le texte d'autres personnes à `.innerHTML` ni à un `onclick` entre guillemets.
 
 ### `reconcileList` (`jods/list`)
 

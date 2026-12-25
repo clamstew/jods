@@ -270,6 +270,7 @@ class LiveClock extends JodsElement {
     return html`<time>${clock.now}</time>`;
   }
 }
+LiveClock.define("live-clock");
 ```
 
 Ce qui n'accepte pas de signal, nettoyez-le quand celui-ci prend fin, comme le minuteur ici. `ondisconnect()` marche aussi.
@@ -297,6 +298,7 @@ class HelpDialog extends JodsElement {
     if (!state.open) dialog.close();
   }
 }
+HelpDialog.define("help-dialog");
 ```
 
 Une valeur du store lue dans cette méthode relance le rendu de l'élément, comme dans `render()`. Elle s'exécute souvent : vérifiez d'abord s'il y a quelque chose à faire.
@@ -457,7 +459,7 @@ Nous avons écrit trois composants des deux façons (un compteur, une liste de t
 | | À la main | jods |
 | --- | ---: | ---: |
 | Lignes de code | 227 à 252 | **93 à 109** |
-| Taille (gzip), les trois | **1,8 ko** | 10,7 ko |
+| Taille (gzip), les trois | **1,8 ko** | 8,72 ko |
 | Changer une ligne sur 1 000 | **0,7 ms** | 3 à 6 ms |
 | Pareil, si chaque ligne est un élément à part | - | **0,6 ms** |
 

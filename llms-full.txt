@@ -414,6 +414,8 @@ Build a chat app like ChatGPT in TypeScript: several chats, answers that stream 
 
 You will make one store for all the data, a stand-in for the AI, and five small components. The components only say what the page looks like. jods keeps it up to date.
 
+This tutorial uses `jods/html` so the markup stays easy to read. Coding agents writing new apps should default to `jods/h` (smaller bundle), and keep interactive elements in `build()`. See [When to use which](https://jods.run/guides/web-components.md#when-to-use-which).
+
 ### 1. Set up
 
 ```bash
@@ -916,7 +918,7 @@ It is not on npm yet. Point the client at `packages/mcp/dist/index.js`.
 | Tool | Purpose |
 | --- | --- |
 | `get_jods_api` | Exact TypeScript exports from `dist/*.d.ts` |
-| `get_jods_example` | Short jods 4 examples |
+| `get_jods_example` | Short jods examples |
 | `recommend_jods_pattern` | Role-based helper choice and bundle impact |
 | `plan_jods_setup` | Setup questions, imports, gzip budget, starter snippet |
 | `check_jods_usage` | Structured snippet findings |
@@ -943,7 +945,7 @@ Every function of jods, by import. New here? Start with the [quickstart](/tutori
 | Import | What is in it |
 | --- | --- |
 | `jods` | [`store`](#store), [`computed`](#-computedfn), [`onUpdate`](#onupdate), [`json`](#-jsonstore), [`diff`](#diff) |
-| `jods/element`, `jods/html`, `jods/h`, `jods/list` | [Web Components](#jodselement) |
+| `jods/html`, `jods/h`, `jods/element`, `jods/list` | [Web Components](#jodselement) |
 | `jods/history`, `jods/batch` | [Undo](#history), and [several writes as one](#batch) |
 | `jods/persist`, `jods/persist/local`, `/session`, `/indexeddb` | [Saving](#persist) |
 | `jods/react`, `jods/preact` | [Hooks](#framework-integration) |
@@ -1133,7 +1135,7 @@ batch(user, () => {
 
 #### 🌍 `i18n(state)` (`jods/i18n`) {#i18n}
 
-Translations from a store. When `locale` changes, everything that called `t()` updates.
+Translations from a store. When `locale` changes, everything that called `t()` updates. You can add a locale to `messages` later (for example after `await import("./locales/es.json")`) and then set `locale`; see [Localization](/i18n) for the lazy JSON pattern.
 
 ```js
 import { store } from "jods";
@@ -1291,28 +1293,9 @@ Call `define()` after the class. If the tag exists already, it does nothing.
 - **Lists and objects in `static props`** are shared by all elements. Put a new one there, `this.items = [...this.items, item]`, or use a store: `state = store({ items: [] })`.
 - **In development,** jods warns in the console about common mistakes.
 
-#### 🧷 `h` (`jods/h`) {#h}
-
-Makes one HTML element.
-
-```js
-import { h } from "jods/h";
-
-h("button", { type: "button", onclick: () => counter.count++ }, "+");
-h("p", null, "No props, only text");
-```
-
-| In the second argument | What it does |
-| --- | --- |
-| `onclick: fn` | Listens to an event. The name is in small letters |
-| `".value": "b"` | Sets a property, after the children are there |
-| `class: "card"` | Anything else is an attribute |
-
-Children that are `null`, `undefined`, `true` or `false` are left out. Never give text from other people to `.innerHTML` or to an `onclick` in quotes.
-
 #### 📄 `html` / `render` (`jods/html`)
 
-HTML in your JavaScript. Only what changed is updated on the page. Return it from `render()` in a `JodsElement`, or put it anywhere with `render(container, …)`.
+HTML in your JavaScript. Only what changed is updated on the page. Return it from `render()` in a `JodsElement`, or put it anywhere with `render(container, …)`. This is the usual choice for people writing components by hand.
 
 `@submit` stops the page from reloading, unless the form has an `action` or a `method`.
 
@@ -1333,6 +1316,25 @@ render(document.body, view());
 For `static hydrate = true`, import the same `html` and `render` from `jods/html/hydrate`. That entry can adopt matching server HTML. `jods/html` stays the default for apps that do not hydrate.
 
 In a handler written in the template, `event` needs no type in TypeScript (from 4.6 on): `@input=${(event) => (form.name = event.target.value)}`. What you read from the event is not checked, unless you give it a type: `(event: KeyboardEvent) => …`. A function for a property, such as `.format=${…}`, needs its own types.
+
+#### 🧷 `h` (`jods/h`) {#h}
+
+Makes one HTML element. Prefer this when the bundle must stay small: with your store it totals 5.15 kB, vs 8.33 kB for `jods/html`. Coding agents should default to `jods/h`. Keep inputs and buttons in `build()`, or they lose focus on each render.
+
+```js
+import { h } from "jods/h";
+
+h("button", { type: "button", onclick: () => counter.count++ }, "+");
+h("p", null, "No props, only text");
+```
+
+| In the second argument | What it does |
+| --- | --- |
+| `onclick: fn` | Listens to an event. The name is in small letters |
+| `".value": "b"` | Sets a property, after the children are there |
+| `class: "card"` | Anything else is an attribute |
+
+Children that are `null`, `undefined`, `true` or `false` are left out. Never give text from other people to `.innerHTML` or to an `onclick` in quotes.
 
 #### `reconcileList` (`jods/list`)
 
@@ -1578,7 +1580,9 @@ todos.items[0].done = true; // the title says "0 to do"
 
 To save the list, use [`persist`](/state-persistence), not `onUpdate`.
 
-### 🌍 Localization (`jods/i18n`)
+### 🌍 Localization (`jods/i18n`) {#localization-jodsi18n}
+
+Inline strings are fine for a quick demo. For real JSON catalogs, import the fallback locale statically and `import()` the rest on demand so every language is not in the first bundle. See [Localization](/i18n).
 
 ```ts
 import { store } from "jods";
@@ -1598,7 +1602,7 @@ i18nStore.locale = "es";
 t("hello", { name: "Ada" }); // "¡Hola, Ada!"
 ```
 
-See [Localization](/i18n) for plurals, dates and money.
+See [Localization](/i18n) for plurals, dates, money, and lazy locale JSON loading.
 
 ### 🧭 React Router and Remix
 
@@ -2089,7 +2093,7 @@ persist(settings, "app-settings", {
 | `onError` | `(error) => void`. A save failed, for example because the storage is full, or `migrate` threw. See [Error handling](#error-handling) |
 | `dbName`, `storeName` | Only in `jods/persist/indexeddb`. `"jods"` and `"persist"` by default |
 
-`persist()` returns a function that saves a waiting change and then stops. Call it when an element or view that made its own store goes away. Otherwise the store stays in memory, about 2 to 3 kB for a small one. The full `jods/persist` does not hold it. If the browser blocks storage, `persist()` does nothing and your app works as usual.
+`persist()` returns a function that saves a waiting change and then stops. Call it when an element or view that made its own store goes away. Otherwise the store stays in memory: about 2 to 3 kB for a small one with `jods/persist/local`, about 8 kB with `jods/persist/session` or `jods/persist/indexeddb`. The full `jods/persist` does not hold it. If the browser blocks storage, `persist()` does nothing and your app works as usual.
 
 #### Check what was saved {#validate-local}
 
@@ -3990,6 +3994,7 @@ class Summary extends JodsElement {
     return html`${counter.count} / ${todos.left}`;
   }
 }
+Summary.define("x-summary");
 ```
 
 `render()` auto-tracks every jods store it reads. Each store tracks fine-grained
@@ -4489,6 +4494,7 @@ class LiveClock extends JodsElement {
     return html`<time>${clock.now}</time>`;
   }
 }
+LiveClock.define("live-clock");
 ```
 
 For anything that does not take a signal, clean up when it ends, as for the timer here. `ondisconnect()` works too.
@@ -4516,6 +4522,7 @@ class HelpDialog extends JodsElement {
     if (!state.open) dialog.close();
   }
 }
+HelpDialog.define("help-dialog");
 ```
 
 A store value you read in it renders the element again, as in `render()`. It runs often, so check first if there is something to do.
@@ -4676,7 +4683,7 @@ We wrote three components both ways (a counter, a todo list and a user card) and
 | | By hand | jods |
 | --- | ---: | ---: |
 | Lines of code | 227 to 252 | **93 to 109** |
-| Size (gzip), all three | **1.8 kB** | 10.7 kB |
+| Size (gzip), all three | **1.8 kB** | 8.72 kB |
 | Change one of 1,000 rows | **0.7 ms** | 3 to 6 ms |
 | The same, when each row is its own element | - | **0.6 ms** |
 
@@ -5893,28 +5900,48 @@ Load JSON catalogs and put them on a store. Bundlers such as Vite import JSON as
 }
 ```
 
+Import the fallback locale statically so the first render is synchronous. Load other locales with dynamic `import()` so the initial bundle does not pull in every language up front:
+
 ```js
 import { store } from "jods";
 import { i18n } from "jods/i18n";
 import en from "./locales/en.json";
-import es from "./locales/es.json";
 
 export const i18nStore = store({
   locale: "en",
   fallback: "en",
-  messages: { en, es },
+  messages: { en },
 });
 
 export const t = i18n(i18nStore);
+
+const localeLoaders = {
+  es: () => import("./locales/es.json"),
+  fr: () => import("./locales/fr.json"),
+};
+
+let pendingLocale = null;
+
+/** Load a non-default locale on demand, then flip `locale`. */
+export async function setLocale(code) {
+  pendingLocale = code;
+  if (!i18nStore.messages[code]) {
+    const load = localeLoaders[code];
+    if (!load) throw new Error(`Unknown locale: ${code}`);
+    const mod = await load();
+    if (pendingLocale !== code) return; // stale request
+    i18nStore.messages[code] = mod.default;
+  }
+  if (pendingLocale !== code) return;
+  i18nStore.locale = code;
+}
 ```
 
-In TypeScript, write `store<I18nState>({ ... })` if you add locales later.
+In TypeScript, write `store<I18nState>({ ... })` so adding locale keys later type-checks.
 
-To switch language, write to the store:
+If you persist `locale` (for example with `jods/persist/local`), call `setLocale(i18nStore.locale)` once at startup so a saved non-default language loads before (or right after) the first paint. Until that chunk arrives, `fallback` still shows English.
 
-```js
-i18nStore.locale = "es";
-```
+For a tiny demo you can put a few strings inline instead of JSON files; see [Examples](/examples#localization-jodsi18n). Prefer the lazy `import()` pattern above once you keep real catalogs on disk.
 
 ### API
 
@@ -5959,14 +5986,14 @@ Call `t` while you render, so the component hears about a language change.
 ```js
 import { JodsElement } from "jods/element";
 import { html } from "jods/html";
-import { i18nStore, t } from "./i18n-store";
+import { i18nStore, setLocale, t } from "./i18n-store";
 
 class XGreeting extends JodsElement {
   render() {
     return html`
       <p>${t("hello", { name: "Ada" })}</p>
       <p>${t.currency(19.99, "USD")}</p>
-      <button @click=${() => i18nStore.locale = "es"}>ES</button>
+      <button @click=${() => setLocale("es")}>ES</button>
     `;
   }
 }
