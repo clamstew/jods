@@ -383,12 +383,104 @@ it("jods/persist/local keeps start values that were not saved yet", () => {
   expect(copy(s)).toEqual({ a: 1, b: { x: 1, y: 2 }, c: 3, d: [4] });
 });
 
-it("jods/persist/local keeps a new key when a tab with an older app saves without it", () => {
-  localStorage.setItem("k", '{"a":1}');
-  const s = tab({ a: 0, font: { size: 3 } });
-  localStorage.setItem("k", '{"a":2}');
+for (const before of ['{"a":1}', "", "not JSON"])
+  it(`jods/persist/local keeps a new key when a tab with an older app saves without it; stored before: ${before || "nothing"}`, () => {
+    if (before) localStorage.setItem("k", before);
+    const s = tab({ a: 0, font: { size: 3 } });
+    localStorage.setItem("k", '{"a":2}');
+    tell();
+    expect(copy(s)).toEqual({ a: 2, font: { size: 3 } });
+  });
+
+for (const start of ["stored before", "nothing stored yet"])
+  it(`jods/persist/local: a start value that the other tab deletes is gone here too; ${start}`, () => {
+    const state = { note: "", token: "x" };
+    if (start === "stored before") localStorage.setItem("k", JSON.stringify(state));
+    const a = tab(state);
+    const b = tab(state);
+    a.note = "1";
+    wait();
+    tell();
+    delete a.token;
+    wait();
+    tell();
+    expect(copy(b)).toEqual({ note: "1" });
+    b.note = "2";
+    wait();
+    expect(stored()).toEqual({ note: "2" });
+  });
+
+describe("jods/persist/local: the keys of an item are in another order in the other tab", () => {
+  const first = { id: 1, due: 5, name: "a" };
+  const second = { id: 2, name: "b", due: 6 };
+
+  it("typing in another key does not undo the other tab's change", () => {
+    const a = tab({ list: [first, second], note: "" });
+    const b = tab({ list: [first, second], note: "" });
+    b.list.shift(); // a now has the values of `second` in the order of `first`
+    wait();
+    tell();
+    b.list[0].name = "B";
+    wait(50);
+    a.note = "typed";
+    wait(60);
+    tell();
+    a.note = "typed on";
+    wait();
+    tell();
+    const want = { list: [{ id: 2, name: "B", due: 6 }], note: "typed on" };
+    for (const s of [stored(), a, b]) expect(copy(s)).toEqual(want);
+  });
+
+  it("both tabs may change different items", () => {
+    localStorage.setItem("k", '{"list":[{"name":"a","id":1},{"name":"b","id":2}]}');
+    const state = { list: [{ id: 1, name: "a" }, { id: 2, name: "b" }] };
+    const a = tab(state);
+    const b = tab(state);
+    a.list[0].name = "A";
+    wait(50);
+    b.list[1].name = "B";
+    wait();
+    tell();
+    expect([names(a), names(b)]).toEqual([
+      ["A", "B"],
+      ["A", "B"],
+    ]);
+  });
+});
+
+it("jods/persist/local: a key deleted in the other tab stays deleted when letters are taken back", () => {
+  const a = tab({ list: [{ name: "a" }], note: "" });
+  const b = tab({ list: [{ name: "a" }], note: "" });
+  a.note = "1";
+  wait();
   tell();
-  expect(copy(s)).toEqual({ a: 2, font: { size: 3 } });
+  delete a.list;
+  wait(50);
+  b.list[0].name = "ab";
+  wait(60);
+  tell(); // a has saved without `list`, but b has changed it
+  b.list[0].name = "a";
+  wait();
+  tell();
+  expect([copy(a), copy(b)]).toEqual([{ note: "1" }, { note: "1" }]);
+});
+
+it("jods/persist/local: letters that were taken back do not replace the other tab's change", () => {
+  const a = tab(three);
+  const b = tab(three);
+  a.list[0].name = "A";
+  wait(50);
+  b.list[0].name = "ab";
+  wait(60);
+  tell(); // both changed this item, so b keeps its letters
+  b.list[0].name = "a";
+  wait();
+  tell();
+  expect([names(a), names(b)]).toEqual([
+    ["A", "b", "c"],
+    ["A", "b", "c"],
+  ]);
 });
 
 it("jods/persist/local leaves the storage alone when JSON cannot write the store", () => {

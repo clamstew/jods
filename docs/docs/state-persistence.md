@@ -114,6 +114,8 @@ Before you use it in an app that people open in two tabs:
 - Use the same `include` and `exclude` in every tab, or another key. A key that one tab leaves out is removed from storage when that tab saves, and then from the other tab.
 - Keep out what belongs to one tab, such as the open item or a busy flag: put it in `exclude` or in another store. Otherwise it follows the other tab.
 - Do not save a value that follows from other values, such as a total. Two tabs can change different items, and then the saved total belongs to only one of them. Make it a `computed()`: that is not saved, but worked out again.
+- Do not count to get an `id`, as in `id: s.nextId++`: two tabs can then make two items with the same `id`. Use `crypto.randomUUID()`.
+- Each key of an object is a place of its own. Of two values that belong together, such as `from` and `to`, one can come from each tab: check them where you use them. An item of a list is never mixed.
 - Do not let each tab insist on its own value for one key. The tabs would answer each other forever.
 - Do not use `jods/persist/local` and `jods/sync` for the same keys. A change then reaches the other tab in two ways, and an older value can replace a newer one. Use the full `jods/persist` with `jods/sync`: `persist(localStorage, store, { key })`.
 - A tab that still runs jods 4.1 or older overwrites the whole value until it is closed or reloaded. Keys that only your new version has are then removed, also from an open new tab, so code such as `state.settings.font` can throw there.

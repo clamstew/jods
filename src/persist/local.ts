@@ -54,9 +54,9 @@ const both = (was: any, mine: any, theirs: any, inside?: any): any => {
   if (old == text(mine)) return theirs;
   if (old == text(theirs)) return mine;
   if (inside > 1 || !type || type != shape(theirs)) throw 0;
-  for (const k in { ...was, ...mine }) theirs[k] = both(was[k], mine[k], theirs[k], type);
+  for (const k in { ...was, ...theirs }) mine[k] = both(was[k], mine[k], theirs[k], type);
   // Without the places that one of the tabs took out: `undefined` has no text
-  return type > 1 ? theirs.filter(text) : theirs;
+  return type > 1 ? mine.filter(text) : mine;
 };
 
 /**
@@ -94,10 +94,12 @@ export function persist(
 
   const sc = store[Symbol.for("jods.sc")] || {}; // sc: subscriptionContext, STORE_CTX
   let s: Storage | undefined; // s: localStorage
-  // seen: what was stored when this tab last looked. So it is what this tab had before a
-  // change that is not saved. The start values are only its prototype: a key that was
-  // never stored is not deleted when a tab with an older app saves without it.
-  let seen: any = { __proto__: parse("", store) };
+  // seen: what was stored when this tab last looked, so what this tab had before a
+  // change that is not saved. Before that, the start values.
+  let seen: any = { ...parse("", store) };
+  // last: what was stored, with keys that were deleted since. A key that was never
+  // stored is not deleted when a tab with an older app saves without it.
+  let last: any;
   let used: string | null | undefined; // used: stored text that may be replaced
   let say = o.onError || console.error; // say: tells the app about an error, or the console once
   let busy: any; // busy: stored values are going into the store
@@ -122,29 +124,29 @@ export function persist(
         /* no */
       }
       if (ok?.valid ?? ok) used = raw;
-      else out = seen;
+      else out = last;
 
       const wait: any = new Set();
       busy = wait.p = wait.c = wait;
-      for (const k in { ...seen, ...out }) {
+      for (const k in (last = { ...last, ...out })) {
         sc.bq ||= wait;
         const quiet = sc[QUIET]; // quiet: on while a batch is open
         try {
           if (!drop(k) && text(out[k]) != text(seen[k])) {
-            const copy = parse("", out[k]); // the store may change `out[k]`
             // Not saved: a waiting change, or in an open batch one that is not told yet
-            if (timer || !event || quiet) out[k] = parse("", both(seen[k], now[k], out[k]));
-            seen[k] = copy;
-            const live = store[k];
-            const type = shape(out[k]);
-            if (type && type == shape(live)) {
+            const next =
+              timer || !event || quiet ? parse("", both(seen[k], now[k], out[k])) : out[k];
+            // As for the store below. So the keys of an item get the same order in both,
+            // which `text` compares too. A copy, because the store may change `out[k]`.
+            merge(seen, { ...seen, [k]: parse("", out[k]) }, true);
+            if (shape(next) && shape(next) == shape(store[k])) {
               sc[QUIET] = 1;
-              merge(live, out[k], type > first); // the first time only lists are exact
-              live[QUIET] = 1; // a key nobody sees: dropping it tells the subscribers
+              merge(store[k], next, shape(next) > first); // the first time only lists are exact
+              store[k][QUIET] = 1; // a key nobody sees: dropping it tells the subscribers
               sc[QUIET] = quiet;
-              delete live[QUIET];
-            } else if (out[k] === undefined) delete store[k];
-            else store[k] = out[k];
+              delete store[k][QUIET];
+            } else if (next === undefined) delete store[k];
+            else store[k] = next;
           }
         } catch {
           // A subscriber threw, the value is frozen, or both tabs changed the same place
@@ -168,7 +170,7 @@ export function persist(
         // A backup is never overwritten
         if (raw && raw != used && !s.getItem(key + ".backup")) s.setItem(key + ".backup", raw);
         s.setItem(key, text(now));
-        seen = now;
+        last = seen = now;
       }
     } catch (err) {
       // Blocked storage at the start says nothing: `s` is not set yet

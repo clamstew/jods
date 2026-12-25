@@ -114,6 +114,8 @@ Antes de usarlo en una app que la gente abre en dos pestañas:
 - Usa los mismos `include` y `exclude` en todas las pestañas, u otra clave. Una clave que una pestaña deja fuera se quita del almacenamiento cuando esa pestaña guarda, y después de la otra pestaña.
 - Deja fuera lo que pertenece a una sola pestaña, como el elemento abierto o un indicador de ocupado: ponlo en `exclude` o en otro store. Si no, sigue a la otra pestaña.
 - No guardes un valor que sale de otros, como un total. Dos pestañas pueden cambiar elementos distintos, y entonces el total guardado corresponde solo a una de ellas. Hazlo un `computed()`: no se guarda, se calcula de nuevo.
+- No cuentes para obtener un `id`, como en `id: s.nextId++`: dos pestañas pueden crear entonces dos elementos con el mismo `id`. Usa `crypto.randomUUID()`.
+- Cada clave de un objeto es un lugar propio. De dos valores que van juntos, como `from` y `to`, puede venir uno de cada pestaña: compruébalos donde los uses. Un elemento de una lista nunca se mezcla.
 - No dejes que cada pestaña insista en su propio valor para una clave. Las pestañas se responderían sin fin.
 - No uses `jods/persist/local` y `jods/sync` para las mismas claves. Un cambio llega entonces a la otra pestaña por dos caminos, y un valor antiguo puede reemplazar a uno más nuevo. Usa el `jods/persist` completo con `jods/sync`: `persist(localStorage, store, { key })`.
 - Una pestaña que aún usa jods 4.1 o anterior sobrescribe todo el valor hasta que se cierra o se recarga. Entonces se quitan las claves que solo tiene tu versión nueva, también de una pestaña nueva abierta, así que un código como `state.settings.font` puede lanzar un error allí.
