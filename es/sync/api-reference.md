@@ -116,7 +116,7 @@ Una escritura tuya llega al otro lado si se cumple todo esto:
 - **El socket sigue abierto, o solo se cierra el del emisor.** Lo que escribes con tu socket cerrado se envía cuando se vuelve a abrir. Los mensajes que otros enviaron mientras tanto no se repiten, así que vuelve a cargar el estado actual tras una desconexión. Esto vale para un mismo objeto socket que se vuelve a abrir. Si creas un socket nuevo y llamas otra vez a `sync()`, lo escrito entre medias no se envía.
 - **No se hace mientras se aplica un cambio remoto.** Cuando un suscriptor escribe en el store como respuesta a un cambio remoto, esa escritura no envía un mensaje propio, para que los dos lados no se respondan sin fin. Puede salir con una escritura posterior, o no salir nunca, así que no cuentes con que llegue al otro lado.
 - **El mensaje no supera `maxMessageSize`** y `filter` lo acepta. Si no, se descarta.
-- **Una lista sigue siendo una lista.** Sustituir una lista por un objeto, o un objeto por una lista, no se transmite. Usa una clave distinta para cada uno.
+- **Una lista puede convertirse en un objeto, y un objeto en una lista** (desde la 4.8). Si el lado que escribe tiene una versión anterior, el otro lado recibe un valor incorrecto.
 - **`undefined` llega como en JSON** (desde la 4.6). Una clave puesta a `undefined` no existe en el otro lado, y un elemento de una lista es `null` allí. Si el lado que escribe tiene la 4.5 o una anterior, una clave o un elemento nuevo puesto a `undefined` llega como `{}`.
 
 ## Mensajes {#syncmessage}
@@ -133,6 +133,8 @@ interface SyncMessage<T> {
 ```
 
 `changes` tiene la forma de lo que devuelve [`diff()`](https://jods.run/es/api-reference.md#diff): `{ count: { __old: 1, __new: 2 } }`. `{ __added: value }` es una clave o un elemento nuevo, y `{ __removed: value }` uno borrado.
+
+**Un valor nuevo llega entero,** en `__new` o `__added`, con todas sus claves. Si tu propio `filter` o `mapToPatch` busca una clave, mira también ahí dentro.
 
 ### `patch(target, changes)` {#patch}
 
