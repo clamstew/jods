@@ -310,7 +310,7 @@ So 20 runs find a saving of 15% or more, and are rarely wrong when there is none
 
 4.8.0 has a guide already, so there is less left to save than in round 1. For the type files alone, #504 estimates about 10%. So **"not shown" is still a likely result, and it does not mean "useless".** The rule about the middle runs costs at most one point in each row.
 
-**A larger model, only as a hint.** 16 more builders after the 160, in a folder of their own. In round 1, only 3 of 8 opened the guide there. All 8 read `USAGE.md` and went on into the compiled JavaScript. Now the guide is `USAGE.md`. So here we count: how many open it, and how many still read `dist/*.js`? No verdict and no claim.
+**A larger model, only as a hint, and only if there is room for it.** 16 more builders after the 160, in a folder of their own. The verdict does not use them, and the round is complete without them. In round 1, only 3 of 8 opened the guide there. All 8 read `USAGE.md` and went on into the compiled JavaScript. Now the guide is `USAGE.md`. So here we count: how many open it, and how many still read `dist/*.js`? No verdict and no claim.
 
 ## Svelte, Vue, Angular and Solid
 

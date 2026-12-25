@@ -10,14 +10,15 @@
   "tasks": [],
   "tasksNote": "The four names in alphabetical order, filled in before the first run. The order below has only their numbers",
   "packed": {
-    "commit": "eea56bdc32cabc57afda0d5b8dd35420199ff159",
-    "sha256": "165c1efe8bcff5df023c399a4d6bfba7b72bfd9f474064e8858a76cd71b5d4d1",
+    "commit": "949308b8ff1e4d056d876915d8c82c5a67b15ddc",
+    "sha256": "8b0c4c41bb930442ec2e95e377830c6726c6bed7012477521786d7e6ebb05c08",
     "branch": "claude/round-2-package, only for this test",
     "note": "pnpm install, pnpm build and pnpm pack at this commit. The same file came out twice, in two folders",
+    "changed": "On 2026-12-25, before the first run. The first package had #520 at 93b6d29b8. Its review then found two mistakes: types of an exported mixin with declaration: true, and computed(5).rows threw in development",
     "has": [
       "4.9.0 (d84e7574d): one type file for each entry (#504), two tabs that change one list (#501), onError in session and indexeddb (#514), a hint for shared keys (#510)",
       "one page for agents, USAGE.md (claude/guide-2, 81e3bb81f)",
-      "errors that are easier to read (#520 at 93b6d29b8). Production JavaScript is the same, in development there is one more hint"
+      "errors that are easier to read (#520 as approved, 58da29781). Production JavaScript is the same, in development there is one more hint"
     ],
     "hasNot": [
       "an element that reads another store as a whole follows it (#505)",
@@ -33,7 +34,7 @@
     "doesNotHelp": "The whole range of the saving (mean) is below 10%, and tests are less than 3 points higher. Or the whole range of the tests is below 0",
     "otherwise": "Not shown",
     "meanAndMedian": "Of the runs of each task and version, then averaged over the tasks for each version, then compared. Both are printed, each with its range",
-    "hint": "The larger model gets no verdict"
+    "hint": "The larger model gets no verdict. It is optional, and the round is complete without it"
   },
   "medianAtLeast": 0.05,
   "pairsAtLeast": 10,
