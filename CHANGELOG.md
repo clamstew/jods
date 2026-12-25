@@ -1,5 +1,33 @@
 # jods
 
+## 4.10.0
+
+### Minor Changes
+
+- [#537](https://github.com/clamstew/jods/pull/537) [`b40eb04`](https://github.com/clamstew/jods/commit/b40eb04a53f30f3c6f89e82d0e233a0592070706) Thanks [@clamstew](https://github.com/clamstew)! - `static hydrate = true` can adopt matching server HTML on connect when the component imports `html` from `jods/html/hydrate`. `@event` handlers attach immediately, and later updates patch those nodes in place so focus stays. A structure mismatch falls back to a fresh render. Apps that keep `jods/html` pay no extra bytes.
+
+### Patch Changes
+
+- [#533](https://github.com/clamstew/jods/pull/533) [`16000c9`](https://github.com/clamstew/jods/commit/16000c91c6b23186b887bf85df8403a28fb907cc) Thanks [@clamstew](https://github.com/clamstew)! - `aria-expanded=${false}` now writes `aria-expanded="false"`, and `aria-pressed=${true}` writes `aria-pressed="true"`. `jods/html` and `jods/h` used the HTML boolean rule, so `false` removed the attribute and `true` set an empty text. Screen readers then missed the state. `null` and `undefined` still remove an `aria-` attribute. Other attributes keep the HTML rule: `false` removes them, and `true` sets `""`.
+
+- [#543](https://github.com/clamstew/jods/pull/543) [`8b7acad`](https://github.com/clamstew/jods/commit/8b7acad0c72a5f45a142616f00637713557996ea) Thanks [@clamstew](https://github.com/clamstew)! - `jods/persist/indexeddb` copies a waiting change to `sessionStorage` when the page hides, and the next page of the same tab takes that copy if IndexedDB did not finish the write. The copy is dropped when something else was saved since. To know that, it saves a number next to the data, at `[key]` in the same object store.
+
+- [#544](https://github.com/clamstew/jods/pull/544) [`98fbade`](https://github.com/clamstew/jods/commit/98fbade07bf3489c94f3b4db27ee376056cadd73) Thanks [@clamstew](https://github.com/clamstew)! - `jods/persist/indexeddb` keeps what is typed right after the Back button. Until now, a value that the other page had changed too could replace it while IndexedDB was still answering.
+
+- [#531](https://github.com/clamstew/jods/pull/531) [`c4868dd`](https://github.com/clamstew/jods/commit/c4868dd03fcbf6883dd9c20aaec8cdda28ca9ce6) Thanks [@clamstew](https://github.com/clamstew)! - `patch()` ignores a list or other value that is not a plain object, so `patch(store, ["x", "y"])` no longer writes the keys `0` and `1`. `null` and `undefined` were already ignored.
+  
+  `maxMessageSize` in `jods/sync` is documented as the largest outgoing message, which is what the code checks.
+  
+  `createCookieStorage` keeps each persist key separately in the cookie. A cookie saved before this change is still read for any key.
+  
+  Nested writes through `useJods().stores` no longer print `Setting nested property`.
+
+- [#535](https://github.com/clamstew/jods/pull/535) [`1d1ea49`](https://github.com/clamstew/jods/commit/1d1ea497e2913adf9bba6267fc990a6e349ff751) Thanks [@clamstew](https://github.com/clamstew)! - Default `jods/persist` save and load skip keys that start with `Symbol(`, including `"Symbol(jods.neverPersist)"`. `isPersistStorage` is false for a class or function that has static `getItem` and `setItem`.
+
+- [#540](https://github.com/clamstew/jods/pull/540) [`e670c75`](https://github.com/clamstew/jods/commit/e670c75a5b4a73d79a99f14c6178deed009189e5) Thanks [@clamstew](https://github.com/clamstew)! - `sync()` no longer calls `socket.reconnect()` after a connecting or retrying socket has already opened. A pending reconnect wait is cleared on `"open"`, and `reconnect()` still runs for a closed socket, including a custom socket that reports no `readyState`.
+
+- [#532](https://github.com/clamstew/jods/pull/532) [`d909001`](https://github.com/clamstew/jods/commit/d90900141130c9b811664fdbc29be146469f05dc) Thanks [@clamstew](https://github.com/clamstew)! - React `usePersist` now returns `isLoading: true` on the server and on the first browser render, matching Preact. The previous SSR override returned `isLoading: false` on the server only, so `if (isLoading) return <p>Loading...</p>` caused a React hydration mismatch. Apps that want SSR content instead of the loading line can omit `if (isLoading)`.
+
 ## 4.9.1
 
 ### Patch Changes
