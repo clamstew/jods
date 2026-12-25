@@ -88,10 +88,11 @@ beforeAll(() => {
     url: "http://localhost/",
     virtualConsole: new VirtualConsole(),
   });
-  for (const key of ["document", "HTMLElement", "customElements", "localStorage", "sessionStorage", "Node", "Event", "CSSStyleSheet"]) {
+  for (const key of ["document", "HTMLElement", "customElements", "localStorage", "sessionStorage", "Node", "Event", "CSSStyleSheet", "location"]) {
     vi.stubGlobal(key, window[key]);
   }
   vi.stubGlobal("window", window);
+  vi.stubGlobal("addEventListener", window.addEventListener.bind(window));
   vi.stubGlobal("WebSocket", stub);
   vi.stubGlobal("EventSource", stub);
   vi.stubGlobal("fetch", async () => ({ ok: false, status: 404, json: async () => null, text: async () => "" }));
@@ -213,6 +214,36 @@ describe.each(PACKAGES)("with %s", (jods) => {
     const [again] = (await load("app", 2)).elements;
     expect(texts(again)).toEqual(["Bury acorns"]);
     expect(button(again, "Undo").disabled).toBe(true);
+  });
+
+  it("one handler follows every field of the form", async () => {
+    const [form] = (await load("form", 1)).elements;
+    const news = form.querySelector<HTMLInputElement>("[name=news]")!;
+    const change = async (name: string, value: string) => {
+      const field = form.querySelector<HTMLInputElement>(`[name=${name}]`)!;
+      field.value = value;
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+      await tick();
+      return field.value;
+    };
+    expect(await change("email", "ada@example.com")).toBe("ada@example.com");
+    expect(await change("plan", "pro")).toBe("pro");
+    for (const on of [true, false, true]) {
+      news.click();
+      await tick();
+      expect(news.checked).toBe(on);
+    }
+    form.querySelector("button")!.click();
+    await tick();
+    expect(form.querySelector("p")!.textContent).toBe("Sent to ada@example.com");
+  });
+
+  it("the pages follow the address, also one that nobody knows", async () => {
+    const [app] = (await load("pages", 1)).elements;
+    for (const [hash, title] of [["#cart", "Cart"], ["#nothing", "Home"], ["#help", "Help"], ["", "Home"]]) {
+      location.hash = hash;
+      await vi.waitFor(() => expect(app.querySelector("h1")!.textContent).toBe(title));
+    }
   });
 
   it("the edit form keeps the draft until Save, and shows the store after it", async () => {

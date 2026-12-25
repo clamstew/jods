@@ -28,6 +28,15 @@ describe("get_jods_example", () => {
     }
   });
 
+  it("shows the short forms in its first answer, with the traps", () => {
+    const { notes } = getJodsExample();
+    const text = notes.join("\n");
+    for (const point of ["${badge(user)}", "${user.note && html`...`}", "count > 0 && ...", "one @input around them", "FormData"]) {
+      expect(text).toContain(point);
+    }
+    for (const [, topic] of text.matchAll(/\(topic (\w+)\)/g)) expect(EXAMPLE_TOPICS).toContain(topic);
+  });
+
   it("makes the page for agents from the first answer", () => {
     const page = agentPage();
     expect(page).toContain(getJodsExample().code);
