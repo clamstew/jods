@@ -94,5 +94,21 @@ describe(
       view(2);
       expect(seen).toEqual([1, "-1", 2]);
     });
+
+    it("with a component inside that has a property called `end`", () => {
+      class EndEl extends HTMLElement {
+        end = 5;
+      }
+      customElements.define("end-el", EndEl);
+      const root = box();
+      const view = (id: number) =>
+        render(root, html`<main><p key=${id}><end-el .end=${id}></end-el>${id}</p></main>`);
+      view(1);
+      const p = root.querySelector("p");
+      view(2);
+      expect(root.querySelector("p")).not.toBe(p);
+      expect((root.querySelector("end-el") as EndEl).end).toBe(2);
+      expect(root.textContent).toBe("2");
+    });
   },
 );

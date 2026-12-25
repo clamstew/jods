@@ -203,7 +203,7 @@ class Inst {
         const was = this.at[i], at = find(this.t, this.t.root.cloneNode(true)), el = at[i];
         el.remove();
         upgrade(this.t, el);
-        this.at.forEach((x, k) => was.contains(x.end || x) && ((this.at[k] = at[k]), fresh.add(k)));
+        this.at.forEach((x, k) => was.contains(parts[k].t ? x : x.end || x) && ((this.at[k] = at[k]), fresh.add(k)));
         for (const k of ["a", "z"] as const) if (this[k] === was) this[k] = el;
         this.n = this.n?.map((n) => (n === was ? el : n));
         swaps.push([was, el]);
