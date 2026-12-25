@@ -1,5 +1,5 @@
 import { IDBFactory, IDBObjectStore, IDBTransaction } from "fake-indexeddb";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { store } from "../../index";
 import { persist } from "../../persist/indexeddb";
 
@@ -80,29 +80,78 @@ it("recovers a pagehide write after IndexedDB abort (#536)", async () => {
   expect(sessionStorage.getItem(spillKey("k"))).toBeNull();
 });
 
-it("the spill does not undo what another tab saved later", async () => {
-  const tab = async (values: any) => {
-    const s = store({ a: "", b: "" });
+describe("a spill that stays, because the page was gone before it could remove it (#544)", () => {
+  const wait = () => new Promise((r) => setTimeout(r, 30));
+  const tab = async (write?: (s: any) => void) => {
+    const s: any = store({ dark: false, b: "" });
     const stop = await persist(s, "k", { debounceMs: 5 });
-    Object.assign(s, values);
-    await new Promise((r) => setTimeout(r, 30));
+    write?.(s);
+    await wait();
     stop();
-    return s;
+    await wait();
+    return { ...s };
   };
-  await tab({ a: "first" });
-  // What a page leaves behind that is gone before it can remove the spill
-  const before = '{"a":"first","b":""}';
-  const spill = JSON.stringify([before, '{"a":"from tab 1","b":""}']);
-  sessionStorage.setItem(spillKey("k"), spill);
-  await tab({}); // Nobody saved since: the spill counts
-  expect((await tab({})).a).toBe("from tab 1");
-  expect(sessionStorage.getItem(spillKey("k"))).toBeNull();
+  // Leaves with a change that is not saved. arrives: IndexedDB still finishes the write
+  const leave = async (arrives: boolean) => {
+    const s: any = store({ dark: false, b: "" });
+    const stop = await persist(s, "k", { debounceMs: 5000 });
+    s.dark = true;
+    const commit = vi.spyOn(IDBTransaction.prototype as any, "commit");
+    if (!arrives) commit.mockImplementation(function (this: any) { this.abort(); });
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    window.dispatchEvent(new Event("pagehide"));
+    const spill = sessionStorage.getItem(spillKey("k"))!;
+    await wait();
+    commit.mockRestore();
+    error.mockRestore();
+    stop();
+    await wait();
+    sessionStorage.setItem(spillKey("k"), spill);
+  };
 
-  sessionStorage.setItem(spillKey("k"), spill); // now something else is stored
-  await tab({ a: "from tab 2", b: "tab 2" });
-  sessionStorage.setItem(spillKey("k"), spill);
-  expect({ ...(await tab({})) }).toEqual({ a: "from tab 2", b: "tab 2" });
+  it.each([true, false])("counts when nobody saved since, write arrived: %s", async (arrives) => {
+    await tab((s) => (s.b = "first"));
+    await leave(arrives);
+    expect(await tab()).toEqual({ dark: true, b: "first" });
+    expect(sessionStorage.getItem(spillKey("k"))).toBeNull();
+    expect(await tab()).toEqual({ dark: true, b: "first" });
+  });
+
+  it.each<[string, (s: any) => void, any]>([
+    ["something new", (s) => (s.b = "tab 2"), { b: "tab 2" }],
+    ["the values from before", (s) => (s.dark = false), { dark: false }],
+  ])("does not undo what another tab saved later: %s", async (_, write, expected) => {
+    await tab((s) => (s.b = "first"));
+    await leave(true);
+    const spill = sessionStorage.getItem(spillKey("k"))!;
+    sessionStorage.clear(); // the other tab has its own
+    await tab(write);
+    sessionStorage.setItem(spillKey("k"), spill);
+    expect(await tab()).toMatchObject(expected);
+    expect(await tab()).toMatchObject(expected);
+  });
+});
+
+it("does not spill over data that could not be loaded, so it still gets its backup (#544)", async () => {
+  const s: any = store({ list: ["important"] });
+  (await persist(s, "k", { version: 1, debounceMs: 0 }))();
+  const first = await persist(s, "k", { version: 1, debounceMs: 0 });
+  s.list.push("more");
+  first();
+  await new Promise((r) => setTimeout(r, 20));
+  const migrate = () => {
+    throw new Error("cannot read it");
+  };
+  const next: any = store({ list: [] });
+  const stop = await persist(next, "k", { version: 2, debounceMs: 5000, migrate, onError() {} });
+  next.list.push("new");
+  window.dispatchEvent(new Event("pagehide"));
   expect(sessionStorage.getItem(spillKey("k"))).toBeNull();
+  stop();
+  await new Promise((r) => setTimeout(r, 20));
+  const old: any = store({ list: [] });
+  await persist(old, "k.backup", { version: 1 });
+  expect(old.list).toEqual(["important", "more"]);
 });
 
 it("scopes the spill key by dbName, storeName, and key", async () => {

@@ -52,7 +52,7 @@
     "path": "dist/persist-indexeddb.js",
     "import": "*",
     "gzip": true,
-    "limit": "1.4 kB"
+    "limit": "1.45 kB"
   },
   {
     "name": "sync entry",
