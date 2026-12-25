@@ -111,7 +111,7 @@ describe("two stores with the same key in one persist()", () => {
   ])("names the key: %s", (_name, test, names) => {
     const saved = reload(dev.persist, test);
     expect(hints()).toEqual([expect.stringContaining(`stores that have ${names}`)]);
-    expect(hints()[0]).toContain("Give each store its own persist() and key");
+    expect(hints()[0]).toContain("Give the key another name");
     expect(saved).toEqual(reload(published.persist, test));
   });
 
@@ -137,6 +137,20 @@ describe("two stores with the same key in one persist()", () => {
     expect(hints()).toEqual([]);
   });
 
+  it("in an app that has saved data: another name keeps it, two calls do not load it", () => {
+    const storage = memory();
+    storage.data.set("k", '{"n":10,"y":21}'); // from when only the first store had `n`
+    const stores = () => [store({ n: 1 }), store({ y: 0, other: 2 })];
+    const renamed = stores();
+    dev.persist(storage, renamed, { key: "k" });
+    expect(renamed.map(main.json)).toEqual([{ n: 10 }, { y: 21, other: 2 }]);
+
+    const apart = stores();
+    apart.forEach((s, i) => dev.persist(storage, s, { key: "ab"[i] }));
+    expect(apart.map(main.json)).toEqual([{ n: 1 }, { y: 0, other: 2 }]);
+    expect(hints()).toEqual([]);
+  });
+
   it.each<[string, Case]>([
     ["no key in common", { stores: two(() => ({ a: 1 }), () => ({ b: 1 })), change: (a) => void a.a++ }],
     ["one store in a list", { stores: () => [store({ n: 1 })], change: (a) => void a.n++ }],
@@ -148,6 +162,22 @@ describe("two stores with the same key in one persist()", () => {
     ["sensitiveKeys", { stores: n, change: both, options: { sensitiveKeys: ["n"] } }],
     ["allowList", { stores: n, change: both, options: { allowList: ["x", "y"] } }],
     ["persistenceFilter", { stores: n, change: both, options: { persistenceFilter: (key: string) => key !== "n" } }],
+    // The two values differ only in what is not saved
+    [
+      "a filter inside the key",
+      {
+        stores: two(() => ({ user: { name: "Pip", token: 1 }, x: 1 }), () => ({ user: { name: "Pip", token: 2 } })),
+        change: (a) => void a.x++,
+        options: { sensitiveKeys: ["token"] },
+      },
+    ],
+    [
+      "the same data with its keys in another order",
+      {
+        stores: two(() => ({ user: { id: 1, name: "Pip" }, x: 1 }), () => ({ user: { name: "Pip", id: 1 } })),
+        change: (a) => void a.x++,
+      },
+    ],
     ["partial leaves it out", { stores: n, change: both, options: { partial: ({ x, y }: any) => ({ x, y }) } }],
     [
       "NEVER_PERSIST in both",
@@ -202,10 +232,11 @@ describe("two stores with the same key in one persist()", () => {
     expect(saved).toEqual(reload(published.persist, test));
   });
 
-  it("is quiet when partial picks the value of the first store", () => {
+  it("is quiet when partial picks the value of the first store, or a part of it", () => {
     let a: any;
-    const stores = () => [(a = store({ n: 1 })), store({ n: 2 })];
-    reload(dev.persist, { stores, change: both, options: { partial: () => ({ n: a.n }) } });
+    const stores = () => [(a = store({ n: [1, 2, 3] })), store({ n: [9] })];
+    for (const partial of [() => ({ n: a.n }), () => ({ n: a.n.slice(-2) })])
+      reload(dev.persist, { stores, change: () => void a.n.push(4), options: { partial } });
     expect(hints()).toEqual([]);
   });
 });
@@ -283,7 +314,7 @@ describe("the development persist() does what the published one does", () => {
       const runs = [0, 0];
       const a: any = store({ n: 1, x: 1, double: computed(() => (runs[0]++, a.x * 2)) });
       const b: any = store({ n: 2 });
-      const stop = persist(memory(), [a, b], { key: "k", partial: () => ({ n: 0 }) }) as () => void;
+      const stop = persist(memory(), [a, b], { key: "k", partial: () => ({ n: 2 }) }) as () => void;
       a.x = 2;
       // Stopping saves at once, here while a computed is running
       const reader = computed(() => (runs[1]++, stop(), 0)) as any;

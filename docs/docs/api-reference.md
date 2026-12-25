@@ -407,7 +407,7 @@ From 4.6 on, `jods`, `jods/element` and `jods/persist/local` tell you in the con
 | `total.value` on a `computed()` | `total()`, or `store.total` |
 | `onUpdate(s.items, ...)` | Pass the store itself |
 | `persist("todos", s)` from `jods/persist/local`, which throws | `persist(s, "todos")` |
-| `persist(localStorage, [a, b])`, when both stores have a key with different values (from 4.9 on) | One `persist()` for each store, with its own `key` |
+| `persist(localStorage, [a, b])`, when both stores have a key with different values (from 4.9 on) | Another name for the key in one store, or one `persist()` for each store, with its own `key` |
 | `render()` that returns a list of templates or HTML as text | Return ``html`...` `` |
 | `define("my-app", () => ...)` | A class: `class MyApp extends JodsElement` |
 | `${total}` in a template, which shows the function's code | `${total()}` |
