@@ -205,7 +205,7 @@ it("does not run when render() throws, or when the element has gone", async () =
   expect(after.mock.calls).toEqual([[0], [3]]);
 });
 
-it("runs with static hydrate, where the first render keeps the HTML", async () => {
+it("runs with static hydrate, where the first render adopts the HTML", async () => {
   const s = store({ count: 0 });
   const after = vi.fn();
   class El extends JodsElement {
@@ -219,11 +219,14 @@ it("runs with static hydrate, where the first render keeps the HTML", async () =
   }
   const el = make(El);
   el.innerHTML = "<b>from the server</b>";
+  const node = el.querySelector("b")!;
   document.body.append(el);
-  expect(after.mock.calls).toEqual([["from the server"]]);
+  expect(el.querySelector("b")).toBe(node);
+  expect(after.mock.calls).toEqual([["0"]]);
   s.count++;
   await tick();
   expect(after).toHaveBeenLastCalledWith("1");
+  expect(el.querySelector("b")).toBe(node);
 });
 
 // What the guide says about handlers.
