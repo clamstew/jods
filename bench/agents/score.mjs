@@ -89,7 +89,7 @@ const kept = join(work, "results", id);
 rmSync(kept, { recursive: true, force: true });
 cpSync(run.folder, join(kept, "app"), {
   recursive: true,
-  filter: (path) => !path.startsWith(join(run.folder, "node_modules")) && path !== join(run.folder, "dist"),
+  filter: (path) => !path.startsWith(join(run.folder, "node_modules")) && ![join(run.folder, "dist"), join(run.folder, ".angular")].includes(path),
 });
 if (values.transcript) cpSync(values.transcript, join(kept, "transcript.jsonl"));
 writeJson(join(kept, "result.json"), { ...run, result });

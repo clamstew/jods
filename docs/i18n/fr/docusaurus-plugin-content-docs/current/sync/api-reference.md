@@ -22,7 +22,7 @@ const socket = new WebSocket("wss://example.com/board");
 const stopSync = sync(socket, board);
 ```
 
-`socket` est un `WebSocket`, ou [tout objet capable d'envoyer et de recevoir du texte](#transports).
+`socket` est un `WebSocket`, un `BroadcastChannel` ou [tout objet capable d'envoyer et de recevoir du texte](#transports).
 
 ## Options {#options-reference}
 
@@ -118,7 +118,7 @@ Une écriture de votre part arrive de l'autre côté si toutes ces conditions so
 - **Le socket reste ouvert, ou seul celui de l'émetteur se ferme.** Ce que vous écrivez pendant que votre socket est fermé est envoyé à sa réouverture. Les messages envoyés par les autres entre-temps ne sont pas répétés : rechargez l'état actuel après une déconnexion. Cela vaut pour un même objet socket qui se rouvre. Si vous créez un nouveau socket et rappelez `sync()`, ce qui a été écrit entre-temps n'est pas envoyé.
 - **Elle n'est pas faite pendant l'application d'un changement distant.** Quand un abonné écrit dans le store en réponse à un changement distant, cette écriture n'envoie pas de message à elle seule, pour que les deux côtés ne se répondent pas sans fin. Elle peut partir avec une écriture suivante, ou jamais : ne comptez pas sur son arrivée de l'autre côté.
 - **Le message ne dépasse pas `maxMessageSize`** et `filter` l'accepte. Sinon, il est abandonné.
-- **Une liste reste une liste.** Remplacer une liste par un objet, ou un objet par une liste, n'est pas transmis. Utilisez une clé différente pour chacun.
+- **Une liste peut devenir un objet, et un objet une liste** (à partir de la 4.8). Si le côté qui écrit a une version plus ancienne, l'autre côté reçoit une valeur fausse.
 - **`undefined` arrive comme en JSON** (à partir de la 4.6). Une clé mise à `undefined` n'existe pas de l'autre côté, et un élément de liste y vaut `null`. Si le côté qui écrit est en 4.5 ou avant, une nouvelle clé ou un nouvel élément mis à `undefined` arrive sous la forme `{}`.
 
 ## Messages {#syncmessage}
@@ -135,6 +135,8 @@ interface SyncMessage<T> {
 ```
 
 `changes` ressemble à ce que retourne [`diff()`](../api-reference#diff) : `{ count: { __old: 1, __new: 2 } }`. `{ __added: value }` est une clé ou un élément nouveau, et `{ __removed: value }` un élément supprimé.
+
+**Une nouvelle valeur arrive entière,** dans `__new` ou `__added`, avec toutes ses clés. Si votre propre `filter` ou `mapToPatch` cherche une clé, regardez aussi à l'intérieur.
 
 ### `patch(target, changes)` {#patch}
 
@@ -178,6 +180,8 @@ const stopSync = syncWithBroadcastChannel(board, "board", {
   allowKeys: ["title"],
 });
 ```
+
+`syncWithBroadcastChannel()` ouvre le canal, et le ferme quand vous arrêtez. À partir de la 4.8, vous pouvez aussi utiliser votre propre canal : appelez `sync(channel, board)` et fermez-le vous-même.
 
 ### Workers et `MessagePort` {#workers}
 
