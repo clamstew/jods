@@ -54,8 +54,18 @@ const isOnScreen = (target) =>
     )
     .catch(() => false); // it is not in the page any more
 
+/** Half of what is visible of the list: with such a step, no part is jumped over. */
+const halfOfList = (page) =>
+  items(page).first().evaluate((el) => {
+    while ((el = el.parentElement ?? el.getRootNode().host))
+      if (/auto|scroll/.test(getComputedStyle(el).overflowY) && el.scrollHeight > el.clientHeight)
+        return Math.min(el.clientHeight, innerHeight) / 2;
+    return innerHeight / 2;
+  });
+
 /** Turns the wheel over the list until this part is on the screen. */
 async function scrollTo(page, name, step) {
+  step ??= await halfOfList(page);
   await items(page).first().hover();
   for (let i = 0; i < 150; i++) {
     if ((await row(page, name).count()) && (await isOnScreen(row(page, name)))) return;
@@ -122,11 +132,11 @@ test("follows while the owner types, who does not have to wait", async ({ page }
 });
 
 test("starts at the top again after another search", async ({ page }) => {
-  await scrollTo(page, "Wood screw, steel, 12 mm, pack of 1", 400);
+  await scrollTo(page, "Wood screw, steel, 12 mm, pack of 1");
   await search(page).fill("screw");
   await says(page, "Found: 1200");
   await expect(row(page, "Wood screw, steel, 3 mm, pack of 1")).toBeInViewport();
-  await scrollTo(page, "Wood screw, steel, 12 mm, pack of 1", 400);
+  await scrollTo(page, "Wood screw, steel, 12 mm, pack of 1");
   await above(page, "Group").selectOption({ label: "Nuts" });
   await search(page).fill("");
   await expect(row(page, "Hex nut, steel, 3 mm, pack of 1")).toBeInViewport();
@@ -283,7 +293,7 @@ test("Reset all also resets what is not found now", async ({ page }) => {
 
 test("the list stays where it is when a price changes", async ({ page }) => {
   const name = "Wood screw, steel, 12 mm, pack of 1";
-  await scrollTo(page, name, 400);
+  await scrollTo(page, name);
   await price(page, name).click();
   const top = async () => (await row(page, name).boundingBox())?.y;
   const before = await top();

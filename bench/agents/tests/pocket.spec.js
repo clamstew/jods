@@ -2,7 +2,7 @@ const { test, expect, button, choice, choose, field, put, says, saysNot, settle 
 
 const nothing = "There is nothing here";
 const old = {
-  Mia: [["Pocket money", "5.00"], ["Ice cream", "-2.50"], ["Grandma", "20"]],
+  Mia: [["Pocket money", "5.00"], ["Ice cream", "-2.50"], ["Grandma", "20.00"]],
   Ben: [],
   "Zoë & Co": [["Comic", "-0.75"]],
 };

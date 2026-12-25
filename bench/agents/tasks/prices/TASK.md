@@ -14,7 +14,7 @@ When one of these changes, the list starts at the top again.
 
 **Change one price.** A new price counts when the owner presses Enter or leaves the field, not while typing. If it is not a number above 0, the field shows the price from before again. A part whose price is not the one from the data is changed: it also says what the price was, such as `was $3.20`, and has a "Reset" button that brings this price back. If the owner types the old price again, the part is not changed any more. While prices change, the list stays where it is scrolled to.
 
-**Change many prices.** There is a field for percent and a button "Change prices". It changes the price of all parts that are found now, not only of those that are visible on the screen: `10` makes them 10% higher, and `-10` makes them 10% lower. It starts from the price that a part has now, and the result is rounded to the cent. An empty field changes nothing. Afterwards the field still has its number, so the button can be pressed again.
+**Change many prices.** There is a field for percent and a button "Change prices". It changes the price of all parts that are found now, not only of those that are visible on the screen: `10` makes them 10% higher, and `-2.5` makes them 2.5% lower. It starts from the price that a part has now, and the result is rounded to the cent. An empty field changes nothing. Afterwards the field still has its number, so the button can be pressed again.
 
 **All changes.** Above the list it says how many of all parts are changed: `Changed: 12`. "Reset all" brings back all old prices. It also resets parts that are not found now.
 

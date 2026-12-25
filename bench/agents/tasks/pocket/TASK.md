@@ -19,7 +19,7 @@ You choose what the ids look like. The address of a child or an entry stays the 
 
 **The form** is the same for a new entry and for changing one. It has two radio buttons that say whether the child gets or spends the money, a field for what it is for, and one for the amount in dollars. A new entry starts with "Gets" and empty fields, and a changed one with what was saved. "Save" keeps the entry and leads back to the child. A changed entry stays at its place in the list. If the text is blank or the amount is not a number above 0, nothing is saved, and the form stays and says `Please fill in both fields`. "Cancel" leads back to the child and keeps nothing.
 
-**Getting around.** "Back" and "Forward" of the browser, a reload, and an address that is opened in another tab all show the right view. Each view except the first has a link "All children". After "Save" or "Cancel", "Back" does not lead to the form again. If there is no such view, child or entry, the page says `There is nothing here`.
+**Getting around.** "Back" and "Forward" of the browser, a reload, and an address that is opened in another tab all show the right view. Each view except the first has a link "All children". After "Save" or "Cancel", "Back" does not lead to the form again. If there is no such view, child or entry, the page says `There is nothing here`, and it has the link "All children" too.
 
 **What the old page has saved.** Until now the family has used an older page. It has saved everything under the key `pocket-money`, like this:
 
