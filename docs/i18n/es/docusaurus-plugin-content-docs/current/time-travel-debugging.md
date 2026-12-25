@@ -94,7 +94,7 @@ function Counter() {
 - **Con `throttleMs: 300`,** todos los cambios en los 300 ms que siguen al primero son un solo paso. Va bien para valores que cambian solos, como una respuesta que llega por partes. El siguiente cambio empieza un paso nuevo.
 - **`flush()` termina un paso ahora.** Seguir en el mismo campo empieza entonces uno nuevo.
 - **[`batch()`](./batch) hace un solo paso de varias escrituras,** como mover una tarjeta de una lista a otra.
-- **Deshacer quita el último cambio del store,** también cuando vino de otra persona o de otra pestaña. Pon en stores distintos lo que no debe deshacerse junto.
+- **Deshacer quita el último cambio del store,** también cuando vino de otra persona o de otra pestaña. Lo que otra pestaña cambió a la vez es un solo paso. Pon en stores distintos lo que no debe deshacerse junto.
 - **Después de deshacer, un cambio nuevo borra los pasos para rehacer.**
 - **Los valores `computed()` se adaptan.** Se vuelven a calcular con el estado restaurado.
 

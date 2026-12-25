@@ -165,6 +165,13 @@ export class History<T extends StoreState> implements IHistory<T> {
           }
           return;
         }
+        // persist/local is taking over what another tab saved, key by key. It calls
+        // this again when all of it is there, so that it is one step. (#461)
+        const bq = (this.store as any)[Symbol.for("jods.sc")]?.bq; // bq: batchQueues
+        if (bq && !("u" in bq) && !this.throttleMs) { // u: undo, only in a batch()
+          bq.p.add(rec);
+          return;
+        }
 
         // Compare against a detached snapshot. Nested in-place mutations keep
         // the same array/object identity on both subscriber arguments.
@@ -289,7 +296,8 @@ export class History<T extends StoreState> implements IHistory<T> {
     )
       return;
     const sc = (this.store as any)[Symbol.for("jods.sc")]; // sc: storeCtx
-    if (sc?.[Symbol.for("jods.sq")]) return; // sq: storeQuiet
+    // sq: storeQuiet; bq without u: persist/local is not done, see rec()
+    if (sc?.[Symbol.for("jods.sq")] || (sc?.bq && !("u" in sc.bq))) return;
     const next = snapshot(this.store.getState(), this.lastProcessedState);
     if (next === this.lastProcessedState) return;
     this.lastProcessedState = next;
