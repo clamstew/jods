@@ -536,7 +536,7 @@ class NavLinks extends JodsElement {
 NavLinks.define("nav-links");
 ```
 
-`static hydrate = true` sert à l'autre cas : `render()` renvoie une template `html` et le serveur a déjà écrit un markup correspondant. À la première connexion, jods adopte ces nœuds sur place, attache les gestionnaires `@event` et écrit les valeurs courantes dans les trous existants. Les mises à jour suivantes patchent les mêmes nœuds, donc le focus d'un bouton ou d'un champ reste.
+`static hydrate = true` sert à l'autre cas : `render()` renvoie une template `html` de `jods/html/hydrate` et le serveur a déjà écrit un markup correspondant. À la première connexion, jods adopte ces nœuds sur place, attache les gestionnaires `@event` et écrit les valeurs courantes dans les trous existants. Les mises à jour suivantes patchent les mêmes nœuds, donc le focus d'un bouton ou d'un champ reste. Importez `html` depuis `jods/html` quand l'app n'hydrate pas : cette entrée reste le défaut le plus petit.
 
 Si le HTML du serveur ne correspond pas à la structure de la template, jods le remplace par un rendu neuf pour que les contrôles marchent encore. En développement, un avertissement dit que le HTML ne correspondait pas.
 
@@ -553,6 +553,8 @@ Light DOM :
 ```
 
 ```js
+import { html } from "jods/html/hydrate";
+
 class CounterEl extends JodsElement {
   static hydrate = true;
   render() {
@@ -571,6 +573,8 @@ Shadow DOM déclaratif ouvert (à combiner avec `static shadow = true`) :
 ```
 
 ```js
+import { html } from "jods/html/hydrate";
+
 class CounterEl extends JodsElement {
   static shadow = true;
   static hydrate = true;
