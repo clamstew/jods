@@ -188,30 +188,8 @@ function mayBeStore({ declared, isJods }: Snippet, id: string): boolean {
   );
 }
 
-const readsValue = (node: ts.Node) =>
-  [...nodesIn(node)].some((inner) => ts.isPropertyAccessExpression(inner) && inner.name.text === "value");
-
-/** Does a text field write to one of the stores `ids` on every key? */
-function typesInto(ids: string[], snippet: Snippet): boolean {
-  const choice = /^<select\b|\stype=["']?(?:radio|checkbox)/i;
-  const handlers: ts.Node[] = [...templateValues(snippet)]
-    .filter(({ before, after }) => /\s@input=["']?$/.test(before) && !choice.test(before + after))
-    .map(({ value }) => value);
-  for (const node of snippet.nodes) {
-    if (!ts.isJsxAttribute(node) || !/^on(?:Input|Change)$/.test(node.name.getText())) continue;
-    if (!choice.test(node.parent.parent.getText())) handlers.push(node);
-  }
-  return handlers.some((handler) =>
-    [...nodesIn(handler)].some(
-      (node) =>
-        ts.isBinaryExpression(node) &&
-        writtenBy(node) &&
-        isMember(node.left) &&
-        ids.includes(rootOf(node.left)) &&
-        readsValue(node.right)
-    )
-  );
-}
+/** Methods of every element whose names also fit a method for a list. */
+const ELEMENT_METHODS = new Set(["after", "animate", "append", "before", "closest", "matches", "prepend", "remove", "toggleAttribute"]);
 
 function wrongImports({ imports, reexports }: Snippet): Finding[] {
   const findings = new Map<string, Finding>();
@@ -558,17 +536,6 @@ export function checkJodsUsage(
     break;
   }
 
-  const recorded = histories.filter(({ call }) => call.arguments.length === 1).map(({ id }) => id);
-  if (recorded.length && typesInto(recorded, snippet)) {
-    findings.push({
-      severity: "warning",
-      rule: "undo-step-per-key",
-      message: "Before jods 4.7, history(store) makes one undo step per key when someone types.",
-      suggestion:
-        "From 4.7 on, nothing to change: typed text is one step. Before: history(store, { throttleMs: 300 }), and flush() on blur.",
-    });
-  }
-
   const wholeFile = imports.some(({ name, source }) => name === "JodsElement" && source === "jods/element");
   const madeWithH = callsOf("h");
   const templates = nodes.filter(
@@ -576,6 +543,22 @@ export function checkJodsUsage(
   );
 
   for (const element of classes) {
+    for (const member of element.members) {
+      const name = member.name?.getText() ?? "";
+      const isMethod =
+        ts.isMethodDeclaration(member) ||
+        (ts.isPropertyDeclaration(member) && !!member.initializer && ts.isArrowFunction(member.initializer));
+      if (!isMethod || !ELEMENT_METHODS.has(name)) continue;
+      // Static methods are not on the element, and one that calls super.remove() means it.
+      if (ts.getCombinedModifierFlags(member) & ts.ModifierFlags.Static) continue;
+      if (member.getText().includes(`super.${name}(`)) continue;
+      findings.push({
+        severity: "warning",
+        rule: "element-method",
+        message: `Every HTML element has ${name} already, and ${name}() in the component replaces it.`,
+        suggestion: "Use another name, such as removeItem() for remove().",
+      });
+    }
     const own = [...nodesIn(element)];
     const render = renderOf(element);
     if (render && returnsBareList(render)) {

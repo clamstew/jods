@@ -1,5 +1,27 @@
 # jods
 
+## 4.7.1
+
+### Patch Changes
+
+- [#480](https://github.com/clamstew/jods/pull/480) [`7416b88`](https://github.com/clamstew/jods/commit/7416b885cbc332e3f8f9b5bb18c95d9190803474) Thanks [@clamstew](https://github.com/clamstew)! - `json()` after a change is about as fast as in 4.6 again. In 4.7.0 it was up to 30% slower in some apps.
+
+## 4.7.0
+
+### Minor Changes
+
+- [#473](https://github.com/clamstew/jods/pull/473) [`1dfd7c4`](https://github.com/clamstew/jods/commit/1dfd7c4e631104086cd35563fe0e54a6b1c54a53) Thanks [@clamstew](https://github.com/clamstew)! - Undo: what someone types into a field is now one step in `jods/history`, without an option. So `` @input=${e => item.name = e.target.value} `` with `history(list)` is enough for "undo the new name". The step ends after a pause of a second, or when anything else is written: another field, a button, another tab, sync. Deleting or replacing more than one letter at once begins a new step, so the text before it can come back. Clicks, checkboxes, sliders and lists to choose from stay one step each, and `throttleMs` works as before. For one step per letter, as in 4.6, call `flush()` after each write.
+
+### Patch Changes
+
+- [#469](https://github.com/clamstew/jods/pull/469) [`80b0be9`](https://github.com/clamstew/jods/commit/80b0be932257da9ebd593995aa10f28ba7b595b4) Thanks [@clamstew](https://github.com/clamstew)! - In development, a hint in the console when `json()` gives an old value because one object is under two keys of a store, as after `list.selected = list.rows[0]`. It names both places. Keep the id instead: `list.selectedId = row.id`. Published builds do not change.
+
+- [#444](https://github.com/clamstew/jods/pull/444) [`acff6df`](https://github.com/clamstew/jods/commit/acff6dfc0c25666867c5edc1fb3a7cc3d652efee) Thanks [@clamstew](https://github.com/clamstew)! - A store inside a store shows changes made by its own name. With `const s = store({ box })`, an element, a `computed()` or another store's subscriber that read `s.box.a` drew again after `box.a++`, but saw the old value. `json(s)` kept the old value too, `persist()` saved it, `persist/local` left an extra key in the inner store after loading, and `json(s.box)` and `batch(s.box, ...)` threw an error. In development, the "circular reference" warning now comes only when a store ends up inside itself, not for every store in a store.
+  
+  `json()` of a store that holds another store reads everything at each call. Keep large lists in one store.
+
+- [#476](https://github.com/clamstew/jods/pull/476) [`7396817`](https://github.com/clamstew/jods/commit/7396817b3f8aa850d73b57510b1ad1855d7ef5ce) Thanks [@clamstew](https://github.com/clamstew)! - Undo: a typed word stays a step of its own when the handler clears the field before it adds the word, for example as a tag. After holding Backspace until a field is empty, `undo()` brings the text back.
+
 ## 4.6.0
 
 ### Minor Changes

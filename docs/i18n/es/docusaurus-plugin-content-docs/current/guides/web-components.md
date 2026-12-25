@@ -214,6 +214,8 @@ TodoList.define("todo-list");
 
 La página no se recarga: `@submit` en un formulario sin `action` ni `method` llama a `preventDefault()` por ti. Un botón que no deba enviar el formulario necesita `type="button"`.
 
+**Un componente también es un elemento HTML,** y todo elemento ya tiene métodos como `remove()`, `append()` y `closest()`. Llama al tuyo `removeItem()`, no `remove()`.
+
 ### Campos que solo lees al enviar {#form-fields}
 
 `.value=` pone el valor del campo en cada render. Si el store no lo sigue con `@input` o `@change`, el siguiente render vuelve a poner el valor anterior, y un `<select>` salta a su opción anterior.
@@ -372,9 +374,9 @@ Empieza con `jods/html`. Los demás son para cuando el tamaño importa más.
 
 | Opción | Tamaño total (gzip), con tu store | Úsalo cuando |
 | --- | ---: | --- |
-| `jods/html` | **9,14 kB** | Quieres HTML normal. La mejor opción para la mayoría de aplicaciones. |
-| `jods/h` | **6,48 kB** | Quieres el paquete más pequeño. Escribes `h("b", null, text)`. Crea elementos nuevos en cada render, así que deja los inputs, botones y enlaces en `build()`, o pierden el foco. |
-| `jods/element` | **6,23 kB** | Cambias la página tú mismo. |
+| `jods/html` | **9,16 kB** | Quieres HTML normal. La mejor opción para la mayoría de aplicaciones. |
+| `jods/h` | **6,50 kB** | Quieres el paquete más pequeño. Escribes `h("b", null, text)`. Crea elementos nuevos en cada render, así que deja los inputs, botones y enlaces en `build()`, o pierden el foco. |
+| `jods/element` | **6,26 kB** | Cambias la página tú mismo. |
 | `jods/list` | **+393 B** | Adicional. Filas con clave para `jods/h` o para listas que construyes tú. |
 
 **¿Por qué algunos componentes tienen `build()`?** `jods/html` actualiza los elementos en su sitio, así que basta con `render()`. Con los otros dos, conservas tú los elementos: `build(root)` se ejecuta una vez y los crea, y `render()` se ejecuta con cada cambio y los actualiza.

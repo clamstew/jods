@@ -1,12 +1,15 @@
 // Puts all scored runs together and compares them with the pass line in README.md.
 //   node bench/agents/summary.mjs
 //   node bench/agents/summary.mjs --first   the small first round: 3 runs, no changes
+//   node bench/agents/summary.mjs --short   jods against jods with the short form: 5 runs, no changes
 import { allVersions, readLedger, tasks, versions } from "./lib.mjs";
 
 const first = process.argv.includes("--first");
+const short = process.argv.includes("--short");
+const onlyTasks = first || short;
 const RUNS = first ? 3 : 5; // for each version, task and kind
 const scored = readLedger().filter((run) => run.result);
-const kinds = first ? ["task"] : ["task", "followup"];
+const kinds = onlyTasks ? ["task"] : ["task", "followup"];
 const cells = tasks.flatMap((task) => kinds.map((kind) => ({ task, kind })));
 const runsOf = (version, { task, kind }) =>
   scored.filter((run) => run.version === version && run.task === task && run.kind === kind);
@@ -68,7 +71,7 @@ const before = (version) => over("task", version, of("codeTokens"));
 const after = (version) => over("followup", version, of("codeTokens"));
 const added = (version) => over("followup", version, addedTokens);
 
-if (!first) {
+if (!onlyTasks) {
   console.log("\nHow the code grows: tokens of code, average of the tasks\n");
   table(["first version", "after the change", "added"], (version) =>
     [before, after, added].map((count) => show(count(version)))
@@ -76,7 +79,7 @@ if (!first) {
 }
 
 for (const { id, version, result } of scored) {
-  const odd = [...(result.outside ?? []), ...result.addedPackages, ...(result.finished === false ? ["did not finish"] : [])];
+  const odd = [...(result.outside ?? []), ...(result.outsideSrc ?? []).map((path) => `code in ${path}`), ...result.addedPackages, ...(result.finished === false ? ["did not finish"] : [])];
   if (odd.length) console.log(`\nLook at run ${id} (${version}):`, ...odd);
 }
 
@@ -89,7 +92,7 @@ function drawnAgain(version, value) {
     const starts = runsOf(version, { task, kind: "task" });
     const drawn = starts.map(() => starts[Math.floor(Math.random() * starts.length)]);
     const parts = [mean(drawn.map(value))];
-    if (!first) {
+    if (!onlyTasks) {
       const changes = drawn.flatMap(({ id }) => runsOf(version, { task, kind: "followup" }).filter((run) => run.from === id));
       parts.push(changes.length ? mean(changes.map(value)) : NaN);
     }
@@ -105,7 +108,7 @@ function interval(a, b, value, compare) {
   return [all[Math.floor(all.length * 0.05)], all[Math.ceil(all.length * 0.95) - 1]];
 }
 const aheadRange = (a, b) => interval(a, b, percent, (x, y) => x - y);
-const savesRange = (a, b) => interval(a, b, of("outputTokens"), (x, y) => 1 - x / y);
+const savesRange = (a, b, key = "outputTokens") => interval(a, b, of(key), (x, y) => 1 - x / y);
 /** By how many points a is better than b. */
 const ahead = (a, b, only) => average(a, percent, only) - average(b, percent, only);
 /** 0.25 means: a uses 25% fewer than b. */
@@ -121,7 +124,22 @@ function compare(a, b) {
 }
 
 console.log("\nCompared\n");
-if (first && versions.every(complete)) {
+if (short) {
+  if (!complete("jods") || !complete("jods-both")) {
+    console.log(`No verdict yet. It needs ${RUNS} scored runs with tokens for each task, for jods and jods-both.`);
+  } else {
+    compare("jods-both", "jods");
+    const tests = ahead("jods-both", "jods");
+    const less = ["outputTokens", "codeTokens"].filter((key) => {
+      const [low, high] = savesRange("jods-both", "jods", key);
+      const saved = saves("jods-both", "jods", key);
+      console.log(`- ${key}: ${show(100 * saved, 1)}% fewer (${show(100 * low, 1)} to ${show(100 * high, 1)})`);
+      return saved >= 0.1 && low > 0;
+    });
+    if (tests >= -1 && less.length) console.log(`\nMERGE the short form: fewer ${less.join(" and ")}`);
+    else console.log("\nDO NOT MERGE the short form for now");
+  }
+} else if (first && versions.every(complete)) {
   for (const other of versions.slice(1)) compare("jods", other);
   const better = ["preact", "react"].filter((other) => ahead(other, "jods") >= 5 && aheadRange(other, "jods")[0] > 0);
   const sign = ahead("jods", "lit-html") >= 5 || (ahead("jods", "lit-html") >= -1 && saves("jods", "lit-html", "outputTokens") >= 0.15);
@@ -175,14 +193,3 @@ if (first && versions.every(complete)) {
   console.log(smaller ? 'KEEP "smaller code bases"' : 'DROP "smaller code bases"');
   console.log(slower ? 'KEEP "grows more slowly"' : 'DROP "grows more slowly"');
 } else console.log(`No verdict yet. It needs ${RUNS} scored runs with tokens in each column, for ${versions.join(", ")}.`);
-
-if (complete("jods") && complete("jods-both")) {
-  console.log("\nThe side question, not part of the verdict:\n");
-  compare("jods-both", "jods");
-  const tests = ahead("jods-both", "jods");
-  const less = Math.max(...["codeLines", "outputTokens", "tokens"].map((key) => saves("jods-both", "jods", key)));
-  console.log(`- lines: ${show(100 * saves("jods-both", "jods", "codeLines"))}% fewer`);
-  if (tests < 0) console.log("\nDo not merge the short form: fewer tests passed");
-  else if (less >= 0.1) console.log("\nMerge the short form, if a look at the code shows that it was used for the right components");
-  else console.log("\nThe short form stays a proposal");
-}

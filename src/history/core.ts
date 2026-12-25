@@ -42,6 +42,7 @@ let input: InputEvent | undefined;
 let inputs = 0; // how many so far, as a name for each
 let old: string | null = null; // old: the text of the field before it
 let cut = false; // cut: it took more than one letter away
+let held = false; // held: it deletes, as the event before it did
 const onInput = (event: any) => {
   const field = event.composedPath()[0];
   const now = "" + (field.value ?? field.textContent);
@@ -49,6 +50,7 @@ const onInput = (event: any) => {
     old = now;
     return;
   }
+  held = [input, event].every((e) => /^d/.test(e?.inputType));
   input = event;
   inputs++;
   // The letters between what is the same at the start and at the end. An IME
@@ -111,7 +113,8 @@ export class History<T extends StoreState> implements IHistory<T> {
   private at = -1; // at: the last write that was looked at
   private count = 0; // count: entries that were made or replaced
   private typed: HistoryEntry<T> | null = null; // typed: the step that typing can still change
-  private first = 0; // first: number of the input event that began it
+  private last = 0; // last: number of the input event that changed it last
+  private was: any; // was: the state before that event, or before the letters that were deleted
   private index: any = computed(() => (this.seen(), this.idx));
   private before: any = computed(() => (this.seen(), !!this.ents[this.idx - 1]));
   private after: any = computed(() => (this.seen(), !!this.ents[this.idx + 1]));
@@ -188,7 +191,8 @@ export class History<T extends StoreState> implements IHistory<T> {
       "count",
       "at",
       "typed",
-      "first",
+      "last",
+      "was",
       "index",
       "before",
       "after",
@@ -329,7 +333,7 @@ export class History<T extends StoreState> implements IHistory<T> {
 
     // Normal mode - check if state actually changed
     const next = snap ?? snapshot(currentState, previousState);
-    const diffResult = diffSnapshots(previousState, next);
+    let diffResult = diffSnapshots(previousState, next);
 
     // No diff can still mean reordered keys, which are recorded.
     if (!diffResult && snapshot(next, previousState) === previousState) {
@@ -350,20 +354,30 @@ export class History<T extends StoreState> implements IHistory<T> {
     // "bold" has an `inputType` too (`format...`): only `insert...` and `delete...` count.
     const typing =
       !this.throttleMs && !!input?.eventPhase && /^(ins|del)/.test(input.inputType);
-    if (
-      typing &&
-      previousEntry === this.typed &&
-      (inputs === this.first ||
-        (!cut && Date.now() - previousEntry!.timestamp < 1000 &&
-          samePlace(this.ents[this.idx - 1]?.state, previousState, next)))
-    ) {
-      return this.replaceOpen(next);
+    if (typing && previousEntry === this.typed) {
+      const more = inputs === this.last; // more: this event changed the step already
+      if (more || (!cut && Date.now() - previousEntry!.timestamp < 1000)) {
+        const before = this.ents[this.idx - 1]?.state;
+        if (!more && !(held && this.was)) this.was = previousState;
+        // Without `was`, the step began with this event
+        if (!this.was || (diffSnapshots(before, next) && samePlace(before, this.was, next))) {
+          this.last = inputs;
+          this.replaceOpen(next);
+          return;
+        }
+        // It does not fit, or is the old text again: the step keeps the text it had.
+        if (more || samePlace(before, this.was, next)) {
+          this.replaceOpen(this.was);
+          diffResult = diffSnapshots(this.was, next);
+        }
+      }
     }
 
     // Add new entry
     this.addEntry(next, diffResult as DiffResult, next);
     this.typed = typing ? this.ents[this.idx] : null;
-    this.first = inputs;
+    this.last = inputs;
+    this.was = undefined;
   }
 
   private addEntry(

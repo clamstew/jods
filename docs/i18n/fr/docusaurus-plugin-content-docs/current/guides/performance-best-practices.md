@@ -15,7 +15,7 @@ Commencez par le choix par défaut de chaque ligne. Passez à l'outil plus préc
 | Formulaire | `.value=${s.x}` avec `@input` | [des champs `name=`](./web-components#form-fields), lus à l'envoi | rien d'autre n'a besoin du brouillon pendant la saisie |
 | Valeur dérivée | `computed()` | parcourir [`json(store).list`](../api-reference.md) à l'intérieur | elle a 1 000 lignes ou plus, et le reste du store change moins souvent que la liste |
 | Plusieurs écritures | des écritures simples | [`batch(store, fn)`](../batch.md) | `onUpdate` ou `history` écoute |
-| Annuler | [`history(store, { throttleMs: 300 })`](../time-travel-debugging.md) | un petit store à part pour ce qui peut être annulé | le store contient plus de 1 000 objets |
+| Annuler | [`history(store)`](../time-travel-debugging.md) | un petit store à part pour ce qui peut être annulé | le store contient plus de 1 000 objets |
 | Enregistrer | [`jods/persist/local`](../state-persistence.md) | [`jods/persist`](../storage-adapters.md) | vous enregistrez sur un serveur, ou il vous faut des clés imbriquées ou `onError` |
 
 C'est à partir de 1 000 que nous avons mesuré une différence ; ce n'est pas une limite stricte. Si l'application est rapide, gardez le choix par défaut.
@@ -66,7 +66,7 @@ Un custom element se place par défaut à côté du précédent : ajoutez donc `
 
 Donnez à la ligne l'objet lui-même (`.todo=${todo}`). Un changement de `todo.done` ne provoque plus que le rendu de cette ligne.
 
-- **Le prix :** avec 1 000 lignes, le premier rendu prend environ un tiers de plus. Voir les [Benchmarks](../benchmarks.md#page)
+- **Le prix :** avec 1 000 lignes, dessiner et ajouter des lignes prend 15 à 30 % de plus. Voir les [Benchmarks](../benchmarks.md#page)
 - **Dans une `<table>`**, donnez à la ligne `display: table-row` dans votre CSS, sinon ses cellules ne sont pas alignées
 
 ## Plusieurs écritures dans un clic font déjà un seul rendu
@@ -94,17 +94,13 @@ batch(form, () => {
 
 ## Annuler des mots, pas des lettres {#undo}
 
-À partir de la 4.7, `history(note)` suffit : ce que quelqu'un tape dans un champ est une seule étape, jusqu'à une pause d'une seconde ou un autre changement.
+`history(note)` suffit : ce que quelqu'un tape dans un champ est une seule étape, jusqu'à une pause d'une seconde ou un autre changement. Avant la 4.7, chaque lettre est une étape.
 
-Avant la 4.7, chaque lettre est une étape. Avec `throttleMs: 300`, tout ce qui suit la première lettre dans les 300 ms forme une seule étape.
+Pour des valeurs qui changent d'elles-mêmes, comme une réponse qui arrive par morceaux, réunissez les changements de 300 ms :
 
 ```js
-const noteHistory = history(note, {
-  throttleMs: 300,
-});
+const chatHistory = history(chat, { throttleMs: 300 });
 ```
-
-Appelez `noteHistory.flush()` quand un champ perd le focus pour terminer l'étape à ce moment-là.
 
 ## N'appelez pas `json(store)` dans `render()`
 

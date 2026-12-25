@@ -15,7 +15,7 @@ Start with the default in each row. Move to the sharper tool only when the last 
 | Form | `.value=${s.x}` with `@input` | [`name=` fields](./web-components#form-fields), read on submit | nothing else needs the draft while the person types |
 | Derived value | `computed()` | loop over [`json(store).list`](../api-reference.md) inside it | it has 1,000 rows or more, and the rest of the store changes less often than the list |
 | Several writes | plain writes | [`batch(store, fn)`](../batch.md) | `onUpdate` or `history` is listening |
-| Undo | [`history(store, { throttleMs: 300 })`](../time-travel-debugging.md) | a separate small store for what can be undone | the store holds over 1,000 objects |
+| Undo | [`history(store)`](../time-travel-debugging.md) | a separate small store for what can be undone | the store holds over 1,000 objects |
 | Save | [`jods/persist/local`](../state-persistence.md) | [`jods/persist`](../storage-adapters.md) | you save on a server, or need nested keys or `onError` |
 
 The sizes 1,000 and up are where we measured a difference, not hard limits. If the app feels fast, keep the default.
@@ -66,7 +66,7 @@ Your own elements stand side by side by default, so add `todo-row { display: blo
 
 Give the row the object itself (`.todo=${todo}`). A change to `todo.done` now renders that one row.
 
-- **The price:** with 1,000 rows, the first render takes about a third longer. See [Benchmarks](../benchmarks.md#page)
+- **The price:** with 1,000 rows, drawing and adding rows takes 15 to 30% longer. See [Benchmarks](../benchmarks.md#page)
 - **In a `<table>`** give the row `display: table-row` in your CSS, or its cells do not line up
 
 ## Several writes in a click handler are already one render
@@ -94,17 +94,13 @@ batch(form, () => {
 
 ## Undo words, not single letters {#undo}
 
-From 4.7 on, `history(note)` is enough: what someone types into a field is one undo step, until a pause of a second or another change.
+`history(note)` is enough: what someone types into a field is one undo step, until a pause of a second or another change. Before 4.7, each letter is a step.
 
-Before 4.7, it records every letter as a step. With `throttleMs: 300`, everything within 300 ms of the first letter is one step.
+For values that change by themselves, such as an answer that arrives in parts, join the changes within 300 ms:
 
 ```js
-const noteHistory = history(note, {
-  throttleMs: 300,
-});
+const chatHistory = history(chat, { throttleMs: 300 });
 ```
-
-Call `noteHistory.flush()` when a field loses focus to end the step there.
 
 ## Do not call `json(store)` in `render()`
 

@@ -409,12 +409,12 @@ Contre un double envoi, mettez `form.busy = true` avant la requête et `false` d
 ```js
 import { history } from "jods/history";
 
-const boardHistory = history(board, { throttleMs: 300 });
+const boardHistory = history(board);
 ```
 
 Appelez ensuite `boardHistory.undo()` et `boardHistory.redo()`. Pour les boutons, utilisez `?disabled=${!boardHistory.canUndo}`, lu dans l'historique à chaque fois.
 
-- **Lettre par lettre :** à partir de la 4.7, ce que quelqu'un tape dans un champ est une seule étape, jusqu'à une pause d'une seconde ou un autre changement. N'utilisez alors pas `throttleMs`. Avant la 4.7, `throttleMs` réunit les changements de 300 ms, comptés depuis le premier, et `canUndo` n'est vrai qu'ensuite. Appelez `flush()` quand le champ perd le focus.
+- **Lettre par lettre :** ce que quelqu'un tape dans un champ est une seule étape, jusqu'à une pause d'une seconde ou un autre changement. Il faut jods 4.7 ou plus récent.
 - **Données vides :** le chargement des données enregistrées a compté comme un changement. Appelez d'abord `persist()`, puis `history()`.
 - **Plusieurs changements en une étape :** [`batch()`](#batch).
 

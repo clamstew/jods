@@ -305,7 +305,7 @@ StockList.define("stock-list");
 market.stocks[0].price = 11; // renders one row
 `,
     notes: [
-      "For busy lists of over 1,000 rows. The first render takes about a third longer, so use topic list for the others.",
+      "For busy lists of over 1,000 rows. Drawing and adding rows takes 15 to 30% longer, so use topic list for the others.",
       "Pass the object itself, not a copy. The default is null: an object there would be shared by all rows.",
       "CSS: stock-row { display: block; }, or display: table-row in a table.",
     ],
@@ -487,14 +487,13 @@ import { history } from "jods/history";
 import { html } from "jods/html";
 
 const note = store({ text: "" });
-const noteHistory = history(note, { throttleMs: 300 });
+const noteHistory = history(note);
 
 class NoteEditor extends JodsElement {
   render() {
     return html\`
       <textarea aria-label="Note" .value=\${note.text}
-        @input=\${e => note.text = e.target.value}
-        @blur=\${noteHistory.flush}></textarea>
+        @input=\${e => note.text = e.target.value}></textarea>
       <button ?disabled=\${!noteHistory.canUndo} @click=\${noteHistory.undo}>Undo</button>
       <button ?disabled=\${!noteHistory.canRedo} @click=\${noteHistory.redo}>Redo</button>
     \`;
@@ -503,7 +502,8 @@ class NoteEditor extends JodsElement {
 NoteEditor.define("note-editor");
 `,
     notes: [
-      "throttleMs is for typing before jods 4.7: at most one step per 300 ms, not one per key. From 4.7 on leave it out: typed text is one step until a pause of a second or another change.",
+      "Typed text is one step, until a pause of a second or another change. For values that change by themselves, such as an answer that arrives in parts: { throttleMs: 300 }. Before jods 4.7, each letter is a step.",
+      "Each other write is a step, also two writes in one click. To make them one: batch(note, () => { ... }) from jods/batch.",
       "It records the whole store. Put what should not be undone in another store.",
       "With persist: call history() after persist(), or Undo removes what was loaded.",
       "Name it after its store: note, noteHistory.",
