@@ -91,7 +91,19 @@ One row is drawn alone, so an edit takes 2.7 instead of 3.7 ms, and each tenth r
 
 There, each label is a signal of its own, so an edit writes one text. Here the element runs again and makes and compares all 1,000 rows, which is 1.4 instead of 0.2 ms. In the profile of an edit about 0.4 ms go to running the row function, 0.65 to comparing the values of each row (`set`, `update`, `content`, `flat`), 0.45 to noting what is read (`get`, `read`, `skip`, `relink`), and the garbage collector needs 0.4 instead of 0.25. Another 0.25 ms are in the call itself: `rows.find()` goes through the store for each row it looks at. Select has the same full drawing, but Preact has to ask 1,000 computed values there, so it is only 0.4 ms ahead. The profile counts the profiler's own cost too, so its parts add up to more than the times above.
 
-Not explained: when a longer text makes a column wider, the layout takes 20 to 22 ms with jods, 4.7.1 too, and 16 to 17 with Preact. Without the spaces between the tags it was the same.
+#### The first change on a new page
+
+This is what a visitor feels. A second machine that did nothing else changed each tenth row, 15 rounds taking turns. Middle, in ms:
+
+| | 4.7.1 | next | next with `row()` | Preact with signals |
+| --- | ---: | ---: | ---: | ---: |
+| The first change, all of it | 19.6 | 19.5 | 21.9 | 13.3 |
+| of that, drawing | 5.2 | 5.0 | 8.3 | 0.4 |
+| Layout, any change | 13.9 | 13.2 | 13.1 | 13.7 |
+
+Later, "next" draws the same change in 1.6 ms. **Why the first one is slow:** the browser has not optimised the code yet, and here that code goes over all 1,000 rows. When the code had run before, the first change of a new list was drawn in 1.7 instead of 7.0 ms (another, busy machine, one row edited, 9 rounds). Only `row()` really sets something up then: its 1,000 watchers, 8.7 ms even when the code had run before.
+
+**Correction:** this page said that the layout takes 20 to 22 ms with jods and 16 to 17 with Preact when a column gets wider. That is not so. The second machine found no difference in layout: a second copy of Preact took 13.2, and all ranges overlap.
 
 To measure again, on a machine that does nothing else:
 
