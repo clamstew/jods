@@ -216,7 +216,7 @@ persist(settings, "app-settings");
 | `version`, `migrate` | `string` ou `number`, `(old) => next` | `migrate` s'exécute quand la version enregistrée est différente |
 | `debounceMs` | `number` | Attend cette durée après le dernier changement. 100 par défaut, 0 enregistre tout de suite |
 | `validate` | `(saved) => boolean` | Seulement `jods/persist/local` : avec `false` ou une erreur, [rien n'est chargé](/state-persistence#validate-local) |
-| `onError` | `(error) => void` | Seulement `jods/persist/local`, à partir de la 4.8 : un enregistrement a échoué, par exemple parce que le stockage est [plein](/state-persistence#error-handling), ou `migrate` a lancé une erreur |
+| `onError` | `(error) => void` | Un enregistrement a échoué, par exemple parce que le stockage est [plein](/state-persistence#error-handling), ou `migrate` a lancé une erreur. `jods/persist/local` à partir de la 4.8, les deux autres à partir de la 4.9 |
 
 Les objets enregistrés sont [fusionnés avec votre valeur de départ](/state-persistence#merge). Sans stockage, par exemple sur un serveur, il ne fait rien.
 
@@ -232,7 +232,7 @@ const notes = store({ list: [] });
 const stop = await persist(notes, "notes", { dbName: "my-app" });
 ```
 
-Il a les options ci-dessus, sauf `validate` et `onError`, et deux de plus :
+Il a les options ci-dessus, sauf `validate`, et deux de plus :
 
 | Option | Type | Ce qu'elle fait |
 | --- | --- | --- |
