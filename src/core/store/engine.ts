@@ -303,7 +303,7 @@ const tell = (from: Source, now: Watcher[], subs: Set<Watcher>, late?: Set<Watch
   if (keys && !keys.has && from.w.size > 9) {
     const ks = (from.ks ||= new Map());
     who = ks.get(keys) || [...who].filter((w) => noted(w, from, keys));
-    ks.set(keys, who);
+    if ((who as Watcher[]).length * 2 < from.w.size) ks.set(keys, who); // when most hear of it, the list gains nothing
     keys = 0;
   }
   for (const w of who)
@@ -593,11 +593,18 @@ const api = {
     return () => stop(w);
   },
 };
-/** Writes all keys of `part` in one step, but no computed value without a setter. */
+/**
+ * Writes in one step what is different in `part`. A computed value without a setter stays. So does what a `get` says
+ * already: its `set` may do more than to write the value.
+ */
 export const assign = (store: any, part: any): void => {
+  const o = bare(store);
   open(store);
   try {
-    for (const k of Object.keys(part)) Reflect.set(store, k, part[k]);
+    for (const k of Object.keys(part)) {
+      const v = part[k], old = o[k];
+      if (old?.[COMPUTED_SYMBOL] ? old.set || v?.[COMPUTED_SYMBOL] : !(k in o && Object.is(old, v))) store[k] = v;
+    }
   } finally {
     close();
   }

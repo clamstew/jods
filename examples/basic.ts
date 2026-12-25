@@ -47,11 +47,12 @@ let oldState = json(user);
 let updateCount = 0;
 
 // Subscribe to changes - onUpdate fires ONCE for EACH property change
-onUpdate(user, (newState) => {
+onUpdate(user, () => {
   updateCount++;
+  const newState = json(user);
   console.log(`User updated! (Update #${updateCount})`);
   console.log("Changes:", diff(oldState, newState));
-  console.log("New state:", json(newState));
+  console.log("New state:", newState);
   // Each property change will trigger a separate update!
   // Example for firstName change (first update):
   // User updated! (Update #1)
@@ -68,7 +69,7 @@ onUpdate(user, (newState) => {
   //   fullName: 'Pip Hazel Hazel'
   // }
 
-  oldState = json(newState); // Update oldState for next change
+  oldState = newState; // Update oldState for next change
 });
 
 // Make some changes - each one triggers a separate onUpdate callback

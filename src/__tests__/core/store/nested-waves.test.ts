@@ -190,6 +190,7 @@ it("a write that a sealed store refuses changes nothing", () => {
   const s: any = store<Bag>({ a: 1 });
   Object.seal(s);
   expect(() => (s.b = 2)).toThrow(TypeError);
+  expect(() => assign(s, { c: 1 })).toThrow(TypeError);
   expect(() => delete s.a).toThrow(TypeError);
   expect(s.getState()).toEqual({ a: 1 });
 });

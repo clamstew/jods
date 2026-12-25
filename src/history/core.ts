@@ -107,7 +107,12 @@ export class History<T extends StoreState> {
     this.commitLive();
     return [this.idx, this.ents.length, this.ents[this.idx], this.count];
   });
-  private bump = () => untracked(() => this.moved.n++);
+  private bump = () =>
+    untracked(() => {
+      const { gen } = G;
+      this.moved.n++;
+      if (this.at === gen && G.gen === gen + 1) this.at++; // nobody wrote anything meanwhile
+    });
   private at = -1; // at: the last write that was looked at
   private count = 0; // count: entries that were made or replaced
   private typed: HistoryEntry<T> | null = null; // typed: the step that typing can still change
@@ -262,6 +267,7 @@ export class History<T extends StoreState> {
    * a new step, also when someone goes on typing.
    */
   flush(): void {
+    this.commitLive(); // in a subscriber, the write that it hears of may not be an entry yet
     this.typed = null;
     if (!this.throttlePending) {
       return;
@@ -472,6 +478,7 @@ export class History<T extends StoreState> {
       // Snapshot after restore so later comparisons match the live store,
       // including computed keys that JSON snapshots omit as functions.
       this.lastProcessedState = snapshot(this.store.getState(), targetEntry.state);
+      this.at = G.gen;
       if (failed) throw failed[0];
     } catch (error) {
       debug.error("history", "Travel error:", error);

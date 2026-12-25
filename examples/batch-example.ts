@@ -4,7 +4,7 @@
  * This example demonstrates how to use jods batch functionality
  * to optimize state updates and reduce the number of notifications.
  */
-import { store, onUpdate } from "../src";
+import { store, json, onUpdate } from "../src";
 import { batch, beginBatch, commitBatch } from "../src/batch/index";
 
 // Create a test store with multiple fields
@@ -20,9 +20,9 @@ const userStore = store({
 });
 
 // Add a subscription to track updates
-const unsubscribe = onUpdate(userStore, (newState) => {
-  console.log("User state updated:", newState);
-  console.log("Current theme:", newState.preferences.theme);
+const unsubscribe = onUpdate(userStore, () => {
+  console.log("User state updated:", json(userStore));
+  console.log("Current theme:", userStore.preferences.theme);
   console.log("------");
 });
 

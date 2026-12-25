@@ -1,4 +1,4 @@
-import { store, onUpdate, diff } from "../dist/index.js";
+import { store, json, onUpdate, diff } from "../dist/index.js";
 
 // Create a user store
 const user = store({
@@ -9,13 +9,16 @@ const user = store({
 });
 
 // Subscribe with diff tracking
-const unsubscribe = onUpdate(user, (newUserState, oldUserState) => {
+let oldUserState = json(user);
+const unsubscribe = onUpdate(user, () => {
+  const newUserState = json(user);
   console.log("Previous state:", oldUserState);
   console.log("New state:", newUserState);
 
   // Using diff to track specific changes
   const changes = diff(oldUserState, newUserState);
   console.log("Changes:", changes);
+  oldUserState = newUserState;
 });
 
 // Make some changes
