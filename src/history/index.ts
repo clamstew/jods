@@ -48,8 +48,6 @@ export function history<T extends StoreState>(
   store: T & Store<T>,
   options?: HistoryOptions
 ): History<T> {
-  // Install registry hook before tracking so later computed assignments are recorded.
-  ensureComputedRegistryInstalled();
   return new History<T>(store as T & Store<T>, options);
 }
 

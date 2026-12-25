@@ -113,13 +113,8 @@ export class History<T extends StoreState> implements IHistory<T> {
     this.store = store;
     this.maxEntries = options.maxEntries || 50;
     // Non-finite and <= 0 keep the original immediate, timer-free recording path.
-    const throttleMs = options.throttleMs;
-    this.throttleMs =
-      typeof throttleMs === "number" &&
-      Number.isFinite(throttleMs) &&
-      throttleMs > 0
-        ? throttleMs
-        : 0;
+    const ms = options.throttleMs!;
+    this.throttleMs = Number.isFinite(ms) && ms > 0 ? ms : 0;
     // Default active: importing jods/history opts into recording (undo/redo in
     // production too). Pass `{ active: false }` to disable. Do not key off
     // NODE_ENV - the library build replaces it with "production", which would
@@ -306,7 +301,7 @@ export class History<T extends StoreState> implements IHistory<T> {
     const entry = this.ents[this.idx];
     entry.state = state;
     entry.timestamp = Date.now();
-    const prev = this.idx > 0 ? this.ents[this.idx - 1].state : null;
+    const prev = this.ents[this.idx - 1]?.state;
     const diff = prev && diffSnapshots(prev, state);
     if (diff) entry.diff = diff;
     else delete entry.diff;
@@ -364,7 +359,7 @@ export class History<T extends StoreState> implements IHistory<T> {
 
   private cancelPendingCapture(): void {
     this.throttlePending = false;
-    if (this.throttleTimer) clearTimeout(this.throttleTimer);
+    clearTimeout(this.throttleTimer!);
     this.throttleTimer = null;
   }
 
@@ -379,10 +374,8 @@ export class History<T extends StoreState> implements IHistory<T> {
 
     // Last stored entry is already a deep clone, so nested identity cannot
     // make the previous snapshot look identical to the live state.
-    const previousEntry =
-      this.ents.length > 0 ? this.ents[this.idx] : null;
-
-    const previousState = previousEntry ? previousEntry.state : null;
+    const previousEntry = this.ents[this.idx];
+    const previousState = previousEntry?.state;
 
     if (!previousState) {
       if (process.env.NODE_ENV !== "production" && this.debugEnabled) {
@@ -730,7 +723,7 @@ export class History<T extends StoreState> implements IHistory<T> {
     this.open = false;
 
     // Already a single current snapshot: skip the no-op notify.
-    if (this.ents.length <= 1 && this.idx <= 0) {
+    if (!this.ents[1]) {
       return;
     }
 

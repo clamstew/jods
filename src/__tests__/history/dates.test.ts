@@ -79,6 +79,63 @@ describe("undo keeps a Date, Map and Set (#442)", () => {
     expect(s.names.get(1)).toBe("Grace");
   });
 
+  it("a Map with a toJSON() comes back as itself, not inside its own text", () => {
+    class Names extends Map<number, string> {
+      toJSON() {
+        return [...this];
+      }
+    }
+    const names = new Names([[1, "Ada"]]);
+    const s: any = store({ names, n: 0 });
+    const h = history(s);
+    s.n = 1;
+    h.undo();
+    expect(s.names).toBeInstanceOf(Names);
+    expect([...s.names]).toEqual([[1, "Ada"]]);
+  });
+
+  it("a toJSON() that throws leaves nothing behind for the next step", () => {
+    const names: any = new Map();
+    names.toJSON = () => {
+      throw new Error("no");
+    };
+    const s: any = store<any>({ text: "a", names: 0, n: 0 });
+    const h = history(s);
+    try {
+      s.names = names;
+    } catch {
+      // the write that throws is not what this is about
+    }
+    s.names = 1;
+    s.n = 2;
+    h.undo();
+    expect(s.text).toBe("a");
+  });
+
+  it("a step from before a value became a Date does not get the Date", () => {
+    const at = day(1).toISOString();
+    const s: any = store({ a: { at }, b: { at: null }, n: 0 } as any);
+    const h = history(s);
+    s.setState({ a: { at: day(1) }, b: { at: new Date(NaN) }, n: 1 });
+    s.n = 2;
+    h.undo();
+    expect(s.a.at).toEqual(day(1));
+    expect(s.b.at).toBeInstanceOf(Date);
+    h.undo();
+    expect(s.a.at).toBe(at);
+    expect(s.b.at).toBe(null);
+  });
+
+  it("a Date from saved text, without a step of its own, stays a Date", () => {
+    const s: any = store({ items: [{ due: day(1).toISOString() }], n: 0 } as any);
+    const h = history(s);
+    s.items[0].due = new Date(s.items[0].due);
+    expect(h.entries.length).toBe(1);
+    s.n = 1;
+    h.undo();
+    expect(s.items[0].due).toEqual(day(1));
+  });
+
   it("the entries hold text, as before, and computeds work again", () => {
     const s: any = store({ due: day(1), year: computed(() => s.due.getUTCFullYear()) });
     const h = history(s);

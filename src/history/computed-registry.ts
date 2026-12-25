@@ -44,8 +44,6 @@ const storeComputedDefinitions = new WeakMap<object, ComputedDefinitionsMap>();
  */
 const storeHistoryIndex = new WeakMap<object, number>();
 
-let installed = false;
-
 /**
  * Get or create the computed definitions map for a store
  */
@@ -81,13 +79,8 @@ function recordComputedDefinition<T extends StoreState>(
   });
 }
 
-/**
- * Install the registry hook used by core store traps.
- * Idempotent — safe to call from every `history()` construction.
- */
+/** Install the registry hook used by core store traps. */
 export function ensureComputedRegistryInstalled(): void {
-  if (installed) return;
-  installed = true;
   setComputedRegisterHook(recordComputedDefinition);
 }
 
@@ -140,18 +133,12 @@ export function getComputedKeys<T extends StoreState>(
  */
 export function setNestedValue(obj: any, path: string, value: any): void {
   const parts = path.split(".");
-  let current = obj;
-
-  // Navigate to the parent of the target property
-  for (let i = 0; i < parts.length - 1; i++) {
-    const part = parts[i];
-    current[part] ??= {};
-    current = current[part];
+  const last = parts.pop()!;
+  for (const part of parts) {
+    obj[part] ??= {};
+    obj = obj[part]; // read again: a store gives its own view of the new object
   }
-
-  // Set the final property
-  const finalKey = parts[parts.length - 1];
-  current[finalKey] = value;
+  obj[last] = value;
 }
 
 /**
