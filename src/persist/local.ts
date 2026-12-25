@@ -56,7 +56,7 @@ const both = (was: any, mine: any, theirs: any, inside?: any): any => {
   if (inside > 1 || !type || type != shape(theirs)) throw 0;
   for (const k in { ...was, ...mine }) theirs[k] = both(was[k], mine[k], theirs[k], type);
   // Without the places that one of the tabs took out: `undefined` has no text
-  return theirs.filter?.(text) || theirs;
+  return type > 1 ? theirs.filter(text) : theirs;
 };
 
 /**

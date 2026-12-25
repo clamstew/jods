@@ -190,6 +190,18 @@ describe("jods/persist/local: one tab types while another changes the same list"
     expect("old" in b.trip).toBe(false);
   });
 
+  it("an object may have a key that is named like a method of lists", () => {
+    const start = { view: { filter: "all", sort: "name", page: 1 } };
+    const a = tab(start);
+    const b = tab(start);
+    a.view.sort = "date";
+    b.view.page = 2;
+    wait();
+    tell();
+    const want = { filter: "all", sort: "date", page: 2 };
+    for (const s of [stored(), a, b]) expect(s.view).toEqual(want);
+  });
+
   it("the item in which someone types stays the same object, and readers run once", () => {
     const a = tab(three);
     const b = tab(three);

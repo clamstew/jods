@@ -459,7 +459,7 @@ Dans la console, une fois, avec `jods/persist/local` et avec le `jods/persist` c
 
 ### Deux onglets écrivent en même temps : qui gagne ? {#two-tabs}
 
-Avec `jods/persist/local`, les deux changements restent s'ils sont à des places différentes, aussi dans une même liste (à partir de la 4.9) : on écrit dans un élément, et l'autre onglet en ajoute un. Si les deux modifient le même élément, ou en ajoutent un chacun en environ 100 ms, le dernier enregistrement gagne pour toute la clé de premier niveau, et l'un des deux changements est perdu. Si un onglet a enregistré avant que l'autre change quelque chose, les deux restent. Le `jods/persist` complet ne fusionne pas : le dernier enregistrement y gagne pour tout. [Plus](./state-persistence#which-one)
+Avec `jods/persist/local`, les deux changements restent s'ils sont à des places différentes, aussi dans une même liste (à partir de la 4.9) : on écrit dans un élément, et l'autre onglet en ajoute un. Si, en environ 100 ms, les deux modifient le même élément, en ajoutent un chacun, ou si l'un ajoute, retire ou déplace un élément placé avant celui que l'autre modifie, le dernier enregistrement gagne pour toute la clé de premier niveau, et l'un des deux changements est perdu. Si un onglet a enregistré avant que l'autre change quelque chose, les deux restent. Le `jods/persist` complet ne fusionne pas : le dernier enregistrement y gagne pour tout. [Plus](./state-persistence#which-one)
 
 ### Comment n'enregistrer que certains champs, ou laisser les secrets dehors ? {#save-some}
 
