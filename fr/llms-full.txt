@@ -304,7 +304,7 @@ Les boutons changent l'objet directement. Il n'y a ni actions ni setters à écr
 :::
 
 :::note 🛠️ HTML sans build
-Pour l'essayer dans un seul fichier HTML sans Vite, utilisez l'[import map avec jods@4.9.0](#no-build-html-note) en bas de cette page.
+Pour l'essayer dans un seul fichier HTML sans Vite, utilisez l'[import map avec jods@4.9.1](#no-build-html-note) en bas de cette page.
 :::
 
 ### 👉 Étape 4. Monter le composant
@@ -366,9 +366,9 @@ Enregistrez ceci dans un fichier `.html` et ouvrez-le :
     <script type="importmap">
       {
         "imports": {
-          "jods": "https://cdn.jsdelivr.net/npm/jods@4.9.0/dist/index.js",
-          "jods/element": "https://cdn.jsdelivr.net/npm/jods@4.9.0/dist/element.js",
-          "jods/html": "https://cdn.jsdelivr.net/npm/jods@4.9.0/dist/html.js"
+          "jods": "https://cdn.jsdelivr.net/npm/jods@4.9.1/dist/index.js",
+          "jods/element": "https://cdn.jsdelivr.net/npm/jods@4.9.1/dist/element.js",
+          "jods/html": "https://cdn.jsdelivr.net/npm/jods@4.9.1/dist/html.js"
         }
       }
     </script>
@@ -5406,7 +5406,7 @@ Ce que vous importez pour créer un store de la façon habituelle (2026-12-25), 
 
 | Bibliothèque | Version | Import | Gzip |
 | --- | --- | --- | ---: |
-| jods | 4.9.0 | `{ store }` | 4,48 ko |
+| jods | 4.9.1 | `{ store }` | 4,48 ko |
 | valtio | 2.3.2 | `{ proxy }` | 964 o |
 | zustand | 5.1.0 | `{ createStore }` | 209 o |
 | @preact/signals-core | 1.15.0 | `{ signal }` | 1,60 ko |
@@ -5461,7 +5461,7 @@ Un bundler ne prend que ce que vous importez. Commencez donc par `store`, puis a
 | `jods/element` | +1,77 ko | Web Components | `JodsElement` |
 | `jods/html` | +2,97 ko | Des templates HTML pour eux | `html` |
 | `jods/persist/local` | +1,02 ko | Enregistrer dans `localStorage` | `persist` |
-| `jods/persist` | +3,80 ko | Enregistrer dans tout stockage, avec des versions et plus d'options | `persist` |
+| `jods/persist` | +4,05 ko | Enregistrer dans tout stockage, avec des versions et plus d'options | `persist` |
 | `jods/history` | +3,54 ko | Annuler et voyager dans le temps | `history` |
 | `jods/sync` | +4,62 ko | Synchroniser onglets ou appareils dans les deux sens | `sync` |
 
@@ -5477,11 +5477,11 @@ Tout le reste :
 | `jods/remix` | +3,62 ko | Remix | `defineStore`, `useJods` |
 | `jods/h` | +265 o | Une façon plus petite de créer des éléments | `h` |
 | `jods/list` | +396 o | Des listes qui gardent leurs lignes | `reconcileList` |
-| `jods/persist/session` | +579 o | Enregistrer dans `sessionStorage` | `persist` |
-| `jods/persist/indexeddb` | +1,03 ko | Enregistrer dans IndexedDB | `persist` |
+| `jods/persist/session` | +627 o | Enregistrer dans `sessionStorage` | `persist` |
+| `jods/persist/indexeddb` | +1,07 ko | Enregistrer dans IndexedDB | `persist` |
 | `jods/persist/adapters` | +295 o | IndexedDB pour `jods/persist` ; il y en a d'autres | `createIndexedDBStorage` |
-| `jods/batch` | +898 o | Plusieurs écritures, une mise à jour | `batch` |
-| `jods/stream` | +2,34 ko | Les événements d'un serveur vers un store | `stream` |
+| `jods/batch` | +892 o | Plusieurs écritures, une mise à jour | `batch` |
+| `jods/stream` | +2,33 ko | Les événements d'un serveur vers un store | `stream` |
 | `jods/i18n` | +474 o | Traductions | `i18n` |
 | `jods/zod` | +32 o | Un nom court pour Zod | `j` |
 
@@ -5497,7 +5497,7 @@ Les fonctions partagent du code : ensemble, elles peuvent coûter un peu moins q
 | `store` + `jods/element` + `jods/h` | 6,50 ko |
 | `store` + `jods/element` + `jods/html` | 9,16 ko |
 | `store` + `jods/react` | 4,68 ko |
-| `store` + `jods/react` + `jods/persist` + `jods/history` | 11,88 ko |
+| `store` + `jods/react` + `jods/persist` + `jods/history` | 12,12 ko |
 
 ### Est-ce petit ? {#compared}
 
@@ -5519,21 +5519,21 @@ La CI échoue quand une entrée dépasse sa limite dans [`.size-limit.json`](htt
 | --- | ---: | ---: |
 | `store` | 4,48 ko | 5 ko |
 | `jods` | 6,29 ko | 6,8 ko |
-| `jods/react` | 9,86 ko | 12 ko |
-| `jods/preact` | 9,57 ko | 10 ko |
-| `jods/react-router` | 12,62 ko | 15 ko |
-| `jods/remix` | 12,59 ko | aucune |
+| `jods/react` | 10,10 ko | 12 ko |
+| `jods/preact` | 9,81 ko | 10 ko |
+| `jods/react-router` | 12,85 ko | 15 ko |
+| `jods/remix` | 12,82 ko | aucune |
 | `jods/element` | 2,07 ko | 2,1 ko |
 | `jods/html` | 3,19 ko | 3,2 ko |
 | `jods/h` | 398 o | 500 o |
 | `jods/list` | 554 o | 600 o |
 | `jods/persist/local` | 1,22 ko | 1,22 ko |
-| `jods/persist/session` | 793 o | 820 o |
-| `jods/persist/indexeddb` | 1,25 ko | 1,26 ko |
-| `jods/persist` | 4,76 ko | 5 ko |
+| `jods/persist/session` | 820 o | 820 o |
+| `jods/persist/indexeddb` | 1,26 ko | 1,26 ko |
+| `jods/persist` | 5,00 ko | 5 ko |
 | `jods/persist/adapters` | 1,52 ko | 3 ko |
 | `jods/history` | 3,99 ko | 4 ko |
-| `jods/batch` | 1,71 ko | 1,8 ko |
+| `jods/batch` | 1,70 ko | 1,8 ko |
 | `jods/sync` | 5,28 ko | 5,3 ko |
 | `jods/stream` | 3,26 ko | 4 ko |
 | `jods/i18n` | 624 o | 1 ko |
@@ -5543,7 +5543,7 @@ La CI échoue quand une entrée dépasse sa limite dans [`.size-limit.json`](htt
 
 ### Comment nous mesurons {#how}
 
-Toutes les tailles de cette page viennent d'une seule mesure (jods 4.9.0, 2026-12-25). [size-limit](https://github.com/ai/size-limit) regroupe et minifie l'import avec esbuild, puis le compresse avec gzip. Il retire les 46 o d'un bundle vide, les mêmes pour chaque bibliothèque. Votre bundler peut donner des chiffres légèrement différents.
+Toutes les tailles de cette page viennent d'une seule mesure (jods 4.9.1, 2026-12-25). [size-limit](https://github.com/ai/size-limit) regroupe et minifie l'import avec esbuild, puis le compresse avec gzip. Il retire les 46 o d'un bundle vide, les mêmes pour chaque bibliothèque. Votre bundler peut donner des chiffres légèrement différents.
 
 Pour mesurer à nouveau et écrire les nouveaux chiffres dans la documentation :
 
@@ -6784,12 +6784,14 @@ Ces petits changements peuvent concerner du code que vous avez déjà :
 | 4.9 | Avec `jods/persist/session` et `jods/persist/indexeddb`, le premier enregistrement qui échoue s'affiche dans la console, tout comme les données enregistrées qui ne peuvent pas être chargées. Avant, rien ne s'affichait. Pour le traiter vous-même, utilisez [`onError`](https://jods.run/fr/state-persistence.md#error-handling). |
 | 4.9 | Avec `jods/persist/local`, un enregistrement prend plus de temps quand un autre onglet vient de modifier la même liste. Lors d'une mesure : 11 ms au lieu de 1,3 avec 1 000 éléments, et 150 ms au lieu de 13 avec 10 000. |
 | 4.9 | Avec `moduleResolution: node10`, importer un type depuis un fichier situé dans `dist`, comme `jods/dist/element/index`, ne fonctionne plus. Importez-le depuis `jods/element`. |
+| 4.9.1 | Un store enregistré avec `jods/persist/session` ou `jods/persist/indexeddb` reste en mémoire jusqu'à ce que vous appeliez la fonction que `persist()` retourne : environ 8 ko pour un petit store. Cela ne compte que si votre application crée beaucoup de stores de ce type. En TypeScript, deux cas rares ne compilent plus : une interface qui étend un élément et un autre type avec `remove(this: …)`, et un test de types qui compare aussi le `this` de `remove`. |
 
 **Mieux dans la 4.9, sans rien changer :**
 
 - Avec `jods/persist/local`, deux onglets peuvent modifier des éléments différents d'une même liste, et les deux modifications restent. Une modification peut encore être perdue si les deux modifient le même élément ou en ajoutent un, si l'un ajoute, retire ou déplace un élément devant celui que l'autre modifie, ou si les deux enregistrent au même moment. [Détails](https://jods.run/fr/state-persistence.md#two-tabs-with-jodspersistlocal)
 - En développement, `persist(storage, [a, b], { key })` signale que deux de ses stores ont [la même clé](https://jods.run/fr/state-persistence.md#multiple-stores) avec des valeurs différentes. Une seule des deux est enregistrée.
 - Le paquet contient 41 fichiers de types au lieu de 263. Les types sont les mêmes.
+- À partir de la 4.9.1, une page réaffichée après le bouton Retour prend ce que la page suivante a enregistré, aussi avec `jods/persist/session`, `jods/persist/indexeddb` et le `jods/persist` complet, [mais pas dans tous les cas](https://jods.run/fr/state-persistence.md#what-is-saved). `batch()` est plus rapide, tout comme chaque écriture après le premier `batch()`.
 
 ### Depuis la version 3 {#from-version-3}
 

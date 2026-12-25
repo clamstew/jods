@@ -28,12 +28,14 @@ These small changes can matter for code you already have:
 | 4.9 | With `jods/persist/session` and `jods/persist/indexeddb`, the first save that fails goes to the console, and so does saved data that cannot be loaded. Before, they said nothing. To handle it yourself, use [`onError`](https://jods.run/state-persistence.md#error-handling). |
 | 4.9 | With `jods/persist/local`, a save takes longer when another tab has just changed the same list. In one measurement: 11 ms instead of 1.3 with 1,000 items, and 150 ms instead of 13 with 10,000. |
 | 4.9 | With `moduleResolution: node10`, importing a type from a file inside `dist`, such as `jods/dist/element/index`, no longer works. Import it from `jods/element`. |
+| 4.9.1 | A store saved with `jods/persist/session` or `jods/persist/indexeddb` stays in memory until you call the function that `persist()` returns: about 8 kB for a small one. This only matters if your app makes many such stores. In TypeScript, two rare things no longer compile: an interface that extends an element and another type with `remove(this: …)`, and a type test that also compares the `this` of `remove`. |
 
 **Better in 4.9, with nothing to change:**
 
 - With `jods/persist/local`, two tabs can change different items of one list, and both changes stay. One change can still be lost if both change the same item or both add one, if one tab adds, removes or moves an item in front of the one that the other changes, or if both save at the same moment. [Details](https://jods.run/state-persistence.md#two-tabs-with-jodspersistlocal)
 - In development, `persist(storage, [a, b], { key })` says when two of its stores have [the same key](https://jods.run/state-persistence.md#multiple-stores) with different values. Only one of the two is saved.
 - The package has 41 type files instead of 263. The types are the same.
+- From 4.9.1 on, a page shown again after the Back button takes what the next page saved, also with `jods/persist/session`, `jods/persist/indexeddb` and the full `jods/persist`, [but not in every case](https://jods.run/state-persistence.md#what-is-saved). `batch()` is faster, and so is each write after the first `batch()`.
 
 ## From version 3
 

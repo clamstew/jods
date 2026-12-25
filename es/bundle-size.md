@@ -18,7 +18,7 @@ Un bundler solo toma lo que importas. Así que empieza con `store` y suma lo que
 | `jods/element` | +1,77 kB | Web Components | `JodsElement` |
 | `jods/html` | +2,97 kB | Plantillas HTML para ellos | `html` |
 | `jods/persist/local` | +1,02 kB | Guardar en `localStorage` | `persist` |
-| `jods/persist` | +3,80 kB | Guardar en cualquier almacenamiento, con versiones y más opciones | `persist` |
+| `jods/persist` | +4,05 kB | Guardar en cualquier almacenamiento, con versiones y más opciones | `persist` |
 | `jods/history` | +3,54 kB | Deshacer y viajar en el tiempo | `history` |
 | `jods/sync` | +4,62 kB | Sincronizar pestañas o dispositivos en ambos sentidos | `sync` |
 
@@ -34,11 +34,11 @@ Todo lo demás:
 | `jods/remix` | +3,62 kB | Remix | `defineStore`, `useJods` |
 | `jods/h` | +265 B | Una forma más pequeña de crear elementos | `h` |
 | `jods/list` | +396 B | Listas que conservan sus filas | `reconcileList` |
-| `jods/persist/session` | +579 B | Guardar en `sessionStorage` | `persist` |
-| `jods/persist/indexeddb` | +1,03 kB | Guardar en IndexedDB | `persist` |
+| `jods/persist/session` | +627 B | Guardar en `sessionStorage` | `persist` |
+| `jods/persist/indexeddb` | +1,07 kB | Guardar en IndexedDB | `persist` |
 | `jods/persist/adapters` | +295 B | IndexedDB para `jods/persist`; hay más como este | `createIndexedDBStorage` |
-| `jods/batch` | +898 B | Varias escrituras, una actualización | `batch` |
-| `jods/stream` | +2,34 kB | Eventos de un servidor a un store | `stream` |
+| `jods/batch` | +892 B | Varias escrituras, una actualización | `batch` |
+| `jods/stream` | +2,33 kB | Eventos de un servidor a un store | `stream` |
 | `jods/i18n` | +474 B | Traducciones | `i18n` |
 | `jods/zod` | +32 B | Un nombre corto para Zod | `j` |
 
@@ -54,7 +54,7 @@ Las funciones comparten código, así que juntas pueden costar un poco menos que
 | `store` + `jods/element` + `jods/h` | 6,50 kB |
 | `store` + `jods/element` + `jods/html` | 9,16 kB |
 | `store` + `jods/react` | 4,68 kB |
-| `store` + `jods/react` + `jods/persist` + `jods/history` | 11,88 kB |
+| `store` + `jods/react` + `jods/persist` + `jods/history` | 12,12 kB |
 
 ## ¿Es pequeño? {#compared}
 
@@ -76,21 +76,21 @@ La CI falla cuando una entrada supera su límite en [`.size-limit.json`](https:/
 | --- | ---: | ---: |
 | `store` | 4,48 kB | 5 kB |
 | `jods` | 6,29 kB | 6,8 kB |
-| `jods/react` | 9,86 kB | 12 kB |
-| `jods/preact` | 9,57 kB | 10 kB |
-| `jods/react-router` | 12,62 kB | 15 kB |
-| `jods/remix` | 12,59 kB | ninguno |
+| `jods/react` | 10,10 kB | 12 kB |
+| `jods/preact` | 9,81 kB | 10 kB |
+| `jods/react-router` | 12,85 kB | 15 kB |
+| `jods/remix` | 12,82 kB | ninguno |
 | `jods/element` | 2,07 kB | 2,1 kB |
 | `jods/html` | 3,19 kB | 3,2 kB |
 | `jods/h` | 398 B | 500 B |
 | `jods/list` | 554 B | 600 B |
 | `jods/persist/local` | 1,22 kB | 1,22 kB |
-| `jods/persist/session` | 793 B | 820 B |
-| `jods/persist/indexeddb` | 1,25 kB | 1,26 kB |
-| `jods/persist` | 4,76 kB | 5 kB |
+| `jods/persist/session` | 820 B | 820 B |
+| `jods/persist/indexeddb` | 1,26 kB | 1,26 kB |
+| `jods/persist` | 5,00 kB | 5 kB |
 | `jods/persist/adapters` | 1,52 kB | 3 kB |
 | `jods/history` | 3,99 kB | 4 kB |
-| `jods/batch` | 1,71 kB | 1,8 kB |
+| `jods/batch` | 1,70 kB | 1,8 kB |
 | `jods/sync` | 5,28 kB | 5,3 kB |
 | `jods/stream` | 3,26 kB | 4 kB |
 | `jods/i18n` | 624 B | 1 kB |
@@ -100,7 +100,7 @@ La CI falla cuando una entrada supera su límite en [`.size-limit.json`](https:/
 
 ## Cómo medimos {#how}
 
-Todos los tamaños de esta página vienen de una sola medición (jods 4.9.0, 2026-12-25). [size-limit](https://github.com/ai/size-limit) empaqueta y minifica la importación con esbuild y luego la comprime con gzip. Resta los 46 B de un paquete vacío, lo mismo para cada biblioteca. Tu bundler puede dar números ligeramente distintos.
+Todos los tamaños de esta página vienen de una sola medición (jods 4.9.1, 2026-12-25). [size-limit](https://github.com/ai/size-limit) empaqueta y minifica la importación con esbuild y luego la comprime con gzip. Resta los 46 B de un paquete vacío, lo mismo para cada biblioteca. Tu bundler puede dar números ligeramente distintos.
 
 Para medir de nuevo y escribir los números nuevos en la documentación:
 

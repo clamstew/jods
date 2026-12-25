@@ -28,12 +28,14 @@ Estos cambios pequeños pueden afectar a código que ya tienes:
 | 4.9 | Con `jods/persist/session` y `jods/persist/indexeddb`, el primer guardado que falla sale en la consola, y también los datos guardados que no se pueden cargar. Antes no decían nada. Para tratarlo tú, usa [`onError`](https://jods.run/es/state-persistence.md#error-handling). |
 | 4.9 | Con `jods/persist/local`, guardar tarda más cuando otra pestaña acaba de cambiar la misma lista. En una medición: 11 ms en vez de 1,3 con 1.000 elementos, y 150 ms en vez de 13 con 10.000. |
 | 4.9 | Con `moduleResolution: node10`, ya no funciona importar un tipo desde un archivo dentro de `dist`, como `jods/dist/element/index`. Impórtalo desde `jods/element`. |
+| 4.9.1 | Un store guardado con `jods/persist/session` o `jods/persist/indexeddb` sigue en memoria hasta que llamas a la función que devuelve `persist()`: unos 8 kB si es pequeño. Solo importa si tu aplicación crea muchos stores así. En TypeScript, dos casos raros ya no compilan: una interfaz que extiende un elemento y otro tipo con `remove(this: …)`, y una prueba de tipos que compara también el `this` de `remove`. |
 
 **Mejor en la 4.9, sin cambiar nada:**
 
 - Con `jods/persist/local`, dos pestañas pueden cambiar elementos distintos de una misma lista, y los dos cambios se quedan. Todavía se puede perder un cambio si las dos cambian el mismo elemento o añaden uno, si una añade, quita o mueve un elemento delante del que cambia la otra, o si las dos guardan en el mismo momento. [Detalles](https://jods.run/es/state-persistence.md#two-tabs-with-jodspersistlocal)
 - En desarrollo, `persist(storage, [a, b], { key })` avisa cuando dos de sus stores tienen [la misma clave](https://jods.run/es/state-persistence.md#multiple-stores) con valores distintos. Solo se guarda uno de los dos.
 - El paquete tiene 41 archivos de tipos en vez de 263. Los tipos son los mismos.
+- Desde la 4.9.1, una página que se vuelve a mostrar tras el botón Atrás toma lo que guardó la página siguiente, también con `jods/persist/session`, `jods/persist/indexeddb` y el `jods/persist` completo, [pero no en todos los casos](https://jods.run/es/state-persistence.md#what-is-saved). `batch()` es más rápido, y también cada escritura posterior al primer `batch()`.
 
 ## Desde la versión 3 {#from-version-3}
 
