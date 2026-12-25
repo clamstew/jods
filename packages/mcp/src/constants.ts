@@ -110,7 +110,7 @@ export const ROLE_RULES: Record<string, readonly string[]> = {
   form: [
     "@submit on the form, not @click on its button. It does not reload the page, so no preventDefault().",
     'type="button" on every button that should not send the form.',
-    ".value=${form.name} and .checked=${form.news}, a name on each field, and one @input around them (example: form).",
+    ".value=${form.name} with @input, .checked=${...} with @change.",
     "A form with Save needs no copied draft: name= and value=${todo.text} on the fields, read them in @submit with FormData (example: edit). Not .value= there, and .defaultValue= in a <textarea>.",
     TYPING,
   ],

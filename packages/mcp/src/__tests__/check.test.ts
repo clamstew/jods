@@ -572,64 +572,6 @@ A.define("a-a"); B.define("b-b");`;
     expect(rules(page('import { store } from "jods";\nstore({});'))).toEqual([]);
   });
 
-  it("suggests one handler for fields that all do the same, and only then", () => {
-    const text = (key: string, more = "") => `<input ${more} .value=\${form.${key}} @input=\${e => form.${key} = e.target.value} />`;
-    const box = "<input type=\"checkbox\" .checked=${form.news} @change=${(e) => { form.news = e.target.checked; }} />";
-    const pick = "<select .value=${form.plan} @change=${event => (form.plan = event.target.value)}><option>Free</option></select>";
-    const found = (...parts: string[]) =>
-      checkJodsUsage({ snippet: `html\`<form>${parts.join("\n")}</form>\`;` }).findings.filter(
-        ({ rule }) => rule === "handler-for-each-field"
-      );
-    const three = [text("a"), text("b"), text("c", 'name="c"')];
-    expect(found(...three)[0].suggestion).toContain("@input=${e => form[e.target.name] = e.target.value}");
-    expect(found(text("a"), pick, box)[0].suggestion).toContain('"checkbox" ? e.target.checked');
-    expect(found(...three, "<p>${form.a}</p> ${sizes.map(size => html`<b>${size}</b>`)}", "<button>Save</button>")).toHaveLength(1);
-    for (const other of [
-      "<input />",
-      "<input .value=${form.age} @input=${e => form.age = Number(e.target.value)} />",
-      "<input .value=${form.d} @change=${e => form.d = e.target.value} />",
-      "<input .value=${user.d} @input=${e => user.d = e.target.value} />",
-      "<input .value=${form.d} @input=${e => { form.d = e.target.value; save(); }} />",
-      '<input type="radio" @change=${e => form.d = e.target.value} />',
-      '<input type="checkbox" @change=${() => form.d = !form.d} />',
-      text("d", 'name="other"'),
-      text("a"),
-      "<color-pick></color-pick>",
-      "<slot></slot>",
-      "<p contenteditable></p>",
-      "${addressFields(form)}",
-      "${form.more && html`<input name=\"more\" />`}",
-      "<p @input=${count}></p>",
-    ]) {
-      expect(found(...three, other), other).toEqual([]);
-    }
-    expect(found(text("a"), text("b"))).toEqual([]);
-    expect(rules(`import { html } from "lit";\nimport { store } from "jods";\nstore({});\nhtml\`${three.join("")}\`;`)).toEqual([]);
-  });
-
-  it("suggests an object for a chain of views, and only for one value and its texts", () => {
-    const chain = (...tests: string[]) => rules(`html\`\${${tests.map((test) => `${test} ? html\`<p></p>\` : `).join("")}html\`<b></b>\`}\`;`);
-    const ifs = (...tests: string[]) =>
-      rules(`class A extends JodsElement { render() { ${tests.map((test) => `if (${test}) return html\`<p></p>\`;`).join(" ")} return html\`\`; } }`);
-    const pages = ['nav.page === "a"', 'nav.page === "b"', 'nav.page === "c"'];
-    for (const found of [chain, ifs]) {
-      expect(found(...pages)).toContain("view-by-text");
-      expect(found("!user", ...pages)).toContain("view-by-text");
-      for (const tests of [
-        pages.slice(1),
-        [pages[0], "user.admin", pages[1], pages[2]],
-        [pages[0], pages[1], 'nav.tab === "c"'],
-        [pages[0], pages[1], 'nav.page === "c" && user.admin'],
-        [pages[0], pages[1], "nav.page === other"],
-        [pages[0], pages[1], pages[0]],
-        ["n === 1", "n === 2", "n === 3"],
-      ]) {
-        expect(found(...tests), tests.join()).not.toContain("view-by-text");
-      }
-    }
-    expect(rules('const label = s === "a" ? "A" : s === "b" ? "B" : s === "c" ? "C" : "";')).toEqual([]);
-  });
-
   it("says that no finding is no proof", () => {
     expect(checkJodsUsage({ snippet: "" })).toMatchObject({ ok: true, note: expect.stringContaining("no proof") });
   });

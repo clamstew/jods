@@ -216,28 +216,6 @@ describe.each(PACKAGES)("with %s", (jods) => {
     expect(button(again, "Undo").disabled).toBe(true);
   });
 
-  it("one handler follows every field of the form", async () => {
-    const [form] = (await load("form", 1)).elements;
-    const news = form.querySelector<HTMLInputElement>("[name=news]")!;
-    const change = async (name: string, value: string) => {
-      const field = form.querySelector<HTMLInputElement>(`[name=${name}]`)!;
-      field.value = value;
-      field.dispatchEvent(new Event("input", { bubbles: true }));
-      await tick();
-      return field.value;
-    };
-    expect(await change("email", "ada@example.com")).toBe("ada@example.com");
-    expect(await change("plan", "pro")).toBe("pro");
-    for (const on of [true, false, true]) {
-      news.click();
-      await tick();
-      expect(news.checked).toBe(on);
-    }
-    form.querySelector("button")!.click();
-    await tick();
-    expect(form.querySelector("p")!.textContent).toBe("Sent to ada@example.com");
-  });
-
   it("the pages follow the address, also one that nobody knows", async () => {
     const [app] = (await load("pages", 1)).elements;
     for (const [hash, title] of [["#cart", "Cart"], ["#nothing", "Home"], ["#help", "Help"], ["", "Home"]]) {

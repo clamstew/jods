@@ -173,100 +173,6 @@ function statementOf(node: ts.Node): ts.Node | undefined {
   }
 }
 
-/** `x === "a" ? html`...` : ...`, or `if (x === "a") return html`...`;`: what is compared, and with which text. */
-function textStep(test: ts.Expression, view?: ts.Expression): { of: string; text: string } | undefined {
-  test = bare(test);
-  if (!view || !isTemplate(view) || !ts.isBinaryExpression(test) || !/^===?$/.test(test.operatorToken.getText())) return;
-  const { left, right } = test;
-  if (!ts.isStringLiteralLike(right) || !(ts.isIdentifier(left) || isMember(left))) return;
-  return { of: left.getText(), text: right.text };
-}
-
-/** Three steps or more below each other that compare the same value. An object with a view for each text does the same. */
-function viewsByText({ nodes, isJods }: Snippet): { of: string; text: string } | undefined {
-  if (!isJods("html", "html")) return;
-  for (const node of nodes) {
-    const steps: ReturnType<typeof textStep>[] = [];
-    if (ts.isConditionalExpression(node)) {
-      if (ts.isConditionalExpression(node.parent) && node.parent.whenFalse === node) continue;
-      for (let at: ts.Expression = node; ts.isConditionalExpression(at); at = bare(at.whenFalse)) {
-        steps.push(textStep(at.condition, at.whenTrue));
-      }
-    } else if (ts.isBlock(node)) {
-      for (const at of node.statements) {
-        const then = ts.isIfStatement(at) && !at.elseStatement ? at.thenStatement : undefined;
-        const only = then && ts.isBlock(then) && then.statements.length === 1 ? then.statements[0] : then;
-        steps.push(only && ts.isReturnStatement(only) ? textStep((at as ts.IfStatement).expression, only.expression) : undefined);
-      }
-    }
-    let texts: string[] = [];
-    let of = "";
-    for (const step of steps) {
-      if (step?.of !== of || texts.includes(step.text)) texts = [];
-      of = step?.of ?? "";
-      if (step && texts.push(step.text) === 3) return { of, text: texts[0] };
-    }
-  }
-}
-
-/** The parts of `form.name = e.target.value`, when `e => ...` does nothing else. */
-function fieldWrite(handler: ts.Expression): { store: string; key: string; reads: string } | undefined {
-  if (!ts.isArrowFunction(handler) || handler.parameters.length !== 1) return;
-  let body: ts.Node = handler.body;
-  if (ts.isBlock(body) && body.statements.length === 1) body = body.statements[0];
-  if (ts.isExpressionStatement(body)) body = body.expression;
-  const write = bare(body as ts.Expression);
-  if (!ts.isBinaryExpression(write) || write.operatorToken.kind !== ts.SyntaxKind.EqualsToken) return;
-  const { left, right } = write;
-  const [, event, reads] = /^(\w+)\.(?:target|currentTarget)\.(value|checked)$/.exec(right.getText()) ?? [];
-  if (!event || event !== handler.parameters[0].name.getText() || !ts.isPropertyAccessExpression(left)) return;
-  const store = left.expression.getText();
-  // `this[name]` could be anything of the element.
-  return /^(?!this$)[\w$.]+$/.test(store) ? { store, key: left.name.text, reads } : undefined;
-}
-
-/**
- * Three fields or more in one template that each write their own key of one store. One handler
- * around them does the same only when nothing else in there sends an input event. So another
- * field, a component, or a call that can bring one means no.
- */
-function fieldsWithOwnHandler({ nodes, isJods }: Snippet): { store: string; hasCheckbox: boolean } | undefined {
-  for (const node of nodes) {
-    if (!ts.isTaggedTemplateExpression(node) || !ts.isTemplateExpression(node.template)) continue;
-    if (!ts.isIdentifier(node.tag) || !isJods(node.tag.text, "html")) continue;
-    const { head, templateSpans } = node.template;
-    // The text of the template, with a number for each value.
-    const text = cutBetween(head.text + templateSpans.map(({ literal }, i) => `\0${i}\0${literal.text}`).join(""), "<!--", "-->");
-    const aTag = /<[a-z](?:[^<>"']|"[^"]*"|'[^']*')*>/gi;
-    const tags = text.match(aTag) ?? [];
-    const fields = tags.filter((tag) => /^<(?:input|textarea|select)\b/i.test(tag));
-    if (fields.length < 3) continue;
-    if (tags.some((tag) => /^<(?:slot|\w+-)|\scontenteditable|\.innerHTML=/i.test(tag))) continue;
-    if (tags.some((tag) => /\s@(?:input|change)=/.test(tag) && !fields.includes(tag))) continue;
-    const valueAt = (i: string) => bare(templateSpans[+i].expression);
-    const between = [...text.replace(aTag, "").matchAll(/\0(\d+)\0/g)].map(([, i]) => valueAt(i).getText());
-    if (between.some((value) => /<(?:input|textarea|select|slot|\w+-)|contenteditable|innerHTML|\w\((?<!\.(?:map|filter)\()/i.test(value))) continue;
-
-    const writes = fields.map((tag) => {
-      const events = [...tag.matchAll(/\s@(input|change)=["']?\0(\d+)\0/g)];
-      const write = events.length === 1 ? fieldWrite(valueAt(events[0][2])) : undefined;
-      const type = /\stype=["']?([\w-]+|\0)/.exec(tag)?.[1] ?? "";
-      const name = /\sname=["']?([^\s"'>]+)/.exec(tag)?.[1];
-      const isBox = type === "checkbox";
-      // Radios share a key, a file is not its text, and a list with `multiple` has several values.
-      if (!write || /^(?:radio|file|\0)$/.test(type) || /\smultiple\b/.test(tag)) return;
-      // For text, "change" comes only at the end.
-      if (events[0][1] === "change" && !isBox && !/^<select/i.test(tag)) return;
-      if ((write.reads === "checked") !== isBox || (name && name !== write.key)) return;
-      return { ...write, isBox };
-    });
-    const store = writes[0]?.store;
-    if (!store || writes.some((write) => write?.store !== store)) continue;
-    if (new Set(writes.map((write) => write?.key)).size < writes.length) continue;
-    return { store, hasCheckbox: writes.some((write) => write?.isBox) };
-  }
-}
-
 /** False when the snippet creates `id` itself, and not with store(). */
 function mayBeStore({ declared, isJods }: Snippet, id: string): boolean {
   if (!id || /^(?:this|window|document|globalThis|self)$/.test(id)) return false;
@@ -476,28 +382,6 @@ export function checkJodsUsage(
       rule: "key-inside-markup",
       message: "key=${...} only works on the first element of a template. Here it is a plain attribute, so typed text can end up in another item.",
       suggestion: "Give the element its own template: <main>${html`<todo-edit key=${todo.id} .todo=${todo}></todo-edit>`}</main>.",
-    });
-  }
-
-  const views = viewsByText(snippet);
-  if (views) {
-    findings.push({
-      severity: "info",
-      rule: "view-by-text",
-      message: `${views.of} is compared with one text after another, each for its own template. One object is shorter.`,
-      suggestion: `const views = { ${JSON.stringify(views.text)}: () => html\`...\`, ... }; then (views[${views.of}] ?? other)(), where other is the view for the rest. In TypeScript, views is a Record<string, () => unknown>.`,
-    });
-  }
-
-  const fields = fieldsWithOwnHandler(snippet);
-  if (fields) {
-    const { store, hasCheckbox } = fields;
-    const value = hasCheckbox ? 'e.target.type === "checkbox" ? e.target.checked : e.target.value' : "e.target.value";
-    findings.push({
-      severity: "info",
-      rule: "handler-for-each-field",
-      message: `Each field has its own handler that writes to ${store}. One around them is enough.`,
-      suggestion: `Give each field its key as a name, name="email", and replace their handlers by one on the element around them: @input=\${e => ${store}[e.target.name] = ${value}}. In TypeScript: (${store} as any)[e.target.name].`,
     });
   }
 

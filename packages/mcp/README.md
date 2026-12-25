@@ -57,7 +57,7 @@ It recommends one way for each job:
 - **Markup:** `jods/html`. `jods/h` only when size matters most, and plain `jods/element` for canvas or one line of text
 - **Saved state:** `jods/persist/local`. Full `jods/persist` only for a server, encrypted storage or a storage of your own
 - **Lists:** `key=${id}` on each row. One component per row only for busy lists of over 1,000 rows
-- **Forms:** `@submit` on the form, without `preventDefault()`, and one `@input` around the fields
+- **Forms:** `@submit` on the form, without `preventDefault()`
 - **Parts of a page:** a function that returns `` html`…` ``, and one object with a view for each page
 - **Undo:** `history()` after `persist()`
 

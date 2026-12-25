@@ -70,7 +70,7 @@ TodoApp.define("todo-app");
       'Edit form with Save: <form @submit=${e => { todo.text = e.target.elements.text.value; e.target.reset(); }}> with <input name="text" value=${todo.text}>. Not .value= here: each render would put the saved text back. In a <textarea>: .defaultValue=. As a component in its own html, or key does nothing: <main>${html`<todo-edit key=${todo.id} .todo=${todo}></todo-edit>`}</main>. No copied draft.',
       "Props: static props = { todo: null as any }, render({ todo }: typeof TodoRow.props), and <todo-row .todo=${todo}>.",
       // Without this server, that page has no other topics: page.ts leaves this note out.
-      'Short forms. A part without its own state can be a function: const badge = user => html`<b>${user.name}</b>`, used as ${badge(user)}. Only if it is there: ${user.note && html`...`}, but count > 0 && ... for a number, because 0 shows. Several fields: one @input around them (topic form). Save them all: Object.assign with FormData (topic edit). Several pages: one object with a view for each (topic pages). More: get_jods_example with a topic.',
+      'Short forms. A part without its own state can be a function: const badge = user => html`<b>${user.name}</b>`, used as ${badge(user)}. Only if it is there: ${user.note && html`...`}, but count > 0 && ... for a number, because 0 shows. A form with several fields: Object.assign with FormData (topic edit). Several pages: one object with a view for each (topic pages). More: get_jods_example with a topic.',
     ],
   },
   store: {
@@ -222,20 +222,17 @@ import { html } from "jods/html";
 
 const form = store({ email: "", plan: "free", news: false, sent: "" });
 
-// One handler for all fields: the name of a field is its key in the store.
-const follow = ({ target }: any) =>
-  (form as any)[target.name] = target.type === "checkbox" ? target.checked : target.value;
-
 class SignUp extends JodsElement {
   render() {
     return html\`
-      <form @input=\${follow} @submit=\${() => form.sent = form.email}>
-        <input name="email" type="email" required aria-label="Email" .value=\${form.email} />
-        <select name="plan" aria-label="Plan" .value=\${form.plan}>
+      <form @submit=\${() => form.sent = form.email}>
+        <input type="email" required aria-label="Email"
+          .value=\${form.email} @input=\${e => form.email = e.target.value} />
+        <select aria-label="Plan" .value=\${form.plan} @change=\${e => form.plan = e.target.value}>
           <option value="free">Free</option>
           <option value="pro">Pro</option>
         </select>
-        <label><input name="news" type="checkbox" .checked=\${form.news} /> News</label>
+        <label><input type="checkbox" .checked=\${form.news} @change=\${() => form.news = !form.news} /> News</label>
         <button>Sign up</button>
         <button type="button" @click=\${() => form.email = ""}>Clear</button>
       </form>
@@ -246,8 +243,6 @@ class SignUp extends JodsElement {
 SignUp.define("sign-up");
 `,
     notes: [
-      "Every field in the form needs a name then. Only texts and selects? @input=${e => (form as any)[e.target.name] = e.target.value}. With a checkbox, that writes \"on\", also if the checkbox has its own handler.",
-      "A number arrives as text: write Number(form.age) where you calculate.",
       "@submit on a form without action or method does not reload the page: no preventDefault() needed.",
       'A button that should not send the form needs type="button".',
     ],
