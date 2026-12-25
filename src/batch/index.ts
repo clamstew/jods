@@ -30,16 +30,19 @@ export function isBatchActive(): boolean {
  */
 export function batch<T extends object, R>(store: Store<T>, fn: () => R): R {
   const at = batches.length, inside = batches.includes(storeOf(store)!), s = begin(store);
+  let failed = 1; // failed: `fn` threw
   try {
-    return fn();
-  } catch (e) {
-    // What `fn` opened on this store and did not end.
-    for (let i = batches.length; --i > at; ) if (batches[i] === s) batches.splice(i, 1);
-    throw e;
+    const out = fn();
+    failed = 0;
+    return out;
   } finally {
-    const i = batches.lastIndexOf(s);
-    if (i >= 0) batches.splice(i, 1);
-    // Also when `fn` left a beginBatch() open, or ended the one around it with commitBatch().
-    if (!inside || !batches.includes(s)) deliver(s);
+    // A throw ends every batch this call opened, also `beginBatch()` of another store.
+    if (failed) while (batches.length > at) close();
+    else {
+      const i = batches.lastIndexOf(s);
+      if (i >= 0) batches.splice(i, 1);
+      // Also when `fn` left a beginBatch() open, or ended the one around it with commitBatch().
+      if (!inside || !batches.includes(s)) deliver(s);
+    }
   }
 }

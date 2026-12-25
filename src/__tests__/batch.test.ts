@@ -801,6 +801,55 @@ describe("batch operations", () => {
     expect(seenB).toEqual([2, 3]);
   });
 
+  it("ends a cross-store beginBatch() when batch() throws (FV-500-1)", () => {
+    const a = store({ x: 0 });
+    const b = store({ y: 0 });
+    const seenB: number[] = [];
+    follow(b, (state) => seenB.push(state.y));
+    seenB.length = 0;
+
+    expect(() => {
+      batch(a, () => {
+        a.x = 1;
+        beginBatch(b);
+        b.y = 1;
+        throw new Error("boom");
+      });
+    }).toThrow("boom");
+
+    expect(b.y).toBe(1);
+    expect(isBatchActive()).toBe(false);
+    expect(seenB).toEqual([1]);
+
+    b.y = 2;
+    expect(seenB).toEqual([1, 2]);
+  });
+
+  it("leaves a beginBatch() that was already open before the throwing batch()", () => {
+    const a = store({ x: 0 });
+    const b = store({ y: 0 });
+    const seenB: number[] = [];
+    follow(b, (state) => seenB.push(state.y));
+    seenB.length = 0;
+
+    beginBatch(b);
+    b.y = 1;
+    expect(() => {
+      batch(a, () => {
+        a.x = 1;
+        throw new Error("boom");
+      });
+    }).toThrow("boom");
+
+    expect(isBatchActive()).toBe(true);
+    expect(seenB).toEqual([]);
+    b.y = 2;
+    expect(seenB).toEqual([]);
+    commitBatch();
+    expect(seenB).toEqual([2]);
+    expect(isBatchActive()).toBe(false);
+  });
+
   it("leaves no batch open, whatever happened in it", () => {
     const s = store({ n: 0 });
     const other = store({ n: 0 });
