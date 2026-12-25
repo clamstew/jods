@@ -2,7 +2,15 @@
 //   node bench/agents/lookups.mjs
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { readLedger, work } from "./lib.mjs";
+import { readJson, readLedger, roundFile, work } from "./lib.mjs";
+
+// Nobody sees results half way, as in summary.mjs.
+const { runs: planned = [], cutOff } = existsSync(roundFile) ? readJson(roundFile) : {};
+const open = planned.filter((run) => !run.failed && !run.scored).length;
+if (open && !cutOff) {
+  console.log(`${open} of ${planned.filter((run) => !run.failed).length} runs are not scored yet. Results are shown when all are.`);
+  process.exit(1);
+}
 
 const pages = {
   guide: "jods on one page",

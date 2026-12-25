@@ -540,7 +540,7 @@ Tokens saved in each task, in %. The verdict is about all of them together:
 
 Seven checks counted rows by their whole text, also by text that the app hides. Some apps keep `was $3.20` in every row and show it only when the price is changed. The owner sees a page that is right, but three tests failed. 11 of 40 apps lose tests by that, 5 with the old and 6 with the new version.
 
-After the verdict, the test was corrected and all 40 apps of "prices" were scored again, as the [README](./README.md) asks for. The reference apps pass, and all 6 planted mistakes are still noticed. The corrected test is on the branch `claude/lab-round-2-prices-test`, not here.
+After the verdict, the test was corrected and all 40 apps of "prices" were scored again, as the [README](./README.md) asks for. The reference apps pass, and all 6 planted mistakes are still noticed. `tests/prices.spec.js` is the corrected one now. The one from before is in fcdbaf03d.
 
 | | Before | Corrected |
 | --- | ---: | ---: |
@@ -592,8 +592,8 @@ They open fewer files (5.5 instead of 7.1) and need about one round less. That d
 
 - No builder failed, none was repeated, none reached the 40 minutes. They ran from 13:54 to 16:17 UTC, three at a time, on a machine that did nothing else (4 cores, 16 GB, Node 22.24)
 - **Scoring stopped once, after 41 of 160 apps, at 16:35 UTC.** One app fails many tests, which print the text of 4,800 parts. That was 1.1 MB, more than Node allows by default, so our script ended its tests. One line in `check.mjs` was changed at 16:40, and scoring went on until 17:37. No test, no task and none of the 41 scores changed. Leaving such apps out would have made the numbers look better
-- **41 rows of the results were seen before the last app was scored,** because `lookups.mjs` prints them also when scoring is not complete. It was at 16:36, so before the line above was changed. All builders had ended by then, and the line changes only how much the tests may print
-- `run-round.mjs` wrote "no result" for all 160 builders. That is wrong: each has a complete result with success. The script looks for a line that starts in a certain way, and the current `claude` writes its fields in another order. Tokens and tests do not use it
+- **41 rows of the results were seen before the last app was scored,** because `lookups.mjs` printed them also when scoring was not complete. It does not anymore. It was at 16:36, so before the line above was changed. All builders had ended by then, and the line changes only how much the tests may print
+- `run-round.mjs` wrote "no result" for all 160 builders. That is wrong: each has a complete result with success. The script looks for a line that starts in a certain way, and the current `claude` writes its fields in another order. That is fixed too. Tokens and tests do not use it
 - `summary.mjs` names six runs with `../`. All were in `node_modules/jods` of their own folder
 - 27 builders left an empty lock folder of Vite in `node_modules/jods`, so those folders were kept as they were
 - Every `package.json` says jods 4.8.0, also for `jods-after`. Those 80 builders had 4.9.0, file for file the packed one

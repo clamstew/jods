@@ -79,8 +79,14 @@ async function build(run) {
   builders.delete(child);
   [out, err].forEach((fd) => closeSync(fd));
   run.ended = new Date().toISOString();
-  const last = readFileSync(join(work, `${run.id}.jsonl`), "utf8").split("\n").filter((line) => line.startsWith('{"type":"result"')).pop();
-  const end = last && JSON.parse(last);
+  // The last line can be cut off, and `claude` does not always write the fields in the same order.
+  const end = readFileSync(join(work, `${run.id}.jsonl`), "utf8").split("\n").map((line) => {
+    try {
+      return JSON.parse(line);
+    } catch {
+      return null;
+    }
+  }).findLast((line) => line?.type === "result");
   run.end = end ? (end.is_error ? `error: ${end.subtype}` : end.subtype) : "no result";
   run.models = Object.keys(end?.modelUsage ?? {});
   // Scoring needs the packages, but not a copy for each app. A folder that the builder changed is kept.
