@@ -10,7 +10,12 @@
 // After `settled` and `own`, every tab must hold what a plain object holds after the same
 // steps. After `any`, all tabs and the storage must be equal, and no item may be made
 // out of two, and no id may be there twice. KNOWN has what is not so today; the script
-// also fails when that is gone.
+// also fails when that is gone, unless SEED or RUNS picks another sample.
+//
+// A green run does NOT say that nothing is lost. When two tabs change the same place before
+// both have saved, one change is lost, also when both add an item to one list. That is how
+// it is meant. Each save runs whole here, but real tabs have no lock: two saves at the same
+// moment can lose a change in any place.
 //
 //   node random-tabs.mjs             SEED=1 RUNS=1200 (of each kind), JODS_DIST=/path/to/dist
 //   node random-tabs.mjs --self-test also builds local.ts with faults that must be found
@@ -49,7 +54,8 @@ const storage = {
 const NEVER = "a deleted key stays in a tab that never saw it stored";
 // local.ts compares texts, so `todo` looks changed by the other tab, and a change in `done` is a conflict
 const ORDER = "a change in `board` is lost after the keys of an item there got another order";
-const KNOWN = [NEVER, ORDER];
+const LAST = "after changes at the same time, not what one tab would have: a change may be lost";
+const KNOWN = [LAST, NEVER, ORDER];
 const item = (id) => ({ id, name: `${id}:0`, note: `${id}:0`, p: 0, q: 0 });
 const start = () => ({ list: ["a", "b", "c"].map(item), board: { todo: ["d", "e"].map(item), done: [item("f")] }, user: { x: 0, y: 0, z: 0 }, x: 0, y: 0, z: 0, next: 1 });
 const LISTS = [(s) => s.list, (s) => s.board.todo, (s) => s.board.done];
@@ -149,6 +155,7 @@ function play(persist, p) {
   const ends = tabs.map((t) => canon(t.s));
   if (p.kind === "any") {
     if (new Set([...ends, disk ? canon(JSON.parse(disk)) : ends[0]]).size > 1) wrong[unsure.size ? NEVER : "tabs or storage differ"] = ends.join("\n       ");
+    else if (ends[0] !== canon(want)) wrong[LAST] = ends[0];
     for (const { s } of tabs) {
       const all = LISTS.flatMap((l) => [...l(s)]);
       for (const x of all) if (x?.p !== x?.q || Object.values(x || [1]).some((v) => v && !`${v}:`.startsWith(`${x?.id}:`))) wrong["an item is made out of two"] = JSON.stringify(x);
@@ -215,8 +222,8 @@ const found = check(persist);
 for (const name of KNOWN) if (!found.has(name)) found.set(name, []);
 for (const [name, all] of found) {
   const news = !KNOWN.includes(name) || !all.length;
-  failed ||= news;
-  console.log(`${news ? "NEW   " : "known "} ${name}: ${all.length} of ${3 * RUNS} programs`);
+  failed ||= news && (all.length > 0 || !(process.env.SEED || process.env.RUNS));
+  console.log(`${!news ? "known " : all.length ? "NEW   " : "GONE  "} ${name}: ${all.length} of ${3 * RUNS} programs`);
   if (news && all.length) show(persist, all[0], name);
 }
 for (const [name, wrong] of wrongBuilds) {

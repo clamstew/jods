@@ -102,6 +102,12 @@ equal, and no item may be doubled or made out of two. It is a sample, so the
 model stays the check for every order of few steps. Its output lists as `known`
 what is so on purpose (a deleted key stays in a tab that never saw it stored)
 or not repaired (a lost change next to an item whose keys got another order).
+
+**A green run does not mean that nothing is lost.** When two tabs change the same
+place before both have saved, one change is lost, also when both add an item to
+one list. The first `known` line counts the programs where the result is not what
+one tab would have. Two saves at the same moment can lose a change in any place.
+The script does not try that, because each save runs whole.
 `--self-test` builds `local.ts` with one mistake at a time, and each one must be
 found.
 
