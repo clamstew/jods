@@ -204,6 +204,11 @@ const run = (w: Watcher): void => {
 /** What `w` changed itself is no reason to run again. */
 export const settle = (w: Watcher, only?: Set<Source>): void => {
   if (G.gen === w.g) return;
+  refresh(w, only);
+  if (!only) w.g = G.gen;
+};
+/** The values of now in its list, without running it. */
+const refresh = (w: Watcher, only?: Set<Source>): void => {
   const { l } = w, n = l.length;
   for (let i = 0; i < n; i += 3) if (!only || only.has(l[i])) {
     const v = peek(l[i], l[i + 1]);
@@ -212,7 +217,6 @@ export const settle = (w: Watcher, only?: Set<Source>): void => {
     if (w.on) unseen(w, l[i], l[i + 1], v);
   }
   if (l.length > n) each(l.slice(n), (f) => on(f, w));
-  if (!only) w.g = G.gen;
 };
 const wake = (n: Node, v: any, key?: PropertyKey): void => {
   const { s } = n, from: Source[] & { k?: PropertyKey } = [n, s];
@@ -393,13 +397,20 @@ const slot = (s: StoreSource, k: string, v: any) => {
   at.l.push(at, 0, at.n);
 };
 
+/** A subscriber that read the root key of `n` hears of all changes below it, so nothing there has to be noted. */
+const known = ({ up, at, s }: Node, l: Log): boolean | undefined => !!up && (up === s.x ? s.k?.get(at as string)?.l === l : up.l === l ? up.c === -2 : known(up, l));
+const skip = (n: Node, l: Log) => {
+  if (n.l !== l) {
+    n.l = l;
+    n.j = KEYS;
+    n.c = G.cur.deep && !G.cur.a && known(n, l) ? -2 : Array.isArray(n.o) ? 0 : NaN;
+  }
+  return n.c! < 0;
+};
 /** The same key twice in a row counts once. Of a long list, one note is enough: when it was written last. */
 const read = (n: Node, k: PropertyKey, v: any) => {
   const { l } = G.cur;
-  if (n.l !== l) {
-    n.l = l;
-    n.c = Array.isArray(n.o) ? 0 : NaN;
-  } else if (n.j === k || n.c! < 0) return;
+  if (skip(n, l) || n.j === k) return;
   n.j = k;
   if (++n.c! > 9) {
     n.c = -1;
@@ -439,7 +450,7 @@ class Node implements Source {
   get(o: any, k: any, me: any): any {
     if (k === NODE) return this;
     if (this.s.x === this && k in api && !(k in o)) return (...args: any[]) => (api as any)[k](this.s, ...args);
-    const v = raw(Reflect.get(o, k, me));
+    const v = raw(Array.isArray(o) ? (o as any)[k] : Reflect.get(o, k, me)); // me: for a getter
     if (typeof v === "function") {
       if (v[COMPUTED_SYMBOL]) return G.cur?.l.push(this, k, v), v.call(this.s.x.x);
       if (Array.isArray(o) && mutators.includes(k))
@@ -498,7 +509,7 @@ class Node implements Source {
   }
   keys() {
     const l = G.cur?.l;
-    if (l && l.k !== this) l.push((l.k = this), KEYS, this.k);
+    if (l && l.k !== this && !(skip(this, l) && this.c === -2)) l.push((l.k = this), KEYS, this.k);
   }
   has(o: any, k: PropertyKey) {
     return this.keys(), k in o;
@@ -575,10 +586,11 @@ const api = {
       w.p = is;
       watch(w, () => {
         fn(is, was);
-        // It read nothing, now or before: it wants to know about everything.
         if (!w.l.length) {
-          again(old, w);
-          if (!old.length) whole(w, s, n);
+          // It read nothing: what it read before still counts. Nothing before either: it wants to know about everything.
+          if (!old.length) return whole(w, s, n);
+          w.l = old;
+          refresh(w);
         }
         // It takes the state, and read no key of this store itself.
         else if ((takes || w.l.all) && w.l.every((from, i) => i % 3 || from !== s.x)) whole(w, s, n);
