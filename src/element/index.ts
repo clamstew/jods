@@ -440,17 +440,18 @@ class JodsElementBase extends HTMLElement {
         const r: any = this.root, // r: render root
           fn = v?.[Symbol.for("jods.render")]; // fn: html commit
         if (typeof fn == "function") {
-          const ok = fn.call(v, r, hyd); // ok: true when SSR nodes were adopted
-          if (
-            hyd &&
-            ok === false &&
-            process.env.NODE_ENV !== "production"
-          )
-            console.warn(
-              "[jods/element] <" +
-                this.localName +
-                "> static hydrate: the HTML did not match the template, so it was replaced."
-            );
+          if (!hyd) fn.call(v, r);
+          else if (v[Symbol.for("jods.hydrate")]) {
+            if (
+              fn.call(v, r, 1) === false &&
+              process.env.NODE_ENV !== "production"
+            )
+              console.warn(
+                "[jods/element] <" +
+                  this.localName +
+                  "> static hydrate: the HTML did not match the template, so it was replaced."
+              );
+          }
         } else if (
           !hyd &&
           (v === null || v === false || v?.nodeType || Array.isArray(v))
