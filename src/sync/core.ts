@@ -31,26 +31,27 @@ let waiting: Set<() => void> | undefined;
  * // later: unsubscribe();
  * ```
  *
- * @param socket - Socket-like object with send() and onmessage
+ * @param socket - Socket-like object with send() and onmessage, or a BroadcastChannel
  * @param store - JODS store to sync
  * @param options - Configuration options
  * @returns Cleanup function that stops syncing and removes listeners
  */
 export function sync<T extends StoreState>(
-  socket: SyncSocket,
+  socket: SyncSocket | BroadcastChannel,
   store: Store<T>,
   options?: SyncOptions<T>,
 ): () => void;
 export function sync<T extends StoreState>(
-  socket: SyncSocket,
+  socket: SyncSocket | BroadcastChannel,
   store: T & Partial<Store<T>>,
   options?: SyncOptions<T>,
 ): () => void;
 export function sync<T extends StoreState>(
-  socket: SyncSocket,
+  link: SyncSocket | BroadcastChannel,
   store: T & Partial<Store<T>>,
   options: SyncOptions<T> = {},
 ): () => void {
+  const socket = link as SyncSocket & Pick<BroadcastChannel, "postMessage">;
   // In every build: swapped arguments would sync nothing, silently.
   if (!socket?.addEventListener && !("onmessage" in Object(socket)))
     throw new TypeError("Arguments are (socket, store)");
@@ -379,7 +380,8 @@ export function sync<T extends StoreState>(
           `Message size (${size} bytes) exceeds maximum allowed size (${maxMessageSize} bytes)`,
         );
       sending = true;
-      socket.send(payload);
+      if (socket.send) socket.send(payload);
+      else socket.postMessage(payload);
       reconnectAttempts = 0;
       debug.log("sync", `Sent changes: ${payload.substring(0, 100)}`);
     } catch (err) {

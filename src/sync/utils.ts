@@ -1,6 +1,6 @@
 import { Store, StoreState } from "../core/store";
 import { sync } from "./core";
-import { SyncOptions, SyncSocket, SyncConnectionStatus } from "./types";
+import { SyncOptions, SyncConnectionStatus } from "./types";
 
 // Helper function to create a sync connection status hook
 export function createSyncStatusTracker() {
@@ -51,20 +51,8 @@ export function syncWithBroadcastChannel<T extends StoreState>(
   // Create BroadcastChannel
   const channel = new BroadcastChannel(channelName);
 
-  // Create an adapter that implements SyncSocket
-  const channelAdapter: SyncSocket = {
-    send: (msg: string) => channel.postMessage(msg),
-    onmessage: null,
-    addEventListener: (type, listener) => {
-      channel.addEventListener(type, listener);
-    },
-    removeEventListener: (type, listener) => {
-      channel.removeEventListener(type, listener);
-    },
-  };
-
   // Set up sync with auto-reconnect disabled (BroadcastChannel handles this)
-  const stopSync = sync(channelAdapter, store, {
+  const stopSync = sync(channel, store, {
     ...options,
     autoReconnect: false,
     onError: (err) => {
