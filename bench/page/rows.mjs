@@ -45,15 +45,6 @@ class App`)
   .replace(/<tr key=[\s\S]*?<\/tr>/, '<x-row key=\\${row.id} class=\\${row.id === selected ? "on" : ""} .row=\\${row}></x-row>'.replaceAll("\\$", "$"))
   .replace("<table>", "<div class=table>").replace("</table>", "</div>");
 
-/** jods 5: the same table with a row function in row(), so a change draws one row. */
-const jodsRow = (name) => jods(name)
-  .replace("import { html }", "import { html, row }")
-  .replace("class App", `const line = row((item) => html\`<tr key=\${item.id} class=\${item.id === s.selected ? "on" : ""}>
-      <td>\${item.id}</td><td>\${item.label}</td><td><button @click=\${() => app.remove(item.id)}>x</button></td></tr>\`);
-class App`)
-  .replace("const { rows, selected } = s;", "const { rows } = s;")
-  .replace(/\$\{rows\.map\(\(row\)[\s\S]*?<\/tr>`\)\}/, "${rows.map(line)}");
-
 const preact = `
 import { h, render } from "preact";
 import { useState } from "preact/hooks";
@@ -170,7 +161,6 @@ const app = window.app = {
 export const versions = next ? {
   "jods 4.9.1": jods("jods-4.9"),
   next: jods("jods-next"),
-  "next, row()": jodsRow("jods-next"),
   "Preact with signals": signals,
 } : {
   "By hand": byHand,

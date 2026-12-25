@@ -1,7 +1,7 @@
 import { afterEach, expect, it } from "vitest";
 import { computed, store } from "../..";
 import { JodsElement } from "../../element";
-import { html, row } from "../../html";
+import { html } from "../../html";
 
 const tick = () => new Promise((done) => setTimeout(done));
 let n = 0;
@@ -15,12 +15,11 @@ const cut = (e: any) => {
   s.q = s.q.slice(0, 3);
 };
 const field = (item: any) => html`<input .value=${item.q} @input=${cut} />`;
-const alone = row(field as any) as any;
 it.each([
   ["", () => field(s)],
   [" and a computed value of it", () => html`${upper()}${field(s)}`],
   [" and a long list", () => html`${s.many.map((r) => html`<i>${r.id}</i>`)}${field(s)}`],
-  [" in a row that is drawn alone", () => html`${[s].map(alone)}`],
+  [" in a list", () => html`${[s].map(field)}`],
 ])("a handler that writes the text and then a part of it corrects the field: an element with a field%s", async (_, view) => {
   const tag = `write-back-${++n}`;
   class El extends JodsElement {

@@ -1,6 +1,5 @@
 import { again, watch, stop, changed, storeOf, settle, NODE, type Watcher } from "../core/store/engine";
-import type { Rows } from "../html/row";
-import { checkClass, checkForms, checkResult, checkRows } from "./hints";
+import { checkClass, checkForms, checkResult } from "./hints";
 
 /** Coding agents: `AGENTS.d.ts` in this package has the main entries on one page, with examples. */
 
@@ -155,10 +154,7 @@ function initProps(el: JodsElement): void {
 interface Connection extends Watcher {
   u: (() => void)[]; // u: to unsubscribe from stores that are not of jods
   ac?: AbortController; // ac: behind `this.signal`
-  x?: Rows; // x: rows that are drawn alone, see row() in jods/html
-  d?: number; // d: render() runs
   o?: any; // o: draw, whatever it read
-  all?: any; // all: the same, for the drawing that runs
   r?: number; // r: update() is called only because of a write
   p?: number; // p: drawings one after the other, to stop a loop
   again?: number; // again: a store that is not of jods changed during the first drawing
@@ -338,7 +334,6 @@ class JodsElementBase extends HTMLElement {
     this._s = this._subs = null;
     if (!s) return;
     stop(s);
-    s.x?.stop();
     s.u.forEach((u) => u());
   }
   get root(): ShadowRoot | this {
@@ -425,9 +420,7 @@ class JodsElementBase extends HTMLElement {
       if (!s.t) return;
       s.t = 0;
       if (this._s !== s) return;
-      // onrender() runs after every drawing, so with it no row is drawn alone.
-      if (s.o || s.c || changed(s) || s.x?.draw(this.onrender)) this._paint();
-      else if (process.env.NODE_ENV !== "production") checkRows(this, s.x);
+      if (s.o || s.c || changed(s)) this._paint();
     });
   }
   _paint(f?: any): void {
@@ -437,11 +430,9 @@ class JodsElementBase extends HTMLElement {
       if (process.env.NODE_ENV !== "production") console.warn("[jods/element] render spin cap");
       return void (s.p = 0);
     }
-    s.all = s.o; // update() was called: something changed that no row can know
     s.o = 0;
-    s.x?.begin();
     const old = s.l, mine = s.n, queued = this._queued;
-    s.d = s.b = 1; // d: in render(). b: drawing
+    s.b = 1; // b: drawing
     s.n = 0;
     try {
       watch(s, () => {
@@ -464,7 +455,7 @@ class JodsElementBase extends HTMLElement {
             r.replaceChildren(...ns);
           }
         }
-        s.d = s.b = 0;
+        s.b = 0;
         if (this._s === s) {
           this._subs = s;
           this.onrender?.();
@@ -474,12 +465,10 @@ class JodsElementBase extends HTMLElement {
     } catch (e) {
       console.error(e);
     }
-    s.d = s.b = 0;
-    s.x?.end();
+    s.b = 0;
     if (mine && s.own) settle(s, s.own);
     s.own = 0;
     if (this._s === s) this._subs = s;
-    if (process.env.NODE_ENV !== "production") checkRows(this, s.x);
     if (s.on && (s.again || changed(s))) {
       s.again = 0;
       s.n = 1;

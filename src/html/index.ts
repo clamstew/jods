@@ -3,7 +3,6 @@
  */
 // Tagged templates. Each call site is parsed once, then cloned. A hole in the content becomes one
 // empty text node: it shows a text itself, and anything else stands in front of it.
-export { row } from "./row";
 
 /** `Symbol.for("jods.render")` */
 const jodsRender: unique symbol = Symbol.for("jods.render") as never;
@@ -58,16 +57,9 @@ const busy = new Map<ParentNode, HtmlResult | 0>(); // busy: is drawing, and wha
 class Result {
   declare readonly strings: TemplateStringsArray;
   declare readonly values: readonly unknown[];
-  declare _c?: Shown;
-  declare _x?: number;
   constructor(strings: TemplateStringsArray, values: readonly unknown[]) {
     this.strings = strings;
     this.values = values;
-  }
-  // Draws this where `old` is. False: `old` is not on the page, or there twice, or this has another template or key.
-  _d(old: any): any {
-    const c = old?._c;
-    return c && c._v === old && !old._x && same(c, this, keyOf(this)) && update(c, this);
   }
   [jodsRender](root: ParentNode): void {
     render(root, this);
@@ -169,7 +161,6 @@ class Inst {
   declare z: any;
   declare at: any[]; // at: the node of each part, or its Content
   declare n?: Node[]; // n: of the outermost one, its nodes at the start
-  declare _v: any;
   constructor(result: HtmlResult, svg: boolean, top?: number) {
     const t = (this.t = template(result.strings, svg)), root: any = (this.root = t.root.cloneNode(true));
     this.s = result.strings;
@@ -266,19 +257,11 @@ const flat = (v: any, out: any[]): any[] => {
   } else out.push(v);
   return out;
 };
-/** _v: what `c` shows. _c: where a result is shown, _x: in two places. */
-const shows = (c: Shown, v: any): Shown => {
-  if (v._c && v._c !== c) v._x = 1;
-  return (c._v = v), (v._c = c);
-};
 const same = (c: Shown, v: any, k: any): any =>
   v instanceof Result ? c.s === v.strings && Object.is(c.k, k) : v.nodeType > 0 ? c.n === v && homes.get(v) === c && v.parentNode : c.data != null;
 const update = (c: Shown, v: any): Shown => {
-  if (c.s) {
-    if (c._v === v) return c;
-    c.set(v.values);
-    shows(c, v);
-  } else if (!c.n && c.data !== String(v)) c.data = v;
+  if (c.s) c.set(v.values);
+  else if (!c.n && c.data !== String(v)) c.data = v;
   return c;
 };
 const first = (c: Shown): any => c.a || c.n || c;
@@ -301,7 +284,7 @@ const place = (c: Shown, before: any): void => {
   else nodes(c, (n) => p[p.moveBefore && n.parentNode === p ? "moveBefore" : "insertBefore"](n, before));
 };
 const make = (v: any, end: any): Shown => {
-  if (v instanceof Result) return shows(new Inst(v, inSvg(end.parentNode)), v);
+  if (v instanceof Result) return new Inst(v, inSvg(end.parentNode));
   if (!(v.nodeType > 0)) return txt(v);
   const c = { n: v };
   homes.set(v, c);
