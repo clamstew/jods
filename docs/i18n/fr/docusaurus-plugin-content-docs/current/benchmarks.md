@@ -75,7 +75,7 @@ Seulement l'état, sans page, dans Node. Nombre de fois par seconde. **Plus, c'e
 
 Depuis la 3.4, jods retire une ligne en moins d'un tiers du temps et change les valeurs profondes plus de deux fois plus vite. Échanger des lignes était lent en 4.0, et la 4.3.1 l'a corrigé. Lire en entier un nouveau store pour la première fois est plus lent qu'avant.
 
-**Changer une valeur et copier le store est plus lent en 4.7 qu'en 4.4,** et ce n'est pas un hasard. [Nous en cherchons la cause](https://github.com/clamstew/jods/issues/478). Dessiner 1 000 lignes a pris 42 ms avec la 4.7 et 36 ms avec la 4.4, mais les tours d'une même version diffèrent de plus que cela. Il en va de même pour les autres différences.
+**Changer une valeur et copier le store est plus lent en 4.7 qu'en 4.4,** et ce n'est pas un hasard. [Nous en cherchons la cause](https://github.com/clamstew/jods/issues/478). Dessiner 1 000 lignes a pris 42 ms avec la 4.7 et 36 ms avec la 4.4, mais les tours d'une même version diffèrent de plus que cela. Il en va de même pour les autres différences entre ces deux versions.
 
 ## Taille {#size}
 
@@ -103,7 +103,7 @@ Ce que vous importez pour créer un store de la façon habituelle (2026-12-24), 
 | Logiciels | Node 22.24.0, Chrome 159 |
 
 - Chaque nombre est la valeur centrale de 21 tours, chacun dans un autre ordre. Après chaque changement sur la page, un contrôle vérifie que le résultat est correct.
-- Tout vient de npm, dans la version que les gens installent.
+- Tout vient de npm, dans la version que les gens installent. Seul Valtio reste en 2.x : npm donne déjà une alpha de la version 3, et `valtio-reactive` ne fonctionne pas avec elle.
 - Les nombres varient d'un tour à l'autre, et ce jour-là ils ont beaucoup varié : la valeur la plus haute est souvent près du double de la plus basse. Considérez comme égales les différences de moins d'un tiers. Les valeurs les plus basses et les plus hautes sont dans [`results.json`](https://github.com/clamstew/jods/blob/main/bench/results.json).
 - Nous avons écrit ces tests nous-mêmes. Si l'un d'eux est injuste envers une bibliothèque, [dites-le-nous](https://github.com/clamstew/jods/issues).
 

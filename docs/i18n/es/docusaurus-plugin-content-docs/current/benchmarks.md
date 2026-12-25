@@ -75,7 +75,7 @@ Solo el estado, sin página, en Node. Veces por segundo. **Más es mejor.**
 
 Desde la 3.4, jods quita una fila en menos de un tercio del tiempo y cambia valores profundos más del doble de rápido. Intercambiar filas era lento en la 4.0, y la 4.3.1 lo arregló. Leer por primera vez un store nuevo entero es más lento que antes.
 
-**Cambiar un valor y copiar el store es más lento en la 4.7 que en la 4.4,** y no es casualidad. [Estamos buscando la causa](https://github.com/clamstew/jods/issues/478). Dibujar 1.000 filas tardó 42 ms con la 4.7 y 36 ms con la 4.4, pero las rondas de una misma versión difieren más que eso. Lo mismo vale para las demás diferencias.
+**Cambiar un valor y copiar el store es más lento en la 4.7 que en la 4.4,** y no es casualidad. [Estamos buscando la causa](https://github.com/clamstew/jods/issues/478). Dibujar 1.000 filas tardó 42 ms con la 4.7 y 36 ms con la 4.4, pero las rondas de una misma versión difieren más que eso. Lo mismo vale para las demás diferencias entre estas dos.
 
 ## Tamaño {#size}
 
@@ -103,7 +103,7 @@ Lo que importas para crear un store de la forma habitual (2026-12-24), minificad
 | Software | Node 22.24.0, Chrome 159 |
 
 - Cada número es el valor central de 21 rondas, cada una en otro orden. Después de cada cambio en la página se comprueba que el resultado es correcto.
-- Todo viene de npm, en la versión que la gente instala.
+- Todo viene de npm, en la versión que la gente instala. Solo Valtio se queda en la 2.x: npm ya da una alfa de la versión 3, y `valtio-reactive` no funciona con ella.
 - Los números varían de una ronda a otra, y ese día variaron mucho: el valor más alto es a menudo cerca del doble del más bajo. Considera iguales las diferencias de menos de un tercio. Los valores más bajos y más altos están en [`results.json`](https://github.com/clamstew/jods/blob/main/bench/results.json).
 - Escribimos estas pruebas nosotros. Si alguna es injusta con una librería, [dínoslo](https://github.com/clamstew/jods/issues).
 
