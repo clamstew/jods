@@ -60,9 +60,9 @@ En développement, la console [nomme certaines de ces erreurs](https://jods.run/
 
 Oui, il est sûr : le texte dans un template ne devient jamais du HTML. Pour du HTML de confiance, utilisez la propriété : `.innerHTML=${article.html}`. Nettoyez d'abord le HTML d'autres personnes, par exemple avec DOMPurify. Vérifiez aussi les liens, car `href=${url}` accepte aussi `javascript:...` : n'acceptez que des adresses qui commencent par `https://`.
 
-### `aria-expanded=${false}` n'est pas dans la page. Pourquoi ? {#aria-false}
+### `aria-expanded=${false}` écrit-il le mot ? {#aria-false}
 
-`false` retire un attribut, et `true` lui donne un texte vide. Un attribut `aria-` a besoin du mot : écrivez `` aria-expanded=${String(menu.open)} ``. [Toutes les sortes de valeurs](https://jods.run/fr/guides/web-components-reference.md#html)
+Oui. Un attribut `aria-` écrit `true` et `false` comme `"true"` et `"false"`. `null` et `undefined` le retirent encore. Les autres attributs gardent la règle HTML : `false` les retire, et `true` met un texte vide. [Toutes les sortes de valeurs](https://jods.run/fr/guides/web-components-reference.md#html)
 
 ### Mon champ d'édition affiche le texte de l'élément précédent, ou l'enregistre dans le mauvais. Pourquoi ? {#wrong-item}
 

@@ -61,7 +61,7 @@ Drop zones:
 | Syntax | Role |
 | --- | --- |
 | `` html`<p>${v}</p>` `` | Text / child. Strings, numbers, `Node`, nested `html` results, nested arrays. Skips `null` / `undefined` / `false` / `true`, but shows `0`. |
-| `` attr=${v} `` / `` attr="${v}" `` | Whole-value attribute. `null` / `undefined` / `false` remove it; `true` sets `""`. An `aria-` attribute needs a text: `` aria-expanded=${String(open)} ``. |
+| `` attr=${v} `` / `` attr="${v}" `` | Whole-value attribute. `null` / `undefined` / `false` remove it; `true` sets `""`. An `aria-` attribute writes `true` and `false` as `"true"` and `"false"`; `null` / `undefined` still remove it. |
 | `` class="card ${active ? "on" : ""}" `` | Partial / multi-hole attribute. Static segments + stringified values; `null` / `undefined` / `false` become `""`. Also `style="width:${w}%"` and `href="/items/${id}/${slug}"`. |
 | `` ?disabled=${cond} `` | Boolean attribute. Truthy sets `""`; falsy removes. |
 | `` .value=${v} `` / `` .checked=${v} `` | DOM property, applied after children (`<select .value=${v}>`). Reverts rejected user edits on re-render while preserving focus, and keeps the caret behind the same letter when the text changes. A caret at the end stays at the end. Attribute forms (`value=${v}`) leave user edits alone. |
@@ -131,7 +131,7 @@ XCounter.define("x-counter");
 - Pass `null` for `props` when you only have children: `h("div", null, "hi")`.
 - `on*` keys with a function value call `addEventListener(name.slice(2), fn)` (`onclick` → `"click"`). Use lowercase event names (`onclick`, not `onClick`).
 - Keys starting with `"."` set a DOM property **after** children are appended, so `h("select", { ".value": "b" }, optionA, optionB)` works.
-- Other keys are HTML attributes: `null` / `undefined` / `false` remove the attribute; `true` sets `""`; otherwise `String(value)`. `style` is a string attribute (`style: "color:red"`), not a style object.
+- Other keys are HTML attributes: `null` / `undefined` / `false` remove the attribute; `true` sets `""`; otherwise `String(value)`. An `aria-` key writes `true` and `false` as `"true"` and `"false"`; `null` / `undefined` still remove it. `style` is a string attribute (`style: "color:red"`), not a style object.
 - Children: `null` / `undefined` / `false` / `true` are skipped (so `cond && h(...)` renders nothing). Arrays flatten at any depth. `Node`s append as-is. Other primitives become text nodes.
 
 `jods/h` creates **HTML elements only**. For SVG, use `jods/html` or `document.createElementNS`. Do not pass untrusted strings to `onclick` or `.innerHTML`. Put user text in children / `textContent`.

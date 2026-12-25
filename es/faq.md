@@ -60,9 +60,9 @@ En desarrollo, la consola [nombra algunos de estos errores](https://jods.run/es/
 
 Sí, es seguro: el texto en una plantilla nunca se convierte en HTML. Para HTML en el que confías, pon la propiedad: `.innerHTML=${article.html}`. Limpia antes el HTML de otras personas, por ejemplo con DOMPurify. Revisa también los enlaces, porque `href=${url}` también acepta `javascript:...`: acepta solo direcciones que empiecen por `https://`.
 
-### `aria-expanded=${false}` no está en la página. ¿Por qué? {#aria-false}
+### ¿`aria-expanded=${false}` escribe la palabra? {#aria-false}
 
-`false` quita un atributo, y `true` lo pone con un texto vacío. Un atributo `aria-` necesita la palabra, así que escribe `` aria-expanded=${String(menu.open)} ``. [Todos los tipos de valores](https://jods.run/es/guides/web-components-reference.md#html)
+Sí. Un atributo `aria-` escribe `true` y `false` como `"true"` y `"false"`. `null` y `undefined` siguen quitándolo. Los demás atributos siguen la regla de HTML: `false` los quita, y `true` pone un texto vacío. [Todos los tipos de valores](https://jods.run/es/guides/web-components-reference.md#html)
 
 ### Mi campo de edición muestra el texto del elemento anterior, o lo guarda en el equivocado. ¿Por qué? {#wrong-item}
 
