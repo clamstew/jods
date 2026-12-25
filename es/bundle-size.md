@@ -32,6 +32,7 @@ Todo lo demás:
 | `diff` | +1,35 kB | Qué cambió entre dos copias | `diff` |
 | `jods/react-router` | +3,62 kB | React Router | `defineStore`, `useJods` |
 | `jods/remix` | +3,59 kB | Remix | `defineStore`, `useJods` |
+| `jods/html/hydrate` | +4,17 kB | Adoptar el HTML del servidor que coincide | `html` |
 | `jods/h` | +289 B | Una forma más pequeña de crear elementos | `h` |
 | `jods/list` | +396 B | Listas que conservan sus filas | `reconcileList` |
 | `jods/persist/session` | +627 B | Guardar en `sessionStorage` | `persist` |
@@ -82,6 +83,7 @@ La CI falla cuando una entrada supera su límite en [`.size-limit.json`](https:/
 | `jods/remix` | 12,99 kB | ninguno |
 | `jods/element` | 2,10 kB | 2,1 kB |
 | `jods/html` | 3,21 kB | 3,22 kB |
+| `jods/html/hydrate` | 4,40 kB | 4,5 kB |
 | `jods/h` | 424 B | 500 B |
 | `jods/list` | 554 B | 600 B |
 | `jods/persist/local` | 1,22 kB | 1,22 kB |
