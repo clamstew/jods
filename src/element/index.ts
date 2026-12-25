@@ -6,6 +6,9 @@ import {
 } from "../core/store/subscriber-bag";
 import { checkClass, checkForms, checkResult } from "./hints";
 
+/** Coding agents: `AGENTS.d.ts` in this package has the main entries on one page, with examples. */
+
+/** A store, or anything else with `subscribe()`. */
 export type JodsStoreLike = {
   subscribe(fn: (...args: unknown[]) => void): () => void;
 };
@@ -501,6 +504,13 @@ export interface JodsElementConstructor extends Statics {
  *   static props = { user: null as User | null, size: 40 };
  *   render({ user, size }: UserCard) { ... }
  * }
+ * ```
+ *
+ * It is an `HTMLElement`, so do not call a method `remove`, `focus` or `click`. That is
+ * not always a type error, and jods calls `remove()` when it takes the element out of the page:
+ *
+ * ```ts
+ * removeUser() { ... } // not remove()
  * ```
  */
 export const JodsElement = JodsElementBase as JodsElementConstructor;

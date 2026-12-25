@@ -11,8 +11,9 @@ export default defineConfig({
   resolve: {
     alias: {
       // Benchmark source against the local package, not published dist.
-      jods: resolve(__dirname, "../src/index.ts"),
+      // The longer name first: "jods" also matches the start of "jods/batch".
       "jods/batch": resolve(__dirname, "../src/batch/index.ts"),
+      jods: resolve(__dirname, "../src/index.ts"),
     },
   },
   test: {

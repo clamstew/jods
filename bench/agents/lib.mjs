@@ -7,6 +7,8 @@ export const here = import.meta.dirname;
 export const versions = ["jods", "preact", "lit-html", "react"];
 /** A side question: is jods better with a second, shorter way to write a component? */
 export const allVersions = [...versions, "jods-both"];
+/** Another one: do agents need fewer tokens when the package has AGENTS.d.ts? Both are jods 4.7.0. */
+export const pageVersions = ["jods-npm", "jods-page"];
 export const tasks = ["packing", "orders", "timers"];
 /** Tasks that measure once whether a guide helps with apps that it does not know. See README.md. */
 export const newTasks = ["camp", "repairs", "bikes", "concert"];
@@ -32,7 +34,8 @@ export function writeTemplate(version, folder) {
   mkdirSync(folder, { recursive: true });
   cpSync(shared, folder, { recursive: true });
   if (base) cpSync(join(here, "templates", base), folder, { recursive: true });
-  cpSync(join(here, "templates", version), folder, { recursive: true });
+  const own = join(here, "templates", version);
+  if (existsSync(own)) cpSync(own, folder, { recursive: true });
 
   const index = join(folder, "index.html");
   writeFileSync(index, readFileSync(index, "utf8").replace("MAIN", main));
