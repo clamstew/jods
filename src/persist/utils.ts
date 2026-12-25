@@ -86,29 +86,20 @@ export function clonePersistedValue(value: any): any {
   }
 }
 
-function omitComputedFromSnapshot(snapshot: any, raw: any): any {
-  if (Array.isArray(snapshot)) {
-    return snapshot.map((item, index) =>
-      omitComputedFromSnapshot(item, raw?.[index])
-    );
-  }
-  if (!isPlainObject(snapshot)) return snapshot;
-
-  const result: Record<string, any> = {};
-  const rawObj = getRawValue(raw);
-  for (const key of Object.keys(snapshot)) {
-    if (isUnsafePersistKey(key)) continue;
-    if (isComputed(rawObj?.[key])) continue;
-    result[key] = omitComputedFromSnapshot(snapshot[key], rawObj?.[key]);
-  }
-  return result;
+/** The data of `v` without computed values. They are not even read: one that throws must not stop a save. */
+function withoutComputed(v: any, seen = new Map<any, any>()): any {
+  const raw = getRawValue(v);
+  if (!Array.isArray(raw) && !isPlainObject(raw)) return v;
+  if (seen.has(raw)) return seen.get(raw);
+  const out: any = Array.isArray(raw) ? [] : {};
+  seen.set(raw, out);
+  for (const key of Object.keys(raw))
+    if (!isUnsafePersistKey(key) && !isComputedKey(raw, key)) out[key] = withoutComputed(v[key], seen);
+  return out;
 }
 
-function snapshotStoreState(store: Store<any>): any {
-  const snap = json(store);
-  if (!storeHasComputed(store)) return snap;
-  return omitComputedFromSnapshot(snap, store);
-}
+const snapshotStoreState = (store: Store<any>): any =>
+  json(storeHasComputed(store) ? withoutComputed(store) : store);
 
 /** Run `fn` for every item, then throw the first error, if any. */
 function each<T>(list: T[], fn: (item: T, i: number) => void): void {
@@ -186,7 +177,8 @@ function assignKeys(
 export function applyLoadedData<T>(
   data: VersionedState<T>,
   stores: Store<any>[],
-  versioned: boolean
+  versioned: boolean,
+  exact?: boolean // drop keys inside an object that the data does not have
 ): void {
   if (!data || typeof data !== "object") return;
   const memo = stores.some(storeHasComputed)
@@ -201,7 +193,8 @@ export function applyLoadedData<T>(
       (key) =>
         (key === "version" &&
           (versioned || !stores.some((s) => key in s))) ||
-        (stores.length > 1 && stores.find((s) => key in s) !== store)
+        (stores.length > 1 && stores.find((s) => key in s) !== store),
+      exact
     )
   );
 }
@@ -234,8 +227,11 @@ export function same(a: any, b: any): boolean {
   );
 }
 
-/** The stores' own values, not copies. */
-const liveState = (stores: Store<any>[]) => Object.assign({}, ...stores);
+/** The stores' own values, not copies. Without computed values: one that throws must not stop a load. */
+const liveState = (stores: Store<any>[]): any =>
+  Object.fromEntries(
+    stores.flatMap((s: any) => Object.keys(s).flatMap((key) => (isComputedKey(s, key) ? [] : [[key, s[key]]])))
+  );
 
 /** Every list in the stores, to tell later whether it is still the same one. */
 export function findLists(stores: Store<any>[]): WeakSet<object> {
@@ -255,7 +251,7 @@ export function findLists(stores: Store<any>[]): WeakSet<object> {
 export interface Early {
   before: any;
   now: any;
-  lists: WeakSet<object>;
+  lists?: WeakSet<object>; // without it, a new list counts as the same one
 }
 
 /**
@@ -272,11 +268,12 @@ export function keepWrites(
   const merge = (before: any, now: any, stored: any, live: any): any => {
     if (same(before, now)) return stored;
     live = getRawValue(live);
+    if (same(before, stored)) return live;
     // Items added to a list go after the stored ones. After any other change
     // the lists can't be matched up, so the stored items stay.
     if (Array.isArray(now) && Array.isArray(stored))
       return Array.isArray(before) &&
-        lists.has(live) &&
+        (!lists || lists.has(live)) &&
         same(before, now.slice(0, before.length))
         ? stored.concat(live.slice(before.length))
         : stored;
@@ -309,7 +306,7 @@ export function createDebouncedSave<T>(
   options: PersistOptions<T>,
   handleError: (err: Error, op: PersistOperation) => void,
   stores: Store<any>[]
-): ((state: VersionedState<T>) => void) & { flush: () => void } {
+): ((state: VersionedState<T>) => void) & { flush: () => void; look?: () => void } {
   let saveTimer: ReturnType<typeof setTimeout> | undefined;
   let pendingState: VersionedState<T> | null = null;
   const debounceMs = options.debounceMs ?? options.throttleMs ?? 100;
@@ -344,17 +341,19 @@ export function createDebouncedSave<T>(
   };
 
   // The page may close before the timer fires. A phone can also end a page it
-  // has hidden without `pagehide`, so save when it is hidden too.
+  // has hidden without `pagehide`, so save when it is hidden too. Not when it is shown
+  // again: after the Back button it first looks at the storage, or it would save old values.
+  const hide = () => document.hidden && flush();
   const onLeave = (call: "addEventListener" | "removeEventListener"): void => {
     globalThis[call]?.("pagehide", flush);
-    globalThis[call]?.("visibilitychange", flush);
+    globalThis[call]?.("visibilitychange", hide);
   };
 
   const flush = (): void => {
     clearTimeout(saveTimer);
     saveTimer = undefined;
     onLeave("removeEventListener");
-    if (pendingState === null) return;
+    if (!pendingState) return;
 
     const state = pendingState;
     pendingState = null;
@@ -375,7 +374,8 @@ export function createDebouncedSave<T>(
     onLeave("addEventListener");
   };
 
-  return Object.assign(schedule, { flush });
+  schedule.flush = flush;
+  return schedule;
 }
 
 /**

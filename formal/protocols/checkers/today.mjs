@@ -9,7 +9,7 @@ const RULES = {
   SyncList: { CloseGaps: true, Shrink: true },
   PersistSync: { SendTaken: true },
   PersistVersions: { BackUpOther: true },
-  PersistTabs: { CancelOnStop: false, LoadMerges: true, SaveOnSubscribe: true, SkipUnchanged: true, FlushOnStop: true, OneAtATime: true, KeepUnsaved: true, AbsorbAnswers: true },
+  PersistTabs: { CancelOnStop: false, LoadMerges: true, SaveOnSubscribe: true, SkipUnchanged: true, FlushOnStop: true, OneAtATime: true, KeepUnsaved: true, AbsorbAnswers: true, NotesEqual: true },
 };
 
 const override = JSON.parse(process.env.JODS_MODEL || "{}");

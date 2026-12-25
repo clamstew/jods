@@ -12,7 +12,7 @@ import {
   markStoresAsPersisted,
   unmarkStoresAsPersisted,
 } from "./utils";
-import { backUp, enqueueSave, loadStored, pendingSave } from "./storage";
+import { after, backUp, enqueueSave, loadStored, onBack, pendingSave } from "./storage";
 
 // Where a store last loaded its data from. It has seen what is stored there.
 const sources = new WeakMap<object, { key: string; storage: PersistStorage }>();
@@ -83,6 +83,8 @@ export function persist<T extends Record<string, any>>(
     return from?.key === key && from.storage === storage;
   });
   let loaded: string | null | undefined; // stored value, until the first save
+  let last: string | null | undefined; // what was stored when this page last looked
+  let base: Record<string, any> | undefined; // and the state of the stores then
 
   // Only the app's own writes may replace what is stored.
   const target = {
@@ -91,9 +93,13 @@ export function persist<T extends Record<string, any>>(
       loaded = undefined;
       // Another tab may have saved since: don't put the old value back
       if (same) return;
+      const state = current();
       const write = () => {
         failed = false;
-        return storage.setItem(k, value);
+        return after(storage.setItem(k, value), () => {
+          last = value;
+          base = state;
+        });
       };
       const report = (err: unknown) => handleError(err as Error, "save");
       enqueueSave(storage, k, () => {
@@ -147,15 +153,34 @@ export function persist<T extends Record<string, any>>(
       return undefined;
     }
   };
-  let before: Record<string, any> | undefined; // state when an async load began
-  let lists: WeakSet<object>; // and the lists in it
+  let lists: WeakSet<object> | undefined; // the lists in it when an async load began
+
+  // Puts what is stored into the stores. Writes that are not saved are kept: `early`
+  const take = (stored: string | null, was?: string | null | false) => {
+    const now = base && current();
+    const early = now && !same(base, now) && { before: base, now, lists };
+    if (stored) failed = !loadStored(stored, stores, options, handleError, early, was);
+    // Not when this page saved while it read: that save does not have what is taken here
+    loaded = last === was ? stored : null;
+    last = stored;
+    base = current();
+    lists = undefined;
+    return early;
+  };
+
+  // The page came back through the Back button. Another page may have saved.
+  // `was` is from before the read: this page can change and save something meanwhile.
+  const look = async (was = !failed && last): Promise<void> => {
+    try {
+      const stored = await storage.getItem(key);
+      if (stored && stored !== was && unsubscribes[0]) take(stored, was);
+    } catch (err) {
+      handleError(err as Error, "load");
+    }
+  };
 
   const start = (stored: string | null): (() => void) => {
-    // Writes made while loading are kept, and must be saved
-    const now = before && current();
-    const early = now && !same(before, now) ? { before, now, lists } : undefined;
-    failed ||= !loadStored(stored, stores, options, handleError, early);
-    loaded = stored;
+    const early = take(stored);
     seen &&= !stored; // a value that is there is never replaced without a backup
     if (!failed)
       stores.forEach((store) => sources.set(store, { key, storage }));
@@ -170,6 +195,8 @@ export function persist<T extends Record<string, any>>(
           scheduleSave(state as VersionedState<T>);
       });
       starting = false;
+      // By way of the subscription, the store holds `look` as long as it exists
+      if (globalThis.WeakRef) unsubscribes.push(onBack((scheduleSave.look = look)));
       debug.log("persist", `Set up subscriptions for ${stores.length} store(s)`);
     }
 
@@ -195,7 +222,7 @@ export function persist<T extends Record<string, any>>(
     return unreadable(err);
   }
   if (!(stored instanceof Promise)) return start(stored);
-  before = current();
-  if (before) lists = findLists(stores);
+  base = current();
+  if (base) lists = findLists(stores);
   return stored.then(start, unreadable);
 }

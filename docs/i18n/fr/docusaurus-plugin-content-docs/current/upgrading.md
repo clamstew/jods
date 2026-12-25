@@ -28,6 +28,17 @@ Ces petits changements peuvent concerner du code que vous avez déjà :
 | 4.7 | Dans `jods/history`, ce que quelqu'un tape dans un champ est une seule étape, et non une par lettre. `throttleMs` fonctionne comme avant. Pour une étape par lettre, appelez `flush()` après chaque écriture. |
 | 4.8 | `diff()` retourne `{ __old, __new }` quand une liste devient un objet, ou un objet une liste. Avant, il énumérait les clés des deux. |
 | 4.8 | Dans `jods/sync`, `sync(new BroadcastChannel("board"), board)` envoie aussi les changements. Avant, il ne faisait que les recevoir. Si c'est ce que vous voulez, mettez `receiveOnly: true`. |
+| 4.9 | Avec `jods/persist/session` et `jods/persist/indexeddb`, le premier enregistrement qui échoue s'affiche dans la console, tout comme les données enregistrées qui ne peuvent pas être chargées. Avant, rien ne s'affichait. Pour le traiter vous-même, utilisez [`onError`](./state-persistence#error-handling). |
+| 4.9 | Avec `jods/persist/local`, un enregistrement prend plus de temps quand un autre onglet vient de modifier la même liste. Lors d'une mesure : 11 ms au lieu de 1,3 avec 1 000 éléments, et 150 ms au lieu de 13 avec 10 000. |
+| 4.9 | Avec `moduleResolution: node10`, importer un type depuis un fichier situé dans `dist`, comme `jods/dist/element/index`, ne fonctionne plus. Importez-le depuis `jods/element`. |
+| 4.9.1 | Un store enregistré avec `jods/persist/session` ou `jods/persist/indexeddb` reste en mémoire jusqu'à ce que vous appeliez la fonction que `persist()` retourne : environ 8 ko pour un petit store. Cela ne compte que si votre application crée beaucoup de stores de ce type. En TypeScript, deux cas rares ne compilent plus : une interface qui étend un élément et un autre type avec `remove(this: …)`, et un test de types qui compare aussi le `this` de `remove`. |
+
+**Mieux dans la 4.9, sans rien changer :**
+
+- Avec `jods/persist/local`, deux onglets peuvent modifier des éléments différents d'une même liste, et les deux modifications restent. Une modification peut encore être perdue si les deux modifient le même élément ou en ajoutent un, si l'un ajoute, retire ou déplace un élément devant celui que l'autre modifie, ou si les deux enregistrent au même moment. [Détails](./state-persistence#two-tabs-with-jodspersistlocal)
+- En développement, `persist(storage, [a, b], { key })` signale que deux de ses stores ont [la même clé](./state-persistence#multiple-stores) avec des valeurs différentes. Une seule des deux est enregistrée.
+- Le paquet contient 41 fichiers de types au lieu de 263. Les types sont les mêmes.
+- À partir de la 4.9.1, une page réaffichée après le bouton Retour prend ce que la page suivante a enregistré, aussi avec `jods/persist/session`, `jods/persist/indexeddb` et le `jods/persist` complet, [mais pas dans tous les cas](./state-persistence#what-is-saved). `batch()` est plus rapide, tout comme chaque écriture après le premier `batch()`.
 
 ## Depuis la version 3 {#from-version-3}
 

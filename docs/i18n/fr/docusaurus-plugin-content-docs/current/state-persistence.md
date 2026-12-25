@@ -29,7 +29,7 @@ Commencez par `jods/persist/local`. Prenez le `jods/persist` complet pour ce que
 | Choisir ce qui est enregistré | `include`, `exclude` : clés de premier niveau | pareil | pareil | aussi des clés imbriquées, ou votre propre fonction |
 | `version`, `migrate` | oui | oui | oui | oui |
 | `validate` | oui | non | non | oui |
-| `onError` | oui | non | non | oui |
+| `onError` | oui | à partir de la 4.9 | à partir de la 4.9 | oui |
 | Plusieurs stores dans une clé | non | non | non | oui |
 
 **Attention à l'ordre :** les petites versions prennent d'abord le store. La version complète prend d'abord le stockage. Voir [ce que chacune ajoute à votre app](./bundle-size#adds).
@@ -41,6 +41,7 @@ Commencez par `jods/persist/local`. Prenez le `jods/persist` complet pour ce que
 - **Une clé supprimée ou `undefined` n'est pas enregistrée :** après un rechargement, elle a de nouveau sa valeur de départ. Utilisez `null` pour « rien ».
 - **Les changements sont enregistrés ensemble,** après 100 ms sans changement. `debounceMs` fixe une autre durée.
 - **Quand la page est fermée ou masquée,** un changement en attente est enregistré tout de suite. Ce n'est certain qu'avec `localStorage` et `sessionStorage`. Les autres peuvent ne pas finir à temps.
+- **Après le bouton Retour,** le navigateur peut réafficher une page telle que vous l'avez laissée, avec ses anciennes valeurs. À partir de la 4.9.1, cette page prend alors chaque clé de premier niveau qu'une autre page a enregistrée entre-temps, et ne touche pas aux autres. Si l'on revient en arrière dans les 100 ms environ après un changement, la page peut regarder trop tôt : elle garde l'ancienne valeur, et son prochain changement l'enregistre. Avec `jods/persist/session`, il se passe la même chose quand la page a un changement qui n'a pas été enregistré avant qu'on la quitte. `jods/persist/local` suit les autres pages en permanence.
 - **Les clés `__proto__`, `constructor` et `prototype`** sont ignorées au chargement.
 - **N'enregistrez pas de mots de passe ni de tokens.** Tout script de la page peut les lire.
 
@@ -78,7 +79,7 @@ persist(settings, "app-settings", {
 | `validate` | Seulement dans `jods/persist/local` : voir plus bas |
 | `dbName`, `storeName` | Seulement dans `jods/persist/indexeddb`. `"jods"` et `"persist"` par défaut |
 
-`persist()` retourne une fonction qui enregistre un changement en attente, puis s'arrête. Si le navigateur bloque le stockage, `persist()` ne fait rien et votre app marche comme d'habitude.
+`persist()` retourne une fonction qui enregistre un changement en attente, puis s'arrête. Appelez-la quand un élément ou une vue qui a créé son propre store disparaît. Sinon, le store reste en mémoire, environ 6 à 8 ko s'il est petit. La version complète, `jods/persist`, ne le retient pas. Si le navigateur bloque le stockage, `persist()` ne fait rien et votre app marche comme d'habitude.
 
 ### Vérifier ce qui a été enregistré {#validate-local}
 
@@ -99,12 +100,13 @@ Si la fonction renvoie `false` ou lance une erreur, rien n'est chargé et le sto
 
 ### Deux onglets avec `jods/persist/local` {#two-tabs-with-jodspersistlocal}
 
-Quand deux onglets utilisent la même clé de stockage, `jods/persist/local` garde les modifications des deux. Il le fait pour chaque clé de premier niveau du store :
+Quand deux onglets utilisent la même clé de stockage, `jods/persist/local` garde les modifications des deux :
 
-- Si seul l'autre onglet a modifié une clé, cet onglet prend la nouvelle valeur après l'enregistrement de l'autre. Une clé supprimée là-bas est aussi supprimée ici.
-- Si cet onglet a modifié une clé, sa valeur reste et est enregistrée. Le texte qui n'est pas encore enregistré n'est pas remplacé.
-- Si les deux onglets ont modifié la même clé avant que l'un voie l'enregistrement de l'autre, le dernier enregistrement l'emporte pour toute cette clé. Deux onglets qui ajoutent à la même liste au même moment ne gardent qu'un des deux éléments.
-- Le navigateur ne verrouille pas `localStorage`. Si deux onglets enregistrent à environ une milliseconde d'intervalle, par exemple depuis le même minuteur, un des deux enregistrements peut être perdu, même pour des clés différentes. Quand un onglet se ferme ou se recharge avec une modification non enregistrée, cela peut arriver jusqu'à environ 15 millisecondes d'intervalle.
+- Ce que seul l'autre onglet a modifié, cet onglet le prend après l'enregistrement de l'autre. Ce qui a été supprimé là-bas est aussi supprimé ici.
+- Ce que cet onglet a modifié reste et est enregistré. Le texte qui n'est pas encore enregistré n'est pas remplacé.
+- À partir de la 4.9, cela marche aussi dans une même liste ou un même objet : dans un onglet, on écrit dans un élément, et l'autre en ajoute, modifie ou retire un autre. jods compare les éléments par leur place dans la liste. Avant la 4.9, cela ne marchait que pour des clés de premier niveau différentes.
+- Si les deux onglets ont modifié la même place avant que l'un voie l'enregistrement de l'autre, le dernier enregistrement l'emporte pour toute la clé de premier niveau. C'est le cas quand les deux modifient un même élément, quand les deux en ajoutent un, et quand l'un ajoute, retire ou déplace un élément placé avant celui que l'autre modifie. C'est aussi le cas quand les deux créent un élément avec le même nouvel `id` : sinon, une liste pourrait avoir deux éléments avec un même `id`.
+- Le navigateur ne verrouille pas `localStorage`. Si deux onglets enregistrent à environ une milliseconde d'intervalle, par exemple depuis le même minuteur, un des deux enregistrements peut être perdu, même pour des clés différentes. Quand un onglet se ferme ou se recharge avec une modification non enregistrée, cela peut arriver jusqu'à environ 15 millisecondes d'intervalle. Une très grande liste demande plus de temps : avec 10 000 éléments, cela peut arriver jusqu'à quelques centaines de millisecondes d'intervalle.
 
 Les clés que `include` ou `exclude` écarte ne sont pas partagées. Un onglet ne prend pas les données enregistrées avec une autre `version`. À partir de la 4.6, il copie ces données dans `<key>.backup` avant son propre prochain enregistrement, sauf s'il y a déjà une copie. Si un autre onglet vide le stockage, celui-ci garde ses valeurs et les enregistre toutes à nouveau à sa prochaine modification.
 
@@ -112,6 +114,9 @@ Avant de l'utiliser dans une application que l'on ouvre dans deux onglets :
 
 - Utilisez les mêmes `include` et `exclude` dans tous les onglets, ou une autre clé. Une clé qu'un onglet écarte est retirée du stockage quand cet onglet enregistre, puis de l'autre onglet.
 - Écartez ce qui appartient à un seul onglet, comme l'élément ouvert ou un indicateur d'occupation : mettez-le dans `exclude` ou dans un autre store. Sinon, il suit l'autre onglet.
+- N'enregistrez pas une valeur qui découle d'autres valeurs, comme un total. Deux onglets peuvent modifier des éléments différents, et le total enregistré ne correspond alors qu'à l'un d'eux. Faites-en un `computed()` : il n'est pas enregistré, il est recalculé.
+- Ne comptez pas pour obtenir un `id`, comme dans `id: s.nextId++` : deux onglets peuvent alors créer deux éléments avec le même `id`. Dans une même clé de premier niveau, l'un des deux est presque toujours perdu. Dans deux clés de premier niveau, les deux restent. Utilisez `crypto.randomUUID()`.
+- Chaque clé d'un objet est une place à part. De deux valeurs qui vont ensemble, comme `from` et `to`, chacune peut venir d'un onglet différent : vérifiez-les là où vous les utilisez. Un élément d'une liste n'est jamais mélangé.
 - Ne laissez pas chaque onglet insister sur sa propre valeur pour une clé. Les onglets se répondraient sans fin.
 - N'utilisez pas `jods/persist/local` et `jods/sync` pour les mêmes clés. Une modification arrive alors dans l'autre onglet par deux chemins, et une ancienne valeur peut remplacer une plus récente. Utilisez le `jods/persist` complet avec `jods/sync` : `persist(localStorage, store, { key })`.
 - Un onglet qui utilise encore jods 4.1 ou plus ancien écrase toute la valeur jusqu'à ce qu'il soit fermé ou rechargé. Les clés que seule votre nouvelle version possède sont alors retirées, aussi d'un nouvel onglet ouvert : un code comme `state.settings.font` peut y lever une erreur.
@@ -221,7 +226,7 @@ persist(localStorage, settings, {
 persist(localStorage, [userProfile, appSettings], { key: "app-data" });
 ```
 
-Les stores ne doivent pas avoir de clé de premier niveau en commun.
+Les stores ne doivent pas avoir de clé de premier niveau en commun. Si les deux ont `name`, par exemple, seul le `name` du dernier store est enregistré. Dans le store où cette clé est nouvelle, donnez-lui un autre nom. Si votre app est déjà en ligne avec les deux, changez le nom dans le premier store, car la valeur enregistrée est celle du dernier. Ou appelez `persist()` une fois pour chaque store, avec sa propre `key` : ce qui est enregistré sous l'ancienne clé n'est alors pas chargé.
 
 ### Regarder, effacer et demander {#helper-functions}
 
@@ -238,7 +243,7 @@ Pour déconnecter quelqu'un, appelez d'abord la fonction que `persist()` a retou
 ## Quand quelque chose échoue {#error-handling}
 
 - **Les données impossibles à charger sont conservées.** Si elles sont tronquées, ou si `migrate` ou `validate` échoue, elles restent dans le stockage. Le premier changement dans l'app les copie dans `<key>.backup` avant d'enregistrer. Une copie existante n'est jamais remplacée. Les petites versions font la même chose. Chez elles, une nouvelle `version` sans `migrate` repart de zéro et ne fait pas de copie.
-- **Si un enregistrement échoue,** par exemple parce que le stockage est plein, votre app continue de fonctionner et le changement suivant réessaie. La version complète appelle `onError(error, "save")` et, à partir de la 4.8, `jods/persist/local` appelle `onError(error)`. Sans `onError`, la première erreur va dans la console (à partir de la 4.8). La version complète fait de même quand le chargement échoue. Les autres petites versions ne disent rien.
+- **Si un enregistrement échoue,** par exemple parce que le stockage est plein, votre app continue de fonctionner et le changement suivant réessaie. La version complète appelle `onError(error, "save")` et les petites appellent `onError(error)` : `jods/persist/local` à partir de la 4.8, `jods/persist/session` et `jods/persist/indexeddb` à partir de la 4.9. Sans `onError`, la première erreur va dans la console. La version complète, `session` et `indexeddb` font de même quand le chargement échoue. Si le navigateur bloque le stockage, les petites versions ne font rien et ne disent rien.
 - **Si le stockage est illisible,** par exemple parce qu'un serveur est en panne, `jods/persist` n'enregistre rien jusqu'à ce qu'une lecture réussisse. Un store qui a déjà lu cette clé continue d'enregistrer.
 - **Rien n'est écrit avant que l'app modifie le store,** ou qu'un filtre ou `migrate` change ce qui a été chargé.
 

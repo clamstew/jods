@@ -751,9 +751,9 @@ describe("jods/persist/local in two tabs", () => {
     for (const [type, fn] of add.mock.calls) expect(remove).toHaveBeenCalledWith(type, fn);
   });
 
-  it("jods/persist/session does not listen: its storage belongs to one tab", () => {
+  it("jods/persist/session does not listen to other tabs: its storage belongs to one", () => {
     const add = vi.spyOn(window, "addEventListener");
     stops.push(persistSession(store({ a: 0 }), "k"));
-    expect(add).not.toHaveBeenCalled();
+    expect(add.mock.calls.map(([type]) => type)).not.toContain("storage");
   });
 });

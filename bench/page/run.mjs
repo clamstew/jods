@@ -72,7 +72,8 @@ async function memory(page) {
   return Object.fromEntries(Object.keys(after).map((k) => [k, Math.round(after[k] - before[k])]));
 }
 
-export async function runPages(rounds = 5, only = Object.keys(versions)) {
+/** `test` runs in each new page, and returns milliseconds by name. It gets `kind`. */
+export async function runPages(rounds = 5, only = Object.keys(versions), test = inPage, kind) {
   const { build } = need("esbuild");
   const { chromium } = need("playwright-core");
   const scripts = {};
@@ -101,7 +102,7 @@ export async function runPages(rounds = 5, only = Object.keys(versions)) {
         return page;
       };
       const page = await open();
-      const result = await page.evaluate(inPage).catch((error) => { throw new Error(`${name}: ${error.message.split("\n")[0]}`); });
+      const result = await page.evaluate(test, kind).catch((error) => { throw new Error(`${name}: ${error.message.split("\n")[0]}`); });
       for (const [test, ms] of Object.entries(result)) (all[name][test] ??= []).push(Math.round(ms * 10) / 10);
       await page.close();
       const other = await open();

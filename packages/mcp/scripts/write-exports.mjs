@@ -2,11 +2,12 @@
 import { existsSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { readDtsExports } from "../dist/api.js";
-import { SUBPATHS, SUBPATH_DTS } from "../dist/constants.js";
+import { SUBPATHS } from "../dist/constants.js";
+import { dtsPathFor } from "../dist/resolve.js";
 
 const jods = fileURLToPath(new URL("../node_modules/jods-latest/", import.meta.url));
 const lines = SUBPATHS.map((subpath) => {
-  const file = jods + SUBPATH_DTS[subpath];
+  const file = dtsPathFor({ packageRoot: jods }, subpath);
   if (!existsSync(file)) throw new Error(`${file} is missing`);
   return `  "${subpath}": "${readDtsExports(file).map(({ name }) => name).join(" ")}".split(" "),\n`;
 });

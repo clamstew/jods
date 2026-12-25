@@ -455,11 +455,11 @@ Tu valor inicial todavía lo tiene. Cuando jods carga, una clave que falta en lo
 
 ### El almacenamiento está lleno o bloqueado: ¿error o silencio? {#storage-full}
 
-En la consola, una vez, con `jods/persist/local` y con el `jods/persist` completo (desde la 4.8). La app sigue funcionando, y el cambio se queda en la página. jods lo intenta otra vez en el siguiente cambio, pero tras recargar se pierde lo que no se guardó. Para avisar a la gente, usa `persist(todos, "todos", { onError: () => (page.warning = "No guardado") })`. Se llama en cada guardado que falla. Si el navegador bloquea el almacenamiento, `jods/persist/local` no hace ni dice nada. [Más](./state-persistence#error-handling)
+En la consola, una vez. `jods/persist/local` y el `jods/persist` completo lo hacen desde la 4.8, `jods/persist/session` y `jods/persist/indexeddb` desde la 4.9. La app sigue funcionando, y el cambio se queda en la página. jods lo intenta otra vez en el siguiente cambio, pero tras recargar se pierde lo que no se guardó. Para avisar a la gente, usa `persist(todos, "todos", { onError: () => (page.warning = "No guardado") })`. Se llama en cada guardado que falla. Si el navegador bloquea el almacenamiento, las versiones pequeñas no hacen ni dicen nada. [Más](./state-persistence#error-handling)
 
 ### Dos pestañas escriben a la vez: ¿quién gana? {#two-tabs}
 
-Con `jods/persist/local`, los dos cambios se quedan si están en claves de primer nivel distintas. En la misma clave, gana el último guardado para toda la clave: si las dos añaden algo a `items` en unos 100 ms, uno de los dos se pierde. Si una pestaña ya guardó antes de que la otra cambie algo, los dos se quedan. El `jods/persist` completo no mezcla: ahí gana el último guardado en todo. [Más](./state-persistence#which-one)
+Con `jods/persist/local`, los dos cambios se quedan si están en lugares distintos, también en una misma lista (desde la 4.9): alguien escribe en un elemento, y la otra pestaña añade uno. Si en unos 100 ms las dos cambian el mismo elemento, las dos añaden uno, o una añade, quita o mueve un elemento que está antes del que cambia la otra, gana el último guardado para toda la clave de primer nivel, y uno de los dos cambios se pierde. Si una pestaña ya guardó antes de que la otra cambie algo, los dos se quedan. El `jods/persist` completo no mezcla: ahí gana el último guardado en todo. [Más](./state-persistence#which-one)
 
 ### ¿Cómo guardo solo algunos campos, o dejo fuera los secretos? {#save-some}
 

@@ -569,13 +569,31 @@ export function checkJodsUsage(
         suggestion: "Return one template around the list: html`${items.map((item) => html`...`)}`.",
       });
     }
-    if (render && callsOf("json").some((call) => isIn(call, render) && runsInRender(call, render))) {
+    // json(s.rows) and a store that the element declares are followed.
+    const isDeclared = (id: string) =>
+      fieldsOf(element, "store", "stores").some(
+        ({ initializer }) => initializer && [...nodesIn(initializer)].some((node) => ts.isIdentifier(node) && node.text === id)
+      );
+    const wholes = [
+      ...callsOf("json").map((call) => ({ call, from: call.arguments[0] })),
+      ...calls.flatMap((call) => {
+        const { expression } = call;
+        return ts.isPropertyAccessExpression(expression) && expression.name.text === "getState" ? [{ call, from: expression.expression }] : [];
+      }),
+    ];
+    if (
+      render &&
+      wholes.some(
+        ({ call, from }) =>
+          from && ts.isIdentifier(from) && mayBeStore(snippet, from.text) && !isDeclared(from.text) && isIn(call, render) && runsInRender(call, render)
+      )
+    ) {
       findings.push({
         severity: "warning",
         rule: "json-in-render",
-        message: "json() in render() returns a plain copy, so later nested changes are not shown.",
+        message: "The element does not follow json(store) or store.getState() in render(), so it can keep old values.",
         suggestion:
-          "Read the store directly, or put json() inside a computed() and read that.",
+          "Read the keys of the store directly, or put the call inside a computed() and read that.",
       });
     }
     if (own.some((node) => writtenBy(node)?.getText() === "this.signal")) {

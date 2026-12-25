@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import HeroContent from "./HeroContent";
 import DuckDemo from "./DuckDemo";
+import Hills from "./Hills";
 import styles from "./index.module.css";
 
 export default function HomepageHero(): React.ReactElement {
@@ -11,6 +12,7 @@ export default function HomepageHero(): React.ReactElement {
       aria-labelledby="hero-title"
       data-testid="jods-hero-section"
     >
+      <Hills />
       <div className={`container ${styles.grid}`}>
         <HeroContent announce={setStatus} />
         <DuckDemo announce={setStatus} />

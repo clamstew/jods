@@ -1,22 +1,16 @@
 /**
  * Coding agents: `AGENTS.d.ts` in this package has the main entries on one page, with examples.
- *
- * Optional tagged-template HTML (`jods/html`).
- *
- * `html` returns `{ strings, values }`. `render(container, result)` mounts once
- * and updates drop zones in place when the same call-site `TemplateStringsArray`
- * is reused. Import from `jods/html` so unused apps pay 0 bytes elsewhere.
  */
 // Tagged templates. Each call site is parsed once, then cloned. A hole in the content becomes one
 // empty text node: it shows a text itself, and anything else stands in front of it.
 export { row } from "./row";
 
-/** Runtime key is `Symbol.for("jods.render")`. */
+/** `Symbol.for("jods.render")` */
 const jodsRender: unique symbol = Symbol.for("jods.render") as never;
 
 /**
  * Anything can go into a template. An event handler needs no types:
- * `(event) => (state.draft = event.target.value)`, `(event) => event.key`.
+ * `e => state.draft = e.target.value`.
  */
 export type HtmlValue =
   | ((event: Event & { [key: string]: any; target: any; currentTarget: any }) => unknown)
@@ -30,7 +24,6 @@ export type HtmlValue =
 export type HtmlResult = {
   readonly strings: TemplateStringsArray;
   readonly values: readonly unknown[];
-  /** Mount or update this result into `root`. */
   [jodsRender](root: ParentNode): void;
 };
 
@@ -81,14 +74,15 @@ class Result {
   }
 }
 /**
- * Tagged template that returns a lightweight `{ strings, values }` result.
- * Parsed once per call-site `TemplateStringsArray`.
+ * What `render()` of an element returns. `null`, `undefined` and `false` show nothing.
  *
- * A render sets `.value` when the field shows something else, so keep what is
- * typed in a store, or a later render puts the old text back:
+ * A render sets `.value` when the field shows something else, so keep what is typed in a store,
+ * or a later render puts the old text back.
  *
  * ```ts
- * html`<input .value=${note.text} @input=${e => note.text = e.target.value} />`
+ * html`<ul>${notes.list.map(n => html`<li key=${n.id}>${n.text}</li>`)}</ul>
+ *   <input .value=${note.text} @input=${e => note.text = e.target.value} />
+ *   <button ?disabled=${!note.text} @click=${() => save(note)}>Save</button>`
  * ```
  */
 export function html(strings: TemplateStringsArray, ...values: HtmlValue[]): HtmlResult {
@@ -369,10 +363,8 @@ const content = (at: any, value: any): Text | Content => {
   return at;
 };
 
-/**
- * Shows `result` in `root`, or updates what is there when the same template is drawn again: nodes, focus
- * and what someone typed stay. A call from inside a drawing of the same root waits for it; the last one wins.
- */
+// A call from inside a drawing of the same root waits for it; the last one wins.
+/** Shows `result` in `root`. The next call changes only what is different, so focus and typed text stay. */
 export function render(root: ParentNode, result: HtmlResult): void {
   if (!(result instanceof Result)) throw new TypeError("html`...` result required");
   // Rows that move or leave can run code that renders this container again. That waits for this one.

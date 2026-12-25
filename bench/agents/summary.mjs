@@ -3,15 +3,22 @@
 //   node bench/agents/summary.mjs --first   the small first round: 3 runs, no changes
 //   node bench/agents/summary.mjs --short   jods against jods with the short form: 5 runs, no changes
 //   node bench/agents/summary.mjs --page    jods 4.7.0 without and with AGENTS.d.ts: 6 runs, no changes
+//   node bench/agents/summary.mjs --round   the guide with four new tasks: 10 runs, no changes
+//   node bench/agents/summary.mjs --round --hint   the same with another model: 2 runs, no verdict
 //   ... --corrected                         with the tests as corrected on 2026-12-25, from rescored.json
 import { join } from "node:path";
-import { allVersions, here, pageVersions, readJson, readLedger, tasks, versions } from "./lib.mjs";
+import {
+  allVersions, here, newTasks, pageVersions, readJson, readLedger, roundVersions, tasks as firstTasks, versions,
+} from "./lib.mjs";
 
 const first = process.argv.includes("--first");
 const short = process.argv.includes("--short");
 const page = process.argv.includes("--page");
-const onlyTasks = first || short || page;
-const RUNS = first ? 3 : page ? 6 : 5; // for each version, task and kind
+const round = process.argv.includes("--round");
+const hint = process.argv.includes("--hint");
+const tasks = round ? newTasks : firstTasks;
+const onlyTasks = first || short || page || round;
+const RUNS = hint ? 2 : first ? 3 : page ? 6 : round ? 10 : 5; // for each version, task and kind
 const scored = readLedger().filter((run) => run.result);
 if (process.argv.includes("--corrected")) {
   for (const { id, after, stillFailed, nowFailed } of readJson(join(here, "rescored.json"))) {
@@ -36,7 +43,7 @@ const show = (n, digits = 0) => (Number.isFinite(n) ? n.toFixed(digits) : "-");
 const counts = (version) => cells.map((cell) => runsOf(version, cell).length);
 const complete = (version) =>
   Math.min(...counts(version)) >= RUNS && Number.isFinite(average(version, of("outputTokens")) + average(version, of("tokens")));
-const shown = page ? pageVersions : allVersions.filter((version) => versions.includes(version) || Math.max(...counts(version)));
+const shown = page ? pageVersions : round ? roundVersions : allVersions.filter((version) => versions.includes(version) || Math.max(...counts(version)));
 
 const row = (values) => console.log(`| ${values.join(" | ")} |`);
 function table(titles, value) {
@@ -135,7 +142,25 @@ function compare(a, b) {
 }
 
 console.log("\nCompared\n");
-if (page) {
+if (round) {
+  const [without, guide] = roundVersions;
+  if (!roundVersions.every(complete)) {
+    console.log(`No verdict yet. It needs ${RUNS} scored runs with tokens for each task, for ${roundVersions.join(" and ")}.`);
+  } else {
+    compare(guide, without);
+    const saved = saves(guide, without, "tokens");
+    const [low, high] = savesRange(guide, without, "tokens");
+    const tests = ahead(guide, without);
+    const [worst, best] = aheadRange(guide, without);
+    console.log(`- all tokens: ${show(100 * saved, 1)}% fewer (${show(100 * low, 1)} to ${show(100 * high, 1)})`);
+    const cheaper = saved >= 0.1 && low > 0 && tests >= -1;
+    const better = tests >= 3 && worst > 0 && saved > -0.1;
+    if (hint) console.log("\nONLY A HINT, no verdict");
+    else if (cheaper || better) console.log(`\nTHE GUIDE HELPS with new apps: ${cheaper ? "fewer tokens" : "more tests passed"}`);
+    else if (best < 0 || (high < 0.1 && tests < 3)) console.log("\nTHE GUIDE DOES NOT HELP with new apps");
+    else console.log("\nNOT SHOWN, neither that the guide helps with new apps nor that it does not");
+  }
+} else if (page) {
   if (!pageVersions.every(complete)) {
     console.log(`No verdict yet. It needs ${RUNS} scored runs with tokens for each task, for ${pageVersions.join(" and ")}.`);
   } else {

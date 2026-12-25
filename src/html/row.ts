@@ -51,9 +51,8 @@ export class Rows {
 }
 
 /**
- * Makes a row function whose rows are drawn alone: `const line = row((todo) => html`<li>...`)`, outside of
- * `render()`, then `todos.map(line)`. A change in one row draws only that row.
- * The function may use its item, the index and what is in stores. Anything else would show old values.
+ * Makes a function for `.map()` that draws each row alone, once and outside of `render()`:
+ * `const line = row((todo) => html`<li>...`)`. It may use only its item, the index and stores.
  */
 export function row<T, R>(fn: (item: T, index: number, list: T[]) => R): (item: T, index: number, list: readonly T[]) => R {
   // One parameter that is only the item, `(todo) => ...`: then the place in the list does not matter.

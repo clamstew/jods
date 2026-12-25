@@ -455,11 +455,11 @@ Votre valeur de départ le contient encore. Quand jods charge, une clé absente 
 
 ### Le stockage est plein ou bloqué : erreur ou silence ? {#storage-full}
 
-Dans la console, une fois, avec `jods/persist/local` et avec le `jods/persist` complet (à partir de la 4.8). L'app continue de fonctionner, et le changement reste dans la page. jods réessaie au changement suivant, mais après un rechargement, ce qui n'a pas été enregistré est perdu. Pour prévenir les gens, utilisez `persist(todos, "todos", { onError: () => (page.warning = "Non enregistré") })`. La fonction est appelée à chaque enregistrement qui échoue. Si le navigateur bloque le stockage, `jods/persist/local` ne fait rien et ne dit rien. [Plus](./state-persistence#error-handling)
+Dans la console, une fois. `jods/persist/local` et le `jods/persist` complet le font à partir de la 4.8, `jods/persist/session` et `jods/persist/indexeddb` à partir de la 4.9. L'app continue de fonctionner, et le changement reste dans la page. jods réessaie au changement suivant, mais après un rechargement, ce qui n'a pas été enregistré est perdu. Pour prévenir les gens, utilisez `persist(todos, "todos", { onError: () => (page.warning = "Non enregistré") })`. La fonction est appelée à chaque enregistrement qui échoue. Si le navigateur bloque le stockage, les petites versions ne font rien et ne disent rien. [Plus](./state-persistence#error-handling)
 
 ### Deux onglets écrivent en même temps : qui gagne ? {#two-tabs}
 
-Avec `jods/persist/local`, les deux changements restent s'ils sont dans des clés de premier niveau différentes. Dans la même clé, le dernier enregistrement gagne pour toute la clé : si les deux ajoutent à `items` en environ 100 ms, l'un des deux est perdu. Si un onglet a enregistré avant que l'autre change quelque chose, les deux restent. Le `jods/persist` complet ne fusionne pas : le dernier enregistrement y gagne pour tout. [Plus](./state-persistence#which-one)
+Avec `jods/persist/local`, les deux changements restent s'ils sont à des places différentes, aussi dans une même liste (à partir de la 4.9) : on écrit dans un élément, et l'autre onglet en ajoute un. Si, en environ 100 ms, les deux modifient le même élément, en ajoutent un chacun, ou si l'un ajoute, retire ou déplace un élément placé avant celui que l'autre modifie, le dernier enregistrement gagne pour toute la clé de premier niveau, et l'un des deux changements est perdu. Si un onglet a enregistré avant que l'autre change quelque chose, les deux restent. Le `jods/persist` complet ne fusionne pas : le dernier enregistrement y gagne pour tout. [Plus](./state-persistence#which-one)
 
 ### Comment n'enregistrer que certains champs, ou laisser les secrets dehors ? {#save-some}
 

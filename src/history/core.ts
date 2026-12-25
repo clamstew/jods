@@ -5,7 +5,7 @@ import { diffSnapshots, isObj } from "../diff/walk";
 import { met, restore, snapshot } from "./snapshot";
 import { DiffResult } from "../types";
 import { debug } from "../utils/debug";
-import { HistoryEntry, HistoryOptions, IHistory } from "./types";
+import { HistoryEntry, HistoryOptions } from "./types";
 
 // The old names (`back`, `canBack`, ...) and the new ones both end here, and
 // never call each other. So an app that replaced one of them, or added its own
@@ -79,10 +79,8 @@ const samePlace = (before: any, last: any, now: any): boolean =>
           samePlace((before as any)[key], (last as any)[key], (now as any)[key])
         ));
 
-/**
- * History implementation providing time-travel capabilities for stores
- */
-export class History<T extends StoreState> implements IHistory<T> {
+/** What `history()` returns. */
+export class History<T extends StoreState> {
   private ents: HistoryEntry<T>[] = []; // ents: entries
   private idx: number = -1; // idx: currentIndex
   private maxEntries: number;

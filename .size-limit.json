@@ -35,7 +35,7 @@
     "path": "dist/persist.js",
     "import": "*",
     "gzip": true,
-    "limit": "4.5 kB"
+    "limit": "4.7 kB"
   },
   {
     "name": "persist/adapters entry",
@@ -56,14 +56,14 @@
     "path": "dist/persist-session.js",
     "import": "*",
     "gzip": true,
-    "limit": "790 B"
+    "limit": "823 B"
   },
   {
     "name": "persist/indexeddb entry",
     "path": "dist/persist-indexeddb.js",
     "import": "*",
     "gzip": true,
-    "limit": "1.23 kB"
+    "limit": "1261 B"
   },
   {
     "name": "sync entry",
@@ -91,24 +91,37 @@
     "path": "dist/react.js",
     "import": "*",
     "gzip": true,
-    "ignore": ["react", "react-dom", "react/jsx-runtime"],
-    "limit": "8.8 kB"
+    "ignore": [
+      "react",
+      "react-dom",
+      "react/jsx-runtime"
+    ],
+    "limit": "9.1 kB"
   },
   {
     "name": "preact entry",
     "path": "dist/preact.js",
     "import": "*",
     "gzip": true,
-    "ignore": ["preact", "preact/hooks", "preact/jsx-runtime"],
-    "limit": "8.5 kB"
+    "ignore": [
+      "preact",
+      "preact/hooks",
+      "preact/jsx-runtime"
+    ],
+    "limit": "8.8 kB"
   },
   {
     "name": "react-router entry",
     "path": "dist/react-router.js",
     "import": "*",
     "gzip": true,
-    "ignore": ["react", "react-dom", "react/jsx-runtime", "react-router"],
-    "limit": "11.5 kB"
+    "ignore": [
+      "react",
+      "react-dom",
+      "react/jsx-runtime",
+      "react-router"
+    ],
+    "limit": "11.8 kB"
   },
   {
     "name": "h entry",

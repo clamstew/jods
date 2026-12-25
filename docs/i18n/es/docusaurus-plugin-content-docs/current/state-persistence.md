@@ -29,7 +29,7 @@ Empieza con `jods/persist/local`. Usa el `jods/persist` completo para lo que sol
 | Elegir qué se guarda | `include`, `exclude`: claves de primer nivel | igual | igual | también claves anidadas, o tu propia función |
 | `version`, `migrate` | sí | sí | sí | sí |
 | `validate` | sí | no | no | sí |
-| `onError` | sí | no | no | sí |
+| `onError` | sí | desde la 4.9 | desde la 4.9 | sí |
 | Varios stores en una clave | no | no | no | sí |
 
 **Cuidado con el orden:** las pequeñas reciben primero el store. La completa recibe primero el almacenamiento. Mira [cuánto añade cada una a tu app](./bundle-size#adds).
@@ -41,6 +41,7 @@ Empieza con `jods/persist/local`. Usa el `jods/persist` completo para lo que sol
 - **Una clave borrada o `undefined` no se guarda,** así que tras recargar vuelve a tener su valor inicial. Usa `null` para "nada".
 - **Los cambios se guardan juntos,** tras 100 ms sin cambios. Con `debounceMs` eliges otro tiempo.
 - **Cuando la página se cierra o se oculta,** un cambio pendiente se guarda enseguida. Eso solo es seguro con `localStorage` y `sessionStorage`. Los demás pueden no terminar a tiempo.
+- **Tras el botón Atrás,** el navegador puede mostrar una página tal como la dejaste, con sus valores antiguos. Desde la 4.9.1, esa página toma entonces cada clave de primer nivel que otra página guardó mientras tanto, y no toca las demás. Si alguien vuelve atrás en unos 100 ms tras un cambio, la página puede mirar demasiado pronto: se queda con el valor antiguo, y su siguiente cambio lo guarda. En `jods/persist/session` pasa lo mismo cuando la página tiene un cambio que no se guardó antes de salir de ella. `jods/persist/local` sigue a las otras páginas todo el tiempo.
 - **Las claves `__proto__`, `constructor` y `prototype`** se saltan al cargar.
 - **No guardes contraseñas ni tokens.** Cualquier script de la página puede leerlos.
 
@@ -78,7 +79,7 @@ persist(settings, "app-settings", {
 | `validate` | Solo en `jods/persist/local`: mira más abajo |
 | `dbName`, `storeName` | Solo en `jods/persist/indexeddb`. Por defecto `"jods"` y `"persist"` |
 
-`persist()` devuelve una función que guarda un cambio pendiente y después se detiene. Si el navegador bloquea el almacenamiento, `persist()` no hace nada y tu app funciona como siempre.
+`persist()` devuelve una función que guarda un cambio pendiente y después se detiene. Llámala cuando desaparezca un elemento o una vista que creó su propio store. Si no, el store se queda en memoria, unos 6 a 8 kB si es pequeño. La versión completa, `jods/persist`, no lo retiene. Si el navegador bloquea el almacenamiento, `persist()` no hace nada y tu app funciona como siempre.
 
 ### Revisa lo que se guardó {#validate-local}
 
@@ -99,12 +100,13 @@ Si devuelve `false` o lanza un error, no se carga nada y el store conserva sus p
 
 ### Dos pestañas con `jods/persist/local` {#two-tabs-with-jodspersistlocal}
 
-Cuando dos pestañas usan la misma clave de almacenamiento, `jods/persist/local` conserva los cambios de ambas. Lo hace para cada clave de primer nivel del store:
+Cuando dos pestañas usan la misma clave de almacenamiento, `jods/persist/local` conserva los cambios de ambas:
 
-- Si solo la otra pestaña cambió una clave, esta pestaña toma el valor nuevo después de que la otra guarde. Una clave borrada allí también se borra aquí.
-- Si esta pestaña cambió una clave, su valor se queda y se guarda. El texto que aún no se ha guardado no se reemplaza.
-- Si ambas pestañas cambiaron la misma clave antes de que una viera el guardado de la otra, gana el último guardado para toda esa clave. Dos pestañas que añaden a la misma lista en el mismo momento conservan solo uno de los dos elementos.
-- El navegador no bloquea `localStorage`. Si dos pestañas guardan con cerca de un milisegundo de diferencia, por ejemplo desde el mismo temporizador, uno de los dos guardados se puede perder, incluso con claves distintas. Cuando una pestaña se cierra o se recarga con un cambio sin guardar, puede pasar con hasta unos 15 milisegundos de diferencia.
+- Lo que solo cambió la otra pestaña, esta lo toma después de que la otra guarde. Lo que se borró allí también se borra aquí.
+- Lo que cambió esta pestaña se queda y se guarda. El texto que aún no se ha guardado no se reemplaza.
+- Desde la 4.9, esto también funciona dentro de una misma lista o un mismo objeto: en una pestaña alguien escribe en un elemento, y la otra añade, cambia o quita otro. jods compara los elementos por su lugar en la lista. Antes de la 4.9, solo funcionaba con claves de primer nivel distintas.
+- Si ambas pestañas cambiaron el mismo lugar antes de que una viera el guardado de la otra, gana el último guardado para toda la clave de primer nivel. Pasa cuando ambas cambian un mismo elemento, cuando ambas añaden uno, y cuando una añade, quita o mueve un elemento que está antes del que cambia la otra. También pasa cuando ambas crean un elemento con el mismo `id` nuevo: si no, una lista podría tener dos elementos con un mismo `id`.
+- El navegador no bloquea `localStorage`. Si dos pestañas guardan con cerca de un milisegundo de diferencia, por ejemplo desde el mismo temporizador, uno de los dos guardados se puede perder, incluso con claves distintas. Cuando una pestaña se cierra o se recarga con un cambio sin guardar, puede pasar con hasta unos 15 milisegundos de diferencia. Una lista muy grande necesita más tiempo: con 10.000 elementos, puede pasar con hasta unos cientos de milisegundos de diferencia.
 
 Las claves que `include` o `exclude` deja fuera no se comparten. Una pestaña no toma datos guardados con otra `version`. Desde la 4.6, copia esos datos a `<key>.backup` antes de su propio próximo guardado, salvo que ya haya una copia. Si otra pestaña vacía el almacenamiento, esta conserva sus valores y los guarda todos de nuevo en su próximo cambio.
 
@@ -112,6 +114,9 @@ Antes de usarlo en una app que la gente abre en dos pestañas:
 
 - Usa los mismos `include` y `exclude` en todas las pestañas, u otra clave. Una clave que una pestaña deja fuera se quita del almacenamiento cuando esa pestaña guarda, y después de la otra pestaña.
 - Deja fuera lo que pertenece a una sola pestaña, como el elemento abierto o un indicador de ocupado: ponlo en `exclude` o en otro store. Si no, sigue a la otra pestaña.
+- No guardes un valor que sale de otros, como un total. Dos pestañas pueden cambiar elementos distintos, y entonces el total guardado corresponde solo a una de ellas. Hazlo un `computed()`: no se guarda, se calcula de nuevo.
+- No cuentes para obtener un `id`, como en `id: s.nextId++`: dos pestañas pueden crear entonces dos elementos con el mismo `id`. En una misma clave de primer nivel, casi siempre se pierde uno de los dos. En dos claves de primer nivel, se quedan los dos. Usa `crypto.randomUUID()`.
+- Cada clave de un objeto es un lugar propio. De dos valores que van juntos, como `from` y `to`, puede venir uno de cada pestaña: compruébalos donde los uses. Un elemento de una lista nunca se mezcla.
 - No dejes que cada pestaña insista en su propio valor para una clave. Las pestañas se responderían sin fin.
 - No uses `jods/persist/local` y `jods/sync` para las mismas claves. Un cambio llega entonces a la otra pestaña por dos caminos, y un valor antiguo puede reemplazar a uno más nuevo. Usa el `jods/persist` completo con `jods/sync`: `persist(localStorage, store, { key })`.
 - Una pestaña que aún usa jods 4.1 o anterior sobrescribe todo el valor hasta que se cierra o se recarga. Entonces se quitan las claves que solo tiene tu versión nueva, también de una pestaña nueva abierta, así que un código como `state.settings.font` puede lanzar un error allí.
@@ -221,7 +226,7 @@ persist(localStorage, settings, {
 persist(localStorage, [userProfile, appSettings], { key: "app-data" });
 ```
 
-Los stores no pueden compartir una clave de primer nivel.
+Los stores no pueden compartir una clave de primer nivel. Si los dos tienen `name`, por ejemplo, solo se guarda el `name` del último store. En el store donde esa clave es nueva, ponle otro nombre. Si tu app ya está publicada con las dos, cambia el nombre en el primer store, porque el valor guardado es el del último. O llama a `persist()` una vez para cada store, con su propia `key`: entonces no se carga lo que se guardó con la clave anterior.
 
 ### Mirar, borrar y preguntar {#helper-functions}
 
@@ -238,7 +243,7 @@ Para cerrar la sesión de alguien, llama primero a la función que devolvió `pe
 ## Cuando algo falla {#error-handling}
 
 - **Los datos que no se pueden cargar se conservan.** Si están cortados, o falla `migrate` o `validate`, se quedan en el almacenamiento. El primer cambio de la app los copia a `<key>.backup` antes de guardar. Una copia que ya existe nunca se reemplaza. Las versiones pequeñas hacen lo mismo. En ellas, una `version` nueva sin `migrate` empieza de cero y no hace copia.
-- **Si falla un guardado,** por ejemplo porque el almacenamiento está lleno, tu app sigue funcionando y el siguiente cambio lo intenta otra vez. La versión completa llama a `onError(error, "save")` y, desde la 4.8, `jods/persist/local` llama a `onError(error)`. Sin `onError`, el primer error va a la consola (desde la 4.8). La versión completa hace lo mismo cuando falla la carga. Las otras versiones pequeñas no dicen nada.
+- **Si falla un guardado,** por ejemplo porque el almacenamiento está lleno, tu app sigue funcionando y el siguiente cambio lo intenta otra vez. La versión completa llama a `onError(error, "save")` y las pequeñas llaman a `onError(error)`: `jods/persist/local` desde la 4.8, `jods/persist/session` y `jods/persist/indexeddb` desde la 4.9. Sin `onError`, el primer error va a la consola. La versión completa, `session` e `indexeddb` hacen lo mismo cuando falla la carga. Si el navegador bloquea el almacenamiento, las versiones pequeñas no hacen ni dicen nada.
 - **Si el almacenamiento no se puede leer,** por ejemplo porque un servidor está caído, `jods/persist` no guarda nada hasta que una lectura funcione. Un store que ya leyó esta clave sigue guardando.
 - **No se escribe nada hasta que la app cambia el store,** o hasta que un filtro o `migrate` cambia lo que se cargó.
 

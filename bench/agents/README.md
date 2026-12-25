@@ -2,7 +2,7 @@
 
 Agents build the same three small apps with jods, Preact, React, or lit-html on plain objects. Each builder gets the task and a guide of the same length. Then a fresh agent changes the app. Tests that no builder has seen count what works. This is part 2 of [#304](https://github.com/clamstew/jods/issues/304).
 
-**It is made to be able to say no.** The rules below were written before any builder ran. No builder has run yet.
+**It is made to be able to say no.** The rules below were written before any builder ran. The results are in [RESULTS.md](./RESULTS.md).
 
 ## The pass line
 
@@ -22,8 +22,6 @@ Compared are the averages over the three tasks, each with its change. Every task
 The first two lines are from the issue. We added three things to it: tokens may not be bought with failed tests, Preact and React count too, because "best" means better than those as well, and there is one rule for a result in between. An independent review before the first run added the last row and the range for all differences, not only for one.
 
 **If every version passes nearly everything, jods has lost.** Above 90%, plain objects cannot be beaten by 10 points any more, and then only tokens can save the claim. That is on purpose: it would mean that agents do not need the help. Do not make the tasks harder afterwards.
-
-The results so far are in [RESULTS.md](./RESULTS.md).
 
 ## What is measured
 
@@ -99,7 +97,7 @@ A full round is 4 versions × 3 tasks × 5 runs × 2 (task and change) = **120 b
 - A builder that stops half way, also at a time limit, counts as it is. Its tokens are then added up from its messages. Run it again only when the machine or the network failed, and write that down
 - Do not change tasks, guides, tests or the pass line after the first run. If a test turns out to be wrong, say so, fix it, and score **all** kept apps again
 - Report every run, also the bad ones
-- **Do not start a round again.** That happened twice at the beginning, see below, and must not happen again: who repeats a round until nothing goes wrong can also repeat it until the right version wins. The prompt is final. A builder that stumbles counts as it is, for every version. Only a single run may be done again, and only when the machine or the network failed
+- **Do not start a round again.** That happened twice at the beginning, see below, and once in the round for the short form, see "One exception". It must not happen again: who repeats a round until nothing goes wrong can also repeat it until the right version wins. The prompt is final. A builder that stumbles counts as it is, for every version. Only a single run may be done again, and only when the machine or the network failed
 
 **Builders stay blind.** They must not know that libraries are compared, or that tests exist. The command above lets them read files outside of their folder too, so keep `AGENT_BENCH_DIR` and the clone of this repository out of `/tmp`, or on another machine:
 
@@ -147,7 +145,7 @@ The question here is another one: does a guide help an agent with apps that the 
 
 **Who wrote them.** An agent that had not read the guide or the docs of jods, only this README, the first three tasks with their tests, and the scripts. The texts say what a user sees and does, and name no library.
 
-**What is different.** The elements have no `data-testid`. The tests find them by role, label and visible text, and each task fixes these in a table. `new-run.mjs` changes a few words in the prompt for this, the same for all versions. There are no changes (`FOLLOWUP.md`) for these tasks, and `summary.mjs` does not count them: its verdicts are about the first three.
+**What is different.** The elements have no `data-testid`. The tests find them by role, label and visible text, and each task fixes these in a table. `new-run.mjs` changes a few words in the prompt for this, the same for all versions. There are no changes (`FOLLOWUP.md`) for these tasks, and `summary.mjs` counts them only with `--round`: its other verdicts are about the first three.
 
 **Is it fair?** Each app was built twice, and both pass all tests: with React, and without any library ([solutions/plain](./solutions/plain)). The two are built in different ways. For example, one sorts with the browser's own drag and drop, and the other follows the pointer. Each of the eight apps was then broken in three ways that happen in a hurry, and for each of the 24 mistakes a test fails (`broken.mjs`). A reviewer also built each app with jods 4.6.0, to see whether a task or a test stands in its way: all 73 tests passed. Those four are not kept in `solutions/`.
 
@@ -216,6 +214,61 @@ node bench/agents/new-run.mjs jods-page packing      # and score.mjs, as above
 node bench/agents/summary.mjs --page                 # tables, and the line
 ```
 
+## Round 1: does the guide help with apps it does not know?
+
+The npm package gets a short guide for agents, `AGENTS.d.ts`. It saved 12.6% of all tokens with the three old tasks, but it was written from what agents searched for in just these. [#486](https://github.com/clamstew/jods/issues/486) asks again with the four new ones.
+
+**Written before the first run:**
+
+- Two versions, both jods 4.7.1. `jods-without` is the package as npm has it, with its `README.md` and `USAGE.md`. `jods-with` is the same with the guide as it is on main at `d8d59efef`: `AGENTS.d.ts`, the pointers to it, and the longer comments in the type files. No JavaScript file differs
+- The packed file of `jods-with` has the sha256 `571e4dc35cb2f13f5ccce4a06a5e41e714926d84cb70d88d1f87044ab27f6ec2`. Nobody changes the guide before the round is over. Its author prepared and runs this round, and knows of the new tasks only the table above, not their texts or tests
+- **Builders get the task and jods, and nothing else.** That is new: until now, each got a `GUIDE.md` of 900 words in the project, and started from a page with a component. Users have neither. So the page to start from is plain HTML, and the prompt says "Use the library jods. It is installed already" instead of naming a guide. It says nothing about the files in the package. **So no number of this round can be compared with the 12.6% or any other number from before.** Only the two versions here can be compared with each other
+- 4 tasks, 10 runs for each version and task, no changes: **80 builders**. Same model, a small current one, and same effort and tools as in all rounds before. Random order in ten blocks, each with every version and task once. At most three at a time, 40 minutes each
+- No restarts: a builder that stumbles, stops half way or does not use jods counts as it is. Only a single run may be done again, and only when the machine or the network failed. It is published with its reason
+- Nobody looks at tokens or tests before all 80 have ended, and none is added afterwards
+
+**How it is counted.** Each task counts the same, whatever its size. "All tokens" are those that `claude` reports for the whole run: input, read from and written to the cache, and output. Tests are those that pass, in %, of all hidden tests of a task. The 90% range comes from drawing the runs of each task and version again, 5,000 times. `summary.mjs --round` does all of it.
+
+**The main question** is all tokens. Tests are there so that nobody saves tokens with worse apps. The first row that is true counts:
+
+| Result | Then we say |
+| --- | --- |
+| At least 10% fewer tokens in all, the 90% range is above 0, and tests at most 1 point lower | **The guide helps with new apps** |
+| Or tests at least 3 points higher, their 90% range is above 0, and at most 10% more tokens | **The guide helps with new apps** |
+| The whole 90% range of the saving is below 10%, and tests are less than 3 points higher. Or the whole 90% range of the tests is below 0 | **The guide does not help with new apps** |
+| Anything else | **Not shown,** neither the one nor the other. Nobody may say that it helps, or that it does not |
+
+If it does not help, #486 and the table there say so. Then more or other text in the guide is not the answer: first the API and the messages of jods change, and there is a second round with other tasks. Whether the guide stays in the package is not a result of this table. The owner of jods decides that after the second round.
+
+**What a round of this size can see.** The first plan, also from before any run, had 5 runs for each version and task, and said "does not help" at less than 5% saved. Simulated, that would have called a guide that really saves 12.6% useless in 22 to 30% of all rounds. With 10 runs, the most we do, it was still 14 to 21%, and at most 10% was asked for. So there are 10 runs now, and "does not help" needs evidence too: the range has to exclude a saving of 10%.
+
+Simulated with the 60 runs of jods that we have. Single runs of one task differ by about 26% there. The second number of each pair is for runs that differ 1.4 times as much, because these builders have to find more by themselves:
+
+| The guide really saves | "Helps" | "Does not help" | "Not shown" |
+| --- | --- | --- | --- |
+| nothing | 4 or 7% | 62 or 41% | 35 or 52% |
+| 5% | 16 or 17% | 30 or 25% | 54 or 59% |
+| 12.6%, as with the old tasks | 62 or 50% | 8 or 9% | 30 or 41% |
+| 20% | 92 or 80% | 5 or 7% | 3 or 13% |
+| 30% | 93 or 92% | 6 or 7% | 1 or 2% |
+
+So a saving of 12.6% is seen in about every second round, and rarely called useless. The price is that a guide without any effect is often only "not shown". RESULTS.md has to say that in its first lines. The 5 to 7% in the last two rows come from tests that are lower by chance. If the tests of single runs differ a lot too (by 8 points instead of 3), a saving of 12.6% is seen in 38% of the rounds and called useless in 9%. The range is about 8 to 11 points to each side.
+
+**A second model, only as a hint.** Does a stronger model still gain from the guide, or does it find its way alone? 2 more runs for each version and task with a larger current model from the same maker, with the same effort setting: **16 builders**, after the 80, in a folder of their own. Two runs say little, so there is no verdict and no claim, they are not mixed with the 80, and they are reported apart.
+
+Reported too, without a vote: rounds, files of the package that were opened, searches, looks into the compiled JavaScript, failed type checks, in which round the guide, `USAGE.md` or `README.md` was opened (`lookups.mjs`), and which entries of jods the app imports, if any.
+
+```bash
+# <jods.tgz>: the package from npm, with the type files, source maps and AGENTS.d.ts from a build of
+# tag v4.7.1 with the changes of main at d8d59efef in AGENTS.d.ts and src/, and the two lines in package.json
+node bench/agents/setup.mjs --round <jods.tgz>
+node bench/agents/new-run.mjs jods-with camp         # and score.mjs, as above
+node bench/agents/summary.mjs --round                # tables, and what we say. With --hint for the second model
+node bench/agents/lookups.mjs                        # what builders looked up
+```
+
+The results: [RESULTS.md](./RESULTS.md#round-1-the-guide-with-four-new-tasks-2026-12-25).
+
 ## Svelte, Vue, Angular and Solid
 
 The same three apps with four more libraries, to see whether jods needs the least code of all: [the plan](./least/README.md) and [the results](./least/RESULTS.md).
@@ -280,6 +333,6 @@ The solutions in this folder already say something, though they are not the test
 | Preact | 5,126 | 6,660 | 1,534 |
 | React | 5,181 | not written | |
 
-Here jods is not smaller than plain objects. It saves the most in "packing", with undo and two tabs built in, and loses that again when the page has to say that saving failed: `jods/persist/local` cannot report it.
+Here jods is not smaller than plain objects. It saves the most in "packing", with undo and two tabs built in, and loses that again when the page has to say that saving failed: `jods/persist/local` could not report it before 4.8.0 (`onError`, [#489](https://github.com/clamstew/jods/pull/489)).
 
 These apps have a few hundred lines. They cannot show what happens in a large code base.

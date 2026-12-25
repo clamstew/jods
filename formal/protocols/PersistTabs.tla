@@ -17,7 +17,8 @@ EXTENDS Naturals, Sequences, FiniteSets, TLC
 CONSTANTS
   Tabs,          \* e.g. {"T1"} or {"T1", "T2"}
   Keys,          \* e.g. {"a", "b"}
-  OldData,       \* TRUE: the key already holds a snapshot (every key = 9)
+  OldData,       \* TRUE: the key already holds a snapshot (every key = OldValue)
+  OldValue,      \* 9, or 0: then the snapshot is equal to the start values
   Async,         \* TRUE: getItem/setItem return promises
   InOrder,       \* TRUE: async setItem calls land in call order
   MaxWrites,
@@ -36,10 +37,13 @@ CONSTANTS
   KeepUnsaved,    \* FALSE: a stored value also replaces a key this tab has changed and not saved
   AbsorbAnswers,  \* FALSE: what a subscriber writes while values are taken counts as this tab's change
   Locked,         \* FALSE: another tab can run between the read and the write of a save
-  Stamp           \* keys that a subscriber in each tab sets to the tab's own value on every change
+  NotesEqual,     \* FALSE: a tab does not note that a key is stored when it has the same value
+  Stamp,          \* keys that a subscriber in each tab sets to the tab's own value on every change
+  Deletes         \* keys that a tab can also delete
 
 None == <<>>   \* "nothing stored" (the empty function)
 Unseen == 99   \* no stored value has been seen
+Gone == 98     \* the key is deleted
 VARIABLES disk, store, phase, rd, timer, pending, flight, nw, local, lastW, cleared, fresh, wait, act
 \* Only used by jods/persist/local:
 VARIABLES
@@ -60,7 +64,7 @@ MayWrite(t, k) ==
     [] WritersOf = "disjoint" -> t = TabSeq[((Idx(KeySeq, k) - 1) % Cardinality(Tabs)) + 1]
 
 Init ==
-  /\ disk = IF OldData THEN [k \in Keys |-> 9] ELSE None
+  /\ disk = IF OldData THEN [k \in Keys |-> OldValue] ELSE None
   /\ store = [t \in Tabs |-> [k \in Keys |-> 0]]
   /\ phase = [t \in Tabs |-> "new"]
   /\ rd = [t \in Tabs |-> None]
@@ -219,7 +223,9 @@ Free(t) == \A i \in DOMAIN flight : flight[i].t # t
 Sync(t, saves) ==
   LET changed == {k \in Keys : store[t][k] # base[t][k]}
       kept    == IF KeepUnsaved THEN changed ELSE {}
-      new     == IF disk = None THEN {} ELSE {k \in Keys \ kept : disk[k] # seen[t][k]}
+      \* A key that t never saw stored is not deleted: an older app may not know it
+      absent  == {k \in Keys : disk # None /\ disk[k] = Gone /\ seen[t][k] = Unseen}
+      new     == IF disk = None THEN {} ELSE {k \in Keys \ (kept \cup absent) : disk[k] # seen[t][k]}
       taken   == [k \in Keys |-> IF k \in new THEN disk[k] ELSE store[t][k]]
       st      == IF taken = store[t] THEN taken ELSE Answer(t, taken)
       answers == ~AbsorbAnswers /\ st # taken IN
@@ -235,7 +241,8 @@ Sync(t, saves) ==
        ELSE /\ base' = [base EXCEPT ![t] = [k \in Keys |->
                  IF k \in kept THEN base[t][k] ELSE IF answers THEN taken[k] ELSE st[k]]]
             /\ seen' = [seen EXCEPT ![t] = [k \in Keys |->
-                 IF disk = None THEN Unseen ELSE IF k \in new THEN disk[k] ELSE seen[t][k]]]
+                 IF disk = None \/ (~NotesEqual /\ taken[k] = store[t][k] /\ seen[t][k] = Unseen) THEN Unseen
+                 ELSE IF k \in new THEN disk[k] ELSE seen[t][k]]]
             /\ told' = [told EXCEPT ![t] = saves /\ told[t]]
             /\ timer' = IF saves THEN Disarm(t) ELSE IF answers THEN Arm(t) ELSE timer
             /\ UNCHANGED <<disk, flight, unsaved, lastS>>
@@ -254,21 +261,23 @@ Take(t) ==
   /\ UNCHANGED <<phase, nw, local, lastW>>
   /\ act' = <<"Take", t>>
 
-LocalWrite(t, k) ==
+LocalWrite(t, k, v) ==
   /\ nw < MaxWrites
   /\ phase[t] # "gone" /\ Free(t)
   /\ MayWrite(t, k) /\ k \notin Stamp
-  /\ store' = [store EXCEPT ![t] = Answer(t, [@ EXCEPT ![k] = nw + 1])]
+  \* A tab that opens after the delete never saw k stored, and keeps its start value
+  /\ v = Gone => k \in Deletes /\ store[t][k] # Gone /\ \A u \in Tabs : phase[u] # "new"
+  /\ store' = [store EXCEPT ![t] = Answer(t, [@ EXCEPT ![k] = v])]
   /\ IF phase[t] = "new" THEN base' = [base EXCEPT ![t] = store'[t]] ELSE UNCHANGED base
   /\ IF phase[t] = "on"
-       THEN /\ local' = [local EXCEPT ![t][k] = nw + 1]
-            /\ lastW' = [lastW EXCEPT ![k] = nw + 1]
+       THEN /\ local' = [local EXCEPT ![t][k] = v]
+            /\ lastW' = [lastW EXCEPT ![k] = v]
             /\ unsaved' = [unsaved EXCEPT ![t] = @ \cup {k}]
             /\ timer' = Arm(t)
        ELSE UNCHANGED <<local, lastW, unsaved, timer>>
   /\ nw' = nw + 1
   /\ UNCHANGED <<disk, phase, flight, seen, told, lastS>>
-  /\ act' = <<"Write", t, k, nw + 1>>
+  /\ act' = <<"Write", t, k, v>>
 
 LocalTimerFire(t) ==
   /\ timer[t] # 0 /\ Free(t)
@@ -296,7 +305,7 @@ LocalLand(i) ==
 
 LocalNext ==
   \/ \E t \in Tabs : LocalStart(t) \/ Take(t) \/ LocalTimerFire(t) \/ LocalStop(t)
-  \/ \E t \in Tabs, k \in Keys : LocalWrite(t, k)
+  \/ \E t \in Tabs, k \in Keys, v \in {nw + 1, Gone} : LocalWrite(t, k, v)
   \/ \E i \in 1..Cardinality(Tabs) : LocalLand(i)
 
 Next == IF PerKeyMerge THEN LocalNext /\ UNCHANGED <<rd, pending, cleared, fresh, wait>>

@@ -1,46 +1,28 @@
-/**
- * Subscriber function type - called when state changes
- * @public
- */
+/** Gets the state after and before the change. */
 export type Subscriber<T = any> = (state: T, prevState?: T) => void;
 
-/**
- * Unsubscribe function type - called to remove a subscriber
- * @public
- */
+/** Stops a subscriber. */
 export type Unsubscribe = () => void;
 
-/**
- * Compute function type for calculated values
- * @public
- */
+/** What `computed()` takes. */
 export type ComputeFunction<T = any> = () => T;
 
 // Single ComputedValue definition lives in core/computed-value (runtime + types).
 import type { ComputedValue } from "../core/computed-value";
 export type { ComputedValue } from "../core/computed-value";
 
-/**
- * Utility type to unwrap ComputedValue<T> to T
- * Used internally by Store types to provide correct access types
- * @public
- */
+/** The type of the result of a computed value. */
 export type UnwrapComputedValue<T> = T extends ComputedValue<infer U, any>
   ? U
   : T;
 
-/**
- * Utility type to unwrap all ComputedValue properties in an object type
- * @public
- */
+/** The same for each key. */
 export type UnwrapComputedStore<T> = {
   [K in keyof T]: UnwrapComputedValue<T[K]>;
 };
 
 /**
- * Diff result object that contains information about differences
- * @public
- */
+/** What `diff()` returns. */
 export interface DiffResult {
   [key: string]: any;
 }

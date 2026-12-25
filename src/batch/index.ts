@@ -1,24 +1,5 @@
 /**
  * Coding agents: `AGENTS.d.ts` in this package has the main entries on one page, with examples.
- *
- * Optional batch helpers (`jods/batch`).
- *
- * Import from `jods/batch` so apps that never batch pay 0 bytes on the main
- * `jods` entry.
- *
- * @example
- * ```ts
- * import { store } from "jods";
- * import { batch } from "jods/batch";
- *
- * const user = store({ name: "Ada", age: 36 });
- * batch(user, () => {
- *   user.name = "Grace";
- *   user.age = 40;
- * });
- * ```
- *
- * @packageDocumentation
  */
 import type { Store } from "../core/store";
 import { G, open, close, deliver, isOpen, isPlain, storeOf, type StoreSource } from "../core/store/engine";
@@ -52,11 +33,12 @@ const begin = (x: any): StoreSource => {
   open(x);
   return s;
 };
-/** Opens a batch by hand. Each one needs its own commitBatch(). */
+/** Opens a batch by hand, until its own commitBatch(). */
 export function beginBatch<T extends object>(store: Store<T>): void {
   begin(store);
 }
-/** Ends the batch that was opened last. Subscribers hear at the end of the outermost one of their store. */
+// Subscribers hear at the end of the outermost batch of their store.
+/** Ends the batch that was opened last. */
 export function commitBatch(): void {
   close();
 }

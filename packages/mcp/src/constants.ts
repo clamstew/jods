@@ -1,4 +1,4 @@
-export const JODS_VERSION = "4.8.0";
+export const JODS_VERSION = "4.9.1";
 export const MCP_NAME = "jods-mcp";
 export const MCP_VERSION = "0.1.0";
 
@@ -27,7 +27,8 @@ export const SUBPATHS = [
 
 export type JodsSubpath = (typeof SUBPATHS)[number];
 
-export const SUBPATH_DTS: Record<JodsSubpath, string> = {
+/** Up to jods 4.8. Later versions have the types next to the JavaScript. */
+export const OLD_SUBPATH_DTS: Record<JodsSubpath, string> = {
   jods: "dist/index.d.ts",
   "jods/element": "dist/element/index.d.ts",
   "jods/h": "dist/h/index.d.ts",
@@ -84,7 +85,7 @@ export const RULES = [
   "render() runs again when something it read changes. No subscribe, no store field.",
   "Change the part you mean: store.votes[id]++, store.items.push(x), item.done = true. A copied parent renders every reader.",
   "Several writes in one event are already one render.",
-  "In render(), no json(store): it misses nested changes.",
+  "In render(), no json(store): the element does not follow it.",
   "Little `this`: take what you need out of the element, render({ user, state }). Only read and return there, no bookkeeping.",
   "render() returns one html`...` template. For a bare list: html`${rows}`.",
   "A part without its own state can be a function: const badge = user => html`<b>${user.name}</b>`, used as ${badge(user)}.",

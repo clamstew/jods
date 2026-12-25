@@ -81,14 +81,33 @@ export const store = ((initial: any) => {
 }) as typeof store0;
 
 /**
+ * Does the source make an object with this key: `() => ({ rows })`? It is not run
+ * to find out. Without a match there is no hint: libraries ask any function for
+ * keys such as `then` or `nodeType`.
+ */
+function makesKey(source: any, key: string): boolean {
+  return (
+    typeof source === "function" && // computed(5) has its own hint
+    /^[\w$]+$/.test(key) &&
+    new RegExp(`[{,]\\s*(get\\s+)?${key.replace(/\$/g, "\\$")}\\s*[,:}(]`).test(
+      Function.prototype.toString.call(source)
+    )
+  );
+}
+
+/**
  * Other libraries have `.value`. Here it is undefined, which shows as nothing.
  * As the prototype, this sees the read and leaves the computed as it is:
  * `"value" in total` is still false.
  */
 const computedProto = new Proxy(Object.create(Object.getPrototypeOf(computed0)), {
   get(target, key, receiver) {
-    if (key === "value" && !(key in target) && isComputed(receiver))
-      hint("A computed has no .value. Call it: total(), not total.value. As a key of a store it is a plain read: store.total.");
+    if (typeof key === "string" && !(key in target) && isComputed(receiver)) {
+      if (key === "value")
+        hint("A computed has no .value. Call it: total(), not total.value. As a key of a store it is a plain read: store.total.");
+      else if (makesKey((receiver as any).fn, key)) // fn: what computed() was given
+        hint(`A computed is a function, so its .${key} is undefined. Call it: view().${key}, not view.${key}. As a key of a store it is a plain read: store.view.${key}.`);
+    }
     return Reflect.get(target, key, receiver);
   },
 });

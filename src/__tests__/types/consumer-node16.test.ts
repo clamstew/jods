@@ -18,13 +18,15 @@ describe("published types under node16/nodenext", () => {
       "run pnpm build first so dist declarations exist"
     ).toBe(true);
 
-    const indexDts = readFileSync(resolve(root, "dist/index.d.ts"), "utf8");
-    expect(indexDts).toContain('from "./core/index.js"');
-    expect(indexDts).toContain('from "./life-cycle/on-update.js"');
-    expect(indexDts).toContain('from "./computed');
-    expect(indexDts).toContain('from "./json');
-    expect(indexDts).toContain('from "./diff');
-    expect(indexDts).not.toMatch(/from "\.\/core"/);
+    // One file for each entry: `jods` needs no other file, `jods/history` only `jods`.
+    const read = (name: string) => readFileSync(resolve(root, "dist", name), "utf8");
+    expect(read("index.d.ts")).not.toContain('from "./');
+    expect(read("history.d.ts")).toContain('from "./index.js"');
+    expect(read("history.d.cts")).toContain('from "./index.cjs"');
+
+    // What someone reads who builds an app: all of it fits in one look.
+    const main = ["index", "element", "html", "persist-local", "history", "batch"];
+    expect(main.map((name) => read(`${name}.d.ts`)).join("").length).toBeLessThan(17_000);
 
     const result = spawnSync("node", ["scripts/check-consumer-types.mjs"], {
       cwd: root,

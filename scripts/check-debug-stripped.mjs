@@ -251,7 +251,7 @@ const DEV_ELEMENT_FILES = new Set([
   "dist/element.dev.cjs",
 ]);
 /** Entries with hints. Their texts must not be in any published build. */
-const DEV_FILE = /^dist\/(index|persist-local)\.dev\.c?js$/;
+const DEV_FILE = /^dist\/(index|persist|persist-local)\.dev\.c?js$/;
 const HINT_PREFIX = /\[jods\] |\[jods\/element\] </;
 const FREEZE_WARN = "shared mutable default";
 

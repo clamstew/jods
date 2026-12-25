@@ -1,10 +1,37 @@
 # next: the base for 5.0
 
-A smaller core with the API of 4.7. `jods/batch`, `jods/history`, `jods/persist`, `jods/persist/local` and `jods/sync` run on it. main is merged up to 4.8.0.
+A smaller core with the API of 4.7. `jods/batch`, `jods/history`, `jods/persist`, `jods/persist/local` and `jods/sync` run on it. main is merged up to 4.9.1 and its docs (6cd65753a).
 
 **The rule: code that is right in 4.7 stays right.** It costs about 1.5 kB, see below.
 
 **Run:** `experiments/lab/README.md` for speed, size and random programs, `npx vitest run` for the tests. The tables below: `NPM_JODS=<4.7.1 from npm>/dist node --expose-gc experiments/lab/check/final.mjs`.
+
+## Against 4.9.1 from npm
+
+Measured on December 25, after main was merged. Minified and gzipped, with `size-limit`.
+
+| A page with `store`, `element` and `html` | 4.9.1 | next | |
+| --- | ---: | ---: | ---: |
+| Nothing else | 9,162 B | 8,621 B | -541 B |
+| and `jods/persist/local` | 10,152 B | 9,571 B | -581 B |
+| and `jods/persist/session` | 9,759 B | 9,236 B | -523 B |
+| and `jods/persist/indexeddb` | 10,192 B | 9,664 B | -528 B |
+| and `jods/persist` | 13,098 B | 12,270 B | -828 B |
+| and `jods/history` | 12,631 B | 12,102 B | -529 B |
+| and `jods/batch` | 10,035 B | 8,925 B | -1,110 B |
+| and `jods/sync` | 13,676 B | 12,767 B | -909 B |
+| `store()` only, without the page | 4,481 B | 3,609 B | -872 B |
+
+`.size-limit.json` has larger numbers for `history`, `persist/local`, `html`, `element`, `stream` and `batch` than on main. There each file is measured alone, and here each of them brings the core along. In an app with a store the core is there once.
+
+**Speed and memory were not measured again.** The tables below compare with 4.7.1. Since then 4.9.1 made `batch()` faster (#528), so that advantage is smaller now.
+
+### What merging 4.9 took
+
+- **`jods/persist/local`** has the logic of 4.9 for two tabs (#501). To keep subscribers quiet while values go in, 4.9.1 uses two private fields of the old core. Here it is `open(store)` and `close()` of the new one, as in a batch
+- **`jods/persist`** no longer reads computed values to leave them out afterwards. Here one that throws made `persist()` throw. In 4.9.1 it does not
+- The hint for two stores with the same key (#510) reads with `untracked()`
+- All else in the core that 4.9 changed were comments, types, and the end of a batch (#528), which works in another way here
 
 ## Against 4.7.1 from npm
 
@@ -147,6 +174,7 @@ Code that is right in 4.7 should stay right. These are the differences the tests
 | The same function given to `subscribe()` twice | One subscription; one `stop()` ends both | Two, each with its own `stop()` |
 | Reads only a computed value, and that stays the same | Runs | Does not run |
 | Calls `json(store)` | Hears of plain keys | Hears of what the computed values in it read, too |
+| **Reads another store as a whole, with `json()`, `JSON.stringify()` or `getState()`, and writes to that store later, for example `status.savedAt` after a request** | Does not hear of the other store, so it ends after one request, in 4.9.1 too | **Hears of its own write, and never ends.** Open decision, see below |
 | A store inside a store, written by its own name | The outer one's subscribers hear nothing | They hear |
 | Order, when several stores are read | Those of the written store last | The order in which they subscribed. After a write inside of an object, those of that store first |
 | Asks for the list of keys, for example `Object.keys(store)`, and a batch writes keys that were there | Does not run | Runs once |
@@ -187,6 +215,8 @@ The docs that say otherwise have to change with it, in all languages: faq (`text
 
 ## Decisions, open for Clay
 
+- **An app that ends today can loop.** A subscriber of one store saves two stores with `json()` and then writes the time into the second one. 4.9.1 sends one request, next sends one after the other without an end. That is against the rule. But following everything is also why an element here never shows old values of another store, which 4.9.1 does (#443, #505). Three ways: follow other stores only in elements and computed values; follow them everywhere and name it as a breaking change; or stop and warn in development
+- **`persist/session` is 823 B and `persist/indexeddb` 1,261 B.** That is 3 B and 1 B over the limits of main. The limits on this branch are exactly these sizes
 - **Is the rule worth its bytes?** The table above says what each part costs. Without 1 to 4 the page is at most about 670 B smaller. For 4 it would be less: running them after the write needs a queue, which is not in the 176 B
 - **Does `row()` go in?** `.map(line)` always draws all rows, so code that is right in 4.7 stays right. `const line = row((todo) => html...)` from `jods/html` draws rows alone. Its function may use its item, the index, the list and stores; development names one that uses something else. See "What `row()` gives" for what it is worth. The name is open too
 - The subscribers of a store hear of changes in a store inside it, also when made by its own name
@@ -194,10 +224,12 @@ The docs that say otherwise have to change with it, in all languages: faq (`text
 
 ## Tests
 
-All 2,645 pass, and the 317 of `packages/mcp`, on the build of `pnpm build`. Types, lint and the checks of the package pass. `knip` names the same files as on main when `packages/mcp` is not installed, and `AGENTS.d.ts`.
+All 2,841 pass with 4.9.1 merged, 4 are skipped, on the build of `pnpm build`. Before that merge also the 317 of `packages/mcp`. Types, lint and the checks of the package pass. `knip` names the same files as on main when `packages/mcp` is not installed, and `AGENTS.d.ts`.
 
 | More checks | Result |
 | --- | --- |
+| After merging 4.9.1: `scripts/fuzz/fuzz.mjs dist --oracle` for 50 seconds | Nothing in 8,486 programs |
+| After merging 4.9.1, in Chromium: two tabs, a full storage, the Back button in three kinds of storage, one undo for typing | As 4.9.1, except the endless request above. An element that shows `json()` of a store that it does not name is right here and old in 4.9.1 |
 | `pnpm fuzz --dev`: published against development build | No difference in 1,700 programs |
 | `scripts/fuzz/fuzz.mjs dist --oracle`: missed news, old values | Nothing in 6,863 programs |
 | Subscribers that pause, throw or write, 20,000 programs | 0 changes missed of 62,735; 4.7: 467 |
@@ -209,7 +241,7 @@ All 2,645 pass, and the 317 of `packages/mcp`, on the build of `pnpm build`. Typ
 | The same page as with 4.6, in Chromium, 5,000 random steps (*) | No difference, and fewer drawings in 903 steps |
 | Next to 4.6, 24,000 random steps (*) | next is right 1,442 times where 4.6 is old. Once it is the other way around: neither ran the reader, and the value came back |
 
-(*) Run on 066e9a14e. After it only tests, docs and the version changed.
+**All rows that do not say "after merging 4.9.1" are from before that merge** and were not run again. (*) Run on 066e9a14e.
 
 Not checked:
 
@@ -230,6 +262,8 @@ Two warnings are only in this repository and reach no app, as in 4.7: `setState(
 
 ## Missing
 
-- The docs, the MCP server and the sample apps still describe 4.7
+- The docs, the MCP server and the sample apps describe 4.9.1
+- Nobody but its authors has read this code. It needs an independent review before anything of it is merged
+- Safari and Firefox: nothing here was tried there
 - The TLA+ models in `formal/tla` describe the old core. The checks in `formal/` that run against a build are in the table above
 - Undo, sync and saving that name items: `claude/moon-items`

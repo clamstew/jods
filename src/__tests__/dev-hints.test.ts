@@ -93,6 +93,9 @@ describe("computed() and onUpdate()", () => {
   it("computed(value)", () => {
     dev.computed(3 as any);
     expect(jodsHints()).toEqual([expect.stringContaining("computed() needs a function, but got number")]);
+    // As before the hint: no error
+    const total: any = dev.computed("x" as any);
+    expect([Object.keys(dev.store({ total })), JSON.stringify({ total }), total.rows]).toEqual([["total"], "{}", undefined]);
   });
 
   it("onUpdate() with swapped arguments, or a part of a store", () => {
@@ -133,6 +136,44 @@ describe("calls from other libraries", () => {
     expect(jodsHints()).toEqual([expect.stringContaining("total(), not total.value")]);
     total.value = 5; // an app's own field
     expect(total.value).toBe(5);
+  });
+
+  it("a key of the result, read from the computed itself", () => {
+    let runs = 0;
+    const rows = [1, 2];
+    const view: any = dev.computed(() => {
+      runs++;
+      return { rows, days: 2, get done() { return true; } };
+    });
+    expect(view.rows).toBeUndefined();
+    expect(view.rows).toBeUndefined();
+    const { days, done } = view;
+    expect([days, done, runs]).toEqual([undefined, undefined, 0]);
+    expect(jodsHints()).toEqual([
+      expect.stringContaining("Call it: view().rows, not view.rows."),
+      expect.stringContaining("view().days"),
+      expect.stringContaining("view().done"),
+    ]);
+  });
+
+  it("says nothing where the key works, or when a library asks for one", async () => {
+    const s: any = dev.store({
+      list: [1, 2],
+      view: dev.computed((): any => ({ rows: s.list, days: 2 })),
+      count() { return this.view.rows.length; },
+    });
+    const total: any = dev.computed(() => s.list.filter((n: number) => n > 1));
+    expect([s.view.rows.length, s.count(), dev.json(s).view.days, total().length]).toEqual([2, 2, 2, 1]);
+    dev.onUpdate(s, (state: any) => state.view.rows);
+    const view: any = dev.computed(() => ({ rows: s.list }));
+    for (const key of ["then", "toJSON", "nodeType", "$$typeof", "asymmetricMatch", "displayName", "__esModule"]) void view[key];
+    await view;
+    JSON.stringify({ view });
+    expect(view).not.toEqual({ rows: [1] });
+    expect([view().rows.length, view.name, view.length]).toEqual([2, main.computed(() => 1).name, 1]);
+    view.rows = 5; // an app's own field
+    expect(view.rows).toBe(5);
+    expect(jodsHints()).toEqual([]);
   });
 
   it("leaves a computed as it is", () => {
@@ -463,9 +504,17 @@ describe.skipIf(!existsSync(resolve(root, "dist/index.dev.js")))("the built pack
       import { store as reactStore } from "jods/react";
       console.warn = (text) => console.log("hint", text.slice(0, 24));
       import { persist } from "jods/persist/local";
+      import * as fullPersist from "jods/persist";
       const require = createRequire(import.meta.url), cjs = require("jods");
       for (const save of [persist, require("jods/persist/local").persist])
         try { save("todos", store({ a: 1 })); } catch { console.log("threw"); }
+      for (const [full, real] of [[fullPersist, await import("./dist/persist.js")], [require("jods/persist"), require("./dist/persist.cjs")]]) {
+        const [a, b] = [store({ n: 1 }), store({ n: 2 })], data = {};
+        const stop = full.persist({ getItem: () => null, setItem: (k, v) => (data[k] = v) }, [a, b], { key: "k" });
+        a.n = 3;
+        stop();
+        console.log(data.k, full.NEVER_PERSIST === real.NEVER_PERSIST, full.getPersisted === real.getPersisted);
+      }
       for (const make of [store, cjs.store]) make([1]);
       // Stores work across all entries, whichever build each one is
       for (const s of [store({ a: { b: 1 } }), reactStore({ a: { b: 1 } })]) {
@@ -475,17 +524,19 @@ describe.skipIf(!existsSync(resolve(root, "dist/index.dev.js")))("the built pack
         batch(s, () => { s.a.b = 2; s.a.b = 3; });
         console.log(calls, JSON.stringify(json(s)), JSON.stringify(cjs.json(s)));
       }`], { cwd: root, encoding: "utf8" }).trim().split("\n");
+  const saves = '{"n":2} true true';
   const works = Array(2).fill('1 {"a":{"b":3}} {"a":{"b":3}}');
 
   it("gives hints with the development condition", () => {
     expect(run(["-C", "development"])).toEqual([
       ...Array(2).fill(["hint [jods] persist() of jods", "threw"]).flat(),
+      ...Array(2).fill(["hint [jods] persist() got sev", saves]).flat(),
       ...Array(2).fill("hint [jods] store() got an ar"),
       ...works,
     ]);
   });
 
   it("has none without it", () => {
-    expect(run([])).toEqual(["threw", "threw", ...works]);
+    expect(run([])).toEqual(["threw", "threw", saves, saves, ...works]);
   });
 });

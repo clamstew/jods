@@ -69,7 +69,8 @@ TodoApp.define("todo-app");
       '@submit does not reload the page: no preventDefault(). Other buttons in a form need type="button".',
       'Edit form with Save: <form @submit=${e => { todo.text = e.target.elements.text.value; e.target.reset(); }}> with <input name="text" value=${todo.text}>. Not .value= here: each render would put the saved text back. In a <textarea>: .defaultValue=. As a component in its own html, or key does nothing: <main>${html`<todo-edit key=${todo.id} .todo=${todo}></todo-edit>`}</main>. No copied draft.',
       "Props: static props = { todo: null as any }, render({ todo }: typeof TodoRow.props), and <todo-row .todo=${todo}>.",
-      // Without this server, that page has no other topics: page.ts leaves this note out.
+      // Without this server, that page has no other topics: page.ts leaves these two notes out.
+      'To tell people that a save failed, for example because the storage is full: persist(todos, "todos", { onError: () => (page.warning = "Not saved") }), with page as a store that is not saved. Without it, only the console says so. Also in jods/persist/session and jods/persist/indexeddb. More: get_jods_example with topic persist.',
       'Short forms. A part without its own state can be a function: const badge = user => html`<b>${user.name}</b>`, used as ${badge(user)}. Only if it is there: ${user.note && html`...`}, but count > 0 && ... for a number, because 0 shows. A form with several fields: Object.assign with FormData (topic edit). Several pages: one object with a view for each (topic pages). More: get_jods_example with a topic.',
     ],
   },
@@ -342,7 +343,7 @@ StockList.define("stock-list");
 market.stocks[0].price = 11; // renders one row
 `,
     notes: [
-      "For busy lists of over 1,000 rows. Drawing and adding rows takes 15 to 30% longer, so use topic list for the others.",
+      "For busy lists of over 1,000 rows. Drawing and adding rows takes up to a third longer, so use topic list for the others.",
       "Pass the object itself, not a copy. The default is null: an object there would be shared by all rows.",
       "CSS: stock-row { display: block; }, or display: table-row in a table.",
     ],
@@ -581,7 +582,7 @@ import { persist } from "jods/persist/session";
 const filters = store({ query: "", page: 1 });
 persist(filters, "filters");
 `,
-    notes: ["Like jods/persist/local, but each tab has its own data until it closes. No validate or onError."],
+    notes: ["Like jods/persist/local, but each tab has its own data until it closes. No validate. onError from jods 4.9 on: also when saved data cannot be loaded."],
   },
   indexeddb: {
     subpath: "jods/persist/indexeddb",
@@ -593,7 +594,7 @@ await persist(drawings, "drawings");
 `,
     notes: [
       "For more than about 5 MB. Otherwise use jods/persist/local.",
-      "Wait for it before you change the store: loading takes a moment. No validate or onError.",
+      "Wait for it before you change the store: loading takes a moment. No validate. onError from jods 4.9 on: also when saved data cannot be loaded.",
     ],
   },
   adapters: {
@@ -608,6 +609,7 @@ persist(createAPIStorage("https://example.com/state"), settings, { key: "setting
     notes: [
       "Only for a server, encrypted storage or a storage of your own. For localStorage, use jods/persist/local: smaller, and persist(store, key).",
       "Here the storage comes first.",
+      'When loading or saving fails: onError: (error, operation) => ..., with "load" or "save". Without it, the console says so.',
       "Other adapters: createEncryptedStorage, createFallbackStorage, createIndexedDBStorage, createMemoryStorage.",
     ],
   },

@@ -29,7 +29,7 @@ Start with `jods/persist/local`. Use the full `jods/persist` for what only it ca
 | Choose what is saved | `include`, `exclude`: top-level keys | the same | the same | nested keys too, or your own function |
 | `version`, `migrate` | yes | yes | yes | yes |
 | `validate` | yes | no | no | yes |
-| `onError` | yes | no | no | yes |
+| `onError` | yes | from 4.9 on | from 4.9 on | yes |
 | Several stores in one key | no | no | no | yes |
 
 **Mind the order:** the small ones take the store first. The full one takes the storage first. See [what each one adds to your app](./bundle-size#adds).
@@ -41,6 +41,7 @@ Start with `jods/persist/local`. Use the full `jods/persist` for what only it ca
 - **A key that is deleted or `undefined` is not saved,** so after a reload it has its start value again. Use `null` for "nothing".
 - **Changes are saved together,** after 100 ms without a change. `debounceMs` sets another time.
 - **When the page is closed or hidden,** a waiting change is saved at once. That is certain only for `localStorage` and `sessionStorage`. Others may not finish in time.
+- **After the Back button,** the browser can show a page again just as you left it, with its old values. From 4.9.1 on, that page then takes each top-level key that another page saved since, and leaves the others alone. If someone goes back within about 100 ms after a change, the page can look too early: it keeps the old value, and its next change saves that. In `jods/persist/session` the same happens when the page has a change that was not saved before it went away. `jods/persist/local` follows other pages all the time.
 - **The keys `__proto__`, `constructor` and `prototype`** are skipped when loading.
 - **Do not save passwords or tokens.** Every script on the page can read them.
 
@@ -78,7 +79,7 @@ persist(settings, "app-settings", {
 | `validate` | Only in `jods/persist/local`: see below |
 | `dbName`, `storeName` | Only in `jods/persist/indexeddb`. `"jods"` and `"persist"` by default |
 
-`persist()` returns a function that saves a waiting change and then stops. If the browser blocks storage, `persist()` does nothing and your app works as usual.
+`persist()` returns a function that saves a waiting change and then stops. Call it when an element or view that made its own store goes away. Otherwise the store stays in memory, about 6 to 8 kB for a small one. The full `jods/persist` does not hold it. If the browser blocks storage, `persist()` does nothing and your app works as usual.
 
 ### Check what was saved {#validate-local}
 
@@ -99,12 +100,13 @@ If it returns `false` or throws, nothing is loaded and the store keeps its own v
 
 ### Two tabs with `jods/persist/local`
 
-When two tabs use the same storage key, `jods/persist/local` keeps both tabs' changes. It does this for each top-level key of the store:
+When two tabs use the same storage key, `jods/persist/local` keeps both tabs' changes:
 
-- If only the other tab changed a key, this tab takes the new value after the other tab saves. A key that was deleted there is deleted here too.
-- If this tab changed a key, its value stays and is saved. Text that is not saved yet is not replaced.
-- If both tabs changed the same key before one saw the other's save, the last save wins for that whole key. Two tabs that add to the same list at the same moment keep only one of the two items.
-- The browser does not lock `localStorage`. If two tabs save within about a millisecond of each other, for example from the same timer, one of the two saves can be lost, even for different keys. When a tab closes or reloads with an unsaved change, this can happen up to about 15 milliseconds apart.
+- What only the other tab changed, this tab takes after the other tab saves. What was deleted there is deleted here too.
+- What this tab changed stays and is saved. Text that is not saved yet is not replaced.
+- From 4.9 on, this also works inside one list or object: one tab types in an item, and the other adds, changes or removes another one. jods compares the items by their place in the list. Before 4.9, it only worked for different top-level keys.
+- If both tabs changed the same place before one saw the other's save, the last save wins for the whole top-level key. That is so when both change one item, when both add an item, and when one tab adds, removes or moves an item in front of the one that the other changes. It is also so when both make an item with the same new `id`: otherwise one list could get two items with one `id`.
+- The browser does not lock `localStorage`. If two tabs save within about a millisecond of each other, for example from the same timer, one of the two saves can be lost, even for different keys. When a tab closes or reloads with an unsaved change, this can happen up to about 15 milliseconds apart. A very large list needs more time: with 10,000 items, it can happen up to a few hundred milliseconds apart.
 
 Keys that `include` or `exclude` leaves out are not shared. A tab does not take data that was saved with another `version`. From 4.6 on, it copies that data to `<key>.backup` before its own next save, unless there is a backup already. If another tab clears the storage, this tab keeps its values and saves them all again on its next change.
 
@@ -112,6 +114,9 @@ Before you use it in an app that people open in two tabs:
 
 - Use the same `include` and `exclude` in every tab, or another key. A key that one tab leaves out is removed from storage when that tab saves, and then from the other tab.
 - Keep out what belongs to one tab, such as the open item or a busy flag: put it in `exclude` or in another store. Otherwise it follows the other tab.
+- Do not save a value that follows from other values, such as a total. Two tabs can change different items, and then the saved total belongs to only one of them. Make it a `computed()`: that is not saved, but worked out again.
+- Do not count to get an `id`, as in `id: s.nextId++`: two tabs can then make two items with the same `id`. In one top-level key, one of the two is usually lost. In two top-level keys, both stay. Use `crypto.randomUUID()`.
+- Each key of an object is a place of its own. Of two values that belong together, such as `from` and `to`, one can come from each tab: check them where you use them. An item of a list is never mixed.
 - Do not let each tab insist on its own value for one key. The tabs would answer each other forever.
 - Do not use `jods/persist/local` and `jods/sync` for the same keys. A change then reaches the other tab in two ways, and an older value can replace a newer one. Use the full `jods/persist` with `jods/sync`: `persist(localStorage, store, { key })`.
 - A tab that still runs jods 4.1 or older overwrites the whole value until it is closed or reloaded. Keys that only your new version has are then removed, also from an open new tab, so code such as `state.settings.font` can throw there.
@@ -221,7 +226,7 @@ persist(localStorage, settings, {
 persist(localStorage, [userProfile, appSettings], { key: "app-data" });
 ```
 
-The stores must not share a top-level key.
+The stores must not share a top-level key. If both have `name`, for example, only the last store's `name` is saved. Give it another name in the store where it is new. If your app is already live with both, rename it in the first store, because the saved value is that of the last one. Or call `persist()` once for each store, with its own `key`: what is saved under the old key is not loaded then.
 
 ### Look, clear and ask {#helper-functions}
 
@@ -238,7 +243,7 @@ To sign someone out, first call the function that `persist()` returned, then `cl
 ## When something goes wrong {#error-handling}
 
 - **Data that can't be loaded is kept.** If it is cut off, or `migrate` or `validate` fails, it stays in storage. The first change in the app copies it to `<key>.backup` before saving. An existing backup is never replaced. The small versions do the same. There, a new `version` without `migrate` starts fresh and makes no backup.
-- **If a save fails,** for example because the storage is full, your app keeps working and the next change tries again. The full version calls `onError(error, "save")`, and from 4.8 on, `jods/persist/local` calls `onError(error)`. Without `onError`, the first error goes to the console (from 4.8 on). The full version does the same when loading fails. The other small versions say nothing.
+- **If a save fails,** for example because the storage is full, your app keeps working and the next change tries again. The full version calls `onError(error, "save")`, and the small versions call `onError(error)`: `jods/persist/local` from 4.8 on, `jods/persist/session` and `jods/persist/indexeddb` from 4.9 on. Without `onError`, the first error goes to the console. The full version, `session` and `indexeddb` do the same when loading fails. If the browser blocks the storage, the small versions do nothing and say nothing.
 - **If storage can't be read at all,** for example because a server is down, `jods/persist` saves nothing until a read works. A store that has already read this key keeps saving.
 - **Nothing is written until the app changes the store,** or until a filter or `migrate` changes what was loaded.
 

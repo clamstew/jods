@@ -5,7 +5,7 @@ import { cpSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from "no
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import {
-  allVersions, cache, changeLedger, here, newTasks, pageVersions, pick, readLedger, tasks, work, writeTaskFiles, writeTemplate,
+  allVersions, cache, changeLedger, here, newTasks, pageVersions, pick, readLedger, roundVersions, tasks, work, writeTaskFiles, writeTemplate,
 } from "./lib.mjs";
 
 const [first, second] = process.argv.slice(2);
@@ -15,7 +15,7 @@ if (followup && (!parent?.result || parent.kind !== "task")) {
   console.error("Give the id of a task run that is scored already.");
   process.exit(1);
 }
-const version = followup ? parent.version : pick(first, [...allVersions, ...pageVersions], "version");
+const version = followup ? parent.version : pick(first, [...allVersions, ...pageVersions, ...roundVersions], "version");
 const task = followup ? parent.task : pick(second, [...tasks, ...newTasks], "task");
 if (!existsSync(join(cache, version, "node_modules"))) {
   console.error("Run node bench/agents/setup.mjs first.");
@@ -39,10 +39,13 @@ if (followup) {
 
 copy(join(cache, version, "node_modules"), join(folder, "node_modules"));
 
-const names = { preact: "Preact", react: "React", "jods-both": "jods", "jods-npm": "jods", "jods-page": "jods", svelte: "Svelte", vue: "Vue", angular: "Angular", solid: "Solid" };
+const names = { preact: "Preact", react: "React", svelte: "Svelte", vue: "Vue", angular: "Angular", solid: "Solid" };
+for (const same of ["jods-both", ...pageVersions, ...roundVersions]) names[same] = "jods";
 const prompt = readFileSync(join(here, followup ? "prompt-followup.md" : "prompt.md"), "utf8")
   // The new tasks name elements by role and label.
   .replace("the `data-testid` names", newTasks.includes(task) ? "the names for the elements" : "$&")
+  // These builders get the library and nothing else.
+  .replace(/`GUIDE.md` explains the library to use, {library}\./, roundVersions.includes(version) ? "Use the library {library}." : "$&")
   .replaceAll("{folder}", folder)
   .replaceAll("{library}", names[version] ?? version)
   .replaceAll("{tool}", version === "angular" ? "the Angular CLI" : "Vite");

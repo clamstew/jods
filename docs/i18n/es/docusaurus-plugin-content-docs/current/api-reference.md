@@ -220,7 +220,7 @@ persist(settings, "app-settings");
 | `version`, `migrate` | `string` o `number`, `(old) => next` | `migrate` se ejecuta cuando la versión guardada es otra |
 | `debounceMs` | `number` | Espera este tiempo tras el último cambio. 100 por defecto, 0 guarda enseguida |
 | `validate` | `(saved) => boolean` | Solo `jods/persist/local`: con `false` o un error [no se carga nada](/state-persistence#validate-local) |
-| `onError` | `(error) => void` | Solo `jods/persist/local`, desde la 4.8: falló un guardado, por ejemplo porque el almacenamiento está [lleno](/state-persistence#error-handling), o `migrate` lanzó un error |
+| `onError` | `(error) => void` | Falló un guardado, por ejemplo porque el almacenamiento está [lleno](/state-persistence#error-handling), o `migrate` lanzó un error. `jods/persist/local` desde la 4.8, las otras dos desde la 4.9 |
 
 Los objetos guardados [se mezclan con tu valor inicial](/state-persistence#merge). Sin almacenamiento, por ejemplo en un servidor, no hace nada.
 
@@ -236,7 +236,7 @@ const notes = store({ list: [] });
 const stop = await persist(notes, "notes", { dbName: "my-app" });
 ```
 
-Tiene las opciones de arriba, menos `validate` y `onError`, y dos más:
+Tiene las opciones de arriba, menos `validate`, y dos más:
 
 | Opción | Tipo | Qué hace |
 | --- | --- | --- |
@@ -405,8 +405,10 @@ Desde la versión 4.6, `jods`, `jods/element` y `jods/persist/local` avisan en l
 | --- | --- |
 | `store([1, 2])`, `store(() => ({ ... }))`, `store("x")` | Pasa un objeto con claves: `store({ items: [...] })` |
 | `total.value` en un `computed()` | `total()`, o `store.total` |
+| `view.rows` en `const view = computed(() => ({ rows }))`, que es undefined (desde la 4.9.1) | `view().rows`, o `store.view.rows` |
 | `onUpdate(s.items, ...)` | Pasa el store completo |
 | `persist("todos", s)` de `jods/persist/local`, que lanza un error | `persist(s, "todos")` |
+| `persist(localStorage, [a, b])`, cuando los dos stores tienen una clave con valores distintos (desde la 4.9) | Otro nombre para la clave en un store, o un `persist()` para cada store, con su propia `key` |
 | `render()` que devuelve una lista de plantillas o HTML como texto | Devuelve ``html`...` `` |
 | `define("my-app", () => ...)` | Una clase: `class MyApp extends JodsElement` |
 | `${total}` en una plantilla, que muestra el código de la función | `${total()}` |
