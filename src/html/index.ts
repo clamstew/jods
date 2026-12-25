@@ -559,8 +559,10 @@ function commitInst(inst: Inst, values: readonly unknown[]): void {
           part.handler = handler;
         } else {
           if (t === 2) v = !!v;
-          if (v == null || v === false) el.removeAttribute(name);
-          else el.setAttribute(name, v === true ? "" : String(v));
+          // a: aria-* attribute
+          const a = /^aria-/i.test(name);
+          if (v == null || (v === false && !a)) el.removeAttribute(name);
+          else el.setAttribute(name, v === true && !a ? "" : String(v));
         }
       }
     }

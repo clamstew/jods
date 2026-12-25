@@ -91,7 +91,7 @@ describe("get_jods_example", () => {
     const notes = (topic: string) => getJodsExample({ topic }).notes.join("\n");
     expect(notes("props")).toContain("this.items.push(x) changes it in the store");
     expect(notes("history")).toContain("Typed text is one step");
-    expect(notes("html")).toContain("aria-expanded=${String(");
+    expect(notes("html")).toContain("aria-expanded=${open}");
     expect(notes("subscribe")).toContain("once at the start");
     expect(notes("edit")).toContain("typed text stays with its item");
     expect(getJodsExample({ topic: "persist" }).code).toMatch(/version: 2,\n {2}migrate: old =>/);

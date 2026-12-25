@@ -51,6 +51,32 @@ describe("jods/h", () => {
     expect(again.hasAttribute("data-x")).toBe(false);
   });
 
+  it("writes aria-* true and false as text, and still removes nullish values", () => {
+    const closed = h("button", {
+      "aria-expanded": false,
+      "aria-pressed": true,
+      disabled: true,
+      hidden: false,
+      checked: true,
+    });
+    expect(closed.getAttribute("aria-expanded")).toBe("false");
+    expect(closed.getAttribute("aria-pressed")).toBe("true");
+    expect(closed.getAttribute("disabled")).toBe("");
+    expect(closed.hasAttribute("hidden")).toBe(false);
+    expect(closed.getAttribute("checked")).toBe("");
+
+    const mixed = h("div", {
+      "aria-checked": "mixed",
+      "aria-invalid": "true",
+      "aria-hidden": null,
+      "aria-busy": undefined,
+    });
+    expect(mixed.getAttribute("aria-checked")).toBe("mixed");
+    expect(mixed.getAttribute("aria-invalid")).toBe("true");
+    expect(mixed.hasAttribute("aria-hidden")).toBe(false);
+    expect(mixed.hasAttribute("aria-busy")).toBe(false);
+  });
+
   it("applies .prop after children so <select .value> sees options", () => {
     const sel = h(
       "select",
