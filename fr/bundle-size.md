@@ -15,12 +15,12 @@ Un bundler ne prend que ce que vous importez. Commencez donc par `store`, puis a
 | `json` | +977 o | Une copie simple du store | `json` |
 | `jods/react` | +200 o | React | `useJods` |
 | `jods/preact` | +118 o | Preact | `useJods` |
-| `jods/element` | +1,77 ko | Web Components | `JodsElement` |
-| `jods/html` | +2,97 ko | Des templates HTML pour eux | `html` |
+| `jods/element` | +1,79 ko | Web Components | `JodsElement` |
+| `jods/html` | +2,99 ko | Des templates HTML pour eux | `html` |
 | `jods/persist/local` | +1,02 ko | Enregistrer dans `localStorage` | `persist` |
-| `jods/persist` | +4,05 ko | Enregistrer dans tout stockage, avec des versions et plus d'options | `persist` |
+| `jods/persist` | +4,06 ko | Enregistrer dans tout stockage, avec des versions et plus d'options | `persist` |
 | `jods/history` | +3,54 ko | Annuler et voyager dans le temps | `history` |
-| `jods/sync` | +4,62 ko | Synchroniser onglets ou appareils dans les deux sens | `sync` |
+| `jods/sync` | +4,63 ko | Synchroniser onglets ou appareils dans les deux sens | `sync` |
 
 Votre framework et Zod ne sont pas comptés, car votre application les a déjà.
 
@@ -30,12 +30,12 @@ Tout le reste :
 | --- | ---: | --- | --- |
 | `onUpdate` | +65 o | Exécuter du code après un changement | `onUpdate` |
 | `diff` | +1,35 ko | Ce qui a changé entre deux copies | `diff` |
-| `jods/react-router` | +3,64 ko | React Router | `defineStore`, `useJods` |
-| `jods/remix` | +3,62 ko | Remix | `defineStore`, `useJods` |
-| `jods/h` | +265 o | Une façon plus petite de créer des éléments | `h` |
+| `jods/react-router` | +3,62 ko | React Router | `defineStore`, `useJods` |
+| `jods/remix` | +3,59 ko | Remix | `defineStore`, `useJods` |
+| `jods/h` | +289 o | Une façon plus petite de créer des éléments | `h` |
 | `jods/list` | +396 o | Des listes qui gardent leurs lignes | `reconcileList` |
 | `jods/persist/session` | +627 o | Enregistrer dans `sessionStorage` | `persist` |
-| `jods/persist/indexeddb` | +1,15 ko | Enregistrer dans IndexedDB | `persist` |
+| `jods/persist/indexeddb` | +1,25 ko | Enregistrer dans IndexedDB | `persist` |
 | `jods/persist/adapters` | +295 o | IndexedDB pour `jods/persist` ; il y en a d'autres | `createIndexedDBStorage` |
 | `jods/batch` | +892 o | Plusieurs écritures, une mise à jour | `batch` |
 | `jods/stream` | +2,33 ko | Les événements d'un serveur vers un store | `stream` |
@@ -50,9 +50,9 @@ Les fonctions partagent du code : ensemble, elles peuvent coûter un peu moins q
 
 | Votre application utilise | Total (gzip) |
 | --- | ---: |
-| `store` + `jods/element` | 6,25 ko |
-| `store` + `jods/element` + `jods/h` | 6,50 ko |
-| `store` + `jods/element` + `jods/html` | 9,16 ko |
+| `store` + `jods/element` | 6,27 ko |
+| `store` + `jods/element` + `jods/h` | 6,54 ko |
+| `store` + `jods/element` + `jods/html` | 9,20 ko |
 | `store` + `jods/react` | 4,68 ko |
 | `store` + `jods/react` + `jods/persist` + `jods/history` | 12,12 ko |
 
@@ -76,22 +76,22 @@ La CI échoue quand une entrée dépasse sa limite dans [`.size-limit.json`](htt
 | --- | ---: | ---: |
 | `store` | 4,48 ko | 5 ko |
 | `jods` | 6,29 ko | 6,8 ko |
-| `jods/react` | 10,10 ko | 12 ko |
-| `jods/preact` | 9,81 ko | 10 ko |
-| `jods/react-router` | 12,85 ko | 15 ko |
-| `jods/remix` | 12,82 ko | aucune |
-| `jods/element` | 2,07 ko | 2,1 ko |
-| `jods/html` | 3,19 ko | 3,2 ko |
-| `jods/h` | 398 o | 500 o |
+| `jods/react` | 10,09 ko | 12 ko |
+| `jods/preact` | 9,82 ko | 10 ko |
+| `jods/react-router` | 13,01 ko | 15 ko |
+| `jods/remix` | 12,99 ko | aucune |
+| `jods/element` | 2,10 ko | 2,1 ko |
+| `jods/html` | 3,21 ko | 3,22 ko |
+| `jods/h` | 424 o | 500 o |
 | `jods/list` | 554 o | 600 o |
 | `jods/persist/local` | 1,22 ko | 1,22 ko |
 | `jods/persist/session` | 820 o | 820 o |
-| `jods/persist/indexeddb` | 1,34 ko | 1,37 ko |
+| `jods/persist/indexeddb` | 1,44 ko | 1,45 ko |
 | `jods/persist` | 5,00 ko | 5 ko |
 | `jods/persist/adapters` | 1,52 ko | 3 ko |
 | `jods/history` | 3,99 ko | 4 ko |
 | `jods/batch` | 1,70 ko | 1,8 ko |
-| `jods/sync` | 5,28 ko | 5,3 ko |
+| `jods/sync` | 5,30 ko | 5,3 ko |
 | `jods/stream` | 3,26 ko | 4 ko |
 | `jods/i18n` | 624 o | 1 ko |
 | `jods/zod` | 100 o | aucune |
