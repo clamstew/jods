@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { batch } from "../../../batch";
+import { batch, beginBatch, commitBatch } from "../../../batch";
 import { computed, store } from "../../../index";
 
 const context = (s: any) => s[Symbol.for("jods.sc")];
@@ -264,6 +264,22 @@ describe("many subscribers on one store", () => {
     s.x = 2;
     stop = s.subscribe(f, { skipInitialCall: true });
     other.z = 1;
+    calls = 0;
+    s.x = 3;
+    expect(calls).toBe(1);
+  });
+
+  it("a batch leaves the inner object of a store as it was", () => {
+    const s: any = store({ x: 0 });
+    let calls = 0;
+    s.subscribe(() => void (calls++, s.x));
+    batch(s, () => (s.x = 1));
+    beginBatch(s);
+    s.x = 2;
+    commitBatch();
+    // `delete` would make each later use of this object slower in V8.
+    expect("bq" in context(s)).toBe(true);
+    expect(context(s).bq).toBeFalsy();
     calls = 0;
     s.x = 3;
     expect(calls).toBe(1);

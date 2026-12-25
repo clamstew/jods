@@ -246,7 +246,7 @@ export function commitBatch(): void {
   } finally {
     if (context[STORE_QUIET0] !== undefined) {
       context[STORE_QUIET] = context[STORE_QUIET0];
-      delete context[STORE_QUIET0];
+      context[STORE_QUIET0] = undefined; // not deleted, see endStoreQueues()
     }
   }
 }
