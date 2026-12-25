@@ -10,6 +10,7 @@ import {
   END,
   MARKER,
   NO_VAL,
+  Result as HtmlResultBase,
   busy,
   commitInst,
   flatten,
@@ -45,14 +46,10 @@ export type HtmlResult = {
 };
 
 /**
- * What `html` returns. Only `html` makes these, so `instanceof` tells a real
- * result from data that merely has `strings` and `values` (parsed JSON).
+ * What `html` returns. Extends the shared Result so nested client/hydrate
+ * templates share one `instanceof` check in the runtime.
  */
-class Result {
-  constructor(
-    readonly strings: TemplateStringsArray,
-    readonly values: readonly unknown[]
-  ) {}
+class Result extends HtmlResultBase {
   [jodsHydrate] = 1; // hyd: this result can adopt SSR nodes
   [jodsRender](root: ParentNode, hyd?: number): void | boolean {
     // hyd: adopt existing SSR nodes
@@ -65,8 +62,7 @@ class Result {
   }
 }
 
-const isHtmlResult = (v: unknown): v is HtmlResult =>
-  typeof (v as HtmlResult)?.[jodsRender] == "function";
+const isHtmlResult = (v: unknown): v is HtmlResult => v instanceof HtmlResultBase;
 
 const junk = (n: Node | null, stop: Node | null) => {
   // junk: skip whitespace text and foreign comments
@@ -320,13 +316,19 @@ export function render(container: ParentNode, result: HtmlResult): void {
   if (!isHtmlResult(result)) {
     throw new TypeError("html`...` result required");
   }
-  if (busy.has(container)) return void busy.set(container, result);
+  if (busy.has(container)) {
+    busy.set(container, result);
+    return;
+  }
   busy.set(container, undefined);
   try {
     const inst = views.get(container as Node);
     if (
       inst?.strings === result.strings &&
-      (inst.nodes[0] ? inst.nodes.every((n) => n.parentNode === container) : !container.firstChild)
+      Object.is(inst.key, keyOf(result)) &&
+      (inst.nodes.length
+        ? inst.nodes.every((n) => n.parentNode === container)
+        : !container.childNodes.length)
     )
       commitInst(inst, result.values);
     else
