@@ -293,6 +293,30 @@ function declarationEmit(consumerDir, module, moduleResolution) {
   };
 }
 
+/** The oldest TypeScript that the README names, with its default target (ES5) and every file checked. */
+function oldestTypeScript(consumerDir) {
+  const own = PUBLIC_SUBPATHS.filter((p) => !/react|remix|zod|\/h$/.test(p)); // the others need a package of their own
+  writeFileSync(
+    join(consumerDir, "oldest.ts"),
+    own.map((p, i) => `import * as m${i} from "jods${p.slice(1)}";\nexport type M${i} = typeof m${i};\n`).join("") +
+      `import { History } from "jods/history";
+// A subclass that takes the name of a private member would stop the recording.
+// @ts-expect-error
+export class A extends History<{ n: number }> { open = 1; }
+// @ts-expect-error
+export class B extends History<{ n: number }> { last() {} }
+`
+  );
+  linkPackage(consumerDir);
+  const args = "--strict --noEmit --module commonjs --moduleResolution node --lib ES2022,DOM --pretty false oldest.ts";
+  const { status, stdout, stderr } = spawnSync(
+    process.execPath,
+    [join(root, "node_modules/typescript-oldest/bin/tsc"), ...args.split(" ")],
+    { cwd: consumerDir, encoding: "utf8" }
+  );
+  return { ok: status === 0, output: `${stdout}${stderr}`, label: "oldest TypeScript, no target, no skipLibCheck" };
+}
+
 function checkExportsShape() {
   const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
   const failures = [];
@@ -386,6 +410,12 @@ try {
       console.log(`[check-consumer-types] ok ${result.label}`);
     }
   }
+
+  const dir = join(tmp, "oldest");
+  mkdirSync(dir);
+  const oldest = oldestTypeScript(dir);
+  if (!oldest.ok) typeFailures.push(`${oldest.label}\n${oldest.output}`);
+  else console.log(`[check-consumer-types] ok ${oldest.label}`);
 
   if (typeFailures.length) {
     console.error("[check-consumer-types] consumer type-check failed:");

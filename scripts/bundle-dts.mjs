@@ -11,6 +11,10 @@
  *
  * What `jods`, `jods/history` or `jods/persist` export is imported from there, so
  * a `Store` is the same type everywhere. fix-dts-extensions.mjs then writes the .d.cts.
+ *
+ * A new entry needs no line here, nor does a development build (`persist-local.dev.js`)
+ * for one: `exports` in package.json is enough. For TypeScript's old "node" resolution add
+ * the entry to `typesVersions` too. `pnpm check:integration-dts` says so if it is missing.
  */
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
@@ -198,16 +202,17 @@ function bundle(entry) {
           return;
         }
       }
-      // Private members are only there so that no other class passes for this one.
+      // Private members stay, on one line: a subclass must not use their names. As
+      // `#private` they would not, and TypeScript refuses that word for ES5.
       if (ts.isClassDeclaration(node)) {
-        let marked = false;
+        const isPrivate = (m) => m.modifiers?.some((x) => x.kind === ts.SyntaxKind.PrivateKeyword);
+        const names = node.members.filter(isPrivate).map((m) => `private ${m.name.getText(file)};`);
         node.name && visit(node.name);
         node.typeParameters?.forEach(visit);
         node.heritageClauses?.forEach(visit);
         for (const member of node.members) {
-          if (member.modifiers?.some((m) => m.kind === ts.SyntaxKind.PrivateKeyword)) {
-            replace(member.getFullStart(), member.end, marked ? "" : "\n    #private;");
-            marked = true;
+          if (isPrivate(member)) {
+            replace(member.getFullStart(), member.end, names.length ? `\n    ${names.splice(0).join(" ")}` : "");
           } else visit(member);
         }
         return;
