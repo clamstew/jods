@@ -47,6 +47,8 @@ In all rounds, 21 of 26 "packing" apps with jods fail "typing goes on while anot
 
 One of the seven was tried with a wait of half a second, and passed. The others were only read. If all seven passed, jods would have 98.7% in the small round, ahead of lit-html, and 98.8% over the 24 runs, still behind the six others. `jods-both` would have 97.6%. `jods-npm` and `jods-page` would both have 98.7%, so the page would not help in the tests. The verdicts would be the same.
 
+**Added later that day: the late save is a fault of jods too.** Someone can type without a pause while the other tab gets a change, for example from a server. In two real Chrome tabs with 4.7.1, with 5 to 20 letters a second, 862 of 8,033 letters were lost ([#501](https://github.com/clamstew/jods/pull/501)).
+
 ## Small round, 2026-12-24
 
 36 builders with a smaller, cheaper model: 4 versions, 3 tasks, 3 runs, no changes. The text below is from that day, with the old tests, unless it says otherwise. The rules are in [README.md](./README.md#start-with-a-small-round). jods 4.6.0.
