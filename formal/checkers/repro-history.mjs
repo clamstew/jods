@@ -39,7 +39,7 @@ await test("HIST-1", "[Fixed in PR #206 / jods@3.1.1] Write synchronously after 
   const s = store({ count: 0 });
   const h = history(s);
   s.count = 1; s.count = 2;
-  h.back();                 // idx 1, count 1
+  h.undo();                 // idx 1, count 1
   s.count = 5;              // synchronous write inside the 10 ms window
   const immediate = E(h);
   await sleep(25);
@@ -60,7 +60,7 @@ await test("HIST-2", "back() to an entry before a computed was defined still res
   s.count = 1;                                   // idx 1
   s.dbl = computed(() => s.count * 2);           // defined at idx 1
   await sleep(20);
-  h.back();                                      // idx 0: dbl did not exist yet
+  h.undo();                                      // idx 0: dbl did not exist yet
   await sleep(20);
   return {
     reproduced: isComputed(s),
@@ -99,7 +99,7 @@ await test("HIST-4", "Two computed definitions assigned at the same history inde
   s.dbl = computed(() => s.count * 3);   // idx 0 again
   s.count = 2;                          // idx 1
   await sleep(20);
-  h.back();
+  h.undo();
   await sleep(20);
   return {
     reproduced: mult(s) === 2,
@@ -117,7 +117,7 @@ await test("HIST-5", "After clear(), a redefined computed is stamped with the st
   s.dbl = computed(() => s.count * 3);  // stamped 2
   await sleep(20);
   s.count = 4;                          // [3,4]@1
-  h.back();                             // @0
+  h.undo();                             // @0
   await sleep(20);
   return {
     reproduced: mult(s) === 2,
@@ -149,11 +149,11 @@ await test("HIST-7", "Computed defined on a future branch that is truncated by a
   s.count = 1; s.count = 2;              // idx 2
   s.dbl = computed(() => s.count * 4);   // defined at idx 2
   await sleep(20);
-  h.back(); await sleep(20);             // idx 1
+  h.undo(); await sleep(20);             // idx 1
   delete s.dbl;                          // deleted on new branch
   s.count = 5;                           // truncates old idx 2, new idx 2
   await sleep(20);
-  h.back(); await sleep(20);             // idx 1 of new branch, where dbl was deleted
+  h.undo(); await sleep(20);             // idx 1 of new branch, where dbl was deleted
   return {
     reproduced: isComputed(s),
     detail: `new branch deleted dbl at idx 1; after back(): ${D(s)} at ${E(h)} (expected deleted)`
@@ -286,7 +286,7 @@ await test("HIST-11", "[Fixed in PR #323 / jods@4.0.0] back()/travelTo() does no
     const h = history(s);
     s.extra = 1;
     await sleep(20);
-    h.back();
+    h.undo();
     await sleep(20);
     addedKeySurvives = "extra" in s;
     obs.addedKey = `${E(h)} live=${JSON.stringify(s.getState())}`;
@@ -301,7 +301,7 @@ await test("HIST-11", "[Fixed in PR #323 / jods@4.0.0] back()/travelTo() does no
     const h = history(s);
     s.o.y = 2;              // recorded directly since PR #198 (HIST-10 fixed)
     await sleep(20);
-    h.back();
+    h.undo();
     await sleep(20);
     nestedAddedSurvives = "y" in s.o;
     obs.nestedAddedKey = `${E(h)} live=${JSON.stringify(s.getState())}`;
@@ -315,7 +315,7 @@ await test("HIST-11", "[Fixed in PR #323 / jods@4.0.0] back()/travelTo() does no
     await sleep(20);
     delete s.a;
     await sleep(20);
-    h.back();
+    h.undo();
     await sleep(20);
     deletedKeyRestored = "a" in s;
     obs.deletedKey = `${E(h)} live=${JSON.stringify(s.getState())}`;
@@ -333,7 +333,7 @@ await test("HIST-C1", "Control: destroy() stops recording while back() still wor
   const h = history(s);
   s.count = 1; s.count = 2; h.destroy(); s.count = 3;
   const a = E(h);
-  h.back(); await sleep(20);
+  h.undo(); await sleep(20);
   return { reproduced: false, detail: `after destroy+write ${a}; back -> ${E(h)} count=${s.count}` };
 });
 await test("HIST-C2", "Control: { active: false } records nothing and travel is disabled", "core.ts:34,47,247-257", async () => {

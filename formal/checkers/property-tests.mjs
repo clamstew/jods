@@ -389,7 +389,7 @@ async function runHistory(ops, maxEntries, checkComputed) {
     } else if (op.type === "back" || op.type === "forward" || op.type === "travel") {
       let t = op.type === "back" ? cur - 1 : op.type === "forward" ? cur + 1 : op.idx;
       const valid = t >= 0 && t < ref.length && t !== cur;
-      if (op.type === "back") h.back(); else if (op.type === "forward") h.forward(); else h.travelTo(op.idx);
+      if (op.type === "back") h.undo(); else if (op.type === "forward") h.redo(); else h.travelTo(op.idx);
       await sleep(15);
       if (valid) {
         cur = t;
@@ -478,7 +478,7 @@ await runAsyncProperty(
     const h = history(s);
     s.count = a;
     await sleep(15);
-    h.back();
+    h.undo();
     s.count = b; // inside the isTimeTraveling window
     await sleep(15);
     const ents = h.getEntries().map((e) => e.state.count);
@@ -522,7 +522,7 @@ await runAsyncProperty(
       }
       const last = vals[vals.length - 1];
       if (endOp === "back") {
-        h.back();
+        h.undo();
         const ents = h.getEntries().map((e) => e.state.count);
         h.destroy();
         if (JSON.stringify(ents) !== JSON.stringify([1, last]) || h.getCurrentIndex() !== 0 || s.count !== 1) {
@@ -638,7 +638,7 @@ await runAsyncProperty(
         throw new Error(`History mismatch: got ${JSON.stringify(recorded)}, expected ${JSON.stringify(expectedStates)}`);
       }
       if (expectedStates.length > 1) {
-        h.back();
+        h.undo();
         const afterBack = JSON.stringify(s.getState());
         const target = expectedStates[expectedStates.length - 2];
         if (afterBack !== target) {
@@ -669,15 +669,15 @@ await runAsyncProperty(
       s.count = v1;
       s.note = "b";
       s.count = v2;
-      h.back(); // undo count=v2
-      h.forward(); // redo count=v2
+      h.undo(); // undo count=v2
+      h.redo(); // redo count=v2
       // Unrelated write right after forward()
       s.note = "f" + v3;
       const curFwd = h.getEntries()[h.getCurrentIndex()];
       if (!curFwd || curFwd.state.note !== "f" + v3) {
         throw new Error(`Post-forward unrelated write dropped with computed(): cur=${JSON.stringify(curFwd?.state)}`);
       }
-      h.back(); // undo note="f"+v3
+      h.undo(); // undo note="f"+v3
       // Unrelated write (does not touch computed dependency 'count') right after back()
       s.note = "c" + v3;
       const entries = h.getEntries();
@@ -943,7 +943,7 @@ runProperty(
 // same-store subscribers run (jods@3.4.0: fedcedab..37157624).
 runProperty(
   "PBT-H10",
-  "Reactive history navigation (canBack/canForward/currentIndex/entries) notifies computed() & subscribe() with fresh pre-notify state",
+  "Reactive history navigation (canUndo/canRedo/currentIndex/entries) notifies computed() & subscribe() with fresh pre-notify state",
   "src/history/core.ts (watchWrites/commitLive 163-215, reactive getters/trackNav/notifyNav 503-562)",
   fc.property(
     fc.array(
@@ -960,7 +960,7 @@ runProperty(
       const h = history(s);
       const nav = store({
         summary: computed(
-          () => `${h.currentIndex}/${h.entries.length}:${h.canBack ? 1 : 0}:${h.canForward ? 1 : 0}`
+          () => `${h.currentIndex}/${h.entries.length}:${h.canUndo ? 1 : 0}:${h.canRedo ? 1 : 0}`
         ),
       });
 
@@ -975,7 +975,7 @@ runProperty(
             `Stale history state in same-store subscriber: store.count=${cur}, idx=${idx}, entry=${JSON.stringify(ent?.state)}`
           );
         }
-        seenMixed.push([cur, idx, h.canBack, h.canForward]);
+        seenMixed.push([cur, idx, h.canUndo, h.canRedo]);
       });
 
       const seenNav = [];
@@ -988,9 +988,9 @@ runProperty(
           if (op.type === "write") {
             s.count = op.val;
           } else if (op.type === "back") {
-            h.back();
+            h.undo();
           } else if (op.type === "forward") {
-            h.forward();
+            h.redo();
           } else if (op.type === "clear") {
             h.clear();
           }

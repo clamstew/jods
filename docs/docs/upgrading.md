@@ -9,7 +9,7 @@ description: What to change when you move an app to jods 5
 npm install jods@5
 ```
 
-Most code for version 4 works as it is. Two things are gone: the arguments of `onUpdate()`, and `store.setState()`. In return, a row on the page takes less than a third of the memory it takes with 4.9, and `store`, `jods/element` and `jods/html` together are about 12% smaller.
+Most code for version 4 works as it is. Three things are gone: the arguments of `onUpdate()`, `store.setState()`, and the old names in `jods/history`. In return, a row on the page takes less than a third of the memory it takes with 4.9, and `store`, `jods/element` and `jods/html` together are about 12% smaller.
 
 ## From version 4 {#from-version-4}
 
@@ -19,12 +19,13 @@ Look for what you use:
 | --- | --- |
 | `onUpdate(cart, (state, previous) => …)`, or the same with `cart.subscribe()` | The function gets no arguments. Read from the store: `onUpdate(cart, () => show(cart.total))`. To compare with the state before, see [below](#compare). |
 | `cart.setState({ … })` | It is gone. Write the keys, `cart.note = "Gift"`, or several with `Object.assign(cart, { … })`. For one run of `onUpdate()` and one undo step, put that into [`batch()`](./batch). Leave out `computed()` keys: writing one throws. `setState()` of `defineStore()` in `jods/remix` and `jods/react-router` stays. |
+| `back()`, `forward()`, `canBack` or `canForward` of `history()` | They are gone. `undo()`, `redo()`, `canUndo` and `canRedo` do the same. |
 | The same function given to `onUpdate()` or `subscribe()` twice | It now runs twice, and each call returns its own function to stop it. Before, the second call added nothing. |
 | `key=${…}` on an element inside other markup | With a new key, jods now makes that element again, so typed text in it is gone. Before, it was only an attribute. If you need the attribute, call it `data-key`. |
 | `json(store)` or `store.getState()` in `render()` | The element now follows the store, and renders after every change to it. [What to do instead](./guides/performance-best-practices) |
 | A store inside another store | What listens to the outer store, such as `history` and `persist`, now also notices changes that you make through the inner one. |
 
-TypeScript shows the first two as errors. In JavaScript, search for `setState(`, `onUpdate(` and `subscribe(`. A function that reads `state.count` throws at its first run.
+TypeScript shows the first three as errors. In JavaScript, search for `setState(`, `onUpdate(`, `subscribe(`, `.back(` and `canBack`. A function that reads `state.count` throws at its first run.
 
 ### Compare with the state before {#compare}
 
@@ -54,7 +55,7 @@ These small changes can matter if you come from an earlier 4.x:
 | 4.1 | `render()` gets the element as its argument. If yours has an optional parameter of its own, such as `render(force = false)`, read that value from `this` instead. |
 | 4.3 | `@submit` in `jods/html` no longer reloads the page, unless the form has an `action` or a `method`. To get the reload back, write `action=""`. |
 | 4.4 | `static styles` is now the CSS of the shadow root. If yours means something else, rename it. |
-| 4.6 | In `jods/history`, `undo()`, `redo()`, `canUndo` and `canRedo` replace `back()`, `forward()`, `canBack` and `canForward`. The old names work until version 5. |
+| 4.6 | In `jods/history`, `undo()`, `redo()`, `canUndo` and `canRedo` replace `back()`, `forward()`, `canBack` and `canForward`. The old names worked until version 5. |
 | 4.6 | `onrender()` runs after each render. If your component already has a method or a prop with that name, rename it. |
 | 4.6 | In `jods/sync`, messages and `patch()` can no longer set the length of a list. To empty one, write `list: []`. |
 | 4.7 | In `jods/history`, what someone types into a field is one step, not one per letter. `throttleMs` works as before. For one step per letter, call `flush()` after each write. |

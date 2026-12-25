@@ -1,8 +1,8 @@
 # next: the base for 5.0
 
-A smaller core with the API of 4.7, less three things that Clay took out on December 25: `row()`, `store.setState()` and the arguments of `onUpdate()`. `jods/batch`, `jods/history`, `jods/persist`, `jods/persist/local` and `jods/sync` run on it. main is merged up to 98fbade07, which is 4.10.0 (#544).
+A smaller core with the API of 4.7, less what Clay took out on December 25, `row()`, `store.setState()` and the arguments of `onUpdate()`, and the old names in `jods/history`, which were announced to end with version 5. `jods/batch`, `jods/history`, `jods/persist`, `jods/persist/local` and `jods/sync` run on it. main is merged up to 98fbade07, which is 4.10.0 (#544).
 
-**The rule: code that is right in 4.7 stays right, except for the three things above.** It costs about 1.5 kB, see below.
+**The rule: code that is right in 4.7 stays right, except for the things above.** It costs about 1.5 kB, see below.
 
 **Run:** `experiments/lab/README.md` for speed, size and random programs, `npx vitest run` for the tests. The tables below: `NPM_JODS=<4.9.1 from npm>/dist node --expose-gc experiments/lab/check/final.mjs`.
 
@@ -182,6 +182,7 @@ Code that is right in 4.7 should stay right. These are the differences the tests
 | **Gone, decided by Clay** | | |
 | `onUpdate(store, (state, previous) => ...)`, the same with `subscribe()` | The state after and before | No arguments. Read from the store; to compare, keep the last `json()`. TypeScript says so, a development build too, and `state.count` throws at the first run |
 | `store.setState({ ... })` | Writes several keys in one step, not those of computed values | `batch(store, () => Object.assign(store, { ... }))`, or just write the keys. A computed value without a setter throws there, as it does with `=` |
+| `back()`, `forward()`, `canBack` and `canForward` in `jods/history` | Old names, "until version 5" since 4.6 | Gone. `undo()`, `redo()`, `canUndo` and `canRedo` |
 | **Computed values** | | |
 | With a setter, in a batch | Set at the end | Set at once |
 | One that throws, in `json()` | The second `json()` does not throw | Throws until something changes |

@@ -7,9 +7,6 @@ import { DiffResult } from "../types";
 import { debug } from "../utils/debug";
 import { HistoryEntry, HistoryOptions } from "./types";
 
-// The old names (`back`, `canBack`, ...) and the new ones both end here, and
-// never call each other. So an app that replaced one of them, or added its own
-// `undo()` that calls `back()`, gets one step and no endless loop.
 const step = (h: any, by: -1 | 1): void => {
   h.flush();
   const to = h.idx + by;
@@ -182,8 +179,6 @@ export class History<T extends StoreState> {
       ...Object.keys(this), // the fields above that start with a value
       "undo",
       "redo",
-      "back",
-      "forward",
       "travelTo",
       "flush",
       "clear",
@@ -504,16 +499,6 @@ export class History<T extends StoreState> {
     step(this, 1);
   }
 
-  /** @deprecated Use `undo()`. This name goes away in jods 5. */
-  back(): void {
-    step(this, -1);
-  }
-
-  /** @deprecated Use `redo()`. This name goes away in jods 5. */
-  forward(): void {
-    step(this, 1);
-  }
-
   /**
    * Get all history entries. Returns the live array, not a snapshot.
    */
@@ -542,16 +527,6 @@ export class History<T extends StoreState> {
   }
 
   get canRedo(): boolean {
-    return this.after();
-  }
-
-  /** @deprecated Use `canUndo`. This name goes away in jods 5. */
-  get canBack(): boolean {
-    return this.before();
-  }
-
-  /** @deprecated Use `canRedo`. This name goes away in jods 5. */
-  get canForward(): boolean {
     return this.after();
   }
 

@@ -434,8 +434,8 @@ async function runHistoryScenario(name, opts, ops, mode = "main") {
       if (op.batch) batch(s, () => { s.dbl = c; }); else s.dbl = c;
     } else if (op.type === "del") delete s.dbl;
     else if (op.type === "plain") s.dbl = op.val;
-    else if (op.type === "back") h.back();
-    else if (op.type === "forward") h.forward();
+    else if (op.type === "back") h.undo();
+    else if (op.type === "forward") h.redo();
     else if (op.type === "travel") h.travelTo(op.idx);
     else if (op.type === "clear") h.clear();
     else if (op.type === "destroy") h.destroy();

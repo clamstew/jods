@@ -9,7 +9,7 @@ description: Qué cambiar al pasar una aplicación a jods 5
 npm install jods@5
 ```
 
-Casi todo el código de la versión 4 funciona tal cual. Dos cosas desaparecen: los argumentos de `onUpdate()` y `store.setState()`. A cambio, una fila en la página ocupa menos de un tercio de la memoria que ocupa con la 4.9, y `store`, `jods/element` y `jods/html` juntos pesan un 12 % menos, más o menos.
+Casi todo el código de la versión 4 funciona tal cual. Tres cosas desaparecen: los argumentos de `onUpdate()`, `store.setState()` y los nombres antiguos de `jods/history`. A cambio, una fila en la página ocupa menos de un tercio de la memoria que ocupa con la 4.9, y `store`, `jods/element` y `jods/html` juntos pesan un 12 % menos, más o menos.
 
 ## Desde la versión 4 {#from-version-4}
 
@@ -19,12 +19,13 @@ Busca lo que usas:
 | --- | --- |
 | `onUpdate(cart, (state, previous) => …)`, o lo mismo con `cart.subscribe()` | La función no recibe argumentos. Lee del store: `onUpdate(cart, () => show(cart.total))`. Para comparar con el estado anterior, mira [más abajo](#compare). |
 | `cart.setState({ … })` | Ya no existe. Escribe las claves, `cart.note = "Gift"`, o varias con `Object.assign(cart, { … })`. Para una sola ejecución de `onUpdate()` y un solo paso de deshacer, ponlo dentro de [`batch()`](./batch). Deja fuera las claves `computed()`: escribir una lanza un error. El `setState()` de `defineStore()` en `jods/remix` y `jods/react-router` se queda. |
+| `back()`, `forward()`, `canBack` o `canForward` de `history()` | Ya no existen. `undo()`, `redo()`, `canUndo` y `canRedo` hacen lo mismo. |
 | La misma función pasada dos veces a `onUpdate()` o `subscribe()` | Ahora se ejecuta dos veces, y cada llamada devuelve su propia función para detenerla. Antes, la segunda llamada no añadía nada. |
 | `key=${…}` en un elemento dentro de otro HTML | Con una clave nueva, jods crea ahora de nuevo ese elemento, así que el texto escrito en él desaparece. Antes era solo un atributo. Si necesitas el atributo, llámalo `data-key`. |
 | `json(store)` o `store.getState()` en `render()` | El elemento sigue ahora al store y se renderiza tras cada cambio. [Qué hacer en su lugar](./guides/performance-best-practices) |
 | Un store dentro de otro store | Lo que escucha al store exterior, como `history` y `persist`, nota ahora también los cambios que haces a través del interior. |
 
-TypeScript muestra los dos primeros como errores. En JavaScript, busca `setState(`, `onUpdate(` y `subscribe(`. Una función que lee `state.count` lanza un error en su primera ejecución.
+TypeScript muestra los tres primeros como errores. En JavaScript, busca `setState(`, `onUpdate(`, `subscribe(`, `.back(` y `canBack`. Una función que lee `state.count` lanza un error en su primera ejecución.
 
 ### Comparar con el estado anterior {#compare}
 
@@ -54,7 +55,7 @@ Estos cambios pequeños pueden importar si vienes de una 4.x anterior:
 | 4.1 | `render()` recibe el elemento como argumento. Si el tuyo tiene un parámetro opcional propio, como `render(force = false)`, lee ese valor desde `this`. |
 | 4.3 | `@submit` en `jods/html` ya no recarga la página, salvo que el formulario tenga un `action` o un `method`. Para volver a recargar, escribe `action=""`. |
 | 4.4 | `static styles` es ahora el CSS del shadow root. Si el tuyo significa otra cosa, cámbiale el nombre. |
-| 4.6 | En `jods/history`, `undo()`, `redo()`, `canUndo` y `canRedo` sustituyen a `back()`, `forward()`, `canBack` y `canForward`. Los nombres antiguos funcionan hasta la versión 5. |
+| 4.6 | En `jods/history`, `undo()`, `redo()`, `canUndo` y `canRedo` sustituyen a `back()`, `forward()`, `canBack` y `canForward`. Los nombres antiguos funcionaron hasta la versión 5. |
 | 4.6 | `onrender()` se ejecuta después de cada render. Si tu componente ya tiene un método o una prop con ese nombre, cámbialo. |
 | 4.6 | En `jods/sync`, los mensajes y `patch()` ya no pueden cambiar la longitud de una lista. Para vaciarla, escribe `list: []`. |
 | 4.7 | En `jods/history`, lo que alguien escribe en un campo es un solo paso, no uno por letra. `throttleMs` funciona como antes. Para un paso por letra, llama a `flush()` después de cada escritura. |
