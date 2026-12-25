@@ -37,6 +37,7 @@ Empieza con `jods/persist/local`. Usa el `jods/persist` completo para lo que sol
 - **Una clave borrada o `undefined` no se guarda,** así que tras recargar vuelve a tener su valor inicial. Usa `null` para "nada".
 - **Los cambios se guardan juntos,** tras 100 ms sin cambios. Con `debounceMs` eliges otro tiempo.
 - **Cuando la página se cierra o se oculta,** un cambio pendiente se guarda enseguida. Eso solo es seguro con `localStorage` y `sessionStorage`. Los demás pueden no terminar a tiempo.
+- **Tras el botón Atrás,** el navegador puede mostrar una página tal como la dejaste, con sus valores antiguos. Desde la 4.9.1, esa página toma entonces cada clave de primer nivel que otra página guardó mientras tanto, y no toca las demás. Si alguien vuelve atrás en unos 100 ms tras un cambio, la página puede mirar demasiado pronto: se queda con el valor antiguo, y su siguiente cambio lo guarda. En `jods/persist/session` pasa lo mismo cuando la página tiene un cambio que no se guardó antes de salir de ella. `jods/persist/local` sigue a las otras páginas todo el tiempo.
 - **Las claves `__proto__`, `constructor` y `prototype`** se saltan al cargar.
 - **No guardes contraseñas ni tokens.** Cualquier script de la página puede leerlos.
 
@@ -74,7 +75,7 @@ persist(settings, "app-settings", {
 | `validate` | Solo en `jods/persist/local`: mira más abajo |
 | `dbName`, `storeName` | Solo en `jods/persist/indexeddb`. Por defecto `"jods"` y `"persist"` |
 
-`persist()` devuelve una función que guarda un cambio pendiente y después se detiene. Si el navegador bloquea el almacenamiento, `persist()` no hace nada y tu app funciona como siempre.
+`persist()` devuelve una función que guarda un cambio pendiente y después se detiene. Llámala cuando desaparezca un elemento o una vista que creó su propio store. Si no, el store se queda en memoria, unos 6 a 8 kB si es pequeño. La versión completa, `jods/persist`, no lo retiene. Si el navegador bloquea el almacenamiento, `persist()` no hace nada y tu app funciona como siempre.
 
 ### Revisa lo que se guardó {#validate-local}
 

@@ -2019,6 +2019,7 @@ Commencez par `jods/persist/local`. Prenez le `jods/persist` complet pour ce que
 - **Une clé supprimée ou `undefined` n'est pas enregistrée :** après un rechargement, elle a de nouveau sa valeur de départ. Utilisez `null` pour « rien ».
 - **Les changements sont enregistrés ensemble,** après 100 ms sans changement. `debounceMs` fixe une autre durée.
 - **Quand la page est fermée ou masquée,** un changement en attente est enregistré tout de suite. Ce n'est certain qu'avec `localStorage` et `sessionStorage`. Les autres peuvent ne pas finir à temps.
+- **Après le bouton Retour,** le navigateur peut réafficher une page telle que vous l'avez laissée, avec ses anciennes valeurs. À partir de la 4.9.1, cette page prend alors chaque clé de premier niveau qu'une autre page a enregistrée entre-temps, et ne touche pas aux autres. Si l'on revient en arrière dans les 100 ms environ après un changement, la page peut regarder trop tôt : elle garde l'ancienne valeur, et son prochain changement l'enregistre. Avec `jods/persist/session`, il se passe la même chose quand la page a un changement qui n'a pas été enregistré avant qu'on la quitte. `jods/persist/local` suit les autres pages en permanence.
 - **Les clés `__proto__`, `constructor` et `prototype`** sont ignorées au chargement.
 - **N'enregistrez pas de mots de passe ni de tokens.** Tout script de la page peut les lire.
 
@@ -2056,7 +2057,7 @@ persist(settings, "app-settings", {
 | `validate` | Seulement dans `jods/persist/local` : voir plus bas |
 | `dbName`, `storeName` | Seulement dans `jods/persist/indexeddb`. `"jods"` et `"persist"` par défaut |
 
-`persist()` retourne une fonction qui enregistre un changement en attente, puis s'arrête. Si le navigateur bloque le stockage, `persist()` ne fait rien et votre app marche comme d'habitude.
+`persist()` retourne une fonction qui enregistre un changement en attente, puis s'arrête. Appelez-la quand un élément ou une vue qui a créé son propre store disparaît. Sinon, le store reste en mémoire, environ 6 à 8 ko s'il est petit. La version complète, `jods/persist`, ne le retient pas. Si le navigateur bloque le stockage, `persist()` ne fait rien et votre app marche comme d'habitude.
 
 #### Vérifier ce qui a été enregistré {#validate-local}
 
@@ -5527,7 +5528,7 @@ La CI échoue quand une entrée dépasse sa limite dans [`.size-limit.json`](htt
 | `jods/h` | 398 o | 500 o |
 | `jods/list` | 554 o | 600 o |
 | `jods/persist/local` | 1,22 ko | 1,22 ko |
-| `jods/persist/session` | 793 o | 800 o |
+| `jods/persist/session` | 793 o | 820 o |
 | `jods/persist/indexeddb` | 1,25 ko | 1,26 ko |
 | `jods/persist` | 4,76 ko | 5 ko |
 | `jods/persist/adapters` | 1,52 ko | 3 ko |
