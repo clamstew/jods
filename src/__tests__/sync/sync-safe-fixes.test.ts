@@ -374,3 +374,37 @@ describe("open cancels a pending reconnect (#534)", () => {
     stop();
   });
 });
+
+describe("a socket without readyState still reconnects (#534)", () => {
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => void vi.useRealTimers());
+
+  const setup = () => {
+    const on: Record<string, (e?: any) => void> = {};
+    const statuses: string[] = [];
+    const socket: any = {
+      reconnect: vi.fn(),
+      send: vi.fn(),
+      addEventListener: (type: string, fn: any) => (on[type] = fn),
+    };
+    const stop = sync(socket, store({ x: 0 }), {
+      throttleMs: 0,
+      reconnectDelay: 100,
+      onConnectionStatusChange: (status) => statuses.push(status),
+    });
+    return { on, socket, statuses, stop };
+  };
+
+  it.each(["close", "error"])(
+    "calls reconnect() after %s and does not resume as connected",
+    async (type) => {
+      const { on, socket, statuses, stop } = setup();
+      on[type]();
+      await tick(100);
+      expect(socket.reconnect).toHaveBeenCalledTimes(1);
+      expect(statuses.at(-1)).not.toBe("connected");
+      expect(socket.send).not.toHaveBeenCalled();
+      stop();
+    },
+  );
+});
