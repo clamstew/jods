@@ -91,7 +91,7 @@ Server-rendered HTML: `static hydrate = true` keeps it until the first change. U
 - **`build(root)` runs once.** Make the elements here.
 - **`render()` runs on every change.** Update their text and properties here.
 
-**With `jods/h`** (6.50 kB in total with your store, against 9.16 kB for `jods/html`):
+**With `jods/h`** (6.53 kB in total with your store, against 9.18 kB for `jods/html`):
 
 ```js
 import { JodsElement } from "jods/element";
@@ -184,22 +184,22 @@ More: [Bundle size](https://jods.run/bundle-size) · [API reference](https://jod
 | `jods/batch` | `batch`, `beginBatch`, `commitBatch` | +892 B | [Batch](https://jods.run/batch) |
 | `jods/i18n` | `i18n` | +474 B | [Localization](https://jods.run/i18n) |
 | `jods/element` | `JodsElement`, `define` | +1.77 kB | [Web Components](https://jods.run/guides/web-components) |
-| `jods/html` | `html` | +2.97 kB | [Web Components](https://jods.run/guides/web-components) |
-| `jods/h` | `h` | +265 B | [Web Components](https://jods.run/guides/web-components) |
+| `jods/html` | `html` | +2.99 kB | [Web Components](https://jods.run/guides/web-components) |
+| `jods/h` | `h` | +289 B | [Web Components](https://jods.run/guides/web-components) |
 | `jods/list` | `reconcileList` | +396 B | [Web Components](https://jods.run/guides/web-components#lists-and-inputs) |
 | `jods/history` | `history` | +3.54 kB | [Time-travel](https://jods.run/time-travel-debugging) |
-| `jods/persist` | `persist` | +4.05 kB | [Persistence](https://jods.run/state-persistence) |
+| `jods/persist` | `persist` | +4.06 kB | [Persistence](https://jods.run/state-persistence) |
 | `jods/persist/local` | `persist` (lean `localStorage`) | +1.02 kB | [Persistence](https://jods.run/state-persistence) |
 | `jods/persist/session` | `persist` (lean `sessionStorage`) | +627 B | [Persistence](https://jods.run/state-persistence) |
-| `jods/persist/indexeddb` | `persist` (lean IndexedDB, `Promise<() => void>`) | +1.15 kB | [Persistence](https://jods.run/state-persistence) |
+| `jods/persist/indexeddb` | `persist` (lean IndexedDB, `Promise<() => void>`) | +1.21 kB | [Persistence](https://jods.run/state-persistence) |
 | `jods/persist/adapters` | `createIndexedDBStorage` and others | +295 B | [Storage adapters](https://jods.run/storage-adapters) |
-| `jods/sync` | `sync` | +4.62 kB | [Sync](https://jods.run/sync/api-reference) |
+| `jods/sync` | `sync` | +4.63 kB | [Sync](https://jods.run/sync/api-reference) |
 | `jods/stream` | `stream` | +2.33 kB | [Streaming](https://jods.run/streaming) |
 | `jods/zod` | `j`, `jod` (peer: `zod`) | +32 B | [Zod](https://jods.run/zod-integration) |
 | `jods/react` | `useJods` | +200 B | [Frameworks](https://jods.run/guides/framework-integrations) |
 | `jods/preact` | `useJods` | +118 B | [Frameworks](https://jods.run/guides/framework-integrations) |
-| `jods/react-router` | `defineStore`, `useJods` | +3.64 kB | [React Router](https://jods.run/react-router) |
-| `jods/remix` | `defineStore`, `useJods` | +3.62 kB | [Remix](https://jods.run/remix) |
+| `jods/react-router` | `defineStore`, `useJods` | +3.62 kB | [React Router](https://jods.run/react-router) |
+| `jods/remix` | `defineStore`, `useJods` | +3.59 kB | [Remix](https://jods.run/remix) |
 
 ## 💾 Save and check data
 

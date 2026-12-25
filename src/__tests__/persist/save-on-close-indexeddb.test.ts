@@ -80,6 +80,31 @@ it("recovers a pagehide write after IndexedDB abort (#536)", async () => {
   expect(sessionStorage.getItem(spillKey("k"))).toBeNull();
 });
 
+it("the spill does not undo what another tab saved later", async () => {
+  const tab = async (values: any) => {
+    const s = store({ a: "", b: "" });
+    const stop = await persist(s, "k", { debounceMs: 5 });
+    Object.assign(s, values);
+    await new Promise((r) => setTimeout(r, 30));
+    stop();
+    return s;
+  };
+  await tab({ a: "first" });
+  // What a page leaves behind that is gone before it can remove the spill
+  const before = '{"a":"first","b":""}';
+  const spill = JSON.stringify([before, '{"a":"from tab 1","b":""}']);
+  sessionStorage.setItem(spillKey("k"), spill);
+  await tab({}); // Nobody saved since: the spill counts
+  expect((await tab({})).a).toBe("from tab 1");
+  expect(sessionStorage.getItem(spillKey("k"))).toBeNull();
+
+  sessionStorage.setItem(spillKey("k"), spill); // now something else is stored
+  await tab({ a: "from tab 2", b: "tab 2" });
+  sessionStorage.setItem(spillKey("k"), spill);
+  expect({ ...(await tab({})) }).toEqual({ a: "from tab 2", b: "tab 2" });
+  expect(sessionStorage.getItem(spillKey("k"))).toBeNull();
+});
+
 it("scopes the spill key by dbName, storeName, and key", async () => {
   const a = store({ n: 1 });
   const b = store({ n: 2 });
