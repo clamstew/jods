@@ -2,42 +2,60 @@
 
 A smaller core with the API of 4.7. `jods/batch`, `jods/history`, `jods/persist`, `jods/persist/local` and `jods/sync` run on it. main is merged up to 4.7.1.
 
-**The rule: code that is right in 4.6 stays right.** It costs about 1 kB, see below.
+**The rule: code that is right in 4.7 stays right.** It costs about 1.5 kB, see below.
 
-**Run:** `experiments/lab/README.md` for speed, size and random programs. `npx vitest run` for the tests. The table below: `NPM_JODS=<4.6.0 from npm>/dist node experiments/lab/check/final.mjs`.
+**Run:** `experiments/lab/README.md` for speed, size and random programs, `npx vitest run` for the tests. The tables below: `NPM_JODS=<4.7.1 from npm>/dist node --expose-gc experiments/lab/check/final.mjs`.
 
-## Against 4.6.0 from npm
+## Against 4.7.1 from npm
 
-Bytes are minified and gzipped. Times are the middle of many runs, in Chromium.
+Bytes are minified and gzipped. Times are the middle of many runs, in Chromium, on a busy machine: compare the columns, not the numbers.
 
-| Better | 4.6.0 | next |
+| Better | 4.7.1 | next |
 | --- | ---: | ---: |
-| Page with a table, all code | 9,516 B | 8,384 B |
-| `store()` only | 4,500 B | 3,161 B |
-| First drawing of 1,000 rows | 8.29 ms | 4.55 ms |
-| Edit one row of 1,000 | 1.02 ms | 0.61 ms, with `row()` 0.01 |
-| Memory for a row on the page | 1,746 B | 463 B |
-| 1,000 elements that read one key: first drawing | 7.5 ms | 6.3 ms |
-| A write to that key | 1.95 ms | 1.43 ms |
-| `json()` after an edit, 1,000 rows | 0.12 ms | 0.075 ms |
+| `store()` only | 4,522 B | 3,620 B |
+| Page with `store`, `element` and `html` | 9,206 B | 8,548 B |
+| `json()`, added to that page | 955 B | 624 B |
+| `jods/batch`, added | 876 B | 302 B |
+| Memory for a row on the page | 1,746 B | 493 B |
+| 1,000 elements that read one key: first drawing | 12.9 ms | 10.0 ms |
+| A write to that key | 2.65 ms | 2.48 ms |
+| `json()` after an edit, 1,000 rows | 0.175 ms | 0.075 ms |
+| One write, 100 subscribers that read the key (#487) | 40 us | 33 us |
+| One write, 100 subscribers that take the state | 41 us | 23 us |
 | One object in two places (#460): wrong of 6,000 random programs | 4,586 | 0 |
 
-| Worse | 4.6.0 | next |
+| The same | 4.7.1 | next |
 | --- | ---: | ---: |
-| A subscriber that reads 1,000 rows, after one edit | 0.17 ms | 0.26 ms |
-| First `subscribe()` to a list of 1,000, once | 0.20 ms | 0.52 ms |
-| 1,000 subscribers with a key each of one object, one write | 0.57 ms | 0.79 ms |
-| A write to a key that none of 1,000 elements reads | 0.0007 ms | 0.0036 ms |
+| First `subscribe()` to a list of 1,000 | 0.20 ms | 0.19 ms |
+| `jods/history`, added | 3,380 B | 3,391 B |
+| `jods/sync`, added | 4,484 B | 4,497 B |
+| `jods/persist`, added | 3,663 B | 3,610 B |
+
+| Worse | 4.7.1 | next |
+| --- | ---: | ---: |
+| A subscriber that reads 1,000 rows, after one edit | 0.24 ms | 0.35 ms |
+| The first write to an object under another key, once, after a subscriber took a list of 1,000 | 0.01 ms | 1.1 ms |
+| One write, 100 subscribers that read another key | 1.5 us | 9 us |
+| A write to a key that none of 1,000 elements reads | 0.8 us | 1.4 us |
+| A subscriber that reads only the length of a list, after one edit | 1.3 us | 2.4 us |
+| 1,000 subscribers with a key each of one object, one write | 0.80 ms | 0.94 ms |
+| A write that nobody reads | 0.7 us | 1.0 us |
+
+Measured on December 24 against 4.6.0, and not again since. Later changes to the core can have moved these:
+
+| | 4.6.0 | next |
+| --- | ---: | ---: |
+| First drawing of 1,000 rows | 8.29 ms | 4.55 ms |
+| Edit one row of 1,000 | 1.02 ms | 0.61 ms, with `row()` 0.01 |
 | A write with history, 1,000 rows | 0.09 ms | 0.10 ms |
-| `jods/history`, added to a page (next has #473, 4.6.0 does not) | 2,961 B | 3,111 B |
-| `jods/persist`, added | 3,516 B | 3,611 B |
-| `jods/sync`, added | 4,470 B | 4,511 B |
 
 The programs for #460 are new and harder than those in the issue, so do not compare 4,586 with the numbers there.
 
+**100 subscribers (#487):** most of the time is what they read themselves. A trial that did not note what they read was at most 28% faster (34 to 24 us), and it was not safe. A subscriber that reads nothing itself, and only takes the state, keeps its list now.
+
 ## What the rule costs
 
-Each part was taken out alone and the page weighed again (8,103 B with `store`, `element` and `html`). The parts overlap, so they do not add up exactly to the difference to the smaller core of before (7,409 B for the table page).
+Each part was taken out alone and the page weighed again. That was on December 24, when the page had 8,103 B. The parts overlap, so they do not add up exactly to the difference to the smaller core of before (7,409 B for the table page).
 
 | Rule of 4.6 | Bytes | Without it, an app would see |
 | --- | ---: | --- |
@@ -49,6 +67,13 @@ Each part was taken out alone and the page weighed again (8,103 B with `store`, 
 | Two copies of jods on one page | 13 | Computed values, `batch()` and elements of the other copy show old values |
 
 `jods/batch` itself went from 55 to 314 B, mostly for `previous`: the values from before the batch, nested ones too.
+
+Added since then, 445 B together, not measured one by one:
+
+- A reader hears of an object that it did not look at, for example because it was paused. Found by the independent check: `sync` with `throttleMs: 0` lost edits (`subscribe-pause.test.ts`, `sync-passes-on.test.ts`)
+- Computed values that read each other through `json(store)` are right. Before, a subscriber of them ended in a stack overflow (`computed-circle.test.ts`)
+- The first `subscribe()` to a long list does not look at all of it (`below-a-key.test.ts`)
+- A subscriber notes nothing below a root key that it read
 
 ## What a 4.7 app can still notice
 
@@ -102,7 +127,27 @@ The docs that say otherwise have to change with it, in all languages: faq (`text
 
 ## Tests
 
-@@TESTS@@
+All 2,568 pass, on the build of `pnpm build`. Types, lint and the checks of the package pass. `knip` names the same files as on main when `packages/mcp` is not installed, and `AGENTS.d.ts`.
+
+| More checks | Result |
+| --- | --- |
+| `pnpm fuzz --dev`: published against development build | No difference in 3,650 programs |
+| `scripts/fuzz/fuzz.mjs dist --oracle`: missed news, old values | Nothing in 6,409 programs |
+| Subscribers that pause, throw or write, 20,000 programs (*) | 0 changes missed of 62,735; 4.7: 467 |
+| The same, some of them through a computed value or another store, 20,000 programs (*) | 0 of 62,887; 4.7: 1,522 |
+| A server that passes edits on, 3,000 programs (*) | 0 lost, as in 4.7 |
+| The models of sync, persist and lists in `formal/protocols`, replayed (*) | Pass, as on main |
+| `formal/checkers/repro-history.mjs` | Only the 2 controls; 4.7 has 4 more |
+| `formal/checkers/property-tests.mjs` (*) | 19 of 22, as on main. PBT-3 passes now; PBT-12 fails, because it looks inside of the old core |
+| Next to 4.6, 24,000 random steps (*) | next is right 1,442 times where 4.6 is old. Once it is the other way around: neither ran the reader, and the value came back |
+
+(*) Run on 6108bd69b. The one change to the code after it is in `src/history/core.ts`: undo puts back a computed value that was replaced without another change.
+
+Not checked:
+
+- The model of the core (`LazyCore`): `replay-core.mjs` replays it against `@preact/signals-core`, not against this core. That needs an adapter
+- `formal/checkers/trace-validator.mjs` admits 0 of 36 traces, on main too, so it says nothing here
+- `formal/protocols/checkers/replay-versions.mjs` and the tests of `packages/mcp` were not run
 
 Tests that looked inside of the old core now look from the outside. Deleted, because what they tested is gone:
 
