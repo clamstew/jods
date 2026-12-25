@@ -20,7 +20,7 @@ const socket = new WebSocket("wss://example.com/board");
 const stopSync = sync(socket, board);
 ```
 
-`socket` is a `WebSocket`, or [any object that can send and receive text](#transports).
+`socket` is a `WebSocket`, a `BroadcastChannel`, or [any object that can send and receive text](#transports).
 
 ## Options {#options-reference}
 
@@ -176,6 +176,8 @@ const stopSync = syncWithBroadcastChannel(board, "board", {
   allowKeys: ["title"],
 });
 ```
+
+`syncWithBroadcastChannel()` opens the channel, and closes it when you stop. From 4.8 on, you can also use a channel of your own: call `sync(channel, board)` and close it yourself.
 
 ### Workers and `MessagePort` {#workers}
 
