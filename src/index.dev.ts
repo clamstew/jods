@@ -16,7 +16,7 @@ import {
   onUpdate as onUpdate0,
   store as store0,
 } from "./index";
-import { bare, G, untracked as quietly } from "./core/store/engine";
+import { api, bare, G, untracked as quietly } from "./core/store/engine";
 
 export { diff, isComputed, json } from "./index";
 export type * from "./index";
@@ -75,6 +75,15 @@ G.hint = (w) => {
   });
 };
 
+// onUpdate() ends here too. In 4.x the function got the state. One that saves `JSON.stringify(state)` would
+// save the word "undefined" now, without an error.
+const { subscribe } = api;
+api.subscribe = (s, fn, options) => {
+  if (typeof fn === "function" && fn.length)
+    hint("The function of onUpdate() and subscribe() gets no arguments since 5.0. Read from the store itself: onUpdate(counter, () => console.log(counter.count)).");
+  return subscribe(s, fn, options);
+};
+
 export const store = ((initial: any) => {
   untracked(() => checkRoot(initial));
   return store0(initial);
@@ -124,8 +133,6 @@ export const onUpdate = ((target: any, callback: any) => {
       hint("onUpdate() takes the store first: onUpdate(store, () => ...).");
     else if (bare(target) !== target && !target.subscribe) // part of a store
       hint("onUpdate() got a part of a store, so it runs once and never again. Pass the store itself: onUpdate(store, ...).");
-    if (typeof callback === "function" && callback.length)
-      hint("The function of onUpdate() gets no arguments since 5.0. Read from the store itself: onUpdate(counter, () => console.log(counter.count)).");
   });
   return onUpdate0(target, callback);
 }) as typeof onUpdate0;

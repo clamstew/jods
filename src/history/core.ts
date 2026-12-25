@@ -1,5 +1,5 @@
 import { Store, StoreState } from "../core/store";
-import { assign, bare, computed, createStore, G, isOpen, untracked } from "../core/store/engine";
+import { assign, bare, computed, createStore, G, isOpen, later, untracked } from "../core/store/engine";
 import { isComputed } from "../core/computed-value";
 import { diffSnapshots, isObj } from "../diff/walk";
 import { met, restore, snapshot } from "./snapshot";
@@ -93,6 +93,7 @@ export class History<T extends StoreState> {
   // `getState()` share nested object identity, so in-place writes rewrite both.
   private lastProcessedState: any;
   private open = false; // open: the last entry is of a write whose subscribers still run
+  private half = false; // half: someone read canUndo or the like in a batch, before its writes were recorded
   private places = new WeakMap<object, Place[]>(); // places: computed values at the time of an entry
   // moved: changes when history does something that is no write to the store
   private moved: any = createStore({ n: 0 });
@@ -102,6 +103,7 @@ export class History<T extends StoreState> {
     void this.moved.n;
     if (this.unsubscribe) this.store.getState(); // every write counts
     this.commitLive();
+    if (isOpen(this.store)) this.half = true;
     return [this.idx, this.ents.length, this.ents[this.idx], this.count];
   });
   private bump = () =>
@@ -157,8 +159,13 @@ export class History<T extends StoreState> {
         const currentState = store.getState(); // it hears of every change, also of new stores inside
         untracked(() => {
           if (this.isTimeTraveling) return;
+          if (isOpen(store)) return later(store);
           this.commitLive();
           this.open = false;
+          if (this.half) {
+            this.half = false;
+            this.bump();
+          }
           this.dropEmpty();
           if (this.throttleMs <= 0) return;
           const next = snapshot(currentState, this.lastProcessedState);

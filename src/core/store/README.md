@@ -4,8 +4,9 @@ All of it is in `engine.ts`, about 700 lines. `computed()`, `batch()`, `json()`,
 
 **The idea:** who reads writes down what it read. After a write, it looks whether any of that is different now, and runs again only then.
 
-- A **watcher** is someone who reads: a subscriber, an element, or a computed value while it runs. Its list `l` holds `[source, key, value]`, one after the other
+- A **watcher** is someone who reads: a subscriber, an element, or a computed value while it runs. Its list `l` holds `[source, key, value]`, one after the other. A source is what was read: mostly a node, or a computed value
 - A **node** is one object of a store. It is also the handler of its proxy, and knows who listens to it (`w`). There is one for each object that was read, and none for each key
+- A **root key** is a key of the store itself, such as `items` in `s.items[0].text`
 - A **write** raises the counter `G.gen`, then tells the watchers of that node, of the root key above it, and of the store. Each compares its list, and runs only if a value is different
 - A **computed value** is a source and a watcher. It listens only while someone listens to it, so it needs no cleaning up
 - A **batch** collects what was written, and tells at the end
@@ -18,17 +19,17 @@ Each one is there because an app would notice. The bytes are what a page with `s
 
 | Rule | Bytes | Without it |
 | --- | ---: | --- |
-| Who read `s.items` hears of every change inside of it | 365 | A subscriber that takes the list, and reads it later in a timer, misses changes |
+| Who read `s.items` in a subscriber of `s` hears of every change inside of it | 365 | A subscriber that takes the list, and reads it later in a timer, misses changes |
 | Subscribers run inside of the write | 176 | One that writes, and then reads what another one makes of it, gets the old value |
 | `batch(a)` holds back only the subscribers of `a` | 86 | Subscribers of `b` wait too |
 | After a batch, a subscriber also runs for a value that was written and is the same again | 22 | One run less |
 | A subscriber that changes what it reads runs twice, and then stops | 17 | It does not see its own change |
 | Two copies of jods on one page work together | 13 | Computed values and elements of the other copy are old |
 
-Two more, decided by Clay in #530:
+Two more, decided in #530:
 
 - **A subscriber that takes another store as a whole, for example with `json(other)`, hears of its own store only.** One that saves two stores, and then writes the time into the second one, would never end. Single keys of another store wake it. Elements and computed values follow all stores that they read. Tests: `other-store.test.ts`
-- **A write asks only those who read that key.** An object gets a list for it (`ks`) from 10 listeners on. With one for each object, a row took twice the memory
+- **A write asks only those who read that key.** An object gets a list for it (`ks`) from 10 listeners on, for each key that at least half of them did not read. With one for each object, a row took twice the memory. The end of a batch does not use it
 
 ## What is slower than in 4.x
 
@@ -45,7 +46,8 @@ Two more, decided by Clay in #530:
 ## Known, and left as it is
 
 - A store inside a store: a subscriber of the outer one that reads `json(inner)`, and later writes to `inner`, hears of its own write and can go on without an end
-- After a `batch()`, subscribers run in the order in which they subscribed. In 4.x the one whose key was written first came first
+- The order of subscribers after a `batch()` depends on what they read, and is not always that of 4.x. Do not build on it
+- A `get` in an object inside the store is plain JavaScript: JSON has its value, so after an undo or a load it is a plain value. One of the store itself is a computed value that keeps no result
 - `formal/tla` has the models of the 4.x core. The checks in `formal/checkers` run against this one, and say what is different
 
 ## When you change it

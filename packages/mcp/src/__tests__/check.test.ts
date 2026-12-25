@@ -18,11 +18,12 @@ describe("check_jods_usage", () => {
       "onUpdate(s, state => { log(state.a); });",
       "onUpdate(s, ({ a }) => log(a), { skipInitialCall: true });",
       "s.subscribe((state, previous) => log(previous.a));",
-      "function show(state) { log(state.a); }\nonUpdate(s, show);",
-      "const show = (state: any) => log(state.a);\ns.subscribe(show);",
     ]) {
       expect(found(made + code), code).toMatchObject([{ severity: "error" }]);
     }
+    // It may have other callers, such as an event
+    expect(found(made + "function show(state) { log(state.a); }\nonUpdate(s, show);")).toMatchObject([{ severity: "warning" }]);
+    expect(found(made + "const show = (state: any) => log(state.a);\ns.subscribe(show);")).toMatchObject([{ severity: "warning" }]);
     expect(found(made + "onUpdate(s, (state) => log(s.a));")).toMatchObject([{ severity: "warning" }]);
     expect(found(made + "onUpdate(s, (state) => log(s.state));")).toMatchObject([{ severity: "warning" }]);
     expect(found(made + "onUpdate(s, (state) => log(s.a));\ns.subscribe((state) => log(state.a));")).toMatchObject([{ severity: "error" }]);
@@ -48,6 +49,20 @@ describe("check_jods_usage", () => {
     expect(rules(made + "s.setState({ a: 2 });")).toEqual(["set-state"]);
     expect(rules('import { history } from "jods/history";\nimport { s } from "./s";\nhistory(s);\ns.setState({ a: 2 });')).toEqual(["set-state"]);
     expect(rules(made + "s.a = 2;\nObject.assign(s, { a: 3 });")).toEqual([]);
+  });
+
+  it("knows which argument of sync() and persist() is the store", () => {
+    for (const fine of [
+      'import { sync } from "jods/sync";\nimport { socket, board } from "./s";\nsync(socket, board);\nsocket.subscribe((message) => log(message));\nsocket.setState({ typing: true });',
+      'import { persist } from "jods/persist";\nimport { storage, app } from "./s";\npersist(storage, app, { key: "k" });\nstorage.subscribe((key, value) => log(key, value));',
+    ])
+      expect(rules(fine), fine).toEqual([]);
+    for (const wrong of [
+      'import { sync } from "jods/sync";\nimport { socket, app } from "./s";\nsync(socket, app);',
+      'import { persist } from "jods/persist";\nimport { app } from "./s";\npersist(localStorage, app, { key: "k" });',
+      'import { persist } from "jods/persist/local";\nimport { app } from "./s";\npersist(app, "k");',
+    ])
+      expect(rules(wrong + "\napp.subscribe((state) => log(state.a));"), wrong).toContain("subscriber-arguments");
   });
 
   it("leaves subscribe() and setState() of others alone", () => {

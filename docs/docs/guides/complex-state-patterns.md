@@ -28,7 +28,7 @@ cart.total = computed(() => cart.subtotal * (1 + cart.taxRate));
 
 Split a store when its parts have different lives. For example, keep what can be undone in its own store, because `history` and `sync` work on the whole store you give them.
 
-A store can also hold another store: `const app = store({ cart, page: 1 })`. From 4.7 on, everything that reads `app.cart.items` sees a change made with `cart.items.push(…)`. From 5.0 on, `history` and `persist` on `app` notice such a change too. But undo, save and sync `cart` itself: an undo on `app`, or loading it with `jods/persist`, puts a plain copy in place of `cart`, and the two no longer follow each other.
+A store can also hold another store: `const app = store({ cart, page: 1 })`. From 4.7 on, everything that reads `app.cart.items` sees a change made with `cart.items.push(…)`. From 5.0 on, `history` and `jods/persist/local` on `app` notice such a change too. But undo, save and sync `cart` itself: an undo on `app`, or loading it with `jods/persist`, puts a plain copy in place of `cart`, and the two no longer follow each other.
 
 ## Derive, do not copy
 

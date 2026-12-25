@@ -112,6 +112,16 @@ describe("computed() and onUpdate()", () => {
     expect(() => dev.onUpdate(s, ((state: any) => state.list) as any)).toThrow(TypeError);
     expect(jodsHints().at(-1)).toContain("gets no arguments since 5.0");
   });
+
+  it("subscribe() with a function that takes the state", () => {
+    const s = dev.store({ a: 1 }), saved: any[] = [];
+    s.subscribe(() => saved.push(1));
+    s.subscribe((...args: any[]) => saved.push(args.length));
+    expect(jodsHints()).toEqual([]);
+    s.subscribe(((state: any) => saved.push(JSON.stringify(state))) as any);
+    expect(jodsHints()).toEqual([expect.stringContaining("gets no arguments since 5.0")]);
+    expect(saved).toEqual([1, 0, undefined]); // as without the hint
+  });
 });
 
 describe("a subscriber that writes what it reads", () => {

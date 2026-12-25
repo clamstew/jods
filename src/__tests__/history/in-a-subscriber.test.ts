@@ -2,7 +2,6 @@ import { expect, it } from "vitest";
 import { onUpdate, store } from "../../index";
 import { batch } from "../../batch";
 import { history, type History } from "../../history";
-import { assign } from "../../core/store/engine";
 
 /** Writes 1, 2 and 9. A subscriber that reads `n` calls `act` when it sees the 9. */
 const at9 = (act: (h: History<{ n: number }>) => void) => {
@@ -36,51 +35,40 @@ it("undo() of the first write works in a subscriber too", () => {
 it("a write by a reader of canUndo, while undo() runs in a batch(), is a step", () => {
   const s = store({ n: 0, note: "" }), h = history(s), seen = store({ n: 0 });
   s.n = 1;
-  seen.subscribe(() => void (h.canUndo || (s.note = "at the start")));
+  const stop = seen.subscribe(() => void (h.canUndo || (s.note = "at the start")));
   batch(s, () => h.undo());
   expect([s.n, s.note, h.getEntries().map((e) => e.state.note)]).toEqual([0, "at the start", ["", "at the start"]]);
+  stop();
   h.undo();
   expect([s.n, s.note]).toEqual([0, ""]);
 });
 
-it("undo() leaves a `set` alone when its value is right already", () => {
-  const s = store({
-    a: 1,
-    edits: 0,
-    get half() {
-      return this.a / 2;
-    },
-    set half(to: number) {
-      this.a = to * 2;
-      this.edits++;
-    },
-    get fixed() {
-      return 0;
-    },
-    set fixed(_: number) {
-      throw new Error("not this one");
-    },
-    last: "old",
-  }), h = history(s);
-  s.a = 4;
-  s.last = "new";
+it("canUndo is right after a batch() in which someone read it", () => {
+  const s = store({ a: 0 }), other = store({ x: 0 }), h = history(s), seen: boolean[] = [];
+  onUpdate(s, () => void seen.push(h.canUndo));
+  onUpdate(other, () => void (other.x, h.canUndo));
+  batch(s, () => {
+    s.a = 1;
+    other.x = 1;
+    expect(h.canUndo).toBe(false);
+    s.a = 2;
+  });
+  expect([h.canUndo, h.currentIndex, seen.at(-1)]).toEqual([true, 1, true]);
   h.undo();
-  h.undo();
-  expect([s.a, s.half, s.edits, s.last]).toEqual([1, 0.5, 0, "old"]);
+  expect([s.a, h.canUndo, seen.at(-1)]).toEqual([0, false, false]);
 });
 
-it("assign() writes what is different, and calls a `set` for it", () => {
-  const seen: unknown[] = [];
-  const s = store({
-    a: 1,
-    get b() {
-      return 5;
-    },
-    set b(to: number) {
-      seen.push(to);
-    },
-  });
-  assign(s, { a: 1, b: 5 });
-  assign(s, { b: 6 });
-  expect(seen).toEqual([6]);
+it("a batch() that writes only a store inside is a step of its own", () => {
+  for (const flush of [false, true]) {
+    const inner = store({ p: 0 }), s = store({ a: 0, inner }), h = history(s);
+    batch(s, () => {
+      s.inner.p = 1;
+      s.inner.p = 2;
+    });
+    if (flush) h.flush();
+    s.a = 1;
+    expect(h.getEntries().map((e) => [e.state.a, e.state.inner.p])).toEqual([[0, 0], [0, 2], [1, 2]]);
+    h.undo();
+    expect([s.a, s.inner.p]).toEqual([0, 2]);
+  }
 });

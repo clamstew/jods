@@ -52,6 +52,9 @@ export default defineConfig(({ command }) => ({
         list: resolve(__dirname, "src/list/index.ts"),
         batch: resolve(__dirname, "src/batch/index.ts"),
         i18n: resolve(__dirname, "src/i18n/index.ts"),
+        // The core is one file with a fixed name and all its exports, so that element.dev and index.dev can share it.
+        // It is not in "exports" of package.json.
+        engine: resolve(__dirname, "src/core/store/engine.ts"),
       },
       formats: ["es", "cjs"],
     },
@@ -60,14 +63,7 @@ export default defineConfig(({ command }) => ({
         format,
         exports: "named" as const,
         entryFileNames: `[name].${format === "es" ? "js" : "cjs"}`,
-        // The core is one file with a fixed name, so that element.dev and index.dev can share it.
-        manualChunks(id: string) {
-          if (/\/core\/(store\/engine|computed-value)\.ts$/.test(id.replace(/\\/g, "/"))) return "engine";
-        },
-        chunkFileNames: (chunk: { name: string }) =>
-          `[name]${chunk.name === "engine" ? "" : "-[hash]"}.${format === "es" ? "js" : "cjs"}`,
-        // They import its functions by name.
-        minifyInternalExports: false,
+        chunkFileNames: `[name]-[hash].${format === "es" ? "js" : "cjs"}`,
       })),
       // Peers/optionals: leave for the host app (Remix/Zod already declared
       // as optional peerDependencies in package.json).

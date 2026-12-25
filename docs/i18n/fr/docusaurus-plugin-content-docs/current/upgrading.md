@@ -23,15 +23,23 @@ Cherchez ce que vous utilisez :
 | La même fonction donnée deux fois à `onUpdate()` ou `subscribe()` | Elle s'exécute maintenant deux fois, et chaque appel retourne sa propre fonction pour l'arrêter. Avant, le second appel n'ajoutait rien. |
 | `key=${…}` sur un élément à l'intérieur d'un autre HTML | Avec une nouvelle clé, jods recrée maintenant cet élément, donc le texte saisi dedans disparaît. Avant, ce n'était qu'un attribut. S'il vous faut l'attribut, appelez-le `data-key`. |
 | `json(store)` ou `store.getState()` dans `render()` | L'élément suit maintenant le store et se rend après chaque changement. [Que faire à la place](./guides/performance-best-practices) |
-| Un store dans un autre store | Ce qui écoute le store extérieur, comme `history` et `persist`, remarque maintenant aussi les changements que vous faites par le store intérieur. |
+| Un store dans un autre store | Ce qui écoute le store extérieur, comme `history` et `jods/persist/local`, remarque maintenant aussi les changements que vous faites par le store intérieur. |
 
-TypeScript signale les trois premiers comme des erreurs. En JavaScript, cherchez `setState(`, `onUpdate(`, `subscribe(`, `.back(` et `canBack`. Une fonction qui lit `state.count` lève une erreur à sa première exécution.
+TypeScript signale les trois premiers comme des erreurs, mais pas une fonction dont le paramètre est optionnel. En JavaScript, cherchez `setState(`, `onUpdate(`, `subscribe(`, `.back(`, `.forward(`, `canBack` et `canForward`.
+
+:::warning Une fonction qui ne fait que transmettre l'état ne lève pas d'erreur
+
+`cart.subscribe(state => localStorage.setItem("cart", JSON.stringify(state)))` enregistre maintenant le mot `undefined` à la place des données, sans erreur. Écrivez `JSON.stringify(json(cart))`, ou utilisez [`persist`](./state-persistence). En développement, la console nomme l'erreur. Une fonction qui lit `state.count` lève une erreur quand elle s'exécute.
+
+:::
 
 ### Comparer avec l'état d'avant {#compare}
 
 Gardez le dernier `json()` :
 
 ```js
+import { diff, json, onUpdate } from "jods";
+
 let before = json(cart);
 onUpdate(cart, () => {
   const now = json(cart);
@@ -43,8 +51,9 @@ onUpdate(cart, () => {
 **Mieux dans la 5.0, sans rien changer :**
 
 - Un objet à deux endroits, comme après `list.selected = list.rows[0]` : un changement de l'un se voit dans l'autre, aussi dans `json()`, `persist` et `sync`. Après un rechargement ou une annulation, ce sont toujours deux objets, alors [gardez l'id](./faq#selected-item).
-- `value=${…}` marche sur un `<textarea>` et un `<select>`.
+- `value=${…}` marche sur un `<textarea>` et un `<select>`. Pour un `<select>` dans un formulaire avec `reset()`, utilisez [`?selected=`](./faq#forms) sur les options.
 - Un `onUpdate()` qui ne lit qu'un `computed()` ne s'exécute que lorsque sa valeur change.
+- Un getter dans un store, `get total() { … }`, reste à jour. Avant, il gardait sa première valeur. `json(cart)` a sa valeur, et `JSON.stringify(cart)` l'omet, comme avec `computed()`. Dans un objet plus à l'intérieur, comme une ligne, il devient une simple valeur après un rechargement ou une annulation, alors utilisez-y une fonction.
 
 ## Au sein de la version 4 {#within-4}
 

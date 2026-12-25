@@ -2,6 +2,7 @@
 // object compares, and runs again if a value is different now.
 import { checkStoreStateSerializable } from "./serializable";
 import { COMPUTED_SYMBOL, type ComputedValue } from "../computed-value";
+export * from "../computed-value"; // so that dist/engine.js has all of the core
 import type { ComputeFunction } from "../../types";
 
 /** [source, key, value], one after the other in one flat list. */
@@ -322,6 +323,11 @@ const tell = (from: Source, now: Watcher[], subs: Set<Watcher>, late?: Set<Watch
 /** Is a batch open, of the store `x` or of any one? */
 export const isOpen = (x?: any): boolean => (x ? batches.includes(x[NODE].s) && !x[NODE].s.f : batches.length > 0);
 export const open = (x: any) => void batches.push(x[NODE].s);
+/** In a batch of the store `x`: who listens to all of it hears of its end, also when only a store inside is written. */
+export const later = (x: any): void => {
+  const { s } = x[NODE];
+  if (!dirty.has(s)) dirty.set(s, new Map([[s, new Set([undefined])]]));
+};
 /** Tells the readers of `s` what a batch wrote. */
 export const deliver = (s: StoreSource): void => {
   const from = dirty.get(s);
@@ -562,7 +568,7 @@ const path = (s: StoreSource, o: any, k: any): any => ({ toString() {
  * two stores, and writes the time into the other one, would never end. Single keys of another store wake it.
  */
 export const followed = (w: Watcher, s: StoreSource): StoreSource => (!w.a && w.deep?.[0]) || s;
-const api = {
+export const api = {
   getState: (s: StoreSource) => (G.cur && whole(G.cur, followed(G.cur, s)), { ...s.x.o }),
   toJSON: (s: StoreSource): any => api.getState(s),
   subscribe(s: StoreSource, fn: () => void, options?: { skipInitialCall?: boolean }) {
@@ -593,17 +599,14 @@ const api = {
     return () => stop(w);
   },
 };
-/**
- * Writes in one step what is different in `part`. A computed value without a setter stays. So does what a `get` says
- * already: its `set` may do more than to write the value.
- */
+/** Writes in one step what is different in `part`. A computed value stays, unless `part` has another one for it. */
 export const assign = (store: any, part: any): void => {
   const o = bare(store);
   open(store);
   try {
     for (const k of Object.keys(part)) {
       const v = part[k], old = o[k];
-      if (old?.[COMPUTED_SYMBOL] ? old.set || v?.[COMPUTED_SYMBOL] : !(k in o && Object.is(old, v))) store[k] = v;
+      if (old?.[COMPUTED_SYMBOL] ? v?.[COMPUTED_SYMBOL] : !(k in o && Object.is(old, v))) store[k] = v;
     }
   } finally {
     close();
@@ -621,7 +624,13 @@ export function createStore(initial: any): any {
     return n.x;
   } } as unknown as StoreSource;
   s.s = s;
-  s.x = new Node(Object.defineProperties({}, Object.getOwnPropertyDescriptors(initial)), s);
+  const all: any = Object.getOwnPropertyDescriptors(initial);
+  // A `get` is a computed value that keeps no result. So JSON, undo and what loads data leave it alone.
+  for (const k in all) {
+    const { get, set, enumerable } = all[k];
+    if (get) all[k] = { value: Object.assign(get, { [COMPUTED_SYMBOL]: true, set }), enumerable, configurable: true, writable: true };
+  }
+  s.x = new Node(Object.defineProperties({}, all), s);
   return s.x.x;
 }
 

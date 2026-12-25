@@ -4,7 +4,7 @@
     "path": "dist/index.js",
     "import": "{ store }",
     "gzip": true,
-    "limit": "3.3 kB"
+    "limit": "3.35 kB"
   },
   {
     "name": "full main entry",
@@ -21,14 +21,14 @@
       "dist/html.js": "{ html }"
     },
     "gzip": true,
-    "limit": "8.3 kB"
+    "limit": "8.35 kB"
   },
   {
     "name": "history entry",
     "path": "dist/history.js",
     "import": "*",
     "gzip": true,
-    "limit": "7.1 kB"
+    "limit": "7.15 kB"
   },
   {
     "name": "persist entry",

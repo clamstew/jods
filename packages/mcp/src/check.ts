@@ -187,7 +187,7 @@ function mayBeStore({ declared, isJods }: Snippet, id: string): boolean {
   );
 }
 
-/** Functions of jods that take a store first. */
+/** Functions of jods that take a store. */
 const TAKES_STORE = ["onUpdate", "json", "persist", "history", "sync", "batch"];
 
 /**
@@ -204,8 +204,10 @@ function storesOf({ nodes, declared, isJods }: Snippet): Set<string> {
   }
   for (const node of nodes) {
     if (!ts.isCallExpression(node) || !ts.isIdentifier(node.expression)) continue;
-    const [first] = node.arguments;
+    const [one, two] = node.arguments;
     const called = node.expression.text;
+    // sync(socket, store), and persist(storage, store) of jods/persist. In persist(store, "key") it comes first.
+    const first = isJods(called, "sync") || (isJods(called, "persist") && two && !ts.isStringLiteralLike(two)) ? two : one;
     if (!first || !ts.isIdentifier(first) || declared.has(first.text)) continue;
     if (TAKES_STORE.some((name) => isJods(called, name))) stores.add(first.text);
   }
@@ -348,7 +350,8 @@ export function checkJodsUsage(
     );
     if (!params.length) continue;
     const names = params.flatMap(({ name }) => [...nodesIn(name)].filter(ts.isIdentifier).map(({ text }) => text));
-    const isUsed = !!fn.body && [...nodesIn(fn.body)].some(
+    // Written somewhere else, it may have other callers that give it something.
+    const isUsed = given === fn && !!fn.body && [...nodesIn(fn.body)].some(
       (node) =>
         ts.isIdentifier(node) && names.includes(node.text) && !(ts.isPropertyAccessExpression(node.parent) && node.parent.name === node)
     );
