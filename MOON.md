@@ -144,7 +144,7 @@ The docs that say otherwise have to change with it, in all languages: faq (`text
 
 ## Tests
 
-All 2,642 pass, and the 310 of `packages/mcp`, on the build of `pnpm build`. Types, lint and the checks of the package pass. `knip` names the same files as on main when `packages/mcp` is not installed, and `AGENTS.d.ts`.
+All 2,645 pass, and the 317 of `packages/mcp`, on the build of `pnpm build`. Types, lint and the checks of the package pass. `knip` names the same files as on main when `packages/mcp` is not installed, and `AGENTS.d.ts`.
 
 | More checks | Result |
 | --- | --- |
