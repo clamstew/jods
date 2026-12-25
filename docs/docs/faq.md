@@ -459,7 +459,7 @@ In the console, once, with `jods/persist/local` and the full `jods/persist` (fro
 
 ### Two tabs write at the same time: who wins? {#two-tabs}
 
-With `jods/persist/local`, both changes stay if they are in different top-level keys. In the same key, the last save wins for the whole key: if both add to `items` within about 100 ms, one of the two is lost. If one tab has saved before the other changes something, both stay. The full `jods/persist` does not merge: there the last save wins for everything. [More](./state-persistence#which-one)
+With `jods/persist/local`, both changes stay if they are in different places, also in one list (from 4.9 on): someone types in one item, and the other tab adds one. If both change the same item within about 100 ms, both add one, or one adds, removes or moves an item in front of the one that the other changes, the last save wins for the whole top-level key, and one of the two is lost. If one tab has saved before the other changes something, both stay. The full `jods/persist` does not merge: there the last save wins for everything. [More](./state-persistence#which-one)
 
 ### How do I save only some fields, or keep secrets out? {#save-some}
 

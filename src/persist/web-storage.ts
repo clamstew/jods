@@ -26,8 +26,8 @@ export function bad(k: string): boolean {
   return k == "__proto__" || k == "constructor" || k == "prototype";
 }
 
-// shape: 1 for an object, 2 for a list, falsy for null and primitives
-export const shape = (d: any) => d && typeof d == "object" && (Array.isArray(d) ? 2 : 1);
+// shape: 2 for a list, true (== 1) for an object, falsy for null and primitives
+export const shape = (d: any): any => (Array.isArray(d) ? 2 : d && typeof d == "object");
 
 // t: live target, d: stored data, exact: drop t's keys that d does not have,
 // but not functions, which are never saved: methods and computed().

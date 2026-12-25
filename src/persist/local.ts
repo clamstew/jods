@@ -4,10 +4,11 @@
  * Lean `localStorage` persistence (`jods/persist/local`).
  * Store-first API; SSR and blocked storage return a no-op unsubscribe.
  *
- * Open tabs share a key. A save keeps every top-level key that another tab
- * changed and this tab did not, and puts those into the store. When both changed
- * a key, the last save wins. localStorage has no lock, so of two saves at the same
- * moment one can still be lost. sessionStorage belongs to one tab, so none of this
+ * Open tabs share a key. A save keeps what another tab changed and this tab did not,
+ * and puts it into the store: top-level keys, keys of nested objects, places in a list.
+ * When both changed the same place, the last save wins for that top-level key.
+ * localStorage has no lock, so of two saves at the same moment one can still be
+ * lost. sessionStorage belongs to one tab, so none of this
  * is in web-storage.ts: `jods/persist/session` would pay for it. The load, backup
  * and pagehide rules are the same there, so a fix here may be needed there too.
  */
@@ -44,6 +45,22 @@ const parse = (raw?: string | null, value?: unknown): any => {
   }
 };
 
+// ids: how many different ids are in the data? Read from the JSON text, so in all lists.
+const ids = (...data: any[]): number => new Set(text(data).match(/"id":[^,}]+/g)).size;
+
+// both: `was` with the changes of both tabs. Throws when both changed the same place.
+// An item of a list (inside > 1) counts as one place: the other tab may have moved the
+// items, and then two different ones would be mixed. Changes `mine`.
+const both = (was: any, mine: any, theirs: any, inside?: any): any => {
+  const type = shape(mine);
+  if (text(was) == text(mine)) return theirs;
+  if (text(was) == text(theirs)) return mine;
+  if (inside > 1 || !type || type != shape(theirs)) throw 0;
+  for (const k in { ...was, ...theirs }) mine[k] = both(was[k], mine[k], theirs[k], type);
+  // Without the places that one of the tabs took out: `undefined` has no text
+  return type > 1 ? mine.filter(text) : mine;
+};
+
 /**
  * Loads what is stored, then saves each change and follows other tabs.
  * Damaged JSON is not loaded. When the storage is full, nothing throws.
@@ -73,25 +90,22 @@ export function persist(
   const { version: ver, debounceMs: ms = 100 } = o; // ver: schema version, ms: save delay
   const drop = (k: string): boolean | undefined =>
     bad(k) ||
-    o.include?.includes(k) === false ||
+    o.include?.includes(k) == false ||
     o.exclude?.includes(k) ||
-    (ver != undefined && k == "version"); // drop: skip top-level key
-
-  // read: a copy of the store's values that are saved, or undefined when JSON cannot write one
-  const read = () => {
-    const data = parse("", store);
-    for (const k in data) if (drop(k)) delete data[k];
-    return data;
-  };
+    (k == "version" && ver != undefined); // drop: skip top-level key
 
   const sc = store[Symbol.for("jods.sc")] || {}; // sc: subscriptionContext, STORE_CTX
   let s: Storage | undefined; // s: localStorage
-  let base: any = read() || {}; // base: the store's values that are saved, or came from storage
-  let seen: any; // seen: what was stored when this tab last looked
-  let found: string | null | undefined; // found: what was stored at the start
-  let lost: string | null | undefined; // lost: stored value that could not be loaded
+  // seen: what was stored when this tab last looked, so what this tab had before a
+  // change that is not saved. Before that, the start values.
+  let seen: any = { ...parse("", store) };
+  // last: has each key that was ever stored, also deleted ones. A key that was never
+  // stored is not deleted when a tab with an older app saves without it.
+  let last: any;
+  let used: string | null | undefined; // used: stored text that may be replaced
   let say = o.onError || console.error; // say: tells the app about an error, or the console once
-  let busy: 0 | 1 | undefined; // busy: stored values are going into the store
+  let busy: any; // busy: stored values are going into the store
+  let timer: any; // timer: debounce handle, set as long as a change is not saved
 
   // Takes what other tabs changed, then saves what this tab changed. The first call
   // loads. With an event it only takes, and a waiting change keeps its own timer:
@@ -99,78 +113,64 @@ export function persist(
   const save = (event?: any): void => {
     if ((event?.key ?? key) != key) return;
     try {
-      s = localStorage;
-      const first: any = !seen;
-      let now = read(); // now: the store's values
-      let out: any = s.getItem(key); // out: what is stored, later what is written
-      let dirty: boolean | undefined; // dirty: this tab has something to save
-      const kept: any = { __proto__: null }; // kept: `base` of the keys this tab changed
-      // When `now` is missing this throws, or `base` is empty too
-      for (const k in { ...base, ...now })
-        if (text(now[k]) != text(base[k])) {
-          dirty = !event;
-          kept[k] = base[k];
-        }
-
-      const raw = out;
-      if (first) {
-        found = lost = raw;
-        seen = {};
-      }
-      out = parse(out);
-      // Saved by another version of the app: load it with migrate, or start fresh.
-      // Only at the start. Later, a tab with another version saved it, maybe a newer one.
-      if (shape(out) == 1 && ver != undefined && out.version !== ver)
-        out = first && (o.migrate ? o.migrate(out) : (lost = null));
+      const first: any = !s;
+      const raw = (s = localStorage).getItem(key);
+      let now = parse("", store); // now: the store's values
+      let out = parse(raw); // out: what is stored
+      if (shape(out) == 1 && ver != undefined && ver !== out.version)
+        out = first && (o.migrate ? o.migrate(out) : (used = raw) && 0);
       let ok: any; // ok: can the app use the stored value?
       try {
         ok = shape(out) == 1 && (o.validate ? o.validate(out) : 1);
-        ok = ok?.valid ?? ok;
       } catch {
         /* no */
       }
-      if (ok) lost = null;
-      // That version, cleared, cut off or not valid. It stays until this tab changes
-      // something, and then this tab's values replace it. New since the start: back it up.
-      else {
-        if (raw != found) lost = raw;
-        out = seen = {};
-      }
+      if (ok?.valid ?? ok) {
+        used = raw;
+        last = { ...last, ...out };
+      } else out = seen;
 
-      busy = 1;
-      // wait: other readers, such as subscribers of another store. They run once,
-      // when every value is complete: a half merged list has holes for them too.
       const wait: any = new Set();
-      const queues = { p: wait, c: wait };
-      for (const k in { ...now, ...out }) {
-        // bq: batchQueues, set already while a batch of this store is open. For each
-        // key, because a subscriber that ran for the last one can end or start a batch.
-        sc.bq ||= queues;
+      busy = wait.p = wait.c = wait;
+      for (const k in last) {
+        sc.bq ||= wait;
+        const quiet = sc[QUIET]; // quiet: on while a batch is open
         try {
-          if (!(k in kept || drop(k)) && text(out[k]) != text(seen[k])) {
-            seen[k] = parse("", out[k]); // a copy, because the store may change `out[k]`
-            const live = store[k];
-            const type = shape(out[k]);
-            if (type && type == shape(live) && now[k]) {
-              // Subscribers run once, when the value is complete. One that rewrites
-              // a half merged list would leave holes in it.
-              const quiet = sc[QUIET]; // on while a batch is open
+          if (!drop(k) && text(out[k]) != text(seen[k])) {
+            // Merge what this tab changed and did not save: a waiting change, or in an open batch
+            // one that is not told yet. The last argument of `both` is more than 1 when both tabs
+            // made an item with the same new id, as `nextId++` does. Then nothing is merged, or
+            // two items would have that id. It reads `store`: `both` changes `now`, even if it throws.
+            const next =
+              (!event || timer || quiet) && text(now[k]) != text(seen[k])
+                ? parse(
+                    "",
+                    both(
+                      seen[k],
+                      now[k],
+                      out[k],
+                      1 + ids(seen, out) + ids(seen, store) - ids(seen, out, store) - ids(seen)
+                    )
+                  )
+                : out[k];
+            // As for the store below. So the keys of an item get the same order in both,
+            // which `text` compares too. A copy, because the store may change `out[k]`.
+            merge(seen, { ...seen, [k]: parse("", out[k]) }, true);
+            if (shape(next) && shape(next) == shape(store[k])) {
               sc[QUIET] = 1;
-              try {
-                merge(live, out[k], type > first); // the first time only lists are exact
-                live[QUIET] = 1; // a key nobody sees: dropping it tells the subscribers
-              } finally {
-                sc[QUIET] = quiet; // also when the value is frozen
-              }
-              delete live[QUIET];
-            } else if (k in out) store[k] = out[k];
-            else delete store[k];
+              merge(store[k], next, shape(next) > first); // the first time only lists are exact
+              store[k][QUIET] = 1; // a key nobody sees: dropping it tells the subscribers
+              sc[QUIET] = quiet;
+              delete store[k][QUIET];
+            } else if (next === undefined) delete store[k];
+            else store[k] = next;
           }
         } catch {
-          /* a subscriber threw */
+          // A subscriber threw, the value is frozen, or both tabs changed the same place
+          sc[QUIET] = quiet;
         }
       }
-      if (sc.bq == queues) sc.bq = 0;
+      if (sc.bq == wait) sc.bq = 0;
       for (const run of wait) {
         try {
           (run.__fw || run)(); // __fw: foreign wrapper
@@ -180,48 +180,42 @@ export function persist(
       }
       busy = 0;
 
-      now = read();
-      // Before the write below, which can fail: a change that is not saved stays one
-      base = { ...now, ...kept };
-      if (dirty) {
-        if (lost) {
-          // A backup is never overwritten
-          if (!s.getItem(key + ".backup")) s.setItem(key + ".backup", lost);
-          lost = null;
-        }
-        s.setItem(key, (out = text({ ...now, ...(ver != undefined && { version: ver }) })));
-        seen = parse(out);
-        base = now;
+      if (!event) {
+        now = parse("", store);
+        for (const k in now) if (drop(k)) delete now[k];
+        now.version = ver ?? now.version; // throws when JSON cannot write the store
+        // A backup is never overwritten
+        if (raw && raw != used && !s.getItem(key + ".backup")) s.setItem(key + ".backup", raw);
+        s.setItem(key, text(now));
+        last = seen = now;
       }
     } catch (err) {
-      // Blocked storage at the start says nothing: `seen` is not set yet
-      if (seen) {
+      // Blocked storage at the start says nothing: `s` is not set yet
+      if (s) {
         say?.(err);
         say = o.onError!;
+        if (!event) timer ||= o; // after onError, which can call stop()
       }
     }
   };
 
-  let timer: ReturnType<typeof setTimeout> | 0 | undefined; // timer: pending debounce handle
   // flush: save a waiting write now
   const flush = (): void => {
     clearTimeout(timer);
     if (timer) save((timer = 0));
   };
   // unsub: store unsubscribe
-  const unsub = store.subscribe(
-    () => {
-      // What subscribers write now follows from the other tab's values. Saving it
-      // could start an endless exchange, as with `updatedAt = Date.now()`.
-      if (busy) return;
-      if (!ms) return save();
+  const unsub = store.subscribe(() => {
+    // What subscribers write now follows from the other tab's values. Saving it
+    // could start an endless exchange, as with `updatedAt = Date.now()`.
+    if (!busy && s) {
       clearTimeout(timer);
       timer = setTimeout(flush, ms);
-    },
-    { skipInitialCall: true }
-  );
+      if (!ms) flush();
+    }
+  });
 
-  save();
+  save({});
   // These hold the store in memory until the app stops saving. "storage" needs that.
   // listen: other tabs get "storage". A page that comes back through the Back button
   // missed those events, so it looks again on "pageshow". Save early when the page
