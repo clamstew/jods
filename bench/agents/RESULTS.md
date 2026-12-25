@@ -184,8 +184,10 @@ This is what the page was made from.
 - **`remove` as a method:** 2 of 18 instead of 5 of 18. Both had read on the page that it does not work
 - **But only one round less.** Many opened the page together with the type files, or after them, so what they read is nearly as long as before (23,500 characters instead of 24,500). Each round sends everything before it again, so the number of rounds decides
 - **Not the same everywhere.** "packing" needed 23% fewer tokens, "orders" 15% fewer, "timers" 8% more. Six runs are too few to say something about one task
-- **What the page did not answer:** how one undo step can last longer than a pause in typing. It says that a pause of a second ends the step, but not that `beginBatch()` and `commitBatch()` keep it open. Five of the six builders of "packing" read on about that in the types or the code of `history()`, one of them for seven rounds. The page was not changed after the round, so this is still open
+- **What the page did not answer:** how one undo step can last longer than a pause in typing. It says that a pause of a second ends the step, but not that `beginBatch()` and `commitBatch()` keep it open. Five of the six builders of "packing" read on about that in the types or the code of `history()`, one of them for seven rounds. This is still open. The app draws nothing while such a batch is open, so it is no simple answer
 - **`npm` in the wrong folder:** 5 and 6 of 18 went into `node_modules/jods` with `cd`, stayed there, and `npm run check` failed. That costs one or two rounds and has nothing to do with the page
+
+**After the round** a review found two sentences on the page that were not right, and they are changed: a method `remove()` without parameters is no type error, and a selected row should be kept by its id. So the page in the package is not word for word the one that was measured.
 
 ### Tests
 

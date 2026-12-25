@@ -16,7 +16,8 @@
  * const stop = notes.subscribe(() => console.log(notes.list.length)); // also runs once now
  * ```
  *
- * - The next line already sees a change. What you read from a store can go back into it.
+ * - The next line already sees a change. A row that you read from a store can go back into its list.
+ *   For a selected row, keep its id: one object in two places gets out of step.
  * - `store<T extends object>(initial: T)`. Types come from the first value.
  *
  * COMPONENT
@@ -40,7 +41,8 @@
  * - render() runs again when a store value it read changes: once, right after your handler, not
  *   inside it. Look for new elements in onrender(). `this.update()` renders without a change.
  * - The class is an HTMLElement. Do not call a method `remove`, `focus`, `click`, `title`, `hidden` or
- *   `id`, that is a type error: `removeNote()`, not `remove()`. jods uses `update`, `root`, `signal`.
+ *   `id`: `removeNote()`, not `remove()`. Without parameters `remove()` is no type error, but jods calls
+ *   it when it takes the element out of the page. jods uses `update`, `root`, `signal` itself.
  * - No shadow root, so the CSS of the page applies.
  *
  * HTML

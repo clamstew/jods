@@ -1,8 +1,8 @@
 // What AGENTS.d.ts, the page for coding agents in the package, says must be true.
 import { readFileSync } from "node:fs";
 import ts from "typescript";
-import { beforeEach, describe, expect, it } from "vitest";
-import { store } from "..";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { computed, store } from "..";
 import { batch } from "../batch";
 import { JodsElement } from "../element";
 import { history } from "../history";
@@ -11,6 +11,11 @@ import { persist } from "../persist/local";
 
 const page = readFileSync("AGENTS.d.ts", "utf8");
 const pkg = JSON.parse(readFileSync("package.json", "utf8"));
+const code = [...page.matchAll(/```ts\n(.*?)```/gs)].flatMap(([, block]) =>
+  block.split("\n").map(line => line.slice(3))
+);
+const imports = code.filter(line => line.startsWith("import "));
+const rest = code.filter(line => !line.startsWith("import "));
 const wait = (ms = 0) => new Promise(done => setTimeout(done, ms));
 
 describe("AGENTS.d.ts", () => {
@@ -25,11 +30,6 @@ describe("AGENTS.d.ts", () => {
   });
 
   it("has examples that type-check", () => {
-    const code = [...page.matchAll(/```ts\n(.*?)```/gs)].flatMap(([, block]) =>
-      block.split("\n").map(line => line.slice(3))
-    );
-    const imports = code.filter(line => line.startsWith("import "));
-    const rest = code.filter(line => !line.startsWith("import "));
     const file = "src/__agents-page__.ts";
     const text = `${imports.join("\n").replace(/"jods(\/?)/g, (_, slash) => (slash ? '"./' : '"./index'))}
 type Note = { id: number; text: string; pinned: boolean };
@@ -56,10 +56,72 @@ ${rest.join("\n")}`;
     expect(errors.map(error => ts.flattenDiagnosticMessageText(error.messageText, "\n")), text).toEqual([]);
   }, 60_000);
 
+  it("has examples that run", async () => {
+    let stopSaving = () => {};
+    const save = (...args: Parameters<typeof persist>) => (stopSaving = persist(...args));
+    const names = { batch, computed, history, html, JodsElement, persist: save, store };
+    const { outputText } = ts.transpileModule(rest.join("\n"), {
+      compilerOptions: { target: ts.ScriptTarget.ESNext, module: ts.ModuleKind.ESNext },
+    });
+    const first = { id: 2, text: "First", pinned: true };
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const { notes, notesHistory, stop } = new Function(
+      ...Object.keys(names),
+      "first",
+      `${outputText}; return { notes, notesHistory, stop };`
+    )(...Object.values(names), first);
+    const lengths = log.mock.calls.flat().filter(value => typeof value === "number");
+    log.mockRestore();
+    stop();
+    expect(lengths).toEqual([1, 1]); // at once, and after the batch
+    expect([notes.list.length, notes.list[0].text, notes.pinned]).toEqual([1, "First", 1]);
+
+    const card = document.createElement("note-card") as any;
+    card.note = notes.list[0];
+    document.body.append(card);
+    const input = card.querySelector("input")!;
+    expect(input.value).toBe("First");
+    input.value = "Typed";
+    input.dispatchEvent(new Event("input"));
+    expect(notes.list[0].text).toBe("Typed");
+    card.remove();
+    stopSaving();
+    expect(localStorage.getItem("notes")).toContain('"Typed"');
+
+    notesHistory.undo();
+    notesHistory.undo();
+    expect([notes.list[0].text, notes.pinned, notesHistory.canUndo]).toEqual(["Hi", 0, false]);
+    notesHistory.destroy();
+  });
+
   it("names methods that an element has already", () => {
     for (const name of ["remove", "focus", "click", "title", "hidden", "id"])
       expect(name in HTMLElement.prototype, name).toBe(true);
     for (const name of ["update", "root", "signal"]) expect(name in JodsElement.prototype, name).toBe(true);
+  });
+
+  it("runs a method called remove() when it takes the element out of the page", async () => {
+    let calls = 0;
+    class PageRow extends JodsElement {
+      remove() {
+        calls++;
+        super.remove();
+      }
+    }
+    PageRow.define("page-row");
+    const ui = store({ open: true });
+    class PageRows extends JodsElement {
+      render() {
+        return html`${ui.open && html`<page-row></page-row>`}`;
+      }
+    }
+    PageRows.define("page-rows");
+    const el = document.createElement("page-rows");
+    document.body.append(el);
+    ui.open = false;
+    await wait();
+    expect(calls).toBe(1);
+    el.remove();
   });
 
   it("store: a change is there on the next line, and subscribe() runs at once", () => {
