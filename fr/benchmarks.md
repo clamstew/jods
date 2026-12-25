@@ -71,15 +71,15 @@ Seulement l'état, sans page, dans Node. Nombre de fois par seconde. **Plus, c'e
 
 Depuis la 3.4, jods retire une ligne en moins d'un tiers du temps et change les valeurs profondes plus de deux fois plus vite. Échanger des lignes était lent en 4.0, et la 4.3.1 l'a corrigé. Un changement simple est un peu plus d'un tiers plus rapide. Changer une valeur puis copier le store, ou lire une valeur calculée, est plus lent qu'avant.
 
-**Changer une valeur et copier le store est plus lent en 4.7 qu'en 4.4,** et ce n'est pas un hasard. [Nous en cherchons la cause](https://github.com/clamstew/jods/issues/478). Dessiner 1 000 lignes a pris 42 ms avec la 4.7 et 36 ms avec la 4.4, mais les tours d'une même version diffèrent de plus que cela. Il en va de même pour les autres différences entre ces deux versions.
+**Changer une valeur et copier le store était plus lent en 4.7.0 qu'en 4.4,** et ce n'était pas un hasard. [La 4.7.1 l'a corrigé](https://github.com/clamstew/jods/issues/478). Dessiner 1 000 lignes a pris 42 ms avec la 4.7 et 36 ms avec la 4.4, mais les tours d'une même version diffèrent de plus que cela. Il en va de même pour les autres différences entre ces deux versions.
 
 ## Taille {#size}
 
-Ce que vous importez pour créer un store de la façon habituelle (2026-12-24), minifié et compressé avec [size-limit](https://github.com/ai/size-limit). Pour Redux Toolkit, c'est `configureStore` avec `createSlice`. `node scripts/sizes/write.mjs` mesure à nouveau et met ce tableau à jour.
+Ce que vous importez pour créer un store de la façon habituelle (2026-12-25), minifié et compressé avec [size-limit](https://github.com/ai/size-limit). Pour Redux Toolkit, c'est `configureStore` avec `createSlice`. `node scripts/sizes/write.mjs` mesure à nouveau et met ce tableau à jour.
 
 | Bibliothèque | Version | Import | Gzip |
 | --- | --- | --- | ---: |
-| jods | 4.7.0 | `{ store }` | 4,48 ko |
+| jods | 4.7.1 | `{ store }` | 4,48 ko |
 | valtio | 2.3.2 | `{ proxy }` | 964 o |
 | zustand | 5.1.0 | `{ createStore }` | 209 o |
 | @preact/signals-core | 1.15.0 | `{ signal }` | 1,60 ko |

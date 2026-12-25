@@ -12,7 +12,7 @@ Un bundler solo toma lo que importas. Así que empieza con `store` y suma lo que
 | --- | ---: | --- | --- |
 | `store` | **4,48 kB** | Tu estado | `store` |
 | `computed` | +391 B | Valores que siguen a otros valores | `computed` |
-| `json` | +974 B | Una copia simple del store | `json` |
+| `json` | +976 B | Una copia simple del store | `json` |
 | `jods/react` | +200 B | React | `useJods` |
 | `jods/preact` | +118 B | Preact | `useJods` |
 | `jods/element` | +1,77 kB | Web Components | `JodsElement` |
@@ -30,7 +30,7 @@ Todo lo demás:
 | --- | ---: | --- | --- |
 | `onUpdate` | +64 B | Ejecutar código después de un cambio | `onUpdate` |
 | `diff` | +1,34 kB | Qué cambió entre dos copias | `diff` |
-| `jods/react-router` | +3,63 kB | React Router | `defineStore`, `useJods` |
+| `jods/react-router` | +3,64 kB | React Router | `defineStore`, `useJods` |
 | `jods/remix` | +3,61 kB | Remix | `defineStore`, `useJods` |
 | `jods/h` | +265 B | Una forma más pequeña de crear elementos | `h` |
 | `jods/list` | +393 B | Listas que conservan sus filas | `reconcileList` |
@@ -75,8 +75,8 @@ La CI falla cuando una entrada supera su límite en [`.size-limit.json`](https:/
 | Entrada | Todo su contenido (gzip) | Límite |
 | --- | ---: | ---: |
 | `store` | 4,48 kB | 5 kB |
-| `jods` | 6,28 kB | 6,8 kB |
-| `jods/react` | 9,80 kB | 12 kB |
+| `jods` | 6,29 kB | 6,8 kB |
+| `jods/react` | 9,81 kB | 12 kB |
 | `jods/preact` | 9,52 kB | 10 kB |
 | `jods/react-router` | 12,57 kB | 15 kB |
 | `jods/remix` | 12,55 kB | ninguno |
@@ -100,7 +100,7 @@ La CI falla cuando una entrada supera su límite en [`.size-limit.json`](https:/
 
 ## Cómo medimos {#how}
 
-Todos los tamaños de esta página vienen de una sola medición (jods 4.7.0, 2026-12-24). [size-limit](https://github.com/ai/size-limit) empaqueta y minifica la importación con esbuild y luego la comprime con gzip. Resta los 46 B de un paquete vacío, lo mismo para cada biblioteca. Tu bundler puede dar números ligeramente distintos.
+Todos los tamaños de esta página vienen de una sola medición (jods 4.7.1, 2026-12-25). [size-limit](https://github.com/ai/size-limit) empaqueta y minifica la importación con esbuild y luego la comprime con gzip. Resta los 46 B de un paquete vacío, lo mismo para cada biblioteca. Tu bundler puede dar números ligeramente distintos.
 
 Para medir de nuevo y escribir los números nuevos en la documentación:
 
