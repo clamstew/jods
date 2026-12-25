@@ -5,14 +5,14 @@
 import { execFileSync } from "node:child_process";
 import { mkdirSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { allVersions, cache, pageVersions, writeTemplate } from "./lib.mjs";
+import { allVersions, cache, pageVersions, proofVersions, writeTemplate } from "./lib.mjs";
 
 const page = process.argv[2] === "--page";
 const packed = page && resolve(process.argv[3]);
 
 const wanted = page ? [] : process.argv.slice(2);
 
-for (const version of page ? pageVersions : wanted.length ? wanted : allVersions) {
+for (const version of page ? pageVersions : wanted.length ? wanted : [...allVersions, ...proofVersions]) {
   const folder = join(cache, version);
   rmSync(folder, { recursive: true, force: true });
   writeTemplate(version, folder);

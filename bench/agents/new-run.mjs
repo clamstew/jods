@@ -4,7 +4,9 @@
 import { cpSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
-import { allVersions, cache, changeLedger, here, pageVersions, pick, readLedger, tasks, work, writeTaskFiles, writeTemplate } from "./lib.mjs";
+import {
+  allVersions, cache, changeLedger, here, newTasks, pageVersions, pick, readLedger, tasks, work, writeTaskFiles, writeTemplate,
+} from "./lib.mjs";
 
 const [first, second] = process.argv.slice(2);
 const followup = first === "--followup";
@@ -14,7 +16,7 @@ if (followup && (!parent?.result || parent.kind !== "task")) {
   process.exit(1);
 }
 const version = followup ? parent.version : pick(first, [...allVersions, ...pageVersions], "version");
-const task = followup ? parent.task : pick(second, tasks, "task");
+const task = followup ? parent.task : pick(second, [...tasks, ...newTasks], "task");
 if (!existsSync(join(cache, version, "node_modules"))) {
   console.error("Run node bench/agents/setup.mjs first.");
   process.exit(1);
@@ -39,6 +41,8 @@ copy(join(cache, version, "node_modules"), join(folder, "node_modules"));
 
 const names = { preact: "Preact", react: "React", "jods-both": "jods", "jods-npm": "jods", "jods-page": "jods", svelte: "Svelte", vue: "Vue", angular: "Angular", solid: "Solid" };
 const prompt = readFileSync(join(here, followup ? "prompt-followup.md" : "prompt.md"), "utf8")
+  // The new tasks name elements by role and label.
+  .replace("the `data-testid` names", newTasks.includes(task) ? "the names for the elements" : "$&")
   .replaceAll("{folder}", folder)
   .replaceAll("{library}", names[version] ?? version)
   .replaceAll("{tool}", version === "angular" ? "the Angular CLI" : "Vite");

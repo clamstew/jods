@@ -5,7 +5,9 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node
 import { tmpdir } from "node:os";
 import { delimiter, dirname, extname, join, relative } from "node:path";
 import { gzipSync } from "node:zlib";
-import { cache, checkCommand, here, ownBuild, readJson, tasks, writeTaskFiles, writeTemplate } from "./lib.mjs";
+import {
+  cache, checkCommand, here, newTasks, ownBuild, readJson, tasks, writeTaskFiles, writeTemplate,
+} from "./lib.mjs";
 
 // Playwright is not a dependency of this repository. A global one is found too.
 function findPlaywright() {
@@ -36,13 +38,14 @@ const linesOf = (text) => text.split("\n").map((line) => line.trim()).filter(Boo
 /** Code that the builder has put next to src/, for example into lib/. Files of the template count only for what was added. */
 function codeOutsideSrc(folder, version) {
   const given = mkdtempSync(join(tmpdir(), "given-"));
+  const all = [...tasks, ...newTasks];
   try {
-    for (const task of tasks) {
+    for (const task of all) {
       writeTemplate(version, join(given, task));
       writeTaskFiles(version, task, join(given, task));
     }
     const known = (path) =>
-      tasks
+      all
         .map((task) => join(given, task, path))
         .filter(existsSync)
         .map((file) => readFileSync(file, "utf8"));

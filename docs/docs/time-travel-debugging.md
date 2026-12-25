@@ -97,6 +97,7 @@ function Counter() {
 - **Undo takes back the last change to the store,** also when it came from another person or tab. With `jods/persist/local`, what another tab changed at once is one step. With `jods/sync` it can be several, one for each key. Put what should not be undone together into separate stores.
 - **After an undo, a new change removes the redo steps.**
 - **`computed()` values follow.** They are worked out again from the restored state.
+- **A `Date`, `Map` or `Set` stays one.** Undo brings back the date of that step. A change in a `Map` or `Set` is not a step, also when you put in a new one: use lists and plain objects for what people can undo.
 
 ## Large stores {#large-stores}
 

@@ -428,16 +428,19 @@ describe("the answers are true", () => {
     ).toEqual([null, "false"]);
   });
 
-  it("an undo makes new objects, and turns a Map into an empty object", () => {
+  it("an undo makes new objects, and keeps a Date and a Map", () => {
     const app = jods.store({
       user: { name: "Pip" },
-      tags: new Map([["a", 1]]) as object,
+      due: new Date(0),
+      tags: new Map([["a", 1]]),
     });
     const past = history(app);
     const user = app.user;
     app.user.name = "Ash";
     past.undo();
     user.name = "lost";
-    expect(jods.json(app)).toEqual({ user: { name: "Pip" }, tags: {} });
+    expect(app.user.name).toBe("Pip");
+    expect(app.due).toEqual(new Date(0));
+    expect(app.tags).toEqual(new Map([["a", 1]]));
   });
 });
