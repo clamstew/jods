@@ -263,7 +263,7 @@ Two warnings are only in this repository and reach no app, as in 4.7: `setState(
 ## Missing
 
 - The docs, the MCP server and the sample apps describe 4.9.1
-- Nobody but its authors has read this code. It needs an independent review before anything of it is merged
+- An independent review of the merge with 4.9.1. Before that merge, another agent tried to break this branch and found one loss of data, which is fixed, with tests
 - Safari and Firefox: nothing here was tried there
 - The TLA+ models in `formal/tla` describe the old core. The checks in `formal/` that run against a build are in the table above
 - Undo, sync and saving that name items: `claude/moon-items`
