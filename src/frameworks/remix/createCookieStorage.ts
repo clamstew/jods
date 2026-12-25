@@ -78,66 +78,97 @@ export function createCookieStorage(
 } {
   const { cookie, request } = options;
   const maxBytes = options.limits?.maxBytes ?? 4000;
-  let pendingValue: string | null = null;
+  const KEYS = "jods-keys:"; // KEYS: prefix for a cookie that holds several persist keys
+  let bag: { map: Record<string, string>; legacy: string | null } | undefined; // bag: keys in this cookie
+  let pending: string | null | undefined; // pending: value to write, or undefined if nothing changed
 
   debug.log("persist", "Creating Remix cookie storage adapter");
 
+  const read = (parsed: unknown) => {
+    const empty = { map: {} as Record<string, string>, legacy: null as string | null };
+    if (parsed == null || parsed === "") return empty;
+    const text = typeof parsed === "string" ? parsed : JSON.stringify(parsed);
+    if (text.startsWith(KEYS)) {
+      try {
+        const map = JSON.parse(text.slice(KEYS.length));
+        if (map && typeof map === "object" && !Array.isArray(map))
+          return { map: map as Record<string, string>, legacy: null };
+      } catch {
+        // a stored string that only looks like the prefix
+      }
+    }
+    return { map: {}, legacy: text };
+  };
+
+  const encode = (map: Record<string, string>) =>
+    Object.keys(map).length ? KEYS + JSON.stringify(map) : null;
+
+  const load = async () => {
+    if (bag) return bag;
+    if (!request) return (bag = { map: {}, legacy: null });
+    bag = read(await cookie.parse(request.headers.get("Cookie") || ""));
+    return bag;
+  };
+
+  const commitValue = async () =>
+    pending === undefined || pending === null
+      ? cookie.serialize(null)
+      : cookie.serialize(pending);
+
   return {
     async getItem(key: string): Promise<string | null> {
-      if (!request) {
+      if (!request && !bag) {
         debug.warn("persist", "No request provided to cookie storage adapter");
         return null;
       }
 
-      const cookieHeader = request.headers.get("Cookie");
-      const parsedCookie = await cookie.parse(cookieHeader || "");
-
-      if (!parsedCookie) {
-        return null;
+      const current = await load();
+      if (Object.hasOwn(current.map, key)) {
+        debug.log("persist", `Retrieved value from cookie for key: ${key}`);
+        return current.map[key];
       }
-
-      debug.log("persist", `Retrieved value from cookie for key: ${key}`);
-      return typeof parsedCookie === "string"
-        ? parsedCookie
-        : JSON.stringify(parsedCookie);
+      // Cookies written before keys were stored still answer any key
+      if (current.legacy != null && !Object.keys(current.map).length) {
+        debug.log("persist", `Retrieved value from cookie for key: ${key}`);
+        return current.legacy;
+      }
+      return null;
     },
 
     async setItem(key: string, value: string): Promise<void> {
-      if (value.length > maxBytes) {
+      const current = await load();
+      current.legacy = null;
+      current.map[key] = value;
+      pending = encode(current.map);
+      if (pending && pending.length > maxBytes) {
         debug.warn(
           "persist",
-          `Cookie value exceeds size limit of ${maxBytes} bytes (${value.length} bytes). Data may be truncated.`
+          `Cookie value exceeds size limit of ${maxBytes} bytes (${pending.length} bytes). Data may be truncated.`
         );
       }
-
-      pendingValue = value;
       debug.log("persist", `Set pending cookie value for key: ${key}`);
     },
 
     async removeItem(key: string): Promise<void> {
-      pendingValue = null;
+      const current = await load();
+      if (current.legacy != null && !Object.keys(current.map).length) {
+        current.legacy = null;
+        pending = null;
+      } else {
+        delete current.map[key];
+        pending = encode(current.map);
+      }
       debug.log("persist", `Removed pending cookie value for key: ${key}`);
     },
 
     async commitToHeaders(headers: Headers): Promise<void> {
-      const cookieHeader =
-        pendingValue === null
-          ? await cookie.serialize(null)
-          : await cookie.serialize(pendingValue);
-
-      headers.append("Set-Cookie", cookieHeader);
+      headers.append("Set-Cookie", await commitValue());
       debug.log("persist", "Committed cookie value to headers");
     },
 
     async commitToResponse(response: Response): Promise<Response> {
-      const cookieHeader =
-        pendingValue === null
-          ? await cookie.serialize(null)
-          : await cookie.serialize(pendingValue);
-
       const newResponse = new Response(response.body, response);
-      newResponse.headers.append("Set-Cookie", cookieHeader);
-
+      newResponse.headers.append("Set-Cookie", await commitValue());
       debug.log("persist", "Committed cookie value to response");
       return newResponse;
     },

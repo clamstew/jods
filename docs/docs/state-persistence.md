@@ -40,9 +40,10 @@ Start with `jods/persist/local`. Use the full `jods/persist` for what only it ca
 - **`computed()` values are not saved.** They are worked out again.
 - **A key that is deleted or `undefined` is not saved,** so after a reload it has its start value again. Use `null` for "nothing".
 - **Changes are saved together,** after 100 ms without a change. `debounceMs` sets another time.
-- **When the page is closed or hidden,** a waiting change is saved at once. That is certain only for `localStorage` and `sessionStorage`. Others may not finish in time.
+- **When the page is closed or hidden,** a waiting change is saved at once. That is certain only for `localStorage` and `sessionStorage`. `jods/persist/indexeddb` also copies a waiting change to `sessionStorage` on `pagehide`, so the next page of the same tab can recover it if IndexedDB did not finish. Closing the tab still depends on IndexedDB finishing in time.
 - **After the Back button,** the browser can show a page again just as you left it, with its old values. From 4.9.1 on, that page then takes each top-level key that another page saved since, and leaves the others alone. If someone goes back within about 100 ms after a change, the page can look too early: it keeps the old value, and its next change saves that. In `jods/persist/session` the same happens when the page has a change that was not saved before it went away. `jods/persist/local` follows other pages all the time.
 - **The keys `__proto__`, `constructor` and `prototype`** are skipped when loading.
+- **Symbol keys are not saved,** including a key named like `Symbol(jods.neverPersist)`.
 - **Do not save passwords or tokens.** Every script on the page can read them.
 
 ## Saved objects are merged into your start value {#merge}
@@ -73,10 +74,12 @@ persist(settings, "app-settings", {
 
 | Option | What it does |
 | --- | --- |
+| `key` | The name in the storage, if you give only options. You can also pass it as the second argument. `"jods"` by default |
 | `include`, `exclude` | Top-level keys to save, or to leave out |
 | `version`, `migrate` | `migrate(old)` runs when the saved version is another one, and returns the new data. Without it, the store starts fresh |
 | `debounceMs` | How long to wait before saving. 100 by default, 0 saves at once |
 | `validate` | Only in `jods/persist/local`: see below |
+| `onError` | `(error) => void`. A save failed, for example because the storage is full, or `migrate` threw. See [Error handling](#error-handling) |
 | `dbName`, `storeName` | Only in `jods/persist/indexeddb`. `"jods"` and `"persist"` by default |
 
 `persist()` returns a function that saves a waiting change and then stops. Call it when an element or view that made its own store goes away. Otherwise the store stays in memory, about 6 to 8 kB for a small one. The full `jods/persist` does not hold it. If the browser blocks storage, `persist()` does nothing and your app works as usual.
@@ -195,7 +198,7 @@ persist(localStorage, appStore, {
   key: "app-state",
   version: 3,
   migrate: old => {
-    const from = old.version ?? 1; // none when you saved without a version
+    const from = Number(old.version ?? 1); // none when you saved without a version
     const next = { ...old };
     if (from < 2) next.theme ??= "light";
     if (from < 3) next.preferences = { fontSize: next.fontSize };
@@ -304,6 +307,6 @@ usePersist(typeof window === "undefined" ? null : localStorage, settings, {
 });
 ```
 
-The server draws the page with your start values, and the saved ones appear a moment later. With `usePersist`, the first render in the browser matches the server's HTML, but in React only if you leave out the `if (isLoading)` line above: there, `isLoading` is `false` on the server and `true` in the first render in the browser. With `persist()` next to the store, it may not, and React warns about hydration: use `usePersist` there. A date or a random number in the first render gives the same warning.
+The server draws the page with your start values, and the saved ones appear a moment later. With `usePersist`, `isLoading` is `true` on the server and on the first render in the browser (React and Preact), so `if (isLoading)` hydrates without a mismatch. If you want the server HTML to show your start values instead of the loading line, leave out `if (isLoading)`. With `persist()` next to the store, the first browser render may not match the server, and React warns about hydration: use `usePersist` there. A date or a random number in the first render gives the same warning.
 
 **Never put one visitor's data into a store that is made in a module on the server.** All visitors share that store. In [Remix](./remix/index.md) and [React Router](./react-router/index.md), `defineStore` keeps them apart.

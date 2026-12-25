@@ -343,7 +343,9 @@ class MyWidget extends JodsElement {
 
 ## Tester un composant {#testing}
 
-Les tests peuvent tourner dans Node, sans navigateur. `linkedom` et `jsdom` conviennent tous les deux. Définissez trois variables globales avant d'importer le composant :
+Les tests peuvent tourner dans Node, sans navigateur. `linkedom` et `jsdom` conviennent tous les deux. Définissez les variables globales avant d'importer le composant.
+
+Avec `linkedom`, définissez trois variables globales :
 
 ```js
 // counter.test.js, run with: node --test
@@ -366,7 +368,25 @@ test("the counter counts", async () => {
 });
 ```
 
-Utilisez un vrai navigateur pour le focus, la mise en page et les animations. `linkedom` ne les a pas. Il ne peut pas non plus définir `.value` sur un `<select>` ; `jsdom` le peut.
+Avec `jsdom`, définissez aussi `AbortController` et `AbortSignal` depuis la même fenêtre. Sinon, `window.addEventListener(..., { signal: this.signal })` dans `onconnect()` lève une `TypeError`, car l'`AbortSignal` de Node vient d'un autre realm :
+
+```js
+import { JSDOM } from "jsdom";
+
+const { window } = new JSDOM("<!doctype html><html><body></body></html>");
+Object.assign(globalThis, {
+  window,
+  document: window.document,
+  HTMLElement: window.HTMLElement,
+  customElements: window.customElements,
+  AbortController: window.AbortController,
+  AbortSignal: window.AbortSignal,
+});
+```
+
+Pour voir les avertissements de développement de jods dans les tests Node, lancez `node -C development --test`. Un simple `node --test` charge les exports de production même si `NODE_ENV=development`.
+
+Utilisez un vrai navigateur pour le focus, la mise en page et les animations. `linkedom` ne les a pas. `linkedom` lève aussi une `TypeError` sur `<select .value=...>` et interrompt le rendu du composant : les tests de `<select>` contrôlés demandent donc `jsdom` ou un vrai navigateur.
 
 ## Quand utiliser quoi {#when-to-use-which}
 

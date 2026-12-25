@@ -64,7 +64,7 @@ Zones d'insertion :
 | Syntaxe | Rôle |
 | --- | --- |
 | `` html`<p>${v}</p>` `` | Texte / enfant. Chaînes, nombres, `Node`, résultats `html` imbriqués, tableaux imbriqués. Ignore `null` / `undefined` / `false` / `true`, mais affiche `0`. |
-| `` attr=${v} `` / `` attr="${v}" `` | Attribut à valeur entière. `null` / `undefined` / `false` le retirent ; `true` définit `""`. Un attribut `aria-` a besoin d'un texte : `` aria-expanded=${String(open)} ``. |
+| `` attr=${v} `` / `` attr="${v}" `` | Attribut à valeur entière. `null` / `undefined` / `false` le retirent ; `true` définit `""`. Un attribut `aria-` écrit `true` et `false` comme `"true"` et `"false"` ; `null` / `undefined` le retirent encore. |
 | `` class="card ${active ? "on" : ""}" `` | Attribut partiel / à plusieurs trous. Segments statiques + valeurs converties en chaîne ; `null` / `undefined` / `false` deviennent `""`. Aussi `style="width:${w}%"` et `href="/items/${id}/${slug}"`. |
 | `` ?disabled=${cond} `` | Attribut booléen. Une valeur truthy définit `""` ; une valeur falsy le retire. |
 | `` .value=${v} `` / `` .checked=${v} `` | Propriété DOM, appliquée après les enfants (`<select .value=${v}>`). Annule les modifications utilisateur rejetées au re-rendu tout en conservant le focus, et garde le curseur derrière la même lettre quand le texte change. Un curseur à la fin reste à la fin. Les formes d'attribut (`value=${v}`) laissent les modifications utilisateur intactes. |
@@ -109,7 +109,7 @@ class XCounter extends JodsElement {
   declare b: HTMLElement;
 
   // S'exécute une seule fois : les boutons gardent donc le focus.
-  build(root: ParentNode) {
+  build(root: HTMLElement | ShadowRoot) {
     this.b = h("b");
     root.append(
       h("button", { onclick: () => counter.count-- }, "-"),
@@ -134,7 +134,7 @@ XCounter.define("x-counter");
 - Passez `null` pour `props` lorsque vous n'avez que des enfants : `h("div", null, "hi")`.
 - Les clés `on*` avec une valeur fonction appellent `addEventListener(name.slice(2), fn)` (`onclick` → `"click"`). Utilisez des noms d'événement en minuscules (`onclick`, pas `onClick`).
 - Les clés qui commencent par `"."` définissent une propriété DOM **après** l'ajout des enfants, donc `h("select", { ".value": "b" }, optionA, optionB)` fonctionne.
-- Les autres clés sont des attributs HTML : `null` / `undefined` / `false` retirent l'attribut ; `true` définit `""` ; sinon `String(value)`. `style` est un attribut chaîne (`style: "color:red"`), pas un objet de style.
+- Les autres clés sont des attributs HTML : `null` / `undefined` / `false` retirent l'attribut ; `true` définit `""` ; sinon `String(value)`. Une clé `aria-` écrit `true` et `false` comme `"true"` et `"false"` ; `null` / `undefined` le retirent encore. `style` est un attribut chaîne (`style: "color:red"`), pas un objet de style.
 - Enfants : `null` / `undefined` / `false` / `true` sont ignorés (ainsi `cond && h(...)` ne rend rien). Les tableaux s'aplatissent à n'importe quelle profondeur. Les `Node` sont ajoutés tels quels. Les autres primitifs deviennent des nœuds texte.
 
 `jods/h` crée **uniquement des éléments HTML**. Pour le SVG, utilisez `jods/html` ou `document.createElementNS`. Ne passez pas de chaînes non fiables à `onclick` ou à `.innerHTML`. Placez le texte utilisateur dans les enfants / `textContent`.
@@ -149,7 +149,7 @@ import { JodsElement } from "jods/element";
 import { counter } from "./stores";
 
 class XCounter extends JodsElement {
-  build(root) {
+  build(root: HTMLElement | ShadowRoot) {
     const dec = document.createElement("button");
     const inc = document.createElement("button");
     dec.textContent = "-";
@@ -340,7 +340,7 @@ import counterStyles from "./counter.css?inline";
 class XCounter extends JodsElement {
   static shadow = true;
   static styles = counterStyles;
-  build(root) {
+  build(root: HTMLElement | ShadowRoot) {
     const dec = document.createElement("button");
     const inc = document.createElement("button");
     dec.textContent = "-";

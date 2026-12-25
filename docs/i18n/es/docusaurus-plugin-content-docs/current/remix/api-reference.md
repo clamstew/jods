@@ -137,7 +137,7 @@ export async function action({ request }) {
 }
 ```
 
-Una cookie guarda un solo valor: la clave que pasas no se usa. Un navegador guarda unos 4 kB.
+Cada clave se guarda por separado en la cookie. Usa la misma clave para leer y para escribir. Una cookie guardada antes de que se guardaran las claves se sigue leyendo con cualquier clave. Un navegador guarda unos 4 kB.
 
 ## Otras funciones
 

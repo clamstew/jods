@@ -92,18 +92,47 @@ stop();
 
 A value that follows from others. It is worked out when someone reads it, and again only after something it used has changed.
 
+Put it in the object you give to `store()`. In JavaScript:
+
 ```js
 import { computed, store } from "jods";
 
-const cart = store({ prices: [10, 20] });
-cart.total = computed(() => cart.prices.reduce((sum, price) => sum + price, 0));
+const cart = store({
+  prices: [10, 20],
+  total: computed(() => cart.prices.reduce((sum, price) => sum + price, 0)),
+});
 
 cart.total; // 30
 cart.prices.push(5);
 cart.total; // 35
 ```
 
-It is read-only: `cart.total = 1` throws a `TypeError`. It can also read other stores. In TypeScript, put it into the object you give to `store()`, with the type it returns: `computed((): number => …)`.
+In TypeScript, `tsc --strict` also needs the return type, because the callback reads `cart` while `cart` is still being created:
+
+```ts
+import { computed, store } from "jods";
+
+const cart = store({
+  prices: [10, 20],
+  total: computed((): number => cart.prices.reduce((sum, price) => sum + price, 0)),
+});
+
+cart.total; // 30
+cart.prices.push(5);
+cart.total; // 35
+```
+
+You can also keep a standalone `computed()` outside a store. Call it as a function, for example `status()` or `` `${status()}` ``:
+
+```js
+const status = computed(() =>
+  cart.prices.length === 0 ? "empty" : "ready"
+);
+
+status(); // "ready"
+```
+
+A `computed()` on a store is read like any other key, without `()`. It is read-only: `cart.total = 1` throws a `TypeError`. It can also read other stores.
 
 ### 🔍 `diff(oldState, newState)` {#diff}
 
@@ -305,7 +334,7 @@ Call `define()` after the class. If the tag exists already, it does nothing.
 | Member | What it does |
 | --- | --- |
 | `render(element)` | Returns `html`, a DOM node or a list of nodes. It gets the element itself, so you can write `render({ label })`. `null` or `false` shows nothing. With `undefined`, the page stays as it is: for code that changes the DOM itself |
-| `build(root)` | Runs once, before the first `render()`, to make the DOM by hand |
+| `build(root: HTMLElement \| ShadowRoot)` | Runs once, before the first `render()`, to make the DOM by hand |
 | `onconnect()`, `ondisconnect()` | Run when the element comes into the page or leaves it |
 | `onrender()` | Runs after each render, when the new elements are in the page. [Example](./guides/web-components#after-render). From 4.6 on |
 
@@ -327,7 +356,7 @@ Call `define()` after the class. If the tag exists already, it does nothing.
 | `signal` | An `AbortSignal` that ends when the element leaves the page. Use it in `onconnect()` or in a handler, for `fetch()` and `addEventListener()` |
 | `update()` | Asks for a new render |
 
-- **A boolean attribute is true when it is there.** So a prop that starts as `true` becomes `false` on an element without the attribute. Let it start as `false`.
+- **Boolean `static props` follow HTML boolean attributes.** A missing attribute means `false`. So `static props = { enabled: true }` flips to `false` on mount when the attribute is absent. Default booleans to `false`, and use a positive-when-present name such as `disabled: false` or `open: false`.
 - **Lists and objects in `static props`** are shared by all elements. Put a new one there, `this.items = [...this.items, item]`, or use a store: `state = store({ items: [] })`.
 - **In development,** jods warns in the console about common mistakes.
 
@@ -466,7 +495,7 @@ See [Streaming](/streaming).
 
 ### 🔄 `sync(socket, store, options?)` (`jods/sync`) {#sync}
 
-Keeps a store the same in several tabs or on several computers. See [Sync a store](/sync/framework-integration) and [its options](/sync/api-reference).
+Keeps a store the same in several tabs or on several computers. See [Sync a store](/sync/framework-integration) and [its options](/sync/api-reference). When two people edit the same field or text at once, or edit offline and reconnect, see [Yjs + Jods](/guides/yjs-crdt).
 
 ### 🧪 `j` (`jods/zod`) {#zod}
 

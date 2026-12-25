@@ -40,9 +40,10 @@ Empieza con `jods/persist/local`. Usa el `jods/persist` completo para lo que sol
 - **Los valores `computed()` no se guardan.** Se vuelven a calcular.
 - **Una clave borrada o `undefined` no se guarda,** así que tras recargar vuelve a tener su valor inicial. Usa `null` para "nada".
 - **Los cambios se guardan juntos,** tras 100 ms sin cambios. Con `debounceMs` eliges otro tiempo.
-- **Cuando la página se cierra o se oculta,** un cambio pendiente se guarda enseguida. Eso solo es seguro con `localStorage` y `sessionStorage`. Los demás pueden no terminar a tiempo.
+- **Cuando la página se cierra o se oculta,** un cambio pendiente se guarda enseguida. Eso solo es seguro con `localStorage` y `sessionStorage`. `jods/persist/indexeddb` también copia un cambio en espera a `sessionStorage` en `pagehide`, para que la página siguiente de la misma pestaña pueda recuperarlo si IndexedDB no terminó. Cerrar la pestaña sigue dependiendo de que IndexedDB termine a tiempo.
 - **Tras el botón Atrás,** el navegador puede mostrar una página tal como la dejaste, con sus valores antiguos. Desde la 4.9.1, esa página toma entonces cada clave de primer nivel que otra página guardó mientras tanto, y no toca las demás. Si alguien vuelve atrás en unos 100 ms tras un cambio, la página puede mirar demasiado pronto: se queda con el valor antiguo, y su siguiente cambio lo guarda. En `jods/persist/session` pasa lo mismo cuando la página tiene un cambio que no se guardó antes de salir de ella. `jods/persist/local` sigue a las otras páginas todo el tiempo.
 - **Las claves `__proto__`, `constructor` y `prototype`** se saltan al cargar.
+- **Las claves symbol no se guardan,** tampoco una clave llamada como `Symbol(jods.neverPersist)`.
 - **No guardes contraseñas ni tokens.** Cualquier script de la página puede leerlos.
 
 ## Los objetos guardados se mezclan con tu valor inicial {#merge}
@@ -73,10 +74,12 @@ persist(settings, "app-settings", {
 
 | Opción | Qué hace |
 | --- | --- |
+| `key` | El nombre en el almacenamiento, si solo das opciones. También puedes pasarlo como segundo argumento. Por defecto `"jods"` |
 | `include`, `exclude` | Claves de primer nivel que se guardan, o que se dejan fuera |
 | `version`, `migrate` | `migrate(old)` se ejecuta cuando la versión guardada es otra, y devuelve los datos nuevos. Sin él, el store empieza de cero |
 | `debounceMs` | Cuánto esperar antes de guardar. 100 por defecto, 0 guarda enseguida |
 | `validate` | Solo en `jods/persist/local`: mira más abajo |
+| `onError` | `(error) => void`. Falló un guardado, por ejemplo porque el almacenamiento está lleno, o `migrate` lanzó un error. Ver [Cuando algo falla](#error-handling) |
 | `dbName`, `storeName` | Solo en `jods/persist/indexeddb`. Por defecto `"jods"` y `"persist"` |
 
 `persist()` devuelve una función que guarda un cambio pendiente y después se detiene. Llámala cuando desaparezca un elemento o una vista que creó su propio store. Si no, el store se queda en memoria, unos 6 a 8 kB si es pequeño. La versión completa, `jods/persist`, no lo retiene. Si el navegador bloquea el almacenamiento, `persist()` no hace nada y tu app funciona como siempre.
@@ -195,7 +198,7 @@ persist(localStorage, appStore, {
   key: "app-state",
   version: 3,
   migrate: old => {
-    const from = old.version ?? 1; // no hay ninguna si guardaste sin versión
+    const from = Number(old.version ?? 1); // no hay ninguna si guardaste sin versión
     const next = { ...old };
     if (from < 2) next.theme ??= "light";
     if (from < 3) next.preferences = { fontSize: next.fontSize };
@@ -304,6 +307,6 @@ usePersist(typeof window === "undefined" ? null : localStorage, settings, {
 });
 ```
 
-El servidor genera la página con tus valores iniciales, y los guardados aparecen un momento después. Con `usePersist`, el primer render en el navegador coincide con el HTML del servidor, pero en React solo si quitas la línea `if (isLoading)` de arriba: ahí, `isLoading` es `false` en el servidor y `true` en el primer render del navegador. Con `persist()` junto al store, puede que no, y React avisa de un problema de hidratación (hydration): usa ahí `usePersist`. Una fecha o un número aleatorio en el primer render da el mismo aviso.
+El servidor genera la página con tus valores iniciales, y los guardados aparecen un momento después. Con `usePersist`, `isLoading` es `true` en el servidor y en el primer render del navegador (React y Preact), así que `if (isLoading)` hidrata sin desajuste. Si quieres que el HTML del servidor muestre tus valores iniciales en lugar de la línea de carga, omite `if (isLoading)`. Con `persist()` junto al store, el primer render del navegador puede no coincidir con el servidor, y React avisa de un problema de hidratación (hydration): usa ahí `usePersist`. Una fecha o un número aleatorio en el primer render da el mismo aviso.
 
 **Nunca pongas los datos de un visitante en un store creado en un módulo del servidor.** Todos los visitantes comparten ese store. En [Remix](./remix/index.md) y [React Router](./react-router/index.md), `defineStore` los mantiene separados.

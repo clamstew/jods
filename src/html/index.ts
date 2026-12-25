@@ -218,9 +218,10 @@ class Inst {
           const is = typeof x === "function";
           if (is !== (typeof was === "function")) el[is ? "addEventListener" : "removeEventListener"](n, this);
         } else if (start || x !== was) {
+          const a = t > 2 ? !!x : x, aria = /^aria-/i.test(n); // aria: "true" and "false" are texts there
           if (!t) this.at[i] = content(el, x);
-          else if (x == null || x === false || (t > 2 && !x)) el.removeAttribute(n);
-          else el.setAttribute(n, t > 2 || x === true ? "" : x);
+          else if (a == null || (a === false && !aria)) el.removeAttribute(n);
+          else el.setAttribute(n, a === true && !aria ? "" : a);
           // What the field shows follows the store until someone types. It does again when the store has that text.
           if (field && (start || el.value === "" + text(was))) {
             if (el.localName === "textarea") el.defaultValue = text(x);

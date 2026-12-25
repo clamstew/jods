@@ -120,8 +120,9 @@ export interface SyncOptions<T extends StoreState> {
   sensitiveKeys?: string[];
 
   /**
-   * Maximum size in bytes for incoming messages
-   * Default is 1MB
+   * Maximum size in bytes for outgoing messages.
+   * Counted as 2 bytes per character of the JSON text. Default is 1MB.
+   * A larger message is not sent, and `onError` is called.
    */
   maxMessageSize?: number;
 

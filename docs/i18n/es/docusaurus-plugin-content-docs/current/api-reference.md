@@ -92,18 +92,47 @@ stop();
 
 Un valor que depende de otros. Se calcula cuando alguien lo lee, y otra vez solo después de que cambie algo que usó.
 
+Ponlo en el objeto que das a `store()`. En JavaScript:
+
 ```js
 import { computed, store } from "jods";
 
-const cart = store({ prices: [10, 20] });
-cart.total = computed(() => cart.prices.reduce((sum, price) => sum + price, 0));
+const cart = store({
+  prices: [10, 20],
+  total: computed(() => cart.prices.reduce((sum, price) => sum + price, 0)),
+});
 
 cart.total; // 30
 cart.prices.push(5);
 cart.total; // 35
 ```
 
-Es de solo lectura: `cart.total = 1` lanza un `TypeError`. También puede leer otros stores. En TypeScript, ponlo en el objeto que das a `store()`, con el tipo que devuelve: `computed((): number => …)`.
+En TypeScript, `tsc --strict` también necesita el tipo de retorno, porque el callback lee `cart` mientras `cart` todavía se está creando:
+
+```ts
+import { computed, store } from "jods";
+
+const cart = store({
+  prices: [10, 20],
+  total: computed((): number => cart.prices.reduce((sum, price) => sum + price, 0)),
+});
+
+cart.total; // 30
+cart.prices.push(5);
+cart.total; // 35
+```
+
+También puedes dejar un `computed()` suelto fuera de un store. Llámalo como función, por ejemplo `status()` o `` `${status()}` ``:
+
+```js
+const status = computed(() =>
+  cart.prices.length === 0 ? "empty" : "ready"
+);
+
+status(); // "ready"
+```
+
+Un `computed()` en un store se lee como cualquier otra clave, sin `()`. Es de solo lectura: `cart.total = 1` lanza un `TypeError`. También puede leer otros stores.
 
 ### 🔍 `diff(oldState, newState)` {#diff}
 
@@ -305,7 +334,7 @@ Llama a `define()` después de la clase. Si la etiqueta ya existe, no hace nada.
 | Miembro | Qué hace |
 | --- | --- |
 | `render(element)` | Devuelve `html`, un nodo del DOM o una lista de nodos. Recibe el propio elemento, así que puedes escribir `render({ label })`. Con `null` o `false` no muestra nada. Con `undefined`, la página queda como está: para código que cambia el DOM por sí mismo |
-| `build(root)` | Se ejecuta una vez, antes del primer `render()`, para crear el DOM a mano |
+| `build(root: HTMLElement \| ShadowRoot)` | Se ejecuta una vez, antes del primer `render()`, para crear el DOM a mano |
 | `onconnect()`, `ondisconnect()` | Se ejecutan cuando el elemento entra en la página o sale de ella |
 | `onrender()` | Se ejecuta después de cada render, cuando los elementos nuevos están en la página. [Ejemplo](./guides/web-components#after-render). Desde la 4.6 |
 
@@ -327,7 +356,7 @@ Llama a `define()` después de la clase. Si la etiqueta ya existe, no hace nada.
 | `signal` | Un `AbortSignal` que termina cuando el elemento sale de la página. Úsalo en `onconnect()` o en un manejador, para `fetch()` y `addEventListener()` |
 | `update()` | Pide un nuevo render |
 
-- **Un atributo booleano es true cuando está.** Por eso, una prop que empieza en `true` pasa a `false` en un elemento sin el atributo. Haz que empiece en `false`.
+- **Los booleanos de `static props` siguen los atributos booleanos de HTML.** Un atributo ausente significa `false`. Así, `static props = { enabled: true }` pasa a `false` al montar si el atributo no está. Pon los booleanos en `false` por defecto, y usa un nombre que sea positivo cuando el atributo está, como `disabled: false` o `open: false`.
 - **Las listas y los objetos de `static props`** los comparten todos los elementos. Pon uno nuevo, `this.items = [...this.items, item]`, o usa un store: `state = store({ items: [] })`.
 - **En desarrollo,** jods avisa en la consola de los errores habituales.
 
@@ -466,7 +495,7 @@ Mira [Streaming](/streaming).
 
 ### 🔄 `sync(socket, store, options?)` (`jods/sync`) {#sync}
 
-Mantiene un store igual en varias pestañas o en varios ordenadores. Mira [Sincronizar un store](/sync/framework-integration) y [sus opciones](/sync/api-reference).
+Mantiene un store igual en varias pestañas o en varios ordenadores. Mira [Sincronizar un store](/sync/framework-integration) y [sus opciones](/sync/api-reference). Cuando dos personas editan el mismo campo o texto a la vez, o editan sin conexión y vuelven a conectar, mira [Yjs + Jods](/guides/yjs-crdt).
 
 ### 🧪 `j` (`jods/zod`) {#zod}
 

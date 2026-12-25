@@ -258,6 +258,27 @@ describe("usePersist Preact hook", () => {
     expect(mockAsyncStorage.setItem).toHaveBeenCalled();
   });
 
+  it("isLoading is true on the first render (matches React SSR)", () => {
+    const mockStorage = createMockStorage();
+    const testStore = store<TestStore>({ count: 0, name: "" });
+    let firstIsLoading: boolean | undefined;
+
+    function FirstRenderProbe() {
+      const { isLoading } = usePersist(mockStorage, testStore, {
+        key: "first-render-key",
+      });
+      if (firstIsLoading === undefined) {
+        firstIsLoading = isLoading;
+      }
+      return h("div", { "data-testid": "loading" }, [
+        isLoading ? "Loading" : "Loaded",
+      ]);
+    }
+
+    render(h(FirstRenderProbe, {}));
+    expect(firstIsLoading).toBe(true);
+  });
+
   it("should not run in SSR environment", () => {
     // Save the original window object
     const originalWindow = global.window;

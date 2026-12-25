@@ -30,7 +30,7 @@
 EXTENDS Integers, FiniteSets
 
 CONSTANTS
-    Mode,       \* "main_e857da1", "main" (= main @ 97921d84), or "hypothetical_fix_all_95"
+    Mode,       \* "main_e857da1", "main_97921d84", "main" (= main @ 6cd65753a), or "hypothetical_fix_all_95"
     MaxSteps    \* e.g. 5
 
 VARIABLES
@@ -111,7 +111,7 @@ WriteA(v) ==
            /\ seenA' = v
            /\ seenB' = IF v = 1 THEN b ELSE -1
            /\ seenC' = IF cExists THEN cVal ELSE -1
-           /\ IF Mode \in {"hypothetical_fix_all_95", "main"} THEN
+           /\ IF Mode \in {"hypothetical_fix_all_95", "main", "main_97921d84"} THEN
                   \* Re-track dependencies on every notification!
                   trackedKeys' = {"a"} \cup (IF v = 1 THEN {"b"} ELSE {}) \cup (IF cExists THEN {"c"} ELSE {})
               ELSE
@@ -131,7 +131,7 @@ WriteB(v) ==
            /\ seenA' = a
            /\ seenB' = IF a = 1 THEN v ELSE -1
            /\ seenC' = IF cExists THEN cVal ELSE -1
-           /\ IF Mode \in {"hypothetical_fix_all_95", "main"} THEN
+           /\ IF Mode \in {"hypothetical_fix_all_95", "main", "main_97921d84"} THEN
                   trackedKeys' = {"a"} \cup (IF a = 1 THEN {"b"} ELSE {}) \cup (IF cExists THEN {"c"} ELSE {})
               ELSE
                   UNCHANGED trackedKeys
@@ -146,7 +146,7 @@ AddNewKeyC ==
     /\ ~cExists
     /\ cExists' = TRUE
     /\ cVal' = 1
-    /\ IF subActive /\ Mode = "hypothetical_fix_all_95" THEN
+    /\ IF subActive /\ Mode \in {"hypothetical_fix_all_95", "main"} THEN
            \* Fixed: adding a new key notifies subscribers watching object keys / re-tracks c
            /\ seenA' = a
            /\ seenB' = IF a = 1 THEN b ELSE -1

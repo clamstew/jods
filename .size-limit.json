@@ -63,7 +63,7 @@
     "path": "dist/persist-indexeddb.js",
     "import": "*",
     "gzip": true,
-    "limit": "1261 B"
+    "limit": "1.37 kB"
   },
   {
     "name": "sync entry",
@@ -121,7 +121,7 @@
       "react/jsx-runtime",
       "react-router"
     ],
-    "limit": "11.8 kB"
+    "limit": "12 kB"
   },
   {
     "name": "h entry",

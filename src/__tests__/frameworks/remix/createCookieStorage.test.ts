@@ -164,6 +164,28 @@ describe("createCookieStorage", () => {
     expect(mockCookie.serialize).toHaveBeenCalled();
   });
 
+  it("keeps values under the key that was written", async () => {
+    const mockCookie = createMockCookie();
+    const request = new Request("https://example.com");
+    const cookieStorage = createCookieStorage({
+      cookie: mockCookie,
+      request,
+    });
+
+    await cookieStorage.setItem("prefs", JSON.stringify({ theme: "dark" }));
+    await cookieStorage.setItem("cart", JSON.stringify({ n: 2 }));
+
+    expect(await cookieStorage.getItem("prefs")).toBe(
+      JSON.stringify({ theme: "dark" })
+    );
+    expect(await cookieStorage.getItem("cart")).toBe(JSON.stringify({ n: 2 }));
+    expect(await cookieStorage.getItem("other")).toBeNull();
+
+    await cookieStorage.removeItem?.("prefs");
+    expect(await cookieStorage.getItem("prefs")).toBeNull();
+    expect(await cookieStorage.getItem("cart")).toBe(JSON.stringify({ n: 2 }));
+  });
+
   it("should clear cookie when removing item", async () => {
     const mockCookie = createMockCookie();
 

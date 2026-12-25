@@ -416,7 +416,7 @@ describe("the answers are true", () => {
     expect(list.rows[0].title).toBe("a");
   });
 
-  it("an aria attribute needs a text", () => {
+  it("an aria attribute writes true and false as text", () => {
     const box = document.createElement("div");
     render(
       box,
@@ -425,7 +425,7 @@ describe("the answers are true", () => {
     );
     expect(
       Array.from(box.children, (el) => el.getAttribute("aria-expanded")),
-    ).toEqual([null, "false"]);
+    ).toEqual(["false", "false"]);
   });
 
   it("an undo makes new objects, and keeps a Date and a Map", () => {

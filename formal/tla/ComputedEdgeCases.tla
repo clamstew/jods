@@ -2,7 +2,7 @@
 (*
  * TLA+ specification covering computed-value edge cases.
  *
- * Status at clamstew/jods main @ 97921d84fc8cecf845b551f5a428f7b668e7d680 (jods@3.4.0):
+ * Status at clamstew/jods main @ 6cd65753af95eee1eff18648b6a2286ed634f6b3 (jods@4.9.1):
  *   - Issue #120 item 2 (BUG-120-2): FIXED by PR #121 (merged 2026-12-19).
  *     Array mutators now update the nested "length" signal (proxy.ts:153-159),
  *     so "const arr = s.items; computed(() => arr.length)" is fresh after push.
@@ -15,20 +15,20 @@
  *     (__del, delete.ts:25,27) so a computed stays bound and a re-added
  *     key notifies.
  *
- * Mode = "main"          : main @ 97921d84 (after PR #121): all three fixed
+ * Mode = "main"          : main @ 6cd65753a (after PR #121): all three fixed
  * Mode = "main_f4c60f9"  : main @ f4c60f9 (after PR #107, before PR #121):
  *                          #120 items 2 and 3 open, CE-13 fixed
  * Mode = "main_e857da1"  : earlier baseline e857da1 (all three open)
  * Mode = "fixed_pr121"   : PR #121 as originally proposed (fixes #120 item 2 only)
  * Mode = "fixed_all"     : hypothetical fix of all three
  *
- * Maps to (clamstew/jods @ 97921d84fc8cecf845b551f5a428f7b668e7d680):
+ * Maps to (clamstew/jods @ 6cd65753af95eee1eff18648b6a2286ed634f6b3):
  *   - src/core/store/proxy.ts (nested get: array mutators 122-166, length
  *       signal sync 183-187; nested set 244-297, nested computed assignment
  *       247-254)
- *   - src/core/store/traps/set.ts (computed key, non-batch 34-61)
- *   - src/core/store/traps/delete.ts (deletePropertyTrap 11-51, tombstone 25, pruneIdleTombstones 35/41; helpers.ts 31-46)
- *   - src/computed/index.ts (computed 73-199, markDirty 86-121)
+ *   - src/core/store/traps/set.ts (setTrap 12-49)
+ *   - src/core/store/traps/delete.ts (deletePropertyTrap 10-35; helpers.ts pruneIdleTombstones 111-127)
+ *   - src/computed/index.ts (computed, markDirty)
  *)
 EXTENDS Integers, FiniteSets
 

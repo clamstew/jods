@@ -106,10 +106,5 @@ export function usePersist<T extends Record<string, any>>(
     };
   }, [storage, storeOrStores]);
 
-  // Provide immediate SSR response
-  if (typeof window === "undefined" || typeof document === "undefined") {
-    return { isLoading: false, error: null, clear: () => {} };
-  }
-
   return { isLoading, error, clear };
 }

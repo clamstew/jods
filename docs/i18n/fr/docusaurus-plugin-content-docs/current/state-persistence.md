@@ -40,9 +40,10 @@ Commencez par `jods/persist/local`. Prenez le `jods/persist` complet pour ce que
 - **Les valeurs `computed()` ne sont pas enregistrées.** Elles sont recalculées.
 - **Une clé supprimée ou `undefined` n'est pas enregistrée :** après un rechargement, elle a de nouveau sa valeur de départ. Utilisez `null` pour « rien ».
 - **Les changements sont enregistrés ensemble,** après 100 ms sans changement. `debounceMs` fixe une autre durée.
-- **Quand la page est fermée ou masquée,** un changement en attente est enregistré tout de suite. Ce n'est certain qu'avec `localStorage` et `sessionStorage`. Les autres peuvent ne pas finir à temps.
+- **Quand la page est fermée ou masquée,** un changement en attente est enregistré tout de suite. Ce n'est certain qu'avec `localStorage` et `sessionStorage`. `jods/persist/indexeddb` copie aussi un changement en attente dans `sessionStorage` lors de `pagehide`, pour que la page suivante du même onglet puisse le récupérer si IndexedDB n'a pas fini. Fermer l'onglet dépend encore de ce qu'IndexedDB finisse à temps.
 - **Après le bouton Retour,** le navigateur peut réafficher une page telle que vous l'avez laissée, avec ses anciennes valeurs. À partir de la 4.9.1, cette page prend alors chaque clé de premier niveau qu'une autre page a enregistrée entre-temps, et ne touche pas aux autres. Si l'on revient en arrière dans les 100 ms environ après un changement, la page peut regarder trop tôt : elle garde l'ancienne valeur, et son prochain changement l'enregistre. Avec `jods/persist/session`, il se passe la même chose quand la page a un changement qui n'a pas été enregistré avant qu'on la quitte. `jods/persist/local` suit les autres pages en permanence.
 - **Les clés `__proto__`, `constructor` et `prototype`** sont ignorées au chargement.
+- **Les clés symbol ne sont pas enregistrées,** y compris une clé nommée comme `Symbol(jods.neverPersist)`.
 - **N'enregistrez pas de mots de passe ni de tokens.** Tout script de la page peut les lire.
 
 ## Les objets enregistrés sont fusionnés avec votre valeur de départ {#merge}
@@ -73,10 +74,12 @@ persist(settings, "app-settings", {
 
 | Option | Ce qu'elle fait |
 | --- | --- |
+| `key` | Le nom dans le stockage, si vous ne donnez que des options. Vous pouvez aussi le passer en deuxième argument. `"jods"` par défaut |
 | `include`, `exclude` | Clés de premier niveau à enregistrer, ou à écarter |
 | `version`, `migrate` | `migrate(old)` s'exécute quand la version enregistrée est différente, et retourne les nouvelles données. Sans elle, le store repart de zéro |
 | `debounceMs` | Combien de temps attendre avant d'enregistrer. 100 par défaut, 0 enregistre tout de suite |
 | `validate` | Seulement dans `jods/persist/local` : voir plus bas |
+| `onError` | `(error) => void`. Un enregistrement a échoué, par exemple parce que le stockage est plein, ou que `migrate` a levé une erreur. Voir [Quand quelque chose échoue](#error-handling) |
 | `dbName`, `storeName` | Seulement dans `jods/persist/indexeddb`. `"jods"` et `"persist"` par défaut |
 
 `persist()` retourne une fonction qui enregistre un changement en attente, puis s'arrête. Appelez-la quand un élément ou une vue qui a créé son propre store disparaît. Sinon, le store reste en mémoire, environ 6 à 8 ko s'il est petit. La version complète, `jods/persist`, ne le retient pas. Si le navigateur bloque le stockage, `persist()` ne fait rien et votre app marche comme d'habitude.
@@ -195,7 +198,7 @@ persist(localStorage, appStore, {
   key: "app-state",
   version: 3,
   migrate: old => {
-    const from = old.version ?? 1; // absente si vous avez enregistré sans version
+    const from = Number(old.version ?? 1); // absente si vous avez enregistré sans version
     const next = { ...old };
     if (from < 2) next.theme ??= "light";
     if (from < 3) next.preferences = { fontSize: next.fontSize };
@@ -304,6 +307,6 @@ usePersist(typeof window === "undefined" ? null : localStorage, settings, {
 });
 ```
 
-Le serveur génère la page avec vos valeurs de départ, et les valeurs enregistrées apparaissent un instant plus tard. Avec `usePersist`, le premier rendu dans le navigateur correspond au HTML du serveur, mais dans React seulement si vous retirez la ligne `if (isLoading)` ci-dessus : `isLoading` y vaut `false` sur le serveur et `true` au premier rendu dans le navigateur. Avec `persist()` à côté du store, ce n'est pas garanti, et React signale un problème d'hydratation (hydration) : utilisez-y `usePersist`. Une date ou un nombre aléatoire dans le premier rendu donne le même avertissement.
+Le serveur génère la page avec vos valeurs de départ, et les valeurs enregistrées apparaissent un instant plus tard. Avec `usePersist`, `isLoading` vaut `true` sur le serveur et au premier rendu dans le navigateur (React et Preact), donc `if (isLoading)` s'hydrate sans écart. Si vous voulez que le HTML du serveur affiche vos valeurs de départ plutôt que la ligne de chargement, omettez `if (isLoading)`. Avec `persist()` à côté du store, le premier rendu dans le navigateur peut ne pas correspondre au serveur, et React signale un problème d'hydratation (hydration) : utilisez-y `usePersist`. Une date ou un nombre aléatoire dans le premier rendu donne le même avertissement.
 
 **Ne mettez jamais les données d'un visiteur dans un store créé dans un module du serveur.** Tous les visiteurs partagent ce store. Dans [Remix](./remix/index.md) et [React Router](./react-router/index.md), `defineStore` les garde séparées.

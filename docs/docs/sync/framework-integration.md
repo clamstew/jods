@@ -113,7 +113,7 @@ Changes made while the socket is closed are sent once it opens again. A browser 
 
 ## When two people change the same value
 
-jods does not merge text or settle conflicts. The last change to arrive wins, and two people who write at the same moment can each end up with the other's value. When that matters, let a server keep the final state and send it to everyone.
+jods does not merge text or settle conflicts. The last change to arrive wins, and two people who write at the same moment can each end up with the other's value. When that matters for the same field or text, or for offline edits that must merge, use [Yjs with Jods](../guides/yjs-crdt.md). Or let a server keep the final state and send it to everyone.
 
 ## Other transports
 

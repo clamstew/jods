@@ -178,4 +178,36 @@ describe("useJodsStore", () => {
       "Changed Name"
     );
   });
+
+  it("does not log nested writes through the store proxy", async () => {
+    const testStore = mockDefineStore();
+    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+
+    function NestedWrite() {
+      const userData = useJodsStore(testStore);
+      return (
+        <button
+          data-testid="set-theme"
+          onClick={() => {
+            userData.preferences.theme = "dark";
+          }}
+        >
+          {userData.preferences.theme}
+        </button>
+      );
+    }
+
+    render(<NestedWrite />);
+    await act(async () => {
+      fireEvent.click(screen.getByTestId("set-theme"));
+    });
+
+    expect(testStore.store.preferences.theme).toBe("dark");
+    expect(
+      logSpy.mock.calls.some((args) =>
+        String(args[0]).includes("Setting nested property")
+      )
+    ).toBe(false);
+    logSpy.mockRestore();
+  });
 });

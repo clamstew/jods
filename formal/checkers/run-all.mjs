@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-const COMMIT = "97921d84fc8cecf845b551f5a428f7b668e7d680";
+const COMMIT = "6cd65753af95eee1eff18648b6a2286ed634f6b3";
 import { FORMAL_ROOT as ROOT, TLA_DIR, resolveTla2toolsJar, resolveJava, resultsFile } from "./paths.mjs";
 const JAR = resolveTla2toolsJar();
 const JAVA = resolveJava();
@@ -252,6 +252,15 @@ const checks = [
   ["ComputedEdgeCases", "main", compEdgeCfg("main"), "INVARIANT", "NestedComputedReplaceFresh"],
   ["ComputedEdgeCases", "main", compEdgeCfg("main"), "INVARIANT", "DeleteRefreshesComputed"],
   // ---- historical main @ 40597ec (before the #94-#101 performance stack), kept for comparison ----
+  // ---- historical main @ 97921d84 (jods@3.4.0, before CE-1 / CE-8 / BUG-95-2 fixes), kept for comparison ----
+  ["StoreCore", "main_97921d84", storeBaseFor("main_97921d84"), "INVARIANT", "TypeOK"],
+  ["StoreCore", "main_97921d84", storeBaseFor("main_97921d84"), "INVARIANT", "NoNotifyInsideBatch"],
+  ["StoreCore", "main_97921d84", storeBaseFor("main_97921d84"), "INVARIANT", "NoSpuriousEmptyBatchNotify"],
+  ["MultiStoreBatch", "main_97921d84", multiBaseFor("main_97921d84"), "INVARIANT", "TypeOK"],
+  ["MultiStoreBatch", "main_97921d84", multiBaseFor("main_97921d84"), "INVARIANT", "NoStuckQuietFlag"],
+  ["MultiStoreBatch", "main_97921d84", multiBaseFor("main_97921d84"), "INVARIANT", "AllStoresNotifiedWhenIdle"],
+  ["DynamicDeps", "main_97921d84", dynamicCfg("main_97921d84"), "INVARIANT", "TypeOK"],
+  ["DynamicDeps", "main_97921d84", dynamicCfg("main_97921d84"), "INVARIANT", "NewKeyNotifiesSubscriber"],
   ["StoreCore", "main_40597ec", storeBaseFor("main_40597ec"), "INVARIANT", "TypeOK"],
   ["StoreCore", "main_40597ec", storeBaseFor("main_40597ec"), "INVARIANT", "NoNotifyAfterUnsub"],
   ["StoreCore", "main_40597ec", storeBaseFor("main_40597ec"), "INVARIANT", "CleanFlagsWhenIdle"],
