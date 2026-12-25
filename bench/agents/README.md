@@ -314,6 +314,8 @@ So 20 runs find a saving of 15% or more, and are rarely wrong when there is none
 
 **A larger model, only as a hint, and only if there is room for it.** 16 more builders after the 160, in a folder of their own. The verdict does not use them, and the round is complete without them. In round 1, only 3 of 8 opened the guide there. All 8 read `USAGE.md` and went on into the compiled JavaScript. Now the guide is `USAGE.md`. So here we count: how many open it, and how many still read `dist/*.js`? No verdict and no claim.
 
+The results: [RESULTS.md](./RESULTS.md#round-2-jods-480-against-everything-new-together-2026-12-25).
+
 ## Svelte, Vue, Angular and Solid
 
 The same three apps with four more libraries, to see whether jods needs the least code of all: [the plan](./least/README.md) and [the results](./least/RESULTS.md).
