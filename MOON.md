@@ -47,7 +47,7 @@ Bytes are minified and gzipped. Times are the middle of many runs, in Chromium, 
 
 ### Drawing
 
-A table of 1,000 rows in Chromium. 21 rounds on December 25, on a machine that did little else. Middle, and in brackets the lowest and the highest. Raw numbers: `bench/next.json`.
+A table of 1,000 rows in Chromium. 21 rounds on December 25, on a machine that did little else. Middle, and in brackets the lowest and the highest. Raw numbers: `bench/next.json`. The same table for discussion: [#304](https://github.com/clamstew/jods/issues/304#issuecomment-8061405391).
 
 | Milliseconds | 4.7.1 | next | next with `row()` | Preact with signals |
 | --- | ---: | ---: | ---: | ---: |
@@ -91,7 +91,7 @@ One row is drawn alone, so an edit takes 2.7 instead of 3.7 ms, and each tenth r
 
 There, each label is a signal of its own, so an edit writes one text. Here the element runs again and makes and compares all 1,000 rows, which is 1.4 instead of 0.2 ms. In the profile of an edit about 0.4 ms go to running the row function, 0.65 to comparing the values of each row (`set`, `update`, `content`, `flat`), 0.45 to noting what is read (`get`, `read`, `skip`, `relink`), and the garbage collector needs 0.4 instead of 0.25. Another 0.25 ms are in the call itself: `rows.find()` goes through the store for each row it looks at. Select has the same full drawing, but Preact has to ask 1,000 computed values there, so it is only 0.4 ms ahead. The profile counts the profiler's own cost too, so its parts add up to more than the times above.
 
-Not explained: when a longer text makes a column wider, the layout takes about 21 ms with jods, 4.7.1 too, and 16 to 17 with Preact. Without the spaces between the tags it was the same.
+Not explained: when a longer text makes a column wider, the layout takes 20 to 22 ms with jods, 4.7.1 too, and 16 to 17 with Preact. Without the spaces between the tags it was the same.
 
 To measure again, on a machine that does nothing else:
 
