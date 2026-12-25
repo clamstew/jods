@@ -198,7 +198,7 @@ More: [Bundle size](https://jods.run/bundle-size) · [API reference](https://jod
 | `jods/zod` | `j`, `jod` (peer: `zod`) | +31 B | [Zod](https://jods.run/zod-integration) |
 | `jods/react` | `useJods` | +200 B | [Frameworks](https://jods.run/guides/framework-integrations) |
 | `jods/preact` | `useJods` | +118 B | [Frameworks](https://jods.run/guides/framework-integrations) |
-| `jods/react-router` | `defineStore`, `useJods` | +3.63 kB | [React Router](https://jods.run/react-router) |
+| `jods/react-router` | `defineStore`, `useJods` | +3.64 kB | [React Router](https://jods.run/react-router) |
 | `jods/remix` | `defineStore`, `useJods` | +3.61 kB | [Remix](https://jods.run/remix) |
 
 ## 💾 Save and check data

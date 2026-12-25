@@ -7,7 +7,7 @@ sidebar_position: 3
 How fast is jods next to Preact, Lit, Valtio and Zustand?
 
 - **On the page,** jods draws 1,000 rows in 42 ms, and Preact and Lit in 38 ms. We count that as equal. Small changes take up to 3 ms more than in the fastest version of Preact, and changing every tenth row takes 7 ms more.
-- **In the store,** jods is 2.5 to 4.5 times as fast as Valtio at copying, at computed values and with many subscribers. Valtio is up to 1.5 times as fast at plain changes.
+- **In the store,** jods is 2.5 to 4 times as fast as Valtio at copying and at computed values. Valtio is up to 1.5 times as fast at plain changes. With 100 subscribers on one store, jods is the slowest of the four, and Valtio is about 10 times as fast.
 - **Zustand and Preact signals** are faster still at plain changes. They do less: they do not follow what you change inside an object.
 - **On size,** jods is the biggest of these. The table below needs 9.5 kB of code with jods, and 6 to 9 kB with Preact or Lit.
 
@@ -48,7 +48,7 @@ Only the state, without a page, in Node. Times per second. **Higher is better.**
 | Change a value 1,000 times in a batch | 4,500 | 3,400 | 9,500 | **25,000** |
 | Change a value and copy the store | **770,000** | 200,000 | – | – |
 | Change a value and read a computed one | 1.5 million | 560,000 | – | **22 million** |
-| Change a value with 100 subscribers | 1.2 million | 260,000 | **8.0 million** | 310,000 |
+| Change a value with 100 subscribers | 29,000 | 280,000 | **960,000** | 180,000 |
 
 - **Valtio** is the closest relative: you change values directly in both, also deep inside.
 - **Zustand and Preact signals** keep plain objects here. You replace what changed, copying each level on the way. Preact signals can also hold one signal per value, which would be faster still.
@@ -56,6 +56,7 @@ Only the state, without a page, in Node. Times per second. **Higher is better.**
 - **Copying** is `json()` in jods and `snapshot()` in Valtio. The other two do not need it: their state is replaced, never changed, so it already is a copy.
 - **Computed values** in Valtio come from its extra package `valtio-reactive`. Zustand has none.
 - **Subscribers** are told at once in every library. For Valtio we had to ask for that: normally it tells them a moment later, once for all changes. The batch test uses that normal way. Zustand has no batch and tells them 1,000 times.
+- **With 100 subscribers,** Zustand, Valtio and Preact signals are much faster. jods does more for each call: it notes again what each subscriber reads, so that later it calls only those a change is for. Valtio and Zustand only call each function, and Preact signals only notes that the signal was read. One change with 100 subscribers takes jods about 0.035 ms.
 
 ## jods over time {#versions}
 
@@ -75,15 +76,17 @@ Only the state, without a page, in Node. Times per second. **Higher is better.**
 
 Since 3.4, jods removes a row in less than a third of the time, and changes deep values more than twice as fast. Swapping was slow in 4.0, and 4.3.1 fixed that. A plain change is a little over a third faster. Changing a value and then copying the store, or reading a computed one, became slower.
 
-**Changing a value and copying the store is slower in 4.7 than in 4.4,** and that is not chance. [We are looking for the reason](https://github.com/clamstew/jods/issues/478). Drawing 1,000 rows took 42 ms with 4.7 and 36 ms with 4.4, but the rounds of one version differ by more than that. The same is true for the other differences between these two.
+In 3.4, swapping rows and turning the order around only changed the text inside the rows. Since 4.0, the rows themselves move. So these two lines do not compare the same work.
+
+**Changing a value and copying the store was slower in 4.7.0 than in 4.4,** and that was not chance. [4.7.1 fixed it](https://github.com/clamstew/jods/issues/478). Drawing 1,000 rows took 42 ms with 4.7 and 36 ms with 4.4, but the rounds of one version differ by more than that. The same is true for the other differences between these two.
 
 ## Size {#size}
 
-What you import to make a store the usual way (2026-12-24), minified and gzipped with [size-limit](https://github.com/ai/size-limit). For Redux Toolkit that is `configureStore` with `createSlice`. `node scripts/sizes/write.mjs` measures again and updates this table.
+What you import to make a store the usual way (2026-12-25), minified and gzipped with [size-limit](https://github.com/ai/size-limit). For Redux Toolkit that is `configureStore` with `createSlice`. `node scripts/sizes/write.mjs` measures again and updates this table.
 
 | Library | Version | Import | Gzipped |
 | --- | --- | --- | ---: |
-| jods | 4.7.0 | `{ store }` | 4.48 kB |
+| jods | 4.7.1 | `{ store }` | 4.48 kB |
 | valtio | 2.3.2 | `{ proxy }` | 964 B |
 | zustand | 5.1.0 | `{ createStore }` | 209 B |
 | @preact/signals-core | 1.15.0 | `{ signal }` | 1.60 kB |
@@ -105,6 +108,7 @@ What you import to make a store the usual way (2026-12-24), minified and gzipped
 - Every number is the middle one of 21 rounds, each in a new order. After each change on the page, a check makes sure the result is right.
 - Everything comes from npm, in the version that people install. Only Valtio is held at 2.x: npm already gives an alpha of version 3, and `valtio-reactive` does not run with it.
 - The numbers move from round to round, and on this day they moved a lot: the highest value is often about twice the lowest. Take differences of less than a third as equal. The lowest and highest values are in [`results.json`](https://github.com/clamstew/jods/blob/main/bench/results.json).
+- The row with 100 subscribers was wrong until December 25, 2026. Our test added the same function 100 times, and jods and Zustand keep a function only once, so they had much less to do. Now each library gets 100 different functions, and the test checks that all of them are called. We measured this row again on its own, while other programs were running on the machine.
 - We wrote these tests ourselves. If one is unfair to a library, [tell us](https://github.com/clamstew/jods/issues).
 
 Run them yourself, in about 30 minutes. You need Google Chrome, or set `CHROME` to the path of a Chromium:

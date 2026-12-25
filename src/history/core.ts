@@ -167,6 +167,8 @@ export class History<T extends StoreState> implements IHistory<T> {
         }
         // persist/local is taking over what another tab saved, key by key. It calls
         // this again when all of it is there, so that it is one step. (#461)
+        // destroy() can come in between.
+        if (!this.rec) return;
         const bq = (this.store as any)[Symbol.for("jods.sc")]?.bq; // bq: batchQueues
         if (bq && !("u" in bq) && !this.throttleMs) { // u: undo, only in a batch()
           bq.p.add(rec);

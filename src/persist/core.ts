@@ -1,7 +1,7 @@
 import { debug } from "../utils/debug";
 import type { Store } from "../core/store";
 import type { StoreState } from "../core/store/types";
-import type { PersistOptions, PersistStorage, VersionedState } from "./types";
+import type { PersistOperation, PersistOptions, PersistStorage, VersionedState } from "./types";
 import {
   defaultErrorHandler,
   createDebouncedSave,
@@ -49,7 +49,14 @@ export function persist<T extends Record<string, any>>(
 
   // Normalize options with defaults
   const key = options.key ?? "jods";
-  const handleError = options.onError ?? defaultErrorHandler;
+  // In the console once, not at each save: a full storage stays full
+  const told = new Set<PersistOperation>();
+  const handleError =
+    options.onError ??
+    ((err: Error, op: PersistOperation) => {
+      if (!told.has(op)) defaultErrorHandler(err, op);
+      told.add(op);
+    });
 
   // Convert single store to array for consistent handling
   const stores = Array.isArray(storeOrStores) ? storeOrStores : [storeOrStores];

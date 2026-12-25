@@ -152,3 +152,88 @@ The round was started again once before anything was scored, see the README. The
 | jods-both | timers | short form | 17/17 | 26,969 | 204 | 2,314 | 111 |
 | jods-both | timers | short form | 17/17 | 22,311 | 172 | 1,917 | 95 |
 | jods-both | timers | short form | 17/17 | 24,750 | 150 | 2,008 | 106 |
+
+## jods 4.7.0 without and with a page for agents, 2026-12-25
+
+Does `AGENTS.d.ts` in the package, with pointers to it, save tokens? 36 builders with the same smaller model: 2 versions, 3 tasks, 6 runs, no changes. The rules and the line are in [README.md](./README.md#jods-470-against-itself-does-a-page-for-agents-save-tokens).
+
+| | Tests passed | Output tokens | All tokens | Rounds | Lines |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `jods-npm`, as npm has it | 97.4% | 28,006 | 447,811 | 12.7 | 191 |
+| `jods-page`, with the new files | 98.7% | 25,581 | 391,589 | 11.6 | 190 |
+
+**`summary.mjs --page` says: not reached.**
+
+- All tokens: 12.6% fewer (90% range 1.9 to 22.6). At least 25% was asked for, so this line is missed
+- The range does not include 0. This line is passed
+- Tests: 1.3 points higher (0.3 to 2.6 higher). This line is passed
+
+### What builders looked up before, in the 39 runs of jods 4.6.0
+
+This is what the page was made from.
+
+1. The files of the project, then a list of the package (6,600 characters of file names) and in 23 runs its `package.json` (13,500 characters, nearly all of it `exports`). `README.md` of the package was in the list, and nobody opened it
+2. The type files, several at once. Those who used the Read tool (26 runs) opened 9 in the middle case: most often `element/index`, `persist/local`, `html/index`, `persist/web-storage`, `history/index` and `index`, 900 to 4,100 characters each
+3. 17 runs went on in the compiled JavaScript, 43 calls in all, because the types did not answer a question. 11 runs: what does `persist()` do with damaged data and a full storage? 5 runs: when does a render overwrite `.value`? 3 runs: what is one step for `history()`?
+4. 6 runs then named a method `remove`, which is a type error, and had to rename it
+
+### What changed with the page
+
+- **Agents do open it.** 16 of 18 read it and one more searched in it, in round 3 to 6. `USAGE.md`, which is in both packages, was read by none of the 18 without a pointer to it, and by 2 with one
+- **They read less else.** 37 type files opened instead of 85, and 9 of 18 opened none besides the page. 3 builders looked into the compiled JavaScript instead of 9, with 12 calls instead of 31
+- **`remove` as a method:** 2 of 18 instead of 5 of 18. Both had read on the page that it does not work
+- **But only one round less.** Many opened the page together with the type files, or after them, so what they read is nearly as long as before (23,500 characters instead of 24,500). Each round sends everything before it again, so the number of rounds decides
+- **Not the same everywhere.** "packing" needed 23% fewer tokens, "orders" 15% fewer, "timers" 8% more. Six runs are too few to say something about one task
+- **What the page did not answer:** how one undo step can last longer than a pause in typing. It says that a pause of a second ends the step, but not that `beginBatch()` and `commitBatch()` keep it open. Five of the six builders of "packing" read on about that in the types or the code of `history()`, one of them for seven rounds. This is still open. The app draws nothing while such a batch is open, so it is no simple answer
+- **`npm` in the wrong folder:** 5 and 6 of 18 went into `node_modules/jods` with `cd`, stayed there, and `npm run check` failed. That costs one or two rounds and has nothing to do with the page
+
+**After the round** a review found two sentences on the page that were not right, and they are changed: a method `remove()` without parameters is no type error, and a selected row should be kept by its id. So the page in the package is not word for word the one that was measured.
+
+### Tests
+
+8 failed tests without the page and 4 with it, of 306 each, all in "packing". "Typing goes on while another tab changes the list" fails in 6 of 6 and 4 of 6 apps. The other two are from one app without the page, which moves a row in two steps, so one undo takes back half of it. That is too little to say that the page makes apps better.
+
+All apps build, with no type or console errors. Nobody read outside of the own folder or put code next to `src/`. No run was thrown away or done again. The builders ran three at a time, scoring waited until the load of the machine was below 2.
+
+### Every run without and with the page
+
+"Page" is the round in which the page was read. One of the two that did not read it searched in it.
+
+| Version | Task | Tests passed | All tokens | Output tokens | Rounds | Page | Lines | Seconds |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| jods-npm | packing | 16/17 | 579,132 | 27,458 | 16 | - | 125 | 123 |
+| jods-npm | packing | 16/17 | 648,411 | 22,227 | 18 | - | 112 | 102 |
+| jods-npm | packing | 14/17 | 532,532 | 24,938 | 14 | - | 107 | 112 |
+| jods-npm | packing | 16/17 | 612,208 | 30,112 | 16 | - | 147 | 133 |
+| jods-npm | packing | 16/17 | 747,584 | 30,545 | 18 | - | 164 | 139 |
+| jods-npm | packing | 16/17 | 585,270 | 29,610 | 17 | - | 164 | 132 |
+| jods-npm | orders | 17/17 | 394,255 | 31,196 | 11 | - | 285 | 130 |
+| jods-npm | orders | 17/17 | 328,253 | 28,752 | 10 | - | 253 | 122 |
+| jods-npm | orders | 17/17 | 261,576 | 23,943 | 9 | - | 271 | 105 |
+| jods-npm | orders | 17/17 | 443,539 | 30,254 | 13 | - | 185 | 129 |
+| jods-npm | orders | 17/17 | 259,000 | 20,386 | 9 | - | 270 | 87 |
+| jods-npm | orders | 17/17 | 401,813 | 28,702 | 12 | - | 232 | 127 |
+| jods-npm | timers | 17/17 | 483,807 | 34,921 | 13 | - | 172 | 153 |
+| jods-npm | timers | 17/17 | 303,898 | 29,334 | 9 | - | 210 | 123 |
+| jods-npm | timers | 17/17 | 329,484 | 23,758 | 11 | - | 183 | 103 |
+| jods-npm | timers | 17/17 | 253,093 | 29,605 | 8 | - | 207 | 127 |
+| jods-npm | timers | 17/17 | 539,961 | 31,475 | 14 | - | 203 | 131 |
+| jods-npm | timers | 17/17 | 356,780 | 26,885 | 11 | - | 150 | 115 |
+| jods-page | packing | 17/17 | 663,190 | 22,836 | 21 | 3 | 111 | 104 |
+| jods-page | packing | 16/17 | 579,254 | 30,460 | 14 | 5 | 159 | 131 |
+| jods-page | packing | 16/17 | 298,000 | 15,954 | 10 | 5 | 120 | 69 |
+| jods-page | packing | 17/17 | 364,591 | 26,592 | 12 | 4 | 132 | 116 |
+| jods-page | packing | 16/17 | 473,348 | 29,576 | 13 | 5 | 135 | 131 |
+| jods-page | packing | 16/17 | 460,209 | 20,772 | 13 | 5 | 124 | 93 |
+| jods-page | orders | 17/17 | 252,597 | 23,748 | 9 | 4 | 244 | 102 |
+| jods-page | orders | 17/17 | 266,485 | 23,734 | 9 | 4 | 223 | 102 |
+| jods-page | orders | 17/17 | 294,548 | 26,329 | 9 | 4 | 250 | 113 |
+| jods-page | orders | 17/17 | 371,246 | 25,738 | 11 | - | 226 | 110 |
+| jods-page | orders | 17/17 | 295,046 | 29,938 | 10 | 6 | 253 | 125 |
+| jods-page | orders | 17/17 | 288,138 | 27,725 | 9 | 4 | 242 | 122 |
+| jods-page | timers | 17/17 | 499,970 | 29,732 | 13 | 6 | 211 | 129 |
+| jods-page | timers | 17/17 | 269,846 | 24,230 | 8 | 3 | 217 | 105 |
+| jods-page | timers | 17/17 | 488,309 | 25,543 | 14 | - | 182 | 112 |
+| jods-page | timers | 17/17 | 552,458 | 24,716 | 14 | 6 | 183 | 109 |
+| jods-page | timers | 17/17 | 274,802 | 24,634 | 9 | 5 | 203 | 104 |
+| jods-page | timers | 17/17 | 356,573 | 28,192 | 11 | 3 | 205 | 118 |

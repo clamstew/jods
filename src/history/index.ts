@@ -1,4 +1,6 @@
 /**
+ * Coding agents: `AGENTS.d.ts` in this package has the main entries on one page, with examples.
+ *
  * Time-travel history for jods stores.
  *
  * Import from `jods/history` so apps that never use history pay 0 bytes
@@ -31,7 +33,13 @@ import { ensureComputedRegistryInstalled } from "./computed-registry";
 ensureComputedRegistryInstalled();
 
 /**
- * Creates a history tracker for a store
+ * Creates a history tracker for a store. One step for each write, or for each `batch()`:
+ *
+ * ```ts
+ * batch(notes, () => { notes.title = ""; notes.list = []; });
+ * notesHistory.undo(); // both are back
+ * ```
+ *
  * @param store The store to track
  * @param options Configuration options
  * @returns A History instance
