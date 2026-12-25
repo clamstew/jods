@@ -1,0 +1,214 @@
+{
+  "date": "2026-12-25",
+  "machine": {
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz, 4 cores",
+    "system": "linux 6.18.44-fc-v5705",
+    "node": "v22.24.0",
+    "chrome": "159.0.8154.112"
+  },
+  "rounds": 21,
+  "versions": {
+    "jods": "4.8.0",
+    "jods-3.4": "3.4.0",
+    "jods-4.0": "4.0.1",
+    "jods-4.4": "4.4.0",
+    "valtio": "2.3.2",
+    "valtio-reactive": "0.2.1",
+    "zustand": "5.1.1",
+    "preact": "11.3.0",
+    "@preact/signals": "2.12.0",
+    "@preact/signals-core": "1.15.0",
+    "lit": "3.3.3",
+    "esbuild": "0.28.2",
+    "playwright-core": "1.66.1"
+  },
+  "page": {
+    "By hand": {
+      "edit": {
+        "ms": 3.7,
+        "from": 3.2,
+        "to": 7.5
+      },
+      "tenth": {
+        "ms": 7.1,
+        "from": 6,
+        "to": 13.2
+      },
+      "select": {
+        "ms": 0.6,
+        "from": 0.4,
+        "to": 1.2
+      }
+    },
+    "jods": {
+      "edit": {
+        "ms": 8.9,
+        "from": 7.4,
+        "to": 12.3
+      },
+      "tenth": {
+        "ms": 14.5,
+        "from": 11.1,
+        "to": 16.6
+      },
+      "select": {
+        "ms": 6.1,
+        "from": 4.4,
+        "to": 7.7
+      }
+    },
+    "jods, an element per row": {
+      "edit": {
+        "ms": 5,
+        "from": 4.2,
+        "to": 6.6
+      },
+      "tenth": {
+        "ms": 9.6,
+        "from": 8.5,
+        "to": 12.7
+      },
+      "select": {
+        "ms": 5.1,
+        "from": 4,
+        "to": 7.4
+      }
+    },
+    "jods 4.4": {
+      "edit": {
+        "ms": 8.9,
+        "from": 8,
+        "to": 12.5
+      },
+      "tenth": {
+        "ms": 12.7,
+        "from": 11.3,
+        "to": 16.9
+      },
+      "select": {
+        "ms": 6,
+        "from": 4.6,
+        "to": 7.8
+      }
+    },
+    "jods 4.0": {
+      "edit": {
+        "ms": 9.2,
+        "from": 8.2,
+        "to": 13.9
+      },
+      "tenth": {
+        "ms": 15.9,
+        "from": 11.6,
+        "to": 17.9
+      },
+      "select": {
+        "ms": 5.8,
+        "from": 4.5,
+        "to": 8.7
+      }
+    },
+    "jods 3.4": {
+      "edit": {
+        "ms": 9.9,
+        "from": 8.6,
+        "to": 14.1
+      },
+      "tenth": {
+        "ms": 13.6,
+        "from": 11.8,
+        "to": 18.5
+      },
+      "select": {
+        "ms": 5.8,
+        "from": 4.4,
+        "to": 8.6
+      }
+    },
+    "Lit": {
+      "edit": {
+        "ms": 4.9,
+        "from": 4.3,
+        "to": 6.8
+      },
+      "tenth": {
+        "ms": 8.2,
+        "from": 7.3,
+        "to": 10.8
+      },
+      "select": {
+        "ms": 1.9,
+        "from": 1.6,
+        "to": 2.5
+      }
+    },
+    "Preact": {
+      "edit": {
+        "ms": 12.5,
+        "from": 10.9,
+        "to": 15.9
+      },
+      "tenth": {
+        "ms": 17,
+        "from": 13.7,
+        "to": 20.8
+      },
+      "select": {
+        "ms": 9.9,
+        "from": 7.8,
+        "to": 11.7
+      }
+    },
+    "Preact, memo rows": {
+      "edit": {
+        "ms": 6.1,
+        "from": 5.4,
+        "to": 7.2
+      },
+      "tenth": {
+        "ms": 12.1,
+        "from": 10.2,
+        "to": 15.3
+      },
+      "select": {
+        "ms": 3,
+        "from": 2.4,
+        "to": 4
+      }
+    },
+    "Preact with signals": {
+      "edit": {
+        "ms": 4,
+        "from": 3.6,
+        "to": 5.7
+      },
+      "tenth": {
+        "ms": 7.6,
+        "from": 6.6,
+        "to": 10.2
+      },
+      "select": {
+        "ms": 2.8,
+        "from": 2,
+        "to": 4.1
+      }
+    },
+    "jods, again": {
+      "edit": {
+        "ms": 8.9,
+        "from": 8.1,
+        "to": 11
+      },
+      "tenth": {
+        "ms": 12.6,
+        "from": 11.2,
+        "to": 17.7
+      },
+      "select": {
+        "ms": 5.9,
+        "from": 4.6,
+        "to": 8.5
+      }
+    }
+  }
+}

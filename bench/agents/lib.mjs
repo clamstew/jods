@@ -12,6 +12,8 @@ export const pageVersions = ["jods-npm", "jods-page"];
 export const tasks = ["packing", "orders", "timers"];
 /** Tasks that measure once whether a guide helps with apps that it does not know. See README.md. */
 export const newTasks = ["camp", "repairs", "bikes", "concert"];
+/** The same jods from npm, without and with the guide for agents, on the new tasks. No GUIDE.md. */
+export const roundVersions = ["jods-without", "jods-with"];
 /** Only for solutions/: no library at all. */
 export const proofVersions = ["plain"];
 
