@@ -27,17 +27,14 @@ function eq(
 
   p ??= new WeakMap();
   s ??= new WeakSet();
-  if (p.has(a)) return p.get(a) === b;
-  if (s.has(b)) return false;
+  if (p.has(a) || s.has(b)) return p.get(a) === b;
 
   p.set(a, b);
   s.add(b);
 
   let same = Array.isArray(a) === Array.isArray(b);
-  if (same && Array.isArray(a)) {
-    same = a.length === b.length;
-    for (let i = 0; same && i < a.length; i++) same = eq(a[i], b[i], p, s);
-  } else if (same) {
+  if (same && Array.isArray(a)) same = a.length === b.length && a.every((x, i) => eq(x, b[i], p, s)); // copies have no holes
+  else if (same) {
     const keys = Object.keys(a);
     same =
       keys.length === Object.keys(b).length &&
@@ -71,19 +68,18 @@ function walk(
   s.add(b);
 
   const diff: DiffResult = {};
-  const at = (key: any, inA: boolean, inB: boolean) => {
-    if (!inA) diff[key] = { __added: b[key] };
-    else if (!inB) diff[key] = { __removed: a[key] };
+  const at = (key: any) => {
+    if (!Object.hasOwn(a, key)) diff[key] = { __added: b[key] };
+    else if (!Object.hasOwn(b, key)) diff[key] = { __removed: a[key] };
     else if (!eq(a[key], b[key])) {
       const inner = walk(a[key], b[key], p, s);
       if (Object.keys(inner).length) diff[key] = inner;
     }
   };
   if (Array.isArray(a))
-    for (let i = 0; i < a.length || i < b.length; i++) at(i, i < a.length, i < b.length);
+    for (let i = 0; i < a.length || i < b.length; i++) at(i);
   else
-    for (const key of new Set([...Object.keys(a), ...Object.keys(b)]))
-      at(key, Object.hasOwn(a, key), Object.hasOwn(b, key));
+    new Set([...Object.keys(a), ...Object.keys(b)]).forEach(at);
 
   p.delete(a);
   s.delete(b);

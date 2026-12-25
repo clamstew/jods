@@ -757,4 +757,23 @@ describe("jods/persist/local in two tabs", () => {
     stops.push(persistSession(store({ a: 0 }), "k"));
     expect(add.mock.calls.map(([type]) => type)).not.toContain("storage");
   });
+
+  // Was 30 s and more: for each of them it went through all of them
+  it("a store with 10,000 values of its own loads in no time, also when both tabs changed them", () => {
+    const cells = (from: number) => Object.fromEntries(Array.from({ length: 10_000 }, (_, i) => ["c" + i, i + from]));
+    const raise = (s: any) => batch(s, () => {
+      for (let i = 0; i < 10_000; i++) s["c" + i]++;
+    });
+    put(cells(1));
+    const start = performance.now();
+    const a = tab(cells(0));
+    const b = tab(cells(0));
+    expect([a.c0, a.c9999]).toEqual([1, 10_000]);
+    raise(a);
+    raise(b);
+    wait();
+    tell();
+    expect([a.c9999, b.c9999, stored().c9999]).toEqual([10_001, 10_001, 10_001]);
+    expect(performance.now() - start).toBeLessThan(5000);
+  });
 });

@@ -166,3 +166,41 @@ it("a `set` without a `get` hears of every value, also undefined", () => {
   s.size = undefined;
   expect(heard).toEqual([1, undefined, undefined]);
 });
+
+it("what a `set` further inside writes is heard, and json() has it", () => {
+  const s = store({ box: { log: { n: 0 }, get size() {
+    return this.log.n;
+  }, set size(to) {
+    this.log.n = to;
+  } } });
+  const seen: number[] = [];
+  s.subscribe(() => seen.push(s.box.log.n));
+  json(s);
+  s.box.size = 5;
+  expect([s.box.size, s.box.log.n, json(s).box.log.n]).toEqual([5, 5, 5]);
+  expect(seen).toEqual([0, 5]);
+});
+
+it("the same for a `set` of the store without a `get`", () => {
+  const s: any = store({ log: { n: 0 }, set size(to: number) {
+    this.log.n = to;
+  } });
+  const seen: number[] = [];
+  s.subscribe(() => seen.push(s.log.n));
+  json(s);
+  s.size = 5;
+  expect([json(s).log.n, seen]).toEqual([5, [0, 5]]);
+});
+
+it("a `set` that writes a variable tells who reads the `get`", () => {
+  let size = 1;
+  const s = store({ box: { get size() {
+    return size;
+  }, set size(to) {
+    size = to;
+  } } });
+  const seen: number[] = [];
+  s.subscribe(() => seen.push(s.box.size));
+  s.box.size = 2;
+  expect(seen).toEqual([1, 2]);
+});
