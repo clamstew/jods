@@ -427,6 +427,7 @@ class Summary extends JodsElement {
     return html`${counter.count} / ${todos.left}`;
   }
 }
+Summary.define("x-summary");
 ```
 
 `render()` auto-tracks every jods store it reads. Each store tracks fine-grained

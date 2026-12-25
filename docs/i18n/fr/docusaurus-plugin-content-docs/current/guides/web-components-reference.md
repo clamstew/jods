@@ -427,6 +427,7 @@ class Summary extends JodsElement {
     return html`${counter.count} / ${todos.left}`;
   }
 }
+Summary.define("x-summary");
 ```
 
 `render()` suit automatiquement chaque store jods qu'il lit. Chaque store suit les
