@@ -1,0 +1,23 @@
+:root {
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+body {
+  max-width: 48rem;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+
+li {
+  margin: 0.4rem 0;
+}
+
+textarea {
+  width: 100%;
+  min-height: 4rem;
+}
+
+[data-testid="line-warning"] {
+  color: #b00020;
+}
