@@ -66,8 +66,8 @@ export function snapshot(v: any, old?: any, depth = 0): any {
     !(arr || proto === Object.prototype || proto === null)
   ) {
     const date = v instanceof Date;
-    let out = old; // the same date has the same text
-    if (!date || +v !== had) {
+    let out = old; // the same date has the same text, but a subclass may show its time zone
+    if (proto !== Date.prototype || +v !== had) {
       const text = JSON.stringify(v);
       out = text && snapshot(JSON.parse(text), old);
     }

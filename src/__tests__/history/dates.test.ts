@@ -136,6 +136,21 @@ describe("undo keeps a Date, Map and Set (#442)", () => {
     expect(s.items[0].due).toEqual(day(1));
   });
 
+  it("a Date class that writes its time zone too: another zone is a step", () => {
+    class ZonedDate extends Date {
+      zone = "UTC";
+      toJSON() {
+        return `${this.toISOString()} ${this.zone}`;
+      }
+    }
+    const zoned = (zone: string) => Object.assign(new ZonedDate(day(1)), { zone });
+    const s: any = store({ due: zoned("UTC") });
+    const h = history(s);
+    s.due = zoned("Europe/Paris");
+    expect(h.entries.length).toBe(2);
+    expect(h.entries[1].state.due).toContain("Paris");
+  });
+
   it("the entries hold text, as before, and computeds work again", () => {
     const s: any = store({ due: day(1), year: computed(() => s.due.getUTCFullYear()) });
     const h = history(s);
