@@ -729,6 +729,10 @@ export function genProgram(seed, index, forceProfile, gopts = {}) {
       [dense ? 0 : 0.2, () => `if (r1) delete r1.x`],
       [lite ? 0.1 : 0.4, () => `${s}.${pk(s)} = ${objVal()}`],
       [lite ? 0.1 : 0.3, () => `${s}.${ok(s)} = ${prim()}`],
+      // A list that becomes an object, and back
+      [safe || dense ? 0 : lite ? 0.1 : 0.6, () => `${s}.${R.pick([ak(s), mk(s)])} = ${objVal()}`],
+      [safe || dense ? 0 : lite ? 0.1 : 0.6, () => `${s}.${ok(s)} = ${arrVal()}`],
+      [safe || dense ? 0 : lite ? 0.1 : 0.4, () => `${s}.${ok(s)}.q = { ${R.int(2)}: ${prim()} }`],
       [lite ? 0.2 : 0.6, () => `Object.assign(${s}, { ${pk(s)}: ${prim()}, ${pk(s)}: ${prim()} })`],
       [0.4, () => `Object.assign(${s}.${ok(s)}, { x: ${prim()}, y: ${prim()} })`],
       [safe ? 0 : 0.15, () => `${s}.${pk(s)} = ${R.pick(["new Date(0)", "() => 1", "new (class K {})()", "Symbol.for('s')", "10n"])}`],

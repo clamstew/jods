@@ -306,7 +306,10 @@ describe("jods/sync keeps every write (#288)", () => {
           () => list.push(i),
           () => list.shift(),
           () => list.splice(rnd(3), rnd(2), i),
-        ][rnd(8)]();
+          // A list that becomes an object, and back (#449)
+          () => (s[k].v = [[], [i, { p: i }], {}, { p: i, 0: [i] }][rnd(4)]),
+          () => (s[k].q.r = [[], [{ p: i }], {}, { 0: i }][rnd(4)]),
+        ][rnd(10)]();
         await tick(rnd(70));
         if (!down && !rnd(8)) {
           await tick(300); // nothing on the wire: jods does not resend that

@@ -51,7 +51,7 @@ function eq(
 
 /**
  * Builds a diff while tracking ancestor pairs so cycles terminate and
- * diamond / DAG shares are still compared.
+ * diamond / DAG shares are still compared. Only for values that eq() finds different.
  */
 function walk(
   a: any,
@@ -59,8 +59,9 @@ function walk(
   p?: WeakMap<object, any>, // p: ancestor pairs (a -> b)
   s?: WeakSet<object> // s: ancestor objects from b
 ): DiffResult {
-  if (a === b) return {};
-  if (!isObj(a) || !isObj(b)) return { __old: a, __new: b };
+  // A list and an object have no keys in common: that is a new value. (#449)
+  if (!isObj(a) || !isObj(b) || Array.isArray(a) !== Array.isArray(b))
+    return { __old: a, __new: b };
 
   p ??= new WeakMap();
   s ??= new WeakSet();
@@ -78,7 +79,7 @@ function walk(
       if (Object.keys(inner).length) diff[key] = inner;
     }
   };
-  if (Array.isArray(a) && Array.isArray(b))
+  if (Array.isArray(a))
     for (let i = 0; i < a.length || i < b.length; i++) at(i, i < a.length, i < b.length);
   else
     for (const key of new Set([...Object.keys(a), ...Object.keys(b)]))

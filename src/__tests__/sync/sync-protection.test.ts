@@ -83,7 +83,9 @@ describe("sync rules on lists, entries and empty values", () => {
   it("keeps a blocked key private when its parent becomes a list", () => {
     const { s, sent } = setup({ box: { pw: "SECRET" } }, { sensitiveKeys: ["box.pw"] });
     s.box = ["x"];
-    expect(JSON.stringify(sent)).toBe('[{"box":{"0":{"__added":"x"}}}]');
+    // A new value, sent whole (#449). The old one goes along without the blocked key
+    expect(JSON.stringify(sent)).toBe('[{"box":{"__old":{},"__new":["x"]}}]');
+    expect(JSON.stringify(sent)).not.toContain("SECRET");
   });
 
   it("a number blocks every numbered key, also when a list becomes an object", () => {
