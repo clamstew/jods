@@ -35,7 +35,7 @@ El store tiene además dos métodos:
 | Método | Qué hace |
 | --- | --- |
 | `subscribe(fn, { skipInitialCall? })` | Lo mismo que [`onUpdate`](#onupdate). Con `skipInitialCall: true`, `fn` no se ejecuta al principio |
-| `getState()` | El propio objeto de estado, con las claves `computed()` como funciones. Casi siempre te conviene [`json(store)`](#-jsonstore) |
+| `getState()` | El propio objeto de estado, con las claves `computed()` y los getters como funciones. Casi siempre te conviene [`json(store)`](#-jsonstore) |
 
 En TypeScript, los tipos salen de los valores iniciales. En una lista vacía, di qué va dentro: `store({ items: [] as Item[] })`. `StoreData<T>` es el tipo del estado con las claves `computed()` como valores normales.
 
@@ -195,7 +195,7 @@ batch(user, () => {
 
 ### 🌍 `i18n(state)` (`jods/i18n`) {#i18n}
 
-Traducciones desde un store. Cuando cambia `locale`, se actualiza todo lo que llamó a `t()`.
+Traducciones desde un store. Cuando cambia `locale`, se actualiza todo lo que llamó a `t()`. Puedes añadir un idioma a `messages` más tarde (por ejemplo tras `await import("./locales/es.json")`) y luego fijar `locale`; mira [Localización](/i18n) para el patrón JSON perezoso.
 
 ```js
 import { store } from "jods";

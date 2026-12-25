@@ -143,7 +143,9 @@ todos.items[0].done = true; // le titre dit « 0 à faire »
 
 Pour enregistrer la liste, utilisez [`persist`](/state-persistence), pas `onUpdate`.
 
-## 🌍 Localisation (`jods/i18n`)
+## 🌍 Localisation (`jods/i18n`) {#localization-jodsi18n}
+
+Les chaînes en ligne suffisent pour une démo rapide. Pour de vrais catalogues JSON, importez la langue de secours de façon statique et faites `import()` du reste à la demande pour que le premier bundle n'embarque pas toutes les langues. Voir [Localisation](/i18n).
 
 ```ts
 import { store } from "jods";
@@ -163,7 +165,7 @@ i18nStore.locale = "es";
 t("hello", { name: "Ada" }); // "¡Hola, Ada!"
 ```
 
-Voir [Localisation](/i18n) pour les pluriels, les dates et l'argent.
+Voir [Localisation](/i18n) pour les pluriels, les dates, l'argent et le chargement paresseux des JSON de langue.
 
 ## 🧭 React Router et Remix
 
