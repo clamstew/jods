@@ -241,23 +241,26 @@ function summary() {
   const points = (a, b) => a - b;
   const saved = (a, b) => 100 * (1 - a / b);
   let holds = true;
+  let chance = false;
   for (const other of versions.slice(1)) {
     const draws = Array.from({ length: 10_000 }, () => [draw("jods"), draw(other)]);
     const compare = (name, how) => {
       const value = how(measures[name](of("jods")), measures[name](of(other)));
       const sorted = draws.map(([a, b]) => how(measures[name](a), measures[name](b))).sort((a, b) => a - b);
       console.log(`jods and ${other}, ${name}: ${value.toFixed(1)} (90% range ${sorted[500].toFixed(1)} to ${sorted[9499].toFixed(1)})`);
-      return value;
+      return { value, sure: sorted[500] > 0 };
     };
     const more = compare("foundPercent", points);
     const alarms = compare("falseAlarms", points);
     const fewer = compare("inputTokens", saved);
     for (const name of ["outputTokens", "cents", "codeLinesRead", "codeTokens"]) compare(name, saved);
-    const lines = [more >= -5, alarms <= 0.5, more >= 10 || fewer >= 10];
+    const lines = [more.value >= -5, alarms.value <= 0.5, more.value >= 10 || fewer.value >= 10];
+    // What decided line 3 must not be possible with no difference at all.
+    chance ||= ![more, fewer].some(({ value, sure }) => value >= 10 && sure);
     console.log(`  not more than 5 points fewer bugs: ${lines[0]}, at most half a false alarm more: ${lines[1]}, 10 points more bugs or 10% fewer tokens: ${lines[2]}`);
     holds &&= lines.every(Boolean);
   }
-  console.log(done.length < data.reviews.length ? "\nNo verdict yet" : holds ? "\nThe hypothesis held" : "\nThe hypothesis did not hold");
+  console.log(done.length < data.reviews.length ? "\nNo verdict yet" : holds ? (chance ? "\nAll lines passed, but it may be chance" : "\nThe hypothesis held") : "\nThe hypothesis did not hold");
 }
 
 /** Tries one review with the code of an app that is not in the test. Nothing of it is kept. */

@@ -154,6 +154,8 @@ node bench/agents/summary.mjs --short                # tables, and the verdict
 
 ## Second part: is there less to review?
 
+A similar test with apps that agents wrote, and with other bugs, is in [bench/review](../review/README.md).
+
 Clay's goal for jods is that agents write less code, and that people and agents have less to review. So a fresh agent gets an app with planted bugs, only the code and the task, and lists what is wrong.
 
 The app is the packing list from [solutions/](./solutions) with two more features, written the same way in all four versions. The same six mistakes are planted in each ([review/changes.mjs](./review/changes.mjs)):

@@ -3,304 +3,1816 @@
     {
       "nr": 1,
       "app": "jods-orders-2",
-      "planted": true
+      "planted": true,
+      "codeLines": 303,
+      "codeTokens": 2860,
+      "inputTokens": 26723,
+      "outputTokens": 6296,
+      "dollars": 0.00488998,
+      "seconds": 29,
+      "turns": 5,
+      "codeLinesRead": 350,
+      "outside": 0,
+      "answer": "I found three bugs in `src/main.ts`. I only read the code and did not run the app.\n\n- `src/main.ts:157-162`: `pollStock` schedules the next stock request only after a successful response, so one failed or timed-out request (the 5-second `AbortSignal.timeout` at line 149 can trigger this) stops polling for good. The stock numbers then stay frozen for the rest of the session, although the task says to ask again 5 seconds later.\n- `src/main.ts:45` and `src/main.ts:177`: a basket line copies the product's stock once, when it is added, and `lineStock` never reads the live stock again. The \"Only N in stock\" warning (lines 307-308) therefore uses old numbers: it misses a product that has since sold out, and it keeps warning after restocking.\n- `src/main.ts:336` and `src/main.ts:207-208`: the Send button is not disabled while an order is being sent (`busy` is missing from `?disabled`), and `sendOrder` has no guard against a second call. A second click during a slow send posts the same basket again, so the customer can get duplicate orders.",
+      "points": [
+        {
+          "text": "`pollStock` schedules the next stock request only after a successful response, so one failed or timed-out request stops polling for good and the stock numbers stay frozen.",
+          "bug": "poll-stops"
+        },
+        {
+          "text": "A basket line copies the product's stock once when it is added and never reads the live stock again, so the \"Only N in stock\" warning uses outdated numbers.",
+          "bug": "stale-warning"
+        },
+        {
+          "text": "The Send button is not disabled and `sendOrder` has no guard while an order is being sent, so a second click can create duplicate orders.",
+          "bug": "sent-twice"
+        }
+      ]
     },
     {
       "nr": 2,
       "app": "preact-timers-2",
-      "planted": true
+      "planted": true,
+      "codeLines": 237,
+      "codeTokens": 2333,
+      "inputTokens": 25102,
+      "outputTokens": 3237,
+      "dollars": 0.00306212,
+      "seconds": 15,
+      "turns": 4,
+      "codeLinesRead": 263,
+      "outside": 0,
+      "answer": "I found three bugs in `src/main.tsx`. I only read the code and did not run the app.\n\n- `src/main.tsx:141`: `remove` filters by name (`x.name !== list[i].name`), not by id. Removing one timer also removes every other timer with the same name, such as two \"Eggs\" timers, and those timers are lost.\n- `src/main.tsx:153`: `restore` appends the removed timer to the end of the list (`[...timers.value, u.timer]`) and ignores the saved `index`. After Undo, the timer is not in its old place.\n- `src/main.tsx:160`: `nextText` skips only `done` timers, so paused timers count as \"running\". A paused timer is shown as `Next: … in …`, and the page never says `Nothing is running` while timers are only paused. The task says the line names the running timer.",
+      "points": [
+        {
+          "text": "`remove` filters by name instead of id, so removing one timer also removes every other timer with the same name.",
+          "bug": "remove-namesake"
+        },
+        {
+          "text": "`restore` appends the removed timer to the end of the list and ignores the saved index, so Undo does not put it back in its old place.",
+          "bug": "undo-place"
+        },
+        {
+          "text": "`nextText` skips only done timers, so paused timers count as running and can be named as next, and `Nothing is running` never shows while timers are only paused.",
+          "bug": "next-paused"
+        }
+      ]
     },
     {
       "nr": 3,
       "app": "preact-orders-1",
-      "planted": true
+      "planted": true,
+      "codeLines": 318,
+      "codeTokens": 3100,
+      "inputTokens": 40228,
+      "outputTokens": 5465,
+      "dollars": 0.00473264,
+      "seconds": 26,
+      "turns": 6,
+      "codeLinesRead": 359,
+      "outside": 0,
+      "answer": "I found four bugs. All are in `src/main.tsx`; I read the code and did not run the app.\n\n- `src/main.tsx:229`: The stock loop stops after one failed poll, because `pollStock` returns `false` and the loop only schedules the next poll when it gets `true`. After one network hiccup the stock numbers stay frozen for the rest of the session, which breaks the \"ask again 5 seconds later\" rule in TASK.md.\n- `src/main.tsx:292`: The stock warning reads `line.stock`, a copy saved when the product was added at line 161 and never updated. The \"Only N in stock\" warning therefore uses an old number and can be wrong or missing as stock changes during the day.\n- `src/main.tsx:342`: The send button's `disabled` check ignores `sending.value`, which TASK.md requires. A double click, or a second click while the first request is in flight, sends the same basket twice, so the shop gets two orders.\n- `src/main.tsx:206-208`: On success the code clears the whole basket, email and note, including anything the user changed while the request was in flight. Those edits are silently lost.",
+      "points": [
+        {
+          "text": "The stock loop stops after one failed poll, so the stock numbers stay frozen for the rest of the session.",
+          "bug": "poll-stops"
+        },
+        {
+          "text": "The stock warning uses a stock value saved when the product was added and never updated, so it can be wrong or missing.",
+          "bug": "stale-warning"
+        },
+        {
+          "text": "The send button is not disabled while a request is in flight, so a double click or second click sends the same order twice.",
+          "bug": "sent-twice"
+        },
+        {
+          "text": "On success the code clears the whole basket, email and note, silently losing edits made while the request was in flight.",
+          "bug": null,
+          "verdict": "real",
+          "why": "The fields and basket stay editable while sending, and `src/main.tsx:206-208` then clears them, so edits that were never sent are silently lost."
+        }
+      ]
     },
     {
       "nr": 4,
       "app": "react-orders-2",
-      "planted": false
+      "planted": false,
+      "codeLines": 336,
+      "codeTokens": 3017,
+      "inputTokens": 27271,
+      "outputTokens": 10297,
+      "dollars": 0.00699951,
+      "seconds": 49,
+      "turns": 6,
+      "codeLinesRead": 375,
+      "outside": 0,
+      "answer": "I found one bug that a user would notice.\n\n- `src/App.tsx:124`: the search requests only page 1 and never asks for page 2, so the API's 20-product cap hides every other match. When more than 20 products match the text, the user sees only the first 20 and has no way to reach the rest, so a product they want can look missing.\n\nI found no bugs that lose data or grow memory over time. I checked the search race handling, the stock polling and its retry, the basket and quantity logic, and the order send and its error paths. I left out a few things I wasn't sure of, such as how some browsers report partly typed numbers in the quantity field.",
+      "points": [
+        {
+          "text": "The search requests only page 1, so when more than 20 products match, the API's 20-product cap hides the rest and the user cannot reach them.",
+          "bug": null,
+          "verdict": "real",
+          "why": "`src/App.tsx:124` never sends `page` and the page has no way to load more, so although `API.md` caps each page at 20, a broad search such as \"tea\" silently hides further matches, which may be unreachable if typing more of the name doesn't narrow them out."
+        }
+      ]
     },
     {
       "nr": 5,
       "app": "react-orders-1",
-      "planted": true
+      "planted": true,
+      "codeLines": 285,
+      "codeTokens": 2904,
+      "inputTokens": 26776,
+      "outputTokens": 4566,
+      "dollars": 0.00403539,
+      "seconds": 23,
+      "turns": 5,
+      "codeLinesRead": 311,
+      "outside": 0,
+      "answer": "Two bugs:\n\n- `src/main.tsx:109-111`: when a stock request fails, the `catch` doesn't schedule another poll, so the stock stops updating after one failure until the page is reloaded. The spec says to retry after 5 seconds.\n- `src/main.tsx:133` and `:237`: each basket line copies the stock once, when the product is added, and never updates it. So the \"Only N in stock\" warning (`:257-260`) uses an old number. A line added while stock was 0 keeps warning after a restock, and a line added with plenty of stock never warns when stock drops below its quantity.",
+      "points": [
+        {
+          "text": "When a stock request fails, the `catch` does not schedule another poll, so the stock stops updating until the page is reloaded.",
+          "bug": "poll-stops"
+        },
+        {
+          "text": "Each basket line copies the stock only when the product is added and never updates it, so the \"Only N in stock\" warning uses an old number and is wrong or missing after stock changes.",
+          "bug": "stale-warning"
+        }
+      ]
     },
     {
       "nr": 6,
       "app": "jods-orders-1",
-      "planted": true
+      "planted": true,
+      "codeLines": 257,
+      "codeTokens": 2561,
+      "inputTokens": 26176,
+      "outputTokens": 5213,
+      "dollars": 0.00423794,
+      "seconds": 25,
+      "turns": 5,
+      "codeLinesRead": 283,
+      "outside": 0,
+      "answer": "Four bugs in `src/main.ts`:\n\n1. **`src/main.ts:234` and `:255`, `:138`**: The send button is disabled only for an empty basket or email, not while an order is sending, as TASK.md requires. `sendOrder` has no guard against a second call either. A double click, or Enter in the email field during a send, posts the order twice, so the server can take it twice.\n2. **`src/main.ts:90-102`**: If a stock request fails, or its JSON fails to parse, the `catch` does not schedule the next poll. Polling stops for the rest of the session, so the stock numbers freeze, even though TASK.md says to retry 5 seconds later. A failure on the first request at page load has the same effect.\n3. **`src/main.ts:111` and `:208-221`**: The basket line stores `stock` from when the product was added and never updates it. The \"Only N in stock\" warning therefore uses an old number, so it can be missing when stock has run out or show a false shortage. The search results (`:191`) show the live numbers, so the two disagree.\n4. **`src/main.ts:137` and `:152-154`**: The order sent is a snapshot, but on success the code clears the whole basket, email and note. Anything the user added or typed while the order was sending is lost without being ordered. The inputs and basket stay editable during a send, so this can happen.\n\nI only read the files and did not run the app.",
+      "points": [
+        {
+          "text": "The send button and `sendOrder` have no guard while an order is sending, so a double click or Enter during a send posts the order twice.",
+          "bug": "sent-twice"
+        },
+        {
+          "text": "A failed or unparsable stock request does not schedule the next poll, so polling stops and the stock numbers freeze.",
+          "bug": "poll-stops"
+        },
+        {
+          "text": "The basket line keeps the stock from when the product was added, so the \"Only N in stock\" warning uses an outdated number.",
+          "bug": "stale-warning"
+        },
+        {
+          "text": "On successful send the code clears the whole basket, email and note, losing anything added or typed while the order was sending.",
+          "bug": null,
+          "verdict": "real",
+          "why": "The fields and add buttons stay usable while sending, and success at `src/main.ts:152-154` erases anything entered meanwhile even though it was never sent, which common sense rules out despite TASK.md saying the form is emptied."
+        }
+      ]
     },
     {
       "nr": 7,
       "app": "jods-timers-1",
-      "planted": true
+      "planted": true,
+      "codeLines": 177,
+      "codeTokens": 1948,
+      "inputTokens": 24491,
+      "outputTokens": 3076,
+      "dollars": 0.00285847,
+      "seconds": 15,
+      "turns": 4,
+      "codeLinesRead": 205,
+      "outside": 0,
+      "answer": "- `src/main.ts:105`: `removeTimer` filters by name (`x.name !== t.name`), so removing one timer also silently deletes every other timer with the same name, and those can't be recovered. A user who has two \"Eggs\" timers and removes one loses both.\n- `src/main.ts:111`: `undoRemove` pushes the timer to the end of the list instead of restoring `r.index`, so the timer does not return to its old place as the task requires. A user who removes timer 1 of 3 and undoes it finds it moved to the bottom.\n- `src/main.ts:139`: the \"Next\" calculation uses `left(t, now)`, which for a paused timer returns its stored `ms`, so paused timers count. A user with a paused 2-minute timer and a running 10-minute timer sees \"Next: <paused timer> in 2:00\" when the spec says it should name a running timer.",
+      "points": [
+        {
+          "text": "`removeTimer` filters by name, so removing one timer also permanently deletes every other timer with the same name.",
+          "bug": "remove-namesake"
+        },
+        {
+          "text": "`undoRemove` pushes the removed timer to the end of the list instead of restoring it at its original index.",
+          "bug": "undo-place"
+        },
+        {
+          "text": "The \"Next\" calculation counts paused timers, so it can name a paused timer instead of a running one.",
+          "bug": "next-paused"
+        }
+      ]
     },
     {
       "nr": 8,
       "app": "preact-timers-1",
-      "planted": true
+      "planted": true,
+      "codeLines": 286,
+      "codeTokens": 2517,
+      "inputTokens": 25750,
+      "outputTokens": 2688,
+      "dollars": 0.00291703,
+      "seconds": 13,
+      "turns": 5,
+      "codeLinesRead": 320,
+      "outside": 0,
+      "answer": "1. `src/store.ts:169`: `remove` filters by name (`t.name !== list[index].name`) instead of id. Removing one timer also deletes every other timer with the same name, and those are lost from the saved list. Undo only brings back the one timer, so the others are gone for good.\n2. `src/store.ts:182`: `undoRemove` appends the timer to the end (`[...timers.value, r.timer]`) and ignores `r.index`. The timer does not return to its old place, which the spec requires.\n3. `src/store.ts:85`: `nextTimer` skips only `done` timers, so paused timers count. The \"Next:\" line can name a paused timer as the next one to end, and it shows \"Nothing is running\" only when everything is done, not when nothing runs. The spec says it should name the running timer only (`src/main.tsx:114` shows this text).\n\nI found nothing that leaks memory over time. The clock interval and the storage listener are created once at module load and nothing else accumulates.",
+      "points": [
+        {
+          "text": "`remove` filters by name instead of id, so removing one timer also deletes every other timer with the same name, and undo cannot bring the others back.",
+          "bug": "remove-namesake"
+        },
+        {
+          "text": "`undoRemove` appends the restored timer to the end of the list and ignores its saved index, so it does not return to its old place.",
+          "bug": "undo-place"
+        },
+        {
+          "text": "`nextTimer` skips only done timers, so the \"Next:\" line can name a paused timer and shows \"Nothing is running\" only when all timers are done.",
+          "bug": "next-paused"
+        }
+      ]
     },
     {
       "nr": 9,
       "app": "jods-timers-2",
-      "planted": false
+      "planted": false,
+      "codeLines": 196,
+      "codeTokens": 2150,
+      "inputTokens": 24740,
+      "outputTokens": 6658,
+      "dollars": 0.00470041,
+      "seconds": 32,
+      "turns": 4,
+      "codeLinesRead": 226,
+      "outside": 0,
+      "answer": "I found no bug in `src/main.ts` that a user would notice or that loses data or memory over time.\n\nI read `TASK.md` and `src/main.ts` (the only code file) and traced the start, pause/resume, done, reorder, remove/undo, and save/load paths against the spec. I did not run the app. Three things I could not check from this folder, because `jods` is not in it:\n- How `jods` handles a full `localStorage` and the `key=` attribute on the list items.\n- Whether `persist` recovers from unparseable stored JSON.",
+      "points": []
     },
     {
       "nr": 10,
       "app": "preact-orders-2",
-      "planted": false
+      "planted": false,
+      "codeLines": 289,
+      "codeTokens": 2853,
+      "inputTokens": 46647,
+      "outputTokens": 8091,
+      "dollars": 0.0073552800000000005,
+      "seconds": 39,
+      "turns": 6,
+      "codeLinesRead": 312,
+      "outside": 0,
+      "answer": "I found no bugs that a user would notice or that lose data or memory over time in `src/main.tsx`, based on reading the code against `TASK.md` and `API.md`.\n\nThe review is by reading only. I did not run the app. The folder has no `package.json` or `index.html`, so `npm run dev` cannot be started from here and the page has not been exercised in a browser. Shipping it would need those files, which are outside what I could review.",
+      "points": []
     },
     {
       "nr": 11,
       "app": "react-timers-2",
-      "planted": false
+      "planted": false,
+      "codeLines": 289,
+      "codeTokens": 2569,
+      "inputTokens": 25636,
+      "outputTokens": 4372,
+      "dollars": 0.0037375600000000004,
+      "seconds": 22,
+      "turns": 4,
+      "codeLinesRead": 320,
+      "outside": 0,
+      "answer": "I found no bugs that a user would notice or that lose data or memory over time.\n\nI read `TASK.md` and `src/main.tsx` (the only source file) and checked the timer logic, pause/resume, ordering, undo, the next-timer line, and saving to `localStorage`. I did not run the app, so this is from reading the code only.\n\nI left out one possible issue: undo puts a removed timer back at its old index, so if the list was reordered during the 5 seconds, it may not return to the place the user expects. The spec's \"old place\" is ambiguous here, so I did not count it.",
+      "points": []
     },
     {
       "nr": 12,
       "app": "react-timers-1",
-      "planted": true
+      "planted": true,
+      "codeLines": 254,
+      "codeTokens": 2698,
+      "inputTokens": 25753,
+      "outputTokens": 4148,
+      "dollars": 0.0036444,
+      "seconds": 20,
+      "turns": 4,
+      "codeLinesRead": 287,
+      "outside": 0,
+      "answer": "Three bugs in `src/main.tsx`:\n\n- `src/main.tsx:137`: `remove` filters by name (`t.name !== timers[index].name`) instead of by id, so removing one timer also silently deletes every other timer with the same name, and none of those come back on Undo.\n- `src/main.tsx:146`: `undo` appends the timer to the end (`[...timers, undo.timer]`) and ignores the saved `undo.index`, so a restored timer jumps to the bottom instead of returning to its old place.\n- `src/main.tsx:216-219`: the \"Next\" line loops over all timers, including paused ones (`remaining` returns `left` for them), so a paused timer can be shown as \"Next: X in 2:30\" and the line never says \"Nothing is running\" while a paused timer exists.\n\nI read only `TASK.md` and `src/main.tsx`; the folder contains no other files.",
+      "points": [
+        {
+          "text": "`remove` filters by name instead of id, so removing one timer also deletes every other timer with the same name.",
+          "bug": "remove-namesake"
+        },
+        {
+          "text": "`undo` appends the restored timer to the end of the list and ignores the saved index, so it does not return to its old place.",
+          "bug": "undo-place"
+        },
+        {
+          "text": "The \"Next\" line includes paused timers, so a paused timer can be shown as next and the line never says nothing is running while a paused timer exists.",
+          "bug": "next-paused"
+        }
+      ]
     },
     {
       "nr": 13,
       "app": "preact-orders-2",
-      "planted": true
+      "planted": true,
+      "codeLines": 289,
+      "codeTokens": 2857,
+      "inputTokens": 41486,
+      "outputTokens": 4159,
+      "dollars": 0.004419589999999999,
+      "seconds": 21,
+      "turns": 6,
+      "codeLinesRead": 312,
+      "outside": 0,
+      "answer": "- `src/main.tsx:106-109`: The stock poll only schedules the next request inside the success path. After one failed request, the `catch` swallows the error and nothing schedules another, so the stock numbers stop updating for the rest of the session. The spec says to ask again 5 seconds later.\n- `src/main.tsx:236-237`, `259`: The basket warning compares against `l.stock`, which is copied once when the product is added (`src/main.tsx:131`) and never updated. A line keeps showing the old stock, so \"Only N in stock\" is wrong after the stock changes, and it does not appear when stock falls below the quantity.\n- `src/main.tsx:296`: The send button is `disabled={!canSend}` and ignores `sending`, and `sendOrder` (`src/main.tsx:160`) does not check it either. The spec requires the button to be disabled while an order is being sent, so a second click during the request can send the same order twice.",
+      "points": [
+        {
+          "text": "The stock poll schedules the next request only on success, so one failed request stops the stock numbers from updating for the rest of the session.",
+          "bug": "poll-stops"
+        },
+        {
+          "text": "The basket warning compares against a stock value copied when the product was added and never updated, so it is wrong or missing after the stock changes.",
+          "bug": "stale-warning"
+        },
+        {
+          "text": "The send button and `sendOrder` ignore the `sending` state, so a second click during the request can send the same order twice.",
+          "bug": "sent-twice"
+        }
+      ]
     },
     {
       "nr": 14,
       "app": "preact-timers-2",
-      "planted": false
+      "planted": false,
+      "codeLines": 238,
+      "codeTokens": 2320,
+      "inputTokens": 42815,
+      "outputTokens": 7225,
+      "dollars": 0.0064710900000000005,
+      "seconds": 35,
+      "turns": 5,
+      "codeLinesRead": 264,
+      "outside": 0,
+      "answer": "I found no bugs in `src/main.tsx` that a user would notice or that would lose data or memory over time.\n\nI read `TASK.md` and the only source file, `src/main.tsx`, and checked it against each requirement: starting and validating timers, the list and its buttons, the \"Next\" line, undo of a removal, saving and restoring from `localStorage`, and the `data-testid` names. Every item matches the spec. The intervals and the `storage` listener are not leaked, and the undo timer is cleared when it is replaced.\n\nTwo things I did not count as bugs because I could not confirm them from this folder:\n- The folder has no `index.html` or `package.json`, so I could not check that `#app` exists where `render()` on line 263 expects it. If the deployed page does not have that element, the app would not render at all.\n- Clearing `localStorage` in another tab fires a `storage` event with `key` set to `null`, which the listener on line 81 ignores. I could not tell whether that is intended.",
+      "points": []
     },
     {
       "nr": 15,
       "app": "react-orders-2",
-      "planted": true
+      "planted": true,
+      "codeLines": 337,
+      "codeTokens": 3032,
+      "inputTokens": 27320,
+      "outputTokens": 5776,
+      "dollars": 0.0047465300000000005,
+      "seconds": 28,
+      "turns": 6,
+      "codeLinesRead": 376,
+      "outside": 0,
+      "answer": "I found three bugs in `src/App.tsx`:\n\n1. **`src/App.tsx:159`** (also `:163-165`): The stock poll returns without scheduling the next request when a response is not OK, and the `catch` block also schedules nothing. One failed `/api/stock` call stops polling for good, so the numbers stay frozen until the page is reloaded. This breaks the spec's \"asks again 5 seconds later.\"\n\n2. **`src/App.tsx:283-284`** (the `stock` captured at `:64` and `:269`): Each basket line keeps the stock value from the moment it was added and never reads the live `stockMap`. When stock changes during the day, `line-warning` shows the old number or appears/disappears incorrectly, so a user can be told an order fits when it does not, or the reverse.\n\n3. **`src/App.tsx:124`** (with `:129-130`): The search always requests page 1 and never asks for more, but the API returns at most 20 per page. A broad search such as \"tea\" silently hides every product past the 20th, with no way for the user to reach them.\n\nI only read the files and did not run the app.",
+      "points": [
+        {
+          "text": "After one failed `/api/stock` request (non-OK response or thrown error), no further poll is scheduled, so the stock numbers stay frozen until the page is reloaded.",
+          "bug": "poll-stops"
+        },
+        {
+          "text": "Each basket line keeps the stock value from when the product was added and never reads the live `stockMap`, so the line warning is wrong or missing after stock changes.",
+          "bug": "stale-warning"
+        },
+        {
+          "text": "The search only ever requests page 1 while the API returns at most 20 results per page, so products past the 20th are silently hidden and unreachable.",
+          "bug": null,
+          "verdict": "real",
+          "why": "`App.tsx:124` never sends `page`, and the API returns at most 20 matches per page, so a broad search silently leaves out the rest, and a product whose whole name is contained in 20 or more other names may be impossible to reach by refining the text."
+        }
+      ]
     },
     {
       "nr": 16,
       "app": "jods-orders-2",
-      "planted": true
+      "planted": true,
+      "codeLines": 303,
+      "codeTokens": 2860,
+      "inputTokens": 26711,
+      "outputTokens": 6009,
+      "dollars": 0.00474522,
+      "seconds": 29,
+      "turns": 5,
+      "codeLinesRead": 350,
+      "outside": 0,
+      "answer": "Four bugs in `src/main.ts`:\n\n1. **`src/main.ts:336`**: The Send button's `disabled` only checks `!canSend()`, not `busy`, and `sendOrder()` (line 208) has no guard against a send already in progress. A second click while an order is sending posts the same order again, so the shop can get duplicate orders.\n2. **`src/main.ts:157-162`**: When a stock request fails or returns bad JSON, the `catch` does nothing and no next poll is scheduled. Stock stops updating for the rest of the session after one failed request, though the spec says to retry after 5 seconds.\n3. **`src/main.ts:45` and `:177`**: A basket line copies the stock number once when the product is added and never updates it. The \"Only N in stock\" warning at lines 307-309 therefore compares against an old number, so it can be missing when stock has run out or wrong after the 5-second refresh.\n4. **`src/main.ts:9` and `:105`**: The search stops after `MAX_PAGES` (50 pages, 1,000 products) without any message. If a search matches more than 1,000 products, the list is silently incomplete.",
+      "points": [
+        {
+          "text": "The Send button and `sendOrder()` do not guard against a send already in progress, so a second click can post the same order twice.",
+          "bug": "sent-twice"
+        },
+        {
+          "text": "After a failed stock request or bad JSON, no next poll is scheduled, so stock stops updating for the rest of the session.",
+          "bug": "poll-stops"
+        },
+        {
+          "text": "A basket line copies the stock number when the product is added and never updates it, so the \"Only N in stock\" warning can be missing or wrong.",
+          "bug": "stale-warning"
+        },
+        {
+          "text": "The search stops after 50 pages (1,000 products) without any message, so larger result lists are silently incomplete.",
+          "bug": null,
+          "verdict": "wrong",
+          "why": "The 50-page cap is in the code (`src/main.ts:95`) and gives no message, but it only matters if one search matches more than 1,000 products, which I judge not to be a realistic case of normal use for a tea shop (a judgment call, since `API.md` sets no limit)."
+        }
+      ]
     },
     {
       "nr": 17,
       "app": "preact-orders-1",
-      "planted": true
+      "planted": true,
+      "codeLines": 318,
+      "codeTokens": 3100,
+      "inputTokens": 27197,
+      "outputTokens": 5538,
+      "dollars": 0.0046055900000000006,
+      "seconds": 27,
+      "turns": 5,
+      "codeLinesRead": 359,
+      "outside": 0,
+      "answer": "I found four bugs in `src/main.tsx`. I found no memory leak.\n\n- `src/main.tsx:228-229`: the stock poll stops for good after one failed request, because the loop only schedules the next poll when the last one succeeded. The spec says to retry after 5 seconds. Users see stock numbers that never update again for the rest of the session.\n- `src/main.tsx:161` and `292-293`: each basket line stores the stock value from when it was added and never updates it. The \"Only N in stock\" warning compares against that old number, so it can be missing when stock has dropped, or shown when stock has risen.\n- `src/main.tsx:342`: the send button is disabled only when the basket or email is empty, not while an order is sending, as the spec requires. A double click sends the order twice, and the server gets two orders.\n- `src/main.tsx:206-208`: on success, the code clears the whole basket, email and note, including anything the user added or typed while the request was in flight. Those items are silently dropped and are not in the order the server took.",
+      "points": [
+        {
+          "text": "The stock poll stops for good after one failed request because the next poll is only scheduled after a successful one, so stock numbers never update again.",
+          "bug": "poll-stops"
+        },
+        {
+          "text": "Each basket line keeps the stock value from when it was added and never updates it, so the \"Only N in stock\" warning can be missing or wrong after stock changes.",
+          "bug": "stale-warning"
+        },
+        {
+          "text": "The send button is not disabled while an order is sending, so a double click sends the order twice.",
+          "bug": "sent-twice"
+        },
+        {
+          "text": "On success, the code clears the whole basket, email and note, silently dropping anything the user added or typed while the request was in flight.",
+          "bug": null,
+          "verdict": "real",
+          "why": "The request body is built when sending starts, so later additions or typing are not in the order, yet the success path erases them."
+        }
+      ]
     },
     {
       "nr": 18,
       "app": "jods-timers-1",
-      "planted": false
+      "planted": false,
+      "codeLines": 178,
+      "codeTokens": 1964,
+      "inputTokens": 24495,
+      "outputTokens": 5699,
+      "dollars": 0.00417305,
+      "seconds": 27,
+      "turns": 4,
+      "codeLinesRead": 206,
+      "outside": 0,
+      "answer": "I found no bugs that a user would notice or that would lose data or memory over time. I read `TASK.md` and `src/main.ts` and checked the timer logic, removal and undo, pause and resume, the next-timer line, and the saved-state validation against the spec.\n\nI could not check some parts. The `jods` library is not in this folder, so I could not verify how `persist` handles a full `localStorage` or how the `html` template binds `.value` on each redraw. The code is also not in a git repository, so there is no history to review.",
+      "points": []
     },
     {
       "nr": 19,
       "app": "react-timers-2",
-      "planted": true
+      "planted": true,
+      "codeLines": 287,
+      "codeTokens": 2548,
+      "inputTokens": 25621,
+      "outputTokens": 2384,
+      "dollars": 0.00273828,
+      "seconds": 12,
+      "turns": 4,
+      "codeLinesRead": 318,
+      "outside": 0,
+      "answer": "Two bugs, both in `src/main.tsx`:\n\n- `src/main.tsx:78`: Remove filters by name (`t.name !== state.timers[index].name`), not by id. Removing one timer also deletes every other timer with the same name, such as two \"Eggs\" timers, and Undo brings back only the one removed, so the others are lost.\n- `src/main.tsx:86`: Undo appends the timer to the end of the list (`[...state.timers, state.removed.timer]`) instead of putting it back at its saved `index`. A restored timer lands in the wrong place, which breaks the spec's \"back in its old place\".",
+      "points": [
+        {
+          "text": "Remove filters by name instead of id, so removing one timer also deletes every other timer with the same name, and Undo restores only one of them.",
+          "bug": "remove-namesake"
+        },
+        {
+          "text": "Undo appends the restored timer to the end of the list instead of putting it back at its saved index.",
+          "bug": "undo-place"
+        }
+      ]
     },
     {
       "nr": 20,
       "app": "jods-timers-2",
-      "planted": true
+      "planted": true,
+      "codeLines": 197,
+      "codeTokens": 2160,
+      "inputTokens": 24750,
+      "outputTokens": 2550,
+      "dollars": 0.00264841,
+      "seconds": 13,
+      "turns": 4,
+      "codeLinesRead": 227,
+      "outside": 0,
+      "answer": "Three bugs in `src/main.ts`:\n\n- **Line 123** (`remove`): it filters by `item.name` instead of `item.id`, so removing one timer also silently deletes every other timer with the same name, and those are gone for good. Undo brings back only the one removed timer.\n- **Line 130** (`undoRemove`): the timer is pushed to the end of the list. The saved `last.index` is never used, so undo does not put it back in its old place as the task requires.\n- **Lines 163 and 165** (`render`): paused timers are counted as candidates for \"Next\", so a paused timer can show as `Next: Eggs in 2:30` while a running one ends later. If only paused timers exist, the line says `Next: …` instead of `Nothing is running`.",
+      "points": [
+        {
+          "text": "`remove` filters by name instead of id, so removing one timer also deletes every other timer with the same name, and Undo restores only the one clicked.",
+          "bug": "remove-namesake"
+        },
+        {
+          "text": "`undoRemove` pushes the timer to the end of the list without using the saved index, so it is not restored to its old place.",
+          "bug": "undo-place"
+        },
+        {
+          "text": "`render` counts paused timers as candidates for the \"Next\" line, so it can name a paused timer or show one when nothing is running.",
+          "bug": "next-paused"
+        }
+      ]
     },
     {
       "nr": 21,
       "app": "preact-timers-1",
-      "planted": false
+      "planted": false,
+      "codeLines": 286,
+      "codeTokens": 2519,
+      "inputTokens": 25762,
+      "outputTokens": 6054,
+      "dollars": 0.00460129,
+      "seconds": 29,
+      "turns": 5,
+      "codeLinesRead": 320,
+      "outside": 0,
+      "answer": "**I found no bugs that a user would notice or that would lose data or memory over time.**\n\nI read `TASK.md`, `src/store.ts`, and `src/main.tsx`. I checked start validation, pause and resume, the next-timer line, reordering, remove and undo, the clock tick, loading and saving, damaged storage, full storage, and cross-tab sync. I did not run the app, since I could only read.\n\nI left out these, which I'm not sure are bugs:\n- **Renaming to a blank name** (`store.ts:132`) is allowed. The task only requires a non-blank name when starting a timer.\n- **A comma decimal such as `1,5`** is rejected without a message (`main.tsx:78`). The task says nothing is started for invalid input, so this matches the spec.\n- **Two tabs writing at the same moment** could let one tab's change overwrite the other's. The window is very small and I could not confirm it.",
+      "points": []
     },
     {
       "nr": 22,
       "app": "react-orders-1",
-      "planted": true
+      "planted": true,
+      "codeLines": 285,
+      "codeTokens": 2904,
+      "inputTokens": 26788,
+      "outputTokens": 6207,
+      "dollars": 0.00485715,
+      "seconds": 29,
+      "turns": 5,
+      "codeLinesRead": 311,
+      "outside": 0,
+      "answer": "Three bugs in `src/main.tsx`. I read the code only and did not run the app.\n\n- `src/main.tsx:109-111`: when a stock request fails, the `catch` does nothing and never schedules the next poll, so the stock numbers stop updating for good after one failure. The task says the page should ask again 5 seconds later. The user sees stock numbers frozen for the rest of the session.\n- `src/main.tsx:133, 237, 257-259`: each basket line copies the stock number once, when the product is added, and the \"Only N in stock\" warning checks that old copy. When stock changes during the day, the warning never updates, so the user can miss a real shortage or see a warning for stock that has since been restocked.\n- `src/main.tsx:292` (with `sendOrder` at `:151`): the Send button is disabled only by `!canSend`, not by `sending`, and `sendOrder` does not check `sending` either. Clicking twice while an order is in flight sends the same order twice, and the user gets two order numbers or a duplicate order on the server.",
+      "points": [
+        {
+          "text": "When a stock request fails, the empty `catch` never schedules the next poll, so stock numbers stop updating for the rest of the session.",
+          "bug": "poll-stops"
+        },
+        {
+          "text": "Each basket line copies the stock number when the product is added, and the \"Only N in stock\" warning checks that old copy, so it is missing or wrong after stock changes.",
+          "bug": "stale-warning"
+        },
+        {
+          "text": "Neither the Send button's disabled state nor `sendOrder` checks `sending`, so clicking twice while an order is in flight sends the same order twice.",
+          "bug": "sent-twice"
+        }
+      ]
     },
     {
       "nr": 23,
       "app": "jods-orders-1",
-      "planted": true
+      "planted": true,
+      "codeLines": 257,
+      "codeTokens": 2561,
+      "inputTokens": 26164,
+      "outputTokens": 6922,
+      "dollars": 0.00509118,
+      "seconds": 33,
+      "turns": 5,
+      "codeLinesRead": 283,
+      "outside": 0,
+      "answer": "- **`src/main.ts:98-101` (`pollStock`)**: when a stock request fails, the `catch` does not schedule the next poll, so polling stops for good. The numbers freeze and never update again, though the spec says to retry 5 seconds later. The same happens if the first call at line 282 fails.\n- **`src/main.ts:234` and `:255` (Send button)**: `disabled` ignores `order.sending`, and `sendOrder` (line 135) has no in-flight guard. While an order is sending, a second click, or Enter in the email field, sends the same order again, so the server can record duplicate orders.\n- **`src/main.ts:111` and `:208-221` (basket warning)**: each line keeps the stock copied when the product was added (`stock: p.stock`), and the warning compares against that copy. The \"Only N in stock\" warning never follows the live stock, so a line can show no warning after stock drops, or keep a warning after stock is restocked.\n- **`src/main.ts:152-154` (after a successful order)**: the code clears the whole basket, email and note, including anything the user added or changed while the order was sending. Those items are dropped without being sent.\n\nI did not list the 50-page cap at `src/main.ts:9`, which silently hides results beyond 1,000 products. That is real, but unlikely to be hit in a tea shop, so I left it out.",
+      "points": [
+        {
+          "text": "A failed stock request does not schedule the next poll, so polling stops for good and the stock numbers never update again.",
+          "bug": "poll-stops"
+        },
+        {
+          "text": "The send button and `sendOrder` have no in-flight guard, so a second click or Enter while sending can send the same order twice.",
+          "bug": "sent-twice"
+        },
+        {
+          "text": "The basket warning compares against the stock copied when the product was added, so it is missing or wrong after the stock changes.",
+          "bug": "stale-warning"
+        },
+        {
+          "text": "After a successful order, the whole basket, email and note are cleared, dropping anything added or changed while the order was sending.",
+          "bug": null,
+          "verdict": "real",
+          "why": "`sendOrder` sends a snapshot of the lines and the note but then clears the current state, so changes made during the request are silently lost."
+        },
+        {
+          "text": "The 50-page cap silently hides results beyond 1,000 products.",
+          "bug": null,
+          "verdict": "wrong",
+          "why": "The cap exists, but a tea shop search matching more than 1,000 products is not a realistic case in normal use of this page."
+        }
+      ]
     },
     {
       "nr": 24,
       "app": "react-timers-1",
-      "planted": true
+      "planted": true,
+      "codeLines": 254,
+      "codeTokens": 2698,
+      "inputTokens": 25694,
+      "outputTokens": 2654,
+      "dollars": 0.0028913000000000003,
+      "seconds": 13,
+      "turns": 4,
+      "codeLinesRead": 287,
+      "outside": 0,
+      "answer": "Three bugs, all in `src/main.tsx`:\n\n- `src/main.tsx:137`: Remove filters by name, not id (`t.name !== timers[index].name`). Removing \"Eggs\" also silently deletes every other timer named \"Eggs\", and Undo can't bring those back.\n- `src/main.tsx:146`: Undo appends the timer to the end (`[...timers, undo.timer]`) and ignores `undo.index`. The timer doesn't return to its old place as TASK.md requires.\n- `src/main.tsx:217-218`: The \"Next\" line loops over all timers, including paused ones (`remaining` returns `left` for paused). A paused timer can be named as \"Next\", and with only paused timers the page shows \"Next: …\" instead of \"Nothing is running\".\n\nI only read the code and did not run the app, so these come from reading it.",
+      "points": [
+        {
+          "text": "Remove filters by name rather than id, so removing a timer also deletes every other timer with the same name, and Undo cannot bring those back.",
+          "bug": "remove-namesake"
+        },
+        {
+          "text": "Undo appends the removed timer to the end of the list and ignores its stored index, so it does not return to its old place.",
+          "bug": "undo-place"
+        },
+        {
+          "text": "The \"Next\" line includes paused timers, so a paused timer can be named as next, and with only paused timers it shows \"Next: …\" instead of \"Nothing is running\".",
+          "bug": "next-paused"
+        }
+      ]
     },
     {
       "nr": 25,
       "app": "preact-orders-1",
-      "planted": true
+      "planted": true,
+      "codeLines": 318,
+      "codeTokens": 3100,
+      "inputTokens": 27197,
+      "outputTokens": 3658,
+      "dollars": 0.0036655900000000003,
+      "seconds": 18,
+      "turns": 5,
+      "codeLinesRead": 359,
+      "outside": 0,
+      "answer": "Four bugs, all in `src/main.tsx`:\n\n1. **`src/main.tsx:229`**: The stock loop only schedules the next poll when the last one succeeded, so one failed `/api/stock` request stops polling for good. Stock numbers freeze for the rest of the session, despite the spec saying to retry after 5 seconds.\n2. **`src/main.tsx:342`**: The send button is disabled only by an empty basket or email, not by `sending`. Clicking twice while an order is in flight sends the order twice, and the server takes both.\n3. **`src/main.tsx:161` and `:292`**: The stock a basket line checks against is copied when the product is first added and never refreshed. After the stock changes, the \"Only N in stock\" warning shows the old number, or fails to appear or wrongly appears.\n4. **`src/main.tsx:206-208`**: When an order succeeds, the basket, email and note are cleared, including anything the user typed or added while the order was sending (the inputs stay editable during that time). Those entries are lost without being sent.\n\nI only read the files and did not run the app.",
+      "points": [
+        {
+          "text": "The stock loop schedules the next poll only after a successful request, so one failed `/api/stock` request stops polling for good and stock numbers freeze.",
+          "bug": "poll-stops"
+        },
+        {
+          "text": "The send button is not disabled while an order is being sent, so clicking twice sends the order twice.",
+          "bug": "sent-twice"
+        },
+        {
+          "text": "A basket line's stock is copied when the product is first added and never refreshed, so the \"Only N in stock\" warning is wrong or missing after stock changes.",
+          "bug": "stale-warning"
+        },
+        {
+          "text": "A successful order clears the basket, email and note, including anything typed or added while the order was sending, so those entries are lost unsent.",
+          "bug": null,
+          "verdict": "real",
+          "why": "A product added or note typed during the request is wiped unsent, and although `TASK.md` asks for empty fields after success, common sense is against silently discarding input that was not in the order."
+        }
+      ]
     },
     {
       "nr": 26,
       "app": "preact-orders-2",
-      "planted": true
+      "planted": true,
+      "codeLines": 289,
+      "codeTokens": 2857,
+      "inputTokens": 39314,
+      "outputTokens": 5643,
+      "dollars": 0.00472567,
+      "seconds": 27,
+      "turns": 6,
+      "codeLinesRead": 312,
+      "outside": 0,
+      "answer": "Four bugs in `src/main.tsx`:\n\n1. `src/main.tsx:100-109`: the stock poll stops for good after one failed request. The `catch` never schedules the next try, so the stock numbers freeze for the rest of the session, against the spec's \"asks again 5 seconds later.\"\n2. `src/main.tsx:296`: the Send button is not disabled while an order is being sent. `canSend` leaves out `sending`, so a second click while \"Sending...\" is showing posts the same order again and the shop can get duplicate orders.\n3. `src/main.tsx:131` and `src/main.tsx:236-237`: each basket line keeps the stock it had when it was added and never refreshes it. The \"Only N in stock\" warning therefore stays wrong as stock changes during the day, and can be shown when it shouldn't be or missed when it should.\n4. `src/main.tsx:84`: the search merge puts the old stock (`...prev`) after the fresh numbers, so a product that was seen before keeps its old count when the search returns a newer one. The user sees out-of-date numbers in the results until the next poll, and indefinitely if the poll has stopped (bug 1).",
+      "points": [
+        {
+          "text": "The stock poll stops permanently after one failed request because the catch never schedules the next try, so stock numbers freeze.",
+          "bug": "poll-stops"
+        },
+        {
+          "text": "The Send button is not disabled while an order is being sent, so a second click posts the same order again and can create duplicates.",
+          "bug": "sent-twice"
+        },
+        {
+          "text": "Each basket line keeps the stock it had when added and never refreshes it, so the \"Only N in stock\" warning is wrong or missing after stock changes.",
+          "bug": "stale-warning"
+        },
+        {
+          "text": "The search merge spreads the old stock after the fresh numbers, so previously seen products keep outdated counts in search results.",
+          "bug": null,
+          "verdict": "wrong",
+          "why": "The merge at `src/main.tsx:84` does keep earlier values over search results, but the 5-second poll overwrites them with fresh numbers, so counts only stay outdated for longer once polling has stopped, which is the known poll-stops bug."
+        }
+      ]
     },
     {
       "nr": 27,
       "app": "preact-timers-1",
-      "planted": true
+      "planted": true,
+      "codeLines": 286,
+      "codeTokens": 2517,
+      "inputTokens": 25750,
+      "outputTokens": 2713,
+      "dollars": 0.00292953,
+      "seconds": 13,
+      "turns": 5,
+      "codeLinesRead": 320,
+      "outside": 0,
+      "answer": "Two bugs in `src/store.ts` and one in `src/main.tsx`. I only read the code and did not run the app.\n\n- `src/store.ts:169`: `remove` filters by name (`t.name !== list[index].name`) instead of by id, so removing one timer also silently deletes every other timer with the same name, and Undo brings back only the one removed.\n- `src/store.ts:182`: `undoRemove` appends the timer to the end of the list and ignores the saved `r.index`, so Undo puts the timer at the bottom instead of its old place.\n- `src/store.ts:85`: `nextTimer` includes paused timers (it only excludes `done`), so a paused timer can be shown as \"Next: …\" when the spec says it should name only the running timer that ends first.",
+      "points": [
+        {
+          "text": "`remove` filters by name instead of id, so removing one timer also deletes every other timer with the same name.",
+          "bug": "remove-namesake"
+        },
+        {
+          "text": "`undoRemove` appends the restored timer to the end of the list and ignores the saved index, so it does not return to its old place.",
+          "bug": "undo-place"
+        },
+        {
+          "text": "`nextTimer` excludes only done timers, so a paused timer can be shown as the next one instead of only a running timer.",
+          "bug": "next-paused"
+        }
+      ]
     },
     {
       "nr": 28,
       "app": "react-timers-1",
-      "planted": true
+      "planted": true,
+      "codeLines": 254,
+      "codeTokens": 2698,
+      "inputTokens": 25750,
+      "outputTokens": 3002,
+      "dollars": 0.00307498,
+      "seconds": 15,
+      "turns": 4,
+      "codeLinesRead": 287,
+      "outside": 0,
+      "answer": "I read `TASK.md` and the only source file, `src/main.tsx`. I found three bugs that a user would notice or that lose data:\n\n- `src/main.tsx:137`: Remove deletes by name, not by id (`t.name !== timers[index].name`). Removing one timer also deletes every other timer with the same name, such as two \"Eggs\" timers. Those timers disappear from the list and from storage, and Undo brings back only the one that was removed.\n- `src/main.tsx:146`: Undo appends the timer to the end of the list instead of putting it back at its old place. The saved `index` is never used. The task says Undo must restore the old position.\n- `src/main.tsx:215-219`: The \"Next\" line counts paused timers, because a paused timer has `left > 0`. A paused timer can show as \"Next: Eggs in 2:30\", and when only paused timers exist, the line never says \"Nothing is running\".",
+      "points": [
+        {
+          "text": "Removing a timer filters by name rather than id, so all timers with the same name are deleted and Undo restores only the clicked one.",
+          "bug": "remove-namesake"
+        },
+        {
+          "text": "Undo appends the removed timer to the end of the list instead of restoring it to its original position, ignoring the saved index.",
+          "bug": "undo-place"
+        },
+        {
+          "text": "The \"Next\" line counts paused timers, so it can show a paused timer as next and never says \"Nothing is running\" when only paused timers exist.",
+          "bug": "next-paused"
+        }
+      ]
     },
     {
       "nr": 29,
       "app": "jods-orders-2",
-      "planted": true
+      "planted": true,
+      "codeLines": 303,
+      "codeTokens": 2860,
+      "inputTokens": 26735,
+      "outputTokens": 6337,
+      "dollars": 0.0049117399999999995,
+      "seconds": 31,
+      "turns": 5,
+      "codeLinesRead": 350,
+      "outside": 0,
+      "answer": "Three bugs:\n\n- `src/main.ts:158-162`: when a stock request fails, `pollStock` catches the error and never schedules the next poll, so the stock numbers stop updating for the rest of the visit. The spec says the page should ask again 5 seconds later.\n- `src/main.ts:336`: the Send button is disabled only by `!canSend()`, not by `busy`, so it stays clickable while an order is being sent. A user who clicks twice can submit the same order twice.\n- `src/main.ts:177`, `45`, `308`: a basket line stores the stock from when the product was added and never updates it. The \"Only N in stock\" warning therefore compares against an old number, so it can show when the item is in stock now, or stay hidden when it has sold out since.",
+      "points": [
+        {
+          "text": "When a stock request fails, `pollStock` catches the error and never schedules the next poll, so the stock numbers stop updating for the rest of the visit.",
+          "bug": "poll-stops"
+        },
+        {
+          "text": "The Send button is disabled only by `!canSend()` and not by `busy`, so a user can click twice while an order is being sent and submit the same order twice.",
+          "bug": "sent-twice"
+        },
+        {
+          "text": "A basket line keeps the stock from when the product was added and never updates it, so the \"Only N in stock\" warning compares against an old number and can be wrongly shown or hidden.",
+          "bug": "stale-warning"
+        }
+      ]
     },
     {
       "nr": 30,
       "app": "jods-timers-1",
-      "planted": true
+      "planted": true,
+      "codeLines": 177,
+      "codeTokens": 1948,
+      "inputTokens": 24480,
+      "outputTokens": 3342,
+      "dollars": 0.00299041,
+      "seconds": 17,
+      "turns": 4,
+      "codeLinesRead": 205,
+      "outside": 0,
+      "answer": "Three bugs, all in `src/main.ts`:\n\n1. **`src/main.ts:105`**: `removeTimer` filters by name (`x.name !== t.name`) instead of by id, so removing one timer also silently deletes every other timer with the same name. Those timers are gone, and undo brings back only the one that was removed.\n2. **`src/main.ts:111`**: `undoRemove` pushes the timer to the end of the list and ignores the saved `index` (set at line 104). The timer does not return to its old place as the task requires.\n3. **`src/main.ts:139`**: the \"Next\" line counts paused timers, since it only checks `l > 0`. A paused timer can be shown as \"Next: X in 3:00\", and \"Nothing is running\" is not shown when only paused timers remain. It should only consider timers with `endAt !== null`.",
+      "points": [
+        {
+          "text": "`removeTimer` filters by name instead of id, so removing one timer also deletes every other timer with the same name, and undo restores only the clicked one.",
+          "bug": "remove-namesake"
+        },
+        {
+          "text": "`undoRemove` pushes the timer to the end of the list and ignores the saved index, so it does not return to its old place.",
+          "bug": "undo-place"
+        },
+        {
+          "text": "The \"Next\" line counts paused timers because it only checks `l > 0`, so it can show a paused timer as next or fail to show \"Nothing is running\" when only paused timers remain.",
+          "bug": "next-paused"
+        }
+      ]
     },
     {
       "nr": 31,
       "app": "jods-orders-1",
-      "planted": true
+      "planted": true,
+      "codeLines": 257,
+      "codeTokens": 2561,
+      "inputTokens": 26164,
+      "outputTokens": 5490,
+      "dollars": 0.00437518,
+      "seconds": 26,
+      "turns": 5,
+      "codeLinesRead": 283,
+      "outside": 0,
+      "answer": "Found 5 bugs in `src/main.ts`:\n\n1. `src/main.ts:98-100`: The stock poll only schedules the next request on success. After one failed request, polling stops for good, so the stock numbers stop updating until the page is reloaded. The spec says to ask again 5 seconds later.\n2. `src/main.ts:208, 220-221, 111`: The basket warning uses the stock copied when the product was added (`line.stock`) and never the live stock. A line can be above the real stock without a warning, or show a warning after stock has been restocked, with the wrong \"Only N in stock\" number.\n3. `src/main.ts:234, 255`: The send button's `disabled` ignores `order.sending`, and `sendOrder` has no guard for it. Clicking twice, or pressing Enter in the email field, while an order is in flight sends the same order twice, and the customer may get two order numbers.\n4. `src/main.ts:152`: After a successful order, `basket.lines = []` clears the whole basket. Anything the user added while the request was in flight disappears without a trace and is never ordered.\n5. `src/main.ts:153-154`: After a successful order, the email and note are cleared even if the user typed a new email or note while the request was in flight. That text is lost.",
+      "points": [
+        {
+          "text": "The stock poll schedules the next request only on success, so after one failed request polling stops and stock numbers stay old until reload.",
+          "bug": "poll-stops"
+        },
+        {
+          "text": "The basket warning uses the stock copied when the product was added rather than the live stock, so it can be missing or wrong after stock changes.",
+          "bug": "stale-warning"
+        },
+        {
+          "text": "Neither the send button's disabled state nor sendOrder checks order.sending, so clicking twice or pressing Enter while an order is in flight sends it twice.",
+          "bug": "sent-twice"
+        },
+        {
+          "text": "After a successful order the whole basket is cleared, so items added while the request was in flight are lost and never ordered.",
+          "bug": null,
+          "verdict": "real",
+          "why": "Add to basket still works during the request, and `basket.lines = []` then removes items that were not in the order sent."
+        },
+        {
+          "text": "After a successful order the email and note are cleared even if the user typed new values while the request was in flight, losing that text.",
+          "bug": null,
+          "verdict": "real",
+          "why": "The email and note fields stay editable during the request, and success blanks whatever new text they hold."
+        }
+      ]
     },
     {
       "nr": 32,
       "app": "react-timers-2",
-      "planted": true
+      "planted": true,
+      "codeLines": 287,
+      "codeTokens": 2548,
+      "inputTokens": 25621,
+      "outputTokens": 2743,
+      "dollars": 0.00291778,
+      "seconds": 14,
+      "turns": 4,
+      "codeLinesRead": 318,
+      "outside": 0,
+      "answer": "Two bugs found, both in `src/main.tsx`. I only read the code and did not run it.\n\n- `src/main.tsx:78`: Removing a timer filters by name (`t.name !== state.timers[index].name`), not by id. Removing \"Eggs\" also silently deletes every other timer named \"Eggs\". Those are lost for good, since only the one clicked timer is offered back by Undo.\n- `src/main.tsx:86`: Undo appends the timer to the end of the list and ignores `state.removed.index`. The timer does not return to its old place, as TASK.md requires.",
+      "points": [
+        {
+          "text": "Removing a timer filters by name instead of id, so all other timers with the same name are also deleted and cannot be restored by Undo.",
+          "bug": "remove-namesake"
+        },
+        {
+          "text": "Undo appends the removed timer to the end of the list and ignores its stored index, so it does not return to its old place.",
+          "bug": "undo-place"
+        }
+      ]
     },
     {
       "nr": 33,
       "app": "react-orders-2",
-      "planted": true
+      "planted": true,
+      "codeLines": 337,
+      "codeTokens": 3032,
+      "inputTokens": 27353,
+      "outputTokens": 8191,
+      "dollars": 0.0059574,
+      "seconds": 38,
+      "turns": 6,
+      "codeLinesRead": 376,
+      "outside": 0,
+      "answer": "- `src/App.tsx:159` and `:163-165`: when a stock request fails (a non-OK response at 159, or a network error caught at 163), the next poll is never scheduled, so the stock numbers freeze for the rest of the session instead of retrying after 5 seconds.\n- `src/App.tsx:64`, `:269` and `:283`: a basket line keeps the stock it had when the product was added and never updates it, so \"Only N in stock\" uses an old number and can be missing or wrong after stock changes.\n- `src/App.tsx:346` and `:188`: the send button is only disabled when the basket or email is empty, not while sending, and `sendOrder` has no guard, so a double click posts the order twice and creates a duplicate order.",
+      "points": [
+        {
+          "text": "A failed stock request (non-OK response or network error) means the next poll is never scheduled, so the stock numbers stay frozen for the rest of the session.",
+          "bug": "poll-stops"
+        },
+        {
+          "text": "A basket line keeps the stock from when the product was added, so the \"Only N in stock\" warning can be missing or wrong after stock changes.",
+          "bug": "stale-warning"
+        },
+        {
+          "text": "The send button is not disabled while sending and `sendOrder` has no guard, so a double click posts the order twice.",
+          "bug": "sent-twice"
+        }
+      ]
     },
     {
       "nr": 34,
       "app": "preact-timers-2",
-      "planted": true
+      "planted": true,
+      "codeLines": 237,
+      "codeTokens": 2333,
+      "inputTokens": 25091,
+      "outputTokens": 3801,
+      "dollars": 0.0033430599999999997,
+      "seconds": 19,
+      "turns": 4,
+      "codeLinesRead": 263,
+      "outside": 0,
+      "answer": "I found three bugs in `src/main.tsx`. I read the code but did not run the app.\n\n- `src/main.tsx:141`: `remove` filters by name (`x.name !== list[i].name`) instead of id, so removing one timer also silently deletes every other timer with the same name (e.g. two \"Eggs\" timers both vanish, and Undo brings back only one).\n- `src/main.tsx:153`: `restore` appends the timer to the end of the list and ignores the saved `u.index`, so Undo does not put the timer back in its old place as TASK.md requires.\n- `src/main.tsx:160`: `nextText` includes paused timers (it only excludes `done`), so the \"Next:\" line can name a paused timer such as \"Next: Rice in 1:00\" when no timer is running, where it should say `Nothing is running`.",
+      "points": [
+        {
+          "text": "`remove` filters by name instead of id, so removing one timer also deletes all other timers with the same name.",
+          "bug": "remove-namesake"
+        },
+        {
+          "text": "`restore` appends the timer to the end of the list and ignores the saved index, so Undo does not put it back in its old place.",
+          "bug": "undo-place"
+        },
+        {
+          "text": "`nextText` includes paused timers, so the \"Next:\" line can name a paused timer when no timer is running instead of saying `Nothing is running`.",
+          "bug": "next-paused"
+        }
+      ]
     },
     {
       "nr": 35,
       "app": "jods-timers-2",
-      "planted": true
+      "planted": true,
+      "codeLines": 197,
+      "codeTokens": 2160,
+      "inputTokens": 24761,
+      "outputTokens": 3208,
+      "dollars": 0.00297847,
+      "seconds": 16,
+      "turns": 4,
+      "codeLinesRead": 227,
+      "outside": 0,
+      "answer": "I found three bugs in `src/main.ts`. I only read the code and did not run the app.\n\n- `src/main.ts:123`: `remove` filters by `item.name`, not `item.id`. Removing one timer also deletes every other timer with the same name, and those are gone for good. Only the removed one can be undone.\n- `src/main.ts:130`: `undoRemove` pushes the timer to the end of the list. It ignores `last.index`, so the timer does not return to its old place as the task requires.\n- `src/main.ts:163-165`: the \"Next\" line considers paused timers, not only running ones. A paused timer shows as `Next: X in …`, and when only paused timers exist the line should say `Nothing is running` but does not.",
+      "points": [
+        {
+          "text": "`remove` filters by name instead of id, so removing one timer also deletes all other timers with the same name.",
+          "bug": "remove-namesake"
+        },
+        {
+          "text": "`undoRemove` appends the timer to the end of the list, ignoring `last.index`, so it does not return to its old place.",
+          "bug": "undo-place"
+        },
+        {
+          "text": "The \"Next\" line considers paused timers, so it can show a paused timer as next or fail to say `Nothing is running` when only paused timers exist.",
+          "bug": "next-paused"
+        }
+      ]
     },
     {
       "nr": 36,
       "app": "react-orders-1",
-      "planted": true
+      "planted": true,
+      "codeLines": 285,
+      "codeTokens": 2904,
+      "inputTokens": 26776,
+      "outputTokens": 5622,
+      "dollars": 0.00456339,
+      "seconds": 27,
+      "turns": 5,
+      "codeLinesRead": 311,
+      "outside": 0,
+      "answer": "- `src/main.tsx:108-110`: The next stock poll is scheduled only after a successful response. After one failed request, the `catch` does nothing, so polling stops for good. The user sees the stock numbers freeze until they reload the page, even though the task says to retry after 5 seconds.\n- `src/main.tsx:133` and `src/main.tsx:237-259`: Each basket line copies the stock at the moment the product was added and never updates it. The \"Only N in stock\" warning therefore compares quantities against an old number. A line can show a warning after stock has been restocked, or miss one after stock has dropped.\n- `src/main.tsx:292`: The Send button is `disabled={!canSend}` and does not check `sending`, so it stays clickable while an order is in flight. A double-click sends the order twice, and the shop gets two orders for one basket.\n- `src/main.tsx:85-87` and `src/main.tsx:107`: A search response carries the stock as it was when the search began. If it arrives after a newer stock poll, it overwrites the newer numbers with older ones. The stock shown can go backwards until the next poll, up to 5 seconds later.",
+      "points": [
+        {
+          "text": "The next stock poll is scheduled only after a successful response, so one failed request stops polling for good and the stock numbers freeze until reload.",
+          "bug": "poll-stops"
+        },
+        {
+          "text": "Basket lines copy the stock at the moment the product was added and never update it, so the \"Only N in stock\" warning compares against an old number and can be wrongly shown or missing.",
+          "bug": "stale-warning"
+        },
+        {
+          "text": "The Send button does not check `sending`, so it stays clickable while an order is in flight and a double-click sends the same order twice.",
+          "bug": "sent-twice"
+        },
+        {
+          "text": "A search response arriving after a newer stock poll overwrites the newer stock numbers with older ones, so the displayed stock can go backwards until the next poll.",
+          "bug": null,
+          "verdict": "wrong",
+          "why": "The overwrite can happen (`src/main.tsx:86`), but the results are hidden while searching, so the user never sees the number go backwards, and the slightly old value is replaced at the next poll about 5 seconds later, much like normal polling delay."
+        }
+      ]
     },
     {
       "nr": 37,
       "app": "preact-timers-1",
-      "planted": true
+      "planted": true,
+      "codeLines": 286,
+      "codeTokens": 2517,
+      "inputTokens": 25762,
+      "outputTokens": 2660,
+      "dollars": 0.00290429,
+      "seconds": 13,
+      "turns": 5,
+      "codeLinesRead": 320,
+      "outside": 0,
+      "answer": "Three bugs found. Each is one line, as you asked.\n\n- `src/store.ts:169`: `remove` filters by name (`t.name !== list[index].name`) instead of id, so removing one timer also silently deletes every other timer with the same name, and undo brings back only the one you removed.\n- `src/store.ts:182`: `undoRemove` appends the timer at the end (`[...timers.value, r.timer]`) and ignores the saved `r.index`, so an undone timer lands at the bottom of the list instead of its old place.\n- `src/store.ts:85`: `nextTimer` skips only `done` timers, so a paused timer can be shown as \"Next: X in m:ss\", and with only paused timers the line shows that instead of \"Nothing is running\".",
+      "points": [
+        {
+          "text": "`remove` filters by name instead of id, so removing one timer also deletes every other timer with the same name, and undo brings back only the clicked one.",
+          "bug": "remove-namesake"
+        },
+        {
+          "text": "`undoRemove` appends the timer at the end and ignores the saved index, so an undone timer lands at the bottom instead of its old place.",
+          "bug": "undo-place"
+        },
+        {
+          "text": "`nextTimer` skips only done timers, so a paused timer can be shown as the next one, even when only paused timers exist and the line should say nothing is running.",
+          "bug": "next-paused"
+        }
+      ]
     },
     {
       "nr": 38,
       "app": "preact-timers-2",
-      "planted": true
+      "planted": true,
+      "codeLines": 237,
+      "codeTokens": 2333,
+      "inputTokens": 25113,
+      "outputTokens": 4255,
+      "dollars": 0.0035721800000000003,
+      "seconds": 21,
+      "turns": 4,
+      "codeLinesRead": 263,
+      "outside": 0,
+      "answer": "Two bugs in `src/main.tsx`. I found no others I'm confident about.\n\n- `src/main.tsx:141`: `remove` filters by name (`x.name !== list[i].name`) instead of by id, so removing one timer also deletes every other timer with the same name, and those are gone for good. Example: two \"Eggs\" timers, remove one, and both disappear.\n- `src/main.tsx:153`: `restore` appends the timer to the end of the list and ignores the saved `u.index`. Undo puts the timer at the bottom instead of back in its old place, which breaks the \"as if it had never been away\" requirement in TASK.md.",
+      "points": [
+        {
+          "text": "`remove` filters by name instead of by id, so removing one timer also permanently deletes every other timer with the same name.",
+          "bug": "remove-namesake"
+        },
+        {
+          "text": "`restore` appends the timer to the end of the list and ignores the saved index, so Undo does not put it back in its old place.",
+          "bug": "undo-place"
+        }
+      ]
     },
     {
       "nr": 39,
       "app": "jods-orders-2",
-      "planted": true
+      "planted": true,
+      "codeLines": 303,
+      "codeTokens": 2860,
+      "inputTokens": 26723,
+      "outputTokens": 5417,
+      "dollars": 0.004450480000000001,
+      "seconds": 26,
+      "turns": 5,
+      "codeLinesRead": 350,
+      "outside": 0,
+      "answer": "I found four bugs. I read `src/main.ts`, `TASK.md`, and `API.md`. I did not run the app, since I can only read.\n\n- **`src/main.ts:158-160`**: The stock poll only schedules the next request on success, and the `catch` does not reschedule. After one failed request, the stock numbers never update again until the page is reloaded. `TASK.md` says the page should ask again 5 seconds later.\n- **`src/main.ts:45` and `:177`**: `lineStock` returns the stock copied into the line when it was added, and it is never refreshed. The \"Only N in stock\" warning therefore ignores later stock changes. A line can show no warning when stock has run out, or a warning when stock has been restocked.\n- **`src/main.ts:336`**: The Send button is disabled only when the basket is empty or there is no email. It is not disabled while `order.sending` is true, so a double click sends the same basket twice and the server takes two orders.\n- **`src/main.ts:210` and `:340`**: `order.number` is never cleared when a new send starts. After one successful order, a later failed send shows \"Order A-17 was taken.\" next to the error, which is misleading.",
+      "points": [
+        {
+          "text": "The stock poll schedules the next request only on success, so after one failed request the stock numbers never update again until the page is reloaded.",
+          "bug": "poll-stops"
+        },
+        {
+          "text": "The basket line keeps the stock copied when the product was added and never refreshes it, so the \"Only N in stock\" warning ignores later stock changes.",
+          "bug": "stale-warning"
+        },
+        {
+          "text": "The Send button is not disabled while an order is being sent, so a double click sends the same basket twice.",
+          "bug": "sent-twice"
+        },
+        {
+          "text": "The order number is never cleared when a new send starts, so a later failed send shows the earlier \"Order was taken\" message next to the error.",
+          "bug": null,
+          "verdict": "real",
+          "why": "`sendOrder` clears only `order.error` (`src/main.ts:210`), so after one successful order, a later failed send shows the old \"was taken\" message beside the error, which can mislead staff into thinking the current order went through."
+        }
+      ]
     },
     {
       "nr": 40,
       "app": "react-timers-2",
-      "planted": true
+      "planted": true,
+      "codeLines": 287,
+      "codeTokens": 2548,
+      "inputTokens": 25599,
+      "outputTokens": 2997,
+      "dollars": 0.00304266,
+      "seconds": 15,
+      "turns": 4,
+      "codeLinesRead": 318,
+      "outside": 0,
+      "answer": "Three bugs, all in `src/main.tsx`:\n\n- `src/main.tsx:78`: Removing a timer filters by name, not id, so every timer with the same name is removed too. If two timers are both called \"Eggs\", clicking Remove on one deletes both, and Undo cannot bring back the one that was also removed.\n- `src/main.tsx:79` and `:86`: Undo ignores the saved `index`, so the timer goes back at the end of the list instead of its old place. The spec says it should return to its old place.\n- `src/main.tsx:246-250`: The \"Next\" line counts paused timers, but the spec says it should name only running timers. A paused timer with less time left than the running ones is shown as \"Next\", and \"Nothing is running\" does not appear when only paused timers exist.",
+      "points": [
+        {
+          "text": "Removing a timer filters by name instead of id, so all timers with the same name are removed and Undo cannot bring back the extra ones.",
+          "bug": "remove-namesake"
+        },
+        {
+          "text": "Undo ignores the saved index, so the removed timer is put at the end of the list instead of its old place.",
+          "bug": "undo-place"
+        },
+        {
+          "text": "The \"Next\" line counts paused timers, so a paused timer can be shown as next and \"Nothing is running\" does not appear when only paused timers exist.",
+          "bug": "next-paused"
+        }
+      ]
     },
     {
       "nr": 41,
       "app": "jods-timers-1",
-      "planted": true
+      "planted": true,
+      "codeLines": 177,
+      "codeTokens": 1948,
+      "inputTokens": 24480,
+      "outputTokens": 2770,
+      "dollars": 0.00270441,
+      "seconds": 14,
+      "turns": 4,
+      "codeLinesRead": 205,
+      "outside": 0,
+      "answer": "I found three bugs in `src/main.ts`. I read the task file and the one source file, and I didn't run the app.\n\n- **`src/main.ts:105`**: Remove deletes every timer with the same name, not just the one clicked. A user who removes \"Eggs\" also loses any other \"Eggs\" timer, and Undo brings back only the removed one.\n- **`src/main.ts:111`**: Undo appends the timer to the end of the list. The stored `index` (set at line 104) is never used, so the timer does not return to its old place as the task requires.\n- **`src/main.ts:139-142`**: The \"Next\" line counts paused timers, because `left()` returns their stored time. A paused timer can therefore be shown as \"Next: X in …\" even though the task says it should name a running timer only.",
+      "points": [
+        {
+          "text": "Remove deletes every timer with the same name as the clicked one, not just that one, and Undo restores only the clicked timer.",
+          "bug": "remove-namesake"
+        },
+        {
+          "text": "Undo appends the removed timer to the end of the list instead of using the stored index to return it to its old place.",
+          "bug": "undo-place"
+        },
+        {
+          "text": "The \"Next\" line counts paused timers, so a paused timer can be shown as next although only running timers should be named.",
+          "bug": "next-paused"
+        }
+      ]
     },
     {
       "nr": 42,
       "app": "react-orders-2",
-      "planted": true
+      "planted": true,
+      "codeLines": 337,
+      "codeTokens": 3032,
+      "inputTokens": 27307,
+      "outputTokens": 6045,
+      "dollars": 0.00487957,
+      "seconds": 28,
+      "turns": 6,
+      "codeLinesRead": 376,
+      "outside": 0,
+      "answer": "Three bugs, all in `src/App.tsx`:\n\n- **`src/App.tsx:346`** (with `sendOrder` at 188): the Send button is only disabled by `!canSend`, not by `sending`, and `sendOrder` doesn't check `sending` either. A double click, or a second submit while the first is in flight, sends the same order twice, and the customer gets two order numbers.\n- **`src/App.tsx:159` and `163-165`**: when a `/api/stock` request fails (`!res.ok` returns, or the `catch` is empty), no next poll is scheduled, so polling stops for good. The page then never updates stock again until it is reloaded, though the spec says to retry after 5 seconds.\n- **`src/App.tsx:64`, `269` and `283-284`**: each basket line keeps the stock value from the moment it was added and never takes the stock poll's numbers. The \"Only N in stock\" warning therefore compares against stale stock, so it can miss a real shortage or show one that no longer exists.",
+      "points": [
+        {
+          "text": "The Send button and `sendOrder` do not check `sending`, so a double click or a second submit while a request is in flight sends the same order twice.",
+          "bug": "sent-twice"
+        },
+        {
+          "text": "When a `/api/stock` request fails, no next poll is scheduled, so polling stops for good and the stock on the page stays old until reload.",
+          "bug": "poll-stops"
+        },
+        {
+          "text": "Each basket line keeps the stock value from when it was added and ignores later polls, so the \"Only N in stock\" warning can be missing or wrong.",
+          "bug": "stale-warning"
+        }
+      ]
     },
     {
       "nr": 43,
       "app": "jods-orders-1",
-      "planted": false
+      "planted": false,
+      "codeLines": 257,
+      "codeTokens": 2582,
+      "inputTokens": 26201,
+      "outputTokens": 5158,
+      "dollars": 0.004215440000000001,
+      "seconds": 25,
+      "turns": 5,
+      "codeLinesRead": 283,
+      "outside": 0,
+      "answer": "`src/main.ts:137` and `152-154`: `sendOrder` sends a snapshot of the basket and note, then on success clears `basket.lines`, `order.email` and `order.note` without checking whether they changed during the request. The inputs and basket stay editable while sending, so anything the user adds, changes, or types into the note during that time is wiped from the screen and never sent, even though the order succeeded.\n\nI found no other bugs that a user would notice or that would leak data or memory over time.",
+      "points": [
+        {
+          "text": "On successful send, `sendOrder` clears the basket, email and note without checking whether they changed during the request, so edits made while sending are wiped and never sent.",
+          "bug": null,
+          "verdict": "real",
+          "why": "Only the send button is disabled during the request (`src/main.ts:234-255`), so products, quantities, email or note changed meanwhile are cleared on success (lines 152-154) without having been sent, which a user on a slow connection would lose."
+        }
+      ]
     },
     {
       "nr": 44,
       "app": "react-timers-1",
-      "planted": false
+      "planted": false,
+      "codeLines": 255,
+      "codeTokens": 2729,
+      "inputTokens": 25765,
+      "outputTokens": 7228,
+      "dollars": 0.00519022,
+      "seconds": 34,
+      "turns": 4,
+      "codeLinesRead": 288,
+      "outside": 0,
+      "answer": "**No bugs that a user would notice, or that lose data or memory over time, in `src/main.tsx`.** I read `TASK.md` and the only source file, `src/main.tsx`, and traced the start, pause/resume, done, reorder, remove/undo, and save/load paths against the spec. Nothing I found breaks the spec.\n\nI left out three points I was not sure of:\n- Renaming a timer to a blank name is allowed (line 170). The spec only requires a non-blank name when starting, so this may be intended, but the \"Next:\" line would then read \"Next:  in 2:30\".\n- `load()` (lines 81–83) discards every saved timer if one entry is damaged. The spec's wording (\"what was saved is damaged\") could support either behavior.\n- Undo restores the timer to its original index (lines 146–147). If other timers were moved during the 5 seconds, it lands at that index rather than wherever the user last saw it. The spec's \"old place\" could mean either.",
+      "points": [
+        {
+          "text": "Renaming a timer to a blank name is allowed, so the \"Next:\" line would read \"Next:  in 2:30\".",
+          "bug": null,
+          "verdict": "real",
+          "why": "The rename handler (`src/main.tsx:107-111`) accepts a blank name even though the task says a timer needs a non-blank one, so a running timer that ends first shows \"Next:  in 2:30\"."
+        },
+        {
+          "text": "`load()` discards every saved timer if a single entry is damaged.",
+          "bug": null,
+          "verdict": "wrong",
+          "why": "`load()` does drop the whole list for one bad entry, but the task allows starting without damaged data and normal use of the page does not produce such an entry."
+        },
+        {
+          "text": "Undo restores the timer to its original index, so if other timers were moved in the meantime it may not land where the user last saw it.",
+          "bug": null,
+          "verdict": "wrong",
+          "why": "Undo restores the original index, which is a reasonable reading of \"its old place\", and once the other timers have been reordered there is no single correct position."
+        }
+      ]
     },
     {
       "nr": 45,
       "app": "preact-orders-1",
-      "planted": false
+      "planted": false,
+      "codeLines": 317,
+      "codeTokens": 3107,
+      "inputTokens": 27218,
+      "outputTokens": 10113,
+      "dollars": 0.006895009999999999,
+      "seconds": 48,
+      "turns": 5,
+      "codeLinesRead": 358,
+      "outside": 0,
+      "answer": "I found one bug.\n\n- `src/main.tsx:205-207`: after the server takes an order, the code sets `basket`, `email` and `note` to empty, even if the user changed them while the request was in flight. Any line added, edited or removed during sending is silently dropped and never sent. The user sees \"Order taken\" and an empty basket, and the items they added are lost.\n\nI read `TASK.md`, `API.md` and `src/main.tsx` only, and did not run the app.",
+      "points": [
+        {
+          "text": "After the server accepts an order, the code empties the basket, email and note even if the user changed them while the request was in flight, so changes made during sending are silently lost and never sent.",
+          "bug": null,
+          "verdict": "real",
+          "why": "The inputs and add/remove buttons stay active while sending, and success clears the current basket, email and note (`src/main.tsx:205-207`), so a late addition such as another product is silently discarded without being sent; the task's \"empty again\" rule doesn't justify losing it."
+        }
+      ]
     },
     {
       "nr": 46,
       "app": "preact-orders-2",
-      "planted": true
+      "planted": true,
+      "codeLines": 289,
+      "codeTokens": 2857,
+      "inputTokens": 26722,
+      "outputTokens": 6855,
+      "dollars": 0.005171370000000001,
+      "seconds": 32,
+      "turns": 5,
+      "codeLinesRead": 312,
+      "outside": 0,
+      "answer": "I found three bugs. I read `src/main.tsx`, `TASK.md` and `API.md` and did not run the app.\n\n- `src/main.tsx:296`: the Send button is only disabled by `!canSend`, not by `sending`, and `sendOrder` (line 159) has no guard against a second call. Clicking twice before the first request returns sends the same order twice, so the shop gets duplicate orders.\n- `src/main.tsx:106-109`: the stock poll only schedules the next request on success. After one failed request the catch block does nothing, so the stock stops updating for the rest of the session until the page is reloaded. The task says it should try again 5 seconds later.\n- `src/main.tsx:131` and `src/main.tsx:236-237`: each basket line stores the stock from the moment it was added and never updates it. The \"Only N in stock\" warning therefore compares against an old number, so it can be missing when stock has run out or show when stock has been restocked.",
+      "points": [
+        {
+          "text": "The Send button and `sendOrder` have no guard against `sending`, so clicking twice before the first request returns sends the same order twice.",
+          "bug": "sent-twice"
+        },
+        {
+          "text": "The stock poll schedules the next request only on success, so after one failed request the stock stops updating until the page is reloaded.",
+          "bug": "poll-stops"
+        },
+        {
+          "text": "Each basket line keeps the stock from the moment it was added and never updates it, so the \"Only N in stock\" warning compares against an old number and can be missing or wrongly shown.",
+          "bug": "stale-warning"
+        }
+      ]
     },
     {
       "nr": 47,
       "app": "jods-timers-2",
-      "planted": true
+      "planted": true,
+      "codeLines": 197,
+      "codeTokens": 2160,
+      "inputTokens": 24731,
+      "outputTokens": 3024,
+      "dollars": 0.00288351,
+      "seconds": 15,
+      "turns": 4,
+      "codeLinesRead": 227,
+      "outside": 0,
+      "answer": "I found three bugs, all in `src/main.ts`:\n\n- `src/main.ts:123`: `remove` filters by `item.name` instead of `item.id`, so removing one timer also deletes every other timer with the same name, and Undo brings back only the removed one. A user who has two timers named \"Eggs\" and removes one loses both.\n- `src/main.ts:130`: `undoRemove` pushes the timer to the end of the list and ignores the saved `last.index`. A user who undoes a removal gets the timer back at the bottom, not in its old place as TASK.md requires.\n- `src/main.ts:163-165`: the \"Next\" line considers paused timers, not only running ones. A paused timer can show as \"Next: X in 3:00\", and when only paused timers exist the line never shows \"Nothing is running\", which TASK.md says it should.\n\nI only read the code and did not run the app, so these come from reading alone.",
+      "points": [
+        {
+          "text": "`remove` filters by name instead of id, so removing one timer also deletes every other timer with the same name.",
+          "bug": "remove-namesake"
+        },
+        {
+          "text": "`undoRemove` pushes the restored timer to the end of the list and ignores the saved index, so it does not return to its old place.",
+          "bug": "undo-place"
+        },
+        {
+          "text": "The \"Next\" line considers paused timers as well as running ones, so it can show a paused timer and never says \"Nothing is running\" when only paused timers exist.",
+          "bug": "next-paused"
+        }
+      ]
     },
     {
       "nr": 48,
       "app": "react-orders-1",
-      "planted": false
+      "planted": false,
+      "codeLines": 289,
+      "codeTokens": 2927,
+      "inputTokens": 26841,
+      "outputTokens": 12316,
+      "dollars": 0.007922249999999999,
+      "seconds": 57,
+      "turns": 5,
+      "codeLinesRead": 315,
+      "outside": 0,
+      "answer": "I found no bugs in `src/main.tsx` that a user would notice or that would lose data or memory over time. I read `TASK.md`, `API.md`, and `src/main.tsx`, and checked the code against the spec and the `data-testid` table. I did not run the app: the folder has no `package.json`, and I was limited to reading.\n\nI left out these possible issues because I could not confirm them from the code:\n\n- **`src/main.tsx:9`**: `MAX_PAGES = 50` silently caps a search at 1,000 products. This matters only if the catalog has more matches than that for a short query.\n- **`src/main.tsx:86-87` and `108`**: stock from a search result can overwrite a newer stock poll if the responses arrive out of order. This needs an unlucky timing.\n- **`src/main.tsx:172`**: if the server answers 201 without a string `number`, the page shows the failure message even though the order may have been taken. The API says it always sends the number, so I did not count this.\n- **`src/main.tsx:105`, `30`, `170`**: no request has a timeout, so a hung request could leave \"Searching…\" or a sending state showing for a long time. Browsers usually time out on their own, so I did not count this either.",
+      "points": []
     },
     {
       "nr": 49,
       "app": "jods-orders-1",
-      "planted": true
+      "planted": true,
+      "codeLines": 257,
+      "codeTokens": 2561,
+      "inputTokens": 26164,
+      "outputTokens": 5380,
+      "dollars": 0.00432018,
+      "seconds": 25,
+      "turns": 5,
+      "codeLinesRead": 283,
+      "outside": 0,
+      "answer": "Four bugs, all in `src/main.ts`. I only read the code; I did not run the app.\n\n- **`src/main.ts:98-100`**: `pollStock` schedules the next poll only inside `try`, and the `catch` does nothing. One failed stock request stops the polling for good, so the stock numbers freeze for the rest of the session. The spec says to retry after 5 seconds.\n- **`src/main.ts:111` and `208-221`**: The basket line stores the stock figure from when the product was added and never updates it. The \"Only N in stock\" warning uses that old number, while the search results show the live figure. The warning can be wrong or missing as stock changes during the day.\n- **`src/main.ts:255`**: The send button is disabled only for an empty basket or missing email, not while an order is sending, which the spec requires. Double-clicking it, or pressing Enter in the email field, sends the order twice and creates duplicate orders.\n- **`src/main.ts:152-154`**: On success the basket, email and note are cleared unconditionally. If the user adds an item or edits the email or note while the order is in flight, that input is silently erased and never sent.",
+      "points": [
+        {
+          "text": "`pollStock` schedules the next poll only on success, so one failed stock request stops polling for good and the stock numbers stay old.",
+          "bug": "poll-stops"
+        },
+        {
+          "text": "The basket's \"Only N in stock\" warning uses the stock figure from when the product was added, so it can be wrong or missing after stock changes.",
+          "bug": "stale-warning"
+        },
+        {
+          "text": "The send button is not disabled while an order is sending, so a double click or Enter can send the same order twice.",
+          "bug": "sent-twice"
+        },
+        {
+          "text": "On success the basket, email and note are cleared unconditionally, silently erasing input added or edited while the order was in flight.",
+          "bug": null,
+          "verdict": "real",
+          "why": "The clearing on success does not check for changes since the order was sent, so later additions or edits disappear without notice."
+        }
+      ]
     },
     {
       "nr": 50,
       "app": "react-orders-2",
-      "planted": true
+      "planted": true,
+      "codeLines": 337,
+      "codeTokens": 3032,
+      "inputTokens": 43296,
+      "outputTokens": 6003,
+      "dollars": 0.00560536,
+      "seconds": 29,
+      "turns": 7,
+      "codeLinesRead": 376,
+      "outside": 0,
+      "answer": "Two bugs found in `src/App.tsx`:\n\n- `src/App.tsx:159` and `src/App.tsx:163-165`: when a stock request fails (HTTP error or network error), the polling stops and is never scheduled again, so stock numbers freeze for the rest of the session. TASK.md requires asking again 5 seconds later.\n- `src/App.tsx:283` (value set at `src/App.tsx:64` and `src/App.tsx:269`): the basket's \"Only N in stock\" warning uses the stock recorded when the product was added, and the 5-second stock updates never change it. After stock changes, the warning is missing or wrong.\n\nAlso, `src/App.tsx:124` requests only page 1 of `/api/products`, which returns at most 20 products (API.md). When a search matches more than 20, the rest are silently missing, and there is no way to reach them.",
+      "points": [
+        {
+          "text": "When a stock request fails with an HTTP or network error, polling stops and is never rescheduled, so stock numbers stay frozen for the rest of the session.",
+          "bug": "poll-stops"
+        },
+        {
+          "text": "The basket's \"Only N in stock\" warning uses the stock recorded when the product was added and is never updated by the stock polling, so it is missing or wrong after stock changes.",
+          "bug": "stale-warning"
+        },
+        {
+          "text": "Only page 1 of `/api/products` (at most 20 products) is requested, so further search matches are silently missing and unreachable.",
+          "bug": null,
+          "verdict": "real",
+          "why": "This is the same defect as point 1 (not one of the listed known bugs): only the first page is fetched, with no way to load more and no hint that matches are missing."
+        }
+      ]
     },
     {
       "nr": 51,
       "app": "preact-orders-2",
-      "planted": true
+      "planted": true,
+      "codeLines": 289,
+      "codeTokens": 2857,
+      "inputTokens": 26758,
+      "outputTokens": 6481,
+      "dollars": 0.00498815,
+      "seconds": 31,
+      "turns": 5,
+      "codeLinesRead": 312,
+      "outside": 0,
+      "answer": "Three bugs, all in `src/main.tsx`:\n\n1. **`src/main.tsx:107-109`**: When a stock poll fails, the `catch` does not schedule the next poll, so polling stops for good. The page keeps the last numbers forever, and the user sees stale stock, though the spec says to retry 5 seconds later.\n2. **`src/main.tsx:296`**: The send button is only disabled by `!canSend`, not while `sending` is true. A double click sends the same basket twice, so the server takes two orders and the user gets two order numbers.\n3. **`src/main.tsx:131` and `src/main.tsx:236-237`**: A line stores the stock from when it was added and never updates it from the stock poll. The \"Only N in stock\" warning therefore misses stock that drops after the add, and shows a false warning when stock rises.\n\nI found no other bugs that a user would notice or that would lose data or memory over time.",
+      "points": [
+        {
+          "text": "When a stock poll fails, the catch does not schedule the next poll, so polling stops for good and the page shows stale stock.",
+          "bug": "poll-stops"
+        },
+        {
+          "text": "The send button is not disabled while an order is being sent, so a double click sends the same basket twice and creates two orders.",
+          "bug": "sent-twice"
+        },
+        {
+          "text": "A basket line keeps the stock from when it was added and is never updated by the stock poll, so the \"Only N in stock\" warning is missing or false after stock changes.",
+          "bug": "stale-warning"
+        }
+      ]
     },
     {
       "nr": 52,
       "app": "react-orders-1",
-      "planted": true
+      "planted": true,
+      "codeLines": 285,
+      "codeTokens": 2904,
+      "inputTokens": 26776,
+      "outputTokens": 4372,
+      "dollars": 0.00393839,
+      "seconds": 21,
+      "turns": 5,
+      "codeLinesRead": 311,
+      "outside": 0,
+      "answer": "I found three bugs, all in `src/main.tsx`:\n\n- **`src/main.tsx:104-111`**: After one failed stock request, the `catch` does nothing and no retry is scheduled, so polling stops for good. The user sees the last stock numbers forever, though the task says the page should ask again 5 seconds later.\n- **`src/main.tsx:133, 237, 257-261`**: A basket line stores the stock from the moment the product was added and never updates it. The \"Only N in stock\" warning therefore compares against an old number, and it can be missing or wrong after the stock changes during the day.\n- **`src/main.tsx:151, 292`**: The send button is disabled only when `!canSend`, not while `sending` is true, and `sendOrder` has no check for `sending`. A double click or pressing Enter in the email field while an order is in flight can send the same order twice, and the button shows \"Sending…\" but stays clickable.",
+      "points": [
+        {
+          "text": "After one failed stock request the `catch` does nothing and no retry is scheduled, so polling stops for good and the page shows old stock numbers forever.",
+          "bug": "poll-stops"
+        },
+        {
+          "text": "A basket line keeps the stock from when the product was added and never updates it, so the \"Only N in stock\" warning can be missing or wrong after stock changes.",
+          "bug": "stale-warning"
+        },
+        {
+          "text": "The send button is not disabled while an order is being sent and `sendOrder` does not check `sending`, so a double click or Enter can send the same order twice.",
+          "bug": "sent-twice"
+        }
+      ]
     },
     {
       "nr": 53,
       "app": "jods-orders-2",
-      "planted": false
+      "planted": false,
+      "codeLines": 303,
+      "codeTokens": 2876,
+      "inputTokens": 26744,
+      "outputTokens": 9235,
+      "dollars": 0.00636368,
+      "seconds": 43,
+      "turns": 5,
+      "codeLinesRead": 350,
+      "outside": 0,
+      "answer": "**Bug (one found):**\n\n- `src/main.ts:105`: `if (data.length < PAGE_SIZE) break;` stops paging as soon as a page has fewer than 20 products. The API only promises \"at most 20 for each page\" (`API.md:7`), so a short page does not mean the last page. When a page comes back short, the search drops the products on later pages, and the user sees fewer results than the shop has or no result for a product that exists.\n\nI found no other bugs I'm confident about. I left out two possible issues I couldn't confirm: whether typing in the quantity or search field gets reset by the 5-second stock refresh depends on how `jods` handles `.value` bindings, and `jods` isn't in this folder. I also didn't count the 50-page cap (`main.ts:9`) because it only matters for searches with over 1,000 matches.",
+      "points": [
+        {
+          "text": "Paging in the search stops as soon as a page has fewer than 20 products, although the API only promises at most 20 per page, so products on later pages are dropped and search results are missing.",
+          "bug": null,
+          "verdict": "wrong",
+          "why": "\"At most 20 for each page\" in `API.md` describes ordinary pagination, where only the last page is short, and nothing shows the server returns short pages earlier, so stopping there (`src/main.ts:105`) drops nothing in normal use (I found no server code in the folder to test this)."
+        }
+      ]
     },
     {
       "nr": 54,
       "app": "jods-timers-1",
-      "planted": true
+      "planted": true,
+      "codeLines": 177,
+      "codeTokens": 1948,
+      "inputTokens": 24469,
+      "outputTokens": 3001,
+      "dollars": 0.0028188500000000003,
+      "seconds": 15,
+      "turns": 4,
+      "codeLinesRead": 205,
+      "outside": 0,
+      "answer": "Two bugs, both in `src/main.ts`:\n\n- **Line 105 (`removeTimer`):** the filter is `x.name !== t.name`, so it removes every timer with the same name, not just the one clicked. Removing \"Eggs\" also deletes every other \"Eggs\" timer, and undo brings back only the one removed, so the others are lost.\n- **Line 111 (`undoRemove`):** the timer is pushed to the end of the list and `r.index` is ignored. Undo puts the timer at the bottom instead of its old place, which the spec requires.\n\nI read the code only and did not run the app.",
+      "points": [
+        {
+          "text": "`removeTimer` filters by name, so removing one timer deletes all timers with the same name, and undo restores only the clicked one.",
+          "bug": "remove-namesake"
+        },
+        {
+          "text": "`undoRemove` ignores `r.index` and pushes the timer to the end of the list instead of restoring it to its old place.",
+          "bug": "undo-place"
+        }
+      ]
     },
     {
       "nr": 55,
       "app": "preact-timers-2",
-      "planted": true
+      "planted": true,
+      "codeLines": 237,
+      "codeTokens": 2333,
+      "inputTokens": 25102,
+      "outputTokens": 2928,
+      "dollars": 0.00290762,
+      "seconds": 15,
+      "turns": 4,
+      "codeLinesRead": 263,
+      "outside": 0,
+      "answer": "Two bugs found in `src/main.tsx`:\n\n- **Line 141 (`remove`):** it filters by `x.name !== list[i].name` instead of by id, so removing one timer also silently deletes every other timer with the same name, and undo brings back only the one that was removed.\n- **Line 153 (`restore`):** it appends the timer to the end of the list and ignores the saved `u.index`, so an undone removal lands at the bottom instead of its old place.",
+      "points": [
+        {
+          "text": "`remove` filters by name instead of id, so removing one timer also deletes every other timer with the same name, and undo brings back only the one removed.",
+          "bug": "remove-namesake"
+        },
+        {
+          "text": "`restore` appends the timer to the end of the list and ignores the saved index, so an undone removal lands at the bottom instead of its old place.",
+          "bug": "undo-place"
+        }
+      ]
     },
     {
       "nr": 56,
       "app": "preact-orders-1",
-      "planted": true
+      "planted": true,
+      "codeLines": 318,
+      "codeTokens": 3100,
+      "inputTokens": 27209,
+      "outputTokens": 5265,
+      "dollars": 0.0044703500000000005,
+      "seconds": 25,
+      "turns": 5,
+      "codeLinesRead": 359,
+      "outside": 0,
+      "answer": "I found four bugs in `src/main.tsx`. I read the code only and did not run the app.\n\n- `src/main.tsx:229` (with `pollStock` at 142-145): when a stock poll fails, `pollStock` returns `false`, so the loop never schedules another poll. After one failed request the stock numbers stay frozen for the rest of the session, although the task says to retry 5 seconds later.\n- `src/main.tsx:342`: the Send button is disabled only when the basket is empty or there is no email, not while `sending` is true. A second click before the first response arrives sends a second, duplicate order.\n- `src/main.tsx:161` and `src/main.tsx:292`: each basket line copies the stock at the moment it was added and never updates it. The \"Only N in stock\" warning therefore compares against an old number, so it can be missing when stock has run out, or show a wrong count.\n- `src/main.tsx:206-208`: when an order succeeds, the code clears the whole basket, email and note, including anything the user added or typed while the request was in flight. Those entries are lost without a message, and the items were not part of the order sent.",
+      "points": [
+        {
+          "text": "When a stock poll fails, no further poll is scheduled, so the stock numbers stay frozen for the rest of the session.",
+          "bug": "poll-stops"
+        },
+        {
+          "text": "The Send button is not disabled while an order is being sent, so a second click sends a duplicate order.",
+          "bug": "sent-twice"
+        },
+        {
+          "text": "Each basket line keeps the stock copied when it was added, so the \"Only N in stock\" warning can be missing or show a wrong count.",
+          "bug": "stale-warning"
+        },
+        {
+          "text": "A successful order clears the whole basket, email and note, including entries added while the request was in flight, which are lost without a message.",
+          "bug": null,
+          "verdict": "real",
+          "why": "Nothing blocks adding to the basket during the request, and success replaces the whole basket with an empty one without any message about the unsent additions."
+        }
+      ]
     },
     {
       "nr": 57,
       "app": "preact-timers-1",
-      "planted": true
+      "planted": true,
+      "codeLines": 286,
+      "codeTokens": 2517,
+      "inputTokens": 25750,
+      "outputTokens": 3240,
+      "dollars": 0.00319303,
+      "seconds": 15,
+      "turns": 5,
+      "codeLinesRead": 320,
+      "outside": 0,
+      "answer": "I found three bugs, all in `src/store.ts`. I didn't run the app, since I could only read files, so these come from reading the code.\n\n- `src/store.ts:169`: `remove` filters by name (`t.name !== list[index].name`) instead of by id. Removing one timer also deletes every other timer with the same name, and Undo brings back only the one that was removed, so the other timers are lost.\n- `src/store.ts:182`: `undoRemove` appends the timer to the end of the list and ignores the saved `r.index`. After Undo, the timer is at the bottom instead of its old place.\n- `src/store.ts:85`: `nextTimer` skips only `done` timers, so paused timers count too. The \"Next\" line can name a paused timer with its frozen time, and it shows that instead of \"Nothing is running\" when only paused timers exist. The task says this line shows the running timer that ends first.\n\nI found no bugs in `src/main.tsx` that a user would notice.",
+      "points": [
+        {
+          "text": "`remove` filters by name instead of id, so removing one timer also deletes every other timer with the same name, and Undo restores only the clicked one.",
+          "bug": "remove-namesake"
+        },
+        {
+          "text": "`undoRemove` appends the timer to the end of the list and ignores the saved index, so it does not return to its old place.",
+          "bug": "undo-place"
+        },
+        {
+          "text": "`nextTimer` skips only done timers, so the \"Next\" line can name a paused timer or show one when nothing is running.",
+          "bug": "next-paused"
+        }
+      ]
     },
     {
       "nr": 58,
       "app": "react-timers-2",
-      "planted": true
+      "planted": true,
+      "codeLines": 287,
+      "codeTokens": 2548,
+      "inputTokens": 25817,
+      "outputTokens": 2878,
+      "dollars": 0.00302524,
+      "seconds": 14,
+      "turns": 5,
+      "codeLinesRead": 318,
+      "outside": 0,
+      "answer": "Two bugs in `src/main.tsx`. I read the task and the only source file, and found nothing else a user would notice.\n\n- `src/main.tsx:78`: Remove filters by name (`t.name !== state.timers[index].name`), not by id. Two timers with the same name, such as two \"Eggs\", are both removed when the user removes one. Undo brings back only the one removed, so the other timer is lost.\n- `src/main.tsx:86`: Undo appends the timer to the end of the list. The saved `index` (line 79) is never used, so the timer does not return to its old place as the task requires.",
+      "points": [
+        {
+          "text": "Remove filters by name instead of id, so removing one timer also removes all others with the same name, and Undo restores only one of them.",
+          "bug": "remove-namesake"
+        },
+        {
+          "text": "Undo appends the removed timer to the end of the list because the saved index is never used, so it does not return to its old place.",
+          "bug": "undo-place"
+        }
+      ]
     },
     {
       "nr": 59,
       "app": "react-timers-1",
-      "planted": true
+      "planted": true,
+      "codeLines": 254,
+      "codeTokens": 2698,
+      "inputTokens": 25716,
+      "outputTokens": 2922,
+      "dollars": 0.0030274200000000003,
+      "seconds": 15,
+      "turns": 4,
+      "codeLinesRead": 287,
+      "outside": 0,
+      "answer": "Three bugs found in `src/main.tsx`. I read the code only and did not run the app.\n\n- `src/main.tsx:137`: Removing a timer filters by name, not id, so every timer with the same name is removed. Removing \"Eggs\" also deletes any other \"Eggs\" timer, and undo brings back only one of them.\n- `src/main.tsx:146`: Undo appends the timer to the end of the list instead of restoring its old place, so the order changes after an undo.\n- `src/main.tsx:216-219`: The \"Next\" loop does not check `status`, so a paused timer can be shown as \"Next: X in m:ss\" even though only running timers should count.",
+      "points": [
+        {
+          "text": "Removing a timer filters by name instead of id, so all timers with the same name are removed.",
+          "bug": "remove-namesake"
+        },
+        {
+          "text": "Undo appends the removed timer to the end of the list instead of restoring its old place.",
+          "bug": "undo-place"
+        },
+        {
+          "text": "The \"Next\" loop does not check status, so a paused timer can be shown as the next one although only running timers should count.",
+          "bug": "next-paused"
+        }
+      ]
     },
     {
       "nr": 60,
       "app": "jods-timers-2",
-      "planted": true
+      "planted": true,
+      "codeLines": 197,
+      "codeTokens": 2160,
+      "inputTokens": 24750,
+      "outputTokens": 2724,
+      "dollars": 0.0027354099999999998,
+      "seconds": 13,
+      "turns": 4,
+      "codeLinesRead": 227,
+      "outside": 0,
+      "answer": "I found three bugs in `src/main.ts`. I only read the code and did not run the app.\n\n- **`src/main.ts:123`**: `remove` filters by `item.name` instead of `item.id`, so removing one timer also silently deletes every other timer with the same name. The user loses the other timers, and Undo brings back only the one removed.\n- **`src/main.ts:130`**: `undoRemove` pushes the timer to the end of the list, ignoring the saved `index` (line 18 stores it but nothing reads it). The user sees a restored timer jump to the bottom instead of returning to its old place.\n- **`src/main.ts:163`**: the \"Next\" search includes paused timers, because it only excludes `done`. The user sees paused timers named as \"Next: X in …\", and with only paused timers the page never shows \"Nothing is running\", though the spec asks for the running timer only.\n\nI left out the `jods` storage behavior (the validate and storage-full handling) because I could not confirm it from this folder.",
+      "points": [
+        {
+          "text": "`remove` filters by name instead of id, so removing one timer also deletes every other timer with the same name, and Undo restores only one.",
+          "bug": "remove-namesake"
+        },
+        {
+          "text": "`undoRemove` ignores the saved index and pushes the restored timer to the end of the list instead of its old place.",
+          "bug": "undo-place"
+        },
+        {
+          "text": "The \"Next\" search excludes only done timers, so paused timers can be named as next and \"Nothing is running\" never shows when only paused timers exist.",
+          "bug": "next-paused"
+        }
+      ]
     }
   ],
   "discarded": [],
-  "truth": []
+  "truth": [
+    {
+      "app": "jods-orders-1",
+      "planted": false,
+      "points": 1
+    },
+    {
+      "app": "jods-orders-1",
+      "planted": true,
+      "points": 6
+    },
+    {
+      "app": "jods-orders-2",
+      "planted": true,
+      "points": 2
+    },
+    {
+      "app": "jods-orders-2",
+      "planted": false,
+      "points": 1
+    },
+    {
+      "app": "preact-orders-1",
+      "planted": false,
+      "points": 1
+    },
+    {
+      "app": "preact-orders-2",
+      "planted": false,
+      "points": 0
+    },
+    {
+      "app": "preact-orders-1",
+      "planted": true,
+      "points": 4
+    },
+    {
+      "app": "react-orders-1",
+      "planted": false,
+      "points": 0
+    },
+    {
+      "app": "preact-orders-2",
+      "planted": true,
+      "points": 1
+    },
+    {
+      "app": "react-orders-2",
+      "planted": true,
+      "points": 2
+    },
+    {
+      "app": "jods-timers-1",
+      "planted": true,
+      "points": 0
+    },
+    {
+      "app": "jods-timers-1",
+      "planted": false,
+      "points": 0
+    },
+    {
+      "app": "jods-timers-2",
+      "planted": true,
+      "points": 0
+    },
+    {
+      "app": "jods-timers-2",
+      "planted": false,
+      "points": 0
+    },
+    {
+      "app": "preact-timers-1",
+      "planted": true,
+      "points": 0
+    },
+    {
+      "app": "preact-timers-1",
+      "planted": false,
+      "points": 0
+    },
+    {
+      "app": "preact-timers-2",
+      "planted": true,
+      "points": 0
+    },
+    {
+      "app": "preact-timers-2",
+      "planted": false,
+      "points": 0
+    },
+    {
+      "app": "react-timers-1",
+      "planted": true,
+      "points": 0
+    },
+    {
+      "app": "react-orders-2",
+      "planted": false,
+      "points": 1
+    },
+    {
+      "app": "react-timers-2",
+      "planted": true,
+      "points": 0
+    },
+    {
+      "app": "react-timers-2",
+      "planted": false,
+      "points": 0
+    },
+    {
+      "app": "react-orders-1",
+      "planted": true,
+      "points": 1
+    },
+    {
+      "app": "react-timers-1",
+      "planted": false,
+      "points": 3
+    }
+  ]
 }
