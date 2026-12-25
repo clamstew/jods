@@ -5,7 +5,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { store } from "../../core";
 import { JodsElement, define } from "../../element";
-import { html } from "../../html";
+import { html as plainHtml } from "../../html";
+import { html } from "../../html/hydrate";
 
 const tick = () => new Promise<void>((r) => setTimeout(r));
 
@@ -265,5 +266,32 @@ describe("static hydrate event adoption", () => {
     } finally {
       process.env.NODE_ENV = prev;
     }
+  });
+
+  it("leaves default jods/html unchanged: static hydrate still skips the first paint", async () => {
+    const count = store({ n: 0 });
+    class Counter extends JodsElement {
+      static hydrate = true;
+      render() {
+        return plainHtml`<button @click=${() => count.n++}>${count.n}</button>`;
+      }
+    }
+    const tag = uniqueName("hy-plain");
+    define(tag, Counter);
+    const el = document.createElement(tag);
+    el.innerHTML = `<button>0</button>`;
+    const button = el.querySelector("button") as HTMLButtonElement;
+    document.body.appendChild(el);
+
+    expect(el.querySelector("button")).toBe(button);
+    button.click();
+    await tick();
+    expect(count.n).toBe(0);
+
+    count.n = 1;
+    await tick();
+    expect(count.n).toBe(1);
+    expect(el.querySelector("button")).not.toBe(button);
+    expect(el.querySelector("button")!.textContent).toBe("1");
   });
 });
