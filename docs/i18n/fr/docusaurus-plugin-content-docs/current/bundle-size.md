@@ -19,7 +19,7 @@ Un bundler ne prend que ce que vous importez. Commencez donc par `store`, puis a
 | `jods/element` | +1,77 ko | Web Components | `JodsElement` |
 | `jods/html` | +2,97 ko | Des templates HTML pour eux | `html` |
 | `jods/persist/local` | +1,02 ko | Enregistrer dans `localStorage` | `persist` |
-| `jods/persist` | +3,80 ko | Enregistrer dans tout stockage, avec des versions et plus d'options | `persist` |
+| `jods/persist` | +4,05 ko | Enregistrer dans tout stockage, avec des versions et plus d'options | `persist` |
 | `jods/history` | +3,54 ko | Annuler et voyager dans le temps | `history` |
 | `jods/sync` | +4,62 ko | Synchroniser onglets ou appareils dans les deux sens | `sync` |
 
@@ -35,11 +35,11 @@ Tout le reste :
 | `jods/remix` | +3,62 ko | Remix | `defineStore`, `useJods` |
 | `jods/h` | +265 o | Une façon plus petite de créer des éléments | `h` |
 | `jods/list` | +396 o | Des listes qui gardent leurs lignes | `reconcileList` |
-| `jods/persist/session` | +579 o | Enregistrer dans `sessionStorage` | `persist` |
-| `jods/persist/indexeddb` | +1,03 ko | Enregistrer dans IndexedDB | `persist` |
+| `jods/persist/session` | +627 o | Enregistrer dans `sessionStorage` | `persist` |
+| `jods/persist/indexeddb` | +1,07 ko | Enregistrer dans IndexedDB | `persist` |
 | `jods/persist/adapters` | +295 o | IndexedDB pour `jods/persist` ; il y en a d'autres | `createIndexedDBStorage` |
-| `jods/batch` | +898 o | Plusieurs écritures, une mise à jour | `batch` |
-| `jods/stream` | +2,34 ko | Les événements d'un serveur vers un store | `stream` |
+| `jods/batch` | +892 o | Plusieurs écritures, une mise à jour | `batch` |
+| `jods/stream` | +2,33 ko | Les événements d'un serveur vers un store | `stream` |
 | `jods/i18n` | +474 o | Traductions | `i18n` |
 | `jods/zod` | +32 o | Un nom court pour Zod | `j` |
 
@@ -55,7 +55,7 @@ Les fonctions partagent du code : ensemble, elles peuvent coûter un peu moins q
 | `store` + `jods/element` + `jods/h` | 6,50 ko |
 | `store` + `jods/element` + `jods/html` | 9,16 ko |
 | `store` + `jods/react` | 4,68 ko |
-| `store` + `jods/react` + `jods/persist` + `jods/history` | 11,88 ko |
+| `store` + `jods/react` + `jods/persist` + `jods/history` | 12,12 ko |
 
 ## Est-ce petit ? {#compared}
 
@@ -77,21 +77,21 @@ La CI échoue quand une entrée dépasse sa limite dans [`.size-limit.json`](htt
 | --- | ---: | ---: |
 | `store` | 4,48 ko | 5 ko |
 | `jods` | 6,29 ko | 6,8 ko |
-| `jods/react` | 9,86 ko | 12 ko |
-| `jods/preact` | 9,57 ko | 10 ko |
-| `jods/react-router` | 12,62 ko | 15 ko |
-| `jods/remix` | 12,59 ko | aucune |
+| `jods/react` | 10,10 ko | 12 ko |
+| `jods/preact` | 9,81 ko | 10 ko |
+| `jods/react-router` | 12,85 ko | 15 ko |
+| `jods/remix` | 12,82 ko | aucune |
 | `jods/element` | 2,07 ko | 2,1 ko |
 | `jods/html` | 3,19 ko | 3,2 ko |
 | `jods/h` | 398 o | 500 o |
 | `jods/list` | 554 o | 600 o |
 | `jods/persist/local` | 1,22 ko | 1,22 ko |
-| `jods/persist/session` | 793 o | 820 o |
-| `jods/persist/indexeddb` | 1,25 ko | 1,26 ko |
-| `jods/persist` | 4,76 ko | 5 ko |
+| `jods/persist/session` | 820 o | 820 o |
+| `jods/persist/indexeddb` | 1,26 ko | 1,26 ko |
+| `jods/persist` | 5,00 ko | 5 ko |
 | `jods/persist/adapters` | 1,52 ko | 3 ko |
 | `jods/history` | 3,99 ko | 4 ko |
-| `jods/batch` | 1,71 ko | 1,8 ko |
+| `jods/batch` | 1,70 ko | 1,8 ko |
 | `jods/sync` | 5,28 ko | 5,3 ko |
 | `jods/stream` | 3,26 ko | 4 ko |
 | `jods/i18n` | 624 o | 1 ko |
@@ -101,7 +101,7 @@ La CI échoue quand une entrée dépasse sa limite dans [`.size-limit.json`](htt
 
 ## Comment nous mesurons {#how}
 
-Toutes les tailles de cette page viennent d'une seule mesure (jods 4.9.0, 2026-12-25). [size-limit](https://github.com/ai/size-limit) regroupe et minifie l'import avec esbuild, puis le compresse avec gzip. Il retire les 46 o d'un bundle vide, les mêmes pour chaque bibliothèque. Votre bundler peut donner des chiffres légèrement différents.
+Toutes les tailles de cette page viennent d'une seule mesure (jods 4.9.1, 2026-12-25). [size-limit](https://github.com/ai/size-limit) regroupe et minifie l'import avec esbuild, puis le compresse avec gzip. Il retire les 46 o d'un bundle vide, les mêmes pour chaque bibliothèque. Votre bundler peut donner des chiffres légèrement différents.
 
 Pour mesurer à nouveau et écrire les nouveaux chiffres dans la documentation :
 
