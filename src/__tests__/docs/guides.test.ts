@@ -102,16 +102,13 @@ it("plain values are copies, and sets need a new one", () => {
   expect(runs).toHaveBeenCalledTimes(1);
 });
 
-it("one view for each page shows the same as the chain of conditions", () => {
+it("one view for each page, also for an address that nobody knows", () => {
   const text = readFileSync("docs/docs/guides/complex-state-patterns.md", "utf8");
   const code = [...text.matchAll(/```js\n([\s\S]*?)```/g)].map((m) => m[1]).find((c) => c.includes("homePage"))!;
-  const [before, after] = code.split("// After").map((half) => half.replace(/^html`/m, "return html`"));
   const html = (_: TemplateStringsArray, value: unknown) => value;
-  const show = (half: string, page: string) =>
-    new Function("nav", "html", "homePage", "cartPage", "ordersPage", half)(
+  const show = (page: string) =>
+    new Function("nav", "html", "homePage", "cartPage", "ordersPage", code.replace("html`", "return html`"))(
       { page }, html, () => "home", () => "cart", () => "orders"
     );
-  for (const half of [before, after]) {
-    expect(["", "#cart", "#orders", "#nothing"].map((page) => show(half, page))).toEqual(["home", "cart", "orders", "home"]);
-  }
+  expect(["", "#cart", "#orders", "#nothing"].map(show)).toEqual(["home", "cart", "orders", "home"]);
 });

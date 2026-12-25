@@ -107,54 +107,34 @@ it("an element can send an event, and .innerHTML shows trusted HTML", async () =
   expect(box.querySelector("b")!.textContent).toBe("hi");
 });
 
-/** The two halves of a block with "// Before" and "// After", each run as a function of its `html`. */
-const halves = (find: string) => {
-  const code = blocks.find((block) => block.includes("// After") && block.includes(find))!;
-  return code.split("// After").map((half) => half.replace(/^html`/gm, "return html`"));
-};
-
-it("the short forms show the same as the long ones", async () => {
-  for (const note of ["", "Hi"]) {
-    const [before, after] = halves("user.note").map((half) => {
-      const box = document.createElement("div");
-      render(box, new Function("user", "html", half)({ note }, html));
-      return box.textContent;
-    });
-    expect([before, after]).toEqual([note, note]);
-  }
+it("a part shows only if it is there, and can be a function", () => {
   const box = document.createElement("div");
   document.body.append(box);
-  render(box, html`${0 && html`<p></p>`}`);
+  const [, part] = /``\s(\$\{user\.note.*?\})\s``/.exec(page)!;
+  const show = new Function("user", "html", `return html\`${part}\`;`);
+  for (const note of ["", "Hi"]) {
+    render(box, show({ note }, html));
+    expect(box.textContent).toBe(note);
+  }
+  render(box, show({ note: 0 }, html));
   expect(box.textContent).toBe("0"); // the trap that the page names
 
-  for (const half of halves("price-tag")) {
-    render(box, new Function("item", "JodsElement", "html", half)({ price: 5 }, JodsElement, html));
-    expect(box.textContent).toBe("5 €");
-  }
-
-  for (const half of halves("user.first")) {
-    const user = store({ first: "Pip", last: "Hazel" });
-    render(box, new Function("user", "html", half)(user, html));
-    const [first, last] = Array.from(box.querySelectorAll("input"));
-    expect([first.value, last.value]).toEqual(["Pip", "Hazel"]);
-    last.value = "Oak";
-    last.dispatchEvent(new Event("input", { bubbles: true }));
-    expect({ ...user }).toMatchObject({ first: "Pip", last: "Oak" });
-  }
+  const code = blocks.find((block) => block.includes("priceTag"))!;
+  render(box, new Function("cart", "html", code.replace(/^html`/m, "return html`"))({ total: 5 }, html));
+  expect(box.textContent).toBe("Total: 5 €");
 });
 
 it("a shortcut sees that someone types in a field of a shadow root", () => {
-  const [before, after] = halves("composedPath").map((half) => new Function("event", `${half}\nreturn "runs";`));
+  const [, line] = /`(if \(event\.composedPath.*?return;)`/.exec(page)!;
+  const press = new Function("event", `${line}\nreturn "runs";`);
   const host = document.createElement("div");
   host.attachShadow({ mode: "open" }).innerHTML = "<input /><button></button>";
   document.body.append(host);
-  const press = (key: (event: Event) => unknown, on: Element) => {
+  const results = Array.from(host.shadowRoot!.children).map((on) => {
     let result: unknown;
-    window.addEventListener("keydown", (event) => (result = key(event)), { once: true });
+    window.addEventListener("keydown", (event) => (result = press(event)), { once: true });
     on.dispatchEvent(new Event("keydown", { bubbles: true, composed: true }));
     return result;
-  };
-  const [input, button] = Array.from(host.shadowRoot!.children);
-  expect([press(before as any, input), press(after as any, input)]).toEqual(["runs", undefined]);
-  expect(press(after as any, button)).toBe("runs");
+  });
+  expect(results).toEqual([undefined, "runs"]);
 });

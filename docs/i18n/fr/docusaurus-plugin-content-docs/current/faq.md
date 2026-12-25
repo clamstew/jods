@@ -360,7 +360,7 @@ class MyApp extends JodsElement {
 }
 ```
 
-Pour des adresses sans `#`, ou pour charger des données pour chaque page, utilisez un routeur, comme [React Router](./react-router/index.md).
+Avec plus de pages, [mettez les vues dans un objet](./guides/complex-state-patterns.md#pages). Pour des adresses sans `#`, ou pour charger des données pour chaque page, utilisez un routeur, comme [React Router](./react-router/index.md).
 
 ### Comment lancer et arrêter des minuteurs, des requêtes et des événements de la page ? {#timers}
 

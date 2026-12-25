@@ -60,13 +60,11 @@ export function addToCart(product) {
 
 ## One view for each page {#pages}
 
-With more than two pages, put the views in an object instead of a chain of conditions. Each one is a function that returns `` html`…` ``:
+With more than two pages, put the views in an object. Each one is a function that returns `` html`…` ``, and [`nav.page` is the address](../faq.md#pages):
 
 ```js
-// Before
-html`${nav.page === "#cart" ? cartPage() : nav.page === "#orders" ? ordersPage() : homePage()}`;
-// After
 const pages = { "#cart": cartPage, "#orders": ordersPage };
+
 html`${(pages[nav.page] ?? homePage)()}`;
 ```
 

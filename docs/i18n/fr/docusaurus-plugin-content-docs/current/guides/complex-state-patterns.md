@@ -60,13 +60,11 @@ export function addToCart(product) {
 
 ## Une vue par page {#pages}
 
-Avec plus de deux pages, mettez les vues dans un objet plutôt que dans une suite de conditions. Chacune est une fonction qui renvoie `` html`…` `` :
+Avec plus de deux pages, mettez les vues dans un objet. Chacune est une fonction qui renvoie `` html`…` ``, et [`nav.page` est l'adresse](../faq.md#pages) :
 
 ```js
-// Avant
-html`${nav.page === "#cart" ? cartPage() : nav.page === "#orders" ? ordersPage() : homePage()}`;
-// Après
 const pages = { "#cart": cartPage, "#orders": ordersPage };
+
 html`${(pages[nav.page] ?? homePage)()}`;
 ```
 

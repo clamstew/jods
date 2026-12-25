@@ -60,36 +60,16 @@ Inside `` html`...` ``:
 | `?disabled=${busy}` | Adds or removes an attribute |
 | `key=${id}` | On a list row: keeps the row's elements when the list changes order |
 
-To show only a list, put it in a template: return `` html`${rows}` ``.
+To show only a list, put it in a template: return `` html`${rows}` ``. To show something only if it is there, write `` ${user.note && html`<p>${user.note}</p>`} ``. With a number, compare: `count > 0 && …`, or the page shows `0`.
 
-**To show something only if it is there,** use `&&`. With a number, compare: `count > 0 && …`, or the page shows `0`.
-
-```js
-// Before
-html`${user.note ? html`<p>${user.note}</p>` : ""}`;
-// After
-html`${user.note && html`<p>${user.note}</p>`}`;
-```
-
-**A part without its own state can be a function.** It renders together with the component that calls it, so make it an element when it has its own state, or is a row in a [large, busy list](./performance-best-practices.md#rows).
+**A part without its own state can be a function.** It renders together with the component that calls it. Make it an element when it has its own state, or is a row in a [large, busy list](./performance-best-practices.md#rows).
 
 ```js
-// Before
-class PriceTag extends JodsElement {
-  static props = { price: 0 };
-  render({ price }) { return html`<b>${price} €</b>`; }
-}
-PriceTag.define("price-tag");
-html`<price-tag .price=${item.price}></price-tag>`;
-
-// After
 const priceTag = price => html`<b>${price} €</b>`;
-html`${priceTag(item.price)}`;
+html`<p>Total: ${priceTag(cart.total)}</p>`;
 ```
 
-Text is always shown as text, so user input cannot add HTML.
-
-To show HTML that you trust, such as your own rendered Markdown, set the property: `` html`<div .innerHTML=${article.html}></div>` ``. Text from other people must first go through a cleaner such as [DOMPurify](https://github.com/cure53/DOMPurify).
+Text is always shown as text, so user input cannot add HTML. To show HTML that you trust, such as your own rendered Markdown, set the property: `` html`<div .innerHTML=${article.html}></div>` ``. Text from other people must first go through a cleaner such as [DOMPurify](https://github.com/cure53/DOMPurify).
 
 ## Pass data in {#props}
 
@@ -170,15 +150,10 @@ TodoEdit.define("todo-edit");
 
 `value=` is only the start value, so a render does not replace typed text. `reset()` after saving matters: without it, a field someone typed in no longer shows later changes from the store.
 
-Give the element a `key`, so typed text stays with its item:
+Give the element a `key`, so typed text stays with its item. A `key` only works in its own `` html`…` `` inside `${…}`, also when one place shows first one item, then another:
 
 ```js
 html`${list.todos.map(todo => html`<todo-edit key=${todo.id} .todo=${todo}></todo-edit>`)}`;
-```
-
-Do the same when one place shows first one item, then another. There, a `key` only works in its own `` html`…` `` inside `${…}`:
-
-```js
 html`<main>${html`<todo-edit key=${todo.id} .todo=${todo}></todo-edit>`}</main>`;
 ```
 
@@ -239,24 +214,6 @@ TodoList.define("todo-list");
 
 The page does not reload: `@submit` on a form without `action` or `method` calls `preventDefault()` for you. A button that should not send the form needs `type="button"`.
 
-**Several fields that write to the store as someone types** need one handler, on an element around them:
-
-```js
-// Before
-html`<div>
-  <input .value=${user.first} @input=${e => user.first = e.target.value} />
-  <input .value=${user.last} @input=${e => user.last = e.target.value} />
-</div>`;
-
-// After
-html`<div @input=${e => user[e.target.name] = e.target.value}>
-  <input name="first" .value=${user.first} />
-  <input name="last" .value=${user.last} />
-</div>`;
-```
-
-Each field in it then needs a `name`. Numbers arrive as text. TypeScript wants `(user as any)[e.target.name]`. For a checkbox, take `e.target.type === "checkbox" ? e.target.checked : e.target.value`, also if the checkbox has a handler of its own.
-
 **A component is also an HTML element,** and each element already has methods such as `remove()`, `append()` and `closest()`. So call yours `removeItem()`, not `remove()`.
 
 ### Fields you read only on submit {#form-fields}
@@ -267,7 +224,6 @@ For a form with a Save button, set only the start value, with `value=` and `?sel
 
 ```js
 function save(event) {
-  // Before: settings.name = event.target.elements.name.value, and so on
   Object.assign(settings, Object.fromEntries(new FormData(event.target)));
   event.target.reset();
 }
@@ -290,11 +246,9 @@ class SettingsForm extends JodsElement {
 SettingsForm.define("settings-form");
 ```
 
-`FormData` holds the fields that have a `name`, all as text, so convert a number yourself. A checkbox that is off is missing in it: write `settings.news = event.target.elements.news.checked`.
+`FormData` takes each field that has a `name`, as text, so convert numbers yourself. A checkbox that is off is missing: add `settings.news = event.target.elements.news.checked`. A `<textarea>` has no `value` attribute: set its start value with `.defaultValue=`.
 
-A `<textarea>` has no `value` attribute. Set its start value with `.defaultValue=`.
-
-`reset()` after saving lets the fields follow the store again. It resets every field in the form, so save all of them first. Text in a field you did not save is lost.
+`reset()` after saving lets the fields follow the store again. It also removes the text in fields you did not save.
 
 Browsers ignore `autofocus` when something on the page already has the focus. To focus a field that has just appeared, see [Do something after a render](#after-render).
 
@@ -321,14 +275,7 @@ class LiveClock extends JodsElement {
 
 For anything that does not take a signal, clean up when it ends, as for the timer here. `ondisconnect()` works too.
 
-**Keyboard shortcuts** should not run while someone types. `event.target` is not enough for that: for a field in a shadow root, it is the element around the field. In TypeScript, write `(event.composedPath()[0] as Element)`.
-
-```js
-// Before: misses fields in a shadow root
-if (event.target.closest("input, textarea")) return;
-// After
-if (event.composedPath()[0].closest("input, textarea, select, [contenteditable]")) return;
-```
+**Keyboard shortcuts** should not run while someone types. Start the handler with `if (event.composedPath()[0].closest("input, textarea, select, [contenteditable]")) return;` With `event.target`, you miss a field in a shadow root: it is then the element around the field.
 
 ## Do something after a render {#after-render}
 
@@ -379,7 +326,7 @@ Components use the page's normal CSS, so your stylesheets, themes and Tailwind w
 }
 ```
 
-For a widget that runs on other people's pages, use Shadow DOM. Page styles then stay out, and yours stay in:
+For a widget that runs on other people's pages, use Shadow DOM. Page styles then stay out, and yours stay in. Your reset stays out too, so repeat it in these styles: `*, ::before, ::after { box-sizing: border-box; }`.
 
 ```js
 import widgetStyles from "./my-widget.css?inline"; // Vite
@@ -393,8 +340,6 @@ class MyWidget extends JodsElement {
   }
 }
 ```
-
-Your reset stays out too, so repeat it in these styles: `*, ::before, ::after { box-sizing: border-box; }`.
 
 ## Test a component {#testing}
 

@@ -60,36 +60,16 @@ Dans `` html`...` `` :
 | `?disabled=${busy}` | Ajoute ou retire un attribut |
 | `key=${id}` | Sur une ligne de liste : garde ses éléments quand l'ordre change |
 
-Pour n'afficher qu'une liste, mettez-la dans un template : renvoyez `` html`${rows}` ``.
-
-**Pour n'afficher quelque chose que s'il existe,** utilisez `&&`. Avec un nombre, comparez : `count > 0 && …`, sinon la page affiche `0`.
-
-```js
-// Avant
-html`${user.note ? html`<p>${user.note}</p>` : ""}`;
-// Après
-html`${user.note && html`<p>${user.note}</p>`}`;
-```
+Pour n'afficher qu'une liste, mettez-la dans un template : renvoyez `` html`${rows}` ``. Pour n'afficher quelque chose que s'il existe, écrivez `` ${user.note && html`<p>${user.note}</p>`} ``. Avec un nombre, comparez : `count > 0 && …`, sinon la page affiche `0`.
 
 **Une partie sans état propre peut être une fonction.** Son rendu se fait avec celui du composant qui l'appelle. Faites-en un élément quand elle a son propre état, ou quand c'est une ligne d'une [grande liste très active](./performance-best-practices.md#rows).
 
 ```js
-// Avant
-class PriceTag extends JodsElement {
-  static props = { price: 0 };
-  render({ price }) { return html`<b>${price} €</b>`; }
-}
-PriceTag.define("price-tag");
-html`<price-tag .price=${item.price}></price-tag>`;
-
-// Après
 const priceTag = price => html`<b>${price} €</b>`;
-html`${priceTag(item.price)}`;
+html`<p>Total: ${priceTag(cart.total)}</p>`;
 ```
 
-Le texte est toujours affiché comme du texte : une saisie ne peut pas ajouter de HTML.
-
-Pour afficher du HTML de confiance, comme votre propre Markdown converti, utilisez la propriété : `` html`<div .innerHTML=${article.html}></div>` ``. Le texte d'autres personnes doit d'abord passer par un nettoyeur comme [DOMPurify](https://github.com/cure53/DOMPurify).
+Le texte est toujours affiché comme du texte : une saisie ne peut pas ajouter de HTML. Pour afficher du HTML de confiance, comme votre propre Markdown converti, utilisez la propriété : `` html`<div .innerHTML=${article.html}></div>` ``. Le texte d'autres personnes doit d'abord passer par un nettoyeur comme [DOMPurify](https://github.com/cure53/DOMPurify).
 
 ## Passer des données {#props}
 
@@ -170,15 +150,10 @@ TodoEdit.define("todo-edit");
 
 `value=` n'est que la valeur de départ : un rendu ne remplace donc pas le texte saisi. Le `reset()` après l'enregistrement compte : sans lui, un champ où quelqu'un a écrit n'affiche plus les changements suivants du store.
 
-Donnez une `key` à l'élément, pour que le texte saisi reste avec sa tâche :
+Donnez une `key` à l'élément, pour que le texte saisi reste avec sa tâche. Une `key` ne fonctionne que dans son propre `` html`…` `` à l'intérieur de `${…}`, y compris quand un même endroit affiche d'abord une tâche, puis une autre :
 
 ```js
 html`${list.todos.map(todo => html`<todo-edit key=${todo.id} .todo=${todo}></todo-edit>`)}`;
-```
-
-Faites de même quand un même endroit affiche d'abord une tâche, puis une autre. Là, une `key` ne fonctionne que dans son propre `` html`…` `` à l'intérieur de `${…}` :
-
-```js
 html`<main>${html`<todo-edit key=${todo.id} .todo=${todo}></todo-edit>`}</main>`;
 ```
 
@@ -239,24 +214,6 @@ TodoList.define("todo-list");
 
 La page ne se recharge pas : `@submit` sur un formulaire sans `action` ni `method` appelle `preventDefault()` pour vous. Un bouton qui ne doit pas envoyer le formulaire a besoin de `type="button"`.
 
-**Plusieurs champs qui écrivent dans le store pendant la saisie** n'ont besoin que d'un gestionnaire, sur un élément qui les entoure :
-
-```js
-// Avant
-html`<div>
-  <input .value=${user.first} @input=${e => user.first = e.target.value} />
-  <input .value=${user.last} @input=${e => user.last = e.target.value} />
-</div>`;
-
-// Après
-html`<div @input=${e => user[e.target.name] = e.target.value}>
-  <input name="first" .value=${user.first} />
-  <input name="last" .value=${user.last} />
-</div>`;
-```
-
-Chaque champ à l'intérieur a alors besoin d'un `name`. Les nombres arrivent sous forme de texte. TypeScript demande `(user as any)[e.target.name]`. Pour une case à cocher, prenez `e.target.type === "checkbox" ? e.target.checked : e.target.value`, même si la case a son propre gestionnaire.
-
 **Un composant est aussi un élément HTML,** et chaque élément a déjà des méthodes comme `remove()`, `append()` et `closest()`. Nommez donc la vôtre `removeItem()`, et non `remove()`.
 
 ### Les champs lus seulement à l'envoi {#form-fields}
@@ -267,7 +224,6 @@ Pour un formulaire avec un bouton Enregistrer, ne donnez que la valeur de dépar
 
 ```js
 function save(event) {
-  // Avant : settings.name = event.target.elements.name.value, etc.
   Object.assign(settings, Object.fromEntries(new FormData(event.target)));
   event.target.reset();
 }
@@ -290,11 +246,9 @@ class SettingsForm extends JodsElement {
 SettingsForm.define("settings-form");
 ```
 
-`FormData` contient les champs qui ont un `name`, tous sous forme de texte : convertissez donc les nombres vous-même. Une case non cochée y manque : écrivez `settings.news = event.target.elements.news.checked`.
+`FormData` prend chaque champ qui a un `name`, sous forme de texte : convertissez donc les nombres vous-même. Une case non cochée y manque : ajoutez `settings.news = event.target.elements.news.checked`. Un `<textarea>` n'a pas d'attribut `value` : donnez sa valeur de départ avec `.defaultValue=`.
 
-Un `<textarea>` n'a pas d'attribut `value`. Donnez sa valeur de départ avec `.defaultValue=`.
-
-Avec `reset()` après l'enregistrement, les champs suivent de nouveau le store. Il réinitialise tous les champs du formulaire : enregistrez-les donc tous avant. Le texte d'un champ que vous n'avez pas enregistré est perdu.
+Avec `reset()` après l'enregistrement, les champs suivent de nouveau le store. Il efface aussi le texte des champs que vous n'avez pas enregistrés.
 
 Les navigateurs ignorent `autofocus` quand quelque chose dans la page a déjà le focus. Pour donner le focus à un champ qui vient d'apparaître, voyez [Agir après un rendu](#after-render).
 
@@ -321,14 +275,7 @@ class LiveClock extends JodsElement {
 
 Ce qui n'accepte pas de signal, nettoyez-le quand celui-ci prend fin, comme le minuteur ici. `ondisconnect()` marche aussi.
 
-**Les raccourcis clavier** ne doivent pas agir pendant la saisie. `event.target` ne suffit pas pour cela : pour un champ dans un shadow root, c'est l'élément qui le contient. En TypeScript, écrivez `(event.composedPath()[0] as Element)`.
-
-```js
-// Avant : ne voit pas les champs dans un shadow root
-if (event.target.closest("input, textarea")) return;
-// Après
-if (event.composedPath()[0].closest("input, textarea, select, [contenteditable]")) return;
-```
+**Les raccourcis clavier** ne doivent pas agir pendant la saisie. Commencez le gestionnaire par `if (event.composedPath()[0].closest("input, textarea, select, [contenteditable]")) return;` Avec `event.target`, vous manquez un champ dans un shadow root : c'est alors l'élément qui le contient.
 
 ## Agir après un rendu {#after-render}
 
@@ -379,7 +326,7 @@ Les composants utilisent le CSS normal de la page : vos feuilles de style, thèm
 }
 ```
 
-Pour un widget destiné aux pages d'autres personnes, utilisez Shadow DOM. Les styles de la page n'entrent pas, et les vôtres ne sortent pas :
+Pour un widget destiné aux pages d'autres personnes, utilisez Shadow DOM. Les styles de la page n'entrent pas, et les vôtres ne sortent pas. Votre reset n'entre pas non plus, répétez-le donc dans ces styles : `*, ::before, ::after { box-sizing: border-box; }`.
 
 ```js
 import widgetStyles from "./my-widget.css?inline"; // Vite
@@ -393,8 +340,6 @@ class MyWidget extends JodsElement {
   }
 }
 ```
-
-Votre reset n'entre pas non plus, répétez-le donc dans ces styles : `*, ::before, ::after { box-sizing: border-box; }`.
 
 ## Tester un composant {#testing}
 
