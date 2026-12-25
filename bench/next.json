@@ -8,201 +8,201 @@
   },
   "rounds": 21,
   "versions": {
-    "jods-4.7": "4.7.1",
+    "jods-4.9": "4.9.1",
     "preact": "11.3.0",
     "@preact/signals": "2.12.0",
     "esbuild": "0.28.2",
     "playwright-core": "1.66.1",
-    "jods-next": "5d194ade2bd0c7a71bede63c40dbf8e93eabcfd2"
+    "jods-next": "676d967d618939b889e266f9c774780e0c2cca40"
   },
   "page": {
-    "jods 4.7.1": {
+    "jods 4.9.1": {
       "create": {
-        "ms": 32.9,
-        "from": 29.7,
-        "to": 56.9
+        "ms": 27.3,
+        "from": 25.5,
+        "to": 38.3
       },
       "edit": {
-        "ms": 4.9,
-        "from": 4.1,
-        "to": 6.5
+        "ms": 2.9,
+        "from": 2.5,
+        "to": 3.4
       },
       "tenth": {
-        "ms": 17.4,
-        "from": 13.4,
-        "to": 27.6
+        "ms": 9.9,
+        "from": 8.6,
+        "to": 12.2
       },
       "select": {
-        "ms": 2.9,
-        "from": 2,
-        "to": 4.8
+        "ms": 1.4,
+        "from": 1.2,
+        "to": 2.2
       },
       "swap": {
-        "ms": 6.4,
-        "from": 5.1,
-        "to": 8.4
+        "ms": 3.3,
+        "from": 2.6,
+        "to": 4.3
       },
       "reverse": {
-        "ms": 32.3,
-        "from": 26.9,
-        "to": 50.5
+        "ms": 26.6,
+        "from": 24.3,
+        "to": 33.6
       },
       "remove": {
-        "ms": 5.8,
-        "from": 4.9,
-        "to": 7.6
+        "ms": 3.8,
+        "from": 3.4,
+        "to": 4.8
       },
       "add": {
-        "ms": 50.6,
-        "from": 43.8,
-        "to": 69.7
+        "ms": 38.6,
+        "from": 33.8,
+        "to": 49.5
       }
     },
     "next": {
       "create": {
-        "ms": 30.9,
-        "from": 28.4,
-        "to": 46.6
+        "ms": 23.2,
+        "from": 20.3,
+        "to": 28.5
       },
       "edit": {
-        "ms": 3.7,
-        "from": 2.7,
-        "to": 4.6
+        "ms": 2.2,
+        "from": 2,
+        "to": 2.8
       },
       "tenth": {
-        "ms": 17,
-        "from": 10.4,
-        "to": 27.3
+        "ms": 9.5,
+        "from": 8.7,
+        "to": 13.5
       },
       "select": {
-        "ms": 1.3,
-        "from": 1,
-        "to": 1.6
+        "ms": 0.8,
+        "from": 0.7,
+        "to": 0.9
       },
       "swap": {
-        "ms": 4.6,
-        "from": 3.4,
-        "to": 7.1
+        "ms": 2.8,
+        "from": 2.3,
+        "to": 4.6
       },
       "reverse": {
-        "ms": 31.6,
-        "from": 28.4,
-        "to": 63.5
+        "ms": 26.6,
+        "from": 24.8,
+        "to": 33.2
       },
       "remove": {
-        "ms": 4,
-        "from": 3.3,
-        "to": 5.7
+        "ms": 2.8,
+        "from": 2.2,
+        "to": 3.7
       },
       "add": {
-        "ms": 54.4,
-        "from": 37.8,
-        "to": 75.9
+        "ms": 37.1,
+        "from": 30.5,
+        "to": 45.8
       }
     },
     "next, row()": {
       "create": {
-        "ms": 31.5,
-        "from": 28.3,
-        "to": 47.9
+        "ms": 24,
+        "from": 22.7,
+        "to": 30.8
       },
       "edit": {
-        "ms": 2.7,
-        "from": 2.1,
-        "to": 3.5
+        "ms": 1.6,
+        "from": 1.3,
+        "to": 2.1
       },
       "tenth": {
-        "ms": 13.9,
-        "from": 11.2,
-        "to": 20.9
+        "ms": 9.2,
+        "from": 7.4,
+        "to": 11.8
       },
       "select": {
-        "ms": 1.7,
-        "from": 1.3,
-        "to": 2.3
+        "ms": 1,
+        "from": 0.9,
+        "to": 1.5
       },
       "swap": {
-        "ms": 4.4,
-        "from": 3.7,
-        "to": 10.1
+        "ms": 2.7,
+        "from": 2.2,
+        "to": 3.3
       },
       "reverse": {
-        "ms": 35.8,
-        "from": 28.1,
-        "to": 57.8
+        "ms": 26.1,
+        "from": 24.1,
+        "to": 43.5
       },
       "remove": {
-        "ms": 5.3,
-        "from": 4,
-        "to": 7.1
+        "ms": 3.6,
+        "from": 2.8,
+        "to": 4.5
       },
       "add": {
-        "ms": 51,
-        "from": 39.6,
-        "to": 69.6
+        "ms": 41.3,
+        "from": 31.7,
+        "to": 49.8
       }
     },
     "Preact with signals": {
       "create": {
-        "ms": 32.6,
-        "from": 30.6,
-        "to": 61.1
+        "ms": 28.1,
+        "from": 26,
+        "to": 32.4
       },
       "edit": {
-        "ms": 2.3,
-        "from": 1.8,
-        "to": 2.9
+        "ms": 1.4,
+        "from": 1.2,
+        "to": 1.8
       },
       "tenth": {
-        "ms": 14.1,
-        "from": 11.3,
-        "to": 21.9
+        "ms": 8.5,
+        "from": 7.5,
+        "to": 10.1
       },
       "select": {
-        "ms": 0.9,
-        "from": 0.8,
-        "to": 1.1
+        "ms": 0.5,
+        "from": 0.4,
+        "to": 0.6
       },
       "swap": {
-        "ms": 4.5,
-        "from": 3.6,
-        "to": 6
+        "ms": 2.6,
+        "from": 2.1,
+        "to": 3.1
       },
       "reverse": {
-        "ms": 32.1,
-        "from": 28.9,
-        "to": 67.2
+        "ms": 25.8,
+        "from": 23.8,
+        "to": 31.4
       },
       "remove": {
-        "ms": 3.1,
-        "from": 2.6,
-        "to": 4.5
+        "ms": 2.2,
+        "from": 1.9,
+        "to": 2.7
       },
       "add": {
-        "ms": 48.3,
-        "from": 42.9,
-        "to": 73.3
+        "ms": 37.3,
+        "from": 33.8,
+        "to": 40.8
       }
     }
   },
   "pageBytes": {
-    "jods 4.7.1": 9527,
-    "next": 8972,
-    "next, row()": 9425,
+    "jods 4.9.1": 9525,
+    "next": 8989,
+    "next, row()": 9441,
     "Preact with signals": 8562
   },
   "pageMemory": {
-    "jods 4.7.1": {
+    "jods 4.9.1": {
       "script": 2268,
       "elements": 8287
     },
     "next": {
-      "script": 805,
-      "elements": 7979
+      "script": 802,
+      "elements": 7978
     },
     "next, row()": {
       "script": 1121,
-      "elements": 7979
+      "elements": 7978
     },
     "Preact with signals": {
       "script": 4128,

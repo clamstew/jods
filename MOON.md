@@ -4,27 +4,75 @@ A smaller core with the API of 4.7. `jods/batch`, `jods/history`, `jods/persist`
 
 **The rule: code that is right in 4.7 stays right.** It costs about 1.5 kB, see below.
 
-**Run:** `experiments/lab/README.md` for speed, size and random programs, `npx vitest run` for the tests. The tables below: `NPM_JODS=<4.7.1 from npm>/dist node --expose-gc experiments/lab/check/final.mjs`.
+**Run:** `experiments/lab/README.md` for speed, size and random programs, `npx vitest run` for the tests. The tables below: `NPM_JODS=<4.9.1 from npm>/dist node --expose-gc experiments/lab/check/final.mjs`.
 
 ## Against 4.9.1 from npm
 
-Measured on December 25, after main was merged. Minified and gzipped, with `size-limit`.
+Measured on December 25, on 676d967d6. Bytes are minified and gzipped, with `size-limit`.
 
 | A page with `store`, `element` and `html` | 4.9.1 | next | |
 | --- | ---: | ---: | ---: |
-| Nothing else | 9,162 B | 8,621 B | -541 B |
-| and `jods/persist/local` | 10,152 B | 9,571 B | -581 B |
-| and `jods/persist/session` | 9,759 B | 9,236 B | -523 B |
-| and `jods/persist/indexeddb` | 10,192 B | 9,664 B | -528 B |
-| and `jods/persist` | 13,098 B | 12,270 B | -828 B |
-| and `jods/history` | 12,631 B | 12,102 B | -529 B |
-| and `jods/batch` | 10,035 B | 8,925 B | -1,110 B |
-| and `jods/sync` | 13,676 B | 12,767 B | -909 B |
-| `store()` only, without the page | 4,481 B | 3,609 B | -872 B |
+| Nothing else | 9,162 B | 8,629 B | -533 B |
+| and `json()` | 10,115 B | 9,335 B | -780 B |
+| and `jods/persist/local` | 10,152 B | 9,580 B | -572 B |
+| and `jods/persist/session` | 9,759 B | 9,243 B | -516 B |
+| and `jods/persist/indexeddb` | 10,192 B | 9,673 B | -519 B |
+| and `jods/persist` | 13,098 B | 12,386 B | -712 B |
+| and `jods/history` | 12,631 B | 12,121 B | -510 B |
+| and `jods/batch` | 10,035 B | 8,935 B | -1,100 B |
+| and `jods/sync` | 13,676 B | 12,868 B | -808 B |
+| `store()` only, without the page | 4,481 B | 3,621 B | -860 B |
 
 `.size-limit.json` has larger numbers for `history`, `persist/local`, `html`, `element`, `stream` and `batch` than on main. There each file is measured alone, and here each of them brings the core along. In an app with a store the core is there once.
 
-**Speed and memory were not measured again.** The tables below compare with 4.7.1. Since then 4.9.1 made `batch()` faster (#528), so that advantage is smaller now.
+### Speed and memory
+
+The machine did nothing else. Middle of 3 to 12 runs that took turns, in Node, if nothing else is said. The scripts are `experiments/lab/check/final.mjs`, `experiments/lab/check/listeners.mjs` and `bench/store.mjs`.
+
+| Better | 4.9.1 | next |
+| --- | ---: | ---: |
+| Memory for a row on the page | 1,746 B | 493 B |
+| Memory for a small store | 3,878 B | 1,088 B |
+| Memory for a row of a list that was read | 1,028 B | 412 B |
+| Memory for an element | 722 B | 613 B |
+| 1,000 elements that read one key: first drawing | 7.9 ms | 6.7 ms |
+| A write to that key | 2.0 ms | 1.5 ms |
+| `json()` after an edit, 1,000 rows | 0.13 ms | 0.075 ms |
+| One write, 100 subscribers that read the key (#487) | 24 us | 17 us |
+| `jods/persist/local`, 1,000 rows, one write with its save | 1.07 ms | 0.70 ms |
+| `jods/persist`, the same | 0.22 ms | 0.16 ms |
+| `subscribe(() => JSON.stringify(store))`, 1,000 rows, one write | 0.25 ms | 0.07 ms |
+| `jods/history`, 1,000 rows, a write to another key | 0.20 ms | 0.10 ms |
+| One object in two places (#460): wrong of 6,000 random programs | 4,586 | 0 |
+
+| The same | 4.9.1 | next |
+| --- | ---: | ---: |
+| Read a store of 1,000 rows for the first time | 94 us | 92 us |
+| `jods/history`, one row changed | 0.13 ms | 0.13 ms |
+
+| Worse | 4.9.1 | next |
+| --- | ---: | ---: |
+| The first write to an object under another key, once, when someone reads only a list of 1,000 | 0.015 ms | 0.26 ms |
+| **The same with a list of 10,000** | 0.01 ms | 3.2 ms |
+| A write to a key that none of 1,000 elements reads | 0.8 us | 7.8 us |
+| 1,000 writes to one key in a `batch()` | 108 us | 194 us |
+| `subscribe((state) => json(state))`, 1,000 rows, one write | 0.12 ms | 0.25 ms |
+| `subscribe(() => json(store))`, 1,000 rows, a write to another key | 2.5 us | 5.2 us |
+| `json()` after another key changed, 10,000 rows next to it | 0.3 us | 2.2 us |
+| A subscriber that reads 1,000 rows, after one edit | 0.19 ms | 0.23 ms |
+| First `subscribe()` to a list of 1,000 | 0.13 ms | 0.16 ms |
+| A subscriber that reads only the length of a list, after one edit | 1.0 us | 1.6 us |
+| 1,000 subscribers with a key each of one object, one write | 0.58 ms | 0.66 ms |
+| Make a small store | 3.2 us | 3.7 us |
+| A write | 0.38 us | 0.43 us |
+| A write four levels deep | 0.64 us | 0.85 us |
+| A write, and the computed value of it | 0.42 us | 0.53 us |
+
+Most of the second list is about a millionth of a second. What a person could notice is only the list of 10,000, and that once.
+
+**The list of 10,000:** an object may be in the list and under another key too (#460), and only a look at the list can tell. It is needed once for a list, and not at all when all who listen to it listen to the whole store too, as `persist`, `history`, `sync` and `onUpdate()` do: then it is 0.07 ms. A write to another store still needs the look.
+
+**Found by this measurement, and fixed: `json(store)` in a listener.** Until 676d967d6, who called `json(store)` in a subscriber, an element or a computed value noted each value in it. With 1,000 rows each write then took 1.7 ms, also a write to another key, and 4.9.1 needs 2.5 us. `jods/persist` works like that. It was so from the start of this branch and no test had measured it. Now `json()` notes the store as a whole, and what computed values and getters in it read. It costs 8 B on a page and about 90 B with `json()`. `experiments/lab/check/json.mjs` compares it with a slow and simple copy: 0 wrong of 80,882 random programs.
 
 ### What merging 4.9 took
 
@@ -33,73 +81,35 @@ Measured on December 25, after main was merged. Minified and gzipped, with `size
 - The hint for two stores with the same key (#510) reads with `untracked()`
 - All else in the core that 4.9 changed were comments, types, and the end of a batch (#528), which works in another way here
 
-## Against 4.7.1 from npm
-
-Bytes are minified and gzipped. Times are the middle of many runs, in Chromium, on a busy machine: compare the columns, not the numbers.
-
-| Better | 4.7.1 | next |
-| --- | ---: | ---: |
-| `store()` only | 4,522 B | 3,621 B |
-| Page with `store`, `element` and `html` | 9,206 B | 8,549 B |
-| `json()`, added to that page | 955 B | 625 B |
-| `jods/batch`, added | 876 B | 305 B |
-| Memory for a row on the page | 1,783 B | 494 B |
-| 1,000 elements that read one key: first drawing | 20.7 ms | 16.9 ms |
-| A write to that key | 5.0 ms | 3.1 ms |
-| `json()` after an edit, 1,000 rows | 0.185 ms | 0.065 ms |
-| One write, 100 subscribers that read the key (#487) | 37 us | 30 us |
-| One object in two places (#460): wrong of 6,000 random programs | 4,586 | 0 |
-
-| The same | 4.7.1 | next |
-| --- | ---: | ---: |
-| First `subscribe()` to a list of 1,000 | 0.28 ms | 0.27 ms |
-| `jods/sync`, added | 4,484 B | 4,525 B |
-| `jods/persist`, added | 3,663 B | 3,617 B |
-
-| Worse | 4.7.1 | next |
-| --- | ---: | ---: |
-| A subscriber that reads 1,000 rows, after one edit | 0.31 ms | 0.39 ms |
-| The first write to an object under another key, once, when someone reads only a list of 1,000 | 0.04 ms | 0.5 ms |
-| The same with a list of 10,000 | 0.02 ms | 6 ms |
-| A write to a key that none of 1,000 elements reads | 0.8 us | 13 us |
-| A write to a key that none of 100 subscribers reads | 2.1 us | 2.6 us |
-| A subscriber that reads only the length of a list, after one edit | 1.7 us | 2.8 us |
-| 1,000 subscribers with a key each of one object, one write | 0.89 ms | 1.00 ms |
-| A write that nobody reads | 0.7 us | 1.0 us |
-| `jods/history`, added (next has undo for a Date, Map and Set, #494, which 4.7.1 does not have) | 3,380 B | 3,481 B |
-
-**A correction:** until December 25 this table said 1.4 us for "a key that none of 1,000 elements reads". That was the number of another test with the same label. With the right label the core of then needed 49 us. A write now goes past those who read only other keys, so it is 13 us.
-
-**The list of 10,000:** an object may be in the list and under another key too (#460), and only a look at the list can tell. It is needed once for a list, and not at all when all who listen to it listen to the whole store too, as `persist`, `history`, `sync` and `onUpdate()` do: then it was 6.1 ms and is 0.1 now. A write to another store still needs the look. Both changes together cost 1 B.
-
 ### Drawing
 
-A table of 1,000 rows in Chromium. 21 rounds on December 25, on a machine that did little else. Middle, and in brackets the lowest and the highest. Raw numbers: `bench/next.json`. The same table for discussion: [#304](https://github.com/clamstew/jods/issues/304#issuecomment-8061405391).
+A table of 1,000 rows in Chromium 159. 21 rounds on December 25, on 676d967d6, on a machine that did nothing else. Middle, and in brackets the lowest and the highest. Raw numbers: `bench/next.json`.
 
-| Milliseconds | 4.7.1 | next | next with `row()` | Preact with signals |
+| Milliseconds | 4.9.1 | next | next with `row()` | Preact with signals |
 | --- | ---: | ---: | ---: | ---: |
-| Draw 1,000 rows | 32.9 (29.7-56.9) | 30.9 (28.4-46.6) | 31.5 (28.3-47.9) | 32.6 (30.6-61.1) |
-| Edit one row | 4.9 (4.1-6.5) | 3.7 (2.7-4.6) | 2.7 (2.1-3.5) | 2.3 (1.8-2.9) |
-| Edit each tenth row | 17.4 (13.4-27.6) | 17.0 (10.4-27.3) | 13.9 (11.2-20.9) | 14.1 (11.3-21.9) |
-| Select a row | 2.9 (2-4.8) | 1.3 (1-1.6) | 1.7 (1.3-2.3) | 0.9 (0.8-1.1) |
-| Swap two rows | 6.4 (5.1-8.4) | 4.6 (3.4-7.1) | 4.4 (3.7-10.1) | 4.5 (3.6-6) |
-| Turn the list around | 32.3 (26.9-50.5) | 31.6 (28.4-63.5) | 35.8 (28.1-57.8) | 32.1 (28.9-67.2) |
-| Remove a row | 5.8 (4.9-7.6) | 4.0 (3.3-5.7) | 5.3 (4-7.1) | 3.1 (2.6-4.5) |
-| Add 1,000 rows | 50.6 (43.8-69.7) | 54.4 (37.8-75.9) | 51.0 (39.6-69.6) | 48.3 (42.9-73.3) |
-| JavaScript memory for 1,000 rows, with the data | 2,268 kB | 805 kB | 1,121 kB | 4,128 kB |
-| Code of the page | 9,527 B | 8,972 B | 9,425 B | 8,562 B |
+| Draw 1,000 rows | 27.3 (25.5-38.3) | 23.2 (20.3-28.5) | 24.0 (22.7-30.8) | 28.1 (26-32.4) |
+| Edit one row | 2.9 (2.5-3.4) | 2.2 (2-2.8) | 1.6 (1.3-2.1) | 1.4 (1.2-1.8) |
+| Edit each tenth row | 9.9 (8.6-12.2) | 9.5 (8.7-13.5) | 9.2 (7.4-11.8) | 8.5 (7.5-10.1) |
+| Select a row | 1.4 (1.2-2.2) | 0.8 (0.7-0.9) | 1.0 (0.9-1.5) | 0.5 (0.4-0.6) |
+| Swap two rows | 3.3 (2.6-4.3) | 2.8 (2.3-4.6) | 2.7 (2.2-3.3) | 2.6 (2.1-3.1) |
+| Turn the list around | 26.6 (24.3-33.6) | 26.6 (24.8-33.2) | 26.1 (24.1-43.5) | 25.8 (23.8-31.4) |
+| Remove a row | 3.8 (3.4-4.8) | 2.8 (2.2-3.7) | 3.6 (2.8-4.5) | 2.2 (1.9-2.7) |
+| Add 1,000 rows | 38.6 (33.8-49.5) | 37.1 (30.5-45.8) | 41.3 (31.7-49.8) | 37.3 (33.8-40.8) |
+| JavaScript memory for 1,000 rows, with the data | 2,268 kB | 802 kB | 1,121 kB | 4,128 kB |
+| Memory of the elements | 8,287 kB | 7,978 kB | 7,978 kB | 7,919 kB |
+| Code of the page | 9,525 B | 8,989 B | 9,441 B | 8,562 B |
 
-Read it with the ranges: where they overlap a lot, there is no difference to speak of.
+Read it with the ranges: where they overlap a lot, there is no difference to speak of. A round before the fix of `json()` gave the same picture.
 
-- **Faster than 4.7.1:** edit one row, select, swap, remove
-- **Only as fast as 4.7.1:** draw 1,000 rows, edit each tenth row, turn the list around, add 1,000 rows. For "add" the middle is even higher than that of 4.7.1
-- **Slower than Preact with signals:** edit one row (1.4 ms), select (0.4 ms), remove (0.9 ms), and the middle for each tenth row and for "add". Its page is also 410 B smaller
-- **The same as Preact with signals:** draw 1,000 rows, swap, turn around
-- **Less than both:** memory. The elements of the page themselves need about 8,000 kB more, with each library
+- **Faster than 4.9.1:** draw 1,000 rows, edit one row, select, remove
+- **Only as fast as 4.9.1:** edit each tenth row, swap, turn the list around, add 1,000 rows
+- **Slower than Preact with signals:** edit one row (0.8 ms), select (0.3 ms), remove (0.6 ms), and the middle for each tenth row (1 ms). Its page is also 427 B smaller
+- **Faster than Preact with signals:** the middle for drawing 1,000 rows. The ranges overlap a little
+- **Less than both:** memory
 
 #### What `row()` gives
 
-One row is drawn alone, so an edit takes 2.7 instead of 3.7 ms, and each tenth row 13.9 instead of 17.0 (these ranges overlap). It costs a slower select (1.7 instead of 1.3 ms), a slower remove (5.3 instead of 4.0), 316 kB more memory for 1,000 rows, about 450 B of code, and a second way to write a list.
+One row is drawn alone, so an edit takes 1.6 instead of 2.2 ms. It costs a slower select (1.0 instead of 0.8 ms), a slower remove (3.6 instead of 2.8), 319 kB more memory for 1,000 rows, about 450 B of code, and a second way to write a list. The table below was measured before 4.9.1 was merged, on a busier machine.
 
 | Milliseconds, script only (*) | next | next with `row()` | Preact with signals |
 | --- | ---: | ---: | ---: |
@@ -135,7 +145,7 @@ Later, "next" draws the same change in 1.6 ms. **Why the first one is slow:** th
 To measure again, on a machine that does nothing else:
 
 ```bash
-pnpm build && CHROME=<path of Chromium> node bench/run.mjs 21 --next   # about 10 minutes, writes bench/next.json
+pnpm build && CHROME=<path of Chromium> node bench/run.mjs 21 --next   # about 6 minutes, writes bench/next.json
 ```
 
 The programs for #460 are new and harder than those in the issue, so do not compare 4,586 with the numbers there.
@@ -224,11 +234,12 @@ The docs that say otherwise have to change with it, in all languages: faq (`text
 
 ## Tests
 
-All 2,841 pass with 4.9.1 merged, 4 are skipped, on the build of `pnpm build`. Before that merge also the 317 of `packages/mcp`. Types, lint and the checks of the package pass. `knip` names the same files as on main when `packages/mcp` is not installed, and `AGENTS.d.ts`.
+All 2,847 pass with 4.9.1 merged, 4 are skipped, on the build of `pnpm build`. Before that merge also the 317 of `packages/mcp`. Types, lint and the checks of the package pass. `knip` names the same files as on main when `packages/mcp` is not installed, and `AGENTS.d.ts`.
 
 | More checks | Result |
 | --- | --- |
-| After merging 4.9.1: `scripts/fuzz/fuzz.mjs dist --oracle` for 50 seconds | Nothing in 8,486 programs |
+| After merging 4.9.1 and the fix of `json()`: `scripts/fuzz/fuzz.mjs dist --oracle` | Nothing in 11,540 programs |
+| The same: `experiments/lab/check/json.mjs`, `json()` and what a listener of it hears against a slow, simple copy | Nothing in 80,882 programs. Three lines broken on purpose were all found |
 | After merging 4.9.1, in Chromium: two tabs, a full storage, the Back button in three kinds of storage, one undo for typing | As 4.9.1, except the endless request above. An element that shows `json()` of a store that it does not name is right here and old in 4.9.1 |
 | `pnpm fuzz --dev`: published against development build | No difference in 1,700 programs |
 | `scripts/fuzz/fuzz.mjs dist --oracle`: missed news, old values | Nothing in 6,863 programs |
@@ -263,7 +274,7 @@ Two warnings are only in this repository and reach no app, as in 4.7: `setState(
 ## Missing
 
 - The docs, the MCP server and the sample apps describe 4.9.1
-- An independent review of the merge with 4.9.1. Before that merge, another agent tried to break this branch and found one loss of data, which is fixed, with tests
+- An independent review of the merge with 4.9.1 and of the new `json()`. Grokbot has read `engine.ts` and `persist/local.ts` as of 9dbcbddb7. Before that merge, another agent tried to break this branch and found one loss of data, which is fixed, with tests
 - Safari and Firefox: nothing here was tried there
 - The TLA+ models in `formal/tla` describe the old core. The checks in `formal/` that run against a build are in the table above
 - Undo, sync and saving that name items: `claude/moon-items`
