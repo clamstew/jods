@@ -195,6 +195,19 @@ describe("store serializability guards (dev)", () => {
     expectWarnAt('"user.profile.save"');
   });
 
+  it("warns about a getter further inside, not about one of the store", () => {
+    const box = () => ({ w: 2, get area() {
+      return this.w * this.w;
+    } });
+    const s = store<any>({ w: 1, get twice() {
+      return this.w * 2;
+    } });
+    expect(warnSpy).not.toHaveBeenCalled();
+    s.box = box();
+    store({ boxes: [box()] });
+    expect(warnSpy.mock.calls.map((c: unknown[]) => String(c[0]).match(/"(.*)" is a getter/)?.[1])).toEqual(["box.area", "boxes[0].area"]);
+  });
+
   it("warns when assigning non-serializable values through the proxy", () => {
     const s = store<{ count: number; handler?: () => void; nested: { fn?: () => void } }>({
       count: 0,

@@ -22,7 +22,7 @@ function eq(
   p?: WeakMap<object, any>, // p: ancestor pairs (a -> b)
   s?: WeakSet<object> // s: ancestor objects from b
 ): boolean {
-  if (a === b) return true;
+  if (a === b || (a !== a && b !== b)) return true; // NaN is no change either
   if (!isObj(a) || !isObj(b)) return false;
 
   p ??= new WeakMap();
@@ -83,7 +83,7 @@ function walk(
     for (let i = 0; i < a.length || i < b.length; i++) at(i, i < a.length, i < b.length);
   else
     for (const key of new Set([...Object.keys(a), ...Object.keys(b)]))
-      at(key, key in a, key in b);
+      at(key, Object.hasOwn(a, key), Object.hasOwn(b, key));
 
   p.delete(a);
   s.delete(b);

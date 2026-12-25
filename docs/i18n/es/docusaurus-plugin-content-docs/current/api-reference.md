@@ -39,7 +39,7 @@ El store tiene además dos métodos:
 | Método | Qué hace |
 | --- | --- |
 | `subscribe(fn, { skipInitialCall? })` | Lo mismo que [`onUpdate`](#onupdate). Con `skipInitialCall: true`, `fn` no se ejecuta al principio |
-| `getState()` | El propio objeto de estado, con las claves `computed()` como funciones. Casi siempre te conviene [`json(store)`](#-jsonstore) |
+| `getState()` | El propio objeto de estado, con las claves `computed()` y los getters como funciones. Casi siempre te conviene [`json(store)`](#-jsonstore) |
 
 En TypeScript, los tipos salen de los valores iniciales. En una lista vacía, di qué va dentro: `store({ items: [] as Item[] })`. `StoreData<T>` es el tipo del estado con las claves `computed()` como valores normales.
 

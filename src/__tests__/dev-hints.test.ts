@@ -98,7 +98,7 @@ describe("computed() and onUpdate()", () => {
     expect([Object.keys(dev.store({ total })), JSON.stringify({ total }), total.rows]).toEqual([["total"], "{}", undefined]);
   });
 
-  it("onUpdate() with swapped arguments, or a part of a store", () => {
+  it("onUpdate() with swapped arguments, a part of a store, or no store", () => {
     const s = dev.store({ list: [1] });
     vi.spyOn(console, "error").mockImplementation(() => {});
     dev.onUpdate((() => {}) as any, s as any);
@@ -108,6 +108,7 @@ describe("computed() and onUpdate()", () => {
     expect(jodsHints()).toEqual([
       expect.stringContaining("onUpdate(store, ()"),
       expect.stringContaining("a part of a store"),
+      expect.stringContaining("not a store"),
     ]);
     expect(() => dev.onUpdate(s, ((state: any) => state.list) as any)).toThrow(TypeError);
     expect(jodsHints().at(-1)).toContain("gets no arguments since 5.0");

@@ -505,7 +505,7 @@ class Node implements Source {
     const old = Object.getOwnPropertyDescriptor(o, k), size = o.length;
     const c = old?.value; // a computed value is read-only, unless it has a setter
     if (c?.[COMPUTED_SYMBOL] && !v?.[COMPUTED_SYMBOL]) return !!c.set && (c.set.call(this.x, v), true);
-    if (old && !old.get && Object.is(old.value, v)) return true;
+    if (old && !old.get && !old.set && Object.is(c, v)) return true;
     if (!Reflect.set(o, k, v)) return false;
     const keys = !old || o.length !== size;
     if (keys) this.k++;
