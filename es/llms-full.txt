@@ -142,7 +142,7 @@ Los navegadores ya tienen componentes, eventos y formularios. Les falta una form
 
 - **Poco que aprender.** El estado es un objeto, y un componente es una clase con un método, `render()`.
 - **Menos código.** Los tres componentes de [nuestra comparación](https://jods.run/es/guides/web-components.md#by-hand) necesitaron menos de la mitad del código que los mismos tres escritos a mano. Las versiones a mano pesaban menos y casi siempre eran más rápidas.
-- **También para agentes de código.** Hay un [`llms.txt`](https://jods.run/llms.txt) para que lo lean. En [nuestra primera prueba](https://github.com/clamstew/jods/blob/main/bench/agents/RESULTS.md), los agentes cometieron con jods más o menos tan pocos errores como con React, Preact o lit-html. Sus apps tenían una cuarta parte menos de líneas, pero necesitaron más tokens para escribirlas.
+- **También para agentes de código.** Hay un [`llms.txt`](https://jods.run/llms.txt) para que lo lean. En [nuestra primera prueba](https://github.com/clamstew/jods/blob/main/bench/agents/RESULTS.md), los agentes superaron el 98 % de las pruebas ocultas con jods y con lit-html, y todas con React y Preact. Las apps con jods tenían una cuarta parte menos de líneas que las de React, pero costó más tokens escribirlas.
 
 ### Qué va primero
 
