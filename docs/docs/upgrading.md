@@ -26,6 +26,8 @@ These small changes can matter for code you already have:
 | 4.6 | `onrender()` runs after each render. If your component already has a method or a prop with that name, rename it. |
 | 4.6 | In `jods/sync`, messages and `patch()` can no longer set the length of a list. To empty one, write `list: []`. |
 | 4.7 | In `jods/history`, what someone types into a field is one step, not one per letter. `throttleMs` works as before. For one step per letter, call `flush()` after each write. |
+| 4.8 | `diff()` gives `{ __old, __new }` when a list becomes an object, or an object a list. Before, it listed the keys of both. |
+| 4.8 | In `jods/sync`, `sync(new BroadcastChannel("board"), board)` sends changes too. Before, it only received them. If that is what you want, set `receiveOnly: true`. |
 
 ## From version 3
 

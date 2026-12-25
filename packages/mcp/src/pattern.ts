@@ -32,6 +32,7 @@ function inferRole(snippet: string): PatternRole | undefined {
 const EXAMPLE: Partial<Record<PatternRole, string>> = {
   list: "list",
   form: "form",
+  layout: "pages",
   "hot-path": "rows",
   leaf: "element",
   canvas: "element",

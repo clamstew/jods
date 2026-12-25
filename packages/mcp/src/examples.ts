@@ -69,7 +69,8 @@ TodoApp.define("todo-app");
       '@submit does not reload the page: no preventDefault(). Other buttons in a form need type="button".',
       'Edit form with Save: <form @submit=${e => { todo.text = e.target.elements.text.value; e.target.reset(); }}> with <input name="text" value=${todo.text}>. Not .value= here: each render would put the saved text back. In a <textarea>: .defaultValue=. As a component in its own html, or key does nothing: <main>${html`<todo-edit key=${todo.id} .todo=${todo}></todo-edit>`}</main>. No copied draft.',
       "Props: static props = { todo: null as any }, render({ todo }: typeof TodoRow.props), and <todo-row .todo=${todo}>.",
-      "More: get_jods_example with a topic.",
+      // Without this server, that page has no other topics: page.ts leaves this note out.
+      'Short forms. A part without its own state can be a function: const badge = user => html`<b>${user.name}</b>`, used as ${badge(user)}. Only if it is there: ${user.note && html`...`}, but count > 0 && ... for a number, because 0 shows. A form with several fields: Object.assign with FormData (topic edit). Several pages: one object with a view for each (topic pages). More: get_jods_example with a topic.',
     ],
   },
   store: {
@@ -171,11 +172,46 @@ class XCounter extends JodsElement {
 XCounter.define("x-counter");
 `,
     notes: [
-      "${value}: text (always escaped), a template or a list; null and false show nothing. @event, .property (inputs, objects, lists), ?attribute (on or off), attribute=${value}.",
+      '${value}: text (always escaped), a template or a list. null, false and "" show nothing, but 0 shows: count > 0 && html`...`.',
+      "A part without its own state can be a function: const badge = user => html`<b>${user.name}</b>`, used as ${badge(user)}. It renders with the component that calls it.",
+      "@event, .property (inputs, objects, lists), ?attribute (on or off), attribute=${value}.",
       "false removes an attribute. ARIA needs the word: aria-expanded=${String(menu.open)}.",
       "Only what changed is updated, so inputs keep their focus and text.",
       "State for one element only: a field, state = store({ ... }), and render({ state }).",
       "Timers and page events: start them in onconnect(), with { signal: this.signal } or a clean-up in ondisconnect().",
+      'A keyboard shortcut must not run while someone types: if ((e.composedPath()[0] as Element).closest("input, textarea, select, [contenteditable]")) return. In a shadow root, e.target is not the field.',
+    ],
+  },
+  pages: {
+    subpath: "jods/html",
+    code: `import { store } from "jods";
+import { JodsElement } from "jods/element";
+import { html } from "jods/html";
+
+const nav = store({ page: location.hash });
+addEventListener("hashchange", () => nav.page = location.hash);
+
+const cart = store({ items: ["Acorn", "Leaf"] });
+
+// Views without their own state: functions, no elements.
+const homePage = () => html\`<h1>Home</h1>\`;
+const cartPage = () => html\`<h1>Cart</h1> <p>\${cart.items.length} items</p>\`;
+const helpPage = () => html\`<h1>Help</h1>\`;
+const pages: Record<string, typeof homePage> = { "#cart": cartPage, "#help": helpPage };
+
+class MyApp extends JodsElement {
+  render() {
+    return html\`
+      <nav><a href="#">Home</a> <a href="#cart">Cart</a> <a href="#help">Help</a></nav>
+      <main>\${(pages[nav.page] ?? homePage)()}</main>
+    \`;
+  }
+}
+MyApp.define("my-app");
+`,
+    notes: [
+      "One object with a view for each page, not a chain of conditions. Keep ?? homePage: without it, render() fails for an unknown address, and the old page stays.",
+      "Links and the Back button work. For addresses without #, or data loaded for each page, use a router.",
     ],
   },
   form: {
@@ -244,6 +280,7 @@ TodoPage.define("todo-page");
 `,
     notes: [
       "A form with a Save button: the page holds the draft, so no copy of it in a store.",
+      "Several fields: Object.assign(todo, Object.fromEntries(new FormData(e.target))) takes all that have a name, as text. Convert numbers after it. A checkbox that is off is missing there: todo.done = e.target.elements.done.checked.",
       "value= sets the start value, so typed text stays when the component renders or its row moves. .value= would put the saved text back. In a <textarea>, use .defaultValue=.",
       "With the key, typed text stays with its item, and is not saved into another one. It works only on the first element of its own html`...`: <main>${html`<todo-edit key=${todo.id} .todo=${todo}></todo-edit>`}</main>.",
       "After reset(), the field shows the store again, also when an undo or another tab changes it.",
@@ -363,6 +400,7 @@ PriceTag.define("price-tag");
     notes: [
       "Only for widgets on other people's pages. Without static shadow, the page's CSS applies, and static styles does nothing.",
       "static styles takes CSS text, a CSSStyleSheet, or a list of them.",
+      "The page's reset stays out too, so repeat it there: *, ::before, ::after { box-sizing: border-box; }",
     ],
   },
   element: {
@@ -531,6 +569,7 @@ persist(todos, "todos", {
       "When validate returns false, nothing is loaded, and the old data goes to todos.backup.",
       'Open tabs share the data. Leave out what belongs to one tab: exclude: ["openId"], or another store.',
       "Saved as JSON: a Date comes back as text.",
+      'When a save fails, for example because the storage is full (from jods 4.8 on): onError: () => (page.warning = "Not saved").',
       "Until the tab closes: jods/persist/session. Much data: jods/persist/indexeddb. Server or encrypted: jods/persist.",
     ],
   },
@@ -542,7 +581,7 @@ import { persist } from "jods/persist/session";
 const filters = store({ query: "", page: 1 });
 persist(filters, "filters");
 `,
-    notes: ["Like jods/persist/local, but each tab has its own data until it closes. No validate."],
+    notes: ["Like jods/persist/local, but each tab has its own data until it closes. No validate or onError."],
   },
   indexeddb: {
     subpath: "jods/persist/indexeddb",
@@ -554,7 +593,7 @@ await persist(drawings, "drawings");
 `,
     notes: [
       "For more than about 5 MB. Otherwise use jods/persist/local.",
-      "Wait for it before you change the store: loading takes a moment. No validate.",
+      "Wait for it before you change the store: loading takes a moment. No validate or onError.",
     ],
   },
   adapters: {

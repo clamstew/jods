@@ -106,3 +106,35 @@ it("an element can send an event, and .innerHTML shows trusted HTML", async () =
   render(box, html`<div .innerHTML=${"<b>hi</b>"}></div>`);
   expect(box.querySelector("b")!.textContent).toBe("hi");
 });
+
+it("a part shows only if it is there, and can be a function", () => {
+  const box = document.createElement("div");
+  document.body.append(box);
+  const [, part] = /``\s(\$\{user\.note.*?\})\s``/.exec(page)!;
+  const show = new Function("user", "html", `return html\`${part}\`;`);
+  for (const note of ["", "Hi"]) {
+    render(box, show({ note }, html));
+    expect(box.textContent).toBe(note);
+  }
+  render(box, show({ note: 0 }, html));
+  expect(box.textContent).toBe("0"); // the trap that the page names
+
+  const code = blocks.find((block) => block.includes("priceTag"))!;
+  render(box, new Function("cart", "html", code.replace(/^html`/m, "return html`"))({ total: 5 }, html));
+  expect(box.textContent).toBe("Total: 5 €");
+});
+
+it("a shortcut sees that someone types in a field of a shadow root", () => {
+  const [, line] = /`(if \(event\.composedPath.*?return;)`/.exec(page)!;
+  const press = new Function("event", `${line}\nreturn "runs";`);
+  const host = document.createElement("div");
+  host.attachShadow({ mode: "open" }).innerHTML = "<input /><button></button>";
+  document.body.append(host);
+  const results = Array.from(host.shadowRoot!.children).map((on) => {
+    let result: unknown;
+    window.addEventListener("keydown", (event) => (result = press(event)), { once: true });
+    on.dispatchEvent(new Event("keydown", { bubbles: true, composed: true }));
+    return result;
+  });
+  expect(results).toEqual([undefined, "runs"]);
+});
