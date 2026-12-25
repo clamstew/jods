@@ -1,5 +1,5 @@
 // History reproductions for TLC counterexamples of tla/HistoryCore.tla against
-// clamstew/jods main @ 9ebb87513679ca3db7c1401221b523697d392171 (dist/history.js).
+// clamstew/jods main @ 7c170c466472da1be4d6cf8150eff4f88c756f2a (dist/history.js).
 // Each case prints REPRODUCED / NOT_REPRO plus the observed values.
 import { JODS_INDEX_URL, JODS_HISTORY_URL, JODS_BATCH_URL, resultsFile } from "./paths.mjs";
 const { store, computed } = await import(JODS_INDEX_URL());
@@ -8,7 +8,7 @@ const { batch } = await import(JODS_BATCH_URL());
 import { writeFileSync } from "node:fs";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const COMMIT = "9ebb87513679ca3db7c1401221b523697d392171";
+const COMMIT = "7c170c466472da1be4d6cf8150eff4f88c756f2a";
 const E = (h) => JSON.stringify(h.getEntries().map((e) => e.state)) + "@" + h.getCurrentIndex();
 const D = (s, k = "dbl") => {
   const raw = s.getState()[k];
@@ -54,7 +54,7 @@ await test("HIST-1", "[Fixed in PR #206 / jods@3.1.1] Write synchronously after 
 });
 
 // HIST-2: ComputedMatchesHistoryPosition (fallback to definitions[0])
-await test("HIST-2", "back() to an entry before a computed was defined still restores that computed (definitions[0] fallback; restore never removes)", "HistoryCore.ComputedMatchesHistoryPosition; computed-registry.ts:125-128, core.ts:319", async () => {
+await test("HIST-2", "undo() to an entry before a computed was defined leaves that computed on the store (travelTo never removes absent computed keys)", "HistoryCore.ComputedMatchesHistoryPosition; src/history/core.ts:453-482", async () => {
   const s = store({ count: 0 });
   const h = history(s);
   s.count = 1;                                   // idx 1
@@ -69,7 +69,7 @@ await test("HIST-2", "back() to an entry before a computed was defined still res
 });
 
 // HIST-3: deleted computed resurrected by travel to an index after the delete
-await test("HIST-3", "travelTo() an index after delete s.dbl resurrects the deleted computed (no tombstone recorded)", "HistoryCore.ComputedMatchesHistoryPosition; traps/delete.ts:27 (ck.delete, no registry tombstone), core.ts:314-327", async () => {
+await test("HIST-3", "[Fixed in PR #530 / jods@5.0.0] travelTo() an index after delete s.dbl resurrects the deleted computed", "HistoryCore.ComputedMatchesHistoryPosition; traps/delete.ts:27 (ck.delete, no registry tombstone), core.ts:314-327", async () => {
   const s = store({ count: 0 });
   const h = history(s);
   s.dbl = computed(() => s.count * 2);   // idx 0
@@ -92,7 +92,7 @@ await test("HIST-3", "travelTo() an index after delete s.dbl resurrects the dele
 });
 
 // HIST-4: redefinition at the same index restores the earlier definition
-await test("HIST-4", "Two computed definitions assigned at the same history index: travel restores the earlier one", "computed-registry.ts:117-122 (strict > keeps first of equal historyIndex)", async () => {
+await test("HIST-4", "[Fixed in PR #530 / jods@5.0.0] Two computed definitions assigned at the same history index: travel restores the earlier one", "computed-registry.ts:117-122 (strict > keeps first of equal historyIndex)", async () => {
   const s = store({ count: 1 });
   const h = history(s);
   s.dbl = computed(() => s.count * 2);   // idx 0
@@ -108,7 +108,7 @@ await test("HIST-4", "Two computed definitions assigned at the same history inde
 });
 
 // HIST-5: clear() leaves registry index stale
-await test("HIST-5", "After clear(), a redefined computed is stamped with the stale pre-clear registry index; back() restores the old definition", "core.ts:387-408 (clear does not call setStoreHistoryIndex), computed-registry.ts:70", async () => {
+await test("HIST-5", "[Fixed in PR #530 / jods@5.0.0] After clear(), a redefined computed is stamped with the stale pre-clear registry index; undo() restores the old definition", "core.ts:387-408 (clear does not call setStoreHistoryIndex), computed-registry.ts:70", async () => {
   const s = store({ count: 1 });
   const h = history(s);
   s.dbl = computed(() => s.count * 2);   // idx 0
@@ -126,7 +126,7 @@ await test("HIST-5", "After clear(), a redefined computed is stamped with the st
 });
 
 // HIST-6: maxEntries trimming keeps pre-trim registry index
-await test("HIST-6", "After maxEntries trimming, a computed defined at the newest entry is stamped with the pre-trim index; travel to older entries restores it", "core.ts:220 (setStoreHistoryIndex before trim) vs core.ts:228-236 (trim)", async () => {
+await test("HIST-6", "After maxEntries trimming, a computed defined at the newest entry survives travelTo() an older entry (travelTo never removes absent computed keys)", "HistoryCore.ComputedMatchesHistoryPosition; src/history/core.ts:453-482", async () => {
   const s = store({ count: 0 });
   const h = history(s, { maxEntries: 3 });
   s.count = 1; s.count = 2; s.count = 3;   // trimmed to [1,2,3]@2, registry index 3
@@ -143,7 +143,7 @@ await test("HIST-6", "After maxEntries trimming, a computed defined at the newes
 });
 
 // HIST-7: truncated future branch definitions survive
-await test("HIST-7", "Computed defined on a future branch that is truncated by a new write is still restored on the new branch", "core.ts:208-210 (truncate future entries; registry not truncated)", async () => {
+await test("HIST-7", "[Fixed in PR #530 / jods@5.0.0] Computed defined on a future branch that is truncated by a new write is still restored on the new branch", "core.ts:208-210 (truncate future entries; registry not truncated)", async () => {
   const s = store({ count: 0 });
   const h = history(s);
   s.count = 1; s.count = 2;              // idx 2
@@ -188,7 +188,7 @@ await test("HIST-8", "[Fixed in PR #116 / jods@2.4.0] options.throttleMs > 0 doe
 // check therefore also replaces the batch-assigned computed with another computed
 // and travels back, which restores the batch-assigned definition only if it was
 // registered.
-await test("HIST-9", "Computed assigned inside batch(store, fn) is not registered for history; replacing or overwriting it and travelling back does not restore it", "traps/set.ts:86-91 (computed assignment registers the definition, also inside a batch since a2af28f)", async () => {
+await test("HIST-9", "[Fixed in PR #530 / jods@5.0.0] Computed assigned inside batch(store, fn) is not registered for history; replacing it and travelling back does not restore it", "traps/set.ts:86-91 (computed assignment registers the definition, also inside a batch since a2af28f)", async () => {
   const s = store({ count: 1 });                           // count 1 so dbl / count reveals the multiplier
   const h = history(s);
   batch(s, () => { s.dbl = computed(() => s.count * 3); });  // idx 0

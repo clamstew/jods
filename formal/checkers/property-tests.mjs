@@ -1,16 +1,16 @@
-// Independent Checker #2: fast-check Property-Based Tests against clamstew/jods main @ 9ebb87513 (earlier baselines 6cd65753a, 97921d84, 81a06e9c, 2f11d16d, fc01b76f, a8e0affb, f4c60f9, e857da1)
+// Independent Checker #2: fast-check Property-Based Tests against clamstew/jods main @ 7c170c466 (earlier baselines 6cd65753a, 97921d84, 81a06e9c, 2f11d16d, fc01b76f, a8e0affb, f4c60f9, e857da1)
 import fc from "fast-check";
 import { writeFileSync } from "node:fs";
 import { JODS_INDEX_URL, JODS_HISTORY_URL, JODS_BATCH_URL, JODS_PERSIST_URL, JODS_PERSIST_LOCAL_URL, resultsFile } from "./paths.mjs";
 const { store, computed, json, onUpdate, diff } = await import(JODS_INDEX_URL());
 const { history } = await import(JODS_HISTORY_URL());
-const { batch } = await import(JODS_BATCH_URL());
+const { batch, beginBatch, commitBatch } = await import(JODS_BATCH_URL());
 /** Several keys in one step. */
 const assign = (s, part) => batch(s, () => Object.assign(s, part));
 const { persist: persistCore } = await import(JODS_PERSIST_URL());
 const { persist: persistLocal } = await import(JODS_PERSIST_LOCAL_URL());
 
-const COMMIT = "9ebb87513679ca3db7c1401221b523697d392171";
+const COMMIT = "7c170c466472da1be4d6cf8150eff4f88c756f2a";
 const NUM_RUNS = 200;
 const BASE_SEED = 20261218;
 
@@ -1018,33 +1018,38 @@ runProperty(
 // and ancestor-pair cycle/DAG diffing (jods@3.4.0: a7370b0b, d7f10f1e, 71d460a9, 68600702).
 runProperty(
   "PBT-12",
-  "Idle delete tombstones prune while subscribed keys stay tracked; Object.assign() syncs proxy target; diff handles DAGs and cycles",
-  "src/core/store/traps/helpers.ts:111-127, state.ts:60-112, diff/walk.ts:8-91",
+  "Delete tracking notifies computed & subscribers and detaches on unsub; Object.assign() syncs proxy target; diff handles DAGs and cycles",
+  "src/core/store/engine.ts:176-179, 515-527, 603-614; src/diff/walk.ts:8-92",
   fc.property(
     fc.array(fc.integer({ min: 1, max: 50 }), { minLength: 2, maxLength: 6 }),
     (vals) => {
-      // 1) Idle delete tombstone pruning vs subscribed/computed tombstone retention
+      // 1) Delete tracking & watcher detachment in 5.0.0 read-log engine (no per-key signal tombstones)
       const s = store({ keep: 0, temp: vals[0] });
-      const sc = s[Symbol.for("jods.sc")];
+      const node = s[Symbol.for("jods.n")];
       s.sum = computed(() => (s.temp ?? 0) + s.keep);
       const before = s.sum;
       if (before !== vals[0]) throw new Error(`Initial computed sum=${before}, expected ${vals[0]}`);
       delete s.temp;
-      // Tombstone must remain while computed depends on temp, and sum must refresh to 0
       if (s.sum !== 0) throw new Error(`After delete s.temp, s.sum=${s.sum}, expected 0`);
-      if (!sc.signals.has("temp")) throw new Error("Tombstone for computed-tracked key 'temp' was pruned prematurely");
-      // Idle key with no subscribers or computed must be pruned immediately on delete
+      s.temp = vals[1];
+      if (s.sum !== vals[1]) throw new Error(`After re-adding s.temp, s.sum=${s.sum}, expected ${vals[1]}`);
+      // Idle key with no subscribers or computed leaves no watchers behind on delete
       s.ephemeral = vals[1];
       delete s.ephemeral;
-      if (sc.signals.has("ephemeral")) throw new Error("Idle delete tombstone for 'ephemeral' was not pruned");
-      // Key held only by a key-tracking subscriber stays tombstoned until unsubscribe
+      if ("ephemeral" in s) throw new Error("Deleted key 'ephemeral' still present on store");
+      // Key held by a key-tracking subscriber notifies on delete & re-add, and detaches cleanly on unsubscribe
       s.watched = vals[0];
       const seenWatched = [];
       const unsub = s.subscribe(() => {
         seenWatched.push(s.watched);
       });
+      const watchersWhileActive = node.w.size;
+      if (watchersWhileActive < 1) throw new Error("Active subscriber not registered on store node");
       delete s.watched;
-      if (!sc.signals.has("watched")) throw new Error("Tombstone for sd-tracked key 'watched' was pruned while subscribed");
+      if (seenWatched[seenWatched.length - 1] !== undefined) {
+        unsub();
+        throw new Error(`Deleting watched key did not notify subscriber: seen=${JSON.stringify(seenWatched)}`);
+      }
       s.watched = vals[1];
       if (seenWatched[seenWatched.length - 1] !== vals[1]) {
         unsub();
@@ -1052,7 +1057,9 @@ runProperty(
       }
       delete s.watched;
       unsub();
-      if (sc.signals.has("watched")) throw new Error("Tombstone for 'watched' was not pruned after unsubscribe");
+      if (node.w.size >= watchersWhileActive) {
+        throw new Error(`Unsubscribed watcher was not detached from store node (size=${node.w.size})`);
+      }
 
       // 2) Object.assign() syncs new and existing keys onto proxy target (68600702)
       const s2 = store({ a: 1 });
@@ -1264,6 +1271,81 @@ runProperty(
     }
   ),
   30
+);
+
+
+// PBT-16: peek() distinguishes thrown vs returned identical primitives in jods@5.0.0 (#530 fix).
+runProperty(
+  "PBT-16",
+  "Subscriber is notified when a computed() or getter switches from throwing a primitive to returning that same primitive",
+  "src/core/store/engine.ts:181-187 (peek), 696 (c.h)",
+  fc.property(
+    fc.oneof(fc.string({ minLength: 1, maxLength: 12 }), fc.integer({ min: -50, max: 50 })),
+    (val) => {
+      const s = store({
+        fail: true,
+        v: computed(function () {
+          if (this.fail) throw val;
+          return val;
+        }),
+      });
+      const seen = [];
+      const unsub = s.subscribe(() => {
+        try {
+          seen.push(["VAL", s.v]);
+        } catch (e) {
+          seen.push(["ERR", e]);
+        }
+      });
+      s.fail = false;
+      unsub();
+      if (seen.length !== 2 || seen[0][0] !== "ERR" || seen[1][0] !== "VAL" || !Object.is(seen[1][1], val)) {
+        throw new Error(`Expected ERR then VAL for ${JSON.stringify(val)}, got ${JSON.stringify(seen)}`);
+      }
+      return true;
+    }
+  ),
+  31
+);
+
+// PBT-17: FV-500-1 - throwing batch(A, fn) after beginBatch(B) must not leak B on G.batches.
+runProperty(
+  "PBT-17",
+  "Throwing batch(A, fn) after beginBatch(B) must not leave store B stuck in an open batch (FV-500-1)",
+  "MultiStoreBatch.NoLeakedCrossStoreBatch; src/batch/index.ts:31-46",
+  fc.property(
+    fc.integer({ min: 1, max: 50 }),
+    fc.integer({ min: 51, max: 100 }),
+    (v1, v2) => {
+      const a = store({ x: 0 });
+      const b = store({ y: 0 });
+      const seenB = [];
+      const unsub = b.subscribe(() => seenB.push(b.y));
+      try {
+        batch(a, () => {
+          a.x = v1;
+          beginBatch(b);
+          b.y = v1;
+          throw new Error("boom");
+        });
+      } catch {
+        // expected
+      }
+      b.y = v2;
+      const gotV2 = seenB[seenB.length - 1] === v2;
+      // Clean up leaked batch frame so subsequent runs stay isolated
+      while (seenB[seenB.length - 1] !== v2) {
+        commitBatch();
+        break;
+      }
+      unsub();
+      if (!gotV2) {
+        throw new Error(`Store B remained stuck in G.batches after batch(A) threw: seenB=${JSON.stringify(seenB)}, expected ${v2}`);
+      }
+      return true;
+    }
+  ),
+  32
 );
 
 writeFileSync(resultsFile("property-tests.json"), JSON.stringify(report, null, 2));

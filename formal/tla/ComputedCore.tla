@@ -2,33 +2,32 @@
 (*
  * Faithful abstract TLA+ specification of Jods computed values, memoization,
  * dirty propagation, and batch interaction at clamstew/jods main @
- * 9ebb87513679ca3db7c1401221b523697d392171 (jods@4.10.0; PR #199 now also
- * evaluates top-level computed() keys in subscriber snapshots while getState()
- * stays raw, matching snapC1/snapC2 for subscriber-delivered snapshots).
+ * 7c170c466472da1be4d6cf8150eff4f88c756f2a (jods@5.0.1).
  *
- * Mode = "main"        : main @ 9ebb87513. Signal writes mark dependent computeds
- *     dirty immediately even while a batch defers notifications, and computed
- *     markDirty flags store trackers into a shared pending set that the batch
- *     flush paints (computed.ts markDirty, signal.ts flagPendingComputedSubscriber).
+ * Mode = "main"        : main @ 7c170c466 (jods@5.0.1 read-log engine). Computed
+ *     values record their reads in c.l via watch() and validate freshness lazily
+ *     on read via changed(c) and G.gen (engine.ts:189-194, 638-720), while writes
+ *     propagate through tell() (engine.ts:300-322) and batches defer delivery in
+ *     G.dirty until deliver(s) (engine.ts:257-265, 332-341).
  *     CE-3 (chained c2 stale after batch commit) and CE-4 (stale mid-batch read)
- *     no longer occur.
+ *     do not occur. Note: in jods@5.0.0, peek() (engine.ts:181-187) also uses
+ *     c.h (engine.ts:696) so thrown vs returned identical primitives are distinct.
  * Mode = "main_e857da1": earlier baseline, where writes inside a batch only set
  *     pendingC1Mark and the commit left chained c2 clean but stale.
  *
- * Maps to:
- *   - src/computed/index.ts (computed, markDirty)
- *   - src/core/computed-value.ts (markAllComputedDirty, lines 54-63)
- *   - src/core/store/signal.ts (createSignal, signalDeferral.d,
- *       pendingSignalCallbacks, flushDeferredSignalNotifications; read 141-150,
- *       write 152-178, deferral 31-49, deferred flush 54-62 and 112-121)
- *   - src/batch/index.ts (batch 191-225, finishFrame)
+ * Maps to (clamstew/jods @ 7c170c466, jods@5.0.1):
+ *   - src/computed/index.ts (re-export of computed 1-3)
+ *   - src/core/computed-value.ts (COMPUTED_SYMBOL 9, isComputed 30-32)
+ *   - src/core/store/engine.ts (watch 105-127, peek 181-187, changed 189-194,
+ *       wake 228-266, tell 300-322, deliver 332-341, computed 638-720)
+ *   - src/batch/index.ts (batch 31-46)
  *)
 EXTENDS Integers, FiniteSets
 
 CONSTANTS
     Vals,
     MaxSteps,
-    Mode        \* "main" (= main @ 35876335) or "main_e857da1"
+    Mode        \* "main" (= main @ 7c170c466) or "main_e857da1"
 
 MainF4 == Mode = "main"
 

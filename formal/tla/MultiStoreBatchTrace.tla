@@ -3,7 +3,7 @@ EXTENDS Integers, Sequences, FiniteSets, MultiStoreBatchTraceData
 
 VARIABLES
     pc,
-    val, quiet, prevQuiet, touched, lastSeen, batchStack, deferralDepth, ops
+    val, quiet, prevQuiet, touched, lastSeen, batchStack, deferralDepth, leaked, ops
 
 MSB == INSTANCE MultiStoreBatch WITH
     Stores <- {"A", "B"},
@@ -35,7 +35,7 @@ TraceStep ==
 
 TraceDone ==
     /\ pc = Len(Trace)
-    /\ UNCHANGED <<pc, val, quiet, prevQuiet, touched, lastSeen, batchStack, deferralDepth, ops>>
+    /\ UNCHANGED <<pc, val, quiet, prevQuiet, touched, lastSeen, batchStack, deferralDepth, leaked, ops>>
 
 TraceNext == TraceStep \/ TraceDone
 
@@ -44,5 +44,5 @@ TraceNext == TraceStep \/ TraceDone
 \* the checker can confirm that pc = Len(Trace) was reached.
 TraceComplete == pc = Len(Trace) \/ ENABLED TraceStep
 
-TraceSpec == TraceInit /\ [][TraceNext]_<<pc, val, quiet, prevQuiet, touched, lastSeen, batchStack, deferralDepth, ops>>
+TraceSpec == TraceInit /\ [][TraceNext]_<<pc, val, quiet, prevQuiet, touched, lastSeen, batchStack, deferralDepth, leaked, ops>>
 =============================================================================

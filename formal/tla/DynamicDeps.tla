@@ -1,36 +1,32 @@
 ---------------------------- MODULE DynamicDeps ----------------------------
 (*
- * TLA+ specification covering Issue #95.
+ * TLA+ specification covering Issue #95 (dynamic dependency tracking).
  *
- * Status at clamstew/jods main @ 97921d84fc8cecf845b551f5a428f7b668e7d680
- * (PR #107 merged):
- *   1. Conditional dependency re-tracking (CE-11, #95 item 1): FIXED by PR #107
- *      (retrack() re-collects deps on every notification, subscription.ts:132-190).
+ * Status at clamstew/jods main @ 7c170c466472da1be4d6cf8150eff4f88c756f2a (jods@5.0.1):
+ *   1. Conditional dependency re-tracking (CE-11, #95 item 1): FIXED.
+ *      watch() + relink() re-record every read on each run (engine.ts:105-127, 169-175).
  *   2. New top-level keys added after other keys are already tracked (#95 item 2,
- *      BUG-95-2): NOT fixed by PR #107. A dependency-tracking subscriber is still
- *      not notified when s.c = 42 adds a new key (set.ts:64-69 creates the
- *      signal but no existing subscriber tracks the new key).
- *   3. Throwing initial subscribe() (CE-9, #95 item 3): FIXED by PR #107, which
- *      wraps the initial call in try/catch/finally and unsubscribes the throwing
- *      subscriber (subscription.ts:291-339).
+ *      BUG-95-2): FIXED. Reading a missing key records [node, key, undefined] in
+ *      Watcher.l via read() (engine.ts:427-436); adding the key wakes node.w and
+ *      changed() sees !Object.is(newVal, undefined).
+ *   3. Throwing initial subscribe() (CE-9, #95 item 3): FIXED.
+ *      watch() restores G.cur in finally and api.subscribe calls stop(w) on throw
+ *      (engine.ts:119-126, 577-585).
  *
- * Mode = "main"          : main @ 97921d84 (items 1 and 3 fixed, item 2 still open)
+ * Mode = "main"          : main @ 7c170c466 (jods@5.0.1: all three #95 items fixed)
+ * Mode = "main_97921d84" : historical main @ 97921d84 (items 1 and 3 fixed, item 2 open)
  * Mode = "main_e857da1"  : earlier baseline e857da1 (all three open)
- * Mode = "hypothetical_fix_all_95": hypothetical fix of all three #95 items,
- *     including new-key notification. This is NOT what PR #107 shipped; PR #107
- *     did not fix item 2. (Previously named "fixed_pr107", which was misleading.)
+ * Mode = "hypothetical_fix_all_95": hypothetical fix of all three #95 items (kept for audit)
  *
- * Maps to (clamstew/jods @ 97921d84fc8cecf845b551f5a428f7b668e7d680, jods@3.4.0):
- *   - src/core/store/subscription.ts (subscribe_impl 97-341, retrack 132-190,
- *       trackingCallback 192-236, initial call 291-339)
- *   - src/core/store/signal.ts (currentSubscriber 4, getCurrentSubscriber 19,
- *       setCurrentSubscriber 24-26)
- *   - src/core/store/traps/set.ts (new key signal creation 64-69)
+ * Maps to (clamstew/jods @ 7c170c466, jods@5.0.1):
+ *   - src/core/store/engine.ts (watch 105-127, relink 169-175, stop 176-179,
+ *       changed 189-194, wake 228-266, read 427-436, Node proxy traps 438-538,
+ *       api.subscribe 571-601)
  *)
 EXTENDS Integers, FiniteSets
 
 CONSTANTS
-    Mode,       \* "main_e857da1", "main_97921d84", "main" (= main @ 9ebb87513), or "hypothetical_fix_all_95"
+    Mode,       \* "main_e857da1", "main_97921d84", "main" (= main @ 7c170c466), or "hypothetical_fix_all_95"
     MaxSteps    \* e.g. 5
 
 VARIABLES

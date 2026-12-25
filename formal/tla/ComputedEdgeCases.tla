@@ -2,38 +2,33 @@
 (*
  * TLA+ specification covering computed-value edge cases.
  *
- * Status at clamstew/jods main @ 9ebb87513679ca3db7c1401221b523697d392171 (jods@4.10.0):
- *   - Issue #120 item 2 (BUG-120-2): FIXED by PR #121 (merged 2026-12-19).
- *     Array mutators now update the nested "length" signal (proxy.ts:153-159),
- *     so "const arr = s.items; computed(() => arr.length)" is fresh after push.
- *     The model abstracts the saved-reference form.
- *   - Issue #120 item 3 (BUG-120-3): FIXED by PR #121. Replacing a nested plain
- *     property with computed() (s.obj.val = computed(...)) registers the
- *     definition and writes the nested signal (proxy.ts:211-218), so readers
- *     see the evaluated computed value.
- *   - CE-13: FIXED since f4c60f9 (PR #107). delete keeps a tombstoned signal
- *     (__del, delete.ts:25,27) so a computed stays bound and a re-added
- *     key notifies.
+ * Status at clamstew/jods main @ 7c170c466472da1be4d6cf8150eff4f88c756f2a (jods@5.0.1):
+ *   - Issue #120 item 2 (BUG-120-2): FIXED. Array mutators call wake() on the
+ *     array Node (engine.ts:471-482, 539), so "const arr = s.items; computed(() => arr.length)"
+ *     is fresh after push.
+ *   - Issue #120 item 3 (BUG-120-3): FIXED. Replacing a nested plain property
+ *     with computed() (s.obj.val = computed(...)) wraps and wakes on Node set
+ *     (engine.ts:492-514), so readers see the evaluated computed value.
+ *   - CE-13: FIXED. Deleting a key calls wake() on the Node (engine.ts:515-527);
+ *     because read-log watchers compare via peek() without per-key signal deletion,
+ *     computed values refresh immediately and re-adding the key notifies.
  *
- * Mode = "main"          : main @ 9ebb87513 (after PR #121): all three fixed
+ * Mode = "main"          : main @ 7c170c466 (jods@5.0.1): all three fixed
  * Mode = "main_f4c60f9"  : main @ f4c60f9 (after PR #107, before PR #121):
  *                          #120 items 2 and 3 open, CE-13 fixed
  * Mode = "main_e857da1"  : earlier baseline e857da1 (all three open)
  * Mode = "fixed_pr121"   : PR #121 as originally proposed (fixes #120 item 2 only)
  * Mode = "fixed_all"     : hypothetical fix of all three
  *
- * Maps to (clamstew/jods @ 9ebb87513679ca3db7c1401221b523697d392171):
- *   - src/core/store/proxy.ts (nested get: array mutators 122-166, length
- *       signal sync 183-187; nested set 244-297, nested computed assignment
- *       247-254)
- *   - src/core/store/traps/set.ts (setTrap 12-49)
- *   - src/core/store/traps/delete.ts (deletePropertyTrap 10-35; helpers.ts pruneIdleTombstones 111-127)
- *   - src/computed/index.ts (computed, markDirty)
+ * Maps to (clamstew/jods @ 7c170c466, jods@5.0.1):
+ *   - src/core/store/engine.ts (wake 228-266, Node proxy get/set/deleteProperty
+ *       and array mutators 438-539, computed 638-720)
+ *   - src/computed/index.ts (computed re-export 1-3)
  *)
 EXTENDS Integers, FiniteSets
 
 CONSTANTS
-    Mode,       \* "main_e857da1", "main_f4c60f9", "main" (= main @ 35876335), "fixed_pr121", or "fixed_all"
+    Mode,       \* "main_e857da1", "main_f4c60f9", "main" (= main @ 7c170c466), "fixed_pr121", or "fixed_all"
     MaxSteps    \* e.g. 5
 
 VARIABLES
