@@ -230,14 +230,18 @@ test("the duck of the picture never leaves its place, also not on arrival", asyn
 
 test("no line of the hills runs through the text", async ({ page }) => {
   await openHome(page);
-  for (const [width, height] of [
+  for (const [width, height, path] of [
     [1024, 700],
     [1280, 600],
     [1440, 900],
     [2560, 1440],
     [390, 844],
-  ]) {
+    // The Spanish text has one more line here.
+    [1366, 768, "/es"],
+    [1410, 650],
+  ] as [number, number, string?][]) {
     await page.setViewportSize({ width, height });
+    if (path) await page.goto(path);
     const room = await page
       .getByTestId("jods-hero-section")
       .evaluate((hero) => {
