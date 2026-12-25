@@ -52,7 +52,8 @@ describe("a reader hears of an object that it did not look at", () => {
   ])("%s, when it paused, threw, or belongs to another store", (_, write, read, edit) => {
     expect(paused(write, read, edit)).toBe(1);
     expect(paused(write, read, edit, undefined, true)).toBe(1);
-    expect(paused(write, read, edit, store({ x: 0 }))).toBe(1);
+    // A subscriber of another store hears nothing of one that it takes as a whole, as in 4.x
+    expect(paused(write, read, edit, store({ x: 0 }))).toBe(read === json ? 0 : 1);
   });
 
   it("but not of other keys", () => {

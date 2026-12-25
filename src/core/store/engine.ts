@@ -567,8 +567,13 @@ const path = (s: StoreSource, o: any, k: any): any => ({ toString() {
   return Array.isArray(o) ? `${at}[${String(k)}]` : at ? at + "." + String(k) : String(k);
 } });
 
+/**
+ * What `w` follows when it takes all of `s`. A subscriber follows only its own store then, as in 4.x: one that saves
+ * two stores, and writes the time into the other one, would never end. Single keys of another store wake it.
+ */
+export const followed = (w: Watcher, s: StoreSource): StoreSource => (!w.a && w.deep?.[0]) || s;
 const api = {
-  getState: (s: StoreSource) => (G.cur && whole(G.cur, s), { ...s.x.o }),
+  getState: (s: StoreSource) => (G.cur && whole(G.cur, followed(G.cur, s)), { ...s.x.o }),
   toJSON: (s: StoreSource): any => api.getState(s),
   setState(s: StoreSource, partial: any) {
     const { o, x } = s.x, prevState = { ...o }, changedKeys = new Set<string>();
