@@ -233,5 +233,6 @@ describe("diff", () => {
   it("NaN is the same as NaN, and 0 the same as -0", () => {
     expect(diff({ x: NaN, y: 0 }, { x: NaN, y: -0 })).toBeUndefined();
     expect(diff({ x: NaN }, { x: 1 })).toEqual({ x: { __old: NaN, __new: 1 } });
+    expect(diff(NaN as any, NaN as any)).toBeUndefined();
   });
 });

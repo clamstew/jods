@@ -133,7 +133,7 @@ export const onUpdate = ((target: any, callback: any) => {
       hint("onUpdate() takes the store first: onUpdate(store, () => ...).");
     else if (bare(target) !== target && !target.subscribe) // part of a store
       hint("onUpdate() got a part of a store, so it runs once and never again. Pass the store itself: onUpdate(store, ...).");
-    else if (!target?.subscribe)
+    else if (target && !target.subscribe)
       hint("onUpdate() got something that is not a store, so it runs once and never again. Make one with store({ ... }), and pass that.");
   });
   return onUpdate0(target, callback);

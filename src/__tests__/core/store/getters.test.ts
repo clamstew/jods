@@ -166,3 +166,16 @@ it("a `set` without a `get` hears of every value, also undefined", () => {
   s.size = undefined;
   expect(heard).toEqual([1, undefined, undefined]);
 });
+
+it("a `set` that writes a variable tells who reads the `get`", () => {
+  let size = 1;
+  const s = store({ box: { get size() {
+    return size;
+  }, set size(to) {
+    size = to;
+  } } });
+  const seen: number[] = [];
+  s.subscribe(() => seen.push(s.box.size));
+  s.box.size = 2;
+  expect(seen).toEqual([1, 2]);
+});

@@ -494,3 +494,14 @@ describe("json", () => {
     });
   });
 });
+
+it("reads a proxy of the app through that proxy", () => {
+  const hidden = { name: "Ada", code: "1234", all: { code: "1234" } };
+  const mask: ProxyHandler<any> = { get: (o, k) => (k === "code" ? "****" : Reflect.get(o, k)) };
+  const s = store({ user: new Proxy(hidden, mask) });
+  expect(json(s).user).toEqual({ name: "Ada", code: "****", all: { code: "1234" } });
+});
+
+it("gives back what is not an object", () => {
+  for (const value of [NaN, 0, "", null, undefined, 5n, "a"]) expect(json(value as any)).toBe(value);
+});

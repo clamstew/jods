@@ -27,8 +27,7 @@ function eq(
 
   p ??= new WeakMap();
   s ??= new WeakSet();
-  if (p.has(a)) return p.get(a) === b;
-  if (s.has(b)) return false;
+  if (p.has(a) || s.has(b)) return p.get(a) === b;
 
   p.set(a, b);
   s.add(b);

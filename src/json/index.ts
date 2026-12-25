@@ -33,7 +33,7 @@ const clean = (e: Entry): boolean => {
 export function json<T extends StoreState>(storeOrState: T | (T & Store<T>)): T {
   let v: any = storeOrState;
   // Nothing was written since: the same copy. Someone who listens has to read it all.
-  const o = raw(v), s = storeOf(v), w: Watcher | 0 = s && G.cur, was = !G.cur && o !== v && all.get(o);
+  const o = raw(v), s = storeOf(v), w: Watcher | 0 = s && G.cur, kept = !G.cur && o && o !== v, was = kept && all.get(o);
   if (was && was[0] === G.gen) return was[1];
   if (o === v && typeof v?.getState === "function") v = v.getState(); // something else that works like a store
   last = copiesOf();
@@ -52,7 +52,7 @@ export function json<T extends StoreState>(storeOrState: T | (T & Store<T>)): T 
     asks = asked;
     if (w) G.cur = w;
   }
-  if (!G.cur && o !== v) all.set(o, [at, out]);
+  if (kept) all.set(o, [at, out]);
   return out;
 }
 const all = new WeakMap<object, [gen: number, copy: any]>();
@@ -72,7 +72,7 @@ function copy(v: any, seen: Map<any, any>, root: any, own?: boolean | 0 | 1): an
   for (let i = 0; i < n; i++) {
     const k = list ? i : keys[i];
     const d: any = !list && (inside || asks) && Object.getOwnPropertyDescriptor(o, k), plain = d.value;
-    let is = plain, x = is;
+    let is: any, x: any;
     // Most values are numbers and texts: nothing to copy, and nobody to tell
     if (G.cur || plain == null || typeof plain === "function" || typeof plain === "object") {
       const live = d && (d.get || plain?.[CV]), notes = live && asks && !G.cur;
@@ -104,7 +104,7 @@ function copy(v: any, seen: Map<any, any>, root: any, own?: boolean | 0 | 1): an
           }
         }
       }
-    }
+    } else x = is = o[k]; // not `plain`: a proxy of the app can give another value
     out[k] = x;
     if (alone && !Object.is(x, is)) alone = false;
     if (same && !(Object.is(old[k], x) && (list ? i in old : was[i] === k))) same = false;

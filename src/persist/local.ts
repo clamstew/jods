@@ -31,6 +31,14 @@ const parse = (raw?: string | null, value?: unknown): any => {
   }
 };
 
+// put: `v` as t[k]. An object that is there stays, and gets the values.
+const put = (t: any, k: string, v: any, exact?: boolean): void => {
+  const type = shape(v);
+  if (type && type == shape(t[k])) merge(t[k], v, exact || type > 1);
+  else if (v === undefined) delete t[k];
+  else t[k] = v;
+};
+
 // ids: how many different ids are in the data? Read from the JSON text, so in all lists.
 const ids = (...data: any[]): number => new Set(text(data).match(/"id":[^,}]+/g)).size;
 
@@ -118,32 +126,25 @@ export function persist(
       busy = 1;
       const told = !isOpen(store); // told: no batch of the app is open, so each change was told
       open(store); // subscribers run once, when every value is complete
+      // clash: more than 1 when both tabs made an item with the same new id, as `nextId++` does.
+      // Then nothing is merged, or two items would have that id. Once it is 1, it stays: what
+      // comes in from the other tab after that is no clash. And to count takes long.
+      let clash = 2;
       for (const k in last) {
         try {
           if (!drop(k) && text(out[k]) != text(seen[k])) {
             // Merge what this tab changed and did not save: a waiting change, or in an open batch
-            // one that is not told yet. The last argument of `both` is more than 1 when both tabs
-            // made an item with the same new id, as `nextId++` does. Then nothing is merged, or
-            // two items would have that id. It reads `store`: `both` changes `now`, even if it throws.
-            const next =
-              (!event || timer || !told) && text(now[k]) != text(seen[k])
-                ? parse(
-                    "",
-                    both(
-                      seen[k],
-                      now[k],
-                      out[k],
-                      1 + ids(seen, out) + ids(seen, store) - ids(seen, out, store) - ids(seen)
-                    )
-                  )
-                : out[k];
+            // one that is not told yet.
+            const mine = (!event || timer || !told) && text(now[k]) != text(seen[k]);
+            // This looks at everything, so not for each number and text. It reads `store`:
+            // `both` changes `now`, even if it throws.
+            if (mine && clash > 1 && shape(now[k]))
+              clash = 1 + ids(seen, out) + ids(seen, store) - ids(seen, out, store) - ids(seen);
+            const next = mine ? parse("", both(seen[k], now[k], out[k], clash)) : out[k];
             // As for the store below. So the keys of an item get the same order in both,
             // which `text` compares too. A copy, because the store may change `out[k]`.
-            merge(seen, { ...seen, [k]: parse("", out[k]) }, true);
-            if (shape(next) && shape(next) == shape(store[k]))
-              merge(store[k], next, shape(next) > first); // the first time only lists are exact
-            else if (next === undefined) delete store[k];
-            else store[k] = next;
+            put(seen, k, parse("", out[k]), true);
+            put(store, k, next, !first); // the first time only lists are exact
           }
         } catch {
           // The value is frozen, or both tabs changed the same place
