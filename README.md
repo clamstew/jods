@@ -191,7 +191,7 @@ More: [Bundle size](https://jods.run/bundle-size) · [API reference](https://jod
 | `jods/persist` | `persist` | +4.05 kB | [Persistence](https://jods.run/state-persistence) |
 | `jods/persist/local` | `persist` (lean `localStorage`) | +1.02 kB | [Persistence](https://jods.run/state-persistence) |
 | `jods/persist/session` | `persist` (lean `sessionStorage`) | +627 B | [Persistence](https://jods.run/state-persistence) |
-| `jods/persist/indexeddb` | `persist` (lean IndexedDB, `Promise<() => void>`) | +1.07 kB | [Persistence](https://jods.run/state-persistence) |
+| `jods/persist/indexeddb` | `persist` (lean IndexedDB, `Promise<() => void>`) | +1.15 kB | [Persistence](https://jods.run/state-persistence) |
 | `jods/persist/adapters` | `createIndexedDBStorage` and others | +295 B | [Storage adapters](https://jods.run/storage-adapters) |
 | `jods/sync` | `sync` | +4.62 kB | [Sync](https://jods.run/sync/api-reference) |
 | `jods/stream` | `stream` | +2.33 kB | [Streaming](https://jods.run/streaming) |
