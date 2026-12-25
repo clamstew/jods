@@ -569,11 +569,12 @@ export function checkJodsUsage(
         suggestion: "Return one template around the list: html`${items.map((item) => html`...`)}`.",
       });
     }
-    if (render && callsOf("json").some((call) => isIn(call, render) && runsInRender(call, render))) {
+    const copies = calls.filter(({ expression }) => ts.isPropertyAccessExpression(expression) && expression.name.text === "getState");
+    if (render && [...callsOf("json"), ...copies].some((call) => isIn(call, render) && runsInRender(call, render))) {
       findings.push({
         severity: "warning",
         rule: "json-in-render",
-        message: "json() in render() returns a plain copy, so later nested changes are not shown.",
+        message: "json(store) and store.getState() in render() give a plain copy that the element does not follow, so it can keep old values.",
         suggestion:
           "Read the store directly, or put json() inside a computed() and read that.",
       });

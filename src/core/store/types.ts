@@ -46,7 +46,7 @@ export type StoreData<T> = {
 
 /** What each store has besides your keys. */
 export interface Store<T extends StoreState> {
-  /** The state as a plain object. For a copy with computed values use `json(store)`. */
+  /** The state as a plain object. `render()` does not follow it. With computed values: `json(store)`. */
   getState(): T;
 
   /** Writes several keys, but not computed ones. Returns null when nothing changed. */

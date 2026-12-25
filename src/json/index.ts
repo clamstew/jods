@@ -182,6 +182,7 @@ function buildStoreSnapshot(ctx: Ctx, prev: any, prevCp: Path[] | undefined, cp:
 /**
  * A plain copy of a store, with the results of computed values, for example to send it.
  * Do not write to it: parts that did not change are the same objects the next time.
+ * In `render()`, read the keys of the store: an element does not follow `json(store)`.
  */
 export function json<T extends StoreState>(
   storeOrState: T | (T & Store<T>)
