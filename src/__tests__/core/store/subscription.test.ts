@@ -70,7 +70,6 @@ describe("Subscription Management (subscription.ts)", () => {
       pb: prevStateObj,
       sd: new Map(),
       globals: new Set(),
-      busy: new Set(),
       cbs: new Map(),
       cbMap: new Map(),
       active: new Set(),

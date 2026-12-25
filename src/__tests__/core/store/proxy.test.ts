@@ -83,7 +83,6 @@ describe("Proxy Handler (proxy.ts)", () => {
       pb,
       sd,
       globals: new Set(),
-      busy: new Set(),
       cbs: new Map(),
       cbMap: new Map(),
       active: new Set(),

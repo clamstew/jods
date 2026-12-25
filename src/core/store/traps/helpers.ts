@@ -1,5 +1,6 @@
 import {
   notifySubscribersForProxySet,
+  settle,
   queueStoreTrackersForKey,
   type SubscriptionContext,
 } from "../subscription";
@@ -31,6 +32,14 @@ export function trackOwn(
 ): boolean {
   // k: subscriptionContext of a plain tracker; dp: its live dependency set.
   // Element bags track several stores, so they go through cbMap.
+  if (sc.rt === sub) {
+    const { dp, n } = sub; // dp: its last set; n: how many keys of it are read again
+    // q: queue, the keys in order. jods/element can empty a set.
+    if (!n && dp.q?.length !== dp.size) dp.q = [...dp];
+    if (dp.q[n] === key) return !!++sub.n;
+    if (n && n < 99 && dp.q.lastIndexOf(key, n - 1) >= 0) return true;
+    settle(sc); // other keys, or another order
+  }
   let deps = sub.k === sc && sub.dp;
   if (!deps) {
     const subscriber = sc.cbMap.get(sub);

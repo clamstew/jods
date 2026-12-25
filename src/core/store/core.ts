@@ -41,7 +41,6 @@ export function createStore<T extends StoreState>(
     ow: openWave,
     sd: new Map(), // sd: subscriberDeps
     globals: new Set(), // globals: allSubscribers
-    busy: new Set(), // busy: trackingInProgress
     cbs: new Map(), // cbs: subscriberCallbacks
     cbMap: new Map(), // cbMap: callbackToSubscriber
     active: new Set(), // active: activeSubscriptions

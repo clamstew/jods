@@ -2,7 +2,7 @@ import { StoreState } from "../types";
 import { getCurrentSubscriber } from "../signal";
 import { getState_impl, setState_impl } from "../state";
 import { isComputed, type ComputedValue } from "../../computed-value";
-import { subscribe_impl, type SubscriptionContext } from "../subscription";
+import { settle, subscribe_impl, type SubscriptionContext } from "../subscription";
 import {
   getRawValue,
   observe,
@@ -49,6 +49,7 @@ export function getTrap<T extends StoreState>(
       // computed (which alone would stay fine-grained / `__pc`-only).
       const c: any = getCurrentSubscriber(); // c: currentSubscriber
       if (c) {
+        settle(sc); // jods/history puts itself back in `globals` after this
         c.__g = c.rec = 1; // __g: global dependency flag; rec: recorded own-store dependency
         if (sc.cbMap.get(c) === c) sc.globals.add(c);
         if (!c._j) trackKeys(sc); // _j: jods store tracker
