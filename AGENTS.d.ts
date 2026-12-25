@@ -17,7 +17,9 @@
  * ```
  *
  * - The next line already sees a change. A row that you read from a store can go back into its list.
- *   For a selected row, keep its id: one object in two places gets out of step.
+ *   For a selected row, keep its id: after a reload or an undo, one object in two places is two.
+ * - `notes.subscribe(fn)`: fn gets no arguments. It runs now, and inside of each write that changes
+ *   what it read. If it read nothing: of every write.
  * - `store<T extends object>(initial: T)`. Types come from the first value.
  *
  * COMPONENT
@@ -49,6 +51,7 @@
  *
  * - `@event=${fn}`, `.property=${value}`, `?attribute=${on}`, `attribute=${text}`, and `key=${id}`
  *   on the first element of a row. The event needs no type. Text is escaped.
+ * - An attribute is text, `style="width: ${n}px"` too, no object. `null` or `false` removes it.
  * - `null`, `undefined`, `false` show nothing. Lists: `${notes.list.map(n => html`<li key=${n.id}>...</li>`)}`.
  * - A render sets `.value` when the field shows something else. So write what is typed into a store
  *   with `@input`, as above, or a later render puts the old text back. The caret stays.
@@ -79,6 +82,7 @@
  * - One step for each write to the store, or for each batch(). Text typed into one field is one step,
  *   until a pause of a second or another write. `flush()` ends that step now.
  * - `history(notes, { maxEntries })`: 50 by default, and the start counts too.
+ * - A write after `undo()` drops what `redo()` had. `clear()` keeps the state.
  * - It covers the whole store. What should not be saved or undone goes into another store.
  */
 export {};
