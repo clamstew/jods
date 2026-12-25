@@ -37,6 +37,13 @@ describe("get_jods_example", () => {
     for (const [, topic] of text.matchAll(/\(topic (\w+)\)/g)) expect(EXAMPLE_TOPICS).toContain(topic);
   });
 
+  it.each(["app", "persist", "session", "indexeddb", "adapters"] as const)(
+    "says in %s how an app hears that a save failed",
+    (topic) => {
+      expect(getJodsExample({ topic }).notes.join("\n")).toContain("onError");
+    }
+  );
+
   it("makes the page for agents from the first answer", () => {
     const page = agentPage();
     expect(page).toContain(getJodsExample().code);

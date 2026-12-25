@@ -9,7 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "jods": "^4.8.0"
+    "jods": "^4.9.0"
   },
   "devDependencies": {
     "typescript": "~5.7.2",

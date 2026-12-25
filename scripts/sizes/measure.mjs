@@ -86,7 +86,8 @@ const nameOf = (entries) => ["store", ...entries].join(" + ");
 /** `jods/persist/local` -> the built file that the package gives for it. */
 function builtFile(entry) {
   const found = readJson("package.json").exports[entry.replace("jods", ".")];
-  const path = join(root, (found?.import ?? found).default);
+  const file = found.import ?? found; // a path, or one for each condition
+  const path = join(root, file.default ?? file);
   if (!existsSync(path)) throw new Error(`${path} is missing. Run \`pnpm build\` first.`);
   return path;
 }
