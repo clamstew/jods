@@ -221,4 +221,145 @@ export const broken = {
       fails: ["pauses all, and resumes only those"],
     },
   ],
+  "plain/camp": [
+    {
+      name: "the activities are made again at each digit of the age, so 1 on the way to 10 clears the choice",
+      edits: [["main.ts", '  if (id === "activity" &&', '  if (id === "age") offerActivities();\n  if (id === "activity" &&']],
+      fails: ["an activity that is for the new age too"],
+    },
+    {
+      name: "a phone number that is hidden is sent all the same",
+      edits: [["main.ts", '...(radio("by") === "phone" ? { phone', '...(text("phone") ? { phone']],
+      fails: ["a phone number that is not wanted any more"],
+    },
+    {
+      name: "a field that the server names is not looked at",
+      edits: [["main.ts", "      if (check) {", "      if (check && !body) {"]],
+      fails: ["goes to the field that the server names"],
+    },
+  ],
+  "react/camp": [
+    {
+      name: "an activity that is not possible any more is only gone from the list",
+      edits: [["main.tsx", "    if (step === 0 && !isPossible(answers.activity, answers.age)) set({ activity: \"\", canSwim: false });\n", ""]],
+      fails: ["an activity that is not for the new age"],
+    },
+    {
+      name: "the next step shows its messages at once",
+      edits: [
+        ["main.tsx", "    setStep(to);\n    setTried(false);", "    setStep(to);"],
+      ],
+      fails: ["stays at a step with wrong fields"],
+    },
+    {
+      name: "the form can be sent twice",
+      edits: [
+        ["main.tsx", "if (!sending) void send();", "void send();"],
+        ["main.tsx", "<button disabled={sending}>", "<button>"],
+      ],
+      fails: ["sends the form only once"],
+    },
+  ],
+  "plain/repairs": [
+    {
+      name: "answers for an earlier choice are not thrown away",
+      edits: [["main.ts", "  choice++;\n", ""]],
+      fails: ["an answer for an earlier choice", "a failure for an earlier choice"],
+    },
+    {
+      name: "a refused change is not taken back",
+      edits: [["main.ts", "      failed();\n", "      void failed;\n"]],
+      fails: ["takes a refused change back"],
+    },
+    {
+      name: "Try again always starts with the first requests",
+      edits: [["main.ts", 'again.addEventListener("click", load);', 'again.addEventListener("click", restart);']],
+      fails: ["keeps the list when loading more fails"],
+    },
+  ],
+  "react/repairs": [
+    {
+      name: "gives up after the first failure",
+      edits: [["main.tsx", "attempt: state.attempt + 1", "attempt: 4"]],
+      fails: ["tries again by itself, twice"],
+    },
+    {
+      name: "the answer of the server replaces the whole request, also the note that is being typed",
+      edits: [["main.tsx", "    setSaving(false);\n", "    setSaving(false);\n    setNote(saved.current);\n"]],
+      fails: ["typing a note goes on"],
+    },
+    {
+      name: "a note is saved whenever the field is left",
+      edits: [["main.tsx", "    if (note === before) return;\n", ""]],
+      fails: ["saves a note with Enter and when leaving"],
+    },
+  ],
+  "plain/bikes": [
+    {
+      name: "each digit of a price is a step for Back",
+      edits: [["main.ts", 'typing ? "replace" : "push"', '"push"']],
+      fails: ["typing a price is one step"],
+    },
+    {
+      name: "a new size stays on the page of the old list",
+      edits: [["main.ts", "map((box) => box.value), page: 1 }", "map((box) => box.value) }"]],
+      fails: ["is at page 1 after each choice"],
+    },
+    {
+      name: "links cannot be opened in a new tab",
+      edits: [["main.ts", "if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button) return;", "if (!link) return;"]],
+      fails: ["a bike can be opened in a new tab"],
+    },
+  ],
+  "react/bikes": [
+    {
+      name: "the page does not follow Back and Forward",
+      edits: [["main.tsx", "  typing = false;\n  tell();\n});", "  typing = false;\n});"]],
+      fails: ["Back and Forward go through", "shows one bike, and Back"],
+    },
+    {
+      name: "a page that is too high shows an empty list",
+      edits: [["main.tsx", "Math.min(wanted, pages)", "wanted"]],
+      fails: ["opens links with mistakes"],
+    },
+    {
+      name: "the title of the tab stays the name of the bike",
+      edits: [["main.tsx", '    document.title = "Bikes";\n', ""], ["main.tsx", 'document.title = bike ? bike.name : "Bikes";', "if (bike) document.title = bike.name;"]],
+      fails: ["the title of the tab"],
+    },
+  ],
+  "plain/concert": [
+    {
+      name: "a handle that moves in the page loses the focus",
+      edits: [["main.ts", "    handle.focus(); // an element that moves in the page loses it\n", ""]],
+      fails: ["moves a piece with the keyboard"],
+    },
+    {
+      name: "a title typed in the timetable is kept, but the list is not drawn again",
+      edits: [["main.ts", "change({ title: otherTitle.value })", "(piece.title = otherTitle.value)"]],
+      fails: ["a title typed in the timetable"],
+    },
+    {
+      name: "an empty field for the minutes is not a number",
+      edits: [["main.ts", "Number(minutes.value) || 0", "parseInt(minutes.value)"]],
+      fails: ["typing the minutes works"],
+    },
+  ],
+  "react/concert": [
+    {
+      name: "the rows of the timetable are known by their title, so typing makes a new one",
+      edits: [["main.tsx", "<tr key={id}>", "<tr key={title + at}>"]],
+      fails: ["a title typed in the timetable"],
+    },
+    {
+      name: "Escape drops the piece where it is",
+      edits: [["main.tsx", "      setPieces(moved(pieces, at, picked.from));\n", ""]],
+      fails: ["Escape puts the piece back"],
+    },
+    {
+      name: "the hours go on after midnight",
+      edits: [["main.tsx", "Math.floor(minutes / 60) % 24", "Math.floor(minutes / 60)"]],
+      fails: ["also past midnight"],
+    },
+  ],
 };

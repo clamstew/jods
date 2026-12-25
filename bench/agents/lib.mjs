@@ -10,6 +10,10 @@ export const allVersions = [...versions, "jods-both", "svelte", "vue", "angular"
 /** Another one: do agents need fewer tokens when the package has AGENTS.d.ts? Both are jods 4.7.0. */
 export const pageVersions = ["jods-npm", "jods-page"];
 export const tasks = ["packing", "orders", "timers"];
+/** Tasks that measure once whether a guide helps with apps that it does not know. See README.md. */
+export const newTasks = ["camp", "repairs", "bikes", "concert"];
+/** Only for solutions/: no library at all. */
+export const proofVersions = ["plain"];
 
 // Everything that is made here goes outside of the repository.
 export const work = resolve(process.env.AGENT_BENCH_DIR ?? join(tmpdir(), "agent-bench"));
@@ -25,7 +29,7 @@ const config = readJson(join(here, "templates/versions.json"));
 
 /** The template of one version, without node_modules. */
 export function writeTemplate(version, folder) {
-  const { dependencies, devDependencies = {}, main, jsxImportSource, compilerOptions, check, cli, extends: base } = config[version];
+  const { dependencies = {}, devDependencies = {}, main, jsxImportSource, compilerOptions, check, cli, extends: base } = config[version];
   const shared = join(here, "templates/shared");
   mkdirSync(folder, { recursive: true });
   // Angular has a build tool of its own, and brings all its files.
@@ -87,6 +91,9 @@ export const ownBuild = (version) => config[version].cli;
 /** The command of `npm run check`, as a list. */
 export const checkCommand = (version) => (config[version].cli?.check ?? config[version].check ?? "tsc --noEmit").split(" ");
 
+/** "packing" for "preact/packing-followup" and for "lit-html/packing-unusual". */
+export const taskOf = (solution) => solution.split("/")[1].replace(/-(followup|unusual)$/, "");
+
 /** Puts a solution such as "preact/packing" into a folder that can be built, and changes its text. */
 export function placeSolution(folder, solution, edits = []) {
   const [version] = solution.split("/");
@@ -94,7 +101,8 @@ export function placeSolution(folder, solution, edits = []) {
   rmSync(folder, { recursive: true, force: true });
   writeTemplate(version, folder);
   symlinkSync(modules, join(folder, "node_modules"));
-  rmSync(join(folder, "GUIDE.md"));
+  rmSync(join(folder, "GUIDE.md"), { force: true });
+  writeTaskFiles(version, taskOf(solution), folder);
   cpSync(join(here, "solutions", solution), join(folder, "src"), { recursive: true });
   for (const [file, from, to] of edits) {
     const path = join(folder, "src", file);

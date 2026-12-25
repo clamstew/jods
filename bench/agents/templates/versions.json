@@ -9,6 +9,9 @@
     "dependencies": { "jods": "4.6.0" },
     "main": "main.ts"
   },
+  "plain": {
+    "main": "main.ts"
+  },
   "jods-npm": {
     "extends": "jods",
     "dependencies": { "jods": "4.7.0" },
