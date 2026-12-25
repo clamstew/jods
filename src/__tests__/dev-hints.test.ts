@@ -444,9 +444,17 @@ describe.skipIf(!existsSync(resolve(root, "dist/index.dev.js")))("the built pack
       import { store as reactStore } from "jods/react";
       console.warn = (text) => console.log("hint", text.slice(0, 24));
       import { persist } from "jods/persist/local";
+      import * as fullPersist from "jods/persist";
       const require = createRequire(import.meta.url), cjs = require("jods");
       for (const save of [persist, require("jods/persist/local").persist])
         try { save("todos", store({ a: 1 })); } catch { console.log("threw"); }
+      for (const [full, real] of [[fullPersist, await import("./dist/persist.js")], [require("jods/persist"), require("./dist/persist.cjs")]]) {
+        const [a, b] = [store({ n: 1 }), store({ n: 2 })], data = {};
+        const stop = full.persist({ getItem: () => null, setItem: (k, v) => (data[k] = v) }, [a, b], { key: "k" });
+        a.n = 3;
+        stop();
+        console.log(data.k, full.NEVER_PERSIST === real.NEVER_PERSIST, full.getPersisted === real.getPersisted);
+      }
       for (const make of [store, cjs.store]) make([1]);
       // Stores work across all entries, whichever build each one is
       for (const s of [store({ a: { b: 1 } }), reactStore({ a: { b: 1 } })]) {
@@ -456,17 +464,19 @@ describe.skipIf(!existsSync(resolve(root, "dist/index.dev.js")))("the built pack
         batch(s, () => { s.a.b = 2; s.a.b = 3; });
         console.log(calls, JSON.stringify(json(s)), JSON.stringify(cjs.json(s)));
       }`], { cwd: root, encoding: "utf8" }).trim().split("\n");
+  const saves = '{"n":2} true true';
   const works = Array(2).fill('1 {"a":{"b":3}} {"a":{"b":3}}');
 
   it("gives hints with the development condition", () => {
     expect(run(["-C", "development"])).toEqual([
       ...Array(2).fill(["hint [jods] persist() of jods", "threw"]).flat(),
+      ...Array(2).fill(["hint [jods] persist() got sev", saves]).flat(),
       ...Array(2).fill("hint [jods] store() got an ar"),
       ...works,
     ]);
   });
 
   it("has none without it", () => {
-    expect(run([])).toEqual(["threw", "threw", ...works]);
+    expect(run([])).toEqual(["threw", "threw", saves, saves, ...works]);
   });
 });

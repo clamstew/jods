@@ -94,6 +94,16 @@
       }
     },
     "./persist": {
+      "development": {
+        "import": {
+          "types": "./dist/persist/index.d.ts",
+          "default": "./dist/persist.dev.js"
+        },
+        "require": {
+          "types": "./dist/persist/index.d.cts",
+          "default": "./dist/persist.dev.cjs"
+        }
+      },
       "import": {
         "types": "./dist/persist/index.d.ts",
         "default": "./dist/persist.js"

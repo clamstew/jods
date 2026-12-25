@@ -54,6 +54,8 @@ const required = [
   join("dist", "element.js"),
   join("dist", "index.dev.js"),
   join("dist", "index.dev.cjs"),
+  join("dist", "persist.dev.js"),
+  join("dist", "persist.dev.cjs"),
   join("dist", "persist-local.dev.js"),
   join("dist", "persist-local.dev.cjs"),
   join("dist", "element.dev.js"),
