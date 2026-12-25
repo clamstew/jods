@@ -434,7 +434,12 @@ class JodsElementBase extends HTMLElement {
     const paint = () => {
       s.n = s.o = !(s.s = 1); // n: paint pending; o: paint again; s: painting
       try {
+        // Only what render() reads as a whole is followed: onrender() may save a
+        // store and then write to it, and a child may call sync(). See trackAll().
+        const c: any = getCurrentSubscriber() || s; // c: currentSubscriber
+        c.w = 1; // w: in render()
         const v: any = this.render?.(this); // v: render result
+        c.w = 0;
         if (!(f && (this.constructor as any).hydrate && !this._hd)) {
           const r: any = this.root, // r: render root
             fn = v?.[Symbol.for("jods.render")]; // fn: html commit

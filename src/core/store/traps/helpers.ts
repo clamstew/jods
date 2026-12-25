@@ -78,12 +78,11 @@ export function trackKeys(sc: SubscriptionContext<any>): void { // sc: subscript
 
 /**
  * The running reader depends on everything in this store: json() or getState().
- * A subscriber of another store then also follows all of its own one. 5.0 ends
- * that, but until then an app may count on it.
+ * Not a subscriber of another store, before 5.0: one that saves both stores and
+ * then writes to this one would never end. It follows all of its own store.
  */
 export function trackAll(
-  sc: SubscriptionContext<any>, // sc: subscriptionContext
-  quiet?: unknown // 1 when jods reads for itself: no reason to call another store's reader
+  sc: SubscriptionContext<any> // sc: subscriptionContext
 ): void {
   const sub: any = getCurrentSubscriber();
   if (!sub) return;
@@ -94,10 +93,10 @@ export function trackAll(
     // The bag of an element that declares this store: it maps to itself.
     sub.rec = 1; // rec: recorded own-store dependency
     sc.globals.add(sub);
-  } else if (quiet !== 1 && !sub.so?.has(sc)) { // so: stores it subscribed to in this run
-    // Another store's tracker. Every write of this store calls it.
+  } else if (sub.w && !sub.k) { // w: in render()
+    // An element that does not declare this store.
     const readers = (sc.al ||= new Set()); // al: allReaders
-    readers.add(sub.__fw || sub); // __fw: foreign wrapper
+    readers.add(sub);
     (sub._fx ||= new Set()).add(readers); // _fx: foreign subscription sets
   }
 }

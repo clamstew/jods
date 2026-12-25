@@ -9,6 +9,9 @@ import { JodsElement, define, type JodsStoreLike } from "../../element";
 import { html } from "../../html";
 import { h } from "../../h";
 import { batch } from "../../batch/index";
+import { history } from "../../history";
+import { sync } from "../../sync";
+import { STORE_CTX } from "../../core/store/store-meta";
 
 const tick = () => new Promise<void>((r) => setTimeout(r));
 
@@ -736,6 +739,65 @@ describe("JodsElement zero-config auto-track", () => {
       s.a = 4;
       await tick();
       expect(renders()).toBe(before);
+      expect((s as any)[STORE_CTX].al.size).toBe(0); // al: allReaders
+    });
+
+    it("follows setState(), a batch, an undo and a delete", async () => {
+      const s = store<any>({ a: 1, deep: { n: 1 } });
+      const h = history(s);
+      const { el, renders } = mount(undefined, () => read(s));
+      const shows = async (value: unknown, count: number) => {
+        await tick();
+        expect(JSON.parse(el.textContent!)).toEqual(value);
+        expect(renders()).toBe(count);
+      };
+      s.setState({ a: 2 });
+      await shows({ a: 2, deep: { n: 1 } }, 2);
+      batch(s, () => {
+        s.deep.n = 2;
+        s.setState({ a: 3 });
+      });
+      await shows({ a: 3, deep: { n: 2 } }, 3);
+      h.undo();
+      await shows({ a: 2, deep: { n: 1 } }, 4);
+      delete s.a;
+      await shows({ deep: { n: 1 } }, 5);
+    });
+
+    it("does not follow what onrender() or a child reads as a whole", async () => {
+      const notes = store({ n: 0 });
+      const app = store({ savedAt: 0 });
+      let saves = 0;
+      let connects = 0;
+      class Child extends JodsElement {
+        onconnect() {
+          connects++;
+          read(app);
+          sync({ send() {}, onmessage: null, readyState: 1 } as any, app);
+        }
+      }
+      const child = uniqueName("at-child");
+      define(child, Child);
+      class El extends JodsElement {
+        kid = document.createElement(child);
+        render() {
+          void notes.n;
+          return this.kid;
+        }
+        async onrender() {
+          read(app);
+          saves++;
+          await tick();
+          app.savedAt = saves; // a new value: it would save again, for ever
+        }
+      }
+      define(uniqueName("at-save"), El);
+      document.body.appendChild(new El());
+      for (let i = 0; i < 5; i++) await tick();
+      expect([saves, connects]).toEqual([1, 1]);
+      notes.n++;
+      for (let i = 0; i < 5; i++) await tick();
+      expect(saves).toBe(2);
     });
 
     it("still follows the declared store when it shows a row that it kept", async () => {

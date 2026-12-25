@@ -2,8 +2,8 @@
 "jods": patch
 ---
 
-A subscriber of one store that reads another store as a whole, with `json(other)` or `other.getState()`, is now also called after every change of that other store. Before, it was only called for its own store, and stayed out of date. It is still called for every change of its own store.
+An element that reads a store as a whole in `render()`, with `json(store)` or `store.getState()`, now follows that store, also when it does not declare it. Before, the page stayed out of date.
 
-If such a subscriber also writes to the other store, its own write calls it again, as it already does with `other.key`. Subscribers of several stores that write to each other in this way can run many more times than before.
+This counts only for `render()`. What `onrender()` or a child reads this way is not followed, as before. An element that shows `json(store)` and in `onrender()` writes a new value to that store each time now renders again and again, as it already does with `store.key`.
 
-The same goes for an element: `json(store)` or `getState()` in `render()` now follows that store without declaring it.
+Nothing changes for subscribers: `onUpdate(a, …)` follows `b.key`, but not `json(b)`. Read that through a `computed(() => json(b))`.

@@ -147,15 +147,6 @@ export const subscribe_impl = <T extends StoreState>(
   context: SubscriptionContext<T>,
   options?: { skipInitialCall?: boolean },
 ): Unsubscribe => {
-  // Called by another store's subscriber, as in `sync(socket, b)`, which also
-  // reads all of `b`. This one follows `b` now: calling the other one for it too
-  // would subscribe again on each change.
-  const outer = getCurrentSubscriber() as any;
-  if (outer?.k && outer.k !== context) { // k: subscriptionContext of a plain tracker
-    (outer.so ||= new Set()).add(context); // so: stores it subscribed to in this run
-    context.al?.delete(outer.__fw); // al: allReaders; __fw: foreign wrapper
-    outer._fx?.delete(context.al); // _fx: foreign subscription sets
-  }
   const looks = takesState(subscriber as any);
   if (looks && !context.active.has(subscriber)) {
     // Added during a wave that skipped building its state: build it now.
@@ -202,7 +193,6 @@ export const subscribe_impl = <T extends StoreState>(
     const prevFx = tc._fx?.size ? ([...tc._fx] as Set<() => void>[]) : null; // _fx: foreign subscription sets
     const wasGlobal = context.globals.delete(subscriber);
     tc.__g = 0; // __g: global dependency flag
-    tc.so = undefined; // so: stores it subscribed to in this run
     if (prevFx) detachFx(tc);
     // Nest-safe: a subscribe() inside `run` must not clobber the outer tracker.
     const prevSub = getCurrentSubscriber();

@@ -171,7 +171,7 @@ After `list.selected = list.rows[0]`, one object is in two places. An element fo
 
 ### How do I run code when something changes, and stop it again? {#on-change}
 
-`const stop = onUpdate(app, () => document.title = app.title)`. It runs once now, and again when something it read in `app` has changed. It does not follow other stores that it reads. Call `stop()` to end it. To send changes to a server, skip the first run, or each page load sends a request: `app.subscribe(send, { skipInitialCall: true })`. [More](./api-reference#onupdate)
+`const stop = onUpdate(app, () => document.title = app.title)`. It runs once now, and again when something it read in `app` has changed. Of another store, it follows `other.key`, but not `json(other)`: read that through a `computed(() => json(other))`, or call `onUpdate()` for both stores. Then do not write to `other` in it, or it never ends. Call `stop()` to end it. To send changes to a server, skip the first run, or each page load sends a request: `app.subscribe(send, { skipInitialCall: true })`. [More](./api-reference#onupdate)
 
 ### How do I make several changes count as one? {#batch}
 

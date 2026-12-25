@@ -43,10 +43,10 @@ export function getTrap<T extends StoreState>(
   }
 
   if (key === "getState")
-    return (quiet?: unknown) => {
+    return () => {
       // A read of the whole store, also after a read of a computed, which
       // alone would stay fine-grained (`__pc`-only).
-      trackAll(sc, quiet);
+      trackAll(sc);
       return getState_impl(signals);
     };
 

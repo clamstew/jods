@@ -171,7 +171,7 @@ Tras `list.selected = list.rows[0]`, un objeto está en dos sitios. Al principio
 
 ### ¿Cómo ejecuto código cuando algo cambia, y cómo lo paro? {#on-change}
 
-`const stop = onUpdate(app, () => document.title = app.title)`. Se ejecuta una vez ahora, y otra vez cuando cambia algo que leyó en `app`. No sigue a otros stores que lea. Llama a `stop()` para terminar. Para enviar cambios a un servidor, salta la primera ejecución, o cada carga de la página envía una petición: `app.subscribe(send, { skipInitialCall: true })`. [Más](./api-reference#onupdate)
+`const stop = onUpdate(app, () => document.title = app.title)`. Se ejecuta una vez ahora, y otra vez cuando cambia algo que leyó en `app`. De otro store sigue `other.key`, pero no `json(other)`: léelo con un `computed(() => json(other))`, o llama a `onUpdate()` para los dos stores. Entonces no escribas en `other` ahí, o no termina nunca. Llama a `stop()` para terminar. Para enviar cambios a un servidor, salta la primera ejecución, o cada carga de la página envía una petición: `app.subscribe(send, { skipInitialCall: true })`. [Más](./api-reference#onupdate)
 
 ### ¿Cómo hago que varios cambios cuenten como uno? {#batch}
 
