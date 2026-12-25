@@ -23,6 +23,8 @@ Estos cambios pequeños pueden afectar a código que ya tienes:
 | 4.6 | `onrender()` se ejecuta después de cada render. Si tu componente ya tiene un método o una prop con ese nombre, cámbialo. |
 | 4.6 | En `jods/sync`, los mensajes y `patch()` ya no pueden cambiar la longitud de una lista. Para vaciarla, escribe `list: []`. |
 | 4.7 | En `jods/history`, lo que alguien escribe en un campo es un solo paso, no uno por letra. `throttleMs` funciona como antes. Para un paso por letra, llama a `flush()` después de cada escritura. |
+| 4.8 | `diff()` devuelve `{ __old, __new }` cuando una lista se convierte en un objeto, o un objeto en una lista. Antes enumeraba las claves de los dos. |
+| 4.8 | En `jods/sync`, `sync(new BroadcastChannel("board"), board)` también envía cambios. Antes solo los recibía. Si es lo que quieres, pon `receiveOnly: true`. |
 
 ## Desde la versión 3 {#from-version-3}
 

@@ -234,7 +234,7 @@ Para cerrar la sesión de alguien, llama primero a la función que devolvió `pe
 ## Cuando algo falla {#error-handling}
 
 - **Los datos que no se pueden cargar se conservan.** Si están cortados, o falla `migrate` o `validate`, se quedan en el almacenamiento. El primer cambio de la app los copia a `<key>.backup` antes de guardar. Una copia que ya existe nunca se reemplaza. Las versiones pequeñas hacen lo mismo. En ellas, una `version` nueva sin `migrate` empieza de cero y no hace copia.
-- **Si falla un guardado,** por ejemplo porque el almacenamiento está lleno, tu app sigue funcionando y el siguiente cambio lo intenta otra vez. La versión completa llama a `onError(error, "save")` y, desde la 4.8, `jods/persist/local` llama a `onError(error)`. Sin `onError`, el primer error va a la consola (desde la 4.8). Las otras versiones pequeñas no dicen nada.
+- **Si falla un guardado,** por ejemplo porque el almacenamiento está lleno, tu app sigue funcionando y el siguiente cambio lo intenta otra vez. La versión completa llama a `onError(error, "save")` y, desde la 4.8, `jods/persist/local` llama a `onError(error)`. Sin `onError`, el primer error va a la consola (desde la 4.8). La versión completa hace lo mismo cuando falla la carga. Las otras versiones pequeñas no dicen nada.
 - **Si el almacenamiento no se puede leer,** por ejemplo porque un servidor está caído, `jods/persist` no guarda nada hasta que una lectura funcione. Un store que ya leyó esta clave sigue guardando.
 - **No se escribe nada hasta que la app cambia el store,** o hasta que un filtro o `migrate` cambia lo que se cargó.
 
