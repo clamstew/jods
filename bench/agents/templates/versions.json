@@ -22,6 +22,16 @@
     "dependencies": { "jods": "4.7.0" },
     "main": "main.ts"
   },
+  "jods-without": {
+    "extends": "plain",
+    "dependencies": { "jods": "4.7.1" },
+    "main": "main.ts"
+  },
+  "jods-with": {
+    "extends": "plain",
+    "dependencies": { "jods": "4.7.1" },
+    "main": "main.ts"
+  },
   "preact": {
     "dependencies": { "@preact/signals": "2.12.0", "preact": "11.3.0" },
     "main": "main.tsx",
