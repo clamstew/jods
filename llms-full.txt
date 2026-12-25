@@ -304,7 +304,7 @@ The buttons change the object directly. There are no actions or setters to write
 :::
 
 :::note 🛠️ No-build HTML
-To try it in one HTML file without Vite, use the [import map with jods@4.9.1](#no-build-html-note) at the end of this page.
+To try it in one HTML file without Vite, use the [import map with jods@4.10.0](#no-build-html-note) at the end of this page.
 :::
 
 ### 👉 Step 4. Mount the component
@@ -366,9 +366,9 @@ Save this as an `.html` file and open it:
     <script type="importmap">
       {
         "imports": {
-          "jods": "https://cdn.jsdelivr.net/npm/jods@4.9.1/dist/index.js",
-          "jods/element": "https://cdn.jsdelivr.net/npm/jods@4.9.1/dist/element.js",
-          "jods/html": "https://cdn.jsdelivr.net/npm/jods@4.9.1/dist/html.js"
+          "jods": "https://cdn.jsdelivr.net/npm/jods@4.10.0/dist/index.js",
+          "jods/element": "https://cdn.jsdelivr.net/npm/jods@4.10.0/dist/element.js",
+          "jods/html": "https://cdn.jsdelivr.net/npm/jods@4.10.0/dist/html.js"
         }
       }
     </script>
@@ -5612,7 +5612,7 @@ What you import to make a store the usual way (2026-12-25), minified and gzipped
 
 | Library | Version | Import | Gzipped |
 | --- | --- | --- | ---: |
-| jods | 4.9.1 | `{ store }` | 4.48 kB |
+| jods | 4.10.0 | `{ store }` | 4.48 kB |
 | valtio | 2.3.2 | `{ proxy }` | 964 B |
 | zustand | 5.1.0 | `{ createStore }` | 209 B |
 | @preact/signals-core | 1.15.0 | `{ signal }` | 1.60 kB |
@@ -5751,7 +5751,7 @@ CI fails when an entry goes over its limit in [`.size-limit.json`](https://githu
 
 ### How we measure {#how}
 
-All sizes on this page come from one run (jods 4.9.1, 2026-12-25). [size-limit](https://github.com/ai/size-limit) bundles and minifies the import with esbuild, then compresses it with gzip. It takes off the 46 B of an empty bundle, the same for every library. Your bundler may give slightly different numbers.
+All sizes on this page come from one run (jods 4.10.0, 2026-12-25). [size-limit](https://github.com/ai/size-limit) bundles and minifies the import with esbuild, then compresses it with gzip. It takes off the 46 B of an empty bundle, the same for every library. Your bundler may give slightly different numbers.
 
 To measure again, and to write the new numbers into the docs:
 
@@ -6991,6 +6991,9 @@ These small changes can matter for code you already have:
 | 4.9 | With `jods/persist/local`, a save takes longer when another tab has just changed the same list. In one measurement: 11 ms instead of 1.3 with 1,000 items, and 150 ms instead of 13 with 10,000. |
 | 4.9 | With `moduleResolution: node10`, importing a type from a file inside `dist`, such as `jods/dist/element/index`, no longer works. Import it from `jods/element`. |
 | 4.9.1 | A store saved with `jods/persist/session` or `jods/persist/indexeddb` stays in memory until you call the function that `persist()` returns: about 8 kB for a small one. This only matters if your app makes many such stores. In TypeScript, two rare things no longer compile: an interface that extends an element and another type with `remove(this: …)`, and a type test that also compares the `this` of `remove`. |
+| 4.10 | `aria-expanded=${false}` in `jods/html` and `jods/h` writes `aria-expanded="false"`, and `true` writes `"true"`. Before, `false` removed the attribute. CSS such as `[aria-expanded]` now needs the value: `[aria-expanded="true"]`. This is so for every `aria-` attribute: `aria-current=${here && "page"}` now writes `"false"` too. To remove it, write `here ? "page" : null`. |
+| 4.10 | In React, `usePersist()` says `isLoading: true` on the server too. So with `if (isLoading) return <p>Loading…</p>`, the HTML from the server is that text, and not your start values. |
+| 4.10 | `createCookieStorage` in `jods/remix` and `jods/react-router` saves each key separately, and the cookie now begins with `jods-keys:`. Old cookies are still read. Read with the key you wrote with. Your own code that reads the cookie, and servers still on 4.9, do not understand the new form. |
 
 **Better in 4.9, with nothing to change:**
 
