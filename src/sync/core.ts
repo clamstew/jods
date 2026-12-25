@@ -137,7 +137,7 @@ export function sync<T extends StoreState>(
     clearTimeout(reconnectTimeout);
     reconnectTimeout = setTimeout(() => {
       // For WebSocket-like objects, try reconnecting
-      if (typeof (socket as any).reconnect === "function") {
+      if (!isSocketOpen() && typeof (socket as any).reconnect === "function") {
         try {
           (socket as any).reconnect();
         } catch (err) {
@@ -432,6 +432,8 @@ export function sync<T extends StoreState>(
   const handlers = {
     message: handleMessage,
     open: () => {
+      clearTimeout(reconnectTimeout);
+      reconnectTimeout = undefined;
       reconnectAttempts = 0;
       resume();
     },
