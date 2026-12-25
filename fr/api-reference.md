@@ -462,7 +462,7 @@ Voir [Streaming](/streaming).
 
 ### 🔄 `sync(socket, store, options?)` (`jods/sync`) {#sync}
 
-Garde un store identique dans plusieurs onglets ou sur plusieurs ordinateurs. Voir [Synchroniser un store](/sync/framework-integration) et [ses options](/sync/api-reference).
+Garde un store identique dans plusieurs onglets ou sur plusieurs ordinateurs. Voir [Synchroniser un store](/sync/framework-integration) et [ses options](/sync/api-reference). Quand deux personnes modifient le même champ ou texte en même temps, ou modifient hors ligne puis se reconnectent, voir [Yjs + Jods](/guides/yjs-crdt).
 
 ### 🧪 `j` (`jods/zod`) {#zod}
 

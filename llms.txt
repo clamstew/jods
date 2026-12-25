@@ -62,6 +62,7 @@ Local stdio MCP server: packages/mcp (bin jods-mcp; not on npm yet). Tools: get_
 - [What Happens When You Write](https://jods.run/guides/state-update-flow.md): From an assignment to an updated page, in one page
 - [Web Components reference](https://jods.run/guides/web-components-reference.md): Rules, details and edge cases of jods/element, jods/html and jods/h
 - [Web Components](https://jods.run/guides/web-components.md): Build components with a jods store and no framework
+- [Yjs + Jods](https://jods.run/guides/yjs-crdt.md): Share a board with Yjs CRDTs, and let Jods project and render it
 - [API Reference](https://jods.run/remix/api-reference.md): Every function of jods/remix
 - [Common Patterns](https://jods.run/remix/common-patterns.md): Errors, form checks, waiting states and steps with jods and Remix
 - [Remix Integration Overview](https://jods.run/remix.md): Use a jods store with Remix loaders, actions and forms
