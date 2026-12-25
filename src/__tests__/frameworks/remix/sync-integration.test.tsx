@@ -45,7 +45,8 @@ vi.mock("@remix-run/react", () => ({
   useActionData: () => ({}),
 }));
 
-import { useJods } from "../../../frameworks/remix"; // This will import the mocked useJods
+import { useJods } from "../../../frameworks/remix"; import { follow } from "../../helpers/follow";
+// This will import the mocked useJods
 
 // Define the type for message event listeners (used by MockSocket)
 type MessageEventListener = (event: { data: string }) => void;
@@ -272,7 +273,7 @@ describe("Remix integration with sync", () => {
 
     // Diagnostic: Spy on store subscriptions
     const subscriberSpy = vi.fn();
-    (mockStoreInstance as any).subscribe(subscriberSpy);
+    follow((mockStoreInstance as any), subscriberSpy);
 
     render(<TodoApp socket={mockSocket} storeInstance={mockStoreInstance} />);
 
@@ -408,7 +409,7 @@ describe("Remix integration with sync", () => {
 
     // Spy on the store's subscribe method to verify updates
     const subscriberSpy = vi.fn();
-    (mockStoreInstance as any).subscribe(subscriberSpy);
+    follow((mockStoreInstance as any), subscriberSpy);
 
     // Render the component with the mocked store
     const { getByText } = render(

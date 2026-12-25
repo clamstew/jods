@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { computed, store } from "../../index";
 import { history } from "../../history";
+import { assign } from "../../core/store/engine";
 
 const day = (n: number) => new Date(Date.UTC(2027, 0, n));
 
@@ -116,7 +117,7 @@ describe("undo keeps a Date, Map and Set (#442)", () => {
     const at = day(1).toISOString();
     const s: any = store({ a: { at }, b: { at: null }, n: 0 } as any);
     const h = history(s);
-    s.setState({ a: { at: day(1) }, b: { at: new Date(NaN) }, n: 1 });
+    assign(s, { a: { at: day(1) }, b: { at: new Date(NaN) }, n: 1 });
     s.n = 2;
     h.undo();
     expect(s.a.at).toEqual(day(1));

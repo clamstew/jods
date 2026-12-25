@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { store } from "../../../core/store";
 import { computed } from "../../../computed";
+import { follow } from "../../helpers/follow";
 
 // What the traps of a store do, seen from outside. (Until 4.7 this file called the traps with parts made by hand.)
 describe("a store as an object", () => {
@@ -12,17 +13,15 @@ describe("a store as an object", () => {
       expect((s as any).nothing).toBeUndefined();
     });
 
-    it("has getState, setState, subscribe and toJSON, which are not keys", () => {
+    it("has getState, subscribe and toJSON, which are not keys", () => {
       const s: any = store({ a: 1 });
-      for (const name of ["getState", "setState", "subscribe", "toJSON"]) expect(typeof s[name]).toBe("function");
+      for (const name of ["getState", "subscribe", "toJSON"]) expect(typeof s[name]).toBe("function");
+      expect(s.setState).toBeUndefined(); // until 5.0
       expect(Object.keys(s)).toEqual(["a"]);
       expect(s.toJSON()).toEqual({ a: 1 });
       expect(s.getState()).not.toBe(s.getState());
-      expect([...s.setState({ a: 2 }).changedKeys]).toEqual(["a"]);
-      expect(s.a).toBe(2);
-      const { getState, setState } = s; // they need no `this`
-      setState({ a: 3 });
-      expect(getState()).toEqual({ a: 3 });
+      const { getState } = s; // it needs no `this`
+      expect(getState()).toEqual({ a: 1 });
     });
 
     it("a key of the app comes before a method with the same name", () => {
@@ -46,7 +45,7 @@ describe("a store as an object", () => {
     it("tells subscribers of a value and of a new key, not of the same value", () => {
       const s: any = store({ count: 0, nan: NaN });
       const seen: string[] = [];
-      s.subscribe((state: any) => void seen.push(JSON.stringify(state)), { skipInitialCall: true });
+      follow(s, (state: any) => void seen.push(JSON.stringify(state)), { skipInitialCall: true });
       s.count = 1;
       s.count = 1;
       s.nan = NaN;

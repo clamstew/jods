@@ -18,9 +18,12 @@ const user = store({
   full: computed(() => `${user.first} ${user.last}`),
 });
 
-// Runs now (with no difference yet), and after every change
-onUpdate(user, (now, before) => {
-  console.log(diff(before, now));
+// Runs after every change, and compares with the state before
+let before = json(user);
+onUpdate(user, () => {
+  const now = json(user);
+  console.log(diff(before, now)); // undefined at the start
+  before = now;
 });
 
 user.first = "Ash"; // logs { first: { __old: "Pip", __new: "Ash" }, full: … }

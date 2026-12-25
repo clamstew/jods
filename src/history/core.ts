@@ -1,5 +1,5 @@
 import { Store, StoreState } from "../core/store";
-import { bare, computed, createStore, G, isOpen, untracked } from "../core/store/engine";
+import { assign, bare, computed, createStore, G, isOpen, untracked } from "../core/store/engine";
 import { isComputed } from "../core/computed-value";
 import { diffSnapshots, isObj } from "../diff/walk";
 import { met, restore, snapshot } from "./snapshot";
@@ -443,7 +443,7 @@ export class History<T extends StoreState> {
       );
       for (const key of added) stateCopy[key] = undefined;
 
-      // Publish the destination index before setState so subscribers that
+      // Publish the destination index before the writes, so subscribers that
       // read canUndo / currentIndex during the restore already see it.
       this.idx = index;
 
@@ -459,7 +459,7 @@ export class History<T extends StoreState> {
           failed ||= [error];
         }
       };
-      attempt(() => this.store.setState(stateCopy));
+      attempt(() => assign(this.store, stateCopy));
       for (const key of added) attempt(() => delete (this.store as any)[key]);
 
       // JSON has no computed values: put those back that were there.

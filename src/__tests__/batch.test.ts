@@ -3,8 +3,8 @@ import { batch, beginBatch, commitBatch } from "../batch/index";
 import { store } from "../core/store";
 import { computed } from "../computed";
 import { isBatchActive } from "../batch";
-import { storeOf } from "../core/store/engine";
 import { resetBatchState } from "../test/engineTestUtils";
+import { follow } from "./helpers/follow";
 
 describe("batch operations", () => {
   beforeEach(() => {
@@ -61,9 +61,9 @@ describe("batch operations", () => {
     const testStore = store({
       user: { name: "a", profile: { age: 1 } },
     });
-    const mockSubscriber = vi.fn((state: any) => {
+    const mockSubscriber = vi.fn(() => {
       // Ensure the subscriber tracks nested reads
-      void state.user.profile.age;
+      void testStore.user.profile.age;
     });
     testStore.subscribe(mockSubscriber);
     mockSubscriber.mockClear();
@@ -304,152 +304,6 @@ describe("batch operations", () => {
     expect(cycleStore.getState().cyclic.self).toBe(cycleStore.getState().cyclic);
   });
 
-  it("keeps pre-batch values for shared references and cycles", () => {
-    const sharedArray = [1];
-    const arrayStore = store({ x: sharedArray, y: sharedArray, n: 0 });
-    let arrayPrev: any;
-    arrayStore.subscribe((_cur, prev) => {
-      arrayPrev = prev;
-    });
-    batch(arrayStore, () => {
-      arrayStore.x.push(2);
-      arrayStore.n = 1;
-    });
-    expect(arrayPrev).toEqual({ x: [1], y: [1], n: 0 });
-    expect(arrayPrev.x).toBe(arrayPrev.y);
-    expect(arrayPrev.x).not.toBe(arrayStore.x);
-
-    const shared = { v: 1 };
-    const objectStore = store({ x: shared, y: shared, n: 0 });
-    let objectPrev: any;
-    objectStore.subscribe((_cur, prev) => {
-      objectPrev = prev;
-    });
-    batch(objectStore, () => {
-      objectStore.x.v = 2;
-      objectStore.n = 1;
-    });
-    expect(objectPrev).toEqual({ x: { v: 1 }, y: { v: 1 }, n: 0 });
-    expect(objectPrev.x).toBe(objectPrev.y);
-
-    const nested = { v: 1 };
-    const nestedStore = store({ x: { o: nested }, y: [nested], n: 0 });
-    let nestedPrev: any;
-    nestedStore.subscribe((_cur, prev) => {
-      nestedPrev = prev;
-    });
-    batch(nestedStore, () => {
-      nestedStore.x.o.v = 2;
-      nestedStore.n = 1;
-    });
-    expect(nestedPrev.x.o.v).toBe(1);
-    expect(nestedPrev.y[0].v).toBe(1);
-    expect(nestedPrev.x.o).toBe(nestedPrev.y[0]);
-
-    const cyclic: { v: number; self?: unknown } = { v: 1 };
-    cyclic.self = cyclic;
-    const cycleStore = store({ c: cyclic, n: 0 });
-    let cyclePrev: any;
-    cycleStore.subscribe((_cur, prev) => {
-      cyclePrev = prev;
-    });
-    batch(cycleStore, () => {
-      cycleStore.c.v = 2;
-      cycleStore.n = 1;
-    });
-    expect(cyclePrev.c.v).toBe(1);
-    expect(cyclePrev.c.self).toBe(cyclePrev.c);
-    expect(cyclePrev.c).not.toBe(cycleStore.c);
-  });
-
-  it("keeps holes in a sparse array previous snapshot", () => {
-    const sparseStore = store({ a: [1, , 3] as Array<number | undefined>, n: 0 });
-    let prev: any;
-    sparseStore.subscribe((_cur, p) => {
-      prev = p;
-    });
-    batch(sparseStore, () => {
-      sparseStore.a.push(4);
-      sparseStore.n = 1;
-    });
-    expect(prev.a.length).toBe(3);
-    expect(1 in prev.a).toBe(false);
-    expect(Object.getOwnPropertyNames(prev.a)).toEqual(["0", "2", "length"]);
-    const visited: number[] = [];
-    prev.a.map((_v: unknown, i: number) => {
-      visited.push(i);
-    });
-    expect(visited).toEqual([0, 2]);
-    expect(prev.n).toBe(0);
-  });
-
-  it("keeps symbol keys and null prototypes in a batch previous snapshot", () => {
-    const sym = Symbol("s");
-    const nested = { n: 1 };
-    const nullProto = Object.create(null) as { v: number };
-    nullProto.v = 1;
-    const detailStore = store({
-      withSym: { v: 1, [sym]: nested },
-      nullProto,
-      n: 0,
-    });
-    let prev: any;
-    detailStore.subscribe((_cur, p) => {
-      prev = p;
-    });
-    batch(detailStore, () => {
-      detailStore.nullProto.v = 2;
-      nested.n = 2;
-      detailStore.n = 1;
-    });
-    expect(prev.withSym[sym]).toEqual({ n: 1 });
-    expect(prev.withSym[sym]).not.toBe(nested);
-    expect(Object.getPrototypeOf(prev.nullProto)).toBe(null);
-    expect(prev.nullProto.v).toBe(1);
-  });
-
-  it("keeps an own __proto__ property in a batch previous snapshot", () => {
-    const obj = JSON.parse('{"__proto__":{"tag":1},"a":1}') as {
-      a: number;
-    };
-    const batched = store({ obj, n: 0 });
-    let batchPrev: any;
-    batched.subscribe((cur, prev) => {
-      if (cur.n === 1) batchPrev = prev;
-    });
-    batch(batched, () => {
-      batched.obj.a = 2;
-      batched.n = 1;
-    });
-    expect(
-      Object.prototype.hasOwnProperty.call(batchPrev.obj, "__proto__")
-    ).toBe(true);
-    expect(Object.getPrototypeOf(batchPrev.obj)).toBe(Object.prototype);
-    expect(batchPrev.obj.a).toBe(1);
-    expect(JSON.stringify(batchPrev.obj)).toBe('{"__proto__":{"tag":1},"a":1}');
-
-    const manualObj = JSON.parse('{"__proto__":{"tag":1},"a":1}') as {
-      a: number;
-    };
-    const manual = store({ obj: manualObj, n: 0 });
-    let manualPrev: any;
-    manual.subscribe((cur, prev) => {
-      if (cur.n === 1) manualPrev = prev;
-    });
-    beginBatch(manual);
-    manual.obj.a = 2;
-    manual.n = 1;
-    commitBatch();
-    expect(
-      Object.prototype.hasOwnProperty.call(manualPrev.obj, "__proto__")
-    ).toBe(true);
-    expect(Object.getPrototypeOf(manualPrev.obj)).toBe(Object.prototype);
-    expect(manualPrev.obj.a).toBe(1);
-    expect(JSON.stringify(manualPrev.obj)).toBe(
-      '{"__proto__":{"tag":1},"a":1}'
-    );
-  });
-
   it("does not call getters while copying a batch previous snapshot", () => {
     let calls = 0;
     const throwing = {
@@ -473,7 +327,7 @@ describe("batch operations", () => {
 
     const other = store({ count: 0 });
     const seen: number[] = [];
-    other.subscribe((state) => {
+    follow(other, (state) => {
       seen.push(state.count);
     });
     other.count = 1;
@@ -481,7 +335,7 @@ describe("batch operations", () => {
     expect(seen).toEqual([0, 1, 2]);
 
     const same: number[] = [];
-    batched.subscribe((state) => {
+    follow(batched, (state) => {
       same.push(state.x);
     });
     batched.x = 5;
@@ -501,7 +355,7 @@ describe("batch operations", () => {
     expect(beginCalls).toBe(0);
     const afterBegin = store({ count: 0 });
     const beginSeen: number[] = [];
-    afterBegin.subscribe((state) => {
+    follow(afterBegin, (state) => {
       beginSeen.push(state.count);
     });
     afterBegin.count = 1;
@@ -540,7 +394,7 @@ describe("batch operations", () => {
     });
     const s = store({ a: 0, b: 0, rows });
     const seen: Array<[number, number]> = [];
-    s.subscribe((cur, prev) => {
+    follow(s, (cur, prev) => {
       seen.push([prev!.a, cur.a]);
     });
     seen.length = 0;
@@ -559,62 +413,6 @@ describe("batch operations", () => {
       [0, 1],
       [1, 2],
     ]);
-  });
-
-  it("detaches previous state when a nested write follows root writes", () => {
-    const row = { n: 1 };
-    const s = store({ a: 0, rows: [row], picked: row });
-    let prev: unknown;
-    s.subscribe((_cur, p) => {
-      prev = p;
-    });
-    const edits: Array<() => void> = [
-      () => void (s.rows[0].n = 2),
-      () => void s.rows.push({ n: 9 }),
-      () => void delete (s.rows[0] as any).n,
-    ];
-    for (const edit of edits) {
-      const before = structuredClone(s.getState());
-      batch(s, () => {
-        s.a++;
-        edit();
-      });
-      expect(prev).toEqual(before);
-    }
-  });
-
-  it("keeps previous state when a subscriber writes nested data", () => {
-    const s = store({ x: 0, o: { n: 0 }, list: [1] });
-    const seen: unknown[] = [];
-    s.subscribe((cur, prev) => void seen.push([prev!.o.n, prev!.list.length, cur.x]), {
-      skipInitialCall: true,
-    });
-    s.subscribe(() => {
-      if (s.x !== 1 || s.o.n) return;
-      s.o.n = 9;
-      s.list.push(2);
-    });
-    s.subscribe((_cur, prev) => void seen.push([prev!.o.n, prev!.list.length]), {
-      skipInitialCall: true,
-    });
-    batch(s, () => {
-      s.x = 1;
-    });
-    expect(seen[0]).toEqual([0, 1, 1]);
-    expect(seen).toContainEqual([0, 1]);
-  });
-
-  it("reports the pre-write value after setState in the same batch", () => {
-    const s = store({ a: 0, rows: [{ n: 1 }] });
-    let prev: unknown;
-    s.subscribe((_cur, p) => {
-      prev = p;
-    });
-    batch(s, () => {
-      s.setState({ a: 1 });
-      s.rows[0].n = 2;
-    });
-    expect(prev).toEqual({ a: 0, rows: [{ n: 1 }] });
   });
 
   it("does not carry a pending copy into the next unbatched write", () => {
@@ -671,7 +469,7 @@ describe("batch operations", () => {
     expect(isBatchActive()).toBe(false);
     const other = store({ count: 0 });
     const seen: number[] = [];
-    other.subscribe((state) => {
+    follow(other, (state) => {
       seen.push(state.count);
     });
     other.count = 1;
@@ -688,7 +486,7 @@ describe("batch operations", () => {
     expect(isBatchActive()).toBe(false);
     const afterBegin = store({ count: 0 });
     const beginSeen: number[] = [];
-    afterBegin.subscribe((state) => {
+    follow(afterBegin, (state) => {
       beginSeen.push(state.count);
     });
     afterBegin.count = 1;
@@ -698,7 +496,7 @@ describe("batch operations", () => {
   it("keeps notifying after a caught inner batch throw", () => {
     const s = store({ x: 0, y: 0 });
     const seen: Array<{ x: number; y: number }> = [];
-    s.subscribe((c) => seen.push({ x: c.x, y: c.y }));
+    follow(s, (c) => seen.push({ x: c.x, y: c.y }));
     try {
       batch(s, () => {
         try {
@@ -721,7 +519,7 @@ describe("batch operations", () => {
   it("keeps notifying after commitBatch inside batch", () => {
     const s = store({ n: 0, m: 0 });
     const seen: number[][] = [];
-    s.subscribe((c) => seen.push([c.n, c.m]));
+    follow(s, (c) => seen.push([c.n, c.m]));
     try {
       batch(s, () => {
         s.n = 1;
@@ -760,7 +558,7 @@ describe("batch operations", () => {
       sa.a = 2;
     });
     const seenA: number[] = [];
-    sa.subscribe((c) => seenA.push(c.a));
+    follow(sa, (c) => seenA.push(c.a));
     sa.a = 3;
     expect(seenA).toEqual([2, 3]);
   });
@@ -774,7 +572,7 @@ describe("batch operations", () => {
 
     const seenB: number[] = [];
     const seenItems: number[][] = [];
-    b.subscribe((state) => {
+    follow(b, (state) => {
       seenB.push(state.n);
       seenItems.push([...state.items]);
     });
@@ -782,7 +580,7 @@ describe("batch operations", () => {
     seenItems.length = 0;
 
     const seenA: number[] = [];
-    a.subscribe((state) => seenA.push(state.n));
+    follow(a, (state) => seenA.push(state.n));
     seenA.length = 0;
 
     batch(a, () => {
@@ -811,7 +609,7 @@ describe("batch operations", () => {
       }),
     });
     const seen: number[] = [];
-    b.subscribe((state) => {
+    follow(b, (state) => {
       seen.push(state.n);
     });
     seen.length = 0;
@@ -829,7 +627,7 @@ describe("batch operations", () => {
   it("keeps an outer batch intact when a nested batch throws and is caught", () => {
     const s = store({ x: 0, y: 0 });
     const seen: Array<{ x: number; y: number }> = [];
-    s.subscribe((c) => seen.push({ x: c.x, y: c.y }));
+    follow(s, (c) => seen.push({ x: c.x, y: c.y }));
     seen.length = 0;
 
     batch(s, () => {
@@ -862,8 +660,8 @@ describe("batch operations", () => {
     const sb = store({ b: 0 });
     const seenA: number[] = [];
     const seenB: number[] = [];
-    sa.subscribe((c) => seenA.push(c.a));
-    sb.subscribe((c) => seenB.push(c.b));
+    follow(sa, (c) => seenA.push(c.a));
+    follow(sb, (c) => seenB.push(c.b));
     seenA.length = 0;
     seenB.length = 0;
 
@@ -897,8 +695,8 @@ describe("batch operations", () => {
     const other = store({ n: 0 });
     const seen: number[] = [];
     const otherSeen: number[] = [];
-    s.subscribe((c) => seen.push(c.n));
-    other.subscribe((c) => otherSeen.push(c.n));
+    follow(s, (c) => seen.push(c.n));
+    follow(other, (c) => otherSeen.push(c.n));
     seen.length = 0;
     otherSeen.length = 0;
 
@@ -926,8 +724,8 @@ describe("batch operations", () => {
     const b = store({ n: 0 });
     const seenA: number[] = [];
     const seenB: number[] = [];
-    a.subscribe((state) => seenA.push(state.n));
-    b.subscribe((state) => seenB.push(state.n));
+    follow(a, (state) => seenA.push(state.n));
+    follow(b, (state) => seenB.push(state.n));
     seenA.length = 0;
     seenB.length = 0;
 
@@ -953,8 +751,8 @@ describe("batch operations", () => {
     const b = store({ n: 0 });
     const seenA: number[] = [];
     const seenB: number[] = [];
-    a.subscribe((state) => seenA.push(state.n));
-    b.subscribe((state) => seenB.push(state.n));
+    follow(a, (state) => seenA.push(state.n));
+    follow(b, (state) => seenB.push(state.n));
     seenA.length = 0;
     seenB.length = 0;
 
@@ -982,8 +780,8 @@ describe("batch operations", () => {
     const b = store({ b: 0 });
     const seenA: number[] = [];
     const seenB: number[] = [];
-    a.subscribe((c) => seenA.push(c.a));
-    b.subscribe((c) => seenB.push(c.b));
+    follow(a, (c) => seenA.push(c.a));
+    follow(b, (c) => seenB.push(c.b));
     seenA.length = 0;
     seenB.length = 0;
 
@@ -1040,30 +838,5 @@ describe("batch operations", () => {
       s.n = 8;
     });
     expect(isBatchActive()).toBe(false);
-  });
-
-  it("keeps `previous` right when a subscriber leaves a beginBatch() open", () => {
-    const s = store({ x: 0, o: { n: 0 } });
-    const seen: any[] = [];
-    let began = false;
-    s.subscribe(() => {
-      if (s.x === 1 && !began) {
-        began = true;
-        beginBatch(s);
-      }
-    });
-    s.subscribe(
-      (st: any, pv: any) => void seen.push(JSON.stringify([pv.x, pv.o.n, st.x, st.o.n])),
-      { skipInitialCall: true },
-    );
-    batch(s, () => {
-      s.x = 1;
-    });
-    s.o.n = 5;
-    s.x = 2;
-    commitBatch();
-    expect(seen).toEqual(["[0,0,1,0]", "[1,0,2,5]"]);
-    // Nothing is left that would copy the store on later nested writes.
-    expect(storeOf(s)!.q).toBeUndefined();
   });
 });

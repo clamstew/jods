@@ -50,7 +50,7 @@ it("new and deleted keys, whole objects, computed values and batches still reach
   many(s);
   onUpdate(s, () => void (s.a, ran.push("key")));
   onUpdate(s, () => void (Object.keys(s), ran.push("keys")));
-  onUpdate(s, () => void (({ ...s }), ran.push("spread")));
+  onUpdate(s, () => void (Object.assign({}, s), ran.push("spread")));
   onUpdate(s, () => void (twice(), ran.push("computed")));
   const hear = (write: () => void) => ((ran.length = 0), write(), ran.join());
   expect(hear(() => s.a++)).toBe("key,spread,computed");

@@ -20,19 +20,19 @@ app.theme = "dark"; // only the second one runs
 
 Both also run once at the start. That is how jods learns what they read.
 
-## Read the store, not the argument {#read-the-store}
+## Read only what you need {#read-the-store}
 
-A callback can take the new and the old state as arguments. Those are plain copies, so jods cannot see what you read in them. **Such a callback runs after every change:**
+A callback gets no arguments. It reads from the store, and jods sees what it reads. **A callback that reads everything runs after every change:**
 
 ```js
 // Runs after every change to the store
-onUpdate(app, state => console.log(state.count));
+onUpdate(app, () => console.log(json(app)));
 
 // Runs only when count changes
 onUpdate(app, () => console.log(app.count));
 ```
 
-Use the arguments when you want every change, for example to compare the old and the new state with `diff()`. A callback that reads nothing from the store also runs after every change.
+Use `json(app)` when you want every change, for example to compare the old and the new state with `diff()`. A callback that reads nothing from the store also runs after every change.
 
 ## Who reads what
 

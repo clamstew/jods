@@ -1,3 +1,5 @@
+import { assign } from "../../../core/store/engine";
+
 type StoreRegistry = Record<string, any>;
 
 const storeRegistry: StoreRegistry = {};
@@ -44,9 +46,7 @@ export function getRegistry() {
      */
     update: (name: string, newState: any) => {
       const store = storeRegistry[name];
-      if (store && typeof store.setState === "function") {
-        store.setState(newState);
-      }
+      if (store) assign(store, newState || {});
     },
 
     /**

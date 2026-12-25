@@ -490,15 +490,7 @@ const PROFILES = ["mixed", "core", "computed", "batch", "arrays", "history", "el
 
 const STYLES = {
   z: { head: "() =>", args: "[]" },
-  s: { head: "(state) =>", args: "[state]", st: "state" },
-  bare: { head: "state =>", args: "[state]", st: "state" },
-  sp: { head: "(state, prev) =>", args: "[state, prev]", st: "state", pv: "prev" },
-  rest: { head: "(...args) =>", args: "args", st: "args[0]", pv: "args[1]" },
-  def: { head: "(state = null, prev) =>", args: "[state, prev]", st: "state", pv: "prev" },
-  def2: { head: "(state, prev = state) =>", args: "[state, prev]", st: "state", pv: "prev" },
-  args: { fn: 1, head: "function ()", args: "arguments", st: "arguments[0]", pv: "arguments[1]" },
-  fn2: { fn: 1, head: "function (state, prev)", args: "[state, prev]", st: "state", pv: "prev" },
-  destr: { head: "({ a }, prev) =>", args: "[a, prev]", pv: "prev" },
+  fn: { fn: 1, head: "function ()", args: "[]" },
 };
 
 export function genProgram(seed, index, forceProfile, gopts = {}) {
@@ -716,7 +708,7 @@ export function genProgram(seed, index, forceProfile, gopts = {}) {
       [dense ? 0 : lite ? 0.7 : 2.5, () => `delete ${s}.${R.chance(0.7) ? pk(s) : R.pick([ok(s), ak(s), ck(s)])}`],
       [dense ? 0 : 1.2, () => `delete ${s}.${ok(s)}.${R.pick(["x", "y", "z", "q", "cx"])}`],
       [dense ? 0 : 0.5, () => `delete ${s}.${ok(s)}.z.k`],
-      [lite ? 1 : 3.5, () => `log(() => ${s}.setState(${partial(s)}))`],
+      [lite ? 1 : 3.5, () => `log(() => Object.assign(${s}, ${partial(s)}) && 0)`],
       [compNames.length ? (lite ? 0.4 : 2.5) : 0, () => { const c = R.pick(compNames); return `${safe ? compHome[c] : s}.${safe ? fixedKey(c) : R.pick(["ca", "cb", "cc"])} = ${c}`; }],
       [compNames.length && !safe ? (lite ? 0.2 : 1) : 0, () => `${s}.${ok(s)}.cx = ${R.pick(compNames)}`],
       [compNames.length ? 1.2 : 0.1, () => `${s}.${ck(s)} = ${prim()}`],
@@ -784,11 +776,6 @@ export function genProgram(seed, index, forceProfile, gopts = {}) {
     return R.w([
       [14, () => `log(() => ${readExpr(s)})`],
       [depth < 2 ? 4 : 0, () => ({ k: "if", cond: R.chance(0.2) ? `n ${R.pick([">", "<", "==="])} ${R.range(1, 3)}` : condExpr(s), then: [`log(() => ${readExpr(s)})`], else: R.chance(0.7) ? [`log(() => ${readExpr(R.chance(0.7) ? s : otherStore(s))})`] : [] })],
-      [st.st ? 2 : 0, () => `log(() => ${st.st}.${R.pick(["a", "b", "n", "o", "ca"])})`],
-      [st.st && st.pv ? 1.5 : 0, () => R.pick([`log(() => ${st.st} === ${st.pv})`, `log(() => ${st.pv} && ${st.st}.o === ${st.pv}.o)`, `log(() => ${st.st}.o === ${home}.getState().o)`])],
-      [st.st ? 1.2 : 0, () => R.pick([`${st.st}.a = "mut"`, `${st.st}.zz = n`, `delete ${st.st}.b`])],
-      [st.pv ? 0.8 : 0, () => R.pick([`if (${st.pv}) ${st.pv}.a = "mutp"`, `if (${st.pv}) ${st.pv}.zz = n`])],
-      [st.st && !safe ? 0.3 : 0, () => `if (${st.st}.o) ${st.st}.o.x = "mutn"`],
       [2, () => `log(() => ${s}.getState())`],
       [2, () => `log(() => json(${s}))`],
       [re ? 6 : 2.2, () => writeStmt(s, true)],
@@ -805,7 +792,7 @@ export function genProgram(seed, index, forceProfile, gopts = {}) {
     ])();
   };
   for (const f of fnNames) {
-    const style = R.w([[35, "z"], [9, "s"], [20, "sp"], [4, "bare"], [6, "rest"], [4, "def"], [3, "def2"], [8, "args"], [4, "fn2"], [3, "destr"]]);
+    const style = R.w([[5, "z"], [1, "fn"]]);
     const st = STYLES[style];
     const n = R.w([[1, 0], [5, 1], [5, 2], [3, 3], [1.5, 4]]);
     const stmts = [];
@@ -951,7 +938,7 @@ export function genProgram(seed, index, forceProfile, gopts = {}) {
     if (full) {
       E.push(`${s}.c = ${pv()}`, `${s}.n = 100`, `${s}.d = ${pv()}`);
       E.push(dense ? `${s}.o = { x: ${pv()}, y: 1, z: { k: 1 }, q: [] }` : `${s}.o = { x: ${pv()} }`, `${s}.l = [${pv()}]`);
-      E.push(`log(() => ${s}.setState({ a: ${pv()}, b: ${pv()} }))`);
+      E.push(`log(() => Object.assign(${s}, { a: ${pv()}, b: ${pv()} }) && 0)`);
       if (useBatch || R.chance(0.3)) E.push({ k: "batch", store: s, body: [`${s}.a = ${pv()}`, `${s}.c = ${pv()}`] });
       if (!dense) E.push(`delete ${s}.a`, `${s}.a = ${pv()}`);
       if (!dense) E.push(`delete ${s}.b`, `${s}.b = undefined`);
@@ -1406,10 +1393,7 @@ async function shrink(P0, differ, budgetMs, onProgress) {
       if (P.comps[ci].useThis) await tryRewrite((Q) => { Q.comps[ci].useThis = false; Q.comps[ci].expr = Q.comps[ci].expr.replace(/\bthis\b/g, "A"); });
     }
     for (let fi = 0; fi < P.fns.length && !timeUp(); fi++) {
-      if (!["z", "sp"].includes(P.fns[fi].style)) {
-        (await tryRewrite((Q) => { if (/\b(state|prev|args|arguments)\b/.test(JSON.stringify(Q.fns[fi].stmts))) return false; Q.fns[fi].style = "z"; })) ||
-          (await tryRewrite((Q) => { if (/\b(args|arguments)\b/.test(JSON.stringify(Q.fns[fi].stmts))) return false; Q.fns[fi].style = "sp"; }));
-      }
+      if (P.fns[fi].style !== "z") await tryRewrite((Q) => { Q.fns[fi].style = "z"; });
     }
     if (P.loadAll) await tryRewrite((Q) => { Q.loadAll = false; });
     if (onProgress) onProgress(tests);

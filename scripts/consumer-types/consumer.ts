@@ -48,11 +48,9 @@ const count: number = counter.count;
 const label: string = counter.label;
 const doubled = computed(() => counter.count * 2);
 const doubledValue: number = doubled;
-const stop = onUpdate(counter, (state, prev) => {
-  const next: number = state.count;
-  const before: number | undefined = prev?.count;
+const stop = onUpdate(counter, () => {
+  const next: number = counter.count;
   void next;
-  void before;
 });
 
 const counterHistory = history(counter);

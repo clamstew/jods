@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { store } from "../../../core/store";
 import { readersOf } from "../../../test/engineTestUtils";
+import { follow } from "../../helpers/follow";
 
 // subscribe(), seen from outside. (Until 4.7 this file called its parts with a context made by hand.)
 describe("subscribe()", () => {
@@ -18,7 +19,7 @@ describe("subscribe()", () => {
   it("with skipInitialCall it first runs after a change", () => {
     const s = store({ count: 0 });
     const fn = vi.fn();
-    s.subscribe(fn, { skipInitialCall: true });
+    follow(s, fn, { skipInitialCall: true });
     expect(fn).not.toHaveBeenCalled();
     s.count = 1;
     expect(fn).toHaveBeenCalledTimes(1);
@@ -28,7 +29,7 @@ describe("subscribe()", () => {
   it("one that reads nothing hears of everything", () => {
     const s: any = store({ count: 0, deep: { n: 1 } });
     const fn = vi.fn();
-    s.subscribe(fn);
+    follow(s, fn);
     s.count = 1;
     s.deep.n = 2;
     s.fresh = 1;
@@ -48,7 +49,7 @@ describe("subscribe()", () => {
   it("does not run after it stopped, and nothing of it is left", () => {
     const s = store({ count: 0, deep: { n: 1 } });
     const fn = vi.fn(() => void [s.count, s.deep.n]);
-    const stop = s.subscribe(fn);
+    const stop = follow(s, fn);
     expect(readersOf(s)).toBeGreaterThan(0);
     stop();
     stop();
@@ -63,7 +64,7 @@ describe("subscribe()", () => {
     let stop = () => {};
     s.subscribe(() => { if (s.count) stop(); });
     const fn = vi.fn(() => void s.count);
-    stop = s.subscribe(fn);
+    stop = follow(s, fn);
     s.count = 1;
     expect(fn).toHaveBeenCalledTimes(1);
   });

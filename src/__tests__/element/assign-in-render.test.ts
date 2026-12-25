@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { JodsElement } from "../../element";
 import { store } from "../../index";
+import { assign } from "../../core/store/engine";
 
 afterEach(() => document.body.replaceChildren());
 
@@ -31,9 +32,9 @@ async function draw(name: string, write: (s: any) => void, field: boolean) {
 describe("a write in render() to a value it has read draws again", () => {
   it.each([
     ["assignment, store field", "x-fix-a", (s: any) => (s.n = 1), true],
-    ["setState, store field", "x-fix-b", (s: any) => s.setState({ n: 1 }), true],
+    ["assign, store field", "x-fix-b", (s: any) => assign(s, { n: 1 }), true],
     ["assignment, no field", "x-fix-c", (s: any) => (s.n = 1), false],
-    ["setState, no field", "x-fix-d", (s: any) => s.setState({ n: 1 }), false],
+    ["assign, no field", "x-fix-d", (s: any) => assign(s, { n: 1 }), false],
   ])("%s", async (_, name, write, field) => {
     expect(await draw(name, write, field)).toBe("1");
   });

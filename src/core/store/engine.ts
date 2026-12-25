@@ -5,7 +5,7 @@ import { COMPUTED_SYMBOL, type ComputedValue } from "../computed-value";
 import type { ComputeFunction } from "../../types";
 
 /** [source, key, value], one after the other in one flat list. */
-type Log = any[] & { all?: 1; k?: Source; o?: Set<Watcher> }; // all: it took the whole state. k: whose list of keys was read last. o: runs of computed values that it read before they were done
+type Log = any[] & { k?: Source; o?: Set<Watcher> }; // k: whose list of keys was read last. o: runs of computed values that it read before they were done
 
 /** Someone who reads: a subscriber, an element, a row of a list, or a computed value while it runs. */
 export interface Watcher {
@@ -20,7 +20,6 @@ export interface Watcher {
   y?: number; // y: the write that may have changed a computed value it read
   n?: any; // n: used by elements and rows
   at?: number; // at: the write it last ran for
-  p?: any; // p: the state it saw last, for `previous`
   deep?: any[]; // deep: of these stores, it hears of everything below a root key it read
   own?: Set<Source> | 0; // own: what an element writes while it draws
   was?: Log | 0; // was: what it read before, while it runs. It still listens to that
@@ -45,14 +44,10 @@ export interface Source {
 /** One store. */
 export interface StoreSource extends Source {
   x: Node; // x: its root object
-  looks: Set<Watcher>; // looks: subscribers that could look at the state
   n: number;
   k?: Map<string, Slot>; // k: root key -> all below it, while a subscriber listens
   up?: Set<Slot>; // up: places in other stores that hold this one
   f?: number; // f: its readers hear of a batch right now
-  q?: () => void; // q: during a batch, before a write to something inside. See jods/batch
-  g?: number; // g, now: the state for subscribers, and for which write it was made
-  now?: any;
   wrap(o: any, up?: Node, at?: PropertyKey): any;
 }
 
@@ -87,21 +82,20 @@ export const untracked = <T>(fn: () => T): T => {
 
 /**
  * What all copies of this version on one page have in common, for example one by `import` and one by `require`:
- * cur: who reads now. gen: counts all writes. running: stores whose subscribers run. batches: the open ones.
+ * cur: who reads now. gen: counts all writes. batches: the open ones.
  * dirty: what was written in them, store -> object -> keys. copies, round: for jods/json. round counts the writes to something inside of a copy. lazy: see Slot.
  * hint: development, called when a subscriber ran twice. See index.dev.ts
  */
 export const G: {
   cur: any;
   gen: number;
-  running: Set<StoreSource> | 0;
   batches: StoreSource[];
   dirty: Map<StoreSource, Map<Source, Set<any>>>;
   copies?: WeakMap<object, any>;
   round: number;
   lazy: Set<WeakRef<Slot>>;
   hint?: (w: Watcher) => void;
-} = ((globalThis as any)[Symbol.for("jods.5")] ||= { cur: undefined, gen: 0, running: 0, batches: [], dirty: new Map(), copies: undefined, round: 0, lazy: new Set() });
+} = ((globalThis as any)[Symbol.for("jods.5")] ||= { cur: undefined, gen: 0, batches: [], dirty: new Map(), copies: undefined, round: 0, lazy: new Set() });
 const { batches, dirty, lazy } = G;
 /** jods/json: the last copy of each object. A write marks it as old. */
 export const copiesOf = () => (G.copies ||= new WeakMap());
@@ -284,10 +278,8 @@ const news = (from: Source[] & { k?: PropertyKey }, keys?: Map<Source, Set<any>>
     const y = w.y === G.gen;
     if ((w.c ||= changed(w, y)) || y) w.f();
   }
-  const outer = G.running, at = G.gen;
+  const at = G.gen;
   let error: any, failed;
-  G.running ||= new Set();
-  for (const f of from) if (f.s) (G.running as Set<StoreSource>).add(f.s);
   // They run inside of the write. If one writes, others hear of that before it goes on.
   for (const w of subs)
     try {
@@ -296,10 +288,6 @@ const news = (from: Source[] & { k?: PropertyKey }, keys?: Map<Source, Set<any>>
     } catch (e) {
       failed ||= ((error = e), 1);
     }
-  if (!outer) {
-    for (const s of G.running as Set<StoreSource>) for (const w of s.looks) w.p = state(s);
-    G.running = 0;
-  }
   if (failed) throw error;
 };
 /** Did `w` note one of `keys` of `from`, or all of them? */
@@ -343,7 +331,6 @@ export const deliver = (s: StoreSource): void => {
     if (from) news([...from.keys()], from);
   } finally {
     s.f = 0;
-    if (!batches.includes(s)) s.q = undefined;
   }
 };
 /** Ends the batch that was opened last. */
@@ -351,8 +338,6 @@ export const close = () => {
   const s = batches.pop();
   if (s && !batches.includes(s)) deliver(s);
 };
-/** Before a write to something inside. */
-const before = (s: StoreSource, o: object) => o !== s.x.o && s.q?.();
 
 /**
  * All objects below one root key, for subscribers: code that is right in 4.6 may take a list now and read it later.
@@ -483,7 +468,6 @@ class Node implements Source {
         return (...args: any[]) => {
           args = args.map(raw);
           if (process.env.NODE_ENV !== "production") args.forEach((a, i) => (k === "splice" && i < 2) || typeof a === "function" || checkStoreStateSerializable(a, path(this.s, o, o.length + i), this.s));
-          before(this.s, o);
           const out = v.apply(o, args);
           this.k++;
           this.u++;
@@ -516,7 +500,6 @@ class Node implements Source {
     const c = old?.value; // a computed value is read-only, unless it has a setter
     if (c?.[COMPUTED_SYMBOL] && !v?.[COMPUTED_SYMBOL]) return !!c.set && (c.set.call(this.x, v), true);
     if (old && !old.get && Object.is(old.value, v)) return true;
-    before(this.s, o);
     if (!Reflect.set(o, k, v)) return false;
     const keys = !old || o.length !== size;
     if (keys) this.k++;
@@ -525,7 +508,6 @@ class Node implements Source {
   }
   deleteProperty(o: any, k: string) {
     const had = Object.hasOwn(o, k);
-    if (had) before(this.s, o);
     if (!Reflect.deleteProperty(o, k)) return false;
     if (had) {
       this.k++;
@@ -550,17 +532,8 @@ class Node implements Source {
 }
 const mutators = ["push", "pop", "shift", "unshift", "splice", "sort", "reverse", "fill", "copyWithin"];
 
-/** The state as subscribers get it: the values of computed keys, the objects themselves. */
-const copyOf = (s: StoreSource) => watch(0, () => {
-  const { o, x } = s.x, out: any = { ...o };
-  for (const k in out) if (out[k]?.[COMPUTED_SYMBOL]) try { out[k] = x[k]; } catch {}
-  return out;
-});
-const state = (s: StoreSource) => (s.g !== G.gen && ((s.g = G.gen), (s.now = copyOf(s))), s.now);
-
 /** `w` hears of every change in the store, and in stores inside. */
 const whole = (w: Watcher, s: StoreSource, n = s.n) => {
-  w.l.all = 1;
   const { o } = s.x, was = G.cur;
   G.cur = w;
   w.l.push(s, 0, n);
@@ -592,46 +565,20 @@ export const followed = (w: Watcher, s: StoreSource): StoreSource => (!w.a && w.
 const api = {
   getState: (s: StoreSource) => (G.cur && whole(G.cur, followed(G.cur, s)), { ...s.x.o }),
   toJSON: (s: StoreSource): any => api.getState(s),
-  setState(s: StoreSource, partial: any) {
-    const { o, x } = s.x, prevState = { ...o }, changedKeys = new Set<string>();
-    batches.push(s);
-    try {
-      for (const [k, v] of Object.entries<any>(partial || {})) {
-        const old = o[k];
-        if (old?.[COMPUTED_SYMBOL] && !v?.[COMPUTED_SYMBOL]) {
-          if (process.env.NODE_ENV !== "production" && !old.set) console.warn(`[jods] setState ignored read-only computed key "${k}"`);
-        } else if (!(k in o) || !Object.is(old, raw(v))) {
-          changedKeys.add(k);
-          x[k] = v;
-        }
-      }
-    } finally {
-      close();
-    }
-    return changedKeys.size ? { changedKeys, prevState, currentState: { ...o } } : null;
-  },
-  subscribe(s: StoreSource, fn: (state?: any, previous?: any) => void, options?: { skipInitialCall?: boolean }) {
-    const takes = fn.length || /^[^(]*\([^)]*(\.\.\.|=)/.test("" + fn); // it is given the state: also `(...args)` and `(state = {})`
-    const looks = takes || /arguments|native code|bytecode/.test("" + fn); // could it look at the state? When unsure, yes
-    const w: Watcher = { on: 1, l: [], deep: [s], p: looks && state(s), f() {
-      const old = w.l, is = looks && state(s), was = w.p, { n } = s;
-      w.p = is;
+  subscribe(s: StoreSource, fn: () => void, options?: { skipInitialCall?: boolean }) {
+    const w: Watcher = { on: 1, l: [], deep: [s], f() {
+      const old = w.l, { n } = s;
       watch(w, () => {
-        fn(is, was);
-        if (!w.l.length) {
-          // It read nothing: what it read before still counts. Nothing before either: it wants to know about everything.
-          if (!old.length) return whole(w, s, n);
-          if (w.on) {
-            w.l = old;
-            refresh(w);
-          }
+        fn();
+        if (w.l.length) return;
+        // It read nothing: what it read before still counts. Nothing before either: it wants to know about everything.
+        if (!old.length) return whole(w, s, n);
+        if (w.on) {
+          w.l = old;
+          refresh(w);
         }
-        // It takes the state, and read no key of this store itself.
-        else if ((takes || w.l.all) && w.l.every((from, i) => i % 3 || from !== s.x)) whole(w, s, n);
       });
     } };
-    if (looks) s.looks.add(w);
-    const end = () => (s.looks.delete(w), stop(w));
     if (options?.skipInitialCall) watch(w, () => whole(w, s));
     else
       try {
@@ -639,17 +586,26 @@ const api = {
         w.f();
         settle(w); // what it writes in the first call does not call it again
       } catch (e) {
-        end();
+        stop(w);
         throw e;
       }
     w.b = 0;
-    return end;
+    return () => stop(w);
   },
+};
+/** Writes all keys of `part` in one step, but no computed value without a setter. */
+export const assign = (store: any, part: any): void => {
+  open(store);
+  try {
+    for (const k of Object.keys(part)) Reflect.set(store, k, part[k]);
+  } finally {
+    close();
+  }
 };
 
 export function createStore(initial: any): any {
   if (process.env.NODE_ENV !== "production") checkStoreStateSerializable(initial);
-  const nodes = new WeakMap<object, Node>(), s = { w: new Set(), looks: new Set(), n: 0, t: G.gen, v: () => s.n, wrap(o: any, up?: Node, at?: PropertyKey) {
+  const nodes = new WeakMap<object, Node>(), s = { w: new Set(), n: 0, t: G.gen, v: () => s.n, wrap(o: any, up?: Node, at?: PropertyKey) {
     let n = nodes.get(o);
     if (!n) {
       if (o[NODE] || !isPlain(o)) return o;

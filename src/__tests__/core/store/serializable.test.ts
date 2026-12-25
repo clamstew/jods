@@ -4,6 +4,7 @@ import { computed } from "../../../computed";
 import { defineStore } from "../../../frameworks/remix/defineStore";
 import { j } from "../../../zod";
 import { debug } from "../../../utils/debug";
+import { assign } from "../../../core/store/engine";
 
 describe("store serializability guards (dev)", () => {
   let warnSpy: any;
@@ -112,7 +113,7 @@ describe("store serializability guards (dev)", () => {
       s.other = box;
       s.deep.again = box;
       s.list.push(box);
-      s.setState({ last: box });
+      assign(s, { last: box });
       expect(warnSpy).not.toHaveBeenCalled();
     });
 

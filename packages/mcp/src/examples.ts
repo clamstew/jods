@@ -103,16 +103,14 @@ cart.total; // 10
     code: `import { store, onUpdate } from "jods";
 
 const counter = store({ count: 0 });
-const stop = onUpdate(counter, (state, before) => {
-  console.log(before?.count, "->", state.count);
-});
+const stop = onUpdate(counter, () => console.log(counter.count));
 counter.count++;
 stop();
 `,
     notes: [
       "For logging and requests. Components do not need it.",
-      "state and before are copies. To change something, change the store.",
-      "Runs once at the start too, before any change: state and before are then the same. Skip that call when you send changes to a server.",
+      "Runs again when something it read changed. It gets no arguments: read from the store.",
+      "Runs once at the start too, before any change. Skip that call when you send changes to a server.",
       "Then once per write. Several writes as one: jods/batch.",
     ],
   },
@@ -122,7 +120,7 @@ stop();
 import { batch } from "jods/batch";
 
 const user = store({ name: "Ada", age: 36 });
-onUpdate(user, state => console.log(state.name, state.age));
+onUpdate(user, () => console.log(user.name, user.age));
 
 batch(user, () => {
   user.name = "Grace";

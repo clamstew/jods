@@ -3,6 +3,8 @@ import { batch } from "../../../batch/index";
 import { store } from "../../../core/store";
 import { computed } from "../../../computed";
 import { json } from "../../../json";
+import { assign } from "../../../core/store/engine";
+import { follow } from "../../helpers/follow";
 
 /**
  * Computed freshness: mid-batch reads, array length deps, nested computed replace.
@@ -917,7 +919,7 @@ describe("computed stale / freshness", () => {
     s2.subscribe(() => {
       void s2.dbl;
     });
-    s2.subscribe((cur) => {
+    follow(s2, (cur) => {
       seenGlobal.push(cur.b);
     });
     seenGlobal.length = 0;
@@ -941,7 +943,7 @@ describe("computed stale / freshness", () => {
     b.subscribe(() => {
       void b.dbl;
     });
-    b.subscribe((cur) => {
+    follow(b, (cur) => {
       seenAgain.push(cur.b);
     });
     seenAgain.length = 0;
@@ -979,7 +981,7 @@ describe("computed stale / freshness", () => {
       void s2.c;
       seen1.push(s1.a);
     });
-    s2.subscribe((cur, prev) => {
+    follow(s2, (cur, prev) => {
       seenGlobal.push({ cur: cur.b, prev: prev!.b });
     });
     s2.subscribe(() => {
@@ -1014,7 +1016,7 @@ describe("computed stale / freshness", () => {
     expect(seen).toEqual([1, 2, 3]);
   });
 
-  it("computed subscriber is not notified on unrelated writes after a throwing setState", () => {
+  it("computed subscriber is not notified on unrelated writes after a throwing assign", () => {
     const s = store({ a: 1, unrelated: 0 });
     const c = computed(() => s.a * 2);
     const seenC: number[] = [];
@@ -1030,7 +1032,7 @@ describe("computed stale / freshness", () => {
 
     boom = true;
     expect(() => {
-      (s as typeof s & { setState: (p: { a: number }) => void }).setState({
+      assign(s, {
         a: 2,
       });
     }).toThrow("sub1 fail");
@@ -1046,7 +1048,7 @@ describe("computed stale / freshness", () => {
     const s = store({ a: 1, q: 0 });
     const c = computed(() => s.a * 2);
     const seen: Array<[number, number]> = [];
-    s.subscribe((cur) => {
+    follow(s, (cur) => {
       seen.push([cur.q, c() as number]);
     });
     seen.length = 0;
@@ -1079,10 +1081,10 @@ describe("computed stale / freshness", () => {
     const c = computed(() => s.a * 2);
     const seenRest: Array<[number, number]> = [];
     const seenDefault: Array<[number, number]> = [];
-    s.subscribe((...args) => {
+    follow(s, (...args) => {
       seenRest.push([args[0].q, c() as number]);
     });
-    s.subscribe((cur = null as any) => {
+    follow(s, (cur = null as any) => {
       seenDefault.push([cur.q, c() as number]);
     });
     seenRest.length = 0;
@@ -1148,13 +1150,13 @@ describe("computed stale / freshness", () => {
     const seenKeys: Array<[string, number]> = [];
     const seenIn: Array<[boolean, number]> = [];
 
-    s.subscribe((...args) => {
+    follow(s, (...args) => {
       seenLen.push([args.length, c() as number]);
     });
-    s.subscribe((...args) => {
+    follow(s, (...args) => {
       seenKeys.push([Object.keys(args[0] as object).sort().join(","), c() as number]);
     });
-    s.subscribe((...args) => {
+    follow(s, (...args) => {
       seenIn.push(["q" in (args[0] as object), c() as number]);
     });
     seenLen.length = 0;
@@ -1170,7 +1172,7 @@ describe("computed stale / freshness", () => {
   it("nested push and index assignment deliver structuredClone-safe snapshots", () => {
     const s = store({ items: [1, 2] as number[] });
     const clones: number[][] = [];
-    s.subscribe((cur) => {
+    follow(s, (cur) => {
       expect((cur.items as any).__isProxy).toBeUndefined();
       clones.push(structuredClone(cur).items);
     });
@@ -1192,7 +1194,7 @@ describe("computed stale / freshness", () => {
     let prevCloned: Record<string, unknown> | null = null;
     let cloneError: unknown = null;
 
-    s.subscribe((cur, prev) => {
+    follow(s, (cur, prev) => {
       try {
         cloned = structuredClone(cur) as { a: number; q: number };
         prevCloned = structuredClone(prev) as Record<string, unknown>;
@@ -1372,7 +1374,7 @@ describe("computed stale / freshness", () => {
     expect(seen).toEqual([2, undefined]);
   });
 
-  it("setState re-add after delete retracks computed and later writes", () => {
+  it("assign re-add after delete retracks computed and later writes", () => {
     const s = store({ a: 1 as number | undefined });
     const c = computed(() => s.a);
     const seen: Array<number | undefined> = [];
@@ -1385,7 +1387,7 @@ describe("computed stale / freshness", () => {
     expect(c()).toBeUndefined();
     expect(seen).toEqual([undefined]);
 
-    (s as typeof s & { setState: (p: { a: number }) => void }).setState({
+    assign(s, {
       a: 4,
     });
     expect(c()).toBe(4);
@@ -1487,14 +1489,14 @@ describe("computed stale / freshness", () => {
     expect(seen).toEqual(["1/0", "1/10"]);
   });
 
-  it("subscriber that writes another store sees its own setState write", () => {
+  it("subscriber that writes another store sees its own assign write", () => {
     const a = store({ x: 0 });
     const b = store({ y: 0 });
     const seen: string[] = [];
     a.subscribe(() => {
       seen.push(`${a.x}/${b.y}`);
       if (a.x === 1 && b.y === 0) {
-        (b as typeof b & { setState: (p: { y: number }) => void }).setState({
+        assign(b, {
           y: 10,
         });
       }
@@ -1602,7 +1604,7 @@ describe("computed stale / freshness", () => {
     expect(c()).toBe(1);
     s.b = 2;
     expect(c()).toBe(2);
-    (s as typeof s & { setState: (p: { b: number }) => void }).setState({
+    assign(s, {
       b: 3,
     });
     expect(c()).toBe(3);
@@ -1760,7 +1762,7 @@ describe("computed stale / freshness", () => {
       later++;
       void s.n;
     });
-    s.subscribe((state) => {
+    follow(s, (state) => {
       snap++;
       void state.n;
     });
@@ -1774,7 +1776,7 @@ describe("computed stale / freshness", () => {
     expect(snap).toBe(1);
   });
 
-  it("setState still notifies later path and snapshot subscribers when the first throws", () => {
+  it("assign still notifies later path and snapshot subscribers when the first throws", () => {
     const s = store({ n: 0 });
     let later = 0;
     let snap = 0;
@@ -1787,7 +1789,7 @@ describe("computed stale / freshness", () => {
       later++;
       void s.n;
     });
-    s.subscribe((state) => {
+    follow(s, (state) => {
       snap++;
       void state.n;
     });
@@ -1795,7 +1797,7 @@ describe("computed stale / freshness", () => {
     snap = 0;
     boom = true;
     expect(() => {
-      (s as typeof s & { setState: (partial: { n: number }) => void }).setState({
+      assign(s, {
         n: 1,
       });
     }).toThrow("boom");
@@ -1838,7 +1840,7 @@ describe("computed stale / freshness", () => {
     const s1 = store({ a: 0 });
     const s2 = store({ b: 0 });
     const seen: number[] = [];
-    s2.subscribe((cur) => {
+    follow(s2, (cur) => {
       seen.push(cur.b);
     });
     seen.length = 0;

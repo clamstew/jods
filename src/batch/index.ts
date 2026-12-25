@@ -2,34 +2,12 @@
  * Coding agents: `AGENTS.d.ts` in this package has the main entries on one page, with examples.
  */
 import type { Store } from "../core/store";
-import { G, open, close, deliver, isOpen, isPlain, storeOf, type StoreSource } from "../core/store/engine";
+import { G, open, close, deliver, isOpen, storeOf, type StoreSource } from "../core/store/engine";
 
 const { batches } = G;
-/** Of what is inside a state, for `previous`: writes change those objects in place. */
-const copy = (v: any, seen = new Map<any, any>()): any => {
-  if (!v || typeof v !== "object" || !isPlain(v) || storeOf(v)) return v;
-  if (seen.has(v)) return seen.get(v);
-  const out = Array.isArray(v) ? [] : Object.create(Object.getPrototypeOf(v));
-  seen.set(v, out);
-  for (const k of Reflect.ownKeys(v)) {
-    const d = Object.getOwnPropertyDescriptor(v, k)!;
-    if (!d.get) Object.defineProperty(out, k, { ...d, value: copy(d.value, seen) });
-  }
-  return out;
-};
-/** Opens a batch. For subscribers that look at `previous` it is copied before the first write to something inside. */
 const begin = (x: any): StoreSource => {
   const s = storeOf(x);
   if (!s) throw new TypeError("batch expects a jods store root");
-  if (!batches.includes(s))
-    s.q = () => {
-      const made = new Map<any, any>();
-      for (const w of s.looks) {
-        if (!made.has(w.p)) made.set(w.p, copy(w.p));
-        w.p = made.get(w.p);
-      }
-      s.q = undefined;
-    };
   open(x);
   return s;
 };

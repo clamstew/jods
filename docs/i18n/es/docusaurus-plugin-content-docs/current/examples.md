@@ -6,7 +6,7 @@ sidebar_position: 3
 
 Piezas pequeñas y completas para copiar. Para apps enteras, mira la [guía rápida](./tutorials/quickstart) y el [tutorial del chat](./tutorials/llm-portal).
 
-## 🧩 Uso básico
+## 🧩 Uso básico {#-basic-usage}
 
 ```js
 import { computed, diff, json, onUpdate, store } from "jods";
@@ -18,9 +18,12 @@ const user = store({
   full: computed(() => `${user.first} ${user.last}`),
 });
 
-// Se ejecuta ahora (aún sin diferencias) y después de cada cambio
-onUpdate(user, (now, before) => {
-  console.log(diff(before, now));
+// Se ejecuta después de cada cambio y compara con el estado anterior
+let before = json(user);
+onUpdate(user, () => {
+  const now = json(user);
+  console.log(diff(before, now)); // undefined al principio
+  before = now;
 });
 
 user.first = "Ash"; // muestra { first: { __old: "Pip", __new: "Ash" }, full: … }

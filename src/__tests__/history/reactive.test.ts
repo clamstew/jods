@@ -7,6 +7,7 @@ import { store, computed, onUpdate } from "../../index";
 import { history } from "../../history";
 import { batch } from "../../batch";
 import { JodsElement, define } from "../../element";
+import { follow } from "../helpers/follow";
 
 const tick = () => new Promise<void>((r) => setTimeout(r));
 
@@ -420,7 +421,7 @@ describe("jods/history reactive navigation", () => {
     const s = store({ n: 0 });
     const h = history(s);
     let g = 0;
-    const stop = s.subscribe((cur) => {
+    const stop = follow(s, (cur) => {
       void h.currentIndex;
       if (cur.n === 1 && !g++) s.n = 2;
     });

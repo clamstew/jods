@@ -13,7 +13,7 @@ export function resetBatchState(): void {
 export function readersOf(s: object): number {
   const root = storeOf(s)!;
   const seen = new Set<object>();
-  let count = root.w.size + root.looks.size + (root.k?.size ?? 0);
+  let count = root.w.size + (root.k?.size ?? 0);
   const look = (x: any): void => {
     const o = bare(x);
     if (typeof x === "function" && x.w instanceof Set) count += x.w.size;

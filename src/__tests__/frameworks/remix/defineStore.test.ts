@@ -1,6 +1,5 @@
 import { describe, it, expect, vi, beforeAll } from "vitest";
 import { defineStore } from "../../../frameworks/remix/defineStore";
-import { onUpdate } from "../../../life-cycle/on-update";
 import { j } from "../../../zod";
 
 // Mock Zod for our tests
@@ -106,7 +105,7 @@ describe("defineStore", () => {
 
     // Should be able to subscribe to store updates
     const mockCallback = vi.fn();
-    const unsubscribe = onUpdate(testStore.store, mockCallback);
+    const unsubscribe = testStore.store.subscribe(mockCallback);
 
     // Change a property
     testStore.store.name = "Updated User";
@@ -147,7 +146,7 @@ describe("defineStore", () => {
 
     // Create a spy to track updates
     const updateSpy = vi.fn();
-    const unsubscribe = onUpdate(testStore.store, updateSpy);
+    const unsubscribe = testStore.store.subscribe(updateSpy);
 
     // Update just the theme setting
     const mockRequest = new MockRequest({

@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import { history } from "../../../history";
 import { computed, json, store } from "../../..";
+import { follow } from "../../helpers/follow";
 
 const make = () => {
   const other: any = store({ n: 1, total: computed(() => other.n * 10) });
@@ -14,7 +15,7 @@ it.each([
   ["a computed value outside of a store", (o: any) => o.free(), 100, 200],
 ])("hears of its own store when it also reads %s", (_, read, one, two) => {
   const o = make(), seen: number[] = [];
-  o.s.subscribe((st: any) => seen.push(st.a + read(o)));
+  follow(o.s, (st: any) => seen.push(st.a + read(o)));
   o.s.a = 2;
   o.other.n = 2;
   o.s.a = 3;

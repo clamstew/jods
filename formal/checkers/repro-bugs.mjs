@@ -29,7 +29,7 @@ test("CE-1", "Nested multi-store batch drops subsequent ordinary writes on inner
   const storeA = store({ a: 0 });
   const storeB = store({ b: 0 });
   const seenB = [];
-  storeB.subscribe((s) => seenB.push(s.b));
+  storeB.subscribe(() => seenB.push(storeB.b));
   batch(storeA, () => {
     batch(storeB, () => {
       storeB.b = 1;
@@ -54,7 +54,7 @@ test("CE-2", "Write to storeB inside batch(storeA, ...) drops storeB subscriber 
   const storeA = store({ a: 0 });
   const storeB = store({ b: 0 });
   const seenB = [];
-  storeB.subscribe((s) => seenB.push(s.b));
+  storeB.subscribe(() => seenB.push(storeB.b));
   batch(storeA, () => {
     storeA.a = 1;
     storeB.b = 42;
@@ -106,7 +106,7 @@ test("CE-5", "[Fixed for subscriber snapshots in PR #199 / jods@3.1.0] Subscribe
   s.c1 = computed(() => s.x + 1);
   void s.c1;
   const types = [];
-  s.subscribe((state) => types.push(typeof state.c1));
+  s.subscribe(() => types.push(typeof s.c1));
   batch(s, () => { s.x = 7; });
   return {
     reproduced: types.every((t) => t === "function"),
@@ -123,7 +123,7 @@ test("CE-6", "[Low-severity open bug] Empty batch(store, () => {}) notifies all 
   let depCalls = 0;
   let globalCalls = 0;
   s.subscribe(() => { void s.a; depCalls++; });
-  s.subscribe((_state) => { globalCalls++; });
+  s.subscribe(() => { globalCalls++; });
   batch(s, () => {});
   return {
     reproduced: depCalls > 1 || globalCalls > 1,
@@ -142,7 +142,7 @@ test("CE-6", "[Low-severity open bug] Empty batch(store, () => {}) notifies all 
 test("CE-7", "[Documented behavior / doc clarification, not a bug] Throwing batch(store, fn) applies pre-throw writes and notifies subscribers before rethrowing", () => {
   const s = store({ a: 0 });
   const seen = [];
-  s.subscribe((st) => seen.push(st.a));
+  s.subscribe(() => seen.push(s.a));
   let caught = false;
   try {
     batch(s, () => {
@@ -162,10 +162,10 @@ test("CE-7", "[Documented behavior / doc clarification, not a bug] Throwing batc
 test("CE-8", "[Fixed in PR #323 / jods@4.0.0] store.setState() inside batch(store, fn) notifies immediately mid-batch and again at commit", () => {
   const s = store({ a: 0, b: 0 });
   const seen = [];
-  s.subscribe((st) => seen.push({ a: st.a, b: st.b }));
+  s.subscribe(() => seen.push({ a: s.a, b: s.b }));
   let countDuringBatch = 0;
   batch(s, () => {
-    s.setState({ a: 1 });
+    Object.assign(s, { a: 1 });
     countDuringBatch = seen.length;
     s.b = 2;
   });
@@ -216,7 +216,7 @@ test("CE-9", "Throwing initial subscribe() leaks currentSubscriber & busy (no tr
 test("CE-10", "subscribe(fn, { skipInitialCall: true }) never receives normal proxy set notifications (#84)", () => {
   const s = store({ a: 0 });
   const seen = [];
-  s.subscribe((st) => seen.push(st.a), { skipInitialCall: true });
+  s.subscribe(() => seen.push(s.a), { skipInitialCall: true });
   s.a = 1;
   s.a = 2;
   return {
@@ -247,9 +247,9 @@ test("CE-11", "Conditional dependency read in subscribe() is never tracked after
 test("CE-12", "setState after nested write skips whole-store subscriber due to stale __gen", () => {
   const s = store({ user: { name: "A" }, count: 0 });
   const seen = [];
-  s.subscribe((st) => seen.push({ name: st.user.name, count: st.count }));
+  s.subscribe(() => seen.push({ name: s.user.name, count: s.count }));
   s.user.name = "B";
-  s.setState({ count: 1 });
+  s.count = 1;
   return {
     reproduced: seen.length < 3 && seen[seen.length - 1].count === 0,
     detail: `seen=${JSON.stringify(seen)} (length ${seen.length}, expected 3 with count:1)`

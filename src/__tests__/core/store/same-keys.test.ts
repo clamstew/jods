@@ -4,6 +4,7 @@ import { batch } from "../../../batch";
 import { isComputed } from "../../../index";
 import { bare } from "../../../core/store/engine";
 import { readersOf } from "../../../test/engineTestUtils";
+import { assign } from "../../../core/store/engine";
 
 /** Every way to ask for the keys gives the same ones, and a computed key is one of them. */
 const check = (s: any) => {
@@ -46,7 +47,7 @@ describe("every way to ask for the keys of a store gives the same ones", () => {
     check(s);
     s.a = 3;
     s.later = computed(() => s.a + 1);
-    s.setState({ c: 1, d: computed(() => 1) });
+    assign(s, { c: 1, d: computed(() => 1) });
     check(s);
     expect(json(s)).toMatchObject({ a: 3, b: 1, c: 1, d: 1, double: 6, later: 4 });
   });

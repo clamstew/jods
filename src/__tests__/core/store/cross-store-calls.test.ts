@@ -4,6 +4,7 @@ import { batch } from "../../../batch";
 import { resetBatchState } from "../../../test/engineTestUtils";
 import { computed } from "../../../computed";
 import { history } from "../../../history";
+import { follow } from "../../helpers/follow";
 
 afterEach(resetBatchState);
 
@@ -75,7 +76,7 @@ describe("a (state) subscriber keeps being called for its own store", () => {
     const t: any = store({ x: 0 });
     t.total = computed(() => t.x * 2);
     const seen: any[] = [];
-    s.subscribe((st: any) => void seen.push([st.a, st.b, t.total]), quiet);
+    follow(s, (st: any) => void seen.push([st.a, st.b, t.total]), quiet);
     s.a = 1;
     s.b = 1;
     t.x = 1;
@@ -88,7 +89,7 @@ describe("a (state) subscriber keeps being called for its own store", () => {
     const t: any = store({ x: 0 });
     t.total = computed(() => t.x * 2);
     const seen: number[] = [];
-    s.subscribe((st: any) => {
+    follow(s, (st: any) => {
       seen.push(st.a);
       batch(t, () => (t.x = st.a));
     }, quiet);
@@ -127,11 +128,10 @@ it.each(["a computed", "its own computed key", "a plain key"])(
           ? s.x && t.a * 10
           : s.x && s.c;
     const calls: unknown[] = [];
-    s.subscribe((state: any, previous: any) =>
+    follow(s, (state: any, previous: any) =>
       calls.push([previous.x, state.x, read()])
     );
-    s.subscribe(
-      (state: any) => {
+    follow(s, (state: any) => {
         if (state.x === 1 && t.a === 0) t.a = 1;
       },
       { skipInitialCall: true }

@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { computed, json, store } from "../../../index";
 import { sync } from "../../../sync";
+import { follow } from "../../helpers/follow";
 
 const start = () => ({
   mine: store<any>({ a: 0, b: 0, deep: { n: 0 } }),
@@ -86,7 +87,7 @@ describe("a run that reads nothing", () => {
     const calls: string[] = [];
     let first = true;
     // In 4.7.1 only a change of `total` called it from the second run on
-    mine.subscribe((_state: unknown, _prev: unknown) => {
+    follow(mine, (_state: unknown, _prev: unknown) => {
       calls.push("state");
       if (first) total();
     });

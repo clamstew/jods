@@ -93,7 +93,7 @@ const changes = diff(oldState, newState);
 const myHistory = history(myStore);
 
 // 👂 Suscripción
-onUpdate(myStore, state => console.log("Store actualizado"));
+onUpdate(myStore, () => console.log("Store actualizado"));
 ```
 
 ## 🔄 Revisión y actualizaciones

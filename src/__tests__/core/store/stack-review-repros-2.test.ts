@@ -3,6 +3,8 @@ import { batch } from "../../../batch/index";
 import { store } from "../../../core/store";
 import { computed } from "../../../computed";
 import { json } from "../../../json";
+import { assign } from "../../../core/store/engine";
+import { follow } from "../../helpers/follow";
 
 /**
  * Second-wave review repros (Opus/Gemini/Grok on the perf stack tip).
@@ -42,7 +44,7 @@ describe("stack review repros (wave 2)", () => {
     expect(calls).toEqual([1, 1]);
   });
 
-  it("setState notifies once for one or many keys", () => {
+  it("assign notifies once for one or many keys", () => {
     const s = store({ a: 1, b: 1 });
     let c = 0;
     s.subscribe(() => {
@@ -51,7 +53,7 @@ describe("stack review repros (wave 2)", () => {
       c++;
     });
     c = 0;
-    s.setState({ a: 2, b: 2 });
+    assign(s, { a: 2, b: 2 });
     expect(c).toBe(1);
 
     const s2 = store({ a: 1, b: 1 });
@@ -61,7 +63,7 @@ describe("stack review repros (wave 2)", () => {
       c2++;
     });
     c2 = 0;
-    s2.setState({ a: 2 });
+    assign(s2, { a: 2 });
     expect(c2).toBe(1);
   });
 
@@ -92,7 +94,7 @@ describe("stack review repros (wave 2)", () => {
   it("write during batch flush notifies deps of the written key", () => {
     const s = store({ a: 1, b: 1 });
     let bn = 0;
-    s.subscribe((st) => {
+    follow(s, (st) => {
       void s.a;
       if (st.a === 2) s.b = 99;
     });
@@ -115,7 +117,7 @@ describe("stack review repros (wave 2)", () => {
       void s.a;
       if (s.a === 2) throw new Error("boom");
     });
-    s.subscribe((st) => {
+    follow(s, (st) => {
       globalSnap = { a: st.a, b: st.b };
     });
     expect(() => {
@@ -132,7 +134,7 @@ describe("stack review repros (wave 2)", () => {
       void s.a;
       if (s.a === 2) s.b = 99;
     });
-    s.subscribe((st) => {
+    follow(s, (st) => {
       log.push({ a: st.a, b: st.b });
     });
     s.a = 2;
@@ -147,9 +149,9 @@ describe("stack review repros (wave 2)", () => {
     expect(s.a.x).toBe(1);
   });
 
-  it("setState stores raw values, not proxies", () => {
+  it("assign stores raw values, not proxies", () => {
     const s = store({ a: { v: 1 }, b: { v: 2 } });
-    s.setState({ a: s.b });
+    assign(s, { a: s.b });
     const raw = s.getState().a as { v: number; __isProxy?: boolean };
     expect(raw.__isProxy).toBeUndefined();
     expect(raw.v).toBe(2);

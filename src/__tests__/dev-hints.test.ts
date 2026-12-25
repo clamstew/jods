@@ -106,9 +106,11 @@ describe("computed() and onUpdate()", () => {
     dev.onUpdate(s, () => {});
     dev.onUpdate({ plain: 1 } as any, () => {});
     expect(jodsHints()).toEqual([
-      expect.stringContaining("onUpdate(store, (state)"),
+      expect.stringContaining("onUpdate(store, ()"),
       expect.stringContaining("a part of a store"),
     ]);
+    expect(() => dev.onUpdate(s, ((state: any) => state.list) as any)).toThrow(TypeError);
+    expect(jodsHints().at(-1)).toContain("gets no arguments since 5.0");
   });
 });
 
@@ -164,7 +166,7 @@ describe("calls from other libraries", () => {
     });
     const total: any = dev.computed(() => s.list.filter((n: number) => n > 1));
     expect([s.view.rows.length, s.count(), dev.json(s).view.days, total().length]).toEqual([2, 2, 2, 1]);
-    dev.onUpdate(s, (state: any) => state.view.rows);
+    dev.onUpdate(s, () => void s.view.rows);
     const view: any = dev.computed(() => ({ rows: s.list }));
     for (const key of ["then", "toJSON", "nodeType", "$$typeof", "asymmetricMatch", "displayName", "__esModule"]) void view[key];
     await view;

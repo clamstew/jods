@@ -9,6 +9,7 @@ import {
 } from "../../batch";
 import { resetBatchState } from "../../test/engineTestUtils";
 import { stream } from "../../stream";
+import { follow } from "../helpers/follow";
 
 describe("jods/batch", () => {
   beforeEach(() => {
@@ -87,7 +88,7 @@ describe("jods/batch", () => {
     const a = store({ a: 0 });
     const b = store({ b: 0 });
     const seenB: number[] = [];
-    b.subscribe((state) => seenB.push(state.b));
+    follow(b, (state) => seenB.push(state.b));
     seenB.length = 0;
 
     batch(a, () => {

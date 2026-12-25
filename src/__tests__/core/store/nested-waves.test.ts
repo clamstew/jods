@@ -4,6 +4,8 @@ import { batch, beginBatch, commitBatch } from "../../../batch";
 import { resetBatchState } from "../../../test/engineTestUtils";
 import { history } from "../../../history";
 import { computed } from "../../../computed";
+import { assign, bare } from "../../../core/store/engine";
+import { follow } from "../../helpers/follow";
 
 afterEach(resetBatchState);
 
@@ -17,7 +19,7 @@ function told(first: "looker" | "writer", change: (s: any) => void) {
   const s: any = store<Bag>({ a: 0, b: 0 });
   const seen: any[] = [];
   const look = () =>
-    s.subscribe((st: any, pv: any) => void seen.push([{ ...st }, { ...pv }]), quiet);
+    follow(s, (st: any, pv: any) => void seen.push([{ ...st }, { ...pv }]), quiet);
   if (first === "looker") look();
   s.subscribe(() => {
     if (s.a === 1 && s.b === 0) s.b = 1;
@@ -29,7 +31,7 @@ function told(first: "looker" | "writer", change: (s: any) => void) {
 
 const changes: [string, (s: any) => void][] = [
   ["a plain write", (s) => (s.a = 1)],
-  ["setState()", (s) => s.setState({ a: 1 })],
+  ["assign()", (s) => assign(s, { a: 1 })],
   ["batch()", (s) => batch(s, () => (s.a = 1))],
 ];
 
@@ -56,8 +58,8 @@ it("undo is not reverted by a subscriber that writes", () => {
   const h = history(s);
   s.page = 2;
   const seen: string[] = [];
-  s.subscribe((state) => void seen.push(JSON.stringify(state)), quiet);
-  s.subscribe((state) => {
+  follow(s, (state) => void seen.push(JSON.stringify(state)), quiet);
+  follow(s, (state) => {
     if (state.page === 1 && !state.loading) s.loading = true;
   }, quiet);
   h.undo();
@@ -71,7 +73,7 @@ it("another store's subscriber that writes back builds on the new state", () => 
   const s: any = store({ a: 0, b: 0 });
   const other = store({ n: 0 });
   const states: any[] = [];
-  s.subscribe((st: any) => void states.push({ ...st }), quiet);
+  follow(s, (st: any) => void states.push({ ...st }), quiet);
   other.subscribe(() => {
     if (s.a === 1) s.b = 1;
   });
@@ -87,7 +89,7 @@ it("computed keys in `previous` keep their old values", () => {
     if (s.a === 5 && s.b === 0) s.b = 1;
   });
   const seen: any[] = [];
-  s.subscribe((st: any, pv: any) => void seen.push([st.twice, pv.twice, st.b, pv.b]), quiet);
+  follow(s, (st: any, pv: any) => void seen.push([st.twice, pv.twice, st.b, pv.b]), quiet);
   s.a = 5;
   expect(seen).toEqual([[10, 2, 1, 0]]);
 });
@@ -131,7 +133,7 @@ it.each([
 describe("a subscriber that writes a key it reads, so it runs again", () => {
   const change: Array<[string, (s: any) => void]> = [
     ["a write", (s) => (s.n = 1)],
-    ["setState()", (s) => s.setState({ n: 1 })],
+    ["assign()", (s) => assign(s, { n: 1 })],
     ["batch()", (s) => batch(s, () => (s.n = 1))],
   ];
 
@@ -142,13 +144,13 @@ describe("a subscriber that writes a key it reads, so it runs again", () => {
       if (s.n === 1 && b < 2) s.b = b + 1;
     });
     const seen: any[] = [];
-    s.subscribe((st: any, pv: any) => {
+    s.subscribe(() => {
       void s.n;
-      seen.push([{ ...pv }, { ...st }]);
+      seen.push({ ...bare(s) }); // looks without following
     });
     seen.length = 0;
     run(s);
-    expect(seen).toEqual([[{ n: 0, b: 0 }, { n: 1, b: 2 }]]);
+    expect(seen).toEqual([{ n: 1, b: 2 }]);
   });
 
   it.each(change)("%s: nobody is given an older state after a newer one", (_n, run) => {
@@ -158,9 +160,9 @@ describe("a subscriber that writes a key it reads, so it runs again", () => {
       if (s.n === 1 && b < 2) s.b = b + 1;
     });
     const seen: number[] = [];
-    s.subscribe((st: any) => {
-      void [s.b, s.n];
-      seen.push(st.b);
+    s.subscribe(() => {
+      void s.n;
+      seen.push(s.b);
     });
     s.subscribe(() => {
       if (s.b === 2 && s.m === 0) s.m = 1;
@@ -177,35 +179,17 @@ describe("a subscriber that writes a key it reads, so it runs again", () => {
       else if (b === 1 && s.m === 0) s.m = 1;
     });
     const seen: any[] = [];
-    s.subscribe((st: any, pv: any) => {
-      void [s.n, s.m];
-      seen.push([pv.n, st.n, pv.m, st.m]);
-    });
+    s.subscribe(() => void seen.push([s.n, s.m]));
     seen.length = 0;
     run(s);
-    expect(seen).toEqual([[0, 1, 0, 1]]);
+    expect(seen).toEqual([[1, 1]]);
   });
-});
-
-it("two writes in one run each get their own `previous`, also in a first run on a new store", () => {
-  const s: any = store<Bag>({ a: 0, b: 0 });
-  const seen: any[] = [];
-  s.subscribe((st: any, pv: any) => void seen.push([{ ...pv }, { ...st }]), quiet);
-  s.subscribe(() => {
-    s.a = 1;
-    s.b = 1;
-  });
-  expect(seen).toEqual([
-    [{ a: 0, b: 0 }, { a: 1, b: 0 }],
-    [{ a: 1, b: 0 }, { a: 1, b: 1 }],
-  ]);
 });
 
 it("a write that a sealed store refuses changes nothing", () => {
   const s: any = store<Bag>({ a: 1 });
   Object.seal(s);
   expect(() => (s.b = 2)).toThrow(TypeError);
-  expect(() => s.setState({ c: 1 })).toThrow(TypeError);
   expect(() => delete s.a).toThrow(TypeError);
   expect(s.getState()).toEqual({ a: 1 });
 });

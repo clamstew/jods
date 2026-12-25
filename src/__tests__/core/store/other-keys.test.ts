@@ -1,7 +1,8 @@
 // A write tells who read that key, and nobody who read only others of the same object.
 import { describe, expect, it } from "vitest";
-import { computed, onUpdate, store } from "../../../index";
+import { computed, store } from "../../../index";
 import { batch } from "../../../batch";
+import { follow } from "../../helpers/follow";
 
 describe("a write to a key that a subscriber did not read", () => {
   it("does not ask the computed values it read", () => {
@@ -86,7 +87,7 @@ describe("an object that is in a list and under another key too", () => {
 
   it("also next to subscribers of the whole store, before and after they stop", () => {
     const s = start(), seen: number[] = [], all: number[] = [];
-    const stop = onUpdate(s, (now: any) => void all.push(now.sel.v));
+    const stop = follow(s, (now: any) => void all.push(now.sel.v));
     s.sel.v = 2;
     s.subscribe(() => void seen.push(s.rows[0].o.v));
     s.sel.v = 3;
@@ -98,7 +99,7 @@ describe("an object that is in a list and under another key too", () => {
 
   it("one that took the whole store, and now reads only the list", () => {
     const s = start(), seen: unknown[] = [];
-    s.subscribe((now: any) => void seen.push(s.n ? s.rows[0].o.v : now.sel.v));
+    follow(s, (now: any) => void seen.push(s.n ? s.rows[0].o.v : now.sel.v));
     s.n = 1;
     s.sel.v = 2;
     s.sel.v = 3;
@@ -107,7 +108,7 @@ describe("an object that is in a list and under another key too", () => {
 
   it("one that writes there itself, in the run that read the list first", () => {
     const s = start(), seen: number[] = [];
-    s.subscribe((now: any) => {
+    follow(s, (now: any) => {
       if (!s.n) return void now.sel;
       seen.push(s.rows[0].o.v);
       if (s.sel.v < 3) s.sel.v = 3;

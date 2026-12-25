@@ -20,19 +20,19 @@ app.theme = "dark"; // seul le second s'exécute
 
 Les deux s'exécutent aussi une fois au début. C'est ainsi que jods apprend ce qu'ils lisent.
 
-## Lisez le store, pas l'argument {#read-the-store}
+## Ne lisez que ce qu'il vous faut {#read-the-store}
 
-Un callback peut recevoir en arguments le nouvel état et l'ancien. Ce sont de simples copies : jods ne peut pas voir ce que vous y lisez. **Un tel callback s'exécute après chaque changement :**
+Un callback ne reçoit pas d'arguments. Il lit dans le store, et jods voit ce qu'il lit. **Un callback qui lit tout s'exécute après chaque changement :**
 
 ```js
 // S'exécute après chaque changement du store
-onUpdate(app, state => console.log(state.count));
+onUpdate(app, () => console.log(json(app)));
 
 // S'exécute seulement quand count change
 onUpdate(app, () => console.log(app.count));
 ```
 
-Utilisez les arguments quand tous les changements vous intéressent, par exemple pour comparer l'ancien état et le nouveau avec `diff()`. Un callback qui ne lit rien dans le store s'exécute lui aussi après chaque changement.
+Utilisez `json(app)` quand tous les changements vous intéressent, par exemple pour comparer l'ancien état et le nouveau avec `diff()`. Un callback qui ne lit rien dans le store s'exécute lui aussi après chaque changement.
 
 ## Qui lit quoi
 

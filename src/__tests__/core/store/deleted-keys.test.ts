@@ -5,6 +5,7 @@ import { json } from "../../../json";
 import { batch } from "../../../batch/index";
 import { readersOf } from "../../../test/engineTestUtils";
 import { JodsElement, define } from "../../../element";
+import { assign } from "../../../core/store/engine";
 
 const tick = () => new Promise<void>((r) => setTimeout(r));
 let uid = 0;
@@ -209,7 +210,7 @@ describe("JodsElement auto-track after delete and re-add", () => {
 
 async function exerciseBoundReadd(
   kind: "assign" | "field" | "stores",
-  mode: "assign" | "batch" | "setState"
+  mode: "assign" | "batch" | "assign"
 ) {
   const s = store({ show: "on", temp: "a" as string | undefined });
   class El extends JodsElement {
@@ -235,12 +236,12 @@ async function exerciseBoundReadd(
   await tick();
   expect(el.textContent).toBe("on:undefined");
 
-  if (mode === "setState") s.setState({ temp: "b" });
+  if (mode === "assign") assign(s, { temp: "b" });
   else s.temp = "b";
   await tick();
   expect(el.textContent).toBe("on:b");
 
-  if (mode === "setState") s.setState({ temp: "c" });
+  if (mode === "assign") assign(s, { temp: "c" });
   else s.temp = "c";
   await tick();
   expect(el.textContent).toBe("on:c");
@@ -271,8 +272,8 @@ describe("JodsElement instance bindings after delete and re-add", () => {
     ["el.store = s", "assign"],
     ["store = s class field", "field"],
     ["stores = [s]", "stores"],
-  ] as const)("%s re-renders after delete and setState re-add", async (_label, kind) => {
-    await exerciseBoundReadd(kind, "setState");
+  ] as const)("%s re-renders after delete and assign re-add", async (_label, kind) => {
+    await exerciseBoundReadd(kind, "assign");
   });
 
   it("an element that left reads nothing any more, of a deleted key either", async () => {

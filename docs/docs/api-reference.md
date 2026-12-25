@@ -35,11 +35,10 @@ counter.note = "Keys can be added later";
 
 **Dates, maps, sets and class instances** can be in a store, but a change inside them does not update the page. Put in a new one: `s.tags = new Set([...s.tags, "red"])`. Lists and plain objects need no such step, and [survive saving](/state-persistence#what-is-saved) better.
 
-Three more methods are on the store:
+Two more methods are on the store:
 
 | Method | What it does |
 | --- | --- |
-| `setState(part)` | Writes several keys. Skips `computed()` keys. Returns `{ changedKeys, prevState, currentState }`, or `null` if nothing changed |
 | `subscribe(fn, { skipInitialCall? })` | The same as [`onUpdate`](#onupdate). With `skipInitialCall: true`, `fn` does not run at the start |
 | `getState()` | The state object itself, with `computed()` keys as functions. You mostly want [`json(store)`](#-jsonstore) |
 
@@ -69,23 +68,22 @@ Do not change what it returns, because later copies share parts of it. In `rende
 Runs `callback` now, and again after each change to something it read. Returns a function that stops it.
 
 ```js
-import { diff, onUpdate, store } from "jods";
+import { onUpdate, store } from "jods";
 
 const counter = store({ count: 0, theme: "light" });
 
 // Reads the store: runs when count changes
 const stop = onUpdate(counter, () => console.log(counter.count));
 
-// Reads only its arguments: runs after every change
-onUpdate(counter, (now, before) => console.log(diff(before, now)));
+// Reads nothing from the store: runs after every change
+onUpdate(counter, () => console.log("changed"));
 
 counter.count = 1;
 stop();
 ```
 
-- **The first run** gets the same state twice, so `diff()` is `undefined` there.
-- **Arguments are plain copies.** jods cannot see what you read in them. [More about this](/fine-grained-reactivity#read-the-store).
-- **`computed()` keys** in the arguments are worked out at the top level only. A callback hears about a computed value that uses another store only if it reads the value from the store.
+- **The callback gets no arguments.** Read from the store. If it reads nothing, it runs after every change.
+- **To see what changed,** keep the last `json()`, as in [this example](/examples#-basic-usage).
 - **An error in one callback** does not stop the others. It is thrown afterwards, at the line that made the change.
 
 ### 🧮 `computed(fn)`

@@ -35,11 +35,10 @@ counter.note = "Se pueden añadir claves después";
 
 **Las fechas, los `Map`, los `Set` y las instancias de clases** pueden estar en un store, pero un cambio dentro de ellos no actualiza la página. Pon uno nuevo: `s.tags = new Set([...s.tags, "red"])`. Las listas y los objetos normales no necesitan ese paso, y [se guardan mejor](/state-persistence#what-is-saved).
 
-El store tiene además tres métodos:
+El store tiene además dos métodos:
 
 | Método | Qué hace |
 | --- | --- |
-| `setState(part)` | Escribe varias claves. Se salta las claves `computed()`. Devuelve `{ changedKeys, prevState, currentState }`, o `null` si no cambió nada |
 | `subscribe(fn, { skipInitialCall? })` | Lo mismo que [`onUpdate`](#onupdate). Con `skipInitialCall: true`, `fn` no se ejecuta al principio |
 | `getState()` | El propio objeto de estado, con las claves `computed()` como funciones. Casi siempre te conviene [`json(store)`](#-jsonstore) |
 
@@ -69,23 +68,22 @@ No cambies lo que devuelve, porque las copias siguientes comparten partes con el
 Ejecuta `callback` ahora, y otra vez después de cada cambio en algo que leyó. Devuelve una función que lo detiene.
 
 ```js
-import { diff, onUpdate, store } from "jods";
+import { onUpdate, store } from "jods";
 
 const counter = store({ count: 0, theme: "light" });
 
 // Lee el store: se ejecuta cuando cambia count
 const stop = onUpdate(counter, () => console.log(counter.count));
 
-// Solo lee sus argumentos: se ejecuta después de cada cambio
-onUpdate(counter, (now, before) => console.log(diff(before, now)));
+// No lee nada del store: se ejecuta después de cada cambio
+onUpdate(counter, () => console.log("changed"));
 
 counter.count = 1;
 stop();
 ```
 
-- **La primera vez** recibe dos veces el mismo estado, así que ahí `diff()` es `undefined`.
-- **Los argumentos son copias normales.** jods no puede ver qué lees en ellas. [Más sobre esto](/fine-grained-reactivity#read-the-store).
-- **Las claves `computed()`** de los argumentos solo se calculan en el primer nivel. Un callback se entera de un valor calculado que usa otro store solo si lee ese valor del store.
+- **El callback no recibe argumentos.** Lee del store. Si no lee nada, se ejecuta después de cada cambio.
+- **Para ver qué ha cambiado,** guarda el último `json()`, como en [este ejemplo](/examples#-basic-usage).
 - **Un error en un callback** no detiene a los demás. Se lanza después, en la línea que hizo el cambio.
 
 ### 🧮 `computed(fn)`

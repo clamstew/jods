@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { batch, beginBatch, commitBatch } from "../../../batch/index";
 import { store } from "../../../core/store";
 import { computed } from "../../../computed";
+import { follow } from "../../helpers/follow";
 
 /**
  * Notification cases that must match main after subscribe re-tracking (#107).
@@ -119,7 +120,7 @@ describe("notification parity with main", () => {
     const b = store({ y: 0, z: 0 });
     const seen: Array<{ cur: { y: number; z: number }; prev: { y: number; z: number } }> =
       [];
-    b.subscribe((cur, prev) => {
+    follow(b, (cur, prev) => {
       seen.push({
         cur: { y: cur.y, z: cur.z },
         prev: { y: prev!.y, z: prev!.z },
@@ -139,7 +140,7 @@ describe("notification parity with main", () => {
     const b = store({ y: 0, z: 0 });
     const seen: Array<{ cur: Record<string, number>; prev: Record<string, number> }> =
       [];
-    b.subscribe((cur, prev) => {
+    follow(b, (cur, prev) => {
       seen.push({ cur: { ...cur }, prev: { ...prev } });
     });
     batch(a, () => {
@@ -154,7 +155,7 @@ describe("notification parity with main", () => {
     const s = store({ x: 0, y: 0 });
     const seen: Array<{ cur: { x: number; y: number }; prev: { x: number; y: number } }> =
       [];
-    s.subscribe((cur, prev) => {
+    follow(s, (cur, prev) => {
       seen.push({
         cur: { x: cur.x, y: cur.y },
         prev: { x: prev!.x, y: prev!.y },
@@ -176,7 +177,7 @@ describe("notification parity with main", () => {
       prev: { x: number; y: number; b: number };
     }> = [];
     let once = true;
-    s.subscribe((cur, prev) => {
+    follow(s, (cur, prev) => {
       seen.push({
         cur: { x: cur.x, y: cur.y, b: cur.b },
         prev: { x: prev!.x, y: prev!.y, b: prev!.b },
@@ -201,7 +202,7 @@ describe("notification parity with main", () => {
     const seen: Array<{ cur: Record<string, number>; prev: Record<string, number> }> =
       [];
     let once = true;
-    s.subscribe((cur, prev) => {
+    follow(s, (cur, prev) => {
       seen.push({ cur: { ...cur }, prev: { ...prev } });
       if (once && cur.x === 20) {
         once = false;
@@ -216,41 +217,13 @@ describe("notification parity with main", () => {
     expect(seen).toEqual([{ cur: { x: 20, y: 1 }, prev: { x: 20, y: 0 } }]);
   });
 
-  it("delivers nested write snapshots from a subscriber during batch flush", () => {
-    const s = store({ x: 0, y: 0, obj: { n: 0 } });
-    const seen: Array<{
-      cur: { x: number; n: number };
-      prev: { x: number; n: number };
-    }> = [];
-    let once = true;
-    s.subscribe((cur, prev) => {
-      seen.push({
-        cur: { x: cur.x, n: cur.obj.n },
-        prev: { x: prev!.x, n: prev!.obj.n },
-      });
-      if (once && cur.x === 20) {
-        once = false;
-        s.obj.n = 2;
-      }
-    });
-    seen.length = 0;
-    batch(s, () => {
-      s.x = 20;
-    });
-    expect(seen).toEqual([
-      { cur: { x: 20, n: 0 }, prev: { x: 0, n: 0 } },
-      { cur: { x: 20, n: 2 }, prev: { x: 20, n: 0 } }, // in 4.7 `prev` had the new value here
-    ]);
-    expect(s.obj.n).toBe(2);
-  });
-
   it("keeps later snapshots after a nested write following a batch-flush clamp", () => {
     const s = store({ x: 0, obj: { n: 0 } });
     const seen: Array<{
       cur: { x: number; obj: { n: number } };
       prev: { x: number; obj: { n: number } };
     }> = [];
-    s.subscribe((cur, prev) => {
+    follow(s, (cur, prev) => {
       seen.push({
         cur: { x: cur.x, obj: { n: cur.obj.n } },
         prev: { x: prev!.x, obj: { n: prev!.obj.n } },
@@ -271,7 +244,7 @@ describe("notification parity with main", () => {
     const s = store({ x: 0, y: 0 });
     const seen: Array<{ cur: { x: number; y: number }; prev: { x: number; y: number } }> =
       [];
-    s.subscribe((cur, prev) => {
+    follow(s, (cur, prev) => {
       seen.push({
         cur: { x: cur.x, y: cur.y },
         prev: { x: prev!.x, y: prev!.y },

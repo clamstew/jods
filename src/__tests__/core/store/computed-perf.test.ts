@@ -1,6 +1,8 @@
 import { describe, it, expect, vi } from "vitest";
 import { store } from "../../../core/store";
 import { computed } from "../../../computed";
+import { assign } from "../../../core/store/engine";
+import { follow } from "../../helpers/follow";
 
 /**
  * Regression coverage for #91 computed getTrap fast paths:
@@ -119,7 +121,7 @@ describe("computed read performance semantics (#91)", () => {
       }),
     });
     let snapKeys: string[] = [];
-    s.subscribe((st) => {
+    follow(s, (st) => {
       snapKeys = Object.keys(st as object);
     });
     s.count = 2;
@@ -136,7 +138,7 @@ describe("computed read performance semantics (#91)", () => {
     });
     let first: any;
     let second: any;
-    s.subscribe((st) => {
+    follow(s, (st) => {
       if (!first) {
         first = st;
         (st as any).count = 999;
@@ -150,14 +152,14 @@ describe("computed read performance semantics (#91)", () => {
     expect(second.count).toBe(3);
   });
 
-  it("setState-assigned computed is invoked during another computed recompute", () => {
+  it("assign-assigned computed is invoked during another computed recompute", () => {
     const s = store({
       a: 2,
       quad: computed(function (this: { dbl: number }) {
         return this.dbl * 2;
       }),
     });
-    s.setState({
+    assign(s, {
       dbl: computed(function (this: { a: number }) {
         return this.a * 2;
       }),
@@ -172,7 +174,7 @@ describe("computed read performance semantics (#91)", () => {
         return this.count * 2;
       }),
     });
-    s.subscribe((st) => {
+    follow(s, (st) => {
       if ((st as any).count === 2) {
         s.count = 5;
       }

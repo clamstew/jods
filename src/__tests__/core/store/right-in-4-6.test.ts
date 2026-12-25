@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { computed, diff, store } from "../../../index";
+import { computed, diff, json, onUpdate, store } from "../../../index";
 import { batch, beginBatch, commitBatch } from "../../../batch";
 import { JodsElement } from "../../../element";
 
@@ -174,24 +174,14 @@ describe("code that is right in 4.6: batch()", () => {
   });
 });
 
-describe("code that is right in 4.6: `previous`", () => {
-  it("has what others wrote since, also when this subscriber did not run", () => {
-    const s = store({ a: 0, b: 0 });
-    const seen: unknown[] = [];
-    s.subscribe((_now, before) => {
-      void s.a;
-      seen.push({ ...before });
-    });
-    s.b = 1;
-    s.a = 1;
-    expect(seen).toEqual([{ a: 0, b: 0 }, { a: 0, b: 1 }]);
-  });
-});
-
-it("code that is right in 4.6: diff(previous, state) shows a nested change in a batch", () => {
+it("what changed, also deep inside and in a batch: compare with the last json()", () => {
   const s = store({ a: 0, rows: [{ n: 1 }] });
-  let change: unknown;
-  s.subscribe((now, before) => (change = diff(before!, now)), { skipInitialCall: true });
+  let change: unknown, before = json(s);
+  onUpdate(s, () => {
+    const now = json(s);
+    change = diff(before, now);
+    before = now;
+  });
   batch(s, () => (s.rows[0].n = 2));
   expect(change).toEqual({ rows: { 0: { n: { __old: 1, __new: 2 } } } });
 });

@@ -3,6 +3,7 @@ import { computed, json, store } from "../../../index";
 import { batch, beginBatch, commitBatch } from "../../../batch";
 import { resetBatchState } from "../../../test/engineTestUtils";
 import { history } from "../../../history";
+import { assign } from "../../../core/store/engine";
 
 afterEach(resetBatchState);
 
@@ -157,7 +158,7 @@ describe("own subscriber that lists the store's keys", () => {
     s.v = 2;
     s.o.v = 2;
     expect(runs).toBe(1);
-    (s as any).setState({ v: 3, w: 1 });
+    assign((s as any), { v: 3, w: 1 });
     expect(runs).toBe(2);
     batch(s as any, () => {
       s.v = 4;
@@ -175,7 +176,7 @@ it("a subscriber that reads a key directly and through a computed runs once", ()
     (s: Bag) => (s.o.w = 1),
     (s: Bag) => delete s.o.v,
     (s: Bag) => s.l.push(1),
-    (s: Bag) => s.setState({ w: 1 }),
+    (s: Bag) => assign(s, { w: 1 }),
   ]) {
     const s = store({ v: 1, o: { v: 1 }, l: [] } as Bag) as Bag;
     const read = () => JSON.stringify([{ ...s }, { ...s.o }, s.l.length]);
@@ -201,7 +202,7 @@ describe("whole-store reads in a computed", () => {
         const check = attach(() => read(s));
         s.w = 1;
         expect(check()).toEqual([read(s), 1]);
-        (s as any).setState({ x: 1, y: 2 });
+        assign((s as any), { x: 1, y: 2 });
         expect(check()[0]).toEqual(read(s));
         delete s.w;
         expect(check()[0]).toEqual(read(s));
@@ -232,11 +233,11 @@ describe("missing keys", () => {
     expect(Object.keys(s)).toEqual(["v", "o", "later", "missing"]);
   });
 
-  it("setState reaches readers of a missing key", () => {
+  it("assign reaches readers of a missing key", () => {
     const s = make();
     const c = computed(() => s.missing);
     expect(c()).toBe(undefined);
-    (s as any).setState({ missing: 3 });
+    assign((s as any), { missing: 3 });
     expect(c()).toBe(3);
   });
 

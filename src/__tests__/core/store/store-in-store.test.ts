@@ -6,6 +6,7 @@ import { html } from "../../../html";
 import { persist } from "../../../persist";
 import { persist as persistLocal } from "../../../persist/local";
 import { readersOf } from "../../../test/engineTestUtils";
+import { assign } from "../../../core/store/engine";
 
 const tick = () => new Promise<void>((done) => setTimeout(done));
 const text = JSON.stringify;
@@ -158,7 +159,7 @@ describe("a store inside a store", () => {
     await see("none");
   });
 
-  it("a computed, a new key, a batch and setState() in the inner store", async () => {
+  it("a computed, a new key, a batch and assign() in the inner store", async () => {
     const box: any = store({ a: 1 });
     box.double = computed(() => box.a * 2);
     const s: any = store({ box });
@@ -170,7 +171,7 @@ describe("a store inside a store", () => {
       box.more = 1;
     });
     await see([10, 1]);
-    box.setState({ a: 6, more: 2 });
+    assign(box, { a: 6, more: 2 });
     await see([12, 2]);
   });
 

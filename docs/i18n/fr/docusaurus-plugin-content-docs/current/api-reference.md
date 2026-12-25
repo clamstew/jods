@@ -35,11 +35,10 @@ counter.note = "On peut ajouter des clés plus tard";
 
 **Les dates, les `Map`, les `Set` et les instances de classes** peuvent être dans un store, mais un changement à l'intérieur ne met pas la page à jour. Mettez-en un nouveau : `s.tags = new Set([...s.tags, "red"])`. Les listes et les objets simples n'ont pas besoin de cela, et [s'enregistrent mieux](/state-persistence#what-is-saved).
 
-Le store a aussi trois méthodes :
+Le store a aussi deux méthodes :
 
 | Méthode | Ce qu'elle fait |
 | --- | --- |
-| `setState(part)` | Écrit plusieurs clés. Ignore les clés `computed()`. Retourne `{ changedKeys, prevState, currentState }`, ou `null` si rien n'a changé |
 | `subscribe(fn, { skipInitialCall? })` | Comme [`onUpdate`](#onupdate). Avec `skipInitialCall: true`, `fn` ne s'exécute pas au début |
 | `getState()` | L'objet d'état lui-même, avec les clés `computed()` sous forme de fonctions. Le plus souvent, il vous faut [`json(store)`](#-jsonstore) |
 
@@ -69,23 +68,22 @@ Ne modifiez pas ce qu'il retourne, car les copies suivantes en partagent des par
 Exécute `callback` maintenant, puis après chaque changement de quelque chose qu'il a lu. Retourne une fonction qui l'arrête.
 
 ```js
-import { diff, onUpdate, store } from "jods";
+import { onUpdate, store } from "jods";
 
 const counter = store({ count: 0, theme: "light" });
 
 // Lit le store : s'exécute quand count change
 const stop = onUpdate(counter, () => console.log(counter.count));
 
-// Ne lit que ses arguments : s'exécute après chaque changement
-onUpdate(counter, (now, before) => console.log(diff(before, now)));
+// Ne lit rien dans le store : s'exécute après chaque changement
+onUpdate(counter, () => console.log("changed"));
 
 counter.count = 1;
 stop();
 ```
 
-- **La première fois,** il reçoit deux fois le même état : `diff()` y vaut donc `undefined`.
-- **Les arguments sont de simples copies.** jods ne peut pas voir ce que vous y lisez. [En savoir plus](/fine-grained-reactivity#read-the-store).
-- **Les clés `computed()`** des arguments ne sont calculées qu'au premier niveau. Un callback n'est prévenu d'une valeur calculée qui utilise un autre store que s'il lit cette valeur dans le store.
+- **Le callback ne reçoit pas d'arguments.** Lisez dans le store. S'il ne lit rien, il s'exécute après chaque changement.
+- **Pour voir ce qui a changé,** gardez le dernier `json()`, comme dans [cet exemple](/examples#-basic-usage).
 - **Une erreur dans un callback** n'arrête pas les autres. Elle est levée ensuite, à la ligne qui a fait le changement.
 
 ### 🧮 `computed(fn)`

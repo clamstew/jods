@@ -1,5 +1,5 @@
 /**
- * Regression tests for json() freshness inside setState() subscribers (#218).
+ * Regression tests for json() freshness inside assign() subscribers (#218).
  * STORE_GEN must bump before notify so cached snapshots are not reused.
  */
 
@@ -8,6 +8,7 @@ import { store, json, computed, onUpdate } from "../../../index";
 import { persist } from "../../../persist";
 import { history } from "../../../history";
 import { sync } from "../../../sync";
+import { assign } from "../../../core/store/engine";
 
 const waitForSave = () => new Promise((resolve) => setTimeout(resolve, 10));
 
@@ -41,8 +42,8 @@ function createTestSocket() {
   return socket;
 }
 
-describe("json() inside setState() subscribers (#218)", () => {
-  it("returns the post-setState snapshot from subscribe()", () => {
+describe("json() inside assign() subscribers (#218)", () => {
+  it("returns the post-assign snapshot from subscribe()", () => {
     const s = store({ count: 0, label: "a" });
     json(s);
 
@@ -54,12 +55,12 @@ describe("json() inside setState() subscribers (#218)", () => {
       { skipInitialCall: true }
     );
 
-    s.setState({ count: 1 });
+    assign(s, { count: 1 });
     expect(seen).toEqual({ count: 1, label: "a" });
     expect(json(s)).toEqual({ count: 1, label: "a" });
   });
 
-  it("returns the post-setState snapshot from onUpdate()", () => {
+  it("returns the post-assign snapshot from onUpdate()", () => {
     const s = store({ count: 0 });
     json(s);
 
@@ -68,11 +69,11 @@ describe("json() inside setState() subscribers (#218)", () => {
       seen = json(s);
     });
 
-    s.setState({ count: 1 });
+    assign(s, { count: 1 });
     expect(seen).toEqual({ count: 1 });
   });
 
-  it("sees nested object replacements from setState()", () => {
+  it("sees nested object replacements from assign()", () => {
     const s = store({ user: { name: "Ada", role: "dev" }, keep: { n: 1 } });
     json(s);
 
@@ -84,14 +85,14 @@ describe("json() inside setState() subscribers (#218)", () => {
       { skipInitialCall: true }
     );
 
-    s.setState({ user: { name: "Bea", role: "dev" } });
+    assign(s, { user: { name: "Bea", role: "dev" } });
     expect(seen).toEqual({
       user: { name: "Bea", role: "dev" },
       keep: { n: 1 },
     });
   });
 
-  it("sees array replacements from setState()", () => {
+  it("sees array replacements from assign()", () => {
     const s = store({ items: [1, 2], extra: { ok: true } });
     json(s);
 
@@ -100,11 +101,11 @@ describe("json() inside setState() subscribers (#218)", () => {
       seen = json(s);
     });
 
-    s.setState({ items: [1, 2, 3] });
+    assign(s, { items: [1, 2, 3] });
     expect(seen).toEqual({ items: [1, 2, 3], extra: { ok: true } });
   });
 
-  it("sees nested in-place object and array mutations after setState()", () => {
+  it("sees nested in-place object and array mutations after assign()", () => {
     const s = store({
       user: { name: "Ada" },
       items: [1, 2] as number[],
@@ -119,7 +120,7 @@ describe("json() inside setState() subscribers (#218)", () => {
       { skipInitialCall: true }
     );
 
-    s.setState({ user: { name: "Bea" }, items: [1, 2] });
+    assign(s, { user: { name: "Bea" }, items: [1, 2] });
     s.user.name = "Cy";
     s.items.push(3);
 
@@ -143,13 +144,13 @@ describe("json() inside setState() subscribers (#218)", () => {
         if (!reentered && s.count === 1) {
           reentered = true;
           s.nested.n = 7;
-          s.setState({ count: 2 });
+          assign(s, { count: 2 });
         }
       },
       { skipInitialCall: true }
     );
 
-    s.setState({ count: 1 });
+    assign(s, { count: 1 });
 
     expect(seen[0]).toEqual({ count: 1, nested: { n: 0 } });
     expect(seen.some((snap) => snap.count === 2 && snap.nested.n === 7)).toBe(
@@ -158,7 +159,7 @@ describe("json() inside setState() subscribers (#218)", () => {
     expect(json(s)).toEqual({ count: 2, nested: { n: 7 } });
   });
 
-  it("does not notify or rebuild json() for an unchanged setState()", () => {
+  it("does not notify or rebuild json() for an unchanged assign()", () => {
     const s = store({ count: 0, nested: { n: 1 } });
     const primed = json(s);
 
@@ -171,13 +172,13 @@ describe("json() inside setState() subscribers (#218)", () => {
       { skipInitialCall: true }
     );
 
-    s.setState({ count: 0 });
+    assign(s, { count: 0 });
     expect(calls).toBe(0);
     expect(json(s)).toBe(primed);
     expect(json(s)).toEqual({ count: 0, nested: { n: 1 } });
   });
 
-  it("keeps computed() values fresh in json() during setState()", () => {
+  it("keeps computed() values fresh in json() during assign()", () => {
     const s = store({ price: 10, qty: 2, total: 0 as any });
     s.total = computed(() => s.price * s.qty);
     json(s);
@@ -187,20 +188,20 @@ describe("json() inside setState() subscribers (#218)", () => {
       seen = json(s);
     });
 
-    s.setState({ qty: 3 });
+    assign(s, { qty: 3 });
     expect(seen).toEqual({ price: 10, qty: 3, total: 30 });
     expect(s.total).toBe(30);
   });
 });
 
-describe("persist and sync json() freshness after setState() (#218)", () => {
-  it("saves fresh persist state after store.setState()", async () => {
+describe("persist and sync json() freshness after assign() (#218)", () => {
+  it("saves fresh persist state after assign()", async () => {
     const storage = createMockStorage();
     const s = store({ count: 0, user: { name: "Ada" } });
     persist(storage, s, { key: "setstate-persist", debounceMs: 0 });
     json(s);
 
-    s.setState({ count: 1, user: { name: "Bea" } });
+    assign(s, { count: 1, user: { name: "Bea" } });
     await waitForSave();
 
     expect(JSON.parse(storage.data["setstate-persist"])).toEqual({
@@ -221,8 +222,8 @@ describe("persist and sync json() freshness after setState() (#218)", () => {
     persist(storage, s, { key: "history-persist", debounceMs: 0 });
     const h = history(s);
 
-    s.setState({ count: 1, nested: { n: 2 }, items: [1, 2] });
-    s.setState({ count: 2, nested: { n: 3 }, items: [1, 2, 3] });
+    assign(s, { count: 1, nested: { n: 2 }, items: [1, 2] });
+    assign(s, { count: 2, nested: { n: 3 }, items: [1, 2, 3] });
     await waitForSave();
     expect(JSON.parse(storage.data["history-persist"]).count).toBe(2);
 
@@ -252,13 +253,13 @@ describe("persist and sync json() freshness after setState() (#218)", () => {
     h.destroy();
   });
 
-  it("sends a fresh sync diff with throttle: 0 during setState()", () => {
+  it("sends a fresh sync diff with throttle: 0 during assign()", () => {
     const s = store({ count: 0, items: [1] as number[] });
     const socket = createTestSocket();
     json(s);
     const stop = sync(socket as any, s, { throttle: 0 });
 
-    s.setState({ count: 4, items: [1, 9] });
+    assign(s, { count: 4, items: [1, 9] });
 
     expect(socket.send).toHaveBeenCalled();
     const sent = JSON.parse(socket.send.mock.calls[0][0]);

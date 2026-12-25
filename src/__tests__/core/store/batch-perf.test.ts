@@ -70,8 +70,8 @@ describe("batch performance semantics (#90)", () => {
 
   it("notifies once for nested-only writes in a batch (#72)", () => {
     const s = store({ user: { profile: { age: 1 } } });
-    const sub = vi.fn((state: any) => {
-      void state.user.profile.age;
+    const sub = vi.fn(() => {
+      void s.user.profile.age;
     });
     s.subscribe(sub);
     sub.mockClear();

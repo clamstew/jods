@@ -1,5 +1,5 @@
-/** Gets the state after and before the change. */
-export type Subscriber<T = any> = (state: T, prevState?: T) => void;
+/** Reads what it needs from the store. It gets no arguments. */
+export type Subscriber = () => void;
 
 /** Stops a subscriber. */
 export type Unsubscribe = () => void;

@@ -121,9 +121,11 @@ export const computed = ((fn: any) => {
 export const onUpdate = ((target: any, callback: any) => {
   untracked(() => {
     if (typeof target === "function" && typeof callback !== "function" && !target.subscribe)
-      hint("onUpdate() takes the store first: onUpdate(store, (state) => ...).");
+      hint("onUpdate() takes the store first: onUpdate(store, () => ...).");
     else if (bare(target) !== target && !target.subscribe) // part of a store
       hint("onUpdate() got a part of a store, so it runs once and never again. Pass the store itself: onUpdate(store, ...).");
+    if (typeof callback === "function" && callback.length)
+      hint("The function of onUpdate() gets no arguments since 5.0. Read from the store itself: onUpdate(counter, () => console.log(counter.count)).");
   });
   return onUpdate0(target, callback);
 }) as typeof onUpdate0;

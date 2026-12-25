@@ -262,7 +262,7 @@ await test("HIST-10", "[Fixed in PR #198 / jods@3.1.0] Nested writes, nested del
   {
     const s = store({ o: { x: 0 } });
     const h = history(s);
-    s.setState({ o: { x: 5 } });
+    s.o = { x: 5 };
     await sleep(20);
     s.o.x = 6;
     await sleep(20);

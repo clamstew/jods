@@ -20,8 +20,8 @@ const counterHistory = history(counter, {
 console.log("Initial state:", json(counter));
 
 // Track changes to the counter
-onUpdate(counter, (state) => {
-  console.log("Counter updated:", json(state));
+onUpdate(counter, () => {
+  console.log("Counter updated:", json(counter));
 });
 
 // Make some changes to the counter

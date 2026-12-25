@@ -6,6 +6,14 @@ import { JODS_INDEX_URL, JODS_HISTORY_URL, JODS_BATCH_URL, TLA_DIR, resolveTla2t
 const { store, computed } = await import(JODS_INDEX_URL());
 const { history } = await import(JODS_HISTORY_URL());
 const { batch, beginBatch, commitBatch } = await import(JODS_BATCH_URL());
+/** Several keys in one step. */
+const assign = (s, part) => batch(s, () => Object.assign(s, part));
+/** The state of now. The subscriber that asks does not follow it: the inner one does, and stops. */
+const look = (s) => {
+  let state;
+  s.subscribe(() => { state = { ...s }; })();
+  return state;
+};
 
 const JAR = resolveTla2toolsJar();
 const JAVA = resolveJava();
@@ -145,12 +153,13 @@ function runStoreScenario(name, ops) {
       const id = op.sub;
       let isInit = true;
       subMode[id] = op.mode;
-      const unsub = s.subscribe((st) => {
+      const unsub = s.subscribe(() => {
         if (op.mode === "key_a") void s.a;
         else if (op.mode === "cond") {
           const av = s.a;
           if (av === 1) void s.b;
         }
+        const st = look(s);
         lastSeen[id] = { a: "a" in st ? st.a : -1, b: "b" in st ? st.b : -1 };
         if (!isInit) waveNotified.add(id);
       }, op.skipInitial ? { skipInitialCall: true } : undefined);
@@ -165,7 +174,7 @@ function runStoreScenario(name, ops) {
     } else if (op.type === "set") {
       s[op.key] = op.val;
     } else if (op.type === "setState") {
-      s.setState({ [op.key]: op.val });
+      assign(s, { [op.key]: op.val });
     } else if (op.type === "delete") {
       delete s[op.key];
     } else if (op.type === "beginBatch") {
@@ -219,8 +228,8 @@ function runComputedScenario(name, ops) {
 function runMultiStoreScenario(name, ops) {
   const stores = { A: store({ v: 0 }), B: store({ v: 0 }) };
   const lastSeen = { A: 0, B: 0 };
-  stores.A.subscribe((st) => { lastSeen.A = st.v; });
-  stores.B.subscribe((st) => { lastSeen.B = st.v; });
+  stores.A.subscribe(() => { lastSeen.A = stores.A.v; });
+  stores.B.subscribe(() => { lastSeen.B = stores.B.v; });
   const stack = [];
 
   const snap = () => ({
