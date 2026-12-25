@@ -383,4 +383,140 @@ export const broken = {
       fails: ["also past midnight"],
     },
   ],
+  "react/expenses": [
+    {
+      name: "messages are there from the start",
+      edits: [["main.tsx", "(left.has(key) && wrong[key])", "wrong[key]"]],
+      fails: ["not before"],
+    },
+    {
+      name: "a reason is sent that is not asked for any more",
+      edits: [["main.tsx", "...(needsReason ? { reason", "...(reason ? { reason"]],
+      fails: ["sends nothing that is not on the page any more"],
+    },
+    {
+      name: "what the server says stays after a change",
+      edits: [["main.tsx", "      setRefused(({ [key]: _, ...others }) => others);\n", ""]],
+      fails: ["shows what the server says at each field"],
+    },
+  ],
+  "jods/expenses": [
+    {
+      name: "the focus goes to the last field that is wrong",
+      edits: [["claim.ts", "return wrong[0]", "return wrong.at(-1)"]],
+      fails: ["goes to the first field"],
+    },
+    {
+      name: "only the first text of the server is shown",
+      edits: [["claim.ts", "`${field} ${ids[expense]}`] = text;", "`${field} ${ids[expense]}`] = text;\n      break;"]],
+      fails: ["shows what the server says at each field"],
+    },
+    {
+      name: "the button works while the claim is being sent",
+      edits: [["main.ts", "<button ?disabled=${page.sending}>", "<button>"]],
+      fails: ["sends the claim only once"],
+    },
+  ],
+  "lit-html/pocket": [
+    {
+      name: "what was taken over is saved only after the first change",
+      edits: [["main.ts", "save(); // The ids of the children must stay the same from now on.\n", ""]],
+      fails: ["also if nothing was changed"],
+    },
+    {
+      name: "a form keeps what was typed at another address",
+      edits: [["main.ts", "  render(nothing, app); // so that a form never keeps what was typed for another one\n", ""]],
+      fails: ["an address leads from one child to another"],
+    },
+    {
+      name: "the form stays in the history",
+      edits: [["main.ts", "location.replace(`#/child/${child.id}`)", "(location.hash = `#/child/${child.id}`)"]],
+      fails: ["Back does not lead to a form that is done"],
+    },
+  ],
+  "jods/pocket": [
+    {
+      name: "the oldest entry of the old page comes first",
+      edits: [["family.ts", "\n        .reverse()", ""]],
+      fails: ["takes over what the old page has saved"],
+    },
+    {
+      name: "the new page saves where the old one does",
+      edits: [["family.ts", '"pocket-money-by-id"', '"pocket-money"']],
+      fails: ["leaves what the old page has saved as it is"],
+    },
+    {
+      name: "one form for all addresses",
+      edits: [["main.ts", "<entry-form key=${path}", "<entry-form"]],
+      fails: ["an address leads from one child to another"],
+    },
+  ],
+  "react/prices": [
+    {
+      name: "the percent are only for the parts on the screen",
+      edits: [["main.tsx", "for (const part of found) withPrice", "for (const part of visible) withPrice"]],
+      fails: ["changes and resets all 4800 prices"],
+    },
+    {
+      name: "the percent start from the old price",
+      edits: [["main.tsx", "(prices.get(part.id) ?? part.price) * factor", "part.price * factor"]],
+      fails: ["starts from the price of now"],
+    },
+    {
+      name: "the list stays where it is after another search",
+      edits: [["main.tsx", "    box.current!.scrollTop = 0;\n    setTop(0);\n", ""]],
+      fails: ["starts at the top again"],
+    },
+  ],
+  "jods/prices": [
+    {
+      name: "big letters find nothing",
+      edits: [["main.ts", "filter.search.toLowerCase()", "filter.search"]],
+      fails: ["finds parts with all words"],
+    },
+    {
+      name: "a price counts while it is typed",
+      edits: [["main.ts", "@input=${(event: Event) => (this.state.draft = value(event))}", "@input=${(event: Event) => (row.price = Math.round(Number(value(event)) * 100))}"]],
+      fails: ["not while typing"],
+    },
+    {
+      name: '"Reset all" is only for the parts that are found',
+      edits: [["main.ts", "for (const row of shop.rows) row.price", "for (const row of found()) row.price"]],
+      fails: ["also resets what is not found now"],
+    },
+  ],
+  "react/sketch": [
+    {
+      name: "drawing ends at the edge of the paper",
+      edits: [["main.tsx", "    event.currentTarget.setPointerCapture(event.pointerId);\n", ""]],
+      fails: ["releasing the button outside"],
+    },
+    {
+      name: "what was undone can come back after something new",
+      edits: [["main.tsx", "now: action.shapes, future: [] }", "now: action.shapes, future }"]],
+      fails: ["something new ends what could be redone"],
+    },
+    {
+      name: "the place is wrong when the page is scrolled",
+      edits: [["main.tsx", "event.clientY - box.y", "event.pageY - box.y"]],
+      fails: ["when the page is scrolled"],
+    },
+  ],
+  "jods/sketch": [
+    {
+      name: "a line goes through all places of the mouse",
+      edits: [["main.ts", '    if (tool !== "Pen") points.length = 1;\n', ""]],
+      fails: ["a line is straight"],
+    },
+    {
+      name: "a width is for everything on the paper",
+      edits: [["main.ts", "context.lineWidth = width;", "context.lineWidth = widths[choice.width];"]],
+      fails: ["a width is for what is drawn next"],
+    },
+    {
+      name: "Escape keeps what is being drawn",
+      edits: [["main.ts", "this.finish(false)", "this.finish(true)"]],
+      fails: ["Escape gives up"],
+    },
+  ],
 };

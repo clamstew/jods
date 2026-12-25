@@ -1,0 +1,85 @@
+{
+  "round": "Round 2 of #486: jods 4.8.0 from npm against everything new together",
+  "what": "THE NEW VERSION",
+  "written": "2026-12-25, before the first run",
+  "versions": [
+    "jods-before",
+    "jods-after"
+  ],
+  "jods": "4.8.0",
+  "tasks": [
+    "expenses",
+    "pocket",
+    "prices",
+    "sketch"
+  ],
+  "tasksNote": "The four names in alphabetical order. The order below has only their numbers",
+  "tasksCommit": "c2257fdacf50bf29d81c23bbcb66d751017acae6",
+  "weakPoints": [
+    "pocket slightly favours the new page, says the fairness review. So the saving is shown for each task, and for the others without it",
+    "How hard the tasks are is a guess"
+  ],
+  "tooEasyOrTooHard": "Too easy: every builder of both versions passes all tests. Too hard: fewer than half of the tests pass on average, or more than a quarter of the builders do not finish. Such a task is named in the result and stays in all numbers. No task is changed, left out or replaced after the first run",
+  "packed": {
+    "commit": "949308b8ff1e4d056d876915d8c82c5a67b15ddc",
+    "sha256": "8b0c4c41bb930442ec2e95e377830c6726c6bed7012477521786d7e6ebb05c08",
+    "branch": "claude/round-2-package, only for this test. Keep it until the round is over",
+    "note": "pnpm install, pnpm build and pnpm pack at this commit. The same file came out twice, in two folders",
+    "changed": "On 2026-12-25, before the first run. The first package had #520 at 93b6d29b8. Its review then found two mistakes: types of an exported mixin with declaration: true, and computed(5).rows threw in development",
+    "has": [
+      "4.9.0 (d84e7574d): one type file for each entry (#504), two tabs that change one list (#501), onError in session and indexeddb (#514), a hint for shared keys (#510)",
+      "one page for agents, USAGE.md (claude/guide-2, 81e3bb81f)",
+      "errors that are easier to read (#520 as approved and merged, 58da29781). Production JavaScript is the same, in development there is one more hint"
+    ],
+    "hasNot": [
+      "an element that reads another store as a whole follows it (#505)",
+      "all else that came to main after d84e7574d"
+    ]
+  },
+  "runs": 20,
+  "runsNote": "Doubled from 10 on 2026-12-25, before the first run, because 10 leave the answer open too often in a simulation. The first 10 lines of the order and all lines for the result are as before",
+  "hintRuns": 2,
+  "lines": {
+    "first": "The first line that is true counts. Ranges are 90% ranges, from drawing the runs of each task and version again 5,000 times",
+    "helps": "At least 10% fewer tokens by the mean, with the range above 0, at least 5% fewer by the median, and tests at most 1 point lower. Or tests at least 3 points higher, with the range above 0, and at most 10% more tokens",
+    "doesNotHelp": "The whole range of the saving (mean) is below 10%, and tests are less than 3 points higher. Or the whole range of the tests is below 0",
+    "otherwise": "Not shown",
+    "meanAndMedian": "Of the runs of each task and version, then averaged over the tasks for each version, then compared. Both are printed, each with its range",
+    "hint": "The larger model gets no verdict. It is optional, and the round is complete without it"
+  },
+  "medianAtLeast": 0.05,
+  "pairsAtLeast": 10,
+  "effort": "medium",
+  "atATime": 3,
+  "minutes": 40,
+  "scoreBelowLoad": 2,
+  "noRestarts": "Every builder counts as it is. Only a single run may be done again, and only when the machine or the network failed",
+  "stop": "Only for a technical reason, never because of a look at the results. Then the complete pairs count: before and after of the same task in the same line of the order. With fewer than 10 pairs of a task there is no verdict. We say how many pairs there are, and why it was stopped",
+  "order": "random, each line has every version and task once. main: seed 2486, hint: seed 24862",
+  "main": [
+    "before-4 after-3 after-2 before-2 after-1 before-1 after-4 before-3",
+    "after-4 before-2 after-2 before-3 after-3 after-1 before-1 before-4",
+    "before-3 after-2 before-4 after-4 before-1 after-1 before-2 after-3",
+    "after-2 before-3 before-2 after-1 after-4 after-3 before-4 before-1",
+    "before-3 before-2 before-4 after-4 after-3 before-1 after-1 after-2",
+    "after-4 before-3 before-4 before-1 after-3 after-2 before-2 after-1",
+    "after-2 after-3 before-3 before-1 before-2 before-4 after-1 after-4",
+    "before-3 before-1 after-1 after-2 before-2 after-4 after-3 before-4",
+    "after-3 after-4 before-4 after-2 before-1 before-2 before-3 after-1",
+    "after-4 before-4 after-2 before-3 before-1 after-3 after-1 before-2",
+    "before-1 after-1 before-4 before-2 before-3 after-4 after-2 after-3",
+    "after-3 before-2 after-2 before-1 before-4 after-1 after-4 before-3",
+    "after-3 after-1 after-2 after-4 before-4 before-3 before-2 before-1",
+    "before-4 after-4 after-2 before-2 after-3 before-3 after-1 before-1",
+    "after-3 after-2 after-4 before-1 before-4 before-2 before-3 after-1",
+    "before-3 after-2 after-4 before-1 after-1 before-4 before-2 after-3",
+    "after-2 before-3 before-4 after-4 before-2 after-1 after-3 before-1",
+    "before-3 after-1 before-2 after-2 before-4 after-3 before-1 after-4",
+    "after-4 before-2 after-1 before-3 before-1 after-3 before-4 after-2",
+    "before-1 before-2 after-4 before-4 after-1 before-3 after-3 after-2"
+  ],
+  "hint": [
+    "after-3 before-3 after-4 before-4 before-1 before-2 after-2 after-1",
+    "before-1 after-3 before-4 before-3 after-2 after-1 after-4 before-2"
+  ]
+}
