@@ -127,7 +127,7 @@ import { store } from "jods";
 import { history } from "jods/history";
 
 const note = store({ text: "" });
-const noteHistory = history(note, { throttleMs: 300 });
+const noteHistory = history(note);
 
 note.text = "Acorns";
 noteHistory.undo(); // ""
@@ -137,7 +137,7 @@ noteHistory.redo(); // "Acorns"
 | Option | What it does |
 | --- | --- |
 | `maxEntries` | How many states to keep, with the current one. 50 by default, so 49 steps back |
-| `throttleMs` | One step for all changes within this time, counted from the first one. Without it, each write is a step, and from 4.7 on [typed text](./time-travel-debugging#steps) is one step |
+| `throttleMs` | One step for all changes within this time, counted from the first one. Without it, each write is a step, and [typed text](./time-travel-debugging#steps) is one step |
 | `active` | `false` records nothing |
 | `debug` | Writes more to the console |
 
@@ -410,7 +410,7 @@ From 4.6 on, `jods`, `jods/element` and `jods/persist/local` tell you in the con
 | `define("my-app", () => ...)` | A class: `class MyApp extends JodsElement` |
 | `${total}` in a template, which shows the function's code | `${total()}` |
 | A button in a form without `@submit` that loaded the page again | `type="button"`, or `@submit` |
-| `json()` with an old value, because one object is under two keys (from 4.6.1 on) | Keep its id: `list.selectedId = row.id` |
+| `json()` with an old value, because one object is under two keys (from 4.7 on) | Keep its id: `list.selectedId = row.id` |
 
 Published builds have none of this. Vite (`vite dev`) and webpack (`mode: "development"`) load the hints by themselves. In Node, run `node -C development app.js`. Without a bundler, import `dist/index.dev.js` and `dist/element.dev.js`.
 

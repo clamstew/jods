@@ -479,7 +479,7 @@ export const chatHistory = history(chat, { throttleMs: 300 });
 // chatHistory.redo();
 ```
 
-`throttleMs: 300` transforme une frappe rapide en quelques étapes, au lieu d'une par touche. `status` n'est pas dans cet historique : revenir en arrière ne fait donc jamais réapparaître « Thinking... ». Plus de détails dans [Débogage time-travel](../time-travel-debugging).
+La réponse arrive par morceaux. `throttleMs: 300` les transforme en quelques étapes, au lieu d'une par morceau. `status` n'est pas dans cet historique : revenir en arrière ne fait donc jamais réapparaître « Thinking... ». Plus de détails dans [Débogage time-travel](../time-travel-debugging).
 
 ## 🔌 Serveur MCP local (`jods-mcp`) {#jods-mcp}
 

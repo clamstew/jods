@@ -214,6 +214,8 @@ TodoList.define("todo-list");
 
 The page does not reload: `@submit` on a form without `action` or `method` calls `preventDefault()` for you. A button that should not send the form needs `type="button"`.
 
+**A component is also an HTML element,** and each element already has methods such as `remove()`, `append()` and `closest()`. So call yours `removeItem()`, not `remove()`.
+
 ### Fields you read only on submit {#form-fields}
 
 `.value=` sets the field at every render. If the store does not follow with `@input` or `@change`, the next render puts the old value back, and a `<select>` jumps to its old choice.
@@ -372,9 +374,9 @@ Start with `jods/html`. The others are for when size matters more.
 
 | Choice | Total size (gzip), with your store | Use when |
 | --- | ---: | --- |
-| `jods/html` | **9.14 kB** | You want normal HTML. The best choice for most apps. |
-| `jods/h` | **6.48 kB** | You want the smallest bundle. You write `h("b", null, text)`. It makes new elements on each render, so keep inputs, buttons and links in `build()`, or they lose focus. |
-| `jods/element` | **6.23 kB** | You change the page yourself. |
+| `jods/html` | **9.16 kB** | You want normal HTML. The best choice for most apps. |
+| `jods/h` | **6.50 kB** | You want the smallest bundle. You write `h("b", null, text)`. It makes new elements on each render, so keep inputs, buttons and links in `build()`, or they lose focus. |
+| `jods/element` | **6.26 kB** | You change the page yourself. |
 | `jods/list` | **+393 B** | Extra. Keyed rows for `jods/h`, or for lists you build yourself. |
 
 **Why do some components have `build()`?** `jods/html` updates the elements in place, so `render()` is all you need. With the other two, you keep the elements yourself: `build(root)` runs once and makes them, and `render()` runs on every change and updates them.
