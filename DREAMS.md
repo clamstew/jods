@@ -217,6 +217,10 @@ React Context and Lit `@lit/context` must own a full pub/sub stack (`ContextProv
 4. **`stopPropagation` vs `stopImmediatePropagation`?** Prototype used the shorter name; W3C CG (2025-05) prefers immediate — same-host duplicate providers can both fire today.
 5. **Upgrade / connect order:** `provide` in `onconnect` is safe when the host is inserted with children already attached (parent-first); providing only in `build()` or after a microtask can miss the first child paint. No Lit-style `ContextRoot` upgrade queue (kept out for size).
 
+#### Decision (2026-12-26)
+
+Clay approved Shape B: ship `ancestor` built into `jods/element`. Shape A (`provide` / `consume`) stays a separate optional `jods/context` draft PR. For Shape A, keep the `stopImmediatePropagation` trade-off documented (W3C CG prefers immediate; the prototype used `stopPropagation`). Size-golf for the `ancestor` PR is capped at 3 attempts; do not raise `.size-limit.json`. Implementation PR: #586 (draft while `jods/element` `import *` is 3,112 B, 12 B over the 3.10 kB target).
+
 #### Other WC candidates evaluated today (kept out of core)
 
 - **Form-Associated Custom Elements / `this.internals`:** still a ~10-line recipe in `web-components-reference.md` under the 95% rule — not the common case for `jods/element`.
