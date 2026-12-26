@@ -543,7 +543,16 @@ describe("jods/persist/local in two tabs", () => {
     it("a reader that stopped, or an element that left, before its turn does not run", () => {
       const b = open();
       const other = store({ n: 0 });
-      let runs = 0;
+      let runs = 0, ready = false;
+      // It reads the same and came first. One that reads nothing runs after all who read a key.
+      stops.push(
+        b.subscribe(() => {
+          void b.items.length;
+          if (!ready) return;
+          stop();
+          el.remove();
+        })
+      );
       const stop = other.subscribe(() => {
         runs++;
         void b.items.length;
@@ -558,15 +567,7 @@ describe("jods/persist/local in two tabs", () => {
       TabsReader.define("tabs-reader");
       const el = document.body.appendChild(document.createElement("tabs-reader"));
       runs = renders = 0;
-      stops.push(
-        b.subscribe(
-          () => {
-            stop();
-            el.remove();
-          },
-          { skipInitialCall: true }
-        )
-      );
+      ready = true;
       take({ items: items(3, 4) });
       wait();
       expect([runs, renders]).toEqual([0, 0]);
