@@ -412,14 +412,17 @@ function commitChild(part: PartInst, value: unknown): void {
   const prev = part.s;
   if (typeof value != "object" && (prev[0] as any)?.k == 0 && prev.length < 2) {
     const n = (prev[0] as any).n as Text;
-    if (isSkip(value)) {
-      n.remove();
-      part.s = [];
-    } else {
-      const text = "" + value;
-      if (n.data != text) n.data = text;
+    // A text node that other code moved out of this hole is placed again below.
+    if (n.parentNode == parent) {
+      if (isSkip(value)) {
+        n.remove();
+        part.s = [];
+      } else {
+        const text = "" + value;
+        if (n.data != text) n.data = text;
+      }
+      return;
     }
-    return;
   }
   const items: unknown[] = [];
   flatten(value, items);

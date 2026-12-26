@@ -19,10 +19,9 @@ import {
 export function installClient(): void {
   const lean = X.c;
   X.n = (item: HtmlResult, svg: boolean) => {
-    const nested = mountInst(item, svg, (nodes, made) => {
-      made.n =
-        nodes.length == 1 && nodes[0].nodeType == 11 ? Array.from(nodes[0].childNodes) : nodes;
-    });
+    // Leave the static root nodes from mount. An early custom element commits
+    // before insert, and a root hole's children must not join this list.
+    const nested = mountInst(item, svg, () => {});
     nested.k = keyOf(item);
     return nested;
   };
@@ -42,8 +41,10 @@ export function installClient(): void {
       }
       if (Object.is(values[part.i], part.pr)) continue;
       const was = part.el!,
-        svg = isSvgContext(was.parentNode),
-        proto = compiled.tp![+svg]!,
+        // The template was parsed for the instance's parent, not for the keyed
+        // element's parent: a <g key> sits in <svg> inside an HTML template.
+        proto =
+          compiled.tp![+isSvgContext(inst.n[0]?.parentNode)] || compiled.tp![0] || compiled.tp![1]!,
         found: any[] = [],
         w = walkFrom(proto.root.cloneNode(true));
       for (let n = 0; n < proto.n; n++) found.push(w.nextNode());
