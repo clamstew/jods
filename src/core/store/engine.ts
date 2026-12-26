@@ -296,15 +296,14 @@ const news = (from: Source[] & { k?: PropertyKey }, keys?: Map<Source, Set<any>>
 };
 /** Did `w` note one of `keys` of `from`, or all of them? */
 const noted = (w: Watcher, from: Source, keys: any): any => {
-  const l = w.was || w.l, is = (k: any) => k === keys || k === ALL || k === KEYS || keys.has?.(k);
+  const l = w.was || w.l;
+  let { x } = l, i = 0;
+  const is = (k: any) => k === keys || k === ALL || k === KEYS || keys.has?.(k);
   // x: how often it was asked since it ran. After many writes, the keys of each object: to go through a long list takes long each time.
-  if (l.x > 31) {
-    l.x = new Map();
-    for (let i = 0; i < l.length; i += 3) if (!l.x.get(l[i])?.push(l[i + 1])) l.x.set(l[i], [l[i + 1]]);
-  }
-  if (l.x?.get) return l.x.get(from)?.some(is);
-  if (l.length > 99) l.x = -~l.x;
-  for (let i = 0; i < l.length; i += 3) if (l[i] === from && is(l[i + 1])) return true;
+  if (x > 31) for (x = l.x = new Map(); i < l.length; i += 3) if (!x.get(l[i])?.push(l[i + 1])) x.set(l[i], [l[i + 1]]);
+  if (x?.get) return x.get(from)?.some(is);
+  if (l.length > 99) l.x = -~x;
+  for (; i < l.length; i += 3) if (l[i] === from && is(l[i + 1])) return true;
 };
 /** Who listens to `from` hears of it. keys: the key that was written there, or a set of them, or undefined for all. Who read only others has nothing to do. */
 const tell = (from: Source, now: Watcher[], subs: Set<Watcher>, late?: Set<Watcher>, keys?: any): void => {
@@ -314,7 +313,8 @@ const tell = (from: Source, now: Watcher[], subs: Set<Watcher>, late?: Set<Watch
   if (keys && !keys.has && from.w.size > 9) {
     const ks = (from.ks ||= new Map());
     who = ks.get(keys) || [...who].filter((w) => noted(w, from, keys));
-    if ((who as Watcher[]).length * ks.size < 1e5) ks.set(keys, who); // not long lists for many keys: that would need too much memory
+    // Not for many keys that most of them read: that would need too much memory.
+    if (ks.size < 50 || !(who as Watcher[])[from.w.size >> 1]) ks.set(keys, who);
     keys = 0;
   }
   for (const w of who)

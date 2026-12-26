@@ -29,7 +29,7 @@ Each one is there because an app would notice. The bytes are what a page with `s
 Two more, decided in #530:
 
 - **A subscriber that takes another store as a whole, for example with `json(other)`, hears of its own store only.** One that saves two stores, and then writes the time into the second one, would never end. Single keys of another store wake it. Elements and computed values follow all stores that they read. Tests: `other-store.test.ts`
-- **A write asks only those who read that key.** An object gets a list for each key that was written (`ks`) from 10 listeners on, but not long lists for many keys: when 2,000 rows ask which of them are selected, 2,000 lists of 2,000 rows would take 24 MB. With one for each object, a row took twice the memory. The end of a batch does not use it
+- **A write asks only those who read that key.** From 10 listeners on, an object gets a list for each key that was written (`ks`): for the first 50 keys, and for each key that at least half of them did not read. With a list for every key, 2,000 rows that ask which of them are selected would take 24 MB. With one for each object, a row took twice the memory. The end of a batch does not use it
 
 ## What is slower than in 4.x
 
