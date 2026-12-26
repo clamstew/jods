@@ -44,7 +44,8 @@
     "./stream": { "import": "./dist/stream.js", "require": "./dist/stream.cjs" },
     "./h": { "import": "./dist/h.js", "require": "./dist/h.cjs" },
     "./list": { "import": "./dist/list.js", "require": "./dist/list.cjs" },
-    "./i18n": { "import": "./dist/i18n.js", "require": "./dist/i18n.cjs" }
+    "./i18n": { "import": "./dist/i18n.js", "require": "./dist/i18n.cjs" },
+    "./context": { "import": "./dist/context.js", "require": "./dist/context.cjs" }
   },
   "files": [
     "dist",
@@ -59,6 +60,7 @@
       "element": ["dist/element.d.ts"], "h": ["dist/h.d.ts"], "html": ["dist/html.d.ts"],
       "html/hydrate": ["dist/html-hydrate.d.ts"],
       "list": ["dist/list.d.ts"], "batch": ["dist/batch.d.ts"], "i18n": ["dist/i18n.d.ts"],
+      "context": ["dist/context.d.ts"],
       "persist/*": ["dist/persist-*.d.ts"]
     }
   },

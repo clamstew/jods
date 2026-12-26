@@ -20,6 +20,7 @@
     "src/list/index.ts",
     "src/batch/index.ts",
     "src/i18n/index.ts",
+    "src/context/index.ts",
     "vite.config.ts"
   ],
   "project": [
