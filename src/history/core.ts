@@ -111,7 +111,7 @@ export class History<T extends StoreState> {
       if (this.at === gen && G.gen === gen + 1) this.at++; // nobody wrote anything meanwhile
     });
   private at = -1; // at: the last write that was looked at
-  private count = 0; // count: entries that were made or replaced
+  private count = 0; // count: how often the list of entries changed
   private typed: HistoryEntry<T> | null = null; // typed: the step that typing can still change
   private last = 0; // last: number of the input event that changed it last
   private was: any = null; // was: the state before that event, or before the letters that were deleted
@@ -584,6 +584,7 @@ export class History<T extends StoreState> {
 
     this.ents = [this.ents[this.idx]];
     this.idx = 0;
+    this.count++; // who reads `entries` hears of it
 
     if (process.env.NODE_ENV !== "production" && this.debugEnabled) {
       debug.log("history", "Cleared all entries except current");
