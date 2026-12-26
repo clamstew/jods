@@ -613,6 +613,11 @@ export const assign = (store: any, part: any): void => {
   }
 };
 
+/** Copy a getter's dependency log into the active reader (fine-grained + Slot). */
+const replay = (cur: any, w: Watcher) => {
+  if (cur) for (let i = 0, l = w.l, L = cur.l; i < l.length;) L.push(l[i++], l[i++], l[i++]);
+};
+
 export function createStore(initial: any): any {
   if (process.env.NODE_ENV !== "production") checkStoreStateSerializable(initial);
   const nodes = new WeakMap<object, Node>(), s = { w: new Set(), n: 0, t: G.gen, v: () => s.n, wrap(o: any, up?: Node, at?: PropertyKey) {
@@ -625,10 +630,33 @@ export function createStore(initial: any): any {
   } } as unknown as StoreSource;
   s.s = s;
   const all: any = Object.getOwnPropertyDescriptors(initial);
-  // A `get` is a computed value that keeps no result. So JSON, undo and what loads data leave it alone.
+  // A `get` is a computed value. It caches until a dependency write; JSON, undo and load leave the key alone.
   for (const k in all) {
     const { get, set, enumerable } = all[k];
-    if (get) all[k] = { value: Object.assign(function (this: any) { return get.call(this); }, { [COMPUTED_SYMBOL]: true, set }), enumerable, configurable: true, writable: true };
+    if (get) {
+      // Pull-cache via watch/changed only — no Source.w attachment (no leak).
+      // t: last `this` (getState() can copy the fn; one memo slot, thrash if both stay hot)
+      const fn: any = function (this: any) {
+        if (fn.t !== this) (fn.t = this, fn.w = { l: [] });
+        // w: deps. r: result. b: running (re-entrancy, e.g. json() inside get)
+        const w: Watcher = fn.w, cur = G.cur;
+        if (fn.b) return replay(cur, w), fn.r;
+        // Fresh, or a dependency differs — re-run. Unrelated writes: changed() bumps w.g, keep r.
+        if (w.g !== G.gen && (w.g == null || changed(w))) {
+          fn.b = 1;
+          w.deep = cur?.deep; // deep: same Slot registration as the outer reader
+          try {
+            fn.r = watch(w, () => get.call(this));
+          } catch (e) {
+            throw ((w.g = undefined), e); // next read retries; do not keep a successful r as current
+          } finally {
+            fn.b = 0;
+          }
+        }
+        return replay(cur, w), fn.r;
+      };
+      all[k] = { value: Object.assign(fn, { [COMPUTED_SYMBOL]: true, set }), enumerable, configurable: true, writable: true };
+    }
   }
   s.x = new Node(Object.defineProperties({}, all), s);
   return s.x.x;
