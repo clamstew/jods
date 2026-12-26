@@ -320,18 +320,13 @@ export function render(container: ParentNode, result: HtmlResult): void {
   if (!isHtmlResult(result)) {
     throw new TypeError("html`...` result required");
   }
-  if (busy.has(container)) {
-    busy.set(container, result);
-    return;
-  }
+  if (busy.has(container)) return void busy.set(container, result);
   busy.set(container, undefined);
   try {
     const inst = views.get(container as Node);
     if (
       inst?.strings === result.strings &&
-      (inst.nodes.length
-        ? inst.nodes.every((n) => n.parentNode === container)
-        : !container.childNodes.length)
+      (inst.nodes[0] ? inst.nodes.every((n) => n.parentNode === container) : !container.firstChild)
     )
       commitInst(inst, result.values);
     else

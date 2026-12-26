@@ -82,11 +82,13 @@ describe.each(Object.entries(ways))("a new order with %s", (_, draw) => {
   });
 });
 
+const both: [string, typeof html, typeof render][] = [
+  ["html", html, render],
+  ["hydrate", hydrateHtml as unknown as typeof html, hydrateRender as unknown as typeof render],
+];
+
 describe("an empty template shows nothing", () => {
-  it.each([
-    ["html", html, render],
-    ["hydrate", hydrateHtml as unknown as typeof html, hydrateRender as unknown as typeof render],
-  ])("with %s", (_, html, render) => {
+  it.each(both)("with %s", (_, html, render) => {
     const root = document.createElement("div");
     const show = (value: unknown) => {
       render(root, html`<p>${value}!</p>`);
@@ -99,5 +101,86 @@ describe("an empty template shows nothing", () => {
     expect(show([html`<b>4</b>`, html``])).toBe("4!");
     expect(show(html`<!-- a comment -->`)).toBe("!");
     expect(show("5")).toBe("5!");
+  });
+});
+
+describe.each(both)("components in rows, with %s", (name, html, render) => {
+  let root: HTMLElement;
+  let list: (rows: unknown) => void;
+  const component = (tag: string, connect: (el: HTMLElement) => void) =>
+    customElements.define(`${tag}-${name}`, class extends HTMLElement {
+      connectedCallback() {
+        connect(this);
+      }
+    });
+  /** A template with a tag name of ours in it. */
+  const row = (text: string, key: number) => {
+    const strings = (rowsOf[text] ||= Object.assign(text.replace(/x-\w+/g, `$&-${name}`).split("KEY"), { raw: [] }) as any);
+    return html(strings, ...Array(strings.length - 1).fill(key));
+  };
+  const rowsOf: Record<string, TemplateStringsArray> = {};
+
+  beforeEach(() => {
+    root = document.createElement("div");
+    document.body.replaceChildren(root);
+    list = (rows) => render(root, html`<section>${rows}</section>`);
+  });
+  afterEach(() => document.body.replaceChildren());
+
+  it("find the rest of their new row when they connect", () => {
+    const seen: unknown[] = [];
+    component("x-tab", (el) => seen.push(el.nextElementSibling?.localName));
+    list(null);
+    list(row("<x-tab></x-tab><b></b>", 1));
+    list([row("<x-tab></x-tab><b></b>", 1), row("<x-tab></x-tab><i></i>", 2)]);
+    expect(seen).toEqual(["b", "i"]);
+  });
+
+  it("can remove the row behind them when they connect", () => {
+    component("x-takes", () => root.querySelector(".old")?.remove());
+    list([row('<p class="old" key=KEY></p>', 1)]);
+    list([row(" <x-takes></x-takes> ", 2), row('<p class="old" key=KEY></p>', 1)]);
+    expect(root.querySelectorAll(`x-takes-${name}`).length).toBe(1);
+  });
+
+  it.each(["<p key=KEY>KEY</p><x-ENDS></x-ENDS>", "<x-ENDS key=KEY></x-ENDS><p>KEY</p>"])("can take themselves away: %s", (text) => {
+    // The whole page stood still in 5.0.2: it looked for the end of a row that was gone.
+    const tag = text.startsWith("<p") ? "x-last" : "x-first";
+    component(tag, (el) => el.remove());
+    const some = (k: number) => (k % 3 ? row("<p key=KEY>KEY</p>", k) : row(text.replace(/x-ENDS/g, tag), k));
+    for (const order of [[1, 2, 3, 4, 5, 6], [6, 1, 2, 3, 4, 5], [6, 1, 3, 2, 5, 4], [3, 6], [9, 6, 3, 1], [1, 3, 6, 9]]) {
+      list(order.map(some));
+      expect(root.textContent).toBe(order.join(""));
+    }
+    list(null);
+    expect(root.querySelector("section")!.children.length).toBe(0);
+  });
+
+  it("rows with spaces around them are right after other code moved one", () => {
+    const text = "\n  <p key=KEY>KEY</p>\n";
+    list([1, 2, 3, 4].map((k) => row(text, k)));
+    const [first, , third] = Array.from(root.querySelectorAll("p"));
+    third.after(first);
+    list([2, 3, 1, 4].map((k) => row(text, k)));
+    expect(root.textContent!.replace(/\s/g, "")).toBe("2314");
+    third.before(first);
+    list([4, 2, 1, 3, 5].map((k) => row(text, k)));
+    expect(root.textContent!.replace(/\s/g, "")).toBe("42135");
+  });
+
+  it("an empty view adds nothing, and clears the page each time", () => {
+    const clear = () => render(root, html``);
+    clear();
+    expect(Array.from(root.childNodes).filter((n) => n.nodeType === 3)).toEqual([]); // a text would hide the fallback of a <slot>
+    root.append("other");
+    clear();
+    expect(root.textContent).toBe("");
+  });
+
+  it("a value in a <textarea> or <title> does not stop the rest", () => {
+    const show = (x: string) => render(root, html`<textarea>${x}</textarea><title>${x}</title><p>${x}</p>`);
+    show("a");
+    show("b");
+    expect(root.querySelector("p")!.textContent).toBe("b");
   });
 });

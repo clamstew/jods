@@ -113,9 +113,6 @@ const fragNodes = new WeakMap<Node, Node[]>();
 const homes = new WeakMap<Node, Slot>(); // homes: slot that last placed an app's own node
 const busy = new Map<ParentNode, HtmlInput | undefined>(); // busy: containers in a render, and what to draw after it
 
-const isSkip = (v: unknown) =>
-  v == null || v === true || v === false;
-
 /** Parse static markup + drop zones once per call-site strings. */
 function compile(strings: TemplateStringsArray): Compiled {
   const parts: TplPart[] = [];
@@ -237,11 +234,7 @@ function getCompiled(strings: TemplateStringsArray): Compiled {
 
 function isSvgContext(node: Node | null | undefined): boolean {
   const el = node as Element;
-  return (
-    !!el &&
-    el.namespaceURI === SVG_NS &&
-    el.localName !== "foreignObject"
-  );
+  return el?.namespaceURI === SVG_NS && el.localName !== "foreignObject";
 }
 
 /** A parsed call site: the node to clone and where each part's nodes sit. */
@@ -361,13 +354,11 @@ function mountInst(
 const isNode = (v: any): v is Node => v.nodeType > 0;
 
 function flatten(v: unknown, out: unknown[]): void {
-  if (isSkip(v)) return;
-  if (Array.isArray(v)) {
-    return v.forEach((item) => flatten(item, out));
-  }
+  if (v == null || v === true || v === false) return;
+  if (Array.isArray(v)) return v.forEach((item) => flatten(item, out));
   if (isNode(v) && v.nodeType === 11) {
     let tracked = fragNodes.get(v);
-    if (v.childNodes.length) {
+    if (v.firstChild) {
       tracked = Array.from(v.childNodes);
       fragNodes.set(v, tracked);
     }
@@ -387,23 +378,24 @@ function keyOf(v: unknown): unknown {
 }
 
 /**
- * Call `fn` with each of a slot's nodes, in order. A hole at the root of a
+ * Call `fn` with each node of the slots, in order. A hole at the root of a
  * nested template keeps its content between two of the instance's own nodes,
  * so that content counts as the slot's nodes too.
  */
-function eachNode(slot: Slot, fn: (node: Node) => void): void {
-  if (slot.k === 2)
-    for (const node of slot.inst.nodes) {
-      fn(node);
-      slot.inst.tops?.get(node)?.slots.forEach((inner) => eachNode(inner, fn));
-    }
-  // A node that another hole has taken since is not this slot's any more.
-  else if (!slot.k || homes.get(slot.n) === slot) fn(slot.n);
+function eachNode(slots: Iterable<Slot>, fn: (node: Node) => void): void {
+  for (const slot of slots)
+    if (slot.k === 2)
+      for (const node of slot.inst.nodes) {
+        fn(node);
+        eachNode(slot.inst.tops?.get(node)?.slots || [], fn);
+      }
+    // A node that another hole has taken since is not this slot's any more.
+    else if (!slot.k || homes.get(slot.n) === slot) fn(slot.n);
 }
 
 function commitChild(part: PartInst, value: unknown): void {
   const { start, end } = part as Required<PartInst>;
-  const parent = start.parentNode;
+  const parent = end && start.parentNode; // no `end` in a <textarea>, <title> or <style>: only text can stand there
   if (!parent) return;
   const items: unknown[] = [];
   flatten(value, items);
@@ -432,7 +424,7 @@ function commitChild(part: PartInst, value: unknown): void {
       return slot;
     }
   });
-  unused.forEach((slot) => eachNode(slot, (node) => (node as ChildNode).remove()));
+  eachNode(unused, (node) => (node as ChildNode).remove());
 
   const next = items.map((item, i): Slot => {
     let slot = match[i];
@@ -454,11 +446,11 @@ function commitChild(part: PartInst, value: unknown): void {
 
   // Start from what is on the page: other code may have moved rows, or put something in between.
   const nodes = new Set<Node>(), old: Node[] = [];
-  next.forEach((slot) => eachNode(slot, (node) => nodes.add(node)));
+  eachNode(next, (node) => nodes.add(node));
   for (let n = start.nextSibling, after; n && n !== end; n = after) {
     after = n.nextSibling;
-    if (nodes.has(n)) old.push(n);
-    else n.remove();
+    if (!nodes.has(n)) n.remove();
+    old.push(n);
   }
   arrange(parent, old, [...nodes], end);
   part.slots = next;
@@ -586,18 +578,13 @@ export function render(container: ParentNode, result: HtmlResult): void {
   }
   // Rows that move or leave can run code that renders this container again. That
   // render waits for this one, or both would change the same nodes.
-  if (busy.has(container)) {
-    busy.set(container, result);
-    return;
-  }
+  if (busy.has(container)) return void busy.set(container, result);
   busy.set(container, undefined);
   try {
     const inst = views.get(container as Node);
     if (
       inst?.strings === result.strings &&
-      (inst.nodes.length
-        ? inst.nodes.every((n) => n.parentNode === container)
-        : !container.childNodes.length)
+      (inst.nodes[0] ? inst.nodes.every((n) => n.parentNode === container) : !container.firstChild)
     )
       commitInst(inst, result.values);
     else

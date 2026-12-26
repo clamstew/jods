@@ -3,7 +3,8 @@
  * there now, as it can: the longest run that is in the right order already stays where it is.
  * What has the focus always stays. A move would take the focus, or make Chrome scroll to it.
  *
- * A row is a node, or something with several: `first` gives its first node, `each` goes through all.
+ * A row is a node, or something with several: `first` gives its first node, `each` goes through those
+ * that are in `parent`. Without it the row is new, and `each` gives all of it at once.
  */
 export function arrange<Row>(
   parent: any,
@@ -11,13 +12,13 @@ export function arrange<Row>(
   rows: Row[],
   end: Node | null,
   first: (row: Row) => any = (row) => row,
-  each: (row: Row, fn: (node: any) => void) => void = (row, fn) => fn(row)
+  each: (row: Row, fn: (node: any) => void, parent?: any) => void = (row, fn) => fn(row)
 ): void {
   const places = new Map<Row, number>();
   old.forEach((row, i) => places.set(row, i));
   const focus = parent.getRootNode().activeElement;
   let focused = -1;
-  if (parent.contains(focus)) rows.forEach((row, i) => each(row, (node) => node.contains(focus) && (focused = i)));
+  if (parent.contains(focus)) rows.forEach((row, i) => each(row, (node) => node.contains(focus) && (focused = i), parent));
   const focusedAt = places.get(rows[focused])!;
   // best[n]: where the best run of n + 1 rows starts, as [row, place, the next one of that run]
   const best: any[] = [];
@@ -37,11 +38,11 @@ export function arrange<Row>(
   for (const row of rows) {
     // A move can run the code of a component, and that can take a row away.
     while (stay && first(stay[0]).parentNode !== parent) stay = stay[2];
-    if (stay && stay[0] === row) stay = stay[2];
+    if (stay?.[0] === row) stay = stay[2];
     else {
-      const before = stay ? first(stay[0]) : end;
       // moveBefore() keeps frames and animations. Safari does not have it.
-      each(row, (node) => parent[parent.moveBefore && node.parentNode === parent ? "moveBefore" : "insertBefore"](node, before));
+      const put = (node: any): void => parent[parent.moveBefore && node.parentNode === parent ? "moveBefore" : "insertBefore"](node, stay ? first(stay[0]) : end);
+      each(row, put, places.has(row) && parent);
     }
   }
 }
