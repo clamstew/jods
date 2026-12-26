@@ -17,7 +17,7 @@
   z-index: 3;
 }
 
-/* Light: deep espresso ink on warm frosted panel (~12:1 on #fff6ea). */
+/* Light: deep espresso ink on Liquid Glass, with a pale halo over the desert glow. */
 .title {
   color: #140e09;
   font-weight: 800;
@@ -27,7 +27,7 @@
   margin-bottom: 1.5rem;
   position: relative;
   display: inline-block;
-  text-shadow: none;
+  text-shadow: 0 1px 0 rgba(255, 250, 242, 0.7);
 }
 
 .title:after {
@@ -50,7 +50,7 @@
   padding: 0.2rem 0;
   font-weight: 700;
   letter-spacing: 0.3px;
-  text-shadow: none;
+  text-shadow: 0 1px 0 rgba(255, 250, 242, 0.65);
 }
 
 .item a span[role="img"],
@@ -76,7 +76,7 @@
 /* Dark: near-white on deep navy frosted panel (~15:1 on #0a1024). */
 html[data-theme="dark"] .title {
   color: #ffffff;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55), 0 0 10px rgba(8, 14, 32, 0.35);
 }
 
 html[data-theme="dark"] .title:after {
@@ -85,8 +85,8 @@ html[data-theme="dark"] .title:after {
 }
 
 html[data-theme="dark"] .item a {
-  color: #f1f5f9;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  color: #f8fafc;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55), 0 0 10px rgba(8, 14, 32, 0.3);
 }
 
 html[data-theme="dark"] .item a:hover {

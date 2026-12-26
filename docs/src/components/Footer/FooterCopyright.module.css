@@ -3,7 +3,7 @@
   font-size: 0.9rem;
   color: #1a120c;
   line-height: 1.6;
-  text-shadow: none;
+  text-shadow: 0 1px 0 rgba(255, 250, 242, 0.7);
   font-weight: 650;
   position: relative;
   z-index: 2;
@@ -17,7 +17,7 @@
   text-decoration: none;
   font-weight: 800;
   position: relative;
-  text-shadow: none;
+  text-shadow: 0 1px 0 rgba(255, 250, 242, 0.7);
 }
 
 .copyright a:after {
@@ -37,7 +37,7 @@
 
 html[data-theme="dark"] .copyright {
   color: #f8fafc;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55), 0 0 10px rgba(8, 14, 32, 0.3);
 }
 
 html[data-theme="dark"] .copyright a {

@@ -19,7 +19,7 @@ export default function Footer(): React.ReactElement {
     <footer ref={footer} className={`${styles.footer} ${seen ? "" : styles.resting}`} data-testid="jods-footer">
       <FooterBackground />
 
-      {/* Frosted panel for link columns so Aurora / Joshua Tree art stays vivid behind readable text. */}
+      {/* Liquid Glass panel: translucent so Aurora / Joshua Tree art refracts behind the links. */}
       <div className={styles.content}>
         <FooterLinks />
       </div>
@@ -29,7 +29,7 @@ export default function Footer(): React.ReactElement {
         <FooterMascots />
       </div>
 
-      {/* Slim frosted bar keeps copyright crisp without boxing the mascots. */}
+      {/* Matching Liquid Glass bar keeps copyright crisp without boxing the mascots. */}
       <div className={styles.copyrightBar}>
         <FooterCopyright />
       </div>
