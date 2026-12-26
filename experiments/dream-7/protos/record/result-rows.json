@@ -1,44 +1,44 @@
 {
  "name": "record",
- "date": "2026-12-26T17:54:46.191Z",
+ "date": "2026-12-26T18:22:08.224Z",
  "apps": {},
  "rows": {
   "ms": {
-   "create": 80.6,
-   "edit": 4.5,
-   "tenth": 22,
-   "select": 1,
-   "swap": 7.1,
-   "reverse": 63.2,
-   "remove": 8.3,
-   "add": 114.2
+   "create": 107.7,
+   "edit": 6.6,
+   "tenth": 44.4,
+   "select": 1.1,
+   "swap": 9.9,
+   "reverse": 76.3,
+   "remove": 10.8,
+   "add": 153.8
   },
-  "kB": 1208,
+  "kB": 1209,
   "control": {
    "ms": {
-    "create": 89,
-    "edit": 10.3,
-    "tenth": 26.4,
-    "select": 3.2,
-    "swap": 10.1,
-    "reverse": 76,
-    "remove": 9.6,
-    "add": 94.9
+    "create": 105.2,
+    "edit": 11,
+    "tenth": 43.4,
+    "select": 4.7,
+    "swap": 12.3,
+    "reverse": 106.2,
+    "remove": 13.1,
+    "add": 135.4
    },
    "kB": 1306
   },
   "jods": {
    "ms": {
-    "create": 81,
-    "edit": 5.7,
-    "tenth": 32.4,
-    "select": 1.7,
-    "swap": 7.9,
-    "reverse": 65.1,
-    "remove": 10,
-    "add": 116
+    "create": 97.6,
+    "edit": 8.1,
+    "tenth": 43,
+    "select": 2.2,
+    "swap": 11.7,
+    "reverse": 100.4,
+    "remove": 13.6,
+    "add": 128
    },
-   "kB": 827
+   "kB": 824
   }
  }
 }

@@ -1,0 +1,62 @@
+[
+ {
+  "id": "e71151",
+  "task": "expenses",
+  "version": "parts",
+  "folder": "/srv/apps/60e29b/app-e71151"
+ },
+ {
+  "id": "6be0e4",
+  "task": "expenses",
+  "version": "parts",
+  "folder": "/srv/apps/875311/app-6be0e4"
+ },
+ {
+  "id": "75124f",
+  "task": "camp",
+  "version": "now",
+  "folder": "/srv/apps/4d158f/app-75124f"
+ },
+ {
+  "id": "5dccee",
+  "task": "camp",
+  "version": "now",
+  "folder": "/srv/apps/470e6f/app-5dccee"
+ },
+ {
+  "id": "374281",
+  "task": "camp",
+  "version": "parts",
+  "folder": "/srv/apps/3b9b7b/app-374281"
+ },
+ {
+  "id": "776f94",
+  "task": "camp",
+  "version": "parts",
+  "folder": "/srv/apps/bf8811/app-776f94"
+ },
+ {
+  "id": "7df4b4",
+  "task": "orders",
+  "version": "now",
+  "folder": "/srv/apps/b4ab50/app-7df4b4"
+ },
+ {
+  "id": "0f569f",
+  "task": "orders",
+  "version": "now",
+  "folder": "/srv/apps/c4d5e8/app-0f569f"
+ },
+ {
+  "id": "c659be",
+  "task": "orders",
+  "version": "parts",
+  "folder": "/srv/apps/a057ce/app-c659be"
+ },
+ {
+  "id": "89e8d8",
+  "task": "orders",
+  "version": "parts",
+  "folder": "/srv/apps/601429/app-89e8d8"
+ }
+]

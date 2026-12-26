@@ -41,7 +41,11 @@ const same = (a: any, b: any) => JSON.stringify(a) === JSON.stringify(b);
 const order = (a: Entry, b: Entry) => a.place! - b.place! || (a.key < b.key ? -1 : 1);
 /** Is it in this list? An entry without a value belongs to an object that was damaged. */
 const there = ({ place, gone, goneTime, value }: Entry, list: Node) =>
-  place != null && !gone && value !== undefined && (!value?.only || value.only == list.id || (goneTime ?? born(value)) > value.onlyTime);
+  place != null &&
+  !gone &&
+  value !== undefined &&
+  // Not when it was moved to another list after it came here.
+  (!value?.only || value.only == list.id || [goneTime ?? "", born(value), born(list)].some((time) => time > value.onlyTime));
 const fields = (data: any) => Object.keys(data).filter((key) => !isGetter(data, key));
 export const later = (a: Seen, b: Seen) => Object.keys(a).some((peer) => a[peer] > (b[peer] ?? ""));
 

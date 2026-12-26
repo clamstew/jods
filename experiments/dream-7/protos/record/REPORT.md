@@ -16,23 +16,23 @@ list.items.push({ name: "Tent", packed: false }); // plain writes, no ids, no ba
 steps.undo(); // only what this tab did
 ```
 
-A record: `[".items.1", "name", "0loyw3v1p" + "k3x9…", "Tent"]`. Code: `lib/` (1,080 lines with comments), all tests in `test/`.
+A record: `[".items.1", "name", "0loyw3v1p" + "k3x9…", "Tent"]`. Code: `lib/` (1,080 lines with comments, 90 of them only for development), all tests in `test/`.
 
 ## 2. What would prove it wrong (written 17:25, before the build), and what happened
 
 | Written before | Result |
 | --- | --- |
-| 1. The random test finds sides that differ or a lost change, and no simple rule fixes it | **Not hit, but close.** It found 11 real mistakes while I built, each fixed with a small rule. RANDOM |
-| 2. Undo + saving + tabs + sync need more than 4.5 kB | **Hit, by 106 B**: 4,606 B on top of the state (jods today: 8,300 B with shared parts counted once) |
-| 3. Packing bigger than lit-html's 5,103 B, or three apps over 463 lines or 16,011 B | **Hit for bytes**: 7,090 B and 18,037 B. Not for lines: 330 |
-| 4. A store alone slow or big: a write over 1.3 us, more memory per row, a table 20% slower than lit-html | **Not hit** for the store. The *page* with 1,000 rows needs more memory than jods (1,208 against 827 kB) |
+| 1. The random test finds sides that differ or a lost change, and no simple rule fixes it | **Open.** 12 real mistakes found and fixed with small rules. At the end: 14,000 ordinary sessions (2 and 3 people, 2 and 3 tabs, wrong clocks, reloads, lines cut, messages doubled and in another order), **0 wrong**. With everything mixed in one turn (2,000): **1 ended different, and I do not know why** (`node test/differ.mjs 6 501681 1`). With the same object twice in one list (2,000): 3 wrong |
+| 2. Undo + saving + tabs + sync need more than 4.5 kB | **Hit, by 116 B**: 4,616 B on top of the state (jods today: 8,300 B with shared parts counted once) |
+| 3. Packing bigger than lit-html's 5,103 B, or three apps over 463 lines or 16,011 B | **Hit for bytes**: 7,100 B and 18,057 B. Not for lines: 330 |
+| 4. A store alone slow or big: a write over 1.3 us, more memory per row, a table 20% slower than lit-html | **Not hit** for the store. The page with 1,000 rows needs *more* memory than jods (1,208 against 827 kB). **Table: open.** It was never in one run with lit-html; by way of jods it is 0.5 to 1.3 times lit-html, adding rows is the worst |
 | 5. `lastChanges()` does not name the line of a planted bug | **Not hit**: it names the line and who called it |
 
 ## 3. Numbers
 
 | Three apps, 51 hidden tests | Tests | Lines | Tokens | JavaScript | Packing alone |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| **record** | 51 | **330** | **3,810** | 18,037 B | 63 lines, 7,090 B |
+| **record** | 51 | **330** | **3,810** | 18,057 B | 63 lines, 7,100 B |
 | jods 5.0.5 | 51 | 441 | 4,824 | 35,577 B | 14,155 B |
 | Preact with signals | 51 | 502 | 4,998 | 29,023 B | 9,408 B |
 | lit-html, plain objects | 51 | 463 | 4,813 | **16,011 B** | 132 lines, **5,103 B** |
@@ -40,15 +40,29 @@ A record: `[".items.1", "name", "0loyw3v1p" + "k3x9…", "Tent"]`. Code: `lib/` 
 | Bytes, gzip, on top of the state | record | jods 5 |
 | --- | ---: | ---: |
 | state alone / with the page | 670 / 2,266 | 3,448 / 8,428 |
-| undo alone / saving and tabs alone / sync alone | 4,002 / 4,222 / 3,902 | 3,474 / 1,092 / 4,368 |
-| undo + saving + tabs (what packing needs) | 4,467 | 4,417 |
-| **all four** | **4,606** | **8,300** |
+| undo alone / saving and tabs alone / sync alone | 4,012 / 4,234 / 3,914 | 3,474 / 1,092 / 4,368 |
+| undo + saving + tabs (what packing needs) | 4,477 | 4,417 |
+| **all four** | **4,616** | **8,300** |
 
 The log is 3.8 kB and comes with the first of the four; each further one is 140 to 470 B. So it pays with sync, and not for undo or saving alone.
 
-ROWS
+1,000 rows in the browser, ms, on a very busy machine, all in the same run, so only the ratio counts (`yard.mjs rows 9`). A second run gave 10% more for create and 20% more for add than jods, and less for the rest but one:
 
-SPEED
+| | create | edit | tenth | select | swap | reverse | remove | add | memory kB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| record, everything drawn again | 80.6 | 4.5 | 22.0 | 1.0 | 7.1 | 63.2 | 8.3 | 114.2 | 1,208 |
+| jods 5.0.5 | 81.0 | 5.7 | 32.4 | 1.7 | 7.9 | 65.1 | 10.0 | 116.0 | 827 |
+
+| Microseconds, node, busy machine: record / jods | 1,000 rows | 10,000 rows |
+| --- | ---: | ---: |
+| one write, nobody listens | 0.17 / 0.22 | 0.12 / 0.41 |
+| one write with undo | 15 / 452 | 4 / 4,400 |
+| one write with undo and saving (jods saves 100 ms later) | 50 / 466 | 592 / 4,400 |
+| a push with undo | 304 / 859 | 475 / 4,100 |
+| 1,000 writes in one turn, nobody listens | 92 / 507 | |
+| making the rows | 353 / 75 (jods waits until they are read: 367) | |
+
+One row costs 129 B in the state (jods 330 B), with undo 358 B (389 B). Loading 10,000 saved rows takes 150 ms, once.
 
 ## 4. What got better, what got worse
 
@@ -70,24 +84,24 @@ Better:
 Worse:
 - Storage is 2 to 4 times plain JSON with 1,000 rows, 7 to 16 times with 30
 - Removed things are never forgotten: 3,000 added and removed again leave 368 kB for an empty list. localStorage is then full after 20,000 to 40,000 of them. **This must be solved before anybody uses it**
-- The first state with records costs time, and a push into 1,000 rows costs more than a write (see speed)
-- The code is hard. `log.ts` is 500 lines, and I found the last five mistakes only near the end, when I gave the random test more kinds of writes (an empty list, `(groups[key] ??= []).push({ … })`, undo of a sort of plain values, one new object put in twice, a list deleted and started again). Before that it had said "0 wrong in 18,000"
+- Once in 100 writes the clean-up of the storage takes 8 ms with 1,000 rows and 57 ms with 10,000. A push costs more than a write, as the list is compared
+- The code is hard. `log.ts` is 500 lines, and I found the last six mistakes only near the end, when I gave the random test more kinds of writes (an empty list, `(groups[key] ??= []).push({ … })`, undo of a sort of plain values, one new object put in twice, a list deleted and started again, a moved item in a new list). There may be more. Before that it had said "0 wrong in 18,000". Six of seven mistakes that I put in on purpose were seen by the random test, the seventh by `test/cases.mjs`
 
 ## 5. What is missing (guesses in bytes, gzip)
 
 - Forget removed things after 30 days or so: 150 to 250. Read what jods 5 saved: 50. Versions of saved data: 150. Fields that are not saved or sent: 80
 - Two people type into the same text: the last one wins for the whole field. Real text merging is 1,500 to 3,000. `count++` by two people at once counts once: 150 for a counter
 - Errors for wrong calls: 200 in development. Trees: two moves at once can make a circle: 150
-- Known limits: the same object twice in one list, or in two lists and then replaced by a copy, counts as a new object, so an edit of the other person at that moment is lost, and after an undo a double can come back. A raw object that is kept and written to in a later turn is not seen. A clock far ahead wins. Records from strangers are not checked: only for people who trust each other
+- Known limits: the same object twice in one list, or in two lists and then replaced by a copy, counts as a new object. So an edit of the other person at that moment is lost, or the item is there twice (129 of 2,000 mixed sessions had an item in two places). `{ ...item }` is how many people write, so this one matters. A raw object that is kept and written to in a later turn is not seen. A clock far ahead wins. Records from strangers are not checked: only for people who trust each other
 - The page part has no components, SSR, hydration, SVG or error texts. The other prototypes answer that
 
 ## 6. What to take
 
 - **6.x now**: `lastChanges()` with the line of code (development only, about 90 lines, needs no records). It is the best part for its price
-- **6.x now**: undo only where the last writer of the field is this tab. It works with the undo of today if each change says who made it
+- **6.x now**: undo only where the last writer of the field is this tab. I think it works with the undo of today if each change says who made it; I have not tried
 - **6.x now**: `test/page.mjs` and the wild kinds of `test/random.mjs` as tests, whatever the inside looks like
 - **6.x now**: pieces under their own keys, never overwritten, in place of one JSON text that two tabs write
-- **7.0**: one log under undo, saving, tabs and sync, **if sync stays in jods**. It halves the bytes, and the cases between the parts (#430, #461, #517) go away
+- **7.0**: one log under undo, saving, tabs and sync, **if sync stays in jods, and only after the open case and the clean-up are solved**. It halves the bytes, and the cases between the parts (#430, #461, #517) go away
 - **7.0**: names given by the library, so an app needs no `id`
 - **Never**: the log for an app that only wants to save. A few lines with `JSON.stringify` do that
 

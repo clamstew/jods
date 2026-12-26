@@ -1,0 +1,24 @@
+:root {
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+body {
+  max-width: 48rem;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+
+label {
+  margin-right: 0.5rem;
+}
+
+input,
+select {
+  margin: 0.25rem 0 0.5rem;
+}
+
+.error {
+  color: #b00020;
+  margin: 0.25rem 0;
+}

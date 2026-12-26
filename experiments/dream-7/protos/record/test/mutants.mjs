@@ -4,7 +4,7 @@ const mutants = {
   "the last to arrive counts, not the latest": ["time < this.timeOf(node, key) ||", ""],
   "a message with a hole before it is used": ["if (later(from, this.seen)) return false;", ""],
   "undo also takes back what others wrote": ["who(last) != this.me || !still", "!still"],
-  "undo of an item others wrote into removes it": ["born(inside) == time && this.foreign(inside)", "false"],
+  "undo of an item others wrote into removes it": ["born(inside2) == time && this.foreign(inside2)", "false"],
   "the clean-up removes pieces it has not read": ["const old = [...pieces];", "const old = Object.keys(localStorage).filter((key) => key.startsWith(start));"],
   "a moved card can stay in both lists": ["records.push(this.record(entry.value, ONLY));", ""],
   "a moved card, only here and not for others": ["value.only == list.id ||", "true ||"],

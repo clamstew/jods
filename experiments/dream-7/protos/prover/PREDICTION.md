@@ -15,3 +15,6 @@ version 2 frozen 18:00:42: the random generator of version 1 was broken. Seen by
 version 3 frozen 18:16:15. Seen by then: P1 to P10, O1 to O4 of my bugs, and 7 of the 12 correct apps of bench/review. Not seen: the other 16 of my bugs, and all 36 of bench/review
 3.1 at 18:17:56: a list is not compared with a reload while somebody is still typing in it (a false alarm on two correct apps)
 3.2 at 18:20:14: presses each button of a row once, not only by chance. Seen by then in addition: 3.1 missed P1. From here on nothing changes
+3.3 at 18:45:18, after the measurement: a typed text that is gone after a third of a second was skipped, not reported. Tried on T5 and three correct apps only
+18:51 sample of bench/agents/broken.mjs: 24 of its bugs in a random order (seed 7, work/sample.a and .b), version 3.3, chosen before the run
+18:52 the sample ends at the first finding, also if the correct app has it. So the correct versions are checked too, only new findings count, and what ended too early runs again

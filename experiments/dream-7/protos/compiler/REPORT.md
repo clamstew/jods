@@ -20,7 +20,7 @@ It is an esbuild plugin of 963 lines (`plugin/`). Vite needs the same two hooks 
 3. **Checks.** Wrong if it finds fewer than 4 more of the 12 mistakes than `tsc --strict`, or gives more than 1 false alarm on the correct apps.
 4. **The whole.** Wrong as a reason for bytes if the three apps stay above lit-html with plain objects (16,011 B).
 
-**Result: 1 wrong (1.05 kB, not 1.5). 2 wrong by the letter (15 of 18 apps, but pages differ in one kind of case, see 4). 3 right, by far. 4 wrong (20,180 B).**
+**Result: 1 wrong (1.05 kB, not 1.5). 2 wrong by the letter (12 of 15 apps, but pages differ in one kind of case, see 4). 3 right, by far. 4 wrong (20,180 B).**
 
 ## 3. Numbers
 
@@ -36,7 +36,13 @@ Same source for all rows: 441 lines, 4,824 tokens. All 51 of 51 hidden tests, ea
 | Preact with signals | | | | | 29,023 |
 | lit-html with plain objects | | 5,103 | 5,690 | 5,218 | 16,011 |
 
-SPEEDTABLE
+| 1,000 rows, ms (same run, 7 rounds) | create | edit | tenth | select | swap | reverse | remove | add | kB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| templates as strings, state | 81.2 | 5.7 | 37.1 | 0.7 | 9.9 | 77.0 | 10.8 | 138.8 | 489 |
+| jods main | 126.1 | 10.2 | 46.3 | 2.1 | 10.9 | 117.4 | 13.8 | 149.2 | 826 |
+| Preact | 108.5 | 12.1 | 56.6 | 5.0 | 12.2 | 120.2 | 13.6 | 163.4 | 1,306 |
+
+The machine was very busy: jods took 4 times as long as in the yard's table. Only compare inside of this table. **Not measured: the speed of templates alone, and of templates as code** (the queue was too long). To do it: `node yard.mjs protos/compiler/variants/<templates|code|code-state> rows 9`. So the gain above is not split between the two steps.
 
 **Where is the crossover?** Apps made by script (`scale.mjs`), three to five templates in each component, gzip:
 
@@ -59,9 +65,9 @@ SPEEDTABLE
 | 12 others, written after it, checker not changed | **8** | 1 | 3 | 1 |
 | 17 of `bench/agents/broken.mjs`, mostly wrong logic | 1 | 0 | 1 | |
 
-The first number is 11 as first run; `remove()` came after a fix. After the second set I added three rules: 11 of 12. False alarms: 0 on 18 correct apps, but the first run had 4 there (`sketch`, fixed), and 2 in 14 example files that I had not used (fixed).
+The first number is 11 as first run; `remove()` came after a fix. After the second set I added three rules: 11 of 12. False alarms: 0 on 15 correct apps, but the first run had 4 there (`sketch`, fixed), and 2 in 14 example files that I had not used (fixed).
 
-**Is it correct without the Proxy?** 15 of 18 apps drop it. Seven other apps with hidden tests (`more.mjs`): 83 of 83 pass each way, and the four without the Proxy go from 9,960-11,956 B to 5,161-7,227 B. 440 random apps with 24,797 steps, 100 of them as JavaScript: no page differs, but for the case below (50 times). The first 240 ran before the last fix. 53 programs that try to change a store behind its back: 45 shown right, 6 keep the Proxy, 2 differ (below).
+**Is it correct without the Proxy?** 12 of 15 different apps drop it (`corpus.mjs` lists 18, three of them twice). Seven other apps with hidden tests (`more.mjs`): 83 of 83 pass each way, and the four without the Proxy go from 9,960-11,956 B to 5,161-7,227 B. 440 random apps with 24,797 steps, 100 of them as JavaScript: no page differs, but for the case below (50 times). The first 240 ran before the last fix. 53 programs that try to change a store behind its back: 45 shown right, 6 keep the Proxy, 2 differ (below).
 
 ## 4. What got better, what got worse
 
@@ -73,7 +79,7 @@ Better:
 
 Worse:
 - **Each write draws every component** (`many.mjs`: the packing list with 1,000 rows, in Chrome). Tick a row: 5.3 ms with the Proxy, 8.2 without. Type in the field of one row: 1.2 ms and 5.6. Harmless here, but it grows with the page, and the read log does not. In jsdom, where the browser's own work does not hide it, typing is 0.25 ms and 29.
-- Pages differ from the Proxy in one kind of case: text typed into a field, that the app did not store, and a write that shows nothing. The Proxy page puts the old text back, the compiled page keeps it. So a mistake can hide in the build and show only without it. In 2 programs of 53 the compiled page shows a change that the Proxy misses (`const r = {}; list.push(r); r.name = "x"`). The check finds that one.
+- Pages differ from the Proxy, mostly in one kind of case: text typed into a field, that the app did not store, and a write that shows nothing. The Proxy page puts the old text back, the compiled page keeps it. So a mistake can hide in the build and show only without it. In 2 programs of 53 the compiled page shows a change that the Proxy misses (`const r = {}; list.push(r); r.name = "x"`). The check finds that one.
 - All or nothing: one `subscribe()`, one package that may hold a store, and the whole app is back at 9 kB. Someone adds a line and the page grows by 4 kB. The plugin says why, but it is a trap.
 - **The types must be true.** My first version trusted them. In `rows/main.js`, `store({ rows: [] })` is `never[]` for TypeScript, so `rows.find(...).label += "!"` was left alone and the page stayed old. The 1,000 rows showed it, not my 240 random apps, which all had types. Now a `.js` file or a type error means: trust no type.
 - The build needs the whole program of TypeScript: about 1 to 1.5 s for these small apps on the busy machine, half of it to read the types of the browser.
@@ -84,7 +90,7 @@ Worse:
 - Updates of single holes without `render()`: not built. A write would have to know its readers again, which is what was just removed.
 - `jods/persist`, `subscribe()` and Redux DevTools keep the Proxy. Errors for wrong calls when it runs: the compiled runtime has none, the check is in their place. Undo and two tabs are the same source as today, compiled; focus and moved rows pass the hidden tests.
 
-**A shorter source that still runs without a build?** The shortest legal JavaScript that I found works (`short/`, 5 checks in jsdom):
+**A shorter source that still runs without a build?** The shortest legal JavaScript that I found works (`short/`, 4 checks in jsdom, the last one shows the limit):
 
 ```ts
 let count = 0;
@@ -98,7 +104,7 @@ component("x-app", () => html`<button @click=${() => count++}>${count}</button> 
 
 - **6.x now:** the checker, as `npx jods-check` and in `jods-mcp`, without any compiler: 294 lines, and the parts of the plugin that read templates and find stores.
 - **6.x now:** "a drawing that shows nothing new does not touch what someone typed". A small change in `jods/html`.
-- **6.x or 7.0:** flags for unused parts of `jods/html` (`HAS.svg`...), as `define` values of any bundler, and templates as strings: -1 kB, no risk, no crossover.
+- **6.x or 7.0:** flags for unused parts of `jods/html` (`HAS.svg`...), as `define` values of any bundler, and templates as strings: -1 kB, low risk, no crossover.
 - **7.0, but not with a compiler:** no read log. What made the state small is "draw everything after a change", not the compile step. Look at `protos/plain` for that without a build.
 - **Never:** templates as code (loses from 30 templates on). Compiled state as a second way of the same library: two truths.
 
@@ -110,4 +116,4 @@ component("x-app", () => html`<button @click=${() => count++}>${count}</button> 
 
 ## 8. Not checked
 
-Real apps by other people (the 18 were written by agents, for our tasks). Vite. Safari and Firefox. Memory in long sessions. Apps with packages that take stores. If agents really make fewer mistakes with the checks: that needs blind builders. Speed on a quiet machine: the coordinator measures again.
+Real apps by other people (the 15 were written by agents, for our tasks). Vite. Safari and Firefox. Memory in long sessions. Apps with packages that take stores. If agents really make fewer mistakes with the checks: that needs blind builders. Speed on a quiet machine, and of templates alone.

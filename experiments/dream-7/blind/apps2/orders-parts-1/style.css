@@ -1,0 +1,38 @@
+:root {
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+body {
+  max-width: 48rem;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+
+ul {
+  list-style: none;
+  padding: 0;
+}
+
+li {
+  margin: 0.4rem 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+input[type="number"] {
+  width: 4rem;
+}
+
+textarea {
+  width: 100%;
+  min-height: 4rem;
+}
+
+[data-testid="line-warning"],
+[data-testid="order-error"],
+[data-testid="search-error"] {
+  color: #b00020;
+}

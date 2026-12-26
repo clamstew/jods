@@ -33,6 +33,7 @@ same: (s, p) => { const list = s.items.length ? any(s.items, p).tags : []; if (p
   twice: (s, p) => { if (s.items.length) s.items.push(any(s.items, p)); },
   byIndex: (s, p) => { if (s.items.length > 1) { const a = Math.floor(p() * s.items.length), b = Math.floor(p() * s.items.length); [s.items[a], s.items[b]] = [s.items[b], s.items[a]]; } },
   grid: (s, p) => { const g = (s.days.grid ??= [[1, 2], [3]]); if (p() < 0.4) g.push([word()]); else if (g.length) { const row = any(g, p); if (Array.isArray(row)) p() < 0.5 ? row.push(word()) : row.reverse(); } },
+  groups: (s, p) => { s.groups = { all: s.items.filter(() => p() < 0.5) }; },
   sameSelected: (s, p) => { if (s.items.length) s.selected = { ...any(s.items, p) }; },
   empty: (s, p) => { if (p() < 0.5) s.days["d" + Math.floor(p() * 3)] = []; else if (s.items.length) any(s.items, p).tags = []; },
   copy: (s, p) => { const one = any(s.items, p); if (s.selected === one) s.selected = null; s.items = s.items.map((i) => (i === one ? { ...i, name: word() } : i)); },
@@ -61,7 +62,7 @@ for (const name of ["copy", "copyAll", "refetch", "index"]) {
   writes[name] = (s, p) => { if (!s.items.some((i) => s.done.some((other) => other === i || other.id === i.id))) write(s, p); };
 }
 const any = (list, p) => list[Math.floor(p() * list.length)];
-const wild = ["nestCopy", "clear", "wholeLists", "twice", "byIndex", "grid", "sameSelected"], every = Object.keys(writes), names = every.filter((name) => !wild.includes(name));
+const wild = ["nestCopy", "clear", "wholeLists", "twice", "byIndex", "grid", "groups", "sameSelected"], every = Object.keys(writes), names = every.filter((name) => !wild.includes(name));
 /** A copy of an item that also goes to another list in the same turn is a new item for the log. See REPORT.md. `mix` allows it. */
 const simple = names.filter((name) => !["copy", "copyAll", "refetch", "index"].includes(name));
 

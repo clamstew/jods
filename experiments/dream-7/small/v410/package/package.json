@@ -1,0 +1,314 @@
+{
+  "name": "jods",
+  "version": "4.10.0",
+  "//": "Coding agents: AGENTS.d.ts has the main entries on one page, with examples.",
+  "description": "State as a plain object, and Web Components that follow it. Also works with React, Preact, Remix and React Router.",
+  "homepage": "https://jods.run",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/clamstew/jods"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "development": "./dist/index.dev.js",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "development": "./dist/index.dev.cjs",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./element": {
+      "import": {
+        "types": "./dist/element.d.ts",
+        "development": "./dist/element.dev.js",
+        "default": "./dist/element.js"
+      },
+      "require": {
+        "types": "./dist/element.d.cts",
+        "development": "./dist/element.dev.cjs",
+        "default": "./dist/element.cjs"
+      },
+      "default": "./dist/element.js"
+    },
+    "./html": {
+      "import": "./dist/html.js",
+      "require": "./dist/html.cjs"
+    },
+    "./html/hydrate": {
+      "import": "./dist/html-hydrate.js",
+      "require": "./dist/html-hydrate.cjs"
+    },
+    "./persist/local": {
+      "import": {
+        "types": "./dist/persist-local.d.ts",
+        "development": "./dist/persist-local.dev.js",
+        "default": "./dist/persist-local.js"
+      },
+      "require": {
+        "types": "./dist/persist-local.d.cts",
+        "development": "./dist/persist-local.dev.cjs",
+        "default": "./dist/persist-local.cjs"
+      }
+    },
+    "./history": {
+      "import": "./dist/history.js",
+      "require": "./dist/history.cjs"
+    },
+    "./batch": {
+      "import": "./dist/batch.js",
+      "require": "./dist/batch.cjs"
+    },
+    "./react": {
+      "import": "./dist/react.js",
+      "require": "./dist/react.cjs"
+    },
+    "./preact": {
+      "import": "./dist/preact.js",
+      "require": "./dist/preact.cjs"
+    },
+    "./remix": {
+      "import": "./dist/remix.js",
+      "require": "./dist/remix.cjs"
+    },
+    "./react-router": {
+      "import": "./dist/react-router.js",
+      "require": "./dist/react-router.cjs"
+    },
+    "./zod": {
+      "import": "./dist/zod.js",
+      "require": "./dist/zod.cjs"
+    },
+    "./persist": {
+      "import": {
+        "types": "./dist/persist.d.ts",
+        "development": "./dist/persist.dev.js",
+        "default": "./dist/persist.js"
+      },
+      "require": {
+        "types": "./dist/persist.d.cts",
+        "development": "./dist/persist.dev.cjs",
+        "default": "./dist/persist.cjs"
+      }
+    },
+    "./persist/adapters": {
+      "import": "./dist/persist-adapters.js",
+      "require": "./dist/persist-adapters.cjs"
+    },
+    "./persist/session": {
+      "import": "./dist/persist-session.js",
+      "require": "./dist/persist-session.cjs"
+    },
+    "./persist/indexeddb": {
+      "import": "./dist/persist-indexeddb.js",
+      "require": "./dist/persist-indexeddb.cjs"
+    },
+    "./sync": {
+      "import": "./dist/sync.js",
+      "require": "./dist/sync.cjs"
+    },
+    "./stream": {
+      "import": "./dist/stream.js",
+      "require": "./dist/stream.cjs"
+    },
+    "./h": {
+      "import": "./dist/h.js",
+      "require": "./dist/h.cjs"
+    },
+    "./list": {
+      "import": "./dist/list.js",
+      "require": "./dist/list.cjs"
+    },
+    "./i18n": {
+      "import": "./dist/i18n.js",
+      "require": "./dist/i18n.cjs"
+    }
+  },
+  "files": [
+    "dist",
+    "USAGE.md",
+    "AGENTS.d.ts"
+  ],
+  "typesVersions": {
+    "*": {
+      "react": [
+        "dist/react.d.ts"
+      ],
+      "preact": [
+        "dist/preact.d.ts"
+      ],
+      "remix": [
+        "dist/remix.d.ts"
+      ],
+      "react-router": [
+        "dist/react-router.d.ts"
+      ],
+      "zod": [
+        "dist/zod.d.ts"
+      ],
+      "history": [
+        "dist/history.d.ts"
+      ],
+      "persist": [
+        "dist/persist.d.ts"
+      ],
+      "sync": [
+        "dist/sync.d.ts"
+      ],
+      "stream": [
+        "dist/stream.d.ts"
+      ],
+      "element": [
+        "dist/element.d.ts"
+      ],
+      "h": [
+        "dist/h.d.ts"
+      ],
+      "html": [
+        "dist/html.d.ts"
+      ],
+      "html/hydrate": [
+        "dist/html-hydrate.d.ts"
+      ],
+      "list": [
+        "dist/list.d.ts"
+      ],
+      "batch": [
+        "dist/batch.d.ts"
+      ],
+      "i18n": [
+        "dist/i18n.d.ts"
+      ],
+      "persist/*": [
+        "dist/persist-*.d.ts"
+      ]
+    }
+  },
+  "sideEffects": false,
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && vite build --config vite.element-dev.config.ts && tsc -p tsconfig.build.json && node scripts/bundle-dts.mjs && node scripts/fix-dts-extensions.mjs",
+    "build:js": "vite build && vite build --config vite.element-dev.config.ts",
+    "build:types": "tsc -p tsconfig.build.json && node scripts/bundle-dts.mjs && node scripts/fix-dts-extensions.mjs",
+    "check:debug-stripped": "node scripts/check-debug-stripped.mjs",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "test:fast": "vitest run --testNamePattern=\"^((?!Resilience: Subscription Memory Leaks).)*$\"",
+    "test:fast:quiet": "cross-env DEBUG=none vitest run --testNamePattern=\"^((?!Resilience: Subscription Memory Leaks).)*$\"",
+    "test:slow": "vitest run --testNamePattern=\"Resilience: Subscription Memory Leaks\"",
+    "test:slow:quiet": "cross-env DEBUG=none vitest run --testNamePattern=\"Resilience: Subscription Memory Leaks\"",
+    "lint": "eslint \"src/**/*.{ts,tsx}\"",
+    "type-check": "tsc --noEmit",
+    "size": "size-limit",
+    "knip": "knip",
+    "knip:src": "knip --include exports,types,files --include-entry-exports",
+    "minify:core": "terser dist/core-*.js -o dist/core-*.js --compress --mangle",
+    "minify:all": "find dist -name 'core-*.js' -exec terser {} -o {} --compress --mangle \\;",
+    "changeset": "changeset",
+    "version-packages": "changeset version",
+    "release": "changeset publish",
+    "prepare": "node scripts/prepare.mjs",
+    "check:github-install": "node scripts/check-github-install.mjs",
+    "check:integration-dts": "node scripts/check-integration-dts.mjs",
+    "check:react-esm": "node scripts/check-react-esm.mjs",
+    "check:consumer-types": "node scripts/check-consumer-types.mjs",
+    "prepublishOnly": "pnpm run build",
+    "docs:dev": "cd docs && pnpm start",
+    "docs:build": "cd docs && pnpm build",
+    "docs:deploy": "cd docs && GIT_USER=clamstew pnpm deploy",
+    "bench": "pnpm bench:runtime && pnpm bench:size",
+    "bench:runtime": "cross-env DEBUG=none NODE_ENV=production vitest bench --config bench/vitest.config.ts --run",
+    "bench:size": "node bench/bundle-size.mjs",
+    "fuzz": "node scripts/fuzz/run.mjs"
+  },
+  "keywords": [
+    "web-components",
+    "custom-elements",
+    "state",
+    "state-management",
+    "reactive",
+    "store",
+    "json",
+    "observable"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "@changesets/changelog-github": "^2.0.1",
+    "@changesets/cli": "^3.2.0",
+    "@preact/signals-core": "^1.15.0",
+    "@remix-run/node": "^2.17.5",
+    "@remix-run/react": "^2.17.5",
+    "@remix-run/testing": "^2.17.5",
+    "@size-limit/preset-small-lib": "^11.2.0",
+    "@testing-library/jest-dom": "^6.6.3",
+    "@testing-library/preact": "^3.2.6",
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^20.17.47",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@typescript-eslint/eslint-plugin": "^8.76.0",
+    "@typescript-eslint/parser": "^8.76.0",
+    "@vitest/coverage-v8": "^1.6.1",
+    "acorn": "^8.19.2",
+    "cross-env": "^7.0.3",
+    "eslint": "^9.27.0",
+    "fake-indexeddb": "6.2.9",
+    "husky": "^9.1.7",
+    "jsdom": "^26.1.0",
+    "linkedom": "^0.18.15",
+    "knip": "^5.56.0",
+    "magic-string": "0.30.17",
+    "preact": "^11.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router": "^8.5.5",
+    "size-limit": "^11.2.0",
+    "terser": "^5.39.2",
+    "typescript": "^5.9.3",
+    "typescript-oldest": "npm:typescript@4.9.5",
+    "valtio": "^2.3.2",
+    "valtio-reactive": "^0.2.0",
+    "vite": "^5.4.19",
+    "vite-plugin-dts": "^3.9.1",
+    "vitest": "^1.6.1",
+    "zod": "^4.6.7",
+    "zustand": "^5.1.0"
+  },
+  "peerDependencies": {
+    "@remix-run/node": ">=1.0.0",
+    "@remix-run/react": ">=1.0.0",
+    "preact": ">=10.0.0",
+    "react": ">=16.8.0",
+    "react-router": "*",
+    "zod": ">=3.0.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "preact": {
+      "optional": true
+    },
+    "@remix-run/node": {
+      "optional": true
+    },
+    "@remix-run/react": {
+      "optional": true
+    },
+    "react-router": {
+      "optional": true
+    },
+    "zod": {
+      "optional": true
+    }
+  }
+}

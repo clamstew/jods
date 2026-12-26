@@ -1,0 +1,122 @@
+{
+ "374281": {
+  "task": "camp",
+  "version": "parts",
+  "lines": 279,
+  "tokens": 3173,
+  "types": true,
+  "js": 11102,
+  "passed": 18,
+  "total": 18,
+  "failed": []
+ },
+ "0f569f": {
+  "task": "orders",
+  "version": "now",
+  "lines": 220,
+  "tokens": 2333,
+  "types": true,
+  "js": 10022,
+  "passed": 17,
+  "total": 17,
+  "failed": []
+ },
+ "c659be": {
+  "task": "orders",
+  "version": "parts",
+  "lines": 197,
+  "tokens": 2250,
+  "types": true,
+  "js": 10338,
+  "passed": 17,
+  "total": 17,
+  "failed": []
+ },
+ "89e8d8": {
+  "task": "orders",
+  "version": "parts",
+  "lines": 184,
+  "tokens": 2124,
+  "types": true,
+  "js": 10204,
+  "passed": 17,
+  "total": 17,
+  "failed": []
+ },
+ "e71151": {
+  "task": "expenses",
+  "version": "parts",
+  "lines": 178,
+  "tokens": 2478,
+  "types": true,
+  "js": 10860,
+  "passed": 10,
+  "total": 16,
+  "failed": [
+   "shows a message when a wrong field is left, not before [repaint]: Error: shows \"Please enter 8 to 12 digits\"  shows \"Please enter 8 to 12 digits\" ",
+   "says at which expense something is wrong: Error: shows \"Please say what it was for\"  shows \"Please say what it was for\" ",
+   "takes the account numbers and amounts that are right, and no others: Error: shows \"Please enter 8 to 12 digits\"  shows \"Please enter 8 to 12 digits\" ",
+   "has a limit for meals only [repaint]: Error: shows \"Meals are at most $40.00\"  shows \"Meals are at most $40.00\" ",
+   "Send shows all that is wrong, and goes to the first field: Error: expect(locator).toBeFocused() failed  Locator:  getByLabel(/^\\s*Account number/) Expected: focused",
+   "shows what the server says at each field [repaint]: Error: does not show \"This account is closed\"  does not show \"This account is closed\" "
+  ]
+ },
+ "6be0e4": {
+  "task": "expenses",
+  "version": "parts",
+  "lines": 182,
+  "tokens": 2340,
+  "types": true,
+  "js": 10775,
+  "passed": 16,
+  "total": 16,
+  "failed": []
+ },
+ "7df4b4": {
+  "task": "orders",
+  "version": "now",
+  "lines": 231,
+  "tokens": 2278,
+  "types": true,
+  "js": 9998,
+  "passed": 17,
+  "total": 17,
+  "failed": []
+ },
+ "75124f": {
+  "task": "camp",
+  "version": "now",
+  "lines": 323,
+  "tokens": 3536,
+  "types": true,
+  "js": 10581,
+  "passed": 18,
+  "total": 18,
+  "failed": []
+ },
+ "5dccee": {
+  "task": "camp",
+  "version": "now",
+  "lines": 358,
+  "tokens": 3281,
+  "types": true,
+  "js": 10607,
+  "passed": 18,
+  "total": 18,
+  "failed": []
+ },
+ "776f94": {
+  "task": "camp",
+  "version": "parts",
+  "lines": 260,
+  "tokens": 2812,
+  "types": true,
+  "js": 10618,
+  "passed": 16,
+  "total": 18,
+  "failed": [
+   "an activity that is for the new age too stays chosen: Error: expect(received).toBe(expected) // Object.is equality  Expected: \"Climbing\" Received: \"none\"",
+   "a phone number that is not wanted any more is kept, but not sent: TimeoutError: locator.click: Timeout 4000ms exceeded. Call log:   - waiting for getByRole('button', { name: 'Back', exact: true }) "
+  ]
+ }
+}

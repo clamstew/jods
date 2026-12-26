@@ -42,6 +42,12 @@ const add = (s, name) => { s.items.push({ id: "k" + s.nextId, name, done: false 
   w.in(a, () => a.steps.undo()); w.settle();
   check("#373 deleted stays deleted, and the undo brings it back with the edit of the other one", gone && b.state.items.some((i) => i.name == "edited" && i.tags[0] == "x") && eq(json(a.state), json(b.state)));
 }
+{ // Items that were moved once, and are then put into a list that is new
+  const w = new World(1, start, { devices: 2 }), [a, b] = w.tabs, d = w.devices[0];
+  w.in(a, () => { a.state.done.push(...a.state.items.splice(0, 1)); a.log.flush(); a.state.groups = { all: [...a.state.done, ...a.state.items] }; a.log.flush(); }); w.settle();
+  const there = b.state.groups.all.length; w.close(a); const again = w.open(d);
+  check("a moved item in a new list is still there after a reload", there == 2 && again.state.groups.all.length == 2 && again.state.done.length == 1);
+}
 { // An item I added and somebody else wrote into
   const w = new World(1, items, { devices: 2 }), [a, b] = w.tabs;
   w.in(a, () => { add(a.state, "new"); a.log.flush(); }); w.settle();

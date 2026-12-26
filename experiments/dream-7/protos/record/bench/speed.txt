@@ -1,0 +1,29 @@
+microseconds                                                       record jods 5.0.5
+-- 1000 rows
+a write, nobody listens                                              0.17       0.22
+a write and its turn, nobody listens                                 0.35       0.22
+a write and its turn, with undo                                        15        452
+... with undo and saving (jods saves 100 ms later)                     50        466
+... with undo, saving and sync                                         58          -
+push and its turn, with undo                                          304        859
+-- 10000 rows
+a write, nobody listens                                              0.12       0.41
+a write and its turn, nobody listens                                 0.35       0.48
+a write and its turn, with undo                                      4.27     4.4 ms
+... with undo and saving (jods saves 100 ms later)                    592     4.4 ms
+... with undo, saving and sync                                        421          -
+push and its turn, with undo                                          475     4.1 ms
+-- 1,000 writes to 1,000 rows in one turn
+nobody listens                                                         92        507
+with undo (jods: 1,000 steps)                                      1.0 ms          -
+-- making it
+1,000 rows                                                            353         75
+1,000 rows, all read once                                             418        367
+
+memory for each row on top of plain data (124 B), 20000 rows that were all read
+the state                                                           129 B      330 B
+with undo                                                           358 B      389 B
+
+what is saved
+1000 rows: JSON 55790, saved 93671 when they came at once, 91749 when added one by one. Everything written once: 8.1 ms, loaded: 33.1 ms
+10000 rows: JSON 577790, saved 975673 when they came at once, 956496 when added one by one. Everything written once: 57.3 ms, loaded: 149.6 ms

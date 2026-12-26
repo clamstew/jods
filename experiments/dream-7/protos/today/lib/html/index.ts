@@ -156,11 +156,13 @@ const upgrade = (t: Template, root: Node): void => {
   customElements.upgrade(root);
 };
 /** A field that shows `data[key]` and writes back what is typed. */
-class Bound {
+export class Bound {
   constructor(readonly data: any, readonly key: PropertyKey) {
     this.now = data[key]; // read while drawing, so the page follows it
   }
   now: any;
+  /** The person has left the field. */
+  leave?(): void;
   take(el: any): void {
     this.data[this.key] = el.type === "checkbox" ? el.checked : /^(number|range)$/.test(el.type) ? (el.value === "" ? null : +el.value) : el.value;
   }
@@ -228,7 +230,7 @@ class Inst {
         const start = first || fresh.has(i), was = start ? undefined : old[hole];
         if (x instanceof Bound) {
           if (!late) continue;
-          if (start) el.addEventListener("input", () => (this.v[hole] as Bound).take(el), true); // before an @input next to it
+          if (start) (el.addEventListener("input", () => (this.v[hole] as Bound).take(el), true), el.addEventListener("blur", () => (this.v[hole] as Bound).leave?.())); // before an @input next to it
           x.show(el);
           continue;
         }

@@ -177,8 +177,8 @@ export class Checker {
         const w = await this.replay(steps, { second: this.saves, loose: false }); if (!w) return null; const p = w.a, out = [];
         const c = await w.point(p, field); if (!c || c.type === "number") { await w.close(); return null; }
         await p.bringToFront(); await p.mouse.move(c.x, c.y); await p.mouse.down(); await p.mouse.up(); await w.settle();
-        const middle = Math.ceil((c.value ?? "").length / 2); await p.evaluate((n) => __c.caret(n), middle); for (const k of "XY") await p.keyboard.press(k); await w.settle(); await w.pass(this.o.fast ? 0 : 350);
-        const f = await w.focus(p); if (!f || !f.value?.includes("XY")) { await w.close(); return null; }
+        const middle = Math.ceil((c.value ?? "").length / 2); await p.evaluate((n) => __c.caret(n), middle); for (const k of "XY") await p.keyboard.press(k); await w.settle(); const typed = (await w.focus(p))?.value; await w.pass(this.o.fast ? 0 : 350);
+        const f = await w.focus(p); if (typed?.includes("XY") && f?.value !== typed) { await w.close(); return late ? null : { out: [{ rule: "typing goes on", key: "text", say: `someone typed "${typed}" into "${field.name}", and a third of a second later it ${f ? `shows "${f.value}"` : "has lost the focus"}` }] }; } if (!f || !f.value?.includes("XY")) { await w.close(); return null; }
         const happen = async () => { if (event.do === "wait") await w.pass(event.ms); else { const r = await w.act({ ...event, tab: 2 }); if (!r) return false; await w.pass(400); if (event.do === "type") { await w.act({ do: "press", key: "Enter", tab: 2 }); await w.pass(400); } } return true; };
         const what = event.do === "wait" ? `${event.ms / 1000} seconds passed` : `someone did this in another tab: ${say(event)}${event.do === "type" ? ", press Enter" : ""}`;
         if (!late) {

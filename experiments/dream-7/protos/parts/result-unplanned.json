@@ -1,0 +1,16 @@
+{
+ "name": "jods today + short form + a form part",
+ "date": "2026-12-26T18:41:55.309Z",
+ "apps": {
+  "apps/expenses": {
+   "lines": 101,
+   "tokens": 1485,
+   "chars": 3991,
+   "jsGzip": 10545,
+   "htmlGzip": 0,
+   "passed": 16,
+   "total": 16,
+   "failed": []
+  }
+ }
+}

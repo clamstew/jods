@@ -1,0 +1,14 @@
+{
+  "name": "jods today + short form + a form part",
+  "alias": {
+    "jods/form": "./lib/form.ts",
+    "jods/web": "../today/lib/web.ts",
+    "jods/html": "../today/lib/html/index.ts",
+    "jods/element": "../../main/dist/element.js",
+    "jods/persist/local": "../../main/dist/persist-local.js",
+    "jods/history": "../../main/dist/history.js",
+    "jods/batch": "../../main/dist/batch.js",
+    "jods": "../../main/dist/index.js"
+  },
+  "main": "main.ts"
+}

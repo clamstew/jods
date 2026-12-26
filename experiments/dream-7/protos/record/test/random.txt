@@ -1,6 +1,29 @@
-2 people                                   2000 sessions, wrong: 0, a card in two lists: 0, moved and also deleted: 11, 43271 ms 
-3 people                                   2000 sessions, wrong: 0, a card in two lists: 0, moved and also deleted: 15, 61435 ms 
-2 people, clocks up to an hour wrong       2000 sessions, wrong: 0, a card in two lists: 0, moved and also deleted: 11, 51933 ms 
-2 tabs, only the storage                   2000 sessions, wrong: 0, a card in two lists: 0, moved and also deleted: 0, 55661 ms 
-3 tabs, only the storage                   2000 sessions, wrong: 0, a card in two lists: 0, moved and also deleted: 2, 43278 ms 
-2 tabs and another person                  2000 sessions, wrong: 0, a card in two lists: 0, moved and also deleted: 26, 74761 ms 
+2 people                                   2000 sessions, wrong: 0, a card in two lists: 0, moved and also deleted: 15, 80951 ms 
+3 people                                   2000 sessions, wrong: 0, a card in two lists: 0, moved and also deleted: 21, 44869 ms 
+2 people, clocks up to an hour wrong       2000 sessions, wrong: 0, a card in two lists: 0, moved and also deleted: 15, 36441 ms 
+2 tabs, only the storage                   2000 sessions, wrong: 0, a card in two lists: 0, moved and also deleted: 0, 38972 ms 
+3 tabs, only the storage                   2000 sessions, wrong: 0, a card in two lists: 0, moved and also deleted: 3, 49538 ms 
+2 tabs and another person                  2000 sessions, wrong: 0, a card in two lists: 0, moved and also deleted: 23, 51649 ms 
+3 people, everything in one turn           2000 sessions, wrong: 1, a card in two lists: 129, moved and also deleted: 144, 51147 ms { 'the sides differ': 1 }
+seed 501681: Error: the sides differ
+{"days":{"d2":["w4"]},"done":[],"groups":{"all":[{"done":"w22","id":"a","name":"A","size":{"marks":[],"w":"w9"},"tags":["w18"]},{"done":"w16","id":"b","name":"w8","tags":["w13"]}]},"items":[{"done":"w16","id":"b","name":"w21","tags":["w13"]},{"done":"w22","id":"a","name":"A","size":{"marks":[],"w":"w9"},"tags":["w18"]},{"done":false,"id":"b","name":"w20","tags":["w13"]},{"done":false,"id":"a","name":"A","size":{"marks":[],"w":"w10"},"tags":[]},{"done":"w23","id":"a","name":"A","size":{"marks":[],"w":"w9"},"tags":["w18"]},{"done":"w24","id":"b","name":"w8","tags":["w13"]}],"notes":{"n1":"w15","n3":"w14"},"selected":null,"settings":{"font":{"size":12},"theme":"w19"}}
+{"days":{"d2":["w4"]},"done":[],"groups":{"all":[{"done":"w22","id":"a","name":"A","size":{"marks":[],"w":"w9"},"tags":["w18"]},{"done":"w16","id":"b","name":"w8","tags":["w13"]}]},"items":[{"done":"w16","id":"b","name":"w21","tags":["w13"]},{"done":"w22","id":"a","name":"A","size":{"marks":[],"w":"w9"},"tags":["w18"]},{"done":false,"id":"b","name":"w20","tags":["w13"]},{"done":false,"id":"a","name":"A","size":{"marks":[],"w":"w10"},"tags":[]},{"done":"w23","id":"a","name":"A","size":{"marks":[],"w":"w9"},"tags":["w18"]},{"done":"w24","id":"b","name":"w8","tags":["w13"]}],"notes":{"n1":"w15","n3":"w14"},"selected":null,"settings":{"font":{"size":12},"theme":"w19"}}
+{"days":{"d2":["w4"]},"done":[],"groups":{"all":[{"done":"w22","id":"a","name":"A","size":{"marks":[],"w":"w9"},"tags":["w18"]},
+3 people, the same thing twice in one list 2000 sessions, wrong: 3, a card in two lists: 808, moved and also deleted: 135, 43215 ms {
+  'the records are not the data after tags+twice+back': 1,
+  'the sides differ': 1,
+  'the records are not the data after copy+back+edit': 1
+}
+seed 500259: Error: the records are not the data after tags+twice+back
+{"days":{"d0":["w5"],"grid":[[1,2,"w4"],[3]]},"done":[],"groups":{"all":[]},"items":[{"done":false,"id":"b","name":"w1","size":{"marks":[],"w":"w9"},"tags":["w2","w11"]},{"done":false,"id":"a","name":"A","tags":["x","w3"]},{"done":false,"id":"b","name":"w1","size":{"marks":[],"w":"w9"},"tags":["w2","w11"]},{"done":false,"id":"a","name":"A","tags":["x","w3"]}],"notes":{},"selected":null,"settings":{"font":{"size":12},"theme":"light"}}
+{"days":{"d0":["w5"],"grid":[[1,2,"w4"],[3]]},"done":[],"groups":{"all":[]},"items":[{"done":false,"id":"b","name":"w1","size":{"marks":[],"w":"w9"},"tags":["w2","w11"]},{"done":false,"id":"b","name":"w1","size":{"marks":[],"w":"w9"},"tags":["w2","w11"]},{"done":false,"id":"a","name":"A","tags":["x","w3"]}],"notes":{},"selected":null,"settings":{"font":{"size":12},"theme":"light"}}
+    at file:///tmp/claude-0/s/136392346579/scratchpad/dream/protos/record/test/random.mjs:101:43
+    at World.in (file:///tmp/claude-0/s/136392346579/scratchpad/dream/protos/record/test/world.mjs:33:97)
+    at act (file:///tmp/claude-0/s/136392346579/scratchpad/dream/protos/record/test/random.mjs:92:40)
+    at session (file:///tmp/claude-0/s/136392346579/scratchpad/dream/protos/record/test/random.mjs:116:209)
+    at file:///tmp/claude-0/s/136392346579/scratchpad/dream/protos/record/test/random.mjs:169:128
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+3 people, much offline and many reloads    2000 sessions, wrong: 0, a card in two lists: 0, moved and also deleted: 23, 55239 ms 
+3 tabs, long: the storage is cleaned up    100 sessions, wrong: 0, a card in two lists: 0, moved and also deleted: 9, 157539 ms 
+2 x 2 tabs, long                           100 sessions, wrong: 0, a card in two lists: 0, moved and also deleted: 31, 104813 ms 
+exit 1

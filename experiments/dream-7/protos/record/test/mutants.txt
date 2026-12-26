@@ -9,3 +9,4 @@ Error: not found once: born(inside) == time && this.foreign(inside)
     at broken (file://
 the clean-up removes pieces it has not read      wrong: 58 of 910, a card in two lists: 31
 a moved card can stay in both lists              wrong: 4 of 910, a card in two lists: 34
+a moved card, only here and not for others       wrong: 10 of 910, a card in two lists: 29

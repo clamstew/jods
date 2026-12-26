@@ -1,44 +1,44 @@
 {
  "name": "plain",
- "date": "2026-12-26T17:54:36.530Z",
+ "date": "2026-12-26T18:25:30.736Z",
  "apps": {},
  "rows": {
   "ms": {
-   "create": 105.6,
-   "edit": 6.5,
-   "tenth": 44.1,
+   "create": 86,
+   "edit": 3.7,
+   "tenth": 28.3,
    "select": 0.7,
-   "swap": 8.2,
-   "reverse": 111.6,
-   "remove": 7.9,
-   "add": 155
+   "swap": 10.4,
+   "reverse": 98.3,
+   "remove": 6.8,
+   "add": 143.6
   },
-  "kB": 837,
+  "kB": 839,
   "control": {
    "ms": {
-    "create": 97.9,
-    "edit": 10.6,
-    "tenth": 46.1,
-    "select": 5.6,
-    "swap": 10.5,
-    "reverse": 98.8,
-    "remove": 12,
-    "add": 128.4
+    "create": 90.5,
+    "edit": 7.9,
+    "tenth": 34.2,
+    "select": 4.3,
+    "swap": 11.1,
+    "reverse": 79.3,
+    "remove": 11,
+    "add": 104
    },
    "kB": 1306
   },
   "jods": {
    "ms": {
-    "create": 127.2,
-    "edit": 7.3,
-    "tenth": 50.8,
-    "select": 2,
-    "swap": 10.5,
-    "reverse": 104.4,
-    "remove": 15,
-    "add": 136.4
+    "create": 91.8,
+    "edit": 9.8,
+    "tenth": 32.6,
+    "select": 2.2,
+    "swap": 11.3,
+    "reverse": 80.7,
+    "remove": 12.9,
+    "add": 136.3
    },
-   "kB": 824
+   "kB": 823
   }
  }
 }

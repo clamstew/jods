@@ -1,0 +1,31 @@
+## A form with messages
+
+`jods/form` keeps track of which messages show, sends once, and puts the focus on the first wrong field:
+
+```ts
+import { form, FormError } from "jods/form";
+
+const person = store({ name: "", email: "" });
+
+const signUp = form({
+  check: () => [ // all rules: object, key, and the message if it is wrong
+    [person, "name", !person.name.trim() && "Please enter your name"],
+    [person, "email", !person.email.includes("@") && "Please enter an email address"],
+  ],
+  async send() { // runs only when everything is right
+    const answer = await fetch("/api/people", { method: "POST", body: JSON.stringify(person) });
+    if (!answer.ok) throw new FormError("Please try again");
+  },
+});
+
+html`<form @submit=${signUp.send}>
+  <label>Name <input value=${signUp.bind(person, "name")} /></label> ${signUp.message(person, "name")}
+  <button ?disabled=${signUp.busy}>Sign up</button> ${signUp.problem}
+</form>`;
+```
+
+- A message shows after its field was left, and goes away as soon as the field is right. `form({ show: "send", ... })`: only after `send()`.
+- `send()`: if something is wrong, all messages show and the first wrong field gets the focus. A second call while it is sending does nothing.
+- The server names fields: `throw new FormError("", [[person, "email", "We know this address"]])`. This text stays until the field is changed.
+- `busy`, `problem` (text of the error), `result` (what `send` returned), `ok` (is all right?), `message()` (text or null), `clear()` (hide all messages).
+- Rows work too: `[row, "amount", ...]`, `signUp.bind(row, "amount")`. A form with steps: one `form()` for each step.

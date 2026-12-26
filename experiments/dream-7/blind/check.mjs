@@ -1,0 +1,2 @@
+import { compile } from "../protos/compiler/plugin/index.mjs"; import { readdirSync, existsSync } from "node:fs"; import { join } from "node:path";
+const d = join(import.meta.dirname, "apps"); for (const a of readdirSync(d)) { if (a.includes("short")) continue; try { const r = await compile([join(d, a, "main.ts")], { check: true }); console.log(a, "findings:", (r.findings ?? r.problems ?? r.checks ?? []).length, JSON.stringify(r.findings ?? r.problems ?? Object.keys(r)).slice(0, 700)); } catch (e) { console.log(a, "ERROR", e.message.slice(0, 200)); } }

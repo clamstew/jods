@@ -52,7 +52,7 @@ if (only.includes("typing")) {
     const cdp = await context.newCDPSession(page); await cdp.send("Performance.enable", { timeDomain: "threadTicks" }); const task = async () => (await cdp.send("Performance.getMetrics")).metrics.find((m) => m.name === "TaskDuration").value;
     const ms = await page.evaluate(async () => { const el = document.activeElement, all = []; for (let i = 0; i < 20; i++) { await new Promise((d) => setTimeout(d, 20)); const t = performance.now(); el.setRangeText("x", 3, 3, "end"); el.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText" })); for (let k = 0; k < 9; k++) await null; all.push(performance.now() - t); } return all.sort((a, b) => a - b)[10]; });
     const saved = await page.evaluate(() => localStorage["packing-list"].includes("xxxxxxxx")); const b = (await page.waitForTimeout(2000), await busy(page, 4000));
-    console.log(`${String(count).padStart(6)} ${name.padEnd(14)} ${f(ms)} ms   resting ${f(b.task)} %   ${saved ? "saved with each letter" : "saved when the field is left"}`); await context.close();
+    console.log(`${String(count).padStart(6)} ${name.padEnd(14)} ${f(ms)} ms   resting ${f(b.task)} %   ${saved ? "saved with each letter" : "not saved during the event (plain: at the next look, the others: when the field is left)"}`); await context.close();
   }
 }
 await lab.close();

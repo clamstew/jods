@@ -102,7 +102,7 @@ export function model(start, records) {
   const open = (v) => (Array.isArray(v) ? build(v[0]) : v);
   const build = (id) => {
     const own = by.get(id) ?? [], flags = new Map(own.filter((c) => c.key[0] == "-").map((c) => [c.key.slice(1), c]));
-    const gone = { has: (key) => { const f = flags.get(key), x = own.find((c) => c.key == key)?.extra?.[0] ?? key, o = only.get(x); return f?.value == 1 || (o && o.value != id && (f?.time ?? born(x)) <= o.time); } };
+    const gone = { has: (key) => { const f = flags.get(key), x = own.find((c) => c.key == key)?.extra?.[0] ?? key, o = only.get(x); return f?.value == 1 || (o && o.value != id && [f?.time ?? "", born(x), born(id)].every((time) => time <= o.time)); } };
     const cells = own.filter((c) => (kinds.get(id) ? c.value != null && c.key[0] != "-" && !gone.has(c.key) : c.value !== undefined));
     if (kinds.get(id)) return cells.sort((a, b) => a.value - b.value || (a.key < b.key ? -1 : 1)).map((c) => (c.extra !== undefined ? open(c.extra) : build(c.key)));
     return Object.fromEntries(cells.map((c) => [c.key, open(c.value)]));
