@@ -67,6 +67,7 @@ Local stdio MCP server: packages/mcp (bin jods-mcp; not on npm yet). Tools: get_
 - [Benchmarks](https://jods.run/fr/benchmarks.md): Quelle est la vitesse de jods à côté de Preact, Lit, Valtio et Zustand ?
 - [Taille du bundle](https://jods.run/fr/bundle-size.md): Ce que votre application paie pour jods, fonction par fonction, et la taille de chaque point d'entrée
 - [Comparaison](https://jods.run/fr/comparison.md): jods face aux autres bibliothèques d'état, et quand en choisir une autre
+- [Context (`jods/context`)](https://jods.run/fr/context.md): Share one store with the descendants of a component, including across Shadow DOM. `provide` answers the W3C `context-request` event. `consume` asks...
 - [Qu'est-ce qu'un système dynamique ?](https://jods.run/fr/dynamics-system.md): L'unique idée derrière jods, en un exemple
 - [Questions et réponses](https://jods.run/fr/faq.md): Réponses courtes aux questions que se posent les personnes et les agents de code qui créent avec jods
 - [🌍 Localisation (`jods/i18n`)](https://jods.run/fr/i18n.md): Traduisez votre application avec un store ordinaire : gardez-y la langue et les messages, et appelez `t()` pendant le rendu. Les formats utilisent ...

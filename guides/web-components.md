@@ -46,6 +46,8 @@ class MyCounter extends JodsElement {
 }
 ```
 
+Two copies of a widget on one page need their own store. `this.closest("x-tabs")` cannot see through a shadow root. [`provide` / `consume` from `jods/context`](/context) can.
+
 ## Write markup
 
 Inside `` html`...` ``:
