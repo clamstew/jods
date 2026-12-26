@@ -17,10 +17,10 @@ Un bundler ne prend que ce que vous importez. Commencez donc par `store`, puis a
 | `jods/react` | +229 o | React | `useJods` |
 | `jods/preact` | +139 o | Preact | `useJods` |
 | `jods/element` | +1,57 ko | Web Components | `JodsElement` |
-| `jods/html` | +3,49 ko | Des templates HTML pour eux | `html` |
+| `jods/html` | +3,48 ko | Des templates HTML pour eux | `html` |
 | `jods/persist/local` | +1,09 ko | Enregistrer dans `localStorage` | `persist` |
 | `jods/persist` | +3,89 ko | Enregistrer dans tout stockage, avec des versions et plus d'options | `persist` |
-| `jods/history` | +3,76 ko | Annuler et voyager dans le temps | `history` |
+| `jods/history` | +3,47 ko | Annuler et voyager dans le temps | `history` |
 | `jods/sync` | +4,38 ko | Synchroniser onglets ou appareils dans les deux sens | `sync` |
 
 Votre framework et Zod ne sont pas comptés, car votre application les a déjà.
@@ -31,9 +31,9 @@ Tout le reste :
 | --- | ---: | --- | --- |
 | `onUpdate` | +48 o | Exécuter du code après un changement | `onUpdate` |
 | `diff` | +1,15 ko | Ce qui a changé entre deux copies | `diff` |
-| `jods/html/hydrate` | +4,20 ko | Adopter le HTML serveur correspondant | `html` |
+| `jods/html/hydrate` | +4,29 ko | Adopter le HTML serveur correspondant | `html` |
 | `jods/h` | +278 o | Une façon plus petite de créer des éléments | `h` |
-| `jods/list` | +419 o | Des listes qui gardent leurs lignes | `reconcileList` |
+| `jods/list` | +452 o | Des listes qui gardent leurs lignes | `reconcileList` |
 | `jods/persist/session` | +647 o | Enregistrer dans `sessionStorage` | `persist` |
 | `jods/persist/indexeddb` | +1,29 ko | Enregistrer dans IndexedDB | `persist` |
 | `jods/persist/adapters` | +290 o | IndexedDB pour `jods/persist` ; il y en a d'autres | `createIndexedDBStorage` |
@@ -52,9 +52,9 @@ Les fonctions partagent du code : ensemble, elles peuvent coûter un peu moins q
 | --- | ---: |
 | `store` + `jods/element` | 4,90 ko |
 | `store` + `jods/element` + `jods/h` | 5,15 ko |
-| `store` + `jods/element` + `jods/html` | 8,33 ko |
+| `store` + `jods/element` + `jods/html` | 8,31 ko |
 | `store` + `jods/react` | 3,55 ko |
-| `store` + `jods/react` + `jods/persist` + `jods/history` | 11,05 ko |
+| `store` + `jods/react` + `jods/persist` + `jods/history` | 10,75 ko |
 
 ## Est-ce petit ? {#compared}
 
@@ -80,15 +80,15 @@ La CI échoue quand une entrée dépasse sa limite dans [`.size-limit.json`](htt
 | `jods/preact` | 8,58 ko | 8,6 ko |
 | `jods/element` | 3,05 ko | 3,1 ko |
 | `jods/html` | 3,70 ko | 3,7 ko |
-| `jods/html/hydrate` | 4,40 ko | 4,5 ko |
+| `jods/html/hydrate` | 4,50 ko | 4,5 ko |
 | `jods/h` | 424 o | 500 o |
-| `jods/list` | 554 o | 600 o |
+| `jods/list` | 590 o | 600 o |
 | `jods/persist/local` | 2,66 ko | 2,7 ko |
 | `jods/persist/session` | 823 o | 823 o |
 | `jods/persist/indexeddb` | 1,44 ko | 1,45 ko |
 | `jods/persist` | 4,79 ko | 4,8 ko |
 | `jods/persist/adapters` | 1,52 ko | 1,6 ko |
-| `jods/history` | 7,13 ko | 7,15 ko |
+| `jods/history` | 5,12 ko | 5,2 ko |
 | `jods/batch` | 1,88 ko | 2 ko |
 | `jods/sync` | 5,08 ko | 5,1 ko |
 | `jods/stream` | 3,49 ko | 3,6 ko |
@@ -99,7 +99,7 @@ La CI échoue quand une entrée dépasse sa limite dans [`.size-limit.json`](htt
 
 ## Comment nous mesurons {#how}
 
-Toutes les tailles de cette page viennent d'une seule mesure (jods 5.0.2, 2026-12-25). [size-limit](https://github.com/ai/size-limit) regroupe et minifie l'import avec esbuild, puis le compresse avec gzip. Il retire les 46 o d'un bundle vide, les mêmes pour chaque bibliothèque. Votre bundler peut donner des chiffres légèrement différents.
+Toutes les tailles de cette page viennent d'une seule mesure (jods 5.0.3, 2026-12-26). [size-limit](https://github.com/ai/size-limit) regroupe et minifie l'import avec esbuild, puis le compresse avec gzip. Il retire les 46 o d'un bundle vide, les mêmes pour chaque bibliothèque. Votre bundler peut donner des chiffres légèrement différents.
 
 Pour mesurer à nouveau et écrire les nouveaux chiffres dans la documentation :
 

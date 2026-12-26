@@ -91,7 +91,7 @@ Server-rendered HTML: import `html` from `jods/html/hydrate` and set `static hyd
 - **`build(root)` runs once.** Make the elements here.
 - **`render()` runs on every change.** Update their text and properties here.
 
-**With `jods/h`** (5.15 kB in total with your store, against 8.33 kB for `jods/html`):
+**With `jods/h`** (5.15 kB in total with your store, against 8.31 kB for `jods/html`):
 
 ```js
 import { JodsElement } from "jods/element";
@@ -183,11 +183,11 @@ More: [Bundle size](https://jods.run/bundle-size) · [API reference](https://jod
 | `jods/batch` | `batch`, `beginBatch`, `commitBatch` | +233 B | [Batch](https://jods.run/batch) |
 | `jods/i18n` | `i18n` | +468 B | [Localization](https://jods.run/i18n) |
 | `jods/element` | `JodsElement`, `define` | +1.57 kB | [Web Components](https://jods.run/guides/web-components) |
-| `jods/html` | `html` | +3.49 kB | [Web Components](https://jods.run/guides/web-components) |
-| `jods/html/hydrate` | `html`, `render` | +4.20 kB | [Web Components](https://jods.run/guides/web-components-reference#static-hydrate) |
+| `jods/html` | `html` | +3.48 kB | [Web Components](https://jods.run/guides/web-components) |
+| `jods/html/hydrate` | `html`, `render` | +4.29 kB | [Web Components](https://jods.run/guides/web-components-reference#static-hydrate) |
 | `jods/h` | `h` | +278 B | [Web Components](https://jods.run/guides/web-components) |
-| `jods/list` | `reconcileList` | +419 B | [Web Components](https://jods.run/guides/web-components#lists-and-inputs) |
-| `jods/history` | `history` | +3.76 kB | [Time-travel](https://jods.run/time-travel-debugging) |
+| `jods/list` | `reconcileList` | +452 B | [Web Components](https://jods.run/guides/web-components#lists-and-inputs) |
+| `jods/history` | `history` | +3.47 kB | [Time-travel](https://jods.run/time-travel-debugging) |
 | `jods/persist` | `persist` | +3.89 kB | [Persistence](https://jods.run/state-persistence) |
 | `jods/persist/local` | `persist` (lean `localStorage`) | +1.09 kB | [Persistence](https://jods.run/state-persistence) |
 | `jods/persist/session` | `persist` (lean `sessionStorage`) | +647 B | [Persistence](https://jods.run/state-persistence) |

@@ -92,11 +92,11 @@ En la 3.4, intercambiar filas e invertir el orden solo cambiaba el texto dentro 
 
 ## Tamaño {#size}
 
-Lo que importas para crear un store de la forma habitual (2026-12-25), minificado y comprimido con [size-limit](https://github.com/ai/size-limit). En Redux Toolkit es `configureStore` con `createSlice`. `node scripts/sizes/write.mjs` mide de nuevo y actualiza esta tabla.
+Lo que importas para crear un store de la forma habitual (2026-12-26), minificado y comprimido con [size-limit](https://github.com/ai/size-limit). En Redux Toolkit es `configureStore` con `createSlice`. `node scripts/sizes/write.mjs` mide de nuevo y actualiza esta tabla.
 
 | Biblioteca | Versión | Importación | Gzip |
 | --- | --- | --- | ---: |
-| jods | 5.0.2 | `{ store }` | 3,32 kB |
+| jods | 5.0.3 | `{ store }` | 3,32 kB |
 | valtio | 2.3.2 | `{ proxy }` | 964 B |
 | zustand | 5.1.0 | `{ createStore }` | 209 B |
 | @preact/signals-core | 1.15.0 | `{ signal }` | 1,60 kB |
