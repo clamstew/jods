@@ -1,14 +1,26 @@
 # Jods Past Bugs & Formal Verification Coverage
 
 - **Repository:** `clamstew/jods`
-- **Pinned Commit:** `8482c1d9d51a5951c9b2a6121a738b428705261f` (`8482c1d9d`, `jods@5.0.2`, Release PR #560 on 2026-12-25 following PR #559 `90da6a290` FV-500-1 fix, PR #558 `16905255c` 5.0.0 review fixes, and PR #564 `4f47328c1` persist/local perf fix; previous pin `7c170c466` / `jods@5.0.1`); previous baselines `7c170c466`, `9ebb87513`, `6cd65753a`, `97921d84`, `cdc267c0`, `81a06e9c`, `2f11d16d`, `fc01b76f`, `a8e0affb`, `7ba791bd`, `25abae0f`, `35876335`, `a2af28f`, `40597ec`, `f4c60f9` and `e857da1c60b65a0c162b9392ff926ccb59dcca8e`
-- **Source line numbers:** historical entries labelled `e857da1` cite `e857da1` lines. Live 5.0.x findings (`FV-500-1`, `FV-500-PEEK`, `HIST-*`, `CE-6`, `ElementBinding`) cite `8482c1d9d` (`jods@5.0.2`) paths in `src/core/store/engine.ts`, `src/batch/index.ts`, `src/history/core.ts`, and `src/element/index.ts`.
+- **Pinned Commit:** `c3bacb887c5485382e80e9b8fe55988270ef109b` (`c3bacb887`, `jods@5.0.3`, Release PR #571 on 2026-12-25 following PR #565 `62df8b388` history slimming, PR #573 `92ff425ff` history clear() entries notification, and PR #570 `3133c25bc` html/list LIS arrange; previous pin `8482c1d9d` / `jods@5.0.2`); previous baselines `8482c1d9d`, `7c170c466`, `9ebb87513`, `6cd65753a`, `97921d84`, `cdc267c0`, `81a06e9c`, `2f11d16d`, `fc01b76f`, `a8e0affb`, `7ba791bd`, `25abae0f`, `35876335`, `a2af28f`, `40597ec`, `f4c60f9` and `e857da1c60b65a0c162b9392ff926ccb59dcca8e`
+- **Source line numbers:** historical entries labelled `e857da1` cite `e857da1` lines. Live 5.0.x findings (`FV-500-1`, `FV-500-PEEK`, `HIST-*`, `CE-6`, `ElementBinding`) cite `c3bacb887` (`jods@5.0.3`) paths in `src/core/store/engine.ts`, `src/batch/index.ts`, `src/history/core.ts`, `src/history/pulse.ts`, and `src/element/index.ts`.
 - **Total tracked bugs & findings:** 37
   - **Covered by TLA+ models:** 21
   - **Partly covered:** 5
   - **Uncovered (modelable runtime bugs):** 2
   - **Outside formal modeling (packaging, types, build, docs, dev warnings):** 9
 
+
+## Status on main @ c3bacb887c5485382e80e9b8fe55988270ef109b (`jods@5.0.3`)
+
+- **Core bug reproductions (`repro-bugs.mjs`):** **1/20 reproduce** (unchanged from `8482c1d9d`): only `CE-7` (documented behavior, not a bug). `CE-6`, `FV-500-PEEK`, and `FV-500-1` remain **FIXED**.
+- **History reproductions (`repro-history.mjs`):** **2/13 reproduce** (+2 controls, unchanged from `8482c1d9d`): `HIST-2` and `HIST-6` remain open (`travelTo()` restore loop now at `src/history/core.ts:463-492`); `HIST-3`, `HIST-4`, `HIST-5`, `HIST-7`, and `HIST-9` remain **FIXED**.
+- **TLC (`run-all.mjs`):** 168 checks (116 pass, 52 expected counterexamples; identical matrix to `8482c1d9d`).
+- **Trace validation (`trace-validator.mjs`):** 37/37 traces admitted (162 JS transitions), 0 diverged.
+- **Property-based tests (`property-tests.mjs`):** 27/29 pass, 2 fail (`PBT-H3`, `PBT-H4`; 200 runs each). `PBT-H10` strengthened to also verify `entries`-only `computed()` + subscriber notification on `clear()` (PR #573).
+- **5.0.3 changes audited:**
+  - **PR #565 (`62df8b388`, `jods/history` slimming):** replaced internal `createStore({ n: 0 })` + `computed()` nav tracking in `src/history/core.ts` with a lightweight `Pulse` cell in new `src/history/pulse.ts` (lines `1-68`; keys `0: canUndo`, `1: canRedo`, `2: currentIndex`, `3: entry count`) and dual `live`/`rec` store subscribers (`core.ts:151-186`). No semantic regressions; line refs refreshed in `HistoryCore.tla`, `COVERAGE.md`, and `coverage.json`.
+  - **PR #573 (`92ff425ff`, `history.clear()` entries notification):** `clear()` (`src/history/core.ts:571-591`) now increments `this.count++` (line `584`) before `this.bump()` so `entries`-only reactive readers hear of `clear()`; directly verified by `PBT-H10` (200/200).
+  - **PR #570 (`3133c25bc`, `src/html/arrange.ts` LIS list moves):** extracted shared LIS-based DOM row arrangement (`src/html/arrange.ts`, 48 lines) used by both `src/html/index.ts` and `src/list/index.ts` (66 lines), keeping the focused row fixed while minimizing DOM moves, plus empty-template anchoring (`src/html/index.ts:176`). Outside `formal/tla/` reactive-core scope; noted as unmodeled in `COVERAGE.md` / `coverage.json`.
 
 ## Status on main @ 8482c1d9d51a5951c9b2a6121a738b428705261f (`jods@5.0.2`)
 
@@ -28,7 +40,7 @@
   - `FV-500-PEEK`: reported during the PR #530 audit (`9dbcbddb7`) and **FIXED** before #530 merged (`peek()` returns `n.h || e` at `src/core/store/engine.ts:181-187, 696`; `PBT-16` passes 200/200).
 - **History reproductions (`repro-history.mjs`):** **2/13 reproduce** (+2 controls, down from 6/13 at `9ebb87513`):
   - **FIXED in `5.0.0`** (per-entry `this.places` WeakMap in `src/history/core.ts:97, 243-246` replacing `computed-registry.ts`): `HIST-3`, `HIST-4`, `HIST-5`, `HIST-7`, and `HIST-9`.
-  - **STILL OPEN in `5.0.0`:** `HIST-2` and `HIST-6` (`travelTo()` at `src/history/core.ts:453-482` only deletes keys present in `ents[idx].state` and writes back `places.get(targetEntry)`, never deleting computed keys absent from `targetEntry`).
+  - **STILL OPEN in `5.0.0`:** `HIST-2` and `HIST-6` (`travelTo()` at `src/history/core.ts:463-492` only deletes keys present in `ents[idx].state` and writes back `places.get(targetEntry)`, never deleting computed keys absent from `targetEntry`).
 - **TLC (`run-all.mjs`):** 164 checks (112 pass, 52 expected counterexamples). `StoreCore[main]`, `MultiStoreBatch[main]` / `MultiStoreBatch[fixed]`, and `HistoryCore[main]` updated for `5.0.0`; historical `main_9ebb8751` preserves 4.10.0 counterexamples.
 - **Trace validation (`trace-validator.mjs`):** 37/37 traces admitted (162 JS transitions), 0 diverged (including new trace `M5` for `FV-500-1`).
 - **Property-based tests (`property-tests.mjs`):** 26/29 pass, 3 fail (`PBT-H3`, `PBT-H4`, `PBT-17`; 200 runs each).
@@ -63,7 +75,7 @@ Release PR #256 (`jods@3.4.0`, `97921d84`) shipped reactive `history` navigation
 
 | Bug / Feature | Status on cdc267c0 (jods@3.3.0) | Status on 97921d84 (jods@3.4.0) |
 |---|---|---|
-| Reactive `history` navigation (`fedcedab`..`37157624`) | `canBack`/`canForward`/`currentIndex`/`entries` not reactive | **SHIPPED**: reactive getters (`src/history/core.ts:503-562`) and pre-notify write hook (`163-215`) commit navigation state before same-store subscribers run, notify `computed()` and mixed subscribers, and record nested writes; verified by `PBT-H10` (PASS, 200/200; outside current `HistoryCore.tla` scope) |
+| Reactive `history` navigation (`fedcedab`..`37157624`) | `canBack`/`canForward`/`currentIndex`/`entries` not reactive | **SHIPPED**: reactive getters (`src/history/core.ts:526-591; src/history/pulse.ts:1-68`) and pre-notify write hook (`163-215`) commit navigation state before same-store subscribers run, notify `computed()` and mixed subscribers, and record nested writes; verified by `PBT-H10` (PASS, 200/200; outside current `HistoryCore.tla` scope) |
 | `JodsElement` `static hydrate`, DSD warning, and `Node`/`Node[]` render (`dbaa9e4f`, `3848d44b`, `a1c1210a`, `826842df`, `f1a552b3`) | no hydrate skip; only `jods/html` or imperative `render()` | **SHIPPED**: first-connect hydrate skip + dirty tracking (`src/element/index.ts:281-284, 338-350, 352-365, 379`), open DSD dev warning (`295-302`), and `Node`/`Node[]`/`null`/`false` render mounting (`378-396`); outside `ElementBinding.tla` scope; line refs refreshed |
 | Delete tombstone pruning & `diff()` ancestor-pair cycle detection (`a7370b0b`, `d7f10f1e`, `71d460a9`) | delete tombstones never pruned; `diff()` treated shared DAG refs as cycles | **SHIPPED**: `pruneIdleTombstones` (`src/core/store/traps/helpers.ts:31-46`, `delete.ts:35,41`, `subscription.ts:276`) prunes idle `__del` tombstones while keeping tombstones held by signal subscribers or `sd`; `diff()` (`src/diff/index.ts:7-12, src/diff/walk.ts:8-91`) uses ancestor-pair cycle detection; verified by `PBT-12` (PASS, 200/200) |
 | `setState()` proxy-target sync & read-only computed warning (`68600702`) | `setState_impl` did not call `Reflect.set(target, key, raw)` | **SHIPPED**: `setState_impl` (`src/core/store/state.ts:60-112,166`) syncs writes onto proxy `target` and warns in dev on read-only computed keys (`128-142`); verified by `PBT-12` (PASS, 200/200) |
@@ -487,15 +499,15 @@ HIST-11 notes: the added-key case reproduces for top-level keys. In the same che
 
 ### FV-500-1: Throwing batch(A, fn) after beginBatch(B) leaves store B permanently leaked on G.batches
 - **Link:** https://github.com/clamstew/jods/pull/530#issuecomment-8070531553 (related: https://github.com/clamstew/jods/pull/530, https://github.com/clamstew/jods/pull/550, https://github.com/clamstew/jods/pull/559, https://github.com/clamstew/jods/pull/560)
-- **Status:** `fixed_on_main` (fixed in PR #559 `90da6a290`; verified NOT_REPRO on `8482c1d9d` / `jods@5.0.2`) | **Coverage:** **covered**
-- **Source (`8482c1d9d`, `jods@5.0.2`):** `src/batch/index.ts:31-48 (finally unwinds while (batches.length > at) close() on lines 39-40)`; `src/core/store/engine.ts:90-100, 324-351 (G.batches, open/deliver/close)`
+- **Status:** `fixed_on_main` (fixed in PR #559 `90da6a290`; verified NOT_REPRO on `c3bacb887` / `jods@5.0.3`) | **Coverage:** **covered**
+- **Source (`c3bacb887`, `jods@5.0.3`):** `src/batch/index.ts:31-48 (finally unwinds while (batches.length > at) close() on lines 39-40)`; `src/core/store/engine.ts:90-100, 324-351 (G.batches, open/deliver/close)`
 - **Model:** `tla/MultiStoreBatch.tla` | **Actions:** `StartBatch`, `WriteStore`, `ThrowOuterBatch` | **Properties:** `NoLeakedCrossStoreBatch`
 - **TLC Results:** `main`: PASS (gen=375, distinct=156); `fixed`: PASS (gen=375, distinct=156); `main_7c170c46`: FAIL (gen=149, distinct=87)
 - **Notes:** Found during the PR #530 audit and open in `jods@5.0.0`/`5.0.1`; fixed in PR #559 (`90da6a290`, shipped in `jods@5.0.2`). Verified fixed by trace `M5`, `repro-bugs.mjs` (`FV-500-1` NOT_REPRO), and `PBT-17` (200/200 pass). Model boundary: assumes subscriber callbacks run by `close()` during unwind do not themselves throw.
 
 ### FV-500-PEEK: peek() conflated thrown vs returned identical primitives from computed()
 - **Link:** https://github.com/clamstew/jods/pull/530#issuecomment-8070531553 (related: https://github.com/clamstew/jods/pull/530)
-- **Status:** `fixed_on_main` (fixed before PR #530 merged; verified NOT_REPRO on `8482c1d9d` / `jods@5.0.2`) | **Coverage:** **partly_covered**
-- **Source (`8482c1d9d`, `jods@5.0.2`):** `src/core/store/engine.ts:181-187 (peek returns n.h || e), 696 (c.h = {})`
+- **Status:** `fixed_on_main` (fixed before PR #530 merged; verified NOT_REPRO on `c3bacb887` / `jods@5.0.3`) | **Coverage:** **partly_covered**
+- **Source (`c3bacb887`, `jods@5.0.3`):** `src/core/store/engine.ts:181-187 (peek returns n.h || e), 696 (c.h = {})`
 - **Model:** `tla/ComputedCore.tla` + `PBT-16` (200/200) + `repro-bugs.mjs` (`FV-500-PEEK`)
 - **Notes:** Reported during the PR #530 audit on `9dbcbddb7` and fixed before #530 merged into `jods@5.0.0`.

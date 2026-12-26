@@ -1,6 +1,6 @@
 {
   "repository": "clamstew/jods",
-  "pinnedCommit": "8482c1d9d51a5951c9b2a6121a738b428705261f",
+  "pinnedCommit": "c3bacb887c5485382e80e9b8fe55988270ef109b",
   "summary": {
     "total": 37,
     "covered": 21,
@@ -349,7 +349,7 @@
       "relatedUrls": [
         "https://github.com/clamstew/jods/pull/97"
       ],
-      "status": "fixed_on_main (PR #530 / commit 4978e8dec; verified NOT_REPRO on 8482c1d9d / jods@5.0.2)",
+      "status": "fixed_on_main (PR #530 / commit 4978e8dec; verified NOT_REPRO on c3bacb887 / jods@5.0.3)",
       "source": {
         "commit": "e857da1c60b65a0c162b9392ff926ccb59dcca8e",
         "files": [
@@ -974,9 +974,9 @@
         "https://github.com/clamstew/jods/pull/559",
         "https://github.com/clamstew/jods/pull/560"
       ],
-      "status": "fixed_on_main (fixed in PR #559 / 90da6a290; verified NOT_REPRO on 8482c1d9d / jods@5.0.2)",
+      "status": "fixed_on_main (fixed in PR #559 / 90da6a290; verified NOT_REPRO on c3bacb887 / jods@5.0.3)",
       "source": {
-        "commit": "8482c1d9d51a5951c9b2a6121a738b428705261f",
+        "commit": "c3bacb887c5485382e80e9b8fe55988270ef109b",
         "files": [
           "src/batch/index.ts:31-48 (finally unwinds while (batches.length > at) close() on lines 39-40)",
           "src/core/store/engine.ts:90-100, 324-351 (G.batches, open/deliver/close)"
@@ -1008,9 +1008,9 @@
       "relatedUrls": [
         "https://github.com/clamstew/jods/pull/530"
       ],
-      "status": "fixed_on_main (fixed before PR #530 merged; verified NOT_REPRO on 8482c1d9d / jods@5.0.2)",
+      "status": "fixed_on_main (fixed before PR #530 merged; verified NOT_REPRO on c3bacb887 / jods@5.0.3)",
       "source": {
-        "commit": "8482c1d9d51a5951c9b2a6121a738b428705261f",
+        "commit": "c3bacb887c5485382e80e9b8fe55988270ef109b",
         "files": [
           "src/core/store/engine.ts:181-187 (peek returns n.h || e)",
           "src/core/store/engine.ts:696 (c.h = {} allocated per re-evaluation)"
@@ -1329,5 +1329,15 @@
     "traces": "36/36 admitted (158 JS transitions), 0 diverged, 0 vacuous.",
     "tlc": "152 checks (102 pass, 50 expected CE; identical matrix to 6cd65753a).",
     "release4100": "Zero changes in src/core/, src/batch/, or src/history/. Outside legacy formal/tla/ scope: #537/#545/#546 jods/html/hydrate SSR node adoption, #543/#544 IndexedDB WebKit pagehide spill and cross-tab/Back-button preservation, #535 (#317) persist symbol keys & isPersistStorage, #540 sync open-socket reconnect guard, #531 patch() array guard & cookie-key guards, #533 aria-* boolean text fix, #532 React usePersist SSR isLoading alignment."
+  },
+  "statusAtC3bacb887": {
+    "commit": "c3bacb887c5485382e80e9b8fe55988270ef109b",
+    "release": "jods@5.0.3 (Release PR #571)",
+    "coreReproductions": "1/20 reproduce (unchanged from 8482c1d9d): only CE-7 (documented behavior). CE-6, FV-500-PEEK, and FV-500-1 remain FIXED.",
+    "historyReproductions": "2/13 reproduce (+2 controls, unchanged from 8482c1d9d): HIST-2 and HIST-6 remain open (travelTo restore loop at src/history/core.ts:463-492).",
+    "propertyTests": "27/29 pass, 2 fail (PBT-H3, PBT-H4; 200 runs each). PBT-H10 strengthened to also assert entries-only computed() and subscriber notification on clear() (PR #573).",
+    "traces": "37/37 admitted (162 JS transitions), 0 diverged.",
+    "tlc": "168 checks (116 pass, 52 expected CE; identical matrix to 8482c1d9d).",
+    "release503": "PR #565 (62df8b388, jods/history slimming via new src/history/pulse.ts 1-68 and dual live/rec store subscribers), PR #573 (92ff425ff, history.clear() increments this.count++ at src/history/core.ts:584 so entries-only readers are notified; checked by PBT-H10), and PR #570 (3133c25bc, shared LIS list-move helper src/html/arrange.ts 48 lines used by src/html/index.ts and src/list/index.ts 66 lines; outside formal/tla/ reactive-core scope)."
   }
 }

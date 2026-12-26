@@ -1,7 +1,7 @@
 # Jods Core Formal Verification Coverage Map
 
 - **Repository:** `clamstew/jods` (`main`)
-- **Pinned Commit SHA:** `8482c1d9d51a5951c9b2a6121a738b428705261f` (`8482c1d9d`, `jods@5.0.2`, Release PR #560 on 2026-12-25; previous pin `7c170c466`). Previous baselines `6cd65753a`, `97921d84`, `cdc267c0`, `81a06e9c`, `2f11d16d`, `fc01b76f`, `a8e0affb`, `7ba791bd`, `25abae0f`, `35876335`, `a2af28f`, `40597ec`, `f4c60f9` and `e857da1` (`main_e857da1` mode) retained for audit.
+- **Pinned Commit SHA:** `c3bacb887c5485382e80e9b8fe55988270ef109b` (`c3bacb887`, `jods@5.0.3`, Release PR #571 on 2026-12-25; previous pin `8482c1d9d`). Previous baselines `8482c1d9d`, `7c170c466`, `9ebb87513`, `6cd65753a`, `97921d84`, `cdc267c0`, `81a06e9c`, `2f11d16d`, `fc01b76f`, `a8e0affb`, `7ba791bd`, `25abae0f`, `35876335`, `a2af28f`, `40597ec`, `f4c60f9` and `e857da1` (`main_e857da1` mode) retained for audit.
 - **TLC mode `main`:** models `9ebb87513` (`jods@4.10.0`) behaviour (including CE-1, CE-8, BUG-95-2, and HIST-11 fixes from 4.x, plus PR #206 synchronous `isTimeTraveling` reset in `HistoryCore`, PR #199 top-level `computed()` subscriber snapshots, PR #198 nested/array history recording, PR #170 `jods/batch` split and `src/` folder cleanup, PR #116 `throttleMs` coalescing in `HistoryCore`, per-store batch scoping (PR #97), and the batch dependency filter); model outcomes quoted below as `main` are outcomes for that mode. Historical modes `main_fc01b76f` (`HistoryCore` pre-#206 10 ms window), `main_25abae0f` (`HistoryCore` pre-#116), and `main_40597ec` (`StoreCore`, `MultiStoreBatch`, `HistoryCore`) keep earlier behaviours.
 - **Line numbers:** every `file:lines` reference in this document is for `9ebb87513` (`jods@4.10.0`, refreshed from `6cd65753a`, including `src/element/index.ts` lines updated for PR #537).
 - **Source inventory:** independent coverage inventory of `clamstew/jods` @ `f4c60f9`, with line numbers remapped to `9ebb87513` (125 items; 80 in reactive core across `src/core`, `src/batch`, `src/computed`, `src/diff`, `src/json`, `src/life-cycle`)
@@ -12,7 +12,7 @@
 
 ## Summary
 
-All line numbers in this document refer to `clamstew/jods` @ `8482c1d9d51a5951c9b2a6121a738b428705261f`. Counts below equal the row counts of the tables that follow and of `coverage.json`.
+All line numbers in this document refer to `clamstew/jods` @ `c3bacb887c5485382e80e9b8fe55988270ef109b`. Counts below equal the row counts of the tables that follow and of `coverage.json`.
 
 | Scope | Covered | Partly covered | Not covered | Total |
 |---|---:|---:|---:|---:|
@@ -24,7 +24,7 @@ All line numbers in this document refer to `clamstew/jods` @ `8482c1d9d51a5951c9
 | **Total inventory** | **39** | **13** | **73** | **125** |
 | PR #107 behaviors (`PR107-P1`..`PR107-P17`, tracked separately, not part of the 125 inventory items) | 0 | 10 | 7 | 17 |
 
-## HistoryCore action -> source mapping (line numbers @ 8482c1d9d; TLC mode main = 8482c1d9d behaviour)
+## HistoryCore action -> source mapping (line numbers @ c3bacb887; TLC mode main = c3bacb887 behaviour)
 
 | TLA+ action | Source file & lines | Function(s) | Inventory IDs | Notes |
 |---|---|---|---|---|
@@ -37,8 +37,8 @@ All line numbers in this document refer to `clamstew/jods` @ `8482c1d9d51a5951c9
 | `DeleteComputed` | `src/core/store/engine.ts:515-527` | `deletePropertyTrap` | CORE-042 | Removes from `ck`; no tombstone in registry (HIST-3). |
 | `Travel` / `Back` / `Forward` | `src/history/core.ts:356-412, 458-488` | `travelTo`, `back`, `forward` | HIST-084, HIST-086 | Flushes pending throttle before travel (359, 459, 475). `isTimeTraveling` set (374), `setState` of snapshot (391), `restoreComputedProperties` (395), `lastProcessedState` refreshed (399), `isTimeTraveling` cleared synchronously in `finally` (406; PR #206 / #201 fixed HIST-1), and `notifyNav()` fires (411). `travelTo` is a no-op when `active` is false (361-371). |
 | restore | `src/history/core.ts:419-452`, `src/history/core.ts:243-246, 140-146, 180-185` | `restoreComputedProperties`, `getComputedDefinition`, `getComputedKeys` | HIST-085, CORE-073 | Lookup picks greatest `historyIndex <= t`, first on ties (117-122), falls back to `definitions[0]` (125-128); only assigns when a definition is returned, never removes. |
-| `Clear` | `src/history/core.ts:564-592` | `clear` | HIST-086 | Flushes pending throttle first (567); keeps current entry; notifies reactive nav readers (591); does not touch registry or registry index (HIST-5). |
-| `Destroy` | `src/history/core.ts:553-591` | `destroy`, `unwatchWrites` | HIST-086 | Cancels pending throttle (599) and unwatches live writes (600); unsubscribes and clears `navSubs` (612); `active` stays true, so travel still works. Modeled as recording off. Not equivalent to `active: false`, which also disables travel. |
+| `Clear` | `src/history/core.ts:571-591` | `clear` | HIST-086 | Flushes pending throttle first (574); keeps current entry; increments `this.count++` (584, PR #573) and bumps pulse nav readers (590). |
+| `Destroy` | `src/history/core.ts:596-611` | `destroy` | HIST-086 | Cancels pending throttle (597), commits live write (598), unsubscribes `live`/`rec` (601), bumps pulse (603), and unwatches live writes (600); unsubscribes and clears `navSubs` (612); `active` stays true, so travel still works. Modeled as recording off. Not equivalent to `active: false`, which also disables travel. |
 | `Tick` | `src/history/core.ts:20, 26-27, 36-42, 105-148` | `throttleMs`, `scheduleCapture`, `flushPendingCapture`, `cancelPendingCapture` | HIST-088 | On `main` @ `81a06e9c` (PR #116 / #147), `throttleMs > 0` coalesces rapid writes into a trailing snapshot, flushes on navigation/clear, and cancels on destroy. Historical mode `main_25abae0f` still ignores `throttleMs`. |
 | `Unlock` | `src/history/core.ts:290` (historical pre-#206 modes only) | sync reset on `main`, timeout callback on historical modes | HIST-084 | On `main` @ `81a06e9c`, `isTimeTraveling` clears synchronously in `finally` (`SyncTimeTravelReset`), so `Unlock` is only reachable in `main_fc01b76f`, `main_25abae0f`, and `main_40597ec`. |
 
@@ -60,7 +60,7 @@ All line numbers in this document refer to `clamstew/jods` @ `8482c1d9d51a5951c9
 - `ThrottleCoalescesWrites` is vacuous whenever `ThrottleMs = 0` (its antecedent is false), including the default cfg. It is meaningful in `main_throttle100`, where it **PASS**es on `main` @ `a8e0affb` (PR #116 / #147 implemented coalescing), and still **FAIL**s in historical `main_25abae0f_throttle100` (pre-#116 `HIST-8`). It is weak: it allows up to 2 entries and says nothing about writes after a `Tick`.
 - `fixed` mode is a proposed design, not an implemented PR; it still shows the 10 ms lock bug because the proposed fixes did not address it.
 
-## Modeled Actions & Interleavings -> Source Code Mapping (line numbers @ 8482c1d9d; TLC mode main = 8482c1d9d behaviour)
+## Modeled Actions & Interleavings -> Source Code Mapping (line numbers @ c3bacb887; TLC mode main = c3bacb887 behaviour)
 
 | TLA+ Model | Action / Transition | Source File & Lines | Function(s) | Inventory IDs |
 |---|---|---|---|---|
@@ -80,7 +80,7 @@ All line numbers in this document refer to `clamstew/jods` @ `8482c1d9d51a5951c9
 | `ComputedCore.tla` | `BeginBatch` / `CommitBatch` | `src/batch/index.ts:8-48, 225-264`, `src/core/computed-value.ts:1-33`, `src/core/store/engine.ts:105-266, 125-139` | `flushOuterBatchNotifications`, `markAllComputedDirty`, `flushDeferredSignalNotifications` | CORE-008, 009, 058, 065, 071, PR107-P9 |
 | `MultiStoreBatch.tla` | `StartBatch` / `WriteStore` / `EndBatch` | `src/core/store/engine.ts:324-351, 27-33`, `src/batch/index.ts:8-48`, `src/core/store/engine.ts:492-514`, `src/core/store/engine.ts:571-601` | global `batchStack`, `isBatchActive`, `batch`, `queueStoreTrackersForKey` | CORE-004, 007, 008, 036, 037, 055, 058..061, PR107-P8 |
 
-### Property notes for TLC mode `main` (models `main` @ `8482c1d9d`; the historical comparison mode `main_f4c60f9` is `ComputedEdgeCases` only)
+### Property notes for TLC mode `main` (models `main` @ `c3bacb887`; the historical comparison mode `main_f4c60f9` is `ComputedEdgeCases` only)
 
 - `StoreCore.LatestStateWhenIdle`: the earlier failure on `main` came from the re-entrant abstraction (a key-tracking subscriber that reverted its own key was not re-notified in the model, while JS re-notifies it through the `__rq` follow-up, `[0,1,0]`). The model now re-notifies such subscribers, notifies the other eligible subscribers of the triggering write, and treats a `skipInitialCall` subscriber as not yet called. A global subscriber is not re-notified by its own re-entrant write in JS; the specification variable `selfReentered` records that case until the subscriber is notified again. With these changes the invariant passes on `main`.
 - `ComputedCore.BatchSnapshotFresh`: previously compared the batch-commit snapshot with `x` after later writes, so it failed on `main` for `BeginBatch -> CommitBatch -> WriteX`. It now compares against `snapX`, the value of `x` at commit time, and passes on `main`. It still fails on `main_e857da1` (CE-3/CE-4 era staleness).
@@ -172,7 +172,7 @@ All line numbers in this document refer to `clamstew/jods` @ `8482c1d9d51a5951c9
 | CORE-079 | dev checks | `src/core/store/serializable.ts:1-161` | `checkStoreStateSerializable / walk` | **not covered** | - | Dev-only checkStoreStateSerializable. |
 | CORE-080 | test hooks | `src/test/engineTestUtils.ts` | `activeTestHooks` | **not covered** | - | Dev-only activeTestHooks harness. |
 
-## History inventory items (line numbers @ 8482c1d9d; TLC mode main = 8482c1d9d behaviour)
+## History inventory items (line numbers @ c3bacb887; TLC mode main = c3bacb887 behaviour)
 
 | ID | Source (`file:lines`) | Status | Notes |
 |---|---|---|---|
@@ -181,11 +181,11 @@ All line numbers in this document refer to `clamstew/jods` @ `8482c1d9d51a5951c9
 | HIST-083 | `src/history/core.ts:163-351` | **covered** | Write/Tick (`scheduleCapture`, `flushPendingCapture`, `cancelPendingCapture`, `captureCurrentState`, `addEntry`, truncate, pre-trim index, maxEntries trim) |
 | HIST-084 | `src/history/core.ts:242-295` | **covered** | Travel (flushes pending throttle, sync `isTimeTraveling = false` in `finally` at line 290), Unlock (historical modes) |
 | HIST-085 | `src/history/core.ts:419-452` | **covered** | Travel (restoreComputedProperties) |
-| HIST-086 | `src/history/core.ts:504-591` | **covered** | Back, Forward, Clear (flushes pending throttle), Destroy (cancels pending throttle) |
+| HIST-086 | `src/history/core.ts:514-611`, `src/history/pulse.ts:1-68` | **covered** | Back, Forward, Clear (flushes pending throttle), Destroy (cancels pending throttle) |
 | HIST-087 | `src/history/test-adapter.ts:1-185` | **not covered** | Test-only adapter. |
 | HIST-088 | `src/history/types.ts:1-25` | **partly covered** | throttleMs (#116 / #147) coalescing, navigation/clear flush, and destroy cancel modeled on main @ `cdc267c0`. |
 
-## PR #107 behaviors (line numbers @ 8482c1d9d; TLC mode main = 8482c1d9d behaviour)
+## PR #107 behaviors (line numbers @ c3bacb887; TLC mode main = c3bacb887 behaviour)
 
 Behaviors added or changed by PR #107. Status is honest: `partial` means some model touches the surrounding behavior; `uncovered` means no model covers it.
 
@@ -222,7 +222,7 @@ The following `src/core` behaviors are explicitly out of scope for this first ve
 
 ---
 
-## Model Permutations -> Source Code (line numbers @ 8482c1d9d; TLC mode main = 8482c1d9d behaviour)
+## Model Permutations -> Source Code (line numbers @ c3bacb887; TLC mode main = c3bacb887 behaviour)
 
 Outcomes are stated for TLC mode `main` (which models `main` @ fc01b76f) and, where relevant, the earlier baseline `main_e857da1`. Line numbers are a8e0affb.
 
@@ -317,3 +317,9 @@ Outcomes are stated for TLC mode `main` (which models `main` @ fc01b76f) and, wh
 - **Cross-store throwing batch fix (PR #559 `90da6a290`):** `src/batch/index.ts:31-48` (specifically lines `39-40`: `if (failed) while (batches.length > at) close();`) fixes `FV-500-1`. `MultiStoreBatch.tla` `Mode = "main"` now passes all 4 invariants including `NoLeakedCrossStoreBatch`; historical `Mode = "main_7c170c46"` preserves the `jods@5.0.1` counterexample.
 - **Other `5.0.2` changes audited:** PR #558 `16905255c` (`src/core/store/engine.ts:508`, `src/diff/walk.ts:25,30,85` [file now 91 lines], `src/json/index.ts:36,55,75,107`, `src/life-cycle/on-update.tsx:12`) and PR #564 `4f47328c1` (`src/persist/local.ts` `put()` helper and deferred `clash` calculation; `random-tabs.mjs --self-test` passes 3600/3600).
 - **Verification:** TLC 168 checks (116 pass, 52 fail), trace validation 37/37 admitted (162 transitions, 0 diverged), property-tests 27/29 passed (2 expected failures: `PBT-H3`, `PBT-H4`; `PBT-17` now passes 200/200), `repro-bugs` 1/20 (`CE-7` doc behavior only), `repro-history` 2/13 (`HIST-2`, `HIST-6`).
+
+### Updates at `c3bacb887` (`jods@5.0.3`, Release PR #571)
+
+- **History bundle slimming & `clear()` entries notification (PR #565 `62df8b388`, PR #573 `92ff425ff`):** replaced internal `createStore({ n: 0 })` + `computed()` nav tracking in `src/history/core.ts` with a lightweight `Pulse` cell in new `src/history/pulse.ts` (lines `1-68`; keys `0: canUndo`, `1: canRedo`, `2: currentIndex`, `3: entry count`) and dual `live`/`rec` store subscribers (`core.ts:151-186`). `clear()` (`core.ts:571-591`) now increments `this.count++` (line `584`) before `this.bump()` so `entries`-only readers hear of `clear()`. `travelTo()` restore loop shifted to `core.ts:463-492` (`HIST-2` and `HIST-6` remain open). `PBT-H10` strengthened to directly assert `entries`-only `computed()` + subscriber notification across `write`/`undo`/`redo`/`clear`.
+- **LIS DOM list moves & empty templates (PR #570 `3133c25bc`):** extracted shared LIS-based row arrangement (`src/html/arrange.ts`, 48 lines) used by both `src/html/index.ts` and `src/list/index.ts` (now 66 lines), keeping the focused row fixed while minimizing DOM moves, plus empty-template anchoring (`src/html/index.ts:176`). Outside `formal/tla/` reactive-core scope; noted as unmodeled.
+- **Verification:** TLC 168 checks (116 pass, 52 fail), trace validation 37/37 admitted (162 transitions, 0 diverged), property-tests 27/29 passed (2 expected failures: `PBT-H3`, `PBT-H4`; strengthened `PBT-H10` passes 200/200), `repro-bugs` 1/20 (`CE-7` doc behavior only), `repro-history` 2/13 (`HIST-2`, `HIST-6`).
