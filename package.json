@@ -1,6 +1,6 @@
 {
   "name": "jods",
-  "version": "5.0.3",
+  "version": "5.0.4",
   "//": "Coding agents: AGENTS.d.ts has the main entries on one page, with examples.",
   "description": "State as a plain object, and Web Components that follow it. Also works with React and Preact.",
   "homepage": "https://jods.run",
