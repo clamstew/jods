@@ -240,9 +240,15 @@ describe("multi-instance tabs + JodsElement auto-track", () => {
         expectTypeOf(bySelector).toEqualTypeOf<Element | null>();
         const asTabs = ancestor<XTabs>(this, "x-tabs");
         expectTypeOf(asTabs).toEqualTypeOf<XTabs | null>();
+        abstract class BaseTabs extends JodsElement {
+          tabs = store<TabsStore>({ active: "a", unused: 0 });
+        }
+        const fromAbstract = ancestor(this, BaseTabs);
+        expectTypeOf(fromAbstract).toEqualTypeOf<BaseTabs | null>();
         void tabs;
         void bySelector;
         void asTabs;
+        void fromAbstract;
       }
     }
     define(uniqueName("type-tabs"), XTabs);

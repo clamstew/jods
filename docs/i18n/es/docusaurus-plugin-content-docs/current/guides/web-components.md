@@ -55,9 +55,13 @@ import { ancestor, JodsElement } from "jods/element";
 class XTabs extends JodsElement {
   static shadow = true;
   tabs = store({ active: "a" });
+  render() {
+    return html`<slot></slot>`;
+  }
 }
 
 class XTab extends JodsElement {
+  static shadow = true;
   static props = { name: "" };
   render({ name }) {
     const tabs = ancestor(this, XTabs)?.tabs;

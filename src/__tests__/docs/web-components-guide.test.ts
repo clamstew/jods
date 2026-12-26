@@ -58,13 +58,17 @@ it("ancestor finds the parent store across Shadow DOM", async () => {
   a.name = "a";
   const b = document.createElement("guide-x-tab") as HTMLElement & { name: string };
   b.name = "b";
+  a.textContent = "A";
+  b.textContent = "B";
   tabs.append(a, b);
   document.body.append(tabs);
-  expect(a.querySelector("button")!.hasAttribute("data-active")).toBe(true);
-  b.querySelector("button")!.click();
+  const button = (el: Element) => el.shadowRoot!.querySelector("button")!;
+  expect(tabs.shadowRoot!.querySelector("slot")).toBeTruthy();
+  expect(button(a).hasAttribute("data-active")).toBe(true);
+  button(b).click();
   await paint();
-  expect(a.querySelector("button")!.hasAttribute("data-active")).toBe(false);
-  expect(b.querySelector("button")!.hasAttribute("data-active")).toBe(true);
+  expect(button(a).hasAttribute("data-active")).toBe(false);
+  expect(button(b).hasAttribute("data-active")).toBe(true);
 });
 
 it("props reach the component", () => {
