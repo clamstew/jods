@@ -1,0 +1,95 @@
+core-computed ::  computed should correctly mark computed values with a symbol :: isComputed is not a function
+core-computed ::  computed should identify non-computed values correctly :: isComputed is not a function
+core-history-computed-recording ::  history recording after time travel with computed() after undo() records assign updates :: Cannot read properties of undefined (reading 's')
+core-history-computed-recording ::  history recording after time travel with computed() after redo() records unrelated, nested, array, and assign edits :: expected 1 to be 2 // Object.is equality
+core-history-computed-recording ::  history recording after time travel with computed() after redo() records computed-dependency writes and keeps total reactive :: expected 2 to be 3 // Object.is equality
+core-history-computed-recording ::  history recording after time travel with computed() after travelTo() records unrelated, nested, array, and assign edits :: Cannot read properties of undefined (reading 's')
+core-history-computed-recording ::  history recording after time travel with computed() after travelTo() records computed-dependency writes and keeps total reactive :: expected 9 to be 1 // Object.is equality
+core-history-throttle ::  history throttleMs records immediately when throttleMs is 0 :: expected [ +0 ] to deeply equal [ +0, 1, 2 ]
+core-history-throttle ::  history throttleMs records immediately when throttleMs is omitted :: expected [ +0 ] to deeply equal [ +0, 1, 2 ]
+core-history-throttle ::  history throttleMs records immediately for negative and non-finite throttleMs :: expected [ +0 ] to deeply equal [ +0, 1, 2 ]
+core-history-throttle ::  history throttleMs cancels a pending timer on destroy and never writes later :: expected [ +0, 2 ] to deeply equal [ +0 ]
+core-history-throttle ::  history throttleMs records separate bursts that are at least throttleMs apart :: expected [ +0, 2 ] to deeply equal [ +0, 2, 4 ]
+core-history-throttle ::  history throttleMs does not record when active is false even with throttleMs set :: expected [ { state: { count: +0 }, …(1) } ] to have a length of +0 but got 1
+core-history ::  history should create a history instance :: The instanceof assertion needs a constructor but undefined was given.
+core-history ::  history records by default even when NODE_ENV is production :: expected 1 to be 3 // Object.is equality
+core-history ::  history stays inactive when active: false is passed :: expected 1 to be +0 // Object.is equality
+core-history ::  history should track store changes :: expected 1 to be 3 // Object.is equality
+core-history ::  history should allow time traveling to past states :: expected 2 to be 1 // Object.is equality
+core-history ::  history records sequential in-place nested edits for undo and redo :: expected 1 to be 3 // Object.is equality
+core-history ::  history records in-place nested object property writes :: expected [ { user: { name: 'Ada', …(1) } } ] to deeply equal [ …(3) ]
+core-history ::  history records sequential in-place array mutations :: expected [ { items: [ 1, 2 ] } ] to deeply equal [ { items: [ 1, 2 ] }, …(2) ]
+core-history ::  history records later in-place array mutations including the first :: expected [ { items: [ 1 ] } ] to deeply equal [ { items: [ 1 ] }, …(3) ]
+core-history ::  history groups in-place nested and array mutations inside batch() :: expected [ { items: [ 1, 2 ] } ] to deeply equal [ { items: [ 1, 2 ] }, …(1) ]
+core-history ::  history should allow going backward in history :: expected +0 to be 1 // Object.is equality
+core-history ::  history should respect maxEntries option :: expected 1 to be 2 // Object.is equality
+core-history ::  history should create diff objects with state changes :: Cannot read properties of undefined (reading 'diff')
+core-json-own-rows ::  json() after filter does not read the rows again while nothing changes :: Cannot redefine property: seen
+core-json-own-rows ::  json() after filter leaves the objects of computed values alone :: expected '1970-01-01T00:00:00.000Z' to be 1970-01-01T00:00:00.000Z // Object.is equality
+core-json-own-rows ::  json() after [...list, x] does not read the rows again while nothing changes :: Cannot redefine property: seen
+core-json-own-rows ::  json() after [...list, x] leaves the objects of computed values alone :: expected '1970-01-01T00:00:00.000Z' to be 1970-01-01T00:00:00.000Z // Object.is equality
+core-json-own-rows ::  json() after two rows swapped does not read the rows again while nothing changes :: Cannot redefine property: seen
+core-json-own-rows ::  json() after two rows swapped leaves the objects of computed values alone :: expected '1970-01-01T00:00:00.000Z' to be 1970-01-01T00:00:00.000Z // Object.is equality
+core-json-own-rows ::  json() after an object of rows does not read the rows again while nothing changes :: Cannot redefine property: seen
+core-json-own-rows ::  json() after an object of rows leaves the objects of computed values alone :: expected '1970-01-01T00:00:00.000Z' to be 1970-01-01T00:00:00.000Z // Object.is equality
+core-json-own-rows ::  json() is the same object while nothing changes, with a list from a computed value :: expected { u: { tags: [ 'x' ] } } to be { u: { tags: [ 'x' ] } } // Object.is equality
+core-json ::  json cross-store computed freshness (#203) returns consistent values on repeated json() calls and keeps the plain-store cache :: expected { total: 30 } to be { total: 30 } // Object.is equality
+core-json ::  json cross-store computed freshness (#203) rethrows a throwing computed on json() without corrupting a cached snapshot :: expected [Function] to throw an error
+core-json ::  json cross-store computed freshness (#203) does not rewalk plain keys on repeated json() for a large computed store :: expected { total: 1, …(1001) } to be { total: 1, …(1001) } // Object.is equality
+core-json ::  json cross-store computed freshness (#203) refreshes nested array computeds and object-returning computeds :: expected { items: [ { v: 1 } ], obj: { n: 1 } } to be { items: [ { v: 1 } ], obj: { n: 1 } } // Object.is equality
+core-small-core ::  a computed value that throws inside a subscriber stops nobody :: expected [ 'Hi Ann', '-', 'Hi Ann', 'Hi Ann' ] to deeply equal [ 'Hi Ann', '-', 'Hi Ann' ]
+core-small-core ::  a write elsewhere does not run or check a computed value over a long list :: expected 2004 to be less than 20
+core-small-core ::  a subscriber that changes what it reads stops after two runs :: expected 1 to be 2 // Object.is equality
+element-assign-in-render ::  a write in render() to a value it has read draws again assign, store field :: expected '0' to be '1' // Object.is equality
+element-assign-in-render ::  a write in render() to a value it has read draws again assign, no field :: expected '0' to be '1' // Object.is equality
+element-element ::  Web Components plain pattern reads the live store, not the snapshot arg (fine-grained) :: expected 2 to be 1 // Object.is equality
+element-element ::  JodsElement helper (jods/element) reads the live store, not the snapshot (fine-grained) :: expected 2 to be 1 // Object.is equality
+element-element ::  JodsElement helper (jods/element) cleans store subscriptions when render() removes the element :: Cannot read properties of undefined (reading 'w')
+element-element ::  JodsElement helper (jods/element) connect twice without disconnect does not double-subscribe :: expected 2 to be 1 // Object.is equality
+element-element ::  JodsElement helper (jods/element) several stores: one connect paint, fine-grained per store, reconnect :: expected 2 to be 1 // Object.is equality
+element-element ::  JodsElement helper (jods/element) update() and attributeChangedCallback schedule a re-render :: expected 'a:' to be 'a:x' // Object.is equality
+element-element ::  JodsElement helper (jods/element) first paint that writes its store runs once :: expected [ 'x', 'x', 'x', 'x', 'x', 'x', …(2) ] to deeply equal [ 'x' ]
+element-element ::  JodsElement helper (jods/element) first paint that increments its store stops after one write :: expected 3 to be 1 // Object.is equality
+element-element ::  JodsElement helper (jods/element) connect paint that calls update() paints once :: expected 8 to be 1 // Object.is equality
+element-element ::  JodsElement helper (jods/element) connect paint that calls update() once still paints once :: expected 2 to be 1 // Object.is equality
+element-element ::  JodsElement helper (jods/element) later paint writes a newly read key once and follows up once :: expected [ Array(8) ] to deeply equal [ 'done', 'done' ]
+element-element ::  JodsElement helper (jods/element) later render increment follows up once and can settle at 3 :: expected 4 to be 3 // Object.is equality
+element-element ::  JodsElement helper (jods/element) getState() of one of its stores hears of everything in it, until the element leaves :: Cannot read properties of undefined (reading 'w')
+element-element ::  JodsElement helper (jods/element) a drawing that reads nothing keeps what the last one read, of other stores too :: expected 2 to be 3 // Object.is equality
+element-element ::  JodsElement helper (jods/element) a drawing that reads nothing keeps a computed value of another store :: Cannot read properties of undefined (reading 'w')
+element-element ::  JodsElement helper (jods/element) stops painting for keys from a previously visited branch :: expected 4 to be 3 // Object.is equality
+element-element ::  JodsElement helper (jods/element) store notifications call an overridden update(), not _paint() :: expected 2 to be 1 // Object.is equality
+element-element ::  JodsElement helper (jods/element) overridden update() with rAF still re-tracks conditional reads :: expected 1 to be 2 // Object.is equality
+element-element ::  JodsElement helper (jods/element) subscribe() throw does not call ondisconnect and still surfaces the error :: expected +0 to be 1 // Object.is equality
+element-element ::  JodsElement helper (jods/element) surfaces a later store subscribe() throw and unsubscribes :: expected '' to be '0' // Object.is equality
+element-element ::  JodsElement helper (jods/element) surfaces subscribe() errors when the throwing store is first :: expected undefined to be null
+element-element ::  JodsElement helper (jods/element) reconnects after a subscribe() throw :: expected undefined to be null
+element-element ::  JodsElement helper (jods/element) mounting inside store.subscribe keeps the child reactive without polluting outer :: expected 2 to be 1 // Object.is equality
+element-element ::  JodsElement helper (jods/element) _paint() renders before the element is connected :: expected [Function] to not throw an error but 'TypeError: el._paint is not a function' was thrown
+element-element ::  JodsElement helper (jods/element) _paint() renders again after the element is removed :: expected [Function] to not throw an error but 'TypeError: el._paint is not a function' was thrown
+element-element ::  JodsElement helper (jods/element) rAF update() can call _paint() after the element is removed :: expected 1 to be 2 // Object.is equality
+element-element ::  JodsElement helper (jods/element) subclass method can call _paint() before connect :: expected [Function] to not throw an error but 'TypeError: this._paint is not a funct…' was thrown
+element-element ::  JodsElement helper (jods/element) renders a custom store that calls its listener during subscribe :: expected 2 to be 1 // Object.is equality
+element-element ::  JodsElement helper (jods/element) reconnects a custom store that calls its listener during subscribe :: expected 1 to be +0 // Object.is equality
+element-element ::  JodsElement helper (jods/element) drops the listener when subscribe removes the element, then reconnects cleanly :: expected 2 to be +0 // Object.is equality
+element-element ::  JodsElement helper (jods/element) keeps one listener per store after removal during the first store subscribe :: expected 2 to be +0 // Object.is equality
+element-element ::  JodsElement helper (jods/element) keeps a single listener when subscribe reconnects the element :: expected 4 to be 1 // Object.is equality
+element-element ::  JodsElement helper (jods/element) drops the listener when the first render removes the element :: expected 1 to be +0 // Object.is equality
+element-element ::  JodsElement helper (jods/element) json() during render stays global when render also reads a live key :: expected 3 to be 2 // Object.is equality
+element-element ::  JodsElement helper (jods/element) connect bag does not hijack a nested subscribe on another store :: expected 2 to be 1 // Object.is equality
+element-html-render-protocol ::  JodsElement html render protocol does not re-render html`...` for unread store keys :: expected 2 to be 1 // Object.is equality
+element-html-render-protocol ::  JodsElement html render protocol tracks keys from two stores when render() returns html`...` :: expected 2 to be 1 // Object.is equality
+element-html-render-protocol ::  JodsElement html render protocol ignores non-renderable return values :: expected "error" to not be called at all, but actually been called 1 times
+element-many-writes ::  many writes one by one to keys that it does not read draw nothing, and the first one to a key that it reads does :: expected "spy" to be called +0 times, but got 1 times
+element-many-writes ::  many writes in a batch to keys that it does not read draw nothing, and the first one to a key that it reads does :: expected "spy" to be called +0 times, but got 1 times
+element-many-writes ::  a key that a getter reads only later is found too :: expected 2 to be 3 // Object.is equality
+element-node-render ::  JodsElement Node render mounting keeps static hydrate DOM until the first state change, then mounts the Node :: expected null to be <b class="static"></b> // Object.is equality
+element-onrender ::  assign() in it shows too, and draws once more (declared store: true) :: expected '0' to be '300' // Object.is equality
+element-onrender ::  assign() in it shows too, and draws once more (declared store: false) :: expected '0' to be '300' // Object.is equality
+element-onrender ::  reports an error in it and keeps rendering, more than 8 times :: expected '7' to be '12' // Object.is equality
+element-onrender ::  does not run when render() throws, or when the element has gone :: expected [ [ +0 ], [ 2 ], [ 3 ] ] to deeply equal [ [ +0 ], [ 3 ] ]
+element-static-hydrate ::  JodsElement static hydrate preserves Light DOM static HTML on connect, tracks store reads, then commits and patches :: expected 2 to be 1 // Object.is equality
+element-static-hydrate ::  JodsElement static hydrate commits when a prop is set before connect :: expected <b class="static"></b> to be null
+element-static-hydrate ::  JodsElement static hydrate commits when setAttribute() runs before connect :: expected <b class="static"></b> to be null
+element-static-props ::  JodsElement static props keeps subclass observedAttributes and attributeChangedCallback working :: expected 'undefined:' to be 'via-prop:e' // Object.is equality
+element-static-props ::  JodsElement static props passes props from parent to child with jods/h and re-renders :: expected 'a|10|false|ada' to be 'a|3|false|ada' // Object.is equality

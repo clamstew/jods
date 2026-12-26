@@ -1,0 +1,949 @@
+{
+ "01-usage-app.js": {
+  "objects": [
+   "play: page: New todo Add Milk Remove () => { let old = at < 0; for (const node of own.on) old ||= node.v > at; if (old) { const before = reader; reader = { run() { }, on: /* @__PURE__ */ new Set() }; try { value = fn(); at = version; own.on = reader.on; for (const node of own.on) node.r.delete(reader); } finally { reader = before; } } own.on.forEach(track); return value; } left Undo Redo",
+   "play: after reload: New todo Add Milk Remove left Undo Redo"
+  ],
+  "base-jods": [
+   "play: page: New todo Add Milk Remove 1 left Undo Redo",
+   "play: after reload: New todo Add Milk Remove 1 left Undo Redo"
+  ],
+  "full": [
+   "play: page: New todo Add Milk Remove 1 left Undo Redo",
+   "play: after reload: New todo Add Milk Remove 1 left Undo Redo"
+  ],
+  "full-keys": [
+   "play: page: New todo Add Milk Remove 1 left Undo Redo",
+   "play: after reload: New todo Add Milk Remove 1 left Undo Redo"
+  ]
+ },
+ "02-upgrade-keeps-data.js": {
+  "objects": [
+   "CONSOLE.ERROR TypeError: migrate is not a function\n    at load (http://localhost:45743/main.js:162:36)\n    at persist (http://localhost:45743/main.js:171:5)\n    at http://localhost:45743/main.js:194:1",
+   "stored: {\"state\":{\"list\":[{\"id\":2,\"text\":\"new\"}]},\"version\":0} backup: null",
+   "page: \"\""
+  ],
+  "base-jods": [
+   "stored: {\"list\":[{\"id\":1,\"text\":\"three years of notes\"},{\"id\":2,\"text\":\"new\"}]} backup: null",
+   "page: \"\""
+  ],
+  "full": [
+   "stored: {\"list\":[{\"id\":1,\"text\":\"three years of notes\"},{\"id\":2,\"text\":\"new\"}]} backup: null",
+   "page: \"\""
+  ],
+  "full-keys": [
+   "stored: {\"list\":[{\"id\":1,\"text\":\"three years of notes\"},{\"id\":2,\"text\":\"new\"}]} backup: null",
+   "page: \"\""
+  ]
+ },
+ "03-new-setting.js": {
+  "objects": [
+   "ERROR Cannot read properties of undefined (reading 'map')",
+   "play: page: "
+  ],
+  "base-jods": [
+   "play: page: a,b tags: home theme: light"
+  ],
+  "full": [
+   "play: page: a,b tags: home theme: light"
+  ],
+  "full-keys": [
+   "play: page: a,b tags: home theme: light"
+  ]
+ },
+ "04-damaged-backup.js": {
+  "objects": [
+   "stored: {\"state\":{\"items\":[\"new\"]},\"version\":0} | backup: none",
+   "page: \"\""
+  ],
+  "base-jods": [
+   "stored: {\"items\":[\"new\"]} | backup: {\"state\":{\"items\":{\"0\":\"old\"},\"version\":0},\"items\":{\"0\":\"old shape, all my data\"},\"version\":0}",
+   "page: \"\""
+  ],
+  "full": [
+   "stored: {\"items\":[\"new\"]} | backup: {\"state\":{\"items\":{\"0\":\"old\"},\"version\":0},\"items\":{\"0\":\"old shape, all my data\"},\"version\":0}",
+   "page: \"\""
+  ],
+  "full-keys": [
+   "stored: {\"items\":[\"new\"]} | backup: {\"state\":{\"items\":{\"0\":\"old\"},\"version\":0},\"items\":{\"0\":\"old shape, all my data\"},\"version\":0}",
+   "page: \"\""
+  ]
+ },
+ "05-exclude-token.js": {
+  "objects": [
+   "stored: {\"state\":{\"theme\":\"dark\",\"token\":\"secret-123\"},\"version\":0}",
+   "page: \"\""
+  ],
+  "base-jods": [
+   "stored: {\"theme\":\"dark\"}",
+   "page: \"\""
+  ],
+  "full": [
+   "stored: {\"theme\":\"dark\"}",
+   "page: \"\""
+  ],
+  "full-keys": [
+   "stored: {\"theme\":\"dark\"}",
+   "page: \"\""
+  ]
+ },
+ "06-two-tabs-same-moment.js": {
+  "objects": [
+   "play: tab 1 {\"a\":0,\"b\":1}  tab 2 {\"a\":1,\"b\":0}  stored {\"state\":{\"a\":0,\"b\":1},\"version\":0}"
+  ],
+  "base-jods": [
+   "play: tab 1 {\"a\":1,\"b\":1}  tab 2 {\"a\":1,\"b\":1}  stored {\"a\":1,\"b\":1}"
+  ],
+  "full": [
+   "play: tab 1 {\"a\":1,\"b\":1}  tab 2 {\"a\":1,\"b\":1}  stored {\"a\":1,\"b\":1}"
+  ],
+  "full-keys": [
+   "play: tab 1 {\"a\":1,\"b\":0}  tab 2 {\"a\":1,\"b\":0}  stored {\"a\":1,\"b\":0}"
+  ]
+ },
+ "07-select-all-delete.js": {
+  "objects": [
+   "play: after undo: "
+  ],
+  "base-jods": [
+   "play: after undo: a long text that someone wrote"
+  ],
+  "full": [
+   "play: after undo: a long text that someone wrote"
+  ],
+  "full-keys": [
+   "play: after undo: a long text that someone wrote"
+  ]
+ },
+ "08-error-in-one-element.js": {
+  "objects": [
+   "ERROR Cannot read properties of null (reading 'name')",
+   "play: page: Ann count 0"
+  ],
+  "base-jods": [
+   "CONSOLE.ERROR TypeError: Cannot read properties of null (reading 'name')\n    at Bad.render (http://localhost:44041/main.js:739:27)\n    at http://localhost:44041/main.js:497:33\n    at P (http://localhost:44041/main.js:27:15)\n    at Bad._paint (http://localhost:44041/main.js:496:7)\n    at http://localhost:44041/mai",
+   "play: page: Ann count 1"
+  ],
+  "full": [
+   "CONSOLE.ERROR TypeError: Cannot read properties of null (reading 'name')\n    at Bad.render (http://localhost:42029/main.js:585:27)\n    at draw (http://localhost:42029/main.js:336:35)\n    at watch (http://localhost:42029/main.js:126:12)\n    at Bad._draw (http://localhost:42029/main.js:345:7)\n    at flush (http://l",
+   "play: page: Ann count 1"
+  ],
+  "full-keys": [
+   "CONSOLE.ERROR TypeError: Cannot read properties of null (reading 'name')\n    at Bad.render (http://localhost:36401/main.js:600:27)\n    at draw (http://localhost:36401/main.js:351:35)\n    at watch (http://localhost:36401/main.js:141:12)\n    at Bad._draw (http://localhost:36401/main.js:360:7)\n    at flush (http://l",
+   "play: page: Ann count 1"
+  ]
+ },
+ "09-computed-error-then-fixed.js": {
+  "objects": [
+   "page: \"Loading\""
+  ],
+  "base-jods": [
+   "page: \"ANN\""
+  ],
+  "full": [
+   "page: \"ANN\""
+  ],
+  "full-keys": [
+   "page: \"ANN\""
+  ]
+ },
+ "10-load-loop.js": {
+  "objects": [
+   "requests in one second: 186"
+  ],
+  "base-jods": [
+   "requests in one second: 2"
+  ],
+  "full": [
+   "requests in one second: 390"
+  ],
+  "full-keys": [
+   "requests in one second: 2"
+  ]
+ },
+ "11-onrender-writes.js": {
+  "objects": [
+   "FROZEN? page.goto: Timeout 4000ms exceeded."
+  ],
+  "base-jods": [
+   "page: \"hello\""
+  ],
+  "full": [
+   "page: \"hello\""
+  ],
+  "full-keys": [
+   "page: \"hello\""
+  ]
+ },
+ "12-sort-in-render.js": {
+  "objects": [
+   "FROZEN? page.goto: Timeout 4000ms exceeded."
+  ],
+  "base-jods": [
+   "page: \"3 things: 1 2 3\""
+  ],
+  "full": [
+   "page: \"3 things: 1 2 3\""
+  ],
+  "full-keys": [
+   "page: \"3 things: 1 2 3\""
+  ]
+ },
+ "13-typed-text-lost.js": {
+  "objects": [
+   "play: typed 'Ann Smith-Jones', the field shows: Ann"
+  ],
+  "base-jods": [
+   "play: typed 'Ann Smith-Jones', the field shows: Ann Smith-Jones"
+  ],
+  "full": [
+   "play: typed 'Ann Smith-Jones', the field shows: Annes"
+  ],
+  "full-keys": [
+   "play: typed 'Ann Smith-Jones', the field shows: Ann Smith-Jones"
+  ]
+ },
+ "14-cancel-with-json.js": {
+  "objects": [
+   "after cancel: {\"items\":[{\"id\":1,\"tags\":[\"a\"]}],\"name\":\"x\"}",
+   "BROKEN: Cannot add property 1, object is not extensible",
+   "page: \"\""
+  ],
+  "base-jods": [
+   "after cancel: {\"items\":[{\"id\":1,\"tags\":[\"a\"]}],\"name\":\"x\"}",
+   "goes on: {\"items\":[{\"id\":7,\"tags\":[\"a\",\"c\"]},{\"id\":2,\"tags\":[]}],\"name\":\"x\"}",
+   "page: \"\""
+  ],
+  "full": [
+   "after cancel: {\"items\":[{\"id\":1,\"tags\":[\"a\"]}],\"name\":\"x\"}",
+   "goes on: {\"items\":[{\"id\":7,\"tags\":[\"a\",\"c\"]},{\"id\":2,\"tags\":[]}],\"name\":\"x\"}",
+   "page: \"\""
+  ],
+  "full-keys": [
+   "after cancel: {\"items\":[{\"id\":1,\"tags\":[\"a\"]}],\"name\":\"x\"}",
+   "goes on: {\"items\":[{\"id\":7,\"tags\":[\"a\",\"c\"]},{\"id\":2,\"tags\":[]}],\"name\":\"x\"}",
+   "page: \"\""
+  ]
+ },
+ "15-duplicate-with-json.js": {
+  "objects": [
+   "BROKEN: Cannot add property 1, object is not extensible {\"items\":[{\"id\":1,\"name\":\"a\",\"tags\":[\"x\"]},{\"id\":2,\"name\":\"b\",\"tags\":[\"x\"]}]}",
+   "page: \"\""
+  ],
+  "base-jods": [
+   "{\"items\":[{\"id\":1,\"name\":\"a\",\"tags\":[\"x\"]},{\"id\":2,\"name\":\"b\",\"tags\":[\"x\",\"y\"]}]}",
+   "page: \"\""
+  ],
+  "full": [
+   "{\"items\":[{\"id\":1,\"name\":\"a\",\"tags\":[\"x\"]},{\"id\":2,\"name\":\"b\",\"tags\":[\"x\",\"y\"]}]}",
+   "page: \"\""
+  ],
+  "full-keys": [
+   "{\"items\":[{\"id\":1,\"name\":\"a\",\"tags\":[\"x\"]},{\"id\":2,\"name\":\"b\",\"tags\":[\"x\",\"y\"]}]}",
+   "page: \"\""
+  ]
+ },
+ "16-getter-undo.js": {
+  "objects": [
+   "undo threw: Cannot set property full of #<Object> which has only a getter",
+   "after undo: [\"Bob Lee\",\"Bob\",\"typed\"]",
+   "ERROR Cannot set property full of #<Object> which has only a getter",
+   "page: \"\""
+  ],
+  "base-jods": [
+   "after undo: [\"Ann Lee\",\"Ann\",\"\"]",
+   "page: \"\""
+  ],
+  "full": [
+   "after undo: [\"Ann Lee\",\"Ann\",\"\"]",
+   "page: \"\""
+  ],
+  "full-keys": [
+   "after undo: [\"Ann Lee\",\"Ann\",\"\"]",
+   "page: \"\""
+  ]
+ },
+ "17-getter-persist.js": {
+  "objects": [
+   "CONSOLE.ERROR TypeError: Cannot set property full of #<Object> which has only a getter\n    at fill (http://localhost:44947/main.js:148:13)\n    at merge (http://localhost:44947/main.js:134:3)\n    at load (http://localhost:44947/main.js:164:7)\n    at persist (http://localhost:44947/main.js:171:5)\n    at http://loca",
+   "after reload: [\"\",\"\",[\"milk\"]]",
+   "stored: {\"state\":{\"full\":\" \",\"first\":\"\",\"last\":\"\",\"notes\":[\"milk\",\"second visit\"]},\"version\":0}"
+  ],
+  "base-jods": [
+   "after reload: [\"Ann\",\"Lee\",[\"milk\"]]",
+   "stored: {\"first\":\"Ann\",\"last\":\"Lee\",\"notes\":[\"milk\",\"second visit\"]}"
+  ],
+  "full": [
+   "after reload: [\"Ann\",\"Lee\",[\"milk\"]]",
+   "stored: {\"first\":\"Ann\",\"last\":\"Lee\",\"notes\":[\"milk\",\"second visit\"]}"
+  ],
+  "full-keys": [
+   "after reload: [\"Ann\",\"Lee\",[\"milk\"]]",
+   "stored: {\"first\":\"Ann\",\"last\":\"Lee\",\"notes\":[\"milk\",\"second visit\"]}"
+  ]
+ },
+ "18-methods-in-store.js": {
+  "objects": [
+   "added: [\"milk\"]",
+   "BROKEN: s.add is not a function"
+  ],
+  "base-jods": [
+   "added: [\"milk\"]",
+   "added: [\"milk\",\"milk\"]"
+  ],
+  "full": [
+   "added: [\"milk\"]",
+   "added: [\"milk\",\"milk\"]"
+  ],
+  "full-keys": [
+   "added: [\"milk\"]",
+   "added: [\"milk\",\"milk\"]"
+  ]
+ },
+ "19-circular.js": {
+  "objects": [
+   "BROKEN: Maximum call stack size exceeded",
+   "page: \"\""
+  ],
+  "base-jods": [
+   "json: root",
+   "page: \"\""
+  ],
+  "full": [
+   "json: root",
+   "page: \"\""
+  ],
+  "full-keys": [
+   "json: root",
+   "page: \"\""
+  ]
+ },
+ "20-bfcache-back-button.js": {
+  "objects": [
+   "play: from the back/forward cache: false  page 1 shows [\"start\",\"written on page 2\"]",
+   "play: stored: {\"state\":{\"items\":[\"start\",\"written on page 2\"],\"note\":\"hi\"},\"version\":0}"
+  ],
+  "base-jods": [
+   "play: from the back/forward cache: false  page 1 shows [\"start\",\"written on page 2\"]",
+   "play: stored: {\"items\":[\"start\",\"written on page 2\"],\"note\":\"hi\"}"
+  ]
+ },
+ "21-hasown.js": {
+  "objects": [
+   "page: \"milk: not picked\""
+  ],
+  "base-jods": [
+   "page: \"milk: picked\""
+  ],
+  "full": [
+   "page: \"milk: picked\""
+  ],
+  "full-keys": [
+   "page: \"milk: picked\""
+  ]
+ },
+ "22-write-in-render.js": {
+  "objects": [
+   "FROZEN? page.goto: Timeout 4000ms exceeded."
+  ],
+  "base-jods": [
+   "page: \"Ann\""
+  ],
+  "full": [
+   "page: \"Ann\""
+  ],
+  "full-keys": [
+   "page: \"Ann\""
+  ]
+ },
+ "23-frozen.js": {
+  "objects": [
+   "BROKEN start: 'get' on proxy: property 'user' is a read-only and non-configurable data property on the proxy target but the proxy did not return its actual value (expected '#<Object>' but got '#<Object>')",
+   "frozen list, item changed: {\"items\":[{\"done\":true}]}",
+   "page: \"\""
+  ],
+  "base-jods": [
+   "BROKEN start: 'get' on proxy: property 'user' is a read-only and non-configurable data property on the proxy target but the proxy did not return its actual value (expected '#<Object>' but got '#<Object>')",
+   "BROKEN list: 'get' on proxy: property '0' is a read-only and non-configurable data property on the proxy target but the proxy did not return its actual value (expected '#<Object>' but got '#<Object>')",
+   "page: \"\""
+  ],
+  "full": [
+   "BROKEN start: 'get' on proxy: property 'user' is a read-only and non-configurable data property on the proxy target but the proxy did not return its actual value (expected '#<Object>' but got '#<Object>')",
+   "frozen list, item changed: {\"items\":[{\"done\":true}]}",
+   "page: \"\""
+  ],
+  "full-keys": [
+   "BROKEN start: 'get' on proxy: property 'user' is a read-only and non-configurable data property on the proxy target but the proxy did not return its actual value (expected '#<Object>' but got '#<Object>')",
+   "frozen list, item changed: {\"items\":[{\"done\":true}]}",
+   "page: \"\""
+  ]
+ },
+ "24-build.js": {
+  "objects": [
+   "ERROR Cannot set properties of undefined (setting 'textContent')",
+   "play: no button",
+   "play: page: "
+  ],
+  "base-jods": [
+   "play: page: +2"
+  ],
+  "full": [
+   "play: page: +2"
+  ],
+  "full-keys": [
+   "play: page: +2"
+  ]
+ },
+ "25-subscribe.js": {
+  "objects": [
+   "BROKEN: s.subscribe is not a function",
+   "document.title: ",
+   "page: \"\""
+  ],
+  "base-jods": [
+   "subscribe Hello",
+   "document.title: Hello",
+   "page: \"\""
+  ],
+  "full": [
+   "subscribe Hello",
+   "document.title: Hello",
+   "page: \"\""
+  ],
+  "full-keys": [
+   "subscribe Hello",
+   "document.title: Hello",
+   "page: \"\""
+  ]
+ },
+ "26-undo-two-writes.js": {
+  "objects": [
+   "docs say 1: 0",
+   "docs say 0: 0",
+   "docs say 1: 2",
+   "missing: entries",
+   "missing: flush",
+   "missing: travelTo",
+   "missing: currentIndex",
+   "page: \"\""
+  ],
+  "base-jods": [
+   "docs say 1: 1",
+   "docs say 0: 0",
+   "docs say 1: 1",
+   "page: \"\""
+  ],
+  "full": [
+   "docs say 1: 0",
+   "docs say 0: 0",
+   "docs say 1: 2",
+   "page: \"\""
+  ],
+  "full-keys": [
+   "docs say 1: 0",
+   "docs say 0: 0",
+   "docs say 1: 2",
+   "page: \"\""
+  ]
+ },
+ "27-options-only-key.js": {
+  "objects": [
+   "after reload: a = \"I am b\"  b = \"I am b\"  keys: [object Object]"
+  ],
+  "base-jods": [
+   "after reload: a = \"I am a\"  b = \"I am b\"  keys: a,b"
+  ],
+  "full": [
+   "after reload: a = \"I am a\"  b = \"I am b\"  keys: a,b"
+  ],
+  "full-keys": [
+   "after reload: a = \"I am a\"  b = \"I am b\"  keys: a,b"
+  ]
+ },
+ "28-same-id-other-tab.js": {
+  "objects": [
+   "play: tab 1 after tab 2 did something: [{\"id\":7,\"size\":\"L\",\"n\":5},{\"id\":7,\"size\":\"L\",\"n\":5}]"
+  ],
+  "base-jods": [
+   "play: tab 1 after tab 2 did something: [{\"id\":7,\"size\":\"S\",\"n\":1},{\"id\":7,\"size\":\"L\",\"n\":5}]"
+  ],
+  "full": [
+   "play: tab 1 after tab 2 did something: [{\"id\":7,\"size\":\"S\",\"n\":1},{\"id\":7,\"size\":\"L\",\"n\":5}]"
+  ],
+  "full-keys": [
+   "play: tab 1 after tab 2 did something: [{\"id\":7,\"size\":\"S\",\"n\":1},{\"id\":7,\"size\":\"L\",\"n\":5}]"
+  ]
+ },
+ "29-signal-after-leaving.js": {
+  "objects": [
+   "elements that are gone and still listen: 5",
+   "page: \"\""
+  ],
+  "base-jods": [
+   "elements that are gone and still listen: 0",
+   "page: \"\""
+  ],
+  "full": [
+   "elements that are gone and still listen: 0",
+   "page: \"\""
+  ],
+  "full-keys": [
+   "elements that are gone and still listen: 0",
+   "page: \"\""
+  ]
+ },
+ "30-batch-error.js": {
+  "objects": [
+   "an item: no error",
+   "nothing: no error",
+   "ok",
+   "page: \"\""
+  ],
+  "base-jods": [
+   "an item: TypeError",
+   "nothing: TypeError",
+   "ok",
+   "page: \"\""
+  ],
+  "full": [
+   "an item: TypeError",
+   "nothing: TypeError",
+   "ok",
+   "page: \"\""
+  ],
+  "full-keys": [
+   "an item: TypeError",
+   "nothing: TypeError",
+   "ok",
+   "page: \"\""
+  ]
+ },
+ "31-props-attributes.js": {
+  "objects": [
+   "page: \"[0 ] [NaN ] [5 ]\""
+  ],
+  "base-jods": [
+   "page: \"[40 ] [40 ] [5 ]\""
+  ],
+  "full": [
+   "page: \"[40 ] [40 ] [5 ]\""
+  ],
+  "full-keys": [
+   "page: \"[40 ] [40 ] [5 ]\""
+  ]
+ },
+ "32-two-stores-one-key.js": {
+  "objects": [
+   "stored: {\"state\":{\"y\":\"from b\"},\"version\":0}"
+  ],
+  "base-jods": [
+   "stored: {\"y\":\"from b\",\"x\":\"from a\"}"
+  ],
+  "full": [
+   "stored: {\"y\":\"from b\",\"x\":\"from a\"}"
+  ],
+  "full-keys": [
+   "stored: {\"y\":\"from b\",\"x\":\"from a\"}"
+  ]
+ },
+ "20-back-button-simulated.js": {
+  "objects": [
+   "play: page 1 shows [\"start\"]",
+   "play: stored: {\"state\":{\"items\":[\"start\"],\"note\":\"hi\"},\"version\":0}"
+  ],
+  "base-jods": [
+   "play: page 1 shows [\"start\",\"written on page 2\"]",
+   "play: stored: {\"items\":[\"start\",\"written on page 2\"],\"note\":\"hi\"}"
+  ],
+  "full": [
+   "play: page 1 shows [\"start\",\"written on page 2\"]",
+   "play: stored: {\"items\":[\"start\",\"written on page 2\"],\"note\":\"hi\"}"
+  ],
+  "full-keys": [
+   "play: page 1 shows [\"start\",\"written on page 2\"]",
+   "play: stored: {\"items\":[\"start\",\"written on page 2\"],\"note\":\"hi\"}"
+  ]
+ },
+ "33-quota.js": {
+  "objects": [
+   "console errors: 20"
+  ],
+  "base-jods": [
+   "console errors: 1"
+  ],
+  "full": [
+   "console errors: 1"
+  ],
+  "full-keys": [
+   "console errors: 1"
+  ]
+ },
+ "34-leaves-and-comes-back.js": {
+  "objects": [
+   "in draw out in draw out in draw | 3",
+   "page: \"3\""
+  ],
+  "base-jods": [
+   "in draw out in draw out in draw | 3",
+   "page: \"3\""
+  ],
+  "full": [
+   "in draw out in draw out in draw | 3",
+   "page: \"3\""
+  ],
+  "full-keys": [
+   "in draw out in draw out in draw | 3",
+   "page: \"3\""
+  ]
+ },
+ "35-old-tab-new-tab.js": {
+  "objects": [
+   "CONSOLE.ERROR TypeError: migrate is not a function\n    at load (http://localhost:35609/main.js:162:36)\n    at other (http://localhost:35609/main.js:186:49)",
+   "play: new tab shows {\"items\":[\"from the old tab\",\"old tab again\"],\"tags\":[]}",
+   "play: stored {\"state\":{\"items\":[\"from the old tab\",\"old tab again\"],\"tags\":[]},\"version\":2} backup none"
+  ],
+  "base-jods": [
+   "play: new tab shows {\"items\":[\"from the old tab\",\"from the new tab\"],\"tags\":[\"home\"]}",
+   "play: stored {\"items\":[\"from the old tab\",\"old tab again\"],\"version\":1} backup {\"items\":[\"from the old tab\",\"from the new tab\"],\"tags\":[\"home\"],\"version\":2}"
+  ],
+  "full": [
+   "play: new tab shows {\"items\":[\"from the old tab\",\"from the new tab\"],\"tags\":[\"home\"]}",
+   "play: stored {\"items\":[\"from the old tab\",\"old tab again\"],\"version\":1} backup {\"items\":[\"from the old tab\",\"from the new tab\"],\"tags\":[\"home\"],\"version\":2}"
+  ],
+  "full-keys": [
+   "play: new tab shows {\"items\":[\"from the old tab\",\"from the new tab\"],\"tags\":[\"home\"]}",
+   "play: stored {\"items\":[\"from the old tab\",\"old tab again\"],\"version\":1} backup {\"items\":[\"from the old tab\",\"from the new tab\"],\"tags\":[\"home\"],\"version\":2}"
+  ]
+ },
+ "36-render-count-undo.js": {
+  "objects": [
+   "one letter: toolbar 1 notes 1",
+   "hover, which no element reads: toolbar 1 notes 200",
+   "page: \"Undon0!n1n2n3n4n5abn6n7n8n9n10n11n12n13n14n15n16n17n18n19n20n21n22n23n24n25n26n27n28n29n30n31n32n33n34n35n36n37n38n39n40n41n42n43n44n45n46n47n48n49n50n51n52n53n54n55n56n57n58n59n60n61n62n63n64n65n66n67n68n69n70n71n72n73n74n75n76n77n78n79n80n81n82n83n84n85n86n87n88n89n90n91n92n93n94n95n96n97n98n99n100n101n102n103n104n105n106n107n108n109n110n111n112n113n114n115n116n117n118n119n120n121n122n123n124n125n126n127n128n129n130n131n132n133n134n135n136n137n138n139n140n141n142n143n144n145n146n147n148n149n150n151n152n153n154n155n156n157n158n159n160n161n162n163n164n165n166n167n168n169n170n171n172n173n174n175n176n177n178n179n180n181n182n183n184n185n186n187n188n189n190n191n192n193n194n195n196n197n198n199\""
+  ],
+  "base-jods": [
+   "one letter: toolbar 0 notes 1",
+   "hover, which no element reads: toolbar 0 notes 0",
+   "page: \"Undon0!n1n2n3n4n5abn6n7n8n9n10n11n12n13n14n15n16n17n18n19n20n21n22n23n24n25n26n27n28n29n30n31n32n33n34n35n36n37n38n39n40n41n42n43n44n45n46n47n48n49n50n51n52n53n54n55n56n57n58n59n60n61n62n63n64n65n66n67n68n69n70n71n72n73n74n75n76n77n78n79n80n81n82n83n84n85n86n87n88n89n90n91n92n93n94n95n96n97n98n99n100n101n102n103n104n105n106n107n108n109n110n111n112n113n114n115n116n117n118n119n120n121n122n123n124n125n126n127n128n129n130n131n132n133n134n135n136n137n138n139n140n141n142n143n144n145n146n147n148n149n150n151n152n153n154n155n156n157n158n159n160n161n162n163n164n165n166n167n168n169n170n171n172n173n174n175n176n177n178n179n180n181n182n183n184n185n186n187n188n189n190n191n192n193n194n195n196n197n198n199\""
+  ],
+  "full": [
+   "one letter: toolbar 1 notes 1",
+   "hover, which no element reads: toolbar 1 notes 200",
+   "page: \"Undon0!n1n2n3n4n5abn6n7n8n9n10n11n12n13n14n15n16n17n18n19n20n21n22n23n24n25n26n27n28n29n30n31n32n33n34n35n36n37n38n39n40n41n42n43n44n45n46n47n48n49n50n51n52n53n54n55n56n57n58n59n60n61n62n63n64n65n66n67n68n69n70n71n72n73n74n75n76n77n78n79n80n81n82n83n84n85n86n87n88n89n90n91n92n93n94n95n96n97n98n99n100n101n102n103n104n105n106n107n108n109n110n111n112n113n114n115n116n117n118n119n120n121n122n123n124n125n126n127n128n129n130n131n132n133n134n135n136n137n138n139n140n141n142n143n144n145n146n147n148n149n150n151n152n153n154n155n156n157n158n159n160n161n162n163n164n165n166n167n168n169n170n171n172n173n174n175n176n177n178n179n180n181n182n183n184n185n186n187n188n189n190n191n192n193n194n195n196n197n198n199\""
+  ],
+  "full-keys": [
+   "one letter: toolbar 0 notes 1",
+   "hover, which no element reads: toolbar 0 notes 0",
+   "page: \"Undon0!n1n2n3n4n5abn6n7n8n9n10n11n12n13n14n15n16n17n18n19n20n21n22n23n24n25n26n27n28n29n30n31n32n33n34n35n36n37n38n39n40n41n42n43n44n45n46n47n48n49n50n51n52n53n54n55n56n57n58n59n60n61n62n63n64n65n66n67n68n69n70n71n72n73n74n75n76n77n78n79n80n81n82n83n84n85n86n87n88n89n90n91n92n93n94n95n96n97n98n99n100n101n102n103n104n105n106n107n108n109n110n111n112n113n114n115n116n117n118n119n120n121n122n123n124n125n126n127n128n129n130n131n132n133n134n135n136n137n138n139n140n141n142n143n144n145n146n147n148n149n150n151n152n153n154n155n156n157n158n159n160n161n162n163n164n165n166n167n168n169n170n171n172n173n174n175n176n177n178n179n180n181n182n183n184n185n186n187n188n189n190n191n192n193n194n195n196n197n198n199\""
+  ]
+ },
+ "37-onupdate-log.js": {
+  "objects": [
+   "FROZEN? page.goto: Timeout 4000ms exceeded."
+  ],
+  "base-jods": [
+   "log has 3",
+   "page: \"\""
+  ],
+  "full": [
+   "log has 2",
+   "page: \"\""
+  ],
+  "full-keys": [
+   "log has 2",
+   "page: \"\""
+  ]
+ },
+ "38-two-copies.js": {
+  "objects": [
+   "computed() of copy 2 reads a store of copy 1: 2 then 2 (should be 2 then 10)",
+   "page: \"\""
+  ],
+  "base-jods": [
+   "computed() of copy 2 reads a store of copy 1: 2 then 10 (should be 2 then 10)",
+   "page: \"\""
+  ],
+  "full": [
+   "computed() of copy 2 reads a store of copy 1: 2 then 10 (should be 2 then 10)",
+   "page: \"\""
+  ],
+  "full-keys": [
+   "computed() of copy 2 reads a store of copy 1: 2 then 10 (should be 2 then 10)",
+   "page: \"\""
+  ]
+ },
+ "39-computed-in-store-later.js": {
+  "objects": [
+   "total + 1 = () => {\n    let old = at < 0;\n    for (c | json: {\"items\":[{\"price\":2,\"quantity\":3}]}",
+   "no error for cart.total = 1",
+   "page: \"\""
+  ],
+  "base-jods": [
+   "total + 1 = 7 | json: {\"items\":[{\"price\":2,\"quantity\":3}],\"total\":6}",
+   "TypeError",
+   "page: \"\""
+  ],
+  "full": [
+   "total + 1 = 7 | json: {\"items\":[{\"price\":2,\"quantity\":3}],\"total\":6}",
+   "TypeError",
+   "page: \"\""
+  ],
+  "full-keys": [
+   "total + 1 = 7 | json: {\"items\":[{\"price\":2,\"quantity\":3}],\"total\":6}",
+   "TypeError",
+   "page: \"\""
+  ]
+ },
+ "40-error-in-render-returns.js": {
+  "objects": [
+   "ERROR Cannot read properties of null (reading 'name')",
+   "page: \"Ann\""
+  ],
+  "base-jods": [
+   "CONSOLE.ERROR TypeError: Cannot read properties of null (reading 'name')\n    at X2.render (http://localhost:34791/main.js:739:27)\n    at http://localhost:34791/main.js:497:33\n    at P (http://localhost:34791/main.js:27:15)\n    at X2._paint (http://localhost:34791/main.js:496:7)\n    at r (http://localhost:34791/ma",
+   "page: \"Ann\""
+  ],
+  "full": [
+   "CONSOLE.ERROR TypeError: Cannot read properties of null (reading 'name')\n    at X.render (http://localhost:40905/main.js:585:27)\n    at draw (http://localhost:40905/main.js:336:35)\n    at watch (http://localhost:40905/main.js:126:12)\n    at X._draw (http://localhost:40905/main.js:345:7)\n    at X.connectedCallback",
+   "page: \"Ann\""
+  ],
+  "full-keys": [
+   "CONSOLE.ERROR TypeError: Cannot read properties of null (reading 'name')\n    at X.render (http://localhost:38235/main.js:600:27)\n    at draw (http://localhost:38235/main.js:351:35)\n    at watch (http://localhost:38235/main.js:141:12)\n    at X._draw (http://localhost:38235/main.js:360:7)\n    at X.connectedCallback",
+   "page: \"Ann\""
+  ]
+ },
+ "41-holes.js": {
+  "objects": [
+   "json: {\"list\":[1]} length 1 can undo: false",
+   "page: \"\""
+  ],
+  "base-jods": [
+   "json: {\"list\":[1,null,null,null]} length 4 can undo: true",
+   "page: \"\""
+  ],
+  "full": [
+   "json: {\"list\":[1]} length 1 can undo: false",
+   "page: \"\""
+  ],
+  "full-keys": [
+   "json: {\"list\":[1]} length 1 can undo: false",
+   "page: \"\""
+  ]
+ },
+ "42-class-private.js": {
+  "objects": [
+   "as the store BROKEN: Cannot read private member #n from an object whose class did not declare it",
+   "inside items 1 size 1",
+   "page: \"\""
+  ],
+  "base-jods": [
+   "as the store BROKEN: c2.add is not a function",
+   "inside items 1 size 1",
+   "page: \"\""
+  ],
+  "full": [
+   "as the store BROKEN: Cannot read private member #n from an object whose class did not declare it",
+   "inside items 1 size 1",
+   "page: \"\""
+  ],
+  "full-keys": [
+   "as the store BROKEN: Cannot read private member #n from an object whose class did not declare it",
+   "inside items 1 size 1",
+   "page: \"\""
+  ]
+ },
+ "43-two-tabs-rate.js": {
+  "objects": [
+   "play: a change was lost: 0 ms: 12 of 12, 2 ms: 12 of 12, 5 ms: 3 of 12, 10 ms: 0 of 12, 40 ms: 0 of 12"
+  ],
+  "base-jods": [
+   "play: a change was lost: 0 ms: 1 of 12, 2 ms: 1 of 12, 5 ms: 0 of 12, 10 ms: 0 of 12, 40 ms: 0 of 12"
+  ],
+  "full": [
+   "play: a change was lost: 0 ms: 8 of 12, 2 ms: 1 of 12, 5 ms: 0 of 12, 10 ms: 0 of 12, 40 ms: 0 of 12"
+  ],
+  "full-keys": [
+   "play: a change was lost: 0 ms: 12 of 12, 2 ms: 0 of 12, 5 ms: 0 of 12, 10 ms: 0 of 12, 40 ms: 0 of 12"
+  ]
+ },
+ "44-reset-start.js": {
+  "objects": [
+   "map {\"x\":5} picked undefined 10 * zoom = NaN"
+  ],
+  "base-jods": [
+   "map {\"x\":5,\"zoom\":3} picked null 10 * zoom = 30"
+  ],
+  "full": [
+   "map {\"x\":5,\"zoom\":3} picked null 10 * zoom = 30"
+  ],
+  "full-keys": [
+   "map {\"x\":5,\"zoom\":3} picked null 10 * zoom = 30"
+  ]
+ },
+ "45-key-replaced.js": {
+  "objects": [
+   "page: \"\""
+  ],
+  "base-jods": [
+   "page: \"\""
+  ],
+  "full": [
+   "json: {\"form\":{}} stored: {\"form\":{}}"
+  ],
+  "full-keys": [
+   "json: {\"form\":{}} stored: {\"form\":{}}"
+  ]
+ },
+ "46-big-list-in-other-tab-typing.js": {
+  "objects": [
+   "play: 0 rows. Typed 51 letters and checked 51. Tab 1 has 50 and 51, tab 2 has 50 and 51",
+   "play: 5000 rows. Typed 51 letters and checked 51. Tab 1 has 46 and 46, tab 2 has 46 and 46"
+  ],
+  "base-jods": [
+   "play: 0 rows. Typed 51 letters and checked 51. Tab 1 has 51 and 51, tab 2 has 51 and 51",
+   "play: 5000 rows. Typed 51 letters and checked 51. Tab 1 has 51 and 51, tab 2 has 51 and 51"
+  ],
+  "full": [
+   "play: 0 rows. Typed 51 letters and checked 51. Tab 1 has 51 and 51, tab 2 has 51 and 51",
+   "play: 5000 rows. Typed 51 letters and checked 51. Tab 1 has 51 and 51, tab 2 has 51 and 51"
+  ],
+  "full-keys": [
+   "play: 0 rows. Typed 51 letters and checked 51. Tab 1 has 51 and 51, tab 2 has 51 and 51",
+   "play: 5000 rows. Typed 51 letters and checked 51. Tab 1 has 51 and 51, tab 2 has 51 and 51"
+  ]
+ },
+ "47-element-list-moved-focus.js": {
+  "objects": [
+   "play: typed into the textarea: he | landed in the dialog: e"
+  ],
+  "base-jods": [
+   "play: typed into the textarea: hello world, this is a note | landed in the dialog: "
+  ],
+  "full": [
+   "play: typed into the textarea: h | landed in the dialog: te"
+  ],
+  "full-keys": [
+   "play: typed into the textarea: hello world, this is a note | landed in the dialog: "
+  ]
+ },
+ "48-same-result.js": {
+  "objects": [
+   "drawn 5000 times for 10 changes that nobody can see",
+   "page: \"\""
+  ],
+  "base-jods": [
+   "drawn 0 times for 10 changes that nobody can see",
+   "page: \"\""
+  ],
+  "full-keys": [
+   "drawn 5000 times for 10 changes that nobody can see",
+   "page: \"\""
+  ],
+  "full": [
+   "drawn 5000 times for 10 changes that nobody can see",
+   "page: \"\""
+  ]
+ },
+ "49-there-and-back.js": {
+  "objects": [
+   "draws: 1",
+   "page: \"1\""
+  ],
+  "base-jods": [
+   "draws: 1",
+   "page: \"1\""
+  ],
+  "full-keys": [
+   "draws: 1",
+   "page: \"1\""
+  ]
+ },
+ "50-other-values.js": {
+  "objects": [
+   "date after undo: 0",
+   "a new Map is an undo step: true",
+   "json of a date: Date",
+   "write in the inner store, undo of the outer: true",
+   "inner after undo: 1",
+   "one object in two places, after undo: still one",
+   "write to a row that was taken before the undo: kept in a variable",
+   "null and back: {\"x\":1}",
+   "page: \"\""
+  ],
+  "base-jods": [
+   "date after undo: 0",
+   "a new Map is an undo step: false",
+   "json of a date: string",
+   "write in the inner store, undo of the outer: true",
+   "inner after undo: 2",
+   "one object in two places, after undo: two objects",
+   "write to a row that was taken before the undo: a",
+   "null and back: {\"x\":1}",
+   "page: \"\""
+  ],
+  "full": [
+   "date after undo: 0",
+   "a new Map is an undo step: true",
+   "json of a date: string",
+   "write in the inner store, undo of the outer: true",
+   "inner after undo: 1",
+   "one object in two places, after undo: still one",
+   "write to a row that was taken before the undo: kept in a variable",
+   "null and back: {\"x\":1}",
+   "page: \"\""
+  ],
+  "full-keys": [
+   "date after undo: 0",
+   "a new Map is an undo step: true",
+   "json of a date: string",
+   "write in the inner store, undo of the outer: true",
+   "inner after undo: 1",
+   "one object in two places, after undo: still one",
+   "write to a row that was taken before the undo: kept in a variable",
+   "null and back: {\"x\":1}",
+   "page: \"\""
+  ]
+ },
+ "51-page-closes.js": {
+  "objects": [
+   "play: written, then reload in the same moment: 1",
+   "play: written while the page closes: 2"
+  ],
+  "base-jods": [
+   "play: written, then reload in the same moment: 1",
+   "play: written while the page closes: 2"
+  ],
+  "full": [
+   "play: written, then reload in the same moment: 1",
+   "play: written while the page closes: 2"
+  ],
+  "full-keys": [
+   "play: written, then reload in the same moment: 1",
+   "play: written while the page closes: 2"
+  ]
+ },
+ "52-many-tabs-counter.js": {
+  "objects": [
+   "FROZEN? FROZEN: no answer"
+  ],
+  "base-jods": [
+   "play: runs in 1.5 s: tab 1 1 tab 2 1"
+  ],
+  "full": [
+   "play: runs in 1.5 s: tab 1 1 tab 2 1"
+  ],
+  "full-keys": [
+   "play: runs in 1.5 s: tab 1 1 tab 2 1"
+  ]
+ },
+ "53-circular-history.js": {
+  "objects": [
+   "throws: Maximum call stack size exceeded",
+   "page: \"\""
+  ],
+  "base-jods": [
+   "throws: Converting circular structure to JSON",
+   "page: \"\""
+  ]
+ }
+}

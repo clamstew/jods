@@ -1,0 +1,2594 @@
+{
+ "P1": {
+  "set": "mine",
+  "lib": "jods",
+  "task": "packing",
+  "laps": {
+   "walks": 30669,
+   "each": 11867,
+   "storage": 0,
+   "typing": 7438,
+   "probes": 0
+  },
+  "worlds": 37,
+  "found": [
+   {
+    "id": "undo|",
+    "rule": "undo",
+    "key": "undo",
+    "say": "undo after \"click \"Up\" in row 2 (\"a <x-injected>b</x-injected> & c\")\" does not give back the state before: items[1].id: \"351f34ee-1b13-4777-89fb-a1dfdd35e67f\" → \"422c2ff8-a6f7-400b-8eba-5432f87d85da\"",
+    "steps": [
+     {
+      "step": "click \"Add\"",
+      "store": []
+     },
+     {
+      "step": "click \"Add\"",
+      "store": []
+     },
+     {
+      "step": "type \"Tent\" into \"New thing\"",
+      "store": [
+       "[1].text: \"\" → \"Tent\""
+      ]
+     },
+     {
+      "step": "click \"Add\"",
+      "store": [
+       "[0].items[0] is new: {\"id\":\"e8346870-24ad-4470-8b53-8105d7189a30\",\"name\":\"Tent\",\"packed\":false}",
+       "[1].text: \"Tent\" → \"\""
+      ]
+     },
+     {
+      "step": "type \"a <x-injected>b</x-injected> & c\" into \"New thing\"",
+      "store": [
+       "[1].text: \"\" → \"a <x-injected>b</x-injected> & c\""
+      ]
+     },
+     {
+      "step": "click \"Add\"",
+      "store": [
+       "[0].items[1] is new: {\"id\":\"351f34ee-1b13-4777-89fb-a1dfdd35e67f\",\"name\":\"a <x-injected>b</x-injected> & c\",\"pa",
+       "[1].text: \"a <x-injected>b</x-injected> & c\" → \"\""
+      ]
+     },
+     {
+      "step": "type \" Rope \" into \"New thing\"",
+      "store": [
+       "[1].text: \"\" → \" Rope \""
+      ]
+     },
+     {
+      "step": "press Enter",
+      "store": [
+       "[0].items[2] is new: {\"id\":\"422c2ff8-a6f7-400b-8eba-5432f87d85da\",\"name\":\"Rope\",\"packed\":false}",
+       "[1].text: \" Rope \" → \"\""
+      ]
+     },
+     {
+      "step": "click \"Add\"",
+      "store": []
+     },
+     {
+      "step": "click \"Add\"",
+      "store": []
+     },
+     {
+      "step": "type \"Tent\" into \"New thing\"",
+      "store": [
+       "[1].text: \"\" → \"Tent\""
+      ]
+     },
+     {
+      "step": "click \"Add\"",
+      "store": [
+       "[0].items[0] is new: {\"id\":\"e8346870-24ad-4470-8b53-8105d7189a30\",\"name\":\"Tent\",\"packed\":false}",
+       "[1].text: \"Tent\" → \"\""
+      ]
+     },
+     {
+      "step": "click \"Packed\" in row 2 (\"a <x-injected>b</x-injected> & c\")",
+      "store": [
+       "[0].items[1].packed: false → true"
+      ]
+     },
+     {
+      "step": "undo, and redo",
+      "store": []
+     },
+     {
+      "step": "click \"Up\" in row 2 (\"a <x-injected>b</x-injected> & c\")",
+      "store": [
+       "[0].items[0].id: \"e8346870-24ad-4470-8b53-8105d7189a30\" → \"351f34ee-1b13-4777-89fb-a1dfdd35e67f\"",
+       "[0].items[0].name: \"Tent\" → \"a <x-injected>b</x-injected> & c\"",
+       "[0].items[1].id: \"351f34ee-1b13-4777-89fb-a1dfdd35e67f\" → \"e8346870-24ad-4470-8b53-8105d7189a30\""
+      ]
+     },
+     {
+      "step": "undo, and redo",
+      "store": []
+     }
+    ],
+    "ms": 42422
+   }
+  ],
+  "ms": 49974,
+  "notes": [],
+  "dropped": [],
+  "steps": 351,
+  "tries": 1,
+  "clicks": {
+   "button \"Add\"": "6/9",
+   "button \"Down\"": "0/2",
+   "button \"Up\"": "1/3",
+   "button \"Undo\"": "2/2",
+   "button \"Redo\"": "1/1",
+   "check \"Packed\"": "3/3",
+   "button \"Remove\"": "1/1"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": true
+ },
+ "P2": {
+  "set": "mine",
+  "lib": "jods",
+  "task": "packing",
+  "laps": {
+   "walks": 30854,
+   "each": 8351,
+   "storage": 31233,
+   "typing": 57929,
+   "probes": 0
+  },
+  "worlds": 87,
+  "found": [
+   {
+    "id": "typing goes on|",
+    "rule": "typing goes on",
+    "key": "tabs",
+    "say": "someone types in \"Name\", and someone did this in another tab: click \"Remove\" in row 1 (\"Tent\"): the page does not show it",
+    "steps": [
+     {
+      "step": "click \"Add\"",
+      "store": []
+     },
+     {
+      "step": "click \"Add\"",
+      "store": []
+     },
+     {
+      "step": "type \"Tent\" into \"New thing\"",
+      "store": []
+     },
+     {
+      "step": "click \"Add\"",
+      "store": []
+     },
+     {
+      "step": "type \"a <x-injected>b</x-injected> & c\" into \"New thing\"",
+      "store": []
+     },
+     {
+      "step": "click \"Add\"",
+      "store": []
+     },
+     {
+      "step": "type \" Rope \" into \"New thing\"",
+      "store": []
+     },
+     {
+      "step": "press Enter",
+      "store": []
+     }
+    ],
+    "ms": 116450
+   }
+  ],
+  "ms": 128367,
+  "notes": [],
+  "dropped": [],
+  "steps": 783,
+  "tries": 2,
+  "clicks": {
+   "button \"Add\"": "6/9",
+   "button \"Down\"": "1/3",
+   "button \"Up\"": "1/3",
+   "button \"Undo\"": "2/2",
+   "button \"Redo\"": "1/1",
+   "check \"Packed\"": "3/3",
+   "button \"Remove\"": "3/3"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": true
+ },
+ "P3": {
+  "set": "mine",
+  "lib": "jods",
+  "task": "packing",
+  "laps": {
+   "walks": 31217,
+   "each": 8051,
+   "storage": 31721,
+   "typing": 57596,
+   "probes": 0
+  },
+  "worlds": 88,
+  "found": [
+   {
+    "id": "typing goes on|",
+    "rule": "typing goes on",
+    "key": "text",
+    "say": "someone typed \"a <x-injected>b<XY/x-injected> & c\" into \"Name\", then someone did this in another tab: click \"Down\" in row 1 (\"Tent\"): now it shows \"a <x-injected>b</x-injected> & c\"",
+    "steps": [
+     {
+      "step": "click \"Add\"",
+      "store": []
+     },
+     {
+      "step": "click \"Add\"",
+      "store": []
+     },
+     {
+      "step": "type \"Tent\" into \"New thing\"",
+      "store": []
+     },
+     {
+      "step": "click \"Add\"",
+      "store": []
+     },
+     {
+      "step": "type \"a <x-injected>b</x-injected> & c\" into \"New thing\"",
+      "store": []
+     },
+     {
+      "step": "click \"Add\"",
+      "store": []
+     },
+     {
+      "step": "type \" Rope \" into \"New thing\"",
+      "store": []
+     },
+     {
+      "step": "press Enter",
+      "store": []
+     }
+    ],
+    "ms": 116815
+   }
+  ],
+  "ms": 128586,
+  "notes": [],
+  "dropped": [],
+  "steps": 783,
+  "tries": 2,
+  "clicks": {
+   "button \"Add\"": "6/9",
+   "button \"Down\"": "1/3",
+   "button \"Up\"": "1/3",
+   "button \"Undo\"": "2/2",
+   "button \"Redo\"": "1/1",
+   "check \"Packed\"": "3/3",
+   "button \"Remove\"": "3/3"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": true
+ },
+ "P4": {
+  "set": "mine",
+  "lib": "jods",
+  "task": "packing",
+  "laps": {
+   "walks": 80684,
+   "each": 10522,
+   "storage": 26457,
+   "typing": 65254,
+   "probes": 0
+  },
+  "worlds": 153,
+  "found": [
+   {
+    "id": "typing goes on|",
+    "rule": "typing goes on",
+    "key": "end",
+    "say": "typed \"a <x-injected>b<XYZ/x-injected> & c\" into \"Name\" in row 2, and meanwhile in another tab: click \"Down\" in row 1 (\"Tent\"). In the end the page has [\"Tent\",\"a <x-injected>b<XYZ/x-injected> & c\",\"Rope\"]. When the same happens one after the other, it has [\"a <x-injected>b<XYZ/x-injected> & c\",\"Tent\",\"Rope\"]",
+    "steps": [
+     {
+      "step": "click \"Add\"",
+      "store": []
+     },
+     {
+      "step": "click \"Add\"",
+      "store": []
+     },
+     {
+      "step": "type \"Tent\" into \"New thing\"",
+      "store": []
+     },
+     {
+      "step": "click \"Add\"",
+      "store": []
+     },
+     {
+      "step": "type \"a <x-injected>b</x-injected> & c\" into \"New thing\"",
+      "store": []
+     },
+     {
+      "step": "click \"Add\"",
+      "store": []
+     },
+     {
+      "step": "type \" Rope \" into \"New thing\"",
+      "store": []
+     },
+     {
+      "step": "press Enter",
+      "store": []
+     }
+    ],
+    "ms": 182918
+   }
+  ],
+  "ms": 182918,
+  "notes": [],
+  "dropped": [],
+  "steps": 1356,
+  "tries": 3,
+  "clicks": {
+   "button \"Add\"": "6/9",
+   "button \"Down\"": "1/3",
+   "button \"Up\"": "1/3",
+   "button \"Undo\"": "2/2",
+   "button \"Redo\"": "1/1",
+   "check \"Packed\"": "3/3",
+   "button \"Remove\"": "3/3"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": true
+ },
+ "P6": {
+  "set": "mine",
+  "lib": "jods",
+  "task": "packing",
+  "laps": {
+   "walks": 44067,
+   "each": 33502,
+   "storage": 43586,
+   "typing": 4586,
+   "probes": 0
+  },
+  "worlds": 175,
+  "found": [
+   {
+    "id": "damaged storage|",
+    "rule": "damaged storage",
+    "key": "empty",
+    "say": "what was saved has a text where a list was (packing-list = {\"items\":\"damaged\"}): the page does not even show the field \"New thing\". an error in the console: TypeError: E.items.filter is not a function",
+    "steps": [
+     {
+      "step": "click \"Add\"",
+      "store": []
+     },
+     {
+      "step": "click \"Add\"",
+      "store": []
+     },
+     {
+      "step": "type \"Tent\" into \"New thing\"",
+      "store": []
+     },
+     {
+      "step": "click \"Add\"",
+      "store": []
+     },
+     {
+      "step": "type \"a <x-injected>b</x-injected> & c\" into \"New thing\"",
+      "store": []
+     },
+     {
+      "step": "click \"Add\"",
+      "store": []
+     },
+     {
+      "step": "type \" Rope \" into \"New thing\"",
+      "store": []
+     },
+     {
+      "step": "press Enter",
+      "store": []
+     }
+    ],
+    "ms": 120302
+   }
+  ],
+  "ms": 125740,
+  "notes": [],
+  "dropped": [],
+  "steps": 1547,
+  "tries": 1,
+  "clicks": {
+   "button \"Add\"": "6/9",
+   "button \"Down\"": "1/3",
+   "button \"Up\"": "1/3",
+   "button \"Undo\"": "2/2",
+   "button \"Redo\"": "1/1",
+   "check \"Packed\"": "3/3",
+   "button \"Remove\"": "3/3"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": true
+ },
+ "P5": {
+  "set": "mine",
+  "lib": "jods",
+  "task": "packing",
+  "laps": {
+   "walks": 44200,
+   "each": 35021,
+   "storage": 52244,
+   "typing": 2573,
+   "probes": 0
+  },
+  "worlds": 180,
+  "found": [
+   {
+    "id": "reload|",
+    "rule": "reload",
+    "key": "undo",
+    "say": "after a reload \"Undo\" can be used, and it empties the page: 5 rows are gone",
+    "steps": [
+     {
+      "step": "click \"Add\"",
+      "store": []
+     },
+     {
+      "step": "click \"Add\"",
+      "store": []
+     },
+     {
+      "step": "type \"Tent\" into \"New thing\"",
+      "store": []
+     },
+     {
+      "step": "click \"Add\"",
+      "store": []
+     },
+     {
+      "step": "undo, and redo",
+      "store": []
+     },
+     {
+      "step": "click \"Down\" in row 1 (\"Tent\")",
+      "store": []
+     },
+     {
+      "step": "click \"Up\" in row 1 (\"Tent\")",
+      "store": []
+     },
+     {
+      "step": "click \"Undo\"",
+      "store": []
+     },
+     {
+      "step": "click \"Redo\"",
+      "store": []
+     },
+     {
+      "step": "type \"a <x-injected>b</x-injected> & c\" into \"New thing\"",
+      "store": []
+     },
+     {
+      "step": "click \"Add\"",
+      "store": []
+     },
+     {
+      "step": "undo, and redo",
+      "store": []
+     },
+     {
+      "step": "type \" Rope \" into \"New thing\"",
+      "store": []
+     },
+     {
+      "step": "press Enter",
+      "store": []
+     },
+     {
+      "step": "undo, and redo",
+      "store": []
+     },
+     {
+      "step": "click \"Packed\" in row 1 (\"Tent\")",
+      "store": []
+     },
+     {
+      "step": "undo, and redo",
+      "store": []
+     },
+     {
+      "step": "type \"Soap\" into \"New thing\"",
+      "store": []
+     },
+     {
+      "step": "press Enter",
+      "store": []
+     },
+     {
+      "step": "type \"  \" into \"New thing\"",
+      "store": []
+     },
+     {
+      "step": "press Enter",
+      "store": []
+     },
+     {
+      "step": "type \"  \" into \"Name\" in row 2 (\"a <x-injected>b</x-injected> & c\")",
+      "store": []
+     },
+     {
+      "step": "leave the field",
+      "store": []
+     },
+     {
+      "step": "undo, and redo",
+      "store": []
+     },
+     {
+      "step": "type \"Soap\" into \"New thing\"",
+      "store": []
+     },
+     {
+      "step": "click \"Add\"",
+      "store": []
+     },
+     {
+      "step": "undo, and redo",
+      "store": []
+     }
+    ],
+    "ms": 131465
+   }
+  ],
+  "ms": 134038,
+  "notes": [],
+  "dropped": [],
+  "steps": 1589,
+  "tries": 2,
+  "clicks": {
+   "button \"Add\"": "6/9",
+   "button \"Down\"": "1/3",
+   "button \"Up\"": "1/3",
+   "button \"Undo\"": "2/2",
+   "button \"Redo\"": "1/1",
+   "check \"Packed\"": "3/3",
+   "button \"Remove\"": "3/3"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": true
+ },
+ "P7": {
+  "set": "mine",
+  "lib": "jods",
+  "task": "packing",
+  "laps": {
+   "walks": 41601,
+   "each": 15037,
+   "storage": 0,
+   "typing": 3336,
+   "probes": 0
+  },
+  "worlds": 193,
+  "found": [
+   {
+    "id": "opposite|Up",
+    "rule": "opposite",
+    "key": "Up",
+    "say": "\"Up\" and then \"Down\" on \"a <x-injected>b</x-injected> & c\" gives [\"a <x-injected>b</x-injected> & c\",\"Tent\",\"Rope\",\"Tent\"] and not [\"Tent\",\"a <x-injected>b</x-injected> & c\",\"Rope\",\"Tent\"]",
+    "steps": [
+     {
+      "step": "click \"Add\"",
+      "store": []
+     },
+     {
+      "step": "click \"Add\"",
+      "store": []
+     },
+     {
+      "step": "type \"Tent\" into \"New thing\"",
+      "store": [
+       "[1].text: \"\" → \"Tent\""
+      ]
+     },
+     {
+      "step": "click \"Add\"",
+      "store": [
+       "[0].items[0] is new: {\"id\":\"e8346870-24ad-4470-8b53-8105d7189a30\",\"name\":\"Tent\",\"packed\":false}",
+       "[1].text: \"Tent\" → \"\""
+      ]
+     },
+     {
+      "step": "type \"a <x-injected>b</x-injected> & c\" into \"New thing\"",
+      "store": [
+       "[1].text: \"\" → \"a <x-injected>b</x-injected> & c\""
+      ]
+     },
+     {
+      "step": "click \"Add\"",
+      "store": [
+       "[0].items[1] is new: {\"id\":\"351f34ee-1b13-4777-89fb-a1dfdd35e67f\",\"name\":\"a <x-injected>b</x-injected> & c\",\"pa",
+       "[1].text: \"a <x-injected>b</x-injected> & c\" → \"\""
+      ]
+     },
+     {
+      "step": "type \" Rope \" into \"New thing\"",
+      "store": [
+       "[1].text: \"\" → \" Rope \""
+      ]
+     },
+     {
+      "step": "press Enter",
+      "store": [
+       "[0].items[2] is new: {\"id\":\"422c2ff8-a6f7-400b-8eba-5432f87d85da\",\"name\":\"Rope\",\"packed\":false}",
+       "[1].text: \" Rope \" → \"\""
+      ]
+     },
+     {
+      "step": "click \"Add\"",
+      "store": []
+     },
+     {
+      "step": "click \"Add\"",
+      "store": []
+     },
+     {
+      "step": "type \"Tent\" into \"New thing\"",
+      "store": [
+       "[1].text: \"\" → \"Tent\""
+      ]
+     },
+     {
+      "step": "click \"Add\"",
+      "store": [
+       "[0].items[0] is new: {\"id\":\"e8346870-24ad-4470-8b53-8105d7189a30\",\"name\":\"Tent\",\"packed\":false}",
+       "[1].text: \"Tent\" → \"\""
+      ]
+     },
+     {
+      "step": "click \"Packed\" in row 2 (\"a <x-injected>b</x-injected> & c\")",
+      "store": [
+       "[0].items[1].packed: false → true"
+      ]
+     },
+     {
+      "step": "undo, and redo",
+      "store": []
+     },
+     {
+      "step": "click \"Up\" in row 2 (\"a <x-injected>b</x-injected> & c\")",
+      "store": [
+       "[0].items[0].id: \"e8346870-24ad-4470-8b53-8105d7189a30\" → \"351f34ee-1b13-4777-89fb-a1dfdd35e67f\"",
+       "[0].items[0].name: \"Tent\" → \"a <x-injected>b</x-injected> & c\"",
+       "[0].items[1].id: \"351f34ee-1b13-4777-89fb-a1dfdd35e67f\" → \"e8346870-24ad-4470-8b53-8105d7189a30\""
+      ]
+     },
+     {
+      "step": "undo, and redo",
+      "store": []
+     }
+    ],
+    "ms": 56563
+   }
+  ],
+  "ms": 59974,
+  "notes": [],
+  "dropped": [],
+  "steps": 1739,
+  "tries": 1,
+  "clicks": {
+   "button \"Add\"": "6/9",
+   "button \"Down\"": "0/2",
+   "button \"Up\"": "1/3",
+   "button \"Undo\"": "2/2",
+   "button \"Redo\"": "1/1",
+   "check \"Packed\"": "3/3",
+   "button \"Remove\"": "1/1"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": true
+ },
+ "P8": {
+  "set": "mine",
+  "lib": "jods",
+  "task": "packing",
+  "laps": {
+   "walks": 33415,
+   "each": 20704,
+   "storage": 0,
+   "typing": 3882,
+   "probes": 0
+  },
+  "worlds": 207,
+  "found": [
+   {
+    "id": "remove|Remove",
+    "rule": "remove",
+    "key": "Remove",
+    "say": "\"Remove\" in row 3 left [\"Rope\"] and not [\"Tent\",\"Rope\"]",
+    "steps": [
+     {
+      "step": "click \"Add\"",
+      "store": []
+     },
+     {
+      "step": "click \"Add\"",
+      "store": []
+     },
+     {
+      "step": "type \"Tent\" into \"New thing\"",
+      "store": [
+       "[1].text: \"\" → \"Tent\""
+      ]
+     },
+     {
+      "step": "click \"Add\"",
+      "store": [
+       "[0].items[0] is new: {\"id\":\"e8346870-24ad-4470-8b53-8105d7189a30\",\"name\":\"Tent\",\"packed\":false}",
+       "[1].text: \"Tent\" → \"\""
+      ]
+     },
+     {
+      "step": "type \"a <x-injected>b</x-injected> & c\" into \"New thing\"",
+      "store": [
+       "[1].text: \"\" → \"a <x-injected>b</x-injected> & c\""
+      ]
+     },
+     {
+      "step": "click \"Add\"",
+      "store": [
+       "[0].items[1] is new: {\"id\":\"351f34ee-1b13-4777-89fb-a1dfdd35e67f\",\"name\":\"a <x-injected>b</x-injected> & c\",\"pa",
+       "[1].text: \"a <x-injected>b</x-injected> & c\" → \"\""
+      ]
+     },
+     {
+      "step": "type \" Rope \" into \"New thing\"",
+      "store": [
+       "[1].text: \"\" → \" Rope \""
+      ]
+     },
+     {
+      "step": "press Enter",
+      "store": [
+       "[0].items[2] is new: {\"id\":\"422c2ff8-a6f7-400b-8eba-5432f87d85da\",\"name\":\"Rope\",\"packed\":false}",
+       "[1].text: \" Rope \" → \"\""
+      ]
+     },
+     {
+      "step": "click \"Add\"",
+      "store": []
+     },
+     {
+      "step": "click \"Add\"",
+      "store": []
+     },
+     {
+      "step": "type \"Tent\" into \"New thing\"",
+      "store": [
+       "[1].text: \"\" → \"Tent\""
+      ]
+     },
+     {
+      "step": "click \"Add\"",
+      "store": [
+       "[0].items[0] is new: {\"id\":\"e8346870-24ad-4470-8b53-8105d7189a30\",\"name\":\"Tent\",\"packed\":false}",
+       "[1].text: \"Tent\" → \"\""
+      ]
+     },
+     {
+      "step": "click \"Packed\" in row 2 (\"a <x-injected>b</x-injected> & c\")",
+      "store": [
+       "[0].items[1].packed: false → true"
+      ]
+     },
+     {
+      "step": "undo, and redo",
+      "store": []
+     },
+     {
+      "step": "click \"Up\" in row 2 (\"a <x-injected>b</x-injected> & c\")",
+      "store": [
+       "[0].items[0].id: \"e8346870-24ad-4470-8b53-8105d7189a30\" → \"351f34ee-1b13-4777-89fb-a1dfdd35e67f\"",
+       "[0].items[0].name: \"Tent\" → \"a <x-injected>b</x-injected> & c\"",
+       "[0].items[1].id: \"351f34ee-1b13-4777-89fb-a1dfdd35e67f\" → \"e8346870-24ad-4470-8b53-8105d7189a30\""
+      ]
+     },
+     {
+      "step": "undo, and redo",
+      "store": []
+     },
+     {
+      "step": "click \"Down\" in row 2 (\"a <x-injected>b</x-injected> & c\")",
+      "store": [
+       "[0].items[1].id: \"351f34ee-1b13-4777-89fb-a1dfdd35e67f\" → \"422c2ff8-a6f7-400b-8eba-5432f87d85da\"",
+       "[0].items[1].name: \"a <x-injected>b</x-injected> & c\" → \"Rope\"",
+       "[0].items[2].id: \"422c2ff8-a6f7-400b-8eba-5432f87d85da\" → \"351f34ee-1b13-4777-89fb-a1dfdd35e67f\""
+      ]
+     },
+     {
+      "step": "undo, and redo",
+      "store": []
+     },
+     {
+      "step": "click \"Remove\" in row 2 (\"a <x-injected>b</x-injected> & c\")",
+      "store": [
+       "[0].items[1].id: \"351f34ee-1b13-4777-89fb-a1dfdd35e67f\" → \"422c2ff8-a6f7-400b-8eba-5432f87d85da\"",
+       "[0].items[1].name: \"a <x-injected>b</x-injected> & c\" → \"Rope\"",
+       "[0].items[2].id: \"422c2ff8-a6f7-400b-8eba-5432f87d85da\" → \"692863ec-0eba-433e-8b99-415d186b9ed6\""
+      ]
+     },
+     {
+      "step": "undo, and redo",
+      "store": []
+     },
+     {
+      "step": "click \"Remove\" in row 3 (\"Tent\")",
+      "store": [
+       "[0].items[0].id: \"e8346870-24ad-4470-8b53-8105d7189a30\" → \"422c2ff8-a6f7-400b-8eba-5432f87d85da\"",
+       "[0].items[0].name: \"Tent\" → \"Rope\"",
+       "[0].items[1] is gone: {\"id\":\"422c2ff8-a6f7-400b-8eba-5432f87d85da\",\"name\":\"Rope\",\"packed\":false}"
+      ]
+     }
+    ],
+    "ms": 53960
+   }
+  ],
+  "ms": 58001,
+  "notes": [],
+  "dropped": [],
+  "steps": 1857,
+  "tries": 1,
+  "clicks": {
+   "button \"Add\"": "6/9",
+   "button \"Down\"": "1/3",
+   "button \"Up\"": "1/3",
+   "button \"Undo\"": "2/2",
+   "button \"Redo\"": "1/1",
+   "check \"Packed\"": "3/3",
+   "button \"Remove\"": "3/3"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": true
+ },
+ "P9": {
+  "set": "mine",
+  "lib": "jods",
+  "task": "packing",
+  "laps": {
+   "walks": 33469,
+   "each": 13607,
+   "storage": 31594,
+   "typing": 47136,
+   "probes": 1366
+  },
+  "worlds": 253,
+  "found": [],
+  "ms": 127173,
+  "notes": [],
+  "dropped": [],
+  "steps": 2274,
+  "tries": 0,
+  "clicks": {
+   "button \"Add\"": "6/9",
+   "button \"Down\"": "1/3",
+   "button \"Up\"": "1/3",
+   "button \"Undo\"": "2/2",
+   "button \"Redo\"": "1/1",
+   "check \"Packed\"": "3/3",
+   "button \"Remove\"": "3/3"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": true
+ },
+ "P10": {
+  "set": "mine",
+  "lib": "jods",
+  "task": "packing",
+  "laps": {
+   "walks": 51267,
+   "each": 22211,
+   "storage": 34025,
+   "typing": 35691,
+   "probes": 1204
+  },
+  "worlds": 307,
+  "found": [],
+  "ms": 144397,
+  "notes": [],
+  "dropped": [],
+  "steps": 2594,
+  "tries": 0,
+  "clicks": {
+   "button \"Add\"": "6/9",
+   "button \"Down\"": "1/3",
+   "button \"Up\"": "1/3",
+   "button \"Undo\"": "2/2",
+   "button \"Redo\"": "1/1",
+   "check \"Packed\"": "3/3",
+   "button \"Remove\"": "4/4"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": true
+ },
+ "O1": {
+  "set": "mine",
+  "lib": "jods",
+  "task": "orders",
+  "laps": {
+   "walks": 90034,
+   "each": 3867,
+   "storage": 0,
+   "typing": 7290,
+   "probes": 31721
+  },
+  "worlds": 312,
+  "found": [
+   {
+    "id": "late answer|Search",
+    "rule": "late answer",
+    "key": "Search",
+    "say": "typed \"tea\", then \"min\" into \"Search\". The first answer came last, and now the page shows the text \"Green tea\". With the answers in order it shows the text \"Mint tea\"",
+    "steps": [],
+    "ms": 125584
+   },
+   {
+    "id": "typing goes on|answer",
+    "rule": "typing goes on",
+    "key": "answer",
+    "say": "click \"Send order\", and while that is on its way someone types into \"Note\". When the answer comes, what they typed is gone",
+    "steps": [
+     {
+      "step": "wait 1 seconds",
+      "store": []
+     },
+     {
+      "step": "wait 1 seconds",
+      "store": []
+     },
+     {
+      "step": "type \"ada@example.com\" into \"Email\"",
+      "store": []
+     },
+     {
+      "step": "type \"a <x-injected>b</x-injected> & c\" into \"Note\"",
+      "store": []
+     },
+     {
+      "step": "press Enter",
+      "store": []
+     },
+     {
+      "step": "type \"mi\" into \"Search\"",
+      "store": []
+     },
+     {
+      "step": "wait 1 seconds",
+      "store": []
+     },
+     {
+      "step": "click \"Add\" in row 7 (\"Jasmine tea, organic $7.15 11 in stock A\")",
+      "store": []
+     },
+     {
+      "step": "type \"pack\" into \"Search\"",
+      "store": []
+     }
+    ],
+    "ms": 132911
+   }
+  ],
+  "ms": 132912,
+  "notes": [],
+  "dropped": [],
+  "steps": 2634,
+  "tries": 3,
+  "clicks": {
+   "button \"Add\"": "8/8",
+   "button \"Send order\"": "3/3",
+   "button \"Remove\"": "4/4"
+  },
+  "sends": [
+   "Send order|POST /api/orders"
+  ],
+  "gets": [
+   "Search"
+  ],
+  "saves": false
+ },
+ "O2": {
+  "set": "mine",
+  "lib": "jods",
+  "task": "orders",
+  "laps": {
+   "walks": 65221,
+   "each": 2751,
+   "storage": 0,
+   "typing": 4095,
+   "probes": 38505
+  },
+  "worlds": 350,
+  "found": [
+   {
+    "id": "typing goes on|answer",
+    "rule": "typing goes on",
+    "key": "answer",
+    "say": "click \"Send order\", and while that is on its way someone types into \"Note\". When the answer comes, what they typed is gone",
+    "steps": [
+     {
+      "step": "wait 1 seconds",
+      "store": []
+     },
+     {
+      "step": "wait 1 seconds",
+      "store": []
+     },
+     {
+      "step": "type \"ada@example.com\" into \"Email\"",
+      "store": []
+     },
+     {
+      "step": "type \"a <x-injected>b</x-injected> & c\" into \"Note\"",
+      "store": []
+     },
+     {
+      "step": "press Enter",
+      "store": []
+     },
+     {
+      "step": "type \"mi\" into \"Search\"",
+      "store": []
+     },
+     {
+      "step": "wait 1 seconds",
+      "store": []
+     },
+     {
+      "step": "click \"Add\" in row 7 (\"Jasmine tea, organic $7.15 11 in stock A\")",
+      "store": []
+     },
+     {
+      "step": "type \"pack\" into \"Search\"",
+      "store": []
+     }
+    ],
+    "ms": 104759
+   },
+   {
+    "id": "sent twice|",
+    "rule": "sent twice",
+    "key": "/api/orders",
+    "say": "click twice \"Send order\" sent POST /api/orders twice, with the same content",
+    "steps": [
+     {
+      "step": "wait 1 seconds",
+      "store": []
+     },
+     {
+      "step": "wait 1 seconds",
+      "store": []
+     },
+     {
+      "step": "type \"ada@example.com\" into \"Email\"",
+      "store": []
+     },
+     {
+      "step": "type \"a <x-injected>b</x-injected> & c\" into \"Note\"",
+      "store": []
+     },
+     {
+      "step": "press Enter",
+      "store": []
+     },
+     {
+      "step": "type \"mi\" into \"Search\"",
+      "store": []
+     },
+     {
+      "step": "wait 1 seconds",
+      "store": []
+     },
+     {
+      "step": "click \"Add\" in row 7 (\"Jasmine tea, organic $7.15 11 in stock A\")",
+      "store": []
+     },
+     {
+      "step": "type \"pack\" into \"Search\"",
+      "store": []
+     }
+    ],
+    "ms": 106595
+   }
+  ],
+  "ms": 110573,
+  "notes": [],
+  "dropped": [],
+  "steps": 2886,
+  "tries": 2,
+  "clicks": {
+   "button \"Add\"": "8/8",
+   "button \"Send order\"": "3/3",
+   "button \"Remove\"": "4/4"
+  },
+  "sends": [
+   "Send order|POST /api/orders"
+  ],
+  "gets": [
+   "Search"
+  ],
+  "saves": false
+ },
+ "O4": {
+  "set": "mine",
+  "lib": "jods",
+  "task": "orders",
+  "laps": {
+   "walks": 65369,
+   "each": 6585,
+   "storage": 0,
+   "typing": 8316,
+   "probes": 10541
+  },
+  "worlds": 397,
+  "found": [
+   {
+    "id": "failed request|error",
+    "rule": "failed request",
+    "key": "error",
+    "say": "type \"min\" into \"Search\", the server cannot be reached: an error nobody caught: TypeError: Failed to fetch",
+    "steps": [],
+    "ms": 87871
+   }
+  ],
+  "ms": 90812,
+  "notes": [],
+  "dropped": [],
+  "steps": 3037,
+  "tries": 2,
+  "clicks": {
+   "button \"Add\"": "8/8",
+   "button \"Send order\"": "3/3",
+   "button \"Remove\"": "4/4"
+  },
+  "sends": [
+   "Send order|POST /api/orders"
+  ],
+  "gets": [
+   "Search"
+  ],
+  "saves": false
+ },
+ "O3": {
+  "set": "mine",
+  "lib": "jods",
+  "task": "orders",
+  "laps": {
+   "walks": 62667,
+   "each": 3748,
+   "storage": 0,
+   "typing": 5856,
+   "probes": 42392
+  },
+  "worlds": 406,
+  "found": [
+   {
+    "id": "failed request|lost",
+    "rule": "failed request",
+    "key": "lost",
+    "say": "click \"Send order\", the answer is an error page. Before that, field \"Quantity\" has \"1\". Now that is gone",
+    "steps": [
+     {
+      "step": "wait 1 seconds",
+      "store": []
+     },
+     {
+      "step": "wait 1 seconds",
+      "store": []
+     },
+     {
+      "step": "type \"ada@example.com\" into \"Email\"",
+      "store": []
+     },
+     {
+      "step": "type \"a <x-injected>b</x-injected> & c\" into \"Note\"",
+      "store": []
+     },
+     {
+      "step": "press Enter",
+      "store": []
+     },
+     {
+      "step": "type \"mi\" into \"Search\"",
+      "store": []
+     },
+     {
+      "step": "wait 1 seconds",
+      "store": []
+     },
+     {
+      "step": "click \"Add\" in row 7 (\"Jasmine tea, organic $7.15 11 in stock A\")",
+      "store": []
+     },
+     {
+      "step": "type \"pack\" into \"Search\"",
+      "store": []
+     }
+    ],
+    "ms": 114662
+   },
+   {
+    "id": "typing goes on|answer",
+    "rule": "typing goes on",
+    "key": "answer",
+    "say": "click \"Send order\", and while that is on its way someone types into \"Note\". When the answer comes, what they typed is gone",
+    "steps": [
+     {
+      "step": "wait 1 seconds",
+      "store": []
+     },
+     {
+      "step": "wait 1 seconds",
+      "store": []
+     },
+     {
+      "step": "type \"ada@example.com\" into \"Email\"",
+      "store": []
+     },
+     {
+      "step": "type \"a <x-injected>b</x-injected> & c\" into \"Note\"",
+      "store": []
+     },
+     {
+      "step": "press Enter",
+      "store": []
+     },
+     {
+      "step": "type \"mi\" into \"Search\"",
+      "store": []
+     },
+     {
+      "step": "wait 1 seconds",
+      "store": []
+     },
+     {
+      "step": "click \"Add\" in row 7 (\"Jasmine tea, organic $7.15 11 in stock A\")",
+      "store": []
+     },
+     {
+      "step": "type \"pack\" into \"Search\"",
+      "store": []
+     }
+    ],
+    "ms": 110588
+   }
+  ],
+  "ms": 114662,
+  "notes": [],
+  "dropped": [],
+  "steps": 3116,
+  "tries": 4,
+  "clicks": {
+   "button \"Add\"": "8/8",
+   "button \"Send order\"": "3/3",
+   "button \"Remove\"": "4/4"
+  },
+  "sends": [
+   "Send order|POST /api/orders"
+  ],
+  "gets": [
+   "Search"
+  ],
+  "saves": false
+ },
+ "O7": {
+  "set": "mine",
+  "lib": "jods",
+  "task": "orders",
+  "laps": {
+   "walks": 23170,
+   "each": 0,
+   "storage": 0,
+   "typing": 4036,
+   "probes": 0
+  },
+  "worlds": 415,
+  "found": [
+   {
+    "id": "old|",
+    "rule": "old",
+    "key": "",
+    "say": "the page shows the text \"$0.00\". A new drawing of the same stores shows the text \"$7.15\"",
+    "steps": [
+     {
+      "step": "wait 1 seconds",
+      "store": []
+     },
+     {
+      "step": "wait 1 seconds",
+      "store": []
+     },
+     {
+      "step": "type \"ada@example.com\" into \"Email\"",
+      "store": [
+       "[2].email: \"\" → \"ada@example.com\""
+      ]
+     },
+     {
+      "step": "type \"a <x-injected>b</x-injected> & c\" into \"Note\"",
+      "store": [
+       "[2].note: \"\" → \"a <x-injected>b</x-injected> & c\""
+      ]
+     },
+     {
+      "step": "press Enter",
+      "store": [
+       "[2].note: \"a <x-injected>b</x-injected> & c\" → \"a <x-injected>b</x-injected> & c\\n\""
+      ]
+     },
+     {
+      "step": "type \"mi\" into \"Search\"",
+      "store": [
+       "[1].text: \"\" → \"mi\"",
+       "[1].running: false → true"
+      ]
+     },
+     {
+      "step": "wait 1 seconds",
+      "store": []
+     },
+     {
+      "step": "click \"Add\" in row 7 (\"Jasmine tea, organic $7.15 11 in stock A\")",
+      "store": [
+       "[2].lines[0] is new: {\"id\":\"p31\",\"name\":\"Jasmine tea, organic\",\"price\":715,\"quantity\":1}"
+      ]
+     }
+    ],
+    "ms": 22923
+   }
+  ],
+  "ms": 27206,
+  "notes": [],
+  "dropped": [],
+  "steps": 3186,
+  "tries": 1,
+  "clicks": {
+   "button \"Add\"": "1/1"
+  },
+  "sends": [],
+  "gets": [
+   "Search"
+  ],
+  "saves": false
+ },
+ "O5": {
+  "set": "mine",
+  "lib": "jods",
+  "task": "orders",
+  "laps": {
+   "walks": 77314,
+   "each": 4094,
+   "storage": 0,
+   "typing": 6467,
+   "probes": 37385
+  },
+  "worlds": 457,
+  "found": [
+   {
+    "id": "failed request|lost",
+    "rule": "failed request",
+    "key": "lost",
+    "say": "click \"Send order\", the answer is an error. Before that, field \"Quantity\" has \"1\". Now that is gone",
+    "steps": [
+     {
+      "step": "wait 1 seconds",
+      "store": []
+     },
+     {
+      "step": "wait 1 seconds",
+      "store": []
+     },
+     {
+      "step": "type \"ada@example.com\" into \"Email\"",
+      "store": []
+     },
+     {
+      "step": "type \"a <x-injected>b</x-injected> & c\" into \"Note\"",
+      "store": []
+     },
+     {
+      "step": "press Enter",
+      "store": []
+     },
+     {
+      "step": "type \"mi\" into \"Search\"",
+      "store": []
+     },
+     {
+      "step": "wait 1 seconds",
+      "store": []
+     },
+     {
+      "step": "click \"Add\" in row 7 (\"Jasmine tea, organic $7.15 11 in stock A\")",
+      "store": []
+     },
+     {
+      "step": "type \"pack\" into \"Search\"",
+      "store": []
+     }
+    ],
+    "ms": 122838
+   },
+   {
+    "id": "typing goes on|answer",
+    "rule": "typing goes on",
+    "key": "answer",
+    "say": "click \"Send order\", and while that is on its way someone types into \"Note\". When the answer comes, what they typed is gone",
+    "steps": [
+     {
+      "step": "wait 1 seconds",
+      "store": []
+     },
+     {
+      "step": "wait 1 seconds",
+      "store": []
+     },
+     {
+      "step": "type \"ada@example.com\" into \"Email\"",
+      "store": []
+     },
+     {
+      "step": "type \"a <x-injected>b</x-injected> & c\" into \"Note\"",
+      "store": []
+     },
+     {
+      "step": "press Enter",
+      "store": []
+     },
+     {
+      "step": "type \"mi\" into \"Search\"",
+      "store": []
+     },
+     {
+      "step": "wait 1 seconds",
+      "store": []
+     },
+     {
+      "step": "click \"Add\" in row 7 (\"Jasmine tea, organic $7.15 11 in stock A\")",
+      "store": []
+     },
+     {
+      "step": "type \"pack\" into \"Search\"",
+      "store": []
+     }
+    ],
+    "ms": 125259
+   }
+  ],
+  "ms": 125259,
+  "notes": [],
+  "dropped": [],
+  "steps": 3382,
+  "tries": 2,
+  "clicks": {
+   "button \"Add\"": "8/8",
+   "button \"Send order\"": "3/3",
+   "button \"Remove\"": "4/4"
+  },
+  "sends": [
+   "Send order|POST /api/orders"
+  ],
+  "gets": [
+   "Search"
+  ],
+  "saves": false
+ },
+ "O6": {
+  "set": "mine",
+  "lib": "jods",
+  "task": "orders",
+  "laps": {
+   "walks": 74655,
+   "each": 7574,
+   "storage": 0,
+   "typing": 7986,
+   "probes": 41623
+  },
+  "worlds": 479,
+  "found": [
+   {
+    "id": "failed request|stuck",
+    "rule": "failed request",
+    "key": "stuck",
+    "say": "click \"Send order\", the server cannot be reached. After that \"Send order\" cannot be used any more, so nobody can try again",
+    "steps": [
+     {
+      "step": "wait 1 seconds",
+      "store": []
+     },
+     {
+      "step": "wait 1 seconds",
+      "store": []
+     },
+     {
+      "step": "type \"ada@example.com\" into \"Email\"",
+      "store": []
+     },
+     {
+      "step": "type \"a <x-injected>b</x-injected> & c\" into \"Note\"",
+      "store": []
+     },
+     {
+      "step": "press Enter",
+      "store": []
+     },
+     {
+      "step": "type \"mi\" into \"Search\"",
+      "store": []
+     },
+     {
+      "step": "wait 1 seconds",
+      "store": []
+     },
+     {
+      "step": "click \"Add\" in row 7 (\"Jasmine tea, organic $7.15 11 in stock A\")",
+      "store": []
+     },
+     {
+      "step": "type \"pack\" into \"Search\"",
+      "store": []
+     }
+    ],
+    "ms": 131621
+   },
+   {
+    "id": "typing goes on|answer",
+    "rule": "typing goes on",
+    "key": "answer",
+    "say": "click \"Send order\", and while that is on its way someone types into \"Note\". When the answer comes, what they typed is gone",
+    "steps": [
+     {
+      "step": "wait 1 seconds",
+      "store": []
+     },
+     {
+      "step": "wait 1 seconds",
+      "store": []
+     },
+     {
+      "step": "type \"ada@example.com\" into \"Email\"",
+      "store": []
+     },
+     {
+      "step": "type \"a <x-injected>b</x-injected> & c\" into \"Note\"",
+      "store": []
+     },
+     {
+      "step": "press Enter",
+      "store": []
+     },
+     {
+      "step": "type \"mi\" into \"Search\"",
+      "store": []
+     },
+     {
+      "step": "wait 1 seconds",
+      "store": []
+     },
+     {
+      "step": "click \"Add\" in row 7 (\"Jasmine tea, organic $7.15 11 in stock A\")",
+      "store": []
+     },
+     {
+      "step": "type \"pack\" into \"Search\"",
+      "store": []
+     }
+    ],
+    "ms": 131838
+   }
+  ],
+  "ms": 131838,
+  "notes": [],
+  "dropped": [],
+  "steps": 3556,
+  "tries": 3,
+  "clicks": {
+   "button \"Add\"": "8/8",
+   "button \"Send order\"": "3/3",
+   "button \"Remove\"": "4/4"
+  },
+  "sends": [
+   "Send order|POST /api/orders"
+  ],
+  "gets": [
+   "Search"
+  ],
+  "saves": false
+ },
+ "O8": {
+  "set": "mine",
+  "lib": "jods",
+  "task": "orders",
+  "laps": {
+   "walks": 96837,
+   "each": 3983,
+   "storage": 0,
+   "typing": 6036,
+   "probes": 31790
+  },
+  "worlds": 516,
+  "found": [
+   {
+    "id": "typing goes on|answer",
+    "rule": "typing goes on",
+    "key": "answer",
+    "say": "click \"Send order\", and while that is on its way someone types into \"Note\". When the answer comes, what they typed is gone",
+    "steps": [
+     {
+      "step": "wait 1 seconds",
+      "store": []
+     },
+     {
+      "step": "wait 1 seconds",
+      "store": []
+     },
+     {
+      "step": "type \"ada@example.com\" into \"Email\"",
+      "store": []
+     },
+     {
+      "step": "type \"a <x-injected>b</x-injected> & c\" into \"Note\"",
+      "store": []
+     },
+     {
+      "step": "press Enter",
+      "store": []
+     },
+     {
+      "step": "type \"mi\" into \"Search\"",
+      "store": []
+     },
+     {
+      "step": "wait 1 seconds",
+      "store": []
+     },
+     {
+      "step": "click \"Add\" in row 7 (\"Jasmine tea, organic $7.15 11 in stock A\")",
+      "store": []
+     },
+     {
+      "step": "type \"pack\" into \"Search\"",
+      "store": []
+     }
+    ],
+    "ms": 138646
+   }
+  ],
+  "ms": 138646,
+  "notes": [],
+  "dropped": [],
+  "steps": 3763,
+  "tries": 1,
+  "clicks": {
+   "button \"Add\"": "8/8",
+   "button \"Send order\"": "3/3",
+   "button \"Remove\"": "4/4"
+  },
+  "sends": [
+   "Send order|POST /api/orders"
+  ],
+  "gets": [
+   "Search"
+  ],
+  "saves": false
+ },
+ "O9": {
+  "set": "mine",
+  "lib": "jods",
+  "task": "orders",
+  "laps": {
+   "walks": 89656,
+   "each": 3708,
+   "storage": 0,
+   "typing": 5203,
+   "probes": 32398
+  },
+  "worlds": 557,
+  "found": [
+   {
+    "id": "typing goes on|answer",
+    "rule": "typing goes on",
+    "key": "answer",
+    "say": "click \"Send order\", and while that is on its way someone types into \"Note\". When the answer comes, what they typed is gone",
+    "steps": [
+     {
+      "step": "wait 1 seconds",
+      "store": []
+     },
+     {
+      "step": "wait 1 seconds",
+      "store": []
+     },
+     {
+      "step": "type \"ada@example.com\" into \"Email\"",
+      "store": []
+     },
+     {
+      "step": "type \"a <x-injected>b</x-injected> & c\" into \"Note\"",
+      "store": []
+     },
+     {
+      "step": "press Enter",
+      "store": []
+     },
+     {
+      "step": "type \"mi\" into \"Search\"",
+      "store": []
+     },
+     {
+      "step": "wait 1 seconds",
+      "store": []
+     },
+     {
+      "step": "click \"Add\" in row 7 (\"Jasmine tea, organic $7.15 11 in stock A\")",
+      "store": []
+     },
+     {
+      "step": "type \"pack\" into \"Search\"",
+      "store": []
+     }
+    ],
+    "ms": 130965
+   }
+  ],
+  "ms": 130965,
+  "notes": [],
+  "dropped": [],
+  "steps": 3946,
+  "tries": 1,
+  "clicks": {
+   "button \"Add\"": "8/8",
+   "button \"Send order\"": "3/3",
+   "button \"Remove\"": "4/4"
+  },
+  "sends": [
+   "Send order|POST /api/orders"
+  ],
+  "gets": [
+   "Search"
+  ],
+  "saves": false
+ },
+ "O10": {
+  "set": "mine",
+  "lib": "jods",
+  "task": "orders",
+  "laps": {
+   "walks": 75656,
+   "each": 5785,
+   "storage": 0,
+   "typing": 7680,
+   "probes": 38018
+  },
+  "worlds": 580,
+  "found": [
+   {
+    "id": "typing goes on|answer",
+    "rule": "typing goes on",
+    "key": "answer",
+    "say": "click \"Send order\", and while that is on its way someone types into \"Note\". When the answer comes, what they typed is gone",
+    "steps": [
+     {
+      "step": "wait 1 seconds",
+      "store": []
+     },
+     {
+      "step": "wait 1 seconds",
+      "store": []
+     },
+     {
+      "step": "type \"ada@example.com\" into \"Email\"",
+      "store": []
+     },
+     {
+      "step": "type \"a <x-injected>b</x-injected> & c\" into \"Note\"",
+      "store": []
+     },
+     {
+      "step": "press Enter",
+      "store": []
+     },
+     {
+      "step": "type \"mi\" into \"Search\"",
+      "store": []
+     },
+     {
+      "step": "wait 1 seconds",
+      "store": []
+     },
+     {
+      "step": "click \"Add\" in row 7 (\"Jasmine tea, organic $7.15 11 in stock A\")",
+      "store": []
+     },
+     {
+      "step": "type \"pack\" into \"Search\"",
+      "store": []
+     }
+    ],
+    "ms": 126729
+   }
+  ],
+  "ms": 127139,
+  "notes": [],
+  "dropped": [],
+  "steps": 4116,
+  "tries": 1,
+  "clicks": {
+   "button \"Add\"": "8/8",
+   "button \"Send order\"": "3/3",
+   "button \"Remove\"": "4/4"
+  },
+  "sends": [
+   "Send order|POST /api/orders"
+  ],
+  "gets": [
+   "Search"
+  ],
+  "saves": false
+ },
+ "T2": {
+  "set": "mine",
+  "lib": "jods",
+  "task": "timers",
+  "laps": {
+   "walks": 29153,
+   "each": 0,
+   "storage": 0,
+   "typing": 10468,
+   "probes": 0
+  },
+  "worlds": 608,
+  "found": [
+   {
+    "id": "focus|",
+    "rule": "focus",
+    "key": "Name",
+    "say": "while typing into \"Name\" the field lost the focus after \"\"",
+    "steps": [
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "type \"Tent\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"2\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": [
+       "[0].timers[0] is new: {\"id\":\"e8346870-24ad-4470-8b53-8105d7189a30\",\"name\":\"Tent\",\"endsAt\":1777885323073,\"left\":0",
+       "[1].now: 1777885203013 → 1777885203073"
+      ]
+     },
+     {
+      "step": "type \"Tent\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"1\" into \"Minutes\"",
+      "store": [
+       "[1].now: 1777885204413 → 1777885204613"
+      ]
+     },
+     {
+      "step": "press Enter",
+      "store": [
+       "[0].timers[1] is new: {\"id\":\"351f34ee-1b13-4777-89fb-a1dfdd35e67f\",\"name\":\"Tent\",\"endsAt\":1777885264993,\"left\":0",
+       "[1].now: 1777885204813 → 1777885205013"
+      ]
+     },
+     {
+      "step": "click \"Pause\" in row 2 (\"Tent\")",
+      "store": [
+       "[0].timers[1].endsAt: 1777885264993 → null",
+       "[0].timers[1].left: 0 → 58860",
+       "[1].now: 1777885206013 → 1777885206133"
+      ]
+     },
+     {
+      "step": "click \"Up\" in row 1 (\"Tent\")",
+      "store": []
+     },
+     {
+      "step": "click \"Down\" in row 1 (\"Tent\")",
+      "store": [
+       "[0].timers[0].id: \"e8346870-24ad-4470-8b53-8105d7189a30\" → \"351f34ee-1b13-4777-89fb-a1dfdd35e67f\"",
+       "[0].timers[0].endsAt: 1777885323073 → null",
+       "[0].timers[0].left: 0 → 58860"
+      ]
+     },
+     {
+      "step": "click \"Resume\" in row 1 (\"Tent\")",
+      "store": [
+       "[0].timers[0].endsAt: null → 1777885268413",
+       "[1].now: 1777885209413 → 1777885209553"
+      ]
+     },
+     {
+      "step": "type \"Soap\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"1\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": [
+       "[0].timers[2] is new: {\"id\":\"422c2ff8-a6f7-400b-8eba-5432f87d85da\",\"name\":\"Soap\",\"endsAt\":1777885271473,\"left\":0",
+       "[1].now: 1777885211413 → 1777885211473"
+      ]
+     },
+     {
+      "step": "click \"Remove\" in row 3 (\"Soap\")",
+      "store": [
+       "[0].timers[2] is gone: {\"id\":\"422c2ff8-a6f7-400b-8eba-5432f87d85da\",\"name\":\"Soap\",\"endsAt\":1777885271473,\"left\":0",
+       "[2].timer: null → {\"id\":\"422c2ff8-a6f7-400b-8eba-5432f87d85da\",\"name\":\"Soap\",\"",
+       "[2].at: 0 → 2"
+      ]
+     },
+     {
+      "step": "undo, and redo",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "type \"  \" into \"Name\" in row 1 (\"Tent\")",
+      "store": [
+       "[0].timers[0].name: \"Tent\" → \"\""
+      ]
+     }
+    ],
+    "ms": 28688
+   }
+  ],
+  "ms": 39621,
+  "notes": [],
+  "dropped": [],
+  "steps": 4266,
+  "tries": 1,
+  "clicks": {
+   "button \"Start\"": "2/5",
+   "button \"Pause\"": "1/1",
+   "button \"Up\"": "0/1",
+   "button \"Down\"": "1/1",
+   "button \"Resume\"": "1/1",
+   "button \"Remove\"": "1/1"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": true
+ },
+ "O11": {
+  "set": "mine",
+  "lib": "jods",
+  "task": "orders",
+  "laps": {
+   "walks": 87171,
+   "each": 4080,
+   "storage": 0,
+   "typing": 7707,
+   "probes": 40299
+  },
+  "worlds": 622,
+  "found": [
+   {
+    "id": "typing goes on|answer",
+    "rule": "typing goes on",
+    "key": "answer",
+    "say": "click \"Send order\", and while that is on its way someone types into \"Note\". When the answer comes, what they typed is gone",
+    "steps": [
+     {
+      "step": "wait 1 seconds",
+      "store": []
+     },
+     {
+      "step": "wait 1 seconds",
+      "store": []
+     },
+     {
+      "step": "type \"ada@example.com\" into \"Email\"",
+      "store": []
+     },
+     {
+      "step": "type \"a <x-injected>b</x-injected> & c\" into \"Note\"",
+      "store": []
+     },
+     {
+      "step": "press Enter",
+      "store": []
+     },
+     {
+      "step": "type \"mi\" into \"Search\"",
+      "store": []
+     },
+     {
+      "step": "wait 1 seconds",
+      "store": []
+     },
+     {
+      "step": "click \"Add\" in row 7 (\"Jasmine tea, organic $7.15 11 in stock A\")",
+      "store": []
+     },
+     {
+      "step": "type \"pack\" into \"Search\"",
+      "store": []
+     }
+    ],
+    "ms": 139257
+   }
+  ],
+  "ms": 139257,
+  "notes": [],
+  "dropped": [],
+  "steps": 4420,
+  "tries": 1,
+  "clicks": {
+   "button \"Add\"": "8/8",
+   "button \"Send order\"": "3/3",
+   "button \"Remove\"": "4/4"
+  },
+  "sends": [
+   "Send order|POST /api/orders"
+  ],
+  "gets": [
+   "Search"
+  ],
+  "saves": false
+ },
+ "T1": {
+  "set": "mine",
+  "lib": "jods",
+  "task": "timers",
+  "laps": {
+   "walks": 69342,
+   "each": 25801,
+   "storage": 36381,
+   "typing": 4935,
+   "probes": 0
+  },
+  "worlds": 642,
+  "found": [
+   {
+    "id": "reload|",
+    "rule": "reload",
+    "key": "sleep",
+    "say": "after 40 seconds of sleep row 1 is \"field \\\"Name\\\" = \\\"Tent\\\" | 1:53 | Pause | Up | Down | Remove\", after it \"field \\\"Name\\\" = \\\"Tent\\\" | 1:13 | Pause | Up | Down | Remove\"",
+    "steps": [
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "type \"Tent\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"2\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "type \"Tent\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"1\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "press Enter",
+      "store": []
+     },
+     {
+      "step": "type \"Soap\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"1\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     }
+    ],
+    "ms": 121461
+   }
+  ],
+  "ms": 136458,
+  "notes": [],
+  "dropped": [],
+  "steps": 4613,
+  "tries": 2,
+  "clicks": {
+   "button \"Start\"": "7/13",
+   "button \"Pause\"": "3/3",
+   "button \"Up\"": "2/4",
+   "button \"Down\"": "2/3",
+   "button \"Resume\"": "2/2",
+   "button \"Remove\"": "4/4"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": true
+ },
+ "T4": {
+  "set": "mine",
+  "lib": "jods",
+  "task": "timers",
+  "laps": {
+   "walks": 43166,
+   "each": 0,
+   "storage": 0,
+   "typing": 5850,
+   "probes": 0
+  },
+  "worlds": 646,
+  "found": [
+   {
+    "id": "old|",
+    "rule": "old",
+    "key": "",
+    "say": "the page shows the text \"Next: Tent in 0:58\". A new drawing of the same stores shows the text \"Next: Tent in 0:56\"",
+    "steps": [
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "type \"Tent\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"2\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": [
+       "[0].timers[0] is new: {\"id\":\"e8346870-24ad-4470-8b53-8105d7189a30\",\"name\":\"Tent\",\"endsAt\":1777885323073,\"left\":0"
+      ]
+     },
+     {
+      "step": "type \"Tent\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"1\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "press Enter",
+      "store": [
+       "[0].timers[1] is new: {\"id\":\"351f34ee-1b13-4777-89fb-a1dfdd35e67f\",\"name\":\"Tent\",\"endsAt\":1777885264993,\"left\":0"
+      ]
+     },
+     {
+      "step": "click \"Pause\" in row 2 (\"Tent\")",
+      "store": [
+       "[0].timers[1].endsAt: 1777885264993 → null",
+       "[0].timers[1].left: 0 → 58860"
+      ]
+     },
+     {
+      "step": "click \"Up\" in row 1 (\"Tent\")",
+      "store": []
+     },
+     {
+      "step": "click \"Down\" in row 1 (\"Tent\")",
+      "store": [
+       "[0].timers[0].id: \"e8346870-24ad-4470-8b53-8105d7189a30\" → \"351f34ee-1b13-4777-89fb-a1dfdd35e67f\"",
+       "[0].timers[0].endsAt: 1777885323073 → null",
+       "[0].timers[0].left: 0 → 58860"
+      ]
+     },
+     {
+      "step": "click \"Resume\" in row 1 (\"Tent\")",
+      "store": [
+       "[0].timers[0].endsAt: null → 1777885268413"
+      ]
+     },
+     {
+      "step": "type \"Soap\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"1\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "click \"Remove\" in row 3 (\"Soap\")",
+      "store": []
+     },
+     {
+      "step": "undo, and redo",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     }
+    ],
+    "ms": 43069
+   }
+  ],
+  "ms": 49016,
+  "notes": [],
+  "dropped": [],
+  "steps": 4660,
+  "tries": 1,
+  "clicks": {
+   "button \"Start\"": "2/5",
+   "button \"Pause\"": "1/1",
+   "button \"Up\"": "0/1",
+   "button \"Down\"": "1/1",
+   "button \"Resume\"": "1/1",
+   "button \"Remove\"": "1/1"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": true
+ },
+ "T3": {
+  "set": "mine",
+  "lib": "jods",
+  "task": "timers",
+  "laps": {
+   "walks": 68614,
+   "each": 17619,
+   "storage": 0,
+   "typing": 3225,
+   "probes": 0
+  },
+  "worlds": 652,
+  "found": [
+   {
+    "id": "undo|",
+    "rule": "undo",
+    "key": "undo",
+    "say": "\"Undo: remove Soap\" after \"click \"Remove\" in row 2 (\"Soap\")\" shows [\"Tent\",\"Tent\",\"Tent\",\"Soap\"]. Before that step it was [\"Tent\",\"Soap\",\"Tent\",\"Tent\"]",
+    "steps": [
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "type \"Tent\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"2\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": [
+       "[0].timers[0] is new: {\"id\":\"e8346870-24ad-4470-8b53-8105d7189a30\",\"name\":\"Tent\",\"endsAt\":1777885323073,\"left\":0",
+       "[1].now: 1777885203013 → 1777885203073"
+      ]
+     },
+     {
+      "step": "type \"Tent\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"1\" into \"Minutes\"",
+      "store": [
+       "[1].now: 1777885204413 → 1777885204613"
+      ]
+     },
+     {
+      "step": "press Enter",
+      "store": [
+       "[0].timers[1] is new: {\"id\":\"351f34ee-1b13-4777-89fb-a1dfdd35e67f\",\"name\":\"Tent\",\"endsAt\":1777885264993,\"left\":0",
+       "[1].now: 1777885204813 → 1777885205013"
+      ]
+     },
+     {
+      "step": "type \"Soap\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"1\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": [
+       "[0].timers[2] is new: {\"id\":\"422c2ff8-a6f7-400b-8eba-5432f87d85da\",\"name\":\"Soap\",\"endsAt\":1777885266913,\"left\":0",
+       "[1].now: 1777885206813 → 1777885206913"
+      ]
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "type \"Tent\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"2\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": [
+       "[0].timers[0] is new: {\"id\":\"e8346870-24ad-4470-8b53-8105d7189a30\",\"name\":\"Tent\",\"endsAt\":1777885323073,\"left\":0",
+       "[1].now: 1777885203013 → 1777885203073"
+      ]
+     },
+     {
+      "step": "click \"Pause\" in row 2 (\"Tent\")",
+      "store": [
+       "[0].timers[1].endsAt: 1777885264993 → null",
+       "[0].timers[1].left: 0 → 52740",
+       "[1].now: 1777885212213 → 1777885212253"
+      ]
+     },
+     {
+      "step": "click \"Up\" in row 2 (\"Tent\")",
+      "store": [
+       "[0].timers[0].id: \"e8346870-24ad-4470-8b53-8105d7189a30\" → \"351f34ee-1b13-4777-89fb-a1dfdd35e67f\"",
+       "[0].timers[0].endsAt: 1777885323073 → null",
+       "[0].timers[0].left: 0 → 52740"
+      ]
+     },
+     {
+      "step": "click \"Down\" in row 2 (\"Tent\")",
+      "store": [
+       "[0].timers[1].id: \"e8346870-24ad-4470-8b53-8105d7189a30\" → \"422c2ff8-a6f7-400b-8eba-5432f87d85da\"",
+       "[0].timers[1].name: \"Tent\" → \"Soap\"",
+       "[0].timers[1].endsAt: 1777885323073 → 1777885266913"
+      ]
+     },
+     {
+      "step": "click \"Remove\" in row 2 (\"Soap\")",
+      "store": [
+       "[0].timers[1].id: \"422c2ff8-a6f7-400b-8eba-5432f87d85da\" → \"e8346870-24ad-4470-8b53-8105d7189a30\"",
+       "[0].timers[1].name: \"Soap\" → \"Tent\"",
+       "[0].timers[1].endsAt: 1777885266913 → 1777885323073"
+      ]
+     },
+     {
+      "step": "undo, and redo",
+      "store": []
+     }
+    ],
+    "ms": 86218
+   }
+  ],
+  "ms": 89458,
+  "notes": [],
+  "dropped": [],
+  "steps": 4744,
+  "tries": 1,
+  "clicks": {
+   "button \"Start\"": "7/13",
+   "button \"Pause\"": "3/3",
+   "button \"Up\"": "2/4",
+   "button \"Down\"": "2/3",
+   "button \"Resume\"": "2/2",
+   "button \"Remove\"": "3/3"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": true
+ },
+ "T5": {
+  "set": "mine",
+  "lib": "jods",
+  "task": "timers",
+  "laps": {
+   "walks": 38274,
+   "each": 6652,
+   "storage": 17520,
+   "typing": 13372,
+   "probes": 547
+  },
+  "worlds": 680,
+  "found": [],
+  "ms": 76365,
+  "notes": [],
+  "dropped": [],
+  "steps": 5042,
+  "tries": 0,
+  "clicks": {
+   "button \"Start\"": "7/13",
+   "button \"Pause\"": "3/3",
+   "button \"Up\"": "2/4",
+   "button \"Down\"": "2/3",
+   "button \"Resume\"": "2/2",
+   "button \"Remove\"": "4/4"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": true
+ },
+ "T7": {
+  "set": "mine",
+  "lib": "jods",
+  "task": "timers",
+  "laps": {
+   "walks": 30802,
+   "each": 8227,
+   "storage": 28893,
+   "typing": 48070,
+   "probes": 1538
+  },
+  "worlds": 105,
+  "found": [],
+  "ms": 117530,
+  "notes": [],
+  "dropped": [],
+  "steps": 1142,
+  "tries": 0,
+  "clicks": {
+   "button \"Start\"": "7/13",
+   "button \"Pause\"": "3/3",
+   "button \"Up\"": "2/4",
+   "button \"Down\"": "2/3",
+   "button \"Resume\"": "2/2",
+   "button \"Remove\"": "4/4"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": true
+ },
+ "T6": {
+  "set": "mine",
+  "lib": "jods",
+  "task": "timers",
+  "laps": {
+   "walks": 31477,
+   "each": 8390,
+   "storage": 29807,
+   "typing": 48427,
+   "probes": 841
+  },
+  "worlds": 108,
+  "found": [],
+  "ms": 118942,
+  "notes": [],
+  "dropped": [],
+  "steps": 1152,
+  "tries": 0,
+  "clicks": {
+   "button \"Start\"": "7/13",
+   "button \"Pause\"": "3/3",
+   "button \"Up\"": "2/4",
+   "button \"Down\"": "2/3",
+   "button \"Resume\"": "2/2",
+   "button \"Remove\"": "4/4"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": true
+ },
+ "T8": {
+  "set": "mine",
+  "lib": "jods",
+  "task": "timers",
+  "laps": {
+   "walks": 36551,
+   "each": 20105,
+   "storage": 29582,
+   "typing": 38738,
+   "probes": 510
+  },
+  "worlds": 111,
+  "found": [],
+  "ms": 125486,
+  "notes": [],
+  "dropped": [
+   {
+    "id": "tabs|",
+    "say": "the two tabs have different data in \"kitchen-timers\": timers[1].name: \"Cup\" → \"  \"",
+    "n": 22
+   }
+  ],
+  "steps": 1194,
+  "tries": 1,
+  "clicks": {
+   "button \"Start\"": "7/13",
+   "button \"Pause\"": "3/3",
+   "button \"Up\"": "2/4",
+   "button \"Down\"": "2/3",
+   "button \"Resume\"": "2/2",
+   "button \"Remove\"": "4/4"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": true
+ },
+ "T9": {
+  "set": "mine",
+  "lib": "jods",
+  "task": "timers",
+  "laps": {
+   "walks": 20484,
+   "each": 3910,
+   "storage": 9104,
+   "typing": 14980,
+   "probes": 313
+  },
+  "worlds": 145,
+  "found": [],
+  "ms": 48791,
+  "notes": [],
+  "dropped": [],
+  "steps": 1570,
+  "tries": 0,
+  "clicks": {
+   "button \"Start\"": "7/13",
+   "button \"Pause\"": "3/3",
+   "button \"Up\"": "2/4",
+   "button \"Down\"": "2/3",
+   "button \"Resume\"": "2/2",
+   "button \"Remove\"": "4/4"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": true
+ }
+}

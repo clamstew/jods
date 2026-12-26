@@ -1,0 +1,527 @@
+{
+ "B07": {
+  "set": "theirs",
+  "lib": "preact",
+  "task": "packing",
+  "laps": {
+   "walks": 5348,
+   "each": 2321,
+   "storage": 11940,
+   "typing": 1545,
+   "probes": 0
+  },
+  "worlds": 56,
+  "found": [
+   {
+    "id": "full storage|",
+    "rule": "full storage",
+    "key": "error",
+    "say": "the storage is full: an error nobody caught: ",
+    "steps": [
+     {
+      "step": "click \"Add\"",
+      "store": []
+     },
+     {
+      "step": "click \"Add\"",
+      "store": []
+     },
+     {
+      "step": "type \"Tent\" into \"New thing\"",
+      "store": []
+     },
+     {
+      "step": "click \"Add\"",
+      "store": []
+     },
+     {
+      "step": "click \"Undo\"",
+      "store": []
+     },
+     {
+      "step": "type \"  \" into \"New thing\"",
+      "store": []
+     },
+     {
+      "step": "click \"Add\"",
+      "store": []
+     },
+     {
+      "step": "type \"Cup\" into \"New thing\"",
+      "store": []
+     },
+     {
+      "step": "press Enter",
+      "store": []
+     },
+     {
+      "step": "undo, and redo",
+      "store": []
+     },
+     {
+      "step": "type \"a <x-injected>b</x-injected> & c\" into \"New thing\"",
+      "store": []
+     },
+     {
+      "step": "click \"Add\"",
+      "store": []
+     },
+     {
+      "step": "click \"Up\" in row 2 (\"a <x-injected>b</x-injected> & c\")",
+      "store": []
+     },
+     {
+      "step": "click \"Down\" in row 2 (\"Cup\")",
+      "store": []
+     }
+    ],
+    "ms": 19609
+   }
+  ],
+  "ms": 21153,
+  "notes": [],
+  "dropped": [],
+  "steps": 548,
+  "tries": 1,
+  "clicks": {
+   "button \"Add\"": "8/13",
+   "button \"Undo\"": "3/3",
+   "button \"Up\"": "2/3",
+   "button \"Down\"": "2/3",
+   "check \"Packed\"": "3/3",
+   "button \"Redo\"": "1/1",
+   "button \"Remove\"": "3/3"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": true
+ },
+ "B43": {
+  "set": "theirs",
+  "lib": "react",
+  "task": "repairs",
+  "laps": {
+   "walks": 6933,
+   "each": 2541,
+   "storage": 0,
+   "typing": 3192,
+   "probes": 29408
+  },
+  "worlds": 97,
+  "found": [],
+  "ms": 42074,
+  "notes": [
+   "twice: page.evaluate: TypeError: Cannot read properties of undefined (reading 'kind')\n    at <anonymous>:109:59\n    at Array.find (<anonymous>)\n    at find (<anonymous",
+   "fails: Cannot read properties of undefined (reading 'name')"
+  ],
+  "dropped": [
+   {
+    "id": "failed request|again",
+    "say": "click \"Open again\" in row 8 (\"Front door makes a noise Flat 18 Open ag\") failed once, and then worked. Now the page shows the text \"33 open\". Without the failure it shows the text \"34 open\"",
+    "n": 7
+   },
+   {
+    "id": "failed request|again",
+    "say": "click \"Open again\" in row 7 (\"Window does not work Flat 30 Open again\") failed once, and then worked. Now the page shows field \"Note\" has \"  \". Without the failure it shows field \"Note\" has \"\"",
+    "n": 11
+   }
+  ],
+  "steps": 971,
+  "tries": 2,
+  "clicks": {
+   "button \"Load more\"": "10/10",
+   "button \"Done\"": "13/13",
+   "button \"Open again\"": "8/8"
+  },
+  "sends": [
+   "Done|PATCH /api/requests/r35",
+   "Open again|PATCH /api/requests/r35",
+   "Open again|PATCH /api/requests/r12",
+   "undefined|PATCH /api/requests/r12",
+   "Done|PATCH /api/requests/r12",
+   "Open again|PATCH /api/requests/r16",
+   "Done|PATCH /api/requests/r16",
+   "Done|PATCH /api/requests/r21",
+   "Done|PATCH /api/requests/r41",
+   "Done|PATCH /api/requests/r31",
+   "Open again|PATCH /api/requests/r41",
+   "Open again|PATCH /api/requests/r31",
+   "Done|PATCH /api/requests/r37",
+   "undefined|PATCH /api/requests/r42",
+   "undefined|PATCH /api/requests/r25",
+   "Open again|PATCH /api/requests/r37",
+   "Done|PATCH /api/requests/r29",
+   "Open again|PATCH /api/requests/r4",
+   "Open again|PATCH /api/requests/r29",
+   "undefined|PATCH /api/requests/r38",
+   "Done|PATCH /api/requests/r39"
+  ],
+  "gets": [
+   "Show"
+  ],
+  "saves": false
+ },
+ "B20": {
+  "set": "theirs",
+  "lib": "preact",
+  "task": "orders",
+  "laps": {
+   "walks": 6124,
+   "each": 12870,
+   "storage": 0,
+   "typing": 21540,
+   "probes": 5087
+  },
+  "worlds": 103,
+  "found": [],
+  "ms": 45621,
+  "notes": [],
+  "dropped": [],
+  "steps": 1016,
+  "tries": 0,
+  "clicks": {
+   "button \"Add\"": "2/2",
+   "button \"Remove\"": "1/1"
+  },
+  "sends": [],
+  "gets": [
+   "Search"
+  ],
+  "saves": false
+ },
+ "B48": {
+  "set": "theirs",
+  "lib": "react",
+  "task": "bikes",
+  "laps": {
+   "walks": 14547,
+   "each": 4594,
+   "storage": 0,
+   "typing": 2015,
+   "probes": 625
+  },
+  "worlds": 141,
+  "found": [],
+  "ms": 21780,
+  "notes": [],
+  "dropped": [],
+  "steps": 1278,
+  "tries": 0,
+  "clicks": {
+   "check \"L\"": "3/3",
+   "button \"Next\"": "3/3",
+   "button \"Clear\"": "7/7",
+   "check \"M\"": "3/3",
+   "check \"S\"": "2/2",
+   "link \"Red Kite\"": "1/1",
+   "link \"Back to the list\"": "4/4",
+   "link \"Silver Eel\"": "1/1",
+   "button \"Previous\"": "2/2",
+   "link \"Green Finch\"": "1/1",
+   "link \"Brown Bear\"": "1/1",
+   "link \"Rock Goat\"": "1/1"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": false
+ },
+ "B78": {
+  "set": "theirs",
+  "lib": "jods",
+  "task": "sketch",
+  "laps": {
+   "walks": 24755,
+   "each": 6848,
+   "storage": 0,
+   "typing": 3379,
+   "probes": 624
+  },
+  "worlds": 169,
+  "found": [
+   {
+    "id": "dead|button \"Download\"",
+    "rule": "does nothing",
+    "key": "button \"Download\"",
+    "say": "the button \"Download\" was clicked 3 times in 1 different situations, and never did anything",
+    "steps": []
+   }
+  ],
+  "ms": 37957,
+  "notes": [],
+  "dropped": [],
+  "steps": 1616,
+  "tries": 0,
+  "clicks": {
+   "radio \"Rectangle\"": "3/3",
+   "button \"Download\"": "0/3",
+   "radio \"Line\"": "5/5",
+   "radio \"Pen\"": "3/4",
+   "radio \"Black\"": "1/4",
+   "radio \"Red\"": "3/3",
+   "radio \"Thick\"": "2/2",
+   "radio \"Thin\"": "2/3",
+   "radio \"Blue\"": "2/2"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": false
+ },
+ "B44": {
+  "set": "theirs",
+  "lib": "react",
+  "task": "repairs",
+  "laps": {
+   "walks": 19687,
+   "each": 4244,
+   "storage": 0,
+   "typing": 1985,
+   "probes": 38075
+  },
+  "worlds": 170,
+  "found": [],
+  "ms": 63992,
+  "notes": [
+   "twice: page.evaluate: TypeError: Cannot read properties of undefined (reading 'kind')\n    at <anonymous>:109:59\n    at Array.find (<anonymous>)\n    at find (<anonymous",
+   "fails: Cannot read properties of undefined (reading 'name')",
+   "fails: Cannot read properties of undefined (reading 'name')",
+   "fails: Cannot read properties of undefined (reading 'name')"
+  ],
+  "dropped": [
+   {
+    "id": "failed request|again",
+    "say": "click \"Done\" in row 7 (\"Heating needs paint Flat 17 Done\") failed once, and then worked. Now the page shows the text \"32 open\". Without the failure it shows the text \"33 open\"",
+    "n": 3
+   },
+   {
+    "id": "failed request|again",
+    "say": "click \"Open again\" in row 8 (\"Front door makes a noise Flat 18 Open ag\") failed once, and then worked. Now the page shows the text \"33 open\". Without the failure it shows the text \"34 open\"",
+    "n": 8
+   }
+  ],
+  "steps": 1637,
+  "tries": 2,
+  "clicks": {
+   "button \"Load more\"": "10/10",
+   "button \"Done\"": "10/10",
+   "button \"Open again\"": "11/11"
+  },
+  "sends": [
+   "Done|PATCH /api/requests/r35",
+   "undefined|PATCH /api/requests/r8",
+   "Open again|PATCH /api/requests/r12",
+   "Open again|PATCH /api/requests/r40",
+   "Done|PATCH /api/requests/r12",
+   "Open again|PATCH /api/requests/r28",
+   "Done|PATCH /api/requests/r33",
+   "Done|PATCH /api/requests/r40",
+   "undefined|PATCH /api/requests/r34",
+   "Open again|PATCH /api/requests/r36",
+   "Done|PATCH /api/requests/r28",
+   "Open again|PATCH /api/requests/r32",
+   "Open again|PATCH /api/requests/r4",
+   "Done|PATCH /api/requests/r37",
+   "Done|PATCH /api/requests/r21"
+  ],
+  "gets": [
+   "Show"
+  ],
+  "saves": false
+ },
+ "B36": {
+  "set": "theirs",
+  "lib": "react",
+  "task": "camp",
+  "laps": {
+   "walks": 8516,
+   "each": 7848,
+   "storage": 0,
+   "typing": 11211,
+   "probes": 237
+  },
+  "worlds": 199,
+  "found": [],
+  "ms": 27813,
+  "notes": [],
+  "dropped": [],
+  "steps": 1956,
+  "tries": 0,
+  "clicks": {
+   "button \"Next\"": "5/25"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": false
+ },
+ "B39": {
+  "set": "theirs",
+  "lib": "plain",
+  "task": "repairs",
+  "laps": {
+   "walks": 12549,
+   "each": 2742,
+   "storage": 0,
+   "typing": 3542,
+   "probes": 14910
+  },
+  "worlds": 203,
+  "found": [
+   {
+    "id": "failed request|again",
+    "rule": "failed request",
+    "key": "again",
+    "say": "type \"kit\" into \"Show\" failed once, and then worked. Now the page shows <li>. Without the failure it shows the end of <ul>",
+    "steps": [],
+    "ms": 23085
+   },
+   {
+    "id": "late answer|Show",
+    "rule": "late answer",
+    "key": "Show",
+    "say": "typed \"brok\", then \"kit\" into \"Show\". The first answer came last, and now the page shows the end of <ul>. With the answers in order it shows <li>",
+    "steps": [],
+    "ms": 33743
+   }
+  ],
+  "ms": 33743,
+  "notes": [],
+  "dropped": [],
+  "steps": 2013,
+  "tries": 3,
+  "clicks": {
+   "button \"Load more\"": "8/8",
+   "button \"Done\"": "5/5",
+   "button \"Open again\"": "12/12"
+  },
+  "sends": [
+   "Done|PATCH /api/requests/r35",
+   "undefined|PATCH /api/requests/r8",
+   "Open again|PATCH /api/requests/r12",
+   "Open again|PATCH /api/requests/r40",
+   "Open again|PATCH /api/requests/r36",
+   "Done|PATCH /api/requests/r34",
+   "Done|PATCH /api/requests/r39",
+   "Open again|PATCH /api/requests/r39",
+   "Open again|PATCH /api/requests/r32",
+   "undefined|PATCH /api/requests/r40",
+   "undefined|PATCH /api/requests/r12",
+   "Open again|PATCH /api/requests/r24",
+   "Open again|PATCH /api/requests/r16",
+   "Open again|PATCH /api/requests/r8",
+   "undefined|PATCH /api/requests/r20",
+   "Open again|PATCH /api/requests/r20",
+   "Done|PATCH /api/requests/r40"
+  ],
+  "gets": [
+   "Show"
+  ],
+  "saves": false
+ },
+ "B45": {
+  "set": "theirs",
+  "lib": "plain",
+  "task": "bikes",
+  "laps": {
+   "walks": 7563,
+   "each": 3186,
+   "storage": 0,
+   "typing": 1468,
+   "probes": 330
+  },
+  "worlds": 209,
+  "found": [],
+  "ms": 12547,
+  "notes": [],
+  "dropped": [],
+  "steps": 2100,
+  "tries": 0,
+  "clicks": {
+   "check \"L\"": "6/6",
+   "button \"Next\"": "2/2",
+   "button \"Clear\"": "3/3",
+   "check \"M\"": "6/6",
+   "check \"S\"": "7/7",
+   "link \"Mud Badger\"": "1/1",
+   "link \"Back to the list\"": "2/2",
+   "link \"Blue Heron\"": "1/1",
+   "link \"Grey Heron\"": "1/1"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": false
+ },
+ "B79": {
+  "set": "theirs",
+  "lib": "jods",
+  "task": "sketch",
+  "laps": {
+   "walks": 13588,
+   "each": 3370,
+   "storage": 0,
+   "typing": 1357,
+   "probes": 306
+  },
+  "worlds": 241,
+  "found": [
+   {
+    "id": "dead|button \"Download\"",
+    "rule": "does nothing",
+    "key": "button \"Download\"",
+    "say": "the button \"Download\" was clicked 3 times in 1 different situations, and never did anything",
+    "steps": []
+   }
+  ],
+  "ms": 20497,
+  "notes": [],
+  "dropped": [],
+  "steps": 2439,
+  "tries": 0,
+  "clicks": {
+   "radio \"Rectangle\"": "3/3",
+   "button \"Download\"": "0/3",
+   "radio \"Line\"": "5/5",
+   "radio \"Pen\"": "3/4",
+   "radio \"Black\"": "1/4",
+   "radio \"Red\"": "3/3",
+   "radio \"Thick\"": "2/2",
+   "radio \"Thin\"": "2/3",
+   "radio \"Blue\"": "2/2"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": false
+ },
+ "B67": {
+  "set": "theirs",
+  "lib": "jods",
+  "task": "pocket",
+  "laps": {
+   "walks": 13006,
+   "each": 1488,
+   "storage": 7779,
+   "typing": 3962,
+   "probes": 222
+  },
+  "worlds": 242,
+  "found": [],
+  "ms": 26456,
+  "notes": [],
+  "dropped": [],
+  "steps": 2447,
+  "tries": 0,
+  "clicks": {
+   "button \"Add\"": "2/9",
+   "link \"Tent\"": "1/1",
+   "link \"New entry\"": "3/3",
+   "button \"Save\"": "2/2",
+   "button \"Cancel\"": "2/2",
+   "link \"All children\"": "3/3",
+   "link \"Rope\"": "1/1",
+   "link \"Blue hat\"": "1/1",
+   "radio \"Gets\"": "0/1",
+   "link \"Change\"": "1/1"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": true
+ }
+}

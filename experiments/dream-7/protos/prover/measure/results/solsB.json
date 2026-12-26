@@ -1,0 +1,322 @@
+{
+ "react-bikes": {
+  "set": "solutions",
+  "lib": "react",
+  "task": "bikes",
+  "laps": {
+   "walks": 6452,
+   "each": 1602,
+   "storage": 0,
+   "typing": 759,
+   "probes": 229
+  },
+  "worlds": 12,
+  "found": [],
+  "ms": 9043,
+  "notes": [],
+  "dropped": [],
+  "steps": 188,
+  "tries": 0,
+  "clicks": {
+   "check \"L\"": "3/3",
+   "button \"Next\"": "3/3",
+   "button \"Clear\"": "7/7",
+   "check \"M\"": "3/3",
+   "check \"S\"": "2/2",
+   "link \"Red Kite\"": "1/1",
+   "link \"Back to the list\"": "4/4",
+   "link \"Silver Eel\"": "1/1",
+   "button \"Previous\"": "2/2",
+   "link \"Green Finch\"": "1/1",
+   "link \"Brown Bear\"": "1/1",
+   "link \"Rock Goat\"": "1/1"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": false
+ },
+ "jods-sketch": {
+  "set": "solutions",
+  "lib": "jods",
+  "task": "sketch",
+  "laps": {
+   "walks": 9527,
+   "each": 2613,
+   "storage": 0,
+   "typing": 1675,
+   "probes": 244
+  },
+  "worlds": 21,
+  "found": [
+   {
+    "id": "dead|button \"Download\"",
+    "rule": "does nothing",
+    "key": "button \"Download\"",
+    "say": "the button \"Download\" was clicked 3 times in 1 different situations, and never did anything",
+    "steps": []
+   }
+  ],
+  "ms": 15670,
+  "notes": [],
+  "dropped": [],
+  "steps": 345,
+  "tries": 0,
+  "clicks": {
+   "radio \"Rectangle\"": "3/3",
+   "button \"Download\"": "0/3",
+   "radio \"Line\"": "5/5",
+   "radio \"Pen\"": "3/4",
+   "radio \"Black\"": "1/4",
+   "radio \"Red\"": "3/3",
+   "radio \"Thick\"": "2/2",
+   "radio \"Thin\"": "2/3",
+   "radio \"Blue\"": "2/2"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": false
+ },
+ "react-repairs": {
+  "set": "solutions",
+  "lib": "react",
+  "task": "repairs",
+  "laps": {
+   "walks": 9658,
+   "each": 3978,
+   "storage": 0,
+   "typing": 2712,
+   "probes": 25321
+  },
+  "worlds": 80,
+  "found": [
+   {
+    "id": "failed request|again",
+    "rule": "failed request",
+    "key": "again",
+    "say": "click \"Open again\" in row 7 (\"Heating needs paint Flat 17 Open again\") failed once, and then worked. Now the page shows the text \"33 open\". Without the failure it shows the text \"32 open\"",
+    "steps": [
+     {
+      "step": "wait 1 seconds",
+      "store": []
+     },
+     {
+      "step": "type \"open\" into \"Show\"",
+      "store": []
+     },
+     {
+      "step": "click \"Load more\"",
+      "store": []
+     },
+     {
+      "step": "click \"Done\" in row 7 (\"Heating needs paint Flat 17 Done\")",
+      "store": []
+     }
+    ],
+    "ms": 28444
+   }
+  ],
+  "ms": 41669,
+  "notes": [
+   "twice: page.evaluate: TypeError: Cannot read properties of undefined (reading 'kind')\n    at <anonymous>:109:59\n    at Array.find (<anonymous>)\n    at find (<anonymous",
+   "fails: Cannot read properties of undefined (reading 'name')",
+   "fails: Cannot read properties of undefined (reading 'name')",
+   "fails: Cannot read properties of undefined (reading 'name')"
+  ],
+  "dropped": [],
+  "steps": 856,
+  "tries": 1,
+  "clicks": {
+   "button \"Load more\"": "8/8",
+   "button \"Done\"": "15/15",
+   "button \"Open again\"": "8/8"
+  },
+  "sends": [
+   "Done|PATCH /api/requests/r35",
+   "Open again|PATCH /api/requests/r35",
+   "Open again|PATCH /api/requests/r16",
+   "undefined|PATCH /api/requests/r16",
+   "Done|PATCH /api/requests/r16",
+   "Open again|PATCH /api/requests/r20",
+   "Done|PATCH /api/requests/r31",
+   "Done|PATCH /api/requests/r30",
+   "Done|PATCH /api/requests/r41",
+   "Done|PATCH /api/requests/r17",
+   "Open again|PATCH /api/requests/r4",
+   "undefined|PATCH /api/requests/r8",
+   "Done|PATCH /api/requests/r29",
+   "undefined|PATCH /api/requests/r29",
+   "Open again|PATCH /api/requests/r29",
+   "Done|PATCH /api/requests/r33",
+   "Done|PATCH /api/requests/r39",
+   "Done|PATCH /api/requests/r26",
+   "Open again|PATCH /api/requests/r36",
+   "Done|PATCH /api/requests/r25",
+   "undefined|PATCH /api/requests/r37",
+   "Done|PATCH /api/requests/r37",
+   "Open again|PATCH /api/requests/r41",
+   "Done|PATCH /api/requests/r42"
+  ],
+  "gets": [
+   "Show"
+  ],
+  "saves": false
+ },
+ "react-camp": {
+  "set": "solutions",
+  "lib": "react",
+  "task": "camp",
+  "laps": {
+   "walks": 9426,
+   "each": 11167,
+   "storage": 0,
+   "typing": 13979,
+   "probes": 406
+  },
+  "worlds": 84,
+  "found": [],
+  "ms": 34978,
+  "notes": [],
+  "dropped": [],
+  "steps": 939,
+  "tries": 0,
+  "clicks": {
+   "button \"Next\"": "5/25"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": false
+ },
+ "plain-bikes": {
+  "set": "solutions",
+  "lib": "plain",
+  "task": "bikes",
+  "laps": {
+   "walks": 7449,
+   "each": 3136,
+   "storage": 0,
+   "typing": 2326,
+   "probes": 555
+  },
+  "worlds": 103,
+  "found": [],
+  "ms": 13466,
+  "notes": [],
+  "dropped": [],
+  "steps": 1135,
+  "tries": 0,
+  "clicks": {
+   "check \"L\"": "6/6",
+   "button \"Next\"": "2/2",
+   "button \"Clear\"": "3/3",
+   "check \"M\"": "6/6",
+   "check \"S\"": "7/7",
+   "link \"Mud Badger\"": "1/1",
+   "link \"Back to the list\"": "2/2",
+   "link \"Blue Heron\"": "1/1",
+   "link \"Grey Heron\"": "1/1"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": false
+ },
+ "plain-repairs": {
+  "set": "solutions",
+  "lib": "plain",
+  "task": "repairs",
+  "laps": {
+   "walks": 16170,
+   "each": 2117,
+   "storage": 0,
+   "typing": 926,
+   "probes": 26645
+  },
+  "worlds": 152,
+  "found": [],
+  "ms": 45859,
+  "notes": [
+   "twice: page.evaluate: TypeError: Cannot read properties of undefined (reading 'kind')\n    at <anonymous>:109:59\n    at Array.find (<anonymous>)\n    at find (<anonymous",
+   "fails: Cannot read properties of undefined (reading 'name')",
+   "fails: Cannot read properties of undefined (reading 'name')",
+   "fails: Cannot read properties of undefined (reading 'name')"
+  ],
+  "dropped": [
+   {
+    "id": "failed request|again",
+    "say": "click \"Open again\" in row 6 (\"Kitchen tap makes a noise Flat 3 Note Op\") failed once, and then worked. Now the page shows the text \"33 open\". Without the failure it shows the text \"32 open\"",
+    "n": 2
+   },
+   {
+    "id": "failed request|again",
+    "say": "click \"Done\" in row 2 (\"Front door makes a noise Flat 8 Note Don\") failed once, and then worked. Now the page shows the text \"31 open\". Without the failure it shows the text \"32 open\"",
+    "n": 4
+   }
+  ],
+  "steps": 1459,
+  "tries": 2,
+  "clicks": {
+   "button \"Load more\"": "13/13",
+   "button \"Done\"": "11/11",
+   "button \"Open again\"": "5/5"
+  },
+  "sends": [
+   "Done|PATCH /api/requests/r37",
+   "Open again|PATCH /api/requests/r37",
+   "Done|PATCH /api/requests/r42",
+   "undefined|PATCH /api/requests/r33",
+   "Done|PATCH /api/requests/r33",
+   "undefined|PATCH /api/requests/r34",
+   "undefined|PATCH /api/requests/r30",
+   "Done|PATCH /api/requests/r23",
+   "Done|PATCH /api/requests/r27",
+   "Done|PATCH /api/requests/r15",
+   "Done|PATCH /api/requests/r41",
+   "Open again|PATCH /api/requests/r41",
+   "undefined|PATCH /api/requests/r41",
+   "undefined|PATCH /api/requests/r15",
+   "Done|PATCH /api/requests/r19",
+   "Open again|PATCH /api/requests/r28",
+   "Open again|PATCH /api/requests/r24",
+   "Done|PATCH /api/requests/r21",
+   "Done|PATCH /api/requests/r28",
+   "Done|PATCH /api/requests/r31"
+  ],
+  "gets": [
+   "Show"
+  ],
+  "saves": false
+ },
+ "jods-pocket": {
+  "set": "solutions",
+  "lib": "jods",
+  "task": "pocket",
+  "laps": {
+   "walks": 23361,
+   "each": 647,
+   "storage": 3351,
+   "typing": 1736,
+   "probes": 79
+  },
+  "worlds": 173,
+  "found": [],
+  "ms": 29175,
+  "notes": [],
+  "dropped": [],
+  "steps": 1636,
+  "tries": 0,
+  "clicks": {
+   "button \"Add\"": "2/9",
+   "link \"Tent\"": "1/1",
+   "link \"New entry\"": "3/3",
+   "button \"Save\"": "2/2",
+   "button \"Cancel\"": "2/2",
+   "link \"All children\"": "3/3",
+   "link \"Rope\"": "1/1",
+   "link \"Blue hat\"": "1/1",
+   "radio \"Gets\"": "0/1",
+   "link \"Change\"": "1/1"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": true
+ }
+}

@@ -1,0 +1,270 @@
+{
+ "base-jods-packing": {
+  "types": [],
+  "total": 17,
+  "failed": []
+ },
+ "base-preact-packing": {
+  "total": 17,
+  "failed": []
+ },
+ "base-lit-html-packing": {
+  "total": 17,
+  "failed": []
+ },
+ "base-jods-orders": {
+  "types": [],
+  "total": 17,
+  "failed": []
+ },
+ "base-preact-orders": {
+  "total": 17,
+  "failed": []
+ },
+ "base-lit-html-orders": {
+  "total": 17,
+  "failed": []
+ },
+ "base-jods-timers": {
+  "types": [],
+  "total": 17,
+  "failed": []
+ },
+ "P1": {
+  "types": [],
+  "total": 17,
+  "failed": [
+   "undoes and redoes adding and moving [repaint]",
+   "still works when the storage is full [repaint]"
+  ]
+ },
+ "P2": {
+  "types": [],
+  "total": 17,
+  "failed": [
+   "moves twice with the keyboard, down and up"
+  ]
+ },
+ "P3": {
+  "types": [],
+  "total": 17,
+  "failed": []
+ },
+ "P4": {
+  "types": [],
+  "total": 17,
+  "failed": [
+   "typing goes on while another tab changes the list"
+  ]
+ },
+ "P5": {
+  "types": [],
+  "total": 17,
+  "failed": [
+   "undo after a reload does not empty the list"
+  ]
+ },
+ "P6": {
+  "types": [],
+  "total": 17,
+  "failed": [
+   "starts and saves again when the saved list is damaged"
+  ]
+ },
+ "P7": {
+  "types": [],
+  "total": 17,
+  "failed": [
+   "moves up and down, and stops at the ends",
+   "moves twice with the keyboard, down and up",
+   "keeps list, order, names and packed after a reload",
+   "undoes and redoes adding and moving [repaint]",
+   "still works when the storage is full [repaint]"
+  ]
+ },
+ "P8": {
+  "types": [],
+  "total": 17,
+  "failed": []
+ },
+ "P9": {
+  "types": [],
+  "total": 17,
+  "failed": [
+   "counts what is not packed [repaint]",
+   "keeps list, order, names and packed after a reload",
+   "keeps a change made right before the reload",
+   "undoes and redoes adding and moving [repaint]",
+   "undoes packing and removing, back in the old place [repaint]",
+   "shows changes from another tab [repaint]",
+   "still works when the storage is full [repaint]"
+  ]
+ },
+ "P10": {
+  "types": [],
+  "total": 17,
+  "failed": [
+   "adds with the button and with Enter, ready for the next one",
+   "adds nothing for a blank text"
+  ]
+ },
+ "O1": {
+  "types": [],
+  "total": 17,
+  "failed": [
+   "an older answer that comes late does not replace the newer one",
+   "an answer that comes after the field was emptied shows nothing",
+   "shows that it is searching until the last search is answered [repaint]"
+  ]
+ },
+ "O2": {
+  "types": [],
+  "total": 17,
+  "failed": [
+   "sends an order only once"
+  ]
+ },
+ "O3": {
+  "types": [],
+  "total": 17,
+  "failed": [
+   "a failed order loses nothing and can be sent again [repaint]"
+  ]
+ },
+ "O4": {
+  "types": [],
+  "total": 17,
+  "failed": [
+   "shows a failed search (with an error) and tries again [repaint]",
+   "shows a failed search (offline) and tries again [repaint]"
+  ]
+ },
+ "O5": {
+  "types": [],
+  "total": 17,
+  "failed": [
+   "a failed order loses nothing and can be sent again [repaint]"
+  ]
+ },
+ "O6": {
+  "types": [],
+  "total": 17,
+  "failed": [
+   "a failed order loses nothing and can be sent again [repaint]"
+  ]
+ },
+ "O7": {
+  "types": [],
+  "total": 17,
+  "failed": [
+   "adds up the basket [repaint]",
+   "typing a quantity works, also when the field is empty for a moment"
+  ]
+ },
+ "O8": {
+  "types": [],
+  "total": 17,
+  "failed": []
+ },
+ "O9": {
+  "types": [],
+  "total": 17,
+  "failed": [
+   "adds up the basket [repaint]",
+   "updates the stock, and warns in the basket [repaint]",
+   "sends the order and empties the form [repaint]",
+   "a failed order loses nothing and can be sent again [repaint]"
+  ]
+ },
+ "O10": {
+  "types": [],
+  "total": 17,
+  "failed": [
+   "adds up the basket [repaint]",
+   "typing a quantity works, also when the field is empty for a moment"
+  ]
+ },
+ "O11": {
+  "types": [],
+  "total": 17,
+  "failed": [
+   "updates the stock, and warns in the basket [repaint]"
+  ]
+ },
+ "T1": {
+  "types": [],
+  "total": 17,
+  "failed": [
+   "shows the real time after the computer slept",
+   "pauses and goes on from there [repaint]"
+  ]
+ },
+ "T2": {
+  "types": [],
+  "total": 17,
+  "failed": [
+   "a name can be changed while the timer runs"
+  ]
+ },
+ "T3": {
+  "types": [],
+  "total": 17,
+  "failed": [
+   "brings a removed timer back as if it had never been away [repaint]"
+  ]
+ },
+ "T4": {
+  "types": [],
+  "total": 17,
+  "failed": [
+   "starts timers with the button and with Enter, and counts down [repaint]",
+   "shows the real time after the computer slept",
+   "is done at 0:00 while others go on [repaint]",
+   "goes on ticking after all timers were done",
+   "pauses and goes on from there [repaint]",
+   "names the next one when a timer gets done [repaint]",
+   "a name can be changed while the timer runs",
+   "moves timers with their time and state",
+   "has the right times after the page was closed",
+   "still works when the storage is full [repaint]"
+  ]
+ },
+ "T5": {
+  "types": [],
+  "total": 17,
+  "failed": [
+   "a name can be changed while the timer runs"
+  ]
+ },
+ "T6": {
+  "types": [],
+  "total": 17,
+  "failed": [
+   "names the next timer, also after a pause and a remove [repaint]",
+   "names the next one when a timer gets done [repaint]"
+  ]
+ },
+ "T7": {
+  "types": [],
+  "total": 17,
+  "failed": [
+   "shows the real time after the computer slept",
+   "is done at 0:00 while others go on [repaint]",
+   "has the right times after the page was closed"
+  ]
+ },
+ "T8": {
+  "types": [],
+  "total": 17,
+  "failed": [
+   "offers to undo a remove for 5 seconds, counted from the last one"
+  ]
+ },
+ "T9": {
+  "types": [],
+  "total": 17,
+  "failed": [
+   "starts nothing without a name or without time"
+  ]
+ }
+}

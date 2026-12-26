@@ -1,0 +1,19 @@
+
+✗ UNDO: undo after "click "Up" in row 2 ("a <x-injected>b</x-injected> & c")" does not give back the state before: items[1] is gone: {"id":"351f34ee-1b13-4777-89fb-a1dfdd35e67f","name":"Rope","packed":false}
+   1. type "a <x-injected>b</x-injected> & c" into "New thing"
+        store: text: "" → "a <x-injected>b</x-injected> & c"
+   2. click "Add"
+        store: items[0] is new: {"id":"e8346870-24ad-4470-8b53-8105d7189a30","name":"a <x-injected>b</x-injected> & c","pa
+        store: text: "a <x-injected>b</x-injected> & c" → ""
+   3. type " Rope " into "New thing"
+        store: text: "" → " Rope "
+   4. press Enter
+        store: items[1] is new: {"id":"351f34ee-1b13-4777-89fb-a1dfdd35e67f","name":"Rope","packed":false}
+        store: text: " Rope " → ""
+   5. click "Up" in row 2 ("Rope")
+        store: items[0].id: "e8346870-24ad-4470-8b53-8105d7189a30" → "351f34ee-1b13-4777-89fb-a1dfdd35e67f"
+        store: items[0].name: "a <x-injected>b</x-injected> & c" → "Rope"
+        store: items[1].id: "351f34ee-1b13-4777-89fb-a1dfdd35e67f" → "e8346870-24ad-4470-8b53-8105d7189a30"
+   6. undo, and redo
+
+1 rule broken in 13 seconds. Tried: button "Add" 3/5, button "Down" 0/1, button "Up" 1/2, button "Undo" 1/1, button "Redo" 1/1, check "Packed" 2/2

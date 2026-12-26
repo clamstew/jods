@@ -1,0 +1,16 @@
+{
+ "base-jods-packing": {
+  "cpu": 30.4,
+  "seconds": 32,
+  "worlds": 42,
+  "steps": 367,
+  "laps": {
+   "walks": 11309,
+   "each": 2870,
+   "storage": 6077,
+   "typing": 11562,
+   "probes": 151
+  },
+  "found": 0
+ }
+}

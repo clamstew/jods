@@ -1,0 +1,2826 @@
+{
+ "react-timers-1+undo-place": {
+  "set": "reviewbugs",
+  "lib": "react",
+  "task": "timers",
+  "laps": {
+   "walks": 12271,
+   "each": 0,
+   "storage": 5,
+   "typing": 3399,
+   "probes": 0
+  },
+  "worlds": 8,
+  "found": [
+   {
+    "id": "undo|",
+    "rule": "undo",
+    "key": "undo",
+    "say": "\"Undo\" after \"click \"Remove\" in row 2 (\"Tent\")\" shows [\"Lamp 2\",\"Tent\",\"Tent\",\"Tent\"]. Before that step it was [\"Lamp 2\",\"Tent\",\"Tent\",\"Tent\"]",
+    "steps": [
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "type \"Tent\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"2\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "type \"Lamp 2\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"5\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "click \"Down\" in row 1 (\"Tent\")",
+      "store": []
+     },
+     {
+      "step": "click \"Pause\" in row 2 (\"Tent\")",
+      "store": []
+     },
+     {
+      "step": "click \"Up\" in row 1 (\"Lamp 2\")",
+      "store": []
+     },
+     {
+      "step": "click \"Resume\" in row 2 (\"Tent\")",
+      "store": []
+     },
+     {
+      "step": "type \"Tent\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"3\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "press Enter",
+      "store": []
+     },
+     {
+      "step": "reload the page",
+      "store": []
+     },
+     {
+      "step": "type \"Tent\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"5\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "click \"Pause\" in row 4 (\"Tent\")",
+      "store": []
+     },
+     {
+      "step": "reload the page",
+      "store": []
+     },
+     {
+      "step": "click \"Remove\" in row 2 (\"Tent\")",
+      "store": []
+     },
+     {
+      "step": "undo, and redo",
+      "store": []
+     }
+    ],
+    "ms": 12205
+   }
+  ],
+  "ms": 15676,
+  "notes": [],
+  "dropped": [],
+  "steps": 108,
+  "tries": 1,
+  "clicks": {
+   "button \"Start\"": "3/5",
+   "button \"Down\"": "1/1",
+   "button \"Pause\"": "2/2",
+   "button \"Up\"": "0/1",
+   "button \"Resume\"": "1/1",
+   "button \"Remove\"": "1/1"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": true
+ },
+ "jods-timers-2+undo-place": {
+  "set": "reviewbugs",
+  "lib": "jods",
+  "task": "timers",
+  "laps": {
+   "walks": 98433,
+   "each": 26049,
+   "storage": 0,
+   "typing": 3798,
+   "probes": 0
+  },
+  "worlds": 62,
+  "found": [
+   {
+    "id": "a11y|a field has no name for a screen reader: <input data-testid=\"name\">",
+    "rule": "a11y",
+    "key": "a field has no name for a screen reader: <input data-testid=\"name\">",
+    "say": "a field has no name for a screen reader: <input data-testid=\"name\">",
+    "steps": [
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "type \"Tent\" into \"Name\"",
+      "store": [
+       "[1].name: \"\" → \"Tent\""
+      ]
+     },
+     {
+      "step": "type \"2\" into \"Minutes\"",
+      "store": [
+       "[1].minutes: \"\" → \"2\""
+      ]
+     },
+     {
+      "step": "click \"Start\"",
+      "store": [
+       "[0].items[0] is new: {\"id\":\"moqyy2dd-vudjxq28q97\",\"name\":\"Tent\",\"status\":\"running\",\"endAt\":1777885323073,\"left\"",
+       "[1].name: \"Tent\" → \"\"",
+       "[1].minutes: \"2\" → \"\""
+      ]
+     },
+     {
+      "step": "type \"Tent\" into \"Name\"",
+      "store": [
+       "[1].name: \"\" → \"Tent\""
+      ]
+     },
+     {
+      "step": "type \"1\" into \"Minutes\"",
+      "store": [
+       "[1].minutes: \"\" → \"1\"",
+       "[2].now: 1777885204413 → 1777885204613"
+      ]
+     },
+     {
+      "step": "press Enter",
+      "store": [
+       "[0].items[1] is new: {\"id\":\"moqyy3up-jicizyr0ruq\",\"name\":\"Tent\",\"status\":\"running\",\"endAt\":1777885264993,\"left\"",
+       "[1].name: \"Tent\" → \"\"",
+       "[1].minutes: \"1\" → \"\""
+      ]
+     },
+     {
+      "step": "click \"Pause\" in row 2 (\"Tent\")",
+      "store": [
+       "[0].items[1].status: \"running\" → \"paused\"",
+       "[0].items[1].left: 60000 → 58860"
+      ]
+     },
+     {
+      "step": "click \"Up\" in row 1 (\"Tent\")",
+      "store": []
+     },
+     {
+      "step": "click \"Down\" in row 1 (\"Tent\")",
+      "store": [
+       "[0].items[0].id: \"moqyy2dd-vudjxq28q97\" → \"moqyy3up-jicizyr0ruq\"",
+       "[0].items[0].status: \"running\" → \"paused\"",
+       "[0].items[0].endAt: 1777885323073 → 1777885264993"
+      ]
+     },
+     {
+      "step": "click \"Resume\" in row 1 (\"Tent\")",
+      "store": [
+       "[0].items[0].status: \"paused\" → \"running\"",
+       "[0].items[0].endAt: 1777885264993 → 1777885268413"
+      ]
+     },
+     {
+      "step": "type \"Soap\" into \"Name\"",
+      "store": [
+       "[1].name: \"\" → \"Soap\""
+      ]
+     },
+     {
+      "step": "type \"1\" into \"Minutes\"",
+      "store": [
+       "[1].minutes: \"\" → \"1\""
+      ]
+     },
+     {
+      "step": "click \"Start\"",
+      "store": [
+       "[0].items[2] is new: {\"id\":\"moqyy8up-8do64kxtwan\",\"name\":\"Soap\",\"status\":\"running\",\"endAt\":1777885271473,\"left\"",
+       "[1].name: \"Soap\" → \"\"",
+       "[1].minutes: \"1\" → \"\""
+      ]
+     },
+     {
+      "step": "click \"Remove\" in row 3 (\"Soap\")",
+      "store": [
+       "[0].items[2] is gone: {\"id\":\"moqyy8up-8do64kxtwan\",\"name\":\"Soap\",\"status\":\"running\",\"endAt\":1777885271473,\"left\"",
+       "[3].last: null → {\"timer\":{\"id\":\"moqyy8up-8do64kxtwan\",\"name\":\"Soap\",\"status\""
+      ]
+     },
+     {
+      "step": "undo, and redo",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "type \"  \" into \"\" in row 1 (\"Tent\")",
+      "store": [
+       "[0].items[0].name: \"Tent\" → \"  \""
+      ]
+     },
+     {
+      "step": "leave the field",
+      "store": []
+     },
+     {
+      "step": "type \"Soap\" into \"Name\"",
+      "store": [
+       "[1].name: \"\" → \"Soap\""
+      ]
+     },
+     {
+      "step": "type \"2\" into \"Minutes\"",
+      "store": [
+       "[1].minutes: \"\" → \"2\"",
+       "[2].now: 1777885217013 → 1777885217213"
+      ]
+     },
+     {
+      "step": "click \"Start\"",
+      "store": [
+       "[0].items[3] is new: {\"id\":\"moqyydkp-9vwhvb7wae\",\"name\":\"Soap\",\"status\":\"running\",\"endAt\":1777885337593,\"left\":",
+       "[1].name: \"Soap\" → \"\"",
+       "[1].minutes: \"2\" → \"\""
+      ]
+     },
+     {
+      "step": "type \"Cup\" into \"Name\"",
+      "store": [
+       "[1].name: \"\" → \"Cup\""
+      ]
+     },
+     {
+      "step": "type \"3\" into \"Minutes\"",
+      "store": [
+       "[1].minutes: \"\" → \"3\""
+      ]
+     },
+     {
+      "step": "click \"Start\"",
+      "store": [
+       "[0].items[4] is new: {\"id\":\"moqyyf21-eeycbdsvpwl\",\"name\":\"Cup\",\"status\":\"running\",\"endAt\":1777885399513,\"left\":",
+       "[1].name: \"Cup\" → \"\"",
+       "[1].minutes: \"3\" → \"\""
+      ]
+     }
+    ],
+    "ms": 20986
+   },
+   {
+    "id": "undo|",
+    "rule": "undo",
+    "key": "undo",
+    "say": "\"Undo remove\" after \"click \"Remove\" in row 2 (\"Soap\")\" shows [\"Tent\",\"Tent\",\"Tent\",\"Soap\"]. Before that step it was [\"Tent\",\"Soap\",\"Tent\",\"Tent\"]",
+    "steps": [
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "type \"Tent\" into \"Name\"",
+      "store": [
+       "[1].name: \"\" → \"Tent\""
+      ]
+     },
+     {
+      "step": "type \"2\" into \"Minutes\"",
+      "store": [
+       "[1].minutes: \"\" → \"2\""
+      ]
+     },
+     {
+      "step": "click \"Start\"",
+      "store": [
+       "[0].items[0] is new: {\"id\":\"moqyy2dd-vudjxq28q97\",\"name\":\"Tent\",\"status\":\"running\",\"endAt\":1777885323073,\"left\"",
+       "[1].name: \"Tent\" → \"\"",
+       "[1].minutes: \"2\" → \"\""
+      ]
+     },
+     {
+      "step": "type \"Tent\" into \"Name\"",
+      "store": [
+       "[1].name: \"\" → \"Tent\""
+      ]
+     },
+     {
+      "step": "type \"1\" into \"Minutes\"",
+      "store": [
+       "[1].minutes: \"\" → \"1\"",
+       "[2].now: 1777885204413 → 1777885204613"
+      ]
+     },
+     {
+      "step": "press Enter",
+      "store": [
+       "[0].items[1] is new: {\"id\":\"moqyy3up-jicizyr0ruq\",\"name\":\"Tent\",\"status\":\"running\",\"endAt\":1777885264993,\"left\"",
+       "[1].name: \"Tent\" → \"\"",
+       "[1].minutes: \"1\" → \"\""
+      ]
+     },
+     {
+      "step": "type \"Soap\" into \"Name\"",
+      "store": [
+       "[1].name: \"\" → \"Soap\""
+      ]
+     },
+     {
+      "step": "type \"1\" into \"Minutes\"",
+      "store": [
+       "[1].minutes: \"\" → \"1\""
+      ]
+     },
+     {
+      "step": "click \"Start\"",
+      "store": [
+       "[0].items[2] is new: {\"id\":\"moqyy5c1-8do64kxtwan\",\"name\":\"Soap\",\"status\":\"running\",\"endAt\":1777885266913,\"left\"",
+       "[1].name: \"Soap\" → \"\"",
+       "[1].minutes: \"1\" → \"\""
+      ]
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "type \"Tent\" into \"Name\"",
+      "store": [
+       "[1].name: \"\" → \"Tent\""
+      ]
+     },
+     {
+      "step": "type \"2\" into \"Minutes\"",
+      "store": [
+       "[1].minutes: \"\" → \"2\""
+      ]
+     },
+     {
+      "step": "click \"Start\"",
+      "store": [
+       "[0].items[0] is new: {\"id\":\"moqyy2dd-vudjxq28q97\",\"name\":\"Tent\",\"status\":\"running\",\"endAt\":1777885323073,\"left\"",
+       "[1].name: \"Tent\" → \"\"",
+       "[1].minutes: \"2\" → \"\""
+      ]
+     },
+     {
+      "step": "click \"Pause\" in row 2 (\"Tent\")",
+      "store": [
+       "[0].items[1].status: \"running\" → \"paused\"",
+       "[0].items[1].left: 60000 → 52740"
+      ]
+     },
+     {
+      "step": "click \"Up\" in row 2 (\"Tent\")",
+      "store": [
+       "[0].items[0].id: \"moqyy2dd-vudjxq28q97\" → \"moqyy3up-jicizyr0ruq\"",
+       "[0].items[0].status: \"running\" → \"paused\"",
+       "[0].items[0].endAt: 1777885323073 → 1777885264993"
+      ]
+     },
+     {
+      "step": "click \"Down\" in row 2 (\"Tent\")",
+      "store": [
+       "[0].items[1].id: \"moqyy2dd-vudjxq28q97\" → \"moqyy5c1-8do64kxtwan\"",
+       "[0].items[1].name: \"Tent\" → \"Soap\"",
+       "[0].items[1].endAt: 1777885323073 → 1777885266913"
+      ]
+     },
+     {
+      "step": "click \"Remove\" in row 2 (\"Soap\")",
+      "store": [
+       "[0].items[1].id: \"moqyy5c1-8do64kxtwan\" → \"moqyy2dd-vudjxq28q97\"",
+       "[0].items[1].name: \"Soap\" → \"Tent\"",
+       "[0].items[1].endAt: 1777885266913 → 1777885323073"
+      ]
+     },
+     {
+      "step": "undo, and redo",
+      "store": []
+     }
+    ],
+    "ms": 124427
+   }
+  ],
+  "ms": 128280,
+  "notes": [],
+  "dropped": [
+   {
+    "id": "old|",
+    "say": "the second tab shows the text \"Next: a <x-injected>b</x-injected> & c in 0:54\". A new drawing of the same stores shows the text \"Next: a <x-injected>b</x-injected> & c in 0:53\"",
+    "n": 21
+   },
+   {
+    "id": "old|",
+    "say": "the second tab shows the text \"4:54\". A new drawing of the same stores shows the text \"4:53\"",
+    "n": 25
+   }
+  ],
+  "steps": 698,
+  "tries": 4,
+  "clicks": {
+   "button \"Start\"": "5/14",
+   "button \"Pause\"": "4/4",
+   "button \"Up\"": "1/3",
+   "button \"Down\"": "3/4",
+   "button \"Resume\"": "3/3",
+   "button \"Remove\"": "2/2"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": true
+ },
+ "jods-orders-2+stale-warning": {
+  "set": "reviewbugs",
+  "lib": "jods",
+  "task": "orders",
+  "laps": {
+   "walks": 71856,
+   "each": 4311,
+   "storage": 0,
+   "typing": 6384,
+   "probes": 44056
+  },
+  "worlds": 75,
+  "found": [
+   {
+    "id": "a11y|a field has no name for a screen reader: <input data-testid=\"quantity\" type=\"num",
+    "rule": "a11y",
+    "key": "a field has no name for a screen reader: <input data-testid=\"quantity\" type=\"num",
+    "say": "a field has no name for a screen reader: <input data-testid=\"quantity\" type=\"number\" min=\"1\" step=\"1\">",
+    "steps": [
+     {
+      "step": "wait 1 seconds",
+      "store": []
+     },
+     {
+      "step": "wait 1 seconds",
+      "store": []
+     },
+     {
+      "step": "type \"ada@example.com\" into \"Email\"",
+      "store": [
+       "[3].email: \"\" → \"ada@example.com\""
+      ]
+     },
+     {
+      "step": "type \"Tent\" into \"Search products\"",
+      "store": [
+       "[0].text: \"\" → \"Tent\""
+      ]
+     },
+     {
+      "step": "type \"ada@example.com\" into \"Email\"",
+      "store": []
+     },
+     {
+      "step": "type \"g\" into \"Search products\"",
+      "store": [
+       "[0].text: \"Tent\" → \"g\"",
+       "[0].status: \"done\" → \"idle\""
+      ]
+     },
+     {
+      "step": "wait 1 seconds",
+      "store": []
+     },
+     {
+      "step": "wait 1 seconds",
+      "store": []
+     },
+     {
+      "step": "click \"Add to basket\" in row 21 (\"Ginger tea, large pack $7.55 2 in stock \")",
+      "store": [
+       "[2].lines[0] is new: {\"id\":\"p24\",\"name\":\"Ginger tea, large pack\",\"price\":755,\"quantity\":1,\"stock\":2}"
+      ]
+     },
+     {
+      "step": "click \"Remove\" in row 28 (\"Ginger tea, large pack Remove\")",
+      "store": [
+       "[2].lines[0] is gone: {\"id\":\"p24\",\"name\":\"Ginger tea, large pack\",\"price\":755,\"quantity\":1,\"stock\":2}"
+      ]
+     },
+     {
+      "step": "type \" Rope \" into \"Note\"",
+      "store": [
+       "[3].note: \"\" → \" Rope \""
+      ]
+     },
+     {
+      "step": "wait 1 seconds",
+      "store": []
+     },
+     {
+      "step": "wait 1 seconds",
+      "store": []
+     },
+     {
+      "step": "type \"ool\" into \"Search products\"",
+      "store": [
+       "[0].text: \"g\" → \"ool\"",
+       "[0].status: \"done\" → \"idle\"",
+       "[0].items[0] is gone: {\"id\":\"p1\",\"name\":\"Green tea\",\"price\":250,\"stock\":0}"
+      ]
+     },
+     {
+      "step": "type \"Map\" into \"Note\"",
+      "store": [
+       "[3].note: \" Rope \" → \"Map\""
+      ]
+     },
+     {
+      "step": "type \"ada@example.com\" into \"Email\"",
+      "store": []
+     },
+     {
+      "step": "type \"Soap\" into \"Note\"",
+      "store": [
+       "[3].note: \"Map\" → \"Soap\""
+      ]
+     },
+     {
+      "step": "click \"Add to basket\" in row 4 (\"Oolong tea, large pack $6.85 4 in stock \")",
+      "store": [
+       "[2].lines[0] is new: {\"id\":\"p16\",\"name\":\"Oolong tea, large pack\",\"price\":685,\"quantity\":1,\"stock\":4}"
+      ]
+     },
+     {
+      "step": "click \"Send order\"",
+      "store": [
+       "[2].lines[0] is gone: {\"id\":\"p16\",\"name\":\"Oolong tea, large pack\",\"price\":685,\"quantity\":1,\"stock\":4}",
+       "[3].email: \"ada@example.com\" → \"\"",
+       "[3].note: \"Soap\" → \"\""
+      ]
+     },
+     {
+      "step": "type \"ool\" into \"Search products\"",
+      "store": [
+       "[0].status: \"done\" → \"idle\"",
+       "[0].items[0] is gone: {\"id\":\"p13\",\"name\":\"Oolong tea\",\"price\":355,\"stock\":5}",
+       "[0].items[1] is gone: {\"id\":\"p14\",\"name\":\"Oolong tea bags\",\"price\":465,\"stock\":10}"
+      ]
+     },
+     {
+      "step": "click \"Add to basket\" in row 4 (\"Oolong tea, large pack $6.85 3 in stock \")",
+      "store": [
+       "[2].lines[0] is new: {\"id\":\"p16\",\"name\":\"Oolong tea, large pack\",\"price\":685,\"quantity\":1,\"stock\":3}"
+      ]
+     },
+     {
+      "step": "click \"Remove\" in row 5 (\"Oolong tea, large pack Remove\")",
+      "store": [
+       "[2].lines[0] is gone: {\"id\":\"p16\",\"name\":\"Oolong tea, large pack\",\"price\":685,\"quantity\":1,\"stock\":3}"
+      ]
+     },
+     {
+      "step": "wait 61 seconds",
+      "store": []
+     },
+     {
+      "step": "type \"Lamp 2\" into \"Note\"",
+      "store": [
+       "[3].note: \"\" → \"Lamp 2\""
+      ]
+     },
+     {
+      "step": "click \"Add to basket\" in row 3 (\"Oolong tea, organic $5.75 15 in stock Ad\")",
+      "store": [
+       "[2].lines[0] is new: {\"id\":\"p15\",\"name\":\"Oolong tea, organic\",\"price\":575,\"quantity\":1,\"stock\":15}"
+      ]
+     },
+     {
+      "step": "type \"ada@example.com\" into \"Email\"",
+      "store": [
+       "[3].email: \"\" → \"ada@example.com\""
+      ]
+     }
+    ],
+    "ms": 34579
+   }
+  ],
+  "ms": 126606,
+  "notes": [],
+  "dropped": [],
+  "steps": 820,
+  "tries": 1,
+  "clicks": {
+   "button \"Add to basket\"": "13/13",
+   "button \"Remove\"": "5/5",
+   "button \"Send order\"": "2/2"
+  },
+  "sends": [
+   "Send order|POST /api/orders"
+  ],
+  "gets": [
+   "Search products"
+  ],
+  "saves": false
+ },
+ "jods-orders-1+poll-stops": {
+  "set": "reviewbugs",
+  "lib": "jods",
+  "task": "orders",
+  "laps": {
+   "walks": 69476,
+   "each": 25896,
+   "storage": 0,
+   "typing": 40951,
+   "probes": 21436
+  },
+  "worlds": 90,
+  "found": [
+   {
+    "id": "typing goes on|answer",
+    "rule": "typing goes on",
+    "key": "answer",
+    "say": "click \"Send order\", and while that is on its way someone types into \"Note\". When the answer comes, what they typed is gone",
+    "steps": [
+     {
+      "step": "click \"Search again\"",
+      "store": []
+     },
+     {
+      "step": "type \"ada@example.com\" into \"Email\"",
+      "store": []
+     },
+     {
+      "step": "type \"Blue hat\" into \"Note\"",
+      "store": []
+     },
+     {
+      "step": "press Enter",
+      "store": []
+     },
+     {
+      "step": "click \"Search again\"",
+      "store": []
+     },
+     {
+      "step": "type \"bags\" into \"Search products\"",
+      "store": []
+     },
+     {
+      "step": "click \"Search again\"",
+      "store": []
+     },
+     {
+      "step": "click \"Add to basket\" in row 2 (\"Black tea bags $3.95 12 in stock Add to \")",
+      "store": []
+     }
+    ],
+    "ms": 157760
+   },
+   {
+    "id": "failed request|poll",
+    "rule": "failed request",
+    "key": "poll",
+    "say": "the page asks for /api/stock again and again. After one failure it never asks again",
+    "steps": [],
+    "ms": 157739
+   }
+  ],
+  "ms": 157760,
+  "notes": [],
+  "dropped": [],
+  "steps": 990,
+  "tries": 2,
+  "clicks": {
+   "button \"Search again\"": "12/18",
+   "button \"Add to basket\"": "3/3",
+   "button \"Remove\"": "1/1",
+   "button \"Send order\"": "1/1"
+  },
+  "sends": [
+   "Send order|POST /api/orders"
+  ],
+  "gets": [
+   "Search products"
+  ],
+  "saves": false
+ },
+ "preact-timers-2+remove-namesake": {
+  "set": "reviewbugs",
+  "lib": "preact",
+  "task": "timers",
+  "laps": {
+   "walks": 27103,
+   "each": 0,
+   "storage": 0,
+   "typing": 5116,
+   "probes": 0
+  },
+  "worlds": 111,
+  "found": [
+   {
+    "id": "remove|Remove",
+    "rule": "remove",
+    "key": "Remove",
+    "say": "\"Remove\" in row 2 left [\"Tent\",\"Tent\"] and not [\"Tent\",\"Tent\",\"Lamp 2\"]",
+    "steps": [
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "type \"Tent\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"2\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "type \"Lamp 2\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"12\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "click \"Down\" in row 1 (\"Tent\")",
+      "store": []
+     },
+     {
+      "step": "click \"Pause\" in row 2 (\"Tent\")",
+      "store": []
+     },
+     {
+      "step": "click \"Resume\" in row 2 (\"Tent\")",
+      "store": []
+     },
+     {
+      "step": "click \"Up\" in row 2 (\"Tent\")",
+      "store": []
+     },
+     {
+      "step": "type \"Tent\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"2\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "press Enter",
+      "store": []
+     },
+     {
+      "step": "reload the page",
+      "store": []
+     },
+     {
+      "step": "type \"Lamp 2\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"12\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "click \"Pause\" in row 4 (\"Lamp 2\")",
+      "store": []
+     },
+     {
+      "step": "reload the page",
+      "store": []
+     },
+     {
+      "step": "click \"Remove\" in row 2 (\"Lamp 2\")",
+      "store": []
+     }
+    ],
+    "ms": 15429
+   },
+   {
+    "id": "undo|",
+    "rule": "undo",
+    "key": "undo",
+    "say": "\"Undo remove\" after \"click \"Remove\" in row 2 (\"Lamp 2\")\" shows [\"Tent\",\"Lamp 2\",\"Tent\"]. Before that step it was [\"Tent\",\"Lamp 2\",\"Tent\",\"Lamp 2\"]",
+    "steps": [
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "type \"Tent\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"2\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "type \"Lamp 2\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"12\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "click \"Down\" in row 1 (\"Tent\")",
+      "store": []
+     },
+     {
+      "step": "click \"Pause\" in row 2 (\"Tent\")",
+      "store": []
+     },
+     {
+      "step": "click \"Resume\" in row 2 (\"Tent\")",
+      "store": []
+     },
+     {
+      "step": "click \"Up\" in row 2 (\"Tent\")",
+      "store": []
+     },
+     {
+      "step": "type \"Tent\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"2\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "press Enter",
+      "store": []
+     },
+     {
+      "step": "reload the page",
+      "store": []
+     },
+     {
+      "step": "type \"Lamp 2\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"12\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "click \"Pause\" in row 4 (\"Lamp 2\")",
+      "store": []
+     },
+     {
+      "step": "reload the page",
+      "store": []
+     },
+     {
+      "step": "click \"Remove\" in row 2 (\"Lamp 2\")",
+      "store": []
+     },
+     {
+      "step": "undo, and redo",
+      "store": []
+     }
+    ],
+    "ms": 19493
+   },
+   {
+    "id": "a11y|a field has no name for a screen reader: <input data-testid=\"name\">",
+    "rule": "a11y",
+    "key": "a field has no name for a screen reader: <input data-testid=\"name\">",
+    "say": "a field has no name for a screen reader: <input data-testid=\"name\">",
+    "steps": [
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "type \"Tent\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"2\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "type \"Lamp 2\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"12\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "click \"Down\" in row 1 (\"Tent\")",
+      "store": []
+     },
+     {
+      "step": "click \"Pause\" in row 2 (\"Tent\")",
+      "store": []
+     },
+     {
+      "step": "click \"Resume\" in row 2 (\"Tent\")",
+      "store": []
+     },
+     {
+      "step": "click \"Up\" in row 2 (\"Tent\")",
+      "store": []
+     },
+     {
+      "step": "type \"Tent\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"2\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "press Enter",
+      "store": []
+     },
+     {
+      "step": "reload the page",
+      "store": []
+     },
+     {
+      "step": "type \"Lamp 2\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"12\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "click \"Pause\" in row 4 (\"Lamp 2\")",
+      "store": []
+     },
+     {
+      "step": "reload the page",
+      "store": []
+     },
+     {
+      "step": "click \"Remove\" in row 2 (\"Lamp 2\")",
+      "store": []
+     },
+     {
+      "step": "undo, and redo",
+      "store": []
+     }
+    ],
+    "ms": 27052
+   }
+  ],
+  "ms": 32219,
+  "notes": [],
+  "dropped": [],
+  "steps": 1224,
+  "tries": 3,
+  "clicks": {
+   "button \"Start\"": "3/5",
+   "button \"Down\"": "1/1",
+   "button \"Pause\"": "2/2",
+   "button \"Resume\"": "1/1",
+   "button \"Up\"": "1/1",
+   "button \"Remove\"": "1/1"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": true
+ },
+ "react-timers-1+remove-namesake": {
+  "set": "reviewbugs",
+  "lib": "react",
+  "task": "timers",
+  "laps": {
+   "walks": 21242,
+   "each": 0,
+   "storage": 0,
+   "typing": 3133,
+   "probes": 0
+  },
+  "worlds": 116,
+  "found": [
+   {
+    "id": "remove|Remove",
+    "rule": "remove",
+    "key": "Remove",
+    "say": "\"Remove\" in row 2 left [\"Lamp 2\"] and not [\"Lamp 2\",\"Tent\",\"Tent\"]",
+    "steps": [
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "type \"Tent\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"2\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "type \"Lamp 2\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"5\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "click \"Down\" in row 1 (\"Tent\")",
+      "store": []
+     },
+     {
+      "step": "click \"Pause\" in row 2 (\"Tent\")",
+      "store": []
+     },
+     {
+      "step": "click \"Up\" in row 1 (\"Lamp 2\")",
+      "store": []
+     },
+     {
+      "step": "click \"Resume\" in row 2 (\"Tent\")",
+      "store": []
+     },
+     {
+      "step": "type \"Tent\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"3\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "press Enter",
+      "store": []
+     },
+     {
+      "step": "reload the page",
+      "store": []
+     },
+     {
+      "step": "type \"Tent\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"5\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "click \"Pause\" in row 4 (\"Tent\")",
+      "store": []
+     },
+     {
+      "step": "reload the page",
+      "store": []
+     },
+     {
+      "step": "click \"Remove\" in row 2 (\"Tent\")",
+      "store": []
+     }
+    ],
+    "ms": 14436
+   },
+   {
+    "id": "undo|",
+    "rule": "undo",
+    "key": "undo",
+    "say": "\"Undo\" after \"click \"Remove\" in row 2 (\"Tent\")\" shows [\"Lamp 2\",\"Tent\"]. Before that step it was [\"Lamp 2\",\"Tent\",\"Tent\",\"Tent\"]",
+    "steps": [
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "type \"Tent\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"2\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "type \"Lamp 2\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"5\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "click \"Down\" in row 1 (\"Tent\")",
+      "store": []
+     },
+     {
+      "step": "click \"Pause\" in row 2 (\"Tent\")",
+      "store": []
+     },
+     {
+      "step": "click \"Up\" in row 1 (\"Lamp 2\")",
+      "store": []
+     },
+     {
+      "step": "click \"Resume\" in row 2 (\"Tent\")",
+      "store": []
+     },
+     {
+      "step": "type \"Tent\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"3\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "press Enter",
+      "store": []
+     },
+     {
+      "step": "reload the page",
+      "store": []
+     },
+     {
+      "step": "type \"Tent\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"5\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "click \"Pause\" in row 4 (\"Tent\")",
+      "store": []
+     },
+     {
+      "step": "reload the page",
+      "store": []
+     },
+     {
+      "step": "click \"Remove\" in row 2 (\"Tent\")",
+      "store": []
+     },
+     {
+      "step": "undo, and redo",
+      "store": []
+     }
+    ],
+    "ms": 21188
+   }
+  ],
+  "ms": 24376,
+  "notes": [],
+  "dropped": [],
+  "steps": 1315,
+  "tries": 2,
+  "clicks": {
+   "button \"Start\"": "3/5",
+   "button \"Down\"": "1/1",
+   "button \"Pause\"": "2/2",
+   "button \"Up\"": "0/1",
+   "button \"Resume\"": "1/1",
+   "button \"Remove\"": "1/1"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": true
+ },
+ "react-timers-1+next-paused": {
+  "set": "reviewbugs",
+  "lib": "react",
+  "task": "timers",
+  "laps": {
+   "walks": 27724,
+   "each": 6543,
+   "storage": 17646,
+   "typing": 12316,
+   "probes": 809
+  },
+  "worlds": 123,
+  "found": [
+   {
+    "id": "tabs|",
+    "rule": "tabs",
+    "key": "rows",
+    "say": "the first tab shows [\"Tent\"], the second one []",
+    "steps": [
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "type \"Tent\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"1\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "press Enter",
+      "store": []
+     }
+    ],
+    "ms": 17224
+   }
+  ],
+  "ms": 65038,
+  "notes": [],
+  "dropped": [],
+  "steps": 1388,
+  "tries": 1,
+  "clicks": {
+   "button \"Start\"": "6/9",
+   "button \"Down\"": "2/3",
+   "button \"Pause\"": "5/5",
+   "button \"Up\"": "2/3",
+   "button \"Resume\"": "2/2",
+   "button \"Remove\"": "5/5"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": true
+ },
+ "jods-timers-1+next-paused": {
+  "set": "reviewbugs",
+  "lib": "jods",
+  "task": "timers",
+  "laps": {
+   "walks": 65106,
+   "each": 11202,
+   "storage": 17343,
+   "typing": 38318,
+   "probes": 891
+  },
+  "worlds": 210,
+  "found": [
+   {
+    "id": "a11y|a field has no name for a screen reader: <input data-testid=\"name\">",
+    "rule": "a11y",
+    "key": "a field has no name for a screen reader: <input data-testid=\"name\">",
+    "say": "a field has no name for a screen reader: <input data-testid=\"name\">",
+    "steps": [
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "type \"Tent\" into \"Name\"",
+      "store": [
+       "[1].name: \"\" → \"Tent\""
+      ]
+     },
+     {
+      "step": "type \"2\" into \"Minutes\"",
+      "store": [
+       "[1].minutes: \"\" → \"2\""
+      ]
+     },
+     {
+      "step": "click \"Start\"",
+      "store": [
+       "[0].timers[0] is new: {\"id\":\"moqyy2ddvudjxq28q97\",\"name\":\"Tent\",\"ms\":120000,\"endAt\":1777885323073}",
+       "[1].name: \"Tent\" → \"\"",
+       "[1].minutes: \"2\" → \"\""
+      ]
+     },
+     {
+      "step": "type \"Tent\" into \"Name\"",
+      "store": [
+       "[1].name: \"\" → \"Tent\""
+      ]
+     },
+     {
+      "step": "type \"1\" into \"Minutes\"",
+      "store": [
+       "[1].minutes: \"\" → \"1\""
+      ]
+     },
+     {
+      "step": "press Enter",
+      "store": [
+       "[0].timers[1] is new: {\"id\":\"moqyy3upjicizyr0ruq\",\"name\":\"Tent\",\"ms\":60000,\"endAt\":1777885264993}",
+       "[1].name: \"Tent\" → \"\"",
+       "[1].minutes: \"1\" → \"\""
+      ]
+     },
+     {
+      "step": "click \"Pause\" in row 2 (\"Tent\")",
+      "store": [
+       "[0].timers[1].ms: 60000 → 58860",
+       "[0].timers[1].endAt: 1777885264993 → null"
+      ]
+     },
+     {
+      "step": "click \"Up\" in row 1 (\"Tent\")",
+      "store": []
+     },
+     {
+      "step": "click \"Down\" in row 1 (\"Tent\")",
+      "store": [
+       "[0].timers[0].id: \"moqyy2ddvudjxq28q97\" → \"moqyy3upjicizyr0ruq\"",
+       "[0].timers[0].ms: 120000 → 58860",
+       "[0].timers[0].endAt: 1777885323073 → null"
+      ]
+     },
+     {
+      "step": "click \"Resume\" in row 1 (\"Tent\")",
+      "store": [
+       "[0].timers[0].endAt: null → 1777885268413"
+      ]
+     },
+     {
+      "step": "type \"Soap\" into \"Name\"",
+      "store": [
+       "[1].name: \"\" → \"Soap\""
+      ]
+     },
+     {
+      "step": "type \"1\" into \"Minutes\"",
+      "store": [
+       "[1].minutes: \"\" → \"1\""
+      ]
+     },
+     {
+      "step": "click \"Start\"",
+      "store": [
+       "[0].timers[2] is new: {\"id\":\"moqyy8up8do64kxtwan\",\"name\":\"Soap\",\"ms\":60000,\"endAt\":1777885271473}",
+       "[1].name: \"Soap\" → \"\"",
+       "[1].minutes: \"1\" → \"\""
+      ]
+     },
+     {
+      "step": "click \"Remove\" in row 3 (\"Soap\")",
+      "store": [
+       "[0].timers[2] is gone: {\"id\":\"moqyy8up8do64kxtwan\",\"name\":\"Soap\",\"ms\":60000,\"endAt\":1777885271473}",
+       "[2].removed: null → {\"timer\":{\"id\":\"moqyy8up8do64kxtwan\",\"name\":\"Soap\",\"ms\":6000"
+      ]
+     },
+     {
+      "step": "undo, and redo",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "type \"  \" into \"\" in row 1 (\"Tent\")",
+      "store": [
+       "[0].timers[0].name: \"Tent\" → \"  \""
+      ]
+     },
+     {
+      "step": "leave the field",
+      "store": []
+     },
+     {
+      "step": "type \"Soap\" into \"Name\"",
+      "store": [
+       "[1].name: \"\" → \"Soap\""
+      ]
+     },
+     {
+      "step": "type \"2\" into \"Minutes\"",
+      "store": [
+       "[1].minutes: \"\" → \"2\""
+      ]
+     },
+     {
+      "step": "click \"Start\"",
+      "store": [
+       "[0].timers[3] is new: {\"id\":\"moqyydkp9vwhvb7wae\",\"name\":\"Soap\",\"ms\":120000,\"endAt\":1777885337593}",
+       "[1].name: \"Soap\" → \"\"",
+       "[1].minutes: \"2\" → \"\""
+      ]
+     },
+     {
+      "step": "type \"Cup\" into \"Name\"",
+      "store": [
+       "[1].name: \"\" → \"Cup\"",
+       "[3].now: 1777885218513 → 1777885218763"
+      ]
+     },
+     {
+      "step": "type \"2\" into \"Minutes\"",
+      "store": [
+       "[1].minutes: \"\" → \"2\""
+      ]
+     },
+     {
+      "step": "click \"Start\"",
+      "store": [
+       "[0].timers[4] is new: {\"id\":\"moqyyf21eeycbdsvpwl\",\"name\":\"Cup\",\"ms\":120000,\"endAt\":1777885339513}",
+       "[1].name: \"Cup\" → \"\"",
+       "[1].minutes: \"2\" → \"\""
+      ]
+     }
+    ],
+    "ms": 21459
+   }
+  ],
+  "ms": 132862,
+  "notes": [],
+  "dropped": [
+   {
+    "id": "old|",
+    "say": "the second tab shows the text \"Next: Tent in 1:55\". A new drawing of the same stores shows the text \"Next: Tent in 1:54\"",
+    "n": 21
+   }
+  ],
+  "steps": 2322,
+  "tries": 2,
+  "clicks": {
+   "button \"Start\"": "5/15",
+   "button \"Pause\"": "3/3",
+   "button \"Up\"": "3/4",
+   "button \"Down\"": "2/3",
+   "button \"Resume\"": "2/2",
+   "button \"Remove\"": "3/3"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": true
+ },
+ "jods-orders-2+sent-twice": {
+  "set": "reviewbugs",
+  "lib": "jods",
+  "task": "orders",
+  "laps": {
+   "walks": 61596,
+   "each": 5584,
+   "storage": 0,
+   "typing": 9140,
+   "probes": 49223
+  },
+  "worlds": 212,
+  "found": [
+   {
+    "id": "a11y|a field has no name for a screen reader: <input data-testid=\"quantity\" type=\"num",
+    "rule": "a11y",
+    "key": "a field has no name for a screen reader: <input data-testid=\"quantity\" type=\"num",
+    "say": "a field has no name for a screen reader: <input data-testid=\"quantity\" type=\"number\" min=\"1\" step=\"1\">",
+    "steps": [
+     {
+      "step": "wait 1 seconds",
+      "store": []
+     },
+     {
+      "step": "wait 1 seconds",
+      "store": []
+     },
+     {
+      "step": "type \"ada@example.com\" into \"Email\"",
+      "store": [
+       "[3].email: \"\" → \"ada@example.com\""
+      ]
+     },
+     {
+      "step": "type \"Tent\" into \"Search products\"",
+      "store": [
+       "[0].text: \"\" → \"Tent\""
+      ]
+     },
+     {
+      "step": "type \"ada@example.com\" into \"Email\"",
+      "store": []
+     },
+     {
+      "step": "type \"g\" into \"Search products\"",
+      "store": [
+       "[0].text: \"Tent\" → \"g\"",
+       "[0].status: \"done\" → \"idle\""
+      ]
+     },
+     {
+      "step": "wait 1 seconds",
+      "store": []
+     },
+     {
+      "step": "wait 1 seconds",
+      "store": []
+     },
+     {
+      "step": "click \"Add to basket\" in row 21 (\"Ginger tea, large pack $7.55 2 in stock \")",
+      "store": [
+       "[2].lines[0] is new: {\"id\":\"p24\",\"name\":\"Ginger tea, large pack\",\"price\":755,\"quantity\":1,\"stock\":2}"
+      ]
+     },
+     {
+      "step": "click \"Remove\" in row 28 (\"Ginger tea, large pack Remove\")",
+      "store": [
+       "[2].lines[0] is gone: {\"id\":\"p24\",\"name\":\"Ginger tea, large pack\",\"price\":755,\"quantity\":1,\"stock\":2}"
+      ]
+     },
+     {
+      "step": "type \" Rope \" into \"Note\"",
+      "store": [
+       "[3].note: \"\" → \" Rope \""
+      ]
+     },
+     {
+      "step": "wait 1 seconds",
+      "store": []
+     },
+     {
+      "step": "wait 1 seconds",
+      "store": []
+     },
+     {
+      "step": "type \"ool\" into \"Search products\"",
+      "store": [
+       "[0].text: \"g\" → \"ool\"",
+       "[0].status: \"done\" → \"idle\"",
+       "[0].items[0] is gone: {\"id\":\"p1\",\"name\":\"Green tea\",\"price\":250,\"stock\":0}"
+      ]
+     },
+     {
+      "step": "type \"Map\" into \"Note\"",
+      "store": [
+       "[3].note: \" Rope \" → \"Map\""
+      ]
+     },
+     {
+      "step": "type \"ada@example.com\" into \"Email\"",
+      "store": []
+     },
+     {
+      "step": "type \"Soap\" into \"Note\"",
+      "store": [
+       "[3].note: \"Map\" → \"Soap\""
+      ]
+     },
+     {
+      "step": "click \"Add to basket\" in row 4 (\"Oolong tea, large pack $6.85 4 in stock \")",
+      "store": [
+       "[2].lines[0] is new: {\"id\":\"p16\",\"name\":\"Oolong tea, large pack\",\"price\":685,\"quantity\":1,\"stock\":4}"
+      ]
+     },
+     {
+      "step": "click \"Send order\"",
+      "store": [
+       "[2].lines[0] is gone: {\"id\":\"p16\",\"name\":\"Oolong tea, large pack\",\"price\":685,\"quantity\":1,\"stock\":4}",
+       "[3].email: \"ada@example.com\" → \"\"",
+       "[3].note: \"Soap\" → \"\""
+      ]
+     },
+     {
+      "step": "type \"ool\" into \"Search products\"",
+      "store": [
+       "[0].status: \"done\" → \"idle\"",
+       "[0].items[0] is gone: {\"id\":\"p13\",\"name\":\"Oolong tea\",\"price\":355,\"stock\":5}",
+       "[0].items[1] is gone: {\"id\":\"p14\",\"name\":\"Oolong tea bags\",\"price\":465,\"stock\":10}"
+      ]
+     },
+     {
+      "step": "click \"Add to basket\" in row 4 (\"Oolong tea, large pack $6.85 3 in stock \")",
+      "store": [
+       "[2].lines[0] is new: {\"id\":\"p16\",\"name\":\"Oolong tea, large pack\",\"price\":685,\"quantity\":1,\"stock\":3}"
+      ]
+     },
+     {
+      "step": "click \"Remove\" in row 5 (\"Oolong tea, large pack Remove\")",
+      "store": [
+       "[2].lines[0] is gone: {\"id\":\"p16\",\"name\":\"Oolong tea, large pack\",\"price\":685,\"quantity\":1,\"stock\":3}"
+      ]
+     },
+     {
+      "step": "wait 61 seconds",
+      "store": []
+     },
+     {
+      "step": "type \"Lamp 2\" into \"Note\"",
+      "store": [
+       "[3].note: \"\" → \"Lamp 2\""
+      ]
+     },
+     {
+      "step": "click \"Add to basket\" in row 3 (\"Oolong tea, organic $5.75 15 in stock Ad\")",
+      "store": [
+       "[2].lines[0] is new: {\"id\":\"p15\",\"name\":\"Oolong tea, organic\",\"price\":575,\"quantity\":1,\"stock\":15}"
+      ]
+     },
+     {
+      "step": "type \"ada@example.com\" into \"Email\"",
+      "store": [
+       "[3].email: \"\" → \"ada@example.com\""
+      ]
+     }
+    ],
+    "ms": 29100
+   },
+   {
+    "id": "sent twice|",
+    "rule": "sent twice",
+    "key": "/api/orders",
+    "say": "click twice \"Send order\" sent POST /api/orders twice, with the same content",
+    "steps": [
+     {
+      "step": "wait 1 seconds",
+      "store": []
+     },
+     {
+      "step": "wait 1 seconds",
+      "store": []
+     },
+     {
+      "step": "type \"ada@example.com\" into \"Email\"",
+      "store": []
+     },
+     {
+      "step": "type \"Tent\" into \"Search products\"",
+      "store": []
+     },
+     {
+      "step": "type \"ada@example.com\" into \"Email\"",
+      "store": []
+     },
+     {
+      "step": "type \"g\" into \"Search products\"",
+      "store": []
+     },
+     {
+      "step": "wait 1 seconds",
+      "store": []
+     },
+     {
+      "step": "wait 1 seconds",
+      "store": []
+     },
+     {
+      "step": "click \"Add to basket\" in row 21 (\"Ginger tea, large pack $7.55 2 in stock \")",
+      "store": []
+     },
+     {
+      "step": "click \"Remove\" in row 28 (\"Ginger tea, large pack Remove\")",
+      "store": []
+     },
+     {
+      "step": "type \" Rope \" into \"Note\"",
+      "store": []
+     },
+     {
+      "step": "wait 1 seconds",
+      "store": []
+     },
+     {
+      "step": "wait 1 seconds",
+      "store": []
+     },
+     {
+      "step": "type \"ool\" into \"Search products\"",
+      "store": []
+     },
+     {
+      "step": "type \"Map\" into \"Note\"",
+      "store": []
+     },
+     {
+      "step": "type \"ada@example.com\" into \"Email\"",
+      "store": []
+     },
+     {
+      "step": "type \"Soap\" into \"Note\"",
+      "store": []
+     },
+     {
+      "step": "click \"Add to basket\" in row 4 (\"Oolong tea, large pack $6.85 4 in stock \")",
+      "store": []
+     }
+    ],
+    "ms": 125542
+   }
+  ],
+  "ms": 125543,
+  "notes": [],
+  "dropped": [],
+  "steps": 2363,
+  "tries": 2,
+  "clicks": {
+   "button \"Add to basket\"": "13/13",
+   "button \"Remove\"": "5/5",
+   "button \"Send order\"": "2/2"
+  },
+  "sends": [
+   "Send order|POST /api/orders"
+  ],
+  "gets": [
+   "Search products"
+  ],
+  "saves": false
+ },
+ "jods-orders-1+stale-warning": {
+  "set": "reviewbugs",
+  "lib": "jods",
+  "task": "orders",
+  "laps": {
+   "walks": 70738,
+   "each": 29987,
+   "storage": 0,
+   "typing": 45901,
+   "probes": 21940
+  },
+  "worlds": 234,
+  "found": [
+   {
+    "id": "typing goes on|answer",
+    "rule": "typing goes on",
+    "key": "answer",
+    "say": "click \"Send order\", and while that is on its way someone types into \"Note\". When the answer comes, what they typed is gone",
+    "steps": [
+     {
+      "step": "click \"Search again\"",
+      "store": []
+     },
+     {
+      "step": "type \"ada@example.com\" into \"Email\"",
+      "store": []
+     },
+     {
+      "step": "type \"Blue hat\" into \"Note\"",
+      "store": []
+     },
+     {
+      "step": "press Enter",
+      "store": []
+     },
+     {
+      "step": "click \"Search again\"",
+      "store": []
+     },
+     {
+      "step": "type \"bags\" into \"Search products\"",
+      "store": []
+     },
+     {
+      "step": "click \"Search again\"",
+      "store": []
+     },
+     {
+      "step": "click \"Add to basket\" in row 2 (\"Black tea bags $3.95 12 in stock Add to \")",
+      "store": []
+     }
+    ],
+    "ms": 168565
+   }
+  ],
+  "ms": 168565,
+  "notes": [],
+  "dropped": [],
+  "steps": 2544,
+  "tries": 1,
+  "clicks": {
+   "button \"Search again\"": "12/18",
+   "button \"Add to basket\"": "3/3",
+   "button \"Remove\"": "1/1",
+   "button \"Send order\"": "1/1"
+  },
+  "sends": [
+   "Send order|POST /api/orders"
+  ],
+  "gets": [
+   "Search products"
+  ],
+  "saves": false
+ },
+ "react-orders-2+stale-warning": {
+  "set": "reviewbugs",
+  "lib": "react",
+  "task": "orders",
+  "laps": {
+   "walks": 29399,
+   "each": 13393,
+   "storage": 0,
+   "typing": 35011,
+   "probes": 2559
+  },
+  "worlds": 301,
+  "found": [],
+  "ms": 80362,
+  "notes": [],
+  "dropped": [],
+  "steps": 3328,
+  "tries": 0,
+  "clicks": {},
+  "sends": [],
+  "gets": [],
+  "saves": false
+ },
+ "preact-timers-2+next-paused": {
+  "set": "reviewbugs",
+  "lib": "preact",
+  "task": "timers",
+  "laps": {
+   "walks": 16412,
+   "each": 5641,
+   "storage": 15119,
+   "typing": 20111,
+   "probes": 462
+  },
+  "worlds": 305,
+  "found": [
+   {
+    "id": "a11y|a field has no name for a screen reader: <input data-testid=\"name\">",
+    "rule": "a11y",
+    "key": "a field has no name for a screen reader: <input data-testid=\"name\">",
+    "say": "a field has no name for a screen reader: <input data-testid=\"name\">",
+    "steps": [
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "type \"Tent\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"2\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "type \"Lamp 2\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"12\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "click \"Down\" in row 1 (\"Tent\")",
+      "store": []
+     },
+     {
+      "step": "click \"Pause\" in row 2 (\"Tent\")",
+      "store": []
+     },
+     {
+      "step": "click \"Resume\" in row 2 (\"Tent\")",
+      "store": []
+     },
+     {
+      "step": "click \"Up\" in row 2 (\"Tent\")",
+      "store": []
+     },
+     {
+      "step": "type \"Tent\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"2\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "press Enter",
+      "store": []
+     },
+     {
+      "step": "reload the page",
+      "store": []
+     },
+     {
+      "step": "type \"Lamp 2\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"12\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "click \"Pause\" in row 4 (\"Lamp 2\")",
+      "store": []
+     },
+     {
+      "step": "reload the page",
+      "store": []
+     },
+     {
+      "step": "click \"Remove\" in row 2 (\"Lamp 2\")",
+      "store": []
+     },
+     {
+      "step": "undo, and redo",
+      "store": []
+     },
+     {
+      "step": "type \"Map\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"2\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     }
+    ],
+    "ms": 10617
+   }
+  ],
+  "ms": 57744,
+  "notes": [],
+  "dropped": [],
+  "steps": 3343,
+  "tries": 1,
+  "clicks": {
+   "button \"Start\"": "7/11",
+   "button \"Down\"": "4/4",
+   "button \"Pause\"": "5/5",
+   "button \"Resume\"": "2/2",
+   "button \"Up\"": "3/3",
+   "button \"Remove\"": "5/5"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": true
+ },
+ "jods-orders-2+poll-stops": {
+  "set": "reviewbugs",
+  "lib": "jods",
+  "task": "orders",
+  "laps": {
+   "walks": 71797,
+   "each": 3853,
+   "storage": 0,
+   "typing": 5265,
+   "probes": 18868
+  },
+  "worlds": 318,
+  "found": [
+   {
+    "id": "a11y|a field has no name for a screen reader: <input data-testid=\"quantity\" type=\"num",
+    "rule": "a11y",
+    "key": "a field has no name for a screen reader: <input data-testid=\"quantity\" type=\"num",
+    "say": "a field has no name for a screen reader: <input data-testid=\"quantity\" type=\"number\" min=\"1\" step=\"1\">",
+    "steps": [
+     {
+      "step": "wait 1 seconds",
+      "store": []
+     },
+     {
+      "step": "wait 1 seconds",
+      "store": []
+     },
+     {
+      "step": "type \"ada@example.com\" into \"Email\"",
+      "store": [
+       "[3].email: \"\" → \"ada@example.com\""
+      ]
+     },
+     {
+      "step": "type \"Tent\" into \"Search products\"",
+      "store": [
+       "[0].text: \"\" → \"Tent\""
+      ]
+     },
+     {
+      "step": "type \"ada@example.com\" into \"Email\"",
+      "store": []
+     },
+     {
+      "step": "type \"g\" into \"Search products\"",
+      "store": [
+       "[0].text: \"Tent\" → \"g\"",
+       "[0].status: \"done\" → \"idle\""
+      ]
+     },
+     {
+      "step": "wait 1 seconds",
+      "store": []
+     },
+     {
+      "step": "wait 1 seconds",
+      "store": []
+     },
+     {
+      "step": "click \"Add to basket\" in row 21 (\"Ginger tea, large pack $7.55 2 in stock \")",
+      "store": [
+       "[2].lines[0] is new: {\"id\":\"p24\",\"name\":\"Ginger tea, large pack\",\"price\":755,\"quantity\":1,\"stock\":2}"
+      ]
+     },
+     {
+      "step": "click \"Remove\" in row 28 (\"Ginger tea, large pack Remove\")",
+      "store": [
+       "[2].lines[0] is gone: {\"id\":\"p24\",\"name\":\"Ginger tea, large pack\",\"price\":755,\"quantity\":1,\"stock\":2}"
+      ]
+     },
+     {
+      "step": "type \" Rope \" into \"Note\"",
+      "store": [
+       "[3].note: \"\" → \" Rope \""
+      ]
+     },
+     {
+      "step": "wait 1 seconds",
+      "store": []
+     },
+     {
+      "step": "wait 1 seconds",
+      "store": []
+     },
+     {
+      "step": "type \"ool\" into \"Search products\"",
+      "store": [
+       "[0].text: \"g\" → \"ool\"",
+       "[0].status: \"done\" → \"idle\"",
+       "[0].items[0] is gone: {\"id\":\"p1\",\"name\":\"Green tea\",\"price\":250,\"stock\":0}"
+      ]
+     },
+     {
+      "step": "type \"Map\" into \"Note\"",
+      "store": [
+       "[3].note: \" Rope \" → \"Map\""
+      ]
+     },
+     {
+      "step": "type \"ada@example.com\" into \"Email\"",
+      "store": []
+     },
+     {
+      "step": "type \"Soap\" into \"Note\"",
+      "store": [
+       "[3].note: \"Map\" → \"Soap\""
+      ]
+     },
+     {
+      "step": "click \"Add to basket\" in row 4 (\"Oolong tea, large pack $6.85 4 in stock \")",
+      "store": [
+       "[2].lines[0] is new: {\"id\":\"p16\",\"name\":\"Oolong tea, large pack\",\"price\":685,\"quantity\":1,\"stock\":4}"
+      ]
+     },
+     {
+      "step": "click \"Send order\"",
+      "store": [
+       "[2].lines[0] is gone: {\"id\":\"p16\",\"name\":\"Oolong tea, large pack\",\"price\":685,\"quantity\":1,\"stock\":4}",
+       "[3].email: \"ada@example.com\" → \"\"",
+       "[3].note: \"Soap\" → \"\""
+      ]
+     },
+     {
+      "step": "type \"ool\" into \"Search products\"",
+      "store": [
+       "[0].status: \"done\" → \"idle\"",
+       "[0].items[0] is gone: {\"id\":\"p13\",\"name\":\"Oolong tea\",\"price\":355,\"stock\":5}",
+       "[0].items[1] is gone: {\"id\":\"p14\",\"name\":\"Oolong tea bags\",\"price\":465,\"stock\":10}"
+      ]
+     },
+     {
+      "step": "click \"Add to basket\" in row 4 (\"Oolong tea, large pack $6.85 3 in stock \")",
+      "store": [
+       "[2].lines[0] is new: {\"id\":\"p16\",\"name\":\"Oolong tea, large pack\",\"price\":685,\"quantity\":1,\"stock\":3}"
+      ]
+     },
+     {
+      "step": "click \"Remove\" in row 5 (\"Oolong tea, large pack Remove\")",
+      "store": [
+       "[2].lines[0] is gone: {\"id\":\"p16\",\"name\":\"Oolong tea, large pack\",\"price\":685,\"quantity\":1,\"stock\":3}"
+      ]
+     },
+     {
+      "step": "wait 61 seconds",
+      "store": []
+     },
+     {
+      "step": "type \"Lamp 2\" into \"Note\"",
+      "store": [
+       "[3].note: \"\" → \"Lamp 2\""
+      ]
+     },
+     {
+      "step": "click \"Add to basket\" in row 3 (\"Oolong tea, organic $5.75 15 in stock Ad\")",
+      "store": [
+       "[2].lines[0] is new: {\"id\":\"p15\",\"name\":\"Oolong tea, organic\",\"price\":575,\"quantity\":1,\"stock\":15}"
+      ]
+     },
+     {
+      "step": "type \"ada@example.com\" into \"Email\"",
+      "store": [
+       "[3].email: \"\" → \"ada@example.com\""
+      ]
+     }
+    ],
+    "ms": 35401
+   },
+   {
+    "id": "failed request|poll",
+    "rule": "failed request",
+    "key": "poll",
+    "say": "the page asks for /api/stock again and again. After one failure it never asks again",
+    "steps": [],
+    "ms": 94113
+   }
+  ],
+  "ms": 99783,
+  "notes": [],
+  "dropped": [],
+  "steps": 3592,
+  "tries": 2,
+  "clicks": {
+   "button \"Add to basket\"": "13/13",
+   "button \"Remove\"": "5/5",
+   "button \"Send order\"": "2/2"
+  },
+  "sends": [
+   "Send order|POST /api/orders"
+  ],
+  "gets": [
+   "Search products"
+  ],
+  "saves": false
+ },
+ "preact-orders-1+poll-stops": {
+  "set": "reviewbugs",
+  "lib": "preact",
+  "task": "orders",
+  "laps": {
+   "walks": 15237,
+   "each": 5901,
+   "storage": 0,
+   "typing": 19180,
+   "probes": 1457
+  },
+  "worlds": 344,
+  "found": [
+   {
+    "id": "failed request|poll",
+    "rule": "failed request",
+    "key": "poll",
+    "say": "the page asks for /api/stock again and again. After one failure it never asks again",
+    "steps": [],
+    "ms": 41774
+   }
+  ],
+  "ms": 41774,
+  "notes": [],
+  "dropped": [],
+  "steps": 4150,
+  "tries": 1,
+  "clicks": {},
+  "sends": [],
+  "gets": [],
+  "saves": false
+ },
+ "preact-orders-2+poll-stops": {
+  "set": "reviewbugs",
+  "lib": "preact",
+  "task": "orders",
+  "laps": {
+   "walks": 14495,
+   "each": 6014,
+   "storage": 0,
+   "typing": 19159,
+   "probes": 2196
+  },
+  "worlds": 350,
+  "found": [
+   {
+    "id": "failed request|poll",
+    "rule": "failed request",
+    "key": "poll",
+    "say": "the page asks for /api/stock again and again. After one failure it never asks again",
+    "steps": [],
+    "ms": 41864
+   }
+  ],
+  "ms": 41864,
+  "notes": [],
+  "dropped": [],
+  "steps": 4167,
+  "tries": 1,
+  "clicks": {},
+  "sends": [],
+  "gets": [],
+  "saves": false
+ },
+ "react-timers-2+undo-place": {
+  "set": "reviewbugs",
+  "lib": "react",
+  "task": "timers",
+  "laps": {
+   "walks": 8754,
+   "each": 0,
+   "storage": 0,
+   "typing": 1505,
+   "probes": 0
+  },
+  "worlds": 359,
+  "found": [
+   {
+    "id": "undo|",
+    "rule": "undo",
+    "key": "undo",
+    "say": "\"Undo remove\" after \"click \"Remove\" in row 2 (\"Lamp 2\")\" shows [\"Tent\",\"Tent\",\"Lamp 2\",\"Lamp 2\"]. Before that step it was [\"Tent\",\"Lamp 2\",\"Tent\",\"Lamp 2\"]",
+    "steps": [
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "type \"Tent\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"2\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "type \"Lamp 2\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"5\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "click \"Down\" in row 1 (\"Tent\")",
+      "store": []
+     },
+     {
+      "step": "click \"Pause\" in row 2 (\"Tent\")",
+      "store": []
+     },
+     {
+      "step": "click \"Resume\" in row 2 (\"Tent\")",
+      "store": []
+     },
+     {
+      "step": "click \"Up\" in row 2 (\"Tent\")",
+      "store": []
+     },
+     {
+      "step": "type \"Tent\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"3\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "press Enter",
+      "store": []
+     },
+     {
+      "step": "reload the page",
+      "store": []
+     },
+     {
+      "step": "type \"Lamp 2\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"5\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "click \"Pause\" in row 4 (\"Lamp 2\")",
+      "store": []
+     },
+     {
+      "step": "reload the page",
+      "store": []
+     },
+     {
+      "step": "click \"Remove\" in row 2 (\"Lamp 2\")",
+      "store": []
+     },
+     {
+      "step": "undo, and redo",
+      "store": []
+     }
+    ],
+    "ms": 8727
+   }
+  ],
+  "ms": 10259,
+  "notes": [],
+  "dropped": [],
+  "steps": 4426,
+  "tries": 1,
+  "clicks": {
+   "button \"Start\"": "3/5",
+   "button \"Down\"": "1/1",
+   "button \"Pause\"": "2/2",
+   "button \"Resume\"": "1/1",
+   "button \"Up\"": "1/1",
+   "button \"Remove\"": "1/1"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": true
+ },
+ "preact-orders-2+stale-warning": {
+  "set": "reviewbugs",
+  "lib": "preact",
+  "task": "orders",
+  "laps": {
+   "walks": 8837,
+   "each": 11854,
+   "storage": 0,
+   "typing": 18808,
+   "probes": 1105
+  },
+  "worlds": 360,
+  "found": [],
+  "ms": 40604,
+  "notes": [],
+  "dropped": [],
+  "steps": 4460,
+  "tries": 0,
+  "clicks": {},
+  "sends": [],
+  "gets": [],
+  "saves": false
+ },
+ "preact-timers-1+remove-namesake": {
+  "set": "reviewbugs",
+  "lib": "preact",
+  "task": "timers",
+  "laps": {
+   "walks": 14441,
+   "each": 0,
+   "storage": 0,
+   "typing": 1091,
+   "probes": 0
+  },
+  "worlds": 361,
+  "found": [
+   {
+    "id": "remove|Remove",
+    "rule": "remove",
+    "key": "Remove",
+    "say": "\"Remove\" in row 2 left [\"Tent\",\"Tent\"] and not [\"Tent\",\"Tent\",\"Lamp 2\"]",
+    "steps": [
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "type \"Tent\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"2\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "type \"Lamp 2\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"12\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "click \"Down\" in row 1 (\"Tent\")",
+      "store": []
+     },
+     {
+      "step": "click \"Pause\" in row 2 (\"Tent\")",
+      "store": []
+     },
+     {
+      "step": "click \"Resume\" in row 2 (\"Tent\")",
+      "store": []
+     },
+     {
+      "step": "click \"Up\" in row 2 (\"Tent\")",
+      "store": []
+     },
+     {
+      "step": "type \"Tent\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"2\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "press Enter",
+      "store": []
+     },
+     {
+      "step": "reload the page",
+      "store": []
+     },
+     {
+      "step": "type \"Lamp 2\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"12\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "click \"Pause\" in row 4 (\"Lamp 2\")",
+      "store": []
+     },
+     {
+      "step": "reload the page",
+      "store": []
+     },
+     {
+      "step": "click \"Remove\" in row 2 (\"Lamp 2\")",
+      "store": []
+     }
+    ],
+    "ms": 8256
+   },
+   {
+    "id": "undo|",
+    "rule": "undo",
+    "key": "undo",
+    "say": "\"Undo remove\" after \"click \"Remove\" in row 2 (\"Lamp 2\")\" shows [\"Tent\",\"Lamp 2\",\"Tent\"]. Before that step it was [\"Tent\",\"Lamp 2\",\"Tent\",\"Lamp 2\"]",
+    "steps": [
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "type \"Tent\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"2\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "type \"Lamp 2\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"12\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "click \"Down\" in row 1 (\"Tent\")",
+      "store": []
+     },
+     {
+      "step": "click \"Pause\" in row 2 (\"Tent\")",
+      "store": []
+     },
+     {
+      "step": "click \"Resume\" in row 2 (\"Tent\")",
+      "store": []
+     },
+     {
+      "step": "click \"Up\" in row 2 (\"Tent\")",
+      "store": []
+     },
+     {
+      "step": "type \"Tent\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"2\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "press Enter",
+      "store": []
+     },
+     {
+      "step": "reload the page",
+      "store": []
+     },
+     {
+      "step": "type \"Lamp 2\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"12\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "click \"Pause\" in row 4 (\"Lamp 2\")",
+      "store": []
+     },
+     {
+      "step": "reload the page",
+      "store": []
+     },
+     {
+      "step": "click \"Remove\" in row 2 (\"Lamp 2\")",
+      "store": []
+     },
+     {
+      "step": "undo, and redo",
+      "store": []
+     }
+    ],
+    "ms": 11491
+   },
+   {
+    "id": "a11y|a field has no name for a screen reader: <input data-testid=\"name\">",
+    "rule": "a11y",
+    "key": "a field has no name for a screen reader: <input data-testid=\"name\">",
+    "say": "a field has no name for a screen reader: <input data-testid=\"name\">",
+    "steps": [
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "type \"Tent\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"2\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "type \"Lamp 2\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"12\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "click \"Down\" in row 1 (\"Tent\")",
+      "store": []
+     },
+     {
+      "step": "click \"Pause\" in row 2 (\"Tent\")",
+      "store": []
+     },
+     {
+      "step": "click \"Resume\" in row 2 (\"Tent\")",
+      "store": []
+     },
+     {
+      "step": "click \"Up\" in row 2 (\"Tent\")",
+      "store": []
+     },
+     {
+      "step": "type \"Tent\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"2\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "press Enter",
+      "store": []
+     },
+     {
+      "step": "reload the page",
+      "store": []
+     },
+     {
+      "step": "type \"Lamp 2\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"12\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "click \"Pause\" in row 4 (\"Lamp 2\")",
+      "store": []
+     },
+     {
+      "step": "reload the page",
+      "store": []
+     },
+     {
+      "step": "click \"Remove\" in row 2 (\"Lamp 2\")",
+      "store": []
+     },
+     {
+      "step": "undo, and redo",
+      "store": []
+     }
+    ],
+    "ms": 14425
+   }
+  ],
+  "ms": 15532,
+  "notes": [],
+  "dropped": [],
+  "steps": 4475,
+  "tries": 3,
+  "clicks": {
+   "button \"Start\"": "3/5",
+   "button \"Down\"": "1/1",
+   "button \"Pause\"": "2/2",
+   "button \"Resume\"": "1/1",
+   "button \"Up\"": "1/1",
+   "button \"Remove\"": "1/1"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": true
+ }
+}

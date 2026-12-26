@@ -1,0 +1,327 @@
+{
+ "react-concert": {
+  "set": "solutions",
+  "lib": "react",
+  "task": "concert",
+  "laps": {
+   "walks": 6319,
+   "each": 3453,
+   "storage": 0,
+   "typing": 8028,
+   "probes": 254
+  },
+  "worlds": 44,
+  "found": [
+   {
+    "id": "dead|button \"Move\"",
+    "rule": "does nothing",
+    "key": "button \"Move\"",
+    "say": "the button \"Move\" was clicked 5 times in 5 different situations, also in each row of a longer list, and never did anything",
+    "steps": []
+   }
+  ],
+  "ms": 20169,
+  "notes": [],
+  "dropped": [],
+  "steps": 592,
+  "tries": 0,
+  "clicks": {
+   "button \"Add\"": "2/12",
+   "button \"Remove\"": "4/4",
+   "button \"Move\"": "0/5"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": false
+ },
+ "preact-timers": {
+  "set": "solutions",
+  "lib": "preact",
+  "task": "timers",
+  "laps": {
+   "walks": 6633,
+   "each": 2457,
+   "storage": 7940,
+   "typing": 4371,
+   "probes": 235
+  },
+  "worlds": 49,
+  "found": [
+   {
+    "id": "tabs|",
+    "rule": "tabs",
+    "key": "rows",
+    "say": "the first tab shows [\"Tent\"], the second one []",
+    "steps": [
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "type \"Tent\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"1\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "press Enter",
+      "store": []
+     }
+    ],
+    "ms": 4001
+   }
+  ],
+  "ms": 21636,
+  "notes": [],
+  "dropped": [],
+  "steps": 632,
+  "tries": 1,
+  "clicks": {
+   "button \"Start\"": "6/9",
+   "button \"Down\"": "2/3",
+   "button \"Pause\"": "5/5",
+   "button \"Up\"": "2/3",
+   "button \"Resume\"": "2/2",
+   "button \"Remove\"": "5/5"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": true
+ },
+ "preact-orders": {
+  "set": "solutions",
+  "lib": "preact",
+  "task": "orders",
+  "laps": {
+   "walks": 7198,
+   "each": 10998,
+   "storage": 0,
+   "typing": 11813,
+   "probes": 4847
+  },
+  "worlds": 72,
+  "found": [],
+  "ms": 34855,
+  "notes": [],
+  "dropped": [],
+  "steps": 931,
+  "tries": 0,
+  "clicks": {
+   "button \"Add\"": "2/2",
+   "button \"Remove\"": "1/1"
+  },
+  "sends": [],
+  "gets": [
+   "Search"
+  ],
+  "saves": false
+ },
+ "preact-packing": {
+  "set": "solutions",
+  "lib": "preact",
+  "task": "packing",
+  "laps": {
+   "walks": 8086,
+   "each": 4491,
+   "storage": 9059,
+   "typing": 15341,
+   "probes": 439
+  },
+  "worlds": 125,
+  "found": [],
+  "ms": 37416,
+  "notes": [],
+  "dropped": [],
+  "steps": 1387,
+  "tries": 0,
+  "clicks": {
+   "button \"Add\"": "8/13",
+   "button \"Undo\"": "3/3",
+   "button \"Up\"": "2/3",
+   "button \"Down\"": "2/3",
+   "check \"Packed\"": "3/3",
+   "button \"Redo\"": "1/1",
+   "button \"Remove\"": "3/3"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": true
+ },
+ "react-expenses": {
+  "set": "solutions",
+  "lib": "react",
+  "task": "expenses",
+  "laps": {
+   "walks": 14211,
+   "each": 3302,
+   "storage": 0,
+   "typing": 6726,
+   "probes": 159
+  },
+  "worlds": 131,
+  "found": [],
+  "ms": 24397,
+  "notes": [],
+  "dropped": [],
+  "steps": 1436,
+  "tries": 0,
+  "clicks": {
+   "button \"Send\"": "7/11",
+   "button \"Add an expense\"": "8/8",
+   "button \"Remove\"": "4/4"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": false
+ },
+ "jods-packing": {
+  "set": "solutions",
+  "lib": "jods",
+  "task": "packing",
+  "laps": {
+   "walks": 17357,
+   "each": 6330,
+   "storage": 14190,
+   "typing": 14110,
+   "probes": 851
+  },
+  "worlds": 170,
+  "found": [],
+  "ms": 52839,
+  "notes": [],
+  "dropped": [],
+  "steps": 1739,
+  "tries": 0,
+  "clicks": {
+   "button \"Add\"": "6/9",
+   "button \"Down\"": "1/3",
+   "button \"Up\"": "1/3",
+   "button \"Undo\"": "2/2",
+   "button \"Redo\"": "1/1",
+   "check \"Packed\"": "3/3",
+   "button \"Remove\"": "3/3"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": true
+ },
+ "lit-html-pocket": {
+  "set": "solutions",
+  "lib": "lit-html",
+  "task": "pocket",
+  "laps": {
+   "walks": 9856,
+   "each": 1641,
+   "storage": 8389,
+   "typing": 3175,
+   "probes": 369
+  },
+  "worlds": 180,
+  "found": [
+   {
+    "id": "tabs|",
+    "rule": "tabs",
+    "key": "rows",
+    "say": "the first tab shows [\"Cup $0.00\"], the second one []",
+    "steps": [
+     {
+      "step": "type \"Cup\" into \"New child\"",
+      "store": []
+     },
+     {
+      "step": "press Enter",
+      "store": []
+     }
+    ],
+    "ms": 4272
+   },
+   {
+    "id": "damaged storage|",
+    "rule": "damaged storage",
+    "key": "error",
+    "say": "what was saved has a text where a list was (pocket-money-2 = \"damaged\"): an error nobody caught: TypeError: b.map is not a function",
+    "steps": [
+     {
+      "step": "type \"Cup\" into \"New child\"",
+      "store": []
+     },
+     {
+      "step": "press Enter",
+      "store": []
+     },
+     {
+      "step": "click \"Add\"",
+      "store": []
+     },
+     {
+      "step": "type \"Lamp 2\" into \"New child\"",
+      "store": []
+     },
+     {
+      "step": "press Enter",
+      "store": []
+     },
+     {
+      "step": "type \"Map\" into \"New child\"",
+      "store": []
+     },
+     {
+      "step": "click \"Add\"",
+      "store": []
+     }
+    ],
+    "ms": 19600
+   }
+  ],
+  "ms": 23429,
+  "notes": [],
+  "dropped": [],
+  "steps": 1831,
+  "tries": 2,
+  "clicks": {
+   "button \"Add\"": "2/6",
+   "link \"Tent\"": "1/1",
+   "link \"New entry\"": "5/5",
+   "button \"Save\"": "3/3",
+   "button \"Cancel\"": "2/2",
+   "radio \"Gets\"": "0/2",
+   "radio \"Spends\"": "1/2",
+   "link \"Change\"": "1/1",
+   "link \"Cup\"": "1/1",
+   "link \"All children\"": "1/1",
+   "link \"Lamp 2\"": "1/1"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": true
+ },
+ "jods-expenses": {
+  "set": "solutions",
+  "lib": "jods",
+  "task": "expenses",
+  "laps": {
+   "walks": 21652,
+   "each": 1073,
+   "storage": 0,
+   "typing": 2178,
+   "probes": 144
+  },
+  "worlds": 189,
+  "found": [],
+  "ms": 25047,
+  "notes": [],
+  "dropped": [],
+  "steps": 1858,
+  "tries": 0,
+  "clicks": {
+   "button \"Send\"": "5/14",
+   "button \"Add an expense\"": "6/6",
+   "button \"Remove\"": "3/3"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": false
+ }
+}

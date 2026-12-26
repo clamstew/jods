@@ -1,0 +1,669 @@
+{
+ "B25": {
+  "set": "theirs",
+  "lib": "preact",
+  "task": "timers",
+  "laps": {
+   "walks": 3524,
+   "each": 1,
+   "storage": 0,
+   "typing": 1161,
+   "probes": 0
+  },
+  "worlds": 10,
+  "found": [
+   {
+    "id": "tabs|",
+    "rule": "tabs",
+    "key": "rows",
+    "say": "the first tab shows [\"Tent\"], the second one []",
+    "steps": [
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "type \"Tent\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"1\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "press Enter",
+      "store": []
+     }
+    ],
+    "ms": 3502
+   }
+  ],
+  "ms": 4686,
+  "notes": [],
+  "dropped": [],
+  "steps": 152,
+  "tries": 3,
+  "clicks": {
+   "button \"Start\"": "4/7",
+   "button \"Down\"": "1/1",
+   "button \"Pause\"": "2/2",
+   "button \"Up\"": "0/1",
+   "button \"Resume\"": "1/1",
+   "button \"Remove\"": "1/1"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": true
+ },
+ "B27": {
+  "set": "theirs",
+  "lib": "preact",
+  "task": "timers",
+  "laps": {
+   "walks": 3533,
+   "each": 0,
+   "storage": 0,
+   "typing": 1531,
+   "probes": 0
+  },
+  "worlds": 22,
+  "found": [
+   {
+    "id": "undo|",
+    "rule": "undo",
+    "key": "undo",
+    "say": "\"Undo: remove Tent\" after \"click \"Remove\" in row 2 (\"Tent\")\" shows [\"Lamp 2\",\"Tent\",\"Tent\",\"Tent\"]. Before that step it was [\"Lamp 2\",\"Tent\",\"Tent\",\"Tent\"]",
+    "steps": [
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "type \"Tent\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"2\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "type \"Lamp 2\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"5\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "click \"Down\" in row 1 (\"Tent\")",
+      "store": []
+     },
+     {
+      "step": "click \"Pause\" in row 2 (\"Tent\")",
+      "store": []
+     },
+     {
+      "step": "click \"Up\" in row 1 (\"Lamp 2\")",
+      "store": []
+     },
+     {
+      "step": "click \"Resume\" in row 2 (\"Tent\")",
+      "store": []
+     },
+     {
+      "step": "type \"Tent\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"3\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "press Enter",
+      "store": []
+     },
+     {
+      "step": "reload the page",
+      "store": []
+     },
+     {
+      "step": "type \"Tent\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"5\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "click \"Pause\" in row 4 (\"Tent\")",
+      "store": []
+     },
+     {
+      "step": "reload the page",
+      "store": []
+     },
+     {
+      "step": "click \"Remove\" in row 2 (\"Tent\")",
+      "store": []
+     },
+     {
+      "step": "undo, and redo",
+      "store": []
+     }
+    ],
+    "ms": 3496
+   }
+  ],
+  "ms": 5064,
+  "notes": [],
+  "dropped": [],
+  "steps": 320,
+  "tries": 1,
+  "clicks": {
+   "button \"Start\"": "3/5",
+   "button \"Down\"": "1/1",
+   "button \"Pause\"": "2/2",
+   "button \"Up\"": "0/1",
+   "button \"Resume\"": "1/1",
+   "button \"Remove\"": "1/1"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": true
+ },
+ "B55": {
+  "set": "theirs",
+  "lib": "react",
+  "task": "concert",
+  "laps": {
+   "walks": 5099,
+   "each": 2594,
+   "storage": 0,
+   "typing": 6830,
+   "probes": 359
+  },
+  "worlds": 30,
+  "found": [
+   {
+    "id": "dead|button \"Move\"",
+    "rule": "does nothing",
+    "key": "button \"Move\"",
+    "say": "the button \"Move\" was clicked 5 times in 5 different situations, also in each row of a longer list, and never did anything",
+    "steps": []
+   }
+  ],
+  "ms": 16697,
+  "notes": [],
+  "dropped": [],
+  "steps": 502,
+  "tries": 0,
+  "clicks": {
+   "button \"Add\"": "2/12",
+   "button \"Remove\"": "4/4",
+   "button \"Move\"": "0/5"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": false
+ },
+ "B21": {
+  "set": "theirs",
+  "lib": "preact",
+  "task": "orders",
+  "laps": {
+   "walks": 5354,
+   "each": 7906,
+   "storage": 0,
+   "typing": 15829,
+   "probes": 5862
+  },
+  "worlds": 76,
+  "found": [
+   {
+    "id": "failed request|poll",
+    "rule": "failed request",
+    "key": "poll",
+    "say": "the page asks for /api/stock again and again. After one failure it never asks again",
+    "steps": [],
+    "ms": 34950
+   }
+  ],
+  "ms": 34950,
+  "notes": [],
+  "dropped": [],
+  "steps": 921,
+  "tries": 1,
+  "clicks": {
+   "button \"Add\"": "2/2",
+   "button \"Remove\"": "1/1"
+  },
+  "sends": [],
+  "gets": [
+   "Search"
+  ],
+  "saves": false
+ },
+ "B03": {
+  "set": "theirs",
+  "lib": "preact",
+  "task": "packing",
+  "laps": {
+   "walks": 9543,
+   "each": 4423,
+   "storage": 12365,
+   "typing": 1483,
+   "probes": 0
+  },
+  "worlds": 85,
+  "found": [
+   {
+    "id": "damaged storage|",
+    "rule": "damaged storage",
+    "key": "error",
+    "say": "what was saved is null (packing-list = null): an error nobody caught: TypeError: Cannot read properties of null (reading 'map')",
+    "steps": [
+     {
+      "step": "click \"Add\"",
+      "store": []
+     },
+     {
+      "step": "type \"Blue hat\" into \"New thing\"",
+      "store": []
+     },
+     {
+      "step": "click \"Add\"",
+      "store": []
+     },
+     {
+      "step": "type \"Lamp 2\" into \"New thing\"",
+      "store": []
+     },
+     {
+      "step": "press Enter",
+      "store": []
+     },
+     {
+      "step": "type \" Rope \" into \"New thing\"",
+      "store": []
+     },
+     {
+      "step": "click \"Add\"",
+      "store": []
+     }
+    ],
+    "ms": 25039
+   }
+  ],
+  "ms": 27814,
+  "notes": [],
+  "dropped": [],
+  "steps": 978,
+  "tries": 2,
+  "clicks": {
+   "button \"Add\"": "8/13",
+   "button \"Undo\"": "3/3",
+   "button \"Up\"": "2/3",
+   "button \"Down\"": "2/3",
+   "check \"Packed\"": "3/3",
+   "button \"Redo\"": "1/1",
+   "button \"Remove\"": "3/3"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": true
+ },
+ "B26": {
+  "set": "theirs",
+  "lib": "preact",
+  "task": "timers",
+  "laps": {
+   "walks": 5848,
+   "each": 0,
+   "storage": 0,
+   "typing": 3731,
+   "probes": 0
+  },
+  "worlds": 105,
+  "found": [
+   {
+    "id": "tabs|",
+    "rule": "tabs",
+    "key": "rows",
+    "say": "the first tab shows [\"Tent\"], the second one []",
+    "steps": [
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "type \"Tent\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"1\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "press Enter",
+      "store": []
+     }
+    ],
+    "ms": 5774
+   }
+  ],
+  "ms": 9579,
+  "notes": [],
+  "dropped": [],
+  "steps": 1166,
+  "tries": 1,
+  "clicks": {
+   "button \"Start\"": "4/7",
+   "button \"Down\"": "1/1",
+   "button \"Pause\"": "2/2",
+   "button \"Up\"": "0/1",
+   "button \"Resume\"": "1/1",
+   "button \"Remove\"": "1/1"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": true
+ },
+ "B06": {
+  "set": "theirs",
+  "lib": "preact",
+  "task": "packing",
+  "laps": {
+   "walks": 11415,
+   "each": 7058,
+   "storage": 7563,
+   "typing": 13566,
+   "probes": 0
+  },
+  "worlds": 117,
+  "found": [
+   {
+    "id": "typing goes on|",
+    "rule": "typing goes on",
+    "key": "tabs",
+    "say": "someone types in \"Name\", and someone did this in another tab: click \"Packed\" in row 1 (\"Blue hat\"): the page does not show it",
+    "steps": [
+     {
+      "step": "click \"Add\"",
+      "store": []
+     },
+     {
+      "step": "type \"Blue hat\" into \"New thing\"",
+      "store": []
+     },
+     {
+      "step": "click \"Add\"",
+      "store": []
+     },
+     {
+      "step": "type \"Lamp 2\" into \"New thing\"",
+      "store": []
+     },
+     {
+      "step": "press Enter",
+      "store": []
+     },
+     {
+      "step": "type \" Rope \" into \"New thing\"",
+      "store": []
+     },
+     {
+      "step": "click \"Add\"",
+      "store": []
+     }
+    ],
+    "ms": 36756
+   }
+  ],
+  "ms": 39601,
+  "notes": [],
+  "dropped": [],
+  "steps": 1291,
+  "tries": 1,
+  "clicks": {
+   "button \"Add\"": "8/13",
+   "button \"Undo\"": "3/3",
+   "button \"Up\"": "2/3",
+   "button \"Down\"": "2/3",
+   "check \"Packed\"": "3/3",
+   "button \"Redo\"": "1/1",
+   "button \"Remove\"": "3/3"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": true
+ },
+ "B63": {
+  "set": "theirs",
+  "lib": "lit-html",
+  "task": "pocket",
+  "laps": {
+   "walks": 5241,
+   "each": 0,
+   "storage": 0,
+   "typing": 924,
+   "probes": 0
+  },
+  "worlds": 125,
+  "found": [
+   {
+    "id": "tabs|",
+    "rule": "tabs",
+    "key": "rows",
+    "say": "the first tab shows [\"Cup $0.00\"], the second one []",
+    "steps": [
+     {
+      "step": "type \"Cup\" into \"New child\"",
+      "store": []
+     },
+     {
+      "step": "press Enter",
+      "store": []
+     }
+    ],
+    "ms": 5186
+   }
+  ],
+  "ms": 6165,
+  "notes": [],
+  "dropped": [],
+  "steps": 1379,
+  "tries": 1,
+  "clicks": {
+   "button \"Add\"": "1/3",
+   "link \"Tent\"": "1/1",
+   "link \"New entry\"": "2/2",
+   "button \"Save\"": "1/1",
+   "button \"Cancel\"": "1/1",
+   "radio \"Gets\"": "0/2",
+   "radio \"Spends\"": "1/2",
+   "link \"Change\"": "1/1"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": true
+ },
+ "B58": {
+  "set": "theirs",
+  "lib": "react",
+  "task": "expenses",
+  "laps": {
+   "walks": 14623,
+   "each": 1410,
+   "storage": 0,
+   "typing": 8460,
+   "probes": 542
+  },
+  "worlds": 144,
+  "found": [],
+  "ms": 25035,
+  "notes": [],
+  "dropped": [],
+  "steps": 1537,
+  "tries": 0,
+  "clicks": {
+   "button \"Send\"": "7/11",
+   "button \"Add an expense\"": "8/8",
+   "button \"Remove\"": "4/4"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": false
+ },
+ "B13": {
+  "set": "theirs",
+  "lib": "jods",
+  "task": "packing",
+  "laps": {
+   "walks": 22392,
+   "each": 6976,
+   "storage": 15231,
+   "typing": 1841,
+   "probes": 0
+  },
+  "worlds": 159,
+  "found": [
+   {
+    "id": "damaged storage|",
+    "rule": "damaged storage",
+    "key": "empty",
+    "say": "what was saved has a text where a list was (packing-list = {\"items\":\"damaged\"}): the page does not even show the field \"New thing\". an error in the console: TypeError: E.items.filter is not a function",
+    "steps": [
+     {
+      "step": "click \"Add\"",
+      "store": []
+     },
+     {
+      "step": "click \"Add\"",
+      "store": []
+     },
+     {
+      "step": "type \"Tent\" into \"New thing\"",
+      "store": []
+     },
+     {
+      "step": "click \"Add\"",
+      "store": []
+     },
+     {
+      "step": "type \"a <x-injected>b</x-injected> & c\" into \"New thing\"",
+      "store": []
+     },
+     {
+      "step": "click \"Add\"",
+      "store": []
+     },
+     {
+      "step": "type \" Rope \" into \"New thing\"",
+      "store": []
+     },
+     {
+      "step": "press Enter",
+      "store": []
+     }
+    ],
+    "ms": 43718
+   }
+  ],
+  "ms": 46438,
+  "notes": [],
+  "dropped": [],
+  "steps": 1658,
+  "tries": 1,
+  "clicks": {
+   "button \"Add\"": "6/9",
+   "button \"Down\"": "1/3",
+   "button \"Up\"": "1/3",
+   "button \"Undo\"": "2/2",
+   "button \"Redo\"": "1/1",
+   "check \"Packed\"": "3/3",
+   "button \"Remove\"": "3/3"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": true
+ },
+ "B49": {
+  "set": "theirs",
+  "lib": "react",
+  "task": "bikes",
+  "laps": {
+   "walks": 11165,
+   "each": 2120,
+   "storage": 0,
+   "typing": 1009,
+   "probes": 374
+  },
+  "worlds": 163,
+  "found": [],
+  "ms": 14668,
+  "notes": [],
+  "dropped": [],
+  "steps": 1719,
+  "tries": 0,
+  "clicks": {
+   "check \"L\"": "3/3",
+   "button \"Next\"": "3/3",
+   "button \"Clear\"": "7/7",
+   "check \"M\"": "3/3",
+   "check \"S\"": "2/2",
+   "link \"Red Kite\"": "1/1",
+   "link \"Back to the list\"": "4/4",
+   "link \"Silver Eel\"": "1/1",
+   "button \"Previous\"": "2/2",
+   "link \"Green Finch\"": "1/1",
+   "link \"Brown Bear\"": "1/1",
+   "link \"Rock Goat\"": "1/1"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": false
+ },
+ "B62": {
+  "set": "theirs",
+  "lib": "jods",
+  "task": "expenses",
+  "laps": {
+   "walks": 24906,
+   "each": 1088,
+   "storage": 0,
+   "typing": 2256,
+   "probes": 133
+  },
+  "worlds": 173,
+  "found": [],
+  "ms": 28383,
+  "notes": [],
+  "dropped": [],
+  "steps": 1748,
+  "tries": 0,
+  "clicks": {
+   "button \"Send\"": "5/14",
+   "button \"Add an expense\"": "6/6",
+   "button \"Remove\"": "3/3"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": false
+ }
+}

@@ -1,0 +1,402 @@
+{
+ "B63": {
+  "set": "theirs",
+  "lib": "lit-html",
+  "task": "pocket",
+  "laps": {
+   "walks": 4384,
+   "each": 561,
+   "storage": 3453,
+   "typing": 3325,
+   "probes": 309
+  },
+  "worlds": 74,
+  "found": [
+   {
+    "id": "tabs|",
+    "rule": "tabs",
+    "key": "rows",
+    "say": "the first tab shows [\"Cup $0.00\"], the second one []",
+    "steps": [
+     {
+      "step": "type \"Cup\" into \"New child\"",
+      "store": []
+     },
+     {
+      "step": "press Enter",
+      "store": []
+     }
+    ],
+    "ms": 2441
+   },
+   {
+    "id": "damaged storage|",
+    "rule": "damaged storage",
+    "key": "error",
+    "say": "what was saved has a text where a list was (pocket-money-2 = \"damaged\"): an error nobody caught: TypeError: b.map is not a function",
+    "steps": [
+     {
+      "step": "type \"Cup\" into \"New child\"",
+      "store": []
+     },
+     {
+      "step": "press Enter",
+      "store": []
+     },
+     {
+      "step": "click \"Add\"",
+      "store": []
+     },
+     {
+      "step": "type \"Lamp 2\" into \"New child\"",
+      "store": []
+     },
+     {
+      "step": "press Enter",
+      "store": []
+     },
+     {
+      "step": "type \"Map\" into \"New child\"",
+      "store": []
+     },
+     {
+      "step": "click \"Add\"",
+      "store": []
+     }
+    ],
+    "ms": 8091
+   }
+  ],
+  "ms": 12032,
+  "notes": [],
+  "dropped": [],
+  "steps": 758,
+  "tries": 3,
+  "clicks": {
+   "button \"Add\"": "2/6",
+   "link \"Tent\"": "1/1",
+   "link \"New entry\"": "5/5",
+   "button \"Save\"": "3/3",
+   "button \"Cancel\"": "2/2",
+   "radio \"Gets\"": "0/2",
+   "radio \"Spends\"": "1/2",
+   "link \"Change\"": "1/1",
+   "link \"Cup\"": "1/1",
+   "link \"All children\"": "1/1",
+   "link \"Lamp 2\"": "1/1"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": true
+ },
+ "B55": {
+  "set": "theirs",
+  "lib": "react",
+  "task": "concert",
+  "laps": {
+   "walks": 4625,
+   "each": 3445,
+   "storage": 0,
+   "typing": 5591,
+   "probes": 120
+  },
+  "worlds": 91,
+  "found": [
+   {
+    "id": "dead|button \"Move\"",
+    "rule": "does nothing",
+    "key": "button \"Move\"",
+    "say": "the button \"Move\" was clicked 5 times in 5 different situations, also in each row of a longer list, and never did anything",
+    "steps": []
+   }
+  ],
+  "ms": 15019,
+  "notes": [],
+  "dropped": [],
+  "steps": 950,
+  "tries": 0,
+  "clicks": {
+   "button \"Add\"": "2/12",
+   "button \"Remove\"": "4/4",
+   "button \"Move\"": "0/5"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": false
+ },
+ "B25": {
+  "set": "theirs",
+  "lib": "preact",
+  "task": "timers",
+  "laps": {
+   "walks": 5135,
+   "each": 2626,
+   "storage": 5617,
+   "typing": 2823,
+   "probes": 182
+  },
+  "worlds": 99,
+  "found": [
+   {
+    "id": "tabs|",
+    "rule": "tabs",
+    "key": "rows",
+    "say": "the first tab shows [\"Tent\"], the second one []",
+    "steps": [
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "type \"Tent\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"1\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "press Enter",
+      "store": []
+     }
+    ],
+    "ms": 3214
+   }
+  ],
+  "ms": 16384,
+  "notes": [],
+  "dropped": [],
+  "steps": 1015,
+  "tries": 2,
+  "clicks": {
+   "button \"Start\"": "6/9",
+   "button \"Down\"": "2/3",
+   "button \"Pause\"": "5/5",
+   "button \"Up\"": "2/3",
+   "button \"Resume\"": "2/2",
+   "button \"Remove\"": "5/5"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": true
+ },
+ "B26": {
+  "set": "theirs",
+  "lib": "preact",
+  "task": "timers",
+  "laps": {
+   "walks": 6814,
+   "each": 2477,
+   "storage": 5678,
+   "typing": 2836,
+   "probes": 275
+  },
+  "worlds": 103,
+  "found": [
+   {
+    "id": "tabs|",
+    "rule": "tabs",
+    "key": "rows",
+    "say": "the first tab shows [\"Tent\"], the second one []",
+    "steps": [
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "type \"Tent\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"1\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "press Enter",
+      "store": []
+     }
+    ],
+    "ms": 3086
+   },
+   {
+    "id": "focus|",
+    "rule": "focus",
+    "key": "Name",
+    "say": "while typing into \"Name\" the field lost the focus after \"\"",
+    "steps": [
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "type \"Tent\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"1\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "press Enter",
+      "store": []
+     },
+     {
+      "step": "click \"Pause\" in row 1 (\"Tent\")",
+      "store": []
+     },
+     {
+      "step": "click \"Down\" in row 1 (\"Tent\")",
+      "store": []
+     },
+     {
+      "step": "type \"Tent\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"5\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "press Enter",
+      "store": []
+     },
+     {
+      "step": "type \"Map\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"2\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "type \"Lamp 2\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"3\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "click \"Remove\" in row 3 (\"Map\")",
+      "store": []
+     },
+     {
+      "step": "undo, and redo",
+      "store": []
+     },
+     {
+      "step": "type \"Cup\" into \"Name\" in row 1 (\"Tent\")",
+      "store": []
+     }
+    ],
+    "ms": 5626
+   }
+  ],
+  "ms": 18081,
+  "notes": [],
+  "dropped": [],
+  "steps": 1060,
+  "tries": 2,
+  "clicks": {
+   "button \"Start\"": "6/9",
+   "button \"Down\"": "2/3",
+   "button \"Pause\"": "5/5",
+   "button \"Up\"": "2/3",
+   "button \"Resume\"": "2/2",
+   "button \"Remove\"": "5/5"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": true
+ },
+ "B78": {
+  "set": "theirs",
+  "lib": "jods",
+  "task": "sketch",
+  "laps": {
+   "walks": 6729,
+   "each": 2134,
+   "storage": 0,
+   "typing": 1321,
+   "probes": 125
+  },
+  "worlds": 110,
+  "found": [
+   {
+    "id": "dead|button \"Download\"",
+    "rule": "does nothing",
+    "key": "button \"Download\"",
+    "say": "the button \"Download\" was clicked 3 times in 1 different situations, and never did anything",
+    "steps": []
+   }
+  ],
+  "ms": 11415,
+  "notes": [],
+  "dropped": [],
+  "steps": 1208,
+  "tries": 0,
+  "clicks": {
+   "radio \"Rectangle\"": "3/3",
+   "button \"Download\"": "0/3",
+   "radio \"Line\"": "5/5",
+   "radio \"Pen\"": "3/4",
+   "radio \"Black\"": "1/4",
+   "radio \"Red\"": "3/3",
+   "radio \"Thick\"": "2/2",
+   "radio \"Thin\"": "2/3",
+   "radio \"Blue\"": "2/2"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": false
+ },
+ "B79": {
+  "set": "theirs",
+  "lib": "jods",
+  "task": "sketch",
+  "laps": {
+   "walks": 6917,
+   "each": 1773,
+   "storage": 0,
+   "typing": 876,
+   "probes": 106
+  },
+  "worlds": 113,
+  "found": [
+   {
+    "id": "dead|button \"Download\"",
+    "rule": "does nothing",
+    "key": "button \"Download\"",
+    "say": "the button \"Download\" was clicked 3 times in 1 different situations, and never did anything",
+    "steps": []
+   }
+  ],
+  "ms": 10578,
+  "notes": [],
+  "dropped": [],
+  "steps": 1270,
+  "tries": 0,
+  "clicks": {
+   "radio \"Rectangle\"": "3/3",
+   "button \"Download\"": "0/3",
+   "radio \"Line\"": "5/5",
+   "radio \"Pen\"": "3/4",
+   "radio \"Black\"": "1/4",
+   "radio \"Red\"": "3/3",
+   "radio \"Thick\"": "2/2",
+   "radio \"Thin\"": "2/3",
+   "radio \"Blue\"": "2/2"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": false
+ }
+}

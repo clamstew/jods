@@ -1,0 +1,1 @@
+{ "name": "full-keys-on", "alias": { "jods/element": "./lib/element.ts", "jods/html": "../../main/dist/html.js", "jods/batch": "./lib/batch.ts", "jods/history": "./lib/history.ts", "jods/persist/local": "./lib/persist.ts", "jods": "./lib/index.ts" } }

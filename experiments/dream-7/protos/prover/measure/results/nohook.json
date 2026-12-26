@@ -1,0 +1,538 @@
+{
+ "P1": {
+  "set": "mine",
+  "lib": "jods",
+  "task": "packing",
+  "laps": {
+   "walks": 6247,
+   "each": 0,
+   "storage": 0,
+   "typing": 1085,
+   "probes": 0
+  },
+  "worlds": 11,
+  "found": [
+   {
+    "id": "undo|",
+    "rule": "undo",
+    "key": "undo",
+    "say": "\"Undo\" after \"click \"Down\" in row 1 (\"Blue hat\")\" shows [\"Lamp 2\",\"Rope\"]. Before that step it was [\"Blue hat\",\"Lamp 2\",\"Rope\"]",
+    "steps": [
+     {
+      "step": "click \"Add\"",
+      "store": []
+     },
+     {
+      "step": "type \"Blue hat\" into \"New thing\"",
+      "store": []
+     },
+     {
+      "step": "click \"Add\"",
+      "store": []
+     },
+     {
+      "step": "undo, and redo",
+      "store": []
+     },
+     {
+      "step": "click \"Up\" in row 1 (\"Blue hat\")",
+      "store": []
+     },
+     {
+      "step": "type \"Lamp 2\" into \"New thing\"",
+      "store": []
+     },
+     {
+      "step": "press Enter",
+      "store": []
+     },
+     {
+      "step": "undo, and redo",
+      "store": []
+     },
+     {
+      "step": "type \" Rope \" into \"New thing\"",
+      "store": []
+     },
+     {
+      "step": "click \"Add\"",
+      "store": []
+     },
+     {
+      "step": "undo, and redo",
+      "store": []
+     },
+     {
+      "step": "click \"Down\" in row 1 (\"Blue hat\")",
+      "store": []
+     },
+     {
+      "step": "undo, and redo",
+      "store": []
+     }
+    ],
+    "ms": 6230
+   }
+  ],
+  "ms": 7332,
+  "notes": [],
+  "dropped": [],
+  "steps": 216,
+  "tries": 1,
+  "clicks": {
+   "button \"Add\"": "7/11",
+   "button \"Undo\"": "1/1",
+   "button \"Up\"": "1/2",
+   "button \"Down\"": "1/2",
+   "check \"Packed\"": "2/2"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": true
+ },
+ "P5": {
+  "set": "mine",
+  "lib": "jods",
+  "task": "packing",
+  "laps": {
+   "walks": 6250,
+   "each": 2710,
+   "storage": 11831,
+   "typing": 746,
+   "probes": 0
+  },
+  "worlds": 36,
+  "found": [
+   {
+    "id": "reload|",
+    "rule": "reload",
+    "key": "undo",
+    "say": "after a reload \"Undo\" can be used, and it empties the page: 3 rows are gone",
+    "steps": [
+     {
+      "step": "click \"Add\"",
+      "store": []
+     },
+     {
+      "step": "click \"Add\"",
+      "store": []
+     },
+     {
+      "step": "type \"Tent\" into \"New thing\"",
+      "store": []
+     },
+     {
+      "step": "click \"Add\"",
+      "store": []
+     },
+     {
+      "step": "click \"Undo\"",
+      "store": []
+     },
+     {
+      "step": "type \"  \" into \"New thing\"",
+      "store": []
+     },
+     {
+      "step": "click \"Add\"",
+      "store": []
+     },
+     {
+      "step": "type \"Cup\" into \"New thing\"",
+      "store": []
+     },
+     {
+      "step": "press Enter",
+      "store": []
+     },
+     {
+      "step": "undo, and redo",
+      "store": []
+     },
+     {
+      "step": "type \"a <x-injected>b</x-injected> & c\" into \"New thing\"",
+      "store": []
+     },
+     {
+      "step": "click \"Add\"",
+      "store": []
+     },
+     {
+      "step": "click \"Up\" in row 2 (\"a <x-injected>b</x-injected> & c\")",
+      "store": []
+     },
+     {
+      "step": "click \"Down\" in row 2 (\"Cup\")",
+      "store": []
+     },
+     {
+      "step": "type \"Cup\" into \"New thing\"",
+      "store": []
+     },
+     {
+      "step": "click \"Add\"",
+      "store": []
+     },
+     {
+      "step": "click \"Packed\" in row 3 (\"Cup\")",
+      "store": []
+     },
+     {
+      "step": "reload the page",
+      "store": []
+     },
+     {
+      "step": "click \"Add\"",
+      "store": []
+     },
+     {
+      "step": "press Enter",
+      "store": []
+     }
+    ],
+    "ms": 20791
+   }
+  ],
+  "ms": 21537,
+  "notes": [],
+  "dropped": [],
+  "steps": 551,
+  "tries": 2,
+  "clicks": {
+   "button \"Add\"": "8/13",
+   "button \"Undo\"": "3/3",
+   "button \"Up\"": "2/3",
+   "button \"Down\"": "2/3",
+   "check \"Packed\"": "3/3",
+   "button \"Redo\"": "1/1",
+   "button \"Remove\"": "3/3"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": true
+ },
+ "T3": {
+  "set": "mine",
+  "lib": "jods",
+  "task": "timers",
+  "laps": {
+   "walks": 5931,
+   "each": 0,
+   "storage": 0,
+   "typing": 2046,
+   "probes": 0
+  },
+  "worlds": 46,
+  "found": [
+   {
+    "id": "undo|",
+    "rule": "undo",
+    "key": "undo",
+    "say": "\"Undo: remove Tent\" after \"click \"Remove\" in row 2 (\"Tent\")\" shows [\"Lamp 2\",\"Tent\",\"Tent\",\"Tent\"]. Before that step it was [\"Lamp 2\",\"Tent\",\"Tent\",\"Tent\"]",
+    "steps": [
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "type \"Tent\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"2\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "type \"Lamp 2\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"5\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "click \"Down\" in row 1 (\"Tent\")",
+      "store": []
+     },
+     {
+      "step": "click \"Pause\" in row 2 (\"Tent\")",
+      "store": []
+     },
+     {
+      "step": "click \"Up\" in row 1 (\"Lamp 2\")",
+      "store": []
+     },
+     {
+      "step": "click \"Resume\" in row 2 (\"Tent\")",
+      "store": []
+     },
+     {
+      "step": "type \"Tent\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"3\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "press Enter",
+      "store": []
+     },
+     {
+      "step": "reload the page",
+      "store": []
+     },
+     {
+      "step": "type \"Tent\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"5\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "click \"Pause\" in row 4 (\"Tent\")",
+      "store": []
+     },
+     {
+      "step": "reload the page",
+      "store": []
+     },
+     {
+      "step": "click \"Remove\" in row 2 (\"Tent\")",
+      "store": []
+     },
+     {
+      "step": "undo, and redo",
+      "store": []
+     }
+    ],
+    "ms": 5901
+   }
+  ],
+  "ms": 7978,
+  "notes": [],
+  "dropped": [],
+  "steps": 728,
+  "tries": 1,
+  "clicks": {
+   "button \"Start\"": "3/5",
+   "button \"Down\"": "1/1",
+   "button \"Pause\"": "2/2",
+   "button \"Up\"": "0/1",
+   "button \"Resume\"": "1/1",
+   "button \"Remove\"": "1/1"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": true
+ },
+ "O7": {
+  "set": "mine",
+  "lib": "jods",
+  "task": "orders",
+  "laps": {
+   "walks": 6951,
+   "each": 13950,
+   "storage": 0,
+   "typing": 12417,
+   "probes": 4527
+  },
+  "worlds": 61,
+  "found": [],
+  "ms": 37846,
+  "notes": [],
+  "dropped": [],
+  "steps": 894,
+  "tries": 0,
+  "clicks": {
+   "button \"Add\"": "2/2",
+   "button \"Remove\"": "1/1"
+  },
+  "sends": [],
+  "gets": [
+   "Search"
+  ],
+  "saves": false
+ },
+ "O9": {
+  "set": "mine",
+  "lib": "jods",
+  "task": "orders",
+  "laps": {
+   "walks": 13457,
+   "each": 11018,
+   "storage": 0,
+   "typing": 12817,
+   "probes": 5171
+  },
+  "worlds": 87,
+  "found": [],
+  "ms": 42462,
+  "notes": [],
+  "dropped": [],
+  "steps": 1194,
+  "tries": 0,
+  "clicks": {
+   "button \"Add\"": "2/2",
+   "button \"Remove\"": "1/1"
+  },
+  "sends": [],
+  "gets": [
+   "Search"
+  ],
+  "saves": false
+ },
+ "T4": {
+  "set": "mine",
+  "lib": "jods",
+  "task": "timers",
+  "laps": {
+   "walks": 8821,
+   "each": 3080,
+   "storage": 9596,
+   "typing": 595,
+   "probes": 0
+  },
+  "worlds": 88,
+  "found": [
+   {
+    "id": "reload|",
+    "rule": "reload",
+    "key": "rows",
+    "say": "before a reload row 1 is \"field \\\"Name\\\" = \\\"Cup\\\" | 0:59 | Pause | Up | Down | Remove\", after it \"field \\\"Name\\\" = \\\"Cup\\\" | 0:58 | Pause | Up | Down | Remove\"",
+    "steps": [
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "type \"Tent\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"1\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "press Enter",
+      "store": []
+     },
+     {
+      "step": "click \"Pause\" in row 1 (\"Tent\")",
+      "store": []
+     },
+     {
+      "step": "click \"Down\" in row 1 (\"Tent\")",
+      "store": []
+     },
+     {
+      "step": "type \"Tent\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"5\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "press Enter",
+      "store": []
+     },
+     {
+      "step": "type \"Map\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"2\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "type \"Lamp 2\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"3\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "click \"Remove\" in row 3 (\"Map\")",
+      "store": []
+     },
+     {
+      "step": "undo, and redo",
+      "store": []
+     },
+     {
+      "step": "type \"Cup\" into \"Name\" in row 1 (\"Tent\")",
+      "store": []
+     },
+     {
+      "step": "leave the field",
+      "store": []
+     },
+     {
+      "step": "click \"Remove\" in row 2 (\"Tent\")",
+      "store": []
+     },
+     {
+      "step": "undo, and redo",
+      "store": []
+     },
+     {
+      "step": "click \"Up\" in row 2 (\"Tent\")",
+      "store": []
+     },
+     {
+      "step": "undo, and redo",
+      "store": []
+     },
+     {
+      "step": "click \"Resume\" in row 1 (\"Cup\")",
+      "store": []
+     }
+    ],
+    "ms": 21497
+   }
+  ],
+  "ms": 22092,
+  "notes": [],
+  "dropped": [],
+  "steps": 1228,
+  "tries": 4,
+  "clicks": {
+   "button \"Start\"": "6/9",
+   "button \"Down\"": "2/3",
+   "button \"Pause\"": "5/5",
+   "button \"Up\"": "2/3",
+   "button \"Resume\"": "2/2",
+   "button \"Remove\"": "5/5"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": true
+ }
+}

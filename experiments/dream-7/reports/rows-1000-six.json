@@ -1,0 +1,66 @@
+{
+ "date": "2026-12-26T19:01:04.983Z",
+ "rounds": "3",
+ "rows": {
+  "objects": {
+   "create": 35.7,
+   "edit": 3.6,
+   "tenth": 15.4,
+   "select": 1.2,
+   "swap": 4.4,
+   "reverse": 31.3,
+   "remove": 4.2,
+   "add": 58.8,
+   "kB": 723,
+   "bytes": 5342
+  },
+  "backward": {
+   "create": 36,
+   "edit": 4.2,
+   "tenth": 18.6,
+   "select": 1.6,
+   "swap": 4.2,
+   "reverse": 29.6,
+   "remove": 4.3,
+   "add": 55.2,
+   "kB": 962,
+   "bytes": 3388
+  },
+  "plain": {
+   "create": 44.2,
+   "edit": 2.4,
+   "tenth": 15.9,
+   "select": 0.6,
+   "swap": 3.1,
+   "reverse": 33.1,
+   "remove": 6,
+   "add": 44.1,
+   "kB": 583,
+   "bytes": 3151
+  },
+  "Preact": {
+   "create": 32.4,
+   "edit": 4.2,
+   "tenth": 14.8,
+   "select": 2.5,
+   "swap": 5.3,
+   "reverse": 44.7,
+   "remove": 4.3,
+   "add": 60,
+   "kB": 1306,
+   "bytes": 5844
+  },
+  "jods 5.0.5": {
+   "create": 32.1,
+   "edit": 3.6,
+   "tenth": 17.6,
+   "select": 1.4,
+   "swap": 4.5,
+   "reverse": 38.9,
+   "remove": 4,
+   "add": 54.8,
+   "kB": 825,
+   "bytes": 8734
+  }
+ }
+}

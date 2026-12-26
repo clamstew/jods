@@ -1,0 +1,6 @@
+const { code } = require("./size.cjs"), F = __dirname + "/full", P = __dirname + "/../protos/objects", B = __dirname + "/../protos/base-jods";
+const names = "COMPUTED,SUBSCRIBE,JSON,FAST,SMALL,STEPS,TRAVEL,DIFF,PERSIST,SAFE,BUILD,HYDRATE,KEYS".split(","), def = (k) => Object.fromEntries(names.map((n) => [`__${n}__`, String(n !== "KEYS" || k)]));
+const S = 'export { store } from "jods";', C = 'export { computed } from "jods";', E = 'export * from "jods/element";', H = 'export { html } from "jods/html";', B2 = 'export { batch } from "jods/batch";', U = 'export { history } from "jods/history";', L = 'export { persist } from "jods/persist/local";', J = 'export { json } from "jods";';
+let was; for (const [n, c] of [["html", H], ["+ store", H + S], ["+ computed", H + S + C], ["+ element", H + S + C + E], ["+ batch", H + S + C + E + B2], ["+ history", H + S + C + E + B2 + U], ["+ persist/local", H + S + C + E + B2 + U + L], ["+ json", H + S + C + E + B2 + U + L + J]]) {
+  const now = [code(P, c), code(F, c, def(false)), code(F, c, def(true)), code(B, c)]; console.log(n.padEnd(18), now.map((x, i) => String(x).padStart(6) + ` (+${was ? x - was[i] : x})`.padEnd(9)).join(" ")); was = now; }
+console.log("columns: prototype, my copy with all pieces, the same with per-key tracking, jods 5");

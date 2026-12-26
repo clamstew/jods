@@ -1,0 +1,139 @@
+core-computed ::  computed should correctly mark computed values with a symbol :: isComputed is not a function
+core-computed ::  computed should identify non-computed values correctly :: isComputed is not a function
+core-computed ::  computed should work with store properties :: expected [Function] to be 'Burt Macklin' // Object.is equality
+core-computed ::  computed should prevent direct modification of computed properties :: expected [Function] to be 10 // Object.is equality
+core-diff ::  diff should evaluate computed properties before diffing :: expected { …(3) } to deeply equal { …(3) }
+core-history-computed-recording ::  history recording after time travel with computed() after undo() records an unrelated top-level key write :: h.getCurrentIndex is not a function
+core-history-computed-recording ::  history recording after time travel with computed() after undo() records nested object writes :: h.getCurrentIndex is not a function
+core-history-computed-recording ::  history recording after time travel with computed() after undo() records array push, element writes, and splice :: h.getCurrentIndex is not a function
+core-history-computed-recording ::  history recording after time travel with computed() after undo() records assign updates :: Cannot read properties of undefined (reading 's')
+core-history-computed-recording ::  history recording after time travel with computed() after undo() records computed-dependency writes and keeps total reactive :: expected [Function] to be 20 // Object.is equality
+core-history-computed-recording ::  history recording after time travel with computed() after redo() records unrelated, nested, array, and assign edits :: h.getCurrentIndex is not a function
+core-history-computed-recording ::  history recording after time travel with computed() after redo() records computed-dependency writes and keeps total reactive :: expected [Function] to be 8 // Object.is equality
+core-history-computed-recording ::  history recording after time travel with computed() after travelTo() records unrelated, nested, array, and assign edits :: h.travelTo is not a function
+core-history-computed-recording ::  history recording after time travel with computed() after travelTo() records computed-dependency writes and keeps total reactive :: h.travelTo is not a function
+core-history-computed-recording ::  history recording after time travel with computed() matches the issue reproduction: unrelated edits record immediately after undo() :: h.getCurrentIndex is not a function
+core-history-computed-recording ::  history recording after time travel with computed() keeps nested computed properties reactive after travel and later edits :: expected [Function] to be 20 // Object.is equality
+core-history-throttle ::  history throttleMs coalesces a rapid burst into one trailing entry :: h.getEntries is not a function
+core-history-throttle ::  history throttleMs flushes the trailing state when the throttle window elapses :: h.getEntries is not a function
+core-history-throttle ::  history throttleMs skips a trailing entry when state reverts to the last recorded snapshot :: h.getEntries is not a function
+core-history-throttle ::  history throttleMs records immediately when throttleMs is 0 :: h.getEntries is not a function
+core-history-throttle ::  history throttleMs records immediately when throttleMs is omitted :: h.getEntries is not a function
+core-history-throttle ::  history throttleMs records immediately for negative and non-finite throttleMs :: h.getEntries is not a function
+core-history-throttle ::  history throttleMs undoes and redoes a coalesced burst with an accurate restored state :: h.getCurrentIndex is not a function
+core-history-throttle ::  history throttleMs flushes a pending burst before undo so the mutation can be reversed :: h.getEntries is not a function
+core-history-throttle ::  history throttleMs flushes a pending mutation before redo and drops the stale future :: expected +0 to be 1 // Object.is equality
+core-history-throttle ::  history throttleMs flushes a pending burst before travelTo :: h.travelTo is not a function
+core-history-throttle ::  history throttleMs clears a pending timer and keeps the live state as the only entry :: h.getEntries is not a function
+core-history-throttle ::  history throttleMs cancels a pending timer on destroy and never writes later :: h.getEntries is not a function
+core-history-throttle ::  history throttleMs records separate bursts that are at least throttleMs apart :: h.getEntries is not a function
+core-history-throttle ::  history throttleMs does not record when active is false even with throttleMs set :: h.getEntries is not a function
+core-history ::  history should create a history instance :: The instanceof assertion needs a constructor but undefined was given.
+core-history ::  history records by default even when NODE_ENV is production :: historyTracker.getEntries is not a function
+core-history ::  history stays inactive when active: false is passed :: historyTracker.getEntries is not a function
+core-history ::  history should track store changes :: historyTracker.getEntries is not a function
+core-history ::  history should allow time traveling to past states :: historyTracker.travelTo is not a function
+core-history ::  history records a single in-place nested object edit :: h.getCurrentIndex is not a function
+core-history ::  history records sequential in-place nested edits for undo and redo :: h.getCurrentIndex is not a function
+core-history ::  history records in-place nested object property writes :: h.getEntries is not a function
+core-history ::  history records a single in-place array mutation as its own undo step :: h.getCurrentIndex is not a function
+core-history ::  history records sequential in-place array mutations :: h.getEntries is not a function
+core-history ::  history records later in-place array mutations including the first :: pushedHistory.getEntries is not a function
+core-history ::  history groups in-place nested and array mutations inside batch() :: h.getCurrentIndex is not a function
+core-history ::  history should allow going backward in history :: expected +0 to be 1 // Object.is equality
+core-history ::  history should respect maxEntries option :: historyTracker.getEntries is not a function
+core-history ::  history should clear history :: historyTracker.getEntries is not a function
+core-history ::  history should create diff objects with state changes :: historyTracker.getEntries is not a function
+core-json-listeners ::  json(store) while somebody listens does not look at the rows again when only another key changed :: s.subscribe is not a function
+core-json-listeners ::  json(store) while somebody listens hears of a change deep inside, also of a row that came later :: s.subscribe is not a function
+core-json-listeners ::  json(store) while somebody listens hears of what computed values and getters read in another store :: s.subscribe is not a function
+core-json-listeners ::  json(store) while somebody listens hears of a store inside the store :: s.subscribe is not a function
+core-json-own-rows ::  json() after filter does not read the rows again while nothing changes :: expected 1 to be +0 // Object.is equality
+core-json-own-rows ::  json() after filter leaves the objects of computed values alone :: expected [Function] to be 1970-01-01T00:00:00.000Z // Object.is equality
+core-json-own-rows ::  json() after [...list, x] does not read the rows again while nothing changes :: expected 1 to be +0 // Object.is equality
+core-json-own-rows ::  json() after [...list, x] leaves the objects of computed values alone :: expected [Function] to be 1970-01-01T00:00:00.000Z // Object.is equality
+core-json-own-rows ::  json() after two rows swapped does not read the rows again while nothing changes :: expected 1 to be +0 // Object.is equality
+core-json-own-rows ::  json() after two rows swapped leaves the objects of computed values alone :: expected [Function] to be 1970-01-01T00:00:00.000Z // Object.is equality
+core-json-own-rows ::  json() after an object of rows does not read the rows again while nothing changes :: expected 1 to be +0 // Object.is equality
+core-json-own-rows ::  json() after an object of rows leaves the objects of computed values alone :: expected [Function] to be 1970-01-01T00:00:00.000Z // Object.is equality
+core-json-sharing ::  json() structural sharing sees a change: swapped key :: expected { a: 1, b: 2 } to strictly equal { a: 1, c: undefined }
+core-json-sharing ::  json() structural sharing follows key order after a key is deleted and added again :: expected [ 'a', 'b' ] to deeply equal [ 'b', 'a' ]
+core-json-sharing ::  json() structural sharing recomputes a nested computed next to reused rows :: expected [Function] to be 2 // Object.is equality
+core-json-sharing ::  json() structural sharing stays fast on cyclic and heavily shared data :: Maximum call stack size exceeded
+core-json ::  json should return a copy of the store state :: testStore.getState is not a function
+core-json ::  json should evaluate computed properties :: expected { firstName: 'Burt', …(2) } to deeply equal { firstName: 'Burt', …(2) }
+core-json ::  json should handle computed values in nested objects :: expected { user: { firstName: 'Burt', …(2) } } to deeply equal { user: { firstName: 'Burt', …(2) } }
+core-json ::  json structural sharing / snapshot cache rebuilds every top-level key after nested writes to more than one key :: testStore.getState is not a function
+core-json ::  json structural sharing / snapshot cache preserves deep equality with computeds after structural sharing :: expected { firstName: 'Michael', …(3) } to deeply equal { firstName: 'Michael', …(3) }
+core-json ::  json structural sharing / snapshot cache handles circular references with cached snapshots :: Maximum call stack size exceeded
+core-json ::  json cross-store computed freshness (#203) refreshes initial cross-store computed after foreign array push and splice :: expected { total: [Function] } to deeply equal { total: 30 }
+core-json ::  json cross-store computed freshness (#203) refreshes post-assigned cross-store computed after foreign nested in-place edit :: expected [Function] to be 10 // Object.is equality
+core-json ::  json cross-store computed freshness (#203) refreshes nested computed inside an object that reads a foreign store :: expected [Function] to be 10 // Object.is equality
+core-json ::  json cross-store computed freshness (#203) refreshes chained cross-store computeds (C -> B -> A) :: expected { v: [Function] } to deeply equal { v: 1 }
+core-json ::  json cross-store computed freshness (#203) follows dynamic foreign store dependency switching :: expected [Function] to be 1 // Object.is equality
+core-json ::  json cross-store computed freshness (#203) returns consistent values on repeated json() calls and keeps the plain-store cache :: expected [Function] to be 30 // Object.is equality
+core-json ::  json cross-store computed freshness (#203) rethrows a throwing computed on json() without corrupting a cached snapshot :: expected [Function] to throw an error
+core-json ::  json cross-store computed freshness (#203) does not rewalk plain keys on repeated json() for a large computed store :: expected [Function] to be 1 // Object.is equality
+core-json ::  json cross-store computed freshness (#203) refreshes nested array computeds and object-returning computeds :: expected [Function] to be 1 // Object.is equality
+core-json ::  json cross-store computed freshness (#203) a subscriber that calls json() hears of what the computed values in it read :: expected [] to deeply equal [ 60 ]
+core-small-core ::  a computed value that throws inside a subscriber stops nobody :: s.subscribe is not a function
+core-small-core ::  a write elsewhere does not run or check a computed value over a long list :: s.subscribe is not a function
+core-small-core ::  a subscriber that changes what it reads stops after two runs :: s.subscribe is not a function
+core-small-core ::  more than a thousand subscribers all hear of one write :: s.subscribe is not a function
+core-small-core ::  an element shows a computed value that a subscriber read before :: s.subscribe is not a function
+core-store ::  store should notify subscribers when state changes :: s.getState is not a function
+core-store ::  store should allow unsubscribing from state changes :: s.getState is not a function
+core-store ::  store should get current state using getState method :: testStore.getState is not a function
+core-store ::  store should not trigger subscribers if value has not changed :: s.getState is not a function
+core-store ::  store should handle Object.is edge cases correctly :: s.getState is not a function
+core-store ::  store should prefer direct property mutation over assign for better reactivity granularity :: s.getState is not a function
+element-assign-in-render ::  a write in render() to a value it has read draws again assign, store field :: expected '0' to be '1' // Object.is equality
+element-assign-in-render ::  a write in render() to a value it has read draws again assign, no field :: expected '0' to be '1' // Object.is equality
+element-auto-track ::  JodsElement zero-config auto-track computed on store and standalone computed :: expected '() => {\n    let old = at < 0;\n    f…' to be 'A B|2' // Object.is equality
+element-auto-track ::  JodsElement zero-config auto-track works with jods/h build and render :: Cannot read properties of null (reading 'textContent')
+element-auto-track ::  JodsElement zero-config auto-track works with plain jods/element DOM bindings :: Cannot read properties of null (reading 'textContent')
+element-auto-track ::  JodsElement zero-config auto-track explicit store still re-renders when a given render does not read it :: expected 1 to be 2 // Object.is equality
+element-auto-track ::  JodsElement zero-config auto-track mixes explicit custom JodsStoreLike with undeclared jods store reads :: expected 'c0|j1' to be 'c5|j1' // Object.is equality
+element-auto-track ::  JodsElement zero-config auto-track caveats getState() of an undeclared store is a read of all of it :: expected '' to be '{"a":1,"b":2}' // Object.is equality
+element-html-render-protocol ::  JodsElement html render protocol does not re-render html`...` for unread store keys :: expected 2 to be 1 // Object.is equality
+element-html-render-protocol ::  JodsElement html render protocol tracks keys from two stores when render() returns html`...` :: expected 2 to be 1 // Object.is equality
+element-html-render-protocol ::  JodsElement html render protocol ignores non-renderable return values :: expected "error" to not be called at all, but actually been called 1 times
+element-hydrate-events ::  static hydrate event adoption runs @click on SSR markup before any state change :: expected <button></button> to be <button></button> // Object.is equality
+element-hydrate-events ::  static hydrate event adoption keeps focus on the SSR button across the first and later updates :: expected <body>…(1)</body> to be <button></button> // Object.is equality
+element-hydrate-events ::  static hydrate event adoption keeps focus in an SSR input while a later store write patches the label :: expected <body>…(1)</body> to be <input></input> // Object.is equality
+element-hydrate-events ::  static hydrate event adoption attaches nested and sibling event listeners on connect :: expected +0 to be 1 // Object.is equality
+element-hydrate-events ::  static hydrate event adoption hydrates a list of nested templates and keeps row identity :: expected 'A' to be 'A!' // Object.is equality
+element-hydrate-events ::  static hydrate event adoption adopts open Declarative Shadow DOM and handles @click immediately :: expected +0 to be 1 // Object.is equality
+element-hydrate-events ::  static hydrate event adoption adopts a multiline template whose SSR HTML has no extra whitespace :: expected +0 to be 1 // Object.is equality
+element-hydrate-events ::  static hydrate event adoption writes aria-* true and false as text on adopted SSR nodes :: expected <button aria-expanded="false"></button> to be <button aria-expanded="false"></button> // Object.is eq
+element-hydrate-events ::  static hydrate event adoption binds @click and dynamic attributes to the right nodes when SSR HTML has a foreign comment :: expected <button class="primary"></button> to be <button class="old"></button> // Object.is equality
+element-hydrate-events ::  static hydrate event adoption adopts in place when the static template comment is also in the SSR HTML :: expected <button></button> to be <button></button> // Object.is equality
+element-hydrate-events ::  static hydrate event adoption leaves default jods/html unchanged: static hydrate still skips the first paint :: expected <button></button> to be <button></button> // Object.is equality
+element-node-render ::  JodsElement Node render mounting preserves build() children when render() returns undefined after patching :: Cannot read properties of null (reading 'textContent')
+element-node-render ::  JodsElement Node render mounting keeps static hydrate DOM until the first state change, then mounts the Node :: expected null to be <b class="static"></b> // Object.is equality
+element-node-render ::  JodsElement Node render mounting hydrates shadow DOM, then mounts a returned Node on first mutation :: expected <span class="static"></span> to be null
+element-signal ::  JodsElement this.signal does not warn when NODE_ENV is production :: expected false to be true // Object.is equality
+element-signal ::  JodsElement this.signal an abort listener that puts the element back gets a live signal :: expected AbortSignal{ …(1) } to be AbortSignal{ …(1) } // Object.is equality
+element-signal ::  JodsElement this.signal runs ondisconnect before the abort :: expected [ 'connect 1', 'abort 1', …(2) ] to deeply equal [ 'connect 1', 'clear timer 1', …(2) ]
+element-static-define ::  JodsElement.define is a no-op that still returns this when customElements is missing :: Cannot read properties of undefined (reading 'get')
+element-static-hydrate ::  JodsElement static hydrate preserves Light DOM static HTML on connect, tracks store reads, then commits and patches :: expected <b class="live"></b> to be <b class="live"></b> // Object.is equality
+element-static-hydrate ::  JodsElement static hydrate reuses an open DSD shadowRoot, preserves nodes on connect, and commits on first mutation :: expected "attachShadow" to not be called at all, but actually been called 1 times
+element-static-hydrate ::  JodsElement static hydrate commits fresh DOM on reconnect even before the first state mutation :: expected <b class="live"></b> to be <b class="live"></b> // Object.is equality
+element-static-hydrate ::  JodsElement static hydrate commits when onconnect() sets an attribute :: expected <b class="live"></b> to be <b class="live"></b> // Object.is equality
+element-static-hydrate ::  JodsElement static hydrate commits when onconnect() mutates the store :: expected <b class="live"></b> to be <b class="live"></b> // Object.is equality
+element-static-hydrate ::  JodsElement static hydrate preserves static DOM when onconnect() only adds a listener :: expected <b class="live"></b> to be <b class="live"></b> // Object.is equality
+element-static-hydrate ::  JodsElement static hydrate commits when onconnect() assigns a prop :: expected <b class="live"></b> to be <b class="live"></b> // Object.is equality
+element-static-hydrate ::  JodsElement static hydrate preserves static DOM when innerHTML inserts SSR attributes into a detached container :: expected <b class="live"></b> to be <b class="live"></b> // Object.is equality
+element-static-hydrate ::  JodsElement static hydrate patches in place on this.update() after adopting SSR DOM :: expected <b class="live"></b> to be <b class="live"></b> // Object.is equality
+element-static-hydrate ::  JodsElement static hydrate commits on a prop or attribute change after a skipped connect paint :: expected <b class="live"></b> to be <b class="live"></b> // Object.is equality
+element-static-hydrate ::  JodsElement open DSD warning does not warn when static shadow = true reuses the open shadowRoot :: expected 'ssr' to be 'ok' // Object.is equality
+element-static-props ::  JodsElement static props accepts assigned static observedAttributes without a setter TypeError :: expected [Function] to not throw an error but 'TypeError: Cannot set property observ…' was thrown
+element-static-props ::  JodsElement static props coerces number attributes including 0, negative, float, NaN, empty, and removal :: expected NaN to be 10 // Object.is equality
+element-static-props ::  JodsElement static props treats boolean default true as false when the attribute is absent :: expected true to be false // Object.is equality
+element-static-props ::  JodsElement static props does not clobber a subclass getter / setter for a prop :: expected '' to be 'manual' // Object.is equality
+element-static-props ::  JodsElement static props keeps subclass observedAttributes and attributeChangedCallback working :: Cannot set property observedAttributes of class JodsElement extends HTMLElement {
+element-static-props ::  JodsElement static props passes props from parent to child with jods/h and re-renders :: expected 'a|10|false|ada' to be 'a|3|false|ada' // Object.is equality
+element-static-styles ::  static styles takes a list, keeps its order and shares text between classes :: expected [ CSSStyleSheet{ …(2) }, …(1) ] to have a length of 3 but got 2
+element-static-styles ::  static styles is there before build(), which can add to it :: expected undefined to be CSSStyleSheet{ …(2) } // Object.is equality
+element-static-styles ::  static styles still renders when the browser refuses the styles :: expected '' to be 'here' // Object.is equality
+element-static-styles ::  static styles still renders without a global CSSStyleSheet, as in linkedom :: expected '' to be 'here' // Object.is equality

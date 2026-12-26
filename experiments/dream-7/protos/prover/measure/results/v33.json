@@ -1,0 +1,203 @@
+{
+ "base-jods-timers": {
+  "set": "correct",
+  "lib": "jods",
+  "task": "timers",
+  "laps": {
+   "walks": 12267,
+   "each": 3058,
+   "storage": 8759,
+   "typing": 13427,
+   "probes": 338
+  },
+  "worlds": 76,
+  "found": [],
+  "ms": 37851,
+  "notes": [],
+  "dropped": [],
+  "steps": 813,
+  "tries": 0,
+  "clicks": {
+   "button \"Start\"": "7/13",
+   "button \"Pause\"": "3/3",
+   "button \"Up\"": "2/4",
+   "button \"Down\"": "2/3",
+   "button \"Resume\"": "2/2",
+   "button \"Remove\"": "4/4"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": true
+ },
+ "T5": {
+  "set": "mine",
+  "lib": "jods",
+  "task": "timers",
+  "laps": {
+   "walks": 12228,
+   "each": 3043,
+   "storage": 8624,
+   "typing": 14459,
+   "probes": 175
+  },
+  "worlds": 78,
+  "found": [
+   {
+    "id": "typing goes on|",
+    "rule": "typing goes on",
+    "key": "text",
+    "say": "someone typed \"TeXYnt\" into \"Name\", and a third of a second later it shows \"Tent\"",
+    "steps": [
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "type \"Tent\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"2\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "type \"Tent\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"1\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "press Enter",
+      "store": []
+     },
+     {
+      "step": "type \"Soap\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"1\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "click \"Start\"",
+      "store": []
+     }
+    ],
+    "ms": 34644
+   }
+  ],
+  "ms": 38528,
+  "notes": [],
+  "dropped": [],
+  "steps": 822,
+  "tries": 5,
+  "clicks": {
+   "button \"Start\"": "7/13",
+   "button \"Pause\"": "3/3",
+   "button \"Up\"": "2/4",
+   "button \"Down\"": "2/3",
+   "button \"Resume\"": "2/2",
+   "button \"Remove\"": "4/4"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": true
+ },
+ "base-preact-timers": {
+  "set": "correct",
+  "lib": "preact",
+  "task": "timers",
+  "laps": {
+   "walks": 9770,
+   "each": 2859,
+   "storage": 9021,
+   "typing": 6718,
+   "probes": 216
+  },
+  "worlds": 128,
+  "found": [
+   {
+    "id": "tabs|",
+    "rule": "tabs",
+    "key": "rows",
+    "say": "the first tab shows [\"Tent\"], the second one []",
+    "steps": [
+     {
+      "step": "click \"Start\"",
+      "store": []
+     },
+     {
+      "step": "type \"Tent\" into \"Name\"",
+      "store": []
+     },
+     {
+      "step": "type \"1\" into \"Minutes\"",
+      "store": []
+     },
+     {
+      "step": "press Enter",
+      "store": []
+     }
+    ],
+    "ms": 6731
+   }
+  ],
+  "ms": 28584,
+  "notes": [],
+  "dropped": [],
+  "steps": 1286,
+  "tries": 5,
+  "clicks": {
+   "button \"Start\"": "6/9",
+   "button \"Down\"": "2/3",
+   "button \"Pause\"": "5/5",
+   "button \"Up\"": "2/3",
+   "button \"Resume\"": "2/2",
+   "button \"Remove\"": "5/5"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": true
+ },
+ "base-jods-packing": {
+  "set": "correct",
+  "lib": "jods",
+  "task": "packing",
+  "laps": {
+   "walks": 12954,
+   "each": 7236,
+   "storage": 8519,
+   "typing": 5479,
+   "probes": 101
+  },
+  "worlds": 147,
+  "found": [],
+  "ms": 34290,
+  "notes": [],
+  "dropped": [],
+  "steps": 1450,
+  "tries": 0,
+  "clicks": {
+   "button \"Add\"": "6/9",
+   "button \"Down\"": "1/3",
+   "button \"Up\"": "1/3",
+   "button \"Undo\"": "2/2",
+   "button \"Redo\"": "1/1",
+   "check \"Packed\"": "3/3",
+   "button \"Remove\"": "3/3"
+  },
+  "sends": [],
+  "gets": [],
+  "saves": true
+ }
+}

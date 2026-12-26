@@ -1,0 +1,27 @@
+{
+ "name": "jods fix",
+ "alias": {
+  "jods": "../../leakfix/dist/index.js",
+  "jods/element": "../../leakfix/dist/element.js",
+  "jods/html": "../../leakfix/dist/html.js",
+  "jods/html/hydrate": "../../leakfix/dist/html-hydrate.js",
+  "jods/persist/local": "../../leakfix/dist/persist-local.js",
+  "jods/history": "../../leakfix/dist/history.js",
+  "jods/batch": "../../leakfix/dist/batch.js",
+  "jods/react": "../../leakfix/dist/react.js",
+  "jods/preact": "../../leakfix/dist/preact.js",
+  "jods/zod": "../../leakfix/dist/zod.js",
+  "jods/persist": "../../leakfix/dist/persist.js",
+  "jods/persist/adapters": "../../leakfix/dist/persist-adapters.js",
+  "jods/persist/session": "../../leakfix/dist/persist-session.js",
+  "jods/persist/indexeddb": "../../leakfix/dist/persist-indexeddb.js",
+  "jods/sync": "../../leakfix/dist/sync.js",
+  "jods/stream": "../../leakfix/dist/stream.js",
+  "jods/h": "../../leakfix/dist/h.js",
+  "jods/list": "../../leakfix/dist/list.js",
+  "jods/diff": "../../leakfix/dist/diff.js",
+  "jods/persist/filter": "../../leakfix/dist/persist-filter.js",
+  "jods/sync/protect": "../../leakfix/dist/sync-protect.js",
+  "jods/i18n": "../../leakfix/dist/i18n.js"
+ }
+}
