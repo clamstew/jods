@@ -365,6 +365,17 @@ Call `define()` after the class. If the tag exists already, it does nothing.
 | `signal` | An `AbortSignal` that ends when the element leaves the page. Use it in `onconnect()` or in a handler, for `fetch()` and `addEventListener()` |
 | `update()` | Asks for a new render |
 
+### `ancestor` (`jods/element`) {#ancestor}
+
+Finds the nearest ancestor by constructor or CSS selector. Unlike `closest()`, it walks through Shadow DOM (`parentNode` or `host`). Returns `null` when nothing matches. The starting node itself is not a match.
+
+```js
+import { ancestor, JodsElement } from "jods/element";
+
+const tabs = ancestor(this, XTabs); // typed as XTabs | null
+const host = ancestor(this, "x-tabs"); // Element | null
+```
+
 - **Boolean `static props` follow HTML boolean attributes.** A missing attribute means `false`. So `static props = { enabled: true }` flips to `false` on mount when the attribute is absent. Default booleans to `false`, and use a positive-when-present name such as `disabled: false` or `open: false`.
 - **Lists and objects in `static props`** are shared by all elements. Put a new one there, `this.items = [...this.items, item]`, or use a store: `state = store({ items: [] })`.
 - **In development,** jods warns in the console about common mistakes.

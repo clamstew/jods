@@ -47,6 +47,31 @@ class MyCounter extends JodsElement {
 }
 ```
 
+Para un widget con componentes hijos, deja el store en el padre y encuéntralo con `ancestor()`. `closest()` se detiene en un shadow root; `ancestor()` recorre `parentNode` o `host` a través del Shadow DOM:
+
+```js
+import { ancestor, JodsElement } from "jods/element";
+
+class XTabs extends JodsElement {
+  static shadow = true;
+  tabs = store({ active: "a" });
+  render() {
+    return html`<slot></slot>`;
+  }
+}
+
+class XTab extends JodsElement {
+  static shadow = true;
+  static props = { name: "" };
+  render({ name }) {
+    const tabs = ancestor(this, XTabs)?.tabs;
+    return html`<button ?data-active=${tabs?.active === name} @click=${() => { if (tabs) tabs.active = name; }}><slot></slot></button>`;
+  }
+}
+```
+
+`ancestor(el, XTabs)` infiere la clase. `ancestor(el, "x-tabs")` toma un selector CSS. Ambos devuelven `null` cuando no hay coincidencia.
+
 ## Escribe el HTML
 
 Dentro de `` html`...` ``:

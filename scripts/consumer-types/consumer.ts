@@ -20,7 +20,7 @@ import {
 } from "jods/persist/indexeddb";
 import { sync } from "jods/sync";
 import { stream } from "jods/stream";
-import { JodsElement, define } from "jods/element";
+import { JodsElement, define, ancestor } from "jods/element";
 import { h } from "jods/h";
 import { html, render, type HtmlResult } from "jods/html";
 import { reconcileList } from "jods/list";
@@ -101,6 +101,13 @@ const ChainedDemo = class extends JodsElement {}.define(
 const chainedDemo: typeof ChainedDemo = ChainedDemo;
 const elementCtor: typeof JodsElement = JodsElement;
 const elementDefine: typeof JodsElement.define = JodsElement.define;
+const ancestorByCtor: DefinedDemoElement | null = ancestor(
+  document.body,
+  DefinedDemoElement
+);
+const ancestorBySelector: Element | null = ancestor(document.body, "div");
+void ancestorByCtor;
+void ancestorBySelector;
 
 const div: HTMLDivElement = h("div", { id: "app" }, "hello");
 const view: HtmlResult = html`<p>${count}</p>`;
