@@ -271,17 +271,20 @@ const update = (c: Shown, v: any): Shown => {
   return c;
 };
 const first = (c: Shown): any => (c.s ? c.n[0] : c.n || c);
-/** The nodes of `c` that are in `parent`: a component can take itself away. Without `parent` it is new. */
+/** The nodes of `c` that are in `parent`: a component can take itself away. 1: all of them. Without `parent` it is new. */
 const nodes = (c: Shown, fn: (n: any) => void, parent?: any): void => {
-  if (!c.s) return void ((!c.n || homes.get(c.n) === c) && fn(c.n || c)); // another hole may have taken it since
-  if (parent)
-    for (const n of c.n) {
+  const { n: own, root } = c;
+  if (!c.s) {
+    if (!own || homes.get(own) === c) fn(own || c); // another hole may have taken it since
+  } else if (parent)
+    for (const n of own) {
       for (const hole of c.at) if (hole.end === n) hole.c.forEach((x: Shown) => nodes(x, fn, parent));
-      if (n.parentNode === parent) fn(n);
+      if (parent === 1 || n.parentNode === parent) fn(n);
     }
   else {
     // All at once: a component finds the rest of its row when it connects. An <svg> stays behind.
-    (c.root.nodeType === 1 ? [...c.root.childNodes] : [c.root]).forEach(fn);
+    if (root.nodeType === 1) nodes(c, fn, root);
+    else fn(root);
     c.root = 0;
   }
 };
@@ -317,7 +320,7 @@ const content = (at: any, value: any): Text | Content => {
     const c = keys[i] == null ? old[i] : byKey.get(keys[i]);
     return left.has(c) && same(c, v, keys[i]) && left.delete(c) && c;
   });
-  left.forEach((c) => nodes(c, (n) => n.remove(), parent));
+  left.forEach((c) => nodes(c, (n) => n.remove(), 1)); // also a dialog that moved itself to the <body>
   const next = list.map((v, i) => (match[i] ? update(match[i], v) : make(v, end)));
   at.c = [...head, ...next, ...tail];
   arrange(parent, old, next, end, first, nodes);

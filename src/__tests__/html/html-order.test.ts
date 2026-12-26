@@ -156,6 +156,23 @@ describe.each(both)("components in rows, with %s", (name, html, render) => {
     expect(root.querySelector("section")!.children.length).toBe(0);
   });
 
+  it.each(["<x-dialog></x-dialog>", " <x-dialog></x-dialog> ", "<p></p><x-dialog></x-dialog>"])("leave with their row, also when they moved to the <body>: %s", (text) => {
+    if (!customElements.get(`x-dialog-${name}`))
+      component("x-dialog", (el) => el.parentNode !== document.body && document.body.append(el));
+    const open = () => document.querySelectorAll(`x-dialog-${name}`).length;
+    for (let round = 0; round < 2; round++) {
+      list(row(text, 1));
+      expect(open()).toBe(1);
+      list("");
+      expect(open()).toBe(0);
+      list([row("<p key=KEY></p>", 1), row(`<i key=KEY></i>${text}`, 2)]);
+      list([row(`<i key=KEY></i>${text}`, 2), row("<p key=KEY></p>", 1)]);
+      expect(open()).toBe(1);
+      list([row("<p key=KEY></p>", 1)]);
+      expect(open()).toBe(0);
+    }
+  });
+
   it("rows with spaces around them are right after other code moved one", () => {
     const text = "\n  <p key=KEY>KEY</p>\n";
     list([1, 2, 3, 4].map((k) => row(text, k)));
