@@ -885,6 +885,18 @@ describe("JodsElement.render() history auto-track", () => {
     expect({ count: s.count, extra: s.extra }).toEqual({ count: 0, extra: 0 });
   });
 
+  it("the same when it writes further inside, or follows a row", () => {
+    const s = store({ rows: [{ done: false }], o: { extra: 0 } });
+    const h = history(s);
+    onUpdate(s, () => {
+      if (h.canUndo && s.o.extra < 3) s.o.extra++;
+    });
+    s.rows[0].done = true;
+    expect([s.o.extra, h.entries.length]).toEqual([2, 2]);
+    h.undo();
+    expect([s.rows[0].done, s.o.extra]).toEqual([false, 0]);
+  });
+
   it("tells about the last write when a subscriber calls destroy() on it", () => {
     const s = store({ count: 0 });
     onUpdate(s, () => {

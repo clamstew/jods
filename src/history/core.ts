@@ -148,19 +148,9 @@ export class History<T extends StoreState> {
       // Add initial state as first entry
       this.addEntry(initialState, null, this.lastProcessedState);
 
-      // Subscribe to store changes. Root-key reads put `live` with other key
-      // listeners, so computed() sees the new index before they read it. `rec`
-      // hears the store after those readers, so a nested write is its own step.
-      const who = (store as any)[NODE].s.w;
-      const live = () => {
-        const raw = bare(store);
-        for (const k in store) {
-          // Unread computed() and native getters stay lazy: touching store[k] would run them.
-          if (Object.getOwnPropertyDescriptor(raw, k)?.get || isComputed(raw[k])) continue;
-          void store[k];
-        }
-        this.commit();
-      };
+      // `live` records a write before anybody hears of it, so computed() sees the new index. `rec`
+      // hears the store after its other readers, so what they write belongs to the step.
+      const { s } = (store as any)[NODE], who = s.w, live = () => this.commit();
       const rec = () => {
         const currentState = store.getState(); // it hears of every change, also of new stores inside
         untracked(() => {
@@ -181,9 +171,9 @@ export class History<T extends StoreState> {
           this.scheduleCapture();
         });
       };
-      const stopLive = store.subscribe(live);
+      (s.h ||= new Set()).add(live);
       const stopRec = store.subscribe(rec);
-      this.unsubscribe = () => (stopLive(), stopRec());
+      this.unsubscribe = () => (s.h.delete(live), stopRec());
     }
   }
 

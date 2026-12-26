@@ -46,6 +46,7 @@ export interface StoreSource extends Source {
   x: Node; // x: its root object
   n: number;
   f?: number; // f: its readers hear of a batch right now
+  h?: Set<() => void>; // h: jods/history records a write before anybody hears of it
   r?: WeakRef<StoreSource>; // r: itself, once someone followed it as a whole
   in?: WeakSet<object>; // in: all objects in it, once somebody looked. See add()
   up?: Set<WeakRef<StoreSource>>; // up: the stores that have this one inside
@@ -253,10 +254,11 @@ const wake = (n: Node, v: any, key?: PropertyKey): void => {
 const news = (from: Source[] & { k?: PropertyKey }, keys?: Map<Source, Set<any>>): void => {
   // now: elements. They look at once, but not before all computed values know. late: subscribers that hear of it through a computed value
   const now: Watcher[] = [], subs = new Set<Watcher>(), late = new Set<Watcher>();
-  // Those who listen to a root key or the store come first, then those who read the object inside itself, maybe from another store.
+  // Those who follow a store as a whole come last: jods/history ends the step there.
   const told = (n: Source) => tell(n, now, subs, late, keys ? keys.get(n) : n === from[0] ? from.k : undefined);
-  for (const n of from) if (n.at === undefined) told(n);
-  for (const n of from) if (n.at !== undefined) told(n);
+  for (const n of from) n.h?.forEach((f: () => void) => f());
+  for (const n of from) if (!n.wrap) told(n);
+  for (const n of from) if (n.wrap) told(n);
   const direct = keys && new Set(subs);
   for (const w of late) subs.add(w);
   // c: it read something that is different now. That stays so if the value goes back: a field may show other text meanwhile.
