@@ -4,6 +4,8 @@
  * Shared template/DOM runtime for `jods/html` and `jods/html/hydrate`.
  */
 
+import { arrange } from "./arrange";
+
 /** `Symbol.for("jods.render")` */
 const jodsRender: unique symbol = Symbol.for("jods.render") as never;
 
@@ -45,13 +47,13 @@ export class Result {
 }
 
 export type AttrPart = {
-  t: 1 | 2 | 3 | 4; // t: 1 attr, 2 bool, 3 prop, 4 event
+  t: 1 | 2 | 3 | 4; // t: part kind, 1 attr, 2 bool, 3 prop, 4 event
   i: number; // i: template value index
   nm: string; // nm: attribute name
   el: number; // el: element index
   o: number[]; // o: hole indexes
   sg: string[]; // sg: string segments
-  w: boolean; // w: the hole is the whole attribute value
+  w: boolean; // w: whole, the hole is the whole attribute value
 };
 
 type ChildPart = {
@@ -62,10 +64,10 @@ type ChildPart = {
 type TplPart = AttrPart | ChildPart;
 
 export type Compiled = {
-  e?: boolean; // e: has a component, so values are set before its nodes go into the page
+  e?: boolean; // e: early, has a component, so values are set before its nodes go into the page
   mk: string; // mk: markup
   ps: TplPart[]; // ps: parts
-  tp?: (Proto | undefined)[]; // tp: parsed call site, [html, svg]
+  tp?: (Proto | undefined)[]; // tp: templates, parsed call site, [html, svg]
   k?: number; // k: template value index of the root element's `key`
 };
 
@@ -82,17 +84,17 @@ export type PartInst = {
   el?: Element; // el: bound element (attribute, property, event parts)
   h?: EventListener | null; // h: handler
   handleEvent: (e: Event) => void;
-  a?: Comment; // a, z: child part markers
-  z?: Comment;
+  a?: Comment; // a: start marker of a child part
+  z?: Comment; // z: end marker of a child part
   s: Slot[]; // s: slots
 };
 
 export type Inst = {
   st: TemplateStringsArray; // st: strings
-  n: Node[]; // n: nodes
+  n: Node[]; // n: nodes, the exact list of this view's own nodes
   ps: PartInst[]; // ps: parts
   k?: unknown; // k: root key
-  u?: Map<Node, PartInst>; // u: start marker to part, for holes at the root
+  u?: Map<Node, PartInst>; // u: up, start marker to part, for holes at the root
 };
 
 /** X.c / X.n: mutable commit + nest hooks (client may replace). */
@@ -463,40 +465,30 @@ function commitChild(part: PartInst, value: unknown): void {
     return slot!;
   });
 
-  let cursor: Node | null = start.nextSibling;
-  // moveBefore() keeps focus, iframes and animations. Safari does not have it (#357).
-  const moves = "moveBefore" in parent;
-  const move = (node: Node, before: Node | null) =>
-    (parent as any)[moves && node.parentNode == parent ? "moveBefore" : "insertBefore"](node, before);
-  const holdsFocus = (node: Node) => !moves && node.contains((parent.getRootNode() as Document).activeElement);
-  const nodes: Node[] = [];
-  for (const slot of next) eachNode(slot, (node) => nodes.push(node));
-  for (let i = 0; i < nodes.length; i++) {
-    const node = nodes[i];
-    if (node != cursor) {
-      // Put aside what is in front of this node, when that is less work than moving
-      // this node: only one is in front, and it does not belong right behind this one.
-      // Also when someone is typing in here: a move would take the focus and close a
-      // phone's keyboard.
-      const typing = holdsFocus(node);
-      const front: Node[] = [];
-      let n = cursor;
-      for (; n && n != end && n != node && (typing || !front[0]); n = n.nextSibling) front.push(n);
-      if (n == node && (typing || (nodes[i + 1] != cursor && !holdsFocus(cursor!)))) {
-        const to = typing ? node.nextSibling : end;
-        for (const other of front) move(other, to);
-        // A move can run a component's code, which can remove this node.
-        cursor = node.parentNode == parent ? node : end;
+  // Old order comes from the page, so a drag that moved one node is visible.
+  // A new client row is still off the page: put a multi-node row in at once,
+  // so a component finds the rest of the row when it connects.
+  const kept = new Set(match);
+  const rows = new Set<Node>(); // rows: nodes this hole will place, in order
+  const old: Node[] = [];
+  for (const slot of next) {
+    const fresh: Node[] = [];
+    eachNode(slot, (node) => {
+      // A kept row moves only nodes still here. A dialog that moved to <body> stays.
+      // Text and app nodes follow this hole, also from another parent.
+      if (slot.k != 2 || node.parentNode == parent || (!kept.has(slot) && !node.isConnected)) {
+        rows.add(node);
+        fresh.push(node);
       }
-    }
-    if (node == cursor) cursor = node.nextSibling;
-    else move(node, cursor);
+    });
+    if (fresh[1] && !fresh[0].isConnected) end.before(...fresh);
   }
-  while (cursor && cursor != end) {
-    const after: Node | null = cursor.nextSibling;
-    (cursor as ChildNode).remove();
-    cursor = after;
+  for (let n = start.nextSibling, after; n && n != end; n = after) {
+    after = n.nextSibling;
+    if (!rows.has(n)) (n as ChildNode).remove();
+    old.push(n);
   }
+  arrange(parent, old, [...rows], end);
   part.s = next;
 }
 
