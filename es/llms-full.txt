@@ -2183,7 +2183,7 @@ El primer argumento puede ser `localStorage`, `sessionStorage` o un [adaptador d
 | --- | --- |
 | `key` | El nombre en el almacenamiento. Por defecto es `"jods"`, así que ponlo |
 | `allowList` | Guarda solo estas claves |
-| `denyList`, `sensitiveKeys` | Nunca guarda ni carga estas claves |
+| `denyList`, `sensitiveKeys` | Nunca guarda estas claves. Un valor guardado antes se carga, y al hacerlo se borra del almacenamiento |
 | `persistenceFilter` | `(key, value, path) => boolean`, se llama para cada clave |
 | `partial` | `(state) => part`: guarda lo que devuelve |
 | `version`, `migrate` | `migrate(old)` se ejecuta cuando la versión guardada es otra. Léela en `old.version` |
