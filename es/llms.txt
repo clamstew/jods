@@ -19,7 +19,7 @@ Local stdio MCP server: packages/mcp (bin jods-mcp; not on npm yet). Tools: get_
 ### Public API (import paths)
 
 - `jods`: `computed`, `diff`, `isComputed`, `json`, `onUpdate`, `store`
-- `jods/element`: `define`, `JodsElement`
+- `jods/element`: `ancestor`, `define`, `JodsElement`
 - `jods/html`: `html`, `render`
 - `jods/html/hydrate`: `html`, `render`
 - `jods/persist/local`: `persist`

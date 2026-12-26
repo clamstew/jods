@@ -48,6 +48,31 @@ class MyCounter extends JodsElement {
 
 Two copies of a widget on one page need their own store. `this.closest("x-tabs")` cannot see through a shadow root. [`provide` / `consume` from `jods/context`](/context) can.
 
+For a widget with child components, keep the store on the parent and find it with `ancestor()`. `closest()` stops at a shadow root; `ancestor()` walks `parentNode` or `host` across Shadow DOM:
+
+```js
+import { ancestor, JodsElement } from "jods/element";
+
+class XTabs extends JodsElement {
+  static shadow = true;
+  tabs = store({ active: "a" });
+  render() {
+    return html`<slot></slot>`;
+  }
+}
+
+class XTab extends JodsElement {
+  static shadow = true;
+  static props = { name: "" };
+  render({ name }) {
+    const tabs = ancestor(this, XTabs)?.tabs;
+    return html`<button ?data-active=${tabs?.active === name} @click=${() => { if (tabs) tabs.active = name; }}><slot></slot></button>`;
+  }
+}
+```
+
+`ancestor(el, XTabs)` infers the class. `ancestor(el, "x-tabs")` takes a CSS selector. Both return `null` when nothing matches.
+
 ## Write markup
 
 Inside `` html`...` ``:
