@@ -1,6 +1,6 @@
 import type { StoreState } from "../core/store";
 import { isObj, isObject, MARKERS, markerOf, pick } from "./computed";
-import { isUnsafeKey, type Changes } from "./patch";
+import { isUnsafeKey } from "./patch";
 import type { Protect, ProtectRules } from "./types";
 
 type Path = string[];

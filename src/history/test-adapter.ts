@@ -168,6 +168,4 @@ export function createTestHistory<T extends StoreState>(
   return historyInstance;
 }
 
-// Re-export the diff function for testing, as it's imported in this context
-import { diff } from "../diff";
 import { snapshot } from "./snapshot";
