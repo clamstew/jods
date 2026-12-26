@@ -92,11 +92,11 @@ In 3.4, swapping rows and turning the order around only changed the text inside 
 
 ## Size {#size}
 
-What you import to make a store the usual way (2026-12-25), minified and gzipped with [size-limit](https://github.com/ai/size-limit). For Redux Toolkit that is `configureStore` with `createSlice`. `node scripts/sizes/write.mjs` measures again and updates this table.
+What you import to make a store the usual way (2026-12-26), minified and gzipped with [size-limit](https://github.com/ai/size-limit). For Redux Toolkit that is `configureStore` with `createSlice`. `node scripts/sizes/write.mjs` measures again and updates this table.
 
 | Library | Version | Import | Gzipped |
 | --- | --- | --- | ---: |
-| jods | 5.0.2 | `{ store }` | 3.32 kB |
+| jods | 5.0.3 | `{ store }` | 3.32 kB |
 | valtio | 2.3.2 | `{ proxy }` | 964 B |
 | zustand | 5.1.0 | `{ createStore }` | 209 B |
 | @preact/signals-core | 1.15.0 | `{ signal }` | 1.60 kB |
