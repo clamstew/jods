@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { computed, json, store } from "../../../index";
+import { computed, json, onUpdate, store } from "../../../index";
 import { batch } from "../../../batch";
 import { JodsElement } from "../../../element";
 import { html } from "../../../html";
@@ -537,5 +537,96 @@ describe("a store inside a store", () => {
     stop();
     el.remove();
     expect([readersOf(s), readersOf(box)]).toEqual([0, 0]);
+  });
+
+  it("subscribers that come and go leave nothing in the inner store, even if it was written meanwhile", () => {
+    const { s, box } = two();
+    const places = () => (box as any)[Symbol.for("jods.n")].s.up?.size ?? 0;
+    for (let i = 0; i < 50; i++) {
+      const stop = onUpdate(s, () => void s.box);
+      box.a++; // from now on the inner store knows where it is
+      stop();
+    }
+    box.a++;
+    expect(places()).toBe(0);
+    let calls = 0;
+    const stop = onUpdate(s, () => void (calls++, s.box)); // and the next one still hears of it
+    calls = 0;
+    box.a++;
+    expect([calls, places()]).toEqual([1, 1]);
+    stop();
+  });
+
+  it("a subscriber still hears of all after a computed value lost its last reader for the second time", () => {
+    const list = store({ items: [{ done: false }] });
+    const other = store({ z: 0 });
+    const text = computed(() => JSON.stringify(list));
+    const show = () => onUpdate(other, () => void text()); // a part of the page that comes and goes
+    let saved = "";
+    show()();
+    const stop = onUpdate(list, () => {
+      saved = JSON.stringify(list.items);
+    });
+    show()(); // this dropped the record that the saver needs
+    list.items[0].done = true;
+    expect(saved).toBe('[{"done":true}]');
+    stop();
+  });
+
+  it("a computed value without a reader still sees what changes in an inner store", () => {
+    const inner = store({ n: 0 });
+    const outer = store({ inner });
+    const other = store({ z: 0 });
+    const all = computed(() => json(outer));
+    const seen: number[] = [];
+    const show = () => onUpdate(other, () => void seen.push(all().inner.n));
+    const stop = show();
+    inner.n++;
+    stop();
+    inner.n++;
+    expect(all().inner.n).toBe(2);
+    show()(); // it comes back, and goes again
+    inner.n++;
+    expect(all().inner.n).toBe(3);
+    const last = show();
+    inner.n++;
+    expect(seen.at(-1)).toBe(4);
+    last();
+  });
+
+  it("a computed value that throws does not run at each read after its last reader went", () => {
+    const list = store({ rows: [], bad: true });
+    const other = store({ z: 0 });
+    let runs = 0;
+    const check = computed(() => {
+      runs++;
+      if (json(list).bad) throw new Error("bad");
+      return "good";
+    });
+    const read = () => expect(check).toThrow("bad");
+    onUpdate(other, read)();
+    runs = 0;
+    for (let i = 0; i < 20; i++) {
+      other.z++; // check() reads nothing of it
+      read();
+    }
+    expect(runs).toBeLessThan(2);
+    list.bad = false;
+    expect(check()).toBe("good");
+  });
+
+  it("a subscriber can read a computed value of an inner store and then write to it", () => {
+    const inner = store({ n: 0 });
+    const outer = store({ inner });
+    const other = store({ z: 0 });
+    const copy = computed(() => json(inner));
+    onUpdate(outer, () => void outer.inner);
+    inner.n++;
+    onUpdate(other, () => {
+      copy();
+      if (other.z === 1 && inner.n === 1) inner.n++; // once: it reads what it writes, so it runs again
+    });
+    other.z++;
+    expect(copy()).toEqual({ n: 2 });
   });
 });

@@ -96,7 +96,7 @@ export const G: {
   round: number;
   lazy: Set<WeakRef<Slot>>;
   hint?: (w: Watcher) => void;
-} = ((globalThis as any)[Symbol.for("jods.5")] ||= { cur: undefined, gen: 0, batches: [], dirty: new Map(), copies: undefined, round: 0, lazy: new Set() });
+} = ((globalThis as any)[Symbol.for("jods.5")] ||= { cur: undefined, gen: 0, batches: [], dirty: new Map(), round: 0, lazy: new Set() });
 const { batches, dirty, lazy } = G;
 /** jods/json: the last copy of each object. A write marks it as old. */
 export const copiesOf = () => (G.copies ||= new WeakMap());
@@ -125,11 +125,20 @@ export const watch = <T>(w: Watcher | 0, fn: () => T): T => {
     }
   }
 };
-/** `w` read less than before, so what it read before still counts, with the values of now. */
+/**
+ * `w` read less than before, so what it read before still counts, with the values of now. What it read again, at the same
+ * place, is there already: the list of a function that throws each time would grow for ever. Nor does a dropped slot stay.
+ */
 export const again = (old: Log, w: Watcher) => {
   const { l } = w;
-  for (let i = 0; i < old.length; i += 3) l.push(old[i], old[i + 1], peek(old[i], old[i + 1]));
-  for (let i = l.length - old.length, j = 2; j < old.length; j += 3) if (!Object.is(old[j], l[i + j])) unseen(w, old[j - 2], old[j - 1], l[i + j]);
+  for (let i = 0; i < old.length; i += 3) {
+    const from = old[i], k = old[i + 1];
+    if (from !== l[i] || k !== l[i + 1]) {
+      const v = peek(from, k);
+      if (from.v !== Object) l.push(from, k, v);
+      if (!Object.is(v, old[i + 2])) unseen(w, from, k, v);
+    }
+  }
 };
 /**
  * `w` did not look at `v`, the new value of what it read. An object can change inside,
@@ -138,7 +147,7 @@ export const again = (old: Log, w: Watcher) => {
 const unseen = (w: Watcher, from: any, k: any, v: any): void => {
   if (Object(v) !== v && typeof k !== "symbol") return; // symbol: an object has other keys, or a list other rows
   if (from.fn) return void from.l.forEach((f: any, i: number, l: Log) => i % 3 || unseen(w, f, l[i + 1], v));
-  for (; from.up; from = from.up) k = from.at;
+  for (; from.at != null; from = from.up) k = from.at; // not from.up: a store has one too, those who have it inside
   const { s } = from, { l } = w, was = G.cur;
   if (l.includes(s) || l.includes(s.k?.get(k) || s)) return;
   if (from !== s.x || typeof k === "symbol") return whole(w, s);
@@ -157,11 +166,18 @@ const on = (from: Source, w: any): void => {
   }
 };
 const off = (from: Source, w: any): any => ((from.ks = 0), from.w.delete(w)) && !from.w.size &&
-  // While someone reads, a slot waits: that one may have read it, and listens when it is done. The next write drops it.
-  (from.fn ? each(from.l, (f) => off(f, from)) : from.in && !G.cur && drop(from as Slot));
-const drop = ({ r, s, k }: Slot) => {
-  if (r) lazy.delete(r);
-  s.k!.delete(k);
+  (from.fn ? each(from.l, (f) => off(f, from)) : from.in && drop(from as Slot));
+/**
+ * A slot that nobody listens to goes. While someone reads, it waits: that one may have read it, and listens when it is
+ * done. The next write drops it. A computed value may still have it in its list. From now on it is different each time
+ * (t is no number, and v() gives a new object), so that one runs again when somebody reads it, and finds the new slot.
+ */
+const drop = (slot: Slot): unknown => {
+  if (slot.w.size || G.cur) return;
+  lazy.delete(slot.r!);
+  if (slot.s.k!.get(slot.k) === slot) slot.s.k!.delete(slot.k);
+  (slot as Source).v = slot.t = Object as any;
+  return ++G.gen;
 };
 const each = (log: Log, fn: (from: Source) => void) => {
   for (let i = 0; i < log.length; i += 3) if (log[i] !== log[i - 3]) fn(log[i]);
@@ -239,7 +255,7 @@ const wake = (n: Node, v: any, key?: PropertyKey): void => {
   }
   s.n++;
   s.k?.forEach((slot, k) => {
-    if (!slot.w.size && !G.cur) return drop(slot);
+    if (drop(slot)) return;
     if (n === s.x ? !slot.in.has(n.o) : !holds(slot, n)) {
       if (n === s.x && k === key) slot.add(v);
       return;
@@ -252,13 +268,17 @@ const wake = (n: Node, v: any, key?: PropertyKey): void => {
     if (!slot) lazy.delete(r);
     else if (slot.s !== s) slot.walk(); // this store may be inside of it
   }
-  s.up?.forEach((slot) => (slot.add(v), from.push(slot)));
+  s.up?.forEach((slot) => (drop(slot) ? s.up!.delete(slot) : (slot.add(v), from.push(slot))));
   for (const f of from)
     if (f.in) {
       f.t = G.gen;
       f.n++;
     }
-  if (G.cur?.b && G.cur.a) from.forEach((f) => (G.cur.own ||= new Set()).add(f)); // own: an element writes while it draws
+  const { cur } = G;
+  if (cur?.b && cur.a) {
+    cur.own ||= new Set(); // own: an element writes while it draws
+    from.forEach((f) => cur.own.add(f));
+  }
   if (!batches.includes(s)) return news(from);
   if (!dirty.has(s)) dirty.set(s, new Map());
   const all = dirty.get(s)!; // object -> the keys that were written

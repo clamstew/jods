@@ -81,12 +81,13 @@ const samePlace = (before: any, last: any, now: any): boolean =>
 export class History<T extends StoreState> {
   private ents: HistoryEntry<T>[] = []; // ents: entries
   private idx: number = -1; // idx: currentIndex
-  private maxEntries: number;
-  private throttleMs: number;
-  private active: boolean;
-  private debugEnabled: boolean;
-  private unsubscribe: (() => void) | null = null;
-  private store: T & Store<T>;
+  // declare: the constructor sets these. Without it, the build writes a call for each.
+  declare private maxEntries: number;
+  declare private throttleMs: number;
+  declare private active: boolean;
+  declare private debugEnabled: boolean;
+  declare private unsubscribe?: (() => void) | null;
+  declare private store: T & Store<T>;
   private isTimeTraveling = false;
   private throttleTimer: ReturnType<typeof setTimeout> | null = null;
   private throttlePending = false;
@@ -116,7 +117,6 @@ export class History<T extends StoreState> {
   private was: any = null; // was: the state before that event, or before the letters that were deleted
 
   constructor(store: T & Store<T>, options: HistoryOptions = {}) {
-    this.hideInternals();
     this.store = store;
     this.maxEntries = options.maxEntries || 50;
     // Non-finite and <= 0 keep the original immediate, timer-free recording path.
@@ -185,6 +185,7 @@ export class History<T extends StoreState> {
       const stopRec = store.subscribe(rec);
       this.unsubscribe = () => (stopLive(), stopRec());
     }
+    this.hideInternals();
   }
 
   // Keep these off Object.keys() and JSON.stringify(). The methods are bound, so
@@ -192,7 +193,7 @@ export class History<T extends StoreState> {
   // method of a subclass first.
   private hideInternals(): void {
     for (const key of [
-      ...Object.keys(this), // the fields above that start with a value
+      ...Object.keys(this), // the fields above
       "undo",
       "redo",
       "travelTo",

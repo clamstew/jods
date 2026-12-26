@@ -161,7 +161,7 @@ Le premier argument peut être `localStorage`, `sessionStorage` ou un [adaptateu
 | --- | --- |
 | `key` | Le nom dans le stockage. `"jods"` par défaut, donc choisissez-le |
 | `allowList` | N'enregistre que ces clés |
-| `denyList`, `sensitiveKeys` | N'enregistre et ne charge jamais ces clés |
+| `denyList`, `sensitiveKeys` | N'enregistre jamais ces clés. Une valeur enregistrée auparavant est chargée, puis retirée du stockage |
 | `persistenceFilter` | `(key, value, path) => boolean`, appelée pour chaque clé |
 | `partial` | `(state) => part` : enregistre ce qu'elle retourne |
 | `version`, `migrate` | `migrate(old)` s'exécute quand la version enregistrée est différente. Lisez-la dans `old.version` |
