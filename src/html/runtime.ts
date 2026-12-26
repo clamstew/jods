@@ -5,6 +5,8 @@
  * Keep this file aligned with `src/html/index.ts`.
  */
 
+import { arrange } from "./arrange";
+
 /** `Symbol.for("jods.render")` */
 const jodsRender: unique symbol = Symbol.for("jods.render") as never;
 
@@ -110,9 +112,6 @@ const views = new WeakMap<Node, Inst>();
 const fragNodes = new WeakMap<Node, Node[]>();
 const homes = new WeakMap<Node, Slot>(); // homes: slot that last placed an app's own node
 const busy = new Map<ParentNode, HtmlInput | undefined>(); // busy: containers in a render, and what to draw after it
-
-const isSkip = (v: unknown) =>
-  v == null || v === true || v === false;
 
 /** Parse static markup + drop zones once per call-site strings. */
 function compile(strings: TemplateStringsArray): Compiled {
@@ -235,11 +234,7 @@ function getCompiled(strings: TemplateStringsArray): Compiled {
 
 function isSvgContext(node: Node | null | undefined): boolean {
   const el = node as Element;
-  return (
-    !!el &&
-    el.namespaceURI === SVG_NS &&
-    el.localName !== "foreignObject"
-  );
+  return el?.namespaceURI === SVG_NS && el.localName !== "foreignObject";
 }
 
 /** A parsed call site: the node to clone and where each part's nodes sit. */
@@ -359,13 +354,11 @@ function mountInst(
 const isNode = (v: any): v is Node => v.nodeType > 0;
 
 function flatten(v: unknown, out: unknown[]): void {
-  if (isSkip(v)) return;
-  if (Array.isArray(v)) {
-    return v.forEach((item) => flatten(item, out));
-  }
+  if (v == null || v === true || v === false) return;
+  if (Array.isArray(v)) return v.forEach((item) => flatten(item, out));
   if (isNode(v) && v.nodeType === 11) {
     let tracked = fragNodes.get(v);
-    if (v.childNodes.length) {
+    if (v.firstChild) {
       tracked = Array.from(v.childNodes);
       fragNodes.set(v, tracked);
     }
@@ -385,27 +378,25 @@ function keyOf(v: unknown): unknown {
 }
 
 /**
- * Call `fn` with each of a slot's nodes, in order. A hole at the root of a
+ * Call `fn` with each node of the slots, in order. A hole at the root of a
  * nested template keeps its content between two of the instance's own nodes,
  * so that content counts as the slot's nodes too.
  */
-function eachNode(slot: Slot, fn: (node: Node) => void): void {
-  if (slot.k !== 2) {
+function eachNode(slots: Iterable<Slot>, fn: (node: Node) => void): void {
+  for (const slot of slots)
+    if (slot.k === 2)
+      for (const node of slot.inst.nodes) {
+        fn(node);
+        eachNode(slot.inst.tops?.get(node)?.slots || [], fn);
+      }
     // A node that another hole has taken since is not this slot's any more.
-    if (!slot.k || homes.get(slot.n) === slot) fn(slot.n);
-    return;
-  }
-  const inst = slot.inst;
-  for (const node of inst.nodes) {
-    fn(node);
-    inst.tops?.get(node)?.slots.forEach((inner) => eachNode(inner, fn));
-  }
+    else if (!slot.k || homes.get(slot.n) === slot) fn(slot.n);
 }
 
 function commitChild(part: PartInst, value: unknown): void {
-  const { start, end } = part;
-  const parent = start?.parentNode;
-  if (!parent || !end) return;
+  const { start, end } = part as Required<PartInst>;
+  const parent = end && start.parentNode; // no `end` in a <textarea>, <title> or <style>: only text can stand there
+  if (!parent) return;
   const items: unknown[] = [];
   flatten(value, items);
   const prev = part.slots;
@@ -433,7 +424,7 @@ function commitChild(part: PartInst, value: unknown): void {
       return slot;
     }
   });
-  unused.forEach((slot) => eachNode(slot, (node) => (node as ChildNode).remove()));
+  eachNode(unused, (node) => (node as ChildNode).remove());
 
   const next = items.map((item, i): Slot => {
     let slot = match[i];
@@ -453,39 +444,15 @@ function commitChild(part: PartInst, value: unknown): void {
     return slot!;
   });
 
-  let cursor: Node | null = start.nextSibling;
-  // moveBefore() keeps focus, iframes and animations. Safari does not have it (#357).
-  const moves = "moveBefore" in parent;
-  const move = (node: Node, before: Node | null) =>
-    (parent as any)[moves && node.parentNode === parent ? "moveBefore" : "insertBefore"](node, before);
-  const holdsFocus = (node: Node) => !moves && node.contains((parent.getRootNode() as Document).activeElement);
-  const nodes: Node[] = [];
-  next.forEach((slot) => eachNode(slot, (node) => nodes.push(node)));
-  nodes.forEach((node, i) => {
-    if (node !== cursor) {
-      // Put aside what is in front of this node, when that is less work than moving
-      // this node: only one is in front, and it does not belong right behind this one.
-      // Also when someone is typing in here: a move would take the focus and close a
-      // phone's keyboard.
-      const typing = holdsFocus(node);
-      const front: Node[] = [];
-      let n = cursor;
-      for (; n && n !== end && n !== node && (typing || !front[0]); n = n.nextSibling) front.push(n);
-      if (n === node && (typing || (nodes[i + 1] !== cursor && !holdsFocus(cursor!)))) {
-        const to = typing ? node.nextSibling : end;
-        front.forEach((other) => move(other, to));
-        // A move can run a component's code, which can remove this node.
-        cursor = node.parentNode === parent ? node : end;
-      }
-    }
-    if (node === cursor) cursor = node.nextSibling;
-    else move(node, cursor);
-  });
-  while (cursor && cursor !== end) {
-    const after: Node | null = cursor.nextSibling;
-    (cursor as ChildNode).remove();
-    cursor = after;
+  // Start from what is on the page: other code may have moved rows, or put something in between.
+  const nodes = new Set<Node>(), old: Node[] = [];
+  eachNode(next, (node) => nodes.add(node));
+  for (let n = start.nextSibling, after; n && n !== end; n = after) {
+    after = n.nextSibling;
+    if (!nodes.has(n)) n.remove();
+    old.push(n);
   }
+  arrange(parent, old, [...nodes], end);
   part.slots = next;
 }
 
@@ -611,18 +578,13 @@ export function render(container: ParentNode, result: HtmlResult): void {
   }
   // Rows that move or leave can run code that renders this container again. That
   // render waits for this one, or both would change the same nodes.
-  if (busy.has(container)) {
-    busy.set(container, result);
-    return;
-  }
+  if (busy.has(container)) return void busy.set(container, result);
   busy.set(container, undefined);
   try {
     const inst = views.get(container as Node);
     if (
       inst?.strings === result.strings &&
-      (inst.nodes.length
-        ? inst.nodes.every((n) => n.parentNode === container)
-        : !container.childNodes.length)
+      (inst.nodes[0] ? inst.nodes.every((n) => n.parentNode === container) : !container.firstChild)
     )
       commitInst(inst, result.values);
     else
