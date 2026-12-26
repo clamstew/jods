@@ -5,6 +5,8 @@
  * Keep this file aligned with `src/html/index.ts`.
  */
 
+import { arrange } from "./arrange";
+
 /** `Symbol.for("jods.render")` */
 const jodsRender: unique symbol = Symbol.for("jods.render") as never;
 
@@ -390,22 +392,19 @@ function keyOf(v: unknown): unknown {
  * so that content counts as the slot's nodes too.
  */
 function eachNode(slot: Slot, fn: (node: Node) => void): void {
-  if (slot.k !== 2) {
-    // A node that another hole has taken since is not this slot's any more.
-    if (!slot.k || homes.get(slot.n) === slot) fn(slot.n);
-    return;
-  }
-  const inst = slot.inst;
-  for (const node of inst.nodes) {
-    fn(node);
-    inst.tops?.get(node)?.slots.forEach((inner) => eachNode(inner, fn));
-  }
+  if (slot.k === 2)
+    for (const node of slot.inst.nodes) {
+      fn(node);
+      slot.inst.tops?.get(node)?.slots.forEach((inner) => eachNode(inner, fn));
+    }
+  // A node that another hole has taken since is not this slot's any more.
+  else if (!slot.k || homes.get(slot.n) === slot) fn(slot.n);
 }
 
 function commitChild(part: PartInst, value: unknown): void {
-  const { start, end } = part;
-  const parent = start?.parentNode;
-  if (!parent || !end) return;
+  const { start, end } = part as Required<PartInst>;
+  const parent = start.parentNode;
+  if (!parent) return;
   const items: unknown[] = [];
   flatten(value, items);
   const prev = part.slots;
@@ -453,39 +452,15 @@ function commitChild(part: PartInst, value: unknown): void {
     return slot!;
   });
 
-  let cursor: Node | null = start.nextSibling;
-  // moveBefore() keeps focus, iframes and animations. Safari does not have it (#357).
-  const moves = "moveBefore" in parent;
-  const move = (node: Node, before: Node | null) =>
-    (parent as any)[moves && node.parentNode === parent ? "moveBefore" : "insertBefore"](node, before);
-  const holdsFocus = (node: Node) => !moves && node.contains((parent.getRootNode() as Document).activeElement);
-  const nodes: Node[] = [];
-  next.forEach((slot) => eachNode(slot, (node) => nodes.push(node)));
-  nodes.forEach((node, i) => {
-    if (node !== cursor) {
-      // Put aside what is in front of this node, when that is less work than moving
-      // this node: only one is in front, and it does not belong right behind this one.
-      // Also when someone is typing in here: a move would take the focus and close a
-      // phone's keyboard.
-      const typing = holdsFocus(node);
-      const front: Node[] = [];
-      let n = cursor;
-      for (; n && n !== end && n !== node && (typing || !front[0]); n = n.nextSibling) front.push(n);
-      if (n === node && (typing || (nodes[i + 1] !== cursor && !holdsFocus(cursor!)))) {
-        const to = typing ? node.nextSibling : end;
-        front.forEach((other) => move(other, to));
-        // A move can run a component's code, which can remove this node.
-        cursor = node.parentNode === parent ? node : end;
-      }
-    }
-    if (node === cursor) cursor = node.nextSibling;
-    else move(node, cursor);
-  });
-  while (cursor && cursor !== end) {
-    const after: Node | null = cursor.nextSibling;
-    (cursor as ChildNode).remove();
-    cursor = after;
+  // Start from what is on the page: other code may have moved rows, or put something in between.
+  const nodes = new Set<Node>(), old: Node[] = [];
+  next.forEach((slot) => eachNode(slot, (node) => nodes.add(node)));
+  for (let n = start.nextSibling, after; n && n !== end; n = after) {
+    after = n.nextSibling;
+    if (nodes.has(n)) old.push(n);
+    else n.remove();
   }
+  arrange(parent, old, [...nodes], end);
   part.slots = next;
 }
 

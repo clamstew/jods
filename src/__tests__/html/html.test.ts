@@ -607,11 +607,10 @@ describe("jods/html", () => {
 
   it("clears foreign DOM when re-rendering an empty template", () => {
     render(root, html``);
-    expect(root.childNodes.length).toBe(0);
+    expect(root.innerHTML).toBe("");
     root.innerHTML = "<p>foreign</p>";
     render(root, html``);
-    expect(root.querySelector("p")).toBeNull();
-    expect(root.childNodes.length).toBe(0);
+    expect(root.innerHTML).toBe("");
   });
 
   it("integrates with JodsElement render()", async () => {

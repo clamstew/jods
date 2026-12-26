@@ -7,6 +7,8 @@
  * `jods/h`, and `jods/html`.
  */
 
+import { arrange } from "../html/arrange";
+
 export type ListKeyFn<T> = (item: T, index: number) => unknown;
 
 export type ListRenderFn<T, N extends Element | Text = Element> = (
@@ -57,60 +59,8 @@ export function reconcileList<T, N extends Element | Text = Element>(
     next.set(key, node);
     nodes.push(node);
   }
-  prev.forEach((node, key) => {
-    const kept = next.get(key); // kept: reused or replacement node
-    if (kept !== node && node.parentNode) node.parentNode.removeChild(node);
-  });
-  const tree = parent.getRootNode() as Document | ShadowRoot; // tree: document or shadow root
-  const active = (tree.activeElement ||
-    (typeof document != "undefined" ? document.activeElement : null)) as
-    | HTMLElement
-    | null; // active: focused element before moves
-  const start =
-    active && "selectionStart" in active
-      ? (active as HTMLInputElement).selectionStart
-      : null; // start: caret start
-  const end =
-    active && "selectionEnd" in active
-      ? (active as HTMLInputElement).selectionEnd
-      : null; // end: caret end
-  let cursor: Node | null = parent.firstChild; // cursor: next expected child
-  let rows: Set<Node> | undefined; // rows: kept row nodes, built on first use
-  for (let i = 0; i < nodes.length; i++) {
-    const node = nodes[i];
-    // A kept row that moves down sits in front of the one we want: step over
-    // it and let its own turn move it, so the rows between stay where they are.
-    // Placed rows are always behind the cursor, so a kept row here is unplaced.
-    if (
-      node !== cursor &&
-      cursor &&
-      cursor.nextSibling === node &&
-      (rows ||= new Set(nodes)).has(cursor)
-    )
-      cursor = node;
-    if (node !== cursor) parent.insertBefore(node, cursor);
-    else cursor = cursor.nextSibling;
-  }
-  while (cursor) {
-    const leftover = cursor.nextSibling; // leftover: sibling after unused child
-    parent.removeChild(cursor);
-    cursor = leftover;
-  }
-  if (
-    active &&
-    active.isConnected &&
-    (parent === active || parent.contains(active)) &&
-    tree.activeElement !== active &&
-    typeof active.focus == "function"
-  ) {
-    active.focus();
-    if (start != null && typeof (active as HTMLInputElement).setSelectionRange == "function") {
-      try {
-        (active as HTMLInputElement).setSelectionRange(start, end);
-      } catch {
-        /* input types without selection */
-      }
-    }
-  }
+  const keep = new Set(nodes); // keep: rows that are in the new list
+  const old = Array.from(parent.childNodes).filter((node) => keep.has(node) || node.remove()); // old: rows on the page
+  arrange(parent, old, nodes, null);
   lists.set(parent, next);
 }

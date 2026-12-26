@@ -4,6 +4,8 @@
 // Tagged templates. Each call site is parsed once, then cloned. A hole in the content becomes one
 // empty text node: it shows a text itself, and anything else stands in front of it.
 
+import { arrange } from "./arrange";
+
 /** `Symbol.for("jods.render")` */
 const jodsRender: unique symbol = Symbol.for("jods.render") as never;
 
@@ -126,8 +128,8 @@ const parse = (strings: TemplateStringsArray, svg: boolean): Template => {
   // Where a part's node is: the way down from the root, as child numbers.
   for (const p of parts)
     for (let n = at[p.el]; n && n !== root; n = n.parentNode) (p.at ||= []).unshift([].indexOf.call(n.parentNode.childNodes, n as never));
-  // What a hole shows stands in front of its text node, so a template never starts with a hole.
-  if (parts.some((p) => !p.t && p.at?.length === 1 && !p.at[0])) {
+  // What a hole shows stands in front of its text node, so a template never starts with a hole. And it is never empty.
+  if (!root.firstChild || parts.some((p) => !p.t && p.at?.length === 1 && !p.at[0])) {
     root.prepend("");
     for (const p of parts) if (p.at) p.at[0]++;
   }
@@ -159,7 +161,6 @@ const FIELD = /^(input|textarea|select)$/;
 /** One use of a template. */
 class Inst {
   declare t: Template;
-  declare root: any; // root: holds its nodes until they are on the page
   declare s: TemplateStringsArray;
   declare k: any; // k: its key
   declare v: readonly any[]; // v: the values it shows
@@ -167,8 +168,9 @@ class Inst {
   declare z: any;
   declare at: any[]; // at: the node of each part, or its Content
   declare n?: Node[]; // n: of the outermost one, its nodes at the start
+  declare root?: any; // root: of the outermost one, what its nodes were made in
   constructor(result: HtmlResult, svg: boolean, top?: number) {
-    const t = (this.t = template(result.strings, svg)), root: any = (this.root = t.root.cloneNode(true));
+    const t = (this.t = template(result.strings, svg)), root: any = t.root.cloneNode(true);
     this.s = result.strings;
     this.k = result.values[t.key] ?? undefined;
     this.v = [];
@@ -177,7 +179,7 @@ class Inst {
     this.at = find(t, root);
     upgrade(t, root);
     // Before the holes are filled: what they show may leave later, these nodes stay.
-    if (top) this.n = [...root.childNodes];
+    if (top) this.n = [...(this.root = root).childNodes];
     this.set(result.values, 1);
   }
   // One listener for all its events, which calls the function of the last drawing.
@@ -279,16 +281,6 @@ const nodes = (c: Shown, fn: (n: any) => void): void => {
     fn(n);
   }
 };
-const place = (c: Shown, before: any): void => {
-  const p = before.parentNode, { root } = c;
-  if (root) {
-    if (root.nodeType === 1) before.before(...root.childNodes);
-    else p.insertBefore(root, before);
-    c.root = 0;
-  }
-  // moveBefore() keeps focus, frames and animations.
-  else nodes(c, (n) => p[p.moveBefore && n.parentNode === p ? "moveBefore" : "insertBefore"](n, before));
-};
 const make = (v: any, end: any): Shown => {
   if (v instanceof Result) return new Inst(v, inSvg(end.parentNode));
   if (!(v.nodeType > 0)) return txt(v);
@@ -321,35 +313,9 @@ const content = (at: any, value: any): Text | Content => {
     return left.has(c) && same(c, v, keys[i]) && left.delete(c) && c;
   });
   left.forEach((c) => nodes(c, (n) => n.remove()));
-  const now = old.filter((c: Shown) => !left.has(c)), moved = new Set(); // now: what is on the page, in its order
   const next = list.map((v, i) => (match[i] ? update(match[i], v) : make(v, end)));
   at.c = [...head, ...next, ...tail];
-  // Without moveBefore() (Safari), a move would take the focus and close a phone's keyboard: move the others.
-  const focus = !parent.moveBefore && parent.getRootNode().activeElement;
-  const typing = (c: Shown): any => focus && !c.root && first(c).parentNode === parent && (() => { let is: any; nodes(c, (n) => (is ||= n.contains(focus))); return is; })();
-  let p = 0;
-  next.forEach((c, i) => {
-    while (moved.has(now[p])) p++;
-    const front = now[p];
-    if (c === front) return p++;
-    if (match[i]) {
-      if (typing(c)) {
-        const q = now.indexOf(c, p), rest = now.splice(p, q - p + 1, c).slice(0, -1).filter((x: Shown) => !moved.has(x)), to = last(c).nextSibling;
-        rest.forEach((x: Shown) => place(x, to));
-        now.splice(++p, 0, ...rest);
-        return;
-      }
-      // Only one is in front, and it does not belong right behind this one: put that aside.
-      if (now[p + 1] === c && next[i + 1] !== front && !typing(front)) {
-        place(front, end);
-        now.splice(p++, 1);
-        now.push(front);
-        return;
-      }
-      moved.add(c);
-    }
-    place(c, front ? first(front) : end);
-  });
+  arrange(parent, old.filter((c: Shown) => !left.has(c)), next, end, first, nodes);
   return at;
 };
 
@@ -362,7 +328,7 @@ export function render(root: ParentNode, result: HtmlResult): void {
   busy.set(root, 0);
   try {
     const at = roots.get(root);
-    if (at?.s === result.strings && Object.is(at.k, keyOf(result)) && (at.n![0] ? at.n!.every((n) => n.parentNode === root) : !root.firstChild)) at.set(result.values);
+    if (at?.s === result.strings && Object.is(at.k, keyOf(result)) && at.n!.every((n) => n.parentNode === root)) at.set(result.values);
     else {
       roots.delete(root);
       const i = new Inst(result, inSvg(root), 1), n = [...i.root.childNodes];
@@ -370,7 +336,6 @@ export function render(root: ParentNode, result: HtmlResult): void {
       if ((busy.get(root) || result).strings === result.strings) {
         roots.set(root, i);
         root.replaceChildren(...n);
-        i.root = 0;
       }
     }
   } finally {
