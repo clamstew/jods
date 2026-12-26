@@ -304,7 +304,7 @@ const tell = (from: Source, now: Watcher[], subs: Set<Watcher>, late?: Set<Watch
   if (keys && !keys.has && from.w.size > 9) {
     const ks = (from.ks ||= new Map());
     who = ks.get(keys) || [...who].filter((w) => noted(w, from, keys));
-    if ((who as Watcher[]).length * 2 < from.w.size) ks.set(keys, who); // when most hear of it, the list gains nothing
+    ks.set(keys, (who as Watcher[]).length * 2 < from.w.size ? who : from.w); // most → from.w, no extra list
     keys = 0;
   }
   for (const w of who)
@@ -321,7 +321,7 @@ const tell = (from: Source, now: Watcher[], subs: Set<Watcher>, late?: Set<Watch
       } else subs.add(w);
 };
 /** Is a batch open, of the store `x` or of any one? */
-export const isOpen = (x?: any): boolean => (x ? batches.includes(x[NODE].s) && !x[NODE].s.f : batches.length > 0);
+export const isOpen = (x?: any): boolean => (x ? batches.includes(x[NODE].s) && !x[NODE].s.f : !!batches[0]);
 export const open = (x: any) => void batches.push(x[NODE].s);
 /** In a batch of the store `x`: who listens to all of it hears of its end, also when only a store inside is written. */
 export const later = (x: any): void => {
@@ -572,19 +572,15 @@ export const api = {
   getState: (s: StoreSource) => (G.cur && whole(G.cur, followed(G.cur, s)), { ...s.x.o }),
   toJSON: (s: StoreSource): any => api.getState(s),
   subscribe(s: StoreSource, fn: () => void, options?: { skipInitialCall?: boolean }) {
-    const w: Watcher = { on: 1, l: [], deep: [s], f() {
-      const old = w.l, { n } = s;
-      watch(w, () => {
-        fn();
-        if (w.l.length) return;
-        // It read nothing: what it read before still counts. Nothing before either: it wants to know about everything.
-        if (!old.length) return whole(w, s, n);
-        if (w.on) {
-          w.l = old;
-          refresh(w);
-        }
-      });
-    } };
+    let o: Log, n: number; // o: what it read before. n: store write count when this run began
+    const body = () => {
+      fn();
+      if (w.l.length) return;
+      // It read nothing: what it read before still counts. Nothing before either: it wants to know about everything.
+      if (!o.length) return whole(w, s, n);
+      if (w.on) (w.l = o), refresh(w);
+    };
+    const w: Watcher = { on: 1, l: [], deep: [s], f() { o = w.l; n = s.n; watch(w, body); } };
     if (options?.skipInitialCall) watch(w, () => whole(w, s));
     else
       try {
