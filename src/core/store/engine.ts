@@ -147,7 +147,7 @@ export const again = (old: Log, w: Watcher) => {
 const unseen = (w: Watcher, from: any, k: any, v: any): void => {
   if (Object(v) !== v && typeof k !== "symbol") return; // symbol: an object has other keys, or a list other rows
   if (from.fn) return void from.l.forEach((f: any, i: number, l: Log) => i % 3 || unseen(w, f, l[i + 1], v));
-  for (; from.up; from = from.up) k = from.at;
+  for (; from.at != null; from = from.up) k = from.at; // not from.up: a store has one too, those who have it inside
   const { s } = from, { l } = w, was = G.cur;
   if (l.includes(s) || l.includes(s.k?.get(k) || s)) return;
   if (from !== s.x || typeof k === "symbol") return whole(w, s);

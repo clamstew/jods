@@ -614,4 +614,19 @@ describe("a store inside a store", () => {
     list.bad = false;
     expect(check()).toBe("good");
   });
+
+  it("a subscriber can read a computed value of an inner store and then write to it", () => {
+    const inner = store({ n: 0 });
+    const outer = store({ inner });
+    const other = store({ z: 0 });
+    const copy = computed(() => json(inner));
+    onUpdate(outer, () => void outer.inner);
+    inner.n++;
+    onUpdate(other, () => {
+      copy();
+      if (other.z === 1 && inner.n === 1) inner.n++; // once: it reads what it writes, so it runs again
+    });
+    other.z++;
+    expect(copy()).toEqual({ n: 2 });
+  });
 });
