@@ -94,7 +94,6 @@ export class History<T extends StoreState> {
   // `getState()` share nested object identity, so in-place writes rewrite both.
   private lastProcessedState: any;
   private open = false; // open: the last entry is of a write whose subscribers still run
-  private half = false; // half: someone read canUndo or the like in a batch, before its writes were recorded
   private places = new WeakMap<object, Place[]>(); // places: computed values at the time of an entry
   // moved: pulse cell. v(key) is canUndo / canRedo / currentIndex / count.
   // Not createStore + computed: keeps Node/Proxy and the computed factory off the history graph.
@@ -170,7 +169,6 @@ export class History<T extends StoreState> {
           this.commit();
           // Before `open` ends: what a reader of canUndo writes belongs to this step
           try {
-            this.half = false;
             this.bump(who);
           } finally {
             this.open = false; // also when such a reader throws
@@ -563,7 +561,6 @@ export class History<T extends StoreState> {
    */
   private look(key = 3): number {
     this.commit();
-    if (isOpen(this.store)) this.half = true;
     if (G.cur?.l) G.cur.l.push(this.moved, key, this.moved.v(key));
     return this.idx;
   }
@@ -603,6 +600,7 @@ export class History<T extends StoreState> {
     if (this.unsubscribe) {
       this.unsubscribe();
       this.unsubscribe = null;
+      this.bump(); // the last write, when a subscriber of it calls this
 
       if (process.env.NODE_ENV !== "production" && this.debugEnabled) {
         debug.log("history", "Destroyed");

@@ -884,4 +884,19 @@ describe("JodsElement.render() history auto-track", () => {
     h.undo();
     expect({ count: s.count, extra: s.extra }).toEqual({ count: 0, extra: 0 });
   });
+
+  it("tells about the last write when a subscriber calls destroy() on it", () => {
+    const s = store({ count: 0 });
+    onUpdate(s, () => {
+      if (s.count === 2) h.destroy();
+    });
+    const h = history(s);
+    let seen: unknown;
+    onUpdate(store({}), () => (seen = [h.canUndo, h.currentIndex, h.entries.length]));
+    s.count = 1;
+    s.count = 2;
+    expect(seen).toEqual([true, 2, 3]);
+    s.count = 3;
+    expect(seen).toEqual([true, 2, 3]);
+  });
 });
