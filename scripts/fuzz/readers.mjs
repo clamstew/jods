@@ -3,7 +3,8 @@
 //   node scripts/fuzz/readers.mjs <folder with dist> [seconds=60] [first seed=1]
 //
 // Stores inside stores, computed values that lose their last reader and get a new one, stops inside of a run, batches.
-// After each step, what a subscriber saw last must be what it would see now. It needs no second build.
+// After each step, what a subscriber saw last must be what it would see now, and a computed value what its function
+// gives now. It needs no second build.
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -30,11 +31,14 @@ function program(seed) {
   );
   const anyOuter = () => outer[random(2)];
   const anyInner = () => inner[random(3)];
-  const values = [...outer, ...inner].flatMap((s) => [
-    computed(() => text(s)),
-    computed(() => text(s.a ?? s.o)),
-    computed(() => s.n + (s.rows ?? s.list).length),
-  ]);
+  const values = [...outer, ...inner]
+    .flatMap((s) => [
+      () => text(s),
+      () => text(json(s)),
+      () => text(s.a ?? s.o),
+      () => s.n + (s.rows ?? s.list).length,
+    ])
+    .map((fn) => Object.assign(computed(fn), { now: fn }));
   // To take all of another store is not followed, on purpose. Parts of it are, and a computed value of it.
   const part = [
     (o) => o.a.n,
@@ -124,6 +128,13 @@ function program(seed) {
       else {
         log.push(String(writes[kind - 10]).replace(/\s+/g, " "));
         writes[kind - 10]();
+      }
+      if (!random(3)) {
+        const value = values[random(values.length)];
+        log.push(`value ${values.indexOf(value)} is read`);
+        const [saw, now] = [value(), value.now()];
+        if (saw !== now)
+          return `seed ${seed}: a value is ${saw}\n  and its function gives ${now}\n  ${log.join("\n  ")}`;
       }
       for (const [k, reader] of readers) {
         const now = reader.now();

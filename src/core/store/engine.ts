@@ -157,12 +157,20 @@ const on = (from: Source, w: any): void => {
   }
 };
 const off = (from: Source, w: any): any => ((from.ks = 0), from.w.delete(w)) && !from.w.size &&
-  // While someone reads, a slot waits: that one may have read it, and listens when it is done. The next write drops it.
-  (from.fn ? each(from.l, (f) => off(f, from)) : from.in && !G.cur && drop(from as Slot));
-const drop = (slot: Slot) => {
+  (from.fn ? each(from.l, (f) => off(f, from)) : from.in && drop(from as Slot));
+/**
+ * A slot that nobody listens to goes. While someone reads, it waits: that one may have read it, and listens when it is
+ * done. The next write drops it. A computed value may still have it in its list. From now on it is different each time
+ * (t is no number, and v() gives a new object), so that one runs again when somebody reads it, and finds the new slot.
+ */
+const drop = (slot: Slot): true | undefined => {
+  if (slot.w.size || G.cur) return;
+  const { k } = slot.s;
   lazy.delete(slot.r!);
-  slot.s.k!.delete(slot.k);
-  (slot as any).in = 0; // see up in wake()
+  if (k!.get(slot.k) === slot) k!.delete(slot.k);
+  (slot as Source).v = slot.t = Object as any;
+  G.gen++;
+  return true;
 };
 const each = (log: Log, fn: (from: Source) => void) => {
   for (let i = 0; i < log.length; i += 3) if (log[i] !== log[i - 3]) fn(log[i]);
@@ -240,7 +248,7 @@ const wake = (n: Node, v: any, key?: PropertyKey): void => {
   }
   s.n++;
   s.k?.forEach((slot, k) => {
-    if (!slot.w.size && !G.cur) return drop(slot);
+    if (drop(slot)) return;
     if (n === s.x ? !slot.in.has(n.o) : !holds(slot, n)) {
       if (n === s.x && k === key) slot.add(v);
       return;
@@ -253,14 +261,21 @@ const wake = (n: Node, v: any, key?: PropertyKey): void => {
     if (!slot) lazy.delete(r);
     else if (slot.s !== s) slot.walk(); // this store may be inside of it
   }
-  // One that was dropped never comes back. If it stayed, each subscriber that comes and goes would leave one here.
-  s.up?.forEach((slot) => (slot.in ? (slot.add(v), from.push(slot)) : s.up!.delete(slot)));
+  s.up?.forEach((slot) => {
+    if (drop(slot)) return s.up!.delete(slot);
+    slot.add(v);
+    from.push(slot);
+  });
   for (const f of from)
     if (f.in) {
       f.t = G.gen;
       f.n++;
     }
-  if (G.cur?.b && G.cur.a) from.forEach((f) => (G.cur.own ||= new Set()).add(f)); // own: an element writes while it draws
+  const { cur } = G;
+  if (cur?.b && cur.a) {
+    cur.own ||= new Set(); // own: an element writes while it draws
+    from.forEach((f) => cur.own.add(f));
+  }
   if (!batches.includes(s)) return news(from);
   if (!dirty.has(s)) dirty.set(s, new Map());
   const all = dirty.get(s)!; // object -> the keys that were written
@@ -365,7 +380,7 @@ export const close = () => {
 class Slot implements Source {
   declare s: StoreSource;
   declare w: Set<any>;
-  declare in: WeakSet<object>; // in: the objects below it. 0: it was dropped
+  declare in: WeakSet<object>;
   declare n: number; // n: goes up with each write below the key
   declare t: number;
   declare l: any;

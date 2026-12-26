@@ -572,4 +572,25 @@ describe("a store inside a store", () => {
     expect(saved).toBe('[{"done":true}]');
     stop();
   });
+
+  it("a computed value without a reader still sees what changes in an inner store", () => {
+    const inner = store({ n: 0 });
+    const outer = store({ inner });
+    const other = store({ z: 0 });
+    const all = computed(() => json(outer));
+    const seen: number[] = [];
+    const show = () => onUpdate(other, () => void seen.push(all().inner.n));
+    const stop = show();
+    inner.n++;
+    stop();
+    inner.n++;
+    expect(all().inner.n).toBe(2);
+    show()(); // it comes back, and goes again
+    inner.n++;
+    expect(all().inner.n).toBe(3);
+    const last = show();
+    inner.n++;
+    expect(seen.at(-1)).toBe(4);
+    last();
+  });
 });
