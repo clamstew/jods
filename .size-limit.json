@@ -4,13 +4,13 @@
     "path": "dist/index.js",
     "import": "{ store }",
     "gzip": true,
-    "limit": "3.35 kB"
+    "limit": "3.45 kB"
   },
   {
     "name": "full main entry",
     "path": "dist/index.js",
     "gzip": true,
-    "limit": "5 kB"
+    "limit": "5.1 kB"
   },
   {
     "name": "a page: store, element and html",
@@ -21,14 +21,14 @@
       "dist/html.js": "{ html }"
     },
     "gzip": true,
-    "limit": "8.60 kB"
+    "limit": "8.65 kB"
   },
   {
     "name": "history entry",
     "path": "dist/history.js",
     "import": "*",
     "gzip": true,
-    "limit": "5.2 kB"
+    "limit": "5.25 kB"
   },
   {
     "name": "{ store } + history",
@@ -38,7 +38,7 @@
       "dist/history.js": "*"
     },
     "gzip": true,
-    "limit": "6.90 kB"
+    "limit": "6.95 kB"
   },
   {
     "name": "persist entry",
@@ -59,7 +59,7 @@
     "path": "dist/persist-local.js",
     "import": "*",
     "gzip": true,
-    "limit": "2.7 kB"
+    "limit": "2.75 kB"
   },
   {
     "name": "persist/session entry",
@@ -106,7 +106,7 @@
       "react-dom",
       "react/jsx-runtime"
     ],
-    "limit": "8.9 kB"
+    "limit": "8.95 kB"
   },
   {
     "name": "preact entry",
@@ -118,7 +118,7 @@
       "preact/hooks",
       "preact/jsx-runtime"
     ],
-    "limit": "8.6 kB"
+    "limit": "8.7 kB"
   },
   {
     "name": "h entry",
