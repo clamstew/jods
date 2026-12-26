@@ -25,6 +25,9 @@ export interface VersionedState<T = any> extends Record<string, any> {
   // T is used in function signatures that reference this interface
 }
 
+/** Made by `filter()` of `jods/persist/filter` */
+export type PersistFilter = (state: any, store?: Store<any>) => any;
+
 /**
  * Options for persist function
  */
@@ -59,17 +62,8 @@ export type PersistOptions<T> = {
   /** Error handler for storage/parse errors */
   onError?: (error: Error, operation: PersistOperation) => void;
 
-  /** List of keys that should never be persisted (supports dot notation for nested properties) */
-  sensitiveKeys?: string[];
-
-  /** Allow list of keys to persist (if provided, only these keys will be persisted) */
-  allowList?: string[];
-
-  /** Deny list of keys to exclude from persistence */
-  denyList?: string[];
-
-  /** Custom filter function to determine if a property should be persisted */
-  persistenceFilter?: (key: string, value: any, path: string[]) => boolean;
+  /** Leaves private data out: `filter({ denyList: ["password"] })` from `jods/persist/filter` */
+  filter?: PersistFilter;
 
   /** Validate persisted data when loading from storage */
   validate?: (

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { store } from "../../core/store";
 import { json } from "../../json";
-import { sync } from "../../sync";
+import { sync } from "../../test/withFilter";
 import { patch } from "../../sync/patch";
 
 /**

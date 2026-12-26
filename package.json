@@ -39,9 +39,11 @@
       "require": { "types": "./dist/persist.d.cts", "development": "./dist/persist.dev.cjs", "default": "./dist/persist.cjs" }
     },
     "./persist/adapters": { "import": "./dist/persist-adapters.js", "require": "./dist/persist-adapters.cjs" },
+    "./persist/filter": { "import": "./dist/persist-filter.js", "require": "./dist/persist-filter.cjs" },
     "./persist/session": { "import": "./dist/persist-session.js", "require": "./dist/persist-session.cjs" },
     "./persist/indexeddb": { "import": "./dist/persist-indexeddb.js", "require": "./dist/persist-indexeddb.cjs" },
     "./sync": { "import": "./dist/sync.js", "require": "./dist/sync.cjs" },
+    "./sync/protect": { "import": "./dist/sync-protect.js", "require": "./dist/sync-protect.cjs" },
     "./stream": { "import": "./dist/stream.js", "require": "./dist/stream.cjs" },
     "./h": { "import": "./dist/h.js", "require": "./dist/h.cjs" },
     "./list": { "import": "./dist/list.js", "require": "./dist/list.cjs" },
@@ -60,7 +62,7 @@
       "element": ["dist/element.d.ts"], "h": ["dist/h.d.ts"], "html": ["dist/html.d.ts"],
       "html/hydrate": ["dist/html-hydrate.d.ts"],
       "list": ["dist/list.d.ts"], "batch": ["dist/batch.d.ts"], "diff": ["dist/diff.d.ts"], "i18n": ["dist/i18n.d.ts"],
-      "persist/*": ["dist/persist-*.d.ts"]
+      "persist/*": ["dist/persist-*.d.ts"], "sync/protect": ["dist/sync-protect.d.ts"]
     }
   },
   "sideEffects": false,

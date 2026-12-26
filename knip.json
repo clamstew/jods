@@ -11,6 +11,8 @@
     "src/persist-adapters.ts",
     "src/persist/local.ts",
     "src/persist/session.ts",
+    "src/persist/filter.ts",
+    "src/sync/protect.ts",
     "src/persist/indexeddb.ts",
     "src/sync/index.ts",
     "src/stream/index.ts",

@@ -13,13 +13,14 @@ export {
 export {
   NEVER_PERSIST,
   ALWAYS_PERSIST,
-} from "./security";
+} from "./marks"; // not only in the filter: `user[undefined] = ["password"]` would save it
 export type {
   PersistStorage,
   PersistOperation,
   VersionedState,
   PersistOptions,
   PersistMeta,
+  PersistFilter,
 } from "./types";
 
 // Storage adapters live at `jods/persist/adapters` so the persist entry

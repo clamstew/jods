@@ -12,7 +12,8 @@ import { h } from "preact";
 
 import { useJods } from "../../../frameworks/preact/useJodsPreact";
 import { store, StoreState, Store } from "../../../core/store";
-import { sync, SyncSocket } from "../../../sync";
+import type { SyncSocket } from "../../../sync";
+import { sync } from "../../../test/withFilter";
 
 // Define the type for message event listeners
 type MessageListener = (event: MessageEvent) => void;

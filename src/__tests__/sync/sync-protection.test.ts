@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { store } from "../../core/store";
 import { json } from "../../json";
-import { sync } from "../../sync";
+import { sync } from "../../test/withFilter";
 import { z } from "zod";
-import type { SyncOptions } from "../../sync/types";
+import type { SyncOptions } from "../../test/withFilter";
 
 const setup = (initial: any, options: SyncOptions<any> = {}) => {
   const sent: any[] = [];

@@ -6,6 +6,7 @@ import {
   ALWAYS_PERSIST,
   isPersistStorage,
 } from "../../persist";
+import { filter } from "../../persist/filter";
 
 describe("jods/persist issue 317 regressions", () => {
   beforeEach(() => void vi.useFakeTimers());
@@ -25,7 +26,7 @@ describe("jods/persist issue 317 regressions", () => {
   it("does not save a stringified NEVER_PERSIST or ALWAYS_PERSIST key", () => {
     const storage = memory();
     const s: any = store({ n: 1, secret: "x" });
-    persist(storage, s, { key: "k", debounceMs: 0 });
+    persist(storage, s, { key: "k", debounceMs: 0, filter: filter() });
     s[NEVER_PERSIST] = ["secret"];
     s[ALWAYS_PERSIST] = ["n"];
     s.n = 2;

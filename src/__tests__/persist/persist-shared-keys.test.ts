@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // `persist(storage, [a, b])` when both stores have the same key (#317): the hint
 // of the development build, src/persist.dev.ts
+import { filter } from "../../persist/filter";
+
 let dev: typeof import("../../persist.dev");
 let published: typeof import("../../persist");
 let main: typeof import("../../index");
@@ -47,7 +49,8 @@ function reload(persist: any, { stores, change, options }: Case) {
   const storage = memory();
   const start = () => {
     const made = stores();
-    return [made, persist(storage, made, { key: "k", ...options })];
+    const { denyList, allowList, sensitiveKeys, persistenceFilter, ...rest }: any = options ?? {};
+    return [made, persist(storage, made, { key: "k", ...rest, filter: filter({ denyList, allowList, sensitiveKeys, persistenceFilter }) })];
   };
   const [first, stop] = start();
   change(...first);

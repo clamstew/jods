@@ -1,6 +1,6 @@
 import { afterEach, expect, it } from "vitest";
 import { json, store } from "../../index";
-import { persist } from "../../persist";
+import { persist } from "../../test/withFilter";
 
 afterEach(() => localStorage.clear());
 

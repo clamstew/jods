@@ -1,7 +1,7 @@
 import type { StoreState } from "../core/store";
 import { isObj, isObject, MARKERS, markerOf, pick } from "./computed";
 import { isUnsafeKey, type Changes } from "./patch";
-import type { SyncOptions } from "./types";
+import type { Protect, ProtectRules } from "./types";
 
 type Path = string[];
 
@@ -128,17 +128,15 @@ function filterKeys(changes: any, r: Rules, local: any, incoming: boolean): any 
 }
 
 /**
- * Build the filter for `allowKeys`, `allowPaths` and `sensitiveKeys`.
- * Returns undefined when none are set. `local` is the current snapshot.
- * Blocked values in it are kept when `incoming` is set.
+ * Keeps private data here, and changes to it from outside away:
+ *
+ * ```ts
+ * sync(socket, user, { protect: protect({ sensitiveKeys: ["token"] }) });
+ * ```
  */
-export function createPathFilter<T extends StoreState>(
-  options: SyncOptions<T>
-): ((
-      changes: Changes<T>,
-      local: T,
-      incoming: boolean
-    ) => Changes<T> | undefined) | undefined {
+export function protect<T extends StoreState>(
+  options: ProtectRules<T>
+): Protect<T> {
   const paths = (options.allowPaths ?? []).map(toPath);
   // A path below an allowed key narrows that key.
   const keys = (options.allowKeys ?? [])
@@ -152,7 +150,6 @@ export function createPathFilter<T extends StoreState>(
     deny: sensitive.filter(isPath).map((key) => toPath(key).map(anyNumber)),
     names: new Set(sensitive.filter((key) => !isPath(key)).map(anyNumber)),
   };
-  if (isFree(rules)) return;
   return (changes, local, incoming) =>
     filterKeys(changes, rules, local, incoming);
 }

@@ -3,7 +3,7 @@ import { store } from "../../core/store";
 import { computed } from "../../computed";
 import { json } from "../../json";
 import { patch } from "../../sync/patch";
-import { sync } from "../../sync";
+import { sync } from "../../test/withFilter";
 
 function createPairedSockets() {
   const left: any = {

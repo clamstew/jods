@@ -1,4 +1,5 @@
 import { json } from "../json";
+import { NEVER_PERSIST } from "./marks";
 import { onUpdate } from "../life-cycle/on-update";
 import { isComputed } from "../core/computed-value";
 import { bare as getRawValue, untracked } from "../core/store/engine";
@@ -10,7 +11,6 @@ import type {
   PersistOperation,
   PersistMeta,
 } from "./types";
-import { applySecurityFiltering } from "./security";
 
 const isPlainObject = (value: unknown): value is Record<string, any> => {
   if (!value || typeof value !== "object") return false;
@@ -97,6 +97,15 @@ function withoutComputed(v: any, seen = new Map<any, any>()): any {
 
 const snapshotStoreState = (store: Store<any>): any =>
   json(storeHasComputed(store) ? withoutComputed(store) : store);
+
+/** Private data must not be saved because the filter was forgotten. */
+export function checkFilter(options: any, stores: Store<any>[]): void {
+  const old = ["denyList", "allowList", "sensitiveKeys", "persistenceFilter"].find((name) => options[name]);
+  if (old || (!options.filter && stores.some((store) => (store as any)[NEVER_PERSIST])))
+    throw TypeError(
+      `Use { filter: filter({ ${old || ""} }) }, with filter from "jods/persist/filter"`
+    );
+}
 
 /** Run `fn` for every item, then throw the first error, if any. */
 function each<T>(list: T[], fn: (item: T, i: number) => void): void {
@@ -307,22 +316,20 @@ export function createDebouncedSave<T>(
   const debounceMs = options.debounceMs ?? options.throttleMs ?? 100;
   const serialize = options.serialize ?? JSON.stringify;
 
+  const { filter = (state: any) => state } = options;
   // Runs once per save, not once per write
   const prepare = (state: VersionedState<T>): VersionedState<T> => {
+    checkFilter(options, stores); // the app can mark a key later
     // With several stores, each key is filtered by the rules of the store that owns it
     const lastFirst = stores.slice().reverse();
     state = stores[1]
       ? Object.assign(
           {},
           ...Object.keys(state).map((key) =>
-            applySecurityFiltering(
-              { [key]: state[key] },
-              options,
-              lastFirst.find((store) => key in store)
-            )
+            filter({ [key]: state[key] }, lastFirst.find((store) => key in store))
           )
         )
-      : applySecurityFiltering(state, options, stores[0]);
+      : filter(state, stores[0]);
 
     // Apply partial selector if provided
     if (options.partial) {
