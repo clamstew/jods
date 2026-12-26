@@ -29,6 +29,7 @@ pnpm install
 | `src/computed/`, `src/json/`, `src/diff/`, `src/life-cycle/` | Main-entry helpers re-exported from `src/index.ts` |
 | `src/batch/` | Optional `jods/batch` runtime |
 | `src/i18n/` | Optional `jods/i18n` runtime |
+| `src/context/` | Optional `jods/context` runtime |
 | `src/history/` | Optional `jods/history` runtime |
 | `src/frameworks/` | React, Preact, Remix hooks |
 | `src/__tests__/` | Unit and integration tests (Vitest) |
@@ -54,7 +55,7 @@ From `package.json` `exports` (import as `jods`, `jods/react`, etc.):
 - `./zod`
 - `./history`, `./persist`, `./persist/local`, `./persist/session`, `./persist/indexeddb`, `./persist/adapters`
 - `./sync`, `./stream`, `./element`
-- `./h`, `./html`, `./html/hydrate`, `./list`, `./batch`, `./i18n`
+- `./h`, `./html`, `./html/hydrate`, `./list`, `./batch`, `./i18n`, `./context`
 
 Framework hooks live under `src/frameworks/{react,preact,remix}/` with thin `src/*-integration.ts` entry files. Optional peers: `react`, `preact`, `@remix-run/react`, `zod`.
 

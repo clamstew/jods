@@ -164,6 +164,7 @@ function AcornStash() {
 | 🔍 **`diff()`** | Change detection baked in |
 | 🔋 **Batched updates** | `batch(store, fn)` from `jods/batch` |
 | 🌍 **Localization** | Opt-in `jods/i18n` over a plain locale + messages store |
+| 🔗 **Context** | Opt-in `jods/context` `provide` / `consume` across Shadow DOM |
 | ⚛️ **React / Preact** | `useJods` via `useSyncExternalStore` |
 | 💾 **Persist** | `jods/persist`, lean `jods/persist/local` / `session` / `indexeddb`, adapters |
 | 🕰️ **History** | Undo and redo, with reactive `canUndo` / `canRedo` (`jods/history`) |

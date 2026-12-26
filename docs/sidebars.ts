@@ -110,6 +110,11 @@ const sidebars: SidebarsConfig = {
     },
     {
       type: "doc",
+      id: "context",
+      label: "Context",
+    },
+    {
+      type: "doc",
       id: "time-travel-debugging",
       label: "🕰️ Time-Travel Debugging",
     },

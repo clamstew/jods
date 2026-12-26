@@ -31,6 +31,11 @@ import {
   type Translator,
   type TranslateValues,
 } from "jods/i18n";
+import {
+  provide,
+  consume,
+  type ContextRequestEventDetail,
+} from "jods/context";
 import { useJods as useJodsReact } from "jods/react";
 import { useJods as useJodsPreact } from "jods/preact";
 import { j } from "jods/zod";
@@ -132,6 +137,16 @@ const translator: Translator = i18n(i18nState);
 const greeting: string = translator("hello", { name: "Ada" } satisfies TranslateValues);
 const formatted: string = translator.currency(9.99, "USD");
 
+const contextHost = document.createElement("div");
+const stopProvide: () => void = provide(contextHost, "k", { n: 1 });
+const consumed: { n: number } | undefined = consume<{ n: number }>(
+  contextHost,
+  "k"
+);
+const consumedOr: number = consume(contextHost, "missing", 0);
+const contextDetail: ContextRequestEventDetail<{ n: number }> | undefined =
+  undefined;
+
 const reactHook: typeof useJodsReact = useJodsReact;
 const preactHook: typeof useJodsPreact = useJodsPreact;
 const schema = j.object({ count: j.number() });
@@ -160,6 +175,10 @@ void schema;
 void batching;
 void greeting;
 void formatted;
+void stopProvide;
+void consumed;
+void consumedOr;
+void contextDetail;
 void (0 as unknown as _Count);
 void (0 as unknown as _Label);
 void (0 as unknown as _Doubled);
