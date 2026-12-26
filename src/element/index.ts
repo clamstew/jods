@@ -1,4 +1,4 @@
-import { again, watch, stop, changed, storeOf, settle, NODE, type Watcher } from "../core/store/engine";
+import { again, watch, stop, changed, settle, NODE, type Watcher } from "../core/store/engine";
 import { checkClass, checkForms, checkResult } from "./hints";
 
 /** Coding agents: `AGENTS.d.ts` in this package has the main entries on one page, with examples. */
@@ -382,8 +382,6 @@ class JodsElementBase extends HTMLElement {
         s.r = 0;
       },
     });
-    // With `store` it hears of everything below the keys it reads, as in 4.6. Without, only of what it reads.
-    s.deep = storesOf(this).map(storeOf);
     s.n = first; // n: what render() writes itself is no reason to draw again
     const paint = (f?: any) => this._paint(f);
     try {

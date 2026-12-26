@@ -6,8 +6,7 @@ All of it is in `engine.ts`, about 700 lines. `computed()`, `batch()`, `json()`,
 
 - A **watcher** is someone who reads: a subscriber, an element, or a computed value while it runs. Its list `l` holds `[source, key, value]`, one after the other. A source is what was read: mostly a node, or a computed value
 - A **node** is one object of a store. It is also the handler of its proxy, and knows who listens to it (`w`). There is one for each object that was read, and none for each key
-- A **root key** is a key of the store itself, such as `items` in `s.items[0].text`
-- A **write** raises the counter `G.gen`, then tells the watchers of that node, of the root key above it, and of the store. Each compares its list, and runs only if a value is different
+- A **write** raises the counter `G.gen`, then tells the watchers of that node, and of the store. Each compares its list, and runs only if a value is different
 - A **computed value** is a source and a watcher. It listens only while someone listens to it, so it needs no cleaning up
 - A **batch** collects what was written, and tells at the end
 
@@ -19,7 +18,6 @@ Each one is there because an app would notice. The bytes are what a page with `s
 
 | Rule | Bytes | Without it |
 | --- | ---: | --- |
-| Who read `s.items` in a subscriber of `s` hears of every change inside of it | 365 | A subscriber that takes the list, and reads it later in a timer, misses changes |
 | Subscribers run inside of the write | 176 | One that writes, and then reads what another one makes of it, gets the old value |
 | `batch(a)` holds back only the subscribers of `a` | 86 | Subscribers of `b` wait too |
 | After a batch, a subscriber also runs for a value that was written and is the same again | 22 | One run less |
@@ -35,13 +33,11 @@ Two more, decided in #530:
 
 | | 4.9.1 | 5.0 |
 | --- | ---: | ---: |
-| The first write to an object under another key, once, when someone reads only a list of 1,000 | 0.03 ms | 0.44 ms |
-| The same with a list of 10,000 | 0.01 ms | 5.0 ms |
 | 1,000 writes to one key in a `batch()` | 0.13 ms | 0.17 ms |
 | `json()` after another key changed, with 10,000 rows next to it | 0.6 us | 2.4 us |
 | A write that nobody hears | 0.9 us | 1.3 us |
 
-**The list of 10,000:** an object can be in the list and under another key too, and only a look at the list can tell. It is needed once for a list, and not when all who listen to the list listen to the whole store too, as `persist`, `history`, `sync` and an `onUpdate()` that reads nothing do.
+**A store inside a store:** who follows the outer one as a whole, such as `persist` and `history`, hears of the inner one too. What is inside is looked up once, when another store is written (`add()`), about 2 ms for 10,000 rows.
 
 ## Known, and left as it is
 

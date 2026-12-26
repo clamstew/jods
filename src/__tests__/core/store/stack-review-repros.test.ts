@@ -147,7 +147,7 @@ describe("stack review repros", () => {
     const s = store({ user: { age: 1 }, other: 0 });
     let n = 0;
     s.subscribe(() => {
-      void s.user;
+      void s.user.age;
       n++;
     });
     n = 0;

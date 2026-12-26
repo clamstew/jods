@@ -103,7 +103,7 @@ describe("deep write child proxy cache (#89)", () => {
     void json(s);
 
     const sub = vi.fn(() => {
-      void s.b;
+      void s.b.sub.x;
     });
     s.subscribe(sub);
     sub.mockClear();
