@@ -856,4 +856,47 @@ describe("JodsElement.render() history auto-track", () => {
     await tick();
     expect(renders).toBe(afterPush);
   });
+
+  it("tells who reads the entries about clear(), at the start and at the end", () => {
+    const s = store({ count: 0 });
+    const h = history(s);
+    const seen: number[] = [];
+    onUpdate(store({}), () => seen.push(h.entries.length));
+    s.count = 1;
+    s.count = 2;
+    h.clear();
+    s.count = 3;
+    h.undo();
+    h.clear();
+    expect(h.entries.length).toBe(1);
+    expect(seen).toEqual([1, 2, 3, 1, 2, 1]);
+  });
+
+  it("one click stays one step when a subscriber that reads canUndo writes too", () => {
+    const s = store({ count: 0, extra: 0 });
+    const h = history(s);
+    onUpdate(s, () => {
+      if (h.canUndo && s.extra < 3) s.extra++;
+    });
+    s.count = 1;
+    expect(s.extra).toBe(2);
+    expect(h.entries.length).toBe(2);
+    h.undo();
+    expect({ count: s.count, extra: s.extra }).toEqual({ count: 0, extra: 0 });
+  });
+
+  it("tells about the last write when a subscriber calls destroy() on it", () => {
+    const s = store({ count: 0 });
+    onUpdate(s, () => {
+      if (s.count === 2) h.destroy();
+    });
+    const h = history(s);
+    let seen: unknown;
+    onUpdate(store({}), () => (seen = [h.canUndo, h.currentIndex, h.entries.length]));
+    s.count = 1;
+    s.count = 2;
+    expect(seen).toEqual([true, 2, 3]);
+    s.count = 3;
+    expect(seen).toEqual([true, 2, 3]);
+  });
 });

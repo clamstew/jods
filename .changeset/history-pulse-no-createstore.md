@@ -1,5 +1,5 @@
 ---
-"jods": major
+"jods": patch
 ---
 
-`jods/history` no longer uses `createStore({ n: 0 })` or `computed()` for `canUndo` / `canRedo` / `currentIndex`. A tiny pulse cell keeps the same reactivity for `computed()`, `onUpdate`, and `JodsElement.render()`. Standalone `jods/history` drops about 2.03 kB gzip; `{ store } + history` drops about 316 B gzip.
+`jods/history` is smaller: about 0.3 kB less in an app that uses it with a store. When a subscriber reads `canUndo` and writes to the store too, that now belongs to the same undo step.
