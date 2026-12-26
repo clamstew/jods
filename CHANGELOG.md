@@ -1,5 +1,24 @@
 # jods
 
+## 5.1.0
+
+### Minor Changes
+
+- [#586](https://github.com/clamstew/jods/pull/586) [`f16772d`](https://github.com/clamstew/jods/commit/f16772d1bd8f31f70d8e99a87f851910656b7068) Thanks [@clamstew](https://github.com/clamstew)! - `jods/element` exports `ancestor(el, match)`. It finds the nearest ancestor by constructor or CSS selector, and it walks through Shadow DOM (`parentNode` or `host`). `closest()` stops at a shadow root.
+
+- [#585](https://github.com/clamstew/jods/pull/585) [`aeffb62`](https://github.com/clamstew/jods/commit/aeffb626137f1fd99663294cacd5d02bcf6bc1ec) Thanks [@clamstew](https://github.com/clamstew)! - New optional entry `jods/context`: `provide` and `consume` share a value down a tree with the W3C `context-request` event, including across Shadow DOM. Unused apps pay nothing on `jods` or `jods/element`.
+
+### Patch Changes
+
+- [#582](https://github.com/clamstew/jods/pull/582) [`dfa0c51`](https://github.com/clamstew/jods/commit/dfa0c519927e32d525bfb1e2fbce4c6739a3100e) Thanks [@clamstew](https://github.com/clamstew)! - `jods/html` is as fast and small as in 5.0.3 again. In 5.0.4 it drew 1,000 rows about 25% slower, needed about 60% more memory for them, and left comments in the page.
+
+- [#589](https://github.com/clamstew/jods/pull/589) [`9936b29`](https://github.com/clamstew/jods/commit/9936b29238d563f83de02adca296c24c46225264) Thanks [@clamstew](https://github.com/clamstew)! - Bugs of 5.0 with subscribers that come and go:
+  
+  - A subscriber could stop hearing of changes inside of what it reads, without an error: when a computed value that reads the whole store lost its last reader for the second time
+  - A store inside a store kept a record for each subscriber of the outer store that came and went. After 5,000 of them, one write to the inner store took about 500 microseconds instead of 1
+  - With a store inside a store, a computed value of `json(outer)` could stay old after its last reader went
+  - A subscriber that read a computed value of `json(inner)` and then wrote to that store could get a TypeError
+
 ## 5.0.4
 
 ### Patch Changes
