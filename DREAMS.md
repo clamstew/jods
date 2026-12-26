@@ -177,6 +177,51 @@ Size-golf: **3 attempts** (cap). Final tip holds `{ store }` at **0 B Δ**.
 
 ## Web Component API Dreams
 
+### 2026-12-26 — Scoped Subtree Store Sharing for Multi-Instance Web Components (ancestor vs provide/consume)
+
+- **Direction:** Close the remaining multi-instance Shadow DOM gap for reusable component trees (`<x-tabs>` / `<x-tab>`, `<data-table>`, accordion groups): descendants need a stable ancestor `store()` across Light DOM, `<slot>`, and nested Shadow roots — without a React/Lit-style provider–consumer pub/sub layer.
+- **Tested version:** `jods@5.0.3`, `main` @ `95ee241f`.
+- **Scratch branch:** `cursor/dream-wc-context` (commit `b7184c22a673865eb0f4448ed9e454c3c305431f`, off `main`, no PR).
+- **GitHub issue:** #579 (https://github.com/clamstew/jods/issues/579)
+- **Related:** #553 (`jods/html` / element surface), #371 (WC context / composition), #189 (multi-instance / Shadow DOM ergonomics).
+
+#### Why Jods has an unfair advantage
+
+React Context and Lit `@lit/context` must own a full pub/sub stack (`ContextProvider` / `ContextConsumer`, `subscribe: true`, value replacement) because context values are immutable snapshots. A jods `store()` is already a **reactive plain-object proxy whose identity never changes**, and `JodsElement` already **auto-tracks every store key read in `render()`**. Descendants only need to **locate the ancestor store reference once** — zero extra subscriptions, zero provider/consumer classes, fine-grained per-key re-renders for free.
+
+#### Ecosystem comparison
+
+| Approach | Crosses Shadow DOM | Parent ceremony | TS inference | Bundle cost | AI-agent friction |
+| --- | --- | --- | --- | --- | --- |
+| Vanilla `this.closest("x-tabs")` | No (stops at `ShadowRoot`) | None | Manual cast | 0 B | Medium — silent `null` in Shadow DOM |
+| Lit `@lit/context` | Yes (W3C `context-request`) | `createContext` + `ContextProvider` | Via `Context` token | ~1.5–2 kB | High — decorators/controllers + `ContextRoot` timing |
+| FAST DI | Yes | `Context.create` + `@inject` | Via token | Heavy | High — framework-specific DI |
+| **Jods Shape A (`provide` / `consume`)** | **Yes (W3C `context-request`)** | `provide(this, key, store)` | Needs `consume<T>` | **275 B** (0 B unused) | Low — 2 plain functions |
+| **Jods Shape B (`ancestor`)** | **Yes (`parentNode \|\| host`)** | **None** | **Automatic from class** | **179 B** (0 B unused) | **Lowest** — just like `closest()` |
+
+#### Measurements (`cursor/dream-wc-context` @ `b7184c22`)
+
+- `pnpm test:fast:quiet`: **2,796 passed**, 9 skipped (196 files, **+15** tests in `src/__tests__/element/context.test.ts` — Light DOM, Shadow DOM, nested Shadow, slotted children, two-instance auto-track isolation, W3C interop, `{ signal: this.signal }` cleanup); `type-check`, `lint`, `build` pass.
+- Exact `size-limit` / incremental gzip (3 golf passes; `.size-limit.json` untouched):
+  - page `{ store }` + `{ JodsElement }` + `{ html }`: **8,547 → 8,547 B (0 B Δ)**
+  - `{ JodsElement }` alone: **2,984 → 2,980 B (0 B Δ**, tree-shakes cleanly)
+  - `{ provide, consume }` (Shape A): **275 B**
+  - `{ ancestor }` (Shape B): **179 B**
+  - `jods/element` `import *`: **3,047 → 3,274 B (+227 B)** — over the 3.1 kB `import *` cap when both shapes are re-exported
+
+#### Caveats & open questions for Clay
+
+1. **Docs recipe vs shipping?** Multi-instance Shadow widgets hit this immediately; Light-DOM-only apps can keep `this.closest(...)?.tabs`.
+2. **Shape B (`ancestor`, 179 B) vs Shape A (`provide`/`consume`, 275 B) vs both / neither?** B = zero parent ceremony + auto TS; A = decoupled keys + Lit/W3C interop.
+3. **Where?** Re-export from `jods/element` (0 B when unused, but `import *` over 3.1 kB) vs a subpath like `jods/element/context`.
+4. **`stopPropagation` vs `stopImmediatePropagation`?** Prototype used the shorter name; W3C CG (2025-05) prefers immediate — same-host duplicate providers can both fire today.
+5. **Upgrade / connect order:** `provide` in `onconnect` is safe when the host is inserted with children already attached (parent-first); providing only in `build()` or after a microtask can miss the first child paint. No Lit-style `ContextRoot` upgrade queue (kept out for size).
+
+#### Other WC candidates evaluated today (kept out of core)
+
+- **Form-Associated Custom Elements / `this.internals`:** still a ~10-line recipe in `web-components-reference.md` under the 95% rule — not the common case for `jods/element`.
+- **`async render()` silent-nothing footgun:** worth a 1-line dev-only check in `src/element/hints.ts` (0 B prod); already noted in #553 — not part of this prototype.
+
 ### 2026-12-21 — Connect-Scoped `this.signal` (`AbortSignal`) on `JodsElement` + Remaining Surface Audit
 
 - **Direction:** Audit the remaining post-auto-tracking `JodsElement` ergonomics surface (lifecycle cleanup, attribute reflection, Shadow DOM events, form-associated custom elements) and prototype the highest-leverage 95%-case win: a lazy, connect-scoped `AbortSignal` (`get signal(): AbortSignal`) that auto-aborts on disconnect and refreshes on reconnect, with **0 B added to `{ store }` core**.
