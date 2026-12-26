@@ -1,7 +1,7 @@
 ---------------------------- MODULE StoreCore ----------------------------
 (*
  * Faithful abstract TLA+ specification of Jods core single-store behavior
- * at clamstew/jods main commit c3bacb887c5485382e80e9b8fe55988270ef109b (jods@5.0.3).
+ * at clamstew/jods main commit 6259ec670880b9b8c449bc683c1162a54406eea5 (jods@5.0.4).
  *
  * In jods@5.0.0 (PR #530), the signal-per-key core was replaced with a read-log
  * engine in src/core/store/engine.ts, and store.setState() plus the (state, previous)
@@ -9,25 +9,25 @@
  * this model's SetState action abstracts; subscribers receive zero arguments and
  * record their reads in Watcher.l).
  *
- * Mode = "main"        : behaviour of main @ c3bacb887 (jods@5.0.3):
- *     - an outer batch commit calls deliver(s) (engine.ts:332-341); if dirty.get(s)
+ * Mode = "main"        : behaviour of main @ 6259ec670 (jods@5.0.4):
+ *     - an outer batch commit calls deliver(s) (engine.ts:342-351); if dirty.get(s)
  *       is empty (empty batch / no-op writes), zero subscribers are notified
  *       (CE-6 FIXED; NoSpuriousEmptyBatchNotify now passes)
- *     - skipInitialCall subscribers watch the whole store via whole() (engine.ts:542-551, 586-590)
+ *     - skipInitialCall subscribers watch the whole store via whole() (engine.ts:552-561, 596-600)
  *     - subscriber deps are re-recorded on every run via watch() + relink() (engine.ts:105-127, 169-175)
  *     - a throwing initial subscribe() unwinds G.cur in watch()'s finally block and
- *       calls stop(w) so it never leaks tracking state (engine.ts:119-126, 577-585)
- *     - bulk Object.assign(store, part) inside a batch defers until commit (engine.ts:603-614)
+ *       calls stop(w) so it never leaks tracking state (engine.ts:119-126, 587-595)
+ *     - bulk Object.assign(store, part) inside a batch defers until commit (engine.ts:613-624)
  * Mode = "main_9ebb8751": behaviour of main @ 9ebb87513 (jods@4.10.0, before 5.0.0 CE-6 fix; kept for comparison)
  * Mode = "main_97921d84": behaviour of main @ 97921d84 (jods@3.4.0, before PR #323 CE-8 fix; kept for comparison)
  * Mode = "main_40597ec": behaviour of main @ 40597ec, before #94-#101 (kept for comparison)
  * Mode = "main_e857da1": behaviour of the earlier baseline e857da1 (kept for audit)
  *
- * Maps to (clamstew/jods @ c3bacb887, jods@5.0.3):
- *   - src/core/store/engine.ts (createStore 616-636, watch 105-127, relink 169-175,
- *       stop 176-179, changed 189-194, run 196-210, wake 228-266, news 267-293,
- *       tell 300-322, deliver 332-341, Node proxy traps 438-538, api.subscribe 571-601,
- *       assign 603-614)
+ * Maps to (clamstew/jods @ 6259ec670, jods@5.0.4):
+ *   - src/core/store/engine.ts (createStore 626-646, watch 105-127, relink 169-175,
+ *       stop 176-179, changed 189-194, run 196-210, wake 231-269, news 270-296,
+ *       tell 309-332, deliver 342-351, Node proxy traps 448-548, api.subscribe 581-611,
+ *       assign 613-624)
  *   - src/batch/index.ts (beginBatch 15-17, commitBatch 20-22, batch 31-48)
  *)
 EXTENDS Integers, Sequences, FiniteSets
@@ -266,7 +266,7 @@ ProxySetInsideBatch(k, v) ==
 
 (*
  * SetStateCall(k, v):
- * Models store.setState({ [k]: v }) (src/core/store/engine.ts:603-614).
+ * Models store.setState({ [k]: v }) (src/core/store/engine.ts:613-624).
  * Since PR #323 (commit f2956b61, Mode = "main"), when sc[STORE_QUIET] is true
  * (inside a batch), setState routes writes through the proxy so they join the
  * batch and defer notification until commit (CE-8 fixed).

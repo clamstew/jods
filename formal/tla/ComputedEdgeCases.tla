@@ -2,33 +2,33 @@
 (*
  * TLA+ specification covering computed-value edge cases.
  *
- * Status at clamstew/jods main @ c3bacb887c5485382e80e9b8fe55988270ef109b (jods@5.0.3):
+ * Status at clamstew/jods main @ 6259ec670880b9b8c449bc683c1162a54406eea5 (jods@5.0.4):
  *   - Issue #120 item 2 (BUG-120-2): FIXED. Array mutators call wake() on the
- *     array Node (engine.ts:471-482, 539), so "const arr = s.items; computed(() => arr.length)"
+ *     array Node (engine.ts:481-492, 549), so "const arr = s.items; computed(() => arr.length)"
  *     is fresh after push.
  *   - Issue #120 item 3 (BUG-120-3): FIXED. Replacing a nested plain property
  *     with computed() (s.obj.val = computed(...)) wraps and wakes on Node set
- *     (engine.ts:492-514), so readers see the evaluated computed value.
- *   - CE-13: FIXED. Deleting a key calls wake() on the Node (engine.ts:515-527);
+ *     (engine.ts:502-524), so readers see the evaluated computed value.
+ *   - CE-13: FIXED. Deleting a key calls wake() on the Node (engine.ts:525-537);
  *     because read-log watchers compare via peek() without per-key signal deletion,
  *     computed values refresh immediately and re-adding the key notifies.
  *
- * Mode = "main"          : main @ c3bacb887 (jods@5.0.3): all three fixed
+ * Mode = "main"          : main @ 6259ec670 (jods@5.0.4): all three fixed
  * Mode = "main_f4c60f9"  : main @ f4c60f9 (after PR #107, before PR #121):
  *                          #120 items 2 and 3 open, CE-13 fixed
  * Mode = "main_e857da1"  : earlier baseline e857da1 (all three open)
  * Mode = "fixed_pr121"   : PR #121 as originally proposed (fixes #120 item 2 only)
  * Mode = "fixed_all"     : hypothetical fix of all three
  *
- * Maps to (clamstew/jods @ c3bacb887, jods@5.0.3):
- *   - src/core/store/engine.ts (wake 228-266, Node proxy get/set/deleteProperty
- *       and array mutators 438-539, computed 638-720)
+ * Maps to (clamstew/jods @ 6259ec670, jods@5.0.4):
+ *   - src/core/store/engine.ts (wake 231-269, Node proxy get/set/deleteProperty
+ *       and array mutators 448-549, computed 648-730)
  *   - src/computed/index.ts (computed re-export 1-3)
  *)
 EXTENDS Integers, FiniteSets
 
 CONSTANTS
-    Mode,       \* "main_e857da1", "main_f4c60f9", "main" (= main @ c3bacb887), "fixed_pr121", or "fixed_all"
+    Mode,       \* "main_e857da1", "main_f4c60f9", "main" (= main @ 6259ec670), "fixed_pr121", or "fixed_all"
     MaxSteps    \* e.g. 5
 
 VARIABLES
