@@ -1,4 +1,4 @@
-// Independent Checker #2: fast-check Property-Based Tests against clamstew/jods main @ 8482c1d9d (earlier baselines 6cd65753a, 97921d84, 81a06e9c, 2f11d16d, fc01b76f, a8e0affb, f4c60f9, e857da1)
+// Independent Checker #2: fast-check Property-Based Tests against clamstew/jods main @ c3bacb887 (earlier baselines 8482c1d9d, 6cd65753a, 97921d84, 81a06e9c, 2f11d16d, fc01b76f, a8e0affb, f4c60f9, e857da1)
 import fc from "fast-check";
 import { writeFileSync } from "node:fs";
 import { JODS_INDEX_URL, JODS_HISTORY_URL, JODS_BATCH_URL, JODS_PERSIST_URL, JODS_PERSIST_LOCAL_URL, resultsFile } from "./paths.mjs";
@@ -10,7 +10,7 @@ const assign = (s, part) => batch(s, () => Object.assign(s, part));
 const { persist: persistCore } = await import(JODS_PERSIST_URL());
 const { persist: persistLocal } = await import(JODS_PERSIST_LOCAL_URL());
 
-const COMMIT = "8482c1d9d51a5951c9b2a6121a738b428705261f";
+const COMMIT = "c3bacb887c5485382e80e9b8fe55988270ef109b";
 const NUM_RUNS = 200;
 const BASE_SEED = 20261218;
 
@@ -944,7 +944,7 @@ runProperty(
 runProperty(
   "PBT-H10",
   "Reactive history navigation (canUndo/canRedo/currentIndex/entries) notifies computed() & subscribe() with fresh pre-notify state",
-  "src/history/core.ts (watchWrites/commitLive 163-215, reactive getters/trackNav/notifyNav 503-562)",
+  "src/history/core.ts:100-111,151-186,216-234,526-591; src/history/pulse.ts:1-68",
   fc.property(
     fc.array(
       fc.oneof(
@@ -978,6 +978,14 @@ runProperty(
         seenMixed.push([cur, idx, h.canUndo, h.canRedo]);
       });
 
+      const entriesOnly = store({
+        len: computed(() => h.entries.length),
+      });
+      const seenEntriesLen = [];
+      const unsubEntries = entriesOnly.subscribe(() => {
+        seenEntriesLen.push(entriesOnly.len);
+      });
+
       const seenNav = [];
       const unsubNav = nav.subscribe(() => {
         seenNav.push(nav.summary);
@@ -1002,9 +1010,14 @@ runProperty(
           if (seenNav[seenNav.length - 1] !== expectedSummary) {
             throw new Error(`Subscriber missed reactive nav update after ${op.type}: last=${seenNav[seenNav.length - 1]}, expected=${expectedSummary}`);
           }
+          const expectedLen = h.getEntries().length;
+          if (entriesOnly.len !== expectedLen || seenEntriesLen[seenEntriesLen.length - 1] !== expectedLen) {
+            throw new Error(`entries-only reader missed ${op.type} update (#573): len=${entriesOnly.len}, last=${seenEntriesLen[seenEntriesLen.length - 1]}, expected=${expectedLen}`);
+          }
         }
       } finally {
         unsubMixed();
+        unsubEntries();
         unsubNav();
         h.destroy();
       }

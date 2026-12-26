@@ -1,7 +1,7 @@
 ---------------------------- MODULE StoreCore ----------------------------
 (*
  * Faithful abstract TLA+ specification of Jods core single-store behavior
- * at clamstew/jods main commit 8482c1d9d51a5951c9b2a6121a738b428705261f (jods@5.0.2).
+ * at clamstew/jods main commit c3bacb887c5485382e80e9b8fe55988270ef109b (jods@5.0.3).
  *
  * In jods@5.0.0 (PR #530), the signal-per-key core was replaced with a read-log
  * engine in src/core/store/engine.ts, and store.setState() plus the (state, previous)
@@ -9,7 +9,7 @@
  * this model's SetState action abstracts; subscribers receive zero arguments and
  * record their reads in Watcher.l).
  *
- * Mode = "main"        : behaviour of main @ 8482c1d9d (jods@5.0.2):
+ * Mode = "main"        : behaviour of main @ c3bacb887 (jods@5.0.3):
  *     - an outer batch commit calls deliver(s) (engine.ts:332-341); if dirty.get(s)
  *       is empty (empty batch / no-op writes), zero subscribers are notified
  *       (CE-6 FIXED; NoSpuriousEmptyBatchNotify now passes)
@@ -23,7 +23,7 @@
  * Mode = "main_40597ec": behaviour of main @ 40597ec, before #94-#101 (kept for comparison)
  * Mode = "main_e857da1": behaviour of the earlier baseline e857da1 (kept for audit)
  *
- * Maps to (clamstew/jods @ 8482c1d9d, jods@5.0.2):
+ * Maps to (clamstew/jods @ c3bacb887, jods@5.0.3):
  *   - src/core/store/engine.ts (createStore 616-636, watch 105-127, relink 169-175,
  *       stop 176-179, changed 189-194, run 196-210, wake 228-266, news 267-293,
  *       tell 300-322, deliver 332-341, Node proxy traps 438-538, api.subscribe 571-601,

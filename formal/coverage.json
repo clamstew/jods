@@ -1,25 +1,25 @@
 {
-  "commit": "8482c1d9d51a5951c9b2a6121a738b428705261f",
+  "commit": "c3bacb887c5485382e80e9b8fe55988270ef109b",
   "inventorySource": "Independent coverage inventory of clamstew/jods @ f4c60f9 (124 items; 80 in src/core)",
   "specHashes": {
-    "tla/StoreCore.tla": "c2c8fa4482f2b13c229355e910f54108f7e1f8e4d78fc6b26a6feef6d6fa1efd",
+    "tla/StoreCore.tla": "7603470b7c7ad5d07337c8f10de4eb31c759b8da7060cd226c9a4c57a889c778",
     "tla/StoreCore.cfg": "b2d9eaa71bceb3f29d6d2c5b8aa618832b120f4f835d94af479029e98ecf64ae",
-    "tla/ComputedCore.tla": "bdaa9fc59c42348b971b37f5111cccb2f19cf16c53159970dc35ec081718a35e",
+    "tla/ComputedCore.tla": "9f3799f3035b72ae2a122b13f0928df84a37b2cc0bd40b6ed746892e466dc5fb",
     "tla/ComputedCore.cfg": "c88502604682bbd06abfb5bf9a65b92795052c5a69506d32d67805ec6755de55",
-    "tla/MultiStoreBatch.tla": "64f18a5de209409d953d175f8af8a82cbd474220a501f275e6887799efe189c3",
+    "tla/MultiStoreBatch.tla": "d5446de5b60e530fc0c9da0820d12418ced04317b48e430a48ab7878124527b5",
     "tla/MultiStoreBatch.cfg": "6df4cdfba4b6b31d1fae429e8fdb62fb1f31da0358a9e944d4a6345403f0a7e2",
-    "tla/NestedAndNotify.tla": "8666b135a3351436ba7e39fc3edbaa81a27199d09aabd4ed15359e9d100cae0c",
+    "tla/NestedAndNotify.tla": "52212427f572bf92dee4be8086c0c6a72b39cab0ba8dcda4c1fce56359dddefa",
     "tla/NestedAndNotify.cfg": "5494416e7602eaf08655bde43864bf2efa2a47956dbbd0f03474bfb1e0956990",
-    "tla/DynamicDeps.tla": "58b597535e969a23f87e36763249a3a95350386749224caf02670c81c07a38ec",
+    "tla/DynamicDeps.tla": "eef37a945ff97b49ab8fef7e49b96dbce9f5721d12c2a8aaa2af5011d1fd310d",
     "tla/DynamicDeps.cfg": "43758d4f03713425f32a475595d0605253a822a1e5be603abed50209221dbb3c",
-    "tla/ComputedEdgeCases.tla": "df1bc9c5a745616325d80f20408eb49ba6f6010ed81e4fdab70cab285df5addb",
+    "tla/ComputedEdgeCases.tla": "74861c567df8ed669ef62c6ed5c02d82f4e619be0211c7a46ad4a734d299a950",
     "tla/ComputedEdgeCases.cfg": "ea2435899a5870e6311d2f3ea55a5e271d7c64891279d21b654e6e8198bde5d1",
-    "tla/ElementBinding.tla": "830d38675d76ffb04f700a2e6438fb648b61c5f85cca586a8ad5ab7a9cfc7254",
+    "tla/ElementBinding.tla": "0c2a26d43276c3d77817f06c61e8d02ab27d7d7be6655da73bc2a36b3ee2608e",
     "tla/ElementBinding.cfg": "ea2435899a5870e6311d2f3ea55a5e271d7c64891279d21b654e6e8198bde5d1",
     "tla/StoreCoreTrace.tla": "858b9e9559da9c544a856eb6d3bf288cabb08c0c56fd28d0772154535c79fcfe",
     "tla/ComputedCoreTrace.tla": "2cd0f491f81c8ee0dea83ac717f93e1fc5d3878692af41c7d10c6daba775cf7e",
     "tla/MultiStoreBatchTrace.tla": "ae041b7c633859f42ca9138ce33d2f50626cc1db2fdcea54c974baf064b8d3af",
-    "tla/HistoryCore.tla": "efbba3b68a1cfd4177fa2497576cb0ed3bb9984c80df1556d2133a408010c442",
+    "tla/HistoryCore.tla": "1685f2d8b76bdfa69d5a40a57b8923feedd565616f072ac6c9ee2471014f14a3",
     "tla/HistoryCore.cfg": "51e4b37d6f96679758b5cbcddae5b011140a5a4d8c38fe8873e634756a961e0a",
     "tla/HistoryCoreTrace.tla": "1488bc8e253e18101b4255bbff0969566a1da67fd9409a58dec395b5cbab33ba"
   },
@@ -1793,7 +1793,7 @@
     {
       "module": "src/history",
       "count": 8,
-      "status": "5 covered, 2 partly covered, 1 not covered (HistoryCore); jods@3.4.0 reactive navigation getters (canBack/canForward/currentIndex/entries, src/history/core.ts:503-562) and pre-notify write hook (163-215) outside TLA+ scope, verified by PBT-H10"
+      "status": "5 covered, 2 partly covered, 1 not covered (HistoryCore); reactive navigation getters (canUndo/canRedo/currentIndex/entries, src/history/core.ts:526-566), clear() count++ (571-591, PR #573), dual live/rec pre-notify hooks (151-186), and src/history/pulse.ts (1-68, PR #565) outside TLA+ scope, verified by PBT-H10"
     },
     {
       "module": "element",
@@ -1809,7 +1809,7 @@
       "module": "list",
       "file": "src/list/index.ts",
       "count": 1,
-      "status": "not modeled (PR #112 / jods@2.4.0 optional keyed DOM reconciliation helper reconcileList, 105 lines, 600 B cap, 0 core imports)"
+      "status": "not modeled (PR #112 / jods@2.4.0 optional keyed DOM reconciliation helper reconcileList, updated in PR #570 / jods@5.0.3 to 66 lines delegating LIS focus-preserving row moves to src/html/arrange.ts [48 lines], 0 core imports)"
     }
   ],
   "reviewCorrectionsApplied": "independent-review-1.md",
@@ -1962,7 +1962,7 @@
       "bugRef": "FV-CE-14"
     }
   ],
-  "previousCommit": "7c170c466472da1be4d6cf8150eff4f88c756f2a",
+  "previousCommit": "8482c1d9d51a5951c9b2a6121a738b428705261f",
   "historyItems": [
     {
       "id": "HIST-081",
@@ -2296,8 +2296,8 @@
       "source": "src/element/index.ts:338-500 (connectedCallback 338-410, _paint 426-500, _q 254-261, static define 203-253, static hydrate + DSD warning 281-284/295-302/338-350/352-365/379, Node/Node[] mount 378-396, auto-tracking fallback 403-416); src/core/store/engine.ts:105-127, 43-65; src/core/store/engine.ts:571-601"
     }
   ],
-  "lineRefCommit": "8482c1d9d51a5951c9b2a6121a738b428705261f",
-  "tlcModeMain": "main @ 8482c1d9d (jods@5.0.2 read-log engine: CE-6 fixed, FV-500-1 fixed in PR #559, HIST-3/4/5/7/9 fixed, HIST-2/6 open)",
+  "lineRefCommit": "c3bacb887c5485382e80e9b8fe55988270ef109b",
+  "tlcModeMain": "main @ c3bacb887 (jods@5.0.3 read-log engine: CE-6 fixed, FV-500-1 fixed in PR #559, HIST-3/4/5/7/9 fixed, HIST-2/6 open; history pulse.ts #565 & clear() #573 checked by PBT-H10)",
   "specKinds": {
     "regressionSketches": "ElementBinding.tla, ComputedEdgeCases.tla, and the mode-toggled parts of DynamicDeps.tla are regression sketches (mode-toggled abstractions, not mechanistic models of src/); they will be deepened into mechanistic models in follow-up PRs."
   },
@@ -2443,5 +2443,50 @@
         "HIST-6"
       ]
     }
+  },
+  "updatesAtC3bacb887": {
+    "version": "5.0.3",
+    "releasePr": 571,
+    "historySlimPr": 565,
+    "historySlimCommit": "62df8b388",
+    "historyClearPr": 573,
+    "historyClearCommit": "92ff425ff",
+    "htmlListArrangePr": 570,
+    "htmlListArrangeCommit": "3133c25bc",
+    "bugsOpenIn503": [
+      "HIST-2",
+      "HIST-6"
+    ],
+    "tlcChecks": {
+      "total": 168,
+      "passed": 116,
+      "failed": 52
+    },
+    "traceValidation": {
+      "admitted": 37,
+      "total": 37,
+      "transitions": 162,
+      "diverged": 0
+    },
+    "propertyTests": {
+      "passed": 27,
+      "total": 29,
+      "failed": 2
+    },
+    "reproBugs": {
+      "reproduced": 1,
+      "total": 20,
+      "notes": "Only CE-7 (documented behavior) reproduces; FV-500-1 remains NOT_REPRO"
+    },
+    "reproHistory": {
+      "reproduced": 2,
+      "total": 13,
+      "controls": 2,
+      "open": [
+        "HIST-2",
+        "HIST-6"
+      ]
+    },
+    "notes": "PR #565 replaced internal history createStore+computed nav with src/history/pulse.ts (1-68); PR #573 added this.count++ in clear() (src/history/core.ts:584) so entries-only readers hear of clear() (verified by strengthened PBT-H10); PR #570 added shared LIS focus-preserving arrange() in src/html/arrange.ts (48 lines) used by src/html/index.ts and src/list/index.ts (66 lines), outside formal/tla/ scope."
   }
 }

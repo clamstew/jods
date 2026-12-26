@@ -2,7 +2,7 @@
 (*
  * TLA+ specification covering Issue #95 (dynamic dependency tracking).
  *
- * Status at clamstew/jods main @ 8482c1d9d51a5951c9b2a6121a738b428705261f (jods@5.0.2):
+ * Status at clamstew/jods main @ c3bacb887c5485382e80e9b8fe55988270ef109b (jods@5.0.3):
  *   1. Conditional dependency re-tracking (CE-11, #95 item 1): FIXED.
  *      watch() + relink() re-record every read on each run (engine.ts:105-127, 169-175).
  *   2. New top-level keys added after other keys are already tracked (#95 item 2,
@@ -13,12 +13,12 @@
  *      watch() restores G.cur in finally and api.subscribe calls stop(w) on throw
  *      (engine.ts:119-126, 577-585).
  *
- * Mode = "main"          : main @ 8482c1d9d (jods@5.0.2: all three #95 items fixed)
+ * Mode = "main"          : main @ c3bacb887 (jods@5.0.3: all three #95 items fixed)
  * Mode = "main_97921d84" : historical main @ 97921d84 (items 1 and 3 fixed, item 2 open)
  * Mode = "main_e857da1"  : earlier baseline e857da1 (all three open)
  * Mode = "hypothetical_fix_all_95": hypothetical fix of all three #95 items (kept for audit)
  *
- * Maps to (clamstew/jods @ 8482c1d9d, jods@5.0.2):
+ * Maps to (clamstew/jods @ c3bacb887, jods@5.0.3):
  *   - src/core/store/engine.ts (watch 105-127, relink 169-175, stop 176-179,
  *       changed 189-194, wake 228-266, read 427-436, Node proxy traps 438-538,
  *       api.subscribe 571-601)
@@ -26,7 +26,7 @@
 EXTENDS Integers, FiniteSets
 
 CONSTANTS
-    Mode,       \* "main_e857da1", "main_97921d84", "main" (= main @ 8482c1d9d), or "hypothetical_fix_all_95"
+    Mode,       \* "main_e857da1", "main_97921d84", "main" (= main @ c3bacb887), or "hypothetical_fix_all_95"
     MaxSteps    \* e.g. 5
 
 VARIABLES
