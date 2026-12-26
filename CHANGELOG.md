@@ -1,5 +1,13 @@
 # jods
 
+## 5.0.4
+
+### Patch Changes
+
+- [#572](https://github.com/clamstew/jods/pull/572) [`98688b7`](https://github.com/clamstew/jods/commit/98688b7b727d701099081613f52a97d8b1f5750b) Thanks [@clamstew](https://github.com/clamstew)! - Many writes before the next drawing are fast again. When a component shows many rows and each of them changes, 5.0 went through everything that the component had read, for every write. With 4,000 rows that took about 65 ms, now it takes about 6 ms.
+
+- [#563](https://github.com/clamstew/jods/pull/563) [`ee45c0e`](https://github.com/clamstew/jods/commit/ee45c0eacf370d9c1faa44d715d6a687aa1040d9) Thanks [@clamstew](https://github.com/clamstew)! - `jods/html` and `jods/html/hydrate` share one template/DOM runtime chunk. Apps that import both pay for the core once (about 2.2 kB gzip less than before). Standalone sizes stay within budget. Public `html` / `render` APIs are unchanged.
+
 ## 5.0.3
 
 ### Patch Changes
