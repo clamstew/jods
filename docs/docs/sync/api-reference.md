@@ -113,7 +113,9 @@ Incoming changes go through `mapFromPatch`, the path rules and `filter`, `valida
 
 A write you make reaches the other side when all of these hold:
 
+- **Both sides start with the same state.** Only changes are sent. From 6.0 on, a change inside an object that the other side does not have is skipped there. To fill a side that starts empty, send it the full state as plain `changes`, or call `patch(store, state)` there before `sync()`. After `sync()`, that patch is sent to everyone and replaces whole objects.
 - **One side writes each key.** If two sides change the same key at about the same time, they can end up with different values. This includes adding to the same list: no item becomes a hole, but the order can differ and an item can be lost. Give each side its own key, or key items by id in an object.
+- **Nobody deletes the object it is in.** When one side deletes an object while another changes something in it, the delete wins (from 6.0 on). The change does not bring back a part of the object.
 - **Messages arrive in order.** WebSocket, `BroadcastChannel` and `MessagePort` do this. Separate `fetch` calls do not.
 - **The socket stays open, or only the sender's closes.** Writes made while your socket is closed are sent when it opens again. Messages that others sent meanwhile are not repeated, so load the current state again after a disconnect. This covers one socket object that opens again. If you create a new socket and call `sync()` again, writes made in between are not sent.
 - **It is not made while a remote change is being applied.** When a subscriber writes to the store in response to a remote change, that write does not send a message of its own, so that two sides cannot answer each other forever. It may go out with a later write, or not at all, so don't rely on it reaching the other side.
@@ -155,7 +157,7 @@ local.cards.push("c1");
 patch(remote, diff(before, json(local))); // remote.cards is ["c1"]
 ```
 
-It also takes plain values, `{ count: 2 }`. The keys `__proto__`, `constructor` and `prototype`, and `computed()` keys, are skipped. A list or other value that is not a plain object is ignored, the same as `null`.
+It also takes plain values, `{ count: 2 }`. The keys `__proto__`, `constructor` and `prototype`, and `computed()` keys, are skipped. From 6.0 on, a change inside an object or a list item that is not there is skipped too. A list or other value that is not a plain object is ignored, the same as `null`.
 
 ## Other transports {#transports}
 
