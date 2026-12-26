@@ -1,5 +1,5 @@
 /**
- * Regressions from unifying jods/html with the hydrate marker runtime.
+ * Found when jods/html shared the runtime of jods/html/hydrate (5.0.4 only).
  */
 import { describe, expect, it, vi } from "vitest";
 import { html, render } from "../../html";
