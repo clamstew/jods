@@ -49,6 +49,7 @@ export interface StoreSource extends Source {
   k?: Map<string, Slot>; // k: root key -> all below it, while a subscriber listens
   up?: Set<Slot>; // up: places in other stores that hold this one
   f?: number; // f: its readers hear of a batch right now
+  h?: Set<(n: any) => void>; // h: the histories of this store
   wrap(o: any, up?: Node, at?: PropertyKey): any;
 }
 
@@ -85,6 +86,7 @@ export const untracked = <T>(fn: () => T): T => {
  * What all copies of this version on one page have in common, for example one by `import` and one by `require`:
  * cur: who reads now. gen: counts all writes. batches: the open ones.
  * dirty: what was written in them, store -> object -> keys. copies, round: for jods/json. round counts the writes to something inside of a copy. lazy: see Slot.
+ * note: jods/history. It is called before each write to an object, with its node.
  * hint: development, called when a subscriber ran twice. See index.dev.ts
  */
 export const G: {
@@ -96,6 +98,7 @@ export const G: {
   round: number;
   lazy: Set<WeakRef<Slot>>;
   hint?: (w: Watcher) => void;
+  note?: (n: any) => void;
 } = ((globalThis as any)[Symbol.for("jods.5")] ||= { cur: undefined, gen: 0, batches: [], dirty: new Map(), round: 0, lazy: new Set() });
 const { batches, dirty, lazy } = G;
 /** jods/json: the last copy of each object. A write marks it as old. */
@@ -237,7 +240,7 @@ const refresh = (w: Watcher, only?: Set<Source>): void => {
     each(l.slice(n), (f) => on(f, w));
   }
 };
-const wake = (n: Node, v: any, key?: PropertyKey): void => {
+export const wake = (n: Node, v: any, key?: PropertyKey): void => {
   const { s } = n, from: Source[] & { k?: PropertyKey } = [n, s];
   from.k = key;
   n.t = s.t = ++G.gen;
@@ -272,19 +275,13 @@ const wake = (n: Node, v: any, key?: PropertyKey): void => {
       f.n++;
     }
   const { cur } = G;
-  if (cur?.b && cur.a) {
-    cur.own ||= new Set(); // own: an element writes while it draws
-    from.forEach((f) => cur.own.add(f));
-  }
+  if (cur?.b && cur.a) for (const f of from) (cur.own ||= new Set()).add(f); // own: an element writes while it draws
   if (!batches.includes(s)) return news(from);
-  if (!dirty.has(s)) dirty.set(s, new Map());
-  const all = dirty.get(s)!; // object -> the keys that were written
-  for (const f of from) {
-    if (!all.has(f)) all.set(f, new Set());
-    all.get(f)!.add(f === n ? key : undefined);
-  }
+  const all = dirty.get(s) || new Map();
+  dirty.set(s, all); // object -> the keys that were written
+  for (const f of from) all.set(f, (all.get(f) || new Set()).add(f === n ? key : undefined));
 };
-const news = (from: Source[] & { k?: PropertyKey }, keys?: Map<Source, Set<any>>): void => {
+export const news = (from: Source[] & { k?: PropertyKey }, keys?: Map<Source, Set<any>>): void => {
   // now: elements. They look at once, but not before all computed values know. late: subscribers that hear of it through a computed value
   const now: Watcher[] = [], subs = new Set<Watcher>(), late = new Set<Watcher>();
   // Those who listen to a root key or the store come first, then those who read the object inside itself, maybe from another store.
@@ -501,6 +498,7 @@ class Node implements Source {
         return (...args: any[]) => {
           args = args.map(raw);
           if (process.env.NODE_ENV !== "production") args.forEach((a, i) => (k === "splice" && i < 2) || typeof a === "function" || checkStoreStateSerializable(a, path(this.s, o, o.length + i), this.s));
+          G.note?.(this);
           const out = v.apply(o, args);
           this.k++;
           this.u++;
@@ -533,6 +531,7 @@ class Node implements Source {
     const c = old?.value; // a computed value is read-only, unless it has a setter
     if (c?.[COMPUTED_SYMBOL] && !v?.[COMPUTED_SYMBOL]) return !!c.set && (c.set.call(this.x, v), true);
     if (old && !old.get && !old.set && Object.is(c, v)) return true;
+    G.note?.(this);
     if (!Reflect.set(o, k, v)) return false;
     const keys = !old || o.length !== size;
     if (keys) this.k++;
@@ -540,13 +539,12 @@ class Node implements Source {
     return true;
   }
   deleteProperty(o: any, k: string) {
-    const had = Object.hasOwn(o, k);
+    if (!Object.hasOwn(o, k)) return true;
+    G.note?.(this);
     if (!Reflect.deleteProperty(o, k)) return false;
-    if (had) {
-      this.k++;
-      this.ks = 0; // so it has no more keys than the object
-      wake(this, undefined, k);
-    }
+    this.k++;
+    this.ks = 0; // so it has no more keys than the object
+    wake(this, undefined, k);
     return true;
   }
   keys() {

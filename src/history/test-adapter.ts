@@ -122,8 +122,7 @@ export function createTestHistory<T extends StoreState>(
       if (
         index < 0 ||
         index >= this.ents.length ||
-        index === this.idx ||
-        !this.active
+        index === this.idx
       ) {
         return;
       }
