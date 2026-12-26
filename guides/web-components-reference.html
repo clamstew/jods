@@ -23,7 +23,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/assets/css/styles.22ff2656.css">
-<script src="/assets/js/runtime~main.e0ec46e1.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.e041c2c8.js" defer="defer"></script>
 <script src="/assets/js/main.4d61de62.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -53,7 +53,7 @@
 <ul>
 <li><strong>Call-site identity.</strong> Parsing is cached on the <code>TemplateStringsArray</code> object. Keep the template at one call site. See <a href="#shared-idioms">Shared idioms</a>.</li>
 <li><strong>Unkeyed lists.</strong> Child arrays without <code>key</code> move content by index. Add <code>key=${id}</code> when rows must keep identity across reorder.</li>
-<li><strong>Moved rows.</strong> The row that has the focus keeps it, with its caret. Browsers with <code>moveBefore()</code> move it without losing the focus. In others, such as Safari, that row stays and the others move around it. There, components in the rows that move disconnect and connect again, and an <code>&lt;iframe&gt;</code> loads again.</li>
+<li><strong>Moved rows.</strong> The row that has the focus keeps it, with its caret: it stays in the page, and the others move around it. As few rows as possible move. In browsers without <code>moveBefore()</code>, such as Safari, components in the rows that move disconnect and connect again, and an <code>&lt;iframe&gt;</code> loads again. If a list changes its order by itself and the page scrolls along with a row, give the element that scrolls <code>overflow-anchor: none</code>.</li>
 <li><strong>Rendering inside a render.</strong> If a component&#x27;s code calls <code>render()</code> on a container that is being rendered, that call runs when the current one is done. With several such calls, only the last one counts.</li>
 <li><strong>Input methods.</strong> If <code>.value</code> changes while someone is composing a word (Japanese, Chinese), the browser ends that word.</li>
 <li><strong>Caret in <code>type=&quot;email&quot;</code>.</strong> When <code>.value</code> changes, the caret goes to the end, because browsers do not tell where it is in such a field.</li>

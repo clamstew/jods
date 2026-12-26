@@ -23,7 +23,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/es/assets/css/styles.cf0a2bf8.css">
-<script src="/es/assets/js/runtime~main.cc65b407.js" defer="defer"></script>
+<script src="/es/assets/js/runtime~main.5282acca.js" defer="defer"></script>
 <script src="/es/assets/js/main.5f719994.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -53,7 +53,7 @@
 <ul>
 <li><strong>Identidad del punto de llamada.</strong> El parseo se cachea en el objeto <code>TemplateStringsArray</code>. Mantén la plantilla en un solo punto de llamada. Consulta <a href="#shared-idioms">Convenciones compartidas</a>.</li>
 <li><strong>Listas sin clave.</strong> Los arrays hijos sin <code>key</code> mueven el contenido por índice. Añade <code>key=${id}</code> cuando las filas deban conservar su identidad al reordenar.</li>
-<li><strong>Filas que se mueven.</strong> La fila que tiene el foco lo conserva, con su cursor. Los navegadores con <code>moveBefore()</code> la mueven sin perder el foco. En los demás, como Safari, esa fila se queda y las otras se mueven a su alrededor. Allí, los componentes de las filas que se mueven se desconectan y se conectan de nuevo, y un <code>&lt;iframe&gt;</code> se carga otra vez.</li>
+<li><strong>Filas que se mueven.</strong> La fila que tiene el foco lo conserva, con su cursor: se queda en la página y las otras se mueven a su alrededor. Se mueven las menos filas posibles. En los navegadores sin <code>moveBefore()</code>, como Safari, los componentes de las filas que se mueven se desconectan y se conectan de nuevo, y un <code>&lt;iframe&gt;</code> se carga otra vez. Si una lista cambia de orden por sí sola y la página se desplaza con una fila, pon <code>overflow-anchor: none</code> en el elemento que se desplaza.</li>
 <li><strong>Renderizar dentro de un render.</strong> Si el código de un componente llama a <code>render()</code> sobre un contenedor que se está renderizando, esa llamada se ejecuta cuando termina la actual. Si hay varias, solo cuenta la última.</li>
 <li><strong>Métodos de entrada.</strong> Si <code>.value</code> cambia mientras alguien compone una palabra (japonés, chino), el navegador termina esa palabra.</li>
 <li><strong>El cursor en <code>type=&quot;email&quot;</code>.</strong> Cuando cambia <code>.value</code>, el cursor va al final, porque los navegadores no dicen dónde está en ese tipo de campo.</li>

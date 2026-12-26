@@ -3653,7 +3653,7 @@ html`<ul>
 
 - **Identité du point d'appel.** L'analyse est mise en cache sur l'objet `TemplateStringsArray`. Gardez le template à un seul point d'appel. Voir [Idiomes partagés](#shared-idioms).
 - **Listes sans clé.** Les tableaux enfants sans `key` déplacent le contenu par index. Ajoutez `key=${id}` lorsque les lignes doivent garder leur identité lors d'un réordonnancement.
-- **Lignes déplacées.** La ligne qui a le focus le garde, avec son curseur. Les navigateurs qui ont `moveBefore()` la déplacent sans perdre le focus. Dans les autres, comme Safari, cette ligne reste en place et les autres se déplacent autour d'elle. Là, les composants des lignes déplacées se déconnectent puis se reconnectent, et un `<iframe>` est rechargé.
+- **Lignes déplacées.** La ligne qui a le focus le garde, avec son curseur : elle reste dans la page et les autres se déplacent autour d'elle. Le moins de lignes possible se déplacent. Dans les navigateurs sans `moveBefore()`, comme Safari, les composants des lignes déplacées se déconnectent puis se reconnectent, et un `<iframe>` est rechargé. Si une liste change d'ordre d'elle-même et que la page défile avec une ligne, mettez `overflow-anchor: none` sur l'élément qui défile.
 - **Un rendu dans un rendu.** Si le code d'un composant appelle `render()` sur un conteneur en cours de rendu, cet appel s'exécute quand le rendu en cours est terminé. S'il y en a plusieurs, seul le dernier compte.
 - **Méthodes de saisie.** Si `.value` change pendant que quelqu'un compose un mot (japonais, chinois), le navigateur termine ce mot.
 - **Le curseur dans `type="email"`.** Quand `.value` change, le curseur va à la fin, car les navigateurs ne disent pas où il se trouve dans ce type de champ.

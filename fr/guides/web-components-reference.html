@@ -23,7 +23,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/fr/assets/css/styles.550dbed1.css">
-<script src="/fr/assets/js/runtime~main.b4bf0d8d.js" defer="defer"></script>
+<script src="/fr/assets/js/runtime~main.4ff83025.js" defer="defer"></script>
 <script src="/fr/assets/js/main.3fa6dbf4.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -53,7 +53,7 @@
 <ul>
 <li><strong>Identité du point d&#x27;appel.</strong> L&#x27;analyse est mise en cache sur l&#x27;objet <code>TemplateStringsArray</code>. Gardez le template à un seul point d&#x27;appel. Voir <a href="#shared-idioms">Idiomes partagés</a>.</li>
 <li><strong>Listes sans clé.</strong> Les tableaux enfants sans <code>key</code> déplacent le contenu par index. Ajoutez <code>key=${id}</code> lorsque les lignes doivent garder leur identité lors d&#x27;un réordonnancement.</li>
-<li><strong>Lignes déplacées.</strong> La ligne qui a le focus le garde, avec son curseur. Les navigateurs qui ont <code>moveBefore()</code> la déplacent sans perdre le focus. Dans les autres, comme Safari, cette ligne reste en place et les autres se déplacent autour d&#x27;elle. Là, les composants des lignes déplacées se déconnectent puis se reconnectent, et un <code>&lt;iframe&gt;</code> est rechargé.</li>
+<li><strong>Lignes déplacées.</strong> La ligne qui a le focus le garde, avec son curseur : elle reste dans la page et les autres se déplacent autour d&#x27;elle. Le moins de lignes possible se déplacent. Dans les navigateurs sans <code>moveBefore()</code>, comme Safari, les composants des lignes déplacées se déconnectent puis se reconnectent, et un <code>&lt;iframe&gt;</code> est rechargé. Si une liste change d&#x27;ordre d&#x27;elle-même et que la page défile avec une ligne, mettez <code>overflow-anchor: none</code> sur l&#x27;élément qui défile.</li>
 <li><strong>Un rendu dans un rendu.</strong> Si le code d&#x27;un composant appelle <code>render()</code> sur un conteneur en cours de rendu, cet appel s&#x27;exécute quand le rendu en cours est terminé. S&#x27;il y en a plusieurs, seul le dernier compte.</li>
 <li><strong>Méthodes de saisie.</strong> Si <code>.value</code> change pendant que quelqu&#x27;un compose un mot (japonais, chinois), le navigateur termine ce mot.</li>
 <li><strong>Le curseur dans <code>type=&quot;email&quot;</code>.</strong> Quand <code>.value</code> change, le curseur va à la fin, car les navigateurs ne disent pas où il se trouve dans ce type de champ.</li>
