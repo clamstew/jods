@@ -1,6 +1,8 @@
 import { again, watch, stop, changed, storeOf, settle, NODE, type Watcher } from "../core/store/engine";
 import { checkClass, checkForms, checkResult } from "./hints";
 
+export { provide, consume, ancestor, type ContextRequestEventDetail } from "./context";
+
 /** Coding agents: `AGENTS.d.ts` in this package has the main entries on one page, with examples. */
 
 /** A store, or anything else with `subscribe()`. */
