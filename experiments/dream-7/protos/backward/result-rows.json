@@ -1,0 +1,44 @@
+{
+ "name": "backward",
+ "date": "2026-12-26T17:54:23.920Z",
+ "apps": {},
+ "rows": {
+  "ms": {
+   "create": 117.5,
+   "edit": 13.5,
+   "tenth": 61.2,
+   "select": 2.7,
+   "swap": 12.8,
+   "reverse": 132.9,
+   "remove": 16.2,
+   "add": 163.7
+  },
+  "kB": 962,
+  "control": {
+   "ms": {
+    "create": 136.6,
+    "edit": 14.6,
+    "tenth": 64.6,
+    "select": 5.1,
+    "swap": 14.4,
+    "reverse": 127.3,
+    "remove": 15.5,
+    "add": 162.3
+   },
+   "kB": 1306
+  },
+  "jods": {
+   "ms": {
+    "create": 127.8,
+    "edit": 12.6,
+    "tenth": 59.5,
+    "select": 2.5,
+    "swap": 16.8,
+    "reverse": 117.8,
+    "remove": 24.8,
+    "add": 192.7
+   },
+   "kB": 826
+  }
+ }
+}

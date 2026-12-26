@@ -1,0 +1,44 @@
+{
+ "name": "record",
+ "date": "2026-12-26T17:54:46.191Z",
+ "apps": {},
+ "rows": {
+  "ms": {
+   "create": 80.6,
+   "edit": 4.5,
+   "tenth": 22,
+   "select": 1,
+   "swap": 7.1,
+   "reverse": 63.2,
+   "remove": 8.3,
+   "add": 114.2
+  },
+  "kB": 1208,
+  "control": {
+   "ms": {
+    "create": 89,
+    "edit": 10.3,
+    "tenth": 26.4,
+    "select": 3.2,
+    "swap": 10.1,
+    "reverse": 76,
+    "remove": 9.6,
+    "add": 94.9
+   },
+   "kB": 1306
+  },
+  "jods": {
+   "ms": {
+    "create": 81,
+    "edit": 5.7,
+    "tenth": 32.4,
+    "select": 1.7,
+    "swap": 7.9,
+    "reverse": 65.1,
+    "remove": 10,
+    "add": 116
+   },
+   "kB": 827
+  }
+ }
+}

@@ -1,0 +1,1 @@
+{ "name": "record", "alias": { "record": "./lib/index.ts" } }

@@ -1,0 +1,44 @@
+{
+ "name": "jods main",
+ "date": "2026-12-26T17:05:05.101Z",
+ "apps": {},
+ "rows": {
+  "ms": {
+   "create": 29,
+   "edit": 3,
+   "tenth": 12.7,
+   "select": 1.1,
+   "swap": 4.2,
+   "reverse": 38.1,
+   "remove": 3.8,
+   "add": 47.4
+  },
+  "kB": 824,
+  "control": {
+   "ms": {
+    "create": 28.6,
+    "edit": 3.9,
+    "tenth": 12.1,
+    "select": 1.9,
+    "swap": 4.8,
+    "reverse": 31.3,
+    "remove": 3.9,
+    "add": 42.3
+   },
+   "kB": 1306
+  },
+  "jods": {
+   "ms": {
+    "create": 28.9,
+    "edit": 3.2,
+    "tenth": 14.5,
+    "select": 1.1,
+    "swap": 3.7,
+    "reverse": 30.2,
+    "remove": 4.2,
+    "add": 46.1
+   },
+   "kB": 828
+  }
+ }
+}

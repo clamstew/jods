@@ -1,0 +1,1 @@
+{ "name": "plain", "alias": { "plain": "./lib/index.ts" } }

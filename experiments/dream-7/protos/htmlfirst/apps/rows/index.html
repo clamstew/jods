@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en">
+  <body>
+    <table>
+      <template each="row of table.rows">
+        <tr :class="mark(row)">
+          <td>{row.id}</td>
+          <td>{row.label}</td>
+          <td><button @click="app.remove(row.id)">x</button></td>
+        </tr>
+      </template>
+    </table>
+  </body>
+</html>

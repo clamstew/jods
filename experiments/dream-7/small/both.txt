@@ -1,0 +1,17 @@
+counter    10 lines  102 tokens  js 5429 B
+packing  17/17 tests  53 lines  691 tokens  js 7021 B
+   console: SyntaxError: Unterminated string in JSON at position 93 (line 1 column 94)
+    at JSON.parse (<anonymous>)
+    at f (http://127.0.0.1:35543/main.js:1:4798)
+    at ke (http://127.0.0.1:35543/main.js:1:4949)
+    at He (http://127.0.0.1:35543/main.js:1:14418)
+    at http://127.0.0.1:35543/main.js:1:144
+orders   17/17 tests  151 lines  1778 tokens  js 6858 B
+timers   17/17 tests  90 lines  1136 tokens  js 7017 B
+   console: SyntaxError: Unexpected end of JSON input
+    at JSON.parse (<anonymous>)
+    at f (http://127.0.0.1:46853/main.js:1:4554)
+    at we (http://127.0.0.1:46853/main.js:1:4705)
+    at Ce (http://127.0.0.1:46853/main.js:1:13594)
+    at http://127.0.0.1:46853/main.js:1:13632 | Error: "kitchen-timers" in l
+three apps: 51/51 tests, 294 lines, 3605 tokens, 20896 B of JavaScript

@@ -1,0 +1,5 @@
+{
+  "name": "backward",
+  "jsx": "back",
+  "alias": { "back": "./lib/index.ts", "back/jsx-runtime": "./lib/jsx-runtime.ts" }
+}

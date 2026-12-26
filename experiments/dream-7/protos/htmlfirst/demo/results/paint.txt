@@ -1,0 +1,18 @@
+▲ [WARNING] Ignoring this import because "../../main/dist/debug-gdDTw-7m.js" was marked as having no side effects [ignored-bare-import]
+
+    ../../main/dist/history.js:3:7:
+      3 │ import "./debug-gdDTw-7m.js";
+        ╵        ~~~~~~~~~~~~~~~~~~~~~
+
+  "sideEffects" is false in the enclosing "package.json" file:
+
+    ../../main/package.json:65:2:
+      65 │   "sideEffects": false,
+         ╵   ~~~~~~~~~~~~~
+
+packing htmlfirst        html  489 js  3415 | first paint  296 | field there  257 | script done  426 (396-500)
+packing base-lit-html    html  147 js  5238 | first paint  492 | field there  477 | script done  433 (399-460)
+packing base-jods        html  147 js 14155 | first paint  532 | field there  523 | script done  501 (468-576)
+orders htmlfirst         html  838 js  3753 | first paint  288 | field there  241 | script done  419 (372-606)
+orders base-lit-html     html  147 js  5826 | first paint  496 | field there  486 | script done  440 (411-489)
+orders base-jods         html  147 js 10451 | first paint  512 | field there  493 | script done  455 (427-519)

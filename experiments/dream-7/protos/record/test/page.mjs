@@ -1,0 +1,31 @@
+// The packing app in a real browser, with real key presses: flock yard/tests.lock node test/page.mjs [other prototype folder]
+import { createRequire } from "node:module"; import { createServer } from "node:http"; import { execFileSync } from "node:child_process"; import { join } from "node:path";
+import { existsSync, readFileSync } from "node:fs"; import { resolve, dirname } from "node:path";
+const root = resolve(process.argv[2] ?? join(import.meta.dirname, "..")), conf = JSON.parse(readFileSync(join(root, "yard.json"), "utf8")), { build } = createRequire("/tmp/jods-bench/package.json")("esbuild");
+const { chromium } = createRequire(execFileSync("npm", ["root", "-g"], { encoding: "utf8" }).trim() + "/")("playwright");
+const js = (await build({ entryPoints: [["main.ts", "main.tsx", "main.js"].map((f) => join(root, "apps/packing", f)).find(existsSync)], bundle: true, format: "esm", write: false, define: { "process.env.NODE_ENV": '"production"' }, conditions: ["production"], nodePaths: ["/tmp/jods-bench/node_modules"], jsx: "automatic", jsxImportSource: "preact", alias: Object.fromEntries(Object.entries(conf.alias ?? {}).map(([k, v]) => [k, resolve(root, v)])) })).outputFiles[0].text;
+const file = join(root, "apps/packing/index.html"), script = '<script type="module" src="/main.js"></script>';
+let page = existsSync(file) ? readFileSync(file, "utf8") : '<!doctype html><body><div id="app"></div></body>'; if (!page.includes("main.js")) page = page.replace("</body>", script + "</body>");
+const server = createServer((q, r) => { r.setHeader("content-type", q.url == "/main.js" ? "text/javascript" : "text/html"); r.end(q.url == "/main.js" ? js : page); }).listen(0);
+const url = `http://localhost:${server.address().port}/`, browser = await chromium.launch(), context = await browser.newContext(); let failed = 0;
+const open = async () => { const p = await context.newPage(); p.on("pageerror", (e) => { failed++; console.log("ERROR", e.message); }); await p.goto(url); return p; };
+const a = await open(), b = await open(), id = (p, name, n = 0) => p.getByTestId(name).nth(n);
+const list = (p) => p.evaluate(() => [...document.querySelectorAll("li")].map((li) => li.querySelector("[aria-label=Name]").value + (li.querySelector("[type=checkbox]").checked ? "*" : "")).join(","));
+const press = (p, name, n) => id(p, name, n).click({ timeout: 2000 }).catch(() => console.log("      cannot click", name));
+const see = async (name, p, want) => { let is; for (let i = 0; i < 40 && (is = await list(p)) != want; i++) await p.waitForTimeout(25); if (is != want) failed++; console.log(is == want ? "ok   " : "WRONG", name, `[${is}]`, is == want ? "" : `wanted [${want}]`); };
+const add = async (p, name) => { await id(p, "new-item").pressSequentially(name); await id(p, "new-item").press("Enter"); };
+const type = async (p, n, text) => { await id(p, "name", n).press("End"); await id(p, "name", n).pressSequentially(text); };
+for (const name of ["Tent", "Socks", "Map"]) await add(a, name);
+await see("three things, in the other tab too", b, "Tent,Socks,Map");
+await type(a, 1, " and shoes"); await see("typed ten letters", a, "Tent,Socks and shoes,Map");
+await press(a, "undo", 0); await see("typing in one field is one step", a, "Tent,Socks,Map");
+await press(a, "redo", 0); await see("and comes back as one", a, "Tent,Socks and shoes,Map");
+await press(a, "down", 0); await see("moved: two writes in one click", b, "Socks and shoes,Tent,Map");
+await press(a, "undo", 0); await see("one click is one step", b, "Tent,Socks and shoes,Map");
+await type(a, 0, "1"); await type(a, 2, "2"); await press(a, "undo", 0); await see("two fields are two steps", a, "Tent1,Socks and shoes,Map");
+await press(b, "packed", 2); await see("the other tab packs the map", a, "Tent1,Socks and shoes,Map*");
+await press(a, "undo", 0); await see("undo here takes back only what was done here", a, "Tent,Socks and shoes,Map*"); await see("and says so in the other tab", b, "Tent,Socks and shoes,Map*");
+await press(b, "undo", 0); await see("undo there: only its own", a, "Tent,Socks and shoes,Map");
+if (!(await id(b, "undo").isDisabled())) { failed++; console.log("WRONG the other tab can still undo"); }
+await a.reload(); await see("after a reload", a, "Tent,Socks and shoes,Map");
+await browser.close(); server.close(); console.log(failed ? "failed " + failed : "all fine"); process.exit(failed ? 1 : 0);

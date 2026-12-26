@@ -1,0 +1,9 @@
+{
+  "compilerOptions": {
+    "target": "es2022", "module": "esnext", "moduleResolution": "bundler", "strict": true, "noEmit": true,
+    "lib": ["es2023", "dom", "dom.iterable"], "types": [], "jsx": "react-jsx", "jsxImportSource": "back", "noUnusedLocals": true,
+    "allowImportingTsExtensions": true, "skipLibCheck": true,
+    "paths": { "back": ["./lib/index.ts"], "back/jsx-runtime": ["./lib/jsx-runtime.ts"], "back/jsx-dev-runtime": ["./lib/jsx-runtime.ts"] }
+  },
+  "include": ["lib", "apps", "camp", "expenses", "bikes", "round2"]
+}

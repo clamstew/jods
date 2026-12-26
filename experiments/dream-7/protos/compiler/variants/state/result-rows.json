@@ -1,0 +1,44 @@
+{
+ "name": "templates and state",
+ "date": "2026-12-26T17:57:54.531Z",
+ "apps": {},
+ "rows": {
+  "ms": {
+   "create": 81.2,
+   "edit": 5.7,
+   "tenth": 37.1,
+   "select": 0.7,
+   "swap": 9.9,
+   "reverse": 77,
+   "remove": 10.8,
+   "add": 138.8
+  },
+  "kB": 489,
+  "control": {
+   "ms": {
+    "create": 108.5,
+    "edit": 12.1,
+    "tenth": 56.6,
+    "select": 5,
+    "swap": 12.2,
+    "reverse": 120.2,
+    "remove": 13.6,
+    "add": 163.4
+   },
+   "kB": 1306
+  },
+  "jods": {
+   "ms": {
+    "create": 126.1,
+    "edit": 10.2,
+    "tenth": 46.3,
+    "select": 2.1,
+    "swap": 10.9,
+    "reverse": 117.4,
+    "remove": 13.8,
+    "add": 149.2
+   },
+   "kB": 826
+  }
+ }
+}

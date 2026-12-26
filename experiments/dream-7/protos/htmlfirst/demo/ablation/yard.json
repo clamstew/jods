@@ -1,0 +1,1 @@
+{ "name": "same comforts, JS templates", "alias": { "jods": "./lib/index.ts", "jods/saved": "../../lib/saved.ts", "jods/history": "../../lib/history.ts" } }

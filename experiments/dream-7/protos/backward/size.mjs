@@ -1,0 +1,7 @@
+// The size of an app and of each part of the library, gzip -9. node size.mjs
+import { createRequire } from "node:module"; import { gzipSync } from "node:zlib"; import { join } from "node:path"; import { readdirSync } from "node:fs";
+const { build } = createRequire("/tmp/jods-bench/package.json")("esbuild"); const here = import.meta.dirname;
+const size = async (o) => { const r = await build({ bundle: true, minify: true, format: "esm", target: "es2022", write: false, metafile: true, jsx: "automatic", jsxImportSource: "back", alias: { back: join(here, "lib/index.ts"), "back/jsx-runtime": join(here, "lib/jsx-runtime.ts") }, ...o }); return [gzipSync(r.outputFiles[0].text, { level: 9 }).length, r]; };
+for (const what of ["state", "mount, state", "state, mount, saved, listOf", "state, mount, history", "state, mount, query, action, fetchJson", "*"])
+  console.log(what.padEnd(45), (await size({ stdin: { contents: what === "*" ? `export * from "back"; export * from "back/jsx-runtime"` : `export { ${what} } from "back"; ${what === "state" ? "" : `export * from "back/jsx-runtime"`}`, resolveDir: here } }))[0]);
+for (const app of readdirSync(join(here, "apps"))) { const [n, r] = await size({ entryPoints: [join(here, "apps", app, "main.tsx")] }); console.log(app.padEnd(45), n, Object.entries(Object.values(r.metafile.outputs)[0].inputs).map(([f, x]) => f.split("/").at(-1) + " " + x.bytesInOutput).join(", ")); }

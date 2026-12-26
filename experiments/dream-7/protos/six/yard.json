@@ -1,0 +1,27 @@
+{
+ "name": "jods six",
+ "alias": {
+  "jods": "../../six/dist/index.js",
+  "jods/element": "../../six/dist/element.js",
+  "jods/html": "../../six/dist/html.js",
+  "jods/html/hydrate": "../../six/dist/html-hydrate.js",
+  "jods/persist/local": "../../six/dist/persist-local.js",
+  "jods/history": "../../six/dist/history.js",
+  "jods/batch": "../../six/dist/batch.js",
+  "jods/react": "../../six/dist/react.js",
+  "jods/preact": "../../six/dist/preact.js",
+  "jods/zod": "../../six/dist/zod.js",
+  "jods/persist": "../../six/dist/persist.js",
+  "jods/persist/adapters": "../../six/dist/persist-adapters.js",
+  "jods/persist/session": "../../six/dist/persist-session.js",
+  "jods/persist/indexeddb": "../../six/dist/persist-indexeddb.js",
+  "jods/sync": "../../six/dist/sync.js",
+  "jods/stream": "../../six/dist/stream.js",
+  "jods/h": "../../six/dist/h.js",
+  "jods/list": "../../six/dist/list.js",
+  "jods/diff": "../../six/dist/diff.js",
+  "jods/persist/filter": "../../six/dist/persist-filter.js",
+  "jods/sync/protect": "../../six/dist/sync-protect.js",
+  "jods/i18n": "../../six/dist/i18n.js"
+ }
+}

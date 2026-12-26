@@ -1,0 +1,24 @@
+{
+ "name": "prover",
+ "alias": {
+  "jods": "./lib/jods/index.js",
+  "jods/element": "./lib/jods/element.js",
+  "jods/html": "./lib/jods/html.js",
+  "jods/html/hydrate": "./lib/jods/html-hydrate.js",
+  "jods/persist/local": "./lib/jods/persist-local.js",
+  "jods/history": "./lib/jods/history.js",
+  "jods/batch": "./lib/jods/batch.js",
+  "jods/react": "./lib/jods/react.js",
+  "jods/preact": "./lib/jods/preact.js",
+  "jods/zod": "./lib/jods/zod.js",
+  "jods/persist": "./lib/jods/persist.js",
+  "jods/persist/adapters": "./lib/jods/persist-adapters.js",
+  "jods/persist/session": "./lib/jods/persist-session.js",
+  "jods/persist/indexeddb": "./lib/jods/persist-indexeddb.js",
+  "jods/sync": "./lib/jods/sync.js",
+  "jods/stream": "./lib/jods/stream.js",
+  "jods/h": "./lib/jods/h.js",
+  "jods/list": "./lib/jods/list.js",
+  "jods/i18n": "./lib/jods/i18n.js"
+ }
+}

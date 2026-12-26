@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Counter</title>
+    <script type="module" src="/main.js"></script>
+  </head>
+  <body>
+    <button @click="add(-1)">-</button>
+    <b :text="counter.count">0</b>
+    <button @click="add(1)">+</button>
+  </body>
+</html>

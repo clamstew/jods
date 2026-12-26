@@ -1,0 +1,43 @@
+{
+ "name": "plain",
+ "date": "2026-12-26T18:09:19.670Z",
+ "apps": {
+  "counter": {
+   "lines": 8,
+   "tokens": 90,
+   "chars": 198,
+   "jsGzip": 2970,
+   "htmlGzip": 0
+  },
+  "packing": {
+   "lines": 48,
+   "tokens": 681,
+   "chars": 1782,
+   "jsGzip": 4875,
+   "htmlGzip": 0,
+   "passed": 17,
+   "total": 17,
+   "failed": []
+  },
+  "orders": {
+   "lines": 139,
+   "tokens": 1736,
+   "chars": 4839,
+   "jsGzip": 4305,
+   "htmlGzip": 0,
+   "passed": 17,
+   "total": 17,
+   "failed": []
+  },
+  "timers": {
+   "lines": 91,
+   "tokens": 1098,
+   "chars": 3023,
+   "jsGzip": 5191,
+   "htmlGzip": 0,
+   "passed": 17,
+   "total": 17,
+   "failed": []
+  }
+ }
+}

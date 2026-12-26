@@ -1,0 +1,12 @@
+{
+ "name": "objects + bind, mount, saved",
+ "alias": {
+  "jods/web": "../today/lib/web.ts",
+  "jods/element": "../objects/lib/element.ts",
+  "jods/html": "../today/lib/html/index.ts",
+  "jods/batch": "../objects/lib/batch.ts",
+  "jods/history": "../objects/lib/history.ts",
+  "jods/persist/local": "../objects/lib/persist.ts",
+  "jods": "../objects/lib/index.ts"
+ }
+}

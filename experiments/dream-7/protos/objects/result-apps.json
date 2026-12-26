@@ -1,0 +1,53 @@
+{
+ "name": "objects",
+ "date": "2026-12-26T17:46:26.869Z",
+ "apps": {
+  "counter": {
+   "lines": 13,
+   "tokens": 154,
+   "chars": 451,
+   "jsGzip": 5173,
+   "htmlGzip": 0
+  },
+  "packing": {
+   "lines": 105,
+   "tokens": 1188,
+   "chars": 3329,
+   "jsGzip": 6951,
+   "htmlGzip": 0,
+   "passed": 17,
+   "total": 17,
+   "failed": [],
+   "console": [
+    "SyntaxError: Unterminated string in JSON at position 93 (line 1 column 94)\n    at JSON.parse (<anonymous>)\n    at f (http://127.0.0.1:37923/main.js:1:12973)\n    at Ct (http://127.0.0.1:37923/main.js:1:13123)\n    at http://127.0.0.1:37923/main.js:1:13504",
+    "Error: \"packing-list\" in localStorage is damaged\n    at f (http://127.0.0.1:37923/main.js:1:13042)\n    at Ct (http://127.0.0.1:37923/main.js:1:13123)\n    at http://127.0.0.1:37923/main.js:1:13504",
+    "QuotaExceededError: Failed to execute 'setItem' on 'Storage': Setting the value of 'packing-list' exceeded the quota.\n    at h (http://127.0.0.1:42205/main.js:1:13246)\n    at a (http://127.0.0.1:42205/main.js:1:1783)"
+   ]
+  },
+  "orders": {
+   "lines": 200,
+   "tokens": 2090,
+   "chars": 6025,
+   "jsGzip": 6756,
+   "htmlGzip": 0,
+   "passed": 17,
+   "total": 17,
+   "failed": []
+  },
+  "timers": {
+   "lines": 136,
+   "tokens": 1546,
+   "chars": 4411,
+   "jsGzip": 6829,
+   "htmlGzip": 0,
+   "passed": 17,
+   "total": 17,
+   "failed": [],
+   "console": [
+    "SyntaxError: Unexpected end of JSON input\n    at JSON.parse (<anonymous>)\n    at f (http://127.0.0.1:36973/main.js:1:12135)\n    at Tt (http://127.0.0.1:36973/main.js:1:12285)\n    at http://127.0.0.1:36973/main.js:1:12712",
+    "Error: \"kitchen-timers\" in localStorage is damaged\n    at f (http://127.0.0.1:36973/main.js:1:12204)\n    at Tt (http://127.0.0.1:36973/main.js:1:12285)\n    at http://127.0.0.1:36973/main.js:1:12712",
+    "QuotaExceededError: Failed to execute 'setItem' on 'Storage': Setting the value of 'kitchen-timers' exceeded the quota.\n    at p (http://127.0.0.1:33085/main.js:1:12409)\n    at a (http://127.0.0.1:33085/main.js:1:1784)"
+   ]
+  }
+ }
+}

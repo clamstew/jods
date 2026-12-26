@@ -1,0 +1,18 @@
+lastChanges():
+#1 items: [0 things] -> [1 things]   at add (trip.ts:15)   (no event, 31 ms ago, drawn in #0)
+#2 items: [1 things] -> [2 things]   at add (trip.ts:15)   (no event, 24 ms ago, drawn in #1)
+#3 items: [2 things] -> [3 things]   at add (trip.ts:15)   (no event, 20 ms ago, drawn in #2)
+#4 items[0].packed: false -> true   at pack (trip.ts:19)   (no event, 18 ms ago, drawn in #3)
+#5 items[1].packed: false -> true   at pack (trip.ts:19)   (no event, 17 ms ago, drawn in #4)
+#6 items[2].name: "Map" -> "Road map"   at rename (trip.ts:23)   (no event, 15 ms ago, drawn in #5)
+#7 items[1].packed: true -> false   at tidy (trip.ts:10) < add (trip.ts:14)   (no event, 15 ms ago, drawn in #6)
+#8 items: [3 things] -> [4 things]   at add (trip.ts:15)   (no event, 15 ms ago, drawn in #6)
+#9 bags: 1 -> 2   at addBag (trip.ts:27)   (no event, 14 ms ago, drawn in #7)
+#10 items[2].packed: false -> true   at pack (trip.ts:19)   (no event, 12 ms ago, drawn in #8)
+
+lastChanges(20, "[1].packed"):
+#5 items[1].packed: false -> true   at pack (trip.ts:19)   (no event, 17 ms ago, drawn in #4)
+#7 items[1].packed: true -> false   at tidy (trip.ts:10) < add (trip.ts:14)   (no event, 15 ms ago, drawn in #6)
+
+The report: 1267 letters, 9 turns. "packed" of the socks after each turn:   false false false true true false false false
+

@@ -1,0 +1,16 @@
+before the script: rows 3 | text: 2 left
+script here before typing ended? false
+after: state [[{"id":"a","name":"Big tent","packed":false,"note":"the big one"},{"id":"b","name":"Soap","packed":true,"note":""},{"id":"c","name":"Map","packed":true,"note":""}],{"name":"Cup"}]
+same nodes: true | rows 3 | focus kept: new-item | left: 1 left
+changes of the DOM: [
+ "childList UL +[#comment] -[TEMPLATE]",
+ "childList EM +[#text] -[]",
+ "childList EM +[#text] -[]",
+ "childList UL +[] -[#comment]",
+ "childList UL +[#comment] -[]",
+ "characterData #text +[] -[]"
+]
+add and remove: [ 'Big tent', 'Map', 'Cup' ]
+console: [
+  'error: "item.name" is "changed without draw", but the page still shows "Big tent". Call draw() after a change that no @event made, for example in setInterval or for a WebSocket.'
+]

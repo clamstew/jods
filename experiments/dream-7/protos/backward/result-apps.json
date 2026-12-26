@@ -1,0 +1,43 @@
+{
+ "name": "backward",
+ "date": "2026-12-26T17:54:30.113Z",
+ "apps": {
+  "counter": {
+   "lines": 9,
+   "tokens": 97,
+   "chars": 231,
+   "jsGzip": 3132,
+   "htmlGzip": 0
+  },
+  "packing": {
+   "lines": 48,
+   "tokens": 526,
+   "chars": 1369,
+   "jsGzip": 4556,
+   "htmlGzip": 0,
+   "passed": 17,
+   "total": 17,
+   "failed": []
+  },
+  "orders": {
+   "lines": 125,
+   "tokens": 1390,
+   "chars": 3686,
+   "jsGzip": 4699,
+   "htmlGzip": 0,
+   "passed": 17,
+   "total": 17,
+   "failed": []
+  },
+  "timers": {
+   "lines": 92,
+   "tokens": 1021,
+   "chars": 2871,
+   "jsGzip": 4665,
+   "htmlGzip": 0,
+   "passed": 17,
+   "total": 17,
+   "failed": []
+  }
+ }
+}

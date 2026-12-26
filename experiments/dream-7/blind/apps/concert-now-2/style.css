@@ -1,0 +1,63 @@
+:root {
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+body {
+  max-width: 60rem;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2rem;
+}
+
+@media (max-width: 40rem) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+ol {
+  padding-left: 0;
+  list-style-position: inside;
+}
+
+li {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin-bottom: 0.4rem;
+}
+
+li input[aria-label="Title"],
+li input[aria-label="Player"] {
+  flex: 1;
+  min-width: 0;
+}
+
+li input[aria-label="Minutes"] {
+  width: 5rem;
+}
+
+.handle,
+button[aria-label="Move"] {
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+th,
+td {
+  border-bottom: 1px solid #ccc;
+  padding: 0.25rem 0.5rem;
+  text-align: left;
+}

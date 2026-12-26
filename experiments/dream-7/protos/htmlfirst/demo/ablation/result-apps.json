@@ -1,0 +1,36 @@
+{
+ "name": "same comforts, JS templates",
+ "date": "2026-12-26T17:48:45.405Z",
+ "apps": {
+  "packing": {
+   "lines": 57,
+   "tokens": 729,
+   "chars": 1906,
+   "jsGzip": 5383,
+   "htmlGzip": 0,
+   "passed": 17,
+   "total": 17,
+   "failed": []
+  },
+  "orders": {
+   "lines": 143,
+   "tokens": 1707,
+   "chars": 4774,
+   "jsGzip": 5860,
+   "htmlGzip": 0,
+   "passed": 17,
+   "total": 17,
+   "failed": []
+  },
+  "timers": {
+   "lines": 96,
+   "tokens": 1178,
+   "chars": 3275,
+   "jsGzip": 5553,
+   "htmlGzip": 0,
+   "passed": 17,
+   "total": 17,
+   "failed": []
+  }
+ }
+}

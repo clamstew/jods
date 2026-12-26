@@ -1,0 +1,25 @@
+{
+ "name": "jods today + bind, mount, saved",
+ "alias": {
+  "jods": "../../main/dist/index.js",
+  "jods/element": "../../main/dist/element.js",
+  "jods/html": "./lib/html/index.ts",
+  "jods/html/hydrate": "../../main/dist/html-hydrate.js",
+  "jods/persist/local": "../../main/dist/persist-local.js",
+  "jods/history": "../../main/dist/history.js",
+  "jods/batch": "../../main/dist/batch.js",
+  "jods/react": "../../main/dist/react.js",
+  "jods/preact": "../../main/dist/preact.js",
+  "jods/zod": "../../main/dist/zod.js",
+  "jods/persist": "../../main/dist/persist.js",
+  "jods/persist/adapters": "../../main/dist/persist-adapters.js",
+  "jods/persist/session": "../../main/dist/persist-session.js",
+  "jods/persist/indexeddb": "../../main/dist/persist-indexeddb.js",
+  "jods/sync": "../../main/dist/sync.js",
+  "jods/stream": "../../main/dist/stream.js",
+  "jods/h": "../../main/dist/h.js",
+  "jods/list": "../../main/dist/list.js",
+  "jods/i18n": "../../main/dist/i18n.js",
+  "jods/web": "./lib/web.ts"
+ }
+}

@@ -1,0 +1,8 @@
+<button commandfor="sure" command="show-modal">Remove all</button>
+<dialog id="sure" closedby="any">
+  <p>Remove everything?</p>
+  <form method="dialog">
+    <button>Cancel</button>
+    <button @click="removeAll()">Remove</button>
+  </form>
+</dialog>

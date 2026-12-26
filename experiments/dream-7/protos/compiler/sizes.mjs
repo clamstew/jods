@@ -1,0 +1,9 @@
+// what each app pays for each jods module, from esbuild's metafile, and gzip of the app without each entry
+import { createRequire } from "node:module"; import { gzipSync } from "node:zlib"; import { readFileSync } from "node:fs"; import { resolve } from "node:path";
+const { build } = createRequire("/tmp/jods-bench/package.json")("esbuild");
+const proto = resolve(import.meta.dirname, "../base-jods"), conf = JSON.parse(readFileSync(proto + "/yard.json"));
+const alias = Object.fromEntries(Object.entries(conf.alias).map(([k, v]) => [k, resolve(proto, v)]));
+const gz = (t) => gzipSync(t, { level: 9 }).length;
+const go = async (contents) => (await build({ stdin: { contents, resolveDir: proto, loader: "ts" }, bundle: true, minify: true, format: "esm", target: "es2022", write: false, define: { "process.env.NODE_ENV": '"production"' }, conditions: ["production"], alias, legalComments: "none" })).outputFiles[0].text;
+for (const c of ['import {store} from "jods"; window.a=store', 'import {store,computed} from "jods"; window.a=[store,computed]', 'import {html} from "jods/html"; window.a=html', 'import {JodsElement} from "jods/element"; window.a=JodsElement','import {store} from "jods"; import {JodsElement} from "jods/element"; window.a=[store,JodsElement]', 'import {store} from "jods"; import {html} from "jods/html"; import {JodsElement} from "jods/element"; window.a=[store,JodsElement,html]', 'import {store} from "jods"; import {html} from "jods/html"; import {JodsElement} from "jods/element"; import {history} from "jods/history"; window.a=[store,JodsElement,html,history]', 'import {store} from "jods"; import {html} from "jods/html"; import {JodsElement} from "jods/element"; import {persist} from "jods/persist/local"; window.a=[store,JodsElement,html,persist]', ])
+  console.log(String(gz(await go(c))).padStart(6), c.replace(/window.*/, ""));

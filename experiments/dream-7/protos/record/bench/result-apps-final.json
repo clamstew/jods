@@ -1,0 +1,43 @@
+{
+ "name": "record",
+ "date": "2026-12-26T18:21:11.672Z",
+ "apps": {
+  "counter": {
+   "lines": 7,
+   "tokens": 95,
+   "chars": 227,
+   "jsGzip": 2325,
+   "htmlGzip": 0
+  },
+  "packing": {
+   "lines": 63,
+   "tokens": 713,
+   "chars": 1863,
+   "jsGzip": 7090,
+   "htmlGzip": 0,
+   "passed": 17,
+   "total": 17,
+   "failed": []
+  },
+  "orders": {
+   "lines": 160,
+   "tokens": 1899,
+   "chars": 5236,
+   "jsGzip": 3745,
+   "htmlGzip": 0,
+   "passed": 17,
+   "total": 17,
+   "failed": []
+  },
+  "timers": {
+   "lines": 107,
+   "tokens": 1198,
+   "chars": 3275,
+   "jsGzip": 7202,
+   "htmlGzip": 0,
+   "passed": 17,
+   "total": 17,
+   "failed": []
+  }
+ }
+}

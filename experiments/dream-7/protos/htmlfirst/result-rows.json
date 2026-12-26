@@ -1,0 +1,44 @@
+{
+ "name": "HTML first",
+ "date": "2026-12-26T17:37:36.297Z",
+ "apps": {},
+ "rows": {
+  "ms": {
+   "create": 63.6,
+   "edit": 3.2,
+   "tenth": 21.6,
+   "select": 0.6,
+   "swap": 4,
+   "reverse": 49.9,
+   "remove": 4.1,
+   "add": 88.1
+  },
+  "kB": 467,
+  "control": {
+   "ms": {
+    "create": 60.3,
+    "edit": 6.5,
+    "tenth": 24.3,
+    "select": 2.6,
+    "swap": 7.3,
+    "reverse": 55.6,
+    "remove": 6.5,
+    "add": 84
+   },
+   "kB": 1306
+  },
+  "jods": {
+   "ms": {
+    "create": 53.4,
+    "edit": 5.5,
+    "tenth": 20.9,
+    "select": 1.4,
+    "swap": 5.6,
+    "reverse": 56,
+    "remove": 4.9,
+    "add": 76.5
+   },
+   "kB": 823
+  }
+ }
+}

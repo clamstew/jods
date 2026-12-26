@@ -1,0 +1,27 @@
+
+import { LitElement, html } from "lit";
+import { repeat } from "lit/directives/repeat.js";
+
+const swapped = (rows) => { const next = [...rows]; [next[1], next[998]] = [next[998], next[1]]; return next; };
+class App extends LitElement {
+  static properties = { rows: { state: true }, selected: { state: true } };
+  constructor() { super(); this.rows = []; this.selected = 0; }
+  createRenderRoot() { return this; }
+  render() {
+    return html`<table>${repeat(this.rows, (row) => row.id, (row) => html`<tr class=${row.id === this.selected ? "on" : ""}>
+      <td>${row.id}</td><td>${row.label}</td><td><button @click=${() => app.remove(row.id)}>x</button></td></tr>`)}</table>`;
+  }
+}
+customElements.define("x-app", App);
+const el = document.createElement("x-app");
+document.body.append(el);
+const app = window.app = {
+  set: (rows) => { el.rows = rows; },
+  edit: (id) => { el.rows = el.rows.map((row) => (row.id === id ? { ...row, label: row.label + "!" } : row)); },
+  tenth: () => { el.rows = el.rows.map((row, i) => (i % 10 ? row : { ...row, label: row.label + "!" })); },
+  select: (id) => { el.selected = id; },
+  swap: () => { el.rows = swapped(el.rows); },
+  remove: (id) => { el.rows = el.rows.filter((row) => row.id !== id); },
+  add: (more) => { el.rows = [...el.rows, ...more]; },
+  reverse: () => { el.rows = [...el.rows].reverse(); },
+};

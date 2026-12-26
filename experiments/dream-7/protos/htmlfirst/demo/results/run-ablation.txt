@@ -1,0 +1,4 @@
+packing  17/17 tests  57 lines  729 tokens  js 5383 B
+orders   17/17 tests  143 lines  1707 tokens  js 5860 B
+timers   17/17 tests  96 lines  1178 tokens  js 5553 B
+three apps: 51/51 tests, 296 lines, 3614 tokens, 16796 B of JavaScript

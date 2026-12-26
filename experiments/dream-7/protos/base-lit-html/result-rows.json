@@ -1,0 +1,44 @@
+{
+ "name": "lit-html, plain objects",
+ "date": "2026-12-26T17:06:11.489Z",
+ "apps": {},
+ "rows": {
+  "ms": {
+   "create": 30.2,
+   "edit": 2.1,
+   "tenth": 11.2,
+   "select": 1.2,
+   "swap": 3.4,
+   "reverse": 27.6,
+   "remove": 4.1,
+   "add": 44.8
+  },
+  "kB": 808,
+  "control": {
+   "ms": {
+    "create": 29.4,
+    "edit": 3.4,
+    "tenth": 12.5,
+    "select": 2.1,
+    "swap": 4,
+    "reverse": 30,
+    "remove": 4,
+    "add": 41.9
+   },
+   "kB": 1306
+  },
+  "jods": {
+   "ms": {
+    "create": 31,
+    "edit": 3.1,
+    "tenth": 11,
+    "select": 1.1,
+    "swap": 3.7,
+    "reverse": 30.9,
+    "remove": 4,
+    "add": 47.8
+   },
+   "kB": 826
+  }
+ }
+}

@@ -1,0 +1,1 @@
+{ "compilerOptions": { "strict": true, "noUncheckedIndexedAccess": true, "noEmit": true, "target": "ESNext", "module": "ESNext", "moduleResolution": "bundler", "skipLibCheck": true, "types": [], "paths": { "jods": ["./lib/index.ts"], "jods/saved": ["./lib/saved.ts"], "jods/history": ["./lib/history.ts"] } }, "include": ["lib/*.ts", "apps/**/*.ts"] }

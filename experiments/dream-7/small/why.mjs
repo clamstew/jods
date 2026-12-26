@@ -1,0 +1,2 @@
+import { readFileSync } from "node:fs"; const [l, re] = process.argv.slice(2); const r = JSON.parse(readFileSync(l + ".json")); let p = 0, t = 0;
+for (const f of r.testResults) if (new RegExp(re).test(f.name)) for (const a of f.assertionResults) { t++; if (a.status === "passed") p++; else console.log("- " + a.title.slice(0, 90) + "\n     " + (a.failureMessages[0] || "").split("\n")[0].slice(0, 170)); } console.log(p + "/" + t);

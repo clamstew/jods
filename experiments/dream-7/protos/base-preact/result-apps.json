@@ -1,0 +1,43 @@
+{
+ "name": "Preact + signals",
+ "date": "2026-12-26T17:04:21.906Z",
+ "apps": {
+  "counter": {
+   "lines": 11,
+   "tokens": 115,
+   "chars": 300,
+   "jsGzip": 8365,
+   "htmlGzip": 0
+  },
+  "packing": {
+   "lines": 132,
+   "tokens": 1334,
+   "chars": 3738,
+   "jsGzip": 9408,
+   "htmlGzip": 0,
+   "passed": 17,
+   "total": 17,
+   "failed": []
+  },
+  "orders": {
+   "lines": 212,
+   "tokens": 2052,
+   "chars": 6086,
+   "jsGzip": 9982,
+   "htmlGzip": 0,
+   "passed": 17,
+   "total": 17,
+   "failed": []
+  },
+  "timers": {
+   "lines": 158,
+   "tokens": 1612,
+   "chars": 4690,
+   "jsGzip": 9633,
+   "htmlGzip": 0,
+   "passed": 17,
+   "total": 17,
+   "failed": []
+  }
+ }
+}

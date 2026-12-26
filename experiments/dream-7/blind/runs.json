@@ -1,0 +1,74 @@
+[
+ {
+  "id": "74eefb",
+  "task": "expenses",
+  "version": "now",
+  "folder": "/srv/apps/e6066f/app-74eefb"
+ },
+ {
+  "id": "a2ea07",
+  "task": "expenses",
+  "version": "now",
+  "folder": "/srv/apps/234e82/app-a2ea07"
+ },
+ {
+  "id": "ed20a6",
+  "task": "expenses",
+  "version": "short",
+  "folder": "/srv/apps/c657b1/app-ed20a6"
+ },
+ {
+  "id": "b0e927",
+  "task": "expenses",
+  "version": "short",
+  "folder": "/srv/apps/16ab03/app-b0e927"
+ },
+ {
+  "id": "474014",
+  "task": "pocket",
+  "version": "now",
+  "folder": "/srv/apps/858db8/app-474014"
+ },
+ {
+  "id": "7d5f70",
+  "task": "pocket",
+  "version": "now",
+  "folder": "/srv/apps/24e485/app-7d5f70"
+ },
+ {
+  "id": "0dd8d5",
+  "task": "pocket",
+  "version": "short",
+  "folder": "/srv/apps/8e10ea/app-0dd8d5"
+ },
+ {
+  "id": "47b6f1",
+  "task": "pocket",
+  "version": "short",
+  "folder": "/srv/apps/3537b8/app-47b6f1"
+ },
+ {
+  "id": "ace8de",
+  "task": "concert",
+  "version": "now",
+  "folder": "/srv/apps/2496ed/app-ace8de"
+ },
+ {
+  "id": "3cd71c",
+  "task": "concert",
+  "version": "now",
+  "folder": "/srv/apps/6aef72/app-3cd71c"
+ },
+ {
+  "id": "c3428c",
+  "task": "concert",
+  "version": "short",
+  "folder": "/srv/apps/164806/app-c3428c"
+ },
+ {
+  "id": "57adbb",
+  "task": "concert",
+  "version": "short",
+  "folder": "/srv/apps/997973/app-57adbb"
+ }
+]

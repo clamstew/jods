@@ -1,0 +1,26 @@
+ok    select shows its value, also with options from a list
+ok    fields write back, an empty number is null
+ok    aria-pressed is a word, data is gone for null
+ok    text is never HTML
+ok    no messages
+ok    nested lists
+ok    a component has its own state and changes the data
+ok    components keep their state when they move
+ok    one broken value does not stop the page
+ok    and is reported with its place
+ok    nested lists from a server are taken over
+ok    and go on from there
+ok    text with braces from people is only text
+ok    typing goes on while the list is turned around, with moveBefore
+ok    a change from elsewhere does not overwrite what is being typed
+ok    the typed text wins
+ok    typing goes on while the list is turned around, without moveBefore
+ok    a change from elsewhere does not overwrite what is being typed
+ok    the typed text wins
+says  a wrong name: "lef" is not a name of this page. Did you mean "left"? There is: left, list, in <p :text="lef()">
+says  an operator: "a + 1" should be a name, a path or a call. Put "+" into a function of the script, in <p :text="a + 1">
+says  a call without brackets: Write go() with brackets in <button id="b" @click="go">
+says  a wrong field of an item: "{i.nmae}" in <p>: "nmae" is not there. There is: name, id
+says  two items with one id: "items" in <body>: two items have the key 1
+says  a forgotten draw(): "s.a" is 2, but the page still shows 1. Call draw() after a change that no @event made, for example in setInterval or for a WebSocket.
+all right

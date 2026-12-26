@@ -1,0 +1,43 @@
+{
+ "name": "HTML first",
+ "date": "2026-12-26T17:56:48.109Z",
+ "apps": {
+  "counter": {
+   "lines": 17,
+   "tokens": 167,
+   "chars": 400,
+   "jsGzip": 2879,
+   "htmlGzip": 201
+  },
+  "packing": {
+   "lines": 56,
+   "tokens": 784,
+   "chars": 2083,
+   "jsGzip": 3478,
+   "htmlGzip": 489,
+   "passed": 17,
+   "total": 17,
+   "failed": []
+  },
+  "orders": {
+   "lines": 152,
+   "tokens": 1778,
+   "chars": 5089,
+   "jsGzip": 3815,
+   "htmlGzip": 841,
+   "passed": 17,
+   "total": 17,
+   "failed": []
+  },
+  "timers": {
+   "lines": 102,
+   "tokens": 1253,
+   "chars": 3593,
+   "jsGzip": 3725,
+   "htmlGzip": 574,
+   "passed": 17,
+   "total": 17,
+   "failed": []
+  }
+ }
+}

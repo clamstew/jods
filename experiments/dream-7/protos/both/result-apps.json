@@ -1,0 +1,53 @@
+{
+ "name": "objects + bind, mount, saved",
+ "date": "2026-12-26T18:05:13.929Z",
+ "apps": {
+  "counter": {
+   "lines": 10,
+   "tokens": 102,
+   "chars": 241,
+   "jsGzip": 5429,
+   "htmlGzip": 0
+  },
+  "packing": {
+   "lines": 53,
+   "tokens": 691,
+   "chars": 1785,
+   "jsGzip": 7021,
+   "htmlGzip": 0,
+   "passed": 17,
+   "total": 17,
+   "failed": [],
+   "console": [
+    "SyntaxError: Unterminated string in JSON at position 93 (line 1 column 94)\n    at JSON.parse (<anonymous>)\n    at f (http://127.0.0.1:35543/main.js:1:4798)\n    at ke (http://127.0.0.1:35543/main.js:1:4949)\n    at He (http://127.0.0.1:35543/main.js:1:14418)\n    at http://127.0.0.1:35543/main.js:1:144",
+    "Error: \"packing-list\" in localStorage is damaged\n    at f (http://127.0.0.1:35543/main.js:1:4867)\n    at ke (http://127.0.0.1:35543/main.js:1:4949)\n    at He (http://127.0.0.1:35543/main.js:1:14418)\n    at http://127.0.0.1:35543/main.js:1:14456",
+    "QuotaExceededError: Failed to execute 'setItem' on 'Storage': Setting the value of 'packing-list' exceeded the quota.\n    at y (http://127.0.0.1:33181/main.js:1:5072)\n    at a (http://127.0.0.1:33181/main.js:1:1552)"
+   ]
+  },
+  "orders": {
+   "lines": 151,
+   "tokens": 1778,
+   "chars": 4931,
+   "jsGzip": 6858,
+   "htmlGzip": 0,
+   "passed": 17,
+   "total": 17,
+   "failed": []
+  },
+  "timers": {
+   "lines": 90,
+   "tokens": 1136,
+   "chars": 3127,
+   "jsGzip": 7017,
+   "htmlGzip": 0,
+   "passed": 17,
+   "total": 17,
+   "failed": [],
+   "console": [
+    "SyntaxError: Unexpected end of JSON input\n    at JSON.parse (<anonymous>)\n    at f (http://127.0.0.1:46853/main.js:1:4554)\n    at we (http://127.0.0.1:46853/main.js:1:4705)\n    at Ce (http://127.0.0.1:46853/main.js:1:13594)\n    at http://127.0.0.1:46853/main.js:1:13632",
+    "Error: \"kitchen-timers\" in localStorage is damaged\n    at f (http://127.0.0.1:46853/main.js:1:4623)\n    at we (http://127.0.0.1:46853/main.js:1:4705)\n    at Ce (http://127.0.0.1:46853/main.js:1:13594)\n    at http://127.0.0.1:46853/main.js:1:13632",
+    "QuotaExceededError: Failed to execute 'setItem' on 'Storage': Setting the value of 'kitchen-timers' exceeded the quota.\n    at p (http://127.0.0.1:40131/main.js:1:4829)\n    at a (http://127.0.0.1:40131/main.js:1:1553)"
+   ]
+  }
+ }
+}

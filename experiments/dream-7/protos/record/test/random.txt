@@ -1,0 +1,6 @@
+2 people                                   2000 sessions, wrong: 0, a card in two lists: 0, moved and also deleted: 11, 43271 ms 
+3 people                                   2000 sessions, wrong: 0, a card in two lists: 0, moved and also deleted: 15, 61435 ms 
+2 people, clocks up to an hour wrong       2000 sessions, wrong: 0, a card in two lists: 0, moved and also deleted: 11, 51933 ms 
+2 tabs, only the storage                   2000 sessions, wrong: 0, a card in two lists: 0, moved and also deleted: 0, 55661 ms 
+3 tabs, only the storage                   2000 sessions, wrong: 0, a card in two lists: 0, moved and also deleted: 2, 43278 ms 
+2 tabs and another person                  2000 sessions, wrong: 0, a card in two lists: 0, moved and also deleted: 26, 74761 ms 

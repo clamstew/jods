@@ -1,0 +1,66 @@
+{
+ "name": "backward",
+ "date": "2026-12-26T18:04:26.105Z",
+ "apps": {
+  "apps/packing": {
+   "lines": 48,
+   "tokens": 526,
+   "chars": 1369,
+   "jsGzip": 7476,
+   "htmlGzip": 0,
+   "passed": 17,
+   "total": 17,
+   "failed": []
+  },
+  "apps/orders": {
+   "lines": 125,
+   "tokens": 1390,
+   "chars": 3686,
+   "jsGzip": 7596,
+   "htmlGzip": 0,
+   "passed": 17,
+   "total": 17,
+   "failed": []
+  },
+  "apps/timers": {
+   "lines": 92,
+   "tokens": 1021,
+   "chars": 2871,
+   "jsGzip": 7572,
+   "htmlGzip": 0,
+   "passed": 17,
+   "total": 17,
+   "failed": []
+  },
+  "expenses": {
+   "lines": 161,
+   "tokens": 1913,
+   "chars": 5201,
+   "jsGzip": 7847,
+   "htmlGzip": 0,
+   "passed": 16,
+   "total": 16,
+   "failed": []
+  },
+  "camp": {
+   "lines": 229,
+   "tokens": 2131,
+   "chars": 5746,
+   "jsGzip": 7927,
+   "htmlGzip": 0,
+   "passed": 18,
+   "total": 18,
+   "failed": []
+  },
+  "bikes": {
+   "lines": 151,
+   "tokens": 1673,
+   "chars": 4330,
+   "jsGzip": 8104,
+   "htmlGzip": 0,
+   "passed": 19,
+   "total": 19,
+   "failed": []
+  }
+ }
+}

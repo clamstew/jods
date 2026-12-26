@@ -1,0 +1,64 @@
+:root {
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+body {
+  max-width: 60rem;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2rem;
+}
+
+ol {
+  list-style: none;
+  padding: 0;
+}
+
+li {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0.25rem 0;
+  padding: 0.25rem;
+  border: 1px solid #ccc;
+}
+
+li.over {
+  outline: 2px dashed #36c;
+}
+
+li.picked {
+  background: #fff3b0;
+}
+
+li.dragging {
+  opacity: 0.5;
+}
+
+.move {
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+
+input[type="number"] {
+  width: 5rem;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+th,
+td {
+  border-bottom: 1px solid #ddd;
+  padding: 0.25rem 0.5rem;
+  text-align: left;
+}

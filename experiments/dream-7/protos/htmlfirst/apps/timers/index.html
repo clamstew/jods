@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Kitchen timers</title>
+    <script type="module" src="/main.js"></script>
+  </head>
+  <body>
+    <h1>Kitchen timers</h1>
+    <form @submit="start()">
+      <input aria-label="Name" data-testid="new-name" bind="draft.name" />
+      <input
+        type="number"
+        step="any"
+        aria-label="Minutes"
+        data-testid="new-minutes"
+        bind="draft.minutes"
+      />
+      <button data-testid="start">Start</button>
+    </form>
+    <p data-testid="next" :text="next()">Nothing is running</p>
+    <button data-testid="undo-remove" hidden if="trash.timer" @click="undoRemove()">
+      Undo: remove <span :text="trash.timer.name"></span>
+    </button>
+    <ul>
+      <template each="timer of kitchen.timers">
+        <li data-testid="timer">
+          <input aria-label="Name" data-testid="name" bind="timer.name" />
+          <span data-testid="time-left">{format(timeLeft(timer))}</span>
+          <button data-testid="pause" if="timeLeft(timer)" @click="pauseOrResume(timer)">
+            {pauseLabel(timer)}
+          </button>
+          <strong data-testid="done" if="!timeLeft(timer)">Done</strong>
+          <button data-testid="up" @click="move(timer, -1)">Up</button>
+          <button data-testid="down" @click="move(timer, 1)">Down</button>
+          <button data-testid="remove" @click="remove(timer)">Remove</button>
+        </li>
+      </template>
+    </ul>
+  </body>
+</html>

@@ -1,0 +1,4 @@
+rows, ms                create    edit   tenth  select    swap reverse  remove     add   memory kB
+record                    80.6     4.5    22.0     1.0     7.1    63.2     8.3   114.2     1208
+Preact, same run          89.0    10.3    26.4     3.2    10.1    76.0     9.6    94.9     1306
+jods main, same run       81.0     5.7    32.4     1.7     7.9    65.1    10.0   116.0      827

@@ -1,0 +1,15 @@
+<style>
+  .error {
+    display: none;
+  }
+  :user-invalid + .error {
+    display: block;
+  }
+</style>
+<form @submit="book(form.email, form.people)">
+  <input type="email" required aria-label="Email" bind="form.email" />
+  <p class="error">Please enter an email address</p>
+  <input type="number" required min="1" max="8" aria-label="People" bind="form.people" />
+  <p class="error">Please enter 1 to 8 people</p>
+  <button>Book</button>
+</form>

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Packing list</title>
+    <script type="module" src="/main.js"></script>
+  </head>
+  <body>
+    <h1>Packing list</h1>
+    <form method="post" action="/items" @submit="add()">
+      <input id="new-item" name="name" aria-label="New thing" bind="draft.name" />
+      <button>Add</button>
+    </form>
+    <p><span :text="left()">2</span> left</p>
+    <ul>
+      <template each="item of list.items">
+        <li>
+          <input type="checkbox" aria-label="Packed" bind="item.packed" />
+          <input aria-label="Name" bind="item.name" />
+          <em>{item.note}</em>
+          <button @click="remove(item)">Remove</button>
+        </li>
+      </template>
+      <li>
+          <input type="checkbox" aria-label="Packed" />
+          <input aria-label="Name" value="Tent" />
+          <em>the big one</em>
+          <button>Remove</button>
+      </li>
+      <li>
+          <input type="checkbox" aria-label="Packed" checked />
+          <input aria-label="Name" value="Soap" />
+          <em></em>
+          <button>Remove</button>
+      </li>
+      <li>
+          <input type="checkbox" aria-label="Packed" />
+          <input aria-label="Name" value="Map" />
+          <em></em>
+          <button>Remove</button>
+      </li>
+    </ul>
+    <script type="application/json" id="state">
+      {"items":[{"id":"a","name":"Tent","packed":false,"note":"the big one"},{"id":"b","name":"Soap","packed":true,"note":""},{"id":"c","name":"Map","packed":false,"note":""}]}
+    </script>
+  </body>
+</html>
