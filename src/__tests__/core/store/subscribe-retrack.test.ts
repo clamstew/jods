@@ -821,7 +821,7 @@ describe("subscribe dynamic dependency re-tracking", () => {
     expect(s.x).toBe(3);
   });
 
-  it("appends from a subscriber twice after a write", () => {
+  it("appends from a subscriber once after a write", () => {
     const s = store({ x: 0, items: [1] as number[] });
     let runs = 0;
     s.subscribe(() => {
@@ -832,8 +832,8 @@ describe("subscribe dynamic dependency re-tracking", () => {
     runs = 0;
     const before = s.items.length;
     s.x = 1;
-    expect(runs).toBe(2);
-    expect(s.items.length).toBe(before + 2);
+    expect(runs).toBe(1);
+    expect(s.items.length).toBe(before + 1);
   });
 
   it("increments a counter from a subscriber twice after a write", () => {
@@ -847,7 +847,7 @@ describe("subscribe dynamic dependency re-tracking", () => {
     expect(s.count - before).toBe(2);
   });
 
-  it("re-runs a cross-store push subscriber twice after a write", () => {
+  it("runs a cross-store push subscriber once after a write", () => {
     const a = store({ x: 0 });
     const b = store({ items: [1] as number[] });
     let runs = 0;
@@ -859,8 +859,8 @@ describe("subscribe dynamic dependency re-tracking", () => {
     runs = 0;
     const before = b.items.length;
     a.x = 1;
-    expect(runs).toBe(2);
-    expect(b.items.length).toBe(before + 2);
+    expect(runs).toBe(1);
+    expect(b.items.length).toBe(before + 1);
   });
 
   it("notifies skipInitialCall subscribers on later writes", () => {

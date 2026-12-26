@@ -287,7 +287,9 @@ describe("the answers are true", () => {
     const before = told;
     item.done = true;
     expect(told).toBe(before);
-    todos.items.at(-1)!.done = false;
+    todos.items.at(-1)!.done = false; // what it saw last
+    expect(told).toBe(before);
+    todos.items.at(-1)!.done = true;
     expect(told).toBe(before + 1);
   });
 

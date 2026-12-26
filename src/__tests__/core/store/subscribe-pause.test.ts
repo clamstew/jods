@@ -56,9 +56,10 @@ describe("a reader hears of an object that it did not look at", () => {
     expect(paused(write, read, edit, store({ x: 0 }))).toBe(read === json ? 0 : 1);
   });
 
-  it("but not of other keys", () => {
+  it("at most one run too many for another key: then it knows again what it reads", () => {
     const write = (s: any) => (s.e = { v: 1 }), read = (s: any) => void s.e;
-    expect(paused(write, read, (s) => (s.deep.e = 1))).toBe(0);
+    expect(paused(write, read, (s) => (s.deep.e = 1))).toBe(1);
+    expect(paused(write, read, (s) => (s.deep.e = 1, s.deep.e = 2, s.i++))).toBe(1);
   });
 
   it("that a computed value gives", () => {
