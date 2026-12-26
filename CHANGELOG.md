@@ -1,5 +1,19 @@
 # jods
 
+## 5.0.3
+
+### Patch Changes
+
+- [#565](https://github.com/clamstew/jods/pull/565) [`62df8b3`](https://github.com/clamstew/jods/commit/62df8b38869ae414ff6dfed8fc28c21f8d9dd967) Thanks [@clamstew](https://github.com/clamstew)! - `jods/history` is smaller: about 0.3 kB less in an app that uses it with a store. When a subscriber reads `canUndo` and writes to the store too, that now belongs to the same undo step.
+
+- [#570](https://github.com/clamstew/jods/pull/570) [`3133c25`](https://github.com/clamstew/jods/commit/3133c25bc2dbd367e5284db70f4ce629a886bdbe) Thanks [@clamstew](https://github.com/clamstew)! - Fixes for lists and templates:
+  
+  - When a list changes its order, the row that has the focus stays where it is in the page, and the others move around it. In Chrome the page no longer jumps to that row when the reader has scrolled away from it.
+  - As few rows as possible move. When two rows next to each other left their place, nearly all others could move too.
+  - An empty nested template (`` html`` ``) works again. Since 5.0.0 the next change of that place threw "n.remove is not a function".
+  - The page no longer stands still when a component at the start or the end of a row takes itself away, for example a dialog that moves to the `<body>`. Such a dialog now always goes when its row does.
+  - Rows with spaces around them come out in the right order more often after other code, such as a drag library, has moved one.
+
 ## 5.0.2
 
 ### Patch Changes
