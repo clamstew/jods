@@ -136,7 +136,7 @@ Un `computed()` sur un store se lit comme n'importe quelle autre clé, sans `()`
 Retourne ce qui a changé, ou `undefined` si rien n'a changé.
 
 ```js
-import { diff } from "jods";
+import { diff } from "jods/diff";
 
 diff({ name: "Pip", age: 30 }, { name: "Pip", age: 31 });
 // { age: { __old: 30, __new: 31 } }

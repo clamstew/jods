@@ -50,6 +50,7 @@ const PUBLIC_SUBPATHS = [
   "./html/hydrate",
   "./list",
   "./batch",
+  "./diff",
   "./i18n",
 ];
 

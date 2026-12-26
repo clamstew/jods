@@ -39,7 +39,8 @@ TypeScript muestra los cuatro primeros como errores, pero no una función cuyo p
 Guarda el último `json()`:
 
 ```js
-import { diff, json, onUpdate } from "jods";
+import { json, onUpdate } from "jods";
+import { diff } from "jods/diff";
 
 let before = json(cart);
 onUpdate(cart, () => {

@@ -39,7 +39,8 @@ TypeScript shows the first four as errors, but not a function whose parameter is
 Keep the last `json()`:
 
 ```js
-import { diff, json, onUpdate } from "jods";
+import { json, onUpdate } from "jods";
+import { diff } from "jods/diff";
 
 let before = json(cart);
 onUpdate(cart, () => {

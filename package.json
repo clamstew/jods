@@ -29,6 +29,7 @@
       "require": { "types": "./dist/persist-local.d.cts", "development": "./dist/persist-local.dev.cjs", "default": "./dist/persist-local.cjs" }
     },
     "./history": { "import": "./dist/history.js", "require": "./dist/history.cjs" },
+    "./diff": { "import": "./dist/diff.js", "require": "./dist/diff.cjs" },
     "./batch": { "import": "./dist/batch.js", "require": "./dist/batch.cjs" },
     "./react": { "import": "./dist/react.js", "require": "./dist/react.cjs" },
     "./preact": { "import": "./dist/preact.js", "require": "./dist/preact.cjs" },
@@ -58,7 +59,7 @@
       "persist": ["dist/persist.d.ts"], "sync": ["dist/sync.d.ts"], "stream": ["dist/stream.d.ts"],
       "element": ["dist/element.d.ts"], "h": ["dist/h.d.ts"], "html": ["dist/html.d.ts"],
       "html/hydrate": ["dist/html-hydrate.d.ts"],
-      "list": ["dist/list.d.ts"], "batch": ["dist/batch.d.ts"], "i18n": ["dist/i18n.d.ts"],
+      "list": ["dist/list.d.ts"], "batch": ["dist/batch.d.ts"], "diff": ["dist/diff.d.ts"], "i18n": ["dist/i18n.d.ts"],
       "persist/*": ["dist/persist-*.d.ts"]
     }
   },

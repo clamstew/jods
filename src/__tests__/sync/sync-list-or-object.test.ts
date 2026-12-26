@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { diff, json, store } from "../../index";
+import { json, store } from "../../index";
+import { diff } from "../../diff";
 import { patch, sync } from "../../sync";
 import type { SyncOptions } from "../../sync";
 
