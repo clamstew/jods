@@ -125,11 +125,20 @@ export const watch = <T>(w: Watcher | 0, fn: () => T): T => {
     }
   }
 };
-/** `w` read less than before, so what it read before still counts, with the values of now. */
+/**
+ * `w` read less than before, so what it read before still counts, with the values of now. What it read again, at the same
+ * place, is there already: the list of a function that throws each time would grow for ever. Nor does a dropped slot stay.
+ */
 export const again = (old: Log, w: Watcher) => {
   const { l } = w;
-  for (let i = 0; i < old.length; i += 3) l.push(old[i], old[i + 1], peek(old[i], old[i + 1]));
-  for (let i = l.length - old.length, j = 2; j < old.length; j += 3) if (!Object.is(old[j], l[i + j])) unseen(w, old[j - 2], old[j - 1], l[i + j]);
+  for (let i = 0; i < old.length; i += 3) {
+    const from = old[i], k = old[i + 1];
+    if (from !== l[i] || k !== l[i + 1]) {
+      const v = peek(from, k);
+      if (from.v !== Object) l.push(from, k, v);
+      if (!Object.is(v, old[i + 2])) unseen(w, from, k, v);
+    }
+  }
 };
 /**
  * `w` did not look at `v`, the new value of what it read. An object can change inside,
@@ -163,14 +172,12 @@ const off = (from: Source, w: any): any => ((from.ks = 0), from.w.delete(w)) && 
  * done. The next write drops it. A computed value may still have it in its list. From now on it is different each time
  * (t is no number, and v() gives a new object), so that one runs again when somebody reads it, and finds the new slot.
  */
-const drop = (slot: Slot): true | undefined => {
+const drop = (slot: Slot): unknown => {
   if (slot.w.size || G.cur) return;
-  const { k } = slot.s;
   lazy.delete(slot.r!);
-  if (k!.get(slot.k) === slot) k!.delete(slot.k);
+  if (slot.s.k!.get(slot.k) === slot) slot.s.k!.delete(slot.k);
   (slot as Source).v = slot.t = Object as any;
-  G.gen++;
-  return true;
+  return ++G.gen;
 };
 const each = (log: Log, fn: (from: Source) => void) => {
   for (let i = 0; i < log.length; i += 3) if (log[i] !== log[i - 3]) fn(log[i]);
@@ -261,11 +268,7 @@ const wake = (n: Node, v: any, key?: PropertyKey): void => {
     if (!slot) lazy.delete(r);
     else if (slot.s !== s) slot.walk(); // this store may be inside of it
   }
-  s.up?.forEach((slot) => {
-    if (drop(slot)) return s.up!.delete(slot);
-    slot.add(v);
-    from.push(slot);
-  });
+  s.up?.forEach((slot) => (drop(slot) ? s.up!.delete(slot) : (slot.add(v), from.push(slot))));
   for (const f of from)
     if (f.in) {
       f.t = G.gen;

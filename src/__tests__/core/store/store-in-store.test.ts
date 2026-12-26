@@ -593,4 +593,25 @@ describe("a store inside a store", () => {
     expect(seen.at(-1)).toBe(4);
     last();
   });
+
+  it("a computed value that throws does not run at each read after its last reader went", () => {
+    const list = store({ rows: [], bad: true });
+    const other = store({ z: 0 });
+    let runs = 0;
+    const check = computed(() => {
+      runs++;
+      if (json(list).bad) throw new Error("bad");
+      return "good";
+    });
+    const read = () => expect(check).toThrow("bad");
+    onUpdate(other, read)();
+    runs = 0;
+    for (let i = 0; i < 20; i++) {
+      other.z++; // check() reads nothing of it
+      read();
+    }
+    expect(runs).toBeLessThan(2);
+    list.bad = false;
+    expect(check()).toBe("good");
+  });
 });

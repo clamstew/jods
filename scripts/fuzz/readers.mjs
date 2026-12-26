@@ -14,6 +14,13 @@ const load = (name) =>
 const { store, computed, onUpdate, json } = await load("index.js");
 const { batch } = await load("batch.js");
 const text = JSON.stringify;
+const result = (fn) => {
+  try {
+    return fn();
+  } catch (error) {
+    return String(error);
+  }
+};
 
 function program(seed) {
   let x = ((seed * 7919) % 2147483646) + 1;
@@ -37,6 +44,10 @@ function program(seed) {
       () => text(json(s)),
       () => text(s.a ?? s.o),
       () => s.n + (s.rows ?? s.list).length,
+      () => {
+        if (json(s).n % 2) throw new Error("odd");
+        return text(s);
+      },
     ])
     .map((fn) => Object.assign(computed(fn), { now: fn }));
   // To take all of another store is not followed, on purpose. Parts of it are, and a computed value of it.
@@ -49,7 +60,7 @@ function program(seed) {
     (o, i) => text(i.o),
     (o, i) => text(i.list),
     (o, i) => i.n,
-    ...values.map((value) => () => value()),
+    ...values.map((value) => () => result(value)),
   ];
   const whole = [
     (o) => text(o),
@@ -132,7 +143,7 @@ function program(seed) {
       if (!random(3)) {
         const value = values[random(values.length)];
         log.push(`value ${values.indexOf(value)} is read`);
-        const [saw, now] = [value(), value.now()];
+        const [saw, now] = [value, value.now].map(result);
         if (saw !== now)
           return `seed ${seed}: a value is ${saw}\n  and its function gives ${now}\n  ${log.join("\n  ")}`;
       }
