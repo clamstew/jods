@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { afterEach, expect, it, vi } from "vitest";
 import { store } from "../../index";
-import { JodsElement } from "../../element";
+import { ancestor, JodsElement } from "../../element";
 import { html, render } from "../../html";
 
 // Runs the code blocks of the guide itself, so the page cannot drift from the library.
@@ -10,7 +10,12 @@ const blocks = [...page.matchAll(/```js\n([\s\S]*?)```/g)].map((m) => m[1]);
 const run = (find: string, result = "undefined", nth = 0): any => {
   const code = blocks.filter((block) => block.includes(find))[nth];
   const body = code.replace(/^import .*$/gm, "").split("// in another component")[0];
-  return new Function("store", "JodsElement", "html", `${body}\nreturn ${result};`)(store, JodsElement, html);
+  return new Function("store", "JodsElement", "html", "ancestor", `${body}\nreturn ${result};`)(
+    store,
+    JodsElement,
+    html,
+    ancestor
+  );
 };
 const add = (tag: string) => {
   const el: any = document.createElement(tag);
@@ -34,6 +39,32 @@ it("a store in a field belongs to one element", async () => {
   a.querySelector("button").click();
   await paint();
   expect([a, b].map((el) => el.textContent)).toEqual(["1", "0"]);
+});
+
+it("ancestor finds the parent store across Shadow DOM", async () => {
+  const code = blocks.find((block) => block.includes("ancestor(this, XTabs)"))!;
+  const body = code.replace(/^import .*$/gm, "");
+  const { XTabs, XTab } = new Function(
+    "store",
+    "JodsElement",
+    "html",
+    "ancestor",
+    `${body}\nreturn { XTabs, XTab };`
+  )(store, JodsElement, html, ancestor);
+  XTabs.define("guide-x-tabs");
+  XTab.define("guide-x-tab");
+  const tabs = document.createElement("guide-x-tabs");
+  const a = document.createElement("guide-x-tab") as HTMLElement & { name: string };
+  a.name = "a";
+  const b = document.createElement("guide-x-tab") as HTMLElement & { name: string };
+  b.name = "b";
+  tabs.append(a, b);
+  document.body.append(tabs);
+  expect(a.querySelector("button")!.hasAttribute("data-active")).toBe(true);
+  b.querySelector("button")!.click();
+  await paint();
+  expect(a.querySelector("button")!.hasAttribute("data-active")).toBe(false);
+  expect(b.querySelector("button")!.hasAttribute("data-active")).toBe(true);
 });
 
 it("props reach the component", () => {

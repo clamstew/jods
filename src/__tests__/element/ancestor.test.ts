@@ -1,0 +1,255 @@
+/**
+ * Shadow-crossing ancestor lookup for multi-instance Web Components.
+ */
+import { describe, it, expect, beforeEach, afterEach, expectTypeOf } from "vitest";
+import { store } from "../../core";
+import { JodsElement, define, ancestor } from "../../element";
+
+const tick = () => new Promise<void>((r) => setTimeout(r));
+
+let uid = 0;
+function uniqueName(prefix: string) {
+  return `${prefix}-${++uid}`;
+}
+
+beforeEach(() => {
+  document.body.innerHTML = "";
+});
+
+afterEach(() => {
+  document.body.innerHTML = "";
+});
+
+type TabsStore = { active: string; unused: number };
+
+describe("ancestor (Shadow-crossing walk)", () => {
+  it("Light DOM parent -> nested child by constructor and selector", () => {
+    class XHost extends HTMLElement {}
+    const tag = uniqueName("anc-light");
+    define(tag, XHost);
+    const host = new XHost();
+    const child = document.createElement("span");
+    const deep = document.createElement("i");
+    child.appendChild(deep);
+    host.appendChild(child);
+    document.body.appendChild(host);
+
+    expect(ancestor(deep, XHost)).toBe(host);
+    expect(ancestor(deep, tag)).toBe(host);
+    expect(ancestor(deep, host.localName)).toBe(host);
+  });
+
+  it("Shadow DOM parent -> child inside Shadow DOM (closest fails)", () => {
+    class XHost extends HTMLElement {}
+    const tag = uniqueName("anc-shadow");
+    define(tag, XHost);
+    const host = new XHost();
+    const root = host.attachShadow({ mode: "open" });
+    const child = document.createElement("span");
+    root.appendChild(child);
+    document.body.appendChild(host);
+
+    expect(child.closest(tag)).toBeNull();
+    expect(ancestor(child, XHost)).toBe(host);
+    expect(ancestor(child, tag)).toBe(host);
+  });
+
+  it("Nested Shadow DOM (2+ boundaries)", () => {
+    class XOuter extends HTMLElement {}
+    class XMid extends HTMLElement {}
+    const outerTag = uniqueName("anc-outer");
+    const midTag = uniqueName("anc-mid");
+    define(outerTag, XOuter);
+    define(midTag, XMid);
+    const outer = new XOuter();
+    const outerRoot = outer.attachShadow({ mode: "open" });
+    const mid = new XMid();
+    outerRoot.appendChild(mid);
+    const midRoot = mid.attachShadow({ mode: "open" });
+    const inner = document.createElement("span");
+    midRoot.appendChild(inner);
+    document.body.appendChild(outer);
+
+    expect(inner.closest(outerTag)).toBeNull();
+    expect(ancestor(inner, XMid)).toBe(mid);
+    expect(ancestor(inner, XOuter)).toBe(outer);
+    expect(ancestor(inner, midTag)).toBe(mid);
+    expect(ancestor(inner, outerTag)).toBe(outer);
+  });
+
+  it("Shadow DOM parent with <slot> -> Light DOM slotted child", () => {
+    class XHost extends HTMLElement {}
+    const tag = uniqueName("anc-slot");
+    define(tag, XHost);
+    const host = new XHost();
+    const root = host.attachShadow({ mode: "open" });
+    root.appendChild(document.createElement("slot"));
+    const slotted = document.createElement("span");
+    host.appendChild(slotted);
+    document.body.appendChild(host);
+
+    expect(ancestor(slotted, XHost)).toBe(host);
+    expect(ancestor(slotted, tag)).toBe(host);
+  });
+
+  it("walks from a ShadowRoot via host", () => {
+    class XHost extends HTMLElement {}
+    define(uniqueName("anc-root"), XHost);
+    const host = new XHost();
+    const root = host.attachShadow({ mode: "open" });
+    document.body.appendChild(host);
+
+    expect(ancestor(root, XHost)).toBe(host);
+  });
+
+  it("does not match the starting node itself", () => {
+    class XHost extends HTMLElement {}
+    define(uniqueName("anc-self"), XHost);
+    const host = new XHost();
+    document.body.appendChild(host);
+
+    expect(ancestor(host, XHost)).toBeNull();
+    expect(ancestor(host, host.localName)).toBeNull();
+  });
+
+  it("nearest matching ancestor wins", () => {
+    class XHost extends HTMLElement {}
+    define(uniqueName("anc-near"), XHost);
+    const outer = new XHost();
+    const inner = new XHost();
+    const leaf = document.createElement("span");
+    inner.appendChild(leaf);
+    outer.appendChild(inner);
+    document.body.appendChild(outer);
+
+    expect(ancestor(leaf, XHost)).toBe(inner);
+  });
+
+  it("returns null when nothing matches, including a disconnected node", () => {
+    class XHost extends HTMLElement {}
+    define(uniqueName("anc-miss"), XHost);
+    const orphan = document.createElement("span");
+    const host = new XHost();
+    const child = document.createElement("i");
+    host.appendChild(child);
+
+    expect(ancestor(orphan, XHost)).toBeNull();
+    expect(ancestor(orphan, "x-missing")).toBeNull();
+    expect(ancestor(child, "x-missing")).toBeNull();
+    expect(ancestor(document.body, XHost)).toBeNull();
+    expect(ancestor(child, XHost)).toBe(host);
+  });
+
+  it("selector lookup uses Element.matches, including compound selectors", () => {
+    const host = document.createElement("section");
+    host.className = "tabs";
+    host.id = "main-tabs";
+    const child = document.createElement("span");
+    host.appendChild(child);
+    document.body.appendChild(host);
+
+    expect(ancestor(child, "section.tabs")).toBe(host);
+    expect(ancestor(child, "#main-tabs")).toBe(host);
+    expect(ancestor(child, "section.other")).toBeNull();
+  });
+});
+
+describe("multi-instance tabs + JodsElement auto-track", () => {
+  it("two <x-tabs> instances: mutate 1 only re-renders matching tab; unread key is ignored", async () => {
+    class XTabs extends JodsElement {
+      static shadow = true;
+      tabs = store<TabsStore>({ active: "a", unused: 0 });
+
+      build(root: ShadowRoot) {
+        root.appendChild(document.createElement("slot"));
+      }
+    }
+
+    class XTab extends JodsElement {
+      static props = { name: "" };
+      declare name: string;
+      renders = 0;
+
+      render() {
+        this.renders++;
+        const tabs = ancestor(this, XTabs)?.tabs;
+        this.dataset.on = tabs?.active === this.name ? "1" : "0";
+        this.textContent = this.name;
+      }
+    }
+
+    const tabsName = uniqueName("x-tabs");
+    const tabName = uniqueName("x-tab");
+    define(tabsName, XTabs);
+    define(tabName, XTab);
+
+    const makeTree = () => {
+      const tabs = new XTabs();
+      const a = new XTab();
+      a.name = "a";
+      const b = new XTab();
+      b.name = "b";
+      tabs.append(a, b);
+      return { tabs, a, b };
+    };
+
+    const t1 = makeTree();
+    const t2 = makeTree();
+    document.body.append(t1.tabs, t2.tabs);
+
+    expect(t1.a.dataset.on).toBe("1");
+    expect(t1.b.dataset.on).toBe("0");
+    expect(t2.a.dataset.on).toBe("1");
+    expect(t2.b.dataset.on).toBe("0");
+
+    const r1a = t1.a.renders;
+    const r1b = t1.b.renders;
+    const r2a = t2.a.renders;
+    const r2b = t2.b.renders;
+
+    t1.tabs.tabs.active = "b";
+    await tick();
+
+    expect(t1.a.dataset.on).toBe("0");
+    expect(t1.b.dataset.on).toBe("1");
+    expect(t1.a.renders).toBe(r1a + 1);
+    expect(t1.b.renders).toBe(r1b + 1);
+    expect(t2.a.dataset.on).toBe("1");
+    expect(t2.b.dataset.on).toBe("0");
+    expect(t2.a.renders).toBe(r2a);
+    expect(t2.b.renders).toBe(r2b);
+
+    const afterActive = t1.a.renders;
+    t1.tabs.tabs.unused = 99;
+    await tick();
+    expect(t1.a.renders).toBe(afterActive);
+    expect(t1.b.renders).toBe(r1b + 1);
+    expect(t2.a.renders).toBe(r2a);
+  });
+
+  it("ancestor(this, XTabs)?.tabs types without annotations", () => {
+    class XTabs extends JodsElement {
+      tabs = store<TabsStore>({ active: "a", unused: 0 });
+    }
+    class XTab extends JodsElement {
+      render() {
+        const tabs = ancestor(this, XTabs)?.tabs;
+        expectTypeOf(tabs).toMatchTypeOf<{ active: string } | undefined>();
+        if (tabs) expectTypeOf(tabs.active).toEqualTypeOf<string>();
+        const bySelector = ancestor(this, "x-tabs");
+        expectTypeOf(bySelector).toEqualTypeOf<Element | null>();
+        const asTabs = ancestor<XTabs>(this, "x-tabs");
+        expectTypeOf(asTabs).toEqualTypeOf<XTabs | null>();
+        void tabs;
+        void bySelector;
+        void asTabs;
+      }
+    }
+    define(uniqueName("type-tabs"), XTabs);
+    define(uniqueName("type-tab"), XTab);
+    const host = new XTabs();
+    const tab = new XTab();
+    host.appendChild(tab);
+    document.body.appendChild(host);
+  });
+});
