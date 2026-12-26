@@ -7,9 +7,7 @@ export const met = { fn: false };
 function leaf(v: any): any {
   if (typeof v === "number") return Number.isFinite(v) ? v + 0 : null; // + 0: -0 becomes 0
   if (typeof v === "bigint") JSON.stringify(v); // throws, as it always did
-  return typeof v === "string" || typeof v === "boolean" || v === null
-    ? v
-    : undefined;
+  return v === null || typeof v === "string" || typeof v === "boolean" ? v : undefined;
 }
 
 /** Like `out[key] = value`, but `__proto__` becomes a plain key, as in JSON.parse. */
