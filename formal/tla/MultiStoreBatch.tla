@@ -4,11 +4,11 @@
  * global G.batches stack and per-store batch deferral.
  *
  * Baseline e857da1: clamstew/jods main commit e857da1c60b65a0c162b9392ff926ccb59dcca8e.
- * Current main:    clamstew/jods main commit c3bacb887c5485382e80e9b8fe55988270ef109b (jods@5.0.3).
+ * Current main:    clamstew/jods main commit 6259ec670880b9b8c449bc683c1162a54406eea5 (jods@5.0.4).
  *
- * Mode = "main" (main @ c3bacb887, jods@5.0.3):
+ * Mode = "main" (main @ 6259ec670, jods@5.0.4):
  *   - Batching is scoped per store via G.batches (src/core/store/engine.ts:90-100,
- *     257-265, 324-351) and src/batch/index.ts:8-48.
+ *     260-268, 334-361) and src/batch/index.ts:8-48.
  *   - CE-1 stays FIXED: nested batch(B, ...) inside batch(A, ...) flushes B and
  *     restores B when B's batch exits; later ordinary writes on B notify normally.
  *     Both NoStuckQuietFlag and AllStoresNotifiedWhenIdle hold on normal exit.
@@ -21,7 +21,7 @@
  *     Model boundary: ThrowOuterBatch assumes subscriber callbacks triggered by
  *     close() during unwind do not themselves throw (if an inner store's
  *     subscriber throws during unwind, JS stops unwinding at that frame).
- * Mode = "fixed": identical to Mode = "main" at jods@5.0.3 (kept for audit
+ * Mode = "fixed": identical to Mode = "main" at jods@5.0.4 (kept for audit
  *   continuity with the pre-#559 proposed fix).
  * Mode = "main_7c170c46": historical main @ 7c170c466 (jods@5.0.1, before PR #559
  *   90da6a290): batch(A, fn)'s catch/finally only spliced entries matching A
@@ -36,11 +36,11 @@
  *   dropped (CE-2) and a nested B.batch() neither delivered its write nor left B
  *   writable afterwards (CE-1).
  *
- * Maps to (clamstew/jods @ c3bacb887, jods@5.0.3):
+ * Maps to (clamstew/jods @ 6259ec670, jods@5.0.4):
  *   - src/batch/index.ts (begin 8-13, beginBatch 15-17, commitBatch 20-22,
  *       isBatchActive 24-26, batch 31-48, throw-unwind 39-40)
- *   - src/core/store/engine.ts (G.batches/dirty 90-100, wake 228-266,
- *       isOpen/open/later/deliver/close 324-351)
+ *   - src/core/store/engine.ts (G.batches/dirty 90-100, wake 231-269,
+ *       isOpen/open/later/deliver/close 334-361)
  *)
 EXTENDS Integers, Sequences, FiniteSets
 
@@ -49,7 +49,7 @@ CONSTANTS
     Vals,
     MaxStackDepth,
     MaxOps,
-    Mode        \* "main" (= main @ c3bacb887), "fixed", "main_7c170c46", "main_97921d84", "main_40597ec", or "main_e857da1"
+    Mode        \* "main" (= main @ 6259ec670), "fixed", "main_7c170c46", "main_97921d84", "main_40597ec", or "main_e857da1"
 
 MainF4 == Mode \in {"main", "fixed", "main_7c170c46", "main_97921d84", "main_40597ec"}
 PerStoreScoped == Mode \in {"main", "fixed", "main_7c170c46"}

@@ -2,31 +2,31 @@
 (*
  * TLA+ specification covering Issue #95 (dynamic dependency tracking).
  *
- * Status at clamstew/jods main @ c3bacb887c5485382e80e9b8fe55988270ef109b (jods@5.0.3):
+ * Status at clamstew/jods main @ 6259ec670880b9b8c449bc683c1162a54406eea5 (jods@5.0.4):
  *   1. Conditional dependency re-tracking (CE-11, #95 item 1): FIXED.
  *      watch() + relink() re-record every read on each run (engine.ts:105-127, 169-175).
  *   2. New top-level keys added after other keys are already tracked (#95 item 2,
  *      BUG-95-2): FIXED. Reading a missing key records [node, key, undefined] in
- *      Watcher.l via read() (engine.ts:427-436); adding the key wakes node.w and
+ *      Watcher.l via read() (engine.ts:437-446); adding the key wakes node.w and
  *      changed() sees !Object.is(newVal, undefined).
  *   3. Throwing initial subscribe() (CE-9, #95 item 3): FIXED.
  *      watch() restores G.cur in finally and api.subscribe calls stop(w) on throw
- *      (engine.ts:119-126, 577-585).
+ *      (engine.ts:119-126, 587-595).
  *
- * Mode = "main"          : main @ c3bacb887 (jods@5.0.3: all three #95 items fixed)
+ * Mode = "main"          : main @ 6259ec670 (jods@5.0.4: all three #95 items fixed)
  * Mode = "main_97921d84" : historical main @ 97921d84 (items 1 and 3 fixed, item 2 open)
  * Mode = "main_e857da1"  : earlier baseline e857da1 (all three open)
  * Mode = "hypothetical_fix_all_95": hypothetical fix of all three #95 items (kept for audit)
  *
- * Maps to (clamstew/jods @ c3bacb887, jods@5.0.3):
+ * Maps to (clamstew/jods @ 6259ec670, jods@5.0.4):
  *   - src/core/store/engine.ts (watch 105-127, relink 169-175, stop 176-179,
- *       changed 189-194, wake 228-266, read 427-436, Node proxy traps 438-538,
- *       api.subscribe 571-601)
+ *       changed 189-194, wake 231-269, read 437-446, Node proxy traps 448-548,
+ *       api.subscribe 581-611)
  *)
 EXTENDS Integers, FiniteSets
 
 CONSTANTS
-    Mode,       \* "main_e857da1", "main_97921d84", "main" (= main @ c3bacb887), or "hypothetical_fix_all_95"
+    Mode,       \* "main_e857da1", "main_97921d84", "main" (= main @ 6259ec670), or "hypothetical_fix_all_95"
     MaxSteps    \* e.g. 5
 
 VARIABLES
