@@ -6,7 +6,7 @@ export * from "../computed-value"; // so that dist/engine.js has all of the core
 import type { ComputeFunction } from "../../types";
 
 /** [source, key, value], one after the other in one flat list. */
-type Log = any[] & { k?: Source; o?: Set<Watcher> }; // k: whose list of keys was read last. o: runs of computed values that it read before they were done
+type Log = any[] & { k?: Source; o?: Set<Watcher>; x?: any }; // k: whose list of keys was read last. o: runs of computed values that it read before they were done. x: see noted()
 
 /** Someone who reads: a subscriber, an element, or a computed value while it runs. */
 export interface Watcher {
@@ -223,7 +223,10 @@ const refresh = (w: Watcher, only?: Set<Source>): void => {
     l[i + 2] = v;
     if (w.on) unseen(w, l[i], l[i + 1], v);
   }
-  if (l.length > n) each(l.slice(n), (f) => on(f, w));
+  if (l.length > n) {
+    l.x = 0;
+    each(l.slice(n), (f) => on(f, w));
+  }
 };
 const wake = (n: Node, v: any, key?: PropertyKey): void => {
   const { s } = n, from: Source[] & { k?: PropertyKey } = [n, s];
@@ -292,9 +295,19 @@ const news = (from: Source[] & { k?: PropertyKey }, keys?: Map<Source, Set<any>>
   if (failed) throw error;
 };
 /** Did `w` note one of `keys` of `from`, or all of them? */
-const noted = (w: Watcher, from: Source, keys: any): true | undefined => {
-  const l = w.was || w.l;
-  for (let i = 0, k; i < l.length; i += 3) if (l[i] === from && ((k = l[i + 1]) === keys || k === ALL || k === KEYS || keys.has?.(k))) return true;
+const noted = (w: Watcher, from: Source, keys: any): any => {
+  const l = w.was || w.l, is = (k: any) => k === keys || k === ALL || k === KEYS || keys.has?.(k);
+  // x: how often it was asked since it ran. After many writes, the keys of each object: to go through all it read takes long each time.
+  if (l.x > 8) {
+    const x: Map<Source, any[]> = (l.x = new Map());
+    for (let i = 0; i < l.length; i += 3) {
+      if (!x.has(l[i])) x.set(l[i], []);
+      x.get(l[i])!.push(l[i + 1]);
+    }
+  }
+  if (l.x?.get) return l.x.get(from)?.some(is);
+  l.x = -~l.x;
+  for (let i = 0; i < l.length; i += 3) if (l[i] === from && is(l[i + 1])) return true;
 };
 /** Who listens to `from` hears of it. keys: the key that was written there, or a set of them, or undefined for all. Who read only others has nothing to do. */
 const tell = (from: Source, now: Watcher[], subs: Set<Watcher>, late?: Set<Watcher>, keys?: any): void => {
@@ -303,8 +316,8 @@ const tell = (from: Source, now: Watcher[], subs: Set<Watcher>, late?: Set<Watch
   // Many listen to one object: ask each of them only once per key. A list of many objects would only need more memory for it.
   if (keys && !keys.has && from.w.size > 9) {
     const ks = (from.ks ||= new Map());
-    who = ks.get(keys) || [...who].filter((w) => noted(w, from, keys));
-    if ((who as Watcher[]).length * 2 < from.w.size) ks.set(keys, who); // when most hear of it, the list gains nothing
+    if (!ks.has(keys)) ks.set(keys, [...who].filter((w) => noted(w, from, keys)));
+    who = ks.get(keys)!;
     keys = 0;
   }
   for (const w of who)
