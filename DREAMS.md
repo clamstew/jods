@@ -5,6 +5,37 @@ This file lives ONLY on the `cursor/dreams` scratch branch — never merge it to
 
 ---
 
+## 2026-12-26 — Memoized Native Getters in `store()` + Zero-Budget-Increase 100-Sub Fast Path (`jods@5.0.3`)
+
+Two core experiments off `main` @ `95ee241` (`jods@5.0.3`, `{ store }` `3,323 B`, `full main` `4,995 B` / `5,000 B`):
+
+### 1. Memoized Native JS Getters in `store({ ... })` — **Promising (Issue #578)**
+- **Scratch branch:** `cursor/dream-memo-getters` (`e48f03393ebfc524f82c6b1072d3e6bdd6c140bd`)
+- **GitHub issue:** #578
+- **Why:** Native `get total() { return this.items.reduce(...); }` in `jods@5.0.3` has zero imports and clean `tsc --strict` inference (no `TS7022`), making it the most natural API for humans and AI agents, but it re-evaluates on every read. `computed()` is cached but adds `+437 B` gzip and fails `tsc --strict` without manual return-type annotations.
+- **How:** Lazy pull-memoization in `createStore()` reusing `G.gen`, `watch()`, and `changed()` already in `{ store }` (no `computed()` import, no `Source.w` attachment, replays `w.l` into `G.cur.l` and borrows `G.cur.deep` for `Slot` compatibility).
+- **Measurements:**
+  - **Size (`size-limit --json`, 3 golf passes):** `{ store }` `3,323 → 3,457 B` (**+134 B**, vs `+437 B` for `computed()`); `full main` `4,995 → 5,125 B` (+130 B). Over current `3.35 kB` / `5.0 kB` CI limits.
+  - **Microbench (`NODE_ENV=production`, 100k reads, median of 9):**
+    - Heavy getter (50-iter loop): 0-write `306.5 → 7.7 ms` (**~40×**); unrelated-key writes `350.6 → 35.9 ms` (**~10×**).
+    - Trivial getter (`this.a + 100`): 0-write `12.7 → 7.3 ms` (**1.7×**); unrelated-key writes `39.9 → 35.8 ms` (**1.1×**).
+  - **Tests:** `pnpm test` **196 files, 2,799 passed** (13 new tests in `memo-getters.test.ts`); `type-check` pass.
+- **Trade-offs / open question for Clay:** Ship `+134 B` in 5.x (bump budget) or hold for 6.0 once dropping `Slot` / moving `diff` opens headroom? Also: stable object identity for derived arrays/objects, no `Object.is` result-equality wake suppression, single-slot `this` cache.
+
+### 2. Zero-Limit-Increase 100-Subscriber & Unsubscribed-Write Fast Path — **Diagnostic Win (Commented on #487)**
+- **Scratch branch:** `cursor/dream-100-subs-fast` (`128abf87f7d0a8fee32619ea0175cae55d0c6e07`)
+- **GitHub issue:** Commented on #487
+- **What fit under existing `.size-limit.json` limits (`full main` had only 5 B headroom):**
+  1. `tell()`: cache `from.w` itself in `from.ks` when `who.length * 2 >= from.w.size` (eliminates per-write `[...who].filter(noted)`).
+  2. `subscribe()`: hoist inner `watch` callback once per subscription.
+  3. `isOpen`: `!!batches[0]`.
+- **What was dropped (over 5 B `full main` headroom):** `relink` for-loop (`+12–18 B`), 0-subscriber `wake()` fast path (`+16–29 B`).
+- **Measurements:**
+  - **Size:** `{ store }` `3,323 → 3,327 B` (**+4 B**), `full main` `4,995 → 4,998 B` (**+3 B**). All `size-limit` checks pass unchanged.
+  - **Benchmarks (`NODE_ENV=production`, median ops/sec):** 100 subs same key `50.6k → 54.2k` (**1.07×**); 0-sub plain write `3.54M → 3.87M` (**1.10×**); computed read-after-write `1.52M → 1.64M` (**1.08×**).
+  - **Tests:** `pnpm test` **195 files, 2,786 passed**; `type-check` pass.
+- **Takeaway:** Fixing `tell()` + closure hoisting only gives +7% on #487; the remaining ~5.5× gap vs Valtio is structural (per-notify `changed` + `watch` + `relink`) and further hot-path work is headroom-blocked until `full main` gets breathing room.
+
 ## 2026-12-21 - Core Hot-Path Zero-Waste Diet
 
 - **Direction:** Remove per-read/per-write heap allocations and redundant bookkeeping in `src/core/store/` so jods can match or beat Valtio on shallow write + sync notify and deep nested write (and improve fan-out / batch / store creation), without public API changes and at **≤ 0 B** gzip delta on `{ store }`.
