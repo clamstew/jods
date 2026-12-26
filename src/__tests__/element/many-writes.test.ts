@@ -3,7 +3,7 @@ import { batch } from "../../batch";
 import { computed, store } from "../..";
 import { JodsElement } from "../../element";
 
-// From the ninth write on, a component that has not drawn again looks up the keys it read, instead of going through all of them.
+// After 32 writes, a component that read more than 33 keys and has not drawn again looks them up, instead of going through all of them.
 let id = 0;
 const show = (render: () => unknown) => {
   const drawn = vi.fn();
@@ -55,12 +55,13 @@ describe.each([
   });
 
   it("find a key that it began to follow when it wrote something itself", async () => {
-    const s = store({ list: [] as { a: number }[], n: 0, other: 0 });
+    const s = store({ list: [] as { a: number }[], n: 0, other: 0 }), many = make(40);
     const { el, drawn, done } = show(() => {
+      many.rows.forEach((r) => r.price);
       if (s.n < 1) s.list = [{ a: 1 }];
       return s.n + ":" + JSON.stringify(s.list);
     });
-    write(s, () => Array.from({ length: 20 }, () => s.other++));
+    write(s, () => Array.from({ length: 40 }, () => s.other++));
     write(s, () => (s.list[0].a = 2));
     await done();
     expect(drawn.mock.calls.length).toBeGreaterThan(0);
@@ -69,6 +70,23 @@ describe.each([
     await done();
     expect(el.textContent).toBe('1:[{"a":3}]');
   });
+});
+
+it("a key that a getter reads only later is found too", () => {
+  const many = make(40), a = store({ x: 1 });
+  const b = store({ o: { late: false, first: 1, second: 1, other: 0, get value(): number { return this.late ? this.second : this.first; } } });
+  let runs = 0;
+  // Later runs read nothing, so what the first one read still counts.
+  a.subscribe(() => {
+    if (runs++) return;
+    many.rows.forEach((r) => r.price);
+    void b.o.value;
+  });
+  for (let i = 0; i < 40; i++) b.o.other++;
+  b.o.late = true;
+  const before = runs;
+  b.o.second = 5;
+  expect(runs).toBe(before + 1);
 });
 
 it("a write to each of 8,000 rows does not go through all rows each time", () => {
