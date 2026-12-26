@@ -1,50 +1,54 @@
-/* Copyright container */
+/* Copyright: high contrast on the frosted copyright bar. */
 .copyright {
   font-size: 0.9rem;
-  color: rgba(255, 255, 255, 0.9);
+  color: #1a120c;
   line-height: 1.6;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
-  font-weight: 500;
+  text-shadow: 0 1px 0 rgba(255, 250, 242, 0.7);
+  font-weight: 650;
   position: relative;
   z-index: 2;
+  text-align: center;
+  margin: 0;
+  max-width: 42rem;
 }
 
-/* Copyright links */
 .copyright a {
-  color: white;
+  color: #083844;
   text-decoration: none;
-  font-weight: 600;
+  font-weight: 800;
   position: relative;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
-}
-
-/* Dark mode copyright links */
-[data-theme="dark"] .copyright a {
-  color: var(--jods-orange-light);
+  text-shadow: 0 1px 0 rgba(255, 250, 242, 0.7);
 }
 
 .copyright a:after {
   content: "";
   position: absolute;
   width: 0;
-  height: 1px;
+  height: 2px;
   bottom: -1px;
   left: 0;
-  background: #4b8b15;
+  background: #083844;
   transition: width 0.3s ease;
 }
 
-/* Dark mode copyright link underline */
-[data-theme="dark"] .copyright a:after {
-  background: var(--jods-orange-light);
-}
-
-/* Footer copyright link hover effect */
 .copyright a:hover:after {
   width: 100%;
 }
 
-/* Heart animation */
+html[data-theme="dark"] .copyright {
+  color: #f8fafc;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55), 0 0 10px rgba(8, 14, 32, 0.3);
+}
+
+html[data-theme="dark"] .copyright a {
+  color: #a5f3fc;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+html[data-theme="dark"] .copyright a:after {
+  background: #a5f3fc;
+}
+
 .heart {
   display: inline-block;
   animation: heartbeat 2s infinite;
@@ -53,14 +57,12 @@
   top: 1px;
 }
 
-/* Show green heart for light mode */
 .heart::before {
   content: "💜";
   position: absolute;
 }
 
-/* Show orange heart for dark mode */
-[data-theme="dark"] .heart::before {
+html[data-theme="dark"] .heart::before {
   content: "🩵";
 }
 
@@ -75,5 +77,15 @@
   }
   20% {
     transform: scale(0.9);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .heart {
+    animation: none;
+  }
+
+  .copyright a:after {
+    transition: none;
   }
 }

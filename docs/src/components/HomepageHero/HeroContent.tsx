@@ -42,6 +42,9 @@ export default function HeroContent({ announce }: Props): React.ReactElement {
 
   return (
     <div className={styles.copy}>
+      <p className={styles.celebrate} aria-label={`jods version ${sizes.version}`}>
+        <span aria-hidden="true">🎉</span> jods@{sizes.version}
+      </p>
       <h1 id="hero-title" className={styles.title}>
         <Translate id="homepage.hero.title.change" description="Homepage headline, first sentence">
           Change the object.

@@ -1,0 +1,443 @@
+/* Soft celebratory washes behind hero content. Visible in static shots, refined in motion. */
+.glow {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.wave,
+.orb,
+.shimmer,
+.glint,
+.spark {
+  position: absolute;
+  will-change: transform, opacity;
+}
+
+/* Undulating color washes — warm pastels in light, prism/aurora in dark. */
+.wave {
+  border-radius: 50%;
+  filter: blur(48px);
+  opacity: 0.55;
+  mix-blend-mode: multiply;
+}
+
+.waveA {
+  width: 55%;
+  height: 70%;
+  top: -18%;
+  left: -12%;
+  background:
+    radial-gradient(ellipse at 40% 40%, rgba(255, 209, 102, 0.85) 0%, rgba(255, 209, 102, 0) 70%),
+    radial-gradient(ellipse at 70% 60%, rgba(224, 122, 95, 0.55) 0%, transparent 65%);
+  animation: waveDriftA 14s ease-in-out infinite;
+}
+
+.waveB {
+  width: 50%;
+  height: 65%;
+  top: 10%;
+  right: -16%;
+  background:
+    radial-gradient(ellipse at 50% 40%, rgba(125, 211, 232, 0.7) 0%, transparent 68%),
+    radial-gradient(ellipse at 30% 70%, rgba(124, 58, 237, 0.35) 0%, transparent 60%);
+  animation: waveDriftB 18s ease-in-out infinite;
+}
+
+.waveC {
+  width: 70%;
+  height: 45%;
+  bottom: -12%;
+  left: 15%;
+  background:
+    radial-gradient(ellipse at 50% 50%, rgba(255, 236, 180, 0.65) 0%, transparent 70%),
+    radial-gradient(ellipse at 20% 40%, rgba(15, 95, 115, 0.28) 0%, transparent 55%);
+  animation: waveDriftC 16s ease-in-out infinite;
+}
+
+html[data-theme="dark"] .wave {
+  mix-blend-mode: screen;
+  opacity: 0.7;
+  filter: blur(52px);
+}
+
+html[data-theme="dark"] .waveA {
+  background:
+    radial-gradient(ellipse at 35% 40%, rgba(52, 211, 153, 0.55) 0%, transparent 68%),
+    radial-gradient(ellipse at 65% 55%, rgba(34, 211, 238, 0.45) 0%, transparent 62%);
+}
+
+html[data-theme="dark"] .waveB {
+  background:
+    radial-gradient(ellipse at 50% 35%, rgba(167, 139, 250, 0.55) 0%, transparent 65%),
+    radial-gradient(ellipse at 40% 70%, rgba(253, 230, 138, 0.28) 0%, transparent 58%);
+}
+
+html[data-theme="dark"] .waveC {
+  background:
+    radial-gradient(ellipse at 55% 50%, rgba(45, 212, 191, 0.4) 0%, transparent 70%),
+    radial-gradient(ellipse at 25% 40%, rgba(96, 165, 250, 0.35) 0%, transparent 60%);
+}
+
+/* Soft bokeh orbs */
+.orb {
+  border-radius: 50%;
+  filter: blur(10px);
+  opacity: 0.72;
+  animation: orbDrift 11s ease-in-out infinite;
+}
+
+.orb1 {
+  width: 90px;
+  height: 90px;
+  top: 12%;
+  left: 8%;
+  background: radial-gradient(circle, rgba(255, 209, 102, 0.95) 0%, rgba(255, 209, 102, 0) 70%);
+  animation-duration: 10s;
+}
+
+.orb2 {
+  width: 64px;
+  height: 64px;
+  top: 28%;
+  left: 38%;
+  background: radial-gradient(circle, rgba(224, 122, 95, 0.85) 0%, transparent 70%);
+  animation-duration: 13s;
+  animation-delay: -2s;
+}
+
+.orb3 {
+  width: 110px;
+  height: 110px;
+  top: 8%;
+  right: 18%;
+  background: radial-gradient(circle, rgba(125, 211, 232, 0.8) 0%, transparent 68%);
+  animation-duration: 15s;
+  animation-delay: -4s;
+}
+
+.orb4 {
+  width: 52px;
+  height: 52px;
+  bottom: 28%;
+  left: 22%;
+  background: radial-gradient(circle, rgba(124, 58, 237, 0.55) 0%, transparent 70%);
+  animation-duration: 12s;
+  animation-delay: -1s;
+}
+
+.orb5 {
+  width: 76px;
+  height: 76px;
+  bottom: 18%;
+  right: 12%;
+  background: radial-gradient(circle, rgba(255, 209, 102, 0.7) 0%, transparent 68%);
+  animation-duration: 14s;
+  animation-delay: -6s;
+}
+
+.orb6 {
+  width: 44px;
+  height: 44px;
+  top: 48%;
+  right: 36%;
+  background: radial-gradient(circle, rgba(15, 95, 115, 0.45) 0%, transparent 70%);
+  animation-duration: 9s;
+  animation-delay: -3s;
+}
+
+html[data-theme="dark"] .orb {
+  opacity: 0.85;
+  filter: blur(12px);
+}
+
+html[data-theme="dark"] .orb1 {
+  background: radial-gradient(circle, rgba(52, 211, 153, 0.9) 0%, transparent 70%);
+}
+
+html[data-theme="dark"] .orb2 {
+  background: radial-gradient(circle, rgba(167, 139, 250, 0.8) 0%, transparent 70%);
+}
+
+html[data-theme="dark"] .orb3 {
+  background: radial-gradient(circle, rgba(34, 211, 238, 0.85) 0%, transparent 68%);
+}
+
+html[data-theme="dark"] .orb4 {
+  background: radial-gradient(circle, rgba(253, 230, 138, 0.65) 0%, transparent 70%);
+}
+
+html[data-theme="dark"] .orb5 {
+  background: radial-gradient(circle, rgba(244, 114, 182, 0.55) 0%, transparent 68%);
+}
+
+html[data-theme="dark"] .orb6 {
+  background: radial-gradient(circle, rgba(96, 165, 250, 0.7) 0%, transparent 70%);
+}
+
+/* Soft diagonal specular shimmer (disco-ball tasteful, not noisy). */
+.shimmer {
+  inset: -20% -10%;
+  background: linear-gradient(
+    118deg,
+    transparent 0%,
+    transparent 42%,
+    rgba(255, 255, 255, 0.22) 48%,
+    rgba(255, 236, 180, 0.28) 50%,
+    rgba(255, 255, 255, 0.18) 52%,
+    transparent 58%,
+    transparent 100%
+  );
+  opacity: 0.45;
+  transform: translateX(-18%) rotate(0.001deg);
+  animation: shimmerSweep 9s ease-in-out infinite;
+}
+
+html[data-theme="dark"] .shimmer {
+  background: linear-gradient(
+    118deg,
+    transparent 0%,
+    transparent 40%,
+    rgba(165, 243, 252, 0.18) 46%,
+    rgba(255, 255, 255, 0.28) 50%,
+    rgba(196, 181, 253, 0.2) 54%,
+    transparent 60%,
+    transparent 100%
+  );
+  opacity: 0.55;
+}
+
+.glint {
+  width: 140px;
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.55) 40%,
+    rgba(255, 209, 102, 0.7) 50%,
+    rgba(255, 255, 255, 0.45) 60%,
+    transparent 100%
+  );
+  opacity: 0.55;
+  filter: blur(0.4px);
+  animation: glintFlash 7s ease-in-out infinite;
+}
+
+.glintA {
+  top: 22%;
+  left: 12%;
+  transform: rotate(-28deg);
+  animation-delay: 0s;
+}
+
+.glintB {
+  top: 58%;
+  right: 10%;
+  width: 110px;
+  transform: rotate(24deg);
+  animation-delay: -3.5s;
+}
+
+html[data-theme="dark"] .glint {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(165, 243, 252, 0.5) 35%,
+    rgba(255, 255, 255, 0.75) 50%,
+    rgba(196, 181, 253, 0.45) 65%,
+    transparent 100%
+  );
+  opacity: 0.7;
+  box-shadow: 0 0 12px rgba(165, 243, 252, 0.35);
+}
+
+/* Tiny faceted sparkles */
+.spark {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #fff8e7;
+  box-shadow:
+    0 0 0 1px rgba(43, 33, 24, 0.25),
+    0 0 10px rgba(255, 209, 102, 0.7);
+  opacity: 0.8;
+  animation: sparkTwinkle 3.2s ease-in-out infinite;
+}
+
+.spark1 {
+  top: 16%;
+  left: 48%;
+}
+.spark2 {
+  top: 36%;
+  left: 18%;
+  animation-delay: -0.7s;
+}
+.spark3 {
+  top: 20%;
+  right: 28%;
+  animation-delay: -1.4s;
+}
+.spark4 {
+  bottom: 32%;
+  left: 42%;
+  animation-delay: -2.1s;
+}
+.spark5 {
+  bottom: 24%;
+  right: 22%;
+  animation-delay: -2.8s;
+}
+
+html[data-theme="dark"] .spark {
+  background: #f8fafc;
+  box-shadow:
+    0 0 0 1px rgba(125, 211, 232, 0.35),
+    0 0 12px rgba(165, 243, 252, 0.75);
+}
+
+@keyframes waveDriftA {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(4%, 3%, 0) scale(1.08);
+  }
+}
+
+@keyframes waveDriftB {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1.05);
+  }
+  50% {
+    transform: translate3d(-5%, 4%, 0) scale(1);
+  }
+}
+
+@keyframes waveDriftC {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(3%, -4%, 0) scale(1.06);
+  }
+}
+
+@keyframes orbDrift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translate3d(12px, -18px, 0) scale(1.12);
+    opacity: 0.9;
+  }
+}
+
+@keyframes shimmerSweep {
+  0%,
+  100% {
+    transform: translateX(-22%) rotate(0.001deg);
+    opacity: 0.25;
+  }
+  50% {
+    transform: translateX(18%) rotate(0.001deg);
+    opacity: 0.55;
+  }
+}
+
+@keyframes glintFlash {
+  0%,
+  70%,
+  100% {
+    opacity: 0.15;
+    transform: scaleX(0.7) rotate(var(--glint-rot, -28deg));
+  }
+  78%,
+  86% {
+    opacity: 0.85;
+    transform: scaleX(1) rotate(var(--glint-rot, -28deg));
+  }
+}
+
+.glintA {
+  --glint-rot: -28deg;
+}
+
+.glintB {
+  --glint-rot: 24deg;
+}
+
+@keyframes sparkTwinkle {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.7);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.25);
+  }
+}
+
+@media (max-width: 960px) {
+  .wave {
+    opacity: 0.48;
+    filter: blur(40px);
+  }
+
+  .orb {
+    opacity: 0.62;
+  }
+
+  .orb4,
+  .orb6 {
+    display: none;
+  }
+
+  .shimmer {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wave,
+  .orb,
+  .shimmer,
+  .glint,
+  .spark {
+    animation: none;
+  }
+
+  .wave {
+    opacity: 0.42;
+  }
+
+  html[data-theme="dark"] .wave {
+    opacity: 0.55;
+  }
+
+  .orb {
+    opacity: 0.55;
+  }
+
+  .shimmer {
+    opacity: 0.28;
+    transform: none;
+  }
+
+  .glint {
+    opacity: 0.4;
+  }
+
+  .spark {
+    opacity: 0.7;
+  }
+}

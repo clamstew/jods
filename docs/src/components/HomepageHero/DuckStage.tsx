@@ -3,6 +3,7 @@ import Translate, { translate } from "@docusaurus/Translate";
 import type { Bubble, Demo, Request } from "./demo";
 import FlatPicture from "./FlatPicture";
 import { canShowScene } from "./canShowScene";
+import { dropPrepared, rememberWarm, waitForWarm } from "./scene/ready";
 import { useStore } from "./useStore";
 import styles from "./DuckDemo.module.css";
 
@@ -23,6 +24,12 @@ export default function DuckStage({ demo, still, ask }: Props): React.ReactEleme
     if (still || !canShowScene()) return undefined;
     let left = false;
     let stop: (() => void) | undefined;
+    // Compile shaders on this canvas while the flat picture is still up.
+    rememberWarm(
+      import(/* webpackChunkName: "duck-warm" */ "./scene/warm").then(({ warmScene }) => {
+        if (!left && host.current) warmScene(host.current);
+      })
+    );
     // Without its graphics card, the scene stops and the picture is back.
     function lost() {
       stop?.();
@@ -31,7 +38,9 @@ export default function DuckStage({ demo, still, ask }: Props): React.ReactEleme
     }
     async function load() {
       try {
-        const { startScene } = await import(/* webpackChunkName: "duck-scene" */ "./scene");
+        const loading = import(/* webpackChunkName: "duck-scene" */ "./scene");
+        await waitForWarm();
+        const { startScene } = await loading;
         if (left || !host.current) return;
         stop = startScene(host.current, demo, {
           ask,
@@ -50,6 +59,7 @@ export default function DuckStage({ demo, still, ask }: Props): React.ReactEleme
       left = true;
       window.removeEventListener("load", load);
       stop?.();
+      dropPrepared();
       setLive(false);
     };
   }, [demo, still, ask]);

@@ -1,21 +1,219 @@
-/* Background container */
+/* Atmospheric footer sky: Joshua Tree (light) and Aurora Borealis (dark). */
+
 .background {
   position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
+  inset: 0;
   overflow: hidden;
   z-index: 0;
-  background: var(--footer-bg, #2b2118);
+  pointer-events: none;
 }
 
-/* Dark mode background */
-[data-theme="dark"] .background {
-  background: var(--footer-bg, #120f0c);
+.sky,
+.glow,
+.aurora,
+.stars,
+.horizon {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
 }
 
-/* Animation control button */
+/* Light: golden-hour desert sky */
+.sky {
+  background:
+    radial-gradient(ellipse 90% 70% at 18% 8%, rgba(255, 214, 140, 0.95) 0%, transparent 55%),
+    radial-gradient(ellipse 70% 60% at 82% 18%, rgba(255, 148, 108, 0.72) 0%, transparent 50%),
+    radial-gradient(ellipse 100% 80% at 50% 100%, rgba(196, 92, 58, 0.45) 0%, transparent 45%),
+    linear-gradient(
+      180deg,
+      #ffe7c2 0%,
+      #ffd19a 28%,
+      #f0a06a 58%,
+      #d97757 78%,
+      #9a4a32 100%
+    );
+}
+
+.glow {
+  background:
+    radial-gradient(ellipse 50% 40% at 50% 0%, rgba(255, 236, 190, 0.55) 0%, transparent 70%),
+    radial-gradient(ellipse 40% 30% at 70% 30%, rgba(255, 120, 90, 0.28) 0%, transparent 65%);
+  animation: desertShimmer 14s ease-in-out infinite alternate;
+}
+
+.aurora,
+.stars,
+.horizonDark {
+  display: none;
+}
+
+.horizonLight {
+  display: block;
+  top: auto;
+  height: 28%;
+  min-height: 110px;
+}
+
+.ridgeFar {
+  fill: url(#mesaWarm);
+  opacity: 0.92;
+}
+
+.ridgeNear {
+  fill: #3a2116;
+}
+
+.joshua {
+  filter: drop-shadow(2px 2px 0 rgba(31, 25, 22, 0.35));
+}
+
+/* Dark: deep twilight + aurora ribbons */
+html[data-theme="dark"] .sky {
+  background:
+    radial-gradient(ellipse 80% 55% at 20% 0%, rgba(52, 211, 153, 0.18) 0%, transparent 55%),
+    radial-gradient(ellipse 70% 50% at 78% 10%, rgba(167, 139, 250, 0.22) 0%, transparent 50%),
+    radial-gradient(ellipse 90% 60% at 50% 100%, rgba(15, 23, 42, 0.9) 0%, transparent 55%),
+    linear-gradient(
+      180deg,
+      #0a1024 0%,
+      #101833 32%,
+      #152044 62%,
+      #0d152c 100%
+    );
+}
+
+html[data-theme="dark"] .glow {
+  background:
+    radial-gradient(ellipse 55% 45% at 30% 15%, rgba(45, 212, 191, 0.2) 0%, transparent 70%),
+    radial-gradient(ellipse 45% 40% at 72% 25%, rgba(129, 140, 248, 0.18) 0%, transparent 65%);
+  animation: auroraPulse 12s ease-in-out infinite alternate;
+}
+
+html[data-theme="dark"] .aurora,
+html[data-theme="dark"] .stars,
+html[data-theme="dark"] .horizonDark {
+  display: block;
+}
+
+html[data-theme="dark"] .horizonLight {
+  display: none;
+}
+
+.aurora {
+  overflow: hidden;
+  mix-blend-mode: screen;
+  opacity: 0.9;
+}
+
+.ribbon {
+  position: absolute;
+  left: -20%;
+  width: 140%;
+  height: 38%;
+  border-radius: 50%;
+  filter: blur(28px);
+  opacity: 0.55;
+  transform-origin: 50% 100%;
+  animation: ribbonDrift 18s ease-in-out infinite alternate;
+}
+
+.ribbonEmerald {
+  top: 4%;
+  background: linear-gradient(90deg, transparent, #34d399 35%, #10b981 55%, transparent);
+  animation-duration: 16s;
+}
+
+.ribbonTeal {
+  top: 14%;
+  height: 32%;
+  background: linear-gradient(90deg, transparent, #2dd4bf 30%, #14b8a6 60%, transparent);
+  animation-duration: 20s;
+  animation-delay: -4s;
+}
+
+.ribbonCyan {
+  top: 8%;
+  height: 28%;
+  background: linear-gradient(90deg, transparent, #22d3ee 40%, #06b6d4 65%, transparent);
+  animation-duration: 22s;
+  animation-delay: -8s;
+}
+
+.ribbonViolet {
+  top: 18%;
+  height: 36%;
+  background: linear-gradient(90deg, transparent, #a78bfa 25%, #8b5cf6 55%, transparent);
+  animation-duration: 19s;
+  animation-delay: -2s;
+}
+
+.stars {
+  inset: 0 0 35% 0;
+}
+
+.star {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background: #f8fafc;
+  box-shadow: 0 0 4px rgba(248, 250, 252, 0.85);
+  opacity: 0.35;
+  left: calc(3% + (var(--i) * 3.4%) );
+  top: calc(6% + mod(var(--i) * 17, 70) * 1%);
+  animation: twinkle calc(2.4s + (var(--i) * 0.11s)) ease-in-out infinite;
+  animation-delay: calc(var(--i) * -0.17s);
+}
+
+/* Fallback positions without CSS mod() support: use nth-child presets */
+.star:nth-child(1) { left: 6%; top: 12%; }
+.star:nth-child(2) { left: 14%; top: 28%; }
+.star:nth-child(3) { left: 22%; top: 8%; }
+.star:nth-child(4) { left: 31%; top: 22%; }
+.star:nth-child(5) { left: 38%; top: 14%; }
+.star:nth-child(6) { left: 47%; top: 30%; }
+.star:nth-child(7) { left: 55%; top: 10%; }
+.star:nth-child(8) { left: 63%; top: 24%; }
+.star:nth-child(9) { left: 72%; top: 16%; }
+.star:nth-child(10) { left: 81%; top: 28%; }
+.star:nth-child(11) { left: 88%; top: 12%; }
+.star:nth-child(12) { left: 10%; top: 42%; }
+.star:nth-child(13) { left: 26%; top: 48%; }
+.star:nth-child(14) { left: 42%; top: 40%; }
+.star:nth-child(15) { left: 58%; top: 46%; }
+.star:nth-child(16) { left: 74%; top: 38%; }
+.star:nth-child(17) { left: 90%; top: 44%; }
+.star:nth-child(18) { left: 4%; top: 58%; }
+.star:nth-child(19) { left: 18%; top: 62%; }
+.star:nth-child(20) { left: 34%; top: 56%; }
+.star:nth-child(21) { left: 50%; top: 64%; }
+.star:nth-child(22) { left: 66%; top: 52%; }
+.star:nth-child(23) { left: 82%; top: 60%; }
+.star:nth-child(24) { left: 95%; top: 54%; }
+.star:nth-child(25) { left: 12%; top: 20%; width: 3px; height: 3px; }
+.star:nth-child(26) { left: 48%; top: 18%; width: 3px; height: 3px; }
+.star:nth-child(27) { left: 76%; top: 8%; width: 3px; height: 3px; }
+.star:nth-child(28) { left: 92%; top: 34%; width: 3px; height: 3px; }
+
+.horizonDark {
+  top: auto;
+  height: 26%;
+  min-height: 96px;
+}
+
+.nightRidge {
+  fill: #060a14;
+}
+
+.nightFloor {
+  fill: #02040a;
+}
+
+.horizon {
+  width: 100%;
+}
+
+/* Animation pause control stays clickable above the art */
 .animationControl {
   position: absolute;
   bottom: 10px;
@@ -23,20 +221,85 @@
   width: 30px;
   height: 30px;
   border-radius: 50%;
-  background: rgba(20, 40, 70, 0.6);
-  border: 1px solid rgba(64, 224, 208, 0.7);
-  color: rgba(255, 255, 255, 0.9);
+  border: 2px solid rgba(43, 33, 24, 0.75);
+  background: rgba(255, 250, 242, 0.82);
+  color: #2b2118;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   z-index: 10;
-  transition: all 0.3s ease;
-  box-shadow: 0 0 15px rgba(64, 224, 208, 0.5);
+  pointer-events: auto;
+  box-shadow: 2px 2px 0 rgba(43, 33, 24, 0.35);
+  transition: transform 0.15s ease, background 0.15s ease;
 }
 
 .animationControl:hover {
-  background: rgba(35, 60, 100, 0.8);
-  border-color: rgba(64, 224, 208, 1);
-  box-shadow: 0 0 20px rgba(64, 224, 208, 0.8);
+  transform: translate(1px, 1px);
+  background: rgba(255, 250, 242, 0.95);
+}
+
+html[data-theme="dark"] .animationControl {
+  border-color: rgba(125, 211, 232, 0.7);
+  background: rgba(15, 23, 42, 0.75);
+  color: rgba(248, 250, 252, 0.95);
+  box-shadow: 0 0 14px rgba(45, 212, 191, 0.35);
+}
+
+html[data-theme="dark"] .animationControl:hover {
+  background: rgba(30, 41, 74, 0.9);
+  box-shadow: 0 0 18px rgba(45, 212, 191, 0.55);
+}
+
+@keyframes desertShimmer {
+  from {
+    opacity: 0.85;
+    transform: scale(1);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+}
+
+@keyframes auroraPulse {
+  from {
+    opacity: 0.75;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes ribbonDrift {
+  from {
+    transform: translateX(-4%) rotate(-2deg) scaleY(0.92);
+  }
+  to {
+    transform: translateX(4%) rotate(2deg) scaleY(1.08);
+  }
+}
+
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.25);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glow,
+  .ribbon,
+  .star {
+    animation: none !important;
+  }
+
+  .star {
+    opacity: 0.55;
+  }
 }

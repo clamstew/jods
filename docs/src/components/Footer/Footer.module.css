@@ -2,9 +2,15 @@
 .footer {
   position: relative;
   overflow: hidden;
-  color: white;
-  padding-top: 3rem;
-  padding-bottom: 2rem;
+  color: #140e09;
+  padding-top: 2.75rem;
+  padding-bottom: 2.75rem;
+  background: transparent;
+  isolation: isolate;
+}
+
+html[data-theme="dark"] .footer {
+  color: #ffffff;
   background: transparent;
 }
 
@@ -14,99 +20,104 @@
   animation-play-state: paused !important;
 }
 
-/* Remove the dark mode background as well */
-[data-theme="dark"] .footer {
-  background: transparent;
-}
-
-/* Remove the gradient animation */
-@keyframes gradientShift {
-  0% {
-    background-position: 0% 50%;
-  }
-  50% {
-    background-position: 100% 50%;
-  }
-  100% {
-    background-position: 0% 50%;
-  }
-}
-
-/* Remove the diagonal gradient overlay */
-.footer::before {
-  display: none;
-}
-
-/* Dark mode overlay - remove it */
-[data-theme="dark"] .footer::before {
-  display: none;
-}
-
-/* Add smooth flowing line at the top */
 .footer::after {
   content: "";
   position: absolute;
   top: 0;
-  left: -100%;
-  width: 200%;
+  left: 0;
+  width: 100%;
   height: 3px;
-  background: var(--outline, #a8927a);
+  background: #2b2118;
   z-index: 3;
 }
 
-/* Dark mode flowing line */
-[data-theme="dark"] .footer::after {
-  background: var(--outline, #a8927a);
+html[data-theme="dark"] .footer::after {
+  background: linear-gradient(90deg, #34d399, #22d3ee, #a78bfa);
 }
 
-@keyframes lineFlow {
-  0% {
-    transform: translateX(-25%);
-  }
-  100% {
-    transform: translateX(25%);
-  }
-}
-
-/* Signature area */
-.signature {
-  text-align: center;
-  margin-top: 3rem;
-  padding-top: 2rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.2);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1rem;
+/*
+ * Liquid Glass panels sit above the sky art (z-index 0) so backdrop-filter
+ * can blur and refract Aurora / Joshua Tree layers behind them.
+ */
+.content,
+.copyrightBar {
   position: relative;
   z-index: 2;
+  border: 1px solid rgba(255, 255, 255, 0.52);
+  background: rgba(255, 250, 242, 0.34);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.72),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.12),
+    0 10px 28px rgba(43, 33, 24, 0.12);
+  backdrop-filter: blur(22px) saturate(170%);
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
 }
 
-/* Animation control button */
-.animationControl {
-  position: absolute;
-  bottom: 10px;
-  right: 10px;
-  z-index: 10;
-  background: rgba(255, 255, 255, 0.15);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  color: rgba(255, 255, 255, 0.8);
-  backdrop-filter: blur(2px);
-  padding: 6px;
-  border-radius: 50%;
-  width: 28px;
-  height: 28px;
+.content {
+  width: min(1120px, calc(100% - 2rem));
+  margin: 0 auto;
+  padding: 1.75rem 1.35rem 1.4rem;
+  border-radius: 24px;
+}
+
+.copyrightBar {
+  width: fit-content;
+  max-width: calc(100% - 2rem);
+  margin: 0 auto;
+  padding: 0.7rem 1.25rem;
+  border-radius: 16px;
+}
+
+html[data-theme="dark"] .content,
+html[data-theme="dark"] .copyrightBar {
+  border-color: rgba(255, 255, 255, 0.22);
+  background: rgba(8, 14, 32, 0.32);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -1px 0 rgba(125, 211, 232, 0.08),
+    inset 0 0 0 1px rgba(165, 243, 252, 0.08),
+    0 12px 32px rgba(0, 0, 0, 0.28);
+  backdrop-filter: blur(22px) saturate(170%);
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+}
+
+/* Unboxed mascots sit on the Aurora / Joshua Tree sky, not in a card. */
+.signature {
+  position: relative;
+  z-index: 2;
   display: flex;
-  align-items: center;
   justify-content: center;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  opacity: 0.6;
-  pointer-events: auto;
+  margin: 1.25rem auto 0.85rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
 }
 
-.animationControl:hover {
-  opacity: 1;
-  transform: scale(1.1);
-  background: rgba(255, 255, 255, 0.25);
+@media (max-width: 576px) {
+  .content {
+    width: calc(100% - 1rem);
+    padding: 1.35rem 0.95rem 1.1rem;
+    border-radius: 20px;
+  }
+
+  .copyrightBar {
+    max-width: calc(100% - 1rem);
+    padding: 0.65rem 0.95rem;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .content,
+  .copyrightBar {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: #fff6ea;
+  }
+
+  html[data-theme="dark"] .content,
+  html[data-theme="dark"] .copyrightBar {
+    background: #0a1024;
+  }
 }

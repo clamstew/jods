@@ -1,0 +1,71 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  margin-left: 0.55rem;
+  padding: 0.18rem 0.55rem;
+  border: 2px solid var(--outline);
+  border-radius: var(--btn-radius);
+  background: var(--badge-bg);
+  color: var(--badge-text);
+  box-shadow: 2px 2px 0 var(--offset);
+  font: 800 0.72rem/1 var(--jods-font-display);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  vertical-align: middle;
+  transform: rotate(-3deg);
+  animation: badgePop 2.8s ease-in-out infinite;
+}
+
+.party {
+  display: inline-block;
+  animation: partyWiggle 1.8s ease-in-out infinite;
+}
+
+@media (max-width: 996px) {
+  .badge {
+    margin-left: 0.35rem;
+    padding: 0.14rem 0.45rem;
+    font-size: 0.68rem;
+    box-shadow: 1px 1px 0 var(--offset);
+  }
+}
+
+/* Keep the brand row from wrapping awkwardly on very narrow phones */
+@media (max-width: 380px) {
+  .badge {
+    margin-left: 0.25rem;
+    padding: 0.1rem 0.38rem;
+    font-size: 0.62rem;
+  }
+}
+
+@keyframes badgePop {
+  0%,
+  100% {
+    transform: rotate(-3deg) translateY(0);
+  }
+  50% {
+    transform: rotate(-1deg) translateY(-1px);
+  }
+}
+
+@keyframes partyWiggle {
+  0%,
+  100% {
+    transform: rotate(0deg) scale(1);
+  }
+  40% {
+    transform: rotate(-12deg) scale(1.08);
+  }
+  70% {
+    transform: rotate(10deg) scale(1.05);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .badge,
+  .party {
+    animation: none;
+  }
+}

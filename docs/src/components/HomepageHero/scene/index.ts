@@ -7,6 +7,7 @@ import { Spring, clamp } from "./actor";
 import type { Duck } from "./duck";
 import type { Squirrel } from "./squirrel";
 import { Wheel } from "./wheel";
+import { takePrepared } from "./ready";
 import { createRenderer, createStage, dressDuck, dressPip } from "./stage";
 
 /** Pixels to pull for one radian: about the width of a phone for a full turn. */
@@ -28,11 +29,12 @@ interface Options {
 
 /** Draws the mascots in `host` and lets them follow the stores. Returns a function that removes it all. */
 export function startScene(host: HTMLElement, demo: Demo, { ask, lost, shown, turned }: Options): () => void {
-  const renderer = createRenderer();
+  const reused = takePrepared(host);
+  const renderer = reused?.renderer ?? createRenderer();
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
-  host.append(renderer.domElement);
+  if (!reused) host.append(renderer.domElement);
 
-  const { scene, camera, table, pip, duck, fit } = createStage();
+  const { scene, camera, table, pip, duck, fit } = reused?.stage ?? createStage();
   const acorns = new Acorns(table, pip);
   const stopFollowing = follow(demo, pip, duck, acorns);
   // The stores may have changed before 3D was here. Start there, without acting it all again.
@@ -62,16 +64,26 @@ export function startScene(host: HTMLElement, demo: Demo, { ask, lost, shown, tu
     pip.step(step);
     duck.step(step);
     acorns.step(step);
+    // After the first still frame, keep that buffer until WAIT ends. Extra redraws
+    // during the handover can change a few canvas pixels while the picture is still up.
+    if (drawn && !playing) return;
     renderer.render(scene, camera);
   };
 
   let drawn = false;
+  let drawnWidth = 0;
+  let drawnHeight = 0;
   function resize() {
     const { clientWidth: width, clientHeight: height } = host;
     if (!width || !height) return;
+    // Same box during WAIT: keep the first still frame instead of drawing it again.
+    if (drawn && time < WAIT && width === drawnWidth && height === drawnHeight) return;
     renderer.setSize(width, height, false);
     fit(width, height);
-    draw(0);
+    if (drawn && time < WAIT) renderer.render(scene, camera);
+    else draw(0);
+    drawnWidth = width;
+    drawnHeight = height;
     if (!drawn) shown();
     drawn = true;
   }
