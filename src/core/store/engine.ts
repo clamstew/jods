@@ -96,7 +96,7 @@ export const G: {
   round: number;
   lazy: Set<WeakRef<Slot>>;
   hint?: (w: Watcher) => void;
-} = ((globalThis as any)[Symbol.for("jods.5")] ||= { cur: undefined, gen: 0, batches: [], dirty: new Map(), copies: undefined, round: 0, lazy: new Set() });
+} = ((globalThis as any)[Symbol.for("jods.5")] ||= { cur: undefined, gen: 0, batches: [], dirty: new Map(), round: 0, lazy: new Set() });
 const { batches, dirty, lazy } = G;
 /** jods/json: the last copy of each object. A write marks it as old. */
 export const copiesOf = () => (G.copies ||= new WeakMap());
@@ -159,9 +159,10 @@ const on = (from: Source, w: any): void => {
 const off = (from: Source, w: any): any => ((from.ks = 0), from.w.delete(w)) && !from.w.size &&
   // While someone reads, a slot waits: that one may have read it, and listens when it is done. The next write drops it.
   (from.fn ? each(from.l, (f) => off(f, from)) : from.in && !G.cur && drop(from as Slot));
-const drop = ({ r, s, k }: Slot) => {
-  if (r) lazy.delete(r);
-  s.k!.delete(k);
+const drop = (slot: Slot) => {
+  lazy.delete(slot.r!);
+  slot.s.k!.delete(slot.k);
+  (slot as any).in = 0; // see up in wake()
 };
 const each = (log: Log, fn: (from: Source) => void) => {
   for (let i = 0; i < log.length; i += 3) if (log[i] !== log[i - 3]) fn(log[i]);
@@ -252,7 +253,8 @@ const wake = (n: Node, v: any, key?: PropertyKey): void => {
     if (!slot) lazy.delete(r);
     else if (slot.s !== s) slot.walk(); // this store may be inside of it
   }
-  s.up?.forEach((slot) => (slot.add(v), from.push(slot)));
+  // One that was dropped never comes back. If it stayed, each subscriber that comes and goes would leave one here.
+  s.up?.forEach((slot) => (slot.in ? (slot.add(v), from.push(slot)) : s.up!.delete(slot)));
   for (const f of from)
     if (f.in) {
       f.t = G.gen;
@@ -363,7 +365,7 @@ export const close = () => {
 class Slot implements Source {
   declare s: StoreSource;
   declare w: Set<any>;
-  declare in: WeakSet<object>;
+  declare in: WeakSet<object>; // in: the objects below it. 0: it was dropped
   declare n: number; // n: goes up with each write below the key
   declare t: number;
   declare l: any;

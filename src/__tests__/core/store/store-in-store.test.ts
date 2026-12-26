@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { computed, json, store } from "../../../index";
+import { computed, json, onUpdate, store } from "../../../index";
 import { batch } from "../../../batch";
 import { JodsElement } from "../../../element";
 import { html } from "../../../html";
@@ -537,5 +537,39 @@ describe("a store inside a store", () => {
     stop();
     el.remove();
     expect([readersOf(s), readersOf(box)]).toEqual([0, 0]);
+  });
+
+  it("subscribers that come and go leave nothing in the inner store, even if it was written meanwhile", () => {
+    const { s, box } = two();
+    const places = () => (box as any)[Symbol.for("jods.n")].s.up?.size ?? 0;
+    for (let i = 0; i < 50; i++) {
+      const stop = onUpdate(s, () => void s.box);
+      box.a++; // from now on the inner store knows where it is
+      stop();
+    }
+    box.a++;
+    expect(places()).toBe(0);
+    let calls = 0;
+    const stop = onUpdate(s, () => void (calls++, s.box)); // and the next one still hears of it
+    calls = 0;
+    box.a++;
+    expect([calls, places()]).toEqual([1, 1]);
+    stop();
+  });
+
+  it("a subscriber still hears of all after a computed value lost its last reader for the second time", () => {
+    const list = store({ items: [{ done: false }] });
+    const other = store({ z: 0 });
+    const text = computed(() => JSON.stringify(list));
+    const show = () => onUpdate(other, () => void text()); // a part of the page that comes and goes
+    let saved = "";
+    show()();
+    const stop = onUpdate(list, () => {
+      saved = JSON.stringify(list.items);
+    });
+    show()(); // this dropped the record that the saver needs
+    list.items[0].done = true;
+    expect(saved).toBe('[{"done":true}]');
+    stop();
   });
 });

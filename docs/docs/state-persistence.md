@@ -161,7 +161,7 @@ The first argument can be `localStorage`, `sessionStorage` or a [storage adapter
 | --- | --- |
 | `key` | The name in the storage. `"jods"` by default, so set it |
 | `allowList` | Save only these keys |
-| `denyList`, `sensitiveKeys` | Never save or load these keys |
+| `denyList`, `sensitiveKeys` | Never save these keys. A value that was saved before is loaded, and removed from the storage with that |
 | `persistenceFilter` | `(key, value, path) => boolean`, called for every key |
 | `partial` | `(state) => part`: save what this returns |
 | `version`, `migrate` | `migrate(old)` runs when the saved version is another one. Read it from `old.version` |
