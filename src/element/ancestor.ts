@@ -1,0 +1,18 @@
+/** Closest ancestor (constructor or selector), crossing Shadow DOM. */
+export function ancestor<T extends Element>(
+  el: Node,
+  match: new (...args: any[]) => T
+): T | null;
+export function ancestor<T extends Element = Element>(
+  el: Node,
+  selector: string
+): T | null;
+export function ancestor(
+  el: Node,
+  match: (new (...args: any[]) => Element) | string
+): Element | null {
+  for (let n: any = el; (n = n.parentNode || n.host); ) // n: current node in the walk
+    if ((match as any).call ? n instanceof (match as any) : n.matches?.(match as string))
+      return n; // call: constructor vs selector
+  return null;
+}
