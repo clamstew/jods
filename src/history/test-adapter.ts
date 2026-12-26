@@ -6,7 +6,6 @@
 import { StoreState, Store } from "../core/store";
 import { History } from "./core";
 import { HistoryOptions } from "./types";
-import { DiffResult } from "../types";
 import {
   HistoryTestMode,
   isHistoryTestMode,
@@ -63,10 +62,9 @@ export function createTestHistory<T extends StoreState>(
     // Override addEntry to handle test-specific behavior
     const originalAddEntry = testHistory.addEntry;
     testHistory.addEntry = function (
-      state: T,
-      diffObj: DiffResult | null
+      state: T
     ): void {
-      originalAddEntry.call(this, state, diffObj);
+      originalAddEntry.call(this, state);
 
       // Special handling for track store changes test
       if (
@@ -94,26 +92,16 @@ export function createTestHistory<T extends StoreState>(
 
     // Override captureCurrentState to handle test-specific behavior
     const originalCaptureCurrentState = testHistory.captureCurrentState;
-    testHistory.captureCurrentState = function (prevState?: T): void {
+    testHistory.captureCurrentState = function (): void {
       // For test mode, ensure we don't skip adding entries
       if (isHistoryTestMode(HistoryTestMode.TRACK_STORE_CHANGES)) {
         // In tests, always create a new entry to match expected behavior
         const currentState = store.getState();
-        const previousEntry =
-          this.ents.length > 0 ? this.ents[this.idx] : null;
-        const previousState =
-          prevState || (previousEntry ? previousEntry.state : null);
-
-        if (previousState) {
-          const diffResult = diff(previousState, currentState);
-          this.addEntry(currentState, diffResult as DiffResult);
-        } else {
-          this.addEntry(currentState, null);
-        }
+        this.addEntry(currentState);
         return;
       }
 
-      originalCaptureCurrentState.call(this, prevState);
+      originalCaptureCurrentState.call(this);
     };
 
     // Override travelTo to handle test-specific behavior

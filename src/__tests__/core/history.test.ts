@@ -5,6 +5,9 @@ import { resolve } from "path";
 import { pathToFileURL } from "url";
 import { store } from "../../core/store";
 import { history, History } from "../../history";
+import { diff } from "../../diff";
+
+const changed = (steps: { state: any }[], i: number): any => diff(steps[i - 1].state, steps[i].state);
 
 describe("history", () => {
   const originalNodeEnv = process.env.NODE_ENV;
@@ -394,9 +397,9 @@ describe("history", () => {
     testStore.count = 1;
 
     const entries = historyTracker.getEntries();
-    expect(entries[1].diff).toBeDefined();
+    expect(changed(entries, 1)).toBeDefined();
     // The diff should show that count changed from 0 to 1
-    expect(entries[1].diff?.count).toBeDefined();
+    expect(changed(entries, 1)?.count).toBeDefined();
   });
 
   it("built dist defaults active to true (runtime, not NODE_ENV / minify)", async () => {

@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import { computed, store } from "../../index";
 import { history } from "../../history";
 import { assign } from "../../core/store/engine";
+import { diff } from "../../diff";
+
+const changed = (steps: { state: any }[], i: number): any => diff(steps[i - 1].state, steps[i].state);
 
 const day = (n: number) => new Date(Date.UTC(2027, 0, n));
 
@@ -157,7 +160,7 @@ describe("undo keeps a Date, Map and Set (#442)", () => {
     const h = history(s);
     s.due = new Date(Date.UTC(2030, 0, 1));
     expect(h.entries[0].state.due).toBe("2027-01-01T00:00:00.000Z");
-    expect(h.entries[1].diff).toMatchObject({ due: { __new: "2030-01-01T00:00:00.000Z" } });
+    expect(changed(h.entries, 1)).toMatchObject({ due: { __new: "2030-01-01T00:00:00.000Z" } });
     h.undo();
     expect(s.year).toBe(2027);
   });

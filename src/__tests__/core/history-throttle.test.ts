@@ -1,6 +1,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { store } from "../../core/store";
 import { history } from "../../history";
+import { diff } from "../../diff";
+
+const changed = (steps: { state: any }[], i: number): any => diff(steps[i - 1].state, steps[i].state);
 
 describe("history throttleMs", () => {
   beforeEach(() => {
@@ -30,7 +33,7 @@ describe("history throttleMs", () => {
 
     expect(states(h)).toEqual([0, 3]);
     expect(h.getCurrentIndex()).toBe(1);
-    expect(h.getEntries()[1].diff?.count).toEqual({ __old: 0, __new: 3 });
+    expect(changed(h.getEntries(), 1)?.count).toEqual({ __old: 0, __new: 3 });
   });
 
   it("flushes the trailing state when the throttle window elapses", () => {
@@ -49,7 +52,7 @@ describe("history throttleMs", () => {
       { count: 0, label: "a" },
       { count: 9, label: "b" },
     ]);
-    expect(h.getEntries()[1].diff).toMatchObject({
+    expect(changed(h.getEntries(), 1)).toMatchObject({
       count: { __old: 0, __new: 9 },
       label: { __old: "a", __new: "b" },
     });
@@ -123,7 +126,7 @@ describe("history throttleMs", () => {
     h.redo();
     expect(s.count).toBe(3);
     expect(h.getCurrentIndex()).toBe(1);
-    expect(h.getEntries()[1].diff?.count).toEqual({ __old: 0, __new: 3 });
+    expect(changed(h.getEntries(), 1)?.count).toEqual({ __old: 0, __new: 3 });
   });
 
   it("flushes a pending burst before undo so the mutation can be reversed", () => {
@@ -139,7 +142,7 @@ describe("history throttleMs", () => {
     expect(s.count).toBe(0);
     expect(states(h)).toEqual([0, 4]);
     expect(h.getCurrentIndex()).toBe(0);
-    expect(h.getEntries()[1].diff?.count).toEqual({ __old: 0, __new: 4 });
+    expect(changed(h.getEntries(), 1)?.count).toEqual({ __old: 0, __new: 4 });
 
     vi.advanceTimersByTime(80);
     expect(s.count).toBe(0);
@@ -170,7 +173,7 @@ describe("history throttleMs", () => {
     expect(s.count).toBe(7);
     expect(states(h)).toEqual([0, 1, 7]);
     expect(h.getCurrentIndex()).toBe(2);
-    expect(h.getEntries()[2].diff?.count).toEqual({ __old: 1, __new: 7 });
+    expect(changed(h.getEntries(), 2)?.count).toEqual({ __old: 1, __new: 7 });
 
     vi.advanceTimersByTime(50);
     expect(s.count).toBe(7);
@@ -252,8 +255,8 @@ describe("history throttleMs", () => {
     vi.advanceTimersByTime(25);
 
     expect(states(h)).toEqual([0, 2, 4]);
-    expect(h.getEntries()[1].diff?.count).toEqual({ __old: 0, __new: 2 });
-    expect(h.getEntries()[2].diff?.count).toEqual({ __old: 2, __new: 4 });
+    expect(changed(h.getEntries(), 1)?.count).toEqual({ __old: 0, __new: 2 });
+    expect(changed(h.getEntries(), 2)?.count).toEqual({ __old: 2, __new: 4 });
   });
 
   it("does not record when active is false even with throttleMs set", () => {

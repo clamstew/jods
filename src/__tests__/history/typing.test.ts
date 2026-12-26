@@ -6,6 +6,9 @@ import { history } from "../../history";
 import { sync } from "../../sync";
 import { persist } from "../../persist/local";
 import type { HistoryOptions } from "../../history";
+import { diff } from "../../diff";
+
+const changed = (steps: { state: any }[], i: number): any => diff(steps[i - 1].state, steps[i].state);
 
 type Item = { name: string; price: number; done: boolean };
 
@@ -46,7 +49,7 @@ describe("typing and undo", () => {
     const { list, h } = setup();
     type(list.items[0], "abc");
     expect(h.entries.length).toBe(2);
-    expect(h.entries[1].diff).toEqual({ items: { 0: { name: { __old: "Tent", __new: "Tentabc" } } } });
+    expect(changed(h.entries, 1)).toEqual({ items: { 0: { name: { __old: "Tent", __new: "Tentabc" } } } });
     h.undo();
     expect([list.items[0].name, h.canUndo, h.canRedo]).toEqual(["Tent", false, true]);
     h.redo();

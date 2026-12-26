@@ -1,10 +1,9 @@
 import { Store, StoreState } from "../core/store";
 import { assign, bare, G, isOpen, later, NODE, untracked } from "../core/store/engine";
 import { isComputed } from "../core/computed-value";
-import { diffSnapshots, isObj } from "../diff/walk";
+import { isObj } from "../diff/walk";
 import { bump as bumpPulse, pulse } from "./pulse";
 import { met, restore, snapshot } from "./snapshot";
-import { DiffResult } from "../types";
 import { debug } from "../utils/debug";
 import { HistoryEntry, HistoryOptions } from "./types";
 
@@ -146,7 +145,7 @@ export class History<T extends StoreState> {
       }
 
       // Add initial state as first entry
-      this.addEntry(initialState, null, this.lastProcessedState);
+      this.addEntry(initialState, this.lastProcessedState);
 
       // `live` records a write before anybody hears of it, so computed() sees the new index. `rec`
       // hears the store after its other readers, so what they write belongs to the step.
@@ -227,10 +226,6 @@ export class History<T extends StoreState> {
     const entry = this.ents[this.idx];
     entry.state = state;
     entry.timestamp = Date.now();
-    const prev = this.ents[this.idx - 1]?.state;
-    const diff = prev && diffSnapshots(prev, state);
-    if (diff) entry.diff = diff;
-    else delete entry.diff;
     this.remember(entry);
   }
 
@@ -259,8 +254,8 @@ export class History<T extends StoreState> {
 
   // Someone typed, and then took it back: a step that changes nothing goes.
   private dropEmpty(): void {
-    if (!this.typed || this.typed !== this.ents[this.idx] || this.typed.diff || !this.idx)
-      return;
+    const before = this.ents[this.idx - 1]?.state;
+    if (!before || !this.typed || this.typed !== this.ents[this.idx] || snapshot(this.typed.state, before) !== before) return;
     this.typed = null;
     this.ents.pop();
     this.idx--;
@@ -315,25 +310,18 @@ export class History<T extends StoreState> {
       if (process.env.NODE_ENV !== "production" && this.debugEnabled) {
         debug.log("history", "No previous state, adding entry directly");
       }
-      this.addEntry(currentState, null);
+      this.addEntry(currentState);
       return;
     }
 
     // Normal mode - check if state actually changed
     const next = snap ?? snapshot(currentState, previousState);
-    let diffResult = diffSnapshots(previousState, next);
-
-    // No diff can still mean reordered keys, which are recorded.
-    if (!diffResult && snapshot(next, previousState) === previousState) {
+    if (snapshot(next, previousState) === previousState) {
       if (process.env.NODE_ENV !== "production" && this.debugEnabled) {
         debug.log("history", "State unchanged, skipping");
       }
       this.recall();
       return;
-    }
-
-    if (process.env.NODE_ENV !== "production" && this.debugEnabled) {
-      debug.log("history", "Adding entry with diff:", diffResult);
     }
 
     // What someone types into a field is one step, until a pause of a second or
@@ -349,21 +337,18 @@ export class History<T extends StoreState> {
         const before = this.ents[this.idx - 1]?.state;
         if (!more && !(held && this.was)) this.was = previousState;
         // Without `was`, the step began with this event
-        if (!this.was || (diffSnapshots(before, next) && samePlace(before, this.was, next))) {
+        if (!this.was || (snapshot(next, before) !== before && samePlace(before, this.was, next))) {
           this.last = inputs;
           this.replaceOpen(next);
           return;
         }
         // It does not fit, or is the old text again: the step keeps the text it had.
-        if (more || samePlace(before, this.was, next)) {
-          this.replaceOpen(this.was);
-          diffResult = diffSnapshots(this.was, next);
-        }
+        if (more || samePlace(before, this.was, next)) this.replaceOpen(this.was);
       }
     }
 
     // Add new entry
-    this.addEntry(next, diffResult as DiffResult, next);
+    this.addEntry(next, next);
     this.typed = typing ? this.ents[this.idx] : null;
     this.last = inputs;
     this.was = undefined;
@@ -371,7 +356,6 @@ export class History<T extends StoreState> {
 
   private addEntry(
     state: T,
-    diffObj: DiffResult | null,
     snap: any = snapshot(state, this.ents[this.idx]?.state)
   ): void {
     const entry: HistoryEntry<T> = {
@@ -379,10 +363,6 @@ export class History<T extends StoreState> {
       state: snap,
       timestamp: Date.now(),
     };
-
-    if (diffObj) {
-      entry.diff = diffObj;
-    }
 
     // If we're in the middle of the history, truncate future entries
     if (this.idx < this.ents.length - 1) {
