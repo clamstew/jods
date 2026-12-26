@@ -10,6 +10,7 @@ import {
   END,
   MARKER,
   NO_VAL,
+  Result as HtmlResultBase,
   busy,
   commitInst,
   flatten,
@@ -45,14 +46,10 @@ export type HtmlResult = {
 };
 
 /**
- * What `html` returns. Only `html` makes these, so `instanceof` tells a real
- * result from data that merely has `strings` and `values` (parsed JSON).
+ * What `html` returns. Extends the shared Result so nested client/hydrate
+ * templates share one `instanceof` check in the runtime.
  */
-class Result {
-  constructor(
-    readonly strings: TemplateStringsArray,
-    readonly values: readonly unknown[]
-  ) {}
+class Result extends HtmlResultBase {
   [jodsHydrate] = 1; // hyd: this result can adopt SSR nodes
   [jodsRender](root: ParentNode, hyd?: number): void | boolean {
     // hyd: adopt existing SSR nodes
@@ -65,16 +62,15 @@ class Result {
   }
 }
 
-const isHtmlResult = (v: unknown): v is HtmlResult =>
-  typeof (v as HtmlResult)?.[jodsRender] == "function";
+const isHtmlResult = (v: unknown): v is HtmlResult => v instanceof HtmlResultBase;
 
 const junk = (n: Node | null, stop: Node | null) => {
   // junk: skip whitespace text and foreign comments
   while (
     n &&
-    n !== stop &&
-    ((n.nodeType === 3 && !(n as Text).data.trim()) ||
-      (n.nodeType === 8 && !MARKER.test((n as Comment).data)))
+    n != stop &&
+    ((n.nodeType == 3 && !(n as Text).data.trim()) ||
+      (n.nodeType == 8 && !MARKER.test((n as Comment).data)))
   )
     n = n.nextSibling;
   return n;
@@ -82,7 +78,7 @@ const junk = (n: Node | null, stop: Node | null) => {
 
 const mark = (parent: Node, data: string, before: Node | null) => {
   // mark: keep or insert a part comment
-  if (before?.nodeType === 8 && (before as Comment).data === data) return before;
+  if (before?.nodeType == 8 && (before as Comment).data == data) return before;
   const c = document.createComment(data); // c: marker comment
   parent.insertBefore(c, before);
   return c;
@@ -97,21 +93,21 @@ function adopt(
 ): Inst | null {
   // adopt: bind an html result onto existing SSR nodes
   const c = getCompiled(result.strings); // c: compiled template
-  const proto = ((c.tpl ||= [])[+svg] ||= parse(c, svg));
+  const proto = ((c.tp ||= [])[+svg] ||= parse(c, svg));
   const found: Node[] = []; // found: elements and comments in template order
   const next = kids(proto.root, parent, from, stop, found); // next: node after this instance
   if (next === false) return null;
   let begin = from || parent.firstChild; // begin: first root node
   const fm = // fm: first proto node is a start marker
-    proto.root.firstChild?.nodeType === 8 &&
+    proto.root.firstChild?.nodeType == 8 &&
     MARKER.exec((proto.root.firstChild as Comment).data);
   if (fm && !fm[1] && begin?.previousSibling) begin = begin.previousSibling;
   const roots: Node[] = [];
-  for (let n = begin; n && n !== (from || stop ? next : stop); n = n.nextSibling)
+  for (let n = begin; n && n != (from || stop ? next : stop); n = n.nextSibling)
     roots.push(n);
   const inst = bind(result, c, proto, found, roots);
-  for (const part of inst.parts)
-    if (!part.t && !fill(part, result.values[part.i], svg || isSvgContext(part.start?.parentNode)))
+  for (const part of inst.ps)
+    if (!part.t && !fill(part, result.values[part.i], svg || isSvgContext(part.a?.parentNode)))
       return null;
   return inst;
 }
@@ -127,17 +123,17 @@ function bind(
   const at = proto.at;
   const parts: PartInst[] = [];
   let tops: Map<Node, PartInst> | undefined;
-  c.parts.forEach((part, p) => {
+  c.ps.forEach((part, p) => {
     const node = found[at[p * 2]];
     const inst: PartInst = {
       t: part.t,
       i: part.i,
       c: part as AttrPart,
-      prev: NO_VAL,
+      pr: NO_VAL,
       el: node as Element,
-      start: node as Comment,
-      end: found[at[p * 2 + 1]] as Comment,
-      slots: [],
+      a: node as Comment,
+      z: found[at[p * 2 + 1]] as Comment,
+      s: [],
       handleEvent: onEvent,
     };
     parts.push(inst);
@@ -146,7 +142,7 @@ function bind(
       (tops ||= new Map()).set(node!, inst);
     }
   });
-  return { strings: result.strings, nodes, parts, tops };
+  return { st: result.strings, n: nodes, ps: parts, u: tops };
 }
 
 function kids(
@@ -161,28 +157,28 @@ function kids(
   let ln: Node | null = from || live.firstChild; // ln: live cursor
   for (let i = 0; i < pk.length; i++) {
     const p = pk[i];
-    if (p.nodeType === 8) {
+    if (p.nodeType == 8) {
       const m = MARKER.exec((p as Comment).data); // m: marker match
       if (m && !m[1]) {
         let e = i + 1; // e: end marker index
         while (e < pk.length) {
-          const em = pk[e].nodeType === 8 && MARKER.exec((pk[e] as Comment).data);
-          if (em && em[1] && em[2] === m[2]) break;
+          const em = pk[e].nodeType == 8 && MARKER.exec((pk[e] as Comment).data);
+          if (em && em[1] && em[2] == m[2]) break;
           e++;
         }
         let bound: Node | null = null; // bound: proto node after this hole
         for (let j = e + 1; j < pk.length; j++) {
           const b = pk[j];
-          if (b.nodeType === 3 && !(b as Text).data.trim()) continue;
-          if (b.nodeType === 8 && MARKER.test((b as Comment).data)) continue;
+          if (b.nodeType == 3 && !(b as Text).data.trim()) continue;
+          if (b.nodeType == 8 && MARKER.test((b as Comment).data)) continue;
           bound = b;
           break;
         }
         ln = junk(ln, stop);
-        const startAt = ln && ln !== stop ? ln : bound ? ln : stop;
+        const startAt = ln && ln != stop ? ln : bound ? ln : stop;
         if (bound) {
-          while (ln && ln !== stop && !same(ln, bound)) {
-            if (ln.nodeType === 3 && bound.nodeType === 3) {
+          while (ln && ln != stop && !same(ln, bound)) {
+            if (ln.nodeType == 3 && bound.nodeType == 3) {
               const at = (ln as Text).data.indexOf((bound as Text).data); // at: static text inside a merged node
               if (at > 0) {
                 (ln as Text).splitText(at);
@@ -192,8 +188,8 @@ function kids(
             }
             ln = ln.nextSibling;
           }
-          if (!ln || ln === stop || !same(ln, bound)) return false;
-        } else while (ln && ln !== stop) ln = ln.nextSibling;
+          if (!ln || ln == stop || !same(ln, bound)) return false;
+        } else while (ln && ln != stop) ln = ln.nextSibling;
         found.push(mark(live, (p as Comment).data, startAt));
         const end = mark(live, END + m[2], bound ? ln : stop); // end: hole end marker
         found.push(end);
@@ -205,31 +201,31 @@ function kids(
       const want = (p as Comment).data; // want: static template comment
       while (
         ln &&
-        ln !== stop &&
-        ((ln.nodeType === 3 && !(ln as Text).data.trim()) ||
-          (ln.nodeType === 8 &&
-            (ln as Comment).data !== want &&
+        ln != stop &&
+        ((ln.nodeType == 3 && !(ln as Text).data.trim()) ||
+          (ln.nodeType == 8 &&
+            (ln as Comment).data != want &&
             !MARKER.test((ln as Comment).data)))
       )
         ln = ln.nextSibling;
-      if (!ln || ln === stop || ln.nodeType !== 8 || (ln as Comment).data !== want)
+      if (!ln || ln == stop || ln.nodeType != 8 || (ln as Comment).data != want)
         return false;
       found.push(ln);
       ln = ln.nextSibling;
       continue;
     }
-    if (p.nodeType === 3 && !(p as Text).data.trim()) continue;
+    if (p.nodeType == 3 && !(p as Text).data.trim()) continue;
     ln = junk(ln, stop);
-    if (p.nodeType === 1) {
-      if (!ln || ln === stop || ln.nodeType !== 1 || (ln as Element).localName !== (p as Element).localName)
+    if (p.nodeType == 1) {
+      if (!ln || ln == stop || ln.nodeType != 1 || (ln as Element).localName != (p as Element).localName)
         return false;
       found.push(ln);
       if (kids(p, ln, (ln as Element).firstChild, null, found) === false) return false;
       ln = ln.nextSibling;
-    } else if (p.nodeType === 3) {
-      if (!ln || ln === stop || ln.nodeType !== 3) return false;
+    } else if (p.nodeType == 3) {
+      if (!ln || ln == stop || ln.nodeType != 3) return false;
       const want = (p as Text).data, got = (ln as Text).data; // want, got: static text
-      if (got === want) ln = ln.nextSibling;
+      if (got == want) ln = ln.nextSibling;
       else if (got.startsWith(want)) {
         (ln as Text).splitText(want.length);
         ln = ln.nextSibling;
@@ -243,20 +239,20 @@ function kids(
 
 function same(live: Node, proto: Node): boolean {
   // same: live node matches the next static proto node
-  if (proto.nodeType === 1)
-    return live.nodeType === 1 && (live as Element).localName === (proto as Element).localName;
-  if (proto.nodeType === 3)
-    return live.nodeType === 3 && (live as Text).data.startsWith((proto as Text).data);
+  if (proto.nodeType == 1)
+    return live.nodeType == 1 && (live as Element).localName == (proto as Element).localName;
+  if (proto.nodeType == 3)
+    return live.nodeType == 3 && (live as Text).data.startsWith((proto as Text).data);
   return (
-    proto.nodeType === 8 &&
-    live.nodeType === 8 &&
-    (live as Comment).data === (proto as Comment).data
+    proto.nodeType == 8 &&
+    live.nodeType == 8 &&
+    (live as Comment).data == (proto as Comment).data
   );
 }
 
 function fill(part: PartInst, value: unknown, svg: boolean): boolean {
   // fill: bind a child hole to the nodes already in it
-  const { start, end } = part;
+  const { a: start, z: end } = part;
   const parent = start?.parentNode;
   if (!parent || !end) return false;
   const items: unknown[] = [];
@@ -268,24 +264,24 @@ function fill(part: PartInst, value: unknown, svg: boolean): boolean {
     if (isHtmlResult(item)) {
       const nested = adopt(item, svg, parent, cursor, end);
       if (!nested) return false;
-      nested.key = keyOf(item);
+      nested.k = keyOf(item);
       slots.push({ k: 2, inst: nested });
-      const last = nested.nodes[nested.nodes.length - 1];
+      const last = nested.n[nested.n.length - 1];
       cursor = last ? last.nextSibling : cursor;
     } else if (isNode(item)) {
       const slot: Slot = { k: 1, n: item };
       homes.set(item, slot);
       slots.push(slot);
-      if (cursor === item) cursor = cursor.nextSibling;
+      if (cursor == item) cursor = cursor.nextSibling;
     } else {
-      if (!cursor || cursor === end || cursor.nodeType !== 3) return false;
+      if (!cursor || cursor == end || cursor.nodeType != 3) return false;
       slots.push({ k: 0, n: cursor as Text });
       cursor = cursor.nextSibling;
     }
   }
   cursor = junk(cursor, end);
-  if (cursor && cursor !== end) return false;
-  part.slots = slots;
+  if (cursor && cursor != end) return false;
+  part.s = slots;
   return true;
 }
 
@@ -320,18 +316,24 @@ export function render(container: ParentNode, result: HtmlResult): void {
   if (!isHtmlResult(result)) {
     throw new TypeError("html`...` result required");
   }
-  if (busy.has(container)) return void busy.set(container, result);
-  busy.set(container, undefined);
+  if (busy.has(container)) {
+    busy.set(container, result);
+    return;
+  }
+  busy.set(container, 0);
   try {
     const inst = views.get(container as Node);
     if (
-      inst?.strings === result.strings &&
-      (inst.nodes[0] ? inst.nodes.every((n) => n.parentNode === container) : !container.firstChild)
+      inst?.st == result.strings &&
+      Object.is(inst.k, keyOf(result)) &&
+      (inst.n.length
+        ? inst.n.every((n) => n.parentNode == container)
+        : !container.childNodes.length)
     )
       commitInst(inst, result.values);
     else
       mountInst(result, isSvgContext(container as Node), (nodes, made) => {
-        if ((busy.get(container) || result).strings !== result.strings)
+        if ((busy.get(container) || result).strings != result.strings)
           return void views.delete(container);
         views.set(container as Node, made);
         container.replaceChildren(...nodes);

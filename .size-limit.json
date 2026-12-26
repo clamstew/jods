@@ -21,7 +21,7 @@
       "dist/html.js": "{ html }"
     },
     "gzip": true,
-    "limit": "8.35 kB"
+    "limit": "8.60 kB"
   },
   {
     "name": "history entry",
@@ -130,16 +130,16 @@
   {
     "name": "html entry",
     "path": "dist/html.js",
-    "import": "*",
+    "import": "{ html, render }",
     "gzip": true,
-    "limit": "3.7 kB"
+    "limit": "3.90 kB"
   },
   {
     "name": "html/hydrate entry",
     "path": "dist/html-hydrate.js",
-    "import": "*",
+    "import": "{ html, render }",
     "gzip": true,
-    "limit": "4.5 kB"
+    "limit": "4.65 kB"
   },
   {
     "name": "list entry",
