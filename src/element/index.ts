@@ -1,4 +1,4 @@
-import { again, watch, stop, changed, storeOf, settle, NODE, type Watcher } from "../core/store/engine";
+import { again, watch, stop, changed, storeOf, settle, NODE, G, type Watcher } from "../core/store/engine";
 import { checkClass, checkForms, checkResult } from "./hints";
 
 export { ancestor } from "./ancestor";
@@ -195,6 +195,14 @@ interface JodsElementBase {
 }
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
 class JodsElementBase extends HTMLElement {
+  constructor() {
+    super();
+    // Subclass constructor bodies run after super() returns, so pause until that construction is done.
+    if (G.cur) {
+      hold = G.cur; // hold: who was reading before this constructor
+      G.cur = null;
+    }
+  }
   declare store?: JodsStoreLike;
   declare stores?: JodsStoreLike[];
   declare _root?: ParentNode; // _root: render root
@@ -326,7 +334,7 @@ class JodsElementBase extends HTMLElement {
     const s = this._s;
     this._end();
     try {
-      this.ondisconnect?.();
+      watch(0, () => this.ondisconnect?.()); // 0: read nothing for the parent
     } finally {
       s?.ac?.abort();
     }
@@ -342,6 +350,10 @@ class JodsElementBase extends HTMLElement {
     return (this._root || this) as ShadowRoot | this;
   }
   connectedCallback(): void {
+    if (hold) {
+      G.cur = hold;
+      hold = 0;
+    }
     if (this._s) return;
     initProps(this);
     if (
@@ -374,7 +386,7 @@ class JodsElementBase extends HTMLElement {
       }
       if (process.env.NODE_ENV !== "production") checkForms(this);
       f = this.root.firstElementChild;
-      this.build?.(this.root);
+      watch(0, () => this.build?.(this.root)); // 0: read nothing for the parent
     }
     const s: Connection = (this._s = {
       a: 1, on: 1, l: [], u: [],
@@ -402,13 +414,13 @@ class JodsElementBase extends HTMLElement {
     }
     if (f && (this.constructor as any).hydrate && !this._hd) {
       paint(f);
-      this.onconnect?.();
+      watch(0, () => this.onconnect?.()); // 0: read nothing for the parent
       if (this._s === s && (this._hd || s.o || changed(s))) {
         s.o = 0;
         paint();
       }
     } else {
-      this.onconnect?.();
+      watch(0, () => this.onconnect?.()); // 0: read nothing for the parent
       if (this._s === s) paint(f);
     }
   }
@@ -439,6 +451,10 @@ class JodsElementBase extends HTMLElement {
     try {
       watch(s, () => {
         const v: any = this.render?.(this);
+        if (hold) {
+          G.cur = hold;
+          hold = 0;
+        }
         // It read nothing: what it read before still counts, and every change of its stores.
         if (!s.l[0]) {
           again(old, s);
@@ -458,6 +474,10 @@ class JodsElementBase extends HTMLElement {
         else if (v !== undefined && v !== true && (v === null || v === false || v.nodeType || Array.isArray(v))) {
           add(v);
           r.replaceChildren(...ns);
+        }
+        if (hold) {
+          G.cur = hold;
+          hold = 0;
         }
         s.b = 0;
         if (this._s === s) {
@@ -509,6 +529,8 @@ export interface JodsElementConstructor extends Statics {
  * not `remove()`. jods calls `remove()` when it takes the element out of the page.
  */
 export const JodsElement = JodsElementBase as JodsElementConstructor;
+
+let hold: any; // hold: who was reading before a child constructor
 
 /** The same as `ctor.define(name)`, for any element class. */
 export function define(name: string, ctor: CustomElementConstructor): void {
