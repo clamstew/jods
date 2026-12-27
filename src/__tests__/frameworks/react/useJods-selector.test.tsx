@@ -453,6 +453,7 @@ describe("useJods selector + useSyncExternalStore", () => {
     });
     expect(screen.getByTestId("count").textContent).toBe("5");
   });
+
   it("renders once on mount without a selector when the store has computed()", async () => {
     const app: any = store({
       count: 2,
@@ -611,6 +612,7 @@ describe("useJods selector + useSyncExternalStore", () => {
       expect(screen.getByTestId("value").textContent).toBe(expected[i]);
     }
   });
+
   it("catches nested in-place writes between render and subscribe without a selector", () => {
     const app = store({ items: [1], user: { name: "a" } });
     function Reader() {
@@ -636,5 +638,4 @@ describe("useJods selector + useSyncExternalStore", () => {
     );
     expect(screen.getByTestId("nested").textContent).toBe("1,2:b");
   });
-
 });
