@@ -53,7 +53,7 @@ function world(c) {
     step([kind, p, v]) {
       const peer = peers[p];
       if (kind === "Write") as(p, () => { peer.s.x = v; });
-      else if (kind === "Take") as(p, () => { peer.told = false; peer.hear({ key: "k" }); });
+      else if (kind === "Take") as(p, () => { peer.told = false; peer.hear({ key: "k", type: "storage" }); });
       else if (kind === "Save") fire(p, SAVE_MS);
       else if (kind === "Send") fire(p, SEND_MS);
       else if (kind === "Deliver") as(p, () => peer.socket.onmessage({ data: peer.net.shift() }));

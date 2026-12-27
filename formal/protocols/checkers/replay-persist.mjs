@@ -106,7 +106,7 @@ function localWorld(c) {
       as(t, () => {
         if (kind === "Start") tab.stop = persistLocal(tab.s, "k");
         else if (kind === "Write") { if (v === GONE) delete tab.s[k]; else tab.s[k] = v; }
-        else if (kind === "Take") { tab.told = false; tab.hear({ key: "k" }); }
+        else if (kind === "Take") { tab.told = false; tab.hear({ key: "k", type: "storage" }); }
         else if (kind === "TimerFire") {
           const i = timers.findIndex((x) => x.tab === t);
           if (i < 0) throw new Error(`no timer armed for ${t}`);
