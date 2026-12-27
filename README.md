@@ -149,7 +149,7 @@ function AcornStash() {
 
 **To move over step by step,** put your state in a store first. Then replace one component at a time with a custom element. `<acorn-stash>` works inside your React app, and both read the same store.
 
-- **React and Preact:** `useJods`. Tested with React 19 and Preact 11; React 16.8 and Preact 10 or later should work. [Guide](https://jods.run/guides/framework-integrations)
+- **React and Preact:** `useJods`. Tested with React 19 and Preact 11; React 18 and Preact 10 or later. [Guide](https://jods.run/guides/framework-integrations)
 - **React Router and Remix:** a plain `store()` next to your loaders and actions. [Guide](https://jods.run/guides/remix-react-router)
 
 ## ✨ Features

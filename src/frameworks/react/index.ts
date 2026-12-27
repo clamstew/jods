@@ -12,8 +12,8 @@
  * const userStore = store({ name: 'Burt Macklin' });
  *
  * function UserProfile() {
- *   const user = useJods(userStore);
- *   return <div>{user.name}</div>;
+ *   const name = useJods(userStore, (s) => s.name);
+ *   return <div>{name}</div>;
  * }
  * ```
  */
