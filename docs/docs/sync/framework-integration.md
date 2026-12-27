@@ -85,8 +85,10 @@ TaskBoard.define("task-board");
 List the keys that may be sent and received. Everything else stays local:
 
 ```js
+import { protect } from "jods/sync/protect";
+
 sync(socket, board, {
-  allowKeys: ["tasks", "title"],
+  protect: protect({ allowKeys: ["tasks", "title"] }),
 });
 ```
 

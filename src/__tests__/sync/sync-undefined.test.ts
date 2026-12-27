@@ -2,8 +2,7 @@ import { describe, expect, it } from "vitest";
 import { store } from "../../core/store";
 import { json } from "../../json";
 import { diff } from "../../diff";
-import { sync } from "../../sync";
-import type { SyncOptions } from "../../sync";
+import { sync, type SyncOptions } from "../../test/withFilter";
 import { assign } from "../../core/store/engine";
 
 /** Two stores that start equal. What `A` sends goes to `B` as text, at once. */

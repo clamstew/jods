@@ -22,6 +22,7 @@ import { today, wrong } from "./today.mjs";
 const DIST = process.env.JODS_DIST || path.resolve(HERE, "../../../dist");
 const { store, json } = await import(pathToFileURL(path.join(DIST, "index.js")).href);
 const { sync } = await import(pathToFileURL(path.join(DIST, "sync.js")).href);
+const { protect } = await import(pathToFileURL(path.join(DIST, "sync-protect.js")).href);
 
 const THROTTLE_MS = 100, BATCH_MS = 300;
 
@@ -61,8 +62,9 @@ function world(c) {
     const options = { throttle: c.Throttled ? THROTTLE_MS : 0, batchUpdates: c.Batching, batchTimeWindow: BATCH_MS };
     // The first peer protects the Blocked paths
     if (name === names[0] && c.Blocked.length) {
-      if (c.sensitiveKeys) options.sensitiveKeys = c.Blocked.map(dotted);
-      else options.allowKeys = c.Paths.filter((p) => !c.Blocked.includes(p)).map(dotted);
+      options.protect = c.sensitiveKeys
+        ? protect({ sensitiveKeys: c.Blocked.map(dotted) })
+        : protect({ allowKeys: c.Paths.filter((p) => !c.Blocked.includes(p)).map(dotted) });
     }
     as(name, () => sync(peers[name].socket, peers[name].s, options));
   }

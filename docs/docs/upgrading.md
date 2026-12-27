@@ -29,6 +29,16 @@ Look for these patterns. None of them throws:
 
 These still hear of every change in what they copy: a callback that reads nothing (`onUpdate(s, () => save())`), `json(s)`, `JSON.stringify(s.rows)`, and `s.getState()`.
 
+These calls throw. The error names the import:
+
+| You write | What changed in 6.0 |
+| --- | --- |
+| `persist(storage, user, { denyList: ["password"] })`, or `allowList`, `sensitiveKeys`, `persistenceFilter` | Import `filter` from `jods/persist/filter`. Write `{ filter: filter({ denyList: ["password"] }) }`. The old option throws, and nothing is saved. |
+| `user[NEVER_PERSIST] = ["password"]` | Pass `{ filter: filter() }` as well. Without it, `persist()` throws and saves nothing. |
+| `sync(socket, user, { sensitiveKeys: ["token"] })`, or `allowKeys`, `allowPaths` | Import `protect` from `jods/sync/protect`. Write `{ protect: protect({ sensitiveKeys: ["token"] }) }`. The old option throws, and nothing is sent. |
+
+The check for `__proto__`, `constructor` and `prototype` stays in `jods/persist` and `jods/sync`.
+
 ## From version 4 {#from-version-4}
 
 Look for what you use:

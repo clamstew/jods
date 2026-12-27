@@ -8,7 +8,7 @@ import {
 } from "../../persist/security";
 import { store as createStore } from "../../core/store";
 import { json } from "../../json";
-import { persist } from "../../persist";
+import { persist } from "../../test/withFilter";
 // import type { PersistOptions } from "../../persist/types";
 
 describe("🔒 security API", () => {

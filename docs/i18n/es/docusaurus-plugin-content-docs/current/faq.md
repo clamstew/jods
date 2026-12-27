@@ -491,7 +491,7 @@ Server-Sent Events con `fetch`, Socket.io, workers e iframes también funcionan:
 
 ### Con sync, ¿qué pueden cambiar otros, y qué pasa si dos cambian lo mismo o se corta la conexión? {#sync-rules}
 
-- **Qué pueden cambiar otros:** solo `allowKeys: ["tasks"]`. Revisa lo que llega con `validateSchema`, y también en tu servidor.
+- **Qué pueden cambiar otros:** solo `protect({ allowKeys: ["tasks"] })` de `jods/sync/protect`. Revisa lo que llega con `validateSchema`, y también en tu servidor.
 - **Dos personas a la vez:** si cambian el mismo valor o la misma lista, **pueden acabar con datos distintos.** Da a cada persona su propia clave, o guarda los elementos por id en un objeto.
 - **Un corte:** tus cambios esperan hasta que el socket se abre de nuevo. Un `WebSocket` del navegador no se vuelve a abrir solo, así que usa uno que lo haga. Lo que otros enviaron mientras tanto no vuelve a llegar, así que carga el estado actual.
 

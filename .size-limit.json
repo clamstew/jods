@@ -76,11 +76,25 @@
     "limit": "1.45 kB"
   },
   {
+    "name": "persist/filter entry",
+    "path": "dist/persist-filter.js",
+    "import": "*",
+    "gzip": true,
+    "limit": "750 B"
+  },
+  {
     "name": "sync entry",
     "path": "dist/sync.js",
     "import": "*",
     "gzip": true,
     "limit": "5.1 kB"
+  },
+  {
+    "name": "sync/protect entry",
+    "path": "dist/sync-protect.js",
+    "import": "*",
+    "gzip": true,
+    "limit": "1.12 kB"
   },
   {
     "name": "stream entry",

@@ -3,7 +3,8 @@ import { computed } from "../../computed";
 import { store } from "../../core/store";
 import { json } from "../../json";
 import { onUpdate } from "../../life-cycle/on-update";
-import { clearPersisted, persist } from "../../persist";
+import { clearPersisted } from "../../persist";
+import { persist } from "../../test/withFilter";
 import { createAPIStorage } from "../../persist/adapters";
 import type { PersistStorage } from "../../persist";
 

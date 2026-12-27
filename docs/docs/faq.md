@@ -491,7 +491,7 @@ Server-Sent Events with `fetch`, Socket.io, workers and iframes work too: [examp
 
 ### With sync, what may others change, what if two people change the same thing, or the connection drops? {#sync-rules}
 
-- **What others may change:** only `allowKeys: ["tasks"]`. Check what arrives with `validateSchema`, and on your server too.
+- **What others may change:** only `protect({ allowKeys: ["tasks"] })` from `jods/sync/protect`. Check what arrives with `validateSchema`, and on your server too.
 - **Two people at once:** if they change the same value or list, **they can end up with different data.** Give each person their own key, or keep items by id in an object.
 - **A break:** your changes wait until the socket opens again. A browser `WebSocket` does not reopen by itself, so use one that does. What others sent meanwhile does not come again, so load the current state.
 

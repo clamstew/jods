@@ -101,23 +101,8 @@ export interface SyncOptions<T extends StoreState> {
    */
   receiveOnly?: boolean;
 
-  /**
-   * List of top-level keys that are allowed to be synced (for security)
-   */
-  allowKeys?: Array<keyof T>;
-
-  /**
-   * List of nested property paths that are allowed to be synced (e.g., 'user.settings.theme').
-   * `*` matches any one key. A path below a key in `allowKeys` narrows that key.
-   */
-  allowPaths?: string[];
-
-  /**
-   * List of property paths that should never be synced (e.g., 'user.password').
-   * Wins over `allowKeys` and `allowPaths`. `*` matches any one key. A name
-   * without a dot is blocked at any depth.
-   */
-  sensitiveKeys?: string[];
+  /** Keeps private data here: `protect({ sensitiveKeys: ["token"] })` from `jods/sync/protect` */
+  protect?: Protect<T>;
 
   /**
    * Maximum size in bytes for outgoing messages.
@@ -182,3 +167,27 @@ export interface SyncOptions<T extends StoreState> {
    */
   onConnectionStatusChange?: (status: SyncConnectionStatus) => void;
 }
+
+/** What may be sent and received. */
+export interface ProtectRules<T extends StoreState = StoreState> {
+  /**
+   * List of top-level keys that are allowed to be synced (for security)
+   */
+  allowKeys?: Array<keyof T>;
+
+  /**
+   * List of nested property paths that are allowed to be synced (e.g., 'user.settings.theme').
+   * `*` matches any one key. A path below a key in `allowKeys` narrows that key.
+   */
+  allowPaths?: string[];
+
+  /**
+   * List of property paths that should never be synced (e.g., 'user.password').
+   * Wins over `allowKeys` and `allowPaths`. `*` matches any one key. A name
+   * without a dot is blocked at any depth.
+   */
+  sensitiveKeys?: string[];
+}
+
+/** Made by `protect()` of `jods/sync/protect` */
+export type Protect<T extends StoreState> = (changes: Changes<T>, local: T, incoming: boolean) => Changes<T> | undefined;

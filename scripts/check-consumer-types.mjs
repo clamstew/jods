@@ -41,6 +41,8 @@ const PUBLIC_SUBPATHS = [
   "./persist/adapters",
   "./persist/local",
   "./persist/session",
+  "./persist/filter",
+  "./sync/protect",
   "./persist/indexeddb",
   "./sync",
   "./stream",

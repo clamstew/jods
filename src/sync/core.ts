@@ -2,7 +2,6 @@ import { Store, StoreState } from "../core/store";
 import { NODE } from "../core/store/engine";
 import { diffSnapshots } from "../diff/walk";
 import { collect, patch, write, Changes } from "./patch";
-import { createPathFilter } from "./protect";
 import { copy, isObject, syncSnapshot, toWire } from "./computed";
 import { debug } from "../utils/debug";
 import { onUpdate } from "../life-cycle/on-update";
@@ -67,6 +66,10 @@ export function sync<T extends StoreState>(
   // In every build: swapped arguments would sync nothing, silently.
   if (!socket?.addEventListener && !("onmessage" in Object(socket)))
     throw TypeError("(socket, store)");
+  // Private data must not be sent because the filter was forgotten
+  const old = ["sensitiveKeys", "allowKeys", "allowPaths"].find((name) => (options as any)[name]);
+  if (old)
+    throw TypeError(`Use { protect: protect({ ${old} }) }, with protect from "jods/sync/protect"`);
   // Basic setup
   const clientId = Math.random().toString(36).substring(2);
   let lastSnapshot = syncSnapshot(store as T);
@@ -85,7 +88,7 @@ export function sync<T extends StoreState>(
   const maxReconnectAttempts = options.maxReconnectAttempts ?? 5;
   const reconnectDelay = options.reconnectDelay ?? 1000;
   const prefix = options.prefix || "jods-sync";
-  const filterPaths = createPathFilter(options);
+  const filterPaths = options.protect;
 
   // Initialize
   let isActive = true;
