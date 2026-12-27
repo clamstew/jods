@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>jods hydrate fixture</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "jods": "/dist/index.js",
+          "jods/element": "/dist/element.js",
+          "jods/html": "/dist/html.js",
+          "jods/html/hydrate": "/dist/html-hydrate.js",
+          "jods/h": "/dist/h.js",
+          "jods/list": "/dist/list.js",
+          "jods/sync": "/dist/sync.js",
+          "jods/persist/local": "/dist/persist-local.js",
+          "jods/context": "/dist/context.js"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <!-- Plain SSR tree. The Playwright test types into #draft, then calls
+         window.__hydrate.mount() to define/upgrade the custom element. -->
+    <div id="ssr">
+      <label
+        >Name<input id="draft" value="server" /><span id="label-text"
+          >Name</span
+        ></label
+      >
+    </div>
+    <script type="module">
+      import { store } from "jods";
+      import { JodsElement, define } from "jods/element";
+      import { html } from "jods/html/hydrate";
+
+      const state = store({ label: "Name", draft: "server" });
+
+      window.__hydrate = {
+        state,
+        ready: true,
+        async mount() {
+          const tag = "hy-form";
+          if (!customElements.get(tag)) {
+            class HyForm extends JodsElement {
+              static hydrate = true;
+              render() {
+                return html`<label
+                  >${state.label}<input
+                    id="draft"
+                    .value=${state.draft}
+                    @input=${(e) => {
+                      state.draft = e.target.value;
+                    }}
+                  /><span id="label-text">${state.label}</span></label
+                >`;
+              }
+            }
+            define(tag, HyForm);
+          }
+
+          const wrap = document.getElementById("ssr");
+          const existing = wrap.querySelector("#draft");
+          // Capture what the user typed before upgrade.
+          if (existing) state.draft = existing.value;
+
+          const el = document.createElement(tag);
+          el.innerHTML = wrap.innerHTML;
+          wrap.replaceWith(el);
+          await new Promise((r) => setTimeout(r, 0));
+          return {
+            value: el.querySelector("#draft")?.value ?? null,
+            draft: state.draft,
+          };
+        },
+      };
+    </script>
+  </body>
+</html>
