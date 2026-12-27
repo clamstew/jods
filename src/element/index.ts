@@ -44,6 +44,22 @@ type PropsCtor = {
 
 const hop = Object.hasOwn; // hop: has own property
 
+/** Put captured kids into Light DOM `<slot>` / `<slot name>` (dream Shape C). */
+function slotFill(root: ParentNode, kids: Node[]): void {
+  // root: paint root; kids: captured authored nodes
+  const slots = (root as Element).querySelectorAll("slot");
+  if (!slots[0]) return;
+  const bag: Record<string, Node[]> = { "": [] }; // bag: nodes by slot name
+  for (const n of kids) {
+    const k = (n as Element).getAttribute?.("slot") || ""; // k: slot name
+    (bag[k] || (bag[k] = [])).push(n);
+  }
+  for (const s of slots as any as HTMLSlotElement[]) {
+    const a = bag[s.getAttribute("name") || ""]; // a: assigned nodes
+    if (a?.[0]) s.replaceChildren(...a);
+  }
+}
+
 function kebab(name: string): string {
   // kebab: camelCase to kebab-case
   return name.replace(/[A-Z]/g, "-$&").toLowerCase();
@@ -201,6 +217,7 @@ class JodsElementBase extends HTMLElement {
   declare _pv?: PropsBag; // _pv: prop values
   declare _pa?: Record<string, number>; // _pa: props assigned in JS
   declare _hd?: number; // _hd: hydrate dirty
+  declare _cnt?: Node[]; // _cnt: captured authored Light DOM children
   declare _s?: any; // _s: its Connection, while it is on the page
   declare _subs?: any; // _subs: the same, from the first drawing on
   declare _queued?: any; // _queued: for an update() of your own that waits, see the docs
@@ -341,6 +358,10 @@ class JodsElementBase extends HTMLElement {
   get root(): ShadowRoot | this {
     return (this._root || this) as ShadowRoot | this;
   }
+  /** Authored Light DOM children, captured once before first paint (dream Shape B). */
+  get content(): Node[] {
+    return this._cnt || (this._cnt = []);
+  }
   connectedCallback(): void {
     if (this._s) return;
     initProps(this);
@@ -375,6 +396,14 @@ class JodsElementBase extends HTMLElement {
       if (process.env.NODE_ENV !== "production") checkForms(this);
       f = this.root.firstElementChild;
       this.build?.(this.root);
+      // Light DOM: keep authored nodes across replaceChildren (skip hydrate adopt).
+      if (
+        !o &&
+        !(f && (this.constructor as any).hydrate && !this._hd) &&
+        this.firstChild &&
+        !this._cnt
+      )
+        this._cnt = Array.from(this.childNodes);
     }
     const s: Connection = (this._s = {
       a: 1, on: 1, l: [], u: [],
@@ -454,10 +483,13 @@ class JodsElementBase extends HTMLElement {
           // What the server sent stays. `html` of jods/html/hydrate binds its handlers to it.
           if (v?.[Symbol.for("jods.hydrate")] && fn.call(v, r, 1) === false && process.env.NODE_ENV !== "production")
             console.warn(`[jods/element] <${this.localName}> static hydrate: the HTML did not match the template, so it was replaced.`);
-        } else if (typeof fn == "function") fn.call(v, r);
-        else if (v !== undefined && v !== true && (v === null || v === false || v.nodeType || Array.isArray(v))) {
+        } else if (typeof fn == "function") {
+          fn.call(v, r);
+          if (this._cnt) slotFill(r, this._cnt);
+        } else if (v !== undefined && v !== true && (v === null || v === false || v.nodeType || Array.isArray(v))) {
           add(v);
           r.replaceChildren(...ns);
+          if (this._cnt) slotFill(r, this._cnt);
         }
         s.b = 0;
         if (this._s === s) {
