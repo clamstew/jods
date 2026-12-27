@@ -1,7 +1,6 @@
 import { useCallback, useRef, useSyncExternalStore } from "react";
 import { Store, StoreState } from "../../core/store";
 import { isComputed } from "../../core/computed-value";
-import { storeOf } from "../../core/store/engine";
 
 function proxied<T extends object>(target: T, store: T & Store<T>): T {
   return new Proxy(target, {
@@ -90,14 +89,50 @@ function same(a: any, b: any, seen?: Map<any, Map<any, boolean>>): boolean {
 }
 
 type StoreOf<T extends StoreState> = T & Store<T>;
+type TrackBox = {
+  p: PropertyKey[][];
+  v: unknown[];
+  n: number;
+};
+
+function readPath(store: any, path: PropertyKey[]): unknown {
+  let x: any = store;
+  for (let j = 0; j < path.length; j++) x = x?.[path[j]];
+  return isComputed(x) ? x.call(store) : x;
+}
+
+function trackedChanged(store: any, b: TrackBox): boolean {
+  const { p, v } = b;
+  if (!p.length) return true;
+  for (let i = 0; i < p.length; i++) {
+    if (!same(readPath(store, p[i]), v[i])) return true;
+  }
+  return false;
+}
+
+function track(o: any, root: any, b: TrackBox, path: PropertyKey[]): any {
+  return new Proxy(o, {
+    get(_, k) {
+      if (typeof k === "symbol") return Reflect.get(o, k);
+      const next = path.concat(k as PropertyKey);
+      let v = o[k as any];
+      if (isComputed(v)) v = v.call(root);
+      b.p.push(next);
+      b.v.push(kind(v) ? clone(v) : v);
+      return kind(v) ? track(v, root, b, next) : v;
+    },
+  });
+}
 
 /**
  * React hook for a Jods store. Uses `useSyncExternalStore` for tear-free
  * concurrent rendering and SSR (`getServerSnapshot`). Requires React 18+.
  *
- * Optional `selector` / `isEqual` (default `Object.is`) skip re-renders when
- * the selected slice is unchanged. Plain object/array slices are snapshotted so
- * in-place mutations (`items.push`, `user.name = ...`) still re-render.
+ * Without a selector, reads are tracked: the component re-renders only when a
+ * value it read has changed. Optional `selector` / `isEqual` (default
+ * `Object.is`) skip re-renders when the selected slice is unchanged. Plain
+ * object/array slices are snapshotted so in-place mutations (`items.push`,
+ * `user.name = ...`) still re-render.
  */
 export function useJods<T extends StoreState>(store: StoreOf<T>): T;
 export function useJods<T extends StoreState, S>(
@@ -123,25 +158,19 @@ export function useJods<T extends StoreState, S>(
       seenGen: -1,
       seenSelect: selector,
       seenEq: isEqual,
+      p: [],
+      v: [],
+      n: 0,
     };
   }
   const b = box.current;
   b.select = selector;
   b.eq = isEqual;
 
-  const getSnapshot = (): S | T => {
+  const getSnapshot = (): S | T | number => {
+    if (!b.select) return b.n;
     if (b.ready && b.seenGen === b.gen && b.seenSelect === b.select && b.seenEq === b.eq) return b.shown;
     const state = proxied(store.getState(), store);
-    if (!b.select) {
-      b.shown = state;
-      // Nested values in getState() are live, so remember the store's writes.
-      b.writes = storeOf(store)?.n;
-      b.ready = 1;
-      b.seenGen = b.gen;
-      b.seenSelect = b.select;
-      b.seenEq = b.eq;
-      return state;
-    }
     const live = b.select(state);
     const custom = b.eq !== Object.is;
     if (b.ready && (custom ? b.eq(b.held, live) : same(b.held, live))) {
@@ -163,28 +192,34 @@ export function useJods<T extends StoreState, S>(
     (onChange: () => void) => {
       const off = store.subscribe(
         () => {
-          b.gen++;
-          onChange();
+          if (b.select) {
+            b.gen++;
+            onChange();
+            return;
+          }
+          if (trackedChanged(store, b)) {
+            b.n++;
+            onChange();
+          }
         },
         { skipInitialCall: true }
       );
-      const prev = b.shown;
-      if (!b.select) {
-        if (
-          b.writes !== storeOf(store)?.n ||
-          !same(prev, proxied(store.getState(), store))
-        ) {
-          b.gen++;
-          onChange();
-        }
-      } else {
+      if (b.select) {
+        const prev = b.shown;
         b.gen++;
         if (!Object.is(prev, getSnapshot())) onChange();
+      } else if (trackedChanged(store, b)) {
+        b.n++;
+        onChange();
       }
       return off;
     },
     [store]
   );
 
-  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+  const snap = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+  if (b.select) return snap as S;
+  b.p = [];
+  b.v = [];
+  return track(store, store, b, []) as T;
 }
