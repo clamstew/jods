@@ -1,14 +1,15 @@
 # Context (`jods/context`)
 
-> Share one store with the descendants of a component, including across Shadow DOM. `provide` answers the W3C `context-request` event. `consume` asks for the nearest provider. A jods store keeps the same object, so `JodsElement` already re-renders when a key that `render()` read changes. You do not add a second subscription.
+> Partagez un store avec les descendants d'un composant, y compris à travers le Shadow DOM. `provide` répond à l'événement W3C `context-request`. `consume` demande le fournisseur le plus proche. Un store jods reste le même objet, donc `JodsElement` se re-rend déjà quand une clé lue dans `render()` change. Vous n'ajoutez pas une seconde souscription.
 
 # Context (`jods/context`)
 
 ```js
+// x-tabs.ts
 import { store } from "jods";
 import { JodsElement } from "jods/element";
 import { html } from "jods/html";
-import { provide, consume } from "jods/context";
+import { provide } from "jods/context";
 
 const TABS = "tabs";
 
@@ -22,6 +23,16 @@ class XTabs extends JodsElement {
     return html`<slot></slot>`;
   }
 }
+XTabs.define("x-tabs");
+```
+
+```js
+// x-tab.ts
+import { JodsElement } from "jods/element";
+import { html } from "jods/html";
+import { consume } from "jods/context";
+
+const TABS = "tabs";
 
 class XTab extends JodsElement {
   static props = { name: "" };
@@ -32,16 +43,15 @@ class XTab extends JodsElement {
     </button>`;
   }
 }
-XTabs.define("x-tabs");
 XTab.define("x-tab");
 ```
 
-Two `<x-tabs>` on one page keep their own stores. `this.closest("x-tabs")` cannot see through a shadow root. `consume` can.
+Deux `<x-tabs>` sur une page gardent leurs propres stores. `this.closest("x-tabs")` ne voit pas à travers un shadow root. `consume` le peut.
 
-If nobody provides the key, `consume(el, key)` is `undefined`. `consume(el, key, fallback)` returns `fallback`.
+Si personne ne fournit la clé, `consume(el, key)` vaut `undefined`. `consume(el, key, fallback)` renvoie `fallback`.
 
-`provide` returns a function that stops providing. `{ signal: this.signal }` does the same when the element leaves the page.
+`provide` renvoie une fonction qui arrête de fournir. `{ signal: this.signal }` fait la même chose quand l'élément quitte la page.
 
-A matching provider calls `stopImmediatePropagation()`. That matches the W3C Context Community Group (2025-05) and `@lit/context`: two providers for the same key on one host do not both answer. `stopPropagation()` would still hide the request from ancestors, and is a few bytes smaller.
+Un fournisseur correspondant appelle `stopImmediatePropagation()`. Cela suit le W3C Context Community Group (2025-05) et `@lit/context` : deux fournisseurs de la même clé sur un hôte ne répondent pas tous les deux.
 
-`jods/element` does not export these helpers. Import them from `jods/context` when you need them.
+`jods/element` n'exporte pas ces helpers. Importez-les depuis `jods/context` quand vous en avez besoin.

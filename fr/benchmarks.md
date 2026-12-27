@@ -43,8 +43,8 @@ Seulement l'état, sans page, dans Node. Nombre de fois par seconde. **Plus, c'e
 | Changer une valeur | 2,7 M | 2,7 M | 5,9 M | **11 M** |
 | Changer une valeur à quatre niveaux | 1,1 M | 1,6 M | **4,6 M** | **4,7 M** |
 | Changer une valeur 1 000 fois dans un batch | 5 200 | 2 900 | 6 200 | **31 000** |
-| Changer une valeur et copier le store | **740 000** | 200 000 | – | – |
-| Changer une valeur et lire une valeur calculée | 1,9 M | 520 000 | – | **26 M** |
+| Changer une valeur et copier le store | **740 000** | 200 000 | - | - |
+| Changer une valeur et lire une valeur calculée | 1,9 M | 520 000 | - | **26 M** |
 | Changer une valeur avec 100 abonnés | 50 000 | 300 000 | **950 000** | 260 000 |
 
 - **Valtio** est le plus proche parent : dans les deux, vous changez les valeurs directement, même en profondeur.
@@ -88,11 +88,11 @@ En 3.4, échanger des lignes et inverser l'ordre changeait seulement le texte da
 
 ## Taille {#size}
 
-Ce que vous importez pour créer un store de la façon habituelle (2026-12-26), minifié et compressé avec [size-limit](https://github.com/ai/size-limit). Pour Redux Toolkit, c'est `configureStore` avec `createSlice`. `node scripts/sizes/write.mjs` mesure à nouveau et met ce tableau à jour.
+Ce que vous importez pour créer un store de la façon habituelle (2026-12-27), minifié et compressé avec [size-limit](https://github.com/ai/size-limit). Pour Redux Toolkit, c'est `configureStore` avec `createSlice`. `node scripts/sizes/write.mjs` mesure à nouveau et met ce tableau à jour.
 
 | Bibliothèque | Version | Import | Gzip |
 | --- | --- | --- | ---: |
-| jods | 5.0.4 | `{ store }` | 3,41 ko |
+| jods | 5.0.4 | `{ store }` | 3,44 ko |
 | valtio | 2.3.2 | `{ proxy }` | 964 o |
 | zustand | 5.1.0 | `{ createStore }` | 209 o |
 | @preact/signals-core | 1.15.0 | `{ signal }` | 1,60 ko |

@@ -5,10 +5,11 @@
 # Context (`jods/context`)
 
 ```js
+// x-tabs.ts
 import { store } from "jods";
 import { JodsElement } from "jods/element";
 import { html } from "jods/html";
-import { provide, consume } from "jods/context";
+import { provide } from "jods/context";
 
 const TABS = "tabs";
 
@@ -22,6 +23,16 @@ class XTabs extends JodsElement {
     return html`<slot></slot>`;
   }
 }
+XTabs.define("x-tabs");
+```
+
+```js
+// x-tab.ts
+import { JodsElement } from "jods/element";
+import { html } from "jods/html";
+import { consume } from "jods/context";
+
+const TABS = "tabs";
 
 class XTab extends JodsElement {
   static props = { name: "" };
@@ -32,7 +43,6 @@ class XTab extends JodsElement {
     </button>`;
   }
 }
-XTabs.define("x-tabs");
 XTab.define("x-tab");
 ```
 
@@ -42,6 +52,6 @@ If nobody provides the key, `consume(el, key)` is `undefined`. `consume(el, key,
 
 `provide` returns a function that stops providing. `{ signal: this.signal }` does the same when the element leaves the page.
 
-A matching provider calls `stopImmediatePropagation()`. That matches the W3C Context Community Group (2025-05) and `@lit/context`: two providers for the same key on one host do not both answer. `stopPropagation()` would still hide the request from ancestors, and is a few bytes smaller.
+A matching provider calls `stopImmediatePropagation()`. That matches the W3C Context Community Group (2025-05) and `@lit/context`: two providers for the same key on one host do not both answer.
 
 `jods/element` does not export these helpers. Import them from `jods/context` when you need them.
