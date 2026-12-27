@@ -592,7 +592,6 @@ Advertencias:
 - Los valores tecleados en campos de formulario antes del upgrade pueden sobrescribirse cuando la hidratación escribe `.value` desde el store. Guarda lo tecleado en el store, o lee el campo vivo en `render()`.
 - La adopción corre solo en la primera conexión. Una reconexión confirma el estado actual. Si los nodos adoptados siguen en el root, ese commit los parchea in situ.
 - Un `onconnect()` solo de listeners mantiene el DOM SSR adoptado.
-- La plantilla funciona como en la versión 4: un `key` solo funciona en su primer elemento, y un `<textarea>` acepta `.defaultValue=`, no `value=`.
 
 ## Interop con Lit {#lit}
 

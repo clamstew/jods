@@ -592,7 +592,6 @@ Points d'attention :
 - Les valeurs saisies dans des champs de formulaire avant l'upgrade peuvent être écrasées quand l'hydratation écrit `.value` depuis le store. Gardez la saisie dans le store, ou lisez le champ vivant dans `render()`.
 - L'adoption ne s'exécute qu'à la première connexion. Une reconnexion valide l'état courant. Si les nœuds adoptés sont encore dans la racine, ce commit les patche sur place.
 - Un `onconnect()` limité aux écouteurs conserve le DOM SSR adopté.
-- Le template marche comme dans la version 4 : un `key` ne marche que sur son premier élément, et un `<textarea>` accepte `.defaultValue=`, pas `value=`.
 
 ## Interop Lit {#lit}
 
