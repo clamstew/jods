@@ -96,7 +96,7 @@ CI fails when an entry goes over its limit in [`.size-limit.json`](https://githu
 | `jods/stream` | 3.57 kB | 3.6 kB |
 | `jods/i18n` | 624 B | 1 kB |
 | `jods/context` | 284 B | none |
-| `jods/diff` | 1.60 kB | none |
+| `jods/diff` | 1.60 kB | 1.65 kB |
 | `jods/zod` | 100 B | none |
 
 `store` is the import `{ store }` from `jods`. `jods` is all of the main entry.

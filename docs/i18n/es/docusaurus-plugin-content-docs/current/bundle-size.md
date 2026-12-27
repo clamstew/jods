@@ -96,7 +96,7 @@ La CI falla cuando una entrada supera su límite en [`.size-limit.json`](https:/
 | `jods/stream` | 3,57 kB | 3,6 kB |
 | `jods/i18n` | 624 B | 1 kB |
 | `jods/context` | 284 B | ninguno |
-| `jods/diff` | 1,60 kB | ninguno |
+| `jods/diff` | 1,60 kB | 1,65 kB |
 | `jods/zod` | 100 B | ninguno |
 
 `store` es la importación `{ store }` de `jods`. `jods` es toda la entrada principal.

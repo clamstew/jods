@@ -54,10 +54,10 @@
     "jods/html/hydrate": 4442,
     "jods/list": 590,
     "jods/batch": 1963,
+    "jods/diff": 1603,
     "jods/i18n": 624,
     "jods/zod": 100,
-    "jods/context": 284,
-    "jods/diff": 1603
+    "jods/context": 284
   },
   "others": {
     "valtio": {

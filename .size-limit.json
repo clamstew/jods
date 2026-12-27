@@ -156,6 +156,13 @@
     "limit": "2 kB"
   },
   {
+    "name": "diff entry",
+    "path": "dist/diff.js",
+    "import": "*",
+    "gzip": true,
+    "limit": "1.65 kB"
+  },
+  {
     "name": "i18n entry",
     "path": "dist/i18n.js",
     "import": "*",
