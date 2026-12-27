@@ -85,7 +85,7 @@ La CI échoue quand une entrée dépasse sa limite dans [`.size-limit.json`](htt
 | `jods/html/hydrate` | 4,44 ko | 4,5 ko |
 | `jods/h` | 424 o | 500 o |
 | `jods/list` | 590 o | 600 o |
-| `jods/persist/local` | 2,74 ko | 2,75 ko |
+| `jods/persist/local` | 2,74 ko | 2,76 ko |
 | `jods/persist/session` | 823 o | 823 o |
 | `jods/persist/indexeddb` | 1,44 ko | 1,45 ko |
 | `jods/persist` | 4,79 ko | 4,8 ko |
