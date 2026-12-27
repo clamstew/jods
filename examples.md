@@ -2,7 +2,7 @@
 
 > Small, complete pieces to copy. For whole apps, see the [quickstart](https://jods.run/tutorials/quickstart.md) and the [chat tutorial](https://jods.run/tutorials/llm-portal.md).
 
-## 🧩 Basic Usage
+## 🧩 Basic Usage {#-basic-usage}
 
 ```js
 import { computed, diff, json, onUpdate, store } from "jods";

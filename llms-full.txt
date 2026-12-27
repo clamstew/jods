@@ -1466,7 +1466,7 @@ Keeps a store the same in several tabs or on several computers. See [Sync a stor
 
 Small, complete pieces to copy. For whole apps, see the [quickstart](https://jods.run/tutorials/quickstart.md) and the [chat tutorial](https://jods.run/tutorials/llm-portal.md).
 
-### 🧩 Basic Usage
+### 🧩 Basic Usage {#-basic-usage}
 
 ```js
 import { computed, diff, json, onUpdate, store } from "jods";
@@ -2139,7 +2139,7 @@ If it returns `false` or throws, nothing is loaded and the store keeps its own v
 - **Only look at the data.** Do not change it or the store in `validate`
 - **The backup needs room.** If the storage is too full for it, new changes are not saved either
 
-#### Two tabs with `jods/persist/local`
+#### Two tabs with `jods/persist/local` {#two-tabs-with-jodspersistlocal}
 
 When two tabs use the same storage key, `jods/persist/local` keeps both tabs' changes:
 
@@ -4283,7 +4283,7 @@ Use it like any other HTML tag, in a plain page or inside React, Vue or Svelte:
 
 You do not subscribe or clean up. Several changes in one event give one render, and only the changed parts of the page are touched, so focus and typed text stay.
 
-### State for one component or for many
+### State for one component or for many {#state-for-one-component-or-for-many}
 
 A store outside the class, as above, is shared by every `<my-counter>`. For state that belongs to one element, make the store a field. `render()` gets the element, so take it from there:
 
@@ -6346,7 +6346,7 @@ These small changes can matter if you come from an earlier 4.x:
 - The package has 41 type files instead of 263. The types are the same.
 - From 4.9.1 on, a page shown again after the Back button takes what the next page saved, also with `jods/persist/session`, `jods/persist/indexeddb` and the full `jods/persist`, [but not in every case](https://jods.run/state-persistence.md#what-is-saved). `batch()` is faster, and so is each write after the first `batch()`.
 
-### From version 3
+### From version 3 {#from-version-3}
 
 **Did you use `sync` with `sensitiveKeys`, `allowPaths` or `validateSchema`?** Before version 4 they were ignored, so private keys may have been sent. If a password or token was in such a store, change it. [Details](https://github.com/clamstew/jods/issues/340)
 
@@ -6367,7 +6367,7 @@ Do the parts for version 4 above, and look for what you use:
 
 Some internal functions are no longer exported. The [changelog](https://github.com/clamstew/jods/blob/main/CHANGELOG.md) lists those, and everything else.
 
-### From version 2
+### From version 2 {#from-version-2}
 
 Do the steps for version 3, and import `batch` from `jods/batch`. It is no longer a method of the store.
 
@@ -6389,6 +6389,6 @@ batch(cart, () => {
 
 `cart.beginBatch()` and `cart.commitBatch()` become `beginBatch(cart)` and `commitBatch()`, from the same place.
 
-### From version 1
+### From version 1 {#from-version-1}
 
 `history`, `persist` and `sync` moved to `jods/history`, `jods/persist` and `jods/sync`. See [the old page about version 2](https://jods.run/migration-2.0.md), then do the steps above.

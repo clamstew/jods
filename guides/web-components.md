@@ -33,7 +33,7 @@ Use it like any other HTML tag, in a plain page or inside React, Vue or Svelte:
 
 You do not subscribe or clean up. Several changes in one event give one render, and only the changed parts of the page are touched, so focus and typed text stay.
 
-## State for one component or for many
+## State for one component or for many {#state-for-one-component-or-for-many}
 
 A store outside the class, as above, is shared by every `<my-counter>`. For state that belongs to one element, make the store a field. `render()` gets the element, so take it from there:
 
