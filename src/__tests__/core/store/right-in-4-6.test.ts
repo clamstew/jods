@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { computed, diff, json, onUpdate, store } from "../../../index";
+import { diff, json, onUpdate, store } from "../../../index";
 import { batch, beginBatch, commitBatch } from "../../../batch";
-import { JodsElement } from "../../../element";
 
 const make = () => {
   const inner = store({ z: 0, q: [{ v: 1 }] });
@@ -24,85 +23,14 @@ const runs = (read: (s: S) => unknown, write: (s: S) => void) => {
   return fn.mock.calls.length;
 };
 
-describe("code that is right in 4.6: a subscriber hears of everything below a key that it read", () => {
-  it.each<[string, (s: S) => unknown]>([
-    ["only the list", (s) => s.items],
-    ["one row", (s) => s.items[0]],
-    ["a text of one row", (s) => s.items[0].t],
-    ["the length", (s) => s.items.length],
-  ])("reads %s", (_, read) => {
-    expect(runs(read, (s) => (s.items[0].t += "!"))).toBe(1);
-    expect(runs(read, (s) => (s.items[1].t += "!"))).toBe(1);
-    expect(runs(read, (s) => s.items[1].o.v++)).toBe(1);
-    expect(runs(read, (s) => s.items.push({ t: "c", o: { v: 1 } }))).toBe(1);
-    expect(runs(read, (s) => (s.user.name += "!"))).toBe(0);
-    expect(runs(read, (s) => s.n++)).toBe(0);
-  });
-
-  it("reads one row now and another one later, in a timer", async () => {
-    vi.useFakeTimers();
-    const s = make();
-    let shown = "";
-    s.subscribe(() => {
-      const list = s.items;
-      const first = list[0].t;
-      setTimeout(() => (shown = first + list[1].t));
-    });
-    vi.runAllTimers();
-    s.items[1].t = "new";
-    vi.runAllTimers();
-    vi.useRealTimers();
-    expect(shown).toBe("anew");
-  });
-
-  it("hears of objects that came later, and of ones it was given from outside", () => {
-    const s = make();
-    let count = 0;
-    s.subscribe(() => (s.items, count++));
-    const row = { t: "c", o: { v: 1 } } as any;
-    s.items.push(row);
-    s.items[2].o.v = 2;
-    s.items = [...s.items, { t: "d", o: { v: 1 } }];
-    s.items[3].o.v = 2;
-    row.extra = { v: 1 }; // behind the back of the store
-    (s.items[2] as any).extra.v = 2;
-    expect(count).toBe(6);
-  });
-
-  it("hears of a store inside", () => {
-    expect(runs((s) => s.inner, (s) => s.inner.z++)).toBe(1);
-    expect(runs((s) => s.inner, (s) => s.inner.q[0].v++)).toBe(1);
-    expect(runs((s) => s.ui, (s) => s.ui.inner.z++)).toBe(1);
+describe("a store inside a store", () => {
+  it("who follows the outer one as a whole hears of the inner one", () => {
     expect(runs(() => 0, (s) => s.ui.inner.z++)).toBe(1);
+    expect(runs((s) => json(s), (s) => s.ui.inner.q[0].v++)).toBe(1);
+    expect(runs((s) => s.inner.z, (s) => s.ui.inner.z++)).toBe(1);
   });
-
-  it("a computed value that gives the list hears of push() and sort(), so do its readers", () => {
-    const s = make();
-    const list = computed(() => s.items);
-    let count = 0;
-    s.subscribe(() => (list(), count++));
-    s.items.push({ t: "c", o: { v: 1 } });
-    s.items.sort((a, b) => (a.t < b.t ? 1 : -1));
-    expect(count).toBe(3);
-  });
-
-  it("an element with `store` too", async () => {
-    const s = make();
-    let count = 0;
-    class E extends JodsElement {
-      store = s;
-      render() {
-        count++;
-        void s.items;
-      }
-    }
-    E.define("right-in-46");
-    const e = document.createElement("right-in-46");
-    document.body.append(e);
-    s.items[1].o.v++;
-    await Promise.resolve();
-    expect(count).toBe(2);
-    e.remove();
+  it("who only took it does not", () => {
+    expect(runs((s) => s.inner, (s) => s.inner.z++)).toBe(0);
   });
 });
 

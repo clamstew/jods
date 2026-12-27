@@ -84,6 +84,7 @@ stop();
 ```
 
 - **El callback no recibe argumentos.** Lee del store. Si no lee nada, se ejecuta después de cada cambio.
+- **Sigue solo lo que leyó.** Tomar `counter.user` sin leer una clave de dentro no oye `counter.user.name = "Ash"`. Lee las claves que necesitas, o no leas nada para oír cada cambio. [Qué cambiar desde la 5.x](./upgrading#from-version-5)
 - **Para ver qué ha cambiado,** guarda el último `json()`, como en [este ejemplo](/examples#-basic-usage).
 - **Un error en un callback** no detiene a los demás. Se lanza después, en la línea que hizo el cambio.
 

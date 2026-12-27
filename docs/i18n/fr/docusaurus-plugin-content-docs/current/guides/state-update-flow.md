@@ -49,7 +49,7 @@ Une écriture marque seulement le `computed()` comme périmé. Il s'exécute de 
 
 ## Tout de suite ou juste après
 
-- `onUpdate` et `history` sont prévenus de chaque écriture immédiatement. Un callback `onUpdate` est prévenu de tout changement sous une clé de premier niveau qu'il lit.
+- `onUpdate` et `history` sont prévenus de chaque écriture immédiatement. Un callback `onUpdate` est prévenu d'un changement d'une valeur qu'il a lue.
 - `sync` regroupe les écritures d'environ 100 ms dans un seul message.
 - Les composants se redessinent une fois, quand le code en cours est terminé. Dix écritures dans un clic font un seul rendu.
 

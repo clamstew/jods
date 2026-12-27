@@ -1,15 +1,31 @@
 ---
-title: Passer à la version 5
-description: Ce qu'il faut changer pour passer une application à jods 5
+title: Passer à la version 6
+description: Ce qu'il faut changer pour passer une application à jods 6
 ---
 
-# Passer à la version 5 {#upgrading-to-version-5}
+# Passer à la version 6 {#upgrading-to-version-6}
 
 ```bash
-npm install jods@5
+npm install jods@6
 ```
 
-Presque tout le code de la version 4 marche tel quel. Quatre choses disparaissent : `jods/remix` et `jods/react-router`, les arguments de `onUpdate()`, `store.setState()` et les anciens noms de `jods/history`. En échange, une ligne sur la page prend moins d'un tiers de la mémoire qu'elle prend avec la 4.9, et `store`, `jods/element` et `jods/html` ensemble sont environ 10 % plus petits.
+Presque tout le code de la version 5 marche tel quel. `onUpdate()` et `subscribe()` ne suivent plus que ce qu'ils lisent, la même règle que `computed()` et `JodsElement`. Un callback qui ne lit rien entend encore chaque changement. Le changement ne donne pas d'erreur : certains callbacks s'exécutent simplement moins souvent.
+
+## Depuis la version 5 {#from-version-5}
+
+Jusqu'à la 5.x, un abonné qui prenait une liste ou un objet entendait chaque écriture sous cette clé racine. À partir de la 6.0, il n'entend que les valeurs lues pendant l'exécution du callback.
+
+Cherchez ces motifs. Aucun ne lève d'erreur :
+
+| Vous écrivez | Ce qui a changé en 6.0 |
+| --- | --- |
+| `onUpdate(s, () => scheduleRender(s.rows))`, ou `const rows = s.rows; setTimeout(() => rows[0].n, 0)` | Le callback a pris la liste et a lu la ligne plus tard. Une écriture dans `s.rows[0].n` ne l'exécute plus. Lisez les valeurs dont vous avez besoin pendant le callback : `onUpdate(s, () => scheduleRender(s.rows[0].n))`. |
+| `computed(() => s.items)` qui renvoie la liste sans lire ses éléments | `push()`, `sort()` et une écriture dans une ligne ne changent plus cette valeur calculée. Lisez les éléments, ou lisez `s.items.length` si c'est ce dont vous avez besoin. |
+| `{ ...s.obj }` | Une écriture plus loin, comme `s.obj.deep.x = 2`, n'exécute plus le callback. Lisez `s.obj.deep.x`, ou utilisez `json(s.obj)`. |
+| `Object.keys(s.map)` | Une nouvelle valeur d'une clé déjà présente, comme `s.map.a = 2`, ne l'exécute plus. Ajouter ou retirer une clé le fait encore. |
+| `void outer.inner` | Une écriture dans le store imbriqué, comme `inner.v = 2`, ne l'exécute plus. Lisez `outer.inner.v`, ou ne lisez rien si vous voulez chaque changement. |
+
+Ceux-ci entendent encore chaque changement dans ce qu'ils copient : un callback qui ne lit rien (`onUpdate(s, () => save())`), `json(s)`, `JSON.stringify(s.rows)` et `s.getState()`.
 
 ## Depuis la version 4 {#from-version-4}
 
