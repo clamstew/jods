@@ -39,6 +39,7 @@ export const shape = (d: any): any => (Array.isArray(d) ? 2 : d && typeof d == "
 // t: live target, d: stored data, exact: drop t's keys that d does not have,
 // but not functions, which are never saved: methods and computed().
 // List items match by position only, so an old item must not lend its keys to a new one.
+// src/persist/local.ts has its own copy of merge(); apply changes to both.
 export function merge(
   t: any,
   d: any,

@@ -475,6 +475,7 @@ export function sync<T extends StoreState>(
 
   // Return cleanup function
   return () => {
+    if (!isActive) return;
     isActive = false;
 
     // Clearing a timer that was never set does nothing
