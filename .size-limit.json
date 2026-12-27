@@ -66,21 +66,21 @@
     "path": "dist/persist-session.js",
     "import": "*",
     "gzip": true,
-    "limit": "875 B"
+    "limit": "823 B"
   },
   {
     "name": "persist/indexeddb entry",
     "path": "dist/persist-indexeddb.js",
     "import": "*",
     "gzip": true,
-    "limit": "1.50 kB"
+    "limit": "1.45 kB"
   },
   {
     "name": "persist/filter entry",
     "path": "dist/persist-filter.js",
     "import": "*",
     "gzip": true,
-    "limit": "800 B"
+    "limit": "750 B"
   },
   {
     "name": "sync entry",
@@ -94,7 +94,7 @@
     "path": "dist/sync-protect.js",
     "import": "*",
     "gzip": true,
-    "limit": "1.15 kB"
+    "limit": "1.12 kB"
   },
   {
     "name": "stream entry",
@@ -153,7 +153,7 @@
     "path": "dist/html-hydrate.js",
     "import": "{ html, render }",
     "gzip": true,
-    "limit": "4.55 kB"
+    "limit": "4.5 kB"
   },
   {
     "name": "list entry",

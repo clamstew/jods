@@ -60,12 +60,13 @@ describe("sizes in the Markdown pages", () => {
       for (const place of places) {
         try {
           text = writePlaces(text, [place]);
-        } catch (error) {
+        } catch (error: unknown) {
           // Measured entries can land before their Markdown table rows do
           // (for example jods/persist/filter on next). Missing rows are skipped
           // by scripts/sizes/write.mjs the same way; other mismatches still fail.
-          if (!/ is there 0 times, not once$/.test(error.message)) {
-            expect.fail(`${path}: ${error.message}`);
+          const message = error instanceof Error ? error.message : String(error);
+          if (!/ is there 0 times, not once$/.test(message)) {
+            expect.fail(`${path}: ${message}`);
           }
         }
       }
