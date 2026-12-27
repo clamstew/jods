@@ -232,6 +232,81 @@ Size-golf: **3 attempts** (cap). Final tip holds `{ store }` at **0 B Δ**.
 
 ## Web Component API Dreams
 
+### 2026-12-27 — Light DOM authored children / slots without Shadow DOM
+
+- **Direction:** Make the docs claim “Existing children / slots | easy” in Light DOM true. Today a default (non-`static shadow`) `JodsElement` that returns `html\`...\`` or `Node`/`Node[]` from `render()` runs `replaceChildren` on `this.root === this`, so authored children are destroyed. Agents trained on Lit write `<slot></slot>` in Light DOM templates; native `<slot>` is inert outside a ShadowRoot.
+- **Tested version:** `jods@5.2.0`, `main` @ `496c92c46`. Also verified wipe on 6.0 `next` @ `48bfb0a41` (`package.json` still says `5.1.0`; paint path still `replaceChildren`, no capture).
+- **Scratch branch:** `cursor/dream-wc-light-slots` (commit `4e5ae4b11`, off `main`, **no PR**).
+- **GitHub issue:** #613 (https://github.com/clamstew/jods/issues/613)
+- **Related:** #603 (child `onconnect` reads counted for parent — still applies when authored CE children are moved during paint), #371 (short `define`), #457 (one import), #553 (5.x review / WC surface), #189 (closed styling research; Light DOM default), #579 (ancestor / context — uses Shadow `<slot>`, not Light DOM projection).
+
+#### Hunch verdict: **real** on `main` and `next`
+
+| Branch | Commit | Behavior |
+| --- | --- | --- |
+| `main` 5.2.0 | `496c92c46` | Authored `<p>` wiped on first `html` / Node paint (existing `static-hydrate` default test + new dream tests). |
+| `next` (6.0 line) | `48bfb0a41` | Same wipe; no `_cnt` / `content` / `slotFill`. jsdom check passed. |
+
+`static hydrate` adopt / skip-first-paint leaves authored/SSR nodes; Shadow DOM paints to `shadowRoot` and keeps host Light children for native `<slot>`. No public capture API exists today — only the imperative “`render()` returns `undefined` and patch in place” recipe.
+
+#### Ecosystem comparison
+
+| Approach | How authored children survive | Dev / agent DX | Cost |
+| --- | --- | --- | --- |
+| Vanilla CE | Snapshot `childNodes` in `connectedCallback` / before wipe | Fragile timing; agents often read empty `children` | 0 B |
+| Lit `createRenderRoot()=this` | Not supported; `<slot>` inert; community snapshot hacks | Agents copy Shadow slot examples → silent fail | Lit ~5 kB+ |
+| Stencil `shadow:false` | Slot polyfill **moves** light children into `<slot>` | Best agent match (same markup) | Heavy runtime / patches |
+| FAST `shadowOptions: null` | No composition | Same Lit footgun | — |
+| Svelte CE `shadow:"none"` | Slots unsupported | Agents keep `<slot />` → break | — |
+| Enhance | SSR + client relocate into `<slot>` | Good for SSR HTML | ~1.9 kB client helper |
+| Declarative Shadow DOM | Real native slots (still Shadow) | Familiar slot markup; hydration pitfalls | 0 lib B |
+| **Jods Shape A (docs recipe)** | `kids = Array.from(this.childNodes)` in `build()`, `${kids}` in `html` | Explicit; agents won’t invent it | **0 B** |
+| **Jods Shape B (`this.content`)** | Auto-capture once before Light DOM paint | Plain `${this.content}` | **~+50–55 B** alone |
+| **Jods Shape C (`<slot>` fill)** | After paint, move captured nodes into `<slot>` / `name` | Agents write Lit-like markup | **~+100 B** on top of B |
+
+Native `<slot>` in Light DOM does **nothing** (DOM “find slottables” empty when root is not a ShadowRoot).
+
+#### Prototypes on `cursor/dream-wc-light-slots` @ `4e5ae4b11`
+
+- **Shape A:** test-only recipe (`this.kids = Array.from(this.childNodes)` in `build()`).
+- **Shape B:** `this._cnt` snapshot on first Light DOM connect (skip `static shadow`, skip hydrate-adopt); `get content()`.
+- **Shape C:** `slotFill(root, kids)` after `html` / Node mount — default + named `slot=` / `<slot name>`.
+- **Judged not worth it:** `this.content.header` named object groups — prefer Shape C named slots or real Shadow DOM.
+- **Property name lean:** `content` (not `children`/`childNodes`; not `kids`; `slotted` is Lit-flavored).
+
+#### Measurements (3 size-golf attempts; `.size-limit.json` untouched)
+
+- `pnpm test:fast:quiet`: **2,931 passed**, 9 skipped (204 files; **+14** in `light-slots.test.ts`). `type-check`, `lint`, `build` pass.
+- Exact `pnpm exec size-limit --json` gzip (B+C tip after golf):
+
+| Entry | Before (`main`) | After (B+C) | Δ |
+| --- | ---: | ---: | ---: |
+| `{ store }` | **3,437 B** | **3,437 B** | **0 B** |
+| `full main` | **5,100 B** | **5,100 B** | **0 B** |
+| page `{ store }`+`{ JodsElement }`+`{ html }` | **8,415 B** | **8,567 B** | **+152 B** |
+| `jods/element` `import *` | **3,130 B** | **3,287 B** | **+157 B** (over 3.15 kB cap) |
+| `jods/html` | **3,647 B** | **3,647 B** | **0 B** |
+
+- esbuild named-import cross-check: `{ JodsElement }` **3,044 → 3,205 B (+161)**; B-only strip of `slotFill` ≈ **+53 B** on `{ JodsElement }` / **+51 B** on `import *` → Shape C ≈ **+100–110 B** of the total.
+
+#### Caveats
+
+- Light DOM “slots” **move** nodes (disconnect/reconnect for authored custom elements), unlike Shadow projection. Same class as Stencil `shadow:false` / Enhance.
+- Capture is once on first connect — children appended later are not in `content` (no `MutationObserver`).
+- `#603` parent over-tracking still happens when authored CE children connect inside the parent’s `watch()` during paint; not made architecturally worse than template-created children.
+- Hydrate adopt / Shadow paths intentionally skip capture.
+- Empty/unused capture still detaches authored nodes from the tree if `render()` neither interpolates `content` nor has `<slot>` (same visual wipe as today; nodes retained on `this.content`).
+
+#### Open questions for Clay
+
+1. **Ship what?** Docs-only Shape A (fix the table + recipe), Shape B only (`this.content`, ~+50 B, still slightly over today’s element headroom), or B+C (+157 B, agent-friendly `<slot>`)?
+2. **Property name:** `content` (prototype) vs `slotted` vs `kids`?
+3. **Where for Shape C if not always-on?** Keep in `jods/element`, move to tree-shakeable subpath, or docs-only given move-vs-project semantics?
+
+#### Web Component Dream Backlog update
+
+- ~~**Light DOM authored children / slots without Shadow DOM**~~ **Done 2026-12-27** — prototype on `cursor/dream-wc-light-slots` (`4e5ae4b11`); see entry above / #613.
+
 ### 2026-12-26 — Scoped Subtree Store Sharing for Multi-Instance Web Components (ancestor vs provide/consume)
 
 - **Direction:** Close the remaining multi-instance Shadow DOM gap for reusable component trees (`<x-tabs>` / `<x-tab>`, `<data-table>`, accordion groups): descendants need a stable ancestor `store()` across Light DOM, `<slot>`, and nested Shadow roots — without a React/Lit-style provider–consumer pub/sub layer.
@@ -450,8 +525,9 @@ Still **under 1 kB gzipped**. Zero core imports; subclasses without `static prop
 #### Web Component Dream Backlog (future runs)
 
 - ~~**Auto-tracked stores without `store = …` / `stores = […]`:** after PR #108, explore reading stores during `render()` / `build()` and subscribing only to what was touched (mirror the React fine-grained dream).~~ **Done 2026-12-20** — prototype on `cursor/dream-wc-auto-track` (`bd330150`); see entry above / #214.
-- **`static styles` + constructable stylesheets:** `static styles = \`b { … }\`` → `adoptedStyleSheets` once per class (shadow-friendly, shareable).
-- **`define()` plain-object factory ergonomics:** `define('x-badge', { props, shadow, build, render })` that returns a `JodsElement` subclass — friendlier for agents than `class extends`.
+- ~~**Light DOM authored children / slots without Shadow DOM**~~ **Done 2026-12-27** — `cursor/dream-wc-light-slots` (`4e5ae4b11`) / #613.
+- **`static styles` + constructable stylesheets:** `static styles = \`b { … }\`` → `adoptedStyleSheets` once per class (shadow-friendly, shareable). *(Partially shipped via `static styles` + `adoptedStyleSheets` on main — revisit only if gaps remain.)*
+- **`define()` plain-object factory ergonomics:** `define('x-badge', { props, shadow, build, render })` that returns a `JodsElement` subclass — friendlier for agents than `class extends` (see also #371).
 - **`jods/html` (#119) micro-prototype:** tagged template with `${() => …}` drop zones, `@click=${…}`, `.prop=${…}` against `static props` accessors; measure a separate entry under a tight gzip budget.
 - **Optional reflect list / reserved-name warnings** if direct `this.*` props stay the default.
 
