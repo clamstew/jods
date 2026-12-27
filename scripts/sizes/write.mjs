@@ -39,12 +39,31 @@ const next = { measured: same ? measured : new Date().toISOString().slice(0, 10)
 
 const files = [[JSON_FILE, `${JSON.stringify(next, null, 2)}\n`]];
 const broken = [];
+const skipped = [];
 for (const { path, places } of pages({ sizes: next, limits })) {
   try {
-    files.push([path, writePlaces(read(path), places)]);
+    let text = read(path);
+    for (const place of places) {
+      try {
+        text = writePlaces(text, [place]);
+      } catch (error) {
+        // New measured entries can land before the docs table rows do (6.0 on
+        // next). Skip a missing row so sizes.json still updates; other errors
+        // still fail the run.
+        if (/ is there 0 times, not once$/.test(error.message)) {
+          skipped.push(`${path}: ${error.message}.`);
+          continue;
+        }
+        throw error;
+      }
+    }
+    files.push([path, text]);
   } catch (error) {
     broken.push(`${path}: ${error.message}.`);
   }
+}
+if (skipped.length) {
+  console.warn(`${skipped.join("\n")}\nSkipped missing size rows (add them to the page, or its rule in scripts/sizes/pages.mjs).`);
 }
 if (broken.length) {
   console.error(`${broken.join("\n")}\nNothing was written. Fix the page, or its rule in scripts/sizes/pages.mjs.`);
