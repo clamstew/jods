@@ -21,7 +21,7 @@ export interface Watcher {
   y?: number; // y: the write that may have changed a computed value it read
   n?: any; // n: used by elements
   at?: number; // at: the write it last ran for
-  d?: StoreSource; // d: a subscriber: its own store
+  d?: StoreSource; // d: own store, a subscriber follows this one as a whole when it takes another store
   own?: Set<Source> | 0; // own: what an element writes while it draws
   was?: Log | 0; // was: what it read before, while it runs. It still listens to that
 }
@@ -44,12 +44,12 @@ export interface Source {
 /** One store. */
 export interface StoreSource extends Source {
   x: Node; // x: its root object
-  n: number;
+  n: number; // n: goes up with each write
   f?: number; // f: its readers hear of a batch right now
-  h?: Set<() => void>; // h: jods/history records a write before anybody hears of it
-  r?: WeakRef<StoreSource>; // r: itself, once someone followed it as a whole
-  in?: WeakSet<object>; // in: all objects in it, once somebody looked. See add()
-  up?: Set<WeakRef<StoreSource>>; // up: the stores that have this one inside
+  h?: Set<() => void>; // h: history hook, records a write before anybody hears of it
+  r?: WeakRef<StoreSource>; // r: store ref, itself once someone followed it as a whole
+  in?: WeakSet<object>; // in: inside set, all objects in it once somebody looked. See add()
+  up?: Set<WeakRef<StoreSource>>; // up: outer stores, the stores that have this one inside
   wrap(o: any, up?: Node, at?: PropertyKey): any;
 }
 

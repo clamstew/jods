@@ -84,6 +84,7 @@ stop();
 ```
 
 - **The callback gets no arguments.** Read from the store. If it reads nothing, it runs after every change.
+- **It follows only what it read.** Taking `counter.user` without reading a key inside it does not hear of `counter.user.name = "Ash"`. Read the keys you need, or read nothing to hear of every change. [What to change from 5.x](./upgrading#from-version-5)
 - **To see what changed,** keep the last `json()`, as in [this example](/examples#-basic-usage).
 - **An error in one callback** does not stop the others. It is thrown afterwards, at the line that made the change.
 

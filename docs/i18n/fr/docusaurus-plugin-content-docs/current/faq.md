@@ -171,7 +171,7 @@ Après `list.selected = list.rows[0]`, un objet est à deux endroits. Un changem
 
 ### Comment exécuter du code quand quelque chose change, et l'arrêter ? {#on-change}
 
-`const stop = onUpdate(app, () => document.title = app.title)`. Il s'exécute une fois maintenant, puis quand une chose qu'il a lue dans `app` a changé. Il suit aussi les valeurs isolées qu'il lit dans d'autres stores, mais pas `json(autre)`. Appelez `stop()` pour y mettre fin. Pour envoyer des changements à un serveur, sautez la première exécution, sinon chaque chargement de la page envoie une requête : `app.subscribe(send, { skipInitialCall: true })`. [Plus](./api-reference#onupdate)
+`const stop = onUpdate(app, () => document.title = app.title)`. Il s'exécute une fois maintenant, puis quand une chose qu'il a lue dans `app` a changé. Prendre une liste ou un objet sans lire les valeurs à l'intérieur n'entend pas ces écritures imbriquées. Il suit aussi les valeurs isolées qu'il lit dans d'autres stores, mais pas `json(autre)`. Appelez `stop()` pour y mettre fin. Pour envoyer des changements à un serveur, sautez la première exécution, sinon chaque chargement de la page envoie une requête : `app.subscribe(send, { skipInitialCall: true })`. [Plus](./api-reference#onupdate)
 
 ### Comment faire compter plusieurs changements comme un seul ? {#batch}
 
