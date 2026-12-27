@@ -24,56 +24,55 @@ export type HtmlResult = {
   [jodsRender](root: ParentNode, hyd?: number): void | boolean;
 };
 
-const MARK = /^\/?j[a-z0-9]+#\d+$/i; // MARK: SSR hole comment
+const MARK = /^\/?j\w+#\d+$/; // MARK: SSR hole comment
 const txt = (v: any): Text => document.createTextNode(v); // txt: make a text node
 
-const skip = (n: any, stop: any, keep?: string): any => {
+const skip = (n: any, stop: any, keep?: string | number): any => {
   // skip: drop markers and junk until a kept node. stop: end of this adopt range. keep: static comment to leave in place
   while (n && n !== stop) {
     if (n.nodeType === 8 && MARK.test(n.data)) {
-      const gone = n;
-      n = n.nextSibling;
-      gone.remove();
-    } else if ((n.nodeType === 3 && !n.data.trim()) || (n.nodeType === 8 && n.data !== keep)) n = n.nextSibling;
+      const gone = n.nextSibling; // gone: node after the marker, saved before remove
+      n.remove();
+      n = gone;
+    } else if (n.nodeType - 3 ? n.nodeType === 8 && n.data !== keep : !n.data.trim() && keep != 1) n = n.nextSibling; // 1: keep whitespace in a text hole
     else break;
   }
   return n;
 };
 
 const adopt = (result: any, svg: any, parent: any, from: any, stop: any): any => {
-  const t = getTemplate(result.strings, svg), holes = new Map(), partsAt = find(t, t.root); // t: parsed template; holes: content part index; partsAt: proto nodes
-  t.parts.forEach((p, i) => p.t || holes.set(partsAt[i], i));
-  const at: any[] = Array(t.parts.length), own: Node[] = []; // at: part nodes; own: instance nodes
-  const next = walk(t, t.root, parent, from, stop, holes, partsAt, at, own, result.values, svg || inSvg(parent));
-  if (next === false) return 0;
+  const t = getTemplate(result.strings, svg), partsAt = find(t, t.root); // t: parsed template; partsAt: proto nodes
+  const at: any[] = [], own: Node[] = []; // at: part nodes; own: instance nodes
+  const next = walk(t, t.root, parent, from, stop, partsAt, at, own, result.values, svg || inSvg(parent));
+  if (next === false) return;
   const inst = new Inst(result, svg, 1, { root: 0, n: own, at });
   inst.set(result.values, 1);
-  return { inst, next };
+  return [inst, next];
 };
 
-const walk = (t: any, protoParent: any, liveParent: any, from: any, stop: any, holes: Map<any, number>, partsAt: any[], at: any[], own: Node[], values: readonly unknown[], svg: any): any => {
-  let ln = from || liveParent.firstChild; // ln: live cursor
+const walk = (t: any, protoParent: any, liveParent: any, from: any, stop: any, partsAt: any[], at: any[], own: Node[], values: readonly unknown[], svg: any): any => {
+  let ln = from !== undefined ? from : liveParent.firstChild; // ln: live cursor. undefined: start of this parent. null: cursor already past the last child
   for (let proto = protoParent.firstChild; proto; proto = proto.nextSibling) { // proto: template node being matched
-    const hole = holes.get(proto);
-    if (hole != null) {
+    const hole = partsAt.indexOf(proto);
+    if (hole >= 0 && !t.parts[hole].t) {
       const taken = takeHole(hole, values[t.parts[hole].i], liveParent, ln, stop, proto, svg, at); // taken: [next live, anchor]
       if (!taken) return false;
       ln = taken[0];
       own.push(taken[1]);
-    } else if (!(proto.nodeType === 3 && !proto.data.trim())) {
+    } else if (proto.nodeType !== 3 || proto.data.trim()) {
       ln = skip(ln, stop, proto.nodeType === 8 ? proto.data : undefined);
       if (proto.nodeType === 3) {
-        if (!ln || ln === stop || ln.nodeType !== 3) return false;
+        if (ln?.nodeType !== 3 || ln === stop) return false;
         if (ln.data !== proto.data) {
           if (!ln.data.startsWith(proto.data)) return false;
           ln.splitText(proto.data.length);
         }
       } else if (proto.nodeType === 8) {
-        if (!ln || ln === stop || ln.nodeType !== 8 || ln.data !== proto.data) return false;
+        if (ln?.nodeType !== 8 || ln === stop || ln.data !== proto.data) return false;
       } else {
-        if (!ln || ln === stop || ln.nodeType !== 1 || ln.localName !== proto.localName) return false;
+        if (ln?.nodeType !== 1 || ln === stop || ln.localName !== proto.localName) return false;
         partsAt.forEach((node, i) => node === proto && (at[i] = ln));
-        if (walk(t, proto, ln, ln.firstChild, null, holes, partsAt, at, [], values, svg || inSvg(ln)) === false) return false;
+        if (walk(t, proto, ln, undefined, null, partsAt, at, [], values, svg || inSvg(ln)) === false) return false;
       }
       own.push(ln);
       ln = ln.nextSibling;
@@ -84,7 +83,7 @@ const walk = (t: any, protoParent: any, liveParent: any, from: any, stop: any, h
 };
 
 const takeText = (want: string, parent: any, ln: any, stop: any, bound?: any): any => {
-  let node: any = ln && ln !== stop && ln.nodeType === 3 ? ln : null;
+  let node: any = ln?.nodeType === 3 && ln !== stop ? ln : null;
   if (node) {
     if (bound?.nodeType === 3 && bound.data && node.data !== want && node.data.endsWith(bound.data)) {
       const cut = node.data.length - bound.data.length;
@@ -101,7 +100,7 @@ const takeText = (want: string, parent: any, ln: any, stop: any, bound?: any): a
 };
 
 const takeHole = (part: number, value: any, parent: any, from: any, stop: any, proto: any, svg: any, at: any[]): any => {
-  let ln = skip(from, stop);
+  let ln = skip(from, stop, value == null || typeof value !== "object" ? 1 : undefined);
   const bound = proto.nextSibling; // bound: proto node after this hole
   if (value == null || typeof value !== "object") {
     const taken = takeText(value == null || value === false || value === true ? "" : String(value), parent, ln, stop, bound); // taken: [next live, text node]
@@ -114,37 +113,28 @@ const takeHole = (part: number, value: any, parent: any, from: any, stop: any, p
     ln = skip(ln, stop);
     if (item instanceof Result) {
       const nested = adopt(item, svg || inSvg(parent), parent, ln, stop);
-      if (!nested) return 0;
-      shown.push(nested.inst);
-      ln = nested.next ?? nested.inst.n[nested.inst.n.length - 1]?.nextSibling ?? 0;
+      if (!nested) return;
+      shown.push(nested[0]);
+      ln = nested[1] || nested[0].n.at(-1)?.nextSibling;
     } else if (item?.nodeType > 0) {
       if (ln === item) ln = ln.nextSibling;
       const slot = { n: item }; // slot: shown app node
       homes.set(item, slot);
       shown.push(slot);
     } else {
-      const taken = takeText(String(item), parent, ln, stop);
+      const taken = takeText(item + "", parent, ln, stop);
       shown.push(taken[1]);
       ln = taken[0];
     }
   }
   ln = skip(ln, stop);
   let end: any; // end: empty text node after the hole content
-  if (ln && ln !== stop && ln.nodeType === 3 && !ln.data) {
+  if (ln?.nodeType === 3 && ln !== stop && !ln.data) {
     end = ln;
     ln = ln.nextSibling;
   } else parent.insertBefore((end = txt("")), ln && ln !== stop ? ln : stop);
   at[part] = { end, c: shown };
   return [ln, end];
-};
-
-const take = (container: ParentNode, result: Result): boolean => {
-  if (!container.firstChild) return false;
-  const made = adopt(result, inSvg(container as Node), container, null, null);
-  if (!made) return false;
-  roots.set(container, made.inst);
-  made.inst.root = 0;
-  return true;
 };
 
 /**
@@ -156,6 +146,13 @@ const take = (container: ParentNode, result: Result): boolean => {
 export function html(strings: TemplateStringsArray, ...values: HtmlValue[]): HtmlResult {
   const r: any = new Result(strings, values);
   r[jodsHydrate] = 1; // hyd: this result can adopt SSR nodes
-  r[jodsRender] = (root: ParentNode, hyd?: number) => (hyd ? (take(root, r) ? true : (paint(root, r), false)) : paint(root, r));
+  r[jodsRender] = (root: ParentNode, hyd?: number) => {
+    if (!hyd) return paint(root, r);
+    const made = root.firstChild && adopt(r, inSvg(root as Node), root, undefined, null);
+    if (!made) return paint(root, r), false;
+    roots.set(root, made[0]);
+    made[0].root = 0;
+    return true;
+  };
   return r;
 }

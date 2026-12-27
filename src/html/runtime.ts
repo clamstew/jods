@@ -175,13 +175,7 @@ export class Inst {
     this.s = result.strings;
     this.k = result.values[t.key] ?? undefined;
     this.v = [];
-    if (live) {
-      // live: SSR nodes already in the page. at: part nodes. n: own nodes.
-      this.root = live.root;
-      this.n = live.n;
-      this.at = live.at;
-      return;
-    }
+    if (live) return Object.assign(this, live); // live: SSR nodes already in the page. at: part nodes. n: own nodes.
     const root: any = (this.root = t.root.cloneNode(true));
     // It needs a node to have a place among others.
     if (!top && !root.firstChild) root.append("");
