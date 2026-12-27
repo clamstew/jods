@@ -17,6 +17,7 @@ import {
   store as store0,
 } from "./index";
 import { api, bare, G, untracked as quietly } from "./core/store/engine";
+import { installMigrationHint } from "./migration-hint.dev";
 
 export { diff, isComputed, json } from "./index";
 export type * from "./index";
@@ -75,63 +76,21 @@ G.hint = (w) => {
   });
 };
 
-/**
- * 6.0 Change 1: Slot / MOVED broad wakes go away. Warn when this run would not
- * happen after that, and the callback did not read inside the object it took.
- * Fine-grained reads (s.rows[0].n) and whole-store / json / getState stay quiet.
- *
- * `saw` notes nested reads that Slot skipped. Do not use slot.in here: a Slot can
- * still be lazy (empty WeakSet) on the first write that wakes it.
- */
-function underRootKey(n: any, slot: any): boolean {
-  let at = n;
-  while (at.up && at.up !== at.s.x) at = at.up;
-  return !!at.up && at.up === slot.s.x && at.at === slot.k;
-}
-
-/** True when the last run read a property on an object nested under a Slot root. */
-function readInside(w: { l: any[]; saw?: any[] }): boolean {
-  const saw = w.saw;
-  if (!saw?.length) return false;
-  for (let i = 0; i < w.l.length; i += 3) {
-    const slot = w.l[i];
-    if (!(slot.in && typeof slot.k === "string")) continue;
-    for (let j = 0; j < saw.length; j += 3) {
-      const n = saw[j],
-        k = saw[j + 1];
-      if (typeof k === "symbol" || !underRootKey(n, slot)) continue;
-      // Nested under the Slot root value (not the root value node itself).
-      if (n.up && n.up !== slot.s.x) return true;
-    }
-  }
-  return false;
-}
-
-/** True when 6.0 would still wake: they noted this write on `saw`. */
-function sawCovers(w: { saw?: any[] }, written?: any, key?: PropertyKey): boolean {
-  const saw = w.saw;
-  if (!saw?.length || !written) return false;
-  for (let i = 0; i < saw.length; i += 3) {
-    if (saw[i] !== written) continue;
-    if (key == null || saw[i + 1] === key) return true;
-  }
-  return false;
-}
-
-G.legacy = (w, written, key) => {
-  if (!w.on || readInside(w) || sawCovers(w, written, key)) return;
+// onUpdate() ends here too. In 4.x the function got the state. One that saves `JSON.stringify(state)` would
+// save the word "undefined" now, without an error.
+const migration = installMigrationHint(() =>
   hint(
     "In jods 6.0, onUpdate() and subscribe() only re-run for properties read synchronously during the callback. " +
       "Read the properties you need in the callback, use json(store), or read nothing for whole-store updates."
-  );
-};
+  )
+);
 
-// onUpdate() ends here too. In 4.x the function got the state. One that saves `JSON.stringify(state)` would
-// save the word "undefined" now, without an error.
 const { subscribe } = api;
 api.subscribe = (s, fn, options) => {
   if (typeof fn === "function" && fn.length)
     hint("The function of onUpdate() and subscribe() gets no arguments since 5.0. Read from the store itself: onUpdate(counter, () => console.log(counter.count)).");
+  if (typeof fn === "function" && s && s.x)
+    return subscribe(s, migration(s, fn), options);
   return subscribe(s, fn, options);
 };
 

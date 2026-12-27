@@ -181,6 +181,7 @@ export class History<T extends StoreState> {
           this.scheduleCapture();
         });
       };
+      G.d?.(live); // development: no migration hint for history's own subscriber
       const stopLive = store.subscribe(live);
       const stopRec = store.subscribe(rec);
       this.unsubscribe = () => (stopLive(), stopRec());

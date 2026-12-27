@@ -24,8 +24,6 @@ export interface Watcher {
   deep?: any[]; // deep: of these stores, it hears of everything below a root key it read
   own?: Set<Source> | 0; // own: what an element writes while it draws
   was?: Log | 0; // was: what it read before, while it runs. It still listens to that
-  /** Development: property reads skipped under a Slot, for the 6.0 migration hint. */
-  saw?: any[];
 }
 
 /** Something that can be read: an object of a store, a whole store, all below a root key, or a computed value. */
@@ -88,7 +86,6 @@ export const untracked = <T>(fn: () => T): T => {
  * cur: who reads now. gen: counts all writes. batches: the open ones.
  * dirty: what was written in them, store -> object -> keys. copies, round: for jods/json. round counts the writes to something inside of a copy. lazy: see Slot.
  * hint: development, called when a subscriber ran twice. See index.dev.ts
- * legacy: development, called when a subscriber woke only via Slot or MOVED. See index.dev.ts
  */
 export const G: {
   cur: any;
@@ -99,8 +96,7 @@ export const G: {
   round: number;
   lazy: Set<WeakRef<Slot>>;
   hint?: (w: Watcher) => void;
-  /** Development: subscriber woke only via Slot/MOVED. `n` and `key` are what was written. */
-  legacy?: (w: Watcher, n?: Source, key?: PropertyKey) => void;
+  d?: (n: any, k?: any, v?: any) => void; // legacy: development migration hint; reads pass a value, writes do not
 } = ((globalThis as any)[Symbol.for("jods.5")] ||= { cur: undefined, gen: 0, batches: [], dirty: new Map(), round: 0, lazy: new Set() });
 const { batches, dirty, lazy } = G;
 /** jods/json: the last copy of each object. A write marks it as old. */
@@ -113,7 +109,6 @@ export const watch = <T>(w: Watcher | 0, fn: () => T): T => {
   if (w) {
     w.was = old;
     w.l = [];
-    if (process.env.NODE_ENV !== "production") w.saw = G.legacy ? [] : undefined;
     w.g = G.gen;
     w.c = 0;
   }
@@ -254,6 +249,7 @@ const wake = (n: Node, v: any, key?: PropertyKey): void => {
   const { s } = n, from: Source[] & { k?: PropertyKey } = [n, s];
   from.k = key;
   n.t = s.t = ++G.gen;
+  G.d?.(n, key);
   const copy = G.copies?.get(n.o);
   if (copy) {
     copy.old = 1;
@@ -314,35 +310,11 @@ const news = (from: Source[] & { k?: PropertyKey }, keys?: Map<Source, Set<any>>
   for (const w of subs)
     try {
       // keys: after a batch it also runs for a value that was written and is the same again, as in 4.6
-      if (w.on && !w.b) {
-        // Development: capture g before changed() updates it (dead in production builds).
-        const since = process.env.NODE_ENV !== "production" ? w.g! : 0;
-        if (changed(w) || (keys && !(w.at! > at) && direct!.has(w))) {
-          if (process.env.NODE_ENV !== "production" && G.legacy && w.deep && legacyOnly(w, since)) {
-            G.legacy(w, from[0], from.k);
-          }
-          run(w);
-        }
-      }
+      if (w.on && !w.b && (changed(w) || (keys && !(w.at! > at) && direct!.has(w)))) run(w);
     } catch (e) {
       failed ||= ((error = e), 1);
     }
   if (failed) throw error;
-};
-/**
- * Development: did only a Slot or MOVED dependency change since `since`?
- * Those paths go away in 6.0; a direct key the callback read still wakes it.
- */
-const legacyOnly = (w: Watcher, since: number): boolean => {
-  let hit = false;
-  const { l } = w;
-  for (let i = 0; i < l.length; i += 3) {
-    if (l[i].t <= since || Object.is(peek(l[i], l[i + 1]), l[i + 2])) continue;
-    if (l[i].in && typeof l[i].k === "string") hit = true; // Slot
-    else if (l[i + 1] === MOVED) hit = true;
-    else return false;
-  }
-  return hit;
 };
 /** Did `w` note one of `keys` of `from`, or all of them? */
 const noted = (w: Watcher, from: Source, keys: any): any => {
@@ -486,13 +458,7 @@ const skip = (n: Node, l: Log) => {
 /** The same key twice in a row counts once. Of a long list, one note is enough: when it was written last. */
 const read = (n: Node, k: PropertyKey, v: any) => {
   const { l } = G.cur;
-  if (skip(n, l) || n.j === k) {
-    // Under a Slot, nested reads are not subscribed; development still notes them for the 6.0 hint.
-    if (process.env.NODE_ENV !== "production" && G.legacy && n.c === -2 && typeof k !== "symbol") {
-      (G.cur.saw ||= []).push(n, k, v);
-    }
-    return;
-  }
+  if (skip(n, l) || n.j === k) return G.d?.(n, k, v);
   n.j = k;
   if (++n.c! > 9) {
     n.c = -1;
@@ -591,10 +557,8 @@ class Node implements Source {
   }
   keys() {
     const l = G.cur?.l;
+    G.d?.(this, KEYS, this.k);
     if (l && l.k !== this && !(skip(this, l) && this.c === -2)) l.push((l.k = this), KEYS, this.k);
-    else if (process.env.NODE_ENV !== "production" && G.legacy && l && this.c === -2) {
-      (G.cur.saw ||= []).push(this, KEYS, this.k);
-    }
   }
   has(o: any, k: PropertyKey) {
     return this.keys(), k in o;

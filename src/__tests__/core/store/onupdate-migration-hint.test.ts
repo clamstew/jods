@@ -19,11 +19,8 @@ beforeEach(async () => {
   dev = await import("../../../index.dev");
   warn = vi.spyOn(console, "warn").mockImplementation(() => {});
 });
-afterEach(async () => {
+afterEach(() => {
   vi.restoreAllMocks();
-  // G is shared via Symbol.for across module resets; drop the hook so other files stay quiet.
-  const { G } = await import("../../../core/store/engine");
-  G.legacy = undefined;
 });
 
 const said = () =>
@@ -90,6 +87,23 @@ describe("6.0 onUpdate migration hint (development)", () => {
       inner.v = 2;
       expect(said()).toEqual([expect.stringContaining(MIGRATE)]);
       inner.v = 3;
+      expect(said()).toHaveLength(1);
+    });
+
+    it("computed value that returns an array, when the array is reordered", () => {
+      const s = dev.store({ items: [1, 2, 3] });
+      const items = dev.computed(() => s.items);
+      let runs = 0;
+      s.subscribe(() => {
+        void items();
+        runs++;
+      });
+      expect(said()).toEqual([]);
+
+      s.items.reverse();
+      expect(runs).toBe(2);
+      expect(said()).toEqual([expect.stringContaining(MIGRATE)]);
+      s.items.reverse();
       expect(said()).toHaveLength(1);
     });
 
@@ -177,6 +191,51 @@ describe("6.0 onUpdate migration hint (development)", () => {
     });
   });
 
+  describe("does not warn for reads that follow the changed object", () => {
+    it("one-level read and a write to a sibling property", () => {
+      const s = dev.store({ user: { name: "A", age: 1 } });
+      dev.onUpdate(s, () => {
+        void s.user.name;
+      });
+      s.user.age = 2;
+      expect(said()).toEqual([]);
+    });
+
+    it("dynamic branch and a write to a sibling property", () => {
+      const s = dev.store({ flag: true, a: { x: 1, y: 1 }, b: { y: 1 } });
+      dev.onUpdate(s, () => {
+        void (s.flag ? s.a.x : s.b.y);
+      });
+      s.a.y = 20;
+      expect(said()).toEqual([]);
+    });
+
+    it("JSON.stringify of an empty object and a new property", () => {
+      const s = dev.store({ user: {} as Record<string, number> });
+      dev.onUpdate(s, () => {
+        void JSON.stringify(s.user);
+      });
+      s.user.a = 1;
+      expect(said()).toEqual([]);
+    });
+
+    it("history's own subscribers, while a user subscriber still warns", async () => {
+      const { history } = await import("../../../history");
+      const app = dev.store({ user: { name: "A" }, rows: [{ n: 1 }] });
+      const appHistory = history(app);
+      app.user.name = "B";
+      app.rows[0].n = 2;
+      expect(said()).toEqual([]);
+
+      dev.onUpdate(app, () => {
+        void app.user;
+      });
+      app.user.name = "C";
+      expect(said()).toEqual([expect.stringContaining(MIGRATE)]);
+      appHistory.destroy();
+    });
+  });
+
   it("names a clear action in the warning", () => {
     const s = dev.store({ rows: [{ n: 1 }] });
     dev.onUpdate(s, () => {
@@ -190,48 +249,78 @@ describe("6.0 onUpdate migration hint (development)", () => {
 });
 
 const root = resolve(__dirname, "../../../..");
+const fixture = resolve(__dirname, "fixtures/migration-hint.mjs");
+const positives = [
+  "capturedArray",
+  "capturedObject",
+  "shallowSpread",
+  "objectKeys",
+  "nestedStore",
+  "movedOnly",
+];
+const negatives = [
+  "fineGrained",
+  "dynamicBranch",
+  "emptyObject",
+  "history",
+  "persist",
+  "sync",
+];
+
+function runBuilt(entry: string, names: string[]) {
+  const args = entry.startsWith("condition") ? ["-C", "development"] : [];
+  const out = execFileSync(
+    process.execPath,
+    [...args, fixture, entry, names.join(","), "jods"],
+    { cwd: root, encoding: "utf8", timeout: 10000 }
+  );
+  return JSON.parse(out) as {
+    results: Record<string, string[]>;
+    entryWarnings: string[];
+  };
+}
+
+describe.skipIf(!existsSync(resolve(root, "dist/index.dev.js")))(
+  "built development entries emit the migration hint",
+  () => {
+    describe.each([
+      ["dist/index.dev.js", "index.dev.js"],
+      ["node -C development import", "condition"],
+      ["dist/index.dev.cjs", "index.dev.cjs"],
+      ["node -C development require", "condition-cjs"],
+    ])("%s", (_label, entry) => {
+      it.each(positives)("%s warns once", (name) => {
+        const out = runBuilt(entry, [name]);
+        expect(out.results[name]).toEqual([expect.stringContaining(MIGRATE)]);
+        expect(out.entryWarnings).toEqual([
+          expect.stringContaining("store() got an array"),
+        ]);
+      });
+
+      it("stays silent for fine-grained reads and internal subscribers", () => {
+        const out = runBuilt(entry, [...negatives, "capturedArray"]);
+        for (const name of negatives) expect(out.results[name], name).toEqual([]);
+        // The silent cases did not use up the one warning.
+        expect(out.results.capturedArray).toEqual([expect.stringContaining(MIGRATE)]);
+        expect(out.entryWarnings).toEqual([
+          expect.stringContaining("store() got an array"),
+        ]);
+      });
+    });
+  }
+);
+
 describe.skipIf(!existsSync(resolve(root, "dist/index.js")))(
   "production dist emits no migration hint",
   () => {
-    it("runs the silent-breakage scenarios with zero warnings", () => {
-      const out = execFileSync(
-        process.execPath,
-        [
-          "--input-type=module",
-          "-e",
-          `
-      import { store, onUpdate, json, computed } from "jods";
-      const warnings = [];
-      console.warn = (...args) => warnings.push(args.join(" "));
-      const s = store({ rows: [{ n: 1 }, { n: 1 }], obj: { deep: { x: 1 } }, map: { a: 1 }, items: [{ n: 1 }] });
-      const inner = store({ v: 1 });
-      const outer = store({ inner });
-      let captured;
-      onUpdate(s, () => { captured = s.rows; });
-      onUpdate(s, () => { void ({ ...s.obj }); });
-      onUpdate(s, () => { void Object.keys(s.map); });
-      onUpdate(s, () => { void s.items; });
-      onUpdate(outer, () => { void outer.inner; });
-      onUpdate(s, () => { void json(s); });
-      onUpdate(s, () => {});
-      onUpdate(s, () => { void s.rows[0].n; });
-      const view = computed(() => s.items);
-      void view();
-      s.rows[0].n = 2;
-      s.rows[1].n = 3;
-      s.obj.deep.x = 2;
-      s.map.a = 2;
-      s.items.push({ n: 2 });
-      inner.v = 2;
-      console.log(JSON.stringify({ warnings, captured: captured[0].n, view: view().length }));
-      `,
-        ],
-        { cwd: root, encoding: "utf8" }
-      ).trim();
-      const result = JSON.parse(out);
-      expect(result.warnings).toEqual([]);
-      expect(result.captured).toBe(2);
-      expect(result.view).toBe(2);
-    });
+    it.each(["index.js", "index.cjs", "production-package"])(
+      "%s stays silent for every case",
+      (entry) => {
+        const names = [...positives, ...negatives];
+        const out = runBuilt(entry, names);
+        for (const name of names) expect(out.results[name], name).toEqual([]);
+        expect(out.entryWarnings).toEqual([]);
+      }
+    );
   }
 );
