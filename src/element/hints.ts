@@ -74,13 +74,12 @@ export function checkResult(el: Element, v: any): void {
 const sent = new WeakSet<Event>(); // sent: submit events looked at
 const has = (x: Element | null, name: string): boolean =>
   !!x && Element.prototype.hasAttribute.call(x, name); // a field can be named "hasAttribute"
-const fieldsOf = Object.getOwnPropertyDescriptor(
-  globalThis.HTMLFormElement?.prototype || {},
-  "elements"
-)?.get;
-
 /** A form that loads the page again and sends nothing. */
 export function checkForms(el: Element): void {
+  const fieldsOf = Object.getOwnPropertyDescriptor(
+    globalThis.HTMLFormElement?.prototype || {},
+    "elements"
+  )?.get;
   if (!fieldsOf) return; // no real DOM
   const root: EventTarget = (el as any)._root;
   root.addEventListener("submit", (e) => {
