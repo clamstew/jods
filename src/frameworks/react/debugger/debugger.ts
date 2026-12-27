@@ -21,7 +21,7 @@ export function createDebugger<T extends StoreState>(
   options?: DebuggerOptions
 ) {
   // In production, return a null component immediately.
-  // Do not construct History here — active defaults to true, so creating a
+  // Do not construct History here, active defaults to true, so creating a
   // tracker would record every write even though the UI is not shown.
   if (process.env.NODE_ENV !== "development") {
     return function StoreDebugger() {

@@ -225,9 +225,7 @@ function wrongImports({ imports, reexports }: Snippet): Finding[] {
   const findings = new Map<string, Finding>();
   for (const { name: id, source } of [...imports, ...reexports]) {
     if (!/^jods(?:\/|$)/.test(source) || source === "jods/package.json") continue;
-    // Newer than 4.9.1, and the same names as jods/html.
-    const known = source === "jods/html/hydrate" ? "jods/html" : source;
-    const entry = Object.hasOwn(EXPORTS, known) ? EXPORTS[known] : undefined;
+    const entry = Object.hasOwn(EXPORTS, source) ? EXPORTS[source] : undefined;
     if (source === "jods/remix" || source === "jods/react-router") {
       findings.set(source, {
         severity: "error",

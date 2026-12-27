@@ -410,7 +410,7 @@ describe("history", () => {
     const distIndex = resolve(__dirname, "../../../dist/index.js");
     const distHistory = resolve(__dirname, "../../../dist/history.js");
     if (!existsSync(distIndex) || !existsSync(distHistory)) {
-      // Local `vitest` without a prior `pnpm build` — skip rather than fail.
+      // Local `vitest` without a prior `pnpm build`, skip rather than fail.
       return;
     }
 

@@ -62,7 +62,7 @@ export type StreamSource =
   | StreamFunctionSource;
 
 /**
- * Apply an event by mutating the store directly — the jods-native way.
+ * Apply an event by mutating the store directly, the jods-native way.
  *
  * @example
  * ```ts

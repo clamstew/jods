@@ -39,7 +39,7 @@ describe("store serializability guards (dev)", () => {
   it("allows computed() values in initial state and on assignment", () => {
     const s = store<{ count: number; doubled?: number }>({
       count: 2,
-      // ComputedValue<number> is assignable to number — no `as any`.
+      // ComputedValue<number> is assignable to number, no `as any`.
       doubled: computed(function (this: { count: number }) {
         return this.count * 2;
       }),
@@ -210,7 +210,7 @@ describe("store serializability guards (dev)", () => {
     expectWarnAt('"nested.fn"');
   });
 
-  it("does not throw — store still works with warned values", () => {
+  it("does not throw, store still works with warned values", () => {
     const s = store<{ fn?: () => string }>({ fn: () => "hi" });
     expect(typeof s.fn).toBe("function");
     expect(s.fn!()).toBe("hi");

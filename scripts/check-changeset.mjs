@@ -10,11 +10,12 @@
  *   node scripts/check-changeset.mjs
  *
  * Env:
- *   GITHUB_BASE_REF / GITHUB_HEAD_REF — set by Actions on pull_request
- *   CHANGESET_CHECK_BASE — optional explicit base SHA/ref (default: origin/main)
+ *   GITHUB_BASE_REF / GITHUB_HEAD_REF: set by Actions on pull_request
+ *   CHANGESET_CHECK_BASE: optional explicit base SHA/ref (default: origin/main)
  */
 
 import { execSync } from "node:child_process";
+import { isDeepStrictEqual } from "node:util";
 import { readFileSync, writeFileSync } from "node:fs";
 
 const MARKER_START = "<!-- changeset-reminder -->";
@@ -23,6 +24,8 @@ const MARKER_END = "<!-- /changeset-reminder -->";
 function run(cmd) {
   return execSync(cmd, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
 }
+
+let resolvedBase = null;
 
 function changedFiles(base) {
   try {
@@ -36,7 +39,9 @@ function changedFiles(base) {
   for (const ref of candidates) {
     try {
       run(`git rev-parse --verify ${ref}`);
-      return run(`git diff --name-only ${ref}...HEAD`).split("\n").filter(Boolean);
+      const files = run(`git diff --name-only ${ref}...HEAD`).split("\n").filter(Boolean);
+      resolvedBase = ref;
+      return files;
     } catch {
       // try next ref
     }
@@ -56,7 +61,9 @@ function changedFiles(base) {
   if (baseSha) {
     try {
       run(`git fetch --no-tags origin ${baseSha} 2>/dev/null || true`);
-      return run(`git diff --name-only ${baseSha}...HEAD`).split("\n").filter(Boolean);
+      const files = run(`git diff --name-only ${baseSha}...HEAD`).split("\n").filter(Boolean);
+      resolvedBase = baseSha;
+      return files;
     } catch {
       // fall through
     }
@@ -68,6 +75,29 @@ function changedFiles(base) {
 function isTestOnlyPath(f) {
   if (f.startsWith("src/__tests__/") || f.startsWith("bench/")) return true;
   return /\.(test|spec)\.(ts|tsx|js|jsx|mjs|cjs)$/.test(f);
+}
+
+// Dev dependencies and test scripts do not change the published library.
+// Any other package.json change, or an unreadable manifest, still needs a changeset.
+function isInternalPackageChange() {
+  if (!resolvedBase) return false;
+  try {
+    const mergeBase = run(`git merge-base ${resolvedBase} HEAD`);
+    const before = JSON.parse(run(`git show ${mergeBase}:package.json`));
+    const after = JSON.parse(run("git show HEAD:package.json"));
+    const internalScript = (name) => name === "test" || name.startsWith("test:");
+    for (const pkg of [before, after]) {
+      delete pkg.devDependencies;
+      if (pkg.scripts) {
+        for (const name of Object.keys(pkg.scripts)) {
+          if (internalScript(name)) delete pkg.scripts[name];
+        }
+      }
+    }
+    return isDeepStrictEqual(before, after);
+  } catch {
+    return false;
+  }
 }
 
 function needsChangeset(files) {
@@ -98,6 +128,7 @@ function needsChangeset(files) {
     if (skipPrefixes.some((p) => f.startsWith(p))) return false;
     if (skipSuffixes.some((s) => f.endsWith(s))) return false;
     if (isTestOnlyPath(f)) return false;
+    if (f === "package.json" && isInternalPackageChange()) return false;
     if (f.startsWith("src/") || f === "package.json" || f.startsWith("vite.")) {
       return true;
     }
@@ -123,7 +154,7 @@ function buildComment({ missing, files }) {
     return `${MARKER_START}
 ### Changeset check
 
-Looks good — this PR includes a changeset (or only touches docs/CI/test/internal paths that do not require one).
+Looks good: this PR includes a changeset (or only touches docs/CI/test/internal paths that do not require one).
 ${MARKER_END}`;
   }
 
@@ -218,8 +249,8 @@ const missing = required && !present;
 
 const summaryPath = process.env.GITHUB_STEP_SUMMARY;
 const summary = missing
-  ? `## Changeset check\n\n**Failed** — no changeset found for published-code changes. Run \`pnpm changeset\`.\n`
-  : `## Changeset check\n\nOK — changeset present or not required for this diff.\n`;
+  ? `## Changeset check\n\n**Failed**: no changeset found for published-code changes. Run \`pnpm changeset\`.\n`
+  : `## Changeset check\n\nOK: changeset present or not required for this diff.\n`;
 
 if (summaryPath) {
   writeFileSync(summaryPath, summary, { flag: "a" });

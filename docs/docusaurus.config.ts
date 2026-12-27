@@ -216,7 +216,7 @@ const config: Config = {
           routeBasePath: "/", // Serve docs at the site's root
           path: "docs",
           editUrl: "https://github.com/clamstew/jods/tree/main/docs/",
-          // Draft / superseded — keep file for reference but do not publish a route.
+          // Draft / superseded, keep file for reference but do not publish a route.
           exclude: ["**/time-travel-debugging-old.md"],
         },
         blog: {

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg width="120" height="120" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <!-- Flat sticker palette — no gradients. Spin via CSS when embedded. -->
+  <!-- Flat sticker palette, no gradients. Spin via CSS when embedded. -->
 
   <!-- DJ Console Base -->
   <rect x="5" y="85" width="110" height="30" rx="5" fill="#2b2118" />
