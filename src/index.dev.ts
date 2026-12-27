@@ -17,6 +17,7 @@ import {
   store as store0,
 } from "./index";
 import { api, bare, G, untracked as quietly } from "./core/store/engine";
+import { installMigrationHint } from "./migration-hint.dev";
 
 export { diff, isComputed, json } from "./index";
 export type * from "./index";
@@ -77,10 +78,19 @@ G.hint = (w) => {
 
 // onUpdate() ends here too. In 4.x the function got the state. One that saves `JSON.stringify(state)` would
 // save the word "undefined" now, without an error.
+const migration = installMigrationHint(() =>
+  hint(
+    "In jods 6.0, onUpdate() and subscribe() only re-run for properties read synchronously during the callback. " +
+      "Read the properties you need in the callback, use json(store), or read nothing for whole-store updates."
+  )
+);
+
 const { subscribe } = api;
 api.subscribe = (s, fn, options) => {
   if (typeof fn === "function" && fn.length)
     hint("The function of onUpdate() and subscribe() gets no arguments since 5.0. Read from the store itself: onUpdate(counter, () => console.log(counter.count)).");
+  if (typeof fn === "function" && s && s.x)
+    return subscribe(s, migration(s, fn), options);
   return subscribe(s, fn, options);
 };
 
