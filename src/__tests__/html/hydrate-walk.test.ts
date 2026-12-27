@@ -2,6 +2,9 @@
  * SSR-walk adapter: adopt server HTML, strip markers, then update with the
  * 5.0 single-text-node runtime.
  */
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import { describe, expect, it } from "vitest";
 import { html, render } from "../../html/hydrate";
 
@@ -201,5 +204,73 @@ describe("jods/html/hydrate SSR-walk adapter", () => {
     render(root, html`<p title=${"a"}>${"a"}</p><ul>${[1, 2].map((n) => html`<li key=${n}><b>${n}</b></li>`)}</ul>`);
     expect(comments(root)).toEqual([]);
     expect(root.innerHTML).toBe(`<p title="a">a</p><ul><li><b>1</b></li><li><b>2</b></li></ul>`);
+  });
+
+  it("falls back when an element has unexpected trailing children", () => {
+    const root = document.createElement("div");
+    root.innerHTML = `<div><p>Hello</p><span class="extra">UNEXPECTED</span></div>`;
+    expect(adopt(root, html`<div><p>Hello</p></div>`)).toBe(false);
+    expect(root.querySelector(".extra")).toBeNull();
+    expect(root.innerHTML).toBe(`<div><p>Hello</p></div>`);
+    expect(comments(root)).toEqual([]);
+  });
+
+  it("falls back when a keyed list is missing trailing items", () => {
+    const root = document.createElement("div");
+    root.innerHTML = `<ul><li>A</li></ul>`;
+    const view = (rows: string[]) => html`<ul>${rows.map((text) => html`<li>${text}</li>`)}</ul>`;
+    expect(adopt(root, view(["A", "B"]))).toBe(false);
+    expect(root.querySelectorAll("li")).toHaveLength(2);
+    expect(Array.from(root.querySelectorAll("li"), (li) => li.textContent)).toEqual(["A", "B"]);
+    render(root, view(["A2", "B2"]));
+    expect(Array.from(root.querySelectorAll("li"), (li) => li.textContent)).toEqual(["A2", "B2"]);
+    expect(comments(root)).toEqual([]);
+  });
+
+  it("adopts a whitespace-only text hole without leaving an orphan node", () => {
+    const root = document.createElement("div");
+    root.innerHTML = `<p><!--j0#0--> <!--/j0#0--><span>b</span></p>`;
+    const space = root.querySelector("p")!.childNodes[1];
+    const view = (text: string) => html`<p>${text}<span>b</span></p>`;
+    expect(adopt(root, view(" "))).toBe(true);
+    expect(root.querySelector("p")!.textContent).toBe(" b");
+    expect(root.querySelector("p")!.childNodes[0]).toBe(space);
+    render(root, view("X"));
+    expect(root.querySelector("p")!.textContent).toBe("Xb");
+    expect(comments(root)).toEqual([]);
+  });
+});
+
+describe.skipIf(!existsSync(resolve(__dirname, "../../../dist/html-hydrate.js")))("built dist/html-hydrate.js", () => {
+  const load = () => import(pathToFileURL(resolve(__dirname, "../../../dist/html-hydrate.js")).href);
+
+  it("falls back on extra children, missing list items, and keeps a whitespace hole", async () => {
+    const { html, render } = await load();
+    const adopt = (root: ParentNode, result: { [key: symbol]: (root: ParentNode, hyd?: number) => boolean }) =>
+      result[Symbol.for("jods.render")](root, 1);
+
+    const extra = document.createElement("div");
+    extra.innerHTML = `<div><p>Hello</p><span class="extra">UNEXPECTED</span></div>`;
+    expect(adopt(extra, html`<div><p>Hello</p></div>`)).toBe(false);
+    expect(extra.querySelector(".extra")).toBeNull();
+    expect(extra.innerHTML).toBe(`<div><p>Hello</p></div>`);
+
+    const list = document.createElement("div");
+    list.innerHTML = `<ul><li>A</li></ul>`;
+    const view = (rows: string[]) => html`<ul>${rows.map((text: string) => html`<li>${text}</li>`)}</ul>`;
+    expect(adopt(list, view(["A", "B"]))).toBe(false);
+    expect(Array.from(list.querySelectorAll("li"), (li) => li.textContent)).toEqual(["A", "B"]);
+    render(list, view(["A2", "B2"]));
+    expect(Array.from(list.querySelectorAll("li"), (li) => li.textContent)).toEqual(["A2", "B2"]);
+
+    const spaceRoot = document.createElement("div");
+    spaceRoot.innerHTML = `<p><!--j0#0--> <!--/j0#0--><span>b</span></p>`;
+    const space = spaceRoot.querySelector("p")!.childNodes[1];
+    const text = (value: string) => html`<p>${value}<span>b</span></p>`;
+    expect(adopt(spaceRoot, text(" "))).toBe(true);
+    expect(spaceRoot.querySelector("p")!.textContent).toBe(" b");
+    expect(spaceRoot.querySelector("p")!.childNodes[0]).toBe(space);
+    render(spaceRoot, text("X"));
+    expect(spaceRoot.querySelector("p")!.textContent).toBe("Xb");
   });
 });
