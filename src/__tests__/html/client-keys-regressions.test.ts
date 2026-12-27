@@ -26,7 +26,7 @@ describe.each(both)("client key and nested mount, with %s", (name, html, render)
     expect(root.querySelector("circle")!.getAttribute("r")).toBe("5");
     render(root, view(2, 10));
     expect(root.querySelector("circle")!.getAttribute("r")).toBe("10");
-    if (name == "html") expect(root.querySelector("g")).not.toBe(first);
+    expect(root.querySelector("g")).not.toBe(first);
   });
 
   it("keeps a child that moved from one custom-element row to the next", () => {
