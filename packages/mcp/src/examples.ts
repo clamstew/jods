@@ -654,6 +654,24 @@ await persist(drawings, "drawings");
       "Wait for it before you change the store: loading takes a moment. No validate. onError from jods 4.9 on: also when saved data cannot be loaded.",
     ],
   },
+  filter: {
+    subpath: "jods/persist/filter",
+    code: `import { store } from "jods";
+import { persist } from "jods/persist";
+import { filter } from "jods/persist/filter";
+
+const saved = new Map<string, string>();
+const storage = {
+  getItem: (key: string) => saved.get(key) ?? null,
+  setItem: (key: string, value: string) => void saved.set(key, value),
+};
+const user = store({ name: "Ann", password: "" });
+persist(storage, user, { key: "user", filter: filter({ denyList: ["password"] }) });
+`,
+    notes: [
+      "Import filter from jods/persist/filter. denyList, allowList, sensitiveKeys and persistenceFilter on persist() throw, and nothing is saved.",
+    ],
+  },
   adapters: {
     subpath: "jods/persist",
     code: `import { store } from "jods";
@@ -668,6 +686,20 @@ persist(createAPIStorage("https://example.com/state"), settings, { key: "setting
       "Here the storage comes first.",
       'When loading or saving fails: onError: (error, operation) => ..., with "load" or "save". Without it, the console says so.',
       "Other adapters: createEncryptedStorage, createFallbackStorage, createIndexedDBStorage, createMemoryStorage.",
+    ],
+  },
+  protect: {
+    subpath: "jods/sync/protect",
+    code: `import { store } from "jods";
+import { sync } from "jods/sync";
+import { protect } from "jods/sync/protect";
+
+const user = store({ name: "Ann", token: "" });
+const socket = new WebSocket("wss://example.com");
+sync(socket, user, { protect: protect({ sensitiveKeys: ["token"] }) });
+`,
+    notes: [
+      "Import protect from jods/sync/protect. sensitiveKeys, allowKeys and allowPaths on sync() throw, and nothing is sent.",
     ],
   },
   sync: {
@@ -819,6 +851,8 @@ const ALIASES: Record<string, ExampleTopic> = {
   undo: "history",
   "jods/persist": "adapters",
   "jods/persist/local": "persist",
+  "jods/persist/filter": "filter",
+  "jods/sync/protect": "protect",
   "jods/remix": "react-router",
   "static-props": "props",
   "static-styles": "styles",

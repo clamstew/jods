@@ -25,7 +25,7 @@ Estos cinco cambios son lo que es la 6.0 cuando vienes de la 5.x (incluida la 5.
 
 En la 5.x, un suscriptor que tomaba una lista o un objeto oía cada escritura por debajo de esa clave raíz. Desde la 6.0, oye solo los valores que leyó mientras se ejecutaba el callback.
 
-Busca estos patrones. Ninguno lanza un error:
+Busca estos patrones. Los de seguimiento no dan error:
 
 | Escribes | Qué cambió en la 6.0 |
 | --- | --- |
@@ -35,7 +35,8 @@ Busca estos patrones. Ninguno lanza un error:
 | `Object.keys(s.map)` | Un valor nuevo de una clave que ya existía, como `s.map.a = 2`, ya no lo ejecuta. Añadir o quitar una clave sí. |
 | `void outer.inner` | Una escritura dentro del store anidado, como `inner.v = 2`, ya no lo ejecuta. Lee `outer.inner.v`, o no leas nada si quieres cada cambio. |
 | `entry.diff` en un paso de `history()` | Las entradas son solo `{ state, timestamp }`. Llama a `diff(prev.state, entry.state)` desde `jods/diff` cuando necesites lo que cambió. |
-| `diff` o `DiffResult` desde la entrada principal `jods` | Impórtalos desde `jods/diff`. |
+
+Importar `diff` o `DiffResult` desde la entrada principal `jods` falla. Impórtalos desde `jods/diff`.
 
 Siguen oyendo cada cambio en lo que copian: un callback que no lee nada (`onUpdate(s, () => save())`), `json(s)`, `JSON.stringify(s.rows)` y `s.getState()`.
 
