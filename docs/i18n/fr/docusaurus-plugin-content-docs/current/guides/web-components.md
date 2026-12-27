@@ -47,18 +47,32 @@ class MyCounter extends JodsElement {
 }
 ```
 
-Pour un widget avec des composants enfants, gardez le store sur le parent et trouvez-le avec `ancestor()`. `closest()` s'arrête à un shadow root ; `ancestor()` suit `parentNode` ou `host` à travers le Shadow DOM :
+Deux copies d'un widget sur une page ont besoin de leur propre store. Pour un widget avec des composants enfants, gardez le store sur le parent. `this.closest("x-tabs")` ne traverse pas un shadow root. Choisissez l'une des deux façons de trouver le store du parent à travers le Shadow DOM :
+
+- **`ancestor()`** de `jods/element` quand l'enfant connaît la classe du parent ou un sélecteur CSS. Inclus, sans autre chemin d'import, idéal pour un widget parent/enfant fixe.
+- **`provide` / `consume`** de [`jods/context`](/context) quand vous voulez un `context-request` W3C par clé (sous-chemin optionnel), ou l'interop avec `@lit/context`. Découplé : l'enfant demande une clé, pas une classe.
 
 ```js
-import { ancestor, JodsElement } from "jods/element";
+// x-tabs.ts
+import { store } from "jods";
+import { JodsElement } from "jods/element";
+import { html } from "jods/html";
 
-class XTabs extends JodsElement {
+export class XTabs extends JodsElement {
   static shadow = true;
   tabs = store({ active: "a" });
   render() {
     return html`<slot></slot>`;
   }
 }
+XTabs.define("x-tabs");
+```
+
+```js
+// x-tab.ts
+import { ancestor, JodsElement } from "jods/element";
+import { html } from "jods/html";
+import { XTabs } from "./x-tabs";
 
 class XTab extends JodsElement {
   static shadow = true;
@@ -68,9 +82,10 @@ class XTab extends JodsElement {
     return html`<button ?data-active=${tabs?.active === name} @click=${() => { if (tabs) tabs.active = name; }}><slot></slot></button>`;
   }
 }
+XTab.define("x-tab");
 ```
 
-`ancestor(el, XTabs)` infère la classe. `ancestor(el, "x-tabs")` prend un sélecteur CSS. Les deux renvoient `null` quand rien ne correspond.
+`ancestor(el, XTabs)` infère la classe. `ancestor(el, "x-tabs")` prend un sélecteur CSS. Les deux renvoient `null` quand rien ne correspond. Voir [Context](/context) pour `provide` / `consume`.
 
 ## Écrire le HTML
 
@@ -421,10 +436,10 @@ Commencez par `jods/html`. Les autres servent quand la taille compte davantage.
 
 | Choix | Taille totale (gzip), avec votre store | À utiliser quand |
 | --- | ---: | --- |
-| `jods/html` | **8,64 ko** | Vous voulez du HTML normal. Le meilleur choix pour la plupart des applications. |
-| `jods/h` | **5,24 ko** | Vous voulez le plus petit bundle. Vous écrivez `h("b", null, text)`. Il crée de nouveaux éléments à chaque rendu : gardez les inputs, boutons et liens dans `build()`, sinon ils perdent le focus. |
-| `jods/element` | **4,98 ko** | Vous modifiez la page vous-même. |
-| `jods/list` | **+450 o** | En plus. Lignes à clé pour `jods/h`, ou pour les listes que vous construisez. |
+| `jods/html` | **8,40 ko** | Vous voulez du HTML normal. Le meilleur choix pour la plupart des applications. |
+| `jods/h` | **5,26 ko** | Vous voulez le plus petit bundle. Vous écrivez `h("b", null, text)`. Il crée de nouveaux éléments à chaque rendu : gardez les inputs, boutons et liens dans `build()`, sinon ils perdent le focus. |
+| `jods/element` | **5,00 ko** | Vous modifiez la page vous-même. |
+| `jods/list` | **+443 o** | En plus. Lignes à clé pour `jods/h`, ou pour les listes que vous construisez. |
 
 **Pourquoi certains composants ont-ils `build()` ?** `jods/html` met à jour les éléments sur place : `render()` suffit donc. Avec les deux autres, vous gardez les éléments vous-même : `build(root)` s'exécute une fois et les crée, et `render()` s'exécute à chaque changement et les met à jour.
 

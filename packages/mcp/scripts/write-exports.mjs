@@ -5,7 +5,10 @@ import { readDtsExports } from "../dist/api.js";
 import { SUBPATHS } from "../dist/constants.js";
 import { dtsPathFor } from "../dist/resolve.js";
 
-const jods = fileURLToPath(new URL("../node_modules/jods-latest/", import.meta.url));
+const repo = fileURLToPath(new URL("../node_modules/jods-repo/", import.meta.url));
+const latest = fileURLToPath(new URL("../node_modules/jods-latest/", import.meta.url));
+// Prefer the linked repo when it is ahead of npm (new entries such as jods/context).
+const jods = existsSync(repo) ? repo : latest;
 const lines = SUBPATHS.map((subpath) => {
   const file = dtsPathFor({ packageRoot: jods }, subpath);
   if (!existsSync(file)) throw new Error(`${file} is missing`);

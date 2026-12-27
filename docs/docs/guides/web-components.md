@@ -47,20 +47,32 @@ class MyCounter extends JodsElement {
 }
 ```
 
-Two copies of a widget on one page need their own store. `this.closest("x-tabs")` cannot see through a shadow root. [`provide` / `consume` from `jods/context`](/context) can.
+Two copies of a widget on one page need their own store. For a widget with child components, keep the store on the parent. `this.closest("x-tabs")` cannot see through a shadow root. Choose one of two ways to find the parent store across Shadow DOM:
 
-For a widget with child components, keep the store on the parent and find it with `ancestor()`. `closest()` stops at a shadow root; `ancestor()` walks `parentNode` or `host` across Shadow DOM:
+- **`ancestor()`** from `jods/element` when the child knows the parent class or a CSS selector. Built in, no extra import path, best for a fixed parent/child widget.
+- **`provide` / `consume`** from [`jods/context`](/context) when you want a key-based W3C `context-request` (optional subpath), or interop with `@lit/context`. Decoupled: the child asks for a key, not a class.
 
 ```js
-import { ancestor, JodsElement } from "jods/element";
+// x-tabs.ts
+import { store } from "jods";
+import { JodsElement } from "jods/element";
+import { html } from "jods/html";
 
-class XTabs extends JodsElement {
+export class XTabs extends JodsElement {
   static shadow = true;
   tabs = store({ active: "a" });
   render() {
     return html`<slot></slot>`;
   }
 }
+XTabs.define("x-tabs");
+```
+
+```js
+// x-tab.ts
+import { ancestor, JodsElement } from "jods/element";
+import { html } from "jods/html";
+import { XTabs } from "./x-tabs";
 
 class XTab extends JodsElement {
   static shadow = true;
@@ -70,9 +82,10 @@ class XTab extends JodsElement {
     return html`<button ?data-active=${tabs?.active === name} @click=${() => { if (tabs) tabs.active = name; }}><slot></slot></button>`;
   }
 }
+XTab.define("x-tab");
 ```
 
-`ancestor(el, XTabs)` infers the class. `ancestor(el, "x-tabs")` takes a CSS selector. Both return `null` when nothing matches.
+`ancestor(el, XTabs)` infers the class. `ancestor(el, "x-tabs")` takes a CSS selector. Both return `null` when nothing matches. See [Context](/context) for `provide` / `consume`.
 
 ## Write markup
 
@@ -423,10 +436,10 @@ Start with `jods/html`. The others are for when size matters more.
 
 | Choice | Total size (gzip), with your store | Use when |
 | --- | ---: | --- |
-| `jods/html` | **8.64 kB** | You want normal HTML. The best choice for most apps. |
-| `jods/h` | **5.24 kB** | You want the smallest bundle. You write `h("b", null, text)`. It makes new elements on each render, so keep inputs, buttons and links in `build()`, or they lose focus. |
-| `jods/element` | **4.98 kB** | You change the page yourself. |
-| `jods/list` | **+450 B** | Extra. Keyed rows for `jods/h`, or for lists you build yourself. |
+| `jods/html` | **8.40 kB** | You want normal HTML. The best choice for most apps. |
+| `jods/h` | **5.26 kB** | You want the smallest bundle. You write `h("b", null, text)`. It makes new elements on each render, so keep inputs, buttons and links in `build()`, or they lose focus. |
+| `jods/element` | **5.00 kB** | You change the page yourself. |
+| `jods/list` | **+443 B** | Extra. Keyed rows for `jods/h`, or for lists you build yourself. |
 
 **Why do some components have `build()`?** `jods/html` updates the elements in place, so `render()` is all you need. With the other two, you keep the elements yourself: `build(root)` runs once and makes them, and `render()` runs on every change and updates them.
 

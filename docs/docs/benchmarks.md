@@ -47,8 +47,8 @@ Only the state, without a page, in Node. Times per second. **Higher is better.**
 | Change a value | 2.7 million | 2.7 million | 5.9 million | **11 million** |
 | Change a value four levels deep | 1.1 million | 1.6 million | **4.6 million** | **4.7 million** |
 | Change a value 1,000 times in a batch | 5,200 | 2,900 | 6,200 | **31,000** |
-| Change a value and copy the store | **740,000** | 200,000 | – | – |
-| Change a value and read a computed one | 1.9 million | 520,000 | – | **26 million** |
+| Change a value and copy the store | **740,000** | 200,000 | - | - |
+| Change a value and read a computed one | 1.9 million | 520,000 | - | **26 million** |
 | Change a value with 100 subscribers | 50,000 | 300,000 | **950,000** | 260,000 |
 
 - **Valtio** is the closest relative: you change values directly in both, also deep inside.
@@ -92,11 +92,11 @@ In 3.4, swapping rows and turning the order around only changed the text inside 
 
 ## Size {#size}
 
-What you import to make a store the usual way (2026-12-26), minified and gzipped with [size-limit](https://github.com/ai/size-limit). For Redux Toolkit that is `configureStore` with `createSlice`. `node scripts/sizes/write.mjs` measures again and updates this table.
+What you import to make a store the usual way (2026-12-27), minified and gzipped with [size-limit](https://github.com/ai/size-limit). For Redux Toolkit that is `configureStore` with `createSlice`. `node scripts/sizes/write.mjs` measures again and updates this table.
 
 | Library | Version | Import | Gzipped |
 | --- | --- | --- | ---: |
-| jods | 5.0.4 | `{ store }` | 3.41 kB |
+| jods | 5.0.4 | `{ store }` | 3.44 kB |
 | valtio | 2.3.2 | `{ proxy }` | 964 B |
 | zustand | 5.1.0 | `{ createStore }` | 209 B |
 | @preact/signals-core | 1.15.0 | `{ signal }` | 1.60 kB |

@@ -102,7 +102,19 @@ beforeAll(() => {
     url: "http://localhost/",
     virtualConsole: new VirtualConsole(),
   });
-  for (const key of ["document", "HTMLElement", "customElements", "localStorage", "sessionStorage", "Node", "Event", "CSSStyleSheet", "location"]) {
+  for (const key of [
+    "document",
+    "HTMLElement",
+    "customElements",
+    "localStorage",
+    "sessionStorage",
+    "Node",
+    "Event",
+    "CSSStyleSheet",
+    "location",
+    "AbortController",
+    "AbortSignal",
+  ]) {
     vi.stubGlobal(key, window[key]);
   }
   vi.stubGlobal("window", window);

@@ -83,8 +83,30 @@ export function resolveJods(projectDir?: string): ResolvedJods {
     };
   }
 
-  // In this repo: the version that the examples are for, not the unreleased code.
+  // Prefer the linked repo package when it publishes entries npm does not have yet
+  // (for example jods/context before the next release). Otherwise use the released
+  // package the examples target.
+  const repoLink = resolve(mcpDir(), "../node_modules/jods-repo");
   const released = resolve(mcpDir(), "../node_modules/jods-latest");
+  if (looksLikeJodsRoot(repoLink) && looksLikeJodsRoot(released)) {
+    try {
+      const repoExports = JSON.parse(readFileSync(join(repoLink, "package.json"), "utf8"))
+        .exports as Record<string, unknown> | undefined;
+      const releasedExports = JSON.parse(readFileSync(join(released, "package.json"), "utf8"))
+        .exports as Record<string, unknown> | undefined;
+      const ahead = Object.keys(repoExports ?? {}).some((key) => !(key in (releasedExports ?? {})));
+      if (ahead) {
+        return {
+          packageRoot: repoLink,
+          distDir: join(repoLink, "dist"),
+          version: readVersion(repoLink),
+          source: "repo",
+        };
+      }
+    } catch {
+      // Fall through to released / repo walk below.
+    }
+  }
   if (looksLikeJodsRoot(released)) {
     return {
       packageRoot: released,
