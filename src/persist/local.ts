@@ -33,18 +33,13 @@ const parse = (raw?: string | null, value?: unknown): any => {
 
 // Mirrors web-storage merge, bound to NODE / COMPUTED_SYMBOL already imported for #430.
 // Keeps Symbol.for out of this entry so session can stay on the lean path.
-const merge = (
-  t: any,
-  d: any,
-  exact?: boolean,
-  drop?: (k: string) => boolean | undefined
-): void => {
+const merge = (t: any, d: any, exact?: boolean): void => {
   const raw = t[NODE]?.o || t; // raw: nested proxy target
   for (const k in exact && raw)
-    if (!(k in d || drop?.(k) || typeof raw[k] == "function")) delete t[k];
+    if (!(k in d || typeof raw[k] == "function")) delete t[k];
   for (const k in d) {
     try {
-      if (bad(k) || drop?.(k) || raw[k]?.[COMPUTED_SYMBOL]) continue;
+      if (bad(k) || raw[k]?.[COMPUTED_SYMBOL]) continue;
       const c = t[k]; // c: current live value
       const v = d[k]; // v: stored value
       const type = shape(v);
@@ -129,11 +124,12 @@ export function persist(
   // Takes what other tabs changed, then saves what this tab changed. The first call
   // loads. With an event it only takes, and a waiting change keeps its own timer:
   // if every tab saved on an event, they would all save at once and lose changes.
-  // While sync() is active on this store, skip storage/pageshow takes (#430).
+  // While sync() is active on this store, neither storage/pageshow events nor saves take
+  // values from other tabs (#430).
   // Positive `==` (not early-return `!=`) keeps the minified gate small.
   const save = (event?: any): void => {
     // NODE.y: sync() refcount on the store node
-    if ((event?.key ?? key) == key && !(event?.type && store[NODE].y))
+    if ((event?.key ?? key) == key && !(store[NODE].y && event?.type))
       try {
         const first: any = !s;
         const raw = (s = localStorage).getItem(key);
@@ -153,18 +149,19 @@ export function persist(
         } else out = seen;
 
         busy = 1;
-        const told = !isOpen(store); // told: no batch of the app is open, so each change was told
+        const batched = isOpen(store); // batched: a batch of the app is open
         open(store); // subscribers run once, when every value is complete
         // clash: more than 1 when both tabs made an item with the same new id, as `nextId++` does.
         // Then nothing is merged, or two items would have that id. Once it is 1, it stays: what
         // comes in from the other tab after that is no clash. And to count takes long.
         let clash = 2;
-        for (const k in last) {
+        // Initial load still hydrates. Later saves while synced write the store as it is.
+        for (const k in !(store[NODE].y && !first) && last) {
           try {
             if (!drop(k) && text(out[k]) != text(seen[k])) {
               // Merge what this tab changed and did not save: a waiting change, or in an open batch
               // one that is not told yet.
-              const mine = (!event || timer || !told) && text(now[k]) != text(seen[k]);
+              const mine = (!event || timer || batched) && text(now[k]) != text(seen[k]);
               // This looks at everything, so not for each number and text. It reads `store`:
               // `both` changes `now`, even if it throws.
               if (mine && clash > 1 && shape(now[k]))

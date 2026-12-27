@@ -485,7 +485,7 @@ Llama primero a la función que devolvió `persist()`, y después a `clearPersis
 
 ### ¿Cómo comparto un store entre personas, dispositivos o pestañas, también sin WebSockets? {#share}
 
-`sync(socket, board)` de `jods/sync` envía los cambios y aplica los que llegan. Si solo deben seguirse las pestañas de un navegador, basta con `jods/persist/local`. Puedes usar los dos en un mismo store: mientras `sync()` está activo, `persist/local` sigue guardando en `localStorage` pero no toma valores de otras pestañas por eventos de storage, así que un cambio tiene un solo camino. El `jods/persist` completo también funciona con `jods/sync` y nunca toma de otras pestañas.
+`sync(socket, board)` de `jods/sync` envía los cambios y aplica los que llegan. Si solo deben seguirse las pestañas de un navegador, basta con `jods/persist/local`. Puedes usar los dos en un mismo store: mientras `sync()` está activo, `persist/local` sigue guardando en `localStorage` pero no toma valores de otras pestañas, ni por eventos de storage ni al guardar, así que un cambio tiene un solo camino. El `jods/persist` completo también funciona con `jods/sync` y nunca toma de otras pestañas.
 
 Server-Sent Events con `fetch`, Socket.io, workers e iframes también funcionan: [ejemplos](./sync/api-reference#transports). [Más](./sync/framework-integration)
 
