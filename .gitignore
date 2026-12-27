@@ -32,3 +32,9 @@ bench/.size-*/
 
 # pnpm fuzz
 scripts/fuzz/repros/
+
+# Playwright (root browser suite)
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/

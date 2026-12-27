@@ -180,6 +180,38 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  # Real-Chromium checks against built dist/ bundles (Custom Elements, Shadow DOM,
+  # BroadcastChannel, localStorage, focus/caret, html/hydrate). Independent of
+  # build-and-test so a jsdom-only green run cannot hide browser regressions.
+  browser-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.11.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          # Playwright requires Node.js 20+.
+          node-version: 20
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Chromium for Playwright
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Build
+        run: pnpm build
+
+      - name: Run browser tests
+        run: pnpm test:browser
+
   mcp:
     runs-on: ubuntu-latest
     steps:

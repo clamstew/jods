@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>jods hydrate fixture</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "jods": "/dist/index.js",
+          "jods/element": "/dist/element.js",
+          "jods/html": "/dist/html.js",
+          "jods/html/hydrate": "/dist/html-hydrate.js",
+          "jods/h": "/dist/h.js",
+          "jods/list": "/dist/list.js",
+          "jods/sync": "/dist/sync.js",
+          "jods/persist/local": "/dist/persist-local.js",
+          "jods/context": "/dist/context.js"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <!-- SSR markup. The test types into #draft before defining hy-form. -->
+    <hy-form id="app"><label>Name<input id="draft" value="server" /><span id="label-text">Name</span></label></hy-form>
+    <script type="module">
+      import { store } from "jods";
+      import { JodsElement, define } from "jods/element";
+      import { html } from "jods/html/hydrate";
+
+      const state = store({ label: "Name", draft: "server" });
+
+      class HyForm extends JodsElement {
+        static hydrate = true;
+        earlyValue = null;
+        lastDraft = "server";
+
+        render() {
+          const draft = state.draft;
+          // Documented hydration behavior: read the live field in render() to
+          // keep what the user typed before upgrade, until the store changes.
+          if (this.earlyValue === null) {
+            const live = this.querySelector("#draft");
+            this.earlyValue = live ? live.value : draft;
+          }
+          if (draft !== this.lastDraft) {
+            this.lastDraft = draft;
+            this.earlyValue = false;
+          }
+          const value = this.earlyValue === false ? draft : this.earlyValue;
+          return html`<label>${state.label}<input id="draft" .value=${value} @input=${(e) => {
+            this.earlyValue = false;
+            state.draft = e.target.value;
+          }} /><span id="label-text">${state.label}</span></label>`;
+        }
+      }
+
+      window.__hydrate = {
+        state,
+        ready: true,
+        async mount() {
+          define("hy-form", HyForm);
+          await new Promise((r) => setTimeout(r, 0));
+        },
+      };
+    </script>
+  </body>
+</html>
