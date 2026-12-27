@@ -3,15 +3,15 @@
  * HistoryCore - abstract model of jods time-travel history and its computed
  * definition restoration.
  *
- * Source (clamstew/jods main @ 6259ec670880b9b8c449bc683c1162a54406eea5, jods@5.0.4):
- *   - src/history/core.ts      computedIn (23-32), pulse cell + bump (100-111),
- *       History constructor + live/rec store subscribers (118-189),
- *       commit/replaceOpen (216-245), remember/recall (247-256),
- *       scheduleCapture (258-269), flush (285-302), cancelPendingCapture
- *       (304-309), captureCurrentState (312-379), addEntry (382-425),
- *       travelTo (428-511, restore loop 463-492, sync reset 505), undo/redo
- *       (514-521), reactive getters getEntries/getCurrentIndex/canUndo/canRedo
- *       + look (526-566), clear (571-591, count++ 584), destroy (596-611)
+ * Source (clamstew/jods main @ fea769bcf1a9d3afcbbf9af0d37662d576272f47, jods@5.1.0):
+ *   - src/history/core.ts      computedIn (23-32), pulse cell + bump (101-112),
+ *       History constructor + live/rec store subscribers (119-190),
+ *       commit/replaceOpen (217-246), remember/recall (248-257),
+ *       scheduleCapture (259-270), flush (286-303), cancelPendingCapture
+ *       (305-310), captureCurrentState (313-380), addEntry (383-426),
+ *       travelTo (429-512, restore loop 464-493, sync reset 506), undo/redo
+ *       (515-522), reactive getters getEntries/getCurrentIndex/canUndo/canRedo
+ *       + look (527-567), clear (572-592, count++ 585), destroy (597-612)
  *   - src/history/pulse.ts     pulse/bump reactive nav cell (1-68, PR #565)
  *   - src/history/snapshot.ts  snapshot/restore (1-124)
  *
@@ -19,13 +19,13 @@
  * per-entry WeakMap (this.places) populated via recall() from computedIn(store).
  * This fixed HIST-3 (delete tombstone), HIST-4 (same-index redefine), HIST-5
  * (redefine after clear()), HIST-7 (truncated future branch), and HIST-9
- * (computed assigned inside batch()). However, travelTo() (core.ts:463-492)
+ * (computed assigned inside batch()). However, travelTo() (core.ts:464-493)
  * only deletes plain keys present in ents[idx].state and only writes back
  * places.get(targetEntry), never removing computed keys that did not exist at
- * targetEntry, so HIST-2 and HIST-6 still reproduce on main @ 6259ec670.
+ * targetEntry, so HIST-2 and HIST-6 still reproduce on main @ fea769bcf.
  *
  * Modes:
- *   - Mode = "main"          : behaviour of main @ 6259ec670 (jods@5.0.4: per-entry
+ *   - Mode = "main"          : behaviour of main @ fea769bcf (jods@5.1.0: per-entry
  *       places WeakMap fixes HIST-3, HIST-4, HIST-5, HIST-7, HIST-9; travelTo()
  *       still never removes absent computed keys, so HIST-2 and HIST-6 remain open).
  *   - Mode = "main_9ebb8751" : historical main @ 9ebb87513 (jods@4.10.0, computed-registry.ts
