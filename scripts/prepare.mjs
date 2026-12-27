@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * GitHub / git installs do not include `dist/` (`files: ["dist"]` + gitignore).
- * `prepublishOnly` only runs for npm publish — not for `github:owner/repo#sha`.
+ * `prepublishOnly` only runs for npm publish, not for `github:owner/repo#sha`.
  * Build here when entry points are missing so consumers can resolve `jods` /
  * `jods/element` after install.
  */
@@ -34,7 +34,7 @@ if (hasDist()) {
   process.exit(0);
 }
 
-console.log("[jods] dist/ missing — running build (GitHub/git install)…");
+console.log("[jods] dist/ missing, running build (GitHub/git install)…");
 const r = spawnSync("npm", ["run", "build"], {
   cwd: root,
   stdio: "inherit",

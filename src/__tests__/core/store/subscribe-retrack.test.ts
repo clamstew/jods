@@ -129,7 +129,7 @@ describe("subscribe dynamic dependency re-tracking", () => {
 
     calls = 0;
     users.search = "q2";
-    expect(calls).toBe(0); // switched away — users must not drive nav
+    expect(calls).toBe(0); // switched away, users must not drive nav
   });
 
   it("notifies on every foreign-store write (STORE_SNAP must not leak)", () => {
@@ -200,7 +200,7 @@ describe("subscribe dynamic dependency re-tracking", () => {
     }).toThrow("boom");
     expect(G.cur).toBeFalsy();
 
-    // Prior dep on `a` restored — subscription still live.
+    // Prior dep on `a` restored, subscription still live.
     shouldThrow = false;
     calls = 0;
     s.a = 3;

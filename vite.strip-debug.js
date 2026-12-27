@@ -42,7 +42,7 @@ function isDebugCall(node) {
     return true;
   }
 
-  // ns.debug.log(...) — CJS interop / namespace imports after bundling
+  // ns.debug.log(...), CJS interop / namespace imports after bundling
   if (
     callee.object.type === "MemberExpression" &&
     !callee.object.computed &&
@@ -63,7 +63,7 @@ function isDebugExpressionStatement(stmt) {
     (expr.type === "LogicalExpression" &&
       expr.operator === "&&" &&
       isDebugCall(expr.right) &&
-      // Keep `f() && debug.log(...)` — stripping would drop `f()`'s side effects.
+      // Keep `f() && debug.log(...)`, stripping would drop `f()`'s side effects.
       isPureExpression(expr.left))
   );
 }
@@ -79,7 +79,7 @@ function bodyOnlyDebugCalls(body) {
 }
 
 /**
- * Side-effect-free expressions only — safe to drop as `if` tests when the
+ * Side-effect-free expressions only, safe to drop as `if` tests when the
  * body is debug-only. No calls, assignments, updates, await, or yield.
  */
 function isPureExpression(node) {
@@ -164,7 +164,7 @@ function isControlBodySlot(parent, parentKey) {
 /**
  * Schedule a statement-node removal that preserves valid JS.
  * - Statement lists: delete outright
- * - `else` / `else if`: replace with no-op `else ;` (never drop `else` outright —
+ * - `else` / `else if`: replace with no-op `else ;` (never drop `else` outright:
  *   a narrow dangling-else check misses `else if` chains, labels, and block
  *   consequents; the minifier removes the empty `else ;`)
  * - Braceless control-flow body: replace with `;`
@@ -200,7 +200,7 @@ function scheduleStatementRemoval(
   if (isControlBodySlot(parent, parentKey)) {
     removals.push({ start: node.start, end: node.end, replace: ";" });
   }
-  // Unsafe context (e.g. expression position) — leave alone
+  // Unsafe context (e.g. expression position), leave alone
 }
 
 function rangeCovers(removals, start, end) {
@@ -214,7 +214,7 @@ function consequentEmptiedByRemovals(ifNode, removals) {
     return rangeCovers(removals, c.start, c.end);
   }
   if (c.type === "BlockStatement") {
-    if (c.body.length === 0) return false; // already empty in source — not pass-1
+    if (c.body.length === 0) return false; // already empty in source, not pass-1
     return c.body.every((stmt) => rangeCovers(removals, stmt.start, stmt.end));
   }
   // Braceless single-statement body replaced with `;` or fully removed
@@ -229,7 +229,7 @@ function collectRemovals(ast) {
   function visit(node, parent = null, parentKey = null, grandparent = null, grandparentKey = null) {
     if (!node || typeof node !== "object") return;
 
-    // Entire `if (pure) { debug... }` / `if (pure) debug...` — drop guard too
+    // Entire `if (pure) { debug... }` / `if (pure) debug...`, drop guard too
     if (
       node.type === "IfStatement" &&
       bodyOnlyDebugCalls(node.consequent) &&

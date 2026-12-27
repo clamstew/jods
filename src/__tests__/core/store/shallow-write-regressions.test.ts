@@ -134,7 +134,7 @@ describe("shallow-write regressions (#88 follow-up)", () => {
       const snaps: Array<{ a: number; b: number }> = [];
 
       follow(s, (state) => {
-        // Snapshot before mutating — next wave must not see prior mutations.
+        // Snapshot before mutating, next wave must not see prior mutations.
         snaps.push({ a: state.a as number, b: state.b as number });
         if ((state.a as number) >= 1) {
           (state as any).b = 999;

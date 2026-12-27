@@ -82,7 +82,7 @@ jobs:
             echo "//registry.npmjs.org/:_authToken=${NPM_TOKEN}" >> "$HOME/.npmrc"
             echo "Configured NPM_TOKEN fallback for publish."
           else
-            echo "No NPM_TOKEN secret — publish will use npm trusted publishing (OIDC) if configured on npmjs.com."
+            echo "No NPM_TOKEN secret, publish will use npm trusted publishing (OIDC) if configured on npmjs.com."
           fi
 
       - name: Create Release Pull Request or Publish
