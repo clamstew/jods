@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Shop</title>
+    <style>
+      body { margin: 0; font-family: system-ui, sans-serif; }
+      h1, h2 { margin: 0; font-size: 1.2rem; }
+      .header, .line { display: flex; align-items: center; gap: 0.75rem; }
+      .header { padding: 1rem; border-bottom: 1px solid #8886; }
+      .header h1, .line > :first-child { flex: 1; }
+      main { display: grid; grid-template-columns: 1fr minmax(20rem, 26rem); gap: 1rem; padding: 1rem; align-items: start; }
+      .products { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 1rem; }
+      .card, .cart { padding: 1rem; border: 1px solid #8886; border-radius: 0.5rem; }
+      .line { padding: 0.5rem 0; }
+      .dark { background: #222; color: #eee; color-scheme: dark; }
+      body:has(.dark) { background: #111; }
+      @media (max-width: 45rem) { main { grid-template-columns: 1fr; } }
+    </style>
+  </head>
+  <body>
+    <shop-app></shop-app>
+    <script type="module" src="/dist/main.js"></script>
+  </body>
+</html>

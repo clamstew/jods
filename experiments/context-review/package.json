@@ -1,0 +1,1 @@
+{"name":"app","private":true,"type":"module","scripts":{"build":"tsc --noEmit && esbuild src/main.ts --bundle --format=esm --outfile=dist/main.js"},"dependencies":{"jods":"^5.2.0"},"devDependencies":{"@lit/context":"^1.1.6","esbuild":"^0.28.2","gpt-tokenizer":"^4.1.2","lit":"^3.3.3","typescript":"^5.9.3"}}

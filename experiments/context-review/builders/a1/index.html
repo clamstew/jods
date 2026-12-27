@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width">
+  <title>Settings</title>
+  <script type="module" src="/dist/main.js"></script>
+</head>
+<body>
+  <h1>Settings</h1>
+
+  <h2>Account</h2>
+  <x-tabs data-testid="account">
+    <x-tab name="profile">Profile</x-tab>
+    <x-tab name="password">Password</x-tab>
+    <x-panel name="profile">Your name and photo</x-panel>
+    <x-panel name="password">Change your password</x-panel>
+  </x-tabs>
+
+  <h2>Billing</h2>
+  <x-tabs data-testid="billing">
+    <x-tab name="card">Card</x-tab>
+    <x-tab name="invoices">Invoices</x-tab>
+    <x-panel name="card">Your payment card</x-panel>
+    <x-panel name="invoices">Your past invoices</x-panel>
+  </x-tabs>
+
+  <h2>Alerts</h2>
+  <settings-box></settings-box>
+</body>
+</html>
