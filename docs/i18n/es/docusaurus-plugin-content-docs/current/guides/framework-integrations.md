@@ -41,10 +41,11 @@ export function Profile() {
 
 - **Lee del hook, escribe en el store.** `user.first = "Ash"` actualiza la página. Escribir en lo que devolvió `useJods()` no lo hace.
 - **Crea el store fuera del componente.** Dentro, cada render crearía uno nuevo. Para el estado de un solo componente basta `useState`.
-- **El componente se renderiza con cada cambio de ese store,** aunque no muestre el valor que cambió. Con varios stores pequeños cuesta poco.
-- **`React.memo` y las listas:** `user.tags.push("new")` mantiene el mismo array, así que un hijo con `memo` que recibe `tags` no se renderiza. Pásale los valores que muestra, o dale su propio `useJods()`.
+- **Selector opcional:** `useJods(user, (s) => s.first)` solo se renderiza de nuevo cuando ese valor cambia. Pasa un tercer `isEqual` si devuelves un objeto o array nuevo cada vez.
+- **Sin selector, el componente se renderiza con cada cambio de ese store,** aunque no muestre el valor que cambió. Con varios stores pequeños cuesta poco.
+- **`React.memo` y las listas:** `user.tags.push("new")` mantiene el mismo array, así que un hijo con `memo` que recibe `tags` no se renderiza. Pásale los valores que muestra, o dale su propio `useJods()` con un selector.
 
-Para guardar el store, mira [Persistencia del estado](../state-persistence#framework-integration). React 16.8 o posterior.
+Para guardar el store, mira [Persistencia del estado](../state-persistence#framework-integration). React 18 o posterior (`useSyncExternalStore` desde `"react"`).
 
 ## Preact {#preact-integration}
 

@@ -1,79 +1,132 @@
+import { useCallback, useRef, useSyncExternalStore } from "react";
 import { Store, StoreState } from "../../core/store";
 import { isComputed } from "../../core/computed-value";
-import { getBasicHooks } from "../../utils/reactUtils";
 
-/**
- * Creates a proxy that automatically resolves computed properties
- * when accessed, without calling them directly.
- */
-function createComputedProxy<T extends object>(
-  target: T,
-  store: T & Store<T>
-): T {
+function proxied<T extends object>(target: T, store: T & Store<T>): T {
   return new Proxy(target, {
     get(obj, prop) {
       const value = Reflect.get(obj, prop);
-      // If the property is a computed value, automatically invoke it with store as 'this' context
-      if (isComputed(value)) {
-        // Call the computed property with the store as the this context
-        // Cast needed because ComputedValue<T> extends T for DX, but is still callable
-        return (value as unknown as (this: typeof store) => unknown).call(store);
-      }
-      return value;
+      return isComputed(value)
+        ? (value as unknown as (this: typeof store) => unknown).call(store)
+        : value;
     },
   });
 }
 
+const kind = (v: any) =>
+  !v || typeof v != "object" ? 0 : Array.isArray(v) || (v = Object.getPrototypeOf(v)) == Object.prototype || !v;
+
+function clone(v: any, s: Map<any, any> = new Map()): any {
+  if (!kind(v)) return v;
+  if (s.has(v)) return s.get(v);
+  const o: any = Array.isArray(v) ? [] : {};
+  s.set(v, o);
+  if (Array.isArray(v)) v.forEach((x, i) => (o[i] = clone(x, s)));
+  else Object.keys(v).forEach((k) => (o[k] = clone(v[k], s)));
+  return o;
+}
+
+function same(a: any, b: any) {
+  if (Object.is(a, b)) return true;
+  if (!kind(a) && !kind(b)) return false;
+  try {
+    return JSON.stringify(a) == JSON.stringify(b);
+  } catch {
+    return false;
+  }
+}
+
+type StoreOf<T extends StoreState> = T & Store<T>;
+
 /**
- * React hook to use JODS stores in components
- * Compatible with React 16.8+ and Preact
+ * React hook for a Jods store. Uses `useSyncExternalStore` for tear-free
+ * concurrent rendering and SSR (`getServerSnapshot`). Requires React 18+.
  *
- * @param store - The JODS store to subscribe to
- * @returns The current state of the store with computed properties automatically resolved when accessed
- *
- * @example
- * ```jsx
- * import { useJods } from 'jods/react';
- * import { userStore } from './stores/user';
- *
- * function UserProfile() {
- *   const user = useJods(userStore);
- *
- *   return (
- *     <div>
- *       <h1>{user.fullName}</h1>
- *       <button onClick={() => userStore.isActive = !userStore.isActive}>
- *         Toggle Active Status
- *       </button>
- *     </div>
- *   );
- * }
- * ```
+ * Optional `selector` / `isEqual` (default `Object.is`) skip re-renders when
+ * the selected slice is unchanged. Plain object/array slices are snapshotted so
+ * in-place mutations (`items.push`, `user.name = ...`) still re-render.
  */
-export function useJods<T extends StoreState>(
-  store: T & Store<T>
-): T {
-  // Get necessary React hooks
-  const { useState, useEffect, useMemo } = getBasicHooks();
+export function useJods<T extends StoreState>(store: StoreOf<T>): T;
+export function useJods<T extends StoreState, S>(
+  store: StoreOf<T>,
+  selector: (state: T) => S,
+  isEqual?: (a: S, b: S) => boolean
+): S;
+export function useJods<T extends StoreState, S>(
+  store: StoreOf<T>,
+  selector?: (state: T) => S,
+  isEqual: (a: S, b: S) => boolean = Object.is
+): T | S {
+  const box = useRef<any>(null);
+  if (!box.current || box.current.store !== store) {
+    box.current = {
+      store,
+      select: selector,
+      eq: isEqual,
+      held: undefined,
+      shown: undefined,
+      ready: 0,
+      gen: 0,
+      seenGen: -1,
+      seenSelect: selector,
+      seenEq: isEqual,
+    };
+  }
+  const b = box.current;
+  b.select = selector;
+  b.eq = isEqual;
 
-  // Use React's useState to manage the component state
-  const [state, setState] = useState<T>(() => store.getState());
+  const getSnapshot = (): S | T => {
+    if (b.ready && b.seenGen === b.gen && b.seenSelect === b.select && b.seenEq === b.eq) return b.shown;
+    const state = proxied(store.getState(), store);
+    if (!b.select) {
+      b.shown = state;
+      b.ready = 1;
+      b.seenGen = b.gen;
+      b.seenSelect = b.select;
+      b.seenEq = b.eq;
+      return state;
+    }
+    const live = b.select(state);
+    const custom = b.eq !== Object.is;
+    if (b.ready && (custom ? b.eq(b.held, live) : same(b.held, live))) {
+      b.seenGen = b.gen;
+      b.seenSelect = b.select;
+      b.seenEq = b.eq;
+      return b.shown;
+    }
+    b.held = clone(live);
+    b.shown = kind(live) ? b.held : live;
+    b.ready = 1;
+    b.seenGen = b.gen;
+    b.seenSelect = b.select;
+    b.seenEq = b.eq;
+    return b.shown;
+  };
 
-  // Setup subscription to store changes
-  useEffect(() => {
-    // Create subscription to store changes
-    const unsubscribe = store.subscribe(() => {
-      setState(store.getState());
-    });
+  const subscribe = useCallback(
+    (onChange: () => void) => {
+      const off = store.subscribe(
+        () => {
+          b.gen++;
+          onChange();
+        },
+        { skipInitialCall: true }
+      );
+      const prev = b.shown;
+      if (!b.select) {
+        if (!same(prev, store.getState())) {
+          b.gen++;
+          onChange();
+        }
+      } else {
+        b.gen++;
+        if (!Object.is(prev, getSnapshot())) onChange();
+      }
+      return off;
+    },
+    [store]
+  );
 
-    // Clean up subscription when component unmounts
-    return unsubscribe;
-  }, [store]); // Only re-run effect if store reference changes
-
-  // Create and memoize the computed proxy to prevent unnecessary re-renders
-  const proxiedState = useMemo(() => {
-    return createComputedProxy(state, store);
-  }, [state, store]);
-
-  return proxiedState;
+  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 }

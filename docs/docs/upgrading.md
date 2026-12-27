@@ -11,6 +11,8 @@ npm install jods@6
 
 Most code for version 5 works as it is. `onUpdate()` and `subscribe()` now follow only what they read, the same rule as `computed()` and `JodsElement`. A callback that reads nothing still hears of every change. The change gives no error: some callbacks simply run less often.
 
+`jods/react` needs React 18 or later. It uses `useSyncExternalStore` from `"react"` (no React 16.8 or 17 shim). Optional `useJods(store, selector, isEqual)` skips re-renders when the selected value is unchanged.
+
 ## From version 5 {#from-version-5}
 
 Until 5.x, a subscriber that took a list or an object heard of every write below that root key. From 6.0 on, it hears only of the values it read while the callback ran.
@@ -19,6 +21,7 @@ Look for these patterns. None of them throws:
 
 | You write | What changed in 6.0 |
 | --- | --- |
+| React 16.8 or 17 with `jods/react` | Upgrade to React 18 or later. `useJods` imports `useSyncExternalStore` from `"react"`. |
 | `onUpdate(s, () => scheduleRender(s.rows))`, or `const rows = s.rows; setTimeout(() => rows[0].n, 0)` | The callback took the list and read the row later. A write to `s.rows[0].n` no longer runs it. Read the values you need during the callback: `onUpdate(s, () => scheduleRender(s.rows[0].n))`. |
 | `computed(() => s.items)` that returns the list without reading its items | `push()`, `sort()` and a write to a row no longer change that computed value. Read the items, or read `s.items.length` if that is what you need. |
 | `{ ...s.obj }` | A write further inside, such as `s.obj.deep.x = 2`, no longer runs the callback. Read `s.obj.deep.x`, or use `json(s.obj)`. |

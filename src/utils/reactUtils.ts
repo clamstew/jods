@@ -4,6 +4,8 @@
  * React is a static import (left external by the build). A runtime
  * `require("react")` breaks in ESM: Vite 5-7 leave it in production bundles
  * and Node has no `require` there. Do not import this from the main entry.
+ *
+ * `useJods` imports `useSyncExternalStore` directly from `"react"` (React 18+).
  */
 import * as React from "react";
 
@@ -22,11 +24,6 @@ type UseMemoHook = <T>(
   deps: ReadonlyArray<any> | undefined
 ) => T;
 type UseRefHook = <T>(initialValue: T) => { current: T };
-type UseSyncExternalStoreType = <T>(
-  subscribe: (onStoreChange: () => void) => () => void,
-  getSnapshot: () => T,
-  getServerSnapshot?: () => T
-) => T;
 
 /**
  * Gets the host app's React.
@@ -66,47 +63,6 @@ export function getUseMemo(): UseMemoHook {
  */
 export function getUseRef(): UseRefHook {
   return getReact().useRef;
-}
-
-/**
- * Gets React's useSyncExternalStore hook with fallback for older React versions
- * @internal Utility function for React integration
- * @returns A function that works like useSyncExternalStore
- */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-function getUseSyncExternalStore(): UseSyncExternalStoreType {
-  const React = getReact();
-
-  // Return useSyncExternalStore if available (React 18+)
-  if (typeof React.useSyncExternalStore === "function") {
-    return React.useSyncExternalStore;
-  }
-
-  // Try experimental version (React 17 with experimental features)
-  if (typeof React.unstable_useSyncExternalStore === "function") {
-    return React.unstable_useSyncExternalStore;
-  }
-
-  // Create fallback implementation for React < 18
-  return function syncExternalStoreFallback<T>(
-    subscribe: (onStoreChange: () => void) => () => void,
-    getSnapshot: () => T
-  ): T {
-    const useState = getUseState();
-    const useEffect = getUseEffect();
-
-    const [state, setState] = useState(getSnapshot());
-
-    useEffect(() => {
-      const handleChange = () => {
-        setState(getSnapshot());
-      };
-      const unsubscribe = subscribe(handleChange);
-      return unsubscribe;
-    }, [subscribe, getSnapshot]);
-
-    return state;
-  };
 }
 
 /**
