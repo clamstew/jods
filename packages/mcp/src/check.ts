@@ -23,7 +23,7 @@ export type Finding = {
 };
 
 /** The entry to suggest for a name that several entries export. */
-const HOME: Record<string, string> = { persist: "jods/persist/local" };
+const HOME: Record<string, string> = { persist: "jods/persist/local", diff: "jods" };
 
 const CLASS_FORM =
   'import { JodsElement } from "jods/element"; class MyApp extends JodsElement { render() { return html`...`; } } and then MyApp.define("my-app").';

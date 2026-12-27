@@ -2,7 +2,8 @@
  * Consumer fixture for published `jods` types.
  * Instantiated as `.mts` (ESM) and `.cts` (CJS) by check-consumer-types.mjs.
  */
-import { store, computed, onUpdate } from "jods";
+import { store, computed, onUpdate, diff as diffFromMain, type DiffResult as DiffResultFromMain } from "jods";
+import { diff, type DiffResult } from "jods/diff";
 import { history } from "jods/history";
 import { persist } from "jods/persist";
 import { createMemoryStorage } from "jods/persist/adapters";
@@ -51,6 +52,10 @@ const count: number = counter.count;
 const label: string = counter.label;
 const doubled = computed(() => counter.count * 2);
 const doubledValue: number = doubled;
+const change: DiffResult | undefined = diff({ n: 1 }, { n: 2 });
+const changeFromMain: DiffResultFromMain | undefined = diffFromMain({ n: 1 }, { n: 2 });
+type _DiffResultSame = Expect<Equal<DiffResult, DiffResultFromMain>>;
+type _DiffFnSame = Expect<Equal<typeof diff, typeof diffFromMain>>;
 const stop = onUpdate(counter, () => {
   const next: number = counter.count;
   void next;
@@ -186,9 +191,13 @@ void stopProvide;
 void consumed;
 void consumedOr;
 void contextDetail;
+void change;
+void changeFromMain;
 void (0 as unknown as _Count);
 void (0 as unknown as _Label);
 void (0 as unknown as _Doubled);
+void (0 as unknown as _DiffResultSame);
+void (0 as unknown as _DiffFnSame);
 void (0 as unknown as _Stop);
 void (0 as unknown as _HistoryIndex);
 void (0 as unknown as _Div);

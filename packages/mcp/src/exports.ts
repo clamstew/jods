@@ -15,6 +15,7 @@ export const EXPORTS: Record<string, readonly string[]> = {
   "jods/sync": "Changes createSyncStatusTracker patch sync SyncConnectionStatus SyncMessage SyncMessageEvent SyncOptions SyncSocket syncWithBroadcastChannel".split(" "),
   "jods/stream": "attachSource fromLineStream SchemaLike stream StreamApply streamFromBroadcastChannel StreamFunctionSource StreamInto StreamOptions StreamSchema StreamSource StreamTeardown".split(" "),
   "jods/batch": "batch beginBatch commitBatch isBatchActive".split(" "),
+  "jods/diff": "diff DiffResult".split(" "),
   "jods/i18n": "i18n I18nMessages I18nState MessageTree PluralForms TranslateValues Translator".split(" "),
   "jods/context": "consume ContextRequestEventDetail provide".split(" "),
   "jods/react": "clearPersisted computed ComputedValue createDebugger diff getPersisted isComputed isPersisted json onUpdate persist PersistOperation PersistOptions PersistStorage store Store StoreData StoreState Subscriber Unsubscribe UnwrapComputedValue useJods usePersist".split(" "),

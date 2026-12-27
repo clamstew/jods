@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import * as main from "../../index";
 import * as persist from "../../persist";
+import * as diffEntry from "../../diff";
 
 // A new public name is a decision, not a side effect of `export *`.
 describe("public exports", () => {
@@ -13,6 +14,10 @@ describe("public exports", () => {
       "onUpdate",
       "store",
     ]);
+  });
+
+  it("jods/diff", () => {
+    expect(Object.keys(diffEntry).sort()).toEqual(["diff"]);
   });
 
   it("jods/persist", () => {

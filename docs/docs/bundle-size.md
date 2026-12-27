@@ -12,10 +12,10 @@ A bundler takes only what you import. So start with `store`, and add what you us
 | Feature | Adds (gzip) | For | You import |
 | --- | ---: | --- | --- |
 | `store` | **3.44 kB** | Your state | `store` |
-| `computed` | +427 B | Values that follow other values | `computed` |
+| `computed` | +426 B | Values that follow other values | `computed` |
 | `json` | +780 B | A plain copy of the store | `json` |
-| `jods/react` | +223 B | React | `useJods` |
-| `jods/preact` | +137 B | Preact | `useJods` |
+| `jods/react` | +224 B | React | `useJods` |
+| `jods/preact` | +135 B | Preact | `useJods` |
 | `jods/element` | +1.56 kB | Web Components | `JodsElement` |
 | `jods/html` | +3.47 kB | HTML templates for them | `html` |
 | `jods/persist/local` | +1.08 kB | Save in `localStorage` | `persist` |
@@ -29,21 +29,22 @@ Everything else:
 
 | Feature | Adds (gzip) | For | You import |
 | --- | ---: | --- | --- |
-| `onUpdate` | +54 B | Run code after a change | `onUpdate` |
+| `onUpdate` | +41 B | Run code after a change | `onUpdate` |
 | `diff` | +1.16 kB | What changed between two copies | `diff` |
+| `jods/diff` | +1.16 kB | The same `diff`, as its own entry | `diff` |
 | `jods/html/hydrate` | +4.29 kB | Adopt matching server HTML | `html` |
-| `jods/h` | +278 B | A smaller way to make elements | `h` |
+| `jods/h` | +277 B | A smaller way to make elements | `h` |
 | `jods/list` | +443 B | Lists that keep their rows | `reconcileList` |
 | `jods/persist/session` | +641 B | Save in `sessionStorage` | `persist` |
 | `jods/persist/indexeddb` | +1.29 kB | Save in IndexedDB | `persist` |
-| `jods/persist/adapters` | +292 B | IndexedDB for `jods/persist`; there are more like it | `createIndexedDBStorage` |
-| `jods/batch` | +226 B | Several writes, one update | `batch` |
+| `jods/persist/adapters` | +291 B | IndexedDB for `jods/persist`; there are more like it | `createIndexedDBStorage` |
+| `jods/batch` | +224 B | Several writes, one update | `batch` |
 | `jods/stream` | +1.70 kB | Events from a server into a store | `stream` |
-| `jods/i18n` | +473 B | Translations | `i18n` |
-| `jods/context` | +160 B | Share a store with descendants | `provide` |
-| `jods/zod` | +29 B | A short name for Zod | `j` |
+| `jods/i18n` | +472 B | Translations | `i18n` |
+| `jods/context` | +159 B | Share a store with descendants | `provide` |
+| `jods/zod` | +25 B | A short name for Zod | `j` |
 
-`computed`, `json`, `onUpdate` and `diff` come from `jods`, like `store`.
+`computed`, `json`, `onUpdate` and `diff` come from `jods`, like `store`. `diff` is also at `jods/diff`.
 
 ## Some whole apps {#apps}
 
@@ -78,7 +79,7 @@ CI fails when an entry goes over its limit in [`.size-limit.json`](https://githu
 | `store` | 3.44 kB | 3.45 kB |
 | `jods` | 5.10 kB | 5.1 kB |
 | `jods/react` | 8.94 kB | 8.95 kB |
-| `jods/preact` | 8.68 kB | 8.7 kB |
+| `jods/preact` | 8.67 kB | 8.7 kB |
 | `jods/element` | 3.13 kB | 3.15 kB |
 | `jods/html` | 3.63 kB | 3.7 kB |
 | `jods/html/hydrate` | 4.44 kB | 4.5 kB |
@@ -95,13 +96,14 @@ CI fails when an entry goes over its limit in [`.size-limit.json`](https://githu
 | `jods/stream` | 3.57 kB | 3.6 kB |
 | `jods/i18n` | 624 B | 1 kB |
 | `jods/context` | 284 B | none |
+| `jods/diff` | 1.60 kB | none |
 | `jods/zod` | 100 B | none |
 
 `store` is the import `{ store }` from `jods`. `jods` is all of the main entry.
 
 ## How we measure {#how}
 
-All sizes on this page come from one run (jods 5.0.4, 2026-12-27). [size-limit](https://github.com/ai/size-limit) bundles and minifies the import with esbuild, then compresses it with gzip. It takes off the 46 B of an empty bundle, the same for every library. Your bundler may give slightly different numbers.
+All sizes on this page come from one run (jods 5.1.0, 2026-12-27). [size-limit](https://github.com/ai/size-limit) bundles and minifies the import with esbuild, then compresses it with gzip. It takes off the 46 B of an empty bundle, the same for every library. Your bundler may give slightly different numbers.
 
 To measure again, and to write the new numbers into the docs:
 
