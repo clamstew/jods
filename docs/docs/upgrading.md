@@ -13,7 +13,17 @@ Most code for version 5 works as it is. `onUpdate()` and `subscribe()` now follo
 
 ## From version 5 {#from-version-5}
 
-Until 5.x, a subscriber that took a list or an object heard of every write below that root key. From 6.0 on, it hears only of the values it read while the callback ran.
+These five changes are what 6.0 is when you come from 5.x (including 5.2.0):
+
+| Change | What changed in 6.0 |
+| --- | --- |
+| 1. `onUpdate()` and `subscribe()` follow only what they read | In 5.x they heard every write below a root key they took. From 6.0 they hear only what they read. No error. Patterns below. |
+| 2. A deleted item stays deleted in `jods/sync` | A change inside a missing item is dropped, so the delete wins. Seed an empty peer with the full state first. |
+| 3. Filters for private data are an import | Old options throw. Import `filter` or `protect`. Table below. |
+| 4. `history()` entries have no `diff` | Entries are only `{ state, timestamp }`. Call `diff(prev.state, entry.state)` from `jods/diff`. |
+| 5. `diff` comes from `jods/diff` | Import `diff` and `DiffResult` from `jods/diff`, not from `jods`. |
+
+In 5.x, a subscriber that took a list or an object heard of every write below that root key. From 6.0 on, it hears only of the values it read while the callback ran.
 
 Look for these patterns. None of them throws:
 
@@ -28,6 +38,8 @@ Look for these patterns. None of them throws:
 | `diff` or `DiffResult` from the main `jods` entry | Import them from `jods/diff`. |
 
 These still hear of every change in what they copy: a callback that reads nothing (`onUpdate(s, () => save())`), `json(s)`, `JSON.stringify(s.rows)`, and `s.getState()`.
+
+In `jods/sync`, when one side deletes an object while another changes something in it, the delete wins (change 2). A change inside an object that is not there is skipped, so nobody gets half an item. A client that starts empty must get the full state first: send it as plain `changes`, or call `patch(store, state)` before `sync()`. See [What sync guarantees](./sync/api-reference#guarantees).
 
 These calls throw. The error names the import:
 
