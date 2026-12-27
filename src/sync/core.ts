@@ -66,7 +66,7 @@ export function sync<T extends StoreState>(
   const socket = link as SyncSocket & Partial<SyncTabs>;
   // In every build: swapped arguments would sync nothing, silently.
   if (!socket?.addEventListener && !("onmessage" in Object(socket)))
-    throw new TypeError("(socket, store)");
+    throw TypeError("(socket, store)");
   // Basic setup
   const clientId = Math.random().toString(36).substring(2);
   let lastSnapshot = syncSnapshot(store as T);
@@ -468,8 +468,9 @@ export function sync<T extends StoreState>(
   if (isSocketOpen()) setConnectionStatus(SyncConnectionStatus.CONNECTED);
   else attemptReconnect();
 
-  // Ref-count on the store node so persist/local can skip storage takes (#430)
-  const node: any = (store as any)[NODE];
+  // Ref-count on the store node so persist/local can skip storage takes (#430).
+  // `|| {}`: fake stores in tests have no NODE; a throwaway object is enough.
+  const node: any = (store as any)[NODE] || {};
   node.y = -~node.y;
 
   // Return cleanup function
