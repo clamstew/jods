@@ -5,6 +5,61 @@ This file lives ONLY on the `cursor/dreams` scratch branch — never merge it to
 
 ---
 
+## 2026-12-27 — `Symbol.dispose` + Fine-Grained `useJods` on 6.0 `next` (`jods@5.2.0` / next)
+
+Survey: `main` @ `d0fdcb37e` = **jods@5.2.0** (`{ store }` **3,437 B** / limit 3,450; `full main` **5,100 B** / limit 5,100 — zero headroom). `next` @ `042e48896` (#598 fine-grained `onUpdate`/`subscribe`) = `{ store }` **2,871 B**, `full main` **4,548 B**, `jods/react` **8,385 B**. Open PRs: #601 (formal re-pin), #562 (sync delete-wins → retargeted/related to 6.0), #168 (draft mirror). Avoided re-dreaming: memo-getters (#578), 100-subs (#487), WC context/ancestor (#579/#586), sync delete-wins (#562).
+
+### Finding 0 (survey): 3 kB `{ store }` is already true on `next`
+
+| Entry | `main` 5.2.0 | `next` (#598) | Δ |
+| --- | ---: | ---: | ---: |
+| `{ store }` | 3,437 B | **2,871 B** | **−566 B** |
+| full main | 5,100 B | 4,548 B | −552 B |
+| `jods/react` | 8,937 B | 8,385 B | −552 B |
+| `jods/element` | 3,130 B | 2,604 B | −526 B |
+
+Aspirational **3.0 kB** `{ store }` is **already achieved** on `next` without further size-golf (closes the practical goal of closed #102 for 6.0). Hard rule ≤ 4.0 kB remains satisfied with ~579 B headroom on the 3.45 kB CI line.
+
+### 1. `Symbol.dispose` on `subscribe()` unsubscribe — **Actionable on `next`; blocked on 5.2.0 main**
+
+- **Scratch branches:** `cursor/dream-dispose-8649` (`203b3ea1b`, off `main`); also included on `cursor/dream-react-next-fg-8649` (`e8f01a818`, off `next`)
+- **GitHub:** comment/update on #85 (Clay: “good idea, wrong moment” on 3.x; revisit with room)
+- **Why:** `using stop = store.subscribe(...)` / `onUpdate` matches modern JS cleanup; agents forget manual `stop()`. `onUpdate` already delegates to `subscribe`, so one attach covers both.
+- **How:** `const off = () => stop(w); if (Symbol.dispose) off[Symbol.dispose] = off; return off;` (no polyfill).
+- **Size-golf:** 3 attempts on main. Best = attempt 1 (`if (Symbol.dispose)`).
+
+| Build | `{ store }` before → after | Δ | CI |
+| --- | ---: | ---: | --- |
+| `main` 5.2.0 | 3,437 → **3,459** | **+22 B** | **FAIL** (limit 3,450; full main 5,100 → 5,121) |
+| `next` | 2,871 → **2,891** | **+20 B** | **PASS** (headroom ~559 B) |
+
+- **Tests:** 4 new in `dispose.test.ts` (call, attachment, double dispose, `onUpdate` share). On next tip: `pnpm test:fast:quiet` **2883 passed**, 9 skipped.
+- **Takeaway:** Ship with 6.0 / `next` (room). On 5.2.0, either wait or use a tree-shakeable helper (0 B on `{ store }` until imported) — in-core attach cannot fit the 13 B headroom.
+
+### 2. Automatic fine-grained `useJods` on `next` — **Strong win vs Dec-18 dream (+85 B vs +707 B)**
+
+- **Scratch branch:** `cursor/dream-react-next-fg-8649` (`e8f01a818`, off `next` @ `042e48896`)
+- **GitHub:** advances #132 (auto tracking) and supersedes the size trade-off vs closed draft #561 (selectors, +157 B, over react/preact caps)
+- **Why:** 5.x `useJods` is whole-store `useState`+`useEffect`. Dec-18 dream (#132) got ~50× fewer sibling renders at **+707 B**. Optional selectors (#561) were **+157 B** but need agent-written selectors (footguns). On `next`, core subscribe is already fine-grained (#598); a thin read-tracking Proxy + leaf `Object.is` check + `useSyncExternalStore` is enough.
+- **How:** During render, Proxy records paths/values; `store.subscribe(fn, { skipInitialCall: true })` compares leaves and bumps a version for `useSyncExternalStore`. Returns a live tracking proxy (computed auto-invoked). No `proxy-compare`.
+- **Measurements:**
+
+| Metric | `next` baseline | Prototype | Δ |
+| --- | ---: | ---: | ---: |
+| `jods/react` gzip | 8,385 B (with dispose: 8,403) | **8,488 B** | **+85 B** useJods-only (all limits pass) |
+| `{ store }` | 2,871 | 2,891 (dispose only) | 0 B from useJods |
+| 50 siblings × 100 updates to one key | (whole-store would be 5,000) | **100** active / **0** untouched | ~50× |
+
+- **Tests:** 2 new fine-grained tests + full `src/__tests__/frameworks/react` (30) + `test:fast` **2883 passed**.
+- **Caveats:** Whole-object handoff (`const u = state.user` without reading fields) does not see in-place nested writes (Valtio-class). Requires React 18+ `useSyncExternalStore`. Preact not updated this run.
+- **Takeaway:** Prefer automatic tracking on 6.0 at **+85 B** over selectors (+157 B, agent footguns) or the old +707 B design. Pair with #598 landing.
+
+### Open question for Clay
+
+**For 6.0, ship automatic fine-grained `useJods` (+85 B, no selectors) together with `Symbol.dispose` on subscribe (+20 B), now that `{ store }` is 2.87 kB on `next`?**
+
+---
+
 ## 2026-12-26 — Memoized Native Getters in `store()` + Zero-Budget-Increase 100-Sub Fast Path (`jods@5.0.3`)
 
 Two core experiments off `main` @ `95ee241` (`jods@5.0.3`, `{ store }` `3,323 B`, `full main` `4,995 B` / `5,000 B`):
@@ -404,8 +459,10 @@ Still **under 1 kB gzipped**. Zero core imports; subclasses without `static prop
 
 ## Backlog of Future Dream Ideas (Not Yet Tested)
 
-- **ESM-clean `jods/react` without `require("react")`:** Check whether `src/utils/reactUtils.ts`'s `require("react")` causes issues in pure-ESM / Vite / browser-native ESM builds, and whether direct ESM peer imports shrink `jods/react` too.
-- **`jods/preact` fine-grained tracking:** Reuse `tracking.ts` in `useJodsPreact.ts` (and check Preact Signals interop).
-- **AI-agent ergonomics audit:** Test how well frontier models write jods apps cold from the README / `AGENTS.md` + types, and find any recurring mistakes in `store`, `computed`, `batch`, `subscribe`, or `jods/element` that the API or TypeScript types could prevent.
-- **Computed DX & TypeScript ergonomics:** Partially prototyped on 2026-12-20 (`cursor/dream-native-getters`, +71 B gzip on `{ store }`). Remaining: decide ship vs caveats (`json()` cross-store cache, persist/hydrate policy, `getState()` asymmetry), and whether `computed()` stays the memo/cross-store path while getters own the plain-JS DX.
-- **Zero-allocation `subscribe` / `effect` ergonomics:** Explore whether a minimal `watch(() => ...)` or `effect(() => ...)` helper (or `Symbol.dispose` #85) makes multi-store reactions cleaner than manual `store.subscribe()`.
+- **ESM-clean `jods/react` without `require("react")`:** Mostly done on `main` (`reactUtils.ts` already static-imports `react`). Re-verify Vite/browser-native ESM only if a report returns.
+- **`jods/preact` fine-grained tracking:** Reuse the thin next `useJods` approach (2026-12-27, +85 B on react) in `useJodsPreact.ts` / Preact Signals interop.
+- ~~**`Symbol.dispose` on subscribe (#85):**~~ **Done 2026-12-27** — fits on `next` (+20 B); blocked on 5.2.0 main (+22 B over budget).
+- ~~**Automatic fine-grained `useJods` on 6.0 next:**~~ **Done 2026-12-27** — +85 B gzip on `jods/react` with ~50× fewer sibling renders (`cursor/dream-react-next-fg-8649`).
+- **AI-agent ergonomics audit:** Test how well frontier models write jods apps cold from the README / `AGENTS.md` + types, and find any recurring mistakes in `store`, `computed`, `batch`, `subscribe`, or `jods/element` that the API or TypeScript types could prevent. Loud failures still open in #302.
+- **Computed DX & TypeScript ergonomics:** Partially prototyped on 2026-12-20 (`cursor/dream-native-getters`, +71 B gzip on `{ store }`) and memoized on 2026-12-26 (#578, +134 B). Remaining: decide ship vs caveats for 6.0.
+- **`jods/watch` (#325):** Side-effect helper (~247 B prototype already sketched in the issue). Not re-measured this run.
