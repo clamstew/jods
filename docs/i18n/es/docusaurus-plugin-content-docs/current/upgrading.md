@@ -25,7 +25,7 @@ Busca estos patrones. Ninguno lanza un error:
 | `Object.keys(s.map)` | Un valor nuevo de una clave que ya existía, como `s.map.a = 2`, ya no lo ejecuta. Añadir o quitar una clave sí. |
 | `void outer.inner` | Una escritura dentro del store anidado, como `inner.v = 2`, ya no lo ejecuta. Lee `outer.inner.v`, o no leas nada si quieres cada cambio. |
 | `entry.diff` en un paso de `history()` | Las entradas son solo `{ state, timestamp }`. Llama a `diff(prev.state, entry.state)` desde `jods/diff` cuando necesites lo que cambió. |
-| `import { diff } from "jods"` o `import type { DiffResult } from "jods"` | Impórtalos desde `jods/diff`. |
+| `diff` o `DiffResult` desde la entrada principal `jods` | Impórtalos desde `jods/diff`. |
 
 Siguen oyendo cada cambio en lo que copian: un callback que no lee nada (`onUpdate(s, () => save())`), `json(s)`, `JSON.stringify(s.rows)` y `s.getState()`.
 

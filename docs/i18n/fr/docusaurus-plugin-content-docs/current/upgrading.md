@@ -25,7 +25,7 @@ Cherchez ces motifs. Aucun ne lève d'erreur :
 | `Object.keys(s.map)` | Une nouvelle valeur d'une clé déjà présente, comme `s.map.a = 2`, ne l'exécute plus. Ajouter ou retirer une clé le fait encore. |
 | `void outer.inner` | Une écriture dans le store imbriqué, comme `inner.v = 2`, ne l'exécute plus. Lisez `outer.inner.v`, ou ne lisez rien si vous voulez chaque changement. |
 | `entry.diff` sur une étape de `history()` | Les entrées ne sont que `{ state, timestamp }`. Appelez `diff(prev.state, entry.state)` depuis `jods/diff` quand vous avez besoin de ce qui a changé. |
-| `import { diff } from "jods"` ou `import type { DiffResult } from "jods"` | Importez-les depuis `jods/diff`. |
+| `diff` ou `DiffResult` depuis l'entrée principale `jods` | Importez-les depuis `jods/diff`. |
 
 Ceux-ci entendent encore chaque changement dans ce qu'ils copient : un callback qui ne lit rien (`onUpdate(s, () => save())`), `json(s)`, `JSON.stringify(s.rows)` et `s.getState()`.
 

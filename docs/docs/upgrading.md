@@ -25,7 +25,7 @@ Look for these patterns. None of them throws:
 | `Object.keys(s.map)` | A new value of an existing key, such as `s.map.a = 2`, no longer runs it. Adding or removing a key still does. |
 | `void outer.inner` | A write inside the nested store, such as `inner.v = 2`, no longer runs it. Read `outer.inner.v`, or read nothing if you want every change. |
 | `entry.diff` on a `history()` step | Entries are only `{ state, timestamp }`. Call `diff(prev.state, entry.state)` from `jods/diff` when you need what changed. |
-| `import { diff } from "jods"` or `import type { DiffResult } from "jods"` | Import them from `jods/diff`. |
+| `diff` or `DiffResult` from the main `jods` entry | Import them from `jods/diff`. |
 
 These still hear of every change in what they copy: a callback that reads nothing (`onUpdate(s, () => save())`), `json(s)`, `JSON.stringify(s.rows)`, and `s.getState()`.
 
