@@ -5,6 +5,7 @@
 | Import | Ce qu'il contient |
 | --- | --- |
 | `jods` | [`store`](#store), [`computed`](#-computedfn), [`onUpdate`](#onupdate), [`json`](#-jsonstore), [`diff`](#diff) |
+| `jods/diff` | [`diff`](#diff) |
 | `jods/html`, `jods/h`, `jods/element`, `jods/list` | [Web Components](#jodselement) |
 | `jods/history`, `jods/batch` | [Annuler](#history), et [plusieurs écritures en une](#batch) |
 | `jods/persist`, `jods/persist/local`, `/session`, `/indexeddb` | [Enregistrer](#persist) |
@@ -138,6 +139,8 @@ import { diff } from "jods";
 diff({ name: "Pip", age: 30 }, { name: "Pip", age: 31 });
 // { age: { __old: 30, __new: 31 } }
 ```
+
+Le même `diff` est aussi dans `jods/diff`. Les deux imports marchent en 5.x. À partir de 6.0, importez-le depuis `jods/diff`.
 
 Un objet qui se contient lui-même apparaît comme `{ __circular: true }`.
 

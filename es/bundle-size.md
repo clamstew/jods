@@ -11,10 +11,10 @@ Un bundler solo toma lo que importas. Así que empieza con `store` y suma lo que
 | Función | Añade (gzip) | Para | Importas |
 | --- | ---: | --- | --- |
 | `store` | **3,44 kB** | Tu estado | `store` |
-| `computed` | +427 B | Valores que siguen a otros valores | `computed` |
+| `computed` | +426 B | Valores que siguen a otros valores | `computed` |
 | `json` | +780 B | Una copia simple del store | `json` |
-| `jods/react` | +223 B | React | `useJods` |
-| `jods/preact` | +137 B | Preact | `useJods` |
+| `jods/react` | +224 B | React | `useJods` |
+| `jods/preact` | +135 B | Preact | `useJods` |
 | `jods/element` | +1,56 kB | Web Components | `JodsElement` |
 | `jods/html` | +3,47 kB | Plantillas HTML para ellos | `html` |
 | `jods/persist/local` | +1,08 kB | Guardar en `localStorage` | `persist` |
@@ -28,21 +28,22 @@ Todo lo demás:
 
 | Función | Añade (gzip) | Para | Importas |
 | --- | ---: | --- | --- |
-| `onUpdate` | +54 B | Ejecutar código después de un cambio | `onUpdate` |
+| `onUpdate` | +41 B | Ejecutar código después de un cambio | `onUpdate` |
 | `diff` | +1,16 kB | Qué cambió entre dos copias | `diff` |
+| `jods/diff` | +1,16 kB | El mismo `diff`, en su propia entrada | `diff` |
 | `jods/html/hydrate` | +4,29 kB | Adoptar el HTML del servidor que coincide | `html` |
-| `jods/h` | +278 B | Una forma más pequeña de crear elementos | `h` |
+| `jods/h` | +277 B | Una forma más pequeña de crear elementos | `h` |
 | `jods/list` | +443 B | Listas que conservan sus filas | `reconcileList` |
 | `jods/persist/session` | +641 B | Guardar en `sessionStorage` | `persist` |
 | `jods/persist/indexeddb` | +1,29 kB | Guardar en IndexedDB | `persist` |
-| `jods/persist/adapters` | +292 B | IndexedDB para `jods/persist`; hay más como este | `createIndexedDBStorage` |
-| `jods/batch` | +226 B | Varias escrituras, una actualización | `batch` |
+| `jods/persist/adapters` | +291 B | IndexedDB para `jods/persist`; hay más como este | `createIndexedDBStorage` |
+| `jods/batch` | +224 B | Varias escrituras, una actualización | `batch` |
 | `jods/stream` | +1,70 kB | Eventos de un servidor a un store | `stream` |
-| `jods/i18n` | +473 B | Traducciones | `i18n` |
-| `jods/context` | +160 B | Compartir un store con los descendientes | `provide` |
-| `jods/zod` | +29 B | Un nombre corto para Zod | `j` |
+| `jods/i18n` | +472 B | Traducciones | `i18n` |
+| `jods/context` | +159 B | Compartir un store con los descendientes | `provide` |
+| `jods/zod` | +25 B | Un nombre corto para Zod | `j` |
 
-`computed`, `json`, `onUpdate` y `diff` vienen de `jods`, igual que `store`.
+`computed`, `json`, `onUpdate` y `diff` vienen de `jods`, igual que `store`. `diff` también está en `jods/diff`.
 
 ## Algunas aplicaciones completas {#apps}
 
@@ -77,7 +78,7 @@ La CI falla cuando una entrada supera su límite en [`.size-limit.json`](https:/
 | `store` | 3,44 kB | 3,45 kB |
 | `jods` | 5,10 kB | 5,1 kB |
 | `jods/react` | 8,94 kB | 8,95 kB |
-| `jods/preact` | 8,68 kB | 8,7 kB |
+| `jods/preact` | 8,67 kB | 8,7 kB |
 | `jods/element` | 3,13 kB | 3,15 kB |
 | `jods/html` | 3,63 kB | 3,7 kB |
 | `jods/html/hydrate` | 4,44 kB | 4,5 kB |
@@ -94,13 +95,14 @@ La CI falla cuando una entrada supera su límite en [`.size-limit.json`](https:/
 | `jods/stream` | 3,57 kB | 3,6 kB |
 | `jods/i18n` | 624 B | 1 kB |
 | `jods/context` | 284 B | ninguno |
+| `jods/diff` | 1,60 kB | 1,65 kB |
 | `jods/zod` | 100 B | ninguno |
 
 `store` es la importación `{ store }` de `jods`. `jods` es toda la entrada principal.
 
 ## Cómo medimos {#how}
 
-Todos los tamaños de esta página vienen de una sola medición (jods 5.0.4, 2026-12-27). [size-limit](https://github.com/ai/size-limit) empaqueta y minifica la importación con esbuild y luego la comprime con gzip. Resta los 46 B de un paquete vacío, lo mismo para cada biblioteca. Tu bundler puede dar números ligeramente distintos.
+Todos los tamaños de esta página vienen de una sola medición (jods 5.1.0, 2026-12-27). [size-limit](https://github.com/ai/size-limit) empaqueta y minifica la importación con esbuild y luego la comprime con gzip. Resta los 46 B de un paquete vacío, lo mismo para cada biblioteca. Tu bundler puede dar números ligeramente distintos.
 
 Para medir de nuevo y escribir los números nuevos en la documentación:
 
