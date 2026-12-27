@@ -12,18 +12,18 @@
  *     triggering paints on S2 writes until stale deps are cleared; in jods@5.0.0
  *     relink() detaches sources no longer read in the latest _paint().
  *
- * Maps to (clamstew/jods @ 6259ec670880b9b8c449bc683c1162a54406eea5, jods@5.0.4):
- *   - src/element/index.ts (static define 240-290, setAttribute 319-325,
- *       disconnectedCallback 323-340, connectedCallback 342-411, update 413-425,
- *       _paint 426-505; note: static props/dev deep-freeze, static hydrate SSR
- *       node adoption (401-410, 451-458), and zero-config auto-tracking are unmodelled)
- *   - src/core/store/engine.ts (Watcher.a element scheduling in news 270-296,
- *       watch 105-127, relink 169-175, stop 176-179)
+ * Maps to (clamstew/jods @ fea769bcf1a9d3afcbbf9af0d37662d576272f47, jods@5.1.0):
+ *   - src/element/index.ts (static define 242-292, setAttribute 321-327,
+ *       disconnectedCallback 325-342, connectedCallback 344-413, update 415-427,
+ *       _paint 428-507; note: static props/dev deep-freeze, static hydrate SSR
+ *       node adoption (403-412, 453-460), ancestor() (src/element/ancestor.ts), and zero-config auto-tracking are unmodelled)
+ *   - src/core/store/engine.ts (Watcher.a element scheduling in news 290-316,
+ *       watch 105-127, relink 185-191, stop 192-195)
  *)
 EXTENDS Integers, FiniteSets
 
 CONSTANTS
-    Mode,       \* "main_e857da1", "main_a2af28f", "main" (= main @ 6259ec670), or "fixed_pr108"
+    Mode,       \* "main_e857da1", "main_a2af28f", "main" (= main @ fea769bcf), or "fixed_pr108"
     MaxSteps    \* e.g. 5
 
 VARIABLES

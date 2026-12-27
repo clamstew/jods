@@ -5,8 +5,8 @@
 Formal TLA+ specifications, TLC model checking, TLC trace validation against real JavaScript execution, `fast-check` property-based tests, and bug coverage mapping for `clamstew/jods`.
 
 - **Repository:** `clamstew/jods` (default branch `main`)
-- **Pinned Commit SHA:** `6259ec670880b9b8c449bc683c1162a54406eea5` (`6259ec670`, `jods@5.0.4`, Release PR #577 on 2026-12-26 following PR #572 `98688b7b7` fast-write `noted()`/`tell()` caches in `src/core/store/engine.ts` and PR #563 `ee45c0eac` unified `jods/html` and `jods/html/hydrate` runtime; previous pin `c3bacb887`). Previous baselines `c3bacb887`, `8482c1d9d`, `7c170c466`, `9ebb87513`, `6cd65753a`, `97921d84`, `cdc267c0`, `81a06e9c`, `2f11d16d`, `fc01b76f`, `a8e0affb`, `7ba791bd`, `25abae0f`, `a2af28f`, and `40597ec`. JavaScript checkers (trace validation, property tests, reproductions) run against the build of this commit.
-- **TLC mode `main`:** encodes the behaviour of `main` @ `6259ec670` (`jods@5.0.4` read-log engine in `src/core/store/engine.ts`), where empty batches no longer notify (`CE-6` FIXED), throwing `batch(A, fn)` unwinds cross-store `beginBatch(B)` frames (`FV-500-1` FIXED in PR #559), and `History` uses per-entry `this.places` WeakMap (`HIST-3`, `HIST-4`, `HIST-5`, `HIST-7`, `HIST-9` FIXED; `HIST-2` and `HIST-6` remain open because `travelTo()` never deletes absent computed keys). Historical modes `main_7c170c46` (`jods@5.0.1`, before PR #559) and `main_9ebb8751` (`jods@4.10.0`) are preserved alongside `main_97921d84`, `main_fc01b76f`, `main_25abae0f`, `main_40597ec`, `main_f4c60f9`, `main_a2af28f`, and `main_e857da1` for comparison. See `Checker Results at 6259ec670` below.
+- **Pinned Commit SHA:** `fea769bcf1a9d3afcbbf9af0d37662d576272f47` (`fea769bcf`, `jods@5.1.0`, Release PR #584 on 2026-12-26 following PR #589 `9936b2923` subscriber-churn and store-in-store fixes in `src/core/store/engine.ts`, PR #585 `aeffb6261` optional `jods/context`, PR #586 `f16772d1b` Shadow-crossing `ancestor()`, and PR #582 `dfa0c5199` reverting `#563` in `src/html/`; previous pin `6259ec670`). Previous baselines `6259ec670`, `c3bacb887`, `8482c1d9d`, `7c170c466`, `9ebb87513`, `6cd65753a`, `97921d84`, `cdc267c0`, `81a06e9c`, `2f11d16d`, `fc01b76f`, `a8e0affb`, `7ba791bd`, `25abae0f`, `a2af28f`, and `40597ec`. JavaScript checkers (trace validation, property tests, reproductions) run against the build of this commit.
+- **TLC mode `main`:** encodes the behaviour of `main` @ `fea769bcf` (`jods@5.1.0` read-log engine in `src/core/store/engine.ts`), where empty batches no longer notify (`CE-6` FIXED), throwing `batch(A, fn)` unwinds cross-store `beginBatch(B)` frames (`FV-500-1` FIXED in PR #559), and `History` uses per-entry `this.places` WeakMap (`HIST-3`, `HIST-4`, `HIST-5`, `HIST-7`, `HIST-9` FIXED; `HIST-2` and `HIST-6` remain open because `travelTo()` never deletes absent computed keys). Historical modes `main_7c170c46` (`jods@5.0.1`, before PR #559) and `main_9ebb8751` (`jods@4.10.0`) are preserved alongside `main_97921d84`, `main_fc01b76f`, `main_25abae0f`, `main_40597ec`, `main_f4c60f9`, `main_a2af28f`, and `main_e857da1` for comparison. See `Checker Results at fea769bcf` below.
 - **TLC Version:** `TLC2 2026.12.16` (`tla2tools.jar`)
 - **Coverage maps:** [COVERAGE.md](./COVERAGE.md), [coverage.json](./coverage.json), [BUG_COVERAGE.md](./BUG_COVERAGE.md), [BUG_COVERAGE.json](./BUG_COVERAGE.json)
 
@@ -27,7 +27,7 @@ Formal TLA+ specifications, TLC model checking, TLC trace validation against rea
 git clone https://github.com/clamstew/jods.git
 cd jods
 git fetch origin
-git checkout --detach 6259ec670880b9b8c449bc683c1162a54406eea5
+git checkout --detach fea769bcf1a9d3afcbbf9af0d37662d576272f47
 pnpm install
 pnpm build
 
@@ -73,7 +73,7 @@ A trace counts as admitted only if TLC computed at least one initial state, expl
 
 ## Modes
 
-- `main`: behaviour of `main` @ `6259ec670` (`jods@5.0.4` read-log engine): `CE-6` fixed (empty batch notifies zero subscribers), `FV-500-1` fixed in PR #559 (throwing `batch(A, fn)` unwinds cross-store `beginBatch(B)` frames), `HIST-3`/`HIST-4`/`HIST-5`/`HIST-7`/`HIST-9` fixed (per-entry `this.places` WeakMap), and `HIST-2`/`HIST-6` open (`travelTo()` never removes absent computed keys).
+- `main`: behaviour of `main` @ `fea769bcf` (`jods@5.1.0` read-log engine): `CE-6` fixed (empty batch notifies zero subscribers), `FV-500-1` fixed in PR #559 (throwing `batch(A, fn)` unwinds cross-store `beginBatch(B)` frames), `HIST-3`/`HIST-4`/`HIST-5`/`HIST-7`/`HIST-9` fixed (per-entry `this.places` WeakMap), and `HIST-2`/`HIST-6` open (`travelTo()` never removes absent computed keys).
 - `main_7c170c46`: `MultiStoreBatch` only; historical behaviour of `main` @ `7c170c466` (`jods@5.0.1`, before PR #559 `FV-500-1` fix), kept for comparison.
 - `main_9ebb8751`: historical `main` @ `9ebb87513` (`jods@4.10.0`, pre-5.0.0 signal core: partial `CE-6` and `computed-registry.ts` `HIST-2..7`).
 - `main_97921d84`: `StoreCore`, `MultiStoreBatch`, and `DynamicDeps`; behaviour of `main` @ `97921d84` (`jods@3.4.0`, before CE-1, CE-8, and BUG-95-2 fixes), kept for comparison.
@@ -262,26 +262,42 @@ A trace counts as admitted only if TLC computed at least one initial state, expl
 
 | File | SHA-256 |
 |---|---|
-| `tla/StoreCore.tla` | `0d38585ea69388461587cd6974e43d470c32626d1c220fab212c28f5ebc0a7eb` |
+| `tla/StoreCore.tla` | `2b6806d36cb5f9203fcd90342b41ee1a0d7e5b559fcca0a4b8614a4d2d8959ab` |
 | `tla/StoreCore.cfg` | `b2d9eaa71bceb3f29d6d2c5b8aa618832b120f4f835d94af479029e98ecf64ae` |
-| `tla/ComputedCore.tla` | `b69d8a59ac845f95c6e1a96da9c9c8300286300d499c557456e6b8d8cdd1ec63` |
+| `tla/ComputedCore.tla` | `93ab7d822ae6e75315c58e827d49b42cc02515806026d6aee6393df93bee6251` |
 | `tla/ComputedCore.cfg` | `c88502604682bbd06abfb5bf9a65b92795052c5a69506d32d67805ec6755de55` |
-| `tla/MultiStoreBatch.tla` | `c2ff5d64bac161c9986406de7f0bb8b7d447f462d6331794b7b749187cde5a22` |
+| `tla/MultiStoreBatch.tla` | `b8eb2b9972998bed0b2bd92ca807ae090df5188740dd3ea3d7f4e58d41e4e9cf` |
 | `tla/MultiStoreBatch.cfg` | `6df4cdfba4b6b31d1fae429e8fdb62fb1f31da0358a9e944d4a6345403f0a7e2` |
-| `tla/NestedAndNotify.tla` | `c7f61fb6251e523bc891c3bf86e05b39ce0c97739ebf15df93203abbd4ef0653` |
+| `tla/NestedAndNotify.tla` | `dd582634f3db948790b655dba9890064641e77e55a41fb86eb2845ee6fcd0278` |
 | `tla/NestedAndNotify.cfg` | `5494416e7602eaf08655bde43864bf2efa2a47956dbbd0f03474bfb1e0956990` |
-| `tla/DynamicDeps.tla` | `d7306e0b37ae5a82cc1a6d50851c56ca8ee1e937f74867d1641a3d79e0dc1fc5` |
+| `tla/DynamicDeps.tla` | `4821d274c998bf06582fa6994844471f30f6f3b864094088e0ef63ad3c9f89e2` |
 | `tla/DynamicDeps.cfg` | `43758d4f03713425f32a475595d0605253a822a1e5be603abed50209221dbb3c` |
-| `tla/ComputedEdgeCases.tla` | `2f3f1a7a8758c1aeea0703ddf9d0ce25a53eaa2f02d4f964ac51f3c290747b83` |
+| `tla/ComputedEdgeCases.tla` | `7102d2ffa2ba69528554b4cfca5eb98a93286e0cd8a2d4d45516bac1432604bf` |
 | `tla/ComputedEdgeCases.cfg` | `ea2435899a5870e6311d2f3ea55a5e271d7c64891279d21b654e6e8198bde5d1` |
-| `tla/ElementBinding.tla` | `db212eb8f466af509792f77d4e919799b582534245a0a679b9d9e91ca1752f20` |
+| `tla/ElementBinding.tla` | `84345a2e70adf42c80314be761801ee46cb457b30933636861adcd36df4c43f3` |
 | `tla/ElementBinding.cfg` | `ea2435899a5870e6311d2f3ea55a5e271d7c64891279d21b654e6e8198bde5d1` |
 | `tla/StoreCoreTrace.tla` | `858b9e9559da9c544a856eb6d3bf288cabb08c0c56fd28d0772154535c79fcfe` |
 | `tla/ComputedCoreTrace.tla` | `2cd0f491f81c8ee0dea83ac717f93e1fc5d3878692af41c7d10c6daba775cf7e` |
 | `tla/MultiStoreBatchTrace.tla` | `ae041b7c633859f42ca9138ce33d2f50626cc1db2fdcea54c974baf064b8d3af` |
-| `tla/HistoryCore.tla` | `12c3299641799af8c4b133cf36679b581639483e8937718c354ff024e9fe627e` |
+| `tla/HistoryCore.tla` | `1de651f75db0e3b49ee1c7750f49f69ae4f3e357cf101fbf4edf4684bcf711d7` |
 | `tla/HistoryCore.cfg` | `51e4b37d6f96679758b5cbcddae5b011140a5a4d8c38fe8873e634756a961e0a` |
 | `tla/HistoryCoreTrace.tla` | `1488bc8e253e18101b4255bbff0969566a1da67fd9409a58dec395b5cbab33ba` |
+
+## Checker Results at fea769bcf (`jods@5.1.0`)
+
+- **TLC (`checkers/run-all.mjs`):** 168 checks (116 pass, 52 expected counterexamples; identical matrix to `6259ec670`).
+- **Trace validation (`checkers/trace-validator.mjs`):** 37/37 traces admitted (162 total JS transitions), 0 diverged.
+- **Property-based tests (`checkers/property-tests.mjs`):** 27/29 pass, 2 fail (`PBT-H3`, `PBT-H4`; 200 runs each).
+- **Core reproductions (`checkers/repro-bugs.mjs`):** 1/20 reproduce: only `CE-7` (documented behavior, not a bug). `FV-500-1` remains **FIXED**.
+- **History reproductions (`checkers/repro-history.mjs`):** 2/13 reproduce (+2 controls): `HIST-2` and `HIST-6` remain open (`travelTo()` restore loop at `src/history/core.ts:464-493`).
+- **Protocol models (`formal/protocols/`):** Separate replay-checked suite covering `jods/sync`, `jods/persist` / `jods/persist/local`, and `LazyCore` (left untouched).
+
+## Changes from 6259ec670 to fea769bcf (`jods@5.1.0`)
+
+- `src/core/store/engine.ts` and `src/history/core.ts` (PR #589 `9936b2923`, now 750 and 612 lines): fixes subscriber-churn and store-in-store bugs in `engine.ts`: `again()` (`132-142`) skips duplicate prefix entries and dropped slots so throwing watchers do not grow logs unboundedly; `unseen()` (`147-157`) stops at nested stores via `from.at != null` instead of walking `s.up`; `drop()` (`175-181`) invalidates dropped slots (`v = t = Object`) and bumps `G.gen` so computed values holding a dropped slot recompute and pick up the fresh slot; and `wake()` (`271`) deletes dropped parent slots from `s.up` to prevent inner-store leaks. Also switches six `History` fields in `src/history/core.ts` to `declare private` and moves `hideInternals()` to constructor end (`188`). Audited with targeted stress tests (repeated last-reader drop, 2,000-cycle store-in-store churn, computed `json(inner)` re-entrant write, throwing computed, and `History` hidden keys) plus all 5 formal checkers; zero regressions found and all shifted line references updated across `formal/`.
+- `src/context/index.ts` (PR #585 `aeffb6261`, 82 lines): new optional `jods/context` entry exporting W3C `context-request` `provide()` and `consume()` helpers (using `stopImmediatePropagation()` and optional `AbortSignal`). Outside `formal/tla/` reactive-core scope; documented as unmodeled in `COVERAGE.md` and `coverage.json`.
+- `src/element/ancestor.ts` and `src/element/index.ts` (PR #586 `f16772d1b`, 18 and 517 lines): adds Shadow-DOM-crossing `ancestor(el, match)` helper re-exported from `jods/element` (`src/element/index.ts:4`). Outside `formal/tla/` reactive-core scope; refreshed shifted `src/element/index.ts` line references across `formal/`.
+- `src/html/index.ts`, `src/html/hydrate.ts`, `src/html/runtime.ts` (PR #582 `dfa0c5199`): reverts PR #563 (deletes `client-api.ts` and `client-keys.ts`), restoring the standalone fast comment-free client runtime in `src/html/index.ts` (355 lines) while `src/html/hydrate.ts` (344 lines) uses `src/html/runtime.ts` (623 lines); `src/html/arrange.ts` (48 lines) unchanged. Outside `formal/tla/` reactive-core scope (unmodeled).
 
 ## Checker Results at 6259ec670 (`jods@5.0.4`)
 

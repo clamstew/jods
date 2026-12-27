@@ -1,6 +1,6 @@
 {
   "repository": "clamstew/jods",
-  "pinnedCommit": "6259ec670880b9b8c449bc683c1162a54406eea5",
+  "pinnedCommit": "fea769bcf1a9d3afcbbf9af0d37662d576272f47",
   "summary": {
     "total": 37,
     "covered": 21,
@@ -349,7 +349,7 @@
       "relatedUrls": [
         "https://github.com/clamstew/jods/pull/97"
       ],
-      "status": "fixed_on_main (PR #530 / commit 4978e8dec; verified NOT_REPRO on 6259ec670 / jods@5.0.4)",
+      "status": "fixed_on_main (PR #530 / commit 4978e8dec; verified NOT_REPRO on fea769bcf / jods@5.1.0)",
       "source": {
         "commit": "e857da1c60b65a0c162b9392ff926ccb59dcca8e",
         "files": [
@@ -372,7 +372,7 @@
           "main": "PASS (gen=57127, distinct=20907)"
         }
       },
-      "explanation": "Fixed in jods@5.0.0 (PR #530): deliver(s) (src/core/store/engine.ts:342-351) returns immediately when G.dirty.get(s) is empty, notifying zero subscribers. StoreCore[main].NoSpuriousEmptyBatchNotify passes and PBT-3 passes 200/200; historical main_9ebb8751 preserves the 4.10.0 partial-CE-6 counterexample.",
+      "explanation": "Fixed in jods@5.0.0 (PR #530): deliver(s) (src/core/store/engine.ts:362-371) returns immediately when G.dirty.get(s) is empty, notifying zero subscribers. StoreCore[main].NoSpuriousEmptyBatchNotify passes and PBT-3 passes 200/200; historical main_9ebb8751 preserves the 4.10.0 partial-CE-6 counterexample.",
       "classification": "partially fixed real open bug on main @ 7ba791bd (low-severity)"
     },
     {
@@ -545,7 +545,7 @@
       "source": {
         "commit": "e857da1c60b65a0c162b9392ff926ccb59dcca8e",
         "files": [
-          "src/element/index.ts:38-73, 84-107 (connectedCallback, _paint)"
+          "src/element/index.ts:40-75, 84-107 (connectedCallback, _paint)"
         ]
       },
       "coverageStatus": "covered",
@@ -974,12 +974,12 @@
         "https://github.com/clamstew/jods/pull/559",
         "https://github.com/clamstew/jods/pull/560"
       ],
-      "status": "fixed_on_main (fixed in PR #559 / 90da6a290; verified NOT_REPRO on 6259ec670 / jods@5.0.4)",
+      "status": "fixed_on_main (fixed in PR #559 / 90da6a290; verified NOT_REPRO on fea769bcf / jods@5.1.0)",
       "source": {
-        "commit": "6259ec670880b9b8c449bc683c1162a54406eea5",
+        "commit": "fea769bcf1a9d3afcbbf9af0d37662d576272f47",
         "files": [
           "src/batch/index.ts:31-48 (finally unwinds while (batches.length > at) close() on lines 39-40)",
-          "src/core/store/engine.ts:90-100, 334-361 (G.batches, open/deliver/close)"
+          "src/core/store/engine.ts:90-100, 354-380 (G.batches, open/deliver/close)"
         ]
       },
       "coverageStatus": "covered",
@@ -1008,12 +1008,12 @@
       "relatedUrls": [
         "https://github.com/clamstew/jods/pull/530"
       ],
-      "status": "fixed_on_main (fixed before PR #530 merged; verified NOT_REPRO on 6259ec670 / jods@5.0.4)",
+      "status": "fixed_on_main (fixed before PR #530 merged; verified NOT_REPRO on fea769bcf / jods@5.1.0)",
       "source": {
-        "commit": "6259ec670880b9b8c449bc683c1162a54406eea5",
+        "commit": "fea769bcf1a9d3afcbbf9af0d37662d576272f47",
         "files": [
-          "src/core/store/engine.ts:181-187 (peek returns n.h || e)",
-          "src/core/store/engine.ts:699 (c.h = {} allocated per re-evaluation)"
+          "src/core/store/engine.ts:197-203 (peek returns n.h || e)",
+          "src/core/store/engine.ts:719 (c.h = {} allocated per re-evaluation)"
         ]
       },
       "coverageStatus": "partly_covered",
@@ -1033,7 +1033,7 @@
       "explanation": "Found during the PR #530 audit on 9dbcbddb7 and fixed before #530 merged into 5.0.0 (efe7193c4): peek() returns n.h || e where c.h is a fresh object token, so switching from throwing a primitive to returning the identical primitive now notifies subscribers. Verified by PBT-16 (200/200) and repro-bugs.mjs (FV-500-PEEK)."
     }
   ],
-  "previousPinnedCommit": "c3bacb887c5485382e80e9b8fe55988270ef109b",
+  "previousPinnedCommit": "6259ec670880b9b8c449bc683c1162a54406eea5",
   "newFindingsAtF4c60f9": [
     {
       "id": "HIST-1",
@@ -1282,7 +1282,7 @@
     "ISSUE213": "SHIPPED on main @ 81a06e9c (PR #217, commit 36c5088d): zero-config automatic store tracking in JodsElement.render() (src/element/index.ts:264-277, teardown in _q 163-170) when no explicit store/stores are declared. ElementBinding.tla line refs refreshed (connectedCallback 197-234, _paint 245-283); auto-tracking fallback is documented as outside current ElementBinding model scope.",
     "ISSUE218": "FIXED on main @ 81a06e9c (PR #221, commit 145f99a0): bumpStoreGen(sc) moved into setState_impl (src/core/store/state.ts:60-112) before notifying subscribers so json(store) inside subscribe()/onUpdate()/jods/persist/jods/history/jods/sync sees the updated state rather than stale cached JSON. Verified by PBT-10 (PASS, 200/200)."
   },
-  "commit": "6259ec670880b9b8c449bc683c1162a54406eea5",
+  "commit": "fea769bcf1a9d3afcbbf9af0d37662d576272f47",
   "statusAtCdc267c0": {
     "commit": "cdc267c0b12572804d3ed07bcee4762b800dd62e",
     "release": "jods@3.3.0 (Release PR #226)",
@@ -1349,5 +1349,15 @@
     "traces": "37/37 admitted (162 JS transitions), 0 diverged.",
     "tlc": "168 checks (116 pass, 52 expected CE; identical matrix to c3bacb887).",
     "release504": "PR #572 (98688b7b7, fast repeated writes via Log.x Map cache in noted() at src/core/store/engine.ts:298-307, reset in refresh() 226-229, and broadened from.ks cache in tell() 313-319; no reactive-core regressions) and PR #563 (ee45c0eac, unified jods/html and jods/html/hydrate runtime across src/html/{runtime,hydrate,index,client-api,client-keys}.ts; outside formal/tla/ reactive-core scope)."
+  },
+  "statusAtFea769bcf": {
+    "commit": "fea769bcf1a9d3afcbbf9af0d37662d576272f47",
+    "release": "jods@5.1.0 (Release PR #584)",
+    "coreReproductions": "1/20 reproduce (unchanged from 6259ec670): only CE-7 (documented behavior). CE-6, FV-500-PEEK, and FV-500-1 remain FIXED.",
+    "historyReproductions": "2/13 reproduce (+2 controls, unchanged from 6259ec670): HIST-2 and HIST-6 remain open (travelTo restore loop at src/history/core.ts:464-493).",
+    "propertyTests": "27/29 pass, 2 fail (PBT-H3, PBT-H4; 200 runs each).",
+    "traces": "37/37 admitted (162 JS transitions), 0 diverged.",
+    "tlc": "168 checks (116 pass, 52 expected CE; identical matrix to 6259ec670).",
+    "release510": "PR #589 (9936b2923, subscriber-churn and store-in-store fixes in src/core/store/engine.ts again() 132-142, unseen() 147-157, drop() 175-181, wake() 271 plus declare-field slimming in src/history/core.ts; zero reactive-core regressions), PR #585 (aeffb6261, new optional jods/context provide/consume in src/context/index.ts [82 lines]; outside formal/tla/ scope), PR #586 (f16772d1b, Shadow-crossing ancestor() in src/element/ancestor.ts [18 lines], re-exported from src/element/index.ts:4; outside formal/tla/ scope), and PR #582 (dfa0c5199, reverts PR #563 so src/html/index.ts [355 lines] restores its fast comment-free client runtime while src/html/hydrate.ts [344 lines] uses src/html/runtime.ts [623 lines]; outside formal/tla/ scope)."
   }
 }

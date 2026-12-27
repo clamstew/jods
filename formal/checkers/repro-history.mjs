@@ -1,5 +1,5 @@
 // History reproductions for TLC counterexamples of tla/HistoryCore.tla against
-// clamstew/jods main @ 6259ec670880b9b8c449bc683c1162a54406eea5 (dist/history.js).
+// clamstew/jods main @ fea769bcf1a9d3afcbbf9af0d37662d576272f47 (dist/history.js).
 // Each case prints REPRODUCED / NOT_REPRO plus the observed values.
 import { JODS_INDEX_URL, JODS_HISTORY_URL, JODS_BATCH_URL, resultsFile } from "./paths.mjs";
 const { store, computed } = await import(JODS_INDEX_URL());
@@ -8,7 +8,7 @@ const { batch } = await import(JODS_BATCH_URL());
 import { writeFileSync } from "node:fs";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const COMMIT = "6259ec670880b9b8c449bc683c1162a54406eea5";
+const COMMIT = "fea769bcf1a9d3afcbbf9af0d37662d576272f47";
 const E = (h) => JSON.stringify(h.getEntries().map((e) => e.state)) + "@" + h.getCurrentIndex();
 const D = (s, k = "dbl") => {
   const raw = s.getState()[k];
@@ -54,7 +54,7 @@ await test("HIST-1", "[Fixed in PR #206 / jods@3.1.1] Write synchronously after 
 });
 
 // HIST-2: ComputedMatchesHistoryPosition (fallback to definitions[0])
-await test("HIST-2", "undo() to an entry before a computed was defined leaves that computed on the store (travelTo never removes absent computed keys)", "HistoryCore.ComputedMatchesHistoryPosition; src/history/core.ts:463-492", async () => {
+await test("HIST-2", "undo() to an entry before a computed was defined leaves that computed on the store (travelTo never removes absent computed keys)", "HistoryCore.ComputedMatchesHistoryPosition; src/history/core.ts:464-493", async () => {
   const s = store({ count: 0 });
   const h = history(s);
   s.count = 1;                                   // idx 1
@@ -126,7 +126,7 @@ await test("HIST-5", "[Fixed in PR #530 / jods@5.0.0] After clear(), a redefined
 });
 
 // HIST-6: maxEntries trimming keeps pre-trim registry index
-await test("HIST-6", "After maxEntries trimming, a computed defined at the newest entry survives travelTo() an older entry (travelTo never removes absent computed keys)", "HistoryCore.ComputedMatchesHistoryPosition; src/history/core.ts:463-492", async () => {
+await test("HIST-6", "After maxEntries trimming, a computed defined at the newest entry survives travelTo() an older entry (travelTo never removes absent computed keys)", "HistoryCore.ComputedMatchesHistoryPosition; src/history/core.ts:464-493", async () => {
   const s = store({ count: 0 });
   const h = history(s, { maxEntries: 3 });
   s.count = 1; s.count = 2; s.count = 3;   // trimmed to [1,2,3]@2, registry index 3

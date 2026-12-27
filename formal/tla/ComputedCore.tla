@@ -2,24 +2,24 @@
 (*
  * Faithful abstract TLA+ specification of Jods computed values, memoization,
  * dirty propagation, and batch interaction at clamstew/jods main @
- * 6259ec670880b9b8c449bc683c1162a54406eea5 (jods@5.0.4).
+ * fea769bcf1a9d3afcbbf9af0d37662d576272f47 (jods@5.1.0).
  *
- * Mode = "main"        : main @ 6259ec670 (jods@5.0.4 read-log engine). Computed
+ * Mode = "main"        : main @ fea769bcf (jods@5.1.0 read-log engine). Computed
  *     values record their reads in c.l via watch() and validate freshness lazily
- *     on read via changed(c) and G.gen (engine.ts:189-194, 648-730), while writes
- *     propagate through tell() (engine.ts:309-332) and batches defer delivery in
- *     G.dirty until deliver(s) (engine.ts:260-268, 342-351).
+ *     on read via changed(c) and G.gen (engine.ts:205-210, 668-750), while writes
+ *     propagate through tell() (engine.ts:329-352) and batches defer delivery in
+ *     G.dirty until deliver(s) (engine.ts:282-288, 362-371).
  *     CE-3 (chained c2 stale after batch commit) and CE-4 (stale mid-batch read)
- *     do not occur. Note: in jods@5.0.0, peek() (engine.ts:181-187) also uses
- *     c.h (engine.ts:699) so thrown vs returned identical primitives are distinct.
+ *     do not occur. Note: in jods@5.0.0, peek() (engine.ts:197-203) also uses
+ *     c.h (engine.ts:719) so thrown vs returned identical primitives are distinct.
  * Mode = "main_e857da1": earlier baseline, where writes inside a batch only set
  *     pendingC1Mark and the commit left chained c2 clean but stale.
  *
- * Maps to (clamstew/jods @ 6259ec670, jods@5.0.4):
+ * Maps to (clamstew/jods @ fea769bcf, jods@5.1.0):
  *   - src/computed/index.ts (re-export of computed 1-3)
  *   - src/core/computed-value.ts (COMPUTED_SYMBOL 9, isComputed 30-32)
- *   - src/core/store/engine.ts (watch 105-127, peek 181-187, changed 189-194,
- *       wake 231-269, tell 309-332, deliver 342-351, computed 648-730)
+ *   - src/core/store/engine.ts (watch 105-127, peek 197-203, changed 205-210,
+ *       wake 247-289, tell 329-352, deliver 362-371, computed 668-750)
  *   - src/batch/index.ts (batch 31-48)
  *)
 EXTENDS Integers, FiniteSets
@@ -27,7 +27,7 @@ EXTENDS Integers, FiniteSets
 CONSTANTS
     Vals,
     MaxSteps,
-    Mode        \* "main" (= main @ 6259ec670) or "main_e857da1"
+    Mode        \* "main" (= main @ fea769bcf) or "main_e857da1"
 
 MainF4 == Mode = "main"
 
