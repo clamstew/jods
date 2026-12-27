@@ -440,11 +440,10 @@ export function checkJodsUsage(
   }
 
   if ([...templateValues(snippet)].some(({ before, tags }) => tags > 1 && /\skey=["']?$/.test(before))) {
-    const hydrate = imports.some(({ name, source }) => name === "html" && source === "jods/html/hydrate");
     findings.push({
-      severity: hydrate ? "warning" : "info",
+      severity: "info",
       rule: "key-inside-markup",
-      message: `${hydrate ? "In jods/html/hydrate" : "Before jods 5.0"}, key=\${...} only works on the first element of a template. Further inside it is a plain attribute, so typed text can end up in another item.`,
+      message: `Before jods 5.0, key=\${...} only works on the first element of a template. Further inside it is a plain attribute, so typed text can end up in another item.`,
       suggestion: "Give the element its own template: <main>${html`<todo-edit key=${todo.id} .todo=${todo}></todo-edit>`}</main>.",
     });
   }
