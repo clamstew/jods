@@ -3,7 +3,7 @@ title: Upgrading to version 6
 description: What to change when you move an app to jods 6
 ---
 
-# Upgrading to version 6
+# Upgrading to version 6 {#upgrading-to-version-6}
 
 ```bash
 npm install jods@6
@@ -127,7 +127,7 @@ These small changes can matter if you come from an earlier 4.x:
 - The package has 41 type files instead of 263. The types are the same.
 - From 4.9.1 on, a page shown again after the Back button takes what the next page saved, also with `jods/persist/session`, `jods/persist/indexeddb` and the full `jods/persist`, [but not in every case](./state-persistence#what-is-saved). `batch()` is faster, and so is each write after the first `batch()`.
 
-## From version 3
+## From version 3 {#from-version-3}
 
 **Did you use `sync` with `sensitiveKeys`, `allowPaths` or `validateSchema`?** Before version 4 they were ignored, so private keys may have been sent. If a password or token was in such a store, change it. [Details](https://github.com/clamstew/jods/issues/340)
 
@@ -148,7 +148,7 @@ Do the parts for version 4 above, and look for what you use:
 
 Some internal functions are no longer exported. The [changelog](https://github.com/clamstew/jods/blob/main/CHANGELOG.md) lists those, and everything else.
 
-## From version 2
+## From version 2 {#from-version-2}
 
 Do the steps for version 3, and import `batch` from `jods/batch`. It is no longer a method of the store.
 
@@ -170,6 +170,6 @@ batch(cart, () => {
 
 `cart.beginBatch()` and `cart.commitBatch()` become `beginBatch(cart)` and `commitBatch()`, from the same place.
 
-## From version 1
+## From version 1 {#from-version-1}
 
 `history`, `persist` and `sync` moved to `jods/history`, `jods/persist` and `jods/sync`. See [the old page about version 2](./migration-2.0.md), then do the steps above.
