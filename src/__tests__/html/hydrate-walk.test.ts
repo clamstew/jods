@@ -239,6 +239,35 @@ describe("jods/html/hydrate SSR-walk adapter", () => {
     expect(root.querySelector("p")!.textContent).toBe("Xb");
     expect(comments(root)).toEqual([]);
   });
+
+  it("skips inter-element whitespace before a primitive hole in multiline SSR", () => {
+    const root = document.createElement("div");
+    root.innerHTML = `<div>
+  <span>A</span>
+  <!--j0#0-->42<!--/j0#0-->
+</div>`;
+    const span = root.querySelector("span")!;
+    const view = (count: number) => html`<div>
+  <span>A</span>
+  ${count}
+</div>`;
+    expect(adopt(root, view(42))).toBe(true);
+    expect(root.querySelector("span")).toBe(span);
+    expect(root.querySelector("div")!.textContent).toContain("42");
+    render(root, view(7));
+    expect(root.querySelector("span")).toBe(span);
+    expect(root.querySelector("div")!.textContent).toContain("7");
+    expect(comments(root)).toEqual([]);
+  });
+
+  it("falls back when an empty nested template is followed by a missing list item", () => {
+    const root = document.createElement("div");
+    root.innerHTML = `<ul><li>A</li></ul>`;
+    const view = () => html`<ul>${[html`<li>${"A"}</li>`, html``, html`<li>${"B"}</li>`]}</ul>`;
+    expect(adopt(root, view())).toBe(false);
+    expect(Array.from(root.querySelectorAll("li"), (li) => li.textContent)).toEqual(["A", "B"]);
+    expect(comments(root)).toEqual([]);
+  });
 });
 
 describe.skipIf(!existsSync(resolve(__dirname, "../../../dist/html-hydrate.js")))("built dist/html-hydrate.js", () => {
@@ -272,5 +301,33 @@ describe.skipIf(!existsSync(resolve(__dirname, "../../../dist/html-hydrate.js"))
     expect(spaceRoot.querySelector("p")!.childNodes[0]).toBe(space);
     render(spaceRoot, text("X"));
     expect(spaceRoot.querySelector("p")!.textContent).toBe("Xb");
+  });
+
+  it("hydrates multiline primitive holes and falls back on an empty nested template rewind", async () => {
+    const { html, render } = await load();
+    const adopt = (root: ParentNode, result: { [key: symbol]: (root: ParentNode, hyd?: number) => boolean }) =>
+      result[Symbol.for("jods.render")](root, 1);
+
+    const multi = document.createElement("div");
+    multi.innerHTML = `<div>
+  <span>A</span>
+  <!--j0#0-->42<!--/j0#0-->
+</div>`;
+    const span = multi.querySelector("span")!;
+    const view = (count: number) => html`<div>
+  <span>A</span>
+  ${count}
+</div>`;
+    expect(adopt(multi, view(42))).toBe(true);
+    expect(multi.querySelector("span")).toBe(span);
+    render(multi, view(7));
+    expect(multi.querySelector("span")).toBe(span);
+    expect(multi.querySelector("div")!.textContent).toContain("7");
+
+    const list = document.createElement("div");
+    list.innerHTML = `<ul><li>A</li></ul>`;
+    const rows = () => html`<ul>${[html`<li>${"A"}</li>`, html``, html`<li>${"B"}</li>`]}</ul>`;
+    expect(adopt(list, rows())).toBe(false);
+    expect(Array.from(list.querySelectorAll("li"), (li) => li.textContent)).toEqual(["A", "B"]);
   });
 });

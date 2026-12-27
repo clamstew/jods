@@ -100,13 +100,14 @@ const takeText = (want: string, parent: any, ln: any, stop: any, bound?: any): a
 };
 
 const takeHole = (part: number, value: any, parent: any, from: any, stop: any, proto: any, svg: any, at: any[]): any => {
-  let ln = skip(from, stop, value == null || typeof value !== "object" ? 1 : undefined);
   const bound = proto.nextSibling; // bound: proto node after this hole
   if (value == null || typeof value !== "object") {
-    const taken = takeText(value == null || value === false || value === true ? "" : String(value), parent, ln, stop, bound); // taken: [next live, text node]
+    const want = value == null || value === false || value === true ? "" : String(value); // want: text this hole should show
+    const taken = takeText(want, parent, skip(from, stop, want && !want.trim() ? 1 : undefined), stop, bound); // taken: [next live, text node]
     at[part] = taken[1];
     return taken;
   }
+  let ln = skip(from, stop);
   const items: any[] = [], shown: any[] = []; // items: flattened hole values; shown: bound nodes
   flat(value, items);
   for (const item of items) {
@@ -115,7 +116,7 @@ const takeHole = (part: number, value: any, parent: any, from: any, stop: any, p
       const nested = adopt(item, svg || inSvg(parent), parent, ln, stop);
       if (!nested) return;
       shown.push(nested[0]);
-      ln = nested[1] || nested[0].n.at(-1)?.nextSibling;
+      ln = nested[1];
     } else if (item?.nodeType > 0) {
       if (ln === item) ln = ln.nextSibling;
       const slot = { n: item }; // slot: shown app node
