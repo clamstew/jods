@@ -13,7 +13,17 @@ Casi todo el código de la versión 5 funciona tal cual. `onUpdate()` y `subscri
 
 ## Desde la versión 5 {#from-version-5}
 
-Hasta la 5.x, un suscriptor que tomaba una lista o un objeto oía cada escritura por debajo de esa clave raíz. Desde la 6.0, oye solo los valores que leyó mientras se ejecutaba el callback.
+Estos cinco cambios son lo que es la 6.0 cuando vienes de la 5.x (incluida la 5.2.0):
+
+| Cambio | Qué cambió en la 6.0 |
+| --- | --- |
+| 1. `onUpdate()` y `subscribe()` siguen solo lo que leen | En la 5.x oían cada escritura por debajo de una clave raíz que tomaban. Desde la 6.0 oyen solo lo que leen. Sin error. Patrones abajo. |
+| 2. Un elemento eliminado se queda eliminado en `jods/sync` | Un cambio dentro de un elemento que no está se omite, así que gana la eliminación. Llena primero un par vacío con el estado completo. |
+| 3. Los filtros de datos privados son un import | Las opciones antiguas lanzan un error. Importa `filter` o `protect`. Tabla abajo. |
+| 4. Las entradas de `history()` no tienen `diff` | Las entradas son solo `{ state, timestamp }`. Llama a `diff(prev.state, entry.state)` desde `jods/diff`. |
+| 5. `diff` viene de `jods/diff` | Importa `diff` y `DiffResult` desde `jods/diff`, no desde `jods`. |
+
+En la 5.x, un suscriptor que tomaba una lista o un objeto oía cada escritura por debajo de esa clave raíz. Desde la 6.0, oye solo los valores que leyó mientras se ejecutaba el callback.
 
 Busca estos patrones. Ninguno lanza un error:
 
@@ -28,6 +38,8 @@ Busca estos patrones. Ninguno lanza un error:
 | `diff` o `DiffResult` desde la entrada principal `jods` | Impórtalos desde `jods/diff`. |
 
 Siguen oyendo cada cambio en lo que copian: un callback que no lee nada (`onUpdate(s, () => save())`), `json(s)`, `JSON.stringify(s.rows)` y `s.getState()`.
+
+En `jods/sync`, si un lado elimina un objeto mientras otro cambia algo dentro, gana la eliminación (cambio 2). Un cambio dentro de un objeto que no está se omite, así que nadie recibe medio elemento. Un cliente que empieza vacío debe recibir primero el estado completo: envíaselo como `changes` sin marcadores, o llama a `patch(store, state)` antes de `sync()`. Ver [Qué garantiza sync](./sync/api-reference#guarantees).
 
 Estas llamadas lanzan un error. El error nombra el import:
 

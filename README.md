@@ -180,7 +180,7 @@ More: [Bundle size](https://jods.run/bundle-size) · [API reference](https://jod
 
 | Subpath | Key exports | Adds (gzip) | Docs |
 | --- | --- | ---: | --- |
-| `jods` | `{ store }`, `computed`, `json`, `diff`, `onUpdate` | **2.87 kB** with only `store` | [API](https://jods.run/api-reference) |
+| `jods` | `{ store }`, `computed`, `json`, `onUpdate` | **2.87 kB** with only `store` | [API](https://jods.run/api-reference) |
 | `jods/batch` | `batch`, `beginBatch`, `commitBatch` | +223 B | [Batch](https://jods.run/batch) |
 | `jods/diff` | `diff` | +1.16 kB | [API](https://jods.run/api-reference#diff) |
 | `jods/i18n` | `i18n` | +477 B | [Localization](https://jods.run/i18n) |

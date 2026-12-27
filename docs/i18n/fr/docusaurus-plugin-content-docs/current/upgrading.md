@@ -13,7 +13,17 @@ Presque tout le code de la version 5 marche tel quel. `onUpdate()` et `subscribe
 
 ## Depuis la version 5 {#from-version-5}
 
-Jusqu'à la 5.x, un abonné qui prenait une liste ou un objet entendait chaque écriture sous cette clé racine. À partir de la 6.0, il n'entend que les valeurs lues pendant l'exécution du callback.
+Ces cinq changements sont ce qu'est la 6.0 quand vous venez de la 5.x (y compris la 5.2.0) :
+
+| Changement | Ce qui a changé en 6.0 |
+| --- | --- |
+| 1. `onUpdate()` et `subscribe()` ne suivent que ce qu'ils lisent | En 5.x ils entendaient chaque écriture sous une clé racine qu'ils prenaient. À partir de la 6.0 ils n'entendent que ce qu'ils lisent. Pas d'erreur. Motifs ci-dessous. |
+| 2. Un élément supprimé reste supprimé dans `jods/sync` | Un changement dans un élément manquant est ignoré, donc la suppression l'emporte. Remplissez d'abord un pair vide avec l'état complet. |
+| 3. Les filtres de données privées sont un import | Les anciennes options lèvent une erreur. Importez `filter` ou `protect`. Tableau ci-dessous. |
+| 4. Les entrées de `history()` n'ont pas de `diff` | Les entrées ne sont que `{ state, timestamp }`. Appelez `diff(prev.state, entry.state)` depuis `jods/diff`. |
+| 5. `diff` vient de `jods/diff` | Importez `diff` et `DiffResult` depuis `jods/diff`, pas depuis `jods`. |
+
+En 5.x, un abonné qui prenait une liste ou un objet entendait chaque écriture sous cette clé racine. À partir de la 6.0, il n'entend que les valeurs lues pendant l'exécution du callback.
 
 Cherchez ces motifs. Aucun ne lève d'erreur :
 
@@ -28,6 +38,8 @@ Cherchez ces motifs. Aucun ne lève d'erreur :
 | `diff` ou `DiffResult` depuis l'entrée principale `jods` | Importez-les depuis `jods/diff`. |
 
 Ceux-ci entendent encore chaque changement dans ce qu'ils copient : un callback qui ne lit rien (`onUpdate(s, () => save())`), `json(s)`, `JSON.stringify(s.rows)` et `s.getState()`.
+
+Dans `jods/sync`, si un côté supprime un objet pendant qu'un autre y change quelque chose, la suppression l'emporte (changement 2). Un changement dans un objet qui n'est pas là est ignoré, donc personne ne reçoit un demi-élément. Un client qui part vide doit d'abord recevoir l'état complet : envoyez-le dans `changes` sans marqueurs, ou appelez `patch(store, state)` avant `sync()`. Voir [Ce que sync garantit](./sync/api-reference#guarantees).
 
 Ces appels lèvent une erreur. L'erreur nomme l'import :
 

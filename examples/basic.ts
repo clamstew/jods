@@ -1,4 +1,5 @@
-import { store, json, onUpdate, computed, diff } from "../dist/index.js";
+import { store, json, onUpdate, computed } from "../dist/index.js";
+import { diff } from "../dist/diff.js";
 
 // Define the User interface
 interface User {
