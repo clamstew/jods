@@ -23,7 +23,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/fr/assets/css/styles.30f65dd1.css">
-<script src="/fr/assets/js/runtime~main.e5ac76a0.js" defer="defer"></script>
+<script src="/fr/assets/js/runtime~main.d3b550d6.js" defer="defer"></script>
 <script src="/fr/assets/js/main.28e0ebda.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -59,7 +59,7 @@
 <li><strong>Le curseur dans <code>type=&quot;email&quot;</code>.</strong> Quand <code>.value</code> change, le curseur va à la fin, car les navigateurs ne disent pas où il se trouve dans ce type de champ.</li>
 <li><strong>Éléments à texte brut.</strong> Les trous entre les balises de <code>&lt;textarea&gt;</code>, <code>&lt;style&gt;</code>, <code>&lt;title&gt;</code> et <code>&lt;script&gt;</code> n&#x27;affichent rien. Écrivez <code>value=${…}</code> sur un <code>&lt;textarea&gt;</code> (avant la 5.0, <code>.defaultValue=</code>), et <code>.textContent=${…}</code> sur les autres.</li>
 <li><strong>Contenu de <code>&lt;template&gt;</code>.</strong> Les trous à l&#x27;intérieur d&#x27;un élément <code>&lt;template&gt;</code> imbriqué ne sont pas parcourus.</li>
-<li><strong>Marqueurs de commentaire.</strong> À partir de la 5.0, <code>jods/html</code> n&#x27;en laisse aucun dans la page. <code>jods/html/hydrate</code> en laisse : <code>innerHTML</code> montre un commentaire avant et après chaque trou.</li>
+<li><strong>Marqueurs de commentaire.</strong> À partir de la 5.0, <code>jods/html</code> n&#x27;en laisse aucun dans la page. <code>jods/html/hydrate</code> retire les marqueurs du HTML serveur au premier parcours et n&#x27;en laisse plus ensuite.</li>
 <li><strong>Navigateur uniquement.</strong> <code>render</code> a besoin de <code>document</code>.</li>
 <li><strong>Trusted Types.</strong> Le montage assigne <code>innerHTML</code> sur un <code>&lt;template&gt;</code>. Une CSP Trusted Types doit autoriser cette assignation (ou une politique capable de produire le markup).</li>
 <li><strong>Conteneurs vidés.</strong> Si autre chose appelle <code>container.replaceChildren()</code> ou définit <code>innerHTML = &quot;&quot;</code>, le <code>render</code> suivant avec le même template remonte au lieu de mettre à jour des nœuds détachés.</li>

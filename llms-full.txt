@@ -3685,7 +3685,7 @@ From 5.0 on, a `key` also works on an element further inside: with a new key, jo
 - **Caret in `type="email"`.** When `.value` changes, the caret goes to the end, because browsers do not tell where it is in such a field.
 - **Raw-text elements.** Holes between the tags of `<textarea>`, `<style>`, `<title>`, and `<script>` show nothing. Write `value=${…}` on a `<textarea>` (before 5.0, `.defaultValue=`), and `.textContent=${…}` on the others.
 - **`<template>` content.** Holes inside a nested `<template>` element are not walked.
-- **Comment markers.** From 5.0 on, `jods/html` leaves none in the page. `jods/html/hydrate` does: `innerHTML` shows a comment before and after each hole.
+- **Comment markers.** From 5.0 on, `jods/html` leaves none in the page. `jods/html/hydrate` strips SSR markers on the first walk and then leaves none either.
 - **Browser-only.** `render` needs `document`.
 - **Trusted Types.** Mounting assigns `innerHTML` on a `<template>`. A Trusted Types CSP must allow that assignment (or a policy that can produce the markup).
 - **Cleared containers.** If something else calls `container.replaceChildren()` or sets `innerHTML = ""`, the next `render` with the same template remounts instead of updating detached nodes.

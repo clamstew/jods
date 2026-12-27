@@ -3685,7 +3685,7 @@ html`<ul>
 - **Le curseur dans `type="email"`.** Quand `.value` change, le curseur va à la fin, car les navigateurs ne disent pas où il se trouve dans ce type de champ.
 - **Éléments à texte brut.** Les trous entre les balises de `<textarea>`, `<style>`, `<title>` et `<script>` n'affichent rien. Écrivez `value=${…}` sur un `<textarea>` (avant la 5.0, `.defaultValue=`), et `.textContent=${…}` sur les autres.
 - **Contenu de `<template>`.** Les trous à l'intérieur d'un élément `<template>` imbriqué ne sont pas parcourus.
-- **Marqueurs de commentaire.** À partir de la 5.0, `jods/html` n'en laisse aucun dans la page. `jods/html/hydrate` en laisse : `innerHTML` montre un commentaire avant et après chaque trou.
+- **Marqueurs de commentaire.** À partir de la 5.0, `jods/html` n'en laisse aucun dans la page. `jods/html/hydrate` retire les marqueurs du HTML serveur au premier parcours et n'en laisse plus ensuite.
 - **Navigateur uniquement.** `render` a besoin de `document`.
 - **Trusted Types.** Le montage assigne `innerHTML` sur un `<template>`. Une CSP Trusted Types doit autoriser cette assignation (ou une politique capable de produire le markup).
 - **Conteneurs vidés.** Si autre chose appelle `container.replaceChildren()` ou définit `innerHTML = ""`, le `render` suivant avec le même template remonte au lieu de mettre à jour des nœuds détachés.

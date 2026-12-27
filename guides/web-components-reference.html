@@ -23,7 +23,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/assets/css/styles.d730cc77.css">
-<script src="/assets/js/runtime~main.8d483fc6.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.a464e171.js" defer="defer"></script>
 <script src="/assets/js/main.55a36d42.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -59,7 +59,7 @@
 <li><strong>Caret in <code>type=&quot;email&quot;</code>.</strong> When <code>.value</code> changes, the caret goes to the end, because browsers do not tell where it is in such a field.</li>
 <li><strong>Raw-text elements.</strong> Holes between the tags of <code>&lt;textarea&gt;</code>, <code>&lt;style&gt;</code>, <code>&lt;title&gt;</code>, and <code>&lt;script&gt;</code> show nothing. Write <code>value=${…}</code> on a <code>&lt;textarea&gt;</code> (before 5.0, <code>.defaultValue=</code>), and <code>.textContent=${…}</code> on the others.</li>
 <li><strong><code>&lt;template&gt;</code> content.</strong> Holes inside a nested <code>&lt;template&gt;</code> element are not walked.</li>
-<li><strong>Comment markers.</strong> From 5.0 on, <code>jods/html</code> leaves none in the page. <code>jods/html/hydrate</code> does: <code>innerHTML</code> shows a comment before and after each hole.</li>
+<li><strong>Comment markers.</strong> From 5.0 on, <code>jods/html</code> leaves none in the page. <code>jods/html/hydrate</code> strips SSR markers on the first walk and then leaves none either.</li>
 <li><strong>Browser-only.</strong> <code>render</code> needs <code>document</code>.</li>
 <li><strong>Trusted Types.</strong> Mounting assigns <code>innerHTML</code> on a <code>&lt;template&gt;</code>. A Trusted Types CSP must allow that assignment (or a policy that can produce the markup).</li>
 <li><strong>Cleared containers.</strong> If something else calls <code>container.replaceChildren()</code> or sets <code>innerHTML = &quot;&quot;</code>, the next <code>render</code> with the same template remounts instead of updating detached nodes.</li>

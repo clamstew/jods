@@ -89,7 +89,7 @@ Desde la 5.0, un `key` también funciona en un elemento más adentro: con una cl
 - **El cursor en `type="email"`.** Cuando cambia `.value`, el cursor va al final, porque los navegadores no dicen dónde está en ese tipo de campo.
 - **Elementos de texto crudo.** Los huecos entre las etiquetas de `<textarea>`, `<style>`, `<title>` y `<script>` no muestran nada. Escribe `value=${…}` en un `<textarea>` (antes de la 5.0, `.defaultValue=`), y `.textContent=${…}` en los demás.
 - **Contenido de `<template>`.** Los huecos dentro de un `<template>` anidado no se recorren.
-- **Marcadores de comentario.** Desde la 5.0, `jods/html` no deja ninguno en la página. `jods/html/hydrate` sí: `innerHTML` muestra un comentario antes y después de cada hueco.
+- **Marcadores de comentario.** Desde la 5.0, `jods/html` no deja ninguno en la página. `jods/html/hydrate` quita los marcadores del HTML del servidor en el primer recorrido y después tampoco deja ninguno.
 - **Solo navegador.** `render` necesita `document`.
 - **Trusted Types.** El montaje asigna `innerHTML` en un `<template>`. Un CSP de Trusted Types debe permitir esa asignación (o una política que pueda producir el markup).
 - **Contenedores vaciados.** Si otra cosa llama a `container.replaceChildren()` o asigna `innerHTML = ""`, el siguiente `render` con la misma plantilla remonta en lugar de actualizar nodos desconectados.
