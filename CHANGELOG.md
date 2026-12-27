@@ -1,5 +1,19 @@
 # jods
 
+## 5.2.0
+
+### Minor Changes
+
+- [#593](https://github.com/clamstew/jods/pull/593) [`8f90fb3`](https://github.com/clamstew/jods/commit/8f90fb3c5b543472f0595e7e6977a499ee2ffc0c) Thanks [@clamstew](https://github.com/clamstew)! - New optional entry `jods/diff`: the same `diff()` and `DiffResult` as `jods`. `diff` stays on the main entry until 6.0, so existing imports keep working.
+
+### Patch Changes
+
+- [#596](https://github.com/clamstew/jods/pull/596) [`a58f194`](https://github.com/clamstew/jods/commit/a58f1946f8d009d75cc733cc51aa61cca0d6f655) Thanks [@clamstew](https://github.com/clamstew)! - `jods/html/hydrate` walks server HTML, strips SSR markers, and then updates with the same single-text-node runtime as `jods/html`. The page stays free of comment markers, and an app that imports both entries pays mainly for the thin walker.
+
+- [#599](https://github.com/clamstew/jods/pull/599) [`070cfcb`](https://github.com/clamstew/jods/commit/070cfcb85150edd46b9471e4dfe0d8d31e764060) Thanks [@clamstew](https://github.com/clamstew)! - In development, `onUpdate()` / `subscribe()` warn once when a callback relies on 5.x broad wakes (Slot / MOVED / shallow object reads) that go away in jods 6.0. The warning is only enabled by the development entry.
+
+- [#595](https://github.com/clamstew/jods/pull/595) [`0baad6b`](https://github.com/clamstew/jods/commit/0baad6b81118f4fb768c8479eea8ea0f2d363e84) Thanks [@clamstew](https://github.com/clamstew)! - `jods/persist/local` with `jods/sync` on the same store no longer loses the last write or loops across tabs. While `sync()` is active, `persist/local` still saves to `localStorage` but does not take values from other tabs, either on storage events or when saving, so each change has one path. Calling the same sync cleanup function more than once has no further effect. Stopping sync re-enables cross-tab storage takes. `persist/local` alone is unchanged.
+
 ## 5.1.0
 
 ### Minor Changes
