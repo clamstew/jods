@@ -42,8 +42,12 @@ it("a store in a field belongs to one element", async () => {
 });
 
 it("ancestor finds the parent store across Shadow DOM", async () => {
-  const code = blocks.find((block) => block.includes("ancestor(this, XTabs)"))!;
-  const body = code.replace(/^import .*$/gm, "");
+  const parent = blocks.find((block) => block.startsWith("// x-tabs.ts"))!;
+  const child = blocks.find((block) => block.includes("ancestor(this, XTabs)"))!;
+  const body = [parent, child]
+    .join("\n")
+    .replace(/^import .*$/gm, "")
+    .replace(/^export class /gm, "class ");
   const { XTabs, XTab } = new Function(
     "store",
     "JodsElement",
@@ -51,12 +55,12 @@ it("ancestor finds the parent store across Shadow DOM", async () => {
     "ancestor",
     `${body}\nreturn { XTabs, XTab };`
   )(store, JodsElement, html, ancestor);
-  XTabs.define("guide-x-tabs");
-  XTab.define("guide-x-tab");
-  const tabs = document.createElement("guide-x-tabs");
-  const a = document.createElement("guide-x-tab") as HTMLElement & { name: string };
+  expect(customElements.get("x-tabs")).toBe(XTabs);
+  expect(customElements.get("x-tab")).toBe(XTab);
+  const tabs = document.createElement("x-tabs");
+  const a = document.createElement("x-tab") as HTMLElement & { name: string };
   a.name = "a";
-  const b = document.createElement("guide-x-tab") as HTMLElement & { name: string };
+  const b = document.createElement("x-tab") as HTMLElement & { name: string };
   b.name = "b";
   a.textContent = "A";
   b.textContent = "B";

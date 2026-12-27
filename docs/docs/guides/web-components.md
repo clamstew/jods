@@ -58,7 +58,7 @@ import { store } from "jods";
 import { JodsElement } from "jods/element";
 import { html } from "jods/html";
 
-class XTabs extends JodsElement {
+export class XTabs extends JodsElement {
   static shadow = true;
   tabs = store({ active: "a" });
   render() {
@@ -72,6 +72,7 @@ XTabs.define("x-tabs");
 // x-tab.ts
 import { ancestor, JodsElement } from "jods/element";
 import { html } from "jods/html";
+import { XTabs } from "./x-tabs";
 
 class XTab extends JodsElement {
   static shadow = true;
