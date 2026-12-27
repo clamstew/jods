@@ -469,7 +469,7 @@ Seulement pour un DOM fait à la main. Avec `html`, utilisez `key=${item.id}`.
 | Un bouton dans un formulaire sans `@submit` qui a rechargé la page | `type="button"`, ou `@submit` |
 | `onUpdate(s, state => ...)`, une fonction avec des arguments (à partir de la 5.0) | Lisez dans le store : `onUpdate(s, () => s.count)` |
 | Un abonné qui change ce qu'il lit, à chaque exécution (à partir de la 5.0) | Ne l'écrivez que s'il doit changer |
-| `onUpdate` / `subscribe` qui prennent une liste ou un objet sans lire à l'intérieur, puis s'exécutent pour une écriture plus profonde (à partir de la 5.1, avant la 6.0) | Lisez les propriétés nécessaires dans le callback, utilisez `json(store)`, ou ne lisez rien pour les mises à jour du store entier |
+| `onUpdate` / `subscribe` qui prennent une liste ou un objet sans lire à l'intérieur, puis s'exécutent pour une écriture plus profonde (à partir de la 5.2, avant la 6.0) | Lisez les propriétés nécessaires dans le callback, utilisez `json(store)`, ou ne lisez rien pour les mises à jour du store entier |
 
 Les versions publiées ne contiennent rien de tout cela. Vite (`vite dev`) et webpack (`mode: "development"`) chargent les conseils d'eux-mêmes. Avec Node, lancez `node -C development app.js`. Sans bundler, importez `dist/index.dev.js` et `dist/element.dev.js`.
 

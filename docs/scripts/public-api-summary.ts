@@ -32,6 +32,7 @@ const ENTRY_FILES: Record<string, string> = {
   "./html/hydrate": "html/hydrate.ts",
   "./list": "list/index.ts",
   "./batch": "batch/index.ts",
+  "./diff": "diff/index.ts",
   "./i18n": "i18n/index.ts",
   "./context": "context/index.ts",
 };

@@ -469,7 +469,7 @@ Desde la versión 4.6, `jods`, `jods/element` y `jods/persist/local` avisan en l
 | Un botón en un formulario sin `@submit` que recargó la página | `type="button"`, o `@submit` |
 | `onUpdate(s, state => ...)`, una función con argumentos (desde la 5.0) | Lee del store: `onUpdate(s, () => s.count)` |
 | Un suscriptor que cambia lo que lee, cada vez que se ejecuta (desde la 5.0) | Escríbelo solo cuando tenga que cambiar |
-| `onUpdate` / `subscribe` que toman una lista u objeto y no leen dentro, y luego corren por un cambio más profundo (desde la 5.1, antes de la 6.0) | Lee en el callback las propiedades que necesitas, usa `json(store)`, o no leas nada para actualizaciones de todo el store |
+| `onUpdate` / `subscribe` que toman una lista u objeto y no leen dentro, y luego corren por un cambio más profundo (desde la 5.2, antes de la 6.0) | Lee en el callback las propiedades que necesitas, usa `json(store)`, o no leas nada para actualizaciones de todo el store |
 
 Las versiones publicadas no incluyen nada de esto. Vite (`vite dev`) y webpack (`mode: "development"`) cargan los avisos por sí solos. En Node, usa `node -C development app.js`. Sin bundler, importa `dist/index.dev.js` y `dist/element.dev.js`.
 
