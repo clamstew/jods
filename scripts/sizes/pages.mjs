@@ -36,7 +36,7 @@ export function pages({ sizes, limits }) {
     { text: "**With only `jods/element`** ({size}),", values: [size(element)] },
     { row: code("jods"), values: [size(store)] },
     ...Object.keys(entries)
-      .filter((name) => name.startsWith("jods/"))
+      .filter((name) => name.startsWith("jods/") && adds[name] != null)
       .map((name) => ({ row: code(name), values: [size(adds[name])] })),
   ]);
 

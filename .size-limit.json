@@ -4,13 +4,13 @@
     "path": "dist/index.js",
     "import": "{ store }",
     "gzip": true,
-    "limit": "3.45 kB"
+    "limit": "2.95 kB"
   },
   {
     "name": "full main entry",
     "path": "dist/index.js",
     "gzip": true,
-    "limit": "5.1 kB"
+    "limit": "4.25 kB"
   },
   {
     "name": "a page: store, element and html",
@@ -21,14 +21,14 @@
       "dist/html.js": "{ html }"
     },
     "gzip": true,
-    "limit": "8.45 kB"
+    "limit": "7.95 kB"
   },
   {
     "name": "history entry",
     "path": "dist/history.js",
     "import": "*",
     "gzip": true,
-    "limit": "5.25 kB"
+    "limit": "4.50 kB"
   },
   {
     "name": "{ store } + history",
@@ -38,28 +38,28 @@
       "dist/history.js": "*"
     },
     "gzip": true,
-    "limit": "6.95 kB"
+    "limit": "6.05 kB"
   },
   {
     "name": "persist entry",
     "path": "dist/persist.js",
     "import": "*",
     "gzip": true,
-    "limit": "4.8 kB"
+    "limit": "4.50 kB"
   },
   {
     "name": "persist/adapters entry",
     "path": "dist/persist-adapters.js",
     "import": "*",
     "gzip": true,
-    "limit": "1.6 kB"
+    "limit": "1.60 kB"
   },
   {
     "name": "persist/local entry",
     "path": "dist/persist-local.js",
     "import": "*",
     "gzip": true,
-    "limit": "2.76 kB"
+    "limit": "2.40 kB"
   },
   {
     "name": "persist/session entry",
@@ -87,7 +87,7 @@
     "path": "dist/sync.js",
     "import": "*",
     "gzip": true,
-    "limit": "5.1 kB"
+    "limit": "4.50 kB"
   },
   {
     "name": "sync/protect entry",
@@ -101,14 +101,14 @@
     "path": "dist/stream.js",
     "import": "*",
     "gzip": true,
-    "limit": "3.6 kB"
+    "limit": "3.20 kB"
   },
   {
     "name": "element entry",
     "path": "dist/element.js",
     "import": "*",
     "gzip": true,
-    "limit": "3.15 kB"
+    "limit": "2.70 kB"
   },
   {
     "name": "react entry",
@@ -120,7 +120,7 @@
       "react-dom",
       "react/jsx-runtime"
     ],
-    "limit": "8.95 kB"
+    "limit": "8.60 kB"
   },
   {
     "name": "preact entry",
@@ -132,21 +132,21 @@
       "preact/hooks",
       "preact/jsx-runtime"
     ],
-    "limit": "8.7 kB"
+    "limit": "7.45 kB"
   },
   {
     "name": "h entry",
     "path": "dist/h.js",
     "import": "*",
     "gzip": true,
-    "limit": "500 B"
+    "limit": "475 B"
   },
   {
     "name": "html entry",
     "path": "dist/html.js",
     "import": "{ html, render }",
     "gzip": true,
-    "limit": "3.7 kB"
+    "limit": "3.70 kB"
   },
   {
     "name": "html/hydrate entry",
@@ -167,7 +167,7 @@
     "path": "dist/batch.js",
     "import": "*",
     "gzip": true,
-    "limit": "2 kB"
+    "limit": "1.60 kB"
   },
   {
     "name": "diff entry",
@@ -181,6 +181,6 @@
     "path": "dist/i18n.js",
     "import": "*",
     "gzip": true,
-    "limit": "1 kB"
+    "limit": "700 B"
   }
 ]
