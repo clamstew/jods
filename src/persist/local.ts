@@ -8,8 +8,8 @@
 // lost. sessionStorage belongs to one tab, so none of this
 // is in web-storage.ts: `jods/persist/session` would pay for it. The load, backup,
 // pagehide and pageshow rules are alike there, so a fix here may be needed there too.
-import { close, isOpen, open } from "../core/store/engine";
-import { bad, merge, shape, type WebPersistOptions } from "./web-storage";
+import { COMPUTED_SYMBOL, close, isOpen, NODE, open } from "../core/store/engine";
+import { bad, shape, type WebPersistOptions } from "./web-storage";
 
 export type { WebPersistOptions };
 
@@ -29,6 +29,27 @@ const parse = (raw?: string | null, value?: unknown): any => {
   } catch {
     /* nothing stored, cut off, or a value that JSON cannot write */
   }
+};
+
+// Mirrors web-storage merge, bound to NODE / COMPUTED_SYMBOL already imported for #430.
+// Keeps Symbol.for out of this entry so session can stay on the lean path.
+const merge = (t: any, d: any, exact?: boolean): void => {
+  const raw = t[NODE]?.o || t; // raw: nested proxy target
+  for (const k in exact && raw)
+    if (!(k in d || typeof raw[k] == "function")) delete t[k];
+  for (const k in d) {
+    try {
+      if (bad(k) || raw[k]?.[COMPUTED_SYMBOL]) continue;
+      const c = t[k]; // c: current live value
+      const v = d[k]; // v: stored value
+      const type = shape(v);
+      if (type && type == shape(c)) merge(c, v, exact || type > 1);
+      else t[k] = v;
+    } catch {
+      /* skip read-only computed() keys */
+    }
+  }
+  if (shape(d) > 1) t.length = d.length;
 };
 
 // put: `v` as t[k]. An object that is there stays, and gets the values.
@@ -103,77 +124,82 @@ export function persist(
   // Takes what other tabs changed, then saves what this tab changed. The first call
   // loads. With an event it only takes, and a waiting change keeps its own timer:
   // if every tab saved on an event, they would all save at once and lose changes.
+  // While sync() is active on this store, neither storage/pageshow events nor saves take
+  // values from other tabs (#430).
+  // Positive `==` (not early-return `!=`) keeps the minified gate small.
   const save = (event?: any): void => {
-    if ((event?.key ?? key) != key) return;
-    try {
-      const first: any = !s;
-      const raw = (s = localStorage).getItem(key);
-      let now = parse("", store); // now: the store's values
-      let out = parse(raw); // out: what is stored
-      if (shape(out) == 1 && ver != undefined && ver !== out.version)
-        out = first && (o.migrate ? o.migrate(out) : (used = raw) && 0);
-      let ok: any; // ok: can the app use the stored value?
+    // NODE.y: sync() refcount on the store node
+    if ((event?.key ?? key) == key && !(store[NODE].y && event?.type))
       try {
-        ok = shape(out) == 1 && (o.validate ? o.validate(out) : 1);
-      } catch {
-        /* no */
-      }
-      if (ok?.valid ?? ok) {
-        used = raw;
-        last = { ...last, ...out };
-      } else out = seen;
-
-      busy = 1;
-      const told = !isOpen(store); // told: no batch of the app is open, so each change was told
-      open(store); // subscribers run once, when every value is complete
-      // clash: more than 1 when both tabs made an item with the same new id, as `nextId++` does.
-      // Then nothing is merged, or two items would have that id. Once it is 1, it stays: what
-      // comes in from the other tab after that is no clash. And to count takes long.
-      let clash = 2;
-      for (const k in last) {
+        const first: any = !s;
+        const raw = (s = localStorage).getItem(key);
+        let now = parse("", store); // now: the store's values
+        let out = parse(raw); // out: what is stored
+        if (shape(out) == 1 && ver != undefined && ver !== out.version)
+          out = first && (o.migrate ? o.migrate(out) : (used = raw) && 0);
+        let ok: any; // ok: can the app use the stored value?
         try {
-          if (!drop(k) && text(out[k]) != text(seen[k])) {
-            // Merge what this tab changed and did not save: a waiting change, or in an open batch
-            // one that is not told yet.
-            const mine = (!event || timer || !told) && text(now[k]) != text(seen[k]);
-            // This looks at everything, so not for each number and text. It reads `store`:
-            // `both` changes `now`, even if it throws.
-            if (mine && clash > 1 && shape(now[k]))
-              clash = 1 + ids(seen, out) + ids(seen, store) - ids(seen, out, store) - ids(seen);
-            const next = mine ? parse("", both(seen[k], now[k], out[k], clash)) : out[k];
-            // As for the store below. So the keys of an item get the same order in both,
-            // which `text` compares too. A copy, because the store may change `out[k]`.
-            put(seen, k, parse("", out[k]), true);
-            put(store, k, next, !first); // the first time only lists are exact
-          }
+          ok = shape(out) == 1 && (o.validate ? o.validate(out) : 1);
         } catch {
-          // The value is frozen, or both tabs changed the same place
+          /* no */
+        }
+        if (ok?.valid ?? ok) {
+          used = raw;
+          last = { ...last, ...out };
+        } else out = seen;
+
+        busy = 1;
+        const batched = isOpen(store); // batched: a batch of the app is open
+        open(store); // subscribers run once, when every value is complete
+        // clash: more than 1 when both tabs made an item with the same new id, as `nextId++` does.
+        // Then nothing is merged, or two items would have that id. Once it is 1, it stays: what
+        // comes in from the other tab after that is no clash. And to count takes long.
+        let clash = 2;
+        // Initial load still hydrates. Later saves while synced write the store as it is.
+        for (const k in !(store[NODE].y && !first) && last) {
+          try {
+            if (!drop(k) && text(out[k]) != text(seen[k])) {
+              // Merge what this tab changed and did not save: a waiting change, or in an open batch
+              // one that is not told yet.
+              const mine = (!event || timer || batched) && text(now[k]) != text(seen[k]);
+              // This looks at everything, so not for each number and text. It reads `store`:
+              // `both` changes `now`, even if it throws.
+              if (mine && clash > 1 && shape(now[k]))
+                clash = 1 + ids(seen, out) + ids(seen, store) - ids(seen, out, store) - ids(seen);
+              const next = mine ? parse("", both(seen[k], now[k], out[k], clash)) : out[k];
+              // As for the store below. So the keys of an item get the same order in both,
+              // which `text` compares too. A copy, because the store may change `out[k]`.
+              put(seen, k, parse("", out[k]), true);
+              put(store, k, next, !first); // the first time only lists are exact
+            }
+          } catch {
+            // The value is frozen, or both tabs changed the same place
+          }
+        }
+        try {
+          close();
+        } catch {
+          /* a subscriber threw */
+        }
+        busy = 0;
+
+        if (!event) {
+          now = parse("", store);
+          for (const k in now) if (drop(k)) delete now[k];
+          now.version = ver ?? now.version; // throws when JSON cannot write the store
+          // A backup is never overwritten
+          if (raw && raw != used && !s.getItem(key + ".backup")) s.setItem(key + ".backup", raw);
+          s.setItem(key, text(now));
+          last = seen = now;
+        }
+      } catch (err) {
+        // Blocked storage at the start says nothing: `s` is not set yet
+        if (s) {
+          say?.(err);
+          say = o.onError!;
+          if (!event) timer ||= o; // after onError, which can call stop()
         }
       }
-      try {
-        close();
-      } catch {
-        /* a subscriber threw */
-      }
-      busy = 0;
-
-      if (!event) {
-        now = parse("", store);
-        for (const k in now) if (drop(k)) delete now[k];
-        now.version = ver ?? now.version; // throws when JSON cannot write the store
-        // A backup is never overwritten
-        if (raw && raw != used && !s.getItem(key + ".backup")) s.setItem(key + ".backup", raw);
-        s.setItem(key, text(now));
-        last = seen = now;
-      }
-    } catch (err) {
-      // Blocked storage at the start says nothing: `s` is not set yet
-      if (s) {
-        say?.(err);
-        say = o.onError!;
-        if (!event) timer ||= o; // after onError, which can call stop()
-      }
-    }
   };
 
   // flush: save a waiting write now

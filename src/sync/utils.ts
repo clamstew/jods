@@ -47,7 +47,7 @@ export function syncWithBroadcastChannel<T extends StoreState>(
   options: Omit<SyncOptions<T>, "autoReconnect"> = {}
 ): () => void {
   if (typeof channelName != "string")
-    throw new TypeError("Arguments are (store, channelName)");
+    throw TypeError("(store, channelName)");
   // Create BroadcastChannel
   const channel = new BroadcastChannel(channelName);
 

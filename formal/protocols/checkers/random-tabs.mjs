@@ -37,7 +37,7 @@ const data = (text) => { try { return Object(JSON.parse(text)); } catch { return
 const put = (text, from) => {
   if (text === disk) return;
   disk = text;
-  for (const t of tabs) if (t !== from) at((t.heard = Math.max(now + t.delay, t.heard)), t, () => t.on.storage?.({ key: "k" }));
+  for (const t of tabs) if (t !== from) at((t.heard = Math.max(now + t.delay, t.heard)), t, () => t.on.storage?.({ key: "k", type: "storage" }));
 };
 const browser = {
   setTimeout: (fn, ms) => at(now + ms, tab, fn),

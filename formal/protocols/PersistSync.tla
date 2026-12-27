@@ -17,7 +17,8 @@ CONSTANTS
   MaxWrites,
   Takes,       \* TRUE: jods/persist/local. FALSE: jods/persist, which never takes and saves its whole state
   MaxSends,    \* bounds the replay. 99: no limit, and nothing is counted
-  SendTaken    \* TRUE: sync also sends what persist took from another tab
+  SendTaken,   \* TRUE: sync also sends what persist took from another tab
+  TakeFromTabs \* TRUE: persist/local applies storage events. FALSE: skip takes while sync() is active (#430)
 
 Unseen == 99
 VARIABLES store, disk, base, seen, told, saveT, known, sendT, net, nw, ns, act
@@ -48,7 +49,7 @@ Write(p) ==
 
 \* A value that only another tab changed goes into the store
 TakeStored(p) ==
-  IF disk # Unseen /\ store[p] = base[p] /\ disk # seen[p]
+  IF TakeFromTabs /\ disk # Unseen /\ store[p] = base[p] /\ disk # seen[p]
     THEN /\ store' = [store EXCEPT ![p] = disk]
          /\ base' = [base EXCEPT ![p] = disk]
          /\ seen' = [seen EXCEPT ![p] = disk]

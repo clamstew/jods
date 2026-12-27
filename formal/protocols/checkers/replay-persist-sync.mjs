@@ -53,7 +53,7 @@ function world(c) {
     step([kind, p, v]) {
       const peer = peers[p];
       if (kind === "Write") as(p, () => { peer.s.x = v; });
-      else if (kind === "Take") as(p, () => { peer.told = false; peer.hear({ key: "k" }); });
+      else if (kind === "Take") as(p, () => { peer.told = false; peer.hear({ key: "k", type: "storage" }); });
       else if (kind === "Save") fire(p, SAVE_MS);
       else if (kind === "Send") fire(p, SEND_MS);
       else if (kind === "Deliver") as(p, () => peer.socket.onmessage({ data: peer.net.shift() }));
@@ -77,5 +77,6 @@ await conformance("replay-persist-sync", {
     ["local, tabs+device", { ...base, Peers: ["T1", "T2", "D"], Writers: ["D"], MaxWrites: 1 }],
     ["persist, 2 tabs", { ...base, Takes: false }],
   ],
-  wrong: [wrong("PersistSync", "SendTaken", base)],
+  // SendTaken only matters when takes happen; with TakeFromTabs false it is inert.
+  wrong: [wrong("PersistSync", "TakeFromTabs", base)],
 });

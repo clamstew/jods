@@ -480,6 +480,7 @@ class Node implements Source {
   declare c?: number;
   declare j?: PropertyKey;
   declare q: any; // q: who read this list last
+  declare y?: number; // y: active sync() refcount
   constructor(o: any, s: StoreSource, up?: Node, at?: PropertyKey) {
     this.o = o;
     this.s = s;

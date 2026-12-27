@@ -125,13 +125,16 @@ typed in the old tab, without a sign.
 
 ## persist and sync on one store
 
-`PersistSync.tla`: with `jods/persist/local`, a value reaches the other tab
-through `localStorage` and through the server, and one can overtake the other.
-Then an older value replaces the last write (`B2`), or two values go around
-without end (`B3`), also when only one tab writes.
+`PersistSync.tla`: with `jods/persist/local` and `jods/sync` on the same store,
+a value used to reach the other tab through `localStorage` and through the
+server, and one could overtake the other. The fix (`TakeFromTabs: false`, #430):
+while `sync()` is active, `persist/local` does not apply storage events from
+other tabs. The server alone carries cross-tab changes; storage still saves.
 
-- Not sending what came from storage ends the loop (`B4`), but the last write
-  can still be lost (`B4x`).
+- With that rule, two tabs keep the last write and settle (`B2`, `B3`).
+- Taking from other tabs again while synced fails both (`B2x`, `B3x`).
+- Not sending what came from storage ends the loop (`B4`) but can still lose
+  the last write (`B4x`); that alone is not the fix.
 - `jods/persist`, which never takes values from another tab, has neither
   problem (`B5`, `B6`): the server already brings every change to each tab.
 

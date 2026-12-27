@@ -121,7 +121,7 @@ Before you use it in an app that people open in two tabs:
 - Do not count to get an `id`, as in `id: s.nextId++`: two tabs can then make two items with the same `id`. In one top-level key, one of the two is usually lost. In two top-level keys, both stay. Use `crypto.randomUUID()`.
 - Each key of an object is a place of its own. Of two values that belong together, such as `from` and `to`, one can come from each tab: check them where you use them. An item of a list is never mixed.
 - Do not let each tab insist on its own value for one key. The tabs would answer each other forever.
-- Do not use `jods/persist/local` and `jods/sync` for the same keys. A change then reaches the other tab in two ways, and an older value can replace a newer one. Use the full `jods/persist` with `jods/sync`: `persist(localStorage, store, { key })`.
+- You can use `jods/persist/local` with `jods/sync` on the same store. While `sync()` is active, `persist/local` still writes to `localStorage` but ignores values that other tabs stored, both on storage events and when saving, so the server is the only cross-tab path. The full `jods/persist` never takes from other tabs: `persist(localStorage, store, { key })`.
 - A tab that still runs jods 4.1 or older overwrites the whole value until it is closed or reloaded. Keys that only your new version has are then removed, also from an open new tab, so code such as `state.settings.font` can throw there.
 
 ## IndexedDB {#lean-indexeddb-helper}

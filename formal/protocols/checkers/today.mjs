@@ -7,7 +7,7 @@
 const RULES = {
   SyncPeers: { ResendOnOpen: true, SnapshotReset: false, ShallowMerge: false, SendLatest: true, EchoGuard: true, FilterOut: true, FilterIn: true },
   SyncList: { CloseGaps: true, Shrink: true },
-  PersistSync: { SendTaken: true },
+  PersistSync: { SendTaken: true, TakeFromTabs: false },
   PersistVersions: { BackUpOther: true },
   PersistTabs: { CancelOnStop: false, LoadMerges: true, SaveOnSubscribe: true, SkipUnchanged: true, FlushOnStop: true, OneAtATime: true, KeepUnsaved: true, AbsorbAnswers: true, NotesEqual: true },
 };
