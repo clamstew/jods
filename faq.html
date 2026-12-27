@@ -23,7 +23,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/assets/css/styles.d730cc77.css">
-<script src="/assets/js/runtime~main.a464e171.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.4b298c67.js" defer="defer"></script>
 <script src="/assets/js/main.55a36d42.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -227,7 +227,7 @@
 <p>First call the function that <code>persist()</code> returned, and then <code>clearPersisted(localStorage, &quot;app-settings&quot;)</code> from <code>jods/persist</code>. In the other order, a waiting change is saved again. The page still shows the data: set the store <a href="#reset">back to its start values</a> between the two calls. <a href="/state-persistence#helper-functions">More</a></p>
 <h2 class="anchor anchorWithStickyNavbar_gDIi" id="live">Live data<a href="#live" class="hash-link" aria-label="Direct link to Live data" title="Direct link to Live data">​</a></h2>
 <h3 class="anchor anchorWithStickyNavbar_gDIi" id="share">How do I share a store between people, devices or tabs, also without WebSockets?<a href="#share" class="hash-link" aria-label="Direct link to How do I share a store between people, devices or tabs, also without WebSockets?" title="Direct link to How do I share a store between people, devices or tabs, also without WebSockets?">​</a></h3>
-<p><code>sync(socket, board)</code> from <code>jods/sync</code> sends changes and applies the ones that arrive. If only the tabs of one browser must follow each other, <code>jods/persist/local</code> alone is enough. <strong>Do not use both on one store:</strong> with two open tabs, the last change can be lost. Together with <code>jods/sync</code>, save with the full <code>jods/persist</code>.</p>
+<p><code>sync(socket, board)</code> from <code>jods/sync</code> sends changes and applies the ones that arrive. If only the tabs of one browser must follow each other, <code>jods/persist/local</code> alone is enough. You can use both on one store: while <code>sync()</code> is active, <code>persist/local</code> still saves to <code>localStorage</code> but does not take values from other tabs, either through storage events or when saving, so a change has one path. The full <code>jods/persist</code> also works with <code>jods/sync</code> and never takes from other tabs.</p>
 <p>Server-Sent Events with <code>fetch</code>, Socket.io, workers and iframes work too: <a href="/sync/api-reference#transports">examples</a>. <a href="/sync/framework-integration">More</a></p>
 <h3 class="anchor anchorWithStickyNavbar_gDIi" id="sync-rules">With sync, what may others change, what if two people change the same thing, or the connection drops?<a href="#sync-rules" class="hash-link" aria-label="Direct link to With sync, what may others change, what if two people change the same thing, or the connection drops?" title="Direct link to With sync, what may others change, what if two people change the same thing, or the connection drops?">​</a></h3>
 <ul>

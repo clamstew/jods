@@ -117,7 +117,7 @@ Antes de usarlo en una app que la gente abre en dos pestañas:
 - No cuentes para obtener un `id`, como en `id: s.nextId++`: dos pestañas pueden crear entonces dos elementos con el mismo `id`. En una misma clave de primer nivel, casi siempre se pierde uno de los dos. En dos claves de primer nivel, se quedan los dos. Usa `crypto.randomUUID()`.
 - Cada clave de un objeto es un lugar propio. De dos valores que van juntos, como `from` y `to`, puede venir uno de cada pestaña: compruébalos donde los uses. Un elemento de una lista nunca se mezcla.
 - No dejes que cada pestaña insista en su propio valor para una clave. Las pestañas se responderían sin fin.
-- No uses `jods/persist/local` y `jods/sync` para las mismas claves. Un cambio llega entonces a la otra pestaña por dos caminos, y un valor antiguo puede reemplazar a uno más nuevo. Usa el `jods/persist` completo con `jods/sync`: `persist(localStorage, store, { key })`.
+- Puedes usar `jods/persist/local` con `jods/sync` en el mismo store. Mientras `sync()` está activo, `persist/local` sigue escribiendo en `localStorage` pero ignora los valores que guardaron otras pestañas, tanto en los eventos de storage como al guardar, así que el servidor es el único camino entre pestañas. El `jods/persist` completo nunca toma de otras pestañas: `persist(localStorage, store, { key })`.
 - Una pestaña que aún usa jods 4.1 o anterior sobrescribe todo el valor hasta que se cierra o se recarga. Entonces se quitan las claves que solo tiene tu versión nueva, también de una pestaña nueva abierta, así que un código como `state.settings.font` puede lanzar un error allí.
 
 ## IndexedDB {#lean-indexeddb-helper}

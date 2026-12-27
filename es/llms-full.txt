@@ -2158,7 +2158,7 @@ Antes de usarlo en una app que la gente abre en dos pestañas:
 - No cuentes para obtener un `id`, como en `id: s.nextId++`: dos pestañas pueden crear entonces dos elementos con el mismo `id`. En una misma clave de primer nivel, casi siempre se pierde uno de los dos. En dos claves de primer nivel, se quedan los dos. Usa `crypto.randomUUID()`.
 - Cada clave de un objeto es un lugar propio. De dos valores que van juntos, como `from` y `to`, puede venir uno de cada pestaña: compruébalos donde los uses. Un elemento de una lista nunca se mezcla.
 - No dejes que cada pestaña insista en su propio valor para una clave. Las pestañas se responderían sin fin.
-- No uses `jods/persist/local` y `jods/sync` para las mismas claves. Un cambio llega entonces a la otra pestaña por dos caminos, y un valor antiguo puede reemplazar a uno más nuevo. Usa el `jods/persist` completo con `jods/sync`: `persist(localStorage, store, { key })`.
+- Puedes usar `jods/persist/local` con `jods/sync` en el mismo store. Mientras `sync()` está activo, `persist/local` sigue escribiendo en `localStorage` pero ignora los valores que guardaron otras pestañas, tanto en los eventos de storage como al guardar, así que el servidor es el único camino entre pestañas. El `jods/persist` completo nunca toma de otras pestañas: `persist(localStorage, store, { key })`.
 - Una pestaña que aún usa jods 4.1 o anterior sobrescribe todo el valor hasta que se cierra o se recarga. Entonces se quitan las claves que solo tiene tu versión nueva, también de una pestaña nueva abierta, así que un código como `state.settings.font` puede lanzar un error allí.
 
 ### IndexedDB {#lean-indexeddb-helper}
@@ -5223,7 +5223,7 @@ La CI falla cuando una entrada supera su límite en [`.size-limit.json`](https:/
 | `jods/html/hydrate` | 4,44 kB | 4,5 kB |
 | `jods/h` | 424 B | 500 B |
 | `jods/list` | 590 B | 600 B |
-| `jods/persist/local` | 2,74 kB | 2,75 kB |
+| `jods/persist/local` | 2,74 kB | 2,76 kB |
 | `jods/persist/session` | 823 B | 823 B |
 | `jods/persist/indexeddb` | 1,44 kB | 1,45 kB |
 | `jods/persist` | 4,79 kB | 4,8 kB |
@@ -5967,7 +5967,7 @@ Llama primero a la función que devolvió `persist()`, y después a `clearPersis
 
 #### ¿Cómo comparto un store entre personas, dispositivos o pestañas, también sin WebSockets? {#share}
 
-`sync(socket, board)` de `jods/sync` envía los cambios y aplica los que llegan. Si solo deben seguirse las pestañas de un navegador, basta con `jods/persist/local`. **No uses los dos en un mismo store:** con dos pestañas abiertas, el último cambio se puede perder. Junto con `jods/sync`, guarda con el `jods/persist` completo.
+`sync(socket, board)` de `jods/sync` envía los cambios y aplica los que llegan. Si solo deben seguirse las pestañas de un navegador, basta con `jods/persist/local`. Puedes usar los dos en un mismo store: mientras `sync()` está activo, `persist/local` sigue guardando en `localStorage` pero no toma valores de otras pestañas, ni por eventos de storage ni al guardar, así que un cambio tiene un solo camino. El `jods/persist` completo también funciona con `jods/sync` y nunca toma de otras pestañas.
 
 Server-Sent Events con `fetch`, Socket.io, workers e iframes también funcionan: [ejemplos](https://jods.run/es/sync/api-reference.md#transports). [Más](https://jods.run/es/sync/framework-integration.md)
 

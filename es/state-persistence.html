@@ -23,7 +23,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/es/assets/css/styles.f174f71f.css">
-<script src="/es/assets/js/runtime~main.a544880d.js" defer="defer"></script>
+<script src="/es/assets/js/runtime~main.51c72249.js" defer="defer"></script>
 <script src="/es/assets/js/main.88db9752.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -83,7 +83,7 @@
 <li>No cuentes para obtener un <code>id</code>, como en <code>id: s.nextId++</code>: dos pestañas pueden crear entonces dos elementos con el mismo <code>id</code>. En una misma clave de primer nivel, casi siempre se pierde uno de los dos. En dos claves de primer nivel, se quedan los dos. Usa <code>crypto.randomUUID()</code>.</li>
 <li>Cada clave de un objeto es un lugar propio. De dos valores que van juntos, como <code>from</code> y <code>to</code>, puede venir uno de cada pestaña: compruébalos donde los uses. Un elemento de una lista nunca se mezcla.</li>
 <li>No dejes que cada pestaña insista en su propio valor para una clave. Las pestañas se responderían sin fin.</li>
-<li>No uses <code>jods/persist/local</code> y <code>jods/sync</code> para las mismas claves. Un cambio llega entonces a la otra pestaña por dos caminos, y un valor antiguo puede reemplazar a uno más nuevo. Usa el <code>jods/persist</code> completo con <code>jods/sync</code>: <code>persist(localStorage, store, { key })</code>.</li>
+<li>Puedes usar <code>jods/persist/local</code> con <code>jods/sync</code> en el mismo store. Mientras <code>sync()</code> está activo, <code>persist/local</code> sigue escribiendo en <code>localStorage</code> pero ignora los valores que guardaron otras pestañas, tanto en los eventos de storage como al guardar, así que el servidor es el único camino entre pestañas. El <code>jods/persist</code> completo nunca toma de otras pestañas: <code>persist(localStorage, store, { key })</code>.</li>
 <li>Una pestaña que aún usa jods 4.1 o anterior sobrescribe todo el valor hasta que se cierra o se recarga. Entonces se quitan las claves que solo tiene tu versión nueva, también de una pestaña nueva abierta, así que un código como <code>state.settings.font</code> puede lanzar un error allí.</li>
 </ul>
 <h2 class="anchor anchorWithStickyNavbar_gDIi" id="lean-indexeddb-helper">IndexedDB<a href="#lean-indexeddb-helper" class="hash-link" aria-label="Enlace directo al IndexedDB" title="Enlace directo al IndexedDB">​</a></h2>

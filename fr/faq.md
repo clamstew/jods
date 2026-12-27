@@ -484,7 +484,7 @@ Appelez d'abord la fonction que `persist()` a renvoyée, puis `clearPersisted(lo
 
 ### Comment partager un store entre personnes, appareils ou onglets, aussi sans WebSockets ? {#share}
 
-`sync(socket, board)` de `jods/sync` envoie les changements et applique ceux qui arrivent. Si seuls les onglets d'un même navigateur doivent se suivre, `jods/persist/local` suffit. **N'utilisez pas les deux sur un même store :** avec deux onglets ouverts, le dernier changement peut être perdu. Avec `jods/sync`, enregistrez avec le `jods/persist` complet.
+`sync(socket, board)` de `jods/sync` envoie les changements et applique ceux qui arrivent. Si seuls les onglets d'un même navigateur doivent se suivre, `jods/persist/local` suffit. Vous pouvez utiliser les deux sur un même store : tant que `sync()` est actif, `persist/local` continue d'écrire dans `localStorage` mais ne prend pas les valeurs des autres onglets, ni via les événements storage ni lors de l'enregistrement, donc un changement n'a qu'un chemin. Le `jods/persist` complet fonctionne aussi avec `jods/sync` et ne prend jamais depuis un autre onglet.
 
 Les Server-Sent Events avec `fetch`, Socket.io, les workers et les iframes marchent aussi : [exemples](https://jods.run/fr/sync/api-reference.md#transports). [Plus](https://jods.run/fr/sync/framework-integration.md)
 

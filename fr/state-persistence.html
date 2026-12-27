@@ -23,7 +23,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/fr/assets/css/styles.30f65dd1.css">
-<script src="/fr/assets/js/runtime~main.d3b550d6.js" defer="defer"></script>
+<script src="/fr/assets/js/runtime~main.87610463.js" defer="defer"></script>
 <script src="/fr/assets/js/main.28e0ebda.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -83,7 +83,7 @@
 <li>Ne comptez pas pour obtenir un <code>id</code>, comme dans <code>id: s.nextId++</code> : deux onglets peuvent alors créer deux éléments avec le même <code>id</code>. Dans une même clé de premier niveau, l&#x27;un des deux est presque toujours perdu. Dans deux clés de premier niveau, les deux restent. Utilisez <code>crypto.randomUUID()</code>.</li>
 <li>Chaque clé d&#x27;un objet est une place à part. De deux valeurs qui vont ensemble, comme <code>from</code> et <code>to</code>, chacune peut venir d&#x27;un onglet différent : vérifiez-les là où vous les utilisez. Un élément d&#x27;une liste n&#x27;est jamais mélangé.</li>
 <li>Ne laissez pas chaque onglet insister sur sa propre valeur pour une clé. Les onglets se répondraient sans fin.</li>
-<li>N&#x27;utilisez pas <code>jods/persist/local</code> et <code>jods/sync</code> pour les mêmes clés. Une modification arrive alors dans l&#x27;autre onglet par deux chemins, et une ancienne valeur peut remplacer une plus récente. Utilisez le <code>jods/persist</code> complet avec <code>jods/sync</code> : <code>persist(localStorage, store, { key })</code>.</li>
+<li>Vous pouvez utiliser <code>jods/persist/local</code> avec <code>jods/sync</code> sur le même store. Tant que <code>sync()</code> est actif, <code>persist/local</code> continue d&#x27;écrire dans <code>localStorage</code> mais ignore les valeurs enregistrées par les autres onglets, lors des événements storage comme lors de l&#x27;enregistrement, donc le serveur est le seul chemin entre onglets. Le <code>jods/persist</code> complet ne prend jamais depuis un autre onglet : <code>persist(localStorage, store, { key })</code>.</li>
 <li>Un onglet qui utilise encore jods 4.1 ou plus ancien écrase toute la valeur jusqu&#x27;à ce qu&#x27;il soit fermé ou rechargé. Les clés que seule votre nouvelle version possède sont alors retirées, aussi d&#x27;un nouvel onglet ouvert : un code comme <code>state.settings.font</code> peut y lever une erreur.</li>
 </ul>
 <h2 class="anchor anchorWithStickyNavbar_gDIi" id="lean-indexeddb-helper">IndexedDB<a href="#lean-indexeddb-helper" class="hash-link" aria-label="Lien direct vers IndexedDB" title="Lien direct vers IndexedDB">​</a></h2>

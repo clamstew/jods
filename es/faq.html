@@ -23,7 +23,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/es/assets/css/styles.f174f71f.css">
-<script src="/es/assets/js/runtime~main.a544880d.js" defer="defer"></script>
+<script src="/es/assets/js/runtime~main.51c72249.js" defer="defer"></script>
 <script src="/es/assets/js/main.88db9752.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -227,7 +227,7 @@
 <p>Llama primero a la función que devolvió <code>persist()</code>, y después a <code>clearPersisted(localStorage, &quot;app-settings&quot;)</code> de <code>jods/persist</code>. En el otro orden, un cambio pendiente se vuelve a guardar. La página aún muestra los datos: entre las dos llamadas, vuelve el store <a href="#reset">a sus valores iniciales</a>. <a href="/es/state-persistence#helper-functions">Más</a></p>
 <h2 class="anchor anchorWithStickyNavbar_gDIi" id="live">Datos en vivo<a href="#live" class="hash-link" aria-label="Enlace directo al Datos en vivo" title="Enlace directo al Datos en vivo">​</a></h2>
 <h3 class="anchor anchorWithStickyNavbar_gDIi" id="share">¿Cómo comparto un store entre personas, dispositivos o pestañas, también sin WebSockets?<a href="#share" class="hash-link" aria-label="Enlace directo al ¿Cómo comparto un store entre personas, dispositivos o pestañas, también sin WebSockets?" title="Enlace directo al ¿Cómo comparto un store entre personas, dispositivos o pestañas, también sin WebSockets?">​</a></h3>
-<p><code>sync(socket, board)</code> de <code>jods/sync</code> envía los cambios y aplica los que llegan. Si solo deben seguirse las pestañas de un navegador, basta con <code>jods/persist/local</code>. <strong>No uses los dos en un mismo store:</strong> con dos pestañas abiertas, el último cambio se puede perder. Junto con <code>jods/sync</code>, guarda con el <code>jods/persist</code> completo.</p>
+<p><code>sync(socket, board)</code> de <code>jods/sync</code> envía los cambios y aplica los que llegan. Si solo deben seguirse las pestañas de un navegador, basta con <code>jods/persist/local</code>. Puedes usar los dos en un mismo store: mientras <code>sync()</code> está activo, <code>persist/local</code> sigue guardando en <code>localStorage</code> pero no toma valores de otras pestañas, ni por eventos de storage ni al guardar, así que un cambio tiene un solo camino. El <code>jods/persist</code> completo también funciona con <code>jods/sync</code> y nunca toma de otras pestañas.</p>
 <p>Server-Sent Events con <code>fetch</code>, Socket.io, workers e iframes también funcionan: <a href="/es/sync/api-reference#transports">ejemplos</a>. <a href="/es/sync/framework-integration">Más</a></p>
 <h3 class="anchor anchorWithStickyNavbar_gDIi" id="sync-rules">Con sync, ¿qué pueden cambiar otros, y qué pasa si dos cambian lo mismo o se corta la conexión?<a href="#sync-rules" class="hash-link" aria-label="Enlace directo al Con sync, ¿qué pueden cambiar otros, y qué pasa si dos cambian lo mismo o se corta la conexión?" title="Enlace directo al Con sync, ¿qué pueden cambiar otros, y qué pasa si dos cambian lo mismo o se corta la conexión?">​</a></h3>
 <ul>

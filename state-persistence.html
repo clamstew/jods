@@ -23,7 +23,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/assets/css/styles.d730cc77.css">
-<script src="/assets/js/runtime~main.a464e171.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.4b298c67.js" defer="defer"></script>
 <script src="/assets/js/main.55a36d42.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -83,7 +83,7 @@
 <li>Do not count to get an <code>id</code>, as in <code>id: s.nextId++</code>: two tabs can then make two items with the same <code>id</code>. In one top-level key, one of the two is usually lost. In two top-level keys, both stay. Use <code>crypto.randomUUID()</code>.</li>
 <li>Each key of an object is a place of its own. Of two values that belong together, such as <code>from</code> and <code>to</code>, one can come from each tab: check them where you use them. An item of a list is never mixed.</li>
 <li>Do not let each tab insist on its own value for one key. The tabs would answer each other forever.</li>
-<li>Do not use <code>jods/persist/local</code> and <code>jods/sync</code> for the same keys. A change then reaches the other tab in two ways, and an older value can replace a newer one. Use the full <code>jods/persist</code> with <code>jods/sync</code>: <code>persist(localStorage, store, { key })</code>.</li>
+<li>You can use <code>jods/persist/local</code> with <code>jods/sync</code> on the same store. While <code>sync()</code> is active, <code>persist/local</code> still writes to <code>localStorage</code> but ignores values that other tabs stored, both on storage events and when saving, so the server is the only cross-tab path. The full <code>jods/persist</code> never takes from other tabs: <code>persist(localStorage, store, { key })</code>.</li>
 <li>A tab that still runs jods 4.1 or older overwrites the whole value until it is closed or reloaded. Keys that only your new version has are then removed, also from an open new tab, so code such as <code>state.settings.font</code> can throw there.</li>
 </ul>
 <h2 class="anchor anchorWithStickyNavbar_gDIi" id="lean-indexeddb-helper">IndexedDB<a href="#lean-indexeddb-helper" class="hash-link" aria-label="Direct link to IndexedDB" title="Direct link to IndexedDB">​</a></h2>

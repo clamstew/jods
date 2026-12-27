@@ -2158,7 +2158,7 @@ Before you use it in an app that people open in two tabs:
 - Do not count to get an `id`, as in `id: s.nextId++`: two tabs can then make two items with the same `id`. In one top-level key, one of the two is usually lost. In two top-level keys, both stay. Use `crypto.randomUUID()`.
 - Each key of an object is a place of its own. Of two values that belong together, such as `from` and `to`, one can come from each tab: check them where you use them. An item of a list is never mixed.
 - Do not let each tab insist on its own value for one key. The tabs would answer each other forever.
-- Do not use `jods/persist/local` and `jods/sync` for the same keys. A change then reaches the other tab in two ways, and an older value can replace a newer one. Use the full `jods/persist` with `jods/sync`: `persist(localStorage, store, { key })`.
+- You can use `jods/persist/local` with `jods/sync` on the same store. While `sync()` is active, `persist/local` still writes to `localStorage` but ignores values that other tabs stored, both on storage events and when saving, so the server is the only cross-tab path. The full `jods/persist` never takes from other tabs: `persist(localStorage, store, { key })`.
 - A tab that still runs jods 4.1 or older overwrites the whole value until it is closed or reloaded. Keys that only your new version has are then removed, also from an open new tab, so code such as `state.settings.font` can throw there.
 
 ### IndexedDB {#lean-indexeddb-helper}
@@ -5223,7 +5223,7 @@ CI fails when an entry goes over its limit in [`.size-limit.json`](https://githu
 | `jods/html/hydrate` | 4.44 kB | 4.5 kB |
 | `jods/h` | 424 B | 500 B |
 | `jods/list` | 590 B | 600 B |
-| `jods/persist/local` | 2.74 kB | 2.75 kB |
+| `jods/persist/local` | 2.74 kB | 2.76 kB |
 | `jods/persist/session` | 823 B | 823 B |
 | `jods/persist/indexeddb` | 1.44 kB | 1.45 kB |
 | `jods/persist` | 4.79 kB | 4.8 kB |
@@ -5967,7 +5967,7 @@ First call the function that `persist()` returned, and then `clearPersisted(loca
 
 #### How do I share a store between people, devices or tabs, also without WebSockets? {#share}
 
-`sync(socket, board)` from `jods/sync` sends changes and applies the ones that arrive. If only the tabs of one browser must follow each other, `jods/persist/local` alone is enough. **Do not use both on one store:** with two open tabs, the last change can be lost. Together with `jods/sync`, save with the full `jods/persist`.
+`sync(socket, board)` from `jods/sync` sends changes and applies the ones that arrive. If only the tabs of one browser must follow each other, `jods/persist/local` alone is enough. You can use both on one store: while `sync()` is active, `persist/local` still saves to `localStorage` but does not take values from other tabs, either through storage events or when saving, so a change has one path. The full `jods/persist` also works with `jods/sync` and never takes from other tabs.
 
 Server-Sent Events with `fetch`, Socket.io, workers and iframes work too: [examples](https://jods.run/sync/api-reference.md#transports). [More](https://jods.run/sync/framework-integration.md)
 
