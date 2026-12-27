@@ -1,4 +1,4 @@
-export const JODS_VERSION = "5.0.4";
+export const JODS_VERSION = "5.1.0";
 export const MCP_NAME = "jods-mcp";
 export const MCP_VERSION = "0.1.0";
 
@@ -17,6 +17,7 @@ export const SUBPATHS = [
   "jods/sync",
   "jods/stream",
   "jods/batch",
+  "jods/diff",
   "jods/i18n",
   "jods/context",
   "jods/react",
@@ -42,6 +43,7 @@ export const OLD_SUBPATH_DTS: Record<JodsSubpath, string> = {
   "jods/sync": "dist/sync/index.d.ts",
   "jods/stream": "dist/stream/index.d.ts",
   "jods/batch": "dist/batch/index.d.ts",
+  "jods/diff": "dist/diff/index.d.ts",
   "jods/i18n": "dist/i18n/index.d.ts",
   "jods/context": "dist/context/index.d.ts",
   "jods/react": "dist/react-integration.d.ts",
@@ -64,6 +66,7 @@ export const SUBPATH_JS: Record<JodsSubpath, string> = {
   "jods/sync": "dist/sync.js",
   "jods/stream": "dist/stream.js",
   "jods/batch": "dist/batch.js",
+  "jods/diff": "dist/diff.js",
   "jods/i18n": "dist/i18n.js",
   "jods/context": "dist/context.js",
   "jods/react": "dist/react.js",

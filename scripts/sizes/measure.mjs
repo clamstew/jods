@@ -30,6 +30,7 @@ const FEATURES = {
   json: "{ json }",
   onUpdate: "{ onUpdate }",
   diff: "{ diff }",
+  "jods/diff": "{ diff }",
   "jods/react": "{ useJods }",
   "jods/preact": "{ useJods }",
   "jods/element": "{ JodsElement }",

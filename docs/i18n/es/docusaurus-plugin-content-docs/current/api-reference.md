@@ -9,6 +9,7 @@ Todas las funciones de jods, por import. ¿Es tu primera vez? Empieza por la [gu
 | Import | Qué contiene |
 | --- | --- |
 | `jods` | [`store`](#store), [`computed`](#-computedfn), [`onUpdate`](#onupdate), [`json`](#-jsonstore), [`diff`](#diff) |
+| `jods/diff` | [`diff`](#diff) |
 | `jods/html`, `jods/h`, `jods/element`, `jods/list` | [Web Components](#jodselement) |
 | `jods/history`, `jods/batch` | [Deshacer](#history), y [varias escrituras como una](#batch) |
 | `jods/persist`, `jods/persist/local`, `/session`, `/indexeddb` | [Guardar](#persist) |
@@ -142,6 +143,8 @@ import { diff } from "jods";
 diff({ name: "Pip", age: 30 }, { name: "Pip", age: 31 });
 // { age: { __old: 30, __new: 31 } }
 ```
+
+El mismo `diff` también está en `jods/diff`. Las dos importaciones funcionan en 5.x. A partir de 6.0, impórtalo desde `jods/diff`.
 
 Un objeto que se contiene a sí mismo aparece como `{ __circular: true }`.
 

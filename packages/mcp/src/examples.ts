@@ -131,6 +131,25 @@ batch(user, () => {
       "Only for onUpdate, subscribe, and history without throttleMs. Components render once per event anyway.",
     ],
   },
+  diff: {
+    subpath: "jods/diff",
+    code: `import { json, onUpdate, store } from "jods";
+import { diff } from "jods/diff";
+
+const cart = store({ count: 1 });
+let before = json(cart);
+onUpdate(cart, () => {
+  const now = json(cart);
+  console.log(diff(before, now));
+  before = now;
+});
+cart.count++;
+`,
+    notes: [
+      "diff() is also on jods in 5.x. From 6.0, import it from jods/diff.",
+      "It returns what changed, or undefined if nothing did.",
+    ],
+  },
   i18n: {
     subpath: "jods/i18n",
     code: `import { store } from "jods";
