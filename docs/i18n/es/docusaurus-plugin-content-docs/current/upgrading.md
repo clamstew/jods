@@ -11,6 +11,8 @@ npm install jods@6
 
 Casi todo el código de la versión 5 funciona tal cual. `onUpdate()` y `subscribe()` siguen ahora solo lo que leen, la misma regla que `computed()` y `JodsElement`. Un callback que no lee nada sigue oyendo cada cambio. El cambio no da error: algunos callbacks simplemente se ejecutan menos veces.
 
+`jods/react` necesita React 18 o posterior. Usa `useSyncExternalStore` desde `"react"` (sin shim para React 16.8 o 17). El `useJods(store, selector, isEqual)` opcional evita renders cuando el valor seleccionado no cambia.
+
 ## Desde la versión 5 {#from-version-5}
 
 Estos seis cambios son lo que es la 6.0 cuando vienes de la 5.x (incluida la 5.2.1):
@@ -30,6 +32,7 @@ Busca estos patrones. Los de seguimiento no dan error:
 
 | Escribes | Qué cambió en la 6.0 |
 | --- | --- |
+| React 16.8 o 17 con `jods/react` | Actualiza a React 18 o posterior. `useJods` importa `useSyncExternalStore` desde `"react"`. |
 | `onUpdate(s, () => scheduleRender(s.rows))`, o `const rows = s.rows; setTimeout(() => rows[0].n, 0)` | El callback tomó la lista y leyó la fila más tarde. Una escritura en `s.rows[0].n` ya no lo ejecuta. Lee los valores que necesitas durante el callback: `onUpdate(s, () => scheduleRender(s.rows[0].n))`. |
 | `computed(() => s.items)` que devuelve la lista sin leer sus elementos | `push()`, `sort()` y una escritura en una fila ya no cambian ese valor calculado. Lee los elementos, o lee `s.items.length` si eso es lo que necesitas. |
 | `{ ...s.obj }` | Una escritura más adentro, como `s.obj.deep.x = 2`, ya no ejecuta el callback. Lee `s.obj.deep.x`, o usa `json(s.obj)`. |
