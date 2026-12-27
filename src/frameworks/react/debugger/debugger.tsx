@@ -18,6 +18,7 @@ try {
 // Import types for TypeScript
 import type { StoreState } from "../../../core/store";
 // Import values
+import { diff } from "../../../diff";
 import { History } from "../../../history";
 import type { Store } from "../../../core/store";
 
@@ -239,7 +240,7 @@ export function JodsDebugger({
               <div style={{ marginBottom: "8px", fontWeight: "bold" }}>
                 Changes:
               </div>
-              <pre>{JSON.stringify(currentEntry?.diff || {}, null, 2)}</pre>
+              <pre>{JSON.stringify((currentEntry && diff(prevEntry.state, currentEntry.state)) || {}, null, 2)}</pre>
             </div>
           )}
         </div>

@@ -143,7 +143,8 @@ interface SyncMessage<T> {
 Aplica esos cambios a un store o a un objeto, y lo devuelve. Un servidor puede usarlo para mantener su propia copia:
 
 ```js
-import { diff, json, store } from "jods";
+import { json, store } from "jods";
+import { diff } from "jods/diff";
 import { patch } from "jods/sync";
 
 const local = store({ cards: [] });

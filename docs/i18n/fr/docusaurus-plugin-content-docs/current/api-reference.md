@@ -8,7 +8,7 @@ Toutes les fonctions de jods, par import. C'est votre première fois ? Commencez
 
 | Import | Ce qu'il contient |
 | --- | --- |
-| `jods` | [`store`](#store), [`computed`](#-computedfn), [`onUpdate`](#onupdate), [`json`](#-jsonstore), [`diff`](#diff) |
+| `jods` | [`store`](#store), [`computed`](#-computedfn), [`onUpdate`](#onupdate), [`json`](#-jsonstore) |
 | `jods/diff` | [`diff`](#diff) |
 | `jods/html`, `jods/h`, `jods/element`, `jods/list` | [Web Components](#jodselement) |
 | `jods/history`, `jods/batch` | [Annuler](#history), et [plusieurs écritures en une](#batch) |
@@ -139,13 +139,11 @@ Un `computed()` sur un store se lit comme n'importe quelle autre clé, sans `()`
 Retourne ce qui a changé, ou `undefined` si rien n'a changé.
 
 ```js
-import { diff } from "jods";
+import { diff } from "jods/diff";
 
 diff({ name: "Pip", age: 30 }, { name: "Pip", age: 31 });
 // { age: { __old: 30, __new: 31 } }
 ```
-
-Le même `diff` est aussi dans `jods/diff`. Les deux imports marchent en 5.x. À partir de 6.0, importez-le depuis `jods/diff`.
 
 Un objet qui se contient lui-même apparaît comme `{ __circular: true }`.
 
@@ -178,7 +176,7 @@ noteHistory.redo(); // "Acorns"
 | `canUndo`, `canRedo` | Y a-t-il une étape ? `render()` les suit. Avant la 4.6 : `canBack`, `canForward` |
 | `flush()` | Termine l'étape en cours, par exemple quand un champ de texte perd le focus |
 | `travelTo(index)`, `currentIndex` | Va à une étape, et dit où vous êtes |
-| `entries` | Les étapes : `{ state, timestamp, diff }` |
+| `entries` | Les étapes : `{ state, timestamp }`. Pour ce qui a changé, appelez `diff()` de `jods/diff` sur deux états |
 | `clear()` | Oublie toutes les étapes et garde l'état actuel |
 | `destroy()` | Arrête l'enregistrement |
 

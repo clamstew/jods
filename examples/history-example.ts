@@ -1,5 +1,6 @@
 import { store, json, onUpdate, computed } from "../src/index";
 import { history } from "../src/history";
+import { diff } from "../src/diff";
 
 // Create a counter store
 const counter = store({
@@ -39,9 +40,7 @@ console.log("\nHistory entries:");
 const entries = counterHistory.getEntries();
 entries.forEach((entry, index) => {
   console.log(`Entry ${index}:`, entry.state);
-  if (entry.diff) {
-    console.log(`Changes:`, entry.diff);
-  }
+  if (index) console.log(`Changes:`, diff(entries[index - 1].state, entry.state));
 });
 
 // Time travel to the first state

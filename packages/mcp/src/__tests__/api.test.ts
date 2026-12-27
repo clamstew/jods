@@ -8,7 +8,8 @@ describe("get_jods_api", () => {
     expect(result.version).toBe(JODS_VERSION);
     expect(result.subpath).toBe("jods");
     const names = result.exports.map((item) => item.name);
-    expect(names).toEqual(expect.arrayContaining(["store", "computed", "json", "diff"]));
+    expect(names).toEqual(expect.arrayContaining(["store", "computed", "json"]));
+    expect(names).not.toContain("diff");
     const store = result.exports.find((item) => item.name === "store");
     expect(store?.signature).toMatch(/store/);
   });

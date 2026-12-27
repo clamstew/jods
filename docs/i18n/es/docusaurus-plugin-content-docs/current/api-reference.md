@@ -8,7 +8,7 @@ Todas las funciones de jods, por import. ¿Es tu primera vez? Empieza por la [gu
 
 | Import | Qué contiene |
 | --- | --- |
-| `jods` | [`store`](#store), [`computed`](#-computedfn), [`onUpdate`](#onupdate), [`json`](#-jsonstore), [`diff`](#diff) |
+| `jods` | [`store`](#store), [`computed`](#-computedfn), [`onUpdate`](#onupdate), [`json`](#-jsonstore) |
 | `jods/diff` | [`diff`](#diff) |
 | `jods/html`, `jods/h`, `jods/element`, `jods/list` | [Web Components](#jodselement) |
 | `jods/history`, `jods/batch` | [Deshacer](#history), y [varias escrituras como una](#batch) |
@@ -139,13 +139,11 @@ Un `computed()` en un store se lee como cualquier otra clave, sin `()`. Es de so
 Devuelve lo que cambió, o `undefined` si no cambió nada.
 
 ```js
-import { diff } from "jods";
+import { diff } from "jods/diff";
 
 diff({ name: "Pip", age: 30 }, { name: "Pip", age: 31 });
 // { age: { __old: 30, __new: 31 } }
 ```
-
-El mismo `diff` también está en `jods/diff`. Las dos importaciones funcionan en 5.x. A partir de 6.0, impórtalo desde `jods/diff`.
 
 Un objeto que se contiene a sí mismo aparece como `{ __circular: true }`.
 
@@ -178,7 +176,7 @@ noteHistory.redo(); // "Acorns"
 | `canUndo`, `canRedo` | ¿Hay un paso? `render()` los sigue. Antes de la 4.6: `canBack`, `canForward` |
 | `flush()` | Termina ahora el paso actual, por ejemplo cuando un campo de texto pierde el foco |
 | `travelTo(index)`, `currentIndex` | Va a un paso, y dice dónde estás |
-| `entries` | Los pasos: `{ state, timestamp, diff }` |
+| `entries` | Los pasos: `{ state, timestamp }`. Para lo que cambió, llama a `diff()` de `jods/diff` con dos estados |
 | `clear()` | Olvida todos los pasos y conserva el estado actual |
 | `destroy()` | Deja de registrar |
 

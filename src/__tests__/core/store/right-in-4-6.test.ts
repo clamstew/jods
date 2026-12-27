@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { diff, json, onUpdate, store } from "../../../index";
+import { json, onUpdate, store } from "../../../index";
+import { diff } from "../../../diff";
 import { batch, beginBatch, commitBatch } from "../../../batch";
 
 const make = () => {

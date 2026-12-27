@@ -146,7 +146,7 @@ onUpdate(cart, () => {
 cart.count++;
 `,
     notes: [
-      "diff() is also on jods in 5.x. From 6.0, import it from jods/diff.",
+      "Import diff from jods/diff. It is no longer on the main jods entry.",
       "It returns what changed, or undefined if nothing did.",
     ],
   },
