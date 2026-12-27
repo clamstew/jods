@@ -15,7 +15,7 @@ import { follow } from "../../helpers/follow";
  *   regressed at a971129 (#79 nested-write notify) and stayed stale on main.
  * - Saved-ref length (`const ref = s.items; computed(() => ref.length)`): never worked.
  * - Nested `obj.val = computed(...)`: v1.1.0 returned the function; v1.1.6 / main
- *   returned the prior plain value (assignment is intended — 1316db4).
+ *   returned the prior plain value (assignment is intended, 1316db4).
  */
 describe("computed stale / freshness", () => {
   it("cross-store batch: mid-batch computed read is fresh when peer has subscribers", () => {

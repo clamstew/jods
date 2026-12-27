@@ -193,7 +193,7 @@ pre,
   margin: 2rem 0;
 }
 
-/* Homepage section titles — Mockup C, no underline */
+/* Homepage section titles, Mockup C, no underline */
 .section-title {
   text-align: center;
   font-family: var(--jods-font-display);
@@ -261,7 +261,7 @@ article .markdown h1 {
   color: var(--accent-text);
 }
 
-/* Legacy global hero class names — homepage hero styles live in HomepageHero modules */
+/* Legacy global hero class names, homepage hero styles live in HomepageHero modules */
 
 /* Table header gradients - (only for documentation tables, not home page comparison table) */
 /* Specifically targeting tables in the markdown area, not the ComparisonTable component */

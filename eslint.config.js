@@ -30,31 +30,31 @@ export default [
           selector:
             "VariableDeclarator[init.name='debug'][id.type='Identifier']",
           message:
-            "Do not alias `debug` — vite.strip-debug.js will not remove aliased calls. Use `debug.log/warn/error(...)` directly.",
+            "Do not alias `debug`, vite.strip-debug.js will not remove aliased calls. Use `debug.log/warn/error(...)` directly.",
         },
         {
           selector:
             "VariableDeclarator[init.name='debug'][id.type='ObjectPattern']",
           message:
-            "Do not destructure `debug` — vite.strip-debug.js will not remove destructured calls. Use `debug.log/warn/error(...)` directly.",
+            "Do not destructure `debug`, vite.strip-debug.js will not remove destructured calls. Use `debug.log/warn/error(...)` directly.",
         },
         {
           selector:
             "VariableDeclarator[init.type='MemberExpression'][init.object.name='debug'][init.property.name=/^(log|warn|error|configure|isEnabled)$/]",
           message:
-            "Do not alias `debug` methods — vite.strip-debug.js will not remove aliased calls. Call `debug.<method>(...)` directly.",
+            "Do not alias `debug` methods, vite.strip-debug.js will not remove aliased calls. Call `debug.<method>(...)` directly.",
         },
         {
           selector:
             "MemberExpression[optional=true][object.name='debug'][property.name=/^(log|warn|error|configure|isEnabled)$/]",
           message:
-            "Do not use optional chaining on `debug` (`debug?.log`) — vite.strip-debug.js will not strip it. Use `debug.log(...)`.",
+            "Do not use optional chaining on `debug` (`debug?.log`), vite.strip-debug.js will not strip it. Use `debug.log(...)`.",
         },
         {
           selector:
             "ImportSpecifier[imported.name='debug'][local.name!='debug']",
           message:
-            "Do not import `debug` under an alias — vite.strip-debug.js will not remove aliased calls. Import as `debug`.",
+            "Do not import `debug` under an alias, vite.strip-debug.js will not remove aliased calls. Import as `debug`.",
         },
       ],
     },

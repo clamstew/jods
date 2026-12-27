@@ -16,7 +16,7 @@
   will-change: transform, opacity;
 }
 
-/* Undulating color washes — warm pastels in light, prism/aurora in dark. */
+/* Undulating color washes, warm pastels in light, prism/aurora in dark. */
 .wave {
   border-radius: 50%;
   filter: blur(48px);
