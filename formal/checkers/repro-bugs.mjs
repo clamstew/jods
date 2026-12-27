@@ -1,4 +1,4 @@
-// Standalone reproduction suite for TLC counterexamples & past Jods bugs against clamstew/jods main @ fea769bcf (earlier baselines 6259ec670, c3bacb887, 8482c1d9d, 6cd65753a, 97921d84, 81a06e9c, 2f11d16d, fc01b76f, a8e0affb, f4c60f9, e857da1)
+// Standalone reproduction suite for TLC counterexamples & past Jods bugs against clamstew/jods main @ c479ad6ff (earlier baselines fea769bcf, 6259ec670, c3bacb887, 8482c1d9d, 6cd65753a, 97921d84, 81a06e9c, 2f11d16d, fc01b76f, a8e0affb, f4c60f9, e857da1)
 // Updated per independent-review-1: fixed CE-9 (no hardcoded true), fixed CE-11 (checks missing b=10 update),
 // clarified CE-5 (contract/doc mismatch: types.ts promises a JSON-serializable snapshot), CE-7 (documented behavior / doc clarification per docs/docs/batch.md),
 // CE-14 (does not reproduce), and added #120 array .length / nested computed replace & #95 new key repros.
@@ -393,4 +393,4 @@ test("FV-500-1", "[Fixed in PR #559 / jods@5.0.2] Throwing batch(A, fn) after be
 
 console.log("\nSummary:", results.filter(r => r.reproduced).length, "of", results.length, "reproduced.");
 import { writeFileSync } from "node:fs";
-writeFileSync(resultsFile("repro-bugs.json"), JSON.stringify({ commit: "fea769bcf1a9d3afcbbf9af0d37662d576272f47", reproduced: results.filter(r => r.reproduced).length, total: results.length, results }, null, 2));
+writeFileSync(resultsFile("repro-bugs.json"), JSON.stringify({ commit: "c479ad6ffef546f0b93a2aa9921abb819c2daffd", reproduced: results.filter(r => r.reproduced).length, total: results.length, results }, null, 2));
