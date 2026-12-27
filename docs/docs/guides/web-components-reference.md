@@ -595,7 +595,6 @@ Caveats:
 - Values typed into form fields before upgrade can be overwritten when hydration writes `.value` from the store. Keep the typed value in the store, or read the live field in `render()`.
 - Adoption runs only on the first connect. A reconnect commits current state. If the adopted nodes are still in the root, that commit patches them in place.
 - Listener-only `onconnect()` keeps the adopted SSR DOM.
-- The template works as in version 4: a `key` only works on its first element, and a `<textarea>` takes `.defaultValue=`, not `value=`.
 
 ## Lit interop {#lit}
 
