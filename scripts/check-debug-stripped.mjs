@@ -28,7 +28,7 @@ const CONSOLE_METHODS = new Set(["log", "warn", "error", "info", "debug"]);
 const MIN_MESSAGE_LEN = 8;
 const MIN_TEMPLATE_PART_LEN = 16;
 /**
- * Raw substring matches are only used for long fingerprints — shorter ones
+ * Raw substring matches are only used for long fingerprints, shorter ones
  * must appear as their own JS string literal (avoids ` computed properties:`
  * matching inside `Error recomputing computed properties:`).
  */
@@ -366,13 +366,13 @@ function main() {
     }
     console.error(
       "\nThese strings should have been removed by vite.strip-debug.js.\n" +
-        "Avoid aliasing/destructuring debug or using debug?. — see eslint no-restricted-syntax."
+        "Avoid aliasing/destructuring debug or using debug?. See eslint no-restricted-syntax."
     );
     process.exit(1);
   }
 
   console.log(
-    `check-debug-stripped: ok — scanned ${distFiles.length} dist files against ${forbidden.length} debug message fingerprints` +
+    `check-debug-stripped: ok. Scanned ${distFiles.length} dist files against ${forbidden.length} debug message fingerprints` +
       ` (${allowList.size} Error/console strings allow-listed; ${exportEntries.size} package exports verified).`
   );
 }

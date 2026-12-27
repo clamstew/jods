@@ -64,9 +64,9 @@ jobs:
 
             jods is a tiny proxy + signals state library (zero dependencies).
             Review this pull request with a tight focus on:
-            1. Correctness — reactivity, subscriptions, edge cases, TypeScript types
-            2. Bundle size impact — avoid unnecessary code, keep the library small
-            3. API simplicity — prefer a small, composable surface over new complexity
+            1. Correctness: reactivity, subscriptions, edge cases, TypeScript types
+            2. Bundle size impact: avoid unnecessary code, keep the library small
+            3. API simplicity: prefer a small, composable surface over new complexity
 
             Be concise. Prefer actionable findings over style nits.
             Use inline comments for specific issues; a short top-level summary is fine.

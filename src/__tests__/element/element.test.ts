@@ -16,7 +16,7 @@ function uniqueName(prefix: string) {
   return `${prefix}-${++uid}`;
 }
 
-/** Plain-class recipe — build-once guard lives in the subclass. */
+/** Plain-class recipe, build-once guard lives in the subclass. */
 function makePlainCounter(s: {
   count: number;
   subscribe: (fn: () => void) => () => void;
@@ -339,7 +339,7 @@ describe("JodsElement helper (jods/element)", () => {
       build(root: ParentNode) {
         const btn = document.createElement("button");
         btn.textContent = "+";
-        // Listen on the button inside root — host listeners see retargeted targets
+        // Listen on the button inside root, host listeners see retargeted targets
         btn.onclick = () => s.count++;
         this.b = document.createElement("b");
         root.append(btn, this.b);
@@ -732,7 +732,7 @@ describe("JodsElement helper (jods/element)", () => {
     expect(sum.textContent).toBe("s:3");
   });
 
-  it("one element, several stores — either change re-renders once per microtask", async () => {
+  it("one element, several stores, either change re-renders once per microtask", async () => {
     const a = store({ n: 0 });
     const b = store({ n: 0 });
     let renders = 0;
@@ -896,7 +896,7 @@ describe("JodsElement helper (jods/element)", () => {
       store = s;
       declare span: HTMLElement;
       build(root: ParentNode) {
-        expect(this.shadowRoot).toBeNull(); // closed — not on .shadowRoot
+        expect(this.shadowRoot).toBeNull(); // closed, not on .shadowRoot
         expect(root).toBe(this._root);
         expect(this.root).toBe(root);
         this.span = document.createElement("span");
@@ -1400,7 +1400,7 @@ describe("JodsElement helper (jods/element)", () => {
     const after = renders;
     s.detail = "c";
     await tick();
-    expect(renders).toBe(after); // left the branch — detail must not repaint
+    expect(renders).toBe(after); // left the branch, detail must not repaint
     expect(el.textContent).toBe("hidden");
 
     s.other = 1;
@@ -1479,7 +1479,7 @@ describe("JodsElement helper (jods/element)", () => {
     expect(paints).toBe(2);
     expect(document.body.lastElementChild!.textContent).toBe("1:0");
     const afterA = paints;
-    // Writing b should paint once — not a cascade from corrupted foreign deps.
+    // Writing b should paint once, not a cascade from corrupted foreign deps.
     b.n = 1;
     await tick();
     expect(paints).toBe(afterA + 1);

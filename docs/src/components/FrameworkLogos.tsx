@@ -4,7 +4,7 @@ type LogoProps = {
   className?: string;
 };
 
-/** Official React atom mark — flat cyan, crisp in light and dark. */
+/** Official React atom mark, flat cyan, crisp in light and dark. */
 export const ReactLogo: React.FC<LogoProps> = ({ className }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"

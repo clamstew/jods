@@ -2,8 +2,18 @@ name: Formal protocols
 
 # TLC models of sync and persist, replayed against the build (formal/protocols).
 on:
+  push:
+    branches: [main, next]
+    paths:
+      - "src/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "vite*.js"
+      - "vite.config.*"
+      - "formal/protocols/**"
+      - ".github/workflows/formal-protocols.yml"
   pull_request:
-    branches: [main]
+    branches: [main, next]
     paths:
       - "src/**"
       - "package.json"

@@ -3,7 +3,7 @@
  *
  * Fairness notes (also documented in docs/docs/benchmarks.md):
  * - jods / Valtio: mutable deep proxies (closest peers).
- * - Zustand: immutable `setState` updates — not a deep-proxy library.
+ * - Zustand: immutable `setState` updates, not a deep-proxy library.
  * - Preact signals: a single `signal(object)` holding the tree (not deep
  *   signals). Nested writes replace the object / nested value; this is the
  *   idiomatic lightweight pattern without a deep-proxy helper.
@@ -12,7 +12,7 @@
  *   notify in the same tick. Valtio's default async subscribe is noted in docs.
  * - "1,000 writes in a batch": jods uses `batch(store, fn)` from `jods/batch`; Valtio has no batch
  *   API, so we apply 1,000 sync mutations (default async subscribe coalesces
- *   notifications — we measure the mutation loop with a sync subscriber to
+ *   notifications, we measure the mutation loop with a sync subscriber to
  *   show notification cost honestly); Zustand uses one `setState` that applies
  *   all changes; Preact uses `batch()` from signals-core.
  * - Computed: like-for-like suite compares jods / Preact / valtio-reactive
@@ -229,7 +229,7 @@ describe("snapshot / json serialization", () => {
   });
 
   bench("valtio snapshot() after write", () => {
-    // snapshot() is cached until the proxy changes — mutate first.
+    // snapshot() is cached until the proxy changes, mutate first.
     valtioState.count = ++n;
     snapshot(valtioState);
   });
@@ -338,7 +338,7 @@ describe("computed engines (like-for-like)", () => {
 
 /**
  * Reference ceilings: plain function / selector reads. These are NOT memoized
- * computed engines — keep them labeled so they are not compared head-to-head
+ * computed engines, keep them labeled so they are not compared head-to-head
  * with jods `computed`.
  */
 describe("manual derive (not like-for-like; reference ceiling)", () => {
