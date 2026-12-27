@@ -1,4 +1,5 @@
 import { Store, StoreState } from "../core/store";
+import { NODE } from "../core/store/engine";
 import { diffSnapshots } from "../diff/walk";
 import { collect, patch, write, Changes } from "./patch";
 import { createPathFilter } from "./protect";
@@ -65,7 +66,7 @@ export function sync<T extends StoreState>(
   const socket = link as SyncSocket & Partial<SyncTabs>;
   // In every build: swapped arguments would sync nothing, silently.
   if (!socket?.addEventListener && !("onmessage" in Object(socket)))
-    throw new TypeError("Arguments are (socket, store)");
+    throw new TypeError("(socket, store)");
   // Basic setup
   const clientId = Math.random().toString(36).substring(2);
   let lastSnapshot = syncSnapshot(store as T);
@@ -467,6 +468,10 @@ export function sync<T extends StoreState>(
   if (isSocketOpen()) setConnectionStatus(SyncConnectionStatus.CONNECTED);
   else attemptReconnect();
 
+  // Ref-count on the store node so persist/local can skip storage takes (#430)
+  const node: any = (store as any)[NODE];
+  node.y = -~node.y;
+
   // Return cleanup function
   return () => {
     isActive = false;
@@ -482,6 +487,8 @@ export function sync<T extends StoreState>(
         socket.removeEventListener(type, handlers[type]);
       else if ("on" + type in socket) (socket as any)["on" + type] = null;
     });
+
+    --node.y; // 0 is falsy: persist/local takes again
 
     debug.log("sync", "Sync stopped and cleaned up");
   };
