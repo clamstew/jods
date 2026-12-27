@@ -84,8 +84,8 @@ function explore(ops, kind, throttle) {
 }
 
 const CASES = [["deleteA", "colB"], ["deleteA", "tagB"], ["deleteA", "titleA", "colB"], ["deleteA", "deleteB", "colB"], ["deleteB", "titleA", "titleA2"]];
-// #373: a change to a deleted card brings back half of it. PR #398 fixes all of them.
-const known = new Set(CASES.map((ops) => ops.join(" ")));
+// #373 is fixed from 6.0: a change to a deleted card is dropped, so none of these cases stay half.
+const known = new Set();
 let failed = 0;
 for (const [kind, throttle] of [["direct", 0], ["direct", 100], ["server", 0]])
   for (const ops of CASES) {
