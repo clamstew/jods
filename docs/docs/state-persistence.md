@@ -101,7 +101,7 @@ If it returns `false` or throws, nothing is loaded and the store keeps its own v
 - **Only look at the data.** Do not change it or the store in `validate`
 - **The backup needs room.** If the storage is too full for it, new changes are not saved either
 
-### Two tabs with `jods/persist/local`
+### Two tabs with `jods/persist/local` {#two-tabs-with-jodspersistlocal}
 
 When two tabs use the same storage key, `jods/persist/local` keeps both tabs' changes:
 

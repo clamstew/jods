@@ -7,7 +7,7 @@
 import { readFileSync, appendFileSync } from "node:fs";
 import { formatSize } from "./sizes/text.mjs";
 
-const formatBytes = (n) => (n == null ? "—" : formatSize(n));
+const formatBytes = (n) => (n == null ? "-" : formatSize(n));
 
 function loadResults() {
   const arg = process.argv[2];

@@ -4,18 +4,20 @@ import { join } from "node:path";
 import ts from "typescript";
 import { expect, it } from "vitest";
 
-// Every name the docs import from jods must exist. People and coding agents copy
-// these lines as they are.
+// Every name the docs, examples, and scripts import from jods must exist.
+// People and coding agents copy these lines as they are.
 const root = join(__dirname, "../../..");
 const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
 
-function files(dir: string): string[] {
+function files(dir: string, exts: RegExp): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
-    e.isDirectory()
-      ? files(join(dir, e.name))
-      : /\.(md|mdx|jsx|tsx)$/.test(e.name)
-        ? [join(dir, e.name)]
-        : []
+    e.name === "node_modules"
+      ? []
+      : e.isDirectory()
+        ? files(join(dir, e.name), exts)
+        : exts.test(e.name)
+          ? [join(dir, e.name)]
+          : []
   );
 }
 
@@ -57,22 +59,20 @@ function exportsOf(names: string[]): Map<string, Set<string>> {
   );
 }
 
-it("docs import only names that jods exports", () => {
-  const docs = [
-    join(root, "README.md"),
-    ...files(join(root, "docs/docs")),
-    ...files(join(root, "docs/i18n")),
-  ].filter((f) => !f.includes("migration-2.0")); // shows the old imports too
-  const uses = docs.flatMap((file) =>
-    [
-      ...readFileSync(file, "utf8").matchAll(
-        /import\s+(?:type\s+)?\{([^}]+)\}\s+from\s+["'](jods(?:\/[\w/-]+)?)["']/g
-      ),
-    ].map((m) => ({ file: file.slice(root.length + 1), names: m[1], entry: m[2] }))
+const IMPORT =
+  /import\s+(?:type\s+)?\{([^}]+)\}\s+from\s+["'](jods(?:\/[\w/-]+)?)["']/g;
+
+function wrongImports(paths: string[]): string[] {
+  const uses = paths.flatMap((file) =>
+    [...readFileSync(file, "utf8").matchAll(IMPORT)].map((m) => ({
+      file: file.slice(root.length + 1),
+      names: m[1],
+      entry: m[2],
+    }))
   );
   const isEntry = (name: string) => name.replace("jods", ".") in pkg.exports;
   const exported = exportsOf([...new Set(uses.map((u) => u.entry))].filter(isEntry));
-  const wrong = uses.flatMap(({ file, names, entry }) =>
+  return uses.flatMap(({ file, names, entry }) =>
     names
       .replace(/\/\/.*$/gm, "")
       .split(",")
@@ -80,5 +80,21 @@ it("docs import only names that jods exports", () => {
       .filter((name) => name && !exported.get(entry)?.has(name))
       .map((name) => `${file}: ${entry} has no ${name}`)
   );
-  expect(wrong.join("\n")).toBe("");
+}
+
+it("docs import only names that jods exports", () => {
+  const docs = [
+    join(root, "README.md"),
+    ...files(join(root, "docs/docs"), /\.(md|mdx|jsx|tsx)$/),
+    ...files(join(root, "docs/i18n"), /\.(md|mdx|jsx|tsx)$/),
+  ].filter((f) => !f.includes("migration-2.0")); // shows the old imports too
+  expect(wrongImports(docs).join("\n")).toBe("");
+}, 30_000);
+
+it("examples and scripts import only names that jods exports", () => {
+  const sources = [
+    ...files(join(root, "examples"), /\.(md|js|jsx|ts|tsx|mjs|cjs)$/),
+    ...files(join(root, "scripts"), /\.(js|mjs|cjs|ts|tsx)$/),
+  ];
+  expect(wrongImports(sources).join("\n")).toBe("");
 }, 30_000);

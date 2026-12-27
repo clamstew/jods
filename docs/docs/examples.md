@@ -6,7 +6,7 @@ sidebar_position: 3
 
 Small, complete pieces to copy. For whole apps, see the [quickstart](./tutorials/quickstart) and the [chat tutorial](./tutorials/llm-portal).
 
-## 🧩 Basic Usage
+## 🧩 Basic Usage {#-basic-usage}
 
 ```js
 import { computed, diff, json, onUpdate, store } from "jods";

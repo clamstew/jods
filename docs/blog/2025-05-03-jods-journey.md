@@ -11,7 +11,7 @@ What started as a simple npm name-squatting exercise has evolved into something 
 
 ## The Beginning: A Short Name on npm
 
-About two weeks ago, I decided to claim a short, memorable name on npm — [@jods](https://www.npmjs.com/package/jods) (JavaScript Object Dynamics System). Initially, after playing around with [BullMQ](https://github.com/taskforcesh/bullmq), I thought it might become a job queuing system (jods = jobs, get it?). But I quickly pivoted when I had a loose idea about creating a state management library instead. At that point, I just wanted to secure a name that was easy to remember and type.
+About two weeks ago, I decided to claim a short, memorable name on npm, [@jods](https://www.npmjs.com/package/jods) (JavaScript Object Dynamics System). Initially, after playing around with [BullMQ](https://github.com/taskforcesh/bullmq), I thought it might become a job queuing system (jods = jobs, get it?). But I quickly pivoted when I had a loose idea about creating a state management library instead. At that point, I just wanted to secure a name that was easy to remember and type.
 
 ## Creating a Simple API
 
@@ -22,7 +22,7 @@ After securing the name, I started to flesh out what this library could be. I kn
 - 🔌 Easy integration with any framework
 - 📸 JSON snapshot capability out of the box
 
-I quickly realized that with a proxy-based approach, I could create something that felt natural to use — just plain JavaScript objects that magically become reactive.
+I quickly realized that with a proxy-based approach, I could create something that felt natural to use, just plain JavaScript objects that magically become reactive.
 
 ## React and Beyond
 
@@ -55,26 +55,26 @@ function Profile() {
 }
 ```
 
-The simplicity compared to some other libraries surprised me 🤔. No need for selectors, actions, or reducers — just directly use the object. That "aha moment" when I realized I could just write `user.mood = "sneaky"` and have the UI update automatically was when I knew this approach had merit. 🙌
+The simplicity compared to some other libraries surprised me 🤔. No need for selectors, actions, or reducers, just directly use the object. That "aha moment" when I realized I could just write `user.mood = "sneaky"` and have the UI update automatically was when I knew this approach had merit. 🙌
 
 ## The Signal Revolution
 
 As the project progressed, I couldn't ignore the growing popularity of signals in frameworks like Preact, Solid, and Angular. The [proposed TC39 signals spec](https://github.com/tc39/proposal-signals) caught my attention, and I even [opened an issue](https://github.com/clamstew/jods/issues/11) to track our potential adoption of native signals.
 
-So one morning, I created a [branch to rewrite jods with signals](https://github.com/clamstew/jods/pull/20) as the foundation. This enabled more fine-grained reactivity — only updating components when the specific properties they use change, rather than the entire store. The community showed interest too, with discussions emerging around [signal integration strategies](https://github.com/clamstew/jods/issues/23).
+So one morning, I created a [branch to rewrite jods with signals](https://github.com/clamstew/jods/pull/20) as the foundation. This enabled more fine-grained reactivity, only updating components when the specific properties they use change, rather than the entire store. The community showed interest too, with discussions emerging around [signal integration strategies](https://github.com/clamstew/jods/issues/23).
 
 ## Enter Remix: Rethinking the Model Layer
 
 With the core reactivity model working well, I decided to tackle one of my favorite meta-frameworks: Remix. Remix is incredibly powerful, but there's sometimes boilerplate when setting up loaders, actions, and form handling.
 
-I realized jods could serve as a bridge — creating a more model-centric approach where your data models define their:
+I realized jods could serve as a bridge, creating a more model-centric approach where your data models define their:
 
 - 📝 Schema validation
 - 🔄 Server-side loaders
 - 📋 Form handlers
 - ⚡️ Client-side reactivity
 
-The result is what we now have in `jods/remix` — a streamlined approach that reduces boilerplate and brings a more familiar model-view pattern to Remix development:
+The result is what we now have in `jods/remix`, a streamlined approach that reduces boilerplate and brings a more familiar model-view pattern to Remix development:
 
 ```typescript
 // Define your model once
@@ -137,4 +137,4 @@ I never expected to build all this in less than two weeks, but it's amazing what
 
 I'd love to hear your thoughts and see what you build with jods!
 
-— [clamstew](https://www.github.com/clamstew)
+- [clamstew](https://www.github.com/clamstew)

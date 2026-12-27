@@ -66,14 +66,14 @@ export function attachSource(
   onError: (err: Error) => void,
   eventName = "message"
 ): StreamTeardown {
-  // 1. Function source — fully user-controlled.
+  // 1. Function source, fully user-controlled.
   if (typeof source === "function") {
     debug.log("stream", "Attaching function source");
     const teardown = (source as StreamFunctionSource)(emit, onError);
     return typeof teardown === "function" ? teardown : () => {};
   }
 
-  // 2. ReadableStream — consume via a reader.
+  // 2. ReadableStream, consume via a reader.
   if (isReadableStream(source)) {
     debug.log("stream", "Attaching ReadableStream source");
     const reader = source.getReader();
@@ -103,7 +103,7 @@ export function attachSource(
     };
   }
 
-  // 3. AsyncIterable — consume via for-await.
+  // 3. AsyncIterable, consume via for-await.
   if (isAsyncIterable(source)) {
     debug.log("stream", "Attaching AsyncIterable source");
     const iterator = source[Symbol.asyncIterator]();
