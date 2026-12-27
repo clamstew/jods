@@ -25,7 +25,7 @@ Ces cinq changements sont ce qu'est la 6.0 quand vous venez de la 5.x (y compris
 
 En 5.x, un abonné qui prenait une liste ou un objet entendait chaque écriture sous cette clé racine. À partir de la 6.0, il n'entend que les valeurs lues pendant l'exécution du callback.
 
-Cherchez ces motifs. Aucun ne lève d'erreur :
+Cherchez ces motifs. Ceux de suivi ne donnent pas d'erreur :
 
 | Vous écrivez | Ce qui a changé en 6.0 |
 | --- | --- |
@@ -35,7 +35,8 @@ Cherchez ces motifs. Aucun ne lève d'erreur :
 | `Object.keys(s.map)` | Une nouvelle valeur d'une clé déjà présente, comme `s.map.a = 2`, ne l'exécute plus. Ajouter ou retirer une clé le fait encore. |
 | `void outer.inner` | Une écriture dans le store imbriqué, comme `inner.v = 2`, ne l'exécute plus. Lisez `outer.inner.v`, ou ne lisez rien si vous voulez chaque changement. |
 | `entry.diff` sur une étape de `history()` | Les entrées ne sont que `{ state, timestamp }`. Appelez `diff(prev.state, entry.state)` depuis `jods/diff` quand vous avez besoin de ce qui a changé. |
-| `diff` ou `DiffResult` depuis l'entrée principale `jods` | Importez-les depuis `jods/diff`. |
+
+Importer `diff` ou `DiffResult` depuis l'entrée principale `jods` échoue. Importez-les depuis `jods/diff`.
 
 Ceux-ci entendent encore chaque changement dans ce qu'ils copient : un callback qui ne lit rien (`onUpdate(s, () => save())`), `json(s)`, `JSON.stringify(s.rows)` et `s.getState()`.
 

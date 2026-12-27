@@ -25,7 +25,7 @@ These five changes are what 6.0 is when you come from 5.x (including 5.2.0):
 
 In 5.x, a subscriber that took a list or an object heard of every write below that root key. From 6.0 on, it hears only of the values it read while the callback ran.
 
-Look for these patterns. None of them throws:
+Look for these patterns. The tracking ones give no error:
 
 | You write | What changed in 6.0 |
 | --- | --- |
@@ -35,7 +35,8 @@ Look for these patterns. None of them throws:
 | `Object.keys(s.map)` | A new value of an existing key, such as `s.map.a = 2`, no longer runs it. Adding or removing a key still does. |
 | `void outer.inner` | A write inside the nested store, such as `inner.v = 2`, no longer runs it. Read `outer.inner.v`, or read nothing if you want every change. |
 | `entry.diff` on a `history()` step | Entries are only `{ state, timestamp }`. Call `diff(prev.state, entry.state)` from `jods/diff` when you need what changed. |
-| `diff` or `DiffResult` from the main `jods` entry | Import them from `jods/diff`. |
+
+Importing `diff` or `DiffResult` from the main `jods` entry fails. Import them from `jods/diff`.
 
 These still hear of every change in what they copy: a callback that reads nothing (`onUpdate(s, () => save())`), `json(s)`, `JSON.stringify(s.rows)`, and `s.getState()`.
 
