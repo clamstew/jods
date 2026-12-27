@@ -1,25 +1,25 @@
 {
-  "commit": "fea769bcf1a9d3afcbbf9af0d37662d576272f47",
+  "commit": "c479ad6ffef546f0b93a2aa9921abb819c2daffd",
   "inventorySource": "Independent coverage inventory of clamstew/jods @ f4c60f9 (124 items; 80 in src/core)",
   "specHashes": {
-    "tla/StoreCore.tla": "2b6806d36cb5f9203fcd90342b41ee1a0d7e5b559fcca0a4b8614a4d2d8959ab",
+    "tla/StoreCore.tla": "42be58e4b7c5adcd4eb4944495263383e58badf65d573f5a2562cd0b3ff654d3",
     "tla/StoreCore.cfg": "b2d9eaa71bceb3f29d6d2c5b8aa618832b120f4f835d94af479029e98ecf64ae",
-    "tla/ComputedCore.tla": "93ab7d822ae6e75315c58e827d49b42cc02515806026d6aee6393df93bee6251",
+    "tla/ComputedCore.tla": "bafa48a6030b605615343f62f543a440833ba5fa669b46ee512ff0b01ed6db5b",
     "tla/ComputedCore.cfg": "c88502604682bbd06abfb5bf9a65b92795052c5a69506d32d67805ec6755de55",
-    "tla/MultiStoreBatch.tla": "b8eb2b9972998bed0b2bd92ca807ae090df5188740dd3ea3d7f4e58d41e4e9cf",
+    "tla/MultiStoreBatch.tla": "34f08798b08bfe9263991f965c7f47e8583e47afb708e2056a068410a62a65d6",
     "tla/MultiStoreBatch.cfg": "6df4cdfba4b6b31d1fae429e8fdb62fb1f31da0358a9e944d4a6345403f0a7e2",
-    "tla/NestedAndNotify.tla": "dd582634f3db948790b655dba9890064641e77e55a41fb86eb2845ee6fcd0278",
+    "tla/NestedAndNotify.tla": "e03133f81409da51a9522805df16e0b6d6e27f3d5cbd1484170c1c507948d0f4",
     "tla/NestedAndNotify.cfg": "5494416e7602eaf08655bde43864bf2efa2a47956dbbd0f03474bfb1e0956990",
-    "tla/DynamicDeps.tla": "4821d274c998bf06582fa6994844471f30f6f3b864094088e0ef63ad3c9f89e2",
+    "tla/DynamicDeps.tla": "593afe10c8a9314ad7ce75882b31279b7e27710e1a7cbe899a0e84c43f877d45",
     "tla/DynamicDeps.cfg": "43758d4f03713425f32a475595d0605253a822a1e5be603abed50209221dbb3c",
-    "tla/ComputedEdgeCases.tla": "7102d2ffa2ba69528554b4cfca5eb98a93286e0cd8a2d4d45516bac1432604bf",
+    "tla/ComputedEdgeCases.tla": "41f2ead15cf30b0f073a7a66312abb5cf4ba0f5f6d240f556488bf950fcd3f7b",
     "tla/ComputedEdgeCases.cfg": "ea2435899a5870e6311d2f3ea55a5e271d7c64891279d21b654e6e8198bde5d1",
-    "tla/ElementBinding.tla": "84345a2e70adf42c80314be761801ee46cb457b30933636861adcd36df4c43f3",
+    "tla/ElementBinding.tla": "7a790448c798bd2b303326de46dfbfef53ba179782b52f5cd418135538933509",
     "tla/ElementBinding.cfg": "ea2435899a5870e6311d2f3ea55a5e271d7c64891279d21b654e6e8198bde5d1",
     "tla/StoreCoreTrace.tla": "858b9e9559da9c544a856eb6d3bf288cabb08c0c56fd28d0772154535c79fcfe",
     "tla/ComputedCoreTrace.tla": "2cd0f491f81c8ee0dea83ac717f93e1fc5d3878692af41c7d10c6daba775cf7e",
     "tla/MultiStoreBatchTrace.tla": "ae041b7c633859f42ca9138ce33d2f50626cc1db2fdcea54c974baf064b8d3af",
-    "tla/HistoryCore.tla": "1de651f75db0e3b49ee1c7750f49f69ae4f3e357cf101fbf4edf4684bcf711d7",
+    "tla/HistoryCore.tla": "9e40d985301b2c0545f9cb465741e2979299bc689296f82a58a5aa30ba38a499",
     "tla/HistoryCore.cfg": "51e4b37d6f96679758b5cbcddae5b011140a5a4d8c38fe8873e634756a961e0a",
     "tla/HistoryCoreTrace.tla": "1488bc8e253e18101b4255bbff0969566a1da67fd9409a58dec395b5cbab33ba"
   },
@@ -94,7 +94,7 @@
     {
       "id": "CORE-002",
       "area": "store creation",
-      "file": "src/core/store/engine.ts:646-666",
+      "file": "src/core/store/engine.ts:647-667",
       "function": "createStore",
       "lines": [
         19,
@@ -119,7 +119,7 @@
     {
       "id": "CORE-003",
       "area": "store creation",
-      "file": "src/core/store/engine.ts:601-644",
+      "file": "src/core/store/engine.ts:602-645",
       "function": "initializeStateAndSignals",
       "lines": [
         196,
@@ -316,7 +316,7 @@
     {
       "id": "CORE-010",
       "area": "snapshots",
-      "file": "src/core/store/engine.ts:601-644",
+      "file": "src/core/store/engine.ts:602-645",
       "function": "getState_impl",
       "lines": [
         54,
@@ -343,7 +343,7 @@
     {
       "id": "CORE-011",
       "area": "snapshots",
-      "file": "src/core/store/engine.ts:601-644",
+      "file": "src/core/store/engine.ts:602-645",
       "function": "getStateWithComputedUnwrapped_impl",
       "lines": [
         23,
@@ -359,7 +359,7 @@
     {
       "id": "CORE-012",
       "area": "snapshots",
-      "file": "src/core/store/engine.ts:486-521",
+      "file": "src/core/store/engine.ts:487-522",
       "function": "getTrap: getState / toJSON",
       "lines": [
         58,
@@ -377,7 +377,7 @@
     {
       "id": "CORE-013",
       "area": "setState",
-      "file": "src/core/store/engine.ts:486-521",
+      "file": "src/core/store/engine.ts:487-522",
       "function": "getTrap: setState",
       "lines": [
         75,
@@ -401,7 +401,7 @@
     {
       "id": "CORE-014",
       "area": "setState",
-      "file": "src/core/store/engine.ts:601-644",
+      "file": "src/core/store/engine.ts:602-645",
       "function": "setState_impl",
       "lines": [
         106,
@@ -425,7 +425,7 @@
     {
       "id": "CORE-015",
       "area": "proxy get (root)",
-      "file": "src/core/store/engine.ts:486-521",
+      "file": "src/core/store/engine.ts:487-522",
       "function": "getTrap: symbol passthrough",
       "lines": [
         19,
@@ -441,7 +441,7 @@
     {
       "id": "CORE-016",
       "area": "proxy get (root)",
-      "file": "src/core/store/engine.ts:486-521",
+      "file": "src/core/store/engine.ts:487-522",
       "function": "getTrap: inst unset",
       "lines": [
         26,
@@ -457,7 +457,7 @@
     {
       "id": "CORE-017",
       "area": "proxy get (root)",
-      "file": "src/core/store/engine.ts:486-521",
+      "file": "src/core/store/engine.ts:487-522",
       "function": "getTrap: ck computed keys",
       "lines": [
         49,
@@ -482,7 +482,7 @@
     {
       "id": "CORE-018",
       "area": "proxy get (root)",
-      "file": "src/core/store/engine.ts:486-521",
+      "file": "src/core/store/engine.ts:487-522",
       "function": "getTrap: no signal",
       "lines": [
         103,
@@ -498,7 +498,7 @@
     {
       "id": "CORE-019",
       "area": "proxy get (root)",
-      "file": "src/core/store/engine.ts:486-521",
+      "file": "src/core/store/engine.ts:487-522",
       "function": "getTrap: computed stored in signal",
       "lines": [
         119,
@@ -523,7 +523,7 @@
     {
       "id": "CORE-020",
       "area": "proxy get (root)",
-      "file": "src/core/store/engine.ts:486-521",
+      "file": "src/core/store/engine.ts:487-522",
       "function": "getTrap: dependency recording",
       "lines": [
         127,
@@ -548,7 +548,7 @@
     {
       "id": "CORE-021",
       "area": "proxy get (root)",
-      "file": "src/core/store/engine.ts:486-521",
+      "file": "src/core/store/engine.ts:487-522",
       "function": "getTrap: makeReactive return",
       "lines": [
         141,
@@ -566,7 +566,7 @@
     {
       "id": "CORE-022",
       "area": "proxy handler",
-      "file": "src/core/store/engine.ts:468-569",
+      "file": "src/core/store/engine.ts:468-570",
       "function": "createProxyHandler root traps",
       "lines": [
         299,
@@ -590,7 +590,7 @@
     {
       "id": "CORE-023",
       "area": "nested proxies",
-      "file": "src/core/store/engine.ts:468-569",
+      "file": "src/core/store/engine.ts:468-570",
       "function": "rootKeyOf",
       "lines": [
         46,
@@ -608,7 +608,7 @@
     {
       "id": "CORE-024",
       "area": "nested proxies",
-      "file": "src/core/store/engine.ts:468-569",
+      "file": "src/core/store/engine.ts:468-570",
       "function": "notifyRootKeySubscribers",
       "lines": [
         57,
@@ -626,7 +626,7 @@
     {
       "id": "CORE-025",
       "area": "nested proxies",
-      "file": "src/core/store/engine.ts:468-569",
+      "file": "src/core/store/engine.ts:468-570",
       "function": "makeReactiveImpl: guards and cache",
       "lines": [
         95,
@@ -642,7 +642,7 @@
     {
       "id": "CORE-026",
       "area": "nested proxies",
-      "file": "src/core/store/engine.ts:468-569",
+      "file": "src/core/store/engine.ts:468-570",
       "function": "makeReactiveImpl: nested signals",
       "lines": [
         113,
@@ -660,7 +660,7 @@
     {
       "id": "CORE-027",
       "area": "nested proxies",
-      "file": "src/core/store/engine.ts:468-569",
+      "file": "src/core/store/engine.ts:468-570",
       "function": "nested get: array mutators",
       "lines": [
         122,
@@ -676,7 +676,7 @@
     {
       "id": "CORE-028",
       "area": "nested proxies",
-      "file": "src/core/store/engine.ts:468-569",
+      "file": "src/core/store/engine.ts:468-570",
       "function": "nested get: property",
       "lines": [
         168,
@@ -692,7 +692,7 @@
     {
       "id": "CORE-029",
       "area": "nested proxies",
-      "file": "src/core/store/engine.ts:468-569",
+      "file": "src/core/store/engine.ts:468-570",
       "function": "nested set",
       "lines": [
         208,
@@ -710,7 +710,7 @@
     {
       "id": "CORE-030",
       "area": "nested proxies",
-      "file": "src/core/store/engine.ts:468-569",
+      "file": "src/core/store/engine.ts:468-570",
       "function": "nested deleteProperty",
       "lines": [
         262,
@@ -726,7 +726,7 @@
     {
       "id": "CORE-031",
       "area": "nested proxies",
-      "file": "src/core/store/engine.ts:468-569",
+      "file": "src/core/store/engine.ts:468-570",
       "function": "nested has / ownKeys / getOwnPropertyDescriptor",
       "lines": [
         282
@@ -741,7 +741,7 @@
     {
       "id": "CORE-032",
       "area": "nested proxies",
-      "file": "src/core/store/engine.ts:468-569",
+      "file": "src/core/store/engine.ts:468-570",
       "function": "makeReactiveImpl: eager nested signal init",
       "lines": [
         285,
@@ -773,7 +773,7 @@
     {
       "id": "CORE-034",
       "area": "proxy set (root)",
-      "file": "src/core/store/engine.ts:522-544",
+      "file": "src/core/store/engine.ts:523-545",
       "function": "setTrap: dev serializable check",
       "lines": [
         27,
@@ -789,7 +789,7 @@
     {
       "id": "CORE-035",
       "area": "proxy set (root)",
-      "file": "src/core/store/engine.ts:522-544",
+      "file": "src/core/store/engine.ts:523-545",
       "function": "setTrap: batched computed key",
       "lines": [
         49,
@@ -805,7 +805,7 @@
     {
       "id": "CORE-036",
       "area": "proxy set (root)",
-      "file": "src/core/store/engine.ts:522-544",
+      "file": "src/core/store/engine.ts:523-545",
       "function": "setTrap: batched regular key",
       "lines": [
         64,
@@ -832,7 +832,7 @@
     {
       "id": "CORE-037",
       "area": "proxy set (root)",
-      "file": "src/core/store/engine.ts:522-544",
+      "file": "src/core/store/engine.ts:523-545",
       "function": "setTrap: quiet save/restore",
       "lines": [
         95,
@@ -858,7 +858,7 @@
     {
       "id": "CORE-038",
       "area": "proxy set (root)",
-      "file": "src/core/store/engine.ts:522-544",
+      "file": "src/core/store/engine.ts:523-545",
       "function": "setTrap: computed key, non-batch",
       "lines": [
         34,
@@ -874,7 +874,7 @@
     {
       "id": "CORE-039",
       "area": "proxy set (root)",
-      "file": "src/core/store/engine.ts:522-544",
+      "file": "src/core/store/engine.ts:523-545",
       "function": "setTrap: regular key, non-batch",
       "lines": [
         64,
@@ -901,7 +901,7 @@
     {
       "id": "CORE-040",
       "area": "proxy set (root)",
-      "file": "src/core/store/engine.ts:522-544",
+      "file": "src/core/store/engine.ts:523-545",
       "function": "setTrap: notify",
       "lines": [
         95,
@@ -926,7 +926,7 @@
     {
       "id": "CORE-041",
       "area": "delete (root)",
-      "file": "src/core/store/engine.ts:545-557",
+      "file": "src/core/store/engine.ts:546-558",
       "function": "deletePropertyTrap: batch",
       "lines": [
         20,
@@ -942,7 +942,7 @@
     {
       "id": "CORE-042",
       "area": "delete (root)",
-      "file": "src/core/store/engine.ts:545-557",
+      "file": "src/core/store/engine.ts:546-558",
       "function": "deletePropertyTrap: existing key",
       "lines": [
         20,
@@ -965,7 +965,7 @@
     {
       "id": "CORE-043",
       "area": "delete (root)",
-      "file": "src/core/store/engine.ts:545-557",
+      "file": "src/core/store/engine.ts:546-558",
       "function": "deletePropertyTrap: unknown key",
       "lines": [
         43,
@@ -981,7 +981,7 @@
     {
       "id": "CORE-044",
       "area": "other traps",
-      "file": "src/core/store/engine.ts:558-568",
+      "file": "src/core/store/engine.ts:559-569",
       "function": "hasTrap",
       "lines": [
         6,
@@ -997,7 +997,7 @@
     {
       "id": "CORE-045",
       "area": "other traps",
-      "file": "src/core/store/engine.ts:558-568",
+      "file": "src/core/store/engine.ts:559-569",
       "function": "ownKeysTrap",
       "lines": [
         21,
@@ -1013,7 +1013,7 @@
     {
       "id": "CORE-046",
       "area": "other traps",
-      "file": "src/core/store/engine.ts:558-568",
+      "file": "src/core/store/engine.ts:559-569",
       "function": "getOwnPropertyDescriptorTrap",
       "lines": [
         36,
@@ -1029,7 +1029,7 @@
     {
       "id": "CORE-047",
       "area": "subscriptions",
-      "file": "src/core/store/engine.ts:601-631",
+      "file": "src/core/store/engine.ts:602-632",
       "function": "subscribe_impl: setup",
       "lines": [
         96,
@@ -1054,7 +1054,7 @@
     {
       "id": "CORE-048",
       "area": "subscriptions",
-      "file": "src/core/store/engine.ts:601-631",
+      "file": "src/core/store/engine.ts:602-632",
       "function": "trackingCallback",
       "lines": [
         191,
@@ -1080,7 +1080,7 @@
     {
       "id": "CORE-049",
       "area": "subscriptions",
-      "file": "src/core/store/engine.ts:601-631",
+      "file": "src/core/store/engine.ts:602-632",
       "function": "subscribe_impl: initial call",
       "lines": [
         291,
@@ -1104,7 +1104,7 @@
     {
       "id": "CORE-050",
       "area": "subscriptions",
-      "file": "src/core/store/engine.ts:601-631",
+      "file": "src/core/store/engine.ts:602-632",
       "function": "subscribe_impl: skipInitialCall",
       "lines": [
         315,
@@ -1128,7 +1128,7 @@
     {
       "id": "CORE-051",
       "area": "subscriptions",
-      "file": "src/core/store/engine.ts:601-631",
+      "file": "src/core/store/engine.ts:602-632",
       "function": "unsubscribe",
       "lines": [
         250,
@@ -1152,7 +1152,7 @@
     {
       "id": "CORE-052",
       "area": "subscriptions",
-      "file": "src/core/store/engine.ts:601-631",
+      "file": "src/core/store/engine.ts:602-632",
       "function": "notifySubscribersForProxySet",
       "lines": [
         340,
@@ -1177,7 +1177,7 @@
     {
       "id": "CORE-053",
       "area": "subscriptions",
-      "file": "src/core/store/engine.ts:601-631",
+      "file": "src/core/store/engine.ts:602-632",
       "function": "notifyOne: global value check with nested writes",
       "lines": [
         383
@@ -1436,7 +1436,7 @@
         "trace-validator",
         "property-tests"
       ],
-      "notes": "Standalone jods/batch entry resolving STORE_CTX via batchContext(store) (replaces store.batch/beginBatch/commitBatch removed from src/core/store/engine.ts:646-666 in jods@3.0.0 / PR #170).",
+      "notes": "Standalone jods/batch entry resolving STORE_CTX via batchContext(store) (replaces store.batch/beginBatch/commitBatch removed from src/core/store/engine.ts:647-667 in jods@3.0.0 / PR #170).",
       "lineRef": "a8e0affb"
     },
     {
@@ -1724,15 +1724,15 @@
       "file": "src/diff/index.ts",
       "function": "diff",
       "lines": [
-        11,
-        26
+        1,
+        14
       ],
       "status": "not covered",
       "models": [],
       "actions": [],
       "checkers": [],
       "notes": "diff() API (planned for next phase).",
-      "lineRef": "a8e0affb"
+      "lineRef": "c479ad6ff"
     },
     {
       "id": "CORE-078",
@@ -1817,7 +1817,7 @@
     {
       "model": "StoreCore.tla",
       "permutation": "SubscribeThrows -> idle",
-      "source": "src/core/store/engine.ts:601-631 (initial call in try/catch/finally on f4c60f9; leak only on main_e857da1)",
+      "source": "src/core/store/engine.ts:602-632 (initial call in try/catch/finally on f4c60f9; leak only on main_e857da1)",
       "property": "CleanFlagsWhenIdle (FAIL on main_e857da1; PASS on main)",
       "bugRef": "ISSUE-95-3 / CE-9"
     },
@@ -1838,21 +1838,21 @@
     {
       "model": "StoreCore.tla",
       "permutation": "BeginBatch -> SetStateCall -> EndBatchNormal",
-      "source": "src/core/store/engine.ts:601-644 (setState_impl ignores batching)",
+      "source": "src/core/store/engine.ts:602-645 (setState_impl ignores batching)",
       "property": "NoNotifyInsideBatch (FAIL on main_e857da1 and main)",
       "bugRef": "FV-CE-8"
     },
     {
       "model": "StoreCore.tla",
       "permutation": "SubscribeSkipInitial -> ProxyWriteOutsideBatch",
-      "source": "src/core/store/engine.ts:601-631 (skipInitialCall adds to globals on f4c60f9)",
+      "source": "src/core/store/engine.ts:602-632 (skipInitialCall adds to globals on f4c60f9)",
       "property": "LatestStateWhenIdle (FAIL on main_e857da1; PASS on main, CE-10 fixed)",
       "bugRef": "ISSUE-84-SKIP / CE-10"
     },
     {
       "model": "ComputedCore.tla",
       "permutation": "ReadC1 -> BeginBatch -> WriteX -> ReadC1",
-      "source": "src/core/store/engine.ts:105-289 (signal write), src/core/store/engine.ts:668-750 (markDirty)",
+      "source": "src/core/store/engine.ts:105-289 (signal write), src/core/store/engine.ts:669-751 (markDirty)",
       "property": "C1FreshMidBatch (FAIL on main_e857da1; PASS on main)",
       "bugRef": "ISSUE-120-1 / CE-4"
     },
@@ -1887,63 +1887,63 @@
     {
       "model": "NestedAndNotify.tla",
       "permutation": "NestedWrite(1)",
-      "source": "src/core/store/engine.ts:468-569, src/core/store/engine.ts:601-631",
+      "source": "src/core/store/engine.ts:468-570, src/core/store/engine.ts:602-632",
       "property": "WholeStoreNotifiedOnNestedWrite (FAIL on pre_79; PASS on main_e857da1 & fixed)",
       "bugRef": "ISSUE-72"
     },
     {
       "model": "NestedAndNotify.tla",
       "permutation": "NestedWrite(1) -> SetStateCount(1)",
-      "source": "src/core/store/engine.ts:601-644 (bumpStoreGen ordering), src/core/store/engine.ts:601-631",
+      "source": "src/core/store/engine.ts:602-645 (bumpStoreGen ordering), src/core/store/engine.ts:602-632",
       "property": "SetStateNotifiesAfterNestedWrite (FAIL on main_e857da1; PASS on main and fixed)",
       "bugRef": "FV-CE-12"
     },
     {
       "model": "NestedAndNotify.tla",
       "permutation": "Init (storeGen=0) -> ProxyWriteCount(1)",
-      "source": "src/core/store/engine.ts:601-631 (__gen dedupe), src/core/store/engine.ts:522-544",
+      "source": "src/core/store/engine.ts:602-632 (__gen dedupe), src/core/store/engine.ts:523-545",
       "property": "AtMostOneNotifyPerWrite (FAIL on main_e857da1; PASS on main and fixed)",
       "bugRef": "ISSUE-84-DOUBLE / PBT-2"
     },
     {
       "model": "DynamicDeps.tla",
       "permutation": "SubscribeCond -> WriteA(1) -> WriteB(1)",
-      "source": "src/core/store/engine.ts:601-631 (retrack)",
+      "source": "src/core/store/engine.ts:602-632 (retrack)",
       "property": "ConditionalDepNotifiesAfterBranchFlip (FAIL on main_e857da1; PASS on main and hypothetical_fix_all_95)",
       "bugRef": "ISSUE-95-1 / CE-11"
     },
     {
       "model": "DynamicDeps.tla",
       "permutation": "SubscribeCond -> AddNewKeyC",
-      "source": "src/core/store/engine.ts:522-544 (new key signal creation), src/core/store/engine.ts:601-631",
+      "source": "src/core/store/engine.ts:523-545 (new key signal creation), src/core/store/engine.ts:602-632",
       "property": "NewKeyNotifiesSubscriber (FAIL on main_e857da1 and main; PASS only on hypothetical_fix_all_95, which is not PR #107)",
       "bugRef": "ISSUE-95-2"
     },
     {
       "model": "DynamicDeps.tla",
       "permutation": "SubscribeThrows -> ExternalReadB",
-      "source": "src/core/store/engine.ts:601-631, src/core/store/engine.ts:105-127 (currentSubscriber, getCurrentSubscriber, setCurrentSubscriber; re-exported from signal.ts)",
+      "source": "src/core/store/engine.ts:602-632, src/core/store/engine.ts:105-127 (currentSubscriber, getCurrentSubscriber, setCurrentSubscriber; re-exported from signal.ts)",
       "property": "NoLeakedTrackingAfterThrow (FAIL on main_e857da1; PASS on main and hypothetical_fix_all_95)",
       "bugRef": "ISSUE-95-3 / CE-9"
     },
     {
       "model": "ComputedEdgeCases.tla",
       "permutation": "ReadCLen -> ArrayPush",
-      "source": "src/core/store/engine.ts:468-569 (nested get: array mutators)",
+      "source": "src/core/store/engine.ts:468-570 (nested get: array mutators)",
       "property": "ArrayLengthComputedFresh (FAIL on main_e857da1; PASS on fixed_pr121 & fixed_all)",
       "bugRef": "ISSUE-120-2"
     },
     {
       "model": "ComputedEdgeCases.tla",
       "permutation": "ReplaceNestedWithComputed (-> DeleteX)",
-      "source": "src/core/store/engine.ts:468-569 (nested set, computed assignment 214-218), src/core/store/engine.ts:545-557",
+      "source": "src/core/store/engine.ts:468-570 (nested set, computed assignment 214-218), src/core/store/engine.ts:546-558",
       "property": "NestedComputedReplaceFresh (FAIL on main_e857da1 & on DeleteX in fixed_pr121; PASS on fixed_all)",
       "bugRef": "ISSUE-120-3"
     },
     {
       "model": "ComputedEdgeCases.tla",
       "permutation": "ReadCDel -> DeleteX",
-      "source": "src/core/store/engine.ts:545-557 (deletePropertyTrap)",
+      "source": "src/core/store/engine.ts:546-558 (deletePropertyTrap)",
       "property": "DeleteRefreshesComputed (FAIL on main_e857da1 & fixed_pr121; PASS on main and fixed_all)",
       "bugRef": "FV-CE-13"
     },
@@ -1957,12 +1957,12 @@
     {
       "model": "StoreCore.tla",
       "permutation": "SubscribeNormal(s1, key_a) -> ReentrantWriteStart(s1, a, 1) -> ReentrantWriteFinish(s1, a, 0)",
-      "source": "src/core/store/engine.ts:601-631, 220-233 (__rq follow-up re-notify)",
+      "source": "src/core/store/engine.ts:602-632, 220-233 (__rq follow-up re-notify)",
       "property": "LatestStateWhenIdle (PASS on main after modelling the follow-up re-notify; the earlier failure was a model artifact)",
       "bugRef": "FV-CE-14"
     }
   ],
-  "previousCommit": "6259ec670880b9b8c449bc683c1162a54406eea5",
+  "previousCommit": "fea769bcf1a9d3afcbbf9af0d37662d576272f47",
   "historyItems": [
     {
       "id": "HIST-081",
@@ -2086,7 +2086,7 @@
     {
       "id": "PR107-P1",
       "behavior": "retrack / restorePrev / detachFx: deps re-collected on every notification; previous own deps and foreign _fx restored on throw; no revival if unsubscribed during run",
-      "file": "src/core/store/engine.ts:601-631",
+      "file": "src/core/store/engine.ts:602-632",
       "location": "retrack (131-189), restorePrev (111-128), detachFx (80-90)",
       "lines": [
         80,
@@ -2098,7 +2098,7 @@
     {
       "id": "PR107-P2",
       "behavior": "Empty-read rules: __g (getState read) promotes to global; prior deps restored for deferred UI; snapshot-style subscriber with computed-only _fx becomes global; foreign-only fx never globalizes",
-      "file": "src/core/store/engine.ts:601-631",
+      "file": "src/core/store/engine.ts:602-632",
       "location": "retrack empty-read rules (161-188), isSnapshotStyleSubscriber (75-77)",
       "lines": [
         75,
@@ -2110,7 +2110,7 @@
     {
       "id": "PR107-P3",
       "behavior": "trackingCallback: busy -> queue __rq; __pc cleared; __gen dedupe only when STORE_SNAP set, not __fxn, gen != 0; ownedSnap cleared in finally; one follow-up re-notify guarded by __rd; __gen refreshed at end",
-      "file": "src/core/store/engine.ts:601-631",
+      "file": "src/core/store/engine.ts:602-632",
       "location": "trackingCallback (191-235)",
       "lines": [
         191,
@@ -2122,7 +2122,7 @@
     {
       "id": "PR107-P4",
       "behavior": "Foreign wrapper __fw sets __fxn around the call; foreign ._j trackers register __fw on top-level and nested signals and record _fx",
-      "file": "src/core/store/engine.ts:601-631",
+      "file": "src/core/store/engine.ts:602-632",
       "location": "__fw wrapper (238-245); get.ts:135-140; proxy.ts:170-189",
       "lines": [
         238,
@@ -2134,7 +2134,7 @@
     {
       "id": "PR107-P5",
       "behavior": "Initial subscribe call in try/catch/finally; on error unsubscribe and rethrow; skipInitialCall adds to globals",
-      "file": "src/core/store/engine.ts:601-631",
+      "file": "src/core/store/engine.ts:602-632",
       "location": "subscribe_impl initial call (291-333)",
       "lines": [
         291,
@@ -2146,7 +2146,7 @@
     {
       "id": "PR107-P6",
       "behavior": "unsubscribe removes callback and __fw from every signal and detaches _fx",
-      "file": "src/core/store/engine.ts:601-631",
+      "file": "src/core/store/engine.ts:602-632",
       "location": "unsubscribe (250-275)",
       "lines": [
         250,
@@ -2158,7 +2158,7 @@
     {
       "id": "PR107-P7",
       "behavior": "notifySubscribersForProxySet: active.size === 0 still flushes __pc; notifyOne isolates errors and rethrows first; flushes __pc trackers; STORE_SNAP cleared in finally",
-      "file": "src/core/store/engine.ts:601-631",
+      "file": "src/core/store/engine.ts:602-632",
       "location": "notifySubscribersForProxySet (340-440)",
       "lines": [
         340,
@@ -2170,7 +2170,7 @@
     {
       "id": "PR107-P8",
       "behavior": "New export queueStoreTrackersForKey: peer-store writes inside another store's batch queue this store's trackers",
-      "file": "src/core/store/engine.ts:601-631",
+      "file": "src/core/store/engine.ts:602-632",
       "location": "queueStoreTrackersForKey (446-450)",
       "lines": [
         446,
@@ -2237,7 +2237,7 @@
     {
       "id": "PR107-P13",
       "behavior": "Delete keeps tombstoned signal (__del) for computed rebind; revive clears __del and sets N; has/ownKeys/getState skip __del",
-      "file": "src/core/store/engine.ts:545-557",
+      "file": "src/core/store/engine.ts:546-558",
       "location": "delete tombstones (25); revive set.ts:71-79; state.ts:90-114; skip __del other.ts:16,30,47; state.ts:29,60",
       "lines": [
         25,
@@ -2249,7 +2249,7 @@
     {
       "id": "PR107-P14",
       "behavior": "setState flushes __pc in finally; getState marks __g",
-      "file": "src/core/store/engine.ts:486-521",
+      "file": "src/core/store/engine.ts:487-522",
       "location": "setState (75-98, flush 96), getState (58-69, __g at 65)",
       "lines": [
         75,
@@ -2261,7 +2261,7 @@
     {
       "id": "PR107-P15",
       "behavior": "Nested delete split into deep vs depth-1 paths; nested quiet/batch path queues trackers; nested notify no longer returns early when active.size === 0",
-      "file": "src/core/store/engine.ts:468-569",
+      "file": "src/core/store/engine.ts:468-570",
       "location": "nested deleteProperty (262-281), notifyRootKeySubscribers (57-81)",
       "lines": [
         57,
@@ -2293,11 +2293,11 @@
       ],
       "status": "partial",
       "notes": "Since PR #108 (merged in 9cd55ec), connectedCallback collects the connect-time subscriptions in a subscriber bag and calls _paint() once after subscribing. ElementBinding is a regression sketch: on mode main it now records one initial paint and no stale branch paints.",
-      "source": "src/element/index.ts:340-502 (connectedCallback 338-410, _paint 426-500, _q 254-261, static define 203-253, static hydrate + DSD warning 281-284/295-302/338-350/352-365/379, Node/Node[] mount 378-396, auto-tracking fallback 403-416); src/core/store/engine.ts:105-127, 43-65; src/core/store/engine.ts:601-631"
+      "source": "src/element/index.ts:340-502 (connectedCallback 338-410, _paint 426-500, _q 254-261, static define 203-253, static hydrate + DSD warning 281-284/295-302/338-350/352-365/379, Node/Node[] mount 378-396, auto-tracking fallback 403-416); src/core/store/engine.ts:105-127, 43-65; src/core/store/engine.ts:602-632"
     }
   ],
-  "lineRefCommit": "fea769bcf1a9d3afcbbf9af0d37662d576272f47",
-  "tlcModeMain": "fea769bcf1a9d3afcbbf9af0d37662d576272f47 (jods@5.1.0: read-log engine in src/core/store/engine.ts with PR #589 again()/unseen()/drop()/wake() subscriber-churn and inner-store fixes; CE-6, FV-500-PEEK, FV-500-1 FIXED; History per-entry places WeakMap with HIST-2 and HIST-6 still open)",
+  "lineRefCommit": "c479ad6ffef546f0b93a2aa9921abb819c2daffd",
+  "tlcModeMain": "c479ad6ffef546f0b93a2aa9921abb819c2daffd (jods@5.2.0: read-log engine in src/core/store/engine.ts with PR #589 again()/unseen()/drop()/wake() subscriber-churn and inner-store fixes; CE-6, FV-500-PEEK, FV-500-1 FIXED; History per-entry places WeakMap with HIST-2 and HIST-6 still open)",
   "specKinds": {
     "regressionSketches": "ElementBinding.tla, ComputedEdgeCases.tla, and the mode-toggled parts of DynamicDeps.tla are regression sketches (mode-toggled abstractions, not mechanistic models of src/); they will be deepened into mechanistic models in follow-up PRs."
   },
@@ -2568,5 +2568,45 @@
       ]
     },
     "notes": "PR #589 (9936b2923) fixed subscriber-churn and store-in-store bugs in src/core/store/engine.ts (750 lines: again() 132-142 deduplicates and skips dropped slots, unseen() 147-157 stops at stores via from.at != null, drop() 175-181 invalidates dropped slots and bumps G.gen, wake() 271 prunes dead parent slots from s.up) and slimmed History fields in src/history/core.ts (612 lines); zero reactive-core regressions found and all shifted line refs updated. PR #585 (aeffb6261) added optional jods/context provide()/consume() in src/context/index.ts (82 lines, unmodeled). PR #586 (f16772d1b) added Shadow-crossing ancestor() in src/element/ancestor.ts (18 lines, re-exported from src/element/index.ts:4, unmodeled). PR #582 (dfa0c5199) reverted PR #563 so src/html/index.ts (355 lines) restores its standalone fast comment-free client runtime while src/html/hydrate.ts (344 lines) uses src/html/runtime.ts (623 lines), outside formal/tla/ scope."
+  },
+  "updatesAtC479ad6ff": {
+    "commit": "c479ad6ffef546f0b93a2aa9921abb819c2daffd",
+    "release": "jods@5.2.0 (Release PR #597)",
+    "tlc": {
+      "total": 168,
+      "passed": 116,
+      "failed": 52,
+      "notes": "Identical matrix to fea769bcf"
+    },
+    "traces": {
+      "admitted": 37,
+      "total": 37,
+      "transitions": 162,
+      "diverged": 0
+    },
+    "propertyTests": {
+      "passed": 27,
+      "total": 29,
+      "failed": 2,
+      "expectedFailures": [
+        "PBT-H3",
+        "PBT-H4"
+      ]
+    },
+    "reproBugs": {
+      "reproduced": 1,
+      "total": 20,
+      "notes": "Only CE-7 (documented behavior) reproduces; FV-500-1 remains NOT_REPRO"
+    },
+    "reproHistory": {
+      "reproduced": 2,
+      "total": 13,
+      "controls": 2,
+      "open": [
+        "HIST-2",
+        "HIST-6"
+      ]
+    },
+    "notes": "PR #595 (0baad6b81, fix #430) added declare y?: number active sync() refcount on Node at src/core/store/engine.ts:483 (751 lines, shifting engine.ts lines >= 483 by +1; zero reactive-core regressions and all live line refs updated), refcounted node.y with idempotent cleanup in src/sync/core.ts (497 lines), and skipped cross-tab storage/pageshow takes while synced in src/persist/local.ts (239 lines; verified by formal/protocols/checkers/replay-persist-sync.mjs 3/3 and random-tabs.mjs --self-test 3600/3600). PR #593 (8f90fb3c5) added optional jods/diff entry in src/diff/index.ts (14 lines, unmodeled). PR #596 (a58f1946f) unified jods/html/hydrate as an SSR-walk adapter on the 5.0 runtime (src/html/index.ts 8 lines, hydrate.ts 159 lines, runtime.ts 365 lines; outside formal/tla/ scope). PR #599 (070cfcb85) added dev-only 5.x migration hint for 6.0 fine-grained onUpdate/subscribe tracking in src/index.dev.ts (150 lines) and src/migration-hint.dev.ts (336 lines; zero prod reactive-core change, unmodeled)."
   }
 }
