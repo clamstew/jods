@@ -96,7 +96,6 @@ export const G: {
   round: number;
   lazy: Set<WeakRef<Slot>>;
   hint?: (w: Watcher) => void;
-  d?: (n: any, k?: any, v?: any) => void; // legacy: development migration hint; reads pass a value, writes do not
 } = ((globalThis as any)[Symbol.for("jods.5")] ||= { cur: undefined, gen: 0, batches: [], dirty: new Map(), round: 0, lazy: new Set() });
 const { batches, dirty, lazy } = G;
 /** jods/json: the last copy of each object. A write marks it as old. */
@@ -249,7 +248,6 @@ const wake = (n: Node, v: any, key?: PropertyKey): void => {
   const { s } = n, from: Source[] & { k?: PropertyKey } = [n, s];
   from.k = key;
   n.t = s.t = ++G.gen;
-  G.d?.(n, key);
   const copy = G.copies?.get(n.o);
   if (copy) {
     copy.old = 1;
@@ -458,7 +456,7 @@ const skip = (n: Node, l: Log) => {
 /** The same key twice in a row counts once. Of a long list, one note is enough: when it was written last. */
 const read = (n: Node, k: PropertyKey, v: any) => {
   const { l } = G.cur;
-  if (skip(n, l) || n.j === k) return G.d?.(n, k, v);
+  if (skip(n, l) || n.j === k) return;
   n.j = k;
   if (++n.c! > 9) {
     n.c = -1;
@@ -557,7 +555,6 @@ class Node implements Source {
   }
   keys() {
     const l = G.cur?.l;
-    G.d?.(this, KEYS, this.k);
     if (l && l.k !== this && !(skip(this, l) && this.c === -2)) l.push((l.k = this), KEYS, this.k);
   }
   has(o: any, k: PropertyKey) {
