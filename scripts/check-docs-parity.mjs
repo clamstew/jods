@@ -36,7 +36,9 @@ function headingCount(text) {
 }
 
 function anchors(text) {
-  return [...text.matchAll(/\{#([A-Za-z0-9_-]+)\}/g)].map((match) => match[1]).sort();
+  return [...withoutFences(text).matchAll(/\{#([A-Za-z0-9_-]+)\}/g)]
+    .map((match) => match[1])
+    .sort();
 }
 
 const failures = [];

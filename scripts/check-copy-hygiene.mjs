@@ -10,11 +10,15 @@
  */
 import { execSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { extname } from "node:path";
+import { extname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
+const root = join(fileURLToPath(new URL(".", import.meta.url)), "..");
 const EM_DASH = /\u2014/;
 const EN_DASH = /\u2013/;
-const OTHER_REPO = /clamstew\/(?!jods\b)[a-z0-9._-]+/i;
+// Allow this repository, including a trailing .git and paths under it.
+// Catch any other clamstew repository name, including names that start with jods.
+const OTHER_REPO = /clamstew\/(?!jods(?:\.git)?(?![a-z0-9_-]|\.[a-z0-9_-]))[a-z0-9._-]+/i;
 
 const SKIP_NAMES = new Set([
   "CHANGELOG.md",
@@ -45,7 +49,7 @@ const BINARY_EXT = new Set([
 ]);
 
 function trackedFiles() {
-  return execSync("git ls-files -z", { encoding: "utf8" })
+  return execSync("git ls-files -z", { encoding: "utf8", cwd: root })
     .split("\0")
     .filter(Boolean);
 }
@@ -59,11 +63,11 @@ const failures = [];
 
 for (const file of trackedFiles()) {
   const base = file.split("/").pop();
-  if (SKIP_NAMES.has(base) || file.endsWith("/pnpm-lock.yaml")) continue;
+  if (SKIP_NAMES.has(base)) continue;
 
   let buf;
   try {
-    buf = readFileSync(file);
+    buf = readFileSync(join(root, file));
   } catch {
     continue;
   }
