@@ -23,16 +23,26 @@ const MIME = {
   ".txt": "text/plain; charset=utf-8",
 };
 
-function safeJoin(urlPath) {
-  const decoded = decodeURIComponent((urlPath || "/").split("?")[0]);
+function safeJoin(decoded) {
   const rel = decoded === "/" ? "/tests/browser/fixtures/shell.html" : decoded;
   const full = path.normalize(path.join(root, rel));
-  if (!full.startsWith(root)) return null;
+  if (full !== root && !full.startsWith(root + path.sep)) return null;
   return full;
 }
 
 const server = http.createServer((req, res) => {
-  const file = safeJoin(req.url || "/");
+  let decoded;
+  try {
+    decoded = decodeURIComponent((req.url || "/").split("?")[0]);
+  } catch {
+    res.writeHead(400).end("Bad request");
+    return;
+  }
+  if (decoded.includes("\0")) {
+    res.writeHead(400).end("Bad request");
+    return;
+  }
+  const file = safeJoin(decoded);
   if (!file) {
     res.writeHead(403).end("Forbidden");
     return;

@@ -1,5 +1,4 @@
-import { expect, test } from "@playwright/test";
-import { openShell } from "./helpers";
+import { expect, test, openShell } from "./helpers";
 
 test.describe("html / h / list (Chromium + dist/)", () => {
   test("keyed jods/html keeps input node identity focus and caret", async ({
@@ -84,6 +83,7 @@ test.describe("html / h / list (Chromium + dist/)", () => {
     expect(result.afterInsert.sameInput).toBe(true);
     expect(result.afterInsert.focused).toBe(true);
     expect(result.afterInsert.value).toBe("Brave");
+    expect(result.afterInsert.sel).toEqual([2, 4]);
     expect(result.afterInsert.order).toEqual(["z", "c", "b", "a", "d"]);
   });
 
@@ -163,7 +163,7 @@ test.describe("html / h / list (Chromium + dist/)", () => {
       const ul = document.createElement("ul");
       root.appendChild(ul);
 
-      type Item = { id: string; label: string };
+      type Item = { id: string; label: string; caption?: string };
       const row = (item: Item, _i: number, node: HTMLLIElement | undefined) => {
         const li = node ?? document.createElement("li");
         li.dataset.id = item.id;
@@ -173,6 +173,12 @@ test.describe("html / h / list (Chromium + dist/)", () => {
           li.appendChild(input);
         }
         if (input.value !== item.label) input.value = item.label;
+        let caption = li.querySelector("span");
+        if (!caption) {
+          caption = document.createElement("span");
+          li.appendChild(caption);
+        }
+        caption.textContent = item.caption ?? "";
         return li;
       };
 
@@ -204,12 +210,17 @@ test.describe("html / h / list (Chromium + dist/)", () => {
       ];
       reconcileList(ul, items, (item) => item.id, row);
 
+      const afterInsertSel = [inputB.selectionStart, inputB.selectionEnd];
+
+      // Update the focused row without directly assigning its native input value,
+      // which would move the caret to the end of the field.
       items = items.map((it) =>
-        it.id === "b" ? { id: "b", label: "Bee" } : it
+        it.id === "b" ? { id: "b", label: "B", caption: "Bee" } : it
       );
       reconcileList(ul, items, (item) => item.id, row);
 
       return {
+        afterInsertSel,
         afterReverse: {
           order: afterReverse.nodes.map(
             (n) => (n as HTMLElement).dataset.id
@@ -223,6 +234,7 @@ test.describe("html / h / list (Chromium + dist/)", () => {
           sameInput: ul.querySelector('[data-id="b"] input') === inputB,
           focused: document.activeElement === inputB,
           value: inputB.value,
+          caption: inputB.parentElement?.querySelector("span")?.textContent,
           sel: [inputB.selectionStart, inputB.selectionEnd],
         },
       };
@@ -235,6 +247,9 @@ test.describe("html / h / list (Chromium + dist/)", () => {
     expect(result.afterInsertUpdate.order).toEqual(["z", "c", "b", "a"]);
     expect(result.afterInsertUpdate.sameInput).toBe(true);
     expect(result.afterInsertUpdate.focused).toBe(true);
-    expect(result.afterInsertUpdate.value).toBe("Bee");
+    expect(result.afterInsertUpdate.value).toBe("B");
+    expect(result.afterInsertUpdate.caption).toBe("Bee");
+    expect(result.afterInsertSel).toEqual([1, 1]);
+    expect(result.afterInsertUpdate.sel).toEqual([1, 1]);
   });
 });

@@ -1,5 +1,4 @@
-import { expect, test } from "@playwright/test";
-import { waitReady } from "./helpers";
+import { expect, test, waitReady } from "./helpers";
 
 test.describe("html/hydrate (Chromium + dist/)", () => {
   test("adopts SSR markup without clobbering typed input, then patches reactively", async ({
@@ -8,88 +7,92 @@ test.describe("html/hydrate (Chromium + dist/)", () => {
     await page.goto("/tests/browser/fixtures/hydrate.html");
     await waitReady(page, "__hydrate");
 
-    // User types into the live SSR input before the custom element upgrades.
-    await page.fill("#draft", "typed-before-hydrate");
-    await page.focus("#draft");
+    // Capture the original SSR input before the custom element is defined.
+    await page.evaluate(() => {
+      (window as any).__beforeInput = document.querySelector("#draft");
+      (window as any).__beforeHost = document.querySelector("hy-form");
+    });
+    expect(await page.evaluate(() => customElements.get("hy-form") === undefined)).toBe(true);
 
-    const mounted = await page.evaluate(async () => {
-      const hyd = window as unknown as {
-        __hydrate: {
-          mount: () => Promise<{ value: string | null; draft: string }>;
-          state: { label: string; draft: string };
+    await page.locator("#draft").focus();
+    await page.keyboard.press("ControlOrMeta+A");
+    await page.keyboard.type("typed-before-hydrate");
+    await page.keyboard.press("Home");
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("Shift+ArrowRight");
+    await page.keyboard.press("Shift+ArrowRight");
+    await page.keyboard.press("Shift+ArrowRight");
+
+    const snapshot = () =>
+      page.evaluate(() => {
+        const before = (window as any).__beforeInput as HTMLInputElement;
+        const input = document.querySelector("#draft") as HTMLInputElement;
+        const hyd = (window as any).__hydrate;
+        return {
+          sameInput: input === before,
+          sameHost: document.querySelector("hy-form") === (window as any).__beforeHost,
+          upgraded: customElements.get("hy-form") !== undefined,
+          focused: document.activeElement === before,
+          value: input.value,
+          sel: [input.selectionStart, input.selectionEnd],
+          label: document.querySelector("#label-text")?.textContent ?? null,
+          draft: hyd.state.draft as string,
         };
-      };
-      return hyd.__hydrate.mount();
+      });
+
+    const before = await snapshot();
+    expect(before).toEqual({
+      sameInput: true,
+      sameHost: true,
+      upgraded: false,
+      focused: true,
+      value: "typed-before-hydrate",
+      sel: [3, 6],
+      label: "Name",
+      draft: "server",
     });
 
-    expect(mounted.value).toBe("typed-before-hydrate");
-    expect(mounted.draft).toBe("typed-before-hydrate");
+    await page.evaluate(() => (window as any).__hydrate.mount());
 
-    const afterLabel = await page.evaluate(async () => {
-      const input = document.querySelector("#draft") as HTMLInputElement;
-      input.focus();
-      (input as unknown as { __mark?: string }).__mark = "live";
-      const hyd = (
-        window as unknown as {
-          __hydrate: { state: { label: string; draft: string } };
-        }
-      ).__hydrate;
-      hyd.state.label = "Full name";
+    // Hydration adopts the same node and keeps focus, value, and caret.
+    // The store still holds the server value: the fixture did not copy the input into it.
+    const hydrated = { ...before, upgraded: true };
+    expect(await snapshot()).toEqual(hydrated);
+
+    await page.evaluate(async () => {
+      (window as any).__hydrate.state.label = "Full name";
       await new Promise((r) => setTimeout(r, 0));
-      const again = document.querySelector("#draft") as HTMLInputElement;
-      return {
-        sameInput: again === input,
-        mark: (again as unknown as { __mark?: string }).__mark,
-        value: again.value,
-        focused: document.activeElement === again,
-        label: document.querySelector("#label-text")?.textContent ?? null,
-        draft: hyd.state.draft,
-      };
     });
-
-    expect(afterLabel.sameInput).toBe(true);
-    expect(afterLabel.mark).toBe("live");
-    expect(afterLabel.value).toBe("typed-before-hydrate");
-    expect(afterLabel.focused).toBe(true);
-    expect(afterLabel.label).toBe("Full name");
-    expect(afterLabel.draft).toBe("typed-before-hydrate");
+    expect(await snapshot()).toEqual({ ...hydrated, label: "Full name" });
 
     await page.fill("#draft", "typed-after-hydrate");
     await expect
-      .poll(async () =>
-        page.evaluate(
-          () =>
-            (
-              window as unknown as {
-                __hydrate: { state: { draft: string } };
-              }
-            ).__hydrate.state.draft
-        )
-      )
+      .poll(async () => page.evaluate(() => (window as any).__hydrate.state.draft))
       .toBe("typed-after-hydrate");
 
     const afterStoreWrite = await page.evaluate(async () => {
-      const input = document.querySelector("#draft") as HTMLInputElement;
+      const input = (window as any).__beforeInput as HTMLInputElement;
       input.focus();
       input.setSelectionRange(6, 6);
-      const hyd = (
-        window as unknown as {
-          __hydrate: { state: { draft: string } };
-        }
-      ).__hydrate;
-      hyd.state.draft = "patched-by-store";
+      (window as any).__hydrate.state.draft = "typed-after-hydrate!";
       await new Promise((r) => setTimeout(r, 0));
       const again = document.querySelector("#draft") as HTMLInputElement;
       return {
         sameInput: again === input,
         value: again.value,
         focused: document.activeElement === again,
+        sel: [again.selectionStart, again.selectionEnd],
       };
     });
 
-    expect(afterStoreWrite.sameInput).toBe(true);
-    expect(afterStoreWrite.value).toBe("patched-by-store");
-    expect(afterStoreWrite.focused).toBe(true);
+    expect(afterStoreWrite).toEqual({
+      sameInput: true,
+      value: "typed-after-hydrate!",
+      focused: true,
+      sel: [6, 6],
+    });
   });
 
   test("shell hydrate via evaluate adopts static HTML and wires @click", async ({

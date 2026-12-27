@@ -1,5 +1,4 @@
-import { expect, test } from "@playwright/test";
-import { waitReady } from "./helpers";
+import { expect, test, waitReady } from "./helpers";
 
 async function openTab(
   context: import("@playwright/test").BrowserContext,
@@ -105,9 +104,17 @@ test.describe("sync multitab + persist/local (Chromium + dist/)", () => {
       )
       .toBe("from-b-last");
 
-    // Settle persist debounce (debounceMs: 0 still yields to the event loop).
-    await a.waitForTimeout(50);
-    await b.waitForTimeout(50);
+    // Wait until the last write has reached localStorage in both tabs.
+    for (const tab of [a, b]) {
+      await expect
+        .poll(() =>
+          tab.evaluate((k) => {
+            const stored = localStorage.getItem(k);
+            return stored ? JSON.parse(stored) : null;
+          }, key)
+        )
+        .toMatchObject({ n: 3, note: "from-b-last" });
+    }
 
     // No ping-pong: values stay put.
     const stable = await Promise.all([

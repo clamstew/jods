@@ -1,5 +1,4 @@
-import { expect, test } from "@playwright/test";
-import { openShell } from "./helpers";
+import { expect, test, openShell } from "./helpers";
 
 test.describe("element lifecycle (Chromium + dist/)", () => {
   test("upgrades markup that existed before customElements.define", async ({
