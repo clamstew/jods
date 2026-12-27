@@ -23,7 +23,7 @@ Aspirational **3.0 kB** `{ store }` is **already achieved** on `next` without fu
 ### 1. `Symbol.dispose` on `subscribe()` unsubscribe — **Actionable on `next`; blocked on 5.2.0 main**
 
 - **Scratch branches:** `cursor/dream-dispose-8649` (`203b3ea1b`, off `main`); also included on `cursor/dream-react-next-fg-8649` (`e8f01a818`, off `next`)
-- **GitHub:** comment/update on #85 (Clay: “good idea, wrong moment” on 3.x; revisit with room)
+- **GitHub:** #606 (advances #85; Clay: “good idea, wrong moment” on 3.x — revisit with room on next)
 - **Why:** `using stop = store.subscribe(...)` / `onUpdate` matches modern JS cleanup; agents forget manual `stop()`. `onUpdate` already delegates to `subscribe`, so one attach covers both.
 - **How:** `const off = () => stop(w); if (Symbol.dispose) off[Symbol.dispose] = off; return off;` (no polyfill).
 - **Size-golf:** 3 attempts on main. Best = attempt 1 (`if (Symbol.dispose)`).
@@ -39,7 +39,7 @@ Aspirational **3.0 kB** `{ store }` is **already achieved** on `next` without fu
 ### 2. Automatic fine-grained `useJods` on `next` — **Strong win vs Dec-18 dream (+85 B vs +707 B)**
 
 - **Scratch branch:** `cursor/dream-react-next-fg-8649` (`e8f01a818`, off `next` @ `042e48896`)
-- **GitHub:** advances #132 (auto tracking) and supersedes the size trade-off vs closed draft #561 (selectors, +157 B, over react/preact caps)
+- **GitHub:** #605 (advances #132; supersedes size trade-off vs closed draft #561 selectors, +157 B, over react/preact caps)
 - **Why:** 5.x `useJods` is whole-store `useState`+`useEffect`. Dec-18 dream (#132) got ~50× fewer sibling renders at **+707 B**. Optional selectors (#561) were **+157 B** but need agent-written selectors (footguns). On `next`, core subscribe is already fine-grained (#598); a thin read-tracking Proxy + leaf `Object.is` check + `useSyncExternalStore` is enough.
 - **How:** During render, Proxy records paths/values; `store.subscribe(fn, { skipInitialCall: true })` compares leaves and bumps a version for `useSyncExternalStore`. Returns a live tracking proxy (computed auto-invoked). No `proxy-compare`.
 - **Measurements:**
