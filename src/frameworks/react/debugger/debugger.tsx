@@ -204,7 +204,7 @@ export function JodsDebugger({
           />
 
           <div style={{ marginTop: "8px" }}>
-            State {currentIndex + 1} of {entries.length} —{" "}
+            State {currentIndex + 1} of {entries.length}:{" "}
             {timeline[currentIndex]?.time}
           </div>
         </div>
@@ -304,7 +304,7 @@ export function createDebugger<T extends StoreState>(
   options?: DebuggerOptions
 ) {
   // If React is not properly loaded, we're not in a browser, or we're not in
-  // development, return a null component — and do not construct History
+  // development, return a null component, and do not construct History
   // (active defaults to true; recording while hidden is a production leak).
   if (
     !React ||

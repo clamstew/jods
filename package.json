@@ -95,6 +95,8 @@
     "check:integration-dts": "node scripts/check-integration-dts.mjs",
     "check:react-esm": "node scripts/check-react-esm.mjs",
     "check:consumer-types": "node scripts/check-consumer-types.mjs",
+    "check:copy-hygiene": "node scripts/check-copy-hygiene.mjs",
+    "check:docs-parity": "node scripts/check-docs-parity.mjs",
     "prepublishOnly": "pnpm run build",
     "docs:dev": "cd docs && pnpm start",
     "docs:build": "cd docs && pnpm build",

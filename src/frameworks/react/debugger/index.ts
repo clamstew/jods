@@ -21,7 +21,7 @@ export function createDebugger<T extends StoreState>(
   options?: DebuggerOptions
 ) {
   // In test or production environments, return a null component.
-  // Do not construct History here — with history defaulting to active,
+  // Do not construct History here, with history defaulting to active,
   // that would record every store write even while the UI renders null.
   if (
     process.env.NODE_ENV !== "development" ||

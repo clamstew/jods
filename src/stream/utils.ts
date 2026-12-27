@@ -4,7 +4,7 @@ import { StreamOptions, StreamTeardown } from "./types";
 
 /**
  * Convenience wrapper that streams messages from a `BroadcastChannel` into a
- * store — handy for one-way multi-tab coordination.
+ * store, handy for one-way multi-tab coordination.
  *
  * @example
  * ```ts

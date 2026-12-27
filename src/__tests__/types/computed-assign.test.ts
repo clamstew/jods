@@ -33,7 +33,7 @@ describe("computed assignability on typed stores", () => {
       doubled?: number;
     }
     const s = store<State>({ count: 1 });
-    // No `as any` — ComputedValue<number> is assignable to number.
+    // No `as any`, ComputedValue<number> is assignable to number.
     s.doubled = computed(() => s.count * 2);
     expect(s.doubled).toBe(2);
     s.count = 3;

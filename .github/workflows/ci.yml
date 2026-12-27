@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, next]
   pull_request:
-    branches: [main]
+    branches: [main, next]
 
 permissions:
   contents: read
@@ -36,6 +36,12 @@ jobs:
       - name: Lint
         run: pnpm lint
 
+      - name: Check copy hygiene
+        run: pnpm check:copy-hygiene
+
+      - name: Check docs parity
+        run: pnpm check:docs-parity
+
       - name: Run Knip for unused code analysis
         run: pnpm knip
         continue-on-error: true # Optional during initial integration
@@ -48,6 +54,9 @@ jobs:
 
       - name: Check consumer types under node16/nodenext
         run: pnpm check:consumer-types
+
+      - name: Check integration declaration files
+        run: pnpm check:integration-dts
 
       - name: Verify debug calls stripped from dist
         run: pnpm check:debug-stripped

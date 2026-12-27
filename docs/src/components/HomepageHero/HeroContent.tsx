@@ -26,17 +26,17 @@ export default function HeroContent({ announce }: Props): React.ReactElement {
     copied: translate({ id: "homepage.hero.install.copied", message: "Copied!", description: "Install copy success" }),
     failed: translate({ id: "homepage.hero.install.failed", message: "Failed", description: "Install copy failure" }),
   };
-  const [state, setState] = useState<keyof typeof labels>("idle");
+  const [copyState, setCopyState] = useState<keyof typeof labels>("idle");
 
   useEffect(() => {
-    if (state === "idle") return undefined;
-    const timer = setTimeout(() => setState("idle"), 2000);
+    if (copyState === "idle") return undefined;
+    const timer = setTimeout(() => setCopyState("idle"), 2000);
     return () => clearTimeout(timer);
-  }, [state]);
+  }, [copyState]);
 
   async function copyInstall() {
     const result = (await copy(INSTALL)) ? "copied" : "failed";
-    setState(result);
+    setCopyState(result);
     announce(labels[result]);
   }
 
@@ -81,8 +81,8 @@ export default function HeroContent({ announce }: Props): React.ReactElement {
           </span>{" "}
           {INSTALL}
         </span>
-        <button type="button" onClick={copyInstall} aria-label={`${labels[state]} ${INSTALL}`}>
-          {labels[state]}
+        <button type="button" onClick={copyInstall} aria-label={`${labels[copyState]} ${INSTALL}`}>
+          {labels[copyState]}
         </button>
       </div>
       <p className={styles.facts}>

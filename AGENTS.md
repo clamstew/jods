@@ -70,6 +70,9 @@ Verified against root `package.json` and `.github/workflows/ci.yml` / `bench.yml
 | Type-check | `pnpm type-check` |
 | Build | `pnpm build` |
 | Debug strip check | `pnpm check:debug-stripped` (after build) |
+| Integration declaration files | `pnpm check:integration-dts` (after build) |
+| Copy hygiene | `pnpm check:copy-hygiene` |
+| Docs parity | `pnpm check:docs-parity` |
 | GitHub-style install check | `pnpm check:github-install` |
 | Fast tests | `pnpm test:fast` |
 | Slow tests (memory-leak resilience) | `pnpm test:slow` |

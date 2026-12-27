@@ -10,8 +10,8 @@
  *   node scripts/check-changeset.mjs
  *
  * Env:
- *   GITHUB_BASE_REF / GITHUB_HEAD_REF — set by Actions on pull_request
- *   CHANGESET_CHECK_BASE — optional explicit base SHA/ref (default: origin/main)
+ *   GITHUB_BASE_REF / GITHUB_HEAD_REF: set by Actions on pull_request
+ *   CHANGESET_CHECK_BASE: optional explicit base SHA/ref (default: origin/main)
  */
 
 import { execSync } from "node:child_process";
@@ -154,7 +154,7 @@ function buildComment({ missing, files }) {
     return `${MARKER_START}
 ### Changeset check
 
-Looks good — this PR includes a changeset (or only touches docs/CI/test/internal paths that do not require one).
+Looks good: this PR includes a changeset (or only touches docs/CI/test/internal paths that do not require one).
 ${MARKER_END}`;
   }
 
@@ -249,8 +249,8 @@ const missing = required && !present;
 
 const summaryPath = process.env.GITHUB_STEP_SUMMARY;
 const summary = missing
-  ? `## Changeset check\n\n**Failed** — no changeset found for published-code changes. Run \`pnpm changeset\`.\n`
-  : `## Changeset check\n\nOK — changeset present or not required for this diff.\n`;
+  ? `## Changeset check\n\n**Failed**: no changeset found for published-code changes. Run \`pnpm changeset\`.\n`
+  : `## Changeset check\n\nOK: changeset present or not required for this diff.\n`;
 
 if (summaryPath) {
   writeFileSync(summaryPath, summary, { flag: "a" });
