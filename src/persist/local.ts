@@ -103,8 +103,10 @@ export function persist(
   // Takes what other tabs changed, then saves what this tab changed. The first call
   // loads. With an event it only takes, and a waiting change keeps its own timer:
   // if every tab saved on an event, they would all save at once and lose changes.
+  // While sync() is active on this store, skip storage/pageshow takes (#430).
   const save = (event?: any): void => {
-    if ((event?.key ?? key) != key) return;
+    if ((event?.key ?? key) != key || (event?.type && store[Symbol.for("jods.n")]?.y))
+      return;
     try {
       const first: any = !s;
       const raw = (s = localStorage).getItem(key);
