@@ -93,10 +93,12 @@ export const ROWS = [
   row("V2", "PersistVersions", "limit", "fail", "same as V1, both keep saving: only the first backup is kept", versions, ["NothingGone"], "persist-8"),
   // ---- persist and sync on one store --------------------------------------
   row("B1", "PersistSync", "holds", "pass", "persist/local and sync, one tab and another device", { ...both, Tabs: ["T1"] }, ["LastWrite", "Settles"]),
-  row("B2", "PersistSync", "bug", "fail", "persist/local and sync, two tabs, one of them writes", both, ["LastWrite"], "both-1"),
-  row("B3", "PersistSync", "bug", "fail", "same, the tabs never come to rest", both, ["Settles"], "both-2"),
-  row("B4", "PersistSync", "repair", "pass", "same as B3, sync does not send what came from storage", { ...both, SendTaken: false }, ["Settles"]),
-  row("B4x", "PersistSync", "can-fail", "fail", "that rule alone does not repair B2", { ...both, SendTaken: false }, ["LastWrite"]),
+  row("B2", "PersistSync", "holds", "pass", "persist/local and sync, two tabs, one of them writes", both, ["LastWrite"]),
+  row("B2x", "PersistSync", "can-fail", "fail", "same, persist/local still takes from other tabs while synced", { ...both, TakeFromTabs: true }, ["LastWrite"]),
+  row("B3", "PersistSync", "holds", "pass", "same, the tabs come to rest", both, ["Settles"]),
+  row("B3x", "PersistSync", "can-fail", "fail", "same, persist/local still takes from other tabs while synced", { ...both, TakeFromTabs: true }, ["Settles"]),
+  row("B4", "PersistSync", "repair", "pass", "TakeFromTabs still on: sync does not send what came from storage", { ...both, TakeFromTabs: true, SendTaken: false }, ["Settles"]),
+  row("B4x", "PersistSync", "can-fail", "fail", "that rule alone does not repair LastWrite", { ...both, TakeFromTabs: true, SendTaken: false }, ["LastWrite"]),
   row("B5", "PersistSync", "holds", "pass", "jods/persist (not local) and sync, two tabs, one of them writes", { ...both, MaxWrites: 3, Takes: false }, ["LastWrite", "Settles"]),
   row("B6", "PersistSync", "holds", "pass", "same, another device writes", { ...both, Peers: ["T1", "T2", "D"], Writers: ["D"], Takes: false }, ["LastWrite", "Settles"]),
   // ---- LazyCore: the future core ----------------------------------------

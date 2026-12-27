@@ -485,7 +485,7 @@ First call the function that `persist()` returned, and then `clearPersisted(loca
 
 ### How do I share a store between people, devices or tabs, also without WebSockets? {#share}
 
-`sync(socket, board)` from `jods/sync` sends changes and applies the ones that arrive. If only the tabs of one browser must follow each other, `jods/persist/local` alone is enough. **Do not use both on one store:** with two open tabs, the last change can be lost. Together with `jods/sync`, save with the full `jods/persist`.
+`sync(socket, board)` from `jods/sync` sends changes and applies the ones that arrive. If only the tabs of one browser must follow each other, `jods/persist/local` alone is enough. You can use both on one store: while `sync()` is active, `persist/local` still saves to `localStorage` but does not take values from other tabs through storage events, so a change has one path. The full `jods/persist` also works with `jods/sync` and never takes from other tabs.
 
 Server-Sent Events with `fetch`, Socket.io, workers and iframes work too: [examples](./sync/api-reference#transports). [More](./sync/framework-integration)
 
