@@ -326,7 +326,7 @@ class JodsElementBase extends HTMLElement {
     const s = this._s;
     this._end();
     try {
-      this.ondisconnect?.();
+      watch(0, () => this.ondisconnect?.()); // 0: read nothing for the parent
     } finally {
       s?.ac?.abort();
     }
@@ -374,7 +374,7 @@ class JodsElementBase extends HTMLElement {
       }
       if (process.env.NODE_ENV !== "production") checkForms(this);
       f = this.root.firstElementChild;
-      this.build?.(this.root);
+      watch(0, () => this.build?.(this.root)); // 0: read nothing for the parent
     }
     const s: Connection = (this._s = {
       a: 1, on: 1, l: [], u: [],
@@ -402,13 +402,13 @@ class JodsElementBase extends HTMLElement {
     }
     if (f && (this.constructor as any).hydrate && !this._hd) {
       paint(f);
-      this.onconnect?.();
+      watch(0, () => this.onconnect?.()); // 0: read nothing for the parent
       if (this._s === s && (this._hd || s.o || changed(s))) {
         s.o = 0;
         paint();
       }
     } else {
-      this.onconnect?.();
+      watch(0, () => this.onconnect?.()); // 0: read nothing for the parent
       if (this._s === s) paint(f);
     }
   }
