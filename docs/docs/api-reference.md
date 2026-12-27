@@ -469,6 +469,7 @@ From 4.6 on, `jods`, `jods/element` and `jods/persist/local` tell you in the con
 | A button in a form without `@submit` that loaded the page again | `type="button"`, or `@submit` |
 | `onUpdate(s, state => ...)`, a function with arguments (from 5.0 on) | Read from the store: `onUpdate(s, () => s.count)` |
 | A subscriber that changes what it reads, each time it runs (from 5.0 on) | Write it only when it has to change |
+| `onUpdate` / `subscribe` that take a list or object and do not read inside it, then run for a deeper write (from 5.1 on, ahead of 6.0) | Read the properties you need in the callback, use `json(store)`, or read nothing for whole-store updates |
 
 Published builds have none of this. Vite (`vite dev`) and webpack (`mode: "development"`) load the hints by themselves. In Node, run `node -C development app.js`. Without a bundler, import `dist/index.dev.js` and `dist/element.dev.js`.
 
