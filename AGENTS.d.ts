@@ -24,7 +24,7 @@
  *
  * COMPONENT
  * ```ts
- * import { JodsElement } from "jods/element";
+ * import { ancestor, JodsElement } from "jods/element";
  * import { html } from "jods/html";
  *
  * class NoteCard extends JodsElement {
@@ -46,6 +46,15 @@
  *   `id`: `removeNote()`, not `remove()`. Without parameters `remove()` is no type error, but jods calls
  *   it when it takes the element out of the page. jods uses `update`, `root`, `signal` itself.
  * - No shadow root, so the CSS of the page applies.
+ * - `ancestor(el, ParentClass)` or `ancestor(el, "tag-name")` finds a parent across Shadow DOM.
+ *   For a key-based W3C `context-request`, use `provide` / `consume` from `jods/context`.
+ *
+ * CONTEXT
+ * ```ts
+ * import { provide, consume } from "jods/context";
+ * provide(host, "tabs", tabs, { signal: host.signal });
+ * const tabs = consume(child, "tabs"); // undefined if nobody provides
+ * ```
  *
  * HTML
  *

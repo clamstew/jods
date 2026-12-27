@@ -15,6 +15,7 @@ Toutes les fonctions de jods, par import. C'est votre première fois ? Commencez
 | `jods/react`, `jods/preact` | [Hooks](#framework-integration) |
 | `jods/sync`, `jods/stream` | [Partager](#sync), et [des événements vers un store](#stream) |
 | `jods/i18n`, `jods/zod` | [Traductions](#i18n), et [schémas](#zod) |
+| `jods/context` | [Partager un store avec les descendants](#context) |
 
 ## 🧰 Fonctions principales
 
@@ -220,6 +221,17 @@ t.currency(19.99, "USD"); // "$19.99"
 ```
 
 `t` a aussi `number`, `date`, `relativeTime` et `list`. Voir [Localisation](/i18n).
+
+### `provide` / `consume` (`jods/context`) {#context}
+
+Partagez une valeur avec les descendants, y compris à travers le Shadow DOM, via l'événement W3C `context-request`. Voir [Context](/context).
+
+```js
+import { provide, consume } from "jods/context";
+
+provide(host, "tabs", tabs, { signal: host.signal });
+const tabs = consume(child, "tabs");
+```
 
 ## 💾 Enregistrer {#persist}
 

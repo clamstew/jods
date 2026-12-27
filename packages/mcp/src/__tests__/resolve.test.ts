@@ -9,9 +9,10 @@ import { resolveJods } from "../resolve.js";
 const repoRoot = resolve(process.cwd(), "../..");
 
 describe("resolveJods", () => {
-  it("reads the released jods when the project has none, as the examples do", () => {
+  it("reads repo jods when it has entries ahead of npm, else the released one", () => {
     const resolved = resolveJods();
     expect(resolved.version).toBe(JODS_VERSION);
+    expect(["released", "repo"]).toContain(resolved.source);
     expect(resolved.distDir.endsWith("dist")).toBe(true);
   });
 

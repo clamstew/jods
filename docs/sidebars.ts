@@ -111,7 +111,7 @@ const sidebars: SidebarsConfig = {
     {
       type: "doc",
       id: "context",
-      label: "Context",
+      label: "🔗 Context",
     },
     {
       type: "doc",

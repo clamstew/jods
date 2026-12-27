@@ -150,6 +150,44 @@ t("cart.items", { count: 2 }); // "2 items"
       "Keep keys and data in other stores, never translated text.",
     ],
   },
+  context: {
+    subpath: "jods/context",
+    code: `import { store } from "jods";
+import { JodsElement } from "jods/element";
+import { html } from "jods/html";
+import { provide, consume } from "jods/context";
+
+const TABS = "tabs";
+
+class XTabs extends JodsElement {
+  static shadow = true;
+  tabs = store({ active: "a" });
+  onconnect() {
+    provide(this, TABS, this.tabs, { signal: this.signal });
+  }
+  render() {
+    return html\`<slot></slot>\`;
+  }
+}
+XTabs.define("x-tabs");
+
+class XTab extends JodsElement {
+  static props = { name: "" };
+  render({ name }: typeof XTab.props) {
+    const tabs = consume<typeof XTabs.prototype.tabs>(this, TABS);
+    return html\`<button @click=\${() => { if (tabs) tabs.active = name; }}>
+      \${name}\${tabs?.active === name ? " (on)" : ""}
+    </button>\`;
+  }
+}
+XTab.define("x-tab");
+`,
+    notes: [
+      "Optional subpath. For a fixed parent class, ancestor() from jods/element is enough.",
+      "JodsElement already re-renders when a store key that render() read changes. No second subscription.",
+      "consume(el, key) is undefined when nobody provides. consume(el, key, fallback) returns fallback.",
+    ],
+  },
   html: {
     subpath: "jods/html",
     code: `import { store } from "jods";
@@ -376,6 +414,7 @@ TeamPage.define("team-page");
       "A list from a store too: this.items.push(x) changes it in the store. this.items = [...] would not reach the store.",
       "The element's own list (the default in static props) is shared by all elements: this.items = [...this.items, x].",
       "Do not name a prop id, title or hidden: HTML has those.",
+      "Parent across Shadow DOM: ancestor(this, ParentClass) or ancestor(this, \"tag-name\"). Key-based: jods/context.",
     ],
   },
   styles: {
