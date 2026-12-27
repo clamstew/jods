@@ -38,7 +38,7 @@ Aspirational **3.0 kB** `{ store }` is **already achieved** on `next` without fu
 
 ### 2. Automatic fine-grained `useJods` on `next` — **Strong win vs Dec-18 dream (+85 B vs +707 B)**
 
-- **Scratch branch:** `cursor/dream-react-next-fg-8649` (`e8f01a818`, off `next` @ `042e48896`)
+- **Scratch branch:** `cursor/dream-react-next-fg-8649` (`e8f01a818`, off `next` @ `042e48896`); **draft PR:** #607 (base `next`)
 - **GitHub:** #605 (advances #132; supersedes size trade-off vs closed draft #561 selectors, +157 B, over react/preact caps)
 - **Why:** 5.x `useJods` is whole-store `useState`+`useEffect`. Dec-18 dream (#132) got ~50× fewer sibling renders at **+707 B**. Optional selectors (#561) were **+157 B** but need agent-written selectors (footguns). On `next`, core subscribe is already fine-grained (#598); a thin read-tracking Proxy + leaf `Object.is` check + `useSyncExternalStore` is enough.
 - **How:** During render, Proxy records paths/values; `store.subscribe(fn, { skipInitialCall: true })` compares leaves and bumps a version for `useSyncExternalStore`. Returns a live tracking proxy (computed auto-invoked). No `proxy-compare`.
