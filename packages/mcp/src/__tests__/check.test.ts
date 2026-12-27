@@ -631,10 +631,10 @@ A.define("a-a"); B.define("b-b");`;
 
   it("flags a key that is not on the first element of its template", () => {
     const found = (template: string) => rules(inRender(template)).includes("key-inside-markup");
-    // It works from 5.0 on, but not in jods/html/hydrate
+    // Nested key= remounts from 5.0 on, also in jods/html/hydrate.
     const inside = inRender("<main><todo-edit key=${s.id} .todo=${s}></todo-edit></main>");
     expect(checkJodsUsage({ snippet: inside }).findings).toMatchObject([{ severity: "info" }]);
-    expect(checkJodsUsage({ snippet: inside.replace("jods/html", "jods/html/hydrate") }).findings).toMatchObject([{ severity: "warning" }]);
+    expect(checkJodsUsage({ snippet: inside.replace("jods/html", "jods/html/hydrate") }).findings).toMatchObject([{ severity: "info" }]);
     expect(found("<main><todo-edit key=${s.id} .todo=${s}></todo-edit></main>")).toBe(true);
     expect(found("<p>${s.a}</p><todo-edit .todo=${s} key=${s.id}></todo-edit>")).toBe(true);
     for (const fine of [
