@@ -1,8 +1,13 @@
 /**
  * #603: a parent must not draw again for a value that only a child read in
- * constructor(), build(), onconnect(), or ondisconnect(). Parent template
- * reads during render() / mounting still count, and a child's render() still
- * tracks its own reads.
+ * build(), onconnect(), or ondisconnect(). Parent template reads during
+ * render() / mounting still count, including after a child is constructed,
+ * and a child's render() still tracks its own reads.
+ *
+ * A subclass constructor() body runs after super() returns. JavaScript has no
+ * hook at that exit, and wrapping the registered constructor breaks `new Child()`
+ * under the Custom Elements spec. Those constructor reads are intentionally not
+ * untracked here: put setup reads in build() or onconnect().
  */
 import { afterEach, expect, it } from "vitest";
 import { store } from "../../core";
@@ -26,41 +31,13 @@ function htmlTag(tag: string) {
   return html(strings);
 }
 
+function htmlChildThenTitle(tag: string, title: unknown) {
+  const strings = Object.assign(["", "", ""], { raw: ["", "", ""] }) as TemplateStringsArray;
+  return html(strings, h(tag), title);
+}
+
 afterEach(() => {
   document.body.replaceChildren();
-});
-
-it("does not redraw the parent when only the child constructor() read the value", async () => {
-  const state = store({ x: 1 });
-  const childTag = uniqueName("hook-ctor-c");
-  const parentTag = uniqueName("hook-ctor-p");
-  let parentDraws = 0;
-
-  class Child extends JodsElement {
-    constructor() {
-      super();
-      void state.x;
-    }
-    render() {
-      return html`<i>c</i>`;
-    }
-  }
-  Child.define(childTag);
-
-  class Parent extends JodsElement {
-    render() {
-      parentDraws++;
-      return htmlTag(childTag);
-    }
-  }
-  Parent.define(parentTag);
-  document.body.append(document.createElement(parentTag));
-  expect(parentDraws).toBe(1);
-  expect(document.querySelector(childTag)).toBeTruthy();
-
-  state.x = 2;
-  await tick();
-  expect(parentDraws).toBe(1);
 });
 
 it("does not redraw the parent when only the child build() read the value", async () => {
@@ -161,18 +138,13 @@ it("does not redraw the parent when only the child ondisconnect() read the value
   expect(parentDraws).toBe(2);
 });
 
-it("does not redraw the parent when the child constructor() ran from h(), new, or innerHTML", async () => {
-  const state = store({ x: 1 });
-  const childTag = uniqueName("hook-ctor-alt-c");
-  const parentTag = uniqueName("hook-ctor-alt-p");
+it("still redraws the parent for h() reads after a child is constructed", async () => {
+  const state = store({ title: 1 });
+  const childTag = uniqueName("hook-h-c");
+  const parentTag = uniqueName("hook-h-p");
   let parentDraws = 0;
-  let mode: "h" | "new" | "html" = "h";
 
   class Child extends JodsElement {
-    constructor() {
-      super();
-      void state.x;
-    }
     render() {
       return html`<i>c</i>`;
     }
@@ -182,31 +154,139 @@ it("does not redraw the parent when the child constructor() ran from h(), new, o
   class Parent extends JodsElement {
     render() {
       parentDraws++;
-      if (mode === "h") return h(childTag);
-      if (mode === "new") return new Child();
+      return h("div", null, h(childTag), state.title);
+    }
+  }
+  Parent.define(parentTag);
+  const parent = document.createElement(parentTag);
+  document.body.append(parent);
+  expect(parentDraws).toBe(1);
+  expect(parent.querySelector("div")!.textContent).toContain("1");
+
+  state.title = 2;
+  await tick();
+  expect(parentDraws).toBe(2);
+  expect(parent.querySelector("div")!.textContent).toContain("2");
+});
+
+it("still redraws the parent for a store read after document.createElement(child)", async () => {
+  const state = store({ title: 1 });
+  const childTag = uniqueName("hook-ce-c");
+  const parentTag = uniqueName("hook-ce-p");
+  let parentDraws = 0;
+
+  class Child extends JodsElement {
+    render() {
+      return html`<i>c</i>`;
+    }
+  }
+  Child.define(childTag);
+
+  class Parent extends JodsElement {
+    render() {
+      parentDraws++;
+      const child = document.createElement(childTag);
+      const title = state.title;
       return {
         [RENDER](root: ParentNode) {
-          (root as HTMLElement).innerHTML = `<${childTag}></${childTag}>`;
+          root.replaceChildren(h("b", null, String(title)), child);
         },
       };
     }
   }
   Parent.define(parentTag);
+  const parent = document.createElement(parentTag);
+  document.body.append(parent);
+  expect(parentDraws).toBe(1);
+  expect(parent.querySelector("b")!.textContent).toBe("1");
 
-  for (const next of ["h", "new", "html"] as const) {
-    mode = next;
-    parentDraws = 0;
-    document.body.replaceChildren();
-    document.body.append(document.createElement(parentTag));
-    expect(parentDraws).toBe(1);
-    state.x++;
-    await tick();
-    expect(parentDraws, next).toBe(1);
+  state.title = 2;
+  await tick();
+  expect(parentDraws).toBe(2);
+  expect(parent.querySelector("b")!.textContent).toBe("2");
+});
+
+it("still redraws the parent for html reads after a child hole is constructed", async () => {
+  const state = store({ title: 1 });
+  const childTag = uniqueName("hook-html-c");
+  const parentTag = uniqueName("hook-html-p");
+  let parentDraws = 0;
+
+  class Child extends JodsElement {
+    render() {
+      return html`<i>c</i>`;
+    }
   }
+  Child.define(childTag);
+
+  class Parent extends JodsElement {
+    render() {
+      parentDraws++;
+      return htmlChildThenTitle(childTag, state.title);
+    }
+  }
+  Parent.define(parentTag);
+  const parent = document.createElement(parentTag);
+  document.body.append(parent);
+  expect(parentDraws).toBe(1);
+  expect(parent.textContent).toContain("1");
+
+  state.title = 2;
+  await tick();
+  expect(parentDraws).toBe(2);
+  expect(parent.textContent).toContain("2");
+});
+
+it("does not corrupt later tracking when render() throws after constructing a child", async () => {
+  const state = store({ other: 1 });
+  const childTag = uniqueName("hook-throw-c");
+  const parentTag = uniqueName("hook-throw-p");
+  const laterTag = uniqueName("hook-throw-l");
+  let laterDraws = 0;
+
+  class Child extends JodsElement {
+    render() {
+      return html`<i>c</i>`;
+    }
+  }
+  Child.define(childTag);
+
+  class Parent extends JodsElement {
+    render() {
+      document.createElement(childTag);
+      throw new Error("boom");
+    }
+  }
+  Parent.define(parentTag);
+
+  class Later extends JodsElement {
+    render() {
+      laterDraws++;
+      return html`<i>${state.other}</i>`;
+    }
+  }
+  Later.define(laterTag);
+
+  const error = console.error;
+  console.error = () => {};
+  try {
+    document.body.append(document.createElement(parentTag));
+  } finally {
+    console.error = error;
+  }
+
+  document.body.append(document.createElement(laterTag));
+  expect(laterDraws).toBe(1);
+  expect(document.querySelector(laterTag)!.textContent).toBe("1");
+
+  state.other = 2;
+  await tick();
+  expect(laterDraws).toBe(2);
+  expect(document.querySelector(laterTag)!.textContent).toBe("2");
 });
 
 it("still redraws the parent for its own template reads, including during mount, and the child still tracks render()", async () => {
-  const state = store({ p: 1, m: 1, a: 1, c: 1, x: 1 });
+  const state = store({ p: 1, m: 1, c: 1, x: 1 });
   const childTag = uniqueName("hook-reg-c");
   const parentTag = uniqueName("hook-reg-p");
   let parentDraws = 0;
@@ -227,13 +307,11 @@ it("still redraws the parent for its own template reads, including during mount,
     render() {
       parentDraws++;
       const label = state.p;
-      const child = new Child();
       return {
         [RENDER](root: ParentNode) {
           const mount = state.m;
-          document.createElement(childTag);
+          const child = document.createElement(childTag);
           root.replaceChildren(h("b", null, `${label}:${mount}`), child);
-          void state.a;
         },
       };
     }
@@ -266,8 +344,4 @@ it("still redraws the parent for its own template reads, including during mount,
   await tick();
   expect(parentDraws).toBe(3);
   expect(parent.querySelector("b")!.textContent).toBe("2:2");
-
-  state.a = 2;
-  await tick();
-  expect(parentDraws).toBe(4);
 });
