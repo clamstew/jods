@@ -1,6 +1,7 @@
 import { useCallback, useRef, useSyncExternalStore } from "react";
 import { Store, StoreState } from "../../core/store";
 import { isComputed } from "../../core/computed-value";
+import { storeOf } from "../../core/store/engine";
 
 function proxied<T extends object>(target: T, store: T & Store<T>): T {
   return new Proxy(target, {
@@ -26,14 +27,66 @@ function clone(v: any, s: Map<any, any> = new Map()): any {
   return o;
 }
 
-function same(a: any, b: any) {
+function same(a: any, b: any, seen?: Map<any, Map<any, boolean>>): boolean {
   if (Object.is(a, b)) return true;
-  if (!kind(a) && !kind(b)) return false;
-  try {
-    return JSON.stringify(a) == JSON.stringify(b);
-  } catch {
+  if (!a || !b || typeof a != "object" || typeof b != "object") return false;
+  if (a instanceof Date || b instanceof Date)
+    return (
+      a instanceof Date &&
+      b instanceof Date &&
+      Object.is(a.getTime(), b.getTime())
+    );
+  if (a instanceof RegExp || b instanceof RegExp)
+    return (
+      a instanceof RegExp &&
+      b instanceof RegExp &&
+      a.source === b.source &&
+      a.flags === b.flags
+    );
+
+  const set = a instanceof Set && b instanceof Set;
+  const map = a instanceof Map && b instanceof Map;
+  const arr = Array.isArray(a);
+  if (!set && !map && (!kind(a) || !kind(b) || arr !== Array.isArray(b)))
     return false;
+
+  seen ||= new Map();
+  let pairs = seen.get(a);
+  if (!pairs) seen.set(a, (pairs = new Map()));
+  if (pairs.has(b)) return pairs.get(b)!;
+  pairs.set(b, true);
+
+  let result: boolean;
+  if (set || map) {
+    result = a.size === b.size;
+    if (result) {
+      const entries = (v: any): [any, any][] =>
+        set ? [...v].map((x) => [x, x]) : [...v];
+      const rest = entries(b);
+      for (const [k, v] of entries(a)) {
+        const i = rest.findIndex(
+          ([l, w]) => same(k, l, seen) && same(v, w, seen)
+        );
+        if (i < 0) {
+          result = false;
+          break;
+        }
+        rest.splice(i, 1);
+      }
+    }
+  } else {
+    const keys = Object.keys(a);
+    result =
+      (!arr || a.length === b.length) &&
+      keys.length === Object.keys(b).length &&
+      keys.every(
+        (k) =>
+          Object.prototype.hasOwnProperty.call(b, k) &&
+          same(a[k], b[k], seen)
+      );
   }
+  pairs.set(b, result);
+  return result;
 }
 
 type StoreOf<T extends StoreState> = T & Store<T>;
@@ -81,6 +134,8 @@ export function useJods<T extends StoreState, S>(
     const state = proxied(store.getState(), store);
     if (!b.select) {
       b.shown = state;
+      // Nested values in getState() are live, so remember the store's writes.
+      b.writes = storeOf(store)?.n;
       b.ready = 1;
       b.seenGen = b.gen;
       b.seenSelect = b.select;
@@ -115,7 +170,10 @@ export function useJods<T extends StoreState, S>(
       );
       const prev = b.shown;
       if (!b.select) {
-        if (!same(prev, store.getState())) {
+        if (
+          b.writes !== storeOf(store)?.n ||
+          !same(prev, proxied(store.getState(), store))
+        ) {
           b.gen++;
           onChange();
         }

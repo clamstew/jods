@@ -12,6 +12,7 @@ import { renderToString } from "react-dom/server";
 import * as React from "react";
 import { useJods } from "../../../frameworks/react/useJods";
 import { store } from "../../../core/store";
+import { computed } from "../../../computed";
 
 interface AppState {
   count: number;
@@ -452,5 +453,188 @@ describe("useJods selector + useSyncExternalStore", () => {
     });
     expect(screen.getByTestId("count").textContent).toBe("5");
   });
-});
+  it("renders once on mount without a selector when the store has computed()", async () => {
+    const app: any = store({
+      count: 2,
+      double: computed(() => app.count * 2),
+    });
+    const renders = vi.fn();
 
+    function View() {
+      renders();
+      const state = useJods(app);
+      return <div data-testid="double">{String(state.double)}</div>;
+    }
+
+    render(<View />);
+    expect(screen.getByTestId("double").textContent).toBe("4");
+    expect(renders).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      app.count = 3;
+    });
+    expect(screen.getByTestId("double").textContent).toBe("6");
+  });
+
+  it("catches a computed change between render and subscribe without a selector", () => {
+    const app: any = store({
+      count: 1,
+      double: computed(() => app.count * 2),
+    });
+    function Reader() {
+      const state = useJods(app);
+      return <div data-testid="double">{String(state.double)}</div>;
+    }
+    function Mutator() {
+      useLayoutEffect(() => {
+        app.count = 5;
+      }, []);
+      return null;
+    }
+    render(
+      <>
+        <Reader />
+        <Mutator />
+      </>
+    );
+    expect(screen.getByTestId("double").textContent).toBe("10");
+  });
+
+  it("re-renders when a selected nested value changes from NaN to null", async () => {
+    const app = store({ changed: false });
+    const renders = vi.fn();
+    function View() {
+      renders();
+      const value = useJods(app, (s) => ({ x: s.changed ? null : Number.NaN }));
+      return <div data-testid="value">{String(value.x)}</div>;
+    }
+    render(<View />);
+    expect(screen.getByTestId("value").textContent).toBe("NaN");
+    await act(async () => {
+      app.changed = true;
+    });
+    expect(screen.getByTestId("value").textContent).toBe("null");
+    expect(renders).toHaveBeenCalledTimes(2);
+  });
+
+  it("re-renders when a selected value changes from a plain object to a Set", async () => {
+    const app = store({ changed: false });
+    function View() {
+      const value = useJods<any, any>(app, (s) =>
+        s.changed ? new Set([1, 2]) : {}
+      );
+      return (
+        <div data-testid="value">
+          {value instanceof Set ? [...value].join(",") : "Obj"}
+        </div>
+      );
+    }
+    render(<View />);
+    expect(screen.getByTestId("value").textContent).toBe("Obj");
+    await act(async () => {
+      app.changed = true;
+    });
+    expect(screen.getByTestId("value").textContent).toBe("1,2");
+  });
+
+  it("re-renders when a Set nested inside a selected object changes", async () => {
+    const app = store({ ids: ["a"], other: 0 });
+    const renders = vi.fn();
+    function View() {
+      renders();
+      const value = useJods(app, (s) => ({ set: new Set(s.ids) }));
+      return <div data-testid="value">{[...value.set].join(",")}</div>;
+    }
+    render(<View />);
+    expect(screen.getByTestId("value").textContent).toBe("a");
+
+    renders.mockClear();
+    await act(async () => {
+      app.other = 1;
+    });
+    expect(renders).not.toHaveBeenCalled();
+
+    await act(async () => {
+      app.ids.push("b");
+    });
+    expect(screen.getByTestId("value").textContent).toBe("a,b");
+
+    await act(async () => {
+      app.ids[1] = "c";
+    });
+    expect(screen.getByTestId("value").textContent).toBe("a,c");
+  });
+
+  it("compares selected Date, Map, RegExp, array and circular values structurally", async () => {
+    const app = store({ step: 0, other: 0 });
+    const renders = vi.fn();
+    function View() {
+      renders();
+      const value = useJods(app, (s) => {
+        const out: any = {
+          date: new Date(s.step >= 1 ? 2000 : 1000),
+          map: new Map([["k", { n: s.step >= 2 ? 2 : 1 }]]),
+          re: s.step >= 3 ? /b/g : /a/g,
+          list: s.step >= 4 ? { 0: 1 } : [1],
+        };
+        out.self = out;
+        return out;
+      });
+      return (
+        <div data-testid="value">
+          {[
+            value.date.getTime(),
+            value.map.get("k").n,
+            String(value.re),
+            Array.isArray(value.list) ? "array" : "object",
+          ].join("|")}
+        </div>
+      );
+    }
+    render(<View />);
+    renders.mockClear();
+    await act(async () => {
+      app.other++;
+    });
+    expect(renders).not.toHaveBeenCalled();
+
+    const expected = [
+      "2000|1|/a/g|array",
+      "2000|2|/a/g|array",
+      "2000|2|/b/g|array",
+      "2000|2|/b/g|object",
+    ];
+    for (let i = 0; i < expected.length; i++) {
+      await act(async () => {
+        app.step++;
+      });
+      expect(screen.getByTestId("value").textContent).toBe(expected[i]);
+    }
+  });
+  it("catches nested in-place writes between render and subscribe without a selector", () => {
+    const app = store({ items: [1], user: { name: "a" } });
+    function Reader() {
+      const state = useJods(app);
+      return (
+        <div data-testid="nested">
+          {state.items.join(",") + ":" + state.user.name}
+        </div>
+      );
+    }
+    function Mutator() {
+      useLayoutEffect(() => {
+        app.items.push(2);
+        app.user.name = "b";
+      }, []);
+      return null;
+    }
+    render(
+      <>
+        <Reader />
+        <Mutator />
+      </>
+    );
+    expect(screen.getByTestId("nested").textContent).toBe("1,2:b");
+  });
+
+});
