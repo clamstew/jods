@@ -77,5 +77,6 @@ await conformance("replay-persist-sync", {
     ["local, tabs+device", { ...base, Peers: ["T1", "T2", "D"], Writers: ["D"], MaxWrites: 1 }],
     ["persist, 2 tabs", { ...base, Takes: false }],
   ],
-  wrong: [wrong("PersistSync", "SendTaken", base)],
+  // SendTaken only matters when takes happen; with TakeFromTabs false it is inert.
+  wrong: [wrong("PersistSync", "TakeFromTabs", base)],
 });
