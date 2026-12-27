@@ -436,10 +436,10 @@ Start with `jods/html`. The others are for when size matters more.
 
 | Choice | Total size (gzip), with your store | Use when |
 | --- | ---: | --- |
-| `jods/html` | **8.40 kB** | You want normal HTML. The best choice for most apps. |
-| `jods/h` | **5.26 kB** | You want the smallest bundle. You write `h("b", null, text)`. It makes new elements on each render, so keep inputs, buttons and links in `build()`, or they lose focus. |
-| `jods/element` | **5.00 kB** | You change the page yourself. |
-| `jods/list` | **+443 B** | Extra. Keyed rows for `jods/h`, or for lists you build yourself. |
+| `jods/html` | **7.85 kB** | You want normal HTML. The best choice for most apps. |
+| `jods/h` | **4.68 kB** | You want the smallest bundle. You write `h("b", null, text)`. It makes new elements on each render, so keep inputs, buttons and links in `build()`, or they lose focus. |
+| `jods/element` | **4.43 kB** | You change the page yourself. |
+| `jods/list` | **+448 B** | Extra. Keyed rows for `jods/h`, or for lists you build yourself. |
 
 **Why do some components have `build()`?** `jods/html` updates the elements in place, so `render()` is all you need. With the other two, you keep the elements yourself: `build(root)` runs once and makes them, and `render()` runs on every change and updates them.
 
