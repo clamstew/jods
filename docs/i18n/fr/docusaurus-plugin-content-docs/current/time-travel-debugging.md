@@ -133,7 +133,7 @@ L'historique commence avec le store tel qu'il est au chargement de `debug.js`.
 Vous pouvez maintenant l'utiliser dans la console du navigateur, et la page suit :
 
 ```js
-cartHistory.entries; // chaque changement, avec son heure et son diff
+cartHistory.entries; // chaque changement, avec son heure (utilisez jods/diff pour ce qui a changé)
 cartHistory.undo(); // un pas en arrière
 cartHistory.travelTo(0); // le début
 ```

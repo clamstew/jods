@@ -1,12 +1,10 @@
 import { StoreState } from "../core/store";
-import { DiffResult } from "../types";
 import type { History } from "./core";
 
 /** One step. */
 export interface HistoryEntry<T extends StoreState> {
   state: T;
   timestamp: number;
-  diff?: DiffResult;
 }
 
 export interface HistoryOptions {

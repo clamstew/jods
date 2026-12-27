@@ -44,7 +44,7 @@ Everything else:
 | `jods/context` | +165 B | Share a store with descendants | `provide` |
 | `jods/zod` | +31 B | A short name for Zod | `j` |
 
-`computed`, `json`, `onUpdate` and `diff` come from `jods`, like `store`. `diff` is also at `jods/diff`.
+`computed`, `json` and `onUpdate` come from `jods`, like `store`. `diff` comes from `jods/diff`.
 
 ## Some whole apps {#apps}
 

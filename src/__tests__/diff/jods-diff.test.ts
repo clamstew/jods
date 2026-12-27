@@ -28,16 +28,14 @@ const expected = {
 };
 
 describe("jods/diff", () => {
-  it("exports diff from the source entry, and jods still exports it too", () => {
+  it("exports diff from jods/diff, and not from the main jods entry", () => {
     expect(Object.keys(diffEntry).sort()).toEqual(["diff"]);
-    expect(Object.keys(main)).toContain("diff");
+    expect(Object.keys(main)).not.toContain("diff");
     expect(diffEntry.diff).toBe(diffFromSource);
-    expect(main.diff).toBe(diffFromSource);
   });
 
-  it("returns the same result as the main jods export", () => {
+  it("returns what changed between two states", () => {
     expect(diffFromSource(before, after)).toEqual(expected);
-    expect(main.diff(before, after)).toEqual(diffFromSource(before, after));
 
     const left = store({ count: 0, name: "a" });
     const right = store({ count: 1, name: "a" });
@@ -47,30 +45,30 @@ describe("jods/diff", () => {
   });
 
   it.skipIf(!distReady)(
-    "built ESM jods/diff matches built jods, and stays a standalone entry",
+    "built ESM jods/diff stays a standalone entry",
     async () => {
       const fromDiff = await import(pathToFileURL(distDiffJs).href);
       const fromMain = await import(pathToFileURL(distIndexJs).href);
 
       expect(Object.keys(fromDiff).sort()).toEqual(["diff"]);
-      expect(fromMain.diff(before, after)).toEqual(expected);
-      expect(fromDiff.diff(before, after)).toEqual(fromMain.diff(before, after));
+      expect(fromDiff.diff(before, after)).toEqual(expected);
+      expect("diff" in fromMain).toBe(false);
       expect(fromDiff.diff({ a: 1 }, { a: 1 })).toBeUndefined();
       expect("store" in fromDiff).toBe(false);
     }
   );
 
   it.skipIf(!distReady)(
-    "built CJS jods/diff matches built jods",
+    "built CJS jods/diff works without the main entry exporting diff",
     () => {
       const reqDiff = createRequire(pathToFileURL(distDiffCjs).href);
       const reqMain = createRequire(pathToFileURL(distIndexCjs).href);
       const fromDiff = reqDiff(distDiffCjs) as { diff: typeof diffFromSource };
-      const fromMain = reqMain(distIndexCjs) as { diff: typeof diffFromSource };
+      const fromMain = reqMain(distIndexCjs) as Record<string, unknown>;
 
       expect(Object.keys(fromDiff).sort()).toEqual(["diff"]);
       expect(fromDiff.diff(before, after)).toEqual(expected);
-      expect(fromDiff.diff(before, after)).toEqual(fromMain.diff(before, after));
+      expect("diff" in fromMain).toBe(false);
     }
   );
 

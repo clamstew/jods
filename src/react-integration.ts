@@ -22,7 +22,6 @@
 export { store } from "./core";
 export { computed, isComputed } from "./computed";
 export { json } from "./json";
-export { diff } from "./diff";
 export { onUpdate } from "./life-cycle/on-update";
 export type {
   Subscriber,

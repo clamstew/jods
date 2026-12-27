@@ -24,6 +24,8 @@ Look for these patterns. None of them throws:
 | `{ ...s.obj }` | A write further inside, such as `s.obj.deep.x = 2`, no longer runs the callback. Read `s.obj.deep.x`, or use `json(s.obj)`. |
 | `Object.keys(s.map)` | A new value of an existing key, such as `s.map.a = 2`, no longer runs it. Adding or removing a key still does. |
 | `void outer.inner` | A write inside the nested store, such as `inner.v = 2`, no longer runs it. Read `outer.inner.v`, or read nothing if you want every change. |
+| `entry.diff` on a `history()` step | Entries are only `{ state, timestamp }`. Call `diff(prev.state, entry.state)` from `jods/diff` when you need what changed. |
+| `import { diff } from "jods"` or `import type { DiffResult } from "jods"` | Import them from `jods/diff`. |
 
 These still hear of every change in what they copy: a callback that reads nothing (`onUpdate(s, () => save())`), `json(s)`, `JSON.stringify(s.rows)`, and `s.getState()`.
 
@@ -55,7 +57,8 @@ TypeScript shows the first four as errors, but not a function whose parameter is
 Keep the last `json()`:
 
 ```js
-import { diff, json, onUpdate } from "jods";
+import { json, onUpdate } from "jods";
+import { diff } from "jods/diff";
 
 let before = json(cart);
 onUpdate(cart, () => {

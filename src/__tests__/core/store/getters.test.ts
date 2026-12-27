@@ -1,5 +1,6 @@
 import { expect, it, vi } from "vitest";
-import { computed, diff, json, onUpdate, store } from "../../../index";
+import { computed, json, onUpdate, store } from "../../../index";
+import { diff } from "../../../diff";
 import { batch } from "../../../batch";
 import { history } from "../../../history";
 import { persist } from "../../../persist/local";

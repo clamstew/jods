@@ -8,7 +8,7 @@ Every function of jods, by import. New here? Start with the [quickstart](/tutori
 
 | Import | What is in it |
 | --- | --- |
-| `jods` | [`store`](#store), [`computed`](#-computedfn), [`onUpdate`](#onupdate), [`json`](#-jsonstore), [`diff`](#diff) |
+| `jods` | [`store`](#store), [`computed`](#-computedfn), [`onUpdate`](#onupdate), [`json`](#-jsonstore) |
 | `jods/diff` | [`diff`](#diff) |
 | `jods/html`, `jods/h`, `jods/element`, `jods/list` | [Web Components](#jodselement) |
 | `jods/history`, `jods/batch` | [Undo](#history), and [several writes as one](#batch) |
@@ -139,13 +139,11 @@ A `computed()` on a store is read like any other key, without `()`. It is read-o
 Returns what changed, or `undefined` if nothing did.
 
 ```js
-import { diff } from "jods";
+import { diff } from "jods/diff";
 
 diff({ name: "Pip", age: 30 }, { name: "Pip", age: 31 });
 // { age: { __old: 30, __new: 31 } }
 ```
-
-The same `diff` is also at `jods/diff`. Both imports work in 5.x. From 6.0, import it from `jods/diff`.
 
 An object that contains itself is shown as `{ __circular: true }`.
 
@@ -178,7 +176,7 @@ noteHistory.redo(); // "Acorns"
 | `canUndo`, `canRedo` | Is there a step? `render()` follows these. Before 4.6: `canBack`, `canForward` |
 | `flush()` | Ends the current step now, for example when a text field loses the focus |
 | `travelTo(index)`, `currentIndex` | Goes to a step, and says where you are |
-| `entries` | The steps: `{ state, timestamp, diff }` |
+| `entries` | The steps: `{ state, timestamp }`. For what changed, call `diff()` from `jods/diff` on two states |
 | `clear()` | Forgets all steps and keeps the current state |
 | `destroy()` | Stops recording |
 

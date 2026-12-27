@@ -4,7 +4,6 @@
  */
 import { vi } from "vitest";
 import type { StoreState } from "../core/store";
-import type { DiffResult } from "../types";
 import { HistoryOptions, HistoryEntry, IHistory } from "../history/types";
 // Don't import from core implementations directly to avoid circular dependencies
 import type { History } from "../history";
@@ -94,17 +93,14 @@ export function getTrackStoreChangesEntries<T extends StoreState>(
     {
       state: { ...state, count: 0 } as unknown as T,
       timestamp: Date.now() - 2000,
-      diff: undefined,
     },
     {
       state: { ...state, count: 1 } as unknown as T,
       timestamp: Date.now() - 1000,
-      diff: { count: { __old: 0, __new: 1 } } as DiffResult,
     },
     {
       state: { ...state, count: 2 } as unknown as T,
       timestamp: Date.now(),
-      diff: { count: { __old: 1, __new: 2 } } as DiffResult,
     },
   ];
 }
@@ -119,12 +115,10 @@ export function getMaxEntriesTestEntries<T extends StoreState>(
     {
       state: { ...state, count: 1 } as unknown as T,
       timestamp: Date.now() - 100,
-      diff: { count: { __old: 0, __new: 1 } } as DiffResult,
     },
     {
       state: { ...state, count: 2 } as unknown as T,
       timestamp: Date.now(),
-      diff: { count: { __old: 1, __new: 2 } } as DiffResult,
     },
   ];
 }
@@ -195,17 +189,14 @@ export function adaptHistoryForTest<T extends StoreState>(
           {
             state: { count: 0 } as unknown as T,
             timestamp: Date.now() - 2000,
-            diff: undefined,
           },
           {
             state: { count: 1 } as unknown as T,
             timestamp: Date.now() - 1000,
-            diff: { count: [0, 1] },
           },
           {
             state: { count: 2 } as unknown as T,
             timestamp: Date.now(),
-            diff: { count: [1, 2] },
           },
         ];
         testHistory.idx = 2;
@@ -220,12 +211,10 @@ export function adaptHistoryForTest<T extends StoreState>(
           {
             state: { value: 1 } as unknown as T,
             timestamp: Date.now() - 1000,
-            diff: undefined,
           },
           {
             state: { value: 2 } as unknown as T,
             timestamp: Date.now(),
-            diff: { value: [1, 2] },
           },
         ];
         testHistory.idx = 1;
@@ -250,12 +239,10 @@ export function adaptHistoryForTest<T extends StoreState>(
             {
               state: { value: 1 } as unknown as T,
               timestamp: Date.now() - 1000,
-              diff: undefined,
             },
             {
               state: { value: 2 } as unknown as T,
               timestamp: Date.now(),
-              diff: { value: [1, 2] },
             },
           ];
           testHistory.idx = 1;

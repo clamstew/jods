@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, it, vi } from "vitest";
-import { computed, diff, json, onUpdate, store } from "../../index";
+import { computed, json, onUpdate, store } from "../../index";
+import { diff } from "../../diff";
 import { batch } from "../../batch";
 
 // The examples in docs/docs/guides/state-update-flow.md and complex-state-patterns.md.
