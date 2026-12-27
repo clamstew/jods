@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // `persist(storage, [a, b])` when both stores have the same key (#317): the hint
 // of the development build, src/persist.dev.ts
+import { filter } from "../../persist/filter";
+
 let dev: typeof import("../../persist.dev");
 let published: typeof import("../../persist");
 let main: typeof import("../../index");
@@ -47,7 +49,10 @@ function reload(persist: any, { stores, change, options }: Case) {
   const storage = memory();
   const start = () => {
     const made = stores();
-    return [made, persist(storage, made, { key: "k", ...options })];
+    const { denyList, allowList, sensitiveKeys, persistenceFilter, ...rest }: any = options ?? {};
+    const marked = made.some((store: any) => store[published.NEVER_PERSIST]);
+    const rules = denyList || allowList || sensitiveKeys || persistenceFilter || marked;
+    return [made, persist(storage, made, { key: "k", ...rest, ...(rules ? { filter: filter({ denyList, allowList, sensitiveKeys, persistenceFilter }) } : {}) })];
   };
   const [first, stop] = start();
   change(...first);
@@ -269,7 +274,7 @@ describe("the development persist() does what the published one does", () => {
     seen.push(published.getPersistMeta(a)!.storage === storage);
     a.n = 5;
     vi.advanceTimersByTime(10);
-    options.denyList = ["x"]; // changed later
+    options.filter = filter({ denyList: ["x"] }); // changed later
     b.n = 6;
     vi.advanceTimersByTime(10);
     full = true;

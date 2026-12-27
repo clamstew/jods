@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { json, store } from "../../index";
 import { diff } from "../../diff";
-import { patch, sync } from "../../sync";
-import type { SyncOptions } from "../../sync";
+import { patch } from "../../sync";
+import { sync, type SyncOptions } from "../../test/withFilter";
 
 beforeEach(() => void vi.useFakeTimers());
 afterEach(() => void vi.useRealTimers());

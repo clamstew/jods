@@ -6,6 +6,7 @@ import { store, computed, onUpdate } from "jods";
 import { diff, type DiffResult } from "jods/diff";
 import { history } from "jods/history";
 import { persist } from "jods/persist";
+import { filter, type FilterRules } from "jods/persist/filter";
 import { createMemoryStorage } from "jods/persist/adapters";
 import {
   persist as persistLocal,
@@ -20,6 +21,7 @@ import {
   type IndexedDBPersistOptions,
 } from "jods/persist/indexeddb";
 import { sync } from "jods/sync";
+import { protect, type Protect, type ProtectRules } from "jods/sync/protect";
 import { stream } from "jods/stream";
 import { JodsElement, define, ancestor } from "jods/element";
 import { h } from "jods/h";
@@ -66,7 +68,9 @@ const canRedo: boolean = counterHistory.canRedo;
 const historyIndex: number = counterHistory.getCurrentIndex();
 
 const memory = createMemoryStorage();
-const persisted = persist(memory, counter);
+const persisted = persist(memory, counter, {
+  filter: filter({ denyList: ["label"] } satisfies FilterRules),
+});
 const localOptions: LocalWebPersistOptions = { key: "local-counter" };
 const sessionOptions: SessionWebPersistOptions = { key: "session-counter" };
 const stopLocal = persistLocal(counter, localOptions);
@@ -82,7 +86,10 @@ const socket = {
   send(_data: string) {},
   onmessage: null,
 };
-const stopSync = sync(socket, counter);
+const stopSync = sync(socket, counter, {
+  protect: protect({ sensitiveKeys: ["label"] } satisfies ProtectRules<typeof counter>),
+});
+const protectFn: Protect<typeof counter> = protect({});
 
 const stopStream = stream({ addEventListener() {} }, counter);
 

@@ -30,9 +30,7 @@ const stopSync = sync(socket, board);
 
 | Opción | Qué hace |
 | --- | --- |
-| `allowKeys` | Solo estas claves de primer nivel |
-| `allowPaths` | Solo estas rutas, como `"user.name"` |
-| `sensitiveKeys` | Nunca estas claves o rutas. Gana a las dos anteriores |
+| `protect` | `protect({ allowKeys, allowPaths, sensitiveKeys })` de `jods/sync/protect`. Sin él, esas opciones antiguas lanzan un error |
 | `filter` | `(changes) => boolean`. `false` descarta todo el mensaje para siempre |
 | `receiveOnly` | Con `true` nunca envía |
 | `prefix` | Un nombre para este store, cuando varios comparten un socket. Los dos lados necesitan el mismo. `"jods-sync"` por defecto |
@@ -62,10 +60,14 @@ const stopSync = sync(socket, board);
 ### Rutas {#security-options}
 
 ```js
+import { protect } from "jods/sync/protect";
+
 sync(socket, board, {
-  allowKeys: ["tasks", "user"],
-  allowPaths: ["user.name", "settings.*"],
-  sensitiveKeys: ["password", "tasks.*.email"],
+  protect: protect({
+    allowKeys: ["tasks", "user"],
+    allowPaths: ["user.name", "settings.*"],
+    sensitiveKeys: ["password", "tasks.*.email"],
+  }),
 });
 ```
 
@@ -178,9 +180,10 @@ interface SyncSocket {
 
 ```js
 import { syncWithBroadcastChannel } from "jods/sync";
+import { protect } from "jods/sync/protect";
 
 const stopSync = syncWithBroadcastChannel(board, "board", {
-  allowKeys: ["title"],
+  protect: protect({ allowKeys: ["title"] }),
 });
 ```
 

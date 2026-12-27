@@ -292,12 +292,13 @@ The full version, for any [storage](/storage-adapters), several stores in one ke
 ```js
 import { store } from "jods";
 import { persist } from "jods/persist";
+import { filter } from "jods/persist/filter";
 
 const settings = store({ theme: "light", token: "" });
 
 const stop = persist(localStorage, settings, {
   key: "app-settings",
-  sensitiveKeys: ["token"],
+  filter: filter({ sensitiveKeys: ["token"] }),
   onError: (error, operation) => console.error(operation, error),
 });
 ```

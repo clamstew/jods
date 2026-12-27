@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { store } from "../../core/store";
 import { json } from "../../json";
-import { patch, sync } from "../../sync";
-import type { SyncOptions } from "../../sync";
+import { patch } from "../../sync";
+import { sync, type SyncOptions } from "../../test/withFilter";
 
 const tick = (ms: number) => vi.advanceTimersByTimeAsync(ms);
 const card = (n: unknown = "a") => ({ title: n, col: n, tag: { x: n, y: n } });

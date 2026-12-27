@@ -1,16 +1,19 @@
 import { debug } from "../utils/debug";
 import type { Store } from "../core/store"; // Adjusted path
-import type { PersistOptions, VersionedState } from "./types"; // Import from local types.ts
+import { ALWAYS_PERSIST, NEVER_PERSIST } from "./marks";
+import type { VersionedState } from "./types"; // Import from local types.ts
 
-/**
- * Symbol to mark properties that should never be persisted
- */
-export const NEVER_PERSIST = Symbol("jods.neverPersist");
-
-/**
- * Symbol to mark properties that should always be persisted
- */
-export const ALWAYS_PERSIST = Symbol("jods.alwaysPersist");
+/** What may be saved. A rule names a key at any depth, or a path such as `"user.token"`. */
+export interface FilterRules {
+  /** Keys that are never saved (dot notation for nested properties) */
+  sensitiveKeys?: string[];
+  /** Save only these */
+  allowList?: string[];
+  /** Do not save these */
+  denyList?: string[];
+  /** Return false for what should not be saved */
+  persistenceFilter?: (key: string, value: any, path: string[]) => boolean;
+}
 
 /** Object keys are strings. The index of an array item is a number. */
 type Path = (string | number)[];
@@ -76,11 +79,11 @@ const allows = (
 /**
  * Checks if a property should be persisted based on security options
  */
-export function shouldPersistProperty<T>(
+export function shouldPersistProperty(
   key: string,
   value: any,
   path: Path = [],
-  options: PersistOptions<T> = {},
+  options: FilterRules = {},
   store?: Store<any>
 ): boolean {
   const keys = [...path, key];
@@ -138,7 +141,7 @@ export function shouldPersistProperty<T>(
  */
 export function applySecurityFiltering<T>(
   state: VersionedState<T>,
-  options: PersistOptions<T>,
+  options: FilterRules,
   store?: Store<any>
 ): VersionedState<T> {
   // If no security options are provided and no store persistence boundaries, return the state as is
@@ -160,10 +163,10 @@ export function applySecurityFiltering<T>(
  * Filters objects at any depth. Array items are filtered too, and keep their
  * place in the array.
  */
-export function filterValue<T>(
+export function filterValue(
   value: any,
   path: Path,
-  options: PersistOptions<T>,
+  options: FilterRules,
   store?: Store<any>
 ): any {
   if (Array.isArray(value))
@@ -178,10 +181,10 @@ export function filterValue<T>(
 /**
  * Recursively filters nested objects based on security options
  */
-export function filterNestedObject<T>(
+export function filterNestedObject(
   obj: Record<string, any>,
   path: Path,
-  options: PersistOptions<T>,
+  options: FilterRules,
   store?: Store<any>
 ): Record<string, any> {
   const result: Record<string, any> = {};

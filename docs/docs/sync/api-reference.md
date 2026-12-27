@@ -30,9 +30,7 @@ const stopSync = sync(socket, board);
 
 | Option | What it does |
 | --- | --- |
-| `allowKeys` | Only these top-level keys |
-| `allowPaths` | Only these paths, such as `"user.name"` |
-| `sensitiveKeys` | Never these keys or paths. Wins over the two above |
+| `protect` | `protect({ allowKeys, allowPaths, sensitiveKeys })` from `jods/sync/protect`. Without it, those old options throw |
 | `filter` | `(changes) => boolean`. `false` drops the whole message for good |
 | `receiveOnly` | `true` never sends |
 | `prefix` | A name for this store, when several share one socket. Both sides need the same one. `"jods-sync"` by default |
@@ -62,10 +60,14 @@ const stopSync = sync(socket, board);
 ### Paths {#security-options}
 
 ```js
+import { protect } from "jods/sync/protect";
+
 sync(socket, board, {
-  allowKeys: ["tasks", "user"],
-  allowPaths: ["user.name", "settings.*"],
-  sensitiveKeys: ["password", "tasks.*.email"],
+  protect: protect({
+    allowKeys: ["tasks", "user"],
+    allowPaths: ["user.name", "settings.*"],
+    sensitiveKeys: ["password", "tasks.*.email"],
+  }),
 });
 ```
 
@@ -178,9 +180,10 @@ interface SyncSocket {
 
 ```js
 import { syncWithBroadcastChannel } from "jods/sync";
+import { protect } from "jods/sync/protect";
 
 const stopSync = syncWithBroadcastChannel(board, "board", {
-  allowKeys: ["title"],
+  protect: protect({ allowKeys: ["title"] }),
 });
 ```
 
