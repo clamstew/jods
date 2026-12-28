@@ -143,7 +143,7 @@ export const again = (old: Log, w: Watcher) => {
 };
 /** `w` did not look at `v`, the new value of what it read. An object can change inside, so it hears of all changes in that store. */
 const unseen = (w: Watcher, from: any, k: any, v: any): void => {
-  if (Object(v) !== v && typeof k !== "symbol") return; // symbol: an object has other keys, or a list other rows
+  if (Object(v) !== v && typeof k !== "symbol" && k !== "length") return; // symbol, length: an object has other keys, or a list other rows
   if (from.fn) each(from.l, (f) => unseen(w, f, k, v));
   else if (!w.l.includes(from.s)) whole(w, from.s);
 };
