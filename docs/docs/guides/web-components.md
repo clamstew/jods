@@ -47,7 +47,7 @@ class MyCounter extends JodsElement {
 }
 ```
 
-Two copies of a widget on one page need their own store. For a widget with child components, keep the store on the parent. `this.closest("x-tabs")` cannot see through a shadow root. Use `ancestor()` from `jods/element` to find the parent across Shadow DOM. Prefer the parent class (`ancestor(this, XTabs)`), not a string tag. Fail loudly if the parent is missing. In 6.0, `ancestor()` walks assigned `<slot>` nodes (`n.assignedSlot || n.parentNode || n.host`), so a slotted child finds a wrapper around `<slot>` inside an open shadow root. For the full decision table (props, module stores, Lit), see [Where should state live?](../where-state-lives).
+Two copies of a widget on one page need their own store. For a widget with child components, keep the store on the parent. `this.closest("x-tabs")` cannot see through a shadow root. Use `ancestor()` from `jods/element` to find the parent across Shadow DOM. Prefer the parent class (`ancestor(this, XTabs)`), not a string tag. `ancestor()` throws when no parent matches. Pass `{ optional: true }` to get `null` instead. In 6.0, `ancestor()` walks assigned `<slot>` nodes (`n.assignedSlot || n.parentNode || n.host`), so a slotted child finds a wrapper around `<slot>` inside an open shadow root. For the full decision table (props, module stores, Lit), see [Where should state live?](../where-state-lives).
 
 ```js
 // x-tabs.ts
@@ -75,9 +75,7 @@ class XTab extends JodsElement {
   static shadow = true;
   static props = { name: "" };
   render({ name }) {
-    const host = ancestor(this, XTabs);
-    if (!host) throw new Error("<x-tab> must be placed inside <x-tabs>");
-    const { tabs } = host;
+    const { tabs } = ancestor(this, XTabs);
     return html`<button ?data-active=${tabs.active === name} @click=${() => { tabs.active = name; }}><slot></slot></button>`;
   }
 }
