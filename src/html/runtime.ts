@@ -130,7 +130,7 @@ const parse = (strings: TemplateStringsArray, svg: boolean): Template => {
             if (name === "key" && first && !b[3]) key = i;
             else {
               // The browser makes all letters of a name small.
-              const real = strings[i].match(new RegExp(`[^]*(${name.replace(/\W/g, ".")})\\s*=`, "i"))![1];
+              const real = strings[i].match(new RegExp(`(${name.replace(/\W/g, "\\$&")})\\s*=\\s*(?:"[^"]*|'[^']*|\\S*)$`, "i"))![1];
               const field = name === "value" && /^(input|textarea|select)$/.test(node.localName);
               (field || t === "." ? late : parts).push({
                 i,
