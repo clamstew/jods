@@ -1,24 +1,30 @@
 # Smaller and faster jods: everything that was measured on 28 December 2026
 
 The short version is in the issue. This page is for whoever builds it, or wants to try an idea again.
-Sizes: gzip bytes, bundled from the source for production (`scripts/trial/weigh.mjs`). `next` means commit `92ef9e174`, before `#626`.
+Sizes: gzip bytes, bundled from the source for production (`scripts/trial/weigh.mjs`).
+
+**Where things stand:** #626, #628 and #629 are merged into `next`. Steps 1 to 4 are commits on [`claude/seven-trial`](https://github.com/clamstew/jods/compare/next...claude/seven-trial).
 
 ## 1. Sizes
 
-| | 5.2.1 (npm) | `next` | + #626, #628 | step 1: undo | step 2: one way to listen | step 3: one clock |
-|---|---:|---:|---:|---:|---:|---:|
-| `{ store }` | 3,482 | 2,916 | 2,916 | 2,942 | 2,543 | 1,676 |
-| all of `jods` | 5,179 | 4,227 | 4,227 | 4,253 | 4,165 | 3,008 |
-| `jods/element` | 3,101 | 2,578 | 2,454 | 2,460 | 2,196 | 1,935 |
-| `jods/html` | 3,694 | 3,694 | 3,077 | 3,077 | 3,077 | 3,077 |
-| **a page:** store, element, html | 8,456 | 7,876 | 7,185 | 7,212 | 6,834 | 5,666 |
-| a page that saves (`persist/local`) | 9,501 | 8,931 | 8,239 | 8,265 | 7,976 | 6,673 |
-| store + undo | 6,998 | 6,042 | 6,042 | 3,879 | 3,486 | 2,562 |
-| store + `useJods()` | | 3,127 | 3,127 | 3,147 | 2,759 | 1,931 |
-| store + session | 4,122 | 3,562 | 3,562 | 3,586 | 3,549 | 2,498 |
-| store + sync | | 7,040 | 7,040 | 7,060 | 6,966 | 5,946 |
-| store + stream | 5,707 | 5,143 | 5,143 | 5,168 | 4,773 | 3,804 |
-| **a big app:** page, computed, json, undo, saving, sync, batch | 17,636 | 16,388 | 15,718 | 13,724 | 13,401 | 11,947 |
+"This morning" is `next` at `92ef9e174`, before #626. "Now" is `59452d003`, with #626, #628 and #629.
+
+| | 5.2.1 (npm) | `next` this morning | `next` now | step 1: undo | step 2: one way to listen | step 3: one clock | step 4: small sync |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `{ store }` | 3,482 | 2,916 | 2,924 | 2,942 | 2,543 | 1,676 | 1,676 |
+| all of `jods` | 5,179 | 4,227 | 4,236 | 4,253 | 4,165 | 3,008 | 3,008 |
+| `jods/element` | 3,101 | 2,578 | 2,460 | 2,460 | 2,196 | 1,935 | 1,935 |
+| `jods/html` | 3,694 | 3,694 | 3,100 | 3,100 | 3,100 | 3,100 | 3,100 |
+| **a page:** store, element, html | 8,456 | 7,876 | 7,217 | 7,233 | 6,857 | 5,688 | 5,688 |
+| a page that saves (`persist/local`) | 9,501 | 8,931 | 8,270 | 8,288 | 7,999 | 6,695 | 6,695 |
+| a page that saves and syncs | 14,138 | 12,967 | 12,319 | 12,330 | 12,026 | 10,713 | 9,142 |
+| store + undo | 6,998 | 6,042 | 6,051 | 3,879 | 3,486 | 2,562 | 2,562 |
+| store + `useJods()` | 3,692 | 3,127 | 3,136 | 3,147 | 2,759 | 1,931 | 1,931 |
+| store + session | 4,122 | 3,562 | 3,572 | 3,586 | 3,549 | 2,498 | 2,498 |
+| store + sync | 8,261 | 7,040 | 7,049 | 7,060 | 6,966 | 5,950 | 4,435 |
+| store + stream | 5,707 | 5,143 | 5,152 | 5,168 | 4,773 | 3,804 | 3,804 |
+| **a big app:** page, computed, json, undo, saving, sync, batch | 17,631 | 16,383 | 15,745 | 13,744 | 13,425 | 11,971 | 10,387 |
+| the same, saved with `saved()` (step 4) | | | | | | | 9,790 |
 
 In step 2 some entries look bigger when they are weighed alone (`persist/session` 798 → 1,637). They import `subscribe` from the core then, which an app has anyway. With a store they are smaller. The limits in `.size-limit.json` would have to be measured with a store.
 
@@ -30,6 +36,8 @@ Code of jods itself, lines without comments and empty lines:
 | step 1 | 918 | 501 | 455 | 233 | 2,107 |
 | step 2 | 908 | 458 | 453 | 233 | 2,052 |
 | step 3 | 667 | 408 | 453 | 233 | 1,761 |
+
+`jods/sync` comes on top: 843 lines today, 202 in step 4. `saved()` has 35, `persist/local` 157.
 
 JavaScript of real apps, unchanged source: the ten apps of `bench/agents` together 100,033 → 93,485 (step 1) → 89,847 (step 2) → 78,204 (step 3). Three larger ones (packing list, orders, timers) 33,465 → 29,390 → 28,463 → 24,286.
 
@@ -149,7 +157,7 @@ Vue 3.5, Svelte 5, Lit 3 and Solid 2 also tell later, in a microtask. Our ledger
 | Readers that read nothing or throw for a while | 18,325, 0 wrong. `next`: 20 of 11,144, see `#629` |
 | Elements against today's, side by side in Chrome: props, attributes, late definition, server HTML | 1,200 programs. 34 differ with server HTML (`onconnect()` comes before the first drawing), 15 in an own `set`: attributes go through it now |
 | Undo against a list of JSON texts | 9,303 programs, 111,529 turns, 0 wrong |
-| Unit tests of today, unchanged, with a pause after each statement (`each-statement.mjs`) | 2,540 pass, 352 fail |
+| Unit tests of today, unchanged, with a pause after each statement (`each-statement.mjs`) | 2,573 pass, 352 fail |
 
 The 352: 78 want the error of a subscriber in the line that wrote. About 130 are undo tests of step 1. About 60 are stores of other libraries, `static hydrate` and the old way elements and templates talk to each other. The rest look at `batch()`, at how often something is drawn, at a store inside a store, or right after a write.
 
@@ -160,10 +168,100 @@ The 352: 78 want the error of a subscriber in the line that wrote. About 130 are
 - `JSON.stringify(store)` wrote computed values.
 - An element with its own `update()` was drawn at once. So the recipe for live data did nothing. A test in `docs/` had shown it, and I had counted it with the expected ones. **Look at each failing test, do not count them.**
 - A property that was set before the class was loaded lost against the attribute.
+- `jods/sync` lost a change that was made in the same turn in which a message came in (13% of the random programs for it).
 
 **Not checked:** two builds of jods on one page, two undo histories on one store, Firefox and Safari, a large app of somebody else.
 
-## 6. What each feature costs
+## 6. Step 4: a small sync that always agrees
+
+It is `jods/live` on the branch, and would take the place of `jods/sync` in 7.0. The call is the same: `sync(socket, store)`. **It has 2.4 kB of its own instead of 4.0, and all sides always end with the same data.**
+
+**How it works.** Today a message says "place 5 of this list is now that". If the two lists are not the same at that moment, it changes the wrong row. Here every change has a number, a writer, and the *id* of the row:
+
+```js
+[1798462800123, "k3f9", ["tasks", [7], "done"], true]
+```
+
+A new number is higher than all that this side has seen. The data is what comes out when all changes are made in the order of their numbers. So it does not matter in which order messages arrive, or whether one comes twice. If two sides change the same place, the later change stays on both. Only the last change of each place is kept. When a connection opens, both sides send what they have.
+
+**Everything that carries or keeps data is a link:** a WebSocket, a `BroadcastChannel`, a file, `localStorage`. This is the server, with several people, restarts and everything:
+
+```js
+const board = store({ tasks: [] });
+sync(file, board, { source: true }); // file: 6 lines, scripts/trial/sync-server.mjs
+new WebSocketServer({ server }).on("connection", (socket) => sync(socket, board));
+```
+
+And the page. It works offline, connects again, follows other tabs, and keeps what was not sent when the tab is closed:
+
+```js
+const board = store({ tasks: [] });
+addEventListener("pagehide", sync(saved("board"), board)); // localStorage
+const connect = () => {
+  const socket = new WebSocket(url), stop = sync(socket, board);
+  socket.onclose = () => (stop(), setTimeout(connect, 300));
+};
+connect();
+```
+
+**What goes away.** Uses in the docs / in examples and the MCP server:
+
+| gone | instead | uses |
+|---|---|---:|
+| `autoReconnect`, `maxReconnectAttempts`, `reconnectDelay`, `createSyncStatusTracker` | the line with `onclose` above | 0 / 0 |
+| `batchUpdates`, `batchTimeWindow`, `maxMessageSize`, `prefix` | `throttleMs`; messages are small | 0 / 0 |
+| `mapToPatch`, `mapFromPatch`, `onDiffSend`, `onPatchReceive`, `sanitize` | `check(path, value, incoming)` | 0 / 0 |
+| `receiveOnly`, `validateSchema`, `protect()` | `check` | 7 / 2 |
+| `onConnectionStatusChange` | the events of the socket | 1 / 0 |
+| `syncWithBroadcastChannel()` | `sync(new BroadcastChannel(name), store)` | 3 / 1 |
+| `patch()` | | 2 / 0 |
+
+**What was checked:**
+
+| | |
+|---|---|
+| Random programs: 2 or 3 sides without a server, up to 5 pages with one, or tabs. Rows added, removed, moved, removed and put back. Messages late, twice, in any order. Connections that break, pages that close, a server that dies at any moment | about 370,000, 0 wrong. Mistakes that I put in on purpose were found |
+| Chrome pages, WebSockets, and a server that is killed again and again (`SIGKILL`) | 10 runs, about 130 kills. All pages, the server and its file end the same, no change lost |
+| Real tabs on one `localStorage` | 3 runs, 52 tabs closed and opened, nothing lost |
+
+**Today's `jods/sync` in the same programs:**
+
+| | today | step 4 |
+|---|---:|---:|
+| Each side writes its own keys, messages in order | 0% differ | 0% |
+| Each side writes its own keys, connections break | 59% | 0% |
+| All write everywhere | 20% | 0% |
+| All write everywhere, connections break | 62% | 0% |
+
+To be fair: our docs ask for one writer per key, and to load the state again after a break. The programs keep to the first rule in lines 1 and 2, and never load again. But that is easy to miss, and each app has to write it itself.
+
+**What a change costs.** 1,000 rows, microseconds to send / to take in, and bytes of the message:
+
+| | today | step 4 |
+|---|---:|---:|
+| one row changes | 256 / 251, 145 B | 420 / 144, 69 B |
+| 100 rows change | 506 / 474, 4,158 B | 1,070 / 765, 5,644 B |
+| a new row on top | 2,891 / 3,097, 117,188 B | 544 / 828, 111 B |
+| a row is removed | 1,504 / 1,622, 55,029 B | 420 / 168, 53 B |
+| the last row goes to the top | 2,866 / 2,924, 113,544 B | 800 / 673, 60 B |
+
+Changes in place take longer to send, moves are much cheaper. With 5,000 rows today's messages for the last three get larger than 1 MB, and then they were dropped without a word. That is repaired for 5.x in #633.
+
+**What it does not do:**
+
+1. It keeps the last change of every place, deleted ones too, and sends all of them when a connection opens. In a store that lives for months this grows. The numbers are times, so old ones could be folded. Not built.
+2. Of two changes to one text the later one stays, whole. For writing together in one text, Yjs is still the right tool.
+3. A row that somebody removes stays removed, also when somebody else changes it at the same time.
+4. A clock that is wrong wins until the others have heard of it. A page could send a number far in the future on purpose. A server should refuse that. Not built.
+5. `check` sees one change, not the whole state. A change that is refused stays on the page that made it.
+6. Somebody has to say where the first state comes from (`source: true`), or all sides start with the same one.
+7. What the server itself changes in the last 0.1 s before it dies is gone.
+8. A subscriber that writes in answer to a change from outside sends that. Two sides could answer each other for ever.
+9. `saved()` knows no versions and no `migrate`. So it is an idea for `persist/local`, not a replacement yet.
+10. The order of the keys in an object can differ.
+11. It does not talk to `jods/sync` of 5.x or 6.0. A server and its pages have to change together.
+
+## 7. What each feature costs
 
 One feature cut out of `next` each time, page bytes saved. "Apps": how many of 32 public apps and examples use it. These were written for tests and docs, so a 0 is a question, not an answer.
 
@@ -190,7 +288,7 @@ One feature cut out of `next` each time, page bytes saved. "Apps": how many of 3
 
 Leaving out all that no app uses saves 14%. Bytes do not add up, gzip shares text. #628 has changed the prices of the templates: caret 177, key further inside 113, `value=` 109, svg 101, nodes 66 (in `jods/html`).
 
-## 7. What did not work
+## 8. What did not work
 
 So that nobody has to try it again:
 
@@ -207,13 +305,16 @@ So that nobody has to try it again:
 | One clock below today's API, nothing else changed | only 3 to 5% smaller. The gain comes from asking later |
 | Exact lists with one clock (each place counts) | +177 B for 1 to 1.5 ms at 10,000 rows |
 | `toJSON` as a hidden property | −8 B, and `Reflect.ownKeys(store)` shows it |
+| Small sync: give changes that nobody has confirmed a new number | rows moved without reason, a lot of code |
+| Small sync: an option for the time when a server saved its state | not needed when the file is a link like all others |
 
-## 8. Not built yet
+## 9. Not built yet
 
 - **`jods/lazy`:** load the file of an element when its tag shows up the first time. 60 to 150 B, a known pattern. For a big app that saves more than anything in this list.
 - **svg as an import** (about 101 B), a shorter rule for the caret (about 100 B).
 - `content-visibility: auto` in the docs for long lists: 10,000 long rows appear in 192 ms instead of 365, but one change takes 77 ms instead of 37. So only for lists that are mostly read.
-- `jods/sync`: 4.1 kB of its own, the biggest single part now. Next to look at.
+- **One record of changes for undo, saving and sync** (the idea of #303). Step 1 and step 4 each write down what changed.
+- Fold old changes in the small sync, see point 1 there.
 - One frame per drawing in one word, instead of the four lines of the recipe.
 
 ## Try it
@@ -225,6 +326,9 @@ node scripts/trial/readers.mjs dist 20  # does everybody hear of what they read?
 node scripts/trial/pause.mjs dist 20    # also after a pause?
 node scripts/trial/undo.mjs dist 20     # undo against a list of JSON texts
 node scripts/trial/writes.mjs .         # what a write costs, until everybody heard of it
+node scripts/trial/sync.mjs dist 20     # do all sides end the same? SYNC=sync in front: today's jods/sync
+node scripts/trial/sync-real.mjs        # Chrome pages, and a server that is killed again and again
+node scripts/trial/sync-server.mjs      # a list to try by hand, http://localhost:8080
 ```
 
-Each takes the folder of any build, so `next` and the trial can be compared.
+The first five take the folder of any build, so `next` and the trial can be compared.
