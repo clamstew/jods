@@ -9,16 +9,16 @@ Sizes: gzip bytes, bundled from the source for production (`scripts/trial/weigh.
 |---|---:|---:|---:|---:|---:|---:|
 | `{ store }` | 3,482 | 2,916 | 2,916 | 2,942 | 2,543 | 1,676 |
 | all of `jods` | 5,179 | 4,227 | 4,227 | 4,253 | 4,165 | 3,008 |
-| `jods/element` | 3,101 | 2,578 | 2,454 | 2,460 | 2,196 | 1,915 |
+| `jods/element` | 3,101 | 2,578 | 2,454 | 2,460 | 2,196 | 1,935 |
 | `jods/html` | 3,694 | 3,694 | 3,077 | 3,077 | 3,077 | 3,077 |
-| **a page:** store, element, html | 8,456 | 7,876 | 7,185 | 7,212 | 6,834 | 5,646 |
-| a page that saves (`persist/local`) | 9,501 | 8,931 | 8,239 | 8,265 | 7,976 | 6,652 |
+| **a page:** store, element, html | 8,456 | 7,876 | 7,185 | 7,212 | 6,834 | 5,666 |
+| a page that saves (`persist/local`) | 9,501 | 8,931 | 8,239 | 8,265 | 7,976 | 6,673 |
 | store + undo | 6,998 | 6,042 | 6,042 | 3,879 | 3,486 | 2,562 |
 | store + `useJods()` | | 3,127 | 3,127 | 3,147 | 2,759 | 1,931 |
 | store + session | 4,122 | 3,562 | 3,562 | 3,586 | 3,549 | 2,498 |
 | store + sync | | 7,040 | 7,040 | 7,060 | 6,966 | 5,946 |
 | store + stream | 5,707 | 5,143 | 5,143 | 5,168 | 4,773 | 3,804 |
-| **a big app:** page, computed, json, undo, saving, sync, batch | 17,636 | 16,388 | 15,718 | 13,724 | 13,401 | 11,930 |
+| **a big app:** page, computed, json, undo, saving, sync, batch | 17,636 | 16,388 | 15,718 | 13,724 | 13,401 | 11,947 |
 
 In step 2 some entries look bigger when they are weighed alone (`persist/session` 798 → 1,637). They import `subscribe` from the core then, which an app has anyway. With a store they are smaller. The limits in `.size-limit.json` would have to be measured with a store.
 
@@ -31,7 +31,7 @@ Code of jods itself, lines without comments and empty lines:
 | step 2 | 908 | 458 | 453 | 233 | 2,052 |
 | step 3 | 667 | 408 | 453 | 233 | 1,761 |
 
-JavaScript of real apps, unchanged source: the ten apps of `bench/agents` together 100,033 → 93,485 (step 1) → 89,847 (step 2) → 77,975 (step 3). Three larger ones (packing list, orders, timers) 33,465 → 29,390 → 28,463 → 24,216.
+JavaScript of real apps, unchanged source: the ten apps of `bench/agents` together 100,033 → 93,485 (step 1) → 89,847 (step 2) → 78,204 (step 3). Three larger ones (packing list, orders, timers) 33,465 → 29,390 → 28,463 → 24,286.
 
 ## 2. Speed
 
@@ -66,21 +66,33 @@ Undo, µs:
 | `undo()` or `redo()`, 1,000 rows | 553 | 428 | 439 |
 | `undo()` or `redo()`, 10,000 rows | 5,964 | 7,632 | 7,715 |
 
-The core alone, ns. With one clock a write does not call anybody. Who listens is called once, after the last write, and that call is not in these numbers:
+**What a write costs,** in µs, until everybody who listens has heard of it (`scripts/trial/writes.mjs`). "Own turn": each write is a click or a message of its own. "Loop": all writes in one turn.
+
+| | own turn: `next` | one clock | loop: `next` | `next` in `batch()` | one clock |
+|---|---:|---:|---:|---:|---:|
+| nobody listens | 0.2 | 0.6 | 0.2 | 0.2 | 0.1 |
+| one listens to the key | 0.5 | 0.6 | 0.5 | 0.2 | 0.1 |
+| 1,000 listen to the key | 195 | 225 | 188 | 1.1 | 1.0 |
+| 1,000 listen to a row each | **1.2** | **156** | 1.2 | 1.2 | 0.9 |
+| one listens to 1,000 rows | 204 | 228 | 207 | 1.1 | 0.7 |
+| a key beside, one listens to 1,000 rows | **0.5** | **14** | 0.5 | 0.2 | 0.1 |
+| computed value over 1,000 rows | 208 | 219 | 206 | 1.1 | 0.7 |
+| undo, 1,000 rows | 233 | 3 (step 1: 2) | 236 | 1.6 | 1.6 |
+
+So **one clock is not faster at a single write.** It asks everybody who listens to that store, so many separate listeners cost it something with every turn: 0.16 ms for 1,000. What it gives is the speed of `batch()` without anybody having to think of `batch()`. The gain on the page above comes from elsewhere, probably because a component that reads 10,000 rows does not have to sign up at 10,000 objects.
+
+(My first version of this table said one clock is up to 1,000 times faster. It had left out the call of the listeners, because that comes later.)
+
+**Live data:** 1,000 rows on the page, each message changes one, most messages in a second:
 
 | | `next` | one clock |
 |---|---:|---:|
-| write, nobody listens | 202 | 103 |
-| write a key, one listens to it | 433 | 115 |
-| write one key, 1,000 listen to it | 171,000 | 137 |
-| write to one of 1,000 rows, one listens to all rows | 195,000 | 652 |
-| computed over 1,000 rows: write one, read it | 205,000 | 723 |
-| read a key | 96 | 101 |
-| make a store with 5 keys | 1,180 | 1,490 |
+| as it is, each message draws | 1,429 | 2,105 |
+| `update()` waits for the next frame, 4 lines from [our own docs](https://github.com/clamstew/jods/blob/main/docs/docs/guides/web-components-reference.md#requestanimationframe-scheduling) | 80,237 | 31,096 |
 
-Live data, 1,000 rows, each message changes one row, most messages in a second: `next` 1,460. One clock 1,933. One clock that ticks once per frame 85,920, because it draws 60 times a second and not once per message.
+Nobody needs a new core for that. The recipe should stand where people look for speed.
 
-Slower with one clock: 2,000 subscribers on one store with a write to one key each (0.3 ms per turn, today about 0.01). One subscriber that reads 10,000 rows (0.17 ms per turn). Undo with a single index write in a list of 10,000 numbers (5 times as long, it copies the list).
+Also slower with one clock: 2,000 subscribers on one store (0.3 ms per turn). One subscriber that reads 10,000 rows (0.17 ms). A single index write in a list of 10,000 numbers with undo (5 times as long, it copies the list).
 
 ## 3. Step 1: undo keeps only what changed
 
@@ -101,7 +113,7 @@ What a pull request needs: about 165 tests of `history` are about `entries`, exa
 |---|---|---|
 | `store.subscribe(fn)` | `onUpdate(store, fn)` | 3 bench apps or examples, 8 places in the docs |
 | `store.getState()` | `json(store)` | 2, and 6 in the docs |
-| `static stores = [...]` for stores of other libraries | subscribe in `onconnect()`, call `this.update()` | 0, and 1 in the docs |
+| `store = …` and `stores = […]` in an element. Only needed for stores of other libraries, or when `render()` reads nothing at first | subscribe in `onconnect()`, call `this.update()` | 0, and 1 in the docs |
 | `static hydrate`, own hydration without `jods/html` | import `jods/html/hydrate`, then every element takes over the HTML of the server | 0, and 7 in the docs |
 
 `JSON.stringify(store)` keeps working and leaves out computed values. I had removed that rule by mistake at first. The ten apps did not notice, but saving a store with 10,000 rows took 13 times as long, and wrote computed values into the storage.
@@ -119,9 +131,10 @@ No object has a list of its listeners, so there is nothing to add, remove or kee
 3. `batch()` is not needed any more.
 4. An error in a subscriber is reported. It does not reach the line that wrote.
 5. A list counts as a whole: who read one row or `length` runs when any place of the list changes. Objects inside do not count.
-6. A store inside a store: the outer one does not hear of writes in the inner one. 0 of 32 public apps and examples do this. It needs a message in development, or 20 to 25 bytes.
+6. A store inside a store: who listens to the outer one, saves it or has undo on it, does not hear of writes in the inner one, and a computed value over `json(outer)` keeps the old value. 0 of 32 public apps and examples have such a thing. It needs an error in development, or about 240 bytes.
 7. A subscriber that changes what it reads runs up to three times at the start. Two that answer each other stop after 99 rounds.
-8. A subscriber that reads nothing, for example because of `if (paused) return`, hears of everything in the stores it read before.
+8. A subscriber that reads nothing, for example because of `if (paused) return`, hears of everything in the stores it read before. And who read a key that was changed and changed back runs once more.
+9. `onUpdate()` with something that is not a store throws an error that nobody understands. It needs a message.
 
 Vue 3.5, Svelte 5, Lit 3 and Solid 2 also tell later, in a microtask. Our ledger had said no to it (`#177`, `#281`, `#305`), with one condition that would change our mind: reads are current, only the calls wait, and there is a list of what breaks. This is that version.
 
@@ -132,18 +145,21 @@ Vue 3.5, Svelte 5, Lit 3 and Solid 2 also tell later, in a microtask. Our ledger
 | Ten apps of `bench/agents`, not one line changed | 172 of 172 |
 | Packing list, orders, timers in Chrome | 51 of 51 |
 | Browser tests of the repo (one page uses `onUpdate()` instead of `subscribe()`) | 12 of 12 |
-| Random programs with subscribers, computed values, elements, getters, stops, errors | 12,691, one different: a subscriber that changes what it reads runs twice for one change and then waits for the next one. The checker wants more, but 5.2.1 and `next` do the same |
-| Readers that read nothing or throw for a while | 12,522, 0 wrong. `next`: 20 of 11,144, see `#629` |
+| Random programs with subscribers, computed values, elements, getters, stops, errors | 24,083, two different: a subscriber that changes what it reads runs twice for one change and then waits for the next one. The checker wants more, but 5.2.1 and `next` do the same |
+| Readers that read nothing or throw for a while | 18,325, 0 wrong. `next`: 20 of 11,144, see `#629` |
+| Elements against today's, side by side in Chrome: props, attributes, late definition, server HTML | 1,200 programs. 34 differ with server HTML (`onconnect()` comes before the first drawing), 15 in an own `set`: attributes go through it now |
 | Undo against a list of JSON texts | 9,303 programs, 111,529 turns, 0 wrong |
-| Unit tests of today, unchanged, with a pause after each statement (`each-statement.mjs`) | 2,541 pass, 351 fail |
+| Unit tests of today, unchanged, with a pause after each statement (`each-statement.mjs`) | 2,540 pass, 352 fail |
 
-The 351: 78 want the error of a subscriber in the line that wrote. 81 are undo tests of step 1. About 60 are stores of other libraries, `static hydrate` and the old way elements and templates talk to each other. The rest look at `batch()`, at how often something is drawn, or right after a write.
+The 352: 78 want the error of a subscriber in the line that wrote. About 130 are undo tests of step 1. About 60 are stores of other libraries, `static hydrate` and the old way elements and templates talk to each other. The rest look at `batch()`, at how often something is drawn, at a store inside a store, or right after a write.
 
 **What this found.** The apps were fine from the start, the new core was not. All of these are repaired, and none showed up in an app:
 - A subscriber that read nothing once forgot its other stores.
 - Computed values that read each other in a circle through `json(store)` kept an old value.
 - After an error in `render()` an element could stay behind.
 - `JSON.stringify(store)` wrote computed values.
+- An element with its own `update()` was drawn at once. So the recipe for live data did nothing. A test in `docs/` had shown it, and I had counted it with the expected ones. **Look at each failing test, do not count them.**
+- A property that was set before the class was loaded lost against the attribute.
 
 **Not checked:** two builds of jods on one page, two undo histories on one store, Firefox and Safari, a large app of somebody else.
 
@@ -194,11 +210,11 @@ So that nobody has to try it again:
 
 ## 8. Not built yet
 
-- **A clock per frame as an option,** for live data: 44 times as many messages (see above). Not as the default, because a click should show at once.
 - **`jods/lazy`:** load the file of an element when its tag shows up the first time. 60 to 150 B, a known pattern. For a big app that saves more than anything in this list.
 - **svg as an import** (about 101 B), a shorter rule for the caret (about 100 B).
 - `content-visibility: auto` in the docs for long lists: 10,000 long rows appear in 192 ms instead of 365, but one change takes 77 ms instead of 37. So only for lists that are mostly read.
 - `jods/sync`: 4.1 kB of its own, the biggest single part now. Next to look at.
+- One frame per drawing in one word, instead of the four lines of the recipe.
 
 ## Try it
 
@@ -208,6 +224,7 @@ node scripts/trial/weigh.mjs            # sizes
 node scripts/trial/readers.mjs dist 20  # does everybody hear of what they read?
 node scripts/trial/pause.mjs dist 20    # also after a pause?
 node scripts/trial/undo.mjs dist 20     # undo against a list of JSON texts
+node scripts/trial/writes.mjs .         # what a write costs, until everybody heard of it
 ```
 
 Each takes the folder of any build, so `next` and the trial can be compared.

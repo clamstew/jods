@@ -1,32 +1,32 @@
 {
  "name": "seven k1",
- "date": "2026-12-28T11:31:01.680Z",
+ "date": "2026-12-28T11:44:26.119Z",
  "apps": {
   "counter": {
    "lines": 13,
    "tokens": 154,
    "chars": 451,
-   "jsGzip": 5740,
+   "jsGzip": 5761,
    "htmlGzip": 0
   },
   "packing": {
    "lines": 105,
    "tokens": 1188,
    "chars": 3329,
-   "jsGzip": 8670,
+   "jsGzip": 8694,
    "htmlGzip": 0,
    "passed": 17,
    "total": 17,
    "failed": [],
    "console": [
-    "QuotaExceededError: Failed to execute 'setItem' on 'Storage': Setting the value of 'packing-list' exceeded the quota.\n    at v (http://127.0.0.1:35389/main.js:1:16620)\n    at m (http://127.0.0.1:35389/main.js:1:16716)"
+    "QuotaExceededError: Failed to execute 'setItem' on 'Storage': Setting the value of 'packing-list' exceeded the quota.\n    at v (http://127.0.0.1:35343/main.js:1:16687)\n    at m (http://127.0.0.1:35343/main.js:1:16783)"
    ]
   },
   "orders": {
    "lines": 200,
    "tokens": 2090,
    "chars": 6025,
-   "jsGzip": 7540,
+   "jsGzip": 7565,
    "htmlGzip": 0,
    "passed": 17,
    "total": 17,
@@ -36,13 +36,13 @@
    "lines": 136,
    "tokens": 1546,
    "chars": 4411,
-   "jsGzip": 8006,
+   "jsGzip": 8027,
    "htmlGzip": 0,
    "passed": 17,
    "total": 17,
    "failed": [],
    "console": [
-    "QuotaExceededError: Failed to execute 'setItem' on 'Storage': Setting the value of 'kitchen-timers' exceeded the quota.\n    at v (http://127.0.0.1:39041/main.js:1:14605)\n    at h (http://127.0.0.1:39041/main.js:1:14701)\n    at ClockController._callFirstTimer (<anonymous>:285:20)\n    at ClockControll"
+    "QuotaExceededError: Failed to execute 'setItem' on 'Storage': Setting the value of 'kitchen-timers' exceeded the quota.\n    at v (http://127.0.0.1:37417/main.js:1:14672)\n    at h (http://127.0.0.1:37417/main.js:1:14768)\n    at ClockController._callFirstTimer (<anonymous>:285:20)\n    at ClockControll"
    ]
   }
  }
