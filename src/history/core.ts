@@ -1,78 +1,47 @@
-import { close, G, isOpen, NODE, open as begin, wake } from "../core/store/engine";
+import { api, bare, close, G, isPlain, news, NODE, note as before, open as begin, raw, tell, valueAt, wake } from "../core/store/engine";
 import { COMPUTED_SYMBOL } from "../core/computed-value";
-import { bump, miss, pulse } from "./pulse";
 import type { HistoryOptions } from "./types";
 
 /** What one turn of the code changed: each object that was written, with its node and a copy from before. */
 type Step = Map<any, [node: any, was: any]>;
 
-const clone = (v: any): any => (v instanceof Date ? new Date(v.getTime()) : v);
-const copy = (o: any): any => {
-  if (Array.isArray(o)) return o.map(clone);
-  const out: any = {};
-  for (const k of Reflect.ownKeys(o)) {
-    const d = Object.getOwnPropertyDescriptor(o, k)!;
-    if ("value" in d) d.value = clone(d.value);
-    Object.defineProperty(out, k, d);
+const copy = (o: any): any => (Array.isArray(o) ? o.slice() : Object.defineProperties({}, Object.getOwnPropertyDescriptors(o)));
+const list = (v: any) => typeof v === "object" && v && !v[NODE] && isPlain(v);
+/** A method is no data: undo leaves the newest one where it is, and to write one is no step. Nor is it to add a computed value. */
+const stays = (was: any, now: any) => typeof now === "function" && (was === undefined || (typeof was === "function" && !was[COMPUTED_SYMBOL]));
+/** The keys that are different in `b`, or only the first one. It runs no getter. step: `a` is as it was before that. */
+const differ = (a: any, b: any, one?: number, step?: Step, deep = 0): string[] => {
+  const out: string[] = [];
+  for (const k of new Set(a.length === b.length ? [...Object.keys(a), ...Object.keys(b)] : ["length"])) {
+    const x = raw(valueAt(a, k)), y = raw(valueAt(b, k));
+    if (!(k in a && k in b && same(x, y, step, deep)) && !stays(x, y) && out.push(k) && one) break;
   }
   return out;
 };
-const ids = new WeakMap<object, number>(); // ids: Map, Set, Date, and computed identity, so a replacement is a change
-let nid = 0; // nid: next identity number
-const mark = (v: object) => ids.get(v) ?? (ids.set(v, ++nid), nid);
-/** A text of `v` that sees BigInt, Map, Set, Date, computed, and keys whose value is undefined. */
-const text = (v: any): string => {
-  const seen = new WeakSet<object>();
-  try {
-    return (
-      JSON.stringify(v, function (k, x) {
-        const raw = (this as any)[k];
-        if (typeof raw === "bigint") return "\0b" + raw;
-        if (typeof raw === "number" && (!Number.isFinite(raw) || Object.is(raw, -0))) return "\0n" + (Object.is(raw, -0) ? "-0" : raw);
-        if (typeof raw === "function") return raw[COMPUTED_SYMBOL] ? ["\0F", mark(raw)] : "\0f";
-        if (raw === undefined && k !== "") return "\0u";
-        if (raw && typeof raw === "object") {
-          if (raw instanceof Date) return raw.toJSON?.() ?? ["\0D", raw.getTime()];
-          if (raw instanceof RegExp) return ["\0R", raw.source, raw.flags];
-          if (raw instanceof Map) return ["\0M", mark(raw), [...raw]];
-          if (raw instanceof Set) return ["\0S", mark(raw), [...raw]];
-          if (seen.has(raw)) return "\0c";
-          seen.add(raw);
-        }
-        return x;
-      }) ?? "\0u"
-    );
-  } catch {
-    return "\0e";
-  }
+/** The same content, as in a list that came again from the server? A Date is the same as its saved text. A Map, a store or an instance is only the same as itself. */
+const same = (a: any, b: any, step: Step | undefined, deep: number): boolean =>
+  Object.is(a, b) ||
+  (a instanceof Date || b instanceof Date
+    ? JSON.stringify(a) === JSON.stringify(b)
+    : list(a) && list(b) && deep < 99 && !differ(step?.get(a)?.[1] || a, b, 1, step, deep + 1)[0]);
+/** Is something in `v` that `step` changes? */
+const shows = (v: any, step: Step, seen = new Set()): any => {
+  const o = bare(v), had = step.get(o);
+  if (had && differ(had[1], o, 1, step)[0]) return 1;
+  return list(o) && !seen.has(o) && seen.add(o) && (Array.isArray(o) ? o : Object.keys(o).map((k) => valueAt(o, k))).some((x) => shows(x, step, seen));
 };
-/** The keys that are different now. A list that came again from the server with the same content is no difference. */
-const differ = (was: any, o: any): string[] =>
-  was.length !== o.length
-    ? ["length"]
-    : Object.keys({ ...was, ...o }).filter(
-        (k) =>
-          Object.hasOwn(was, k) !== Object.hasOwn(o, k) ||
-          (!Object.is(was[k], o[k]) && text(was[k]) !== text(o[k]))
-      );
 
 // The last `input` event, seen before any handler. While it runs it has an `eventPhase`, and only typing in a text has an `inputType`.
-let input: any, oldText: string | null = null, cut = false; // cut: this key took more than one letter away
+let input: any, size = 0, cut = false; // size: how long the text was before. cut: it pasted, or took more than one letter away
 const onInput = (event: any) => {
-  const field = event.composedPath?.()[0] ?? event.target;
-  const now = "" + (field?.value ?? field?.textContent ?? "");
-  if (event.type === "beforeinput") {
-    oldText = now;
-    return;
+  const field = event.composedPath()[0], { length } = field.value ?? field.textContent ?? "";
+  if (event.type === "beforeinput") size = length;
+  else {
+    input = event;
+    // An IME replaces what it shows all the time: that is still the same word
+    cut = !event.isComposing && (/From/.test(event.inputType) || size + (event.data?.length || 0) - length > 1);
+    size = 0;
   }
-  let start = 0, end = 0;
-  const size = oldText == null || event.isComposing ? 0 : oldText.length;
-  const both = Math.min(size, now.length);
-  while (start < both && oldText![start] === now[start]) start++;
-  while (end < both - start && oldText![size - 1 - end] === now[now.length - 1 - end]) end++;
-  cut = size - start - end > 1;
-  oldText = null;
-  input = event;
 };
 
 /** What `history()` returns. */
@@ -81,54 +50,51 @@ export class History<T = any> {
   declare readonly canRedo: boolean;
   /** The number of steps that can be undone. */
   declare readonly currentIndex: number;
+  /** The number of all steps, also of those that can be redone: `travelTo(length)` goes to the last one. */
+  declare readonly length: number;
   /** Takes back what one turn of your code wrote, or what was typed into one field without a pause of a second. */
-  undo() {
-    run.get(this)!.go(-1);
-  }
-  redo() {
-    run.get(this)!.go(1);
-  }
+  declare undo: () => void;
+  declare redo: () => void;
   /** Goes to a step: 0 is the start. */
-  travelTo(index: number) {
-    const h = run.get(this)!;
-    h.flush();
-    h.travel(index);
-  }
+  declare travelTo: (index: number) => void;
   /** Ends the step now: who goes on typing begins a new one. */
-  flush() {
-    const h = run.get(this)!;
-    h.end();
-    h.typed(0);
-  }
+  declare flush: () => void;
   /** Forgets all steps. */
-  clear() {
-    const h = run.get(this)!;
-    this.flush();
-    h.reset();
-  }
+  declare clear: () => void;
   /** Records nothing more. */
-  destroy() {
-    run.get(this)!.destroy();
-  }
+  declare destroy: () => void;
   constructor(store: T, { maxEntries = 50, throttleMs = 0, active = true }: HistoryOptions = {}) {
     const { s } = (store as any)[NODE];
-    let steps: Step[] = [], at = 0, now: Step = new Map(), typed: any, kind: any, time = 0, going = 0;
-    // steps: recorded turns. at: currentIndex. now: the open turn. typed: last input kind, or 1 after a plain write.
-    // kind: inputType of this turn. time: when the last step ended. going: undo/redo is writing.
-    const open = () => [...now].some(([o, [, was]]) => differ(was, o)[0]);
-    const cell: any = pulse([() => !!at || open(), () => !!steps[at] && !open(), () => Math.min(maxEntries, at + +open())]);
-    const inside = (v: any, gone: any, seen: Set<any>): any => {
-      if (v?.[NODE]?.s === gone && v[NODE].s.x === v[NODE]) return 1;
-      v = v?.[NODE] && v[NODE].s.x !== v[NODE] ? v[NODE].o : v;
-      if (!v || typeof v !== "object" || seen.has(v)) return;
-      seen.add(v);
-      for (const k of Object.keys(v)) if (inside(v[k], gone, seen)) return 1;
+    // steps, at: the turns, and how many of them are done. now: the open turn. time: when the last step was written.
+    let steps: Step[] = [], at = 0, now: Step = new Map(), time = 0;
+    // kind, typed: how this turn and the last step are typed. 1: letters go, 2: letters come, 0: not typed. going: subscribers hear of undo() or redo()
+    let kind = 0, typed = 0, going = 0;
+    const open = () => {
+      for (const [o, [, was]] of now) if (differ(was, o, 1)[0]) return 1;
+      return 0;
+    };
+    const live: any = {
+      canUndo: () => !!(at || open()),
+      canRedo: () => !!steps[at] && !open(),
+      currentIndex: () => Math.min(maxEntries, at + open()),
+      length: () => (open() ? live.currentIndex() : steps.length),
+    };
+    /** What `render()` and subscribers follow. They look at `live` again when something was written, and when a step ends. */
+    const cell: any = { w: new Set(), n: 0, t: 0, v: (k: string) => live[k]() };
+    /** Computed values that read it have to look again. */
+    const old = () => {
+      cell.t = ++G.gen;
+      tell(cell, [], new Set());
+    };
+    const say = () => {
+      cell.t = ++G.gen;
+      news([cell]);
     };
     const note = (n: any) => {
       if (going) return; // what a subscriber writes in answer to undo() is no step
-      if (n.s !== s && !inside(s.x.o, n.s, new Set())) return n.s.up?.delete(s.r); // a store taken out is no step of this one
+      old();
       if (!now.size) {
-        kind = input?.eventPhase && input.inputType;
+        kind = input?.eventPhase ? "di".indexOf(input.inputType?.[0]) + 1 : 0;
         queueMicrotask(end);
       }
       if (!now.has(n.o)) now.set(n.o, [n, copy(n.o)]);
@@ -136,18 +102,21 @@ export class History<T = any> {
     const join = (step?: Step) => step && now.forEach((had, o) => step.has(o) || step.set(o, [...had]));
     const end = () => {
       if (!now.size) return;
-      const seen = [cell.v(0), cell.v(1), cell.v(2)];
-      if (open()) {
-        const last: any = steps[at - 1], t = Date.now();
-        if (throttleMs && typed && t - time < throttleMs) join(last);
-        // Someone goes on typing: the same kind of key, in the same place
+      // Something was written. In a store that was inside of this one before, it is no step here
+      if (open() && ([...now.values()].some(([n]) => n.s === s) || shows(s.x.o, now))) {
+        const last = steps[at - 1], t = Date.now();
+        if (time && t - time < throttleMs) join(last);
         else {
-          if (!(!throttleMs && !cut && /^(ins|del)/.test(kind) && (kind.slice(0, 3) === String(typed).slice(0, 3) || (/^ins/.test(kind) && /^del/.test(typed))) && t - time < 1000 && [...now].every(([o, [, was]]) => last?.has(o) && differ(was, o).every((k) => last.get(o)[1][k] !== was[k])) && [...(last?.keys() || [])].every((o) => now.has(o)))) {
+          // While someone types: what changed, and whether it changed in the last step too
+          const all = !kind ? [] : [...now].flatMap(([o, [, was]]) => differ(was, o).map((k) => [valueAt(o, k), last?.has(o) && valueAt(last.get(o)![1], k) !== valueAt(was, k)]));
+          // Someone goes on typing, in the same place
+          if (!(!throttleMs && typed && typed <= kind && !cut && t - time < 1000 && all.every(([, again]) => again))) {
             steps.length = at;
             steps.push(now);
             if (steps.length > maxEntries) steps.shift();
             at = steps.length;
-            typed = kind || 1;
+            // A comma that makes a tag of the text ends the text: the next letter is another step
+            typed = kind > 1 && all.some(([v, again]) => again && v === "") ? 0 : kind;
           }
           time = t;
         }
@@ -155,110 +124,78 @@ export class History<T = any> {
       // Other objects with the same content, for example a list that came again from the server: the steps beside get to know them
       else [steps[at - 1], steps[at]].forEach(join);
       now = new Map();
-      if (seen[0] !== cell.v(0) || seen[1] !== cell.v(1) || seen[2] !== cell.v(2)) bump(cell);
+      say();
     };
-    const put = (step: Step) => {
-      let moved = 0;
-      for (const [o, had] of step) {
-        const [n, to] = had, before = copy(o);
-        had[1] = before;
-        for (const k in o) if (typeof o[k] !== "function") delete o[k];
-        if (Array.isArray(o)) o.length = 0;
-        Object.defineProperties(o, Object.getOwnPropertyDescriptors(to));
-        n.k++;
-        n.ks = 0;
-        wake(n, to);
-        if (differ(before, o)[0]) moved = 1;
-      }
-      return moved;
+    const flush = () => {
+      end();
+      time = 0; // who goes on typing begins a new step
     };
-    const go = (by: number, quiet?: number) => {
-      if (!quiet) this.flush();
-      let step;
-      if (!quiet) begin(store);
-      going = 1;
-      // A step that nobody can see, such as a write to a row that was gone already, goes with the next one
-      while ((step = steps[by < 0 ? at - 1 : at])) {
-        at += by;
-        if (put(step)) break;
-      }
-      if (!quiet) done();
-    };
-    const travel = (index: number) => {
+    const go = (by: number, to?: number) => {
+      flush();
+      const goal = to ?? at + by, back = goal < at;
+      let step, seen: any = !(goal - at);
+      going++;
       begin(store);
-      going = 1;
-      while (index < at && at) go(-1, 1);
-      while (index > at && steps[at]) go(1, 1);
-      done();
+      // A step that nobody can see, such as a write to a row that was gone already, goes with the next one
+      while ((step = steps[back ? at - 1 : at]) && (!seen || (back ? at > goal : at < goal))) {
+        seen ||= shows(s.x.o, step);
+        at += back ? -1 : 1;
+        for (const [o, had] of step) {
+          const [n, was] = had;
+          before(n); // for another history, this is a write like any other
+          had[1] = copy(o);
+          if (Array.isArray(o)) o.length = 0;
+          for (const k in o) {
+            const now = valueAt(o, k);
+            if (stays(valueAt(was, k), now)) was[k] = now;
+            delete o[k]; // all of them, for the same order as before
+          }
+          Object.defineProperties(o, Object.getOwnPropertyDescriptors(was));
+          n.k++;
+          n.ks = 0;
+          wake(n, was, undefined, s);
+        }
+      }
+      old();
+      try {
+        try {
+          close();
+        } finally {
+          say();
+        }
+      } finally {
+        going--;
+      }
     };
-    const done = () => {
-      close();
-      if (!s.u) bump(cell);
-      if (!isOpen(store)) going = 0;
-      else queueMicrotask(() => (going = 0));
-    };
-    const view = (k: number) => ({ get: () => {
-      const v = cell.v(k);
-      G.cur?.l.push(cell, k, v);
-      return v;
-    } });
-    Object.defineProperties(this, { canUndo: view(0), canRedo: view(1), currentIndex: view(2) });
-    run.set(this, {
-      store,
-      go,
-      travel,
-      end,
-      at: () => at,
-      steps: () => steps,
-      typed: (v: number) => (typed = v),
-      reset: () => {
-        const had = !!at || !!steps.length;
+    const stop = active && api.subscribe(s, say, { skipInitialCall: true });
+    const own: any = {
+      undo: () => go(-1),
+      redo: () => go(1),
+      travelTo: (index: number) => go(0, index),
+      flush,
+      clear() {
+        flush();
         steps = [];
         at = 0;
-        if (had) bump(cell);
+        say();
       },
-      destroy: () => {
+      destroy() {
         s.h?.delete(note);
-        s.U?.delete(bumpCell);
-        if (!s.U?.size) s.u = s.q = undefined;
+        if (stop) stop();
+        say();
       },
-      flush: () => this.flush(),
-    });
-    // Bound so `const { undo } = h` still works, and hidden from Object.keys().
-    for (const name of ["undo", "redo", "travelTo", "flush", "clear", "destroy"] as const) {
-      if (typeof this[name] === "function")
-        Object.defineProperty(this, name, { value: this[name].bind(this), writable: true, configurable: true });
-    }
-    const wrote: number[] = []; // wrote: G.gen before each write, nested writes too
-    const bumpCell: any = () => {
-      wrote.push(G.gen);
-      bump(cell, s);
     };
-    bumpCell.m = () => miss(cell, s, wrote.pop()!); // m: readers the write did not run
+    // Not in Object.keys(), and an app can replace them
+    for (const k in own) Object.defineProperty(this, k, { value: own[k], writable: true, configurable: true });
+    for (const k in live)
+      Object.defineProperty(this, k, { get: () => {
+        const v = live[k]();
+        G.cur?.l.push(cell, k, v);
+        return v;
+      } });
     if (active) {
-      globalThis.addEventListener?.("beforeinput", onInput, true);
-      globalThis.addEventListener?.("input", onInput, true);
+      for (const name of ["beforeinput", "input"]) globalThis.addEventListener?.(name, onInput, true);
       (s.h ||= new Set()).add(note);
-      (s.U ||= new Set()).add(bumpCell); // U: history bumps, so two histories of one store both tell their readers
-      s.u = () => s.U.forEach((f: () => void) => f());
-      s.q = () => s.U.forEach((f: any) => f.m());
-      s.in ||= new WeakSet();
-      const ref = (s.r ||= new WeakRef(s));
-      const walk = (v: any, seen: Set<any>) => {
-        if (!v || typeof v !== "object" || seen.has(v)) return;
-        seen.add(v);
-        const n = v[NODE], other = n?.s;
-        if (other && other !== s && other.x === n) {
-          (other.up ||= new Set()).add(ref);
-          return;
-        }
-        const o = n && n.s.x !== n ? n.o : v;
-        if (Array.isArray(o) || !Object.getPrototypeOf(o) || Object.getPrototypeOf(o) === Object.prototype)
-          for (const k of Object.keys(o)) walk((o as any)[k], seen);
-      };
-      walk(s.x.o, new Set());
     }
   }
 }
-
-const run = new WeakMap<History<any>, any>(); // run: the closures of one history, for methods and subclasses

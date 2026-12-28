@@ -78,6 +78,7 @@
  * ```
  *
  * - `undo()`, `redo()`, `canUndo`, `canRedo` (reactive values, not functions), `clear()`.
+ * - `currentIndex` and `length`: step 3 of 7. `travelTo(index)`: 0 is the start.
  * - One step per turn of code or batch(). Text typed into one field is one step until a 1 s pause
  *   or another write. `flush()` ends that step now.
  * - `history(notes, { maxEntries })`: 50 by default.

@@ -31,20 +31,20 @@ describe("undo keeps a Date, Map and Set (#442)", () => {
     expect(s.items.map((item: any) => item.due.getUTCDate())).toEqual([1, 2, 3]);
   });
 
-  it("a Date that is changed in place does not change the steps before", () => {
+  // As with a Map: setUTCDate() is no write to the store, nobody hears of it. Write a new Date instead.
+  it("undo knows a new Date, and not a Date that is changed in place", () => {
     const due = day(1);
     const s: any = store({ due, n: 0 });
     const h = history(s);
     s.n = 1;
     h.flush();
     due.setUTCDate(20);
-    s.n = 2;
+    expect(h.currentIndex).toBe(1);
+    s.due = day(21);
     h.undo();
-    expect(s.due).toEqual(day(20));
+    expect(s.due).toBe(due);
     h.undo();
-    expect(s.due).toEqual(day(1));
-    h.redo();
-    expect(s.due).toEqual(day(20));
+    expect([s.n, s.due]).toEqual([0, day(20)]);
   });
 
   it("a Date that is invalid, removed or replaced by text", () => {

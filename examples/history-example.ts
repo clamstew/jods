@@ -52,7 +52,7 @@ console.log("Current state after forward:", json(counter));
 
 // Time travel to the latest state
 console.log("\nTime travel to the latest state:");
-while (counterHistory.canRedo) counterHistory.redo();
+counterHistory.travelTo(counterHistory.length);
 console.log("Current state after going to latest:", json(counter));
 
 // Create a function to demonstrate user interaction with time travel

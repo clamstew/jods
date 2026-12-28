@@ -57,6 +57,20 @@ describe("typing and undo", () => {
     expect([list.items[0].name, h.canUndo, h.canRedo]).toEqual(["Tentabc", true, false]);
   });
 
+  it("a form handler that also writes to another object does not split the word", async () => {
+    const form = store({ values: { name: "" }, state: { dirty: false } }), h = history(form);
+    for (const letter of "abc") {
+      fire(() => {
+        form.values.name += letter;
+        form.state.dirty = true;
+      });
+      await tick();
+    }
+    expect(h.currentIndex).toBe(1);
+    h.undo();
+    expect(form).toMatchObject({ values: { name: "" }, state: { dirty: false } });
+  });
+
   it("another field starts a new step", async () => {
     const { list, h } = setup();
     await type(list.items[0], "ab");

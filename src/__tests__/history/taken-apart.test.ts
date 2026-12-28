@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { store } from "../../index";
 import { JodsElement } from "../../element";
 import { html } from "../../html";
-import { History, history } from "../../history";
+import { history } from "../../history";
 
 const setup = () => {
   const counter = store({ count: 0 });
@@ -68,28 +68,9 @@ describe("history methods taken apart", () => {
     el.remove();
   });
 
-  it("a subclass and an app can still replace them", () => {
-    class LoggedHistory extends History<{ count: number }> {
-      log: string[] = [];
-      undo() {
-        this.log.push("undo");
-        super.undo();
-      }
-      travelTo(index: number) {
-        this.log?.push(`to ${index}`);
-        super.travelTo(index);
-      }
-      redo = () => void this.log.push("own redo");
-    }
+  it("an app can replace them", () => {
     const counter = store({ count: 0 });
-    const counterHistory = new LoggedHistory(counter);
-    counter.count = 1;
-    const { undo, redo } = counterHistory;
-    undo();
-    redo();
-    expect(counterHistory.log).toEqual(["undo", "own redo"]);
-    expect(counter.count).toBe(0);
-
+    const counterHistory = history(counter);
     const mine = vi.fn();
     counterHistory.undo = mine;
     counterHistory.undo();

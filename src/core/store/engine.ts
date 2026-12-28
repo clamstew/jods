@@ -47,9 +47,6 @@ export interface StoreSource extends Source {
   n: number; // n: goes up with each write
   f?: number; // f: its readers hear of a batch right now
   h?: Set<(n: any) => void>; // h: history hook, runs before the object of a node changes
-  u?: () => void; // u: history bump, runs after the write and before readers
-  U?: Set<() => void>; // U: history bumps, one for each history of this store
-  q?: () => void; // q: history readers the write did not run
   r?: WeakRef<StoreSource>; // r: store ref, itself once someone followed it as a whole
   in?: WeakSet<object>; // in: inside set, all objects in it once somebody looked. See add()
   up?: Set<WeakRef<StoreSource>>; // up: outer stores, the stores that have this one inside
@@ -66,7 +63,7 @@ export const storeOf = (v: any): StoreSource | undefined => {
   return n && n.s.x === n ? n.s : undefined;
 };
 /** What is stored at `k`, without running a getter. */
-const valueAt = (o: any, k: PropertyKey): any => Object.getOwnPropertyDescriptor(o, k)?.value;
+export const valueAt = (o: any, k: PropertyKey): any => Object.getOwnPropertyDescriptor(o, k)?.value;
 /** The object behind a proxy. A store inside a store stays one: it tells its own readers. */
 export const raw = (v: any): any => {
   const n = nodeOf(v);
@@ -226,21 +223,9 @@ const refresh = (w: Watcher, only?: Set<Source>): void => {
     each(l.slice(n), (f) => on(f, w));
   }
 };
-const note = (n: Node) => {
-  n.s.h?.forEach((f) => f(n));
-  n.s.up?.forEach((r) => r.deref()?.h?.forEach((f) => f(n)));
-};
-/** `n` was written: this key, or without one maybe all of them. v: what is new in it. */
-export const wake = (n: Node, v: any, key?: PropertyKey): void => {
-  const { s } = n, from: Source[] & { k?: PropertyKey } = [n, s];
-  from.k = key;
-  n.t = s.t = ++G.gen;
-  const copy = G.copies?.get(n.o);
-  if (copy) {
-    copy.old = 1;
-    if (copy.up) G.round++;
-  }
-  s.n++;
+/** `n` will be written. A history keeps a copy from before, also when it belongs to a store around this one. */
+export const note = (n: Node) => {
+  const { s } = n;
   // A store can be inside of another one. Who follows that one as a whole hears of it too.
   for (const r of lazy) {
     const all = r.deref();
@@ -250,11 +235,21 @@ export const wake = (n: Node, v: any, key?: PropertyKey): void => {
       add(all, all.x.o);
     }
   }
-  if ((s.in || s.h) && typeof v === "object" && v) {
-    s.in ||= new WeakSet();
-    if (!s.r) s.r = new WeakRef(s);
-    add(s, v);
+  s.h?.forEach((f) => f(n));
+  s.up?.forEach((r) => r.deref()?.h?.forEach((f) => f(n)));
+};
+/** `n` was written: this key, or without one maybe all of them. v: what is new in it. of: whose batch it is in, for an undo also when `n` is in a store inside. */
+export const wake = (n: Node, v: any, key?: PropertyKey, of = n.s): void => {
+  const { s } = n, from: Source[] & { k?: PropertyKey } = [n, s];
+  from.k = key;
+  n.t = s.t = ++G.gen;
+  const copy = G.copies?.get(n.o);
+  if (copy) {
+    copy.old = 1;
+    if (copy.up) G.round++;
   }
+  s.n++;
+  if (s.in && typeof v === "object" && v) add(s, v);
   s.up?.forEach((r) => {
     const all = r.deref();
     if (!all) return s.up!.delete(r);
@@ -264,15 +259,15 @@ export const wake = (n: Node, v: any, key?: PropertyKey): void => {
     from.push(all);
   });
   if (G.cur?.b && G.cur.a) from.forEach((f) => (G.cur.own ||= new Set()).add(f)); // own: an element writes while it draws
-  if (!batches.includes(s)) return news(from), s.q?.();
-  if (!dirty.has(s)) dirty.set(s, new Map());
-  const all = dirty.get(s)!; // object -> the keys that were written
+  if (!batches.includes(of)) return news(from);
+  if (!dirty.has(of)) dirty.set(of, new Map());
+  const all = dirty.get(of)!; // object -> the keys that were written
   for (const f of from) {
     if (!all.has(f)) all.set(f, new Set());
     all.get(f)!.add(f === n ? key : undefined);
   }
 };
-const news = (from: Source[] & { k?: PropertyKey }, keys?: Map<Source, Set<any>>): void => {
+export const news = (from: Source[] & { k?: PropertyKey }, keys?: Map<Source, Set<any>>): void => {
   // now: elements. They look at once, but not before all computed values know. late: subscribers that hear of it through a computed value
   const now: Watcher[] = [], subs = new Set<Watcher>(), late = new Set<Watcher>();
   // Those who follow a store as a whole come last: jods/history ends the step there.
@@ -311,7 +306,7 @@ const noted = (w: Watcher, from: Source, keys: any): any => {
   for (; i < l.length; i += 3) if (l[i] === from && is(l[i + 1])) return true;
 };
 /** Who listens to `from` hears of it. keys: the key that was written there, or a set of them, or undefined for all. Who read only others has nothing to do. */
-const tell = (from: Source, now: Watcher[], subs: Set<Watcher>, late?: Set<Watcher>, keys?: any): void => {
+export const tell = (from: Source, now: Watcher[], subs: Set<Watcher>, late?: Set<Watcher>, keys?: any): void => {
   let who: Iterable<any> = from.w;
   if (keys?.has?.(undefined)) keys = 0;
   // Many listen to one object: ask each of them only once per key. A list of many objects would only need more memory for it.
@@ -357,11 +352,7 @@ export const deliver = (s: StoreSource): void => {
 /** Ends the batch that was opened last. */
 export const close = () => {
   const s = batches.pop();
-  if (s && !batches.includes(s)) {
-    s.u?.();
-    deliver(s);
-    s.q?.();
-  }
+  if (s && !batches.includes(s)) deliver(s);
 };
 
 /** The same key twice in a row counts once. Of a long list, one note is enough: when it was written last. */
@@ -421,7 +412,6 @@ class Node implements Source {
           note(this);
           const out = v.apply(o, args);
           this.k++;
-          if (!batches.includes(this.s)) this.s.u?.();
           wake(this, args);
           return out === o ? this.x : out;
         };
@@ -443,7 +433,6 @@ class Node implements Source {
     if (!Reflect.set(o, k, v)) return false;
     const keys = !old || o.length !== size;
     if (keys) this.k++;
-    if (!batches.includes(this.s)) this.s.u?.();
     wake(this, v, (keys && Array.isArray(o)) || old?.set ? undefined : k); // of a list, `length` can change too, and a setter can write any key
     return true;
   }
@@ -454,7 +443,6 @@ class Node implements Source {
     if (had) {
       this.k++;
       this.ks = 0; // so it has no more keys than the object
-      if (!batches.includes(this.s)) this.s.u?.();
       wake(this, 0, k);
     }
     return true;
