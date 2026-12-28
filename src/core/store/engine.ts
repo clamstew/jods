@@ -6,7 +6,7 @@ export * from "../computed-value"; // so that dist/engine.js has all of the core
 import type { ComputeFunction } from "../../types";
 
 /** [source, key, when], one after the other in one flat list. */
-type Log = any[] & { k?: Source; o?: Set<any> }; // k: whose list of keys was read last. o: runs of computed values that it read before they were done
+type Log = any[];
 
 /** Someone who reads: a subscriber, an element, or a computed value while it runs. */
 export interface Watcher {
@@ -35,6 +35,7 @@ export interface StoreSource extends Source {
   w: Set<Watcher>; // w: subscribers that read something here
   h?: Set<() => void>; // h: history hook, runs when everybody heard of all that was written
   i?: Set<(n: any) => void>; // i: runs in the write, before the object of the node changes
+  e?: Set<() => void>; // e: runs in the write, after it. For React: a field that gets its text later moves the caret
   r?: WeakRef<StoreSource>; // r: store ref, itself once someone followed it as a whole
   in?: WeakSet<object>; // in: inside set, all objects in it once somebody looked. See add()
   up?: Set<WeakRef<StoreSource>>; // up: outer stores, the stores that have this one inside
@@ -65,7 +66,7 @@ export const untracked = <T>(fn: () => T): T => watch(0, fn);
 /**
  * What all copies of this version on one page have in common, for example one by `import` and one by `require`:
  * cur: who reads now. gen: counts all writes. page: the elements on the page, like the readers of a store. dirty: the stores that were
- * written. due: who listens will be asked soon. turn: how often that was done.
+ * written. due: 1 who listens will be asked soon, 2 is asked now. turn: how often that was done.
  * copies, round: for jods/json. round counts the writes to something inside of a copy. lazy: stores that someone follows as a whole, and nobody knows yet if other stores are inside.
  */
 export const G: {
@@ -84,11 +85,14 @@ export const copiesOf = () => (G.copies ||= new WeakMap());
 
 /** Runs `fn` and writes down on `w` what it reads. Without `w` nothing is written down. */
 export const watch = <T>(w: Watcher | 0, fn: () => T): T => {
-  const before = G.cur;
+  const before = G.cur, old = w && w.l;
   G.cur = w || null;
   if (w) w.l = [];
   try {
     return fn();
+  } catch (e) {
+    if (w) w.l = w.l.concat((old as Log).slice(w.l.length)); // it did not get to all that it reads
+    throw e;
   } finally {
     G.cur = before;
   }
@@ -129,6 +133,7 @@ export const wake = (n: Node, key?: PropertyKey): void => {
     if (copy.up) G.round++;
   }
   due(s);
+  s.e?.forEach((f) => f());
 };
 /** Asks all who listen, once, when the code that writes now is done. */
 export const due = (s: any = page) => {
@@ -139,30 +144,45 @@ export const due = (s: any = page) => {
 };
 /** Asks all who listen until nothing is written any more: subscribers, then elements, then jods/history. */
 export const flush = (): void => {
+  if (G.due === 2) return;
+  G.due = 2;
   const heard = new Set<StoreSource>();
-  let left = 99;
-  while (dirty.size && left--) {
+  // Two that answer each other for ever are not asked any more after a while. The others still are.
+  for (let left = 99; dirty.size && left > -9; left--) {
     const now = [...dirty];
     dirty.clear();
+    if (!left) console.error("[jods] Subscribers answer each other again and again.");
     for (const s of now) {
       heard.add(s);
-      s.w.forEach(ask);
+      if (left > 0) each(s.w, ask);
     }
-    if (!dirty.size) page.w.forEach(ask);
-    if (!dirty.size) for (const s of heard) s.h?.forEach((f) => f());
+    if (!dirty.size) each(page.w, ask);
+    if (!dirty.size) for (const s of heard) each(s.h, (f) => f());
   }
-  if (dirty.size) console.error("[jods] Someone writes what it reads, again and again.");
   dirty.clear();
   G.due = 0;
   G.turn++;
 };
-const ask = (w: Watcher) => {
+/** An error in one of them is no reason not to ask the others. */
+const each = (all: Set<any> | undefined, fn: (x: any) => void) => all?.forEach((x) => {
   try {
-    if (w.o || changed(w)) w.f();
+    fn(x);
   } catch (e) {
     console.error(e);
   }
-  if (w.d) link(w);
+});
+const ask = (w: Watcher): void => {
+  try {
+    // It can change what it read. Then it runs once more, and waits for the next write.
+    for (let n = 2; w.o || changed(w); )
+      if (n--) w.f();
+      else {
+        w.o = 0;
+        for (let i = 2; i < w.l.length; i += 3) w.l[i] = G.gen;
+      }
+  } finally {
+    if (w.d) link(w);
+  }
 };
 
 /** The same key twice in a row counts once. */
@@ -326,6 +346,12 @@ export function createStore(initial: any): any {
 export function computed<T, S = any>(fn: ComputeFunction<T>): ComputedValue<T, S> {
   const c: any = function (this: any, inst?: S) {
     const me = this !== undefined && this !== globalThis ? this : inst || c.me, w = G.cur;
+    // It is a key of two stores: each has a value of its own, or a reader of one would miss changes.
+    if (c.me && me !== c.me) {
+      let own = (c.own ||= new WeakMap()).get(me);
+      if (!own) c.own.set(me, (own = computed(fn)));
+      return own.call(me);
+    }
     if (w && w !== c) w.l.push(c, 0, G.gen);
     if (c.b) return c.r; // it reads itself, maybe through others: the value from before
     c.me = me;

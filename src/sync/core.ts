@@ -1,5 +1,5 @@
 import { Store, StoreState } from "../core/store";
-import { NODE } from "../core/store/engine";
+import { flush as tell, NODE } from "../core/store/engine";
 import { diffSnapshots } from "../diff/walk";
 import { collect, patch, write, Changes } from "./patch";
 import { copy, isObject, syncSnapshot, toWire } from "./computed";
@@ -267,6 +267,7 @@ export function sync<T extends StoreState>(
       const outer = waiting;
       const sends = (waiting = new Set<() => void>());
       write(() => patch(store, finalChanges!));
+      tell(); // who hears of it writes now, and not when `applying` is over
       applying = false;
       waiting = outer;
       // Also when a subscriber throws: the changes are in the store by then

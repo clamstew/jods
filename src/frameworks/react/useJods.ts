@@ -1,5 +1,6 @@
 import { Store, StoreState } from "../../core/store";
 import { isComputed } from "../../core/computed-value";
+import { NODE } from "../../core/store/engine";
 import { getBasicHooks } from "../../utils/reactUtils";
 
 /**
@@ -61,13 +62,14 @@ export function useJods<T extends StoreState>(
 
   // Setup subscription to store changes
   useEffect(() => {
-    // Create subscription to store changes
-    const unsubscribe = store.subscribe(() => {
-      setState(store.getState());
-    });
-
-    // Clean up subscription when component unmounts
-    return unsubscribe;
+    const { s } = (store as any)[NODE], hear = () => setState(store.getState());
+    const unsubscribe = store.subscribe(hear);
+    // Inside of the write too: React puts the old text back into a field when `onChange` is done, and then the caret jumps.
+    (s.e ||= new Set()).add(hear);
+    return () => {
+      s.e.delete(hear);
+      unsubscribe();
+    };
   }, [store]); // Only re-run effect if store reference changes
 
   // Create and memoize the computed proxy to prevent unnecessary re-renders
