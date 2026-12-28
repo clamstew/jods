@@ -254,7 +254,7 @@ describe("typing and undo", () => {
       key(field, "one two".slice(0, n), "insertText");
       await tick();
     }
-    key(field, "one tw", "deleteContentBackward"); // one letter belongs to the step
+    key(field, "one tw", "deleteContentBackward"); // this begins a step, and the next letter belongs to it
     await tick();
     key(field, "one two", "insertText");
     await tick();
@@ -343,6 +343,25 @@ describe("typing and undo", () => {
     expect(seen).toEqual([`cd|${start}ab`, `|${start}ab`, `${start}ab|`, `${start}|`]);
   });
 
+  it("deleting letters begins a new step, as with Ctrl+Z in a plain field", async () => {
+    const { list, h } = setup();
+    const item = list.items[0];
+    await type(item, " xyz");
+    for (let i = 0; i < 2; i++) {
+      fire(
+        () => (item.name = item.name.slice(0, -1)),
+        new InputEvent("input", { inputType: "deleteContentBackward", bubbles: true })
+      );
+      await tick();
+    }
+    await type(item, "a");
+    expect(item.name).toBe("Tent xa");
+    h.undo();
+    expect(item.name).toBe("Tent xyz");
+    h.undo();
+    expect([item.name, h.canUndo]).toEqual(["Tent", false]);
+  });
+
   it("holding Backspace until the field is empty leaves the text to undo", async () => {
     const form = store({ text: "" });
     const h = history(form);
@@ -360,7 +379,7 @@ describe("typing and undo", () => {
       await tick();
     }
     expect(form.text).toBe("");
-    // A letter that is corrected stays in the word
+    // What is typed after the deleting belongs to it, also when a letter is corrected
     for (const letter of "xy") {
       fire(() => (form.text += letter));
       await tick();
