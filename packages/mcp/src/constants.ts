@@ -110,6 +110,7 @@ export const ROLE_RULES: Record<string, readonly string[]> = {
   "hot-path": [
     "Many rows: one component per row, with the row passed as a property (example: rows).",
     "Move the part that changes often into its own component.",
+    "Hundreds of changes a second, for example from a socket: draw once per frame, update() { this.frame ||= requestAnimationFrame(() => { this.frame = 0; super.update(); }); }",
   ],
   form: [
     "@submit on the form, not @click on its button. It does not reload the page, so no preventDefault().",
