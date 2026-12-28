@@ -8,7 +8,7 @@ let n = 0, seed, wrong = 0, ghost = 0, steps = 0, order = 0; const T = +(process
 const rnd = (k) => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return (seed >> 8) % k; };
 for (let id = +seed0; performance.now() < end; id++) {
   seed = id * 7919 + 1; let c = 0; const make = (depth = 0) => (rnd(3) || depth > 2 ? { id: ++c, t: "x" + rnd(5), ...(rnd(3) ? {} : { list: Array.from({ length: rnd(4) }, () => make(depth + 1)) }) } : { id: ++c, sub: { a: rnd(9), b: null } });
-  const s = store({ n: 0, items: Array.from({ length: rnd(5) }, () => make()), by: {}, sel: null }), h = history(s, { maxEntries: 1000, ...(T ? { throttleMs: T } : {}) }), model = [JSON.stringify(s)]; let at = 0, seen, since = -1; const log = [];
+  const s = store({ n: 0, items: Array.from({ length: rnd(5) }, () => make()), by: {}, sel: null }), h = history(s, { maxEntries: 1000, ...(T ? { throttleMs: T } : {}) }), model = [JSON.stringify(s)]; let at = 0, seen, since = -1, unseen = false; const log = [];
   onUpdate(s, () => { seen = JSON.stringify(s); });
   let can; onUpdate(s, () => { void s.n; can = [h.canUndo, h.canRedo]; });
   const objects = () => { const out = [], look = (o) => { if (typeof o !== "object" || !o || out.includes(o)) return; out.push(o); for (const k of Object.keys(o)) look(o[k]); }; look(s); return out; }, kept = [];
@@ -28,12 +28,14 @@ for (let id = +seed0; performance.now() < end; id++) {
         // A turn may be several steps for the model only when it was closed: one turn, one step
         await micro(); const j = JSON.stringify(s); if (norm(j) !== norm(model[at])) { if (T && since >= 0 && clock - since < T) { model.length = at + 1; model[at] = j; joined++; if (norm(j) === norm(model[at - 1])) { back++; break; } } else { model.length = ++at; model.push(j); since = clock; } } else if (model[at] = j, h.currentIndex > idx) { model.length = at + 1; ghost++; if (process.env.SHOW) console.log(id, 'an invisible step in turn', turn, 'at', clock); if (T) break; } }
       else if (w === 10) { h.flush(); since = -1; log.push('flush'); }
-      else if (w === 9 && h.currentIndex === at) { const to = rnd(model.length + 2) - 1; h.travelTo(to); at = Math.max(0, Math.min(model.length - 1, to)); since = -1; went++; log.push('travelTo ' + to); }
+      else if (w === 9 && !unseen) { // with a step that nobody can see, the model counts differently
+        const to = rnd(model.length + 2) - 1; h.travelTo(to); at = Math.max(0, Math.min(model.length - 1, to)); since = -1; went++; log.push('travelTo ' + to); }
       else if (w < 8) { since = -1; h.undo(); if (at) at--; log.push("undo"); }
       else { since = -1; h.redo(); if (at < model.length - 1) at++; log.push("redo"); }
       const j = JSON.stringify(s); steps++;
       if (j !== model[at] && norm(j) === norm(model[at])) { order++; model[at] = j; }
       if (j !== model[at]) { wrong++; if (wrong < 4) console.log(id, "wrong at turn", turn, JSON.stringify(log).slice(0, 600), "\n is", j.slice(0, 300), "\n not", model[at].slice(0, 300)); break; }
+      if (h.currentIndex !== at) unseen = true;
       const g = h.currentIndex !== at || h.canUndo !== at > 0 || h.canRedo !== at < model.length - 1;
       await micro(); if (seen !== JSON.stringify(s)) { wrong++; if (wrong < 4) console.log(id, "the subscriber has an old state", JSON.stringify(log).slice(0, 500)); break; }
       if (!g && (can[0] !== at > 0 || can[1] !== at < model.length - 1)) { wrong++; if (wrong < 4) console.log(id, "canUndo is old", can, at, model.length, JSON.stringify(log).slice(0, 500)); break; }
