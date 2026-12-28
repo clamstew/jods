@@ -5,6 +5,71 @@ This file lives ONLY on the `cursor/dreams` scratch branch — never merge it to
 
 ---
 
+## 2026-12-28 - `jods/preact` Fine-Grained Tracking + Core Array Mutation Benchmark (`jods@5.2.1` / `next`)
+
+Survey: `main` @ `a4f7ae0` = **jods@5.2.1** (`{ store }` **3,437 B** / limit 3,450 B; `full main` **5,100 B** / limit 5,100 B - 0 B headroom). `next` @ `92ef9e1` = `{ store }` **2,872 B** / limit 2,950 B, `full main` **4,162 B** / limit 4,250 B, `jods/react` **7,634 B** / limit 8,600 B, `jods/preact` **7,364 B** / limit 7,450 B (86 B headroom).
+
+### 1. Automatic fine-grained `useJods` for `jods/preact` on `next` - **Strong win (+97 B gzip, 50x fewer renders; caught a `next` subscribe edge case)**
+
+- **Scratch branch:** `cursor/dream-preact-fg` (`28e4c15`, off `next` @ `92ef9e1`; committed locally in `/workspace/jods-dream-1228`, push pending GitHub credentials)
+- **GitHub:** Commented on #605 (also applies to draft PR #607)
+- **Why:** `useJodsPreact.ts` still does whole-store `useState` + `useEffect`. Porting the thin read-tracking Proxy from #605/#607 eliminates sibling re-renders in Preact with zero selector API.
+- **How:** Single flat `[path, val, ...]` array stored via `useState([])` (no `useRef` import), inline tracking Proxy `t(o, p)` with shared computed-resolver `c(v)`, and `store.subscribe(..., { skipInitialCall: true })`.
+- **Important edge-case catch for #605/#607 on `next`:** Because `store.subscribe(fn, { skipInitialCall: true })` on `next` (#598) switches the watcher from `whole(w, s)` to only the keys read during `fn()`, returning early on the first changed leaf (or adding a new conditional branch on a later render) drops later/newly-read keys unless `fn()` calls `store.getState()` to keep watching the whole store. Covered by two new regression tests.
+- **Size-golf (3-attempt cap reached; stopped at best = Attempt 2):**
+  - Baseline (`next` @ `92ef9e1`): `preact entry` **7,364 B** (limit 7,450 B)
+  - Initial prototype: **7,534 B** (+170 B)
+  - Attempt 1 (flat `[path, val]` ref array + `for..of`): **7,483 B** (+119 B)
+  - Attempt 2 (drop `useRef`, `useState([])`, inline `t` + `c`): **7,461 B** (**+97 B**, 11 B over 7,450 B cap - kept)
+  - Attempt 3 (`[[r], u]` + `let f = 0` dropping `skipInitialCall`): **7,476 B** (+112 B - reverted)
+
+| Entry | `next` @ `92ef9e1` | Prototype (`28e4c15`) | Delta | CI limit |
+| --- | ---: | ---: | ---: | ---: |
+| `{ store }` | 2,872 B (2.87 kB) | 2,872 B (2.87 kB) | **0 B** | 2.95 kB (PASS) |
+| `full main` | 4,162 B (4.16 kB) | 4,162 B (4.16 kB) | **0 B** | 4.25 kB (PASS) |
+| `jods/preact` | 7,364 B (7.36 kB) | **7,461 B (7.46 kB)** | **+97 B** | 7.45 kB (**+11 B over**) |
+
+- **Render benchmark:** 50 siblings x 100 updates to one key = **100** active renders / **0** untouched sibling renders (**50x** reduction vs 5,000 whole-store renders).
+- **Tests:** `pnpm test:fast:quiet` **2,904 passed**, 9 skipped (203 files passed, including 28 Preact tests with 4 new fine-grained + regression tests); `pnpm type-check` pass.
+
+### 2. Core array mutation cost benchmark on `main` (`jods@5.2.1`) - **Diagnostic win (already 1-notification batched; 100x-720x faster than Valtio; no core change needed)**
+
+- **Tested:** `main` @ `a4f7ae0` (`jods@5.2.1`), `NODE_ENV=production`, vs `valtio@2.3.2` (`valtio/vanilla`) and plain JS. Also verified `next` @ `92ef9e1` keeps the same `mutators` fast-path.
+- **Finding:** `Node.get` in `src/core/store/engine.ts` already intercepts all 9 native array mutators (`push`, `pop`, `shift`, `unshift`, `splice`, `sort`, `reverse`, `fill`, `copyWithin`), runs `v.apply(o, args)` directly on the raw array, and emits **1** `wake()` notification. No native array mutator fans out into per-index notifications.
+
+**Notification counts (N=100, 1 sync subscriber):**
+
+| Operation | jods calls | Valtio (sync) calls |
+| --- | ---: | ---: |
+| `push(1)` | **1** | 1 |
+| `unshift(1)` | **1** | 101 |
+| `splice(50, 1, 999)` | **1** | 1 |
+| `splice(10, 10)` | **1** | 91 |
+| `sort()` | **1** | 100 |
+| `reverse()` | **1** | 100 |
+| `filter`-reassign | **1** | 1 |
+| `for`-loop 100 index writes (unbatched) | 99 | 99 |
+
+**Timing (median of 7 runs, N=1,000, 1 subscriber, `NODE_ENV=production`):**
+
+| Benchmark | plain JS | jods (0 sub) | jods (1 sub) | Valtio (sync) | Valtio (async) | jods vs Valtio (sync) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `push + pop` (10k pairs) | 0.15 ms | 7.65 ms | **22.00 ms** | 26.84 ms | 22.51 ms | **1.22x faster** |
+| `unshift + shift` (1k pairs) | 0.13 ms | 0.98 ms | **2.14 ms** | 1,543.99 ms | 1,368.98 ms | **~720x faster** |
+| `splice(500, 1, 99)` (2k) | 0.07 ms | 1.24 ms | **2.02 ms** | 1.69 ms | 1.70 ms | 1.20x slower |
+| `reverse()` (2k) | 1.62 ms | 2.46 ms | **3.63 ms** | 1,508.97 ms | 1,377.71 ms | **~415x faster** |
+| `sort(a - b)` (200) | 2.46 ms | 2.63 ms | **3.00 ms** | 298.85 ms | 268.56 ms | **~100x faster** |
+| `filter`-reassign nums (500) | 5.16 ms | 73.19 ms | **81.07 ms** | 390.02 ms | 387.79 ms | **~4.8x faster** |
+| `filter`-reassign objs (200) | 3.13 ms | 50.03 ms | **49.82 ms** | 256.60 ms | 264.91 ms | **~5.1x faster** |
+
+- **Takeaway:** No core fix needed and no GitHub issue opened. The only minor micro-gaps are 1-element `splice` (per-call mutator closure + `args.map(raw)`) and `filter`-reassign (~14x vs plain JS due to `has`+`get` Proxy traps per element, though still ~5x faster than Valtio). With 0 B headroom on `full main` (`5,100 / 5,100 B`), spending bytes here is not justified.
+
+### Open question for Clay
+
+**For 6.0 (`next`), is bumping the `jods/preact` size-limit cap by ~100 B (7.45 kB -> 7.55 kB) acceptable to ship automatic fine-grained `useJods` (+97 B, 50x fewer renders) alongside React (#605/#607)?**
+
+---
+
 ## 2026-12-27 — `Symbol.dispose` + Fine-Grained `useJods` on 6.0 `next` (`jods@5.2.0` / next)
 
 Survey: `main` @ `d0fdcb37e` = **jods@5.2.0** (`{ store }` **3,437 B** / limit 3,450; `full main` **5,100 B** / limit 5,100 — zero headroom). `next` @ `042e48896` (#598 fine-grained `onUpdate`/`subscribe`) = `{ store }` **2,871 B**, `full main` **4,548 B**, `jods/react` **8,385 B**. Open PRs: #601 (formal re-pin), #562 (sync delete-wins → retargeted/related to 6.0), #168 (draft mirror). Avoided re-dreaming: memo-getters (#578), 100-subs (#487), WC context/ancestor (#579/#586), sync delete-wins (#562).
@@ -536,7 +601,7 @@ Still **under 1 kB gzipped**. Zero core imports; subclasses without `static prop
 ## Backlog of Future Dream Ideas (Not Yet Tested)
 
 - **ESM-clean `jods/react` without `require("react")`:** Mostly done on `main` (`reactUtils.ts` already static-imports `react`). Re-verify Vite/browser-native ESM only if a report returns.
-- **`jods/preact` fine-grained tracking:** Reuse the thin next `useJods` approach (2026-12-27, +85 B on react) in `useJodsPreact.ts` / Preact Signals interop.
+- ~~**`jods/preact` fine-grained tracking:**~~ **Done 2026-12-28** - +97 B gzip on `next` (`cursor/dream-preact-fg`, 11 B over 7.45 kB cap) with 50x fewer sibling renders; commented on #605.
 - ~~**`Symbol.dispose` on subscribe (#85):**~~ **Done 2026-12-27** — fits on `next` (+20 B); blocked on 5.2.0 main (+22 B over budget).
 - ~~**Automatic fine-grained `useJods` on 6.0 next:**~~ **Done 2026-12-27** — +85 B gzip on `jods/react` with ~50× fewer sibling renders (`cursor/dream-react-next-fg-8649`).
 - **AI-agent ergonomics audit:** Test how well frontier models write jods apps cold from the README / `AGENTS.md` + types, and find any recurring mistakes in `store`, `computed`, `batch`, `subscribe`, or `jods/element` that the API or TypeScript types could prevent. Loud failures still open in #302.
