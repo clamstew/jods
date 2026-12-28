@@ -46,7 +46,7 @@ const stopSync = sync(socket, board);
 | `mapToPatch`, `mapFromPatch` | `(changes) => changes`, para lo que sale y lo que entra |
 | `onDiffSend` | `(message) => void`, antes de enviar un mensaje |
 | `onPatchReceive` | `(message) => message`, antes de aplicarlo. Devuelve `null` para bloquearlo, o nada para dejarlo como está |
-| `maxMessageSize` | El mensaje más grande que se envía, contando 2 bytes por carácter. 1 MB por defecto |
+| `maxMessageSize` | El mensaje más grande que se envía, contando 2 bytes por carácter. Sin límite por defecto (1 MB hasta la 5.2.1). [Qué pasa con uno mayor](#guarantees) |
 
 **Tiempo y conexión**
 
@@ -117,7 +117,8 @@ Una escritura tuya llega al otro lado si se cumple todo esto:
 - **Los mensajes llegan en orden.** WebSocket, `BroadcastChannel` y `MessagePort` lo cumplen. Las llamadas separadas a `fetch` no.
 - **El socket sigue abierto, o solo se cierra el del emisor.** Lo que escribes con tu socket cerrado se envía cuando se vuelve a abrir. Los mensajes que otros enviaron mientras tanto no se repiten, así que vuelve a cargar el estado actual tras una desconexión. Esto vale para un mismo objeto socket que se vuelve a abrir. Si creas un socket nuevo y llamas otra vez a `sync()`, lo escrito entre medias no se envía.
 - **No se hace mientras se aplica un cambio remoto.** Cuando un suscriptor escribe en el store como respuesta a un cambio remoto, esa escritura no envía un mensaje propio, para que los dos lados no se respondan sin fin. Puede salir con una escritura posterior, o no salir nunca, así que no cuentes con que llegue al otro lado.
-- **El mensaje no supera `maxMessageSize`** y `filter` lo acepta. Si no, se descarta.
+- **El mensaje no supera `maxMessageSize`,** si defines uno, y `filter` lo acepta. Si no, se descarta. Si era un cambio en una lista, los cambios posteriores pueden llegar a otra fila en el otro lado, así que vuelve a cargar el estado.
+- **Tu servidor acepta mensajes de ese tamaño.** Una fila que se añade delante, se quita o se mueve envía todas las filas que van detrás. Con miles de filas, guárdalas en un objeto con el id como clave: así solo se envía esa fila.
 - **Una lista puede convertirse en un objeto, y un objeto en una lista** (desde la 4.8). Si el lado que escribe tiene una versión anterior, el otro lado recibe un valor incorrecto.
 - **`undefined` llega como en JSON** (desde la 4.6). Una clave puesta a `undefined` no existe en el otro lado, y un elemento de una lista es `null` allí. Si el lado que escribe tiene la 4.5 o una anterior, una clave o un elemento nuevo puesto a `undefined` llega como `{}`.
 

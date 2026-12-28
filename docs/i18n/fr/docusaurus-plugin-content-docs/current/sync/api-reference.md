@@ -46,7 +46,7 @@ const stopSync = sync(socket, board);
 | `mapToPatch`, `mapFromPatch` | `(changes) => changes`, pour ce qui part et ce qui arrive |
 | `onDiffSend` | `(message) => void`, avant l'envoi d'un message |
 | `onPatchReceive` | `(message) => message`, avant son application. Retournez `null` pour le bloquer, ou rien pour le laisser tel quel |
-| `maxMessageSize` | Le plus grand message à envoyer, compté à 2 octets par caractère. 1 Mo par défaut |
+| `maxMessageSize` | Le plus grand message à envoyer, compté à 2 octets par caractère. Sans limite par défaut (1 Mo jusqu'à la 5.2.1). [Ce qui arrive à un message plus grand](#guarantees) |
 
 **Temps et connexion**
 
@@ -117,7 +117,8 @@ Une écriture de votre part arrive de l'autre côté si toutes ces conditions so
 - **Les messages arrivent dans l'ordre.** C'est le cas de WebSocket, `BroadcastChannel` et `MessagePort`, mais pas d'appels `fetch` séparés.
 - **Le socket reste ouvert, ou seul celui de l'émetteur se ferme.** Ce que vous écrivez pendant que votre socket est fermé est envoyé à sa réouverture. Les messages envoyés par les autres entre-temps ne sont pas répétés : rechargez l'état actuel après une déconnexion. Cela vaut pour un même objet socket qui se rouvre. Si vous créez un nouveau socket et rappelez `sync()`, ce qui a été écrit entre-temps n'est pas envoyé.
 - **Elle n'est pas faite pendant l'application d'un changement distant.** Quand un abonné écrit dans le store en réponse à un changement distant, cette écriture n'envoie pas de message à elle seule, pour que les deux côtés ne se répondent pas sans fin. Elle peut partir avec une écriture suivante, ou jamais : ne comptez pas sur son arrivée de l'autre côté.
-- **Le message ne dépasse pas `maxMessageSize`** et `filter` l'accepte. Sinon, il est abandonné.
+- **Le message ne dépasse pas `maxMessageSize`,** si vous en définissez un, et `filter` l'accepte. Sinon, il est abandonné. Si c'était un changement dans une liste, les changements suivants peuvent toucher une autre ligne de l'autre côté : rechargez alors l'état.
+- **Votre serveur accepte des messages de cette taille.** Une ligne ajoutée devant, supprimée ou déplacée envoie toutes les lignes qui la suivent. Avec des milliers de lignes, gardez-les dans un objet dont la clé est l'id : seule cette ligne est alors envoyée.
 - **Une liste peut devenir un objet, et un objet une liste** (à partir de la 4.8). Si le côté qui écrit a une version plus ancienne, l'autre côté reçoit une valeur fausse.
 - **`undefined` arrive comme en JSON** (à partir de la 4.6). Une clé mise à `undefined` n'existe pas de l'autre côté, et un élément de liste y vaut `null`. Si le côté qui écrit est en 4.5 ou avant, une nouvelle clé ou un nouvel élément mis à `undefined` arrive sous la forme `{}`.
 
