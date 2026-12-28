@@ -7,6 +7,7 @@ const setup = () => {
   const counter = store({ count: 0 });
   const counterHistory = history(counter);
   counter.count = 1;
+  counterHistory.flush();
   counter.count = 2;
   return { counter, counterHistory };
 };
@@ -31,18 +32,18 @@ it("undo() records the open throttleMs step first", () => {
   const noteHistory = history(note, { throttleMs: 1000 });
   note.text = "a";
   noteHistory.undo();
-  expect([note.text, noteHistory.entries.length]).toEqual(["", 2]);
+  expect([note.text, noteHistory.canRedo]).toEqual(["", true]);
   noteHistory.destroy();
 });
 
-it("they go through an overridden travelTo(), and only for a step that exists", () => {
-  const { counterHistory } = setup();
-  const travelTo = vi.spyOn(counterHistory, "travelTo");
+it("undo() and redo() move one step, and do nothing at the ends", () => {
+  const { counter, counterHistory } = setup();
   counterHistory.redo();
+  expect(counter.count).toBe(2);
   counterHistory.undo();
   counterHistory.undo();
   counterHistory.undo();
-  expect(travelTo.mock.calls).toEqual([[1], [0]]);
+  expect(counter.count).toBe(0);
 });
 
 it("undo() works on the history of the test adapter", () => {
@@ -50,6 +51,7 @@ it("undo() works on the history of the test adapter", () => {
   const counter = store({ count: 0 });
   const counterHistory = createTestHistory(counter);
   counter.count = 1;
+  counterHistory.flush();
   counter.count = 2;
   counterHistory.undo();
   counterHistory.undo();

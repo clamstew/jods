@@ -188,18 +188,21 @@ ${rest.join("\n")}`;
     }
   });
 
-  it("history: one step for each write or batch(), 50 entries with the start", () => {
+  it("history: one step for each turn or batch(), 50 steps", () => {
     const notes = store({ a: 0, b: 0 });
     const steps = history(notes);
     batch(notes, () => {
       notes.a = 1;
       notes.b = 1;
     });
-    expect(steps.entries).toHaveLength(2);
+    expect(steps.currentIndex).toBe(1);
     steps.undo();
     expect([notes.a, notes.b]).toEqual([0, 0]);
-    for (let i = 1; i < 100; i++) notes.a = i;
-    expect(steps.entries).toHaveLength(50);
+    for (let i = 1; i < 100; i++) {
+      notes.a = i;
+      steps.flush();
+    }
+    expect(steps.currentIndex).toBe(50);
     steps.destroy();
   });
 });

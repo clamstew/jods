@@ -96,7 +96,7 @@ describe("store computed key types", () => {
     expect(jsonDoubled).toBe(4);
     stop();
     unsub();
-    expect(tracked.getCurrentIndex()).toBeGreaterThanOrEqual(0);
+    expect(tracked.currentIndex).toBeGreaterThanOrEqual(0);
   });
 
   it("accepts stores with computed() keys in T & Store<T> helpers", () => {

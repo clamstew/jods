@@ -147,7 +147,7 @@ describe("a subscriber follows only what it read", () => {
       if (h.canUndo && s.extra < 3) s.extra++;
     });
     s.rows[0].done = true;
-    expect([s.extra, h.entries.length]).toEqual([2, 2]);
+    expect([s.extra, h.currentIndex]).toEqual([2, 1]);
     h.undo();
     expect([s.rows[0].done, s.extra]).toEqual([false, 0]);
   });

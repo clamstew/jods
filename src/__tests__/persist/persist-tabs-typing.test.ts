@@ -230,8 +230,9 @@ describe("jods/persist/local: one tab types while another changes the same list"
     const steps = history(b);
     stops.push(() => steps.destroy?.());
     b.list[0].name = "XY";
+    steps.flush();
     a.list.push({ name: "d" });
-    const before = steps.getEntries().length;
+    const before = steps.currentIndex;
     wait(99);
     localStorage.setItem(
       "k",
@@ -239,7 +240,7 @@ describe("jods/persist/local: one tab types while another changes the same list"
     );
     tell();
     expect(names(b)).toEqual(["XY", "b", "c", "d"]);
-    expect(steps.getEntries().length - before).toBe(1);
+    expect(steps.currentIndex - before).toBe(1);
   });
 
   it("a cleared storage does not double or drop anything", () => {

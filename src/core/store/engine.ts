@@ -47,6 +47,7 @@ export interface StoreSource extends Source {
   n: number; // n: goes up with each write
   f?: number; // f: its readers hear of a batch right now
   h?: Set<(n: any) => void>; // h: history hook, runs before the object of a node changes
+  u?: () => void; // u: history bump, runs after the write and before readers
   r?: WeakRef<StoreSource>; // r: store ref, itself once someone followed it as a whole
   in?: WeakSet<object>; // in: inside set, all objects in it once somebody looked. See add()
   up?: Set<WeakRef<StoreSource>>; // up: outer stores, the stores that have this one inside
@@ -223,7 +224,10 @@ const refresh = (w: Watcher, only?: Set<Source>): void => {
     each(l.slice(n), (f) => on(f, w));
   }
 };
-const note = (n: Node) => n.s.h?.forEach((f) => f(n));
+const note = (n: Node) => {
+  n.s.h?.forEach((f) => f(n));
+  n.s.up?.forEach((r) => r.deref()?.h?.forEach((f) => f(n)));
+};
 /** `n` was written: this key, or without one maybe all of them. v: what is new in it. */
 export const wake = (n: Node, v: any, key?: PropertyKey): void => {
   const { s } = n, from: Source[] & { k?: PropertyKey } = [n, s];
@@ -244,7 +248,11 @@ export const wake = (n: Node, v: any, key?: PropertyKey): void => {
       add(all, all.x.o);
     }
   }
-  if (s.in && typeof v === "object" && v) add(s, v);
+  if ((s.in || s.h) && typeof v === "object" && v) {
+    s.in ||= new WeakSet();
+    if (!s.r) s.r = new WeakRef(s);
+    add(s, v);
+  }
   s.up?.forEach((r) => {
     const all = r.deref();
     if (!all) return s.up!.delete(r);
@@ -347,7 +355,10 @@ export const deliver = (s: StoreSource): void => {
 /** Ends the batch that was opened last. */
 export const close = () => {
   const s = batches.pop();
-  if (s && !batches.includes(s)) deliver(s);
+  if (s && !batches.includes(s)) {
+    deliver(s);
+    s.u?.();
+  }
 };
 
 /** The same key twice in a row counts once. Of a long list, one note is enough: when it was written last. */
@@ -407,6 +418,7 @@ class Node implements Source {
           note(this);
           const out = v.apply(o, args);
           this.k++;
+          if (!batches.includes(this.s)) this.s.u?.();
           wake(this, args);
           return out === o ? this.x : out;
         };
@@ -428,6 +440,7 @@ class Node implements Source {
     if (!Reflect.set(o, k, v)) return false;
     const keys = !old || o.length !== size;
     if (keys) this.k++;
+    if (!batches.includes(this.s)) this.s.u?.();
     wake(this, v, (keys && Array.isArray(o)) || old?.set ? undefined : k); // of a list, `length` can change too, and a setter can write any key
     return true;
   }
@@ -438,6 +451,7 @@ class Node implements Source {
     if (had) {
       this.k++;
       this.ks = 0; // so it has no more keys than the object
+      if (!batches.includes(this.s)) this.s.u?.();
       wake(this, 0, k);
     }
     return true;

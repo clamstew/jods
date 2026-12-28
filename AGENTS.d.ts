@@ -78,9 +78,9 @@
  * ```
  *
  * - `undo()`, `redo()`, `canUndo`, `canRedo` (reactive values, not functions), `clear()`.
- * - One step per write or batch(). Text typed into one field is one step until a 1 s pause
+ * - One step per turn of code or batch(). Text typed into one field is one step until a 1 s pause
  *   or another write. `flush()` ends that step now.
- * - `history(notes, { maxEntries })`: 50 by default, including the start.
+ * - `history(notes, { maxEntries })`: 50 by default.
  * - A write after `undo()` drops what `redo()` had. `clear()` keeps the state.
  * - It covers the whole store. Put data to exclude from saving or undo in another store.
  */

@@ -893,6 +893,7 @@ describe("subscribe dynamic dependency re-tracking", () => {
     expect(c()).toBe(1);
     s.a = 2;
     expect(c()).toBe(2);
+    h.flush();
     delete s.a;
     expect(c()).toBe(-1);
     expect("a" in s).toBe(false);

@@ -260,7 +260,7 @@ describe("missing keys", () => {
     s.v = 2;
     c();
     expect(runs).toBe(1);
-    expect(h.getEntries().length).toBe(2);
+    expect(h.currentIndex).toBe(1);
     h.destroy();
   });
 });
@@ -277,11 +277,16 @@ it("writes after an unclosed beginBatch() arrive at its commit", () => {
     s.v = 2;
   });
   expect(seen).toBe(2);
+  h.flush();
   s.v = 3;
   expect(seen).toBe(2);
   commitBatch();
   expect(seen).toBe(3);
-  expect(h.getEntries().map((e: any) => e.state.v)).toEqual([1, 2, 3]);
+  expect(h.currentIndex).toBe(2);
+  h.undo();
+  expect(s.v).toBe(2);
+  h.undo();
+  expect(s.v).toBe(1);
   s.v = 4;
   expect(seen).toBe(4);
   h.destroy();

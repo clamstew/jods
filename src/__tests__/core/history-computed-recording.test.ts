@@ -27,6 +27,7 @@ function createCart() {
   s.total = computed(() => s.price * 2);
   const h = history(s);
   s.other = 1;
+  h.flush();
   return { s, h };
 }
 
@@ -42,15 +43,15 @@ describe("history recording after time travel with computed()", () => {
     it("records an unrelated top-level key write", () => {
       const { s, h } = createCart();
       h.undo();
-      expect(h.getCurrentIndex()).toBe(0);
+      expect(h.currentIndex).toBe(0);
       expect(s.other).toBe(0);
       expectComputedAccurate(s);
 
       s.other = 2;
+      h.flush();
 
-      expect(h.getCurrentIndex()).toBe(1);
-      expect(h.getEntries()).toHaveLength(2);
-      expect(s.other).toBe(2);
+      expect(h.currentIndex).toBe(1);
+            expect(s.other).toBe(2);
       expectComputedAccurate(s);
       h.destroy();
     });
@@ -60,10 +61,11 @@ describe("history recording after time travel with computed()", () => {
       h.undo();
 
       s.nested.x = 8;
+      h.flush();
 
-      expect(h.getCurrentIndex()).toBe(1);
+      expect(h.currentIndex).toBe(1);
       expect(s.nested.x).toBe(8);
-      expect(h.getEntries()[1].state.nested).toEqual({ x: 8 });
+      expect(s.nested.x).toBe(8);
       expectComputedAccurate(s);
       h.destroy();
     });
@@ -73,15 +75,18 @@ describe("history recording after time travel with computed()", () => {
       h.undo();
 
       s.items.push(3);
-      expect(h.getCurrentIndex()).toBe(1);
+      h.flush();
+      expect(h.currentIndex).toBe(1);
       expect([...s.items]).toEqual([1, 2, 3]);
 
       s.items[0] = 9;
-      expect(h.getCurrentIndex()).toBe(2);
+      h.flush();
+      expect(h.currentIndex).toBe(2);
       expect([...s.items]).toEqual([9, 2, 3]);
 
       s.items.splice(1, 1);
-      expect(h.getCurrentIndex()).toBe(3);
+      h.flush();
+      expect(h.currentIndex).toBe(3);
       expect([...s.items]).toEqual([9, 3]);
       expectComputedAccurate(s);
       h.destroy();
@@ -92,8 +97,9 @@ describe("history recording after time travel with computed()", () => {
       h.undo();
 
       assign(s, { other: 4, nested: { x: 5 } });
+      h.flush();
 
-      expect(h.getCurrentIndex()).toBe(1);
+      expect(h.currentIndex).toBe(1);
       expect(s.other).toBe(4);
       expect(s.nested.x).toBe(5);
       expectComputedAccurate(s);
@@ -107,11 +113,13 @@ describe("history recording after time travel with computed()", () => {
       expect(s.total).toBe(20);
 
       s.price = 5;
-      expect(h.getCurrentIndex()).toBe(1);
+      h.flush();
+      expect(h.currentIndex).toBe(1);
       expect(s.total).toBe(10);
 
       s.other = 3;
-      expect(h.getCurrentIndex()).toBe(2);
+      h.flush();
+      expect(h.currentIndex).toBe(2);
       expect(s.other).toBe(3);
       expect(s.total).toBe(10);
       expectComputedAccurate(s);
@@ -125,25 +133,31 @@ describe("history recording after time travel with computed()", () => {
       s.other = 7;
       h.undo();
       h.redo();
-      expect(h.getCurrentIndex()).toBe(2);
+      expect(h.currentIndex).toBe(2);
       expect(s.other).toBe(7);
       expectComputedAccurate(s);
 
       s.other = 8;
-      expect(h.getCurrentIndex()).toBe(3);
+      h.flush();
+      expect(h.currentIndex).toBe(3);
 
       s.nested.x = 11;
-      expect(h.getCurrentIndex()).toBe(4);
+      h.flush();
+      expect(h.currentIndex).toBe(4);
 
       s.items.push(4);
-      expect(h.getCurrentIndex()).toBe(5);
+      h.flush();
+      expect(h.currentIndex).toBe(5);
       s.items[1] = 6;
-      expect(h.getCurrentIndex()).toBe(6);
+      h.flush();
+      expect(h.currentIndex).toBe(6);
       s.items.splice(0, 1);
-      expect(h.getCurrentIndex()).toBe(7);
+      h.flush();
+      expect(h.currentIndex).toBe(7);
 
       assign(s, { other: 12 });
-      expect(h.getCurrentIndex()).toBe(8);
+      h.flush();
+      expect(h.currentIndex).toBe(8);
       expect(s.other).toBe(12);
       expectComputedAccurate(s);
       h.destroy();
@@ -158,11 +172,13 @@ describe("history recording after time travel with computed()", () => {
       expect(s.total).toBe(8);
 
       s.price = 6;
-      expect(h.getCurrentIndex()).toBe(3);
+      h.flush();
+      expect(h.currentIndex).toBe(3);
       expect(s.total).toBe(12);
 
       s.nested.x = 2;
-      expect(h.getCurrentIndex()).toBe(4);
+      h.flush();
+      expect(h.currentIndex).toBe(4);
       expect(s.total).toBe(12);
       expectComputedAccurate(s);
       h.destroy();
@@ -173,29 +189,36 @@ describe("history recording after time travel with computed()", () => {
     it("records unrelated, nested, array, and assign edits", () => {
       const { s, h } = createCart();
       s.nested.x = 3;
+      h.flush();
       s.items.push(3);
       h.travelTo(0);
-      expect(h.getCurrentIndex()).toBe(0);
+      expect(h.currentIndex).toBe(0);
       expect(s.other).toBe(0);
       expect(s.nested.x).toBe(1);
       expect([...s.items]).toEqual([1, 2]);
       expectComputedAccurate(s);
 
       s.other = 2;
-      expect(h.getCurrentIndex()).toBe(1);
+      h.flush();
+      expect(h.currentIndex).toBe(1);
 
       s.nested.x = 8;
-      expect(h.getCurrentIndex()).toBe(2);
+      h.flush();
+      expect(h.currentIndex).toBe(2);
 
       s.items.push(9);
-      expect(h.getCurrentIndex()).toBe(3);
+      h.flush();
+      expect(h.currentIndex).toBe(3);
       s.items[0] = 4;
-      expect(h.getCurrentIndex()).toBe(4);
+      h.flush();
+      expect(h.currentIndex).toBe(4);
       s.items.splice(1, 1);
-      expect(h.getCurrentIndex()).toBe(5);
+      h.flush();
+      expect(h.currentIndex).toBe(5);
 
       assign(s, { other: 15 });
-      expect(h.getCurrentIndex()).toBe(6);
+      h.flush();
+      expect(h.currentIndex).toBe(6);
       expect(s.other).toBe(15);
       expectComputedAccurate(s);
       h.destroy();
@@ -204,19 +227,22 @@ describe("history recording after time travel with computed()", () => {
     it("records computed-dependency writes and keeps total reactive", () => {
       const { s, h } = createCart();
       s.price = 3;
+      h.flush();
       s.other = 9;
       h.travelTo(1);
-      expect(h.getCurrentIndex()).toBe(1);
+      expect(h.currentIndex).toBe(1);
       expect(s.other).toBe(1);
       expect(s.price).toBe(10);
       expect(s.total).toBe(20);
 
       s.price = 7;
-      expect(h.getCurrentIndex()).toBe(2);
+      h.flush();
+      expect(h.currentIndex).toBe(2);
       expect(s.total).toBe(14);
 
       s.other = 4;
-      expect(h.getCurrentIndex()).toBe(3);
+      h.flush();
+      expect(h.currentIndex).toBe(3);
       expect(s.total).toBe(14);
       expectComputedAccurate(s);
       h.destroy();
@@ -234,22 +260,27 @@ describe("history recording after time travel with computed()", () => {
 
     const h = history(s);
     s.other = 1;
-    expect(h.getCurrentIndex()).toBe(1);
+    h.flush();
+    expect(h.currentIndex).toBe(1);
 
     h.undo();
-    expect(h.getCurrentIndex()).toBe(0);
+    expect(h.currentIndex).toBe(0);
 
     s.other = 2;
-    expect(h.getCurrentIndex()).toBe(1);
+    h.flush();
+    expect(h.currentIndex).toBe(1);
     s.nested.x = 8;
-    expect(h.getCurrentIndex()).toBe(2);
+    h.flush();
+    expect(h.currentIndex).toBe(2);
 
     s.price = 5;
-    expect(h.getCurrentIndex()).toBe(3);
+    h.flush();
+    expect(h.currentIndex).toBe(3);
     expect(s.total).toBe(10);
 
     s.other = 6;
-    expect(h.getCurrentIndex()).toBe(4);
+    h.flush();
+    expect(h.currentIndex).toBe(4);
     expectComputedAccurate(s);
     h.destroy();
   });
@@ -268,15 +299,18 @@ describe("history recording after time travel with computed()", () => {
     expect(s.stats.total).toBe(20);
 
     s.other = 2;
-    expect(h.getCurrentIndex()).toBe(1);
+    h.flush();
+    expect(h.currentIndex).toBe(1);
     expect(s.stats.total).toBe(20);
 
     s.price = 8;
-    expect(h.getCurrentIndex()).toBe(2);
+    h.flush();
+    expect(h.currentIndex).toBe(2);
     expect(s.stats.total).toBe(16);
 
     s.other = 3;
-    expect(h.getCurrentIndex()).toBe(3);
+    h.flush();
+    expect(h.currentIndex).toBe(3);
     expect(s.stats.total).toBe(16);
     h.destroy();
   });

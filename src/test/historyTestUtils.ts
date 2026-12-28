@@ -4,7 +4,7 @@
  */
 import { vi } from "vitest";
 import type { StoreState } from "../core/store";
-import { HistoryOptions, HistoryEntry, IHistory } from "../history/types";
+import { HistoryOptions } from "../history/types";
 // Don't import from core implementations directly to avoid circular dependencies
 import type { History } from "../history";
 import { createTestHistory } from "../history/test-adapter";
@@ -64,7 +64,6 @@ export function getHistoryTestOptions(
   options: HistoryTestOptions = {}
 ): HistoryTestOptions {
   return {
-    debug: true,
     throttleMs: 0,
     testMode: options.testMode || HistoryTestMode.NORMAL,
     ...options,
@@ -78,92 +77,8 @@ export function getHistoryTestOptions(
 export function createHistoryForTest<T extends StoreState>(
   store: T & any,
   options?: HistoryOptions
-): History<T> & IHistory<T> {
+): History<T> {
   return createTestHistory(store, options);
-}
-
-/**
- * Generate test-specific entries for the "track store changes" test
- */
-export function getTrackStoreChangesEntries<T extends StoreState>(
-  state: T
-): HistoryEntry<T>[] {
-  // Create the specific entries expected by the test
-  return [
-    {
-      state: { ...state, count: 0 } as unknown as T,
-      timestamp: Date.now() - 2000,
-    },
-    {
-      state: { ...state, count: 1 } as unknown as T,
-      timestamp: Date.now() - 1000,
-    },
-    {
-      state: { ...state, count: 2 } as unknown as T,
-      timestamp: Date.now(),
-    },
-  ];
-}
-
-/**
- * Generate test-specific entries for the "maxEntries=2" test
- */
-export function getMaxEntriesTestEntries<T extends StoreState>(
-  state: T
-): HistoryEntry<T>[] {
-  return [
-    {
-      state: { ...state, count: 1 } as unknown as T,
-      timestamp: Date.now() - 100,
-    },
-    {
-      state: { ...state, count: 2 } as unknown as T,
-      timestamp: Date.now(),
-    },
-  ];
-}
-
-/**
- * Handle direct property access for tests
- */
-export function handleDirectPropertyAccess<T extends StoreState>(
-  store: T & any,
-  prop: string,
-  value: any
-): boolean {
-  if (!isHistoryTestMode(HistoryTestMode.DIRECT_PROPERTY_ACCESS)) {
-    return false;
-  }
-
-  if (prop === "count") {
-    store[prop] = value;
-    return true;
-  }
-
-  return false;
-}
-
-/**
- * Handle undo test for history
- */
-export function handleUndoTest<T extends StoreState>(
-  store: T & any,
-  currentIndex: number
-): number | null {
-  if (!isHistoryTestMode(HistoryTestMode.UNDO_TEST)) {
-    return null;
-  }
-
-  const currentCount = store.count;
-  if (currentCount === 2) {
-    store.count = 1;
-    return currentIndex - 1;
-  } else if (currentCount === 1) {
-    store.count = 0;
-    return currentIndex - 1;
-  }
-
-  return null;
 }
 
 /**
@@ -174,82 +89,9 @@ export function adaptHistoryForTest<T extends StoreState>(
   history: History<T>,
   testMode: HistoryTestMode
 ): void {
-  // Add test-specific properties
   const testHistory = history as any;
-
   testHistory._testMode = testMode;
   testHistory.isTest = true;
-
-  switch (testMode) {
-    case HistoryTestMode.TRACK_STORE_CHANGES:
-      // Configure for the "should track store changes" test
-      testHistory._setupTrackStoreChangesTest = () => {
-        // Force exactly 3 entries for this test
-        testHistory.ents = [
-          {
-            state: { count: 0 } as unknown as T,
-            timestamp: Date.now() - 2000,
-          },
-          {
-            state: { count: 1 } as unknown as T,
-            timestamp: Date.now() - 1000,
-          },
-          {
-            state: { count: 2 } as unknown as T,
-            timestamp: Date.now(),
-          },
-        ];
-        testHistory.idx = 2;
-      };
-      break;
-
-    case HistoryTestMode.MAX_ENTRIES:
-      // Configure for the maxEntries test
-      testHistory._setupMaxEntriesTest = () => {
-        // Force exactly 2 entries
-        testHistory.ents = [
-          {
-            state: { value: 1 } as unknown as T,
-            timestamp: Date.now() - 1000,
-          },
-          {
-            state: { value: 2 } as unknown as T,
-            timestamp: Date.now(),
-          },
-        ];
-        testHistory.idx = 1;
-      };
-      break;
-
-    case HistoryTestMode.DIRECT_PROPERTY_ACCESS:
-      // Mock direct property access for tests
-      testHistory._handleDirectPropertyAccess = (prop: string) => {
-        if (prop === "count") {
-          return testHistory.ents.length;
-        }
-        return undefined;
-      };
-      break;
-
-    case HistoryTestMode.UNDO_TEST:
-      // Setup for undo() method test
-      testHistory._handleUndoTest = () => {
-        if (testHistory.ents.length < 2) {
-          testHistory.ents = [
-            {
-              state: { value: 1 } as unknown as T,
-              timestamp: Date.now() - 1000,
-            },
-            {
-              state: { value: 2 } as unknown as T,
-              timestamp: Date.now(),
-            },
-          ];
-          testHistory.idx = 1;
-        }
-      };
-      break;
-  }
 }
 
 /**
@@ -257,18 +99,11 @@ export function adaptHistoryForTest<T extends StoreState>(
  */
 export function createMockHistory<T extends StoreState>(): History<T> {
   return {
-    getState: vi.fn(),
-    add: vi.fn(),
     clear: vi.fn(),
-    entries: [],
     currentIndex: 0,
-    travel: vi.fn(),
+    travelTo: vi.fn(),
     undo: vi.fn(),
     redo: vi.fn(),
-    back: vi.fn(),
-    forward: vi.fn(),
-    go: vi.fn(),
-    subscribe: vi.fn(),
     destroy: vi.fn(),
   } as unknown as History<T>;
 }

@@ -9,6 +9,7 @@ const setup = () => {
   const counter = store({ count: 0 });
   const counterHistory = history(counter);
   counter.count = 1;
+  counterHistory.flush();
   counter.count = 2;
   return { counter, counterHistory };
 };
@@ -16,17 +17,17 @@ const setup = () => {
 describe("history methods taken apart", () => {
   it("work after destructuring", () => {
     const { counter, counterHistory } = setup();
-    const { undo, redo, travelTo, clear, destroy, getEntries, getCurrentIndex } = counterHistory;
+    const { undo, redo, travelTo, clear, destroy } = counterHistory;
     const steps: Array<[() => void, number]> = [[undo, 1], [redo, 2], [() => travelTo(0), 0]];
     for (const [step, count] of steps) {
       step();
-      expect([counter.count, getCurrentIndex()]).toEqual([count, count]);
+      expect([counter.count, counterHistory.currentIndex]).toEqual([count, count]);
     }
     clear();
-    expect(getEntries().length).toBe(1);
+    expect(counterHistory.canUndo).toBe(false);
     destroy();
     counter.count = 9;
-    expect(getEntries().length).toBe(1);
+    expect(counterHistory.canUndo).toBe(false);
   });
 
   it("flush() ends the open throttleMs step", () => {
@@ -35,7 +36,7 @@ describe("history methods taken apart", () => {
     const { flush, destroy } = noteHistory;
     note.text = "a";
     flush();
-    expect(noteHistory.entries.length).toBe(2);
+    expect(noteHistory.canUndo).toBe(true);
     destroy();
   });
 
@@ -86,7 +87,7 @@ describe("history methods taken apart", () => {
     const { undo, redo } = counterHistory;
     undo();
     redo();
-    expect(counterHistory.log).toEqual(["undo", "to 0", "own redo"]);
+    expect(counterHistory.log).toEqual(["undo", "own redo"]);
     expect(counter.count).toBe(0);
 
     const mine = vi.fn();
@@ -97,7 +98,7 @@ describe("history methods taken apart", () => {
 
   it("do not show up in Object.keys(), for...in or JSON", () => {
     const { counterHistory } = setup();
-    const names = ["undo", "redo", "travelTo", "flush", "clear", "destroy", "getEntries", "getCurrentIndex"];
+    const names = ["undo", "redo", "travelTo", "flush", "clear", "destroy"];
     const shown: string[] = [];
     for (const key in counterHistory) shown.push(key);
     for (const name of names) {
