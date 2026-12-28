@@ -22,8 +22,10 @@ describe("package parity", () => {
     expect([...SUBPATHS].sort()).toEqual(subpathsFromExports(pkg.exports));
   });
 
-  it("matches the released version when the root version is not a prerelease", () => {
-    if (pkg.version.includes("-")) return;
-    expect(JODS_VERSION).toBe(pkg.version);
+  it("matches the jods-latest package that the server names", () => {
+    const latest = JSON.parse(
+      readFileSync(join(repoRoot, "packages/mcp/node_modules/jods-latest/package.json"), "utf8")
+    ) as { version: string };
+    expect(JODS_VERSION).toBe(latest.version);
   });
 });

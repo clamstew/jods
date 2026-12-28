@@ -133,6 +133,10 @@ afterAll(() => {
 
 it("tests with the version that the examples name", () => {
   const { version } = JSON.parse(readFileSync("node_modules/jods-latest/package.json", "utf8"));
+  const pinned = JSON.parse(readFileSync("package.json", "utf8")) as {
+    devDependencies: { "jods-latest": string };
+  };
+  expect(pinned.devDependencies["jods-latest"]).toBe(`npm:jods@${version}`);
   expect(version, "after a release: change jods-latest in package.json too").toBe(JODS_VERSION);
 });
 

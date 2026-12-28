@@ -1,17 +1,21 @@
-import { mkdirSync, mkdtempSync, writeFileSync, cpSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync, cpSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { getJodsApi } from "../api.js";
-import { JODS_VERSION } from "../constants.js";
 import { resolveJods } from "../resolve.js";
 
 const repoRoot = resolve(process.cwd(), "../..");
 
+function packageVersion(packageRoot: string): string {
+  return (JSON.parse(readFileSync(join(packageRoot, "package.json"), "utf8")) as { version: string })
+    .version;
+}
+
 describe("resolveJods", () => {
   it("reads repo jods when it has entries ahead of npm, else the released one", () => {
     const resolved = resolveJods();
-    expect(resolved.version).toBe(JODS_VERSION);
+    expect(resolved.version).toBe(packageVersion(resolved.packageRoot));
     expect(["released", "repo"]).toContain(resolved.source);
     expect(resolved.distDir.endsWith("dist")).toBe(true);
   });
