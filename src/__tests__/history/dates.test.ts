@@ -139,7 +139,7 @@ describe("undo keeps a Date, Map and Set (#442)", () => {
     const s: any = store({ items: [{ due: day(1).toISOString() }], n: 0 } as any);
     const h = history(s);
     s.items[0].due = new Date(s.items[0].due);
-    expect(h.canUndo).toBe(true);
+    expect(h.canUndo).toBe(false);
     h.flush();
     s.n = 1;
     h.undo();

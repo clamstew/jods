@@ -35,15 +35,15 @@ it("undo() of the first write works in a subscriber too", () => {
   expect([s.n, h.canUndo, h.canRedo]).toEqual([0, false, true]);
 });
 
-it("a write by a reader of canUndo, while undo() runs in a batch(), is a step", () => {
+it("a write by a reader of canUndo, while undo() runs in a batch(), keeps redo", () => {
   const s = store({ n: 0, note: "" }), h = history(s), seen = store({ n: 0 });
   s.n = 1;
   const stop = seen.subscribe(() => void (h.canUndo || (s.note = "at the start")));
   batch(s, () => h.undo());
-  expect([s.n, s.note, h.canUndo]).toEqual([0, "at the start", true]);
+  expect([s.n, s.note, h.canRedo]).toEqual([0, "at the start", true]);
   stop();
-  h.undo();
-  expect([s.n, s.note]).toEqual([0, ""]);
+  h.redo();
+  expect(s.n).toBe(1);
 });
 
 it("canUndo is right after a batch() in which someone read it", () => {

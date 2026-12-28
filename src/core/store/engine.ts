@@ -48,6 +48,8 @@ export interface StoreSource extends Source {
   f?: number; // f: its readers hear of a batch right now
   h?: Set<(n: any) => void>; // h: history hook, runs before the object of a node changes
   u?: () => void; // u: history bump, runs after the write and before readers
+  U?: Set<() => void>; // U: history bumps, one for each history of this store
+  q?: () => void; // q: history readers the write did not run
   r?: WeakRef<StoreSource>; // r: store ref, itself once someone followed it as a whole
   in?: WeakSet<object>; // in: inside set, all objects in it once somebody looked. See add()
   up?: Set<WeakRef<StoreSource>>; // up: outer stores, the stores that have this one inside
@@ -262,7 +264,7 @@ export const wake = (n: Node, v: any, key?: PropertyKey): void => {
     from.push(all);
   });
   if (G.cur?.b && G.cur.a) from.forEach((f) => (G.cur.own ||= new Set()).add(f)); // own: an element writes while it draws
-  if (!batches.includes(s)) return news(from);
+  if (!batches.includes(s)) return news(from), s.q?.();
   if (!dirty.has(s)) dirty.set(s, new Map());
   const all = dirty.get(s)!; // object -> the keys that were written
   for (const f of from) {
@@ -356,8 +358,9 @@ export const deliver = (s: StoreSource): void => {
 export const close = () => {
   const s = batches.pop();
   if (s && !batches.includes(s)) {
-    deliver(s);
     s.u?.();
+    deliver(s);
+    s.q?.();
   }
 };
 

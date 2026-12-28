@@ -1,6 +1,6 @@
-import { close, G, NODE, open as begin, wake } from "../core/store/engine";
+import { close, G, isOpen, NODE, open as begin, wake } from "../core/store/engine";
 import { COMPUTED_SYMBOL } from "../core/computed-value";
-import { bump, pulse } from "./pulse";
+import { bump, miss, pulse } from "./pulse";
 import type { HistoryOptions } from "./types";
 
 /** What one turn of the code changed: each object that was written, with its node and a copy from before. */
@@ -31,7 +31,7 @@ const text = (v: any): string => {
         if (typeof raw === "function") return raw[COMPUTED_SYMBOL] ? ["\0F", mark(raw)] : "\0f";
         if (raw === undefined && k !== "") return "\0u";
         if (raw && typeof raw === "object") {
-          if (raw instanceof Date) return ["\0D", mark(raw), raw.getTime()];
+          if (raw instanceof Date) return raw.toJSON?.() ?? ["\0D", raw.getTime()];
           if (raw instanceof Map) return ["\0M", mark(raw), [...raw]];
           if (raw instanceof Set) return ["\0S", mark(raw), [...raw]];
           if (seen.has(raw)) return "\0c";
@@ -90,8 +90,7 @@ export class History<T = any> {
   travelTo(index: number) {
     const h = run.get(this)!;
     h.flush();
-    while (index < h.at() && h.at()) h.go(-1);
-    while (index > h.at() && h.steps()[h.at()]) h.go(1);
+    h.travel(index);
   }
   /** Ends the step now: who goes on typing begins a new one. */
   flush() {
@@ -116,8 +115,16 @@ export class History<T = any> {
     // kind: inputType of this turn. time: when the last step ended. going: undo/redo is writing.
     const open = () => [...now].some(([o, [, was]]) => differ(was, o)[0]);
     const cell: any = pulse([() => !!at || open(), () => !!steps[at] && !open(), () => Math.min(maxEntries, at + +open())]);
+    const inside = (v: any, gone: any, seen: Set<any>): any => {
+      if (v?.[NODE]?.s === gone && v[NODE].s.x === v[NODE]) return 1;
+      v = v?.[NODE] && v[NODE].s.x !== v[NODE] ? v[NODE].o : v;
+      if (!v || typeof v !== "object" || seen.has(v)) return;
+      seen.add(v);
+      for (const k of Object.keys(v)) if (inside(v[k], gone, seen)) return 1;
+    };
     const note = (n: any) => {
       if (going) return; // what a subscriber writes in answer to undo() is no step
+      if (n.s !== s && !inside(s.x.o, n.s, new Set())) return n.s.up?.delete(s.r); // a store taken out is no step of this one
       if (!now.size) {
         kind = input?.eventPhase && input.inputType;
         queueMicrotask(end);
@@ -146,31 +153,47 @@ export class History<T = any> {
       // Other objects with the same content, for example a list that came again from the server: the steps beside get to know them
       else [steps[at - 1], steps[at]].forEach(join);
       now = new Map();
-      if (seen[0] !== cell.v(0) || seen[1] !== cell.v(1) || seen[2] !== cell.v(2)) bump(cell, s.w);
+      if (seen[0] !== cell.v(0) || seen[1] !== cell.v(1) || seen[2] !== cell.v(2)) bump(cell);
     };
-    const go = (by: number) => {
-      this.flush();
-      const was = text(s.x.o);
+    const put = (step: Step) => {
+      let moved = 0;
+      for (const [o, had] of step) {
+        const [n, to] = had, before = copy(o);
+        had[1] = before;
+        for (const k in o) if (typeof o[k] !== "function") delete o[k];
+        if (Array.isArray(o)) o.length = 0;
+        Object.defineProperties(o, Object.getOwnPropertyDescriptors(to));
+        n.k++;
+        n.ks = 0;
+        wake(n, to);
+        if (differ(before, o)[0]) moved = 1;
+      }
+      return moved;
+    };
+    const go = (by: number, quiet?: number) => {
+      if (!quiet) this.flush();
       let step;
-      begin(store);
+      if (!quiet) begin(store);
       going = 1;
       // A step that nobody can see, such as a write to a row that was gone already, goes with the next one
-      while ((step = steps[by < 0 ? at - 1 : at]) && text(s.x.o) === was) {
+      while ((step = steps[by < 0 ? at - 1 : at])) {
         at += by;
-        for (const [o, had] of step) {
-          const [n, to] = had;
-          had[1] = copy(o);
-          for (const k in o) if (typeof o[k] !== "function") delete o[k];
-          if (Array.isArray(o)) o.length = 0;
-          Object.defineProperties(o, Object.getOwnPropertyDescriptors(to));
-          n.k++;
-          n.ks = 0;
-          wake(n, to);
-        }
+        if (put(step)) break;
       }
-      going = 0;
+      if (!quiet) done();
+    };
+    const travel = (index: number) => {
+      begin(store);
+      going = 1;
+      while (index < at && at) go(-1, 1);
+      while (index > at && steps[at]) go(1, 1);
+      done();
+    };
+    const done = () => {
       close();
-      bump(cell);
+      if (!s.u) bump(cell);
+      if (!isOpen(store)) going = 0;
+      else queueMicrotask(() => (going = 0));
     };
     const view = (k: number) => ({ get: () => {
       const v = cell.v(k);
@@ -181,6 +204,7 @@ export class History<T = any> {
     run.set(this, {
       store,
       go,
+      travel,
       end,
       at: () => at,
       steps: () => steps,
@@ -193,7 +217,8 @@ export class History<T = any> {
       },
       destroy: () => {
         s.h?.delete(note);
-        if (s.u === bumpCell) s.u = undefined;
+        s.U?.delete(bumpCell);
+        if (!s.U?.size) s.u = s.q = undefined;
       },
       flush: () => this.flush(),
     });
@@ -202,12 +227,19 @@ export class History<T = any> {
       if (typeof this[name] === "function")
         Object.defineProperty(this, name, { value: this[name].bind(this), writable: true, configurable: true });
     }
-    const bumpCell = () => bump(cell, s.w);
+    const wrote: number[] = []; // wrote: G.gen before each write, nested writes too
+    const bumpCell: any = () => {
+      wrote.push(G.gen);
+      bump(cell, s);
+    };
+    bumpCell.m = () => miss(cell, s, wrote.pop()!); // m: readers the write did not run
     if (active) {
       globalThis.addEventListener?.("beforeinput", onInput, true);
       globalThis.addEventListener?.("input", onInput, true);
       (s.h ||= new Set()).add(note);
-      s.u = bumpCell;
+      (s.U ||= new Set()).add(bumpCell); // U: history bumps, so two histories of one store both tell their readers
+      s.u = () => s.U.forEach((f: () => void) => f());
+      s.q = () => s.U.forEach((f: any) => f.m());
       s.in ||= new WeakSet();
       const ref = (s.r ||= new WeakRef(s));
       const walk = (v: any, seen: Set<any>) => {
