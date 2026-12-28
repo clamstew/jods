@@ -11,8 +11,6 @@ npm install jods@6
 
 Presque tout le code de la version 5 marche tel quel. `onUpdate()` et `subscribe()` ne suivent plus que ce qu'ils lisent, la même règle que `computed()` et `JodsElement`. Un callback qui ne lit rien entend encore chaque changement. Le changement ne donne pas d'erreur : certains callbacks s'exécutent simplement moins souvent.
 
-`jods/react` a besoin de React 18 ou plus récent. Il utilise `useSyncExternalStore` depuis `"react"` (pas de shim pour React 16.8 ou 17). Le `useJods(store, selector, isEqual)` optionnel évite les rendus quand la valeur sélectionnée ne change pas.
-
 ## Depuis la version 5 {#from-version-5}
 
 Ces six changements sont ce qu'est la 6.0 quand vous venez de la 5.x (y compris la 5.2.1) :
@@ -32,7 +30,6 @@ Cherchez ces motifs. Ceux de suivi ne donnent pas d'erreur :
 
 | Vous écrivez | Ce qui a changé en 6.0 |
 | --- | --- |
-| React 16.8 ou 17 avec `jods/react` | Passez à React 18 ou plus récent. `useJods` importe `useSyncExternalStore` depuis `"react"`. |
 | `onUpdate(s, () => scheduleRender(s.rows))`, ou `const rows = s.rows; setTimeout(() => rows[0].n, 0)` | Le callback a pris la liste et a lu la ligne plus tard. Une écriture dans `s.rows[0].n` ne l'exécute plus. Lisez les valeurs dont vous avez besoin pendant le callback : `onUpdate(s, () => scheduleRender(s.rows[0].n))`. |
 | `computed(() => s.items)` qui renvoie la liste sans lire ses éléments | `push()`, `sort()` et une écriture dans une ligne ne changent plus cette valeur calculée. Lisez les éléments, ou lisez `s.items.length` si c'est ce dont vous avez besoin. |
 | `{ ...s.obj }` | Une écriture plus loin, comme `s.obj.deep.x = 2`, n'exécute plus le callback. Lisez `s.obj.deep.x`, ou utilisez `json(s.obj)`. |
@@ -92,6 +89,14 @@ task.due = next;
 ```
 
 **Comme en 5.x :** les méthodes ajoutées (`s.save = () => {}`) et les valeurs calculées restent. Elles ne créent pas d'étapes fantômes. Une valeur calculée remplacée revient avec `undo()`. Le texte enregistré qui devient un `Date` au chargement ou à l'hydratation n'est pas une étape.
+
+## Au sein de la version 6 {#within-6}
+
+Ces changements peuvent compter si vous venez de la 6.0 :
+
+| Depuis | Ce qui a changé |
+| --- | --- |
+| Après 6.0 | `jods/react` a besoin de React 18 ou plus récent. Il utilise `useSyncExternalStore` depuis `"react"`. React 16.8 et 17 ne sont plus pris en charge. Le `useJods(store, selector, isEqual)` optionnel évite les rendus quand la valeur sélectionnée ne change pas. |
 
 ## Depuis la version 4 {#from-version-4}
 

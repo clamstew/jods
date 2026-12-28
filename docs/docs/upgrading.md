@@ -11,8 +11,6 @@ npm install jods@6
 
 Most code for version 5 works as it is. `onUpdate()` and `subscribe()` now follow only what they read, the same rule as `computed()` and `JodsElement`. A callback that reads nothing still hears of every change. The change gives no error: some callbacks simply run less often.
 
-`jods/react` needs React 18 or later. It uses `useSyncExternalStore` from `"react"` (no React 16.8 or 17 shim). Optional `useJods(store, selector, isEqual)` skips re-renders when the selected value is unchanged.
-
 ## From version 5 {#from-version-5}
 
 These six changes are what 6.0 is when you come from 5.x (including 5.2.1):
@@ -32,7 +30,6 @@ Look for these patterns. The tracking ones give no error:
 
 | You write | What changed in 6.0 |
 | --- | --- |
-| React 16.8 or 17 with `jods/react` | Upgrade to React 18 or later. `useJods` imports `useSyncExternalStore` from `"react"`. |
 | `onUpdate(s, () => scheduleRender(s.rows))`, or `const rows = s.rows; setTimeout(() => rows[0].n, 0)` | The callback took the list and read the row later. A write to `s.rows[0].n` no longer runs it. Read the values you need during the callback: `onUpdate(s, () => scheduleRender(s.rows[0].n))`. |
 | `computed(() => s.items)` that returns the list without reading its items | `push()`, `sort()` and a write to a row no longer change that computed value. Read the items, or read `s.items.length` if that is what you need. |
 | `{ ...s.obj }` | A write further inside, such as `s.obj.deep.x = 2`, no longer runs the callback. Read `s.obj.deep.x`, or use `json(s.obj)`. |
@@ -92,6 +89,14 @@ task.due = next;
 ```
 
 **Still as in 5.x:** Added methods (`s.save = () => {}`) and computed values stay. They do not create phantom steps. A replaced computed value comes back on `undo()`. Saved text that becomes a `Date` on load or hydrate is no step.
+
+## Within version 6 {#within-6}
+
+These changes can matter if you come from 6.0:
+
+| From | What changed |
+| --- | --- |
+| After 6.0 | `jods/react` needs React 18 or later. It uses `useSyncExternalStore` from `"react"`. React 16.8 and 17 are no longer supported. Optional `useJods(store, selector, isEqual)` skips re-renders when the selected value is unchanged. |
 
 ## From version 4 {#from-version-4}
 
