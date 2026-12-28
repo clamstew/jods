@@ -3291,6 +3291,7 @@ Commencez par le choix par défaut de chaque ligne. Passez à l'outil plus préc
 | --- | --- | --- | --- |
 | Afficher une liste | `.map()` dans `html` | `key=${id}` sur la ligne | les lignes se déplacent, ou contiennent des champs ou des composants |
 | Grand tableau | un composant | [un composant par ligne](#rows) | il y a plus de 1 000 lignes et les cellules changent plusieurs fois par seconde |
+| Données en direct | rien de spécial | [dessiner une fois par image](#live) | des centaines de messages par seconde changent une longue liste |
 | Formulaire | `.value=${s.x}` avec `@input` | [des champs `name=`](https://jods.run/fr/guides/web-components.md#form-fields), lus à l'envoi | rien d'autre n'a besoin du brouillon pendant la saisie |
 | Valeur dérivée | `computed()` | parcourir [`json(store).list`](https://jods.run/fr/api-reference.md) à l'intérieur | elle a 1 000 lignes ou plus, et le reste du store change moins souvent que la liste |
 | Plusieurs écritures | des écritures simples | [`batch(store, fn)`](https://jods.run/fr/batch.md) | `onUpdate` ou `history` écoute |
@@ -3347,6 +3348,28 @@ Donnez à la ligne l'objet lui-même (`.todo=${todo}`). Un changement de `todo.d
 
 - **Le prix :** dessiner 1 000 lignes prend jusqu'à un tiers de temps en plus, et demande plus de mémoire. Voir les [Benchmarks](https://jods.run/fr/benchmarks.md#page)
 - **Dans une `<table>`**, donnez à la ligne `display: table-row` dans votre CSS, sinon ses cellules ne sont pas alignées
+
+### Des centaines de changements par seconde {#live}
+
+Un composant se dessine après chaque message. Quand il en arrive plus que l'écran ne peut en montrer, faites-le dessiner une fois par image :
+
+```js
+class StockTable extends JodsElement {
+  update() {
+    this.frame ||= requestAnimationFrame(() => {
+      this.frame = 0;
+      super.update();
+    });
+  }
+  render() {
+    return html`${stocks.list.map(stock => html`<p key=${stock.id}>${stock.name} ${stock.price}</p>`)}`;
+  }
+}
+```
+
+Avec 1 000 lignes, dont une change à chaque message, une page acceptait 1 400 messages par seconde sans cela et 68 000 avec (Chrome, jods 5.2.1). Pour la plupart des pages, le choix par défaut est assez rapide.
+
+Si les messages arrivent par [`stream()`](https://jods.run/fr/streaming.md), `throttleMs: 200` y fait la même chose.
 
 ### Plusieurs écritures dans un clic font déjà un seul rendu
 
