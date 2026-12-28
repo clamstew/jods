@@ -1,8 +1,8 @@
 # Jods Past Bugs & Formal Verification Coverage
 
 - **Repository:** `clamstew/jods`
-- **Pinned Commit:** `c479ad6ffef546f0b93a2aa9921abb819c2daffd` (`c479ad6ff`, `jods@5.2.0`, Release PR #597 on 2026-12-27 following PR #593 `8f90fb3c5` optional `jods/diff`, PR #596 `a58f1946f` unified `jods/html/hydrate`, PR #595 `0baad6b81` #430 `persist/local` + `sync` fix, and PR #599 `070cfcb85` 5.x dev-mode 6.0 `onUpdate` migration hint; previous pin `fea769bcf` / `jods@5.1.0`); previous baselines `fea769bcf`, `6259ec670`, `c3bacb887`, `8482c1d9d`, `7c170c466`, `9ebb87513`, `6cd65753a`, `97921d84`, `cdc267c0`, `81a06e9c`, `2f11d16d`, `fc01b76f`, `a8e0affb`, `7ba791bd`, `25abae0f`, `35876335`, `a2af28f`, `40597ec`, `f4c60f9` and `e857da1c60b65a0c162b9392ff926ccb59dcca8e`
-- **Source line numbers:** historical entries labelled `e857da1` cite `e857da1` lines. Live 5.x findings (`FV-500-1`, `FV-500-PEEK`, `HIST-*`, `CE-6`, `ElementBinding`) cite `c479ad6ff` (`jods@5.2.0`) paths in `src/core/store/engine.ts`, `src/batch/index.ts`, `src/history/core.ts`, `src/history/pulse.ts`, and `src/element/index.ts`.
+- **Pinned Commit:** `4edf0dba25ff62d186fb265ae7b0d84a2a5c83ef` (`4edf0dba2`, `jods@5.2.1`, Release PR #618 on 2026-12-28 following PR #614 `44ac0978e` child lifecycle read isolation, PR #615 `8b889a00f` CI copy hygiene / docs parity / MCP export checks and `jods/html/hydrate` coding-agent entry, and PR #616 `85e52f3d8` Chromium dist verification suite; previous pin `c479ad6ff` / `jods@5.2.0`); previous baselines `c479ad6ff`, `fea769bcf`, `6259ec670`, `c3bacb887`, `8482c1d9d`, `7c170c466`, `9ebb87513`, `6cd65753a`, `97921d84`, `cdc267c0`, `81a06e9c`, `2f11d16d`, `fc01b76f`, `a8e0affb`, `7ba791bd`, `25abae0f`, `35876335`, `a2af28f`, `40597ec`, `f4c60f9` and `e857da1c60b65a0c162b9392ff926ccb59dcca8e`
+- **Source line numbers:** historical entries labelled `e857da1` cite `e857da1` lines. Live 5.x findings (`FV-500-1`, `FV-500-PEEK`, `HIST-*`, `CE-6`, `ElementBinding`) cite `4edf0dba2` (`jods@5.2.1`) paths in `src/core/store/engine.ts`, `src/batch/index.ts`, `src/history/core.ts`, `src/history/pulse.ts`, and `src/element/index.ts`.
 - **Total tracked bugs & findings:** 37
   - **Covered by TLA+ models:** 21
   - **Partly covered:** 5
@@ -10,6 +10,15 @@
   - **Outside formal modeling (packaging, types, build, docs, dev warnings):** 9
 
 
+## Status on main @ 4edf0dba25ff62d186fb265ae7b0d84a2a5c83ef (`jods@5.2.1`, Release PR #618)
+
+- **Core bug reproductions (`repro-bugs.mjs`):** **1/20 reproduce** (unchanged from `c479ad6ff`): only `CE-7` (documented behavior, not a bug). `CE-6`, `FV-500-PEEK`, and `FV-500-1` remain **FIXED**.
+- **History reproductions (`repro-history.mjs`):** **2/13 reproduce** (+2 controls, unchanged from `c479ad6ff`): `HIST-2` and `HIST-6` remain open (`travelTo()` restore loop at `src/history/core.ts:464-493`).
+- **PR #614 (`44ac0978e`, fix #603):** wraps child `ondisconnect` (`329`), `build` (`377`), and `onconnect` (`405`, `411`) in `watch(0, () => ...)` in `src/element/index.ts` (0 line shifts, 517 lines; outside `ElementBinding.tla` single-element abstraction) and moves `fieldsOf` lookup inside `checkForms()` in dev-only `src/element/hints.ts` (129 lines).
+- **PR #615 (`8b889a00f`) & PR #616 (`85e52f3d8`):** CI copy hygiene, docs parity, MCP export checks, `jods/html/hydrate` coding-agent entry, comment em-dash cleanups in `src/stream/*` and `src/frameworks/react/debugger/*`, and Chromium dist verification suite. Zero reactive-core changes.
+- **Trace validation (`trace-validator.mjs`):** 37/37 traces admitted (162 total JS transitions), 0 diverged.
+- **Property tests (`property-tests.mjs`):** 27/29 pass, 2 fail (`PBT-H3`, `PBT-H4`; 200 runs each).
+- **TLC (`run-all.mjs`):** 168 checks (116 pass, 52 expected counterexamples; identical matrix to `c479ad6ff`).
 ## Status on main @ c479ad6ffef546f0b93a2aa9921abb819c2daffd (`jods@5.2.0`, Release PR #597)
 
 - **Core bug reproductions (`repro-bugs.mjs`):** **1/20 reproduce** (unchanged from `fea769bcf`): only `CE-7` (documented behavior, not a bug). `CE-6`, `FV-500-PEEK`, and `FV-500-1` remain **FIXED**.
@@ -530,15 +539,15 @@ HIST-11 notes: the added-key case reproduces for top-level keys. In the same che
 
 ### FV-500-1: Throwing batch(A, fn) after beginBatch(B) leaves store B permanently leaked on G.batches
 - **Link:** https://github.com/clamstew/jods/pull/530#issuecomment-8070531553 (related: https://github.com/clamstew/jods/pull/530, https://github.com/clamstew/jods/pull/550, https://github.com/clamstew/jods/pull/559, https://github.com/clamstew/jods/pull/560)
-- **Status:** `fixed_on_main` (fixed in PR #559 `90da6a290`; verified NOT_REPRO on `c479ad6ff` / `jods@5.2.0`) | **Coverage:** **covered**
-- **Source (`c479ad6ff`, `jods@5.2.0`):** `src/batch/index.ts:31-48 (finally unwinds while (batches.length > at) close() on lines 39-40)`; `src/core/store/engine.ts:90-100, 354-380 (G.batches, open/deliver/close)`
+- **Status:** `fixed_on_main` (fixed in PR #559 `90da6a290`; verified NOT_REPRO on `4edf0dba2` / `jods@5.2.1`) | **Coverage:** **covered**
+- **Source (`4edf0dba2`, `jods@5.2.1`):** `src/batch/index.ts:31-48 (finally unwinds while (batches.length > at) close() on lines 39-40)`; `src/core/store/engine.ts:90-100, 354-380 (G.batches, open/deliver/close)`
 - **Model:** `tla/MultiStoreBatch.tla` | **Actions:** `StartBatch`, `WriteStore`, `ThrowOuterBatch` | **Properties:** `NoLeakedCrossStoreBatch`
 - **TLC Results:** `main`: PASS (gen=375, distinct=156); `fixed`: PASS (gen=375, distinct=156); `main_7c170c46`: FAIL (gen=149, distinct=87)
 - **Notes:** Found during the PR #530 audit and open in `jods@5.0.0`/`5.0.1`; fixed in PR #559 (`90da6a290`, shipped in `jods@5.0.2`). Verified fixed by trace `M5`, `repro-bugs.mjs` (`FV-500-1` NOT_REPRO), and `PBT-17` (200/200 pass). Model boundary: assumes subscriber callbacks run by `close()` during unwind do not themselves throw.
 
 ### FV-500-PEEK: peek() conflated thrown vs returned identical primitives from computed()
 - **Link:** https://github.com/clamstew/jods/pull/530#issuecomment-8070531553 (related: https://github.com/clamstew/jods/pull/530)
-- **Status:** `fixed_on_main` (fixed before PR #530 merged; verified NOT_REPRO on `c479ad6ff` / `jods@5.2.0`) | **Coverage:** **partly_covered**
-- **Source (`c479ad6ff`, `jods@5.2.0`):** `src/core/store/engine.ts:197-203 (peek returns n.h || e), 720 (c.h = {})`
+- **Status:** `fixed_on_main` (fixed before PR #530 merged; verified NOT_REPRO on `4edf0dba2` / `jods@5.2.1`) | **Coverage:** **partly_covered**
+- **Source (`4edf0dba2`, `jods@5.2.1`):** `src/core/store/engine.ts:197-203 (peek returns n.h || e), 720 (c.h = {})`
 - **Model:** `tla/ComputedCore.tla` + `PBT-16` (200/200) + `repro-bugs.mjs` (`FV-500-PEEK`)
 - **Notes:** Reported during the PR #530 audit on `9dbcbddb7` and fixed before #530 merged into `jods@5.0.0`.
