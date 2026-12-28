@@ -41,7 +41,6 @@ Everything else:
 | `jods/batch` | +223 B | Several writes, one update | `batch` |
 | `jods/stream` | +1.69 kB | Events from a server into a store | `stream` |
 | `jods/i18n` | +477 B | Translations | `i18n` |
-| `jods/context` | +165 B | Share a store with descendants | `provide` |
 | `jods/zod` | +31 B | A short name for Zod | `j` |
 
 `computed`, `json` and `onUpdate` come from `jods`, like `store`. `diff` comes from `jods/diff`.
@@ -95,7 +94,6 @@ CI fails when an entry goes over its limit in [`.size-limit.json`](https://githu
 | `jods/sync` | 5.09 kB | 5.1 kB |
 | `jods/stream` | 3.14 kB | 3.6 kB |
 | `jods/i18n` | 624 B | 1 kB |
-| `jods/context` | 284 B | none |
 | `jods/diff` | 1.59 kB | 1.65 kB |
 | `jods/zod` | 100 B | none |
 

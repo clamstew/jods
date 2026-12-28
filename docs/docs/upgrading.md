@@ -13,7 +13,7 @@ Most code for version 5 works as it is. `onUpdate()` and `subscribe()` now follo
 
 ## From version 5 {#from-version-5}
 
-These five changes are what 6.0 is when you come from 5.x (including 5.2.0):
+These six changes are what 6.0 is when you come from 5.x (including 5.2.0):
 
 | Change | What changed in 6.0 |
 | --- | --- |
@@ -22,6 +22,7 @@ These five changes are what 6.0 is when you come from 5.x (including 5.2.0):
 | 3. Filters for private data are an import | Old options throw. Import `filter` or `protect`. Table below. |
 | 4. `history()` entries have no `diff` | Entries are only `{ state, timestamp }`. Call `diff(prev.state, entry.state)` from `jods/diff`. |
 | 5. `diff` comes from `jods/diff` | Import `diff` and `DiffResult` from `jods/diff`, not from `jods`. |
+| 6. `jods/context` is removed | Share state with a prop, `ancestor()`, an imported module store, or `@lit/context`. See below. |
 
 In 5.x, a subscriber that took a list or an object heard of every write below that root key. From 6.0 on, it hears only of the values it read while the callback ran.
 
@@ -51,6 +52,17 @@ These calls throw. The error names the import:
 | `sync(socket, user, { sensitiveKeys: ["token"] })`, or `allowKeys`, `allowPaths` | Import `protect` from `jods/sync/protect`. Write `{ protect: protect({ sensitiveKeys: ["token"] }) }`. The old option throws, and nothing is sent. |
 
 The check for `__proto__`, `constructor` and `prototype` stays in `jods/persist` and `jods/sync`.
+
+### `jods/context` is removed {#jods-context-removed}
+
+`provide` and `consume` from `jods/context` are gone. Pick one of these:
+
+- Parent renders children: pass the store as a property, `.tabs=${this.tabs}`.
+- Markup in HTML (`<x-tabs><x-tab>`): `const host = ancestor(this, XTabs); if (!host) throw new Error("...");`. Prefer the parent class, not a string tag. In 6.0, `ancestor()` also walks assigned `<slot>` nodes (`n.assignedSlot || n.parentNode || n.host`).
+- One copy per page: `import { cart } from "./stores"`.
+- Lit `context-request` interop: use [`@lit/context`](https://lit.dev/docs/data/context/) ([#622](https://github.com/clamstew/jods/issues/622)).
+
+Full decision table: [Where should state live?](./where-state-lives).
 
 ## From version 4 {#from-version-4}
 

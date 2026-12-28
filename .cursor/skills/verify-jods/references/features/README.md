@@ -16,7 +16,7 @@ Regression checklist for real-Chromium verification of built `dist/` bundles. Ag
 
 ## Full sweep (top to bottom)
 
-1. [element-lifecycle](element-lifecycle.md): Custom Elements upgrade, `JodsElement` lifecycle, `ancestor`, `jods/context`, forms.
+1. [element-lifecycle](element-lifecycle.md): Custom Elements upgrade, `JodsElement` lifecycle, `ancestor`, forms.
 2. [html-and-h](html-and-h.md): `jods/html`, `jods/h`, `jods/list` keyed updates, focus/caret, node identity.
 3. [sync-multitab](sync-multitab.md): `jods/sync` over `BroadcastChannel`, two real pages.
 4. [persist-storage](persist-storage.md): `jods/persist/local` with sync coexistence, reload.

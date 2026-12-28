@@ -41,7 +41,6 @@ Tout le reste :
 | `jods/batch` | +223 o | Plusieurs écritures, une mise à jour | `batch` |
 | `jods/stream` | +1,69 ko | Les événements d'un serveur vers un store | `stream` |
 | `jods/i18n` | +477 o | Traductions | `i18n` |
-| `jods/context` | +165 o | Partager un store avec les descendants | `provide` |
 | `jods/zod` | +31 o | Un nom court pour Zod | `j` |
 
 `computed`, `json` et `onUpdate` viennent de `jods`, comme `store`. `diff` vient de `jods/diff`.
@@ -95,7 +94,6 @@ La CI échoue quand une entrée dépasse sa limite dans [`.size-limit.json`](htt
 | `jods/sync` | 5,09 ko | 5,1 ko |
 | `jods/stream` | 3,14 ko | 3,6 ko |
 | `jods/i18n` | 624 o | 1 ko |
-| `jods/context` | 284 o | aucune |
 | `jods/diff` | 1,59 ko | 1,65 ko |
 | `jods/zod` | 100 o | aucune |
 

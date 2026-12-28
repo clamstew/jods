@@ -164,7 +164,6 @@ function AcornStash() {
 | 🔍 **`diff()`** | Change detection baked in |
 | 🔋 **Batched updates** | `batch(store, fn)` from `jods/batch` |
 | 🌍 **Localization** | Opt-in `jods/i18n` over a plain locale + messages store |
-| 🔗 **Context** | Opt-in `jods/context` `provide` / `consume` across Shadow DOM |
 | ⚛️ **React / Preact** | `useJods` via `useSyncExternalStore` |
 | 💾 **Persist** | `jods/persist`, lean `jods/persist/local` / `session` / `indexeddb`, adapters |
 | 🕰️ **History** | Undo and redo, with reactive `canUndo` / `canRedo` (`jods/history`) |
@@ -184,7 +183,6 @@ More: [Bundle size](https://jods.run/bundle-size) · [API reference](https://jod
 | `jods/batch` | `batch`, `beginBatch`, `commitBatch` | +223 B | [Batch](https://jods.run/batch) |
 | `jods/diff` | `diff` | +1.16 kB | [API](https://jods.run/api-reference#diff) |
 | `jods/i18n` | `i18n` | +477 B | [Localization](https://jods.run/i18n) |
-| `jods/context` | `provide`, `consume` | +165 B | [Context](https://jods.run/context) |
 | `jods/element` | `JodsElement`, `define`, `ancestor` | +1.56 kB | [Web Components](https://jods.run/guides/web-components) |
 | `jods/html` | `html` | +3.48 kB | [Web Components](https://jods.run/guides/web-components) |
 | `jods/html/hydrate` | `html`, `render` | +4.32 kB | [Web Components](https://jods.run/guides/web-components-reference#static-hydrate) |

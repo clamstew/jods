@@ -47,10 +47,7 @@ class MyCounter extends JodsElement {
 }
 ```
 
-Deux copies d'un widget sur une page ont besoin de leur propre store. Pour un widget avec des composants enfants, gardez le store sur le parent. `this.closest("x-tabs")` ne traverse pas un shadow root. Choisissez l'une des deux façons de trouver le store du parent à travers le Shadow DOM :
-
-- **`ancestor()`** de `jods/element` quand l'enfant connaît la classe du parent ou un sélecteur CSS. Inclus, sans autre chemin d'import, idéal pour un widget parent/enfant fixe.
-- **`provide` / `consume`** de [`jods/context`](/context) quand vous voulez un `context-request` W3C par clé (sous-chemin optionnel), ou l'interop avec `@lit/context`. Découplé : l'enfant demande une clé, pas une classe.
+Deux copies d'un widget sur une page ont besoin de leur propre store. Pour un widget avec des composants enfants, gardez le store sur le parent. `this.closest("x-tabs")` ne traverse pas un shadow root. Utilisez `ancestor()` de `jods/element` pour trouver le parent à travers le Shadow DOM. Préférez la classe du parent (`ancestor(this, XTabs)`), pas une balise en string. Échouez clairement si le parent manque. En 6.0, `ancestor()` parcourt les nœuds `<slot>` assignés (`n.assignedSlot || n.parentNode || n.host`), donc un enfant placé dans un slot trouve une enveloppe autour de `<slot>` dans un shadow root ouvert. Pour le tableau de décision complet (props, stores de module, Lit), voir [Où doit vivre l'état ?](../where-state-lives).
 
 ```js
 // x-tabs.ts
@@ -78,14 +75,14 @@ class XTab extends JodsElement {
   static shadow = true;
   static props = { name: "" };
   render({ name }) {
-    const tabs = ancestor(this, XTabs)?.tabs;
-    return html`<button ?data-active=${tabs?.active === name} @click=${() => { if (tabs) tabs.active = name; }}><slot></slot></button>`;
+    const host = ancestor(this, XTabs);
+    if (!host) throw new Error("<x-tab> must be placed inside <x-tabs>");
+    const { tabs } = host;
+    return html`<button ?data-active=${tabs.active === name} @click=${() => { tabs.active = name; }}><slot></slot></button>`;
   }
 }
 XTab.define("x-tab");
 ```
-
-`ancestor(el, XTabs)` infère la classe. `ancestor(el, "x-tabs")` prend un sélecteur CSS. Les deux renvoient `null` quand rien ne correspond. Voir [Context](/context) pour `provide` / `consume`.
 
 ## Écrire le HTML
 

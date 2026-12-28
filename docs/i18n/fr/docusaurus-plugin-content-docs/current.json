@@ -179,9 +179,9 @@
     "message": "🌍 Localisation",
     "description": "The label for the doc item 🌍 Localization in sidebar jodsSidebar"
   },
-  "sidebar.jodsSidebar.doc.🔗 Context": {
-    "message": "🔗 Context",
-    "description": "The label for the doc item 🔗 Context in sidebar jodsSidebar"
+  "sidebar.jodsSidebar.doc.🧭 Where should state live?": {
+    "message": "🧭 Où doit vivre l'état ?",
+    "description": "The label for the doc item 🧭 Where should state live? in sidebar jodsSidebar"
   },
   "sidebar.jodsSidebar.doc.📐 Web Components Reference": {
     "message": "📐 Référence des Web Components",

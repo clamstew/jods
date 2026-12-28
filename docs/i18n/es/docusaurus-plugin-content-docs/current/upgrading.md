@@ -13,7 +13,7 @@ Casi todo el código de la versión 5 funciona tal cual. `onUpdate()` y `subscri
 
 ## Desde la versión 5 {#from-version-5}
 
-Estos cinco cambios son lo que es la 6.0 cuando vienes de la 5.x (incluida la 5.2.0):
+Estos seis cambios son lo que es la 6.0 cuando vienes de la 5.x (incluida la 5.2.0):
 
 | Cambio | Qué cambió en la 6.0 |
 | --- | --- |
@@ -22,6 +22,7 @@ Estos cinco cambios son lo que es la 6.0 cuando vienes de la 5.x (incluida la 5.
 | 3. Los filtros de datos privados son un import | Las opciones antiguas lanzan un error. Importa `filter` o `protect`. Tabla abajo. |
 | 4. Las entradas de `history()` no tienen `diff` | Las entradas son solo `{ state, timestamp }`. Llama a `diff(prev.state, entry.state)` desde `jods/diff`. |
 | 5. `diff` viene de `jods/diff` | Importa `diff` y `DiffResult` desde `jods/diff`, no desde `jods`. |
+| 6. `jods/context` se elimina | Comparte estado con una prop, `ancestor()`, un store de módulo importado o `@lit/context`. Ver abajo. |
 
 En la 5.x, un suscriptor que tomaba una lista o un objeto oía cada escritura por debajo de esa clave raíz. Desde la 6.0, oye solo los valores que leyó mientras se ejecutaba el callback.
 
@@ -51,6 +52,17 @@ Estas llamadas lanzan un error. El error nombra el import:
 | `sync(socket, user, { sensitiveKeys: ["token"] })`, o `allowKeys`, `allowPaths` | Importa `protect` desde `jods/sync/protect`. Escribe `{ protect: protect({ sensitiveKeys: ["token"] }) }`. La opción antigua lanza un error, y no se envía nada. |
 
 La comprobación de `__proto__`, `constructor` y `prototype` sigue en `jods/persist` y `jods/sync`.
+
+### `jods/context` se elimina {#jods-context-removed}
+
+`provide` y `consume` de `jods/context` ya no existen. Elige una de estas opciones:
+
+- El padre renderiza a los hijos: pasa el store como propiedad, `.tabs=${this.tabs}`.
+- Marcado en HTML (`<x-tabs><x-tab>`): `const host = ancestor(this, XTabs); if (!host) throw new Error("...");`. Prefiere la clase del padre, no una etiqueta en string. En la 6.0, `ancestor()` también recorre los nodos `<slot>` asignados (`n.assignedSlot || n.parentNode || n.host`).
+- Una copia por página: `import { cart } from "./stores"`.
+- Interoperabilidad Lit con `context-request`: usa [`@lit/context`](https://lit.dev/docs/data/context/) ([#622](https://github.com/clamstew/jods/issues/622)).
+
+Tabla completa de decisión: [¿Dónde debe vivir el estado?](./where-state-lives).
 
 ## Desde la versión 4 {#from-version-4}
 

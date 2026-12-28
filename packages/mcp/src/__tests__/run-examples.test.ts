@@ -148,7 +148,7 @@ describe.each(PACKAGES)("with %s", (jods) => {
     let last!: Awaited<ReturnType<typeof loadFile>>;
     const own = files.filter((entry) => entry.name === name);
     own.forEach((entry) => writeFileSync(jsPath(entry.file, run), toJs(entry, run)));
-    for (const entry of own) last = await loadFile(entry, run);
+    for (const entry of own) last = await loadFile(entry, run, name);
     return last;
   }
 
@@ -160,7 +160,7 @@ describe.each(PACKAGES)("with %s", (jods) => {
       .transpileModule(ownTags(entry, run, entry.text), { fileName: entry.file, compilerOptions: options })
       .outputText.replace(/(from "\.[^"]+)"/g, `$1-${run}.mjs"`);
 
-  async function loadFile(entry: (typeof files)[0], run: number) {
+  async function loadFile(entry: (typeof files)[0], run: number, name: string) {
     const { file, tags } = entry;
     const own = (value: string) => ownTags(entry, run, value);
     const exports = await import(/* @vite-ignore */ pathToFileURL(jsPath(file, run)).href);
@@ -171,7 +171,13 @@ describe.each(PACKAGES)("with %s", (jods) => {
       if (tag.startsWith("todo-edit")) Object.assign(element, { todo: { text: "A" } });
       return element;
     });
-    document.body.replaceChildren(...elements);
+    // The ancestor example throws unless the child sits inside the parent.
+    if (name === "ancestor" && elements.length > 1) {
+      elements[0].append(...elements.slice(1));
+      document.body.replaceChildren(elements[0]);
+    } else {
+      document.body.replaceChildren(...elements);
+    }
     return { exports, elements };
   }
 

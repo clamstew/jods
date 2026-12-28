@@ -19,7 +19,6 @@ export const EXPORTS: Record<string, readonly string[]> = {
   "jods/batch": "batch beginBatch commitBatch isBatchActive".split(" "),
   "jods/diff": "diff DiffResult".split(" "),
   "jods/i18n": "i18n I18nMessages I18nState MessageTree PluralForms TranslateValues Translator".split(" "),
-  "jods/context": "consume ContextRequestEventDetail provide".split(" "),
   "jods/react": "clearPersisted computed ComputedValue createDebugger getPersisted isComputed isPersisted json onUpdate persist PersistOperation PersistOptions PersistStorage store Store StoreData StoreState Subscriber Unsubscribe UnwrapComputedValue useJods usePersist".split(" "),
   "jods/preact": "clearPersisted computed ComputedValue getPersisted isComputed isPersisted json onUpdate persist PersistOperation PersistOptions PersistStorage store Store StoreData StoreState Subscriber Unsubscribe UnwrapComputedValue useJods usePersist".split(" "),
   "jods/zod": "j jod".split(" "),

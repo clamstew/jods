@@ -69,6 +69,7 @@ TodoApp.define("todo-app");
       '@submit does not reload the page: no preventDefault(). Other buttons in a form need type="button".',
       'Edit form with Save: <form @submit=${e => { todo.text = e.target.elements.text.value; e.target.reset(); }}> with <input name="text" value=${todo.text}>. Not .value= here: each render would put the saved text back. In a <textarea>: .defaultValue=. As a component, with a key: <main><todo-edit key=${todo.id} .todo=${todo}></todo-edit></main> (before 5.0, key only works in its own html: ${html`<todo-edit key=...>`}). No copied draft.',
       "Props: static props = { todo: null as any }, render({ todo }: typeof TodoRow.props), and <todo-row .todo=${todo}>.",
+      "Share state: import a store, pass a prop, or ancestor(this, ParentClass).",
       // Without this server, that page has no other topics: page.ts leaves these two notes out.
       'To tell people that a save failed, for example because the storage is full: persist(todos, "todos", { onError: () => (page.warning = "Not saved") }), with page as a store that is not saved. Without it, only the console says so. Also in jods/persist/session and jods/persist/indexeddb. More: get_jods_example with topic persist.',
       'Short forms. A part without its own state can be a function: const badge = user => html`<b>${user.name}</b>`, used as ${badge(user)}. Only if it is there: ${user.note && html`...`}, but count > 0 && ... for a number, because 0 shows. A form with several fields: Object.assign with FormData (topic edit). Several pages: one object with a view for each (topic pages). More: get_jods_example with a topic.',
@@ -169,21 +170,15 @@ t("cart.items", { count: 2 }); // "2 items"
       "Keep keys and data in other stores, never translated text.",
     ],
   },
-  context: {
-    subpath: "jods/context",
+  ancestor: {
+    subpath: "jods/element",
     code: `import { store } from "jods";
-import { JodsElement } from "jods/element";
+import { ancestor, JodsElement } from "jods/element";
 import { html } from "jods/html";
-import { provide, consume } from "jods/context";
 
-const TABS = "tabs";
-
-class XTabs extends JodsElement {
+export class XTabs extends JodsElement {
   static shadow = true;
   tabs = store({ active: "a" });
-  onconnect() {
-    provide(this, TABS, this.tabs, { signal: this.signal });
-  }
   render() {
     return html\`<slot></slot>\`;
   }
@@ -193,18 +188,20 @@ XTabs.define("x-tabs");
 class XTab extends JodsElement {
   static props = { name: "" };
   render({ name }: typeof XTab.props) {
-    const tabs = consume<typeof XTabs.prototype.tabs>(this, TABS);
-    return html\`<button @click=\${() => { if (tabs) tabs.active = name; }}>
-      \${name}\${tabs?.active === name ? " (on)" : ""}
+    const host = ancestor(this, XTabs);
+    if (!host) throw new Error("<x-tab> must be placed inside <x-tabs>");
+    const { tabs } = host;
+    return html\`<button @click=\${() => { tabs.active = name; }}>
+      \${name}\${tabs.active === name ? " (on)" : ""}
     </button>\`;
   }
 }
 XTab.define("x-tab");
 `,
     notes: [
-      "Optional subpath. For a fixed parent class, ancestor() from jods/element is enough.",
+      "ancestor(el, ParentClass) walks assigned slots, parent nodes, and shadow hosts.",
+      "Prefer the parent class, not a string tag. Throw if the parent is missing.",
       "JodsElement already re-renders when a store key that render() read changes. No second subscription.",
-      "consume(el, key) is undefined when nobody provides. consume(el, key, fallback) returns fallback.",
     ],
   },
   html: {
@@ -433,7 +430,7 @@ TeamPage.define("team-page");
       "A list from a store too: this.items.push(x) changes it in the store. this.items = [...] would not reach the store.",
       "The element's own list (the default in static props) is shared by all elements: this.items = [...this.items, x].",
       "Do not name a prop id, title or hidden: HTML has those.",
-      "Parent across Shadow DOM: ancestor(this, ParentClass) or ancestor(this, \"tag-name\"). Key-based: jods/context.",
+      "Parent across Shadow DOM: ancestor(this, ParentClass); throw if missing. Walks slots.",
     ],
   },
   styles: {
@@ -858,6 +855,8 @@ const ALIASES: Record<string, ExampleTopic> = {
   "static-styles": "styles",
   "static-hydrate": "hydrate",
   "jods/html/hydrate": "hydrate",
+  context: "ancestor",
+  "jods/context": "ancestor",
 };
 
 export function getJodsExample(

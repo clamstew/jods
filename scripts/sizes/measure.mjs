@@ -22,7 +22,7 @@ const PEERS = [
 ];
 
 /** Entries that have no limit in .size-limit.json. */
-const WITHOUT_LIMIT = ["jods/zod", "jods/context"];
+const WITHOUT_LIMIT = ["jods/zod"];
 
 /** What an app imports next to `store`. The first three come from `jods` too. */
 const FEATURES = {
@@ -47,7 +47,6 @@ const FEATURES = {
   "jods/sync": "{ sync }",
   "jods/stream": "{ stream }",
   "jods/i18n": "{ i18n }",
-  "jods/context": "{ provide, consume }",
   "jods/zod": "{ j }",
 };
 
