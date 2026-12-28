@@ -127,3 +127,32 @@ export function checkForms(el: Element): void {
     setTimeout(() => timer || stop(), 100);
   });
 }
+
+/** A list or object in `static props` belongs to all elements of the class. So it is frozen, and a warning says how to do it. */
+export function checkDefaults(props: Record<string, unknown>): void {
+  const seen = new WeakSet<object>();
+  const own = (v: any) => {
+    if (!v || typeof v != "object" || typeof v.subscribe == "function") return false; // a store
+    const proto = Object.getPrototypeOf(v);
+    return Array.isArray(v) || proto === Object.prototype || proto === null;
+  };
+  const freeze = (v: any): void => {
+    if (!own(v) || seen.has(v)) return;
+    seen.add(v);
+    for (const k of Object.keys(v)) freeze(v[k]);
+    Object.freeze(v);
+  };
+  for (const key in props) {
+    const v = props[key];
+    if (!own(v)) continue;
+    if (!Object.isFrozen(v))
+      console.warn(
+        '[jods/element] static props "' +
+          key +
+          '" is a shared mutable default. Replace it immutably (this.' +
+          key +
+          " = ...) or use a store() for mutable collections."
+      );
+    freeze(v);
+  }
+}
