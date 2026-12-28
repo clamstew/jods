@@ -12,6 +12,7 @@ Empieza con la opción por defecto de cada fila. Pasa a la más precisa solo cua
 | --- | --- | --- | --- |
 | Mostrar una lista | `.map()` dentro de `html` | `key=${id}` en la fila | las filas se mueven, o contienen campos o componentes |
 | Tabla grande | un componente | [un componente por fila](#rows) | hay más de 1.000 filas y las celdas cambian varias veces por segundo |
+| Datos en vivo | nada especial | [dibujar una vez por fotograma](#live) | cientos de mensajes por segundo cambian una lista larga |
 | Formulario | `.value=${s.x}` con `@input` | [campos con `name=`](./web-components#form-fields), leídos al enviar | nada más necesita el borrador mientras la persona escribe |
 | Valor derivado | `computed()` | recorrer [`json(store).list`](../api-reference.md) dentro | tiene 1.000 filas o más, y el resto del store cambia menos que la lista |
 | Varias escrituras | escrituras normales | [`batch(store, fn)`](../batch.md) | `onUpdate` o `history` están escuchando |
@@ -68,6 +69,28 @@ Pásale a la fila el objeto mismo (`.todo=${todo}`). Un cambio en `todo.done` ah
 
 - **El precio:** dibujar 1.000 filas tarda hasta un tercio más, y ocupa más memoria. Mira los [Benchmarks](../benchmarks.md#page)
 - **En una `<table>`** dale a la fila `display: table-row` en tu CSS, o sus celdas no quedan alineadas
+
+## Cientos de cambios por segundo {#live}
+
+Un componente se dibuja después de cada mensaje. Cuando llegan más de los que una pantalla puede mostrar, haz que se dibuje una vez por fotograma:
+
+```js
+class StockTable extends JodsElement {
+  update() {
+    this.frame ||= requestAnimationFrame(() => {
+      this.frame = 0;
+      super.update();
+    });
+  }
+  render() {
+    return html`${stocks.list.map(stock => html`<p key=${stock.id}>${stock.name} ${stock.price}</p>`)}`;
+  }
+}
+```
+
+Con 1.000 filas, y una de ellas cambiada por cada mensaje, una página aceptó 1.400 mensajes por segundo sin esto y 68.000 con esto (Chrome, jods 5.2.1). Para la mayoría de las páginas, la opción por defecto es bastante rápida.
+
+Si los mensajes llegan por [`stream()`](../streaming.md), `throttleMs: 200` hace allí lo mismo.
 
 ## Varias escrituras en un clic ya son un solo render
 
