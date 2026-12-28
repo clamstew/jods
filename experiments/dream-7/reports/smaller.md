@@ -125,6 +125,8 @@ What a pull request needs: about 165 tests of `history` are about `entries`, exa
 | `store = …` and `stores = […]` in an element. Only needed for stores of other libraries, or when `render()` reads nothing at first | subscribe in `onconnect()`, call `this.update()` | 0, and 1 in the docs |
 | `static hydrate`, own hydration without `jods/html` | import `jods/html/hydrate`, then every element takes over the HTML of the server | 0, and 7 in the docs |
 
+**In jods itself** six files used the two methods too: `useJods()` for React and for Preact, `jods/persist`, and three development builds. I had missed that, so React, Preact and `jods/persist` did not work on the branch from step 2 on, until December 28 (`c4b08e649`). `useJods()` is now the one of #637: it gives the cached copy `json(store)`, and is also right with the React Compiler.
+
 `JSON.stringify(store)` keeps working and leaves out computed values. I had removed that rule by mistake at first. The ten apps did not notice, but saving a store with 10,000 rows took 13 times as long, and wrote computed values into the storage.
 
 ## 5. Step 3: one clock
@@ -158,7 +160,8 @@ Vue 3.5, Svelte 5, Lit 3 and Solid 2 also tell later, in a microtask. Our ledger
 | Readers that read nothing or throw for a while | 18,325, 0 wrong. `next`: 20 of 11,144, see `#629` |
 | Elements against today's, side by side in Chrome: props, attributes, late definition, server HTML | 1,200 programs. 34 differ with server HTML (`onconnect()` comes before the first drawing), 15 in an own `set`: attributes go through it now |
 | Undo against a list of JSON texts | 144,304 programs, 1.7 million turns, 0 wrong |
-| Unit tests of today, unchanged, with a pause after each statement (`each-statement.mjs`) | 2,573 pass, 352 fail |
+| Unit tests of today, unchanged, with a pause after each statement (`each-statement.mjs`). It gives `subscribe()` and `getState()` back to the stores, so it does not show who in jods still uses them | 2,573 pass, 352 fail |
+| The 52 tests for React and Preact, without that help, after the repair | 48 pass. Three call the removed methods themselves, one waits 100 ms for a delay of 100 ms |
 
 The 352: 78 want the error of a subscriber in the line that wrote. About 130 are undo tests of step 1. About 60 are stores of other libraries, `static hydrate` and the old way elements and templates talk to each other. The rest look at `batch()`, at how often something is drawn, at a store inside a store, or right after a write.
 
