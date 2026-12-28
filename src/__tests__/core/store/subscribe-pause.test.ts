@@ -21,7 +21,7 @@ it("a subscriber that read nothing for a while still hears of what was replaced 
 
 // It saw the key before there was an object, so it never looked into the object. It still has to hear of it.
 describe("a reader hears of an object that it did not look at", () => {
-  const make = (): any => store({ e: 0, deep: { e: 0 }, i: 0, rows: [{ v: 1 }, { v: 2 }] });
+  const make = (): any => store({ e: 0, deep: { e: 0 }, i: 0, rows: [{ v: 1 }, { v: 2 }], none: [] });
   const paused = (write: (s: any) => void, read: (s: any) => void, edit: (s: any) => void, from?: any, fail?: boolean) => {
     const s = make();
     let pause = false, runs = 0;
@@ -49,6 +49,8 @@ describe("a reader hears of an object that it did not look at", () => {
     ["that a key got", (s) => (s.e = { v: 1 }), (s) => void s.e, (s) => (s.e.v = 2)],
     ["that a nested key got", (s) => (s.deep.e = { v: 1 }), (s) => void s.deep.e, (s) => (s.deep.e.v = 2)],
     ["in a list", (s) => (s.rows[1] = { v: 1 }), (s) => s.rows.map((r: any) => r.v), (s) => (s.rows[1].v = 2)],
+    ["in a list that was empty", (s) => s.none.push({ v: 1 }), (s) => s.none.map((r: any) => r.v), (s) => (s.none[0].v = 2)],
+    ["at the end of a list that was empty", (s) => s.none.push({ v: 1 }), (s) => void s.none.at(-1)?.v, (s) => (s.none[0].v = 2)],
   ])("%s, when it paused, threw, or belongs to another store", (_, write, read, edit) => {
     expect(paused(write, read, edit)).toBe(1);
     expect(paused(write, read, edit, undefined, true)).toBe(1);
@@ -144,7 +146,7 @@ describe("a reader hears of an object that it did not look at", () => {
         x >>>= 0;
         return x % n;
       };
-      const s: any = store({ a: 0, e: 0, q: { v: 1 }, rows: [{ v: 1 }] });
+      const s: any = store({ a: 0, e: 0, q: { v: 1 }, rows: rnd(2) ? [{ v: 1 }] : [] });
       const read = [
         () => JSON.stringify(json(s)),
         () => JSON.stringify([s.e?.v, s.e?.d?.v]),
@@ -166,10 +168,10 @@ describe("a reader hears of an object that it did not look at", () => {
             () => (s[k] = { v, d: { v } }),
             () => s[k]?.d && (s[k].d.v = v + 20),
             () => s.rows.push({ v }),
-            () => (s.rows[rnd(s.rows.length)] = { v, d: { v } }),
-            () => (s.rows[0].v = v + 10),
+            () => (s.rows[rnd(s.rows.length || 1)] = { v, d: { v } }),
+            () => s.rows[0] && (s.rows[0].v = v + 10),
             () => s.rows.push(typeof s.q === "object" ? s.q : { v }),
-            () => (s.q = s.rows[0]),
+            () => (s.q = s.rows[0] || 0),
           ][rnd(8)]();
         } catch {
           // it throws in the write
