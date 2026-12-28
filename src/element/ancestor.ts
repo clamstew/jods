@@ -1,18 +1,32 @@
 /** Closest ancestor (constructor or selector), crossing Shadow DOM. */
 export function ancestor<T extends Element>(
   el: Node,
-  match: abstract new (...args: any[]) => T
+  match: abstract new (...args: any[]) => T,
+  opt: { optional: true } // opt: { optional: true } returns null
 ): T | null;
 export function ancestor<T extends Element = Element>(
   el: Node,
-  selector: string
+  selector: string,
+  opt: { optional: true }
 ): T | null;
+export function ancestor<T extends Element>(
+  el: Node,
+  match: abstract new (...args: any[]) => T
+): T;
+export function ancestor<T extends Element = Element>(el: Node, selector: string): T;
 export function ancestor(
   el: Node,
-  match: (abstract new (...args: any[]) => Element) | string
+  match: (abstract new (...args: any[]) => Element) | string,
+  opt?: { optional?: boolean }
 ): Element | null {
   for (let n: any = el; (n = n.assignedSlot || n.parentNode || n.host); ) // n: current node in the walk
     if ((match as any).call ? n instanceof (match as any) : n.matches?.(match as string))
       return n; // call: constructor vs selector
-  return null;
+  if (opt?.optional) return null;
+  const t = (el as Element).localName || ""; // t: el tag, lowercase
+  throw Error(
+    (match as any).call
+      ? `<${t}> must be inside <${customElements.getName?.(match as any) || (match as any).name}>`
+      : `<${t}> has no ancestor matching "${match}"`
+  );
 }

@@ -266,7 +266,8 @@ test.describe("element lifecycle (Chromium + dist/)", () => {
         closedAssignedNull: closedChild.assignedSlot == null,
         closedHost: ancestor(closedChild, "#closed-host") === closed,
         closedWrapMiss:
-          ancestor(closedChild, "section.closed-slot-wrap") == null,
+          ancestor(closedChild, "section.closed-slot-wrap", { optional: true }) ==
+          null,
       };
     });
 
