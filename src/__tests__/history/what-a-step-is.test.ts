@@ -171,3 +171,27 @@ it("undo() draws a page once, and tells a subscriber once", async () => {
     [1, 1, 2, true, false],
   ]);
 });
+
+it.each<[string, object, (s: any) => void]>([
+  ['a write to the key ""', { groups: { "": 1 } }, (s) => (s.groups[""] = 2)],
+  ['a new key ""', { groups: { a: 1 } }, (s) => (s.groups[""] = 1)],
+  ["null instead of an invalid date", { due: new Date(NaN) }, (s) => (s.due = null)],
+  ["an invalid date instead of Infinity", { due: Infinity }, (s) => (s.due = new Date(NaN))],
+  ["a write beside a length that is NaN", { box: { length: NaN, width: 1 } }, (s) => (s.box.width = 2)],
+  ["an object that looks like the list before it", { tags: ["a"] }, (s) => (s.tags = { 0: "a", length: 1 })],
+])("%s is a step", async (_, start, write) => {
+  const s = store(start), h = history(s);
+  const before = structuredClone(start);
+  write(s);
+  await turn();
+  expect(at(h)).toEqual([true, false, 1, 1]);
+  h.undo();
+  expect(s).toEqual(before);
+});
+
+it("an invalid date that is set again is no step", async () => {
+  const s = store({ due: new Date(NaN) }), h = history(s);
+  s.due = new Date(NaN);
+  await turn();
+  expect(at(h)).toEqual([false, false, 0, 0]);
+});

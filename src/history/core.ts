@@ -7,12 +7,14 @@ type Step = Map<any, [node: any, was: any]>;
 
 const copy = (o: any): any => (Array.isArray(o) ? o.slice() : Object.defineProperties({}, Object.getOwnPropertyDescriptors(o)));
 const list = (v: any) => typeof v === "object" && v && !v[NODE] && isPlain(v);
+/** A Date as the text that is saved of it. */
+const day = (v: any) => (v instanceof Date ? v.toJSON() || "" + v : v);
 /** A method is no data: undo leaves the newest one where it is, and to write one is no step. Nor is it to add a computed value. */
 const stays = (was: any, now: any) => typeof now === "function" && (was === undefined || (typeof was === "function" && !was[COMPUTED_SYMBOL]));
 /** The keys that are different in `b`, or only the first one. It runs no getter. step: `a` is as it was before that. */
 const differ = (a: any, b: any, one?: number, step?: Step, deep = 0): string[] => {
   const out: string[] = [];
-  for (const k of new Set(a.length === b.length ? [...Object.keys(a), ...Object.keys(b)] : ["length"])) {
+  for (const k of new Set(Object.is(a.length, b.length) ? [...Object.keys(a), ...Object.keys(b)] : ["length"])) {
     const x = raw(valueAt(a, k)), y = raw(valueAt(b, k));
     if (!(k in a && k in b && same(x, y, step, deep)) && !stays(x, y) && out.push(k) && one) break;
   }
@@ -20,14 +22,12 @@ const differ = (a: any, b: any, one?: number, step?: Step, deep = 0): string[] =
 };
 /** The same content, as in a list that came again from the server? A Date is the same as its saved text. A Map, a store or an instance is only the same as itself. */
 const same = (a: any, b: any, step: Step | undefined, deep: number): boolean =>
-  Object.is(a, b) ||
-  (a instanceof Date || b instanceof Date
-    ? JSON.stringify(a) === JSON.stringify(b)
-    : list(a) && list(b) && deep < 99 && !differ(step?.get(a)?.[1] || a, b, 1, step, deep + 1)[0]);
+  Object.is(day(a), day(b)) ||
+  (list(a) && list(b) && Array.isArray(a) === Array.isArray(b) && deep < 99 && !differ(step?.get(a)?.[1] || a, b, 1, step, deep + 1).length);
 /** Is something in `v` that `step` changes? */
 const shows = (v: any, step: Step, seen = new Set()): any => {
   const o = bare(v), had = step.get(o);
-  if (had && differ(had[1], o, 1, step)[0]) return 1;
+  if (had && differ(had[1], o, 1, step).length) return 1;
   return list(o) && !seen.has(o) && seen.add(o) && (Array.isArray(o) ? o : Object.keys(o).map((k) => valueAt(o, k))).some((x) => shows(x, step, seen));
 };
 
@@ -70,7 +70,7 @@ export class History<T = any> {
     // kind, typed: how this turn and the last step are typed. 1: letters go, 2: letters come, 0: not typed. going: subscribers hear of undo() or redo()
     let kind = 0, typed = 0, going = 0;
     const open = () => {
-      for (const [o, [, was]] of now) if (differ(was, o, 1)[0]) return 1;
+      for (const [o, [, was]] of now) if (differ(was, o, 1).length) return 1;
       return 0;
     };
     const live: any = {

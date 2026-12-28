@@ -1,6 +1,6 @@
 // node scripts/fuzz/undo.mjs <folder with dist> [seconds] [first program]: undo against plain copies of the whole state.
-// One turn is a random row of writes, undo(), redo(), travelTo(), flush() and clear(), in a batch() or not. The store holds dates, maps, NaN, a method, a getter
-// and two stores inside each other. A second history of the same store and one of the store inside undo things too: for the first one that is a write.
+// One turn is a random row of writes, undo(), redo(), travelTo(), flush() and clear(), in a batch() or not. The store holds dates, maps, NaN, a method, a getter,
+// keys such as "" and `length`, and two stores inside each other. A second history of the same store and one of the store inside undo things too: for the first one that is a write.
 // After each of these: is the state right, are currentIndex and length, and does everyone who reads them know? Prints `{}` when nothing is wrong,
 // and otherwise the shortest program of each kind.
 import { pathToFileURL } from "node:url";
@@ -15,8 +15,8 @@ const show = (v) =>
   maps.includes(v) ? "map" + maps.indexOf(v)
   : v instanceof Date ? "day" + +v
   : Array.isArray(v) ? `[${v.map(show)}]`
-  : v && typeof v === "object" ? `{${Object.keys(v).sort().filter((k) => typeof v[k] !== "function").map((k) => k + ":" + show(v[k]))}}`
-  : typeof v === "string" ? JSON.stringify(v) : String(v);
+  : v && typeof v === "object" ? `{${Object.keys(v).sort().filter((k) => typeof v[k] !== "function").map((k) => (k || "nokey") + ":" + show(v[k]))}}`
+  : typeof v === "string" ? JSON.stringify(v) : Object.is(v, -0) ? "-0" : String(v);
 const kinds = {}, shortest = {};
 let programs = 0, turns = 0, left = 0;
 for (let id = +first, end = performance.now() + seconds * 1000; performance.now() < end; id++, programs++) {
@@ -79,10 +79,11 @@ for (let id = +first, end = performance.now() + seconds * 1000; performance.now(
       log.push(`${where}.${["push", "shift", "reverse", "copy", "length", "pop"][how]}`);
       [() => o.push(row()), () => o.shift(), () => o.reverse(), () => ((where === "rows" ? s : s.inner).rows = copy), () => (o.length = 0), () => o.pop()][how]();
     } else {
-      const key = [Object.keys(o).find((k) => /^[nxz]$|^t$/.test(k)), "at", "extra"][r(3)], v = [r(3), r(3), null, NaN, undefined, new Date(r(3)), maps[r(3)], { a: r(2) }, none][r(9)];
-      log.push(`${where}.${key}=${v === none ? "delete" : show(v)}`);
+      const own = Object.keys(o).find((k) => /^[nxz]$|^t$/.test(k)), key = [own, "at", "extra", "", "length"][r(5)];
+      const v = [r(3), r(3), null, NaN, undefined, new Date(r(3)), maps[r(3)], { a: r(2) }, none, new Date(NaN), Infinity, -0, "", [], { length: 0 }, { "": r(2) }][r(16)];
+      log.push(`${where}.${key || "nokey"}=${v === none ? "delete" : show(v)}`);
       if (v !== none) o[key] = v;
-      else if (key !== "extra" && key !== "at") o[key] = 1;
+      else if (key === own) o[key] = 1;
       else delete o[key];
     }
     open = 1;
