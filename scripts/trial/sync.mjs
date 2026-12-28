@@ -8,11 +8,13 @@
 //   slow    changes are collected for long               chain   some pages are connected through other pages
 //   restart the server writes to a file, falls over at any moment, and starts with the file
 //   close   pages save too, are closed with changes that nobody heard of, and opened again
+//   secret  some objects have a key that `check` refuses: nobody may ever send it
+//   junk    spoiled messages arrive too: nothing may break, and in the end everybody still has the same data
 // SEED=123 starts with that program. SHOW=1 prints the first one that is not right. SYNC=sync takes today's jods/sync (bus only).
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 const [, , dist = "dist", seconds = 5, ...chosen] = process.argv, today = process.env.SYNC === "sync", at = (f) => pathToFileURL(resolve(dist, f)).href;
-const settings = chosen.length ? chosen : ["bus+own+any", "bus+free+any+break", "bus+free+any+slow", "server+free+any+chain", "server+own+restart+any", "server+free+restart+close+any+chain", "server+own+restart+close+any", "tabs"];
+const settings = chosen.length ? chosen : ["bus+own+any", "bus+free+any+break", "bus+free+any+slow", "server+free+any+chain", "server+own+restart+any", "server+free+restart+close+any+chain", "server+own+restart+close+any", "tabs", "bus+free+any+break+secret", "server+free+restart+any+secret", "bus+free+any+junk", "server+free+restart+any+junk"];
 
 // Timers that a program runs by hand, in any order, and a clock of its own
 const timers = new Map(), later = globalThis.setTimeout; let ids = 0, clock = 0, me;
@@ -26,7 +28,8 @@ globalThis.addEventListener = (type, fn) => type === "storage" && me.on.add(fn);
 globalThis.removeEventListener = (type, fn) => me.on.delete(fn);
 const { store, json } = await import(at("index.js")), { sync } = await import(at(today ? "sync.js" : "live.js")), { saved } = today ? {} : await import(at("live-saved.js"));
 
-let seed, id, gone;
+let seed, id, gone, hidden, spoiled;
+const check = (path) => !path.includes("hidden"), without = (v) => (hidden ? JSON.parse(JSON.stringify(v, (k, x) => (k === "hidden" ? undefined : x))) : v);
 const rnd = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const int = (n) => Math.floor(rnd() * n), pick = (l) => l[int(l.length)], coin = (p = 0.5) => rnd() < p;
 const tick = async () => { for (let i = 0; i < 6; i++) await null; };
@@ -40,10 +43,11 @@ const listOp = (l, item, full) => {
   if (full) ops.push(() => l.reverse(), () => l.sort((a, b) => (String(a.t) < String(b.t) ? 1 : -1)), () => (l.length = 0));
   pick(ops)();
 };
+const secret = (p) => (hidden && coin(p) ? { hidden: "secret" + int(9) } : {});
 /** One change somewhere in `s` */
 const change = (s) => {
   const row = (l) => { const r = l?.length && pick([...l]); return r && typeof r === "object" ? r : 0; }, key = () => pick(Object.keys(s.map).sort()) ?? "z";
-  const item = () => ({ id: ++id, t: "t" + int(9), done: false, ...(coin(0.2) ? { subs: [{ id: 1, n: 0 }] } : {}) });
+  const item = () => ({ id: ++id, t: "t" + int(9), done: false, ...(coin(0.2) ? { subs: [{ id: 1, n: 0, ...secret(0.5) }] } : {}), ...secret(0.5) });
   const ops = [
     () => s.n++, () => (s.text = "x" + int(9)), () => s.user && (s.user.name = "n" + int(9)), () => s.user?.address && (s.user.address.city = "c" + int(9)), () => s.user?.tags?.push && listOp(s.user.tags, () => "t" + int(9)),
     () => s.map && (s.map["k" + int(4)] = { v: int(9) }), () => s.map && delete s.map[key()], () => { const x = s.map?.[key()]; if (x && typeof x === "object") x.v = value(1); },
@@ -54,10 +58,11 @@ const change = (s) => {
     () => (s["free" + int(3)] = value()), () => delete s["free" + int(3)],
     // a row is removed, and comes back later with its id, as after undo
     () => { if (s.list?.length) gone = JSON.stringify(s.list.splice(int(s.list.length), 1)[0]); }, () => { const x = gone && JSON.parse(gone); if (x?.id && s.list?.push && !s.list.some((y) => y?.id === x.id)) s.list.splice(int(s.list.length + 1), 0, x); },
+    ...(hidden ? [() => Object.assign(pick([s, s.user, row(s.list)]) || {}, secret(1)), () => (s["free" + int(3)] = { in: [secret(1), { v: 1, ...secret(1) }] }), () => (s.user = { name: "new", ...secret(1), address: secret(1) })] : []),
     // whole parts are replaced, a list gets an item without an id, an item gets another id
     ...(coin(0.15) ? [() => (s.list = coin() ? [] : [item(), item()]), () => (s.map = {}), () => (s.user = { name: "new", tags: [], address: { city: "x" } }), () => delete s[pick(["user", "map", "list", "plain"])], () => (s.list = (s.list || []).filter((x) => x && !x.done)), () => s.list?.push && s.list.push(coin() ? { t: "no id" } : 5), () => { const r = row(s.list); if (r) r.id = ++id; }] : []),
   ];
-  pick(ops)();
+  try { pick(ops)(); } catch (e) { if (!spoiled) throw e; } // it may meet nonsense that it was sent
 };
 
 /** What must come out: all changes of all messages, made one after the other in their order. It shares no code with jods/live */
@@ -88,6 +93,15 @@ const inOrder = (first, messages) => {
   return plain(root);
 };
 
+/** The same message with something wrong in it, or no message at all */
+const junk = () => pick([null, 0, -1, 5, "", "x", "9", true, 1e300, [], {}, [1], [[7]], [7, 0], { id: 1 }, ["__proto__"], ["list", [1]], [{ id: 1 }, { id: 1 }], [{ id: 1 }, { id: 2 }]]);
+const spoil = (t) => {
+  const m = JSON.parse(t), i = int(m.ops.length), op = m.ops[i];
+  if (!op || coin(0.1)) return pick([() => "x", () => JSON.stringify(junk()), () => JSON.stringify({ hi: 1, ops: junk() })])();
+  pick([() => (op[0] = junk()), () => (op[2] = junk()), () => (op[2][int(op[2].length + 1)] = junk()), () => op[2].splice(int(op[2].length), 1), () => (op[3] = junk()), () => op.splice(3), () => (op[4] = int(9)), () => (m.ops[i] = junk())])();
+  op[1] = "junk" + ++spoiled; // two changes with one number and one name would be different ones for everybody
+  return JSON.stringify(m);
+};
 const timer = () => { const all = [...timers.keys()]; if (!all.length) return false; const id = pick(all), fn = timers.get(id); timers.delete(id); fn(); return true; };
 /** Lets everything arrive */
 const quiet = async (deliver, waits) => { for (let i = 0; i < 6000; i++) { await tick(); if (!deliver() && !timer()) { await tick(); if (!timers.size && !waits()) return; } } throw Error("never quiet"); };
@@ -101,8 +115,8 @@ const bus = async (has) => {
     side.link = { readyState: 1, send(t) { if (side.link.readyState !== 1) throw Error("closed"); log.push(t); for (const o of sides) if (o !== side && o.link.readyState === 1) { const k = i + ">" + o.i; (queues.get(k) || queues.set(k, []).get(k)).push(t); } }, addEventListener: (t, f) => on[t]?.add(f), removeEventListener: (t, f) => on[t]?.delete(f) };
     return side;
   });
-  for (const s of sides) sync(s.link, s.s, { throttleMs: 1, onError: (e) => errors.push(e) });
-  const deliver = () => { const full = [...queues].filter(([, q]) => q.length); if (!full.length) return false; const [k, q] = pick(full), t = q.splice(has.any ? int(q.length) : 0, 1)[0]; sides[+k.split(">")[1]].on.message.forEach((f) => f({ data: t })); return true; };
+  for (const s of sides) sync(s.link, s.s, { throttleMs: 1, onError: (e) => errors.push(e), ...(has.secret && { check }) });
+  const deliver = () => { const full = [...queues].filter(([, q]) => q.length); if (!full.length) return false; const [k, q] = pick(full), t = q.splice(has.any ? int(q.length) : 0, 1)[0]; const hear = (data) => sides[+k.split(">")[1]].on.message.forEach((f) => f({ data })); if (has.junk && coin(0.2)) hear(spoil(t)); hear(t); return true; };
   const down = (s) => { s.link.readyState = 3; for (const [k, q] of queues) if (k.endsWith(">" + s.i)) q.length = 0; s.on.close.forEach((f) => f({})); };
   const open = (s) => { s.link.readyState = 1; s.on.open.forEach((f) => f({})); };
   const calm = () => quiet(deliver, () => [...queues.values()].some((q) => q.length));
@@ -116,9 +130,11 @@ const bus = async (has) => {
   }
   for (const s of sides) if (s.link.readyState !== 1) open(s);
   await calm();
+  if (has.junk) { has.junk = false; for (const s of sides) { down(s); open(s); } await calm(); return compare(sides.map((o) => ["side " + o.i, json(o.s)]), text(json(sides[0].s))); }
   if (errors.length) throw errors[0];
+  if (log.some((t) => t.includes("secret"))) return { sent: log.find((t) => t.includes("secret")) };
   if (has.own) { for (const w of sides) { const bad = compare(sides.map((o) => ["side " + o.i, json(o.s)["p" + w.i]]), text(json(w.s)["p" + w.i])); if (bad) return bad; } return; }
-  return compare(sides.map((o) => ["side " + o.i, json(o.s)]), text(today ? json(sides[0].s) : inOrder(first, log)));
+  return compare(sides.map((o) => ["side " + o.i, without(json(o.s))]), text(today ? json(sides[0].s) : inOrder(first, log)));
 };
 
 const server = async (has) => {
@@ -131,13 +147,13 @@ const server = async (has) => {
     pipes.add(ends);
     return ends;
   };
-  const join = (s, link, more = {}) => sync(link, s, { throttleMs: 1, onError: (e) => errors.push(e), ...more });
+  const join = (s, link, more = {}) => sync(link, s, { throttleMs: 1, onError: (e) => errors.push(e), ...(has.secret && { check }), ...more });
   const boot = (more = {}) => { const it = { s: store({ ...structuredClone(data), ...more }) }; if (has.restart) join(it.s, (it.file = file(files)), { source: true }); return it; };
   let main = boot();
   const connect = (p) => { const [a, b] = pipe(); p.ends = [a, b]; p.up = has.chain && pages.length > 1 && p.i ? pages[int(p.i)] : main; p.stop = join(p.s, a.link); p.other = join(p.up.s, b.link, p.up === main && !has.restart ? { source: true } : {}); p.on = true; };
   const cut = (p, stop = coin()) => { p.on = false; for (const e of p.ends) { e.readyState = 3; e.inbox.length = 0; } if (stop) { p.stop(); p.other(); p.ends = null; } };
   const back = (p) => { if (!p.ends || p.up.gone || coin(0.3)) { if (p.ends) { p.stop(); p.other(); } connect(p); } else { p.on = true; for (const e of p.ends) e.readyState = 1; for (const e of coin() ? [...p.ends] : [...p.ends].reverse()) e.on.open.forEach((f) => f({})); } };
-  const deliver = () => { const full = [...pipes].flat().filter((e) => e.inbox.length); if (!full.length) return false; const e = pick(full), t = e.inbox.splice(has.any ? int(e.inbox.length) : 0, 1)[0]; log.push(t); e.on.message.forEach((f) => f({ data: t })); return true; };
+  const deliver = () => { const full = [...pipes].flat().filter((e) => e.inbox.length); if (!full.length) return false; const e = pick(full), t = e.inbox.splice(has.any ? int(e.inbox.length) : 0, 1)[0]; log.push(t); const hear = (data) => e.on.message.forEach((f) => f({ data })); if (has.junk && coin(0.2)) hear(spoil(t)); hear(t); return true; };
   const calm = () => quiet(deliver, () => [...pipes].flat().some((e) => e.inbox.length));
   const load = (p) => { p.s = store(coin() ? {} : { n: 0, list: [] }); if (has.close) p.close = join(p.s, file(p.lines)); };
   const enter = () => { const p = { i: pages.length, lines: [] }; load(p); pages.push(p); connect(p); };
@@ -159,8 +175,10 @@ const server = async (has) => {
   }
   for (const p of pages) if (!p.on) back(p);
   await calm();
+  if (has.junk) { has.junk = false; for (const p of pages) { cut(p); back(p); } await calm(); return compare(pages.map((p) => ["page " + p.i, json(p.s)]), text(json(main.s))); }
   if (errors.length) throw errors[0];
-  const see = (s) => { const all = json(s); return has.own ? Object.fromEntries(pages.map((p) => ["p" + p.i, all["p" + p.i]])) : all; };
+  if (log.some((t) => t.includes("secret"))) return { sent: log.find((t) => t.includes("secret")) };
+  const see = (s) => { const all = without(json(s)); return has.own ? Object.fromEntries(pages.map((p) => ["p" + p.i, all["p" + p.i]])) : all; };
   return compare([["server", see(main.s)], ...pages.map((p) => ["page " + p.i, see(p.s)])], text(has.own ? Object.fromEntries(pages.map((p) => ["p" + p.i, truth["p" + p.i]])) : inOrder({}, log)));
 };
 
@@ -186,8 +204,8 @@ let all = 0, wrong = 0;
 for (const setting of settings) {
   const words = setting.split("+"), has = Object.fromEntries(words.map((w) => [w, true])), program = { bus, server, tabs: browser }[words[0]], end = performance.now() + seconds * 1e3; let n = 0, bad = 0, first;
   for (let k = +(process.env.SEED || 1); performance.now() < end; k++, n++) {
-    seed = k; id = 100; gone = 0; timers.clear(); clock = 1.7e12; Date.now = () => (clock += rnd() < 0.2 ? 1 : 0); // many changes in one millisecond
-    let r; try { r = await program(has); } catch (e) { r = { error: e.stack.slice(0, 600) }; }
+    seed = k; id = 100; gone = spoiled = 0; hidden = has.secret; timers.clear(); clock = 1.7e12; Date.now = () => (clock += rnd() < 0.2 ? 1 : 0); // many changes in one millisecond
+    let r; try { r = await program({ ...has }); } catch (e) { r = { error: e.stack.slice(0, 600) }; }
     if (r) { bad++; first ||= { program: k, ...r }; }
   }
   all += n; wrong += bad; console.log(`${setting}: ${n} programs, ${bad} not right${bad ? ` (${((bad / n) * 100).toFixed(1)}%), the first is ${first.program}` : ""}`); if (bad && process.env.SHOW) console.log(first);

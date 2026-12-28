@@ -133,6 +133,50 @@ describe("a small sync", () => {
     expect(sent.join()).not.toContain("secret");
   });
 
+  it("asks for everything inside a new row too, so a password stays where it is", async () => {
+    const board: any = store({ users: [{ id: 1, name: "Ann", password: "secret" }], keys: ["a", "b"] }), page: any = store({}), { a, b, sent } = wire();
+    const check = (path: any[], value: any) => !path.includes("password") && value !== "b" && value?.id !== 9;
+    sync(a, board, { source: true, throttleMs: 0, check });
+    sync(b, page, { throttleMs: 0 });
+    await arrive();
+    expect(json(page)).toEqual({ users: [{ id: 1, name: "Ann" }], keys: ["a", null] });
+    board.users.push({ id: 2, name: "Bob", login: { password: "secret", mail: "b@b.b" } }, { id: 9, name: "nobody" });
+    board.users[0].password = "secret 2";
+    await arrive();
+    expect(json(page.users)).toEqual([{ id: 1, name: "Ann" }, { id: 2, name: "Bob", login: { mail: "b@b.b" } }]);
+    expect(sent.join()).not.toContain("secret");
+
+    // The same for what comes in
+    page.users.push({ id: 3, name: "Cleo", password: "theirs" });
+    page.users[0].password = "theirs";
+    await arrive();
+    expect(json(board.users[0])).toEqual({ id: 1, name: "Ann", password: "secret 2" });
+    expect(json(board.users.find((u: any) => u.id === 3))).toEqual({ id: 3, name: "Cleo" });
+  });
+
+  it("goes on after messages that make no sense", async () => {
+    const errors: any[] = [], board: any = store({ title: "a", tasks: rows(2) }), page: any = store({}), w = wire(), tomorrow = Date.now() + 9e7;
+    sync(w.a, board, { source: true, throttleMs: 0, onError: (e) => errors.push(e) });
+    sync(w.b, page, { throttleMs: 0 });
+    await arrive();
+    for (const ops of [5, "x", null, {}, [null], [5], [[]], [[1, 2]], [[tomorrow, "x", ["title"], "far ahead"]], [["1", "x", 5, 1]], [[Date.now(), "x", []]], [[Date.now(), "x", [["tasks"]], 1]], [[Date.now(), "x", ["__proto__", "bad"], 1]], [[NaN, "x", ["title"], 1]]])
+      w.b.send!(JSON.stringify({ hi: 1, ops }));
+    w.b.send!("no json");
+    await arrive();
+    expect(errors.length).toBeGreaterThan(5);
+    expect(json(board)).toEqual({ title: "a", tasks: rows(2) });
+    expect(({} as any).bad).toBeUndefined();
+
+    page.tasks[1].done = true;
+    board.title = "b";
+    await arrive();
+    const late: any = store({}), other = wire(); // and somebody new still gets everything
+    sync(other.a, board, { throttleMs: 0 });
+    sync(other.b, late, { throttleMs: 0 });
+    await arrive();
+    for (const s of [board, page, late]) expect(json(s)).toEqual({ title: "b", tasks: [rows(2)[0], { ...rows(2)[1], done: true }] });
+  });
+
   it("leaves computed values alone", async () => {
     const make = (): any => {
       const s: any = store({ tasks: rows(2), open: computed(() => s.tasks.filter((t: any) => !t.done).length) });

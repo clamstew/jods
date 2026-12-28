@@ -27,7 +27,10 @@ export interface LiveOptions {
   throttleMs?: number;
   /** For a server: what is in this store at the start counts for everybody. */
   source?: boolean;
-  /** May this change go out, or come in? `path` is for example ["tasks", [7], "done"]. */
+  /**
+   * May this go out, or come in? `path` is for example ["tasks", [7], "done"]. It is asked for everything inside a new value
+   * too, and what it refuses is left out. So (path) => !path.includes("password") keeps every password here.
+   */
   check?: (path: any[], value: any, incoming: boolean) => unknown;
   onError?: (error: any) => void;
 }
@@ -165,10 +168,14 @@ const share = (store: any) => {
   };
   /** Takes in a change from another side. Was it new? */
   const take = (op: Op): any => {
-    const [p, , , o] = find(op[2]);
-    count = Math.max(count, op[0]);
+    const [n, , path, value, position] = op, step = path.at(-1);
+    // Numbers from tomorrow on would win for ever. A row has the id that the path says, and its position is a number
+    const place = !shape(step) || (step[1] === 0 ? value : value == null || (value.id === step[0] && position));
+    if (!(n > 0 && n < Date.now() + 864e5) || typeof path[0] != "string" || path.some(bad) || (place !== true && typeof place != "number")) throw Error("not a change: " + text(op));
+    const [p, , , o] = find(path);
+    count = Math.max(count, n);
     // This place, or something around it, was changed later, or it is known already
-    if ((o && !later(op, o)) || op[2].some(bad)) return;
+    if (o && !later(op, o)) return;
     // What was changed later inside is made again, the rest is history
     const again = all(p).filter((x) => later(x, op));
     p.c.clear();
@@ -192,10 +199,31 @@ const share = (store: any) => {
     timer ||= setTimeout(tell, wait);
   });
 
-  return (link: Link, { throttleMs = 100, source, check = () => 1, onError = console.error }: LiveOptions): (() => void) => {
+  return (link: Link, { throttleMs = 100, source, check, onError = console.error }: LiveOptions): (() => void) => {
+    /** A copy without what `check` refuses inside */
+    const inner = (path: any[], value: any, incoming: boolean): any => {
+      const type = shape(value), named = names(value), out: any = type > 1 ? [] : {};
+      for (const k in type && value) {
+        const p = [...path, named ? [value[k].id] : type > 1 ? +k : k];
+        out[k] = check!(p, value[k], incoming) ? inner(p, value[k], incoming) : undefined;
+      }
+      return !type ? value : named ? out.filter(Boolean) : out;
+    };
+    /** The changes that get through. Those that come in are made in the store */
+    const pass = (ops: Op[], incoming: boolean): Op[] =>
+      ops.flatMap((op: any) => {
+        try {
+          const [, , path, value] = op;
+          if (check) op = check(path, value, incoming) && Object.assign([...op], 3 in op && { 3: inner(path, value, incoming) });
+          return op && (!incoming || take(op)) ? [op] : [];
+        } catch (e) {
+          onError(e);
+          return [];
+        }
+      });
     /** hi: 1 asks for all that the other side knows */
     const send = (ops: Op[], hi?: number): void => {
-      ops = ops.filter((op) => check(op[2], op[3], false));
+      ops = pass(ops, false);
       if ((!ops[0] && !hi) || !isOpen(link)) return; // all of it goes out when it opens
       try {
         link[link.send ? "send" : "postMessage"]!(text({ hi, ops }));
@@ -208,15 +236,9 @@ const share = (store: any) => {
       try {
         m = JSON.parse(event.data);
       } catch {}
-      if (!m?.ops) return;
+      if (!Array.isArray(m?.ops)) return;
       collect(); // what was changed here before gets its number before
-      const fresh = m.ops.filter((op: Op) => {
-        try {
-          return check(op[2], op[3], true) && take(op);
-        } catch (e) {
-          onError(e);
-        }
-      });
+      const fresh = pass(m.ops, true);
       last = json(store);
       links.forEach((other) => other === send || other(fresh));
       if (m.hi) send(all(root));
