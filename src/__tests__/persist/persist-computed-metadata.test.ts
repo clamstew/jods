@@ -2,7 +2,8 @@ import { describe, it, expect, vi } from "vitest";
 import { store } from "../../core/store";
 import { computed } from "../../computed";
 import { json } from "../../json";
-import { persist, isPersisted, getPersistMeta } from "../../persist";
+import { isPersisted, getPersistMeta } from "../../persist";
+import { persist } from "../../test/withFilter";
 
 const createMockStorage = () => {
   const storage: {

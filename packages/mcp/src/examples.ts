@@ -64,11 +64,12 @@ TodoApp.define("todo-app");
       'Change the store directly: todos.items.push(x), todo.done = true. No copies with map() or {...}. Removing with filter() is fine.',
       "computed: read todos.left, without () or .value.",
       "persist(store, key) loads at once and saves by itself, undone changes too. When validate returns false, the start values stay. Open tabs follow each other too, so do not add sync for that. What belongs to one tab goes in another store.",
-      "Undo is .undo(), redo is .redo(). history() comes after persist(), or Undo removes what was loaded. One step per write (from another tab too), 49 back at most, gone after a reload. Several writes as one: batch(todos, () => { ... }) from jods/batch.",
+      "Undo is .undo(), redo is .redo(). history() after persist(). One turn is one step; `${h.currentIndex} / ${h.length}`; travelTo(h.length) is latest. Across turns, { throttleMs }. batch() only delays subscriber calls in one turn.",
       "html: @event, .property (inputs, textarea, objects), ?attribute (on or off), attribute=${value}, key=${id} on a row's first element. Text is escaped. null and false show nothing. Return one template, never a bare list.",
       '@submit does not reload the page: no preventDefault(). Other buttons in a form need type="button".',
       'Edit form with Save: <form @submit=${e => { todo.text = e.target.elements.text.value; e.target.reset(); }}> with <input name="text" value=${todo.text}>. Not .value= here: each render would put the saved text back. In a <textarea>: .defaultValue=. As a component, with a key: <main><todo-edit key=${todo.id} .todo=${todo}></todo-edit></main> (before 5.0, key only works in its own html: ${html`<todo-edit key=...>`}). No copied draft.',
       "Props: static props = { todo: null as any }, render({ todo }: typeof TodoRow.props), and <todo-row .todo=${todo}>.",
+      "Share state: import a store, pass a prop, or ancestor(this, ParentClass).",
       // Without this server, that page has no other topics: page.ts leaves these two notes out.
       'To tell people that a save failed, for example because the storage is full: persist(todos, "todos", { onError: () => (page.warning = "Not saved") }), with page as a store that is not saved. Without it, only the console says so. Also in jods/persist/session and jods/persist/indexeddb. More: get_jods_example with topic persist.',
       'Short forms. A part without its own state can be a function: const badge = user => html`<b>${user.name}</b>`, used as ${badge(user)}. Only if it is there: ${user.note && html`...`}, but count > 0 && ... for a number, because 0 shows. A form with several fields: Object.assign with FormData (topic edit). Several pages: one object with a view for each (topic pages). More: get_jods_example with a topic.',
@@ -146,7 +147,7 @@ onUpdate(cart, () => {
 cart.count++;
 `,
     notes: [
-      "diff() is also on jods in 5.x. From 6.0, import it from jods/diff.",
+      "Import diff from jods/diff. It is no longer on the main jods entry.",
       "It returns what changed, or undefined if nothing did.",
     ],
   },
@@ -169,21 +170,15 @@ t("cart.items", { count: 2 }); // "2 items"
       "Keep keys and data in other stores, never translated text.",
     ],
   },
-  context: {
-    subpath: "jods/context",
+  ancestor: {
+    subpath: "jods/element",
     code: `import { store } from "jods";
-import { JodsElement } from "jods/element";
+import { ancestor, JodsElement } from "jods/element";
 import { html } from "jods/html";
-import { provide, consume } from "jods/context";
 
-const TABS = "tabs";
-
-class XTabs extends JodsElement {
+export class XTabs extends JodsElement {
   static shadow = true;
   tabs = store({ active: "a" });
-  onconnect() {
-    provide(this, TABS, this.tabs, { signal: this.signal });
-  }
   render() {
     return html\`<slot></slot>\`;
   }
@@ -193,18 +188,20 @@ XTabs.define("x-tabs");
 class XTab extends JodsElement {
   static props = { name: "" };
   render({ name }: typeof XTab.props) {
-    const tabs = consume<typeof XTabs.prototype.tabs>(this, TABS);
-    return html\`<button @click=\${() => { if (tabs) tabs.active = name; }}>
-      \${name}\${tabs?.active === name ? " (on)" : ""}
+    const host = ancestor(this, XTabs);
+    if (!host) throw new Error("<x-tab> must be placed inside <x-tabs>");
+    const { tabs } = host;
+    return html\`<button @click=\${() => { tabs.active = name; }}>
+      \${name}\${tabs.active === name ? " (on)" : ""}
     </button>\`;
   }
 }
 XTab.define("x-tab");
 `,
     notes: [
-      "Optional subpath. For a fixed parent class, ancestor() from jods/element is enough.",
+      "ancestor(el, ParentClass) walks assigned slots, parent nodes, and shadow hosts.",
+      "Prefer the parent class, not a string tag. Throw if the parent is missing.",
       "JodsElement already re-renders when a store key that render() read changes. No second subscription.",
-      "consume(el, key) is undefined when nobody provides. consume(el, key, fallback) returns fallback.",
     ],
   },
   html: {
@@ -433,7 +430,7 @@ TeamPage.define("team-page");
       "A list from a store too: this.items.push(x) changes it in the store. this.items = [...] would not reach the store.",
       "The element's own list (the default in static props) is shared by all elements: this.items = [...this.items, x].",
       "Do not name a prop id, title or hidden: HTML has those.",
-      "Parent across Shadow DOM: ancestor(this, ParentClass) or ancestor(this, \"tag-name\"). Key-based: jods/context.",
+      "Parent across Shadow DOM: ancestor(this, ParentClass); throw if missing. Walks slots.",
     ],
   },
   styles: {
@@ -598,9 +595,10 @@ class NoteEditor extends JodsElement {
 NoteEditor.define("note-editor");
 `,
     notes: [
-      "Typed text is one step, until a pause of a second or another change. For values that change by themselves, such as an answer that arrives in parts: { throttleMs: 300 }. Before jods 4.7, each letter is a step.",
-      "Each other write is a step, also two writes in one click. To make them one: batch(note, () => { ... }) from jods/batch.",
-      "It records the whole store. Put what should not be undone in another store.",
+      "Typed text is one step, until a pause of a second or another change. Deleting or pasting begins a new step. For values that change by themselves, such as an answer that arrives in parts: { throttleMs: 300 }. Before jods 4.7, each letter is a step.",
+      "One turn of writes is one step, also two writes in one click. Across turns, use { throttleMs }. batch() from jods/batch is synchronous and only delays store subscriber calls in one turn. Call flush() to seal a step now.",
+      "Each step keeps only what changed, not a full snapshot. No entries, getEntries(), or getCurrentIndex(). Use reactive currentIndex and length: `${h.currentIndex} / ${h.length}`; travelTo(h.length) is the latest. Put what should not be undone in another store.",
+      "Replace a Date to record a step. An in-place Date mutation is unseen by the store; undo() keeps the same Date object, as with a Map. Added methods and computed stay; a replaced computed comes back on undo.",
       "With persist: call history() after persist(), or Undo removes what was loaded.",
       "Name it after its store: note, noteHistory.",
       "Before jods 4.6: back(), forward(), canBack and canForward, called in a function: @click=${() => noteHistory.back()}.",
@@ -654,6 +652,24 @@ await persist(drawings, "drawings");
       "Wait for it before you change the store: loading takes a moment. No validate. onError from jods 4.9 on: also when saved data cannot be loaded.",
     ],
   },
+  filter: {
+    subpath: "jods/persist/filter",
+    code: `import { store } from "jods";
+import { persist } from "jods/persist";
+import { filter } from "jods/persist/filter";
+
+const saved = new Map<string, string>();
+const storage = {
+  getItem: (key: string) => saved.get(key) ?? null,
+  setItem: (key: string, value: string) => void saved.set(key, value),
+};
+const user = store({ name: "Ann", password: "" });
+persist(storage, user, { key: "user", filter: filter({ denyList: ["password"] }) });
+`,
+    notes: [
+      "Import filter from jods/persist/filter. denyList, allowList, sensitiveKeys and persistenceFilter on persist() throw, and nothing is saved.",
+    ],
+  },
   adapters: {
     subpath: "jods/persist",
     code: `import { store } from "jods";
@@ -668,6 +684,20 @@ persist(createAPIStorage("https://example.com/state"), settings, { key: "setting
       "Here the storage comes first.",
       'When loading or saving fails: onError: (error, operation) => ..., with "load" or "save". Without it, the console says so.',
       "Other adapters: createEncryptedStorage, createFallbackStorage, createIndexedDBStorage, createMemoryStorage.",
+    ],
+  },
+  protect: {
+    subpath: "jods/sync/protect",
+    code: `import { store } from "jods";
+import { sync } from "jods/sync";
+import { protect } from "jods/sync/protect";
+
+const user = store({ name: "Ann", token: "" });
+const socket = new WebSocket("wss://example.com");
+sync(socket, user, { protect: protect({ sensitiveKeys: ["token"] }) });
+`,
+    notes: [
+      "Import protect from jods/sync/protect. sensitiveKeys, allowKeys and allowPaths on sync() throw, and nothing is sent.",
     ],
   },
   sync: {
@@ -819,11 +849,15 @@ const ALIASES: Record<string, ExampleTopic> = {
   undo: "history",
   "jods/persist": "adapters",
   "jods/persist/local": "persist",
+  "jods/persist/filter": "filter",
+  "jods/sync/protect": "protect",
   "jods/remix": "react-router",
   "static-props": "props",
   "static-styles": "styles",
   "static-hydrate": "hydrate",
   "jods/html/hydrate": "hydrate",
+  context: "ancestor",
+  "jods/context": "ancestor",
 };
 
 export function getJodsExample(

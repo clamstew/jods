@@ -10,7 +10,8 @@ import { render, screen, act, cleanup } from "@testing-library/react";
 import * as React from "react";
 import { useJods } from "../../../frameworks/react/useJods";
 import { store, StoreState, Store } from "../../../core/store";
-import { sync, SyncSocket } from "../../../sync";
+import type { SyncSocket } from "../../../sync";
+import { sync } from "../../../test/withFilter";
 import { assign } from "../../../core/store/engine";
 
 // Define the type for message event listeners

@@ -1,31 +1,28 @@
 /**
- * Puts `rows` in this order in front of `end`, and moves as few of `old`, the ones that are
- * there now, as it can: the longest run that is in the right order already stays where it is.
- * What has the focus always stays. A move would take the focus, or make Chrome scroll to it.
+ * Puts `rows` in this order in front of `end`, and moves as few of the rows that are there now as
+ * it can: the longest run that is in the right order already stays where it is. What has the focus
+ * always stays. A move would take the focus, or make Chrome scroll to it.
  *
- * A row is a node, or something with several: `first` gives its first node, `each` goes through those
- * that are in `parent`. Without it the row is new, and `each` gives all of it at once.
+ * A row is a node, or something with several: `first` gives its first node, `each` goes through
+ * those that are in `parent`, or through all of them when the row is new.
  */
 export function arrange<Row>(
   parent: any,
-  old: Row[],
+  places: number[], // places: where each row is now, for example 3. A new row has none
   rows: Row[],
   end: Node | null,
-  first: (row: Row) => any = (row) => row,
-  each: (row: Row, fn: (node: any) => void, parent?: any) => void = (row, fn) => fn(row)
+  first: (row: Row) => any,
+  each: (row: Row, fn: (node: any) => void, parent: any) => void
 ): void {
-  const places = new Map<Row, number>();
-  old.forEach((row, i) => places.set(row, i));
-  const focus = parent.getRootNode().activeElement;
-  let focused = -1;
-  if (parent.contains(focus)) rows.forEach((row, i) => each(row, (node) => node.contains(focus) && (focused = i), parent));
-  const focusedAt = places.get(rows[focused])!;
+  let focused = -1, focus: any; // focused: the row with the focus
+  if (places.length && parent.contains((focus = parent.getRootNode().activeElement)))
+    rows.forEach((row, i) => places[i] >= 0 && each(row, (node) => node.contains(focus) && (focused = i), parent));
   // best[n]: where the best run of n + 1 rows starts, as [row, place, the next one of that run]
   const best: any[] = [];
   for (let i = rows.length; i--; ) {
-    const place = places.get(rows[i])!;
+    const place = places[i];
     // A new row is in no run, and neither is one that is on the wrong side of the focus.
-    if (place == null || (i - focused) * (place - focusedAt) < 0) continue;
+    if (!(place >= 0) || (i - focused) * (place - places[focused]) < 0) continue;
     let low = 0, high = best.length;
     while (low < high) {
       const middle = (low + high) >> 1;
@@ -42,7 +39,7 @@ export function arrange<Row>(
     else {
       // moveBefore() keeps frames and animations. Safari does not have it.
       const put = (node: any): void => parent[parent.moveBefore && node.parentNode === parent ? "moveBefore" : "insertBefore"](node, stay ? first(stay[0]) : end);
-      each(row, put, places.has(row) && parent);
+      each(row, put, parent);
     }
   }
 }

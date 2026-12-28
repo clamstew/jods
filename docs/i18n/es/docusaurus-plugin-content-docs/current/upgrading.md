@@ -1,15 +1,94 @@
 ---
-title: Actualizar a la versión 5
-description: Qué cambiar al pasar una aplicación a jods 5
+title: Actualizar a la versión 6
+description: Qué cambiar al pasar una aplicación a jods 6
 ---
 
-# Actualizar a la versión 5 {#upgrading-to-version-5}
+# Actualizar a la versión 6 {#upgrading-to-version-6}
 
 ```bash
-npm install jods@5
+npm install jods@6
 ```
 
-Casi todo el código de la versión 4 funciona tal cual. Cuatro cosas desaparecen: `jods/remix` y `jods/react-router`, los argumentos de `onUpdate()`, `store.setState()` y los nombres antiguos de `jods/history`. A cambio, una fila en la página ocupa menos de un tercio de la memoria que ocupa con la 4.9, y `store`, `jods/element` y `jods/html` juntos pesan un 10 % menos, más o menos.
+Casi todo el código de la versión 5 funciona tal cual. `onUpdate()` y `subscribe()` siguen ahora solo lo que leen, la misma regla que `computed()` y `JodsElement`. Un callback que no lee nada sigue oyendo cada cambio. El cambio no da error: algunos callbacks simplemente se ejecutan menos veces.
+
+## Desde la versión 5 {#from-version-5}
+
+Estos seis cambios son lo que es la 6.0 cuando vienes de la 5.x (incluida la 5.2.1):
+
+| Cambio | Qué cambió en la 6.0 |
+| --- | --- |
+| 1. `onUpdate()` y `subscribe()` siguen solo lo que leen | En la 5.x oían cada escritura por debajo de una clave raíz que tomaban. Desde la 6.0 oyen solo lo que leen. Sin error. Patrones abajo. |
+| 2. Un elemento eliminado se queda eliminado en `jods/sync` | Un cambio dentro de un elemento que no está se omite, así que gana la eliminación. Llena primero un par vacío con el estado completo. |
+| 3. Los filtros de datos privados son un import | Las opciones antiguas lanzan un error. Importa `filter` o `protect`. Tabla abajo. |
+| 4. `History` basado en cambios | Ya no hay copias completas ni `entries`. APIs eliminadas, métodos propios, un turno por paso de deshacer y reglas de `Date` in situ. Ver [Cambio 4](#change-based-history). |
+| 5. `diff` viene de `jods/diff` | Importa `diff` y `DiffResult` desde `jods/diff`, no desde `jods`. |
+| 6. `jods/context` se elimina | Comparte estado con una prop, `ancestor()`, un store de módulo importado o `@lit/context`. Ver abajo. |
+
+En la 5.x, un suscriptor que tomaba una lista o un objeto oía cada escritura por debajo de esa clave raíz. Desde la 6.0, oye solo los valores que leyó mientras se ejecutaba el callback.
+
+Busca estos patrones. Los de seguimiento no dan error:
+
+| Escribes | Qué cambió en la 6.0 |
+| --- | --- |
+| `onUpdate(s, () => scheduleRender(s.rows))`, o `const rows = s.rows; setTimeout(() => rows[0].n, 0)` | El callback tomó la lista y leyó la fila más tarde. Una escritura en `s.rows[0].n` ya no lo ejecuta. Lee los valores que necesitas durante el callback: `onUpdate(s, () => scheduleRender(s.rows[0].n))`. |
+| `computed(() => s.items)` que devuelve la lista sin leer sus elementos | `push()`, `sort()` y una escritura en una fila ya no cambian ese valor calculado. Lee los elementos, o lee `s.items.length` si eso es lo que necesitas. |
+| `{ ...s.obj }` | Una escritura más adentro, como `s.obj.deep.x = 2`, ya no ejecuta el callback. Lee `s.obj.deep.x`, o usa `json(s.obj)`. |
+| `Object.keys(s.map)` | Un valor nuevo de una clave que ya existía, como `s.map.a = 2`, ya no lo ejecuta. Añadir o quitar una clave sí. |
+| `void outer.inner` | Una escritura dentro del store anidado, como `inner.v = 2`, ya no lo ejecuta. Lee `outer.inner.v`, o no leas nada si quieres cada cambio. |
+| `entry.diff`, `history.entries`, `getEntries()` o `getCurrentIndex()` | Ya no existen. Usa `h.currentIndex` y `h.length`. Ver [Cambio 4](#change-based-history). |
+
+Importar `diff` o `DiffResult` desde la entrada principal `jods` falla. Impórtalos desde `jods/diff`.
+
+Siguen oyendo cada cambio en lo que copian: un callback que no lee nada (`onUpdate(s, () => save())`), `json(s)`, `JSON.stringify(s.rows)` y `s.getState()`.
+
+En `jods/sync`, si un lado elimina un objeto mientras otro cambia algo dentro, gana la eliminación (cambio 2). Un cambio dentro de un objeto que no está se omite, así que nadie recibe medio elemento. Un cliente que empieza vacío debe recibir primero el estado completo: envíaselo como `changes` sin marcadores, o llama a `patch(store, state)` antes de `sync()`. Ver [Qué garantiza sync](./sync/api-reference#guarantees).
+
+Estas llamadas lanzan un error. El error nombra el import:
+
+| Escribes | Qué cambió en la 6.0 |
+| --- | --- |
+| `persist(storage, user, { denyList: ["password"] })`, o `allowList`, `sensitiveKeys`, `persistenceFilter` | Importa `filter` desde `jods/persist/filter`. Escribe `{ filter: filter({ denyList: ["password"] }) }`. La opción antigua lanza un error, y no se guarda nada. |
+| `user[NEVER_PERSIST] = ["password"]` | Pasa también `{ filter: filter() }`. Sin eso, `persist()` lanza un error y no guarda nada. |
+| `sync(socket, user, { sensitiveKeys: ["token"] })`, o `allowKeys`, `allowPaths` | Importa `protect` desde `jods/sync/protect`. Escribe `{ protect: protect({ sensitiveKeys: ["token"] }) }`. La opción antigua lanza un error, y no se envía nada. |
+
+La comprobación de `__proto__`, `constructor` y `prototype` sigue en `jods/persist` y `jods/sync`.
+
+### `jods/context` se elimina {#jods-context-removed}
+
+`provide` y `consume` de `jods/context` ya no existen. Elige una de estas opciones:
+
+- El padre renderiza a los hijos: pasa el store como propiedad, `.tabs=${this.tabs}`.
+- Marcado en HTML (`<x-tabs><x-tab>`): `const host = ancestor(this, XTabs); if (!host) throw new Error("...");`. Prefiere la clase del padre, no una etiqueta en string. En la 6.0, `ancestor()` también recorre los nodos `<slot>` asignados (`n.assignedSlot || n.parentNode || n.host`).
+- Una copia por página: `import { cart } from "./stores"`.
+- Interoperabilidad Lit con `context-request`: usa [`@lit/context`](https://lit.dev/docs/data/context/) ([#622](https://github.com/clamstew/jods/issues/622)).
+
+Tabla completa de decisión: [¿Dónde debe vivir el estado?](./where-state-lives).
+
+### `history()` basado en cambios {#change-based-history}
+
+Desde la 6.0, `history()` guarda solo lo que cambió en cada paso, no una copia completa del store. Deshacer sigue siendo rápido en stores grandes. Ver [Deshacer y viajar en el tiempo](./time-travel-debugging).
+
+**Eliminado de `History`:** ya no existen `entries`, `getEntries()` ni `getCurrentIndex()`. Usa las propiedades reactivas `currentIndex` y `length`: `${h.currentIndex} / ${h.length}`, y `h.travelTo(h.length)` para el último paso. `debug` se elimina de `HistoryOptions`. Los tipos exportados `HistoryEntry` e `IHistory` ya no existen.
+
+**Métodos propios de la instancia:** `undo`, `redo`, `travelTo`, `flush`, `clear` y `destroy` son propiedades propias de la instancia. No puedes sobrescribir `undo()` en una subclase. Asignar `h.undo = ...` en una instancia sí funciona. Compón o envuelve una instancia de `History` cuando necesites tu propio comportamiento.
+
+**Un turno = un paso de deshacer:** las escrituras de un turno síncrono de JavaScript se agrupan en un solo paso de deshacer, cerrado en un microtask. `h.canUndo` lee `true` enseguida tras una escritura. Los suscriptores como `onUpdate` o `render()` que siguen `h.canUndo` se ejecutan en ese microtask. Llama a `h.flush()` cuando necesites cerrar un paso de inmediato. Borrar o pegar empieza un paso nuevo, para que deshacer pueda recuperar el texto.
+
+**Las mutaciones in situ de `Date` no se deshacen:** mutar un `Date` in situ (por ejemplo `task.due.setHours(9)`) no lo ve el store, así que no es un paso. A cambio, `undo()` devuelve el mismo objeto `Date`, como con un `Map`. Sustituye el `Date` para registrar un paso.
+
+```js
+import { task } from "./stores";
+
+// Antes: el store no lo ve, así que no es un paso
+task.due.setHours(9);
+
+// Después: sustituye el Date para registrar un paso
+const next = new Date(task.due);
+next.setHours(9);
+task.due = next;
+```
+
+**Igual que en la 5.x:** los métodos añadidos (`s.save = () => {}`) y los valores calculados se quedan. No crean pasos fantasma. Un valor calculado sustituido vuelve con `undo()`. El texto guardado que se convierte en un `Date` al cargar o hidratar no es un paso.
 
 ## Desde la versión 4 {#from-version-4}
 
@@ -39,7 +118,8 @@ TypeScript muestra los cuatro primeros como errores, pero no una función cuyo p
 Guarda el último `json()`:
 
 ```js
-import { diff, json, onUpdate } from "jods";
+import { json, onUpdate } from "jods";
+import { diff } from "jods/diff";
 
 let before = json(cart);
 onUpdate(cart, () => {

@@ -45,9 +45,7 @@
  *   `id`: `removeNote()`, not `remove()`. `remove()` without parameters is no type error, but jods
  *   calls it on removal from the page. jods uses `update`, `root`, `signal` itself.
  * - No shadow root, so the CSS of the page applies.
- * - `jods/element`: `ancestor(el, ParentClass | "tag")`: nearest parent or null, across Shadow DOM too.
- * - `jods/context`: `provide(host, key, value, { signal? })` returns a stop function.
- *   `consume(el, key, fallback?)`: nearest value, else fallback or undefined.
+ * - `jods/element`: `ancestor(el, ParentClass)` walks slots/parents/hosts; throw if missing.
  *
  * HTML
  * - `@event=${fn}`, `.property=${value}`, `?attribute=${on}`, `attribute=${text}`, and `key=${id}`
@@ -79,11 +77,12 @@
  * batch(notes, () => { notes.list.length = 0; notes.list.push(first); }); // one step
  * ```
  *
- * - `undo()`, `redo()`, `canUndo`, `canRedo` (reactive values, not functions), `clear()`.
- * - One step per write or batch(). Text typed into one field is one step until a 1 s pause
- *   or another write. `flush()` ends that step now.
- * - `history(notes, { maxEntries })`: 50 by default, including the start.
- * - A write after `undo()` drops what `redo()` had. `clear()` keeps the state.
- * - It covers the whole store. Put data to exclude from saving or undo in another store.
+ * - `undo()`, `redo()`, `canUndo`, `canRedo`, `currentIndex`, `length` (reactive), `clear()`.
+ * - One turn is one step (microtask). Typed text: one step until a 1 s pause or other write.
+ *   Paste or delete starts a new step. `flush()` ends it now. No `entries` / `getEntries()` /
+ *   `getCurrentIndex()`. Counter: `${h.currentIndex} / ${h.length}`; latest: `travelTo(h.length)`.
+ * - `history(notes, { maxEntries })`: 50 by default. Replace a `Date` to record a step; in-place
+ *   mutation is unseen. Added methods and computed stay; a replaced computed comes back on undo.
+ * - A write after `undo()` drops redo. `clear()` keeps state. Covers the store.
  */
 export {};

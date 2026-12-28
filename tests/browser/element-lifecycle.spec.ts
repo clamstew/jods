@@ -214,33 +214,71 @@ test.describe("element lifecycle (Chromium + dist/)", () => {
     expect(result.bOn).toBe("1");
   });
 
-  test("jods/context provide/consume across shadow DOM", async ({ page }) => {
+  test("ancestor walks nested <slot> chains across two shadow roots", async ({
+    page,
+  }) => {
     await openShell(page);
     const result = await page.evaluate(async () => {
-      const { store } = await import("jods");
-      const { provide, consume } = await import("jods/context");
+      const { ancestor } = await import("jods/element");
 
-      const host = document.createElement("div");
-      const root = host.attachShadow({ mode: "open" });
-      const child = document.createElement("span");
-      root.appendChild(child);
-      document.body.appendChild(host);
+      const outer = document.createElement("div");
+      outer.id = "outer-host";
+      const outerRoot = outer.attachShadow({ mode: "open" });
+      const outerWrap = document.createElement("section");
+      outerWrap.className = "outer-slot-wrap";
+      outerWrap.appendChild(document.createElement("slot"));
+      outerRoot.appendChild(outerWrap);
 
-      const tabs = store({ active: "one" });
-      provide(host, "tabs", tabs);
-      const got = consume(child, "tabs") as { active: string } | undefined;
-      const missing = consume(child, "nope", "fallback");
+      const inner = document.createElement("div");
+      inner.id = "inner-host";
+      const innerRoot = inner.attachShadow({ mode: "open" });
+      const innerWrap = document.createElement("section");
+      innerWrap.className = "inner-slot-wrap";
+      innerWrap.appendChild(document.createElement("slot"));
+      innerRoot.appendChild(innerWrap);
+
+      const slotted = document.createElement("span");
+      slotted.id = "slotted-child";
+      inner.appendChild(slotted);
+      outer.appendChild(inner);
+      document.body.appendChild(outer);
+
+      const closed = document.createElement("div");
+      closed.id = "closed-host";
+      const closedRoot = closed.attachShadow({ mode: "closed" });
+      const closedWrap = document.createElement("section");
+      closedWrap.className = "closed-slot-wrap";
+      closedWrap.appendChild(document.createElement("slot"));
+      closedRoot.appendChild(closedWrap);
+      const closedChild = document.createElement("b");
+      closed.appendChild(closedChild);
+      document.body.appendChild(closed);
 
       return {
-        same: got === tabs,
-        active: got?.active,
-        missing,
+        innerAssigned: inner.assignedSlot === outerWrap.querySelector("slot"),
+        slottedAssigned:
+          slotted.assignedSlot === innerWrap.querySelector("slot"),
+        innerWrap: ancestor(slotted, "section.inner-slot-wrap") === innerWrap,
+        outerWrap: ancestor(slotted, "section.outer-slot-wrap") === outerWrap,
+        innerHost: ancestor(slotted, "#inner-host") === inner,
+        outerHost: ancestor(slotted, "#outer-host") === outer,
+        closestOuter: slotted.closest("#outer-host") === outer,
+        closedAssignedNull: closedChild.assignedSlot == null,
+        closedHost: ancestor(closedChild, "#closed-host") === closed,
+        closedWrapMiss:
+          ancestor(closedChild, "section.closed-slot-wrap") == null,
       };
     });
 
-    expect(result.same).toBe(true);
-    expect(result.active).toBe("one");
-    expect(result.missing).toBe("fallback");
+    expect(result.innerAssigned).toBe(true);
+    expect(result.slottedAssigned).toBe(true);
+    expect(result.innerWrap).toBe(true);
+    expect(result.outerWrap).toBe(true);
+    expect(result.innerHost).toBe(true);
+    expect(result.outerHost).toBe(true);
+    expect(result.closedAssignedNull).toBe(true);
+    expect(result.closedHost).toBe(true);
+    expect(result.closedWrapMiss).toBe(true);
   });
 
   test("real form bindings for input select checkbox submit", async ({

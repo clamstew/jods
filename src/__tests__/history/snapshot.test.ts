@@ -58,35 +58,26 @@ describe("history snapshot()", () => {
   });
 });
 
-describe("history entries", () => {
-  it("share unchanged parts and stay detached from the store", () => {
+describe("history steps", () => {
+  it("undo restores nested writes from one turn", () => {
     const s = store({ rows: [{ n: 0 }, { n: 0 }] });
     const h = history(s);
     s.rows[1].n = 1;
     s.rows[0].n = 2;
-    const [a, b, c] = h.getEntries().map((e: any) => e.state);
-    expect([a, b, c]).toEqual([
-      { rows: [{ n: 0 }, { n: 0 }] },
-      { rows: [{ n: 0 }, { n: 1 }] },
-      { rows: [{ n: 2 }, { n: 1 }] },
-    ]);
-    expect(b.rows[0]).toBe(a.rows[0]);
-    expect(c.rows[1]).toBe(b.rows[1]);
+    expect(s.rows).toEqual([{ n: 2 }, { n: 1 }]);
     h.undo();
-    s.rows[0].n = 9;
-    expect(a).toEqual({ rows: [{ n: 0 }, { n: 0 }] });
-    expect(b).toEqual({ rows: [{ n: 0 }, { n: 1 }] });
+    expect(s.rows).toEqual([{ n: 0 }, { n: 0 }]);
   });
 
-  it("does not record a write that brings the store back to the entry", () => {
+  it("does not record a write that brings the store back to the start", () => {
     const s: any = store({ a: 1 });
     const h = history(s);
     s.b = 2;
     h.travelTo(0);
-    const count = h.getEntries().length;
+    const count = h.currentIndex;
     delete s.b;
     expect(s.b).toBeUndefined();
-    expect(h.getEntries()).toHaveLength(count);
+    expect(h.currentIndex).toBe(count);
   });
 
   it("keeps a data key named __proto__ as plain data", () => {

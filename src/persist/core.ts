@@ -4,6 +4,7 @@ import type { StoreState } from "../core/store/types";
 import type { PersistOperation, PersistOptions, PersistStorage, VersionedState } from "./types";
 import {
   defaultErrorHandler,
+  checkFilter,
   createDebouncedSave,
   findLists,
   getCombinedState,
@@ -73,6 +74,8 @@ export function persist<T extends Record<string, any>>(
     throw TypeError(
       "Use persist(storage, store, { key }). jods/persist/local takes (store, key)"
     );
+
+  checkFilter(options, stores);
 
   // Mark stores as being persisted
   markStoresAsPersisted(stores, key, storage);

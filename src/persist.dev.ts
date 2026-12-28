@@ -5,7 +5,7 @@
  * All top-level keys of the stores go into one object. For a key that two of them
  * have, the value of the last store is saved, and the first store gets it.
  *
- * It looks at what is being saved, so `denyList`, `partial` and the other filters
+ * It looks at what is being saved, so `filter`, `partial` and the other filters
  * have run, and keys that were added later are there too. Values that are the same
  * in each store get no hint: nothing is lost, for example when one follows the other.
  * Nor does a value that a filter or `partial` changed: it can be what the app wants.

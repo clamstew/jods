@@ -171,7 +171,7 @@ After `list.selected = list.rows[0]`, one object is in two places. A change to o
 
 ### How do I run code when something changes, and stop it again? {#on-change}
 
-`const stop = onUpdate(app, () => document.title = app.title)`. It runs once now, and again when something it read in `app` has changed. It also follows single values that it reads from other stores, but not `json(other)`. Call `stop()` to end it. To send changes to a server, skip the first run, or each page load sends a request: `app.subscribe(send, { skipInitialCall: true })`. [More](./api-reference#onupdate)
+`const stop = onUpdate(app, () => document.title = app.title)`. It runs once now, and again when something it read in `app` has changed. Taking a list or an object without reading the values inside it does not hear of those nested writes. It also follows single values that it reads from other stores, but not `json(other)`. Call `stop()` to end it. To send changes to a server, skip the first run, or each page load sends a request: `app.subscribe(send, { skipInitialCall: true })`. [More](./api-reference#onupdate)
 
 ### How do I make several changes count as one? {#batch}
 
@@ -422,13 +422,13 @@ Then call `boardHistory.undo()` and `boardHistory.redo()`. For the buttons, use 
 
 ### How far back does undo go, and does it also take back changes from other tabs or people? {#undo-limit}
 
-49 steps: 50 states are kept, with the current one. For more, use `history(board, { maxEntries: 200 })`. After a reload the steps are gone.
+50 steps: 50 undo steps are kept by default. For more, use `history(board, { maxEntries: 200 })`. After a reload the steps are gone.
 
 An undo is saved and reaches other tabs like any change, and their changes are steps here. **So `undo()` takes back the last change to the store, also when someone else made it, and it is gone for everyone.** Put what should not be undone together into another store, with its own key.
 
 ### How do I look at past states, or see what changed, while debugging? {#debug-history}
 
-To log each change, use `onUpdate(cart, () => console.log(json(cart)))`. For past states, load `history(cart)` only in development, and use `cartHistory.entries` and `cartHistory.travelTo(0)` in the console. [More](./time-travel-debugging#only-in-development)
+To log each change, use `onUpdate(cart, () => console.log(json(cart)))`. For undo while debugging, load `history(cart)` only in development, and use `cartHistory.undo()`, `cartHistory.travelTo(0)`, or `${cartHistory.currentIndex} / ${cartHistory.length}` in the console. [More](./time-travel-debugging#only-in-development)
 
 ## Saving and tabs {#saving}
 
@@ -491,7 +491,7 @@ Server-Sent Events with `fetch`, Socket.io, workers and iframes work too: [examp
 
 ### With sync, what may others change, what if two people change the same thing, or the connection drops? {#sync-rules}
 
-- **What others may change:** only `allowKeys: ["tasks"]`. Check what arrives with `validateSchema`, and on your server too.
+- **What others may change:** only `protect({ allowKeys: ["tasks"] })` from `jods/sync/protect`. Check what arrives with `validateSchema`, and on your server too.
 - **Two people at once:** if they change the same value or list, **they can end up with different data.** Give each person their own key, or keep items by id in an object.
 - **A break:** your changes wait until the socket opens again. A browser `WebSocket` does not reopen by itself, so use one that does. What others sent meanwhile does not come again, so load the current state.
 

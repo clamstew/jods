@@ -1078,7 +1078,7 @@ describe("JodsElement helper (jods/element)", () => {
     expect(paints).toBe(1);
   });
 
-  it("later paint writes a newly read key once and follows up once", async () => {
+  it("later paint adds to a list once", async () => {
     const s = store({ status: "idle", log: [] as string[] });
     let paints = 0;
     class El extends JodsElement {
@@ -1095,8 +1095,8 @@ describe("JodsElement helper (jods/element)", () => {
     s.status = "done";
     await tick();
     await tick();
-    expect([...s.log]).toEqual(["done", "done"]);
-    expect(paints).toBe(3);
+    expect([...s.log]).toEqual(["done"]);
+    expect(paints).toBe(2);
   });
 
   it("later render increment follows up once and can settle at 3", async () => {

@@ -38,6 +38,8 @@ export default defineConfig(({ command }) => ({
         history: resolve(__dirname, "src/history/index.ts"),
         persist: resolve(__dirname, "src/persist/index.ts"),
         "persist-adapters": resolve(__dirname, "src/persist-adapters.ts"),
+        "persist-filter": resolve(__dirname, "src/persist/filter.ts"),
+        "sync-protect": resolve(__dirname, "src/sync/protect.ts"),
         "persist-local": resolve(__dirname, "src/persist/local.ts"),
         "persist-session": resolve(__dirname, "src/persist/session.ts"),
         "persist-indexeddb": resolve(__dirname, "src/persist/indexeddb.ts"),
@@ -51,7 +53,6 @@ export default defineConfig(({ command }) => ({
         diff: resolve(__dirname, "src/diff/index.ts"),
         batch: resolve(__dirname, "src/batch/index.ts"),
         i18n: resolve(__dirname, "src/i18n/index.ts"),
-        context: resolve(__dirname, "src/context/index.ts"),
         // The core is one file with a fixed name and all its exports, so that element.dev and index.dev can share it.
         // It is not in "exports" of package.json.
         engine: resolve(__dirname, "src/core/store/engine.ts"),

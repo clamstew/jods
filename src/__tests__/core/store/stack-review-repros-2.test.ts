@@ -32,7 +32,7 @@ describe("stack review repros (wave 2)", () => {
     let c = 0;
     const calls: number[] = [];
     s.subscribe(() => {
-      void s.items;
+      void s.items.length;
       c++;
     });
     c = 0;

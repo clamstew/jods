@@ -245,6 +245,7 @@ s.open.title = text;`;
       checkJodsUsage({ snippet: code }).findings.filter((item) => item.rule === "wrong-import");
     expect(wrong('import { html } from "jods/web";\nhtml`x`;')).toHaveLength(1);
     expect(wrong('import { store, history } from "jods";')[0].suggestion).toContain('"jods/history"');
+    expect(wrong('import { store, diff } from "jods";')[0].suggestion).toContain('"jods/diff"');
     expect(wrong('import { html, define } from "jods/html";')[0].suggestion).toContain('"jods/element"');
     for (const gone of ["jods/remix", "jods/react-router"]) {
       const [finding, ...more] = wrong(`import { defineStore, useJods } from "${gone}";`);
@@ -253,7 +254,8 @@ s.open.title = text;`;
       expect(finding.suggestion).toContain("https://jods.run/guides/remix-react-router");
     }
     for (const fine of [
-      'import { store, computed, json, diff, onUpdate, type Store } from "jods";',
+      'import { store, computed, json, onUpdate, type Store } from "jods";',
+      'import { diff } from "jods/diff";',
       'import { JodsElement, define } from "jods/element";',
       'import { html, render } from "jods/html";',
       'import { useJods, persist } from "jods/react";',
@@ -616,7 +618,7 @@ A.define("a-a"); B.define("b-b");`;
 
   it("flags values taken out of history(), but not its methods", () => {
     const found = (code: string) => rules(code).includes("history-apart");
-    for (const value of ["canUndo", "canRedo", "canBack: can", "undo, currentIndex", "entries: steps"]) {
+    for (const value of ["canUndo", "canRedo", "canBack: can", "undo, currentIndex", "entries: steps", "length"]) {
       expect(found(`const { ${value} } = history(doc);`), value).toBe(true);
     }
     for (const fine of [

@@ -110,8 +110,8 @@ const sidebars: SidebarsConfig = {
     },
     {
       type: "doc",
-      id: "context",
-      label: "🔗 Context",
+      id: "where-state-lives",
+      label: "🧭 Where should state live?",
     },
     {
       type: "doc",
@@ -183,7 +183,7 @@ const sidebars: SidebarsConfig = {
     {
       type: "doc",
       id: "upgrading",
-      label: "⬆️ Upgrading to Version 5",
+      label: "⬆️ Upgrading to Version 6",
     },
     {
       type: "doc",

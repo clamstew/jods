@@ -217,7 +217,7 @@ The following `src/core` behaviors are explicitly out of scope for this first ve
 3. **Batched `deleteProperty`** (`CORE-041`): `queueSignalSubscribers` during batched delete.
 4. **Computed self-invalidation loop cap** (`CORE-068`): `MAX_RECOMPUTE_LOOPS = 5` in `computed.ts`.
 5. **`json()` snapshot & `STORE_NESTED` cache invalidation** (`CORE-004`, `CORE-074`-`CORE-076`) and **`diff()`** (`CORE-077`-`CORE-078`).
-6. **Non-core / outer modules**: `persist`, `sync`, `stream`, `jods/context` (`src/context/index.ts`, PR #585), `jods/html` / `jods/html/hydrate` (`src/html/`), `jods/element` (only `connectedCallback` partly via ElementBinding; `ancestor()` in `src/element/ancestor.ts`, PR #586, is unmodeled), `react`, `preact`, `remix`. `src/history` is modeled by HistoryCore (see limits above).
+6. **Non-core / outer modules**: `persist`, `sync`, `stream`, `jods/html` / `jods/html/hydrate` (`src/html/`), `jods/element` (only `connectedCallback` partly via ElementBinding; `ancestor()` in `src/element/ancestor.ts`, PR #586, is unmodeled), `react`, `preact`, `remix`. `src/history` is modeled by HistoryCore (see limits above).
 7. **PR #107 mechanisms** listed as `uncovered` in the PR #107 table above.
 
 ---

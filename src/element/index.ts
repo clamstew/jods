@@ -1,5 +1,5 @@
-import { again, watch, stop, changed, storeOf, settle, NODE, type Watcher } from "../core/store/engine";
-import { checkClass, checkForms, checkResult } from "./hints";
+import { again, watch, stop, changed, settle, NODE, type Watcher } from "../core/store/engine";
+import { checkClass, checkDefaults, checkForms, checkResult } from "./hints";
 
 export { ancestor } from "./ancestor";
 
@@ -39,118 +39,43 @@ export type JodsRenderResult =
 type PropsCtor = {
   props?: PropsBag;
   prototype: JodsElement;
-  _a2k?: Record<string, string>; // _a2k: attribute-to-key map
+  _a?: Record<string, string>; // _a: its attributes, see names()
 };
 
 const hop = Object.hasOwn; // hop: has own property
 
-function kebab(name: string): string {
-  // kebab: camelCase to kebab-case
-  return name.replace(/[A-Z]/g, "-$&").toLowerCase();
-}
+/** Text, numbers and booleans can be attributes. */
+const prim = (def: unknown): boolean => /str|nu|boo/.test(typeof def);
+/** The value of an attribute, of the same type as the first value of the prop. */
+const coerce = (def: unknown, attr: string | null): unknown => {
+  const number = typeof def == "number";
+  return typeof def == "boolean" ? attr != null : attr == null || (number && (!attr.trim() || isNaN(attr as never))) ? def : number ? +attr : attr;
+};
 
-function prim(def: unknown): boolean {
-  // prim: is primitive default
-  const t = typeof def; // t: typeof default
-  return t == "string" || t == "number" || t == "boolean";
-}
-
-function coerce(def: unknown, attr: string | null): unknown {
-  // coerce: coerce attribute to prop type
-  if (typeof def == "boolean") return attr != null;
-  if (attr == null || (typeof def == "number" && attr.trim() == "")) return def;
-  if (typeof def == "number") {
-    const n = Number(attr); // n: numeric attribute
-    return n != n ? def : n;
-  }
-  return attr;
-}
-
-function frz(v: unknown, seen: WeakSet<object>): void {
-  // frz: deep-freeze plain default; seen: cycle set
-  if (!v || typeof v != "object") return;
-  if (typeof (v as any).subscribe == "function") return; // store proxy
-  const arr = Array.isArray(v); // arr: is array default
-  if (!arr) {
-    const proto = Object.getPrototypeOf(v); // proto: default prototype
-    if (proto !== Object.prototype && proto !== null) return;
-  }
-  if (seen.has(v as object)) return;
-  seen.add(v as object);
-  for (const k of Object.keys(v as object)) frz((v as any)[k], seen); // k: own key
-  Object.freeze(v);
-}
-
-function ensureProps(ctor: PropsCtor): void {
-  // ctor: element constructor
-  if (!ctor || (ctor as unknown) === HTMLElement || hop(ctor, "_a2k"))
-    return;
-  ensureProps(Object.getPrototypeOf(ctor) as PropsCtor);
-  const props = ctor.props;
-  const a2k: Record<string, string> = (ctor._a2k = {}); // a2k: attribute-to-key map
-  if (!props) return;
-  const proto = ctor.prototype as any; // proto: subclass prototype
-  const own = hop(ctor, "props"); // own: own static props
+/**
+ * The attributes of a class: `{ "max-items": "maxItems", maxitems: "maxItems" }`. The second is what HTML makes of
+ * `maxItems="5"`. The first time, its props also get their getters and setters.
+ */
+const names = (ctor: PropsCtor): Record<string, string> => {
+  if (hop(ctor, "_a")) return ctor._a!;
+  const all: Record<string, string> = (ctor._a = {}), props = ctor.props, own = hop(ctor, "props");
+  if (props) names(Object.getPrototypeOf(ctor)); // a class that is only there to be extended
   for (const key in props) {
-    if (prim(props[key])) a2k[kebab(key)] = key;
-    if (!own || hop(proto, key)) continue;
-    Object.defineProperty(proto, key, {
+    if (prim(props[key])) all[key.toLowerCase()] = all[key.replace(/[A-Z]/g, "-$&").toLowerCase()] = key;
+    if (own && !hop(ctor.prototype, key)) Object.defineProperty(ctor.prototype, key, {
       get(this: JodsElement) {
-        return ((this as any)._pv || props)[key]; // _pv: prop values
+        return key in this._pv ? this._pv[key] : props![key];
       },
       set(this: JodsElement, v: unknown) {
-        // v: next prop value
-        const el = this as any; // el: element as any
-        const pv = (el._pv ||= { ...props }); // pv: prop values
-        if (Object.is(pv[key], v)) return;
-        pv[key] = v;
-        (el._pa ||= {})[key] = 1; // _pa: props assigned in JS
+        if (Object.is((this as any)[key], v)) return;
+        this._pv[key] = v;
         this.update();
       },
     });
   }
-  if (process.env.NODE_ENV !== "production" && own) {
-    const seen = new WeakSet<object>(); // seen: freeze cycle set
-    for (const key in props) {
-      const v = props[key]; // v: default value
-      if (!v || typeof v != "object") continue;
-      if (typeof (v as any).subscribe == "function") continue;
-      const p = Object.getPrototypeOf(v); // p: default prototype
-      if (!Array.isArray(v) && p !== Object.prototype && p !== null) continue;
-      if (!Object.isFrozen(v))
-        console.warn(
-          '[jods/element] static props "' +
-            key +
-            '" is a shared mutable default. Replace it immutably (this.' +
-            key +
-            " = ...) or use a store() for mutable collections."
-        );
-      frz(v, seen);
-    }
-  }
-}
-
-function initProps(el: JodsElement): void {
-  const anyEl = el as any; // anyEl: element as any
-  const ctor = el.constructor as unknown as PropsCtor; // ctor: element constructor
-  ensureProps(ctor);
-  const props = ctor.props;
-  if (!props) return;
-  const pv = (anyEl._pv ||= { ...props }); // pv: prop values
-  for (const key in props) {
-    if (anyEl._pa?.[key] || !prim(props[key])) continue;
-    pv[key] = coerce(
-      props[key],
-      el.getAttribute(kebab(key)) ?? el.getAttribute(key)
-    );
-  }
-  for (const key in props) {
-    if (!hop(el, key)) continue;
-    const v = anyEl[key]; // v: pre-upgrade own value
-    delete anyEl[key];
-    anyEl[key] = v;
-  }
-}
+  if (process.env.NODE_ENV !== "production" && own) checkDefaults(props!);
+  return all;
+};
 
 /** One connection of an element to the page. */
 interface Connection extends Watcher {
@@ -198,8 +123,7 @@ class JodsElementBase extends HTMLElement {
   declare store?: JodsStoreLike;
   declare stores?: JodsStoreLike[];
   declare _root?: ParentNode; // _root: render root
-  declare _pv?: PropsBag; // _pv: prop values
-  declare _pa?: Record<string, number>; // _pa: props assigned in JS
+  declare _pv: PropsBag; // _pv: the props that got a value. The others have the first one
   declare _hd?: number; // _hd: hydrate dirty
   declare _s?: any; // _s: its Connection, while it is on the page
   declare _subs?: any; // _subs: the same, from the first drawing on
@@ -226,16 +150,17 @@ class JodsElementBase extends HTMLElement {
    * element, so `render({ user }) {}` takes a prop out of it.
    */
   render?(el?: any): JodsRenderResult; // any: `el?: this` would refuse `render({ size }: UserCard)`
+  constructor() {
+    super();
+    this._pv = {};
+  }
   static get observedAttributes(): string[] {
-    const ctor = this as unknown as PropsCtor; // ctor: element constructor
-    ensureProps(ctor);
-    return Object.keys(ctor._a2k || {});
+    return Object.keys(names(this as unknown as PropsCtor));
   }
   static set observedAttributes(v: string[]) {
     // v: assigned observed attribute names
     Object.defineProperty(this, "observedAttributes", {
       value: v,
-      configurable: true,
       writable: true,
     });
   }
@@ -247,21 +172,21 @@ class JodsElementBase extends HTMLElement {
       typeof customElements !== "undefined"
     ) {
       const ctor = this as unknown as PropsCtor & { shadow?: unknown }; // ctor: element constructor
-      ensureProps(ctor); // linkedom does not read observedAttributes in define()
+      names(ctor); // linkedom does not read observedAttributes in define()
       const s0 = ctor.shadow; // s0: shadow at define time
-      const k0 = ctor._a2k; // k0: _a2k at define time
+      const k0 = ctor._a; // k0: _a at define time
       const p0 = ctor.props; // p0: props at define time
       const check = () => {
         try {
           const props = ctor.props;
-          const a2k = ctor._a2k || k0; // a2k: attribute-to-key map
-          const miss: string[] = []; // miss: props missing from _a2k
+          const a2k = ctor._a || k0; // a2k: attribute-to-key map
+          const miss: string[] = []; // miss: props missing from _a
           if (props) {
             const late = props !== p0; // late: static props assigned after define
             for (const key in props) {
               if (
                 late ||
-                (prim(props[key]) && (!a2k || a2k[kebab(key)] != key))
+                (prim(props[key]) && !Object.values(a2k || {}).includes(key))
               )
                 miss.push(key);
             }
@@ -304,17 +229,11 @@ class JodsElementBase extends HTMLElement {
     _oldVal?: string | null,
     newVal?: string | null
   ): void {
-    if (name) {
-      const ctor = this.constructor as unknown as PropsCtor; // ctor: element constructor
-      ensureProps(ctor);
-      const key = ctor._a2k?.[name];
-      const props = ctor.props;
-      if (key && props) {
-        const pv = (this._pv ||= { ...props }); // pv: prop values
-        const next = coerce(props[key], newVal ?? null);
-        if (Object.is(pv[key], next)) return;
-        pv[key] = next;
-      }
+    const ctor = this.constructor as unknown as PropsCtor, key = names(ctor)[name!];
+    if (key) {
+      const next = coerce(ctor.props![key], newVal!);
+      if (Object.is((this as any)[key], next)) return;
+      this._pv[key] = next;
     }
     if (this._s) this.update();
   }
@@ -343,7 +262,18 @@ class JodsElementBase extends HTMLElement {
   }
   connectedCallback(): void {
     if (this._s) return;
-    initProps(this);
+    const ctor = this.constructor as unknown as PropsCtor, all = names(ctor), pv = this._pv, el = this as any;
+    // Most came with attributeChangedCallback() already. The others: a missing one, or a class with its own `observedAttributes`.
+    for (const name in all) {
+      const key = all[name];
+      if (!(key in pv)) pv[key] = coerce(ctor.props![key], el.getAttribute(name) ?? el.getAttribute(key));
+    }
+    // Set before the class was there
+    for (const key in ctor.props) if (hop(el, key)) {
+      const v = el[key];
+      delete el[key];
+      el[key] = v;
+    }
     if (
       process.env.NODE_ENV !== "production" &&
       this.shadowRoot &&
@@ -384,8 +314,6 @@ class JodsElementBase extends HTMLElement {
         s.r = 0;
       },
     });
-    // With `store` it hears of everything below the keys it reads, as in 4.6. Without, only of what it reads.
-    s.deep = storesOf(this).map(storeOf);
     s.n = first; // n: what render() writes itself is no reason to draw again
     const paint = (f?: any) => this._paint(f);
     try {
@@ -444,21 +372,14 @@ class JodsElementBase extends HTMLElement {
           again(old, s);
           storesOf(this).forEach((x) => x?.[NODE] && x.getState());
         }
-        const r = this.root, fn = v?.[Symbol.for("jods.render")], ns: any[] = [];
-        const add = (x: any): void => {
-          if (x == null || typeof x == "boolean") return;
-          if (Array.isArray(x)) x.forEach(add);
-          else ns.push(x.nodeType ? x : x + "");
-        };
+        const r = this.root, fn = v?.[Symbol.for("jods.render")];
         if (f && (this.constructor as any).hydrate && !this._hd) {
           // What the server sent stays. `html` of jods/html/hydrate binds its handlers to it.
           if (v?.[Symbol.for("jods.hydrate")] && fn.call(v, r, 1) === false && process.env.NODE_ENV !== "production")
             console.warn(`[jods/element] <${this.localName}> static hydrate: the HTML did not match the template, so it was replaced.`);
         } else if (typeof fn == "function") fn.call(v, r);
-        else if (v !== undefined && v !== true && (v === null || v === false || v.nodeType || Array.isArray(v))) {
-          add(v);
-          r.replaceChildren(...ns);
-        }
+        else if (v === null || v === false || v?.nodeType || Array.isArray(v))
+          r.replaceChildren(...([v] as any[]).flat(1 / 0).filter((x) => x != null && typeof x != "boolean"));
         s.b = 0;
         if (this._s === s) {
           this._subs = s;

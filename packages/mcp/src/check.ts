@@ -23,7 +23,7 @@ export type Finding = {
 };
 
 /** The entry to suggest for a name that several entries export. */
-const HOME: Record<string, string> = { persist: "jods/persist/local", diff: "jods" };
+const HOME: Record<string, string> = { persist: "jods/persist/local", diff: "jods/diff" };
 
 const CLASS_FORM =
   'import { JodsElement } from "jods/element"; class MyApp extends JodsElement { render() { return html`...`; } } and then MyApp.define("my-app").';
@@ -502,7 +502,7 @@ export function checkJodsUsage(
     ts.isVariableDeclaration(parent) && ts.isObjectBindingPattern(parent.name)
       ? parent.name.elements
           .map(({ name, propertyName }) => (propertyName ?? name).getText())
-          .filter((name) => /^(?:canUndo|canRedo|canBack|canForward|entries|currentIndex)$/.test(name))
+          .filter((name) => /^(?:canUndo|canRedo|canBack|canForward|entries|currentIndex|length)$/.test(name))
       : []
   );
   if (copied.length) {

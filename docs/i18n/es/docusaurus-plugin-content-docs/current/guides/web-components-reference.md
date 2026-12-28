@@ -265,6 +265,8 @@ Coerción para primitivos observados:
 | `number` | Observado. `null`, `""` y `NaN` caen al default. `"0"`, `"-5"` y `"3.14"` se convierten con `Number`. |
 | `boolean` | Presencia HTML. Presente significa `true`, incluido `disabled="false"`. Ausente significa `false`. |
 
+El atributo de `maxItems` es `max-items`. Escrito como `maxItems="20"` también funciona.
+
 Asignar `el.maxItems = 20` o `el.user = next` omite no-ops de `Object.is` y llama a `update()`. Los atributos no se reflejan por defecto. Las escrituras JS se quedan fuera del DOM.
 
 Caveat del booleano por defecto `true`: quitar el atributo da `false`, aunque el default fuera `true`. Ese es el comportamiento estándar de presencia HTML.

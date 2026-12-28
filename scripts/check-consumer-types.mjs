@@ -41,6 +41,8 @@ const PUBLIC_SUBPATHS = [
   "./persist/adapters",
   "./persist/local",
   "./persist/session",
+  "./persist/filter",
+  "./sync/protect",
   "./persist/indexeddb",
   "./sync",
   "./stream",
@@ -52,7 +54,6 @@ const PUBLIC_SUBPATHS = [
   "./batch",
   "./diff",
   "./i18n",
-  "./context",
 ];
 
 function walk(dir, acc = []) {
@@ -298,11 +299,11 @@ function oldestTypeScript(consumerDir) {
     join(consumerDir, "oldest.ts"),
     own.map((p, i) => `import * as m${i} from "jods${p.slice(1)}";\nexport type M${i} = typeof m${i};\n`).join("") +
       `import { History } from "jods/history";
-// A subclass that takes the name of a private member would stop the recording.
-// @ts-expect-error
-export class A extends History<{ n: number }> { open = 1; }
-// @ts-expect-error
-export class B extends History<{ n: number }> { last() {} }
+declare const h: History<{ n: number }>;
+// @ts-expect-error entries are gone
+h.getEntries();
+// @ts-expect-error getCurrentIndex is gone
+h.getCurrentIndex();
 `
   );
   linkPackage(consumerDir);

@@ -65,6 +65,7 @@ describe("history.undo() (#273)", () => {
     const s: any = store({ a: 0 });
     const h = history(s);
     s.b = 1;
+    h.flush();
     s.c = { d: 2 };
     h.undo();
     expect(json(s)).toEqual({ a: 0, b: 1 });
@@ -75,11 +76,9 @@ describe("history.undo() (#273)", () => {
     expect(json(s)).toEqual({ a: 0, b: 1, c: { d: 2 } });
     h.undo();
     s.a = 5;
-    expect(h.entries.map((e) => e.state)).toEqual([
-      { a: 0 },
-      { a: 0, b: 1 },
-      { a: 5, b: 1 },
-    ]);
+    expect(json(s)).toEqual({ a: 5, b: 1 });
+    h.undo();
+    expect(json(s)).toEqual({ a: 0, b: 1 });
   });
 
   it("keeps functions and computed keys, which are in no entry", () => {
@@ -116,7 +115,7 @@ describe("history.undo() (#273)", () => {
     s.subscribe(() => {
       if (s.selectedId == null) throw new Error("nothing selected");
     }, quiet);
-    h.undo();
+    expect(() => h.undo()).toThrow("nothing selected");
     expect(json(s)).toEqual({ items: [] });
     expect(Object.keys(s)).toEqual(["items"]);
     expect(new Set(seen)).toEqual(new Set(['{"items":[]}']));

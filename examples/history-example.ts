@@ -12,7 +12,7 @@ counter.doubleCount = computed(() => counter.count * 2);
 
 // Create a history tracker
 const counterHistory = history(counter, {
-  maxEntries: 10, // Keep only the last 10 states
+  maxEntries: 10, // Keep only the last 10 steps
   active: true, // Explicitly enable history tracking
 });
 
@@ -24,25 +24,21 @@ onUpdate(counter, () => {
   console.log("Counter updated:", json(counter));
 });
 
-// Make some changes to the counter
+// Make some changes to the counter. Each assignment is its own turn once the
+// previous turn has ended, so flush between them when you want separate steps.
 counter.count += 1;
 counter.lastOperation = "increment";
+counterHistory.flush();
 
 counter.count += 2;
 counter.lastOperation = "increment by 2";
+counterHistory.flush();
 
 counter.count -= 1;
 counter.lastOperation = "decrement";
 
-// Print the history
-console.log("\nHistory entries:");
-const entries = counterHistory.getEntries();
-entries.forEach((entry, index) => {
-  console.log(`Entry ${index}:`, entry.state);
-  if (entry.diff) {
-    console.log(`Changes:`, entry.diff);
-  }
-});
+console.log("\nHistory index:", counterHistory.currentIndex);
+console.log("Can undo:", counterHistory.canUndo);
 
 // Time travel to the first state
 console.log("\nTime travel to the first state:");
@@ -56,7 +52,7 @@ console.log("Current state after forward:", json(counter));
 
 // Time travel to the latest state
 console.log("\nTime travel to the latest state:");
-counterHistory.travelTo(entries.length - 1);
+counterHistory.travelTo(counterHistory.length);
 console.log("Current state after going to latest:", json(counter));
 
 // Create a function to demonstrate user interaction with time travel
@@ -81,14 +77,9 @@ function demo() {
   counter.lastOperation = "set to 42";
   console.log("Current state:", json(counter));
 
-  // Check our history entries - the future states should be gone
-  console.log("\nHistory entries after branching:");
-  const entriesAfterBranch = counterHistory.getEntries();
-  console.log(`History now has ${entriesAfterBranch.length} entries`);
-
-  entriesAfterBranch.forEach((entry, index) => {
-    console.log(`Entry ${index}:`, entry.state);
-  });
+  console.log("\nHistory after branching:");
+  console.log(`Can redo: ${counterHistory.canRedo}`);
+  console.log(`Current index: ${counterHistory.currentIndex}`);
 }
 
 // Run the demo

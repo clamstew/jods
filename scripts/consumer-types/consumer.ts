@@ -2,10 +2,11 @@
  * Consumer fixture for published `jods` types.
  * Instantiated as `.mts` (ESM) and `.cts` (CJS) by check-consumer-types.mjs.
  */
-import { store, computed, onUpdate, diff as diffFromMain, type DiffResult as DiffResultFromMain } from "jods";
+import { store, computed, onUpdate } from "jods";
 import { diff, type DiffResult } from "jods/diff";
 import { history } from "jods/history";
 import { persist } from "jods/persist";
+import { filter, type FilterRules } from "jods/persist/filter";
 import { createMemoryStorage } from "jods/persist/adapters";
 import {
   persist as persistLocal,
@@ -20,6 +21,7 @@ import {
   type IndexedDBPersistOptions,
 } from "jods/persist/indexeddb";
 import { sync } from "jods/sync";
+import { protect, type Protect, type ProtectRules } from "jods/sync/protect";
 import { stream } from "jods/stream";
 import { JodsElement, define, ancestor } from "jods/element";
 import { h } from "jods/h";
@@ -32,11 +34,6 @@ import {
   type Translator,
   type TranslateValues,
 } from "jods/i18n";
-import {
-  provide,
-  consume,
-  type ContextRequestEventDetail,
-} from "jods/context";
 import { useJods as useJodsReact } from "jods/react";
 import { useJods as useJodsPreact } from "jods/preact";
 import { j } from "jods/zod";
@@ -53,9 +50,6 @@ const label: string = counter.label;
 const doubled = computed(() => counter.count * 2);
 const doubledValue: number = doubled;
 const change: DiffResult | undefined = diff({ n: 1 }, { n: 2 });
-const changeFromMain: DiffResultFromMain | undefined = diffFromMain({ n: 1 }, { n: 2 });
-type _DiffResultSame = Expect<Equal<DiffResult, DiffResultFromMain>>;
-type _DiffFnSame = Expect<Equal<typeof diff, typeof diffFromMain>>;
 const stop = onUpdate(counter, () => {
   const next: number = counter.count;
   void next;
@@ -66,10 +60,12 @@ counterHistory.undo();
 counterHistory.redo();
 const canUndo: boolean = counterHistory.canUndo;
 const canRedo: boolean = counterHistory.canRedo;
-const historyIndex: number = counterHistory.getCurrentIndex();
+const historyIndex: number = counterHistory.currentIndex;
 
 const memory = createMemoryStorage();
-const persisted = persist(memory, counter);
+const persisted = persist(memory, counter, {
+  filter: filter({ denyList: ["label"] } satisfies FilterRules),
+});
 const localOptions: LocalWebPersistOptions = { key: "local-counter" };
 const sessionOptions: SessionWebPersistOptions = { key: "session-counter" };
 const stopLocal = persistLocal(counter, localOptions);
@@ -85,7 +81,10 @@ const socket = {
   send(_data: string) {},
   onmessage: null,
 };
-const stopSync = sync(socket, counter);
+const stopSync = sync(socket, counter, {
+  protect: protect({ sensitiveKeys: ["label"] } satisfies ProtectRules<typeof counter>),
+});
+const protectFn: Protect<typeof counter> = protect({});
 
 const stopStream = stream({ addEventListener() {} }, counter);
 
@@ -149,16 +148,6 @@ const translator: Translator = i18n(i18nState);
 const greeting: string = translator("hello", { name: "Ada" } satisfies TranslateValues);
 const formatted: string = translator.currency(9.99, "USD");
 
-const contextHost = document.createElement("div");
-const stopProvide: () => void = provide(contextHost, "k", { n: 1 });
-const consumed: { n: number } | undefined = consume<{ n: number }>(
-  contextHost,
-  "k"
-);
-const consumedOr: number = consume(contextHost, "missing", 0);
-const contextDetail: ContextRequestEventDetail<{ n: number }> | undefined =
-  undefined;
-
 const reactHook: typeof useJodsReact = useJodsReact;
 const preactHook: typeof useJodsPreact = useJodsPreact;
 const schema = j.object({ count: j.number() });
@@ -187,17 +176,10 @@ void schema;
 void batching;
 void greeting;
 void formatted;
-void stopProvide;
-void consumed;
-void consumedOr;
-void contextDetail;
 void change;
-void changeFromMain;
 void (0 as unknown as _Count);
 void (0 as unknown as _Label);
 void (0 as unknown as _Doubled);
-void (0 as unknown as _DiffResultSame);
-void (0 as unknown as _DiffFnSame);
 void (0 as unknown as _Stop);
 void (0 as unknown as _HistoryIndex);
 void (0 as unknown as _Div);

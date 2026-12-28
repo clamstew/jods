@@ -127,9 +127,9 @@
     "message": "📊 Benchmarks",
     "description": "The label for the doc item 📊 Benchmarks in sidebar jodsSidebar"
   },
-  "sidebar.jodsSidebar.doc.⬆️ Upgrading to Version 5": {
-    "message": "⬆️ Actualizar a la versión 5",
-    "description": "The label for the doc item ⬆️ Upgrading to Version 5 in sidebar jodsSidebar"
+  "sidebar.jodsSidebar.doc.⬆️ Upgrading to Version 6": {
+    "message": "⬆️ Actualizar a la versión 6",
+    "description": "The label for the doc item ⬆️ Upgrading to Version 6 in sidebar jodsSidebar"
   },
   "sidebar.jodsSidebar.doc.🛠️ Maintainer's Guide": {
     "message": "🛠️ Guía del mantenedor",
@@ -179,9 +179,9 @@
     "message": "🌍 Localización",
     "description": "The label for the doc item 🌍 Localization in sidebar jodsSidebar"
   },
-  "sidebar.jodsSidebar.doc.🔗 Context": {
-    "message": "🔗 Context",
-    "description": "The label for the doc item 🔗 Context in sidebar jodsSidebar"
+  "sidebar.jodsSidebar.doc.🧭 Where should state live?": {
+    "message": "🧭 ¿Dónde debe vivir el estado?",
+    "description": "The label for the doc item 🧭 Where should state live? in sidebar jodsSidebar"
   },
   "sidebar.jodsSidebar.doc.📐 Web Components Reference": {
     "message": "📐 Referencia de Web Components",

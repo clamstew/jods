@@ -7,7 +7,7 @@
 
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { store, StoreState, Store } from "../core";
-import { sync } from "../sync";
+import { sync } from "../test/withFilter";
 
 // Define test store interface
 interface TestStore extends StoreState {

@@ -8,7 +8,7 @@ Every function of jods, by import. New here? Start with the [quickstart](/tutori
 
 | Import | What is in it |
 | --- | --- |
-| `jods` | [`store`](#store), [`computed`](#-computedfn), [`onUpdate`](#onupdate), [`json`](#-jsonstore), [`diff`](#diff) |
+| `jods` | [`store`](#store), [`computed`](#-computedfn), [`onUpdate`](#onupdate), [`json`](#-jsonstore) |
 | `jods/diff` | [`diff`](#diff) |
 | `jods/html`, `jods/h`, `jods/element`, `jods/list` | [Web Components](#jodselement) |
 | `jods/history`, `jods/batch` | [Undo](#history), and [several writes as one](#batch) |
@@ -16,7 +16,6 @@ Every function of jods, by import. New here? Start with the [quickstart](/tutori
 | `jods/react`, `jods/preact` | [Hooks](#framework-integration) |
 | `jods/sync`, `jods/stream` | [Sharing](#sync), and [events into a store](#stream) |
 | `jods/i18n`, `jods/zod` | [Translations](#i18n), and [schemas](#zod) |
-| `jods/context` | [Share a store with descendants](#context) |
 
 ## 🧰 Core Functions
 
@@ -84,6 +83,7 @@ stop();
 ```
 
 - **The callback gets no arguments.** Read from the store. If it reads nothing, it runs after every change.
+- **It follows only what it read.** Taking `counter.user` without reading a key inside it does not hear of `counter.user.name = "Ash"`. Read the keys you need, or read nothing to hear of every change. [What to change from 5.x](./upgrading#from-version-5)
 - **To see what changed,** keep the last `json()`, as in [this example](/examples#-basic-usage).
 - **An error in one callback** does not stop the others. It is thrown afterwards, at the line that made the change.
 
@@ -138,19 +138,17 @@ A `computed()` on a store is read like any other key, without `()`. It is read-o
 Returns what changed, or `undefined` if nothing did.
 
 ```js
-import { diff } from "jods";
+import { diff } from "jods/diff";
 
 diff({ name: "Pip", age: 30 }, { name: "Pip", age: 31 });
 // { age: { __old: 30, __new: 31 } }
 ```
 
-The same `diff` is also at `jods/diff`. Both imports work in 5.x. From 6.0, import it from `jods/diff`.
-
 An object that contains itself is shown as `{ __circular: true }`.
 
 ### 🕰️ `history(store, options?)` (`jods/history`) {#history}
 
-Records each change, for undo and redo.
+Records each change, for undo and redo. Each step keeps only what that turn changed, not a full copy of the store.
 
 ```js
 import { store } from "jods";
@@ -166,20 +164,21 @@ noteHistory.redo(); // "Acorns"
 
 | Option | What it does |
 | --- | --- |
-| `maxEntries` | How many states to keep, with the current one. 50 by default, so 49 steps back |
-| `throttleMs` | One step for all changes within this time, counted from the first one. Without it, each write is a step, and [typed text](./time-travel-debugging#steps) is one step |
+| `maxEntries` | How many undo steps to keep. 50 by default, so up to 50 steps back |
+| `throttleMs` | One step for all changes within this time, counted from the first one. Without it, [one turn is one step](./time-travel-debugging#steps), and typed text is one step |
 | `active` | `false` records nothing |
-| `debug` | Writes more to the console |
 
 | Member | What it does |
 | --- | --- |
 | `undo()`, `redo()` | One step. At the end of the list, nothing happens. Before 4.6: `back()`, `forward()` |
-| `canUndo`, `canRedo` | Is there a step? `render()` follows these. Before 4.6: `canBack`, `canForward` |
+| `canUndo`, `canRedo` | Is there a step? Already true right after a write if you read them in the same turn. `render()` follows these in the microtask that seals the step. Before 4.6: `canBack`, `canForward` |
 | `flush()` | Ends the current step now, for example when a text field loses the focus |
-| `travelTo(index)`, `currentIndex` | Goes to a step, and says where you are |
-| `entries` | The steps: `{ state, timestamp, diff }` |
+| `travelTo(index)` | Goes to a step. `0` is the start. `travelTo(h.length)` is the latest |
+| `currentIndex`, `length` | Reactive: where you are, and how many steps there are (including those `redo()` can bring back). For a counter: `${h.currentIndex} / ${h.length}` |
 | `clear()` | Forgets all steps and keeps the current state |
 | `destroy()` | Stops recording |
+
+`undo`, `redo`, `travelTo`, `flush`, `clear`, and `destroy` are own properties of the instance. You cannot override `undo()` in a subclass. Assigning `h.undo = ...` on an instance still works. Compose or wrap a `History` instance when you need your own behavior.
 
 A change after `undo()` removes the steps that `redo()` would go to. See [Undo and time travel](/time-travel-debugging).
 
@@ -224,17 +223,6 @@ t.currency(19.99, "USD"); // "$19.99"
 ```
 
 `t` also has `number`, `date`, `relativeTime` and `list`. See [Localization](/i18n).
-
-### `provide` / `consume` (`jods/context`) {#context}
-
-Share a value with descendants, including across Shadow DOM, using the W3C `context-request` event. See [Context](/context).
-
-```js
-import { provide, consume } from "jods/context";
-
-provide(host, "tabs", tabs, { signal: host.signal });
-const tabs = consume(child, "tabs");
-```
 
 ## 💾 Saving {#persist}
 
@@ -293,12 +281,13 @@ The full version, for any [storage](/storage-adapters), several stores in one ke
 ```js
 import { store } from "jods";
 import { persist } from "jods/persist";
+import { filter } from "jods/persist/filter";
 
 const settings = store({ theme: "light", token: "" });
 
 const stop = persist(localStorage, settings, {
   key: "app-settings",
-  sensitiveKeys: ["token"],
+  filter: filter({ sensitiveKeys: ["token"] }),
   onError: (error, operation) => console.error(operation, error),
 });
 ```
@@ -469,7 +458,6 @@ From 4.6 on, `jods`, `jods/element` and `jods/persist/local` tell you in the con
 | A button in a form without `@submit` that loaded the page again | `type="button"`, or `@submit` |
 | `onUpdate(s, state => ...)`, a function with arguments (from 5.0 on) | Read from the store: `onUpdate(s, () => s.count)` |
 | A subscriber that changes what it reads, each time it runs (from 5.0 on) | Write it only when it has to change |
-| `onUpdate` / `subscribe` that take a list or object and do not read inside it, then run for a deeper write (from 5.2 on, ahead of 6.0) | Read the properties you need in the callback, use `json(store)`, or read nothing for whole-store updates |
 
 Published builds have none of this. Vite (`vite dev`) and webpack (`mode: "development"`) load the hints by themselves. In Node, run `node -C development app.js`. Without a bundler, import `dist/index.dev.js` and `dist/element.dev.js`.
 

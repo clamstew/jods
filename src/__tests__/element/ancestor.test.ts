@@ -92,6 +92,82 @@ describe("ancestor (Shadow-crossing walk)", () => {
     expect(ancestor(slotted, tag)).toBe(host);
   });
 
+  it("finds a wrapper around <slot> through assignedSlot", () => {
+    class XHost extends HTMLElement {}
+    define(uniqueName("anc-slot-wrap"), XHost);
+    const host = new XHost();
+    const root = host.attachShadow({ mode: "open" });
+    const wrap = document.createElement("div");
+    wrap.className = "around-slot";
+    wrap.appendChild(document.createElement("slot"));
+    root.appendChild(wrap);
+    const slotted = document.createElement("span");
+    host.appendChild(slotted);
+    document.body.appendChild(host);
+
+    expect(slotted.assignedSlot).toBe(wrap.querySelector("slot"));
+    expect(ancestor(slotted, "div.around-slot")).toBe(wrap);
+    expect(ancestor(slotted, XHost)).toBe(host);
+  });
+
+  it("nested <slot> chains across two shadow roots", () => {
+    class XOuter extends HTMLElement {}
+    class XInner extends HTMLElement {}
+    const outerTag = uniqueName("anc-slot-outer");
+    const innerTag = uniqueName("anc-slot-inner");
+    define(outerTag, XOuter);
+    define(innerTag, XInner);
+
+    const outer = new XOuter();
+    const outerRoot = outer.attachShadow({ mode: "open" });
+    const outerWrap = document.createElement("div");
+    outerWrap.className = "outer-slot-wrap";
+    outerWrap.appendChild(document.createElement("slot"));
+    outerRoot.appendChild(outerWrap);
+
+    const inner = new XInner();
+    const innerRoot = inner.attachShadow({ mode: "open" });
+    const innerWrap = document.createElement("div");
+    innerWrap.className = "inner-slot-wrap";
+    innerWrap.appendChild(document.createElement("slot"));
+    innerRoot.appendChild(innerWrap);
+
+    const slotted = document.createElement("span");
+    inner.appendChild(slotted);
+    outer.appendChild(inner);
+    document.body.appendChild(outer);
+
+    expect(inner.assignedSlot).toBe(outerWrap.querySelector("slot"));
+    expect(slotted.assignedSlot).toBe(innerWrap.querySelector("slot"));
+    expect(ancestor(slotted, "div.inner-slot-wrap")).toBe(innerWrap);
+    expect(ancestor(slotted, "div.outer-slot-wrap")).toBe(outerWrap);
+    expect(ancestor(slotted, XInner)).toBe(inner);
+    expect(ancestor(slotted, XOuter)).toBe(outer);
+    expect(ancestor(slotted, innerTag)).toBe(inner);
+    expect(ancestor(slotted, outerTag)).toBe(outer);
+  });
+
+  it("closed shadow roots fall back when assignedSlot is null", () => {
+    class XHost extends HTMLElement {}
+    const tag = uniqueName("anc-closed-slot");
+    define(tag, XHost);
+    const host = new XHost();
+    const root = host.attachShadow({ mode: "closed" });
+    const wrap = document.createElement("div");
+    wrap.className = "closed-slot-wrap";
+    wrap.appendChild(document.createElement("slot"));
+    root.appendChild(wrap);
+    const slotted = document.createElement("span");
+    host.appendChild(slotted);
+    document.body.appendChild(host);
+
+    expect(slotted.assignedSlot).toBeNull();
+    expect(ancestor(slotted, XHost)).toBe(host);
+    expect(ancestor(slotted, tag)).toBe(host);
+    expect(ancestor(slotted, "div.closed-slot-wrap")).toBeNull();
+    expect(ancestor(slotted, "x-missing")).toBeNull();
+  });
+
   it("walks from a ShadowRoot via host", () => {
     class XHost extends HTMLElement {}
     define(uniqueName("anc-root"), XHost);

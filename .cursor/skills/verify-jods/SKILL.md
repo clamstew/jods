@@ -32,7 +32,7 @@ pnpm exec playwright test --config playwright.browser.config.ts --reporter=list,
 
 ## Workflow
 
-1. **Build** with `pnpm build`. Confirm the entries you need exist under `dist/` (`element.js`, `html.js`, `html-hydrate.js`, `h.js`, `list.js`, `sync.js`, `persist-local.js`, `context.js`, `index.js`, plus shared chunks like `engine.js`).
+1. **Build** with `pnpm build`. Confirm the entries you need exist under `dist/` (`element.js`, `html.js`, `html-hydrate.js`, `h.js`, `list.js`, `sync.js`, `persist-local.js`, `index.js`, plus shared chunks like `engine.js`).
 2. **Pick scope.** Targeted change: run the matching `tests/browser/*.spec.ts`. Broad regression: walk [`references/features/README.md`](references/features/README.md) top to bottom, then `pnpm test:browser`.
 3. **Inspect failures.** Read the Playwright list output, screenshot/trace on retry, and the page console. Any `pageerror` or `console.error` fails the test. Re-run the single failing file. Do not "fix" by swapping to jsdom.
 4. **Tear down.** Let Playwright exit so `webServer` stops. Remove leftover `test-results/` / `playwright-report/` if you generated them locally (gitignored).
@@ -51,7 +51,6 @@ Browser fixtures map package exports to built files (see `package.json` `exports
 | `jods/list` | `/dist/list.js` |
 | `jods/sync` | `/dist/sync.js` |
 | `jods/persist/local` | `/dist/persist-local.js` |
-| `jods/context` | `/dist/context.js` |
 
 Serve the **repo root** so relative chunk imports inside `dist/` (`./engine.js`, hashed chunks) resolve.
 

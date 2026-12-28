@@ -1,4 +1,5 @@
-import { store, json, onUpdate, diff } from "../dist/index.js";
+import { store, json, onUpdate } from "../dist/index.js";
+import { diff } from "../dist/diff.js";
 
 // Create a user store
 const user = store({

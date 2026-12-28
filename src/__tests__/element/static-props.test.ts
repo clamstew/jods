@@ -57,12 +57,68 @@ function makeBadge() {
 }
 
 describe("JodsElement static props", () => {
-  it("derives kebab-case observedAttributes from primitive keys only", () => {
+  it("derives observedAttributes from primitive keys only: max-items, and maxitems for maxItems=", () => {
     const Badge = makeBadge();
     expect(Badge.observedAttributes.slice().sort()).toEqual(
-      ["disabled", "label", "max-items"].sort()
+      ["disabled", "label", "max-items", "maxitems"].sort()
     );
     expect(Badge.observedAttributes).not.toContain("user");
+  });
+
+  it("follows an attribute in the spelling of the prop", async () => {
+    const name = uniqueName("x-badge");
+    define(name, makeBadge());
+    document.body.innerHTML = `<${name} maxItems="5"></${name}>`;
+    const el = document.body.firstElementChild as BadgeEl;
+    expect(el.textContent).toBe("|5|false|-");
+    el.setAttribute("maxItems", "6");
+    await tick();
+    expect(el.textContent).toBe("|6|false|-");
+    el.setAttribute("max-items", "7");
+    await tick();
+    expect(el.textContent).toBe("|7|false|-");
+  });
+
+  it("reads both spellings with observedAttributes of your own", () => {
+    for (const attribute of ["max-items", "maxItems"]) {
+      const Badge = makeBadge(), name = uniqueName("x-badge");
+      Object.assign(Badge, { observedAttributes: ["other"] });
+      define(name, Badge);
+      document.body.innerHTML = `<${name} ${attribute}="5" disabled></${name}>`;
+      expect(document.body.firstElementChild!.textContent).toBe("|5|true|-");
+    }
+  });
+
+  it("leaves a getter of the parent class alone when a subclass has no props of its own", () => {
+    class Parent extends JodsElement {
+      static props = { size: 1, label: "a" };
+      get size() {
+        return 9;
+      }
+    }
+    class Child extends Parent {}
+    const name = uniqueName("x-child");
+    define(name, Child);
+    const el = document.createElement(name) as Child & { label: string };
+    expect([el.size, el.label]).toEqual([9, "a"]);
+    el.label = "b";
+    expect(el.label).toBe("b");
+  });
+
+  it("works with frozen static props", async () => {
+    class Frozen extends JodsElement {
+      static props = Object.freeze({ size: 1 });
+      declare size: number;
+      render() {
+        return [this.size];
+      }
+    }
+    const name = uniqueName("x-frozen");
+    define(name, Frozen);
+    const el = document.body.appendChild(document.createElement(name)) as Frozen;
+    el.size = 2;
+    await tick();
+    expect(el.textContent).toBe("2");
   });
 
   it("returns [] when a subclass has no static props", () => {

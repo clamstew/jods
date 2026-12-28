@@ -40,10 +40,10 @@ Use `json(app)` when you want every change, for example to compare the old and t
 | --- | --- |
 | `render()` in a `JodsElement` | a value it read changes, once for several writes |
 | `computed()` | a value it read has changed, and someone asks for the result |
-| `onUpdate(store, fn)`, `store.subscribe(fn)` | something below a top-level key it read changes, or a `computed()` it read gets another value |
+| `onUpdate(store, fn)`, `store.subscribe(fn)` | a value it read changes, or a `computed()` it read gets another value |
 | `useJods(store)` in React and Preact | anything in the store changes |
 
-For `onUpdate`, a callback that reads `app.user.name` also runs when `app.user.age` changes, because both are below `user`.
+For `onUpdate`, a callback that reads `app.user.name` does not run when `app.user.age` changes. Read each value you need. Until 5.x, both writes ran it, because both are below `user`.
 
 With `useJods`, split the state into several stores if a component renders too often. `React.memo` does not see a `push()`, because the list stays the same object: pass the values the child shows instead.
 

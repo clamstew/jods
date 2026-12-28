@@ -14,6 +14,7 @@ const counter = store({ count: 0 });
 const counterHistory = history(counter);
 
 counter.count = 1;
+counterHistory.flush();
 counter.count = 2;
 
 counterHistory.undo(); // count is 1
@@ -59,11 +60,11 @@ class NoteEditor extends JodsElement {
 NoteEditor.define("note-editor");
 ```
 
-`render()` reads `canUndo` and `canRedo`, so the buttons follow by themselves.
+`render()` reads `canUndo` and `canRedo`, so the buttons follow by themselves. After a write, `canUndo` is already `true` if you read it in the same turn. `render()` and `onUpdate` that track it run in the microtask that seals the step.
 
 From 4.6 on, the methods also work on their own, as in `@click=${noteHistory.undo}` or `const { undo, redo } = noteHistory`. With an older version, write `@click=${() => noteHistory.back()}`: `undo`, `redo`, `canUndo` and `canRedo` were called `back`, `forward`, `canBack` and `canForward`.
 
-Read `canUndo`, `canRedo`, `entries` and `currentIndex` from `noteHistory` each time. A copy goes stale without an error: the Undo button would stay disabled.
+Read `canUndo`, `canRedo`, `currentIndex` and `length` from `noteHistory` each time. A copy goes stale without an error: the Undo button would stay disabled. For a step counter, write `${noteHistory.currentIndex} / ${noteHistory.length}`.
 
 In React or Preact, read the store with the hook and write to the store:
 
@@ -89,22 +90,39 @@ function Counter() {
 
 ## What is one step? {#steps}
 
-- **Each write is a step,** also inside lists and objects, such as `push()` or `cards[0].title = "New"`. A click that writes twice makes two steps, unless you use `batch()`.
-- **Typed text is one step.** The step ends after a pause of a second, or when anything else is written: another field, a button, another tab, `jods/sync`. Pasting into the field belongs to it, but deleting or replacing more than one letter at once begins a new step, so that undo can bring the text back. A checkbox, a slider and a list to choose from are a step each time. It works when the `input` handler writes to the store, not when a timer or a request does so later. Before 4.7, each letter is a step.
+- **One turn is one step.** Writes in one synchronous JavaScript turn group into a single undo step, sealed in a microtask. A click handler that writes twice is one Undo. Call `flush()` to seal a step now, then go on writing for a new one. Use `{ throttleMs }` to group writes across turns into one undo step. [`batch()`](./batch) is synchronous and only holds back store subscriber calls until the end of one turn.
+- **Typed text is one step.** The step ends after a pause of a second, or when anything else is written: another field, a button, another tab, `jods/sync`. Deleting or pasting begins a new step, so that undo can bring the text back. A checkbox, a slider and a list to choose from are a step each time. It works when the `input` handler writes to the store, not when a timer or a request does so later. Before 4.7, each letter is a step.
 - **With `throttleMs: 300`,** all changes within 300 ms of the first one are one step. That suits values that change by themselves, such as an answer that arrives in parts. The next change after that starts a new step.
 - **`flush()` ends a step now.** Going on in the same field then starts a new one.
-- **[`batch()`](./batch) makes one step of several writes,** such as moving a card from one list to another.
 - **Undo takes back the last change to the store,** also when it came from another person or tab. With `jods/persist/local`, what another tab changed at once is one step. With `jods/sync` it can be several, one for each key. Put what should not be undone together into separate stores.
 - **After an undo, a new change removes the redo steps.**
 - **`computed()` values follow.** They are worked out again from the restored state.
-- **A `Date`, `Map` or `Set` stays one.** Undo brings back the date of that step. A change in a `Map` or `Set` is not a step, also when you put in a new one: use lists and plain objects for what people can undo.
+- **A `Date`, `Map` or `Set` stays one** when you replace it. A change in a `Map` or `Set` is not a step, also when you put in a new one: use lists and plain objects for what people can undo. Added methods and computed values stay (no phantom steps). A replaced computed value comes back on `undo()`. Saved text that becomes a `Date` on load or hydrate is no step.
+
+:::note In-place `Date` mutations are not undone
+
+Mutating a `Date` in place is not seen by the store, so it is not a step. In return, `undo()` gives back the same `Date` object, as with a `Map`. Replace the `Date` to record a step.
+
+```js
+import { task } from "./stores";
+
+// Before: the store does not see it, so it is not a step
+task.due.setHours(9);
+
+// After: replace the Date to record a step
+const next = new Date(task.due);
+next.setHours(9);
+task.due = next;
+```
+
+:::
 
 ## Large stores {#large-stores}
 
-Each step keeps the state as it was. By default 50 states are kept. One of them is the current one, so you can go back 49 steps.
+Each step keeps only what that turn changed, not a full copy of the store. By default `maxEntries` is 50, so up to 50 undo steps are kept.
 
 - Put what can be undone in its own small store. Then undo also leaves the rest alone, such as an open menu.
-- Set `maxEntries` for more or fewer states.
+- Set `maxEntries` for more or fewer steps.
 - Call `destroy()` when you no longer need the history.
 
 Using [`persist`](./state-persistence) too? Call `persist()` first, and `history()` after it. Otherwise undo can go back to before your data was loaded.
@@ -133,10 +151,13 @@ The history starts with the store as it is when `debug.js` loads.
 Now you can use it in the browser console, and the page follows:
 
 ```js
-cartHistory.entries; // every change, with its time and diff
+`${cartHistory.currentIndex} / ${cartHistory.length}`; // where you are / all steps
 cartHistory.undo(); // one step back
 cartHistory.travelTo(0); // the start
+cartHistory.travelTo(cartHistory.length); // the latest step
 ```
+
+To log each change while you work, use `onUpdate(cart, () => console.log(json(cart)))`.
 
 The production build leaves out the whole file, and `jods/history` with it. That only works with `import()` inside the `if`. A normal `import` at the top of the file always ships.
 

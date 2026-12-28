@@ -47,10 +47,7 @@ class MyCounter extends JodsElement {
 }
 ```
 
-Deux copies d'un widget sur une page ont besoin de leur propre store. Pour un widget avec des composants enfants, gardez le store sur le parent. `this.closest("x-tabs")` ne traverse pas un shadow root. Choisissez l'une des deux façons de trouver le store du parent à travers le Shadow DOM :
-
-- **`ancestor()`** de `jods/element` quand l'enfant connaît la classe du parent ou un sélecteur CSS. Inclus, sans autre chemin d'import, idéal pour un widget parent/enfant fixe.
-- **`provide` / `consume`** de [`jods/context`](/context) quand vous voulez un `context-request` W3C par clé (sous-chemin optionnel), ou l'interop avec `@lit/context`. Découplé : l'enfant demande une clé, pas une classe.
+Deux copies d'un widget sur une page ont besoin de leur propre store. Pour un widget avec des composants enfants, gardez le store sur le parent. `this.closest("x-tabs")` ne traverse pas un shadow root. Utilisez `ancestor()` de `jods/element` pour trouver le parent à travers le Shadow DOM. Préférez la classe du parent (`ancestor(this, XTabs)`), pas une balise en string. Échouez clairement si le parent manque. En 6.0, `ancestor()` parcourt les nœuds `<slot>` assignés (`n.assignedSlot || n.parentNode || n.host`), donc un enfant placé dans un slot trouve une enveloppe autour de `<slot>` dans un shadow root ouvert. Pour le tableau de décision complet (props, stores de module, Lit), voir [Où doit vivre l'état ?](../where-state-lives).
 
 ```js
 // x-tabs.ts
@@ -78,14 +75,14 @@ class XTab extends JodsElement {
   static shadow = true;
   static props = { name: "" };
   render({ name }) {
-    const tabs = ancestor(this, XTabs)?.tabs;
-    return html`<button ?data-active=${tabs?.active === name} @click=${() => { if (tabs) tabs.active = name; }}><slot></slot></button>`;
+    const host = ancestor(this, XTabs);
+    if (!host) throw new Error("<x-tab> must be placed inside <x-tabs>");
+    const { tabs } = host;
+    return html`<button ?data-active=${tabs.active === name} @click=${() => { tabs.active = name; }}><slot></slot></button>`;
   }
 }
 XTab.define("x-tab");
 ```
-
-`ancestor(el, XTabs)` infère la classe. `ancestor(el, "x-tabs")` prend un sélecteur CSS. Les deux renvoient `null` quand rien ne correspond. Voir [Context](/context) pour `provide` / `consume`.
 
 ## Écrire le HTML
 
@@ -436,10 +433,10 @@ Commencez par `jods/html`. Les autres servent quand la taille compte davantage.
 
 | Choix | Taille totale (gzip), avec votre store | À utiliser quand |
 | --- | ---: | --- |
-| `jods/html` | **8,42 ko** | Vous voulez du HTML normal. Le meilleur choix pour la plupart des applications. |
-| `jods/h` | **5,26 ko** | Vous voulez le plus petit bundle. Vous écrivez `h("b", null, text)`. Il crée de nouveaux éléments à chaque rendu : gardez les inputs, boutons et liens dans `build()`, sinon ils perdent le focus. |
-| `jods/element` | **5,00 ko** | Vous modifiez la page vous-même. |
-| `jods/list` | **+443 o** | En plus. Lignes à clé pour `jods/h`, ou pour les listes que vous construisez. |
+| `jods/html` | **7,20 ko** | Vous voulez du HTML normal. Le meilleur choix pour la plupart des applications. |
+| `jods/h` | **4,60 ko** | Vous voulez le plus petit bundle. Vous écrivez `h("b", null, text)`. Il crée de nouveaux éléments à chaque rendu : gardez les inputs, boutons et liens dans `build()`, sinon ils perdent le focus. |
+| `jods/element` | **4,35 ko** | Vous modifiez la page vous-même. |
+| `jods/list` | **+447 o** | En plus. Lignes à clé pour `jods/h`, ou pour les listes que vous construisez. |
 
 **Pourquoi certains composants ont-ils `build()` ?** `jods/html` met à jour les éléments sur place : `render()` suffit donc. Avec les deux autres, vous gardez les éléments vous-même : `build(root)` s'exécute une fois et les crée, et `render()` s'exécute à chaque changement et les met à jour.
 

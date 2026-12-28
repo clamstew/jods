@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { store } from "../../core/store";
 import { computed } from "../../computed";
 import { json } from "../../json";
-import { clearPersisted, persist } from "../../persist";
+import { clearPersisted } from "../../persist";
+import { persist } from "../../test/withFilter";
 import {
   createAPIStorage,
   createEncryptedStorage,

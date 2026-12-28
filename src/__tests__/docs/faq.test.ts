@@ -272,10 +272,13 @@ describe("the answers are true", () => {
   it("50 states are kept, so 49 undos", () => {
     const counter = jods.store({ count: 0 });
     const past = history(counter);
-    for (let i = 0; i < 100; i++) counter.count++;
+    for (let i = 0; i < 100; i++) {
+      counter.count++;
+      past.flush();
+    }
     let steps = 0;
     for (; past.canUndo; steps++) past.undo();
-    expect(steps).toBe(49);
+    expect(steps).toBe(50);
   });
 
   it("the object that went into the store does not update the page, the one in it does", () => {
@@ -287,7 +290,9 @@ describe("the answers are true", () => {
     const before = told;
     item.done = true;
     expect(told).toBe(before);
-    todos.items.at(-1)!.done = false;
+    todos.items.at(-1)!.done = false; // what it saw last
+    expect(told).toBe(before);
+    todos.items.at(-1)!.done = true;
     expect(told).toBe(before + 1);
   });
 
@@ -413,7 +418,7 @@ describe("the answers are true", () => {
     list.rows[0].title = "b";
     past.undo();
     list.selected.title = "c";
-    expect(list.rows[0].title).toBe("a");
+    expect(list.rows[0].title).toBe("c");
   });
 
   it("an aria attribute writes true and false as text", () => {
@@ -439,7 +444,7 @@ describe("the answers are true", () => {
     app.user.name = "Ash";
     past.undo();
     user.name = "lost";
-    expect(app.user.name).toBe("Pip");
+    expect(app.user.name).toBe("lost");
     expect(app.due).toEqual(new Date(0));
     expect(app.tags).toEqual(new Map([["a", 1]]));
   });

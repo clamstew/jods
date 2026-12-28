@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { store } from "../../index";
-import { sync } from "../../sync";
+import { sync } from "../../test/withFilter";
 
 // The examples in docs/docs/sync/framework-integration.md.
 const until = (check: () => void) => vi.waitFor(check, { timeout: 2000 });

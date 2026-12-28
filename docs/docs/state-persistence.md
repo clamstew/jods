@@ -143,12 +143,13 @@ jods makes the database and the object store when they are missing. If your own 
 ```js
 import { store } from "jods";
 import { persist } from "jods/persist";
+import { filter } from "jods/persist/filter";
 
 const settings = store({ theme: "light", fontSize: 16, draft: "" });
 
 persist(localStorage, settings, {
   key: "app-settings",
-  denyList: ["draft"],
+  filter: filter({ denyList: ["draft"] }),
   onError: (error, operation) => console.error(operation, error),
 });
 ```
@@ -160,9 +161,7 @@ The first argument can be `localStorage`, `sessionStorage` or a [storage adapter
 | Option | What it does |
 | --- | --- |
 | `key` | The name in the storage. `"jods"` by default, so set it |
-| `allowList` | Save only these keys |
-| `denyList`, `sensitiveKeys` | Never save these keys. A value that was saved before is loaded, and removed from the storage with that |
-| `persistenceFilter` | `(key, value, path) => boolean`, called for every key |
+| `filter` | `filter({ denyList, allowList, sensitiveKeys, persistenceFilter })` from `jods/persist/filter`. Without it, those old options throw, and so does a store marked with `NEVER_PERSIST` |
 | `partial` | `(state) => part`: save what this returns |
 | `version`, `migrate` | `migrate(old)` runs when the saved version is another one. Read it from `old.version` |
 | `validate` | `(state) => boolean` or `{ valid, message }`. `false` loads nothing |
@@ -174,13 +173,17 @@ The first argument can be `localStorage`, `sessionStorage` or a [storage adapter
 
 ### Choose nested keys {#selective-persistence}
 
-`allowList`, `denyList` and `sensitiveKeys` also take paths:
+Import `filter` from `jods/persist/filter` when some keys must stay out of storage. `allowList`, `denyList` and `sensitiveKeys` also take paths:
 
 ```js
+import { filter } from "jods/persist/filter";
+
 persist(localStorage, userStore, {
   key: "user",
-  allowList: ["name", "settings.theme"],
-  sensitiveKeys: ["token"],
+  filter: filter({
+    allowList: ["name", "settings.theme"],
+    sensitiveKeys: ["token"],
+  }),
 });
 ```
 
@@ -188,6 +191,7 @@ persist(localStorage, userStore, {
 - `"user.token"` matches one path. For an array, `"users.token"` and `"users.*.token"` both mean the token of every item. `*` stands for one level: an array index or any object key. You can't pick out a single item.
 - `allowList: ["user"]` keeps everything in `user`. `allowList: ["user.name"]` keeps only the name.
 - `persistenceFilter` runs for every key, including keys inside array items. `path` leaves out array indexes. If your filter lists what to keep, check `path[0]` first, or it drops the contents of the items.
+- A store marked with `NEVER_PERSIST` needs `filter` too. Without it, `persist()` throws and saves nothing.
 
 ### Change the shape of your data {#versioning-and-migrations}
 
