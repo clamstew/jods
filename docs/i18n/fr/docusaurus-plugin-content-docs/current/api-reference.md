@@ -164,7 +164,7 @@ noteHistory.redo(); // "Acorns"
 
 | Option | Ce qu'elle fait |
 | --- | --- |
-| `maxEntries` | Combien d'étapes garder, étape actuelle comprise. 50 par défaut, soit 49 étapes en arrière |
+| `maxEntries` | Combien d'étapes d'annulation garder. 50 par défaut, soit jusqu'à 50 étapes en arrière |
 | `throttleMs` | Une seule étape pour tous les changements dans cette durée, comptée à partir du premier. Sans elle, [un tour est une étape](./time-travel-debugging#steps), et le texte saisi est une seule étape |
 | `active` | Avec `false`, rien n'est enregistré |
 

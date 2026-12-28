@@ -422,7 +422,7 @@ Appelez ensuite `boardHistory.undo()` et `boardHistory.redo()`. Pour les boutons
 
 ### Jusqu'où va l'annulation, et défait-elle aussi les changements d'autres onglets ou personnes ? {#undo-limit}
 
-49 étapes : 50 étapes sont gardées par défaut, étape actuelle comprise. Pour en avoir plus, utilisez `history(board, { maxEntries: 200 })`. Après un rechargement, les étapes sont perdues.
+50 étapes : 50 étapes d'annulation sont gardées par défaut. Pour en avoir plus, utilisez `history(board, { maxEntries: 200 })`. Après un rechargement, les étapes sont perdues.
 
 Une annulation est enregistrée et arrive dans les autres onglets comme tout changement, et leurs changements sont ici des étapes. **Donc `undo()` défait le dernier changement du store, même si quelqu'un d'autre l'a fait, et il disparaît pour tout le monde.** Mettez dans un autre store, avec sa propre clé, ce qui ne doit pas être annulé ensemble.
 

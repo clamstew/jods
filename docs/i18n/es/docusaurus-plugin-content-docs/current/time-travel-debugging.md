@@ -90,7 +90,7 @@ function Counter() {
 
 ## ¿Qué es un paso? {#steps}
 
-- **Un turno es un paso.** Las escrituras de un turno síncrono de JavaScript se agrupan en un solo paso de deshacer, cerrado en un microtask. Un manejador de clic que escribe dos veces es un solo Undo. Llama a `flush()` para cerrar un paso ahora y seguir escribiendo en uno nuevo. [`batch()`](./batch) sigue agrupando varias escrituras en un paso cuando de otro modo abarcarían turnos.
+- **Un turno es un paso.** Las escrituras de un turno síncrono de JavaScript se agrupan en un solo paso de deshacer, cerrado en un microtask. Un manejador de clic que escribe dos veces es un solo Undo. Llama a `flush()` para cerrar un paso ahora y seguir escribiendo en uno nuevo. Usa `{ throttleMs }` para agrupar escrituras de varios turnos en un solo paso de deshacer. [`batch()`](./batch) es síncrono y solo retrasa las llamadas a los suscriptores del store hasta el final de un turno.
 - **El texto que se escribe es un solo paso.** El paso termina tras una pausa de un segundo, o cuando se escribe cualquier otra cosa en el store: otro campo, un botón, otra pestaña, `jods/sync`. Borrar o pegar empieza un paso nuevo, para que deshacer pueda recuperar el texto. Una casilla, un control deslizante y una lista de opciones son un paso cada vez. Funciona cuando el manejador de `input` escribe en el store, no cuando lo hace más tarde un temporizador o una petición. Antes de la 4.7, cada letra es un paso.
 - **Con `throttleMs: 300`,** todos los cambios en los 300 ms que siguen al primero son un solo paso. Va bien para valores que cambian solos, como una respuesta que llega por partes. El siguiente cambio empieza un paso nuevo.
 - **`flush()` termina un paso ahora.** Seguir en el mismo campo empieza entonces uno nuevo.
@@ -119,7 +119,7 @@ task.due = next;
 
 ## Stores grandes {#large-stores}
 
-Cada paso guarda solo lo que cambió en ese turno, no una copia completa del store. Por defecto se conservan 50 pasos. Uno de ellos es el actual, así que puedes volver 49 pasos.
+Cada paso guarda solo lo que cambió en ese turno, no una copia completa del store. Por defecto `maxEntries` es 50, así que se conservan hasta 50 pasos de deshacer.
 
 - Pon lo que se puede deshacer en un store pequeño propio. Así, deshacer no toca lo demás, como un menú abierto.
 - Con `maxEntries` eliges más o menos pasos.

@@ -422,7 +422,7 @@ Después llama a `boardHistory.undo()` y `boardHistory.redo()`. Para los botones
 
 ### ¿Hasta dónde llega deshacer, y quita también los cambios de otras pestañas o personas? {#undo-limit}
 
-49 pasos: por defecto se conservan 50 pasos, contando el actual. Para tener más, usa `history(board, { maxEntries: 200 })`. Tras recargar, los pasos se pierden.
+50 pasos: por defecto se conservan 50 pasos de deshacer. Para tener más, usa `history(board, { maxEntries: 200 })`. Tras recargar, los pasos se pierden.
 
 Deshacer se guarda y llega a otras pestañas como cualquier cambio, y sus cambios son pasos aquí. **Por eso `undo()` quita el último cambio del store, también si lo hizo otra persona, y desaparece para todos.** Pon en otro store, con su propia clave, lo que no debe deshacerse junto.
 

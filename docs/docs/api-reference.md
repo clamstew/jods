@@ -164,7 +164,7 @@ noteHistory.redo(); // "Acorns"
 
 | Option | What it does |
 | --- | --- |
-| `maxEntries` | How many steps to keep, with the current one. 50 by default, so 49 steps back |
+| `maxEntries` | How many undo steps to keep. 50 by default, so up to 50 steps back |
 | `throttleMs` | One step for all changes within this time, counted from the first one. Without it, [one turn is one step](./time-travel-debugging#steps), and typed text is one step |
 | `active` | `false` records nothing |
 

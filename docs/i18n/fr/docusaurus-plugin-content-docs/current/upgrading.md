@@ -13,17 +13,16 @@ Presque tout le code de la version 5 marche tel quel. `onUpdate()` et `subscribe
 
 ## Depuis la version 5 {#from-version-5}
 
-Ces sept changements sont ce qu'est la 6.0 quand vous venez de la 5.x (y compris la 5.2.1) :
+Ces six changements sont ce qu'est la 6.0 quand vous venez de la 5.x (y compris la 5.2.1) :
 
 | Changement | Ce qui a changé en 6.0 |
 | --- | --- |
 | 1. `onUpdate()` et `subscribe()` ne suivent que ce qu'ils lisent | En 5.x ils entendaient chaque écriture sous une clé racine qu'ils prenaient. À partir de la 6.0 ils n'entendent que ce qu'ils lisent. Pas d'erreur. Motifs ci-dessous. |
 | 2. Un élément supprimé reste supprimé dans `jods/sync` | Un changement dans un élément manquant est ignoré, donc la suppression l'emporte. Remplissez d'abord un pair vide avec l'état complet. |
 | 3. Les filtres de données privées sont un import | Les anciennes options lèvent une erreur. Importez `filter` ou `protect`. Tableau ci-dessous. |
-| 4. `history()` ne garde que ce qui a changé | Plus de copies complètes ni de `entries`. Un tour est une étape d'annulation. Voir [Changement 7](#change-based-history). |
+| 4. `History` basé sur les changements | Plus de copies complètes ni de `entries`. APIs retirées, méthodes propres, un tour par étape d'annulation, et règles pour les `Date` mutés sur place. Voir [Changement 4](#change-based-history). |
 | 5. `diff` vient de `jods/diff` | Importez `diff` et `DiffResult` depuis `jods/diff`, pas depuis `jods`. |
 | 6. `jods/context` est retiré | Partagez l'état avec une prop, `ancestor()`, un store de module importé ou `@lit/context`. Voir ci-dessous. |
-| 7. `History` basé sur les changements | APIs retirées, méthodes propres, un tour par étape, et règles pour les `Date` mutés sur place. Voir [Changement 7](#change-based-history). |
 
 En 5.x, un abonné qui prenait une liste ou un objet entendait chaque écriture sous cette clé racine. À partir de la 6.0, il n'entend que les valeurs lues pendant l'exécution du callback.
 
@@ -36,7 +35,7 @@ Cherchez ces motifs. Ceux de suivi ne donnent pas d'erreur :
 | `{ ...s.obj }` | Une écriture plus loin, comme `s.obj.deep.x = 2`, n'exécute plus le callback. Lisez `s.obj.deep.x`, ou utilisez `json(s.obj)`. |
 | `Object.keys(s.map)` | Une nouvelle valeur d'une clé déjà présente, comme `s.map.a = 2`, ne l'exécute plus. Ajouter ou retirer une clé le fait encore. |
 | `void outer.inner` | Une écriture dans le store imbriqué, comme `inner.v = 2`, ne l'exécute plus. Lisez `outer.inner.v`, ou ne lisez rien si vous voulez chaque changement. |
-| `entry.diff`, `history.entries`, `getEntries()` ou `getCurrentIndex()` | Plus là. Utilisez `h.currentIndex` et `h.length`. Voir [Changement 7](#change-based-history). |
+| `entry.diff`, `history.entries`, `getEntries()` ou `getCurrentIndex()` | Plus là. Utilisez `h.currentIndex` et `h.length`. Voir [Changement 4](#change-based-history). |
 
 Importer `diff` ou `DiffResult` depuis l'entrée principale `jods` échoue. Importez-les depuis `jods/diff`.
 

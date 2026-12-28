@@ -13,17 +13,16 @@ Most code for version 5 works as it is. `onUpdate()` and `subscribe()` now follo
 
 ## From version 5 {#from-version-5}
 
-These seven changes are what 6.0 is when you come from 5.x (including 5.2.1):
+These six changes are what 6.0 is when you come from 5.x (including 5.2.1):
 
 | Change | What changed in 6.0 |
 | --- | --- |
 | 1. `onUpdate()` and `subscribe()` follow only what they read | In 5.x they heard every write below a root key they took. From 6.0 they hear only what they read. No error. Patterns below. |
 | 2. A deleted item stays deleted in `jods/sync` | A change inside a missing item is dropped, so the delete wins. Seed an empty peer with the full state first. |
 | 3. Filters for private data are an import | Old options throw. Import `filter` or `protect`. Table below. |
-| 4. `history()` keeps only what changed | Full snapshots and `entries` are gone. One turn is one undo step. See [Change 7](#change-based-history). |
+| 4. Change-based `History` | Full snapshots and `entries` are gone. Removed APIs, own methods, one turn per undo step, and in-place `Date` rules. See [Change 4](#change-based-history). |
 | 5. `diff` comes from `jods/diff` | Import `diff` and `DiffResult` from `jods/diff`, not from `jods`. |
 | 6. `jods/context` is removed | Share state with a prop, `ancestor()`, an imported module store, or `@lit/context`. See below. |
-| 7. Change-based `History` | Removed APIs, own methods, one turn per step, and in-place `Date` rules. See [Change 7](#change-based-history). |
 
 In 5.x, a subscriber that took a list or an object heard of every write below that root key. From 6.0 on, it hears only of the values it read while the callback ran.
 
@@ -36,7 +35,7 @@ Look for these patterns. The tracking ones give no error:
 | `{ ...s.obj }` | A write further inside, such as `s.obj.deep.x = 2`, no longer runs the callback. Read `s.obj.deep.x`, or use `json(s.obj)`. |
 | `Object.keys(s.map)` | A new value of an existing key, such as `s.map.a = 2`, no longer runs it. Adding or removing a key still does. |
 | `void outer.inner` | A write inside the nested store, such as `inner.v = 2`, no longer runs it. Read `outer.inner.v`, or read nothing if you want every change. |
-| `entry.diff`, `history.entries`, `getEntries()`, or `getCurrentIndex()` | Gone. Use `h.currentIndex` and `h.length`. See [Change 7](#change-based-history). |
+| `entry.diff`, `history.entries`, `getEntries()`, or `getCurrentIndex()` | Gone. Use `h.currentIndex` and `h.length`. See [Change 4](#change-based-history). |
 
 Importing `diff` or `DiffResult` from the main `jods` entry fails. Import them from `jods/diff`.
 

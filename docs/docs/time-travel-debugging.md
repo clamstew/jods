@@ -90,7 +90,7 @@ function Counter() {
 
 ## What is one step? {#steps}
 
-- **One turn is one step.** Writes in one synchronous JavaScript turn group into a single undo step, sealed in a microtask. A click handler that writes twice is one Undo. Call `flush()` to seal a step now, then go on writing for a new one. [`batch()`](./batch) still groups several writes as one step when they would otherwise span turns.
+- **One turn is one step.** Writes in one synchronous JavaScript turn group into a single undo step, sealed in a microtask. A click handler that writes twice is one Undo. Call `flush()` to seal a step now, then go on writing for a new one. Use `{ throttleMs }` to group writes across turns into one undo step. [`batch()`](./batch) is synchronous and only holds back store subscriber calls until the end of one turn.
 - **Typed text is one step.** The step ends after a pause of a second, or when anything else is written: another field, a button, another tab, `jods/sync`. Deleting or pasting begins a new step, so that undo can bring the text back. A checkbox, a slider and a list to choose from are a step each time. It works when the `input` handler writes to the store, not when a timer or a request does so later. Before 4.7, each letter is a step.
 - **With `throttleMs: 300`,** all changes within 300 ms of the first one are one step. That suits values that change by themselves, such as an answer that arrives in parts. The next change after that starts a new step.
 - **`flush()` ends a step now.** Going on in the same field then starts a new one.
@@ -119,7 +119,7 @@ task.due = next;
 
 ## Large stores {#large-stores}
 
-Each step keeps only what that turn changed, not a full copy of the store. By default 50 steps are kept. One of them is the current one, so you can go back 49 steps.
+Each step keeps only what that turn changed, not a full copy of the store. By default `maxEntries` is 50, so up to 50 undo steps are kept.
 
 - Put what can be undone in its own small store. Then undo also leaves the rest alone, such as an open menu.
 - Set `maxEntries` for more or fewer steps.

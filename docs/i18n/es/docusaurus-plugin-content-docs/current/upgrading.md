@@ -13,17 +13,16 @@ Casi todo el código de la versión 5 funciona tal cual. `onUpdate()` y `subscri
 
 ## Desde la versión 5 {#from-version-5}
 
-Estos siete cambios son lo que es la 6.0 cuando vienes de la 5.x (incluida la 5.2.1):
+Estos seis cambios son lo que es la 6.0 cuando vienes de la 5.x (incluida la 5.2.1):
 
 | Cambio | Qué cambió en la 6.0 |
 | --- | --- |
 | 1. `onUpdate()` y `subscribe()` siguen solo lo que leen | En la 5.x oían cada escritura por debajo de una clave raíz que tomaban. Desde la 6.0 oyen solo lo que leen. Sin error. Patrones abajo. |
 | 2. Un elemento eliminado se queda eliminado en `jods/sync` | Un cambio dentro de un elemento que no está se omite, así que gana la eliminación. Llena primero un par vacío con el estado completo. |
 | 3. Los filtros de datos privados son un import | Las opciones antiguas lanzan un error. Importa `filter` o `protect`. Tabla abajo. |
-| 4. `history()` guarda solo lo que cambió | Ya no hay copias completas ni `entries`. Un turno es un paso de deshacer. Ver [Cambio 7](#change-based-history). |
+| 4. `History` basado en cambios | Ya no hay copias completas ni `entries`. APIs eliminadas, métodos propios, un turno por paso de deshacer y reglas de `Date` in situ. Ver [Cambio 4](#change-based-history). |
 | 5. `diff` viene de `jods/diff` | Importa `diff` y `DiffResult` desde `jods/diff`, no desde `jods`. |
 | 6. `jods/context` se elimina | Comparte estado con una prop, `ancestor()`, un store de módulo importado o `@lit/context`. Ver abajo. |
-| 7. `History` basado en cambios | APIs eliminadas, métodos propios, un turno por paso y reglas de `Date` in situ. Ver [Cambio 7](#change-based-history). |
 
 En la 5.x, un suscriptor que tomaba una lista o un objeto oía cada escritura por debajo de esa clave raíz. Desde la 6.0, oye solo los valores que leyó mientras se ejecutaba el callback.
 
@@ -36,7 +35,7 @@ Busca estos patrones. Los de seguimiento no dan error:
 | `{ ...s.obj }` | Una escritura más adentro, como `s.obj.deep.x = 2`, ya no ejecuta el callback. Lee `s.obj.deep.x`, o usa `json(s.obj)`. |
 | `Object.keys(s.map)` | Un valor nuevo de una clave que ya existía, como `s.map.a = 2`, ya no lo ejecuta. Añadir o quitar una clave sí. |
 | `void outer.inner` | Una escritura dentro del store anidado, como `inner.v = 2`, ya no lo ejecuta. Lee `outer.inner.v`, o no leas nada si quieres cada cambio. |
-| `entry.diff`, `history.entries`, `getEntries()` o `getCurrentIndex()` | Ya no existen. Usa `h.currentIndex` y `h.length`. Ver [Cambio 7](#change-based-history). |
+| `entry.diff`, `history.entries`, `getEntries()` o `getCurrentIndex()` | Ya no existen. Usa `h.currentIndex` y `h.length`. Ver [Cambio 4](#change-based-history). |
 
 Importar `diff` o `DiffResult` desde la entrada principal `jods` falla. Impórtalos desde `jods/diff`.
 

@@ -164,7 +164,7 @@ noteHistory.redo(); // "Acorns"
 
 | Opción | Qué hace |
 | --- | --- |
-| `maxEntries` | Cuántos pasos se conservan, contando el actual. 50 por defecto, es decir, 49 pasos atrás |
+| `maxEntries` | Cuántos pasos de deshacer se conservan. 50 por defecto, es decir, hasta 50 pasos atrás |
 | `throttleMs` | Un solo paso para todos los cambios dentro de este tiempo, contado desde el primero. Sin él, [un turno es un paso](./time-travel-debugging#steps), y el texto que se escribe es un solo paso |
 | `active` | Con `false` no registra nada |
 
