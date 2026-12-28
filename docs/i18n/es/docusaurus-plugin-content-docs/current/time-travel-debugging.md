@@ -14,6 +14,7 @@ const counter = store({ count: 0 });
 const counterHistory = history(counter);
 
 counter.count = 1;
+counterHistory.flush();
 counter.count = 2;
 
 counterHistory.undo(); // count es 1
@@ -59,11 +60,11 @@ class NoteEditor extends JodsElement {
 NoteEditor.define("note-editor");
 ```
 
-`render()` lee `canUndo` y `canRedo`, así que los botones se actualizan solos.
+`render()` lee `canUndo` y `canRedo`, así que los botones se actualizan solos. Tras una escritura, `canUndo` ya es `true` si lo lees en el mismo turno. `render()` y `onUpdate` que lo siguen se ejecutan en el microtask que cierra el paso.
 
 Desde la 4.6, los métodos también funcionan por separado, como en `@click=${noteHistory.undo}` o `const { undo, redo } = noteHistory`. Con una versión anterior, escribe `@click=${() => noteHistory.back()}`: `undo`, `redo`, `canUndo` y `canRedo` se llamaban `back`, `forward`, `canBack` y `canForward`.
 
-Lee `canUndo`, `canRedo`, `entries` y `currentIndex` de `noteHistory` cada vez. Una copia se queda anticuada sin dar error: el botón de deshacer seguiría desactivado.
+Lee `canUndo`, `canRedo` y `currentIndex` de `noteHistory` cada vez. Una copia se queda anticuada sin dar error: el botón de deshacer seguiría desactivado.
 
 En React o Preact, lee el store con el hook y escribe en el store:
 
@@ -89,22 +90,39 @@ function Counter() {
 
 ## ¿Qué es un paso? {#steps}
 
-- **Cada escritura es un paso,** también dentro de listas y objetos, como `push()` o `cards[0].title = "New"`. Un clic que escribe dos veces hace dos pasos, salvo que uses `batch()`.
+- **Un turno es un paso.** Las escrituras de un turno síncrono de JavaScript se agrupan en un solo paso de deshacer, cerrado en un microtask. Un manejador de clic que escribe dos veces es un solo Undo. Llama a `flush()` para cerrar un paso ahora y seguir escribiendo en uno nuevo. [`batch()`](./batch) sigue agrupando varias escrituras en un paso cuando de otro modo abarcarían turnos.
 - **El texto que se escribe es un solo paso.** El paso termina tras una pausa de un segundo, o cuando se escribe cualquier otra cosa en el store: otro campo, un botón, otra pestaña, `jods/sync`. Pegar en el campo forma parte de él, pero borrar o reemplazar más de una letra de una vez empieza un paso nuevo, para que deshacer pueda recuperar el texto. Una casilla, un control deslizante y una lista de opciones son un paso cada vez. Funciona cuando el manejador de `input` escribe en el store, no cuando lo hace más tarde un temporizador o una petición. Antes de la 4.7, cada letra es un paso.
 - **Con `throttleMs: 300`,** todos los cambios en los 300 ms que siguen al primero son un solo paso. Va bien para valores que cambian solos, como una respuesta que llega por partes. El siguiente cambio empieza un paso nuevo.
 - **`flush()` termina un paso ahora.** Seguir en el mismo campo empieza entonces uno nuevo.
-- **[`batch()`](./batch) hace un solo paso de varias escrituras,** como mover una tarjeta de una lista a otra.
 - **Deshacer quita el último cambio del store,** también cuando vino de otra persona o de otra pestaña. Con `jods/persist/local`, lo que otra pestaña cambió a la vez es un solo paso. Con `jods/sync` pueden ser varios, uno por clave. Pon en stores distintos lo que no debe deshacerse junto.
 - **Después de deshacer, un cambio nuevo borra los pasos para rehacer.**
 - **Los valores `computed()` se adaptan.** Se vuelven a calcular con el estado restaurado.
-- **Un `Date`, `Map` o `Set` lo sigue siendo.** Deshacer recupera la fecha de ese paso. Un cambio en un `Map` o `Set` no es un paso, tampoco cuando pones uno nuevo: para poder deshacerlo, usa listas y objetos simples.
+- **Un `Date`, `Map` o `Set` lo sigue siendo** cuando lo sustituyes. Un cambio en un `Map` o `Set` no es un paso, tampoco cuando pones uno nuevo: para poder deshacerlo, usa listas y objetos simples. Las funciones añadidas durante un paso registrado se deshacen con normalidad.
+
+:::note Las mutaciones in situ de `Date` no se revierten
+
+Mutar un `Date` in situ evita el proxy del store, así que `undo()` no lo revierte. Sustituye el `Date` en su lugar.
+
+```js
+import { task } from "./stores";
+
+// Antes: evita el proxy del store, así que undo() no lo revierte
+task.due.setHours(9);
+
+// Después: sustituye el Date
+const next = new Date(task.due);
+next.setHours(9);
+task.due = next;
+```
+
+:::
 
 ## Stores grandes {#large-stores}
 
-Cada paso guarda el estado tal como era. Por defecto se conservan 50 estados. Uno de ellos es el actual, así que puedes volver 49 pasos.
+Cada paso guarda solo lo que cambió en ese turno, no una copia completa del store. Por defecto se conservan 50 pasos. Uno de ellos es el actual, así que puedes volver 49 pasos.
 
 - Pon lo que se puede deshacer en un store pequeño propio. Así, deshacer no toca lo demás, como un menú abierto.
-- Con `maxEntries` eliges más o menos estados.
+- Con `maxEntries` eliges más o menos pasos.
 - Llama a `destroy()` cuando ya no necesites el historial.
 
 ¿También usas [`persist`](./state-persistence)? Llama primero a `persist()` y después a `history()`. Si no, deshacer puede volver a antes de que se cargaran tus datos.
@@ -133,10 +151,12 @@ El historial empieza con el store tal como está cuando se carga `debug.js`.
 Ahora puedes usarlo en la consola del navegador, y la página lo sigue:
 
 ```js
-cartHistory.entries; // cada cambio, con su hora (usa jods/diff para lo que cambió)
+cartHistory.currentIndex; // dónde estás (0 es el principio)
 cartHistory.undo(); // un paso atrás
 cartHistory.travelTo(0); // el principio
 ```
+
+Para registrar cada cambio mientras trabajas, usa `onUpdate(cart, () => console.log(json(cart)))`.
 
 La compilación de producción deja fuera todo el archivo, y `jods/history` con él. Eso solo funciona con `import()` dentro del `if`. Un `import` normal al principio del archivo siempre se incluye.
 

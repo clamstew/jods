@@ -148,7 +148,7 @@ Un objeto que se contiene a sí mismo aparece como `{ __circular: true }`.
 
 ### 🕰️ `history(store, options?)` (`jods/history`) {#history}
 
-Registra cada cambio, para deshacer y rehacer.
+Registra cada cambio, para deshacer y rehacer. Cada paso guarda solo lo que cambió en ese turno, no una copia completa del store.
 
 ```js
 import { store } from "jods";
@@ -164,20 +164,20 @@ noteHistory.redo(); // "Acorns"
 
 | Opción | Qué hace |
 | --- | --- |
-| `maxEntries` | Cuántos estados se conservan, contando el actual. 50 por defecto, es decir, 49 pasos atrás |
-| `throttleMs` | Un solo paso para todos los cambios dentro de este tiempo, contado desde el primero. Sin él, cada escritura es un paso, y el [texto que se escribe](./time-travel-debugging#steps) es un solo paso |
+| `maxEntries` | Cuántos pasos se conservan, contando el actual. 50 por defecto, es decir, 49 pasos atrás |
+| `throttleMs` | Un solo paso para todos los cambios dentro de este tiempo, contado desde el primero. Sin él, [un turno es un paso](./time-travel-debugging#steps), y el texto que se escribe es un solo paso |
 | `active` | Con `false` no registra nada |
-| `debug` | Escribe más en la consola |
 
 | Miembro | Qué hace |
 | --- | --- |
 | `undo()`, `redo()` | Un paso. Al final de la lista no pasa nada. Antes de la 4.6: `back()`, `forward()` |
-| `canUndo`, `canRedo` | ¿Hay un paso? `render()` los sigue. Antes de la 4.6: `canBack`, `canForward` |
+| `canUndo`, `canRedo` | ¿Hay un paso? Ya son `true` tras una escritura si los lees en el mismo turno. `render()` los sigue en el microtask que cierra el paso. Antes de la 4.6: `canBack`, `canForward` |
 | `flush()` | Termina ahora el paso actual, por ejemplo cuando un campo de texto pierde el foco |
 | `travelTo(index)`, `currentIndex` | Va a un paso, y dice dónde estás |
-| `entries` | Los pasos: `{ state, timestamp }`. Para lo que cambió, llama a `diff()` de `jods/diff` con dos estados |
 | `clear()` | Olvida todos los pasos y conserva el estado actual |
 | `destroy()` | Deja de registrar |
+
+`undo`, `redo`, `travelTo`, `flush`, `clear` y `destroy` son propiedades propias de la instancia. Subclasificar `History` con `super.undo()` no está soportado. Compón o envuelve una instancia de `History` en su lugar.
 
 Un cambio después de `undo()` borra los pasos a los que iría `redo()`. Mira [Deshacer y viajar en el tiempo](/time-travel-debugging).
 

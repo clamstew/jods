@@ -422,13 +422,13 @@ Appelez ensuite `boardHistory.undo()` et `boardHistory.redo()`. Pour les boutons
 
 ### Jusqu'où va l'annulation, et défait-elle aussi les changements d'autres onglets ou personnes ? {#undo-limit}
 
-49 étapes : 50 états sont gardés, état actuel compris. Pour en avoir plus, utilisez `history(board, { maxEntries: 200 })`. Après un rechargement, les étapes sont perdues.
+49 étapes : 50 étapes sont gardées par défaut, étape actuelle comprise. Pour en avoir plus, utilisez `history(board, { maxEntries: 200 })`. Après un rechargement, les étapes sont perdues.
 
 Une annulation est enregistrée et arrive dans les autres onglets comme tout changement, et leurs changements sont ici des étapes. **Donc `undo()` défait le dernier changement du store, même si quelqu'un d'autre l'a fait, et il disparaît pour tout le monde.** Mettez dans un autre store, avec sa propre clé, ce qui ne doit pas être annulé ensemble.
 
 ### Comment regarder des états passés, ou voir ce qui a changé, pendant le débogage ? {#debug-history}
 
-Pour voir chaque changement, utilisez `onUpdate(cart, () => console.log(json(cart)))`. Chargez `history(cart)` seulement en développement, et utilisez `cartHistory.entries` et `cartHistory.travelTo(0)` dans la console. [Plus](./time-travel-debugging#only-in-development)
+Pour voir chaque changement, utilisez `onUpdate(cart, () => console.log(json(cart)))`. Pour annuler pendant le débogage, chargez `history(cart)` seulement en développement, et utilisez `cartHistory.undo()` ou `cartHistory.travelTo(0)` dans la console. [Plus](./time-travel-debugging#only-in-development)
 
 ## Enregistrer et onglets {#saving}
 
