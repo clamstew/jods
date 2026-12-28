@@ -105,13 +105,25 @@ const ChainedDemo = class extends JodsElement {}.define(
 const chainedDemo: typeof ChainedDemo = ChainedDemo;
 const elementCtor: typeof JodsElement = JodsElement;
 const elementDefine: typeof JodsElement.define = JodsElement.define;
-const ancestorByCtor: DefinedDemoElement | null = ancestor(
+const ancestorByCtor: DefinedDemoElement = ancestor(
   document.body,
   DefinedDemoElement
 );
-const ancestorBySelector: Element | null = ancestor(document.body, "div");
+const ancestorByCtorOptional: DefinedDemoElement | null = ancestor(
+  document.body,
+  DefinedDemoElement,
+  { optional: true }
+);
+const ancestorBySelector: Element = ancestor(document.body, "div");
+const ancestorBySelectorOptional: Element | null = ancestor(
+  document.body,
+  "div",
+  { optional: true }
+);
 void ancestorByCtor;
+void ancestorByCtorOptional;
 void ancestorBySelector;
+void ancestorBySelectorOptional;
 
 const div: HTMLDivElement = h("div", { id: "app" }, "hello");
 const view: HtmlResult = html`<p>${count}</p>`;
