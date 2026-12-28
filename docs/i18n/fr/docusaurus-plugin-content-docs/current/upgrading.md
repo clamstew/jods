@@ -13,7 +13,7 @@ Presque tout le code de la version 5 marche tel quel. `onUpdate()` et `subscribe
 
 ## Depuis la version 5 {#from-version-5}
 
-Ces cinq changements sont ce qu'est la 6.0 quand vous venez de la 5.x (y compris la 5.2.0) :
+Ces six changements sont ce qu'est la 6.0 quand vous venez de la 5.x (y compris la 5.2.0) :
 
 | Changement | Ce qui a changé en 6.0 |
 | --- | --- |
@@ -22,6 +22,7 @@ Ces cinq changements sont ce qu'est la 6.0 quand vous venez de la 5.x (y compris
 | 3. Les filtres de données privées sont un import | Les anciennes options lèvent une erreur. Importez `filter` ou `protect`. Tableau ci-dessous. |
 | 4. Les entrées de `history()` n'ont pas de `diff` | Les entrées ne sont que `{ state, timestamp }`. Appelez `diff(prev.state, entry.state)` depuis `jods/diff`. |
 | 5. `diff` vient de `jods/diff` | Importez `diff` et `DiffResult` depuis `jods/diff`, pas depuis `jods`. |
+| 6. `jods/context` est retiré | Partagez l'état avec une prop, `ancestor()`, un store de module importé ou `@lit/context`. Voir ci-dessous. |
 
 En 5.x, un abonné qui prenait une liste ou un objet entendait chaque écriture sous cette clé racine. À partir de la 6.0, il n'entend que les valeurs lues pendant l'exécution du callback.
 
@@ -51,6 +52,17 @@ Ces appels lèvent une erreur. L'erreur nomme l'import :
 | `sync(socket, user, { sensitiveKeys: ["token"] })`, ou `allowKeys`, `allowPaths` | Importez `protect` depuis `jods/sync/protect`. Écrivez `{ protect: protect({ sensitiveKeys: ["token"] }) }`. L'ancienne option lève une erreur, et rien n'est envoyé. |
 
 La vérification de `__proto__`, `constructor` et `prototype` reste dans `jods/persist` et `jods/sync`.
+
+### `jods/context` est retiré {#jods-context-removed}
+
+`provide` et `consume` de `jods/context` n'existent plus. Choisissez une de ces options :
+
+- Le parent rend les enfants : passez le store en propriété, `.tabs=${this.tabs}`.
+- Markup en HTML (`<x-tabs><x-tab>`) : `const host = ancestor(this, XTabs); if (!host) throw new Error("...");`. Préférez la classe du parent, pas une balise en string. En 6.0, `ancestor()` parcourt aussi les nœuds `<slot>` assignés (`n.assignedSlot || n.parentNode || n.host`).
+- Une copie par page : `import { cart } from "./stores"`.
+- Interop Lit `context-request` : utilisez [`@lit/context`](https://lit.dev/docs/data/context/) ([#622](https://github.com/clamstew/jods/issues/622)).
+
+Tableau de décision complet : [Où doit vivre l'état ?](./where-state-lives).
 
 ## Depuis la version 4 {#from-version-4}
 

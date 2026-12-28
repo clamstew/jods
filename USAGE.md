@@ -65,6 +65,7 @@ TodoApp.define("todo-app");
 - @submit does not reload the page: no preventDefault(). Other buttons in a form need type="button".
 - Edit form with Save: <form @submit=${e => { todo.text = e.target.elements.text.value; e.target.reset(); }}> with <input name="text" value=${todo.text}>. Not .value= here: each render would put the saved text back. In a <textarea>: .defaultValue=. As a component, with a key: <main><todo-edit key=${todo.id} .todo=${todo}></todo-edit></main> (before 5.0, key only works in its own html: ${html`<todo-edit key=...>`}). No copied draft.
 - Props: static props = { todo: null as any }, render({ todo }: typeof TodoRow.props), and <todo-row .todo=${todo}>.
+- Share state: import { cart } from "./stores"; pass .tabs=${this.tabs}; or ancestor(this, ParentClass) with if (!host) throw (walks slots). Lit: @lit/context. jods/context is gone in 6.0.
 - Selected item: keep its id, s.selectedId = row.id, and find it with computed(). Not s.selected = row: after a reload or an undo, that is a copy.
 - Other entries, with their types in `dist`: jods/h, jods/html/hydrate, jods/list, jods/persist, jods/persist/adapters, jods/persist/filter, jods/persist/session, jods/persist/indexeddb, jods/sync, jods/sync/protect, jods/stream, jods/batch, jods/diff, jods/i18n, jods/react, jods/preact, jods/zod.
 - Without a bundler: https://jods.run/tutorials/quickstart#no-build-html-note. Guides: https://jods.run

@@ -110,6 +110,11 @@ const sidebars: SidebarsConfig = {
     },
     {
       type: "doc",
+      id: "where-state-lives",
+      label: "🧭 Where should state live?",
+    },
+    {
+      type: "doc",
       id: "time-travel-debugging",
       label: "🕰️ Time-Travel Debugging",
     },

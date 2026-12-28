@@ -175,7 +175,7 @@ t("cart.items", { count: 2 }); // "2 items"
 import { ancestor, JodsElement } from "jods/element";
 import { html } from "jods/html";
 
-class XTabs extends JodsElement {
+export class XTabs extends JodsElement {
   static shadow = true;
   tabs = store({ active: "a" });
   render() {
@@ -187,9 +187,11 @@ XTabs.define("x-tabs");
 class XTab extends JodsElement {
   static props = { name: "" };
   render({ name }: typeof XTab.props) {
-    const tabs = ancestor(this, XTabs)?.tabs;
-    return html\`<button @click=\${() => { if (tabs) tabs.active = name; }}>
-      \${name}\${tabs?.active === name ? " (on)" : ""}
+    const host = ancestor(this, XTabs);
+    if (!host) throw new Error("<x-tab> must be placed inside <x-tabs>");
+    const { tabs } = host;
+    return html\`<button @click=\${() => { tabs.active = name; }}>
+      \${name}\${tabs.active === name ? " (on)" : ""}
     </button>\`;
   }
 }
@@ -197,8 +199,8 @@ XTab.define("x-tab");
 `,
     notes: [
       "ancestor(el, ParentClass) walks assigned slots, parent nodes, and shadow hosts.",
+      "Prefer the parent class, not a string tag. Throw if the parent is missing.",
       "JodsElement already re-renders when a store key that render() read changes. No second subscription.",
-      "ancestor() returns null when nothing matches.",
     ],
   },
   html: {
@@ -427,7 +429,7 @@ TeamPage.define("team-page");
       "A list from a store too: this.items.push(x) changes it in the store. this.items = [...] would not reach the store.",
       "The element's own list (the default in static props) is shared by all elements: this.items = [...this.items, x].",
       "Do not name a prop id, title or hidden: HTML has those.",
-      "Parent across Shadow DOM: ancestor(this, ParentClass) or ancestor(this, \"tag-name\").",
+      "Parent across Shadow DOM: ancestor(this, ParentClass); throw if missing. Walks slots.",
     ],
   },
   styles: {
