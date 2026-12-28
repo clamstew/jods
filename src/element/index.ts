@@ -1,4 +1,4 @@
-import { again, watch, stop, changed, settle, NODE, type Watcher } from "../core/store/engine";
+import { watch, stop, changed, due, G, NODE, type Watcher } from "../core/store/engine";
 import { checkClass, checkForms, checkResult } from "./hints";
 
 export { ancestor } from "./ancestor";
@@ -156,10 +156,6 @@ function initProps(el: JodsElement): void {
 interface Connection extends Watcher {
   u: (() => void)[]; // u: to unsubscribe from stores that are not of jods
   ac?: AbortController; // ac: behind `this.signal`
-  o?: any; // o: draw, whatever it read
-  r?: number; // r: update() is called only because of a write
-  p?: number; // p: drawings one after the other, to stop a loop
-  again?: number; // again: a store that is not of jods changed during the first drawing
 }
 /** Its `store` and `stores`. */
 const storesOf = (el: JodsElementBase): any[] => [el.store, el.stores].flat();
@@ -202,8 +198,6 @@ class JodsElementBase extends HTMLElement {
   declare _pa?: Record<string, number>; // _pa: props assigned in JS
   declare _hd?: number; // _hd: hydrate dirty
   declare _s?: any; // _s: its Connection, while it is on the page
-  declare _subs?: any; // _subs: the same, from the first drawing on
-  declare _queued?: any; // _queued: for an update() of your own that waits, see the docs
   declare static hydrate?: boolean;
   /** `true`: an open shadow root. Without it the CSS of the page applies. */
   declare static shadow?: boolean | ShadowRootInit;
@@ -333,7 +327,7 @@ class JodsElementBase extends HTMLElement {
   }
   _end(): void {
     const s: Connection = this._s;
-    this._s = this._subs = null;
+    this._s = null;
     if (!s) return;
     stop(s);
     s.u.forEach((u) => u());
@@ -376,20 +370,13 @@ class JodsElementBase extends HTMLElement {
       f = this.root.firstElementChild;
       watch(0, () => this.build?.(this.root)); // 0: read nothing for the parent
     }
-    const s: Connection = (this._s = {
-      a: 1, on: 1, l: [], u: [],
-      f: () => {
-        s.r = 1;
-        this.update();
-        s.r = 0;
-      },
-    });
-    s.n = first; // n: what render() writes itself is no reason to draw again
+    const s: Connection = (this._s = { on: 1, l: [], u: [], f: () => this._paint() });
+    G.page.w.add(s);
     const paint = (f?: any) => this._paint(f);
     try {
       // jods' own stores are followed by reading them.
       for (const x of storesOf(this)) if (x && !x[NODE]) {
-        const u = x.subscribe(() => (this._subs ? this.update() : (s.again = s.p)));
+        const u = x.subscribe(() => this.update());
         if (this._s === s) s.u.push(u);
         else u();
       }
@@ -411,37 +398,19 @@ class JodsElementBase extends HTMLElement {
     }
   }
   update(): void {
-    const s: Connection = this._subs;
+    const s: Connection = this._s;
     if (!s) return void (this._hd = 1);
-    s.o ||= !s.r; // o: draw, whatever it read
-    if (s.t) return; // t: update scheduled
-    s.t = 1;
-    queueMicrotask(() => {
-      if (!s.t) return;
-      s.t = 0;
-      if (this._s !== s) return;
-      if (s.o || s.c || changed(s)) this._paint();
-    });
+    s.o = 1; // o: draw, whatever it read
+    due();
   }
   _paint(f?: any): void {
     // f: first-connect static child
     const s: Connection = this._s || ({ l: [] } as any);
-    if ((s.p = (s.p || 0) + 1) > 8) {
-      if (process.env.NODE_ENV !== "production") console.warn("[jods/element] render spin cap");
-      return void (s.p = 0);
-    }
     s.o = 0;
-    const old = s.l, mine = s.n, queued = this._queued;
-    s.b = 1; // b: drawing
-    s.n = 0;
     try {
       watch(s, () => {
         const v: any = this.render?.(this);
-        // It read nothing: what it read before still counts, and every change of its stores.
-        if (!s.l[0]) {
-          again(old, s);
-          storesOf(this).forEach((x) => x?.[NODE] && x.getState());
-        }
+        if (!s.l[0]) storesOf(this).forEach((x) => x?.[NODE] && x.getState()); // it read nothing: every change of its stores counts
         const r = this.root, fn = v?.[Symbol.for("jods.render")], ns: any[] = [];
         const add = (x: any): void => {
           if (x == null || typeof x == "boolean") return;
@@ -457,26 +426,12 @@ class JodsElementBase extends HTMLElement {
           add(v);
           r.replaceChildren(...ns);
         }
-        s.b = 0;
-        if (this._s === s) {
-          this._subs = s;
-          this.onrender?.();
-        }
+        if (this._s === s) this.onrender?.();
         if (process.env.NODE_ENV !== "production") checkResult(this, v);
       });
     } catch (e) {
       console.error(e);
     }
-    s.b = 0;
-    if (mine && s.own) settle(s, s.own);
-    s.own = 0;
-    if (this._s === s) this._subs = s;
-    if (s.on && (s.again || changed(s))) {
-      s.again = 0;
-      s.n = 1;
-      this.update();
-    }
-    if (!s.t && (queued || !this._queued)) s.p = 0;
   }
 }
 
