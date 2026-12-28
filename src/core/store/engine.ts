@@ -46,7 +46,7 @@ export interface StoreSource extends Source {
   x: Node; // x: its root object
   n: number; // n: goes up with each write
   f?: number; // f: its readers hear of a batch right now
-  h?: Set<() => void>; // h: history hook, records a write before anybody hears of it
+  h?: Set<(n: any) => void>; // h: history hook, runs before the object of a node changes
   r?: WeakRef<StoreSource>; // r: store ref, itself once someone followed it as a whole
   in?: WeakSet<object>; // in: inside set, all objects in it once somebody looked. See add()
   up?: Set<WeakRef<StoreSource>>; // up: outer stores, the stores that have this one inside
@@ -223,7 +223,9 @@ const refresh = (w: Watcher, only?: Set<Source>): void => {
     each(l.slice(n), (f) => on(f, w));
   }
 };
-const wake = (n: Node, v: any, key?: PropertyKey): void => {
+const note = (n: Node) => n.s.h?.forEach((f) => f(n));
+/** `n` was written: this key, or without one maybe all of them. v: what is new in it. */
+export const wake = (n: Node, v: any, key?: PropertyKey): void => {
   const { s } = n, from: Source[] & { k?: PropertyKey } = [n, s];
   from.k = key;
   n.t = s.t = ++G.gen;
@@ -265,7 +267,6 @@ const news = (from: Source[] & { k?: PropertyKey }, keys?: Map<Source, Set<any>>
   const now: Watcher[] = [], subs = new Set<Watcher>(), late = new Set<Watcher>();
   // Those who follow a store as a whole come last: jods/history ends the step there.
   const told = (n: Source) => tell(n, now, subs, late, keys ? keys.get(n) : n === from[0] ? from.k : undefined);
-  for (const n of from) n.h?.forEach((f: () => void) => f());
   for (const n of from) if (!n.wrap) told(n);
   for (const n of from) if (n.wrap) told(n);
   const direct = keys && new Set(subs);
@@ -403,6 +404,7 @@ class Node implements Source {
         return (...args: any[]) => {
           args = args.map(raw);
           if (process.env.NODE_ENV !== "production") args.forEach((a, i) => (k === "splice" && i < 2) || typeof a === "function" || checkStoreStateSerializable(a, path(this.s, o, o.length + i), this.s));
+          note(this);
           const out = v.apply(o, args);
           this.k++;
           wake(this, args);
@@ -422,6 +424,7 @@ class Node implements Source {
     const c = old?.value; // a computed value is read-only, unless it has a setter
     if (c?.[COMPUTED_SYMBOL] && !v?.[COMPUTED_SYMBOL]) return !!c.set && (c.set.call(this.x, v), true);
     if (old && !old.get && !old.set && Object.is(c, v)) return true;
+    note(this);
     if (!Reflect.set(o, k, v)) return false;
     const keys = !old || o.length !== size;
     if (keys) this.k++;
@@ -430,6 +433,7 @@ class Node implements Source {
   }
   deleteProperty(o: any, k: string) {
     const had = Object.hasOwn(o, k);
+    if (had) note(this);
     if (!Reflect.deleteProperty(o, k)) return false;
     if (had) {
       this.k++;
