@@ -93,6 +93,45 @@ describe("values in tags", () => {
     expect(page(html`<svg viewBox=${"0 0 1 1"}></svg>`)).toBe(`<svg viewBox="0 0 1 1"></svg>`);
   });
 
+  it("reads the real attribute name when the value prefix has = or a look-alike name", () => {
+    const input = draw(html`<input .value="a=1&value=${"world"}" />`).querySelector("input")! as HTMLInputElement & Record<string, unknown>;
+    expect(input.value).toBe("a=1&value=world");
+    expect("&value" in input).toBe(false);
+
+    const div = draw(html`<div data-foo="data_foo=${"bar"}"></div>`).querySelector("div")!;
+    expect(div.getAttribute("data-foo")).toBe("data_foo=bar");
+    expect(div.getAttribute("data_foo")).toBe(null);
+
+    const quoted = draw(html`<div data-Foo='data-foo=${"x"}' title="a=1=${"y"}"></div>`).querySelector("div")!;
+    expect(quoted.getAttribute("data-foo")).toBe("data-foo=x");
+    expect(quoted.getAttribute("title")).toBe("a=1=y");
+
+    const spaced = draw(html`<input .value = "a=1=${"z"}" />`).querySelector("input")!;
+    expect(spaced.value).toBe("a=1=z");
+
+    const flag = draw(html`<button ?disabled="n=1=${true}">x</button>`).querySelector("button")!;
+    expect(flag.hasAttribute("disabled")).toBe(true);
+    expect(flag.hasAttribute("n")).toBe(false);
+
+    const svg = draw(html`<svg viewBox="0 0 ${"1"} 1"></svg>`).querySelector("svg")!;
+    expect(svg.getAttribute("viewBox")).toBe("0 0 1 1");
+
+    const both = draw(html`<i .fooBar="x .foobar=${"y"}" data-Id="n=2=${"c"}"></i>`).querySelector("i")! as HTMLElement & {
+      fooBar?: string;
+      foobar?: string;
+    };
+    expect(both.fooBar).toBe("x .foobar=y");
+    expect(both.foobar).toBeUndefined();
+    expect(both.getAttribute("data-id")).toBe("n=2=c");
+
+    const click = vi.fn();
+    const btn = draw(html`<button title="@click=${"x"}" @click=${click}>x</button>`).querySelector("button")!;
+    btn.dispatchEvent(new Event("click"));
+    expect(click).toHaveBeenCalledTimes(1);
+
+    expect(page(html`<p class=pre${"fix"} title="a=1=${"b"}"></p>`)).toBe(`<p class="prefix" title="a=1=b"></p>`);
+  });
+
   it("&amp; around a value is an &, as in every other attribute", () => {
     expect(titles(html`<p title="Tom &amp; ${"Ann"}">${1}</p>`)).toEqual(["Tom & Ann"]);
   });
