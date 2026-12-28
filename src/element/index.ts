@@ -1,4 +1,4 @@
-import { again, watch, stop, changed, settle, type Watcher } from "../core/store/engine";
+import { watch, stop, due, G, type Watcher } from "../core/store/engine";
 import { checkClass, checkDefaults, checkForms, checkResult } from "./hints";
 
 export { ancestor } from "./ancestor";
@@ -52,10 +52,7 @@ const coerce = (def: unknown, attr: string | null): unknown => {
   return typeof def == "boolean" ? attr != null : attr == null || (number && (!attr.trim() || isNaN(attr as never))) ? def : number ? +attr : attr;
 };
 
-/**
- * The attributes of a class: `{ "max-items": "maxItems", maxitems: "maxItems" }`. The second is what HTML makes of
- * `maxItems="5"`. The first time, its props also get their getters and setters.
- */
+/** The attributes of a class: `{ "first-name": "firstName" }`. The first time, its props also get their getters and setters. */
 const names = (ctor: PropsCtor): Record<string, string> => {
   if (hop(ctor, "_a")) return ctor._a!;
   const all: Record<string, string> = (ctor._a = {}), props = ctor.props, own = hop(ctor, "props");
@@ -80,12 +77,7 @@ const names = (ctor: PropsCtor): Record<string, string> => {
 /** One connection of an element to the page. */
 interface Connection extends Watcher {
   ac?: AbortController; // ac: behind `this.signal`
-  o?: any; // o: draw, whatever it read
-  r?: number; // r: update() is called only because of a write
-  p?: number; // p: drawings one after the other, to stop a loop
-  again?: number; // again: a store that is not of jods changed during the first drawing
 }
-
 const sheets = new Map<string, CSSStyleSheet>(); // sheets: one stylesheet for the same CSS text
 
 function toSheet(css: string | CSSStyleSheet): CSSStyleSheet {
@@ -120,8 +112,6 @@ class JodsElementBase extends HTMLElement {
   declare _root?: ParentNode; // _root: render root
   declare _pv: PropsBag; // _pv: the props that got a value. The others have the first one
   declare _s?: any; // _s: its Connection, while it is on the page
-  declare _subs?: any; // _subs: the same, from the first drawing on
-  declare _queued?: any; // _queued: for an update() of your own that waits, see the docs
   declare static hydrate?: boolean;
   /** `true`: an open shadow root. Without it the CSS of the page applies. */
   declare static shadow?: boolean | ShadowRootInit;
@@ -180,7 +170,7 @@ class JodsElementBase extends HTMLElement {
             for (const key in props) {
               if (
                 late ||
-                (prim(props[key]) && !Object.values(a2k || {}).includes(key))
+                (prim(props[key]) && (!a2k || Object.values(a2k).indexOf(key) < 0))
               )
                 miss.push(key);
             }
@@ -224,16 +214,12 @@ class JodsElementBase extends HTMLElement {
     newVal?: string | null
   ): void {
     const ctor = this.constructor as unknown as PropsCtor, key = names(ctor)[name!];
-    if (key) {
-      const next = coerce(ctor.props![key], newVal!);
-      if (Object.is((this as any)[key], next)) return;
-      this._pv[key] = next;
-    }
-    if (this._s) this.update();
+    if (key) (this as any)[key] = coerce(ctor.props![key], newVal!);
+    else this.update();
   }
   disconnectedCallback(): void {
     const s: Connection = this._s;
-    this._s = this._subs = null;
+    this._s = null;
     if (!s) return;
     stop(s);
     try {
@@ -248,12 +234,9 @@ class JodsElementBase extends HTMLElement {
   connectedCallback(): void {
     if (this._s) return;
     const ctor = this.constructor as unknown as PropsCtor, all = names(ctor), pv = this._pv, el = this as any;
-    // Most came with attributeChangedCallback() already. The others: a missing one, or a class with its own `observedAttributes`.
-    for (const name in all) {
-      const key = all[name];
-      if (!(key in pv)) pv[key] = coerce(ctor.props![key], el.getAttribute(name) ?? el.getAttribute(key));
-    }
-    // Set before the class was there
+    // Most came with attributeChangedCallback(). Not all: `observedAttributes` can be another list, and `userName="…"` is not `user-name`.
+    for (const name in all) if (!(all[name] in pv)) pv[all[name]] = coerce(ctor.props![all[name]], el.getAttribute(name) ?? el.getAttribute(all[name]));
+    // What was set before the class was there
     for (const key in ctor.props) if (hop(el, key)) {
       const v = el[key];
       delete el[key];
@@ -267,8 +250,7 @@ class JodsElementBase extends HTMLElement {
       console.warn(
         "[jods/element] render() is targeting Light DOM while the Declarative Shadow DOM root hides it. Add static shadow = true."
       );
-    let first = !this._root;
-    if (first) {
+    if (!this._root) {
       const o = (this.constructor as any).shadow; // o: shadow option
       this._root = o
         ? this.shadowRoot || this.attachShadow(o == 1 ? { mode: "open" } : o)
@@ -289,70 +271,33 @@ class JodsElementBase extends HTMLElement {
       if (process.env.NODE_ENV !== "production") checkForms(this);
       watch(0, () => this.build?.(this.root)); // 0: read nothing for the parent
     }
-    const s: Connection = (this._s = {
-      a: 1, on: 1, l: [],
-      f: () => {
-        s.r = 1;
-        this.update();
-        s.r = 0;
-      },
-    });
-    s.n = first; // n: what render() writes itself is no reason to draw again
+    const s: Connection = (this._s = { on: 1, l: [], f: () => this._paint() });
+    G.page.w.add(s);
     watch(0, () => this.onconnect?.()); // 0: read nothing for the parent
     if (this._s === s) this._paint();
   }
   update(): void {
-    const s: Connection = this._subs;
+    const s: Connection = this._s;
     if (!s) return;
-    s.o ||= !s.r; // o: draw, whatever it read
-    if (s.t) return; // t: update scheduled
-    s.t = 1;
-    queueMicrotask(() => {
-      if (!s.t) return;
-      s.t = 0;
-      if (this._s !== s) return;
-      if (s.o || s.c || changed(s)) this._paint();
-    });
+    s.o = 1; // o: draw, whatever it read
+    due();
   }
   _paint(): void {
     const s: Connection = this._s || ({ l: [] } as any);
-    if ((s.p = (s.p || 0) + 1) > 8) {
-      if (process.env.NODE_ENV !== "production") console.warn("[jods/element] render spin cap");
-      return void (s.p = 0);
-    }
     s.o = 0;
-    const old = s.l, mine = s.n, queued = this._queued;
-    s.b = 1; // b: drawing
-    s.n = 0;
     try {
       watch(s, () => {
         const v: any = this.render?.(this);
-        // It read nothing: what it read before still counts, and every change of its stores.
-        if (!s.l[0]) again(old, s);
         const r = this.root, fn = v?.[Symbol.for("jods.render")];
         if (typeof fn == "function") fn.call(v, r);
         else if (v === null || v === false || v?.nodeType || Array.isArray(v))
           r.replaceChildren(...([v] as any[]).flat(1 / 0).filter((x) => x != null && typeof x != "boolean"));
-        s.b = 0;
-        if (this._s === s) {
-          this._subs = s;
-          this.onrender?.();
-        }
+        if (this._s === s) this.onrender?.();
         if (process.env.NODE_ENV !== "production") checkResult(this, v);
       });
     } catch (e) {
       console.error(e);
     }
-    s.b = 0;
-    if (mine && s.own) settle(s, s.own);
-    s.own = 0;
-    if (this._s === s) this._subs = s;
-    if (s.on && (s.again || changed(s))) {
-      s.again = 0;
-      s.n = 1;
-      this.update();
-    }
-    if (!s.t && (queued || !this._queued)) s.p = 0;
   }
 }
 
