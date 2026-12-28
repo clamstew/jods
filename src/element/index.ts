@@ -214,7 +214,7 @@ class JodsElementBase extends HTMLElement {
     newVal?: string | null
   ): void {
     const ctor = this.constructor as unknown as PropsCtor, key = names(ctor)[name!];
-    if (key) (this as any)[key] = coerce(ctor.props![key], newVal!);
+    if (key) hop(this, key) || ((this as any)[key] = coerce(ctor.props![key], newVal!)); // hop: it was set before the class was there
     else this.update();
   }
   disconnectedCallback(): void {
@@ -271,7 +271,7 @@ class JodsElementBase extends HTMLElement {
       if (process.env.NODE_ENV !== "production") checkForms(this);
       watch(0, () => this.build?.(this.root)); // 0: read nothing for the parent
     }
-    const s: Connection = (this._s = { on: 1, l: [], f: () => this._paint() });
+    const s: Connection = (this._s = { on: 1, l: [], f: () => (s.o || this.update === JodsElementBase.prototype.update ? this._paint() : this.update()) }); // an own update() can wait, for example for a frame
     G.page.w.add(s);
     watch(0, () => this.onconnect?.()); // 0: read nothing for the parent
     if (this._s === s) this._paint();
