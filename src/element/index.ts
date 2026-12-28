@@ -1,4 +1,4 @@
-import { again, watch, stop, changed, settle, NODE, type Watcher } from "../core/store/engine";
+import { again, watch, stop, changed, settle, type Watcher } from "../core/store/engine";
 import { checkClass, checkDefaults, checkForms, checkResult } from "./hints";
 
 export { ancestor } from "./ancestor";
@@ -79,15 +79,12 @@ const names = (ctor: PropsCtor): Record<string, string> => {
 
 /** One connection of an element to the page. */
 interface Connection extends Watcher {
-  u: (() => void)[]; // u: to unsubscribe from stores that are not of jods
   ac?: AbortController; // ac: behind `this.signal`
   o?: any; // o: draw, whatever it read
   r?: number; // r: update() is called only because of a write
   p?: number; // p: drawings one after the other, to stop a loop
   again?: number; // again: a store that is not of jods changed during the first drawing
 }
-/** Its `store` and `stores`. */
-const storesOf = (el: JodsElementBase): any[] => [el.store, el.stores].flat();
 
 const sheets = new Map<string, CSSStyleSheet>(); // sheets: one stylesheet for the same CSS text
 
@@ -120,11 +117,8 @@ interface JodsElementBase {
 }
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
 class JodsElementBase extends HTMLElement {
-  declare store?: JodsStoreLike;
-  declare stores?: JodsStoreLike[];
   declare _root?: ParentNode; // _root: render root
   declare _pv: PropsBag; // _pv: the props that got a value. The others have the first one
-  declare _hd?: number; // _hd: hydrate dirty
   declare _s?: any; // _s: its Connection, while it is on the page
   declare _subs?: any; // _subs: the same, from the first drawing on
   declare _queued?: any; // _queued: for an update() of your own that waits, see the docs
@@ -237,25 +231,16 @@ class JodsElementBase extends HTMLElement {
     }
     if (this._s) this.update();
   }
-  setAttribute(name: string, value: string): void {
-    super.setAttribute(name, value);
-    if (!this._s) this._hd = 1;
-  }
   disconnectedCallback(): void {
-    const s = this._s;
-    this._end();
-    try {
-      watch(0, () => this.ondisconnect?.()); // 0: read nothing for the parent
-    } finally {
-      s?.ac?.abort();
-    }
-  }
-  _end(): void {
     const s: Connection = this._s;
     this._s = this._subs = null;
     if (!s) return;
     stop(s);
-    s.u.forEach((u) => u());
+    try {
+      watch(0, () => this.ondisconnect?.()); // 0: read nothing for the parent
+    } finally {
+      s.ac?.abort();
+    }
   }
   get root(): ShadowRoot | this {
     return (this._root || this) as ShadowRoot | this;
@@ -283,7 +268,6 @@ class JodsElementBase extends HTMLElement {
         "[jods/element] render() is targeting Light DOM while the Declarative Shadow DOM root hides it. Add static shadow = true."
       );
     let first = !this._root;
-    let f: any; // f: first-connect static child
     if (first) {
       const o = (this.constructor as any).shadow; // o: shadow option
       this._root = o
@@ -303,11 +287,10 @@ class JodsElementBase extends HTMLElement {
           );
       }
       if (process.env.NODE_ENV !== "production") checkForms(this);
-      f = this.root.firstElementChild;
       watch(0, () => this.build?.(this.root)); // 0: read nothing for the parent
     }
     const s: Connection = (this._s = {
-      a: 1, on: 1, l: [], u: [],
+      a: 1, on: 1, l: [],
       f: () => {
         s.r = 1;
         this.update();
@@ -315,34 +298,12 @@ class JodsElementBase extends HTMLElement {
       },
     });
     s.n = first; // n: what render() writes itself is no reason to draw again
-    const paint = (f?: any) => this._paint(f);
-    try {
-      // jods' own stores are followed by reading them.
-      for (const x of storesOf(this)) if (x && !x[NODE]) {
-        const u = x.subscribe(() => (this._subs ? this.update() : (s.again = s.p)));
-        if (this._s === s) s.u.push(u);
-        else u();
-      }
-    } catch (e) {
-      paint(f);
-      if (this._s === s) this._end();
-      throw e;
-    }
-    if (f && (this.constructor as any).hydrate && !this._hd) {
-      paint(f);
-      watch(0, () => this.onconnect?.()); // 0: read nothing for the parent
-      if (this._s === s && (this._hd || s.o || changed(s))) {
-        s.o = 0;
-        paint();
-      }
-    } else {
-      watch(0, () => this.onconnect?.()); // 0: read nothing for the parent
-      if (this._s === s) paint(f);
-    }
+    watch(0, () => this.onconnect?.()); // 0: read nothing for the parent
+    if (this._s === s) this._paint();
   }
   update(): void {
     const s: Connection = this._subs;
-    if (!s) return void (this._hd = 1);
+    if (!s) return;
     s.o ||= !s.r; // o: draw, whatever it read
     if (s.t) return; // t: update scheduled
     s.t = 1;
@@ -353,8 +314,7 @@ class JodsElementBase extends HTMLElement {
       if (s.o || s.c || changed(s)) this._paint();
     });
   }
-  _paint(f?: any): void {
-    // f: first-connect static child
+  _paint(): void {
     const s: Connection = this._s || ({ l: [] } as any);
     if ((s.p = (s.p || 0) + 1) > 8) {
       if (process.env.NODE_ENV !== "production") console.warn("[jods/element] render spin cap");
@@ -368,16 +328,9 @@ class JodsElementBase extends HTMLElement {
       watch(s, () => {
         const v: any = this.render?.(this);
         // It read nothing: what it read before still counts, and every change of its stores.
-        if (!s.l[0]) {
-          again(old, s);
-          storesOf(this).forEach((x) => x?.[NODE] && x.getState());
-        }
+        if (!s.l[0]) again(old, s);
         const r = this.root, fn = v?.[Symbol.for("jods.render")];
-        if (f && (this.constructor as any).hydrate && !this._hd) {
-          // What the server sent stays. `html` of jods/html/hydrate binds its handlers to it.
-          if (v?.[Symbol.for("jods.hydrate")] && fn.call(v, r, 1) === false && process.env.NODE_ENV !== "production")
-            console.warn(`[jods/element] <${this.localName}> static hydrate: the HTML did not match the template, so it was replaced.`);
-        } else if (typeof fn == "function") fn.call(v, r);
+        if (typeof fn == "function") fn.call(v, r);
         else if (v === null || v === false || v?.nodeType || Array.isArray(v))
           r.replaceChildren(...([v] as any[]).flat(1 / 0).filter((x) => x != null && typeof x != "boolean"));
         s.b = 0;

@@ -1,5 +1,5 @@
 import type { Store, StoreState } from "../core/store";
-import { G, bare as raw, copiesOf, followed, isPlain, raw as part, storeOf, type Watcher } from "../core/store/engine";
+import { stateOf, G, bare as raw, copiesOf, followed, isPlain, raw as part, storeOf, type Watcher } from "../core/store/engine";
 
 const CV = Symbol.for("jods.cv"); // cv: computed
 
@@ -35,12 +35,11 @@ export function json<T extends StoreState>(storeOrState: T | (T & Store<T>)): T 
   // Nothing was written since: the same copy. Someone who listens has to read it all.
   const o = raw(v), s = storeOf(v), w: Watcher | 0 = s && G.cur, kept = !G.cur && o && o !== v, was = kept && all.get(o);
   if (was && was[0] === G.gen) return was[1];
-  if (o === v && typeof v?.getState === "function") v = v.getState(); // something else that works like a store
   last = copiesOf();
   const at = G.gen, before = quick, asked = asks;
   let out: any;
   if (w) {
-    v.getState(); // so `w` hears of all of the store, or of its own one
+    stateOf(s!); // so `w` hears of all of the store, or of its own one
     G.cur = null;
   }
   asks = w && followed(w, s!) === s ? w : 0;

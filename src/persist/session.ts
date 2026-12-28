@@ -2,6 +2,7 @@
 // The storage belongs to one tab, but not to one page: a page that comes back through the
 // Back button still has its old values. So it looks at the storage again, and takes the
 // top-level keys that another page changed.
+import { storeOf, subscribe } from "../core/store/engine";
 import { merge, shape, type WebPersistOptions } from "./web-storage";
 
 export type { WebPersistOptions };
@@ -84,7 +85,7 @@ export function persist(
   save({ persisted: 1 });
   if (!s) return save; // does nothing, because nothing waits
   // unsub: store unsubscribe
-  const unsub = store.subscribe(() => {
+  const unsub = subscribe(storeOf(store)!, () => {
     if (on) {
       clearTimeout(timer);
       timer = setTimeout(save, ms);

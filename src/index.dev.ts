@@ -16,7 +16,7 @@ import {
   onUpdate as onUpdate0,
   store as store0,
 } from "./index";
-import { api, bare, G, untracked as quietly } from "./core/store/engine";
+import { bare, G, untracked as quietly } from "./core/store/engine";
 
 export { isComputed, json } from "./index";
 export type * from "./index";
@@ -61,7 +61,7 @@ function checkRoot(value: any): void {
 }
 
 // The core calls this after a subscriber changed what it reads, so that it ran a second time.
-G.hint = (w) => {
+G.hint = (w: any) => {
   if (!w.on || G.gen === w.g) return;
   untracked(() => {
     for (let i = 0; i < w.l.length; i += 3) {
@@ -77,12 +77,6 @@ G.hint = (w) => {
 
 // onUpdate() ends here too. In 4.x the function got the state. One that saves `JSON.stringify(state)` would
 // save the word "undefined" now, without an error.
-const { subscribe } = api;
-api.subscribe = (s, fn, options) => {
-  if (typeof fn === "function" && fn.length)
-    hint("The function of onUpdate() and subscribe() gets no arguments since 5.0. Read from the store itself: onUpdate(counter, () => console.log(counter.count)).");
-  return subscribe(s, fn, options);
-};
 
 export const store = ((initial: any) => {
   untracked(() => checkRoot(initial));

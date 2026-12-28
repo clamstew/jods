@@ -396,7 +396,7 @@ class Node implements Source {
   }
   get(o: any, k: any, me: any): any {
     if (k === NODE) return this;
-    if (this.s.x === this && k in api && !(k in o)) return (...args: any[]) => (api as any)[k](this.s, ...args);
+    if (k === "toJSON" && this.s.x === this && !(k in o)) return () => stateOf(this.s); // JSON.stringify(store) asks for it
     const v = raw(Array.isArray(o) ? (o as any)[k] : Reflect.get(o, k, me)); // me: for a getter
     if (typeof v === "function") {
       if (v[COMPUTED_SYMBOL]) return G.cur?.l.push(this, k, v), v.call(this.s.x.x);
@@ -495,10 +495,10 @@ const path = (s: StoreSource, o: any, k: any): any => ({ toString() {
  * two stores, and writes the time into the other one, would never end. Single keys of another store wake it.
  */
 export const followed = (w: Watcher, s: StoreSource): StoreSource => w.d || s;
-export const api = {
-  getState: (s: StoreSource) => (G.cur && whole(G.cur, followed(G.cur, s)), { ...s.x.o }),
-  toJSON: (s: StoreSource): any => api.getState(s),
-  subscribe(s: StoreSource, fn: () => void, options?: { skipInitialCall?: boolean }) {
+/** The root object of a store as a copy. Who asks for it hears of every change. */
+export const stateOf = (s: StoreSource) => (G.cur && whole(G.cur, followed(G.cur, s)), { ...s.x.o });
+/** What onUpdate() does. */
+export const subscribe = (s: StoreSource, fn: () => void, quiet?: boolean) => {
     const w: Watcher = { on: 1, l: [], d: s, f() {
       const old = w.l, { n } = s;
       watch(w, () => {
@@ -512,7 +512,7 @@ export const api = {
         }
       });
     } };
-    if (options?.skipInitialCall) watch(w, () => whole(w, s));
+    if (quiet) watch(w, () => whole(w, s));
     else
       try {
         w.b = 1;
@@ -524,7 +524,6 @@ export const api = {
       }
     w.b = 0;
     return () => stop(w);
-  },
 };
 /** Writes in one step what is different in `part`. A computed value stays, unless `part` has another one for it. */
 export const assign = (store: any, part: any): void => {

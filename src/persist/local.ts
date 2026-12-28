@@ -8,7 +8,7 @@
 // lost. sessionStorage belongs to one tab, so none of this
 // is in web-storage.ts: `jods/persist/session` would pay for it. The load, backup,
 // pagehide and pageshow rules are alike there, so a fix here may be needed there too.
-import { COMPUTED_SYMBOL, close, isOpen, NODE, open } from "../core/store/engine";
+import { storeOf, subscribe, COMPUTED_SYMBOL, close, isOpen, NODE, open } from "../core/store/engine";
 import { bad, shape, type WebPersistOptions } from "./web-storage";
 
 export type { WebPersistOptions };
@@ -208,7 +208,7 @@ export function persist(
     if (timer) save((timer = 0));
   };
   // unsub: store unsubscribe
-  const unsub = store.subscribe(() => {
+  const unsub = subscribe(storeOf(store)!, () => {
     // What subscribers write now follows from the other tab's values. Saving it
     // could start an endless exchange, as with `updatedAt = Date.now()`.
     if (!busy && s) {

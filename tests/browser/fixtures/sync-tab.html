@@ -21,7 +21,7 @@
   <body>
     <pre id="out">boot</pre>
     <script type="module">
-      import { store } from "jods";
+      import { store, onUpdate } from "jods";
       import { sync } from "jods/sync";
       import { persist } from "jods/persist/local";
 
@@ -40,7 +40,7 @@
         out.textContent = JSON.stringify({ n: state.n, note: state.note });
       };
       paint();
-      state.subscribe(() => paint());
+      onUpdate(state, () => paint());
 
       window.__tab = {
         state,
