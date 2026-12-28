@@ -32,14 +32,15 @@ Code of jods itself, lines without comments and empty lines:
 
 | | core | element | html, list | undo | all four |
 |---|---:|---:|---:|---:|---:|
-| `next` | 915 | 549 | 506 | 579 | 2,549 |
+| `next` this morning | 915 | 549 | 506 | 579 | 2,549 |
+| `next` now | 915 | 501 | 455 | 579 | 2,450 |
 | step 1 | 918 | 501 | 455 | 233 | 2,107 |
 | step 2 | 908 | 458 | 453 | 233 | 2,052 |
 | step 3 | 667 | 408 | 453 | 233 | 1,761 |
 
 `jods/sync` comes on top: 843 lines today, 218 in step 4. `saved()` has 35, `persist/local` 157.
 
-JavaScript of real apps, unchanged source: the ten apps of `bench/agents` together 100,033 → 93,485 (step 1) → 89,847 (step 2) → 78,204 (step 3). Three larger ones (packing list, orders, timers) 33,465 → 29,390 → 28,463 → 24,286.
+JavaScript of real apps, unchanged source: the ten apps of `bench/agents` together 100,033 → 93,485 (step 1) → 89,847 (step 2) → 78,204 (step 3). Three larger ones (packing list, orders, timers) 33,465 → 29,390 → 28,463 → 24,286. (Measured before the last repair in `jods/html`, which costs each app about 20 B.)
 
 ## 2. Speed
 
@@ -98,7 +99,7 @@ So **one clock is not faster at a single write.** It asks everybody who listens 
 | as it is, each message draws | 1,429 | 2,105 |
 | `update()` waits for the next frame, 4 lines from [our own docs](https://github.com/clamstew/jods/blob/main/docs/docs/guides/web-components-reference.md#requestanimationframe-scheduling) | 80,237 | 31,096 |
 
-Nobody needs a new core for that. The recipe should stand where people look for speed.
+Nobody needs a new core for that. Since #631 the recipe stands in the guide about speed, and in the MCP server.
 
 Also slower with one clock: 2,000 subscribers on one store (0.3 ms per turn). One subscriber that reads 10,000 rows (0.17 ms). A single index write in a list of 10,000 numbers with undo (5 times as long, it copies the list).
 
@@ -111,7 +112,7 @@ A step is a `Map`: each object that was written → what it held before. `undo()
 - `entries`, `getEntries()`, `getCurrentIndex()` and `debug` go. There are no whole states any more that could be listed.
 - A `Date` or another class instance that is changed in place (`trip.start.setMonth(5)`) is not put back. Today it is. One that is replaced is put back in both.
 
-The earlier trial (`claude/undo-trial`) kept `entries`. That saves about 750 B and not 2,163, because `entries` needs whole states.
+The earlier trial (`claude/undo-trial`) kept `entries`. That saves about 750 B and not 2,172, because `entries` needs whole states.
 
 What a pull request needs: about 165 tests of `history` are about `entries`, exact numbers of steps, or helper files that return prepared answers (`src/history/test-adapter.ts`, `src/test/historyTestUtils.ts`), docs `api-reference.md`, `time-travel-debugging.md`, `faq.md`, `upgrading.md`, `tutorials/llm-portal.md`, `guides/performance-best-practices.md` with the translations, `examples/history-example.ts`, `packages/mcp/src/examples.ts`, `AGENTS.d.ts`.
 
@@ -340,4 +341,4 @@ node scripts/trial/sync-real.mjs        # Chrome pages, and a server that is kil
 node scripts/trial/sync-server.mjs      # a list to try by hand, http://localhost:8080
 ```
 
-The first five take the folder of any build, so `next` and the trial can be compared.
+The first five also take the folder of another build or checkout, so `next` and the trial can be compared.
