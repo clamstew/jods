@@ -17,14 +17,14 @@ Sizes: gzip bytes, bundled from the source for production (`scripts/trial/weigh.
 | `jods/html` | 3,694 | 3,694 | 3,100 | 3,100 | 3,100 | 3,100 | 3,100 |
 | **a page:** store, element, html | 8,456 | 7,876 | 7,217 | 7,233 | 6,857 | 5,688 | 5,688 |
 | a page that saves (`persist/local`) | 9,501 | 8,931 | 8,270 | 8,288 | 7,999 | 6,695 | 6,695 |
-| a page that saves and syncs | 14,138 | 12,967 | 12,319 | 12,330 | 12,026 | 10,713 | 9,142 |
+| a page that saves and syncs | 14,138 | 12,967 | 12,319 | 12,330 | 12,026 | 10,713 | 9,374 |
 | store + undo | 6,998 | 6,042 | 6,051 | 3,879 | 3,486 | 2,562 | 2,562 |
 | store + `useJods()` | 3,692 | 3,127 | 3,136 | 3,147 | 2,759 | 1,931 | 1,931 |
 | store + session | 4,122 | 3,562 | 3,572 | 3,586 | 3,549 | 2,498 | 2,498 |
-| store + sync | 8,261 | 7,040 | 7,049 | 7,060 | 6,966 | 5,950 | 4,435 |
+| store + sync | 8,261 | 7,040 | 7,049 | 7,060 | 6,966 | 5,950 | 4,662 |
 | store + stream | 5,707 | 5,143 | 5,152 | 5,168 | 4,773 | 3,804 | 3,804 |
-| **a big app:** page, computed, json, undo, saving, sync, batch | 17,631 | 16,383 | 15,745 | 13,744 | 13,425 | 11,971 | 10,387 |
-| the same, saved with `saved()` (step 4) | | | | | | | 9,790 |
+| **a big app:** page, computed, json, undo, saving, sync, batch | 17,631 | 16,383 | 15,745 | 13,744 | 13,425 | 11,971 | 10,620 |
+| the same, saved with `saved()` (step 4) | | | | | | | 10,025 |
 
 In step 2 some entries look bigger when they are weighed alone (`persist/session` 798 → 1,637). They import `subscribe` from the core then, which an app has anyway. With a store they are smaller. The limits in `.size-limit.json` would have to be measured with a store.
 
@@ -37,7 +37,7 @@ Code of jods itself, lines without comments and empty lines:
 | step 2 | 908 | 458 | 453 | 233 | 2,052 |
 | step 3 | 667 | 408 | 453 | 233 | 1,761 |
 
-`jods/sync` comes on top: 843 lines today, 202 in step 4. `saved()` has 35, `persist/local` 157.
+`jods/sync` comes on top: 843 lines today, 218 in step 4. `saved()` has 35, `persist/local` 157.
 
 JavaScript of real apps, unchanged source: the ten apps of `bench/agents` together 100,033 → 93,485 (step 1) → 89,847 (step 2) → 78,204 (step 3). Three larger ones (packing list, orders, timers) 33,465 → 29,390 → 28,463 → 24,286.
 
@@ -174,7 +174,7 @@ The 352: 78 want the error of a subscriber in the line that wrote. About 130 are
 
 ## 6. Step 4: a small sync that always agrees
 
-It is `jods/live` on the branch, and would take the place of `jods/sync` in 7.0. The call is the same: `sync(socket, store)`. **It has 2.4 kB of its own instead of 4.0, and all sides always end with the same data.**
+It is `jods/live` on the branch, and would take the place of `jods/sync` in 7.0. The call is the same: `sync(socket, store)`. **It has 2.7 kB of its own instead of 4.0 (4.7 with `protect()`), and all sides always end with the same data.**
 
 **How it works.** Today a message says "place 5 of this list is now that". If the two lists are not the same at that moment, it changes the wrong row. Here every change has a number, a writer, and the *id* of the row:
 
@@ -204,24 +204,33 @@ const connect = () => {
 connect();
 ```
 
-**What goes away.** Uses in the docs / in examples and the MCP server:
+**What goes away.** `sync()` and `protect()` have 23 options today. Four are left: `throttleMs`, `source`, `check` and `onError`. Uses in the docs / in examples and the MCP server:
 
 | gone | instead | uses |
 |---|---|---:|
 | `autoReconnect`, `maxReconnectAttempts`, `reconnectDelay`, `createSyncStatusTracker` | the line with `onclose` above | 0 / 0 |
 | `batchUpdates`, `batchTimeWindow`, `maxMessageSize`, `prefix` | `throttleMs`; messages are small | 0 / 0 |
 | `mapToPatch`, `mapFromPatch`, `onDiffSend`, `onPatchReceive`, `sanitize` | `check(path, value, incoming)` | 0 / 0 |
-| `receiveOnly`, `validateSchema`, `protect()` | `check` | 7 / 2 |
+| `receiveOnly`, `validateSchema`, `filter`, `protect()` with `allowKeys`, `allowPaths`, `sensitiveKeys` | `check` | 7 / 2 |
 | `onConnectionStatusChange` | the events of the socket | 1 / 0 |
 | `syncWithBroadcastChannel()` | `sync(new BroadcastChannel(name), store)` | 3 / 1 |
 | `patch()` | | 2 / 0 |
+
+`check` is asked for everything that goes out or comes in, also for all that is *inside* a new row. What it refuses is left out:
+
+```js
+sync(socket, board, { check: (path, value, incoming) => !path.includes("password") });
+```
+
+My first version asked only for the row as a whole, so a password in a new row went out. Whoever builds this should keep the test for it.
 
 **What was checked:**
 
 | | |
 |---|---|
-| Random programs: 2 or 3 sides without a server, up to 5 pages with one, or tabs. Rows added, removed, moved, removed and put back. Messages late, twice, in any order. Connections that break, pages that close, a server that dies at any moment | about 370,000, 0 wrong. Mistakes that I put in on purpose were found |
-| Chrome pages, WebSockets, and a server that is killed again and again (`SIGKILL`) | 10 runs, about 130 kills. All pages, the server and its file end the same, no change lost |
+| Random programs: 2 or 3 sides without a server, up to 5 pages with one, or tabs. Rows added, removed, moved, removed and put back. Messages late, twice, in any order. Connections that break, pages that close, a server that dies at any moment | more than 400,000, 0 wrong. 38,309 of them with the final version. Mistakes that I put in on purpose were found |
+| The same with a key that `check` refuses, and with spoiled messages in between | the key was never sent, and all sides still end the same |
+| Chrome pages, WebSockets, and a server that is killed again and again (`SIGKILL`) | 11 runs, about 140 kills. All pages, the server and its file end the same, no change lost |
 | Real tabs on one `localStorage` | 3 runs, 52 tabs closed and opened, nothing lost |
 
 **Today's `jods/sync` in the same programs:**
@@ -245,15 +254,15 @@ To be fair: our docs ask for one writer per key, and to load the state again aft
 | a row is removed | 1,504 / 1,622, 55,029 B | 420 / 168, 53 B |
 | the last row goes to the top | 2,866 / 2,924, 113,544 B | 800 / 673, 60 B |
 
-Changes in place take longer to send, moves are much cheaper. With 5,000 rows today's messages for the last three get larger than 1 MB, and then they were dropped without a word. That is repaired for 5.x in #633.
+Changes in place take longer to send, moves are much cheaper. Today's messages for the last three grow with the list. Above 1 MB, for example when the first of 5,000 rows is removed, they are dropped, and nobody hears of it. #633 repairs that for 5.x.
 
 **What it does not do:**
 
 1. It keeps the last change of every place, deleted ones too, and sends all of them when a connection opens. In a store that lives for months this grows. The numbers are times, so old ones could be folded. Not built.
 2. Of two changes to one text the later one stays, whole. For writing together in one text, Yjs is still the right tool.
 3. A row that somebody removes stays removed, also when somebody else changes it at the same time.
-4. A clock that is wrong wins until the others have heard of it. A page could send a number far in the future on purpose. A server should refuse that. Not built.
-5. `check` sees one change, not the whole state. A change that is refused stays on the page that made it.
+4. A clock that is ahead wins until the others have heard of it. Numbers more than a day ahead are refused.
+5. `check` sees one change, not the whole state, and says yes or no. A change that is refused stays on the page that made it.
 6. Somebody has to say where the first state comes from (`source: true`), or all sides start with the same one.
 7. What the server itself changes in the last 0.1 s before it dies is gone.
 8. A subscriber that writes in answer to a change from outside sends that. Two sides could answer each other for ever.
