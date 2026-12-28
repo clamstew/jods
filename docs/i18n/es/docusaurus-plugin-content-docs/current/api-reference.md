@@ -173,11 +173,12 @@ noteHistory.redo(); // "Acorns"
 | `undo()`, `redo()` | Un paso. Al final de la lista no pasa nada. Antes de la 4.6: `back()`, `forward()` |
 | `canUndo`, `canRedo` | ¿Hay un paso? Ya son `true` tras una escritura si los lees en el mismo turno. `render()` los sigue en el microtask que cierra el paso. Antes de la 4.6: `canBack`, `canForward` |
 | `flush()` | Termina ahora el paso actual, por ejemplo cuando un campo de texto pierde el foco |
-| `travelTo(index)`, `currentIndex` | Va a un paso, y dice dónde estás |
+| `travelTo(index)` | Va a un paso. `0` es el principio. `travelTo(h.length)` es el último |
+| `currentIndex`, `length` | Reactivos: dónde estás, y cuántos pasos hay (también los que `redo()` puede traer). Para un contador: `${h.currentIndex} / ${h.length}` |
 | `clear()` | Olvida todos los pasos y conserva el estado actual |
 | `destroy()` | Deja de registrar |
 
-`undo`, `redo`, `travelTo`, `flush`, `clear` y `destroy` son propiedades propias de la instancia. Subclasificar `History` con `super.undo()` no está soportado. Compón o envuelve una instancia de `History` en su lugar.
+`undo`, `redo`, `travelTo`, `flush`, `clear` y `destroy` son propiedades propias de la instancia. No puedes sobrescribir `undo()` en una subclase. Asignar `h.undo = ...` en una instancia sí funciona. Compón o envuelve una instancia de `History` cuando necesites tu propio comportamiento.
 
 Un cambio después de `undo()` borra los pasos a los que iría `redo()`. Mira [Deshacer y viajar en el tiempo](/time-travel-debugging).
 

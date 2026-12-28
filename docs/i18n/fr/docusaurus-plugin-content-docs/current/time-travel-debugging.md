@@ -64,7 +64,7 @@ NoteEditor.define("note-editor");
 
 À partir de la 4.6, les méthodes marchent aussi seules, comme dans `@click=${noteHistory.undo}` ou `const { undo, redo } = noteHistory`. Avec une version plus ancienne, écrivez `@click=${() => noteHistory.back()}` : `undo`, `redo`, `canUndo` et `canRedo` s'appelaient `back`, `forward`, `canBack` et `canForward`.
 
-Lisez `canUndo`, `canRedo` et `currentIndex` dans `noteHistory` à chaque fois. Une copie devient périmée sans erreur : le bouton d'annulation resterait désactivé.
+Lisez `canUndo`, `canRedo`, `currentIndex` et `length` dans `noteHistory` à chaque fois. Une copie devient périmée sans erreur : le bouton d'annulation resterait désactivé. Pour un compteur d'étapes, écrivez `${noteHistory.currentIndex} / ${noteHistory.length}`.
 
 Dans React ou Preact, lisez le store avec le hook et écrivez dans le store :
 
@@ -91,25 +91,25 @@ function Counter() {
 ## Qu'est-ce qu'une étape ? {#steps}
 
 - **Un tour est une étape.** Les écritures d'un tour synchrone de JavaScript forment une seule étape d'annulation, scellée dans un microtask. Un gestionnaire de clic qui écrit deux fois est un seul Undo. Appelez `flush()` pour sceller une étape tout de suite, puis continuez d'écrire pour en commencer une nouvelle. [`batch()`](./batch) regroupe encore plusieurs écritures en une étape quand elles s'étendraient autrement sur plusieurs tours.
-- **Le texte saisi est une seule étape.** L'étape se termine après une pause d'une seconde, ou quand autre chose est écrit : un autre champ, un bouton, un autre onglet, `jods/sync`. Coller dans le champ en fait partie, mais effacer ou remplacer plus d'une lettre d'un coup commence une nouvelle étape, pour que l'annulation puisse rendre le texte. Une case à cocher, un curseur et une liste de choix sont une étape à chaque fois. Cela fonctionne quand le gestionnaire de `input` écrit dans le store, pas quand une minuterie ou une requête le fait plus tard. Avant la 4.7, chaque lettre est une étape.
+- **Le texte saisi est une seule étape.** L'étape se termine après une pause d'une seconde, ou quand autre chose est écrit : un autre champ, un bouton, un autre onglet, `jods/sync`. Le texte collé est sa propre étape d'annulation, comme dans les éditeurs. Effacer ou remplacer plus d'une lettre d'un coup commence aussi une nouvelle étape, pour que l'annulation puisse rendre le texte. Une case à cocher, un curseur et une liste de choix sont une étape à chaque fois. Cela fonctionne quand le gestionnaire de `input` écrit dans le store, pas quand une minuterie ou une requête le fait plus tard. Avant la 4.7, chaque lettre est une étape.
 - **Avec `throttleMs: 300`,** tous les changements dans les 300 ms qui suivent le premier forment une seule étape. C'est adapté aux valeurs qui changent d'elles-mêmes, comme une réponse qui arrive par morceaux. Le changement suivant commence une nouvelle étape.
 - **`flush()` termine une étape tout de suite.** Continuer dans le même champ en commence alors une nouvelle.
 - **Annuler défait le dernier changement du store,** même s'il vient d'une autre personne ou d'un autre onglet. Avec `jods/persist/local`, ce qu'un autre onglet a changé en une fois est une seule étape. Avec `jods/sync`, il peut y en avoir plusieurs, une par clé. Mettez dans des stores séparés ce qui ne doit pas être annulé ensemble.
 - **Après une annulation, un nouveau changement supprime les étapes à rétablir.**
 - **Les valeurs `computed()` suivent.** Elles sont recalculées à partir de l'état restauré.
-- **Un `Date`, `Map` ou `Set` le reste** quand vous le remplacez. Un changement dans un `Map` ou un `Set` n'est pas une étape, même si vous en mettez un nouveau : pour pouvoir l'annuler, utilisez des listes et des objets simples. Les fonctions ajoutées pendant une étape enregistrée sont annulées normalement.
+- **Un `Date`, `Map` ou `Set` le reste** quand vous le remplacez. Un changement dans un `Map` ou un `Set` n'est pas une étape, même si vous en mettez un nouveau : pour pouvoir l'annuler, utilisez des listes et des objets simples. Les méthodes ajoutées et les valeurs calculées restent (pas d'étapes fantômes). Une valeur calculée remplacée revient avec `undo()`. Le texte enregistré qui devient un `Date` au chargement ou à l'hydratation n'est pas une étape.
 
 :::note Les mutations de `Date` sur place ne sont pas annulées
 
-Muter un `Date` sur place contourne le proxy du store, donc `undo()` ne le rétablit pas. Remplacez le `Date` à la place.
+Muter un `Date` sur place n'est pas vu par le store, donc ce n'est pas une étape. En retour, `undo()` rend le même objet `Date`, comme pour un `Map`. Remplacez le `Date` pour enregistrer une étape.
 
 ```js
 import { task } from "./stores";
 
-// Avant : contourne le proxy du store, donc undo() ne le rétablit pas
+// Avant : le store ne le voit pas, donc ce n'est pas une étape
 task.due.setHours(9);
 
-// Après : remplacez le Date
+// Après : remplacez le Date pour enregistrer une étape
 const next = new Date(task.due);
 next.setHours(9);
 task.due = next;
@@ -151,9 +151,10 @@ L'historique commence avec le store tel qu'il est au chargement de `debug.js`.
 Vous pouvez maintenant l'utiliser dans la console du navigateur, et la page suit :
 
 ```js
-cartHistory.currentIndex; // où vous êtes (0 est le début)
+`${cartHistory.currentIndex} / ${cartHistory.length}`; // où vous êtes / toutes les étapes
 cartHistory.undo(); // un pas en arrière
 cartHistory.travelTo(0); // le début
+cartHistory.travelTo(cartHistory.length); // la dernière étape
 ```
 
 Pour journaliser chaque changement pendant que vous travaillez, utilisez `onUpdate(cart, () => console.log(json(cart)))`.

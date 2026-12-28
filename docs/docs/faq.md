@@ -428,7 +428,7 @@ An undo is saved and reaches other tabs like any change, and their changes are s
 
 ### How do I look at past states, or see what changed, while debugging? {#debug-history}
 
-To log each change, use `onUpdate(cart, () => console.log(json(cart)))`. For undo while debugging, load `history(cart)` only in development, and use `cartHistory.undo()` or `cartHistory.travelTo(0)` in the console. [More](./time-travel-debugging#only-in-development)
+To log each change, use `onUpdate(cart, () => console.log(json(cart)))`. For undo while debugging, load `history(cart)` only in development, and use `cartHistory.undo()`, `cartHistory.travelTo(0)`, or `${cartHistory.currentIndex} / ${cartHistory.length}` in the console. [More](./time-travel-debugging#only-in-development)
 
 ## Saving and tabs {#saving}
 

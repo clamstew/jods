@@ -36,7 +36,7 @@ Busca estos patrones. Los de seguimiento no dan error:
 | `{ ...s.obj }` | Una escritura más adentro, como `s.obj.deep.x = 2`, ya no ejecuta el callback. Lee `s.obj.deep.x`, o usa `json(s.obj)`. |
 | `Object.keys(s.map)` | Un valor nuevo de una clave que ya existía, como `s.map.a = 2`, ya no lo ejecuta. Añadir o quitar una clave sí. |
 | `void outer.inner` | Una escritura dentro del store anidado, como `inner.v = 2`, ya no lo ejecuta. Lee `outer.inner.v`, o no leas nada si quieres cada cambio. |
-| `entry.diff`, `history.entries`, `getEntries()` o `getCurrentIndex()` | Ya no existen. Ver [Cambio 7](#change-based-history). |
+| `entry.diff`, `history.entries`, `getEntries()` o `getCurrentIndex()` | Ya no existen. Usa `h.currentIndex` y `h.length`. Ver [Cambio 7](#change-based-history). |
 
 Importar `diff` o `DiffResult` desde la entrada principal `jods` falla. Impórtalos desde `jods/diff`.
 
@@ -69,25 +69,27 @@ Tabla completa de decisión: [¿Dónde debe vivir el estado?](./where-state-live
 
 Desde la 6.0, `history()` guarda solo lo que cambió en cada paso, no una copia completa del store. Deshacer sigue siendo rápido en stores grandes. Ver [Deshacer y viajar en el tiempo](./time-travel-debugging).
 
-**Eliminado de `History`:** ya no existen `entries`, `getEntries()` ni `getCurrentIndex()`. `debug` se elimina de `HistoryOptions`. Los tipos exportados `HistoryEntry` e `IHistory` ya no existen.
+**Eliminado de `History`:** ya no existen `entries`, `getEntries()` ni `getCurrentIndex()`. Usa las propiedades reactivas `currentIndex` y `length`: `${h.currentIndex} / ${h.length}`, y `h.travelTo(h.length)` para el último paso. `debug` se elimina de `HistoryOptions`. Los tipos exportados `HistoryEntry` e `IHistory` ya no existen.
 
-**Métodos propios de la instancia:** `undo`, `redo`, `travelTo`, `flush`, `clear` y `destroy` son propiedades propias de la instancia. Subclasificar `History` y llamar a `super.undo()` ya no está soportado. Compón o envuelve una instancia de `History` en su lugar.
+**Métodos propios de la instancia:** `undo`, `redo`, `travelTo`, `flush`, `clear` y `destroy` son propiedades propias de la instancia. No puedes sobrescribir `undo()` en una subclase. Asignar `h.undo = ...` en una instancia sí funciona. Compón o envuelve una instancia de `History` cuando necesites tu propio comportamiento.
 
-**Un turno = un paso de deshacer:** las escrituras de un turno síncrono de JavaScript se agrupan en un solo paso de deshacer, cerrado en un microtask. `h.canUndo` lee `true` enseguida tras una escritura. Los suscriptores como `onUpdate` o `render()` que siguen `h.canUndo` se ejecutan en ese microtask. Llama a `h.flush()` cuando necesites cerrar un paso de inmediato.
+**Un turno = un paso de deshacer:** las escrituras de un turno síncrono de JavaScript se agrupan en un solo paso de deshacer, cerrado en un microtask. `h.canUndo` lee `true` enseguida tras una escritura. Los suscriptores como `onUpdate` o `render()` que siguen `h.canUndo` se ejecutan en ese microtask. Llama a `h.flush()` cuando necesites cerrar un paso de inmediato. El texto pegado es su propio paso de deshacer, como en los editores.
 
-**Las mutaciones in situ de `Date` no se revierten:** mutar un `Date` in situ (por ejemplo `task.due.setHours(9)`) evita el proxy del store, así que `undo()` no lo revierte. Sustituye el `Date` en su lugar. Las funciones añadidas durante un paso registrado se deshacen con normalidad.
+**Las mutaciones in situ de `Date` no se deshacen:** mutar un `Date` in situ (por ejemplo `task.due.setHours(9)`) no lo ve el store, así que no es un paso. A cambio, `undo()` devuelve el mismo objeto `Date`, como con un `Map`. Sustituye el `Date` para registrar un paso.
 
 ```js
 import { task } from "./stores";
 
-// Antes: evita el proxy del store, así que undo() no lo revierte
+// Antes: el store no lo ve, así que no es un paso
 task.due.setHours(9);
 
-// Después: sustituye el Date
+// Después: sustituye el Date para registrar un paso
 const next = new Date(task.due);
 next.setHours(9);
 task.due = next;
 ```
+
+**Igual que en la 5.x:** los métodos añadidos (`s.save = () => {}`) y los valores calculados se quedan. No crean pasos fantasma. Un valor calculado sustituido vuelve con `undo()`. El texto guardado que se convierte en un `Date` al cargar o hidratar no es un paso.
 
 ## Desde la versión 4 {#from-version-4}
 

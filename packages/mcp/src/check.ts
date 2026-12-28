@@ -502,7 +502,7 @@ export function checkJodsUsage(
     ts.isVariableDeclaration(parent) && ts.isObjectBindingPattern(parent.name)
       ? parent.name.elements
           .map(({ name, propertyName }) => (propertyName ?? name).getText())
-          .filter((name) => /^(?:canUndo|canRedo|canBack|canForward|entries|currentIndex)$/.test(name))
+          .filter((name) => /^(?:canUndo|canRedo|canBack|canForward|entries|currentIndex|length)$/.test(name))
       : []
   );
   if (copied.length) {

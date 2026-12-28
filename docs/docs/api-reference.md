@@ -173,11 +173,12 @@ noteHistory.redo(); // "Acorns"
 | `undo()`, `redo()` | One step. At the end of the list, nothing happens. Before 4.6: `back()`, `forward()` |
 | `canUndo`, `canRedo` | Is there a step? Already true right after a write if you read them in the same turn. `render()` follows these in the microtask that seals the step. Before 4.6: `canBack`, `canForward` |
 | `flush()` | Ends the current step now, for example when a text field loses the focus |
-| `travelTo(index)`, `currentIndex` | Goes to a step, and says where you are |
+| `travelTo(index)` | Goes to a step. `0` is the start. `travelTo(h.length)` is the latest |
+| `currentIndex`, `length` | Reactive: where you are, and how many steps there are (including those `redo()` can bring back). For a counter: `${h.currentIndex} / ${h.length}` |
 | `clear()` | Forgets all steps and keeps the current state |
 | `destroy()` | Stops recording |
 
-`undo`, `redo`, `travelTo`, `flush`, `clear`, and `destroy` are own properties of the instance. Subclassing `History` with `super.undo()` is not supported. Compose or wrap a `History` instance instead.
+`undo`, `redo`, `travelTo`, `flush`, `clear`, and `destroy` are own properties of the instance. You cannot override `undo()` in a subclass. Assigning `h.undo = ...` on an instance still works. Compose or wrap a `History` instance when you need your own behavior.
 
 A change after `undo()` removes the steps that `redo()` would go to. See [Undo and time travel](/time-travel-debugging).
 

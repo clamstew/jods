@@ -173,11 +173,12 @@ noteHistory.redo(); // "Acorns"
 | `undo()`, `redo()` | Une étape. Au bout de la liste, rien ne se passe. Avant la 4.6 : `back()`, `forward()` |
 | `canUndo`, `canRedo` | Y a-t-il une étape ? Déjà `true` juste après une écriture si vous les lisez dans le même tour. `render()` les suit dans le microtask qui scelle l'étape. Avant la 4.6 : `canBack`, `canForward` |
 | `flush()` | Termine l'étape en cours, par exemple quand un champ de texte perd le focus |
-| `travelTo(index)`, `currentIndex` | Va à une étape, et dit où vous êtes |
+| `travelTo(index)` | Va à une étape. `0` est le début. `travelTo(h.length)` est la dernière |
+| `currentIndex`, `length` | Réactifs : où vous êtes, et combien d'étapes il y a (y compris celles que `redo()` peut ramener). Pour un compteur : `${h.currentIndex} / ${h.length}` |
 | `clear()` | Oublie toutes les étapes et garde l'état actuel |
 | `destroy()` | Arrête l'enregistrement |
 
-`undo`, `redo`, `travelTo`, `flush`, `clear` et `destroy` sont des propriétés propres de l'instance. Sous-classer `History` avec `super.undo()` n'est pas pris en charge. Composez ou enveloppez une instance de `History` à la place.
+`undo`, `redo`, `travelTo`, `flush`, `clear` et `destroy` sont des propriétés propres de l'instance. Vous ne pouvez pas redéfinir `undo()` dans une sous-classe. Assigner `h.undo = ...` sur une instance marche encore. Composez ou enveloppez une instance de `History` quand vous avez besoin de votre propre comportement.
 
 Un changement après `undo()` supprime les étapes où `redo()` irait. Voir [Annuler et voyager dans le temps](/time-travel-debugging).
 

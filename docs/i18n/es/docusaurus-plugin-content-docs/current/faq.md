@@ -428,7 +428,7 @@ Deshacer se guarda y llega a otras pestañas como cualquier cambio, y sus cambio
 
 ### ¿Cómo veo estados anteriores, o qué cambió, mientras depuro? {#debug-history}
 
-Para ver cada cambio, usa `onUpdate(cart, () => console.log(json(cart)))`. Para deshacer al depurar, carga `history(cart)` solo en desarrollo, y usa `cartHistory.undo()` o `cartHistory.travelTo(0)` en la consola. [Más](./time-travel-debugging#only-in-development)
+Para ver cada cambio, usa `onUpdate(cart, () => console.log(json(cart)))`. Para deshacer al depurar, carga `history(cart)` solo en desarrollo, y usa `cartHistory.undo()`, `cartHistory.travelTo(0)` o `${cartHistory.currentIndex} / ${cartHistory.length}` en la consola. [Más](./time-travel-debugging#only-in-development)
 
 ## Guardar y pestañas {#saving}
 

@@ -428,7 +428,7 @@ Une annulation est enregistrée et arrive dans les autres onglets comme tout cha
 
 ### Comment regarder des états passés, ou voir ce qui a changé, pendant le débogage ? {#debug-history}
 
-Pour voir chaque changement, utilisez `onUpdate(cart, () => console.log(json(cart)))`. Pour annuler pendant le débogage, chargez `history(cart)` seulement en développement, et utilisez `cartHistory.undo()` ou `cartHistory.travelTo(0)` dans la console. [Plus](./time-travel-debugging#only-in-development)
+Pour voir chaque changement, utilisez `onUpdate(cart, () => console.log(json(cart)))`. Pour annuler pendant le débogage, chargez `history(cart)` seulement en développement, et utilisez `cartHistory.undo()`, `cartHistory.travelTo(0)` ou `${cartHistory.currentIndex} / ${cartHistory.length}` dans la console. [Plus](./time-travel-debugging#only-in-development)
 
 ## Enregistrer et onglets {#saving}
 

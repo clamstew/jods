@@ -36,7 +36,7 @@ Look for these patterns. The tracking ones give no error:
 | `{ ...s.obj }` | A write further inside, such as `s.obj.deep.x = 2`, no longer runs the callback. Read `s.obj.deep.x`, or use `json(s.obj)`. |
 | `Object.keys(s.map)` | A new value of an existing key, such as `s.map.a = 2`, no longer runs it. Adding or removing a key still does. |
 | `void outer.inner` | A write inside the nested store, such as `inner.v = 2`, no longer runs it. Read `outer.inner.v`, or read nothing if you want every change. |
-| `entry.diff`, `history.entries`, `getEntries()`, or `getCurrentIndex()` | Gone. See [Change 7](#change-based-history). |
+| `entry.diff`, `history.entries`, `getEntries()`, or `getCurrentIndex()` | Gone. Use `h.currentIndex` and `h.length`. See [Change 7](#change-based-history). |
 
 Importing `diff` or `DiffResult` from the main `jods` entry fails. Import them from `jods/diff`.
 
@@ -69,25 +69,27 @@ Full decision table: [Where should state live?](./where-state-lives).
 
 From 6.0, `history()` keeps only what each step changed, not a full copy of the store. Undo stays fast on large stores. See [Undo and time travel](./time-travel-debugging).
 
-**Removed from `History`:** `entries`, `getEntries()`, and `getCurrentIndex()` are gone. `debug` is removed from `HistoryOptions`. The exported types `HistoryEntry` and `IHistory` are gone.
+**Removed from `History`:** `entries`, `getEntries()`, and `getCurrentIndex()` are gone. Use the reactive properties `currentIndex` and `length` instead: `${h.currentIndex} / ${h.length}`, and `h.travelTo(h.length)` for the latest step. `debug` is removed from `HistoryOptions`. The exported types `HistoryEntry` and `IHistory` are gone.
 
-**Own instance methods:** `undo`, `redo`, `travelTo`, `flush`, `clear`, and `destroy` are own properties of the instance. Subclassing `History` and calling `super.undo()` is no longer supported. Compose or wrap a `History` instance instead.
+**Own instance methods:** `undo`, `redo`, `travelTo`, `flush`, `clear`, and `destroy` are own properties of the instance. You cannot override `undo()` in a subclass. Assigning `h.undo = ...` on an instance still works. Compose or wrap a `History` instance when you need your own behavior.
 
-**One turn = one undo step:** Writes in one synchronous JavaScript turn group into a single undo step, finalized in a microtask. `h.canUndo` reads `true` right after a write. Subscribers such as `onUpdate` or `render()` that track `h.canUndo` fire in that microtask. Call `h.flush()` when you need to seal a step immediately.
+**One turn = one undo step:** Writes in one synchronous JavaScript turn group into a single undo step, finalized in a microtask. `h.canUndo` reads `true` right after a write. Subscribers such as `onUpdate` or `render()` that track `h.canUndo` fire in that microtask. Call `h.flush()` when you need to seal a step immediately. Pasted text is its own undo step, as in editors.
 
-**In-place `Date` mutations are not reverted:** Mutating a `Date` in place (for example `task.due.setHours(9)`) bypasses the store proxy, so `undo()` does not revert it. Replace the `Date` instead. Functions added during a recorded step are undone normally.
+**In-place `Date` mutations are not undone:** Mutating a `Date` in place (for example `task.due.setHours(9)`) is not seen by the store, so it is not a step. In return, `undo()` gives back the same `Date` object, as with a `Map`. Replace the `Date` to record a step.
 
 ```js
 import { task } from "./stores";
 
-// Before: bypasses the store proxy, so undo() does not revert it
+// Before: the store does not see it, so it is not a step
 task.due.setHours(9);
 
-// After: replace the Date
+// After: replace the Date to record a step
 const next = new Date(task.due);
 next.setHours(9);
 task.due = next;
 ```
+
+**Still as in 5.x:** Added methods (`s.save = () => {}`) and computed values stay. They do not create phantom steps. A replaced computed value comes back on `undo()`. Saved text that becomes a `Date` on load or hydrate is no step.
 
 ## From version 4 {#from-version-4}
 

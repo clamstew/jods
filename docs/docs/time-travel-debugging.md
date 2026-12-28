@@ -64,7 +64,7 @@ NoteEditor.define("note-editor");
 
 From 4.6 on, the methods also work on their own, as in `@click=${noteHistory.undo}` or `const { undo, redo } = noteHistory`. With an older version, write `@click=${() => noteHistory.back()}`: `undo`, `redo`, `canUndo` and `canRedo` were called `back`, `forward`, `canBack` and `canForward`.
 
-Read `canUndo`, `canRedo` and `currentIndex` from `noteHistory` each time. A copy goes stale without an error: the Undo button would stay disabled.
+Read `canUndo`, `canRedo`, `currentIndex` and `length` from `noteHistory` each time. A copy goes stale without an error: the Undo button would stay disabled. For a step counter, write `${noteHistory.currentIndex} / ${noteHistory.length}`.
 
 In React or Preact, read the store with the hook and write to the store:
 
@@ -91,25 +91,25 @@ function Counter() {
 ## What is one step? {#steps}
 
 - **One turn is one step.** Writes in one synchronous JavaScript turn group into a single undo step, sealed in a microtask. A click handler that writes twice is one Undo. Call `flush()` to seal a step now, then go on writing for a new one. [`batch()`](./batch) still groups several writes as one step when they would otherwise span turns.
-- **Typed text is one step.** The step ends after a pause of a second, or when anything else is written: another field, a button, another tab, `jods/sync`. Pasting into the field belongs to it, but deleting or replacing more than one letter at once begins a new step, so that undo can bring the text back. A checkbox, a slider and a list to choose from are a step each time. It works when the `input` handler writes to the store, not when a timer or a request does so later. Before 4.7, each letter is a step.
+- **Typed text is one step.** The step ends after a pause of a second, or when anything else is written: another field, a button, another tab, `jods/sync`. Pasted text is its own undo step, as in editors. Deleting or replacing more than one letter at once also begins a new step, so that undo can bring the text back. A checkbox, a slider and a list to choose from are a step each time. It works when the `input` handler writes to the store, not when a timer or a request does so later. Before 4.7, each letter is a step.
 - **With `throttleMs: 300`,** all changes within 300 ms of the first one are one step. That suits values that change by themselves, such as an answer that arrives in parts. The next change after that starts a new step.
 - **`flush()` ends a step now.** Going on in the same field then starts a new one.
 - **Undo takes back the last change to the store,** also when it came from another person or tab. With `jods/persist/local`, what another tab changed at once is one step. With `jods/sync` it can be several, one for each key. Put what should not be undone together into separate stores.
 - **After an undo, a new change removes the redo steps.**
 - **`computed()` values follow.** They are worked out again from the restored state.
-- **A `Date`, `Map` or `Set` stays one** when you replace it. A change in a `Map` or `Set` is not a step, also when you put in a new one: use lists and plain objects for what people can undo. Functions added during a recorded step are undone normally.
+- **A `Date`, `Map` or `Set` stays one** when you replace it. A change in a `Map` or `Set` is not a step, also when you put in a new one: use lists and plain objects for what people can undo. Added methods and computed values stay (no phantom steps). A replaced computed value comes back on `undo()`. Saved text that becomes a `Date` on load or hydrate is no step.
 
-:::note In-place `Date` mutations are not reverted
+:::note In-place `Date` mutations are not undone
 
-Mutating a `Date` in place bypasses the store proxy, so `undo()` does not revert it. Replace the `Date` instead.
+Mutating a `Date` in place is not seen by the store, so it is not a step. In return, `undo()` gives back the same `Date` object, as with a `Map`. Replace the `Date` to record a step.
 
 ```js
 import { task } from "./stores";
 
-// Before: bypasses the store proxy, so undo() does not revert it
+// Before: the store does not see it, so it is not a step
 task.due.setHours(9);
 
-// After: replace the Date
+// After: replace the Date to record a step
 const next = new Date(task.due);
 next.setHours(9);
 task.due = next;
@@ -151,9 +151,10 @@ The history starts with the store as it is when `debug.js` loads.
 Now you can use it in the browser console, and the page follows:
 
 ```js
-cartHistory.currentIndex; // where you are (0 is the start)
+`${cartHistory.currentIndex} / ${cartHistory.length}`; // where you are / all steps
 cartHistory.undo(); // one step back
 cartHistory.travelTo(0); // the start
+cartHistory.travelTo(cartHistory.length); // the latest step
 ```
 
 To log each change while you work, use `onUpdate(cart, () => console.log(json(cart)))`.
