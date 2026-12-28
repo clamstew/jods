@@ -219,11 +219,21 @@ export class Inst {
         } else if (t === 4) {
           const is = typeof x === "function";
           if (is !== (typeof was === "function")) el[is ? "addEventListener" : "removeEventListener"](n, this);
-        } else if (start || x !== was) {
+        } else if (start || x !== was || (t === 1 && (n === "class" || n === "style") && x && typeof x === "object")) {
           const a = t > 2 ? !!x : x, aria = /^aria-/i.test(n); // aria: "true" and "false" are texts there
           if (!t) this.at[i] = content(el, x);
-          else if (a == null || (a === false && !aria)) el.removeAttribute(n);
-          else el.setAttribute(n, a === true && !aria ? "" : a);
+          else if (t === 1 && n === "class" && a && typeof a === "object") {
+            const c = cls(a); // c: resolved class list
+            if (c) el.setAttribute(n, c);
+            else el.removeAttribute(n);
+          } else if (t === 1 && n === "style" && a && typeof a === "object") setStyle(el, a, was);
+          else if (a == null || (a === false && !aria)) {
+            if (n === "style") prevStyle.delete(el);
+            el.removeAttribute(n);
+          } else {
+            if (n === "style") prevStyle.delete(el);
+            el.setAttribute(n, a === true && !aria ? "" : a);
+          }
           // What the field shows follows the store until someone types. It does again when the store has that text.
           if (field && (start || el.value === "" + text(was))) {
             if (el.localName === "textarea") el.defaultValue = text(x);
@@ -235,6 +245,29 @@ export class Inst {
     for (const [was, el] of swaps) was.replaceWith(el);
   }
 }
+// cls: resolve class array or plain object to space-separated string
+const cls = (v: any): string =>
+  Array.isArray(v)
+    ? v.map(cls).filter(Boolean).join(" ")
+    : v && typeof v === "object"
+      ? Object.keys(v).filter((k) => v[k]).join(" ")
+      : typeof v === "string" ? v : "";
+const prevStyle = new WeakMap<Element, Record<string, any>>(); // prevStyle: last style object snapshot
+const setStyleProp = (s: CSSStyleDeclaration, k: string, v: any): void => {
+  if (k.includes("-")) v == null || v === false || v === "" ? s.removeProperty(k) : s.setProperty(k, "" + v);
+  else (s as any)[k] = v == null || v === false ? "" : "" + v;
+};
+const setStyle = (el: HTMLElement, x: Record<string, any>, was: any): void => {
+  const prev = prevStyle.get(el); // prev: previous style snapshot
+  if (typeof was === "string") el.removeAttribute("style");
+  if (prev) for (const k in prev) if (!(k in x)) setStyleProp(el.style, k, null);
+  const snap: Record<string, any> = {}; // snap: current style snapshot
+  for (const k in x) {
+    snap[k] = x[k];
+    if (!prev || !Object.is(prev[k], x[k])) setStyleProp(el.style, k, x[k]);
+  }
+  prevStyle.set(el, snap);
+};
 const txt = (v: any): Text => document.createTextNode(v);
 const text = (v: any): any => (v == null || v === false ? "" : v);
 const call = (fn: any, el: any, e: any): void => {
