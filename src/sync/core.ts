@@ -82,7 +82,7 @@ export function sync<T extends StoreState>(
 
   // Configuration values
   const throttleMs = options.throttleMs ?? options.throttle ?? 100;
-  const maxMessageSize = options.maxMessageSize ?? 1048576; // 1MB default
+  const maxMessageSize = options.maxMessageSize ?? Infinity;
   const batchTimeWindow = options.batchTimeWindow ?? 300;
   const autoReconnect = options.autoReconnect ?? true;
   const maxReconnectAttempts = options.maxReconnectAttempts ?? 5;
