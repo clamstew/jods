@@ -170,7 +170,7 @@ Après `list.selected = list.rows[0]`, un objet est à deux endroits. Un changem
 
 ### Comment exécuter du code quand quelque chose change, et l'arrêter ? {#on-change}
 
-`const stop = onUpdate(app, () => document.title = app.title)`. Il s'exécute une fois maintenant, puis quand une chose qu'il a lue dans `app` a changé. Il suit aussi les valeurs isolées qu'il lit dans d'autres stores, mais pas `json(autre)`. Appelez `stop()` pour y mettre fin. Pour envoyer des changements à un serveur, sautez la première exécution, sinon chaque chargement de la page envoie une requête : `app.subscribe(send, { skipInitialCall: true })`. [Plus](https://jods.run/fr/api-reference.md#onupdate)
+`const stop = onUpdate(app, () => document.title = app.title)`. Il s'exécute une fois maintenant, puis quand une chose qu'il a lue dans `app` a changé. Prendre une liste ou un objet sans lire les valeurs à l'intérieur n'entend pas ces écritures imbriquées. Il suit aussi les valeurs isolées qu'il lit dans d'autres stores, mais pas `json(autre)`. Appelez `stop()` pour y mettre fin. Pour envoyer des changements à un serveur, sautez la première exécution, sinon chaque chargement de la page envoie une requête : `app.subscribe(send, { skipInitialCall: true })`. [Plus](https://jods.run/fr/api-reference.md#onupdate)
 
 ### Comment faire compter plusieurs changements comme un seul ? {#batch}
 
@@ -421,13 +421,13 @@ Appelez ensuite `boardHistory.undo()` et `boardHistory.redo()`. Pour les boutons
 
 ### Jusqu'où va l'annulation, et défait-elle aussi les changements d'autres onglets ou personnes ? {#undo-limit}
 
-49 étapes : 50 états sont gardés, état actuel compris. Pour en avoir plus, utilisez `history(board, { maxEntries: 200 })`. Après un rechargement, les étapes sont perdues.
+50 étapes : 50 étapes d'annulation sont gardées par défaut. Pour en avoir plus, utilisez `history(board, { maxEntries: 200 })`. Après un rechargement, les étapes sont perdues.
 
 Une annulation est enregistrée et arrive dans les autres onglets comme tout changement, et leurs changements sont ici des étapes. **Donc `undo()` défait le dernier changement du store, même si quelqu'un d'autre l'a fait, et il disparaît pour tout le monde.** Mettez dans un autre store, avec sa propre clé, ce qui ne doit pas être annulé ensemble.
 
 ### Comment regarder des états passés, ou voir ce qui a changé, pendant le débogage ? {#debug-history}
 
-Pour voir chaque changement, utilisez `onUpdate(cart, () => console.log(json(cart)))`. Chargez `history(cart)` seulement en développement, et utilisez `cartHistory.entries` et `cartHistory.travelTo(0)` dans la console. [Plus](https://jods.run/fr/time-travel-debugging.md#only-in-development)
+Pour voir chaque changement, utilisez `onUpdate(cart, () => console.log(json(cart)))`. Pour annuler pendant le débogage, chargez `history(cart)` seulement en développement, et utilisez `cartHistory.undo()`, `cartHistory.travelTo(0)` ou `${cartHistory.currentIndex} / ${cartHistory.length}` dans la console. [Plus](https://jods.run/fr/time-travel-debugging.md#only-in-development)
 
 ## Enregistrer et onglets {#saving}
 
@@ -490,7 +490,7 @@ Les Server-Sent Events avec `fetch`, Socket.io, les workers et les iframes march
 
 ### Avec sync, que peuvent changer les autres, et si deux personnes changent la même chose ou si la connexion est coupée ? {#sync-rules}
 
-- **Ce que les autres peuvent changer :** seulement `allowKeys: ["tasks"]`. Vérifiez ce qui arrive avec `validateSchema`, et aussi sur votre serveur.
+- **Ce que les autres peuvent changer :** seulement `protect({ allowKeys: ["tasks"] })` de `jods/sync/protect`. Vérifiez ce qui arrive avec `validateSchema`, et aussi sur votre serveur.
 - **Deux personnes à la fois :** si elles changent la même valeur ou la même liste, **elles peuvent finir avec des données différentes.** Donnez à chaque personne sa propre clé, ou rangez les éléments par id dans un objet.
 - **Une coupure :** vos changements attendent que le socket s'ouvre de nouveau. Un `WebSocket` du navigateur ne se rouvre pas tout seul : utilisez-en un qui le fait. Ce que les autres ont envoyé entre-temps n'arrive plus : chargez l'état actuel.
 

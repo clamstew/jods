@@ -262,6 +262,8 @@ Coercion pour les primitifs observés :
 | `number` | Observé. `null`, `""` et `NaN` retombent sur le défaut. `"0"`, `"-5"` et `"3.14"` sont convertis avec `Number`. |
 | `boolean` | Présence HTML. Présent signifie `true`, y compris `disabled="false"`. Absent signifie `false`. |
 
+L'attribut de `maxItems` est `max-items`. Écrit `maxItems="20"`, il fonctionne aussi.
+
 Définir `el.maxItems = 20` ou `el.user = next` ignore les no-ops `Object.is` et appelle `update()`. Les attributs ne se reflètent pas par défaut. Les écritures JS restent hors du DOM.
 
 Mise en garde pour un défaut booléen `true` : retirer l'attribut donne `false`, même si le défaut était `true`. C'est le comportement standard de présence HTML.

@@ -262,6 +262,8 @@ Coercion for observed primitives:
 | `number` | Observed. `null`, `""`, and `NaN` fall back to the default. `"0"`, `"-5"`, and `"3.14"` coerce with `Number`. |
 | `boolean` | HTML presence. Present means `true`, including `disabled="false"`. Missing means `false`. |
 
+The attribute of `maxItems` is `max-items`. Written as `maxItems="20"` it works too.
+
 Setting `el.maxItems = 20` or `el.user = next` skips `Object.is` no-ops and calls `update()`. Attributes do not reflect by default. JS writes stay off the DOM.
 
 Boolean default `true` caveat: removing the attribute yields `false`, even if the default was `true`. That is standard HTML presence behavior.

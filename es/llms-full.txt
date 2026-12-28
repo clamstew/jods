@@ -944,7 +944,7 @@ Todas las funciones de jods, por import. ¿Es tu primera vez? Empieza por la [gu
 
 | Import | Qué contiene |
 | --- | --- |
-| `jods` | [`store`](#store), [`computed`](#-computedfn), [`onUpdate`](#onupdate), [`json`](#-jsonstore), [`diff`](#diff) |
+| `jods` | [`store`](#store), [`computed`](#-computedfn), [`onUpdate`](#onupdate), [`json`](#-jsonstore) |
 | `jods/diff` | [`diff`](#diff) |
 | `jods/html`, `jods/h`, `jods/element`, `jods/list` | [Web Components](#jodselement) |
 | `jods/history`, `jods/batch` | [Deshacer](#history), y [varias escrituras como una](#batch) |
@@ -952,7 +952,6 @@ Todas las funciones de jods, por import. ¿Es tu primera vez? Empieza por la [gu
 | `jods/react`, `jods/preact` | [Hooks](#framework-integration) |
 | `jods/sync`, `jods/stream` | [Compartir](#sync), y [eventos hacia un store](#stream) |
 | `jods/i18n`, `jods/zod` | [Traducciones](#i18n), y [esquemas](#zod) |
-| `jods/context` | [Compartir un store con los descendientes](#context) |
 
 ### 🧰 Funciones principales
 
@@ -1020,6 +1019,7 @@ stop();
 ```
 
 - **El callback no recibe argumentos.** Lee del store. Si no lee nada, se ejecuta después de cada cambio.
+- **Sigue solo lo que leyó.** Tomar `counter.user` sin leer una clave de dentro no oye `counter.user.name = "Ash"`. Lee las claves que necesitas, o no leas nada para oír cada cambio. [Qué cambiar desde la 5.x](https://jods.run/es/upgrading.md#from-version-5)
 - **Para ver qué ha cambiado,** guarda el último `json()`, como en [este ejemplo](/examples#-basic-usage).
 - **Un error en un callback** no detiene a los demás. Se lanza después, en la línea que hizo el cambio.
 
@@ -1074,19 +1074,17 @@ Un `computed()` en un store se lee como cualquier otra clave, sin `()`. Es de so
 Devuelve lo que cambió, o `undefined` si no cambió nada.
 
 ```js
-import { diff } from "jods";
+import { diff } from "jods/diff";
 
 diff({ name: "Pip", age: 30 }, { name: "Pip", age: 31 });
 // { age: { __old: 30, __new: 31 } }
 ```
 
-El mismo `diff` también está en `jods/diff`. Las dos importaciones funcionan en 5.x. A partir de 6.0, impórtalo desde `jods/diff`.
-
 Un objeto que se contiene a sí mismo aparece como `{ __circular: true }`.
 
 #### 🕰️ `history(store, options?)` (`jods/history`) {#history}
 
-Registra cada cambio, para deshacer y rehacer.
+Registra cada cambio, para deshacer y rehacer. Cada paso guarda solo lo que cambió en ese turno, no una copia completa del store.
 
 ```js
 import { store } from "jods";
@@ -1102,20 +1100,21 @@ noteHistory.redo(); // "Acorns"
 
 | Opción | Qué hace |
 | --- | --- |
-| `maxEntries` | Cuántos estados se conservan, contando el actual. 50 por defecto, es decir, 49 pasos atrás |
-| `throttleMs` | Un solo paso para todos los cambios dentro de este tiempo, contado desde el primero. Sin él, cada escritura es un paso, y el [texto que se escribe](https://jods.run/es/time-travel-debugging.md#steps) es un solo paso |
+| `maxEntries` | Cuántos pasos de deshacer se conservan. 50 por defecto, es decir, hasta 50 pasos atrás |
+| `throttleMs` | Un solo paso para todos los cambios dentro de este tiempo, contado desde el primero. Sin él, [un turno es un paso](https://jods.run/es/time-travel-debugging.md#steps), y el texto que se escribe es un solo paso |
 | `active` | Con `false` no registra nada |
-| `debug` | Escribe más en la consola |
 
 | Miembro | Qué hace |
 | --- | --- |
 | `undo()`, `redo()` | Un paso. Al final de la lista no pasa nada. Antes de la 4.6: `back()`, `forward()` |
-| `canUndo`, `canRedo` | ¿Hay un paso? `render()` los sigue. Antes de la 4.6: `canBack`, `canForward` |
+| `canUndo`, `canRedo` | ¿Hay un paso? Ya son `true` tras una escritura si los lees en el mismo turno. `render()` los sigue en el microtask que cierra el paso. Antes de la 4.6: `canBack`, `canForward` |
 | `flush()` | Termina ahora el paso actual, por ejemplo cuando un campo de texto pierde el foco |
-| `travelTo(index)`, `currentIndex` | Va a un paso, y dice dónde estás |
-| `entries` | Los pasos: `{ state, timestamp, diff }` |
+| `travelTo(index)` | Va a un paso. `0` es el principio. `travelTo(h.length)` es el último |
+| `currentIndex`, `length` | Reactivos: dónde estás, y cuántos pasos hay (también los que `redo()` puede traer). Para un contador: `${h.currentIndex} / ${h.length}` |
 | `clear()` | Olvida todos los pasos y conserva el estado actual |
 | `destroy()` | Deja de registrar |
+
+`undo`, `redo`, `travelTo`, `flush`, `clear` y `destroy` son propiedades propias de la instancia. No puedes sobrescribir `undo()` en una subclase. Asignar `h.undo = ...` en una instancia sí funciona. Compón o envuelve una instancia de `History` cuando necesites tu propio comportamiento.
 
 Un cambio después de `undo()` borra los pasos a los que iría `redo()`. Mira [Deshacer y viajar en el tiempo](/time-travel-debugging).
 
@@ -1160,17 +1159,6 @@ t.currency(19.99, "USD"); // "$19.99"
 ```
 
 `t` tiene también `number`, `date`, `relativeTime` y `list`. Mira [Localización](/i18n).
-
-#### `provide` / `consume` (`jods/context`) {#context}
-
-Comparte un valor con los descendientes, también a través del Shadow DOM, con el evento W3C `context-request`. Mira [Context](/context).
-
-```js
-import { provide, consume } from "jods/context";
-
-provide(host, "tabs", tabs, { signal: host.signal });
-const tabs = consume(child, "tabs");
-```
 
 ### 💾 Guardar {#persist}
 
@@ -1229,12 +1217,13 @@ La versión completa, para cualquier [almacenamiento](/storage-adapters), varios
 ```js
 import { store } from "jods";
 import { persist } from "jods/persist";
+import { filter } from "jods/persist/filter";
 
 const settings = store({ theme: "light", token: "" });
 
 const stop = persist(localStorage, settings, {
   key: "app-settings",
-  sensitiveKeys: ["token"],
+  filter: filter({ sensitiveKeys: ["token"] }),
   onError: (error, operation) => console.error(operation, error),
 });
 ```
@@ -1405,7 +1394,6 @@ Desde la versión 4.6, `jods`, `jods/element` y `jods/persist/local` avisan en l
 | Un botón en un formulario sin `@submit` que recargó la página | `type="button"`, o `@submit` |
 | `onUpdate(s, state => ...)`, una función con argumentos (desde la 5.0) | Lee del store: `onUpdate(s, () => s.count)` |
 | Un suscriptor que cambia lo que lee, cada vez que se ejecuta (desde la 5.0) | Escríbelo solo cuando tenga que cambiar |
-| `onUpdate` / `subscribe` que toman una lista u objeto y no leen dentro, y luego corren por un cambio más profundo (desde la 5.2, antes de la 6.0) | Lee en el callback las propiedades que necesitas, usa `json(store)`, o no leas nada para actualizaciones de todo el store |
 
 Las versiones publicadas no incluyen nada de esto. Vite (`vite dev`) y webpack (`mode: "development"`) cargan los avisos por sí solos. En Node, usa `node -C development app.js`. Sin bundler, importa `dist/index.dev.js` y `dist/element.dev.js`.
 
@@ -1469,7 +1457,8 @@ Piezas pequeñas y completas para copiar. Para apps enteras, mira la [guía ráp
 ### 🧩 Uso básico {#-basic-usage}
 
 ```js
-import { computed, diff, json, onUpdate, store } from "jods";
+import { computed, json, onUpdate, store } from "jods";
+import { diff } from "jods/diff";
 
 const user = store({
   first: "Pip",
@@ -1910,6 +1899,7 @@ const counter = store({ count: 0 });
 const counterHistory = history(counter);
 
 counter.count = 1;
+counterHistory.flush();
 counter.count = 2;
 
 counterHistory.undo(); // count es 1
@@ -1955,11 +1945,11 @@ class NoteEditor extends JodsElement {
 NoteEditor.define("note-editor");
 ```
 
-`render()` lee `canUndo` y `canRedo`, así que los botones se actualizan solos.
+`render()` lee `canUndo` y `canRedo`, así que los botones se actualizan solos. Tras una escritura, `canUndo` ya es `true` si lo lees en el mismo turno. `render()` y `onUpdate` que lo siguen se ejecutan en el microtask que cierra el paso.
 
 Desde la 4.6, los métodos también funcionan por separado, como en `@click=${noteHistory.undo}` o `const { undo, redo } = noteHistory`. Con una versión anterior, escribe `@click=${() => noteHistory.back()}`: `undo`, `redo`, `canUndo` y `canRedo` se llamaban `back`, `forward`, `canBack` y `canForward`.
 
-Lee `canUndo`, `canRedo`, `entries` y `currentIndex` de `noteHistory` cada vez. Una copia se queda anticuada sin dar error: el botón de deshacer seguiría desactivado.
+Lee `canUndo`, `canRedo`, `currentIndex` y `length` de `noteHistory` cada vez. Una copia se queda anticuada sin dar error: el botón de deshacer seguiría desactivado. Para un contador de pasos, escribe `${noteHistory.currentIndex} / ${noteHistory.length}`.
 
 En React o Preact, lee el store con el hook y escribe en el store:
 
@@ -1985,22 +1975,39 @@ function Counter() {
 
 ### ¿Qué es un paso? {#steps}
 
-- **Cada escritura es un paso,** también dentro de listas y objetos, como `push()` o `cards[0].title = "New"`. Un clic que escribe dos veces hace dos pasos, salvo que uses `batch()`.
-- **El texto que se escribe es un solo paso.** El paso termina tras una pausa de un segundo, o cuando se escribe cualquier otra cosa en el store: otro campo, un botón, otra pestaña, `jods/sync`. Pegar en el campo forma parte de él, pero borrar o reemplazar más de una letra de una vez empieza un paso nuevo, para que deshacer pueda recuperar el texto. Una casilla, un control deslizante y una lista de opciones son un paso cada vez. Funciona cuando el manejador de `input` escribe en el store, no cuando lo hace más tarde un temporizador o una petición. Antes de la 4.7, cada letra es un paso.
+- **Un turno es un paso.** Las escrituras de un turno síncrono de JavaScript se agrupan en un solo paso de deshacer, cerrado en un microtask. Un manejador de clic que escribe dos veces es un solo Undo. Llama a `flush()` para cerrar un paso ahora y seguir escribiendo en uno nuevo. Usa `{ throttleMs }` para agrupar escrituras de varios turnos en un solo paso de deshacer. [`batch()`](https://jods.run/es/batch.md) es síncrono y solo retrasa las llamadas a los suscriptores del store hasta el final de un turno.
+- **El texto que se escribe es un solo paso.** El paso termina tras una pausa de un segundo, o cuando se escribe cualquier otra cosa en el store: otro campo, un botón, otra pestaña, `jods/sync`. Borrar o pegar empieza un paso nuevo, para que deshacer pueda recuperar el texto. Una casilla, un control deslizante y una lista de opciones son un paso cada vez. Funciona cuando el manejador de `input` escribe en el store, no cuando lo hace más tarde un temporizador o una petición. Antes de la 4.7, cada letra es un paso.
 - **Con `throttleMs: 300`,** todos los cambios en los 300 ms que siguen al primero son un solo paso. Va bien para valores que cambian solos, como una respuesta que llega por partes. El siguiente cambio empieza un paso nuevo.
 - **`flush()` termina un paso ahora.** Seguir en el mismo campo empieza entonces uno nuevo.
-- **[`batch()`](https://jods.run/es/batch.md) hace un solo paso de varias escrituras,** como mover una tarjeta de una lista a otra.
 - **Deshacer quita el último cambio del store,** también cuando vino de otra persona o de otra pestaña. Con `jods/persist/local`, lo que otra pestaña cambió a la vez es un solo paso. Con `jods/sync` pueden ser varios, uno por clave. Pon en stores distintos lo que no debe deshacerse junto.
 - **Después de deshacer, un cambio nuevo borra los pasos para rehacer.**
 - **Los valores `computed()` se adaptan.** Se vuelven a calcular con el estado restaurado.
-- **Un `Date`, `Map` o `Set` lo sigue siendo.** Deshacer recupera la fecha de ese paso. Un cambio en un `Map` o `Set` no es un paso, tampoco cuando pones uno nuevo: para poder deshacerlo, usa listas y objetos simples.
+- **Un `Date`, `Map` o `Set` lo sigue siendo** cuando lo sustituyes. Un cambio en un `Map` o `Set` no es un paso, tampoco cuando pones uno nuevo: para poder deshacerlo, usa listas y objetos simples. Los métodos añadidos y los valores calculados se quedan (sin pasos fantasma). Un valor calculado sustituido vuelve con `undo()`. El texto guardado que se convierte en un `Date` al cargar o hidratar no es un paso.
+
+:::note Las mutaciones in situ de `Date` no se deshacen
+
+Mutar un `Date` in situ no lo ve el store, así que no es un paso. A cambio, `undo()` devuelve el mismo objeto `Date`, como con un `Map`. Sustituye el `Date` para registrar un paso.
+
+```js
+import { task } from "./stores";
+
+// Antes: el store no lo ve, así que no es un paso
+task.due.setHours(9);
+
+// Después: sustituye el Date para registrar un paso
+const next = new Date(task.due);
+next.setHours(9);
+task.due = next;
+```
+
+:::
 
 ### Stores grandes {#large-stores}
 
-Cada paso guarda el estado tal como era. Por defecto se conservan 50 estados. Uno de ellos es el actual, así que puedes volver 49 pasos.
+Cada paso guarda solo lo que cambió en ese turno, no una copia completa del store. Por defecto `maxEntries` es 50, así que se conservan hasta 50 pasos de deshacer.
 
 - Pon lo que se puede deshacer en un store pequeño propio. Así, deshacer no toca lo demás, como un menú abierto.
-- Con `maxEntries` eliges más o menos estados.
+- Con `maxEntries` eliges más o menos pasos.
 - Llama a `destroy()` cuando ya no necesites el historial.
 
 ¿También usas [`persist`](https://jods.run/es/state-persistence.md)? Llama primero a `persist()` y después a `history()`. Si no, deshacer puede volver a antes de que se cargaran tus datos.
@@ -2029,10 +2036,13 @@ El historial empieza con el store tal como está cuando se carga `debug.js`.
 Ahora puedes usarlo en la consola del navegador, y la página lo sigue:
 
 ```js
-cartHistory.entries; // cada cambio, con su hora y su diff
+`${cartHistory.currentIndex} / ${cartHistory.length}`; // dónde estás / todos los pasos
 cartHistory.undo(); // un paso atrás
 cartHistory.travelTo(0); // el principio
+cartHistory.travelTo(cartHistory.length); // el último paso
 ```
+
+Para registrar cada cambio mientras trabajas, usa `onUpdate(cart, () => console.log(json(cart)))`.
 
 La compilación de producción deja fuera todo el archivo, y `jods/history` con él. Eso solo funciona con `import()` dentro del `if`. Un `import` normal al principio del archivo siempre se incluye.
 
@@ -2181,12 +2191,13 @@ jods crea la base de datos y el object store si faltan. Si tu propio código tie
 ```js
 import { store } from "jods";
 import { persist } from "jods/persist";
+import { filter } from "jods/persist/filter";
 
 const settings = store({ theme: "light", fontSize: 16, draft: "" });
 
 persist(localStorage, settings, {
   key: "app-settings",
-  denyList: ["draft"],
+  filter: filter({ denyList: ["draft"] }),
   onError: (error, operation) => console.error(operation, error),
 });
 ```
@@ -2198,9 +2209,7 @@ El primer argumento puede ser `localStorage`, `sessionStorage` o un [adaptador d
 | Opción | Qué hace |
 | --- | --- |
 | `key` | El nombre en el almacenamiento. Por defecto es `"jods"`, así que ponlo |
-| `allowList` | Guarda solo estas claves |
-| `denyList`, `sensitiveKeys` | Nunca guarda estas claves. Un valor guardado antes se carga, y al hacerlo se borra del almacenamiento |
-| `persistenceFilter` | `(key, value, path) => boolean`, se llama para cada clave |
+| `filter` | `filter({ denyList, allowList, sensitiveKeys, persistenceFilter })` de `jods/persist/filter`. Sin él, esas opciones antiguas lanzan un error, y también un store marcado con `NEVER_PERSIST` |
 | `partial` | `(state) => part`: guarda lo que devuelve |
 | `version`, `migrate` | `migrate(old)` se ejecuta cuando la versión guardada es otra. Léela en `old.version` |
 | `validate` | `(state) => boolean` o `{ valid, message }`. Con `false` no se carga nada |
@@ -2212,13 +2221,17 @@ El primer argumento puede ser `localStorage`, `sessionStorage` o un [adaptador d
 
 #### Elegir claves anidadas {#selective-persistence}
 
-`allowList`, `denyList` y `sensitiveKeys` también aceptan rutas:
+Importa `filter` desde `jods/persist/filter` cuando algunas claves no deben ir al almacenamiento. `allowList`, `denyList` y `sensitiveKeys` también aceptan rutas:
 
 ```js
+import { filter } from "jods/persist/filter";
+
 persist(localStorage, userStore, {
   key: "user",
-  allowList: ["name", "settings.theme"],
-  sensitiveKeys: ["token"],
+  filter: filter({
+    allowList: ["name", "settings.theme"],
+    sensitiveKeys: ["token"],
+  }),
 });
 ```
 
@@ -2226,6 +2239,7 @@ persist(localStorage, userStore, {
 - `"user.token"` coincide con una sola ruta. En un array, `"users.token"` y `"users.*.token"` significan el token de cada elemento. `*` representa un nivel: un índice de array o cualquier clave de objeto. No puedes elegir un solo elemento.
 - `allowList: ["user"]` conserva todo lo que hay en `user`. `allowList: ["user.name"]` conserva solo el nombre.
 - `persistenceFilter` se ejecuta para cada clave, también dentro de los elementos de un array. `path` no incluye los índices. Si tu filtro enumera lo que se conserva, mira primero `path[0]`, o se perderá el contenido de los elementos.
+- Un store marcado con `NEVER_PERSIST` también necesita `filter`. Sin él, `persist()` lanza un error y no guarda nada.
 
 #### Cambiar la forma de tus datos {#versioning-and-migrations}
 
@@ -2513,9 +2527,7 @@ const stopSync = sync(socket, board);
 
 | Opción | Qué hace |
 | --- | --- |
-| `allowKeys` | Solo estas claves de primer nivel |
-| `allowPaths` | Solo estas rutas, como `"user.name"` |
-| `sensitiveKeys` | Nunca estas claves o rutas. Gana a las dos anteriores |
+| `protect` | `protect({ allowKeys, allowPaths, sensitiveKeys })` de `jods/sync/protect`. Sin él, esas opciones antiguas lanzan un error |
 | `filter` | `(changes) => boolean`. `false` descarta todo el mensaje para siempre |
 | `receiveOnly` | Con `true` nunca envía |
 | `prefix` | Un nombre para este store, cuando varios comparten un socket. Los dos lados necesitan el mismo. `"jods-sync"` por defecto |
@@ -2545,10 +2557,14 @@ const stopSync = sync(socket, board);
 #### Rutas {#security-options}
 
 ```js
+import { protect } from "jods/sync/protect";
+
 sync(socket, board, {
-  allowKeys: ["tasks", "user"],
-  allowPaths: ["user.name", "settings.*"],
-  sensitiveKeys: ["password", "tasks.*.email"],
+  protect: protect({
+    allowKeys: ["tasks", "user"],
+    allowPaths: ["user.name", "settings.*"],
+    sensitiveKeys: ["password", "tasks.*.email"],
+  }),
 });
 ```
 
@@ -2596,7 +2612,9 @@ Los cambios que llegan pasan por `mapFromPatch`, las reglas de rutas y `filter`,
 
 Una escritura tuya llega al otro lado si se cumple todo esto:
 
+- **Los dos lados empiezan con el mismo estado.** Solo se envían cambios. Desde la 6.0, un cambio dentro de un objeto que el otro lado no tiene se omite allí. Para llenar un lado que empieza vacío, envíale el estado completo como `changes` sin marcadores, o llama allí a `patch(store, state)` antes de `sync()`. Después de `sync()`, ese patch se envía a todos y sustituye objetos enteros.
 - **Solo un lado escribe cada clave.** Si dos lados cambian la misma clave casi a la vez, pueden quedar con valores distintos. Esto incluye añadir a la misma lista: ningún elemento se convierte en un hueco, pero el orden puede diferir y puede perderse un elemento. Da a cada lado su propia clave o guarda los elementos por id en un objeto.
+- **Nadie elimina el objeto que la contiene.** Si un lado elimina un objeto mientras otro cambia algo dentro, gana la eliminación (desde la 6.0). El cambio no recupera una parte del objeto.
 - **Los mensajes llegan en orden.** WebSocket, `BroadcastChannel` y `MessagePort` lo cumplen. Las llamadas separadas a `fetch` no.
 - **El socket sigue abierto, o solo se cierra el del emisor.** Lo que escribes con tu socket cerrado se envía cuando se vuelve a abrir. Los mensajes que otros enviaron mientras tanto no se repiten, así que vuelve a cargar el estado actual tras una desconexión. Esto vale para un mismo objeto socket que se vuelve a abrir. Si creas un socket nuevo y llamas otra vez a `sync()`, lo escrito entre medias no se envía.
 - **No se hace mientras se aplica un cambio remoto.** Cuando un suscriptor escribe en el store como respuesta a un cambio remoto, esa escritura no envía un mensaje propio, para que los dos lados no se respondan sin fin. Puede salir con una escritura posterior, o no salir nunca, así que no cuentes con que llegue al otro lado.
@@ -2629,7 +2647,8 @@ interface SyncMessage<T> {
 Aplica esos cambios a un store o a un objeto, y lo devuelve. Un servidor puede usarlo para mantener su propia copia:
 
 ```js
-import { diff, json, store } from "jods";
+import { json, store } from "jods";
+import { diff } from "jods/diff";
 import { patch } from "jods/sync";
 
 const local = store({ cards: [] });
@@ -2640,7 +2659,7 @@ local.cards.push("c1");
 patch(remote, diff(before, json(local))); // remote.cards es ["c1"]
 ```
 
-También acepta valores normales, `{ count: 2 }`. Se saltan las claves `__proto__`, `constructor` y `prototype`, y las claves `computed()`. Una lista u otro valor que no sea un objeto plano se ignora, igual que `null`.
+También acepta valores normales, `{ count: 2 }`. Se saltan las claves `__proto__`, `constructor` y `prototype`, y las claves `computed()`. Desde la 6.0 también se salta un cambio dentro de un objeto o de un elemento de una lista que no está ahí. Una lista u otro valor que no sea un objeto plano se ignora, igual que `null`.
 
 ### Otros transportes {#transports}
 
@@ -2661,9 +2680,10 @@ interface SyncSocket {
 
 ```js
 import { syncWithBroadcastChannel } from "jods/sync";
+import { protect } from "jods/sync/protect";
 
 const stopSync = syncWithBroadcastChannel(board, "board", {
-  allowKeys: ["title"],
+  protect: protect({ allowKeys: ["title"] }),
 });
 ```
 
@@ -2842,8 +2862,10 @@ TaskBoard.define("task-board");
 Indica las claves que se pueden enviar y recibir. Lo demás se queda en local:
 
 ```js
+import { protect } from "jods/sync/protect";
+
 sync(socket, board, {
-  allowKeys: ["tasks", "title"],
+  protect: protect({ allowKeys: ["tasks", "title"] }),
 });
 ```
 
@@ -2999,10 +3021,10 @@ Usa `json(app)` cuando te interesen todos los cambios, por ejemplo para comparar
 | --- | --- |
 | `render()` en un `JodsElement` | cambia un valor que leyó, una vez para varias escrituras |
 | `computed()` | ha cambiado un valor que leyó, y alguien pide el resultado |
-| `onUpdate(store, fn)`, `store.subscribe(fn)` | cambia algo por debajo de una clave de primer nivel que leyó, o un `computed()` que leyó da otro valor |
+| `onUpdate(store, fn)`, `store.subscribe(fn)` | cambia un valor que leyó, o un `computed()` que leyó da otro valor |
 | `useJods(store)` en React y Preact | cambia cualquier cosa del store |
 
-Con `onUpdate`, un callback que lee `app.user.name` también se ejecuta cuando cambia `app.user.age`, porque los dos están debajo de `user`.
+Con `onUpdate`, un callback que lee `app.user.name` no se ejecuta cuando cambia `app.user.age`. Lee cada valor que necesitas. Hasta la 5.x, las dos escrituras lo ejecutaban, porque las dos están debajo de `user`.
 
 Con `useJods`, reparte el estado en varios stores si un componente se renderiza demasiado. `React.memo` no ve un `push()`, porque la lista sigue siendo el mismo objeto: pasa los valores que muestra el hijo.
 
@@ -3602,7 +3624,7 @@ Una escritura solo marca el `computed()` como desactualizado. Se ejecuta de nuev
 
 ### Ahora o enseguida
 
-- `onUpdate` y `history` se enteran de cada escritura al instante. Un callback de `onUpdate` se entera de cualquier cambio dentro de una clave de primer nivel que lee.
+- `onUpdate` y `history` se enteran de cada escritura al instante. Un callback de `onUpdate` se entera de un cambio en un valor que leyó.
 - `sync` agrupa las escrituras de unos 100 ms en un solo mensaje.
 - Los componentes se renderizan una vez, cuando termina el código actual. Diez escrituras en un clic son un solo render.
 
@@ -3884,6 +3906,8 @@ Coerción para primitivos observados:
 | `string` | Observado. Si falta el atributo, se conserva el default. |
 | `number` | Observado. `null`, `""` y `NaN` caen al default. `"0"`, `"-5"` y `"3.14"` se convierten con `Number`. |
 | `boolean` | Presencia HTML. Presente significa `true`, incluido `disabled="false"`. Ausente significa `false`. |
+
+El atributo de `maxItems` es `max-items`. Escrito como `maxItems="20"` también funciona.
 
 Asignar `el.maxItems = 20` o `el.user = next` omite no-ops de `Object.is` y llama a `update()`. Los atributos no se reflejan por defecto. Las escrituras JS se quedan fuera del DOM.
 
@@ -4322,10 +4346,7 @@ class MyCounter extends JodsElement {
 }
 ```
 
-Dos copias de un widget en una página necesitan su propio store. Para un widget con componentes hijos, deja el store en el padre. `this.closest("x-tabs")` no atraviesa un shadow root. Elige una de dos formas de encontrar el store del padre a través del Shadow DOM:
-
-- **`ancestor()`** de `jods/element` cuando el hijo conoce la clase del padre o un selector CSS. Va incluido, sin otra ruta de import, ideal para un widget padre/hijo fijo.
-- **`provide` / `consume`** de [`jods/context`](/context) cuando quieres un `context-request` W3C por clave (subruta opcional), o interoperar con `@lit/context`. Desacoplado: el hijo pide una clave, no una clase.
+Dos copias de un widget en una página necesitan su propio store. Para un widget con componentes hijos, deja el store en el padre. `this.closest("x-tabs")` no atraviesa un shadow root. Usa `ancestor()` de `jods/element` para encontrar el padre a través del Shadow DOM. Prefiere la clase del padre (`ancestor(this, XTabs)`), no una etiqueta en string. Falla en alto si falta el padre. En la 6.0, `ancestor()` recorre los nodos `<slot>` asignados (`n.assignedSlot || n.parentNode || n.host`), así que un hijo en un slot encuentra un envoltorio alrededor de `<slot>` dentro de un shadow root abierto. Para la tabla completa de decisión (props, stores de módulo, Lit), ver [¿Dónde debe vivir el estado?](https://jods.run/es/where-state-lives.md).
 
 ```js
 // x-tabs.ts
@@ -4353,14 +4374,14 @@ class XTab extends JodsElement {
   static shadow = true;
   static props = { name: "" };
   render({ name }) {
-    const tabs = ancestor(this, XTabs)?.tabs;
-    return html`<button ?data-active=${tabs?.active === name} @click=${() => { if (tabs) tabs.active = name; }}><slot></slot></button>`;
+    const host = ancestor(this, XTabs);
+    if (!host) throw new Error("<x-tab> must be placed inside <x-tabs>");
+    const { tabs } = host;
+    return html`<button ?data-active=${tabs.active === name} @click=${() => { tabs.active = name; }}><slot></slot></button>`;
   }
 }
 XTab.define("x-tab");
 ```
-
-`ancestor(el, XTabs)` infiere la clase. `ancestor(el, "x-tabs")` toma un selector CSS. Ambos devuelven `null` cuando no hay coincidencia. Mira [Context](/context) para `provide` / `consume`.
 
 ### Escribe el HTML
 
@@ -4711,10 +4732,10 @@ Empieza con `jods/html`. Los demás son para cuando el tamaño importa más.
 
 | Opción | Tamaño total (gzip), con tu store | Úsalo cuando |
 | --- | ---: | --- |
-| `jods/html` | **8,42 kB** | Quieres HTML normal. La mejor opción para la mayoría de aplicaciones. |
-| `jods/h` | **5,26 kB** | Quieres el paquete más pequeño. Escribes `h("b", null, text)`. Crea elementos nuevos en cada render, así que deja los inputs, botones y enlaces en `build()`, o pierden el foco. |
-| `jods/element` | **5,00 kB** | Cambias la página tú mismo. |
-| `jods/list` | **+443 B** | Adicional. Filas con clave para `jods/h` o para listas que construyes tú. |
+| `jods/html` | **7,20 kB** | Quieres HTML normal. La mejor opción para la mayoría de aplicaciones. |
+| `jods/h` | **4,60 kB** | Quieres el paquete más pequeño. Escribes `h("b", null, text)`. Crea elementos nuevos en cada render, así que deja los inputs, botones y enlaces en `build()`, o pierden el foco. |
+| `jods/element` | **4,35 kB** | Cambias la página tú mismo. |
+| `jods/list` | **+447 B** | Adicional. Filas con clave para `jods/h` o para listas que construyes tú. |
 
 **¿Por qué algunos componentes tienen `build()`?** `jods/html` actualiza los elementos en su sitio, así que basta con `render()`. Con los otros dos, conservas tú los elementos: `build(root)` se ejecuta una vez y los crea, y `render()` se ejecuta con cada cambio y los actualiza.
 
@@ -5123,11 +5144,11 @@ En la 3.4, intercambiar filas e invertir el orden solo cambiaba el texto dentro 
 
 ### Tamaño {#size}
 
-Lo que importas para crear un store de la forma habitual (2026-12-27), minificado y comprimido con [size-limit](https://github.com/ai/size-limit). En Redux Toolkit es `configureStore` con `createSlice`. `node scripts/sizes/write.mjs` mide de nuevo y actualiza esta tabla.
+Lo que importas para crear un store de la forma habitual (2026-12-28), minificado y comprimido con [size-limit](https://github.com/ai/size-limit). En Redux Toolkit es `configureStore` con `createSlice`. `node scripts/sizes/write.mjs` mide de nuevo y actualiza esta tabla.
 
 | Biblioteca | Versión | Importación | Gzip |
 | --- | --- | --- | ---: |
-| jods | 5.2.0 | `{ store }` | 3,44 kB |
+| jods | 5.2.1 | `{ store }` | 2,92 kB |
 | valtio | 2.3.2 | `{ proxy }` | 964 B |
 | zustand | 5.1.0 | `{ createStore }` | 209 B |
 | @preact/signals-core | 1.15.0 | `{ signal }` | 1,60 kB |
@@ -5175,17 +5196,17 @@ Un bundler solo toma lo que importas. Así que empieza con `store` y suma lo que
 
 | Función | Añade (gzip) | Para | Importas |
 | --- | ---: | --- | --- |
-| `store` | **3,44 kB** | Tu estado | `store` |
-| `computed` | +426 B | Valores que siguen a otros valores | `computed` |
-| `json` | +780 B | Una copia simple del store | `json` |
-| `jods/react` | +224 B | React | `useJods` |
-| `jods/preact` | +135 B | Preact | `useJods` |
-| `jods/element` | +1,56 kB | Web Components | `JodsElement` |
-| `jods/html` | +3,48 kB | Plantillas HTML para ellos | `html` |
-| `jods/persist/local` | +1,09 kB | Guardar en `localStorage` | `persist` |
-| `jods/persist` | +3,88 kB | Guardar en cualquier almacenamiento, con versiones y más opciones | `persist` |
-| `jods/history` | +3,45 kB | Deshacer y viajar en el tiempo | `history` |
-| `jods/sync` | +4,39 kB | Sincronizar pestañas o dispositivos en ambos sentidos | `sync` |
+| `store` | **2,92 kB** | Tu estado | `store` |
+| `computed` | +437 B | Valores que siguen a otros valores | `computed` |
+| `json` | +776 B | Una copia simple del store | `json` |
+| `jods/react` | +223 B | React | `useJods` |
+| `jods/preact` | +137 B | Preact | `useJods` |
+| `jods/element` | +1,43 kB | Web Components | `JodsElement` |
+| `jods/html` | +2,90 kB | Plantillas HTML para ellos | `html` |
+| `jods/persist/local` | +1,08 kB | Guardar en `localStorage` | `persist` |
+| `jods/persist` | +3,51 kB | Guardar en cualquier almacenamiento, con versiones y más opciones | `persist` |
+| `jods/history` | +1,51 kB | Deshacer y viajar en el tiempo | `history` |
+| `jods/sync` | +3,74 kB | Sincronizar pestañas o dispositivos en ambos sentidos | `sync` |
 
 Tu framework y Zod no se cuentan, porque tu aplicación ya los tiene.
 
@@ -5193,22 +5214,21 @@ Todo lo demás:
 
 | Función | Añade (gzip) | Para | Importas |
 | --- | ---: | --- | --- |
-| `onUpdate` | +41 B | Ejecutar código después de un cambio | `onUpdate` |
+| `onUpdate` | +43 B | Ejecutar código después de un cambio | `onUpdate` |
 | `diff` | +1,16 kB | Qué cambió entre dos copias | `diff` |
-| `jods/diff` | +1,16 kB | El mismo `diff`, en su propia entrada | `diff` |
-| `jods/html/hydrate` | +4,33 kB | Adoptar el HTML del servidor que coincide | `html` |
-| `jods/h` | +277 B | Una forma más pequeña de crear elementos | `h` |
-| `jods/list` | +443 B | Listas que conservan sus filas | `reconcileList` |
-| `jods/persist/session` | +641 B | Guardar en `sessionStorage` | `persist` |
-| `jods/persist/indexeddb` | +1,29 kB | Guardar en IndexedDB | `persist` |
-| `jods/persist/adapters` | +291 B | IndexedDB para `jods/persist`; hay más como este | `createIndexedDBStorage` |
-| `jods/batch` | +224 B | Varias escrituras, una actualización | `batch` |
+| `jods/diff` | +1,17 kB | El mismo `diff`, en su propia entrada | `diff` |
+| `jods/html/hydrate` | +3,67 kB | Adoptar el HTML del servidor que coincide | `html` |
+| `jods/h` | +273 B | Una forma más pequeña de crear elementos | `h` |
+| `jods/list` | +447 B | Listas que conservan sus filas | `reconcileList` |
+| `jods/persist/session` | +645 B | Guardar en `sessionStorage` | `persist` |
+| `jods/persist/indexeddb` | +1,28 kB | Guardar en IndexedDB | `persist` |
+| `jods/persist/adapters` | +283 B | IndexedDB para `jods/persist`; hay más como este | `createIndexedDBStorage` |
+| `jods/batch` | +229 B | Varias escrituras, una actualización | `batch` |
 | `jods/stream` | +1,70 kB | Eventos de un servidor a un store | `stream` |
-| `jods/i18n` | +472 B | Traducciones | `i18n` |
-| `jods/context` | +159 B | Compartir un store con los descendientes | `provide` |
-| `jods/zod` | +25 B | Un nombre corto para Zod | `j` |
+| `jods/i18n` | +477 B | Traducciones | `i18n` |
+| `jods/zod` | +26 B | Un nombre corto para Zod | `j` |
 
-`computed`, `json`, `onUpdate` y `diff` vienen de `jods`, igual que `store`. `diff` también está en `jods/diff`.
+`computed`, `json` y `onUpdate` vienen de `jods`, igual que `store`. `diff` viene de `jods/diff`.
 
 ### Algunas aplicaciones completas {#apps}
 
@@ -5216,11 +5236,11 @@ Las funciones comparten código, así que juntas pueden costar un poco menos que
 
 | Tu aplicación usa | Total (gzip) |
 | --- | ---: |
-| `store` + `jods/element` | 5,00 kB |
-| `store` + `jods/element` + `jods/h` | 5,26 kB |
-| `store` + `jods/element` + `jods/html` | 8,42 kB |
-| `store` + `jods/react` | 3,66 kB |
-| `store` + `jods/react` + `jods/persist` + `jods/history` | 10,83 kB |
+| `store` + `jods/element` | 4,35 kB |
+| `store` + `jods/element` + `jods/h` | 4,60 kB |
+| `store` + `jods/element` + `jods/html` | 7,20 kB |
+| `store` + `jods/react` | 3,15 kB |
+| `store` + `jods/react` + `jods/persist` + `jods/history` | 8,10 kB |
 
 ### ¿Es pequeño? {#compared}
 
@@ -5240,34 +5260,33 @@ La CI falla cuando una entrada supera su límite en [`.size-limit.json`](https:/
 
 | Entrada | Todo su contenido (gzip) | Límite |
 | --- | ---: | ---: |
-| `store` | 3,44 kB | 3,45 kB |
-| `jods` | 5,10 kB | 5,1 kB |
-| `jods/react` | 8,94 kB | 8,95 kB |
-| `jods/preact` | 8,67 kB | 8,7 kB |
-| `jods/element` | 3,13 kB | 3,15 kB |
-| `jods/html` | 3,65 kB | 3,7 kB |
-| `jods/html/hydrate` | 4,49 kB | 4,5 kB |
-| `jods/h` | 424 B | 500 B |
-| `jods/list` | 590 B | 600 B |
-| `jods/persist/local` | 2,76 kB | 2,76 kB |
+| `store` | 2,92 kB | 2,95 kB |
+| `jods` | 4,21 kB | 4,25 kB |
+| `jods/react` | 7,68 kB | 8,60 kB |
+| `jods/preact` | 7,41 kB | 7,45 kB |
+| `jods/element` | 2,46 kB | 2,70 kB |
+| `jods/html` | 3,05 kB | 3,70 kB |
+| `jods/html/hydrate` | 3,85 kB | 4,5 kB |
+| `jods/h` | 424 B | 475 B |
+| `jods/list` | 584 B | 600 B |
+| `jods/persist/local` | 2,29 kB | 2,40 kB |
 | `jods/persist/session` | 823 B | 823 B |
 | `jods/persist/indexeddb` | 1,44 kB | 1,45 kB |
-| `jods/persist` | 4,79 kB | 4,8 kB |
-| `jods/persist/adapters` | 1,52 kB | 1,6 kB |
-| `jods/history` | 5,18 kB | 5,25 kB |
-| `jods/batch` | 1,96 kB | 2 kB |
-| `jods/sync` | 5,10 kB | 5,1 kB |
-| `jods/stream` | 3,57 kB | 3,6 kB |
-| `jods/i18n` | 624 B | 1 kB |
-| `jods/context` | 284 B | ninguno |
-| `jods/diff` | 1,60 kB | 1,65 kB |
+| `jods/persist` | 4,40 kB | 4,50 kB |
+| `jods/persist/adapters` | 1,52 kB | 1,60 kB |
+| `jods/history` | 3,70 kB | 3,70 kB |
+| `jods/batch` | 1,51 kB | 1,60 kB |
+| `jods/sync` | 4,43 kB | 4,50 kB |
+| `jods/stream` | 3,13 kB | 3,20 kB |
+| `jods/i18n` | 624 B | 700 B |
+| `jods/diff` | 1,59 kB | 1,65 kB |
 | `jods/zod` | 100 B | ninguno |
 
 `store` es la importación `{ store }` de `jods`. `jods` es toda la entrada principal.
 
 ### Cómo medimos {#how}
 
-Todos los tamaños de esta página vienen de una sola medición (jods 5.2.0, 2026-12-27). [size-limit](https://github.com/ai/size-limit) empaqueta y minifica la importación con esbuild y luego la comprime con gzip. Resta los 46 B de un paquete vacío, lo mismo para cada biblioteca. Tu bundler puede dar números ligeramente distintos.
+Todos los tamaños de esta página vienen de una sola medición (jods 5.2.1, 2026-12-28). [size-limit](https://github.com/ai/size-limit) empaqueta y minifica la importación con esbuild y luego la comprime con gzip. Resta los 46 B de un paquete vacío, lo mismo para cada biblioteca. Tu bundler puede dar números ligeramente distintos.
 
 Para medir de nuevo y escribir los números nuevos en la documentación:
 
@@ -5346,66 +5365,6 @@ Cada [Preact Signal](https://github.com/preactjs/signals) guarda un valor, que l
 Para un solo widget pequeño, el navegador sin nada más es más pequeño y rápido. Hemos [escrito los mismos componentes de las dos formas](https://jods.run/es/guides/web-components.md#by-hand), con los números.
 
 ¿Hay algo incorrecto o injusto aquí? [Cuéntanoslo](https://github.com/clamstew/jods/issues).
-
----
-
-## Context (`jods/context`)
-
-## Context (`jods/context`)
-
-Comparte un store con los descendientes de un componente, también a través del Shadow DOM. `provide` responde al evento W3C `context-request`. `consume` pide el proveedor más cercano. Un store de jods es el mismo objeto, así que `JodsElement` ya vuelve a renderizar cuando cambia una clave que `render()` leyó. No hace falta una segunda suscripción.
-
-```js
-// x-tabs.ts
-import { store } from "jods";
-import { JodsElement } from "jods/element";
-import { html } from "jods/html";
-import { provide } from "jods/context";
-
-const TABS = "tabs";
-
-class XTabs extends JodsElement {
-  static shadow = true;
-  tabs = store({ active: "a" });
-  onconnect() {
-    provide(this, TABS, this.tabs, { signal: this.signal });
-  }
-  render() {
-    return html`<slot></slot>`;
-  }
-}
-XTabs.define("x-tabs");
-```
-
-```js
-// x-tab.ts
-import { JodsElement } from "jods/element";
-import { html } from "jods/html";
-import { consume } from "jods/context";
-
-const TABS = "tabs";
-
-class XTab extends JodsElement {
-  static props = { name: "" };
-  render({ name }) {
-    const tabs = consume(this, TABS);
-    return html`<button @click=${() => { if (tabs) tabs.active = name; }}>
-      ${name}${tabs?.active === name ? " (on)" : ""}
-    </button>`;
-  }
-}
-XTab.define("x-tab");
-```
-
-Dos `<x-tabs>` en una página mantienen sus propios stores. `this.closest("x-tabs")` no ve a través de un shadow root. `consume` sí.
-
-Si nadie proporciona la clave, `consume(el, key)` es `undefined`. `consume(el, key, fallback)` devuelve `fallback`.
-
-`provide` devuelve una función que deja de proporcionar. `{ signal: this.signal }` hace lo mismo cuando el elemento sale de la página.
-
-Un proveedor que coincide llama a `stopImmediatePropagation()`. Eso sigue al W3C Context Community Group (2025-05) y a `@lit/context`: dos proveedores de la misma clave en un host no responden los dos.
-
-`jods/element` no exporta estos helpers. Impórtalos de `jods/context` cuando los necesites.
 
 ---
 
@@ -5679,7 +5638,7 @@ Tras `list.selected = list.rows[0]`, un objeto está en dos sitios. Un cambio en
 
 #### ¿Cómo ejecuto código cuando algo cambia, y cómo lo paro? {#on-change}
 
-`const stop = onUpdate(app, () => document.title = app.title)`. Se ejecuta una vez ahora, y otra vez cuando cambia algo que leyó en `app`. También sigue los valores sueltos que lee de otros stores, pero no `json(otro)`. Llama a `stop()` para terminar. Para enviar cambios a un servidor, salta la primera ejecución, o cada carga de la página envía una petición: `app.subscribe(send, { skipInitialCall: true })`. [Más](https://jods.run/es/api-reference.md#onupdate)
+`const stop = onUpdate(app, () => document.title = app.title)`. Se ejecuta una vez ahora, y otra vez cuando cambia algo que leyó en `app`. Tomar una lista o un objeto sin leer los valores de dentro no oye esas escrituras anidadas. También sigue los valores sueltos que lee de otros stores, pero no `json(otro)`. Llama a `stop()` para terminar. Para enviar cambios a un servidor, salta la primera ejecución, o cada carga de la página envía una petición: `app.subscribe(send, { skipInitialCall: true })`. [Más](https://jods.run/es/api-reference.md#onupdate)
 
 #### ¿Cómo hago que varios cambios cuenten como uno? {#batch}
 
@@ -5930,13 +5889,13 @@ Después llama a `boardHistory.undo()` y `boardHistory.redo()`. Para los botones
 
 #### ¿Hasta dónde llega deshacer, y quita también los cambios de otras pestañas o personas? {#undo-limit}
 
-49 pasos: se conservan 50 estados, contando el actual. Para tener más, usa `history(board, { maxEntries: 200 })`. Tras recargar, los pasos se pierden.
+50 pasos: por defecto se conservan 50 pasos de deshacer. Para tener más, usa `history(board, { maxEntries: 200 })`. Tras recargar, los pasos se pierden.
 
 Deshacer se guarda y llega a otras pestañas como cualquier cambio, y sus cambios son pasos aquí. **Por eso `undo()` quita el último cambio del store, también si lo hizo otra persona, y desaparece para todos.** Pon en otro store, con su propia clave, lo que no debe deshacerse junto.
 
 #### ¿Cómo veo estados anteriores, o qué cambió, mientras depuro? {#debug-history}
 
-Para ver cada cambio, usa `onUpdate(cart, () => console.log(json(cart)))`. Carga `history(cart)` solo en desarrollo, y usa `cartHistory.entries` y `cartHistory.travelTo(0)` en la consola. [Más](https://jods.run/es/time-travel-debugging.md#only-in-development)
+Para ver cada cambio, usa `onUpdate(cart, () => console.log(json(cart)))`. Para deshacer al depurar, carga `history(cart)` solo en desarrollo, y usa `cartHistory.undo()`, `cartHistory.travelTo(0)` o `${cartHistory.currentIndex} / ${cartHistory.length}` en la consola. [Más](https://jods.run/es/time-travel-debugging.md#only-in-development)
 
 ### Guardar y pestañas {#saving}
 
@@ -5999,7 +5958,7 @@ Server-Sent Events con `fetch`, Socket.io, workers e iframes también funcionan:
 
 #### Con sync, ¿qué pueden cambiar otros, y qué pasa si dos cambian lo mismo o se corta la conexión? {#sync-rules}
 
-- **Qué pueden cambiar otros:** solo `allowKeys: ["tasks"]`. Revisa lo que llega con `validateSchema`, y también en tu servidor.
+- **Qué pueden cambiar otros:** solo `protect({ allowKeys: ["tasks"] })` de `jods/sync/protect`. Revisa lo que llega con `validateSchema`, y también en tu servidor.
 - **Dos personas a la vez:** si cambian el mismo valor o la misma lista, **pueden acabar con datos distintos.** Da a cada persona su propia clave, o guarda los elementos por id en un objeto.
 - **Un corte:** tus cambios esperan hasta que el socket se abre de nuevo. Un `WebSocket` del navegador no se vuelve a abrir solo, así que usa uno que lo haga. Lo que otros enviaron mientras tanto no vuelve a llegar, así que carga el estado actual.
 
@@ -6222,7 +6181,7 @@ La compilación también escribe `llms.txt` y `llms-full.txt`. Un merge en `main
 
 :::note
 
-Esta página trata de una versión antigua. Para actualizar una aplicación hoy, consulta [Actualizar a la versión 5](https://jods.run/es/upgrading.md).
+Esta página trata de una versión antigua. Para actualizar una aplicación hoy, consulta [Actualizar a la versión 6](https://jods.run/es/upgrading.md).
 
 :::
 
@@ -6290,13 +6249,92 @@ Si solo usas `store` / `computed` / `json`, obtienes la entrada principal más p
 
 ---
 
-## Actualizar a la versión 5
+## Actualizar a la versión 6
 
 ```bash
-npm install jods@5
+npm install jods@6
 ```
 
-Casi todo el código de la versión 4 funciona tal cual. Cuatro cosas desaparecen: `jods/remix` y `jods/react-router`, los argumentos de `onUpdate()`, `store.setState()` y los nombres antiguos de `jods/history`. A cambio, una fila en la página ocupa menos de un tercio de la memoria que ocupa con la 4.9, y `store`, `jods/element` y `jods/html` juntos pesan un 10 % menos, más o menos.
+Casi todo el código de la versión 5 funciona tal cual. `onUpdate()` y `subscribe()` siguen ahora solo lo que leen, la misma regla que `computed()` y `JodsElement`. Un callback que no lee nada sigue oyendo cada cambio. El cambio no da error: algunos callbacks simplemente se ejecutan menos veces.
+
+### Desde la versión 5 {#from-version-5}
+
+Estos seis cambios son lo que es la 6.0 cuando vienes de la 5.x (incluida la 5.2.1):
+
+| Cambio | Qué cambió en la 6.0 |
+| --- | --- |
+| 1. `onUpdate()` y `subscribe()` siguen solo lo que leen | En la 5.x oían cada escritura por debajo de una clave raíz que tomaban. Desde la 6.0 oyen solo lo que leen. Sin error. Patrones abajo. |
+| 2. Un elemento eliminado se queda eliminado en `jods/sync` | Un cambio dentro de un elemento que no está se omite, así que gana la eliminación. Llena primero un par vacío con el estado completo. |
+| 3. Los filtros de datos privados son un import | Las opciones antiguas lanzan un error. Importa `filter` o `protect`. Tabla abajo. |
+| 4. `History` basado en cambios | Ya no hay copias completas ni `entries`. APIs eliminadas, métodos propios, un turno por paso de deshacer y reglas de `Date` in situ. Ver [Cambio 4](#change-based-history). |
+| 5. `diff` viene de `jods/diff` | Importa `diff` y `DiffResult` desde `jods/diff`, no desde `jods`. |
+| 6. `jods/context` se elimina | Comparte estado con una prop, `ancestor()`, un store de módulo importado o `@lit/context`. Ver abajo. |
+
+En la 5.x, un suscriptor que tomaba una lista o un objeto oía cada escritura por debajo de esa clave raíz. Desde la 6.0, oye solo los valores que leyó mientras se ejecutaba el callback.
+
+Busca estos patrones. Los de seguimiento no dan error:
+
+| Escribes | Qué cambió en la 6.0 |
+| --- | --- |
+| `onUpdate(s, () => scheduleRender(s.rows))`, o `const rows = s.rows; setTimeout(() => rows[0].n, 0)` | El callback tomó la lista y leyó la fila más tarde. Una escritura en `s.rows[0].n` ya no lo ejecuta. Lee los valores que necesitas durante el callback: `onUpdate(s, () => scheduleRender(s.rows[0].n))`. |
+| `computed(() => s.items)` que devuelve la lista sin leer sus elementos | `push()`, `sort()` y una escritura en una fila ya no cambian ese valor calculado. Lee los elementos, o lee `s.items.length` si eso es lo que necesitas. |
+| `{ ...s.obj }` | Una escritura más adentro, como `s.obj.deep.x = 2`, ya no ejecuta el callback. Lee `s.obj.deep.x`, o usa `json(s.obj)`. |
+| `Object.keys(s.map)` | Un valor nuevo de una clave que ya existía, como `s.map.a = 2`, ya no lo ejecuta. Añadir o quitar una clave sí. |
+| `void outer.inner` | Una escritura dentro del store anidado, como `inner.v = 2`, ya no lo ejecuta. Lee `outer.inner.v`, o no leas nada si quieres cada cambio. |
+| `entry.diff`, `history.entries`, `getEntries()` o `getCurrentIndex()` | Ya no existen. Usa `h.currentIndex` y `h.length`. Ver [Cambio 4](#change-based-history). |
+
+Importar `diff` o `DiffResult` desde la entrada principal `jods` falla. Impórtalos desde `jods/diff`.
+
+Siguen oyendo cada cambio en lo que copian: un callback que no lee nada (`onUpdate(s, () => save())`), `json(s)`, `JSON.stringify(s.rows)` y `s.getState()`.
+
+En `jods/sync`, si un lado elimina un objeto mientras otro cambia algo dentro, gana la eliminación (cambio 2). Un cambio dentro de un objeto que no está se omite, así que nadie recibe medio elemento. Un cliente que empieza vacío debe recibir primero el estado completo: envíaselo como `changes` sin marcadores, o llama a `patch(store, state)` antes de `sync()`. Ver [Qué garantiza sync](https://jods.run/es/sync/api-reference.md#guarantees).
+
+Estas llamadas lanzan un error. El error nombra el import:
+
+| Escribes | Qué cambió en la 6.0 |
+| --- | --- |
+| `persist(storage, user, { denyList: ["password"] })`, o `allowList`, `sensitiveKeys`, `persistenceFilter` | Importa `filter` desde `jods/persist/filter`. Escribe `{ filter: filter({ denyList: ["password"] }) }`. La opción antigua lanza un error, y no se guarda nada. |
+| `user[NEVER_PERSIST] = ["password"]` | Pasa también `{ filter: filter() }`. Sin eso, `persist()` lanza un error y no guarda nada. |
+| `sync(socket, user, { sensitiveKeys: ["token"] })`, o `allowKeys`, `allowPaths` | Importa `protect` desde `jods/sync/protect`. Escribe `{ protect: protect({ sensitiveKeys: ["token"] }) }`. La opción antigua lanza un error, y no se envía nada. |
+
+La comprobación de `__proto__`, `constructor` y `prototype` sigue en `jods/persist` y `jods/sync`.
+
+#### `jods/context` se elimina {#jods-context-removed}
+
+`provide` y `consume` de `jods/context` ya no existen. Elige una de estas opciones:
+
+- El padre renderiza a los hijos: pasa el store como propiedad, `.tabs=${this.tabs}`.
+- Marcado en HTML (`<x-tabs><x-tab>`): `const host = ancestor(this, XTabs); if (!host) throw new Error("...");`. Prefiere la clase del padre, no una etiqueta en string. En la 6.0, `ancestor()` también recorre los nodos `<slot>` asignados (`n.assignedSlot || n.parentNode || n.host`).
+- Una copia por página: `import { cart } from "./stores"`.
+- Interoperabilidad Lit con `context-request`: usa [`@lit/context`](https://lit.dev/docs/data/context/) ([#622](https://github.com/clamstew/jods/issues/622)).
+
+Tabla completa de decisión: [¿Dónde debe vivir el estado?](https://jods.run/es/where-state-lives.md).
+
+#### `history()` basado en cambios {#change-based-history}
+
+Desde la 6.0, `history()` guarda solo lo que cambió en cada paso, no una copia completa del store. Deshacer sigue siendo rápido en stores grandes. Ver [Deshacer y viajar en el tiempo](https://jods.run/es/time-travel-debugging.md).
+
+**Eliminado de `History`:** ya no existen `entries`, `getEntries()` ni `getCurrentIndex()`. Usa las propiedades reactivas `currentIndex` y `length`: `${h.currentIndex} / ${h.length}`, y `h.travelTo(h.length)` para el último paso. `debug` se elimina de `HistoryOptions`. Los tipos exportados `HistoryEntry` e `IHistory` ya no existen.
+
+**Métodos propios de la instancia:** `undo`, `redo`, `travelTo`, `flush`, `clear` y `destroy` son propiedades propias de la instancia. No puedes sobrescribir `undo()` en una subclase. Asignar `h.undo = ...` en una instancia sí funciona. Compón o envuelve una instancia de `History` cuando necesites tu propio comportamiento.
+
+**Un turno = un paso de deshacer:** las escrituras de un turno síncrono de JavaScript se agrupan en un solo paso de deshacer, cerrado en un microtask. `h.canUndo` lee `true` enseguida tras una escritura. Los suscriptores como `onUpdate` o `render()` que siguen `h.canUndo` se ejecutan en ese microtask. Llama a `h.flush()` cuando necesites cerrar un paso de inmediato. Borrar o pegar empieza un paso nuevo, para que deshacer pueda recuperar el texto.
+
+**Las mutaciones in situ de `Date` no se deshacen:** mutar un `Date` in situ (por ejemplo `task.due.setHours(9)`) no lo ve el store, así que no es un paso. A cambio, `undo()` devuelve el mismo objeto `Date`, como con un `Map`. Sustituye el `Date` para registrar un paso.
+
+```js
+import { task } from "./stores";
+
+// Antes: el store no lo ve, así que no es un paso
+task.due.setHours(9);
+
+// Después: sustituye el Date para registrar un paso
+const next = new Date(task.due);
+next.setHours(9);
+task.due = next;
+```
+
+**Igual que en la 5.x:** los métodos añadidos (`s.save = () => {}`) y los valores calculados se quedan. No crean pasos fantasma. Un valor calculado sustituido vuelve con `undo()`. El texto guardado que se convierte en un `Date` al cargar o hidratar no es un paso.
 
 ### Desde la versión 4 {#from-version-4}
 
@@ -6326,7 +6364,8 @@ TypeScript muestra los cuatro primeros como errores, pero no una función cuyo p
 Guarda el último `json()`:
 
 ```js
-import { diff, json, onUpdate } from "jods";
+import { json, onUpdate } from "jods";
+import { diff } from "jods/diff";
 
 let before = json(cart);
 onUpdate(cart, () => {
@@ -6418,3 +6457,153 @@ batch(cart, () => {
 ### Desde la versión 1 {#from-version-1}
 
 `history`, `persist` y `sync` se movieron a `jods/history`, `jods/persist` y `jods/sync`. Consulta [la página antigua sobre la versión 2](https://jods.run/es/migration-2.0.md) y después sigue los pasos anteriores.
+
+---
+
+## ¿Dónde debe vivir el estado?
+
+`jods/context` se elimina en la 6.0 ([#604](https://github.com/clamstew/jods/issues/604)). Elige una de las opciones de abajo en su lugar.
+
+| Situación | Usa |
+| --- | --- |
+| Una copia por página (carrito, usuario, tema, idioma) | Store de módulo importado: `import { cart } from "./stores"` |
+| Varios widgets en una página, el padre renderiza a los hijos | Store por instancia pasado como propiedad: `.tabs=${this.tabs}` |
+| Varios widgets compuestos escritos en HTML (`<x-tabs><x-tab>`) | `ancestor(this, XTabs)` de `jods/element` |
+| Colores o espaciado acotados a través del Shadow DOM | Propiedades personalizadas CSS (`--accent`) |
+| Mezclar Jods con Lit sobre `context-request` | [`@lit/context`](https://lit.dev/docs/data/context/) ([#622](https://github.com/clamstew/jods/issues/622)) |
+
+### Stores por instancia pasados como propiedades {#props}
+
+Cuando el padre renderiza a sus hijos con `jods/html`, pasa el store como propiedad. Cada widget guarda su propio store. No hay una clave global compartida, así que dos barras de pestañas en una página nunca chocan. `JodsElement` ya sigue las claves del store que lee `render()`, también a través del Shadow DOM.
+
+```js
+// tab-panel.ts
+import { JodsElement } from "jods/element";
+import { html } from "jods/html";
+
+class TabPanel extends JodsElement {
+  static shadow = true;
+  static props = { tabs: null, name: "" };
+  render({ tabs, name }) {
+    return html`
+      <button
+        ?data-active=${tabs.active === name}
+        @click=${() => (tabs.active = name)}
+      >
+        <slot></slot>
+      </button>
+    `;
+  }
+}
+TabPanel.define("tab-panel");
+```
+
+```js
+// tab-group.ts
+import { store } from "jods";
+import { JodsElement } from "jods/element";
+import { html } from "jods/html";
+import "./tab-panel";
+
+class TabGroup extends JodsElement {
+  static shadow = true;
+  tabs = store({ active: "a" });
+  render() {
+    return html`
+      <tab-panel .tabs=${this.tabs} name="a">A</tab-panel>
+      <tab-panel .tabs=${this.tabs} name="b">B</tab-panel>
+    `;
+  }
+}
+TabGroup.define("tab-group");
+```
+
+### `ancestor(this, ParentClass)` para elementos compuestos declarativos {#ancestor}
+
+Cuando el marcado se escribe en HTML (`<x-tabs><x-tab>`), el padre no renderiza a los hijos. Usa `ancestor()` de `jods/element` para que un hijo encuentre al padre a través del Shadow DOM.
+
+Pasa siempre la clase del padre (`ancestor(this, XTabs)`). Nunca pases un selector de etiqueta como `"x-tabs"`. Importar `XTabs` evita la trampa silenciosa del orden de actualización y da inferencia completa de TypeScript.
+
+Falla en alto cuando falta el padre. No lo ocultes detrás de `?.`:
+
+```js
+const host = ancestor(this, XTabs);
+if (!host) throw new Error("<x-tab> must be placed inside <x-tabs>");
+```
+
+En la 6.0, `ancestor()` recorre `n.assignedSlot || n.parentNode || n.host`. Un hijo en un slot encuentra un envoltorio alrededor de `<slot>` dentro de un shadow root abierto. Los shadow roots cerrados siguen cayendo en `parentNode` / `host` porque `assignedSlot` es `null`.
+
+```js
+// x-tabs.ts
+import { store } from "jods";
+import { JodsElement } from "jods/element";
+import { html } from "jods/html";
+
+export class XTabs extends JodsElement {
+  static shadow = true;
+  tabs = store({ active: "a" });
+  render() {
+    return html`<slot></slot>`;
+  }
+}
+XTabs.define("x-tabs");
+```
+
+```js
+// x-tab.ts
+import { ancestor, JodsElement } from "jods/element";
+import { html } from "jods/html";
+import { XTabs } from "./x-tabs";
+
+class XTab extends JodsElement {
+  static shadow = true;
+  static props = { name: "" };
+  render({ name }) {
+    const host = ancestor(this, XTabs);
+    if (!host) throw new Error("<x-tab> must be placed inside <x-tabs>");
+    const { tabs } = host;
+    return html`
+      <button
+        ?data-active=${tabs.active === name}
+        @click=${() => (tabs.active = name)}
+      >
+        <slot></slot>
+      </button>
+    `;
+  }
+}
+XTab.define("x-tab");
+```
+
+### Stores de módulo importados (uno por página) {#module-store}
+
+Para un estado con una sola copia en la página (carrito, usuario, tema, idioma), pon el store en un módulo e impórtalo.
+
+```js
+// stores.ts
+import { store } from "jods";
+
+export const cart = store({ count: 0 });
+```
+
+```js
+// cart-badge.ts
+import { JodsElement } from "jods/element";
+import { html } from "jods/html";
+import { cart } from "./stores";
+
+class CartBadge extends JodsElement {
+  render() {
+    return html`<span>${cart.count}</span>`;
+  }
+}
+CartBadge.define("cart-badge");
+```
+
+En un servidor React o Preact, crea un store nuevo por petición para que los usuarios concurrentes no compartan un store de módulo.
+
+En tests o Storybook, reinicia los campos en `beforeEach`, o exporta una fábrica `createCartStore()` en lugar de un singleton.
+
+### Interoperar con Lit (`@lit/context`) {#lit}
+
+La interoperabilidad real de Lit con `context-request` pertenece a [`@lit/context`](https://lit.dev/docs/data/context/), no al núcleo de Jods. Ver [#622](https://github.com/clamstew/jods/issues/622).

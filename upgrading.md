@@ -1,12 +1,91 @@
-# Upgrading to version 5
+# Upgrading to version 6
 
-> What to change when you move an app to jods 5
+> What to change when you move an app to jods 6
 
 ```bash
-npm install jods@5
+npm install jods@6
 ```
 
-Most code for version 4 works as it is. Four things are gone: `jods/remix` and `jods/react-router`, the arguments of `onUpdate()`, `store.setState()`, and the old names in `jods/history`. In return, a row on the page takes less than a third of the memory it takes with 4.9, and `store`, `jods/element` and `jods/html` together are about 10% smaller.
+Most code for version 5 works as it is. `onUpdate()` and `subscribe()` now follow only what they read, the same rule as `computed()` and `JodsElement`. A callback that reads nothing still hears of every change. The change gives no error: some callbacks simply run less often.
+
+## From version 5 {#from-version-5}
+
+These six changes are what 6.0 is when you come from 5.x (including 5.2.1):
+
+| Change | What changed in 6.0 |
+| --- | --- |
+| 1. `onUpdate()` and `subscribe()` follow only what they read | In 5.x they heard every write below a root key they took. From 6.0 they hear only what they read. No error. Patterns below. |
+| 2. A deleted item stays deleted in `jods/sync` | A change inside a missing item is dropped, so the delete wins. Seed an empty peer with the full state first. |
+| 3. Filters for private data are an import | Old options throw. Import `filter` or `protect`. Table below. |
+| 4. Change-based `History` | Full snapshots and `entries` are gone. Removed APIs, own methods, one turn per undo step, and in-place `Date` rules. See [Change 4](#change-based-history). |
+| 5. `diff` comes from `jods/diff` | Import `diff` and `DiffResult` from `jods/diff`, not from `jods`. |
+| 6. `jods/context` is removed | Share state with a prop, `ancestor()`, an imported module store, or `@lit/context`. See below. |
+
+In 5.x, a subscriber that took a list or an object heard of every write below that root key. From 6.0 on, it hears only of the values it read while the callback ran.
+
+Look for these patterns. The tracking ones give no error:
+
+| You write | What changed in 6.0 |
+| --- | --- |
+| `onUpdate(s, () => scheduleRender(s.rows))`, or `const rows = s.rows; setTimeout(() => rows[0].n, 0)` | The callback took the list and read the row later. A write to `s.rows[0].n` no longer runs it. Read the values you need during the callback: `onUpdate(s, () => scheduleRender(s.rows[0].n))`. |
+| `computed(() => s.items)` that returns the list without reading its items | `push()`, `sort()` and a write to a row no longer change that computed value. Read the items, or read `s.items.length` if that is what you need. |
+| `{ ...s.obj }` | A write further inside, such as `s.obj.deep.x = 2`, no longer runs the callback. Read `s.obj.deep.x`, or use `json(s.obj)`. |
+| `Object.keys(s.map)` | A new value of an existing key, such as `s.map.a = 2`, no longer runs it. Adding or removing a key still does. |
+| `void outer.inner` | A write inside the nested store, such as `inner.v = 2`, no longer runs it. Read `outer.inner.v`, or read nothing if you want every change. |
+| `entry.diff`, `history.entries`, `getEntries()`, or `getCurrentIndex()` | Gone. Use `h.currentIndex` and `h.length`. See [Change 4](#change-based-history). |
+
+Importing `diff` or `DiffResult` from the main `jods` entry fails. Import them from `jods/diff`.
+
+These still hear of every change in what they copy: a callback that reads nothing (`onUpdate(s, () => save())`), `json(s)`, `JSON.stringify(s.rows)`, and `s.getState()`.
+
+In `jods/sync`, when one side deletes an object while another changes something in it, the delete wins (change 2). A change inside an object that is not there is skipped, so nobody gets half an item. A client that starts empty must get the full state first: send it as plain `changes`, or call `patch(store, state)` before `sync()`. See [What sync guarantees](https://jods.run/sync/api-reference.md#guarantees).
+
+These calls throw. The error names the import:
+
+| You write | What changed in 6.0 |
+| --- | --- |
+| `persist(storage, user, { denyList: ["password"] })`, or `allowList`, `sensitiveKeys`, `persistenceFilter` | Import `filter` from `jods/persist/filter`. Write `{ filter: filter({ denyList: ["password"] }) }`. The old option throws, and nothing is saved. |
+| `user[NEVER_PERSIST] = ["password"]` | Pass `{ filter: filter() }` as well. Without it, `persist()` throws and saves nothing. |
+| `sync(socket, user, { sensitiveKeys: ["token"] })`, or `allowKeys`, `allowPaths` | Import `protect` from `jods/sync/protect`. Write `{ protect: protect({ sensitiveKeys: ["token"] }) }`. The old option throws, and nothing is sent. |
+
+The check for `__proto__`, `constructor` and `prototype` stays in `jods/persist` and `jods/sync`.
+
+### `jods/context` is removed {#jods-context-removed}
+
+`provide` and `consume` from `jods/context` are gone. Pick one of these:
+
+- Parent renders children: pass the store as a property, `.tabs=${this.tabs}`.
+- Markup in HTML (`<x-tabs><x-tab>`): `const host = ancestor(this, XTabs); if (!host) throw new Error("...");`. Prefer the parent class, not a string tag. In 6.0, `ancestor()` also walks assigned `<slot>` nodes (`n.assignedSlot || n.parentNode || n.host`).
+- One copy per page: `import { cart } from "./stores"`.
+- Lit `context-request` interop: use [`@lit/context`](https://lit.dev/docs/data/context/) ([#622](https://github.com/clamstew/jods/issues/622)).
+
+Full decision table: [Where should state live?](https://jods.run/where-state-lives.md).
+
+### Change-based `history()` {#change-based-history}
+
+From 6.0, `history()` keeps only what each step changed, not a full copy of the store. Undo stays fast on large stores. See [Undo and time travel](https://jods.run/time-travel-debugging.md).
+
+**Removed from `History`:** `entries`, `getEntries()`, and `getCurrentIndex()` are gone. Use the reactive properties `currentIndex` and `length` instead: `${h.currentIndex} / ${h.length}`, and `h.travelTo(h.length)` for the latest step. `debug` is removed from `HistoryOptions`. The exported types `HistoryEntry` and `IHistory` are gone.
+
+**Own instance methods:** `undo`, `redo`, `travelTo`, `flush`, `clear`, and `destroy` are own properties of the instance. You cannot override `undo()` in a subclass. Assigning `h.undo = ...` on an instance still works. Compose or wrap a `History` instance when you need your own behavior.
+
+**One turn = one undo step:** Writes in one synchronous JavaScript turn group into a single undo step, finalized in a microtask. `h.canUndo` reads `true` right after a write. Subscribers such as `onUpdate` or `render()` that track `h.canUndo` fire in that microtask. Call `h.flush()` when you need to seal a step immediately. Deleting or pasting begins a new step, so that undo can bring the text back.
+
+**In-place `Date` mutations are not undone:** Mutating a `Date` in place (for example `task.due.setHours(9)`) is not seen by the store, so it is not a step. In return, `undo()` gives back the same `Date` object, as with a `Map`. Replace the `Date` to record a step.
+
+```js
+import { task } from "./stores";
+
+// Before: the store does not see it, so it is not a step
+task.due.setHours(9);
+
+// After: replace the Date to record a step
+const next = new Date(task.due);
+next.setHours(9);
+task.due = next;
+```
+
+**Still as in 5.x:** Added methods (`s.save = () => {}`) and computed values stay. They do not create phantom steps. A replaced computed value comes back on `undo()`. Saved text that becomes a `Date` on load or hydrate is no step.
 
 ## From version 4 {#from-version-4}
 
@@ -36,7 +115,8 @@ TypeScript shows the first four as errors, but not a function whose parameter is
 Keep the last `json()`:
 
 ```js
-import { diff, json, onUpdate } from "jods";
+import { json, onUpdate } from "jods";
+import { diff } from "jods/diff";
 
 let before = json(cart);
 onUpdate(cart, () => {

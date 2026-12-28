@@ -10,6 +10,7 @@ const counter = store({ count: 0 });
 const counterHistory = history(counter);
 
 counter.count = 1;
+counterHistory.flush();
 counter.count = 2;
 
 counterHistory.undo(); // count vaut 1
@@ -55,11 +56,11 @@ class NoteEditor extends JodsElement {
 NoteEditor.define("note-editor");
 ```
 
-`render()` lit `canUndo` et `canRedo`, donc les boutons se mettent à jour tout seuls.
+`render()` lit `canUndo` et `canRedo`, donc les boutons se mettent à jour tout seuls. Après une écriture, `canUndo` vaut déjà `true` si vous le lisez dans le même tour. `render()` et `onUpdate` qui le suivent s'exécutent dans le microtask qui scelle l'étape.
 
 À partir de la 4.6, les méthodes marchent aussi seules, comme dans `@click=${noteHistory.undo}` ou `const { undo, redo } = noteHistory`. Avec une version plus ancienne, écrivez `@click=${() => noteHistory.back()}` : `undo`, `redo`, `canUndo` et `canRedo` s'appelaient `back`, `forward`, `canBack` et `canForward`.
 
-Lisez `canUndo`, `canRedo`, `entries` et `currentIndex` dans `noteHistory` à chaque fois. Une copie devient périmée sans erreur : le bouton d'annulation resterait désactivé.
+Lisez `canUndo`, `canRedo`, `currentIndex` et `length` dans `noteHistory` à chaque fois. Une copie devient périmée sans erreur : le bouton d'annulation resterait désactivé. Pour un compteur d'étapes, écrivez `${noteHistory.currentIndex} / ${noteHistory.length}`.
 
 Dans React ou Preact, lisez le store avec le hook et écrivez dans le store :
 
@@ -85,22 +86,39 @@ function Counter() {
 
 ## Qu'est-ce qu'une étape ? {#steps}
 
-- **Chaque écriture est une étape,** y compris dans les listes et les objets, comme `push()` ou `cards[0].title = "New"`. Un clic qui écrit deux fois fait deux étapes, sauf si vous utilisez `batch()`.
-- **Le texte saisi est une seule étape.** L'étape se termine après une pause d'une seconde, ou quand autre chose est écrit : un autre champ, un bouton, un autre onglet, `jods/sync`. Coller dans le champ en fait partie, mais effacer ou remplacer plus d'une lettre d'un coup commence une nouvelle étape, pour que l'annulation puisse rendre le texte. Une case à cocher, un curseur et une liste de choix sont une étape à chaque fois. Cela fonctionne quand le gestionnaire de `input` écrit dans le store, pas quand une minuterie ou une requête le fait plus tard. Avant la 4.7, chaque lettre est une étape.
+- **Un tour est une étape.** Les écritures d'un tour synchrone de JavaScript forment une seule étape d'annulation, scellée dans un microtask. Un gestionnaire de clic qui écrit deux fois est un seul Undo. Appelez `flush()` pour sceller une étape tout de suite, puis continuez d'écrire pour en commencer une nouvelle. Utilisez `{ throttleMs }` pour regrouper des écritures de plusieurs tours en une seule étape d'annulation. [`batch()`](https://jods.run/fr/batch.md) est synchrone et retient seulement les appels des abonnés du store jusqu'à la fin d'un tour.
+- **Le texte saisi est une seule étape.** L'étape se termine après une pause d'une seconde, ou quand autre chose est écrit : un autre champ, un bouton, un autre onglet, `jods/sync`. Effacer ou coller commence une nouvelle étape, pour que l'annulation puisse rendre le texte. Une case à cocher, un curseur et une liste de choix sont une étape à chaque fois. Cela fonctionne quand le gestionnaire de `input` écrit dans le store, pas quand une minuterie ou une requête le fait plus tard. Avant la 4.7, chaque lettre est une étape.
 - **Avec `throttleMs: 300`,** tous les changements dans les 300 ms qui suivent le premier forment une seule étape. C'est adapté aux valeurs qui changent d'elles-mêmes, comme une réponse qui arrive par morceaux. Le changement suivant commence une nouvelle étape.
 - **`flush()` termine une étape tout de suite.** Continuer dans le même champ en commence alors une nouvelle.
-- **[`batch()`](https://jods.run/fr/batch.md) réunit plusieurs écritures en une étape,** comme déplacer une carte d'une liste à une autre.
 - **Annuler défait le dernier changement du store,** même s'il vient d'une autre personne ou d'un autre onglet. Avec `jods/persist/local`, ce qu'un autre onglet a changé en une fois est une seule étape. Avec `jods/sync`, il peut y en avoir plusieurs, une par clé. Mettez dans des stores séparés ce qui ne doit pas être annulé ensemble.
 - **Après une annulation, un nouveau changement supprime les étapes à rétablir.**
 - **Les valeurs `computed()` suivent.** Elles sont recalculées à partir de l'état restauré.
-- **Un `Date`, `Map` ou `Set` le reste.** L'annulation rétablit la date de cette étape. Un changement dans un `Map` ou un `Set` n'est pas une étape, même si vous en mettez un nouveau : pour pouvoir l'annuler, utilisez des listes et des objets simples.
+- **Un `Date`, `Map` ou `Set` le reste** quand vous le remplacez. Un changement dans un `Map` ou un `Set` n'est pas une étape, même si vous en mettez un nouveau : pour pouvoir l'annuler, utilisez des listes et des objets simples. Les méthodes ajoutées et les valeurs calculées restent (pas d'étapes fantômes). Une valeur calculée remplacée revient avec `undo()`. Le texte enregistré qui devient un `Date` au chargement ou à l'hydratation n'est pas une étape.
+
+:::note Les mutations de `Date` sur place ne sont pas annulées
+
+Muter un `Date` sur place n'est pas vu par le store, donc ce n'est pas une étape. En retour, `undo()` rend le même objet `Date`, comme pour un `Map`. Remplacez le `Date` pour enregistrer une étape.
+
+```js
+import { task } from "./stores";
+
+// Avant : le store ne le voit pas, donc ce n'est pas une étape
+task.due.setHours(9);
+
+// Après : remplacez le Date pour enregistrer une étape
+const next = new Date(task.due);
+next.setHours(9);
+task.due = next;
+```
+
+:::
 
 ## Grands stores {#large-stores}
 
-Chaque étape garde l'état tel qu'il était. Par défaut, 50 états sont conservés. L'un d'eux est l'état actuel : vous pouvez donc revenir de 49 étapes.
+Chaque étape garde seulement ce que ce tour a changé, pas une copie complète du store. Par défaut, `maxEntries` vaut 50, donc jusqu'à 50 étapes d'annulation sont conservées.
 
 - Mettez ce qui peut être annulé dans un petit store à part. Ainsi, annuler ne touche pas au reste, comme un menu ouvert.
-- `maxEntries` fixe un autre nombre d'états.
+- `maxEntries` fixe un autre nombre d'étapes.
 - Appelez `destroy()` quand vous n'avez plus besoin de l'historique.
 
 Vous utilisez aussi [`persist`](https://jods.run/fr/state-persistence.md) ? Appelez d'abord `persist()`, puis `history()`. Sinon, annuler peut revenir avant le chargement de vos données.
@@ -129,10 +147,13 @@ L'historique commence avec le store tel qu'il est au chargement de `debug.js`.
 Vous pouvez maintenant l'utiliser dans la console du navigateur, et la page suit :
 
 ```js
-cartHistory.entries; // chaque changement, avec son heure et son diff
+`${cartHistory.currentIndex} / ${cartHistory.length}`; // où vous êtes / toutes les étapes
 cartHistory.undo(); // un pas en arrière
 cartHistory.travelTo(0); // le début
+cartHistory.travelTo(cartHistory.length); // la dernière étape
 ```
+
+Pour journaliser chaque changement pendant que vous travaillez, utilisez `onUpdate(cart, () => console.log(json(cart)))`.
 
 Le build de production laisse de côté tout le fichier, et `jods/history` avec lui. Cela ne marche qu'avec `import()` à l'intérieur du `if`. Un `import` normal en haut du fichier est toujours inclus.
 

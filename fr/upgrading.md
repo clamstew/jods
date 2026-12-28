@@ -1,12 +1,91 @@
-# Passer à la version 5
+# Passer à la version 6
 
-> Ce qu'il faut changer pour passer une application à jods 5
+> Ce qu'il faut changer pour passer une application à jods 6
 
 ```bash
-npm install jods@5
+npm install jods@6
 ```
 
-Presque tout le code de la version 4 marche tel quel. Quatre choses disparaissent : `jods/remix` et `jods/react-router`, les arguments de `onUpdate()`, `store.setState()` et les anciens noms de `jods/history`. En échange, une ligne sur la page prend moins d'un tiers de la mémoire qu'elle prend avec la 4.9, et `store`, `jods/element` et `jods/html` ensemble sont environ 10 % plus petits.
+Presque tout le code de la version 5 marche tel quel. `onUpdate()` et `subscribe()` ne suivent plus que ce qu'ils lisent, la même règle que `computed()` et `JodsElement`. Un callback qui ne lit rien entend encore chaque changement. Le changement ne donne pas d'erreur : certains callbacks s'exécutent simplement moins souvent.
+
+## Depuis la version 5 {#from-version-5}
+
+Ces six changements sont ce qu'est la 6.0 quand vous venez de la 5.x (y compris la 5.2.1) :
+
+| Changement | Ce qui a changé en 6.0 |
+| --- | --- |
+| 1. `onUpdate()` et `subscribe()` ne suivent que ce qu'ils lisent | En 5.x ils entendaient chaque écriture sous une clé racine qu'ils prenaient. À partir de la 6.0 ils n'entendent que ce qu'ils lisent. Pas d'erreur. Motifs ci-dessous. |
+| 2. Un élément supprimé reste supprimé dans `jods/sync` | Un changement dans un élément manquant est ignoré, donc la suppression l'emporte. Remplissez d'abord un pair vide avec l'état complet. |
+| 3. Les filtres de données privées sont un import | Les anciennes options lèvent une erreur. Importez `filter` ou `protect`. Tableau ci-dessous. |
+| 4. `History` basé sur les changements | Plus de copies complètes ni de `entries`. APIs retirées, méthodes propres, un tour par étape d'annulation, et règles pour les `Date` mutés sur place. Voir [Changement 4](#change-based-history). |
+| 5. `diff` vient de `jods/diff` | Importez `diff` et `DiffResult` depuis `jods/diff`, pas depuis `jods`. |
+| 6. `jods/context` est retiré | Partagez l'état avec une prop, `ancestor()`, un store de module importé ou `@lit/context`. Voir ci-dessous. |
+
+En 5.x, un abonné qui prenait une liste ou un objet entendait chaque écriture sous cette clé racine. À partir de la 6.0, il n'entend que les valeurs lues pendant l'exécution du callback.
+
+Cherchez ces motifs. Ceux de suivi ne donnent pas d'erreur :
+
+| Vous écrivez | Ce qui a changé en 6.0 |
+| --- | --- |
+| `onUpdate(s, () => scheduleRender(s.rows))`, ou `const rows = s.rows; setTimeout(() => rows[0].n, 0)` | Le callback a pris la liste et a lu la ligne plus tard. Une écriture dans `s.rows[0].n` ne l'exécute plus. Lisez les valeurs dont vous avez besoin pendant le callback : `onUpdate(s, () => scheduleRender(s.rows[0].n))`. |
+| `computed(() => s.items)` qui renvoie la liste sans lire ses éléments | `push()`, `sort()` et une écriture dans une ligne ne changent plus cette valeur calculée. Lisez les éléments, ou lisez `s.items.length` si c'est ce dont vous avez besoin. |
+| `{ ...s.obj }` | Une écriture plus loin, comme `s.obj.deep.x = 2`, n'exécute plus le callback. Lisez `s.obj.deep.x`, ou utilisez `json(s.obj)`. |
+| `Object.keys(s.map)` | Une nouvelle valeur d'une clé déjà présente, comme `s.map.a = 2`, ne l'exécute plus. Ajouter ou retirer une clé le fait encore. |
+| `void outer.inner` | Une écriture dans le store imbriqué, comme `inner.v = 2`, ne l'exécute plus. Lisez `outer.inner.v`, ou ne lisez rien si vous voulez chaque changement. |
+| `entry.diff`, `history.entries`, `getEntries()` ou `getCurrentIndex()` | Plus là. Utilisez `h.currentIndex` et `h.length`. Voir [Changement 4](#change-based-history). |
+
+Importer `diff` ou `DiffResult` depuis l'entrée principale `jods` échoue. Importez-les depuis `jods/diff`.
+
+Ceux-ci entendent encore chaque changement dans ce qu'ils copient : un callback qui ne lit rien (`onUpdate(s, () => save())`), `json(s)`, `JSON.stringify(s.rows)` et `s.getState()`.
+
+Dans `jods/sync`, si un côté supprime un objet pendant qu'un autre y change quelque chose, la suppression l'emporte (changement 2). Un changement dans un objet qui n'est pas là est ignoré, donc personne ne reçoit un demi-élément. Un client qui part vide doit d'abord recevoir l'état complet : envoyez-le dans `changes` sans marqueurs, ou appelez `patch(store, state)` avant `sync()`. Voir [Ce que sync garantit](https://jods.run/fr/sync/api-reference.md#guarantees).
+
+Ces appels lèvent une erreur. L'erreur nomme l'import :
+
+| Vous écrivez | Ce qui a changé en 6.0 |
+| --- | --- |
+| `persist(storage, user, { denyList: ["password"] })`, ou `allowList`, `sensitiveKeys`, `persistenceFilter` | Importez `filter` depuis `jods/persist/filter`. Écrivez `{ filter: filter({ denyList: ["password"] }) }`. L'ancienne option lève une erreur, et rien n'est enregistré. |
+| `user[NEVER_PERSIST] = ["password"]` | Passez aussi `{ filter: filter() }`. Sans cela, `persist()` lève une erreur et n'enregistre rien. |
+| `sync(socket, user, { sensitiveKeys: ["token"] })`, ou `allowKeys`, `allowPaths` | Importez `protect` depuis `jods/sync/protect`. Écrivez `{ protect: protect({ sensitiveKeys: ["token"] }) }`. L'ancienne option lève une erreur, et rien n'est envoyé. |
+
+La vérification de `__proto__`, `constructor` et `prototype` reste dans `jods/persist` et `jods/sync`.
+
+### `jods/context` est retiré {#jods-context-removed}
+
+`provide` et `consume` de `jods/context` n'existent plus. Choisissez une de ces options :
+
+- Le parent rend les enfants : passez le store en propriété, `.tabs=${this.tabs}`.
+- Markup en HTML (`<x-tabs><x-tab>`) : `const host = ancestor(this, XTabs); if (!host) throw new Error("...");`. Préférez la classe du parent, pas une balise en string. En 6.0, `ancestor()` parcourt aussi les nœuds `<slot>` assignés (`n.assignedSlot || n.parentNode || n.host`).
+- Une copie par page : `import { cart } from "./stores"`.
+- Interop Lit `context-request` : utilisez [`@lit/context`](https://lit.dev/docs/data/context/) ([#622](https://github.com/clamstew/jods/issues/622)).
+
+Tableau de décision complet : [Où doit vivre l'état ?](https://jods.run/fr/where-state-lives.md).
+
+### `history()` basé sur les changements {#change-based-history}
+
+À partir de la 6.0, `history()` ne garde que ce qui a changé à chaque étape, pas une copie complète du store. L'annulation reste rapide sur les grands stores. Voir [Annuler et voyager dans le temps](https://jods.run/fr/time-travel-debugging.md).
+
+**Retiré de `History` :** `entries`, `getEntries()` et `getCurrentIndex()` n'existent plus. Utilisez les propriétés réactives `currentIndex` et `length` : `${h.currentIndex} / ${h.length}`, et `h.travelTo(h.length)` pour la dernière étape. `debug` est retiré de `HistoryOptions`. Les types exportés `HistoryEntry` et `IHistory` n'existent plus.
+
+**Méthodes propres de l'instance :** `undo`, `redo`, `travelTo`, `flush`, `clear` et `destroy` sont des propriétés propres de l'instance. Vous ne pouvez pas redéfinir `undo()` dans une sous-classe. Assigner `h.undo = ...` sur une instance marche encore. Composez ou enveloppez une instance de `History` quand vous avez besoin de votre propre comportement.
+
+**Un tour = une étape d'annulation :** les écritures d'un tour synchrone de JavaScript forment une seule étape d'annulation, finalisée dans un microtask. `h.canUndo` lit `true` juste après une écriture. Les abonnés tels que `onUpdate` ou `render()` qui suivent `h.canUndo` s'exécutent dans ce microtask. Appelez `h.flush()` quand vous devez sceller une étape tout de suite. Effacer ou coller commence une nouvelle étape, pour que l'annulation puisse rendre le texte.
+
+**Les mutations de `Date` sur place ne sont pas annulées :** muter un `Date` sur place (par exemple `task.due.setHours(9)`) n'est pas vu par le store, donc ce n'est pas une étape. En retour, `undo()` rend le même objet `Date`, comme pour un `Map`. Remplacez le `Date` pour enregistrer une étape.
+
+```js
+import { task } from "./stores";
+
+// Avant : le store ne le voit pas, donc ce n'est pas une étape
+task.due.setHours(9);
+
+// Après : remplacez le Date pour enregistrer une étape
+const next = new Date(task.due);
+next.setHours(9);
+task.due = next;
+```
+
+**Comme en 5.x :** les méthodes ajoutées (`s.save = () => {}`) et les valeurs calculées restent. Elles ne créent pas d'étapes fantômes. Une valeur calculée remplacée revient avec `undo()`. Le texte enregistré qui devient un `Date` au chargement ou à l'hydratation n'est pas une étape.
 
 ## Depuis la version 4 {#from-version-4}
 
@@ -36,7 +115,8 @@ TypeScript signale les quatre premiers comme des erreurs, mais pas une fonction 
 Gardez le dernier `json()` :
 
 ```js
-import { diff, json, onUpdate } from "jods";
+import { json, onUpdate } from "jods";
+import { diff } from "jods/diff";
 
 let before = json(cart);
 onUpdate(cart, () => {

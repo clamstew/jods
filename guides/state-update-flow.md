@@ -45,7 +45,7 @@ A write only marks a `computed()` as out of date. It runs again when something r
 
 ## Now or soon
 
-- `onUpdate` and `history` hear about each write at once. An `onUpdate` callback hears about any change below a top-level key that it reads.
+- `onUpdate` and `history` hear about each write at once. An `onUpdate` callback hears about a change to a value that it read.
 - `sync` groups the writes of about 100 ms into one message.
 - Components render once, after the current code has finished. Ten writes in a click handler are one render.
 

@@ -4,7 +4,7 @@
 
 | Import | Qué contiene |
 | --- | --- |
-| `jods` | [`store`](#store), [`computed`](#-computedfn), [`onUpdate`](#onupdate), [`json`](#-jsonstore), [`diff`](#diff) |
+| `jods` | [`store`](#store), [`computed`](#-computedfn), [`onUpdate`](#onupdate), [`json`](#-jsonstore) |
 | `jods/diff` | [`diff`](#diff) |
 | `jods/html`, `jods/h`, `jods/element`, `jods/list` | [Web Components](#jodselement) |
 | `jods/history`, `jods/batch` | [Deshacer](#history), y [varias escrituras como una](#batch) |
@@ -12,7 +12,6 @@
 | `jods/react`, `jods/preact` | [Hooks](#framework-integration) |
 | `jods/sync`, `jods/stream` | [Compartir](#sync), y [eventos hacia un store](#stream) |
 | `jods/i18n`, `jods/zod` | [Traducciones](#i18n), y [esquemas](#zod) |
-| `jods/context` | [Compartir un store con los descendientes](#context) |
 
 ## 🧰 Funciones principales
 
@@ -80,6 +79,7 @@ stop();
 ```
 
 - **El callback no recibe argumentos.** Lee del store. Si no lee nada, se ejecuta después de cada cambio.
+- **Sigue solo lo que leyó.** Tomar `counter.user` sin leer una clave de dentro no oye `counter.user.name = "Ash"`. Lee las claves que necesitas, o no leas nada para oír cada cambio. [Qué cambiar desde la 5.x](https://jods.run/es/upgrading.md#from-version-5)
 - **Para ver qué ha cambiado,** guarda el último `json()`, como en [este ejemplo](/examples#-basic-usage).
 - **Un error en un callback** no detiene a los demás. Se lanza después, en la línea que hizo el cambio.
 
@@ -134,19 +134,17 @@ Un `computed()` en un store se lee como cualquier otra clave, sin `()`. Es de so
 Devuelve lo que cambió, o `undefined` si no cambió nada.
 
 ```js
-import { diff } from "jods";
+import { diff } from "jods/diff";
 
 diff({ name: "Pip", age: 30 }, { name: "Pip", age: 31 });
 // { age: { __old: 30, __new: 31 } }
 ```
 
-El mismo `diff` también está en `jods/diff`. Las dos importaciones funcionan en 5.x. A partir de 6.0, impórtalo desde `jods/diff`.
-
 Un objeto que se contiene a sí mismo aparece como `{ __circular: true }`.
 
 ### 🕰️ `history(store, options?)` (`jods/history`) {#history}
 
-Registra cada cambio, para deshacer y rehacer.
+Registra cada cambio, para deshacer y rehacer. Cada paso guarda solo lo que cambió en ese turno, no una copia completa del store.
 
 ```js
 import { store } from "jods";
@@ -162,20 +160,21 @@ noteHistory.redo(); // "Acorns"
 
 | Opción | Qué hace |
 | --- | --- |
-| `maxEntries` | Cuántos estados se conservan, contando el actual. 50 por defecto, es decir, 49 pasos atrás |
-| `throttleMs` | Un solo paso para todos los cambios dentro de este tiempo, contado desde el primero. Sin él, cada escritura es un paso, y el [texto que se escribe](https://jods.run/es/time-travel-debugging.md#steps) es un solo paso |
+| `maxEntries` | Cuántos pasos de deshacer se conservan. 50 por defecto, es decir, hasta 50 pasos atrás |
+| `throttleMs` | Un solo paso para todos los cambios dentro de este tiempo, contado desde el primero. Sin él, [un turno es un paso](https://jods.run/es/time-travel-debugging.md#steps), y el texto que se escribe es un solo paso |
 | `active` | Con `false` no registra nada |
-| `debug` | Escribe más en la consola |
 
 | Miembro | Qué hace |
 | --- | --- |
 | `undo()`, `redo()` | Un paso. Al final de la lista no pasa nada. Antes de la 4.6: `back()`, `forward()` |
-| `canUndo`, `canRedo` | ¿Hay un paso? `render()` los sigue. Antes de la 4.6: `canBack`, `canForward` |
+| `canUndo`, `canRedo` | ¿Hay un paso? Ya son `true` tras una escritura si los lees en el mismo turno. `render()` los sigue en el microtask que cierra el paso. Antes de la 4.6: `canBack`, `canForward` |
 | `flush()` | Termina ahora el paso actual, por ejemplo cuando un campo de texto pierde el foco |
-| `travelTo(index)`, `currentIndex` | Va a un paso, y dice dónde estás |
-| `entries` | Los pasos: `{ state, timestamp, diff }` |
+| `travelTo(index)` | Va a un paso. `0` es el principio. `travelTo(h.length)` es el último |
+| `currentIndex`, `length` | Reactivos: dónde estás, y cuántos pasos hay (también los que `redo()` puede traer). Para un contador: `${h.currentIndex} / ${h.length}` |
 | `clear()` | Olvida todos los pasos y conserva el estado actual |
 | `destroy()` | Deja de registrar |
+
+`undo`, `redo`, `travelTo`, `flush`, `clear` y `destroy` son propiedades propias de la instancia. No puedes sobrescribir `undo()` en una subclase. Asignar `h.undo = ...` en una instancia sí funciona. Compón o envuelve una instancia de `History` cuando necesites tu propio comportamiento.
 
 Un cambio después de `undo()` borra los pasos a los que iría `redo()`. Mira [Deshacer y viajar en el tiempo](/time-travel-debugging).
 
@@ -220,17 +219,6 @@ t.currency(19.99, "USD"); // "$19.99"
 ```
 
 `t` tiene también `number`, `date`, `relativeTime` y `list`. Mira [Localización](/i18n).
-
-### `provide` / `consume` (`jods/context`) {#context}
-
-Comparte un valor con los descendientes, también a través del Shadow DOM, con el evento W3C `context-request`. Mira [Context](/context).
-
-```js
-import { provide, consume } from "jods/context";
-
-provide(host, "tabs", tabs, { signal: host.signal });
-const tabs = consume(child, "tabs");
-```
 
 ## 💾 Guardar {#persist}
 
@@ -289,12 +277,13 @@ La versión completa, para cualquier [almacenamiento](/storage-adapters), varios
 ```js
 import { store } from "jods";
 import { persist } from "jods/persist";
+import { filter } from "jods/persist/filter";
 
 const settings = store({ theme: "light", token: "" });
 
 const stop = persist(localStorage, settings, {
   key: "app-settings",
-  sensitiveKeys: ["token"],
+  filter: filter({ sensitiveKeys: ["token"] }),
   onError: (error, operation) => console.error(operation, error),
 });
 ```
@@ -465,7 +454,6 @@ Desde la versión 4.6, `jods`, `jods/element` y `jods/persist/local` avisan en l
 | Un botón en un formulario sin `@submit` que recargó la página | `type="button"`, o `@submit` |
 | `onUpdate(s, state => ...)`, una función con argumentos (desde la 5.0) | Lee del store: `onUpdate(s, () => s.count)` |
 | Un suscriptor que cambia lo que lee, cada vez que se ejecuta (desde la 5.0) | Escríbelo solo cuando tenga que cambiar |
-| `onUpdate` / `subscribe` que toman una lista u objeto y no leen dentro, y luego corren por un cambio más profundo (desde la 5.2, antes de la 6.0) | Lee en el callback las propiedades que necesitas, usa `json(store)`, o no leas nada para actualizaciones de todo el store |
 
 Las versiones publicadas no incluyen nada de esto. Vite (`vite dev`) y webpack (`mode: "development"`) cargan los avisos por sí solos. En Node, usa `node -C development app.js`. Sin bundler, importa `dist/index.dev.js` y `dist/element.dev.js`.
 

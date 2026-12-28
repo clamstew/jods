@@ -5,7 +5,8 @@
 ## 🧩 Utilisation de base {#-basic-usage}
 
 ```js
-import { computed, diff, json, onUpdate, store } from "jods";
+import { computed, json, onUpdate, store } from "jods";
+import { diff } from "jods/diff";
 
 const user = store({
   first: "Pip",

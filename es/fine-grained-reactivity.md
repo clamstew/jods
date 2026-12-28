@@ -36,10 +36,10 @@ Usa `json(app)` cuando te interesen todos los cambios, por ejemplo para comparar
 | --- | --- |
 | `render()` en un `JodsElement` | cambia un valor que leyó, una vez para varias escrituras |
 | `computed()` | ha cambiado un valor que leyó, y alguien pide el resultado |
-| `onUpdate(store, fn)`, `store.subscribe(fn)` | cambia algo por debajo de una clave de primer nivel que leyó, o un `computed()` que leyó da otro valor |
+| `onUpdate(store, fn)`, `store.subscribe(fn)` | cambia un valor que leyó, o un `computed()` que leyó da otro valor |
 | `useJods(store)` en React y Preact | cambia cualquier cosa del store |
 
-Con `onUpdate`, un callback que lee `app.user.name` también se ejecuta cuando cambia `app.user.age`, porque los dos están debajo de `user`.
+Con `onUpdate`, un callback que lee `app.user.name` no se ejecuta cuando cambia `app.user.age`. Lee cada valor que necesitas. Hasta la 5.x, las dos escrituras lo ejecutaban, porque las dos están debajo de `user`.
 
 Con `useJods`, reparte el estado en varios stores si un componente se renderiza demasiado. `React.memo` no ve un `push()`, porque la lista sigue siendo el mismo objeto: pasa los valores que muestra el hijo.
 

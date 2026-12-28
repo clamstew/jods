@@ -139,12 +139,13 @@ jods crea la base de datos y el object store si faltan. Si tu propio código tie
 ```js
 import { store } from "jods";
 import { persist } from "jods/persist";
+import { filter } from "jods/persist/filter";
 
 const settings = store({ theme: "light", fontSize: 16, draft: "" });
 
 persist(localStorage, settings, {
   key: "app-settings",
-  denyList: ["draft"],
+  filter: filter({ denyList: ["draft"] }),
   onError: (error, operation) => console.error(operation, error),
 });
 ```
@@ -156,9 +157,7 @@ El primer argumento puede ser `localStorage`, `sessionStorage` o un [adaptador d
 | Opción | Qué hace |
 | --- | --- |
 | `key` | El nombre en el almacenamiento. Por defecto es `"jods"`, así que ponlo |
-| `allowList` | Guarda solo estas claves |
-| `denyList`, `sensitiveKeys` | Nunca guarda estas claves. Un valor guardado antes se carga, y al hacerlo se borra del almacenamiento |
-| `persistenceFilter` | `(key, value, path) => boolean`, se llama para cada clave |
+| `filter` | `filter({ denyList, allowList, sensitiveKeys, persistenceFilter })` de `jods/persist/filter`. Sin él, esas opciones antiguas lanzan un error, y también un store marcado con `NEVER_PERSIST` |
 | `partial` | `(state) => part`: guarda lo que devuelve |
 | `version`, `migrate` | `migrate(old)` se ejecuta cuando la versión guardada es otra. Léela en `old.version` |
 | `validate` | `(state) => boolean` o `{ valid, message }`. Con `false` no se carga nada |
@@ -170,13 +169,17 @@ El primer argumento puede ser `localStorage`, `sessionStorage` o un [adaptador d
 
 ### Elegir claves anidadas {#selective-persistence}
 
-`allowList`, `denyList` y `sensitiveKeys` también aceptan rutas:
+Importa `filter` desde `jods/persist/filter` cuando algunas claves no deben ir al almacenamiento. `allowList`, `denyList` y `sensitiveKeys` también aceptan rutas:
 
 ```js
+import { filter } from "jods/persist/filter";
+
 persist(localStorage, userStore, {
   key: "user",
-  allowList: ["name", "settings.theme"],
-  sensitiveKeys: ["token"],
+  filter: filter({
+    allowList: ["name", "settings.theme"],
+    sensitiveKeys: ["token"],
+  }),
 });
 ```
 
@@ -184,6 +187,7 @@ persist(localStorage, userStore, {
 - `"user.token"` coincide con una sola ruta. En un array, `"users.token"` y `"users.*.token"` significan el token de cada elemento. `*` representa un nivel: un índice de array o cualquier clave de objeto. No puedes elegir un solo elemento.
 - `allowList: ["user"]` conserva todo lo que hay en `user`. `allowList: ["user.name"]` conserva solo el nombre.
 - `persistenceFilter` se ejecuta para cada clave, también dentro de los elementos de un array. `path` no incluye los índices. Si tu filtro enumera lo que se conserva, mira primero `path[0]`, o se perderá el contenido de los elementos.
+- Un store marcado con `NEVER_PERSIST` también necesita `filter`. Sin él, `persist()` lanza un error y no guarda nada.
 
 ### Cambiar la forma de tus datos {#versioning-and-migrations}
 

@@ -88,11 +88,11 @@ En 3.4, échanger des lignes et inverser l'ordre changeait seulement le texte da
 
 ## Taille {#size}
 
-Ce que vous importez pour créer un store de la façon habituelle (2026-12-27), minifié et compressé avec [size-limit](https://github.com/ai/size-limit). Pour Redux Toolkit, c'est `configureStore` avec `createSlice`. `node scripts/sizes/write.mjs` mesure à nouveau et met ce tableau à jour.
+Ce que vous importez pour créer un store de la façon habituelle (2026-12-28), minifié et compressé avec [size-limit](https://github.com/ai/size-limit). Pour Redux Toolkit, c'est `configureStore` avec `createSlice`. `node scripts/sizes/write.mjs` mesure à nouveau et met ce tableau à jour.
 
 | Bibliothèque | Version | Import | Gzip |
 | --- | --- | --- | ---: |
-| jods | 5.2.0 | `{ store }` | 3,44 ko |
+| jods | 5.2.1 | `{ store }` | 2,92 ko |
 | valtio | 2.3.2 | `{ proxy }` | 964 o |
 | zustand | 5.1.0 | `{ createStore }` | 209 o |
 | @preact/signals-core | 1.15.0 | `{ signal }` | 1,60 ko |

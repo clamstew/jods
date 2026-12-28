@@ -28,9 +28,7 @@ const stopSync = sync(socket, board);
 
 | Option | What it does |
 | --- | --- |
-| `allowKeys` | Only these top-level keys |
-| `allowPaths` | Only these paths, such as `"user.name"` |
-| `sensitiveKeys` | Never these keys or paths. Wins over the two above |
+| `protect` | `protect({ allowKeys, allowPaths, sensitiveKeys })` from `jods/sync/protect`. Without it, those old options throw |
 | `filter` | `(changes) => boolean`. `false` drops the whole message for good |
 | `receiveOnly` | `true` never sends |
 | `prefix` | A name for this store, when several share one socket. Both sides need the same one. `"jods-sync"` by default |
@@ -60,10 +58,14 @@ const stopSync = sync(socket, board);
 ### Paths {#security-options}
 
 ```js
+import { protect } from "jods/sync/protect";
+
 sync(socket, board, {
-  allowKeys: ["tasks", "user"],
-  allowPaths: ["user.name", "settings.*"],
-  sensitiveKeys: ["password", "tasks.*.email"],
+  protect: protect({
+    allowKeys: ["tasks", "user"],
+    allowPaths: ["user.name", "settings.*"],
+    sensitiveKeys: ["password", "tasks.*.email"],
+  }),
 });
 ```
 
@@ -111,7 +113,9 @@ Incoming changes go through `mapFromPatch`, the path rules and `filter`, `valida
 
 A write you make reaches the other side when all of these hold:
 
+- **Both sides start with the same state.** Only changes are sent. From 6.0 on, a change inside an object that the other side does not have is skipped there. To fill a side that starts empty, send it the full state as plain `changes`, or call `patch(store, state)` there before `sync()`. After `sync()`, that patch is sent to everyone and replaces whole objects.
 - **One side writes each key.** If two sides change the same key at about the same time, they can end up with different values. This includes adding to the same list: no item becomes a hole, but the order can differ and an item can be lost. Give each side its own key, or key items by id in an object.
+- **Nobody deletes the object it is in.** When one side deletes an object while another changes something in it, the delete wins (from 6.0 on). The change does not bring back a part of the object.
 - **Messages arrive in order.** WebSocket, `BroadcastChannel` and `MessagePort` do this. Separate `fetch` calls do not.
 - **The socket stays open, or only the sender's closes.** Writes made while your socket is closed are sent when it opens again. Messages that others sent meanwhile are not repeated, so load the current state again after a disconnect. This covers one socket object that opens again. If you create a new socket and call `sync()` again, writes made in between are not sent.
 - **It is not made while a remote change is being applied.** When a subscriber writes to the store in response to a remote change, that write does not send a message of its own, so that two sides cannot answer each other forever. It may go out with a later write, or not at all, so don't rely on it reaching the other side.
@@ -144,7 +148,8 @@ interface SyncMessage<T> {
 Applies such changes to a store or an object, and returns it. A server can use it to keep its own copy:
 
 ```js
-import { diff, json, store } from "jods";
+import { json, store } from "jods";
+import { diff } from "jods/diff";
 import { patch } from "jods/sync";
 
 const local = store({ cards: [] });
@@ -155,7 +160,7 @@ local.cards.push("c1");
 patch(remote, diff(before, json(local))); // remote.cards is ["c1"]
 ```
 
-It also takes plain values, `{ count: 2 }`. The keys `__proto__`, `constructor` and `prototype`, and `computed()` keys, are skipped. A list or other value that is not a plain object is ignored, the same as `null`.
+It also takes plain values, `{ count: 2 }`. The keys `__proto__`, `constructor` and `prototype`, and `computed()` keys, are skipped. From 6.0 on, a change inside an object or a list item that is not there is skipped too. A list or other value that is not a plain object is ignored, the same as `null`.
 
 ## Other transports {#transports}
 
@@ -176,9 +181,10 @@ interface SyncSocket {
 
 ```js
 import { syncWithBroadcastChannel } from "jods/sync";
+import { protect } from "jods/sync/protect";
 
 const stopSync = syncWithBroadcastChannel(board, "board", {
-  allowKeys: ["title"],
+  protect: protect({ allowKeys: ["title"] }),
 });
 ```
 

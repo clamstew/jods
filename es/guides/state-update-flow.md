@@ -45,7 +45,7 @@ Una escritura solo marca el `computed()` como desactualizado. Se ejecuta de nuev
 
 ## Ahora o enseguida
 
-- `onUpdate` y `history` se enteran de cada escritura al instante. Un callback de `onUpdate` se entera de cualquier cambio dentro de una clave de primer nivel que lee.
+- `onUpdate` y `history` se enteran de cada escritura al instante. Un callback de `onUpdate` se entera de un cambio en un valor que leyó.
 - `sync` agrupa las escrituras de unos 100 ms en un solo mensaje.
 - Los componentes se renderizan una vez, cuando termina el código actual. Diez escrituras en un clic son un solo render.
 
