@@ -1,25 +1,25 @@
 {
-  "commit": "c479ad6ffef546f0b93a2aa9921abb819c2daffd",
+  "commit": "4edf0dba25ff62d186fb265ae7b0d84a2a5c83ef",
   "inventorySource": "Independent coverage inventory of clamstew/jods @ f4c60f9 (124 items; 80 in src/core)",
   "specHashes": {
-    "tla/StoreCore.tla": "42be58e4b7c5adcd4eb4944495263383e58badf65d573f5a2562cd0b3ff654d3",
+    "tla/StoreCore.tla": "9e5537cb42d05bc763885251d957619283a990fd2f480d989f15b71422229b9c",
     "tla/StoreCore.cfg": "b2d9eaa71bceb3f29d6d2c5b8aa618832b120f4f835d94af479029e98ecf64ae",
-    "tla/ComputedCore.tla": "bafa48a6030b605615343f62f543a440833ba5fa669b46ee512ff0b01ed6db5b",
+    "tla/ComputedCore.tla": "0aac1f4d665ca8232c27860323399ae279b499972ceab8dd40fbbced72f97f5c",
     "tla/ComputedCore.cfg": "c88502604682bbd06abfb5bf9a65b92795052c5a69506d32d67805ec6755de55",
-    "tla/MultiStoreBatch.tla": "34f08798b08bfe9263991f965c7f47e8583e47afb708e2056a068410a62a65d6",
+    "tla/MultiStoreBatch.tla": "fd9c7f6d191ec779b5eed97801c19fe58c9bf534307c184a92585eee0457f106",
     "tla/MultiStoreBatch.cfg": "6df4cdfba4b6b31d1fae429e8fdb62fb1f31da0358a9e944d4a6345403f0a7e2",
-    "tla/NestedAndNotify.tla": "e03133f81409da51a9522805df16e0b6d6e27f3d5cbd1484170c1c507948d0f4",
+    "tla/NestedAndNotify.tla": "6e3e078dc6a94dd27924679247f25f1aa33fb64ce98722b8c471c922603195c8",
     "tla/NestedAndNotify.cfg": "5494416e7602eaf08655bde43864bf2efa2a47956dbbd0f03474bfb1e0956990",
-    "tla/DynamicDeps.tla": "593afe10c8a9314ad7ce75882b31279b7e27710e1a7cbe899a0e84c43f877d45",
+    "tla/DynamicDeps.tla": "274c2b8bacf0b19844a99bb205bf63af6ccabb9d63de329ca904a7fb66c27853",
     "tla/DynamicDeps.cfg": "43758d4f03713425f32a475595d0605253a822a1e5be603abed50209221dbb3c",
-    "tla/ComputedEdgeCases.tla": "41f2ead15cf30b0f073a7a66312abb5cf4ba0f5f6d240f556488bf950fcd3f7b",
+    "tla/ComputedEdgeCases.tla": "1a6bde24a3d78ccb7a1f0cdcfbed503e03a9234251ca500c84e93169c3401848",
     "tla/ComputedEdgeCases.cfg": "ea2435899a5870e6311d2f3ea55a5e271d7c64891279d21b654e6e8198bde5d1",
-    "tla/ElementBinding.tla": "7a790448c798bd2b303326de46dfbfef53ba179782b52f5cd418135538933509",
+    "tla/ElementBinding.tla": "bf90a2411a302d021e38cdc818629a679a062b566d924b93b8ce9844ee91f861",
     "tla/ElementBinding.cfg": "ea2435899a5870e6311d2f3ea55a5e271d7c64891279d21b654e6e8198bde5d1",
     "tla/StoreCoreTrace.tla": "858b9e9559da9c544a856eb6d3bf288cabb08c0c56fd28d0772154535c79fcfe",
     "tla/ComputedCoreTrace.tla": "2cd0f491f81c8ee0dea83ac717f93e1fc5d3878692af41c7d10c6daba775cf7e",
     "tla/MultiStoreBatchTrace.tla": "ae041b7c633859f42ca9138ce33d2f50626cc1db2fdcea54c974baf064b8d3af",
-    "tla/HistoryCore.tla": "9e40d985301b2c0545f9cb465741e2979299bc689296f82a58a5aa30ba38a499",
+    "tla/HistoryCore.tla": "1ff5fab952b5d32138fe7d89de39fb2db3cc300e8c700d5e3b7f42709247c4d1",
     "tla/HistoryCore.cfg": "51e4b37d6f96679758b5cbcddae5b011140a5a4d8c38fe8873e634756a961e0a",
     "tla/HistoryCoreTrace.tla": "1488bc8e253e18101b4255bbff0969566a1da67fd9409a58dec395b5cbab33ba"
   },
@@ -1732,7 +1732,7 @@
       "actions": [],
       "checkers": [],
       "notes": "diff() API (planned for next phase).",
-      "lineRef": "c479ad6ff"
+      "lineRef": "4edf0dba2"
     },
     {
       "id": "CORE-078",
@@ -1962,7 +1962,7 @@
       "bugRef": "FV-CE-14"
     }
   ],
-  "previousCommit": "fea769bcf1a9d3afcbbf9af0d37662d576272f47",
+  "previousCommit": "c479ad6ffef546f0b93a2aa9921abb819c2daffd",
   "historyItems": [
     {
       "id": "HIST-081",
@@ -2296,8 +2296,8 @@
       "source": "src/element/index.ts:340-502 (connectedCallback 338-410, _paint 426-500, _q 254-261, static define 203-253, static hydrate + DSD warning 281-284/295-302/338-350/352-365/379, Node/Node[] mount 378-396, auto-tracking fallback 403-416); src/core/store/engine.ts:105-127, 43-65; src/core/store/engine.ts:602-632"
     }
   ],
-  "lineRefCommit": "c479ad6ffef546f0b93a2aa9921abb819c2daffd",
-  "tlcModeMain": "c479ad6ffef546f0b93a2aa9921abb819c2daffd (jods@5.2.0: read-log engine in src/core/store/engine.ts with PR #589 again()/unseen()/drop()/wake() subscriber-churn and inner-store fixes; CE-6, FV-500-PEEK, FV-500-1 FIXED; History per-entry places WeakMap with HIST-2 and HIST-6 still open)",
+  "lineRefCommit": "4edf0dba25ff62d186fb265ae7b0d84a2a5c83ef",
+  "tlcModeMain": "4edf0dba25ff62d186fb265ae7b0d84a2a5c83ef (jods@5.2.1: read-log engine in src/core/store/engine.ts with PR #589 again()/unseen()/drop()/wake() subscriber-churn and inner-store fixes and PR #614 child lifecycle watch(0, ...) isolation in src/element/index.ts; CE-6, FV-500-PEEK, FV-500-1 FIXED; History per-entry places WeakMap with HIST-2 and HIST-6 still open)",
   "specKinds": {
     "regressionSketches": "ElementBinding.tla, ComputedEdgeCases.tla, and the mode-toggled parts of DynamicDeps.tla are regression sketches (mode-toggled abstractions, not mechanistic models of src/); they will be deepened into mechanistic models in follow-up PRs."
   },
@@ -2608,5 +2608,45 @@
       ]
     },
     "notes": "PR #595 (0baad6b81, fix #430) added declare y?: number active sync() refcount on Node at src/core/store/engine.ts:483 (751 lines, shifting engine.ts lines >= 483 by +1; zero reactive-core regressions and all live line refs updated), refcounted node.y with idempotent cleanup in src/sync/core.ts (497 lines), and skipped cross-tab storage/pageshow takes while synced in src/persist/local.ts (239 lines; verified by formal/protocols/checkers/replay-persist-sync.mjs 3/3 and random-tabs.mjs --self-test 3600/3600). PR #593 (8f90fb3c5) added optional jods/diff entry in src/diff/index.ts (14 lines, unmodeled). PR #596 (a58f1946f) unified jods/html/hydrate as an SSR-walk adapter on the 5.0 runtime (src/html/index.ts 8 lines, hydrate.ts 159 lines, runtime.ts 365 lines; outside formal/tla/ scope). PR #599 (070cfcb85) added dev-only 5.x migration hint for 6.0 fine-grained onUpdate/subscribe tracking in src/index.dev.ts (150 lines) and src/migration-hint.dev.ts (336 lines; zero prod reactive-core change, unmodeled)."
+  },
+  "updatesAt4edf0dba2": {
+    "commit": "4edf0dba25ff62d186fb265ae7b0d84a2a5c83ef",
+    "release": "jods@5.2.1 (Release PR #618)",
+    "tlc": {
+      "total": 168,
+      "passed": 116,
+      "failed": 52,
+      "notes": "Identical matrix to c479ad6ff"
+    },
+    "traces": {
+      "admitted": 37,
+      "total": 37,
+      "transitions": 162,
+      "diverged": 0
+    },
+    "propertyTests": {
+      "passed": 27,
+      "total": 29,
+      "failed": 2,
+      "expectedFailures": [
+        "PBT-H3",
+        "PBT-H4"
+      ]
+    },
+    "reproBugs": {
+      "reproduced": 1,
+      "total": 20,
+      "notes": "Only CE-7 (documented behavior) reproduces; FV-500-1 remains NOT_REPRO"
+    },
+    "reproHistory": {
+      "reproduced": 2,
+      "total": 13,
+      "controls": 2,
+      "open": [
+        "HIST-2",
+        "HIST-6"
+      ]
+    },
+    "notes": "PR #614 (44ac0978e, fix #603) wrapped child lifecycle hooks in watch(0, () => ...) at src/element/index.ts:329 (ondisconnect), 377 (build), and 405, 411 (onconnect) so child hook store reads never subscribe an enclosing parent _paint() watcher (0 line shifts, file still 517 lines; outside ElementBinding.tla single-element abstraction; 8/8 child-hook-track.test.ts and 101/101 element.test.ts pass) and moved fieldsOf descriptor lookup inside checkForms() in dev-only src/element/hints.ts (129 lines, unmodeled). PR #615 (8b889a00f) added CI copy hygiene, docs parity, and MCP export checks (including AGENTS.d.ts jods/html/hydrate entry and em-dash comment cleanups in src/stream/* and src/frameworks/react/debugger/*; 0 reactive-core changes, 0 line shifts). PR #616 (85e52f3d8) added Chromium browser dist verification suite and verify-jods skill (no src/ changes). Zero reactive-core semantic changes or modeled line shifts."
   }
 }
