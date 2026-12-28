@@ -1704,11 +1704,12 @@ describe("JodsElement helper (jods/element)", () => {
     expect(paints).toBe(1);
     expect(updates).toBe(0);
     s.n = 1;
+    s.n = 2;
+    expect(updates).toBe(0);
+    await tick(); // once, when your code is done
     expect(updates).toBe(1);
-    expect(paints).toBe(1);
-    await tick();
     expect(paints).toBe(2);
-    expect(el.textContent).toBe("1");
+    expect(el.textContent).toBe("2");
   });
 
   it("overridden update() with rAF still re-tracks conditional reads", async () => {
@@ -2312,6 +2313,7 @@ describe("JodsElement helper (jods/element)", () => {
     const el = new El();
     document.body.appendChild(el);
     s.n = 2;
+    await tick(); // elements hear of a write when your code is done
     el.remove();
     await new Promise<void>((r) => requestAnimationFrame(() => r()));
     window.removeEventListener("error", onError);

@@ -76,9 +76,8 @@ it("a key that a getter reads only later is found too", () => {
   const many = make(40), a = store({ x: 1 });
   const b = store({ o: { late: false, first: 1, second: 1, other: 0, get value(): number { return this.late ? this.second : this.first; } } });
   let runs = 0;
-  // Later runs read nothing, so what the first one read still counts.
   a.subscribe(() => {
-    if (runs++) return;
+    runs++;
     many.rows.forEach((r) => r.price);
     void b.o.value;
   });

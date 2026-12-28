@@ -59,6 +59,5 @@ it("new and deleted keys, whole objects, computed values and batches still reach
   expect(hear(() => s.fresh++)).toBe("spread");
   expect(hear(() => delete s.fresh)).toBe("keys,spread");
   expect(hear(() => (s.fresh = 1))).toBe("keys,spread");
-  // "keys" is one run more than needed: after a batch, who read the list of keys runs too
-  expect(hear(() => batch(s, () => (s.a++, s.other++)))).toBe("key,keys,spread,computed");
+  expect(hear(() => batch(s, () => (s.a++, s.other++)))).toBe("key,spread,computed");
 });

@@ -1,4 +1,4 @@
-import { again, watch, stop, changed, settle, NODE, type Watcher } from "../core/store/engine";
+import { again, watch, stop, changed, settle, due, G, NODE, type Watcher } from "../core/store/engine";
 import { checkClass, checkForms, checkResult } from "./hints";
 
 export { ancestor } from "./ancestor";
@@ -157,7 +157,6 @@ interface Connection extends Watcher {
   u: (() => void)[]; // u: to unsubscribe from stores that are not of jods
   ac?: AbortController; // ac: behind `this.signal`
   o?: any; // o: draw, whatever it read
-  r?: number; // r: update() is called only because of a write
   p?: number; // p: drawings one after the other, to stop a loop
   again?: number; // again: a store that is not of jods changed during the first drawing
 }
@@ -379,11 +378,12 @@ class JodsElementBase extends HTMLElement {
     const s: Connection = (this._s = {
       a: 1, on: 1, l: [], u: [],
       f: () => {
-        s.r = 1;
-        this.update();
-        s.r = 0;
+        if (!s.o) this.update(); // an app can have its own, which draws later
+        if (s.o) this._paint();
+        else settle(s);
       },
     });
+    G.els.add(s);
     s.n = first; // n: what render() writes itself is no reason to draw again
     const paint = (f?: any) => this._paint(f);
     try {
@@ -413,22 +413,16 @@ class JodsElementBase extends HTMLElement {
   update(): void {
     const s: Connection = this._subs;
     if (!s) return void (this._hd = 1);
-    s.o ||= !s.r; // o: draw, whatever it read
-    if (s.t) return; // t: update scheduled
-    s.t = 1;
-    queueMicrotask(() => {
-      if (!s.t) return;
-      s.t = 0;
-      if (this._s !== s) return;
-      if (s.o || s.c || changed(s)) this._paint();
-    });
+    s.o = 1; // o: draw, whatever it read
+    due();
   }
   _paint(f?: any): void {
     // f: first-connect static child
     const s: Connection = this._s || ({ l: [] } as any);
     if ((s.p = (s.p || 0) + 1) > 8) {
       if (process.env.NODE_ENV !== "production") console.warn("[jods/element] render spin cap");
-      return void (s.p = 0);
+      s.p = 0;
+      return settle(s);
     }
     s.o = 0;
     const old = s.l, mine = s.n, queued = this._queued;
@@ -476,7 +470,7 @@ class JodsElementBase extends HTMLElement {
       s.n = 1;
       this.update();
     }
-    if (!s.t && (queued || !this._queued)) s.p = 0;
+    if (!s.o && (queued || !this._queued)) s.p = 0;
   }
 }
 

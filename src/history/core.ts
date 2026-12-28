@@ -1,5 +1,5 @@
 import { Store, StoreState } from "../core/store";
-import { assign, bare, G, isOpen, later, NODE, untracked } from "../core/store/engine";
+import { assign, bare, follow, G, isOpen, NODE, untracked } from "../core/store/engine";
 import { isComputed } from "../core/computed-value";
 import { isObj } from "../diff/walk";
 import { bump as bumpPulse, pulse } from "./pulse";
@@ -97,16 +97,16 @@ export class History<T extends StoreState> {
   private places = new WeakMap<object, Place[]>(); // places: computed values at the time of an entry
   // moved: pulse cell. v(key) is canUndo / canRedo / currentIndex / count.
   // Not createStore + computed: keeps Node/Proxy and the computed factory off the history graph.
-  private moved = pulse({
-    u: () => !!this.ents[this.idx - 1],
-    r: () => !!this.ents[this.idx + 1],
-    i: () => this.idx,
-    c: () => this.count,
-  });
-  private bump = (later?: Set<any>) =>
+  private moved = pulse(
+    () => !!this.ents[this.idx - 1],
+    () => !!this.ents[this.idx + 1],
+    () => this.idx,
+    () => this.count
+  );
+  private bump = () =>
     untracked(() => {
       const gen = G.gen;
-      bumpPulse(this.moved, later);
+      bumpPulse(this.moved);
       if (this.at === gen && G.gen === gen + 1) this.at++; // nobody wrote anything meanwhile
     });
   private at = -1; // at: the last write that was looked at
@@ -149,30 +149,27 @@ export class History<T extends StoreState> {
 
       // `live` records a write before anybody hears of it, so computed() sees the new index. `rec`
       // hears the store after its other readers, so what they write belongs to the step.
-      const { s } = (store as any)[NODE], who = s.w, live = () => this.commit();
+      const { s } = (store as any)[NODE], live = () => this.commit();
       const rec = () => {
-        const currentState = store.getState(); // it hears of every change, also of new stores inside
         untracked(() => {
           if (this.isTimeTraveling) return;
-          if (isOpen(store)) return later(store);
+          if (isOpen(store)) return;
           this.commit();
           // Before `open` ends: what a reader of canUndo writes belongs to this step
           try {
-            this.bump(who);
+            this.bump();
           } finally {
             this.open = false; // also when such a reader throws
           }
           this.dropEmpty();
-          if (this.throttleMs <= 0) return;
-          const next = snapshot(currentState, this.lastProcessedState);
-          if (next === this.lastProcessedState) return this.recall();
-          this.lastProcessedState = next;
-          this.scheduleCapture();
+          if (this.throttleMs) this.take();
         });
       };
       (s.h ||= new Set()).add(live);
-      const stopRec = store.subscribe(rec);
-      this.unsubscribe = () => (s.h.delete(live), stopRec());
+      (s.e ||= new Set()).add(rec);
+      follow(s); // also what is written to a store inside of it
+      rec();
+      this.unsubscribe = () => (s.h.delete(live), s.e.delete(rec));
     }
     this.hideInternals();
   }
@@ -217,10 +214,16 @@ export class History<T extends StoreState> {
         this.captureCurrentState(next);
         this.open = true;
       }
-      // Live nav may have moved. Readers peek v(key); bump() still wakes them.
-      this.moved.t = G.gen;
-      this.moved.w.forEach((w) => (w.z = G.gen));
     });
+  }
+
+  /** With `throttleMs`: what was written waits for the end of the window. */
+  private take(): void {
+    if (!this.unsubscribe || isOpen(this.store)) return;
+    const next = snapshot(this.store.getState(), this.lastProcessedState);
+    if (next === this.lastProcessedState) return this.recall();
+    this.lastProcessedState = next;
+    this.scheduleCapture();
   }
 
   private replaceOpen(state: T): void {
@@ -270,6 +273,7 @@ export class History<T extends StoreState> {
    */
   flush(): void {
     this.commit(); // in a subscriber, the write that it hears of may not be an entry yet
+    if (this.throttleMs && !this.isTimeTraveling) this.take();
     this.typed = null;
     if (!this.throttlePending) {
       return;
@@ -532,7 +536,10 @@ export class History<T extends StoreState> {
    */
   private look(key = 3): number {
     this.commit();
-    if (G.cur?.l) G.cur.l.push(this.moved, key, this.moved.v(key));
+    if (G.cur) {
+      this.moved.v(key);
+      G.cur.l.push(this.moved, key, G.gen);
+    }
     return this.idx;
   }
 

@@ -62,11 +62,11 @@ function checkRoot(value: any): void {
 
 // The core calls this after a subscriber changed what it reads, so that it ran a second time.
 G.hint = (w) => {
-  if (!w.on || G.gen === w.g) return;
+  if (!w.on) return;
   untracked(() => {
     for (let i = 0; i < w.l.length; i += 3) {
-      const [from, key, seen] = w.l.slice(i, i + 3);
-      if (Object.is(from.v(key), seen)) continue;
+      const [from, key, at] = w.l.slice(i, i + 3);
+      if (!(from.v(key) > at)) continue;
       return hint(
         `A subscriber changes ${typeof key === "string" ? `"${key}", which it also reads` : "what it reads"}, each time it runs. ` +
           "It ran twice and then stopped, so it has not seen its last change. Write it only when it has to change." 

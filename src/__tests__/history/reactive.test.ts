@@ -439,7 +439,7 @@ describe("jods/history reactive navigation", () => {
     stop();
   });
 
-  it("records nested writes from snapshot-style subscribers that read history", () => {
+  it("what a subscriber writes in answer is in the same step, also when it reads history", () => {
     const s = store({ n: 0 });
     const h = history(s);
     let g = 0;
@@ -450,9 +450,7 @@ describe("jods/history reactive navigation", () => {
 
     s.n = 1;
     expect(s.n).toBe(2);
-    const recorded = h.getEntries().map((entry) => entry.state.n);
-    expect(recorded.at(-1)).toBe(2);
-    expect(recorded).toEqual([0, 1, 2]);
+    expect(h.getEntries().map((entry) => entry.state.n)).toEqual([0, 2]);
     stop();
   });
 
