@@ -209,6 +209,7 @@ export function sync<T extends StoreState>(
       // Every step below fails closed: a throw rejects the whole message and
       // is reported through onError at the end.
       // Paths name local keys, so they are checked after mapFromPatch.
+      tell(); // a local write of this turn is heard of now, and not while `applying`
       const local = syncSnapshot(store as T);
       let finalChanges = applySecurityFiltering(
         options.mapFromPatch
