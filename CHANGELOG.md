@@ -1,5 +1,68 @@
 # jods
 
+## 6.0.0
+
+### Major Changes
+
+- [#598](https://github.com/clamstew/jods/pull/598) [`042e488`](https://github.com/clamstew/jods/commit/042e488962f1321c8c81b27c4c1f4fb806794c07) Thanks [@clamstew](https://github.com/clamstew)! - `onUpdate()` and `subscribe()` now follow only what they read, the same rule as `computed()` and `JodsElement`. A callback that reads nothing still hears of every change. Until 5.x, a subscriber that took a list or an object heard of every write below that root key, even if it never read those nested values. Code that takes `s.rows` and reads a row later, in a timer or after `await`, must read the values it needs during the callback. `json(s)`, `JSON.stringify(s.rows)`, and `s.getState()` still hear of every change in what they copy.
+
+- [#639](https://github.com/clamstew/jods/pull/639) [`ba101d0`](https://github.com/clamstew/jods/commit/ba101d0598fb2e99244172a86d5240e099902ad9) Thanks [@clamstew](https://github.com/clamstew)! - `history()` now records what each turn of your code wrote, not a full snapshot of the store. One turn is one undo step. Text typed into one field stays one step until a pause or another write. Deleting letters or pasting begins a new step, much like Ctrl+Z in a plain field, so `undo()` can bring back what was there.
+  
+  `entries`, `getEntries()`, `getCurrentIndex()`, and `debug` are gone. Use `canUndo`, `canRedo`, `currentIndex`, `length`, `undo()`, `redo()`, `travelTo()`, `flush()`, `clear()`, and `destroy()`. `length` is the number of steps: `${h.currentIndex} / ${h.length}` shows "3 / 7", and `travelTo(h.length)` goes to the last one.
+  
+  `undo()` puts back the same `Date`, `Map` or instance of a class that was there. What changes inside of one without a write to the store, such as `date.setDate(1)`, is no step.
+  
+  A class that extends `History` can no longer replace `undo()` or `redo()`, and TypeScript says so. Assign `h.undo = ...` instead.
+
+- [#608](https://github.com/clamstew/jods/pull/608) [`f71d4cc`](https://github.com/clamstew/jods/commit/f71d4ccda3769d28d750c30d79810827afe00877) Thanks [@clamstew](https://github.com/clamstew)! - `history()` entries no longer include `diff`. Each entry is `{ state, timestamp }`. When you need what changed between two steps, call `diff(prev.state, entry.state)` from `jods/diff`.
+  
+  `diff` and `DiffResult` are no longer exported from the root `jods` entry (or from `jods/react` / `jods/preact`). Import them from `jods/diff`.
+
+- [#610](https://github.com/clamstew/jods/pull/610) [`48bfb0a`](https://github.com/clamstew/jods/commit/48bfb0a41de4b48d9fc1e162f5a50b9138e2c17a) Thanks [@clamstew](https://github.com/clamstew)! - Filters for private data are an import. `denyList`, `allowList`, `sensitiveKeys` and `persistenceFilter` of `jods/persist`, and `sensitiveKeys`, `allowKeys` and `allowPaths` of `jods/sync`, now throw. The error names `jods/persist/filter` or `jods/sync/protect`. A store marked with `NEVER_PERSIST` throws the same way until you pass `filter`.
+  
+  ```js
+  import { persist } from "jods/persist";
+  import { filter } from "jods/persist/filter";
+  import { sync } from "jods/sync";
+  import { protect } from "jods/sync/protect";
+  
+  persist(localStorage, user, { filter: filter({ denyList: ["password"] }) });
+  sync(socket, user, { protect: protect({ sensitiveKeys: ["token"] }) });
+  ```
+  
+  The check for `__proto__`, `constructor` and `prototype` stays in `jods/persist` and `jods/sync`.
+
+- [#623](https://github.com/clamstew/jods/pull/623) [`92ef9e1`](https://github.com/clamstew/jods/commit/92ef9e1741235de50cd2164e887f614eb5669124) Thanks [@clamstew](https://github.com/clamstew)! - Remove `jods/context`. Share state with an imported store, a prop, or `ancestor()`. `ancestor()` now walks assigned `<slot>` nodes, so a light-DOM child can find a parent inside a shadow tree around the slot.
+
+- [#562](https://github.com/clamstew/jods/pull/562) [`7be1bf2`](https://github.com/clamstew/jods/commit/7be1bf21aabc684e766f3ee27a0c8ecb3cdef3fd) Thanks [@clamstew](https://github.com/clamstew)! - `jods/sync`: a change inside an item that was deleted meanwhile is dropped, so it no longer brings back half of the item.
+  
+  Before (5.x), delete vs edit could leave a ghost partial item:
+  
+  ```js
+  // A deletes cards.c while B edits cards.c.title
+  json(store) // { cards: { c: { title: "b" } } }
+  ```
+  
+  After (6.0), the delete wins:
+  
+  ```js
+  json(store) // { cards: {} }
+  ```
+  
+  **A client that starts without an object no longer gets a partial one from later changes.** Send it the full state first as plain `changes`, or `patch(store, state)` before `sync()`. Half items stay possible until every peer has this version.
+
+### Patch Changes
+
+- [#617](https://github.com/clamstew/jods/pull/617) [`424de7c`](https://github.com/clamstew/jods/commit/424de7c7f352a2ba7d8f533c526251f74e1ed916) Thanks [@clamstew](https://github.com/clamstew)! - USAGE.md lists `jods/html/hydrate`, `jods/persist/filter` and `jods/sync/protect`.
+
+- [#629](https://github.com/clamstew/jods/pull/629) [`34d94f5`](https://github.com/clamstew/jods/commit/34d94f558858dbaf9a34a1787aa059587af1d1c3) Thanks [@clamstew](https://github.com/clamstew)! - A subscriber or component that reads nothing for a while (`if (applying) return;`) hears of changes in rows that came into an empty list meanwhile.
+
+- [#626](https://github.com/clamstew/jods/pull/626) [`91eb59d`](https://github.com/clamstew/jods/commit/91eb59da3d927f116d911091ddbdf4e97abb95da) Thanks [@clamstew](https://github.com/clamstew)! - The props of `JodsElement` take less code: about 95 B less for a page. An attribute in the spelling of the prop, such as `maxItems="5"`, is followed now. Before, it was only read when the element came into the page.
+
+- [#628](https://github.com/clamstew/jods/pull/628) [`59452d0`](https://github.com/clamstew/jods/commit/59452d003820ba3d582a83e2ba63b8ac02288e42) Thanks [@clamstew](https://github.com/clamstew)! - `jods/html` is about 600 bytes smaller, and lists with 10,000 rows are drawn faster. The browser reads the HTML of a template now, so an entity next to a value is right too: `title="Tom &amp; ${name}"`. When code of a component fails while a list is drawn, the other rows stay.
+
+- [#635](https://github.com/clamstew/jods/pull/635) [`d111a62`](https://github.com/clamstew/jods/commit/d111a629c8be639223178b8fbfa7d9e548de3f0d) Thanks [@clamstew](https://github.com/clamstew)! - `jods/sync`: messages have no size limit any more, unless you set `maxMessageSize`. Before, a message over 1 MB was dropped (jods counts 2 bytes for each character), and only `onError` heard of it. Removing the first of 5,000 rows was enough, and the next change then reached the wrong row on the other side. If you set `maxMessageSize`, for example to `100 * 1024` as an older page of the docs did, or if your server has a limit of its own, a large change is still lost. [What sync guarantees](https://jods.run/sync/api-reference#guarantees) says what to do.
+
 ## 5.2.1
 
 ### Patch Changes
