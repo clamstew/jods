@@ -1,3 +1,4 @@
+import { storeOf } from "../core/store/engine";
 import { debug } from "../utils/debug";
 import type { Store } from "../core/store";
 import type { StoreState } from "../core/store/types";
@@ -67,8 +68,8 @@ export function persist<T extends Record<string, any>>(
   // storage can be missing, or an empty object (`localStorage` in Node 25).
   if (
     typeof storage === "string" ||
-    ((storage as any)?.subscribe && !storage.getItem) ||
-    !stores.every((store) => store?.subscribe) ||
+    (storeOf(storage) && !storage.getItem) ||
+    !stores.every(storeOf) ||
     typeof options === "string"
   )
     throw TypeError(

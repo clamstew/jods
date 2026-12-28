@@ -16,7 +16,7 @@ import {
   onUpdate as onUpdate0,
   store as store0,
 } from "./index";
-import { bare, G, untracked as quietly } from "./core/store/engine";
+import { bare, G, storeOf, untracked as quietly } from "./core/store/engine";
 
 export { isComputed, json } from "./index";
 export type * from "./index";
@@ -123,11 +123,11 @@ export const computed = ((fn: any) => {
 
 export const onUpdate = ((target: any, callback: any) => {
   untracked(() => {
-    if (typeof target === "function" && typeof callback !== "function" && !target.subscribe)
+    if (typeof target === "function" && typeof callback !== "function" && !storeOf(target))
       hint("onUpdate() takes the store first: onUpdate(store, () => ...).");
-    else if (bare(target) !== target && !target.subscribe) // part of a store
+    else if (bare(target) !== target && !storeOf(target)) // part of a store
       hint("onUpdate() got a part of a store, so it runs once and never again. Pass the store itself: onUpdate(store, ...).");
-    else if (target && !target.subscribe)
+    else if (target && !storeOf(target))
       hint("onUpdate() got something that is not a store, so it runs once and never again. Make one with store({ ... }), and pass that.");
   });
   return onUpdate0(target, callback);

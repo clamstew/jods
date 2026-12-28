@@ -12,6 +12,7 @@
  */
 import { persist as persist0 } from "./persist/index";
 import { untracked } from "./core/store/engine";
+import { json } from "./json";
 
 export * from "./persist/index";
 
@@ -27,7 +28,7 @@ const text = (value: unknown) =>
 const isData = (value: unknown) => value !== undefined && typeof value !== "function";
 
 function check(saved: any, stores: any[], options: any): void {
-  const states = [...new Set(stores)].map((store) => store.getState());
+  const states = [...new Set(stores)].map((store) => json(store) as any);
   const keys = Object.keys(saved).filter((key) => {
     if (said.has(key) || !isData(saved[key]) || key.startsWith("Symbol(")) return false;
     if (key === "version" && options.version !== undefined) return false; // persist's own

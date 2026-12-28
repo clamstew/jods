@@ -1,36 +1,15 @@
 import { Store, StoreState } from "../../core/store";
-import { isComputed } from "../../core/computed-value";
 import { NODE } from "../../core/store/engine";
+import { json } from "../../json";
+import { onUpdate } from "../../life-cycle/on-update";
 import { getBasicHooks } from "../../utils/reactUtils";
-
-/**
- * Creates a proxy that automatically resolves computed properties
- * when accessed, without calling them directly.
- */
-function createComputedProxy<T extends object>(
-  target: T,
-  store: T & Store<T>
-): T {
-  return new Proxy(target, {
-    get(obj, prop) {
-      const value = Reflect.get(obj, prop);
-      // If the property is a computed value, automatically invoke it with store as 'this' context
-      if (isComputed(value)) {
-        // Call the computed property with the store as the this context
-        // Cast needed because ComputedValue<T> extends T for DX, but is still callable
-        return (value as unknown as (this: typeof store) => unknown).call(store);
-      }
-      return value;
-    },
-  });
-}
 
 /**
  * React hook to use JODS stores in components
  * Compatible with React 16.8+ and Preact
  *
  * @param store - The JODS store to subscribe to
- * @returns The current state of the store with computed properties automatically resolved when accessed
+ * @returns The store as plain data, with the values of its computed properties
  *
  * @example
  * ```jsx
@@ -51,31 +30,19 @@ function createComputedProxy<T extends object>(
  * }
  * ```
  */
-export function useJods<T extends StoreState>(
-  store: T & Store<T>
-): T {
-  // Get necessary React hooks
-  const { useState, useEffect, useMemo } = getBasicHooks();
-
-  // Use React's useState to manage the component state
-  const [state, setState] = useState<T>(() => store.getState());
-
-  // Setup subscription to store changes
+export function useJods<T extends StoreState>(store: T & Store<T>): T {
+  const { useState, useEffect } = getBasicHooks();
+  // The cached copy: what did not change stays the same object, so React.memo and the React Compiler see what changed (#637).
+  const [state, setState] = useState<T>(() => json(store) as T);
   useEffect(() => {
-    const { s } = (store as any)[NODE], hear = () => setState(store.getState());
-    const unsubscribe = store.subscribe(hear);
+    const { s } = (store as any)[NODE], hear = () => setState(json(store) as T);
+    const stop = onUpdate(store, hear);
     // Inside of the write too: React puts the old text back into a field when `onChange` is done, and then the caret jumps.
     (s.e ||= new Set()).add(hear);
     return () => {
       s.e.delete(hear);
-      unsubscribe();
+      stop();
     };
-  }, [store]); // Only re-run effect if store reference changes
-
-  // Create and memoize the computed proxy to prevent unnecessary re-renders
-  const proxiedState = useMemo(() => {
-    return createComputedProxy(state, store);
-  }, [state, store]);
-
-  return proxiedState;
+  }, [store]);
+  return state;
 }
