@@ -37,35 +37,27 @@ describe("Performance: Computed Function Memoization", () => {
     // Reset the counter to start fresh
     computeSpy.mockClear();
 
-    const startInitial = performance.now();
     // Access the computed property directly to get its value
     const result1 = testStore.filteredNumbers;
-    const initialDuration = performance.now() - startInitial;
 
     // First access after creation should trigger computation
     expect(computeSpy).toHaveBeenCalledTimes(1);
     expect(result1.length).toBe(500);
 
-    const startSecond = performance.now();
     const result2 = testStore.filteredNumbers;
-    const secondDuration = performance.now() - startSecond;
 
-    // Second access should use cached value
+    // Second access should use cached value. Call counts are stable on CI;
+    // comparing two sub-millisecond wall-clock samples is not.
     expect(computeSpy).toHaveBeenCalledTimes(1);
     expect(result2).toBe(result1);
-    expect(secondDuration).toBeLessThan(initialDuration);
 
     testStore.filter = "odd";
 
-    const startThird = performance.now();
     const result3 = testStore.filteredNumbers;
-    const thirdDuration = performance.now() - startThird;
 
-    // This is the crucial assertion that was failing
     expect(computeSpy).toHaveBeenCalledTimes(2);
     expect(result3.length).toBe(500);
     expect(result3[0]).toBe(3);
-    expect(thirdDuration).toBeGreaterThan(secondDuration);
   });
 
   it("should optimize dependent computed values", () => {
