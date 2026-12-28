@@ -422,13 +422,13 @@ Then call `boardHistory.undo()` and `boardHistory.redo()`. For the buttons, use 
 
 ### How far back does undo go, and does it also take back changes from other tabs or people? {#undo-limit}
 
-49 steps: 50 states are kept, with the current one. For more, use `history(board, { maxEntries: 200 })`. After a reload the steps are gone.
+50 steps: 50 undo steps are kept by default. For more, use `history(board, { maxEntries: 200 })`. After a reload the steps are gone.
 
 An undo is saved and reaches other tabs like any change, and their changes are steps here. **So `undo()` takes back the last change to the store, also when someone else made it, and it is gone for everyone.** Put what should not be undone together into another store, with its own key.
 
 ### How do I look at past states, or see what changed, while debugging? {#debug-history}
 
-To log each change, use `onUpdate(cart, () => console.log(json(cart)))`. For past states, load `history(cart)` only in development, and use `cartHistory.entries` and `cartHistory.travelTo(0)` in the console. [More](./time-travel-debugging#only-in-development)
+To log each change, use `onUpdate(cart, () => console.log(json(cart)))`. For undo while debugging, load `history(cart)` only in development, and use `cartHistory.undo()`, `cartHistory.travelTo(0)`, or `${cartHistory.currentIndex} / ${cartHistory.length}` in the console. [More](./time-travel-debugging#only-in-development)
 
 ## Saving and tabs {#saving}
 

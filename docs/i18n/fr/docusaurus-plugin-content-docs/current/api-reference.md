@@ -148,7 +148,7 @@ Un objet qui se contient lui-même apparaît comme `{ __circular: true }`.
 
 ### 🕰️ `history(store, options?)` (`jods/history`) {#history}
 
-Enregistre chaque changement, pour annuler et rétablir.
+Enregistre chaque changement, pour annuler et rétablir. Chaque étape ne garde que ce que ce tour a changé, pas une copie complète du store.
 
 ```js
 import { store } from "jods";
@@ -164,20 +164,21 @@ noteHistory.redo(); // "Acorns"
 
 | Option | Ce qu'elle fait |
 | --- | --- |
-| `maxEntries` | Combien d'états garder, état actuel compris. 50 par défaut, soit 49 étapes en arrière |
-| `throttleMs` | Une seule étape pour tous les changements dans cette durée, comptée à partir du premier. Sans elle, chaque écriture est une étape, et le [texte saisi](./time-travel-debugging#steps) est une seule étape |
+| `maxEntries` | Combien d'étapes d'annulation garder. 50 par défaut, soit jusqu'à 50 étapes en arrière |
+| `throttleMs` | Une seule étape pour tous les changements dans cette durée, comptée à partir du premier. Sans elle, [un tour est une étape](./time-travel-debugging#steps), et le texte saisi est une seule étape |
 | `active` | Avec `false`, rien n'est enregistré |
-| `debug` | Écrit plus dans la console |
 
 | Membre | Ce qu'il fait |
 | --- | --- |
 | `undo()`, `redo()` | Une étape. Au bout de la liste, rien ne se passe. Avant la 4.6 : `back()`, `forward()` |
-| `canUndo`, `canRedo` | Y a-t-il une étape ? `render()` les suit. Avant la 4.6 : `canBack`, `canForward` |
+| `canUndo`, `canRedo` | Y a-t-il une étape ? Déjà `true` juste après une écriture si vous les lisez dans le même tour. `render()` les suit dans le microtask qui scelle l'étape. Avant la 4.6 : `canBack`, `canForward` |
 | `flush()` | Termine l'étape en cours, par exemple quand un champ de texte perd le focus |
-| `travelTo(index)`, `currentIndex` | Va à une étape, et dit où vous êtes |
-| `entries` | Les étapes : `{ state, timestamp }`. Pour ce qui a changé, appelez `diff()` de `jods/diff` sur deux états |
+| `travelTo(index)` | Va à une étape. `0` est le début. `travelTo(h.length)` est la dernière |
+| `currentIndex`, `length` | Réactifs : où vous êtes, et combien d'étapes il y a (y compris celles que `redo()` peut ramener). Pour un compteur : `${h.currentIndex} / ${h.length}` |
 | `clear()` | Oublie toutes les étapes et garde l'état actuel |
 | `destroy()` | Arrête l'enregistrement |
+
+`undo`, `redo`, `travelTo`, `flush`, `clear` et `destroy` sont des propriétés propres de l'instance. Vous ne pouvez pas redéfinir `undo()` dans une sous-classe. Assigner `h.undo = ...` sur une instance marche encore. Composez ou enveloppez une instance de `History` quand vous avez besoin de votre propre comportement.
 
 Un changement après `undo()` supprime les étapes où `redo()` irait. Voir [Annuler et voyager dans le temps](/time-travel-debugging).
 

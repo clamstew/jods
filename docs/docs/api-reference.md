@@ -148,7 +148,7 @@ An object that contains itself is shown as `{ __circular: true }`.
 
 ### 🕰️ `history(store, options?)` (`jods/history`) {#history}
 
-Records each change, for undo and redo.
+Records each change, for undo and redo. Each step keeps only what that turn changed, not a full copy of the store.
 
 ```js
 import { store } from "jods";
@@ -164,20 +164,21 @@ noteHistory.redo(); // "Acorns"
 
 | Option | What it does |
 | --- | --- |
-| `maxEntries` | How many states to keep, with the current one. 50 by default, so 49 steps back |
-| `throttleMs` | One step for all changes within this time, counted from the first one. Without it, each write is a step, and [typed text](./time-travel-debugging#steps) is one step |
+| `maxEntries` | How many undo steps to keep. 50 by default, so up to 50 steps back |
+| `throttleMs` | One step for all changes within this time, counted from the first one. Without it, [one turn is one step](./time-travel-debugging#steps), and typed text is one step |
 | `active` | `false` records nothing |
-| `debug` | Writes more to the console |
 
 | Member | What it does |
 | --- | --- |
 | `undo()`, `redo()` | One step. At the end of the list, nothing happens. Before 4.6: `back()`, `forward()` |
-| `canUndo`, `canRedo` | Is there a step? `render()` follows these. Before 4.6: `canBack`, `canForward` |
+| `canUndo`, `canRedo` | Is there a step? Already true right after a write if you read them in the same turn. `render()` follows these in the microtask that seals the step. Before 4.6: `canBack`, `canForward` |
 | `flush()` | Ends the current step now, for example when a text field loses the focus |
-| `travelTo(index)`, `currentIndex` | Goes to a step, and says where you are |
-| `entries` | The steps: `{ state, timestamp }`. For what changed, call `diff()` from `jods/diff` on two states |
+| `travelTo(index)` | Goes to a step. `0` is the start. `travelTo(h.length)` is the latest |
+| `currentIndex`, `length` | Reactive: where you are, and how many steps there are (including those `redo()` can bring back). For a counter: `${h.currentIndex} / ${h.length}` |
 | `clear()` | Forgets all steps and keeps the current state |
 | `destroy()` | Stops recording |
+
+`undo`, `redo`, `travelTo`, `flush`, `clear`, and `destroy` are own properties of the instance. You cannot override `undo()` in a subclass. Assigning `h.undo = ...` on an instance still works. Compose or wrap a `History` instance when you need your own behavior.
 
 A change after `undo()` removes the steps that `redo()` would go to. See [Undo and time travel](/time-travel-debugging).
 

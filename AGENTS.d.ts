@@ -77,12 +77,12 @@
  * batch(notes, () => { notes.list.length = 0; notes.list.push(first); }); // one step
  * ```
  *
- * - `undo()`, `redo()`, `canUndo`, `canRedo` (reactive values, not functions), `clear()`.
- * - `currentIndex` and `length`: step 3 of 7. `travelTo(index)`: 0 is the start.
- * - One step per turn of code or batch(). Text typed into one field is one step until a 1 s pause
- *   or another write. `flush()` ends that step now.
- * - `history(notes, { maxEntries })`: 50 by default.
- * - A write after `undo()` drops what `redo()` had. `clear()` keeps the state.
- * - It covers the whole store. Put data to exclude from saving or undo in another store.
+ * - `undo()`, `redo()`, `canUndo`, `canRedo`, `currentIndex`, `length` (reactive), `clear()`.
+ * - One turn is one step (microtask). Typed text: one step until a 1 s pause or other write.
+ *   Paste or delete starts a new step. `flush()` ends it now. No `entries` / `getEntries()` /
+ *   `getCurrentIndex()`. Counter: `${h.currentIndex} / ${h.length}`; latest: `travelTo(h.length)`.
+ * - `history(notes, { maxEntries })`: 50 by default. Replace a `Date` to record a step; in-place
+ *   mutation is unseen. Added methods and computed stay; a replaced computed comes back on undo.
+ * - A write after `undo()` drops redo. `clear()` keeps state. Covers the store.
  */
 export {};

@@ -13,14 +13,14 @@ Casi todo el código de la versión 5 funciona tal cual. `onUpdate()` y `subscri
 
 ## Desde la versión 5 {#from-version-5}
 
-Estos seis cambios son lo que es la 6.0 cuando vienes de la 5.x (incluida la 5.2.0):
+Estos seis cambios son lo que es la 6.0 cuando vienes de la 5.x (incluida la 5.2.1):
 
 | Cambio | Qué cambió en la 6.0 |
 | --- | --- |
 | 1. `onUpdate()` y `subscribe()` siguen solo lo que leen | En la 5.x oían cada escritura por debajo de una clave raíz que tomaban. Desde la 6.0 oyen solo lo que leen. Sin error. Patrones abajo. |
 | 2. Un elemento eliminado se queda eliminado en `jods/sync` | Un cambio dentro de un elemento que no está se omite, así que gana la eliminación. Llena primero un par vacío con el estado completo. |
 | 3. Los filtros de datos privados son un import | Las opciones antiguas lanzan un error. Importa `filter` o `protect`. Tabla abajo. |
-| 4. Las entradas de `history()` no tienen `diff` | Las entradas son solo `{ state, timestamp }`. Llama a `diff(prev.state, entry.state)` desde `jods/diff`. |
+| 4. `History` basado en cambios | Ya no hay copias completas ni `entries`. APIs eliminadas, métodos propios, un turno por paso de deshacer y reglas de `Date` in situ. Ver [Cambio 4](#change-based-history). |
 | 5. `diff` viene de `jods/diff` | Importa `diff` y `DiffResult` desde `jods/diff`, no desde `jods`. |
 | 6. `jods/context` se elimina | Comparte estado con una prop, `ancestor()`, un store de módulo importado o `@lit/context`. Ver abajo. |
 
@@ -35,7 +35,7 @@ Busca estos patrones. Los de seguimiento no dan error:
 | `{ ...s.obj }` | Una escritura más adentro, como `s.obj.deep.x = 2`, ya no ejecuta el callback. Lee `s.obj.deep.x`, o usa `json(s.obj)`. |
 | `Object.keys(s.map)` | Un valor nuevo de una clave que ya existía, como `s.map.a = 2`, ya no lo ejecuta. Añadir o quitar una clave sí. |
 | `void outer.inner` | Una escritura dentro del store anidado, como `inner.v = 2`, ya no lo ejecuta. Lee `outer.inner.v`, o no leas nada si quieres cada cambio. |
-| `entry.diff` en un paso de `history()` | Las entradas son solo `{ state, timestamp }`. Llama a `diff(prev.state, entry.state)` desde `jods/diff` cuando necesites lo que cambió. |
+| `entry.diff`, `history.entries`, `getEntries()` o `getCurrentIndex()` | Ya no existen. Usa `h.currentIndex` y `h.length`. Ver [Cambio 4](#change-based-history). |
 
 Importar `diff` o `DiffResult` desde la entrada principal `jods` falla. Impórtalos desde `jods/diff`.
 
@@ -63,6 +63,32 @@ La comprobación de `__proto__`, `constructor` y `prototype` sigue en `jods/pers
 - Interoperabilidad Lit con `context-request`: usa [`@lit/context`](https://lit.dev/docs/data/context/) ([#622](https://github.com/clamstew/jods/issues/622)).
 
 Tabla completa de decisión: [¿Dónde debe vivir el estado?](./where-state-lives).
+
+### `history()` basado en cambios {#change-based-history}
+
+Desde la 6.0, `history()` guarda solo lo que cambió en cada paso, no una copia completa del store. Deshacer sigue siendo rápido en stores grandes. Ver [Deshacer y viajar en el tiempo](./time-travel-debugging).
+
+**Eliminado de `History`:** ya no existen `entries`, `getEntries()` ni `getCurrentIndex()`. Usa las propiedades reactivas `currentIndex` y `length`: `${h.currentIndex} / ${h.length}`, y `h.travelTo(h.length)` para el último paso. `debug` se elimina de `HistoryOptions`. Los tipos exportados `HistoryEntry` e `IHistory` ya no existen.
+
+**Métodos propios de la instancia:** `undo`, `redo`, `travelTo`, `flush`, `clear` y `destroy` son propiedades propias de la instancia. No puedes sobrescribir `undo()` en una subclase. Asignar `h.undo = ...` en una instancia sí funciona. Compón o envuelve una instancia de `History` cuando necesites tu propio comportamiento.
+
+**Un turno = un paso de deshacer:** las escrituras de un turno síncrono de JavaScript se agrupan en un solo paso de deshacer, cerrado en un microtask. `h.canUndo` lee `true` enseguida tras una escritura. Los suscriptores como `onUpdate` o `render()` que siguen `h.canUndo` se ejecutan en ese microtask. Llama a `h.flush()` cuando necesites cerrar un paso de inmediato. Borrar o pegar empieza un paso nuevo, para que deshacer pueda recuperar el texto.
+
+**Las mutaciones in situ de `Date` no se deshacen:** mutar un `Date` in situ (por ejemplo `task.due.setHours(9)`) no lo ve el store, así que no es un paso. A cambio, `undo()` devuelve el mismo objeto `Date`, como con un `Map`. Sustituye el `Date` para registrar un paso.
+
+```js
+import { task } from "./stores";
+
+// Antes: el store no lo ve, así que no es un paso
+task.due.setHours(9);
+
+// Después: sustituye el Date para registrar un paso
+const next = new Date(task.due);
+next.setHours(9);
+task.due = next;
+```
+
+**Igual que en la 5.x:** los métodos añadidos (`s.save = () => {}`) y los valores calculados se quedan. No crean pasos fantasma. Un valor calculado sustituido vuelve con `undo()`. El texto guardado que se convierte en un `Date` al cargar o hidratar no es un paso.
 
 ## Desde la versión 4 {#from-version-4}
 

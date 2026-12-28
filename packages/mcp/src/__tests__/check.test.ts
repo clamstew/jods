@@ -618,7 +618,7 @@ A.define("a-a"); B.define("b-b");`;
 
   it("flags values taken out of history(), but not its methods", () => {
     const found = (code: string) => rules(code).includes("history-apart");
-    for (const value of ["canUndo", "canRedo", "canBack: can", "undo, currentIndex", "entries: steps"]) {
+    for (const value of ["canUndo", "canRedo", "canBack: can", "undo, currentIndex", "entries: steps", "length"]) {
       expect(found(`const { ${value} } = history(doc);`), value).toBe(true);
     }
     for (const fine of [

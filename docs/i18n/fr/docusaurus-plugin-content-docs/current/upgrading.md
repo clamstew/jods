@@ -13,14 +13,14 @@ Presque tout le code de la version 5 marche tel quel. `onUpdate()` et `subscribe
 
 ## Depuis la version 5 {#from-version-5}
 
-Ces six changements sont ce qu'est la 6.0 quand vous venez de la 5.x (y compris la 5.2.0) :
+Ces six changements sont ce qu'est la 6.0 quand vous venez de la 5.x (y compris la 5.2.1) :
 
 | Changement | Ce qui a changé en 6.0 |
 | --- | --- |
 | 1. `onUpdate()` et `subscribe()` ne suivent que ce qu'ils lisent | En 5.x ils entendaient chaque écriture sous une clé racine qu'ils prenaient. À partir de la 6.0 ils n'entendent que ce qu'ils lisent. Pas d'erreur. Motifs ci-dessous. |
 | 2. Un élément supprimé reste supprimé dans `jods/sync` | Un changement dans un élément manquant est ignoré, donc la suppression l'emporte. Remplissez d'abord un pair vide avec l'état complet. |
 | 3. Les filtres de données privées sont un import | Les anciennes options lèvent une erreur. Importez `filter` ou `protect`. Tableau ci-dessous. |
-| 4. Les entrées de `history()` n'ont pas de `diff` | Les entrées ne sont que `{ state, timestamp }`. Appelez `diff(prev.state, entry.state)` depuis `jods/diff`. |
+| 4. `History` basé sur les changements | Plus de copies complètes ni de `entries`. APIs retirées, méthodes propres, un tour par étape d'annulation, et règles pour les `Date` mutés sur place. Voir [Changement 4](#change-based-history). |
 | 5. `diff` vient de `jods/diff` | Importez `diff` et `DiffResult` depuis `jods/diff`, pas depuis `jods`. |
 | 6. `jods/context` est retiré | Partagez l'état avec une prop, `ancestor()`, un store de module importé ou `@lit/context`. Voir ci-dessous. |
 
@@ -35,7 +35,7 @@ Cherchez ces motifs. Ceux de suivi ne donnent pas d'erreur :
 | `{ ...s.obj }` | Une écriture plus loin, comme `s.obj.deep.x = 2`, n'exécute plus le callback. Lisez `s.obj.deep.x`, ou utilisez `json(s.obj)`. |
 | `Object.keys(s.map)` | Une nouvelle valeur d'une clé déjà présente, comme `s.map.a = 2`, ne l'exécute plus. Ajouter ou retirer une clé le fait encore. |
 | `void outer.inner` | Une écriture dans le store imbriqué, comme `inner.v = 2`, ne l'exécute plus. Lisez `outer.inner.v`, ou ne lisez rien si vous voulez chaque changement. |
-| `entry.diff` sur une étape de `history()` | Les entrées ne sont que `{ state, timestamp }`. Appelez `diff(prev.state, entry.state)` depuis `jods/diff` quand vous avez besoin de ce qui a changé. |
+| `entry.diff`, `history.entries`, `getEntries()` ou `getCurrentIndex()` | Plus là. Utilisez `h.currentIndex` et `h.length`. Voir [Changement 4](#change-based-history). |
 
 Importer `diff` ou `DiffResult` depuis l'entrée principale `jods` échoue. Importez-les depuis `jods/diff`.
 
@@ -63,6 +63,32 @@ La vérification de `__proto__`, `constructor` et `prototype` reste dans `jods/p
 - Interop Lit `context-request` : utilisez [`@lit/context`](https://lit.dev/docs/data/context/) ([#622](https://github.com/clamstew/jods/issues/622)).
 
 Tableau de décision complet : [Où doit vivre l'état ?](./where-state-lives).
+
+### `history()` basé sur les changements {#change-based-history}
+
+À partir de la 6.0, `history()` ne garde que ce qui a changé à chaque étape, pas une copie complète du store. L'annulation reste rapide sur les grands stores. Voir [Annuler et voyager dans le temps](./time-travel-debugging).
+
+**Retiré de `History` :** `entries`, `getEntries()` et `getCurrentIndex()` n'existent plus. Utilisez les propriétés réactives `currentIndex` et `length` : `${h.currentIndex} / ${h.length}`, et `h.travelTo(h.length)` pour la dernière étape. `debug` est retiré de `HistoryOptions`. Les types exportés `HistoryEntry` et `IHistory` n'existent plus.
+
+**Méthodes propres de l'instance :** `undo`, `redo`, `travelTo`, `flush`, `clear` et `destroy` sont des propriétés propres de l'instance. Vous ne pouvez pas redéfinir `undo()` dans une sous-classe. Assigner `h.undo = ...` sur une instance marche encore. Composez ou enveloppez une instance de `History` quand vous avez besoin de votre propre comportement.
+
+**Un tour = une étape d'annulation :** les écritures d'un tour synchrone de JavaScript forment une seule étape d'annulation, finalisée dans un microtask. `h.canUndo` lit `true` juste après une écriture. Les abonnés tels que `onUpdate` ou `render()` qui suivent `h.canUndo` s'exécutent dans ce microtask. Appelez `h.flush()` quand vous devez sceller une étape tout de suite. Effacer ou coller commence une nouvelle étape, pour que l'annulation puisse rendre le texte.
+
+**Les mutations de `Date` sur place ne sont pas annulées :** muter un `Date` sur place (par exemple `task.due.setHours(9)`) n'est pas vu par le store, donc ce n'est pas une étape. En retour, `undo()` rend le même objet `Date`, comme pour un `Map`. Remplacez le `Date` pour enregistrer une étape.
+
+```js
+import { task } from "./stores";
+
+// Avant : le store ne le voit pas, donc ce n'est pas une étape
+task.due.setHours(9);
+
+// Après : remplacez le Date pour enregistrer une étape
+const next = new Date(task.due);
+next.setHours(9);
+task.due = next;
+```
+
+**Comme en 5.x :** les méthodes ajoutées (`s.save = () => {}`) et les valeurs calculées restent. Elles ne créent pas d'étapes fantômes. Une valeur calculée remplacée revient avec `undo()`. Le texte enregistré qui devient un `Date` au chargement ou à l'hydratation n'est pas une étape.
 
 ## Depuis la version 4 {#from-version-4}
 
