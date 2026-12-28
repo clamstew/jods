@@ -1,5 +1,13 @@
 # jods
 
+## 5.2.1
+
+### Patch Changes
+
+- [#615](https://github.com/clamstew/jods/pull/615) [`8b889a0`](https://github.com/clamstew/jods/commit/8b889a00f83e0e730274d0d07fd2028e3eafe147) Thanks [@clamstew](https://github.com/clamstew)! - List jods/html/hydrate with the other entries on the coding-agent page.
+
+- [#614](https://github.com/clamstew/jods/pull/614) [`44ac097`](https://github.com/clamstew/jods/commit/44ac0978e8e29a3c047df38f8001a1aefdd10575) Thanks [@clamstew](https://github.com/clamstew)! - A component no longer redraws when a value changes that only its child read in `build()`, `onconnect()`, or `ondisconnect()`. A subclass `constructor()` body after `super()` is a JavaScript Custom Elements boundary: those reads can still be noted for the parent, so setup reads belong in `build()` or `onconnect()`.
+
 ## 5.2.0
 
 ### Minor Changes
