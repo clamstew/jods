@@ -6,9 +6,17 @@ import type { HistoryOptions } from "./types";
 type Step = Map<any, [node: any, was: any]>;
 
 const copy = (o: any): any => (Array.isArray(o) ? o.slice() : Object.defineProperties({}, Object.getOwnPropertyDescriptors(o)));
+/** What cannot be a text, such as a BigInt, is never the same as anything. */
+const text = (v: any): any => {
+  try {
+    return JSON.stringify(v);
+  } catch {
+    return NaN;
+  }
+};
 /** The keys that are different now. A list that came again from the server with the same content is no difference. */
 const differ = (was: any, o: any): string[] =>
-  was.length !== o.length ? ["length"] : Object.keys({ ...was, ...o }).filter((k) => was[k] !== o[k] && JSON.stringify(was[k]) !== JSON.stringify(o[k]));
+  was.length !== o.length ? ["length"] : Object.keys({ ...was, ...o }).filter((k) => was[k] !== o[k] && text(was[k]) !== text(o[k]));
 
 // The last `input` event, seen before any handler. While it runs it has an `eventPhase`, and only typing in a text has an `inputType`.
 let input: any;
@@ -31,10 +39,11 @@ export class History<T = any> {
   declare destroy: () => void;
   constructor(store: any, { maxEntries = 50, active = true }: HistoryOptions = {}) {
     const { s } = store[NODE];
-    let steps: Step[] = [], at = 0, now: Step = new Map(), typed: any, kind: any, time = 0;
+    let steps: Step[] = [], at = 0, now: Step = new Map(), typed: any, kind: any, time = 0, going = 0;
     const open = () => [...now].some(([o, [, was]]) => differ(was, o)[0]);
     const cell: any = pulse([() => !!at || open(), () => !!steps[at] && !open(), () => at + +open()]);
     const note = (n: any) => {
+      if (going) return; // what a subscriber writes in answer to undo() is no step
       if (!now.size) {
         kind = input?.eventPhase && input.inputType;
         queueMicrotask(end);
@@ -62,11 +71,11 @@ export class History<T = any> {
     };
     const go = (by: number) => {
       this.flush();
-      const text = () => JSON.stringify(s.x.o), was = text();
+      const was = text(s.x.o);
       let step;
       begin(store);
       // A step that nobody can see, such as a write to a row that was gone already, goes with the next one
-      while ((step = steps[by < 0 ? at - 1 : at]) && text() === was) {
+      while ((step = steps[by < 0 ? at - 1 : at]) && text(s.x.o) === was) {
         at += by;
         for (const [o, had] of step) {
           const [n, to] = had;
@@ -79,8 +88,13 @@ export class History<T = any> {
           wake(n, to);
         }
       }
-      close();
-      bump(cell);
+      going = 1;
+      try {
+        close();
+        bump(cell);
+      } finally {
+        going = 0;
+      }
     };
     const view = (k: number) => ({ get: () => {
       const v = cell.v(k);
