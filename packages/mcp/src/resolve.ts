@@ -83,9 +83,8 @@ export function resolveJods(projectDir?: string): ResolvedJods {
     };
   }
 
-  // Prefer the linked repo package when it publishes entries npm does not have yet
-  // (for example jods/context before the next release). Otherwise use the released
-  // package the examples target.
+  // Prefer the linked repo package when it publishes entries npm does not have yet.
+  // Otherwise use the released package the examples target.
   const repoLink = resolve(mcpDir(), "../node_modules/jods-repo");
   const released = resolve(mcpDir(), "../node_modules/jods-latest");
   if (looksLikeJodsRoot(repoLink) && looksLikeJodsRoot(released)) {

@@ -169,21 +169,15 @@ t("cart.items", { count: 2 }); // "2 items"
       "Keep keys and data in other stores, never translated text.",
     ],
   },
-  context: {
-    subpath: "jods/context",
+  ancestor: {
+    subpath: "jods/element",
     code: `import { store } from "jods";
-import { JodsElement } from "jods/element";
+import { ancestor, JodsElement } from "jods/element";
 import { html } from "jods/html";
-import { provide, consume } from "jods/context";
-
-const TABS = "tabs";
 
 class XTabs extends JodsElement {
   static shadow = true;
   tabs = store({ active: "a" });
-  onconnect() {
-    provide(this, TABS, this.tabs, { signal: this.signal });
-  }
   render() {
     return html\`<slot></slot>\`;
   }
@@ -193,7 +187,7 @@ XTabs.define("x-tabs");
 class XTab extends JodsElement {
   static props = { name: "" };
   render({ name }: typeof XTab.props) {
-    const tabs = consume<typeof XTabs.prototype.tabs>(this, TABS);
+    const tabs = ancestor(this, XTabs)?.tabs;
     return html\`<button @click=\${() => { if (tabs) tabs.active = name; }}>
       \${name}\${tabs?.active === name ? " (on)" : ""}
     </button>\`;
@@ -202,9 +196,9 @@ class XTab extends JodsElement {
 XTab.define("x-tab");
 `,
     notes: [
-      "Optional subpath. For a fixed parent class, ancestor() from jods/element is enough.",
+      "ancestor(el, ParentClass) walks assigned slots, parent nodes, and shadow hosts.",
       "JodsElement already re-renders when a store key that render() read changes. No second subscription.",
-      "consume(el, key) is undefined when nobody provides. consume(el, key, fallback) returns fallback.",
+      "ancestor() returns null when nothing matches.",
     ],
   },
   html: {
@@ -433,7 +427,7 @@ TeamPage.define("team-page");
       "A list from a store too: this.items.push(x) changes it in the store. this.items = [...] would not reach the store.",
       "The element's own list (the default in static props) is shared by all elements: this.items = [...this.items, x].",
       "Do not name a prop id, title or hidden: HTML has those.",
-      "Parent across Shadow DOM: ancestor(this, ParentClass) or ancestor(this, \"tag-name\"). Key-based: jods/context.",
+      "Parent across Shadow DOM: ancestor(this, ParentClass) or ancestor(this, \"tag-name\").",
     ],
   },
   styles: {
@@ -858,6 +852,8 @@ const ALIASES: Record<string, ExampleTopic> = {
   "static-styles": "styles",
   "static-hydrate": "hydrate",
   "jods/html/hydrate": "hydrate",
+  context: "ancestor",
+  "jods/context": "ancestor",
 };
 
 export function getJodsExample(

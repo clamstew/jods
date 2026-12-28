@@ -46,8 +46,6 @@
  *   calls it on removal from the page. jods uses `update`, `root`, `signal` itself.
  * - No shadow root, so the CSS of the page applies.
  * - `jods/element`: `ancestor(el, ParentClass | "tag")`: nearest parent or null, across Shadow DOM too.
- * - `jods/context`: `provide(host, key, value, { signal? })` returns a stop function.
- *   `consume(el, key, fallback?)`: nearest value, else fallback or undefined.
  *
  * HTML
  * - `@event=${fn}`, `.property=${value}`, `?attribute=${on}`, `attribute=${text}`, and `key=${id}`

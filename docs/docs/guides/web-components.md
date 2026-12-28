@@ -47,10 +47,9 @@ class MyCounter extends JodsElement {
 }
 ```
 
-Two copies of a widget on one page need their own store. For a widget with child components, keep the store on the parent. `this.closest("x-tabs")` cannot see through a shadow root. Choose one of two ways to find the parent store across Shadow DOM:
+Two copies of a widget on one page need their own store. For a widget with child components, keep the store on the parent. `this.closest("x-tabs")` cannot see through a shadow root. Use `ancestor()` from `jods/element` to find the parent store across Shadow DOM:
 
 - **`ancestor()`** from `jods/element` when the child knows the parent class or a CSS selector. Built in, no extra import path, best for a fixed parent/child widget.
-- **`provide` / `consume`** from [`jods/context`](/context) when you want a key-based W3C `context-request` (optional subpath), or interop with `@lit/context`. Decoupled: the child asks for a key, not a class.
 
 ```js
 // x-tabs.ts
@@ -85,7 +84,7 @@ class XTab extends JodsElement {
 XTab.define("x-tab");
 ```
 
-`ancestor(el, XTabs)` infers the class. `ancestor(el, "x-tabs")` takes a CSS selector. Both return `null` when nothing matches. See [Context](/context) for `provide` / `consume`.
+`ancestor(el, XTabs)` infers the class. `ancestor(el, "x-tabs")` takes a CSS selector. Both return `null` when nothing matches.
 
 ## Write markup
 

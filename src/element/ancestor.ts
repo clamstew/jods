@@ -11,7 +11,7 @@ export function ancestor(
   el: Node,
   match: (abstract new (...args: any[]) => Element) | string
 ): Element | null {
-  for (let n: any = el; (n = n.parentNode || n.host); ) // n: current node in the walk
+  for (let n: any = el; (n = n.assignedSlot || n.parentNode || n.host); ) // n: current node in the walk
     if ((match as any).call ? n instanceof (match as any) : n.matches?.(match as string))
       return n; // call: constructor vs selector
   return null;

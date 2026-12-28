@@ -24,7 +24,6 @@
     "jods/sync": 3738,
     "jods/stream": 1691,
     "jods/i18n": 476,
-    "jods/context": 164,
     "jods/zod": 30
   },
   "apps": {
@@ -57,8 +56,7 @@
     "jods/batch": 1517,
     "jods/diff": 1594,
     "jods/i18n": 624,
-    "jods/zod": 100,
-    "jods/context": 284
+    "jods/zod": 100
   },
   "others": {
     "valtio": {

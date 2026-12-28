@@ -7,7 +7,7 @@ import { dtsPathFor } from "../dist/resolve.js";
 
 const repo = fileURLToPath(new URL("../node_modules/jods-repo/", import.meta.url));
 const latest = fileURLToPath(new URL("../node_modules/jods-latest/", import.meta.url));
-// Prefer the linked repo when it is ahead of npm (new entries such as jods/context).
+// Prefer the linked repo when it is ahead of npm (new entries not on the released package yet).
 const jods = existsSync(repo) ? repo : latest;
 const lines = SUBPATHS.map((subpath) => {
   const file = dtsPathFor({ packageRoot: jods }, subpath);
