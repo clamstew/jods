@@ -67,11 +67,10 @@ Quand le markup est écrit en HTML (`<x-tabs><x-tab>`), le parent ne rend pas le
 
 Passez toujours la classe du parent (`ancestor(this, XTabs)`). Ne passez jamais un sélecteur de balise comme `"x-tabs"`. Importer `XTabs` évite le piège silencieux de l'ordre de mise à jour et donne une inférence TypeScript complète.
 
-Échouez clairement quand le parent manque. Ne le cachez pas derrière `?.` :
+`ancestor()` lève une erreur quand aucun parent ne correspond. Passez `{ optional: true }` pour obtenir `null` à la place :
 
 ```js
-const host = ancestor(this, XTabs);
-if (!host) throw new Error("<x-tab> must be placed inside <x-tabs>");
+const { tabs } = ancestor(this, XTabs);
 ```
 
 En 6.0, `ancestor()` parcourt `n.assignedSlot || n.parentNode || n.host`. Un enfant placé dans un slot trouve une enveloppe autour de `<slot>` dans un shadow root ouvert. Les shadow roots fermés retombent encore sur `parentNode` / `host` car `assignedSlot` est `null`.
@@ -102,9 +101,7 @@ class XTab extends JodsElement {
   static shadow = true;
   static props = { name: "" };
   render({ name }) {
-    const host = ancestor(this, XTabs);
-    if (!host) throw new Error("<x-tab> must be placed inside <x-tabs>");
-    const { tabs } = host;
+    const { tabs } = ancestor(this, XTabs);
     return html`
       <button
         ?data-active=${tabs.active === name}

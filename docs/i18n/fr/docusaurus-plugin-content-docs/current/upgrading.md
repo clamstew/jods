@@ -58,7 +58,7 @@ La vérification de `__proto__`, `constructor` et `prototype` reste dans `jods/p
 `provide` et `consume` de `jods/context` n'existent plus. Choisissez une de ces options :
 
 - Le parent rend les enfants : passez le store en propriété, `.tabs=${this.tabs}`.
-- Markup en HTML (`<x-tabs><x-tab>`) : `const host = ancestor(this, XTabs); if (!host) throw new Error("...");`. Préférez la classe du parent, pas une balise en string. En 6.0, `ancestor()` parcourt aussi les nœuds `<slot>` assignés (`n.assignedSlot || n.parentNode || n.host`).
+- Markup en HTML (`<x-tabs><x-tab>`) : `const { tabs } = ancestor(this, XTabs);`. Préférez la classe du parent, pas une balise en string. `ancestor()` lève une erreur par défaut. Passez `{ optional: true }` pour obtenir `null`. En 6.0, `ancestor()` parcourt aussi les nœuds `<slot>` assignés (`n.assignedSlot || n.parentNode || n.host`).
 - Une copie par page : `import { cart } from "./stores"`.
 - Interop Lit `context-request` : utilisez [`@lit/context`](https://lit.dev/docs/data/context/) ([#622](https://github.com/clamstew/jods/issues/622)).
 

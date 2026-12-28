@@ -12,7 +12,7 @@ Custom Elements upgrade order, `JodsElement` hooks, Shadow DOM `ancestor`, and f
 
 `JodsElement` surface used in browsers: static `define(tag)` / `define(tag, Ctor)`, `props`, `shadow`, `styles`, `hydrate`; instance `build(root)`, `onconnect()`, `ondisconnect()`, `onrender()`, `render()`, `root`, `signal`, `update()`, optional `store` / `stores`.
 
-`ancestor(node, Ctor | selector)` walks `assignedSlot` / `parentNode` / `host` across open shadow roots and nested `<slot>` chains.
+`ancestor(node, Ctor | selector)` walks `assignedSlot` / `parentNode` / `host` across open shadow roots and nested `<slot>` chains. Throws by default when nothing matches. Pass `{ optional: true }` to get `null`.
 
 Issue [#603](https://github.com/clamstew/jods/issues/603): a parent can re-paint when a child reads store state in `constructor` / `build` / `onconnect` / `ondisconnect` because those hooks can run while the parent's template apply is inside `watch`. Child `render()` has its own `watch` and is not affected the same way.
 
@@ -32,6 +32,7 @@ Spec: `tests/browser/element-lifecycle.spec.ts`.
 - Disconnect runs `ondisconnect` and tears down subscriptions; remount starts a clean lifecycle.
 - `ancestor` crosses shadow boundaries; `Element.closest` alone does not.
 - `ancestor` follows assigned slots, so a light-DOM child can find a wrapper around the `<slot>` inside the host shadow tree.
+- `ancestor` throws by default; `{ optional: true }` returns `null`.
 
 ## What jsdom hides
 
