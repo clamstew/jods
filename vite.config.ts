@@ -44,6 +44,8 @@ export default defineConfig(({ command }) => ({
         "persist-session": resolve(__dirname, "src/persist/session.ts"),
         "persist-indexeddb": resolve(__dirname, "src/persist/indexeddb.ts"),
         sync: resolve(__dirname, "src/sync/index.ts"),
+        live: resolve(__dirname, "src/live/index.ts"),
+        "live-saved": resolve(__dirname, "src/live/saved.ts"),
         stream: resolve(__dirname, "src/stream/index.ts"),
         element: resolve(__dirname, "src/element/index.ts"),
         h: resolve(__dirname, "src/h/index.ts"),
