@@ -350,6 +350,48 @@ Size-golf: **3 attempts** (cap). Final tip holds `{ store }` at **0 B Δ**.
 
 ## Web Component API Dreams
 
+### 2026-12-28 - Plain-object `class` and `style` bindings in `jods/html` (vs dev-only hint)
+
+- **Direction:** Eliminate the silent `[object Object]` / comma-joined footgun when developers or AI agents pass plain JS objects or arrays to `class=` or `style=` in `jods/html` (`AGENTS.d.ts` currently has to warn agents: "An attribute is text, `style="width: ${n}px"` too, no object").
+- **Tested version:** `jods@5.2.1`, `main` @ `9cbcb5c704df0c1bddf6b89c0399ec1ad8fa83b5`.
+- **Scratch branch:** `cursor/dream-wc-class-style` (local commit `3b2d8129b` in `/workspace/dream-wc`, patch saved as `0001-dream-html-prototype-plain-object-class-and-style-bi.patch`; not pushed because box has no git push credentials and `cursor-github` has no file-commit endpoint; **no PR**).
+- **GitHub issue:** #627 (https://github.com/clamstew/jods/issues/627)
+- **Related:** #173 (`jods/html` caveats), #553 (5.x ergonomics audit), #486 (agent guide testing).
+
+#### Ecosystem comparison
+
+| Framework | `class` / `style` ergonomics | Dev / agent DX |
+| --- | --- | --- |
+| Lit | Separate `classMap({...})` and `styleMap({...})` directive imports | Agents forget imports or pass raw objects -> `[object Object]` |
+| Stencil (JSX) | Built-in `class={{ ... }}` and `style={{ ... }}` | Plain objects just work |
+| FAST | String interpolation only | Trailing spaces and noisy ternaries for 3+ classes |
+| Vue | Built-in `:class` (object/array) and `:style` (object) | Widely praised; agents write it instinctively |
+| Solid | Separate `classList={{ ... }}` prop + `style={{ ... }}` | Agents confuse `class` vs `classList` |
+| Vanilla CE | Imperative `classList.toggle` + `style.setProperty` | Verbose; easy to forget clearing removed style keys |
+
+#### Measurements (`jods@5.2.1` @ `9cbcb5c70`, `pnpm run build` + `size-limit --json`)
+
+| Variant | `jods/html` | `jods/html/hydrate` | Page (`store` + `element` + `html`) | `{ store }` / `element` |
+| --- | --- | --- | --- | --- |
+| Baseline (`main` @ `9cbcb5c70`) | 3.65 kB (3,647 B; limit 3.70 kB) | 4.49 kB (4,489 B; limit 4.50 kB) | 8.39 kB (8,393 B; limit 8.45 kB) | 3.44 kB / 3.11 kB |
+| Option A: `class` object/array only | 3.74 kB (+93 B) | 4.58 kB (+95 B) | 8.49 kB (+95 B) | +0 B / +0 B |
+| Option B: `style` object only | 3.82 kB (+176 B) | 4.66 kB (+175 B) | 8.57 kB (+174 B) | +0 B / +0 B |
+| Option C: both `class` + `style` | 3.91 kB (+261 B) | 4.75 kB (+259 B) | 8.65 kB (+261 B) | +0 B / +0 B |
+| Option D: dev-only hint in `src/element/hints.ts` | 3.65 kB (+0 B prod) | 4.49 kB (+0 B prod) | 8.39 kB (+0 B prod) | +0 B / +0 B |
+
+#### Notes and dead ends
+
+- **Verified (Option C):** 24 files / 263 tests passed in `vitest` (`src/__tests__/html/`), including 8 new tests in `src/__tests__/html/class-style.test.ts` covering plain-object and nested-array `class`, camelCase / kebab-case / `--custom-props` / numeric `style`, removal of deleted or null/false keys, switching between string and object, and live mutated `store()` proxies passed directly to `class=` and `style=` inside `JodsElement` (via a `WeakMap` snapshot per element).
+- **Dead end (regex camelCase-to-kebab):** Converting camelCase keys via `k.replace(/[A-Z]/g, "-## Web Component API Dreams
+").toLowerCase()` + `setProperty` cost +35 B MORE (+296 B total vs +261 B) and hit a jsdom `cssstyle` quirk on `background-color`. Branching on `k.includes("-")` (`setProperty`/`removeProperty` for kebab and `--*`, direct `el.style[k]` for camelCase) was both smaller and cleaner.
+- **Dead end (tree-shakeable `classes()` / `styles()` helpers):** 0 B when unused, but repeats Lit's `classMap`/`styleMap` ergonomics trap where agents forget the import.
+- **Not checked:** real browser / Playwright run, SSR hydration with object `class`/`style` in `jods/html/hydrate`, `jods/h` parity, `next` branch sizing, and Option D dev-only hint implementation.
+
+#### Open question for Clay
+
+- For `jods/html`, should `class=` and `style=` stay string-only in production with a 0 B dev-only hint in `src/element/hints.ts` (Option D), or is it worth raising the `jods/html` / `html/hydrate` size-limit caps to accept plain JS objects natively (+93 B `class` only, +176 B `style` only, or +261 B both)?
+
+
 ### 2026-12-27 — Light DOM authored children / slots without Shadow DOM
 
 - **Direction:** Make the docs claim “Existing children / slots | easy” in Light DOM true. Today a default (non-`static shadow`) `JodsElement` that returns `html\`...\`` or `Node`/`Node[]` from `render()` runs `replaceChildren` on `this.root === this`, so authored children are destroyed. Agents trained on Lit write `<slot></slot>` in Light DOM templates; native `<slot>` is inert outside a ShadowRoot.
