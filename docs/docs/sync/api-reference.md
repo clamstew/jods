@@ -44,7 +44,7 @@ const stopSync = sync(socket, board);
 | `mapToPatch`, `mapFromPatch` | `(changes) => changes`, for what goes out and what comes in |
 | `onDiffSend` | `(message) => void`, before a message is sent |
 | `onPatchReceive` | `(message) => message`, before it is applied. Return `null` to block it, or nothing to leave it as it is |
-| `maxMessageSize` | The largest message to send, counted as 2 bytes per character. 1 MB by default |
+| `maxMessageSize` | The largest message to send, counted as 2 bytes per character. No limit by default (1 MB up to 5.2.1). [What happens with a larger one](#guarantees) |
 
 **Timing and connection**
 
@@ -121,9 +121,12 @@ A write you make reaches the other side when all of these hold:
 - **Messages arrive in order.** WebSocket, `BroadcastChannel` and `MessagePort` do this. Separate `fetch` calls do not.
 - **The socket stays open, or only the sender's closes.** Writes made while your socket is closed are sent when it opens again. Messages that others sent meanwhile are not repeated, so load the current state again after a disconnect. This covers one socket object that opens again. If you create a new socket and call `sync()` again, writes made in between are not sent.
 - **It is not made while a remote change is being applied.** When a subscriber writes to the store in response to a remote change, that write does not send a message of its own, so that two sides cannot answer each other forever. It may go out with a later write, or not at all, so don't rely on it reaching the other side.
-- **The message is not larger than `maxMessageSize`,** and `filter` accepts it. Otherwise it is dropped.
+- **The message is not larger than `maxMessageSize`,** if you set one, and `filter` accepts it. Otherwise it is dropped. If that was a change in a list, later changes can reach another row on the other side, so load the state again.
+- **Your server takes messages of that size.** If not, it usually closes the connection, and `onError` does not hear of the lost change. Raise the limit there (`maxHttpBufferSize` in Socket.io, 1 MB by default), or set `maxMessageSize` to it: then only that message is dropped, and `onError` is called. An `RTCDataChannel` has a limit too, `connection.sctp.maxMessageSize`.
 - **A list can become an object, and an object a list** (from 4.8 on). When the side that writes has an older version, the other side gets a wrong value.
 - **`undefined` arrives as in JSON** (from 4.6 on). A key set to `undefined` is missing on the other side, and a list item is `null` there. When the side that writes has 4.5 or older, a new key or item set to `undefined` arrives as `{}`.
+
+**Thousands of rows?** A row that is added to a list or removed from it sends all rows behind it. Keep them in an object with the id as key, and give each row a number to sort by. Then only that row is sent.
 
 ## Messages {#syncmessage}
 

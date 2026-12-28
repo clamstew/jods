@@ -263,6 +263,18 @@ describe("jods/sync keeps every write (#288)", () => {
     expect(json(B)).toEqual({ x: "a", y: 2 });
   });
 
+  it("a long list stays the same on both sides", async () => {
+    const rows = () =>
+      Array.from({ length: 5000 }, (_, i) => ({ id: i + 1, text: `This is row number ${i + 1}, and it has some text in it`, done: false }));
+    const { A, B } = pair(() => ({ rows: rows() }), { throttle: 0 });
+    A.rows.shift(); // sends all rows behind it, more than 1 MB
+    await tick(10);
+    expect(B.rows.length).toBe(4999);
+    A.rows.find((r: any) => r.id === 7).done = true;
+    await tick(10);
+    expect((json(B) as any).rows.filter((r: any) => r.done).map((r: any) => r.id)).toEqual([7]);
+  });
+
   it("a change that filter blocks does not hold back later ones", async () => {
     const { A, B } = pair(() => ({ draft: "", name: "" }), {
       throttle: 0,
