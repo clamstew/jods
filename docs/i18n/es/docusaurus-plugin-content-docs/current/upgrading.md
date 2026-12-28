@@ -73,7 +73,7 @@ Desde la 6.0, `history()` guarda solo lo que cambió en cada paso, no una copia 
 
 **Métodos propios de la instancia:** `undo`, `redo`, `travelTo`, `flush`, `clear` y `destroy` son propiedades propias de la instancia. No puedes sobrescribir `undo()` en una subclase. Asignar `h.undo = ...` en una instancia sí funciona. Compón o envuelve una instancia de `History` cuando necesites tu propio comportamiento.
 
-**Un turno = un paso de deshacer:** las escrituras de un turno síncrono de JavaScript se agrupan en un solo paso de deshacer, cerrado en un microtask. `h.canUndo` lee `true` enseguida tras una escritura. Los suscriptores como `onUpdate` o `render()` que siguen `h.canUndo` se ejecutan en ese microtask. Llama a `h.flush()` cuando necesites cerrar un paso de inmediato. El texto pegado es su propio paso de deshacer, como en los editores.
+**Un turno = un paso de deshacer:** las escrituras de un turno síncrono de JavaScript se agrupan en un solo paso de deshacer, cerrado en un microtask. `h.canUndo` lee `true` enseguida tras una escritura. Los suscriptores como `onUpdate` o `render()` que siguen `h.canUndo` se ejecutan en ese microtask. Llama a `h.flush()` cuando necesites cerrar un paso de inmediato. Borrar o pegar empieza un paso nuevo, para que deshacer pueda recuperar el texto.
 
 **Las mutaciones in situ de `Date` no se deshacen:** mutar un `Date` in situ (por ejemplo `task.due.setHours(9)`) no lo ve el store, así que no es un paso. A cambio, `undo()` devuelve el mismo objeto `Date`, como con un `Map`. Sustituye el `Date` para registrar un paso.
 

@@ -595,7 +595,7 @@ class NoteEditor extends JodsElement {
 NoteEditor.define("note-editor");
 `,
     notes: [
-      "Typed text is one step, until a pause of a second or another change. Pasted text is its own step. For values that change by themselves, such as an answer that arrives in parts: { throttleMs: 300 }. Before jods 4.7, each letter is a step.",
+      "Typed text is one step, until a pause of a second or another change. Deleting or pasting begins a new step. For values that change by themselves, such as an answer that arrives in parts: { throttleMs: 300 }. Before jods 4.7, each letter is a step.",
       "One turn of writes is one step, also two writes in one click. Across turns, use batch(note, () => { ... }) from jods/batch. Call flush() to seal a step now.",
       "Each step keeps only what changed, not a full snapshot. No entries, getEntries(), or getCurrentIndex(). Use reactive currentIndex and length: `${h.currentIndex} / ${h.length}`; travelTo(h.length) is the latest. Put what should not be undone in another store.",
       "Replace a Date to record a step. An in-place Date mutation is unseen by the store; undo() keeps the same Date object, as with a Map. Added methods and computed stay; a replaced computed comes back on undo.",

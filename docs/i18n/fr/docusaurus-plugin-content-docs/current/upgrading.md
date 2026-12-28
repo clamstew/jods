@@ -73,7 +73,7 @@ Tableau de décision complet : [Où doit vivre l'état ?](./where-state-lives).
 
 **Méthodes propres de l'instance :** `undo`, `redo`, `travelTo`, `flush`, `clear` et `destroy` sont des propriétés propres de l'instance. Vous ne pouvez pas redéfinir `undo()` dans une sous-classe. Assigner `h.undo = ...` sur une instance marche encore. Composez ou enveloppez une instance de `History` quand vous avez besoin de votre propre comportement.
 
-**Un tour = une étape d'annulation :** les écritures d'un tour synchrone de JavaScript forment une seule étape d'annulation, finalisée dans un microtask. `h.canUndo` lit `true` juste après une écriture. Les abonnés tels que `onUpdate` ou `render()` qui suivent `h.canUndo` s'exécutent dans ce microtask. Appelez `h.flush()` quand vous devez sceller une étape tout de suite. Le texte collé est sa propre étape d'annulation, comme dans les éditeurs.
+**Un tour = une étape d'annulation :** les écritures d'un tour synchrone de JavaScript forment une seule étape d'annulation, finalisée dans un microtask. `h.canUndo` lit `true` juste après une écriture. Les abonnés tels que `onUpdate` ou `render()` qui suivent `h.canUndo` s'exécutent dans ce microtask. Appelez `h.flush()` quand vous devez sceller une étape tout de suite. Effacer ou coller commence une nouvelle étape, pour que l'annulation puisse rendre le texte.
 
 **Les mutations de `Date` sur place ne sont pas annulées :** muter un `Date` sur place (par exemple `task.due.setHours(9)`) n'est pas vu par le store, donc ce n'est pas une étape. En retour, `undo()` rend le même objet `Date`, comme pour un `Map`. Remplacez le `Date` pour enregistrer une étape.
 

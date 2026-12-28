@@ -73,7 +73,7 @@ From 6.0, `history()` keeps only what each step changed, not a full copy of the 
 
 **Own instance methods:** `undo`, `redo`, `travelTo`, `flush`, `clear`, and `destroy` are own properties of the instance. You cannot override `undo()` in a subclass. Assigning `h.undo = ...` on an instance still works. Compose or wrap a `History` instance when you need your own behavior.
 
-**One turn = one undo step:** Writes in one synchronous JavaScript turn group into a single undo step, finalized in a microtask. `h.canUndo` reads `true` right after a write. Subscribers such as `onUpdate` or `render()` that track `h.canUndo` fire in that microtask. Call `h.flush()` when you need to seal a step immediately. Pasted text is its own undo step, as in editors.
+**One turn = one undo step:** Writes in one synchronous JavaScript turn group into a single undo step, finalized in a microtask. `h.canUndo` reads `true` right after a write. Subscribers such as `onUpdate` or `render()` that track `h.canUndo` fire in that microtask. Call `h.flush()` when you need to seal a step immediately. Deleting or pasting begins a new step, so that undo can bring the text back.
 
 **In-place `Date` mutations are not undone:** Mutating a `Date` in place (for example `task.due.setHours(9)`) is not seen by the store, so it is not a step. In return, `undo()` gives back the same `Date` object, as with a `Map`. Replace the `Date` to record a step.
 
