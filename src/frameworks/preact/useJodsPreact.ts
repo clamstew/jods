@@ -3,52 +3,46 @@ import { Store, StoreState } from "../../core/store";
 import { isComputed } from "../../core/computed-value";
 
 /**
- * Creates a proxy that automatically resolves computed properties
- * when accessed, without calling them directly.
- */
-function createComputedProxy<T extends object>(
-  target: T,
-  store: T & Store<T>
-): T {
-  return new Proxy(target, {
-    get(obj, prop) {
-      const value = Reflect.get(obj, prop);
-      // If the property is a computed value, automatically invoke it with store
-      if (isComputed(value)) {
-        // Call the computed property with the store as the this context
-        // Cast needed because ComputedValue<T> extends T for DX, but is still callable
-        return (value as unknown as (this: typeof store) => unknown).call(store);
-      }
-      return value;
-    },
-  });
-}
-
-/**
- * Preact-specific hook to subscribe to a Jods store and get its state.
+ * Preact hook to subscribe to a Jods store with automatic fine-grained read tracking.
+ * Only re-renders when a property read during render actually changes.
  * Automatically resolves computed properties when accessed.
- *
- * @param store The store to subscribe to
- * @returns The current state of the store with computed properties automatically resolved
  */
-export function useJods<T extends StoreState>(
-  store: T & Store<T>
-): T {
-  // Get the current state - ensure we have a valid state to start with
-  const [state, setState] = useState<T>(() => store.getState());
+export function useJods<T extends StoreState>(store: T & Store<T>): T {
+  // r: reads ([path0, val0, ...]), u: update (trigger re-render), c: computed-resolved value
+  const [r] = useState<any[]>([]),
+    [, u] = useState<any>(),
+    c = (v: any) => (isComputed(v) ? v.call(store) : v);
 
-  // Subscribe to the store
-  useEffect(() => {
-    // Set up subscription - store.subscribe handles signal subscriptions internally
-    const unsubscribe = store.subscribe(() => {
-      // Update component state only when the store actually changes
-      setState(store.getState());
+  useEffect(
+    () =>
+      store.subscribe(
+        () => {
+          // Keep watching the whole store so early returns or new conditional reads never drop keys
+          store.getState();
+          if (!r.length) return u({});
+          for (let i = 0; i < r.length; i += 2) {
+            let x: any = store;
+            for (const k of r[i]) x = x?.[k];
+            if (!Object.is(c(x), r[i + 1])) return u({});
+          }
+        },
+        { skipInitialCall: true }
+      ),
+    [store]
+  );
+
+  // t: track proxy
+  const t = (o: any, p: PropertyKey[]): any =>
+    new Proxy(o, {
+      get(_, k) {
+        if (typeof k === "symbol") return o[k];
+        const n = p.concat(k),
+          v = c(o[k]);
+        r.push(n, v);
+        return v && typeof v === "object" ? t(v, n) : v;
+      },
     });
 
-    // Cleanup on unmount
-    return unsubscribe;
-  }, [store]);
-
-  // Return proxied state that auto-resolves computed properties
-  return createComputedProxy(state, store);
+  r.length = 0;
+  return t(store, []);
 }

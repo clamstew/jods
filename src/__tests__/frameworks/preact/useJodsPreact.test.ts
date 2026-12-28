@@ -379,8 +379,8 @@ describe("useJodsPreact hook", () => {
       fireEvent.click(screen.getByTestId("update-unrelated"));
     });
 
-    // Since useJods doesn't do property tracking, expect a render
-    expect(renderSpy).toHaveBeenCalledTimes(1);
+    // With automatic fine-grained tracking, unrelated write does not re-render
+    expect(renderSpy).toHaveBeenCalledTimes(0);
     expect(selectorStore.unrelated).toBe("changed");
 
     // Update related property
@@ -388,8 +388,8 @@ describe("useJodsPreact hook", () => {
       fireEvent.click(screen.getByTestId("update-related"));
     });
 
-    // Should have re-rendered again
-    expect(renderSpy).toHaveBeenCalledTimes(2);
+    // Should have re-rendered once for the related property
+    expect(renderSpy).toHaveBeenCalledTimes(1);
     expect(selectorStore.count).toBe(1);
   });
 
@@ -484,5 +484,149 @@ describe("useJodsPreact hook", () => {
 
     // Clean up
     unsubscribe();
+  });
+  describe("fine-grained read tracking", () => {
+    it("re-renders only the active sibling across 50 siblings x 100 updates", async () => {
+      const init: Record<string, number> = {};
+      for (let i = 0; i < 50; i++) init[`k${i}`] = 0;
+      const s = store(init);
+      const counts = new Array(50).fill(0);
+
+      const Cell = ({ idx }: { idx: number }) => {
+        const state = useJods(s);
+        counts[idx]++;
+        return h("span", { "data-testid": `c${idx}` }, [state[`k${idx}`]]);
+      };
+
+      const App = () =>
+        h(
+          "div",
+          {},
+          Array.from({ length: 50 }, (_, i) => h(Cell, { key: i, idx: i }))
+        );
+
+      render(h(App, null));
+      counts.fill(0);
+
+      for (let step = 1; step <= 100; step++) {
+        await act(async () => {
+          s.k0 = step;
+        });
+      }
+
+      expect(counts[0]).toBe(100);
+      const untouchedTotal = counts.slice(1).reduce((a, b) => a + b, 0);
+      expect(untouchedTotal).toBe(0);
+      expect(screen.getByTestId("c0").textContent).toBe("100");
+    });
+
+    it("keeps tracking later keys after an early-return match on an earlier key", async () => {
+      const s = store({ a: 1, b: 10, c: 100 });
+      let renders = 0;
+
+      const View = () => {
+        const state = useJods(s);
+        renders++;
+        return h("div", { "data-testid": "ab" }, [`${state.a}:${state.b}`]);
+      };
+
+      render(h(View, null));
+      renders = 0;
+
+      await act(async () => {
+        s.a = 2;
+      });
+      expect(renders).toBe(1);
+      expect(screen.getByTestId("ab").textContent).toBe("2:10");
+
+      await act(async () => {
+        s.b = 20;
+      });
+      expect(renders).toBe(2);
+      expect(screen.getByTestId("ab").textContent).toBe("2:20");
+
+      await act(async () => {
+        s.c = 200;
+      });
+      expect(renders).toBe(2);
+    });
+
+    it("tracks newly revealed conditional branches on subsequent renders", async () => {
+      const s = store({ show: false, secret: "alpha" });
+      let renders = 0;
+
+      const Cond = () => {
+        const state = useJods(s);
+        renders++;
+        return h("div", { "data-testid": "cond" }, [
+          state.show ? state.secret : "hidden",
+        ]);
+      };
+
+      render(h(Cond, null));
+      expect(screen.getByTestId("cond").textContent).toBe("hidden");
+      renders = 0;
+
+      await act(async () => {
+        s.secret = "beta";
+      });
+      expect(renders).toBe(0);
+
+      await act(async () => {
+        s.show = true;
+      });
+      expect(renders).toBe(1);
+      expect(screen.getByTestId("cond").textContent).toBe("beta");
+
+      await act(async () => {
+        s.secret = "gamma";
+      });
+      expect(renders).toBe(2);
+      expect(screen.getByTestId("cond").textContent).toBe("gamma");
+    });
+
+    it("tracks nested object leaves independently and handles array push", async () => {
+      const s = store({
+        user: { name: "Ada", age: 30 },
+        items: ["a", "b"],
+      });
+      let nameRenders = 0;
+      let ageRenders = 0;
+      let listRenders = 0;
+
+      const Name = () => {
+        const state = useJods(s);
+        nameRenders++;
+        return h("span", { "data-testid": "uname" }, [state.user.name]);
+      };
+      const Age = () => {
+        const state = useJods(s);
+        ageRenders++;
+        return h("span", { "data-testid": "uage" }, [state.user.age]);
+      };
+      const List = () => {
+        const state = useJods(s);
+        listRenders++;
+        return h("span", { "data-testid": "ulist" }, [state.items.join(",")]);
+      };
+
+      render(h("div", {}, [h(Name, null), h(Age, null), h(List, null)]));
+      nameRenders = ageRenders = listRenders = 0;
+
+      await act(async () => {
+        s.user.name = "Grace";
+      });
+      expect(nameRenders).toBe(1);
+      expect(ageRenders).toBe(0);
+      expect(listRenders).toBe(0);
+
+      await act(async () => {
+        s.items.push("c");
+      });
+      expect(nameRenders).toBe(1);
+      expect(ageRenders).toBe(0);
+      expect(listRenders).toBe(1);
+      expect(screen.getByTestId("ulist").textContent).toBe("a,b,c");
+    });
   });
 });
