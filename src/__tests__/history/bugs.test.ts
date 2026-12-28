@@ -93,6 +93,53 @@ describe("change-based undo regressions", () => {
     expect(Object.hasOwn(s, "b")).toBe(true);
     expect(s.b).toBeUndefined();
   });
+
+  it("a Date in the store does not make a turn that ends where it started into a step", () => {
+    const s = store({ d: new Date(1000), count: 0 });
+    const h = history(s);
+    s.count = 1;
+    s.count = 0;
+    h.flush();
+    expect([h.canUndo, h.currentIndex]).toEqual([false, 0]);
+  });
+
+  it("records NaN, Infinity, and a replaced RegExp, and undo puts the old value back", () => {
+    const s: any = store({ x: null, r: /a/ });
+    const h = history(s);
+    s.x = NaN;
+    h.flush();
+    expect(h.canUndo).toBe(true);
+    h.undo();
+    expect(s.x).toBe(null);
+
+    s.x = Infinity;
+    h.flush();
+    h.undo();
+    expect(s.x).toBe(null);
+
+    s.x = -Infinity;
+    h.flush();
+    h.undo();
+    expect(s.x).toBe(null);
+
+    s.r = /b/;
+    h.flush();
+    expect(s.r.source).toBe("b");
+    h.undo();
+    expect(s.r.source).toBe("a");
+    h.redo();
+    expect(s.r.source).toBe("b");
+  });
+
+  it("records a change from 0 to -0", () => {
+    const s = store({ x: 0 });
+    const h = history(s);
+    s.x = -0;
+    h.flush();
+    expect(h.canUndo).toBe(true);
+    h.undo();
+    expect(Object.is(s.x, 0)).toBe(true);
+  });
 });
 
 const jsonKeys = (s: object) => Object.keys(s);

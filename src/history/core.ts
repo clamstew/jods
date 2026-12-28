@@ -28,10 +28,12 @@ const text = (v: any): string => {
       JSON.stringify(v, function (k, x) {
         const raw = (this as any)[k];
         if (typeof raw === "bigint") return "\0b" + raw;
+        if (typeof raw === "number" && (!Number.isFinite(raw) || Object.is(raw, -0))) return "\0n" + (Object.is(raw, -0) ? "-0" : raw);
         if (typeof raw === "function") return raw[COMPUTED_SYMBOL] ? ["\0F", mark(raw)] : "\0f";
         if (raw === undefined && k !== "") return "\0u";
         if (raw && typeof raw === "object") {
           if (raw instanceof Date) return raw.toJSON?.() ?? ["\0D", raw.getTime()];
+          if (raw instanceof RegExp) return ["\0R", raw.source, raw.flags];
           if (raw instanceof Map) return ["\0M", mark(raw), [...raw]];
           if (raw instanceof Set) return ["\0S", mark(raw), [...raw]];
           if (seen.has(raw)) return "\0c";
@@ -51,7 +53,7 @@ const differ = (was: any, o: any): string[] =>
     : Object.keys({ ...was, ...o }).filter(
         (k) =>
           Object.hasOwn(was, k) !== Object.hasOwn(o, k) ||
-          (was[k] !== o[k] && text(was[k]) !== text(o[k]))
+          (!Object.is(was[k], o[k]) && text(was[k]) !== text(o[k]))
       );
 
 // The last `input` event, seen before any handler. While it runs it has an `eventPhase`, and only typing in a text has an `inputType`.
