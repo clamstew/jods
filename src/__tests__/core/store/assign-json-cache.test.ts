@@ -223,6 +223,7 @@ describe("persist and sync json() freshness after assign() (#218)", () => {
     const h = history(s);
 
     assign(s, { count: 1, nested: { n: 2 }, items: [1, 2] });
+    h.flush();
     assign(s, { count: 2, nested: { n: 3 }, items: [1, 2, 3] });
     await waitForSave();
     expect(JSON.parse(storage.data["history-persist"]).count).toBe(2);

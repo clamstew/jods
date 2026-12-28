@@ -74,7 +74,7 @@ describe("undo and save", () => {
     const paused = history(s, { throttleMs: 300 });
     type(s);
     vi.advanceTimersByTime(300);
-    expect([each.entries.length, paused.entries.length]).toEqual([6, 2]);
+    expect([each.currentIndex, paused.currentIndex]).toEqual([1, 1]);
   });
   it("persist writes once per pause", () => {
     const s = store({ text: "" });

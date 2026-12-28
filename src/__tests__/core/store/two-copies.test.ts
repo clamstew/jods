@@ -39,9 +39,11 @@ describe("a store of one copy of jods and a helper of another one", () => {
     const s = make();
     const h = parts.history.history(s);
     s.l[0].b = 2;
+    h.flush();
     s.l[0].b = 3;
+    h.flush();
     s.l.push({ b: 4 });
-    expect(h.entries.length).toBe(4);
+    expect(h.currentIndex).toBe(3);
     h.undo();
     h.undo();
     expect(A.json(s)).toEqual({ a: 1, l: [{ b: 2 }] });

@@ -6,7 +6,7 @@ export const EXPORTS: Record<string, readonly string[]> = {
   "jods/html": "html HtmlResult HtmlValue render".split(" "),
   "jods/html/hydrate": "html HtmlResult HtmlValue render".split(" "),
   "jods/list": "ListKeyFn ListRenderFn reconcileList".split(" "),
-  "jods/history": "history History HistoryEntry HistoryOptions IHistory".split(" "),
+  "jods/history": "history History HistoryOptions".split(" "),
   "jods/persist": "ALWAYS_PERSIST clearPersisted defaultErrorHandler getPersisted getPersistMeta isPersistAvailable isPersisted isPersistStorage NEVER_PERSIST persist PersistFilter PersistMeta PersistOperation PersistOptions PersistStorage VersionedState".split(" "),
   "jods/persist/adapters": "createAPIStorage createEncryptedStorage createFallbackStorage createIndexedDBStorage createMemoryStorage EncryptedStorageOptions".split(" "),
   "jods/persist/filter": "ALWAYS_PERSIST filter FilterRules NEVER_PERSIST".split(" "),

@@ -72,6 +72,7 @@ it("json() has its value. JSON.stringify() leaves it out, so what is saved can b
 it("undo() leaves it alone, also when it comes before its data", () => {
   const s = make(), h = history(s);
   s.first = "Bo";
+  h.flush();
   batch(s, () => {
     s.last = "Ray";
     s.list.push(5);

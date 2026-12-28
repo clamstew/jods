@@ -4,7 +4,7 @@
 
 import { Store, StoreState } from "../core/store";
 import { History } from "./core";
-import { HistoryOptions, HistoryEntry, IHistory } from "./types";
+import type { HistoryOptions } from "./types";
 
 /**
  * Undo and redo for a store. After `persist()`, so that loading is no step:
@@ -15,7 +15,7 @@ import { HistoryOptions, HistoryEntry, IHistory } from "./types";
  * notesHistory.undo(); // both are back
  * ```
  *
- * One step for each write, or for each `batch()`. Text typed into one field is one step, until a
+ * What one turn of your code writes is one step. Text typed into one field is one step, until a
  * pause of a second or another write. `render()` follows `canUndo` and `canRedo`.
  */
 export function history<T extends StoreState>(
@@ -25,5 +25,5 @@ export function history<T extends StoreState>(
   return new History<T>(store as T & Store<T>, options);
 }
 
-export type { HistoryOptions, HistoryEntry, IHistory };
+export type { HistoryOptions };
 export { History };

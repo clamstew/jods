@@ -32,7 +32,7 @@ describe("one change from another tab is one undo step (#461)", () => {
   it("undo and redo take back all of it", () => {
     const { s, h } = app();
     otherTab(other);
-    expect(h.entries.length).toBe(2);
+    expect(h.currentIndex).toBe(1);
     h.undo();
     expect(JSON.parse(JSON.stringify(s))).toEqual(start());
     h.redo();
@@ -42,8 +42,9 @@ describe("one change from another tab is one undo step (#461)", () => {
   it("a key that is deleted there belongs to it too", () => {
     const { s, h } = app();
     otherTab(other);
+    h.flush();
     otherTab({ ...start(), nextId: 3 });
-    expect(h.entries.length).toBe(3);
+    expect(h.currentIndex).toBe(2);
     h.undo();
     expect(s.extra).toBe(true);
     expect(s.nextId).toBe(2);
@@ -52,11 +53,15 @@ describe("one change from another tab is one undo step (#461)", () => {
   it("your own next change is a step of its own", () => {
     const { s, h } = app();
     otherTab(other);
+    h.flush();
     s.nextId = 3;
+    h.flush();
     otherTab({ ...other, items: [] });
+    h.flush();
     s.nextId = 4;
-    const seen = h.entries.map(({ state }: any) => [state.items.length, state.nextId]);
-    expect(seen).toEqual([[0, 1], [1, 2], [1, 3], [0, 3], [0, 4]]);
+    expect([s.items.length, s.nextId, h.currentIndex]).toEqual([0, 4, 4]);
+    h.undo();
+    expect([s.items.length, s.nextId]).toEqual([0, 3]);
   });
 
   it("readers of the history and of the store see the step", () => {
@@ -73,7 +78,7 @@ describe("one change from another tab is one undo step (#461)", () => {
     const { s, h } = app({ throttleMs: 20 });
     otherTab(other);
     vi.advanceTimersByTime(20);
-    expect(h.entries.length).toBe(2);
+    expect(h.currentIndex).toBe(1);
     h.undo();
     expect(s.nextId).toBe(1);
   });
@@ -85,7 +90,7 @@ describe("one change from another tab is one undo step (#461)", () => {
       otherTab(other);
       s.nextId = 5;
     });
-    expect(h.entries.length).toBe(2);
+    expect(h.currentIndex).toBe(1);
     expect(s.items.length).toBe(1);
     h.undo();
     expect(JSON.parse(JSON.stringify(s))).toEqual(start());
@@ -99,7 +104,7 @@ describe("one change from another tab is one undo step (#461)", () => {
       })
     );
     otherTab(other);
-    expect(h.entries.length).toBe(2);
+    expect(h.currentIndex).toBe(1);
     h.undo();
     expect(s.items.length).toBe(0);
   });
@@ -111,14 +116,14 @@ describe("one change from another tab is one undo step (#461)", () => {
       s.subscribe(() => {
         if (s.nextId !== 2) return;
         h.destroy();
-        then = h.entries.length;
+        then = h.currentIndex;
       })
     );
     otherTab(other);
     expect(s.nextId).toBe(2);
     // The values arrive together, so the step was whole when the app stopped the history.
-    expect(h.entries.at(-1)!.state).toEqual(other);
+    expect(JSON.parse(JSON.stringify(s))).toEqual(other);
     s.nextId = 3;
-    expect([then, h.entries.length]).toEqual([2, 2]);
+    expect([then, h.currentIndex]).toEqual([1, 1]);
   });
 });

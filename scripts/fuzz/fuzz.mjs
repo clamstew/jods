@@ -646,7 +646,7 @@ export function genProgram(seed, index, forceProfile, gopts = {}) {
       [0.3, () => `Object.getOwnPropertyDescriptor(${s}, "${R.pick(["a", "o", "ca"])}")?.value`],
       [0.3, () => `Object.entries(${s}.${ok(s)})`],
       [gopts.dev ? 6 : 0, () => devExpr(s)],
-      [histNames.length ? 1.2 : 0, () => { const h = R.pick(histNames); return R.pick([`${h}?.${R.pick(CAN_UNDO)}`, `${h}?.${R.pick(CAN_REDO)}`, `${h}?.currentIndex`, `${h}?.entries.length`, `${h}?.getCurrentIndex()`]); }],
+      [histNames.length ? 1.2 : 0, () => { const h = R.pick(histNames); return R.pick([`${h}?.${R.pick(CAN_UNDO)}`, `${h}?.${R.pick(CAN_REDO)}`, `${h}?.currentIndex`]); }],
     ])();
   // ---- what the hints of a development build look at ----
   const devExpr = (s) => {
@@ -907,7 +907,7 @@ export function genProgram(seed, index, forceProfile, gopts = {}) {
       [useBatch ? 0.8 : 0, () => ({ k: "try", body: [{ k: "batch", store: s, body: batchBody(s, 0) }, writeStmt(s, false)] })],
       [useBatch ? 1 : 0, () => `beginBatch(${s})`],
       [useBatch ? 1.2 : 0, () => `commitBatch()`],
-      [histNames.length ? (is("history") ? 9 : 4) : 0, () => { const h = R.pick(histNames); return R.w([[5, `${h}?.${R.pick(UNDO)}()`], [3, `${h}?.${R.pick(REDO)}()`], [2, `${h}?.travelTo(${R.int(4)})`], [2, `log(() => [${h}?.getCurrentIndex(), ${h}?.${R.pick(CAN_UNDO)}, ${h}?.${R.pick(CAN_REDO)}])`], [2, `log(() => ${h}?.getEntries().map((e) => e.state))`], [0.5, `${h}?.clear()`], [0.4, `${h}?.destroy()`]]); }],
+      [histNames.length ? (is("history") ? 9 : 4) : 0, () => { const h = R.pick(histNames); return R.w([[5, `${h}?.${R.pick(UNDO)}()`], [3, `${h}?.${R.pick(REDO)}()`], [2, `${h}?.travelTo(${R.int(4)})`], [2, `log(() => [${h}?.currentIndex, ${h}?.${R.pick(CAN_UNDO)}, ${h}?.${R.pick(CAN_REDO)}])`], [0.5, `${h}?.clear()`], [0.4, `${h}?.destroy()`]]); }],
       [liveElems.length ? (is("element") ? 8 : 3) : 0, () => { const e = R.pick(liveElems); return R.w([[6, `tick()`], [1, `${e}.update()`], [1, `${e}.disconnectedCallback()`], [1, `${e}.connectedCallback()`]]); }],
     ])();
     P.main.push(stmt);
@@ -948,7 +948,7 @@ export function genProgram(seed, index, forceProfile, gopts = {}) {
   if (useElem) for (let i = E.length - 1; i > 0; i--) if (E[i] !== "tick()" && !/^log\(/.test(E[i])) E.splice(i + 1, 0, "tick()");
   E.push(`tick()`);
   for (const s of SN) E.push(`log(() => [Reflect.ownKeys(${s}), JSON.stringify(${s}), json(${s}) === json(${s})])`);
-  for (const h of histNames) E.push(`log(() => [${h}?.getCurrentIndex(), ${h}?.getEntries().map((e) => e.state)])`);
+  for (const h of histNames) E.push(`log(() => [${h}?.currentIndex, ${h}?.canUndo, ${h}?.canRedo])`);
   E.push(`log(() => isBatchActive())`);
   if (dense) P.dense = true;
   if (safe) {

@@ -29,5 +29,5 @@ It does not cover what `JodsElement` puts in the DOM, `persist`, `sync`, `stream
 Three smaller ones take a folder that has a `dist`, such as `.` or an unpacked version from npm:
 
 - `node scripts/fuzz/json.mjs . 60`: `json()`, and what those who read it hear, against a slow and simple copy. It prints `{}` when nothing is wrong
-- `node scripts/fuzz/undo.mjs .`: `undo()`, `redo()` and `clear()`, also in subscribers. It prints one line for each program. Run it for two versions and compare with `diff`
+- `node scripts/fuzz/undo.mjs . 60`: undo against plain copies of the whole state. Writes, `undo()`, `redo()`, `travelTo()`, `flush()` and `clear()` in one turn, in a `batch()` or not, with stores inside each other and a second history. It prints `{}` when nothing is wrong
 - `node scripts/fuzz/readers.mjs . 60`: subscribers that come and go around stores inside stores, and computed values that lose their last reader. Each subscriber must always hold the newest value. It found a bug that was in 5.0.0 to 5.0.4 (#589), on average once in 65 programs

@@ -9,6 +9,7 @@ const setup = () => {
   const counter = store({ count: 0 });
   const counterHistory = history(counter);
   counter.count = 1;
+  counterHistory.flush();
   counter.count = 2;
   return { counter, counterHistory };
 };
@@ -17,7 +18,7 @@ describe("computed() values that read a history", () => {
   it("are up to date after every kind of change when nothing subscribes to them", () => {
     const { counter, counterHistory } = setup();
     const read = () =>
-      [counterHistory.currentIndex, counterHistory.entries.length, counterHistory.canUndo, counterHistory.canRedo].join();
+      [counterHistory.currentIndex, counterHistory.canUndo, counterHistory.canRedo].join();
     const alone = computed(read);
     const state = computed(read); // `twice` listens to this one
     const twice = computed(() => `${state()} ${state()}`);
@@ -32,6 +33,7 @@ describe("computed() values that read a history", () => {
       () => counterHistory.redo(),
       () => counterHistory.undo(),
       () => counter.count++,
+      () => counterHistory.flush(),
       () => counter.count++,
       () => batch(counter, () => {
         counter.count++;

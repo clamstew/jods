@@ -36,7 +36,7 @@ it("a subscriber that ends an undo step hears of the next change", () => {
   s.a = 1;
   s.a = 2;
   s.a = 3;
-  expect(h.getEntries().map((e) => e.state.a)).toEqual([0, 1, 2, 3]);
+  expect(h.currentIndex).toBe(3);
   h.undo();
   expect(s.a).toBe(2);
 });

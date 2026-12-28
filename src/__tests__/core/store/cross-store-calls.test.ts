@@ -108,6 +108,7 @@ it("history tells readers of a computed over it once per write", () => {
   s.subscribe(() => void own.push(index()));
   other.subscribe(() => void far.push(index()));
   s.n = 1;
+  h.flush();
   s.n = 2;
   h.undo();
   expect(own).toEqual([0, 1, 2, 1]);

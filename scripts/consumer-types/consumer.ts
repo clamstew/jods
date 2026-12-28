@@ -60,7 +60,7 @@ counterHistory.undo();
 counterHistory.redo();
 const canUndo: boolean = counterHistory.canUndo;
 const canRedo: boolean = counterHistory.canRedo;
-const historyIndex: number = counterHistory.getCurrentIndex();
+const historyIndex: number = counterHistory.currentIndex;
 
 const memory = createMemoryStorage();
 const persisted = persist(memory, counter, {

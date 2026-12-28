@@ -18,7 +18,6 @@ try {
 // Import types for TypeScript
 import type { StoreState } from "../../../core/store";
 // Import values
-import { diff } from "../../../diff";
 import { History } from "../../../history";
 import type { Store } from "../../../core/store";
 
@@ -72,17 +71,6 @@ export interface DebuggerProps {
   height?: string | number;
 }
 
-const formatTime = (timestamp: number): string => {
-  const date = new Date(timestamp);
-  return date.toLocaleTimeString([], {
-    hour12: false,
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    fractionalSecondDigits: 3,
-  });
-};
-
 // Use any for React components to avoid type issues with dynamic React import
 export function JodsDebugger({
   history,
@@ -91,17 +79,16 @@ export function JodsDebugger({
   width = position === "bottom" ? "100%" : "300px",
   height = position === "bottom" ? "200px" : "100%",
 }: DebuggerProps): any {
-  const [entries, setEntries] = React.useState(history.getEntries());
-  const [currentIndex, setCurrentIndex] = React.useState(
-    history.getCurrentIndex()
-  );
+  const [currentIndex, setCurrentIndex] = React.useState(history.currentIndex);
+  const [canUndo, setCanUndo] = React.useState(history.canUndo);
+  const [canRedo, setCanRedo] = React.useState(history.canRedo);
   const [isOpen, setIsOpen] = React.useState(true);
 
-  // Update entries when history changes
   React.useEffect(() => {
     const intervalId = setInterval(() => {
-      setEntries(history.getEntries());
-      setCurrentIndex(history.getCurrentIndex());
+      setCurrentIndex(history.currentIndex);
+      setCanUndo(history.canUndo);
+      setCanRedo(history.canRedo);
     }, 200);
 
     return () => clearInterval(intervalId);
@@ -109,16 +96,16 @@ export function JodsDebugger({
 
   const handleTravelTo = (index: number) => {
     history.travelTo(index);
-    setCurrentIndex(index);
+    setCurrentIndex(history.currentIndex);
+    setCanUndo(history.canUndo);
+    setCanRedo(history.canRedo);
   };
 
-  const timeline = entries.map((entry, index) => ({
+  const lastIndex = currentIndex + (canRedo ? 1 : 0);
+  const timeline = Array.from({ length: lastIndex + 1 }, (_, index) => ({
     index,
-    time: formatTime(entry.timestamp),
+    time: `Step ${index}`,
   }));
-
-  const currentEntry = entries[currentIndex];
-  const prevEntry = currentIndex > 0 ? entries[currentIndex - 1] : null;
 
   // Styles
   const debuggerStyle: React.CSSProperties = {
@@ -183,14 +170,14 @@ export function JodsDebugger({
             <div>JODS Time Travel 🔮</div>
             <div>
               <button
-                disabled={currentIndex <= 0}
+                disabled={!canUndo}
                 onClick={() => handleTravelTo(currentIndex - 1)}
                 style={{ marginRight: "8px" }}
               >
                 ⏮️ Previous
               </button>
               <button
-                disabled={currentIndex >= entries.length - 1}
+                disabled={!canRedo}
                 onClick={() => handleTravelTo(currentIndex + 1)}
               >
                 Next ⏭️
@@ -205,8 +192,8 @@ export function JodsDebugger({
           />
 
           <div style={{ marginTop: "8px" }}>
-            State {currentIndex + 1} of {entries.length}:{" "}
-            {timeline[currentIndex]?.time}
+            Step {currentIndex}
+            {canRedo ? " (redo available)" : ""}
           </div>
         </div>
 
@@ -232,15 +219,15 @@ export function JodsDebugger({
             <div style={{ marginBottom: "8px", fontWeight: "bold" }}>
               Current State:
             </div>
-            <pre>{JSON.stringify(currentEntry?.state || {}, null, 2)}</pre>
+            <pre>{JSON.stringify({ canUndo, canRedo, currentIndex }, null, 2)}</pre>
           </div>
 
-          {showDiff && prevEntry && (
+          {showDiff && canUndo && (
             <div style={{ flex: 1, overflow: "auto", padding: "8px" }}>
               <div style={{ marginBottom: "8px", fontWeight: "bold" }}>
                 Changes:
               </div>
-              <pre>{JSON.stringify((currentEntry && diff(prevEntry.state, currentEntry.state)) || {}, null, 2)}</pre>
+              <pre>Undo takes back the last recorded step.</pre>
             </div>
           )}
         </div>

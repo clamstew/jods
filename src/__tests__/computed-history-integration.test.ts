@@ -31,6 +31,7 @@ describe("Computed Properties + History Integration", () => {
       // Make some changes
       appState.count = 10; // doubled should be 20
       expect(appState.doubled).toBe(20);
+      appHistory.flush();
 
       appState.count = 15; // doubled should be 30
       expect(appState.doubled).toBe(30);
@@ -62,7 +63,9 @@ describe("Computed Properties + History Integration", () => {
 
       // Make changes
       appState.count = 2;
+      appHistory.flush();
       appState.count = 3;
+      appHistory.flush();
       appState.count = 4;
 
       // Travel to index 1 (count=2)
@@ -111,6 +114,7 @@ describe("Computed Properties + History Integration", () => {
       todoState.todos = [{ text: "Task 1", completed: false }];
       expect(todoState.total).toBe(1);
       expect(todoState.pending).toBe(1);
+      todoHistory.flush();
 
       // Complete it
       todoState.todos = [{ text: "Task 1", completed: true }];
@@ -255,6 +259,7 @@ describe("Computed Properties + History Integration", () => {
       expect(appState.stats.total).toBe(2);
       expect(appState.stats.completed).toBe(1);
       expect(appState.stats.pending).toBe(1);
+      appHistory.flush();
 
       // Add more
       appState.todos = [
@@ -279,8 +284,7 @@ describe("Computed Properties + History Integration", () => {
       expect(appState.stats.pending).toBe(0);
 
       // Time-travel forward to latest
-      const latestIndex = appHistory.getEntries().length - 1;
-      appHistory.travelTo(latestIndex);
+      appHistory.travelTo(2);
       expect(appState.stats.total).toBe(3);
       expect(appState.stats.completed).toBe(2);
       expect(appState.stats.pending).toBe(1);
@@ -327,12 +331,14 @@ describe("Computed Properties + History Integration", () => {
     if (inBatch) batch(s, set);
     else set();
     s.count = 2;
+    h.flush();
     s.total = computed(() => s.count * 5);
+    h.flush();
     s.count = 3;
     expect(s.total).toBe(15);
-    h.travelTo(0);
-    expect(s.total).toBe(3);
     h.travelTo(1);
+    expect(s.total).toBe(6);
+    h.travelTo(2);
     expect(s.total).toBe(10);
   });
 });
