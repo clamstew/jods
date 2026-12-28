@@ -1,7 +1,6 @@
 import { expect, it, vi } from "vitest";
 import { store } from "../../index";
 import { history } from "../../history";
-import { createTestHistory } from "../../history/test-adapter";
 
 const setup = () => {
   const counter = store({ count: 0 });
@@ -48,7 +47,7 @@ it("they go through an overridden travelTo(), and only for a step that exists", 
 it("undo() works on the history of the test adapter", () => {
   const print = vi.spyOn(console, "log").mockImplementation(() => {});
   const counter = store({ count: 0 });
-  const counterHistory = createTestHistory(counter);
+  const counterHistory = history(counter);
   counter.count = 1;
   counter.count = 2;
   counterHistory.undo();
