@@ -2,7 +2,7 @@
 (*
  * TLA+ specification covering computed-value edge cases.
  *
- * Status at clamstew/jods main @ c479ad6ffef546f0b93a2aa9921abb819c2daffd (jods@5.2.0):
+ * Status at clamstew/jods main @ 4edf0dba25ff62d186fb265ae7b0d84a2a5c83ef (jods@5.2.1):
  *   - Issue #120 item 2 (BUG-120-2): FIXED. Array mutators call wake() on the
  *     array Node (engine.ts:502-513, 570), so "const arr = s.items; computed(() => arr.length)"
  *     is fresh after push.
@@ -13,14 +13,14 @@
  *     because read-log watchers compare via peek() without per-key signal deletion,
  *     computed values refresh immediately and re-adding the key notifies.
  *
- * Mode = "main"          : main @ c479ad6ff (jods@5.2.0): all three fixed
+ * Mode = "main"          : main @ 4edf0dba2 (jods@5.2.1): all three fixed
  * Mode = "main_f4c60f9"  : main @ f4c60f9 (after PR #107, before PR #121):
  *                          #120 items 2 and 3 open, CE-13 fixed
  * Mode = "main_e857da1"  : earlier baseline e857da1 (all three open)
  * Mode = "fixed_pr121"   : PR #121 as originally proposed (fixes #120 item 2 only)
  * Mode = "fixed_all"     : hypothetical fix of all three
  *
- * Maps to (clamstew/jods @ c479ad6ff, jods@5.2.0):
+ * Maps to (clamstew/jods @ 4edf0dba2, jods@5.2.1):
  *   - src/core/store/engine.ts (wake 247-289, Node proxy get/set/deleteProperty
  *       and array mutators 468-570, computed 669-751)
  *   - src/computed/index.ts (computed re-export 1-3)
@@ -28,7 +28,7 @@
 EXTENDS Integers, FiniteSets
 
 CONSTANTS
-    Mode,       \* "main_e857da1", "main_f4c60f9", "main" (= main @ c479ad6ff), "fixed_pr121", or "fixed_all"
+    Mode,       \* "main_e857da1", "main_f4c60f9", "main" (= main @ 4edf0dba2), "fixed_pr121", or "fixed_all"
     MaxSteps    \* e.g. 5
 
 VARIABLES
