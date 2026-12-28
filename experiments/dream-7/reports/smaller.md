@@ -317,10 +317,27 @@ So that nobody has to try it again:
 | `toJSON` as a hidden property | −8 B, and `Reflect.ownKeys(store)` shows it |
 | Small sync: give changes that nobody has confirmed a new number | rows moved without reason, a lot of code |
 | Small sync: an option for the time when a server saved its state | not needed when the file is a link like all others |
+| `jods/lazy`: load the file of an element when its tag shows up the first time | works, but it is a recipe and not a part of jods. See below |
+
+**Loading pages when they are needed.** I had written here that this saves more in a big app than anything else, without measuring. Tried with one app of three small pages (packing list, orders, timers), on `next`: everything at once 14.8 kB. With the packing list first 13.8 kB, with the orders first 10.1 kB. All three pages together cost 3.2 kB more, because small files compress worse. So it is worth it only when the pages that nobody opened are large. It needs no change in jods, only ten lines in the app:
+
+```js
+const files = { "order-page": () => import("./orders.js"), "kitchen-timers": () => import("./timers.js") };
+const look = (node) => {
+  for (const tag in files) {
+    if (!node.matches?.(tag) && !node.querySelector?.(tag)) continue;
+    files[tag]();
+    delete files[tag];
+  }
+};
+new MutationObserver((changes) => changes.forEach((c) => c.addedNodes.forEach(look))).observe(document, { childList: true, subtree: true });
+look(document);
+```
+
+It looks only at new nodes. Asking the whole page after each change takes 8.6 ms with 10,000 rows and 20 tags. It does not look into a shadow root.
 
 ## 9. Not built yet
 
-- **`jods/lazy`:** load the file of an element when its tag shows up the first time. 60 to 150 B, a known pattern. For a big app that saves more than anything in this list.
 - **svg as an import** (about 101 B), a shorter rule for the caret (about 100 B).
 - `content-visibility: auto` in the docs for long lists: 10,000 long rows appear in 192 ms instead of 365, but one change takes 77 ms instead of 37. So only for lists that are mostly read.
 - **One record of changes for undo, saving and sync** (the idea of #303). Step 1 and step 4 each write down what changed.
