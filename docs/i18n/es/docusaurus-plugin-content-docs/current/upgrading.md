@@ -58,7 +58,7 @@ La comprobación de `__proto__`, `constructor` y `prototype` sigue en `jods/pers
 `provide` y `consume` de `jods/context` ya no existen. Elige una de estas opciones:
 
 - El padre renderiza a los hijos: pasa el store como propiedad, `.tabs=${this.tabs}`.
-- Marcado en HTML (`<x-tabs><x-tab>`): `const host = ancestor(this, XTabs); if (!host) throw new Error("...");`. Prefiere la clase del padre, no una etiqueta en string. En la 6.0, `ancestor()` también recorre los nodos `<slot>` asignados (`n.assignedSlot || n.parentNode || n.host`).
+- Marcado en HTML (`<x-tabs><x-tab>`): `const { tabs } = ancestor(this, XTabs);`. Prefiere la clase del padre, no una etiqueta en string. `ancestor()` lanza un error por defecto. Pasa `{ optional: true }` para obtener `null`. En la 6.0, `ancestor()` también recorre los nodos `<slot>` asignados (`n.assignedSlot || n.parentNode || n.host`).
 - Una copia por página: `import { cart } from "./stores"`.
 - Interoperabilidad Lit con `context-request`: usa [`@lit/context`](https://lit.dev/docs/data/context/) ([#622](https://github.com/clamstew/jods/issues/622)).
 
