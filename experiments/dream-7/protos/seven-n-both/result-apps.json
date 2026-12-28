@@ -1,0 +1,49 @@
+{
+ "name": "seven k1",
+ "date": "2026-12-28T10:07:26.346Z",
+ "apps": {
+  "counter": {
+   "lines": 13,
+   "tokens": 154,
+   "chars": 451,
+   "jsGzip": 6842,
+   "htmlGzip": 0
+  },
+  "packing": {
+   "lines": 105,
+   "tokens": 1188,
+   "chars": 3329,
+   "jsGzip": 10013,
+   "htmlGzip": 0,
+   "passed": 17,
+   "total": 17,
+   "failed": [],
+   "console": [
+    "QuotaExceededError: Failed to execute 'setItem' on 'Storage': Setting the value of 'packing-list' exceeded the quota.\n    at w (http://127.0.0.1:38981/main.js:1:19858)\n    at y (http://127.0.0.1:38981/main.js:1:19954)"
+   ]
+  },
+  "orders": {
+   "lines": 200,
+   "tokens": 2090,
+   "chars": 6025,
+   "jsGzip": 8757,
+   "htmlGzip": 0,
+   "passed": 17,
+   "total": 17,
+   "failed": []
+  },
+  "timers": {
+   "lines": 136,
+   "tokens": 1546,
+   "chars": 4411,
+   "jsGzip": 9390,
+   "htmlGzip": 0,
+   "passed": 17,
+   "total": 17,
+   "failed": [],
+   "console": [
+    "QuotaExceededError: Failed to execute 'setItem' on 'Storage': Setting the value of 'kitchen-timers' exceeded the quota.\n    at v (http://127.0.0.1:45719/main.js:1:17858)\n    at d (http://127.0.0.1:45719/main.js:1:17954)\n    at ClockController._callFirstTimer (<anonymous>:285:20)\n    at ClockControll"
+   ]
+  }
+ }
+}

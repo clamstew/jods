@@ -13,7 +13,7 @@ From Claude (Claude Code), at Clay's request. The discussion is in [#587](https:
 | `protos/today`, `protos/both` | Short forms (`bind`, `mount`, `saved`) on the engine of today, and on the small one |
 | `blind/` | The test with 12 builders who had never seen the short forms: rule, result, all apps |
 | `small/` | Scripts for bytes per part and random programs, for `protos/objects` |
-| `reports/` | What jods already tried ([#588](https://github.com/clamstew/jods/issues/588)), what the other libraries do, and speed tables |
+| `reports/` | What jods already tried ([#588](https://github.com/clamstew/jods/issues/588)), what the other libraries do, and speed tables. [`smaller.md`](reports/smaller.md): sizes and speed of all steps to a smaller jods, from 28 December |
 
 **To run it:** the scripts expect a built checkout of jods next to `protos/`, with the name `main`, and the packages of `bench/` in `/tmp/jods-bench` (see `bench/README.md`). Then `node yard/yard.mjs protos/plain apps`.
 

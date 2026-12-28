@@ -1,0 +1,27 @@
+{
+ "name": "seven k1",
+ "alias": {
+  "jods": "../../../seven/v/s6/dist/index.js",
+  "jods/element": "../../../seven/v/s6/dist/element.js",
+  "jods/html": "../../../seven/v/s6/dist/html.js",
+  "jods/html/hydrate": "../../../seven/v/s6/dist/html-hydrate.js",
+  "jods/persist/local": "../../../seven/v/s6/dist/persist-local.js",
+  "jods/history": "../../../seven/v/s6/dist/history.js",
+  "jods/batch": "../../../seven/v/s6/dist/batch.js",
+  "jods/react": "../../../seven/v/s6/dist/react.js",
+  "jods/preact": "../../../seven/v/s6/dist/preact.js",
+  "jods/zod": "../../../seven/v/s6/dist/zod.js",
+  "jods/persist": "../../../seven/v/s6/dist/persist.js",
+  "jods/persist/adapters": "../../../seven/v/s6/dist/persist-adapters.js",
+  "jods/persist/session": "../../../seven/v/s6/dist/persist-session.js",
+  "jods/persist/indexeddb": "../../../seven/v/s6/dist/persist-indexeddb.js",
+  "jods/sync": "../../../seven/v/s6/dist/sync.js",
+  "jods/stream": "../../../seven/v/s6/dist/stream.js",
+  "jods/h": "../../../seven/v/s6/dist/h.js",
+  "jods/list": "../../../seven/v/s6/dist/list.js",
+  "jods/diff": "../../../seven/v/s6/dist/diff.js",
+  "jods/persist/filter": "../../../seven/v/s6/dist/persist-filter.js",
+  "jods/sync/protect": "../../../seven/v/s6/dist/sync-protect.js",
+  "jods/i18n": "../../../seven/v/s6/dist/i18n.js"
+ }
+}
