@@ -156,7 +156,7 @@ Vue 3.5, Svelte 5, Lit 3 and Solid 2 also tell later, in a microtask. Our ledger
 | Random programs with subscribers, computed values, elements, getters, stops, errors | 24,083, two different: a subscriber that changes what it reads runs twice for one change and then waits for the next one. The checker wants more, but 5.2.1 and `next` do the same |
 | Readers that read nothing or throw for a while | 18,325, 0 wrong. `next`: 20 of 11,144, see `#629` |
 | Elements against today's, side by side in Chrome: props, attributes, late definition, server HTML | 1,200 programs. 34 differ with server HTML (`onconnect()` comes before the first drawing), 15 in an own `set`: attributes go through it now |
-| Undo against a list of JSON texts | 9,303 programs, 111,529 turns, 0 wrong |
+| Undo against a list of JSON texts | 144,304 programs, 1.7 million turns, 0 wrong |
 | Unit tests of today, unchanged, with a pause after each statement (`each-statement.mjs`) | 2,573 pass, 352 fail |
 
 The 352: 78 want the error of a subscriber in the line that wrote. About 130 are undo tests of step 1. About 60 are stores of other libraries, `static hydrate` and the old way elements and templates talk to each other. The rest look at `batch()`, at how often something is drawn, at a store inside a store, or right after a write.
@@ -334,7 +334,7 @@ node scripts/trial/weigh.mjs            # sizes
 node scripts/trial/readers.mjs dist 20  # does everybody hear of what they read?
 node scripts/trial/pause.mjs dist 20    # also after a pause?
 node scripts/trial/undo.mjs dist 20     # undo against a list of JSON texts
-node scripts/trial/writes.mjs .         # what a write costs, until everybody heard of it
+node scripts/trial/writes.mjs .         # what a write costs, until everybody heard of it (two minutes)
 node scripts/trial/sync.mjs dist 20     # do all sides end the same? SYNC=sync in front: today's jods/sync
 node scripts/trial/sync-real.mjs        # Chrome pages, and a server that is killed again and again
 node scripts/trial/sync-server.mjs      # a list to try by hand, http://localhost:8080
