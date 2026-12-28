@@ -54,46 +54,6 @@ import { flushPromises } from "../test/testUtils";
 await flushPromises();
 ```
 
-### Store-Specific Test Utilities (`storeTestUtils.ts`)
-
-#### `createTestSubscriber`
-
-Creates a subscriber function with test metadata for testing specific store behaviors.
-
-```typescript
-import { createTestSubscriber, StoreTestMode } from "../test/storeTestUtils";
-
-const subscriber = createTestSubscriber(
-  (state) => {
-    console.log(state.count);
-  },
-  { testMode: StoreTestMode.UNSUBSCRIBE_TEST }
-);
-```
-
-#### `createSubscriberWithDeps`
-
-Creates a subscriber with pre-defined dependencies for testing dependency tracking.
-
-```typescript
-import { createSubscriberWithDeps } from "../test/storeTestUtils";
-
-const subscriber = createSubscriberWithDeps(["firstName", "age"]);
-// This subscriber is pre-configured to track "firstName" and "age"
-```
-
-#### `isTestSubscriber`
-
-Checks if a subscriber has the specified test mode.
-
-```typescript
-import { isTestSubscriber, StoreTestMode } from "../test/storeTestUtils";
-
-if (isTestSubscriber(subscriber, StoreTestMode.SIGNAL_REACTIVITY)) {
-  // Handle reactivity test specific code
-}
-```
-
 ### History-Specific Test Utilities (`historyTestUtils.ts`)
 
 #### `setHistoryTestMode`
