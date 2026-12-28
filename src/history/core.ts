@@ -14,7 +14,8 @@ const stays = (was: any, now: any) => typeof now === "function" && (was === unde
 /** The keys that are different in `b`, or only the first one. It runs no getter. step: `a` is as it was before that. */
 const differ = (a: any, b: any, one?: number, step?: Step, deep = 0): string[] => {
   const out: string[] = [];
-  for (const k of new Set(Object.is(a.length, b.length) ? [...Object.keys(a), ...Object.keys(b)] : ["length"])) {
+  // Two lists of another length are different, whatever is in them. In an object, `length` is a key like any other
+  for (const k of new Set(Array.isArray(a) && a.length !== b.length ? ["length"] : [...Object.keys(a), ...Object.keys(b)])) {
     const x = raw(valueAt(a, k)), y = raw(valueAt(b, k));
     if (!(k in a && k in b && same(x, y, step, deep)) && !stays(x, y) && out.push(k) && one) break;
   }

@@ -178,6 +178,14 @@ it.each<[string, object, (s: any) => void]>([
   ["null instead of an invalid date", { due: new Date(NaN) }, (s) => (s.due = null)],
   ["an invalid date instead of Infinity", { due: Infinity }, (s) => (s.due = new Date(NaN))],
   ["a write beside a length that is NaN", { box: { length: NaN, width: 1 } }, (s) => (s.box.width = 2)],
+  [
+    "a write beside a length that is an equal object",
+    { box: { length: { cm: 1 }, width: 1 } },
+    (s) => {
+      s.box.length = { cm: 1 };
+      s.box.width = 2;
+    },
+  ],
   ["an object that looks like the list before it", { tags: ["a"] }, (s) => (s.tags = { 0: "a", length: 1 })],
 ])("%s is a step", async (_, start, write) => {
   const s = store(start), h = history(s);
