@@ -6,7 +6,7 @@
  * Apps that do not hydrate keep `jods/html`. After the walk, updates use `jods/html`.
  */
 
-import { Inst, Result, find, flat, getTemplate, homes, inSvg, render as paint, roots, type HtmlValue } from "./runtime";
+import { HOME, Inst, ROOT, Result, SHOWN, flat, getTemplate, inSvg, render as paint, type HtmlValue } from "./runtime";
 
 /** Shows `result` in `root`. After the first walk, this is the same update path as `jods/html`. */
 export const render: (root: ParentNode, result: HtmlResult) => void = paint as never; // paint: 5.0 render
@@ -40,101 +40,90 @@ const skip = (n: any, stop: any, keep?: string | number): any => {
   return n;
 };
 
-const adopt = (result: any, svg: any, parent: any, from: any, stop: any): any => {
-  const t = getTemplate(result.strings, svg), partsAt = find(t, t.root); // t: parsed template; partsAt: proto nodes
-  const at: any[] = [], own: Node[] = []; // at: part nodes; own: instance nodes
-  const next = walk(t, t.root, parent, from, stop, partsAt, at, own, result.values, svg || inSvg(parent));
-  if (next === false) return;
-  const inst = new Inst(result, svg, 1, { root: 0, n: own, at });
-  inst.set(result.values, 1);
+/**
+ * Takes over the nodes of the page that show `result`: those in `parent`, from `from` up to `stop`.
+ * own: the first of its own nodes, when it stands in a hole. Without it, `parent` has nothing else.
+ * Gives [the Inst, the next node], or nothing when the nodes are other ones.
+ */
+const adopt = (result: any, parent: any, from: any, stop: any, own?: Node[]): any => {
+  const { strings, values } = result, t = getTemplate(strings, inSvg(parent)), at: any[] = []; // at: the node of each part
+  // walk: goes through the children of a node of the template and those of a node of the page. ln: where
+  // it is on the page. mine: gets the nodes. Gives the next node, or false
+  const walk = (proto: any, live: any, ln: any, stop: any, mine: Node[]): any => {
+    for (let p = proto.firstChild; p; p = p.nextSibling) {
+      const part = t.parts.find((x) => x.el === p);
+      let node: any;
+      if (part && !part.t) {
+        const taken = takeHole(part.g ? part.g(values) : values[part.i], live, ln, stop, p.nextSibling);
+        if (!taken) return false;
+        [ln, node] = taken;
+      } else if (p.nodeType === 3 && !p.data.trim()) continue;
+      else {
+        node = skip(ln, stop, p.nodeType === 8 ? p.data : undefined);
+        if (!node || node === stop || node.nodeType !== p.nodeType) return false;
+        if (p.nodeType === 1) {
+          if (node.localName !== p.localName) return false;
+          const rest = walk(p, node, node.firstChild, null, []);
+          if (rest === false || skip(rest, null)) return false;
+        } else if (node.data !== p.data) {
+          // The HTML parser made one text of this one and the next.
+          if (p.nodeType === 8 || !node.data.startsWith(p.data)) return false;
+          node.splitText(p.data.length);
+        }
+        ln = node.nextSibling;
+      }
+      mine.push(node);
+      t.parts.forEach((x, i) => x.el === p && (at[i] = node));
+    }
+    return ln;
+  };
+  const n = own || [], next = walk(t.root.parentNode || t.root, parent, from, stop, n);
+  if (next === false || (!own && skip(next, stop))) return;
+  const inst = Object.assign(Object.create(Inst.prototype), { t, s: strings, k: values[t.key] ?? undefined, v: [], n, at });
+  inst.set(values, 1);
   return [inst, next];
 };
 
-const walk = (t: any, protoParent: any, liveParent: any, from: any, stop: any, partsAt: any[], at: any[], own: Node[], values: readonly unknown[], svg: any): any => {
-  let ln = from !== undefined ? from : liveParent.firstChild; // ln: live cursor. undefined: start of this parent. null: cursor already past the last child
-  for (let proto = protoParent.firstChild; proto; proto = proto.nextSibling) { // proto: template node being matched
-    const hole = partsAt.indexOf(proto);
-    if (hole >= 0 && !t.parts[hole].t) {
-      const taken = takeHole(hole, values[t.parts[hole].i], liveParent, ln, stop, proto, svg, at); // taken: [next live, anchor]
-      if (!taken) return false;
-      ln = taken[0];
-      own.push(taken[1]);
-    } else if (proto.nodeType !== 3 || proto.data.trim()) {
-      ln = skip(ln, stop, proto.nodeType === 8 ? proto.data : undefined);
-      if (proto.nodeType === 3) {
-        if (ln?.nodeType !== 3 || ln === stop) return false;
-        if (ln.data !== proto.data) {
-          if (!ln.data.startsWith(proto.data)) return false;
-          ln.splitText(proto.data.length);
-        }
-      } else if (proto.nodeType === 8) {
-        if (ln?.nodeType !== 8 || ln === stop || ln.data !== proto.data) return false;
-      } else {
-        if (ln?.nodeType !== 1 || ln === stop || ln.localName !== proto.localName) return false;
-        partsAt.forEach((node, i) => node === proto && (at[i] = ln));
-        if (walk(t, proto, ln, undefined, null, partsAt, at, [], values, svg || inSvg(ln)) === false) return false;
-      }
-      own.push(ln);
-      ln = ln.nextSibling;
-    }
-  }
-  ln = skip(ln, stop);
-  return from || stop ? ln : ln ? false : ln;
-};
-
-const takeText = (want: string, parent: any, ln: any, stop: any, bound?: any): any => {
+const takeText = (want: string, parent: any, ln: any, stop: any, bound: any): any => {
   let node: any = ln?.nodeType === 3 && ln !== stop ? ln : null;
-  if (node) {
-    if (bound?.nodeType === 3 && bound.data && node.data !== want && node.data.endsWith(bound.data)) {
-      const cut = node.data.length - bound.data.length;
-      if (cut) {
-        node.splitText(cut);
-        ln = node.nextSibling;
-      } else parent.insertBefore((node = txt("")), ln);
-    } else {
-      if (want && node.data !== want && node.data.startsWith(want)) node.splitText(want.length);
-      ln = node.nextSibling;
-    }
-  } else parent.insertBefore((node = txt(want)), ln && ln !== stop ? ln : stop);
+  if (!node) parent.insertBefore((node = txt(want)), ln || stop);
+  else if (bound?.nodeType === 3 && bound.data && node.data !== want && node.data.endsWith(bound.data)) {
+    const cut = node.data.length - bound.data.length;
+    if (cut) ln = node.splitText(cut);
+    else parent.insertBefore((node = txt("")), ln);
+  } else {
+    if (want && node.data !== want && node.data.startsWith(want)) node.splitText(want.length);
+    ln = node.nextSibling;
+  }
   return [ln, node];
 };
 
-const takeHole = (part: number, value: any, parent: any, from: any, stop: any, proto: any, svg: any, at: any[]): any => {
-  const bound = proto.nextSibling; // bound: proto node after this hole
+/**
+ * Takes over what the server put into a hole. bound: the node of the template after the hole.
+ * Gives [the next node, the text node of the hole], or nothing.
+ */
+const takeHole = (value: any, parent: any, from: any, stop: any, bound: any): any => {
   if (value == null || typeof value !== "object") {
-    const want = value == null || value === false || value === true ? "" : String(value); // want: text this hole should show
-    const taken = takeText(want, parent, skip(from, stop, want && !want.trim() ? 1 : undefined), stop, bound); // taken: [next live, text node]
-    at[part] = taken[1];
-    return taken;
+    const want = value == null || typeof value === "boolean" ? "" : String(value); // want: text this hole should show
+    return takeText(want, parent, skip(from, stop, want && !want.trim() ? 1 : undefined), stop, bound);
   }
   let ln = skip(from, stop);
-  const items: any[] = [], shown: any[] = []; // items: flattened hole values; shown: bound nodes
-  flat(value, items);
-  for (const item of items) {
+  const end: any = txt(""); // end: empty text node after the hole content
+  end[SHOWN] = [];
+  for (const item of flat(value)) {
     ln = skip(ln, stop);
     if (item instanceof Result) {
-      const nested = adopt(item, svg || inSvg(parent), parent, ln, stop);
+      // It starts with a node of its own, so other rows can go in front of it.
+      const nested = adopt(item, parent, ln, stop, [parent.insertBefore(txt(""), ln || stop)]);
       if (!nested) return;
-      shown.push(nested[0]);
+      end[SHOWN].push(nested[0]);
       ln = nested[1];
-    } else if (item?.nodeType > 0) {
-      if (ln === item) ln = ln.nextSibling;
-      const slot = { n: item }; // slot: shown app node
-      homes.set(item, slot);
-      shown.push(slot);
     } else {
-      const taken = takeText(item + "", parent, ln, stop);
-      shown.push(taken[1]);
-      ln = taken[0];
+      if (ln === item) ln = ln.nextSibling;
+      end[SHOWN].push((item[HOME] = { n: [item] }));
     }
   }
-  ln = skip(ln, stop);
-  let end: any; // end: empty text node after the hole content
-  if (ln?.nodeType === 3 && ln !== stop && !ln.data) {
-    end = ln;
-    ln = ln.nextSibling;
-  } else parent.insertBefore((end = txt("")), ln && ln !== stop ? ln : stop);
-  at[part] = { end, c: shown };
+  parent.insertBefore(end, ln || stop);
   return [ln, end];
 };
 
@@ -149,10 +138,9 @@ export function html(strings: TemplateStringsArray, ...values: HtmlValue[]): Htm
   r[jodsHydrate] = 1; // hyd: this result can adopt SSR nodes
   r[jodsRender] = (root: ParentNode, hyd?: number) => {
     if (!hyd) return paint(root, r);
-    const made = root.firstChild && adopt(r, inSvg(root as Node), root, undefined, null);
+    const made = root.firstChild && adopt(r, root, root.firstChild, null);
     if (!made) return paint(root, r), false;
-    roots.set(root, made[0]);
-    made[0].root = 0;
+    (root as any)[ROOT] = made[0];
     return true;
   };
   return r;
