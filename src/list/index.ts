@@ -39,6 +39,7 @@ export function reconcileList<T, N extends Element | Text = Element>(
   const prev = lists.get(parent) || new Map<unknown, Node>(); // prev: previous key map
   const next = new Map<unknown, Node>(); // next: next key map
   const nodes: Node[] = []; // nodes: ordered row nodes
+  const rows = new Map<Node, number>(); // rows: the number of each node in `nodes`
   const list = items || []; // list: items or empty
   const len = list.length; // len: item count
   for (let i = 0; i < len; i++) {
@@ -57,10 +58,13 @@ export function reconcileList<T, N extends Element | Text = Element>(
     const node = render(item, i, prev.get(key) as N | undefined); // node: row node
     if (node == null) continue;
     next.set(key, node);
-    nodes.push(node);
+    rows.set(node, nodes.push(node) - 1);
   }
-  const keep = new Set(nodes); // keep: rows that are in the new list
-  const old = Array.from(parent.childNodes).filter((node) => keep.has(node) || node.remove()); // old: rows on the page
-  arrange(parent, old, nodes, null);
+  const places: number[] = []; // places: where each row is on the page now
+  [...(parent as any).childNodes].forEach((node: ChildNode, i) => {
+    if (rows.has(node)) places[rows.get(node)!] = i;
+    else node.remove();
+  });
+  arrange(parent, places, nodes, null, (node) => node, (node, fn) => fn(node));
   lists.set(parent, next);
 }
