@@ -255,7 +255,7 @@ To be fair: our docs ask for one writer per key, and to load the state again aft
 | a row is removed | 1,504 / 1,622, 55,029 B | 420 / 168, 53 B |
 | the last row goes to the top | 2,866 / 2,924, 113,544 B | 800 / 673, 60 B |
 
-Changes in place take longer to send, moves are much cheaper. Today's messages for the last three grow with the list. Above 1 MB, for example when the first of 5,000 rows is removed, they are dropped, and nobody hears of it. #633 repairs that for 5.x.
+Changes in place take longer to send, moves are much cheaper. Today's messages for the last three grow with the list. Above 1 MB, for example when the first of 5,000 rows is removed, they are dropped, and only `onError` hears of it. #633 takes that limit away for 5.x. A server that takes only smaller messages still loses them. With step 4, removing one of 5,000 rows is a message of 52 bytes.
 
 **What it does not do:**
 
