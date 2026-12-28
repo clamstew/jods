@@ -118,9 +118,11 @@ Una escritura tuya llega al otro lado si se cumple todo esto:
 - **El socket sigue abierto, o solo se cierra el del emisor.** Lo que escribes con tu socket cerrado se envía cuando se vuelve a abrir. Los mensajes que otros enviaron mientras tanto no se repiten, así que vuelve a cargar el estado actual tras una desconexión. Esto vale para un mismo objeto socket que se vuelve a abrir. Si creas un socket nuevo y llamas otra vez a `sync()`, lo escrito entre medias no se envía.
 - **No se hace mientras se aplica un cambio remoto.** Cuando un suscriptor escribe en el store como respuesta a un cambio remoto, esa escritura no envía un mensaje propio, para que los dos lados no se respondan sin fin. Puede salir con una escritura posterior, o no salir nunca, así que no cuentes con que llegue al otro lado.
 - **El mensaje no supera `maxMessageSize`,** si defines uno, y `filter` lo acepta. Si no, se descarta. Si era un cambio en una lista, los cambios posteriores pueden llegar a otra fila en el otro lado, así que vuelve a cargar el estado.
-- **Tu servidor acepta mensajes de ese tamaño.** Una fila que se añade delante, se quita o se mueve envía todas las filas que van detrás. Con miles de filas, guárdalas en un objeto con el id como clave: así solo se envía esa fila.
+- **Tu servidor acepta mensajes de ese tamaño.** Si no, suele cerrar la conexión, y `onError` no se entera del cambio perdido. Sube el límite allí (`maxHttpBufferSize` en Socket.io, 1 MB por defecto), o pon ese valor en `maxMessageSize`: así solo se descarta ese mensaje, y se llama a `onError`. Un `RTCDataChannel` también tiene un límite, `connection.sctp.maxMessageSize`.
 - **Una lista puede convertirse en un objeto, y un objeto en una lista** (desde la 4.8). Si el lado que escribe tiene una versión anterior, el otro lado recibe un valor incorrecto.
 - **`undefined` llega como en JSON** (desde la 4.6). Una clave puesta a `undefined` no existe en el otro lado, y un elemento de una lista es `null` allí. Si el lado que escribe tiene la 4.5 o una anterior, una clave o un elemento nuevo puesto a `undefined` llega como `{}`.
+
+**¿Miles de filas?** Una fila que se añade a una lista o se quita de ella envía todas las filas que van detrás. Guárdalas en un objeto con el id como clave, y da a cada fila un número para ordenarlas. Así solo se envía esa fila.
 
 ## Mensajes {#syncmessage}
 

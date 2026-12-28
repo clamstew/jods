@@ -267,7 +267,7 @@ describe("jods/sync keeps every write (#288)", () => {
     const rows = () =>
       Array.from({ length: 5000 }, (_, i) => ({ id: i + 1, text: `This is row number ${i + 1}, and it has some text in it`, done: false }));
     const { A, B } = pair(() => ({ rows: rows() }), { throttle: 0 });
-    A.rows.shift(); // sends all rows behind it: 1.5 MB
+    A.rows.shift(); // sends all rows behind it, more than 1 MB
     await tick(10);
     expect(B.rows.length).toBe(4999);
     A.rows.find((r: any) => r.id === 7).done = true;

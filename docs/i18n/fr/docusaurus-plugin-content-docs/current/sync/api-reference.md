@@ -118,9 +118,11 @@ Une écriture de votre part arrive de l'autre côté si toutes ces conditions so
 - **Le socket reste ouvert, ou seul celui de l'émetteur se ferme.** Ce que vous écrivez pendant que votre socket est fermé est envoyé à sa réouverture. Les messages envoyés par les autres entre-temps ne sont pas répétés : rechargez l'état actuel après une déconnexion. Cela vaut pour un même objet socket qui se rouvre. Si vous créez un nouveau socket et rappelez `sync()`, ce qui a été écrit entre-temps n'est pas envoyé.
 - **Elle n'est pas faite pendant l'application d'un changement distant.** Quand un abonné écrit dans le store en réponse à un changement distant, cette écriture n'envoie pas de message à elle seule, pour que les deux côtés ne se répondent pas sans fin. Elle peut partir avec une écriture suivante, ou jamais : ne comptez pas sur son arrivée de l'autre côté.
 - **Le message ne dépasse pas `maxMessageSize`,** si vous en définissez un, et `filter` l'accepte. Sinon, il est abandonné. Si c'était un changement dans une liste, les changements suivants peuvent toucher une autre ligne de l'autre côté : rechargez alors l'état.
-- **Votre serveur accepte des messages de cette taille.** Une ligne ajoutée devant, supprimée ou déplacée envoie toutes les lignes qui la suivent. Avec des milliers de lignes, gardez-les dans un objet dont la clé est l'id : seule cette ligne est alors envoyée.
+- **Votre serveur accepte des messages de cette taille.** Sinon, il ferme en général la connexion, et `onError` n'apprend rien du changement perdu. Augmentez la limite sur le serveur (`maxHttpBufferSize` dans Socket.io, 1 Mo par défaut), ou donnez cette valeur à `maxMessageSize` : seul ce message est alors abandonné, et `onError` est appelé. Un `RTCDataChannel` a aussi une limite, `connection.sctp.maxMessageSize`.
 - **Une liste peut devenir un objet, et un objet une liste** (à partir de la 4.8). Si le côté qui écrit a une version plus ancienne, l'autre côté reçoit une valeur fausse.
 - **`undefined` arrive comme en JSON** (à partir de la 4.6). Une clé mise à `undefined` n'existe pas de l'autre côté, et un élément de liste y vaut `null`. Si le côté qui écrit est en 4.5 ou avant, une nouvelle clé ou un nouvel élément mis à `undefined` arrive sous la forme `{}`.
+
+**Des milliers de lignes ?** Une ligne ajoutée à une liste ou retirée envoie toutes les lignes qui la suivent. Gardez-les dans un objet dont la clé est l'id, et donnez à chaque ligne un numéro pour les trier. Seule cette ligne est alors envoyée.
 
 ## Messages {#syncmessage}
 
