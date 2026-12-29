@@ -5,6 +5,59 @@ This file lives ONLY on the `cursor/dreams` scratch branch — never merge it to
 
 ---
 
+## 2026-12-29 - React Compiler + render benchmark on published `jods@6.1.0`, and PR #654 (`20c8eb2`)
+
+Survey: `main` @ `2591d40` = **jods@6.1.0** on npm (#607 fine-grained `useJods` + `Symbol.dispose` merged). Open PRs: #654, #656 (draft), #659 (draft), #168 (draft).
+Harness (no repo checkout, npm packages only): React 19.3.1, react-dom 19.3.1, babel-plugin-react-compiler 1.0.0, jsdom 31.3.0, Node 24.24.0, valtio 3.0.0-alpha.0 and 2.3.2, zustand 5.1.1. React in development mode (needed for `act()`), same for every library. Medians of 5.
+
+### 1. React Compiler (#637) on 6.1.0 - **Fixed (9 of 9)**
+
+- The 9 cases from #637 pass with the compiler on and off on 6.1.0 and on #654. 5.2.1 in the same harness: 8 of 9 off, 4 of 9 on.
+- Commented on #637 (closing is Clay's call): https://github.com/clamstew/jods/issues/637#issuecomment-8181314331
+
+### 2. Per-row tracked reads and `items.map()` - **Big win in #654, plus an O(n^2) regression found and a one-line fix**
+
+Per-row: 1,000 rows each call `useJods(state)` and read `items[index].text`, one row changes.
+
+| | rows rendered | one update | mount |
+| --- | ---: | ---: | ---: |
+| 6.1.0 | 1,000 | 5,414 ms | 5,973 ms |
+| #654 @ `20c8eb2` | 1 | 3.5 ms | 29 ms |
+| valtio 3 alpha, `useSnapshot` per row | 3 (3 updates) | 5.7 ms (3 updates) | 49 ms |
+
+Cause in 6.1.0: reading `items` deep-clones the whole array per row and compares with deep `same()`.
+
+Parent list: parent calls `useJods(state)`, maps `items` into row components, one row edited 100 times.
+
+| | 100 updates | mount |
+| --- | ---: | ---: |
+| 6.1.0 | 4,180 ms | 38 ms |
+| #654 @ `20c8eb2` | **48,368 ms** | 477 ms |
+| #654 + array `has` patch | 3,227 ms | 30 ms |
+| valtio 3 alpha | 1,343 ms | 33 ms |
+| zustand 5.1.1 per-row selector | 79 ms | 21 ms |
+
+- Hunch: `Array.prototype.map` calls `HasProperty` per index, and the tracker's `has` trap calls `note()` -> `Reflect.ownKeys(o)` (O(n)), so O(n^2) per render.
+- Patch tried on the built `dist/track-*` only: for arrays, `has` records `length` instead of the key set. 9/9 compiler cases still pass, per-row stays 1 row, siblings stay 100 renders / ~16 ms.
+- Not checked: repo test suite, size, Preact (shares `track()`), arrays with holes.
+- Commented on #654: https://github.com/clamstew/jods/pull/654#issuecomment-8181313663
+
+### Sizes (esbuild minify, react external, gzip -9)
+
+| what an app imports | gzip |
+| --- | ---: |
+| jods 6.1.0 `{ store }` + `useJods` | 4,175 B (4.2 kB) |
+| valtio 3.0.0-alpha.0 `proxy` + `useSnapshot` | 4,721 B (4.7 kB) |
+| valtio 2.3.2 | 2,493 B (2.5 kB) |
+| zustand 5.1.1 `create` | 401 B |
+
+### Takeaways and next dream ideas
+
+- Parent-held lists still re-render every row on one row change (same as valtio). Zustand per-row selectors are ~40x faster there. A docs recipe (row components call `useJods` themselves) or a cheap per-item path could close the gap.
+- No new issue opened. Both findings belong on #637 and #654.
+
+---
+
 ## 2026-12-28 - `jods/preact` Fine-Grained Tracking + Core Array Mutation Benchmark (`jods@5.2.1` / `next`)
 
 Survey: `main` @ `a4f7ae0` = **jods@5.2.1** (`{ store }` **3,437 B** / limit 3,450 B; `full main` **5,100 B** / limit 5,100 B - 0 B headroom). `next` @ `92ef9e1` = `{ store }` **2,872 B** / limit 2,950 B, `full main` **4,162 B** / limit 4,250 B, `jods/react` **7,634 B** / limit 8,600 B, `jods/preact` **7,364 B** / limit 7,450 B (86 B headroom).
