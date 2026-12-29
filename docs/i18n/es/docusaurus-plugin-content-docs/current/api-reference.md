@@ -184,7 +184,7 @@ Un cambio después de `undo()` borra los pasos a los que iría `redo()`. Mira [D
 
 ### 🔋 `batch(store, fn)` (`jods/batch`) {#batch}
 
-Varias escrituras cuentan como una: los callbacks de `onUpdate` se ejecutan una vez, y `history` registra un paso. Devuelve lo que devuelve `fn`.
+Retiene las llamadas a los suscriptores del store hasta que vuelve el callback, así que los callbacks de `onUpdate` se ejecutan una vez. History ya registra un paso de deshacer por turno; usa `history(store, { throttleMs })` para agrupar escrituras de varios turnos. Devuelve lo que devuelve `fn`.
 
 ```js
 import { store } from "jods";
@@ -359,13 +359,22 @@ Llama a `define()` después de la clase. Si la etiqueta ya existe, no hace nada.
 
 ### `ancestor` (`jods/element`) {#ancestor}
 
-Encuentra el ancestro más cercano por constructor o selector CSS. A diferencia de `closest()`, recorre el Shadow DOM (`parentNode` o `host`). Devuelve `null` cuando no hay coincidencia. El nodo de partida no cuenta como coincidencia.
+Encuentra el ancestro más cercano por constructor o selector CSS. A diferencia de `closest()`, recorre el Shadow DOM (`parentNode` o `host`). Lanza un error cuando no hay coincidencia. El nodo de partida no cuenta como coincidencia.
 
 ```js
 import { ancestor, JodsElement } from "jods/element";
 
-const tabs = ancestor(this, XTabs); // tipado como XTabs | null
-const host = ancestor(this, "x-tabs"); // Element | null
+const tabs = ancestor(this, XTabs); // tipado como XTabs
+const host = ancestor(this, "x-tabs"); // Element
+```
+
+Una coincidencia por constructor lanza `<x-tab> must be inside <x-tabs>`, usando `customElements.getName(Target)` o el nombre de la clase. Una coincidencia por selector lanza `<x-foo> has no ancestor matching "div.wrap"`.
+
+Pasa `{ optional: true }` para devolver `null` en su lugar:
+
+```js
+const tabs = ancestor(this, XTabs, { optional: true }); // XTabs | null
+const host = ancestor(this, "x-tabs", { optional: true }); // Element | null
 ```
 
 - **Los booleanos de `static props` siguen los atributos booleanos de HTML.** Un atributo ausente significa `false`. Así, `static props = { enabled: true }` pasa a `false` al montar si el atributo no está. Pon los booleanos en `false` por defecto, y usa un nombre que sea positivo cuando el atributo está, como `disabled: false` o `open: false`.

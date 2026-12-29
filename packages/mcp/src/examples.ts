@@ -64,7 +64,7 @@ TodoApp.define("todo-app");
       'Change the store directly: todos.items.push(x), todo.done = true. No copies with map() or {...}. Removing with filter() is fine.',
       "computed: read todos.left, without () or .value.",
       "persist(store, key) loads at once and saves by itself, undone changes too. When validate returns false, the start values stay. Open tabs follow each other too, so do not add sync for that. What belongs to one tab goes in another store.",
-      "Undo is .undo(), redo is .redo(). history() after persist(). One turn is one step; `${h.currentIndex} / ${h.length}`; travelTo(h.length) is latest. Across turns, { throttleMs }. batch() only delays subscriber calls in one turn.",
+      "Undo is .undo(), redo is .redo(). history() after persist(). One turn is one step; `${h.currentIndex} / ${h.length}`; travelTo(h.length) is latest. Across turns, { throttleMs }. batch() only delays subscriber calls until the callback returns.",
       "html: @event, .property (inputs, textarea, objects), ?attribute (on or off), attribute=${value}, key=${id} on a row's first element. Text is escaped. null and false show nothing. Return one template, never a bare list.",
       '@submit does not reload the page: no preventDefault(). Other buttons in a form need type="button".',
       'Edit form with Save: <form @submit=${e => { todo.text = e.target.elements.text.value; e.target.reset(); }}> with <input name="text" value=${todo.text}>. Not .value= here: each render would put the saved text back. In a <textarea>: .defaultValue=. As a component, with a key: <main><todo-edit key=${todo.id} .todo=${todo}></todo-edit></main> (before 5.0, key only works in its own html: ${html`<todo-edit key=...>`}). No copied draft.',
@@ -188,9 +188,7 @@ XTabs.define("x-tabs");
 class XTab extends JodsElement {
   static props = { name: "" };
   render({ name }: typeof XTab.props) {
-    const host = ancestor(this, XTabs);
-    if (!host) throw new Error("<x-tab> must be placed inside <x-tabs>");
-    const { tabs } = host;
+    const { tabs } = ancestor(this, XTabs);
     return html\`<button @click=\${() => { tabs.active = name; }}>
       \${name}\${tabs.active === name ? " (on)" : ""}
     </button>\`;
@@ -199,8 +197,8 @@ class XTab extends JodsElement {
 XTab.define("x-tab");
 `,
     notes: [
-      "ancestor(el, ParentClass) walks assigned slots, parent nodes, and shadow hosts.",
-      "Prefer the parent class, not a string tag. Throw if the parent is missing.",
+      "ancestor(el, ParentClass) walks assigned slots, parent nodes, and shadow hosts. Throws by default; { optional: true } returns null.",
+      "Prefer the parent class, not a string tag.",
       "JodsElement already re-renders when a store key that render() read changes. No second subscription.",
     ],
   },
@@ -430,7 +428,7 @@ TeamPage.define("team-page");
       "A list from a store too: this.items.push(x) changes it in the store. this.items = [...] would not reach the store.",
       "The element's own list (the default in static props) is shared by all elements: this.items = [...this.items, x].",
       "Do not name a prop id, title or hidden: HTML has those.",
-      "Parent across Shadow DOM: ancestor(this, ParentClass); throw if missing. Walks slots.",
+      "Parent across Shadow DOM: ancestor(this, ParentClass) throws by default; { optional: true } for null. Walks slots.",
     ],
   },
   styles: {
@@ -596,7 +594,7 @@ NoteEditor.define("note-editor");
 `,
     notes: [
       "Typed text is one step, until a pause of a second or another change. Deleting or pasting begins a new step. For values that change by themselves, such as an answer that arrives in parts: { throttleMs: 300 }. Before jods 4.7, each letter is a step.",
-      "One turn of writes is one step, also two writes in one click. Across turns, use { throttleMs }. batch() from jods/batch is synchronous and only delays store subscriber calls in one turn. Call flush() to seal a step now.",
+      "One turn of writes is one step, also two writes in one click. Across turns, use { throttleMs }. batch() from jods/batch is synchronous and only delays store subscriber calls until the callback returns. Call flush() to seal a step now.",
       "Each step keeps only what changed, not a full snapshot. No entries, getEntries(), or getCurrentIndex(). Use reactive currentIndex and length: `${h.currentIndex} / ${h.length}`; travelTo(h.length) is the latest. Put what should not be undone in another store.",
       "Replace a Date to record a step. An in-place Date mutation is unseen by the store; undo() keeps the same Date object, as with a Map. Added methods and computed stay; a replaced computed comes back on undo.",
       "With persist: call history() after persist(), or Undo removes what was loaded.",

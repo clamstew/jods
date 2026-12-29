@@ -5,6 +5,7 @@
   "scripts": {
     "check": "node checkers/all.mjs",
     "check:self-test": "node checkers/all.mjs --self-test",
+    "test:parser": "node checkers/tlc-parser.test.mjs",
     "tlc": "node checkers/run.mjs",
     "repro": "node checkers/repro.mjs",
     "replay:sync": "node checkers/replay-sync.mjs",

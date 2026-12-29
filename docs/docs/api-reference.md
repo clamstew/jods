@@ -184,7 +184,7 @@ A change after `undo()` removes the steps that `redo()` would go to. See [Undo a
 
 ### 🔋 `batch(store, fn)` (`jods/batch`) {#batch}
 
-Several writes count as one: `onUpdate` callbacks run once, and `history` records one step. Returns what `fn` returns.
+Holds store subscriber calls until the callback returns, so `onUpdate` callbacks run once. History already records one undo step per turn; use `history(store, { throttleMs })` to group writes across turns. Returns what `fn` returns.
 
 ```js
 import { store } from "jods";
@@ -359,13 +359,22 @@ Call `define()` after the class. If the tag exists already, it does nothing.
 
 ### `ancestor` (`jods/element`) {#ancestor}
 
-Finds the nearest ancestor by constructor or CSS selector. Unlike `closest()`, it walks through Shadow DOM (`parentNode` or `host`). Returns `null` when nothing matches. The starting node itself is not a match.
+Finds the nearest ancestor by constructor or CSS selector. Unlike `closest()`, it walks through Shadow DOM (`parentNode` or `host`). Throws when nothing matches. The starting node itself is not a match.
 
 ```js
 import { ancestor, JodsElement } from "jods/element";
 
-const tabs = ancestor(this, XTabs); // typed as XTabs | null
-const host = ancestor(this, "x-tabs"); // Element | null
+const tabs = ancestor(this, XTabs); // typed as XTabs
+const host = ancestor(this, "x-tabs"); // Element
+```
+
+A constructor match throws `<x-tab> must be inside <x-tabs>`, using `customElements.getName(Target)` or the class name. A selector match throws `<x-foo> has no ancestor matching "div.wrap"`.
+
+Pass `{ optional: true }` to return `null` instead:
+
+```js
+const tabs = ancestor(this, XTabs, { optional: true }); // XTabs | null
+const host = ancestor(this, "x-tabs", { optional: true }); // Element | null
 ```
 
 - **Boolean `static props` follow HTML boolean attributes.** A missing attribute means `false`. So `static props = { enabled: true }` flips to `false` on mount when the attribute is absent. Default booleans to `false`, and use a positive-when-present name such as `disabled: false` or `open: false`.

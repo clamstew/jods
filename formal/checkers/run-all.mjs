@@ -1,10 +1,10 @@
-// Master runner: pins commit SHA + spec SHA-256 hashes, runs TLC on all 8 models (TLC mode main = main @ 4edf0dba2 jods@5.2.1 behaviour; historical modes main_7c170c46, main_9ebb8751, main_97921d84, main_fc01b76f, main_f4c60f9, main_40597ec, main_e857da1, and fixed modes)
+// Master runner: pins commit SHA + spec SHA-256 hashes, runs TLC on all 8 models (TLC mode main = main @ e434023bb jods@6.0.0 behaviour; historical modes main_7c170c46, main_9ebb8751, main_97921d84, main_f4c60f9, main_40597ec, main_e857da1, and fixed modes; HistoryCore modes v600, pr650a, perStepDeleted)
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-const COMMIT = "4edf0dba25ff62d186fb265ae7b0d84a2a5c83ef";
+const COMMIT = "e434023bb4f601ccce682eec960a360a1d42bee9";
 import { FORMAL_ROOT as ROOT, TLA_DIR, resolveTla2toolsJar, resolveJava, resultsFile } from "./paths.mjs";
 const JAR = resolveTla2toolsJar();
 const JAVA = resolveJava();
@@ -33,6 +33,8 @@ const specFiles = [
   "tla/MultiStoreBatchTrace.tla",
   "tla/HistoryCore.tla",
   "tla/HistoryCore.cfg",
+  "tla/HistoryCorePr650a.cfg",
+  "tla/HistoryCoreFixed.cfg",
   "tla/HistoryCoreTrace.tla",
 ];
 
@@ -133,7 +135,7 @@ CONSTANTS
     Mode = "${mode}"
     MaxSteps = 4`;
 
-const historyCfg = (mode, throttle, active, steps = 6) => `SPECIFICATION Spec
+const historyCfg = (mode, throttle, active, steps = 5) => `SPECIFICATION Spec
 CONSTANTS
     Mode = "${mode}"
     MaxCount = 3
@@ -141,19 +143,25 @@ CONSTANTS
     ThrottleMs = ${throttle}
     MaxSteps = ${steps}
     StartActive = ${active}`;
-const historyProps = ["TypeOK", "StateMatchesCurrentEntry", "ComputedMatchesHistoryPosition", "RecordingConsistent", "ThrottleCoalescesWrites"];
+const historyProps = [
+  "TypeOK",
+  "StateMatchesCurrentEntry",
+  "DeletedComputedNotResurrected",
+  "AddedFunctionSurvivesTravel",
+  "ComputedMatchesHistoryPosition",
+  "RecordingConsistent",
+  "ThrottleCoalescesWrites",
+];
 const historyChecks = [];
 for (const [mode, thr, act, label] of [
-  ["main", 0, "TRUE", "main"],
-  ["main_9ebb8751", 0, "TRUE", "main_9ebb8751"],
-  ["main_fc01b76f", 0, "TRUE", "main_fc01b76f"],
-  ["main_40597ec", 0, "TRUE", "main_40597ec"],
-  ["main", 100, "TRUE", "main_throttle100"],
-  ["main_25abae0f", 100, "TRUE", "main_25abae0f_throttle100"],
-  ["main", 0, "FALSE", "main_inactive"],
-  ["fixed", 0, "TRUE", "fixed"],
-  ["fixed", 100, "TRUE", "fixed_throttle100"],
-  ["fixed", 0, "FALSE", "fixed_inactive"],
+  ["v600", 0, "TRUE", "v600"],
+  ["pr650a", 0, "TRUE", "pr650a"],
+  ["perStepDeleted", 0, "TRUE", "perStepDeleted"],
+  ["v600", 100, "TRUE", "v600_throttle100"],
+  ["pr650a", 100, "TRUE", "pr650a_throttle100"],
+  ["perStepDeleted", 100, "TRUE", "perStepDeleted_throttle100"],
+  ["v600", 0, "FALSE", "v600_inactive"],
+  ["perStepDeleted", 0, "FALSE", "perStepDeleted_inactive"],
 ]) {
   for (const p of historyProps) historyChecks.push(["HistoryCore", label, historyCfg(mode, thr, act), "INVARIANT", p]);
 }

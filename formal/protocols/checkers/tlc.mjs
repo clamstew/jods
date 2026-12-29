@@ -35,6 +35,17 @@ export function cfgText({ constants, invariants = [], properties = [], spec = "S
   return lines.join("\n") + "\n";
 }
 
+// Classifies TLC output from both supported message formats for temporal violations.
+export function parseTlcClassification(out) {
+  const ok = out.includes("Model checking completed. No error has been found.");
+  const viol = out.match(/Error: Invariant (\S+) is violated/) || out.match(/Error: (Temporal properties were violated)/) || out.match(/Error: (Action property \S+ is violated)/)
+    || out.match(/Error: (Temporal property \S+ was violated)\./);
+  // Anything that is neither a clean pass nor a property violation is a
+  // tooling/spec error and must never be mistaken for a counterexample.
+  const broken = !ok && !viol;
+  return { ok, violated: viol ? viol[1] : null, broken };
+}
+
 // Runs TLC once.  Returns { ok, violated, states, distinct, depth, seconds, out, dir }.
 // `keep: true` leaves the temp directory (for -dump output) and returns it.
 export function runTlc({ module, cfg, args = [], keep = false }) {
@@ -55,14 +66,10 @@ export function runTlc({ module, cfg, args = [], keep = false }) {
     out = String(err.stdout || "") + String(err.stderr || "");
   }
   const seconds = (Date.now() - t0) / 1000;
-  const ok = out.includes("Model checking completed. No error has been found.");
-  const viol = out.match(/Error: Invariant (\S+) is violated/) || out.match(/Error: (Temporal properties were violated)/) || out.match(/Error: (Action property \S+ is violated)/);
+  const { ok, violated, broken } = parseTlcClassification(out);
   const m = [...out.matchAll(/(\d+) states generated, (\d+) distinct states found/g)].pop();
   const d = out.match(/The depth of the complete state graph search is (\d+)/);
-  // Anything that is neither a clean pass nor a property violation is a
-  // tooling/spec error and must never be mistaken for a counterexample.
-  const broken = !ok && !viol;
-  const res = { ok, violated: viol ? viol[1] : null, broken, states: m ? +m[1] : null, distinct: m ? +m[2] : null, depth: d ? +d[1] : null, seconds, out, dir };
+  const res = { ok, violated, broken, states: m ? +m[1] : null, distinct: m ? +m[2] : null, depth: d ? +d[1] : null, seconds, out, dir };
   if (!keep) rmSync(dir, { recursive: true, force: true });
   return res;
 }

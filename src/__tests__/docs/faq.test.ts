@@ -269,7 +269,7 @@ describe("the answers are true", () => {
     expect([calls, page.user]).toEqual([1, { id: 1 }]);
   });
 
-  it("50 states are kept, so 49 undos", () => {
+  it("50 states are kept, so 50 undos", () => {
     const counter = jods.store({ count: 0 });
     const past = history(counter);
     for (let i = 0; i < 100; i++) {

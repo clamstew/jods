@@ -97,6 +97,7 @@ These changes can matter if you come from 6.0:
 | From | What changed |
 | --- | --- |
 | After 6.0 | `jods/react` needs React 18 or later. It uses `useSyncExternalStore` from `"react"`. React 16.8 and 17 are no longer supported. Optional `useJods(store, selector, isEqual)` skips re-renders when the selected value is unchanged. |
+| 6.1 | `ancestor()` throws when no parent matches. Pass `{ optional: true }` to get `null`. Prefer `const { tabs } = ancestor(this, XTabs);`. |
 
 ## From version 4 {#from-version-4}
 
@@ -105,7 +106,7 @@ Look for what you use:
 | You use | What changed |
 | --- | --- |
 | `onUpdate(cart, (state, previous) => …)`, or the same with `cart.subscribe()` | The function gets no arguments. Read from the store: `onUpdate(cart, () => show(cart.total))`. To compare with the state before, see [below](#compare). |
-| `cart.setState({ … })` | It is gone. Write the keys, `cart.note = "Gift"`, or several with `Object.assign(cart, { … })`. For one run of `onUpdate()` and one undo step, put that into [`batch()`](./batch). Leave out `computed()` keys: writing one throws. |
+| `cart.setState({ … })` | It is gone. Write the keys, `cart.note = "Gift"`, or several with `Object.assign(cart, { … })`. For one run of `onUpdate()`, put that into [`batch()`](./batch). One turn is already one undo step; across turns use `history(store, { throttleMs })`. Leave out `computed()` keys: writing one throws. |
 | `jods/remix` or `jods/react-router` | Both are gone. Use the loaders and actions of your framework, and a plain `store()` with `jods/react`: [what to use now](./guides/remix-react-router#from-version-4). |
 | `back()`, `forward()`, `canBack` or `canForward` of `history()` | They are gone. `undo()`, `redo()`, `canUndo` and `canRedo` do the same. |
 | The same function given to `onUpdate()` or `subscribe()` twice | It now runs twice, and each call returns its own function to stop it. Before, the second call added nothing. |

@@ -184,7 +184,7 @@ Un changement après `undo()` supprime les étapes où `redo()` irait. Voir [Ann
 
 ### 🔋 `batch(store, fn)` (`jods/batch`) {#batch}
 
-Plusieurs écritures comptent comme une seule : les callbacks de `onUpdate` s'exécutent une fois, et `history` enregistre une étape. Retourne ce que `fn` retourne.
+Retient les appels des abonnés du store jusqu'au retour du callback, ainsi les callbacks de `onUpdate` s'exécutent une fois. History enregistre déjà une étape d'annulation par tour ; utilisez `history(store, { throttleMs })` pour regrouper des écritures de plusieurs tours. Retourne ce que `fn` retourne.
 
 ```js
 import { store } from "jods";
@@ -359,13 +359,22 @@ Appelez `define()` après la classe. Si la balise existe déjà, il ne fait rien
 
 ### `ancestor` (`jods/element`) {#ancestor}
 
-Trouve l'ancêtre le plus proche par constructeur ou sélecteur CSS. Contrairement à `closest()`, il traverse le Shadow DOM (`parentNode` ou `host`). Renvoie `null` quand rien ne correspond. Le nœud de départ lui-même n'est pas une correspondance.
+Trouve l'ancêtre le plus proche par constructeur ou sélecteur CSS. Contrairement à `closest()`, il traverse le Shadow DOM (`parentNode` ou `host`). Lève une erreur quand rien ne correspond. Le nœud de départ lui-même n'est pas une correspondance.
 
 ```js
 import { ancestor, JodsElement } from "jods/element";
 
-const tabs = ancestor(this, XTabs); // typé XTabs | null
-const host = ancestor(this, "x-tabs"); // Element | null
+const tabs = ancestor(this, XTabs); // typé XTabs
+const host = ancestor(this, "x-tabs"); // Element
+```
+
+Une correspondance par constructeur lève `<x-tab> must be inside <x-tabs>`, en utilisant `customElements.getName(Target)` ou le nom de la classe. Une correspondance par sélecteur lève `<x-foo> has no ancestor matching "div.wrap"`.
+
+Passez `{ optional: true }` pour renvoyer `null` à la place :
+
+```js
+const tabs = ancestor(this, XTabs, { optional: true }); // XTabs | null
+const host = ancestor(this, "x-tabs", { optional: true }); // Element | null
 ```
 
 - **Les booléens de `static props` suivent les attributs booléens HTML.** Un attribut absent signifie `false`. Ainsi, `static props = { enabled: true }` passe à `false` au montage si l'attribut est absent. Mettez les booléens à `false` par défaut, et utilisez un nom positif quand l'attribut est présent, comme `disabled: false` ou `open: false`.

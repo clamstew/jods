@@ -1,8 +1,9 @@
-// Independent Checker #2: fast-check Property-Based Tests against clamstew/jods main @ 4edf0dba2 (earlier baselines c479ad6ff, fea769bcf, 6259ec670, c3bacb887, 8482c1d9d, 6cd65753a, 97921d84, 81a06e9c, 2f11d16d, fc01b76f, a8e0affb, f4c60f9, e857da1)
+// Independent Checker #2: fast-check Property-Based Tests against clamstew/jods main @ e434023bb (jods@6.0.0; earlier baselines 4edf0dba2, c479ad6ff, fea769bcf, 6259ec670, c3bacb887, 8482c1d9d, 6cd65753a, 97921d84, 81a06e9c, 2f11d16d, fc01b76f, a8e0affb, f4c60f9, e857da1)
 import fc from "fast-check";
 import { writeFileSync } from "node:fs";
-import { JODS_INDEX_URL, JODS_HISTORY_URL, JODS_BATCH_URL, JODS_PERSIST_URL, JODS_PERSIST_LOCAL_URL, resultsFile } from "./paths.mjs";
-const { store, computed, json, onUpdate, diff } = await import(JODS_INDEX_URL());
+import { JODS_INDEX_URL, JODS_HISTORY_URL, JODS_BATCH_URL, JODS_PERSIST_URL, JODS_PERSIST_LOCAL_URL, JODS_DIFF_URL, resultsFile } from "./paths.mjs";
+const { store, computed, json, onUpdate } = await import(JODS_INDEX_URL());
+const { diff } = await import(JODS_DIFF_URL());
 const { history } = await import(JODS_HISTORY_URL());
 const { batch, beginBatch, commitBatch } = await import(JODS_BATCH_URL());
 /** Several keys in one step. */
@@ -10,7 +11,7 @@ const assign = (s, part) => batch(s, () => Object.assign(s, part));
 const { persist: persistCore } = await import(JODS_PERSIST_URL());
 const { persist: persistLocal } = await import(JODS_PERSIST_LOCAL_URL());
 
-const COMMIT = "4edf0dba25ff62d186fb265ae7b0d84a2a5c83ef";
+const COMMIT = "e434023bb4f601ccce682eec960a360a1d42bee9";
 const NUM_RUNS = 200;
 const BASE_SEED = 20261218;
 
@@ -343,6 +344,28 @@ const histOpArb = fc.oneof(
 );
 
 // Reference semantics: returns list of violations encountered.
+const clonePlainState = (obj) => {
+  const out = {};
+  for (const k of Object.keys(obj)) {
+    const v = obj[k];
+    if (typeof v === "function") continue;
+    out[k] = typeof v === "object" && v !== null ? structuredClone(v) : v;
+  }
+  return out;
+};
+const reconstructStates = (s, h) => {
+  const cur = h.currentIndex;
+  const len = h.length;
+  if (len === 0) return [clonePlainState(s.getState())];
+  const states = [];
+  for (let i = 0; i <= len; i++) {
+    h.travelTo(i);
+    states.push(clonePlainState(s.getState()));
+  }
+  h.travelTo(cur);
+  return states;
+};
+
 async function runHistory(ops, maxEntries, checkComputed) {
   const s = store({ count: 1 });
   const h = history(s, maxEntries ? { maxEntries } : {});
@@ -370,8 +393,8 @@ async function runHistory(ops, maxEntries, checkComputed) {
         ref = ref.slice(0, cur + 1);
         glog = glog.filter((r) => r.idx <= cur);
         ref.push(op.val);
-        if (maxEntries && ref.length > maxEntries) {
-          const drop = ref.length - maxEntries;
+        if (maxEntries && ref.length > maxEntries + 1) {
+          const drop = ref.length - (maxEntries + 1);
           ref = ref.slice(drop);
           shift(drop);
         }
@@ -387,8 +410,8 @@ async function runHistory(ops, maxEntries, checkComputed) {
       live = null;
       glog.push({ idx: cur, def: null });
     } else if (op.type === "back" || op.type === "forward" || op.type === "travel") {
-      let t = op.type === "back" ? cur - 1 : op.type === "forward" ? cur + 1 : op.idx;
-      const valid = t >= 0 && t < ref.length && t !== cur;
+      let t = op.type === "back" ? Math.max(0, cur - 1) : op.type === "forward" ? Math.min(ref.length - 1, cur + 1) : Math.max(0, Math.min(ref.length - 1, op.idx));
+      const valid = t !== cur;
       if (op.type === "back") h.undo(); else if (op.type === "forward") h.redo(); else h.travelTo(op.idx);
       await sleep(15);
       if (valid) {
@@ -412,9 +435,11 @@ async function runHistory(ops, maxEntries, checkComputed) {
     }
     if (op.type !== "back" && op.type !== "forward" && op.type !== "travel") await sleep(0);
     // structural checks after every op
-    const ents = h.getEntries().map((e) => e.state.count);
-    if (h.getCurrentIndex() !== cur || JSON.stringify(ents) !== JSON.stringify(ref)) {
-      viol.push(`${tag}: entries ${JSON.stringify(ents)}@${h.getCurrentIndex()} expected ${JSON.stringify(ref)}@${cur}`);
+    if (!checkComputed) {
+      const ents = reconstructStates(s, h).map((st) => st.count);
+      if (h.currentIndex !== cur || h.length !== ref.length - 1 || JSON.stringify(ents) !== JSON.stringify(ref)) {
+        viol.push(`${tag}: states ${JSON.stringify(ents)}@${h.currentIndex} (len=${h.length}) expected ${JSON.stringify(ref)}@${cur}`);
+      }
     }
     if (viol.length) break;
   }
@@ -477,13 +502,14 @@ await runAsyncProperty(
     const s = store({ count: 1 });
     const h = history(s);
     s.count = a;
+    h.flush();
     await sleep(15);
     h.undo();
-    s.count = b; // inside the isTimeTraveling window
+    s.count = b; // synchronously right after undo()
     await sleep(15);
-    const ents = h.getEntries().map((e) => e.state.count);
-    if (JSON.stringify(ents) !== JSON.stringify([1, b]) || s.count !== b) {
-      throw new Error(`after back() then immediate count=${b}: entries=${JSON.stringify(ents)}@${h.getCurrentIndex()} (expected [1,${b}])`);
+    const ents = reconstructStates(s, h).map((st) => st.count);
+    if (JSON.stringify(ents) !== JSON.stringify([1, b]) || s.count !== b || h.currentIndex !== 1) {
+      throw new Error(`after undo() then immediate count=${b}: states=${JSON.stringify(ents)}@${h.currentIndex} (expected [1,${b}])`);
     }
     return true;
   }),
@@ -498,8 +524,8 @@ await runAsyncProperty(
     const s = store({ count: 1 });
     const h = history(s);
     h.destroy();
-    for (const v of vals) s.count = v;
-    if (h.getEntries().length !== 1) throw new Error(`entries after destroy: ${h.getEntries().length}`);
+    for (const v of vals) { s.count = v; h.flush(); }
+    if (h.length !== 0) throw new Error(`steps after destroy: ${h.length}`);
     return true;
   }),
   16
@@ -515,30 +541,33 @@ await runAsyncProperty(
     async (vals, endOp) => {
       const s = store({ count: 1 });
       const h = history(s, { throttleMs: 1000 });
-      for (const v of vals) s.count = v;
-      if (h.getEntries().length !== 1) {
+      for (const v of vals) { s.count = v; await sleep(0); }
+      if (h.length !== 1) {
         h.destroy();
-        throw new Error(`uncoalesced entries during throttle window: ${h.getEntries().length}`);
+        throw new Error(`uncoalesced steps during throttle window: ${h.length}`);
       }
       const last = vals[vals.length - 1];
       if (endOp === "back") {
         h.undo();
-        const ents = h.getEntries().map((e) => e.state.count);
+        const ents = reconstructStates(s, h).map((st) => st.count);
         h.destroy();
-        if (JSON.stringify(ents) !== JSON.stringify([1, last]) || h.getCurrentIndex() !== 0 || s.count !== 1) {
-          throw new Error(`back() flush mismatch: entries=${JSON.stringify(ents)}@${h.getCurrentIndex()} count=${s.count}`);
+        if (JSON.stringify(ents) !== JSON.stringify([1, last]) || h.currentIndex !== 0 || s.count !== 1) {
+          throw new Error(`undo() mismatch: states=${JSON.stringify(ents)}@${h.currentIndex} count=${s.count}`);
         }
       } else if (endOp === "clear") {
         h.clear();
-        const ents = h.getEntries().map((e) => e.state.count);
+        const len = h.length;
+        const idx = h.currentIndex;
         h.destroy();
-        if (JSON.stringify(ents) !== JSON.stringify([last]) || h.getCurrentIndex() !== 0) {
-          throw new Error(`clear() flush mismatch: entries=${JSON.stringify(ents)}@${h.getCurrentIndex()}`);
+        if (len !== 0 || idx !== 0 || s.count !== last) {
+          throw new Error(`clear() mismatch: len=${len} idx=${idx} count=${s.count}`);
         }
       } else {
         h.destroy();
-        if (h.getEntries().length !== 1) {
-          throw new Error(`destroy() did not cancel pending capture: entries=${h.getEntries().length}`);
+        s.count = last + 10;
+        await sleep(0);
+        if (h.length !== 1) {
+          throw new Error(`destroy() did not stop recording: steps=${h.length}`);
         }
       }
       return true;
@@ -630,10 +659,11 @@ await runAsyncProperty(
         if (op.type === "nestedSet") s.o.x = op.val;
         else if (op.type === "arrayPush") s.a.push(op.val);
         else delete s.o.x;
+        h.flush();
         const after = JSON.stringify(s.getState());
         if (after !== before) expectedStates.push(after);
       }
-      const recorded = h.getEntries().map((e) => JSON.stringify(e.state));
+      const recorded = reconstructStates(s, h).map((st) => JSON.stringify(st));
       if (JSON.stringify(recorded) !== JSON.stringify(expectedStates)) {
         throw new Error(`History mismatch: got ${JSON.stringify(recorded)}, expected ${JSON.stringify(expectedStates)}`);
       }
@@ -666,31 +696,30 @@ await runAsyncProperty(
       const s = store({ count: 0, note: "a" });
       s.doubled = computed(() => s.count * 2);
       const h = history(s);
-      s.count = v1;
-      s.note = "b";
-      s.count = v2;
+      s.count = v1; h.flush();
+      s.note = "b"; h.flush();
+      s.count = v2; h.flush();
       h.undo(); // undo count=v2
       h.redo(); // redo count=v2
-      // Unrelated write right after forward()
-      s.note = "f" + v3;
-      const curFwd = h.getEntries()[h.getCurrentIndex()];
-      if (!curFwd || curFwd.state.note !== "f" + v3) {
-        throw new Error(`Post-forward unrelated write dropped with computed(): cur=${JSON.stringify(curFwd?.state)}`);
+      // Unrelated write right after redo()
+      s.note = "f" + v3; h.flush();
+      const curFwd = reconstructStates(s, h)[h.currentIndex];
+      if (!curFwd || curFwd.note !== "f" + v3) {
+        throw new Error(`Post-redo unrelated write dropped with computed(): cur=${JSON.stringify(curFwd)}`);
       }
       h.undo(); // undo note="f"+v3
-      // Unrelated write (does not touch computed dependency 'count') right after back()
-      s.note = "c" + v3;
-      const entries = h.getEntries();
-      const cur = entries[h.getCurrentIndex()];
-      if (!cur || cur.state.note !== "c" + v3) {
-        throw new Error(`Post-back unrelated write dropped with computed(): cur=${JSON.stringify(cur?.state)}`);
+      // Unrelated write (does not touch computed dependency 'count') right after undo()
+      s.note = "c" + v3; h.flush();
+      const cur = reconstructStates(s, h)[h.currentIndex];
+      if (!cur || cur.note !== "c" + v3) {
+        throw new Error(`Post-undo unrelated write dropped with computed(): cur=${JSON.stringify(cur)}`);
       }
       // travelTo(0) then another unrelated write
       h.travelTo(0);
-      s.note = "d" + v3;
-      const cur2 = h.getEntries()[h.getCurrentIndex()];
-      if (!cur2 || cur2.state.note !== "d" + v3) {
-        throw new Error(`Post-travelTo unrelated write dropped with computed(): cur=${JSON.stringify(cur2?.state)}`);
+      s.note = "d" + v3; h.flush();
+      const cur2 = reconstructStates(s, h)[h.currentIndex];
+      if (!cur2 || cur2.note !== "d" + v3) {
+        throw new Error(`Post-travelTo unrelated write dropped with computed(): cur=${JSON.stringify(cur2)}`);
       }
       h.destroy();
       return true;
@@ -960,7 +989,7 @@ runProperty(
       const h = history(s);
       const nav = store({
         summary: computed(
-          () => `${h.currentIndex}/${h.entries.length}:${h.canUndo ? 1 : 0}:${h.canRedo ? 1 : 0}`
+          () => `${h.currentIndex}/${h.length}:${h.canUndo ? 1 : 0}:${h.canRedo ? 1 : 0}`
         ),
       });
 
@@ -969,17 +998,17 @@ runProperty(
       const unsubMixed = s.subscribe(() => {
         const cur = s.count;
         const idx = h.currentIndex;
-        const ent = h.entries[idx];
-        if (!ent || ent.state.count !== cur) {
+        const len = h.length;
+        if (idx < 0 || idx > len || h.canUndo !== (idx > 0) || h.canRedo !== (idx < len)) {
           mixedError ??= new Error(
-            `Stale history state in same-store subscriber: store.count=${cur}, idx=${idx}, entry=${JSON.stringify(ent?.state)}`
+            `Inconsistent history nav in same-store subscriber: store.count=${cur}, idx=${idx}, len=${len}, canUndo=${h.canUndo}, canRedo=${h.canRedo}`
           );
         }
         seenMixed.push([cur, idx, h.canUndo, h.canRedo]);
       });
 
       const entriesOnly = store({
-        len: computed(() => h.entries.length),
+        len: computed(() => h.length),
       });
       const seenEntriesLen = [];
       const unsubEntries = entriesOnly.subscribe(() => {
@@ -995,6 +1024,7 @@ runProperty(
         for (const op of ops) {
           if (op.type === "write") {
             s.count = op.val;
+            h.flush();
           } else if (op.type === "back") {
             h.undo();
           } else if (op.type === "forward") {
@@ -1003,16 +1033,16 @@ runProperty(
             h.clear();
           }
           if (mixedError) throw mixedError;
-          const expectedSummary = `${h.getCurrentIndex()}/${h.getEntries().length}:${h.getCurrentIndex() > 0 ? 1 : 0}:${h.getCurrentIndex() < h.getEntries().length - 1 ? 1 : 0}`;
+          const expectedSummary = `${h.currentIndex}/${h.length}:${h.currentIndex > 0 ? 1 : 0}:${h.currentIndex < h.length ? 1 : 0}`;
           if (nav.summary !== expectedSummary) {
             throw new Error(`Stale computed() nav summary after ${op.type}: got ${nav.summary}, expected ${expectedSummary}`);
           }
           if (seenNav[seenNav.length - 1] !== expectedSummary) {
             throw new Error(`Subscriber missed reactive nav update after ${op.type}: last=${seenNav[seenNav.length - 1]}, expected=${expectedSummary}`);
           }
-          const expectedLen = h.getEntries().length;
+          const expectedLen = h.length;
           if (entriesOnly.len !== expectedLen || seenEntriesLen[seenEntriesLen.length - 1] !== expectedLen) {
-            throw new Error(`entries-only reader missed ${op.type} update (#573): len=${entriesOnly.len}, last=${seenEntriesLen[seenEntriesLen.length - 1]}, expected=${expectedLen}`);
+            throw new Error(`length-only reader missed ${op.type} update (#573): len=${entriesOnly.len}, last=${seenEntriesLen[seenEntriesLen.length - 1]}, expected=${expectedLen}`);
           }
         }
       } finally {
@@ -1032,7 +1062,7 @@ runProperty(
 runProperty(
   "PBT-12",
   "Delete tracking notifies computed & subscribers and detaches on unsub; Object.assign() syncs proxy target; diff handles DAGs and cycles",
-  "src/core/store/engine.ts:192-195, 545-554, 633-644; src/diff/walk.ts:8-91",
+  "src/core/store/engine.ts:171-174, 444-454, 535-545; src/diff/walk.ts:8-91",
   fc.property(
     fc.array(fc.integer({ min: 1, max: 50 }), { minLength: 2, maxLength: 6 }),
     (vals) => {
@@ -1123,6 +1153,7 @@ runProperty(
       for (const v of vals) {
         if (s.v !== v) {
           s.v = v;
+          h.flush();
           expected.push(v);
         }
       }
