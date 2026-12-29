@@ -57,7 +57,7 @@ export default function HeroContent({ announce }: Props): React.ReactElement {
       </h1>
       <p className={styles.lead}>
         <Translate id="homepage.hero.lead" description="Line under the homepage headline">
-          jods is a Web Components abstraction with a JSON-serializable store. Components react to a plain object, so app state does not have to be threaded through element properties. The same store works from React and Preact.
+          Web Components with a shared JSON store. The same store works from React and Preact.
         </Translate>
       </p>
 
