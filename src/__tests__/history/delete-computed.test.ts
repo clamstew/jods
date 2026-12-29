@@ -157,6 +157,19 @@ it("travelTo forward keeps a computed added after travel back", () => {
   expect(s.dbl).toBe(6);
 });
 
+it("redo keeps a method named toString added after undo", () => {
+  const s: any = store({ count: 1 });
+  const h = history(s);
+  s.count = 2;
+  h.flush();
+  h.undo();
+  s.toString = () => "kept";
+  h.flush();
+  h.redo();
+  expect(s.count).toBe(2);
+  expect(s.toString()).toBe("kept");
+});
+
 it("travelTo lands exactly before and after deleting a computed", () => {
   const s: any = store({ count: 0 });
   const h = history(s);

@@ -3,7 +3,7 @@ import { COMPUTED_SYMBOL } from "../core/computed-value";
 import type { HistoryOptions } from "./types";
 
 /** What one turn of the code changed: each object that was written, with its node and a copy from before. */
-type Step = Map<any, [node: any, was: any, gone?: string[]]>; // gone: function keys this step had before
+type Step = Map<any, [node: any, was: any, gone?: string[]]>; // gone: own keys this step had before
 
 const copy = (o: any): any => (Array.isArray(o) ? [...o] : Object.defineProperties({}, Object.getOwnPropertyDescriptors(o)));
 const list = (v: any) => typeof v === "object" && v && !v[NODE] && isPlain(v);
@@ -11,16 +11,13 @@ const list = (v: any) => typeof v === "object" && v && !v[NODE] && isPlain(v);
 const day = (v: any) => (v instanceof Date ? v.toJSON() || v + "" : v);
 /** A method is no data: undo leaves the newest one where it is, and to write one is no step. Nor is it to add a computed value. */
 const stays = (was: any, now: any) => typeof now === "function" && (was === undefined || (typeof was === "function" && !was[COMPUTED_SYMBOL]));
-/** hold: the current function stays, unless this step deleted that key. gone: function keys the step had before. */
-const hold = (was: any, now: any, k: string, o: any, gone?: string[]) =>
-  stays(was, now) && (!gone?.includes(k) || k in o);
 /** The keys that are different in `b`, or only the first one. It runs no getter. step: `a` is as it was before that. */
 const differ = (a: any, b: any, one?: number, step?: Step, deep = 0): string[] => {
   const out: string[] = [];
   // Two lists of another length are different, whatever is in them. In an object, `length` is a key like any other
   for (const k of new Set(Array.isArray(a) && a.length !== b.length ? ["length"] : [...Object.keys(a), ...Object.keys(b)])) {
     const x = raw(valueAt(a, k)), y = raw(valueAt(b, k));
-    if (!(k in a && k in b && same(x, y, step, deep)) && !hold(x, y, k, a, step?.get(b)?.[2]) && out.push(k) && one) break;
+    if (!(k in a && k in b && same(x, y, step, deep)) && (!stays(x, y) || !(k in a) && step?.get(b)?.[2]?.includes(k)) && out.push(k) && one) break;
   }
   return out;
 };
@@ -101,7 +98,7 @@ export class History<T = any> {
         kind = input?.eventPhase ? "di".indexOf(input.inputType?.[0]) + 1 : 0;
         queueMicrotask(end);
       }
-      if (!now.has(n.o)) now.set(n.o, [n, copy(n.o)]);
+      if (!now.has(n.o)) { const was = copy(n.o); now.set(n.o, [n, was, Object.keys(was)]); }
     };
     const join = (step?: Step) => {
       if (!step) return;
@@ -154,14 +151,11 @@ export class History<T = any> {
         for (const [o, had] of step) {
           const [n, was] = had;
           before(n); // for another history, this is a write like any other
-          if (back) { // gone: function keys on the snapshot we leave; redo drops a current one that was there and is not on `was`
-            had[2] = Object.keys(was).filter((k) => typeof valueAt(was, k) === "function");
-          }
           had[1] = copy(o);
           if (Array.isArray(o)) o.length = 0;
           for (const k in o) {
             const now = valueAt(o, k);
-            if (hold(valueAt(was, k), now, k, was, had[2]) || (back && stays(valueAt(was, k), now))) was[k] = now;
+            if (stays(valueAt(was, k), now) && (back || k in was || !had[2]?.includes(k))) was[k] = now;
             delete o[k]; // all of them, for the same order as before
           }
           Object.defineProperties(o, Object.getOwnPropertyDescriptors(was));
