@@ -464,6 +464,53 @@ describe("useJods key-set reads match core", () => {
     expect(renders).toBe(beforeSymbol + 1);
     unmount();
   });
+
+  it("does not re-render Object.keys when a Symbol key is added", async () => {
+    const tag = Symbol("tag");
+    const s = store({ a: 1 } as Record<string, number>);
+    let renders = 0;
+    function View() {
+      renders++;
+      const st = useJods(s);
+      return <span>{Object.keys(st).join(",")}</span>;
+    }
+    const { el, unmount } = mount(<View />);
+    expect(el.textContent).toBe("a");
+    const mounted = renders;
+    await act(async () => {
+      (s as any)[tag] = 1;
+    });
+    expect(renders).toBe(mounted);
+    await act(async () => {
+      s.b = 2;
+    });
+    expect(el.textContent).toBe("a,b");
+    expect(renders).toBe(mounted + 1);
+    unmount();
+  });
+
+  it("does not follow the whole store when render reads only a Symbol key", async () => {
+    const tag = Symbol("tag");
+    const s = store({ a: 1 } as Record<string, number>);
+    (s as any)[tag] = 0;
+    let renders = 0;
+    function View() {
+      renders++;
+      const st = useJods(s);
+      return <span>{String((st as any)[tag])}</span>;
+    }
+    const { unmount } = mount(<View />);
+    const mounted = renders;
+    await act(async () => {
+      (s as any)[tag] = 1;
+    });
+    expect(renders).toBe(mounted);
+    await act(async () => {
+      s.a = 2;
+    });
+    expect(renders).toBe(mounted);
+    unmount();
+  });
 });
 
 describe("useJods stops tracking after commit", () => {
@@ -542,7 +589,7 @@ describe("useJods array key-set reads", () => {
     unmount();
   });
 
-  it("re-renders when a custom or Symbol key is added to an array", async () => {
+  it("re-renders when a custom key is added to an array, and not when a Symbol key is added", async () => {
     const tag = Symbol("tag");
     const s = store({ items: ["a"] as string[] & { extra?: number } });
     function View() {
@@ -568,7 +615,7 @@ describe("useJods array key-set reads", () => {
       (s.items as any)[tag] = 1;
     });
     expect(s.items.length).toBe(1);
-    expect(el.textContent).toBe("extra|sym|1");
+    expect(el.textContent).toBe("extra|nosym|1");
     unmount();
   });
 

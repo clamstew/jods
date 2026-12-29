@@ -171,7 +171,7 @@ export function useJods<T extends StoreState, S>(
           onChange();
           return;
         }
-        if (!b.l.length || changed(b.l)) {
+        if ((!b.l.length && !b.l.sy) || changed(b.l)) {
           b.n++;
           onChange();
         }
@@ -186,7 +186,7 @@ export function useJods<T extends StoreState, S>(
         const prev = b.shown;
         b.gen++;
         if (!Object.is(prev, getSnapshot())) onChange();
-      } else if (!b.l.length) {
+      } else if (!b.l.length && !b.l.sy) {
         const writes = storeOf(store)?.n;
         if (b.writes !== writes) {
           b.writes = writes;

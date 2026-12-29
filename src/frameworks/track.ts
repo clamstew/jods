@@ -5,13 +5,13 @@ export const kind = (v: any) =>
   !v || typeof v != "object" ? 0 : Array.isArray(v) || (v = Object.getPrototypeOf(v)) == Object.prototype || !v;
 
 // short: marks a key-set read, the same wake core records for ownKeys, has, and descriptors
-const K: any = /*#__PURE__*/ Symbol();
+export const K: any = /*#__PURE__*/ Symbol();
 // short: marks a whole-store read, the same wake core records for toJSON and getState
 const W: any = /*#__PURE__*/ Symbol();
 
 export type TrackBox = { l: any[]; on: number };
 
-// keyGen: core key generation, which moves when any key is added or deleted
+// keyGen: core key generation, which moves when a string key is added or deleted
 const keyGen = (o: any) => o[NODE]?.k ?? 0;
 // short: follow the whole store, then its write count
 const gen = (o: any) => (o.getState?.(), storeOf(o)?.n ?? 0);
@@ -25,7 +25,7 @@ function note(o: any, b: TrackBox) {
 export function track(o: any, b: TrackBox): any {
   return new Proxy(o, {
     get(_, k) {
-      if (typeof k == "symbol") return Reflect.get(o, k);
+      if (typeof k == "symbol") return b.on && ((b.l as any).sy = 1), Reflect.get(o, k); // sy: a Symbol key was read
       const v = o[k as any];
       if (typeof v == "function") {
         // Core does not record the method itself. toJSON and getState follow the whole store.

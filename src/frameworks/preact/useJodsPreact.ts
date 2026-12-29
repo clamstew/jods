@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { Store, StoreState } from "../../core/store";
 import { onUpdate } from "../../life-cycle/on-update";
-import { changed, track, type TrackBox } from "../track";
+import { changed, K, track, type TrackBox } from "../track";
 
 /**
  * Preact hook for a Jods store. Reads are tracked the same way core tracks
@@ -22,6 +22,7 @@ export function useJods<T extends StoreState>(store: T & Store<T>): T & Store<T>
     box.off = onUpdate(store, () => {
       const seen = box.l;
       const stale = changed(seen);
+      if (seen.sy) void (store as any)[K]; // sy: keep subscribe from following the whole store
       if (first) {
         first = 0;
         if (stale) bump((n: number) => n + 1);
