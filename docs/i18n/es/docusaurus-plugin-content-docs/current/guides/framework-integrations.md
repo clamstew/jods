@@ -43,13 +43,15 @@ export function Profile() {
 - **Crea el store fuera del componente.** Dentro, cada render crearía uno nuevo. Para el estado de un solo componente basta `useState`.
 - **Selector opcional:** `useJods(user, (s) => s.first)` solo se renderiza de nuevo cuando ese valor cambia. Pasa un tercer `isEqual` si devuelves un objeto o array nuevo cada vez.
 - **Sin selector, el componente solo se vuelve a renderizar cuando cambia un valor que leyó.** Las claves anidadas siguen la misma regla que el núcleo. Leer `user.first` no vuelve a renderizar cuando cambia otra clave de ese objeto. Reemplazar el objeto anidado sí. Tomar el objeto anidado sin leer una clave de dentro no oye un cambio dentro de él. Un cambio en otra clave de primer nivel no lo renderiza.
+- **Listas de claves y el store entero.** `Object.keys()`, `in` y una copia oyen cuando se añade o se borra una clave, también una clave Symbol. `JSON.stringify(st)` y `st.getState()` siguen el store entero.
+- **Solo durante el render.** Una lectura en un efecto o en un manejador de clic no añade una clave seguida.
 - **`React.memo` y las listas:** `user.tags.push("new")` mantiene el mismo array, así que un hijo con `memo` que recibe `tags` no se renderiza. Pásale los valores que muestra, o dale su propio `useJods()` con un selector.
 
 Para guardar el store, mira [Persistencia del estado](../state-persistence#framework-integration). React 18 o posterior (`useSyncExternalStore` desde `"react"`).
 
 ## Preact {#preact-integration}
 
-`useJods` de `jods/preact` lee el store igual que `useJods` de React sin selector. El componente se vuelve a renderizar cuando cambia un valor que leyó. Las claves anidadas siguen la misma regla que el núcleo. No hay selector. Preact 10 o posterior.
+`useJods` de `jods/preact` lee el store igual que `useJods` de React sin selector. El componente se vuelve a renderizar cuando cambia un valor que leyó. Las claves anidadas, las listas de claves y las lecturas del store entero siguen la misma regla que el núcleo. Solo cuentan las lecturas durante el render. No hay selector. Preact 10 o posterior.
 
 ```jsx
 import { store } from "jods";
