@@ -552,7 +552,7 @@ describe("JodsElement zero-config auto-track", () => {
     expect(el.querySelector("b")!.textContent).toBe("8");
   });
 
-  it("explicit store still re-renders when a given render does not read it", async () => {
+  it("does not draw again for a store it did not read, also when it is a field", async () => {
     const s = store({ n: 1 });
     let renders = 0;
     let readStore = false;
@@ -571,7 +571,7 @@ describe("JodsElement zero-config auto-track", () => {
 
     s.n = 2;
     await tick();
-    expect(renders).toBe(2);
+    expect(renders).toBe(1);
     expect(el.textContent).toBe("idle");
   });
 
@@ -623,12 +623,12 @@ describe("JodsElement zero-config auto-track", () => {
     expect(renders).toBe(2);
   });
 
-  it("mixes explicit custom JodsStoreLike with undeclared jods store reads", async () => {
+  it("a store of another library: subscribe in onconnect(), and call update()", async () => {
     const jods = store({ n: 1 });
     let customN = 0;
     const listeners = new Set<() => void>();
-    const custom: JodsStoreLike = {
-      subscribe(fn) {
+    const custom = {
+      subscribe(fn: () => void) {
         const cb = () => fn();
         listeners.add(cb);
         return () => listeners.delete(cb);
@@ -636,7 +636,13 @@ describe("JodsElement zero-config auto-track", () => {
     };
     let renders = 0;
     class El extends JodsElement {
-      store = custom;
+      stop = () => {};
+      onconnect() {
+        this.stop = custom.subscribe(() => this.update());
+      }
+      ondisconnect() {
+        this.stop();
+      }
       render() {
         renders++;
         this.textContent = `c${customN}|j${jods.n}`;
@@ -658,6 +664,8 @@ describe("JodsElement zero-config auto-track", () => {
     await tick();
     expect(el.textContent).toBe("c5|j9");
     expect(renders).toBe(3);
+    el.remove();
+    expect(listeners.size).toBe(0);
   });
 
   it("explicit store = a still tracks undeclared b via foreign transfer", async () => {

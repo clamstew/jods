@@ -236,7 +236,7 @@ describe("JodsElement Node render mounting", () => {
     expect(b.textContent).toBe("8");
   });
 
-  it("keeps static hydrate DOM until the first state change, then mounts the Node", async () => {
+  it("a Node that render() returns replaces the HTML of the server", async () => {
     const s = store({ n: 1, other: 0 });
     class El extends JodsElement {
       static hydrate = true;
@@ -249,14 +249,9 @@ describe("JodsElement Node render mounting", () => {
     El.define(tag);
     const el = document.createElement(tag);
     el.innerHTML = `<b class="static">1</b>`;
-    const staticNode = el.querySelector("b.static")!;
+    
     document.body.appendChild(el);
-    expect(el.querySelector("b.static")).toBe(staticNode);
-    expect(el.querySelector("b.live")).toBeNull();
-
-    s.other = 9;
-    await tick();
-    expect(el.querySelector("b.static")).toBe(staticNode);
+    expect(el.innerHTML).toBe(`<b class="live">1</b>`);
 
     s.n = 2;
     await tick();
@@ -264,7 +259,7 @@ describe("JodsElement Node render mounting", () => {
     expect(el.querySelector("b.live")!.textContent).toBe("2");
   });
 
-  it("hydrates shadow DOM, then mounts a returned Node on first mutation", async () => {
+  it("a Node replaces the HTML of the server in a shadow root too", async () => {
     const s = store({ n: 3 });
     class El extends JodsElement {
       static shadow = true;
@@ -279,10 +274,9 @@ describe("JodsElement Node render mounting", () => {
     const el = document.createElement(tag) as El;
     const shadow = el.attachShadow({ mode: "open" });
     shadow.innerHTML = `<span class="static">3</span>`;
-    const staticNode = shadow.querySelector("span.static")!;
+    
     document.body.appendChild(el);
-    expect(shadow.querySelector("span.static")).toBe(staticNode);
-    expect(shadow.querySelector("span.live")).toBeNull();
+    expect(shadow.innerHTML).toBe(`<span class="live">3</span>`);
 
     s.n = 8;
     await tick();

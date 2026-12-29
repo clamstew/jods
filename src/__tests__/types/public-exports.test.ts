@@ -10,6 +10,7 @@ describe("public exports", () => {
   it("jods", () => {
     expect(Object.keys(main).sort()).toEqual([
       "computed",
+      "flush",
       "isComputed",
       "json",
       "onUpdate",

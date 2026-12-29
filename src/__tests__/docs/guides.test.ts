@@ -12,6 +12,7 @@ it("only readers are told, and batch() makes one call", () => {
   onUpdate(user, () => log(user.full));
   user.first = "Ash";
   user.clicks++;
+  flush();
   batch(user, () => {
     user.first = "Pip";
     user.last = "Oak";

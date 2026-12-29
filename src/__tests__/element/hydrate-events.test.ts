@@ -380,7 +380,7 @@ describe("static hydrate event adoption", () => {
     );
   });
 
-  it("leaves default jods/html unchanged: static hydrate still skips the first paint", async () => {
+  it("jods/html draws anew, only jods/html/hydrate takes over what is there", async () => {
     const count = store({ n: 0 });
     class Counter extends JodsElement {
       static hydrate = true;
@@ -395,15 +395,10 @@ describe("static hydrate event adoption", () => {
     const button = el.querySelector("button") as HTMLButtonElement;
     document.body.appendChild(el);
 
-    expect(el.querySelector("button")).toBe(button);
-    button.click();
-    await tick();
-    expect(count.n).toBe(0);
-
-    count.n = 1;
+    expect(el.querySelector("button")).not.toBe(button);
+    el.querySelector("button")!.click();
     await tick();
     expect(count.n).toBe(1);
-    expect(el.querySelector("button")).not.toBe(button);
-    expect(el.querySelector("button")!.textContent).toBe("1");
+    expect(el.innerHTML).toBe("<button>1</button>");
   });
 });

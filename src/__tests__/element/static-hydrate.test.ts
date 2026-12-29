@@ -160,7 +160,7 @@ describe("JodsElement static hydrate", () => {
     expect(el.querySelector("b.live")!.textContent).toBe("2");
   });
 
-  it("commits when a prop is set before connect", () => {
+  it("takes over with a prop that was set before connect", () => {
     const s = store({ count: 1 });
     class Counter extends JodsElement {
       static hydrate = true;
@@ -173,12 +173,12 @@ describe("JodsElement static hydrate", () => {
     const tag = uniqueName("hy-pre");
     define(tag, Counter);
     const el = document.createElement(tag) as Counter;
-    el.innerHTML = `<b class="static">a:1</b>`;
+    el.innerHTML = `<b class="live">a:1</b>`;
+    const node = el.firstChild;
     el.label = "pre";
     document.body.appendChild(el);
-    flush();
-    expect(el.querySelector("b.static")).toBeNull();
-    expect(el.querySelector("b.live")!.textContent).toBe("pre:1");
+    expect(el.innerHTML).toBe(`<b class="live">pre:1</b>`);
+    expect(el.firstChild).toBe(node);
   });
 
   it("commits when onconnect() sets an attribute", () => {
@@ -271,7 +271,7 @@ describe("JodsElement static hydrate", () => {
     expect(node.textContent).toBe("from-connect:1");
   });
 
-  it("commits when setAttribute() runs before connect", () => {
+  it("takes over with an attribute that was set before connect", () => {
     const s = store({ count: 1 });
     class Counter extends JodsElement {
       static hydrate = true;
@@ -284,13 +284,13 @@ describe("JodsElement static hydrate", () => {
     const tag = uniqueName("hy-pre-attr");
     define(tag, Counter);
     const el = document.createElement(tag) as Counter;
-    el.innerHTML = `<b class="static">a:1</b>`;
+    el.innerHTML = `<b class="live">a:1</b>`;
+    const node = el.firstChild;
     el.setAttribute("label", "pre");
     document.body.appendChild(el);
-    flush();
     expect(el.label).toBe("pre");
-    expect(el.querySelector("b.static")).toBeNull();
-    expect(el.querySelector("b.live")!.textContent).toBe("pre:1");
+    expect(el.innerHTML).toBe(`<b class="live">pre:1</b>`);
+    expect(el.firstChild).toBe(node);
   });
 
   it("preserves static DOM when innerHTML inserts SSR attributes into a connected container", () => {
@@ -434,7 +434,7 @@ describe("JodsElement static hydrate", () => {
     expect(staticNode.textContent).toBe("y:1");
   });
 
-  it("leaves default behavior unchanged when static hydrate is unset", async () => {
+  it("needs no option: html of jods/html/hydrate is enough", async () => {
     const s = store({ count: 0 });
     class Counter extends JodsElement {
       render() {
@@ -444,13 +444,11 @@ describe("JodsElement static hydrate", () => {
     const tag = uniqueName("hy-default");
     define(tag, Counter);
     const el = document.createElement(tag);
-    el.innerHTML = `<b class="static">0</b>`;
-    const staticNode = el.querySelector("b.static")!;
+    el.innerHTML = `<b class="live">0</b>`;
+    const live = el.querySelector("b.live")!;
     document.body.appendChild(el);
 
-    expect(el.querySelector("b.static")).toBeNull();
-    const live = el.querySelector("b.live")!;
-    expect(live).not.toBe(staticNode);
+    expect(el.querySelector("b.live")).toBe(live);
     expect(live.textContent).toBe("0");
 
     s.count = 1;

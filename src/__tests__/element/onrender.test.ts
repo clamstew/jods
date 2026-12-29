@@ -132,7 +132,6 @@ it.each([
   ["an assignment", (s: any) => void s.count++],
   ["assign()", (s: any) => void assign(s, { count: s.count + 1 })],
 ])("stops a loop of writes by %s, and works again afterwards", async (_, write) => {
-  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
   const s = store({ count: 0, loop: true });
   let renders = 0;
   class El extends JodsElement {
@@ -148,8 +147,7 @@ it.each([
   const el = make(El);
   document.body.append(el);
   await settle();
-  expect(renders).toBe(8);
-  expect(warn).toHaveBeenCalledWith("[jods/element] render spin cap");
+  expect(renders).toBe(3);
 
   s.loop = false;
   s.count = 100;

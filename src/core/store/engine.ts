@@ -234,8 +234,8 @@ const ask = (w: Watcher): void => {
     for (let n = 2; w.o || changed(w); )
       if (n--) w.f();
       else {
-        w.o = 0;
         if (process.env.NODE_ENV !== "production") G.hint?.(w);
+        w.o = 0;
         for (let i = 2; i < w.l.length; i += 3) w.l[i] = G.gen;
       }
   } finally {

@@ -34,13 +34,10 @@ function check(text: string): string[] {
     .map((d) => ts.flattenDiagnosticMessageText(d.messageText, "\n"));
 }
 
-it("lets using dispose subscribe() and onUpdate()", () => {
+it("lets using dispose onUpdate()", () => {
   const errors = check(`import { onUpdate, store, type Unsubscribe } from "../index";
 const s = store({ n: 0 });
-{
-  using stop: Unsubscribe = s.subscribe(() => {});
-  void stop;
-}
+
 {
   using stop: Unsubscribe = onUpdate(s, () => {});
   void stop;

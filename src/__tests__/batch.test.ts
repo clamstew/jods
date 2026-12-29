@@ -442,7 +442,7 @@ describe("batch operations", () => {
     ]);
   });
 
-  it("does not carry a pending copy into the next unbatched write", () => {
+  it("a copy from before stays as it was", () => {
     const s = store({ a: 0, rows: [{ n: 1 }] });
     expect(() =>
       batch(s, () => {
@@ -452,7 +452,8 @@ describe("batch operations", () => {
     ).toThrow("boom");
     const before = json(s).rows;
     s.rows[0].n = 2;
-    expect(json(s).rows).toBe(before);
+    expect(json(s).rows).toEqual([{ n: 2 }]);
+    expect(before).toEqual([{ n: 1 }]);
     expect(isBatchActive()).toBe(false);
   });
 
@@ -607,7 +608,7 @@ describe("batch operations", () => {
     expect(seenA).toEqual([2, 3]);
   });
 
-  it("does not let store A's batch suppress store B flushes or nested array writes", () => {
+  it("tells the subscribers of all stores at its end", () => {
     const a = store({ n: 0 });
     const b = store({
       n: 0,
@@ -631,16 +632,16 @@ describe("batch operations", () => {
       a.n = 1;
       expect(seenA).toEqual([]);
       b.n = 4;
-      expect(seenB).toEqual([4]);
       b.items.push(2);
       expect(b.items).toEqual([1, 2]);
-      expect(seenItems.at(-1)).toEqual([1, 2]);
+      expect(seenB).toEqual([]);
       a.n = 2;
       expect(seenA).toEqual([]);
     });
 
     expect(seenA).toEqual([2]);
-    expect(b.n).toBe(4);
+    expect(seenB).toEqual([4]);
+    expect(seenItems).toEqual([[1, 2]]);
     expect(isBatchActive()).toBe(false);
   });
 
@@ -695,6 +696,7 @@ describe("batch operations", () => {
     expect(isBatchActive()).toBe(false);
 
     s.y = 3;
+    flush();
     expect(seen).toEqual([
       { x: 1, y: 2 },
       { x: 1, y: 3 },
@@ -732,6 +734,7 @@ describe("batch operations", () => {
 
     sa.a = 3;
     sb.b = 3;
+    flush();
     expect(seenA).toEqual([2, 3]);
     expect(seenB).toEqual([1, 3]);
   });
@@ -774,7 +777,7 @@ describe("batch operations", () => {
     expect(isBatchActive()).toBe(false);
   });
 
-  it("keeps interleaved store batches from flushing each other's writes", () => {
+  it("the batch that ends last tells everybody", () => {
     const a = store({ n: 0 });
     const b = store({ n: 0 });
     const seenA: number[] = [];
@@ -793,15 +796,14 @@ describe("batch operations", () => {
     expect(seenB).toEqual([]);
 
     commitBatch();
-    expect(seenB).toEqual([1]);
-    expect(seenA).toEqual([]);
+    expect([seenA, seenB]).toEqual([[], []]);
 
     commitBatch();
     expect(seenA).toEqual([2]);
     expect(seenB).toEqual([1]);
   });
 
-  it("keeps a manual sibling batch open after the outer store batch ends", () => {
+  it("a batch that was begun in another one goes on after it", () => {
     const a = store({ n: 0 });
     const b = store({ n: 0 });
     const seenA: number[] = [];
@@ -819,8 +821,7 @@ describe("batch operations", () => {
       expect(seenB).toEqual([]);
     });
 
-    expect(seenA).toEqual([1]);
-    expect(seenB).toEqual([]);
+    expect([seenA, seenB]).toEqual([[], []]);
     expect(isBatchActive()).toBe(true);
 
     b.n = 2;
@@ -830,7 +831,7 @@ describe("batch operations", () => {
     expect(isBatchActive()).toBe(false);
   });
 
-  it("notifies a nested cross-store batch independently of the outer store", () => {
+  it("a batch in another one waits for the end of the outer one", () => {
     const a = store({ a: 0 });
     const b = store({ b: 0 });
     const seenA: number[] = [];
@@ -846,14 +847,14 @@ describe("batch operations", () => {
         b.b = 1;
         b.b = 2;
       });
-      expect(seenB).toEqual([2]);
-      expect(seenA).toEqual([]);
-      a.a = 2;
-    });
+      expect([seenA, seenB]).toEqual([[], []]);
+        a.a = 2;
+      });
 
-    expect(seenA).toEqual([2]);
-    b.b = 3;
-    expect(seenB).toEqual([2, 3]);
+      expect([seenA, seenB]).toEqual([[2], [2]]);
+      b.b = 3;
+      flush();
+      expect(seenB).toEqual([2, 3]);
   });
 
   it("ends a cross-store beginBatch() when batch() throws (FV-500-1)", () => {
@@ -877,6 +878,7 @@ describe("batch operations", () => {
     expect(seenB).toEqual([1]);
 
     b.y = 2;
+    flush();
     expect(seenB).toEqual([1, 2]);
   });
 

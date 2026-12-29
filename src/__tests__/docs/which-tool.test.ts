@@ -57,15 +57,17 @@ describe("batch", () => {
     await tick();
     expect([count.renders, el.textContent]).toEqual([2, "111"]);
   });
-  it("onUpdate runs per write, or once with batch()", () => {
+  it("onUpdate runs once after all writes of a turn, or at the end of batch()", () => {
     const s = store({ a: 0, b: 0, c: 0 });
     const seen = vi.fn();
     onUpdate(s, seen);
     seen.mockClear();
     s.a = 1; s.b = 1; s.c = 1;
-    expect(seen).toHaveBeenCalledTimes(3);
+    expect(seen).toHaveBeenCalledTimes(0);
+    flush();
+    expect(seen).toHaveBeenCalledTimes(1);
     batch(s, () => { s.a = 2; s.b = 2; s.c = 2; });
-    expect(seen).toHaveBeenCalledTimes(4);
+    expect(seen).toHaveBeenCalledTimes(2);
   });
 });
 

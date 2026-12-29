@@ -4,14 +4,15 @@ import { batch, beginBatch, commitBatch } from "../../batch";
 // A bundle of the published package
 import * as published from "./fixtures/jods-4.5.0.mjs";
 
-const now: any = { store, computed, batch, beginBatch, commitBatch };
+const now: any = { store, computed, onUpdate, batch, beginBatch, commitBatch };
 const old: any = published;
 
 /** A store, and what a subscriber of it has seen. */
 function watched(v: any, state: any) {
   const s = v.store(state);
   const seen: any[] = [];
-  onUpdate(s, () => seen.push(s.n));
+  if (v.onUpdate) v.onUpdate(s, () => seen.push(s.n));
+  else s.subscribe(() => seen.push(s.n));
   return { s, seen };
 }
 
@@ -29,6 +30,7 @@ describe("4.x and this version on one page", () => {
     expect(fn).not.toHaveBeenCalled();
     S.batch(s, () => void ((s.n = 1), (s.n = 2)));
     B.batch(mine.s, () => void ((mine.s.n = 1), (mine.s.n = 2)));
+    flush();
     expect([seen, mine.seen]).toEqual([[0, 2], [0, 2]]);
   });
 
@@ -54,6 +56,7 @@ describe.each([["this version", now, now]])("batch() with a store of %s", (_s, B
       });
     }
     s.n = 5;
+    flush();
     expect(seen).toEqual([0, 2, 4, 5]);
     expect(s.list).toEqual([1, 2, 4]);
   });
@@ -82,6 +85,7 @@ describe.each([["this version", now, now]])("batch() with a store of %s", (_s, B
       s.n = 6;
     });
     s.n = 7;
+    flush();
     expect(seen).toEqual([0, 3, 6, 7]);
   });
 
@@ -96,6 +100,7 @@ describe.each([["this version", now, now]])("batch() with a store of %s", (_s, B
     s.n = 4;
     S.commitBatch();
     s.n = 5;
+    flush();
     expect(seen).toEqual([0, 2, 4, 5]);
   });
 
@@ -129,6 +134,7 @@ describe.each([["this version", now, now]])("batch() with a store of %s", (_s, B
       });
     expect(fail).toThrow("mine");
     s.n = 3;
+    flush();
     expect(seen).toEqual([0, 2, 3]);
   });
 });

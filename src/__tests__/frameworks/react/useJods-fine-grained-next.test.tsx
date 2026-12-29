@@ -488,7 +488,7 @@ describe("useJods key-set reads match core", () => {
     await act(async () => {
       (s as any)[Symbol("other")] = 1;
     });
-    expect(renders).toBe(beforeSymbol + 1);
+    expect(renders).toBe(beforeSymbol); // a Symbol key is not followed
     unmount();
   });
 

@@ -297,12 +297,13 @@ describe("the answers are true", () => {
     jods.onUpdate(todos, () => (todos.items.map((item) => item.done), told++));
     const item = { done: false };
     todos.items.push(item);
+    jods.flush();
     const before = told;
     item.done = true;
+    jods.flush();
     expect(told).toBe(before);
-    todos.items.at(-1)!.done = false; // what it saw last
-    expect(told).toBe(before);
-    todos.items.at(-1)!.done = true;
+    todos.items.at(-1)!.done = false;
+    jods.flush();
     expect(told).toBe(before + 1);
   });
 

@@ -24,8 +24,12 @@ export function isBatchActive(): boolean {
 /** Runs `fn` and gives back its result. Everybody who listens hears of the writes in it at its end, and not after all of your code. */
 export function batch<T extends object, R>(store: Store<T>, fn: () => R): R {
   beginBatch(store);
+  const mine = open;
   try {
     return fn();
+  } catch (e) {
+    open = mine; // what was begun in it ends too
+    throw e;
   } finally {
     commitBatch();
   }

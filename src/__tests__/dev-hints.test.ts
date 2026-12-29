@@ -103,7 +103,7 @@ describe("computed() and onUpdate()", () => {
   it("onUpdate() with swapped arguments, a part of a store, or no store", () => {
     const s = dev.store({ list: [1] });
     vi.spyOn(console, "error").mockImplementation(() => {});
-    dev.onUpdate((() => {}) as any, s as any);
+    expect(() => dev.onUpdate((() => {}) as any, s as any)).toThrow(TypeError);
     dev.onUpdate(s.list as any, () => {});
     dev.onUpdate(s, () => {});
     dev.onUpdate({ plain: 1 } as any, () => {});
@@ -116,15 +116,6 @@ describe("computed() and onUpdate()", () => {
     expect(jodsHints().at(-1)).toContain("gets no arguments since 5.0");
   });
 
-  it("subscribe() with a function that takes the state", () => {
-    const s = dev.store({ a: 1 }), saved: any[] = [];
-    jodsOnUpdate(s, () => saved.push(1));
-    jodsOnUpdate(s, (...args: any[]) => saved.push(args.length));
-    expect(jodsHints()).toEqual([]);
-    jodsOnUpdate(s, ((state: any) => saved.push(JSON.stringify(state))) as any);
-    expect(jodsHints()).toEqual([expect.stringContaining("gets no arguments since 5.0")]);
-    expect(saved).toEqual([1, 0, undefined]); // as without the hint
-  });
 });
 
 describe("a subscriber that writes what it reads", () => {
@@ -532,7 +523,7 @@ describe.skipIf(!existsSync(resolve(root, "dist/index.dev.js")))("the built pack
   const run = (flags: string[]) =>
     execFileSync(process.execPath, [...flags, "--input-type=module", "-e", `
       import { createRequire } from "node:module";
-      import { store, json } from "jods";
+      import { store, json, onUpdate } from "jods";
       import { batch } from "jods/batch";
       import { store as reactStore } from "jods/react";
       console.warn = (text) => console.log("hint", text.slice(0, 24));
@@ -551,8 +542,8 @@ describe.skipIf(!existsSync(resolve(root, "dist/index.dev.js")))("the built pack
       for (const make of [store, cjs.store]) make([1]);
       // Stores work across all entries, whichever build each one is
       for (const s of [store({ a: { b: 1 } }), reactStore({ a: { b: 1 } })]) {
-        let calls = 0;
-        s.subscribe(() => calls++, { skipInitialCall: true });
+        let calls = -1;
+        onUpdate(s, () => (JSON.stringify(s), calls++));
         json(s);
         batch(s, () => { s.a.b = 2; s.a.b = 3; });
         console.log(calls, JSON.stringify(json(s)), JSON.stringify(cjs.json(s)));

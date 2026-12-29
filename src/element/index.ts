@@ -210,12 +210,12 @@ class JodsElementBase extends HTMLElement {
   }
   attributeChangedCallback(
     name?: string,
-    _oldVal?: string | null,
+    oldVal?: string | null,
     newVal?: string | null
   ): void {
     const ctor = this.constructor as unknown as PropsCtor, key = names(ctor)[name!];
     if (key) hop(this, key) || ((this as any)[key] = coerce(ctor.props![key], newVal!)); // hop: it was set before the class was there
-    else this.update();
+    else if (oldVal !== newVal) this.update();
   }
   disconnectedCallback(): void {
     const s: Connection = this._s;

@@ -72,6 +72,7 @@ G.hint = (w) => {
           "It ran twice and then stopped, so it has not seen its last change. Write it only when it has to change." 
       );
     }
+    if (w.o) hint("render() asks for a new drawing each time it runs: with this.update(), or by setting an attribute of observedAttributes. It ran twice and then stopped.");
   });
 };
 
