@@ -36,16 +36,38 @@ You do not subscribe or clean up. Several changes in one event give one render, 
 
 ## State for one component or for many {#state-for-one-component-or-for-many}
 
-A store outside the class, as above, is shared by every `<my-counter>`. For state that belongs to one element, make the store a field. `render()` gets the element, so take it from there:
+A store outside the class, as above, is shared by every `<my-counter>`. For state that belongs to one element, make the store a class field. Keep the component in its own file, import what you use, and call `define()` right after the class:
 
 ```js
-class MyCounter extends JodsElement {
+// own-counter.js
+import { store } from "jods";
+import { JodsElement } from "jods/element";
+import { html } from "jods/html";
+
+class OwnCounter extends JodsElement {
   state = store({ count: 0 });
   render({ state }) {
     return html`<button @click=${() => state.count++}>${state.count}</button>`;
   }
 }
+OwnCounter.define("own-counter");
 ```
+
+`render()` gets the element, so you can take `state` from there as above, or write `this.state.count`. Two copies on one page each get their own store.
+
+### Plain class fields are not reactive {#own-fields-not-reactive}
+
+A field such as `open = false` is ordinary JavaScript. Writing `this.open = !this.open` changes the value and the page stays the same. Put the value in a store with `state = store({ open: false })`, then use `this.state.open` or `render({ state })`. Or call `this.update()` after that assignment when you want one manual re-render. That covers only that assignment.
+
+For bookkeeping that should not re-render, name the field with a leading `_` or make it private with `#`: timers, cached DOM nodes, and counters you only use in tests. Examples: `_timer`, `#dialog`, `_renders`.
+
+`jods/element` warns about this only in development builds. The warning fires only when `render()` read an own class field on a `JodsElement`, you later assigned a value to that field, and nothing re-rendered. It appears once per class and field. In-place changes do not warn. Examples are `this.items.push(x)` and `this.draft.text = "hi"`. The production build strips the hint, so it adds 0 B there. For a class `XToggle` with `open = false` on tag `x-toggle`, the console shows:
+
+```text
+[jods/element] <x-toggle> XToggle.open changed and nothing re-rendered. Own fields are not reactive, and neither are in-place changes to an array or object. This warning only detects assignments to the field itself. Use state = store({ open: ... }) and this.state.open. For bookkeeping, use _open or #open.
+```
+
+See [Hints in development](../api-reference#development-hints).
 
 Two copies of a widget on one page need their own store. For a widget with child components, keep the store on the parent. `this.closest("x-tabs")` cannot see through a shadow root. Use `ancestor()` from `jods/element` to find the parent across Shadow DOM. Prefer the parent class (`ancestor(this, XTabs)`), not a string tag. `ancestor()` throws when no parent matches. Pass `{ optional: true }` to get `null` instead. In 6.0, `ancestor()` walks assigned `<slot>` nodes (`n.assignedSlot || n.parentNode || n.host`), so a slotted child finds a wrapper around `<slot>` inside an open shadow root. For the full decision table (props, module stores, Lit), see [Where should state live?](../where-state-lives).
 
@@ -431,10 +453,10 @@ Start with `jods/html`. The others are for when size matters more.
 
 | Choice | Total size (gzip), with your store | Use when |
 | --- | ---: | --- |
-| `jods/html` | **7.23 kB** | You want normal HTML. The best choice for most apps. |
-| `jods/h` | **4.62 kB** | You want the smallest bundle. You write `h("b", null, text)`. It makes new elements on each render, so keep inputs, buttons and links in `build()`, or they lose focus. |
-| `jods/element` | **4.37 kB** | You change the page yourself. |
-| `jods/list` | **+446 B** | Extra. Keyed rows for `jods/h`, or for lists you build yourself. |
+| `jods/html` | **7.27 kB** | You want normal HTML. The best choice for most apps. |
+| `jods/h` | **4.67 kB** | You want the smallest bundle. You write `h("b", null, text)`. It makes new elements on each render, so keep inputs, buttons and links in `build()`, or they lose focus. |
+| `jods/element` | **4.41 kB** | You change the page yourself. |
+| `jods/list` | **+448 B** | Extra. Keyed rows for `jods/h`, or for lists you build yourself. |
 
 **Why do some components have `build()`?** `jods/html` updates the elements in place, so `render()` is all you need. With the other two, you keep the elements yourself: `build(root)` runs once and makes them, and `render()` runs on every change and updates them.
 

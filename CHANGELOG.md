@@ -1,5 +1,35 @@
 # jods
 
+## 6.2.1
+
+### Patch Changes
+
+- [#665](https://github.com/clamstew/jods/pull/665) [`f14e6bb`](https://github.com/clamstew/jods/commit/f14e6bb02882ca3bed178519c5614ce260ac9ace) Thanks [@clamstew](https://github.com/clamstew)! - `jods/persist/local` and `jods/sync`: a list no longer loses an item after `board.current = board.tasks[0]`. When another tab, or somebody else, chose another task, that task was written into the first one, because it is the same object. The next save then removed the first task for everybody. Now `current` becomes the task that was chosen there, and the list stays right. Each task keeps its methods, getters and computed values, also when the other side sorts the list or deletes the chosen task.
+  
+  `jods/sync` leaves out methods, as JSON does. A method of a new item arrived on the other side as an empty object.
+
+- [#674](https://github.com/clamstew/jods/pull/674) [`4cca0e3`](https://github.com/clamstew/jods/commit/4cca0e3354fb878eda26c41b3b52dcca52f6d891) Thanks [@clamstew](https://github.com/clamstew)! - The development warning for own class fields on `JodsElement` now says that in-place changes to an array or object are not reactive, and that the warning only detects assignments to the field itself. It skips same-value writes and non-writable fields, tells two classes with the same name apart, and still warns when a later write follows a re-render before the first check. Published production builds are unchanged.
+
+- [#667](https://github.com/clamstew/jods/pull/667) [`4301b3e`](https://github.com/clamstew/jods/commit/4301b3e1bec3644d4df1e091e7ca0e4006c1b310) Thanks [@clamstew](https://github.com/clamstew)! - In development, `jods/element` warns once per class and field when a `JodsElement` writes an own plain field that `render()` read and nothing re-renders. Keep UI state in `state = store({ field: ... })`. For bookkeeping that should not re-render, use `_field` or `#field`. Published production builds are unchanged.
+
+- [#682](https://github.com/clamstew/jods/pull/682) [`a7c7c0c`](https://github.com/clamstew/jods/commit/a7c7c0c8981b9e412f0a88f5ccfa175dd3ab6b4b) Thanks [@clamstew](https://github.com/clamstew)! - A read of only a user-defined Symbol key no longer follows the whole store, and adding or deleting a Symbol key no longer wakes `Object.keys()`, `in`, or a spread. A later `onUpdate()` run that reads only a user Symbol tracks nothing, the same way `computed()` does. `String(state)` and well-known Symbol reads, including `Symbol.toPrimitive`, `Symbol.toStringTag`, and `Symbol.iterator`, still follow the whole store. `getState()`, `JSON.stringify()`, and a React `useJods` selector can still react to a Symbol write. The size caps for `{ store }`, the full main entry, `{ store }` with history, `jods/react`, and `jods/preact` are raised to fit this change.
+
+## 6.2.0
+
+### Minor Changes
+
+- [#662](https://github.com/clamstew/jods/pull/662) [`53bb062`](https://github.com/clamstew/jods/commit/53bb062bb3c430e31377e86df31a6de9e0649ece) Thanks [@clamstew](https://github.com/clamstew)! - Saved data that the app cannot use is kept every time, not only the first time. The first backup stays in `<key>.backup`, the latest one goes to `<key>.backup2`. Before, a second time made no backup, and the next save replaced what was there: for example when a new version of the app rejects the old data with `validate`, months after an earlier backup. This is so in `jods/persist`, `jods/persist/local` and `jods/persist/indexeddb`. `clearPersisted()` removes both.
+  
+  `jods/persist`: a store that the app changed after `stop()`, such as a reset after a logout, no longer writes over stored data that cannot be read at the moment. Its changes are saved when the storage can be read again, with a backup of what was there.
+
+- [#654](https://github.com/clamstew/jods/pull/654) [`ba34e9a`](https://github.com/clamstew/jods/commit/ba34e9a5ea86c418708280c1c163f75e4fd46067) Thanks [@clamstew](https://github.com/clamstew)! - `useJods` from `jods/react` and `jods/preact` re-renders only when a value the component read has changed, using the same nested-read rule as core: reading `store.user.name` hears a replaced `user` and a changed `name`, and ignores an in-place write to a sibling key. Array `has` and key-set checks follow core's key generation, so a parent `items.map()` stays linear in the number of rows.
+
+### Patch Changes
+
+- [#664](https://github.com/clamstew/jods/pull/664) [`a4cb13c`](https://github.com/clamstew/jods/commit/a4cb13c778f61cc09943df4fa3b665dd4f8fc03b) Thanks [@clamstew](https://github.com/clamstew)! - `useJods()` from `jods/react` and `jods/preact` types the value it returns with `getState()`, so `state.getState()` type-checks. Remix and React Router use the same `jods/react` hook.
+  
+  `keyof typeof state` now includes `getState` and `subscribe`. Assigning the result, or a spread of it, to `Record<string, unknown>` or a JSON type can fail. Workaround: `const plain: T = useJods(s)`. Then `plain` and `{ ...plain }` assign as before. Use `keyof T` instead of `keyof typeof state`.
+
 ## 6.1.0
 
 ### Minor Changes

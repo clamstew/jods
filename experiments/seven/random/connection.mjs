@@ -314,6 +314,13 @@ for (const key of ["ops", "sure", "all", "constructor", "toString", "length", ""
   is(`a key "${key}": on the server, and after it started again`, [net.server, start()].map((s) => JSON.stringify(s)), [all, all]);
   delete a.s.map[key]; flush(); run(); is(`a key "${key}" that is deleted`, JSON.stringify(net.server), JSON.stringify(a.s));
 }
+{ // A key that is a Symbol: a note of the app, for this page only
+  const net = { up: true, server: store(structuredClone(data)) }, a = page(net, data), b = page(net, data), mark = Symbol("mark"); run();
+  a.s[mark] = 1; a.s.tasks[0][mark] = { seen: true }; a.s.tasks[1][mark] = 2; delete a.s.tasks[1][mark]; flush(); run();
+  is("it is there, and nothing of it waits, is sent or can be taken back", [a.s[mark], a.s.tasks[0][mark], mark in a.s.tasks[1], a.link.waiting, a.h.canUndo, [b.s, net.server].map((s) => JSON.stringify(s))], [1, { seen: true }, false, 0, false, Array(2).fill(JSON.stringify(data))]);
+  a.s.tasks[0].text = "ONE"; flush(); a.s.tasks[0][mark].seen = false; a.s.tasks.reverse(); flush(); run(); a.h.undo(); run();
+  is("a row with one can be changed, moved and taken back", [b.s.tasks.map((t) => t.text), a.s.tasks[0][mark], JSON.stringify(a.s) === JSON.stringify(b.s)], [["ONE", "two"], { seen: false }, true]);
+}
 { // A stranger sends anything
   const board = store({ title: "Board", tasks: [{ id: 1, text: "one" }] }), n = Date.now() + 5, op = (...rest) => JSON.stringify({ ops: [[n, "x", ...rest]] });
   const bad = ["hello", "", "null", "5", "[]", '"x"', '{"ops":5}', '{"ops":null}', '{"ops":[null]}', '{"ops":["abc"]}', '{"ops":[["zzz","x",["title"],"T"]]}', '{"ops":[[null,"x",["title"],"T"]]}', '{"ops":[[1e300,"x",["title"],"T"]]}', new Uint8Array([1, 2]),

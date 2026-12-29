@@ -167,7 +167,7 @@ const selected = computed(() => list.rows.find(row => row.id === list.selectedId
 
 Selecciona con `list.selectedId = row.id`. Léelo y cámbialo con `selected()`, como en `selected().title = "Oat milk"`. Es `undefined` cuando el elemento ya no existe.
 
-Tras `list.selected = list.rows[0]`, un objeto está en dos sitios. Un cambio en uno se ve en el otro, pero solo hasta recargar o deshacer: entonces son dos objetos. Antes de la 5.0, `subscribe()`, `json()` y `jods/sync` pueden perderse un cambio incluso antes.
+Tras `list.selected = list.rows[0]`, un objeto está en dos sitios. Un cambio en uno se ve en el otro, pero solo hasta recargar o deshacer: entonces son dos objetos. Cuando alguien selecciona otra fila en otra pestaña o en otro equipo, `jods/persist/local` y `jods/sync` seleccionan esa fila también aquí. Hasta la 6.2.0 la escribían en la primera fila, y esa se perdía. `jods/persist/session` y `jods/persist/indexeddb` aún lo hacen al cargar la página. Antes de la 5.0, `subscribe()`, `json()` y `jods/sync` pueden perderse un cambio incluso antes.
 
 ### ¿Cómo ejecuto código cuando algo cambia, y cómo lo paro? {#on-change}
 
@@ -271,6 +271,11 @@ El padre escucha con `@pick=${e => theme.color = e.detail}`. Sin `bubbles`, solo
 ### ¿Cómo doy a cada elemento su propio estado? {#own-state}
 
 Haz del store un campo de la clase: `state = store({ open: false })`, y léelo con `render({ state })`. Un store fuera de la clase lo comparten todos los elementos.
+
+Los campos normales de clase como `open = false` no son reactivos. Pon el valor en un store. O llama a `this.update()` después de cada cambio en un campo normal. Para contabilidad que no debe volver a renderizar, usa `_field` o `#field`.
+
+Solo en builds de desarrollo, si `render()` leyó el campo, después le asignaste un valor y no hubo un nuevo render, `jods/element` avisa una vez por clase y campo. Los cambios in situ como `this.items.push(x)` o `this.draft.text = "hi"` no generan aviso. El aviso añade 0 B en producción. [Más](./guides/web-components#own-fields-not-reactive)
+
 
 ### Mi CSS o Tailwind no hace nada en un componente. ¿Hay un shadow root? {#shadow-root}
 
@@ -447,7 +452,7 @@ Para ver cada cambio, usa `onUpdate(cart, () => console.log(json(cart)))`. Para 
 
 Las claves nuevas reciben su valor inicial. Para otros cambios, sube `version` y convierte los datos antiguos en `migrate(old)`. Con una `version` nueva y sin `migrate`, los datos guardados se descartan. [Más](./state-persistence#lean-local-and-session-helpers)
 
-Si `validate` dice que no, tus valores iniciales se quedan, y los datos guardados también, hasta que tu app cambia algo. Entonces `jods/persist/local` los copia antes a `<key>.backup`. Una copia que ya existe nunca se sobrescribe. [Más](./state-persistence#validate-local)
+Si `validate` dice que no, tus valores iniciales se quedan, y los datos guardados también, hasta que tu app cambia algo. Entonces `jods/persist/local` los copia antes a `<key>.backup`. La primera copia nunca se sobrescribe: una posterior va a `<key>.backup2`, que guarda la última. [Más](./state-persistence#validate-local)
 
 ### Borré un ajuste, y tras recargar vuelve a estar. ¿Por qué? {#deleted-comes-back}
 

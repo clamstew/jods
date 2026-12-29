@@ -167,7 +167,7 @@ const selected = computed(() => list.rows.find(row => row.id === list.selectedId
 
 Select with `list.selectedId = row.id`. Read and change it with `selected()`, as in `selected().title = "Oat milk"`. It is `undefined` when the item is gone.
 
-After `list.selected = list.rows[0]`, one object is in two places. A change to one shows in the other, but only until a reload or an undo: then they are two objects. Before 5.0, `subscribe()`, `json()` and `jods/sync` can miss a change even earlier.
+After `list.selected = list.rows[0]`, one object is in two places. A change to one shows in the other, but only until a reload or an undo: then they are two objects. When another tab or another person selects another row, `jods/persist/local` and `jods/sync` select that row here too. Up to 6.2.0 they wrote it into the first row, so that row was lost. `jods/persist/session` and `jods/persist/indexeddb` still do that when the page loads. Before 5.0, `subscribe()`, `json()` and `jods/sync` can miss a change even earlier.
 
 ### How do I run code when something changes, and stop it again? {#on-change}
 
@@ -271,6 +271,11 @@ The parent listens with `@pick=${e => theme.color = e.detail}`. Without `bubbles
 ### How do I give each element its own state? {#own-state}
 
 Make the store a field of the class: `state = store({ open: false })`, and read it with `render({ state })`. A store outside the class is shared by all elements.
+
+Plain class fields such as `open = false` are not reactive. Put the value in a store. Or call `this.update()` after each change to a plain field. For bookkeeping that should not re-render, use `_field` or `#field`.
+
+In development builds only, if `render()` read the field, you later assigned a value to it, and nothing re-rendered, `jods/element` warns once per class and field. In-place changes such as `this.items.push(x)` or `this.draft.text = "hi"` do not warn. The warning adds 0 B in production. [More](./guides/web-components#own-fields-not-reactive)
+
 
 ### My CSS or Tailwind does nothing in a component. Is there a shadow root? {#shadow-root}
 
@@ -447,7 +452,7 @@ To log each change, use `onUpdate(cart, () => console.log(json(cart)))`. For und
 
 New keys get their start value. For other changes, raise `version` and turn the old data into the new shape in `migrate(old)`. With a new `version` and no `migrate`, saved data is dropped. [More](./state-persistence#lean-local-and-session-helpers)
 
-If `validate` says no, your start values stay, and so does the saved data, until your app changes something. Then `jods/persist/local` copies it to `<key>.backup` first. A backup that is already there is never overwritten. [More](./state-persistence#validate-local)
+If `validate` says no, your start values stay, and so does the saved data, until your app changes something. Then `jods/persist/local` copies it to `<key>.backup` first. The first backup is never overwritten: a later one goes to `<key>.backup2`, which holds the latest. [More](./state-persistence#validate-local)
 
 ### I deleted a setting, and after a reload it is back. Why? {#deleted-comes-back}
 

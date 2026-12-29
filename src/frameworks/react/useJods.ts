@@ -106,7 +106,7 @@ type StoreOf<T extends StoreState> = T & Store<T>;
  * object/array slices are snapshotted so in-place mutations (`items.push`,
  * `user.name = ...`) still re-render.
  */
-export function useJods<T extends StoreState>(store: StoreOf<T>): T;
+export function useJods<T extends StoreState>(store: StoreOf<T>): StoreOf<T>;
 export function useJods<T extends StoreState, S>(
   store: StoreOf<T>,
   selector: (state: T) => S,
@@ -116,7 +116,7 @@ export function useJods<T extends StoreState, S>(
   store: StoreOf<T>,
   selector?: (state: T) => S,
   isEqual: (a: S, b: S) => boolean = Object.is
-): T | S {
+): StoreOf<T> | S {
   const ref = useRef<any>(null);
   const b = ref.current?.store === store ? ref.current : (ref.current = { store, n: 0, me: follower(store), done: [] });
   const now = view();
@@ -143,5 +143,5 @@ export function useJods<T extends StoreState, S>(
   const snap = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
   if (selector) now.l.push(storeOf(store), 0, 0); // it hears of every write, and React compares what it selects
   useInsertionEffect(() => b.me.take(now));
-  return selector ? (snap as S) : (track(store, now) as T);
+  return selector ? (snap as S) : (track(store, now) as StoreOf<T>);
 }

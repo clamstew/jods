@@ -7,7 +7,7 @@
  * error. And a wrong hint is worse than none: if a check can be wrong for code
  * that works, leave it out.
  */
-import { untracked as quietly } from "../core/store/engine";
+import { NODE, untracked as quietly } from "../core/store/engine";
 
 const said = new Set<string>(); // said: hints given so far
 /** Say it once per kind of element, not once per render. */
@@ -128,11 +128,105 @@ export function checkForms(el: Element): void {
   });
 }
 
+type OwnBag = {
+  d: number; // d: drawing
+  g: number; // g: paint generation
+  r: Record<string, 1>; // r: fields render() read
+  w: Record<string, number>; // w: paint generation of a write waiting to warn
+};
+const bags = new WeakMap<Element, OwnBag>(); // bags: own-field watch state
+const wrapped = new WeakMap<Element, Set<string>>(); // wrapped: fields already given a setter
+const ownSaid = new WeakMap<object, Set<string>>(); // ownSaid: fields that already warned, by constructor
+
+const saidField = (ctor: object, key: string): boolean => !!ownSaid.get(ctor)?.has(key);
+const markField = (ctor: object, key: string): void => {
+  let keys = ownSaid.get(ctor);
+  if (!keys) ownSaid.set(ctor, (keys = new Set()));
+  keys.add(key);
+};
+
+const plainOwn = (v: any): boolean => {
+  if (typeof v == "function") return false;
+  if (v == null || typeof v != "object") return true;
+  if (v[NODE] || typeof v.subscribe == "function" || v.nodeType) return false; // a store or a DOM node
+  const p = Object.getPrototypeOf(v); // p: prototype
+  return Array.isArray(v) || p === Object.prototype || p === null;
+};
+
+function wrapOwn(el: any, key: string, bag: OwnBag): void {
+  let keys = wrapped.get(el);
+  if (!keys) wrapped.set(el, (keys = new Set()));
+  if (keys.has(key) || key[0] == "_" || key == "store" || key == "stores") return;
+  const props = el.constructor?.props;
+  if (props && key in props) return;
+  const desc = Object.getOwnPropertyDescriptor(el, key);
+  if (!desc || !desc.configurable || desc.writable === false || desc.get || desc.set || !plainOwn(desc.value))
+    return;
+  keys.add(key);
+  let v = desc.value; // v: the field value
+  Object.defineProperty(el, key, {
+    configurable: true,
+    enumerable: desc.enumerable,
+    get() {
+      if (bag.d) bag.r[key] = 1;
+      return v;
+    },
+    set(n) {
+      if (Object.is(v, n)) return;
+      v = n;
+      const ctor = el.constructor; // ctor: element constructor
+      if (bag.d || !bag.r[key] || bag.w[key] == bag.g || saidField(ctor, key)) return;
+      const g = bag.g; // g: paint generation at the write
+      bag.w[key] = g;
+      setTimeout(() => {
+        if (bag.w[key] == g) delete bag.w[key];
+        if (bag.g != g || bag.d) return;
+        if (saidField(ctor, key)) return;
+        markField(ctor, key);
+        const cls = ctor?.name || el.localName; // cls: element class
+        console.warn(
+          "[jods/element] <" +
+            el.localName +
+            "> " +
+            cls +
+            "." +
+            key +
+            " changed and nothing re-rendered. Own fields are not reactive, and neither are in-place changes to an array or object. This warning only detects assignments to the field itself. Use state = store({ " +
+            key +
+            ": ... }) and this.state." +
+            key +
+            ". For bookkeeping, use _" +
+            key +
+            " or #" +
+            key +
+            "."
+        );
+      });
+    },
+  });
+}
+
+/** Wrap own plain fields so a later write can warn if render() read them. */
+export function beginOwnPaint(el: Element): void {
+  let bag = bags.get(el);
+  if (!bag) bags.set(el, (bag = { d: 0, g: 0, r: {}, w: {} }));
+  bag.r = {};
+  for (const key of Object.keys(el)) wrapOwn(el, key, bag);
+  bag.d = 1;
+  bag.g++;
+}
+
+/** render() and onrender() finished. Writes after this can warn. */
+export function endOwnPaint(el: Element): void {
+  const bag = bags.get(el);
+  if (bag) bag.d = 0;
+}
+
 /** A list or object in `static props` belongs to all elements of the class. So it is frozen, and a warning says how to do it. */
 export function checkDefaults(props: Record<string, unknown>): void {
   const seen = new WeakSet<object>();
   const own = (v: any) => {
-    if (!v || typeof v != "object" || typeof v.subscribe == "function") return false; // a store
+    if (!v || typeof v != "object" || v[NODE] || typeof v.subscribe == "function") return false; // a store
     const proto = Object.getPrototypeOf(v);
     return Array.isArray(v) || proto === Object.prototype || proto === null;
   };

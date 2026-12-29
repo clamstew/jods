@@ -293,11 +293,13 @@ class Node implements Source {
         };
       return v;
     }
-    if (typeof k === "symbol") return v;
+    // A Symbol key of the app is not reactive, see set(). But who reads one did read something. The built-in ones are called "Symbol.…"
+    if (typeof k === "symbol") return k.description?.[6] !== "." && G.cur?.l.push(this, k, G.gen), v;
     if (G.cur) read(this, k);
     return this.s.wrap(v);
   }
   set(o: any, k: string, v: any) {
+    if (typeof k === "symbol") return Reflect.set(o, k, v); // a Symbol key is not in JSON. So nobody hears of it, and it is not saved, sent or taken back
     v = contains(this.s, raw(v));
     if (process.env.NODE_ENV !== "production") checkStoreStateSerializable(v, path(this.s, o, k), this.s);
     const old = Object.getOwnPropertyDescriptor(o, k);
@@ -311,7 +313,7 @@ class Node implements Source {
     return true;
   }
   deleteProperty(o: any, k: string) {
-    const had = Object.hasOwn(o, k);
+    const had = typeof k !== "symbol" && Object.hasOwn(o, k);
     if (had) note(this, k, undefined, true);
     if (!Reflect.deleteProperty(o, k)) return false;
     // The numbers of keys that are gone do not pile up: once in a while everything in it counts as new

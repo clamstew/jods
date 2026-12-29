@@ -4,9 +4,9 @@ import { changed, G, link, NODE, stop, storeOf, type Watcher } from "../core/sto
 export const kind = (v: any) =>
   !v || typeof v != "object" ? 0 : Array.isArray(v) || (v = Object.getPrototypeOf(v)) == Object.prototype || !v;
 
-/** What one drawing reads. on: it still runs. m: one view for each object, so that `===` and indexOf() work. */
-export type View = { l: any[]; on: number; m: WeakMap<object, any> };
-export const view = (): View => ({ l: [], on: 1, m: new WeakMap() });
+/** What one drawing reads. on: it still runs. g: when it began. m: one view for each object, so that `===` and indexOf() work. */
+export type View = { l: any[]; on: number; g: number; m: WeakMap<object, any> };
+export const view = (): View => ({ l: [], on: 1, g: G.gen, m: new WeakMap() });
 
 /** `o`, and what is read through it while the component draws is written down in `b`. */
 export function track(o: any, b: View): any {
@@ -46,7 +46,7 @@ export function follower(store: any) {
     /** It is in the page with what this drawing read. */
     take(b: View) {
       b.on = w.told = 0;
-      w.l = b.l;
+      w.l = b.l.length ? b.l : [s, 0, b.g]; // it read nothing of the state. Maybe it reads the store itself, so it hears of everything
       if (w.on) link(w);
     },
     start(draw: () => unknown) {

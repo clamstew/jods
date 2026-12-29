@@ -115,10 +115,16 @@ found.
 ## An old and a new version of an app
 
 `PersistVersions.tla`: what a tab with another `version` saved is backed up
-before it is replaced (`V1`; until 4.5.0 it was not, `V1x`). Only the first
-backup is kept, so when both tabs keep saving, saved edits can still be gone
-(`V2`, a limit). Data that `validate` rejects takes the same way through
-`save()`, so it has no model of its own.
+before it is replaced (`V1`; until 4.5.0 it was not, `V1x`). Before #662, only
+the first backup was kept, so a later saved value was lost (`persist-8`, which still
+reproduces on jods@6.1.0). `persist-8` is fixed in `jods@6.2.0` by [#662](https://github.com/clamstew/jods/pull/662)
+(fix for [#317](https://github.com/clamstew/jods/issues/317)):
+the first backup stays in `<key>.backup`, and the latest different one goes to
+`<key>.backup2`. The checker now expects `persist-8` to report `NOT REPRODUCED`.
+A later backup replaces `<key>.backup2`, so when both tabs keep saving, saved
+edits can still be gone (`V2`, a limit). `PersistVersions.tla` and its replay
+track only the first backup, not `<key>.backup2`. Data that `validate` rejects
+takes the same way through `save()`, so it has no model of its own.
 
 "The old tab stops saving" was tried instead. In 3,000 random runs it lost more
 edits for good than the backup (8,517 against 5,544 of 25,185), all of them

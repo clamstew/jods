@@ -728,5 +728,52 @@ describe("JodsElement zero-config auto-track", () => {
       expect(renders).toBe(2);
       expect(el.textContent).toBe('{"a":1,"b":7}');
     });
+
+    it("does not follow the whole store when render reads only a Symbol key", async () => {
+      const tag = Symbol("tag");
+      const s = store({ a: 1 }) as any;
+      s[tag] = 0;
+      let renders = 0;
+      class El extends JodsElement {
+        render() {
+          renders++;
+          this.textContent = String(s[tag]);
+        }
+      }
+      define(uniqueName("at-symbol-only"), El);
+      const el = new El();
+      document.body.appendChild(el);
+      expect(el.textContent).toBe("0");
+      expect(renders).toBe(1);
+
+      s[tag] = 1;
+      s.a = 2;
+      await tick();
+      expect(renders).toBe(1);
+      expect(el.textContent).toBe("0");
+    });
+
+    it("does not re-render Object.keys when a Symbol key is added", async () => {
+      const tag = Symbol("tag");
+      const s = store({ a: 1 }) as any;
+      let renders = 0;
+      class El extends JodsElement {
+        render() {
+          renders++;
+          this.textContent = Object.keys(s).join();
+        }
+      }
+      define(uniqueName("at-symbol-keys"), El);
+      const el = new El();
+      document.body.appendChild(el);
+      expect(el.textContent).toBe("a");
+      s[tag] = 1;
+      await tick();
+      expect(renders).toBe(1);
+      s.b = 2;
+      await tick();
+      expect(el.textContent).toBe("a,b");
+      expect(renders).toBe(2);
+    });
   });
 });

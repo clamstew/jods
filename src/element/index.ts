@@ -1,5 +1,5 @@
 import { watch, stop, due, G, type Watcher } from "../core/store/engine";
-import { checkClass, checkDefaults, checkForms, checkResult } from "./hints";
+import { beginOwnPaint, checkClass, checkDefaults, checkForms, checkResult, endOwnPaint } from "./hints";
 
 export { ancestor } from "./ancestor";
 
@@ -285,6 +285,7 @@ class JodsElementBase extends HTMLElement {
   _paint(): void {
     const s: Connection = this._s || ({ l: [] } as any);
     s.o = 0;
+    if (process.env.NODE_ENV !== "production") beginOwnPaint(this);
     try {
       watch(s, () => {
         const v: any = this.render?.(this);
@@ -298,6 +299,7 @@ class JodsElementBase extends HTMLElement {
     } catch (e) {
       console.error(e);
     }
+    if (process.env.NODE_ENV !== "production") endOwnPaint(this);
   }
 }
 

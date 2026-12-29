@@ -1,6 +1,6 @@
 -------------------------- MODULE HistoryCoreTrace --------------------------
 (*
- * Trace validation harness for HistoryCore.tla (jods@6.1.0 change-based undo)
+ * Trace validation harness for HistoryCore.tla (jods@6.2.0 change-based undo)
  * against recorded JS runs of clamstew/jods dist/history.js.
  *)
 EXTENDS Integers, Sequences, HistoryCoreTraceData

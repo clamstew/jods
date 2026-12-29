@@ -6,6 +6,7 @@ import { html } from "../../html";
 import { json } from "../../json";
 import { persist } from "../../persist/local";
 import { persist as persistSession } from "../../persist/session";
+import { acts, alive, chosen, plain } from "../helpers/chosen";
 import { follow } from "../helpers/follow";
 
 // Two stores with one key stand for two tabs. A browser sends "storage" only to
@@ -751,6 +752,186 @@ describe("jods/persist/local in two tabs", () => {
       new Set(spy.mock.calls.map(([type]) => type));
     expect(calls(add)).toEqual(new Set(["storage", "pageshow", "pagehide", "visibilitychange"]));
     for (const [type, fn] of add.mock.calls) expect(remove).toHaveBeenCalledWith(type, fn);
+  });
+
+  // `a.current = a.tasks[0]` puts one object at two places. What the other tab chose was written into
+  // it, so the first task became a second "two", and the next save lost it for all tabs
+  const board = (one: any = 1, two: any = 2) => ({
+    tasks: [{ id: one, text: "one", tags: ["x"] }, { id: two, text: "two", tags: ["x"] }],
+    current: null as any,
+  });
+
+  it.each([[1, 2], [0, 1], [1, 0], ["", "b"], [1, undefined]])("the other tab chooses another item: the list keeps its items (ids %j, %j)", (...ids) => {
+    const a = tab(board(...ids));
+    const b = tab(board(...ids));
+    a.current = a.tasks[0];
+    wait();
+    tell();
+    b.current = b.tasks[1];
+    wait();
+    tell();
+    expect(JSON.stringify(a)).toBe(JSON.stringify({ ...board(...ids), current: board(...ids).tasks[1] }));
+    expect(a.current).toBe(a.tasks[1]); // as in the other tab: the chosen one is the one in the list
+    a.current.tags.push("y"); // and nothing inside is shared with the first task
+    a.tasks.push({ id: 3, text: "three", tags: [] });
+    wait();
+    tell();
+    expect(stored().tasks.map((task: any) => [task.text, task.tags.length])).toEqual([["one", 1], ["two", 2], ["three", 0]]);
+    expect(b.tasks.map((task) => task.text)).toEqual(["one", "two", "three"]);
+  });
+
+  it.each(acts)("the other tab %s: each task keeps its method, getter and computed value", (_, act, ids, id) => {
+    const a = chosen();
+    const b = chosen();
+    stops.push(persist(a, "k"), persist(b, "k"));
+    act(b);
+    wait();
+    tell();
+    expect(plain(a)).toEqual([...ids, id].map((id) => [id, 0]));
+    expect(a.tasks.indexOf(a.current)).toBe(ids.indexOf(id)); // the chosen one is the one in the list
+    expect(alive(a)).not.toContain(false);
+    wait();
+    tell();
+    expect(plain(b)).toEqual(plain(a));
+    b.tasks[0].n = 5; // and what the other tab changes after that is the same in both
+    wait();
+    tell();
+    expect(plain(a)).toEqual(plain(b));
+  });
+
+  it("the other tab deletes the chosen item: the list keeps the next one", () => {
+    const a = tab(board());
+    const b = tab(board());
+    a.current = a.tasks[0];
+    wait();
+    tell();
+    b.tasks.shift();
+    wait();
+    tell();
+    expect([a.tasks.map((task) => task.text), a.current.text]).toEqual([["two"], "one"]);
+  });
+
+  it("a store that begins with a chosen item: after a reload the list has all items", () => {
+    const start = () => {
+      const { tasks } = board();
+      return { tasks, current: tasks[0] };
+    };
+    const a = tab(start());
+    a.current = a.tasks[1];
+    wait();
+    const b = tab(start());
+    expect([b.tasks.map((task) => task.text), b.current.text]).toEqual([["one", "two"], "two"]);
+  });
+
+  // The last save wins for `current`, as always. What counts here is the list
+  it("one tab chooses another item, the other one changes the item from before: the list has both", () => {
+    const a = tab(board());
+    const b = tab(board());
+    a.current = a.tasks[0];
+    wait();
+    tell();
+    b.current = b.tasks[1];
+    a.current.text = "ONE";
+    wait();
+    tell();
+    expect([a, b, stored()].map((s) => s.tasks.map((task: any) => task.text))).toEqual(Array(3).fill(["ONE", "two"]));
+  });
+
+  it.each([
+    ["in a list", (s: any) => (s.picked = [...s.picked, s.tasks[0]]), (s: any) => (s.picked = [s.tasks[1]]), (s: any) => s.picked[0]],
+    ["in an object", (s: any) => (s.ui = { open: true, task: s.tasks[0] }), (s: any) => (s.ui.task = s.tasks[1]), (s: any) => s.ui.task],
+  ])("the second place is %s", (_, choose, change, at) => {
+    const start = () => ({ ...board(), picked: [] as any[], ui: { open: false, task: null as any } });
+    const a = tab(start());
+    const b = tab(start());
+    choose(a);
+    wait();
+    tell();
+    change(b);
+    wait();
+    tell();
+    expect([a.tasks.map((task) => task.text), at(a).text, at(b).text]).toEqual([["one", "two"], "two", "two"]);
+  });
+
+  it("a new one without an id is not linked to something that only looks the same", () => {
+    const start = () => ({ ...board(), draft: { text: "" } });
+    const a = tab(start());
+    const b = tab(start());
+    a.current = a.tasks[0];
+    wait();
+    tell();
+    b.current = { text: "" };
+    wait();
+    tell();
+    a.current.text = "typed";
+    expect([a.tasks.map((task) => task.text), a.current, a.draft.text]).toEqual([["one", "two"], { text: "typed" }, ""]);
+  });
+
+  it("the chosen item gets its real id at both places: it stays one object", () => {
+    const a = tab(board("new"));
+    const b = tab(board("new"));
+    const task = (a.current = a.tasks[0]);
+    wait();
+    tell();
+    b.tasks[0].id = b.current.id = 17;
+    wait();
+    tell();
+    expect([a.current === a.tasks[0], a.current === task]).toEqual([true, true]);
+    task.text = "ONE"; // a form that was open already
+    wait();
+    expect(stored().tasks[0]).toEqual({ id: 17, text: "ONE", tags: ["x"] });
+  });
+
+  it("the chosen one keeps its methods after a reload, as the one in the list", () => {
+    const task = (id: number, text: string) => ({ id, text, done: false, toggle() { this.done = !this.done; } });
+    const start = () => {
+      const tasks = [task(1, "one"), task(2, "two")];
+      return { tasks, current: tasks[0] };
+    };
+    const a = tab(start());
+    a.current = a.tasks[1];
+    wait();
+    const b = tab(start());
+    b.current.toggle();
+    expect(b.tasks.map((item) => [item.text, item.done])).toEqual([["one", false], ["two", true]]);
+  });
+
+  it("what is typed while an object gets its first id is not lost", () => {
+    const start = () => ({ form: { text: "" } as any });
+    const a = tab(start());
+    const b = tab(start());
+    a.form.text = "Pip";
+    b.form.id = 7;
+    wait();
+    tell();
+    expect([a, b, stored()].map((s) => [s.form.id, s.form.text])).toEqual(Array(3).fill([7, "Pip"]));
+  });
+
+  it("an object at one place stays that object, with its getters and methods, also with another id", () => {
+    const app = () => ({
+      user: {
+        id: 1,
+        name: "Pip",
+        get letter() {
+          return this.name[0];
+        },
+        greet() {
+          return "Hi " + this.name;
+        },
+      },
+    });
+    const a = tab(app());
+    const b = tab(app());
+    const { user } = a;
+    b.user.id = 2;
+    b.user.name = "Dewey";
+    wait();
+    tell();
+    expect(a.user).toBe(user);
+    expect([user.id, user.name, user.letter, user.greet()]).toEqual([2, "Dewey", "D", "Hi Dewey"]);
+    user.name = "Ada";
+    wait();
+    expect([a.user.letter, stored().user.name]).toEqual(["A", "Ada"]);
   });
 
   it("jods/persist/session does not listen to other tabs: its storage belongs to one", () => {

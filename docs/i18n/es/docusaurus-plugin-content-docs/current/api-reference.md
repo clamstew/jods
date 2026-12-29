@@ -35,6 +35,14 @@ counter.note = "Se pueden añadir claves después";
 
 **Las fechas, los `Map`, los `Set` y las instancias de clases** pueden estar en un store, pero un cambio dentro de ellos no actualiza la página. Pon uno nuevo: `s.tags = new Set([...s.tags, "red"])`. Las listas y los objetos normales no necesitan ese paso, y [se guardan mejor](/state-persistence#what-is-saved).
 
+**Claves Symbol.** jods no sigue las claves Symbol definidas por el usuario. Cambiar, añadir o borrar una clave Symbol no actualiza `computed()`, `onUpdate()`, las listas de claves ni `useJods()` sin selector. Los objetos anidados siguen la misma regla. Un objeto normal bajo una clave Symbol sigue siendo el objeto original, así que cambiar sus propiedades no actualiza nada. Un store de jods anidado bajo una clave Symbol mantiene su propia reactividad.
+
+Hay excepciones.
+
+- `getState()` y `JSON.stringify(state)` sí vuelven a ejecutarse tras una escritura Symbol. `getState()` conserva las claves Symbol. `JSON.stringify()` y `json()` las dejan fuera.
+- Un selector de React `useJods` que devuelve el valor bajo una clave Symbol aún puede volver a renderizar cuando ese valor cambia.
+- Los símbolos internos bien conocidos como `Symbol.iterator`, y `String(state)`, siguen todo el store.
+
 El store tiene además dos métodos:
 
 | Método | Qué hace |
@@ -307,7 +315,7 @@ const stop = persist(localStorage, settings, {
 | Función | Qué hace |
 | --- | --- |
 | `getPersisted(storage, key)` | Devuelve los datos guardados, sin cambiar ningún store |
-| `clearPersisted(storage, key)` | Borra los datos guardados y su copia |
+| `clearPersisted(storage, key)` | Borra los datos guardados y sus copias |
 | `isPersisted(store)` | ¿Se está guardando este store? |
 | `isPersistAvailable(storage)` | ¿Se puede escribir en este almacenamiento? |
 
@@ -358,6 +366,7 @@ Llama a `define()` después de la clase. Si la etiqueta ya existe, no hace nada.
 | `static styles` | CSS para el shadow root: texto, un `CSSStyleSheet`, o una lista de ellos. Necesita `static shadow` |
 | `static hydrate` | Con `true` adopta el HTML del servidor que coincide al conectar cuando `html` viene de `jods/html/hydrate`, conecta los eventos de la plantilla y parchea esos nodos in situ. [Cuándo usarlo](./guides/web-components-reference#static-hydrate) |
 | `store`, `stores` | Stores que seguir, para código que `render()` no ve. Rara vez hace falta |
+| Campo de clase `state = store({ ... })` | Estado de UI reactivo por elemento. Los campos normales como `open = false` no son reactivos |
 
 **Lo que puedes usar**
 
@@ -366,6 +375,8 @@ Llama a `define()` después de la clase. Si la etiqueta ya existe, no hace nada.
 | `root` | El shadow root, o el propio elemento |
 | `signal` | Un `AbortSignal` que termina cuando el elemento sale de la página. Úsalo en `onconnect()` o en un manejador, para `fetch()` y `addEventListener()` |
 | `update()` | Pide un nuevo render |
+
+Los campos normales propios de la clase no son reactivos. Prefiere `state = store({ open: false })` para el estado de la UI. O llama a `this.update()` después de cada cambio en un campo normal. Usa `_field` o `#field` para contabilidad que no debe volver a renderizar. `jods/element` avisa solo en builds de desarrollo. El aviso aparece solo si `render()` o `onrender()` leyó el campo, después le asignaste un valor y no hubo un nuevo render. Los cambios in situ como `this.items.push(x)` o `this.draft.text = "hi"` no generan aviso. El aviso añade 0 B en producción. Ver [Los campos normales de clase no son reactivos](./guides/web-components#own-fields-not-reactive).
 
 ### `ancestor` (`jods/element`) {#ancestor}
 
@@ -477,16 +488,21 @@ Desde la versión 4.6, `jods`, `jods/element` y `jods/persist/local` avisan en l
 | Un botón en un formulario sin `@submit` que recargó la página | `type="button"`, o `@submit` |
 | `onUpdate(s, state => ...)`, una función con argumentos (desde la 5.0) | Lee del store: `onUpdate(s, () => s.count)` |
 | Un suscriptor que cambia lo que lee, cada vez que se ejecuta (desde la 5.0) | Escríbelo solo cuando tenga que cambiar |
+| Un campo propio normal que `render()` o `onrender()` leyó, luego escrito sin nuevo render | `[jods/element] <x-toggle> XToggle.open changed and nothing re-rendered. Own fields are not reactive, and neither are in-place changes to an array or object. This warning only detects assignments to the field itself. Use state = store({ open: ... }) and this.state.open. For bookkeeping, use _open or #open.` |
 
-Las versiones publicadas no incluyen nada de esto. Vite (`vite dev`) y webpack (`mode: "development"`) cargan los avisos por sí solos. En Node, usa `node -C development app.js`. Sin bundler, importa `dist/index.dev.js` y `dist/element.dev.js`.
+Las versiones publicadas no incluyen nada de esto. Vite (`vite dev`) y webpack (`mode: "development"`) cargan los avisos por sí solos. En Node, usa `node -C development app.js`. Sin bundler, importa `dist/index.dev.js` y `dist/element.dev.js`. El aviso de campos propios añade 0 B en producción.
 
 ## 🔌 Integración con frameworks {#framework-integration}
 
 ### ⚛️ React y Preact (`jods/react`, `jods/preact`) {#react}
 
-Desde `jods/react`, `useJods(store)` devuelve el estado. Sin selector, el componente solo se vuelve a renderizar cuando cambia un valor que leyó. Un cambio en otra clave de primer nivel no lo renderiza. Un objeto o array anidado cuenta como un solo valor, así que un cambio dentro de él vuelve a renderizar el componente. El selector no cambia: `useJods(store, selector)` se renderiza cuando cambia el valor seleccionado.
+Desde `jods/react`, `const state = useJods(store)` devuelve el estado. Sin selector, el componente solo se vuelve a renderizar cuando cambia un valor que leyó. Las claves anidadas siguen la misma regla que `computed()` y `onUpdate()`. Leer `state.user.name` no vuelve a renderizar cuando cambia `user.age`. Reemplazar `user` sí. Tomar `state.user` sin leer una clave de dentro no sigue `user.name = "Ash"`. `Object.keys(state.user)`, `"age" in state.user` y `{ ...state.user }` siguen las claves string que se añaden o se borran. Las claves Symbol no cuentan. Ver [Claves Symbol](#store). Solo cuentan las lecturas durante el render. Una lectura en un efecto o en un manejador de clic no cuenta.
 
-Desde `jods/preact`, `useJods(store)` devuelve el estado y renderiza el componente después de cada cambio del store.
+`useJods(store, selector)` vuelve a renderizar cuando cambia el valor seleccionado. Con `(s) => s.user`, una escritura en su sitio como `user.age = 2` vuelve a renderizar el componente. Una escritura en una clave no relacionada no lo hace.
+
+Desde `jods/preact`, `useJods(store)` devuelve el estado y sigue las mismas reglas que React sin selector. `useJods` de Preact no tiene selector.
+
+En React y en Preact, llamar a `state.getState()` durante el render vuelve a renderizar el componente tras cualquier escritura, también las anidadas. Úsalo solo cuando quieras volver a renderizar con cada cambio. Llámalo sobre el valor de `useJods()`. `JSON.stringify(state)` vuelve a renderizar con los mismos cambios, pero es más lento en stores grandes. `state.getState()` pasa la comprobación de TypeScript, así que usa `getState()` también en TypeScript.
 
 Lee de ahí, y escribe en el store:
 

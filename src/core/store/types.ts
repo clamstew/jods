@@ -44,17 +44,11 @@ export type StoreData<T> = {
     : K]: T[K];
 };
 
-/** What each store has besides your keys. */
-export interface Store<T extends StoreState> {
-  /** The state as a plain object. `render()` follows it only with `stores`. With computed values: `json(store)`. */
-  getState(): T;
+/**
+ * A store is its data and nothing else: no subscribe(), no getState(). `onUpdate(store, fn)` hears of changes, `json(store)` is a copy.
+ * The type only says that something wants a store.
+ */
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type, @typescript-eslint/no-unused-vars
+export interface Store<T extends StoreState> {}
 
-  /**
-   * The same as `onUpdate(store, subscriber)`. Returns a function that stops it.
-   * With `skipInitialCall: true` it does not run at the start.
-   */
-  subscribe(subscriber: Subscriber, options?: { skipInitialCall?: boolean }): Unsubscribe;
-}
-
-import type { Subscriber, Unsubscribe } from "../../types";
 import type { ComputedValue } from "../computed-value";

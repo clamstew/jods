@@ -106,7 +106,7 @@ Three rules keep people's data safe:
 
 - **Return `null` only when nothing is saved. Throw on every other failure.** After `null`, jods believes there is no data and may write over it.
 - **Let errors out.** `persist` gives them to `onError`, also when a storage is full. An adapter that only logs them looks as if it had saved.
-- **Accept any key.** jods also uses `<key>.backup`, for data it could not load.
+- **Accept any key.** jods also uses `<key>.backup` and `<key>.backup2`, for data it could not load.
 
 To compress or encrypt, wrap another storage in the same way, and change the text in `getItem` and `setItem`.
 

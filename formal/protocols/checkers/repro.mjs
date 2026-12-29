@@ -6,6 +6,8 @@
 // A reproduction "holds" while the build still shows the problem.  The
 // script exits 1 when one stops reproducing: the code changed, so the row
 // in run.mjs and the constant in the model have to change with it.
+// A reproduction with fixedBy expects NOT REPRODUCED instead, and the script
+// exits 1 if that problem reproduces again or the reproduction throws.
 //
 // JODS_DIST=/path/to/dist selects the build (default <repo>/dist).
 import { createRequire } from "node:module";
@@ -57,7 +59,7 @@ function network() {
 }
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const REPROS = {};
-const repro = (id, title, fn) => (REPROS[id] = { title, fn });
+const repro = (id, title, fn, fixedBy) => (REPROS[id] = { title, fn, fixedBy });
 
 // ---- jods/sync ------------------------------------------------------------
 repro("sync-5", "two peers writing the same key swap values", () => {
@@ -148,6 +150,8 @@ repro("persist-7", "persist/local: another tab saves between the read and the wr
   return { broken: !timers.length && disk === '{"a":1,"b":9}', detail: `storage ${disk}; tab 2 saved b: 2` };
 });
 
+// Fixed in jods@6.2.0 by #662 (fix for #317): the first backup stays in
+// k.backup and the latest different one goes to k.backup2. Reproduces on jods@6.1.0.
 repro("persist-8", "persist/local: an old and a new version keep saving, only the first backup is kept", () => {
   timers = [];
   const disk = { k: '{"old":[],"version":1}' };
@@ -164,8 +168,9 @@ repro("persist-8", "persist/local: an old and a new version keep saving, only th
   }
   delete globalThis.localStorage;
   const all = JSON.stringify(disk);
-  return { broken: all.includes("new 1") && !all.includes("new 2"), detail: all };
-});
+  return { broken: all.includes("new 1") && !all.includes("new 2"),
+           retained: all.includes("new 1") && all.includes("new 2"), detail: all };
+}, "#662 (fix for #317), fixed in jods@6.2.0");
 
 // ---- the design LazyCore.tla specifies, shown on @preact/signals-core -----
 repro("core-1", "an effect re-runs with the value it already saw after a computed is read inside a batch", () => {
@@ -178,13 +183,16 @@ repro("core-1", "an effect re-runs with the value it already saw after a compute
 
 const only = process.argv[2];
 if (only && !Object.keys(REPROS).some((id) => id.includes(only))) throw new Error(`no reproduction matches "${only}"`);
-let gone = 0;
-for (const [id, { title, fn }] of Object.entries(REPROS)) {
+let gone = 0, unexpected = 0;
+for (const [id, { title, fn, fixedBy }] of Object.entries(REPROS)) {
   if (only && !id.includes(only)) continue;
   let r;
-  try { r = await fn(); } catch (e) { r = { broken: false, detail: `threw ${e.message}` }; }
+  try { r = await fn(); } catch (e) { r = { broken: false, threw: true, detail: `threw ${e.message}` }; }
   if (!r.broken) gone++;
+  const ok = fixedBy ? !r.broken && !r.threw && r.retained !== false : r.broken;
+  if (!ok) unexpected++;
   console.log(`${r.broken ? "reproduces" : "NOT REPRODUCED"}  ${id.padEnd(10)} ${title}\n            ${r.detail}`);
+  if (fixedBy) console.log(`            ${ok ? "expected" : "UNEXPECTED"}: fixed by ${fixedBy}, expects NOT REPRODUCED with both saves retained`);
 }
-console.log(`repro: ${gone} of ${Object.keys(REPROS).length} no longer reproduce`);
-process.exit(gone ? 1 : 0);
+console.log(`repro: ${gone} of ${Object.keys(REPROS).length} no longer reproduce, ${unexpected} unexpected`);
+process.exit(unexpected ? 1 : 0);

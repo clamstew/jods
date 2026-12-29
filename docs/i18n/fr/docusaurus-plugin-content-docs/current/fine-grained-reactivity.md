@@ -41,12 +41,12 @@ Utilisez `json(app)` quand tous les changements vous intéressent, par exemple p
 | `render()` dans un `JodsElement` | une valeur qu'il a lue change, une fois pour plusieurs écritures |
 | `computed()` | une valeur qu'il a lue a changé, et que quelqu'un demande le résultat |
 | `onUpdate(store, fn)`, `store.subscribe(fn)` | une valeur qu'il a lue change, ou un `computed()` qu'il a lu donne une autre valeur |
-| `useJods(store)` dans React | une valeur qu'il a lue a changé |
-| `useJods(store)` dans Preact | n'importe quoi change dans le store |
+| `useJods(store)` dans React, sans sélecteur | une valeur qu'il a lue a changé |
+| `useJods(store)` dans Preact | une valeur qu'il a lue a changé |
 
 Avec `onUpdate`, un callback qui lit `app.user.name` ne s'exécute pas quand `app.user.age` change. Lisez chaque valeur dont vous avez besoin. Jusqu'à la 5.x, les deux écritures l'exécutaient, car les deux sont sous `user`.
 
-Dans React, `useJods(store)` sans sélecteur note chaque valeur lue par le composant. Un objet ou un tableau imbriqué compte comme une seule valeur, donc un changement à l'intérieur le rend à nouveau. Dans Preact, `useJods` exécute encore le composant à chaque changement du store. `React.memo` ne voit pas un `push()`, car la liste reste le même objet : passez plutôt les valeurs que l'enfant affiche.
+Dans React et dans Preact, `useJods(store)` note chaque valeur lue par le composant, y compris les clés imbriquées. Un composant qui lit `app.user.name` ne se rend pas à nouveau quand `app.user.age` change. `React.memo` ne voit pas un `push()`, car la liste reste le même objet : passez plutôt les valeurs que l'enfant affiche.
 
 ## Ce qu'il lit peut changer
 
@@ -62,6 +62,14 @@ onUpdate(app, () => {
 Tant que `showDetails` est false, un changement de `count` n'exécute pas ce callback. Dès qu'il est true, si.
 
 Les listes de clés comptent aussi. `Object.keys(app.user)`, `"age" in app.user` et la lecture d'une clé qui n'existe pas encore sont prévenus quand cette clé est ajoutée ou supprimée.
+
+**Clés Symbol.** jods ne suit pas les clés Symbol définies par l'utilisateur. Modifier, ajouter ou supprimer une clé Symbol ne déclenche aucune mise à jour dans `computed()`, `onUpdate()`, les listes de clés ou `useJods()` sans sélecteur. Les objets imbriqués suivent la même règle. Un objet simple sous une clé Symbol reste l'objet brut, donc modifier ses propriétés ne déclenche aucune mise à jour. Un store jods imbriqué sous une clé Symbol garde sa propre réactivité.
+
+Il y a des exceptions.
+
+- `getState()` et `JSON.stringify(state)` se relancent encore après une écriture Symbol. `getState()` garde les clés Symbol. `JSON.stringify()` et `json()` les omettent.
+- Un sélecteur React `useJods` qui retourne la valeur sous une clé Symbol peut encore se rendre à nouveau quand cette valeur change.
+- Les symboles intégrés bien connus comme `Symbol.iterator`, et `String(state)`, suivent encore tout le store.
 
 ## Bon à savoir
 

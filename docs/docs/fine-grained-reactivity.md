@@ -41,12 +41,12 @@ Use `json(app)` when you want every change, for example to compare the old and t
 | `render()` in a `JodsElement` | a value it read changes, once for several writes |
 | `computed()` | a value it read has changed, and someone asks for the result |
 | `onUpdate(store, fn)`, `store.subscribe(fn)` | a value it read changes, or a `computed()` it read gets another value |
-| `useJods(store)` in React | a value it read has changed |
-| `useJods(store)` in Preact | anything in the store changes |
+| `useJods(store)` in React, without a selector | a value it read has changed |
+| `useJods(store)` in Preact | a value it read has changed |
 
 For `onUpdate`, a callback that reads `app.user.name` does not run when `app.user.age` changes. Read each value you need. Until 5.x, both writes ran it, because both are below `user`.
 
-In React, `useJods(store)` without a selector notes each value the component read. A nested object or array counts as one value, so a change inside it re-renders the component. In Preact, `useJods` still runs the component on every change to the store. `React.memo` does not see a `push()`, because the list stays the same object: pass the values the child shows instead.
+In React and in Preact, `useJods(store)` notes each value the component read, including nested keys. A component that reads `app.user.name` does not re-render when `app.user.age` changes. `React.memo` does not see a `push()`, because the list stays the same object: pass the values the child shows instead.
 
 ## What it reads can change
 
@@ -62,6 +62,14 @@ onUpdate(app, () => {
 While `showDetails` is false, a change to `count` does not run this. Once it is true, it does.
 
 Lists of keys count too. `Object.keys(app.user)`, `"age" in app.user` and reading a key that is not there yet are all told when that key is added or deleted.
+
+**Symbol keys.** jods does not track user-defined Symbol keys. Changing, adding, or deleting a Symbol key does not wake `computed()`, `onUpdate()`, key lists, or `useJods()` without a selector. Nested objects follow the same rule. A plain object under a Symbol key stays raw, so changing its properties wakes nothing. A nested jods store under a Symbol key keeps its own reactivity.
+
+There are exceptions.
+
+- `getState()` and `JSON.stringify(state)` still re-run after a Symbol write. `getState()` keeps Symbol keys. `JSON.stringify()` and `json()` leave them out.
+- A React `useJods` selector that returns the value under a Symbol key can still re-render when that value changes.
+- Built-in well-known symbols such as `Symbol.iterator`, and `String(state)`, still follow the whole store.
 
 ## Good to know
 

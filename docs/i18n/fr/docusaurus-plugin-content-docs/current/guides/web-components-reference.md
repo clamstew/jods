@@ -395,16 +395,30 @@ Pour un thème intentionnel à travers une frontière shadow, utilisez des propr
 | Enfants / slots existants | facile | utilisez `<slot>` |
 | Retargeting de `target` d'événement | non | oui. Écoutez sur les nœuds dans `root`, ou lisez `event.composedPath()[0]` |
 
-`JodsElement` encapsule uniquement le **cycle de vie**, pas l'état, pas les styles. Un `const counter = store(...)` au niveau du module est partagé par chaque instance. Pour un état par instance :
+`JodsElement` encapsule uniquement le **cycle de vie**, pas l'état, pas les styles. Un `const counter = store(...)` au niveau du module est partagé par chaque instance. Pour un état par instance, faites du store un champ de la classe dans son propre fichier :
 
 ```js
+// x-counter.js
+import { store } from "jods";
+import { JodsElement } from "jods/element";
+import { html } from "jods/html";
+
 class XCounter extends JodsElement {
   state = store({ count: 0 }); // one store per element
   render({ state }) {
     return html`${state.count}`;
   }
 }
+XCounter.define("x-counter");
 ```
+
+Les champs de classe ordinaires tels que `open = false` ne sont pas réactifs. Mettez la valeur dans un store avec `state = store({ open: false })`. Ou appelez `this.update()` après chaque modification d'un champ ordinaire. Pour les minuteries, les nœuds en cache et toute comptabilité qui ne doit pas re-render, utilisez `_field` ou `#field`. `jods/element` avertit de ce cas uniquement dans les builds de développement. L'avertissement n'apparaît que si `render()` a lu un champ de classe propre à un `JodsElement`, que vous avez ensuite affecté une valeur à ce champ et qu'aucun nouveau rendu n'a eu lieu. Il apparaît une fois par classe et par champ. Les modifications sur place ne déclenchent aucun avertissement. C'est le cas de `this.items.push(x)` et de `this.draft.text = "hi"`. Les builds de production retirent cet avertissement, donc il ajoute 0 B. Exemple pour `XToggle.open` sur `<x-toggle>` :
+
+```text
+[jods/element] <x-toggle> XToggle.open changed and nothing re-rendered. Own fields are not reactive, and neither are in-place changes to an array or object. This warning only detects assignments to the field itself. Use state = store({ open: ... }) and this.state.open. For bookkeeping, use _open or #open.
+```
+
+Voir [Créer des Web Components](./web-components#own-fields-not-reactive) et [Conseils en développement](../api-reference#development-hints).
 
 ## Cycle de vie
 

@@ -35,6 +35,14 @@ counter.note = "Keys can be added later";
 
 **Dates, maps, sets and class instances** can be in a store, but a change inside them does not update the page. Put in a new one: `s.tags = new Set([...s.tags, "red"])`. Lists and plain objects need no such step, and [survive saving](/state-persistence#what-is-saved) better.
 
+**Symbol keys.** jods does not track user-defined Symbol keys. Changing, adding, or deleting a Symbol key does not wake `computed()`, `onUpdate()`, key lists, or `useJods()` without a selector. Nested objects follow the same rule. A plain object under a Symbol key stays raw, so changing its properties wakes nothing. A nested jods store under a Symbol key keeps its own reactivity.
+
+There are exceptions.
+
+- `getState()` and `JSON.stringify(state)` still re-run after a Symbol write. `getState()` keeps Symbol keys. `JSON.stringify()` and `json()` leave them out.
+- A React `useJods` selector that returns the value under a Symbol key can still re-render when that value changes.
+- Built-in well-known symbols such as `Symbol.iterator`, and `String(state)`, still follow the whole store.
+
 Two more methods are on the store:
 
 | Method | What it does |
@@ -307,7 +315,7 @@ const stop = persist(localStorage, settings, {
 | Helper | What it does |
 | --- | --- |
 | `getPersisted(storage, key)` | Returns the saved data, and changes no store |
-| `clearPersisted(storage, key)` | Removes the saved data and its backup |
+| `clearPersisted(storage, key)` | Removes the saved data and its backups |
 | `isPersisted(store)` | Is this store being saved? |
 | `isPersistAvailable(storage)` | Can this storage be written to? |
 
@@ -358,6 +366,7 @@ Call `define()` after the class. If the tag exists already, it does nothing.
 | `static styles` | CSS for the shadow root: text, a `CSSStyleSheet`, or a list of them. Needs `static shadow` |
 | `static hydrate` | `true` adopts matching server HTML on connect when `html` comes from `jods/html/hydrate`, attaches template events, and patches those nodes in place. [When to use it](./guides/web-components-reference#static-hydrate) |
 | `store`, `stores` | Stores to follow, for code that `render()` does not see. Rarely needed |
+| Class field `state = store({ ... })` | Per-element reactive UI state. Plain fields such as `open = false` are not reactive |
 
 **What you can use**
 
@@ -366,6 +375,8 @@ Call `define()` after the class. If the tag exists already, it does nothing.
 | `root` | The shadow root, or the element itself |
 | `signal` | An `AbortSignal` that ends when the element leaves the page. Use it in `onconnect()` or in a handler, for `fetch()` and `addEventListener()` |
 | `update()` | Asks for a new render |
+
+Own plain class fields are not reactive. Prefer `state = store({ open: false })` for UI state. Or call `this.update()` after each change to a plain field. Use `_field` or `#field` for bookkeeping that should not re-render. `jods/element` warns only in development builds. The warning fires only when `render()` or `onrender()` read the field, you later assigned a value to it, and nothing re-rendered. In-place changes such as `this.items.push(x)` or `this.draft.text = "hi"` do not warn. The warning adds 0 B in production. See [Plain class fields are not reactive](./guides/web-components#own-fields-not-reactive).
 
 ### `ancestor` (`jods/element`) {#ancestor}
 
@@ -477,16 +488,21 @@ From 4.6 on, `jods`, `jods/element` and `jods/persist/local` tell you in the con
 | A button in a form without `@submit` that loaded the page again | `type="button"`, or `@submit` |
 | `onUpdate(s, state => ...)`, a function with arguments (from 5.0 on) | Read from the store: `onUpdate(s, () => s.count)` |
 | A subscriber that changes what it reads, each time it runs (from 5.0 on) | Write it only when it has to change |
+| A plain own field that `render()` or `onrender()` read, then written with no re-render | `[jods/element] <x-toggle> XToggle.open changed and nothing re-rendered. Own fields are not reactive, and neither are in-place changes to an array or object. This warning only detects assignments to the field itself. Use state = store({ open: ... }) and this.state.open. For bookkeeping, use _open or #open.` |
 
-Published builds have none of this. Vite (`vite dev`) and webpack (`mode: "development"`) load the hints by themselves. In Node, run `node -C development app.js`. Without a bundler, import `dist/index.dev.js` and `dist/element.dev.js`.
+Published builds have none of this. Vite (`vite dev`) and webpack (`mode: "development"`) load the hints by themselves. In Node, run `node -C development app.js`. Without a bundler, import `dist/index.dev.js` and `dist/element.dev.js`. The own-field hint adds 0 B in production.
 
 ## 🔌 Framework Integration {#framework-integration}
 
 ### ⚛️ React and Preact (`jods/react`, `jods/preact`) {#react}
 
-From `jods/react`, `useJods(store)` returns the state. Without a selector, the component re-renders when a value it read has changed. A write to another top-level key does not. A nested object or array counts as one value, so a change inside it re-renders the component. The selector form is unchanged: `useJods(store, selector)` re-renders when the selected value changes.
+From `jods/react`, `const state = useJods(store)` returns the state. Without a selector, the component re-renders when a value it read has changed. Nested keys follow the same rule as `computed()` and `onUpdate()`. Reading `state.user.name` does not re-render when `user.age` changes. Replacing `user` does. Taking `state.user` without reading a key inside it does not follow `user.name = "Ash"`. `Object.keys(state.user)`, `"age" in state.user`, and `{ ...state.user }` follow string keys that are added or deleted. Symbol keys do not count. See [Symbol keys](#store). Only reads during render count. A read in an effect or a click handler does not.
 
-From `jods/preact`, `useJods(store)` returns the state and renders the component after every change to the store.
+`useJods(store, selector)` re-renders when the selected value changes. With `(s) => s.user`, an in-place write such as `user.age = 2` re-renders the component. A write to an unrelated key does not.
+
+From `jods/preact`, `useJods(store)` returns the state and follows the same rules as React without a selector. Preact `useJods` has no selector.
+
+In React and Preact, calling `state.getState()` during render re-renders the component after any write, nested ones too. Use this only when you want a re-render on every change. Call it on the value from `useJods()`. `JSON.stringify(state)` re-renders on the same changes, but it is slower on large stores. `state.getState()` type-checks, so use `getState()` in TypeScript too.
 
 Read from the hook, and write to the store:
 
