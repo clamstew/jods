@@ -1,4 +1,4 @@
-import { all, gone, record, same, type Op, type Place, type Recorder, type Side } from "./changes";
+import { all, gone, inner, record, same, type Op, type Place, type Recorder, type Side } from "./changes";
 import { read, text, type Link, type Message } from "./index";
 
 export interface ServeOptions {
@@ -22,7 +22,9 @@ const host = (r: Recorder) => {
     hosts.set(r, (h = { at, seq, now: 0, fixed: new Map() }));
     r.host = true;
     r.wait.clear();
+    forget(r.root, undefined, Date.now() - 30 * 864e5);
     r.root.o = [0, at.toString(36), [], r.root.o![3]];
+    r.tell([], undefined, true, true); // the file has to forget it too
     r.sides.add((ops) => ops.forEach((op) => seq.set(op, ++h.at)));
   }
   return h;
@@ -36,6 +38,15 @@ const fixed = (h: Host, [n, who]: Op, now: number): number | undefined => {
   if (!map) h.fixed.set(who, (map = new Map()));
   if (!map.has(n) && n > ([...map.keys()].pop() || 0)) map.set(n, (h.now = Math.max(now, h.now + 1e-3)));
   return map.get(n);
+};
+/** What was deleted long ago can go, if it is not in the data that all began with. Every page asks this start of the server for all, also one that comes back after months. */
+const forget = (p: Place, v: any, before: number): void => {
+  if (p.o) v = p.o[3];
+  for (const m of [p.c, p.r]) m?.forEach((q, k) => {
+    const is = inner(v, m === p.r ? [k] : k);
+    if (gone(q) && is === undefined && q.c!.get(true)!.o![0] < before) m.delete(k);
+    else forget(q, is, before);
+  });
 };
 /** What a new page has to know: all changes, but not what was inside of something that is gone. */
 const shown = (p: Place): Op[] => (gone(p) ? [p.c!.get(true)!.o!] : [...(p.o ? [p.o] : []), ...[...(p.c?.values() || []), ...(p.r?.values() || [])].flatMap(shown)]);

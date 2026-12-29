@@ -48,7 +48,11 @@ const kid = (p: Place, step: any): Place => {
 };
 export const gone = (p?: Place) => p?.c?.get(true)?.o?.[3] === 0;
 /** What `v` has at `step`. */
-const inner = (v: any, step: any): any => (isRow(step) ? v[(names(v) as Map<any, number>).get(step[0])!] : v && Object.hasOwn(v, step) ? v[step] : undefined);
+export const inner = (v: any, step: any): any => {
+  if (!isRow(step)) return v && Object.hasOwn(v, step) ? v[step] : undefined;
+  const m = names(v);
+  return m ? v[m.get(step[0])!] : undefined;
+};
 /** Where a row stands. Two at one position stand in the order of their ids */
 const spot = (p: Place | undefined, v: any, id: any): [number, string] => {
   const q = p?.r?.get(id);
@@ -91,7 +95,10 @@ interface Copy { o: any; c: any; up?: Copy; k?: any; at?: number; old: 0 | 1 | 2
 /** Another side: it is told of all changes. sure: the server has them. again: the server refused some, so what was told before is not right. */
 export type Side = (ops: Op[], sure?: boolean, again?: boolean) => void;
 export interface Recorder {
-  /** All changes, as a tree. It begins with what was in the store at first. */
+  /**
+   * All changes, as a tree. It begins with what was in the store at first. Sides can begin with different data, for example after
+   * a new version. One of them counts for all: that of the last start of the server. Without a server the oldest one, so what was saved. See start()
+   */
   root: Place;
   sides: Set<Side>;
   /** The changes that the server does not have yet. */
@@ -111,6 +118,9 @@ export interface Recorder {
   /** What is there after this change. */
   value(op: Op): any;
 }
+/** The name of what a store begins with. The greatest name counts: an older one, and before all of them that of a server */
+const start = () => " " + (4e12 - Date.now()).toString(36) + Math.random().toString(36).slice(2, 8);
+export const isStart = (name: string) => name < "!";
 const recorders = new WeakMap<object, Recorder>();
 /** The one recorder of this store. */
 export const record = (store: any): Recorder => {
@@ -124,7 +134,7 @@ const make = (store: any): Recorder => {
   const own: StoreSource = store[NODE].s, copies = new WeakMap<object, Copy>(), stands = new WeakMap<Op, Op>(); // stands: undo() made this change, to bring that one back
   const wait = new Set<Op>();
   let queue: Op[] = []; // our own changes that nobody has yet
-  let round = 0, turns: Turn[] = [], dry: any[][] | undefined, first: any; // dry: only the places that are different. first: we meet the server for the first time
+  let round = 0, turns: Turn[] = [], dry: any[][] | undefined, first: any; // dry: only the places that are different. first: what we began with does not count any more
 
   /** This one was written, or something inside of it: `kid`. */
   const spoil = (e?: Copy, kid?: Copy): void => {
@@ -167,7 +177,7 @@ const make = (store: any): Recorder => {
   };
   const now = () => (round++, copy(store, own));
   let last = now();
-  const root: Place = { o: [0, "", [], last] }, who = Math.random().toString(36).slice(2, 10);
+  const begin = start(), root: Place = { o: [0, begin, [], last] }, who = Math.random().toString(36).slice(2, 10);
   const r: Recorder = {
     root, wait, take,
     sides: new Set(),
@@ -210,10 +220,10 @@ const make = (store: any): Recorder => {
     r.count = Math.max(r.count, op[0]);
     return true;
   };
-  /** All that the server has. What else it had before is gone there, for example because it lost it. Only what it has not heard of stays. */
+  /** All that the other side has. What else it had before is gone there, for example because it lost it. Only what it has not heard of stays. */
   const replace = (ops: Op[]): Op[] => {
     const stay = new Set(wait);
-    first = !root.o![1];
+    first = isStart(root.o![1]);
     ops = ops.map((op) => {
       const path = op[2], old = r.place(path)?.o;
       // The server does not tell what was in there. We may still know it, for undo()
@@ -277,9 +287,9 @@ const make = (store: any): Recorder => {
         if (!Object.is(x, y)) y === undefined ? lost([...path, step]) : compare(x, y, [...path, step]);
       }
       for (const k in a) if (!(k in b) && a[k] !== undefined) {
-        // `store({ … })` has a key here that the server does not know, for example since the last version. Everybody else can say the same, so it is no change of ours
+        // `store({ … })` has a key here that the others do not know, for example since the last version. Everybody can say that, so the greatest name counts here too
         const to = [...path, k];
-        (dry && first && !gone(r.place(to)) && give([1, "", to, a[k]])) || lost(to);
+        (dry && first && !gone(r.place(to)) && give([1, begin, to, a[k]])) || lost(to);
       }
     }
   };

@@ -4,20 +4,26 @@ import { isWhole } from "./saved";
 
 /**
  * Keeps the store of a server in a file: `sync(file("board.jsonl"), board)`. A page hears that its change has arrived only
- * when it is in there. If that fails it throws, so the server ends. Its next start knows what is in the file, and the pages send the rest again.
+ * when it is in there. If that fails it throws, now and each time from then on, so the server ends. Its next start knows what
+ * is in the file, and the pages send the rest again.
  */
 export function file(path: string): Link {
-  let hear: any, size = 0, length = 0;
+  let hear: any, size = 0, length = 0, failed: any;
   return {
     postMessage(data) {
-      if (isWhole(data)) {
-        writeFileSync(path + ".new", data + "\n");
-        renameSync(path + ".new", path);
-        size = length = data.length;
-      } else {
-        appendFileSync(path, data + "\n");
-        length += data.length;
-        if (length > 4 * size + 1e6) hear({ data: '{"hi":1}' });
+      if (failed) throw failed;
+      try {
+        if (isWhole(data)) {
+          writeFileSync(path + ".new", data + "\n");
+          renameSync(path + ".new", path);
+          size = length = data.length;
+        } else {
+          appendFileSync(path, data + "\n");
+          length += data.length;
+          if (length > 4 * size + 1e6) hear({ data: '{"hi":1}' });
+        }
+      } catch (e) {
+        throw (failed = e);
       }
     },
     addEventListener(type, fn) {

@@ -67,7 +67,7 @@ const equal = (link: Link, r: Recorder): Stop => {
   const side: Side = (ops, sure, again) => (again ? whole() : post(sure ? { sure: ops } : { ops }));
   const hear = ({ data }: any): void => {
     const m = read(data);
-    // What the server had before its last start may be gone there
+    // What the server had before its last start may be gone there. And without a server the oldest start counts
     if (m.of! >= r.root.o![1]) {
       if (m.sure) r.take(m.sure, side, true);
       if (m.from! <= r.at) r.at = Math.max(r.at, m.at!);

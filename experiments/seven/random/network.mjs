@@ -2,7 +2,8 @@
 //   calm     connections end, tabs are closed and opened again, the server starts again. Nothing that somebody did may get lost
 //   clocks   also: some clocks are wrong by minutes or days
 //   refuse   also: the server does not take every change
-//   storm    also: no file or a file that lost its last lines, browsers that save nothing, connections that die without a word
+//   storm    also: no file or a file that lost its last lines, browsers that save nothing or are full, connections that die without a word
+// In each of them: data that begins different on each side, also a new version with other data in its code, and sometimes nobody comes for weeks.
 // At the end everybody is connected: all have what the server has, and nobody waits for anything.
 import { rmSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -15,7 +16,7 @@ const LOG = process.env.LOG, say = (...x) => LOG && console.log(...x), path = `$
 let now, me, timers;
 const real = performance.now.bind(performance);
 Date.now = () => (now += 0.01, Math.floor(now + (me?.off || 0)));
-Math.random = rnd;
+Math.random = rnd; console.error = () => {}; // a device that is full says so
 const timer = (fn, ms, again) => { const t = { fn, at: now + ms, again: again && ms, by: me }; timers.push(t); return t; };
 globalThis.setTimeout = (fn, ms) => timer(fn, ms);
 globalThis.setInterval = (fn, ms) => timer(fn, ms, true);
@@ -54,7 +55,9 @@ const run = (mode) => {
   let c = 0, who = "";
   program(+title.split(" ")[0], () => who + "-" + ++c);
   now = 1.8e12; timers = [];
-  const storm = mode === "storm", first = () => ({ ...start(), own: {}, last: null, locked: 0 });
+  const storm = mode === "storm", odd = coin(0.4); let version = 1;
+  // odd: ids that are made anew at each start, and what the next version of the code begins with
+  const first = () => ({ ...start(), own: {}, last: null, locked: 0, ...(odd ? { boxes: [0, 1].map(() => ({ id: "box" + int(1e9), rows: [] })), ...(version > 1 ? { text: "v2", more: { list: [{ id: "m" + int(1e9), n: 2 }] } } : {}) } : {}) });
   const world = { wires: [], tabs: [], browsers: [], server: null, left: new Map(), file: !storm || coin(0.7) };
   const sure = !storm; // nothing may get lost
   const canWrite = mode === "refuse" || (storm && coin(0.3)) ? (path, value) => path[0] !== "locked" && !(typeof value === "string" && value.endsWith("7")) : undefined;
@@ -67,7 +70,7 @@ const run = (mode) => {
       const lines = readFileSync(path, "utf8").split("\n").slice(0, -1), keep = Math.max(1, lines.length - int(4));
       writeFileSync(path, lines.slice(0, keep).join("\n") + (coin() && lines[keep] ? "\n" + lines[keep].slice(0, int(lines[keep].length)) : "\n"));
     } catch {}
-    const server = (world.server = { name: "server", on: [], off: 0 });
+    const server = (world.server = { name: "server", on: [], off: 0, version });
     as(server, () => { server.s = store(first()); if (world.file) sync(file(path), server.s); server.r = record(server.s); });
     say("the server starts\n     ", norm(server.s));
   };
@@ -97,15 +100,16 @@ const run = (mode) => {
   const stopServer = () => { const old = world.server; world.server = null; old.closed = true; say("the server ends"); for (const w of [...world.wires]) if (w.server === old) w.dead ? 0 : cut(w); };
 
   const newBrowser = () => {
-    const kind = storm ? pick(["saved", "saved", "nothing", "channel"]) : "saved";
+    const b = {}, kind = storm ? pick(["saved", "saved", "nothing", "channel"]) : "saved";
     const off = mode === "clocks" || (storm && coin(0.3)) ? pick([0, 0, 50, 6e5, -6e5, 3e6, -3e6, 9e7, -9e7]) : 0;
     const disk = Object.create({
       getItem(k) { return Object.hasOwn(disk, k) ? disk[k] : null; },
-      setItem(k, v) { disk[k] = v; tell({ key: k, newValue: v }); },
+      setItem(k, v) { if (b.full && size(k) + v.length > b.full) throw Error("full"); disk[k] = v; tell({ key: k, newValue: v }); },
       removeItem(k) { delete disk[k]; tell({ key: k, newValue: null }); },
     });
+    const size = (but) => Object.keys(disk).reduce((n, k) => n + (k === but ? 0 : disk[k].length), 0); b.size = size;
     const tell = (e) => { for (const t of b.tabs) if (t !== me) t.news.push({ ...e, storageArea: disk }); };
-    const b = { name: "b" + world.browsers.length, kind, off, disk, tabs: [], count: 0 };
+    Object.assign(b, { name: "b" + world.browsers.length, kind, off, disk, tabs: [], count: 0 });
     world.browsers.push(b);
     return b;
   };
@@ -152,7 +156,7 @@ const run = (mode) => {
   const act = (t) => {
     who = t.name; writes++;
     as(t, () => {
-      if (coin(0.2)) return coin(0.6) ? t.h.undo() : t.h.redo();
+      if (coin(0.2)) return t.old ? 0 : (t.undid = true, coin(0.6) ? t.h.undo() : t.h.redo());
       if (coin(0.4)) t.s.own[t.name] = ++c;
       if (coin(0.2)) t.s.last = t.name + ":" + ++c;
       if (canWrite && coin(0.2)) t.s.locked = t.name;
@@ -176,6 +180,14 @@ const run = (mode) => {
       () => pass(pick([100, 1000, 5000, 40000])), () => pass(pick([100, 1000, 5000, 40000])),
       () => w && cut(w), () => w && coin(0.5) && cut(w),
       () => storm && w && (w.dead = true),
+      () => { if (storm) for (const b of world.browsers) if (b.kind === "saved") b.full = coin(0.4) && b.size() + int(3000); },
+      () => coin(0.4) && (version = 2), () => {
+        // What was deleted so long ago is forgotten when the server starts. So nobody can take steps back that are older than that, or say so later
+        now += 40 * 864e5; for (const t of world.tabs) t.old = true;
+        for (const [name, t] of world.left) if (t.undid) t.acted = false, world.left.delete(name);
+        if (coin()) world.server && stopServer(), startServer();
+      },
+      ...(odd ? [() => { who = t.name; as(t, () => { const box = t.s.boxes?.length && pick([...t.s.boxes]); if (box?.rows?.push) box.rows.push({ id: who + ++c, n: 0 }); }); }] : []),
       () => coin(0.5) && open(coin(0.6) ? t.b : newBrowser()),
       () => close(t), () => { close(t); open(t.b); },
       () => coin(0.5) && (world.server && stopServer(), startServer()),
@@ -188,6 +200,7 @@ const run = (mode) => {
   // Now all goes well for a while
   say("--- all goes well from here on");
   if (!world.server) startServer();
+  for (const b of world.browsers) b.full = false;
   for (const b of world.browsers) if (!b.tabs.length) open(b);
   const busy = () => world.wires.some((w) => !w.a.readyState || w.a.q.length || (w.b.q.length && !w.server.closed)) || world.tabs.some((t) => t.news.length || !t.link.open);
   for (let k = 0; k < 40 && (busy() || k < 12); k++) {
@@ -204,6 +217,7 @@ const run = (mode) => {
     if (t.link.waiting) bad("a tab waits for something in the end", "\n " + t.name + " " + JSON.stringify([...t.r.wait]));
   }
   if (world.file) { // what is in the file is all that the server has
+    version = world.server.version;
     const s = as({ name: "reader", on: [], off: 0 }, () => { const s = store(first()); sync(file(path), s); return s; });
     if (norm(s) !== end) bad("the file has something else than the server", "\n server " + end + "\n file   " + norm(s));
   }

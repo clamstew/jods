@@ -1,5 +1,5 @@
 // node connection.mjs: what people see of the connection, case by case. The sockets are simple objects that deliver when told to
-import { store, onUpdate, history, record, flush, sync, serve, saved } from "./jods.mjs";
+import { store, onUpdate, history, record, flush, sync, serve, saved, file } from "./jods.mjs";
 let fails = 0;
 const is = (what, a, b) => { const x = JSON.stringify(a), y = JSON.stringify(b); if (x !== y) fails++; console.log(x === y ? "ok   " : "WRONG", what, x === y ? "" : `\n      is  ${x}\n      not ${y}`); };
 const wires = [];
@@ -76,6 +76,43 @@ const data = { title: "Board", tasks: [{ id: 1, text: "one", done: false }, { id
   a = open(); is("after a reload without a connection", [a.s.tasks, a.link.waiting], [[{ id: 1, text: "in the tunnel", done: false }], 2]);
   net.up = true; run(); is("later it is on the server", net.server.tasks, [{ id: 1, text: "in the tunnel", done: false }]);
   is("two keys on the device do not mix", Object.keys(disk).filter((k) => !k.endsWith("/board")), []);
+}
+{ // The device is full, or does not allow to save. All goes on, and it is saved as soon as there is place again
+  class Disk { getItem(k) { return this[k] ?? null; } setItem(k, v) { if (left(k) + v.length > limit) throw Error("full"); this[k] = v; } removeItem(k) { delete this[k]; } }
+  let limit = 1e6; const disk = new Disk(), left = (k) => Object.keys(disk).reduce((n, x) => n + (x === k ? 0 : disk[x].length), 0), said = [], { error } = console;
+  console.error = (...x) => said.push(x[0]);
+  const s = store(structuredClone(data)), again = () => { const s = store(structuredClone(data)); sync(saved("board", disk), s)(); return s; };
+  sync(saved("board", disk), s);
+  s.title = "one"; flush(); limit = left() + 10;
+  s.title = "two"; flush(); is("two did not fit beside the other lines, but all as one does, without the history", again().title, "two");
+  limit = 0; s.title = "three"; flush(); s.tasks[0].text = "four"; flush();
+  is("nothing fits any more: it says so once", said, ['[jods] "board" is not saved on this device.']);
+  limit = 1e6; s.tasks[1].text = "five"; flush(); is("there is place again: everything is there, also what did not fit before", [again().title, again().tasks.map((t) => t.text)], ["three", ["four", "five"]]);
+  said.length = 0; const blocked = new Proxy({}, { get() { throw Error("not allowed"); }, ownKeys() { throw Error("not allowed"); } }), b = store(structuredClone(data));
+  sync(saved("board", blocked), b); b.title = "works"; flush(); is("a browser that does not allow it", [b.title, said], ["works", ['[jods] "board" is not saved on this device.']]);
+  console.error = error;
+}
+{ // The file cannot be written any more
+  const fs = await import("node:fs"), dir = fs.mkdtempSync((await import("node:os")).tmpdir() + "/jods-"), path = dir + "/board.jsonl", { error } = console, said = [];
+  const net = { up: true, server: store(structuredClone(data)) }; sync(file(path), net.server);
+  const a = page(net, data); run(); a.s.title = "saved"; run();
+  const lines = () => { const s = store(structuredClone(data)); sync(file(path), s)(); return s.title; };
+  is("in the file", [lines(), a.link.waiting], ["saved", 0]);
+  fs.rmSync(dir, { recursive: true }); console.error = (e) => said.push(e.code);
+  net.server.tasks[0].text = "by the server"; flush(); is("the server cannot write what it did itself: it says so", said, ["ENOENT"]);
+  a.s.title = "lost"; flush(); let thrown; try { run(); } catch (e) { thrown = e.code; }
+  is("a change of a page: the server ends", [thrown, a.link.waiting], ["ENOENT", 1]);
+  fs.mkdirSync(dir); try { a.s.title = "again"; run(); thrown = 0; } catch (e) { thrown = e.code; }
+  is("also when it could write again: the change before is not in there", [thrown, a.link.waiting], ["ENOENT", 1]);
+  console.error = error; fs.rmSync(dir, { recursive: true });
+}
+{ // What was saved counts, not what the code begins with
+  class Disk { getItem(k) { return this[k] ?? null; } setItem(k, v) { this[k] = v; } removeItem(k) { delete this[k]; } }
+  const disk = new Disk(), open = (start) => { const s = store(start), end = sync(saved("board", disk), s); return { s, end }; };
+  let a = open({ theme: "light", columns: [{ id: "todo", cards: [] }, { id: "done", cards: [] }] }); a.s.columns[1].cards.push({ id: 1, text: "a card" }); flush(); a.end();
+  a = open({ theme: "dark", columns: [{ id: "todo", cards: [] }, { id: "finished", cards: [] }], labels: ["red"] });
+  is("a column has another name in the next version: no card is lost", a.s, { theme: "light", columns: [{ id: "todo", cards: [] }, { id: "done", cards: [{ id: 1, text: "a card" }] }], labels: ["red"] });
+  a.s.labels.push("blue"); flush(); a.end(); a = open({ theme: "dark", columns: [], labels: [], more: 1 }); is("and once more", [a.s.labels, a.s.columns.length, a.s.more], [["red", "blue"], 2, 1]);
 }
 { // The code of the server and of the page got a new key since the last version
   const net = { up: true, server: store({ title: "Old", tasks: [] }) }, a = page(net, { title: "Board", tasks: [], labels: [] }), b = page(net, { title: "Board", tasks: [], labels: [] }); run();
