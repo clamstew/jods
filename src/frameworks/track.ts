@@ -25,7 +25,8 @@ function note(o: any, b: TrackBox) {
 export function track(o: any, b: TrackBox): any {
   return new Proxy(o, {
     get(_, k) {
-      if (typeof k == "symbol") return b.on && ((b.l as any).sy = 1), Reflect.get(o, k); // sy: a Symbol key was read
+      // sy: a user Symbol key is not tracked. Well-known symbols read as "Symbol.*".
+      if (typeof k == "symbol") return b.on && k.description?.[6] != "." && ((b.l as any).sy = 1), Reflect.get(o, k);
       const v = o[k as any];
       if (typeof v == "function") {
         // Core does not record the method itself. toJSON and getState follow the whole store.

@@ -417,7 +417,8 @@ class Node implements Source {
         };
       return v;
     }
-    if (typeof k === "symbol") return G.cur?.l && (G.cur.l.sy = 1), v; // sy: Symbol keys are not tracked
+    // sy: a user Symbol key is not tracked. Well-known symbols read as "Symbol.*".
+    if (typeof k === "symbol") return G.cur?.l && k.description?.[6] !== "." && (G.cur.l.sy = 1), v;
     if (G.cur) read(this, k, v);
     if (typeof v !== "object" || !v) return v;
     return this.s.wrap(v, this, k);

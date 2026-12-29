@@ -511,6 +511,23 @@ describe("useJods key-set reads match core", () => {
     expect(renders).toBe(mounted);
     unmount();
   });
+
+  it("still follows the whole store when render only calls String(state)", async () => {
+    const s = store({ a: 1 });
+    let renders = 0;
+    function View() {
+      renders++;
+      const st = useJods(s);
+      return <span>{String(st)}</span>;
+    }
+    const { unmount } = mount(<View />);
+    const mounted = renders;
+    await act(async () => {
+      s.a = 2;
+    });
+    expect(renders).toBe(mounted + 1);
+    unmount();
+  });
 });
 
 describe("useJods stops tracking after commit", () => {

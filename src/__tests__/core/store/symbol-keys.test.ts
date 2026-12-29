@@ -77,6 +77,79 @@ describe("Symbol keys are not reactive", () => {
     expect(fn).toHaveBeenCalledTimes(2);
   });
 
+  it("tracks only the string keys from the latest run, matching computed()", () => {
+    const s = store({ a: 1, b: 0 }) as any;
+    s[tag] = 0;
+    let mode = 0;
+    let runs = 0;
+    onUpdate(s, () => {
+      runs++;
+      if (mode) void s[tag];
+      else void s.a;
+    });
+    mode = 1;
+    s.a = 2;
+    expect(runs).toBe(2);
+    s.a = 3;
+    s.b = 1;
+    s[tag] = 1;
+    expect(runs).toBe(2);
+
+    let cMode = 0;
+    let cRuns = 0;
+    const t = store({ a: 1, b: 0 }) as any;
+    t[tag] = 0;
+    const c = computed(() => {
+      cRuns++;
+      return cMode ? t[tag] : t.a;
+    });
+    expect(c()).toBe(1);
+    cMode = 1;
+    t.a = 2;
+    expect(c()).toBe(0);
+    expect(cRuns).toBe(2);
+    t.a = 3;
+    t.b = 1;
+    t[tag] = 1;
+    expect(c()).toBe(0);
+    expect(cRuns).toBe(2);
+  });
+
+  it("keeps a string key when the latest run reads that key and a Symbol", () => {
+    const s = store({ a: 1 }) as any;
+    s[tag] = 0;
+    let runs = 0;
+    onUpdate(s, () => {
+      runs++;
+      void s.a;
+      void s[tag];
+    });
+    s.a = 2;
+    expect(runs).toBe(2);
+    s[tag] = 1;
+    expect(runs).toBe(2);
+  });
+
+  it("still follows the whole store when the only read is String(state) or a well-known Symbol", () => {
+    const cases: Array<(s: any) => void> = [
+      (s) => void String(s),
+      (s) => void s[Symbol.toPrimitive],
+      (s) => void s[Symbol.toStringTag],
+      (s) => void s[Symbol.iterator],
+      (s) => void s[Symbol.asyncIterator],
+    ];
+    for (const read of cases) {
+      const s = store({ a: 1 }) as any;
+      let runs = 0;
+      onUpdate(s, () => {
+        runs++;
+        read(s);
+      });
+      s.a = 2;
+      expect(runs).toBe(2);
+    }
+  });
+
   it("does not wake Object.keys, in, or a spread when a Symbol key is added or deleted", () => {
     const s = store({ a: 1, nested: { b: 1 } }) as any;
     let keys = 0;
