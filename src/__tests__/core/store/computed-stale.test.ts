@@ -6,6 +6,7 @@ import { json } from "../../../json";
 import { assign } from "../../../core/store/engine";
 import { follow } from "../../helpers/follow";
 import { flush, onUpdate } from "../../../index";
+import { printed } from "../../../test/engineTestUtils";
 
 /**
  * Computed freshness: mid-batch reads, array length deps, nested computed replace.
@@ -236,12 +237,11 @@ describe("computed stale / freshness", () => {
     expect(s.obj.val).toBe(20);
   });
 
-  it("nested computed assignment updates getState signal-held definition", () => {
+  it("a computed value that is put into an object is in json()", () => {
     const s = store({ obj: { a: 2, val: 0 } });
     s.obj.val = computed(() => s.obj.a + 1);
     expect(s.obj.val).toBe(3);
-    const snap = json(s) as { obj: { val: unknown } };
-    expect(typeof snap.obj.val).toBe("function");
+    expect(json(s).obj.val).toBe(3);
   });
 
   it("standalone computed depending on store-path length notifies its subscribers", () => {
@@ -363,11 +363,12 @@ describe("computed stale / freshness", () => {
     sub.mockClear();
 
     s.items.push(3);
+    flush();
     expect(sub).toHaveBeenCalledTimes(1);
 
-    sub.mockClear();
     s.items.reverse();
-    expect(sub).toHaveBeenCalledTimes(0); // the length is the same
+    flush();
+    expect(sub).toHaveBeenCalledTimes(2); // the length is the same, but a list counts as a whole
   });
 
   it("nested computed replace notifies subscribers once with a fresh value", () => {
@@ -728,9 +729,9 @@ describe("computed stale / freshness", () => {
     });
     ready = true;
 
-    expect(() => {
+    expect(printed(() => {
       s.items.push(3);
-    }).toThrow("sub");
+    })).toContain("sub");
     expect(later).toBe(1);
     expect(s.items.length).toBe(3);
   });
@@ -751,9 +752,9 @@ describe("computed stale / freshness", () => {
     });
     ready = true;
 
-    expect(() => {
+    expect(printed(() => {
       s.items[0] = 9;
-    }).toThrow("sub");
+    })).toContain("sub");
     expect(later).toBe(1);
     expect(s.items[0]).toBe(9);
   });
@@ -774,9 +775,9 @@ describe("computed stale / freshness", () => {
     });
     ready = true;
 
-    expect(() => {
+    expect(printed(() => {
       s.items.length = 1;
-    }).toThrow("sub");
+    })).toContain("sub");
     expect(later).toBe(1);
     expect(s.items.length).toBe(1);
   });
@@ -1081,11 +1082,11 @@ describe("computed stale / freshness", () => {
     seenC.length = 0;
 
     boom = true;
-    expect(() => {
+    expect(printed(() => {
       assign(s, {
         a: 2,
       });
-    }).toThrow("sub1 fail");
+    })).toContain("sub1 fail");
     boom = false;
     expect(seenC).toEqual([4]);
 
@@ -1788,10 +1789,11 @@ describe("computed stale / freshness", () => {
       seenB.push(s.b);
     });
     boom = true;
-    expect(() => {
+    expect(printed(() => {
       s.a = 2;
-    }).toThrow("boom");
+    })).toContain("boom");
     s.b = 9;
+    flush();
     expect(seenB).toEqual([1, 9]);
   });
 
@@ -1899,9 +1901,9 @@ describe("computed stale / freshness", () => {
     later = 0;
     snap = 0;
     boom = true;
-    expect(() => {
+    expect(printed(() => {
       s.n = 1;
-    }).toThrow("boom");
+    })).toContain("boom");
     expect(later).toBe(1);
     expect(snap).toBe(1);
   });
@@ -1926,11 +1928,11 @@ describe("computed stale / freshness", () => {
     later = 0;
     snap = 0;
     boom = true;
-    expect(() => {
+    expect(printed(() => {
       assign(s, {
         n: 1,
       });
-    }).toThrow("boom");
+    })).toContain("boom");
     expect(later).toBe(1);
     expect(snap).toBe(1);
   });
@@ -1958,9 +1960,9 @@ describe("computed stale / freshness", () => {
     parent.length = 0;
     glob.length = 0;
     boom = true;
-    expect(() => {
+    expect(printed(() => {
       delete s.user.name;
-    }).toThrow("path");
+    })).toContain("path");
     expect(path).toEqual([undefined, "later:undefined"]);
     expect(parent).toEqual([]); // the age is the same
     expect(glob).toEqual(["g"]);

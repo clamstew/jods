@@ -2,6 +2,7 @@ import { expect, it } from "vitest";
 import { onUpdate, store, flush as jodsFlush } from "../../index";
 import { batch } from "../../batch";
 import { history, type History } from "../../history";
+import { printed } from "../../test/engineTestUtils";
 
 /** Writes 1, 2 and 9 as separate turns. A subscriber that reads `n` calls `act` when it sees the 9. */
 const at9 = (act: (h: History<{ n: number }>) => void) => {
@@ -112,12 +113,12 @@ it("a reader of canUndo that throws after a batch() costs no undo step", () => {
       throw new Error("ui");
     }
   });
-  expect(() =>
+  expect(printed(() =>
     batch(s, () => {
       s.a = 1;
       void h.canUndo;
     })
-  ).toThrow("ui");
+  )).toContain("ui");
   h.flush();
   s.a = 2;
   h.undo();

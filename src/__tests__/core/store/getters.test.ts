@@ -164,14 +164,13 @@ it("store() leaves the functions of the object alone", () => {
   expect([one.b, ten.b]).toEqual([2, 20]);
 });
 
-it("in a getState(), `this` of a getter is that copy", () => {
+it("in a copy it is a value", () => {
   const cart = store({ items: [{ p: 2 }, { p: 3 }], get total() {
     return this.items.reduce((sum, { p }) => sum + p, 0);
   } });
-  expect(json({ cart: json(cart) }).cart.total).toBe(5);
-  const copy = store(json(cart));
-  copy.items = [{ p: 9 }];
-  expect([copy.total, cart.total]).toEqual([9, 5]);
+  const copy = json(cart);
+  cart.items = [{ p: 9 }];
+  expect([copy.total, cart.total]).toEqual([5, 9]);
 });
 
 it("a `set` without a `get` hears of every value, also undefined", () => {

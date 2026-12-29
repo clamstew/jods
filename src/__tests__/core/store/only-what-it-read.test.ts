@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { computed, json, onUpdate, store, flush } from "../../..";
 import { batch } from "../../../batch";
 import { history } from "../../../history";
+import { flush } from "../../../index";
 
 // 6.0: onUpdate() and subscribe() follow only what they read, as elements and computed() do.
 // Until 5.x, one that took `s.rows` heard of every write below it.
@@ -34,21 +35,30 @@ describe("a subscriber follows only what it read", () => {
   it("read one row: hears of that row only", () => {
     const s: any = store({ rows: [{ n: 1 }, { n: 1 }] }), seen = runs(s, () => s.rows[0].n);
     s.rows[1].n = 2;
-    s.rows.push({ n: 3 });
+    flush();
     expect(seen.runs).toBe(0);
     s.rows[0].n = 2;
+    flush();
     expect(seen.runs).toBe(1);
     s.rows.reverse(); // another object is at 0, with another number
+    flush();
     expect(seen.runs).toBe(2);
+    s.rows.push({ n: 3 }); // one run more than needed: a list counts as a whole
+    flush();
+    expect(seen.runs).toBe(3);
   });
 
   it("read the length", () => {
     const s: any = store({ rows: [{ n: 1 }] }), seen = runs(s, () => s.rows.length);
     s.rows[0].n = 2;
-    s.rows.reverse();
+    flush();
     expect(seen.runs).toBe(0);
     s.rows.push({ n: 3 });
+    flush();
     expect(seen.runs).toBe(1);
+    s.rows.reverse(); // one run more than needed: a list counts as a whole
+    flush();
+    expect(seen.runs).toBe(2);
   });
 
   it("read the keys: a new value of a key is no new key", () => {

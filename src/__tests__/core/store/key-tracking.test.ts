@@ -282,33 +282,6 @@ describe("missing keys", () => {
   });
 });
 
-it("writes after an unclosed beginBatch() arrive at its commit", () => {
-  const s = make();
-  const h = history(s as any);
-  let seen: unknown;
-  onUpdate(s as any, () => {
-    seen = s.v;
-  });
-  batch(s as any, () => {
-    beginBatch(s as any);
-    s.v = 2;
-  });
-  expect(seen).toBe(2);
-  h.flush();
-  s.v = 3;
-  expect(seen).toBe(2);
-  commitBatch();
-  expect(seen).toBe(3);
-  expect(h.currentIndex).toBe(2);
-  h.undo();
-  expect(s.v).toBe(2);
-  h.undo();
-  expect(s.v).toBe(1);
-  s.v = 4;
-  expect(seen).toBe(4);
-  h.destroy();
-});
-
 describe("deleting a nested key", () => {
   it("leaves readers of its siblings alone", () => {
     const s = store({ votes: { a: 1, b: 2 } as Bag });

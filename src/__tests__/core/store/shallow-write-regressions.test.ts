@@ -5,6 +5,7 @@ import { json } from "../../../json";
 import { assign } from "../../../core/store/engine";
 import { follow } from "../../helpers/follow";
 import { flush, onUpdate } from "../../../index";
+import { printed } from "../../../test/engineTestUtils";
 
 /**
  * Regressions for #88 follow-ups: pb / notify correctness and assign
@@ -107,9 +108,9 @@ describe("shallow-write regressions (#88 follow-up)", () => {
         }
       });
 
-      expect(() => {
+      expect(printed(() => {
         s.a = 1;
-      }).toThrow("boom");
+      })).toContain("boom");
 
       const snaps: Array<{
         st: { a: number; b: number };
@@ -127,6 +128,7 @@ describe("shallow-write regressions (#88 follow-up)", () => {
       snaps.length = 0;
 
       s.b = 2;
+      flush();
       expect(json(s)).toEqual({ a: 1, b: 2 });
       expect(snaps[0].st).toEqual({ a: 1, b: 2 });
       expect(snaps[0].prev).toEqual({ a: 1, b: 0 });

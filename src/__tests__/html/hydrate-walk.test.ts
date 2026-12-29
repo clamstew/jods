@@ -9,10 +9,12 @@ import { describe, expect, it } from "vitest";
 import { html, render } from "../../html/hydrate";
 import { flush } from "../../index";
 
-const adopt = (root: ParentNode, result: ReturnType<typeof html>) =>
-  (result as typeof result & { [key: symbol]: (root: ParentNode, hyd?: number) => boolean })[
-    Symbol.for("jods.render")
-  ](root, 1);
+/** The first drawing. Did it take over what is there? */
+const adopt = (root: ParentNode, result: unknown): boolean => {
+  const first = root.firstElementChild ?? root.firstChild;
+  (result as any)[Symbol.for("jods.render")](root); // as an element does
+  return (root.firstElementChild ?? root.firstChild) === first;
+};
 
 const comments = (root: ParentNode) => {
   const walk = document.createTreeWalker(root, NodeFilter.SHOW_COMMENT);
@@ -277,8 +279,6 @@ describe.skipIf(!existsSync(resolve(__dirname, "../../../dist/html-hydrate.js"))
 
   it("falls back on extra children, missing list items, and keeps a whitespace hole", async () => {
     const { html, render } = await load();
-    const adopt = (root: ParentNode, result: { [key: symbol]: (root: ParentNode, hyd?: number) => boolean }) =>
-      result[Symbol.for("jods.render")](root, 1);
 
     const extra = document.createElement("div");
     extra.innerHTML = `<div><p>Hello</p><span class="extra">UNEXPECTED</span></div>`;
@@ -307,8 +307,6 @@ describe.skipIf(!existsSync(resolve(__dirname, "../../../dist/html-hydrate.js"))
 
   it("hydrates multiline primitive holes and falls back on an empty nested template rewind", async () => {
     const { html, render } = await load();
-    const adopt = (root: ParentNode, result: { [key: symbol]: (root: ParentNode, hyd?: number) => boolean }) =>
-      result[Symbol.for("jods.render")](root, 1);
 
     const multi = document.createElement("div");
     multi.innerHTML = `<div>

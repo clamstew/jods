@@ -4,7 +4,7 @@ import { onUpdate } from "../../../life-cycle/on-update";
 import { computed } from "../../../computed";
 import { json } from "../../../json";
 import { follow } from "../../helpers/follow";
-import { flush } from "../../../index";
+import { flush, onUpdate } from "../../../index";
 
 describe("onUpdate computed snapshots (#197)", () => {
   it("delivers evaluated same-store computed values on snap", () => {
@@ -18,10 +18,10 @@ describe("onUpdate computed snapshots (#197)", () => {
 
     expect(seen).toEqual(["Burt Macklin"]);
     expect(typeof seen[0]).toBe("string");
-    expect(json(s).fullName).not.toBe("Burt Macklin");
-    expect(typeof json(s).fullName).toBe("function");
+    expect(json(s).fullName).toBe("Burt Macklin");
 
     s.firstName = "Michael";
+    flush();
     expect(seen).toEqual(["Burt Macklin", "Michael Macklin"]);
     expect(json(s).fullName).toBe("Michael Macklin");
   });
@@ -86,7 +86,7 @@ describe("onUpdate computed snapshots (#197)", () => {
     expect(snapFn).toBe(fn);
   });
 
-  it("does not walk nested computed keys on onUpdate snapshots", () => {
+  it("has the value of a nested computed key in the copy", () => {
     const s = store({
       user: { firstName: "Burt", lastName: "Macklin" } as {
         firstName: string;
@@ -99,19 +99,18 @@ describe("onUpdate computed snapshots (#197)", () => {
     );
 
     let snapName: unknown;
-    follow(s, (snap) => {
-      snapName = snap.user.fullName;
+    onUpdate(s, () => {
+      snapName = json(s).user.fullName;
     });
 
     expect(s.user.fullName).toBe("Burt Macklin");
     expect(json(s).user.fullName).toBe("Burt Macklin");
-    expect(typeof snapName).toBe("function");
-    expect(typeof json(s).user.fullName).toBe("function");
+    expect(snapName).toBe("Burt Macklin");
 
     s.user.firstName = "Michael";
-    expect(typeof snapName).toBe("function");
+    flush();
+    expect(snapName).toBe("Michael Macklin");
     expect(json(s).user.fullName).toBe("Michael Macklin");
-    expect(typeof json(s).user.fullName).toBe("function");
   });
 
   it("does not loop when computed properties read the store inside onUpdate", () => {
@@ -187,20 +186,18 @@ describe("onUpdate computed snapshots (#197)", () => {
 
   it("keeps nested object identity when no nested computed is present", () => {
     const s = store({ items: [1, 2], count: 0 });
-    follow(s, (snap) => {
-      expect(snap.items).toBe(json(s).items);
-    });
+    const { items } = json(s);
     s.count = 1;
+    expect(json(s).items).toBe(items);
   });
 
   it("keeps nested array identity when a top-level computed is present", () => {
     const s = store({ items: [1, 2], n: 1, doubled: 0 as any });
     s.doubled = computed(() => s.n * 2);
-    follow(s, (snap) => {
-      expect(snap.doubled).toBe(s.n * 2);
-      expect(snap.items).toBe(json(s).items);
-    });
+    const { items } = json(s);
     s.n = 2;
+    expect(json(s).doubled).toBe(4);
+    expect(json(s).items).toBe(items);
   });
 
   it("keeps prev in sync after skipInitialCall waves before a computed is attached", () => {

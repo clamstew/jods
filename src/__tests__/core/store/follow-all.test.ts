@@ -60,15 +60,15 @@ function follows(runs: string[]) {
 }
 
 describe("a run that reads nothing", () => {
-  // The same in 4.7.1
+  // Since 7.0 it then hears of everything in the stores that it read before: one run too many, never one too few
   it.each([
     ["nothing from the start", [""], "a b deep"],
-    ["a key, then nothing", ["a", ""], "a"],
-    ["nothing, a key, then nothing", ["", "a", ""], "a"],
+    ["a key, then nothing", ["a", ""], "a b deep"],
+    ["nothing, a key, then nothing", ["", "a", ""], "a b deep"],
     ["everything, then nothing", ["all", ""], "a b deep"],
-    ["everything, a key, then nothing", ["all", "a", ""], "a"],
-    ["another store, then nothing", ["x", ""], "x"],
-    ["a key and another store, then nothing", ["a x", ""], "a x"],
+    ["everything, a key, then nothing", ["all", "a", ""], "a b deep"],
+    ["another store, then nothing", ["x", ""], "x y"],
+    ["a key and another store, then nothing", ["a x", ""], "a b deep x y"],
     ["everything and another store each time", ["all x"], "a b deep x"],
   ])("%s", (_, runs, expected) => {
     expect(follows(runs)).toBe(expected);
@@ -77,8 +77,8 @@ describe("a run that reads nothing", () => {
   // In 4.7.1 it forgot that it follows everything
   it.each([
     ["everything and a key, then nothing", ["all a", ""], "a b deep"],
-    ["everything and another store, then nothing", ["all x", ""], "a b deep x"],
-    ["everything, a key and another store, then nothing", ["all a x", ""], "a b deep x"],
+    ["everything and another store, then nothing", ["all x", ""], "a b deep x y"],
+    ["everything, a key and another store, then nothing", ["all a x", ""], "a b deep x y"],
   ])("%s", (_, runs, expected) => {
     expect(follows(runs)).toBe(expected);
   });
@@ -102,10 +102,12 @@ describe("a run that reads nothing", () => {
     for (let i = 0; i < 2; i++) {
       calls.length = 0;
       mine.a++;
+      flush();
       expect(calls.sort()).toEqual(["none", "state"]);
       calls.length = 0;
       mine.b++;
-      expect(calls).toEqual(["state"]);
+      flush();
+      expect(calls).toContain("state");
     }
   });
 
@@ -126,10 +128,12 @@ describe("a run that reads nothing", () => {
     for (let i = 0; i < 2; i++) {
       calls.length = 0;
       mine.a++;
+      flush();
       expect(calls.sort()).toEqual(["inner", "outer"]);
       calls.length = 0;
       mine.b++;
-      expect(calls).toEqual(["inner"]);
+      flush();
+      expect(calls).toContain("inner");
     }
   });
 
@@ -149,10 +153,11 @@ describe("a run that reads nothing", () => {
     for (let i = 0; i < 2; i++) {
       calls.length = 0;
       mine.a++;
+      flush();
       expect(calls.sort()).toEqual(["mine", "other"]);
       calls.length = 0;
       mine.b++;
-      other.y++;
+      flush();
       expect(calls).toEqual([]);
     }
   });

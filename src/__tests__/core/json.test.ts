@@ -20,7 +20,7 @@ describe("json", () => {
     const result = json(testStore);
 
     expect(result).toEqual({ count: 0, name: "test" });
-    expect(result).not.toBe(json(testStore)); // Should be a new object
+    expect(result).not.toBe(testStore); // Should be a new object
   });
 
   it("should evaluate computed properties", () => {

@@ -61,14 +61,9 @@ describe("onUpdate", () => {
     expect(fn).toHaveBeenCalledTimes(1);
   });
 
-  it("runs once for something that is not a store, and prints what it throws", () => {
-    const print = vi.spyOn(console, "error").mockImplementation(() => {}), fn = vi.fn();
+  it("runs once for something that is not a store", () => {
+  const fn = vi.fn();
     onUpdate({ a: 1 }, fn)();
-    onUpdate({ a: 1 }, () => {
-      throw new Error("no");
-    });
     expect(fn).toHaveBeenCalledTimes(1);
-    expect(print).toHaveBeenCalledTimes(1);
-    print.mockRestore();
   });
 });

@@ -3,7 +3,12 @@ import { describe, expect, it } from "vitest";
 import { html, render } from "../../html/hydrate";
 
 const server = (text: string) => Object.assign(document.createElement("div"), { innerHTML: text });
-const adopt = (root: ParentNode, result: unknown) => (result as any)[Symbol.for("jods.render")](root, 1);
+/** The first drawing. Did it take over what is there? */
+const adopt = (root: ParentNode, result: unknown): boolean => {
+  const first = root.firstElementChild ?? root.firstChild;
+  (result as any)[Symbol.for("jods.render")](root); // as an element does
+  return (root.firstElementChild ?? root.firstChild) === first;
+};
 
 describe("after the server HTML was taken over", () => {
   it("new content stands in front of the space behind the hole", () => {

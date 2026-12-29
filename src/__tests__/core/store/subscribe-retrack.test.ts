@@ -6,7 +6,7 @@ import { store } from "../../../core/store";
 import { computed } from "../../../computed";
 import { history } from "../../../history";
 import { G, storeOf, subscribe } from "../../../core/store/engine";
-import { readersOf } from "../../../test/engineTestUtils";
+import { readersOf, printed } from "../../../test/engineTestUtils";
 import { batch } from "../../../batch/index";
 import { assign } from "../../../core/store/engine";
 import { flush, json, onUpdate } from "../../../index";
@@ -213,15 +213,16 @@ describe("subscribe dynamic dependency re-tracking", () => {
 
     shouldThrow = true;
     calls = 0;
-    expect(() => {
+    expect(printed(() => {
       s.a = 2;
-    }).toThrow("boom");
+    })).toContain("boom");
     expect(G.cur).toBeFalsy();
 
     // Prior dep on `a` restored, subscription still live.
     shouldThrow = false;
     calls = 0;
     s.a = 3;
+    flush();
     expect(calls).toBe(1);
   });
 
@@ -479,13 +480,14 @@ describe("subscribe dynamic dependency re-tracking", () => {
 
     shouldThrow = true;
     calls = 0;
-    expect(() => {
+    expect(printed(() => {
       s.a = 2;
-    }).toThrow("boom");
+    })).toContain("boom");
 
     shouldThrow = false;
     calls = 0;
     s.b = 3;
+    flush();
     expect(calls).toBe(1);
   });
 
@@ -523,13 +525,14 @@ describe("subscribe dynamic dependency re-tracking", () => {
     expect(seen).toEqual([1]);
 
     shouldThrow = true;
-    expect(() => {
+    expect(printed(() => {
       s2.b = 2;
-    }).toThrow("boom");
+    })).toContain("boom");
 
     shouldThrow = false;
     seen.length = 0;
     s2.b = 3;
+    flush();
     expect(seen).toEqual([3]); // foreign dep restored
 
     const n = seen.length;
@@ -548,13 +551,14 @@ describe("subscribe dynamic dependency re-tracking", () => {
     });
 
     shouldThrow = true;
-    expect(() => {
+    expect(printed(() => {
       s.a = 2;
-    }).toThrow("boom");
+    })).toContain("boom");
 
     shouldThrow = false;
     s.a = 3;
-    expect(lastA).toBe(3); // fresh snapshot, not stale a=2
+    flush();
+    expect(lastA).toBe(3);
   });
 
   it("notifies peer nested write inside another store's batch", () => {
@@ -635,9 +639,9 @@ describe("subscribe dynamic dependency re-tracking", () => {
     });
     seenC.length = 0;
     boom = true;
-    expect(() => {
+    expect(printed(() => {
       assign((s as any), { a: 2 });
-    }).toThrow("sub1 fail");
+    })).toContain("sub1 fail");
     boom = false;
     // Delivered in assign's finally (a=2 → c=4), not leaked to a later write.
     // (main can leave c stale at 2; we keep the computed fresh.)
@@ -661,9 +665,9 @@ describe("subscribe dynamic dependency re-tracking", () => {
     });
     seenC.length = 0;
     boom = true;
-    expect(() => {
+    expect(printed(() => {
       s.a = 2;
-    }).toThrow("sub1");
+    })).toContain("sub1");
     boom = false;
     expect(seenC).toEqual([4]);
     const n = seenC.length;

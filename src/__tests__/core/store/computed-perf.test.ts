@@ -4,6 +4,7 @@ import { computed } from "../../../computed";
 import { assign } from "../../../core/store/engine";
 import { follow } from "../../helpers/follow";
 import { flush, json, onUpdate } from "../../../index";
+import { printed } from "../../../test/engineTestUtils";
 
 /**
  * Regression coverage for #91 computed getTrap fast paths:
@@ -215,9 +216,9 @@ describe("computed read performance semantics (#91)", () => {
     onUpdate(s, good);
     good.mockClear();
     shouldThrow = true;
-    expect(() => {
+    expect(printed(() => {
       s.count = 2;
-    }).toThrow("boom");
+    })).toContain("boom");
     shouldThrow = false;
     s.count = 3;
     expect(good).toHaveBeenCalled();

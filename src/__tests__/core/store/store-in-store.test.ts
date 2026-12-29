@@ -549,20 +549,20 @@ describe("a store inside a store", () => {
 
   it("subscribers that come and go leave nothing in the inner store, even if it was written meanwhile", () => {
     const { s, box } = two();
-    const places = () => (box as any)[Symbol.for("jods.n")].s.up?.size ?? 0;
+    
     for (let i = 0; i < 50; i++) {
       const stop = onUpdate(s, () => void json(s));
       box.a++; // from now on the inner store knows where it is
       stop();
     }
     box.a++;
-    // 6.0 keeps one WeakRef to the outer store while that store is still alive
-    expect(places()).toBeLessThanOrEqual(1);
+    expect(readersOf(s)).toBe(0);
     let calls = 0;
     const stop = onUpdate(s, () => void (calls++, json(s))); // and the next one still hears of it
     calls = 0;
     box.a++;
-    expect([calls, places()]).toEqual([1, 1]);
+    flush();
+    expect([calls, readersOf(s)]).toEqual([1, 1]);
     stop();
   });
 

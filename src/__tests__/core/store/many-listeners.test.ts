@@ -1,6 +1,7 @@
 import { expect, it, vi } from "vitest";
 import { computed, onUpdate, store, flush } from "../../..";
 import { batch } from "../../../batch";
+import { flush } from "../../../index";
 
 // From the tenth listener on, an object remembers who hears of a write to a key.
 const many = (s: any, n = 20) => Array.from({ length: n }, () => onUpdate(s, () => void s.other));
@@ -66,13 +67,12 @@ it("new and deleted keys, whole objects, computed values and batches still reach
   onUpdate(s, () => void (Object.keys(s), ran.push("keys")));
   onUpdate(s, () => void (Object.assign({}, s), ran.push("spread")));
   onUpdate(s, () => void (twice(), ran.push("computed")));
-  const hear = (write: () => void) => ((ran.length = 0), write(), ran.join());
+  const hear = (write: () => void) => ((ran.length = 0), write(), flush(), ran.join());
   expect(hear(() => s.a++)).toBe("key,spread,computed");
   expect(hear(() => s.a++)).toBe("key,spread,computed");
   expect(hear(() => (s.fresh = 1))).toBe("keys,spread");
   expect(hear(() => s.fresh++)).toBe("spread");
   expect(hear(() => delete s.fresh)).toBe("keys,spread");
   expect(hear(() => (s.fresh = 1))).toBe("keys,spread");
-  // "keys" is one run more than needed: after a batch, who read the list of keys runs too
-  expect(hear(() => batch(s, () => (s.a++, s.other++)))).toBe("key,keys,spread,computed");
+  expect(hear(() => batch(s, () => (s.a++, s.other++)))).toBe("key,spread,computed");
 });

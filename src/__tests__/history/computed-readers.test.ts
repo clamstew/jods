@@ -135,6 +135,7 @@ describe("computed() values that read a history", () => {
     customElements.define("history-buttons", HistoryButtons);
     const el = document.createElement("history-buttons");
     document.body.append(el);
+    flush();
     const after = async (step: () => void) => {
       renders = 0;
       step();

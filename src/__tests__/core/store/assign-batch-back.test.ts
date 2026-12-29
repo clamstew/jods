@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { json, store, flush } from "../../../index";
 import { batch, beginBatch, commitBatch } from "../../../batch";
-import { resetBatchState } from "../../../test/engineTestUtils";
+import { resetBatchState, printed } from "../../../test/engineTestUtils";
 import { computed } from "../../../computed";
 import { history } from "../../../history";
-import { assign } from "../../../core/store/engine";
+import { assign, subscribe, storeOf } from "../../../core/store/engine";
 import { follow } from "../../helpers/follow";
 
 afterEach(resetBatchState);
@@ -25,7 +25,7 @@ describe("assign inside a batch (#273)", () => {
     follow(s, (next: any, prev: any) => {
       seen.push(["whole", next.a, next.b, prev.a, prev.b]);
     }, quiet);
-    s.subscribe(() => void seen.push(["key", s.a]), quiet);
+    subscribe(storeOf(s), () => void seen.push(["key", s.a]), true);
     seen.length = 0;
     run(s, () => {
       s.b = 1;
@@ -122,10 +122,10 @@ describe("history.undo() (#273)", () => {
     });
     const seen: string[] = [];
     follow(s, (state: any) => void seen.push(JSON.stringify(state)), quiet);
-    s.subscribe(() => {
+    subscribe(storeOf(s), () => {
       if (s.selectedId == null) throw new Error("nothing selected");
-    }, quiet);
-    expect(() => h.undo()).toThrow("nothing selected");
+    }, true);
+    expect(printed(() => h.undo())).toContain("nothing selected");
     expect(json(s)).toEqual({ items: [] });
     expect(Object.keys(s)).toEqual(["items"]);
     expect(new Set(seen)).toEqual(new Set(['{"items":[]}']));

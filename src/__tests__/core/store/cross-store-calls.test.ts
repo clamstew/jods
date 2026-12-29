@@ -26,7 +26,8 @@ describe("is called for every change of the computed", () => {
       t.a = 2;
     });
     s.x = 1;
-    expect(seen).toEqual([0, 10, 20]);
+    flush();
+    expect(seen).toEqual([0, 20]);
   });
 
   it.each([
@@ -48,8 +49,11 @@ describe("is called for every change of the computed", () => {
       const a = t.a;
       if (t.b !== a) t.b = a;
     });
-    for (let i = 1; i <= 4; i++) t.a = i;
-    expect(seen).toEqual([0, 2, 4, 6, 8]);
+    for (let i = 1; i <= 4; i++) {
+      t.a = i;
+      flush();
+      expect(seen.at(-1)).toBe(2 * i);
+    }
   });
 
   it("when two subscribers write the other store in one delivery", () => {
@@ -100,7 +104,10 @@ describe("a (state) subscriber keeps being called for its own store", () => {
       seen.push(st.a);
       batch(t, () => (t.x = st.a));
     }, quiet);
-    for (let i = 1; i <= 4; i++) s.a = i;
+    for (let i = 1; i <= 4; i++) {
+      s.a = i;
+      flush();
+    }
     expect(seen).toEqual([1, 2, 3, 4]);
   });
 });

@@ -6,6 +6,7 @@ import { json } from "../../../json";
 import { assign } from "../../../core/store/engine";
 import { follow } from "../../helpers/follow";
 import { flush, onUpdate } from "../../../index";
+import { printed } from "../../../test/engineTestUtils";
 
 /**
  * Second-wave review repros (Opus/Gemini/Grok on the perf stack tip).
@@ -92,7 +93,7 @@ describe("stack review repros (wave 2)", () => {
       this.a = v;
     };
     s.sum = c;
-    expect(typeof json(s).sum).toBe("function");
+    expect(json(s).sum).toBe(3);
     s.sum = 10;
     expect(s.a).toBe(10);
 
@@ -104,7 +105,7 @@ describe("stack review repros (wave 2)", () => {
     batch(s2, () => {
       s2.sum = c2;
     });
-    expect(typeof json(s2).sum).toBe("function");
+    expect(json(s2).sum).toBe(1);
     s2.sum = 7;
     expect(s2.b).toBe(7);
   });
@@ -139,10 +140,11 @@ describe("stack review repros (wave 2)", () => {
     follow(s, (st) => {
       globalSnap = { a: st.a, b: st.b };
     });
-    expect(() => {
+    expect(printed(() => {
       s.a = 2;
-    }).toThrow("boom");
+    })).toContain("boom");
     s.b = 2;
+    flush();
     expect(globalSnap).toEqual({ a: 2, b: 2 });
   });
 

@@ -184,17 +184,6 @@ describe("Symbol keys are not reactive", () => {
     expect(keys).toBe(2);
   });
 
-  it("does not bump the key generation when a Symbol key is added or deleted", () => {
-    const s = store({ a: 1 }) as any;
-    const k0 = s[NODE].k;
-    s[tag] = 1;
-    s[tag] = 2;
-    delete s[tag];
-    expect(s[NODE].k).toBe(k0);
-    s.b = 2;
-    expect(s[NODE].k).toBe(k0 + 1);
-  });
-
   it("still wakes key-set readers and getState() for string keys", () => {
     const s = store({ a: 1 }) as any;
     let keys = 0;

@@ -1,13 +1,12 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { computed, json, store, flush, onUpdate } from "../../../index";
 import { batch, beginBatch, commitBatch } from "../../../batch";
-import { resetBatchState } from "../../../test/engineTestUtils";
+import { resetBatchState, printed } from "../../../test/engineTestUtils";
 import { history } from "../../../history";
 import { assign, storeOf, subscribe } from "../../../core/store/engine";
 import { follow } from "../../helpers/follow";
 
-// #291. The rule: every subscriber runs for every write, and the first error
-// is thrown after that.
+// #291. The rule: every subscriber runs for every write, and each error is printed.
 
 type Bag = Record<string, any>;
 const bag = (state: Bag) => store(state) as Bag;
@@ -37,9 +36,7 @@ describe("a subscriber that throws", () => {
     });
     set.set = function (this: Bag, v: number) {
       this.n = v;
-      flush();
     };
-    flush();
     return bag({ n: 1, o: { n: 1 }, l: [], set });
   };
   const all = (s: Bag) => JSON.stringify([{ ...s }, { ...s.o }, [...s.l]]);
@@ -67,7 +64,7 @@ describe("a subscriber that throws", () => {
 
   for (const [who, attach] of throwers)
     for (const [how, write] of writes)
-      it(`${who}: ${how} still reaches everyone, then throws`, () => {
+      it(`${who}: ${how} still reaches everyone, and the error is printed`, () => {
         const s = make();
         json(s as any);
         const seen: Bag = {};
@@ -86,7 +83,7 @@ describe("a subscriber that throws", () => {
         });
         watch(); // some before, some after
         on = true;
-        expect(() => write(s)).toThrow("boom");
+        expect(printed(() => write(s))).toContain("boom");
         const now = all(s);
         expect(seen).toEqual({
           own: now,
@@ -98,13 +95,13 @@ describe("a subscriber that throws", () => {
         expect(json(s as any)).toEqual({ ...s });
       });
 
-  it("the first of two errors is the one thrown", () => {
+  it("both errors are printed", () => {
     const s = bag({ n: 1 });
     for (const name of ["first", "second"])
       onUpdate(s, () => {
         if (s.n > 1) throw new Error(name);
       });
-    expect(() => (s.n = 2)).toThrow("first");
+    expect(printed(() => (s.n = 2))).toContain("first");
   });
 
   it("the example from the issue", () => {
@@ -116,7 +113,7 @@ describe("a subscriber that throws", () => {
       if (A.n > 1) throw new Error("boom");
     });
     json(A as any);
-    expect(() => (A.n = 2)).toThrow("boom");
+    expect(printed(() => (A.n = 2))).toContain("boom");
     expect(json(A as any)).toEqual({ n: 2 });
     expect(runs).toBe(2);
   });

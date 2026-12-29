@@ -3,7 +3,7 @@ import { store } from "../../../core/store";
 import { computed } from "../../../computed";
 import { json } from "../../../json";
 import { batch } from "../../../batch/index";
-import { readersOf } from "../../../test/engineTestUtils";
+import { readersOf, elementsThatListen } from "../../../test/engineTestUtils";
 import { JodsElement, define } from "../../../element";
 import { assign } from "../../../core/store/engine";
 import { flush, onUpdate } from "../../../index";
@@ -310,10 +310,10 @@ describe("JodsElement instance bindings after delete and re-add", () => {
     document.body.appendChild(el);
     delete s.temp;
     await tick();
-    expect(readersOf(s)).toBeGreaterThan(0);
+    const before = elementsThatListen();
 
     el.remove();
-    expect(readersOf(s)).toBe(0);
+    expect(elementsThatListen()).toBe(before - 1);
   });
 
 });

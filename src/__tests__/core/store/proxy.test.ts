@@ -14,15 +14,12 @@ describe("a store as an object", () => {
       expect((s as any).nothing).toBeUndefined();
     });
 
-    it("has getState, subscribe and toJSON, which are not keys", () => {
+    it("has toJSON, which is not a key", () => {
       const s: any = store({ a: 1 });
-      for (const name of ["getState", "subscribe", "toJSON"]) expect(typeof s[name]).toBe("function");
-      expect(s.setState).toBeUndefined(); // until 5.0
+      for (const name of ["getState", "subscribe", "setState"]) expect(s[name]).toBeUndefined(); // until 6.x
       expect(Object.keys(s)).toEqual(["a"]);
       expect(s.toJSON()).toEqual({ a: 1 });
-      expect(json(s)).not.toBe(json(s));
-      const { getState } = s; // it needs no `this`
-      expect(getState()).toEqual({ a: 1 });
+      expect(JSON.stringify(s)).toBe('{"a":1}');
     });
 
     it("a key of the app comes before a method with the same name", () => {
@@ -90,8 +87,10 @@ describe("a store as an object", () => {
       onUpdate(s, kept);
       expect(delete s.gone).toBe(true);
       expect("gone" in s).toBe(false);
+      flush();
       expect([gone.mock.calls.length, kept.mock.calls.length]).toEqual([2, 1]);
       s.gone = "again"; // who read it still hears of it
+      flush();
       expect(gone).toHaveBeenCalledTimes(3);
     });
 

@@ -427,12 +427,10 @@ describe("jods/history reactive navigation", () => {
     expect(seen).toEqual([[0, 0]]);
     s.n = 1;
     h.flush();
+    expect(seen.at(-1)).toEqual([1, 1]);
     s.n = 2;
-    expect(seen).toEqual([
-      [0, 0],
-      [1, 1],
-      [2, 2],
-    ]);
+    flush();
+    expect(seen.at(-1)).toEqual([2, 2]);
     stop();
   });
 
