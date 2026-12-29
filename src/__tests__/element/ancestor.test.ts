@@ -164,8 +164,8 @@ describe("ancestor (Shadow-crossing walk)", () => {
     expect(slotted.assignedSlot).toBeNull();
     expect(ancestor(slotted, XHost)).toBe(host);
     expect(ancestor(slotted, tag)).toBe(host);
-    expect(ancestor(slotted, "div.closed-slot-wrap")).toBeNull();
-    expect(ancestor(slotted, "x-missing")).toBeNull();
+    expect(ancestor(slotted, "div.closed-slot-wrap", { optional: true })).toBeNull();
+    expect(ancestor(slotted, "x-missing", { optional: true })).toBeNull();
   });
 
   it("walks from a ShadowRoot via host", () => {
@@ -184,8 +184,8 @@ describe("ancestor (Shadow-crossing walk)", () => {
     const host = new XHost();
     document.body.appendChild(host);
 
-    expect(ancestor(host, XHost)).toBeNull();
-    expect(ancestor(host, host.localName)).toBeNull();
+    expect(ancestor(host, XHost, { optional: true })).toBeNull();
+    expect(ancestor(host, host.localName, { optional: true })).toBeNull();
   });
 
   it("nearest matching ancestor wins", () => {
@@ -201,7 +201,7 @@ describe("ancestor (Shadow-crossing walk)", () => {
     expect(ancestor(leaf, XHost)).toBe(inner);
   });
 
-  it("returns null when nothing matches, including a disconnected node", () => {
+  it("returns null with { optional: true } when nothing matches, including a disconnected node", () => {
     class XHost extends HTMLElement {}
     define(uniqueName("anc-miss"), XHost);
     const orphan = document.createElement("span");
@@ -209,11 +209,57 @@ describe("ancestor (Shadow-crossing walk)", () => {
     const child = document.createElement("i");
     host.appendChild(child);
 
-    expect(ancestor(orphan, XHost)).toBeNull();
-    expect(ancestor(orphan, "x-missing")).toBeNull();
-    expect(ancestor(child, "x-missing")).toBeNull();
-    expect(ancestor(document.body, XHost)).toBeNull();
+    expect(ancestor(orphan, XHost, { optional: true })).toBeNull();
+    expect(ancestor(orphan, "x-missing", { optional: true })).toBeNull();
+    expect(ancestor(child, "x-missing", { optional: true })).toBeNull();
+    expect(ancestor(document.body, XHost, { optional: true })).toBeNull();
     expect(ancestor(child, XHost)).toBe(host);
+  });
+
+  it("throws when a class target has no matching ancestor", () => {
+    class XTabs extends HTMLElement {}
+    class XTab extends HTMLElement {}
+    const tabsTag = uniqueName("x-tabs");
+    const tabTag = uniqueName("x-tab");
+    define(tabsTag, XTabs);
+    define(tabTag, XTab);
+    const tab = new XTab();
+    document.body.appendChild(tab);
+
+    expect(() => ancestor(tab, XTabs)).toThrow(`<${tabTag}> must be inside <${tabsTag}>`);
+    expect(ancestor(tab, XTabs, { optional: true })).toBeNull();
+  });
+
+  it("throws when a selector target has no matching ancestor", () => {
+    const foo = document.createElement("x-foo");
+    document.body.appendChild(foo);
+
+    expect(() => ancestor(foo, "div.wrap")).toThrow(
+      '<x-foo> has no ancestor matching "div.wrap"'
+    );
+    expect(ancestor(foo, "div.wrap", { optional: true })).toBeNull();
+  });
+
+  it("falls back to the constructor name when the class is unregistered", () => {
+    class LooseHost extends HTMLElement {}
+    const child = document.createElement("span");
+    document.body.appendChild(child);
+
+    expect(() => ancestor(child, LooseHost)).toThrow("<span> must be inside <LooseHost>");
+  });
+
+  it("uses a generic word when the start node or class has no tag name", () => {
+    const text = document.createTextNode("x");
+    document.body.appendChild(text);
+    expect(() => ancestor(text, "div.wrap")).toThrow(
+      '<node> has no ancestor matching "div.wrap"'
+    );
+
+    const child = document.createElement("span");
+    document.body.appendChild(child);
+    expect(() => ancestor(child, class extends HTMLElement {})).toThrow(
+      "<span> must be inside <anonymous>"
+    );
   });
 
   it("selector lookup uses Element.matches, including compound selectors", () => {
@@ -226,7 +272,7 @@ describe("ancestor (Shadow-crossing walk)", () => {
 
     expect(ancestor(child, "section.tabs")).toBe(host);
     expect(ancestor(child, "#main-tabs")).toBe(host);
-    expect(ancestor(child, "section.other")).toBeNull();
+    expect(ancestor(child, "section.other", { optional: true })).toBeNull();
   });
 });
 
@@ -248,8 +294,8 @@ describe("multi-instance tabs + JodsElement auto-track", () => {
 
       render() {
         this.renders++;
-        const tabs = ancestor(this, XTabs)?.tabs;
-        this.dataset.on = tabs?.active === this.name ? "1" : "0";
+        const tabs = ancestor(this, XTabs).tabs;
+        this.dataset.on = tabs.active === this.name ? "1" : "0";
         this.textContent = this.name;
       }
     }
@@ -303,31 +349,67 @@ describe("multi-instance tabs + JodsElement auto-track", () => {
     expect(t2.a.renders).toBe(r2a);
   });
 
-  it("ancestor(this, XTabs)?.tabs types without annotations", () => {
+  it("ancestor(this, XTabs) types without annotations", () => {
+    const tabsTag = uniqueName("type-tabs");
     class XTabs extends JodsElement {
       tabs = store<TabsStore>({ active: "a", unused: 0 });
     }
     class XTab extends JodsElement {
       render() {
-        const tabs = ancestor(this, XTabs)?.tabs;
-        expectTypeOf(tabs).toMatchTypeOf<{ active: string } | undefined>();
-        if (tabs) expectTypeOf(tabs.active).toEqualTypeOf<string>();
-        const bySelector = ancestor(this, "x-tabs");
-        expectTypeOf(bySelector).toEqualTypeOf<Element | null>();
-        const asTabs = ancestor<XTabs>(this, "x-tabs");
-        expectTypeOf(asTabs).toEqualTypeOf<XTabs | null>();
+        const host = ancestor(this, XTabs);
+        expectTypeOf(host).toEqualTypeOf<XTabs>();
+        const { tabs } = ancestor(this, XTabs);
+        expectTypeOf(tabs).toMatchTypeOf<{ active: string }>();
+        expectTypeOf(tabs.active).toEqualTypeOf<string>();
+        const optionalHost = ancestor(this, XTabs, { optional: true });
+        expectTypeOf(optionalHost).toEqualTypeOf<XTabs | null>();
+        const requiredHost = ancestor(this, XTabs, { optional: false });
+        expectTypeOf(requiredHost).toEqualTypeOf<XTabs>();
+        const flag = false as boolean;
+        const flaggedHost = ancestor(this, XTabs, { optional: flag });
+        expectTypeOf(flaggedHost).toEqualTypeOf<XTabs | null>();
+        const bySelector = ancestor(this, tabsTag);
+        expectTypeOf(bySelector).toEqualTypeOf<Element>();
+        const optionalSelector = ancestor(this, tabsTag, { optional: true });
+        expectTypeOf(optionalSelector).toEqualTypeOf<Element | null>();
+        const requiredSelector = ancestor(this, tabsTag, { optional: false });
+        expectTypeOf(requiredSelector).toEqualTypeOf<Element>();
+        const flaggedSelector = ancestor(this, tabsTag, { optional: flag });
+        expectTypeOf(flaggedSelector).toEqualTypeOf<Element | null>();
+        const asTabs = ancestor<XTabs>(this, tabsTag);
+        expectTypeOf(asTabs).toEqualTypeOf<XTabs>();
+        const optionalTabs = ancestor<XTabs>(this, tabsTag, { optional: true });
+        expectTypeOf(optionalTabs).toEqualTypeOf<XTabs | null>();
+        const requiredTabs = ancestor<XTabs>(this, tabsTag, { optional: false });
+        expectTypeOf(requiredTabs).toEqualTypeOf<XTabs>();
+        const flaggedTabs = ancestor<XTabs>(this, tabsTag, { optional: flag });
+        expectTypeOf(flaggedTabs).toEqualTypeOf<XTabs | null>();
         abstract class BaseTabs extends JodsElement {
           tabs = store<TabsStore>({ active: "a", unused: 0 });
         }
-        const fromAbstract = ancestor(this, BaseTabs);
-        expectTypeOf(fromAbstract).toEqualTypeOf<BaseTabs | null>();
+        // Type-only: BaseTabs is not in this tree, so the default call would throw.
+        if (false as boolean) {
+          const fromAbstract = ancestor(this, BaseTabs);
+          expectTypeOf(fromAbstract).toEqualTypeOf<BaseTabs>();
+          const optionalAbstract = ancestor(this, BaseTabs, { optional: true });
+          expectTypeOf(optionalAbstract).toEqualTypeOf<BaseTabs | null>();
+        }
+        void host;
         void tabs;
+        void optionalHost;
+        void requiredHost;
+        void flaggedHost;
         void bySelector;
+        void optionalSelector;
+        void requiredSelector;
+        void flaggedSelector;
         void asTabs;
-        void fromAbstract;
+        void optionalTabs;
+        void requiredTabs;
+        void flaggedTabs;
       }
     }
-    define(uniqueName("type-tabs"), XTabs);
+    define(tabsTag, XTabs);
     define(uniqueName("type-tab"), XTab);
     const host = new XTabs();
     const tab = new XTab();

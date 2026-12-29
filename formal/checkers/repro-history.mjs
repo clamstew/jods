@@ -2,7 +2,7 @@
 // clamstew/jods main @ e434023bb4f601ccce682eec960a360a1d42bee9 (jods@6.0.0, dist/history.js).
 // Ported to the 6.0 change-based History API (length, currentIndex, travelTo, flush;
 // getEntries() / getCurrentIndex() were removed in PR #639).
-// Note: HistoryCore.tla models 5.x snapshot-based history and is not re-modeled for 6.0.
+// HistoryCore.tla models 6.0 change-based Step[] undo (modes v600, pr650a, perStepDeleted).
 // Each case prints REPRODUCED / NOT_REPRO plus the observed values.
 import { JODS_INDEX_URL, JODS_HISTORY_URL, JODS_BATCH_URL, resultsFile } from "./paths.mjs";
 const { store, computed } = await import(JODS_INDEX_URL());
@@ -102,7 +102,7 @@ await test("HIST-2", "undo() to an entry before a computed was defined leaves th
 // HIST-3: deleted computed resurrected by travel across delete s.dbl (REGRESSED in jods@6.0.0 / PR #639)
 // In 6.0, stays(undefined, computedFn) at src/history/core.ts:14,154 returns true during redo/forward travel,
 // copying the computed back into was and resurrecting the deleted computed.
-await test("HIST-3", "[Regressed in PR #639 / jods@6.0.0] travelTo() across delete s.dbl resurrects the deleted computed (stays() keeps computed on redo)", "HistoryCore.ComputedMatchesHistoryPosition; src/history/core.ts:13-14,154", async () => {
+await test("HIST-3", "[Regressed in PR #639 / jods@6.0.0, issue #649] travelTo() across delete s.dbl resurrects the deleted computed (stays() keeps computed on redo)", "HistoryCore.DeletedComputedNotResurrected; src/history/core.ts:13,151", async () => {
   const s = store({ count: 0 });
   const h = history(s);
   s.dbl = computed(() => s.count * 2); h.flush();
@@ -121,6 +121,28 @@ await test("HIST-3", "[Regressed in PR #639 / jods@6.0.0] travelTo() across dele
   return {
     reproduced: repro,
     detail: `before travel: ${before}; travelTo(1) then travelTo(${top}) -> ${afterD} at ${E(s, h)} (expected deleted)`
+  };
+});
+
+// HIST-3b: inverse of #649 (PR #650 first attempt 715b4427 overcorrection):
+// a computed or method added after undo() must survive redo() / forward travelTo().
+await test("HIST-3b", "Computed or method added after undo() is dropped on redo() (inverse of #649; catches pr650a overcorrection)", "HistoryCore.AddedFunctionSurvivesTravel; src/history/core.ts:13,151", async () => {
+  const s = store({ count: 1 });
+  const h = history(s);
+  s.count = 2; h.flush();
+  h.undo();
+  await sleep(20);
+  s.dbl = computed(() => s.count * 2);
+  s.inc = () => s.count++;
+  h.flush();
+  await sleep(20);
+  h.redo();
+  await sleep(20);
+  const computedSurvived = isComputed(s);
+  const methodSurvived = typeof s.getState().inc === "function";
+  return {
+    reproduced: !computedSurvived || !methodSurvived,
+    detail: `after undo -> add computed & method -> redo: dbl=${D(s)} (survived=${computedSurvived}), inc=${typeof s.getState().inc} (survived=${methodSurvived}), count=${s.count}`
   };
 });
 

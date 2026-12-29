@@ -19,6 +19,11 @@ const parts = [
   ["random programs for tabs with jods/persist/local", "random-tabs.mjs", self],
   ["random test of jods/stream (not a model)", "random-stream.mjs", []],
 ];
+
+// Preliminary parser test, included in CI without changing the list of suites.
+const parserTest = spawnSync(process.execPath, [path.join(HERE, "tlc-parser.test.mjs")], { stdio: "inherit" });
+if (parserTest.status !== 0) process.exit(1);
+
 let failed = 0;
 const lines = [];
 for (const [title, file, args] of parts) {

@@ -105,13 +105,46 @@ const ChainedDemo = class extends JodsElement {}.define(
 const chainedDemo: typeof ChainedDemo = ChainedDemo;
 const elementCtor: typeof JodsElement = JodsElement;
 const elementDefine: typeof JodsElement.define = JodsElement.define;
-const ancestorByCtor: DefinedDemoElement | null = ancestor(
+const ancestorByCtor: DefinedDemoElement = ancestor(
   document.body,
   DefinedDemoElement
 );
-const ancestorBySelector: Element | null = ancestor(document.body, "div");
+const ancestorByCtorOptional: DefinedDemoElement | null = ancestor(
+  document.body,
+  DefinedDemoElement,
+  { optional: true }
+);
+const ancestorByCtorRequired: DefinedDemoElement = ancestor(
+  document.body,
+  DefinedDemoElement,
+  { optional: false }
+);
+const ancestorFlag = false as boolean;
+const ancestorByCtorFlagged: DefinedDemoElement | null = ancestor(
+  document.body,
+  DefinedDemoElement,
+  { optional: ancestorFlag }
+);
+const ancestorBySelector: Element = ancestor(document.body, "div");
+const ancestorBySelectorOptional: Element | null = ancestor(
+  document.body,
+  "div",
+  { optional: true }
+);
+const ancestorBySelectorRequired: Element = ancestor(document.body, "div", {
+  optional: false,
+});
+const ancestorBySelectorFlagged: Element | null = ancestor(document.body, "div", {
+  optional: ancestorFlag,
+});
 void ancestorByCtor;
+void ancestorByCtorOptional;
+void ancestorByCtorRequired;
+void ancestorByCtorFlagged;
 void ancestorBySelector;
+void ancestorBySelectorOptional;
+void ancestorBySelectorRequired;
+void ancestorBySelectorFlagged;
 
 const div: HTMLDivElement = h("div", { id: "app" }, "hello");
 const view: HtmlResult = html`<p>${count}</p>`;

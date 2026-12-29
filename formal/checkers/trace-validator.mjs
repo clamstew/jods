@@ -429,72 +429,65 @@ const multiStoreScenarios = [
 
 // ---------------- HistoryCore traces ----------------
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-async function runHistoryScenario(name, opts, ops, mode = "main") {
+async function runHistoryScenario(name, opts, ops, mode = "v600") {
   const s = store({ count: 1 });
   const h = history(s, opts);
-  const snap = (action) => {
+  const snap = (action, settled) => {
     const raw = s.getState().dbl;
     const dbl = typeof raw === "function" ? (s.count ? s.dbl / s.count : -2) : -1;
-    // 6.0 History API (PR #639) removed getEntries()/getCurrentIndex(); reconstruct count sequence via travelTo()
-    // when not inside an active throttle window (travelTo flushes open turns).
-    const cur = h.currentIndex;
-    const len = h.length;
-    let entries;
-    if (len === 0) {
-      entries = [s.count];
-    } else if (opts.throttleMs && action === "write") {
-      entries = [s.count];
-    } else {
-      entries = [];
-      for (let idx = 0; idx <= len; idx++) {
-        h.travelTo(idx);
-        entries.push(s.count);
-      }
-      h.travelTo(cur);
-    }
-    return { entries, cur, count: s.count, dbl, action };
+    // Side-effect-free observation of the 6.0 History API (PR #639):
+    // length, currentIndex, canUndo, canRedo plus live count and dbl.
+    return {
+      len: h.length,
+      cur: h.currentIndex,
+      canUndo: h.canUndo,
+      canRedo: h.canRedo,
+      count: s.count,
+      dbl,
+      action,
+      settled,
+    };
   };
   const actionOf = (op) => ({
     write: "write",
     def: op.batch ? "assignComputedInBatch" : "assignComputed",
     del: "deleteComputed",
-    plain: "overwritePlain",
     back: "travel",
     forward: "travel",
     travel: "travel",
+    flush: "flush",
     clear: "clear",
     destroy: "destroy",
-    wait: "unlock",
     tick: "tick",
   })[op.type];
-  // By default each step waits 15 ms so the ~10 ms isTimeTraveling window from a
-  // preceding travel has elapsed (modelled by Unlock). An op flagged
-  // { inWindow: true } runs synchronously right after the previous op, i.e.
-  // inside that window, and is observed immediately.
+  // By default each step waits 15 ms so queueMicrotask(end) settles the open turn
+  // before the next op. An op flagged { inWindow: true } runs synchronously right
+  // after the previous op (same turn / inside the throttle window).
   await sleep(15);
-  const trace = [snap("init")];
+  const trace = [snap("init", true)];
   for (const [i, op] of ops.entries()) {
     if (op.type === "write") s.count = op.val;
     else if (op.type === "def") {
       const c = computed(() => s.count * op.m);
       if (op.batch) batch(s, () => { s.dbl = c; }); else s.dbl = c;
     } else if (op.type === "del") delete s.dbl;
-    else if (op.type === "plain") s.dbl = op.val;
     else if (op.type === "back") h.undo();
     else if (op.type === "forward") h.redo();
     else if (op.type === "travel") h.travelTo(op.idx);
+    else if (op.type === "flush") h.flush();
     else if (op.type === "clear") h.clear();
     else if (op.type === "destroy") h.destroy();
-    else if (op.type === "wait") { /* let the 10 ms isTimeTraveling window expire */ }
     else if (op.type === "tick") { await sleep(op.ms || 70); }
-    // Skip the wait when the NEXT op must run inside the window opened by this op
-    // or when this op already waited for a throttle window (tick).
-    if (op.type !== "tick" && !ops[i + 1]?.inWindow) await sleep(15);
-    trace.push(snap(actionOf(op)));
+    const willSettle = op.type !== "tick" && !ops[i + 1]?.inWindow;
+    if (willSettle) await sleep(15);
+    trace.push(snap(actionOf(op), willSettle || op.type === "tick"));
   }
   h.destroy();
-  const seq = (a) => "<<" + a.join(", ") + ">>";
-  const records = trace.map((t) => `[entries |-> ${seq(t.entries)}, cur |-> ${t.cur}, count |-> ${t.count}, dbl |-> ${t.dbl}, action |-> ${JSON.stringify(t.action)}]`);
+  const tlaBool = (b) => (b ? "TRUE" : "FALSE");
+  const records = trace.map(
+    (t) =>
+      `[len |-> ${t.len}, cur |-> ${t.cur}, canUndo |-> ${tlaBool(t.canUndo)}, canRedo |-> ${tlaBool(t.canRedo)}, count |-> ${t.count}, dbl |-> ${t.dbl}, action |-> ${JSON.stringify(t.action)}, settled |-> ${tlaBool(t.settled)}]`
+  );
   const dataTla = `---- MODULE HistoryCoreTraceData ----\nEXTENDS Integers, Sequences\nTraceMaxEntries == ${opts.maxEntries || 50}\nTrace == <<\n  ${records.join(",\n  ")}\n>>\n====\n`;
   const cfg = `CONSTANTS\n    Mode = "${mode}"\n    ThrottleMs = ${opts.throttleMs || 0}\n    StartActive = ${opts.active === false ? "FALSE" : "TRUE"}\n`;
   const res = runTlcTrace("HistoryCoreTrace", "HistoryCoreTraceData", dataTla, cfg);
@@ -502,38 +495,33 @@ async function runHistoryScenario(name, opts, ops, mode = "main") {
 }
 
 const historyScenarios = [
-  ["H1: writes append entries; back/forward move current index", {}, [
+  ["H1: writes append steps; undo/redo move currentIndex", {}, [
     { type: "write", val: 2 }, { type: "write", val: 3 }, { type: "back" }, { type: "forward" }]],
-  ["H2: write after back truncates future entries", {}, [
+  ["H2: write after undo truncates future steps", {}, [
     { type: "write", val: 2 }, { type: "write", val: 3 }, { type: "back" }, { type: "write", val: 4 }]],
-  ["H3: maxEntries=3 trims oldest entries", { maxEntries: 3 }, [
+  ["H3: maxEntries=3 caps steps at 3 and drops oldest step", { maxEntries: 3 }, [
     { type: "write", val: 2 }, { type: "write", val: 3 }, { type: "write", val: 4 }, { type: "write", val: 5 }]],
-  ["H4: clear keeps only current entry; next write appends", {}, [
+  ["H4: clear drops all steps; next write starts from step 1", {}, [
     { type: "write", val: 2 }, { type: "write", val: 3 }, { type: "clear" }, { type: "write", val: 4 }]],
-  ["H5: destroy stops recording; back still travels", {}, [
+  ["H5: destroy stops recording; undo still travels using stored steps", {}, [
     { type: "write", val: 2 }, { type: "write", val: 3 }, { type: "destroy" }, { type: "write", val: 4 }, { type: "back" }]],
-  ["H6: computed defined at idx 1, back to idx 0 (computed restored before definition)", {}, [
+  ["H6: computed defined at idx 1 survives undo to idx 0 (intentional stays() in 6.0)", {}, [
     { type: "write", val: 2 }, { type: "def", m: 2 }, { type: "back" }]],
-  ["H7: computed defined at idx 0, forward/back keeps it", {}, [
+  ["H7: computed defined at idx 0 survives undo/redo", {}, [
     { type: "def", m: 3 }, { type: "write", val: 2 }, { type: "back" }, { type: "forward" }]],
-  ["H8: delete computed then travel away and back keeps it deleted (HIST-3 fixed in jods@5.0.0)", {}, [
+  ["H8: delete computed then travelTo(1) and travelTo(2) resurrects computed and overshoots (issue #649 / HIST-3 in 6.0)", {}, [
     { type: "def", m: 2 }, { type: "write", val: 2 }, { type: "del" }, { type: "write", val: 3 }, { type: "travel", idx: 1 }, { type: "travel", idx: 2 }]],
-  ["H9: write synchronously right after back is recorded immediately (#201 / HIST-1 fixed)", {}, [
+  ["H9: write synchronously right after undo is recorded immediately (#201 / HIST-1 fixed)", {}, [
     { type: "write", val: 2 }, { type: "write", val: 3 }, { type: "back" }, { type: "write", val: 5, inWindow: true }]],
-  ["H12: write synchronously right after back with computed() defined is recorded (#201 fixed)", {}, [
+  ["H12: write synchronously right after undo with computed() defined is recorded (#201 fixed)", {}, [
     { type: "def", m: 2 }, { type: "write", val: 2 }, { type: "write", val: 3 }, { type: "back" }, { type: "write", val: 5, inWindow: true }]],
-  // On main @ 97921d84 a computed assigned inside batch() is registered like one
-  // assigned outside it, so replacing it with another computed and travelling
-  // back restores the batch-assigned definition (on 40597ec the batch-assigned
-  // computed was not registered; HIST-9). A plain overwrite of any computed now
-  // throws, so the old "plain overwrite" step is no longer a legal JS operation.
-  ["H13: computed assigned inside batch() then replaced at same index restores the later definition (HIST-4/HIST-9 fixed in jods@5.0.0)", {}, [
+  ["H13: computed assigned inside batch() then replaced creates a step; undo restores the replacement (HIST-4/HIST-9 fixed)", {}, [
     { type: "def", m: 3, batch: true }, { type: "def", m: 4 }, { type: "write", val: 2 }, { type: "back" }]],
-  ["H10: throttleMs=40 coalesces rapid writes and records trailing snapshot on window elapse (#116 fixed)", { throttleMs: 40 }, [
+  ["H10: throttleMs=40 coalesces same-turn rapid writes and commits one step on window elapse (#116 fixed)", { throttleMs: 40 }, [
     { type: "write", val: 2, inWindow: true }, { type: "write", val: 3, inWindow: true }, { type: "tick", ms: 70 }]],
-  ["H14: throttleMs=1000 flushes pending write before back() (#116)", { throttleMs: 1000 }, [
+  ["H14: throttleMs=1000 flushes pending write before undo() (#116)", { throttleMs: 1000 }, [
     { type: "write", val: 2, inWindow: true }, { type: "back" }]],
-  ["H11: active:false records nothing", { active: false }, [
+  ["H11: active:false records nothing (length=0, currentIndex=0)", { active: false }, [
     { type: "write", val: 2 }, { type: "write", val: 3 }]],
 ];
 

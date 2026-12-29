@@ -166,8 +166,8 @@ test.describe("element lifecycle (Chromium + dist/)", () => {
         static props = { name: "" };
         declare name: string;
         render() {
-          const tabs = ancestor(this, XTabs)?.tabs;
-          this.dataset.on = tabs?.active === this.name ? "1" : "0";
+          const tabs = ancestor(this, XTabs).tabs;
+          this.dataset.on = tabs.active === this.name ? "1" : "0";
           return html`${this.name}`;
         }
       }
@@ -266,7 +266,8 @@ test.describe("element lifecycle (Chromium + dist/)", () => {
         closedAssignedNull: closedChild.assignedSlot == null,
         closedHost: ancestor(closedChild, "#closed-host") === closed,
         closedWrapMiss:
-          ancestor(closedChild, "section.closed-slot-wrap") == null,
+          ancestor(closedChild, "section.closed-slot-wrap", { optional: true }) ==
+          null,
       };
     });
 

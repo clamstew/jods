@@ -99,6 +99,7 @@ Ces changements peuvent compter si vous venez de la 6.0 :
 | Après 6.0 | `jods/react` a besoin de React 18 ou plus récent. Il utilise `useSyncExternalStore` depuis `"react"`. React 16.8 et 17 ne sont plus pris en charge. Le `useJods(store, selector, isEqual)` optionnel évite les rendus quand la valeur sélectionnée ne change pas. |
 | Après 6.0 | `subscribe()` et `onUpdate()` retournent une fonction avec `Symbol.dispose`, donc `using stop = store.subscribe(...)` se désabonne à la fin du bloc. |
 | Après 6.0 | Sans sélecteur, `useJods(store)` ne se rend à nouveau que lorsqu'une valeur lue par le composant a changé. |
+| 6.1 | `ancestor()` lève une erreur quand aucun parent ne correspond. Passez `{ optional: true }` pour obtenir `null`. Préférez `const { tabs } = ancestor(this, XTabs);`. |
 
 ## Depuis la version 4 {#from-version-4}
 

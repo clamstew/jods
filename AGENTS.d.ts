@@ -45,7 +45,7 @@
  *   `id`: `removeNote()`, not `remove()`. `remove()` without parameters is no type error, but jods
  *   calls it on removal from the page. jods uses `update`, `root`, `signal` itself.
  * - No shadow root, so the CSS of the page applies.
- * - `jods/element`: `ancestor(el, ParentClass)` walks slots/parents/hosts; throw if missing.
+ * - `jods/element`: `ancestor()` throws by default; `{ optional: true }` for null.
  *
  * HTML
  * - `@event=${fn}`, `.property=${value}`, `?attribute=${on}`, `attribute=${text}`, and `key=${id}`

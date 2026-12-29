@@ -1,464 +1,480 @@
 ---------------------------- MODULE HistoryCore ----------------------------
 (*
- * HistoryCore - abstract model of jods time-travel history and its computed
- * definition restoration.
+ * HistoryCore - abstract model of jods@6.0.0 change-based time-travel history
+ * (src/history/core.ts, lines 1-203, pinned at e434023bb4f601ccce682eec960a360a1d42bee9).
  *
- * STATUS AT jods@6.0.0 (e434023bb4f601ccce682eec960a360a1d42bee9): NOT RE-MODELED FOR 6.0.
- * PR #639 replaced the 5.x snapshot-based entries[] history with a change-based
- * Step[] undo engine in src/history/core.ts (1-203), removed src/history/pulse.ts,
- * src/history/snapshot.ts, getEntries(), getCurrentIndex(), back(), and forward(),
- * added turn-based microtask coalescing (queueMicrotask(end)) + flush(), changed
- * maxEntries to cap steps rather than snapshots, switched throttleMs to join(last),
- * and added stays() (13-14, 154) which keeps newly added computed values on undo
- * (and regresses HIST-3 by resurrecting deleted computed values on redo).
- * This spec still models the 5.x snapshot-based abstraction (last matching 5.2.1).
+ * Source mapping (src/history/core.ts @ e434023bb):
+ *   - stays(was, now)               : lines 13-14 (also used in differ:20 and go:151)
+ *   - differ(a, b, ...)             : lines 15-23
+ *   - shows(v, step)                : lines 29-33
+ *   - History constructor & state   : lines 49-72 (steps, at, now, time, going)
+ *   - open()                        : lines 73-76
+ *   - live getters (canUndo, canRedo,
+ *     currentIndex, length)         : lines 77-82
+ *   - note(n)                       : lines 94-102 (captures copy(n.o), queues microtask end)
+ *   - join(step)                    : line 103
+ *   - end()                         : lines 104-129 (throttleMs join(last), maxEntries cap)
+ *   - flush()                       : lines 130-133
+ *   - go(by, to)                    : lines 134-170 (undo/redo/travelTo, clamping, stays)
+ *   - own methods (undo, redo,
+ *     travelTo, flush, clear,
+ *     destroy)                      : lines 172-188
+ *   - active option                 : lines 197-200
  *
  * Modes:
- *   - Mode = "main"          : behaviour of main @ e434023bb (jods@6.0.0 (5.x model; not re-modeled for 6.0): per-entry
- *       places WeakMap fixes HIST-3, HIST-4, HIST-5, HIST-7, HIST-9; travelTo()
- *       still never removes absent computed keys, so HIST-2 and HIST-6 remain open).
- *   - Mode = "main_9ebb8751" : historical main @ 9ebb87513 (jods@4.10.0, computed-registry.ts
- *       before 5.0.0 per-entry places; HIST-2..7 all open).
- *   - Mode = "main_fc01b76f" : historical main @ fc01b76f (jods@3.1.0, before PR #206
- *       sync isTimeTraveling reset; HIST-1 open).
- *   - Mode = "main_25abae0f" : historical main @ 25abae0f, before PR #116 throttle fix (HIST-8 open).
- *   - Mode = "main_40597ec"  : historical main @ 40597ec, before #94-#101 (HIST-9 open).
- *   - Mode = "fixed"         : proposed fix where travelTo() also deletes computed keys
- *       absent from targetEntry's places.
+ *   - Mode = "v600" (alias "main"): exact behaviour of main @ e434023bb (jods@6.0.0).
+ *       stays(undefined, computedFn) returns true, so adding a computed value
+ *       is not a step and survives undo across earlier steps (intentional 6.0
+ *       design), but undo() then redo() across delete s.dbl resurrects the
+ *       deleted computed (issue #649 / HIST-3 regression, violating
+ *       DeletedComputedNotResurrected and ComputedMatchesHistoryPosition) and
+ *       causes travelTo() to overshoot past the deleted step because shows()
+ *       also calls differ()/stays().
+ *   - Mode = "pr650a": exact behaviour of fix PR #650 first attempt (715b4427):
+ *       go() line 152 guards stays() with (back || k in was), while shows() /
+ *       differ() is unchanged. Fixes #649 computed resurrection on redo
+ *       (DeletedComputedNotResurrected passes), but overcorrects: a computed
+ *       added after undo() is dropped by redo() / forward travelTo() (violating
+ *       AddedFunctionSurvivesTravel and ComputedMatchesHistoryPosition), and
+ *       travelTo() forward onto a delete-computed step still overshoots because
+ *       shows() still calls differ()/stays().
+ *   - Mode = "perStepDeleted" (alias "fixed"): intended fix where each step
+ *       records which function keys it actually deleted (delDbl), and stays()
+ *       is suppressed only for keys deleted by that step, in both go() restore
+ *       and shows()/differ(). Passes all invariants.
  *
  * Modelled:
- *   - One plain numeric key `count` (1..MaxCount) and one computed slot `dbl`
- *     whose definition is either NoDef (absent) or a multiplier in {2, 3, 4}.
- *   - Entries, currentIndex, maxEntries trimming, future-branch truncation on
- *     write after travel, clear(), destroy(), active: false.
- *   - throttleMs > 0 coalescing into a trailing snapshot, flushing on travel/clear,
- *     and cancelling on destroy().
- *   - Computed definition assignment (normal and inside batch), deletion, and
- *     restoration on travelTo() / undo() / redo().
- *   - Ghost log `glog` recording the true per-entry computed definition for
- *     invariant ComputedMatchesHistoryPosition.
+ *   - One root store object with one plain numeric key count (0..MaxCount) and
+ *     one computed slot dbl (NoDef or multiplier in {2, 3, 4}).
+ *   - Change-based Step[] undo stack (each step stores the pre-turn snapshot
+ *     and swaps it in place with the live store on go()).
+ *   - Turn coalescing via open turn now (note -> queueMicrotask(end) / flush).
+ *   - Reactive getters length, currentIndex, canUndo, canRedo (including
+ *     open-turn values before end()/flush()).
+ *   - undo(), redo(), travelTo(index) with index clamping and the seen/shows()
+ *     loop (lines 141-159).
+ *   - maxEntries capping steps.length, future-branch truncation on write after
+ *     travel, clear(), destroy(), and options.active = false.
+ *   - throttleMs > 0 coalescing via join(last) within an open throttle window
+ *     counted from the first step, reset by flush() or window elapse (Tick).
+ *   - Ghost sequence gstates tracking the intended store state at each cursor
+ *     position 0..Len(steps) for StateMatchesCurrentEntry,
+ *     DeletedComputedNotResurrected, AddedFunctionSurvivesTravel, and
+ *     ComputedMatchesHistoryPosition.
+ *
+ * Not modelled (abstraction limits):
+ *   - Nested objects, arrays, Dates, Maps, and multi-store references.
+ *   - Plain function methods (only computed functions are modelled in dbl;
+ *     note that stays() treats plain methods identically to newly added
+ *     computed functions when was === undefined).
+ *   - DOM input/beforeinput typing-coalescing heuristics (onInput, kind, typed,
+ *     cut, 1000 ms typing pause; lines 35-46, 98, 111-121).
+ *   - Subscriber notifications (cell, old, say, going re-entrancy writes).
+ *   - Bounded state space (MaxCount, MaxEntries, MaxSteps).
  *)
 EXTENDS Integers, Sequences, FiniteSets
 
 CONSTANTS
-    Mode,          \* "main", "main_9ebb8751", "main_fc01b76f", "main_25abae0f", "main_40597ec", or "fixed"
-    MaxCount,      \* e.g. 3 or 4
-    MaxEntries,    \* e.g. 3 (tests maxEntries trimming)
+    Mode,          \* "v600" (or "main"), "pr650a", or "perStepDeleted" (or "fixed")
+    MaxCount,      \* e.g. 3
+    MaxEntries,    \* e.g. 3 (caps Len(steps))
     ThrottleMs,    \* 0 or > 0
     MaxSteps,      \* step bound
     StartActive    \* TRUE or FALSE (options.active)
 
-NoDef == 0
-Mults == {2, 3, 4}
-Defs  == {NoDef} \cup Mults
+NoDef   == 0
+Deleted == -1
+Mults   == {2, 3, 4}
+Defs    == {NoDef} \cup Mults
+GDefs   == Defs \cup {Deleted}
+
+NoSnap == [count |-> 1, dbl |-> NoDef]
 
 VARIABLES
-    count, live, present, ck,
-    entries, cur, recording, lastJson,
-    pending, ticks, flushes, ttLock,
-    reg, regIdx, trimmed, cleared,
-    glog,
-    steps, lastAction
+    count, live,
+    steps, at, hasNow, nowSnap, inThrottle, recording, windows,
+    gstates,
+    stepCount, lastAction
 
-histVars  == <<entries, cur, recording, lastJson, pending, ticks, flushes, ttLock>>
-regVars   == <<reg, regIdx, trimmed, cleared>>
-ghostVars == <<glog>>
-vars == <<count, live, present, ck, histVars, regVars, ghostVars, steps, lastAction>>
+histVars == <<steps, at, hasNow, nowSnap, inThrottle, recording, windows>>
+vars     == <<count, live, histVars, gstates, stepCount, lastAction>>
 
-Fixed == Mode = "fixed"
-PerEntryPlaces == Mode \in {"main", "fixed"}
+PerStepDeleted == Mode \in {"perStepDeleted", "fixed"}
+Pr650a         == Mode = "pr650a"
 
-\* PR #116 (7a25a6c0, jods@2.4.0): throttleMs > 0 coalesces rapid writes into a
-\* trailing snapshot when the window elapses, flushes on travel/back/forward/clear,
-\* and cancels on destroy. Historical modes main_25abae0f and main_40597ec preserve
-\* the pre-#116 behaviour where throttleMs was stored but never applied (HIST-8).
-ThrottleCoalesced == Mode \in {"main", "main_9ebb8751", "main_fc01b76f", "fixed"}
+\* ---------- stays() and differ() (src/history/core.ts:13-23) ----------
 
-\* PR #206 (94119329, jods@3.1.1, fixes #201 / HIST-1): isTimeTraveling is
-\* cleared synchronously in travelTo()'s finally block (core.ts:290) instead of
-\* setTimeout(..., 10). Historical modes main_fc01b76f, main_25abae0f, and
-\* main_40597ec preserve the delayed 10 ms reset window.
-SyncTimeTravelReset == Mode \in {"main", "main_9ebb8751", "fixed"}
+\* Line 13: typeof now === "function" && (was === undefined || ...)
+\* For slot dbl (either NoDef or a computed with COMPUTED_SYMBOL), this reduces
+\* to: now is a computed and was is NoDef.
+Stays(wasDbl, nowDbl) ==
+    nowDbl # NoDef /\ wasDbl = NoDef
 
-\* main @ 40597ec only: a computed assigned inside store.batch() was stored as a
-\* plain raw value by the batch branch of setTrap (no ck.add, no history
-\* registration), so a later plain overwrite succeeded. Since the #94-#101 stack
-\* the set trap registers computed assignments inside a batch exactly like
-\* assignments outside a batch (set.ts:86-91).
-BatchComputedUnregistered == Mode = "main_40597ec"
+\* Restore-time stays() in go() (line 151 in v600, line 152 in pr650a):
+\*   - v600           : Stays(sRec.dbl, nowDbl)
+\*   - pr650a         : (back \/ sRec.dbl # NoDef) /\ Stays(sRec.dbl, nowDbl)
+\*                      (since Stays requires sRec.dbl = NoDef, this equals back /\ Stays)
+\*   - perStepDeleted : Stays(sRec.dbl, nowDbl) /\ ~sRec.delDbl
+RestoreStays(sRec, nowDbl, back) ==
+    IF PerStepDeleted THEN Stays(sRec.dbl, nowDbl) /\ ~sRec.delDbl
+    ELSE IF Pr650a THEN (back \/ sRec.dbl # NoDef) /\ Stays(sRec.dbl, nowDbl)
+    ELSE Stays(sRec.dbl, nowDbl)
 
-\* ---------- registry stamping and lookup ----------
-Stamp ==
-    IF PerEntryPlaces THEN (IF cleared THEN 0 ELSE regIdx)
-    ELSE regIdx
+\* Lines 15-23: whether object b differs from snapshot a, ignoring stays() keys.
+Differ(a, b) ==
+    a.count # b.count \/ (a.dbl # b.dbl /\ ~Stays(a.dbl, b.dbl))
 
-RECURSIVE ScanBest(_, _, _)
-ScanBest(s, i, idx) ==
-    IF i > Len(s) THEN 0
-    ELSE LET r == ScanBest(s, i + 1, idx) IN
-         IF s[i].idx <= idx /\ (r = 0 \/ s[i].idx > s[r].idx
-                                \/ (~PerEntryPlaces /\ s[i].idx = s[r].idx))
-         THEN i ELSE r
+\* Lines 29-33: shows(s.x.o, step) for our single root store object.
+\* Note: pr650a leaves shows()/differ() unchanged (same as v600).
+DifferForStep(sRec, o) ==
+    IF PerStepDeleted
+    THEN sRec.count # o.count \/ (sRec.dbl # o.dbl /\ ~(Stays(sRec.dbl, o.dbl) /\ ~sRec.delDbl))
+    ELSE Differ(sRec, o)
 
-LookupIn(r, t) ==
-    IF Len(r) = 0 THEN NoDef
-    ELSE LET b == ScanBest(r, 1, t) IN
-         IF b # 0 THEN r[b].def
-         ELSE IF PerEntryPlaces THEN NoDef
-         ELSE r[1].def
+\* ---------- open() and live getters (src/history/core.ts:73-82) ----------
 
-Lookup(t) == LookupIn(reg, t)
+LiveObj == [count |-> count, dbl |-> live]
 
-RECURSIVE GScan(_, _, _)
-GScan(s, i, idx) ==
-    IF i > Len(s) THEN 0
-    ELSE LET r == GScan(s, i + 1, idx) IN
-         IF s[i].idx <= idx /\ (r = 0 \/ s[i].idx > s[r].idx) THEN i ELSE r
+Open == hasNow /\ Differ(nowSnap, LiveObj)
 
-GLookupIn(lg, t) ==
-    IF Len(lg) = 0 THEN NoDef
-    ELSE LET b == GScan(lg, 1, t) IN IF b = 0 THEN NoDef ELSE lg[b].def
+LiveCanUndo == (at > 0) \/ Open
+LiveCanRedo == (at < Len(steps)) /\ ~Open
+LiveCur ==
+    LET raw == at + (IF Open THEN 1 ELSE 0)
+    IN IF raw > MaxEntries THEN MaxEntries ELSE raw
+LiveLen == IF Open THEN LiveCur ELSE Len(steps)
 
-GLookup(t) == GLookupIn(glog, t)
+\* ---------- ghost propagation for intentional stays() ----------
 
-ShiftLog(lg, k) == [i \in 1..Len(lg) |-> [idx |-> (IF lg[i].idx - k < 0 THEN 0 ELSE lg[i].idx - k), def |-> lg[i].def]]
-CutLog(lg, k) == SelectSeq(lg, LAMBDA r : r.idx <= k)
+\* Whether every step between 1-based gstates indices i and j has dbl = NoDef
+\* and is not a delete step (so a newly added computed stays across them).
+StaysAcross(st, i, j) ==
+    LET lo == IF i < j THEN i ELSE j
+        hi == IF i < j THEN j - 1 ELSE i - 1
+    IN \A k \in lo..hi : st[k].dbl = NoDef /\ ~st[k].delDbl
+
+PropagateComputed(gs, st, pos, m) ==
+    [i \in 1..Len(gs) |->
+        IF StaysAcross(st, i, pos)
+        THEN [count |-> gs[i].count, dbl |-> m]
+        ELSE gs[i]]
+
+\* ---------- pure end() / flush() helper (src/history/core.ts:104-133) ----------
+
+CommitTurn(resetThrottle) ==
+    IF ~hasNow THEN
+        [steps      |-> steps,
+         at         |-> at,
+         inThrottle |-> IF resetThrottle THEN FALSE ELSE inThrottle,
+         windows    |-> IF resetThrottle /\ inThrottle THEN windows + 1 ELSE windows,
+         gstates    |-> gstates]
+    ELSE IF Open THEN
+        IF ThrottleMs > 0 /\ inThrottle /\ at > 0 THEN
+            \* Line 109: join(last) keeps last's pre-step snapshot; update delDbl
+            \* if the combined turn deletes dbl.
+            LET last == steps[at]
+                newLast == [count  |-> last.count,
+                            dbl    |-> last.dbl,
+                            delDbl |-> (last.dbl # NoDef /\ live = NoDef)]
+                newSt == [steps EXCEPT ![at] = newLast]
+                newGVal == IF live = NoDef /\ (last.dbl # NoDef \/ gstates[at + 1].dbl = Deleted)
+                           THEN Deleted ELSE live
+                gs1 == [gstates EXCEPT ![at + 1] = [count |-> count, dbl |-> newGVal]]
+                gs2 == IF last.dbl = NoDef
+                       THEN PropagateComputed(gs1, newSt, at + 1, live)
+                       ELSE gs1
+            IN [steps      |-> newSt,
+                at         |-> at,
+                inThrottle |-> IF resetThrottle THEN FALSE ELSE TRUE,
+                windows    |-> IF resetThrottle THEN windows + 1 ELSE windows,
+                gstates    |-> gs2]
+        ELSE
+            \* Lines 115-122: truncate future, push step, cap at MaxEntries.
+            LET baseSt == SubSeq(steps, 1, at)
+                newStep == [count  |-> nowSnap.count,
+                            dbl    |-> nowSnap.dbl,
+                            delDbl |-> (nowSnap.dbl # NoDef /\ live = NoDef)]
+                pushedSt == Append(baseSt, newStep)
+                over == Len(pushedSt) > MaxEntries
+                newSt == IF over THEN Tail(pushedSt) ELSE pushedSt
+                newAt == Len(newSt)
+                baseGs == SubSeq(gstates, 1, at + 1)
+                newGVal == IF live = NoDef /\ (nowSnap.dbl # NoDef \/ baseGs[at + 1].dbl = Deleted)
+                           THEN Deleted ELSE live
+                pushedGs == Append(baseGs, [count |-> count, dbl |-> newGVal])
+                gs1 == IF over THEN Tail(pushedGs) ELSE pushedGs
+                gs2 == IF nowSnap.dbl = NoDef /\ live # NoDef
+                       THEN PropagateComputed(gs1, newSt, newAt + 1, live)
+                       ELSE gs1
+            IN [steps      |-> newSt,
+                at         |-> newAt,
+                inThrottle |-> IF resetThrottle THEN FALSE ELSE (ThrottleMs > 0),
+                windows    |-> IF resetThrottle /\ ThrottleMs > 0 THEN windows + 1 ELSE windows,
+                gstates    |-> gs2]
+    ELSE
+        \* ~Open: e.g. adding a computed value to a NoDef slot, or reverting count
+        \* within the same turn. No step is pushed.
+        LET gs1 == IF nowSnap.dbl = NoDef /\ live # NoDef
+                   THEN PropagateComputed(gstates, steps, at + 1, live)
+                   ELSE gstates
+        IN [steps      |-> steps,
+            at         |-> at,
+            inThrottle |-> IF resetThrottle THEN FALSE ELSE inThrottle,
+            windows    |-> IF resetThrottle /\ inThrottle THEN windows + 1 ELSE windows,
+            gstates    |-> gs1]
+
+\* ---------- go(by, to) loop (src/history/core.ts:134-159) ----------
+
+RECURSIVE GoLoop(_, _, _, _, _, _)
+GoLoop(st, curAt, curO, goal, back, seen) ==
+    LET hasStep  == IF back THEN curAt >= 1 ELSE curAt < Len(st)
+        needMore == ~seen \/ (IF back THEN curAt > goal ELSE curAt < goal)
+    IN IF ~(hasStep /\ needMore) THEN
+           [steps |-> st, at |-> curAt, o |-> curO]
+       ELSE
+           LET idx == IF back THEN curAt ELSE curAt + 1
+               sRec == st[idx]
+               stepShows == DifferForStep(sRec, curO)
+               nextDbl == IF RestoreStays(sRec, curO.dbl, back) THEN curO.dbl ELSE sRec.dbl
+               nextO == [count |-> sRec.count, dbl |-> nextDbl]
+               nextDelDbl == (sRec.dbl # NoDef /\ curO.dbl = NoDef)
+                             \/ (sRec.delDbl /\ sRec.dbl = NoDef)
+               nextStep == [count |-> curO.count, dbl |-> curO.dbl, delDbl |-> nextDelDbl]
+               nextSt == [st EXCEPT ![idx] = nextStep]
+               nextAt == IF back THEN curAt - 1 ELSE curAt + 1
+           IN GoLoop(nextSt, nextAt, nextO, goal, back, seen \/ stepShows)
 
 \* ---------- init ----------
+
 Init ==
     /\ count = 1
     /\ live = NoDef
-    /\ present = FALSE
-    /\ ck = FALSE
-    /\ entries = IF StartActive THEN <<1>> ELSE <<>>
-    /\ cur = IF StartActive THEN 0 ELSE -1
+    /\ steps = <<>>
+    /\ at = 0
+    /\ hasNow = FALSE
+    /\ nowSnap = NoSnap
+    /\ inThrottle = FALSE
     /\ recording = StartActive
-    /\ lastJson = IF StartActive THEN 1 ELSE -1
-    /\ pending = FALSE
-    /\ ticks = 0
-    /\ flushes = 0
-    /\ ttLock = FALSE
-    /\ reg = <<>>
-    /\ regIdx = 0
-    /\ trimmed = FALSE
-    /\ cleared = FALSE
-    /\ glog = <<>>
-    /\ steps = 0
+    /\ windows = 1
+    /\ gstates = <<[count |-> 1, dbl |-> NoDef]>>
+    /\ stepCount = 0
     /\ lastAction = "init"
 
-Guard == steps < MaxSteps
+Guard == stepCount < MaxSteps
 
-NoRecord == UNCHANGED <<entries, cur, trimmed, regIdx, lastJson, cleared, reg>>
+NoteBefore ==
+    IF recording THEN
+        IF hasNow THEN UNCHANGED <<hasNow, nowSnap>>
+        ELSE /\ hasNow' = TRUE
+             /\ nowSnap' = [count |-> count, dbl |-> live]
+    ELSE UNCHANGED <<hasNow, nowSnap>>
 
-\* addEntry for new count value v (core.ts:196-237)
-RecordEntry(v) ==
-    LET trunc  == cur < Len(entries) - 1
-        keep   == IF trunc THEN cur + 1 ELSE Len(entries)
-        e1 == Append(SubSeq(entries, 1, keep), v)
-        over == Len(e1) > MaxEntries
-        drop == Len(e1) - MaxEntries
-        newE == IF over THEN SubSeq(e1, drop + 1, Len(e1)) ELSE e1
-    IN  /\ entries' = newE
-        /\ cur'     = Len(newE) - 1
-        /\ trimmed' = (trimmed \/ over)
-        \* core.ts:220 setStoreHistoryIndex(store, currentIndex) runs BEFORE trimming
-        \* (core.ts:228-236), so on main the registry keeps the pre-trim index.
-        /\ regIdx'  = IF Fixed THEN Len(newE) - 1 ELSE Len(e1) - 1
-        /\ lastJson' = v
-        /\ cleared' = FALSE
-        /\ reg' = LET cutR == IF PerEntryPlaces /\ trunc THEN CutLog(reg, cur) ELSE reg
-                  IN IF Fixed /\ over THEN ShiftLog(cutR, drop) ELSE cutR
-        /\ glog' = LET cut == IF trunc THEN CutLog(glog, cur) ELSE glog
-                   IN IF over THEN ShiftLog(cut, drop) ELSE cut
-
-\* Whether flushPendingCapture() (core.ts:123-140) will append a new entry:
-\* pending must be set, recording must still be active (unsubscribe !== null),
-\* and the live store state must differ from the last stored entry (core.ts:175-184).
-DoFlush ==
-    /\ ThrottleCoalesced
-    /\ pending
-    /\ recording
-    /\ (cur < 0 \/ count # entries[cur + 1])
-
-\* Pure post-flush snapshot of history/registry/ghost state used by Travel/Back/Forward/Clear.
-FlushTrunc   == cur < Len(entries) - 1
-FlushKeep    == IF FlushTrunc THEN cur + 1 ELSE Len(entries)
-FlushE1      == Append(SubSeq(entries, 1, FlushKeep), count)
-FlushOver    == Len(FlushE1) > MaxEntries
-FlushDrop    == Len(FlushE1) - MaxEntries
-FlushEntries == IF DoFlush THEN (IF FlushOver THEN SubSeq(FlushE1, FlushDrop + 1, Len(FlushE1)) ELSE FlushE1) ELSE entries
-FlushCur     == IF DoFlush THEN Len(FlushEntries) - 1 ELSE cur
-FlushTrimmed == IF DoFlush THEN (trimmed \/ FlushOver) ELSE trimmed
-FlushCleared == IF DoFlush THEN FALSE ELSE cleared
-FlushRegIdx  == IF DoFlush THEN (IF Fixed THEN Len(FlushEntries) - 1 ELSE Len(FlushE1) - 1) ELSE regIdx
-FlushReg     == IF DoFlush
-                THEN LET cutR == IF PerEntryPlaces /\ FlushTrunc THEN CutLog(reg, cur) ELSE reg
-                     IN IF Fixed /\ FlushOver THEN ShiftLog(cutR, FlushDrop) ELSE cutR
-                ELSE reg
-FlushGlog    == IF DoFlush
-                THEN LET cut == IF FlushTrunc THEN CutLog(glog, cur) ELSE glog
-                     IN IF FlushOver THEN ShiftLog(cut, FlushDrop) ELSE cut
-                ELSE glog
+\* ---------- actions ----------
 
 \* s.count = v
 Write(v) ==
     /\ Guard
     /\ v # count
+    /\ NoteBefore
     /\ count' = v
-    /\ IF ttLock THEN
-           \* core.ts:74-79 (pre-PR #206): subscriber returns early while isTimeTraveling, so the
-           \* write is not recorded and lastProcessedState is not updated.
-           /\ UNCHANGED <<pending>>
-           /\ NoRecord
-       ELSE IF recording /\ ThrottleMs > 0 /\ ThrottleCoalesced THEN
-           \* core.ts:96-99 + scheduleCapture (105-120): subscriber updates
-           \* lastProcessedState when state changed and marks throttlePending.
-           IF v # lastJson THEN
-               /\ pending' = TRUE
-               /\ lastJson' = v
-               /\ UNCHANGED <<entries, cur, trimmed, regIdx, cleared, reg>>
-           ELSE
-               /\ UNCHANGED <<pending>>
-               /\ NoRecord
-       ELSE
-           /\ IF recording /\ v # lastJson THEN RecordEntry(v) ELSE NoRecord
-           /\ pending' = FALSE
-    /\ steps' = steps + 1
+    /\ stepCount' = stepCount + 1
     /\ lastAction' = "write"
-    /\ IF ~ttLock /\ recording /\ v # lastJson /\ ~(ThrottleMs > 0 /\ ThrottleCoalesced)
-       THEN TRUE
-       ELSE UNCHANGED <<glog, reg>>
-    /\ UNCHANGED <<live, present, ck, recording, ticks, flushes, ttLock>>
+    /\ UNCHANGED <<live, steps, at, inThrottle, recording, windows, gstates>>
 
-\* throttle window elapses -> flushPendingCapture() (core.ts:116-140)
-Tick ==
-    /\ Guard
-    /\ ThrottleMs > 0
-    /\ ticks' = ticks + 1
-    /\ IF DoFlush
-       THEN /\ RecordEntry(count)
-            /\ flushes' = flushes + 1
-       ELSE /\ NoRecord
-            /\ UNCHANGED <<glog, reg, flushes>>
-    /\ pending' = FALSE
-    /\ steps' = steps + 1
-    /\ lastAction' = "tick"
-    /\ UNCHANGED <<count, live, present, ck, recording, ttLock>>
-
-\* A definition/presence change made while at the current entry belongs to it.
-GhostHere(d) ==
-    glog' = Append(glog, [idx |-> (IF cur >= 0 THEN cur ELSE 0), def |-> d])
-
-\* s.dbl = computed(() => m * count) outside a batch
+\* s.dbl = computed(() => m * s.count) outside a batch
 AssignComputed(m) ==
     /\ Guard
+    /\ NoteBefore
     /\ live' = m
-    /\ present' = TRUE
-    /\ ck' = TRUE
-    /\ reg' = Append(reg, [def |-> m, idx |-> Stamp])
-    /\ GhostHere(m)
-    /\ steps' = steps + 1
+    /\ stepCount' = stepCount + 1
     /\ lastAction' = "assignComputed"
-    /\ UNCHANGED <<count, histVars, regIdx, trimmed, cleared>>
+    /\ UNCHANGED <<count, steps, at, inThrottle, recording, windows, gstates>>
 
-\* s.batch(() => { s.dbl = computed(() => m * count) })
+\* batch(s, () => { s.dbl = computed(() => m * s.count) })
+\* In 6.0, note(n) runs synchronously inside batch() just as outside it.
 AssignComputedInBatch(m) ==
     /\ Guard
+    /\ NoteBefore
     /\ live' = m
-    /\ present' = TRUE
-    /\ IF BatchComputedUnregistered
-       THEN /\ ck' = FALSE
-            /\ UNCHANGED reg
-       ELSE /\ ck' = TRUE
-            /\ reg' = Append(reg, [def |-> m, idx |-> Stamp])
-    /\ GhostHere(m)
-    /\ steps' = steps + 1
+    /\ stepCount' = stepCount + 1
     /\ lastAction' = "assignComputedInBatch"
-    /\ UNCHANGED <<count, histVars, regIdx, trimmed, cleared>>
-
-\* s.dbl = 5 when the slot holds a computed that is not registered in ck
-\* (only reachable in historical Mode = "main_40597ec" after a batched computed assignment)
-OverwritePlain ==
-    /\ Guard
-    /\ present
-    /\ ~ck
-    /\ live' = NoDef
-    /\ present' = FALSE
-    /\ IF ~ttLock /\ recording /\ ~(ThrottleMs > 0 /\ ThrottleCoalesced)
-       THEN /\ LET trunc  == cur < Len(entries) - 1
-                   keep   == IF trunc THEN cur + 1 ELSE Len(entries)
-                   e1     == Append(SubSeq(entries, 1, keep), count)
-                   over   == Len(e1) > MaxEntries
-                   drop   == Len(e1) - MaxEntries
-                   newE   == IF over THEN SubSeq(e1, drop + 1, Len(e1)) ELSE e1
-               IN /\ entries' = newE
-                  /\ cur'     = Len(newE) - 1
-                  /\ trimmed' = (trimmed \/ over)
-                  /\ regIdx'  = IF Fixed THEN Len(newE) - 1 ELSE Len(e1) - 1
-                  /\ lastJson' = count
-                  /\ cleared' = FALSE
-                  /\ reg' = LET cutR == IF PerEntryPlaces /\ trunc THEN CutLog(reg, cur) ELSE reg
-                            IN IF Fixed /\ over THEN ShiftLog(cutR, drop) ELSE cutR
-            /\ pending' = FALSE
-            /\ LET trunc  == cur < Len(entries) - 1
-                   keep   == IF trunc THEN cur + 1 ELSE Len(entries)
-                   e1     == Append(SubSeq(entries, 1, keep), count)
-                   over   == Len(e1) > MaxEntries
-                   drop   == Len(e1) - MaxEntries
-                   cut    == IF trunc THEN CutLog(glog, cur) ELSE glog
-                   kept   == IF over THEN ShiftLog(cut, drop) ELSE cut
-               IN glog' = Append(kept, [idx |-> Len(e1) - 1 - (IF over THEN drop ELSE 0), def |-> NoDef])
-       ELSE /\ NoRecord
-            /\ pending' = (pending \/ (recording /\ ~ttLock /\ ThrottleMs > 0 /\ ThrottleCoalesced))
-            /\ GhostHere(NoDef)
-            /\ UNCHANGED reg
-    /\ steps' = steps + 1
-    /\ lastAction' = "overwritePlain"
-    /\ UNCHANGED <<count, ck, recording, ticks, flushes, ttLock>>
+    /\ UNCHANGED <<count, steps, at, inThrottle, recording, windows, gstates>>
 
 \* delete s.dbl
 DeleteComputed ==
     /\ Guard
-    /\ present
+    /\ live # NoDef
+    /\ NoteBefore
     /\ live' = NoDef
-    /\ present' = FALSE
-    /\ ck' = FALSE
-    /\ IF PerEntryPlaces
-       THEN reg' = Append(reg, [def |-> NoDef, idx |-> Stamp])
-       ELSE UNCHANGED reg
-    /\ GhostHere(NoDef)
-    /\ steps' = steps + 1
+    /\ stepCount' = stepCount + 1
     /\ lastAction' = "deleteComputed"
-    /\ UNCHANGED <<count, histVars, regIdx, trimmed, cleared>>
+    /\ UNCHANGED <<count, steps, at, inThrottle, recording, windows, gstates>>
 
-\* travelTo(target) (core.ts:242-295) + restoreComputedProperties (302-336)
-\* Calls flushPendingCapture() first (core.ts:245) so pending throttled writes
-\* become a real entry before navigating.
-Travel(t) ==
+\* queueMicrotask(end) commits the open turn (src/history/core.ts:104-129)
+End ==
     /\ Guard
-    /\ StartActive
-    /\ t >= 0
-    /\ t < Len(FlushEntries)
-    /\ t # FlushCur
-    /\ entries' = FlushEntries
-    /\ count' = FlushEntries[t + 1]
-    /\ lastJson' = FlushEntries[t + 1]
-    /\ cur' = t
-    /\ regIdx' = t
-    /\ trimmed' = FlushTrimmed
-    /\ cleared' = FlushCleared
-    /\ reg' = FlushReg
-    /\ glog' = FlushGlog
-    /\ LET l == LookupIn(FlushReg, t) IN
-       IF Fixed
-       THEN /\ live' = l
-            /\ present' = (l # NoDef)
-            /\ ck' = (l # NoDef)
-       ELSE \* main only assigns when a definition is returned; never removes
-            /\ live' = IF l # NoDef THEN l ELSE live
-            /\ present' = IF l # NoDef THEN TRUE ELSE present
-            /\ ck' = IF l # NoDef THEN TRUE ELSE ck
-    /\ pending' = FALSE
-    /\ flushes' = IF DoFlush THEN flushes + 1 ELSE flushes
-    \* core.ts:374 isTimeTraveling = true; on main @ 9ebb87513 (PR #206) core.ts:406
-    \* clears it synchronously in finally. Historical modes retain the 10 ms window.
-    /\ ttLock' = IF SyncTimeTravelReset THEN FALSE ELSE TRUE
-    /\ steps' = steps + 1
+    /\ hasNow
+    /\ LET c == CommitTurn(FALSE) IN
+       /\ steps' = c.steps
+       /\ at' = c.at
+       /\ inThrottle' = c.inThrottle
+       /\ windows' = c.windows
+       /\ gstates' = c.gstates
+    /\ hasNow' = FALSE
+    /\ nowSnap' = NoSnap
+    /\ stepCount' = stepCount + 1
+    /\ lastAction' = "end"
+    /\ UNCHANGED <<count, live, recording>>
+
+\* h.flush() commits the open turn and resets time = 0 (src/history/core.ts:130-133)
+Flush ==
+    /\ Guard
+    /\ hasNow \/ inThrottle
+    /\ LET c == CommitTurn(TRUE) IN
+       /\ steps' = c.steps
+       /\ at' = c.at
+       /\ inThrottle' = c.inThrottle
+       /\ windows' = c.windows
+       /\ gstates' = c.gstates
+    /\ hasNow' = FALSE
+    /\ nowSnap' = NoSnap
+    /\ stepCount' = stepCount + 1
+    /\ lastAction' = "flush"
+    /\ UNCHANGED <<count, live, recording>>
+
+\* Throttle window elapses (Date.now() - time >= throttleMs); also settles any
+\* pending microtask end() so trace-validator's sleep(ms) maps to one action.
+Tick ==
+    /\ Guard
+    /\ ThrottleMs > 0
+    /\ LET c == CommitTurn(TRUE) IN
+       /\ steps' = c.steps
+       /\ at' = c.at
+       /\ inThrottle' = FALSE
+       /\ windows' = c.windows
+       /\ gstates' = c.gstates
+    /\ hasNow' = FALSE
+    /\ nowSnap' = NoSnap
+    /\ stepCount' = stepCount + 1
+    /\ lastAction' = "tick"
+    /\ UNCHANGED <<count, live, recording>>
+
+\* go(by, to): undo(), redo(), travelTo(goal) (src/history/core.ts:134-170)
+\* Calls flush() first, then steps toward goal with natural clamping at 0..Len(steps).
+Go(goal) ==
+    /\ Guard
+    /\ LET c == CommitTurn(TRUE)
+           back == goal < c.at
+           seen0 == (goal = c.at)
+           res == GoLoop(c.steps, c.at, LiveObj, goal, back, seen0)
+       IN /\ steps' = res.steps
+          /\ at' = res.at
+          /\ count' = res.o.count
+          /\ live' = res.o.dbl
+          /\ inThrottle' = FALSE
+          /\ windows' = c.windows
+          /\ gstates' = c.gstates
+    /\ hasNow' = FALSE
+    /\ nowSnap' = NoSnap
+    /\ stepCount' = stepCount + 1
     /\ lastAction' = "travel"
-    /\ UNCHANGED <<recording, ticks>>
+    /\ UNCHANGED <<recording>>
 
-Back    == FlushCur > 0 /\ Travel(FlushCur - 1)
-Forward == Travel(FlushCur + 1)
+Undo ==
+    LET c == CommitTurn(TRUE)
+    IN Go(c.at - 1)
 
-\* The 10 ms isTimeTraveling window ends (historical pre-PR #206 modes only).
-Unlock ==
-    /\ Guard
-    /\ ttLock
-    /\ ttLock' = FALSE
-    /\ steps' = steps + 1
-    /\ lastAction' = "unlock"
-    /\ UNCHANGED <<count, live, present, ck, entries, cur, recording, lastJson, pending, ticks, flushes, regVars, ghostVars>>
+Redo ==
+    LET c == CommitTurn(TRUE)
+    IN Go(c.at + 1)
 
-\* clear() (core.ts:387-408): flushes pending throttled capture first (core.ts:390)
-\* so the kept entry matches the live store, then keeps only the current entry.
+Travel(t) == Go(t)
+
+\* h.clear() (src/history/core.ts:177-182): flushes, clears steps and at = 0.
 Clear ==
     /\ Guard
-    /\ FlushCur >= 0
-    /\ entries' = <<FlushEntries[FlushCur + 1]>>
-    /\ cur' = 0
-    /\ trimmed' = FlushTrimmed
-    /\ lastJson' = IF DoFlush THEN count ELSE lastJson
-    /\ pending' = FALSE
-    /\ flushes' = IF DoFlush THEN flushes + 1 ELSE flushes
-    /\ glog' = IF GLookupIn(FlushGlog, FlushCur) # NoDef
-               THEN <<[idx |-> 0, def |-> GLookupIn(FlushGlog, FlushCur)]>>
-               ELSE <<>>
-    /\ IF PerEntryPlaces
-       THEN /\ regIdx' = 0
-            /\ cleared' = TRUE
-            /\ reg' = IF LookupIn(FlushReg, FlushCur) # NoDef
-                      THEN <<[idx |-> 0, def |-> LookupIn(FlushReg, FlushCur)]>>
-                      ELSE <<>>
-       ELSE /\ regIdx' = FlushRegIdx
-            /\ cleared' = FlushCleared
-            /\ reg' = FlushReg
-    /\ steps' = steps + 1
+    /\ LET c == CommitTurn(TRUE)
+           curG == c.gstates[c.at + 1].dbl
+           keptG == IF live = NoDef THEN (IF curG = Deleted THEN Deleted ELSE NoDef) ELSE live
+       IN /\ steps' = <<>>
+          /\ at' = 0
+          /\ inThrottle' = FALSE
+          /\ windows' = 1
+          /\ gstates' = <<[count |-> count, dbl |-> keptG]>>
+    /\ hasNow' = FALSE
+    /\ nowSnap' = NoSnap
+    /\ stepCount' = stepCount + 1
     /\ lastAction' = "clear"
-    /\ UNCHANGED <<count, live, present, ck, recording, ticks, ttLock>>
+    /\ UNCHANGED <<count, live, recording>>
 
-\* destroy() (core.ts:413-424): cancels any pending throttle timer and unsubscribes
-\* (unlike active = false, travel still works afterwards).
+\* h.destroy() (src/history/core.ts:183-187): stops recording; travel still works.
 Destroy ==
     /\ Guard
     /\ recording
     /\ recording' = FALSE
-    /\ pending' = FALSE
-    /\ steps' = steps + 1
+    /\ stepCount' = stepCount + 1
     /\ lastAction' = "destroy"
-    /\ UNCHANGED <<count, live, present, ck, entries, cur, lastJson, ticks, flushes, ttLock, regVars, ghostVars>>
+    /\ UNCHANGED <<count, live, steps, at, hasNow, nowSnap, inThrottle, windows, gstates>>
 
 Next ==
     \/ \E v \in 0..MaxCount : Write(v)
     \/ \E m \in Mults : AssignComputed(m)
     \/ \E m \in Mults : AssignComputedInBatch(m)
-    \/ OverwritePlain
     \/ DeleteComputed
-    \/ Back
-    \/ Forward
-    \/ \E t \in 0..(MaxSteps + 2) : Travel(t)
+    \/ End
+    \/ Flush
+    \/ Tick
+    \/ Undo
+    \/ Redo
+    \/ \E t \in -1..(MaxEntries + 1) : Travel(t)
     \/ Clear
     \/ Destroy
-    \/ Tick
-    \/ Unlock
 
 Spec == Init /\ [][Next]_vars
 
 \* ---------- invariants ----------
+
 TypeOK ==
     /\ count \in 0..MaxCount
     /\ live \in Defs
-    /\ present \in BOOLEAN
-    /\ ck \in BOOLEAN
-    /\ cur \in -1..(Len(entries) - 1)
+    /\ Len(steps) <= MaxEntries
+    /\ at \in 0..Len(steps)
+    /\ hasNow \in BOOLEAN
+    /\ inThrottle \in BOOLEAN
+    /\ recording \in BOOLEAN
+    /\ Len(gstates) = Len(steps) + 1
+    /\ LiveCur \in 0..MaxEntries
+    /\ LiveLen \in 0..MaxEntries
+    /\ LiveCur <= LiveLen
 
-\* (~pending excludes the intended coalescing delay while a throttle window is open)
+\* When recording and no turn is open, live count matches the ghost state at cursor at.
 StateMatchesCurrentEntry ==
-    (recording /\ cur >= 0 /\ ~pending) => count = entries[cur + 1]
+    (recording /\ ~hasNow) => count = gstates[at + 1].count
 
-\* After time travel the computed slot holds what was live at that entry.
+\* Issue #649 (HIST-3): a computed explicitly deleted at cursor at must stay
+\* deleted on redo and forward travel (fails in v600; passes in pr650a and perStepDeleted).
+DeletedComputedNotResurrected ==
+    (recording /\ ~hasNow /\ gstates[at + 1].dbl = Deleted) => live = NoDef
+
+\* Inverse of #649: a computed added via stays() (including after undo) must
+\* survive redo and forward travel (passes in v600 and perStepDeleted; fails in pr650a).
+AddedFunctionSurvivesTravel ==
+    (recording /\ ~hasNow /\ gstates[at + 1].dbl \in Mults) => live = gstates[at + 1].dbl
+
+\* Full computed consistency across time travel (conjunction of both properties above).
 ComputedMatchesHistoryPosition ==
-    /\ cur >= 0
-    /\ lastAction = "travel"
-    => /\ live = GLookup(cur)
-       /\ present = (GLookup(cur) # NoDef)
+    (recording /\ ~hasNow) =>
+        LET exp == IF gstates[at + 1].dbl = Deleted THEN NoDef ELSE gstates[at + 1].dbl
+        IN live = exp
 
-\* Outside throttling, every recorded change is an entry (sanity).
+\* Reactive live getters agree with (steps, at, Open) in all states.
 RecordingConsistent ==
-    (recording /\ ThrottleMs = 0 /\ cur >= 0) => lastJson = count
+    /\ (~hasNow) => (LiveLen = Len(steps) /\ LiveCur = at
+                     /\ LiveCanUndo = (at > 0) /\ LiveCanRedo = (at < Len(steps)))
+    /\ Open => (LiveCanUndo /\ ~LiveCanRedo /\ LiveLen = LiveCur)
 
-\* #116: with throttleMs > 0, rapid writes inside an open window do not each
-\* create an entry; recorded entries never exceed the initial entry plus the
-\* number of completed window flushes (timer ticks or navigation/clear flushes).
+\* With throttleMs > 0, rapid turns inside an open window join(last) instead of
+\* pushing extra steps; committed steps never exceed the number of throttle windows.
 ThrottleCoalescesWrites ==
-    (ThrottleMs > 0 /\ recording) => Len(entries) <= 1 + flushes
+    (ThrottleMs > 0 /\ recording) => Len(steps) <= windows
 =============================================================================
