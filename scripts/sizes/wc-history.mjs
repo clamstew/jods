@@ -41,7 +41,14 @@ const BY_HAND = "No shared store in this package: the two elements share a modul
 
 const LIBRARIES = [
   { dir: "jods", name: "jods", pkg: "jods", entry: "jods + jods/element + jods/html", store: true, notes: "" },
-  { dir: "lit", name: "Lit", pkg: "lit", entry: "lit", store: false, notes: BY_HAND },
+  {
+    dir: "lit",
+    name: "Lit",
+    pkg: "lit",
+    entry: "lit + lit/directives/live.js",
+    store: false,
+    notes: `${BY_HAND} The app binds checkboxes with live(), the smaller of Lit's two fixes for a stale tick. Keyed rows with repeat() cost more.`,
+  },
   {
     dir: "fast",
     name: "FAST Element",
@@ -81,7 +88,7 @@ const LIBRARIES = [
     pkg: "web-component-base",
     entry: "web-component-base",
     store: false,
-    notes: BY_HAND,
+    notes: `${BY_HAND} Rows have no keys, so the app resets a ticked checkbox before it updates the list.`,
   },
 ];
 

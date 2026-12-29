@@ -83,6 +83,14 @@ async function checkApp(page) {
   await filter("all");
   await expectEqual(shown, ["one", "two (done)", "three"], "filter all");
 
+  // The next row must not inherit the tick of the row that leaves.
+  await filter("active");
+  await row("one").locator("input").click();
+  await expectEqual(shown, ["three"], "tick one of two rows under a filter");
+  await filter("all");
+  await row("one").locator("input").click();
+  await expectEqual(shown, ["one", "two (done)", "three"], "untick after filtering");
+
   await row("one").locator("button").click();
   await expectEqual(shown, ["two (done)", "three"], "remove");
   await counts(1);

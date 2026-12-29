@@ -8,7 +8,7 @@
     {
       "jods_version": "6.0.0",
       "jods_commit": "e434023b",
-      "measured_at": "2026-12-29T22:21:57Z",
+      "measured_at": "2026-12-29T22:50:47Z",
       "tools": {
         "node": "24.24.0",
         "pnpm": "10.11.0",
@@ -55,15 +55,15 @@
         {
           "name": "Lit",
           "version": "3.3.3",
-          "entry": "lit",
+          "entry": "lit + lit/directives/live.js",
           "includes_store": false,
           "size_gzip_b": {
             "counter": 5889,
-            "app": 6351
+            "app": 6796
           },
           "loc": {
             "counter": 15,
-            "app": 81
+            "app": 82
           },
           "runtime": {
             "create_1k_ms": null,
@@ -84,7 +84,7 @@
               "reason": "runtime benchmark not recorded for this release"
             }
           ],
-          "notes": "No shared store in this package: the two elements share a module object and an EventTarget."
+          "notes": "No shared store in this package: the two elements share a module object and an EventTarget. The app binds checkboxes with live(), the smaller of Lit's two fixes for a stale tick. Keyed rows with repeat() cost more."
         },
         {
           "name": "FAST Element",
@@ -263,11 +263,11 @@
           "includes_store": false,
           "size_gzip_b": {
             "counter": 2926,
-            "app": 3384
+            "app": 3406
           },
           "loc": {
             "counter": 11,
-            "app": 79
+            "app": 80
           },
           "runtime": {
             "create_1k_ms": null,
@@ -288,14 +288,14 @@
               "reason": "runtime benchmark not recorded for this release"
             }
           ],
-          "notes": "No shared store in this package: the two elements share a module object and an EventTarget."
+          "notes": "No shared store in this package: the two elements share a module object and an EventTarget. Rows have no keys, so the app resets a ticked checkbox before it updates the list."
         }
       ]
     },
     {
       "jods_version": "6.1.0",
       "jods_commit": "68e2f965",
-      "measured_at": "2026-12-29T22:22:03Z",
+      "measured_at": "2026-12-29T22:50:50Z",
       "tools": {
         "node": "24.24.0",
         "pnpm": "10.11.0",
@@ -342,15 +342,15 @@
         {
           "name": "Lit",
           "version": "3.3.3",
-          "entry": "lit",
+          "entry": "lit + lit/directives/live.js",
           "includes_store": false,
           "size_gzip_b": {
             "counter": 5889,
-            "app": 6351
+            "app": 6796
           },
           "loc": {
             "counter": 15,
-            "app": 81
+            "app": 82
           },
           "runtime": {
             "create_1k_ms": null,
@@ -371,7 +371,7 @@
               "reason": "runtime benchmark not recorded for this release"
             }
           ],
-          "notes": "No shared store in this package: the two elements share a module object and an EventTarget."
+          "notes": "No shared store in this package: the two elements share a module object and an EventTarget. The app binds checkboxes with live(), the smaller of Lit's two fixes for a stale tick. Keyed rows with repeat() cost more."
         },
         {
           "name": "FAST Element",
@@ -550,11 +550,11 @@
           "includes_store": false,
           "size_gzip_b": {
             "counter": 2926,
-            "app": 3384
+            "app": 3406
           },
           "loc": {
             "counter": 11,
-            "app": 79
+            "app": 80
           },
           "runtime": {
             "create_1k_ms": null,
@@ -575,14 +575,14 @@
               "reason": "runtime benchmark not recorded for this release"
             }
           ],
-          "notes": "No shared store in this package: the two elements share a module object and an EventTarget."
+          "notes": "No shared store in this package: the two elements share a module object and an EventTarget. Rows have no keys, so the app resets a ticked checkbox before it updates the list."
         }
       ]
     },
     {
       "jods_version": "6.2.0",
       "jods_commit": "39b5097f",
-      "measured_at": "2026-12-29T22:22:09Z",
+      "measured_at": "2026-12-29T22:50:54Z",
       "tools": {
         "node": "24.24.0",
         "pnpm": "10.11.0",
@@ -629,15 +629,15 @@
         {
           "name": "Lit",
           "version": "3.3.3",
-          "entry": "lit",
+          "entry": "lit + lit/directives/live.js",
           "includes_store": false,
           "size_gzip_b": {
             "counter": 5889,
-            "app": 6351
+            "app": 6796
           },
           "loc": {
             "counter": 15,
-            "app": 81
+            "app": 82
           },
           "runtime": {
             "create_1k_ms": null,
@@ -658,7 +658,7 @@
               "reason": "runtime benchmark not recorded for this release"
             }
           ],
-          "notes": "No shared store in this package: the two elements share a module object and an EventTarget."
+          "notes": "No shared store in this package: the two elements share a module object and an EventTarget. The app binds checkboxes with live(), the smaller of Lit's two fixes for a stale tick. Keyed rows with repeat() cost more."
         },
         {
           "name": "FAST Element",
@@ -837,11 +837,11 @@
           "includes_store": false,
           "size_gzip_b": {
             "counter": 2926,
-            "app": 3384
+            "app": 3406
           },
           "loc": {
             "counter": 11,
-            "app": 79
+            "app": 80
           },
           "runtime": {
             "create_1k_ms": null,
@@ -862,14 +862,14 @@
               "reason": "runtime benchmark not recorded for this release"
             }
           ],
-          "notes": "No shared store in this package: the two elements share a module object and an EventTarget."
+          "notes": "No shared store in this package: the two elements share a module object and an EventTarget. Rows have no keys, so the app resets a ticked checkbox before it updates the list."
         }
       ]
     },
     {
       "jods_version": "6.2.1",
       "jods_commit": "8c4d83ea",
-      "measured_at": "2026-12-29T22:22:13Z",
+      "measured_at": "2026-12-29T22:50:58Z",
       "tools": {
         "node": "24.24.0",
         "pnpm": "10.11.0",
@@ -916,15 +916,15 @@
         {
           "name": "Lit",
           "version": "3.3.3",
-          "entry": "lit",
+          "entry": "lit + lit/directives/live.js",
           "includes_store": false,
           "size_gzip_b": {
             "counter": 5889,
-            "app": 6351
+            "app": 6796
           },
           "loc": {
             "counter": 15,
-            "app": 81
+            "app": 82
           },
           "runtime": {
             "create_1k_ms": null,
@@ -945,7 +945,7 @@
               "reason": "runtime benchmark not recorded for this release"
             }
           ],
-          "notes": "No shared store in this package: the two elements share a module object and an EventTarget."
+          "notes": "No shared store in this package: the two elements share a module object and an EventTarget. The app binds checkboxes with live(), the smaller of Lit's two fixes for a stale tick. Keyed rows with repeat() cost more."
         },
         {
           "name": "FAST Element",
@@ -1124,11 +1124,11 @@
           "includes_store": false,
           "size_gzip_b": {
             "counter": 2926,
-            "app": 3384
+            "app": 3406
           },
           "loc": {
             "counter": 11,
-            "app": 79
+            "app": 80
           },
           "runtime": {
             "create_1k_ms": null,
@@ -1149,7 +1149,7 @@
               "reason": "runtime benchmark not recorded for this release"
             }
           ],
-          "notes": "No shared store in this package: the two elements share a module object and an EventTarget."
+          "notes": "No shared store in this package: the two elements share a module object and an EventTarget. Rows have no keys, so the app resets a ticked checkbox before it updates the list."
         }
       ]
     }

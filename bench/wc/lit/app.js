@@ -1,4 +1,5 @@
 import { LitElement, html } from "lit";
+import { live } from "lit/directives/live.js";
 
 const todos = { items: [], filter: "all", nextId: 1 };
 const changes = new EventTarget();
@@ -70,7 +71,7 @@ class TodoApp extends SharedElement {
             <li>
               <input
                 type="checkbox"
-                .checked=${item.done}
+                .checked=${live(item.done)}
                 @change=${() => toggle(item.id)}
               />
               <span>${item.text}</span>

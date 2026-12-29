@@ -26,7 +26,9 @@ function add(event) {
   input.value = "";
 }
 
-function toggle(id) {
+function toggle(event, id) {
+  // Rows have no keys, so undo the tick before the list is patched.
+  event.target.checked = !event.target.checked;
   update({
     items: todos.items.map((i) => (i.id === id ? { ...i, done: !i.done } : i)),
   });
@@ -69,7 +71,7 @@ class TodoApp extends SharedElement {
               <input
                 type="checkbox"
                 checked=${item.done}
-                onChange=${() => toggle(item.id)}
+                onChange=${(event) => toggle(event, item.id)}
               />
               <span>${item.text}</span>
               <button onClick=${() => remove(item.id)}>Remove</button>

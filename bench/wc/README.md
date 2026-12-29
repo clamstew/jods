@@ -26,3 +26,4 @@ The competitor libraries are pinned in the `devDependencies` of this folder's pr
 - **Check**: `scripts/sizes/wc-check.mjs` runs every bundle in Chromium. A size is recorded only if that bundle passes.
 - **Lines of code** (`loc`): non-blank, non-comment lines of the fixture source after formatting with Prettier defaults.
 - **Shared state**: each library uses what ships in its own package. jods and Hybrids use their store, FAST Element uses observable properties, and Lume Element uses Solid signals. Lit, Atomico, Stencil and Web Component Base share a module object with an `EventTarget`.
+- **Rows**: a tick must stay with its item when a row leaves a filtered list. Lit uses `live()` for this, and Web Component Base, which has no keys, resets the checkbox before updating.
