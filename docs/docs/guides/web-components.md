@@ -57,14 +57,14 @@ OwnCounter.define("own-counter");
 
 ### Plain class fields are not reactive {#own-fields-not-reactive}
 
-A field such as `open = false` is ordinary JavaScript. Writing `this.open = !this.open` changes the value and the page stays the same. Put the value in a store with `state = store({ open: false })`, then use `this.state.open` or `render({ state })`. Or call `this.update()` after you write the field when you want one manual re-render.
+A field such as `open = false` is ordinary JavaScript. Writing `this.open = !this.open` changes the value and the page stays the same. Put the value in a store with `state = store({ open: false })`, then use `this.state.open` or `render({ state })`. Or call `this.update()` after that assignment when you want one manual re-render. That covers only that assignment.
 
 For bookkeeping that should not re-render, name the field with a leading `_` or make it private with `#`: timers, cached DOM nodes, and counters you only use in tests. Examples: `_timer`, `#dialog`, `_renders`.
 
 `jods/element` warns about this only in development builds. The warning fires only when `render()` read an own class field on a `JodsElement`, you later assigned a value to that field, and nothing re-rendered. It appears once per class and field. In-place changes do not warn. Examples are `this.items.push(x)` and `this.draft.text = "hi"`. The production build strips the hint, so it adds 0 B there. For a class `XToggle` with `open = false` on tag `x-toggle`, the console shows:
 
 ```text
-[jods/element] <x-toggle> XToggle.open changed and nothing re-rendered. Own fields are not reactive. Use state = store({ open: ... }) and this.state.open. For bookkeeping, use _open or #open.
+[jods/element] <x-toggle> XToggle.open changed and nothing re-rendered. Own fields are not reactive, and neither are in-place changes to an array or object. This warning only detects assignments to the field itself. Use state = store({ open: ... }) and this.state.open. For bookkeeping, use _open or #open.
 ```
 
 See [Hints in development](../api-reference#development-hints).

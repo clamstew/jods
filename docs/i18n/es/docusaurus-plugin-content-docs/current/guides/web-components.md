@@ -57,14 +57,14 @@ OwnCounter.define("own-counter");
 
 ### Los campos normales de clase no son reactivos {#own-fields-not-reactive}
 
-Un campo como `open = false` es JavaScript normal. Escribir `this.open = !this.open` cambia el valor y la página sigue igual. Pon el valor en un store con `state = store({ open: false })`, y usa `this.state.open` o `render({ state })`. O llama a `this.update()` después de escribir el campo si quieres un re-render manual.
+Un campo como `open = false` es JavaScript normal. Escribir `this.open = !this.open` cambia el valor y la página sigue igual. Pon el valor en un store con `state = store({ open: false })`, y usa `this.state.open` o `render({ state })`. O llama a `this.update()` después de esa asignación si quieres un re-render manual. Eso cubre solo esa asignación.
 
 Para contabilidad que no debe volver a renderizar, nombra el campo con `_` al inicio o hazlo privado con `#`: temporizadores, nodos DOM en caché y contadores solo para pruebas. Ejemplos: `_timer`, `#dialog`, `_renders`.
 
 `jods/element` avisa de esto solo en builds de desarrollo. El aviso aparece solo si `render()` leyó un campo de clase propio de un `JodsElement`, después asignaste un valor a ese campo y no hubo un nuevo render. Aparece una vez por clase y campo. Los cambios in situ no generan aviso. Por ejemplo, `this.items.push(x)` y `this.draft.text = "hi"`. El build de producción elimina el aviso, así que ahí añade 0 B. Para una clase `XToggle` con `open = false` en la etiqueta `x-toggle`, la consola muestra:
 
 ```text
-[jods/element] <x-toggle> XToggle.open changed and nothing re-rendered. Own fields are not reactive. Use state = store({ open: ... }) and this.state.open. For bookkeeping, use _open or #open.
+[jods/element] <x-toggle> XToggle.open changed and nothing re-rendered. Own fields are not reactive, and neither are in-place changes to an array or object. This warning only detects assignments to the field itself. Use state = store({ open: ... }) and this.state.open. For bookkeeping, use _open or #open.
 ```
 
 Ver [Avisos en desarrollo](../api-reference#development-hints).

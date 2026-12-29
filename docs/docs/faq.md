@@ -270,7 +270,12 @@ The parent listens with `@pick=${e => theme.color = e.detail}`. Without `bubbles
 
 ### How do I give each element its own state? {#own-state}
 
-Make the store a field of the class: `state = store({ open: false })`, and read it with `render({ state })`. A store outside the class is shared by all elements. Plain class fields such as `open = false` are not reactive. Fix: put the value in a store, or call `this.update()` after the write. For bookkeeping that should not re-render, use `_field` or `#field`. `jods/element` warns only in development builds. The warning fires only when `render()` read the field, you later assigned a value to it, and nothing re-rendered. In-place changes such as `this.items.push(x)` or `this.draft.text = "hi"` do not warn. The warning adds 0 B in production. [More](./guides/web-components#own-fields-not-reactive)
+Make the store a field of the class: `state = store({ open: false })`, and read it with `render({ state })`. A store outside the class is shared by all elements.
+
+Plain class fields such as `open = false` are not reactive. Put the value in a store, or call `this.update()` after that assignment when you want one manual re-render. That covers only that assignment. For bookkeeping that should not re-render, use `_field` or `#field`.
+
+In development builds only, if `render()` read the field, you later assigned a value to it, and nothing re-rendered, `jods/element` warns once per class and field. In-place changes such as `this.items.push(x)` or `this.draft.text = "hi"` do not warn. The warning adds 0 B in production. [More](./guides/web-components#own-fields-not-reactive)
+
 
 ### My CSS or Tailwind does nothing in a component. Is there a shadow root? {#shadow-root}
 

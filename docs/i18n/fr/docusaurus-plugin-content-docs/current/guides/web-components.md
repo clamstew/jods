@@ -57,14 +57,14 @@ OwnCounter.define("own-counter");
 
 ### Les champs de classe ordinaires ne sont pas réactifs {#own-fields-not-reactive}
 
-Un champ tel que `open = false` est du JavaScript ordinaire. Écrire `this.open = !this.open` change la valeur et la page reste la même. Mettez la valeur dans un store avec `state = store({ open: false })`, puis utilisez `this.state.open` ou `render({ state })`. Ou appelez `this.update()` après avoir écrit le champ si vous voulez un re-render manuel.
+Un champ tel que `open = false` est du JavaScript ordinaire. Écrire `this.open = !this.open` change la valeur et la page reste la même. Mettez la valeur dans un store avec `state = store({ open: false })`, puis utilisez `this.state.open` ou `render({ state })`. Ou appelez `this.update()` après cette affectation si vous voulez un re-render manuel. Cela ne couvre que cette affectation.
 
 Pour la comptabilité qui ne doit pas re-render, nommez le champ avec un `_` en tête ou rendez-le privé avec `#` : minuteries, nœuds DOM en cache, compteurs réservés aux tests. Exemples : `_timer`, `#dialog`, `_renders`.
 
 `jods/element` avertit de ce cas uniquement dans les builds de développement. L'avertissement n'apparaît que si `render()` a lu un champ de classe propre à un `JodsElement`, que vous avez ensuite affecté une valeur à ce champ et qu'aucun nouveau rendu n'a eu lieu. Il apparaît une fois par classe et par champ. Les modifications sur place ne déclenchent aucun avertissement. C'est le cas de `this.items.push(x)` et de `this.draft.text = "hi"`. Le build de production retire l'avertissement, donc il ajoute 0 B là. Pour une classe `XToggle` avec `open = false` sur la balise `x-toggle`, la console affiche :
 
 ```text
-[jods/element] <x-toggle> XToggle.open changed and nothing re-rendered. Own fields are not reactive. Use state = store({ open: ... }) and this.state.open. For bookkeeping, use _open or #open.
+[jods/element] <x-toggle> XToggle.open changed and nothing re-rendered. Own fields are not reactive, and neither are in-place changes to an array or object. This warning only detects assignments to the field itself. Use state = store({ open: ... }) and this.state.open. For bookkeeping, use _open or #open.
 ```
 
 Voir [Conseils en développement](../api-reference#development-hints).
