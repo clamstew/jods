@@ -132,10 +132,18 @@ type OwnBag = {
   d: number; // d: drawing
   g: number; // g: paint generation
   r: Record<string, 1>; // r: fields render() read
+  w: Record<string, number>; // w: paint generation of a write waiting to warn
 };
 const bags = new WeakMap<Element, OwnBag>(); // bags: own-field watch state
 const wrapped = new WeakMap<Element, Set<string>>(); // wrapped: fields already given a setter
-const ownSaid = new Set<string>(); // ownSaid: class.field hints given so far
+const ownSaid = new WeakMap<object, Set<string>>(); // ownSaid: fields that already warned, by constructor
+
+const saidField = (ctor: object, key: string): boolean => !!ownSaid.get(ctor)?.has(key);
+const markField = (ctor: object, key: string): void => {
+  let keys = ownSaid.get(ctor);
+  if (!keys) ownSaid.set(ctor, (keys = new Set()));
+  keys.add(key);
+};
 
 const plainOwn = (v: any): boolean => {
   if (typeof v == "function") return false;
@@ -152,7 +160,8 @@ function wrapOwn(el: any, key: string, bag: OwnBag): void {
   const props = el.constructor?.props;
   if (props && key in props) return;
   const desc = Object.getOwnPropertyDescriptor(el, key);
-  if (!desc || !desc.configurable || desc.get || desc.set || !plainOwn(desc.value)) return;
+  if (!desc || !desc.configurable || desc.writable === false || desc.get || desc.set || !plainOwn(desc.value))
+    return;
   keys.add(key);
   let v = desc.value; // v: the field value
   Object.defineProperty(el, key, {
@@ -163,15 +172,18 @@ function wrapOwn(el: any, key: string, bag: OwnBag): void {
       return v;
     },
     set(n) {
+      if (Object.is(v, n)) return;
       v = n;
-      if (bag.d || !bag.r[key]) return;
+      const ctor = el.constructor; // ctor: element constructor
+      if (bag.d || !bag.r[key] || bag.w[key] == bag.g || saidField(ctor, key)) return;
       const g = bag.g; // g: paint generation at the write
+      bag.w[key] = g;
       setTimeout(() => {
+        if (bag.w[key] == g) delete bag.w[key];
         if (bag.g != g || bag.d) return;
-        const cls = el.constructor?.name || el.localName; // cls: element class
-        const id = cls + "." + key; // id: once per class and field
-        if (ownSaid.has(id)) return;
-        ownSaid.add(id);
+        if (saidField(ctor, key)) return;
+        markField(ctor, key);
+        const cls = ctor?.name || el.localName; // cls: element class
         console.warn(
           "[jods/element] <" +
             el.localName +
@@ -179,7 +191,7 @@ function wrapOwn(el: any, key: string, bag: OwnBag): void {
             cls +
             "." +
             key +
-            " changed and nothing re-rendered. Own fields are not reactive. Use state = store({ " +
+            " changed and nothing re-rendered. Own fields are not reactive, and neither are in-place changes to an array or object. This warning only detects assignments to the field itself. Use state = store({ " +
             key +
             ": ... }) and this.state." +
             key +
@@ -197,7 +209,8 @@ function wrapOwn(el: any, key: string, bag: OwnBag): void {
 /** Wrap own plain fields so a later write can warn if render() read them. */
 export function beginOwnPaint(el: Element): void {
   let bag = bags.get(el);
-  if (!bag) bags.set(el, (bag = { d: 0, g: 0, r: {} }));
+  if (!bag) bags.set(el, (bag = { d: 0, g: 0, r: {}, w: {} }));
+  bag.r = {};
   for (const key of Object.keys(el)) wrapOwn(el, key, bag);
   bag.d = 1;
   bag.g++;
