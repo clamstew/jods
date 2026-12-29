@@ -67,6 +67,48 @@ describe("jods/html/hydrate SSR-walk adapter", () => {
     expect(comments(root)).toEqual([]);
   });
 
+  it.each<[string, (a: string, b: string) => ReturnType<typeof html>, string]>([
+    ["two values", (a, b) => html`<p>${a} ${b}</p>`, "<p>Ada Lovelace</p>"],
+    ["a value and an element", (a, b) => html`<p>${a} <b>${b}</b></p>`, "<p>Ada <b>Lovelace</b></p>"],
+    ["an element and a value", (a, b) => html`<p><b>${a}</b> ${b}</p>`, "<p><b>Ada</b> Lovelace</p>"],
+    ["values in a row of a list", (a, b) => html`<p>${[a, b].map((x) => html`${x} `)}</p>`, "<p>Ada Lovelace </p>"],
+    ["values on two lines", (a, b) => html`<p>${a}
+      ${b}</p>`, "<p>Ada\n      Lovelace</p>"],
+  ])("keeps the space between %s", (_, view, server) => {
+    // With the values of the server, and with other ones: the visitor has saved something.
+    for (const [a, b] of [["Ada", "Lovelace"], ["Grace", "Hopper"], ["", ""]]) {
+      const root = document.createElement("div");
+      root.innerHTML = server;
+      const p = root.querySelector("p");
+      adopt(root, view(a, b));
+      expect(root.innerHTML).toBe(server.replace("Ada", a).replace("Lovelace", b));
+      expect(root.querySelector("p")).toBe(p);
+      render(root, view("Alan", "Turing"));
+      expect(root.innerHTML).toBe(server.replace("Ada", "Alan").replace("Lovelace", "Turing"));
+      expect(root.querySelector("p")).toBe(p);
+    }
+  });
+
+  it("does not take another template for this one when its text is another", () => {
+    const view = (ready: boolean) => html`<form>${ready ? html`<button>Save</button>` : html`<button disabled>Loading</button>`}</form>`;
+    const root = document.createElement("div");
+    root.innerHTML = "<form><button disabled>Loading</button></form>";
+    adopt(root, view(true));
+    expect(root.innerHTML).toBe("<form><button>Save</button></form>");
+  });
+
+  it("shows a node of the app that the server did not have", () => {
+    const chart = document.createElement("canvas"), view = (n: number) => html`<div>${chart}</div><p>${n}</p>`;
+    const root = document.createElement("div");
+    root.innerHTML = "<div></div><p>1</p>";
+    const p = root.querySelector("p");
+    adopt(root, view(1));
+    expect(root.innerHTML).toBe("<div><canvas></canvas></div><p>1</p>");
+    render(root, view(2));
+    expect(root.innerHTML).toBe("<div><canvas></canvas></div><p>2</p>");
+    expect(root.querySelector("p")).toBe(p);
+  });
+
   it("splits adjacent primitive holes that parsing merged into one text node", () => {
     const root = document.createElement("div");
     root.innerHTML = `<p>AdaLovelace</p>`;
