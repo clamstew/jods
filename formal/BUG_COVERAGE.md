@@ -15,7 +15,7 @@
 - **Core bug reproductions (`repro-bugs.mjs`):** **1/20 reproduce** (unchanged from `4edf0dba2`): only `CE-7` (documented behavior). `CE-6`, `FV-500-PEEK`, and `FV-500-1` remain FIXED.
 - **History reproductions (`repro-history.mjs`):** **3/14 reproduce** (+2 controls, up from 2/13 at `4edf0dba2`):
   - `HIST-2` and `HIST-6` still reproduce, and are now **intentional by design** in 6.0 (`stays()` at `src/history/core.ts:13,151` leaves newly added computed values on the store during `undo()`).
-  - **NEW 6.0 REGRESSION (`HIST-3`, [issue #649](https://github.com/clamstew/jods/issues/649)):** Redo or forward `travelTo()` across `delete s.computed` resurrects the deleted computed value because `stays(undefined, computedFn)` at `src/history/core.ts:13,151` returns `true` and copies the computed back into `was` instead of deleting it (and `shows()`/`differ()` at `src/history/core.ts:20,31,142` treats the step as invisible, causing `travelTo()` to overshoot). Captured by TLC counterexample in `HistoryCore[v600].DeletedComputedNotResurrected`.
+  - **NEW 6.0 REGRESSION (`HIST-3`, [issue #649](https://github.com/clamstew/jods/issues/649)):** Redo or forward `travelTo()` across `delete s.computed` resurrects the deleted computed value because `stays(undefined, computedFn)` at `src/history/core.ts:13,151` returns `true` and copies the computed back into `was` instead of deleting it (and `shows()`/`differ()` at `src/history/core.ts:20,31,142` treats the step as invisible, causing `travelTo()` to overshoot). Captured by TLC counterexample in `HistoryCore[v600].DeletedComputedNotResurrected`. Status: `open`; introduced by PR #639 in jods@6.0.0 (`e434023bb`); fix [PR #650](https://github.com/clamstew/jods/pull/650) is in progress and not merged.
   - **Inverse control (`HIST-3b`):** A computed or method added after `undo()` must survive `redo()` and forward `travelTo()`. `NOT_REPRO` on 6.0.0 (`e434023bb`); `REPRODUCED` on PR #650 first attempt (`715b4427`, matching `HistoryCore[pr650a].AddedFunctionSurvivesTravel`).
 - **Trace validation (`trace-validator.mjs`):** **37/37 traces admitted** (162 total JS transitions), **0 diverged** (all 14 `HistoryCore` traces validate against the re-modeled 6.0 `HistoryCore.tla` in `v600` mode).
 - **Property-based tests (`property-tests.mjs`):** **27/29 pass**, 2 fail (`PBT-H3`, `PBT-H4`; 200 runs each; ported off removed `getEntries()`/`getCurrentIndex()` and root `diff`).
@@ -289,6 +289,7 @@ HIST-11 notes: the added-key case reproduces for top-level keys. In the same che
 | [PR-48-62-75-DEBUG-LOGS](https://github.com/clamstew/jods/pull/48) | Leftover console.log calls in store()/computed() and debug string leaks in production bundles | `fixed_on_main` | **outside_formal_modeling** | - | `src/core/store/state.ts` |
 | [ISSUE-25](https://github.com/clamstew/jods/issues/25) | Missing dev-only runtime warnings for non-JSON-serializable values in store()/defineStore() | `fixed_on_main` | **outside_formal_modeling** | - | `src/core/store/core.ts (dev serializability check)` |
 | [ISSUE-105-DOCS](https://github.com/clamstew/jods/issues/105) | Documentation drift (history API, broken links, hydration #418, sidebar nav) | `fixed_on_main` | **outside_formal_modeling** | - | `docs/` |
+| [ISSUE-649](https://github.com/clamstew/jods/issues/649) | jods/history redo or forward travelTo() across delete s.computed resurrects the deleted computed (HIST-3; introduced by PR #639 at e434023bb; fix PR #650 in progress, not merged) | `open` | **covered** | `tla/HistoryCore.tla` (HistoryCore[v600].DeletedComputedNotResurrected, AddedFunctionSurvivesTravel, ComputedMatchesHistoryPosition) | `src/history/core.ts:13, 20, 31, 142, 151` |
 
 ## Detailed Classifications & TLC Results
 
@@ -473,7 +474,7 @@ HIST-11 notes: the added-key case reproduces for top-level keys. In the same che
 - **Status:** `fixed_on_main` (PR #116 / `7a25a6c0`, `jods@2.4.0`) | **Coverage:** **covered**
 - **Source (`81a06e9c`):** `src/history/core.ts:36-42, 105-148, 245, 342, 358, 390, 414`
 - **Model:** `tla/HistoryCore.tla` | **Actions:** `Write`, `Tick`, `Travel`, `Back`, `Forward`, `Clear`, `Destroy` | **Property:** `ThrottleCoalescesWrites`
-- **TLC Results:** `main_25abae0f_throttle100` (pre-#116): FAIL (gen=2, distinct=2); `main_throttle100` (`81a06e9c`): PASS; `fixed_throttle100`: PASS.
+- **TLC Results:** `v600_throttle100`: PASS (gen=53134, distinct=10312); `pr650a_throttle100`: PASS (gen=53314, distinct=10444); `perStepDeleted_throttle100`: PASS (gen=53134, distinct=10309). Earlier record, before the 6.0 re-model: `main_25abae0f_throttle100` (pre-#116): FAIL (gen=2, distinct=2); `main_throttle100` (`81a06e9c`): PASS; `fixed_throttle100`: PASS.
 - **Notes:** Fixed in PR #116 (`7a25a6c0`, `jods@2.4.0`). `throttleMs > 0` now coalesces rapid writes into a trailing snapshot when the window elapses, flushes before `travelTo`/`back`/`forward`/`clear`, and cancels on `destroy`. Trace validated by `H10` and `H14`, property-tested by `PBT-H7`.
 
 ### PR-46-HISTORY-COMPUTED: jods/history time-travel restore lost or misapplied computed definitions
@@ -564,9 +565,12 @@ HIST-11 notes: the added-key case reproduces for top-level keys. In the same che
 - **Notes:** Reported during the PR #530 audit on `9dbcbddb7` and fixed before #530 merged into `jods@5.0.0`.
 
 ### ISSUE-649 (HIST-3): Redo or forward travelTo() across delete s.computed resurrects the deleted computed in jods@6.0.0
-- **Link:** https://github.com/clamstew/jods/issues/649 (introduced by PR #639; fix in progress in PR #650)
-- **Status:** `open_on_main` (reproduced on `e434023bb` / `jods@6.0.0`) | **Coverage:** **covered**
-- **Source (`e434023bb`, `jods@6.0.0`):** `src/history/core.ts:13-14 (stays), 20 (differ), 31 (shows), 142 (seen ||= shows), 151 (if (stays(...)) was[k] = now)`
+- **Link:** https://github.com/clamstew/jods/issues/649
+- **Introduced by:** PR #639 (`jods@6.0.0`, `e434023bb`)
+- **Fix:** [PR #650](https://github.com/clamstew/jods/pull/650), in progress, not merged
+- **TLC counterexample:** `HistoryCore[v600].DeletedComputedNotResurrected` (5 steps)
+- **Status:** `open` (reproduced on `e434023bb` / `jods@6.0.0`) | **Coverage:** **covered**
+- **Source (`e434023bb`, `jods@6.0.0`):** `src/history/core.ts:13 (stays), 20 (differ), 31 (shows), 142 (seen ||= shows), 151 (if (stays(...)) was[k] = now)`
 - **Model:** `tla/HistoryCore.tla` | **Actions:** `AssignComputed`, `End`, `DeleteComputed`, `Undo`, `Redo`, `Travel` | **Properties:** `DeletedComputedNotResurrected`, `AddedFunctionSurvivesTravel`, `ComputedMatchesHistoryPosition`
 - **TLC Results (`MaxSteps=5`, `MaxCount=3`, `MaxEntries=3`):**
   - `v600` (`e434023bb`): `DeletedComputedNotResurrected` **FAIL** (5-step CE: `AssignComputed(2) -> End -> DeleteComputed -> Undo -> Redo`), `AddedFunctionSurvivesTravel` **PASS**.

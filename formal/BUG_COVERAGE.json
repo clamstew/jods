@@ -2,8 +2,8 @@
   "repository": "clamstew/jods",
   "pinnedCommit": "e434023bb4f601ccce682eec960a360a1d42bee9",
   "summary": {
-    "total": 37,
-    "covered": 21,
+    "total": 38,
+    "covered": 22,
     "partly_covered": 5,
     "uncovered": 2,
     "outside_formal_modeling": 9,
@@ -15,9 +15,7 @@
       "traceValidation": "37/37 traces admitted (162 total JS transitions), 0 diverged (all 14 HistoryCore traces admitted against re-modeled 6.0 HistoryCore.tla).",
       "propertyTests": "27/29 pass, 2 fail (expected PBT-H3, PBT-H4; 200 runs each).",
       "tlc": "174 checks (126 pass, 48 expected CE; HistoryCore.tla re-modeled for 6.0 with v600, pr650a, perStepDeleted modes)."
-    },
-    "totalBugsTracked": 38,
-    "coveredByTla": 22
+    }
   },
   "bugs": [
     {
@@ -746,7 +744,7 @@
       },
       "coverageStatus": "covered",
       "modelCoverage": "HistoryCore",
-      "explanation": "Fixed on main in PR #116 / jods@2.4.0 (commit 7a25a6c0). Modeled in HistoryCore.tla: ThrottleCoalescesWrites now passes in mode main (with ThrottleMs > 0) and mode fixed, and fails in historical mode main_25abae0f (pre-#116).",
+      "explanation": "Fixed on main in PR #116 / jods@2.4.0 (commit 7a25a6c0). Modeled in HistoryCore.tla: ThrottleCoalescesWrites passes in the current throttled configs v600_throttle100, pr650a_throttle100, and perStepDeleted_throttle100.",
       "statusAtF4c60f9": "open; documented limitation (\"Reserved / accepted; not applied as throttling today\"); HIST-8 duplicates #116",
       "statusAt7ba791bd": "fixed_on_main (PR #116 / 7a25a6c0, jods@2.4.0); HIST-8 no longer reproduces",
       "sourceLocation": "src/history/core.ts:36-42, 105-148, 245, 342, 358, 390, 414"
@@ -767,7 +765,7 @@
       "modelCoverage": "HistoryCore",
       "explanation": "Runtime state-machine bug in jods/history (time-travel + computed re-attachment). Modeled in HistoryCore.tla (registry lookup and restoreComputedProperties); related findings HIST-2..HIST-7 and HIST-9 still reproduce on 40597ec.",
       "statusAtF4c60f9": "fixed_on_main (history computed restore now modeled; related new findings HIST-2..HIST-7, HIST-9)",
-      "notes": " [jods@6.0.0 note: PR #639 change-based undo intentionally keeps newly added computed values via stays() (HIST-2/HIST-6), but regressed HIST-3: redo/forward travel across delete s.computed resurrects the deleted computed at src/history/core.ts:14,154.]"
+      "notes": " [jods@6.0.0 note: PR #639 change-based undo intentionally keeps newly added computed values via stays() (HIST-2/HIST-6), but regressed HIST-3 (open issue https://github.com/clamstew/jods/issues/649; fix PR #650 in progress, not merged): redo/forward travel across delete s.computed resurrects the deleted computed at src/history/core.ts:13,151.]"
     },
     {
       "id": "PR-100-MOVED-SUBTREE",
@@ -1047,17 +1045,70 @@
     {
       "id": "ISSUE-649",
       "title": "jods/history redo or forward travelTo() across delete s.computed resurrects the deleted computed (HIST-3 regression in 6.0.0)",
-      "link": "https://github.com/clamstew/jods/issues/649",
-      "status": "open_on_main",
-      "coverage": "covered",
-      "model": "tla/HistoryCore.tla",
-      "properties": [
-        "DeletedComputedNotResurrected",
-        "AddedFunctionSurvivesTravel",
-        "ComputedMatchesHistoryPosition"
+      "url": "https://github.com/clamstew/jods/issues/649",
+      "relatedUrls": [
+        "https://github.com/clamstew/jods/pull/639",
+        "https://github.com/clamstew/jods/pull/650"
       ],
-      "source": "src/history/core.ts:13-14,20,31,142,151 (e434023bb)",
-      "notes": "Introduced by PR #639 (jods@6.0.0). TLC counterexample in HistoryCore[v600].DeletedComputedNotResurrected (5 steps); PR #650 first attempt (715b4427) fixes #649 but fails AddedFunctionSurvivesTravel (4 steps); perStepDeleted passes all 7 invariants."
+      "status": "open",
+      "relatedFindings": [
+        "HIST-3"
+      ],
+      "introducedBy": {
+        "commit": "e434023bb",
+        "release": "jods@6.0.0",
+        "pullRequest": "https://github.com/clamstew/jods/pull/639"
+      },
+      "source": {
+        "commit": "e434023bb4f601ccce682eec960a360a1d42bee9",
+        "files": [
+          "src/history/core.ts:13 (stays)",
+          "src/history/core.ts:20 (differ)",
+          "src/history/core.ts:31 (shows)",
+          "src/history/core.ts:142 (seen ||= shows)",
+          "src/history/core.ts:151 (if (stays(...)) was[k] = now)"
+        ]
+      },
+      "coverageStatus": "covered",
+      "modelCoverage": {
+        "spec": "tla/HistoryCore.tla",
+        "actions": [
+          "AssignComputed",
+          "End",
+          "DeleteComputed",
+          "Undo",
+          "Redo",
+          "Travel"
+        ],
+        "properties": [
+          "DeletedComputedNotResurrected",
+          "AddedFunctionSurvivesTravel",
+          "ComputedMatchesHistoryPosition"
+        ],
+        "tlcResult": {
+          "v600": "DeletedComputedNotResurrected: FAIL (gen=38552, distinct=7479); AddedFunctionSurvivesTravel: PASS (gen=40359, distinct=7682); ComputedMatchesHistoryPosition: FAIL (gen=32312, distinct=6623)",
+          "pr650a": "DeletedComputedNotResurrected: PASS (gen=40530, distinct=7805); AddedFunctionSurvivesTravel: FAIL (gen=8340, distinct=2062); ComputedMatchesHistoryPosition: FAIL (gen=5974, distinct=1507)",
+          "perStepDeleted": "DeletedComputedNotResurrected: PASS (gen=40359, distinct=7679); AddedFunctionSurvivesTravel: PASS (gen=40359, distinct=7679); ComputedMatchesHistoryPosition: PASS (gen=40359, distinct=7679)",
+          "v600_throttle100": "DeletedComputedNotResurrected: FAIL (gen=46907, distinct=9429); AddedFunctionSurvivesTravel: PASS (gen=53134, distinct=10312); ComputedMatchesHistoryPosition: FAIL (gen=39608, distinct=8309)",
+          "pr650a_throttle100": "DeletedComputedNotResurrected: PASS (gen=53314, distinct=10444); AddedFunctionSurvivesTravel: FAIL (gen=11071, distinct=2923); ComputedMatchesHistoryPosition: FAIL (gen=12160, distinct=3193)",
+          "perStepDeleted_throttle100": "DeletedComputedNotResurrected: PASS (gen=53134, distinct=10309); AddedFunctionSurvivesTravel: PASS (gen=53134, distinct=10309); ComputedMatchesHistoryPosition: PASS (gen=53134, distinct=10309)",
+          "v600_inactive": "DeletedComputedNotResurrected: PASS (gen=12358, distinct=1525); AddedFunctionSurvivesTravel: PASS (gen=12358, distinct=1525); ComputedMatchesHistoryPosition: PASS (gen=12358, distinct=1525)",
+          "perStepDeleted_inactive": "DeletedComputedNotResurrected: PASS (gen=12358, distinct=1525); AddedFunctionSurvivesTravel: PASS (gen=12358, distinct=1525); ComputedMatchesHistoryPosition: PASS (gen=12358, distinct=1525)"
+        }
+      },
+      "tlcCounterexample": {
+        "check": "HistoryCore[v600].DeletedComputedNotResurrected",
+        "result": "FAIL (gen=38552, distinct=7479)",
+        "steps": 5,
+        "trace": "AssignComputed(2) -> End -> DeleteComputed -> Undo -> Redo"
+      },
+      "fix": {
+        "pullRequest": 650,
+        "url": "https://github.com/clamstew/jods/pull/650",
+        "status": "in_progress",
+        "merged": false
+      },
+      "explanation": "Introduced by PR #639 (jods@6.0.0, observed at e434023bb). TLC counterexample in HistoryCore[v600].DeletedComputedNotResurrected (5 steps); PR #650 first attempt (715b4427) fixes #649 but fails AddedFunctionSurvivesTravel (4 steps); perStepDeleted passes all 7 invariants. Fix PR #650 is in progress and not merged."
     }
   ],
   "previousPinnedCommit": "4edf0dba25ff62d186fb265ae7b0d84a2a5c83ef",
@@ -1087,13 +1138,32 @@
     {
       "id": "HIST-3",
       "title": "travelTo() an index after delete s.dbl resurrects the deleted computed (no tombstone recorded)",
-      "status": "open_on_main_25abae0f",
+      "status": "open",
       "coverageStatus": "covered",
       "modelCoverage": "HistoryCore",
       "source": "HistoryCore.ComputedMatchesHistoryPosition; traps/delete.ts:27 (ck.delete, no registry tombstone), core.ts:298-311",
       "jsReproduced": true,
       "jsDetail": "before travel: plain=undefined at [{\"count\":0},{\"count\":1},{\"count\":2}]@2; travelTo(1) then travelTo(2) -> computed(x2)=4 (expected deleted)",
-      "classification": "confirmed bug"
+      "classification": "confirmed bug",
+      "originalStatus": "open_on_main_25abae0f",
+      "url": "https://github.com/clamstew/jods/issues/649",
+      "introducedBy": {
+        "commit": "e434023bb",
+        "release": "jods@6.0.0",
+        "pullRequest": "https://github.com/clamstew/jods/pull/639"
+      },
+      "tlcCounterexample": {
+        "check": "HistoryCore[v600].DeletedComputedNotResurrected",
+        "result": "FAIL (gen=38552, distinct=7479)",
+        "steps": 5,
+        "trace": "AssignComputed(2) -> End -> DeleteComputed -> Undo -> Redo"
+      },
+      "fix": {
+        "pullRequest": 650,
+        "url": "https://github.com/clamstew/jods/pull/650",
+        "status": "in_progress",
+        "merged": false
+      }
     },
     {
       "id": "HIST-4",

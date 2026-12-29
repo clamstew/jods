@@ -32,6 +32,7 @@ node formal/protocols/checkers/all.mjs              # every check
 node formal/protocols/checkers/all.mjs --self-test  # what CI runs: each replay must also catch a wrong model
 node formal/protocols/checkers/run.mjs Persist      # TLC only, rows matching "Persist"
 node formal/protocols/checkers/repro.mjs sync-5     # one JS reproduction
+node formal/protocols/checkers/tlc-parser.test.mjs  # TLC output parser test (also runs first in all.mjs)
 ```
 
 Every script exits 1 on anything unexpected. A TLC error is reported as an
