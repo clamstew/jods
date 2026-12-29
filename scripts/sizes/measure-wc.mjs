@@ -24,15 +24,16 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "../..");
 const work = mkdtempSync(join(tmpdir(), "jods-wc-sizes-"));
 
+// The versions named in docs/docs/comparison.md.
 const PACKAGES = [
-  "lit@3",
-  "@microsoft/fast-element@3",
-  "hybrids@9",
-  "atomico@2",
-  "@lume/element@0.17",
-  "solid-js@1.9",
-  "@stencil/core@4",
-  "web-component-base@6",
+  "lit@3.3.3",
+  "@microsoft/fast-element@3.1.4",
+  "hybrids@9.2.3",
+  "atomico@2.2.0",
+  "@lume/element@0.17.1",
+  "solid-js@1.9.9",
+  "@stencil/core@4.45.8",
+  "web-component-base@6.2.1",
   "size-limit@11.2.0",
   "@size-limit/preset-small-lib@11.2.0",
 ];
@@ -50,6 +51,10 @@ writeFileSync(
   JSON.stringify({ name: "jods-wc-sizes", private: true, type: "module" }, null, 2)
 );
 run("pnpm", ["add", ...PACKAGES], work);
+
+// size-limit resolves its temporary entry from the current directory.
+const startDir = process.cwd();
+process.chdir(work);
 
 const require = createRequire(join(work, "package.json"));
 const smallLib = (await import(pathToFileURL(join(work, "node_modules/@size-limit/preset-small-lib/index.js")).href)).default;
@@ -120,11 +125,10 @@ const imports = {
 
 const libraries = {};
 for (const [name, importMap] of Object.entries(imports)) {
-  const pkg = name.startsWith("@")
-    ? name.split("/").slice(0, 2).join("/")
-    : name.split("+")[0].split("/")[0];
+  const [first] = Object.keys(importMap);
+  const pkg = first.split("/").slice(0, first.startsWith("@") ? 2 : 1).join("/");
   libraries[name] = {
-    version: versionOf(pkg === "lit" ? "lit" : pkg),
+    version: versionOf(pkg),
     size: await measure(importMap),
     import: importMap,
   };
@@ -218,7 +222,6 @@ const jodsSizes = JSON.parse(readFileSync(join(root, "bench/sizes.json"), "utf8"
 const report = {
   measured: new Date().toISOString().slice(0, 10),
   method: "size-limit 11.2.0 + @size-limit/preset-small-lib 11.2.0: esbuild minify + gzip",
-  workDir: work,
   jods: {
     version: jodsSizes.version,
     "store + jods/element + jods/html": jodsSizes.apps["store + jods/element + jods/html"],
@@ -231,4 +234,5 @@ const report = {
 };
 
 console.log(JSON.stringify(report, null, 2));
+process.chdir(startDir);
 rmSync(work, { recursive: true, force: true });
