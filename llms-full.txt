@@ -5989,7 +5989,7 @@ const selected = computed(() => list.rows.find(row => row.id === list.selectedId
 
 Select with `list.selectedId = row.id`. Read and change it with `selected()`, as in `selected().title = "Oat milk"`. It is `undefined` when the item is gone.
 
-After `list.selected = list.rows[0]`, one object is in two places. A change to one shows in the other, but only until a reload or an undo: then they are two objects. Before 5.0, `subscribe()`, `json()` and `jods/sync` can miss a change even earlier.
+After `list.selected = list.rows[0]`, one object is in two places. A change to one shows in the other, but only until a reload or an undo: then they are two objects. When another tab or another person selects another row, `jods/persist/local` and `jods/sync` select that row here too. Up to 6.2.0 they wrote it into the first row, so that row was lost. `jods/persist/session` and `jods/persist/indexeddb` still do that when the page loads. Before 5.0, `subscribe()`, `json()` and `jods/sync` can miss a change even earlier.
 
 #### How do I run code when something changes, and stop it again? {#on-change}
 

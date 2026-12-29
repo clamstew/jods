@@ -166,7 +166,7 @@ const selected = computed(() => list.rows.find(row => row.id === list.selectedId
 
 Sélectionnez avec `list.selectedId = row.id`. Lisez-le et changez-le avec `selected()`, comme dans `selected().title = "Oat milk"`. C'est `undefined` quand l'élément n'existe plus.
 
-Après `list.selected = list.rows[0]`, un objet est à deux endroits. Un changement de l'un se voit dans l'autre, mais seulement jusqu'à un rechargement ou une annulation : ce sont alors deux objets. Avant la 5.0, `subscribe()`, `json()` et `jods/sync` peuvent manquer un changement même plus tôt.
+Après `list.selected = list.rows[0]`, un objet est à deux endroits. Un changement de l'un se voit dans l'autre, mais seulement jusqu'à un rechargement ou une annulation : ce sont alors deux objets. Quand quelqu'un sélectionne une autre ligne dans un autre onglet ou sur un autre appareil, `jods/persist/local` et `jods/sync` sélectionnent cette ligne ici aussi. Jusqu'à la 6.2.0, ils l'écrivaient dans la première ligne, qui était alors perdue. `jods/persist/session` et `jods/persist/indexeddb` le font encore au chargement de la page. Avant la 5.0, `subscribe()`, `json()` et `jods/sync` peuvent manquer un changement même plus tôt.
 
 ### Comment exécuter du code quand quelque chose change, et l'arrêter ? {#on-change}
 
