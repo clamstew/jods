@@ -1,10 +1,10 @@
-// Master runner: pins commit SHA + spec SHA-256 hashes, runs TLC on all 8 models (TLC mode main = main @ 4edf0dba2 jods@5.2.1 behaviour; historical modes main_7c170c46, main_9ebb8751, main_97921d84, main_fc01b76f, main_f4c60f9, main_40597ec, main_e857da1, and fixed modes)
+// Master runner: pins commit SHA + spec SHA-256 hashes, runs TLC on all 8 models (TLC mode main = main @ e434023bb jods@6.0.0 behaviour; historical modes main_7c170c46, main_9ebb8751, main_97921d84, main_fc01b76f, main_f4c60f9, main_40597ec, main_e857da1, and fixed modes)
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-const COMMIT = "4edf0dba25ff62d186fb265ae7b0d84a2a5c83ef";
+const COMMIT = "e434023bb4f601ccce682eec960a360a1d42bee9";
 import { FORMAL_ROOT as ROOT, TLA_DIR, resolveTla2toolsJar, resolveJava, resultsFile } from "./paths.mjs";
 const JAR = resolveTla2toolsJar();
 const JAVA = resolveJava();
