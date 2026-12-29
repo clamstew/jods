@@ -82,3 +82,77 @@ it("travelTo forward past deleting a computed leaves the key deleted", () => {
   expect("dbl" in s).toBe(false);
   expect(s.dbl).toBeUndefined();
 });
+
+it("double undo restores a deleted computed", () => {
+  const s: any = store({ count: 0 });
+  const h = history(s);
+  s.dbl = computed(() => s.count * 2);
+  h.flush();
+  s.count = 1;
+  h.flush();
+  delete s.dbl;
+  h.flush();
+  h.undo();
+  h.undo();
+  expect("dbl" in s).toBe(true);
+  expect(s.dbl).toBe(0);
+});
+
+it("redo keeps a computed added after undo", () => {
+  const s: any = store({ count: 1 });
+  const h = history(s);
+  s.count = 2;
+  h.flush();
+  h.undo();
+  s.dbl = computed(() => s.count * 2);
+  h.flush();
+  expect(h.canRedo).toBe(true);
+  h.redo();
+  expect(s.count).toBe(2);
+  expect("dbl" in s).toBe(true);
+  expect(s.dbl).toBe(4);
+});
+
+it("redo keeps a method added after undo", () => {
+  const s: any = store({ count: 1 });
+  const h = history(s);
+  s.count = 2;
+  h.flush();
+  h.undo();
+  s.save = () => 1;
+  h.flush();
+  h.redo();
+  expect(s.count).toBe(2);
+  expect("save" in s).toBe(true);
+  expect(s.save()).toBe(1);
+});
+
+it("redo keeps a nested computed added after undo", () => {
+  const s: any = store({ count: 1, nest: {} });
+  const h = history(s);
+  s.count = 2;
+  h.flush();
+  h.undo();
+  s.nest.dbl = computed(() => s.count * 2);
+  h.flush();
+  h.redo();
+  expect(s.count).toBe(2);
+  expect("dbl" in s.nest).toBe(true);
+  expect(s.nest.dbl).toBe(4);
+});
+
+it("travelTo forward keeps a computed added after travel back", () => {
+  const s: any = store({ count: 1 });
+  const h = history(s);
+  s.count = 2;
+  h.flush();
+  s.count = 3;
+  h.flush();
+  h.travelTo(0);
+  s.dbl = computed(() => s.count * 2);
+  h.flush();
+  h.travelTo(2);
+  expect(s.count).toBe(3);
+  expect("dbl" in s).toBe(true);
+  expect(s.dbl).toBe(6);
+});
