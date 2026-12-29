@@ -7,7 +7,7 @@ import { bare, G, isPlain, NODE, note, outside, top, valueAt, wake, type StoreSo
 import type { Step } from "../history/core";
 
 /**
- * A new value, for a row of a list with its position. In a path, `[7]` is the row with the id 7. At the end there can be also:
+ * A new value, for a row of a list with its position. In a path, `[7]` is the row with the id 7, and `["red"]` the text "red". At the end there can be also:
  * - `true`: is it there? 0 when somebody deleted it. That only hides it: who takes it back gets all that was inside, also what others changed in it since
  * - `null`: the position of this row, a number between those of its neighbors
  */
@@ -25,6 +25,8 @@ export const same = (a: Op | undefined, b: Op) => a?.[0] === b[0] && a[1] === b[
 export const later = (a: Op | undefined, b: Op | undefined): any => a && (!b || a[0] > b[0] || (a[0] === b[0] && a[1] > b[1]));
 /** 2 for a list, 1 for an object. A Date, a Map or an instance is one value. */
 const shape = (v: any): number => (typeof v === "object" && v && isPlain(v) ? (Array.isArray(v) ? 2 : 1) : 0);
+/** What tells a row from the others: its `id`. A text in a list is that itself, so two people can add a tag at the same time. */
+export const idOf = (x: any): any => (typeof x === "string" ? x || undefined : bare(x)?.id);
 const known = new WeakMap<any[], Map<any, number> | 0>();
 /** Which id is where, if every item of this list has one of its own. Else the list is one value, or has places by number. */
 const names = (l: any): Map<any, number> | 0 => {
@@ -32,13 +34,15 @@ const names = (l: any): Map<any, number> | 0 => {
   if (m === undefined) {
     m = new Map();
     for (let i = 0; i < l.length; i++) {
-      const id = l[i]?.id;
+      const id = idOf(l[i]);
       m.set(typeof id === "string" || typeof id === "number" ? id : l, i);
     }
     known.set(l, m.size < l.length || m.has(l) ? (m = 0) : m);
   }
   return m!;
 };
+/** Somebody changed a text in its place, for example by typing. That changes the whole list: otherwise each letter would leave an old row behind. */
+const typed = (a: any[], b: any[], was: any, is: any): boolean => a.length === b.length && b.some((x, i) => typeof x === "string" && x !== a[i] && !was.has(x) && !is.has(a[i]));
 const isRow = Array.isArray as (step: any) => boolean;
 const at = (p: Place | undefined, step: any): Place | undefined => (isRow(step) ? p?.r?.get(step[0]) : p?.c?.get(step));
 const kid = (p: Place, step: any): Place => {
@@ -278,10 +282,10 @@ const make = (store: any): Recorder => {
   /** Writes down all that is different in `b`. Both are copies. */
   const compare = (a: any, b: any, path: any[]): void => {
     const type = shape(b), [p, v] = walk([...path, 0]), m = names(v);
-    if (!type || type !== shape(a) || a.id !== b.id || (type > 1 && (m ? !names(a) || !names(b) : a.length !== b.length))) {
+    if (!type || type !== shape(a) || a.id !== b.id || (type > 1 && (m ? !names(a) || !names(b) || typed(a, b, names(a), names(b)) : a.length !== b.length))) {
       const step = path.at(-1);
       change(path, b, ...(isRow(step) ? [spot(...(walk(path).slice(0, 2) as [any, any]), step[0])[0]] : []));
-    } else if (type > 1 && m) lists(a, b, path, (x) => spot(p, v, x.id));
+    } else if (type > 1 && m) lists(a, b, path, (x) => spot(p, v, idOf(x)));
     else {
       for (const k in b) {
         const step = type > 1 ? +k : k, x = a[k], y = b[k];
@@ -305,16 +309,16 @@ const make = (store: any): Recorder => {
     const high = b[end] || 0;
     a = a.slice(i, end + more);
     b = b.slice(i, end);
-    const old = was === is ? b : b.filter((x) => was.has(x.id));
+    const old = was === is ? b : b.filter((x) => was.has(idOf(x)));
     old.forEach((x, k) => {
-      const y = was === is ? a[k] : a[was.get(x.id)! - i];
+      const y = was === is ? a[k] : a[was.get(idOf(x))! - i];
       if (x !== y) compare(y, x, [...path, [x.id]]);
     });
     if (was === is) return;
     if (dry) return void change([...path, [0], null]); // show() looks at all of the list
-    for (const x of a) if (!is.has(x.id)) lost([...path, [x.id]]);
+    for (const x of a) if (!is.has(idOf(x))) lost([...path, [idOf(x)]]);
     const stay = new Set(old), ends: any[] = [];
-    if (a.filter((x) => is.has(x.id)).some((x, k) => x.id !== old[k].id)) {
+    if (a.filter((x) => is.has(idOf(x))).some((x, k) => idOf(x) !== idOf(old[k]))) {
       // The longest row of items that stand in the right order stays. The others get a new position between them
       for (const x of old) {
         const at = rank(x);
@@ -326,7 +330,7 @@ const make = (store: any): Recorder => {
       for (let e = ends.at(-1); e; e = e.before) stay.add(e.x);
     }
     let run: any[] = [];
-    const move = (x: any, to: number) => (was.has(x.id) ? change([...path, [x.id], null], to) : change([...path, [x.id]], x, to));
+    const move = (x: any, to: number, id = idOf(x)) => (was.has(id) ? change([...path, [id], null], to) : change([...path, [id]], x, to));
     for (const x of [...b, high]) {
       if (x && x !== high && !stay.has(x)) run.push(x);
       else {
@@ -342,7 +346,7 @@ const make = (store: any): Recorder => {
         low = x;
       }
     }
-    if (tight) all.forEach((x, i) => change([...path, [x.id], null], i));
+    if (tight) all.forEach((x, i) => change([...path, [idOf(x)], null], i));
   };
   /** Writes down what was changed here since the last time. */
   function collect(): void {
@@ -356,7 +360,7 @@ const make = (store: any): Recorder => {
     const lists = new Map<any, [p: Place | undefined, v: any, fresh: Map<any, boolean>]>(), maps = new Map<any, Map<any, any>>();
     const find = (l: any, id: any) => {
       let m = maps.get(l);
-      if (!m) maps.set(l, (m = new Map(bare(l).map((x: any) => [bare(x)?.id, x]))));
+      if (!m) maps.set(l, (m = new Map(bare(l).map((x: any) => [idOf(x), x]))));
       return own.wrap(m.get(id));
     };
     for (const path of paths) {
@@ -375,9 +379,9 @@ const make = (store: any): Recorder => {
     for (const [l, [p, v, fresh]] of lists) {
       // The other rows stand right. These are put between them, from the end on. Many of them: all is put in order
       const n = l[NODE], { o } = n, had = new Map<any, any>(), many = fresh.has(0) || fresh.size > o.length / 9, tail: any[] = [];
-      let next = o.filter((x: any) => (!many && !fresh.has(bare(x).id)) || !had.set(bare(x).id, x));
+      let next = o.filter((x: any) => (!many && !fresh.has(idOf(x))) || !had.set(idOf(x), x));
       for (const [at, id] of rows(p, v, many ? undefined : fresh.keys()).reverse()) {
-        while (next[0] && before(at, spot(p, v, bare(next.at(-1)).id))) tail.push(next.pop());
+        while (next[0] && before(at, spot(p, v, idOf(next.at(-1))))) tail.push(next.pop());
         tail.push((!fresh.get(id) && had.get(id)) || value(p, v, [id]));
       }
       next = next.concat(tail.reverse());

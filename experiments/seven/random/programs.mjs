@@ -42,6 +42,7 @@ export const change = (s, big) => {
     () => { const r = row(s.nest); if (r?.subs?.push) listOp(r.subs, () => ({ id: ++id, n: val() })); },
     ...(big ? [
       () => s.user?.tags?.push && listOp(s.user.tags, val), () => s.plain?.push && listOp(s.plain, val),
+      () => s.user?.tags?.push && listOp(s.user.tags, () => pick(["a", "b", "c", "d", "e", ""])), () => { const t = s.user?.tags, i = int(t?.length || 1); if (t?.[i]) t[i] = coin(0.7) ? t[i] + pick(["x", "y"]) : val(); },
       () => { const r = s.grid?.[int(2)]; if (r?.length) r[int(2)] = val(); },
       () => (s["free" + int(3)] = pick([val, () => ({ v: val(), w: { x: val() } }), () => [val(), { id: ++id, n: val() }], () => null])()),
       () => delete s["free" + int(3)],

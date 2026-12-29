@@ -110,14 +110,53 @@ const data = { title: "Board", tasks: [{ id: 1, text: "one", done: false }, { id
   class Disk { getItem(k) { return this[k] ?? null; } setItem(k, v) { this[k] = v; } removeItem(k) { delete this[k]; } }
   const disk = new Disk(), open = (start) => { const s = store(start), end = sync(saved("board", disk), s); return { s, end }; };
   let a = open({ theme: "light", columns: [{ id: "todo", cards: [] }, { id: "done", cards: [] }] }); a.s.columns[1].cards.push({ id: 1, text: "a card" }); flush(); a.end();
+  await wait(2); // two starts in one millisecond have no order
   a = open({ theme: "dark", columns: [{ id: "todo", cards: [] }, { id: "finished", cards: [] }], labels: ["red"] });
   is("a column has another name in the next version: no card is lost", a.s, { theme: "light", columns: [{ id: "todo", cards: [] }, { id: "done", cards: [{ id: 1, text: "a card" }] }], labels: ["red"] });
-  a.s.labels.push("blue"); flush(); a.end(); a = open({ theme: "dark", columns: [], labels: [], more: 1 }); is("and once more", [a.s.labels, a.s.columns.length, a.s.more], [["red", "blue"], 2, 1]);
+  a.s.labels.push("blue"); flush(); a.end(); await wait(2); a = open({ theme: "dark", columns: [], labels: [], more: 1 }); is("and once more", [a.s.labels, a.s.columns.length, a.s.more], [["red", "blue"], 2, 1]);
 }
 { // The code of the server and of the page got a new key since the last version
   const net = { up: true, server: store({ title: "Old", tasks: [] }) }, a = page(net, { title: "Board", tasks: [], labels: [] }), b = page(net, { title: "Board", tasks: [], labels: [] }); run();
   a.s.labels.push({ id: 1, name: "red" }); b.s.labels.push({ id: 2, name: "blue" }); run();
   is("a new list that the server does not know yet works", [a.s, b.s, net.server].map((s) => [s.title, s.labels.map((l) => l.id).sort()]), Array(3).fill(["Old", [1, 2]]));
+}
+{ // Texts in a list: tags, votes, chosen ids
+  const net = { up: true, server: store({ tasks: [{ id: 1, text: "one", votes: ["pip"] }], tags: ["a", "b", "c"], lines: ["one", "two"] }) }, a = page(net, { tasks: [], tags: [], lines: [] }), b = page(net, { tasks: [], tags: [], lines: [] }); run();
+  a.s.tasks[0].votes.push("dewey"); b.s.tasks[0].votes.push("ada"); a.s.tags.push("d"); b.s.tags.splice(1, 1); b.s.tags.unshift("e"); run();
+  is("two vote at the same time, one adds a tag while another one goes", [a.s, b.s, net.server].map((s) => [[...s.tasks[0].votes].sort(), s.tags]), Array(3).fill([["ada", "dewey", "pip"], ["e", "a", "c", "d"]]));
+  a.s.tasks[0].votes.push("tim"); b.s.tasks[0].votes.push("tim"); run(); is("both add the same: it is there once", b.s.tasks[0].votes.filter((v) => v === "tim").length, 1);
+  a.h.undo(); a.h.undo(); run(); // "tim" stays if the other one was later with it
+  is("undo takes back only the own vote and tag", [[...b.s.tasks[0].votes].filter((v) => v !== "tim").sort(), b.s.tags], [["ada", "pip"], ["e", "a", "c"]]);
+  for (const text of ["one,", "one, ", "one, t", "one, tw", "one, two"]) a.s.lines[0] = text, run();
+  is("typing in a text of a list leaves nothing behind", [b.s.lines, record(net.server).place(["lines"]).r?.size || 0], [["one, two", "two"], 0]);
+}
+{ // What the review found (../fable/review.md), as it is now
+  const { now } = Date, as = (ms, fn) => { Date.now = () => now() + ms; try { fn(); flush(); } finally { Date.now = now; } }, day = 864e5, start = { title: "Plan", list: [{ id: 7, title: "Buy milk", done: false }] };
+  { // t1: a phone whose clock is three days ahead
+    const net = { up: true, server: store(structuredClone(start)) }, phone = page(net, start), laptop = page(net, start); run();
+    as(3 * day, () => (phone.s.title = "by the phone")); run(); laptop.s.title = "by the laptop"; run();
+    is("a clock three days ahead: who writes later wins", [phone.s.title, laptop.s.title, net.server.title], Array(3).fill("by the laptop"));
+    net.up = false; cut(); as(3 * day, () => (phone.s.title = "offline")); net.up = true; await wait(900); run(); await wait(2); laptop.s.title = "after that"; run();
+    is("also after it was offline", [phone.s.title, net.server.title], ["after that", "after that"]);
+  }
+  { // t3: the server forgets old deletions
+    const net = { up: true, server: store(structuredClone(start)) }, phone = page(net, start), laptop = page(net, start); run(); net.up = false; cut();
+    as(-32 * day, () => phone.s.list.splice(0, 1)); as(-32 * day, () => phone.h.undo()); // the phone, offline: away and back
+    net.up = true; const own = wires.length; await wait(900); run(); as(-31 * day, () => laptop.s.list.splice(0, 1)); run(); cut();
+    const kept = JSON.parse(JSON.stringify((await import("./jods.mjs")).all(record(net.server).root))); net.server = store(structuredClone(start)); record(net.server).take(kept, undefined, true);
+    await wait(900); run(); is("a row that was deleted a month ago does not come back", [phone.s.list, laptop.s.list, net.server.list], [[], [], []]);
+  }
+  { // t4: a refused change does not hurt the ones beside it
+    const net = { up: true, server: store(structuredClone(start)), options: { canWrite: (path, value) => value !== "" } }, a = page(net, start), b = page(net, start); run();
+    a.s.title = ""; flush(); a.s.title = "Eggs"; flush(); run(); is("empty is refused, what was typed right after it stays", [a.s.title, b.s.title], ["Eggs", "Eggs"]);
+    a.s.title = ""; flush(); b.s.title = "Bread"; run(); is("a refused change of one, an allowed one of the other", [a.s.title, b.s.title, net.server.title], ["Bread", "Bread", "Bread"]);
+  }
+  { // t2: what an app will hit
+    const net = { up: true, server: store({ list: structuredClone(start.list), n: 0, updatedAt: 0 }) }, a = page(net, { list: [], n: 0, updatedAt: 0 }), b = page(net, { list: [], n: 0, updatedAt: 0 }); run(); let runs = 0;
+    a.s.list.splice(0, 1); b.s.list[0].done = true; run(); a.h.undo(); run(); is("one deletes a row, the other ticks it, the deletion is taken back: the tick is there", b.s.list, [{ id: 7, title: "Buy milk", done: true }]);
+    for (const x of [a, b]) onUpdate(x.s, () => { runs++; x.s.updatedAt = x.s.n + Date.now(); }); run(); runs = 0; a.s.n++; for (let i = 0; i < 50; i++) await wait(2), run();
+    is("both write the time in a subscriber: it ends", runs < 9, true);
+  }
 }
 console.log(fails ? fails + " WRONG" : "all right");
 process.exit();

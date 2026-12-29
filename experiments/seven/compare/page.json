@@ -1,0 +1,259 @@
+{
+  "date": "2026-12-29",
+  "machine": {
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz, 4 cores",
+    "system": "linux 6.18.44-fc-v5796",
+    "node": "v22.24.0",
+    "chrome": "159.0.8154.112"
+  },
+  "rounds": 11,
+  "versions": {
+    "jods-6.1": "6.1.0",
+    "preact": "11.3.0",
+    "@preact/signals": "2.12.0",
+    "esbuild": "0.28.2",
+    "playwright-core": "1.66.1",
+    "jods-next": "claude/seven"
+  },
+  "page": {
+    "jods 6.1": {
+      "create": {
+        "ms": 29.4,
+        "from": 24.2,
+        "to": 49.3
+      },
+      "edit": {
+        "ms": 2.9,
+        "from": 2.4,
+        "to": 3.3
+      },
+      "tenth": {
+        "ms": 14.5,
+        "from": 10.4,
+        "to": 21
+      },
+      "select": {
+        "ms": 1,
+        "from": 0.7,
+        "to": 1.4
+      },
+      "swap": {
+        "ms": 3.7,
+        "from": 3.1,
+        "to": 4.7
+      },
+      "reverse": {
+        "ms": 29.1,
+        "from": 26.8,
+        "to": 40.6
+      },
+      "remove": {
+        "ms": 3.4,
+        "from": 3,
+        "to": 4.3
+      },
+      "add": {
+        "ms": 48.2,
+        "from": 37.1,
+        "to": 60.2
+      }
+    },
+    "jods 7": {
+      "create": {
+        "ms": 31.1,
+        "from": 25.9,
+        "to": 60.9
+      },
+      "edit": {
+        "ms": 3.2,
+        "from": 2.3,
+        "to": 3.7
+      },
+      "tenth": {
+        "ms": 14.7,
+        "from": 12.4,
+        "to": 23.6
+      },
+      "select": {
+        "ms": 0.9,
+        "from": 0.7,
+        "to": 1.1
+      },
+      "swap": {
+        "ms": 3.7,
+        "from": 3.1,
+        "to": 5.2
+      },
+      "reverse": {
+        "ms": 28.8,
+        "from": 27.2,
+        "to": 50.2
+      },
+      "remove": {
+        "ms": 3.6,
+        "from": 2.7,
+        "to": 5.6
+      },
+      "add": {
+        "ms": 49.1,
+        "from": 39.6,
+        "to": 66.2
+      }
+    },
+    "jods 6.1, rows": {
+      "create": {
+        "ms": 36.5,
+        "from": 29.6,
+        "to": 70.5
+      },
+      "edit": {
+        "ms": 2.1,
+        "from": 1.7,
+        "to": 2.5
+      },
+      "tenth": {
+        "ms": 12.8,
+        "from": 8.8,
+        "to": 18.9
+      },
+      "select": {
+        "ms": 0.8,
+        "from": 0.6,
+        "to": 0.9
+      },
+      "swap": {
+        "ms": 3.6,
+        "from": 2.7,
+        "to": 4.1
+      },
+      "reverse": {
+        "ms": 34.6,
+        "from": 28.6,
+        "to": 49.6
+      },
+      "remove": {
+        "ms": 3.1,
+        "from": 2.6,
+        "to": 4.2
+      },
+      "add": {
+        "ms": 54,
+        "from": 47.8,
+        "to": 71.8
+      }
+    },
+    "jods 7, rows": {
+      "create": {
+        "ms": 33.3,
+        "from": 30.3,
+        "to": 42.4
+      },
+      "edit": {
+        "ms": 2.2,
+        "from": 1.7,
+        "to": 2.6
+      },
+      "tenth": {
+        "ms": 12.5,
+        "from": 9.6,
+        "to": 18.5
+      },
+      "select": {
+        "ms": 0.8,
+        "from": 0.7,
+        "to": 1.1
+      },
+      "swap": {
+        "ms": 3.4,
+        "from": 2.8,
+        "to": 4
+      },
+      "reverse": {
+        "ms": 32.8,
+        "from": 28.5,
+        "to": 63.4
+      },
+      "remove": {
+        "ms": 3.3,
+        "from": 2.7,
+        "to": 4.6
+      },
+      "add": {
+        "ms": 50,
+        "from": 38,
+        "to": 58.7
+      }
+    },
+    "Preact with signals": {
+      "create": {
+        "ms": 33.3,
+        "from": 28.5,
+        "to": 47
+      },
+      "edit": {
+        "ms": 2,
+        "from": 1.6,
+        "to": 2.6
+      },
+      "tenth": {
+        "ms": 13.4,
+        "from": 10.3,
+        "to": 30.3
+      },
+      "select": {
+        "ms": 0.7,
+        "from": 0.6,
+        "to": 1
+      },
+      "swap": {
+        "ms": 3.8,
+        "from": 2.8,
+        "to": 7.3
+      },
+      "reverse": {
+        "ms": 31.8,
+        "from": 26.1,
+        "to": 50.3
+      },
+      "remove": {
+        "ms": 3.6,
+        "from": 2.5,
+        "to": 4.5
+      },
+      "add": {
+        "ms": 44.1,
+        "from": 40.3,
+        "to": 58.8
+      }
+    }
+  },
+  "pageBytes": {
+    "jods 6.1": 7563,
+    "jods 7": 6195,
+    "jods 6.1, rows": 7611,
+    "jods 7, rows": 6238,
+    "Preact with signals": 8562
+  },
+  "pageMemory": {
+    "jods 6.1": {
+      "script": 794,
+      "elements": 7980
+    },
+    "jods 7": {
+      "script": 623,
+      "elements": 7979
+    },
+    "jods 6.1, rows": {
+      "script": 1260,
+      "elements": 8045
+    },
+    "jods 7, rows": {
+      "script": 1074,
+      "elements": 8042
+    },
+    "Preact with signals": {
+      "script": 4128,
+      "elements": 7919
+    }
+  }
+}

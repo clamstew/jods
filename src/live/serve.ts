@@ -1,4 +1,4 @@
-import { all, gone, inner, record, same, type Op, type Place, type Recorder, type Side } from "./changes";
+import { all, gone, idOf, inner, record, same, type Op, type Place, type Recorder, type Side } from "./changes";
 import { read, text, type Link, type Message } from "./index";
 
 export interface ServeOptions {
@@ -56,7 +56,7 @@ const valid = (op: any): boolean => {
   if (!Array.isArray(op) || !Array.isArray(op[2]) || !op[2].length) return false;
   const [n, who, path, value, position] = op, end = path.at(-1), way = end === true || end === null ? path.slice(0, -1) : path, step = way.at(-1), row = Array.isArray(step);
   return n > 0 && n < 1e15 && typeof who === "string" && typeof way[0] === "string" && way.every((s: any) => word(Array.isArray(s) && s.length === 1 ? s[0] : s)) &&
-    (end === true ? value === 0 || value === 1 : end === null ? row && typeof value === "number" : value !== undefined && (!row || (value?.id === step[0] && typeof position === "number")));
+    (end === true ? value === 0 || value === 1 : end === null ? row && typeof value === "number" : value !== undefined && (!row || (idOf(value) === step[0] && typeof position === "number")));
 };
 
 /**
