@@ -1,4 +1,9 @@
-import { useCallback, useRef, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useInsertionEffect,
+  useRef,
+  useSyncExternalStore,
+} from "react";
 import { Store, StoreState } from "../../core/store";
 import { isComputed } from "../../core/computed-value";
 import { storeOf } from "../../core/store/engine";
@@ -191,22 +196,27 @@ export function useJods<T extends StoreState, S>(
     return b.shown;
   };
 
+  const local: TrackBox = { p: [], v: [], n: 0 };
+
   const subscribe = useCallback(
     (onChange: () => void) => {
-      const off = store.subscribe(
-        () => {
-          if (b.select) {
-            b.gen++;
-            onChange();
-            return;
-          }
-          if (trackedChanged(store, b)) {
-            b.n++;
-            onChange();
-          }
-        },
-        { skipInitialCall: true }
-      );
+      const listen = () => {
+        if (b.select) {
+          b.gen++;
+          onChange();
+          return;
+        }
+        if (trackedChanged(store, b)) {
+          b.n++;
+          onChange();
+        }
+      };
+      const arm = () => {
+        if (typeof b.off === "function") b.off();
+        b.off = store.subscribe(listen, { skipInitialCall: true });
+      };
+      b.arm = arm;
+      arm();
       if (b.select) {
         const prev = b.shown;
         b.gen++;
@@ -222,15 +232,23 @@ export function useJods<T extends StoreState, S>(
         b.n++;
         onChange();
       }
-      return off;
+      return () => {
+        b.arm = 0;
+        if (typeof b.off === "function") b.off();
+        b.off = 0;
+      };
     },
     [store]
   );
 
   const snap = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+  useInsertionEffect(() => {
+    if (b.select) return;
+    b.p = local.p;
+    b.v = local.v;
+    b.writes = storeOf(store)?.n;
+    b.arm?.();
+  });
   if (b.select) return snap as S;
-  b.p = [];
-  b.v = [];
-  b.writes = storeOf(store)?.n;
-  return track(store, store, b, []) as T;
+  return track(store, store, local, []) as T;
 }

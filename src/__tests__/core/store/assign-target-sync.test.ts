@@ -3,14 +3,14 @@
  */
 
 import { describe, it, expect, vi } from "vitest";
-import { store, computed } from "../../../index";
+import { store, computed, type Unsubscribe } from "../../../index";
 import { batch } from "../../../batch/index";
 import { assign, bare } from "../../../core/store/engine";
 import { follow } from "../../helpers/follow";
 
 type AnyStore = Record<string, any> & {
   getState: () => Record<string, unknown>;
-  subscribe: (fn: () => void) => () => void;
+  subscribe: (fn: () => void) => Unsubscribe;
 };
 
 function createStoreWithTarget<T extends Record<string, any>>(
