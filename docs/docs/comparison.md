@@ -68,7 +68,7 @@ Sizes below are minified + gzip, measured with size-limit 11 and `@size-limit/pr
 | [Stencil](https://stenciljs.com) 4.45.8 | class + JSX, compiler | `@State` | yes | yes | bring your own | 4.20 kB compiled counter |
 | [Lume Element](https://github.com/lume/element) 0.17.1 | class + template | `@attribute` / signals | no | yes for decorators | signals; Solid ecosystem | 17.88 kB with `solid-js/html` |
 
-Every jods size includes a full `store()` for state management. The other libraries' sizes include the component base and templating or reactivity only, with no shared state library. Hybrids has its own [`store`](https://hybrids.js.org/#/store/usage.md). Its size here covers `html` and `define` only, so that store is left out.
+Every jods size includes a full `store()` for state management. The other libraries' sizes include the component base and templating or reactivity only, with no shared state library. Hybrids has its own [`store`](https://hybrids.js.org/#/store/usage.md). Its size here covers `html` and `define` only, so that store is left out. With `store` included the same method measures 16.36 kB.
 
 Stencil is a compiler. The size is a minimal counter built with `dist-custom-elements` and `externalRuntime: false`, then measured with the same size-limit method. Lit without decorators is shown because that matches the JS example below. With `@customElement` and `@state` the same method measures 6.14 kB. Lume alone, without `solid-js/html`, measures 10.85 kB; the documented counter imports both.
 
@@ -178,7 +178,7 @@ define({
 
 #### Atomico
 
-API from the [Atomico React migration guide](https://atomico.gitbook.io/doc/guides/atomico-and-react/from-react-to-atomico). Atomico renders through a virtual DOM ([types](https://github.com/atomicojs/atomico/blob/2.2.0/types/core.d.ts#L53), [`render.js`](https://github.com/atomicojs/atomico/blob/2.2.0/src/render.js#L226)). JSX needs a build step. [Atomico 2](https://github.com/atomicojs/atomico/releases/tag/2.0.0) removed the `html` template tag. State is a component prop via `useProp`.
+API from the [Atomico React migration guide](https://atomico.gitbook.io/doc/guides/atomico-and-react/from-react-to-atomico). Atomico renders through a virtual DOM ([types](https://github.com/atomicojs/atomico/blob/2.2.0/types/core.d.ts#L53), [`render.js`](https://github.com/atomicojs/atomico/blob/2.2.0/src/render.js#L226)). JSX needs a build step. A manual `h()` call still works without one. [Atomico 2](https://github.com/atomicojs/atomico/releases/tag/2.0.0) removed the `html` template tag. State is a component prop via `useProp`.
 
 ```jsx
 import { c, useProp } from "atomico";
