@@ -31,11 +31,16 @@ describe("useJods React getState types", () => {
       type _Count = Expect<Equal<typeof snap.count, number>>;
       type _Label = Expect<Equal<typeof snap.label, string>>;
       const selected: number = useJods(counter, (s) => s.count);
+      const plain: Counter = useJods(counter);
+      const rec: Record<string, unknown> = { ...plain };
+      type _PlainKeys = Expect<Equal<keyof typeof plain, keyof Counter>>;
       void (0 as unknown as _GetState);
       void (0 as unknown as _Subscribe);
       void (0 as unknown as _Count);
       void (0 as unknown as _Label);
+      void (0 as unknown as _PlainKeys);
       void selected;
+      void rec;
       return <span data-testid="count">{snap.count}</span>;
     }
 
