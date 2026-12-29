@@ -11,13 +11,16 @@ const list = (v: any) => typeof v === "object" && v && !v[NODE] && isPlain(v);
 const day = (v: any) => (v instanceof Date ? v.toJSON() || v + "" : v);
 /** A method is no data: undo leaves the newest one where it is, and to write one is no step. Nor is it to add a computed value. */
 const stays = (was: any, now: any) => typeof now === "function" && (was === undefined || (typeof was === "function" && !was[COMPUTED_SYMBOL]));
+/** hold: the current function stays, unless this step deleted that key. gone: function keys the step had before. */
+const hold = (was: any, now: any, k: string, o: any, gone?: string[]) =>
+  stays(was, now) && (!gone?.includes(k) || k in o);
 /** The keys that are different in `b`, or only the first one. It runs no getter. step: `a` is as it was before that. */
 const differ = (a: any, b: any, one?: number, step?: Step, deep = 0): string[] => {
   const out: string[] = [];
   // Two lists of another length are different, whatever is in them. In an object, `length` is a key like any other
   for (const k of new Set(Array.isArray(a) && a.length !== b.length ? ["length"] : [...Object.keys(a), ...Object.keys(b)])) {
     const x = raw(valueAt(a, k)), y = raw(valueAt(b, k));
-    if (!(k in a && k in b && same(x, y, step, deep)) && !stays(x, y) && out.push(k) && one) break;
+    if (!(k in a && k in b && same(x, y, step, deep)) && !hold(x, y, k, a, step?.get(b)?.[2]) && out.push(k) && one) break;
   }
   return out;
 };
@@ -158,7 +161,7 @@ export class History<T = any> {
           if (Array.isArray(o)) o.length = 0;
           for (const k in o) {
             const now = valueAt(o, k);
-            if ((back || k in was || !had[2]?.includes(k)) && stays(valueAt(was, k), now)) was[k] = now;
+            if (hold(valueAt(was, k), now, k, was, had[2]) || (back && stays(valueAt(was, k), now))) was[k] = now;
             delete o[k]; // all of them, for the same order as before
           }
           Object.defineProperties(o, Object.getOwnPropertyDescriptors(was));

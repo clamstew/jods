@@ -156,3 +156,36 @@ it("travelTo forward keeps a computed added after travel back", () => {
   expect("dbl" in s).toBe(true);
   expect(s.dbl).toBe(6);
 });
+
+it("travelTo lands exactly before and after deleting a computed", () => {
+  const s: any = store({ count: 0 });
+  const h = history(s);
+  s.dbl = computed(() => s.count * 2);
+  h.flush();
+  s.count = 1;
+  h.flush();
+  delete s.dbl;
+  h.flush();
+  s.count = 2;
+  h.flush();
+  expect(h.length).toBe(3);
+  h.travelTo(1);
+  expect(h.currentIndex).toBe(1);
+  expect(s.count).toBe(1);
+  expect("dbl" in s).toBe(true);
+  expect(s.dbl).toBe(2);
+  h.travelTo(2);
+  expect(h.currentIndex).toBe(2);
+  expect(s.count).toBe(1);
+  expect("dbl" in s).toBe(false);
+  expect(s.dbl).toBeUndefined();
+  h.travelTo(3);
+  expect(h.currentIndex).toBe(3);
+  expect(s.count).toBe(2);
+  expect("dbl" in s).toBe(false);
+  h.travelTo(1);
+  expect(h.currentIndex).toBe(1);
+  expect(s.count).toBe(1);
+  expect("dbl" in s).toBe(true);
+  expect(s.dbl).toBe(2);
+});
