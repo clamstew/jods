@@ -429,6 +429,41 @@ describe("useJods key-set reads match core", () => {
     expect(el.textContent).toBe("x,y");
     unmount();
   });
+
+  it("reads a store with an own Symbol key and re-renders when a string key is added", async () => {
+    const sym = Symbol("tag");
+    const s = store({ a: 1 } as Record<string, number>);
+    (s as any)[sym] = "meta";
+    let renders = 0;
+    function View() {
+      renders++;
+      const st = useJods(s);
+      return (
+        <span>
+          {[
+            Object.keys(st).join(","),
+            "a" in st ? "in" : "out",
+            Object.keys({ ...st }).join(","),
+            JSON.stringify(st),
+          ].join("|")}
+        </span>
+      );
+    }
+    const { el, unmount } = mount(<View />);
+    expect(el.textContent).toBe('a|in|a|{"a":1}');
+    const mounted = renders;
+    await act(async () => {
+      s.b = 2;
+    });
+    expect(el.textContent).toBe('a,b|in|a,b|{"a":1,"b":2}');
+    expect(renders).toBe(mounted + 1);
+    const beforeSymbol = renders;
+    await act(async () => {
+      (s as any)[Symbol("other")] = 1;
+    });
+    expect(renders).toBe(beforeSymbol + 1);
+    unmount();
+  });
 });
 
 describe("useJods stops tracking after commit", () => {
