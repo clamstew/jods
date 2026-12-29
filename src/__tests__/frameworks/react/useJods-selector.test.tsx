@@ -192,7 +192,7 @@ describe("useJods selector + useSyncExternalStore", () => {
     await act(async () => {
       app.name = "Grace";
     });
-    // No selector: any store write still re-renders.
+    // No selector: a write to a key the component read still re-renders.
     expect(renders).toHaveBeenCalled();
     expect(screen.getByTestId("name").textContent).toBe("Grace");
   });

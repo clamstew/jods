@@ -14,7 +14,7 @@ Un bundler solo toma lo que importas. Así que empieza con `store` y suma lo que
 | `store` | **2,94 kB** | Tu estado | `store` |
 | `computed` | +437 B | Valores que siguen a otros valores | `computed` |
 | `json` | +776 B | Una copia simple del store | `json` |
-| `jods/react` | +317 B | React | `useJods` |
+| `jods/react` | +1,12 kB | React | `useJods` |
 | `jods/preact` | +138 B | Preact | `useJods` |
 | `jods/element` | +1,42 kB | Web Components | `JodsElement` |
 | `jods/html` | +2,90 kB | Plantillas HTML para ellos | `html` |
@@ -54,8 +54,8 @@ Las funciones comparten código, así que juntas pueden costar un poco menos que
 | `store` + `jods/element` | 4,37 kB |
 | `store` + `jods/element` + `jods/h` | 4,62 kB |
 | `store` + `jods/element` + `jods/html` | 7,23 kB |
-| `store` + `jods/react` | 3,26 kB |
-| `store` + `jods/react` + `jods/persist` + `jods/history` | 8,19 kB |
+| `store` + `jods/react` | 4,07 kB |
+| `store` + `jods/react` + `jods/persist` + `jods/history` | 8,94 kB |
 
 ## ¿Es pequeño? {#compared}
 
@@ -77,7 +77,7 @@ La CI falla cuando una entrada supera su límite en [`.size-limit.json`](https:/
 | --- | ---: | ---: |
 | `store` | 2,94 kB | 2,95 kB |
 | `jods` | 4,23 kB | 4,25 kB |
-| `jods/react` | 7,80 kB | 8,60 kB |
+| `jods/react` | 8,39 kB | 8,60 kB |
 | `jods/preact` | 7,43 kB | 7,45 kB |
 | `jods/element` | 2,46 kB | 2,70 kB |
 | `jods/html` | 3,05 kB | 3,70 kB |
@@ -101,7 +101,7 @@ La CI falla cuando una entrada supera su límite en [`.size-limit.json`](https:/
 
 ## Cómo medimos {#how}
 
-Todos los tamaños de esta página vienen de una sola medición (jods 5.2.1, 2026-12-28). [size-limit](https://github.com/ai/size-limit) empaqueta y minifica la importación con esbuild y luego la comprime con gzip. Resta los 46 B de un paquete vacío, lo mismo para cada biblioteca. Tu bundler puede dar números ligeramente distintos.
+Todos los tamaños de esta página vienen de una sola medición (jods 6.0.0, 2026-12-29). [size-limit](https://github.com/ai/size-limit) empaqueta y minifica la importación con esbuild y luego la comprime con gzip. Resta los 46 B de un paquete vacío, lo mismo para cada biblioteca. Tu bundler puede dar números ligeramente distintos.
 
 Para medir de nuevo y escribir los números nuevos en la documentación:
 

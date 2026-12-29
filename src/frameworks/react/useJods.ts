@@ -1,6 +1,7 @@
 import { useCallback, useRef, useSyncExternalStore } from "react";
 import { Store, StoreState } from "../../core/store";
 import { isComputed } from "../../core/computed-value";
+import { storeOf } from "../../core/store/engine";
 
 function proxied<T extends object>(target: T, store: T & Store<T>): T {
   return new Proxy(target, {
@@ -104,10 +105,12 @@ function readPath(store: any, path: PropertyKey[]): unknown {
 function trackedChanged(store: any, b: TrackBox): boolean {
   const { p, v } = b;
   if (!p.length) return true;
+  let changed = false;
   for (let i = 0; i < p.length; i++) {
-    if (!same(readPath(store, p[i]), v[i])) return true;
+    // Read every path so subscribe() keeps the same keys after the first change.
+    if (!same(readPath(store, p[i]), v[i])) changed = true;
   }
-  return false;
+  return changed;
 }
 
 function track(o: any, root: any, b: TrackBox, path: PropertyKey[]): any {
@@ -208,6 +211,13 @@ export function useJods<T extends StoreState, S>(
         const prev = b.shown;
         b.gen++;
         if (!Object.is(prev, getSnapshot())) onChange();
+      } else if (!b.p.length) {
+        const writes = storeOf(store)?.n;
+        if (b.writes !== writes) {
+          b.writes = writes;
+          b.n++;
+          onChange();
+        }
       } else if (trackedChanged(store, b)) {
         b.n++;
         onChange();
@@ -221,5 +231,6 @@ export function useJods<T extends StoreState, S>(
   if (b.select) return snap as S;
   b.p = [];
   b.v = [];
+  b.writes = storeOf(store)?.n;
   return track(store, store, b, []) as T;
 }

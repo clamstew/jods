@@ -14,7 +14,7 @@ Un bundler ne prend que ce que vous importez. Commencez donc par `store`, puis a
 | `store` | **2,94 ko** | Votre état | `store` |
 | `computed` | +437 o | Des valeurs qui suivent d'autres valeurs | `computed` |
 | `json` | +776 o | Une copie simple du store | `json` |
-| `jods/react` | +317 o | React | `useJods` |
+| `jods/react` | +1,12 ko | React | `useJods` |
 | `jods/preact` | +138 o | Preact | `useJods` |
 | `jods/element` | +1,42 ko | Web Components | `JodsElement` |
 | `jods/html` | +2,90 ko | Des templates HTML pour eux | `html` |
@@ -54,8 +54,8 @@ Les fonctions partagent du code : ensemble, elles peuvent coûter un peu moins q
 | `store` + `jods/element` | 4,37 ko |
 | `store` + `jods/element` + `jods/h` | 4,62 ko |
 | `store` + `jods/element` + `jods/html` | 7,23 ko |
-| `store` + `jods/react` | 3,26 ko |
-| `store` + `jods/react` + `jods/persist` + `jods/history` | 8,19 ko |
+| `store` + `jods/react` | 4,07 ko |
+| `store` + `jods/react` + `jods/persist` + `jods/history` | 8,94 ko |
 
 ## Est-ce petit ? {#compared}
 
@@ -77,7 +77,7 @@ La CI échoue quand une entrée dépasse sa limite dans [`.size-limit.json`](htt
 | --- | ---: | ---: |
 | `store` | 2,94 ko | 2,95 ko |
 | `jods` | 4,23 ko | 4,25 ko |
-| `jods/react` | 7,80 ko | 8,60 ko |
+| `jods/react` | 8,39 ko | 8,60 ko |
 | `jods/preact` | 7,43 ko | 7,45 ko |
 | `jods/element` | 2,46 ko | 2,70 ko |
 | `jods/html` | 3,05 ko | 3,70 ko |
@@ -101,7 +101,7 @@ La CI échoue quand une entrée dépasse sa limite dans [`.size-limit.json`](htt
 
 ## Comment nous mesurons {#how}
 
-Toutes les tailles de cette page viennent d'une seule mesure (jods 5.2.1, 2026-12-28). [size-limit](https://github.com/ai/size-limit) regroupe et minifie l'import avec esbuild, puis le compresse avec gzip. Il retire les 46 o d'un bundle vide, les mêmes pour chaque bibliothèque. Votre bundler peut donner des chiffres légèrement différents.
+Toutes les tailles de cette page viennent d'une seule mesure (jods 6.0.0, 2026-12-29). [size-limit](https://github.com/ai/size-limit) regroupe et minifie l'import avec esbuild, puis le compresse avec gzip. Il retire les 46 o d'un bundle vide, les mêmes pour chaque bibliothèque. Votre bundler peut donner des chiffres légèrement différents.
 
 Pour mesurer à nouveau et écrire les nouveaux chiffres dans la documentation :
 
