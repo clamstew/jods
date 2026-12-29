@@ -132,7 +132,7 @@ type OwnBag = {
   d: number; // d: drawing
   g: number; // g: paint generation
   r: Record<string, 1>; // r: fields render() read
-  w: Record<string, 1>; // w: writes waiting to warn
+  w: Record<string, number>; // w: paint generation of a write waiting to warn
 };
 const bags = new WeakMap<Element, OwnBag>(); // bags: own-field watch state
 const wrapped = new WeakMap<Element, Set<string>>(); // wrapped: fields already given a setter
@@ -175,11 +175,11 @@ function wrapOwn(el: any, key: string, bag: OwnBag): void {
       if (Object.is(v, n)) return;
       v = n;
       const ctor = el.constructor; // ctor: element constructor
-      if (bag.d || !bag.r[key] || bag.w[key] || saidField(ctor, key)) return;
-      bag.w[key] = 1;
+      if (bag.d || !bag.r[key] || bag.w[key] == bag.g || saidField(ctor, key)) return;
       const g = bag.g; // g: paint generation at the write
+      bag.w[key] = g;
       setTimeout(() => {
-        delete bag.w[key];
+        if (bag.w[key] == g) delete bag.w[key];
         if (bag.g != g || bag.d) return;
         if (saidField(ctor, key)) return;
         markField(ctor, key);
@@ -191,7 +191,7 @@ function wrapOwn(el: any, key: string, bag: OwnBag): void {
             cls +
             "." +
             key +
-            " changed and nothing re-rendered. Own fields are not reactive. This includes changing an array or object in place. Use state = store({ " +
+            " changed and nothing re-rendered. Own fields are not reactive, and neither are in-place changes to an array or object. This warning only detects assignments to the field itself. Use state = store({ " +
             key +
             ": ... }) and this.state." +
             key +

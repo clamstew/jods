@@ -53,7 +53,9 @@ describe("own class fields that render() reads", () => {
     expect(said[0]).toContain("this.state.open");
     expect(said[0]).toContain("_open");
     expect(said[0]).toContain("#open");
-    expect(said[0]).toContain("This includes changing an array or object in place.");
+    expect(said[0]).toContain(
+      "Own fields are not reactive, and neither are in-place changes to an array or object. This warning only detects assignments to the field itself."
+    );
     el.querySelector("button")!.click();
     await later();
     expect(hints(warn)).toHaveLength(1);
@@ -279,5 +281,29 @@ describe("own class fields that render() reads", () => {
     expect(said).toHaveLength(2);
     expect(said[0]).toContain("<" + tagA + ">");
     expect(said[1]).toContain("<" + tagB + ">");
+  });
+
+  it("warns when a second write follows update() before the first timer", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    class StepField extends JodsElement {
+      n = 0;
+      render() {
+        return html`<p>${this.n}</p>`;
+      }
+    }
+    const tag = uniqueName("step-field");
+    StepField.define(tag);
+    const el = document.createElement(tag) as StepField;
+    document.body.append(el);
+    el.n = 1;
+    el.update();
+    await Promise.resolve();
+    expect(el.querySelector("p")!.textContent).toBe("1");
+    el.n = 2;
+    await later();
+    expect(el.querySelector("p")!.textContent).toBe("1");
+    const said = hints(warn);
+    expect(said).toHaveLength(1);
+    expect(said[0]).toContain("StepField.n");
   });
 });
