@@ -20,7 +20,7 @@
       "commit": "68e2f9654267c00dbcddc97452e80fd45624be87",
       "release": "jods@6.1.0 (tag v6.1.0, Release PR #646)",
       "coreReproductions": "1/20 reproduce: only CE-7 (documented behavior). CE-6, FV-500-PEEK, and FV-500-1 remain FIXED.",
-      "historyReproductions": "2/14 reproduce (+2 controls, down from 3/14 at e434023bb): ISSUE-649 (HIST-3) is FIXED in PR #650 (NOT_REPRO), inverse control HIST-3b is NOT_REPRO, and HIST-2/HIST-6 remain intentional stays() design.",
+      "historyReproductions": "2/14 reproduce (including controls HIST-C1 and HIST-C2 in the 14; down from 3/14 at e434023bb): ISSUE-649 (HIST-3) is FIXED in PR #650 (NOT_REPRO), inverse control HIST-3b is NOT_REPRO, and HIST-2/HIST-6 remain intentional stays() design.",
       "traceValidation": "37/37 traces admitted (162 total JS transitions), 0 diverged (all 14 HistoryCore traces admitted against default mode v610, including H8 landing on index 2).",
       "propertyTests": "27/29 pass, 2 fail (expected PBT-H3, PBT-H4; 200 runs each).",
       "tlc": "174 checks (126 pass, 48 expected CE; HistoryCore.tla default mode v610 passes 7/7 in base, throttle100, and inactive; historical v600 and pr650a retain expected CEs).",
@@ -776,7 +776,7 @@
       "modelCoverage": "HistoryCore",
       "explanation": "Runtime state-machine bug in jods/history (time-travel + computed re-attachment). Modeled in HistoryCore.tla (registry lookup and restoreComputedProperties); related findings HIST-2..HIST-7 and HIST-9 still reproduce on 40597ec.",
       "statusAtF4c60f9": "fixed_on_main (history computed restore now modeled; related new findings HIST-2..HIST-7, HIST-9)",
-      "notes": " [jods@6.0.0 note: PR #639 change-based undo intentionally keeps newly added computed values via stays() (HIST-2/HIST-6), but regressed HIST-3 (open issue https://github.com/clamstew/jods/issues/649; fix PR #650 in progress, not merged): redo/forward travel across delete s.computed resurrects the deleted computed at src/history/core.ts:13,151.]"
+      "notes": " [jods@6.0.0 note: PR #639 change-based undo intentionally keeps newly added computed values via stays() (HIST-2/HIST-6), but regressed HIST-3 (issue https://github.com/clamstew/jods/issues/649, fixed in jods@6.1.0 via PR #650, commit 7ffe91858): in 6.0.0, redo/forward travel across delete s.computed resurrects the deleted computed at src/history/core.ts:13,151 (e434023bb).]"
     },
     {
       "id": "PR-100-MOVED-SUBTREE",
@@ -1154,7 +1154,7 @@
     {
       "id": "HIST-3",
       "title": "travelTo() an index after delete s.dbl resurrects the deleted computed (no tombstone recorded)",
-      "status": "open",
+      "status": "fixed_on_main",
       "coverageStatus": "covered",
       "modelCoverage": "HistoryCore",
       "source": "HistoryCore.ComputedMatchesHistoryPosition; traps/delete.ts:27 (ck.delete, no registry tombstone), core.ts:298-311",
@@ -1177,8 +1177,10 @@
       "fix": {
         "pullRequest": 650,
         "url": "https://github.com/clamstew/jods/pull/650",
-        "status": "in_progress",
-        "merged": false
+        "commit": "7ffe91858",
+        "release": "jods@6.1.0",
+        "status": "merged",
+        "merged": true
       }
     },
     {
@@ -1506,7 +1508,7 @@
     "commit": "68e2f9654267c00dbcddc97452e80fd45624be87",
     "release": "jods@6.1.0 (tag v6.1.0, Release PR #646)",
     "coreReproductions": "1/20 reproduce: only CE-7 (documented behavior). CE-6, FV-500-PEEK, and FV-500-1 remain FIXED.",
-    "historyReproductions": "2/14 reproduce (+2 controls, down from 3/14 at e434023bb): ISSUE-649 (HIST-3) is FIXED in PR #650 (NOT_REPRO), inverse control HIST-3b is NOT_REPRO, and HIST-2/HIST-6 remain intentional stays() design.",
+    "historyReproductions": "2/14 reproduce (including controls HIST-C1 and HIST-C2 in the 14; down from 3/14 at e434023bb): ISSUE-649 (HIST-3) is FIXED in PR #650 (NOT_REPRO), inverse control HIST-3b is NOT_REPRO, and HIST-2/HIST-6 remain intentional stays() design.",
     "traceValidation": "37/37 traces admitted (162 total JS transitions), 0 diverged (all 14 HistoryCore traces admitted against default mode v610, including H8 landing on index 2).",
     "propertyTests": "27/29 pass, 2 fail (expected PBT-H3, PBT-H4; 200 runs each).",
     "tlc": "174 checks (126 pass, 48 expected CE; HistoryCore.tla default mode v610 passes 7/7 in base, throttle100, and inactive; historical v600 and pr650a retain expected CEs).",
