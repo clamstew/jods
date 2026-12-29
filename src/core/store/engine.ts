@@ -38,8 +38,9 @@ export interface StoreSource extends Source {
   i?: Set<(n: any, key?: any, value?: any, gone?: boolean) => void>; // i: runs in the write, before the object of the node changes
   e?: Set<() => void>; // e: runs in the write, after it. For React: a field that gets its text later moves the caret
   up?: StoreSource; // up: it is inside of another store, or has that one inside. See top()
+  turn?: () => any; // turn: jods/live. Gives an undo step for the turn that begins now
   wrap(o: any): any;
-  has(o: any): boolean; // has: somebody read this object from here before
+  at(o: any): number; // at: when this object was written last. 0: not since it is here
 }
 
 export const NODE: any = /*#__PURE__*/ Symbol.for("jods.n");
@@ -384,7 +385,7 @@ export function createStore(initial: any): any {
       nodes.set(o, (n = new Node(o, s)));
     }
     return n.x;
-  }, has: (o: any) => nodes.has(o) } as unknown as StoreSource;
+  }, at: (o: any) => nodes.get(o)?.t || 0 } as unknown as StoreSource;
   s.s = s;
   const all: any = Object.getOwnPropertyDescriptors(initial);
   // A `get` is a computed value that keeps no result. So JSON, undo and what loads data leave it alone.
@@ -393,6 +394,7 @@ export function createStore(initial: any): any {
     if (get) all[k] = { value: Object.assign(function (this: any) { return get.call(this); }, { [COMPUTED_SYMBOL]: true, set }), enumerable, configurable: true, writable: true };
   }
   s.x = new Node(Object.defineProperties({}, all), s);
+  nodes.set(s.x.o, s.x);
   for (const k in all) contains(s, all[k].value);
   return s.x.x;
 }

@@ -8,7 +8,7 @@ export function pulse(...read: (() => any)[]): StoreSource {
     w: new Set(),
     v: (k: number) => {
       const x = read[k]();
-      if (was[k] !== x) (was[k] = x), (at[k] = G.gen);
+      if (was[k] !== x) (was[k] = x), (at[k] = ++G.gen);
       return at[k];
     },
     is: (k: number) => was[k],
