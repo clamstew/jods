@@ -382,7 +382,7 @@ Call `define()` after the class. If the tag exists already, it does nothing.
 | `signal` | An `AbortSignal` that ends when the element leaves the page. Use it in `onconnect()` or in a handler, for `fetch()` and `addEventListener()` |
 | `update()` | Asks for a new render |
 
-Own plain class fields are not reactive. Prefer `state = store({ open: false })` for UI state, or call `this.update()` after a plain-field write when you want one manual re-render. Use `_field` or `#field` for bookkeeping that should not re-render. `jods/element` warns only in development builds. The warning fires only when `render()` read the field, you later assigned a value to it, and nothing re-rendered. In-place changes such as `this.items.push(x)` or `this.draft.text = "hi"` do not warn. The warning adds 0 B in production. See [Plain class fields are not reactive](./guides/web-components#own-fields-not-reactive).
+Own plain class fields are not reactive. Prefer `state = store({ open: false })` for UI state, or call `this.update()` after a plain-field write when you want one manual re-render. Use `_field` or `#field` for bookkeeping that should not re-render. `jods/element` warns only in development builds. The warning fires only when `render()` or `onrender()` read the field, you later assigned a value to it, and nothing re-rendered. In-place changes such as `this.items.push(x)` or `this.draft.text = "hi"` do not warn. The warning adds 0 B in production. See [Plain class fields are not reactive](./guides/web-components#own-fields-not-reactive).
 
 ### `ancestor` (`jods/element`) {#ancestor}
 
@@ -494,7 +494,7 @@ From 4.6 on, `jods`, `jods/element` and `jods/persist/local` tell you in the con
 | A button in a form without `@submit` that loaded the page again | `type="button"`, or `@submit` |
 | `onUpdate(s, state => ...)`, a function with arguments (from 5.0 on) | Read from the store: `onUpdate(s, () => s.count)` |
 | A subscriber that changes what it reads, each time it runs (from 5.0 on) | Write it only when it has to change |
-| A plain own field that `render()` read, then written with no re-render | `[jods/element] <x-toggle> XToggle.open changed and nothing re-rendered. Own fields are not reactive. Use state = store({ open: ... }) and this.state.open. For bookkeeping, use _open or #open.` |
+| A plain own field that `render()` or `onrender()` read, then written with no re-render | `[jods/element] <x-toggle> XToggle.open changed and nothing re-rendered. Own fields are not reactive. Use state = store({ open: ... }) and this.state.open. For bookkeeping, use _open or #open.` |
 
 Published builds have none of this. Vite (`vite dev`) and webpack (`mode: "development"`) load the hints by themselves. In Node, run `node -C development app.js`. Without a bundler, import `dist/index.dev.js` and `dist/element.dev.js`. The own-field hint adds 0 B in production.
 
