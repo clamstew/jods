@@ -270,7 +270,7 @@ El padre escucha con `@pick=${e => theme.color = e.detail}`. Sin `bubbles`, solo
 
 ### ¿Cómo doy a cada elemento su propio estado? {#own-state}
 
-Haz del store un campo de la clase: `state = store({ open: false })`, y léelo con `render({ state })`. Un store fuera de la clase lo comparten todos los elementos. Los campos normales de clase como `open = false` no son reactivos. Solución: pon el valor en un store, o llama a `this.update()` después de la escritura. Para contabilidad que no debe volver a renderizar, usa `_field` o `#field`. Solo en desarrollo, un cambio a un campo propio de clase sin re-render avisa una vez; en producción añade 0 B. [Más](./guides/web-components#own-fields-not-reactive)
+Haz del store un campo de la clase: `state = store({ open: false })`, y léelo con `render({ state })`. Un store fuera de la clase lo comparten todos los elementos. Los campos normales de clase como `open = false` no son reactivos. Solución: pon el valor en un store, o llama a `this.update()` después de la escritura. Para contabilidad que no debe volver a renderizar, usa `_field` o `#field`. `jods/element` avisa solo en builds de desarrollo. El aviso aparece solo si `render()` leyó el campo, después le asignaste un valor y no hubo un nuevo render. Los cambios in situ como `this.items.push(x)` o `this.draft.text = "hi"` no generan aviso. El aviso añade 0 B en producción. [Más](./guides/web-components#own-fields-not-reactive)
 
 ### Mi CSS o Tailwind no hace nada en un componente. ¿Hay un shadow root? {#shadow-root}
 
