@@ -20,12 +20,12 @@ export default function JodsElement(): React.ReactElement {
         <div>
           <h2 id="element-title" className={styles.title}>
             <Translate id="homepage.element.title" description="Title of the Web Components section">
-              Web Components with one method.
+              Web Components that follow a store.
             </Translate>
           </h2>
           <p className={styles.lead}>
             <Translate id="homepage.element.lead" description="Line under the Web Components title">
-              Write render() and read your store in it. That is the whole component.
+              Write render(), read a shared store, and define the tag. That is the whole component.
             </Translate>
           </p>
           <ul className={styles.points}>

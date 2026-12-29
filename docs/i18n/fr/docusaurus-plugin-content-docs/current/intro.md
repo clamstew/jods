@@ -4,7 +4,7 @@ sidebar_position: 1
 
 # 🐿️ 🦆 Introduction à jods
 
-**jods garde votre page en accord avec vos données.** Vos données, ou état, sont un objet JavaScript ordinaire. Modifiez-le, et chaque composant qui l'affiche se met à jour.
+**jods est une abstraction de Web Components avec un vrai store.** Votre état est un objet JavaScript ordinaire. Modifiez-le, et chaque composant qui l'affiche se met à jour.
 
 ```js
 import { store } from "jods";

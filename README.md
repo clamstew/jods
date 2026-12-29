@@ -32,7 +32,7 @@
 >
 > jods is young and largely written by AI agents.
 
-**jods is state and Web Components for JavaScript.** Your state is a plain object. Change it, and every component that shows it updates.
+**jods is a Web Components abstraction with a real store.** Components react to a shared, plain-object, JSON-serializable store, so app state does not have to be threaded through element properties. The same store also works from React and Preact.
 
 Already have an app in React or another framework? [Use only the store](#-already-have-a-framework), and move over one component at a time, or not at all.
 

@@ -166,15 +166,15 @@
     "description": "Homepage meta description and Open Graph description"
   },
   "homepage.hero.title.change": {
-    "message": "Change the object.",
+    "message": "Native Web Components.",
     "description": "Homepage headline, first sentence"
   },
   "homepage.hero.title.follows": {
-    "message": "The page follows.",
+    "message": "A real shared store.",
     "description": "Homepage headline, second sentence"
   },
   "homepage.hero.lead": {
-    "message": "State and Web Components for JavaScript, plain for you and your coding agent.",
+    "message": "jods is a Web Components abstraction with a JSON-serializable store. Components react to a plain object, so app state does not have to be threaded through element properties. The same store works from React and Preact.",
     "description": "Line under the homepage headline"
   },
   "homepage.hero.button.getStarted": {
@@ -585,11 +585,11 @@
     "description": "Small hint on the 3D mascots: pull or flick to spin them"
   },
   "homepage.element.title": {
-    "message": "Web Components with one method.",
+    "message": "Web Components that follow a store.",
     "description": "Title of the Web Components section"
   },
   "homepage.element.lead": {
-    "message": "Write render() and read your store in it. That is the whole component.",
+    "message": "Write render(), read a shared store, and define the tag. That is the whole component.",
     "description": "Line under the Web Components title"
   },
   "homepage.element.updates.title": {

@@ -30,6 +30,11 @@ const sidebars: SidebarsConfig = {
       label: "🧱 Web Components",
     },
     {
+      type: "doc",
+      id: "guides/why-jods-web-components",
+      label: "✨ Why jods for Web Components",
+    },
+    {
       type: "category",
       label: "🎓 Tutorials",
       collapsed: false,
