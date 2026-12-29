@@ -490,7 +490,7 @@ Depuis `jods/react`, `const state = useJods(store)` retourne l'état. Sans séle
 
 Depuis `jods/preact`, `useJods(store)` retourne l'état et suit les mêmes règles que React sans sélecteur. `useJods` de Preact n'a pas de sélecteur.
 
-Dans React et Preact, appeler `state.getState()` pendant le rendu rend à nouveau le composant après toute écriture, y compris imbriquée. Ne l'utilisez que si vous voulez un nouveau rendu à chaque changement. Appelez-le sur la valeur de `useJods()`. `JSON.stringify(state)` rend à nouveau pour les mêmes changements, mais il est plus lent sur les gros stores. TypeScript n'expose pas encore `getState()` sur `state`, donc utilisez `JSON.stringify(state)` en TypeScript pour l'instant.
+Dans React et Preact, appeler `state.getState()` pendant le rendu rend à nouveau le composant après toute écriture, y compris imbriquée. Ne l'utilisez que si vous voulez un nouveau rendu à chaque changement. Appelez-le sur la valeur de `useJods()`. `JSON.stringify(state)` rend à nouveau pour les mêmes changements, mais il est plus lent sur les gros stores. `state.getState()` passe le contrôle TypeScript, donc utilisez `getState()` aussi en TypeScript.
 
 Lisez-y les valeurs, et écrivez dans le store :
 
