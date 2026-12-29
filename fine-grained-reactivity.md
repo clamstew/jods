@@ -59,19 +59,13 @@ While `showDetails` is false, a change to `count` does not run this. Once it is 
 
 Lists of keys count too. `Object.keys(app.user)`, `"age" in app.user` and reading a key that is not there yet are all told when that key is added or deleted.
 
-**Symbol keys.** jods does not track a value read under a Symbol key.
-
-- `computed()`, `onUpdate()`, and `useJods()` without a selector do not track these values. jods state is meant to be plain JSON-serializable data, and Symbol keys cannot be serialized.
-- Nested objects follow the same rules for Symbol keys.
+**Symbol keys.** jods does not track user-defined Symbol keys. Changing, adding, or deleting a Symbol key does not wake `computed()`, `onUpdate()`, key lists, or `useJods()` without a selector. Nested objects follow the same rule. A plain object under a Symbol key stays raw, so changing its properties wakes nothing. A nested jods store under a Symbol key keeps its own reactivity.
 
 There are exceptions.
 
-- `Object.keys()`, `in`, and a spread still notice when a Symbol key is added or deleted.
-- Code that follows the whole store, for example with `getState()`, notices every write to a Symbol key.
-- `onUpdate()` and `useJods()` follow the whole store too when all they read is a top-level Symbol key.
-- A React selector that returns the value under a Symbol key also re-renders when that value changes.
-
-A plain object stored under a Symbol key stays raw. jods does not wrap it in a proxy, so changing its properties wakes nothing.
+- `getState()` and `JSON.stringify(state)` still re-run after a Symbol write. `getState()` keeps Symbol keys. `JSON.stringify()` and `json()` leave them out.
+- A React `useJods` selector that returns the value under a Symbol key can still re-render when that value changes.
+- Built-in well-known symbols such as `Symbol.iterator`, and `String(state)`, still follow the whole store.
 
 ## Good to know
 

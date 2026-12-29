@@ -974,19 +974,13 @@ counter.note = "Keys can be added later";
 
 **Dates, maps, sets and class instances** can be in a store, but a change inside them does not update the page. Put in a new one: `s.tags = new Set([...s.tags, "red"])`. Lists and plain objects need no such step, and [survive saving](/state-persistence#what-is-saved) better.
 
-**Symbol keys.** jods does not track a value read under a Symbol key.
-
-- `computed()`, `onUpdate()`, and `useJods()` without a selector do not track these values. jods state is meant to be plain JSON-serializable data, and Symbol keys cannot be serialized.
-- Nested objects follow the same rules for Symbol keys.
+**Symbol keys.** jods does not track user-defined Symbol keys. Changing, adding, or deleting a Symbol key does not wake `computed()`, `onUpdate()`, key lists, or `useJods()` without a selector. Nested objects follow the same rule. A plain object under a Symbol key stays raw, so changing its properties wakes nothing. A nested jods store under a Symbol key keeps its own reactivity.
 
 There are exceptions.
 
-- `Object.keys()`, `in`, and a spread still notice when a Symbol key is added or deleted.
-- Code that follows the whole store, for example with `getState()`, notices every write to a Symbol key.
-- `onUpdate()` and `useJods()` follow the whole store too when all they read is a top-level Symbol key.
-- A React selector that returns the value under a Symbol key also re-renders when that value changes.
-
-A plain object stored under a Symbol key stays raw. jods does not wrap it in a proxy, so changing its properties wakes nothing.
+- `getState()` and `JSON.stringify(state)` still re-run after a Symbol write. `getState()` keeps Symbol keys. `JSON.stringify()` and `json()` leave them out.
+- A React `useJods` selector that returns the value under a Symbol key can still re-render when that value changes.
+- Built-in well-known symbols such as `Symbol.iterator`, and `String(state)`, still follow the whole store.
 
 Two more methods are on the store:
 
@@ -1441,7 +1435,7 @@ Published builds have none of this. Vite (`vite dev`) and webpack (`mode: "devel
 
 #### ⚛️ React and Preact (`jods/react`, `jods/preact`) {#react}
 
-From `jods/react`, `const state = useJods(store)` returns the state. Without a selector, the component re-renders when a value it read has changed. Nested keys follow the same rule as `computed()` and `onUpdate()`. Reading `state.user.name` does not re-render when `user.age` changes. Replacing `user` does. Taking `state.user` without reading a key inside it does not follow `user.name = "Ash"`. `Object.keys(state.user)`, `"age" in state.user`, and `{ ...state.user }` follow keys that are added or deleted. Adding or deleting a Symbol key counts too, although jods does not track [values under Symbol keys](#store). Only reads during render count. A read in an effect or a click handler does not.
+From `jods/react`, `const state = useJods(store)` returns the state. Without a selector, the component re-renders when a value it read has changed. Nested keys follow the same rule as `computed()` and `onUpdate()`. Reading `state.user.name` does not re-render when `user.age` changes. Replacing `user` does. Taking `state.user` without reading a key inside it does not follow `user.name = "Ash"`. `Object.keys(state.user)`, `"age" in state.user`, and `{ ...state.user }` follow string keys that are added or deleted. Symbol keys do not count. See [Symbol keys](#store). Only reads during render count. A read in an effect or a click handler does not.
 
 `useJods(store, selector)` re-renders when the selected value changes. With `(s) => s.user`, an in-place write such as `user.age = 2` re-renders the component. A write to an unrelated key does not.
 
@@ -3093,19 +3087,13 @@ While `showDetails` is false, a change to `count` does not run this. Once it is 
 
 Lists of keys count too. `Object.keys(app.user)`, `"age" in app.user` and reading a key that is not there yet are all told when that key is added or deleted.
 
-**Symbol keys.** jods does not track a value read under a Symbol key.
-
-- `computed()`, `onUpdate()`, and `useJods()` without a selector do not track these values. jods state is meant to be plain JSON-serializable data, and Symbol keys cannot be serialized.
-- Nested objects follow the same rules for Symbol keys.
+**Symbol keys.** jods does not track user-defined Symbol keys. Changing, adding, or deleting a Symbol key does not wake `computed()`, `onUpdate()`, key lists, or `useJods()` without a selector. Nested objects follow the same rule. A plain object under a Symbol key stays raw, so changing its properties wakes nothing. A nested jods store under a Symbol key keeps its own reactivity.
 
 There are exceptions.
 
-- `Object.keys()`, `in`, and a spread still notice when a Symbol key is added or deleted.
-- Code that follows the whole store, for example with `getState()`, notices every write to a Symbol key.
-- `onUpdate()` and `useJods()` follow the whole store too when all they read is a top-level Symbol key.
-- A React selector that returns the value under a Symbol key also re-renders when that value changes.
-
-A plain object stored under a Symbol key stays raw. jods does not wrap it in a proxy, so changing its properties wakes nothing.
+- `getState()` and `JSON.stringify(state)` still re-run after a Symbol write. `getState()` keeps Symbol keys. `JSON.stringify()` and `json()` leave them out.
+- A React `useJods` selector that returns the value under a Symbol key can still re-render when that value changes.
+- Built-in well-known symbols such as `Symbol.iterator`, and `String(state)`, still follow the whole store.
 
 ### Good to know
 
@@ -3333,7 +3321,7 @@ export function Profile() {
 - **Make the store outside the component.** Inside, each render would make a new one. For state of one component, `useState` is enough.
 - **Optional selector:** `useJods(user, (s) => s.first)` re-renders only when that value changes. Pass a third `isEqual` when you return a new object or array each time. If a store holds a nested `user` and the selector is `(s) => s.user`, an in-place write such as `user.age = 2` re-renders the component. A write to an unrelated key does not.
 - **Without a selector, the component re-renders when a value it read has changed.** Nested keys follow the same rule as `computed()` and `onUpdate()`. Reading `name` inside a nested object does not re-render when another key of that object changes. Replacing the nested object does. Taking the nested object without reading a key inside it does not follow an in-place write. A write to another top-level key does not re-render.
-- **Key lists.** `Object.keys()`, `in`, and a spread follow keys that are added or deleted. Adding or deleting a Symbol key counts too. A new value under an existing Symbol key does not, because jods does not track [values under Symbol keys](https://jods.run/api-reference.md#store).
+- **Key lists.** `Object.keys()`, `in`, and a spread follow string keys that are added or deleted. Symbol keys do not count. See [Symbol keys](https://jods.run/api-reference.md#store).
 - **Every change.** With `const state = useJods(user)`, calling `state.getState()` during render re-renders after any write, nested ones too. Use this only when you want a re-render on every change. `JSON.stringify(state)` re-renders on the same changes, but it is slower on large stores. `state.getState()` type-checks, so use `getState()` in TypeScript too.
 - **Only during render.** A read in an effect or a click handler does not add a tracked key.
 - **`React.memo` and lists:** `user.tags.push("new")` keeps the same array, so a `memo` child that gets `tags` does not render. Pass it the values it shows, or give it its own `useJods()` with a selector.
@@ -4846,10 +4834,10 @@ Start with `jods/html`. The others are for when size matters more.
 
 | Choice | Total size (gzip), with your store | Use when |
 | --- | ---: | --- |
-| `jods/html` | **7.23 kB** | You want normal HTML. The best choice for most apps. |
-| `jods/h` | **4.62 kB** | You want the smallest bundle. You write `h("b", null, text)`. It makes new elements on each render, so keep inputs, buttons and links in `build()`, or they lose focus. |
-| `jods/element` | **4.37 kB** | You change the page yourself. |
-| `jods/list` | **+446 B** | Extra. Keyed rows for `jods/h`, or for lists you build yourself. |
+| `jods/html` | **7.27 kB** | You want normal HTML. The best choice for most apps. |
+| `jods/h` | **4.67 kB** | You want the smallest bundle. You write `h("b", null, text)`. It makes new elements on each render, so keep inputs, buttons and links in `build()`, or they lose focus. |
+| `jods/element` | **4.41 kB** | You change the page yourself. |
+| `jods/list` | **+448 B** | Extra. Keyed rows for `jods/h`, or for lists you build yourself. |
 
 **Why do some components have `build()`?** `jods/html` updates the elements in place, so `render()` is all you need. With the other two, you keep the elements yourself: `build(root)` runs once and makes them, and `render()` runs on every change and updates them.
 
@@ -5312,7 +5300,7 @@ What you import to make a store the usual way (2026-12-29), minified and gzipped
 
 | Library | Version | Import | Gzipped |
 | --- | --- | --- | ---: |
-| jods | 6.1.0 | `{ store }` | 2.94 kB |
+| jods | 6.2.0 | `{ store }` | 2.98 kB |
 | valtio | 2.3.2 | `{ proxy }` | 964 B |
 | zustand | 5.1.0 | `{ createStore }` | 209 B |
 | @preact/signals-core | 1.15.0 | `{ signal }` | 1.60 kB |
@@ -5360,15 +5348,15 @@ A bundler takes only what you import. So start with `store`, and add what you us
 
 | Feature | Adds (gzip) | For | You import |
 | --- | ---: | --- | --- |
-| `store` | **2.94 kB** | Your state | `store` |
-| `computed` | +437 B | Values that follow other values | `computed` |
+| `store` | **2.98 kB** | Your state | `store` |
+| `computed` | +441 B | Values that follow other values | `computed` |
 | `json` | +776 B | A plain copy of the store | `json` |
-| `jods/react` | +1.26 kB | React | `useJods` |
-| `jods/preact` | +482 B | Preact | `useJods` |
-| `jods/element` | +1.42 kB | Web Components | `JodsElement` |
+| `jods/react` | +1.28 kB | React | `useJods` |
+| `jods/preact` | +504 B | Preact | `useJods` |
+| `jods/element` | +1.43 kB | Web Components | `JodsElement` |
 | `jods/html` | +2.90 kB | HTML templates for them | `html` |
-| `jods/persist/local` | +1.08 kB | Save in `localStorage` | `persist` |
-| `jods/persist` | +3.51 kB | Save in any storage, with versions and more options | `persist` |
+| `jods/persist/local` | +1.10 kB | Save in `localStorage` | `persist` |
+| `jods/persist` | +3.53 kB | Save in any storage, with versions and more options | `persist` |
 | `jods/history` | +1.52 kB | Undo and time travel | `history` |
 | `jods/sync` | +3.74 kB | Two-way sync between tabs or devices | `sync` |
 
@@ -5378,19 +5366,19 @@ Everything else:
 
 | Feature | Adds (gzip) | For | You import |
 | --- | ---: | --- | --- |
-| `onUpdate` | +43 B | Run code after a change | `onUpdate` |
+| `onUpdate` | +47 B | Run code after a change | `onUpdate` |
 | `diff` | +1.16 kB | What changed between two copies | `diff` |
 | `jods/diff` | +1.16 kB | The same `diff`, as its own entry | `diff` |
 | `jods/html/hydrate` | +3.67 kB | Adopt matching server HTML | `html` |
-| `jods/h` | +271 B | A smaller way to make elements | `h` |
-| `jods/list` | +446 B | Lists that keep their rows | `reconcileList` |
-| `jods/persist/session` | +643 B | Save in `sessionStorage` | `persist` |
-| `jods/persist/indexeddb` | +1.28 kB | Save in IndexedDB | `persist` |
-| `jods/persist/adapters` | +289 B | IndexedDB for `jods/persist`; there are more like it | `createIndexedDBStorage` |
-| `jods/batch` | +228 B | Several writes, one update | `batch` |
+| `jods/h` | +274 B | A smaller way to make elements | `h` |
+| `jods/list` | +448 B | Lists that keep their rows | `reconcileList` |
+| `jods/persist/session` | +641 B | Save in `sessionStorage` | `persist` |
+| `jods/persist/indexeddb` | +1.29 kB | Save in IndexedDB | `persist` |
+| `jods/persist/adapters` | +290 B | IndexedDB for `jods/persist`; there are more like it | `createIndexedDBStorage` |
+| `jods/batch` | +230 B | Several writes, one update | `batch` |
 | `jods/stream` | +1.69 kB | Events from a server into a store | `stream` |
-| `jods/i18n` | +476 B | Translations | `i18n` |
-| `jods/zod` | +29 B | A short name for Zod | `j` |
+| `jods/i18n` | +478 B | Translations | `i18n` |
+| `jods/zod` | +26 B | A short name for Zod | `j` |
 
 `computed`, `json` and `onUpdate` come from `jods`, like `store`. `diff` comes from `jods/diff`.
 
@@ -5400,11 +5388,11 @@ Features share code, so together they can cost a little less than the sum.
 
 | Your app uses | Total (gzip) |
 | --- | ---: |
-| `store` + `jods/element` | 4.37 kB |
-| `store` + `jods/element` + `jods/h` | 4.62 kB |
-| `store` + `jods/element` + `jods/html` | 7.23 kB |
-| `store` + `jods/react` | 4.21 kB |
-| `store` + `jods/react` + `jods/persist` + `jods/history` | 9.12 kB |
+| `store` + `jods/element` | 4.41 kB |
+| `store` + `jods/element` + `jods/h` | 4.67 kB |
+| `store` + `jods/element` + `jods/html` | 7.27 kB |
+| `store` + `jods/react` | 4.26 kB |
+| `store` + `jods/react` + `jods/persist` + `jods/history` | 9.19 kB |
 
 ### Is that small? {#compared}
 
@@ -5424,21 +5412,21 @@ CI fails when an entry goes over its limit in [`.size-limit.json`](https://githu
 
 | Entry | Everything in it (gzip) | Limit |
 | --- | ---: | ---: |
-| `store` | 2.94 kB | 2.95 kB |
-| `jods` | 4.23 kB | 4.25 kB |
-| `jods/react` | 8.53 kB | 8.60 kB |
-| `jods/preact` | 7.75 kB | 7.8 kB |
+| `store` | 2.98 kB | 2.99 kB |
+| `jods` | 4.28 kB | 4.28 kB |
+| `jods/react` | 8.61 kB | 8.62 kB |
+| `jods/preact` | 7.84 kB | 7.85 kB |
 | `jods/element` | 2.57 kB | 2.70 kB |
 | `jods/html` | 3.05 kB | 3.70 kB |
 | `jods/html/hydrate` | 3.85 kB | 4.5 kB |
 | `jods/h` | 424 B | 475 B |
 | `jods/list` | 584 B | 600 B |
-| `jods/persist/local` | 2.29 kB | 2.40 kB |
+| `jods/persist/local` | 2.30 kB | 2.40 kB |
 | `jods/persist/session` | 823 B | 823 B |
-| `jods/persist/indexeddb` | 1.44 kB | 1.45 kB |
-| `jods/persist` | 4.40 kB | 4.50 kB |
+| `jods/persist/indexeddb` | 1.45 kB | 1.45 kB |
+| `jods/persist` | 4.42 kB | 4.50 kB |
 | `jods/persist/adapters` | 1.52 kB | 1.60 kB |
-| `jods/history` | 3.73 kB | 3.75 kB |
+| `jods/history` | 3.74 kB | 3.75 kB |
 | `jods/batch` | 1.51 kB | 1.60 kB |
 | `jods/sync` | 4.43 kB | 4.50 kB |
 | `jods/stream` | 3.13 kB | 3.20 kB |
@@ -5450,7 +5438,7 @@ CI fails when an entry goes over its limit in [`.size-limit.json`](https://githu
 
 ### How we measure {#how}
 
-All sizes on this page come from one run (jods 6.1.0, 2026-12-29). [size-limit](https://github.com/ai/size-limit) bundles and minifies the import with esbuild, then compresses it with gzip. It takes off the 46 B of an empty bundle, the same for every library. Your bundler may give slightly different numbers.
+All sizes on this page come from one run (jods 6.2.0, 2026-12-29). [size-limit](https://github.com/ai/size-limit) bundles and minifies the import with esbuild, then compresses it with gzip. It takes off the 46 B of an empty bundle, the same for every library. Your bundler may give slightly different numbers.
 
 To measure again, and to write the new numbers into the docs:
 
