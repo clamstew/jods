@@ -61,7 +61,7 @@ Do not change what it returns, because later copies share parts of it. In `rende
 
 ### 👂 `onUpdate(store, callback)` {#onupdate}
 
-Runs `callback` now, and again after each change to something it read. Returns a function that stops it.
+Runs `callback` now, and again after each change to something it read. Returns a function that stops it. That function also has `Symbol.dispose`, so `using stop = onUpdate(...)` stops it at the end of the block.
 
 ```js
 import { onUpdate, store } from "jods";

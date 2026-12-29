@@ -61,7 +61,7 @@ Ne modifiez pas ce qu'il retourne, car les copies suivantes en partagent des par
 
 ### 👂 `onUpdate(store, callback)` {#onupdate}
 
-Exécute `callback` maintenant, puis après chaque changement de quelque chose qu'il a lu. Retourne une fonction qui l'arrête.
+Exécute `callback` maintenant, puis après chaque changement de quelque chose qu'il a lu. Retourne une fonction qui l'arrête. Cette fonction a aussi `Symbol.dispose`, donc `using stop = onUpdate(...)` l'arrête à la fin du bloc.
 
 ```js
 import { onUpdate, store } from "jods";
