@@ -173,7 +173,9 @@ describe("useJods fine-grained on next core", () => {
     });
     expect(el.querySelector("span")!.textContent).toBe("42");
     unmount();
-    resolve();
-    suspend = false;
+    await act(async () => {
+      suspend = false;
+      resolve();
+    });
   });
 });
