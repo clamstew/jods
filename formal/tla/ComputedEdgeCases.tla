@@ -9,7 +9,7 @@
  *   - Issue #120 item 3 (BUG-120-3): FIXED. Replacing a nested plain property
  *     with computed() (s.obj.val = computed(...)) wraps and wakes on Node set
  *     (engine.ts:425-438), so readers see the evaluated computed value.
- *   - CE-13: FIXED. Deleting a key calls wake() on the Node (engine.ts:439-453);
+ *   - CE-13: FIXED. Deleting a key calls wake() on the Node (engine.ts:439-449);
  *     because read-log watchers compare via peek() without per-key signal deletion,
  *     computed values refresh immediately and re-adding the key notifies.
  *
@@ -22,8 +22,8 @@
  *
  * Maps to (clamstew/jods @ 68e2f9654, jods@6.1.0):
  *   - src/core/store/engine.ts (wake 242-269, Node proxy get/set/deleteProperty
- *       and array mutators 375-465, computed 573-656)
- *   - src/computed/index.ts (computed re-export 1-3)
+ *       and array mutators 375-464, computed 573-655)
+ *   - src/computed/index.ts (computed re-export 1-2)
  *)
 EXTENDS Integers, FiniteSets
 

@@ -6,7 +6,7 @@ Formal TLA+ specifications, TLC model checking, TLC trace validation against rea
 
 - **Repository:** `clamstew/jods` (default branch `main`)
 - **Pinned Commit SHA:** `68e2f9654267c00dbcddc97452e80fd45624be87` (`68e2f9654`, `jods@6.1.0`, tag `v6.1.0`, Release PR #646 on 2026-12-29; previous pin `e434023bb`). Previous baselines `e434023bb`, `4edf0dba2`, `c479ad6ff`, `fea769bcf`, `6259ec670`, `c3bacb887`, `8482c1d9d`, `7c170c466`, `9ebb87513`, `6cd65753a`, `97921d84`, `cdc267c0`, `81a06e9c`, `2f11d16d`, `fc01b76f`, `a8e0affb`, `7ba791bd`, `25abae0f`, `a2af28f`, and `40597ec`. JavaScript checkers (trace validation, property tests, reproductions) run against the build of this commit.
-- **TLC mode `main`:** encodes the behaviour of `main` @ `68e2f9654` (`jods@6.1.0` read-log engine in `src/core/store/engine.ts`, with PR #598 fine-grained `onUpdate()`/`subscribe()` tracking and PR #607 `Symbol.dispose` alias on `api.subscribe`), where empty batches no longer notify (`CE-6` FIXED) and throwing `batch(A, fn)` unwinds cross-store `beginBatch(B)` frames (`FV-500-1` FIXED in PR #559). `HistoryCore.tla` models 6.0/6.1 change-based `Step[]` undo (`src/history/core.ts:1-206`, default release mode `v610` [aliases `main`, `fixed`, `tla/HistoryCore.cfg`] encoding PR #650's per-step pre-key rule, plus historical modes `v600` [`tla/HistoryCoreV600.cfg`] and `pr650a` [`tla/HistoryCorePr650a.cfg`], with throttled and inactive variants). Historical modes `main_7c170c46` (`jods@5.0.1`, before PR #559) and `main_9ebb8751` (`jods@4.10.0`) are preserved alongside `main_97921d84`, `main_40597ec`, `main_f4c60f9`, `main_a2af28f`, and `main_e857da1` for comparison. See `Checker Results at 68e2f9654` below.
+- **TLC mode `main`:** encodes the behaviour of `main` @ `68e2f9654` (`jods@6.1.0` read-log engine in `src/core/store/engine.ts`, with PR #598 fine-grained `onUpdate()`/`subscribe()` tracking and PR #607 `Symbol.dispose` alias on `api.subscribe`), where empty batches no longer notify (`CE-6` FIXED) and throwing `batch(A, fn)` unwinds cross-store `beginBatch(B)` frames (`FV-500-1` FIXED in PR #559). `HistoryCore.tla` models 6.0/6.1 change-based `Step[]` undo (`src/history/core.ts:1-205`, default release mode `v610` [aliases `main`, `fixed`, `tla/HistoryCore.cfg`] encoding PR #650's per-step pre-key rule, plus historical modes `v600` [`tla/HistoryCoreV600.cfg`] and `pr650a` [`tla/HistoryCorePr650a.cfg`], with throttled and inactive variants). Historical modes `main_7c170c46` (`jods@5.0.1`, before PR #559) and `main_9ebb8751` (`jods@4.10.0`) are preserved alongside `main_97921d84`, `main_40597ec`, `main_f4c60f9`, `main_a2af28f`, and `main_e857da1` for comparison. See `Checker Results at 68e2f9654` below.
 - **TLC Version:** `TLC2 2026.12.16` (`tla2tools.jar`)
 - **Coverage maps:** [COVERAGE.md](./COVERAGE.md), [coverage.json](./coverage.json), [BUG_COVERAGE.md](./BUG_COVERAGE.md), [BUG_COVERAGE.json](./BUG_COVERAGE.json)
 
@@ -272,24 +272,24 @@ In PR #651, the `HistoryCore` matrix went from 10 configs x 5 invariants (50 che
 
 | File | SHA-256 |
 |---|---|
-| `tla/StoreCore.tla` | `e0899638e45ff4af9e5bccebf241a4edbf28c42d62349f649ff12e10aa38d58f` |
+| `tla/StoreCore.tla` | `11b221c727bcdcceb16c2f649703285a67f4a9a19a95de3ca211effba4f03c75` |
 | `tla/StoreCore.cfg` | `b2d9eaa71bceb3f29d6d2c5b8aa618832b120f4f835d94af479029e98ecf64ae` |
-| `tla/ComputedCore.tla` | `ac60d01d73ee2a230ac15f3fe72c082b73b02d790c83cd3836ec08af7ab5f1c4` |
+| `tla/ComputedCore.tla` | `15e0addf7a03b6b3fd012537644deb1f293856ee7c0c25814cba60cc91389670` |
 | `tla/ComputedCore.cfg` | `c88502604682bbd06abfb5bf9a65b92795052c5a69506d32d67805ec6755de55` |
-| `tla/MultiStoreBatch.tla` | `167d450171a6dd101b698d92b91d558f4c1d0d3bd48517388fcb5123a076f650` |
+| `tla/MultiStoreBatch.tla` | `2c5d6f621d51f93d870a1de72d8bf3ad7f8e98bb9529745598f09f2d8c401aa7` |
 | `tla/MultiStoreBatch.cfg` | `6df4cdfba4b6b31d1fae429e8fdb62fb1f31da0358a9e944d4a6345403f0a7e2` |
-| `tla/NestedAndNotify.tla` | `5473c4c1c2b1a5a6ac85316d85dfff9a8c380d508b575911f645230acee161b6` |
+| `tla/NestedAndNotify.tla` | `c23e4d41b87336b0d2eb439fc920d310d9661f85c8b7c2df937ac5068c73d25c` |
 | `tla/NestedAndNotify.cfg` | `5494416e7602eaf08655bde43864bf2efa2a47956dbbd0f03474bfb1e0956990` |
-| `tla/DynamicDeps.tla` | `fff19bc596376814ea7ba2bc4dd71f43565c4c2f1654fe3499fe875e96f9c1c0` |
+| `tla/DynamicDeps.tla` | `d73eaa5b5538c1b4cb5a9d26d73a1265a2d1a2657143e3aec0258cdd054c13fb` |
 | `tla/DynamicDeps.cfg` | `43758d4f03713425f32a475595d0605253a822a1e5be603abed50209221dbb3c` |
-| `tla/ComputedEdgeCases.tla` | `d1bdef147c806ce6b23881bc9304b9125f883d4a2668cd62e92afad0e9ba116a` |
+| `tla/ComputedEdgeCases.tla` | `ba303842457c72e0d5f13710e7df02127d55daf85dd8b6db89f8048d9ade3835` |
 | `tla/ComputedEdgeCases.cfg` | `ea2435899a5870e6311d2f3ea55a5e271d7c64891279d21b654e6e8198bde5d1` |
-| `tla/ElementBinding.tla` | `9328bc2e2838a898bb2c4b7b476b3c9c367d2762c199752e585d18f185b3b379` |
+| `tla/ElementBinding.tla` | `5e3d026a60dec78a1b26f7634e75ef47cc2d5ae787dc6f89b921ad2fb40b771f` |
 | `tla/ElementBinding.cfg` | `ea2435899a5870e6311d2f3ea55a5e271d7c64891279d21b654e6e8198bde5d1` |
 | `tla/StoreCoreTrace.tla` | `858b9e9559da9c544a856eb6d3bf288cabb08c0c56fd28d0772154535c79fcfe` |
 | `tla/ComputedCoreTrace.tla` | `2cd0f491f81c8ee0dea83ac717f93e1fc5d3878692af41c7d10c6daba775cf7e` |
 | `tla/MultiStoreBatchTrace.tla` | `ae041b7c633859f42ca9138ce33d2f50626cc1db2fdcea54c974baf064b8d3af` |
-| `tla/HistoryCore.tla` | `e535230cc7f16534dc044c96a8776d1e098fcc52cce21d51eea12b7aa879f172` |
+| `tla/HistoryCore.tla` | `272664a414e278bd13e439b13dcce4a1c7cf51d7654625561812511a38acfd02` |
 | `tla/HistoryCore.cfg` | `ba2bc669dbc6190e4581a3759aaffcb3a35baa22c56d43e4886d4554fac2efa7` |
 | `tla/HistoryCorePr650a.cfg` | `7bacefecc0771dcbe028ffbf80b548f293796878f9784372d572619e518eda59` |
 | `tla/HistoryCoreV600.cfg` | `88211b70842bb9c0a712662599dd897620d568b734510274e09353d0663a06b2` |
