@@ -169,7 +169,7 @@
     "description": "Homepage headline, second sentence"
   },
   "homepage.hero.lead": {
-    "message": "jods est une abstraction de Web Components avec un store sérialisable en JSON. Les composants réagissent à un objet ordinaire, donc l'état de l'app n'a pas à passer par les propriétés de l'élément. Le même store marche aussi depuis React et Preact.",
+    "message": "Des Web Components avec un store JSON. Le même store depuis React et Preact.",
     "description": "Line under the homepage headline"
   },
   "homepage.hero.button.getStarted": {

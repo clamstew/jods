@@ -161,15 +161,15 @@
     "description": "Meta descripción y descripción Open Graph de la página de inicio"
   },
   "homepage.hero.title.change": {
-    "message": "Web Components nativos.",
+    "message": "Componentes nativos.",
     "description": "Homepage headline, first sentence"
   },
   "homepage.hero.title.follows": {
-    "message": "Un store compartido de verdad.",
+    "message": "Un store compartido.",
     "description": "Homepage headline, second sentence"
   },
   "homepage.hero.lead": {
-    "message": "jods es una abstracción de Web Components con un store serializable en JSON. Los componentes reaccionan a un objeto plano, así que el estado de la app no tiene que pasar por las propiedades del elemento. El mismo store funciona desde React y Preact.",
+    "message": "Web Components con un store JSON compartido. El mismo store funciona desde React y Preact.",
     "description": "Line under the homepage headline"
   },
   "homepage.hero.button.getStarted": {
