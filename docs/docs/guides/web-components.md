@@ -534,8 +534,63 @@ Lines depend on how you count: by hand with or without a small base class of you
 3. Does `render()` return the template? `return` followed by a line break returns nothing.
 4. Does the console show an error, for example because data is still `null`? Write `user?.name`, or show something else until it is there.
 
+
+## Compared with other libraries {#compared-with-other-libraries}
+
+These libraries build on browser primitives: Custom Elements, Shadow DOM, DOM events, templates and slots, and lifecycle callbacks. They add reactive state and declarative rendering. jods does the same. The difference is a real shared store: a plain object that lives outside the element, that React and Preact can also read and write.
+
+Lit's reactive properties stay on each element. With jods, several elements, plus React or Preact, share one `store()` the way a React app shares state.
+
+jods also uses plain object syntax. You write `state.count++` and `state.user.name = "x"`. Signal libraries usually wrap values: Preact signals use `.value`, `@lit-labs/signals` uses `.get()` and `.set()`, and Solid signals use function calls. jods still tracks what each `render()` reads, so only the parts that changed update, without that wrapper syntax.
+
+Sizes below are minified + gzip from [Comparison](../comparison#web-components). Prefer `jods/html` first, then `jods/h`, then plain `jods/element`. Every jods size includes a full `store()`. The others do not. Hybrids does when you import its `store`. For more on the trade-offs, see [Why jods for Web Components](./why-jods-web-components).
+
+| Library | Programming model | Rendering | Shared store | State syntax | Size |
+| --- | --- | --- | --- | --- | --- |
+| jods | class + `render()` | no VDOM with `jods/html` | first-class `store()` | plain object | 7.23 kB with `jods/html` |
+| [Lit](https://lit.dev) | class + `render()` | no VDOM | bring your own | element props | 5.75 kB |
+| [FAST Element](https://www.fast.design) | class + template | no VDOM | observables | element fields | 14.98 kB |
+| [Hybrids](https://hybrids.js.org) | plain object + `define` | no VDOM | built-in `store` | descriptors | 10.10 kB |
+| [Atomico](https://atomico.gitbook.io) | function + hooks | VDOM | props / hooks | `useProp` | 4.21 kB |
+| [Stencil](https://stenciljs.com) | class + JSX | runtime VDOM | bring your own | `@State` | 4.20 kB |
+| [Lume Element](https://github.com/lume/element) | class + template | no VDOM | signals | `@signal` fields | 17.88 kB |
+| [Web Component Base](https://webcomponent.io) | class + `template` | no VDOM | bring your own | element props | not listed |
+
+`store` + `jods/element` alone is 4.37 kB. Lit 3.3.3 is 5.75 kB for `LitElement` + `html`, with no shared store in that figure. Hybrids with its `store` is 16.36 kB. Lume's size includes `solid-js/html`. Stencil's size is a compiled counter.
+
+```js
+// jods: shared plain object
+state.count++;
+state.user.name = "Ada";
+
+// Preact signals
+count.value++;
+
+// @lit-labs/signals
+count.set(count.get() + 1);
+
+// Solid signals
+setCount(count() + 1);
+```
+
+### Frameworks that output custom elements {#frameworks-that-output-custom-elements}
+
+Svelte, Vue, Solid and Angular can compile or wrap components as custom elements. They are full frameworks first. React consumes custom elements, and keeps its own component model.
+
+| Framework | How it reaches the DOM |
+| --- | --- |
+| [Svelte](https://svelte.dev/docs/svelte/custom-elements) | `customElement` in `<svelte:options>` |
+| [Vue](https://vuejs.org/guide/extras/web-components#building-custom-elements-with-vue) | `defineCustomElement` |
+| [Solid](https://www.npmjs.com/package/solid-element) | `solid-element` |
+| [Angular](https://angular.dev/guide/elements) | `@angular/elements` |
+| React | consumes custom elements; does not author them as its primary model |
+
+The same jods `store()` also works from React and Preact with `useJods()`, so you can move one component at a time.
+
 ## More
 
+- [Why jods for Web Components](./why-jods-web-components)
+- [Comparison of Web Components libraries](../comparison#web-components)
 - [Web Components reference](./web-components-reference): every rule, server-rendered HTML, form elements, edge cases
 - [Organize your state](./complex-state-patterns) when the app grows
 - [Which tool when](./performance-best-practices), on one page

@@ -534,8 +534,63 @@ Las líneas dependen de cómo se cuenten: a mano, con o sin una pequeña clase b
 3. ¿Devuelve `render()` la plantilla? Un `return` seguido de un salto de línea no devuelve nada.
 4. ¿Hay un error en la consola, por ejemplo porque un dato todavía es `null`? Escribe `user?.name`, o muestra otra cosa hasta que llegue.
 
+
+## Comparado con otras librerías {#compared-with-other-libraries}
+
+Estas librerías se apoyan en primitivas del navegador: Custom Elements, Shadow DOM, eventos del DOM, plantillas y slots, y callbacks de ciclo de vida. Añaden estado reactivo y renderizado declarativo. jods hace lo mismo. La diferencia es un store compartido de verdad: un objeto normal que vive fuera del elemento, y que React y Preact también pueden leer y escribir.
+
+Las propiedades reactivas de Lit se quedan en cada elemento. Con jods, varios elementos, más React o Preact, comparten un `store()` como una app de React comparte estado.
+
+jods también usa sintaxis de objeto normal. Escribes `state.count++` y `state.user.name = "x"`. Las librerías de signals suelen envolver el valor: Preact signals usa `.value`, `@lit-labs/signals` usa `.get()` y `.set()`, y Solid signals usa llamadas a función. jods igual rastrea lo que lee cada `render()`, así que solo se actualizan las partes que cambiaron, sin esa sintaxis envolvente.
+
+Los tamaños de abajo son minificados + gzip de [Comparación](../comparison#web-components). Prefiere `jods/html` primero, luego `jods/h`, y después `jods/element` solo. Cada tamaño de jods incluye un `store()` completo. Los de las otras no. Hybrids sí, cuando importas su `store`. Para más sobre el equilibrio, mira [Por qué jods para Web Components](./why-jods-web-components).
+
+| Librería | Modelo de programación | Renderizado | Store compartido | Sintaxis de estado | Tamaño |
+| --- | --- | --- | --- | --- | --- |
+| jods | clase + `render()` | sin VDOM con `jods/html` | `store()` de primera clase | objeto normal | 7,23 kB con `jods/html` |
+| [Lit](https://lit.dev) | clase + `render()` | sin VDOM | trae el tuyo | props del elemento | 5,75 kB |
+| [FAST Element](https://www.fast.design) | clase + plantilla | sin VDOM | observables | campos del elemento | 14,98 kB |
+| [Hybrids](https://hybrids.js.org) | objeto normal + `define` | sin VDOM | `store` incluido | descriptores | 10,10 kB |
+| [Atomico](https://atomico.gitbook.io) | función + hooks | VDOM | props / hooks | `useProp` | 4,21 kB |
+| [Stencil](https://stenciljs.com) | clase + JSX | VDOM en runtime | trae el tuyo | `@State` | 4,20 kB |
+| [Lume Element](https://github.com/lume/element) | clase + plantilla | sin VDOM | signals | campos `@signal` | 17,88 kB |
+| [Web Component Base](https://webcomponent.io) | clase + `template` | sin VDOM | trae el tuyo | props del elemento | sin cifra |
+
+`store` + `jods/element` solo es 4,37 kB. Lit 3.3.3 es 5,75 kB con `LitElement` + `html`, sin store compartido en esa cifra. Hybrids con su `store` es 16,36 kB. El tamaño de Lume incluye `solid-js/html`. El de Stencil es un contador compilado.
+
+```js
+// jods: objeto normal compartido
+state.count++;
+state.user.name = "Ada";
+
+// Preact signals
+count.value++;
+
+// @lit-labs/signals
+count.set(count.get() + 1);
+
+// Solid signals
+setCount(count() + 1);
+```
+
+### Frameworks que generan custom elements {#frameworks-that-output-custom-elements}
+
+Svelte, Vue, Solid y Angular pueden compilar o envolver componentes como custom elements. Son frameworks completos primero. React consume custom elements, y mantiene su propio modelo de componentes.
+
+| Framework | Cómo llega al DOM |
+| --- | --- |
+| [Svelte](https://svelte.dev/docs/svelte/custom-elements) | `customElement` en `<svelte:options>` |
+| [Vue](https://vuejs.org/guide/extras/web-components#building-custom-elements-with-vue) | `defineCustomElement` |
+| [Solid](https://www.npmjs.com/package/solid-element) | `solid-element` |
+| [Angular](https://angular.dev/guide/elements) | `@angular/elements` |
+| React | consume custom elements; no los escribe como modelo principal |
+
+El mismo `store()` de jods también funciona desde React y Preact con `useJods()`, así que puedes mover un componente cada vez.
+
 ## Más
 
+- [Por qué jods para Web Components](./why-jods-web-components)
+- [Comparación de librerías de Web Components](../comparison#web-components)
 - [Referencia de Web Components](./web-components-reference): todas las reglas, HTML del servidor, elementos de formulario y casos límite
 - [Organiza tu estado](./complex-state-patterns) cuando la aplicación crezca
 - [Qué herramienta usar](./performance-best-practices), en una página
