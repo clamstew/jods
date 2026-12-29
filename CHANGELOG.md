@@ -1,5 +1,19 @@
 # jods
 
+## 6.2.1
+
+### Patch Changes
+
+- [#665](https://github.com/clamstew/jods/pull/665) [`f14e6bb`](https://github.com/clamstew/jods/commit/f14e6bb02882ca3bed178519c5614ce260ac9ace) Thanks [@clamstew](https://github.com/clamstew)! - `jods/persist/local` and `jods/sync`: a list no longer loses an item after `board.current = board.tasks[0]`. When another tab, or somebody else, chose another task, that task was written into the first one, because it is the same object. The next save then removed the first task for everybody. Now `current` becomes the task that was chosen there, and the list stays right. Each task keeps its methods, getters and computed values, also when the other side sorts the list or deletes the chosen task.
+  
+  `jods/sync` leaves out methods, as JSON does. A method of a new item arrived on the other side as an empty object.
+
+- [#674](https://github.com/clamstew/jods/pull/674) [`4cca0e3`](https://github.com/clamstew/jods/commit/4cca0e3354fb878eda26c41b3b52dcca52f6d891) Thanks [@clamstew](https://github.com/clamstew)! - The development warning for own class fields on `JodsElement` now says that in-place changes to an array or object are not reactive, and that the warning only detects assignments to the field itself. It skips same-value writes and non-writable fields, tells two classes with the same name apart, and still warns when a later write follows a re-render before the first check. Published production builds are unchanged.
+
+- [#667](https://github.com/clamstew/jods/pull/667) [`4301b3e`](https://github.com/clamstew/jods/commit/4301b3e1bec3644d4df1e091e7ca0e4006c1b310) Thanks [@clamstew](https://github.com/clamstew)! - In development, `jods/element` warns once per class and field when a `JodsElement` writes an own plain field that `render()` read and nothing re-renders. Keep UI state in `state = store({ field: ... })`. For bookkeeping that should not re-render, use `_field` or `#field`. Published production builds are unchanged.
+
+- [#682](https://github.com/clamstew/jods/pull/682) [`a7c7c0c`](https://github.com/clamstew/jods/commit/a7c7c0c8981b9e412f0a88f5ccfa175dd3ab6b4b) Thanks [@clamstew](https://github.com/clamstew)! - A read of only a user-defined Symbol key no longer follows the whole store, and adding or deleting a Symbol key no longer wakes `Object.keys()`, `in`, or a spread. A later `onUpdate()` run that reads only a user Symbol tracks nothing, the same way `computed()` does. `String(state)` and well-known Symbol reads, including `Symbol.toPrimitive`, `Symbol.toStringTag`, and `Symbol.iterator`, still follow the whole store. `getState()`, `JSON.stringify()`, and a React `useJods` selector can still react to a Symbol write. The size caps for `{ store }`, the full main entry, `{ store }` with history, `jods/react`, and `jods/preact` are raised to fit this change.
+
 ## 6.2.0
 
 ### Minor Changes
