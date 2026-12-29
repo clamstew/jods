@@ -41,11 +41,12 @@ Usa `json(app)` cuando te interesen todos los cambios, por ejemplo para comparar
 | `render()` en un `JodsElement` | cambia un valor que leyó, una vez para varias escrituras |
 | `computed()` | ha cambiado un valor que leyó, y alguien pide el resultado |
 | `onUpdate(store, fn)`, `store.subscribe(fn)` | cambia un valor que leyó, o un `computed()` que leyó da otro valor |
-| `useJods(store)` en React y Preact | cambia cualquier cosa del store |
+| `useJods(store)` en React | cambia un valor que leyó |
+| `useJods(store)` en Preact | cambia cualquier cosa del store |
 
 Con `onUpdate`, un callback que lee `app.user.name` no se ejecuta cuando cambia `app.user.age`. Lee cada valor que necesitas. Hasta la 5.x, las dos escrituras lo ejecutaban, porque las dos están debajo de `user`.
 
-Con `useJods`, reparte el estado en varios stores si un componente se renderiza demasiado. `React.memo` no ve un `push()`, porque la lista sigue siendo el mismo objeto: pasa los valores que muestra el hijo.
+En React, `useJods(store)` sin selector anota cada valor que leyó el componente. Un objeto o array anidado cuenta como un solo valor, así que un cambio dentro de él vuelve a renderizar el componente. En Preact, `useJods` sigue ejecutando el componente con cada cambio del store. `React.memo` no ve un `push()`, porque la lista sigue siendo el mismo objeto: pasa los valores que muestra el hijo.
 
 ## Lo que lee puede cambiar
 
@@ -73,7 +74,19 @@ Las listas de claves también cuentan. A `Object.keys(app.user)`, a `"age" in ap
 
 ## Dejar de escuchar
 
-`onUpdate` y `store.subscribe` devuelven una función que los detiene:
+`onUpdate` y `store.subscribe` devuelven una función que los detiene. Esa función tiene `Symbol.dispose`, así que `using` la detiene al salir del bloque:
+
+```js
+import { store } from "jods";
+
+const counter = store({ count: 0 });
+{
+  using stop = counter.subscribe(() => console.log(counter.count));
+  counter.count++;
+}
+```
+
+También puedes llamar a la función:
 
 ```js
 const stop = onUpdate(app, () => console.log(app.count));

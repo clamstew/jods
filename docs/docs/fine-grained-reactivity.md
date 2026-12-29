@@ -41,11 +41,12 @@ Use `json(app)` when you want every change, for example to compare the old and t
 | `render()` in a `JodsElement` | a value it read changes, once for several writes |
 | `computed()` | a value it read has changed, and someone asks for the result |
 | `onUpdate(store, fn)`, `store.subscribe(fn)` | a value it read changes, or a `computed()` it read gets another value |
-| `useJods(store)` in React and Preact | anything in the store changes |
+| `useJods(store)` in React | a value it read has changed |
+| `useJods(store)` in Preact | anything in the store changes |
 
 For `onUpdate`, a callback that reads `app.user.name` does not run when `app.user.age` changes. Read each value you need. Until 5.x, both writes ran it, because both are below `user`.
 
-With `useJods`, split the state into several stores if a component renders too often. `React.memo` does not see a `push()`, because the list stays the same object: pass the values the child shows instead.
+In React, `useJods(store)` without a selector notes each value the component read. A nested object or array counts as one value, so a change inside it re-renders the component. In Preact, `useJods` still runs the component on every change to the store. `React.memo` does not see a `push()`, because the list stays the same object: pass the values the child shows instead.
 
 ## What it reads can change
 
@@ -73,7 +74,19 @@ Lists of keys count too. `Object.keys(app.user)`, `"age" in app.user` and readin
 
 ## Stop listening
 
-`onUpdate` and `store.subscribe` return a function that stops them:
+`onUpdate` and `store.subscribe` return a function that stops them. That function has `Symbol.dispose`, so `using` stops it at the end of the block:
+
+```js
+import { store } from "jods";
+
+const counter = store({ count: 0 });
+{
+  using stop = counter.subscribe(() => console.log(counter.count));
+  counter.count++;
+}
+```
+
+You can also call the function:
 
 ```js
 const stop = onUpdate(app, () => console.log(app.count));

@@ -39,7 +39,7 @@ El store tiene además dos métodos:
 
 | Método | Qué hace |
 | --- | --- |
-| `subscribe(fn, { skipInitialCall? })` | Lo mismo que [`onUpdate`](#onupdate). Con `skipInitialCall: true`, `fn` no se ejecuta al principio |
+| `subscribe(fn, { skipInitialCall? })` | Lo mismo que [`onUpdate`](#onupdate). Con `skipInitialCall: true`, `fn` no se ejecuta al principio. La función que devuelve tiene `Symbol.dispose`, así que `using stop = store.subscribe(...)` cancela la suscripción al salir del bloque |
 | `getState()` | El propio objeto de estado, con las claves `computed()` y los getters como funciones. Casi siempre te conviene [`json(store)`](#-jsonstore) |
 
 En TypeScript, los tipos salen de los valores iniciales. En una lista vacía, di qué va dentro: `store({ items: [] as Item[] })`. `StoreData<T>` es el tipo del estado con las claves `computed()` como valores normales.
@@ -80,6 +80,16 @@ onUpdate(counter, () => console.log("changed"));
 
 counter.count = 1;
 stop();
+```
+
+```js
+import { onUpdate, store } from "jods";
+
+const light = store({ on: false });
+{
+  using stop = onUpdate(light, () => console.log(light.on));
+  light.on = true;
+}
 ```
 
 - **El callback no recibe argumentos.** Lee del store. Si no lee nada, se ejecuta después de cada cambio.
@@ -474,7 +484,11 @@ Las versiones publicadas no incluyen nada de esto. Vite (`vite dev`) y webpack (
 
 ### ⚛️ React y Preact (`jods/react`, `jods/preact`) {#react}
 
-`useJods(store)` devuelve el estado, y renderiza el componente después de cada cambio del store. Lee de ahí, y escribe en el store:
+Desde `jods/react`, `useJods(store)` devuelve el estado. Sin selector, el componente solo se vuelve a renderizar cuando cambia un valor que leyó. Un cambio en otra clave de primer nivel no lo renderiza. Un objeto o array anidado cuenta como un solo valor, así que un cambio dentro de él vuelve a renderizar el componente. El selector no cambia: `useJods(store, selector)` se renderiza cuando cambia el valor seleccionado.
+
+Desde `jods/preact`, `useJods(store)` devuelve el estado y renderiza el componente después de cada cambio del store.
+
+Lee de ahí, y escribe en el store:
 
 ```jsx
 import { store } from "jods";
