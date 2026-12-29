@@ -1,4 +1,4 @@
-import { all, gone, newest, record, type Op, type Place, type Recorder, type Side } from "./changes";
+import { all, gone, newest, record, same, type Op, type Place, type Recorder, type Side } from "./changes";
 import { read, text, type Link, type Message } from "./index";
 
 export interface ServeOptions {
@@ -49,7 +49,7 @@ export function serve(socket: Link, store: any, { canWrite, onError = console.er
     return !canWrite || canWrite(path, op[2].at(-1) === true && !op[3] ? undefined : r.value(op));
   };
   const hear = ({ data }: any): void => {
-    let m: Message, ops: any[], no: number[] = [];
+    let m: Message, ops: any[], no = new Set<number>();
     try {
       m = read(data);
       ops = [...(m.ops || [])];
@@ -60,17 +60,23 @@ export function serve(socket: Link, store: any, { canWrite, onError = console.er
     r.take((function* () {
       // One after the other: a change can be inside of something that came just before
       for (const [i, op] of ops.entries()) {
-        const now = Date.now(), fine = may(op);
-        if (fine && op[0] < now + 6e4) yield op;
-        else {
-          no.push(i);
-          if (fine) yield [now, ...op.slice(1)] as Op; // from tomorrow: that would win until then. The answer has it with the right time
-        }
+        const now = Date.now();
+        if (!may(op)) no.add(i);
+        else yield op[0] < now + 6e4 ? op : [now, ...op.slice(1)]; // from tomorrow: that would win until then
       }
     })(), side);
-    // It is there again. Not everybody knows what was in it
-    r.tell(ops.flatMap((op, i) => (op[3] && op[2]?.at(-1) === true && !no.includes(i) ? all(r.place(op[2].slice(0, -1))) : [])));
-    if (m.hi === undefined) return send({ ok: 1, no: no[0] === undefined ? undefined : no, ops: no.flatMap((i) => (valid(ops[i]) ? all(r.place(ops[i][2])) : [])) });
+    const back = ops.flatMap((op, i) => {
+      if (!valid(op)) return [];
+      const path: any[] = op[2], at = r.place(path);
+      // It is there again. Not everybody knows what was in it
+      if (op[3] && path.at(-1) === true && !no.has(i)) r.tell(all(r.place(path.slice(0, -1))));
+      if (same(at?.o, op)) return [];
+      // Not taken, or something else is later: then this side has to know what
+      no.add(i);
+      const around = path.slice(1).map((_, k) => r.place(path.slice(0, k + 1))?.o);
+      return [...(around.filter((x) => x) as Op[]), ...all(at)];
+    });
+    if (m.hi === undefined) return send({ ok: 1, no: no.size ? [...no] : undefined, ops: back });
     send({ ok: 1, now: Date.now(), ops: shown(r.root).filter((op) => m.hi !== r.root.o![1] || h.seq.get(op)! > m.at!) });
     r.sides.add(side);
   };

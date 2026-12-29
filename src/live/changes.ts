@@ -215,7 +215,7 @@ const make = (store: any): Recorder => {
     ops = ops.map((op) => {
       const path = op[2], old = r.place(path)?.o;
       // The server does not tell what was in there. We may still know it, for undo()
-      if (path.at(-1) === true && !op[3]) all(r.place(thing(path))).forEach((x) => stay.add(x));
+      if (path.at(-1) === true && !op[3]) all(r.place(thing(path))).forEach((x) => later(x, op) || stay.add(x));
       return same(old, op) ? (stay.add(old!), old!) : op;
     });
     prune(root, (x) => stay.has(x));
