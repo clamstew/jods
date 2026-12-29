@@ -248,6 +248,20 @@ describe("ancestor (Shadow-crossing walk)", () => {
     expect(() => ancestor(child, LooseHost)).toThrow("<span> must be inside <LooseHost>");
   });
 
+  it("uses a generic word when the start node or class has no tag name", () => {
+    const text = document.createTextNode("x");
+    document.body.appendChild(text);
+    expect(() => ancestor(text, "div.wrap")).toThrow(
+      '<node> has no ancestor matching "div.wrap"'
+    );
+
+    const child = document.createElement("span");
+    document.body.appendChild(child);
+    expect(() => ancestor(child, class extends HTMLElement {})).toThrow(
+      "<span> must be inside <anonymous>"
+    );
+  });
+
   it("selector lookup uses Element.matches, including compound selectors", () => {
     const host = document.createElement("section");
     host.className = "tabs";
@@ -280,8 +294,8 @@ describe("multi-instance tabs + JodsElement auto-track", () => {
 
       render() {
         this.renders++;
-        const tabs = ancestor(this, XTabs)?.tabs;
-        this.dataset.on = tabs?.active === this.name ? "1" : "0";
+        const tabs = ancestor(this, XTabs).tabs;
+        this.dataset.on = tabs.active === this.name ? "1" : "0";
         this.textContent = this.name;
       }
     }
@@ -349,14 +363,27 @@ describe("multi-instance tabs + JodsElement auto-track", () => {
         expectTypeOf(tabs.active).toEqualTypeOf<string>();
         const optionalHost = ancestor(this, XTabs, { optional: true });
         expectTypeOf(optionalHost).toEqualTypeOf<XTabs | null>();
+        const requiredHost = ancestor(this, XTabs, { optional: false });
+        expectTypeOf(requiredHost).toEqualTypeOf<XTabs>();
+        const flag = false as boolean;
+        const flaggedHost = ancestor(this, XTabs, { optional: flag });
+        expectTypeOf(flaggedHost).toEqualTypeOf<XTabs | null>();
         const bySelector = ancestor(this, tabsTag);
         expectTypeOf(bySelector).toEqualTypeOf<Element>();
         const optionalSelector = ancestor(this, tabsTag, { optional: true });
         expectTypeOf(optionalSelector).toEqualTypeOf<Element | null>();
+        const requiredSelector = ancestor(this, tabsTag, { optional: false });
+        expectTypeOf(requiredSelector).toEqualTypeOf<Element>();
+        const flaggedSelector = ancestor(this, tabsTag, { optional: flag });
+        expectTypeOf(flaggedSelector).toEqualTypeOf<Element | null>();
         const asTabs = ancestor<XTabs>(this, tabsTag);
         expectTypeOf(asTabs).toEqualTypeOf<XTabs>();
         const optionalTabs = ancestor<XTabs>(this, tabsTag, { optional: true });
         expectTypeOf(optionalTabs).toEqualTypeOf<XTabs | null>();
+        const requiredTabs = ancestor<XTabs>(this, tabsTag, { optional: false });
+        expectTypeOf(requiredTabs).toEqualTypeOf<XTabs>();
+        const flaggedTabs = ancestor<XTabs>(this, tabsTag, { optional: flag });
+        expectTypeOf(flaggedTabs).toEqualTypeOf<XTabs | null>();
         abstract class BaseTabs extends JodsElement {
           tabs = store<TabsStore>({ active: "a", unused: 0 });
         }
@@ -370,10 +397,16 @@ describe("multi-instance tabs + JodsElement auto-track", () => {
         void host;
         void tabs;
         void optionalHost;
+        void requiredHost;
+        void flaggedHost;
         void bySelector;
         void optionalSelector;
+        void requiredSelector;
+        void flaggedSelector;
         void asTabs;
         void optionalTabs;
+        void requiredTabs;
+        void flaggedTabs;
       }
     }
     define(tabsTag, XTabs);
