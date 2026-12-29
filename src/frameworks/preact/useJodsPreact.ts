@@ -8,7 +8,7 @@ import { changed, track, type TrackBox } from "../track";
  * them: the component re-renders only when a value it read has changed.
  * The read list from a render is kept only after that render commits.
  */
-export function useJods<T extends StoreState>(store: T & Store<T>): T {
+export function useJods<T extends StoreState>(store: T & Store<T>): T & Store<T> {
   const ref = useRef<any>(null);
   const box = ref.current || (ref.current = { l: [] });
   const [, bump] = useState(0);
@@ -32,5 +32,5 @@ export function useJods<T extends StoreState>(store: T & Store<T>): T {
     return () => box.off?.();
   });
 
-  return track(store, live) as T;
+  return track(store, live) as T & Store<T>;
 }

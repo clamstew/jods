@@ -108,7 +108,7 @@ type StoreOf<T extends StoreState> = T & Store<T>;
  * object/array slices are snapshotted so in-place mutations (`items.push`,
  * `user.name = ...`) still re-render.
  */
-export function useJods<T extends StoreState>(store: StoreOf<T>): T;
+export function useJods<T extends StoreState>(store: StoreOf<T>): StoreOf<T>;
 export function useJods<T extends StoreState, S>(
   store: StoreOf<T>,
   selector: (state: T) => S,
@@ -118,7 +118,7 @@ export function useJods<T extends StoreState, S>(
   store: StoreOf<T>,
   selector?: (state: T) => S,
   isEqual: (a: S, b: S) => boolean = Object.is
-): T | S {
+): StoreOf<T> | S {
   const box = useRef<any>(null);
   if (!box.current || box.current.store !== store) {
     box.current = {
@@ -215,5 +215,5 @@ export function useJods<T extends StoreState, S>(
     b.arm?.();
   });
   if (b.select) return snap as S;
-  return track(store, local) as T;
+  return track(store, local) as StoreOf<T>;
 }
