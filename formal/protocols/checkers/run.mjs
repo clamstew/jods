@@ -90,7 +90,10 @@ export const ROWS = [
   // ---- jods/persist/local, tabs with two versions of an app ---------------
   row("V1", "PersistVersions", "holds", "pass", "an old tab stays open while new ones come and go", versions, ["BackedUp"]),
   row("V1x", "PersistVersions", "can-fail", "fail", "same, no backup of what another version saved (4.5.0)", { ...versions, BackUpOther: false }, ["BackedUp"]),
-  row("V2", "PersistVersions", "limit", "fail", "same as V1, both keep saving: only the first backup is kept", versions, ["NothingGone"], "persist-8"),
+  // PersistVersions tracks only the first backup. #662 (fix for #317, not yet
+  // released) adds .backup2 for the latest backup, which fixes persist-8.
+  // .backup2 is overwritten by a later backup, so saved edits can still be gone.
+  row("V2", "PersistVersions", "limit", "fail", "same as V1, both keep saving: the model tracks only the first backup; persist-8 fixed by #662", versions, ["NothingGone"], "persist-8"),
   // ---- persist and sync on one store --------------------------------------
   row("B1", "PersistSync", "holds", "pass", "persist/local and sync, one tab and another device", { ...both, Tabs: ["T1"] }, ["LastWrite", "Settles"]),
   row("B2", "PersistSync", "holds", "pass", "persist/local and sync, two tabs, one of them writes", both, ["LastWrite"]),

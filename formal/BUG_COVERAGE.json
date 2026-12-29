@@ -1514,5 +1514,15 @@
     "tlc": "174 checks (126 pass, 48 expected CE; HistoryCore.tla default mode v610 passes 7/7 in base, throttle100, and inactive; historical v600 and pr650a retain expected CEs).",
     "protocols": "11/11 suites pass (80/80 TLC checks, 6/6 tlc-parser.test.mjs).",
     "otherPrs": "PR #644 (ancestor() throws by default with { optional: true } opt-out, src/element/ancestor.ts:1-47, outside ElementBinding.tla scope); PR #607 (Symbol.dispose alias on api.subscribe at src/core/store/engine.ts:531-534, teardown semantics unchanged, lines after 530 shifted +3; fine-grained useJods outside formal/tla/ scope); PR #609 (React 18 useSyncExternalStore, outside formal/tla/ scope)."
+  },
+  "unreleasedProtocolFixes": {
+    "persist-8": {
+      "status": "fixed_unreleased",
+      "fixedBy": "#662",
+      "issue": "#317",
+      "release": "not yet released",
+      "expected": "NOT REPRODUCED",
+      "description": "persist-8 is fixed by #662 (fix for #317), not yet released. persist, persist/local and indexeddb keep the first backup in <key>.backup and the latest different one in <key>.backup2, and clearPersisted() clears both. formal/protocols/checkers/repro.mjs expects persist-8 to report NOT REPRODUCED; it still reproduces on jods@6.1.0. PersistVersions row V2 remains a limit because only the first and latest backups are kept."
+    }
   }
 }

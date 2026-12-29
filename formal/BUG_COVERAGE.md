@@ -10,6 +10,10 @@
   - **Outside formal modeling (packaging, types, build, docs, dev warnings):** 9
 
 
+## Unreleased changes
+
+- **`persist-8` ([PR #662](https://github.com/clamstew/jods/pull/662), fix for [#317](https://github.com/clamstew/jods/issues/317)):** `persist-8` is fixed by #662, not yet released. `jods/persist`, `jods/persist/local` and `jods/persist/indexeddb` keep the first backup in `<key>.backup` and the latest different one in `<key>.backup2`, and `clearPersisted()` clears both. `formal/protocols/checkers/repro.mjs` expects `persist-8` to report `NOT REPRODUCED`; it still reproduces on jods@6.1.0. `PersistVersions` row `V2` remains a limit because only the first and latest backups are kept.
+
 ## Status on main @ 68e2f9654267c00dbcddc97452e80fd45624be87 (`jods@6.1.0`, tag `v6.1.0`, Release PR #646)
 
 - **Core bug reproductions (`repro-bugs.mjs`):** **1/20 reproduce** (unchanged from `e434023bb`): only `CE-7` (documented behavior). `CE-6`, `FV-500-PEEK`, and `FV-500-1` remain FIXED.
