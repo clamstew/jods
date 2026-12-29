@@ -71,7 +71,8 @@ const equal = (link: Link, r: Recorder): Stop => {
       if (m.sure) r.take(m.sure, side, true);
       if (m.from! <= r.at) r.at = Math.max(r.at, m.at!);
     }
-    if (m.ops) r.take(m.ops, side);
+    // The server has decided about it since: another tab did not know that yet when it wrote this
+    if (m.ops) r.take(m.ops.filter((op) => !r.done.has(op[1] + op[0])), side);
     if (m.hi) whole();
   };
   link.addEventListener("message", hear);
@@ -114,8 +115,8 @@ const page = (connect: () => Link, r: Recorder): Stop => {
     flying = [[]];
     own.addEventListener("message", ({ data }) => {
       if (link !== own) return;
-      const m = read(data), sent = (m.ok && flying.shift()) || [], no = (m.no || []).map((i) => sent[i]);
-      const fix = (m.fix || []).map(([i, n]) => ((sent[i][0] = n), sent[i]));
+      const m = read(data), sent = (m.ok && flying.shift()) || [], done = (i: number) => (r.done.add(sent[i][1] + sent[i][0]), sent[i]);
+      const no = (m.no || []).map(done), fix = (m.fix || []).map(([i, n]) => ((done(i)[0] = n), sent[i]));
       r.at = m.at!;
       r.count = Math.max(r.count, m.now!);
       r.take([...sent.filter((op) => !no.includes(op)), ...m.ops!], side, true, [...no, ...fix]);

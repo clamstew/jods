@@ -25,7 +25,19 @@ const host = (r: Recorder) => {
     forget(r.root, undefined, Date.now() - 30 * 864e5);
     r.root.o = [0, at.toString(36), [], r.root.o![3]];
     r.tell([], undefined, true, true); // the file has to forget it too
-    r.sides.add((ops) => ops.forEach((op) => seq.set(op, ++h.at)));
+    let again: 1 | undefined;
+    r.sides.add((ops) => {
+      for (const op of ops) seq.set(op, ++h.at);
+      if (again) return;
+      // Pages do not know what was in something that was gone when they came. Now it is there again, or something else is
+      // in its place. So everybody has to hear of what was written in there later
+      again = 1;
+      for (const op of ops) {
+        const path = op[2], end = path.at(-1);
+        if (end === true ? op[3] : end !== null) r.tell(all(r.place(end === true ? path.slice(0, -1) : path)).filter((x) => x !== op));
+      }
+      again = undefined;
+    });
   }
   return h;
 };
@@ -85,8 +97,8 @@ export function serve(socket: Link, store: any, { canWrite, onError = console.er
       return end(), socket.close?.();
     }
     r.take((function* () {
-      // One after the other: a change can be inside of something that came just before
-      for (const [i, op] of ops.entries()) {
+      // One after the other: a change can be inside of something that came just before. After a reload they can be in another order
+      for (const [i, op] of [...ops.entries()].sort(([, a], [, b]) => a?.[0] - b?.[0])) {
         const right = may(op) && (op[0] > now + 6e4 ? fixed(h, op, now) : op[0]);
         if (!right) {
           no.add(i);
@@ -99,8 +111,6 @@ export function serve(socket: Link, store: any, { canWrite, onError = console.er
     const back = ops.flatMap((op, i) => {
       if (!valid(op)) return [];
       const path: any[] = op[2], at = r.place(path);
-      // It is there again. Not everybody knows what was in it
-      if (op[3] && path.at(-1) === true && !no.has(i)) r.tell(all(r.place(path.slice(0, -1))));
       if (!same(at?.o, op)) no.add(i); // not taken, or something else is later
       else if (!fix.has(i)) return [];
       const around = path.slice(1).map((_, k) => r.place(path.slice(0, k + 1))?.o);

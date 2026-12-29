@@ -158,5 +158,41 @@ const data = { title: "Board", tasks: [{ id: 1, text: "one", done: false }, { id
     is("both write the time in a subscriber: it ends", runs < 9, true);
   }
 }
+{ // What a long random run found
+  const start = { user: { name: "Pip", city: "Oak" }, own: {} };
+  { // a does not know that it was deleted, and writes into it. b knows, and made a new one before that. c comes in between
+    const server = store(structuredClone(start)), net = { up: true, server }, late = { up: true, server }, a = page(net, start), b = page(late, start); run();
+    const back = async (x) => { while (!x.link.open) await wait(50), run(); };
+    net.up = false; cut(); delete server.user; await back(b); late.up = false; cut();
+    b.s.user = { name: "Dewey", city: "Elm" }; flush(); await wait(2); a.s.user.name = "Ada"; flush();
+    net.up = true; await back(a); const c = page(net, start); run(); is("a page comes while it is gone", [c.s.user, server.user], [undefined, undefined]);
+    late.up = true; await back(b);
+    is("then it is there again: everybody has the same, also what was written into it meanwhile", [a.s, b.s, c.s, server].map((s) => s.user), Array(4).fill({ name: "Ada", city: "Elm" }));
+  }
+  { // Deleted, and taken back while offline. The server starts again and has forgotten it
+    const net = { up: true, server: store(structuredClone(start)) }, a = page(net, start); run();
+    a.s.own.note = { text: "mine", tags: ["x"] }; run(); a.s.own.note.tags.push("y"); run(); delete a.s.own.note; run();
+    net.up = false; cut(); a.h.undo(); flush(); net.server = store(structuredClone(start)); net.up = true; while (!a.link.open) await wait(50), run();
+    is("what was taken back while offline is there, with all that was in it", [a.s.own, net.server.own, a.link.waiting], [{ note: { text: "mine", tags: ["x", "y"] } }, { note: { text: "mine", tags: ["x", "y"] } }, 0]);
+  }
+  { // The server does not allow to move a row
+    const list = [1, 2, 3].map((id) => ({ id })), net = { up: true, server: store({ list }), options: { canWrite: () => false } }, a = page(net, { list }); run();
+    a.s.list.reverse(); run(); is("a move that is not allowed goes back", [a.s.list.map((x) => x.id), a.link.waiting], [[1, 2, 3], 0]);
+  }
+  for (const [what, ms, options] of [["whose clock is 50 minutes ahead", 3e6], ["that write what is not allowed", 0, { canWrite: (path) => path[0] !== "own" }]]) {
+    // Both tell each other of it, and both send it. The other one's message is always a little late
+    const net = { up: false, server: store(structuredClone(start)), options }, tabs = [], news = [], { now } = Date; Date.now = () => now() + ms;
+    for (const k of [0, 1]) { const s = store(structuredClone(start)); let fn; sync({ postMessage: (data) => news.push([k, data]), addEventListener: (t, f) => (fn = f) }, s); tabs.push({ s, link: sync(() => dial(net), s), hear: (data) => fn({ data }) }); }
+    const tell = () => { for (const [k, data] of news.splice(0)) tabs[1 - k].hear(data); flush(); };
+    for (let k = 9; k--; ) tell(); tabs[0].s.own.x = 1; tabs[0].s.user.name = "Ada"; flush(); for (let k = 9; k--; ) tell();
+    net.up = true; Date.now = now; let rounds = 0; for (; rounds < 50 && (!rounds || news.length); rounds++) { for (const w of wires) w.open(), w.run(); flush(); tell(); }
+    is("two tabs " + what + ": they come to rest", [rounds < 9, tabs.map((t) => [t.s.user.name, t.s.own, t.link.waiting])], [true, Array(2).fill(["Ada", options ? {} : { x: 1 }, 0])]);
+  }
+  { // Two tabs saved in the same millisecond, so after a reload a deletion comes before what it deletes
+    const net = { up: true, server: store(structuredClone(start)) }, a = dial(net), said = [], n = Date.now(); a.on.message.push(({ data }) => said.push(JSON.parse(data).no)); a.open();
+    a.send(JSON.stringify({ ops: [[n + 9, "me", ["own", "x", true], 0], [n, "me", ["own", "x"], 2], [n + 5, "me", ["own", "y"], 3]] })); a.run();
+    is("a deletion that comes too early counts", [net.server.own, said], [{ y: 3 }, [null]]);
+  }
+}
 console.log(fails ? fails + " WRONG" : "all right");
 process.exit();

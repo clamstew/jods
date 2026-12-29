@@ -182,9 +182,9 @@ const run = (mode) => {
       () => storm && w && (w.dead = true),
       () => { if (storm) for (const b of world.browsers) if (b.kind === "saved") b.full = coin(0.4) && b.size() + int(3000); },
       () => coin(0.4) && (version = 2), () => {
-        // What was deleted so long ago is forgotten when the server starts. So nobody can take steps back that are older than that, or say so later
+        // What was deleted so long ago is forgotten when the server starts. So nobody can take steps back that are older than that
+        for (let k = 99; k--; ) for (const t of world.tabs) hear(t); // a tab does not wait for weeks to hear of another one
         now += 40 * 864e5; for (const t of world.tabs) t.old = true;
-        for (const [name, t] of world.left) if (t.undid) t.acted = false, world.left.delete(name);
         if (coin()) world.server && stopServer(), startServer();
       },
       ...(odd ? [() => { who = t.name; as(t, () => { const box = t.s.boxes?.length && pick([...t.s.boxes]); if (box?.rows?.push) box.rows.push({ id: who + ++c, n: 0 }); }); }] : []),
@@ -226,7 +226,7 @@ const run = (mode) => {
   for (const [name, t] of world.left) if (own() && !(t.b.many && Math.abs(t.b.off) > 6e4 && world.starts > 1)) { kept++; if (world.server.s.own[name] !== t.expect) bad("what somebody did is lost", "\n " + name + " left " + t.expect + ", the server has " + world.server.s.own[name]); }
 };
 const until = real() + seconds * 1000;
-for (let k = +(process.env.SEED || 1); real() < until; k++) {
+for (let k = +(process.env.SEED || process.env.FROM || 1); real() < until; k++) {
   for (const mode of modes) {
     title = k + " " + mode; programs++;
     try { run(mode); } catch (e) { if (typeof e !== "string") try { bad("error: " + e.message, e.stack.split("\n").slice(0, 9).join("\n")); } catch {} }

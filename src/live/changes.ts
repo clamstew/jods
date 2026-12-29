@@ -60,7 +60,7 @@ export const inner = (v: any, step: any): any => {
 /** Where a row stands. Two at one position stand in the order of their ids */
 const spot = (p: Place | undefined, v: any, id: any): [number, string] => {
   const q = p?.r?.get(id);
-  return [q?.c?.get(null)?.o![3] ?? q?.o?.[4] ?? (names(v) as any).get(id), typeof id + id];
+  return [q?.c?.get(null)?.o?.[3] ?? q?.o?.[4] ?? (names(v) as any).get(id), typeof id + id];
 };
 const before = (a: [number, string], b: [number, string]) => a[0] < b[0] || (a[0] === b[0] && a[1] < b[1]);
 /** All changes in this place. */
@@ -107,6 +107,8 @@ export interface Recorder {
   sides: Set<Side>;
   /** The changes that the server does not have yet. */
   wait: Set<Op>;
+  /** By whom and which number: the server did not take these, or gave them another number. */
+  done: Set<string>;
   /** The highest number that we know. The next change gets a higher one, so it counts as later than all that is known here. */
   count: number;
   /** We know all that the server had when it had counted this far. */
@@ -186,6 +188,7 @@ const make = (store: any): Recorder => {
   const r: Recorder = {
     root, wait, take,
     sides: new Set(),
+    done: new Set(),
     count: 0,
     at: 0,
     host: false,
@@ -227,6 +230,8 @@ const make = (store: any): Recorder => {
   };
   /** All that the other side has. What else it had before is gone there, for example because it lost it. Only what it has not heard of stays. */
   const replace = (ops: Op[]): Op[] => {
+    // undo() brought something back, and the server did not hear of it yet. It may not know any more what was in there
+    for (const op of wait) if (op[2].at(-1) === true && op[3]) all(r.place(thing(op[2]))).forEach((x) => wait.add(x));
     const stay = new Set(wait);
     first = isStart(root.o![1]);
     ops = ops.map((op) => {
