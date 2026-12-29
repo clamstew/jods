@@ -1,13 +1,27 @@
 /**
  * @vitest-environment jsdom
  */
-import { describe, it, expect, afterEach } from "vitest";
+import { describe, it, expect, afterEach, vi } from "vitest";
 import { h, render } from "preact";
 import { Suspense } from "preact/compat";
 import { act, cleanup } from "@testing-library/preact";
 import { useEffect, useState } from "preact/hooks";
 import { computed, onUpdate, store } from "../../..";
 import { useJods } from "../../../frameworks/preact/useJodsPreact";
+import type { TrackBox } from "../../../frameworks/track";
+
+const tracked: { box?: TrackBox } = {};
+
+vi.mock("../../../frameworks/track", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../../frameworks/track")>();
+  return {
+    ...actual,
+    track(o: object, b: TrackBox) {
+      tracked.box = b;
+      return actual.track(o, b);
+    },
+  };
+});
 
 afterEach(() => {
   cleanup();
@@ -525,6 +539,20 @@ describe("useJods Preact stops tracking after commit", () => {
     });
     expect(el.textContent).toBe("3");
     expect(renders).toBe(afterRead + 1);
+    unmount();
+  });
+
+  it("keeps the committed read list from growing when an effect reads another key", async () => {
+    const s = store({ a: 1, secret: 0 });
+    function View() {
+      const st = useJods(s);
+      useEffect(() => {
+        void st.secret;
+      }, [st]);
+      return h("span", null, String(st.a));
+    }
+    const { unmount } = mount(h(View, null));
+    expect(tracked.box?.l.length).toBe(3);
     unmount();
   });
 });
