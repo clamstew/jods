@@ -11,16 +11,16 @@ Un bundler solo toma lo que importas. Así que empieza con `store` y suma lo que
 
 | Función | Añade (gzip) | Para | Importas |
 | --- | ---: | --- | --- |
-| `store` | **2,92 kB** | Tu estado | `store` |
+| `store` | **2,94 kB** | Tu estado | `store` |
 | `computed` | +437 B | Valores que siguen a otros valores | `computed` |
 | `json` | +776 B | Una copia simple del store | `json` |
-| `jods/react` | +223 B | React | `useJods` |
-| `jods/preact` | +137 B | Preact | `useJods` |
-| `jods/element` | +1,43 kB | Web Components | `JodsElement` |
+| `jods/react` | +1,19 kB | React | `useJods` |
+| `jods/preact` | +138 B | Preact | `useJods` |
+| `jods/element` | +1,42 kB | Web Components | `JodsElement` |
 | `jods/html` | +2,90 kB | Plantillas HTML para ellos | `html` |
 | `jods/persist/local` | +1,08 kB | Guardar en `localStorage` | `persist` |
 | `jods/persist` | +3,51 kB | Guardar en cualquier almacenamiento, con versiones y más opciones | `persist` |
-| `jods/history` | +1,51 kB | Deshacer y viajar en el tiempo | `history` |
+| `jods/history` | +1,50 kB | Deshacer y viajar en el tiempo | `history` |
 | `jods/sync` | +3,74 kB | Sincronizar pestañas o dispositivos en ambos sentidos | `sync` |
 
 Tu framework y Zod no se cuentan, porque tu aplicación ya los tiene.
@@ -31,17 +31,17 @@ Todo lo demás:
 | --- | ---: | --- | --- |
 | `onUpdate` | +43 B | Ejecutar código después de un cambio | `onUpdate` |
 | `diff` | +1,16 kB | Qué cambió entre dos copias | `diff` |
-| `jods/diff` | +1,17 kB | El mismo `diff`, en su propia entrada | `diff` |
+| `jods/diff` | +1,16 kB | El mismo `diff`, en su propia entrada | `diff` |
 | `jods/html/hydrate` | +3,67 kB | Adoptar el HTML del servidor que coincide | `html` |
-| `jods/h` | +273 B | Una forma más pequeña de crear elementos | `h` |
-| `jods/list` | +447 B | Listas que conservan sus filas | `reconcileList` |
-| `jods/persist/session` | +645 B | Guardar en `sessionStorage` | `persist` |
+| `jods/h` | +271 B | Una forma más pequeña de crear elementos | `h` |
+| `jods/list` | +446 B | Listas que conservan sus filas | `reconcileList` |
+| `jods/persist/session` | +643 B | Guardar en `sessionStorage` | `persist` |
 | `jods/persist/indexeddb` | +1,28 kB | Guardar en IndexedDB | `persist` |
-| `jods/persist/adapters` | +283 B | IndexedDB para `jods/persist`; hay más como este | `createIndexedDBStorage` |
-| `jods/batch` | +229 B | Varias escrituras, una actualización | `batch` |
-| `jods/stream` | +1,70 kB | Eventos de un servidor a un store | `stream` |
-| `jods/i18n` | +477 B | Traducciones | `i18n` |
-| `jods/zod` | +26 B | Un nombre corto para Zod | `j` |
+| `jods/persist/adapters` | +289 B | IndexedDB para `jods/persist`; hay más como este | `createIndexedDBStorage` |
+| `jods/batch` | +228 B | Varias escrituras, una actualización | `batch` |
+| `jods/stream` | +1,69 kB | Eventos de un servidor a un store | `stream` |
+| `jods/i18n` | +476 B | Traducciones | `i18n` |
+| `jods/zod` | +29 B | Un nombre corto para Zod | `j` |
 
 `computed`, `json` y `onUpdate` vienen de `jods`, igual que `store`. `diff` viene de `jods/diff`.
 
@@ -51,11 +51,11 @@ Las funciones comparten código, así que juntas pueden costar un poco menos que
 
 | Tu aplicación usa | Total (gzip) |
 | --- | ---: |
-| `store` + `jods/element` | 4,35 kB |
-| `store` + `jods/element` + `jods/h` | 4,60 kB |
-| `store` + `jods/element` + `jods/html` | 7,20 kB |
-| `store` + `jods/react` | 3,15 kB |
-| `store` + `jods/react` + `jods/persist` + `jods/history` | 8,10 kB |
+| `store` + `jods/element` | 4,37 kB |
+| `store` + `jods/element` + `jods/h` | 4,62 kB |
+| `store` + `jods/element` + `jods/html` | 7,23 kB |
+| `store` + `jods/react` | 4,14 kB |
+| `store` + `jods/react` + `jods/persist` + `jods/history` | 9,02 kB |
 
 ## ¿Es pequeño? {#compared}
 
@@ -75,11 +75,11 @@ La CI falla cuando una entrada supera su límite en [`.size-limit.json`](https:/
 
 | Entrada | Todo su contenido (gzip) | Límite |
 | --- | ---: | ---: |
-| `store` | 2,92 kB | 2,95 kB |
-| `jods` | 4,21 kB | 4,25 kB |
-| `jods/react` | 7,68 kB | 8,60 kB |
-| `jods/preact` | 7,41 kB | 7,45 kB |
-| `jods/element` | 2,46 kB | 2,70 kB |
+| `store` | 2,94 kB | 2,95 kB |
+| `jods` | 4,23 kB | 4,25 kB |
+| `jods/react` | 8,45 kB | 8,60 kB |
+| `jods/preact` | 7,43 kB | 7,45 kB |
+| `jods/element` | 2,57 kB | 2,70 kB |
 | `jods/html` | 3,05 kB | 3,70 kB |
 | `jods/html/hydrate` | 3,85 kB | 4,5 kB |
 | `jods/h` | 424 B | 475 B |
@@ -89,7 +89,7 @@ La CI falla cuando una entrada supera su límite en [`.size-limit.json`](https:/
 | `jods/persist/indexeddb` | 1,44 kB | 1,45 kB |
 | `jods/persist` | 4,40 kB | 4,50 kB |
 | `jods/persist/adapters` | 1,52 kB | 1,60 kB |
-| `jods/history` | 3,70 kB | 3,70 kB |
+| `jods/history` | 3,72 kB | 3,75 kB |
 | `jods/batch` | 1,51 kB | 1,60 kB |
 | `jods/sync` | 4,43 kB | 4,50 kB |
 | `jods/stream` | 3,13 kB | 3,20 kB |

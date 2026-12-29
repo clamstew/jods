@@ -42,7 +42,7 @@ export function Profile() {
 - **Read from the hook, write to the store.** `user.first = "Ash"` updates the page. Writing to what `useJods()` returned does not.
 - **Make the store outside the component.** Inside, each render would make a new one. For state of one component, `useState` is enough.
 - **Optional selector:** `useJods(user, (s) => s.first)` re-renders only when that value changes. Pass a third `isEqual` when you return a new object or array each time.
-- **Without a selector, the component renders on every change to that store,** also when it does not show the changed value. Several small stores keep that cheap.
+- **Without a selector, the component re-renders only when a value it read has changed.** A write to a key it did not read does not render it.
 - **`React.memo` and lists:** `user.tags.push("new")` keeps the same array, so a `memo` child that gets `tags` does not render. Pass it the values it shows, or give it its own `useJods()` with a selector.
 
 To save the store, see [State Persistence](../state-persistence#framework-integration). React 18 or later (`useSyncExternalStore` from `"react"`).
