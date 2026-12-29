@@ -69,7 +69,7 @@ TodoApp.define("todo-app");
       '@submit does not reload the page: no preventDefault(). Other buttons in a form need type="button".',
       'Edit form with Save: <form @submit=${e => { todo.text = e.target.elements.text.value; e.target.reset(); }}> with <input name="text" value=${todo.text}>. Not .value= here: each render would put the saved text back. In a <textarea>: .defaultValue=. As a component, with a key: <main><todo-edit key=${todo.id} .todo=${todo}></todo-edit></main> (before 5.0, key only works in its own html: ${html`<todo-edit key=...>`}). No copied draft.',
       "Props: static props = { todo: null as any }, render({ todo }: typeof TodoRow.props), and <todo-row .todo=${todo}>.",
-      "Share state: import a store, pass a prop, or ancestor(this, ParentClass).",
+      "Own UI: state = store({ open: false }). Plain fields not reactive (_x/#x). Share: import, prop, ancestor().",
       // Without this server, that page has no other topics: page.ts leaves these two notes out.
       'To tell people that a save failed, for example because the storage is full: persist(todos, "todos", { onError: () => (page.warning = "Not saved") }), with page as a store that is not saved. Without it, only the console says so. Also in jods/persist/session and jods/persist/indexeddb. More: get_jods_example with topic persist.',
       'Short forms. A part without its own state can be a function: const badge = user => html`<b>${user.name}</b>`, used as ${badge(user)}. Only if it is there: ${user.note && html`...`}, but count > 0 && ... for a number, because 0 shows. A form with several fields: Object.assign with FormData (topic edit). Several pages: one object with a view for each (topic pages). More: get_jods_example with a topic.',
@@ -228,7 +228,7 @@ XCounter.define("x-counter");
       "@event, .property (inputs, objects, lists), ?attribute (on or off), attribute=${value}.",
       "false removes an attribute. aria-expanded=${open} writes the words true and false.",
       "Only what changed is updated, so inputs keep their focus and text.",
-      "State for one element only: a field, state = store({ ... }), and render({ state }).",
+      "State for one element only: state = store({ ... }) and render({ state }). Plain fields are not reactive; use _x or #x for bookkeeping.",
       "Timers and page events: start them in onconnect(), with { signal: this.signal } or a clean-up in ondisconnect().",
       'A keyboard shortcut must not run while someone types: if ((e.composedPath()[0] as Element).closest("input, textarea, select, [contenteditable]")) return. In a shadow root, e.target is not the field.',
     ],
@@ -479,8 +479,9 @@ class LevelMeter extends JodsElement {
 LevelMeter.define("level-meter");
 `,
     notes: [
-      "For canvas, or when you change the elements yourself. Otherwise use jods/html.",
+      "For canvas, or when you change the elements yourself. Otherwise use jods/html. Coding agents should prefer jods/h for new apps.",
       "build(root) runs once, render() on each change of what it read.",
+      "Own UI state: state = store({ ... }). A plain field such as open = false is not reactive; use _x or #x for bookkeeping.",
     ],
   },
   h: {
@@ -489,28 +490,28 @@ LevelMeter.define("level-meter");
 import { JodsElement } from "jods/element";
 import { h } from "jods/h";
 
-const counter = store({ count: 0 });
-
 class XCounter extends JodsElement {
+  state = store({ count: 0 });
   b = h("b");
 
   build(root: ParentNode) {
     root.append(
-      h("button", { onclick: () => counter.count-- }, "-"),
+      h("button", { onclick: () => this.state.count-- }, "-"),
       this.b,
-      h("button", { onclick: () => counter.count++ }, "+")
+      h("button", { onclick: () => this.state.count++ }, "+")
     );
   }
 
-  render({ b }: XCounter) {
-    b.textContent = String(counter.count);
+  render({ state, b }: XCounter) {
+    b.textContent = String(state.count);
   }
 }
 XCounter.define("x-counter");
 `,
     notes: [
-      "Only when size matters most. jods/html is the default.",
+      "Only when size matters most. jods/html is the default for people writing by hand.",
       "Make inputs, buttons and links in build(), which runs once. Made in render(), they lose their focus.",
+      "Own UI state: state = store({ ... }). Plain fields are not reactive; use _x or #x for bookkeeping.",
       "Lists: topic jods/list. No SVG.",
     ],
   },

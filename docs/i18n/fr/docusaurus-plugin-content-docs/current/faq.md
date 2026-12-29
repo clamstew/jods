@@ -270,7 +270,7 @@ Le parent écoute avec `@pick=${e => theme.color = e.detail}`. Sans `bubbles`, s
 
 ### Comment donner à chaque élément son propre état ? {#own-state}
 
-Faites du store un champ de la classe : `state = store({ open: false })`, et lisez-le avec `render({ state })`. Un store hors de la classe est partagé par tous les éléments.
+Faites du store un champ de la classe : `state = store({ open: false })`, et lisez-le avec `render({ state })`. Un store hors de la classe est partagé par tous les éléments. Les champs de classe ordinaires tels que `open = false` ne sont pas réactifs. Correctif : mettez la valeur dans un store, ou appelez `this.update()` après l'écriture. Pour la comptabilité qui ne doit pas re-render, utilisez `_field` ou `#field`. Uniquement en développement, un changement d'un champ de classe propre sans re-render avertit une fois ; en production cela ajoute 0 B. [Plus](./guides/web-components#own-fields-not-reactive)
 
 ### Mon CSS ou Tailwind ne fait rien dans un composant. Y a-t-il un shadow root ? {#shadow-root}
 
