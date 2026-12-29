@@ -8,7 +8,7 @@
 // lost. sessionStorage belongs to one tab, so none of this
 // is in web-storage.ts: `jods/persist/session` would pay for it. The load, backup,
 // pagehide and pageshow rules are alike there, so a fix here may be needed there too.
-import { COMPUTED_SYMBOL, close, isOpen, NODE, open } from "../core/store/engine";
+import { COMPUTED_SYMBOL, flush as tell, NODE, storeOf, subscribe } from "../core/store/engine";
 import { bad, shape, type WebPersistOptions } from "./web-storage";
 
 export type { WebPersistOptions };
@@ -148,9 +148,8 @@ export function persist(
           last = { ...last, ...out };
         } else out = seen;
 
-        busy = 1;
-        const batched = isOpen(store); // batched: a batch of the app is open
-        open(store); // subscribers run once, when every value is complete
+        tell(); // what the app wrote before
+        busy = 1; // subscribers run once, when every value is complete
         // clash: more than 1 when both tabs made an item with the same new id, as `nextId++` does.
         // Then nothing is merged, or two items would have that id. Once it is 1, it stays: what
         // comes in from the other tab after that is no clash. And to count takes long.
@@ -161,7 +160,7 @@ export function persist(
             if (!drop(k) && text(out[k]) != text(seen[k])) {
               // Merge what this tab changed and did not save: a waiting change, or in an open batch
               // one that is not told yet.
-              const mine = (!event || timer || batched) && text(now[k]) != text(seen[k]);
+              const mine = (!event || timer) && text(now[k]) != text(seen[k]);
               // This looks at everything, so not for each number and text. It reads `store`:
               // `both` changes `now`, even if it throws.
               if (mine && clash > 1 && shape(now[k]))
@@ -176,11 +175,7 @@ export function persist(
             // The value is frozen, or both tabs changed the same place
           }
         }
-        try {
-          close();
-        } catch {
-          /* a subscriber threw */
-        }
+        tell();
         busy = 0;
 
         if (!event) {
@@ -208,7 +203,7 @@ export function persist(
     if (timer) save((timer = 0));
   };
   // unsub: store unsubscribe
-  const unsub = store.subscribe(() => {
+  const unsub = subscribe(storeOf(store)!, () => {
     // What subscribers write now follows from the other tab's values. Saving it
     // could start an endless exchange, as with `updatedAt = Date.now()`.
     if (!busy && s) {

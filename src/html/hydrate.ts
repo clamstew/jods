@@ -136,12 +136,11 @@ const takeHole = (value: any, parent: any, from: any, stop: any, bound: any): an
 export function html(strings: TemplateStringsArray, ...values: HtmlValue[]): HtmlResult {
   const r: any = new Result(strings, values);
   r[jodsHydrate] = 1; // hyd: this result can adopt SSR nodes
-  r[jodsRender] = (root: ParentNode, hyd?: number) => {
-    if (!hyd) return paint(root, r);
-    const made = root.firstChild && adopt(r, root, root.firstChild, null);
-    if (!made) return paint(root, r), false;
-    (root as any)[ROOT] = made[0];
-    return true;
+  // The first drawing takes over what is there already. If that is something else, it is replaced.
+  r[jodsRender] = (root: any) => {
+    const made = root[ROOT] === undefined && root.firstChild && adopt(r, root, root.firstChild, null);
+    if (made) root[ROOT] = made[0];
+    else paint(root, r);
   };
   return r;
 }

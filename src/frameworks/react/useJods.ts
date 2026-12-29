@@ -6,8 +6,8 @@ import {
 } from "react";
 import { Store, StoreState } from "../../core/store";
 import { isComputed } from "../../core/computed-value";
-import { storeOf } from "../../core/store/engine";
-import { changed, kind, track, type TrackBox } from "../track";
+import { G, stateOf, storeOf } from "../../core/store/engine";
+import { follower, kind, track, view } from "../track";
 
 function proxied<T extends object>(target: T, store: T & Store<T>): T {
   return new Proxy(target, {
@@ -98,12 +98,10 @@ type StoreOf<T extends StoreState> = T & Store<T>;
  * React hook for a Jods store. Uses `useSyncExternalStore` for tear-free
  * concurrent rendering and SSR (`getServerSnapshot`). Requires React 18+.
  *
- * Without a selector, reads are tracked the same way core tracks them: each
- * read records the object, the key, and the value, and the component re-renders
- * only when `Object.is` says a recorded value changed. Reading `st.user.name`
- * records `user` on the store and `name` on that object, so replacing `user`
- * re-renders even when `name` is unchanged, and an in-place write to a sibling
- * key such as `user.age` does not. Optional `selector` / `isEqual` (default
+ * Without a selector, the component draws again only when something was written
+ * that its last drawing read. Reading `st.user.name` reads `user` of the store and
+ * `name` of that object, so a new `user` draws again even if the name is the same,
+ * and a write to `user.age` does not. Optional `selector` / `isEqual` (default
  * `Object.is`) skip re-renders when the selected slice is unchanged. Plain
  * object/array slices are snapshotted so in-place mutations (`items.push`,
  * `user.name = ...`) still re-render.
@@ -119,101 +117,31 @@ export function useJods<T extends StoreState, S>(
   selector?: (state: T) => S,
   isEqual: (a: S, b: S) => boolean = Object.is
 ): T | S {
-  const box = useRef<any>(null);
-  if (!box.current || box.current.store !== store) {
-    box.current = {
-      store,
-      select: selector,
-      eq: isEqual,
-      held: undefined,
-      shown: undefined,
-      ready: 0,
-      gen: 0,
-      seenGen: -1,
-      seenSelect: selector,
-      seenEq: isEqual,
-      l: [],
-      n: 0,
-    };
-  }
-  const b = box.current;
+  const ref = useRef<any>(null);
+  const b = ref.current?.store === store ? ref.current : (ref.current = { store, n: 0, me: follower(store), done: [] });
+  const now = view();
   b.select = selector;
-  b.eq = isEqual;
 
   const getSnapshot = (): S | T | number => {
-    if (!b.select) return b.n;
-    if (b.ready && b.seenGen === b.gen && b.seenSelect === b.select && b.seenEq === b.eq) return b.shown;
-    const state = proxied(store.getState(), store);
-    const live = b.select(state);
-    const custom = b.eq !== Object.is;
-    if (b.ready && (custom ? b.eq(b.held, live) : same(b.held, live))) {
-      b.seenGen = b.gen;
-      b.seenSelect = b.select;
-      b.seenEq = b.eq;
-      return b.shown;
+    if (!selector) return b.n;
+    // Nothing was written since, and it is the same question
+    const key = [G.gen, selector, isEqual];
+    if (key.every((k, i) => k === b.done[i])) return b.shown;
+    const live = selector(proxied(stateOf(storeOf(store)!), store));
+    if (!b.done[0] || !(isEqual === Object.is ? same(b.held, live) : isEqual(b.held, live))) {
+      b.held = clone(live);
+      b.shown = kind(live) ? b.held : live;
     }
-    b.held = clone(live);
-    b.shown = kind(live) ? b.held : live;
-    b.ready = 1;
-    b.seenGen = b.gen;
-    b.seenSelect = b.select;
-    b.seenEq = b.eq;
+    b.done = key;
     return b.shown;
   };
 
-  const local: TrackBox = { l: [], on: 1 };
-
   const subscribe = useCallback(
-    (onChange: () => void) => {
-      const listen = () => {
-        if (b.select) {
-          b.gen++;
-          onChange();
-          return;
-        }
-        if (!b.l.length || changed(b.l)) {
-          b.n++;
-          onChange();
-        }
-      };
-      const arm = () => {
-        if (typeof b.off === "function") b.off();
-        b.off = store.subscribe(listen, { skipInitialCall: true });
-      };
-      b.arm = arm;
-      arm();
-      if (b.select) {
-        const prev = b.shown;
-        b.gen++;
-        if (!Object.is(prev, getSnapshot())) onChange();
-      } else if (!b.l.length) {
-        const writes = storeOf(store)?.n;
-        if (b.writes !== writes) {
-          b.writes = writes;
-          b.n++;
-          onChange();
-        }
-      } else if (changed(b.l)) {
-        b.n++;
-        onChange();
-      }
-      return () => {
-        b.arm = 0;
-        if (typeof b.off === "function") b.off();
-        b.off = 0;
-      };
-    },
+    (draw: () => void) => b.me.start(() => (b.n++, draw(), !b.select)),
     [store]
   );
-
   const snap = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
-  useInsertionEffect(() => {
-    if (b.select) return;
-    local.on = 0;
-    b.l = local.l;
-    b.writes = storeOf(store)?.n;
-    b.arm?.();
-  });
-  if (b.select) return snap as S;
-  return track(store, local) as T;
+  if (selector) now.l.push(storeOf(store), 0, 0); // it hears of every write, and React compares what it selects
+  useInsertionEffect(() => b.me.take(now));
+  return selector ? (snap as S) : (track(store, now) as T);
 }

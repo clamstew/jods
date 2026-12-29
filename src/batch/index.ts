@@ -1,48 +1,32 @@
 /**
  * Coding agents: `AGENTS.d.ts` in this package has the main entries on one page, with examples.
+ *
+ * Nobody needs this to write several values: who listens hears once of all that one handler writes.
+ * It is there for code that goes on with what they did, for example to put the focus into a field that `fn` has shown.
  */
 import type { Store } from "../core/store";
-import { G, open, close, deliver, isOpen, storeOf, type StoreSource } from "../core/store/engine";
+import { flush, storeOf } from "../core/store/engine";
 
-const { batches } = G;
-const begin = (x: any): StoreSource => {
-  const s = storeOf(x);
-  if (!s) throw new TypeError("batch expects a jods store root");
-  open(x);
-  return s;
-};
+let open = 0;
 /** Opens a batch by hand, until its own commitBatch(). */
 export function beginBatch<T extends object>(store: Store<T>): void {
-  begin(store);
+  if (!storeOf(store)) throw new TypeError("batch expects a jods store root");
+  open++;
 }
-// Subscribers hear at the end of the outermost batch of their store.
-/** Ends the batch that was opened last. */
+/** Ends the batch that was opened last. After the outermost one, everybody has heard, and the page is drawn. */
 export function commitBatch(): void {
-  close();
+  if (open && !--open) flush();
 }
 /** Is a batch open, of any store? */
 export function isBatchActive(): boolean {
-  return isOpen();
+  return !!open;
 }
-/**
- * The subscribers of `store` hear once of the writes in `fn`, at the end. Returns what `fn` returns.
- * If `fn` throws, they hear of what it wrote until then, and the error goes on.
- */
+/** Runs `fn` and gives back its result. Everybody who listens hears of the writes in it at its end, and not after all of your code. */
 export function batch<T extends object, R>(store: Store<T>, fn: () => R): R {
-  const at = batches.length, inside = batches.includes(storeOf(store)!), s = begin(store);
-  let failed = 1; // failed: `fn` threw
+  beginBatch(store);
   try {
-    const out = fn();
-    failed = 0;
-    return out;
+    return fn();
   } finally {
-    // A throw ends every batch this call opened, also `beginBatch()` of another store.
-    if (failed) while (batches.length > at) close();
-    else {
-      const i = batches.lastIndexOf(s);
-      if (i >= 0) batches.splice(i, 1);
-      // Also when `fn` left a beginBatch() open, or ended the one around it with commitBatch().
-      if (!inside || !batches.includes(s)) deliver(s);
-    }
+    commitBatch();
   }
 }

@@ -1,7 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { Store, StoreState } from "../../core/store";
-import { onUpdate } from "../../life-cycle/on-update";
-import { changed, track, type TrackBox } from "../track";
+import { follower, track, view } from "../track";
 
 /**
  * Preact hook for a Jods store. Reads are tracked the same way core tracks
@@ -10,27 +9,10 @@ import { changed, track, type TrackBox } from "../track";
  */
 export function useJods<T extends StoreState>(store: T & Store<T>): T {
   const ref = useRef<any>(null);
-  const box = ref.current || (ref.current = { l: [] });
-  const [, bump] = useState(0);
-  const live: TrackBox = { l: [], on: 1 };
-
-  useLayoutEffect(() => {
-    live.on = 0;
-    box.l = live.l;
-    box.off?.();
-    let first = 1;
-    box.off = onUpdate(store, () => {
-      const seen = box.l;
-      const stale = changed(seen);
-      if (first) {
-        first = 0;
-        if (stale) bump((n: number) => n + 1);
-        return;
-      }
-      bump((n: number) => n + 1);
-    });
-    return () => box.off?.();
-  });
-
-  return track(store, live) as T;
+  const me = ref.current?.store === store ? ref.current.me : (ref.current = { store, me: follower(store) }).me;
+  const [, draw] = useState(0);
+  const now = view();
+  useLayoutEffect(() => me.take(now));
+  useLayoutEffect(() => me.start(() => (draw((n: number) => n + 1), 1)), [store]);
+  return track(store, now) as T;
 }

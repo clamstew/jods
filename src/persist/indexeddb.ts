@@ -1,4 +1,5 @@
 // Lean IndexedDB persistence. SSR, blocked, or failing IndexedDB resolve to a no-op.
+import { flush as tell, storeOf, subscribe } from "../core/store/engine";
 import { merge, shape, type WebPersistOptions } from "./web-storage";
 
 export interface IndexedDBPersistOptions<T = any> extends WebPersistOptions<T> {
@@ -139,6 +140,7 @@ export async function persist<T extends object>(
               drop(k) ||
               (event && (text(old[k]) == text(data[k]) || text(was[k]) != text(store[k as keyof T])))
           );
+          tell();
           timer = waits; // that is stored already. A save could remove what another page saves now
         }
       }
@@ -211,7 +213,7 @@ export async function persist<T extends object>(
   };
   let on: any; // on: subscribed. The first call is not about a change
   // unsub: store unsubscribe
-  const unsub = (store as any).subscribe(() => {
+  const unsub = subscribe(storeOf(store)!, () => {
     if (on) {
       clearTimeout(timer);
       timer = setTimeout(flush, ms);

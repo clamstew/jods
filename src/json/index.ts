@@ -1,5 +1,5 @@
 import type { Store, StoreState } from "../core/store";
-import { G, bare as raw, copiesOf, followed, isPlain, raw as part, storeOf, type Watcher } from "../core/store/engine";
+import { stateOf, G, bare as raw, contains, copiesOf, followed, isPlain, NODE, raw as part, storeOf, type StoreSource, type Watcher } from "../core/store/engine";
 
 const CV = Symbol.for("jods.cv"); // cv: computed
 
@@ -15,6 +15,7 @@ type Entry = {
 };
 let last: WeakMap<object, Entry>;
 let quick: boolean; // quick: a part of a store, and nobody notes single values
+let whose: StoreSource | undefined; // whose: the store it is a copy of. It can have other stores inside
 let asks: Watcher | 0; // asks: who reads the whole store. It hears of all of it, and notes only what computed values and getters read
 /** Is the last copy still right? Then nothing in it has to be looked at. */
 const clean = (e: Entry): boolean => {
@@ -35,20 +36,21 @@ export function json<T extends StoreState>(storeOrState: T | (T & Store<T>)): T 
   // Nothing was written since: the same copy. Someone who listens has to read it all.
   const o = raw(v), s = storeOf(v), w: Watcher | 0 = s && G.cur, kept = !G.cur && o && o !== v, was = kept && all.get(o);
   if (was && was[0] === G.gen) return was[1];
-  if (o === v && typeof v?.getState === "function") v = v.getState(); // something else that works like a store
   last = copiesOf();
-  const at = G.gen, before = quick, asked = asks;
+  const at = G.gen, before = quick, asked = asks, had = whose;
   let out: any;
   if (w) {
-    v.getState(); // so `w` hears of all of the store, or of its own one
+    stateOf(s!); // so `w` hears of all of the store, or of its own one
     G.cur = null;
   }
   asks = w && followed(w, s!) === s ? w : 0;
   quick = !G.cur && o !== v;
+  whose = v?.[NODE]?.s;
   try {
     out = copy(v, new Map(), v);
   } finally {
     quick = before;
+    whose = had;
     asks = asked;
     if (w) G.cur = w;
   }
@@ -64,6 +66,7 @@ function copy(v: any, seen: Map<any, any>, root: any, own?: boolean | 0 | 1): an
   const o = raw(v);
   if (seen.has(o)) return seen.get(o);
   const e = last.get(o);
+  if (whose) contains(whose, v);
   if (quick && !own && e && clean(e)) return seen.set(o, e.c), e.c;
   const old = e?.c, list = Array.isArray(v), keys = list ? v : Object.keys(G.cur ? v : o), out: any = list ? [] : {}, n = keys.length;
   seen.set(o, out);
