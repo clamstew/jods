@@ -2,33 +2,33 @@
 (*
  * TLA+ specification covering computed-value edge cases.
  *
- * Status at clamstew/jods main @ 39b5097f587cd3de5fea39ad1ad8bfea9a8026aa (jods@6.2.0):
+ * Status at clamstew/jods main @ 8c4d83ea9fa249398cdaaf3d4f3637930dae2123 (jods@6.2.1):
  *   - Issue #120 item 2 (BUG-120-2): FIXED. Array mutators call wake() on the
- *     array Node (engine.ts:402-419, 464), so "const arr = s.items; computed(() => arr.length)"
+ *     array Node (engine.ts:402-419, 465), so "const arr = s.items; computed(() => arr.length)"
  *     is fresh after push.
  *   - Issue #120 item 3 (BUG-120-3): FIXED. Replacing a nested plain property
  *     with computed() (s.obj.val = computed(...)) wraps and wakes on Node set
- *     (engine.ts:425-438), so readers see the evaluated computed value.
- *   - CE-13: FIXED. Deleting a key calls wake() on the Node (engine.ts:439-449);
+ *     (engine.ts:426-439), so readers see the evaluated computed value.
+ *   - CE-13: FIXED. Deleting a key calls wake() on the Node (engine.ts:440-450);
  *     because read-log watchers compare via peek() without per-key signal deletion,
  *     computed values refresh immediately and re-adding the key notifies.
  *
- * Mode = "main"          : main @ 39b5097f (jods@6.2.0): all three fixed
+ * Mode = "main"          : main @ 8c4d83ea (jods@6.2.1): all three fixed
  * Mode = "main_f4c60f9"  : main @ f4c60f9 (after PR #107, before PR #121):
  *                          #120 items 2 and 3 open, CE-13 fixed
  * Mode = "main_e857da1"  : earlier baseline e857da1 (all three open)
  * Mode = "fixed_pr121"   : PR #121 as originally proposed (fixes #120 item 2 only)
  * Mode = "fixed_all"     : hypothetical fix of all three
  *
- * Maps to (clamstew/jods @ 39b5097f, jods@6.2.0):
+ * Maps to (clamstew/jods @ 8c4d83ea, jods@6.2.1):
  *   - src/core/store/engine.ts (wake 242-269, Node proxy get/set/deleteProperty
- *       and array mutators 375-464, computed 573-655)
+ *       and array mutators 375-465, computed 574-656)
  *   - src/computed/index.ts (computed re-export 1-2)
  *)
 EXTENDS Integers, FiniteSets
 
 CONSTANTS
-    Mode,       \* "main_e857da1", "main_f4c60f9", "main" (= main @ 39b5097f), "fixed_pr121", or "fixed_all"
+    Mode,       \* "main_e857da1", "main_f4c60f9", "main" (= main @ 8c4d83ea), "fixed_pr121", or "fixed_all"
     MaxSteps    \* e.g. 5
 
 VARIABLES

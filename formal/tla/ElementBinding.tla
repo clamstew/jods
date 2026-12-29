@@ -12,18 +12,18 @@
  *     triggering paints on S2 writes until stale deps are cleared; in jods@5.0.0
  *     relink() detaches sources no longer read in the latest _paint().
  *
- * Maps to (clamstew/jods @ 39b5097f587cd3de5fea39ad1ad8bfea9a8026aa, jods@6.2.0):
+ * Maps to (clamstew/jods @ 8c4d83ea9fa249398cdaaf3d4f3637930dae2123, jods@6.2.1):
  *   - src/element/index.ts (static define 167-218, setAttribute 240-243,
  *       disconnectedCallback 244-261, connectedCallback 263-341, update 343-354,
  *       _paint 356-405; note: static props/dev deep-freeze, static hydrate SSR
- *       node adoption, ancestor() (src/element/ancestor.ts:1-47, PR #623 assignedSlot walk, PR #644 throws by default with { optional: true } opt-out), PR #614 watch(0, ...) child lifecycle read isolation (248, 307, 333, 339), and zero-config auto-tracking are unmodelled)
+ *       node adoption, ancestor() (src/element/ancestor.ts:1-47, PR #623 assignedSlot walk, PR #644 throws by default with { optional: true } opt-out), PR #614 watch(0, ...) child lifecycle read isolation (248, 307, 333, 339), PR #667/#674 dev-only own-field warnings (src/element/hints.ts, index.ts:368, 394), PR #682 Symbol-only read guard (index.ts:372), and zero-config auto-tracking are unmodelled)
  *   - src/core/store/engine.ts (Watcher.a element scheduling in news 270-296,
  *       watch 106-128, relink 164-170, stop 171-174)
  *)
 EXTENDS Integers, FiniteSets
 
 CONSTANTS
-    Mode,       \* "main_e857da1", "main_a2af28f", "main" (= main @ 39b5097f), or "fixed_pr108"
+    Mode,       \* "main_e857da1", "main_a2af28f", "main" (= main @ 8c4d83ea), or "fixed_pr108"
     MaxSteps    \* e.g. 5
 
 VARIABLES
