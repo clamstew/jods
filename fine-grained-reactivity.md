@@ -61,8 +61,7 @@ Lists of keys count too. `Object.keys(app.user)`, `"age" in app.user` and readin
 
 **Symbol keys.** jods does not track a value read under a Symbol key.
 
-- This applies to `computed()`, `onUpdate()`, and `useJods()` without a selector.
-- jods state is meant to be plain JSON-serializable data, and Symbol keys cannot be serialized.
+- `computed()`, `onUpdate()`, and `useJods()` without a selector do not track these values. jods state is meant to be plain JSON-serializable data, and Symbol keys cannot be serialized.
 - Nested objects follow the same rules for Symbol keys.
 
 There are exceptions.
@@ -72,7 +71,7 @@ There are exceptions.
 - `onUpdate()` and `useJods()` follow the whole store too when all they read is a top-level Symbol key.
 - A React selector that returns the value under a Symbol key also re-renders when that value changes.
 
-An object stored under a Symbol key stays raw. jods does not wrap it in a proxy, so changing its properties wakes nothing.
+A plain object stored under a Symbol key stays raw. jods does not wrap it in a proxy, so changing its properties wakes nothing.
 
 ## Good to know
 

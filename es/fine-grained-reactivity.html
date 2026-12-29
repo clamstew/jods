@@ -23,7 +23,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/es/assets/css/styles.f174f71f.css">
-<script src="/es/assets/js/runtime~main.51143ce1.js" defer="defer"></script>
+<script src="/es/assets/js/runtime~main.f4f2ce3d.js" defer="defer"></script>
 <script src="/es/assets/js/main.386419cb.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -46,8 +46,7 @@
 <p>Las listas de claves también cuentan. A <code>Object.keys(app.user)</code>, a <code>&quot;age&quot; in app.user</code> y a la lectura de una clave que aún no existe se les avisa cuando esa clave se añade o se borra.</p>
 <p><strong>Claves Symbol.</strong> jods no sigue un valor leído bajo una clave Symbol.</p>
 <ul>
-<li>Esto vale para <code>computed()</code>, <code>onUpdate()</code> y <code>useJods()</code> sin selector.</li>
-<li>El estado de jods está pensado como datos simples que se pueden serializar a JSON, y las claves Symbol no se pueden serializar.</li>
+<li><code>computed()</code>, <code>onUpdate()</code> y <code>useJods()</code> sin selector no siguen estos valores. El estado de jods está pensado como datos simples que se pueden serializar a JSON, y las claves Symbol no se pueden serializar.</li>
 <li>Los objetos anidados siguen las mismas reglas para las claves Symbol.</li>
 </ul>
 <p>Hay excepciones.</p>
@@ -57,7 +56,7 @@
 <li><code>onUpdate()</code> y <code>useJods()</code> también siguen todo el store cuando lo único que leen es una clave Symbol de primer nivel.</li>
 <li>Un selector de React que devuelve el valor bajo una clave Symbol también vuelve a renderizar cuando ese valor cambia.</li>
 </ul>
-<p>Un objeto guardado bajo una clave Symbol sigue siendo el objeto original. jods no lo envuelve en un proxy, así que cambiar sus propiedades no despierta a nadie.</p>
+<p>Un objeto normal guardado bajo una clave Symbol sigue siendo el objeto original. jods no lo envuelve en un proxy, así que cambiar sus propiedades no actualiza nada.</p>
 <h2 class="anchor anchorWithStickyNavbar_gDIi" id="conviene-saber">Conviene saber<a href="#conviene-saber" class="hash-link" aria-label="Enlace directo al Conviene saber" title="Enlace directo al Conviene saber">​</a></h2>
 <ul>
 <li><strong>Un valor en una variable es una copia.</strong> Después de <code>const count = app.count</code>, <code>count</code> no cambia nunca. Lee <code>app.count</code> donde lo necesites. Un objeto, como <code>const user = app.user</code>, sí sigue conectado, hasta que pones otro objeto en su lugar.</li>

@@ -23,7 +23,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/fr/assets/css/styles.30f65dd1.css">
-<script src="/fr/assets/js/runtime~main.af3b5a60.js" defer="defer"></script>
+<script src="/fr/assets/js/runtime~main.60e913d1.js" defer="defer"></script>
 <script src="/fr/assets/js/main.804f0883.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -37,8 +37,7 @@
 <p><strong>Les dates, les <code>Map</code>, les <code>Set</code> et les instances de classes</strong> peuvent être dans un store, mais un changement à l&#x27;intérieur ne met pas la page à jour. Mettez-en un nouveau : <code>s.tags = new Set([...s.tags, &quot;red&quot;])</code>. Les listes et les objets simples n&#x27;ont pas besoin de cela, et <a href="/fr/state-persistence#what-is-saved">s&#x27;enregistrent mieux</a>.</p>
 <p><strong>Clés Symbol.</strong> jods ne suit pas une valeur lue sous une clé Symbol.</p>
 <ul>
-<li>Cela vaut pour <code>computed()</code>, <code>onUpdate()</code> et <code>useJods()</code> sans sélecteur.</li>
-<li>L&#x27;état de jods est prévu pour des données simples sérialisables en JSON, et les clés Symbol ne peuvent pas être sérialisées.</li>
+<li><code>computed()</code>, <code>onUpdate()</code> et <code>useJods()</code> sans sélecteur ne suivent pas ces valeurs. L&#x27;état de jods est prévu pour des données simples sérialisables en JSON, et les clés Symbol ne peuvent pas être sérialisées.</li>
 <li>Les objets imbriqués suivent les mêmes règles pour les clés Symbol.</li>
 </ul>
 <p>Il y a des exceptions.</p>
@@ -48,7 +47,7 @@
 <li><code>onUpdate()</code> et <code>useJods()</code> suivent aussi tout le store quand ils ne lisent qu&#x27;une clé Symbol de premier niveau.</li>
 <li>Un sélecteur React qui retourne la valeur sous une clé Symbol rend aussi à nouveau quand cette valeur change.</li>
 </ul>
-<p>Un objet stocké sous une clé Symbol reste l&#x27;objet brut. jods ne l&#x27;enveloppe pas dans un proxy, donc modifier ses propriétés ne réveille rien.</p>
+<p>Un objet simple stocké sous une clé Symbol reste l&#x27;objet brut. jods ne l&#x27;enveloppe pas dans un proxy, donc modifier ses propriétés ne déclenche aucune mise à jour.</p>
 <p>Le store a aussi deux méthodes :</p>
 <table><thead><tr><th>Méthode</th><th>Ce qu&#x27;elle fait</th></tr></thead><tbody><tr><td><code>subscribe(fn, { skipInitialCall? })</code></td><td>Comme <a href="#onupdate"><code>onUpdate</code></a>. Avec <code>skipInitialCall: true</code>, <code>fn</code> ne s&#x27;exécute pas au début. La fonction retournée a <code>Symbol.dispose</code>, donc <code>using stop = store.subscribe(...)</code> se désabonne à la fin du bloc</td></tr><tr><td><code>getState()</code></td><td>L&#x27;objet d&#x27;état lui-même, avec les clés <code>computed()</code> et les getters sous forme de fonctions. Le plus souvent, il vous faut <a href="#-jsonstore"><code>json(store)</code></a></td></tr></tbody></table>
 <p>En TypeScript, les types viennent des valeurs de départ. Pour une liste vide, dites ce qu&#x27;elle contiendra : <code>store({ items: [] as Item[] })</code>. <code>StoreData&lt;T&gt;</code> est le type de l&#x27;état avec les clés <code>computed()</code> comme valeurs simples.</p>

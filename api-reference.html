@@ -23,7 +23,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/assets/css/styles.d730cc77.css">
-<script src="/assets/js/runtime~main.d16297bf.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.70f8fce2.js" defer="defer"></script>
 <script src="/assets/js/main.76e916f4.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -37,8 +37,7 @@
 <p><strong>Dates, maps, sets and class instances</strong> can be in a store, but a change inside them does not update the page. Put in a new one: <code>s.tags = new Set([...s.tags, &quot;red&quot;])</code>. Lists and plain objects need no such step, and <a href="/state-persistence#what-is-saved">survive saving</a> better.</p>
 <p><strong>Symbol keys.</strong> jods does not track a value read under a Symbol key.</p>
 <ul>
-<li>This applies to <code>computed()</code>, <code>onUpdate()</code>, and <code>useJods()</code> without a selector.</li>
-<li>jods state is meant to be plain JSON-serializable data, and Symbol keys cannot be serialized.</li>
+<li><code>computed()</code>, <code>onUpdate()</code>, and <code>useJods()</code> without a selector do not track these values. jods state is meant to be plain JSON-serializable data, and Symbol keys cannot be serialized.</li>
 <li>Nested objects follow the same rules for Symbol keys.</li>
 </ul>
 <p>There are exceptions.</p>
@@ -48,7 +47,7 @@
 <li><code>onUpdate()</code> and <code>useJods()</code> follow the whole store too when all they read is a top-level Symbol key.</li>
 <li>A React selector that returns the value under a Symbol key also re-renders when that value changes.</li>
 </ul>
-<p>An object stored under a Symbol key stays raw. jods does not wrap it in a proxy, so changing its properties wakes nothing.</p>
+<p>A plain object stored under a Symbol key stays raw. jods does not wrap it in a proxy, so changing its properties wakes nothing.</p>
 <p>Two more methods are on the store:</p>
 <table><thead><tr><th>Method</th><th>What it does</th></tr></thead><tbody><tr><td><code>subscribe(fn, { skipInitialCall? })</code></td><td>The same as <a href="#onupdate"><code>onUpdate</code></a>. With <code>skipInitialCall: true</code>, <code>fn</code> does not run at the start. The function it returns has <code>Symbol.dispose</code>, so <code>using stop = store.subscribe(...)</code> unsubscribes at the end of the block</td></tr><tr><td><code>getState()</code></td><td>The state object itself, with <code>computed()</code> keys and getters as functions. You mostly want <a href="#-jsonstore"><code>json(store)</code></a></td></tr></tbody></table>
 <p>In TypeScript, the types come from the start values. For an empty list, say what goes in: <code>store({ items: [] as Item[] })</code>. <code>StoreData&lt;T&gt;</code> is the type of the state with <code>computed()</code> keys as plain values.</p>

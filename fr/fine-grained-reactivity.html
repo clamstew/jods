@@ -23,7 +23,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/fr/assets/css/styles.30f65dd1.css">
-<script src="/fr/assets/js/runtime~main.af3b5a60.js" defer="defer"></script>
+<script src="/fr/assets/js/runtime~main.60e913d1.js" defer="defer"></script>
 <script src="/fr/assets/js/main.804f0883.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -46,8 +46,7 @@
 <p>Les listes de clés comptent aussi. <code>Object.keys(app.user)</code>, <code>&quot;age&quot; in app.user</code> et la lecture d&#x27;une clé qui n&#x27;existe pas encore sont prévenus quand cette clé est ajoutée ou supprimée.</p>
 <p><strong>Clés Symbol.</strong> jods ne suit pas une valeur lue sous une clé Symbol.</p>
 <ul>
-<li>Cela vaut pour <code>computed()</code>, <code>onUpdate()</code> et <code>useJods()</code> sans sélecteur.</li>
-<li>L&#x27;état de jods est prévu pour des données simples sérialisables en JSON, et les clés Symbol ne peuvent pas être sérialisées.</li>
+<li><code>computed()</code>, <code>onUpdate()</code> et <code>useJods()</code> sans sélecteur ne suivent pas ces valeurs. L&#x27;état de jods est prévu pour des données simples sérialisables en JSON, et les clés Symbol ne peuvent pas être sérialisées.</li>
 <li>Les objets imbriqués suivent les mêmes règles pour les clés Symbol.</li>
 </ul>
 <p>Il y a des exceptions.</p>
@@ -57,7 +56,7 @@
 <li><code>onUpdate()</code> et <code>useJods()</code> suivent aussi tout le store quand ils ne lisent qu&#x27;une clé Symbol de premier niveau.</li>
 <li>Un sélecteur React qui retourne la valeur sous une clé Symbol rend aussi à nouveau quand cette valeur change.</li>
 </ul>
-<p>Un objet stocké sous une clé Symbol reste l&#x27;objet brut. jods ne l&#x27;enveloppe pas dans un proxy, donc modifier ses propriétés ne réveille rien.</p>
+<p>Un objet simple stocké sous une clé Symbol reste l&#x27;objet brut. jods ne l&#x27;enveloppe pas dans un proxy, donc modifier ses propriétés ne déclenche aucune mise à jour.</p>
 <h2 class="anchor anchorWithStickyNavbar_gDIi" id="bon-à-savoir">Bon à savoir<a href="#bon-à-savoir" class="hash-link" aria-label="Lien direct vers Bon à savoir" title="Lien direct vers Bon à savoir">​</a></h2>
 <ul>
 <li><strong>Une valeur dans une variable est une copie.</strong> Après <code>const count = app.count</code>, <code>count</code> ne change jamais. Lisez <code>app.count</code> là où vous en avez besoin. Un objet, comme <code>const user = app.user</code>, reste connecté, jusqu&#x27;à ce que vous mettiez un autre objet à sa place.</li>
