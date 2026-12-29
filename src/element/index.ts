@@ -1,5 +1,5 @@
 import { again, watch, stop, changed, settle, NODE, type Watcher } from "../core/store/engine";
-import { checkClass, checkDefaults, checkForms, checkResult } from "./hints";
+import { beginOwnPaint, checkClass, checkDefaults, checkForms, checkResult, endOwnPaint } from "./hints";
 
 export { ancestor } from "./ancestor";
 
@@ -365,6 +365,7 @@ class JodsElementBase extends HTMLElement {
     s.b = 1; // b: drawing
     s.n = 0;
     try {
+      if (process.env.NODE_ENV !== "production") beginOwnPaint(this);
       watch(s, () => {
         const v: any = this.render?.(this);
         // It read nothing: what it read before still counts, and every change of its stores.
@@ -390,6 +391,7 @@ class JodsElementBase extends HTMLElement {
     } catch (e) {
       console.error(e);
     }
+    if (process.env.NODE_ENV !== "production") endOwnPaint(this);
     s.b = 0;
     if (mine && s.own) settle(s, s.own);
     s.own = 0;
@@ -428,6 +430,7 @@ export interface JodsElementConstructor extends Statics {
  *
  * It is an `HTMLElement`. Do not call a method `remove`, `focus` or `click`: write `removeNote()`,
  * not `remove()`. jods calls `remove()` when it takes the element out of the page.
+ * Own class fields such as `open = false` are not reactive. Keep UI state in `state = store({ open: false })`.
  */
 export const JodsElement = JodsElementBase as JodsElementConstructor;
 

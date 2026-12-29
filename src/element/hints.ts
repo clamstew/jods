@@ -128,6 +128,87 @@ export function checkForms(el: Element): void {
   });
 }
 
+type OwnBag = {
+  d: number; // d: drawing
+  g: number; // g: paint generation
+  r: Record<string, 1>; // r: fields render() read
+};
+const bags = new WeakMap<Element, OwnBag>(); // bags: own-field watch state
+const wrapped = new WeakMap<Element, Set<string>>(); // wrapped: fields already given a setter
+const ownSaid = new Set<string>(); // ownSaid: class.field hints given so far
+
+const plainOwn = (v: any): boolean => {
+  if (typeof v == "function") return false;
+  if (v == null || typeof v != "object") return true;
+  if (typeof v.subscribe == "function" || v.nodeType) return false; // a store or a DOM node
+  const p = Object.getPrototypeOf(v); // p: prototype
+  return Array.isArray(v) || p === Object.prototype || p === null;
+};
+
+function wrapOwn(el: any, key: string, bag: OwnBag): void {
+  let keys = wrapped.get(el);
+  if (!keys) wrapped.set(el, (keys = new Set()));
+  if (keys.has(key) || key[0] == "_" || key == "store" || key == "stores") return;
+  const props = el.constructor?.props;
+  if (props && key in props) return;
+  const desc = Object.getOwnPropertyDescriptor(el, key);
+  if (!desc || !desc.configurable || desc.get || desc.set || !plainOwn(desc.value)) return;
+  keys.add(key);
+  let v = desc.value; // v: the field value
+  Object.defineProperty(el, key, {
+    configurable: true,
+    enumerable: desc.enumerable,
+    get() {
+      if (bag.d) bag.r[key] = 1;
+      return v;
+    },
+    set(n) {
+      v = n;
+      if (bag.d || !bag.r[key]) return;
+      const g = bag.g; // g: paint generation at the write
+      setTimeout(() => {
+        if (bag.g != g || bag.d) return;
+        const cls = el.constructor?.name || el.localName; // cls: element class
+        const id = cls + "." + key; // id: once per class and field
+        if (ownSaid.has(id)) return;
+        ownSaid.add(id);
+        console.warn(
+          "[jods/element] <" +
+            el.localName +
+            "> " +
+            cls +
+            "." +
+            key +
+            " changed and nothing re-rendered. Own fields are not reactive. Use state = store({ " +
+            key +
+            ": ... }) and this.state." +
+            key +
+            ". For bookkeeping, use _" +
+            key +
+            " or #" +
+            key +
+            "."
+        );
+      });
+    },
+  });
+}
+
+/** Wrap own plain fields so a later write can warn if render() read them. */
+export function beginOwnPaint(el: Element): void {
+  let bag = bags.get(el);
+  if (!bag) bags.set(el, (bag = { d: 0, g: 0, r: {} }));
+  for (const key of Object.keys(el)) wrapOwn(el, key, bag);
+  bag.d = 1;
+  bag.g++;
+}
+
+/** render() and onrender() finished. Writes after this can warn. */
+export function endOwnPaint(el: Element): void {
+  const bag = bags.get(el);
+  if (bag) bag.d = 0;
+}
+
 /** A list or object in `static props` belongs to all elements of the class. So it is frozen, and a warning says how to do it. */
 export function checkDefaults(props: Record<string, unknown>): void {
   const seen = new WeakSet<object>();
