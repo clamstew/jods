@@ -38,3 +38,4 @@ scripts/fuzz/repros/
 /playwright-report/
 /blob-report/
 /playwright/.cache/
+experiments/seven/random/jods.mjs
