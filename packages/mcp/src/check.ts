@@ -382,7 +382,7 @@ export function checkJodsUsage(
       severity: "error",
       rule: "set-state",
       message: "A store has no setState() since jods 5.0.",
-      suggestion: `Write the keys, or several with Object.assign(${id}, { ... }). As one update and one undo step: batch(${id}, () => Object.assign(${id}, { ... })) from jods/batch.`,
+      suggestion: `Write the keys, or several with Object.assign(${id}, { ... }). For one onUpdate run: batch(${id}, () => Object.assign(${id}, { ... })) from jods/batch. One turn is already one undo step; across turns use history(${id}, { throttleMs }).`,
     });
   }
 

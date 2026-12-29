@@ -74,12 +74,12 @@
  * import { history } from "jods/history";
  * import { batch } from "jods/batch";
  * const notesHistory = history(notes); // after persist()
- * batch(notes, () => { notes.list.length = 0; notes.list.push(first); }); // one step
+ * batch(notes, () => { notes.list.length = 0; notes.list.push(first); }); // onUpdate
  * ```
  *
  * - `undo()`, `redo()`, `canUndo`, `canRedo`, `currentIndex`, `length` (reactive), `clear()`.
  * - One turn is one step (microtask). Typed text: one step until a 1 s pause or other write.
- *   Paste or delete starts a new step. `flush()` ends it now. No `entries` / `getEntries()` /
+ *   Paste/delete: new step. Across turns `{ throttleMs }`; `batch()` delays. No `entries` /
  *   `getCurrentIndex()`. Counter: `${h.currentIndex} / ${h.length}`; latest: `travelTo(h.length)`.
  * - `history(notes, { maxEntries })`: 50 by default. Replace a `Date` to record a step; in-place
  *   mutation is unseen. Added methods and computed stay; a replaced computed comes back on undo.

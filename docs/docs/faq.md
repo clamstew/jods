@@ -175,7 +175,7 @@ After `list.selected = list.rows[0]`, one object is in two places. A change to o
 
 ### How do I make several changes count as one? {#batch}
 
-A component renders once anyway. For `onUpdate()` and undo, use `batch(board, () => { ... })` from `jods/batch`. The first argument is the store. [More](./batch)
+A component renders once anyway. For `onUpdate()`, use `batch(board, () => { ... })` from `jods/batch`. The first argument is the store. One turn is already one undo step. Across turns, use `history(board, { throttleMs })`. [More](./batch)
 
 ### How do I set everything back to the start values with one button? {#reset}
 
@@ -188,7 +188,7 @@ const options = store(start());
 const reset = () => Object.assign(options, start());
 ```
 
-The same lists and objects would otherwise be shared, and the changes in them would stay. A key that is not among the start values stays as it is. For one undo step, put it into `batch()`.
+The same lists and objects would otherwise be shared, and the changes in them would stay. A key that is not among the start values stays as it is. One turn is already one undo step. Use `batch()` so `onUpdate` runs once.
 
 ### After a reload, my date is text and my Map is empty. What can a store hold? {#dates-and-maps}
 
@@ -282,7 +282,7 @@ Use `.map()` with a key: `` ${todos.items.map(item => html`<li key=${item.id}>${
 
 ### How do I reorder rows with drag and drop? {#drag-and-drop}
 
-Remember the id when the drag starts, and move the item when it is dropped. With `batch()`, it is one undo step:
+Remember the id when the drag starts, and move the item when it is dropped. One turn is already one undo step. Use `batch()` so `onUpdate` does not see a half move:
 
 ```js
 import { batch } from "jods/batch";
@@ -416,7 +416,7 @@ Then call `boardHistory.undo()` and `boardHistory.redo()`. For the buttons, use 
 
 - **Single letters:** what someone types into a field is one step, until a pause of a second or another change. This needs jods 4.7 or newer.
 - **Empty data:** loading saved data counted as a change. Call `persist()` first, and `history()` after it.
-- **Several changes as one step:** [`batch()`](#batch).
+- **Several changes as one step:** one turn is already one step. Across turns, `history(store, { throttleMs })`.
 
 [Example](./time-travel-debugging#undo)
 

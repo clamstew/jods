@@ -184,7 +184,7 @@ A change after `undo()` removes the steps that `redo()` would go to. See [Undo a
 
 ### 🔋 `batch(store, fn)` (`jods/batch`) {#batch}
 
-Several writes count as one: `onUpdate` callbacks run once, and `history` records one step. Returns what `fn` returns.
+Holds store subscriber calls until the callback returns, so `onUpdate` callbacks run once. History already records one undo step per turn; use `history(store, { throttleMs })` to group writes across turns. Returns what `fn` returns.
 
 ```js
 import { store } from "jods";

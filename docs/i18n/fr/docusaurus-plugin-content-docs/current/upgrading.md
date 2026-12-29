@@ -105,7 +105,7 @@ Cherchez ce que vous utilisez :
 | Vous utilisez | Ce qui a changé |
 | --- | --- |
 | `onUpdate(cart, (state, previous) => …)`, ou la même chose avec `cart.subscribe()` | La fonction ne reçoit pas d'arguments. Lisez dans le store : `onUpdate(cart, () => show(cart.total))`. Pour comparer avec l'état d'avant, voir [plus bas](#compare). |
-| `cart.setState({ … })` | Elle n'existe plus. Écrivez les clés, `cart.note = "Gift"`, ou plusieurs avec `Object.assign(cart, { … })`. Pour une seule exécution de `onUpdate()` et une seule étape d'annulation, mettez cela dans [`batch()`](./batch). Laissez de côté les clés `computed()` : en écrire une lève une erreur. |
+| `cart.setState({ … })` | Elle n'existe plus. Écrivez les clés, `cart.note = "Gift"`, ou plusieurs avec `Object.assign(cart, { … })`. Pour une seule exécution de `onUpdate()`, mettez cela dans [`batch()`](./batch). Un tour est déjà une étape d'annulation ; sur plusieurs tours utilisez `history(store, { throttleMs })`. Laissez de côté les clés `computed()` : en écrire une lève une erreur. |
 | `jods/remix` ou `jods/react-router` | Les deux n'existent plus. Utilisez les loaders et les actions de votre framework, et un simple `store()` avec `jods/react` : [quoi utiliser maintenant](./guides/remix-react-router#from-version-4). |
 | `back()`, `forward()`, `canBack` ou `canForward` de `history()` | Ils n'existent plus. `undo()`, `redo()`, `canUndo` et `canRedo` font la même chose. |
 | La même fonction donnée deux fois à `onUpdate()` ou `subscribe()` | Elle s'exécute maintenant deux fois, et chaque appel retourne sa propre fonction pour l'arrêter. Avant, le second appel n'ajoutait rien. |
