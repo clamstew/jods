@@ -1,0 +1,22 @@
+{
+  "name": "jods-wc-bench",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.11.0",
+  "scripts": {
+    "measure": "node ../../scripts/sizes/measure-wc.mjs --history"
+  },
+  "devDependencies": {
+    "@lume/element": "0.17.1",
+    "@microsoft/fast-element": "3.1.4",
+    "@stencil/core": "4.45.8",
+    "atomico": "2.2.0",
+    "esbuild": "0.28.2",
+    "hybrids": "9.2.3",
+    "lit": "3.3.3",
+    "playwright-core": "1.66.1",
+    "prettier": "3.10.3",
+    "solid-js": "1.9.21",
+    "web-component-base": "6.2.1"
+  }
+}

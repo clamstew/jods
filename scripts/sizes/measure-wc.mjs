@@ -8,6 +8,10 @@
  *
  * Usage:
  *   node scripts/sizes/measure-wc.mjs
+ *   node scripts/sizes/measure-wc.mjs --history [version...]
+ *
+ * With `--history`, it fills size and lines of code in bench/wc-history.json
+ * from the fixtures in bench/wc/. See scripts/sizes/wc-history.mjs.
  *
  * Stencil is a compiler. This script also builds a minimal counter with
  * `externalRuntime: false` and measures that compiled file, which is the fair
@@ -19,6 +23,13 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createRequire } from "node:module";
+
+const historyFlag = process.argv.indexOf("--history");
+if (historyFlag !== -1) {
+  const { measureHistory } = await import("./wc-history.mjs");
+  await measureHistory(process.argv.slice(historyFlag + 1));
+  process.exit(0);
+}
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "../..");
