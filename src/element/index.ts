@@ -1,4 +1,4 @@
-import { again, watch, stop, changed, settle, NODE, type Watcher } from "../core/store/engine";
+import { again, watch, stop, changed, settle, NODE, createStore, isPlain, type Watcher } from "../core/store/engine";
 import { checkClass, checkDefaults, checkForms, checkResult } from "./hints";
 
 export { ancestor } from "./ancestor";
@@ -283,6 +283,13 @@ class JodsElementBase extends HTMLElement {
         "[jods/element] render() is targeting Light DOM while the Declarative Shadow DOM root hides it. Add static shadow = true."
       );
     let first = !this._root;
+    // Its own fields, such as `open = false`, go into one store: a write renders again when render() read it
+    if (first) {
+      const ks = Object.keys(el).filter((k) => k[0] != "_" && !/^stores?$/.test(k) && typeof el[k] != "function" && (typeof el[k] != "object" || !el[k] || isPlain(el[k]))); // ks: its own fields
+      const own: any = createStore(Object.fromEntries(ks.map((k) => [k, el[k]]))); // own: those fields, as a store
+      for (const k of ks)
+        Object.defineProperty(el, k, { get: () => own[k], set: (v) => (own[k] = v), enumerable: true });
+    }
     let f: any; // f: first-connect static child
     if (first) {
       const o = (this.constructor as any).shadow; // o: shadow option
