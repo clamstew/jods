@@ -43,13 +43,17 @@ const host = (r: Recorder) => {
   return h;
 };
 /**
- * A change from the future would win until then: the clock of that page is wrong. It was made now. The same change can come
- * from two tabs, and gets the same number. One that is older than what we have by the same page is not needed any more.
+ * The number of a change here. One from the future would win until then: the clock of that page is wrong. It was made now. The
+ * same change can come from two tabs, and gets the same number. One that is older than what we have by the same page is not
+ * needed any more. That stays so when its time has come: it would win over the newer one, which has a lower number now.
  */
-const fixed = (h: Host, [n, who]: Op, now: number): number | undefined => {
-  let map = h.fixed.get(who);
-  if (!map) h.fixed.set(who, (map = new Map()));
-  if (!map.has(n) && n > ([...map.keys()].pop() || 0)) map.set(n, (h.now = Math.max(now, h.now + 1e-3)));
+const right = (h: Host, [n, who]: Op, now: number): number | undefined => {
+  const map = h.fixed.get(who) || new Map<number, number>();
+  if (n > ([...map.keys()].pop() || 0)) {
+    if (n <= now + 6e4) return n;
+    if (map.size > 999) map.delete(map.keys().next().value!);
+    h.fixed.set(who, map.set(n, (h.now = Math.max(now, h.now + 1e-3))));
+  }
   return map.get(n);
 };
 /** What was deleted long ago can go, if it is not in the data that all began with. Every page asks this start of the server for all, also one that comes back after months. */
@@ -87,6 +91,11 @@ export function serve(socket: Link, store: any, { canWrite, onError = console.er
     const path = op[2].filter((s: any) => s !== true && s !== null).flat();
     return !canWrite || canWrite(path, op[2].at(-1) === true && !op[3] ? undefined : r.value(op));
   };
+  /** Another tab can have brought this one before. Then we have it, with this number, also if there is no such thing any more by now. */
+  const known = (op: any): number | undefined => {
+    const o = valid(op) ? r.place(op[2])?.o : undefined;
+    return o && o[1] === op[1] && (o[0] === op[0] || o[0] === h.fixed.get(op[1])?.get(op[0])) ? o[0] : undefined;
+  };
   const hear = ({ data }: any): void => {
     let m: Message, ops: any[];
     const no = new Set<number>(), fix = new Map<number, number>(), now = Date.now();
@@ -100,12 +109,12 @@ export function serve(socket: Link, store: any, { canWrite, onError = console.er
     r.take((function* () {
       // One after the other: a change can be inside of something that came just before. After a reload they can be in another order
       for (const [i, op] of [...ops.entries()].sort(([, a], [, b]) => a?.[0] - b?.[0])) {
-        const right = may(op) && (op[0] > now + 6e4 ? fixed(h, op, now) : op[0]);
-        if (!right) {
+        const n = known(op) || (may(op) && right(h, op, now));
+        if (!n) {
           no.add(i);
           continue;
         }
-        if (right !== op[0]) fix.set(i, (op[0] = right));
+        if (n !== op[0]) fix.set(i, (op[0] = n));
         yield op;
       }
     })(), side);

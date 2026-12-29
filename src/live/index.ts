@@ -60,7 +60,7 @@ const equal = (link: Link, r: Recorder): Stop => {
     link.postMessage!(text({ ...m, of: r.root.o![1], from, at: r.at }));
     told = r.at;
   };
-  const whole = (hi?: 1): void => post({ hi, sure: all(r.root).filter((op) => !r.wait.has(op)), ops: [...r.wait] }, 0);
+  const whole = (hi?: 1): void => post({ hi, sure: [...all(r.root).filter((op) => !r.wait.has(op)), ...r.under], ops: [...r.wait] }, 0);
   const side: Side = (ops, sure, again) => (again ? whole() : post(sure ? { sure: ops } : { ops }));
   const hear = ({ data }: any): void => {
     const m = read(data);
@@ -71,8 +71,8 @@ const equal = (link: Link, r: Recorder): Stop => {
       if (m.sure) r.take(m.sure, side, true);
       if (m.from! <= r.at) r.at = Math.max(r.at, m.at!);
     }
-    // The server has decided about it since: another tab did not know that yet when it wrote this
-    if (m.ops) r.take(m.ops.filter((op) => !r.done.has(op[1] + op[0])), side);
+    // The server has decided about it since, or about a later one by the same tab. Another tab did not know that yet when it wrote this
+    if (m.ops) r.take(m.ops.filter(([n, who]) => !(n <= r.done.get(who)!)), side);
     if (m.hi) whole();
   };
   link.addEventListener("message", hear);
@@ -115,7 +115,7 @@ const page = (connect: () => Link, r: Recorder): Stop => {
     flying = [[]];
     own.addEventListener("message", ({ data }) => {
       if (link !== own) return;
-      const m = read(data), sent = (m.ok && flying.shift()) || [], done = (i: number) => (r.done.add(sent[i][1] + sent[i][0]), sent[i]);
+      const m = read(data), sent = (m.ok && flying.shift()) || [], done = (i: number) => (r.done.set(sent[i][1], sent[i][0]), sent[i]);
       const no = (m.no || []).map(done), fix = (m.fix || []).map(([i, n]) => ((done(i)[0] = n), sent[i]));
       r.at = m.at!;
       r.count = Math.max(r.count, m.now!);

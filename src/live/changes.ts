@@ -107,8 +107,10 @@ export interface Recorder {
   sides: Set<Side>;
   /** The changes that the server does not have yet. */
   wait: Set<Op>;
-  /** By whom and which number: the server did not take these, or gave them another number. */
-  done: Set<string>;
+  /** What the server said while something later of ours was in that place. It counts if the server does not take ours. */
+  under: Set<Op>;
+  /** By whom, and up to which number: the server has decided about these. It did not take that one, or gave it another number. */
+  done: Map<string, number>;
   /** The highest number that we know. The next change gets a higher one, so it counts as later than all that is known here. */
   count: number;
   /** We know all that the server had when it had counted this far. */
@@ -190,7 +192,8 @@ const make = (store: any): Recorder => {
   const r: Recorder = {
     root, wait, take,
     sides: new Set(),
-    done: new Set(),
+    under: new Set(),
+    done: new Map(),
     count: 0,
     at: 0,
     heard: 0,
@@ -244,6 +247,7 @@ const make = (store: any): Recorder => {
       return same(old, op) ? (stay.add(old!), old!) : op;
     });
     prune(root, (x) => stay.has(x));
+    r.under.clear();
     root.o = ops[0];
     return ops;
   };
@@ -425,7 +429,7 @@ const make = (store: any): Recorder => {
         if (put(op)) {
           fresh.push(op);
           if (!sure) wait.add(op);
-        } else if (sure && old && !later(old, op) && wait.delete(old)) known.push(op);
+        } else if (sure && (old && !later(old, op) ? wait.delete(old) : wait.size && r.under.add(op))) known.push(op);
       }
       if (all) {
         // Only what is different is written
@@ -438,6 +442,7 @@ const make = (store: any): Recorder => {
     });
     if (!r.host) last = now(); // what subscribers wrote in answer: they do that on the other side too
     r.tell([...fresh, ...known], from, sure, all || !!no[0]);
+    wait.size || r.under.clear();
     send();
   }
 

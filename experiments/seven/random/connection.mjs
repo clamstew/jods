@@ -201,6 +201,14 @@ const data = { title: "Board", tasks: [{ id: 1, text: "one", done: false }, { id
     a.h.undo(); flush(); for (const x of wires) if (x !== w) x.run(); is("two messages for c", [w.q.length, w.run(1)], [2, 1]); c.close();
     const d = open(net); run(); is("the next tab asks for the rest", d.s.user, { name: "Pip", city: "Elm" }); d.close();
   }
+  { // The server does not take what a wrote. b knows that already. a does not, and hears of what somebody else wrote in that place before. Then both are closed
+    const { lines, open } = device(), server = store(structuredClone(start)), net = { up: true, server, options: { canWrite: (path, value) => value !== "bad" } };
+    const a = open(net), b = open(net); run(); const [wa, wb] = wires.slice(-2), you = dial(net), n = Date.now(); you.open(); await wait(3);
+    a.s.user.name = "bad"; flush(); b.hears(lines().at(-1)); flush(); wb.run(); flush(); is("b knows that it was refused", [a.s, b.s].map((s) => s.user.name), ["bad", "Pip"]);
+    you.send(JSON.stringify({ ops: [[n, "you", ["user", "name"], "Ada"], [n + 1, "you", ["own", "y"], 1]] })); you.run(); wa.run(1); flush(); is("for a it still waits", [a.s.user.name, a.link.waiting], ["bad", 1]);
+    net.up = false; cut(); a.close(); b.close(); await wait(2);
+    const c = open(net); net.up = true; while (!c.link.open) await wait(50), run(); is("the next tab knows what somebody else wrote", [c.s.user.name, c.s.own.y], ["Ada", 1]); c.close();
+  }
   { // The server does not allow to move a row
     const list = [1, 2, 3].map((id) => ({ id })), net = { up: true, server: store({ list }), options: { canWrite: () => false } }, a = page(net, { list }); run();
     a.s.list.reverse(); run(); is("a move that is not allowed goes back", [a.s.list.map((x) => x.id), a.link.waiting], [[1, 2, 3], 0]);
@@ -236,6 +244,18 @@ const data = { title: "Board", tasks: [{ id: 1, text: "one", done: false }, { id
     const net = { up: true, server: store(structuredClone(start)) }, a = dial(net), said = [], n = Date.now(); a.on.message.push(({ data }) => said.push(JSON.parse(data).no)); a.open();
     a.send(JSON.stringify({ ops: [[n + 9, "me", ["own", "x", true], 0], [n, "me", ["own", "x"], 2], [n + 5, "me", ["own", "y"], 3]] })); a.run();
     is("a deletion that comes too early counts", [net.server.own, said], [{ y: 3 }, [null]]);
+  }
+  { // One tab brought a deletion. Then an older change comes in, and there is no such row any more. Then a second tab brings the deletion too
+    const net = { up: true, server: store({ rows: [{ id: 1 }, { id: 2 }] }) }, a = dial(net), said = [], n = Date.now(), op = [n + 5, "me", ["rows", [1], true], 0]; a.on.message.push(({ data }) => said.push(JSON.parse(data))); a.open();
+    for (const ops of [[op], [[n, "you", ["rows"], [{ id: 9 }]]], [op]]) a.send(JSON.stringify({ ops })), a.run();
+    is("the server does not refuse what it has", [net.server.rows, said.map((m) => m.no)], [[{ id: 9 }], [null, null, null]]);
+  }
+  { // The clock of a device is three days ahead. It wrote 1, then 4. A second tab brings the 1 too, and that much later
+    const net = { up: true, server: store(structuredClone(start)) }, a = dial(net), said = [], day = 864e5, { now } = Date, n = now() + 3 * day; a.on.message.push(({ data }) => said.push(JSON.parse(data))); a.open();
+    a.send(JSON.stringify({ ops: [[n + 9, "me", ["own", "x"], 4]] })); a.run(); const right = said[0].fix[0][1];
+    for (const days of [0, 4]) { Date.now = () => now() + days * day; a.send(JSON.stringify({ ops: [[n, "me", ["own", "x"], 1]] })); a.run(); }
+    a.send(JSON.stringify({ ops: [[n + 9, "me", ["own", "x"], 4]] })); a.run(); Date.now = now;
+    is("what it wrote last counts, also four days later", [net.server.own.x, said.slice(1, 3).map((m) => [m.no, m.ops.at(-1)?.[3]]), said[3].fix], [4, Array(2).fill([[0], 4]), [[0, right]]]);
   }
 }
 console.log(fails ? fails + " WRONG" : "all right");

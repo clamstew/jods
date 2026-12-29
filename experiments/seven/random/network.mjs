@@ -59,7 +59,7 @@ const run = (mode) => {
   const storm = mode === "storm", tabs = mode === "tabs", odd = coin(0.4); let version = 1;
   // odd: ids that are made anew at each start, and what the next version of the code begins with
   const first = () => ({ ...start(), own: {}, last: null, locked: 0, ...(odd ? { boxes: [0, 1].map(() => ({ id: "box" + int(1e9), rows: [] })), ...(version > 1 ? { text: "v2", more: { list: [{ id: "m" + int(1e9), n: 2 }] } } : {}) } : {}) });
-  const world = { wires: [], tabs: [], browsers: [], server: null, left: new Map(), file: !storm || coin(0.7) };
+  const world = { done: new Map(), wires: [], tabs: [], browsers: [], server: null, left: new Map(), file: !storm || coin(0.7) };
   const sure = !storm; // nothing may get lost
   const canWrite = mode === "refuse" || (storm && coin(0.3)) ? (path, value) => path[0] !== "locked" && !(typeof value === "string" && value.endsWith("7")) : undefined;
   rmSync(path, { force: true });
@@ -95,6 +95,7 @@ const run = (mode) => {
     if (who.closed) return;
     say(w.tab.name, toServer ? "> server" : "< server", data);
     fire(who, end.on.message, { data });
+    if (!toServer) for (const [name, n] of who.r.done) world.done.set(name, Math.max(n, world.done.get(name) || 0));
     say("      ", norm(who.s));
     check(who);
   };
@@ -149,8 +150,47 @@ const run = (mode) => {
   const check = (p) => {
     const x = norm(p.s), y = norm(build(p.r.root));
     if (x !== y) bad("the store shows something else than its changes", "\n " + p.name + "\n store   " + x + "\n changes " + y);
-    // If the clock is wrong, a second tab can still bring an older change with a too high number. Then the old value shows until the server answers
-    if (p.b && own() && p.acted && !(p.b.many && Math.abs(p.b.off) > 6e4) && p.s.own[p.name] !== p.expect) bad("my own part is not as I left it", "\n " + p.name + " wrote " + p.expect + ", it is " + p.s.own[p.name]);
+    // After a new start the server does not know any more which numbers it gave to changes of a page with a wrong clock. Then something old can show until it answers
+    if (p.b && own() && p.acted && !(p.b.many && Math.abs(p.b.off) > 6e4 && world.starts > 1) && p.s.own[p.name] !== p.expect) bad("my own part is not as I left it", "\n " + p.name + " wrote " + p.expect + ", it is " + p.s.own[p.name]);
+    if (p.b) honest(p);
+  };
+  /** What the server tells a page that says "I know all up to `at`" */
+  const asked = (at) => {
+    const { server } = world; let hear, m;
+    as(server, () => { const end = serve({ addEventListener: (type, fn) => type === "message" && (hear = fn), send: (text) => (m = JSON.parse(text)) }, server.s); hear({ data: JSON.stringify({ hi: server.r.root.o[1], at }) }); end(); });
+    return m.ops;
+  };
+  const same = (a, b) => a[0] === b[0] && a[1] === b[1], later = (a, b) => a[0] > b[0] || (a[0] === b[0] && a[1] > b[1]);
+  /** It has this change, or something later is there */
+  const knows = (r, op) => op[2].some((_, i) => { const o = r.place(op[2].slice(0, i + 1))?.o; return o && (same(o, op) || later(o, op)); });
+  /** Whoever says "I know all up to here" gets nothing older any more. So it has to be true, at any time: for each tab, and for a tab that would be opened now */
+  const claims = (name, r) => {
+    if (!world.server || r.root.o[1] !== world.server.r.root.o[1]) return;
+    const comes = new Set(asked(r.at).map((op) => op[0] + op[1] + JSON.stringify(op[2])));
+    for (const op of asked(-1)) if (op[2].length && !comes.has(op[0] + op[1] + JSON.stringify(op[2])) && !knows(r, op))
+      bad("somebody says that he knows more than he does", `\n ${name} at ${r.at} does not know ${JSON.stringify(op)}`);
+  };
+  let looks = 0;
+  const honest = (t) => {
+    if (++looks % (process.env.EVERY || 4)) return; // it takes long, so not each time. EVERY=1 finds the first moment
+    const { random } = Math, time = now; let n = 0; Math.random = () => (n = (n + 0.0618034) % 1); // what this does here has no effect on what comes
+    now += 5; // two starts within one millisecond have no order
+    try {
+      claims(t.name, t.r);
+      if (world.server && world.file && !(looks % 3)) { // somebody can pull the plug at any time
+        const s = as({ name: "reader", on: [], off: 0 }, () => { const s = store({}); sync(file(path), s); return s; }), a = norm(s), b = norm(world.server.s);
+        if (a !== b) bad("the file has something else than the server, in between", "\n server " + b + "\n file   " + a);
+      }
+      if (t.b.kind !== "saved") return;
+      const disk = Object.create({ getItem(k) { return this[k] ?? null; }, setItem(k, v) { this[k] = v; }, removeItem(k) { delete this[k]; } });
+      for (const k of Object.keys(t.b.disk)) if (k.startsWith("jods:")) disk[k] = t.b.disk[k];
+      as({ name: "reader", on: [], off: 0 }, () => { const s = store(first()); sync(saved("board", disk), s); const r = record(s);
+        claims("who reads the disk of " + t.b.name, r);
+        // A tab can be killed at any time. So what it did is on the device, if the server does not have it and did not decide about it.
+        // With a wrong clock something later can have a lower number by now
+        if (own() && world.server && Math.abs(t.b.off) < 6e4) for (const o of t.b.tabs) for (const op of o.r.wait) if (!knows(r, op) && !knows(world.server.r, op) && !(op[0] <= world.done.get(op[1]))) bad("what the server does not have yet is not on the device", "\n " + o.name + " " + JSON.stringify(op));
+      });
+    } finally { Math.random = random; now = time; }
   };
   // Nobody else writes to the part of a tab, so it stays as it was left
   const own = () => sure && !canWrite;
