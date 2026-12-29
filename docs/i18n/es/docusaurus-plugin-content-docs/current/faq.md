@@ -270,7 +270,7 @@ El padre escucha con `@pick=${e => theme.color = e.detail}`. Sin `bubbles`, solo
 
 ### ¿Cómo doy a cada elemento su propio estado? {#own-state}
 
-Haz del store un campo de la clase: `state = store({ open: false })`, y léelo con `render({ state })`. Un store fuera de la clase lo comparten todos los elementos.
+Haz del store un campo de la clase: `state = store({ open: false })`, y léelo con `render({ state })`. Un store fuera de la clase lo comparten todos los elementos. Los campos normales de clase como `open = false` no son reactivos. Solución: pon el valor en un store, o llama a `this.update()` después de la escritura. Para contabilidad que no debe volver a renderizar, usa `_field` o `#field`. Solo en desarrollo, un cambio a un campo propio de clase sin re-render avisa una vez; en producción añade 0 B. [Más](./guides/web-components#own-fields-not-reactive)
 
 ### Mi CSS o Tailwind no hace nada en un componente. ¿Hay un shadow root? {#shadow-root}
 

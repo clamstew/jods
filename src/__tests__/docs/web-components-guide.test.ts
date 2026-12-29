@@ -34,7 +34,7 @@ it("the first component counts, and all copies share the store", async () => {
 });
 
 it("a store in a field belongs to one element", async () => {
-  run("state = store({ count", "MyCounter").define("own-counter");
+  run("state = store({ count", "OwnCounter");
   const [a, b] = [add("own-counter"), add("own-counter")];
   a.querySelector("button").click();
   await paint();

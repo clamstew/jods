@@ -395,16 +395,30 @@ Pour un thème intentionnel à travers une frontière shadow, utilisez des propr
 | Enfants / slots existants | facile | utilisez `<slot>` |
 | Retargeting de `target` d'événement | non | oui. Écoutez sur les nœuds dans `root`, ou lisez `event.composedPath()[0]` |
 
-`JodsElement` encapsule uniquement le **cycle de vie**, pas l'état, pas les styles. Un `const counter = store(...)` au niveau du module est partagé par chaque instance. Pour un état par instance :
+`JodsElement` encapsule uniquement le **cycle de vie**, pas l'état, pas les styles. Un `const counter = store(...)` au niveau du module est partagé par chaque instance. Pour un état par instance, faites du store un champ de la classe dans son propre fichier :
 
 ```js
+// x-counter.js
+import { store } from "jods";
+import { JodsElement } from "jods/element";
+import { html } from "jods/html";
+
 class XCounter extends JodsElement {
   state = store({ count: 0 }); // one store per element
   render({ state }) {
     return html`${state.count}`;
   }
 }
+XCounter.define("x-counter");
 ```
+
+Les champs de classe ordinaires tels que `open = false` ne sont pas réactifs. Mettez la valeur dans un store avec `state = store({ open: false })`, ou appelez `this.update()` après avoir écrit le champ si vous voulez un re-render manuel. Pour les minuteries, les nœuds en cache et toute comptabilité qui ne doit pas re-render, utilisez `_field` ou `#field`. Uniquement dans les builds de développement, quand un champ de classe propre sur un `JodsElement` change et que rien ne re-render, `jods/element` avertit une fois par classe et champ. Les builds de production retirent cet avertissement, donc il ajoute 0 B. Exemple pour `XToggle.open` sur `<x-toggle>` :
+
+```text
+[jods/element] <x-toggle> XToggle.open changed and nothing re-rendered. Own fields are not reactive. Use state = store({ open: ... }) and this.state.open. For bookkeeping, use _open or #open.
+```
+
+Voir [Créer des Web Components](./web-components#own-fields-not-reactive) et [Conseils en développement](../api-reference#development-hints).
 
 ## Cycle de vie
 
