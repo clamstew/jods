@@ -100,6 +100,7 @@ Ces changements peuvent compter si vous venez de la 6.0 :
 | Après 6.0 | `subscribe()` et `onUpdate()` retournent une fonction avec `Symbol.dispose`, donc `using stop = store.subscribe(...)` se désabonne à la fin du bloc. |
 | Après 6.0 | Sans sélecteur, `useJods(store)` ne se rend à nouveau que lorsqu'une valeur lue par le composant a changé. |
 | 6.1 | `ancestor()` lève une erreur quand aucun parent ne correspond. Passez `{ optional: true }` pour obtenir `null`. Préférez `const { tabs } = ancestor(this, XTabs);`. |
+| 6.2 | Les données enregistrées que votre app ne peut pas utiliser sont gardées à chaque fois, pas seulement la première. Une copie suivante va dans `<key>.backup2`, et `clearPersisted()` supprime les deux. Si votre app a une clé à elle avec ce nom, renommez-la. |
 
 ## Depuis la version 4 {#from-version-4}
 
