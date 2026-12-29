@@ -63,12 +63,12 @@ Los tamaños de abajo son minificados y gzip, medidos con size-limit 11 y `@size
 | jods (`store` + `jods/element`) | clase + `build()` + `render()` | lecturas de un `store()` compartido | no | no | store de primera clase | 4.37 kB |
 | [Lit](https://lit.dev) 3.3.3 | clase + `render()` | `@state` / `static properties` | no | no para JS | trae el tuyo | 5.75 kB, `LitElement` + `html` |
 | [FAST Element](https://www.fast.design) 3.1.4 | clase + plantilla | `@observable` | no | no para JS | observables; estado reactivo opcional | 14.98 kB |
-| [Hybrids](https://hybrids.js.org) 9.2.3 | objeto normal + `define` | descriptores de propiedad | no | no | helper `store` incluido | 10.10 kB |
-| [Atomico](https://atomico.gitbook.io) 2.2.0 | función + hooks | `useProp` | no | sí para JSX | props / hooks | 4.21 kB |
-| [Stencil](https://stenciljs.com) 4.45.8 | clase + JSX, compilador | `@State` | DOM virtual en el compilador | sí | trae el tuyo | 4.20 kB, contador compilado |
-| [Lume Element](https://github.com/lume/element) 0.17.1 | clase + plantilla | `@attribute` / signals | actualizaciones de grano fino de Solid | sí para decorators | signals; ecosistema Solid | 17.88 kB con `solid-js/html` |
+| [Hybrids](https://hybrids.js.org) 9.2.3 | objeto normal + `define` | descriptores de propiedad | no | no | `store` incluido | 10.10 kB |
+| [Atomico](https://atomico.gitbook.io) 2.2.0 | función + hooks | `useProp` | sí | sí para JSX | props / hooks | 4.21 kB |
+| [Stencil](https://stenciljs.com) 4.45.8 | clase + JSX, compilador | `@State` | sí | sí | trae el tuyo | 4.20 kB, contador compilado |
+| [Lume Element](https://github.com/lume/element) 0.17.1 | clase + plantilla | `@attribute` / signals | no | sí para decorators | signals; ecosistema Solid | 17.88 kB con `solid-js/html` |
 
-Cada tamaño de jods incluye un `store()` completo para la gestión de estado. Los tamaños de las otras librerías incluyen solo la base del componente y el templating o la reactividad, sin una librería de estado compartido.
+Cada tamaño de jods incluye un `store()` completo para la gestión de estado. Los tamaños de las otras librerías incluyen solo la base del componente y el templating o la reactividad, sin una librería de estado compartido. Hybrids tiene su propio [`store`](https://hybrids.js.org/#/store/usage.md). Su tamaño aquí cubre solo `html` y `define`, así que ese store queda fuera.
 
 Stencil es un compilador. El tamaño es un contador mínimo construido con `dist-custom-elements` y `externalRuntime: false`, medido después con el mismo método de size-limit. Se muestra Lit sin decorators porque coincide con el ejemplo de JS de abajo. Con `@customElement` y `@state` el mismo método mide 6.14 kB. Lume solo, sin `solid-js/html`, mide 10.85 kB; el contador documentado importa los dos.
 
@@ -178,7 +178,7 @@ define({
 
 #### Atomico
 
-API de la [guía de migración de React a Atomico](https://atomico.gitbook.io/doc/guides/atomico-and-react/from-react-to-atomico). JSX necesita un paso de build. El estado es una prop del componente vía `useProp`.
+API de la [guía de migración de React a Atomico](https://atomico.gitbook.io/doc/guides/atomico-and-react/from-react-to-atomico). JSX necesita un paso de build. [Atomico 2](https://github.com/atomicojs/atomico/releases/tag/2.0.0) eliminó la etiqueta de plantilla `html`. El estado es una prop del componente vía `useProp`.
 
 ```jsx
 import { c, useProp } from "atomico";
