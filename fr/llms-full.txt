@@ -1427,7 +1427,7 @@ Depuis `jods/react`, `const state = useJods(store)` retourne l'état. Sans séle
 
 Depuis `jods/preact`, `useJods(store)` retourne l'état et suit les mêmes règles que React sans sélecteur. `useJods` de Preact n'a pas de sélecteur.
 
-Dans React et Preact, appeler `state.getState()` pendant le rendu rend à nouveau le composant après toute écriture, y compris imbriquée. Ne l'utilisez que si vous voulez un nouveau rendu à chaque changement. Appelez-le sur la valeur de `useJods()`. `JSON.stringify(state)` rend à nouveau pour les mêmes changements, mais il est plus lent sur les gros stores. TypeScript n'expose pas encore `getState()` sur `state`, donc utilisez `JSON.stringify(state)` en TypeScript pour l'instant.
+Dans React et Preact, appeler `state.getState()` pendant le rendu rend à nouveau le composant après toute écriture, y compris imbriquée. Ne l'utilisez que si vous voulez un nouveau rendu à chaque changement. Appelez-le sur la valeur de `useJods()`. `JSON.stringify(state)` rend à nouveau pour les mêmes changements, mais il est plus lent sur les gros stores. `state.getState()` passe le contrôle TypeScript, donc utilisez `getState()` aussi en TypeScript.
 
 Lisez-y les valeurs, et écrivez dans le store :
 
@@ -3300,7 +3300,7 @@ export function Profile() {
 - **Sélecteur optionnel :** `useJods(user, (s) => s.first)` ne se rend à nouveau que lorsque cette valeur change. Passez un troisième `isEqual` si vous renvoyez un nouvel objet ou tableau à chaque fois. Si un store contient un `user` imbriqué et que le sélecteur est `(s) => s.user`, une écriture sur place comme `user.age = 2` rend à nouveau le composant. Une écriture sur une clé sans rapport ne le fait pas.
 - **Sans sélecteur, le composant ne se rend à nouveau que lorsqu'une valeur qu'il a lue a changé.** Les clés imbriquées suivent la même règle que `computed()` et `onUpdate()`. Lire `name` dans un objet imbriqué ne rend pas à nouveau quand une autre clé de cet objet change. Remplacer l'objet imbriqué le fait. Prendre l'objet imbriqué sans lire une clé à l'intérieur ne suit pas un changement à l'intérieur. Une écriture sur une autre clé de premier niveau ne le rend pas.
 - **Listes de clés.** `Object.keys()`, `in` et un spread suivent les clés ajoutées ou supprimées, y compris les clés Symbol.
-- **Chaque changement.** Avec `const state = useJods(user)`, appeler `state.getState()` pendant le rendu rend à nouveau après toute écriture, y compris imbriquée. Ne l'utilisez que si vous voulez un nouveau rendu à chaque changement. `JSON.stringify(state)` rend à nouveau pour les mêmes changements, mais il est plus lent sur les gros stores. TypeScript n'expose pas encore `getState()` sur `state`, donc utilisez `JSON.stringify(state)` en TypeScript pour l'instant.
+- **Chaque changement.** Avec `const state = useJods(user)`, appeler `state.getState()` pendant le rendu rend à nouveau après toute écriture, y compris imbriquée. Ne l'utilisez que si vous voulez un nouveau rendu à chaque changement. `JSON.stringify(state)` rend à nouveau pour les mêmes changements, mais il est plus lent sur les gros stores. `state.getState()` passe le contrôle TypeScript, donc utilisez `getState()` aussi en TypeScript.
 - **Seulement pendant le rendu.** Une lecture dans un effet ou un gestionnaire de clic n'ajoute pas de clé suivie.
 - **`React.memo` et les listes :** `user.tags.push("new")` garde le même tableau, donc un enfant `memo` qui reçoit `tags` ne se rend pas. Passez-lui les valeurs qu'il affiche, ou donnez-lui son propre `useJods()` avec un sélecteur.
 

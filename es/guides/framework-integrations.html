@@ -23,7 +23,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/es/assets/css/styles.f174f71f.css">
-<script src="/es/assets/js/runtime~main.474e9083.js" defer="defer"></script>
+<script src="/es/assets/js/runtime~main.0430bcca.js" defer="defer"></script>
 <script src="/es/assets/js/main.b6f9bdb0.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -38,7 +38,7 @@
 <li><strong>Selector opcional:</strong> <code>useJods(user, (s) =&gt; s.first)</code> solo se renderiza de nuevo cuando ese valor cambia. Pasa un tercer <code>isEqual</code> si devuelves un objeto o array nuevo cada vez. Si un store tiene un <code>user</code> anidado y el selector es <code>(s) =&gt; s.user</code>, una escritura en su sitio como <code>user.age = 2</code> vuelve a renderizar el componente. Una escritura en una clave no relacionada no lo hace.</li>
 <li><strong>Sin selector, el componente solo se vuelve a renderizar cuando cambia un valor que leyó.</strong> Las claves anidadas siguen la misma regla que <code>computed()</code> y <code>onUpdate()</code>. Leer <code>name</code> dentro de un objeto anidado no vuelve a renderizar cuando cambia otra clave de ese objeto. Reemplazar el objeto anidado sí. Tomar el objeto anidado sin leer una clave de dentro no sigue un cambio dentro de él. Un cambio en otra clave de primer nivel no lo renderiza.</li>
 <li><strong>Listas de claves.</strong> <code>Object.keys()</code>, <code>in</code> y un spread siguen las claves que se añaden o se borran, también las claves Symbol.</li>
-<li><strong>Cada cambio.</strong> Con <code>const state = useJods(user)</code>, llamar a <code>state.getState()</code> durante el render vuelve a renderizar tras cualquier escritura, también las anidadas. Úsalo solo cuando quieras volver a renderizar con cada cambio. <code>JSON.stringify(state)</code> vuelve a renderizar con los mismos cambios, pero es más lento en stores grandes. TypeScript aún no incluye <code>getState()</code> en <code>state</code>, así que por ahora usa <code>JSON.stringify(state)</code> en TypeScript.</li>
+<li><strong>Cada cambio.</strong> Con <code>const state = useJods(user)</code>, llamar a <code>state.getState()</code> durante el render vuelve a renderizar tras cualquier escritura, también las anidadas. Úsalo solo cuando quieras volver a renderizar con cada cambio. <code>JSON.stringify(state)</code> vuelve a renderizar con los mismos cambios, pero es más lento en stores grandes. <code>state.getState()</code> pasa la comprobación de TypeScript, así que usa <code>getState()</code> también en TypeScript.</li>
 <li><strong>Solo durante el render.</strong> Una lectura en un efecto o en un manejador de clic no añade una clave seguida.</li>
 <li><strong><code>React.memo</code> y las listas:</strong> <code>user.tags.push(&quot;new&quot;)</code> mantiene el mismo array, así que un hijo con <code>memo</code> que recibe <code>tags</code> no se renderiza. Pásale los valores que muestra, o dale su propio <code>useJods()</code> con un selector.</li>
 </ul>

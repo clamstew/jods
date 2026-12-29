@@ -1427,7 +1427,7 @@ Desde `jods/react`, `const state = useJods(store)` devuelve el estado. Sin selec
 
 Desde `jods/preact`, `useJods(store)` devuelve el estado y sigue las mismas reglas que React sin selector. `useJods` de Preact no tiene selector.
 
-En React y en Preact, llamar a `state.getState()` durante el render vuelve a renderizar el componente tras cualquier escritura, también las anidadas. Úsalo solo cuando quieras volver a renderizar con cada cambio. Llámalo sobre el valor de `useJods()`. `JSON.stringify(state)` vuelve a renderizar con los mismos cambios, pero es más lento en stores grandes. TypeScript aún no incluye `getState()` en `state`, así que por ahora usa `JSON.stringify(state)` en TypeScript.
+En React y en Preact, llamar a `state.getState()` durante el render vuelve a renderizar el componente tras cualquier escritura, también las anidadas. Úsalo solo cuando quieras volver a renderizar con cada cambio. Llámalo sobre el valor de `useJods()`. `JSON.stringify(state)` vuelve a renderizar con los mismos cambios, pero es más lento en stores grandes. `state.getState()` pasa la comprobación de TypeScript, así que usa `getState()` también en TypeScript.
 
 Lee de ahí, y escribe en el store:
 
@@ -3300,7 +3300,7 @@ export function Profile() {
 - **Selector opcional:** `useJods(user, (s) => s.first)` solo se renderiza de nuevo cuando ese valor cambia. Pasa un tercer `isEqual` si devuelves un objeto o array nuevo cada vez. Si un store tiene un `user` anidado y el selector es `(s) => s.user`, una escritura en su sitio como `user.age = 2` vuelve a renderizar el componente. Una escritura en una clave no relacionada no lo hace.
 - **Sin selector, el componente solo se vuelve a renderizar cuando cambia un valor que leyó.** Las claves anidadas siguen la misma regla que `computed()` y `onUpdate()`. Leer `name` dentro de un objeto anidado no vuelve a renderizar cuando cambia otra clave de ese objeto. Reemplazar el objeto anidado sí. Tomar el objeto anidado sin leer una clave de dentro no sigue un cambio dentro de él. Un cambio en otra clave de primer nivel no lo renderiza.
 - **Listas de claves.** `Object.keys()`, `in` y un spread siguen las claves que se añaden o se borran, también las claves Symbol.
-- **Cada cambio.** Con `const state = useJods(user)`, llamar a `state.getState()` durante el render vuelve a renderizar tras cualquier escritura, también las anidadas. Úsalo solo cuando quieras volver a renderizar con cada cambio. `JSON.stringify(state)` vuelve a renderizar con los mismos cambios, pero es más lento en stores grandes. TypeScript aún no incluye `getState()` en `state`, así que por ahora usa `JSON.stringify(state)` en TypeScript.
+- **Cada cambio.** Con `const state = useJods(user)`, llamar a `state.getState()` durante el render vuelve a renderizar tras cualquier escritura, también las anidadas. Úsalo solo cuando quieras volver a renderizar con cada cambio. `JSON.stringify(state)` vuelve a renderizar con los mismos cambios, pero es más lento en stores grandes. `state.getState()` pasa la comprobación de TypeScript, así que usa `getState()` también en TypeScript.
 - **Solo durante el render.** Una lectura en un efecto o en un manejador de clic no añade una clave seguida.
 - **`React.memo` y las listas:** `user.tags.push("new")` mantiene el mismo array, así que un hijo con `memo` que recibe `tags` no se renderiza. Pásale los valores que muestra, o dale su propio `useJods()` con un selector.
 

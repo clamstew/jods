@@ -486,7 +486,7 @@ From `jods/react`, `const state = useJods(store)` returns the state. Without a s
 
 From `jods/preact`, `useJods(store)` returns the state and follows the same rules as React without a selector. Preact `useJods` has no selector.
 
-In React and Preact, calling `state.getState()` during render re-renders the component after any write, nested ones too. Use this only when you want a re-render on every change. Call it on the value from `useJods()`. `JSON.stringify(state)` re-renders on the same changes, but it is slower on large stores. TypeScript does not list `getState()` on `state` yet, so use `JSON.stringify(state)` there for now.
+In React and Preact, calling `state.getState()` during render re-renders the component after any write, nested ones too. Use this only when you want a re-render on every change. Call it on the value from `useJods()`. `JSON.stringify(state)` re-renders on the same changes, but it is slower on large stores. `state.getState()` type-checks, so use `getState()` in TypeScript too.
 
 Read from the hook, and write to the store:
 
