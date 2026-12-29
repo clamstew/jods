@@ -23,7 +23,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/assets/css/styles.d730cc77.css">
-<script src="/assets/js/runtime~main.b95cafb0.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.278c8345.js" defer="defer"></script>
 <script src="/assets/js/main.da834a2e.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -34,7 +34,7 @@
 <p>jods is young, and it is not the smallest. See <a href="/benchmarks#size">the sizes</a> and <a href="/benchmarks">the speed</a> side by side.</p>
 <h2 class="anchor anchorWithStickyNavbar_gDIi" id="closest">The closest ones<a href="#closest" class="hash-link" aria-label="Direct link to The closest ones" title="Direct link to The closest ones">​</a></h2>
 <h3 class="anchor anchorWithStickyNavbar_gDIi" id="valtio">Valtio<a href="#valtio" class="hash-link" aria-label="Direct link to Valtio" title="Direct link to Valtio">​</a></h3>
-<p><a href="https://github.com/pmndrs/valtio" target="_blank" rel="noopener noreferrer">Valtio</a> also lets you change a plain object, nested values too. In React, <code>useSnapshot()</code> renders a component only when something it read has changed. <code>useJods()</code> renders on every change to the store, so keep stores small there.</p>
+<p><a href="https://github.com/pmndrs/valtio" target="_blank" rel="noopener noreferrer">Valtio</a> also lets you change a plain object, nested values too. In React, <code>useSnapshot()</code> and <code>useJods()</code> both render a component only when something it read has changed. In Preact, <code>useJods()</code> still renders on every change to the store.</p>
 <p>Valtio is smaller. jods adds components, undo, saving and sync, and <a href="/benchmarks#store">in our tests</a> it is faster at copying the state and at computed values, and slower at changes deep inside and with many subscribers.</p>
 <h3 class="anchor anchorWithStickyNavbar_gDIi" id="mobx">MobX<a href="#mobx" class="hash-link" aria-label="Direct link to MobX" title="Direct link to MobX">​</a></h3>
 <p><a href="https://github.com/mobxjs/mobx" target="_blank" rel="noopener noreferrer">MobX</a> follows what each reader uses, like jods. It has many years of use, and more to learn, such as actions and how to mark a class as observable. In jods you need <code>store()</code>, and <code>computed()</code> for values that follow.</p>

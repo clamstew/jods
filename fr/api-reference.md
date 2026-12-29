@@ -35,7 +35,7 @@ Le store a aussi deux méthodes :
 
 | Méthode | Ce qu'elle fait |
 | --- | --- |
-| `subscribe(fn, { skipInitialCall? })` | Comme [`onUpdate`](#onupdate). Avec `skipInitialCall: true`, `fn` ne s'exécute pas au début |
+| `subscribe(fn, { skipInitialCall? })` | Comme [`onUpdate`](#onupdate). Avec `skipInitialCall: true`, `fn` ne s'exécute pas au début. La fonction retournée a `Symbol.dispose`, donc `using stop = store.subscribe(...)` se désabonne à la fin du bloc |
 | `getState()` | L'objet d'état lui-même, avec les clés `computed()` et les getters sous forme de fonctions. Le plus souvent, il vous faut [`json(store)`](#-jsonstore) |
 
 En TypeScript, les types viennent des valeurs de départ. Pour une liste vide, dites ce qu'elle contiendra : `store({ items: [] as Item[] })`. `StoreData<T>` est le type de l'état avec les clés `computed()` comme valeurs simples.
@@ -76,6 +76,16 @@ onUpdate(counter, () => console.log("changed"));
 
 counter.count = 1;
 stop();
+```
+
+```js
+import { onUpdate, store } from "jods";
+
+const light = store({ on: false });
+{
+  using stop = onUpdate(light, () => console.log(light.on));
+  light.on = true;
+}
 ```
 
 - **Le callback ne reçoit pas d'arguments.** Lisez dans le store. S'il ne lit rien, il s'exécute après chaque changement.
@@ -470,7 +480,11 @@ Les versions publiées ne contiennent rien de tout cela. Vite (`vite dev`) et we
 
 ### ⚛️ React et Preact (`jods/react`, `jods/preact`) {#react}
 
-`useJods(store)` retourne l'état, et rend le composant après chaque changement du store. Lisez-y les valeurs, et écrivez dans le store :
+Depuis `jods/react`, `useJods(store)` retourne l'état. Sans sélecteur, le composant ne se rend à nouveau que lorsqu'une valeur qu'il a lue a changé. Une écriture sur une autre clé de premier niveau ne le rend pas. Un objet ou un tableau imbriqué compte comme une seule valeur, donc un changement à l'intérieur le rend à nouveau. Le sélecteur ne change pas : `useJods(store, selector)` se rend lorsque la valeur sélectionnée change.
+
+Depuis `jods/preact`, `useJods(store)` retourne l'état et rend le composant après chaque changement du store.
+
+Lisez-y les valeurs, et écrivez dans le store :
 
 ```jsx
 import { store } from "jods";

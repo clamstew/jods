@@ -19,7 +19,7 @@ Un bundler solo toma lo que importas. Así que empieza con `store` y suma lo que
 | `jods/html` | +2,90 kB | Plantillas HTML para ellos | `html` |
 | `jods/persist/local` | +1,08 kB | Guardar en `localStorage` | `persist` |
 | `jods/persist` | +3,51 kB | Guardar en cualquier almacenamiento, con versiones y más opciones | `persist` |
-| `jods/history` | +1,50 kB | Deshacer y viajar en el tiempo | `history` |
+| `jods/history` | +1,52 kB | Deshacer y viajar en el tiempo | `history` |
 | `jods/sync` | +3,74 kB | Sincronizar pestañas o dispositivos en ambos sentidos | `sync` |
 
 Tu framework y Zod no se cuentan, porque tu aplicación ya los tiene.
@@ -54,7 +54,7 @@ Las funciones comparten código, así que juntas pueden costar un poco menos que
 | `store` + `jods/element` + `jods/h` | 4,62 kB |
 | `store` + `jods/element` + `jods/html` | 7,23 kB |
 | `store` + `jods/react` | 4,14 kB |
-| `store` + `jods/react` + `jods/persist` + `jods/history` | 9,02 kB |
+| `store` + `jods/react` + `jods/persist` + `jods/history` | 9,04 kB |
 
 ## ¿Es pequeño? {#compared}
 
@@ -88,7 +88,7 @@ La CI falla cuando una entrada supera su límite en [`.size-limit.json`](https:/
 | `jods/persist/indexeddb` | 1,44 kB | 1,45 kB |
 | `jods/persist` | 4,40 kB | 4,50 kB |
 | `jods/persist/adapters` | 1,52 kB | 1,60 kB |
-| `jods/history` | 3,72 kB | 3,75 kB |
+| `jods/history` | 3,73 kB | 3,75 kB |
 | `jods/batch` | 1,51 kB | 1,60 kB |
 | `jods/sync` | 4,43 kB | 4,50 kB |
 | `jods/stream` | 3,13 kB | 3,20 kB |

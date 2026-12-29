@@ -37,11 +37,12 @@ Utilisez `json(app)` quand tous les changements vous intéressent, par exemple p
 | `render()` dans un `JodsElement` | une valeur qu'il a lue change, une fois pour plusieurs écritures |
 | `computed()` | une valeur qu'il a lue a changé, et que quelqu'un demande le résultat |
 | `onUpdate(store, fn)`, `store.subscribe(fn)` | une valeur qu'il a lue change, ou un `computed()` qu'il a lu donne une autre valeur |
-| `useJods(store)` dans React et Preact | n'importe quoi change dans le store |
+| `useJods(store)` dans React | une valeur qu'il a lue a changé |
+| `useJods(store)` dans Preact | n'importe quoi change dans le store |
 
 Avec `onUpdate`, un callback qui lit `app.user.name` ne s'exécute pas quand `app.user.age` change. Lisez chaque valeur dont vous avez besoin. Jusqu'à la 5.x, les deux écritures l'exécutaient, car les deux sont sous `user`.
 
-Avec `useJods`, répartissez l'état dans plusieurs stores si un composant se rend trop souvent. `React.memo` ne voit pas un `push()`, car la liste reste le même objet : passez plutôt les valeurs que l'enfant affiche.
+Dans React, `useJods(store)` sans sélecteur note chaque valeur lue par le composant. Un objet ou un tableau imbriqué compte comme une seule valeur, donc un changement à l'intérieur le rend à nouveau. Dans Preact, `useJods` exécute encore le composant à chaque changement du store. `React.memo` ne voit pas un `push()`, car la liste reste le même objet : passez plutôt les valeurs que l'enfant affiche.
 
 ## Ce qu'il lit peut changer
 
@@ -69,7 +70,19 @@ Les listes de clés comptent aussi. `Object.keys(app.user)`, `"age" in app.user`
 
 ## Arrêter d'écouter
 
-`onUpdate` et `store.subscribe` retournent une fonction qui les arrête :
+`onUpdate` et `store.subscribe` retournent une fonction qui les arrête. Cette fonction a `Symbol.dispose`, donc `using` l'arrête à la fin du bloc :
+
+```js
+import { store } from "jods";
+
+const counter = store({ count: 0 });
+{
+  using stop = counter.subscribe(() => console.log(counter.count));
+  counter.count++;
+}
+```
+
+Vous pouvez aussi appeler la fonction :
 
 ```js
 const stop = onUpdate(app, () => console.log(app.count));

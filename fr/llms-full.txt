@@ -976,7 +976,7 @@ Le store a aussi deux méthodes :
 
 | Méthode | Ce qu'elle fait |
 | --- | --- |
-| `subscribe(fn, { skipInitialCall? })` | Comme [`onUpdate`](#onupdate). Avec `skipInitialCall: true`, `fn` ne s'exécute pas au début |
+| `subscribe(fn, { skipInitialCall? })` | Comme [`onUpdate`](#onupdate). Avec `skipInitialCall: true`, `fn` ne s'exécute pas au début. La fonction retournée a `Symbol.dispose`, donc `using stop = store.subscribe(...)` se désabonne à la fin du bloc |
 | `getState()` | L'objet d'état lui-même, avec les clés `computed()` et les getters sous forme de fonctions. Le plus souvent, il vous faut [`json(store)`](#-jsonstore) |
 
 En TypeScript, les types viennent des valeurs de départ. Pour une liste vide, dites ce qu'elle contiendra : `store({ items: [] as Item[] })`. `StoreData<T>` est le type de l'état avec les clés `computed()` comme valeurs simples.
@@ -1017,6 +1017,16 @@ onUpdate(counter, () => console.log("changed"));
 
 counter.count = 1;
 stop();
+```
+
+```js
+import { onUpdate, store } from "jods";
+
+const light = store({ on: false });
+{
+  using stop = onUpdate(light, () => console.log(light.on));
+  light.on = true;
+}
 ```
 
 - **Le callback ne reçoit pas d'arguments.** Lisez dans le store. S'il ne lit rien, il s'exécute après chaque changement.
@@ -1411,7 +1421,11 @@ Les versions publiées ne contiennent rien de tout cela. Vite (`vite dev`) et we
 
 #### ⚛️ React et Preact (`jods/react`, `jods/preact`) {#react}
 
-`useJods(store)` retourne l'état, et rend le composant après chaque changement du store. Lisez-y les valeurs, et écrivez dans le store :
+Depuis `jods/react`, `useJods(store)` retourne l'état. Sans sélecteur, le composant ne se rend à nouveau que lorsqu'une valeur qu'il a lue a changé. Une écriture sur une autre clé de premier niveau ne le rend pas. Un objet ou un tableau imbriqué compte comme une seule valeur, donc un changement à l'intérieur le rend à nouveau. Le sélecteur ne change pas : `useJods(store, selector)` se rend lorsque la valeur sélectionnée change.
+
+Depuis `jods/preact`, `useJods(store)` retourne l'état et rend le composant après chaque changement du store.
+
+Lisez-y les valeurs, et écrivez dans le store :
 
 ```jsx
 import { store } from "jods";
@@ -3033,11 +3047,12 @@ Utilisez `json(app)` quand tous les changements vous intéressent, par exemple p
 | `render()` dans un `JodsElement` | une valeur qu'il a lue change, une fois pour plusieurs écritures |
 | `computed()` | une valeur qu'il a lue a changé, et que quelqu'un demande le résultat |
 | `onUpdate(store, fn)`, `store.subscribe(fn)` | une valeur qu'il a lue change, ou un `computed()` qu'il a lu donne une autre valeur |
-| `useJods(store)` dans React et Preact | n'importe quoi change dans le store |
+| `useJods(store)` dans React | une valeur qu'il a lue a changé |
+| `useJods(store)` dans Preact | n'importe quoi change dans le store |
 
 Avec `onUpdate`, un callback qui lit `app.user.name` ne s'exécute pas quand `app.user.age` change. Lisez chaque valeur dont vous avez besoin. Jusqu'à la 5.x, les deux écritures l'exécutaient, car les deux sont sous `user`.
 
-Avec `useJods`, répartissez l'état dans plusieurs stores si un composant se rend trop souvent. `React.memo` ne voit pas un `push()`, car la liste reste le même objet : passez plutôt les valeurs que l'enfant affiche.
+Dans React, `useJods(store)` sans sélecteur note chaque valeur lue par le composant. Un objet ou un tableau imbriqué compte comme une seule valeur, donc un changement à l'intérieur le rend à nouveau. Dans Preact, `useJods` exécute encore le composant à chaque changement du store. `React.memo` ne voit pas un `push()`, car la liste reste le même objet : passez plutôt les valeurs que l'enfant affiche.
 
 ### Ce qu'il lit peut changer
 
@@ -3065,7 +3080,19 @@ Les listes de clés comptent aussi. `Object.keys(app.user)`, `"age" in app.user`
 
 ### Arrêter d'écouter
 
-`onUpdate` et `store.subscribe` retournent une fonction qui les arrête :
+`onUpdate` et `store.subscribe` retournent une fonction qui les arrête. Cette fonction a `Symbol.dispose`, donc `using` l'arrête à la fin du bloc :
+
+```js
+import { store } from "jods";
+
+const counter = store({ count: 0 });
+{
+  using stop = counter.subscribe(() => console.log(counter.count));
+  counter.count++;
+}
+```
+
+Vous pouvez aussi appeler la fonction :
 
 ```js
 const stop = onUpdate(app, () => console.log(app.count));
@@ -3267,7 +3294,7 @@ export function Profile() {
 - **Lisez dans le hook, écrivez dans le store.** `user.first = "Ash"` met la page à jour. Écrire dans ce que `useJods()` a retourné ne le fait pas.
 - **Créez le store en dehors du composant.** À l'intérieur, chaque rendu en créerait un nouveau. Pour l'état d'un seul composant, `useState` suffit.
 - **Sélecteur optionnel :** `useJods(user, (s) => s.first)` ne se rend à nouveau que lorsque cette valeur change. Passez un troisième `isEqual` si vous renvoyez un nouvel objet ou tableau à chaque fois.
-- **Sans sélecteur, le composant ne se rend à nouveau que lorsqu'une valeur qu'il a lue a changé.** Une écriture sur une clé qu'il n'a pas lue ne le rend pas.
+- **Sans sélecteur, le composant ne se rend à nouveau que lorsqu'une valeur qu'il a lue a changé.** Une écriture sur une autre clé de premier niveau ne le rend pas. Un objet ou un tableau imbriqué compte comme une seule valeur, donc un changement à l'intérieur le rend à nouveau.
 - **`React.memo` et les listes :** `user.tags.push("new")` garde le même tableau, donc un enfant `memo` qui reçoit `tags` ne se rend pas. Passez-lui les valeurs qu'il affiche, ou donnez-lui son propre `useJods()` avec un sélecteur.
 
 Pour enregistrer le store, voir [Persistance de l'état](https://jods.run/fr/state-persistence.md#framework-integration). React 18 ou plus récent (`useSyncExternalStore` depuis `"react"`).
@@ -5215,7 +5242,7 @@ Un bundler ne prend que ce que vous importez. Commencez donc par `store`, puis a
 | `jods/html` | +2,90 ko | Des templates HTML pour eux | `html` |
 | `jods/persist/local` | +1,08 ko | Enregistrer dans `localStorage` | `persist` |
 | `jods/persist` | +3,51 ko | Enregistrer dans tout stockage, avec des versions et plus d'options | `persist` |
-| `jods/history` | +1,50 ko | Annuler et voyager dans le temps | `history` |
+| `jods/history` | +1,52 ko | Annuler et voyager dans le temps | `history` |
 | `jods/sync` | +3,74 ko | Synchroniser onglets ou appareils dans les deux sens | `sync` |
 
 Votre framework et Zod ne sont pas comptés, car votre application les a déjà.
@@ -5250,7 +5277,7 @@ Les fonctions partagent du code : ensemble, elles peuvent coûter un peu moins q
 | `store` + `jods/element` + `jods/h` | 4,62 ko |
 | `store` + `jods/element` + `jods/html` | 7,23 ko |
 | `store` + `jods/react` | 4,14 ko |
-| `store` + `jods/react` + `jods/persist` + `jods/history` | 9,02 ko |
+| `store` + `jods/react` + `jods/persist` + `jods/history` | 9,04 ko |
 
 ### Est-ce petit ? {#compared}
 
@@ -5284,7 +5311,7 @@ La CI échoue quand une entrée dépasse sa limite dans [`.size-limit.json`](htt
 | `jods/persist/indexeddb` | 1,44 ko | 1,45 ko |
 | `jods/persist` | 4,40 ko | 4,50 ko |
 | `jods/persist/adapters` | 1,52 ko | 1,60 ko |
-| `jods/history` | 3,72 ko | 3,75 ko |
+| `jods/history` | 3,73 ko | 3,75 ko |
 | `jods/batch` | 1,51 ko | 1,60 ko |
 | `jods/sync` | 4,43 ko | 4,50 ko |
 | `jods/stream` | 3,13 ko | 3,20 ko |
@@ -5335,7 +5362,7 @@ jods est jeune, et ce n'est pas le plus petit. Comparez [les tailles](https://jo
 
 #### Valtio
 
-Avec [Valtio](https://github.com/pmndrs/valtio), vous modifiez aussi un objet ordinaire, y compris ses valeurs imbriquées. Dans React, `useSnapshot()` ne rend un composant que si quelque chose qu'il a lu a changé. `useJods()` rend à chaque changement du store : gardez donc de petits stores dans ce cas.
+Avec [Valtio](https://github.com/pmndrs/valtio), vous modifiez aussi un objet ordinaire, y compris ses valeurs imbriquées. Dans React, `useSnapshot()` et `useJods()` ne rendent un composant que si quelque chose qu'il a lu a changé. Dans Preact, `useJods()` rend encore à chaque changement du store.
 
 Valtio est plus petit. jods ajoute les composants, l'annulation, la sauvegarde et la synchronisation, et [dans nos tests](https://jods.run/fr/benchmarks.md#store) il est plus rapide pour copier l'état et pour les valeurs calculées, et plus lent pour les changements en profondeur et avec beaucoup d'abonnés.
 
@@ -5459,7 +5486,7 @@ L'application se complique à chaque nouvel élément de la page. Avec des règl
 ### Ce que vous y gagnez
 
 - **Un seul endroit pour chaque fait.** Vous n'avez pas à accorder `full` avec `acorns`. Il est calculé.
-- **Moins de travail pour le navigateur.** jods note ce que lit chaque règle et chaque composant, et ne réexécute que ceux-là. (Avec `useJods` dans React ou Preact, un composant s'exécute à chaque changement du store.)
+- **Moins de travail pour le navigateur.** jods note ce que lit chaque règle et chaque composant, et ne réexécute que ceux-là. Dans React, `useJods` suit la même règle. Dans Preact, `useJods` exécute encore le composant à chaque changement du store.
 - **Annuler, enregistrer et synchroniser.** Les faits sont un objet ordinaire, donc [`history`](https://jods.run/fr/time-travel-debugging.md), [`persist`](https://jods.run/fr/state-persistence.md) et [`sync`](https://jods.run/fr/sync/framework-integration.md) peuvent noter, enregistrer ou envoyer les changements.
 - **Moins d'endroits où chercher, pour vous et pour un agent de code.** Pour ajouter une fonctionnalité, changez un fait ou ajoutez une règle. Pas besoin de chercher tous les endroits à prévenir.
 

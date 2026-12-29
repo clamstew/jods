@@ -23,7 +23,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/fr/assets/css/styles.30f65dd1.css">
-<script src="/fr/assets/js/runtime~main.e215ee13.js" defer="defer"></script>
+<script src="/fr/assets/js/runtime~main.07a11eaa.js" defer="defer"></script>
 <script src="/fr/assets/js/main.3dbaa3d5.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -36,7 +36,7 @@
 <li><strong>Lisez dans le hook, écrivez dans le store.</strong> <code>user.first = &quot;Ash&quot;</code> met la page à jour. Écrire dans ce que <code>useJods()</code> a retourné ne le fait pas.</li>
 <li><strong>Créez le store en dehors du composant.</strong> À l&#x27;intérieur, chaque rendu en créerait un nouveau. Pour l&#x27;état d&#x27;un seul composant, <code>useState</code> suffit.</li>
 <li><strong>Sélecteur optionnel :</strong> <code>useJods(user, (s) =&gt; s.first)</code> ne se rend à nouveau que lorsque cette valeur change. Passez un troisième <code>isEqual</code> si vous renvoyez un nouvel objet ou tableau à chaque fois.</li>
-<li><strong>Sans sélecteur, le composant ne se rend à nouveau que lorsqu&#x27;une valeur qu&#x27;il a lue a changé.</strong> Une écriture sur une clé qu&#x27;il n&#x27;a pas lue ne le rend pas.</li>
+<li><strong>Sans sélecteur, le composant ne se rend à nouveau que lorsqu&#x27;une valeur qu&#x27;il a lue a changé.</strong> Une écriture sur une autre clé de premier niveau ne le rend pas. Un objet ou un tableau imbriqué compte comme une seule valeur, donc un changement à l&#x27;intérieur le rend à nouveau.</li>
 <li><strong><code>React.memo</code> et les listes :</strong> <code>user.tags.push(&quot;new&quot;)</code> garde le même tableau, donc un enfant <code>memo</code> qui reçoit <code>tags</code> ne se rend pas. Passez-lui les valeurs qu&#x27;il affiche, ou donnez-lui son propre <code>useJods()</code> avec un sélecteur.</li>
 </ul>
 <p>Pour enregistrer le store, voir <a href="/fr/state-persistence#framework-integration">Persistance de l&#x27;état</a>. React 18 ou plus récent (<code>useSyncExternalStore</code> depuis <code>&quot;react&quot;</code>).</p>

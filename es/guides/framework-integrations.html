@@ -23,7 +23,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/es/assets/css/styles.f174f71f.css">
-<script src="/es/assets/js/runtime~main.05a344c8.js" defer="defer"></script>
+<script src="/es/assets/js/runtime~main.1d756ede.js" defer="defer"></script>
 <script src="/es/assets/js/main.b6f9bdb0.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -36,7 +36,7 @@
 <li><strong>Lee del hook, escribe en el store.</strong> <code>user.first = &quot;Ash&quot;</code> actualiza la página. Escribir en lo que devolvió <code>useJods()</code> no lo hace.</li>
 <li><strong>Crea el store fuera del componente.</strong> Dentro, cada render crearía uno nuevo. Para el estado de un solo componente basta <code>useState</code>.</li>
 <li><strong>Selector opcional:</strong> <code>useJods(user, (s) =&gt; s.first)</code> solo se renderiza de nuevo cuando ese valor cambia. Pasa un tercer <code>isEqual</code> si devuelves un objeto o array nuevo cada vez.</li>
-<li><strong>Sin selector, el componente solo se vuelve a renderizar cuando cambia un valor que leyó.</strong> Un cambio en una clave que no leyó no lo renderiza.</li>
+<li><strong>Sin selector, el componente solo se vuelve a renderizar cuando cambia un valor que leyó.</strong> Un cambio en otra clave de primer nivel no lo renderiza. Un objeto o array anidado cuenta como un solo valor, así que un cambio dentro de él vuelve a renderizar el componente.</li>
 <li><strong><code>React.memo</code> y las listas:</strong> <code>user.tags.push(&quot;new&quot;)</code> mantiene el mismo array, así que un hijo con <code>memo</code> que recibe <code>tags</code> no se renderiza. Pásale los valores que muestra, o dale su propio <code>useJods()</code> con un selector.</li>
 </ul>
 <p>Para guardar el store, mira <a href="/es/state-persistence#framework-integration">Persistencia del estado</a>. React 18 o posterior (<code>useSyncExternalStore</code> desde <code>&quot;react&quot;</code>).</p>

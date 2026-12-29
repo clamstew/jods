@@ -23,7 +23,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/assets/css/styles.d730cc77.css">
-<script src="/assets/js/runtime~main.b95cafb0.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.278c8345.js" defer="defer"></script>
 <script src="/assets/js/main.da834a2e.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -36,7 +36,7 @@
 <li><strong>Read from the hook, write to the store.</strong> <code>user.first = &quot;Ash&quot;</code> updates the page. Writing to what <code>useJods()</code> returned does not.</li>
 <li><strong>Make the store outside the component.</strong> Inside, each render would make a new one. For state of one component, <code>useState</code> is enough.</li>
 <li><strong>Optional selector:</strong> <code>useJods(user, (s) =&gt; s.first)</code> re-renders only when that value changes. Pass a third <code>isEqual</code> when you return a new object or array each time.</li>
-<li><strong>Without a selector, the component re-renders only when a value it read has changed.</strong> A write to a key it did not read does not render it.</li>
+<li><strong>Without a selector, the component re-renders when a value it read has changed.</strong> A write to another top-level key does not. A nested object or array counts as one value, so a change inside it re-renders the component.</li>
 <li><strong><code>React.memo</code> and lists:</strong> <code>user.tags.push(&quot;new&quot;)</code> keeps the same array, so a <code>memo</code> child that gets <code>tags</code> does not render. Pass it the values it shows, or give it its own <code>useJods()</code> with a selector.</li>
 </ul>
 <p>To save the store, see <a href="/state-persistence#framework-integration">State Persistence</a>. React 18 or later (<code>useSyncExternalStore</code> from <code>&quot;react&quot;</code>).</p>
