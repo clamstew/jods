@@ -6,9 +6,9 @@
  *
  * Mode = "main"        : main @ 68e2f9654 (jods@6.1.0 read-log engine). Computed
  *     values record their reads in c.l via watch() and validate freshness lazily
- *     on read via changed(c) and G.gen (engine.ts:184-189, 573-656), while writes
+ *     on read via changed(c) and G.gen (engine.ts:184-189, 573-655), while writes
  *     propagate through tell() (engine.ts:309-332) and batches defer delivery in
- *     G.dirty until deliver(s) (engine.ts:261-268, 342-352).
+ *     G.dirty until deliver(s) (engine.ts:262-268, 342-351).
  *     CE-3 (chained c2 stale after batch commit) and CE-4 (stale mid-batch read)
  *     do not occur. Note: in jods@5.0.0, peek() (engine.ts:176-182) also uses
  *     c.h (engine.ts:624) so thrown vs returned identical primitives are distinct.
@@ -16,10 +16,10 @@
  *     pendingC1Mark and the commit left chained c2 clean but stale.
  *
  * Maps to (clamstew/jods @ 68e2f9654, jods@6.1.0):
- *   - src/computed/index.ts (re-export of computed 1-3)
+ *   - src/computed/index.ts (re-export of computed 1-2)
  *   - src/core/computed-value.ts (COMPUTED_SYMBOL 9, isComputed 30-32)
- *   - src/core/store/engine.ts (watch 105-127, peek 197-203, changed 205-210,
- *       wake 247-289, tell 329-352, deliver 362-371, computed 669-751)
+ *   - src/core/store/engine.ts (watch 106-128, peek 176-182, changed 184-189,
+ *       wake 242-269, tell 309-332, deliver 342-351, computed 573-655)
  *   - src/batch/index.ts (batch 31-48)
  *)
 EXTENDS Integers, FiniteSets

@@ -7,7 +7,7 @@
  *      watch() + relink() re-record every read on each run (engine.ts:106-128, 164-170).
  *   2. New top-level keys added after other keys are already tracked (#95 item 2,
  *      BUG-95-2): FIXED. Reading a missing key records [node, key, undefined] in
- *      Watcher.l via read() (engine.ts:359-368); adding the key wakes node.w and
+ *      Watcher.l via read() (engine.ts:359-372); adding the key wakes node.w and
  *      changed() sees !Object.is(newVal, undefined).
  *   3. Throwing initial subscribe() (CE-9, #95 item 3): FIXED.
  *      watch() restores G.cur in finally and api.subscribe calls stop(w) on throw
@@ -20,8 +20,8 @@
  *
  * Maps to (clamstew/jods @ 68e2f9654, jods@6.1.0):
  *   - src/core/store/engine.ts (watch 106-128, relink 164-170, stop 171-174,
- *       changed 184-189, wake 242-269, read 359-368, Node proxy traps 375-463,
- *       api.subscribe 506-536)
+ *       changed 184-189, wake 242-269, read 359-372, Node proxy traps 375-463,
+ *       api.subscribe 506-535)
  *)
 EXTENDS Integers, FiniteSets
 

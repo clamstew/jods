@@ -8,7 +8,7 @@
  *
  * Mode = "main" (main @ 68e2f9654, jods@6.1.0):
  *   - Batching is scoped per store via G.batches (src/core/store/engine.ts:91-101,
- *     242-269, 334-357) and src/batch/index.ts:8-48.
+ *     242-269, 334-356) and src/batch/index.ts:8-48.
  *   - CE-1 stays FIXED: nested batch(B, ...) inside batch(A, ...) flushes B and
  *     restores B when B's batch exits; later ordinary writes on B notify normally.
  *     Both NoStuckQuietFlag and AllStoresNotifiedWhenIdle hold on normal exit.
@@ -40,7 +40,7 @@
  *   - src/batch/index.ts (begin 8-13, beginBatch 15-17, commitBatch 20-22,
  *       isBatchActive 24-26, batch 31-48, throw-unwind 39-40)
  *   - src/core/store/engine.ts (G.batches/dirty 91-101, wake 242-269,
- *       isOpen/open/later/deliver/close 334-357)
+ *       isOpen/open/later/deliver/close 334-356)
  *)
 EXTENDS Integers, Sequences, FiniteSets
 

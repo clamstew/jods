@@ -1,7 +1,7 @@
 ---------------------------- MODULE HistoryCore ----------------------------
 (*
  * HistoryCore - abstract model of jods@6.1.0 change-based time-travel history
- * (src/history/core.ts, lines 1-206, pinned at 68e2f9654267c00dbcddc97452e80fd45624be87).
+ * (src/history/core.ts, lines 1-205, pinned at 68e2f9654267c00dbcddc97452e80fd45624be87).
  *
  * Source mapping (src/history/core.ts @ 68e2f9654):
  *   - Step type (gone = Object.keys(was)) : line 6
