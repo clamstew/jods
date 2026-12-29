@@ -54,20 +54,20 @@ const stop = (state: any, end: () => void): Stop =>
 
 /** Nobody is the server here: each side has all, and tells it to who says hello. */
 const equal = (link: Link, r: Recorder): Stop => {
-  let from = 0;
-  const post = (m: Message): void => {
+  let told = 0;
+  // What came from other tabs up to `r.heard` is not in here. So this does not say that it has all of that
+  const post = (m: Message, from = Math.max(told, r.heard)): void => {
     link.postMessage!(text({ ...m, of: r.root.o![1], from, at: r.at }));
-    from = r.at;
+    told = r.at;
   };
-  const whole = (hi?: 1): void => {
-    from = 0;
-    post({ hi, sure: all(r.root).filter((op) => !r.wait.has(op)), ops: [...r.wait] });
-  };
+  const whole = (hi?: 1): void => post({ hi, sure: all(r.root).filter((op) => !r.wait.has(op)), ops: [...r.wait] }, 0);
   const side: Side = (ops, sure, again) => (again ? whole() : post(sure ? { sure: ops } : { ops }));
   const hear = ({ data }: any): void => {
     const m = read(data);
+    r.heard = Math.max(r.heard, m.at || 0);
     // What the server had before its last start may be gone there. And without a server the oldest start counts
     if (m.of! >= r.root.o![1]) {
+      if (m.of !== r.root.o![1]) r.at = 0; // of what the new start of the server has, we know nothing yet
       if (m.sure) r.take(m.sure, side, true);
       if (m.from! <= r.at) r.at = Math.max(r.at, m.at!);
     }

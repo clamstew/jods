@@ -28,6 +28,8 @@ const T = (id, title, more) => ({ id, title, done: false, ...more });
   a.s.rows.unshift(a.s.rows.pop()); flush(); b.s.rows.push(T(4, "four")); pass(a, b);
   is("moved and added", a.s.rows.map((r) => r.id), [3, 1, 2, 4]); a.h.undo(); pass(a, b); is("only the move goes back", [a.s.rows.map((r) => r.id), b.s.rows.map((r) => r.id)], [[1, 2, 3, 4], [1, 2, 3, 4]]);
   b.h.undo(); pass(a, b); is("b's row goes", [a.s, b.s], [f, f]); b.h.redo(); a.h.redo(); pass(a, b); is("both again", [a.s.rows.map((r) => r.id), b.s.rows.map((r) => r.id)], [[3, 1, 2, 4], [3, 1, 2, 4]]); }
+{ const f = { user: { name: "Pip" } }, a = mk(f), b = mk(f); a.s.user.name = "Ann"; pass(a, b); delete b.s.user; pass(a, b); a.h.undo(); const ops = a.send();
+  is("undo inside of what b deleted: b hears of it at once", ops.map((o) => o.slice(2)), [[["user", "name"], "Pip"]]); b.r.take(ops, b.me); b.h.undo(); pass(a, b); is("b takes it back: with the name from before", [a.s, b.s], [f, f]); }
 { const due = new Date(5e11), files = new Map([[1, 2]]), f = { rows: [{ id: 1, due, files }] }, a = mk({ rows: [] }); a.s.rows.push({ id: 1, due, files }); flush(); const row = a.s.rows[0]; a.s.rows = []; flush(); a.h.undo();
   is("the same Date and the same Map", [a.s.rows[0].due === due, a.s.rows[0].files === files], [true, true]); }
 { const f = { a: 1 }, a = mk(f), b = mk(f); a.s.b = { c: 1 }; delete a.s.a; pass(a, b); is("keys", b.s, { b: { c: 1 } }); a.h.undo(); pass(a, b); is("back", [a.s, b.s], [f, f]); }

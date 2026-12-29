@@ -84,7 +84,7 @@ If the page comes from somewhere else, for example from Vite: `sync("ws://localh
 - A row that moves between columns: one list, and a field `column`. Not one list for each column.
 - What only this page needs, such as a filter or a chosen row, goes in another `store()`. Keep the id of the chosen row, not the row.
 - `server.open`: connected? `server.waiting`: how many changes the server does not have yet. Both can be read in `render()`. It connects again by itself.
-- `serve(socket, list, { canWrite: (path, value) => path[0] === "todos" })`: the server refuses the rest, and it goes back on the page that did it. In a path, `[id]` is a row: `["todos", ["x7"], "text"]`.
+- `serve(socket, list, { canWrite: (path, value) => path[0] === "todos" })`: the server refuses the rest, and it goes back on the page that did it. A row stands in `path` with its id: `["todos", "x7", "text"]`. A deleted one has the value `undefined`.
 - Whoever connects to `serve()` can read all of that store. So: one store for each board or room, and check who it is before `serve()`.
 
 **Undo**

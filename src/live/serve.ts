@@ -25,19 +25,20 @@ const host = (r: Recorder) => {
     forget(r.root, undefined, Date.now() - 30 * 864e5);
     r.root.o = [0, at.toString(36), [], r.root.o![3]];
     r.tell([], undefined, true, true); // the file has to forget it too
-    let again: 1 | undefined;
-    r.sides.add((ops) => {
-      for (const op of ops) seq.set(op, ++h.at);
-      if (again) return;
+    const { tell } = r, count = (ops: Op[]) => ops.forEach((op) => seq.set(op, ++h.at));
+    r.tell = (ops, ...rest) => {
+      count(ops);
+      tell(ops, ...rest);
       // Pages do not know what was in something that was gone when they came. Now it is there again, or something else is
-      // in its place. So everybody has to hear of what was written in there later
-      again = 1;
-      for (const op of ops) {
-        const path = op[2], end = path.at(-1);
-        if (end === true ? op[3] : end !== null) r.tell(all(r.place(end === true ? path.slice(0, -1) : path)).filter((x) => x !== op));
-      }
-      again = undefined;
-    });
+      // in its place. So everybody has to hear of what was written in there later. After the rest and with higher
+      // numbers: who gets a message says from then on that it knows all up to the number of it
+      const said = new Set(ops), more = ops.flatMap(([, , path, value]) => {
+        const end = path.at(-1);
+        return (end === true ? value : end !== null) ? all(r.place(end === true ? path.slice(0, -1) : path)).filter((x) => !said.has(x) && said.add(x)) : [];
+      });
+      count(more);
+      tell(more);
+    };
   }
   return h;
 };

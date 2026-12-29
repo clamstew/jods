@@ -10,7 +10,7 @@ const dial = (net) => {
   a.send = (x) => a.readyState === 1 && b.q.push(x); b.send = (x) => b.readyState === 1 && a.q.push(x);
   a.close = b.close = () => { if (a.readyState === 3) return; a.readyState = b.readyState = 3; a.fire("close"); b.fire("close"); };
   a.open = () => { if (!net.up || a.readyState) return; a.readyState = b.readyState = 1; serve(b, net.server, net.options); a.fire("open"); };
-  a.run = () => { let n = 0; while (a.q.length || b.q.length) { n++; if (b.q.length) b.fire("message", { data: b.q.shift() }); if (a.q.length) a.fire("message", { data: a.q.shift() }); } return n; };
+  a.run = (most = 1 / 0) => { let n = 0; while (n < most && (a.q.length || b.q.length)) { n++; if (b.q.length) b.fire("message", { data: b.q.shift() }); if (a.q.length) a.fire("message", { data: a.q.shift() }); } return n; };
   wires.push(a);
   return a;
 };
@@ -160,6 +160,17 @@ const data = { title: "Board", tasks: [{ id: 1, text: "one", done: false }, { id
 }
 { // What a long random run found
   const start = { user: { name: "Pip", city: "Oak" }, own: {} };
+  /** The tabs of one browser */
+  const device = () => {
+    const disk = Object.create({ getItem(k) { return this[k] ?? null; }, setItem(k, v) { this[k] = v; }, removeItem(k) { delete this[k]; } }), on = [], lines = () => Object.keys(disk).sort();
+    const open = (net) => {
+      globalThis.addEventListener = (type, fn) => type === "storage" && on.push(fn);
+      const s = store(structuredClone(start)), save = sync(saved("board", disk), s), news = on.at(-1), link = sync(() => dial(net), s);
+      delete globalThis.addEventListener;
+      return { s, link, hears: (key, newValue = disk[key]) => news({ key, newValue, storageArea: disk }), close() { link(); save(); } };
+    };
+    return { disk, lines, open };
+  };
   { // a does not know that it was deleted, and writes into it. b knows, and made a new one before that. c comes in between
     const server = store(structuredClone(start)), net = { up: true, server }, late = { up: true, server }, a = page(net, start), b = page(late, start); run();
     const back = async (x) => { while (!x.link.open) await wait(50), run(); };
@@ -175,6 +186,21 @@ const data = { title: "Board", tasks: [{ id: 1, text: "one", done: false }, { id
     net.up = false; cut(); a.h.undo(); flush(); net.server = store(structuredClone(start)); net.up = true; while (!a.link.open) await wait(50), run();
     is("what was taken back while offline is there, with all that was in it", [a.s.own, net.server.own, a.link.waiting], [{ note: { text: "mine", tags: ["x", "y"] } }, { note: { text: "mine", tags: ["x", "y"] } }, 0]);
   }
+  { // Made and deleted while offline. The connection ends as soon as the server answers, then it starts again and has forgotten both
+    const net = { up: true, server: store(structuredClone(start)) }, a = page(net, start), w = wires.at(-1);
+    a.s.own.note = { text: "mine" }; flush(); delete a.s.own.note; flush(); w.open(); w.run(2);
+    is("both are confirmed at once", a.link.waiting, 0);
+    cut(); net.server = store(structuredClone(start)); while (!a.link.open) await wait(50), run();
+    is("what was deleted does not come back", [a.s.own, net.server.own, a.link.waiting], [{}, {}, 0]);
+  }
+  { // While it was gone, b wrote into it. Now a takes the deletion back. c hears of that, and is closed before it hears of what b wrote
+    const server = store(structuredClone(start)), net = { up: true, server }, late = { up: true, server }, a = page(net, start), b = page(late, start); run();
+    late.up = false; cut(); while (!a.link.open) await wait(50), run(); delete a.s.user; run(); await wait(2); b.s.user.city = "Elm"; flush(); late.up = true; while (!b.link.open) await wait(50), run();
+    const { open } = device(), c = open(net), w = wires.at(-1); run();
+    is("c does not see it", [c.s.user, server.user], [undefined, undefined]);
+    a.h.undo(); flush(); for (const x of wires) if (x !== w) x.run(); is("two messages for c", [w.q.length, w.run(1)], [2, 1]); c.close();
+    const d = open(net); run(); is("the next tab asks for the rest", d.s.user, { name: "Pip", city: "Elm" }); d.close();
+  }
   { // The server does not allow to move a row
     const list = [1, 2, 3].map((id) => ({ id })), net = { up: true, server: store({ list }), options: { canWrite: () => false } }, a = page(net, { list }); run();
     a.s.list.reverse(); run(); is("a move that is not allowed goes back", [a.s.list.map((x) => x.id), a.link.waiting], [[1, 2, 3], 0]);
@@ -187,6 +213,24 @@ const data = { title: "Board", tasks: [{ id: 1, text: "one", done: false }, { id
     for (let k = 9; k--; ) tell(); tabs[0].s.own.x = 1; tabs[0].s.user.name = "Ada"; flush(); for (let k = 9; k--; ) tell();
     net.up = true; Date.now = now; let rounds = 0; for (; rounds < 50 && (!rounds || news.length); rounds++) { for (const w of wires) w.open(), w.run(); flush(); tell(); }
     is("two tabs " + what + ": they come to rest", [rounds < 9, tabs.map((t) => [t.s.user.name, t.s.own, t.link.waiting])], [true, Array(2).fill(["Ada", options ? {} : { x: 1 }, 0])]);
+  }
+  { // What a tab heard from the server is on the device in a line of its own. Another tab hears of it only after it wrote down all that it knows itself
+    const { disk, lines, open } = device();
+    let server = store(structuredClone(start)); const late = { up: true, server }, net = { up: true, server };
+    const back = async (x) => { while (!x.link.open) await wait(50), run(); };
+    // Then it hears more from the server, and is closed
+    const a = open(late); run(); late.up = false; cut(); server.user.name = "Dewey"; flush(); await wait(5);
+    const b = open(net), [whole] = lines(); run(); const line = lines().at(-1); b.close(); await wait(5);
+    a.hears(whole); a.hears(line); is("a knows it from b", a.s.user, { name: "Dewey", city: "Oak" });
+    server.user.city = "Elm"; late.up = true; await back(a); a.close();
+    const c = open(net); run(); is("c asks for all that is not on the device", c.s.user, { name: "Dewey", city: "Elm" }); c.close();
+    // The server had many changes in one moment, so its numbers are ahead of the clock. Then it lost all of it, and its new start counts from a lower number
+    for (const k of lines()) delete disk[k];
+    for (let k = 3e3; k--; ) (server.own.n = k), flush();
+    const d = open(net); run(); net.up = late.up = false; cut(); await wait(5);
+    server = net.server = late.server = store(structuredClone(start)); late.up = true; const e = open(late); run(); const all = lines().at(-1); late.up = false; cut();
+    server.user.name = "Ada"; flush(); d.hears(all); net.up = true; await back(d);
+    is("also when a tab hears from another one that the server started again", d.s.user, { name: "Ada", city: "Oak" }); d.close(); e.close();
   }
   { // Two tabs saved in the same millisecond, so after a reload a deletion comes before what it deletes
     const net = { up: true, server: store(structuredClone(start)) }, a = dial(net), said = [], n = Date.now(); a.on.message.push(({ data }) => said.push(JSON.parse(data).no)); a.open();

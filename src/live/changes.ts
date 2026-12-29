@@ -113,6 +113,8 @@ export interface Recorder {
   count: number;
   /** We know all that the server had when it had counted this far. */
   at: number;
+  /** Another tab knew all up to this number. Some of that we may know only from there. */
+  heard: number;
   /** This is the server: what subscribers write in answer to somebody else goes to all. */
   host: boolean;
   tell(ops: Op[], from?: Side, sure?: boolean, again?: boolean): void;
@@ -191,6 +193,7 @@ const make = (store: any): Recorder => {
     done: new Set(),
     count: 0,
     at: 0,
+    heard: 0,
     host: false,
     tell(ops, from, sure = r.host, again) {
       if (ops[0] || again) for (const side of r.sides) if (side !== from) side(ops, sure, again);
@@ -485,6 +488,7 @@ const make = (store: any): Recorder => {
       show(paths);
       this.seen = G.gen > gen;
       last = now();
+      this.seen || send(); // nothing is different here, so no round will do it
     }
   }
   own.turn = () => {

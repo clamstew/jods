@@ -18,6 +18,7 @@ const useUpdates = () => {
     server.on("status", update);
     mine.on("stack-item-added", update);
     mine.on("stack-item-popped", update);
+    update(); // something may have come since the first drawing
     return () => {
       tasks.unobserveDeep(update);
       server.off("status", update);

@@ -1,16 +1,17 @@
 // node network.mjs [seconds] [mode ...]: one server and some browsers with tabs, in a world where everything goes wrong at random.
 //   calm     connections end, tabs are closed and opened again, the server starts again. Nothing that somebody did may get lost
+//   tabs     also: one browser with many tabs, that come and go and hear of each other late
 //   clocks   also: some clocks are wrong by minutes or days
 //   refuse   also: the server does not take every change
 //   storm    also: no file or a file that lost its last lines, browsers that save nothing or are full, connections that die without a word
 // In each of them: data that begins different on each side, also a new version with other data in its code, and sometimes nobody comes for weeks.
-// At the end everybody is connected: all have what the server has, and nobody waits for anything.
+// At the end everybody is connected: all have what the server has, and nobody waits for anything. LONG=3: programs that are three times as long
 import { rmSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { store, history, record, build, flush, sync, serve, saved, file } from "./jods.mjs";
 import { begin as program, change, coin, int, norm, pick, rnd, start } from "./programs.mjs";
-const [, , seconds = 10, ...chosen] = process.argv, modes = chosen.length ? chosen : ["calm", "clocks", "refuse", "storm"];
-const LOG = process.env.LOG, say = (...x) => LOG && console.log(...x), path = `${tmpdir()}/jods-net-${process.pid}.jsonl`;
+const [, , seconds = 10, ...chosen] = process.argv, modes = chosen.length ? chosen : ["calm", "tabs", "clocks", "refuse", "storm"];
+const LONG = +process.env.LONG || 1, LOG = process.env.LOG, say = (...x) => LOG && console.log(...x), path = `${tmpdir()}/jods-net-${process.pid}.jsonl`;
 
 // Time, and who runs now
 let now, me, timers;
@@ -55,7 +56,7 @@ const run = (mode) => {
   let c = 0, who = "";
   program(+title.split(" ")[0], () => who + "-" + ++c);
   now = 1.8e12; timers = [];
-  const storm = mode === "storm", odd = coin(0.4); let version = 1;
+  const storm = mode === "storm", tabs = mode === "tabs", odd = coin(0.4); let version = 1;
   // odd: ids that are made anew at each start, and what the next version of the code begins with
   const first = () => ({ ...start(), own: {}, last: null, locked: 0, ...(odd ? { boxes: [0, 1].map(() => ({ id: "box" + int(1e9), rows: [] })), ...(version > 1 ? { text: "v2", more: { list: [{ id: "m" + int(1e9), n: 2 }] } } : {}) } : {}) });
   const world = { wires: [], tabs: [], browsers: [], server: null, left: new Map(), file: !storm || coin(0.7) };
@@ -169,14 +170,15 @@ const run = (mode) => {
   };
 
   startServer();
-  for (let k = 1 + int(3); k--; ) open(newBrowser());
-  for (let k = 15 + int(40); k--; ) {
+  for (let k = tabs ? 1 : 1 + int(3); k--; ) open(newBrowser());
+  for (let k = ((tabs ? 25 : 15) + int(40)) * LONG; k--; ) {
     const t = world.tabs.length ? pick(world.tabs) : open(pick(world.browsers)), w = world.wires.length ? pick(world.wires) : null;
     pick([
       ...Array(8).fill(() => act(t)),
       ...Array(8).fill(() => w && !w.a.readyState ? accept(w) : w && deliver(w, coin())),
       ...Array(4).fill(() => { for (const w of [...world.wires]) if (!w.a.readyState) accept(w); for (let q = 9; q--; ) for (const w of world.wires) deliver(w, true), deliver(w, false); }),
       ...Array(3).fill(() => hear(t)),
+      ...Array(tabs ? 5 : 0).fill(() => { for (let q = 1 + int(4); q--; ) hear(t); }), ...Array(tabs ? 4 : 0).fill(() => (t.b.tabs.length < 5 ? open(t.b) : close(t))),
       () => pass(pick([100, 1000, 5000, 40000])), () => pass(pick([100, 1000, 5000, 40000])),
       () => w && cut(w), () => w && coin(0.5) && cut(w),
       () => storm && w && (w.dead = true),
