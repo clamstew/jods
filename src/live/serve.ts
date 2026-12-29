@@ -10,8 +10,6 @@ export interface ServeOptions {
 interface Host {
   at: number; // counts all changes
   seq: WeakMap<Op, number>; // which change had which number
-  now: number; // the last time that was given to a change from the future
-  fixed: Map<string, Map<number, number>>; // by whom: its number, and the right one. The newest is the last
 }
 const hosts = new WeakMap<Recorder, Host>();
 const host = (r: Recorder) => {
@@ -20,10 +18,12 @@ const host = (r: Recorder) => {
     // Pages take the content of the server for theirs. That of its last start counts, so the number has to be higher than all before.
     // Than that of the start before too: if the clock of a page is ahead, two starts in a short time would get the same one
     const was = r.root.o![1], at = Math.max(Date.now(), r.count + 1, was[0] === " " ? 0 : parseInt(was, 36) + 1), seq = new WeakMap<Op, number>();
-    hosts.set(r, (h = { at, seq, now: 0, fixed: new Map() }));
+    hosts.set(r, (h = { at, seq }));
     r.host = true;
     r.wait.clear();
-    forget(r.root, undefined, Date.now() - 30 * 864e5);
+    const before = Date.now() - 30 * 864e5;
+    forget(r.root, undefined, before);
+    for (const [who, n] of r.done) if (n < before) r.done.delete(who);
     r.root.o = [0, at.toString(36), [], r.root.o![3]];
     r.tell([], undefined, true, true); // the file has to forget it too
     const { tell } = r, count = (ops: Op[]) => ops.forEach((op) => seq.set(op, ++h.at));
@@ -44,18 +44,15 @@ const host = (r: Recorder) => {
   return h;
 };
 /**
- * The number of a change here. One from the future would win until then: the clock of that page is wrong. It was made now. The
- * same change can come from two tabs, and gets the same number. One that is older than what we have by the same page is not
- * needed any more. That stays so when its time has come: it would win over the newer one, which has a lower number now.
+ * The number of a change here. One from the future would win until then: the clock of that page is wrong. It was made now, and on top of
+ * what we have, so its number is higher than all of these. A second tab can bring the same change again, much later too, and after a new
+ * start of the server. So `r.done` says up to where we have the changes of that page, and it goes into the file with them.
  */
-const right = (h: Host, [n, who]: Op, now: number): number | undefined => {
-  const map = h.fixed.get(who) || new Map<number, number>();
-  if (n > ([...map.keys()].pop() || 0)) {
-    if (n <= now + 6e4) return n;
-    if (map.size > 999) map.delete(map.keys().next().value!);
-    h.fixed.set(who, map.set(n, (h.now = Math.max(now, h.now + 1e-3))));
-  }
-  return map.get(n);
+const right = (r: Recorder, [n, who]: Op, now: number): number | undefined => {
+  if (n <= r.done.get(who)!) return;
+  if (n <= now + 6e4) return n;
+  r.done.set(who, n);
+  return Math.max(now, r.count + 1e-3);
 };
 /** What was deleted long ago can go, if it is not in the data that all began with. Every page asks this start of the server for all, also one that comes back after months. */
 const forget = (p: Place, v: any, before: number): void => {
@@ -95,7 +92,7 @@ export function serve(socket: Link, store: any, { canWrite, onError = console.er
   /** Another tab can have brought this one before. Then we have it, with this number, also if there is no such thing any more by now. */
   const known = (op: any): number | undefined => {
     const o = valid(op) ? r.place(op[2])?.o : undefined;
-    return o && o[1] === op[1] && (o[0] === op[0] || o[0] === h.fixed.get(op[1])?.get(op[0])) ? o[0] : undefined;
+    return o && o[1] === op[1] && (o[0] === op[0] || (op[0] <= r.done.get(op[1])! && text(o[3]) === text(op[3]))) ? o[0] : undefined;
   };
   const hear = ({ data }: any): void => {
     let m: Message, ops: any[];
@@ -110,7 +107,7 @@ export function serve(socket: Link, store: any, { canWrite, onError = console.er
     r.take((function* () {
       // One after the other: a change can be inside of something that came just before. After a reload they can be in another order
       for (const [i, op] of [...ops.entries()].sort(([, a], [, b]) => a?.[0] - b?.[0])) {
-        const n = known(op) || (may(op) && right(h, op, now));
+        const n = known(op) || (may(op) && right(r, op, now));
         if (!n) {
           no.add(i);
           continue;

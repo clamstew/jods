@@ -303,7 +303,7 @@ const make = (store: any): Recorder => {
         const step = type > 1 ? +k : k, x = a[k], y = b[k];
         if (!Object.is(x, y)) y === undefined ? lost([...path, step]) : compare(x, y, [...path, step]);
       }
-      for (const k in a) if (!(k in b) && a[k] !== undefined) {
+      for (const k in a) if (!Object.hasOwn(b, k) && a[k] !== undefined) {
         // `store({ … })` has a key here that the others do not know, for example since the last version. Everybody can say that, so the greatest name counts here too
         const to = [...path, k], x = dry && first && to.reduce(inner, first);
         if (x !== undefined && !gone(r.place(to)) && give([1, begin, to, x])) compare(a[k], build(r.place(to)), to);
@@ -383,7 +383,7 @@ const make = (store: any): Recorder => {
         if (!lists.has(l)) lists.set(l, [p, v, new Map()]);
         const fresh = lists.get(l)![2];
         fresh.set(step[0], to === path || fresh.get(step[0])!); // true: it has a new value too
-      } else if (typeof bare(l)[step] !== "function") {
+      } else if (typeof valueAt(bare(l), step) !== "function") { // a method stays
         const x = value(p, v, step);
         if (x === undefined) delete l[step];
         else l[step] = x;

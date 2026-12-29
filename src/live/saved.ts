@@ -68,5 +68,5 @@ export function saved(key: string, storage?: Storage): Link {
     removeEventListener: () => globalThis.removeEventListener?.("storage", news),
   };
 }
-/** This message has everything: what was written before can go. */
-export const isWhole = (data: string) => /^\{("hi":1,)?"sure":.*,"ops":/s.test(data);
+/** This message has everything: what was written before can go. Only its beginning counts: the rest can be anything. */
+export const isWhole = (data: string) => /^\{("hi":1,)?"all":1,/.test(data);

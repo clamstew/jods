@@ -1,7 +1,7 @@
 // node network.mjs [seconds] [mode ...]: one server and some browsers with tabs, in a world where everything goes wrong at random.
 //   calm     connections end, tabs are closed and opened again, the server starts again. Nothing that somebody did may get lost
 //   tabs     also: one browser with many tabs, that come and go and hear of each other late
-//   clocks   also: some clocks are wrong by minutes or days
+//   clocks   also: some clocks are wrong by seconds, minutes or days
 //   refuse   also: the server does not take every change
 //   storm    also: no file or a file that lost its last lines, browsers that save nothing or are full, connections that die without a word
 // In each of them: data that begins different on each side, also a new version with other data in its code, and sometimes nobody comes for weeks.
@@ -49,18 +49,21 @@ const wire = (tab, world) => {
   world.wires.push(w);
   return w;
 };
-const wrongs = {}; let programs = 0, writes = 0, told = 0, kept = 0, title;
+const wrongs = {}; let programs = 0, writes = 0, told = 0, kept = 0, strict = 0, title;
 const bad = (what, info = "") => { wrongs[what] = (wrongs[what] || 0) + 1; if (told < +(process.env.SHOW || 1)) { told++; console.log(what, "\n seed", title, info); } throw what; };
 
 const run = (mode) => {
   let c = 0, who = "";
-  program(+title.split(" ")[0], () => who + "-" + ++c);
+  program(+title.split(" ")[0], () => who + "-" + ++c, true);
   now = 1.8e12; timers = [];
   const storm = mode === "storm", tabs = mode === "tabs", odd = coin(0.4); let version = 1;
   // odd: ids that are made anew at each start, and what the next version of the code begins with
-  const first = () => ({ ...start(), own: {}, last: null, locked: 0, ...(odd ? { boxes: [0, 1].map(() => ({ id: "box" + int(1e9), rows: [] })), ...(version > 1 ? { text: "v2", more: { list: [{ id: "m" + int(1e9), n: 2 }] } } : {}) } : {}) });
+  const first = () => ({ ...start(), own: {}, last: null, locked: 0, todo: [], ...(odd ? { boxes: [0, 1].map(() => ({ id: "box" + int(1e9), rows: [] })), ...(version > 1 ? { text: "v2", more: { list: [{ id: "m" + int(1e9), n: 2 }] } } : {}) } : {}) });
   const world = { done: new Map(), wires: [], tabs: [], browsers: [], server: null, left: new Map(), file: !storm || coin(0.7) };
   const sure = !storm; // nothing may get lost
+  // In half of the programs nobody takes anything back. Then this is sure too: a task that somebody removed stays away, all others are there,
+  // and a text is not the one that somebody had before his eyes when he wrote another one
+  const plain = mode !== "refuse" && sure && coin(), made = new Map(), removed = new Set(), before = new Set();
   const canWrite = mode === "refuse" || (storm && coin(0.3)) ? (path, value) => path[0] !== "locked" && !(typeof value === "string" && value.endsWith("7")) : undefined;
   rmSync(path, { force: true });
 
@@ -104,7 +107,7 @@ const run = (mode) => {
 
   const newBrowser = () => {
     const b = {}, kind = storm ? pick(["saved", "saved", "nothing", "channel"]) : "saved";
-    const off = mode === "clocks" || (storm && coin(0.3)) ? pick([0, 0, 50, 6e5, -6e5, 3e6, -3e6, 9e7, -9e7]) : 0;
+    const off = mode === "clocks" || (storm && coin(0.3)) ? pick([0, 0, 50, 2e4, 5e4, -4e4, 6e5, -6e5, 3e6, -3e6, 9e7, -9e7]) : 0;
     const disk = Object.create({
       getItem(k) { return Object.hasOwn(disk, k) ? disk[k] : null; },
       setItem(k, v) { if (b.full && size(k) + v.length > b.full) throw Error("full"); disk[k] = v; tell({ key: k, newValue: v }); },
@@ -153,8 +156,7 @@ const run = (mode) => {
   const check = (p) => {
     const x = norm(p.s), y = norm(build(p.r.root));
     if (x !== y) bad("the store shows something else than its changes", "\n " + p.name + "\n store   " + x + "\n changes " + y);
-    // After a new start the server does not know any more which numbers it gave to changes of a page with a wrong clock. Then something old can show until it answers
-    if (p.b && own() && p.acted && !limit(p.b) && p.s.own[p.name] !== p.expect) bad("my own part is not as I left it", "\n " + p.name + " wrote " + p.expect + ", it is " + p.s.own[p.name]);
+    if (p.b && own() && p.acted && p.s.own[p.name] !== p.expect) bad("my own part is not as I left it", "\n " + p.name + " wrote " + p.expect + ", it is " + p.s.own[p.name]);
     if (p.b) honest(p);
   };
   /** What the server tells a page that says "I know all up to `at`" */
@@ -173,8 +175,6 @@ const run = (mode) => {
     for (const op of asked(-1)) if (op[2].length && !comes.has(op[0] + op[1] + JSON.stringify(op[2])) && !knows(r, op))
       bad("somebody says that he knows more than he does", `\n ${name} at ${r.at} does not know ${JSON.stringify(op)}`);
   };
-  /** One case is known: after a new start the server does not know any more which numbers it gave to changes of a page with a wrong clock. An old message of a second tab counts as new then */
-  const limit = (b) => b.many && Math.abs(b.off) > 6e4 && world.starts > 1;
   let looks = 0;
   const honest = (t) => {
     if (++looks % (process.env.EVERY || 4)) return; // it takes long, so not each time. EVERY=1 finds the first moment
@@ -190,7 +190,7 @@ const run = (mode) => {
       const disk = Object.create({ getItem(k) { return this[k] ?? null; }, setItem(k, v) { this[k] = v; }, removeItem(k) { delete this[k]; } });
       for (const k of Object.keys(t.b.disk)) if (k.startsWith("jods:")) disk[k] = t.b.disk[k];
       as({ name: "reader", on: [], off: 0 }, () => { const s = store(first()); sync(saved("board", disk), s); const r = record(s);
-        if (!limit(t.b)) claims("who reads the disk of " + t.b.name, r);
+        claims("who reads the disk of " + t.b.name, r);
         // After a reload without a connection people see what is on the device
         if (sure) for (const o of t.b.tabs) if (o.r.root.o[1] === r.root.o[1]) for (const op of every(o.r.root)) if (op[2].length && !o.r.wait.has(op) && !knows(r, op)) bad("what a tab has from the server is not on the device", "\n " + o.name + " " + JSON.stringify(op));
         // A tab can be killed at any time. So what it did is on the device, if the server does not have it and did not decide about it.
@@ -201,10 +201,18 @@ const run = (mode) => {
   };
   // Nobody else writes to the part of a tab, so it stays as it was left
   const own = () => sure && !canWrite;
+  const task = (t) => {
+    const l = t.s.todo, row = l.length && pick([...l]), what = row ? rnd() : 0;
+    if (what < 0.3) { const id = "r" + who + ++c; made.set(id, t); l.splice(int(l.length + 1), 0, { id, t: who + "-" + ++c, d: who + "-" + ++c }); return; }
+    if (what < 0.8) { const k = coin() ? "t" : "d"; before.add(row[k]); row[k] = who + "-" + ++c; }
+    else if (what < 0.9) l.splice(int(l.length), 0, l.splice(l.indexOf(row), 1)[0]);
+    else removed.add(row.id), l.splice(l.indexOf(row), 1);
+  };
   const act = (t) => {
     who = t.name; writes++;
     as(t, () => {
-      if (coin(0.2)) return t.old ? 0 : (t.undid = true, coin(0.6) ? t.h.undo() : t.h.redo());
+      if (plain) for (let k = int(3); k--; ) task(t);
+      else if (coin(0.2)) return t.old ? 0 : (t.undid = true, coin(0.6) ? t.h.undo() : t.h.redo());
       if (coin(0.4)) t.s.own[t.name] = ++c;
       if (coin(0.2)) t.s.last = t.name + ":" + ++c;
       if (canWrite && coin(0.2)) t.s.locked = t.name;
@@ -233,7 +241,7 @@ const run = (mode) => {
       () => coin(0.4) && (version = 2), () => {
         // What was deleted so long ago is forgotten when the server starts. So nobody can take steps back that are older than that
         for (let k = 99; k--; ) for (const t of world.tabs) hear(t); // a tab does not wait for weeks to hear of another one
-        now += 40 * 864e5; for (const t of world.tabs) t.old = true;
+        now += 40 * 864e5; world.weeks = true; for (const t of world.tabs) t.old = true;
         if (coin()) world.server && stopServer(), startServer();
       },
       ...(odd ? [() => { who = t.name; as(t, () => { const box = t.s.boxes?.length && pick([...t.s.boxes]); if (box?.rows?.push) box.rows.push({ id: who + ++c, n: 0 }); }); }] : []),
@@ -270,7 +278,14 @@ const run = (mode) => {
     const s = as({ name: "reader", on: [], off: 0 }, () => { const s = store(first()); sync(file(path), s); return s; });
     if (norm(s) !== end) bad("the file has something else than the server", "\n server " + end + "\n file   " + norm(s));
   }
-  for (const [name, t] of world.left) if (own() && !limit(t.b)) { kept++; if (world.server.s.own[name] !== t.expect) bad("what somebody did is lost", "\n " + name + " left " + t.expect + ", the server has " + world.server.s.own[name]); }
+  if (plain) for (const [id, t] of made) {
+    const rows = world.server.s.todo.filter((x) => x.id === id), [row] = rows; strict++;
+    // The server remembers for 30 days what was removed, and what it has of a page with a wrong clock
+    if (removed.has(id)) { if (row && !world.weeks) bad("a task that was removed is there", "\n " + JSON.stringify(row)); }
+    else if (rows.length !== 1) bad(row ? "a task is there twice" : "a task is lost", "\n " + id + " by " + t.name);
+    else for (const k of ["t", "d"]) if (before.has(row[k]) && !(world.weeks && mode === "clocks")) bad("an old text is back that somebody had changed", "\n " + JSON.stringify(row));
+  }
+  for (const [name, t] of world.left) if (own()) { kept++; if (world.server.s.own[name] !== t.expect) bad("what somebody did is lost", "\n " + name + " left " + t.expect + ", the server has " + world.server.s.own[name]); }
 };
 const until = real() + seconds * 1000;
 for (let k = +(process.env.SEED || process.env.FROM || 1); real() < until; k++) {
@@ -281,5 +296,5 @@ for (let k = +(process.env.SEED || process.env.FROM || 1); real() < until; k++) 
   if (process.env.SEED) break;
 }
 rmSync(path, { force: true });
-console.log(`${programs} programs, ${writes} times somebody changed something, ${kept} tabs whose own part has to be there in the end, wrong:`, wrongs);
+console.log(`${programs} programs, ${writes} times somebody changed something, ${kept} tabs whose own part has to be there in the end, ${strict} tasks followed one by one, wrong:`, wrongs);
 process.exit();

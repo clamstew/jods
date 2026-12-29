@@ -29,11 +29,11 @@ export interface Stop {
 }
 /**
  * hi: says hello. A page says which start of the server it knows, and all up to which number.
- * ops: changes. sure: those that the server has, of: since this start. at: who knew all up to the number `from` and got this, knows all up to here.
- * now: the time of the server.
+ * all: here is everything. ops: changes. sure: those that the server has, of: since this start. at: who knew all up to the number `from` and got this, knows all up to here.
+ * now: the time of the server. done: in its file, see `right()` there.
  * ok: the oldest message without an answer has arrived. no: but not these of its changes. fix: and these have another number.
  */
-export interface Message { hi?: string | 1; ops?: Op[]; sure?: Op[]; of?: string; from?: number; at?: number; now?: number; ok?: 1; no?: number[]; fix?: [index: number, n: number][]; }
+export interface Message { hi?: string | 1; all?: 1; ops?: Op[]; sure?: Op[]; of?: string; from?: number; at?: number; now?: number; ok?: 1; no?: number[]; fix?: [index: number, n: number][]; done?: [who: string, n: number][]; }
 
 export const text = JSON.stringify;
 export const read = (data: any): Message => JSON.parse(data, (k, v) => (k === "__proto__" ? undefined : v));
@@ -60,11 +60,13 @@ const equal = (link: Link, r: Recorder): Stop => {
     link.postMessage!(text({ ...m, of: r.root.o![1], from, at: r.at }));
     told = r.at;
   };
-  const whole = (hi?: 1): void => post({ hi, sure: [...all(r.root).filter((op) => !r.wait.has(op)), ...r.under], ops: [...r.wait] }, 0);
-  const side: Side = (ops, sure, again) => (again ? whole() : post(sure ? { sure: ops } : { ops }));
+  const done = (ops?: Op[]) => (r.host ? [...r.done].filter(([who]) => !ops || ops.some((op) => op[1] === who)) : undefined);
+  const whole = (hi?: 1): void => post({ hi, all: 1, sure: [...all(r.root).filter((op) => !r.wait.has(op)), ...r.under], ops: [...r.wait], done: done() }, 0);
+  const side: Side = (ops, sure, again) => (again ? whole() : post(sure ? { sure: ops, done: done(ops) } : { ops }));
   const hear = ({ data }: any): void => {
     const m = read(data);
     r.heard = Math.max(r.heard, m.at || 0);
+    m.done?.forEach(([who, n]) => r.done.set(who, n));
     // What the server had before its last start may be gone there. And without a server the oldest start counts
     if (m.of! >= r.root.o![1]) {
       if (m.of !== r.root.o![1]) r.at = 0; // of what the new start of the server has, we know nothing yet

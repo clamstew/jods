@@ -1,7 +1,11 @@
 // What random people do to the data. Used by shared-undo.mjs and network.mjs.
-let seed = 1, id = 100, val = () => 0;
-/** The same seed gives the same program. makes: gives a new value each time */
-export const begin = (n, makes) => { seed = n * 7919; id = 100; val = makes; };
+let seed = 1, id = 100, val = () => 0, odd = false;
+// Names and values that can be mixed up with something inside of jods, or of JavaScript
+const NAMES = ["ops", "sure", "all", "hi", "of", "done", "fix", "constructor", "toString", "length", "then", "0", "1", "-1", "", " s", "a.b", "a/b", "true", "null", "o", "c", "😀"];
+const VALUES = ["", 0, -1.5, 1e21, true, false, null, "null", '{"ops":[1]}', '","ops":[', "a\nb", "\u2028", "😀", "\ud83d", " s", {}, [], [[]], { ops: 1, sure: { all: 1 } }, { length: 2 }];
+const name = (usual) => (odd && coin(0.4) ? pick(NAMES) : usual);
+/** The same seed gives the same program. makes: gives a new value each time. mean: every second program has odd names and values */
+export const begin = (n, makes, mean) => { seed = n * 7919; id = 100; odd = !!mean && n % 2 === 1; val = odd ? () => (coin(0.3) ? structuredClone(pick(VALUES)) : makes()) : makes; };
 export const rnd = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 export const int = (n) => Math.floor(rnd() * n), pick = (l) => l[int(l.length)], coin = (p = 0.5) => rnd() < p;
 /** The data as text, with the keys in one order */
@@ -29,15 +33,15 @@ const listOp = (l, item) => {
 export const change = (s, big) => {
   const row = (l) => { const r = l?.length && pick([...l]); return r && typeof r === "object" ? r : 0; };
   const key = () => pick(Object.keys(s.map || { z: 1 }).sort()) ?? "z";
-  const item = () => ({ id: ++id, t: val(), done: false, ...(coin(0.2) ? { subs: [{ id: 1, n: 0 }] } : {}) });
+  const item = () => ({ id: odd && coin(0.3) ? String(++id) : ++id, t: val(), done: false, ...(odd && coin(0.2) ? { [name("y")]: val() } : {}), ...(coin(0.2) ? { subs: [{ id: 1, n: 0 }] } : {}) });
   pick([
     () => (s.n = val()), () => (s.text = val()),
     () => s.user && (s.user.name = val()), () => s.user?.address && (s.user.address.city = val()),
-    () => s.map && (s.map["k" + int(4)] = { v: val() }), () => s.map && delete s.map[key()],
+    () => s.map && (s.map[name("k" + int(4))] = { v: val(), ...(odd ? { [name("w")]: val() } : {}) }), () => s.map && delete s.map[key()],
     () => { const x = s.map?.[key()]; if (x && typeof x === "object") x.v = val(); },
     () => s.list?.push && listOp(s.list, item), () => s.list?.push && listOp(s.list, item),
     () => { const r = row(s.list); if (r) r.done = val(); }, () => { const r = row(s.list); if (r) r.t = val(); },
-    () => { const r = row(s.list); if (r) { r.x = val(); if (coin(0.2)) delete r.x; } },
+    () => { const r = row(s.list); const k = name("x"); if (r) { r[k] = val(); if (coin(0.2)) delete r[k]; } },
     () => { const r = row(s.nest), q = r && row(r.subs); if (q) q.n = val(); },
     () => { const r = row(s.nest); if (r?.subs?.push) listOp(r.subs, () => ({ id: ++id, n: val() })); },
     ...(big ? [

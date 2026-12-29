@@ -1,5 +1,5 @@
 // node connection.mjs: what people see of the connection, case by case. The sockets are simple objects that deliver when told to
-import { store, onUpdate, history, record, flush, sync, serve, saved, file } from "./jods.mjs";
+import { store, onUpdate, history, record, flush, sync, serve, saved, file, isWhole } from "./jods.mjs";
 let fails = 0;
 const is = (what, a, b) => { const x = JSON.stringify(a), y = JSON.stringify(b); if (x !== y) fails++; console.log(x === y ? "ok   " : "WRONG", what, x === y ? "" : `\n      is  ${x}\n      not ${y}`); };
 const wires = [];
@@ -11,13 +11,15 @@ const dial = (net) => {
   a.close = b.close = () => { if (a.readyState === 3) return; a.readyState = b.readyState = 3; a.fire("close"); b.fire("close"); };
   a.open = () => { if (!net.up || a.readyState) return; a.readyState = b.readyState = 1; serve(b, net.server, net.options); a.fire("open"); };
   a.run = (most = 1 / 0) => { let n = 0; while (n < most && (a.q.length || b.q.length)) { n++; if (b.q.length) b.fire("message", { data: b.q.shift() }); if (a.q.length) a.fire("message", { data: a.q.shift() }); } return n; };
-  wires.push(a);
+  a.other = b; wires.push(a);
   return a;
 };
 const run = () => { flush(); for (let k = 0; k < 9; k++) for (const w of wires) w.open(), w.run(), flush(); };
 const cut = () => { flush(); wires.splice(0).forEach((w) => w.close()); };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const page = (net, data) => { const s = store(structuredClone(data)), h = history(s), link = sync(() => dial(net), s); return { s, h, link }; };
+/** A place to save. What is written on it stays in `lines` */
+const paper = () => { const at = { lines: [], link: () => ({ postMessage: (line) => void (isWhole(line) ? (at.lines = [line]) : at.lines.push(line)), addEventListener: (type, fn) => type === "message" && [...at.lines].forEach((data) => fn({ data })) }) }; return at; };
 const data = { title: "Board", tasks: [{ id: 1, text: "one", done: false }, { id: 2, text: "two", done: false }] };
 
 { // Two pages
@@ -210,11 +212,11 @@ const data = { title: "Board", tasks: [{ id: 1, text: "one", done: false }, { id
     const c = open(net); net.up = true; while (!c.link.open) await wait(50), run(); is("the next tab knows what somebody else wrote", [c.s.user.name, c.s.own.y], ["Ada", 1]); c.close();
   }
   { // The clock of a page is 40 seconds ahead. The server starts again, and then the computer goes off: the last line of the file is not there
-    let lines = []; const paper = () => ({ postMessage: (line) => void (line.includes('"sure":') && line.includes('"ops":') ? (lines = [line]) : lines.push(line)), addEventListener: (type, fn) => lines.forEach((data) => fn({ data })) });
-    const net = { up: true }, begin = () => { net.server = store(structuredClone(start)); sync(paper(), net.server); dial(net).open(); flush(); };
+    const sheet = paper();
+    const net = { up: true }, begin = () => { net.server = store(structuredClone(start)); sync(sheet.link(), net.server); dial(net).open(); flush(); };
     begin(); const you = dial(net); you.open(); you.send(JSON.stringify({ ops: [[Date.now() + 4e4, "you", ["user", "name"], "Ada"]] })); you.run(); flush(); cut(); begin();
     const a = page(net, start); run(); net.server.user.city = "Elm"; flush(); run(); is("a page hears what the server writes", a.s.user, { name: "Ada", city: "Elm" });
-    cut(); lines.pop(); begin(); net.server.own.y = 1; flush(); while (!a.link.open) await wait(50), run();
+    cut(); sheet.lines.pop(); begin(); net.server.own.y = 1; flush(); while (!a.link.open) await wait(50), run();
     is("what was lost there is gone here too, and what is new is here", [a.s.user, a.s.own], [net.server.user, net.server.own]); is("what the server has", [net.server.user, net.server.own], [{ name: "Ada", city: "Oak" }, { y: 1 }]);
   }
   { // The server writes something and ends. That is still on its way to a when b, which is connected again already, tells a of the next start
@@ -285,6 +287,32 @@ const data = { title: "Board", tasks: [{ id: 1, text: "one", done: false }, { id
     a.send(JSON.stringify({ ops: [[n + 9, "me", ["own", "x"], 4]] })); a.run(); Date.now = now;
     is("what it wrote last counts, also four days later", [net.server.own.x, said.slice(1, 3).map((m) => [m.no, m.ops.at(-1)?.[3]]), said[3].fix], [4, Array(2).fill([[0], 4]), [[0, right]]]);
   }
+}
+{ // Clocks: Cleo's is 47 seconds ahead, that of Ada five minutes. Who writes later wins, also when the server corrects the time
+  const net = { up: true, server: store(structuredClone(data)) }, real = Date.now, at = (off, fn) => { Date.now = () => real() + off; try { return fn(); } finally { Date.now = real; } };
+  const cleo = at(47e3, () => page(net, data)), ada = at(3e5, () => page(net, data)); run();
+  at(47e3, () => { cleo.s.tasks[0].text = "by Cleo"; cleo.s.tasks.push({ id: 3, text: "three", done: false }); flush(); }); run();
+  at(3e5, () => { ada.s.tasks[0].text = "by Ada, later"; ada.s.tasks.splice(2, 1); flush(); }); run();
+  is("what Ada did later counts", [ada.s, cleo.s, net.server].map((s) => s.tasks.map((t) => t.text)), Array(3).fill(["by Ada, later", "two"]));
+}
+{ // The clock of the server was a day ahead. Now it is right
+  const net = { up: true, server: store(structuredClone(data)) }, real = Date.now, a = page(net, data); run();
+  Date.now = () => real() + 864e5; net.server.title = "by the server"; flush(); Date.now = real; run();
+  a.s.title = "by a"; flush(); run(); is("a page can still change that", [a.s.title, net.server.title], ["by a", "by a"]);
+}
+{ // The clock of a device is a day ahead. It is closed before it hears that its change has arrived, and the server starts again from its file
+  const sheet = paper(), fresh = () => { const s = store(structuredClone(data)); sync(sheet.link(), s); return s; }, disk = {}, real = Date.now, box = { getItem: (k) => disk[k] ?? null, setItem: (k, v) => void (disk[k] = v), removeItem: (k) => void delete disk[k] };
+  const device = Object.create(box), away = () => { const s = store(structuredClone(data)); sync(saved("b", device), s); return { s, link: sync(() => dial(net), s) }; }, net = { up: true, server: fresh() };
+  const d = away(); run(); Date.now = () => real() + 864e5; d.s.title = "from the device"; flush(); for (const w of wires) { for (const data of w.other.q.splice(0)) w.other.fire("message", { data }); w.q = []; } Date.now = real;
+  is("the server has it", net.server.title, "from the device"); net.up = false; cut(); d.link();
+  net.server = fresh(); net.up = true; const b = page(net, data); run(); b.s.title = "later, by b"; flush(); run();
+  Date.now = () => real() + 3 * 864e5; const again = away(); run(); Date.now = real; is("and it does not come a second time", [net.server.title, again.s.title], Array(2).fill("later, by b"));
+}
+for (const key of ["ops", "sure", "all", "constructor", "toString", "length", ""]) { // Names in the data that have a meaning somewhere
+  const sheet = paper(), start = () => { const s = store({ title: "Board", map: {}, rows: [{ id: 1 }] }); sync(sheet.link(), s); return s; }, net = { up: true, server: start() }, a = page(net, { title: "Board", map: {}, rows: [{ id: 1 }] }); run();
+  a.s.title = "New"; flush(); a.s.map[key] = { a: 1, [key]: 2 }; flush(); a.s.rows[0][key] = { a: 1, [key]: [3] }; flush(); a.s.map.gone = 1; a.s.map.x = { a: 1, [key]: 4 }; flush(); run(); const all = JSON.stringify(a.s);
+  is(`a key "${key}": on the server, and after it started again`, [net.server, start()].map((s) => JSON.stringify(s)), [all, all]);
+  delete a.s.map[key]; flush(); run(); is(`a key "${key}" that is deleted`, JSON.stringify(net.server), JSON.stringify(a.s));
 }
 { // A stranger sends anything
   const board = store({ title: "Board", tasks: [{ id: 1, text: "one" }] }), n = Date.now() + 5, op = (...rest) => JSON.stringify({ ops: [[n, "x", ...rest]] });
