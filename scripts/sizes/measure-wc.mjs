@@ -222,6 +222,9 @@ const report = {
   jods: {
     version: jodsSizes.version,
     "store + jods/element + jods/html": jodsSizes.apps["store + jods/element + jods/html"],
+    "store + jods/element + jods/h": jodsSizes.apps["store + jods/element + jods/h"],
+    "store + jods/element": jodsSizes.apps["store + jods/element"],
+    note: "Every jods size includes a full store(). Other library sizes are component base + templating/reactivity only.",
     source: "bench/sizes.json",
   },
   libraries,
