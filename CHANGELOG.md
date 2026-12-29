@@ -1,5 +1,21 @@
 # jods
 
+## 6.1.0
+
+### Minor Changes
+
+- [#644](https://github.com/clamstew/jods/pull/644) [`108a444`](https://github.com/clamstew/jods/commit/108a4444e2418f9993f4482bc116a78ae714fb15) Thanks [@clamstew](https://github.com/clamstew)! - `ancestor()` now throws when no ancestor matches. For a class target the message is like `<x-tab> must be inside <x-tabs>`. For a selector it is like `<x-foo> has no ancestor matching "div.wrap"`. Pass `{ optional: true }` to get `null`, as before.
+
+- [#607](https://github.com/clamstew/jods/pull/607) [`3e674ba`](https://github.com/clamstew/jods/commit/3e674ba011a79f78784f580101c254ef99b9f7a9) Thanks [@clamstew](https://github.com/clamstew)! - `subscribe()` and `onUpdate()` return a function with `Symbol.dispose`, so `using stop = store.subscribe(...)` unsubscribes at the end of the block.
+  
+  `useJods` from `jods/react` re-renders only when a value the component read has changed.
+
+- [#609](https://github.com/clamstew/jods/pull/609) [`aa2be84`](https://github.com/clamstew/jods/commit/aa2be84c6da06b4aa706d7c4007008ac38c2fda2) Thanks [@clamstew](https://github.com/clamstew)! - `jods/react` now requires React `>=18.0.0` (dropping React 16.8 and 17). `useJods` uses `useSyncExternalStore` from `"react"` with SSR `getServerSnapshot`, and accepts an optional `selector` / `isEqual` so components can skip re-renders on unrelated store updates, including after in-place nested mutations.
+
+### Patch Changes
+
+- [#650](https://github.com/clamstew/jods/pull/650) [`7ffe918`](https://github.com/clamstew/jods/commit/7ffe91858fac7b7f66c0104e35ac1a859b8172f1) Thanks [@clamstew](https://github.com/clamstew)! - `history()` redo and `travelTo()` drop a computed value or method only when that step deleted it. A function added after undo stays. `travelTo()` lands on the requested index across a deleted computed.
+
 ## 6.0.0
 
 ### Major Changes
