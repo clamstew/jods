@@ -63,19 +63,10 @@ Tant que `showDetails` est false, un changement de `count` n'exécute pas ce cal
 
 Les listes de clés comptent aussi. `Object.keys(app.user)`, `"age" in app.user` et la lecture d'une clé qui n'existe pas encore sont prévenus quand cette clé est ajoutée ou supprimée.
 
-**Clés Symbol.** jods ne suit pas une valeur lue sous une clé Symbol.
+**Clés Symbol.** jods ne les suit pas. Une lecture, un ajout ou une suppression ne réveille pas `computed()`, `onUpdate()`, les listes de clés, ni `useJods()` sans sélecteur. Les objets imbriqués suivent la même règle. Un objet simple sous une clé Symbol reste l'objet brut, donc modifier ses propriétés ne déclenche aucune mise à jour. Un store jods imbriqué sous une clé Symbol garde sa propre réactivité.
 
-- `computed()`, `onUpdate()` et `useJods()` sans sélecteur ne suivent pas ces valeurs. L'état de jods est prévu pour des données simples sérialisables en JSON, et les clés Symbol ne peuvent pas être sérialisées.
-- Les objets imbriqués suivent les mêmes règles pour les clés Symbol.
-
-Il y a des exceptions.
-
-- `Object.keys()`, `in` et un spread remarquent quand même l'ajout ou la suppression d'une clé Symbol.
-- Le code qui suit tout le store, par exemple avec `getState()`, remarque chaque écriture sur une clé Symbol.
-- `onUpdate()` et `useJods()` suivent aussi tout le store quand ils ne lisent qu'une clé Symbol de premier niveau.
-- Un sélecteur React qui retourne la valeur sous une clé Symbol rend aussi à nouveau quand cette valeur change.
-
-Un objet simple stocké sous une clé Symbol reste l'objet brut. jods ne l'enveloppe pas dans un proxy, donc modifier ses propriétés ne déclenche aucune mise à jour.
+- `getState()` et `JSON.stringify(state)` se relancent encore après une écriture Symbol. Le Symbol est sur l'objet de `getState()`. `JSON.stringify` et `json()` l'omettent du texte.
+- Un sélecteur React `useJods` qui retourne une valeur Symbol peut encore se rendre à nouveau quand cette valeur change.
 
 ## Bon à savoir
 

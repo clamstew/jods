@@ -35,19 +35,10 @@ counter.note = "Se pueden añadir claves después";
 
 **Las fechas, los `Map`, los `Set` y las instancias de clases** pueden estar en un store, pero un cambio dentro de ellos no actualiza la página. Pon uno nuevo: `s.tags = new Set([...s.tags, "red"])`. Las listas y los objetos normales no necesitan ese paso, y [se guardan mejor](/state-persistence#what-is-saved).
 
-**Claves Symbol.** jods no sigue un valor leído bajo una clave Symbol.
+**Claves Symbol.** jods no las sigue. Una lectura, una adición o un borrado no despierta a `computed()`, `onUpdate()`, las listas de claves ni a `useJods()` sin selector. Los objetos anidados siguen la misma regla. Un objeto normal bajo una clave Symbol sigue siendo el objeto original, así que cambiar sus propiedades no actualiza nada. Un store de jods anidado bajo una clave Symbol mantiene su propia reactividad.
 
-- `computed()`, `onUpdate()` y `useJods()` sin selector no siguen estos valores. El estado de jods está pensado como datos simples que se pueden serializar a JSON, y las claves Symbol no se pueden serializar.
-- Los objetos anidados siguen las mismas reglas para las claves Symbol.
-
-Hay excepciones.
-
-- `Object.keys()`, `in` y un spread sí notan cuando se añade o se borra una clave Symbol.
-- El código que sigue todo el store, por ejemplo con `getState()`, nota cada escritura en una clave Symbol.
-- `onUpdate()` y `useJods()` también siguen todo el store cuando lo único que leen es una clave Symbol de primer nivel.
-- Un selector de React que devuelve el valor bajo una clave Symbol también vuelve a renderizar cuando ese valor cambia.
-
-Un objeto normal guardado bajo una clave Symbol sigue siendo el objeto original. jods no lo envuelve en un proxy, así que cambiar sus propiedades no actualiza nada.
+- `getState()` y `JSON.stringify(state)` sí vuelven a ejecutarse tras una escritura Symbol. El Symbol está en el objeto de `getState()`. `JSON.stringify` y `json()` lo dejan fuera del texto.
+- Un selector de React `useJods` que devuelve un valor Symbol aún puede volver a renderizar cuando ese valor cambia.
 
 El store tiene además dos métodos:
 
@@ -498,7 +489,7 @@ Las versiones publicadas no incluyen nada de esto. Vite (`vite dev`) y webpack (
 
 ### ⚛️ React y Preact (`jods/react`, `jods/preact`) {#react}
 
-Desde `jods/react`, `const state = useJods(store)` devuelve el estado. Sin selector, el componente solo se vuelve a renderizar cuando cambia un valor que leyó. Las claves anidadas siguen la misma regla que `computed()` y `onUpdate()`. Leer `state.user.name` no vuelve a renderizar cuando cambia `user.age`. Reemplazar `user` sí. Tomar `state.user` sin leer una clave de dentro no sigue `user.name = "Ash"`. `Object.keys(state.user)`, `"age" in state.user` y `{ ...state.user }` siguen las claves que se añaden o se borran. Añadir o borrar una clave Symbol también cuenta, aunque jods no sigue [los valores bajo claves Symbol](#store). Solo cuentan las lecturas durante el render. Una lectura en un efecto o en un manejador de clic no cuenta.
+Desde `jods/react`, `const state = useJods(store)` devuelve el estado. Sin selector, el componente solo se vuelve a renderizar cuando cambia un valor que leyó. Las claves anidadas siguen la misma regla que `computed()` y `onUpdate()`. Leer `state.user.name` no vuelve a renderizar cuando cambia `user.age`. Reemplazar `user` sí. Tomar `state.user` sin leer una clave de dentro no sigue `user.name = "Ash"`. `Object.keys(state.user)`, `"age" in state.user` y `{ ...state.user }` siguen las claves string que se añaden o se borran. Las claves Symbol no cuentan. Ver [Claves Symbol](#store). Solo cuentan las lecturas durante el render. Una lectura en un efecto o en un manejador de clic no cuenta.
 
 `useJods(store, selector)` vuelve a renderizar cuando cambia el valor seleccionado. Con `(s) => s.user`, una escritura en su sitio como `user.age = 2` vuelve a renderizar el componente. Una escritura en una clave no relacionada no lo hace.
 
