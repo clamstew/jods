@@ -44,7 +44,7 @@ Local stdio MCP server: packages/mcp (bin jods-mcp; not on npm yet). Tools: get_
 
 ## Table of Contents
 
-- [🐿️ 🦆 Introduction to jods](https://jods.run/intro.md): **jods keeps your page in step with your data.** Your data, or state, is a plain JavaScript object. Change it, and every component that shows it up...
+- [🐿️ 🦆 Introduction to jods](https://jods.run/intro.md): **jods is a Web Components abstraction with a real store.** Your state is a plain JavaScript object. Change it, and every component that shows it u...
 - [About jods](https://jods.run/about.md): Why jods exists, what it puts first, and where it came from
 - [Quickstart - Acorn Counter](https://jods.run/tutorials/quickstart.md): Build a reactive acorn counter with store, JodsElement, jods/html, and computed in 5-10 minutes
 - [Build an LLM Chat Portal](https://jods.run/tutorials/llm-portal.md): Build a ChatGPT-style chat with a store, five small components, streamed replies and saving, in about 30 minutes
@@ -65,6 +65,7 @@ Local stdio MCP server: packages/mcp (bin jods-mcp; not on npm yet). Tools: get_
 - [What Happens When You Write](https://jods.run/guides/state-update-flow.md): From an assignment to an updated page, in one page
 - [Web Components reference](https://jods.run/guides/web-components-reference.md): Rules, details and edge cases of jods/element, jods/html and jods/h
 - [Web Components](https://jods.run/guides/web-components.md): Build components with a jods store and no framework
+- [Why jods for Web Components](https://jods.run/guides/why-jods-web-components.md): Native custom elements, no VDOM, zero build, plus a serializable store shared across components and frameworks
 - [Yjs + Jods](https://jods.run/guides/yjs-crdt.md): Share a board with Yjs CRDTs, and let Jods project and render it
 - [🧪 Zod integration](https://jods.run/zod-integration.md): Zod checks that data has the shape you expect. `jods/zod` gives you Zod under a name that fits jods: **`j` is Zod's `z`**, with everything it can d...
 - [Benchmarks](https://jods.run/benchmarks.md): How fast is jods next to Preact, Lit, Valtio and Zustand?

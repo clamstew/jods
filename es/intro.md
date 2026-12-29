@@ -1,6 +1,6 @@
 # 🐿️ 🦆 Introducción a jods
 
-> **jods mantiene tu página al día con tus datos.** Tus datos, o estado, son un objeto normal de JavaScript. Cámbialo y se actualiza cada componente que lo muestra.
+> **jods es una abstracción de Web Components con un store real.** Tu estado es un objeto normal de JavaScript. Cámbialo y se actualiza cada componente que lo muestra.
 
 ```js
 import { store } from "jods";

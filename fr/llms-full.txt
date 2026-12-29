@@ -6,7 +6,7 @@ This file contains all documentation content in a single document following the 
 
 ## 🐿️ 🦆 Introduction à jods
 
-**jods garde votre page en accord avec vos données.** Vos données, ou état, sont un objet JavaScript ordinaire. Modifiez-le, et chaque composant qui l'affiche se met à jour.
+**jods est une abstraction de Web Components avec un vrai store.** Votre état est un objet JavaScript ordinaire. Modifiez-le, et chaque composant qui l'affiche se met à jour.
 
 ```js
 import { store } from "jods";
@@ -4865,6 +4865,56 @@ Le nombre de lignes dépend de la façon de compter : à la main, avec ou sans p
 
 ---
 
+## Pourquoi jods pour les Web Components
+
+jods est une abstraction de Web Components avec un vrai store. Utilisez-le quand vous voulez des custom elements natifs qui suivent l'état partagé de l'app, sans adopter un framework UI complet.
+
+### Custom elements natifs
+
+Un composant jods est une vraie sous-classe de `HTMLElement`. Vous l'enregistrez avec `MyElement.define("my-element")`, puis vous utilisez `<my-element>` en HTML simple, ou dans React, Vue ou Svelte. Il n'y a pas d'arbre de composants propriétaire. Le navigateur gère le cycle de vie de l'élément.
+
+### Sans VDOM
+
+`jods/html` met à jour le DOM sur place. Le focus, la sélection et le texte saisi restent en place pendant que les valeurs changent. Lit, FAST Element, Hybrids et Lume Element se passent aussi d'un DOM virtuel. Atomico et Stencil en utilisent un. Préférez d'abord `jods/html`. Si vous avez besoin d'un bundle plus petit, utilisez `jods/h`, puis `jods/element` seul avec `document.createElement`.
+
+### Sans build pour le chemin par défaut
+
+Importez depuis `jods`, `jods/element` et `jods/html` dans une page à modules ES natifs. Les décorateurs et JSX sont optionnels ailleurs dans l'écosystème. jods ne les exige pas.
+
+### Un store sérialisable partagé entre composants et frameworks
+
+D'autres bibliothèques de Web Components rendent chaque élément réactif via ses propres propriétés ou décorateurs. Avec jods, les composants réagissent à un `store()` partagé : un objet ordinaire dont `json()` peut prendre un instantané. Plusieurs éléments lisent le même store sans faire passer les valeurs par les attributs. Le même objet marche avec `useJods()` dans React ou Preact, donc vous pouvez déplacer un composant à la fois.
+
+```js
+// stores.js
+import { store } from "jods";
+
+export const counter = store({ count: 0 });
+```
+
+```js
+// my-counter.js
+import { JodsElement } from "jods/element";
+import { html } from "jods/html";
+import { counter } from "./stores";
+
+class MyCounter extends JodsElement {
+  render() {
+    return html`
+      <button @click=${() => counter.count++}>+</button>
+      <b>${counter.count}</b>
+    `;
+  }
+}
+MyCounter.define("my-counter");
+```
+
+### Quand une autre bibliothèque convient mieux
+
+Lit et FAST Element sont plus forts sur la taille de l'écosystème, la maturité, l'outillage SSR et les catalogues de composants prêts à l'emploi. Choisissez-les quand cette profondeur compte plus qu'un store partagé de premier plan. Choisissez Stencil quand vous voulez un flux centré sur le compilateur et JSX. Choisissez Hybrids ou Atomico quand leurs modèles de programmation conviennent à votre équipe. jods est jeune. Comparez les tailles et les API dans [Comparaison](https://jods.run/fr/comparison.md#web-components), puis choisissez le compromis que vous voulez.
+
+---
+
 ## Yjs + Jods
 
 `jods/sync` garde le dernier changement (la dernière écriture l'emporte). Quand deux personnes modifient le même champ ou le même texte au même moment, ou modifient hors ligne puis se reconnectent, l'une peut perdre du travail. Si cela compte, laissez [Yjs](https://docs.yjs.dev) détenir les données partagées en CRDT et laissez Jods les projeter et les afficher.
@@ -5348,7 +5398,7 @@ node scripts/sizes/write.mjs
 
 ## 🧠 Comparaison
 
-jods est un store pour le navigateur : vous modifiez un objet ordinaire, et tout ce qui le lit se met à jour. Il a aussi des composants, l'annulation, la sauvegarde et la synchronisation, chacun dans son propre import.
+jods est une abstraction de Web Components avec un vrai store : vous modifiez un objet ordinaire, et tout ce qui le lit se met à jour. Il a aussi l'annulation, la sauvegarde et la synchronisation, chacun dans son propre import.
 
 ### Lequel vous convient ? {#which}
 
@@ -5387,7 +5437,198 @@ Chaque [Preact Signal](https://github.com/preactjs/signals) contient une valeur,
 
 #### Lit
 
-[Lit](https://lit.dev) sert à créer des composants, comme `jods/element` avec `jods/html`, et les templates se ressemblent. Lit est plus petit, peut refléter les propriétés dans les attributs, et a un paquet expérimental pour le rendu sur un serveur. Dans Lit, vous déclarez chaque propriété qui déclenche un rendu, et vous apportez votre propre store pour l'état partagé. Dans jods, les composants suivent tout store qu'ils lisent. Vous pouvez aussi [utiliser un store jods dans Lit](https://jods.run/fr/guides/web-components-reference.md#lit).
+[Lit](https://lit.dev) se situe dans la même couche de Web Components que jods. Voir la comparaison complète ci-dessous, y compris FAST Element, Hybrids, Atomico, Stencil et Lume Element. Vous pouvez aussi [utiliser un store jods dans Lit](https://jods.run/fr/guides/web-components-reference.md#lit).
+
+### Bibliothèques de Web Components {#web-components}
+
+jods concurrence directement les bibliothèques qui rendent réactifs les custom elements natifs : Lit, FAST Element, Hybrids, Atomico, Stencil, Lume Element, et d'autres comme Web Component Base. Ces bibliothèques rendent chaque composant réactif via ses propres propriétés ou décorateurs. Avec jods, les composants réagissent à un store partagé, objet ordinaire et sérialisable en JSON, donc l'état de l'app n'a pas à passer par les propriétés de l'élément. Le même store marche aussi depuis React et Preact.
+
+Vue, Svelte, Solid et Angular peuvent produire des custom elements, mais ce sont des frameworks complets qui compilent vers eux. Ils ne sont pas construits sur la plateforme Custom Elements comme le sont ces bibliothèques.
+
+Soyons justes : Lit et FAST mènent sur la taille de l'écosystème, la maturité, l'outillage SSR et les catalogues de composants. Préférez-les quand vous avez besoin de cette profondeur aujourd'hui. Préférez jods quand vous voulez un store partagé comme source de réactivité, sans build pour le chemin par défaut, et le même état depuis React ou Preact.
+
+Les tailles ci-dessous sont minifiées et gzip, mesurées avec size-limit 11 et `@size-limit/preset-small-lib` de la même façon que jods se mesure lui-même. Relancez avec `node scripts/sizes/measure-wc.mjs`. Les tailles de jods viennent de `bench/sizes.json`.
+
+| Bibliothèque | Modèle de programmation | Réactivité | VDOM | Étape de build | État partagé | Taille |
+| --- | --- | --- | --- | --- | --- | --- |
+| jods (`store` + `jods/element` + `jods/html`) | classe + `render()` | lectures d'un `store()` partagé | non | non | store de premier plan | 7.23 kB (bench/sizes.json, jods 6.1.0) |
+| jods (`store` + `jods/element` + `jods/h`) | classe + `build()` + `render()` | lectures d'un `store()` partagé | non | non | store de premier plan | 4.62 kB |
+| jods (`store` + `jods/element`) | classe + `build()` + `render()` | lectures d'un `store()` partagé | non | non | store de premier plan | 4.37 kB |
+| [Lit](https://lit.dev) 3.3.3 | classe + `render()` | `@state` / `static properties` | non | non pour JS | apportez le vôtre | 5.75 kB, `LitElement` + `html` |
+| [FAST Element](https://www.fast.design) 3.1.4 | classe + template | `@observable` | non | non pour JS | observables ; état réactif optionnel | 14.98 kB |
+| [Hybrids](https://hybrids.js.org) 9.2.3 | objet ordinaire + `define` | descripteurs de propriété | non | non | `store` intégré | 10.10 kB |
+| [Atomico](https://atomico.gitbook.io) 2.2.0 | fonction + hooks | `useProp` | oui | oui pour JSX | props / hooks | 4.21 kB |
+| [Stencil](https://stenciljs.com) 4.45.8 | classe + JSX, compilateur | `@State` | oui | oui | apportez le vôtre | 4.20 kB, compteur compilé |
+| [Lume Element](https://github.com/lume/element) 0.17.1 | classe + template | `@attribute` / signals | non | oui pour les décorateurs | signals ; écosystème Solid | 17.88 kB avec `solid-js/html` |
+
+Chaque taille jods inclut un `store()` complet pour la gestion d'état. Les tailles des autres bibliothèques incluent seulement la base du composant et le templating ou la réactivité, sans bibliothèque d'état partagé. Hybrids a son propre [`store`](https://hybrids.js.org/#/store/usage.md). Sa taille ici couvre seulement `html` et `define`, donc ce store est exclu.
+
+Stencil est un compilateur. La taille est un compteur minimal construit avec `dist-custom-elements` et `externalRuntime: false`, puis mesuré avec la même méthode size-limit. Lit sans décorateurs est montré parce que cela correspond à l'exemple JS ci-dessous. Avec `@customElement` et `@state` la même méthode mesure 6.14 kB. Lume seul, sans `solid-js/html`, mesure 10.85 kB ; le compteur documenté importe les deux.
+
+#### Le même compteur
+
+jods garde le store dans un fichier et chaque classe d'élément dans son propre fichier. Préférez d'abord `jods/html`, puis `jods/h`, puis `jods/element` seul.
+
+```js
+// stores.js
+import { store } from "jods";
+
+export const counter = store({ count: 0 });
+```
+
+```js
+// my-counter.js
+import { JodsElement } from "jods/element";
+import { html } from "jods/html";
+import { counter } from "./stores";
+
+class MyCounter extends JodsElement {
+  render() {
+    return html`
+      <button @click=${() => counter.count++}>+</button>
+      <b>${counter.count}</b>
+    `;
+  }
+}
+MyCounter.define("my-counter");
+```
+
+##### Lit
+
+API du [guide des propriétés réactives de Lit](https://lit.dev/docs/components/properties/). L'état vit sur l'élément.
+
+```js
+import { LitElement, html } from "lit";
+
+class MyCounter extends LitElement {
+  static properties = {
+    count: { state: true },
+  };
+
+  constructor() {
+    super();
+    this.count = 0;
+  }
+
+  render() {
+    return html`
+      <button @click=${() => this.count++}>+</button>
+      <b>${this.count}</b>
+    `;
+  }
+}
+customElements.define("my-counter", MyCounter);
+```
+
+##### FAST Element
+
+API de [FAST Element 3](https://www.npmjs.com/package/@microsoft/fast-element) : `FASTElement.define`, `observable`. L'état vit sur l'élément.
+
+```js
+import { FASTElement, html, observable } from "@microsoft/fast-element";
+
+class MyCounter extends FASTElement {
+  constructor() {
+    super();
+    this.count = 0;
+  }
+
+  increment() {
+    this.count++;
+  }
+}
+observable(MyCounter.prototype, "count");
+
+MyCounter.define({
+  name: "my-counter",
+  template: html`
+    <button @click="${(x) => x.increment()}">+</button>
+    <b>${(x) => x.count}</b>
+  `,
+});
+```
+
+##### Hybrids
+
+API du [coup d'œil Hybrids](https://hybrids.js.org/). L'état est une propriété de l'objet de définition.
+
+```js
+import { html, define } from "hybrids";
+
+function increase(host) {
+  host.count += 1;
+}
+
+define({
+  tag: "my-counter",
+  count: 0,
+  render: ({ count }) => html`
+    <button onclick="${increase}">+</button>
+    <b>${count}</b>
+  `,
+});
+```
+
+##### Atomico
+
+API du [guide de migration React vers Atomico](https://atomico.gitbook.io/doc/guides/atomico-and-react/from-react-to-atomico). Atomico rend via un DOM virtuel ([types](https://github.com/atomicojs/atomico/blob/2.2.0/types/core.d.ts#L53), [`render.js`](https://github.com/atomicojs/atomico/blob/2.2.0/src/render.js#L226)). JSX a besoin d'une étape de build. [Atomico 2](https://github.com/atomicojs/atomico/releases/tag/2.0.0) a retiré le tag de template `html`. L'état est une prop du composant via `useProp`.
+
+```jsx
+import { c, useProp } from "atomico";
+
+function counter() {
+  const [count, setCount] = useProp("count");
+  return (
+    <host>
+      <button onClick={() => setCount((n) => n + 1)}>+</button>
+      <b>{count}</b>
+    </host>
+  );
+}
+
+counter.props = { count: { type: Number, value: 0 } };
+
+customElements.define("my-counter", c(counter));
+```
+
+##### Stencil
+
+API de la [doc `@State` de Stencil](https://stenciljs.com/docs/state). Stencil fournit un DOM virtuel à l'exécution ([`vdom-render.ts`](https://github.com/stenciljs/core/blob/v4.45.8/src/runtime/vdom/vdom-render.ts#L1074)). Il compile ceci en custom element. L'état vit sur l'instance.
+
+```tsx
+import { Component, State, h } from "@stencil/core";
+
+@Component({ tag: "my-counter", shadow: true })
+export class MyCounter {
+  @State() count = 0;
+
+  render() {
+    return <button onClick={() => this.count++}>{this.count}</button>;
+  }
+}
+```
+
+##### Lume Element
+
+API du [README de Lume Element](https://github.com/lume/element). Aujourd'hui les décorateurs ont besoin d'une étape de compilation. La réactivité vient des décorateurs d'attributs et des templates Solid.
+
+```js
+import { Element, element, numberAttribute } from "@lume/element";
+import html from "solid-js/html";
+
+@element("my-counter")
+class MyCounter extends Element {
+  @numberAttribute count = 0;
+
+  template = () => html`
+    <button onclick=${() => this.count++}>
+      ${() => this.count}
+    </button>
+  `;
+}
+```
+
+Pour savoir pourquoi jods choisit un store partagé plutôt que des propriétés par élément, voir [Pourquoi jods pour les Web Components](https://jods.run/fr/guides/why-jods-web-components.md).
 
 ### Autres
 

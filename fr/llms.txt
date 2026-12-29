@@ -44,7 +44,7 @@ Local stdio MCP server: packages/mcp (bin jods-mcp; not on npm yet). Tools: get_
 
 ## Table of Contents
 
-- [🐿️ 🦆 Introduction à jods](https://jods.run/fr/intro.md): **jods garde votre page en accord avec vos données.** Vos données, ou état, sont un objet JavaScript ordinaire. Modifiez-le, et chaque composant qu...
+- [🐿️ 🦆 Introduction à jods](https://jods.run/fr/intro.md): **jods est une abstraction de Web Components avec un vrai store.** Votre état est un objet JavaScript ordinaire. Modifiez-le, et chaque composant q...
 - [À propos de jods](https://jods.run/fr/about.md): Pourquoi jods existe, ce qu'il met en premier et d'où il vient
 - [Démarrage rapide - Compteur de glands](https://jods.run/fr/tutorials/quickstart.md): Construisez un compteur réactif de glands avec store, JodsElement, jods/html et computed en 5-10 minutes
 - [Construire un portail de chat LLM](https://jods.run/fr/tutorials/llm-portal.md): Construisez un chat à la ChatGPT avec un store, cinq petits composants, des réponses en streaming et la sauvegarde, en 30 minutes environ
@@ -65,6 +65,7 @@ Local stdio MCP server: packages/mcp (bin jods-mcp; not on npm yet). Tools: get_
 - [Ce qui se passe quand vous écrivez](https://jods.run/fr/guides/state-update-flow.md): D'une affectation à la page à jour, en une seule page
 - [Référence des Web Components](https://jods.run/fr/guides/web-components-reference.md): Règles, détails et cas limites de jods/element, jods/html et jods/h
 - [Web Components](https://jods.run/fr/guides/web-components.md): Créer des composants avec un store jods, sans framework
+- [Pourquoi jods pour les Web Components](https://jods.run/fr/guides/why-jods-web-components.md): Des custom elements natifs, sans VDOM, sans build, plus un store sérialisable partagé entre composants et frameworks
 - [Yjs + Jods](https://jods.run/fr/guides/yjs-crdt.md): Partagez un tableau avec des CRDT Yjs, et laissez Jods le projeter et l'afficher
 - [🧪 Intégration Zod](https://jods.run/fr/zod-integration.md): Zod vérifie que les données ont la forme attendue. `jods/zod` vous donne Zod sous un nom assorti à jods : **`j` est le `z` de Zod**, avec tout ce q...
 - [Benchmarks](https://jods.run/fr/benchmarks.md): Quelle est la vitesse de jods à côté de Preact, Lit, Valtio et Zustand ?
