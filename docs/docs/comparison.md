@@ -26,7 +26,7 @@ jods is young, and it is not the smallest. See [the sizes](./benchmarks#size) an
 
 ### Valtio
 
-[Valtio](https://github.com/pmndrs/valtio) also lets you change a plain object, nested values too. In React, `useSnapshot()` and `useJods()` both render a component only when something it read has changed. In Preact, `useJods()` still renders on every change to the store.
+[Valtio](https://github.com/pmndrs/valtio) also lets you change a plain object, nested values too. In React, `useSnapshot()` and `useJods()` both render a component only when something it read has changed. In Preact, `useJods()` follows the same nested-read rule.
 
 Valtio is smaller. jods adds components, undo, saving and sync, and [in our tests](./benchmarks#store) it is faster at copying the state and at computed values, and slower at changes deep inside and with many subscribers.
 

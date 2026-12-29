@@ -484,9 +484,13 @@ Las versiones publicadas no incluyen nada de esto. Vite (`vite dev`) y webpack (
 
 ### ⚛️ React y Preact (`jods/react`, `jods/preact`) {#react}
 
-Desde `jods/react`, `useJods(store)` devuelve el estado. Sin selector, el componente solo se vuelve a renderizar cuando cambia un valor que leyó. Un cambio en otra clave de primer nivel no lo renderiza. Un objeto o array anidado cuenta como un solo valor, así que un cambio dentro de él vuelve a renderizar el componente. El selector no cambia: `useJods(store, selector)` se renderiza cuando cambia el valor seleccionado.
+Desde `jods/react`, `const state = useJods(store)` devuelve el estado. Sin selector, el componente solo se vuelve a renderizar cuando cambia un valor que leyó. Las claves anidadas siguen la misma regla que `computed()` y `onUpdate()`. Leer `state.user.name` no vuelve a renderizar cuando cambia `user.age`. Reemplazar `user` sí. Tomar `state.user` sin leer una clave de dentro no sigue `user.name = "Ash"`. `Object.keys(state.user)`, `"age" in state.user` y `{ ...state.user }` siguen las claves que se añaden o se borran, también las claves Symbol. Solo cuentan las lecturas durante el render. Una lectura en un efecto o en un manejador de clic no cuenta.
 
-Desde `jods/preact`, `useJods(store)` devuelve el estado y renderiza el componente después de cada cambio del store.
+`useJods(store, selector)` vuelve a renderizar cuando cambia el valor seleccionado. Con `(s) => s.user`, una escritura en su sitio como `user.age = 2` vuelve a renderizar el componente. Una escritura en una clave no relacionada no lo hace.
+
+Desde `jods/preact`, `useJods(store)` devuelve el estado y sigue las mismas reglas que React sin selector. `useJods` de Preact no tiene selector.
+
+En React y en Preact, llamar a `state.getState()` durante el render vuelve a renderizar el componente tras cualquier escritura, también las anidadas. Es la forma explícita. `JSON.stringify(state)` también funciona, con un coste parecido. Úsalos solo cuando quieras volver a renderizar con cada cambio. Llámalos sobre el valor de `useJods()`. TypeScript no incluye `getState()` en ese valor.
 
 Lee de ahí, y escribe en el store:
 

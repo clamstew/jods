@@ -100,6 +100,7 @@ Ces changements peuvent compter si vous venez de la 6.0 :
 | Après 6.0 | `subscribe()` et `onUpdate()` retournent une fonction avec `Symbol.dispose`, donc `using stop = store.subscribe(...)` se désabonne à la fin du bloc. |
 | Après 6.0 | Sans sélecteur, `useJods(store)` ne se rend à nouveau que lorsqu'une valeur lue par le composant a changé. |
 | 6.1 | `ancestor()` lève une erreur quand aucun parent ne correspond. Passez `{ optional: true }` pour obtenir `null`. Préférez `const { tabs } = ancestor(this, XTabs);`. |
+| Après 6.1 | Les lectures imbriquées dans `useJods()` suivent la même règle que `computed()` et `onUpdate()`. Lire `user.name` dans la valeur qu'il retourne ne rend pas à nouveau quand `user.age` change. `useJods` de `jods/preact` suit la même règle, donc il ne se rend plus après chaque changement du store. |
 
 ## Depuis la version 4 {#from-version-4}
 
