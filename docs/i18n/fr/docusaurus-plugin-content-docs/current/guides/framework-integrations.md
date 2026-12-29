@@ -42,14 +42,14 @@ export function Profile() {
 - **Lisez dans le hook, écrivez dans le store.** `user.first = "Ash"` met la page à jour. Écrire dans ce que `useJods()` a retourné ne le fait pas.
 - **Créez le store en dehors du composant.** À l'intérieur, chaque rendu en créerait un nouveau. Pour l'état d'un seul composant, `useState` suffit.
 - **Sélecteur optionnel :** `useJods(user, (s) => s.first)` ne se rend à nouveau que lorsque cette valeur change. Passez un troisième `isEqual` si vous renvoyez un nouvel objet ou tableau à chaque fois.
-- **Sans sélecteur, le composant ne se rend à nouveau que lorsqu'une valeur qu'il a lue a changé.** Une écriture sur une autre clé de premier niveau ne le rend pas. Un objet ou un tableau imbriqué compte comme une seule valeur, donc un changement à l'intérieur le rend à nouveau.
+- **Sans sélecteur, le composant ne se rend à nouveau que lorsqu'une valeur qu'il a lue a changé.** Les clés imbriquées suivent la même règle que le noyau. Lire `user.first` ne rend pas à nouveau quand une autre clé de cet objet change. Remplacer l'objet imbriqué le fait. Prendre l'objet imbriqué sans lire une clé à l'intérieur n'entend pas un changement à l'intérieur. Une écriture sur une autre clé de premier niveau ne le rend pas.
 - **`React.memo` et les listes :** `user.tags.push("new")` garde le même tableau, donc un enfant `memo` qui reçoit `tags` ne se rend pas. Passez-lui les valeurs qu'il affiche, ou donnez-lui son propre `useJods()` avec un sélecteur.
 
 Pour enregistrer le store, voir [Persistance de l'état](../state-persistence#framework-integration). React 18 ou plus récent (`useSyncExternalStore` depuis `"react"`).
 
 ## Preact {#preact-integration}
 
-La même chose, depuis un autre import. Preact 10 ou plus récent.
+`useJods` de `jods/preact` lit le store comme `useJods` de React sans sélecteur. Le composant se rend à nouveau lorsqu'une valeur qu'il a lue a changé. Les clés imbriquées suivent la même règle que le noyau. Il n'y a pas de sélecteur. Preact 10 ou plus récent.
 
 ```jsx
 import { store } from "jods";

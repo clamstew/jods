@@ -484,9 +484,9 @@ Las versiones publicadas no incluyen nada de esto. Vite (`vite dev`) y webpack (
 
 ### ⚛️ React y Preact (`jods/react`, `jods/preact`) {#react}
 
-Desde `jods/react`, `useJods(store)` devuelve el estado. Sin selector, el componente solo se vuelve a renderizar cuando cambia un valor que leyó. Un cambio en otra clave de primer nivel no lo renderiza. Un objeto o array anidado cuenta como un solo valor, así que un cambio dentro de él vuelve a renderizar el componente. El selector no cambia: `useJods(store, selector)` se renderiza cuando cambia el valor seleccionado.
+Desde `jods/react`, `useJods(store)` devuelve el estado. Sin selector, el componente solo se vuelve a renderizar cuando cambia un valor que leyó. Las claves anidadas siguen la misma regla que `computed()` y `onUpdate()`. Leer `store.user.name` no vuelve a renderizar cuando cambia `user.age`. Reemplazar `user` sí. Tomar `store.user` sin leer una clave de dentro no oye `user.name = "Ash"`. `Object.keys()`, `"age" in store.user` y una copia de `store.user` oyen cuando se añade o se borra una clave. El selector se renderiza cuando cambia el valor seleccionado. Un selector que devuelve un objeto o un array sigue volviendo a renderizar si hay un cambio dentro de él.
 
-Desde `jods/preact`, `useJods(store)` devuelve el estado y renderiza el componente después de cada cambio del store.
+Desde `jods/preact`, `useJods(store)` devuelve el estado. El componente se vuelve a renderizar cuando cambia un valor que leyó, con la misma regla de lectura anidada que React sin selector. `useJods` de Preact no tiene selector.
 
 Lee de ahí, y escribe en el store:
 

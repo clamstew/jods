@@ -42,14 +42,14 @@ export function Profile() {
 - **Read from the hook, write to the store.** `user.first = "Ash"` updates the page. Writing to what `useJods()` returned does not.
 - **Make the store outside the component.** Inside, each render would make a new one. For state of one component, `useState` is enough.
 - **Optional selector:** `useJods(user, (s) => s.first)` re-renders only when that value changes. Pass a third `isEqual` when you return a new object or array each time.
-- **Without a selector, the component re-renders when a value it read has changed.** A write to another top-level key does not. A nested object or array counts as one value, so a change inside it re-renders the component.
+- **Without a selector, the component re-renders when a value it read has changed.** Nested keys follow the same rule as core. Reading `user.first` does not re-render when another key on that object changes. Replacing the nested object does. Taking the nested object without reading a key inside it does not hear of an in-place write. A write to another top-level key does not re-render.
 - **`React.memo` and lists:** `user.tags.push("new")` keeps the same array, so a `memo` child that gets `tags` does not render. Pass it the values it shows, or give it its own `useJods()` with a selector.
 
 To save the store, see [State Persistence](../state-persistence#framework-integration). React 18 or later (`useSyncExternalStore` from `"react"`).
 
 ## Preact {#preact-integration}
 
-The same, from another import. Preact 10 or later.
+`useJods` from `jods/preact` reads the store the same way as React `useJods` without a selector. The component re-renders when a value it read has changed. Nested keys follow the same rule as core. There is no selector. Preact 10 or later.
 
 ```jsx
 import { store } from "jods";
