@@ -395,16 +395,30 @@ Para theming intencional a través de un límite shadow, usa propiedades persona
 | Hijos existentes / slots | fácil | usa `<slot>` |
 | Retargeting de `target` en eventos | no | sí. Escucha en nodos dentro de `root`, o lee `event.composedPath()[0]` |
 
-`JodsElement` encapsula solo el **ciclo de vida**, no el estado ni los estilos. Un `const counter = store(...)` a nivel de módulo lo comparten todas las instancias. Para estado por instancia:
+`JodsElement` encapsula solo el **ciclo de vida**, no el estado ni los estilos. Un `const counter = store(...)` a nivel de módulo lo comparten todas las instancias. Para estado por instancia, haz del store un campo de la clase en su propio archivo:
 
 ```js
+// x-counter.js
+import { store } from "jods";
+import { JodsElement } from "jods/element";
+import { html } from "jods/html";
+
 class XCounter extends JodsElement {
   state = store({ count: 0 }); // one store per element
   render({ state }) {
     return html`${state.count}`;
   }
 }
+XCounter.define("x-counter");
 ```
+
+Los campos normales de clase como `open = false` no son reactivos. Pon el valor en un store con `state = store({ open: false })`, o llama a `this.update()` después de escribir el campo si quieres un re-render manual. Para temporizadores, nodos en caché y otra contabilidad que no debe volver a renderizar, usa `_field` o `#field`. Solo en builds de desarrollo, cuando un campo propio de clase en un `JodsElement` cambia y nada vuelve a renderizar, `jods/element` avisa una vez por clase y campo. Los builds de producción eliminan ese aviso, así que añade 0 B. Ejemplo para `XToggle.open` en `<x-toggle>`:
+
+```text
+[jods/element] <x-toggle> XToggle.open changed and nothing re-rendered. Own fields are not reactive. Use state = store({ open: ... }) and this.state.open. For bookkeeping, use _open or #open.
+```
+
+Ver [Crea Web Components](./web-components#own-fields-not-reactive) y [Avisos en desarrollo](../api-reference#development-hints).
 
 ## Ciclo de vida
 
