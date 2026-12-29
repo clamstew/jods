@@ -148,7 +148,8 @@ export class History<T = any> {
           if (Array.isArray(o)) o.length = 0;
           for (const k in o) {
             const now = valueAt(o, k);
-            if (stays(valueAt(was, k), now)) was[k] = now;
+            // Redo of a delete: the key is gone from `was`, so do not keep the current function
+            if ((back || k in was) && stays(valueAt(was, k), now)) was[k] = now;
             delete o[k]; // all of them, for the same order as before
           }
           Object.defineProperties(o, Object.getOwnPropertyDescriptors(was));
@@ -195,7 +196,8 @@ export class History<T = any> {
         return v;
       } });
     if (active) {
-      for (const name of ["beforeinput", "input"]) globalThis.addEventListener?.(name, onInput, true);
+      globalThis.addEventListener?.("beforeinput", onInput, true);
+      globalThis.addEventListener?.("input", onInput, true);
       (s.h ||= new Set()).add(note);
     }
   }
