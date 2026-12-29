@@ -100,7 +100,7 @@ La CI échoue quand une entrée dépasse sa limite dans [`.size-limit.json`](htt
 
 ## Comment nous mesurons {#how}
 
-Toutes les tailles de cette page viennent d'une seule mesure (jods 5.2.1, 2026-12-28). [size-limit](https://github.com/ai/size-limit) regroupe et minifie l'import avec esbuild, puis le compresse avec gzip. Il retire les 46 o d'un bundle vide, les mêmes pour chaque bibliothèque. Votre bundler peut donner des chiffres légèrement différents.
+Toutes les tailles de cette page viennent d'une seule mesure (jods 6.0.0, 2026-12-29). [size-limit](https://github.com/ai/size-limit) regroupe et minifie l'import avec esbuild, puis le compresse avec gzip. Il retire les 46 o d'un bundle vide, les mêmes pour chaque bibliothèque. Votre bundler peut donner des chiffres légèrement différents.
 
 Pour mesurer à nouveau et écrire les nouveaux chiffres dans la documentation :
 

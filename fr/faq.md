@@ -174,7 +174,7 @@ Après `list.selected = list.rows[0]`, un objet est à deux endroits. Un changem
 
 ### Comment faire compter plusieurs changements comme un seul ? {#batch}
 
-Un composant ne fait de toute façon qu'un rendu. Pour `onUpdate()` et l'annulation, utilisez `batch(board, () => { ... })` de `jods/batch`. Le premier argument est le store. [Plus](https://jods.run/fr/batch.md)
+Un composant ne fait de toute façon qu'un rendu. Pour `onUpdate()`, utilisez `batch(board, () => { ... })` de `jods/batch`. Le premier argument est le store. Un tour est déjà une étape d'annulation. Sur plusieurs tours, utilisez `history(board, { throttleMs })`. [Plus](https://jods.run/fr/batch.md)
 
 ### Comment tout remettre aux valeurs de départ avec un bouton ? {#reset}
 
@@ -187,7 +187,7 @@ const options = store(start());
 const reset = () => Object.assign(options, start());
 ```
 
-Sinon, les mêmes listes et objets seraient partagés, et leurs changements resteraient. Une clé qui ne fait pas partie des valeurs de départ reste telle quelle. Pour une seule étape d'annulation, mettez-le dans `batch()`.
+Sinon, les mêmes listes et objets seraient partagés, et leurs changements resteraient. Une clé qui ne fait pas partie des valeurs de départ reste telle quelle. Un tour est déjà une étape d'annulation. Utilisez `batch()` pour que `onUpdate` s'exécute une fois.
 
 ### Après un rechargement, ma date est un texte et ma Map est vide. Que peut contenir un store ? {#dates-and-maps}
 
@@ -281,7 +281,7 @@ Utilisez `.map()` avec une clé : `` ${todos.items.map(item => html`<li key=${it
 
 ### Comment réordonner des lignes par glisser-déposer ? {#drag-and-drop}
 
-Retenez l'id au début du glissement, et déplacez l'élément quand il est déposé. Avec `batch()`, c'est une seule étape d'annulation :
+Retenez l'id au début du glissement, et déplacez l'élément quand il est déposé. Un tour est déjà une étape d'annulation. Utilisez `batch()` pour que `onUpdate` ne voie pas un déplacement à moitié fait :
 
 ```js
 import { batch } from "jods/batch";
@@ -415,7 +415,7 @@ Appelez ensuite `boardHistory.undo()` et `boardHistory.redo()`. Pour les boutons
 
 - **Lettre par lettre :** ce que quelqu'un tape dans un champ est une seule étape, jusqu'à une pause d'une seconde ou un autre changement. Il faut jods 4.7 ou plus récent.
 - **Données vides :** le chargement des données enregistrées a compté comme un changement. Appelez d'abord `persist()`, puis `history()`.
-- **Plusieurs changements en une étape :** [`batch()`](#batch).
+- **Plusieurs changements en une étape :** un tour est déjà une étape. Sur plusieurs tours, `history(store, { throttleMs })`.
 
 [Exemple](https://jods.run/fr/time-travel-debugging.md#undo)
 

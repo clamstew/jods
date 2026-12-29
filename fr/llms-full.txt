@@ -172,6 +172,7 @@ Pour choisir entre jods et d'autres bibliothèques, voyez la [comparaison](https
 - **Décembre 2026 :** une équipe d'agents de code l'a reconstruite, a ajouté les Web Components et a corrigé les bugs que chacun a trouvés dans le travail des autres.
 - **Version 4, décembre 2026 :** la première version pour la production, avec les Web Components d'abord. [Ce qui a changé](https://jods.run/fr/upgrading.md#from-version-3).
 - **Version 5 :** moins de mémoire et moins de code. [Ce qui a changé](https://jods.run/fr/upgrading.md).
+- **Version 6 :** annulation basée sur les changements, `onUpdate` ne suit que ce qu'il lit, `jods/context` est retiré, et sync n'a plus de limite de taille de message par défaut. [Ce qui a changé](https://jods.run/fr/upgrading.md#from-version-5).
 
 Sur la page d'accueil, il y a **Pip**, l'écureuil qui garde vos données, et **Dewey**, le canard qui écrit le code.
 
@@ -305,7 +306,7 @@ Les boutons changent l'objet directement. Il n'y a ni actions ni setters à écr
 :::
 
 :::note 🛠️ HTML sans build
-Pour l'essayer dans un seul fichier HTML sans Vite, utilisez l'[import map avec jods@5.0.4](#no-build-html-note) en bas de cette page.
+Pour l'essayer dans un seul fichier HTML sans Vite, utilisez l'[import map avec jods@6.0.0](#no-build-html-note) en bas de cette page.
 :::
 
 ### 👉 Étape 4. Monter le composant
@@ -367,9 +368,9 @@ Enregistrez ceci dans un fichier `.html` et ouvrez-le :
     <script type="importmap">
       {
         "imports": {
-          "jods": "https://cdn.jsdelivr.net/npm/jods@5.0.4/dist/index.js",
-          "jods/element": "https://cdn.jsdelivr.net/npm/jods@5.0.4/dist/element.js",
-          "jods/html": "https://cdn.jsdelivr.net/npm/jods@5.0.4/dist/html.js"
+          "jods": "https://cdn.jsdelivr.net/npm/jods@6.0.0/dist/index.js",
+          "jods/element": "https://cdn.jsdelivr.net/npm/jods@6.0.0/dist/element.js",
+          "jods/html": "https://cdn.jsdelivr.net/npm/jods@6.0.0/dist/html.js"
         }
       }
     </script>
@@ -1120,7 +1121,7 @@ Un changement après `undo()` supprime les étapes où `redo()` irait. Voir [Ann
 
 #### 🔋 `batch(store, fn)` (`jods/batch`) {#batch}
 
-Plusieurs écritures comptent comme une seule : les callbacks de `onUpdate` s'exécutent une fois, et `history` enregistre une étape. Retourne ce que `fn` retourne.
+Retient les appels des abonnés du store jusqu'au retour du callback, ainsi les callbacks de `onUpdate` s'exécutent une fois. History enregistre déjà une étape d'annulation par tour ; utilisez `history(store, { throttleMs })` pour regrouper des écritures de plusieurs tours. Retourne ce que `fn` retourne.
 
 ```js
 import { store } from "jods";
@@ -1975,7 +1976,7 @@ function Counter() {
 
 ### Qu'est-ce qu'une étape ? {#steps}
 
-- **Un tour est une étape.** Les écritures d'un tour synchrone de JavaScript forment une seule étape d'annulation, scellée dans un microtask. Un gestionnaire de clic qui écrit deux fois est un seul Undo. Appelez `flush()` pour sceller une étape tout de suite, puis continuez d'écrire pour en commencer une nouvelle. Utilisez `{ throttleMs }` pour regrouper des écritures de plusieurs tours en une seule étape d'annulation. [`batch()`](https://jods.run/fr/batch.md) est synchrone et retient seulement les appels des abonnés du store jusqu'à la fin d'un tour.
+- **Un tour est une étape.** Les écritures d'un tour synchrone de JavaScript forment une seule étape d'annulation, scellée dans un microtask. Un gestionnaire de clic qui écrit deux fois est un seul Undo. Appelez `flush()` pour sceller une étape tout de suite, puis continuez d'écrire pour en commencer une nouvelle. Utilisez `{ throttleMs }` pour regrouper des écritures de plusieurs tours en une seule étape d'annulation. [`batch()`](https://jods.run/fr/batch.md) est synchrone et retient seulement les appels des abonnés du store jusqu'au retour du callback.
 - **Le texte saisi est une seule étape.** L'étape se termine après une pause d'une seconde, ou quand autre chose est écrit : un autre champ, un bouton, un autre onglet, `jods/sync`. Effacer ou coller commence une nouvelle étape, pour que l'annulation puisse rendre le texte. Une case à cocher, un curseur et une liste de choix sont une étape à chaque fois. Cela fonctionne quand le gestionnaire de `input` écrit dans le store, pas quand une minuterie ou une requête le fait plus tard. Avant la 4.7, chaque lettre est une étape.
 - **Avec `throttleMs: 300`,** tous les changements dans les 300 ms qui suivent le premier forment une seule étape. C'est adapté aux valeurs qui changent d'elles-mêmes, comme une réponse qui arrive par morceaux. Le changement suivant commence une nouvelle étape.
 - **`flush()` termine une étape tout de suite.** Continuer dans le même champ en commence alors une nouvelle.
@@ -2918,7 +2919,7 @@ Voir la [Référence de l'API de sync](https://jods.run/fr/sync/api-reference.md
 
 ## 🔋 Mises à jour par lots
 
-Avec `batch()`, plusieurs écritures comptent comme une seule. Les callbacks de `onUpdate` s'exécutent une fois, et [`history`](https://jods.run/fr/time-travel-debugging.md) enregistre une seule étape à annuler.
+`batch()` retient les appels des abonnés du store jusqu'au retour du callback, ainsi `onUpdate` s'exécute une fois pour plusieurs écritures. [`history`](https://jods.run/fr/time-travel-debugging.md) enregistre déjà une étape d'annulation par tour. Pour regrouper des écritures de plusieurs tours en une seule étape d'annulation, utilisez `history(store, { throttleMs })`.
 
 ```js
 import { onUpdate, store } from "jods";
@@ -2938,11 +2939,12 @@ batch(user, () => {
 Souvent non. Les composants, `useJods` dans un même gestionnaire d'événement, `persist` et `sync` regroupent déjà plusieurs écritures. Utilisez `batch()` quand :
 
 - un callback de `onUpdate` ne doit pas voir un changement à moitié fait
-- plusieurs écritures doivent être une seule étape à annuler
 
 Dans le lot, les lectures et les valeurs `computed()` sont déjà à jour.
 
-### Annuler plusieurs changements à la fois
+### Plusieurs écritures dans un tour
+
+Un tour est déjà une étape d'annulation, avec ou sans `batch()`. Ici `batch()` empêche seulement les abonnés de voir un déplacement à moitié fait :
 
 ```js
 import { history } from "jods/history";
@@ -5145,11 +5147,11 @@ En 3.4, échanger des lignes et inverser l'ordre changeait seulement le texte da
 
 ### Taille {#size}
 
-Ce que vous importez pour créer un store de la façon habituelle (2026-12-28), minifié et compressé avec [size-limit](https://github.com/ai/size-limit). Pour Redux Toolkit, c'est `configureStore` avec `createSlice`. `node scripts/sizes/write.mjs` mesure à nouveau et met ce tableau à jour.
+Ce que vous importez pour créer un store de la façon habituelle (2026-12-29), minifié et compressé avec [size-limit](https://github.com/ai/size-limit). Pour Redux Toolkit, c'est `configureStore` avec `createSlice`. `node scripts/sizes/write.mjs` mesure à nouveau et met ce tableau à jour.
 
 | Bibliothèque | Version | Import | Gzip |
 | --- | --- | --- | ---: |
-| jods | 5.2.1 | `{ store }` | 2,92 ko |
+| jods | 6.0.0 | `{ store }` | 2,92 ko |
 | valtio | 2.3.2 | `{ proxy }` | 964 o |
 | zustand | 5.1.0 | `{ createStore }` | 209 o |
 | @preact/signals-core | 1.15.0 | `{ signal }` | 1,60 ko |
@@ -5287,7 +5289,7 @@ La CI échoue quand une entrée dépasse sa limite dans [`.size-limit.json`](htt
 
 ### Comment nous mesurons {#how}
 
-Toutes les tailles de cette page viennent d'une seule mesure (jods 5.2.1, 2026-12-28). [size-limit](https://github.com/ai/size-limit) regroupe et minifie l'import avec esbuild, puis le compresse avec gzip. Il retire les 46 o d'un bundle vide, les mêmes pour chaque bibliothèque. Votre bundler peut donner des chiffres légèrement différents.
+Toutes les tailles de cette page viennent d'une seule mesure (jods 6.0.0, 2026-12-29). [size-limit](https://github.com/ai/size-limit) regroupe et minifie l'import avec esbuild, puis le compresse avec gzip. Il retire les 46 o d'un bundle vide, les mêmes pour chaque bibliothèque. Votre bundler peut donner des chiffres légèrement différents.
 
 Pour mesurer à nouveau et écrire les nouveaux chiffres dans la documentation :
 
@@ -5643,7 +5645,7 @@ Après `list.selected = list.rows[0]`, un objet est à deux endroits. Un changem
 
 #### Comment faire compter plusieurs changements comme un seul ? {#batch}
 
-Un composant ne fait de toute façon qu'un rendu. Pour `onUpdate()` et l'annulation, utilisez `batch(board, () => { ... })` de `jods/batch`. Le premier argument est le store. [Plus](https://jods.run/fr/batch.md)
+Un composant ne fait de toute façon qu'un rendu. Pour `onUpdate()`, utilisez `batch(board, () => { ... })` de `jods/batch`. Le premier argument est le store. Un tour est déjà une étape d'annulation. Sur plusieurs tours, utilisez `history(board, { throttleMs })`. [Plus](https://jods.run/fr/batch.md)
 
 #### Comment tout remettre aux valeurs de départ avec un bouton ? {#reset}
 
@@ -5656,7 +5658,7 @@ const options = store(start());
 const reset = () => Object.assign(options, start());
 ```
 
-Sinon, les mêmes listes et objets seraient partagés, et leurs changements resteraient. Une clé qui ne fait pas partie des valeurs de départ reste telle quelle. Pour une seule étape d'annulation, mettez-le dans `batch()`.
+Sinon, les mêmes listes et objets seraient partagés, et leurs changements resteraient. Une clé qui ne fait pas partie des valeurs de départ reste telle quelle. Un tour est déjà une étape d'annulation. Utilisez `batch()` pour que `onUpdate` s'exécute une fois.
 
 #### Après un rechargement, ma date est un texte et ma Map est vide. Que peut contenir un store ? {#dates-and-maps}
 
@@ -5750,7 +5752,7 @@ Utilisez `.map()` avec une clé : `` ${todos.items.map(item => html`<li key=${it
 
 #### Comment réordonner des lignes par glisser-déposer ? {#drag-and-drop}
 
-Retenez l'id au début du glissement, et déplacez l'élément quand il est déposé. Avec `batch()`, c'est une seule étape d'annulation :
+Retenez l'id au début du glissement, et déplacez l'élément quand il est déposé. Un tour est déjà une étape d'annulation. Utilisez `batch()` pour que `onUpdate` ne voie pas un déplacement à moitié fait :
 
 ```js
 import { batch } from "jods/batch";
@@ -5884,7 +5886,7 @@ Appelez ensuite `boardHistory.undo()` et `boardHistory.redo()`. Pour les boutons
 
 - **Lettre par lettre :** ce que quelqu'un tape dans un champ est une seule étape, jusqu'à une pause d'une seconde ou un autre changement. Il faut jods 4.7 ou plus récent.
 - **Données vides :** le chargement des données enregistrées a compté comme un changement. Appelez d'abord `persist()`, puis `history()`.
-- **Plusieurs changements en une étape :** [`batch()`](#batch).
+- **Plusieurs changements en une étape :** un tour est déjà une étape. Sur plusieurs tours, `history(store, { throttleMs })`.
 
 [Exemple](https://jods.run/fr/time-travel-debugging.md#undo)
 
@@ -6352,7 +6354,7 @@ Cherchez ce que vous utilisez :
 | Vous utilisez | Ce qui a changé |
 | --- | --- |
 | `onUpdate(cart, (state, previous) => …)`, ou la même chose avec `cart.subscribe()` | La fonction ne reçoit pas d'arguments. Lisez dans le store : `onUpdate(cart, () => show(cart.total))`. Pour comparer avec l'état d'avant, voir [plus bas](#compare). |
-| `cart.setState({ … })` | Elle n'existe plus. Écrivez les clés, `cart.note = "Gift"`, ou plusieurs avec `Object.assign(cart, { … })`. Pour une seule exécution de `onUpdate()` et une seule étape d'annulation, mettez cela dans [`batch()`](https://jods.run/fr/batch.md). Laissez de côté les clés `computed()` : en écrire une lève une erreur. |
+| `cart.setState({ … })` | Elle n'existe plus. Écrivez les clés, `cart.note = "Gift"`, ou plusieurs avec `Object.assign(cart, { … })`. Pour une seule exécution de `onUpdate()`, mettez cela dans [`batch()`](https://jods.run/fr/batch.md). Un tour est déjà une étape d'annulation ; sur plusieurs tours utilisez `history(store, { throttleMs })`. Laissez de côté les clés `computed()` : en écrire une lève une erreur. |
 | `jods/remix` ou `jods/react-router` | Les deux n'existent plus. Utilisez les loaders et les actions de votre framework, et un simple `store()` avec `jods/react` : [quoi utiliser maintenant](https://jods.run/fr/guides/remix-react-router.md#from-version-4). |
 | `back()`, `forward()`, `canBack` ou `canForward` de `history()` | Ils n'existent plus. `undo()`, `redo()`, `canUndo` et `canRedo` font la même chose. |
 | La même fonction donnée deux fois à `onUpdate()` ou `subscribe()` | Elle s'exécute maintenant deux fois, et chaque appel retourne sa propre fonction pour l'arrêter. Avant, le second appel n'ajoutait rien. |

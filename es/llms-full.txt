@@ -172,6 +172,7 @@ Para elegir entre jods y otras bibliotecas, consulta la [comparación](https://j
 - **Diciembre de 2026:** un equipo de agentes de código la reconstruyó, añadió Web Components y corrigió los errores que cada uno encontró en el trabajo de los demás.
 - **Versión 4, diciembre de 2026:** la primera versión para producción, con los Web Components primero. [Qué cambió](https://jods.run/es/upgrading.md#from-version-3).
 - **Versión 5:** menos memoria y menos código. [Qué cambió](https://jods.run/es/upgrading.md).
+- **Versión 6:** deshacer basado en cambios, `onUpdate` sigue solo lo que lee, `jods/context` se elimina, y sync ya no tiene límite de tamaño de mensaje por defecto. [Qué cambió](https://jods.run/es/upgrading.md#from-version-5).
 
 En la página de inicio están **Pip**, la ardilla que guarda tus datos, y **Dewey**, el pato que escribe el código.
 
@@ -305,7 +306,7 @@ Los botones cambian el objeto directamente. No hay acciones ni setters que escri
 :::
 
 :::note 🛠️ HTML sin build
-Para probarlo en un solo archivo HTML sin Vite, usa el [import map con jods@5.0.4](#no-build-html-note) del final de esta página.
+Para probarlo en un solo archivo HTML sin Vite, usa el [import map con jods@6.0.0](#no-build-html-note) del final de esta página.
 :::
 
 ### 👉 Paso 4. Montar el componente
@@ -367,9 +368,9 @@ Guarda esto como archivo `.html` y ábrelo:
     <script type="importmap">
       {
         "imports": {
-          "jods": "https://cdn.jsdelivr.net/npm/jods@5.0.4/dist/index.js",
-          "jods/element": "https://cdn.jsdelivr.net/npm/jods@5.0.4/dist/element.js",
-          "jods/html": "https://cdn.jsdelivr.net/npm/jods@5.0.4/dist/html.js"
+          "jods": "https://cdn.jsdelivr.net/npm/jods@6.0.0/dist/index.js",
+          "jods/element": "https://cdn.jsdelivr.net/npm/jods@6.0.0/dist/element.js",
+          "jods/html": "https://cdn.jsdelivr.net/npm/jods@6.0.0/dist/html.js"
         }
       }
     </script>
@@ -1120,7 +1121,7 @@ Un cambio después de `undo()` borra los pasos a los que iría `redo()`. Mira [D
 
 #### 🔋 `batch(store, fn)` (`jods/batch`) {#batch}
 
-Varias escrituras cuentan como una: los callbacks de `onUpdate` se ejecutan una vez, y `history` registra un paso. Devuelve lo que devuelve `fn`.
+Retiene las llamadas a los suscriptores del store hasta que vuelve el callback, así que los callbacks de `onUpdate` se ejecutan una vez. History ya registra un paso de deshacer por turno; usa `history(store, { throttleMs })` para agrupar escrituras de varios turnos. Devuelve lo que devuelve `fn`.
 
 ```js
 import { store } from "jods";
@@ -1975,7 +1976,7 @@ function Counter() {
 
 ### ¿Qué es un paso? {#steps}
 
-- **Un turno es un paso.** Las escrituras de un turno síncrono de JavaScript se agrupan en un solo paso de deshacer, cerrado en un microtask. Un manejador de clic que escribe dos veces es un solo Undo. Llama a `flush()` para cerrar un paso ahora y seguir escribiendo en uno nuevo. Usa `{ throttleMs }` para agrupar escrituras de varios turnos en un solo paso de deshacer. [`batch()`](https://jods.run/es/batch.md) es síncrono y solo retrasa las llamadas a los suscriptores del store hasta el final de un turno.
+- **Un turno es un paso.** Las escrituras de un turno síncrono de JavaScript se agrupan en un solo paso de deshacer, cerrado en un microtask. Un manejador de clic que escribe dos veces es un solo Undo. Llama a `flush()` para cerrar un paso ahora y seguir escribiendo en uno nuevo. Usa `{ throttleMs }` para agrupar escrituras de varios turnos en un solo paso de deshacer. [`batch()`](https://jods.run/es/batch.md) es síncrono y solo retrasa las llamadas a los suscriptores del store hasta que vuelve el callback.
 - **El texto que se escribe es un solo paso.** El paso termina tras una pausa de un segundo, o cuando se escribe cualquier otra cosa en el store: otro campo, un botón, otra pestaña, `jods/sync`. Borrar o pegar empieza un paso nuevo, para que deshacer pueda recuperar el texto. Una casilla, un control deslizante y una lista de opciones son un paso cada vez. Funciona cuando el manejador de `input` escribe en el store, no cuando lo hace más tarde un temporizador o una petición. Antes de la 4.7, cada letra es un paso.
 - **Con `throttleMs: 300`,** todos los cambios en los 300 ms que siguen al primero son un solo paso. Va bien para valores que cambian solos, como una respuesta que llega por partes. El siguiente cambio empieza un paso nuevo.
 - **`flush()` termina un paso ahora.** Seguir en el mismo campo empieza entonces uno nuevo.
@@ -2918,7 +2919,7 @@ Consulta la [Referencia de la API de sync](https://jods.run/es/sync/api-referenc
 
 ## 🔋 Actualizaciones por lotes
 
-`batch()` hace que varias escrituras cuenten como una. Los callbacks de `onUpdate` se ejecutan una vez, y [`history`](https://jods.run/es/time-travel-debugging.md) registra un solo paso para deshacer.
+`batch()` retiene las llamadas a los suscriptores del store hasta que vuelve el callback, así que `onUpdate` se ejecuta una vez para varias escrituras. [`history`](https://jods.run/es/time-travel-debugging.md) ya registra un paso de deshacer por turno. Para agrupar escrituras de varios turnos en un solo paso de deshacer, usa `history(store, { throttleMs })`.
 
 ```js
 import { onUpdate, store } from "jods";
@@ -2938,11 +2939,12 @@ batch(user, () => {
 A menudo no. Los componentes, `useJods` en un mismo manejador de eventos, `persist` y `sync` ya agrupan varias escrituras. Usa `batch()` cuando:
 
 - un callback de `onUpdate` no deba ver un cambio a medias
-- varias escrituras deban ser un solo paso para deshacer
 
 Dentro del lote, las lecturas y los valores `computed()` ya están al día.
 
-### Deshacer varios cambios a la vez
+### Varias escrituras en un turno
+
+Un turno ya es un paso de deshacer, con o sin `batch()`. Aquí `batch()` solo evita que los suscriptores vean un movimiento a medias:
 
 ```js
 import { history } from "jods/history";
@@ -5145,11 +5147,11 @@ En la 3.4, intercambiar filas e invertir el orden solo cambiaba el texto dentro 
 
 ### Tamaño {#size}
 
-Lo que importas para crear un store de la forma habitual (2026-12-28), minificado y comprimido con [size-limit](https://github.com/ai/size-limit). En Redux Toolkit es `configureStore` con `createSlice`. `node scripts/sizes/write.mjs` mide de nuevo y actualiza esta tabla.
+Lo que importas para crear un store de la forma habitual (2026-12-29), minificado y comprimido con [size-limit](https://github.com/ai/size-limit). En Redux Toolkit es `configureStore` con `createSlice`. `node scripts/sizes/write.mjs` mide de nuevo y actualiza esta tabla.
 
 | Biblioteca | Versión | Importación | Gzip |
 | --- | --- | --- | ---: |
-| jods | 5.2.1 | `{ store }` | 2,92 kB |
+| jods | 6.0.0 | `{ store }` | 2,92 kB |
 | valtio | 2.3.2 | `{ proxy }` | 964 B |
 | zustand | 5.1.0 | `{ createStore }` | 209 B |
 | @preact/signals-core | 1.15.0 | `{ signal }` | 1,60 kB |
@@ -5287,7 +5289,7 @@ La CI falla cuando una entrada supera su límite en [`.size-limit.json`](https:/
 
 ### Cómo medimos {#how}
 
-Todos los tamaños de esta página vienen de una sola medición (jods 5.2.1, 2026-12-28). [size-limit](https://github.com/ai/size-limit) empaqueta y minifica la importación con esbuild y luego la comprime con gzip. Resta los 46 B de un paquete vacío, lo mismo para cada biblioteca. Tu bundler puede dar números ligeramente distintos.
+Todos los tamaños de esta página vienen de una sola medición (jods 6.0.0, 2026-12-29). [size-limit](https://github.com/ai/size-limit) empaqueta y minifica la importación con esbuild y luego la comprime con gzip. Resta los 46 B de un paquete vacío, lo mismo para cada biblioteca. Tu bundler puede dar números ligeramente distintos.
 
 Para medir de nuevo y escribir los números nuevos en la documentación:
 
@@ -5643,7 +5645,7 @@ Tras `list.selected = list.rows[0]`, un objeto está en dos sitios. Un cambio en
 
 #### ¿Cómo hago que varios cambios cuenten como uno? {#batch}
 
-Un componente ya renderiza una sola vez. Para `onUpdate()` y deshacer, usa `batch(board, () => { ... })` de `jods/batch`. El primer argumento es el store. [Más](https://jods.run/es/batch.md)
+Un componente ya renderiza una sola vez. Para `onUpdate()`, usa `batch(board, () => { ... })` de `jods/batch`. El primer argumento es el store. Un turno ya es un paso de deshacer. En varios turnos, usa `history(board, { throttleMs })`. [Más](https://jods.run/es/batch.md)
 
 #### ¿Cómo vuelvo todo a los valores iniciales con un botón? {#reset}
 
@@ -5656,7 +5658,7 @@ const options = store(start());
 const reset = () => Object.assign(options, start());
 ```
 
-Si no, se compartirían las mismas listas y objetos, y sus cambios se quedarían. Una clave que no está entre los valores iniciales se queda como está. Para un solo paso de deshacer, ponlo en `batch()`.
+Si no, se compartirían las mismas listas y objetos, y sus cambios se quedarían. Una clave que no está entre los valores iniciales se queda como está. Un turno ya es un paso de deshacer. Usa `batch()` para que `onUpdate` se ejecute una vez.
 
 #### Tras recargar, mi fecha es texto y mi Map está vacío. ¿Qué puede guardar un store? {#dates-and-maps}
 
@@ -5750,7 +5752,7 @@ Usa `.map()` con una clave: `` ${todos.items.map(item => html`<li key=${item.id}
 
 #### ¿Cómo reordeno filas arrastrándolas? {#drag-and-drop}
 
-Recuerda el id cuando empieza el arrastre, y mueve el elemento cuando se suelta. Con `batch()`, es un solo paso de deshacer:
+Recuerda el id cuando empieza el arrastre, y mueve el elemento cuando se suelta. Un turno ya es un paso de deshacer. Usa `batch()` para que `onUpdate` no vea un movimiento a medias:
 
 ```js
 import { batch } from "jods/batch";
@@ -5884,7 +5886,7 @@ Después llama a `boardHistory.undo()` y `boardHistory.redo()`. Para los botones
 
 - **Letra por letra:** lo que alguien escribe en un campo es un solo paso, hasta una pausa de un segundo u otro cambio. Necesita jods 4.7 o posterior.
 - **Datos vacíos:** la carga de los datos guardados contó como un cambio. Llama primero a `persist()` y después a `history()`.
-- **Varios cambios en un paso:** [`batch()`](#batch).
+- **Varios cambios en un paso:** un turno ya es un paso. En varios turnos, `history(store, { throttleMs })`.
 
 [Ejemplo](https://jods.run/es/time-travel-debugging.md#undo)
 
@@ -6352,7 +6354,7 @@ Busca lo que usas:
 | Usas | Qué ha cambiado |
 | --- | --- |
 | `onUpdate(cart, (state, previous) => …)`, o lo mismo con `cart.subscribe()` | La función no recibe argumentos. Lee del store: `onUpdate(cart, () => show(cart.total))`. Para comparar con el estado anterior, mira [más abajo](#compare). |
-| `cart.setState({ … })` | Ya no existe. Escribe las claves, `cart.note = "Gift"`, o varias con `Object.assign(cart, { … })`. Para una sola ejecución de `onUpdate()` y un solo paso de deshacer, ponlo dentro de [`batch()`](https://jods.run/es/batch.md). Deja fuera las claves `computed()`: escribir una lanza un error. |
+| `cart.setState({ … })` | Ya no existe. Escribe las claves, `cart.note = "Gift"`, o varias con `Object.assign(cart, { … })`. Para una sola ejecución de `onUpdate()`, ponlo dentro de [`batch()`](https://jods.run/es/batch.md). Un turno ya es un paso de deshacer; en varios turnos usa `history(store, { throttleMs })`. Deja fuera las claves `computed()`: escribir una lanza un error. |
 | `jods/remix` o `jods/react-router` | Ya no existen. Usa los loaders y las actions de tu framework, y un `store()` normal con `jods/react`: [qué usar ahora](https://jods.run/es/guides/remix-react-router.md#from-version-4). |
 | `back()`, `forward()`, `canBack` o `canForward` de `history()` | Ya no existen. `undo()`, `redo()`, `canUndo` y `canRedo` hacen lo mismo. |
 | La misma función pasada dos veces a `onUpdate()` o `subscribe()` | Ahora se ejecuta dos veces, y cada llamada devuelve su propia función para detenerla. Antes, la segunda llamada no añadía nada. |

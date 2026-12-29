@@ -56,7 +56,7 @@ Local stdio MCP server: packages/mcp (bin jods-mcp; not on npm yet). Tools: get_
 - [🗄️ Adaptateurs de stockage](https://jods.run/fr/storage-adapters.md): Le `jods/persist` complet peut enregistrer dans tout ce qui a ces trois méthodes, synchrones ou asynchrones :
 - [Référence de l'API](https://jods.run/fr/sync/api-reference.md): Toutes les options de jods/sync, et ce qu'il garantit
 - [Synchroniser un store](https://jods.run/fr/sync/framework-integration.md): Gardez un store identique dans plusieurs navigateurs, onglets ou appareils
-- [🔋 Mises à jour par lots](https://jods.run/fr/batch.md): Avec `batch()`, plusieurs écritures comptent comme une seule. Les callbacks de `onUpdate` s'exécutent une fois, et `history` enregistre une seule é...
+- [🔋 Mises à jour par lots](https://jods.run/fr/batch.md): `batch()` retient les appels des abonnés du store jusqu'au retour du callback, ainsi `onUpdate` s'exécute une fois pour plusieurs écritures....
 - [🧬 Réactivité fine](https://jods.run/fr/fine-grained-reactivity.md): jods note quelles valeurs chaque lecteur utilise. Quand une valeur change, seuls ses lecteurs s'exécutent. Vous n'écrivez pas de sélecteurs.
 - [Organiser votre état](https://jods.run/fr/guides/complex-state-patterns.md): Comment découper, dériver, modifier et tester l'état d'une grande application
 - [Utiliser jods dans un framework](https://jods.run/fr/guides/framework-integrations.md): Votre état est un store. Chaque framework a un hook qui le lit, et vous modifiez le store lui-même.

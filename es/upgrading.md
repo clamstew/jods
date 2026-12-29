@@ -102,7 +102,7 @@ Busca lo que usas:
 | Usas | Qué ha cambiado |
 | --- | --- |
 | `onUpdate(cart, (state, previous) => …)`, o lo mismo con `cart.subscribe()` | La función no recibe argumentos. Lee del store: `onUpdate(cart, () => show(cart.total))`. Para comparar con el estado anterior, mira [más abajo](#compare). |
-| `cart.setState({ … })` | Ya no existe. Escribe las claves, `cart.note = "Gift"`, o varias con `Object.assign(cart, { … })`. Para una sola ejecución de `onUpdate()` y un solo paso de deshacer, ponlo dentro de [`batch()`](https://jods.run/es/batch.md). Deja fuera las claves `computed()`: escribir una lanza un error. |
+| `cart.setState({ … })` | Ya no existe. Escribe las claves, `cart.note = "Gift"`, o varias con `Object.assign(cart, { … })`. Para una sola ejecución de `onUpdate()`, ponlo dentro de [`batch()`](https://jods.run/es/batch.md). Un turno ya es un paso de deshacer; en varios turnos usa `history(store, { throttleMs })`. Deja fuera las claves `computed()`: escribir una lanza un error. |
 | `jods/remix` o `jods/react-router` | Ya no existen. Usa los loaders y las actions de tu framework, y un `store()` normal con `jods/react`: [qué usar ahora](https://jods.run/es/guides/remix-react-router.md#from-version-4). |
 | `back()`, `forward()`, `canBack` o `canForward` de `history()` | Ya no existen. `undo()`, `redo()`, `canUndo` y `canRedo` hacen lo mismo. |
 | La misma función pasada dos veces a `onUpdate()` o `subscribe()` | Ahora se ejecuta dos veces, y cada llamada devuelve su propia función para detenerla. Antes, la segunda llamada no añadía nada. |

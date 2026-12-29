@@ -56,7 +56,7 @@ Local stdio MCP server: packages/mcp (bin jods-mcp; not on npm yet). Tools: get_
 - [🗄️ Storage Adapters](https://jods.run/storage-adapters.md): The full `jods/persist` can save in anything that has these three methods, sync or async:
 - [API Reference](https://jods.run/sync/api-reference.md): Every option of jods/sync, and what it guarantees
 - [Sync a Store](https://jods.run/sync/framework-integration.md): Keep a store the same in several browsers, tabs or devices
-- [🔋 Batch Updates](https://jods.run/batch.md): `batch()` makes several writes count as one. `onUpdate` callbacks run once, and `history` records one undo step.
+- [🔋 Batch Updates](https://jods.run/batch.md): `batch()` holds store subscriber calls until the callback returns, so `onUpdate` runs once for several writes. `history` already records one undo s...
 - [🧬 Fine-grained Reactivity](https://jods.run/fine-grained-reactivity.md): jods notes which values each reader uses. When a value changes, only its readers run. You write no selectors.
 - [Organize Your State](https://jods.run/guides/complex-state-patterns.md): How to split, derive, change and test state in a larger app
 - [Use jods in a framework](https://jods.run/guides/framework-integrations.md): Your state is one store. Each framework gets a hook that reads it, and you change the store itself.

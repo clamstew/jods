@@ -172,6 +172,7 @@ To choose between jods and other libraries, see the [comparison](https://jods.ru
 - **December 2026:** a team of coding agents rebuilt it, added Web Components, and fixed the bugs they found in each other's work.
 - **Version 4, December 2026:** the first version for production, with Web Components first. [What changed](https://jods.run/upgrading.md#from-version-3).
 - **Version 5:** less memory and less code. [What changed](https://jods.run/upgrading.md).
+- **Version 6:** change-based undo, `onUpdate` follows only what it reads, `jods/context` is removed, and sync has no default message size limit. [What changed](https://jods.run/upgrading.md#from-version-5).
 
 The two on the homepage are **Pip** the squirrel, who holds your data, and **Dewey** the duck, who writes the code.
 
@@ -305,7 +306,7 @@ The buttons change the object directly. There are no actions or setters to write
 :::
 
 :::note 🛠️ No-build HTML
-To try it in one HTML file without Vite, use the [import map with jods@5.0.4](#no-build-html-note) at the end of this page.
+To try it in one HTML file without Vite, use the [import map with jods@6.0.0](#no-build-html-note) at the end of this page.
 :::
 
 ### 👉 Step 4. Mount the component
@@ -367,9 +368,9 @@ Save this as an `.html` file and open it:
     <script type="importmap">
       {
         "imports": {
-          "jods": "https://cdn.jsdelivr.net/npm/jods@5.0.4/dist/index.js",
-          "jods/element": "https://cdn.jsdelivr.net/npm/jods@5.0.4/dist/element.js",
-          "jods/html": "https://cdn.jsdelivr.net/npm/jods@5.0.4/dist/html.js"
+          "jods": "https://cdn.jsdelivr.net/npm/jods@6.0.0/dist/index.js",
+          "jods/element": "https://cdn.jsdelivr.net/npm/jods@6.0.0/dist/element.js",
+          "jods/html": "https://cdn.jsdelivr.net/npm/jods@6.0.0/dist/html.js"
         }
       }
     </script>
@@ -1120,7 +1121,7 @@ A change after `undo()` removes the steps that `redo()` would go to. See [Undo a
 
 #### 🔋 `batch(store, fn)` (`jods/batch`) {#batch}
 
-Several writes count as one: `onUpdate` callbacks run once, and `history` records one step. Returns what `fn` returns.
+Holds store subscriber calls until the callback returns, so `onUpdate` callbacks run once. History already records one undo step per turn; use `history(store, { throttleMs })` to group writes across turns. Returns what `fn` returns.
 
 ```js
 import { store } from "jods";
@@ -1975,7 +1976,7 @@ function Counter() {
 
 ### What is one step? {#steps}
 
-- **One turn is one step.** Writes in one synchronous JavaScript turn group into a single undo step, sealed in a microtask. A click handler that writes twice is one Undo. Call `flush()` to seal a step now, then go on writing for a new one. Use `{ throttleMs }` to group writes across turns into one undo step. [`batch()`](https://jods.run/batch.md) is synchronous and only holds back store subscriber calls until the end of one turn.
+- **One turn is one step.** Writes in one synchronous JavaScript turn group into a single undo step, sealed in a microtask. A click handler that writes twice is one Undo. Call `flush()` to seal a step now, then go on writing for a new one. Use `{ throttleMs }` to group writes across turns into one undo step. [`batch()`](https://jods.run/batch.md) is synchronous and only holds back store subscriber calls until the callback returns.
 - **Typed text is one step.** The step ends after a pause of a second, or when anything else is written: another field, a button, another tab, `jods/sync`. Deleting or pasting begins a new step, so that undo can bring the text back. A checkbox, a slider and a list to choose from are a step each time. It works when the `input` handler writes to the store, not when a timer or a request does so later. Before 4.7, each letter is a step.
 - **With `throttleMs: 300`,** all changes within 300 ms of the first one are one step. That suits values that change by themselves, such as an answer that arrives in parts. The next change after that starts a new step.
 - **`flush()` ends a step now.** Going on in the same field then starts a new one.
@@ -2918,7 +2919,7 @@ See the [Sync API Reference](https://jods.run/sync/api-reference.md) for every o
 
 ## 🔋 Batch Updates
 
-`batch()` makes several writes count as one. `onUpdate` callbacks run once, and [`history`](https://jods.run/time-travel-debugging.md) records one undo step.
+`batch()` holds store subscriber calls until the callback returns, so `onUpdate` runs once for several writes. [`history`](https://jods.run/time-travel-debugging.md) already records one undo step per turn. To group writes across turns into one undo step, use `history(store, { throttleMs })`.
 
 ```js
 import { onUpdate, store } from "jods";
@@ -2938,11 +2939,12 @@ batch(user, () => {
 Often not. Components, `useJods` in one event handler, `persist` and `sync` already group several writes. Use `batch()` when:
 
 - an `onUpdate` callback should not see a half-finished change
-- several writes should be one undo step
 
 Inside the batch, reads and `computed()` values are already up to date.
 
-### Undo several changes at once
+### Several writes in one turn
+
+One turn is already one undo step, with or without `batch()`. Here `batch()` only keeps subscribers from seeing a half move:
 
 ```js
 import { history } from "jods/history";
@@ -5145,11 +5147,11 @@ In 3.4, swapping rows and turning the order around only changed the text inside 
 
 ### Size {#size}
 
-What you import to make a store the usual way (2026-12-28), minified and gzipped with [size-limit](https://github.com/ai/size-limit). For Redux Toolkit that is `configureStore` with `createSlice`. `node scripts/sizes/write.mjs` measures again and updates this table.
+What you import to make a store the usual way (2026-12-29), minified and gzipped with [size-limit](https://github.com/ai/size-limit). For Redux Toolkit that is `configureStore` with `createSlice`. `node scripts/sizes/write.mjs` measures again and updates this table.
 
 | Library | Version | Import | Gzipped |
 | --- | --- | --- | ---: |
-| jods | 5.2.1 | `{ store }` | 2.92 kB |
+| jods | 6.0.0 | `{ store }` | 2.92 kB |
 | valtio | 2.3.2 | `{ proxy }` | 964 B |
 | zustand | 5.1.0 | `{ createStore }` | 209 B |
 | @preact/signals-core | 1.15.0 | `{ signal }` | 1.60 kB |
@@ -5287,7 +5289,7 @@ CI fails when an entry goes over its limit in [`.size-limit.json`](https://githu
 
 ### How we measure {#how}
 
-All sizes on this page come from one run (jods 5.2.1, 2026-12-28). [size-limit](https://github.com/ai/size-limit) bundles and minifies the import with esbuild, then compresses it with gzip. It takes off the 46 B of an empty bundle, the same for every library. Your bundler may give slightly different numbers.
+All sizes on this page come from one run (jods 6.0.0, 2026-12-29). [size-limit](https://github.com/ai/size-limit) bundles and minifies the import with esbuild, then compresses it with gzip. It takes off the 46 B of an empty bundle, the same for every library. Your bundler may give slightly different numbers.
 
 To measure again, and to write the new numbers into the docs:
 
@@ -5643,7 +5645,7 @@ After `list.selected = list.rows[0]`, one object is in two places. A change to o
 
 #### How do I make several changes count as one? {#batch}
 
-A component renders once anyway. For `onUpdate()` and undo, use `batch(board, () => { ... })` from `jods/batch`. The first argument is the store. [More](https://jods.run/batch.md)
+A component renders once anyway. For `onUpdate()`, use `batch(board, () => { ... })` from `jods/batch`. The first argument is the store. One turn is already one undo step. Across turns, use `history(board, { throttleMs })`. [More](https://jods.run/batch.md)
 
 #### How do I set everything back to the start values with one button? {#reset}
 
@@ -5656,7 +5658,7 @@ const options = store(start());
 const reset = () => Object.assign(options, start());
 ```
 
-The same lists and objects would otherwise be shared, and the changes in them would stay. A key that is not among the start values stays as it is. For one undo step, put it into `batch()`.
+The same lists and objects would otherwise be shared, and the changes in them would stay. A key that is not among the start values stays as it is. One turn is already one undo step. Use `batch()` so `onUpdate` runs once.
 
 #### After a reload, my date is text and my Map is empty. What can a store hold? {#dates-and-maps}
 
@@ -5750,7 +5752,7 @@ Use `.map()` with a key: `` ${todos.items.map(item => html`<li key=${item.id}>${
 
 #### How do I reorder rows with drag and drop? {#drag-and-drop}
 
-Remember the id when the drag starts, and move the item when it is dropped. With `batch()`, it is one undo step:
+Remember the id when the drag starts, and move the item when it is dropped. One turn is already one undo step. Use `batch()` so `onUpdate` does not see a half move:
 
 ```js
 import { batch } from "jods/batch";
@@ -5884,7 +5886,7 @@ Then call `boardHistory.undo()` and `boardHistory.redo()`. For the buttons, use 
 
 - **Single letters:** what someone types into a field is one step, until a pause of a second or another change. This needs jods 4.7 or newer.
 - **Empty data:** loading saved data counted as a change. Call `persist()` first, and `history()` after it.
-- **Several changes as one step:** [`batch()`](#batch).
+- **Several changes as one step:** one turn is already one step. Across turns, `history(store, { throttleMs })`.
 
 [Example](https://jods.run/time-travel-debugging.md#undo)
 
@@ -6352,7 +6354,7 @@ Look for what you use:
 | You use | What changed |
 | --- | --- |
 | `onUpdate(cart, (state, previous) => …)`, or the same with `cart.subscribe()` | The function gets no arguments. Read from the store: `onUpdate(cart, () => show(cart.total))`. To compare with the state before, see [below](#compare). |
-| `cart.setState({ … })` | It is gone. Write the keys, `cart.note = "Gift"`, or several with `Object.assign(cart, { … })`. For one run of `onUpdate()` and one undo step, put that into [`batch()`](https://jods.run/batch.md). Leave out `computed()` keys: writing one throws. |
+| `cart.setState({ … })` | It is gone. Write the keys, `cart.note = "Gift"`, or several with `Object.assign(cart, { … })`. For one run of `onUpdate()`, put that into [`batch()`](https://jods.run/batch.md). One turn is already one undo step; across turns use `history(store, { throttleMs })`. Leave out `computed()` keys: writing one throws. |
 | `jods/remix` or `jods/react-router` | Both are gone. Use the loaders and actions of your framework, and a plain `store()` with `jods/react`: [what to use now](https://jods.run/guides/remix-react-router.md#from-version-4). |
 | `back()`, `forward()`, `canBack` or `canForward` of `history()` | They are gone. `undo()`, `redo()`, `canUndo` and `canRedo` do the same. |
 | The same function given to `onUpdate()` or `subscribe()` twice | It now runs twice, and each call returns its own function to stop it. Before, the second call added nothing. |

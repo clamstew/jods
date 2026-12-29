@@ -44,6 +44,7 @@ To choose between jods and other libraries, see the [comparison](https://jods.ru
 - **December 2026:** a team of coding agents rebuilt it, added Web Components, and fixed the bugs they found in each other's work.
 - **Version 4, December 2026:** the first version for production, with Web Components first. [What changed](https://jods.run/upgrading.md#from-version-3).
 - **Version 5:** less memory and less code. [What changed](https://jods.run/upgrading.md).
+- **Version 6:** change-based undo, `onUpdate` follows only what it reads, `jods/context` is removed, and sync has no default message size limit. [What changed](https://jods.run/upgrading.md#from-version-5).
 
 The two on the homepage are **Pip** the squirrel, who holds your data, and **Dewey** the duck, who writes the code.
 

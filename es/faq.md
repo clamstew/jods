@@ -174,7 +174,7 @@ Tras `list.selected = list.rows[0]`, un objeto está en dos sitios. Un cambio en
 
 ### ¿Cómo hago que varios cambios cuenten como uno? {#batch}
 
-Un componente ya renderiza una sola vez. Para `onUpdate()` y deshacer, usa `batch(board, () => { ... })` de `jods/batch`. El primer argumento es el store. [Más](https://jods.run/es/batch.md)
+Un componente ya renderiza una sola vez. Para `onUpdate()`, usa `batch(board, () => { ... })` de `jods/batch`. El primer argumento es el store. Un turno ya es un paso de deshacer. En varios turnos, usa `history(board, { throttleMs })`. [Más](https://jods.run/es/batch.md)
 
 ### ¿Cómo vuelvo todo a los valores iniciales con un botón? {#reset}
 
@@ -187,7 +187,7 @@ const options = store(start());
 const reset = () => Object.assign(options, start());
 ```
 
-Si no, se compartirían las mismas listas y objetos, y sus cambios se quedarían. Una clave que no está entre los valores iniciales se queda como está. Para un solo paso de deshacer, ponlo en `batch()`.
+Si no, se compartirían las mismas listas y objetos, y sus cambios se quedarían. Una clave que no está entre los valores iniciales se queda como está. Un turno ya es un paso de deshacer. Usa `batch()` para que `onUpdate` se ejecute una vez.
 
 ### Tras recargar, mi fecha es texto y mi Map está vacío. ¿Qué puede guardar un store? {#dates-and-maps}
 
@@ -281,7 +281,7 @@ Usa `.map()` con una clave: `` ${todos.items.map(item => html`<li key=${item.id}
 
 ### ¿Cómo reordeno filas arrastrándolas? {#drag-and-drop}
 
-Recuerda el id cuando empieza el arrastre, y mueve el elemento cuando se suelta. Con `batch()`, es un solo paso de deshacer:
+Recuerda el id cuando empieza el arrastre, y mueve el elemento cuando se suelta. Un turno ya es un paso de deshacer. Usa `batch()` para que `onUpdate` no vea un movimiento a medias:
 
 ```js
 import { batch } from "jods/batch";
@@ -415,7 +415,7 @@ Después llama a `boardHistory.undo()` y `boardHistory.redo()`. Para los botones
 
 - **Letra por letra:** lo que alguien escribe en un campo es un solo paso, hasta una pausa de un segundo u otro cambio. Necesita jods 4.7 o posterior.
 - **Datos vacíos:** la carga de los datos guardados contó como un cambio. Llama primero a `persist()` y después a `history()`.
-- **Varios cambios en un paso:** [`batch()`](#batch).
+- **Varios cambios en un paso:** un turno ya es un paso. En varios turnos, `history(store, { throttleMs })`.
 
 [Ejemplo](https://jods.run/es/time-travel-debugging.md#undo)
 
