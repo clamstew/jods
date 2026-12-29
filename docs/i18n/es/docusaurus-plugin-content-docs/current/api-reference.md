@@ -65,7 +65,7 @@ No cambies lo que devuelve, porque las copias siguientes comparten partes con el
 
 ### 👂 `onUpdate(store, callback)` {#onupdate}
 
-Ejecuta `callback` ahora, y otra vez después de cada cambio en algo que leyó. Devuelve una función que lo detiene.
+Ejecuta `callback` ahora, y otra vez después de cada cambio en algo que leyó. Devuelve una función que lo detiene. Esa función también tiene `Symbol.dispose`, así que `using stop = onUpdate(...)` lo detiene al salir del bloque.
 
 ```js
 import { onUpdate, store } from "jods";
@@ -465,7 +465,7 @@ Las versiones publicadas no incluyen nada de esto. Vite (`vite dev`) y webpack (
 
 ### ⚛️ React y Preact (`jods/react`, `jods/preact`) {#react}
 
-`useJods(store)` devuelve el estado. Sin selector, el componente solo vuelve a renderizar cuando cambia un valor que leyó. Lee de ahí, y escribe en el store:
+`useJods(store)` devuelve el estado, y renderiza el componente después de cada cambio del store. Lee de ahí, y escribe en el store:
 
 ```jsx
 import { store } from "jods";
