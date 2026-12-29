@@ -13,7 +13,7 @@ A jods component is a real `HTMLElement` subclass. You register it with `MyEleme
 
 ## No VDOM
 
-`jods/html` updates the DOM in place. Focus, selection and typed text stay put while values change. Prefer `jods/html` first. If you need a smaller bundle, use `jods/h`, then plain `jods/element` with `document.createElement`.
+`jods/html` updates the DOM in place. Focus, selection and typed text stay put while values change. Lit, FAST Element, Hybrids and Lume Element also skip a virtual DOM. Atomico and Stencil use one. Prefer `jods/html` first. If you need a smaller bundle, use `jods/h`, then plain `jods/element` with `document.createElement`.
 
 ## Zero build for the default path
 

@@ -13,7 +13,7 @@ Un composant jods est une vraie sous-classe de `HTMLElement`. Vous l'enregistrez
 
 ## Sans VDOM
 
-`jods/html` met à jour le DOM sur place. Le focus, la sélection et le texte saisi restent en place pendant que les valeurs changent. Préférez d'abord `jods/html`. Si vous avez besoin d'un bundle plus petit, utilisez `jods/h`, puis `jods/element` seul avec `document.createElement`.
+`jods/html` met à jour le DOM sur place. Le focus, la sélection et le texte saisi restent en place pendant que les valeurs changent. Lit, FAST Element, Hybrids et Lume Element se passent aussi d'un DOM virtuel. Atomico et Stencil en utilisent un. Préférez d'abord `jods/html`. Si vous avez besoin d'un bundle plus petit, utilisez `jods/h`, puis `jods/element` seul avec `document.createElement`.
 
 ## Sans build pour le chemin par défaut
 

@@ -178,7 +178,7 @@ define({
 
 #### Atomico
 
-API de la [guía de migración de React a Atomico](https://atomico.gitbook.io/doc/guides/atomico-and-react/from-react-to-atomico). JSX necesita un paso de build. [Atomico 2](https://github.com/atomicojs/atomico/releases/tag/2.0.0) eliminó la etiqueta de plantilla `html`. El estado es una prop del componente vía `useProp`.
+API de la [guía de migración de React a Atomico](https://atomico.gitbook.io/doc/guides/atomico-and-react/from-react-to-atomico). Atomico renderiza con un DOM virtual ([tipos](https://github.com/atomicojs/atomico/blob/2.2.0/types/core.d.ts#L53), [`render.js`](https://github.com/atomicojs/atomico/blob/2.2.0/src/render.js#L226)). JSX necesita un paso de build. [Atomico 2](https://github.com/atomicojs/atomico/releases/tag/2.0.0) eliminó la etiqueta de plantilla `html`. El estado es una prop del componente vía `useProp`.
 
 ```jsx
 import { c, useProp } from "atomico";
@@ -200,7 +200,7 @@ customElements.define("my-counter", c(counter));
 
 #### Stencil
 
-API de la [documentación de `@State` de Stencil](https://stenciljs.com/docs/state). Stencil compila esto a un custom element. El estado vive en la instancia.
+API de la [documentación de `@State` de Stencil](https://stenciljs.com/docs/state). Stencil incluye un DOM virtual en runtime ([`vdom-render.ts`](https://github.com/stenciljs/core/blob/v4.45.8/src/runtime/vdom/vdom-render.ts#L1074)). Compila esto a un custom element. El estado vive en la instancia.
 
 ```tsx
 import { Component, State, h } from "@stencil/core";
