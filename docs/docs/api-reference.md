@@ -39,7 +39,7 @@ Two more methods are on the store:
 
 | Method | What it does |
 | --- | --- |
-| `subscribe(fn, { skipInitialCall? })` | The same as [`onUpdate`](#onupdate). With `skipInitialCall: true`, `fn` does not run at the start |
+| `subscribe(fn, { skipInitialCall? })` | The same as [`onUpdate`](#onupdate). With `skipInitialCall: true`, `fn` does not run at the start. The function it returns has `Symbol.dispose`, so `using stop = store.subscribe(...)` unsubscribes at the end of the block |
 | `getState()` | The state object itself, with `computed()` keys and getters as functions. You mostly want [`json(store)`](#-jsonstore) |
 
 In TypeScript, the types come from the start values. For an empty list, say what goes in: `store({ items: [] as Item[] })`. `StoreData<T>` is the type of the state with `computed()` keys as plain values.
@@ -80,6 +80,16 @@ onUpdate(counter, () => console.log("changed"));
 
 counter.count = 1;
 stop();
+```
+
+```js
+import { onUpdate, store } from "jods";
+
+const light = store({ on: false });
+{
+  using stop = onUpdate(light, () => console.log(light.on));
+  light.on = true;
+}
 ```
 
 - **The callback gets no arguments.** Read from the store. If it reads nothing, it runs after every change.
@@ -474,7 +484,11 @@ Published builds have none of this. Vite (`vite dev`) and webpack (`mode: "devel
 
 ### ⚛️ React and Preact (`jods/react`, `jods/preact`) {#react}
 
-`useJods(store)` returns the state, and renders the component after every change to the store. Read from it, and write to the store:
+From `jods/react`, `useJods(store)` returns the state. Without a selector, the component re-renders when a value it read has changed. A write to another top-level key does not. A nested object or array counts as one value, so a change inside it re-renders the component. The selector form is unchanged: `useJods(store, selector)` re-renders when the selected value changes.
+
+From `jods/preact`, `useJods(store)` returns the state and renders the component after every change to the store.
+
+Read from the hook, and write to the store:
 
 ```jsx
 import { store } from "jods";

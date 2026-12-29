@@ -19,7 +19,7 @@
     "jods/persist/indexeddb": 1276,
     "jods/persist": 3510,
     "jods/persist/adapters": 289,
-    "jods/history": 1502,
+    "jods/history": 1522,
     "jods/batch": 228,
     "jods/sync": 3738,
     "jods/stream": 1694,
@@ -31,12 +31,12 @@
     "store + jods/element + jods/h": 4623,
     "store + jods/element + jods/html": 7225,
     "store + jods/react": 4136,
-    "store + jods/react + jods/persist + jods/history": 9017
+    "store + jods/react + jods/persist + jods/history": 9041
   },
   "entries": {
     "store": 2944,
     "jods": 4229,
-    "jods/history": 3716,
+    "jods/history": 3733,
     "jods/persist": 4404,
     "jods/persist/adapters": 1520,
     "jods/persist/local": 2285,

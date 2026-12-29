@@ -20,7 +20,7 @@ A bundler takes only what you import. So start with `store`, and add what you us
 | `jods/html` | +2.90 kB | HTML templates for them | `html` |
 | `jods/persist/local` | +1.08 kB | Save in `localStorage` | `persist` |
 | `jods/persist` | +3.51 kB | Save in any storage, with versions and more options | `persist` |
-| `jods/history` | +1.50 kB | Undo and time travel | `history` |
+| `jods/history` | +1.52 kB | Undo and time travel | `history` |
 | `jods/sync` | +3.74 kB | Two-way sync between tabs or devices | `sync` |
 
 Your framework and Zod are not counted, because your app has them already.
@@ -55,7 +55,7 @@ Features share code, so together they can cost a little less than the sum.
 | `store` + `jods/element` + `jods/h` | 4.62 kB |
 | `store` + `jods/element` + `jods/html` | 7.23 kB |
 | `store` + `jods/react` | 4.14 kB |
-| `store` + `jods/react` + `jods/persist` + `jods/history` | 9.02 kB |
+| `store` + `jods/react` + `jods/persist` + `jods/history` | 9.04 kB |
 
 ## Is that small? {#compared}
 
@@ -89,7 +89,7 @@ CI fails when an entry goes over its limit in [`.size-limit.json`](https://githu
 | `jods/persist/indexeddb` | 1.44 kB | 1.45 kB |
 | `jods/persist` | 4.40 kB | 4.50 kB |
 | `jods/persist/adapters` | 1.52 kB | 1.60 kB |
-| `jods/history` | 3.72 kB | 3.75 kB |
+| `jods/history` | 3.73 kB | 3.75 kB |
 | `jods/batch` | 1.51 kB | 1.60 kB |
 | `jods/sync` | 4.43 kB | 4.50 kB |
 | `jods/stream` | 3.13 kB | 3.20 kB |
