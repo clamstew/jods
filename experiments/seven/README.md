@@ -28,10 +28,10 @@ The same team board with offline, live and undo, whole app ([`compare/`](./compa
 
 | | gzip | lines on the page |
 | --- | --- | --- |
-| jods 7 | 13.1 kB | 32 |
-| Preact and Yjs | 35.4 kB | 55 |
+| jods 7 | 13.2 kB | 32 |
+| Preact and Yjs | 35.4 kB | 56 |
 
-Yjs can do more: it merges two edits in one text letter by letter.
+Both pass the same 20 checks in a browser, with two people, a tunnel and a server that is killed ([`blind/check.mjs`](./blind/check.mjs)). Yjs can do more: it merges two edits in one text letter by letter.
 
 **Speed,** 1,000 rows in Chromium, milliseconds, middle of 11 rounds (`compare/page.mjs`):
 
@@ -77,7 +77,16 @@ Programs with random changes, compared with a simple model. The last run on this
 
 RANDOM_TABLE
 
-A longer run on the last day found five mistakes that 20,000 programs had not shown: three with several tabs, one with a refused move of a row, one with an undo while offline. They are repaired, and each has its own case now. So there may be more of that kind. Longer runs belong into the checks of a release.
+**Such runs found 14 rare mistakes in my code,** most of them once in 10,000 programs or less often. For example:
+
+- A tab says that it knows everything up to a number, and one change is missing
+- The server refuses a change that it has already
+- A page has a clock that is wrong, and the same change comes in again a day later
+- The old server sends its last change and ends. It arrives after the page has heard of the next start
+
+All are repaired, and each has its own case now, which fails without the repair. What helped most was not to compare the data only at the end, but to look after every fourth step: whoever says "I know everything up to here", is that true? So there may be more of that kind. Longer runs belong into the checks of a release.
+
+[`random/every-order.mjs`](./random/every-order.mjs) goes the other way: few changes, but every order in which the messages can arrive, with a server that starts again in between. 250,483 states with two changes and three tabs, all right.
 
 Besides: `random/by-hand.mjs` and `random/connection.mjs` (single cases), `app/test.mjs` (a real server that is killed and started again, in Chromium), `page/test.mjs`, `usage-test.mjs` (runs the code of the guide). I broke the code on purpose in many places to see that the checks notice it.
 
@@ -106,7 +115,9 @@ Clay asked for a second look by another model. It got my ideas before I built th
 - A device whose clock is slow and that was offline: its changes count as older
 - Undo of "add a row" takes the row away, also when somebody else wrote in it. Redo brings it back with that
 - When the server starts, it forgets what was deleted more than 30 days ago. Nobody can take that back then
+- A tab that sleeps for longer than that can bring back what was deleted meanwhile
 - A server that loses power can lose the last seconds
+- Three things at once can still go wrong: a clock that is more than a minute ahead, several tabs, and a server that starts again
 - `saved()` uses `localStorage`, so about 5 MB
 - Everybody who connects can read the whole store: one store for each room
 - To open the page itself without a connection needs a service worker. That is not part of this
