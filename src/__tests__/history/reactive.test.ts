@@ -756,10 +756,12 @@ describe("jods/history reactive navigation", () => {
 describe("JodsElement.render() history auto-track", () => {
   beforeEach(() => {
     document.body.innerHTML = "";
+    flush();
   });
 
   afterEach(() => {
     document.body.innerHTML = "";
+    flush();
   });
 
   it("repaints from canUndo, canRedo, and currentIndex with no timer", async () => {

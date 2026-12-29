@@ -9,8 +9,10 @@ const setup = () => {
   const counter = store({ count: 0 });
   const counterHistory = history(counter);
   counter.count = 1;
+  flush();
   counterHistory.flush();
   counter.count = 2;
+  flush();
   return { counter, counterHistory };
 };
 
@@ -77,6 +79,7 @@ describe("computed() values that read a history", () => {
         step();
         index();
         index();
+        flush();
         expect(run).toHaveBeenCalledTimes(1);
       }
       if (subscribed) expect(seen).toEqual([2, 1, 2, 3]);

@@ -57,6 +57,7 @@ function reload(persist: any, { stores, change, options }: Case) {
   };
   const [first, stop] = start();
   change(...first);
+  flush();
   vi.advanceTimersByTime(200);
   stop();
   const [second] = start();
@@ -66,7 +67,9 @@ function reload(persist: any, { stores, change, options }: Case) {
 const two = (a: () => object, b: () => object) => () => [store(a()), store(b())];
 const both = (a: any, b: any) => {
   a.n = 10;
+  flush();
   b.n = 20;
+  flush();
 };
 const n = two(() => ({ n: 1, x: 1 }), () => ({ n: 2, y: 1 }));
 const never = (state: object, keys: string[]) => store({ ...state, [published.NEVER_PERSIST]: keys });
@@ -260,12 +263,14 @@ describe("the development persist() does what the published one does", () => {
     const options: any = {
       get key() {
         seen.push("key");
+        flush();
         return "k";
       },
       calls: 0,
       debounceMs: 0,
       partial(state: any) {
         seen.push(["partial", ++this.calls, state]);
+        flush();
         return state;
       },
       onError: (err: Error, operation: string) => seen.push([err.message, operation]),
@@ -276,15 +281,21 @@ describe("the development persist() does what the published one does", () => {
       if (full) throw new Error("full");
       storage.data.set(key, value);
     };
+    flush();
     const stop = persist(storage, [a, b], options);
     seen.push(published.getPersistMeta(a)!.storage === storage);
+    flush();
     a.n = 5;
+    flush();
     vi.advanceTimersByTime(10);
-    options.filter = filter({ denyList: ["x"] }); // changed later
+    options.filter = filter({ denyList: ["x"] });
+    flush(); // changed later
     b.n = 6;
+    flush();
     vi.advanceTimersByTime(10);
     full = true;
     a.n = 7;
+    flush();
     stop();
     return [seen, options.calls, [...storage.data], published.isPersisted(a)];
   };

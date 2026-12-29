@@ -12,6 +12,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   try {
     localStorage.clear();
+    flush();
   } catch {
     /* replaced */
   }
@@ -62,11 +63,14 @@ function world(opts: {
     const delay = ms || 0;
     const id = ++timerId;
     timers.push({ id, fn, ms: delay, due: now + delay, owner: current });
+    flush();
     return id as any;
   }) as any;
+  flush();
   globalThis.clearTimeout = ((id: any) => {
     timers = timers.filter((t) => t.id !== id);
   }) as any;
+  flush();
 
   Object.defineProperty(globalThis, "localStorage", {
     configurable: true,
@@ -111,17 +115,21 @@ function world(opts: {
         for (const other of Object.keys(sockets)) {
           if (other === name) continue;
           pending.push({ to: other, data, at: now + opts.serverDelay });
+          flush();
         }
       },
     };
     sockets[name] = socket;
+    flush();
 
     globalThis.addEventListener = ((type: string, fn: any) => {
       if (type === "storage") hear[name] = fn;
     }) as any;
+    flush();
     globalThis.removeEventListener = ((type: string) => {
       if (type === "storage") delete hear[name];
     }) as any;
+    flush();
 
     let stopPersist: () => void;
     let stopSync: () => void;
@@ -133,7 +141,9 @@ function world(opts: {
       stopSync = sync(socket as any, s, { throttleMs });
     }
     tabs[name] = { s, stopSync, stopPersist };
+    flush();
     stops.push(stopSync, stopPersist);
+    flush();
     return s as { x: number };
   };
 
@@ -216,6 +226,7 @@ function world(opts: {
     take: (tab: "T1" | "T2") => {
       current = tab;
       hear[tab]?.({ key: "k", type: "storage" } as StorageEvent);
+      flush();
     },
     deliver: (tab: "T1" | "T2") => {
       const i = pending.findIndex((m) => m.to === tab);
@@ -234,6 +245,7 @@ function world(opts: {
     write: (tab: "T1" | "T2", x: number) => {
       current = tab;
       (tab === "T1" ? a : b).x = x;
+      flush();
     },
     stopSync: (tab: "T1" | "T2") => tabs[tab].stopSync(),
     end: () => {

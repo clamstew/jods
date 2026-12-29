@@ -23,9 +23,12 @@ function setup(options?: HistoryOptions) {
 function fire(change: () => void, event: Event = new InputEvent("input", { inputType: "insertText", bubbles: true })) {
   const input = document.createElement("input");
   document.body.append(input);
+  flush();
   input.addEventListener(event.type, change);
   input.dispatchEvent(event);
+  flush();
   input.remove();
+  flush();
 }
 
 /** Lets the open turn close, so the next write can start a new step. */
@@ -236,8 +239,11 @@ describe("typing and undo", () => {
   function key(field: HTMLInputElement, value: string, inputType: string, isComposing = false) {
     const init = { inputType, isComposing, bubbles: true, composed: true };
     field.dispatchEvent(new InputEvent("beforeinput", init));
+    flush();
     field.value = value;
+    flush();
     field.dispatchEvent(new InputEvent("input", init));
+    flush();
   }
 
   it.each([

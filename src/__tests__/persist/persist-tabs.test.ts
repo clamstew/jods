@@ -19,12 +19,15 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.useRealTimers();
   localStorage.clear();
+  flush();
   sessionStorage.clear();
+  flush();
 });
 
 const tab = <T extends object>(state: T, options = {}) => {
   const s = store(state) as T;
   stops.push(persist(s, "k", options));
+  flush();
   return s;
 };
 const wait = () => vi.advanceTimersByTime(150);
@@ -498,6 +501,7 @@ describe("jods/persist/local in two tabs", () => {
     const settled = (b: any, ...n: number[]) => {
       expect(b.items).toEqual(items(...n));
       b.other = 1;
+      flush();
       wait();
       expect(stored()).toEqual({ items: items(...n), other: 1 });
     };
@@ -518,10 +522,12 @@ describe("jods/persist/local in two tabs", () => {
       );
       runs = 0;
       take({ items: items(3, 4) });
+      flush();
       expect(cart.value).toBe(result);
       expect(runs).toBe(1);
       settled(b, 3, 4);
       b.items.push({ id: 5, price: 5 });
+      flush();
       expect(runs).toBe(2);
     });
 
@@ -593,10 +599,12 @@ describe("jods/persist/local in two tabs", () => {
       );
       fail = true;
       take({ items: items(3, 4) });
+      flush();
       expect([one.n, two.n]).toEqual([7, 2]);
       fail = false;
       settled(b, 3, 4);
       take({ items: items(4), other: 1 });
+      flush();
       expect([one.n, two.n]).toEqual([4, 1]);
     });
 
@@ -671,6 +679,7 @@ describe("jods/persist/local in two tabs", () => {
       ready = true;
       take({ items: items(3, 4) });
       wait();
+      flush();
       expect([runs, renders]).toEqual([0, 0]);
       settled(b, 3, 4);
     });

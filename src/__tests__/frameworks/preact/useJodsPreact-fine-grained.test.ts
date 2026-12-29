@@ -18,6 +18,7 @@ vi.mock("../../../frameworks/track", async (importOriginal) => {
     ...actual,
     track(o: object, b: TrackBox) {
       tracked.box = b;
+      flush();
       return actual.track(o, b);
     },
   };
@@ -30,6 +31,7 @@ afterEach(() => {
 function mount(vnode: preact.ComponentChild) {
   const el = document.createElement("div");
   document.body.appendChild(el);
+  flush();
   act(() => {
     render(vnode, el);
   });
@@ -40,6 +42,7 @@ function mount(vnode: preact.ComponentChild) {
         render(null, el);
       });
       el.remove();
+      flush();
     },
   };
 }
@@ -243,6 +246,7 @@ function coreWoke(
   const computedBefore = computedRuns;
   const updateBefore = updateRuns;
   write(s);
+  flush();
   c();
   stop();
   const computedWoke = computedRuns > computedBefore;
@@ -260,12 +264,14 @@ async function hookWoke(
   function View() {
     renders++;
     read(useJods(s));
+    flush();
     return null;
   }
   const { unmount } = mount(h(View, null));
   const before = renders;
   await act(async () => {
     write(s);
+    flush();
   });
   const woke = renders > before;
   unmount();
@@ -283,6 +289,7 @@ describe("useJods Preact nested reads match core", () => {
       read: (s) => s.user.name,
       write: (s) => {
         s.user.age = 2;
+        flush();
       },
     },
     {
@@ -290,6 +297,7 @@ describe("useJods Preact nested reads match core", () => {
       read: (s) => s.user.name,
       write: (s) => {
         s.user.name = "Bea";
+        flush();
       },
     },
     {
@@ -297,6 +305,7 @@ describe("useJods Preact nested reads match core", () => {
       read: (s) => s.user.name,
       write: (s) => {
         s.user = { name: "Ada", age: 1 };
+        flush();
       },
     },
     {
@@ -304,6 +313,7 @@ describe("useJods Preact nested reads match core", () => {
       read: (s) => s.user.name,
       write: (s) => {
         s.user = { name: "Cara", age: 1 };
+        flush();
       },
     },
     {
@@ -311,6 +321,7 @@ describe("useJods Preact nested reads match core", () => {
       read: (s) => s.user,
       write: (s) => {
         s.user.name = "Bea";
+        flush();
       },
     },
     {
@@ -318,6 +329,7 @@ describe("useJods Preact nested reads match core", () => {
       read: (s) => s.user.name,
       write: (s) => {
         s.other = 1;
+        flush();
       },
     },
   ];
@@ -364,6 +376,7 @@ function coreDictWoke(
   const computedBefore = computedRuns;
   const updateBefore = updateRuns;
   write(s);
+  flush();
   c();
   stop();
   const computedWoke = computedRuns > computedBefore;
@@ -382,12 +395,14 @@ async function hookDictWoke(
   function View() {
     renders++;
     read(useJods(s));
+    flush();
     return null;
   }
   const { unmount } = mount(h(View, null));
   const before = renders;
   await act(async () => {
     write(s);
+    flush();
   });
   const woke = renders > before;
   unmount();
@@ -406,6 +421,7 @@ describe("useJods Preact key-set reads match core", () => {
       read: (s) => Object.keys(s.dict).join(","),
       write: (s) => {
         s.dict.y = 2;
+        flush();
       },
     },
     {
@@ -414,6 +430,7 @@ describe("useJods Preact key-set reads match core", () => {
       read: (s) => Object.keys(s.dict).join(","),
       write: (s) => {
         delete s.dict.y;
+        flush();
       },
     },
     {
@@ -421,6 +438,7 @@ describe("useJods Preact key-set reads match core", () => {
       read: (s) => "y" in s.dict,
       write: (s) => {
         s.dict.y = 2;
+        flush();
       },
     },
     {
@@ -428,6 +446,7 @@ describe("useJods Preact key-set reads match core", () => {
       read: (s) => Object.keys({ ...s.dict }).join(","),
       write: (s) => {
         s.dict.y = 2;
+        flush();
       },
     },
     {
@@ -435,6 +454,7 @@ describe("useJods Preact key-set reads match core", () => {
       read: (s) => [s.other, Object.keys(s).join(",")],
       write: (s) => {
         (s as DictStore & { added?: number }).added = 2;
+        flush();
       },
     },
   ];

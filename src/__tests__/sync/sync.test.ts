@@ -50,7 +50,9 @@ class FakeStore {
 
   constructor(initial: any) {
     this.state = initial;
+    flush();
     this.listeners = [];
+    flush();
     // Like a store: keys can be read and written directly
     for (const key of Object.keys(initial))
       Object.defineProperty(this, key, {
@@ -65,14 +67,17 @@ class FakeStore {
 
   subscribe(cb: (state: any, oldState: any) => void) {
     this.listeners.push(cb);
+    flush();
     return () => {
       this.listeners = this.listeners.filter((l) => l !== cb);
+      flush();
     };
   }
 
   setState(newState: any) {
     const oldState = { ...this.state };
     this.state = { ...this.state, ...newState };
+    flush();
     this.listeners.forEach((cb) => cb(this.state, oldState));
   }
 }

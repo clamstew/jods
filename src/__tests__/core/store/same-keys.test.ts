@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computed, json, store, onUpdate } from "../../../index";
+import { computed, json, store, flush, onUpdate } from "../../../index";
 import { batch } from "../../../batch";
 import { isComputed } from "../../../index";
 import { bare } from "../../../core/store/engine";
@@ -83,6 +83,7 @@ describe("every way to ask for the keys of a store gives the same ones", () => {
     other.x = 2;
     other.deep.y = 2;
     other.z = 1;
+    flush();
     expect(runs).toBe(0);
     expect([readersOf(s), readersOf(other)]).toEqual([0, 0]);
   });

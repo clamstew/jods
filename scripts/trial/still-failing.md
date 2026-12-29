@@ -1,6 +1,6 @@
 # Older tests that still fail on 7.0
 
-Made with `RESULTS=results.json npx vitest run --config scripts/trial/vitest.config.mjs`, after `scripts/trial/to-seven.mjs`. 2,893 of 3,192 pass.
+243 of 3192. Each line: where the test is, its name, what it said. Issue: https://github.com/clamstew/jods/issues/689
 
 ## agents-page.test.ts
 
@@ -71,19 +71,19 @@ Made with `RESULTS=results.json npx vitest run --config scripts/trial/vitest.con
 
 ## core/store/deleted-keys.test.ts
 
-- 294: an element that left reads nothing any more, of a deleted key either. `expected 0 to be greater than 0`
+- 300: an element that left reads nothing any more, of a deleted key either. `expected 0 to be greater than 0`
 
 ## core/store/follow-all.test.ts
 
-- 74 (5 times): a key, then nothing. `expected 'a b deep' to be 'a' // Object.is equality`
-- 83 (2 times): everything and another store, then nothing. `expected 'a b deep x y' to be 'a b deep x' // Object.is equality`
-- 87: a computed, then nothing: (state, prev) still gets every change. `expected [ 'state', 'none' ] to deeply equal [ 'state' ]`
-- 115: a subscriber added inside another one: each keeps its own. `expected [ 'inner', 'outer' ] to deeply equal [ 'inner' ]`
-- 141: a subscriber that runs inside another one's run: each keeps its own. `expected [ 'other' ] to deeply equal []`
+- 73 (5 times): a key, then nothing. `expected 'a b deep' to be 'a' // Object.is equality`
+- 82 (2 times): everything and another store, then nothing. `expected 'a b deep x y' to be 'a b deep x' // Object.is equality`
+- 86: a computed, then nothing: (state, prev) still gets every change. `expected [] to deeply equal [ 'none', 'state' ]`
+- 112: a subscriber added inside another one: each keeps its own. `expected [] to deeply equal [ 'inner', 'outer' ]`
+- 136: a subscriber that runs inside another one's run: each keeps its own. `expected [] to deeply equal [ 'mine', 'other' ]`
 
 ## core/store/getters.test.ts
 
-- 165: in a getState(), `this` of a getter is that copy. `expected [ 5, 5 ] to deeply equal [ 9, 5 ]`
+- 167: in a getState(), `this` of a getter is that copy. `expected [ 5, 5 ] to deeply equal [ 9, 5 ]`
 
 ## core/store/key-tracking.test.ts
 
@@ -95,26 +95,19 @@ Made with `RESULTS=results.json npx vitest run --config scripts/trial/vitest.con
 
 ## core/store/missed-notify.test.ts
 
-- 68 (55 times): own: set still reaches everyone, then throws. `expected [Function] to throw an error`
-- 99: the first of two errors is the one thrown. `expected [Function] to throw an error`
-- 108: the example from the issue. `expected [Function] to throw an error`
+- 70 (55 times): own: set still reaches everyone, then throws. `expected [Function] to throw an error`
+- 101: the first of two errors is the one thrown. `expected [Function] to throw an error`
+- 110: the example from the issue. `expected [Function] to throw an error`
 
 ## core/store/nested-waves.test.ts
 
-- 39 (2 times): does not hide the first change from later subscribers. `expected [] to deeply equal [ Array(1) ]`
-- 48 (2 times): never shows a state that did not exist, and ends on the newest. `Cannot read properties of undefined (reading '0')`
-- 119 (2 times): a subscriber that reads everything with getState() still does after it threw. `expected [Function] to throw an error`
-- 161 (3 times): a write: nobody is given an older state after a newer one. `expected [ +0 ] to deeply equal [ +0, 1, 2 ]`
+- 120 (2 times): a subscriber that reads everything with getState() still does after it threw. `expected [Function] to throw an error`
+- 162 (3 times): a write: nobody is given an older state after a newer one. `expected [ +0 ] to deeply equal [ +0, 1, 2 ]`
 
 ## core/store/only-what-it-read.test.ts
 
-- 33: read one row: hears of that row only. `expected +0 to be 1 // Object.is equality`
-- 44: read the length. `expected +0 to be 1 // Object.is equality`
-
-## core/store/other-store.test.ts
-
-- 22 (3 times): a subscriber that takes another store as a whole, with json(b), hears of all changes in its own store only. `expected +0 to be 1 // Object.is equality`
-- 38 (3 times): single values of another store wake a subscriber: a key. `expected +0 to be 1 // Object.is equality`
+- 34: read one row: hears of that row only. `expected +0 to be 1 // Object.is equality`
+- 45: read the length. `expected +0 to be 1 // Object.is equality`
 
 ## core/store/proxy.test.ts
 
@@ -123,12 +116,11 @@ Made with `RESULTS=results.json npx vitest run --config scripts/trial/vitest.con
 
 ## core/store/right-in-4-6.test.ts
 
-- 28: who follows the outer one as a whole hears of the inner one. `expected +0 to be 1 // Object.is equality`
-- 39: runs once more when it changes what it read, not again and again. `expected 100 to be 102 // Object.is equality`
-- 51: two that change what the other one read come to an end. `expected [ 1, 1, 100, 1 ] to deeply equal [ 4, 3, 104, 103 ]`
-- 60: reads right after its write what another one made of it. `expected [ +0 ] to deeply equal [ +0, 14 ]`
-- 75: does not hold the subscribers of another store. `expected +0 to be 10 // Object.is equality`
-- 90: each store waits for its own commit. `expected [ 'a0', 'b0', '-', 'b1', 'a1' ] to deeply equal [ 'a0', 'b0', 'b1', '-', 'a1' ]`
+- 40: runs once more when it changes what it read, not again and again. `expected 100 to be 102 // Object.is equality`
+- 52: two that change what the other one read come to an end. `expected [ 1, 1, 100, 1 ] to deeply equal [ 4, 3, 104, 103 ]`
+- 61: reads right after its write what another one made of it. `expected [ +0 ] to deeply equal [ +0, 14 ]`
+- 76: does not hold the subscribers of another store. `expected +0 to be 10 // Object.is equality`
+- 91: each store waits for its own commit. `expected [ 'a0', 'b0', '-', 'b1', 'a1' ] to deeply equal [ 'a0', 'b0', 'b1', '-', 'a1' ]`
 
 ## core/store/shallow-write-regressions.test.ts
 
@@ -143,11 +135,6 @@ Made with `RESULTS=results.json npx vitest run --config scripts/trial/vitest.con
 
 - 550: subscribers that come and go leave nothing in the inner store, even if it was written meanwhile. `expected [ +0, +0 ] to deeply equal [ 1, 1 ]`
 
-## core/store/subscribe-pause.test.ts
-
-- 61 (7 times): that a key got, with json(), when it paused, threw, or belongs to another store. `expected +0 to be 1 // Object.is equality`
-- 68: at most one run too many for another key: then it knows again what it reads. `expected +0 to be 1 // Object.is equality`
-
 ## core/store/subscribe-retrack.test.ts
 
 - 204: restores prior deps when retrack throws before reading anything. `expected [Function] to throw an error`
@@ -156,7 +143,6 @@ Made with `RESULTS=results.json npx vitest run --config scripts/trial/vitest.con
 - 540: clears STORE_SNAP when a notify subscriber throws. `expected [Function] to throw an error`
 - 624: flushes pending computed on assign even when a subscriber throws. `expected [Function] to throw an error`
 - 650: runs later computed subscriber when an earlier assign subscriber throws. `expected [Function] to throw an error`
-- 720: a subscriber that stops itself leaves nothing behind. `expected 1 to be +0 // Object.is equality`
 
 ## core/store/symbol-keys.test.ts
 
@@ -164,10 +150,10 @@ Made with `RESULTS=results.json npx vitest run --config scripts/trial/vitest.con
 
 ## dev-hints.test.ts
 
-- 101: onUpdate() with swapped arguments, a part of a store, or no store. `fn is not a function`
-- 117: subscribe() with a function that takes the state. `expected [] to deeply equal [ StringContaining{…} ]`
-- 558: gives hints with the development condition. `Command failed: /opt/node22/bin/node -C development --input-type=module -e `
-- 567: has none without it. `Command failed: /opt/node22/bin/node --input-type=module -e `
+- 103: onUpdate() with swapped arguments, a part of a store, or no store. `fn is not a function`
+- 119: subscribe() with a function that takes the state. `expected [] to deeply equal [ StringContaining{…} ]`
+- 563: gives hints with the development condition. `Command failed: /opt/node22/bin/node -C development --input-type=module -e `
+- 572: has none without it. `Command failed: /opt/node22/bin/node --input-type=module -e `
 
 ## docs/faq.test.ts
 
@@ -179,48 +165,48 @@ Made with `RESULTS=results.json npx vitest run --config scripts/trial/vitest.con
 
 ## docs/which-tool.test.ts
 
-- 56: onUpdate runs per write, or once with batch(). `expected "spy" to be called 3 times, but got 0 times`
+- 60: onUpdate runs per write, or once with batch(). `expected "spy" to be called 3 times, but got 0 times`
 
 ## element/auto-track.test.ts
 
-- 553: explicit store still re-renders when a given render does not read it. `expected 1 to be 2 // Object.is equality`
-- 624: mixes explicit custom JodsStoreLike with undeclared jods store reads. `expected 'c0/j1' to be 'c5/j1' // Object.is equality`
+- 555: explicit store still re-renders when a given render does not read it. `expected 1 to be 2 // Object.is equality`
+- 626: mixes explicit custom JodsStoreLike with undeclared jods store reads. `expected 'c0/j1' to be 'c5/j1' // Object.is equality`
 
 ## element/element.test.ts
 
-- 1039: first paint that increments its store stops after one write. `expected 3 to be 1 // Object.is equality`
-- 1060: connect paint that writes an observed attribute paints once. `expected 3 to be 1 // Object.is equality`
-- 1080: connect paint that calls update() paints once. `expected 3 to be 1 // Object.is equality`
-- 1098: connect paint that calls update() once still paints once. `expected 2 to be 1 // Object.is equality`
-- 1185: connect write resets the spin counter. `expected 2 to be 8 // Object.is equality`
-- 1320: spin cap stops update()-scheduled render loops. `expected "warn" to be called at least once`
-- 1654: gated first paint with no store reads still repaints when the gate opens. `expected 'loading' to be '42' // Object.is equality`
-- 1737: store notifications call an overridden update(), not _paint(). `expected +0 to be 1 // Object.is equality`
-- 1765: overridden update() with rAF still re-tracks conditional reads. `expected 1 to be 2 // Object.is equality`
-- 1799: documented rAF update recipe paints once on connect. `expected '1' to be '2' // Object.is equality`
-- 1895: subscribe() throw does not call ondisconnect and still surfaces the error. `expected [Function] to throw an error`
-- 1957: surfaces a later store subscribe() throw and unsubscribes. `expected [] to include 'subscribe boom'`
-- 1994: surfaces subscribe() errors when the throwing store is first. `expected [Function] to throw an error`
-- 2025: reconnects after a subscribe() throw. `expected undefined to be null`
-- 2352: rAF update() can call _paint() after the element is removed. `expected 1 to be 2 // Object.is equality`
-- 2404: renders a custom store that calls its listener during subscribe. `expected '1' to be '2' // Object.is equality`
-- 2434: reconnects a custom store that calls its listener during subscribe. `expected +0 to be 1 // Object.is equality`
-- 2462: drops the listener when subscribe removes the element, then reconnects cleanly. `expected true to be false // Object.is equality`
-- 2510: keeps one listener per store after removal during the first store subscribe. `expected +0 to be 1 // Object.is equality`
-- 2558: keeps a single listener when subscribe reconnects the element. `expected +0 to be 1 // Object.is equality`
-- 2614: custom store write during the first connect paint catches up. `expected '1' to be '2' // Object.is equality`
-- 2739: connect bag does not hijack a nested subscribe on another store. `expected +0 to be 1 // Object.is equality`
+- 1050: first paint that increments its store stops after one write. `expected 3 to be 1 // Object.is equality`
+- 1071: connect paint that writes an observed attribute paints once. `expected 3 to be 1 // Object.is equality`
+- 1091: connect paint that calls update() paints once. `expected 3 to be 1 // Object.is equality`
+- 1109: connect paint that calls update() once still paints once. `expected 2 to be 1 // Object.is equality`
+- 1197: connect write resets the spin counter. `expected 2 to be 8 // Object.is equality`
+- 1336: spin cap stops update()-scheduled render loops. `expected "warn" to be called at least once`
+- 1670: gated first paint with no store reads still repaints when the gate opens. `expected 'loading' to be '42' // Object.is equality`
+- 1753: store notifications call an overridden update(), not _paint(). `expected +0 to be 1 // Object.is equality`
+- 1781: overridden update() with rAF still re-tracks conditional reads. `expected 1 to be 2 // Object.is equality`
+- 1815: documented rAF update recipe paints once on connect. `expected '1' to be '2' // Object.is equality`
+- 1911: subscribe() throw does not call ondisconnect and still surfaces the error. `expected [Function] to throw an error`
+- 1973: surfaces a later store subscribe() throw and unsubscribes. `expected [] to include 'subscribe boom'`
+- 2010: surfaces subscribe() errors when the throwing store is first. `expected [Function] to throw an error`
+- 2041: reconnects after a subscribe() throw. `expected undefined to be null`
+- 2368: rAF update() can call _paint() after the element is removed. `expected 1 to be 2 // Object.is equality`
+- 2420: renders a custom store that calls its listener during subscribe. `expected '1' to be '2' // Object.is equality`
+- 2450: reconnects a custom store that calls its listener during subscribe. `expected +0 to be 1 // Object.is equality`
+- 2478: drops the listener when subscribe removes the element, then reconnects cleanly. `expected true to be false // Object.is equality`
+- 2526: keeps one listener per store after removal during the first store subscribe. `expected +0 to be 1 // Object.is equality`
+- 2574: keeps a single listener when subscribe reconnects the element. `expected +0 to be 1 // Object.is equality`
+- 2630: custom store write during the first connect paint catches up. `expected '1' to be '2' // Object.is equality`
+- 2755: connect bag does not hijack a nested subscribe on another store. `expected +0 to be 1 // Object.is equality`
 
 ## element/hydrate-events.test.ts
 
-- 222: falls back safely when the SSR structure does not match the template. `expected '' to match /did not match the template/`
-- 356: falls back cleanly when a static template comment is missing from SSR HTML. `expected '' to match /did not match the template/`
-- 381: leaves default jods/html unchanged: static hydrate still skips the first paint. `expected <button></button> to be <button></button> // Object.is equality`
+- 224: falls back safely when the SSR structure does not match the template. `expected '' to match /did not match the template/`
+- 358: falls back cleanly when a static template comment is missing from SSR HTML. `expected '' to match /did not match the template/`
+- 383: leaves default jods/html unchanged: static hydrate still skips the first paint. `expected <button></button> to be <button></button> // Object.is equality`
 
 ## element/node-render.test.ts
 
-- 237: keeps static hydrate DOM until the first state change, then mounts the Node. `expected null to be <b class="static"></b> // Object.is equality`
-- 265: hydrates shadow DOM, then mounts a returned Node on first mutation. `expected null to be <span class="static"></span> // Object.is equality`
+- 239: keeps static hydrate DOM until the first state change, then mounts the Node. `expected null to be <b class="static"></b> // Object.is equality`
+- 267: hydrates shadow DOM, then mounts a returned Node on first mutation. `expected null to be <span class="static"></span> // Object.is equality`
 
 ## element/onrender.test.ts
 
@@ -228,43 +214,38 @@ Made with `RESULTS=results.json npx vitest run --config scripts/trial/vitest.con
 
 ## element/static-hydrate.test.ts
 
-- 182: commits when onconnect() sets an attribute. `expected <b class="live"></b> to be <b class="live"></b> // Object.is equality`
-- 249: commits when onconnect() assigns a prop. `expected <b class="live"></b> to be <b class="live"></b> // Object.is equality`
-- 435: leaves default behavior unchanged when static hydrate is unset. `expected <b class="static"></b> to be null`
+- 184: commits when onconnect() sets an attribute. `expected <b class="live"></b> to be <b class="live"></b> // Object.is equality`
+- 251: commits when onconnect() assigns a prop. `expected <b class="live"></b> to be <b class="live"></b> // Object.is equality`
+- 437: leaves default behavior unchanged when static hydrate is unset. `expected <b class="static"></b> to be null`
 
 ## frameworks/preact/useJodsPreact-fine-grained.test.ts
 
-- 326 (3 times): user.name wakes when user.name changes. `expected false to be true // Object.is equality`
-- 443 (5 times): Object.keys(dict) wakes when a key is added. `expected false to be true // Object.is equality`
-- 467: reads a store with an own Symbol key and re-renders when a string key is added. `expected 2 to be 3 // Object.is equality`
+- 487: reads a store with an own Symbol key and re-renders when a string key is added. `expected 2 to be 3 // Object.is equality`
 
 ## frameworks/react/react-sync-integration.test.tsx
 
-- 370: cleans up sync when component unmounts. `expected undefined not to be undefined`
+- 378: cleans up sync when component unmounts. `expected undefined not to be undefined`
 
 ## frameworks/react/useJods-fine-grained-next.test.tsx
 
-- 300 (3 times): user.name wakes when user.name changes. `expected false to be true // Object.is equality`
-- 417 (5 times): Object.keys(dict) wakes when a key is added. `expected false to be true // Object.is equality`
-- 441: reads a store with an own Symbol key and re-renders when a string key is added. `expected 2 to be 3 // Object.is equality`
+- 460: reads a store with an own Symbol key and re-renders when a string key is added. `expected 2 to be 3 // Object.is equality`
 
 ## frameworks/track-array-keys.test.ts
 
-- 21: does not enumerate an array on every has check while mapping. `Cannot read properties of undefined (reading 'get')`
-- 38: sees a deleted index, a filled hole, and a custom key, and not a Symbol key. `Cannot read properties of undefined (reading 'get')`
+- 22: does not enumerate an array on every has check while mapping. `Cannot read properties of undefined (reading 'get')`
+- 39: sees a deleted index, a filled hole, and a custom key, and not a Symbol key. `Cannot read properties of undefined (reading 'get')`
 
 ## history/computed-readers.test.ts
 
-- 67: run once per change, whether something subscribes or not. `expected [ 2, 2, 1, 2 ] to deeply equal [ 2, 1, 2, 3 ]`
-- 122: render() that reads canUndo and canRedo runs once per change and lets go on removal. `expected [ 'false,true', 3 ] to deeply equal [ 'false,true', 1 ]`
+- 125: render() that reads canUndo and canRedo runs once per change and lets go on removal. `expected [ 'false,true', 2 ] to deeply equal [ 'false,true', 1 ]`
 
 ## history/in-a-subscriber.test.ts
 
-- 105: a reader of canUndo that throws after a batch() costs no undo step. `expected [Function] to throw an error`
+- 106: a reader of canUndo that throws after a batch() costs no undo step. `expected [Function] to throw an error`
 
 ## history/other-tab.test.ts
 
-- 88: a batch() that is open when it arrives stays one step. `expected 3 to be 1 // Object.is equality`
+- 92: a batch() that is open when it arrives stays one step. `expected 3 to be 1 // Object.is equality`
 
 ## history/reactive.test.ts
 
@@ -302,13 +283,13 @@ Made with `RESULTS=results.json npx vitest run --config scripts/trial/vitest.con
 
 ## persist/persist-full-storage.test.ts
 
-- 38 (3 times): tells the console once, and saves again when there is room. `expected "error" to be called 1 times, but got 0 times`
+- 40 (3 times): tells the console once, and saves again when there is room. `expected "error" to be called 1 times, but got 0 times`
 
 ## persist/persist-local-sync-tabs.test.ts
 
-- 288: formal both-2: skipped takes prevent the storage/sync loop. `no 70 ms timer for T1 (have )`
-- 340: non-settling loop case settles on the last write. `expected [ 2, 1, null ] to deeply equal [ 2, 2, 2 ]`
-- 355: matrix of delay + typing intervals all settle on the last write. `expected { passed: +0, total: 126, …(1) } to deeply equal { passed: 126, total: 126, …(1) }`
+- 300: formal both-2: skipped takes prevent the storage/sync loop. `no 70 ms timer for T2 (have T1:70)`
+- 352: non-settling loop case settles on the last write. `expected [ 2, 2, 1 ] to deeply equal [ 2, 2, 2 ]`
+- 367: matrix of delay + typing intervals all settle on the last write. `expected { passed: 108, total: 126, …(1) } to deeply equal { passed: 126, total: 126, …(1) }`
 
 ## persist/persist-order.test.ts
 
@@ -316,19 +297,13 @@ Made with `RESULTS=results.json npx vitest run --config scripts/trial/vitest.con
 
 ## persist/persist-shared-keys.test.ts
 
-- 117 (8 times): names the key: both changed. `expected [] to deeply equal [ StringContaining{…} ]`
-- 124: says what really happens. `"undefined" is not valid JSON`
-- 292: reads the options in the same way, also later ones. `expected [] to have a length of 1 but got +0`
-- 325: runs no computed more often, and a reader does not follow what only the hint reads. `expected [] to have a length of 1 but got +0`
+- 336: runs no computed more often, and a reader does not follow what only the hint reads. `expected [] to have a length of 1 but got +0`
 
 ## persist/persist-tabs.test.ts
 
-- 509 (3 times): another store's subscriber reads the list with for-of. `expected { Object (items) } to deeply equal { items: [ …(2) ], other: 1 }`
-- 581: a reader that throws harms neither the list nor the other readers. `expected { Object (items) } to deeply equal { items: [ …(2) ], other: 1 }`
-- 603: an event during an open beginBatch() waits for commitBatch(). `expected [ 1, 1 ] to deeply equal [ +0, +0 ]`
-- 644: a reader that stopped, or an element that left, before its turn does not run. `expected { Object (items) } to deeply equal { items: [ …(2) ], other: 1 }`
-- 925 (8 times): the other tab reverses the list: each task keeps its method, getter and computed value. `expected [ [ 1, +0 ], [ 2, +0 ], …(2) ] to deeply equal [ [ 3, +0 ], [ 2, +0 ], …(2) ]`
-- 1033: the chosen item gets its real id at both places: it stays one object. `Cannot set properties of null (setting 'id')`
+- 611: an event during an open beginBatch() waits for commitBatch(). `expected [ 1, 1 ] to deeply equal [ +0, +0 ]`
+- 934 (8 times): the other tab reverses the list: each task keeps its method, getter and computed value. `expected [ [ 1, +0 ], [ 2, +0 ], …(2) ] to deeply equal [ [ 3, +0 ], [ 2, +0 ], …(2) ]`
+- 1042: the chosen item gets its real id at both places: it stays one object. `Cannot set properties of null (setting 'id')`
 
 ## persist/security.test.ts
 
@@ -336,23 +311,23 @@ Made with `RESULTS=results.json npx vitest run --config scripts/trial/vitest.con
 
 ## sync/sync-lost-writes.test.ts
 
-- 111: does not hold back an answer after a write that changed nothing. `expected [ { …(2) } ] to deeply equal [ { note: { __old: '', …(1) } } ]`
-- 184: applies all of a remote change when a subscriber throws. `expected "spy" to be called with arguments: [ Error: subscriber ]`
-- 546: items that are stores stay stores. `expected undefined to be type of 'function'`
+- 119: does not hold back an answer after a write that changed nothing. `expected [ { …(2) } ] to deeply equal [ { note: { __old: '', …(1) } } ]`
+- 192: applies all of a remote change when a subscriber throws. `expected "spy" to be called with arguments: [ Error: subscriber ]`
+- 554: items that are stores stay stores. `expected undefined to be type of 'function'`
 
 ## sync/sync-safe-fixes.test.ts
 
-- 178 (2 times): a relay whose second filter throws still tells the third. `expected [] to deeply equal [ Array(1) ]`
-- 248: closes every gap in a list. `expected [Function] to throw an error`
-- 255: sets and removes every key next to a computed one. `expected [Function] to throw an error`
-- 262: a subscriber can patch too, and keeps its own errors. `expected [ [], { x: 1, y: 1 } ] to deeply equal [ [ 'inner' ], { x: 1, y: 1 } ]`
-- 319: sends the change with the next write. `expected [Function] to throw an error`
-- 325: sends it again after the reconnect delay when the socket is closed. `expected [Function] to throw an error`
-- 351: goes back to zero after a send. `expected "spy" to be called 1 times, but got 0 times`
+- 179 (2 times): a relay whose second filter throws still tells the third. `expected [] to deeply equal [ Array(1) ]`
+- 249: closes every gap in a list. `expected [Function] to throw an error`
+- 256: sets and removes every key next to a computed one. `expected [Function] to throw an error`
+- 263: a subscriber can patch too, and keeps its own errors. `expected [ [], { x: 1, y: 1 } ] to deeply equal [ [ 'inner' ], { x: 1, y: 1 } ]`
+- 321: sends the change with the next write. `expected [Function] to throw an error`
+- 327: sends it again after the reconnect delay when the socket is closed. `expected [Function] to throw an error`
+- 353: goes back to zero after a send. `expected "spy" to be called 1 times, but got 0 times`
 
 ## sync/sync.test.ts
 
-- 271: should send changes from local store to socket. `Cannot convert undefined or null to object`
+- 276: should send changes from local store to socket. `Cannot convert undefined or null to object`
 
 ## types/public-exports.test.ts
 
@@ -360,4 +335,4 @@ Made with `RESULTS=results.json npx vitest run --config scripts/trial/vitest.con
 
 ## types/unsubscribe-dispose.test.ts
 
-- 35: lets using dispose subscribe() and onUpdate(). `expected [ Array(1) ] to deeply equal []`
+- 37: lets using dispose subscribe() and onUpdate(). `expected [ Array(1) ] to deeply equal []`

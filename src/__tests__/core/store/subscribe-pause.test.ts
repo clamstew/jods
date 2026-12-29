@@ -41,12 +41,14 @@ describe("a reader hears of an object that it did not look at", () => {
     pause = true;
     try {
       write(s);
+      flush();
     } catch {
       // it throws in the write
     }
     pause = false;
     runs = 0;
     edit(s);
+    flush();
     return runs;
   };
 

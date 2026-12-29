@@ -21,6 +21,7 @@ const runs = (read: (s: S) => unknown, write: (s: S) => void) => {
   onUpdate(s, fn);
   fn.mockClear();
   write(s);
+  flush();
   return fn.mock.calls.length;
 };
 

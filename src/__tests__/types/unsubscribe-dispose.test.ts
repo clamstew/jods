@@ -4,6 +4,7 @@
  */
 import ts from "typescript";
 import { expect, it } from "vitest";
+import { flush } from "../../index";
 
 function check(text: string): string[] {
   const options: ts.CompilerOptions = {
@@ -25,6 +26,7 @@ function check(text: string): string[] {
     name === file
       ? ts.createSourceFile(name, text, ts.ScriptTarget.ES2022, true)
       : getSourceFile(name, ...rest);
+  flush();
   const program = ts.createProgram([file], options, host);
   return ts
     .getPreEmitDiagnostics(program)

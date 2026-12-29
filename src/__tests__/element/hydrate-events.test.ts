@@ -18,10 +18,12 @@ function uniqueName(prefix: string) {
 
 beforeEach(() => {
   document.body.innerHTML = "";
+  flush();
 });
 
 afterEach(() => {
   document.body.innerHTML = "";
+  flush();
   vi.restoreAllMocks();
 });
 

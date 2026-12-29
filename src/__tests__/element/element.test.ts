@@ -31,32 +31,40 @@ function makePlainCounter(s: {
     connectedCallback() {
       if (!this.built) {
         this.built = true;
+        flush();
         this.innerHTML = `<b></b>`;
+        flush();
       }
       if (this.stop) return;
       let first = true;
       this.stop = onUpdate(s, () => (first ? this.render() : this.schedule()));
+      flush();
       first = false;
     }
 
     disconnectedCallback() {
       this.stop?.();
       this.stop = null;
+      flush();
       this.queued = false;
+      flush();
     }
 
     schedule() {
       if (this.queued) return;
       this.queued = true;
+      flush();
       queueMicrotask(() => {
         if (!this.queued) return;
         this.queued = false;
+        flush();
         this.render();
       });
     }
 
     render() {
       this.renderCount++;
+      flush();
       const b = this.querySelector("b");
       if (b) b.textContent = String(s.count);
     }
@@ -66,10 +74,12 @@ function makePlainCounter(s: {
 
 beforeEach(() => {
   document.body.innerHTML = "";
+  flush();
 });
 
 afterEach(() => {
   document.body.innerHTML = "";
+  flush();
 });
 
 describe("Web Components plain pattern", () => {
@@ -644,6 +654,7 @@ describe("JodsElement helper (jods/element)", () => {
     El.define(uniqueName("je-self-rm"));
     document.body.appendChild(new El());
 
+    flush();
     expect([readersOf(s1), readersOf(s2)]).toEqual([0, 0]);
   });
 
@@ -1179,6 +1190,7 @@ describe("JodsElement helper (jods/element)", () => {
     expect(paints).toBe(2);
     expect(el.textContent).toBe("1:2");
     el.remove();
+    flush();
     expect([readersOf(a), readersOf(b)]).toEqual([0, 0]);
   });
 
@@ -1274,6 +1286,7 @@ describe("JodsElement helper (jods/element)", () => {
     expect(el.textContent).toBe("2");
 
     el.remove();
+    flush();
     expect([readersOf(s1), readersOf(s2)]).toEqual([0, 0]);
   });
 
@@ -1284,6 +1297,7 @@ describe("JodsElement helper (jods/element)", () => {
     >;
     const dbl = computed(() => s2.x * 2);
     s2.dbl = dbl as unknown as number;
+    flush();
     expect(s2.dbl).toBe(2);
     let allow = true;
     class El extends JodsElement {
@@ -1300,6 +1314,7 @@ describe("JodsElement helper (jods/element)", () => {
     El.define(uniqueName("je-fw-comp"));
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(el.textContent).toBe("2");
     allow = false;
     s1.n = 1;
@@ -1314,6 +1329,7 @@ describe("JodsElement helper (jods/element)", () => {
     expect(el.textContent).toBe("6");
 
     el.remove();
+    flush();
     expect([readersOf(s1), readersOf(s2)]).toEqual([0, 0]);
   });
 

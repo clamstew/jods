@@ -31,6 +31,7 @@ class MockSocket implements SyncSocket {
 
   send(message: string): void {
     this.sentMessages.push(JSON.parse(message));
+    flush();
   }
 
   addEventListener(type: string, fn: MessageEventListener): void {
@@ -38,6 +39,7 @@ class MockSocket implements SyncSocket {
       this.eventListeners.set(type, []);
     }
     this.eventListeners.get(type)!.push(fn);
+    flush();
   }
 
   removeEventListener(type: string, fn: MessageEventListener): void {
@@ -46,6 +48,7 @@ class MockSocket implements SyncSocket {
       const index = listeners.indexOf(fn);
       if (index !== -1) {
         listeners.splice(index, 1);
+        flush();
       }
     }
   }
@@ -64,6 +67,7 @@ class MockSocket implements SyncSocket {
     if (messageListeners) {
       messageListeners.forEach((listener) => {
         listener({ data: message });
+        flush();
       });
     }
   }
@@ -137,6 +141,7 @@ function TodoComponent({
               data-testid={`toggle-${todo.id}`}
               onClick={() => {
                 todo.completed = !todo.completed;
+                flush();
               }}
             >
               Toggle
@@ -157,6 +162,7 @@ function TodoComponent({
               completed: false,
             },
           ];
+          flush();
         }}
       >
         Add Todo
@@ -166,6 +172,7 @@ function TodoComponent({
         onClick={() => {
           todoStore.user.settings.theme =
             todoStore.user.settings.theme === "light" ? "dark" : "light";
+          flush();
         }}
       >
         Toggle Theme
@@ -174,6 +181,7 @@ function TodoComponent({
         data-testid="change-filter"
         onClick={() => {
           todoStore.filter = todoStore.filter === "all" ? "active" : "all";
+          flush();
         }}
       >
         Change Filter

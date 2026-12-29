@@ -10,6 +10,7 @@ const runs = (pair: Both, fn: () => void) => {
   return (write: () => void) => {
     n = 0;
     write();
+    flush();
     return n;
   };
 };

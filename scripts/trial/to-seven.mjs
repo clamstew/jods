@@ -5,6 +5,7 @@
 //   1  flush() before an expect() that comes after something else. The default for a test with a subscriber, an element, undo ...
 //   2  flush() after each statement that does something
 //   9  as in git, with the new names only. For a person to look at
+// and "helpers": 1 for a file puts flush() behind each write in the functions outside of its tests
 // levels.json: { "core/store/x.test.ts": { "120": 2 } }, the number is the line of the test in git. scripts/trial/levels.mjs makes it from a run.
 import { execFileSync } from "node:child_process"; import { readFileSync, readdirSync, writeFileSync } from "node:fs"; import { createRequire } from "node:module"; import { dirname, relative, resolve } from "node:path";
 const ts = createRequire(import.meta.url)("typescript"), root = resolve(import.meta.dirname, "../.."), dir = root + "/src/__tests__", ref = process.env.REF || "HEAD";
@@ -49,6 +50,23 @@ for (const path of readdirSync(dir, { recursive: true }).sort()) {
     };
     look(body);
   };
+  // Functions outside of the tests, if levels.json says "helpers" for this file: flush() after each write to a property, and after a call of a function that was given
+  const mutates = /^(push|pop|shift|unshift|splice|sort|reverse|fill|copyWithin|undo|redo|travelTo|clear|click|dispatchEvent|append|appendChild|remove)$/;
+  const writes = (s, given) => {
+    if (!ts.isExpressionStatement(s)) return false; let e = s.expression; while (ts.isParenthesizedExpression(e) || ts.isVoidExpression(e)) e = e.expression;
+    const place = (x) => ts.isPropertyAccessExpression(x) || ts.isElementAccessExpression(x);
+    if (ts.isBinaryExpression(e)) return e.operatorToken.kind >= ts.SyntaxKind.FirstAssignment && e.operatorToken.kind <= ts.SyntaxKind.LastAssignment && place(e.left);
+    if (ts.isPostfixUnaryExpression(e) || ts.isPrefixUnaryExpression(e)) return place(e.operand);
+    if (ts.isDeleteExpression(e)) return true;
+    return ts.isCallExpression(e) && ((ts.isIdentifier(e.expression) && given.has(e.expression.text)) || ts.isElementAccessExpression(e.expression) || (ts.isPropertyAccessExpression(e.expression) && (mutates.test(e.expression.name.text) || given.has(e.expression.name.text))));
+  };
+  const helper = (x, given) => {
+    if (ts.isFunctionLike(x)) { given = new Set(given); const add = (n) => { if (ts.isIdentifier(n)) given.add(n.text); else n.elements?.forEach((e) => e.name && add(e.name)); }; x.parameters.forEach((p) => add(p.name)); }
+    if (ts.isCallExpression(x) && /^(it|test|onUpdate|follow|subscribe|computed|vi\.fn|describe\.each)\b|\.subscribe$/.test(x.expression.getText(src))) return;
+    if (ts.isBlock(x)) x.statements.forEach((s) => { const pad = space(s); if (pad !== null && writes(s, given)) put(s.end, s.end, "\n" + pad + name("flush") + "();"); });
+    ts.forEachChild(x, (c) => helper(c, given));
+  };
+  if (own.helpers) helper(src, new Set());
   const tests = (x) => {
     if (ts.isCallExpression(x)) {
       const callee = x.expression.getText(src), fn = x.arguments.find((a) => ts.isArrowFunction(a) || ts.isFunctionExpression(a));

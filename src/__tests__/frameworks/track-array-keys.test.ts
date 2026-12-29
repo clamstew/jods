@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { store } from "../..";
+import { store, flush } from "../..";
 import { changed, track, type TrackBox } from "../../frameworks/track";
 
 function countOwnKeys(target: object, run: () => void) {
@@ -11,6 +11,7 @@ function countOwnKeys(target: object, run: () => void) {
   });
   try {
     run();
+    flush();
   } finally {
     spy.mockRestore();
   }

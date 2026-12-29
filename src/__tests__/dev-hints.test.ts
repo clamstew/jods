@@ -39,9 +39,11 @@ function mount(render: (this: any, el: any) => any, more: object = {}) {
   class El extends element.JodsElement {}
   Object.assign(El.prototype, more);
   El.prototype.render = render;
+  flush();
   El.define(tag);
   const el: any = document.createElement(tag);
   document.body.append(el);
+  flush();
   return el;
 }
 
@@ -409,6 +411,7 @@ describe("a development build does what the published one does", () => {
     const run = vi.fn(() => s.a);
     const total = dev.computed(run);
     mount(() => html`${JSON.stringify(dev.json({ total }))} ${JSON.stringify(dev.json(s))}`).remove();
+    flush();
     expect(run).toHaveBeenCalledTimes(1);
     expect(readersOf(s)).toBe(0);
   });
@@ -449,7 +452,9 @@ describe("a form that loads the page again", () => {
     if (go && asks) form.dispatchEvent(Object.assign(new Event("formdata", { bubbles: true }), { formData }));
     const leave = new Event("navigate", { cancelable: true });
     navigation.dispatchEvent(leave);
+    flush();
     after(leave);
+    flush();
     await wait();
   };
   const plain = () => mount(() => html`<form><button>Go</button></form>`);

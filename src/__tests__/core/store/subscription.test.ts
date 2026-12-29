@@ -67,6 +67,7 @@ describe("subscribe()", () => {
     stop();
     s.count = 1;
     s.deep.n = 2;
+    flush();
     expect(fn).toHaveBeenCalledTimes(1);
     expect(readersOf(s)).toBe(0);
   });

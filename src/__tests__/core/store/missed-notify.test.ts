@@ -37,7 +37,9 @@ describe("a subscriber that throws", () => {
     });
     set.set = function (this: Bag, v: number) {
       this.n = v;
+      flush();
     };
+    flush();
     return bag({ n: 1, o: { n: 1 }, l: [], set });
   };
   const all = (s: Bag) => JSON.stringify([{ ...s }, { ...s.o }, [...s.l]]);

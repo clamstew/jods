@@ -728,6 +728,7 @@ describe("subscribe dynamic dependency re-tracking", () => {
     });
     armed = true;
     s.a = 2; // unsubscribes during this notify
+    flush();
     expect(readersOf(s)).toBe(0);
 
     let n = 0;
@@ -736,6 +737,7 @@ describe("subscribe dynamic dependency re-tracking", () => {
     });
     n = 0;
     s.a = 3;
+    flush();
     expect(n).toBe(1);
   });
 

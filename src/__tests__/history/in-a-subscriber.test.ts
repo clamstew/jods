@@ -14,6 +14,7 @@ const at9 = (act: (h: History<{ n: number }>) => void) => {
   });
   for (const n of [1, 2, 9]) {
     s.n = n;
+    jodsFlush();
     h.flush();
   }
   return [s.n, h.currentIndex, h.canUndo];

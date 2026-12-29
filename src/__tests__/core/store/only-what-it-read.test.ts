@@ -12,6 +12,7 @@ const runs = (s: any, read: () => unknown) => {
     seen.runs++;
   });
   seen.runs = 0;
+  flush();
   return seen;
 };
 

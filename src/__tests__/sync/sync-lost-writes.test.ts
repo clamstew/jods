@@ -19,22 +19,30 @@ function wire(delay = 0) {
   const on = ends.map(() => ({}) as Record<string, (e?: any) => void>);
   ends.forEach((end, i) => {
     end.addEventListener = (t: string, fn: any) => (on[i][t] = fn);
+    flush();
     end.removeEventListener = () => {};
+    flush();
     end.send = (data: string) => {
       if (end.readyState !== 1) throw new Error("socket is closed");
       end.sent.push(JSON.parse(data).changes);
+      flush();
       setTimeout(() => {
         if (ends[1 - i].readyState === 1) on[1 - i].message({ data });
       }, delay);
     };
+    flush();
     end.close = () => {
       end.readyState = 3;
+      flush();
       on[i].close();
     };
+    flush();
     end.open = () => {
       end.readyState = 1;
+      flush();
       on[i].open();
     };
+    flush();
   });
   return ends;
 }

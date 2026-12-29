@@ -194,6 +194,7 @@ describe("deleted keys", () => {
 describe("JodsElement auto-track after delete and re-add", () => {
   afterEach(() => {
     document.body.innerHTML = "";
+    flush();
   });
 
   it("re-renders when a tracked key is deleted then re-added", async () => {
@@ -233,20 +234,24 @@ async function exerciseBoundReadd(
     stores = kind === "stores" ? [s] : undefined;
     render() {
       this.textContent = s.show + ":" + s.temp;
+      flush();
     }
   }
   define(`del-bound-${++uid}`, El);
   const el = new El();
   if (kind === "assign") el.store = s;
   document.body.appendChild(el);
+  flush();
   expect(el.textContent).toBe("on:a");
 
   if (mode === "batch") {
     batch(s, () => {
       delete s.temp;
+      flush();
     });
   } else {
     delete s.temp;
+    flush();
   }
   await tick();
   expect(el.textContent).toBe("on:undefined");
@@ -265,6 +270,7 @@ async function exerciseBoundReadd(
 describe("JodsElement instance bindings after delete and re-add", () => {
   afterEach(() => {
     document.body.innerHTML = "";
+    flush();
   });
 
   it.each([

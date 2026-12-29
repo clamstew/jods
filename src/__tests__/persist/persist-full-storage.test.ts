@@ -9,7 +9,9 @@ let error: { mock: { calls: unknown[][] } };
 
 beforeEach(() => {
   localStorage.clear();
+  flush();
   sessionStorage.clear();
+  flush();
   vi.useFakeTimers();
   error = vi.spyOn(console, "error").mockImplementation(() => {});
 });

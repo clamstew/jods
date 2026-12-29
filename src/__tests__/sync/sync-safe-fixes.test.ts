@@ -15,6 +15,7 @@ function link(state: any, start: any, oa: SyncOptions<any> = {}, ob: SyncOptions
   for (const [me, other] of [[x, y], [y, x]])
     me.send = (data: string) => {
       me.sent.push(JSON.parse(data).changes);
+      flush();
       other.onmessage({ data });
     };
   const [a, b] = [store<any>(state), store<any>(start)];
@@ -304,6 +305,7 @@ describe("send and onError both throw", () => {
       send: (m: string) => {
         if (broken) throw new Error(text);
         sent.push(JSON.parse(m).changes);
+        flush();
       },
     };
     const s: any = store({ x: 0, y: 0 });

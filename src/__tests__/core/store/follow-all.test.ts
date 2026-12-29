@@ -42,7 +42,6 @@ function follows(runs: string[]) {
     stores.mine.a++;
     flush();
     if (run === before) stores.other.x++;
-    flush();
   }
   return Object.keys(writes)
     .filter((name) => {
@@ -103,11 +102,9 @@ describe("a run that reads nothing", () => {
     for (let i = 0; i < 2; i++) {
       calls.length = 0;
       mine.a++;
-      flush();
       expect(calls.sort()).toEqual(["none", "state"]);
       calls.length = 0;
       mine.b++;
-      flush();
       expect(calls).toEqual(["state"]);
     }
   });
@@ -129,11 +126,9 @@ describe("a run that reads nothing", () => {
     for (let i = 0; i < 2; i++) {
       calls.length = 0;
       mine.a++;
-      flush();
       expect(calls.sort()).toEqual(["inner", "outer"]);
       calls.length = 0;
       mine.b++;
-      flush();
       expect(calls).toEqual(["inner"]);
     }
   });
@@ -154,12 +149,10 @@ describe("a run that reads nothing", () => {
     for (let i = 0; i < 2; i++) {
       calls.length = 0;
       mine.a++;
-      flush();
       expect(calls.sort()).toEqual(["mine", "other"]);
       calls.length = 0;
       mine.b++;
       other.y++;
-      flush();
       expect(calls).toEqual([]);
     }
   });

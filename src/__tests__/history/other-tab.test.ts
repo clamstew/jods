@@ -10,6 +10,7 @@ afterEach(() => {
   stops.splice(0).forEach((stop) => stop());
   vi.useRealTimers();
   localStorage.clear();
+  flush();
 });
 
 const start = () => ({ items: [] as any[], nextId: 1, info: { by: "me" } });
@@ -19,13 +20,16 @@ const other = { items: [{ id: 1, text: "Milk" }], nextId: 2, info: { by: "you" }
 const app = (options = {}) => {
   const s: any = store<any>(start());
   stops.push(persist(s, "todos"));
+  flush();
   const h = history(s, options);
   stops.push(() => h.destroy());
+  flush();
   return { s, h };
 };
 const otherTab = (value: unknown) => {
   localStorage.setItem("todos", JSON.stringify(value));
   window.dispatchEvent(new StorageEvent("storage", { key: "todos", storageArea: localStorage }));
+  flush();
 };
 
 describe("one change from another tab is one undo step (#461)", () => {

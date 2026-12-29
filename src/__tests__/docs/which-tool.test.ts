@@ -14,18 +14,22 @@ const mount = (render: () => unknown, extra: object = {}) => {
   class El extends JodsElement {
     render() {
       count.renders++;
+      flush();
       return render() as any;
     }
   }
   El.define(`x-which-tool-${n++}`);
   const el = Object.assign(new El(), extra);
   document.body.append(el);
+  flush();
   return { el, count };
 };
 
 afterEach(() => {
   document.body.textContent = "";
+  flush();
   localStorage.clear();
+  flush();
 });
 
 describe("change the thing you mean", () => {

@@ -26,6 +26,7 @@ function told(first: "looker" | "writer", change: (s: any) => void) {
   });
   if (first === "writer") look();
   change(s);
+  flush();
   return seen;
 }
 
