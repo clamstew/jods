@@ -256,6 +256,8 @@ Para usar un modelo real, reemplaza `streamMockReply` por tu propia API. [Stream
 
 ## 4. Los dos componentes más pequeños
 
+Estos componentes leen el store compartido del chat. Cuando un componente necesita estado de UI propio, como abierto o un borrador local, hazlo un campo de clase con `state = store({ ... })`. Un campo normal como `open = false` no es reactivo. Para temporizadores y nodos en caché que no deben volver a renderizar, usa `_field` o `#field`. Los agentes de código que escriben apps nuevas deberían preferir `jods/h` y dejar los controles en `build()`; este tutorial se queda en `jods/html` para que el markup sea fácil de seguir.
+
 Un mensaje. Crea `src/components/message-bubble.ts`:
 
 ```ts

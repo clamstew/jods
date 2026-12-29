@@ -28,7 +28,7 @@
  *
  * class NoteCard extends JodsElement {
  *   static props = { note: null as Note | null };
- *   state = store({ open: false }); // this element's state
+ *   state = store({ open: false }); // plain fields are not reactive
  *   onconnect() {} // in the page. Listeners with { signal: this.signal } end by themselves
  *   ondisconnect() {}
  *   onrender() {} // after each render, with the new elements in the page: this.querySelector()
@@ -44,7 +44,7 @@
  * - The class is an HTMLElement. Do not call a method `remove`, `focus`, `click`, `title`, `hidden` or
  *   `id`: `removeNote()`, not `remove()`. `remove()` without parameters is no type error, but jods
  *   calls it on removal from the page. jods uses `update`, `root`, `signal` itself.
- * - No shadow root, so the CSS of the page applies.
+ * - No shadow. Page CSS. Bookkeeping: `_x`/`#x`.
  * - `jods/element`: `ancestor()` throws by default; `{ optional: true }` for null.
  *
  * HTML

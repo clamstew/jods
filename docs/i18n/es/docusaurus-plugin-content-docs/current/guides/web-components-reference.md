@@ -395,16 +395,30 @@ Para theming intencional a través de un límite shadow, usa propiedades persona
 | Hijos existentes / slots | fácil | usa `<slot>` |
 | Retargeting de `target` en eventos | no | sí. Escucha en nodos dentro de `root`, o lee `event.composedPath()[0]` |
 
-`JodsElement` encapsula solo el **ciclo de vida**, no el estado ni los estilos. Un `const counter = store(...)` a nivel de módulo lo comparten todas las instancias. Para estado por instancia:
+`JodsElement` encapsula solo el **ciclo de vida**, no el estado ni los estilos. Un `const counter = store(...)` a nivel de módulo lo comparten todas las instancias. Para estado por instancia, haz del store un campo de la clase en su propio archivo:
 
 ```js
+// x-counter.js
+import { store } from "jods";
+import { JodsElement } from "jods/element";
+import { html } from "jods/html";
+
 class XCounter extends JodsElement {
   state = store({ count: 0 }); // one store per element
   render({ state }) {
     return html`${state.count}`;
   }
 }
+XCounter.define("x-counter");
 ```
+
+Los campos normales de clase como `open = false` no son reactivos. Pon el valor en un store con `state = store({ open: false })`, o llama a `this.update()` después de esa asignación si quieres un re-render manual. Eso cubre solo esa asignación. Para temporizadores, nodos en caché y otra contabilidad que no debe volver a renderizar, usa `_field` o `#field`. `jods/element` avisa de esto solo en builds de desarrollo. El aviso aparece solo si `render()` leyó un campo de clase propio de un `JodsElement`, después asignaste un valor a ese campo y no hubo un nuevo render. Aparece una vez por clase y campo. Los cambios in situ no generan aviso. Por ejemplo, `this.items.push(x)` y `this.draft.text = "hi"`. Los builds de producción eliminan ese aviso, así que añade 0 B. Ejemplo para `XToggle.open` en `<x-toggle>`:
+
+```text
+[jods/element] <x-toggle> XToggle.open changed and nothing re-rendered. Own fields are not reactive, and neither are in-place changes to an array or object. This warning only detects assignments to the field itself. Use state = store({ open: ... }) and this.state.open. For bookkeeping, use _open or #open.
+```
+
+Ver [Crea Web Components](./web-components#own-fields-not-reactive) y [Avisos en desarrollo](../api-reference#development-hints).
 
 ## Ciclo de vida
 
