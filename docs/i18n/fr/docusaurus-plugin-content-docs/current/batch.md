@@ -4,7 +4,7 @@ sidebar_position: 5
 
 # 🔋 Mises à jour par lots
 
-Avec `batch()`, plusieurs écritures comptent comme une seule. Les callbacks de `onUpdate` s'exécutent une fois, et [`history`](./time-travel-debugging) enregistre une seule étape à annuler.
+`batch()` retient les appels des abonnés du store jusqu'à la fin d'un tour, ainsi `onUpdate` s'exécute une fois pour plusieurs écritures. [`history`](./time-travel-debugging) enregistre déjà une étape d'annulation par tour. Pour regrouper des écritures de plusieurs tours en une seule étape d'annulation, utilisez `history(store, { throttleMs })`.
 
 ```js
 import { onUpdate, store } from "jods";
@@ -24,11 +24,12 @@ batch(user, () => {
 Souvent non. Les composants, `useJods` dans un même gestionnaire d'événement, `persist` et `sync` regroupent déjà plusieurs écritures. Utilisez `batch()` quand :
 
 - un callback de `onUpdate` ne doit pas voir un changement à moitié fait
-- plusieurs écritures doivent être une seule étape à annuler
 
 Dans le lot, les lectures et les valeurs `computed()` sont déjà à jour.
 
-## Annuler plusieurs changements à la fois
+## Plusieurs écritures dans un tour
+
+Un tour est déjà une étape d'annulation, avec ou sans `batch()`. Ici `batch()` empêche seulement les abonnés de voir un déplacement à moitié fait :
 
 ```js
 import { history } from "jods/history";

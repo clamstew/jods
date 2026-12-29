@@ -184,7 +184,7 @@ Un changement après `undo()` supprime les étapes où `redo()` irait. Voir [Ann
 
 ### 🔋 `batch(store, fn)` (`jods/batch`) {#batch}
 
-Plusieurs écritures comptent comme une seule : les callbacks de `onUpdate` s'exécutent une fois, et `history` enregistre une étape. Retourne ce que `fn` retourne.
+Retient les appels des abonnés du store jusqu'à la fin d'un tour, ainsi les callbacks de `onUpdate` s'exécutent une fois. History enregistre déjà une étape d'annulation par tour ; utilisez `history(store, { throttleMs })` pour regrouper des écritures de plusieurs tours. Retourne ce que `fn` retourne.
 
 ```js
 import { store } from "jods";

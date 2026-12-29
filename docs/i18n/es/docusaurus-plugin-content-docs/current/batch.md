@@ -4,7 +4,7 @@ sidebar_position: 5
 
 # 🔋 Actualizaciones por lotes
 
-`batch()` hace que varias escrituras cuenten como una. Los callbacks de `onUpdate` se ejecutan una vez, y [`history`](./time-travel-debugging) registra un solo paso para deshacer.
+`batch()` retiene las llamadas a los suscriptores del store hasta el final de un turno, así que `onUpdate` se ejecuta una vez para varias escrituras. [`history`](./time-travel-debugging) ya registra un paso de deshacer por turno. Para agrupar escrituras de varios turnos en un solo paso de deshacer, usa `history(store, { throttleMs })`.
 
 ```js
 import { onUpdate, store } from "jods";
@@ -24,11 +24,12 @@ batch(user, () => {
 A menudo no. Los componentes, `useJods` en un mismo manejador de eventos, `persist` y `sync` ya agrupan varias escrituras. Usa `batch()` cuando:
 
 - un callback de `onUpdate` no deba ver un cambio a medias
-- varias escrituras deban ser un solo paso para deshacer
 
 Dentro del lote, las lecturas y los valores `computed()` ya están al día.
 
-## Deshacer varios cambios a la vez
+## Varias escrituras en un turno
+
+Un turno ya es un paso de deshacer, con o sin `batch()`. Aquí `batch()` solo evita que los suscriptores vean un movimiento a medias:
 
 ```js
 import { history } from "jods/history";

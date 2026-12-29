@@ -14,7 +14,7 @@ A bundler takes only what you import. So start with `store`, and add what you us
 | `store` | **2.92 kB** | Your state | `store` |
 | `computed` | +437 B | Values that follow other values | `computed` |
 | `json` | +776 B | A plain copy of the store | `json` |
-| `jods/react` | +223 B | React | `useJods` |
+| `jods/react` | +918 B | React | `useJods` |
 | `jods/preact` | +137 B | Preact | `useJods` |
 | `jods/element` | +1.43 kB | Web Components | `JodsElement` |
 | `jods/html` | +2.90 kB | HTML templates for them | `html` |
@@ -54,8 +54,8 @@ Features share code, so together they can cost a little less than the sum.
 | `store` + `jods/element` | 4.35 kB |
 | `store` + `jods/element` + `jods/h` | 4.60 kB |
 | `store` + `jods/element` + `jods/html` | 7.20 kB |
-| `store` + `jods/react` | 3.15 kB |
-| `store` + `jods/react` + `jods/persist` + `jods/history` | 8.10 kB |
+| `store` + `jods/react` | 3.84 kB |
+| `store` + `jods/react` + `jods/persist` + `jods/history` | 8.73 kB |
 
 ## Is that small? {#compared}
 
@@ -77,7 +77,7 @@ CI fails when an entry goes over its limit in [`.size-limit.json`](https://githu
 | --- | ---: | ---: |
 | `store` | 2.92 kB | 2.95 kB |
 | `jods` | 4.21 kB | 4.25 kB |
-| `jods/react` | 7.68 kB | 8.60 kB |
+| `jods/react` | 8.17 kB | 8.60 kB |
 | `jods/preact` | 7.41 kB | 7.45 kB |
 | `jods/element` | 2.46 kB | 2.70 kB |
 | `jods/html` | 3.05 kB | 3.70 kB |
@@ -101,7 +101,7 @@ CI fails when an entry goes over its limit in [`.size-limit.json`](https://githu
 
 ## How we measure {#how}
 
-All sizes on this page come from one run (jods 5.2.1, 2026-12-28). [size-limit](https://github.com/ai/size-limit) bundles and minifies the import with esbuild, then compresses it with gzip. It takes off the 46 B of an empty bundle, the same for every library. Your bundler may give slightly different numbers.
+All sizes on this page come from one run (jods 6.0.0, 2026-12-29). [size-limit](https://github.com/ai/size-limit) bundles and minifies the import with esbuild, then compresses it with gzip. It takes off the 46 B of an empty bundle, the same for every library. Your bundler may give slightly different numbers.
 
 To measure again, and to write the new numbers into the docs:
 

@@ -46,6 +46,7 @@ Para elegir entre jods y otras bibliotecas, consulta la [comparación](./compari
 - **Diciembre de 2026:** un equipo de agentes de código la reconstruyó, añadió Web Components y corrigió los errores que cada uno encontró en el trabajo de los demás.
 - **Versión 4, diciembre de 2026:** la primera versión para producción, con los Web Components primero. [Qué cambió](./upgrading#from-version-3).
 - **Versión 5:** menos memoria y menos código. [Qué cambió](./upgrading).
+- **Versión 6:** deshacer basado en cambios, `onUpdate` sigue solo lo que lee, `jods/context` se elimina, y sync ya no tiene límite de tamaño de mensaje por defecto. [Qué cambió](./upgrading#from-version-5).
 
 En la página de inicio están **Pip**, la ardilla que guarda tus datos, y **Dewey**, el pato que escribe el código.
 

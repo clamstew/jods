@@ -4,7 +4,7 @@ sidebar_position: 5
 
 # 🔋 Batch Updates
 
-`batch()` makes several writes count as one. `onUpdate` callbacks run once, and [`history`](./time-travel-debugging) records one undo step.
+`batch()` holds store subscriber calls until the end of one turn, so `onUpdate` runs once for several writes. [`history`](./time-travel-debugging) already records one undo step per turn. To group writes across turns into one undo step, use `history(store, { throttleMs })`.
 
 ```js
 import { onUpdate, store } from "jods";
@@ -24,11 +24,12 @@ batch(user, () => {
 Often not. Components, `useJods` in one event handler, `persist` and `sync` already group several writes. Use `batch()` when:
 
 - an `onUpdate` callback should not see a half-finished change
-- several writes should be one undo step
 
 Inside the batch, reads and `computed()` values are already up to date.
 
-## Undo several changes at once
+## Several writes in one turn
+
+One turn is already one undo step, with or without `batch()`. Here `batch()` only keeps subscribers from seeing a half move:
 
 ```js
 import { history } from "jods/history";
