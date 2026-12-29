@@ -1,5 +1,21 @@
 # jods
 
+## 6.2.0
+
+### Minor Changes
+
+- [#662](https://github.com/clamstew/jods/pull/662) [`53bb062`](https://github.com/clamstew/jods/commit/53bb062bb3c430e31377e86df31a6de9e0649ece) Thanks [@clamstew](https://github.com/clamstew)! - Saved data that the app cannot use is kept every time, not only the first time. The first backup stays in `<key>.backup`, the latest one goes to `<key>.backup2`. Before, a second time made no backup, and the next save replaced what was there: for example when a new version of the app rejects the old data with `validate`, months after an earlier backup. This is so in `jods/persist`, `jods/persist/local` and `jods/persist/indexeddb`. `clearPersisted()` removes both.
+  
+  `jods/persist`: a store that the app changed after `stop()`, such as a reset after a logout, no longer writes over stored data that cannot be read at the moment. Its changes are saved when the storage can be read again, with a backup of what was there.
+
+- [#654](https://github.com/clamstew/jods/pull/654) [`ba34e9a`](https://github.com/clamstew/jods/commit/ba34e9a5ea86c418708280c1c163f75e4fd46067) Thanks [@clamstew](https://github.com/clamstew)! - `useJods` from `jods/react` and `jods/preact` re-renders only when a value the component read has changed, using the same nested-read rule as core: reading `store.user.name` hears a replaced `user` and a changed `name`, and ignores an in-place write to a sibling key. Array `has` and key-set checks follow core's key generation, so a parent `items.map()` stays linear in the number of rows.
+
+### Patch Changes
+
+- [#664](https://github.com/clamstew/jods/pull/664) [`a4cb13c`](https://github.com/clamstew/jods/commit/a4cb13c778f61cc09943df4fa3b665dd4f8fc03b) Thanks [@clamstew](https://github.com/clamstew)! - `useJods()` from `jods/react` and `jods/preact` types the value it returns with `getState()`, so `state.getState()` type-checks. Remix and React Router use the same `jods/react` hook.
+  
+  `keyof typeof state` now includes `getState` and `subscribe`. Assigning the result, or a spread of it, to `Record<string, unknown>` or a JSON type can fail. Workaround: `const plain: T = useJods(s)`. Then `plain` and `{ ...plain }` assign as before. Use `keyof T` instead of `keyof typeof state`.
+
 ## 6.1.0
 
 ### Minor Changes
