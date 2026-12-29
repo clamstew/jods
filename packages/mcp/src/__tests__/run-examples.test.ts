@@ -13,8 +13,13 @@ import { planJodsSetup, type SetupAnswers } from "../setup.js";
  * Every piece of code this server hands out is type-checked and run with the released
  * jods (`jods-latest`), and with the one in this repo. Snippets that need an entry
  * the released package does not export yet are checked only against jods-repo.
+ * Snippets whose types need an overload the released package does not have yet are
+ * type-checked only against jods-repo; they still run against both when the runtime works.
  */
 const PACKAGES = ["jods-latest", "jods-repo"] as const;
+
+/** Topics whose types are ahead of jods-latest (overload / return shape). */
+const REPO_TYPES_ONLY = new Set(["ancestor"]);
 
 const looks: SetupAnswers[] = [
   { templateStyle: "html-first" },
@@ -190,10 +195,11 @@ describe.each(PACKAGES)("with %s", (jods) => {
   });
 
   it("has no type errors", () => {
-    for (const { file, text } of files) writeFileSync(file, text);
-    const program = ts.createProgram(files.map(({ file }) => file), options);
+    const typed = files.filter(({ name }) => jods === "jods-repo" || !REPO_TYPES_ONLY.has(name));
+    for (const { file, text } of typed) writeFileSync(file, text);
+    const program = ts.createProgram(typed.map(({ file }) => file), options);
     const errors = ts.getPreEmitDiagnostics(program).map(({ file, start, messageText }) => {
-      const name = files.find((entry) => entry.file === file?.fileName)?.name ?? file?.fileName;
+      const name = typed.find((entry) => entry.file === file?.fileName)?.name ?? file?.fileName;
       const line = file && start !== undefined ? file.getLineAndCharacterOfPosition(start).line + 1 : 0;
       return `${name}:${line} ${ts.flattenDiagnosticMessageText(messageText, " ")}`;
     });

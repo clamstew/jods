@@ -67,11 +67,10 @@ When the markup is written in HTML (`<x-tabs><x-tab>`), the parent does not rend
 
 Always pass the parent class (`ancestor(this, XTabs)`). Never pass a string tag selector like `"x-tabs"`. Importing `XTabs` avoids the silent upgrade-order trap and gives full TypeScript inference.
 
-Fail loudly when the parent is missing. Do not hide it behind `?.`:
+`ancestor()` throws when no parent matches. Pass `{ optional: true }` to get `null` instead:
 
 ```js
-const host = ancestor(this, XTabs);
-if (!host) throw new Error("<x-tab> must be placed inside <x-tabs>");
+const { tabs } = ancestor(this, XTabs);
 ```
 
 In 6.0, `ancestor()` walks `n.assignedSlot || n.parentNode || n.host`. A slotted child finds a wrapper around `<slot>` inside an open shadow root. Closed shadow roots still fall back to `parentNode` / `host` because `assignedSlot` is `null`.
@@ -102,9 +101,7 @@ class XTab extends JodsElement {
   static shadow = true;
   static props = { name: "" };
   render({ name }) {
-    const host = ancestor(this, XTabs);
-    if (!host) throw new Error("<x-tab> must be placed inside <x-tabs>");
-    const { tabs } = host;
+    const { tabs } = ancestor(this, XTabs);
     return html`
       <button
         ?data-active=${tabs.active === name}
