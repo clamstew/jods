@@ -45,16 +45,7 @@
     "zustand",
     "@preact/signals-core",
     "valtio-reactive",
-    "fake-indexeddb",
-    "lit",
-    "@microsoft/fast-element",
-    "hybrids",
-    "atomico",
-    "@stencil/core",
-    "@lume/element",
-    "solid-js",
-    "web-component-base",
-    "esbuild"
+    "fake-indexeddb"
   ],
   "ignoreExportsUsedInFile": true,
   "ignoreBinaries": [

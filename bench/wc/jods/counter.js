@@ -12,5 +12,4 @@ class MyCounter extends JodsElement {
     `;
   }
 }
-
 MyCounter.define("my-counter");

@@ -1,23 +1,20 @@
 import { Component, State, h } from "@stencil/core";
-import { bus } from "./state";
+import { changes, remaining } from "./todos";
 
 @Component({ tag: "todo-count", shadow: true })
 export class TodoCount {
-  @State() tick: number = 0;
-  private unsub?: () => void;
+  @State() version = 0;
+  refresh = () => this.version++;
 
   connectedCallback() {
-    this.unsub = bus.subscribe(() => {
-      this.tick = this.tick + 1;
-    });
+    changes.addEventListener("change", this.refresh);
   }
 
   disconnectedCallback() {
-    this.unsub?.();
+    changes.removeEventListener("change", this.refresh);
   }
 
   render() {
-    void this.tick;
-    return <span>{bus.remaining()} left</span>;
+    return <span>{remaining()} left</span>;
   }
 }

@@ -1,128 +1,90 @@
 import { WebComponent, html } from "web-component-base";
 
-const state = {
-  items: [],
-  filter: "all",
-  nextId: 1,
-  listeners: new Set(),
-  subscribe(fn) {
-    this.listeners.add(fn);
-    return () => this.listeners.delete(fn);
-  },
-  notify() {
-    for (const fn of this.listeners) fn();
-  },
-  remaining() {
-    return this.items.filter((t) => !t.done).length;
-  },
-  visible() {
-    if (this.filter === "active") {
-      return this.items.filter((t) => !t.done);
-    }
-    if (this.filter === "completed") {
-      return this.items.filter((t) => t.done);
-    }
-    return this.items;
-  },
-  add(text) {
-    const value = text.trim();
-    if (!value) return;
-    this.items = [
-      ...this.items,
-      { id: this.nextId++, text: value, done: false },
-    ];
-    this.notify();
-  },
-  toggle(id) {
-    this.items = this.items.map((t) =>
-      t.id === id ? { ...t, done: !t.done } : t,
-    );
-    this.notify();
-  },
-  remove(id) {
-    this.items = this.items.filter((t) => t.id !== id);
-    this.notify();
-  },
-  setFilter(filter) {
-    this.filter = filter;
-    this.notify();
-  },
-};
+const todos = { items: [], filter: "all", nextId: 1 };
+const changes = new EventTarget();
 
-class TodoApp extends WebComponent {
-  static props = {
-    tick: 0,
-  };
+function update(patch) {
+  Object.assign(todos, patch);
+  changes.dispatchEvent(new Event("change"));
+}
+
+const remaining = () => todos.items.filter((item) => !item.done).length;
+
+const visible = () =>
+  todos.items.filter(
+    (item) => todos.filter === "all" || item.done === (todos.filter === "done"),
+  );
+
+function add(event) {
+  event.preventDefault();
+  const input = event.target.elements.text;
+  const text = input.value.trim();
+  if (!text) return;
+  update({
+    items: [...todos.items, { id: todos.nextId++, text, done: false }],
+  });
+  input.value = "";
+}
+
+function toggle(id) {
+  update({
+    items: todos.items.map((i) => (i.id === id ? { ...i, done: !i.done } : i)),
+  });
+}
+
+function remove(id) {
+  update({ items: todos.items.filter((i) => i.id !== id) });
+}
+
+class SharedElement extends WebComponent {
+  refresh = () => this.render();
 
   onInit() {
-    this._unsub = state.subscribe(() => {
-      this.props.tick++;
-    });
+    changes.addEventListener("change", this.refresh);
   }
 
   onDestroy() {
-    this._unsub?.();
+    changes.removeEventListener("change", this.refresh);
   }
+}
 
+class TodoApp extends SharedElement {
   get template() {
-    void this.props.tick;
     return html`
-      <form
-        onsubmit=${(e) => {
-          e.preventDefault();
-          const input = e.target.querySelector("input");
-          state.add(input.value);
-          input.value = "";
-        }}
-      >
-        <input name="text" placeholder="What needs doing?" />
-        <button type="submit">Add</button>
+      <form onSubmit=${add}>
+        <input name="text" />
+        <button>Add</button>
       </form>
-      <div>
-        <button onclick=${() => state.setFilter("all")}>All</button>
-        <button onclick=${() => state.setFilter("active")}>Active</button>
-        <button onclick=${() => state.setFilter("completed")}>Completed</button>
-      </div>
+      <nav>
+        ${["all", "active", "done"].map(
+          (filter) => html`
+            <button onClick=${() => update({ filter })}>${filter}</button>
+          `,
+        )}
+      </nav>
       <ul>
-        ${state.visible().map(
-          (t) => html`
+        ${visible().map(
+          (item) => html`
             <li>
-              <label>
-                <input
-                  type="checkbox"
-                  checked=${t.done}
-                  onchange=${() => state.toggle(t.id)}
-                />
-                ${t.text}
-              </label>
-              <button onclick=${() => state.remove(t.id)}>Remove</button>
+              <input
+                type="checkbox"
+                checked=${item.done}
+                onChange=${() => toggle(item.id)}
+              />
+              <span>${item.text}</span>
+              <button onClick=${() => remove(item.id)}>Remove</button>
             </li>
           `,
         )}
       </ul>
-      <p>${state.remaining()} left</p>
+      <p>${remaining()} left</p>
     `;
   }
 }
 
-class TodoCount extends WebComponent {
-  static props = {
-    tick: 0,
-  };
-
-  onInit() {
-    this._unsub = state.subscribe(() => {
-      this.props.tick++;
-    });
-  }
-
-  onDestroy() {
-    this._unsub?.();
-  }
-
+class TodoCount extends SharedElement {
   get template() {
-    void this.props.tick;
-    return html` <span>${state.remaining()} left</span> `;
+    return html`<span>${remaining()} left</span>`;
   }
 }
 

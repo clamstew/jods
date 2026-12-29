@@ -1,17 +1,12 @@
 import { Element, element, numberAttribute } from "@lume/element";
 import html from "solid-js/html";
 
-export const MyCounter = element("my-counter")(
-  class extends Element {
-    static observedAttributeHandlers = {
-      count: numberAttribute,
-    };
+@element("my-counter")
+class MyCounter extends Element {
+  @numberAttribute count = 0;
 
-    count = 0;
-
-    template = () => html`
-      <button onclick=${() => this.count++}>+</button>
-      <b>${() => this.count}</b>
-    `;
-  },
-);
+  template = () => html`
+    <button onclick=${() => this.count++}>+</button>
+    <b>${() => this.count}</b>
+  `;
+}

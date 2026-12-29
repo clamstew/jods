@@ -5,18 +5,13 @@ class MyCounter extends FASTElement {
     super();
     this.count = 0;
   }
-
-  increment() {
-    this.count++;
-  }
 }
-
 observable(MyCounter.prototype, "count");
 
 MyCounter.define({
   name: "my-counter",
   template: html`
-    <button @click="${(x) => x.increment()}">+</button>
+    <button @click=${(x) => x.count++}>+</button>
     <b>${(x) => x.count}</b>
   `,
 });

@@ -1,9 +1,7 @@
 import { LitElement, html } from "lit";
 
 class MyCounter extends LitElement {
-  static properties = {
-    count: { state: true },
-  };
+  static properties = { count: { state: true } };
 
   constructor() {
     super();
@@ -17,5 +15,4 @@ class MyCounter extends LitElement {
     `;
   }
 }
-
 customElements.define("my-counter", MyCounter);

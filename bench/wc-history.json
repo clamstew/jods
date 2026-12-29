@@ -8,14 +8,14 @@
     {
       "jods_version": "6.0.0",
       "jods_commit": "e434023b",
-      "measured_at": "2026-12-29T21:59:07.959Z",
+      "measured_at": "2026-12-29T22:21:57Z",
       "tools": {
-        "node": "24.x",
+        "node": "24.24.0",
         "pnpm": "10.11.0",
-        "bundler": "esbuild 0.25.12",
+        "bundler": "esbuild 0.28.2",
         "minifier": "esbuild",
         "gzip": "zlib level 9",
-        "browser": "not used (size and loc only)"
+        "browser": "chromium 161.0.8219.4 (playwright 1.66.1)"
       },
       "libraries": [
         {
@@ -25,11 +25,11 @@
           "includes_store": true,
           "size_gzip_b": {
             "counter": 7318,
-            "app": 7724
+            "app": 7650
           },
           "loc": {
             "counter": 13,
-            "app": 79
+            "app": 60
           },
           "runtime": {
             "create_1k_ms": null,
@@ -47,23 +47,23 @@
           "not_measured": [
             {
               "field": "runtime",
-              "reason": "owned by runtime scorecard; not measured by size harness"
+              "reason": "runtime benchmark not recorded for this release"
             }
           ],
           "notes": ""
         },
         {
-          "name": "lit",
+          "name": "Lit",
           "version": "3.3.3",
-          "entry": "lit (LitElement + html)",
+          "entry": "lit",
           "includes_store": false,
           "size_gzip_b": {
-            "counter": 6009,
-            "app": 6611
+            "counter": 5889,
+            "app": 6351
           },
           "loc": {
-            "counter": 17,
-            "app": 133
+            "counter": 15,
+            "app": 81
           },
           "runtime": {
             "create_1k_ms": null,
@@ -81,10 +81,10 @@
           "not_measured": [
             {
               "field": "runtime",
-              "reason": "owned by runtime scorecard; not measured by size harness"
+              "reason": "runtime benchmark not recorded for this release"
             }
           ],
-          "notes": ""
+          "notes": "No shared store in this package: the two elements share a module object and an EventTarget."
         },
         {
           "name": "FAST Element",
@@ -92,147 +92,11 @@
           "entry": "@microsoft/fast-element",
           "includes_store": false,
           "size_gzip_b": {
-            "counter": 15120,
-            "app": 19265
-          },
-          "loc": {
-            "counter": 18,
-            "app": 132
-          },
-          "runtime": {
-            "create_1k_ms": null,
-            "update_1k_ms": null,
-            "runs": null,
-            "stat": "median",
-            "env": {
-              "browser": null,
-              "os": null,
-              "cpu": null,
-              "cpu_throttle": null,
-              "headless": null
-            }
-          },
-          "not_measured": [
-            {
-              "field": "runtime",
-              "reason": "owned by runtime scorecard; not measured by size harness"
-            }
-          ],
-          "notes": ""
-        },
-        {
-          "name": "hybrids",
-          "version": "9.2.3",
-          "entry": "hybrids (html + define + store in app)",
-          "includes_store": true,
-          "size_gzip_b": {
-            "counter": 10218,
-            "app": 16970
-          },
-          "loc": {
-            "counter": 12,
-            "app": 90
-          },
-          "runtime": {
-            "create_1k_ms": null,
-            "update_1k_ms": null,
-            "runs": null,
-            "stat": "median",
-            "env": {
-              "browser": null,
-              "os": null,
-              "cpu": null,
-              "cpu_throttle": null,
-              "headless": null
-            }
-          },
-          "not_measured": [
-            {
-              "field": "runtime",
-              "reason": "owned by runtime scorecard; not measured by size harness"
-            }
-          ],
-          "notes": ""
-        },
-        {
-          "name": "atomico",
-          "version": "2.2.0",
-          "entry": "atomico (c + h + hooks)",
-          "includes_store": false,
-          "size_gzip_b": {
-            "counter": 4404,
-            "app": 4830
-          },
-          "loc": {
-            "counter": 14,
-            "app": 113
-          },
-          "runtime": {
-            "create_1k_ms": null,
-            "update_1k_ms": null,
-            "runs": null,
-            "stat": "median",
-            "env": {
-              "browser": null,
-              "os": null,
-              "cpu": null,
-              "cpu_throttle": null,
-              "headless": null
-            }
-          },
-          "not_measured": [
-            {
-              "field": "runtime",
-              "reason": "owned by runtime scorecard; not measured by size harness"
-            }
-          ],
-          "notes": ""
-        },
-        {
-          "name": "Stencil",
-          "version": "4.45.8",
-          "entry": "@stencil/core (compiled dist-custom-elements, externalRuntime: false)",
-          "includes_store": false,
-          "size_gzip_b": {
-            "counter": 4283,
-            "app": 5552
+            "counter": 15106,
+            "app": 19037
           },
           "loc": {
             "counter": 15,
-            "app": 122
-          },
-          "runtime": {
-            "create_1k_ms": null,
-            "update_1k_ms": null,
-            "runs": null,
-            "stat": "median",
-            "env": {
-              "browser": null,
-              "os": null,
-              "cpu": null,
-              "cpu_throttle": null,
-              "headless": null
-            }
-          },
-          "not_measured": [
-            {
-              "field": "runtime",
-              "reason": "owned by runtime scorecard; not measured by size harness"
-            }
-          ],
-          "notes": "counter: Stencil dist-custom-elements with externalRuntime: false, then esbuild minify + gzip level 9; app: Stencil dist-custom-elements with externalRuntime: false, then esbuild minify + gzip level 9"
-        },
-        {
-          "name": "Lume Element",
-          "version": "0.17.1",
-          "entry": "@lume/element + solid-js/html",
-          "includes_store": false,
-          "size_gzip_b": {
-            "counter": 18809,
-            "app": 19235
-          },
-          "loc": {
-            "counter": 14,
             "app": 73
           },
           "runtime": {
@@ -251,23 +115,23 @@
           "not_measured": [
             {
               "field": "runtime",
-              "reason": "owned by runtime scorecard; not measured by size harness"
+              "reason": "runtime benchmark not recorded for this release"
             }
           ],
-          "notes": ""
+          "notes": "The two elements share an instance of a plain class with observable properties."
         },
         {
-          "name": "Web Component Base",
-          "version": "6.2.1",
-          "entry": "web-component-base (WebComponent + html)",
-          "includes_store": false,
+          "name": "Hybrids",
+          "version": "9.2.3",
+          "entry": "hybrids",
+          "includes_store": true,
           "size_gzip_b": {
-            "counter": 3283,
-            "app": 3850
+            "counter": 10218,
+            "app": 16851
           },
           "loc": {
-            "counter": 13,
-            "app": 120
+            "counter": 12,
+            "app": 63
           },
           "runtime": {
             "create_1k_ms": null,
@@ -285,24 +149,160 @@
           "not_measured": [
             {
               "field": "runtime",
-              "reason": "owned by runtime scorecard; not measured by size harness"
+              "reason": "runtime benchmark not recorded for this release"
             }
           ],
-          "notes": ""
+          "notes": "Only the app imports the Hybrids store. The counter keeps its count on the element."
+        },
+        {
+          "name": "Atomico",
+          "version": "2.2.0",
+          "entry": "atomico + atomico/jsx-runtime",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": 4290,
+            "app": 4667
+          },
+          "loc": {
+            "counter": 11,
+            "app": 74
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "runtime benchmark not recorded for this release"
+            }
+          ],
+          "notes": "No shared store in this package: the two elements share a module object and an EventTarget."
+        },
+        {
+          "name": "Stencil",
+          "version": "4.45.8",
+          "entry": "@stencil/core",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": 4358,
+            "app": 5364
+          },
+          "loc": {
+            "counter": 13,
+            "app": 98
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "runtime benchmark not recorded for this release"
+            }
+          ],
+          "notes": "Compiled by Stencil (dist-custom-elements, auto-define-custom-elements, externalRuntime: false), then bundled with esbuild. No shared store in this package: the two elements share a module object and an EventTarget."
+        },
+        {
+          "name": "Lume Element",
+          "version": "0.17.1",
+          "entry": "@lume/element + solid-js + solid-js/html",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": 19242,
+            "app": 20122
+          },
+          "loc": {
+            "counter": 10,
+            "app": 60
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "runtime benchmark not recorded for this release"
+            }
+          ],
+          "notes": "Bundled with solid-js 1.9.21. The two elements share Solid signals."
+        },
+        {
+          "name": "Web Component Base",
+          "version": "6.2.1",
+          "entry": "web-component-base",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": 2926,
+            "app": 3384
+          },
+          "loc": {
+            "counter": 11,
+            "app": 79
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "runtime benchmark not recorded for this release"
+            }
+          ],
+          "notes": "No shared store in this package: the two elements share a module object and an EventTarget."
         }
       ]
     },
     {
       "jods_version": "6.1.0",
       "jods_commit": "68e2f965",
-      "measured_at": "2026-12-29T21:59:07.959Z",
+      "measured_at": "2026-12-29T22:22:03Z",
       "tools": {
-        "node": "24.x",
+        "node": "24.24.0",
         "pnpm": "10.11.0",
-        "bundler": "esbuild 0.25.12",
+        "bundler": "esbuild 0.28.2",
         "minifier": "esbuild",
         "gzip": "zlib level 9",
-        "browser": "not used (size and loc only)"
+        "browser": "chromium 161.0.8219.4 (playwright 1.66.1)"
       },
       "libraries": [
         {
@@ -312,11 +312,11 @@
           "includes_store": true,
           "size_gzip_b": {
             "counter": 7339,
-            "app": 7744
+            "app": 7672
           },
           "loc": {
             "counter": 13,
-            "app": 79
+            "app": 60
           },
           "runtime": {
             "create_1k_ms": null,
@@ -334,23 +334,23 @@
           "not_measured": [
             {
               "field": "runtime",
-              "reason": "owned by runtime scorecard; not measured by size harness"
+              "reason": "runtime benchmark not recorded for this release"
             }
           ],
           "notes": ""
         },
         {
-          "name": "lit",
+          "name": "Lit",
           "version": "3.3.3",
-          "entry": "lit (LitElement + html)",
+          "entry": "lit",
           "includes_store": false,
           "size_gzip_b": {
-            "counter": 6009,
-            "app": 6611
+            "counter": 5889,
+            "app": 6351
           },
           "loc": {
-            "counter": 17,
-            "app": 133
+            "counter": 15,
+            "app": 81
           },
           "runtime": {
             "create_1k_ms": null,
@@ -368,10 +368,10 @@
           "not_measured": [
             {
               "field": "runtime",
-              "reason": "owned by runtime scorecard; not measured by size harness"
+              "reason": "runtime benchmark not recorded for this release"
             }
           ],
-          "notes": ""
+          "notes": "No shared store in this package: the two elements share a module object and an EventTarget."
         },
         {
           "name": "FAST Element",
@@ -379,147 +379,11 @@
           "entry": "@microsoft/fast-element",
           "includes_store": false,
           "size_gzip_b": {
-            "counter": 15120,
-            "app": 19265
-          },
-          "loc": {
-            "counter": 18,
-            "app": 132
-          },
-          "runtime": {
-            "create_1k_ms": null,
-            "update_1k_ms": null,
-            "runs": null,
-            "stat": "median",
-            "env": {
-              "browser": null,
-              "os": null,
-              "cpu": null,
-              "cpu_throttle": null,
-              "headless": null
-            }
-          },
-          "not_measured": [
-            {
-              "field": "runtime",
-              "reason": "owned by runtime scorecard; not measured by size harness"
-            }
-          ],
-          "notes": ""
-        },
-        {
-          "name": "hybrids",
-          "version": "9.2.3",
-          "entry": "hybrids (html + define + store in app)",
-          "includes_store": true,
-          "size_gzip_b": {
-            "counter": 10218,
-            "app": 16970
-          },
-          "loc": {
-            "counter": 12,
-            "app": 90
-          },
-          "runtime": {
-            "create_1k_ms": null,
-            "update_1k_ms": null,
-            "runs": null,
-            "stat": "median",
-            "env": {
-              "browser": null,
-              "os": null,
-              "cpu": null,
-              "cpu_throttle": null,
-              "headless": null
-            }
-          },
-          "not_measured": [
-            {
-              "field": "runtime",
-              "reason": "owned by runtime scorecard; not measured by size harness"
-            }
-          ],
-          "notes": ""
-        },
-        {
-          "name": "atomico",
-          "version": "2.2.0",
-          "entry": "atomico (c + h + hooks)",
-          "includes_store": false,
-          "size_gzip_b": {
-            "counter": 4404,
-            "app": 4830
-          },
-          "loc": {
-            "counter": 14,
-            "app": 113
-          },
-          "runtime": {
-            "create_1k_ms": null,
-            "update_1k_ms": null,
-            "runs": null,
-            "stat": "median",
-            "env": {
-              "browser": null,
-              "os": null,
-              "cpu": null,
-              "cpu_throttle": null,
-              "headless": null
-            }
-          },
-          "not_measured": [
-            {
-              "field": "runtime",
-              "reason": "owned by runtime scorecard; not measured by size harness"
-            }
-          ],
-          "notes": ""
-        },
-        {
-          "name": "Stencil",
-          "version": "4.45.8",
-          "entry": "@stencil/core (compiled dist-custom-elements, externalRuntime: false)",
-          "includes_store": false,
-          "size_gzip_b": {
-            "counter": 4283,
-            "app": 5552
+            "counter": 15106,
+            "app": 19037
           },
           "loc": {
             "counter": 15,
-            "app": 122
-          },
-          "runtime": {
-            "create_1k_ms": null,
-            "update_1k_ms": null,
-            "runs": null,
-            "stat": "median",
-            "env": {
-              "browser": null,
-              "os": null,
-              "cpu": null,
-              "cpu_throttle": null,
-              "headless": null
-            }
-          },
-          "not_measured": [
-            {
-              "field": "runtime",
-              "reason": "owned by runtime scorecard; not measured by size harness"
-            }
-          ],
-          "notes": "counter: Stencil dist-custom-elements with externalRuntime: false, then esbuild minify + gzip level 9; app: Stencil dist-custom-elements with externalRuntime: false, then esbuild minify + gzip level 9"
-        },
-        {
-          "name": "Lume Element",
-          "version": "0.17.1",
-          "entry": "@lume/element + solid-js/html",
-          "includes_store": false,
-          "size_gzip_b": {
-            "counter": 18809,
-            "app": 19235
-          },
-          "loc": {
-            "counter": 14,
             "app": 73
           },
           "runtime": {
@@ -538,23 +402,23 @@
           "not_measured": [
             {
               "field": "runtime",
-              "reason": "owned by runtime scorecard; not measured by size harness"
+              "reason": "runtime benchmark not recorded for this release"
             }
           ],
-          "notes": ""
+          "notes": "The two elements share an instance of a plain class with observable properties."
         },
         {
-          "name": "Web Component Base",
-          "version": "6.2.1",
-          "entry": "web-component-base (WebComponent + html)",
-          "includes_store": false,
+          "name": "Hybrids",
+          "version": "9.2.3",
+          "entry": "hybrids",
+          "includes_store": true,
           "size_gzip_b": {
-            "counter": 3283,
-            "app": 3850
+            "counter": 10218,
+            "app": 16851
           },
           "loc": {
-            "counter": 13,
-            "app": 120
+            "counter": 12,
+            "app": 63
           },
           "runtime": {
             "create_1k_ms": null,
@@ -572,24 +436,160 @@
           "not_measured": [
             {
               "field": "runtime",
-              "reason": "owned by runtime scorecard; not measured by size harness"
+              "reason": "runtime benchmark not recorded for this release"
             }
           ],
-          "notes": ""
+          "notes": "Only the app imports the Hybrids store. The counter keeps its count on the element."
+        },
+        {
+          "name": "Atomico",
+          "version": "2.2.0",
+          "entry": "atomico + atomico/jsx-runtime",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": 4290,
+            "app": 4667
+          },
+          "loc": {
+            "counter": 11,
+            "app": 74
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "runtime benchmark not recorded for this release"
+            }
+          ],
+          "notes": "No shared store in this package: the two elements share a module object and an EventTarget."
+        },
+        {
+          "name": "Stencil",
+          "version": "4.45.8",
+          "entry": "@stencil/core",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": 4358,
+            "app": 5364
+          },
+          "loc": {
+            "counter": 13,
+            "app": 98
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "runtime benchmark not recorded for this release"
+            }
+          ],
+          "notes": "Compiled by Stencil (dist-custom-elements, auto-define-custom-elements, externalRuntime: false), then bundled with esbuild. No shared store in this package: the two elements share a module object and an EventTarget."
+        },
+        {
+          "name": "Lume Element",
+          "version": "0.17.1",
+          "entry": "@lume/element + solid-js + solid-js/html",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": 19242,
+            "app": 20122
+          },
+          "loc": {
+            "counter": 10,
+            "app": 60
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "runtime benchmark not recorded for this release"
+            }
+          ],
+          "notes": "Bundled with solid-js 1.9.21. The two elements share Solid signals."
+        },
+        {
+          "name": "Web Component Base",
+          "version": "6.2.1",
+          "entry": "web-component-base",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": 2926,
+            "app": 3384
+          },
+          "loc": {
+            "counter": 11,
+            "app": 79
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "runtime benchmark not recorded for this release"
+            }
+          ],
+          "notes": "No shared store in this package: the two elements share a module object and an EventTarget."
         }
       ]
     },
     {
       "jods_version": "6.2.0",
       "jods_commit": "39b5097f",
-      "measured_at": "2026-12-29T21:59:07.959Z",
+      "measured_at": "2026-12-29T22:22:09Z",
       "tools": {
-        "node": "24.x",
+        "node": "24.24.0",
         "pnpm": "10.11.0",
-        "bundler": "esbuild 0.25.12",
+        "bundler": "esbuild 0.28.2",
         "minifier": "esbuild",
         "gzip": "zlib level 9",
-        "browser": "not used (size and loc only)"
+        "browser": "chromium 161.0.8219.4 (playwright 1.66.1)"
       },
       "libraries": [
         {
@@ -599,11 +599,11 @@
           "includes_store": true,
           "size_gzip_b": {
             "counter": 7339,
-            "app": 7744
+            "app": 7672
           },
           "loc": {
             "counter": 13,
-            "app": 79
+            "app": 60
           },
           "runtime": {
             "create_1k_ms": null,
@@ -621,23 +621,23 @@
           "not_measured": [
             {
               "field": "runtime",
-              "reason": "owned by runtime scorecard; not measured by size harness"
+              "reason": "runtime benchmark not recorded for this release"
             }
           ],
           "notes": ""
         },
         {
-          "name": "lit",
+          "name": "Lit",
           "version": "3.3.3",
-          "entry": "lit (LitElement + html)",
+          "entry": "lit",
           "includes_store": false,
           "size_gzip_b": {
-            "counter": 6009,
-            "app": 6611
+            "counter": 5889,
+            "app": 6351
           },
           "loc": {
-            "counter": 17,
-            "app": 133
+            "counter": 15,
+            "app": 81
           },
           "runtime": {
             "create_1k_ms": null,
@@ -655,10 +655,10 @@
           "not_measured": [
             {
               "field": "runtime",
-              "reason": "owned by runtime scorecard; not measured by size harness"
+              "reason": "runtime benchmark not recorded for this release"
             }
           ],
-          "notes": ""
+          "notes": "No shared store in this package: the two elements share a module object and an EventTarget."
         },
         {
           "name": "FAST Element",
@@ -666,147 +666,11 @@
           "entry": "@microsoft/fast-element",
           "includes_store": false,
           "size_gzip_b": {
-            "counter": 15120,
-            "app": 19265
-          },
-          "loc": {
-            "counter": 18,
-            "app": 132
-          },
-          "runtime": {
-            "create_1k_ms": null,
-            "update_1k_ms": null,
-            "runs": null,
-            "stat": "median",
-            "env": {
-              "browser": null,
-              "os": null,
-              "cpu": null,
-              "cpu_throttle": null,
-              "headless": null
-            }
-          },
-          "not_measured": [
-            {
-              "field": "runtime",
-              "reason": "owned by runtime scorecard; not measured by size harness"
-            }
-          ],
-          "notes": ""
-        },
-        {
-          "name": "hybrids",
-          "version": "9.2.3",
-          "entry": "hybrids (html + define + store in app)",
-          "includes_store": true,
-          "size_gzip_b": {
-            "counter": 10218,
-            "app": 16970
-          },
-          "loc": {
-            "counter": 12,
-            "app": 90
-          },
-          "runtime": {
-            "create_1k_ms": null,
-            "update_1k_ms": null,
-            "runs": null,
-            "stat": "median",
-            "env": {
-              "browser": null,
-              "os": null,
-              "cpu": null,
-              "cpu_throttle": null,
-              "headless": null
-            }
-          },
-          "not_measured": [
-            {
-              "field": "runtime",
-              "reason": "owned by runtime scorecard; not measured by size harness"
-            }
-          ],
-          "notes": ""
-        },
-        {
-          "name": "atomico",
-          "version": "2.2.0",
-          "entry": "atomico (c + h + hooks)",
-          "includes_store": false,
-          "size_gzip_b": {
-            "counter": 4404,
-            "app": 4830
-          },
-          "loc": {
-            "counter": 14,
-            "app": 113
-          },
-          "runtime": {
-            "create_1k_ms": null,
-            "update_1k_ms": null,
-            "runs": null,
-            "stat": "median",
-            "env": {
-              "browser": null,
-              "os": null,
-              "cpu": null,
-              "cpu_throttle": null,
-              "headless": null
-            }
-          },
-          "not_measured": [
-            {
-              "field": "runtime",
-              "reason": "owned by runtime scorecard; not measured by size harness"
-            }
-          ],
-          "notes": ""
-        },
-        {
-          "name": "Stencil",
-          "version": "4.45.8",
-          "entry": "@stencil/core (compiled dist-custom-elements, externalRuntime: false)",
-          "includes_store": false,
-          "size_gzip_b": {
-            "counter": 4283,
-            "app": 5552
+            "counter": 15106,
+            "app": 19037
           },
           "loc": {
             "counter": 15,
-            "app": 122
-          },
-          "runtime": {
-            "create_1k_ms": null,
-            "update_1k_ms": null,
-            "runs": null,
-            "stat": "median",
-            "env": {
-              "browser": null,
-              "os": null,
-              "cpu": null,
-              "cpu_throttle": null,
-              "headless": null
-            }
-          },
-          "not_measured": [
-            {
-              "field": "runtime",
-              "reason": "owned by runtime scorecard; not measured by size harness"
-            }
-          ],
-          "notes": "counter: Stencil dist-custom-elements with externalRuntime: false, then esbuild minify + gzip level 9; app: Stencil dist-custom-elements with externalRuntime: false, then esbuild minify + gzip level 9"
-        },
-        {
-          "name": "Lume Element",
-          "version": "0.17.1",
-          "entry": "@lume/element + solid-js/html",
-          "includes_store": false,
-          "size_gzip_b": {
-            "counter": 18809,
-            "app": 19235
-          },
-          "loc": {
-            "counter": 14,
             "app": 73
           },
           "runtime": {
@@ -825,23 +689,23 @@
           "not_measured": [
             {
               "field": "runtime",
-              "reason": "owned by runtime scorecard; not measured by size harness"
+              "reason": "runtime benchmark not recorded for this release"
             }
           ],
-          "notes": ""
+          "notes": "The two elements share an instance of a plain class with observable properties."
         },
         {
-          "name": "Web Component Base",
-          "version": "6.2.1",
-          "entry": "web-component-base (WebComponent + html)",
-          "includes_store": false,
+          "name": "Hybrids",
+          "version": "9.2.3",
+          "entry": "hybrids",
+          "includes_store": true,
           "size_gzip_b": {
-            "counter": 3283,
-            "app": 3850
+            "counter": 10218,
+            "app": 16851
           },
           "loc": {
-            "counter": 13,
-            "app": 120
+            "counter": 12,
+            "app": 63
           },
           "runtime": {
             "create_1k_ms": null,
@@ -859,24 +723,160 @@
           "not_measured": [
             {
               "field": "runtime",
-              "reason": "owned by runtime scorecard; not measured by size harness"
+              "reason": "runtime benchmark not recorded for this release"
             }
           ],
-          "notes": ""
+          "notes": "Only the app imports the Hybrids store. The counter keeps its count on the element."
+        },
+        {
+          "name": "Atomico",
+          "version": "2.2.0",
+          "entry": "atomico + atomico/jsx-runtime",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": 4290,
+            "app": 4667
+          },
+          "loc": {
+            "counter": 11,
+            "app": 74
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "runtime benchmark not recorded for this release"
+            }
+          ],
+          "notes": "No shared store in this package: the two elements share a module object and an EventTarget."
+        },
+        {
+          "name": "Stencil",
+          "version": "4.45.8",
+          "entry": "@stencil/core",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": 4358,
+            "app": 5364
+          },
+          "loc": {
+            "counter": 13,
+            "app": 98
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "runtime benchmark not recorded for this release"
+            }
+          ],
+          "notes": "Compiled by Stencil (dist-custom-elements, auto-define-custom-elements, externalRuntime: false), then bundled with esbuild. No shared store in this package: the two elements share a module object and an EventTarget."
+        },
+        {
+          "name": "Lume Element",
+          "version": "0.17.1",
+          "entry": "@lume/element + solid-js + solid-js/html",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": 19242,
+            "app": 20122
+          },
+          "loc": {
+            "counter": 10,
+            "app": 60
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "runtime benchmark not recorded for this release"
+            }
+          ],
+          "notes": "Bundled with solid-js 1.9.21. The two elements share Solid signals."
+        },
+        {
+          "name": "Web Component Base",
+          "version": "6.2.1",
+          "entry": "web-component-base",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": 2926,
+            "app": 3384
+          },
+          "loc": {
+            "counter": 11,
+            "app": 79
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "runtime benchmark not recorded for this release"
+            }
+          ],
+          "notes": "No shared store in this package: the two elements share a module object and an EventTarget."
         }
       ]
     },
     {
       "jods_version": "6.2.1",
       "jods_commit": "8c4d83ea",
-      "measured_at": "2026-12-29T21:59:07.959Z",
+      "measured_at": "2026-12-29T22:22:13Z",
       "tools": {
-        "node": "24.x",
+        "node": "24.24.0",
         "pnpm": "10.11.0",
-        "bundler": "esbuild 0.25.12",
+        "bundler": "esbuild 0.28.2",
         "minifier": "esbuild",
         "gzip": "zlib level 9",
-        "browser": "not used (size and loc only)"
+        "browser": "chromium 161.0.8219.4 (playwright 1.66.1)"
       },
       "libraries": [
         {
@@ -886,11 +886,11 @@
           "includes_store": true,
           "size_gzip_b": {
             "counter": 7380,
-            "app": 7785
+            "app": 7713
           },
           "loc": {
             "counter": 13,
-            "app": 79
+            "app": 60
           },
           "runtime": {
             "create_1k_ms": null,
@@ -908,23 +908,23 @@
           "not_measured": [
             {
               "field": "runtime",
-              "reason": "owned by runtime scorecard; not measured by size harness"
+              "reason": "runtime benchmark not recorded for this release"
             }
           ],
           "notes": ""
         },
         {
-          "name": "lit",
+          "name": "Lit",
           "version": "3.3.3",
-          "entry": "lit (LitElement + html)",
+          "entry": "lit",
           "includes_store": false,
           "size_gzip_b": {
-            "counter": 6009,
-            "app": 6611
+            "counter": 5889,
+            "app": 6351
           },
           "loc": {
-            "counter": 17,
-            "app": 133
+            "counter": 15,
+            "app": 81
           },
           "runtime": {
             "create_1k_ms": null,
@@ -942,10 +942,10 @@
           "not_measured": [
             {
               "field": "runtime",
-              "reason": "owned by runtime scorecard; not measured by size harness"
+              "reason": "runtime benchmark not recorded for this release"
             }
           ],
-          "notes": ""
+          "notes": "No shared store in this package: the two elements share a module object and an EventTarget."
         },
         {
           "name": "FAST Element",
@@ -953,147 +953,11 @@
           "entry": "@microsoft/fast-element",
           "includes_store": false,
           "size_gzip_b": {
-            "counter": 15120,
-            "app": 19265
-          },
-          "loc": {
-            "counter": 18,
-            "app": 132
-          },
-          "runtime": {
-            "create_1k_ms": null,
-            "update_1k_ms": null,
-            "runs": null,
-            "stat": "median",
-            "env": {
-              "browser": null,
-              "os": null,
-              "cpu": null,
-              "cpu_throttle": null,
-              "headless": null
-            }
-          },
-          "not_measured": [
-            {
-              "field": "runtime",
-              "reason": "owned by runtime scorecard; not measured by size harness"
-            }
-          ],
-          "notes": ""
-        },
-        {
-          "name": "hybrids",
-          "version": "9.2.3",
-          "entry": "hybrids (html + define + store in app)",
-          "includes_store": true,
-          "size_gzip_b": {
-            "counter": 10218,
-            "app": 16970
-          },
-          "loc": {
-            "counter": 12,
-            "app": 90
-          },
-          "runtime": {
-            "create_1k_ms": null,
-            "update_1k_ms": null,
-            "runs": null,
-            "stat": "median",
-            "env": {
-              "browser": null,
-              "os": null,
-              "cpu": null,
-              "cpu_throttle": null,
-              "headless": null
-            }
-          },
-          "not_measured": [
-            {
-              "field": "runtime",
-              "reason": "owned by runtime scorecard; not measured by size harness"
-            }
-          ],
-          "notes": ""
-        },
-        {
-          "name": "atomico",
-          "version": "2.2.0",
-          "entry": "atomico (c + h + hooks)",
-          "includes_store": false,
-          "size_gzip_b": {
-            "counter": 4404,
-            "app": 4830
-          },
-          "loc": {
-            "counter": 14,
-            "app": 113
-          },
-          "runtime": {
-            "create_1k_ms": null,
-            "update_1k_ms": null,
-            "runs": null,
-            "stat": "median",
-            "env": {
-              "browser": null,
-              "os": null,
-              "cpu": null,
-              "cpu_throttle": null,
-              "headless": null
-            }
-          },
-          "not_measured": [
-            {
-              "field": "runtime",
-              "reason": "owned by runtime scorecard; not measured by size harness"
-            }
-          ],
-          "notes": ""
-        },
-        {
-          "name": "Stencil",
-          "version": "4.45.8",
-          "entry": "@stencil/core (compiled dist-custom-elements, externalRuntime: false)",
-          "includes_store": false,
-          "size_gzip_b": {
-            "counter": 4283,
-            "app": 5552
+            "counter": 15106,
+            "app": 19037
           },
           "loc": {
             "counter": 15,
-            "app": 122
-          },
-          "runtime": {
-            "create_1k_ms": null,
-            "update_1k_ms": null,
-            "runs": null,
-            "stat": "median",
-            "env": {
-              "browser": null,
-              "os": null,
-              "cpu": null,
-              "cpu_throttle": null,
-              "headless": null
-            }
-          },
-          "not_measured": [
-            {
-              "field": "runtime",
-              "reason": "owned by runtime scorecard; not measured by size harness"
-            }
-          ],
-          "notes": "counter: Stencil dist-custom-elements with externalRuntime: false, then esbuild minify + gzip level 9; app: Stencil dist-custom-elements with externalRuntime: false, then esbuild minify + gzip level 9"
-        },
-        {
-          "name": "Lume Element",
-          "version": "0.17.1",
-          "entry": "@lume/element + solid-js/html",
-          "includes_store": false,
-          "size_gzip_b": {
-            "counter": 18809,
-            "app": 19235
-          },
-          "loc": {
-            "counter": 14,
             "app": 73
           },
           "runtime": {
@@ -1112,23 +976,23 @@
           "not_measured": [
             {
               "field": "runtime",
-              "reason": "owned by runtime scorecard; not measured by size harness"
+              "reason": "runtime benchmark not recorded for this release"
             }
           ],
-          "notes": ""
+          "notes": "The two elements share an instance of a plain class with observable properties."
         },
         {
-          "name": "Web Component Base",
-          "version": "6.2.1",
-          "entry": "web-component-base (WebComponent + html)",
-          "includes_store": false,
+          "name": "Hybrids",
+          "version": "9.2.3",
+          "entry": "hybrids",
+          "includes_store": true,
           "size_gzip_b": {
-            "counter": 3283,
-            "app": 3850
+            "counter": 10218,
+            "app": 16851
           },
           "loc": {
-            "counter": 13,
-            "app": 120
+            "counter": 12,
+            "app": 63
           },
           "runtime": {
             "create_1k_ms": null,
@@ -1146,10 +1010,146 @@
           "not_measured": [
             {
               "field": "runtime",
-              "reason": "owned by runtime scorecard; not measured by size harness"
+              "reason": "runtime benchmark not recorded for this release"
             }
           ],
-          "notes": ""
+          "notes": "Only the app imports the Hybrids store. The counter keeps its count on the element."
+        },
+        {
+          "name": "Atomico",
+          "version": "2.2.0",
+          "entry": "atomico + atomico/jsx-runtime",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": 4290,
+            "app": 4667
+          },
+          "loc": {
+            "counter": 11,
+            "app": 74
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "runtime benchmark not recorded for this release"
+            }
+          ],
+          "notes": "No shared store in this package: the two elements share a module object and an EventTarget."
+        },
+        {
+          "name": "Stencil",
+          "version": "4.45.8",
+          "entry": "@stencil/core",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": 4358,
+            "app": 5364
+          },
+          "loc": {
+            "counter": 13,
+            "app": 98
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "runtime benchmark not recorded for this release"
+            }
+          ],
+          "notes": "Compiled by Stencil (dist-custom-elements, auto-define-custom-elements, externalRuntime: false), then bundled with esbuild. No shared store in this package: the two elements share a module object and an EventTarget."
+        },
+        {
+          "name": "Lume Element",
+          "version": "0.17.1",
+          "entry": "@lume/element + solid-js + solid-js/html",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": 19242,
+            "app": 20122
+          },
+          "loc": {
+            "counter": 10,
+            "app": 60
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "runtime benchmark not recorded for this release"
+            }
+          ],
+          "notes": "Bundled with solid-js 1.9.21. The two elements share Solid signals."
+        },
+        {
+          "name": "Web Component Base",
+          "version": "6.2.1",
+          "entry": "web-component-base",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": 2926,
+            "app": 3384
+          },
+          "loc": {
+            "counter": 11,
+            "app": 79
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "runtime benchmark not recorded for this release"
+            }
+          ],
+          "notes": "No shared store in this package: the two elements share a module object and an EventTarget."
         }
       ]
     }

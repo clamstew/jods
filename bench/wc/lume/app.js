@@ -1,81 +1,68 @@
 import { Element, element } from "@lume/element";
+import { createSignal, For } from "solid-js";
 import html from "solid-js/html";
-import { createSignal } from "solid-js";
 
 const [items, setItems] = createSignal([]);
 const [filter, setFilter] = createSignal("all");
 let nextId = 1;
 
-function remaining() {
-  return items().filter((t) => !t.done).length;
+const remaining = () => items().filter((item) => !item.done).length;
+
+const visible = () =>
+  items().filter(
+    (item) => filter() === "all" || item.done === (filter() === "done"),
+  );
+
+function add(event) {
+  event.preventDefault();
+  const input = event.target.elements.text;
+  const text = input.value.trim();
+  if (!text) return;
+  setItems([...items(), { id: nextId++, text, done: false }]);
+  input.value = "";
 }
 
-function visible() {
-  const list = items();
-  const f = filter();
-  if (f === "active") return list.filter((t) => !t.done);
-  if (f === "completed") return list.filter((t) => t.done);
-  return list;
+function toggle(id) {
+  setItems(items().map((i) => (i.id === id ? { ...i, done: !i.done } : i)));
 }
 
-function addTodo(text) {
-  const value = text.trim();
-  if (!value) return;
-  setItems([...items(), { id: nextId++, text: value, done: false }]);
+function remove(id) {
+  setItems(items().filter((i) => i.id !== id));
 }
 
-function toggleTodo(id) {
-  setItems(items().map((t) => (t.id === id ? { ...t, done: !t.done } : t)));
+@element("todo-app")
+class TodoApp extends Element {
+  template = () => html`
+    <form onsubmit=${add}>
+      <input name="text" />
+      <button>Add</button>
+    </form>
+    <nav>
+      ${["all", "active", "done"].map(
+        (name) =>
+          html`<button onclick=${() => setFilter(name)}>${name}</button>`,
+      )}
+    </nav>
+    <ul>
+      <${For} each=${visible}>
+        ${(item) => html`
+          <li>
+            <input
+              type="checkbox"
+              checked=${item.done}
+              onchange=${() => toggle(item.id)}
+            />
+            <span>${item.text}</span>
+            <button onclick=${() => remove(item.id)}>Remove</button>
+          </li>
+        `}
+      </>
+    </ul>
+    <p>${remaining} left</p>
+  `;
 }
 
-function removeTodo(id) {
-  setItems(items().filter((t) => t.id !== id));
+@element("todo-count")
+class TodoCount extends Element {
+  template = () => html`<span>${remaining} left</span>`;
 }
-
-export const TodoApp = element("todo-app")(
-  class extends Element {
-    template = () => html`
-      <form
-        onsubmit=${(e) => {
-          e.preventDefault();
-          const input = e.target.querySelector("input");
-          addTodo(input.value);
-          input.value = "";
-        }}
-      >
-        <input name="text" placeholder="What needs doing?" />
-        <button type="submit">Add</button>
-      </form>
-      <div>
-        <button onclick=${() => setFilter("all")}>All</button>
-        <button onclick=${() => setFilter("active")}>Active</button>
-        <button onclick=${() => setFilter("completed")}>Completed</button>
-      </div>
-      <ul>
-        ${() =>
-          visible().map(
-            (t) => html`
-              <li>
-                <label>
-                  <input
-                    type="checkbox"
-                    checked=${t.done}
-                    onchange=${() => toggleTodo(t.id)}
-                  />
-                  ${t.text}
-                </label>
-                <button onclick=${() => removeTodo(t.id)}>Remove</button>
-              </li>
-            `,
-          )}
-      </ul>
-      <p>${() => remaining()} left</p>
-    `;
-  },
-);
-
-export const TodoCount = element("todo-count")(
-  class extends Element {
-    template = () => html` <span>${() => remaining()} left</span> `;
-  },
-);

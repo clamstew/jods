@@ -1,58 +1,55 @@
-import { Component, State, h, Host } from "@stencil/core";
-import { bus } from "./state";
+import { Component, Host, State, h } from "@stencil/core";
+import {
+  add,
+  changes,
+  remaining,
+  remove,
+  toggle,
+  update,
+  visible,
+} from "./todos";
 
 @Component({ tag: "todo-app", shadow: true })
 export class TodoApp {
-  @State() tick: number = 0;
-  private unsub?: () => void;
+  @State() version = 0;
+  refresh = () => this.version++;
 
   connectedCallback() {
-    this.unsub = bus.subscribe(() => {
-      this.tick = this.tick + 1;
-    });
+    changes.addEventListener("change", this.refresh);
   }
 
   disconnectedCallback() {
-    this.unsub?.();
+    changes.removeEventListener("change", this.refresh);
   }
 
-  private onSubmit = (e: Event) => {
-    e.preventDefault();
-    const form = e.target as HTMLFormElement;
-    const input = form.querySelector("input") as HTMLInputElement;
-    bus.add(input.value);
-    input.value = "";
-  };
-
   render() {
-    void this.tick;
     return (
       <Host>
-        <form onSubmit={this.onSubmit}>
-          <input name="text" placeholder="What needs doing?" />
-          <button type="submit">Add</button>
+        <form onSubmit={add}>
+          <input name="text" />
+          <button>Add</button>
         </form>
-        <div>
-          <button onClick={() => bus.setFilter("all")}>All</button>
-          <button onClick={() => bus.setFilter("active")}>Active</button>
-          <button onClick={() => bus.setFilter("completed")}>Completed</button>
-        </div>
+        <nav>
+          {["all", "active", "done"].map((filter) => (
+            <button key={filter} onClick={() => update({ filter })}>
+              {filter}
+            </button>
+          ))}
+        </nav>
         <ul>
-          {bus.visible().map((t) => (
-            <li key={t.id}>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={t.done}
-                  onChange={() => bus.toggle(t.id)}
-                />
-                {t.text}
-              </label>
-              <button onClick={() => bus.remove(t.id)}>Remove</button>
+          {visible().map((item) => (
+            <li key={item.id}>
+              <input
+                type="checkbox"
+                checked={item.done}
+                onChange={() => toggle(item.id)}
+              />
+              <span>{item.text}</span>
+              <button onClick={() => remove(item.id)}>Remove</button>
             </li>
           ))}
         </ul>
-        <p>{bus.remaining()} left</p>
+        <p>{remaining()} left</p>
       </Host>
     );
   }
