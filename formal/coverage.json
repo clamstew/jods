@@ -2444,7 +2444,7 @@
       "PersistSync.tla",
       "LazyCore.tla"
     ],
-    "note": "Unpinned CI-replayed protocol models covering jods/sync, jods/persist, jods/persist/local, and the planned lazy core."
+    "note": "Unpinned CI-replayed protocol models covering jods/sync, jods/persist, jods/persist/local, and the planned lazy core. persist-8 is fixed by #662 (fix for #317), not yet released."
   },
   "updatesAt6cd65753a": {
     "commit": "6cd65753af95eee1eff18648b6a2286ed634f6b3",

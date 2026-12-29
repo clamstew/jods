@@ -16,7 +16,8 @@ export type { WebPersistOptions };
 export interface LocalPersistOptions<T = any> extends WebPersistOptions<T> {
   /**
    * Can the app use what is stored? When it returns false or throws, the store keeps its
-   * own values, and the next save replaces what was stored. That goes to `<key>.backup` first.
+   * own values, and the next save replaces what was stored. That goes to `<key>.backup` first,
+   * and to `<key>.backup2` when there is a backup already.
    */
   validate?: (stored: any) => boolean | { valid: boolean; message?: string };
 }
@@ -187,8 +188,11 @@ export function persist(
           now = parse("", store);
           for (const k in now) if (drop(k)) delete now[k];
           now.version = ver ?? now.version; // throws when JSON cannot write the store
-          // A backup is never overwritten
-          if (raw && raw != used && !s.getItem(key + ".backup")) s.setItem(key + ".backup", raw);
+          if (raw && raw != used) {
+            const bak = key + ".backup"; // bak: backup key. The first one stays, the latest one gets a 2
+            const old = s.getItem(bak); // old: first backup
+            if (old != raw) s.setItem(bak + (old ? 2 : ""), raw);
+          }
           s.setItem(key, text(now));
           last = seen = now;
         }
