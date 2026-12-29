@@ -484,9 +484,9 @@ Published builds have none of this. Vite (`vite dev`) and webpack (`mode: "devel
 
 ### ⚛️ React and Preact (`jods/react`, `jods/preact`) {#react}
 
-From `jods/react`, `useJods(store)` returns the state. Without a selector, the component re-renders when a value it read has changed. A write to another top-level key does not. A nested object or array counts as one value, so a change inside it re-renders the component. The selector form is unchanged: `useJods(store, selector)` re-renders when the selected value changes.
+From `jods/react`, `useJods(store)` returns the state. Without a selector, the component re-renders when a value it read has changed. Nested keys follow the same rule as `computed()` and `onUpdate()`. Reading `store.user.name` does not re-render when `user.age` changes. Replacing `user` does. Taking `store.user` without reading a key inside it does not hear of `user.name = "Ash"`. `Object.keys()`, `"age" in store.user`, and a spread of `store.user` hear when a key is added or deleted. The selector form re-renders when the selected value changes. A selector that returns an object or array still re-renders on an in-place change inside it.
 
-From `jods/preact`, `useJods(store)` returns the state and renders the component after every change to the store.
+From `jods/preact`, `useJods(store)` returns the state. The component re-renders when a value it read has changed, with the same nested-read rule as React without a selector. Preact `useJods` has no selector.
 
 Read from the hook, and write to the store:
 

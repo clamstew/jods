@@ -484,9 +484,9 @@ Les versions publiées ne contiennent rien de tout cela. Vite (`vite dev`) et we
 
 ### ⚛️ React et Preact (`jods/react`, `jods/preact`) {#react}
 
-Depuis `jods/react`, `useJods(store)` retourne l'état. Sans sélecteur, le composant ne se rend à nouveau que lorsqu'une valeur qu'il a lue a changé. Une écriture sur une autre clé de premier niveau ne le rend pas. Un objet ou un tableau imbriqué compte comme une seule valeur, donc un changement à l'intérieur le rend à nouveau. Le sélecteur ne change pas : `useJods(store, selector)` se rend lorsque la valeur sélectionnée change.
+Depuis `jods/react`, `useJods(store)` retourne l'état. Sans sélecteur, le composant ne se rend à nouveau que lorsqu'une valeur qu'il a lue a changé. Les clés imbriquées suivent la même règle que `computed()` et `onUpdate()`. Lire `store.user.name` ne rend pas à nouveau quand `user.age` change. Remplacer `user` le fait. Prendre `store.user` sans lire une clé à l'intérieur n'entend pas `user.name = "Ash"`. `Object.keys()`, `"age" in store.user` et une copie de `store.user` entendent quand une clé est ajoutée ou supprimée. Le sélecteur se rend lorsque la valeur sélectionnée change. Un sélecteur qui retourne un objet ou un tableau se rend encore lors d'un changement à l'intérieur.
 
-Depuis `jods/preact`, `useJods(store)` retourne l'état et rend le composant après chaque changement du store.
+Depuis `jods/preact`, `useJods(store)` retourne l'état. Le composant se rend à nouveau lorsqu'une valeur qu'il a lue a changé, avec la même règle de lecture imbriquée que React sans sélecteur. `useJods` de Preact n'a pas de sélecteur.
 
 Lisez-y les valeurs, et écrivez dans le store :
 

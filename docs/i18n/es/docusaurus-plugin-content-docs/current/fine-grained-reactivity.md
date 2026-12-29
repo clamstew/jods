@@ -41,12 +41,12 @@ Usa `json(app)` cuando te interesen todos los cambios, por ejemplo para comparar
 | `render()` en un `JodsElement` | cambia un valor que leyó, una vez para varias escrituras |
 | `computed()` | ha cambiado un valor que leyó, y alguien pide el resultado |
 | `onUpdate(store, fn)`, `store.subscribe(fn)` | cambia un valor que leyó, o un `computed()` que leyó da otro valor |
-| `useJods(store)` en React | cambia un valor que leyó |
-| `useJods(store)` en Preact | cambia cualquier cosa del store |
+| `useJods(store)` en React, sin selector | cambia un valor que leyó |
+| `useJods(store)` en Preact | cambia un valor que leyó |
 
 Con `onUpdate`, un callback que lee `app.user.name` no se ejecuta cuando cambia `app.user.age`. Lee cada valor que necesitas. Hasta la 5.x, las dos escrituras lo ejecutaban, porque las dos están debajo de `user`.
 
-En React, `useJods(store)` sin selector anota cada valor que leyó el componente. Un objeto o array anidado cuenta como un solo valor, así que un cambio dentro de él vuelve a renderizar el componente. En Preact, `useJods` sigue ejecutando el componente con cada cambio del store. `React.memo` no ve un `push()`, porque la lista sigue siendo el mismo objeto: pasa los valores que muestra el hijo.
+En React y en Preact, `useJods(store)` anota cada valor que leyó el componente, también las claves anidadas. Un componente que lee `app.user.name` no se vuelve a renderizar cuando cambia `app.user.age`. `React.memo` no ve un `push()`, porque la lista sigue siendo el mismo objeto: pasa los valores que muestra el hijo.
 
 ## Lo que lee puede cambiar
 

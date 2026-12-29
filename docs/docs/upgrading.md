@@ -99,6 +99,7 @@ These changes can matter if you come from 6.0:
 | After 6.0 | `jods/react` needs React 18 or later. It uses `useSyncExternalStore` from `"react"`. React 16.8 and 17 are no longer supported. Optional `useJods(store, selector, isEqual)` skips re-renders when the selected value is unchanged. |
 | After 6.0 | `subscribe()` and `onUpdate()` return a function with `Symbol.dispose`, so `using stop = store.subscribe(...)` unsubscribes at the end of the block. |
 | After 6.0 | Without a selector, `useJods(store)` re-renders only when a value the component read has changed. |
+| After 6.1 | Nested reads match core. Reading `store.user.name` does not re-render when `user.age` changes. `useJods` from `jods/preact` follows the same rule, so it no longer re-renders after every store change. |
 | 6.1 | `ancestor()` throws when no parent matches. Pass `{ optional: true }` to get `null`. Prefer `const { tabs } = ancestor(this, XTabs);`. |
 
 ## From version 4 {#from-version-4}
