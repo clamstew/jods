@@ -117,7 +117,7 @@ Besides: `random/by-hand.mjs` and `random/connection.mjs` (single cases), `app/t
 
 ## What an independent review found
 
-Clay asked for a second look by another model. It got my ideas before I built them, and tried to break them. The report: [`fable/review.md`](./fable/review.md). It changed a lot:
+Clay asked for a second look by another model. It got my ideas before I built them, and tried to break them. The report: [`review/`](./review). It changed a lot:
 
 | It found | Now |
 | --- | --- |

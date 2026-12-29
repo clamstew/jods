@@ -1,4 +1,4 @@
-# jods 7.0 ideas: independent review by a Fable agent
+# jods 7.0 ideas: an independent review by another agent
 
 Asked for by Clay on Dec 29. The agent got `../ideas-before.md` and the branch, with the job to break the ideas.
 This is its report, word for word. "Shown" means a script ran on a bundle of this branch (the scripts are beside this

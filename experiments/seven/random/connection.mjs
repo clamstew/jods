@@ -130,7 +130,7 @@ const data = { title: "Board", tasks: [{ id: 1, text: "one", done: false }, { id
   for (const text of ["one,", "one, ", "one, t", "one, tw", "one, two"]) a.s.lines[0] = text, run();
   is("typing in a text of a list leaves nothing behind", [b.s.lines, record(net.server).place(["lines"]).r?.size || 0], [["one, two", "two"], 0]);
 }
-{ // What the review found (../fable/review.md), as it is now
+{ // What the review found (../review), as it is now
   const { now } = Date, as = (ms, fn) => { Date.now = () => now() + ms; try { fn(); flush(); } finally { Date.now = now; } }, day = 864e5, start = { title: "Plan", list: [{ id: 7, title: "Buy milk", done: false }] };
   { // t1: a phone whose clock is three days ahead
     const net = { up: true, server: store(structuredClone(start)) }, phone = page(net, start), laptop = page(net, start); run();
