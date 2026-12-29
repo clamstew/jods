@@ -3,7 +3,7 @@
 //   own    everybody has a part of the data: undo of all gives the start of my part and nothing else, redo of all brings it back
 //   one    one person: undo() and redo() against a list of JSON texts
 //   mark   the test writes down who changed each value last, as this side saw it: undo() and redo() never change a value of somebody else
-import { store, onUpdate, history, record, build, flush } from "./jods.mjs" // made by bundle.mjs;
+import { store, onUpdate, history, record, build, flush } from "./jods.mjs";
 const [, , seconds = 10, ...chosen] = process.argv, modes = chosen.length ? chosen : ["same", "own", "one", "mark"];
 let seed, clock = 1.8e12, id; Date.now = () => (clock += 1);
 const rnd = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -34,7 +34,7 @@ const run = async (mode) => {
   const mark = (a, who, check) => { const now = leaves(JSON.parse(norm(a.s))); for (const [p] of a.at) if (!now.has(p)) a.was.set(p, 1); for (const [p, v] of now) if (!a.at.has(p) && a.was.has(p)) a.by.delete(p); else if (a.at.get(p) !== v) { if (check && a.at.has(p) && a.by.has(p) && a.by.get(p) !== a.i) bad("mark: changed a value of somebody else", p + ": " + a.at.get(p) + " is " + v); a.by.set(p, who); } a.at = now; };
   const send = (a) => { flush(); a.r.collect(); const ops = JSON.stringify(a.r.queue.splice(0)); if (ops !== "[]") for (const b of sides) if (b !== a) { const k = a.i + ">" + b.i; (pipes.get(k) || pipes.set(k, []).get(k)).push(ops); } };
   const deliver = () => { const full = [...pipes].filter(([, q]) => q.length); if (!full.length) return false; const [k, q] = pick(full); const to = sides[+k.split(">")[1]]; if (mode === "mark") mark(to, to.i); to.r.take(JSON.parse(q.splice(any ? int(q.length) : 0, 1)[0])); if (mode === "mark") mark(to, -1); say(k, "arrives", "\n     ", norm(to.s)); return true; };
-  const right = (a, when) => { flush(); a.r.collect(); const x = norm(a.s), y = norm(build(a.r.root, a.r.first)); if (x !== y) bad("the store shows something else than the tree, " + when, "\n store " + x + "\n tree  " + y); };
+  const right = (a, when) => { flush(); a.r.collect(); const x = norm(a.s), y = norm(build(a.r.root)); if (x !== y) bad("the store shows something else than the tree, " + when, "\n store " + x + "\n tree  " + y); };
   const model = [norm(sides[0].s)]; let at = 0;
   function leaves(v, path = [], out = new Map()) { if (v && typeof v === "object") { if (Array.isArray(v)) v.forEach((x, i) => leaves(x, [...path, x?.id !== undefined ? "#" + x.id : i], out)); else for (const k in v) leaves(v[k], [...path, k], out); } else out.set(path.join("/"), v); return out; };
   const doUndo = (a) => { const { h } = a, k = int(5), can = h.canUndo; undos++;
