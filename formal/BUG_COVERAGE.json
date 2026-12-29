@@ -10,13 +10,14 @@
     "statusAtE434023bb": {
       "commit": "e434023bb4f601ccce682eec960a360a1d42bee9",
       "release": "jods@6.0.0 (tag v6.0.0, Release PR #634 + PR #645)",
-      "coreReproductions": "1/20 reproduce (unchanged from 4edf0dba2): only CE-7 (documented behavior). CE-6, FV-500-PEEK, and FV-500-1 remain FIXED.",
-      "historyReproductions": "3/13 reproduce (+2 controls, up from 2/13 at 4edf0dba2): HIST-2 and HIST-6 still reproduce (now intentional via stays() at src/history/core.ts:13-14,154), and HIST-3 REGRESSED in PR #639 (redo/forward travel across delete s.computed resurrects the deleted computed because stays(undefined, computedFn) copies the computed back into was at src/history/core.ts:14,154).",
-      "traceValidation": "30/37 traces admitted (162 total JS transitions), 7 diverged (all 23 StoreCore/ComputedCore/MultiStoreBatch traces admitted; 7/14 HistoryCore traces diverge against 5.x HistoryCore.tla because HistoryCore.tla is not re-modeled for 6.0 change-based undo).",
-      "propertyTests": "27/29 pass, 2 fail (PBT-H3, PBT-H4; 200 runs each; ported off getEntries() and root diff).",
-      "tlc": "168 checks (116 pass, 52 expected CE; 7/8 specs match 6.0.0, HistoryCore.tla not re-modeled for 6.0).",
-      "release600": "PR #598 (fine-grained subscribe/onUpdate tracking, Slot/deep removed in src/core/store/engine.ts), PR #639 (change-based undo rewrite in src/history/core.ts, removed getEntries/getCurrentIndex/back/forward), PR #608 (dropped root diff and entry.diff), PR #610 (imported persist/sync privacy filters), PR #623 (removed jods/context, assignedSlot walk in ancestor()), PR #626 (compact element props), PR #562 (sync delete patch fix), PR #629 (list changes during pause), PR #640 (removed 11 unused files)."
-    }
+      "coreReproductions": "1/20 reproduce: only CE-7 (documented behavior). CE-6, FV-500-PEEK, and FV-500-1 remain FIXED.",
+      "historyReproductions": "3/14 reproduce (+2 controls): HIST-2 and HIST-6 (intentional stays() in 6.0) plus issue #649 (HIST-3 regression). Inverse control HIST-3b is NOT_REPRO on 6.0.0 and REPRODUCED on PR #650 715b4427.",
+      "traceValidation": "37/37 traces admitted (162 total JS transitions), 0 diverged (all 14 HistoryCore traces admitted against re-modeled 6.0 HistoryCore.tla).",
+      "propertyTests": "27/29 pass, 2 fail (expected PBT-H3, PBT-H4; 200 runs each).",
+      "tlc": "174 checks (126 pass, 48 expected CE; HistoryCore.tla re-modeled for 6.0 with v600, pr650a, perStepDeleted modes)."
+    },
+    "totalBugsTracked": 38,
+    "coveredByTla": 22
   },
   "bugs": [
     {
@@ -1042,6 +1043,21 @@
         }
       },
       "explanation": "Found during the PR #530 audit on 9dbcbddb7 and fixed before #530 merged into 5.0.0 (efe7193c4): peek() returns n.h || e where c.h is a fresh object token, so switching from throwing a primitive to returning the identical primitive now notifies subscribers. Verified by PBT-16 (200/200) and repro-bugs.mjs (FV-500-PEEK)."
+    },
+    {
+      "id": "ISSUE-649",
+      "title": "jods/history redo or forward travelTo() across delete s.computed resurrects the deleted computed (HIST-3 regression in 6.0.0)",
+      "link": "https://github.com/clamstew/jods/issues/649",
+      "status": "open_on_main",
+      "coverage": "covered",
+      "model": "tla/HistoryCore.tla",
+      "properties": [
+        "DeletedComputedNotResurrected",
+        "AddedFunctionSurvivesTravel",
+        "ComputedMatchesHistoryPosition"
+      ],
+      "source": "src/history/core.ts:13-14,20,31,142,151 (e434023bb)",
+      "notes": "Introduced by PR #639 (jods@6.0.0). TLC counterexample in HistoryCore[v600].DeletedComputedNotResurrected (5 steps); PR #650 first attempt (715b4427) fixes #649 but fails AddedFunctionSurvivesTravel (4 steps); perStepDeleted passes all 7 invariants."
     }
   ],
   "previousPinnedCommit": "4edf0dba25ff62d186fb265ae7b0d84a2a5c83ef",
@@ -1390,5 +1406,14 @@
     "propertyTests": "27/29 pass, 2 fail (PBT-H3, PBT-H4; 200 runs each).",
     "tlc": "168 checks (116 pass, 52 expected CE; identical matrix to c479ad6ff).",
     "release521": "PR #614 (44ac0978e, fix #603: wraps child ondisconnect/build/onconnect hooks in watch(0, ...) at src/element/index.ts:329,377,405,411 so child reads never subscribe an enclosing parent _paint() watcher; 0 line shifts, 517 lines, outside ElementBinding.tla single-element abstraction; plus dev-only fieldsOf lookup move in src/element/hints.ts [129 lines]), PR #615 (8b889a00f, CI copy hygiene, docs parity, MCP export checks, jods/html/hydrate coding-agent entry, and comment cleanups in src/stream/* and src/frameworks/react/debugger/*; 0 reactive-core changes), and PR #616 (85e52f3d8, Chromium dist verification suite; no src/ changes)."
+  },
+  "statusAtE434023bb": {
+    "commit": "e434023bb4f601ccce682eec960a360a1d42bee9",
+    "release": "jods@6.0.0 (tag v6.0.0, Release PR #634 + PR #645)",
+    "coreReproductions": "1/20 reproduce: only CE-7 (documented behavior). CE-6, FV-500-PEEK, and FV-500-1 remain FIXED.",
+    "historyReproductions": "3/14 reproduce (+2 controls): HIST-2 and HIST-6 (intentional stays() in 6.0) plus issue #649 (HIST-3 regression). Inverse control HIST-3b is NOT_REPRO on 6.0.0 and REPRODUCED on PR #650 715b4427.",
+    "traceValidation": "37/37 traces admitted (162 total JS transitions), 0 diverged (all 14 HistoryCore traces admitted against re-modeled 6.0 HistoryCore.tla).",
+    "propertyTests": "27/29 pass, 2 fail (expected PBT-H3, PBT-H4; 200 runs each).",
+    "tlc": "174 checks (126 pass, 48 expected CE; HistoryCore.tla re-modeled for 6.0 with v600, pr650a, perStepDeleted modes)."
   }
 }

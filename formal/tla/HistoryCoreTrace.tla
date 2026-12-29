@@ -1,7 +1,7 @@
 -------------------------- MODULE HistoryCoreTrace --------------------------
 (*
- * Trace validation harness for HistoryCore.tla against recorded JS runs of
- * clamstew/jods dist/history.js.
+ * Trace validation harness for HistoryCore.tla (jods@6.0.0 change-based undo)
+ * against recorded JS runs of clamstew/jods dist/history.js.
  *)
 EXTENDS Integers, Sequences, HistoryCoreTraceData
 
@@ -9,41 +9,37 @@ CONSTANTS Mode, ThrottleMs, StartActive
 
 VARIABLES
     pc,
-    count, live, present, ck,
-    entries, cur, recording, lastJson,
-    pending, ticks, flushes, ttLock,
-    reg, regIdx, trimmed, cleared,
-    glog,
-    steps, lastAction
+    count, live,
+    steps, at, hasNow, nowSnap, inThrottle, recording, windows,
+    gstates,
+    stepCount, lastAction
 
 HC == INSTANCE HistoryCore WITH
     Mode <- Mode,
     MaxCount <- 5,
     MaxEntries <- TraceMaxEntries,
     ThrottleMs <- ThrottleMs,
-    MaxSteps <- 40,
+    MaxSteps <- 60,
     StartActive <- StartActive
 
 ObsLive(obs) == IF obs.dbl = -1 THEN 0 ELSE obs.dbl
 
 MatchesObs(obs) ==
-    /\ entries = obs.entries
-    /\ cur = obs.cur
+    /\ HC!LiveLen = obs.len
+    /\ HC!LiveCur = obs.cur
+    /\ HC!LiveCanUndo = obs.canUndo
+    /\ HC!LiveCanRedo = obs.canRedo
     /\ count = obs.count
     /\ live = ObsLive(obs)
-    /\ present = (obs.dbl # -1)
-    \* The JS operation that produced this observation ("init" for the first).
-    \* Without it, an observation that leaves every observed field unchanged (a
-    \* "wait" after travel) could be matched by any model action that also leaves
-    \* them unchanged, e.g. Destroy, which would switch recording off.
     /\ lastAction = obs.action
 
 MatchesObsNext(obs) ==
-    /\ entries' = obs.entries
-    /\ cur' = obs.cur
+    /\ HC!LiveLen' = obs.len
+    /\ HC!LiveCur' = obs.cur
+    /\ HC!LiveCanUndo' = obs.canUndo
+    /\ HC!LiveCanRedo' = obs.canRedo
     /\ count' = obs.count
     /\ live' = ObsLive(obs)
-    /\ present' = (obs.dbl # -1)
     /\ lastAction' = obs.action
 
 TraceInit ==
@@ -51,28 +47,33 @@ TraceInit ==
     /\ HC!Init
     /\ MatchesObs(Trace[1])
 
-\* One model action per JS observation. Observations recorded after the 10 ms
-\* isTimeTraveling window has elapsed ("wait" ops in the checker) correspond to
-\* the Unlock action; observations after a throttle window elapses ("tick" ops)
-\* correspond to Tick.
+\* When a JS observation ran after await sleep(15), queueMicrotask(end) settled
+\* any open turn before the next JS operation. Force HC!End before the next step.
+TraceSettle ==
+    /\ pc < Len(Trace)
+    /\ hasNow
+    /\ Trace[pc].settled
+    /\ HC!End
+    /\ UNCHANGED pc
+
 TraceStep ==
     /\ pc < Len(Trace)
+    /\ ~(hasNow /\ Trace[pc].settled)
     /\ HC!Next
     /\ pc' = pc + 1
     /\ MatchesObsNext(Trace[pc + 1])
 
 TraceDone ==
     /\ pc = Len(Trace)
-    /\ UNCHANGED <<pc, count, live, present, ck, entries, cur, recording, lastJson,
-                   pending, ticks, flushes, ttLock, reg, regIdx, trimmed, cleared, glog, steps, lastAction>>
+    /\ UNCHANGED <<pc, count, live, steps, at, hasNow, nowSnap, inThrottle,
+                   recording, windows, gstates, stepCount, lastAction>>
 
-TraceNext == TraceStep \/ TraceDone
+TraceNext == TraceSettle \/ TraceStep \/ TraceDone
 
 \* Trace-completion check used by checkers/trace-validator.mjs: every reachable
-\* state has either consumed the whole trace or can still take a trace step, so
-\* the checker can confirm that pc = Len(Trace) was reached.
-TraceComplete == pc = Len(Trace) \/ ENABLED TraceStep
+\* state has either consumed the whole trace or can still advance along it.
+TraceComplete == pc = Len(Trace) \/ ENABLED (TraceSettle \/ TraceStep)
 
-TraceSpec == TraceInit /\ [][TraceNext]_<<pc, count, live, present, ck, entries, cur,
-    recording, lastJson, pending, ticks, flushes, ttLock, reg, regIdx, trimmed, cleared, glog, steps, lastAction>>
+TraceSpec == TraceInit /\ [][TraceNext]_<<pc, count, live, steps, at, hasNow,
+    nowSnap, inThrottle, recording, windows, gstates, stepCount, lastAction>>
 =============================================================================
