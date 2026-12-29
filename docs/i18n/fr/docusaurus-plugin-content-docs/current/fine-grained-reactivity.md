@@ -69,7 +69,7 @@ Il y a des exceptions.
 
 - `getState()` et `JSON.stringify(state)` se relancent encore après une écriture Symbol. `getState()` garde les clés Symbol. `JSON.stringify()` et `json()` les omettent.
 - Un sélecteur React `useJods` qui retourne la valeur sous une clé Symbol peut encore se rendre à nouveau quand cette valeur change.
-- `onUpdate()` et `useJods()` suivent encore tout le store quand leur seule lecture est `String(state)` ou un symbole intégré comme `Symbol.iterator`.
+- `onUpdate()` et `useJods()` sans sélecteur suivent encore tout le store quand leur seule lecture est `String(state)` ou un symbole intégré comme `Symbol.iterator`.
 
 ## Bon à savoir
 
