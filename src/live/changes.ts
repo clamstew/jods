@@ -19,6 +19,8 @@ export interface Place {
   r?: Map<any, Place>;
 }
 
+/** Is it the same change? It can come twice, as another object. */
+export const same = (a: Op | undefined, b: Op) => a?.[0] === b[0] && a[1] === b[1];
 /** Was `a` made after `b`? */
 export const later = (a: Op | undefined, b: Op | undefined): any => a && (!b || a[0] > b[0] || (a[0] === b[0] && a[1] > b[1]));
 /** 2 for a list, 1 for an object. A Date, a Map or an instance is one value. */
@@ -42,27 +44,24 @@ const kid = (p: Place, step: any): Place => {
 };
 const gone = (p?: Place) => p?.c?.get(true)?.o![3] === 0;
 /** What `v` has at `step`. */
-const inner = (v: any, step: any): any => (isRow(step) ? v[(names(v) as Map<any, number>).get(step[0])!] : v?.[step]);
+const inner = (v: any, step: any): any => (isRow(step) ? v[(names(v) as Map<any, number>).get(step[0])!] : v && Object.hasOwn(v, step) ? v[step] : undefined);
 /** Where a row stands. Two at one position stand in the order of their ids */
 const spot = (p: Place | undefined, v: any, id: any): [number, string] => {
   const q = p?.r?.get(id);
   return [q?.c?.get(null)?.o![3] ?? q?.o?.[4] ?? (names(v) as any).get(id), typeof id + id];
 };
 const before = (a: [number, string], b: [number, string]) => a[0] < b[0] || (a[0] === b[0] && a[1] < b[1]);
-/** All changes in this place. */
-export const all = (p?: Place, out: Op[] = []): Op[] => {
-  if (p?.o) out.push(p.o);
-  for (const m of [p?.c, p?.r]) m?.forEach((q) => all(q, out));
+/** All changes in this place. lean: of what is gone only that. */
+export const all = (p?: Place, lean?: boolean, out: Op[] = []): Op[] => {
+  if (lean && gone(p)) out.push(p!.c!.get(true)!.o!);
+  else {
+    if (p?.o) out.push(p.o);
+    for (const m of [p?.c, p?.r]) m?.forEach((q) => all(q, lean, out));
+  }
   return out;
 };
-/** Forgets what was changed in `p` before `op`. */
-const prune = (p: Place, op: Op): void => {
-  for (const m of [p.c, p.r]) m?.forEach((q, name) => {
-    if (!later(q.o, op)) delete q.o;
-    prune(q, op);
-    if (!q.o && !q.c?.size && !q.r?.size) m.delete(name);
-  });
-};
+/** The highest number in there. */
+export const newest = (p: Place) => all(p).reduce((n, op) => Math.max(n, op[0]), 0);
 /** The ids of a list in their order. */
 const rows = (p: Place | undefined, v: any): any[] => {
   const m = names(v) as Map<any, number>;
@@ -91,8 +90,30 @@ export const build = (p: Place | undefined, v?: any): any => {
 /** The last copy of an object. up, k: the copy that it is in, and where. at: as of this round. old: 1 it was written since, 2 it is made now, or a list of those inside that were written. */
 interface Copy { o: any; c: any; up?: Copy; k?: any; at?: number; old: 0 | 1 | 2 | Copy[]; }
 
+/** Another side: it is told of all changes. sure: the server has them. again: the server refused some, so what was told before is not right. */
+export type Side = (ops: Op[], sure?: boolean, again?: boolean) => void;
+export interface Recorder {
+  /** All changes, as a tree. It begins with what was in the store at first. */
+  root: Place;
+  sides: Set<Side>;
+  /** The changes that the server does not have yet. */
+  wait: Set<Op>;
+  /** We know all that the server had when it had counted this far. */
+  at: number;
+  /** This is the server: what subscribers write in answer to somebody else goes to all. */
+  host: boolean;
+  tell(ops: Op[], from?: Side, sure?: boolean, again?: boolean): void;
+  /** Takes in changes. from: who told us. sure: the server has them. no: the server does not take these of ours. */
+  take(ops: Iterable<Op>, from?: Side, sure?: boolean, no?: Op[]): void;
+  /** The time of the server. If our clock is wrong, what it does not have yet was changed now: nobody can say when. */
+  clock(time: number): void;
+  place(path: any[]): Place | undefined;
+  /** Is there such a thing, or can there be one? */
+  fits(path: any[]): any;
+  /** What is there after this change. */
+  value(op: Op): any;
+}
 const recorders = new WeakMap<object, Recorder>();
-export type Recorder = ReturnType<typeof make>;
 /** The one recorder of this store. */
 export const record = (store: any): Recorder => {
   const o = bare(store);
@@ -101,9 +122,11 @@ export const record = (store: any): Recorder => {
   return r;
 };
 
-const make = (store: any) => {
+const make = (store: any): Recorder => {
   const own: StoreSource = store[NODE].s, copies = new WeakMap<object, Copy>(), stands = new WeakMap<Op, Op>(); // stands: undo() made this change, to bring that one back
-  let round = 0, count = 0, turns: Turn[] = [], dry: any[][] | undefined; // dry: only the places that are different
+  const wait = new Set<Op>();
+  let queue: Op[] = [], skew = 0; // queue: our own changes that nobody has yet. skew: the clock of the server is this much ahead
+  let round = 0, count = 0, turns: Turn[] = [], dry: any[][] | undefined, first: any; // dry: only the places that are different. first: we meet the server for the first time
 
   /** This one was written, or something inside of it: `kid`. */
   const spoil = (e?: Copy, kid?: Copy): void => {
@@ -145,42 +168,69 @@ const make = (store: any) => {
     return c;
   };
   const now = () => (round++, copy(store, own));
-  const r = {
-    store,
-    last: now(),
-    /** All changes, as a tree. It begins with what was in the store at first. */
-    root: {} as Place,
-    who: Math.random().toString(36).slice(2, 10),
-    /** The clock of somebody else is this much ahead. */
-    skew: 0,
-    /** Our own changes that nobody has yet. */
-    queue: [] as Op[],
-    put,
-    collect,
-    take,
-    now,
+  let last = now();
+  const root: Place = { o: [0, "", [], last] }, who = Math.random().toString(36).slice(2, 10);
+  const r: Recorder = {
+    root, wait, take, clock,
+    sides: new Set(),
+    at: 0,
+    host: false,
+    tell(ops, from, sure = r.host, again) {
+      if (ops[0] || again) for (const side of r.sides) if (side !== from) side(ops, sure, again);
+    },
+    place: (path) => path.reduce(at, root),
+    fits(path) {
+      const to = thing(path), [p, v, fits] = walk(to), step = to.at(-1);
+      return fits && (to === path || at(p, step)?.o || inner(v, step) !== undefined);
+    },
+    value(op) {
+      const to = thing(op[2]), [p, v] = walk(to), step = to.at(-1);
+      return to === op[2] ? op[3] : build(at(p, step), inner(v, step));
+    },
   };
-  r.root.o = [0, "", [], r.last];
 
+  /** Forgets changes inside of `p`. */
+  const prune = (p: Place, stays: (op: Op) => any): void => {
+    for (const m of [p.c, p.r]) m?.forEach((q, name) => {
+      if (q.o && !stays(q.o)) wait.delete(q.o), delete q.o;
+      prune(q, stays);
+      if (!q.o && !q.c?.size && !q.r?.size) m.delete(name);
+    });
+  };
   /** Writes a change down. False if something later is known: then it changes nothing. */
-  function put(op: Op): boolean {
-    let p = r.root;
+  const put = (op: Op): boolean => {
+    let p = root;
     for (const step of op[2]) {
       if (later(p.o, op)) return false; // all of what it is in was made later
       p = kid(p, step);
     }
     if (!later(op, p.o)) return false;
+    if (p.o) wait.delete(p.o);
     p.o = op;
-    prune(p, op);
+    prune(p, (x) => later(x, op));
     count = Math.max(count, op[0]);
     return true;
-  }
+  };
+  /** All that the server has. What else it had before is gone there, for example because it lost it. Only what it has not heard of stays. */
+  const replace = (ops: Op[]): Op[] => {
+    const stay = new Set(wait);
+    first = !root.o![1];
+    ops = ops.map((op) => {
+      const path = op[2], old = r.place(path)?.o;
+      // The server does not tell what was in there. We may still know it
+      if (path.at(-1) === true && !op[3]) all(r.place(thing(path))).forEach((x) => stay.add(x));
+      return same(old, op) ? (stay.add(old!), old!) : op;
+    });
+    prune(root, (x) => stay.has(x));
+    root.o = ops[0];
+    return ops;
+  };
   /**
    * Goes to what the last step of `path` is in: its place, and its last whole value. fits: this can be in there.
    * Not if it is "the row with this id", but by now that is no list with ids. l: with `find`, what the store has there
    */
   const walk = (path: any[], find?: (l: any, id: any) => any): [p: Place | undefined, v: any, fits: any, l: any] => {
-    let p: Place | undefined = r.root, v: any, l = find && store, fits: any = 1;
+    let p: Place | undefined = root, v: any, l = find && store, fits: any = 1;
     for (let i = 0; ; i++) {
       if (p?.o) v = p.o[3];
       const step = path[i];
@@ -194,23 +244,27 @@ const make = (store: any) => {
   };
   /** The path of what this is about: without `true` or `null` at the end. */
   const thing = (path: any[]) => (path.at(-1) === true || path.at(-1) === null ? path.slice(0, -1) : path);
-  const place = (path: any[]) => path.reduce(at, r.root) as Place | undefined;
   /** The last change of what is there. */
   const latest = (path: any[]): Op => {
-    let p: Place | undefined = r.root, op = p.o!;
+    let p: Place | undefined = root, op = p.o!;
     for (const step of path) (p = at(p, step)), (op = p?.o || op);
     return gone(p) ? p!.c!.get(true)!.o! : op;
   };
+  /** Everybody will be told of it. */
+  const give = (op: Op): Op => {
+    if (!r.host) wait.add(op);
+    queue.push(op);
+    return op;
+  };
   /** Writes down a change of our own. */
   const write = (path: any[], ...value: any[]): Op => {
-    const op = [(count = Math.max(count + 1, Date.now() + r.skew)), r.who, path, ...value] as any;
+    const op = [(count = Math.max(count + 1, Date.now() + skew)), who, path, ...value] as any;
     put(op);
-    r.queue.push(op);
-    return op;
+    return give(op);
   };
   const change = (path: any[], ...value: any[]): any => {
     if (dry) return dry.push(path);
-    const old = all(place(path)), op = write(path, ...value);
+    const old = all(r.place(path)), op = write(path, ...value);
     for (const t of turns) if (t.turn === G.turn) t.all.push([op, old, path]);
   };
   const lost = (path: any[]) => change([...path, true], 0);
@@ -226,7 +280,11 @@ const make = (store: any) => {
         const step = type > 1 ? +k : k, x = a[k], y = b[k];
         if (!Object.is(x, y)) y === undefined ? lost([...path, step]) : compare(x, y, [...path, step]);
       }
-      for (const k in a) if (!(k in b) && a[k] !== undefined) lost([...path, k]);
+      for (const k in a) if (!(k in b) && a[k] !== undefined) {
+        // `store({ … })` has a key here that the server does not know, for example since the last version. Everybody else can say the same, so it is no change of ours
+        const op: Op = [1, "", [...path, k], a[k]];
+        dry && first ? put(op) && give(op) : lost(op[2]);
+      }
     }
   };
   const lists = (a: any[], b: any[], path: any[], rank: (x: any) => [number, string]): void => {
@@ -272,8 +330,8 @@ const make = (store: any) => {
   /** Writes down what was changed here since the last time. */
   function collect(): void {
     const is = now();
-    if (is !== r.last) compare(r.last, is, []);
-    r.last = is;
+    if (is !== last) compare(last, is, []);
+    last = is;
   }
 
   /** Makes the store show what was changed at these places. */
@@ -305,24 +363,55 @@ const make = (store: any) => {
       wake(n);
     }
   };
-  /** Takes in changes from outside. Gives those that were new. What subscribers write in answer is ours, if `answer`. */
-  function take(ops: Op[], answer?: boolean): Op[] {
-    let fresh: Op[] = [];
+  const send = (again?: boolean): void => {
+    const ops = queue;
+    queue = [];
+    r.tell(ops, undefined, undefined, again);
+  };
+  (g.h ||= new Set()).add(() => {
+    if (G.out && !r.host) return;
+    collect();
+    send();
+  });
+  function take(ops: Iterable<Op>, from?: Side, sure = r.host, no: Op[] = []): void {
+    const fresh: Op[] = [], known: Op[] = [], head = (ops as Op[])[0], all = head && !head[2].length && !same(root.o, head);
     outside(() => {
-      collect(); // what was changed here before gets its number before
-      fresh = ops.filter(put);
-      show(fresh.flatMap(([, , path]) => {
-        if (path.length) return [path];
-        dry = []; // everything is new. Only what is different is written
-        compare(r.last, build(r.root), []);
-        const out = dry;
-        dry = undefined;
-        return out;
-      }));
-      r.last = now();
+      collect();
+      if (all) ops = replace(ops as Op[]);
+      for (const op of no) {
+        const p = r.place(op[2]);
+        if (p?.o === op) delete p.o;
+        wait.delete(op);
+      }
+      for (const op of ops) {
+        const old = r.place(op[2])?.o;
+        if (put(op)) {
+          fresh.push(op);
+          if (!sure) wait.add(op);
+        } else if (sure && old && !later(old, op) && wait.delete(old)) known.push(op);
+      }
+      if (all) {
+        // Only what is different is written
+        dry = [];
+        compare(last, build(root), []);
+      }
+      show(dry || [...no, ...fresh].map((op) => op[2]));
+      dry = undefined;
+      last = now();
     });
-    if (!answer) r.last = now();
-    return fresh;
+    if (!r.host) last = now(); // what subscribers wrote in answer: they do that on the other side too
+    r.tell([...fresh, ...known], from, sure, all || !!no[0]);
+    send();
+  }
+  function clock(time: number): void {
+    const wrong = time - Date.now() - skew;
+    if (Math.abs(wrong) < 6e4) return;
+    skew += wrong;
+    const ops = [...wait].filter((op) => op[1]);
+    for (const op of ops) wait.delete(op), delete r.place(op[2])!.o;
+    count = newest(root);
+    for (const op of ops) stands.set(op, write(...(op.slice(2) as [any])));
+    send(true);
   }
 
   /** What one turn of the code changed here: a step for jods/history. It takes back only what nobody changed since. */
@@ -362,18 +451,17 @@ const make = (store: any) => {
           first = step === true ? 1 : step === null ? at(p, row)?.o?.[4] ?? (names(v) as any).get(row[0]) : inner(v, step);
           if (first === undefined) (to = [...path, true]), (first = 0), (again = []);
         }
-        const had = all(place(to));
+        const had = all(r.place(to));
         const bring = (path: any[], ...value: any[]) => (paths.push(path), write(path, ...value));
+        if (step === true && !op[3]) all(r.place(thing(path))).forEach(give); // others may have forgotten what was there
         if (first !== undefined) bring(to, first, ...(isRow(to.at(-1)) ? [(names(v) as any).get(step[0])] : []));
         for (const x of again) stands.set(x, bring(...(x.slice(2) as [any])));
-        const last = latest(to);
-        if (step === true && last[3]) r.queue.push(...all(place(thing(path)))); // others may have forgotten what was there
-        this.all.push([last, had, to]);
+        this.all.push([latest(to), had, to]);
       }
       const { gen } = G;
       show(paths);
       this.seen = G.gen > gen;
-      r.last = now();
+      last = now();
     }
   }
   own.turn = () => {

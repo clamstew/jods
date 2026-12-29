@@ -1,43 +1,40 @@
 import type { Link } from "./index";
 
 /**
- * localStorage as a side to sync with: it keeps the data, and the changes that nobody else has heard of yet. So what was
- * changed offline still counts after the tab was closed. Tabs that use the same key follow each other.
+ * Keeps the store on this device, with the changes that the server does not have yet: `sync(saved("board"), board)`.
+ * Tabs that use the same key follow each other. Every message has a key of its own, so two tabs that write at the same time
+ * do not take anything from each other.
  */
-export function saved(key: string): Link {
-  let hear: any, whole: any, read = "", size = 0; // read: what this tab knows of it. It has one line for each message
-  const load = () => localStorage.getItem(key) || "";
-  /** What other tabs wrote since then. All of it if one of them has written it anew */
-  const unread = (now: string) => (now.startsWith(read) ? now.slice(read.length) : now);
-  const tell = (lines: string) => lines.split("\n").forEach((data) => data && hear({ data }));
-  const news = (): void => {
-    const now = load(), lines = unread(now);
-    read = now;
-    tell(lines);
+export function saved(key: string, storage: Storage = localStorage): Link {
+  const tab = Math.random().toString(36).slice(2, 6), end = "/" + key, lines = new Set<string>();
+  const isOurs = (name: any) => /^jods:\w+$/.test(name?.split("/", 1)[0]) && name.slice(name.indexOf("/")) === end;
+  let hear: any, time = 0;
+  const news = ({ key: name, newValue, storageArea }: StorageEvent): void => {
+    if (storageArea !== storage || !isOurs(name)) return;
+    if (newValue === null) lines.delete(name!);
+    else {
+      lines.add(name!);
+      hear({ data: newValue });
+    }
   };
   return {
-    send(text) {
-      const { hi = whole, ops } = JSON.parse(text), now = load(), lines = unread(now);
-      // The first message has everything, so it takes the place of what was there. The others are added
-      localStorage.setItem(key, (read = (hi ? "" : now) + JSON.stringify({ ops }) + "\n"));
-      if (hi) size = read.length;
-      tell(lines);
-      if (!hi && read.length > 4 * size + 1e5) {
-        // It is long now, so everything is written anew: this asks for it
-        whole = 1;
-        hear({ data: '{"hi":1,"ops":[]}' });
-        whole = 0;
-      }
+    postMessage(data) {
+      const whole = isWhole(data), old = [...lines], name = "jods:" + (time = Math.max(time + 1, Date.now())).toString(36) + tab + end;
+      storage.setItem(name, data);
+      lines.add(name);
+      if (whole) {
+        // It has all that was in them
+        for (const line of old) storage.removeItem(line), lines.delete(line);
+      } else if (old.length > 99) hear({ data: '{"hi":1}' });
     },
     addEventListener(type, fn) {
-      if (type === "message") {
-        hear = fn;
-        news();
-        addEventListener("storage", news);
-      }
+      if (type !== "message") return;
+      hear = fn;
+      for (const line of Object.keys(storage).filter(isOurs).sort()) lines.add(line), fn({ data: storage.getItem(line) });
+      globalThis.addEventListener?.("storage", news);
     },
-    removeEventListener(type) {
-      if (type === "message") removeEventListener("storage", news);
-    },
+    removeEventListener: () => globalThis.removeEventListener?.("storage", news),
   };
 }
+/** This message has everything: what was written before can go. */
+export const isWhole = (data: string) => /^\{("hi":1,)?"sure":.*,"ops":/s.test(data);
