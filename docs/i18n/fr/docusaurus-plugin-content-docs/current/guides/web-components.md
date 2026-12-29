@@ -61,7 +61,7 @@ Un champ tel que `open = false` est du JavaScript ordinaire. Écrire `this.open 
 
 Pour la comptabilité qui ne doit pas re-render, nommez le champ avec un `_` en tête ou rendez-le privé avec `#` : minuteries, nœuds DOM en cache, compteurs réservés aux tests. Exemples : `_timer`, `#dialog`, `_renders`.
 
-Uniquement dans les builds de développement, quand un champ de classe propre sur un `JodsElement` change et que rien ne re-render, `jods/element` avertit une fois par classe et champ. Le build de production retire l'avertissement, donc il ajoute 0 B là. Pour une classe `XToggle` avec `open = false` sur la balise `x-toggle`, la console affiche :
+`jods/element` avertit de ce cas uniquement dans les builds de développement. L'avertissement n'apparaît que si `render()` a lu un champ de classe propre à un `JodsElement`, que vous avez ensuite affecté une valeur à ce champ et qu'aucun nouveau rendu n'a eu lieu. Il apparaît une fois par classe et par champ. Les modifications sur place ne déclenchent aucun avertissement. C'est le cas de `this.items.push(x)` et de `this.draft.text = "hi"`. Le build de production retire l'avertissement, donc il ajoute 0 B là. Pour une classe `XToggle` avec `open = false` sur la balise `x-toggle`, la console affiche :
 
 ```text
 [jods/element] <x-toggle> XToggle.open changed and nothing re-rendered. Own fields are not reactive. Use state = store({ open: ... }) and this.state.open. For bookkeeping, use _open or #open.

@@ -370,7 +370,7 @@ Appelez `define()` après la classe. Si la balise existe déjà, il ne fait rien
 | `signal` | Un `AbortSignal` qui prend fin quand l'élément quitte la page. Utilisez-le dans `onconnect()` ou dans un gestionnaire, pour `fetch()` et `addEventListener()` |
 | `update()` | Demande un nouveau rendu |
 
-Les champs de classe ordinaires ne sont pas réactifs. Préférez `state = store({ open: false })` pour l'état d'interface, ou appelez `this.update()` après une écriture de champ ordinaire si vous voulez un re-render manuel. Utilisez `_field` ou `#field` pour la comptabilité qui ne doit pas re-render. Uniquement en développement, un changement d'un champ de classe propre sans re-render avertit une fois ; en production cela ajoute 0 B. Voir [Les champs de classe ordinaires ne sont pas réactifs](./guides/web-components#own-fields-not-reactive).
+Les champs de classe ordinaires ne sont pas réactifs. Préférez `state = store({ open: false })` pour l'état d'interface, ou appelez `this.update()` après une écriture de champ ordinaire si vous voulez un re-render manuel. Utilisez `_field` ou `#field` pour la comptabilité qui ne doit pas re-render. `jods/element` avertit uniquement dans les builds de développement. L'avertissement n'apparaît que si `render()` a lu le champ, que vous lui avez ensuite affecté une valeur et qu'aucun nouveau rendu n'a eu lieu. Les modifications sur place comme `this.items.push(x)` ou `this.draft.text = "hi"` ne déclenchent aucun avertissement. L'avertissement ajoute 0 B en production. Voir [Les champs de classe ordinaires ne sont pas réactifs](./guides/web-components#own-fields-not-reactive).
 
 ### `ancestor` (`jods/element`) {#ancestor}
 

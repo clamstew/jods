@@ -370,7 +370,7 @@ Llama a `define()` después de la clase. Si la etiqueta ya existe, no hace nada.
 | `signal` | Un `AbortSignal` que termina cuando el elemento sale de la página. Úsalo en `onconnect()` o en un manejador, para `fetch()` y `addEventListener()` |
 | `update()` | Pide un nuevo render |
 
-Los campos normales propios de la clase no son reactivos. Prefiere `state = store({ open: false })` para el estado de la UI, o llama a `this.update()` después de escribir un campo normal si quieres un re-render manual. Usa `_field` o `#field` para contabilidad que no debe volver a renderizar. Solo en desarrollo, un cambio a un campo propio de clase sin re-render avisa una vez; en producción añade 0 B. Ver [Los campos normales de clase no son reactivos](./guides/web-components#own-fields-not-reactive).
+Los campos normales propios de la clase no son reactivos. Prefiere `state = store({ open: false })` para el estado de la UI, o llama a `this.update()` después de escribir un campo normal si quieres un re-render manual. Usa `_field` o `#field` para contabilidad que no debe volver a renderizar. `jods/element` avisa solo en builds de desarrollo. El aviso aparece solo si `render()` leyó el campo, después le asignaste un valor y no hubo un nuevo render. Los cambios in situ como `this.items.push(x)` o `this.draft.text = "hi"` no generan aviso. El aviso añade 0 B en producción. Ver [Los campos normales de clase no son reactivos](./guides/web-components#own-fields-not-reactive).
 
 ### `ancestor` (`jods/element`) {#ancestor}
 

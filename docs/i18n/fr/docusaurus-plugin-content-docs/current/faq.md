@@ -270,7 +270,7 @@ Le parent écoute avec `@pick=${e => theme.color = e.detail}`. Sans `bubbles`, s
 
 ### Comment donner à chaque élément son propre état ? {#own-state}
 
-Faites du store un champ de la classe : `state = store({ open: false })`, et lisez-le avec `render({ state })`. Un store hors de la classe est partagé par tous les éléments. Les champs de classe ordinaires tels que `open = false` ne sont pas réactifs. Correctif : mettez la valeur dans un store, ou appelez `this.update()` après l'écriture. Pour la comptabilité qui ne doit pas re-render, utilisez `_field` ou `#field`. Uniquement en développement, un changement d'un champ de classe propre sans re-render avertit une fois ; en production cela ajoute 0 B. [Plus](./guides/web-components#own-fields-not-reactive)
+Faites du store un champ de la classe : `state = store({ open: false })`, et lisez-le avec `render({ state })`. Un store hors de la classe est partagé par tous les éléments. Les champs de classe ordinaires tels que `open = false` ne sont pas réactifs. Correctif : mettez la valeur dans un store, ou appelez `this.update()` après l'écriture. Pour la comptabilité qui ne doit pas re-render, utilisez `_field` ou `#field`. `jods/element` avertit uniquement dans les builds de développement. L'avertissement n'apparaît que si `render()` a lu le champ, que vous lui avez ensuite affecté une valeur et qu'aucun nouveau rendu n'a eu lieu. Les modifications sur place comme `this.items.push(x)` ou `this.draft.text = "hi"` ne déclenchent aucun avertissement. L'avertissement ajoute 0 B en production. [Plus](./guides/web-components#own-fields-not-reactive)
 
 ### Mon CSS ou Tailwind ne fait rien dans un composant. Y a-t-il un shadow root ? {#shadow-root}
 
