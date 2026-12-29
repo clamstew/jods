@@ -81,9 +81,9 @@ describe("jods/persist after a failed load", () => {
       expect(m.data["k.backup"]).toBe(raw);
     });
 
-    it("keeps the first backup when loading fails again", async () => {
+    it("keeps the first and the latest backup when loading fails again", async () => {
       const m = memory({ k: GOOD });
-      for (const text of ["one", "two"]) {
+      for (const text of ["one", "two", "three"]) {
         const s = store<any>({ todos: [] });
         const o = { key: "k", onError: () => {}, validate: () => false };
         const stop = await persist(open(m), s, o);
@@ -92,11 +92,52 @@ describe("jods/persist after a failed load", () => {
         stop();
       }
       expect(m.data["k.backup"]).toBe(GOOD);
-      expect(JSON.parse(m.data.k).todos).toEqual(["two"]);
+      expect(JSON.parse(m.data["k.backup2"]).todos).toEqual(["two"]);
+      expect(JSON.parse(m.data.k).todos).toEqual(["three"]);
     });
 
-    it("clearPersisted() removes the backup", async () => {
-      const m = memory({ k: "{}", "k.backup": CUT_OFF, other: "1" });
+    it("makes one backup when the save after it fails", async () => {
+      const m = memory({ k: CUT_OFF });
+      const { setItem } = m.storage;
+      m.storage.setItem = (k, v) => (k === "k" ? boom() : setItem(k, v));
+      const s = store<any>({ todos: [] });
+      await persist(open(m), s, { key: "k", onError: () => {} });
+      s.todos.push("mine");
+      await settle();
+      m.storage.setItem = setItem;
+      s.todos.push("more");
+      await settle();
+      expect(JSON.parse(m.data.k).todos).toEqual(["mine", "more"]);
+      expect(m.data).toEqual({ k: m.data.k, "k.backup": CUT_OFF });
+    });
+
+    it("a store that the app reset does not save over what it has not seen", async () => {
+      const m = memory({ k: GOOD });
+      const { getItem } = m.storage;
+      const storage = open({ ...m, storage: { ...m.storage, getItem: (k) => m.storage.getItem(k) } });
+      const o = { key: "k", onError: () => {} };
+      const s = store<any>({ todos: [] });
+      const stop = await persist(storage, s, o);
+      expect(s.todos).toEqual(["a", "b"]);
+      stop();
+      const saved = m.data.k;
+
+      s.todos = []; // a logout
+      m.storage.getItem = boom;
+      await persist(storage, s, o);
+      s.todos.push("x");
+      await settle();
+      expect(m.data).toEqual({ k: saved });
+
+      m.storage.getItem = getItem;
+      s.todos.push("y");
+      await settle();
+      expect(JSON.parse(m.data.k).todos).toEqual(["x", "y"]);
+      expect(m.data["k.backup"]).toBe(saved);
+    });
+
+    it("clearPersisted() removes the backups", async () => {
+      const m = memory({ k: "{}", "k.backup": CUT_OFF, "k.backup2": CUT_OFF, other: "1" });
       await clearPersisted(open(m), "k");
       expect(m.data).toEqual({ other: "1" });
     });

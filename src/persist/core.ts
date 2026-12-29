@@ -15,8 +15,9 @@ import {
 } from "./utils";
 import { after, backUp, enqueueSave, loadStored, onBack, pendingSave } from "./storage";
 
-// Where a store last loaded its data from. It has seen what is stored there.
-const sources = new WeakMap<object, { key: string; storage: PersistStorage }>();
+// Where the first store of a call last saved its data, and what all of them held when that stopped.
+// They have seen what is stored there, unless the app changed them since, as after a logout.
+const sources = new WeakMap<object, [key: string, storage: PersistStorage, state: any]>();
 
 /**
  * Persists a JODS store's state to the given storage backend. On initialization,
@@ -80,11 +81,18 @@ export function persist<T extends Record<string, any>>(
   // Mark stores as being persisted
   markStoresAsPersisted(stores, key, storage);
 
+  // A computed can fail until the data is there. Then nothing is compared.
+  const current = () => {
+    try {
+      return getCombinedState<Record<string, any>>(stores);
+    } catch {
+      return undefined;
+    }
+  };
+
   let failed = false; // the stored value is there but could not be loaded
-  let seen = stores.every((store) => {
-    const from = sources.get(store);
-    return from?.key === key && from.storage === storage;
-  });
+  const from = sources.get(stores[0]) || [];
+  let seen = from[0] === key && from[1] === storage && same(from[2], current());
   let loaded: string | null | undefined; // stored value, until the first save
   let last: string | null | undefined; // what was stored when this page last looked
   let base: Record<string, any> | undefined; // and the state of the stores then
@@ -146,16 +154,9 @@ export function persist<T extends Record<string, any>>(
 
     // Remove persistence markers from stores
     unmarkStoresAsPersisted(stores);
+    if (!failed) sources.set(stores[0] || stores, [key, storage, current()]);
   };
 
-  // A computed can fail until the data is there. Then nothing is compared.
-  const current = () => {
-    try {
-      return getCombinedState<Record<string, any>>(stores);
-    } catch {
-      return undefined;
-    }
-  };
   let lists: WeakSet<object> | undefined; // the lists in it when an async load began
 
   // Puts what is stored into the stores. Writes that are not saved are kept: `early`
@@ -185,8 +186,6 @@ export function persist<T extends Record<string, any>>(
   const start = (stored: string | null): (() => void) => {
     const early = take(stored);
     seen &&= !stored; // a value that is there is never replaced without a backup
-    if (!failed)
-      stores.forEach((store) => sources.set(store, { key, storage }));
 
     // If loadOnlyMode is true, don't subscribe to changes
     if (!options.loadOnlyMode) {

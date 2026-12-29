@@ -319,7 +319,21 @@ describe("jods/persist/indexeddb", () => {
     const saved = JSON.parse(idb.read("jods", "persist", "k") as string);
     expect(saved.count).toBe(10);
     expect(idb.read("jods", "persist", "k.backup")).toBe(raw);
+    expect(idb.read("jods", "persist", "k.backup2")).toBeUndefined();
     stop();
+
+    // It cannot be loaded a second time: the first backup stays, and there is one more
+    const good = idb.read("jods", "persist", "k") as string;
+    seedWrite("jods", "persist", "k", good.slice(0, -1));
+    const again = store({ count: 0 });
+    const stopAgain = await persist(again, "k", { debounceMs: 0 });
+    await wait(10);
+    again.count = 1;
+    await wait(10);
+    expect(JSON.parse(idb.read("jods", "persist", "k") as string).count).toBe(1);
+    expect(idb.read("jods", "persist", "k.backup")).toBe(raw);
+    expect(idb.read("jods", "persist", "k.backup2")).toBe(good.slice(0, -1));
+    stopAgain();
   });
 
   it("uses options.key, dbName, and storeName when provided", async () => {
