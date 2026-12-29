@@ -297,11 +297,11 @@ In PR #651, the `HistoryCore` matrix went from 10 configs x 5 invariants (50 che
 
 ## Checker Results at 68e2f9654 (`jods@6.1.0`)
 
-- **TLC (`checkers/run-all.mjs`):** **174 checks (126 pass, 48 expected counterexamples)** across all 8 specs (`HistoryCore.tla` default mode `v610` encodes the exact released PR #650 rule and passes 7/7 in base, `throttle100`, and `inactive` configs; historical `v600` and `pr650a` retain their expected 2 counterexamples each in base and `throttle100`).
+- **TLC (`checkers/run-all.mjs`):** **174 checks (126 pass, 48 expected counterexamples)** across all 8 specs (`HistoryCore.tla` default mode `v610` encodes the exact released PR #650 rule and passes 7/7 in base, `throttle100`, and `inactive` configs; historical `v600` and `pr650a` retain their expected 2 counterexamples each in base and `throttle100`). State counts for 8 failing historical checks can vary between runs because TLC uses parallel workers (`-workers auto`) and stops after finding a counterexample; pass/fail results remain the same.
 - **Trace validation (`checkers/trace-validator.mjs`):** **37/37 traces admitted** (162 total JS transitions), **0 diverged** (12/12 `StoreCore`, 6/6 `ComputedCore`, 5/5 `MultiStoreBatch`, and 14/14 `HistoryCore` against default mode `v610`; trace `H8` confirms `travelTo(2)` lands on index 2 with the deleted computed staying deleted).
 - **Property-based tests (`checkers/property-tests.mjs`):** **27/29 pass**, 2 expected failures (`PBT-H3`, `PBT-H4`; 200 runs each, reflecting intentional 6.0 `stays()` design).
 - **Core reproductions (`checkers/repro-bugs.mjs`):** **1/20 reproduce**: only `CE-7` (documented behavior). `CE-6`, `FV-500-PEEK`, and `FV-500-1` remain FIXED.
-- **History reproductions (`checkers/repro-history.mjs`):** **2/14 reproduce** (+2 controls, down from 3/14 at `e434023bb`): **`HIST-3` (issue #649) is FIXED in PR #650** (`NOT_REPRO`), inverse control `HIST-3b` is `NOT_REPRO`, and `HIST-2` and `HIST-6` remain intentional `stays()` design (`src/history/core.ts:13-14,158`).
+- **History reproductions (`checkers/repro-history.mjs`):** **2/14 reproduce** (including controls HIST-C1 and HIST-C2 in the 14; down from 3/14 at `e434023bb`): **`HIST-3` (issue #649) is FIXED in PR #650** (`NOT_REPRO`), inverse control `HIST-3b` is `NOT_REPRO`, and `HIST-2` and `HIST-6` remain intentional `stays()` design (`src/history/core.ts:13-14,158`).
 - **Protocol models (`formal/protocols/`):** `formal/protocols/checkers/all.mjs --self-test` passes **11/11** suites (**80/80** TLC checks, 6/6 `tlc-parser.test.mjs` parser tests) on `68e2f9654`.
 
 ## Changes from e434023bb to 68e2f9654 (`jods@6.1.0`)

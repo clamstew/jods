@@ -1734,7 +1734,7 @@
       "actions": [],
       "checkers": [],
       "notes": "diff() API (planned for next phase).",
-      "lineRef": "e434023bb"
+      "lineRef": "68e2f9654"
     },
     {
       "id": "CORE-078",
@@ -1975,7 +1975,7 @@
       ],
       "status": "partly covered",
       "notes": "history() factory wrapper in src/history/index.ts; delegates to new History(store, options).",
-      "lineRef": "e434023bb"
+      "lineRef": "68e2f9654"
     },
     {
       "id": "HIST-082",
@@ -1996,7 +1996,7 @@
         "LiveCur",
         "LiveLen"
       ],
-      "lineRef": "e434023bb",
+      "lineRef": "68e2f9654",
       "notes": "History class constructor, Step[]/at/now/time state, open(), and reactive live getters (canUndo, canRedo, currentIndex, length); re-modeled for 6.0."
     },
     {
@@ -2004,7 +2004,7 @@
       "file": "src/history/core.ts",
       "lines": [
         94,
-        133
+        140
       ],
       "status": "covered",
       "models": [
@@ -2019,15 +2019,15 @@
         "Flush",
         "Tick"
       ],
-      "lineRef": "e434023bb",
+      "lineRef": "68e2f9654",
       "notes": "note/join/end/flush turn-based microtask coalescing, throttleMs join(last), future-branch truncation, and maxEntries step cap; re-modeled for 6.0 (DOM typing heuristics not modeled)."
     },
     {
       "id": "HIST-084",
       "file": "src/history/core.ts",
       "lines": [
-        134,
-        170
+        141,
+        177
       ],
       "status": "covered",
       "models": [
@@ -2039,7 +2039,7 @@
         "Redo",
         "Travel"
       ],
-      "lineRef": "e434023bb",
+      "lineRef": "68e2f9654",
       "notes": "go(by, to) time-travel loop with flush(), natural index clamping, in-place step swap, stays(), and seen/shows() loop; re-modeled for 6.0."
     },
     {
@@ -2059,15 +2059,15 @@
         "Differ",
         "DifferForStep"
       ],
-      "lineRef": "e434023bb",
+      "lineRef": "68e2f9654",
       "notes": "stays(), differ(), and shows() in src/history/core.ts:6,13-33,101,158. Three modes: v610 (default 6.1.0 PR #650 rule, passes all 7 invariants), historical v600 (reproduces issue #649), and historical pr650a (715b4427 overcorrection)."
     },
     {
       "id": "HIST-086",
       "file": "src/history/core.ts",
       "lines": [
-        172,
-        188
+        179,
+        195
       ],
       "status": "covered",
       "models": [
@@ -2081,7 +2081,7 @@
         "Clear",
         "Destroy"
       ],
-      "lineRef": "e434023bb",
+      "lineRef": "68e2f9654",
       "notes": "own methods undo/redo/travelTo/flush/clear/destroy; re-modeled for 6.0."
     },
     {
@@ -2089,11 +2089,11 @@
       "file": "src/history/test-adapter.ts",
       "lines": [
         1,
-        19
+        18
       ],
       "status": "not covered",
       "notes": "Test-only adapter.",
-      "lineRef": "e434023bb"
+      "lineRef": "68e2f9654"
     },
     {
       "id": "HIST-088",
@@ -2709,7 +2709,7 @@
       "traceValidator": "37/37 admitted (162 JS transitions), 0 diverged (all 14 HistoryCore traces admitted against v610, including H8)",
       "propertyTests": "27/29 pass, 2 expected fails (PBT-H3, PBT-H4; 200 runs each)",
       "reproBugs": "1/20 reproduced (CE-7 only)",
-      "reproHistory": "2/14 reproduced (+2 controls): HIST-3 FIXED (NOT_REPRO), HIST-3b NOT_REPRO, HIST-2/HIST-6 intentional stays()",
+      "reproHistory": "2/14 reproduced (including controls HIST-C1 and HIST-C2 in the 14): HIST-3 FIXED (NOT_REPRO), HIST-3b NOT_REPRO, HIST-2/HIST-6 intentional stays()",
       "protocols": "11/11 suites pass (80/80 TLC checks, 6/6 tlc-parser.test.mjs)"
     }
   }

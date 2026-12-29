@@ -13,7 +13,7 @@
 ## Status on main @ 68e2f9654267c00dbcddc97452e80fd45624be87 (`jods@6.1.0`, tag `v6.1.0`, Release PR #646)
 
 - **Core bug reproductions (`repro-bugs.mjs`):** **1/20 reproduce** (unchanged from `e434023bb`): only `CE-7` (documented behavior). `CE-6`, `FV-500-PEEK`, and `FV-500-1` remain FIXED.
-- **History reproductions (`repro-history.mjs`):** **2/14 reproduce** (+2 controls, down from 3/14 at `e434023bb`):
+- **History reproductions (`repro-history.mjs`):** **2/14 reproduce** (including controls HIST-C1 and HIST-C2 in the 14; down from 3/14 at `e434023bb`):
   - **FIXED in 6.1.0 (`HIST-3`, [issue #649](https://github.com/clamstew/jods/issues/649), [PR #650](https://github.com/clamstew/jods/pull/650) `7ffe91858`):** `HIST-3` is now `NOT_REPRO`. Each `Step` records `had[2] = Object.keys(was)` once in `note()` (`src/history/core.ts:101`), `go()` (`158`) guards `stays()` with `back || k in was || !had[2]?.includes(k)`, and `differ()` (`20`) adds `!(k in a) && step?.get(b)?.[2]?.includes(k)`. Deleted computed values stay deleted on `redo()` and forward `travelTo()`, and `travelTo()` lands on the exact target index.
   - **Inverse control (`HIST-3b`):** `NOT_REPRO` on 6.1.0 (`68e2f9654`). A computed or method added after `undo()` survives `redo()` and forward `travelTo()`.
   - `HIST-2` and `HIST-6` still reproduce and remain **intentional by design** (`stays()` at `src/history/core.ts:13-14,158`).
@@ -303,7 +303,7 @@ HIST-11 notes: the added-key case reproduces for top-level keys. In the same che
 | [PR-48-62-75-DEBUG-LOGS](https://github.com/clamstew/jods/pull/48) | Leftover console.log calls in store()/computed() and debug string leaks in production bundles | `fixed_on_main` | **outside_formal_modeling** | - | `src/core/store/state.ts` |
 | [ISSUE-25](https://github.com/clamstew/jods/issues/25) | Missing dev-only runtime warnings for non-JSON-serializable values in store()/defineStore() | `fixed_on_main` | **outside_formal_modeling** | - | `src/core/store/core.ts (dev serializability check)` |
 | [ISSUE-105-DOCS](https://github.com/clamstew/jods/issues/105) | Documentation drift (history API, broken links, hydration #418, sidebar nav) | `fixed_on_main` | **outside_formal_modeling** | - | `docs/` |
-| [ISSUE-649](https://github.com/clamstew/jods/issues/649) | jods/history redo or forward travelTo() across delete s.computed resurrects the deleted computed (HIST-3; introduced by PR #639 at e434023bb; fix PR #650 in progress, not merged) | `open` | **covered** | `tla/HistoryCore.tla` (HistoryCore[v600].DeletedComputedNotResurrected, AddedFunctionSurvivesTravel, ComputedMatchesHistoryPosition) | `src/history/core.ts:13, 20, 31, 142, 151` |
+| [ISSUE-649](https://github.com/clamstew/jods/issues/649) | jods/history redo or forward travelTo() across delete s.computed resurrects the deleted computed (HIST-3; introduced by PR #639 at e434023bb; fixed in jods@6.1.0 via PR #650, commit 7ffe91858) | `fixed_on_main` | **covered** | `tla/HistoryCore.tla` (HistoryCore[v600].DeletedComputedNotResurrected, AddedFunctionSurvivesTravel, ComputedMatchesHistoryPosition) | `src/history/core.ts:6, 13, 20, 31, 101, 149, 154, 158` |
 
 ## Detailed Classifications & TLC Results
 
@@ -566,7 +566,7 @@ HIST-11 notes: the added-key case reproduces for top-level keys. In the same che
 ### FV-500-1: Throwing batch(A, fn) after beginBatch(B) leaves store B permanently leaked on G.batches
 - **Link:** https://github.com/clamstew/jods/pull/530#issuecomment-8070531553 (related: https://github.com/clamstew/jods/pull/530, https://github.com/clamstew/jods/pull/550, https://github.com/clamstew/jods/pull/559, https://github.com/clamstew/jods/pull/560)
 - **Status:** `fixed_on_main` (fixed in PR #559 `90da6a290`; verified NOT_REPRO on `e434023bb` / `jods@6.0.0`) | **Coverage:** **covered**
-- **Source (`e434023bb`, `jods@6.0.0`):** `src/batch/index.ts:31-48 (finally unwinds while (batches.length > at) close() on lines 39-40)`; `src/core/store/engine.ts:91-101, 334-358 (G.batches, open/deliver/close)`
+- **Source (`68e2f9654`, `jods@6.1.0`):** `src/batch/index.ts:31-48 (finally unwinds while (batches.length > at) close() on lines 39-40)`; `src/core/store/engine.ts:91-101, 334-358 (G.batches, open/deliver/close)`
 - **Model:** `tla/MultiStoreBatch.tla` | **Actions:** `StartBatch`, `WriteStore`, `ThrowOuterBatch` | **Properties:** `NoLeakedCrossStoreBatch`
 - **TLC Results:** `main`: PASS (gen=375, distinct=156); `fixed`: PASS (gen=375, distinct=156); `main_7c170c46`: FAIL (gen=149, distinct=87)
 - **Notes:** Found during the PR #530 audit and open in `jods@5.0.0`/`5.0.1`; fixed in PR #559 (`90da6a290`, shipped in `jods@5.0.2`). Verified fixed by trace `M5`, `repro-bugs.mjs` (`FV-500-1` NOT_REPRO), and `PBT-17` (200/200 pass). Model boundary: assumes subscriber callbacks run by `close()` during unwind do not themselves throw.
