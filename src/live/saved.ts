@@ -59,7 +59,15 @@ export function saved(key: string, storage?: Storage): Link {
       try {
         // First those that have everything: in the others can be what that tab did not know yet
         const found = Object.keys(disk()).filter(isOurs).sort().map((line) => [line, disk().getItem(line)!]);
-        for (const whole of [true, false]) for (const [line, data] of found) if (isWhole(data) === whole) lines.add(line), fn({ data });
+        for (const whole of [true, false]) for (const [line, data] of found) if (isWhole(data) === whole) {
+          lines.add(line);
+          try {
+            fn({ data });
+          } catch (e) {
+            // The others still count. The next one that is written has all, and this one goes
+            console.error(`[jods] "${key}" has a damaged line on this device.`, e);
+          }
+        }
       } catch (e) {
         fail(e);
       }

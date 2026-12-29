@@ -94,6 +94,16 @@ const data = { title: "Board", tasks: [{ id: 1, text: "one", done: false }, { id
   sync(saved("board", blocked), b); b.title = "works"; flush(); is("a browser that does not allow it", [b.title, said], ["works", ['[jods] "board" is not saved on this device.']]);
   console.error = error;
 }
+for (const which of [0, 1, 2]) { // One line on the device is damaged. The others still count
+  class Disk { getItem(k) { return this[k] ?? null; } setItem(k, v) { this[k] = v; } removeItem(k) { delete this[k]; } }
+  const disk = new Disk(), open = () => { const s = store(structuredClone(data)); sync(saved("board", disk), s); return s; }, said = [], { error } = console, s = open();
+  s.title = "one"; flush(); s.tasks.push({ id: "9", text: "two" }); flush();
+  const key = Object.keys(disk).sort()[which]; disk[key] = disk[key].slice(0, -9);
+  console.error = (...x) => said.push(x[0]); const again = open(); console.error = error;
+  is(`line ${which} is damaged`, [again.title, again.tasks.some((t) => t.id === "9"), said], [which === 1 ? data.title : "one", which !== 2, ['[jods] "board" has a damaged line on this device.']]);
+  console.error = (...x) => said.push(x[0]); again.title = "later"; flush(); const third = open(); console.error = error;
+  is("and it is gone after the next change", [third.title, third.tasks.some((t) => t.id === "9"), said.length], ["later", which !== 2, 1]);
+}
 { // The file cannot be written any more
   const fs = await import("node:fs"), dir = fs.mkdtempSync((await import("node:os")).tmpdir() + "/jods-"), path = dir + "/board.jsonl", { error } = console, said = [];
   const net = { up: true, server: store(structuredClone(data)) }; sync(file(path), net.server);
