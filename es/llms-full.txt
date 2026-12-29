@@ -3255,10 +3255,11 @@ export function Profile() {
 
 - **Lee del hook, escribe en el store.** `user.first = "Ash"` actualiza la página. Escribir en lo que devolvió `useJods()` no lo hace.
 - **Crea el store fuera del componente.** Dentro, cada render crearía uno nuevo. Para el estado de un solo componente basta `useState`.
-- **El componente se renderiza con cada cambio de ese store,** aunque no muestre el valor que cambió. Con varios stores pequeños cuesta poco.
-- **`React.memo` y las listas:** `user.tags.push("new")` mantiene el mismo array, así que un hijo con `memo` que recibe `tags` no se renderiza. Pásale los valores que muestra, o dale su propio `useJods()`.
+- **Selector opcional:** `useJods(user, (s) => s.first)` solo se renderiza de nuevo cuando ese valor cambia. Pasa un tercer `isEqual` si devuelves un objeto o array nuevo cada vez.
+- **Sin selector, el componente se renderiza con cada cambio de ese store,** aunque no muestre el valor que cambió. Con varios stores pequeños cuesta poco.
+- **`React.memo` y las listas:** `user.tags.push("new")` mantiene el mismo array, así que un hijo con `memo` que recibe `tags` no se renderiza. Pásale los valores que muestra, o dale su propio `useJods()` con un selector.
 
-Para guardar el store, mira [Persistencia del estado](https://jods.run/es/state-persistence.md#framework-integration). React 16.8 o posterior.
+Para guardar el store, mira [Persistencia del estado](https://jods.run/es/state-persistence.md#framework-integration). React 18 o posterior (`useSyncExternalStore` desde `"react"`).
 
 ### Preact {#preact-integration}
 
@@ -6335,6 +6336,14 @@ task.due = next;
 ```
 
 **Igual que en la 5.x:** los métodos añadidos (`s.save = () => {}`) y los valores calculados se quedan. No crean pasos fantasma. Un valor calculado sustituido vuelve con `undo()`. El texto guardado que se convierte en un `Date` al cargar o hidratar no es un paso.
+
+### Dentro de la versión 6 {#within-6}
+
+Estos cambios pueden importar si vienes de la 6.0:
+
+| Desde | Qué ha cambiado |
+| --- | --- |
+| Después de 6.0 | `jods/react` necesita React 18 o posterior. Usa `useSyncExternalStore` desde `"react"`. React 16.8 y 17 ya no están soportados. El `useJods(store, selector, isEqual)` opcional evita renders cuando el valor seleccionado no cambia. |
 
 ### Desde la versión 4 {#from-version-4}
 

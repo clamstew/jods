@@ -87,6 +87,14 @@ task.due = next;
 
 **Comme en 5.x :** les méthodes ajoutées (`s.save = () => {}`) et les valeurs calculées restent. Elles ne créent pas d'étapes fantômes. Une valeur calculée remplacée revient avec `undo()`. Le texte enregistré qui devient un `Date` au chargement ou à l'hydratation n'est pas une étape.
 
+## Au sein de la version 6 {#within-6}
+
+Ces changements peuvent compter si vous venez de la 6.0 :
+
+| Depuis | Ce qui a changé |
+| --- | --- |
+| Après 6.0 | `jods/react` a besoin de React 18 ou plus récent. Il utilise `useSyncExternalStore` depuis `"react"`. React 16.8 et 17 ne sont plus pris en charge. Le `useJods(store, selector, isEqual)` optionnel évite les rendus quand la valeur sélectionnée ne change pas. |
+
 ## Depuis la version 4 {#from-version-4}
 
 Cherchez ce que vous utilisez :

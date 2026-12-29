@@ -87,6 +87,14 @@ task.due = next;
 
 **Still as in 5.x:** Added methods (`s.save = () => {}`) and computed values stay. They do not create phantom steps. A replaced computed value comes back on `undo()`. Saved text that becomes a `Date` on load or hydrate is no step.
 
+## Within version 6 {#within-6}
+
+These changes can matter if you come from 6.0:
+
+| From | What changed |
+| --- | --- |
+| After 6.0 | `jods/react` needs React 18 or later. It uses `useSyncExternalStore` from `"react"`. React 16.8 and 17 are no longer supported. Optional `useJods(store, selector, isEqual)` skips re-renders when the selected value is unchanged. |
+
 ## From version 4 {#from-version-4}
 
 Look for what you use:
