@@ -57,7 +57,9 @@ export function saved(key: string, storage?: Storage): Link {
       if (type !== "message") return;
       hear = fn;
       try {
-        for (const line of Object.keys(disk()).filter(isOurs).sort()) lines.add(line), fn({ data: disk().getItem(line) });
+        // First those that have everything: in the others can be what that tab did not know yet
+        const found = Object.keys(disk()).filter(isOurs).sort().map((line) => [line, disk().getItem(line)!]);
+        for (const whole of [true, false]) for (const [line, data] of found) if (isWhole(data) === whole) lines.add(line), fn({ data });
       } catch (e) {
         fail(e);
       }

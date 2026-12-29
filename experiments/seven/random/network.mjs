@@ -120,6 +120,7 @@ const run = (mode) => {
     const t = { name: b.name + "." + b.count++, b, on: [], off: b.off, news: [], expect: undefined };
     b.tabs.push(t); world.tabs.push(t);
     if (b.tabs.length > 1) b.many = true;
+    const disk = b.kind === "saved" ? Object.values(b.disk).map((x) => JSON.parse(x)) : [], newest = disk.map((m) => m.of).sort().at(-1);
     as(t, () => {
       t.s = store(first()); t.h = history(t.s, { maxEntries: 1000 }); t.r = record(t.s);
       if (b.kind === "saved") t.save = sync(saved("board", b.disk), t.s);
@@ -130,6 +131,7 @@ const run = (mode) => {
       t.link = sync(() => wire(t, world).a, t.s);
     });
     say(t.name, "is opened\n     ", norm(t.s));
+    for (const m of disk) for (const op of [...(m.of === newest ? m.sure || [] : []), ...(m.ops || [])]) if (op[2].length && !knows(t.r, op)) bad("what is on the device is not there after a reload", `\n ${t.name} does not know ${JSON.stringify(op)}`);
     check(t);
     return t;
   };
@@ -152,7 +154,7 @@ const run = (mode) => {
     const x = norm(p.s), y = norm(build(p.r.root));
     if (x !== y) bad("the store shows something else than its changes", "\n " + p.name + "\n store   " + x + "\n changes " + y);
     // After a new start the server does not know any more which numbers it gave to changes of a page with a wrong clock. Then something old can show until it answers
-    if (p.b && own() && p.acted && !(p.b.many && Math.abs(p.b.off) > 6e4 && world.starts > 1) && p.s.own[p.name] !== p.expect) bad("my own part is not as I left it", "\n " + p.name + " wrote " + p.expect + ", it is " + p.s.own[p.name]);
+    if (p.b && own() && p.acted && !limit(p.b) && p.s.own[p.name] !== p.expect) bad("my own part is not as I left it", "\n " + p.name + " wrote " + p.expect + ", it is " + p.s.own[p.name]);
     if (p.b) honest(p);
   };
   /** What the server tells a page that says "I know all up to `at`" */
@@ -171,6 +173,8 @@ const run = (mode) => {
     for (const op of asked(-1)) if (op[2].length && !comes.has(op[0] + op[1] + JSON.stringify(op[2])) && !knows(r, op))
       bad("somebody says that he knows more than he does", `\n ${name} at ${r.at} does not know ${JSON.stringify(op)}`);
   };
+  /** One case is known: after a new start the server does not know any more which numbers it gave to changes of a page with a wrong clock. An old message of a second tab counts as new then */
+  const limit = (b) => b.many && Math.abs(b.off) > 6e4 && world.starts > 1;
   let looks = 0;
   const honest = (t) => {
     if (++looks % (process.env.EVERY || 4)) return; // it takes long, so not each time. EVERY=1 finds the first moment
@@ -186,7 +190,7 @@ const run = (mode) => {
       const disk = Object.create({ getItem(k) { return this[k] ?? null; }, setItem(k, v) { this[k] = v; }, removeItem(k) { delete this[k]; } });
       for (const k of Object.keys(t.b.disk)) if (k.startsWith("jods:")) disk[k] = t.b.disk[k];
       as({ name: "reader", on: [], off: 0 }, () => { const s = store(first()); sync(saved("board", disk), s); const r = record(s);
-        claims("who reads the disk of " + t.b.name, r);
+        if (!limit(t.b)) claims("who reads the disk of " + t.b.name, r);
         // A tab can be killed at any time. So what it did is on the device, if the server does not have it and did not decide about it.
         // With a wrong clock something later can have a lower number by now
         if (own() && world.server && Math.abs(t.b.off) < 6e4) for (const o of t.b.tabs) for (const op of o.r.wait) if (!knows(r, op) && !knows(world.server.r, op) && !(op[0] <= world.done.get(op[1]))) bad("what the server does not have yet is not on the device", "\n " + o.name + " " + JSON.stringify(op));
@@ -264,9 +268,7 @@ const run = (mode) => {
     const s = as({ name: "reader", on: [], off: 0 }, () => { const s = store(first()); sync(file(path), s); return s; });
     if (norm(s) !== end) bad("the file has something else than the server", "\n server " + end + "\n file   " + norm(s));
   }
-  // One case is known: after a new start the server does not know any more which numbers it gave to changes of a page with a wrong clock.
-  // An old message of a second tab counts as new then
-  for (const [name, t] of world.left) if (own() && !(t.b.many && Math.abs(t.b.off) > 6e4 && world.starts > 1)) { kept++; if (world.server.s.own[name] !== t.expect) bad("what somebody did is lost", "\n " + name + " left " + t.expect + ", the server has " + world.server.s.own[name]); }
+  for (const [name, t] of world.left) if (own() && !limit(t.b)) { kept++; if (world.server.s.own[name] !== t.expect) bad("what somebody did is lost", "\n " + name + " left " + t.expect + ", the server has " + world.server.s.own[name]); }
 };
 const until = real() + seconds * 1000;
 for (let k = +(process.env.SEED || process.env.FROM || 1); real() < until; k++) {

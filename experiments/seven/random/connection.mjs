@@ -224,6 +224,19 @@ const data = { title: "Board", tasks: [{ id: 1, text: "one", done: false }, { id
     wa.run(); flush(); is("what the server wrote before it ended does not come back", a.s.user.name, "Pip");
     while (!a.link.open) await wait(50), run(); is("and a is connected to the next one", [a.s, b.s].map((s) => [s.user.name, s.own.y]), Array(2).fill(["Pip", 1])); a.close(); b.close();
   }
+  { // a says hello and changes something, and the server takes it. b, without a connection, answers a little late: it writes down all that it knows. Then the page is opened again, also without
+    const { disk, lines, open } = device(), server = store(structuredClone(start)), net = { up: true, server }, late = { up: true, server }, b = open(late); run(); late.up = false; cut();
+    const a = open(net), [hello] = lines(); run(); a.s.user.name = "Ada"; a.s.own.x = 25; run(); await wait(5); b.hears(hello); net.up = false; cut(); a.close(); b.close();
+    is("the last line has everything that b knows, and that is less", lines().map((k) => [!!JSON.parse(disk[k]).sure?.some((op) => !op[2].length), disk[k].includes("Ada")]), [[false, true], [false, true], [true, false]]);
+    const c = open(net); is("what the server has is there after a reload without a connection", [c.s.user.name, c.s.own, c.link.waiting], ["Ada", { x: 25 }, 0]); c.close();
+  }
+  { // A new tab hears first what somebody changed, and then from another tab all, without that. Its code has a key that the server does not know
+    const more = { n: 1, m: 1, list: [{ id: 1, n: 1 }] }, server = store(structuredClone(start)), net = { up: true, server }; page(net, start); run(); const r = record(server), of = r.root.o[1], { all } = await import("./jods.mjs"), sure = JSON.parse(JSON.stringify(all(r.root)));
+    const s = store(structuredClone({ ...start, more })), h = history(s); let hear; sync({ postMessage() {}, addEventListener: (t, f) => (hear = (m) => f({ data: JSON.stringify(m) })) }, s); const { more: same } = s, [row] = same.list;
+    s.more.m = 2; flush(); const n = Date.now(); hear({ sure: [[n, "you", ["own", "x"], 25], [n + 1, "you", ["more", "n"], 5], [n + 2, "you", ["more", "k"], 7]], of, from: 5, at: 9 }); is("it takes the change", [s.own, s.more.n, s.more.k], [{ x: 25 }, 5, 7]);
+    hear({ sure, ops: [], of, from: 0, at: 5 }); is("only what is in its own code is new for the server, and what was changed there by itself", [...record(s).wait].map((op) => [op[2].join("."), op[3]]), [["more.m", 2], ["more", more]]);
+    is("the objects are the same", [s.more === same, s.more.list[0] === row, s.own, s.more], [true, true, {}, { ...more, m: 2 }]); const link = sync(() => dial(net), s); run(); is("the server gets it", [server.more, server.own, link.waiting], [{ ...more, m: 2 }, {}, 0]);
+  }
   { // The server does not allow to move a row
     const list = [1, 2, 3].map((id) => ({ id })), net = { up: true, server: store({ list }), options: { canWrite: () => false } }, a = page(net, { list }); run();
     a.s.list.reverse(); run(); is("a move that is not allowed goes back", [a.s.list.map((x) => x.id), a.link.waiting], [[1, 2, 3], 0]);

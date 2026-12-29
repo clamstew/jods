@@ -144,7 +144,7 @@ const make = (store: any): Recorder => {
   const own: StoreSource = store[NODE].s, copies = new WeakMap<object, Copy>(), stands = new WeakMap<Op, Op>(); // stands: undo() made this change, to bring that one back
   const wait = new Set<Op>();
   let queue: Op[] = []; // our own changes that nobody has yet
-  let round = 0, turns: Turn[] = [], dry: any[][] | undefined, first: any; // dry: only the places that are different. first: what we began with does not count any more
+  let round = 0, turns: Turn[] = [], dry: any[][] | undefined, first: any; // dry: only the places that are different. first: what we began with, and it does not count any more
 
   /** This one was written, or something inside of it: `kid`. */
   const spoil = (e?: Copy, kid?: Copy): void => {
@@ -239,7 +239,7 @@ const make = (store: any): Recorder => {
     // undo() brought something back, and the server did not hear of it yet. It may not know any more what was in there
     for (const op of wait) if (op[2].at(-1) === true && op[3]) all(r.place(thing(op[2]))).forEach((x) => wait.add(x));
     const stay = new Set(wait);
-    first = isStart(root.o![1]);
+    first = isStart(root.o![1]) ? root.o![3] : undefined;
     ops = ops.map((op) => {
       const path = op[2], old = r.place(path)?.o;
       // The server does not tell what was in there. We may still know it, for undo()
@@ -305,8 +305,9 @@ const make = (store: any): Recorder => {
       }
       for (const k in a) if (!(k in b) && a[k] !== undefined) {
         // `store({ … })` has a key here that the others do not know, for example since the last version. Everybody can say that, so the greatest name counts here too
-        const to = [...path, k];
-        (dry && first && !gone(r.place(to)) && give([1, begin, to, a[k]])) || lost(to);
+        const to = [...path, k], x = dry && first && to.reduce(inner, first);
+        if (x !== undefined && !gone(r.place(to)) && give([1, begin, to, x])) compare(a[k], build(r.place(to)), to);
+        else lost(to);
       }
     }
   };
