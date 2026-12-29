@@ -1,7 +1,7 @@
 ---------------------------- MODULE StoreCore ----------------------------
 (*
  * Faithful abstract TLA+ specification of Jods core single-store behavior
- * at clamstew/jods main commit 68e2f9654267c00dbcddc97452e80fd45624be87 (jods@6.1.0).
+ * at clamstew/jods main commit 39b5097f587cd3de5fea39ad1ad8bfea9a8026aa (jods@6.2.0).
  *
  * In jods@5.0.0 (PR #530), the signal-per-key core was replaced with a read-log
  * engine in src/core/store/engine.ts, and store.setState() plus the (state, previous)
@@ -9,7 +9,7 @@
  * this model's SetState action abstracts; subscribers receive zero arguments and
  * record their reads in Watcher.l).
  *
- * Mode = "main"        : behaviour of main @ 68e2f9654 (jods@6.1.0):
+ * Mode = "main"        : behaviour of main @ 39b5097f (jods@6.2.0):
  *     - an outer batch commit calls deliver(s) (engine.ts:342-351); if dirty.get(s)
  *       is empty (empty batch / no-op writes), zero subscribers are notified
  *       (CE-6 FIXED; NoSpuriousEmptyBatchNotify now passes)
@@ -23,7 +23,7 @@
  * Mode = "main_40597ec": behaviour of main @ 40597ec, before #94-#101 (kept for comparison)
  * Mode = "main_e857da1": behaviour of the earlier baseline e857da1 (kept for audit)
  *
- * Maps to (clamstew/jods @ 68e2f9654, jods@6.1.0):
+ * Maps to (clamstew/jods @ 39b5097f, jods@6.2.0):
  *   - src/core/store/engine.ts (createStore 551-570, watch 106-128, relink 164-170,
  *       stop 171-174, changed 184-189, run 191-205, wake 242-269, news 270-296,
  *       tell 309-332, deliver 342-351, Node proxy traps 375-463, api.subscribe 506-535 (PR #607 attaches Symbol.dispose alias to off; teardown semantics unchanged),
@@ -38,7 +38,7 @@ CONSTANTS
     Subs,          \* Set of subscriber IDs, e.g. {"s1", "s2"}
     MaxBatchDepth, \* Maximum nested batch depth, e.g. 2
     MaxSteps,      \* Step bound for exhaustive finite state exploration
-    Mode           \* "main" (= main @ 68e2f9654), "main_97921d84", "main_40597ec", or "main_e857da1"
+    Mode           \* "main" (= main @ 39b5097f), "main_97921d84", "main_40597ec", or "main_e857da1"
 
 \* Modes of a subscriber's read behavior:
 \*   "key_a"   - reads store.a unconditionally

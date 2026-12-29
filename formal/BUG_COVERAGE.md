@@ -1,7 +1,7 @@
 # Jods Past Bugs & Formal Verification Coverage
 
 - **Repository:** `clamstew/jods`
-- **Pinned Commit:** `68e2f9654267c00dbcddc97452e80fd45624be87` (`68e2f9654`, `jods@6.1.0`, tag `v6.1.0`, Release PR #646 on 2026-12-29; previous pin `e434023bb`)
+- **Pinned Commit:** `39b5097f587cd3de5fea39ad1ad8bfea9a8026aa` (`39b5097f`, `jods@6.2.0`, tag `v6.2.0`, Release PR #661 on 2026-12-29; previous pin `68e2f9654`)
 - **Source line numbers:** historical entries labelled `e857da1` cite `e857da1` lines. Live findings (`FV-500-1`, `FV-500-PEEK`, `ISSUE-649`/`HIST-*`, `CE-6`, `ElementBinding`) cite `68e2f9654` (`jods@6.1.0`) paths in `src/core/store/engine.ts`, `src/batch/index.ts`, `src/history/core.ts`, `src/element/index.ts`, and `src/element/ancestor.ts`.
 - **Total tracked bugs & findings:** 38
   - **Covered by TLA+ models:** 22
@@ -10,9 +10,11 @@
   - **Outside formal modeling (packaging, types, build, docs, dev warnings):** 9
 
 
-## Unreleased changes
+## Update at `39b5097f` (`jods@6.2.0`, Release PR #661)
 
-- **`persist-8` ([PR #662](https://github.com/clamstew/jods/pull/662), fix for [#317](https://github.com/clamstew/jods/issues/317)):** `persist-8` is fixed by #662, not yet released. `jods/persist`, `jods/persist/local` and `jods/persist/indexeddb` keep the first backup in `<key>.backup` and the latest different one in `<key>.backup2`, and `clearPersisted()` clears both. `formal/protocols/checkers/repro.mjs` expects `persist-8` to report `NOT REPRODUCED`; it still reproduces on jods@6.1.0. `PersistVersions` row `V2` remains a limit because only the first and latest backups are kept.
+- **`persist-8` ([PR #662](https://github.com/clamstew/jods/pull/662), `53bb062bb`, fix for [#317](https://github.com/clamstew/jods/issues/317)):** **FIXED in `jods@6.2.0`** (promoted from unreleased). `jods/persist`, `jods/persist/local`, and `jods/persist/indexeddb` keep the first unusable-data backup in `<key>.backup` and the latest different one in `<key>.backup2`, and `clearPersisted()` clears both (`src/persist/storage.ts:196-212,223-238` [309 lines], `src/persist/core.ts:188` [230 lines], `src/persist/local.ts:19-20,192-193` [243 lines], `src/persist/indexeddb.ts:167-169` [247 lines]). `formal/protocols/checkers/repro.mjs` expects `persist-8` to report `NOT REPRODUCED` on `39b5097f` (it still reproduces on `jods@6.1.0`). `PersistVersions.tla` tracks only the first backup (`.backup2` is not re-modeled), so row `V2` remains a documented limit.
+- **PR #654 (`ba34e9a5e`) & PR #664 (`a4cb13c77`):** `useJods` nested-read parity, fine-grained Preact, and `getState()` TypeScript types in `src/frameworks/`; outside `formal/tla/` scope. Zero changes in `src/core`, `src/computed`, `src/batch`, `src/history`, `src/element`, `src/sync`, or `src/list`.
+- **Checkers at `39b5097f`:** `run-all.mjs` 174 checks (126 pass, 48 expected CE); `trace-validator.mjs` 37/37 admitted (162 transitions, 0 diverged); `property-tests.mjs` 27/29 pass (expected `PBT-H3`/`PBT-H4`, 200 runs each); `repro-bugs.mjs` 1/20 (`CE-7`); `repro-history.mjs` 2/14 (`HIST-2`/`HIST-6`); `protocols/checkers/all.mjs --self-test` 11/11 suites (80/80 TLC checks, 6/6 `tlc-parser.test.mjs`).
 
 ## Status on main @ 68e2f9654267c00dbcddc97452e80fd45624be87 (`jods@6.1.0`, tag `v6.1.0`, Release PR #646)
 

@@ -1,9 +1,9 @@
 ---------------------------- MODULE HistoryCore ----------------------------
 (*
- * HistoryCore - abstract model of jods@6.1.0 change-based time-travel history
- * (src/history/core.ts, lines 1-205, pinned at 68e2f9654267c00dbcddc97452e80fd45624be87).
+ * HistoryCore - abstract model of jods@6.2.0 change-based time-travel history
+ * (src/history/core.ts, lines 1-205, pinned at 39b5097f587cd3de5fea39ad1ad8bfea9a8026aa).
  *
- * Source mapping (src/history/core.ts @ 68e2f9654):
+ * Source mapping (src/history/core.ts @ 39b5097f):
  *   - Step type (gone = Object.keys(was)) : line 6
  *   - stays(was, now)               : lines 13-14 (used in differ:20 and go:158)
  *   - differ(a, b, ...)             : lines 15-23 (line 20: !(k in a) && step?.get(b)?.[2]?.includes(k))
@@ -23,8 +23,8 @@
  *   - active option                 : lines 199-203
  *
  * Modes:
- *   - Mode = "v610" (aliases "main", "fixed"): exact behaviour of main @ 68e2f9654
- *       (jods@6.1.0, PR #650 fixing issue #649 / HIST-3). Each step records the
+ *   - Mode = "v610" (aliases "main", "fixed"): exact behaviour of main @ 39b5097f
+ *       (jods@6.2.0, unchanged from 6.1.0 PR #650 fixing issue #649 / HIST-3). Each step records the
  *       pre-step own keys had[2] = Object.keys(was) once in note() (line 101),
  *       which stays immutable across join(last) and go() swaps (line 154).
  *       In go() (line 158), stays() is guarded by (back || k in was || !had[2]?.includes(k)):

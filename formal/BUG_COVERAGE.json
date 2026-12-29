@@ -1,6 +1,6 @@
 {
   "repository": "clamstew/jods",
-  "pinnedCommit": "68e2f9654267c00dbcddc97452e80fd45624be87",
+  "pinnedCommit": "39b5097f587cd3de5fea39ad1ad8bfea9a8026aa",
   "summary": {
     "total": 38,
     "covered": 22,
@@ -1127,7 +1127,7 @@
       "explanation": "Introduced by PR #639 (jods@6.0.0, e434023bb) and FIXED in jods@6.1.0 (68e2f9654) via merged PR #650 (7ffe91858). HistoryCore.tla default mode v610 encodes the exact released rule (immutable pre-step keys had[2] = Object.keys(was) in note(), back || k in was || !had[2]?.includes(k) in go(), and differ() guard) and passes all 7 invariants. Verified NOT_REPRO for both HIST-3 and HIST-3b in repro-history.mjs, and trace H8 is admitted against v610 in trace-validator.mjs."
     }
   ],
-  "previousPinnedCommit": "e434023bb4f601ccce682eec960a360a1d42bee9",
+  "previousPinnedCommit": "68e2f9654267c00dbcddc97452e80fd45624be87",
   "newFindingsAtF4c60f9": [
     {
       "id": "HIST-1",
@@ -1397,7 +1397,7 @@
     "ISSUE213": "SHIPPED on main @ 81a06e9c (PR #217, commit 36c5088d): zero-config automatic store tracking in JodsElement.render() (src/element/index.ts:264-277, teardown in _q 163-170) when no explicit store/stores are declared. ElementBinding.tla line refs refreshed (connectedCallback 197-234, _paint 245-283); auto-tracking fallback is documented as outside current ElementBinding model scope.",
     "ISSUE218": "FIXED on main @ 81a06e9c (PR #221, commit 145f99a0): bumpStoreGen(sc) moved into setState_impl (src/core/store/state.ts:60-112) before notifying subscribers so json(store) inside subscribe()/onUpdate()/jods/persist/jods/history/jods/sync sees the updated state rather than stale cached JSON. Verified by PBT-10 (PASS, 200/200)."
   },
-  "commit": "68e2f9654267c00dbcddc97452e80fd45624be87",
+  "commit": "39b5097f587cd3de5fea39ad1ad8bfea9a8026aa",
   "statusAtCdc267c0": {
     "commit": "cdc267c0b12572804d3ed07bcee4762b800dd62e",
     "release": "jods@3.3.0 (Release PR #226)",
@@ -1515,14 +1515,26 @@
     "protocols": "11/11 suites pass (80/80 TLC checks, 6/6 tlc-parser.test.mjs).",
     "otherPrs": "PR #644 (ancestor() throws by default with { optional: true } opt-out, src/element/ancestor.ts:1-47, outside ElementBinding.tla scope); PR #607 (Symbol.dispose alias on api.subscribe at src/core/store/engine.ts:531-534, teardown semantics unchanged, lines after 530 shifted +3; fine-grained useJods outside formal/tla/ scope); PR #609 (React 18 useSyncExternalStore, outside formal/tla/ scope)."
   },
-  "unreleasedProtocolFixes": {
+  "updatesAt39b5097f": {
+    "release": "jods@6.2.0 (tag v6.2.0, Release PR #661)",
+    "previousPin": "68e2f9654267c00dbcddc97452e80fd45624be87",
+    "auditRange": "68e2f9654..39b5097f",
+    "bugStatusChanges": "persist-8 (issue #317, PR #662, 53bb062bb) moved from fixed_unreleased to FIXED in jods@6.2.0. persist, persist/local and indexeddb keep the first backup in <key>.backup and the latest different one in <key>.backup2, and clearPersisted() clears both (src/persist/storage.ts:196-212,223-238; src/persist/core.ts:188; src/persist/local.ts:192-193; src/persist/indexeddb.ts:167-169). PersistVersions.tla tracks only the first backup, so V2 remains a documented limit.",
+    "coreBugs": "Unchanged from 6.1.0: 0 open reactive-core or history regressions; repro-bugs 1/20 (CE-7 documented behavior), repro-history 2/14 (HIST-2, HIST-6 intentional stays()).",
+    "traceValidation": "37/37 traces admitted (162 total JS transitions), 0 diverged.",
+    "propertyTests": "27/29 pass, 2 fail (expected PBT-H3, PBT-H4; 200 runs each).",
+    "tlc": "174 checks (126 pass, 48 expected CE).",
+    "protocols": "11/11 suites pass (all.mjs --self-test; 80/80 TLC checks, 6/6 tlc-parser.test.mjs; persist-8 NOT REPRODUCED).",
+    "otherPrs": "PR #654 (useJods nested-read parity & fine-grained Preact) and PR #664 (useJods getState() types) touch src/frameworks/ only, outside formal/tla/ scope. Zero changes in src/core, src/computed, src/batch, src/history, src/element, src/sync, or src/list."
+  },
+  "protocolFixes": {
     "persist-8": {
-      "status": "fixed_unreleased",
+      "status": "fixed",
       "fixedBy": "#662",
       "issue": "#317",
-      "release": "not yet released",
+      "release": "jods@6.2.0",
       "expected": "NOT REPRODUCED",
-      "description": "persist-8 is fixed by #662 (fix for #317), not yet released. persist, persist/local and indexeddb keep the first backup in <key>.backup and the latest different one in <key>.backup2, and clearPersisted() clears both. formal/protocols/checkers/repro.mjs expects persist-8 to report NOT REPRODUCED; it still reproduces on jods@6.1.0. PersistVersions row V2 remains a limit because only the first and latest backups are kept."
+      "description": "persist-8 is fixed in jods@6.2.0 by #662 (fix for #317, 53bb062bb). persist, persist/local and indexeddb keep the first backup in <key>.backup and the latest different one in <key>.backup2, and clearPersisted() clears both. formal/protocols/checkers/repro.mjs expects persist-8 to report NOT REPRODUCED; it still reproduces on jods@6.1.0. PersistVersions row V2 remains a limit because PersistVersions.tla tracks only the first backup and only the first and latest backups are kept."
     }
   }
 }
