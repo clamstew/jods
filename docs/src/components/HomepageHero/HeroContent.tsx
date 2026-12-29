@@ -47,17 +47,17 @@ export default function HeroContent({ announce }: Props): React.ReactElement {
       </p>
       <h1 id="hero-title" className={styles.title}>
         <Translate id="homepage.hero.title.change" description="Homepage headline, first sentence">
-          Change the object.
+          Native Web Components.
         </Translate>{" "}
         <span className={styles.follows}>
           <Translate id="homepage.hero.title.follows" description="Homepage headline, second sentence">
-            The page follows.
+            A real shared store.
           </Translate>
         </span>
       </h1>
       <p className={styles.lead}>
         <Translate id="homepage.hero.lead" description="Line under the homepage headline">
-          State and Web Components for JavaScript, plain for you and your coding agent.
+          Web Components with a shared JSON store. The same store works from React and Preact.
         </Translate>
       </p>
 

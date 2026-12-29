@@ -4,7 +4,7 @@ sidebar_position: 1
 
 # 🐿️ 🦆 Introduction to jods
 
-**jods keeps your page in step with your data.** Your data, or state, is a plain JavaScript object. Change it, and every component that shows it updates.
+**jods is a Web Components abstraction with a real store.** Your state is a plain JavaScript object. Change it, and every component that shows it updates.
 
 ```js
 import { store } from "jods";

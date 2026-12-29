@@ -161,15 +161,15 @@
     "description": "Meta description et description Open Graph de la page d'accueil"
   },
   "homepage.hero.title.change": {
-    "message": "Changez l'objet.",
+    "message": "Des Web Components natifs.",
     "description": "Homepage headline, first sentence"
   },
   "homepage.hero.title.follows": {
-    "message": "La page suit.",
+    "message": "Un vrai store partagé.",
     "description": "Homepage headline, second sentence"
   },
   "homepage.hero.lead": {
-    "message": "État et Web Components pour JavaScript, simples pour vous et votre agent de code.",
+    "message": "Des Web Components avec un store JSON. Le même store depuis React et Preact.",
     "description": "Line under the homepage headline"
   },
   "homepage.hero.button.getStarted": {
@@ -700,11 +700,11 @@
     "description": "Small hint on the 3D mascots: pull or flick to spin them"
   },
   "homepage.element.title": {
-    "message": "Des Web Components avec une seule méthode.",
+    "message": "Des Web Components qui suivent un store.",
     "description": "Title of the Web Components section"
   },
   "homepage.element.lead": {
-    "message": "Écrivez render() et lisez-y votre store. Le composant est complet.",
+    "message": "Écrivez render(), lisez un store partagé et définissez la balise. Le composant est complet.",
     "description": "Line under the Web Components title"
   },
   "homepage.element.updates.title": {
