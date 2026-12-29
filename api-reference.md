@@ -31,7 +31,20 @@ counter.note = "Keys can be added later";
 
 **Dates, maps, sets and class instances** can be in a store, but a change inside them does not update the page. Put in a new one: `s.tags = new Set([...s.tags, "red"])`. Lists and plain objects need no such step, and [survive saving](/state-persistence#what-is-saved) better.
 
-**Symbol keys.** jods does not track a value read under a Symbol key. This applies to `computed()`, `onUpdate()`, and `useJods()` without a selector. jods state is meant to be plain JSON-serializable data, and Symbol keys cannot be serialized. There are exceptions. `Object.keys()`, `in`, and a spread still notice when a Symbol key is added or deleted. Code that follows the whole store, for example with `getState()`, notices every write to a Symbol key. `onUpdate()` and `useJods()` follow the whole store too when all they read is a top-level Symbol key. A React selector that returns the value under a Symbol key also re-renders when that value changes.
+**Symbol keys.** jods does not track a value read under a Symbol key.
+
+- This applies to `computed()`, `onUpdate()`, and `useJods()` without a selector.
+- jods state is meant to be plain JSON-serializable data, and Symbol keys cannot be serialized.
+- Nested objects follow the same rules for Symbol keys.
+
+There are exceptions.
+
+- `Object.keys()`, `in`, and a spread still notice when a Symbol key is added or deleted.
+- Code that follows the whole store, for example with `getState()`, notices every write to a Symbol key.
+- `onUpdate()` and `useJods()` follow the whole store too when all they read is a top-level Symbol key.
+- A React selector that returns the value under a Symbol key also re-renders when that value changes.
+
+An object stored under a Symbol key stays raw. jods does not wrap it in a proxy, so changing its properties wakes nothing.
 
 Two more methods are on the store:
 

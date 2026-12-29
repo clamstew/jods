@@ -31,7 +31,20 @@ counter.note = "Se pueden añadir claves después";
 
 **Las fechas, los `Map`, los `Set` y las instancias de clases** pueden estar en un store, pero un cambio dentro de ellos no actualiza la página. Pon uno nuevo: `s.tags = new Set([...s.tags, "red"])`. Las listas y los objetos normales no necesitan ese paso, y [se guardan mejor](/state-persistence#what-is-saved).
 
-**Claves Symbol.** jods no sigue un valor leído bajo una clave Symbol. Esto vale para `computed()`, `onUpdate()` y `useJods()` sin selector. El estado de jods está pensado como datos simples que se pueden serializar a JSON, y las claves Symbol no se pueden serializar. Hay excepciones. `Object.keys()`, `in` y un spread sí notan cuando se añade o se borra una clave Symbol. El código que sigue todo el store, por ejemplo con `getState()`, nota cada escritura en una clave Symbol. `onUpdate()` y `useJods()` también siguen todo el store cuando lo único que leen es una clave Symbol de primer nivel. Un selector de React que devuelve el valor bajo una clave Symbol también vuelve a renderizar cuando ese valor cambia.
+**Claves Symbol.** jods no sigue un valor leído bajo una clave Symbol.
+
+- Esto vale para `computed()`, `onUpdate()` y `useJods()` sin selector.
+- El estado de jods está pensado como datos simples que se pueden serializar a JSON, y las claves Symbol no se pueden serializar.
+- Los objetos anidados siguen las mismas reglas para las claves Symbol.
+
+Hay excepciones.
+
+- `Object.keys()`, `in` y un spread sí notan cuando se añade o se borra una clave Symbol.
+- El código que sigue todo el store, por ejemplo con `getState()`, nota cada escritura en una clave Symbol.
+- `onUpdate()` y `useJods()` también siguen todo el store cuando lo único que leen es una clave Symbol de primer nivel.
+- Un selector de React que devuelve el valor bajo una clave Symbol también vuelve a renderizar cuando ese valor cambia.
+
+Un objeto guardado bajo una clave Symbol sigue siendo el objeto original. jods no lo envuelve en un proxy, así que cambiar sus propiedades no despierta a nadie.
 
 El store tiene además dos métodos:
 
