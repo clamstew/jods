@@ -37,12 +37,12 @@ Use `json(app)` when you want every change, for example to compare the old and t
 | `render()` in a `JodsElement` | a value it read changes, once for several writes |
 | `computed()` | a value it read has changed, and someone asks for the result |
 | `onUpdate(store, fn)`, `store.subscribe(fn)` | a value it read changes, or a `computed()` it read gets another value |
-| `useJods(store)` in React | a value it read has changed |
-| `useJods(store)` in Preact | anything in the store changes |
+| `useJods(store)` in React, without a selector | a value it read has changed |
+| `useJods(store)` in Preact | a value it read has changed |
 
 For `onUpdate`, a callback that reads `app.user.name` does not run when `app.user.age` changes. Read each value you need. Until 5.x, both writes ran it, because both are below `user`.
 
-In React, `useJods(store)` without a selector notes each value the component read. A nested object or array counts as one value, so a change inside it re-renders the component. In Preact, `useJods` still runs the component on every change to the store. `React.memo` does not see a `push()`, because the list stays the same object: pass the values the child shows instead.
+In React and in Preact, `useJods(store)` notes each value the component read, including nested keys. A component that reads `app.user.name` does not re-render when `app.user.age` changes. `React.memo` does not see a `push()`, because the list stays the same object: pass the values the child shows instead.
 
 ## What it reads can change
 

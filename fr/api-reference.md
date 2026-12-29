@@ -480,9 +480,13 @@ Les versions publiées ne contiennent rien de tout cela. Vite (`vite dev`) et we
 
 ### ⚛️ React et Preact (`jods/react`, `jods/preact`) {#react}
 
-Depuis `jods/react`, `useJods(store)` retourne l'état. Sans sélecteur, le composant ne se rend à nouveau que lorsqu'une valeur qu'il a lue a changé. Une écriture sur une autre clé de premier niveau ne le rend pas. Un objet ou un tableau imbriqué compte comme une seule valeur, donc un changement à l'intérieur le rend à nouveau. Le sélecteur ne change pas : `useJods(store, selector)` se rend lorsque la valeur sélectionnée change.
+Depuis `jods/react`, `const state = useJods(store)` retourne l'état. Sans sélecteur, le composant ne se rend à nouveau que lorsqu'une valeur qu'il a lue a changé. Les clés imbriquées suivent la même règle que `computed()` et `onUpdate()`. Lire `state.user.name` ne rend pas à nouveau quand `user.age` change. Remplacer `user` le fait. Prendre `state.user` sans lire une clé à l'intérieur ne suit pas `user.name = "Ash"`. `Object.keys(state.user)`, `"age" in state.user` et `{ ...state.user }` suivent les clés ajoutées ou supprimées, y compris les clés Symbol. Seules les lectures pendant le rendu comptent. Une lecture dans un effet ou un gestionnaire de clic ne compte pas.
 
-Depuis `jods/preact`, `useJods(store)` retourne l'état et rend le composant après chaque changement du store.
+`useJods(store, selector)` se rend à nouveau lorsque la valeur sélectionnée change. Avec `(s) => s.user`, une écriture sur place comme `user.age = 2` rend à nouveau le composant. Une écriture sur une clé sans rapport ne le fait pas.
+
+Depuis `jods/preact`, `useJods(store)` retourne l'état et suit les mêmes règles que React sans sélecteur. `useJods` de Preact n'a pas de sélecteur.
+
+Dans React et Preact, appeler `state.getState()` pendant le rendu rend à nouveau le composant après toute écriture, y compris imbriquée. C'est la façon explicite. `JSON.stringify(state)` fonctionne aussi, pour un coût voisin. Ne les utilisez que si vous voulez un nouveau rendu à chaque changement. Appelez-les sur la valeur de `useJods()`. TypeScript n'expose pas `getState()` sur cette valeur.
 
 Lisez-y les valeurs, et écrivez dans le store :
 

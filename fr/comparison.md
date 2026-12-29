@@ -25,7 +25,7 @@ jods est jeune, et ce n'est pas le plus petit. Comparez [les tailles](https://jo
 
 ### Valtio
 
-Avec [Valtio](https://github.com/pmndrs/valtio), vous modifiez aussi un objet ordinaire, y compris ses valeurs imbriquées. Dans React, `useSnapshot()` et `useJods()` ne rendent un composant que si quelque chose qu'il a lu a changé. Dans Preact, `useJods()` rend encore à chaque changement du store.
+Avec [Valtio](https://github.com/pmndrs/valtio), vous modifiez aussi un objet ordinaire, y compris ses valeurs imbriquées. Dans React, `useSnapshot()` et `useJods()` ne rendent un composant que si quelque chose qu'il a lu a changé. Dans Preact, `useJods()` suit la même règle de lecture imbriquée.
 
 Valtio est plus petit. jods ajoute les composants, l'annulation, la sauvegarde et la synchronisation, et [dans nos tests](https://jods.run/fr/benchmarks.md#store) il est plus rapide pour copier l'état et pour les valeurs calculées, et plus lent pour les changements en profondeur et avec beaucoup d'abonnés.
 
