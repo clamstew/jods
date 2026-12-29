@@ -350,6 +350,47 @@ Size-golf: **3 attempts** (cap). Final tip holds `{ store }` at **0 B Δ**.
 
 ## Web Component API Dreams
 
+### 2026-12-29 - Plain class fields (`open = false`) as reactive state, backed by one store
+
+- **Direction:** Lit / Stencil / Svelte 5-trained agents write per-instance UI state as a class field and set it (`open = false`, `this.open = !this.open`). On `main` that silently does nothing; the only right way is the `state = store({...})` recipe in `web-components-reference.md`. Prototype: on first connect, move an element's own plain fields into one jods store and leave same-named getters/setters.
+- **Tested version:** `jods@6.1.0`, `main` @ `2591d401a`.
+- **Scratch branch:** `cursor/dream-wc-own-fields` (local commit `3d13a6ab2` in `/workspace/dream-wc-fields`, patch in `/workspace/dream-wc-fields-patch/`; **no PR**).
+- **GitHub issue:** #660 (https://github.com/clamstew/jods/issues/660)
+- **Related:** #447 (rules agents must know), #371, #457, #133, #486.
+
+#### Ecosystem comparison (per-instance state)
+
+| Library | How own state is declared | Agent DX |
+| --- | --- | --- |
+| Lit | `@state() open = false` or `static properties = { open: { state: true } }` | Decorator or config needed; plain field silently not reactive (same trap) |
+| Stencil | `@State() open = false` | Decorator; agents know it well |
+| FAST | `@observable open = false` | Decorator |
+| Svelte 5 | `open = $state(false)` in classes | Compiler rune |
+| Vanilla CE | field + manual `this.render()` call | Easy to forget the call |
+| jods `main` | `state = store({ open: false })` (recipe) | Plain JS, but one more rule; plain field silently inert |
+| jods prototype | `open = false` | Plain JS, nothing to import; nested mutation and fine-grained tracking come free |
+
+#### Measurements (`build:js` + `size-limit --json`; 3 size attempts, then stopped)
+
+| Entry | main | prototype | Limit |
+| --- | --- | --- | --- |
+| page (store + element + html) | 7,226 B | 7,334 B (+108 B) | 7.95 kB |
+| `{ store }` | 2,944 B | 2,944 B | 2.95 kB |
+| element entry alone | 2,565 B | 4,692 B (+2,127 B, fails) | 2.70 kB |
+
+Attempts: (1) `store` from core: page +90 B but naive filter wrapped `stores` arrays and linkedom's own DOM props; (2) `createStore` from engine: page +89 B, same bugs; (3) skip `_`, `store`/`stores`, functions and non-plain objects (`isPlain`): page +108 B, final.
+
+#### Verified / not checked
+
+- **Verified:** 7 new tests in `src/__tests__/element/own-fields.test.ts` (4 fail on `main`, 7 pass on prototype): toggle, nested push/edit, unread field write does not render, functions/`_`/`#`/store/DOM-node fields untouched, `state = store()` recipe, `static props` coexist, reconnect.
+- **Regressions:** 3 existing tests keep a render counter in a class field and do `this.renders++` inside `render()`, which now renders once more. Main trade-off (behavior change, likely 7.0 or opt-in).
+- **Dead end:** filtering with `.subscribe` only. Missed `stores = [a, b]` arrays (wrapped in a proxy, broke subscribe-error tests) and linkedom's own enumerable `ownerDocument` / `parentNode`.
+- **Not checked:** real browsers, `next`, TS `declare` fields, `useDefineForClassFields: false`, SSR / `static hydrate`, full suite outside element + html. One dist-sharing test failed in both baseline and prototype runs (dist built from prototype); not investigated.
+
+#### Open question for Clay
+
+- Should `open = false` class fields be reactive in `JodsElement` (A: +108 B on a page, element-only budget redefined, `_`/`#` escape hatch, behavior change for fields written in `render()`), or keep `state = store({...})` plus a 0 B dev-only hint (B), or docs only (C)?
+
 ### 2026-12-28 - Plain-object `class` and `style` bindings in `jods/html` (vs dev-only hint)
 
 - **Direction:** Eliminate the silent `[object Object]` / comma-joined footgun when developers or AI agents pass plain JS objects or arrays to `class=` or `style=` in `jods/html` (`AGENTS.d.ts` currently has to warn agents: "An attribute is text, `style="width: ${n}px"` too, no object").
@@ -382,8 +423,7 @@ Size-golf: **3 attempts** (cap). Final tip holds `{ store }` at **0 B Δ**.
 #### Notes and dead ends
 
 - **Verified (Option C):** 24 files / 263 tests passed in `vitest` (`src/__tests__/html/`), including 8 new tests in `src/__tests__/html/class-style.test.ts` covering plain-object and nested-array `class`, camelCase / kebab-case / `--custom-props` / numeric `style`, removal of deleted or null/false keys, switching between string and object, and live mutated `store()` proxies passed directly to `class=` and `style=` inside `JodsElement` (via a `WeakMap` snapshot per element).
-- **Dead end (regex camelCase-to-kebab):** Converting camelCase keys via `k.replace(/[A-Z]/g, "-## Web Component API Dreams
-").toLowerCase()` + `setProperty` cost +35 B MORE (+296 B total vs +261 B) and hit a jsdom `cssstyle` quirk on `background-color`. Branching on `k.includes("-")` (`setProperty`/`removeProperty` for kebab and `--*`, direct `el.style[k]` for camelCase) was both smaller and cleaner.
+- **Dead end (regex camelCase-to-kebab):** Converting camelCase keys via `k.replace(/[A-Z]/g, "-$&").toLowerCase()` + `setProperty` cost +35 B MORE (+296 B total vs +261 B) and hit a jsdom `cssstyle` quirk on `background-color`. Branching on `k.includes("-")` (`setProperty`/`removeProperty` for kebab and `--*`, direct `el.style[k]` for camelCase) was both smaller and cleaner.
 - **Dead end (tree-shakeable `classes()` / `styles()` helpers):** 0 B when unused, but repeats Lit's `classMap`/`styleMap` ergonomics trap where agents forget the import.
 - **Not checked:** real browser / Playwright run, SSR hydration with object `class`/`style` in `jods/html/hydrate`, `jods/h` parity, `next` branch sizing, and Option D dev-only hint implementation.
 
@@ -686,6 +726,8 @@ Still **under 1 kB gzipped**. Zero core imports; subclasses without `static prop
 
 - ~~**Auto-tracked stores without `store = …` / `stores = […]`:** after PR #108, explore reading stores during `render()` / `build()` and subscribing only to what was touched (mirror the React fine-grained dream).~~ **Done 2026-12-20** — prototype on `cursor/dream-wc-auto-track` (`bd330150`); see entry above / #214.
 - ~~**Light DOM authored children / slots without Shadow DOM**~~ **Done 2026-12-27** — `cursor/dream-wc-light-slots` (`4e5ae4b11`) / #613.
+- ~~**Reactive own class fields (`open = false`)**~~ **Done 2026-12-29** - `cursor/dream-wc-own-fields` (`3d13a6ab2`) / #660.
+- **Dev-only hint for inert plain fields (Option B of #660):** warn when a field render() read is written later without a re-render; 0 B prod.
 - **`static styles` + constructable stylesheets:** `static styles = \`b { … }\`` → `adoptedStyleSheets` once per class (shadow-friendly, shareable). *(Partially shipped via `static styles` + `adoptedStyleSheets` on main — revisit only if gaps remain.)*
 - **`define()` plain-object factory ergonomics:** `define('x-badge', { props, shadow, build, render })` that returns a `JodsElement` subclass — friendlier for agents than `class extends` (see also #371).
 - **`jods/html` (#119) micro-prototype:** tagged template with `${() => …}` drop zones, `@click=${…}`, `.prop=${…}` against `static props` accessors; measure a separate entry under a tight gzip budget.
