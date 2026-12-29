@@ -1,4 +1,4 @@
-import { all, gone, newest, record, same, type Op, type Place, type Recorder, type Side } from "./changes";
+import { all, gone, record, same, type Op, type Place, type Recorder, type Side } from "./changes";
 import { read, text, type Link, type Message } from "./index";
 
 export interface ServeOptions {
@@ -7,20 +7,35 @@ export interface ServeOptions {
   onError?: (error: unknown) => void;
 }
 
-/** at: counts all changes. seq: which change had which number. */
-const hosts = new WeakMap<Recorder, { at: number; seq: WeakMap<Op, number> }>();
+interface Host {
+  at: number; // counts all changes
+  seq: WeakMap<Op, number>; // which change had which number
+  now: number; // the last time that was given to a change from the future
+  fixed: Map<string, Map<number, number>>; // by whom: its number, and the right one. The newest is the last
+}
+const hosts = new WeakMap<Recorder, Host>();
 const host = (r: Recorder) => {
   let h = hosts.get(r)!;
   if (!h) {
     // Pages take the content of the server for theirs. That of its last start counts, so the number has to be higher than before
-    const from = Math.max(Date.now(), newest(r.root) + 1), seq = new WeakMap<Op, number>();
-    hosts.set(r, (h = { at: from, seq }));
+    const at = Math.max(Date.now(), r.count + 1), seq = new WeakMap<Op, number>();
+    hosts.set(r, (h = { at, seq, now: 0, fixed: new Map() }));
     r.host = true;
     r.wait.clear();
-    r.root.o = [0, from.toString(36), [], r.root.o![3]];
+    r.root.o = [0, at.toString(36), [], r.root.o![3]];
     r.sides.add((ops) => ops.forEach((op) => seq.set(op, ++h.at)));
   }
   return h;
+};
+/**
+ * A change from the future would win until then: the clock of that page is wrong. It was made now. The same change can come
+ * from two tabs, and gets the same number. One that is older than what we have by the same page is not needed any more.
+ */
+const fixed = (h: Host, [n, who]: Op, now: number): number | undefined => {
+  let map = h.fixed.get(who);
+  if (!map) h.fixed.set(who, (map = new Map()));
+  if (!map.has(n) && n > ([...map.keys()].pop() || 0)) map.set(n, (h.now = Math.max(now, h.now + 1e-3)));
+  return map.get(n);
 };
 /** What a new page has to know: all changes, but not what was inside of something that is gone. */
 const shown = (p: Place): Op[] => (gone(p) ? [p.c!.get(true)!.o!] : [...(p.o ? [p.o] : []), ...[...(p.c?.values() || []), ...(p.r?.values() || [])].flatMap(shown)]);
@@ -40,7 +55,7 @@ const valid = (op: any): boolean => {
 export function serve(socket: Link, store: any, { canWrite, onError = console.error }: ServeOptions = {}): () => void {
   const r = record(store), h = host(r);
   const send = (m: Message): void => {
-    if (socket.readyState === undefined || socket.readyState === 1) socket.send!(text({ ...m, at: h.at }));
+    if (socket.readyState === undefined || socket.readyState === 1) socket.send!(text({ ...m, at: h.at, now: Date.now() }));
   };
   const side: Side = (ops) => send({ ops });
   const may = (op: any): any => {
@@ -49,7 +64,8 @@ export function serve(socket: Link, store: any, { canWrite, onError = console.er
     return !canWrite || canWrite(path, op[2].at(-1) === true && !op[3] ? undefined : r.value(op));
   };
   const hear = ({ data }: any): void => {
-    let m: Message, ops: any[], no = new Set<number>();
+    let m: Message, ops: any[];
+    const no = new Set<number>(), fix = new Map<number, number>(), now = Date.now();
     try {
       m = read(data);
       ops = [...(m.ops || [])];
@@ -60,9 +76,13 @@ export function serve(socket: Link, store: any, { canWrite, onError = console.er
     r.take((function* () {
       // One after the other: a change can be inside of something that came just before
       for (const [i, op] of ops.entries()) {
-        const now = Date.now();
-        if (!may(op)) no.add(i);
-        else yield op[0] < now + 6e4 ? op : [now, ...op.slice(1)]; // from tomorrow: that would win until then
+        const right = may(op) && (op[0] > now + 6e4 ? fixed(h, op, now) : op[0]);
+        if (!right) {
+          no.add(i);
+          continue;
+        }
+        if (right !== op[0]) fix.set(i, (op[0] = right));
+        yield op;
       }
     })(), side);
     const back = ops.flatMap((op, i) => {
@@ -70,14 +90,13 @@ export function serve(socket: Link, store: any, { canWrite, onError = console.er
       const path: any[] = op[2], at = r.place(path);
       // It is there again. Not everybody knows what was in it
       if (op[3] && path.at(-1) === true && !no.has(i)) r.tell(all(r.place(path.slice(0, -1))));
-      if (same(at?.o, op)) return [];
-      // Not taken, or something else is later: then this side has to know what
-      no.add(i);
+      if (!same(at?.o, op)) no.add(i); // not taken, or something else is later
+      else if (!fix.has(i)) return [];
       const around = path.slice(1).map((_, k) => r.place(path.slice(0, k + 1))?.o);
       return [...(around.filter((x) => x) as Op[]), ...all(at)];
     });
-    if (m.hi === undefined) return send({ ok: 1, no: no.size ? [...no] : undefined, ops: back });
-    send({ ok: 1, now: Date.now(), ops: shown(r.root).filter((op) => m.hi !== r.root.o![1] || h.seq.get(op)! > m.at!) });
+    if (m.hi === undefined) return send({ ok: 1, no: no.size ? [...no] : undefined, fix: fix.size ? [...fix] : undefined, ops: back });
+    send({ ok: 1, hi: 1, ops: shown(r.root).filter((op) => m.hi !== r.root.o![1] || h.seq.get(op)! > m.at!) });
     r.sides.add(side);
   };
   const end = (): void => {

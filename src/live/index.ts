@@ -31,9 +31,10 @@ export interface Stop {
 /**
  * hi: says hello. A page says which start of the server it knows, and all up to which number.
  * ops: changes. sure: those that the server has, of: since this start. at: who knew all up to the number `from` and got this, knows all up to here.
- * ok: the oldest message without an answer has arrived. no: but not these of its changes. now: it was hello, and this is the time on the server.
+ * now: the time of the server.
+ * ok: the oldest message without an answer has arrived. no: but not these of its changes. fix: and these have another number.
  */
-export interface Message { hi?: string | 1; ops?: Op[]; sure?: Op[]; of?: string; from?: number; at?: number; ok?: 1; no?: number[]; now?: number; }
+export interface Message { hi?: string | 1; ops?: Op[]; sure?: Op[]; of?: string; from?: number; at?: number; now?: number; ok?: 1; no?: number[]; fix?: [index: number, n: number][]; }
 
 export const text = JSON.stringify;
 export const read = (data: any): Message => JSON.parse(data, (k, v) => (k === "__proto__" ? undefined : v));
@@ -114,10 +115,11 @@ const page = (connect: () => Link, r: Recorder): Stop => {
     own.addEventListener("message", ({ data }) => {
       if (link !== own) return;
       const m = read(data), sent = (m.ok && flying.shift()) || [], no = (m.no || []).map((i) => sent[i]);
-      if (m.now) r.clock(m.now);
+      const fix = (m.fix || []).map(([i, n]) => ((sent[i][0] = n), sent[i]));
       r.at = m.at!;
-      r.take([...sent.filter((op) => !no.includes(op)), ...m.ops!], side, true, no);
-      if (m.now) {
+      r.count = Math.max(r.count, m.now!);
+      r.take([...sent.filter((op) => !no.includes(op)), ...m.ops!], side, true, [...no, ...fix]);
+      if (m.hi) {
         pause = 500;
         state.open = true;
         if (r.wait.size) send([...r.wait]);

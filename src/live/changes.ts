@@ -57,8 +57,6 @@ export const all = (p?: Place, out: Op[] = []): Op[] => {
   for (const m of [p?.c, p?.r]) m?.forEach((q) => all(q, out));
   return out;
 };
-/** The highest number in there. */
-export const newest = (p: Place) => all(p).reduce((n, op) => Math.max(n, op[0]), 0);
 /** The ids of a list in their order. */
 const rows = (p: Place | undefined, v: any): any[] => {
   const m = names(v) as Map<any, number>;
@@ -95,15 +93,15 @@ export interface Recorder {
   sides: Set<Side>;
   /** The changes that the server does not have yet. */
   wait: Set<Op>;
+  /** The highest number that we know. The next change gets a higher one, so it counts as later than all that is known here. */
+  count: number;
   /** We know all that the server had when it had counted this far. */
   at: number;
   /** This is the server: what subscribers write in answer to somebody else goes to all. */
   host: boolean;
   tell(ops: Op[], from?: Side, sure?: boolean, again?: boolean): void;
-  /** Takes in changes. from: who told us. sure: the server has them. no: the server does not take these of ours. */
+  /** Takes in changes. from: who told us. sure: the server has them. no: these of ours are not right, it did not take them or gave them another number. */
   take(ops: Iterable<Op>, from?: Side, sure?: boolean, no?: Op[]): void;
-  /** The time of the server. If our clock is wrong, what it does not have yet was changed now: nobody can say when. */
-  clock(time: number): void;
   place(path: any[]): Place | undefined;
   /** Is there such a thing, or can there be one? */
   fits(path: any[]): any;
@@ -122,8 +120,8 @@ export const record = (store: any): Recorder => {
 const make = (store: any): Recorder => {
   const own: StoreSource = store[NODE].s, copies = new WeakMap<object, Copy>(), stands = new WeakMap<Op, Op>(); // stands: undo() made this change, to bring that one back
   const wait = new Set<Op>();
-  let queue: Op[] = [], skew = 0; // queue: our own changes that nobody has yet. skew: the clock of the server is this much ahead
-  let round = 0, count = 0, turns: Turn[] = [], dry: any[][] | undefined, first: any; // dry: only the places that are different. first: we meet the server for the first time
+  let queue: Op[] = []; // our own changes that nobody has yet
+  let round = 0, turns: Turn[] = [], dry: any[][] | undefined, first: any; // dry: only the places that are different. first: we meet the server for the first time
 
   /** This one was written, or something inside of it: `kid`. */
   const spoil = (e?: Copy, kid?: Copy): void => {
@@ -168,8 +166,9 @@ const make = (store: any): Recorder => {
   let last = now();
   const root: Place = { o: [0, "", [], last] }, who = Math.random().toString(36).slice(2, 10);
   const r: Recorder = {
-    root, wait, take, clock,
+    root, wait, take,
     sides: new Set(),
+    count: 0,
     at: 0,
     host: false,
     tell(ops, from, sure = r.host, again) {
@@ -205,7 +204,7 @@ const make = (store: any): Recorder => {
     if (p.o) wait.delete(p.o);
     p.o = op;
     prune(p, (x) => later(x, op));
-    count = Math.max(count, op[0]);
+    r.count = Math.max(r.count, op[0]);
     return true;
   };
   /** All that the server has. What else it had before is gone there, for example because it lost it. Only what it has not heard of stays. */
@@ -255,7 +254,7 @@ const make = (store: any): Recorder => {
     return op;
   };
   /** A change of our own. */
-  const write = (path: any[], ...value: any[]): Op => give([(count = Math.max(count + 1, Date.now() + skew)), who, path, ...value] as any);
+  const write = (path: any[], ...value: any[]): Op => give([Math.max(r.count + 1, Date.now()), who, path, ...value] as any);
   const change = (path: any[], ...value: any[]): any => {
     if (dry) return dry.push(path);
     const old = all(r.place(path)), op = write(path, ...value);
@@ -357,10 +356,10 @@ const make = (store: any): Recorder => {
       wake(n);
     }
   };
-  const send = (again?: boolean): void => {
+  const send = (): void => {
     const ops = queue;
     queue = [];
-    r.tell(ops, undefined, undefined, again);
+    r.tell(ops);
   };
   (g.h ||= new Set()).add(() => {
     if (G.out && !r.host) return;
@@ -396,16 +395,6 @@ const make = (store: any): Recorder => {
     if (!r.host) last = now(); // what subscribers wrote in answer: they do that on the other side too
     r.tell([...fresh, ...known], from, sure, all || !!no[0]);
     send();
-  }
-  function clock(time: number): void {
-    const wrong = time - Date.now() - skew;
-    if (Math.abs(wrong) < 6e4) return;
-    skew += wrong;
-    const ops = [...wait].filter((op) => op[1]);
-    for (const op of ops) wait.delete(op), delete r.place(op[2])!.o;
-    count = newest(root);
-    for (const op of ops) stands.set(op, write(...(op.slice(2) as [any])));
-    send(true);
   }
 
   /** What one turn of the code changed here: a step for jods/history. It takes back only what nobody changed since. */
