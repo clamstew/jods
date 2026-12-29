@@ -95,7 +95,8 @@ const run = (mode) => {
     if (who.closed) return;
     say(w.tab.name, toServer ? "> server" : "< server", data);
     fire(who, end.on.message, { data });
-    if (!toServer) for (const [name, n] of who.r.done) world.done.set(name, Math.max(n, world.done.get(name) || 0));
+    // It got these, and decided about them. It forgets what was deleted 30 days ago, so later one cannot ask it
+    if (toServer) for (const [n, name] of JSON.parse(data).ops || []) world.done.set(name, Math.max(n, world.done.get(name) || 0));
     say("      ", norm(who.s));
     check(who);
   };

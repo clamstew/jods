@@ -209,6 +209,14 @@ const data = { title: "Board", tasks: [{ id: 1, text: "one", done: false }, { id
     net.up = false; cut(); a.close(); b.close(); await wait(2);
     const c = open(net); net.up = true; while (!c.link.open) await wait(50), run(); is("the next tab knows what somebody else wrote", [c.s.user.name, c.s.own.y], ["Ada", 1]); c.close();
   }
+  { // The clock of a page is 40 seconds ahead. The server starts again, and then the computer goes off: the last line of the file is not there
+    let lines = []; const paper = () => ({ postMessage: (line) => void (line.includes('"sure":') && line.includes('"ops":') ? (lines = [line]) : lines.push(line)), addEventListener: (type, fn) => lines.forEach((data) => fn({ data })) });
+    const net = { up: true }, begin = () => { net.server = store(structuredClone(start)); sync(paper(), net.server); dial(net).open(); flush(); };
+    begin(); const you = dial(net); you.open(); you.send(JSON.stringify({ ops: [[Date.now() + 4e4, "you", ["user", "name"], "Ada"]] })); you.run(); flush(); cut(); begin();
+    const a = page(net, start); run(); net.server.user.city = "Elm"; flush(); run(); is("a page hears what the server writes", a.s.user, { name: "Ada", city: "Elm" });
+    cut(); lines.pop(); begin(); net.server.own.y = 1; flush(); while (!a.link.open) await wait(50), run();
+    is("what was lost there is gone here too, and what is new is here", [a.s.user, a.s.own], [net.server.user, net.server.own]); is("what the server has", [net.server.user, net.server.own], [{ name: "Ada", city: "Oak" }, { y: 1 }]);
+  }
   { // The server does not allow to move a row
     const list = [1, 2, 3].map((id) => ({ id })), net = { up: true, server: store({ list }), options: { canWrite: () => false } }, a = page(net, { list }); run();
     a.s.list.reverse(); run(); is("a move that is not allowed goes back", [a.s.list.map((x) => x.id), a.link.waiting], [[1, 2, 3], 0]);

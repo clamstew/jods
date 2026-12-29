@@ -17,8 +17,9 @@ const hosts = new WeakMap<Recorder, Host>();
 const host = (r: Recorder) => {
   let h = hosts.get(r)!;
   if (!h) {
-    // Pages take the content of the server for theirs. That of its last start counts, so the number has to be higher than before
-    const at = Math.max(Date.now(), r.count + 1), seq = new WeakMap<Op, number>();
+    // Pages take the content of the server for theirs. That of its last start counts, so the number has to be higher than before.
+    // If the computer went off, the last changes may be missing in the file. The start before is in its first line, always
+    const was = r.root.o![1], at = Math.max(Date.now(), r.count + 1, was[0] === " " ? 0 : parseInt(was, 36) + 1), seq = new WeakMap<Op, number>();
     hosts.set(r, (h = { at, seq, now: 0, fixed: new Map() }));
     r.host = true;
     r.wait.clear();
