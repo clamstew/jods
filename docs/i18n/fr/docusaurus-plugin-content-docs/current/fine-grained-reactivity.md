@@ -63,10 +63,12 @@ Tant que `showDetails` est false, un changement de `count` n'exécute pas ce cal
 
 Les listes de clés comptent aussi. `Object.keys(app.user)`, `"age" in app.user` et la lecture d'une clé qui n'existe pas encore sont prévenus quand cette clé est ajoutée ou supprimée.
 
-**Clés Symbol.** jods ne les suit pas. Une lecture, un ajout ou une suppression ne réveille pas `computed()`, `onUpdate()`, les listes de clés, ni `useJods()` sans sélecteur. Les objets imbriqués suivent la même règle. Un objet simple sous une clé Symbol reste l'objet brut, donc modifier ses propriétés ne déclenche aucune mise à jour. Un store jods imbriqué sous une clé Symbol garde sa propre réactivité.
+**Clés Symbol.** jods ne les suit pas. Modifier, ajouter ou supprimer une clé Symbol ne déclenche aucune mise à jour dans `computed()`, `onUpdate()`, les listes de clés ou `useJods()` sans sélecteur. Les objets imbriqués suivent la même règle. Un objet simple sous une clé Symbol reste l'objet brut, donc modifier ses propriétés ne déclenche aucune mise à jour. Un store jods imbriqué sous une clé Symbol garde sa propre réactivité.
 
-- `getState()` et `JSON.stringify(state)` se relancent encore après une écriture Symbol. Le Symbol est sur l'objet de `getState()`. `JSON.stringify` et `json()` l'omettent du texte.
-- Un sélecteur React `useJods` qui retourne une valeur Symbol peut encore se rendre à nouveau quand cette valeur change.
+Il y a des exceptions.
+
+- `getState()` et `JSON.stringify(state)` se relancent encore après une écriture Symbol. `getState()` garde les clés Symbol. `JSON.stringify()` et `json()` les omettent.
+- Un sélecteur React `useJods` qui retourne la valeur sous une clé Symbol peut encore se rendre à nouveau quand cette valeur change.
 
 ## Bon à savoir
 
