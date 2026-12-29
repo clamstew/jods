@@ -1,8 +1,8 @@
 import { store, onUpdate, history, record, build, flush, computed } from "./jods.mjs";
 let clock = 1.8e12; Date.now = () => ++clock;
 const J = (x) => JSON.stringify(x), wire = (t) => JSON.parse(J(t));
-const mk = (first) => { const s = store(structuredClone(first)), r = record(s), h = history(s); return { s, r, h, send() { flush(); r.collect(); return wire(r.queue.splice(0)); } }; };
-const pass = (a, b) => { const x = a.send(), y = b.send(); b.r.take(x); a.r.take(y); };
+const mk = (first) => { const s = store(structuredClone(first)), r = record(s), h = history(s), out = [], me = (ops) => out.push(...ops); r.sides.add(me); return { s, r, h, me, send() { flush(); return wire(out.splice(0)); } }; };
+const pass = (a, b) => { const x = a.send(), y = b.send(); b.r.take(x, b.me); a.r.take(y, a.me); };
 const is = (label, a, b) => { const x = J(a), y = J(b); console.log((x === y ? "ok   " : "WRONG ") + label + (x === y ? "" : "\n   is   " + x + "\n   not  " + y)); };
 const T = (id, title, more) => ({ id, title, done: false, ...more });
 { const f = { tasks: [T(7, "Buy milk"), T(8, "Call Pip")] }, a = mk(f), b = mk(f);

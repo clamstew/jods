@@ -1,0 +1,86 @@
+// node connection.mjs: what people see of the connection, case by case. The sockets are simple objects that deliver when told to
+import { store, onUpdate, history, record, flush, sync, serve, saved } from "./jods.mjs";
+let fails = 0;
+const is = (what, a, b) => { const x = JSON.stringify(a), y = JSON.stringify(b); if (x !== y) fails++; console.log(x === y ? "ok   " : "WRONG", what, x === y ? "" : `\n      is  ${x}\n      not ${y}`); };
+const wires = [];
+/** A page's end of a new connection to `net.server` */
+const dial = (net) => {
+  const end = () => ({ on: { message: [], open: [], close: [] }, q: [], readyState: 0, addEventListener(t, f) { this.on[t].push(f); }, removeEventListener(t, f) { this.on[t] = this.on[t].filter((x) => x !== f); }, fire(t, e) { this.on[t].forEach((f) => f(e)); } });
+  const a = end(), b = end();
+  a.send = (x) => a.readyState === 1 && b.q.push(x); b.send = (x) => b.readyState === 1 && a.q.push(x);
+  a.close = b.close = () => { if (a.readyState === 3) return; a.readyState = b.readyState = 3; a.fire("close"); b.fire("close"); };
+  a.open = () => { if (!net.up || a.readyState) return; a.readyState = b.readyState = 1; serve(b, net.server, net.options); a.fire("open"); };
+  a.run = () => { let n = 0; while (a.q.length || b.q.length) { n++; if (b.q.length) b.fire("message", { data: b.q.shift() }); if (a.q.length) a.fire("message", { data: a.q.shift() }); } return n; };
+  wires.push(a);
+  return a;
+};
+const run = () => { flush(); for (let k = 0; k < 9; k++) for (const w of wires) w.open(), w.run(), flush(); };
+const cut = () => { flush(); wires.splice(0).forEach((w) => w.close()); };
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const page = (net, data) => { const s = store(structuredClone(data)), h = history(s), link = sync(() => dial(net), s); return { s, h, link }; };
+const data = { title: "Board", tasks: [{ id: 1, text: "one", done: false }, { id: 2, text: "two", done: false }] };
+
+{ // Two pages
+  const net = { up: true, server: store(structuredClone(data)) }, a = page(net, data), b = page(net, data), seen = [];
+  onUpdate(b.s, () => seen.push([b.link.open, b.link.waiting]));
+  run();
+  a.s.tasks.push({ id: 3, text: "three", done: false }); b.s.tasks[0].done = true; run();
+  is("both have both changes", [a.s, b.s, net.server].map((s) => [s.tasks.length, s.tasks[0].done]), [[3, true], [3, true], [3, true]]);
+  const row = b.s.tasks[1]; a.s.tasks[1].text = "TWO"; run();
+  is("the row is the same object, only the text is new", [b.s.tasks[1] === row, row.text], [true, "TWO"]);
+  is("open and waiting can be followed", seen.at(-1), [true, 0]);
+
+  // Offline
+  net.up = false; cut();
+  is("nobody is there", [a.link.open, b.link.open], [false, false]);
+  a.s.title = "A"; a.s.tasks.splice(0, 1); b.s.tasks[0].text = "b was here"; b.s.tasks[2].done = true; flush();
+  is("so many wait", [a.link.waiting, b.link.waiting], [2, 2]);
+  net.up = true; await wait(900); run();
+  is("then all is there", [a.s, b.s, net.server].map((s) => JSON.stringify(s)), Array(3).fill(JSON.stringify(net.server)));
+  is("what b wrote into the deleted row is hidden", [a.s.title, a.s.tasks.map((t) => t.id)], ["A", [2, 3]]);
+  is("nobody waits", [a.link.waiting, b.link.waiting], [0, 0]);
+  a.h.undo(); run();
+  is("a takes back what it did, and gets what b wrote into the row meanwhile", b.s.tasks[0], { id: 1, text: "b was here", done: true });
+  is("the title is Board again, the rest of b is still there", [b.s.title, b.s.tasks[2].done], ["Board", true]);
+
+  // The server starts again without the data
+  net.up = false; cut(); net.server = store({ title: "New", tasks: [{ id: 9, text: "nine", done: false }] }); a.s.tasks[0].text = "not sent yet"; flush();
+  net.up = true; await wait(900); run();
+  is("the content of the server counts", [a.s, b.s].map((s) => [s.title, s.tasks.map((t) => t.id)]), [["New", [9]], ["New", [9]]]);
+}
+{ // Undo after the server started again, with the same data
+  const net = { up: true, server: store(structuredClone(data)) }, a = page(net, data), b = page(net, data); run();
+  a.s.title = "first"; flush(); a.s.tasks[0].text = "second"; flush(); run(); b.s.tasks[1].text = "by b"; run();
+  const lines = JSON.stringify({ sure: [] }), all = record(net.server), copy = store(structuredClone(data)), to = record(copy);
+  net.up = false; cut();
+  const { all: every } = await import("./jods.mjs"); to.take(JSON.parse(JSON.stringify(every(all.root))), undefined, true); net.server = copy; // like from a file
+  net.up = true; await wait(900); run();
+  is("the same data", JSON.stringify(a.s), JSON.stringify(copy));
+  a.h.undo(); run(); is("undo still knows its steps: the second", [b.s.tasks[0].text, b.s.title], ["one", "first"]);
+  a.h.undo(); run(); is("the first", [b.s.title, b.s.tasks[1].text], ["Board", "by b"]);
+  a.h.redo(); a.h.redo(); run(); is("and again", [b.s.title, b.s.tasks[0].text], ["first", "second"]);
+}
+{ // Refused
+  const net = { up: true, server: store(structuredClone(data)), options: { canWrite: (path, value) => path[0] !== "title" && value?.text !== "bad" } }, a = page(net, data), b = page(net, data); run();
+  a.s.title = "mine"; a.s.tasks[0].done = true; a.s.tasks.push({ id: 5, text: "bad", done: false }, { id: 6, text: "good", done: false }); flush();
+  is("it shows at once", [a.s.title, a.s.tasks.length], ["mine", 4]);
+  run();
+  is("what is not allowed goes back, the rest stays", [a.s.title, a.s.tasks[0].done, a.s.tasks.map((t) => t.id)], ["Board", true, [1, 2, 6]]);
+  is("the others never saw it", [b.s.title, b.s.tasks.map((t) => t.id), a.link.waiting], ["Board", [1, 2, 6], 0]);
+}
+{ // Saved on the device
+  class Disk { getItem(k) { return this[k] ?? null; } setItem(k, v) { this[k] = v; } removeItem(k) { delete this[k]; } }
+  const disk = new Disk(), net = { up: true, server: store(structuredClone(data)) };
+  const open = () => { const s = store(structuredClone(data)); sync(saved("board", disk), s); return { s, link: sync(() => dial(net), s) }; };
+  let a = open(); run(); net.up = false; cut(); a.s.tasks[0].text = "in the tunnel"; a.s.tasks.splice(1, 1); flush(); a.link();
+  a = open(); is("after a reload without a connection", [a.s.tasks, a.link.waiting], [[{ id: 1, text: "in the tunnel", done: false }], 2]);
+  net.up = true; run(); is("later it is on the server", net.server.tasks, [{ id: 1, text: "in the tunnel", done: false }]);
+  is("two keys on the device do not mix", Object.keys(disk).filter((k) => !k.endsWith("/board")), []);
+}
+{ // The code of the server and of the page got a new key since the last version
+  const net = { up: true, server: store({ title: "Old", tasks: [] }) }, a = page(net, { title: "Board", tasks: [], labels: [] }), b = page(net, { title: "Board", tasks: [], labels: [] }); run();
+  a.s.labels.push({ id: 1, name: "red" }); b.s.labels.push({ id: 2, name: "blue" }); run();
+  is("a new list that the server does not know yet works", [a.s, b.s, net.server].map((s) => [s.title, s.labels.map((l) => l.id).sort()]), Array(3).fill(["Old", [1, 2]]));
+}
+console.log(fails ? fails + " WRONG" : "all right");
+process.exit();
