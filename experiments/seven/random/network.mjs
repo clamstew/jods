@@ -8,7 +8,7 @@
 // At the end everybody is connected: all have what the server has, and nobody waits for anything. LONG=3: programs that are three times as long
 import { rmSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { store, history, record, build, flush, sync, serve, saved, file } from "./jods.mjs";
+import { store, history, record, build, all as every, flush, sync, serve, saved, file } from "./jods.mjs";
 import { begin as program, change, coin, int, norm, pick, rnd, start } from "./programs.mjs";
 const [, , seconds = 10, ...chosen] = process.argv, modes = chosen.length ? chosen : ["calm", "tabs", "clocks", "refuse", "storm"];
 const LONG = +process.env.LONG || 1, LOG = process.env.LOG, say = (...x) => LOG && console.log(...x), path = `${tmpdir()}/jods-net-${process.pid}.jsonl`;
@@ -191,6 +191,8 @@ const run = (mode) => {
       for (const k of Object.keys(t.b.disk)) if (k.startsWith("jods:")) disk[k] = t.b.disk[k];
       as({ name: "reader", on: [], off: 0 }, () => { const s = store(first()); sync(saved("board", disk), s); const r = record(s);
         if (!limit(t.b)) claims("who reads the disk of " + t.b.name, r);
+        // After a reload without a connection people see what is on the device
+        if (sure) for (const o of t.b.tabs) if (o.r.root.o[1] === r.root.o[1]) for (const op of every(o.r.root)) if (op[2].length && !o.r.wait.has(op) && !knows(r, op)) bad("what a tab has from the server is not on the device", "\n " + o.name + " " + JSON.stringify(op));
         // A tab can be killed at any time. So what it did is on the device, if the server does not have it and did not decide about it.
         // With a wrong clock something later can have a lower number by now
         if (own() && world.server && Math.abs(t.b.off) < 6e4) for (const o of t.b.tabs) for (const op of o.r.wait) if (!knows(r, op) && !knows(world.server.r, op) && !(op[0] <= world.done.get(op[1]))) bad("what the server does not have yet is not on the device", "\n " + o.name + " " + JSON.stringify(op));

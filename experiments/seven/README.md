@@ -17,7 +17,7 @@ How to build with it: [USAGE.md](./USAGE.md), one page. To try it: `pnpm build` 
 
 **Size, gzip**
 
-| | 6.1 | 7 |
+| | 6.1 and 6.2 | 7 |
 | --- | --- | --- |
 | Store | 2,944 B | 1,844 B |
 | Page: store, element, `html` | 7,226 B | 5,845 B |
@@ -28,7 +28,7 @@ The same team board with offline, live and undo, whole app ([`compare/`](./compa
 
 | | gzip | lines on the page |
 | --- | --- | --- |
-| jods 7 | 13.2 kB | 32 |
+| jods 7 | 13.3 kB | 32 |
 | Preact and Yjs | 35.4 kB | 56 |
 
 Both pass the same 20 checks in a browser, with two people, a tunnel and a server that is killed ([`blind/check.mjs`](./blind/check.mjs)). Yjs can do more: it merges two edits in one text letter by letter.
@@ -43,7 +43,15 @@ Both pass the same 20 checks in a browser, with two people, a tunnel and a serve
 
 So it is about as fast as before. **Memory** for these rows: 623 kB of JavaScript. 6.1 needs 794 kB, Preact with signals 4,128 kB.
 
-**Shared data,** 10,000 rows (`random/speed.mjs`): SPEED_LINE
+**Shared data,** 10,000 rows, milliseconds (`random/speed.mjs` in Node, middle of three runs):
+
+| | change a text | add a row | delete a row | move a row | change all rows | sort |
+| --- | --- | --- | --- | --- | --- | --- |
+| Store alone | 0.006 | 0.004 | 0.004 | 0.005 | 6.4 | 0.8 |
+| With undo and sync | 0.5 | 2.5 | 2.9 | 5.3 | 78 | 40 |
+| It arrives on another page | 1.9 | 6.1 | | 11.7 | | |
+
+The first load of these rows: 166 ms, 1.2 MB of text.
 
 ## How it works
 
@@ -75,16 +83,33 @@ The ten small apps run without a change: 172 of 172 checks, the same as with 6.1
 
 Programs with random changes, compared with a simple model. The last run on this code:
 
-RANDOM_TABLE
+| | programs | changes | wrong |
+| --- | --- | --- | --- |
+| **Lost connections,** tabs that are closed and opened again, a server that starts again. Nothing may get lost | 20,885 | 244,448 | 0 |
+| Also: a browser with many tabs that come and go | 3,212 | 35,349 | 0 |
+| Also: clocks that are wrong by minutes or days | 21,168 | 258,534 | 0 |
+| Also: the server does not take every change | 18,286 | 226,352 | 0 |
+| Also: a file without its last lines, a full device, connections that die without a word | 25,145 | 290,396 | 0 |
+| **Undo,** everybody writes everywhere: all end with the same data | 35,339 | 192,338 | 0 |
+| All that I did, taken back: my part is as in the beginning, and nothing else changed | 13,688 | 74,727 | 0 |
+| Undo never changes a value that somebody else wrote last | 21,384 | 116,588 | 0 |
+| Undo of one person, compared with a list of copies | 55,029 | 298,830 | 0 |
 
-**Such runs found 14 rare mistakes in my code,** most of them once in 10,000 programs or less often. For example:
+In the first five, "changes" are moments in which somebody writes something. In the undo ones, how often somebody took back or did again.
+
+**Such runs found 16 mistakes in my code,** most of them once in 10,000 programs or less often. For example:
 
 - A tab says that it knows everything up to a number, and one change is missing
 - The server refuses a change that it has already
 - A page has a clock that is wrong, and the same change comes in again a day later
 - The old server sends its last change and ends. It arrives after the page has heard of the next start
+- Two tabs write in the same millisecond. After a reload without a connection, a change is missing until the connection is back
 
-All are repaired, and each has its own case now, which fails without the repair. What helped most was not to compare the data only at the end, but to look after every fourth step: whoever says "I know everything up to here", is that true? So there may be more of that kind. Longer runs belong into the checks of a release.
+All are repaired, and each has its own case now, which fails without the repair.
+
+To compare the data at the end is not enough: by then most things are right again. The last example was not rare at all. With many tabs it was in 8 of 114 programs, and nobody had asked. What helped most were such questions in between: whoever says "I know everything up to here", is that true? Is what a tab has from the server also on the device?
+
+That one came up on the last day. So there may be more of that kind, and longer runs belong into the checks of a release.
 
 [`random/every-order.mjs`](./random/every-order.mjs) goes the other way: few changes, but every order in which the messages can arrive, with a server that starts again in between. 250,483 states with two changes and three tabs, all right.
 
@@ -117,7 +142,7 @@ Clay asked for a second look by another model. It got my ideas before I built th
 - When the server starts, it forgets what was deleted more than 30 days ago. Nobody can take that back then
 - A tab that sleeps for longer than that can bring back what was deleted meanwhile
 - A server that loses power can lose the last seconds
-- Three things at once can still go wrong: a clock that is more than a minute ahead, several tabs, and a server that starts again
+- Three things at once can still go wrong: a clock that is more than a minute ahead, several tabs, and a server that starts again. Then an older value of that device can come back
 - `saved()` uses `localStorage`, so about 5 MB
 - Everybody who connects can read the whole store: one store for each room
 - To open the page itself without a connection needs a service worker. That is not part of this
