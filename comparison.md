@@ -57,19 +57,19 @@ Sizes below are minified + gzip, measured with size-limit 11 and `@size-limit/pr
 
 | Library | Programming model | Reactivity | VDOM | Build step | Shared state | Size |
 | --- | --- | --- | --- | --- | --- | --- |
-| jods (`store` + `jods/element` + `jods/html`) | class + `render()` | shared `store()` reads | no | no | first-class store | 7.23 kB (bench/sizes.json, jods 6.1.0) |
-| jods (`store` + `jods/element` + `jods/h`) | class + `build()` + `render()` | shared `store()` reads | no | no | first-class store | 4.62 kB |
-| jods (`store` + `jods/element`) | class + `build()` + `render()` | shared `store()` reads | no | no | first-class store | 4.37 kB |
-| [Lit](https://lit.dev) 3.3.3 | class + `render()` | `@state` / `static properties` | no | no for JS | bring your own | 5.75 kB (`LitElement` + `html`) |
+| jods (`store` + `jods/element` + `jods/html`) | class + `render()` | shared `store()` reads | no | no | first-class store | 7.27 kB (bench/sizes.json, jods 6.2.0) |
+| jods (`store` + `jods/element` + `jods/h`) | class + `build()` + `render()` | shared `store()` reads | no | no | first-class store | 4.67 kB |
+| jods (`store` + `jods/element`) | class + `build()` + `render()` | shared `store()` reads | no | no | first-class store | 4.41 kB |
+| [Lit](https://lit.dev) 3.3.3 | class + `render()` | `@state` / `static properties` | no | no for JS | bring your own, or `@lit/context` | 5.75 kB (`LitElement` + `html`) |
 | [FAST Element](https://www.fast.design) 3.1.4 | class + template | `@observable` | no | no for JS | observables; optional reactive state | 14.98 kB |
 | [Hybrids](https://hybrids.js.org) 9.2.3 | plain object + `define` | property descriptors | no | no | built-in `store` | 10.10 kB |
 | [Atomico](https://atomico.gitbook.io) 2.2.0 | function + hooks | `useProp` | yes | yes for JSX | props / hooks | 4.21 kB |
-| [Stencil](https://stenciljs.com) 4.45.8 | class + JSX, compiler | `@State` | yes | yes | bring your own | 4.20 kB compiled counter |
+| [Stencil](https://stenciljs.com) 4.45.8 | class + JSX, compiler | `@State` | yes | yes | optional `@stencil/store` | 4.20 kB compiled counter |
 | [Lume Element](https://github.com/lume/element) 0.17.1 | class + template | `@attribute` / signals | no | yes for decorators | signals; Solid ecosystem | 17.88 kB with `solid-js/html` |
 
 Every jods size includes a full `store()` for state management. The other libraries' sizes include the component base and templating or reactivity only, with no shared state library. Hybrids has its own [`store`](https://hybrids.js.org/#/store/usage.md). Its size here covers `html` and `define` only, so that store is left out. With `store` included the same method measures 16.36 kB.
 
-Stencil is a compiler. The size is a minimal counter built with `dist-custom-elements` and `externalRuntime: false`, then measured with the same size-limit method. Lit without decorators is shown because that matches the JS example below. With `@customElement` and `@state` the same method measures 6.14 kB. Lume alone, without `solid-js/html`, measures 10.85 kB; the documented counter imports both.
+Stencil is a compiler. The size is a minimal counter built with `dist-custom-elements` and `externalRuntime: false`, then measured with the same size-limit method. It leaves out `@stencil/store`. Lit without decorators is shown because that matches the JS example below. With `@customElement` and `@state` the same method measures 6.14 kB. Lume alone, without `solid-js/html`, measures 10.85 kB; the documented counter imports both.
 
 ### The same counter
 
