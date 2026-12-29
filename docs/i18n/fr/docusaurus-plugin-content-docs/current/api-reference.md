@@ -370,7 +370,7 @@ Appelez `define()` après la classe. Si la balise existe déjà, il ne fait rien
 | `signal` | Un `AbortSignal` qui prend fin quand l'élément quitte la page. Utilisez-le dans `onconnect()` ou dans un gestionnaire, pour `fetch()` et `addEventListener()` |
 | `update()` | Demande un nouveau rendu |
 
-Les champs de classe ordinaires ne sont pas réactifs. Préférez `state = store({ open: false })` pour l'état d'interface, ou appelez `this.update()` après une écriture de champ ordinaire si vous voulez un re-render manuel. Utilisez `_field` ou `#field` pour la comptabilité qui ne doit pas re-render. `jods/element` avertit uniquement dans les builds de développement. L'avertissement n'apparaît que si `render()` a lu le champ, que vous lui avez ensuite affecté une valeur et qu'aucun nouveau rendu n'a eu lieu. Les modifications sur place comme `this.items.push(x)` ou `this.draft.text = "hi"` ne déclenchent aucun avertissement. L'avertissement ajoute 0 B en production. Voir [Les champs de classe ordinaires ne sont pas réactifs](./guides/web-components#own-fields-not-reactive).
+Les champs de classe ordinaires ne sont pas réactifs. Préférez `state = store({ open: false })` pour l'état d'interface, ou appelez `this.update()` après une écriture de champ ordinaire si vous voulez un re-render manuel. Utilisez `_field` ou `#field` pour la comptabilité qui ne doit pas re-render. `jods/element` avertit uniquement dans les builds de développement. L'avertissement n'apparaît que si `render()` ou `onrender()` a lu le champ, que vous lui avez ensuite affecté une valeur et qu'aucun nouveau rendu n'a eu lieu. Les modifications sur place comme `this.items.push(x)` ou `this.draft.text = "hi"` ne déclenchent aucun avertissement. L'avertissement ajoute 0 B en production. Voir [Les champs de classe ordinaires ne sont pas réactifs](./guides/web-components#own-fields-not-reactive).
 
 ### `ancestor` (`jods/element`) {#ancestor}
 
@@ -482,7 +482,7 @@ Seulement pour un DOM fait à la main. Avec `html`, utilisez `key=${item.id}`.
 | Un bouton dans un formulaire sans `@submit` qui a rechargé la page | `type="button"`, ou `@submit` |
 | `onUpdate(s, state => ...)`, une fonction avec des arguments (à partir de la 5.0) | Lisez dans le store : `onUpdate(s, () => s.count)` |
 | Un abonné qui change ce qu'il lit, à chaque exécution (à partir de la 5.0) | Ne l'écrivez que s'il doit changer |
-| Un champ propre ordinaire que `render()` a lu, puis écrit sans re-render | `[jods/element] <x-toggle> XToggle.open changed and nothing re-rendered. Own fields are not reactive. Use state = store({ open: ... }) and this.state.open. For bookkeeping, use _open or #open.` |
+| Un champ propre ordinaire que `render()` ou `onrender()` a lu, puis écrit sans re-render | `[jods/element] <x-toggle> XToggle.open changed and nothing re-rendered. Own fields are not reactive. Use state = store({ open: ... }) and this.state.open. For bookkeeping, use _open or #open.` |
 
 Les versions publiées ne contiennent rien de tout cela. Vite (`vite dev`) et webpack (`mode: "development"`) chargent les conseils d'eux-mêmes. Avec Node, lancez `node -C development app.js`. Sans bundler, importez `dist/index.dev.js` et `dist/element.dev.js`. L'avertissement sur les champs propres ajoute 0 B en production.
 
