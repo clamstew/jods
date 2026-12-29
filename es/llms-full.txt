@@ -980,7 +980,7 @@ Hay excepciones.
 
 - `getState()` y `JSON.stringify(state)` sí vuelven a ejecutarse tras una escritura Symbol. `getState()` conserva las claves Symbol. `JSON.stringify()` y `json()` las dejan fuera.
 - Un selector de React `useJods` que devuelve el valor bajo una clave Symbol aún puede volver a renderizar cuando ese valor cambia.
-- Los símbolos internos bien conocidos como `Symbol.iterator`, y `String(state)`, siguen todo el store.
+- `onUpdate()` y `useJods()` sin selector aún siguen todo el store cuando su única lectura es `String(state)` o un símbolo integrado como `Symbol.iterator`.
 
 El store tiene además dos métodos:
 
@@ -3093,7 +3093,7 @@ Hay excepciones.
 
 - `getState()` y `JSON.stringify(state)` sí vuelven a ejecutarse tras una escritura Symbol. `getState()` conserva las claves Symbol. `JSON.stringify()` y `json()` las dejan fuera.
 - Un selector de React `useJods` que devuelve el valor bajo una clave Symbol aún puede volver a renderizar cuando ese valor cambia.
-- Los símbolos internos bien conocidos como `Symbol.iterator`, y `String(state)`, siguen todo el store.
+- `onUpdate()` y `useJods()` sin selector aún siguen todo el store cuando su única lectura es `String(state)` o un símbolo integrado como `Symbol.iterator`.
 
 ### Conviene saber
 

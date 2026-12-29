@@ -23,7 +23,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/assets/css/styles.d730cc77.css">
-<script src="/assets/js/runtime~main.9ec4b793.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.bb21a577.js" defer="defer"></script>
 <script src="/assets/js/main.bdc4e581.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -49,7 +49,7 @@
 <ul>
 <li><code>getState()</code> and <code>JSON.stringify(state)</code> still re-run after a Symbol write. <code>getState()</code> keeps Symbol keys. <code>JSON.stringify()</code> and <code>json()</code> leave them out.</li>
 <li>A React <code>useJods</code> selector that returns the value under a Symbol key can still re-render when that value changes.</li>
-<li>Built-in well-known symbols such as <code>Symbol.iterator</code>, and <code>String(state)</code>, still follow the whole store.</li>
+<li><code>onUpdate()</code> and <code>useJods()</code> without a selector still follow the whole store when their only read is <code>String(state)</code> or a built-in symbol such as <code>Symbol.iterator</code>.</li>
 </ul>
 <h2 class="anchor anchorWithStickyNavbar_gDIi" id="good-to-know">Good to know<a href="#good-to-know" class="hash-link" aria-label="Direct link to Good to know" title="Direct link to Good to know">​</a></h2>
 <ul>

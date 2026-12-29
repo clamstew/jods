@@ -23,7 +23,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/es/assets/css/styles.f174f71f.css">
-<script src="/es/assets/js/runtime~main.6bd4234b.js" defer="defer"></script>
+<script src="/es/assets/js/runtime~main.8b1664c3.js" defer="defer"></script>
 <script src="/es/assets/js/main.44b5ffb1.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -40,7 +40,7 @@
 <ul>
 <li><code>getState()</code> y <code>JSON.stringify(state)</code> sí vuelven a ejecutarse tras una escritura Symbol. <code>getState()</code> conserva las claves Symbol. <code>JSON.stringify()</code> y <code>json()</code> las dejan fuera.</li>
 <li>Un selector de React <code>useJods</code> que devuelve el valor bajo una clave Symbol aún puede volver a renderizar cuando ese valor cambia.</li>
-<li>Los símbolos internos bien conocidos como <code>Symbol.iterator</code>, y <code>String(state)</code>, siguen todo el store.</li>
+<li><code>onUpdate()</code> y <code>useJods()</code> sin selector aún siguen todo el store cuando su única lectura es <code>String(state)</code> o un símbolo integrado como <code>Symbol.iterator</code>.</li>
 </ul>
 <p>El store tiene además dos métodos:</p>
 <table><thead><tr><th>Método</th><th>Qué hace</th></tr></thead><tbody><tr><td><code>subscribe(fn, { skipInitialCall? })</code></td><td>Lo mismo que <a href="#onupdate"><code>onUpdate</code></a>. Con <code>skipInitialCall: true</code>, <code>fn</code> no se ejecuta al principio. La función que devuelve tiene <code>Symbol.dispose</code>, así que <code>using stop = store.subscribe(...)</code> cancela la suscripción al salir del bloque</td></tr><tr><td><code>getState()</code></td><td>El propio objeto de estado, con las claves <code>computed()</code> y los getters como funciones. Casi siempre te conviene <a href="#-jsonstore"><code>json(store)</code></a></td></tr></tbody></table>

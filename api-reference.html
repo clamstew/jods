@@ -23,7 +23,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/assets/css/styles.d730cc77.css">
-<script src="/assets/js/runtime~main.9ec4b793.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.bb21a577.js" defer="defer"></script>
 <script src="/assets/js/main.bdc4e581.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -40,7 +40,7 @@
 <ul>
 <li><code>getState()</code> and <code>JSON.stringify(state)</code> still re-run after a Symbol write. <code>getState()</code> keeps Symbol keys. <code>JSON.stringify()</code> and <code>json()</code> leave them out.</li>
 <li>A React <code>useJods</code> selector that returns the value under a Symbol key can still re-render when that value changes.</li>
-<li>Built-in well-known symbols such as <code>Symbol.iterator</code>, and <code>String(state)</code>, still follow the whole store.</li>
+<li><code>onUpdate()</code> and <code>useJods()</code> without a selector still follow the whole store when their only read is <code>String(state)</code> or a built-in symbol such as <code>Symbol.iterator</code>.</li>
 </ul>
 <p>Two more methods are on the store:</p>
 <table><thead><tr><th>Method</th><th>What it does</th></tr></thead><tbody><tr><td><code>subscribe(fn, { skipInitialCall? })</code></td><td>The same as <a href="#onupdate"><code>onUpdate</code></a>. With <code>skipInitialCall: true</code>, <code>fn</code> does not run at the start. The function it returns has <code>Symbol.dispose</code>, so <code>using stop = store.subscribe(...)</code> unsubscribes at the end of the block</td></tr><tr><td><code>getState()</code></td><td>The state object itself, with <code>computed()</code> keys and getters as functions. You mostly want <a href="#-jsonstore"><code>json(store)</code></a></td></tr></tbody></table>

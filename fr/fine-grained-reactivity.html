@@ -23,7 +23,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/fr/assets/css/styles.30f65dd1.css">
-<script src="/fr/assets/js/runtime~main.023e0d2c.js" defer="defer"></script>
+<script src="/fr/assets/js/runtime~main.f025da37.js" defer="defer"></script>
 <script src="/fr/assets/js/main.dc7d0b6e.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -49,7 +49,7 @@
 <ul>
 <li><code>getState()</code> et <code>JSON.stringify(state)</code> se relancent encore après une écriture Symbol. <code>getState()</code> garde les clés Symbol. <code>JSON.stringify()</code> et <code>json()</code> les omettent.</li>
 <li>Un sélecteur React <code>useJods</code> qui retourne la valeur sous une clé Symbol peut encore se rendre à nouveau quand cette valeur change.</li>
-<li>Les symboles intégrés bien connus comme <code>Symbol.iterator</code>, et <code>String(state)</code>, suivent encore tout le store.</li>
+<li><code>onUpdate()</code> et <code>useJods()</code> sans sélecteur suivent encore tout le store quand leur seule lecture est <code>String(state)</code> ou un symbole intégré comme <code>Symbol.iterator</code>.</li>
 </ul>
 <h2 class="anchor anchorWithStickyNavbar_gDIi" id="bon-à-savoir">Bon à savoir<a href="#bon-à-savoir" class="hash-link" aria-label="Lien direct vers Bon à savoir" title="Lien direct vers Bon à savoir">​</a></h2>
 <ul>
