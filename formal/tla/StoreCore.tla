@@ -10,7 +10,7 @@
  * record their reads in Watcher.l).
  *
  * Mode = "main"        : behaviour of main @ 68e2f9654 (jods@6.1.0):
- *     - an outer batch commit calls deliver(s) (engine.ts:342-352); if dirty.get(s)
+ *     - an outer batch commit calls deliver(s) (engine.ts:342-351); if dirty.get(s)
  *       is empty (empty batch / no-op writes), zero subscribers are notified
  *       (CE-6 FIXED; NoSpuriousEmptyBatchNotify now passes)
  *     - skipInitialCall subscribers watch the whole store via whole() (engine.ts:467-470, 520)
@@ -24,9 +24,9 @@
  * Mode = "main_e857da1": behaviour of the earlier baseline e857da1 (kept for audit)
  *
  * Maps to (clamstew/jods @ 68e2f9654, jods@6.1.0):
- *   - src/core/store/engine.ts (createStore 551-571, watch 106-128, relink 164-170,
+ *   - src/core/store/engine.ts (createStore 551-570, watch 106-128, relink 164-170,
  *       stop 171-174, changed 184-189, run 191-205, wake 242-269, news 270-296,
- *       tell 309-332, deliver 342-352, Node proxy traps 375-463, api.subscribe 506-536 (PR #607 attaches Symbol.dispose alias to off; teardown semantics unchanged),
+ *       tell 309-332, deliver 342-351, Node proxy traps 375-463, api.subscribe 506-535 (PR #607 attaches Symbol.dispose alias to off; teardown semantics unchanged),
  *       assign 538-549; PR #598 removed Slot/deep for fine-grained nested tracking)
  *   - src/batch/index.ts (beginBatch 15-17, commitBatch 20-22, batch 31-48)
  *)

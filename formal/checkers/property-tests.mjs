@@ -973,7 +973,7 @@ runProperty(
 runProperty(
   "PBT-H10",
   "Reactive history navigation (canUndo/canRedo/currentIndex/entries) notifies computed() & subscribe() with fresh pre-notify state",
-  "src/history/core.ts:73-93,178-198 (reactive cell/live getters)",
+  "src/history/core.ts:73-82,179-195 (reactive live getters)",
   fc.property(
     fc.array(
       fc.oneof(
@@ -1062,7 +1062,7 @@ runProperty(
 runProperty(
   "PBT-12",
   "Delete tracking notifies computed & subscribers and detaches on unsub; Object.assign() syncs proxy target; diff handles DAGs and cycles",
-  "src/core/store/engine.ts:171-174, 439-453, 538-549; src/diff/walk.ts:8-91",
+  "src/core/store/engine.ts:171-174, 439-449, 538-549; src/diff/walk.ts:8-90",
   fc.property(
     fc.array(fc.integer({ min: 1, max: 50 }), { minLength: 2, maxLength: 6 }),
     (vals) => {

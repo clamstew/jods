@@ -20,7 +20,7 @@
  *
  * Maps to (clamstew/jods @ 68e2f9654, jods@6.1.0):
  *   - src/core/store/engine.ts (G.gen 91-101, wake 242-269, news 270-296,
- *       tell 309-332, deliver 342-352, Node nested proxy traps
+ *       tell 309-332, deliver 342-351, Node nested proxy traps
  *       375-463, whole 467-470, assign 538-549; PR #598 removed Slot for fine-grained nested tracking)
  *   - src/batch/index.ts (batch 31-48)
  *)
