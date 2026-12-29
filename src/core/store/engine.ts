@@ -17,6 +17,7 @@ export interface Watcher {
   p?: any; // p: used by elements
   d?: StoreSource; // d: own store, a subscriber follows this one as a whole when it takes another store
   q?: Set<StoreSource>; // q: the stores that ask it
+  m?: number; // m: what G.made was when they were looked up
 }
 
 /** Something that can be read: an object of a store, a whole store, or a computed value. */
@@ -84,13 +85,14 @@ export const untracked = <T>(fn: () => T): T => watch(0, fn);
  * What all copies of this version on one page have in common, for example one by `import` and one by `require`:
  * cur: who reads now. gen: counts all writes. page: the elements on the page, like the readers of a store. dirty: the stores that were
  * written. due: 1 who listens will be asked soon, 2 is asked now. turn: how often that was done.
- * deep: how many computed values run now. loop: when one of them was read before it was done, all that ran since.
+ * made: how often a computed value was made. deep: how many of them run now. loop: when one of them was read before it was done, all that ran since.
  * copies, round: for jods/json. round counts the writes to something inside of a copy.
  */
 export const G: {
   cur: any;
   gen: number;
   turn: number;
+  made: number;
   page: { w: Set<Watcher> };
   dirty: Set<any>;
   due?: number;
@@ -99,7 +101,7 @@ export const G: {
   copies?: WeakMap<object, any>;
   round: number;
   hint?: (w: Watcher) => void; // hint: in development, a subscriber changes what it reads each time
-} = ((globalThis as any)[Symbol.for("jods.7")] ||= { cur: undefined, gen: 1, turn: 1, page: { w: new Set() }, dirty: new Set(), round: 0 });
+} = ((globalThis as any)[Symbol.for("jods.7")] ||= { cur: undefined, gen: 1, turn: 1, made: 1, page: { w: new Set() }, dirty: new Set(), round: 0 });
 const { page, dirty } = G;
 /** jods/json: the last copy of each object. A write marks it as old. */
 export const copiesOf = () => (G.copies ||= new WeakMap());
@@ -146,6 +148,7 @@ export const link = (w: Watcher): void => {
   const { q } = w, now = (w.q = new Set<StoreSource>());
   if (w.on) stores(w.l, (s) => now.add(s) && s.w.add(w));
   q?.forEach((s) => now.has(s) || s.w.delete(w));
+  w.m = G.made;
 };
 /** Before each write to the object of `n`. */
 const note = (n: Node) => top(n.s).i?.forEach((f) => f(n));
@@ -202,7 +205,6 @@ const each = (all: Set<any> | undefined, fn: (x: any) => void) => all?.forEach((
   }
 });
 const ask = (w: Watcher): void => {
-  if (!w.o && !changed(w)) return;
   try {
     // It can change what it read. Then it runs once more, and waits for the next write.
     for (let n = 2; w.o || changed(w); )
@@ -213,7 +215,8 @@ const ask = (w: Watcher): void => {
         for (let i = 2; i < w.l.length; i += 3) w.l[i] = G.gen;
       }
   } finally {
-    if (w.d) link(w);
+    // It ran, or a computed value did: that one can read from another store now, and still give the same
+    if (w.q && w.m !== G.made) link(w);
   }
 };
 
@@ -332,6 +335,7 @@ export const stateOf = (s: StoreSource) => (G.cur && whole(G.cur, followed(G.cur
 /** What onUpdate() does. */
 export const subscribe = (s: StoreSource | undefined, fn: () => void, quiet?: boolean): any => {
   const w: Watcher = { l: [], d: s, f() {
+    w.m = 0;
     watch(w, fn);
     if (!w.l.length) whole(w, s); // it read nothing: it wants to know about everything
   } };
@@ -410,6 +414,7 @@ export function computed<T, S = any>(fn: ComputeFunction<T>): ComputedValue<T, S
       G.deep = -~G.deep!;
       if (!c.n || c.by !== c.me || changed(c)) {
         const was = c.r, threw = c.e;
+        G.made++;
         c.by = c.me;
         c.e = 0;
         try {
