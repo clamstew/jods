@@ -97,7 +97,6 @@ Estos cambios pueden importar si vienes de la 6.0:
 | Desde | Qué ha cambiado |
 | --- | --- |
 | Después de 6.0 | `jods/react` necesita React 18 o posterior. Usa `useSyncExternalStore` desde `"react"`. React 16.8 y 17 ya no están soportados. El `useJods(store, selector, isEqual)` opcional evita renders cuando el valor seleccionado no cambia. |
-| Después de 6.0 | `subscribe()` y `onUpdate()` devuelven una función con `Symbol.dispose`, así que `using stop = store.subscribe(...)` cancela la suscripción al salir del bloque. |
 | Después de 6.0 | Sin selector, `useJods(store)` solo vuelve a renderizar cuando cambia un valor que el componente leyó. |
 
 ## Desde la versión 4 {#from-version-4}

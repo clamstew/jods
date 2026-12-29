@@ -65,7 +65,7 @@ Do not change what it returns, because later copies share parts of it. In `rende
 
 ### 👂 `onUpdate(store, callback)` {#onupdate}
 
-Runs `callback` now, and again after each change to something it read. Returns a function that stops it. That function also has `Symbol.dispose`, so `using stop = onUpdate(...)` stops it at the end of the block.
+Runs `callback` now, and again after each change to something it read. Returns a function that stops it.
 
 ```js
 import { onUpdate, store } from "jods";
@@ -465,7 +465,7 @@ Published builds have none of this. Vite (`vite dev`) and webpack (`mode: "devel
 
 ### ⚛️ React and Preact (`jods/react`, `jods/preact`) {#react}
 
-`useJods(store)` returns the state, and renders the component after every change to the store. Read from it, and write to the store:
+`useJods(store)` returns the state. Without a selector, the component re-renders only when a value it read has changed. Read from it, and write to the store:
 
 ```jsx
 import { store } from "jods";

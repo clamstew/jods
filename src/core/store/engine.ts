@@ -528,10 +528,7 @@ export const api = {
         throw e;
       }
     w.b = 0;
-    // Attach Symbol.dispose so `using stop = store.subscribe(...)` unsubscribes at block exit.
-    const off: any = () => stop(w);
-    if (Symbol.dispose) off[Symbol.dispose] = off;
-    return off;
+    return () => stop(w);
   },
 };
 /** Writes in one step what is different in `part`. A computed value stays, unless `part` has another one for it. */

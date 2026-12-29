@@ -1,12 +1,8 @@
 /** Reads what it needs from the store. It gets no arguments. */
 export type Subscriber = () => void;
 
-/** Stops a subscriber. When `Symbol.dispose` exists, `using stop = store.subscribe(...)` unsubscribes. */
-export type Unsubscribe = typeof Symbol extends {
-  readonly dispose: infer S extends symbol;
-}
-  ? (() => void) & { [K in S]: () => void }
-  : () => void;
+/** Stops a subscriber. */
+export type Unsubscribe = () => void;
 
 /** What `computed()` takes. */
 export type ComputeFunction<T = any> = () => T;
