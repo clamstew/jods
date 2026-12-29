@@ -59,6 +59,8 @@ Mientras `showDetails` es false, un cambio de `count` no ejecuta esto. Cuando es
 
 Las listas de claves también cuentan. A `Object.keys(app.user)`, a `"age" in app.user` y a la lectura de una clave que aún no existe se les avisa cuando esa clave se añade o se borra.
 
+**Claves Symbol.** jods no sigue un valor leído bajo una clave Symbol. Esto vale para `computed()`, `onUpdate()` y `useJods()` sin selector. El estado de jods está pensado como datos simples que se pueden serializar a JSON, y las claves Symbol no se pueden serializar. Hay excepciones. `Object.keys()`, `in` y un spread sí notan cuando se añade o se borra una clave Symbol. El código que sigue todo el store, por ejemplo con `getState()`, nota cada escritura en una clave Symbol. `onUpdate()` y `useJods()` también siguen todo el store cuando lo único que leen es una clave Symbol de primer nivel. Un selector de React que devuelve el valor bajo una clave Symbol también vuelve a renderizar cuando ese valor cambia.
+
 ## Conviene saber
 
 - **Un valor en una variable es una copia.** Después de `const count = app.count`, `count` no cambia nunca. Lee `app.count` donde lo necesites. Un objeto, como `const user = app.user`, sí sigue conectado, hasta que pones otro objeto en su lugar.

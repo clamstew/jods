@@ -23,7 +23,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/assets/css/styles.d730cc77.css">
-<script src="/assets/js/runtime~main.36738fc2.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.af74b01d.js" defer="defer"></script>
 <script src="/assets/js/main.76e916f4.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -37,7 +37,7 @@
 <li><strong>Make the store outside the component.</strong> Inside, each render would make a new one. For state of one component, <code>useState</code> is enough.</li>
 <li><strong>Optional selector:</strong> <code>useJods(user, (s) =&gt; s.first)</code> re-renders only when that value changes. Pass a third <code>isEqual</code> when you return a new object or array each time. If a store holds a nested <code>user</code> and the selector is <code>(s) =&gt; s.user</code>, an in-place write such as <code>user.age = 2</code> re-renders the component. A write to an unrelated key does not.</li>
 <li><strong>Without a selector, the component re-renders when a value it read has changed.</strong> Nested keys follow the same rule as <code>computed()</code> and <code>onUpdate()</code>. Reading <code>name</code> inside a nested object does not re-render when another key of that object changes. Replacing the nested object does. Taking the nested object without reading a key inside it does not follow an in-place write. A write to another top-level key does not re-render.</li>
-<li><strong>Key lists.</strong> <code>Object.keys()</code>, <code>in</code>, and a spread follow keys that are added or deleted, including Symbol keys.</li>
+<li><strong>Key lists.</strong> <code>Object.keys()</code>, <code>in</code>, and a spread follow keys that are added or deleted. Adding or deleting a Symbol key counts too. A new value under an existing Symbol key does not, because jods does not track <a href="/api-reference#store">values under Symbol keys</a>.</li>
 <li><strong>Every change.</strong> With <code>const state = useJods(user)</code>, calling <code>state.getState()</code> during render re-renders after any write, nested ones too. Use this only when you want a re-render on every change. <code>JSON.stringify(state)</code> re-renders on the same changes, but it is slower on large stores. <code>state.getState()</code> type-checks, so use <code>getState()</code> in TypeScript too.</li>
 <li><strong>Only during render.</strong> A read in an effect or a click handler does not add a tracked key.</li>
 <li><strong><code>React.memo</code> and lists:</strong> <code>user.tags.push(&quot;new&quot;)</code> keeps the same array, so a <code>memo</code> child that gets <code>tags</code> does not render. Pass it the values it shows, or give it its own <code>useJods()</code> with a selector.</li>
