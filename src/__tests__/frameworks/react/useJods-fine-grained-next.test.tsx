@@ -1,7 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import React, { Suspense, startTransition, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { act } from "react";
@@ -513,6 +513,84 @@ describe("useJods stops tracking after commit", () => {
     });
     expect(el.textContent).toBe("3");
     expect(renders).toBe(afterRead + 1);
+    unmount();
+  });
+});
+
+describe("useJods array key-set reads", () => {
+  it("re-renders a parent map when a sparse index is deleted or filled", async () => {
+    const s = store({ items: ["a", "b", "c"] as Array<string | undefined> });
+    function View() {
+      const st = useJods(s);
+      return (
+        <span>
+          {st.items.map((x, i) => (i in st.items ? x : "-")).join(",")}
+        </span>
+      );
+    }
+    const { el, unmount } = mount(<View />);
+    expect(el.textContent).toBe("a,b,c");
+    await act(async () => {
+      delete s.items[1];
+    });
+    expect(s.items.length).toBe(3);
+    expect(el.textContent).toBe("a,,c");
+    await act(async () => {
+      s.items[1] = "b";
+    });
+    expect(el.textContent).toBe("a,b,c");
+    unmount();
+  });
+
+  it("re-renders when a custom or Symbol key is added to an array", async () => {
+    const tag = Symbol("tag");
+    const s = store({ items: ["a"] as string[] & { extra?: number } });
+    function View() {
+      const st = useJods(s);
+      return (
+        <span>
+          {[
+            "extra" in st.items ? "extra" : "plain",
+            tag in st.items ? "sym" : "nosym",
+            st.items.length,
+          ].join("|")}
+        </span>
+      );
+    }
+    const { el, unmount } = mount(<View />);
+    expect(el.textContent).toBe("plain|nosym|1");
+    await act(async () => {
+      (s.items as string[] & { extra?: number }).extra = 1;
+    });
+    expect(s.items.length).toBe(1);
+    expect(el.textContent).toBe("extra|nosym|1");
+    await act(async () => {
+      (s.items as any)[tag] = 1;
+    });
+    expect(s.items.length).toBe(1);
+    expect(el.textContent).toBe("extra|sym|1");
+    unmount();
+  });
+
+  it("does not enumerate items on every index check in a parent map", () => {
+    const n = 200;
+    const s = store({
+      items: Array.from({ length: n }, (_, i) => ({ text: String(i) })),
+    });
+    const items = s.items;
+    const own = Reflect.ownKeys;
+    let calls = 0;
+    const spy = vi.spyOn(Reflect, "ownKeys").mockImplementation((o) => {
+      if (o === items) calls++;
+      return own(o);
+    });
+    function View() {
+      const st = useJods(s);
+      return <span>{st.items.map((item) => item.text).join(",")}</span>;
+    }
+    const { unmount } = mount(<View />);
+    spy.mockRestore();
+    expect(calls).toBeLessThan(n);
     unmount();
   });
 });

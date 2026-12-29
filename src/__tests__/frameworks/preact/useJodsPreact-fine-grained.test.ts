@@ -556,3 +556,81 @@ describe("useJods Preact stops tracking after commit", () => {
     unmount();
   });
 });
+
+describe("useJods Preact array key-set reads", () => {
+  it("re-renders a parent map when a sparse index is deleted or filled", async () => {
+    const s = store({ items: ["a", "b", "c"] as Array<string | undefined> });
+    function View() {
+      const st = useJods(s);
+      return h(
+        "span",
+        null,
+        st.items.map((x, i) => (i in st.items ? x : "-")).join(",")
+      );
+    }
+    const { el, unmount } = mount(h(View, null));
+    expect(el.textContent).toBe("a,b,c");
+    await act(async () => {
+      delete s.items[1];
+    });
+    expect(s.items.length).toBe(3);
+    expect(el.textContent).toBe("a,,c");
+    await act(async () => {
+      s.items[1] = "b";
+    });
+    expect(el.textContent).toBe("a,b,c");
+    unmount();
+  });
+
+  it("re-renders when a custom or Symbol key is added to an array", async () => {
+    const tag = Symbol("tag");
+    const s = store({ items: ["a"] as string[] & { extra?: number } });
+    function View() {
+      const st = useJods(s);
+      return h(
+        "span",
+        null,
+        [
+          "extra" in st.items ? "extra" : "plain",
+          tag in st.items ? "sym" : "nosym",
+          st.items.length,
+        ].join("|")
+      );
+    }
+    const { el, unmount } = mount(h(View, null));
+    expect(el.textContent).toBe("plain|nosym|1");
+    await act(async () => {
+      (s.items as string[] & { extra?: number }).extra = 1;
+    });
+    expect(s.items.length).toBe(1);
+    expect(el.textContent).toBe("extra|nosym|1");
+    await act(async () => {
+      (s.items as any)[tag] = 1;
+    });
+    expect(s.items.length).toBe(1);
+    expect(el.textContent).toBe("extra|sym|1");
+    unmount();
+  });
+
+  it("does not enumerate items on every index check in a parent map", () => {
+    const n = 200;
+    const s = store({
+      items: Array.from({ length: n }, (_, i) => ({ text: String(i) })),
+    });
+    const items = s.items;
+    const own = Reflect.ownKeys;
+    let calls = 0;
+    const spy = vi.spyOn(Reflect, "ownKeys").mockImplementation((o) => {
+      if (o === items) calls++;
+      return own(o);
+    });
+    function View() {
+      const st = useJods(s);
+      return h("span", null, st.items.map((item) => item.text).join(","));
+    }
+    const { unmount } = mount(h(View, null));
+    spy.mockRestore();
+    expect(calls).toBeLessThan(n);
+    unmount();
+  });
+});
