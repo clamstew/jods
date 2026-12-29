@@ -23,7 +23,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/assets/css/styles.d730cc77.css">
-<script src="/assets/js/runtime~main.278c8345.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.1290460e.js" defer="defer"></script>
 <script src="/assets/js/main.da834a2e.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -63,7 +63,7 @@
 <p>In 3.4, swapping rows and turning the order around only changed the text inside the rows. Since 4.0, the rows themselves move. So these two lines do not compare the same work.</p>
 <h2 class="anchor anchorWithStickyNavbar_gDIi" id="size">Size<a href="#size" class="hash-link" aria-label="Direct link to Size" title="Direct link to Size">​</a></h2>
 <p>What you import to make a store the usual way (2026-12-29), minified and gzipped with <a href="https://github.com/ai/size-limit" target="_blank" rel="noopener noreferrer">size-limit</a>. For Redux Toolkit that is <code>configureStore</code> with <code>createSlice</code>. <code>node scripts/sizes/write.mjs</code> measures again and updates this table.</p>
-<table><thead><tr><th>Library</th><th>Version</th><th>Import</th><th style="text-align:right">Gzipped</th></tr></thead><tbody><tr><td>jods</td><td>6.0.0</td><td><code>{ store }</code></td><td style="text-align:right">2.94 kB</td></tr><tr><td>valtio</td><td>2.3.2</td><td><code>{ proxy }</code></td><td style="text-align:right">964 B</td></tr><tr><td>zustand</td><td>5.1.0</td><td><code>{ createStore }</code></td><td style="text-align:right">209 B</td></tr><tr><td>@preact/signals-core</td><td>1.15.0</td><td><code>{ signal }</code></td><td style="text-align:right">1.60 kB</td></tr><tr><td>@reduxjs/toolkit</td><td>2.17.0</td><td><code>{ configureStore, createSlice }</code></td><td style="text-align:right">8.98 kB</td></tr></tbody></table>
+<table><thead><tr><th>Library</th><th>Version</th><th>Import</th><th style="text-align:right">Gzipped</th></tr></thead><tbody><tr><td>jods</td><td>6.1.0</td><td><code>{ store }</code></td><td style="text-align:right">2.94 kB</td></tr><tr><td>valtio</td><td>2.3.2</td><td><code>{ proxy }</code></td><td style="text-align:right">964 B</td></tr><tr><td>zustand</td><td>5.1.0</td><td><code>{ createStore }</code></td><td style="text-align:right">209 B</td></tr><tr><td>@preact/signals-core</td><td>1.15.0</td><td><code>{ signal }</code></td><td style="text-align:right">1.60 kB</td></tr><tr><td>@reduxjs/toolkit</td><td>2.17.0</td><td><code>{ configureStore, createSlice }</code></td><td style="text-align:right">8.98 kB</td></tr></tbody></table>
 <p><strong>Takeaway:</strong> jods is bigger than Zustand, Valtio and Preact Signals, and smaller than Redux Toolkit as it is usually used. <code>configureStore</code> alone is 2.44 kB, which is smaller than jods. Most of <code>store</code> is the code that follows nested objects and arrays, and tells only the readers of what changed. Valtio follows nested objects too, in much less code.</p>
 <p><a href="/bundle-size">Bundle Size</a> shows what each jods feature adds.</p>
 <h2 class="anchor anchorWithStickyNavbar_gDIi" id="method">How we measured<a href="#method" class="hash-link" aria-label="Direct link to How we measured" title="Direct link to How we measured">​</a></h2>
