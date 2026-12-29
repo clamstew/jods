@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { store } from "../../index";
+import { store, flush } from "../../index";
 import { persist } from "../../persist";
 import { persist as persistLocal } from "../../persist/local";
 import { persist as persistSession } from "../../persist/session";
@@ -56,18 +56,23 @@ describe.each(kinds)("%s with a full storage (#441, #497)", (name, start) => {
     const stop = start(s, { onError }) as () => void;
     const empty = fill();
     s.n = 1;
+    flush();
     vi.advanceTimersByTime(100);
     s.n = 2;
+    flush();
     vi.advanceTimersByTime(100);
     expect(onError).toHaveBeenCalledTimes(2);
     expect(onError.mock.calls[0][0]).toBe(full);
     expect(error).not.toHaveBeenCalled();
 
     empty();
+    flush();
     s.n = 3;
+    flush();
     vi.advanceTimersByTime(100);
     expect(onError).toHaveBeenCalledTimes(2);
     stop();
+    flush();
   });
 
   it("says nothing when all is well", () => {
@@ -114,12 +119,16 @@ describe.each([
 
 it("jods/persist/session tells about data that is cut off, and still about the save after it (#497)", () => {
   sessionStorage.setItem("k", '{"n":7');
+  flush();
   const s = store({ n: 0 });
   const stop = persistSession(s, "k");
   expect(error.mock.calls).toEqual([[expect.any(SyntaxError)]]);
   fill();
+  flush();
   s.n = 1;
+  flush();
   vi.advanceTimersByTime(100);
   expect(error).toHaveBeenCalledTimes(2);
   stop();
+  flush();
 });

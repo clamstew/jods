@@ -3,6 +3,7 @@ import { batch, beginBatch, commitBatch } from "../../../batch/index";
 import { store } from "../../../core/store";
 import { computed } from "../../../computed";
 import { follow } from "../../helpers/follow";
+import { flush, onUpdate } from "../../../index";
 
 /**
  * Notification cases that must match main after subscribe re-tracking (#107).
@@ -11,7 +12,7 @@ describe("notification parity with main", () => {
   it("re-notifies after a subscriber clamps inside batch", () => {
     const s = store({ x: 0 });
     const seen: number[] = [];
-    s.subscribe(() => {
+    onUpdate(s, () => {
       seen.push(s.x);
       if (s.x > 10) s.x = 10;
     });
@@ -19,6 +20,7 @@ describe("notification parity with main", () => {
     batch(s, () => {
       s.x = 20;
     });
+    flush();
     expect(seen).toEqual([20, 10]);
     expect(s.x).toBe(10);
   });
@@ -27,16 +29,18 @@ describe("notification parity with main", () => {
     const a = store({ x: 0 });
     const b = store({ y: 0 });
     const seen: string[] = [];
-    a.subscribe(() => {
+    onUpdate(a, () => {
       seen.push(`${a.x}/${b.y}`);
     });
-    a.subscribe(() => {
+    onUpdate(a, () => {
       b.y = a.x * 10;
     });
     seen.length = 0;
     a.x = 1;
+    flush();
     expect(seen).toEqual(["1/0", "1/10"]);
     b.y = 11;
+    flush();
     expect(seen).toEqual(["1/0", "1/10", "1/11"]);
   });
 
@@ -44,12 +48,13 @@ describe("notification parity with main", () => {
     const a = store({ x: 0 });
     const b = store({ y: 0 });
     const seen: string[] = [];
-    a.subscribe(() => {
+    onUpdate(a, () => {
       seen.push(`${a.x}/${b.y}`);
       if (a.x === 1 && b.y !== 10) b.y = 10;
     });
     seen.length = 0;
     a.x = 1;
+    flush();
     expect(seen).toEqual(["1/0", "1/10"]);
     expect(b.y).toBe(10);
   });
@@ -57,16 +62,18 @@ describe("notification parity with main", () => {
   it("stops notifying after a subscriber drops a plain key", () => {
     const s = store({ mode: "a", a: 1, b: 1 });
     let calls = 0;
-    s.subscribe(() => {
+    onUpdate(s, () => {
       calls++;
       if (s.mode === "a") void s.a;
       else void s.b;
     });
     calls = 0;
     s.mode = "b";
+    flush();
     expect(calls).toBeGreaterThan(0);
     calls = 0;
     s.a = 2;
+    flush();
     expect(calls).toBe(0);
   });
 
@@ -79,16 +86,18 @@ describe("notification parity with main", () => {
       }),
     });
     let calls = 0;
-    s.subscribe(() => {
+    onUpdate(s, () => {
       calls++;
       if (s.mode === "on") void s.dbl;
       else void s.mode;
     });
     calls = 0;
     s.mode = "off";
+    flush();
     expect(calls).toBeGreaterThan(0);
     calls = 0;
     s.a = 99;
+    flush();
     expect(calls).toBe(0);
   });
 
@@ -102,15 +111,16 @@ describe("notification parity with main", () => {
     });
     const first: number[] = [];
     const second: number[] = [];
-    s.subscribe(() => {
+    onUpdate(s, () => {
       first.push(s.sum as number);
     });
-    s.subscribe(() => {
+    onUpdate(s, () => {
       second.push(s.sum as number);
     });
     first.length = 0;
     second.length = 0;
     s.a = 4;
+    flush();
     expect(first).toEqual([8]);
     expect(second).toEqual([8]);
   });
@@ -132,6 +142,7 @@ describe("notification parity with main", () => {
     });
     seen.length = 0;
     b.y = 3;
+    flush();
     expect(seen).toEqual([{ cur: { y: 3, z: 2 }, prev: { y: 1, z: 2 } }]);
   });
 
@@ -148,6 +159,7 @@ describe("notification parity with main", () => {
     });
     seen.length = 0;
     b.y = 3;
+    flush();
     expect(seen).toEqual([{ cur: { y: 3 }, prev: { y: 0 } }]);
   });
 
@@ -167,6 +179,7 @@ describe("notification parity with main", () => {
     });
     seen.length = 0;
     s.y = 1;
+    flush();
     expect(seen).toEqual([{ cur: { x: 10, y: 1 }, prev: { x: 10, y: 0 } }]);
   });
 
@@ -192,6 +205,7 @@ describe("notification parity with main", () => {
     });
     seen.length = 0;
     s.y = 1;
+    flush();
     expect(seen).toEqual([
       { cur: { x: 20, y: 1, b: 1 }, prev: { x: 20, y: 0, b: 1 } },
     ]);
@@ -214,6 +228,7 @@ describe("notification parity with main", () => {
     });
     seen.length = 0;
     s.y = 1;
+    flush();
     expect(seen).toEqual([{ cur: { x: 20, y: 1 }, prev: { x: 20, y: 0 } }]);
   });
 
@@ -235,6 +250,7 @@ describe("notification parity with main", () => {
     });
     seen.length = 0;
     s.obj.n = 1;
+    flush();
     expect(seen).toEqual([
       { cur: { x: 10, obj: { n: 1 } }, prev: { x: 10, obj: { n: 1 } } },
     ]);
@@ -256,6 +272,7 @@ describe("notification parity with main", () => {
     commitBatch();
     seen.length = 0;
     s.y = 1;
+    flush();
     expect(seen).toEqual([{ cur: { x: 10, y: 1 }, prev: { x: 10, y: 0 } }]);
   });
 
@@ -269,7 +286,7 @@ describe("notification parity with main", () => {
     });
     let n = 0;
     let last: number | undefined;
-    s.subscribe(() => {
+    onUpdate(s, () => {
       last = s.sum as number;
       n++;
     });
@@ -277,6 +294,7 @@ describe("notification parity with main", () => {
     batch(s, () => {
       s.a = 4;
     });
+    flush();
     expect(n).toBe(1);
     expect(last).toBe(8);
   });

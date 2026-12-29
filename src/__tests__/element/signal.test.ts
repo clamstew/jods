@@ -6,6 +6,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { store } from "../../core";
 import { JodsElement, define } from "../../element";
+import { flush } from "../../index";
 
 const tick = () => new Promise<void>((r) => setTimeout(r));
 
@@ -41,6 +42,7 @@ describe("JodsElement this.signal", () => {
     define(uniqueName("sig-lazy"), El);
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(el.textContent).toBe("ok");
     expect(spy).not.toHaveBeenCalled();
   });
@@ -55,6 +57,7 @@ describe("JodsElement this.signal", () => {
     define(uniqueName("sig-live"), El);
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(el.sig.aborted).toBe(false);
     expect(el.signal).toBe(el.sig);
     expect(el.signal).toBe(el.signal);
@@ -74,8 +77,10 @@ describe("JodsElement this.signal", () => {
     define(uniqueName("sig-abort"), El);
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(el.sig.aborted).toBe(false);
     el.remove();
+    flush();
     expect(aborted).toBe(true);
     expect(el.sig.aborted).toBe(true);
   });
@@ -93,9 +98,11 @@ describe("JodsElement this.signal", () => {
     const el = new El();
     document.body.appendChild(el);
     window.dispatchEvent(new Event("sig-test-evt"));
+    flush();
     expect(calls).toEqual([1]);
     el.remove();
     window.dispatchEvent(new Event("sig-test-evt"));
+    flush();
     expect(calls).toEqual([1]);
   });
 
@@ -110,10 +117,13 @@ describe("JodsElement this.signal", () => {
     const el = new El();
     document.body.appendChild(el);
     const first = el.sig;
+    flush();
     expect(first.aborted).toBe(false);
     el.remove();
+    flush();
     expect(first.aborted).toBe(true);
     document.body.appendChild(el);
+    flush();
     expect(el.sig).not.toBe(first);
     expect(el.sig.aborted).toBe(false);
   });
@@ -130,23 +140,27 @@ describe("JodsElement this.signal", () => {
     const el = new El();
 
     const before = el.signal;
+    flush();
     expect(before.aborted).toBe(true);
     expect(warnText(warn)).toMatch(/this\.signal/);
     expect(warnText(warn)).toMatch(/disconnected|build\(\)/);
 
     warn.mockClear();
     document.body.appendChild(el);
+    flush();
     expect(buildSig!.aborted).toBe(true);
     expect(warnText(warn)).toMatch(/this\.signal/);
 
     warn.mockClear();
     const live = el.signal;
+    flush();
     expect(live.aborted).toBe(false);
     expect(warn).not.toHaveBeenCalled();
 
     el.remove();
     warn.mockClear();
     const after = el.signal;
+    flush();
     expect(after.aborted).toBe(true);
     expect(after).not.toBe(live);
     expect(warnText(warn)).toMatch(/this\.signal/);
@@ -160,6 +174,7 @@ describe("JodsElement this.signal", () => {
       class El extends JodsElement {}
       define(uniqueName("sig-prod"), El);
       const el = new El();
+      flush();
       expect(el.signal.aborted).toBe(true);
       expect(warn).not.toHaveBeenCalled();
     } finally {
@@ -192,9 +207,11 @@ describe("JodsElement this.signal", () => {
     define(uniqueName("sig-ghost"), El);
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(renders).toBe(1);
     expect(el.textContent).toBe("0");
     el.remove();
+    flush();
     expect(s.n).toBe(1);
     await tick();
     expect(renders).toBe(1);
@@ -212,6 +229,7 @@ describe("JodsElement this.signal", () => {
     document.body.appendChild(el);
     el.sig.addEventListener("abort", () => document.body.appendChild(el));
     el.remove();
+    flush();
     expect(el.isConnected).toBe(true);
     expect(el.signal).toBe(el.sig);
     expect(el.signal.aborted).toBe(false);
@@ -240,6 +258,7 @@ describe("JodsElement this.signal", () => {
     const el = new El();
     document.body.appendChild(el);
     el.remove();
+    flush();
     expect(log).toEqual(["connect 1", "clear timer 1", "abort 1", "connect 2"]);
     expect(el.timer).toBe("timer 2");
     el.remove();
@@ -258,6 +277,7 @@ describe("JodsElement this.signal", () => {
     const el = new El();
     document.body.appendChild(el);
     const { signal } = el;
+    flush();
     expect(() => el.disconnectedCallback()).toThrow("from ondisconnect");
     expect(signal.aborted).toBe(true);
   });
@@ -269,10 +289,13 @@ describe("JodsElement this.signal", () => {
     define(uniqueName("sig-prop"), El);
     const el = new El() as any;
     document.body.appendChild(el);
+    flush();
     expect(el.signal).toBe("ok");
     el.signal = "next";
+    flush();
     expect(el.signal).toBe("next");
     el.setAttribute("signal", "attr");
+    flush();
     expect(el.signal).toBe("attr");
   });
 });

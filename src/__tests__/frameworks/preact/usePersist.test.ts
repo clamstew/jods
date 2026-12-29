@@ -12,6 +12,7 @@ import {
 import { usePersist } from "../../../frameworks/preact/usePersist";
 import { store } from "../../../core/store";
 import { useState, useEffect } from "preact/hooks";
+import { flush } from "../../../index";
 
 // Define interfaces for our test stores
 interface TestStore {
@@ -181,6 +182,7 @@ describe("usePersist Preact hook", () => {
     });
 
     const saved = JSON.parse(mockStorage.data["test-key"] || "{}");
+    flush();
     expect(saved.count).toBe(1);
 
     // Update again directly
@@ -190,6 +192,7 @@ describe("usePersist Preact hook", () => {
     });
 
     const savedAfterUpdate = JSON.parse(mockStorage.data["test-key"] || "{}");
+    flush();
     expect(savedAfterUpdate.name).toBe("Updated");
   });
 
@@ -228,6 +231,7 @@ describe("usePersist Preact hook", () => {
       count: 10,
       name: "Async",
     });
+    flush();
 
     const testStore = store<TestStore>({ count: 0, name: "" });
 
@@ -238,6 +242,7 @@ describe("usePersist Preact hook", () => {
         options: { key: "async-key" },
       })
     );
+    flush();
 
     // Initially loading
     expect(screen.getByTestId("loading").textContent).toBe("Loading");
@@ -252,6 +257,7 @@ describe("usePersist Preact hook", () => {
     // Update the store
     await act(async () => {
       testStore.count = 20;
+      flush();
       await wait(100);
     });
 
@@ -276,6 +282,7 @@ describe("usePersist Preact hook", () => {
     }
 
     render(h(FirstRenderProbe, {}));
+    flush();
     expect(firstIsLoading).toBe(true);
   });
 
@@ -300,6 +307,7 @@ describe("usePersist Preact hook", () => {
       );
 
       // Should immediately show loaded in SSR
+      flush();
       expect(screen.getByTestId("loading").textContent).toBe("Loaded");
 
       // Storage methods should not be called

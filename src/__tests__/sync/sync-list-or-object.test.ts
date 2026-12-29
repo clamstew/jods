@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { json, store } from "../../index";
+import { json, store, flush } from "../../index";
 import { diff } from "../../diff";
 import { patch } from "../../sync";
 import { sync, type SyncOptions } from "../../test/withFilter";
@@ -37,9 +37,11 @@ describe("a list that becomes an object, or the other way round (#449)", () => {
   it.each(changes)("%s: sync() sends it whole", (_, before, after) => {
     const { a, b } = pair(() => ({ value: structuredClone(before), n: 0 }));
     a.value = structuredClone(after);
+    flush();
     expect(json(b)).toEqual({ value: after, n: 0 });
     // and the way back
     b.value = structuredClone(before);
+    flush();
     expect(json(a)).toEqual({ value: before, n: 0 });
   });
 
@@ -54,10 +56,15 @@ describe("a list that becomes an object, or the other way round (#449)", () => {
   it("changes after it arrive too", () => {
     const { a, b } = pair(() => ({ value: {} }));
     a.value = [{ id: 1 }];
+    flush();
     a.value.push({ id: 2 });
+    flush();
     b.value[0].id = 9;
+    flush();
     a.value = { open: true };
+    flush();
     b.value.more = 1;
+    flush();
     expect(json(a)).toEqual({ value: { open: true, more: 1 } });
     expect(json(b)).toEqual(json(a));
   });
@@ -69,6 +76,7 @@ describe("a list that becomes an object, or the other way round (#449)", () => {
       {}
     );
     a.users = { ada: { name: "Ada", pw: "s3cret" } };
+    flush();
     expect(json(b)).toEqual({ users: { ada: { name: "Ada" } } });
     expect(sent.join()).not.toContain("s3cret");
   });

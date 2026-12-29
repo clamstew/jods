@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { json, onUpdate, store } from "../../../index";
+import { json, onUpdate, store, flush } from "../../../index";
 import { diff } from "../../../diff";
 import { batch, beginBatch, commitBatch } from "../../../batch";
 
@@ -18,7 +18,7 @@ type S = ReturnType<typeof make>;
 const runs = (read: (s: S) => unknown, write: (s: S) => void) => {
   const s = make();
   const fn = vi.fn(() => void read(s));
-  s.subscribe(fn);
+  onUpdate(s, fn);
   fn.mockClear();
   write(s);
   return fn.mock.calls.length;
@@ -38,7 +38,7 @@ describe("a store inside a store", () => {
 describe("code that is right in 4.6: a subscriber that writes", () => {
   it("runs once more when it changes what it read, not again and again", () => {
     const s = store({ runs: 0, x: 0 });
-    s.subscribe(() => (s.runs = s.runs + 1));
+    onUpdate(s, () => (s.runs = s.runs + 1));
     expect(s.runs).toBe(1);
     s.x = 1; // not read
     expect(s.runs).toBe(1);
@@ -51,8 +51,8 @@ describe("code that is right in 4.6: a subscriber that writes", () => {
   it("two that change what the other one read come to an end", () => {
     const s = store({ a: 0, b: 0 });
     let first = 0, second = 0;
-    s.subscribe(() => (first++, (s.b = s.a + 1)));
-    s.subscribe(() => (second++, (s.a = s.b + 1)));
+    onUpdate(s, () => (first++, (s.b = s.a + 1)));
+    onUpdate(s, () => (second++, (s.a = s.b + 1)));
     s.a = 100;
     expect([first, second, s.a, s.b]).toEqual([4, 3, 104, 103]);
   });
@@ -61,8 +61,8 @@ describe("code that is right in 4.6: a subscriber that writes", () => {
     const s = store({ a: 0 });
     const other = store({ v: 0, double: 0 });
     const seen: number[] = [];
-    other.subscribe(() => (other.double = other.v * 2));
-    s.subscribe(() => {
+    onUpdate(other, () => (other.double = other.v * 2));
+    onUpdate(s, () => {
       other.v = s.a;
       seen.push(other.double);
     });
@@ -76,8 +76,8 @@ describe("code that is right in 4.6: batch()", () => {
     const a = store({ x: 0 });
     const b = store({ y: 0, double: 0 });
     const seen: number[] = [];
-    a.subscribe(() => void seen.push(a.x));
-    b.subscribe(() => (b.double = b.y * 2));
+    onUpdate(a, () => void seen.push(a.x));
+    onUpdate(b, () => (b.double = b.y * 2));
     batch(a, () => {
       a.x = 1;
       b.y = 5;
@@ -91,8 +91,8 @@ describe("code that is right in 4.6: batch()", () => {
     const a = store({ x: 0 });
     const b = store({ y: 0 });
     const log: string[] = [];
-    a.subscribe(() => void log.push("a" + a.x));
-    b.subscribe(() => void log.push("b" + b.y));
+    onUpdate(a, () => void log.push("a" + a.x));
+    onUpdate(b, () => void log.push("b" + b.y));
     beginBatch(a);
     beginBatch(b);
     a.x = b.y = 1;
@@ -112,5 +112,6 @@ it("what changed, also deep inside and in a batch: compare with the last json()"
     before = now;
   });
   batch(s, () => (s.rows[0].n = 2));
+  flush();
   expect(change).toEqual({ rows: { 0: { n: { __old: 1, __new: 2 } } } });
 });

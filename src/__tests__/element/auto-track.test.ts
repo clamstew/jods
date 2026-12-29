@@ -9,6 +9,7 @@ import { JodsElement, define, type JodsStoreLike } from "../../element";
 import { html } from "../../html";
 import { h } from "../../h";
 import { batch } from "../../batch/index";
+import { flush } from "../../index";
 
 const tick = () => new Promise<void>((r) => setTimeout(r));
 
@@ -38,6 +39,7 @@ describe("JodsElement zero-config auto-track", () => {
     define(uniqueName("at-single"), El);
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(el.textContent).toBe("7:00");
     expect(renders).toBe(1);
 
@@ -77,6 +79,7 @@ describe("JodsElement zero-config auto-track", () => {
     define(uniqueName("at-multi"), El);
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(el.textContent).toBe("1 2 3");
     expect(renders).toBe(1);
 
@@ -104,6 +107,7 @@ describe("JodsElement zero-config auto-track", () => {
     define(uniqueName("at-nested"), El);
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(el.textContent).toBe("Ada|a,b|1");
     expect(renders).toBe(1);
 
@@ -147,6 +151,7 @@ describe("JodsElement zero-config auto-track", () => {
     define(uniqueName("at-computed"), El);
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(el.textContent).toBe("A B|2");
     expect(renders).toBe(1);
 
@@ -174,6 +179,7 @@ describe("JodsElement zero-config auto-track", () => {
     define(uniqueName("at-cond"), El);
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(el.textContent).toBe("closed");
     expect(renders).toBe(1);
 
@@ -218,6 +224,7 @@ describe("JodsElement zero-config auto-track", () => {
     define(uniqueName("at-prop"), El);
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(el.textContent).toBe("-");
     expect(renders).toBe(1);
 
@@ -259,6 +266,7 @@ describe("JodsElement zero-config auto-track", () => {
     define(uniqueName("at-disc"), El);
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(el.textContent).toBe("1");
     expect(renders).toBe(1);
 
@@ -270,6 +278,7 @@ describe("JodsElement zero-config auto-track", () => {
     expect(el.textContent).toBe("1");
 
     document.body.appendChild(el);
+    flush();
     expect(el.textContent).toBe("2");
     expect(renders).toBe(afterDisc + 1);
 
@@ -291,6 +300,7 @@ describe("JodsElement zero-config auto-track", () => {
     define(uniqueName("at-throw-keep"), El);
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(err).toHaveBeenCalled();
 
     s.boom = false;
@@ -314,6 +324,7 @@ describe("JodsElement zero-config auto-track", () => {
     define(uniqueName("at-throw-none"), El);
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(err).toHaveBeenCalled();
 
     shouldThrow = false;
@@ -345,10 +356,12 @@ describe("JodsElement zero-config auto-track", () => {
     define(uniqueName("at-throw-bad"), Bad);
     define(uniqueName("at-throw-good"), Good);
     document.body.appendChild(new Bad());
+    flush();
     expect(err).toHaveBeenCalled();
 
     const good = new Good();
     document.body.appendChild(good);
+    flush();
     expect(good.textContent).toBe("2");
     ok.n = 9;
     await tick();
@@ -383,6 +396,7 @@ describe("JodsElement zero-config auto-track", () => {
     define(uniqueName("at-nest-parent"), Parent);
     const p = new Parent();
     document.body.appendChild(p);
+    flush();
     expect(p.child).toBeNull();
     expect(parentRenders).toBe(1);
 
@@ -433,6 +447,7 @@ describe("JodsElement zero-config auto-track", () => {
     define(uniqueName("at-throw-parent"), Parent);
     const p = new Parent();
     document.body.appendChild(p);
+    flush();
     expect(err).toHaveBeenCalled();
     expect(p.getAttribute("data-n")).toBe("1");
 
@@ -462,6 +477,7 @@ describe("JodsElement zero-config auto-track", () => {
     define(uniqueName("at-mid-write"), El);
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(el.textContent).toBe("0");
 
     s.bump = true;
@@ -480,6 +496,7 @@ describe("JodsElement zero-config auto-track", () => {
     define(uniqueName("at-html"), El);
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(el.querySelector("b")!.textContent).toBe("3");
 
     s.count = 9;
@@ -502,6 +519,7 @@ describe("JodsElement zero-config auto-track", () => {
     define(uniqueName("at-h"), El);
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(el.querySelector("b")!.textContent).toBe("4");
 
     s.count = 6;
@@ -524,6 +542,7 @@ describe("JodsElement zero-config auto-track", () => {
     define(uniqueName("at-plain"), El);
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(el.querySelector("b")!.textContent).toBe("5");
 
     s.count = 8;
@@ -567,6 +586,7 @@ describe("JodsElement zero-config auto-track", () => {
     define(uniqueName("at-explicit-one"), El);
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(el.textContent).toBe("1");
     expect(renders).toBe(1);
 
@@ -590,6 +610,7 @@ describe("JodsElement zero-config auto-track", () => {
     define(uniqueName("at-explicit-many"), El);
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(el.textContent).toBe("1/2");
     expect(renders).toBe(1);
 
@@ -651,6 +672,7 @@ describe("JodsElement zero-config auto-track", () => {
     define(uniqueName("at-foreign"), El);
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(el.textContent).toBe("1+2");
     expect(renders).toBe(1);
 
@@ -678,6 +700,7 @@ describe("JodsElement zero-config auto-track", () => {
       define(uniqueName("at-miss"), El);
       const el = new El();
       document.body.appendChild(el);
+      flush();
       expect(el.textContent).toBe("-");
       expect(renders).toBe(1);
 
@@ -699,6 +722,7 @@ describe("JodsElement zero-config auto-track", () => {
       define(uniqueName("at-json"), El);
       const el = new El();
       document.body.appendChild(el);
+      flush();
       expect(el.textContent).toBe('{"a":1,"b":2}');
       expect(renders).toBe(1);
 
@@ -714,12 +738,13 @@ describe("JodsElement zero-config auto-track", () => {
       class El extends JodsElement {
         render() {
           renders++;
-          this.textContent = JSON.stringify(s.getState());
+          this.textContent = JSON.stringify(json(s));
         }
       }
       define(uniqueName("at-getstate"), El);
       const el = new El();
       document.body.appendChild(el);
+      flush();
       expect(el.textContent).toBe('{"a":1,"b":2}');
       expect(renders).toBe(1);
 
@@ -743,6 +768,7 @@ describe("JodsElement zero-config auto-track", () => {
       define(uniqueName("at-symbol-only"), El);
       const el = new El();
       document.body.appendChild(el);
+      flush();
       expect(el.textContent).toBe("0");
       expect(renders).toBe(1);
 
@@ -766,6 +792,7 @@ describe("JodsElement zero-config auto-track", () => {
       define(uniqueName("at-symbol-keys"), El);
       const el = new El();
       document.body.appendChild(el);
+      flush();
       expect(el.textContent).toBe("a");
       s[tag] = 1;
       await tick();

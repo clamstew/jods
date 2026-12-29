@@ -5,6 +5,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { html, render } from "../../html";
 import { html as hydrateHtml, render as hydrateRender } from "../../html/hydrate";
+import { flush } from "../../index";
 
 const both: [string, typeof html, typeof render][] = [
   ["html", html, render],
@@ -23,8 +24,10 @@ describe.each(both)("client key and nested mount, with %s", (name, html, render)
       html`<div><svg><g key=${id}><circle r=${r}></circle></g></svg></div>`;
     render(root, view(1, 5));
     const first = root.querySelector("g");
+    flush();
     expect(root.querySelector("circle")!.getAttribute("r")).toBe("5");
     render(root, view(2, 10));
+    flush();
     expect(root.querySelector("circle")!.getAttribute("r")).toBe("10");
     expect(root.querySelector("g")).not.toBe(first);
   });
@@ -48,6 +51,7 @@ describe.each(both)("client key and nested mount, with %s", (name, html, render)
       { id: 2, child: shared },
     ]);
     view([{ id: 2, child: shared }]);
+    flush();
     expect(root.contains(shared)).toBe(true);
     expect(root.querySelector("span")).toBe(shared);
     expect(root.textContent).toContain("shared");
@@ -58,6 +62,7 @@ describe.each(both)("client key and nested mount, with %s", (name, html, render)
     const text = Array.from(root.querySelector("p")!.childNodes).find((n) => n.nodeType == 3)!;
     document.body.append(text);
     render(root, html`<p>${"b"}</p>`);
+    flush();
     expect(root.querySelector("p")!.textContent).toBe("b");
     expect(text.textContent).toBe("a");
   });

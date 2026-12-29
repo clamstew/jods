@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, it, vi } from "vitest";
-import { computed, json, onUpdate, store } from "../../index";
+import { computed, json, onUpdate, store, flush } from "../../index";
 import { diff } from "../../diff";
 import { batch } from "../../batch";
 
@@ -81,9 +81,12 @@ it("the load example loads again for a new id and ignores the older answer", asy
     `${code.replace(/^import .*$/gm, "").replaceAll("export ", "")}\nreturn page;`
   )(store, onUpdate, fetch);
   page.userId = 2;
+  flush();
   answers["/api/users/2"]({ name: "Bob" });
+  flush();
   await vi.waitFor(() => expect(page.loading).toBe(false));
   answers["/api/users/1"]({ name: "Alice" });
+  flush();
   await new Promise((r) => setTimeout(r, 10));
   expect([page.user.name, page.loading, page.error]).toEqual(["Bob", false, ""]);
 });
@@ -96,10 +99,13 @@ it("plain values are copies, and sets need a new one", () => {
   runs.mockClear();
   app.count++;
   app.user.name = "Ash";
+  flush();
   expect([count, user.name]).toEqual([0, "Ash"]);
   app.tags.add("b");
+  flush();
   expect(runs).not.toHaveBeenCalled();
   app.tags = new Set([...app.tags, "c"]);
+  flush();
   expect(runs).toHaveBeenCalledTimes(1);
 });
 

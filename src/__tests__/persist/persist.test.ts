@@ -8,6 +8,7 @@ import {
   isPersistAvailable,
 } from "../../persist";
 import { computed } from "../../computed";
+import { flush } from "../../index";
 
 describe("💾 persist API", () => {
   // Mock storage implementations for testing
@@ -60,6 +61,7 @@ describe("💾 persist API", () => {
       const testStore = store({ count: 0 });
       persist(mockStorage, testStore, { key: "test-key" });
 
+      flush();
       expect(testStore.count).toBe(42);
     });
 
@@ -121,6 +123,7 @@ describe("💾 persist API", () => {
 
       persist(mockStorage, testStore);
 
+      flush();
       expect(isPersisted(testStore)).toBe(true);
     });
   });
@@ -132,6 +135,7 @@ describe("💾 persist API", () => {
 
       const result = persist(mockStorage, testStore);
 
+      flush();
       expect(typeof result).toBe("function"); // Returns cleanup function directly
     });
 
@@ -141,8 +145,10 @@ describe("💾 persist API", () => {
 
       const result = persist(mockAsyncStorage, testStore);
 
+      flush();
       expect(result instanceof Promise).toBe(true); // Returns Promise
       const cleanup = await result;
+      flush();
       expect(typeof cleanup).toBe("function"); // Promise resolves to cleanup function
     });
 
@@ -197,6 +203,7 @@ describe("💾 persist API", () => {
       persist(customErrorStorage, testStore);
 
       // Store should be unchanged
+      flush();
       expect(testStore.safe).toBe(true);
     });
 
@@ -210,6 +217,7 @@ describe("💾 persist API", () => {
       try {
         persist(mockStorage, testStore, { key: "corrupt" });
         // If we get here, the persist function handled the error internally
+        flush();
         expect(testStore.safe).toBe(true);
         // eslint-disable-next-line @typescript-eslint/no-unused-vars
       } catch (_error) {
@@ -227,6 +235,7 @@ describe("💾 persist API", () => {
         onError: errorHandler,
       });
 
+      flush();
       expect(errorHandler).toHaveBeenCalled();
     });
 
@@ -274,6 +283,7 @@ describe("💾 persist API", () => {
       await new Promise((r) => setTimeout(r, 10));
 
       const saved = JSON.parse(mockStorage.data["app"]);
+      flush();
       expect(saved).toHaveProperty("name", "Updated");
       expect(saved).toHaveProperty("items");
       expect(saved.items).toContain("item1");
@@ -293,6 +303,7 @@ describe("💾 persist API", () => {
       await new Promise((r) => setTimeout(r, 10));
 
       const saved = JSON.parse(mockStorage.data["partial"]);
+      flush();
       expect(saved).toHaveProperty("name");
       expect(saved).not.toHaveProperty("token");
     });
@@ -323,6 +334,7 @@ describe("💾 persist API", () => {
         },
       });
 
+      flush();
       expect(testStore.newField).toBe("value");
     });
 
@@ -337,6 +349,7 @@ describe("💾 persist API", () => {
         debounceMs: 0,
       });
 
+      flush();
       expect(testStore.value).toBe("initial");
 
       testStore.value = "updated";
@@ -344,6 +357,7 @@ describe("💾 persist API", () => {
 
       // Should not save the update
       const saved = JSON.parse(mockStorage.data["load-only"]);
+      flush();
       expect(saved.value).toBe("initial");
     });
 
@@ -429,6 +443,7 @@ describe("💾 persist API", () => {
 
       // Serialized state should have count but not double
       const saved = JSON.parse(mockStorage.data["computed-test"]);
+      flush();
       expect(saved).toHaveProperty("count", 5);
       expect(saved.double).toBe(0); // Still 0 because we assigned the initial computed value
     });
@@ -450,12 +465,14 @@ describe("💾 persist API", () => {
       };
 
       // Initial value before loading
+      flush();
       expect(testStore.getDouble()).toBe(0);
 
       // Load from storage, count becomes 10
       persist(mockStorage, testStore, { key: "computed-load" });
 
       // Computed method should now return updated value
+      flush();
       expect(testStore.getDouble()).toBe(20);
     });
   });
@@ -508,12 +525,14 @@ describe("💾 persist API", () => {
 
       const cleanup = persist(mockStorage, testStore);
 
+      flush();
       expect(isPersisted(testStore)).toBe(true);
 
       if (typeof cleanup === "function") {
         cleanup();
       }
 
+      flush();
       expect(isPersisted(testStore)).toBe(false);
     });
   });

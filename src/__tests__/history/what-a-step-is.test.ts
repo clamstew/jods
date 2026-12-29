@@ -1,6 +1,6 @@
 /** What one turn wrote is one step, also with undo() inside of it, with stores inside each other and with a second history. */
 import { expect, it, vi } from "vitest";
-import { computed, onUpdate, store } from "../../index";
+import { computed, onUpdate, store, flush } from "../../index";
 import { batch } from "../../batch";
 import { history } from "../../history";
 
@@ -21,6 +21,7 @@ it("a write after undo() is a step of its own, in the same turn and in the same 
     await turn();
     expect([s.n, ...at(h)]).toEqual([5, true, false, 1, 1]);
     h.undo();
+    flush();
     expect([s.n, ...at(h)]).toEqual([0, false, true, 0, 1]);
   }
 });
@@ -33,15 +34,20 @@ it("length counts the steps that redo() can bring back too, and travelTo(length)
     s.n = n;
     await turn();
   }
+  flush();
   expect(seen).toEqual(["0 / 0", "1 / 1", "2 / 2", "3 / 3"]);
   h.travelTo(1);
+  flush();
   expect([s.n, seen.at(-1)]).toEqual([2, "1 / 3"]);
   h.travelTo(h.length);
+  flush();
   expect([s.n, seen.at(-1)]).toEqual([4, "3 / 3"]);
   h.undo();
   s.n = 9;
+  flush();
   expect(seen.at(-1)).toBe("3 / 3"); // before the turn ends
   h.clear();
+  flush();
   expect(at(h)).toEqual([false, false, 0, 0]);
 });
 
@@ -53,6 +59,7 @@ it("undo() of one history is a step of another history of the same store", async
   await turn();
   expect([s.n, at(one), at(two)]).toEqual([0, [false, true, 0, 1], [true, false, 2, 2]]);
   two.undo();
+  flush();
   expect(s.n).toBe(1);
 });
 
@@ -62,14 +69,17 @@ it("a store inside, also two levels deep: its changes and its undo() are steps o
   let shown: any;
   onUpdate(outer, () => (shown = at(h)));
   deep.z = 1;
+  flush();
   expect(shown).toEqual([true, false, 1, 1]);
   await turn();
   own.undo();
   await turn();
   expect([deep.z, shown]).toEqual([0, [true, false, 2, 2]]);
   h.undo();
+  flush();
   expect(deep.z).toBe(1);
   h.undo();
+  flush();
   expect([deep.z, at(h)]).toEqual([0, [false, true, 0, 2]]);
 });
 
@@ -85,6 +95,7 @@ it("undo() shows nobody a half-done state, also when a store inside is part of t
   onUpdate(outer, () => void around.push(`${outer.inner.a.x}${outer.inner.b.x}${outer.inner.n}${outer.n}`));
   h.undo();
   h.redo();
+  flush();
   expect([inside, around]).toEqual([["111", "000", "111"], ["1111", "0000", "1111"]]);
 });
 
@@ -110,8 +121,10 @@ it("puts back the same object for what JSON does not know", async () => {
     await turn();
     expect(at(h)).toEqual([true, false, 1, 1]);
     h.undo();
+    flush();
     expect(Object.is(s.v, before)).toBe(true);
     h.redo();
+    flush();
     expect(Object.is(s.v, after)).toBe(true);
   }
 });
@@ -127,14 +140,17 @@ it("a function is no data: the newest one stays, and to write one is no step", a
   await turn();
   expect(at(h)).toEqual([true, false, 1, 1]);
   h.undo();
+  flush();
   expect([s.full, s.initials, s.save, s.close]).toEqual(["Ada Byron", "AB", save, close]);
   expect(Object.keys(s)).toEqual([...keys, "close", "initials"]);
   h.redo();
+  flush();
   expect([s.full, s.initials, s.save, s.close]).toEqual(["Ada Lovelace", "AL", save, close]);
   s.last = () => 4; // data went away: that is a step
   s.run.push(() => 2);
   await turn();
   h.undo();
+  flush();
   expect([s.last, s.run.length]).toEqual(["Lovelace", 1]);
 });
 
@@ -145,14 +161,18 @@ it("those who read only the history, or a computed value of it, know within the 
   onUpdate(store({}), () => (only = at(h)));
   onUpdate(s, () => (through = [s.n, index()]));
   s.n = 1;
+  flush();
   expect([only, through]).toEqual([[true, false, 1, 1], [1, 1]]);
   await turn();
   s.rows = s.rows.map((row: any) => ({ ...row, seen: { ...row.seen } })); // the same content: nothing to undo
+  flush();
   expect(only).toEqual([true, false, 1, 1]);
   s.rows[0].seen = { by: 1 };
+  flush();
   expect([only, index()]).toEqual([[true, false, 2, 2], 2]);
   await turn();
   h.undo();
+  flush();
   expect([only, s.rows[0].seen.by]).toEqual([[true, true, 1, 2], 0]);
 });
 
@@ -165,6 +185,7 @@ it("undo() draws a page once, and tells a subscriber once", async () => {
   onUpdate(s, () => calls(s.a, s.b, s.list.length, h.canUndo, h.canRedo));
   h.undo();
   h.redo();
+  flush();
   expect(calls.mock.calls).toEqual([
     [1, 1, 2, true, false],
     [0, 0, 1, false, true],
@@ -194,6 +215,7 @@ it.each<[string, object, (s: any) => void]>([
   await turn();
   expect(at(h)).toEqual([true, false, 1, 1]);
   h.undo();
+  flush();
   expect(s).toEqual(before);
 });
 

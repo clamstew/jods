@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { onUpdate, store } from "../../index";
+import { onUpdate, store, flush as jodsFlush } from "../../index";
 import { batch } from "../../batch";
 import { history, type History } from "../../history";
 
@@ -32,17 +32,20 @@ it("undo() of the first write works in a subscriber too", () => {
   const s = store({ n: 0 }), h = history(s);
   onUpdate(s, () => void (s.n > 5 && h.undo()));
   s.n = 9;
+  jodsFlush();
   expect([s.n, h.canUndo, h.canRedo]).toEqual([0, false, true]);
 });
 
 it("a write by a reader of canUndo, while undo() runs in a batch(), keeps redo", () => {
   const s = store({ n: 0, note: "" }), h = history(s), seen = store({ n: 0 });
   s.n = 1;
-  const stop = seen.subscribe(() => void (h.canUndo || (s.note = "at the start")));
+  const stop = onUpdate(seen, () => void (h.canUndo || (s.note = "at the start")));
   batch(s, () => h.undo());
+  jodsFlush();
   expect([s.n, s.note, h.canRedo]).toEqual([0, "at the start", true]);
   stop();
   h.redo();
+  jodsFlush();
   expect(s.n).toBe(1);
 });
 
@@ -71,8 +74,10 @@ it("a batch() that writes only a store inside is a step of its own", () => {
     if (flush) h.flush();
     else h.flush();
     s.a = 1;
+    jodsFlush();
     expect(h.currentIndex).toBe(2);
     h.undo();
+    jodsFlush();
     expect([s.a, s.inner.p]).toEqual([0, 2]);
   }
 });
@@ -89,8 +94,10 @@ it("what a subscriber writes from canUndo belongs to the step, also after a batc
       s.a = 1;
       if (inBatch) void h.canUndo;
     });
+    jodsFlush();
     expect([s.can, h.currentIndex]).toEqual([true, 1]);
     h.undo();
+    jodsFlush();
     expect([s.a, s.can]).toEqual([0, false]);
   }
 });

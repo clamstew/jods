@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import ts from "typescript";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { computed, store } from "..";
+import { computed, store, flush, onUpdate } from "..";
 import { batch } from "../batch";
 import { JodsElement } from "../element";
 import { history } from "../history";
@@ -127,10 +127,11 @@ ${rest.join("\n")}`;
   it("store: a change is there on the next line, and subscribe() runs at once", () => {
     const notes = store({ list: [{ id: 1 }, { id: 2 }] });
     let calls = 0;
-    notes.subscribe(() => calls++);
+    onUpdate(notes, () => calls++);
     expect(calls).toBe(1);
     notes.list.push(notes.list[0]);
     notes.list = notes.list.filter((_, i) => i > 0);
+    flush();
     expect(JSON.stringify(notes.list)).toBe('[{"id":2},{"id":1}]');
   });
 
@@ -167,8 +168,10 @@ ${rest.join("\n")}`;
       localStorage.setItem("notes", stored);
       const notes = store({ list: [0] });
       const stop = persist(notes, "notes", { validate, debounceMs: 0 });
+      flush();
       expect(notes.list).toEqual([0]);
       notes.list.push(1);
+      flush();
       expect(localStorage.getItem("notes")).toBe('{"list":[0,1]}');
       expect(localStorage.getItem("notes.backup")).toBe(stored);
       stop();
@@ -181,6 +184,7 @@ ${rest.join("\n")}`;
       const notes = store({ list: [0] });
       const stop = persist(notes, "full", { debounceMs: 0 });
       notes.list.push(1);
+      flush();
       expect(notes.list).toEqual([0, 1]);
       stop();
     } finally {
@@ -195,13 +199,16 @@ ${rest.join("\n")}`;
       notes.a = 1;
       notes.b = 1;
     });
+    flush();
     expect(steps.currentIndex).toBe(1);
     steps.undo();
+    flush();
     expect([notes.a, notes.b]).toEqual([0, 0]);
     for (let i = 1; i < 100; i++) {
       notes.a = i;
       steps.flush();
     }
+    flush();
     expect(steps.currentIndex).toBe(50);
     steps.destroy();
   });

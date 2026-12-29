@@ -5,6 +5,7 @@
 import ts from "typescript";
 import { expect, it } from "vitest";
 import { JodsElement } from "../../element";
+import { flush } from "../../index";
 
 const file = "src/__readable-errors__.ts";
 const errors = (members: string, after = "") =>
@@ -65,6 +66,7 @@ setTimeout(app.remove.bind(app));
 document.querySelector<App>("remove-app")?.remove();
 element.append(node);`;
   for (const members of allowed) expect(errors(members, uses), members).toEqual([]);
+  flush();
   expect(errors("remove(this: App) { this.click(); }", "app.remove();")).toEqual([]);
 }, 60_000);
 

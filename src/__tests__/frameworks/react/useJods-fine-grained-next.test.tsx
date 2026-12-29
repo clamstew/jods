@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import React, { Suspense, startTransition, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { act } from "react";
-import { computed, onUpdate, store } from "../../..";
+import { computed, onUpdate, store, flush } from "../../..";
 import { useJods } from "../../../frameworks/react/useJods";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT =
@@ -37,6 +37,7 @@ describe("useJods fine-grained on next core", () => {
       return <span>{st.a}</span>;
     }
     const { el, unmount } = mount(<View />);
+    flush();
     expect(el.textContent).toBe("1");
     const before = renders;
     await act(async () => {
@@ -73,8 +74,10 @@ describe("useJods fine-grained on next core", () => {
         s.n++;
       });
     }
+    flush();
     expect(counts[0]).toBe(100);
     const untouched = counts.slice(1).reduce((a, b) => a + b, 0);
+    flush();
     expect(untouched).toBe(0);
     unmount();
   });
@@ -86,6 +89,7 @@ describe("useJods fine-grained on next core", () => {
       return <span>{st.flag ? st.b : st.a}</span>;
     }
     const { el, unmount } = mount(<View />);
+    flush();
     expect(el.textContent).toBe("1");
     await act(async () => {
       s.a = 2;
@@ -114,6 +118,7 @@ describe("useJods fine-grained on next core", () => {
     act(() => {
       root.render(<View mode="a" />);
     });
+    flush();
     expect(el.textContent).toBe("1");
     await act(async () => {
       s.a = 2;
@@ -122,6 +127,7 @@ describe("useJods fine-grained on next core", () => {
     act(() => {
       root.render(<View mode="b" />);
     });
+    flush();
     expect(el.textContent).toBe("10");
     await act(async () => {
       s.b = 20;
@@ -163,6 +169,7 @@ describe("useJods fine-grained on next core", () => {
       );
     }
     const { el, unmount } = mount(<View />);
+    flush();
     expect(el.querySelector("span")!.textContent).toBe("1");
     await act(async () => {
       el.querySelector("button")!.click();
@@ -422,6 +429,7 @@ describe("useJods key-set reads match core", () => {
       return <span>{Object.keys(st.dict).join(",")}</span>;
     }
     const { el, unmount } = mount(<View />);
+    flush();
     expect(el.textContent).toBe("x");
     await act(async () => {
       s.dict.y = 2;
@@ -475,6 +483,7 @@ describe("useJods key-set reads match core", () => {
       return <span>{Object.keys(st).join(",")}</span>;
     }
     const { el, unmount } = mount(<View />);
+    flush();
     expect(el.textContent).toBe("a");
     const mounted = renders;
     await act(async () => {
@@ -553,6 +562,7 @@ describe("useJods stops tracking after commit", () => {
       );
     }
     const { el, unmount } = mount(<View />);
+    flush();
     expect(el.textContent).toBe("1");
     await act(async () => {
       el.querySelector("button")!.click();
@@ -593,6 +603,7 @@ describe("useJods array key-set reads", () => {
       );
     }
     const { el, unmount } = mount(<View />);
+    flush();
     expect(el.textContent).toBe("a,b,c");
     await act(async () => {
       delete s.items[1];
@@ -622,6 +633,7 @@ describe("useJods array key-set reads", () => {
       );
     }
     const { el, unmount } = mount(<View />);
+    flush();
     expect(el.textContent).toBe("plain|nosym|1");
     await act(async () => {
       (s.items as string[] & { extra?: number }).extra = 1;
@@ -654,6 +666,7 @@ describe("useJods array key-set reads", () => {
     }
     const { unmount } = mount(<View />);
     spy.mockRestore();
+    flush();
     expect(calls).toBeLessThan(n);
     unmount();
   });

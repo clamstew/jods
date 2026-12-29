@@ -1,27 +1,37 @@
 import { describe, expect, it } from "vitest";
-import { computed, store } from "../../../index";
-import { assign } from "../../../core/store/engine";
+import { computed, store, flush, onUpdate } from "../../../index";
+import { assign, storeOf, subscribe } from "../../../core/store/engine";
 import { follow } from "../../helpers/follow";
 
 describe("subscribers that take no arguments", () => {
   it("do not change what a later one sees", () => {
     const s = store<Record<string, number>>({ a: 1, b: 1 });
     let runs = 0;
-    s.subscribe(() => {
+    onUpdate(s, () => {
       runs++;
+      flush();
       void s.a;
+      flush();
     });
+    flush();
     s.a = 2;
+    flush();
     s.a = 3;
+    flush();
     const seen: unknown[] = [];
     const stop = follow(s, (state: any, previous: any) => {
       seen.push([{ ...state }, { ...previous }]);
+      flush();
     });
     const kept: any[] = [];
     follow(s, (state: any) => void kept.push(state));
+    flush();
     s.a = 4;
+    flush();
     stop();
+    flush();
     s.b = 5;
+    flush();
     expect(seen.at(-1)).toEqual([
       { a: 4, b: 1 },
       { a: 3, b: 1 },
@@ -39,23 +49,22 @@ describe("subscribers that take no arguments", () => {
     const s = store<Record<string, string>>({});
     const seen: unknown[] = [];
     let added = false;
-    s.subscribe(
-      () => {
+    subscribe(storeOf(s), () => {
         if (added) return;
         added = true;
         follow(s, (state: any) => void seen.push({ ...state }));
-      },
-      { skipInitialCall: true },
-    );
+      }, true);
     assign(s, { a: "1", b: "2" });
+    flush();
     expect(seen[0]).toEqual({ a: "1", b: "2" });
   });
 
   it("still evaluate computed keys on each write", () => {
     const s = store<any>({ n: 1 });
     s.double = computed(() => s.n * 2);
-    s.subscribe(() => void s.n);
+    onUpdate(s, () => void s.n);
     s.n = 5;
+    flush();
     expect(s.double).toBe(10);
   });
 });

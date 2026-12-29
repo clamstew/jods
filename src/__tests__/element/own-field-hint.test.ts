@@ -7,7 +7,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { JodsElement } from "../../element";
-import { store } from "../../index";
+import { store, flush } from "../../index";
 import { html } from "../../html";
 
 const tick = () => new Promise<void>((done) => setTimeout(done, 0));
@@ -47,6 +47,7 @@ describe("own class fields that render() reads", () => {
     el.querySelector("button")!.click();
     await later();
     const said = hints(warn);
+    flush();
     expect(said).toHaveLength(1);
     expect(said[0]).toContain("OwnToggle.open");
     expect(said[0]).toContain("state = store({ open: ... })");
@@ -144,6 +145,7 @@ describe("own class fields that render() reads", () => {
     const distElement = resolve(__dirname, "../../../dist/element.js");
     if (!existsSync(distElement)) return;
     const code = readFileSync(distElement, "utf8");
+    flush();
     expect(code).not.toMatch(/Own fields are not reactive/);
     expect(readFileSync(resolve(__dirname, "../../../dist/element.cjs"), "utf8")).not.toMatch(
       /Own fields are not reactive/
@@ -207,6 +209,7 @@ describe("own class fields that render() reads", () => {
     el.querySelector("button")!.click();
     await later();
     const said = hints(warn);
+    flush();
     expect(said).toHaveLength(1);
     expect(said[0]).toContain("UpgradeToggle.open");
   });
@@ -248,6 +251,7 @@ describe("own class fields that render() reads", () => {
     LockedField.define(tag);
     const el = document.createElement(tag) as LockedField;
     document.body.append(el);
+    flush();
     expect(Object.getOwnPropertyDescriptor(el, "locked")!.writable).toBe(false);
     expect(() => {
       (el as any).locked = 1;
@@ -278,6 +282,7 @@ describe("own class fields that render() reads", () => {
     b.querySelector("button")!.click();
     await later();
     const said = hints(warn);
+    flush();
     expect(said).toHaveLength(2);
     expect(said[0]).toContain("<" + tagA + ">");
     expect(said[1]).toContain("<" + tagB + ">");
@@ -303,6 +308,7 @@ describe("own class fields that render() reads", () => {
     await later();
     expect(el.querySelector("p")!.textContent).toBe("1");
     const said = hints(warn);
+    flush();
     expect(said).toHaveLength(1);
     expect(said[0]).toContain("StepField.n");
   });

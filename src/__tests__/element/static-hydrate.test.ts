@@ -9,6 +9,7 @@ import { pathToFileURL } from "node:url";
 import { store } from "../../core";
 import { JodsElement, define } from "../../element";
 import { html } from "../../html/hydrate";
+import { flush } from "../../index";
 
 const tick = () => new Promise<void>((r) => setTimeout(r));
 
@@ -48,6 +49,7 @@ describe("JodsElement static hydrate", () => {
     const staticNode = el.querySelector("b.live")!;
     document.body.appendChild(el);
 
+    flush();
     expect(renders).toBe(1);
     expect(el.querySelector("b.live")).toBe(staticNode);
     expect(staticNode.textContent).toBe("0");
@@ -61,6 +63,7 @@ describe("JodsElement static hydrate", () => {
     await tick();
     expect(renders).toBe(2);
     const live = el.querySelector("b.live")!;
+    flush();
     expect(live).toBe(staticNode);
     expect(live.textContent).toBe("1");
 
@@ -89,6 +92,7 @@ describe("JodsElement static hydrate", () => {
     const spy = vi.spyOn(el, "attachShadow");
     document.body.appendChild(el);
 
+    flush();
     expect(spy).not.toHaveBeenCalled();
     expect(el.shadowRoot).toBe(shadow);
     expect(el.root).toBe(shadow);
@@ -98,6 +102,7 @@ describe("JodsElement static hydrate", () => {
     s.n = 8;
     await tick();
     const live = shadow.querySelector("span.live")!;
+    flush();
     expect(live).toBe(staticNode);
     expect(live.textContent).toBe("8");
 
@@ -119,8 +124,10 @@ describe("JodsElement static hydrate", () => {
     define(tag, Empty);
     const el = document.createElement(tag);
     el.innerHTML = "  \n ";
+    flush();
     expect(el.firstElementChild).toBeNull();
     document.body.appendChild(el);
+    flush();
     expect(el.querySelector("b")!.textContent).toBe("4");
   });
 
@@ -138,10 +145,12 @@ describe("JodsElement static hydrate", () => {
     el.innerHTML = `<b class="live">1</b>`;
     const staticNode = el.querySelector("b.live")!;
     document.body.appendChild(el);
+    flush();
     expect(el.querySelector("b.live")).toBe(staticNode);
 
     el.remove();
     document.body.appendChild(el);
+    flush();
     expect(el.querySelector("b.live")!.textContent).toBe("1");
 
     s.count = 2;
@@ -165,6 +174,7 @@ describe("JodsElement static hydrate", () => {
     el.innerHTML = `<b class="static">a:1</b>`;
     el.label = "pre";
     document.body.appendChild(el);
+    flush();
     expect(el.querySelector("b.static")).toBeNull();
     expect(el.querySelector("b.live")!.textContent).toBe("pre:1");
   });
@@ -209,6 +219,7 @@ describe("JodsElement static hydrate", () => {
     el.innerHTML = `<b class="live">1</b>`;
     const node = el.querySelector("b.live")!;
     document.body.appendChild(el);
+    flush();
     expect(el.querySelector("b.live")).toBe(node);
     expect(node.textContent).toBe("7");
   });
@@ -230,6 +241,7 @@ describe("JodsElement static hydrate", () => {
     el.innerHTML = `<b class="live">1</b>`;
     const staticNode = el.querySelector("b.live")!;
     document.body.appendChild(el);
+    flush();
     expect(el.querySelector("b.live")).toBe(staticNode);
     expect(staticNode.textContent).toBe("1");
   });
@@ -273,6 +285,7 @@ describe("JodsElement static hydrate", () => {
     el.innerHTML = `<b class="static">a:1</b>`;
     el.setAttribute("label", "pre");
     document.body.appendChild(el);
+    flush();
     expect(el.label).toBe("pre");
     expect(el.querySelector("b.static")).toBeNull();
     expect(el.querySelector("b.live")!.textContent).toBe("pre:1");
@@ -293,6 +306,7 @@ describe("JodsElement static hydrate", () => {
     document.body.innerHTML = `<${tag} label="x"><b class="live">x:1</b></${tag}>`;
     const el = document.body.firstElementChild as Counter;
     const staticNode = el.querySelector("b.live")!;
+    flush();
     expect(el.label).toBe("x");
     expect(el.querySelector("b.live")).toBe(staticNode);
     expect(staticNode.textContent).toBe("x:1");
@@ -314,8 +328,10 @@ describe("JodsElement static hydrate", () => {
     box.innerHTML = `<${tag} label="x"><b class="live">x:1</b></${tag}>`;
     const el = box.firstElementChild as Counter;
     const staticNode = el.querySelector("b.live")!;
+    flush();
     expect(el.isConnected).toBe(false);
     document.body.appendChild(box);
+    flush();
     expect(el.label).toBe("x");
     expect(el.querySelector("b.live")).toBe(staticNode);
     expect(staticNode.textContent).toBe("x:1");
@@ -334,12 +350,14 @@ describe("JodsElement static hydrate", () => {
     const el = document.createElement(tag);
     el.innerHTML = `<b class="live">1</b>`;
     document.body.appendChild(el);
+    flush();
     expect(el.querySelector("b.live")!.textContent).toBe("1");
 
     el.remove();
     s.n = 5;
     await tick();
     document.body.appendChild(el);
+    flush();
     expect(el.querySelector("b.live")!.textContent).toBe("5");
   });
 
@@ -357,8 +375,10 @@ describe("JodsElement static hydrate", () => {
     const tag = uniqueName("hy-build");
     define(tag, Empty);
     const el = document.createElement(tag);
+    flush();
     expect(el.firstElementChild).toBeNull();
     document.body.appendChild(el);
+    flush();
     expect(el.querySelector("b.live")!.textContent).toBe("4");
   });
 
@@ -376,6 +396,7 @@ describe("JodsElement static hydrate", () => {
     el.innerHTML = `<b class="live">5</b>`;
     const staticNode = el.querySelector("b.live")!;
     document.body.appendChild(el);
+    flush();
     expect(el.querySelector("b.live")).toBe(staticNode);
 
     s.count = 6;
@@ -402,6 +423,7 @@ describe("JodsElement static hydrate", () => {
     const el = box.firstElementChild as Counter;
     const staticNode = el.querySelector("b.live")!;
     document.body.appendChild(box);
+    flush();
     expect(el.querySelector("b.live")).toBe(staticNode);
 
     el.label = "y";
@@ -451,6 +473,7 @@ describe("JodsElement open DSD warning", () => {
     document.body.appendChild(el);
 
     const text = warnText(warn);
+    flush();
     expect(text).toMatch(/Light DOM/);
     expect(text).toMatch(/Declarative Shadow DOM/);
     expect(text).toMatch(/static shadow = true/);
@@ -470,6 +493,7 @@ describe("JodsElement open DSD warning", () => {
     el.attachShadow({ mode: "open" }).innerHTML = `<b>ssr</b>`;
     document.body.appendChild(el);
 
+    flush();
     expect(warnText(warn)).not.toMatch(/Declarative Shadow DOM/);
     expect(el.shadowRoot!.querySelector("b")!.textContent).toBe("ok");
   });
@@ -485,6 +509,7 @@ describe("JodsElement open DSD warning", () => {
       const el = document.createElement(tag);
       el.attachShadow({ mode: "open" });
       document.body.appendChild(el);
+      flush();
       expect(warnText(warn)).not.toMatch(/Declarative Shadow DOM/);
     } finally {
       process.env.NODE_ENV = prev;
@@ -505,6 +530,7 @@ describe("JodsElement open DSD warning", () => {
     const el = document.createElement(tag);
     el.attachShadow({ mode: "open" });
     document.body.appendChild(el);
+    flush();
     expect(warnText(warn)).not.toMatch(/Declarative Shadow DOM/);
   });
 
@@ -523,6 +549,7 @@ describe("JodsElement open DSD warning", () => {
     el.attachShadow({ mode: "open" });
     document.body.appendChild(el);
     const text = warnText(warn);
+    flush();
     expect(text).toMatch(/Light DOM/);
     expect(text).toMatch(/Declarative Shadow DOM/);
     expect(text).toMatch(/static shadow = true/);

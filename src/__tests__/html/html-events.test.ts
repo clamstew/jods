@@ -3,6 +3,7 @@
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { html, render } from "../../html";
+import { flush } from "../../index";
 
 let root: HTMLElement;
 
@@ -32,6 +33,7 @@ describe("jods/html @event", () => {
     render(root, view(3));
     render(root, view(4));
     click(btn);
+    flush();
     expect(calls).toEqual([1, 2, 4]);
     expect(root.querySelector("button")).toBe(btn);
   });
@@ -44,8 +46,10 @@ describe("jods/html @event", () => {
     const btn = root.querySelector("button")!;
     const on = (spy: typeof add) =>
       (spy.mock.instances as unknown[]).filter((t) => t === btn).length;
+    flush();
     expect(on(add)).toBe(1);
     for (let n = 2; n < 6; n++) render(root, view(n));
+    flush();
     expect(on(add)).toBe(1);
     expect(on(remove)).toBe(0);
   });
@@ -66,6 +70,7 @@ describe("jods/html @event", () => {
       render(root, view(fn));
       click(btn);
     }
+    flush();
     expect(fn).toHaveBeenCalledTimes(3);
     expect(on(add)).toBe(4);
     expect(on(remove)).toBe(3);
@@ -74,8 +79,10 @@ describe("jods/html @event", () => {
     render(root, view(null));
     render(root, view(false));
     render(root, view(undefined));
+    flush();
     expect(on(remove)).toBe(4);
     click(btn);
+    flush();
     expect(fn).toHaveBeenCalledTimes(3);
   });
 
@@ -85,10 +92,12 @@ describe("jods/html @event", () => {
     const view = (h: unknown) => html`<button @click=${h}>x</button>`;
     render(root, view(undefined));
     const btn = root.querySelector("button")!;
+    flush();
     expect(add.mock.instances).not.toContain(btn);
     click(btn);
     render(root, view(fn));
     click(btn);
+    flush();
     expect(fn).toHaveBeenCalledTimes(1);
   });
 
@@ -102,6 +111,7 @@ describe("jods/html @event", () => {
       click(root.querySelector("button")!);
     }
     window.removeEventListener("error", onError);
+    flush();
     expect(errors).toEqual([]);
   });
 
@@ -116,6 +126,7 @@ describe("jods/html @event", () => {
     const ea = new MouseEvent("click", { bubbles: true });
     a.dispatchEvent(ea);
     click(b);
+    flush();
     expect(seen[0]).toEqual([a, ea, a]);
     expect(seen[1][0]).toBe(b);
     expect(seen[1][2]).toBe(b);
@@ -135,6 +146,7 @@ describe("jods/html @event", () => {
     input.dispatchEvent(new Event("input", { bubbles: true }));
     input.dispatchEvent(new Event("focus"));
     click(root.querySelector("button")!);
+    flush();
     expect(log).toEqual(["b:input", "b:focus", "b:click"]);
   });
 
@@ -159,6 +171,7 @@ describe("jods/html @event", () => {
     render(root, view(ok));
     click(btn);
     window.removeEventListener("error", onError);
+    flush();
     expect(errors).toEqual([boom]);
     expect(ok).toHaveBeenCalledTimes(1);
   });
@@ -171,9 +184,11 @@ describe("jods/html @event", () => {
     const [a, b, c] = Array.from(root.querySelectorAll("button"));
     render(root, view(["a", "c"]));
     // Positional: the second node now shows "c"; the third node left the DOM.
+    flush();
     expect(Array.from(root.querySelectorAll("button"))).toEqual([a, b]);
     click(a);
     click(b);
+    flush();
     expect(log).toEqual(["a", "c"]);
     expect(c.isConnected).toBe(false);
   });
@@ -196,6 +211,7 @@ describe("jods/html @event", () => {
       { capture: true }
     );
     click(btn);
+    flush();
     expect(log).toEqual(["capture", "h2", "other"]);
   });
 
@@ -207,6 +223,7 @@ describe("jods/html @event", () => {
     btn.addEventListener("click", () => log.push("other"));
     render(root, view(2));
     click(btn);
+    flush();
     expect(log).toEqual(["h2", "other"]);
   });
 });

@@ -2,17 +2,20 @@ import { describe, it, expect, vi } from "vitest";
 import { store } from "../../../core/store";
 import { readersOf } from "../../../test/engineTestUtils";
 import { follow } from "../../helpers/follow";
+import { flush, onUpdate } from "../../../index";
 
 // subscribe(), seen from outside. (Until 4.7 this file called its parts with a context made by hand.)
 describe("subscribe()", () => {
   it("runs at once, and again for what it read", () => {
     const s = store({ count: 0, name: "a" });
     const fn = vi.fn((state: any) => void state.count);
-    s.subscribe(() => fn(s));
+    onUpdate(s, () => fn(s));
     expect(fn).toHaveBeenCalledTimes(1);
     s.name = "b";
+    flush();
     expect(fn).toHaveBeenCalledTimes(1);
     s.count = 1;
+    flush();
     expect(fn).toHaveBeenCalledTimes(2);
   });
 
@@ -22,6 +25,7 @@ describe("subscribe()", () => {
     follow(s, fn, { skipInitialCall: true });
     expect(fn).not.toHaveBeenCalled();
     s.count = 1;
+    flush();
     expect(fn).toHaveBeenCalledTimes(1);
     expect(fn).toHaveBeenCalledWith({ count: 1 }, { count: 0 });
   });
@@ -30,19 +34,27 @@ describe("subscribe()", () => {
     const s: any = store({ count: 0, deep: { n: 1 } });
     const fn = vi.fn();
     follow(s, fn);
+    flush();
     s.count = 1;
+    flush();
     s.deep.n = 2;
+    flush();
     s.fresh = 1;
+    flush();
     expect(fn).toHaveBeenCalledTimes(4);
   });
 
   it("follows what the last run read", () => {
     const s = store({ which: "a", a: 1, b: 1 });
     const seen: number[] = [];
-    s.subscribe(() => void seen.push(s.which === "a" ? s.a : s.b));
+    onUpdate(s, () => void seen.push(s.which === "a" ? s.a : s.b));
+    flush();
     s.which = "b";
-    s.a = 5; // not read any more
+    flush();
+    s.a = 5;
+    flush(); // not read any more
     s.b = 7;
+    flush();
     expect(seen).toEqual([1, 1, 7]);
   });
 
@@ -62,10 +74,11 @@ describe("subscribe()", () => {
   it("one that is stopped by an earlier one in the same change does not run", () => {
     const s = store({ count: 0 });
     let stop = () => {};
-    s.subscribe(() => { if (s.count) stop(); });
+    onUpdate(s, () => { if (s.count) stop(); });
     const fn = vi.fn(() => void s.count);
     stop = follow(s, fn);
     s.count = 1;
+    flush();
     expect(fn).toHaveBeenCalledTimes(1);
   });
 });

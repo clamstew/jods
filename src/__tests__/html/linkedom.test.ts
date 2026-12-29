@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { parseHTML } from "linkedom";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
-import { store } from "../../index";
+import { store, flush } from "../../index";
 
 // Many projects, and most coding agents, test components on linkedom. It lacks
 // some DOM features, so this checks that the basics keep working there. Setting
@@ -34,6 +34,7 @@ it("jods/html and jods/element render and update on linkedom", async () => {
   const el = document.createElement("x-linkedom-list");
   document.body.append(el);
   const rows = () => Array.from(el.querySelectorAll("li"));
+  flush();
   expect(el.querySelector("h1")!.textContent).toBe("one");
   expect(rows().map((li) => li.textContent)).toEqual(["1", "2"]);
 
@@ -50,6 +51,7 @@ it("jods/html and jods/element render and update on linkedom", async () => {
 it("jods/h appends nodes and text on linkedom", async () => {
   const { h } = await import("../../h");
   const el = h("p", null, "a", h("b", null, 1), [" ", document.createTextNode("c")]);
+  flush();
   expect(el.innerHTML).toBe("a<b>1</b> c");
 });
 
@@ -62,6 +64,7 @@ it("jods/html and jods/h write aria-* booleans as text on linkedom", async () =>
     box,
     html`<button aria-expanded=${false} aria-pressed=${true} disabled=${true}></button>`,
   );
+  flush();
   expect(box.innerHTML).toContain('aria-expanded="false"');
   expect(box.innerHTML).toContain('aria-pressed="true"');
   expect(box.querySelector("button")!.getAttribute("disabled")).toBe("");
@@ -71,6 +74,7 @@ it("jods/html and jods/h write aria-* booleans as text on linkedom", async () =>
     "aria-pressed": true,
     disabled: false,
   });
+  flush();
   expect(el.outerHTML).toContain('aria-expanded="false"');
   expect(el.outerHTML).toContain('aria-pressed="true"');
   expect(el.hasAttribute("disabled")).toBe(false);

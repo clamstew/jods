@@ -5,6 +5,7 @@ import { json } from "../../json";
 import { onUpdate } from "../../life-cycle/on-update";
 import { patch, sync } from "../../sync";
 import type { SyncOptions } from "../../sync";
+import { flush } from "../../index";
 
 const tick = (ms: number) => vi.advanceTimersByTimeAsync(ms);
 
@@ -26,7 +27,9 @@ describe("a side that does not have the object yet (#398, 6.0)", () => {
   it("a client that starts empty does not get a half-filled object from later changes", () => {
     const empty = link({ messages: [], settings: { theme: "l", size: 1 } }, {});
     empty.a.messages.push("hi");
+    flush();
     empty.a.settings.theme = "d";
+    flush();
     expect(json(empty.b)).toEqual({});
 
     // Seed the empty side with plain state, then later changes arrive
@@ -37,9 +40,12 @@ describe("a side that does not have the object yet (#398, 6.0)", () => {
         changes: { messages: [], settings: { theme: "l", size: 1 } },
       }),
     });
+    flush();
     expect(json(seeded.b)).toEqual({ messages: [], settings: { theme: "l", size: 1 } });
     seeded.a.messages.push("hi");
+    flush();
     seeded.a.settings.theme = "d";
+    flush();
     expect(json(seeded.b)).toEqual({ messages: ["hi"], settings: { theme: "d", size: 1 } });
   });
 
@@ -52,6 +58,7 @@ describe("a side that does not have the object yet (#398, 6.0)", () => {
     });
     const changes = { settings: { theme: { __old: "l", __new: "d" } } };
     all[0].onmessage({ data: JSON.stringify({ clientId: "remote", changes }) });
+    flush();
     expect(json(hub)).toEqual({});
     expect(all[1].sent).toEqual([]);
     all[0].onmessage({
@@ -60,6 +67,7 @@ describe("a side that does not have the object yet (#398, 6.0)", () => {
         changes: { settings: { theme: "d", size: 1 } },
       }),
     });
+    flush();
     expect(json(hub)).toEqual({ settings: { theme: "d", size: 1 } });
     expect(all[1].sent.map((m: string) => JSON.parse(m).changes)).toEqual([
       { settings: { __added: { theme: "d", size: 1 } } },
@@ -75,15 +83,20 @@ describe("a side that does not have the object yet (#398, 6.0)", () => {
     ]) {
       const dropped = link({ me: { x: 0, y: 0 } }, {}, oa as any, ob as any);
       dropped.a.me.x = 5;
+      flush();
       dropped.a.me.y = 6;
+      flush();
       expect(json(dropped.b)).toEqual({});
 
       const { a, b, y } = link({ me: { x: 0, y: 0 } }, {}, oa as any, ob as any);
       y.onmessage({
         data: JSON.stringify({ clientId: "seed", changes: seed }),
       });
+      flush();
       a.me.x = 5;
+      flush();
       a.me.y = 6;
+      flush();
       expect(json(b)).toEqual({ cursors: { ann: { x: 5, y: 6 } } });
     }
   });
@@ -92,11 +105,15 @@ describe("a side that does not have the object yet (#398, 6.0)", () => {
     const filter = (changes: any) => !JSON.stringify(changes).includes("draft");
     const { a, b } = link({ docs: {} }, { docs: {} }, { filter });
     a.docs.d = { state: "draft", title: "t" };
+    flush();
     a.docs.d.title = "t2";
+    flush();
     expect(json(b)).toEqual({ docs: {} });
     // A field-only edit would still be a marker update and stay dropped; re-add whole
     delete a.docs.d;
+    flush();
     a.docs.d = { state: "ready", title: "t2" };
+    flush();
     expect(json(b)).toEqual({ docs: { d: { state: "ready", title: "t2" } } });
   });
 });
@@ -140,16 +157,21 @@ describe("what a remote can send (#318)", () => {
     const [in_, out] = [0, 1].map(() => {
       const socket: any = { sent: [], onmessage: null, send: (m: string) => socket.sent.push(m) };
       sync(socket, hub, { throttleMs: 0 });
+      flush();
       return socket;
     });
     const to = receiver(init());
     from.s.l.splice(0, 1);
+    flush();
     in_.onmessage({ data: from.socket.sent[0] });
+    flush();
     expect(out.sent).toHaveLength(1);
     expect(in_.sent).toEqual([]);
     to.socket.onmessage({ data: out.sent[0] });
+    flush();
     expect(json(to.s)).toEqual(json(from.s));
-    hub.x = 1; // a local write still goes out at once
+    hub.x = 1;
+    flush(); // a local write still goes out at once
     expect(out.sent).toHaveLength(2);
   });
 

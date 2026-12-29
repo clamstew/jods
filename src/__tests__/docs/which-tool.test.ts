@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { computed, json, onUpdate, store } from "../../index";
+import { computed, json, onUpdate, store, flush } from "../../index";
 import { batch } from "../../batch";
 import { JodsElement } from "../../element";
 import { history } from "../../history";
@@ -40,6 +40,7 @@ describe("change the thing you mean", () => {
     s.votes = { ...s.votes, p7: 9 };
     await tick();
     const all = renders() - start - one;
+    flush();
     expect([one, all]).toEqual([1, 500]);
   });
 });
@@ -74,17 +75,22 @@ describe("undo and save", () => {
     const paused = history(s, { throttleMs: 300 });
     type(s);
     vi.advanceTimersByTime(300);
+    flush();
     expect([each.currentIndex, paused.currentIndex]).toEqual([1, 1]);
   });
   it("persist writes once per pause", () => {
     const s = store({ text: "" });
     const set = vi.spyOn(Storage.prototype, "setItem");
     persist(s, "k");
+    flush();
     set.mockClear();
+    flush();
     type(s);
+    flush();
     vi.advanceTimersByTime(1000);
     expect(set).toHaveBeenCalledTimes(1);
     set.mockRestore();
+    flush();
   });
 });
 

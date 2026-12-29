@@ -9,6 +9,7 @@ import {
 import { store as createStore } from "../../core/store";
 import { json } from "../../json";
 import { persist } from "../../test/withFilter";
+import { flush } from "../../index";
 // import type { PersistOptions } from "../../persist/types";
 
 describe("🔒 security API", () => {
@@ -203,10 +204,13 @@ describe("🔒 security API", () => {
       const o = { key: "k", allowList: ["name", "preferences"] };
       const a = make();
       persist(open(data), a, o);
+      flush();
       a.preferences.lang = "fr";
+      flush();
       vi.advanceTimersByTime(200);
       const b = make();
       persist(open(data), b, o);
+      flush();
       expect(b.preferences.lang).toBe("fr");
       expect(data.k).not.toContain("tmp");
     });
@@ -218,7 +222,9 @@ describe("🔒 security API", () => {
         key: "k",
         sensitiveKeys: ["token"],
       });
+      flush();
       a.users.push({ n: 2, token: "S" });
+      flush();
       vi.advanceTimersByTime(200);
       expect(JSON.parse(data.k)).toEqual({ users: [{ n: 1 }, { n: 2 }], b: 1 });
     });

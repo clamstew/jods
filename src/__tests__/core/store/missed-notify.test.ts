@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { computed, json, store } from "../../../index";
+import { computed, json, store, flush, onUpdate } from "../../../index";
 import { batch, beginBatch, commitBatch } from "../../../batch";
 import { resetBatchState } from "../../../test/engineTestUtils";
 import { history } from "../../../history";
-import { assign } from "../../../core/store/engine";
+import { assign, storeOf, subscribe } from "../../../core/store/engine";
 import { follow } from "../../helpers/follow";
 
 // #291. The rule: every subscriber runs for every write, and the first error
@@ -44,21 +44,21 @@ describe("a subscriber that throws", () => {
 
   // Who throws: a reader of each kind.
   const throwers: [string, (s: Bag, fail: () => void) => void][] = [
-    ["own", (s, fail) => s.subscribe(() => (all(s), fail()))],
-    ["own global", (s, fail) => s.subscribe(() => (s.getState(), fail()))],
-    ["other store's", (s, fail) => bag({ z: 0 }).subscribe(() => (all(s), fail()))],
+    ["own", (s, fail) => onUpdate(s, () => (all(s), fail()))],
+    ["own global", (s, fail) => onUpdate(s, () => (json(s), fail()))],
+    ["other store's", (s, fail) => onUpdate(bag({ z: 0 }), () => (all(s), fail()))],
     [
       "own, of a computed",
       (s, fail) => {
         const c = computed(() => all(s));
-        s.subscribe(() => (c(), fail()));
+        onUpdate(s, () => (c(), fail()));
       },
     ],
     [
       "other store's, of a computed",
       (s, fail) => {
         const c = computed(() => all(s));
-        bag({ z: 0 }).subscribe(() => (c(), fail()));
+        onUpdate(bag({ z: 0 }), () => (c(), fail()));
       },
     ],
   ];
@@ -71,11 +71,11 @@ describe("a subscriber that throws", () => {
         const seen: Bag = {};
         const c = computed(() => all(s));
         const watch = () => {
-          s.subscribe(() => (seen.own = all(s)));
+          onUpdate(s, () => (seen.own = all(s)));
           follow(s, (state: Bag) => (seen.snapshot = state.n));
-          s.subscribe(() => (seen.computed = c()));
-          bag({ z: 0 }).subscribe(() => (seen.foreign = all(s)));
-          bag({ z: 0 }).subscribe(() => (seen.foreignComputed = c()));
+          onUpdate(s, () => (seen.computed = c()));
+          onUpdate(bag({ z: 0 }), () => (seen.foreign = all(s)));
+          onUpdate(bag({ z: 0 }), () => (seen.foreignComputed = c()));
         };
         let on = false;
         watch();
@@ -99,7 +99,7 @@ describe("a subscriber that throws", () => {
   it("the first of two errors is the one thrown", () => {
     const s = bag({ n: 1 });
     for (const name of ["first", "second"])
-      s.subscribe(() => {
+      onUpdate(s, () => {
         if (s.n > 1) throw new Error(name);
       });
     expect(() => (s.n = 2)).toThrow("first");
@@ -109,8 +109,8 @@ describe("a subscriber that throws", () => {
     const A = bag({ n: 1 });
     const B = bag({ x: 0 });
     let runs = 0;
-    A.subscribe(() => (runs++, A.getState()));
-    B.subscribe(() => {
+    onUpdate(A, () => (runs++, json(A)));
+    onUpdate(B, () => {
       if (A.n > 1) throw new Error("boom");
     });
     json(A as any);
@@ -124,11 +124,14 @@ describe("history", () => {
   it("does not freeze a computed that reads json(store)", () => {
     const s = bag({ n: 1 });
     s.c = computed(() => json(s as any).n);
+    flush();
     expect(s.c).toBe(1);
     const h = history(s as any);
     s.n = 100;
+    flush();
     expect(s.c).toBe(100);
     s.n = 101;
+    flush();
     expect(s.c).toBe(101);
     h.destroy();
   });
@@ -140,12 +143,14 @@ describe("assign() with a computed", () => {
     let own = 0;
     let snapshot: Bag = {};
     let foreign: unknown;
-    s.subscribe(() => (own++, void s.twice));
+    onUpdate(s, () => (own++, void s.twice));
     follow(s, (state: Bag) => (snapshot = state));
-    bag({ z: 0 }).subscribe(() => (foreign = s.twice));
+    onUpdate(bag({ z: 0 }), () => (foreign = s.twice));
     assign(s, { twice: computed(() => s.n * 2), x: 1 });
+    flush();
     expect([own, snapshot.twice, foreign]).toEqual([2, 4, 4]);
     assign(s, { twice: computed(() => s.n * 3) });
+    flush();
     expect([own, snapshot.twice, foreign]).toEqual([3, 6, 6]);
   });
 });
@@ -153,9 +158,9 @@ describe("assign() with a computed", () => {
 describe("batch", () => {
   const readers = (s: Bag, key: string) => {
     const seen: Bag = {};
-    s.subscribe(() => (seen.own = s[key]));
+    onUpdate(s, () => (seen.own = s[key]));
     follow(s, (state: Bag) => (seen.snapshot = state[key]));
-    bag({ z: 0 }).subscribe(() => (seen.foreign = s[key]));
+    onUpdate(bag({ z: 0 }), () => (seen.foreign = s[key]));
     return seen;
   };
   const each = (v: unknown) => ({ own: v, snapshot: v, foreign: v });
@@ -204,9 +209,9 @@ describe("batch", () => {
     const s = bag({ a: 0, b: 0 });
     const last: Bag = {};
     const watch = (name: string) =>
-      s.subscribe(() => (last[name] = [s.a, s.b]));
+      onUpdate(s, () => (last[name] = [s.a, s.b]));
     watch("before");
-    s.subscribe(() => {
+    onUpdate(s, () => {
       if (s.a === 1 && s.b < 5) s.b = 5;
     });
     watch("after");
@@ -215,21 +220,23 @@ describe("batch", () => {
       s.a = 1;
       s.b = 1;
     });
+    flush();
     expect(last).toEqual({ before: [1, 5], after: [1, 5], snapshot: [1, 5] });
   });
 
   it.each(["before", "after"])("a write during the flush reaches a computed's reader subscribed %s", (when) => {
     const s = bag({ a: 0, c: computed(() => s.a) });
     let seen: unknown;
-    const watch = () => s.subscribe(() => void (seen = s.c));
+    const watch = () => onUpdate(s, () => void (seen = s.c));
     const write = () =>
-      s.subscribe(() => void (s.a = 3), { skipInitialCall: true });
+      subscribe(storeOf(s), () => void (s.a = 3), true);
     if (when === "before") watch();
     write();
     if (when === "after") watch();
     batch(s as any, () => {
       s.a = 1;
     });
+    flush();
     expect(s.c).toBe(3);
     expect(seen).toBe(3);
   });
@@ -238,11 +245,12 @@ describe("batch", () => {
     const s = bag({ a: 0, b: 0, c: computed(() => s.b) });
     const t = bag({ c: computed(() => s.a) });
     let seen: unknown;
-    s.subscribe(() => void (seen = s.c));
-    t.subscribe(() => void (s.b = t.c));
+    onUpdate(s, () => void (seen = s.c));
+    onUpdate(t, () => void (s.b = t.c));
     batch(s as any, () => {
       s.a = 1;
     });
+    flush();
     expect(seen).toBe(1);
   });
 
@@ -251,16 +259,21 @@ describe("batch", () => {
     const seen = readers(s, "b");
     batch(s as any, () => {
       s.a = 1;
+      flush();
       try {
         batch(s as any, () => {
           for (let i = 0; i < commits; i++) commitBatch();
           throw new Error("inner");
         });
+        flush();
       } catch {}
       s.b = 2;
+      flush();
     });
+    flush();
     expect(seen).toEqual(each(2));
     s.b = 3;
+    flush();
     expect(seen).toEqual(each(3));
   });
 
@@ -271,6 +284,7 @@ describe("batch", () => {
     batch(s as any, () => {
       s.n = 2;
     });
+    flush();
     expect(s.c).toBe(2);
     expect(json(s as any)).toEqual({ n: 2, c: 2 });
   });
@@ -290,7 +304,7 @@ it("a computed value that throws a text, and then returns the same text", () => 
     return "oops";
   });
   const seen: string[] = [];
-  s.subscribe(() => {
+  onUpdate(s, () => {
     try {
       seen.push("value " + c());
     } catch (e) {
@@ -298,5 +312,6 @@ it("a computed value that throws a text, and then returns the same text", () => 
     }
   });
   s.bad = false;
+  flush();
   expect(seen).toEqual(["error oops", "value oops"]);
 });

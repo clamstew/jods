@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { store } from "../../core/store";
 import { persist } from "../../persist";
 import { computed } from "../../computed";
+import { flush } from "../../index";
 
 const createMockStorage = () => {
   const storage: {
@@ -31,6 +32,7 @@ describe("jods/persist prototype key safety", () => {
     const testStore = store({ count: 0 });
     persist(mockStorage, testStore, { key: "proto-root" });
 
+    flush();
     expect(Object.getPrototypeOf(testStore)).toBe(Object.prototype);
     expect(({} as any).polluted).toBeUndefined();
     expect(testStore.count).toBe(2);
@@ -50,6 +52,7 @@ describe("jods/persist prototype key safety", () => {
     const testStore = store({ count: 0, label: "ok" });
     persist(mockStorage, testStore, { key: "proto-keys" });
 
+    flush();
     expect(testStore.count).toBe(7);
     expect(testStore.label).toBe("ok");
     expect(Object.getPrototypeOf(testStore)).toBe(Object.prototype);
@@ -72,6 +75,7 @@ describe("jods/persist prototype key safety", () => {
 
     persist(mockStorage, testStore, { key: "proto-nested" });
 
+    flush();
     expect(testStore.user.name).toBe("Ada");
     expect(Object.getPrototypeOf(testStore.user)).toBe(Object.prototype);
     expect(Object.getPrototypeOf(testStore)).toBe(Object.prototype);
@@ -87,6 +91,7 @@ describe("jods/persist prototype key safety", () => {
     const nameStore = store({ name: "init" });
     persist(mockStorage, [countStore, nameStore], { key: "proto-multi" });
 
+    flush();
     expect(countStore.count).toBe(4);
     expect(nameStore.name).toBe("n");
     expect(Object.getPrototypeOf(countStore)).toBe(Object.prototype);

@@ -4,6 +4,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { JodsElement } from "../../element";
+import { flush } from "../../index";
 
 type Expect<T extends true> = T;
 type Equal<A, B> =
@@ -38,6 +39,7 @@ describe("JodsElement.define types", () => {
     type _ChainedFlag = Expect<Equal<(typeof Chained)["chained"], boolean>>;
     type _AcornFlag = Expect<Equal<(typeof defined)["acorns"], number>>;
 
+    flush();
     expect(customElements.get("acorn-counter-types-block")).toBe(BlockCounter);
     expect(defined.acorns).toBe(1);
     expect(Chained.chained).toBe(true);

@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import { store } from "../../../core/store";
 import { computed } from "../../../computed";
 import { json } from "../../../json";
+import { flush, onUpdate } from "../../../index";
 
 /**
  * Regression coverage for #92 lazy nested signals + version bumps:
@@ -15,11 +16,12 @@ describe("lazy nested signals (#92)", () => {
       profile: { prefs: { nested: { meta: { version: 1 } } } },
     });
     const sub = vi.fn();
-    s.subscribe(sub);
+    onUpdate(s, sub);
     sub.mockClear();
 
     // Never read the nested path before writing (untracked / no nested signals).
     s.profile.prefs.nested.meta.version = 7;
+    flush();
     expect(sub).toHaveBeenCalledTimes(1);
     expect(s.profile.prefs.nested.meta.version).toBe(7);
   });
@@ -42,15 +44,17 @@ describe("lazy nested signals (#92)", () => {
       items: [{ id: 1 }, { id: 2 }],
     });
     const sub = vi.fn();
-    s.subscribe(sub);
+    onUpdate(s, sub);
     sub.mockClear();
 
     s.items.push({ id: 3 });
+    flush();
     expect(s.items.length).toBe(3);
     expect(s.items[2].id).toBe(3);
     expect(sub).toHaveBeenCalledTimes(1);
 
     s.items.splice(1, 1);
+    flush();
     expect(s.items.map((i) => i.id)).toEqual([1, 3]);
   });
 
@@ -67,10 +71,11 @@ describe("lazy nested signals (#92)", () => {
       profile: { prefs: { nested: { meta: { version: 1 } } } },
     });
     const sub = vi.fn();
-    s.subscribe(sub);
+    onUpdate(s, sub);
     sub.mockClear();
 
     s.profile.prefs.nested.meta.version = 1;
+    flush();
     expect(sub).not.toHaveBeenCalled();
   });
 });

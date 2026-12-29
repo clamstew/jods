@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { IDBFactory } from "fake-indexeddb";
-import { computed, json, store } from "../../index";
+import { computed, json, store, flush } from "../../index";
 import { persist } from "../../persist";
 import { persist as persistLocal } from "../../persist/local";
 import { persist as persistSession } from "../../persist/session";
@@ -38,6 +38,7 @@ describe.each([
       store({ todos: [{ id: 1, text: "Welcome", pinned: true, by: { name: "us", bot: true } }] as any[] });
     const s = await reload(make, (s) => {
       s.todos = [{ id: 2, text: "Mine", by: { name: "me" } }];
+      flush();
     });
     expect(json(s).todos).toEqual([{ id: 2, text: "Mine", by: { name: "me" } }]);
   });
@@ -51,7 +52,9 @@ describe.each([
     };
     const s = await reload(make, (s) => {
       s.todos[0].text = "Hi";
+      flush();
       delete s.todos[0].pinned;
+      flush();
     });
     expect(json(s).todos).toEqual([{ text: "Hi", size: 2 }]);
   });
@@ -64,6 +67,7 @@ describe.each([
       });
     const s = await reload(make, (s) => {
       delete s.todos[0].old;
+      flush();
     });
     expect(s.todos[0].go()).toBe("went");
     expect("old" in s.todos[0]).toBe(false);

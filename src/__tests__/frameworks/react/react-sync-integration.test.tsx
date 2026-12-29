@@ -13,6 +13,7 @@ import { store, StoreState, Store } from "../../../core/store";
 import type { SyncSocket } from "../../../sync";
 import { sync } from "../../../test/withFilter";
 import { assign } from "../../../core/store/engine";
+import { flush, json } from "../../../index";
 
 // Define the type for message event listeners
 type MessageEventListener = (event: { data: string }) => void;
@@ -213,6 +214,7 @@ describe("React integration with sync", () => {
   it("renders initial state correctly", () => {
     render(<TodoComponent todoStore={todoStore} socket={mockSocket} />);
 
+    flush();
     expect(screen.getByTestId("username").textContent).toBe("Test User");
     expect(screen.getByTestId("theme").textContent).toBe("Theme: light");
     expect(screen.getByTestId("filter").textContent).toBe("Filter: all");
@@ -237,7 +239,7 @@ describe("React integration with sync", () => {
 
       // Create a completely new reference to force a change detection
       assign(todoStore, {
-        ...todoStore.getState(),
+        ...json(todoStore),
         todos: [...todoStore.todos, newTodo],
       });
 
@@ -251,6 +253,7 @@ describe("React integration with sync", () => {
     // Latest message should contain the new todo
     const lastMessage =
       mockSocket.sentMessages[mockSocket.sentMessages.length - 1];
+    flush();
     expect(lastMessage.changes.todos).toBeDefined();
 
     // Check that we have 3 todos now
@@ -391,6 +394,7 @@ describe("React integration with sync", () => {
     render(<TodoComponent todoStore={todoStore} socket={mockSocket} />);
 
     // Verify the component shows the updated values
+    flush();
     expect(screen.getByTestId("username").textContent).toBe("Updated User");
     expect(screen.getByTestId("theme").textContent).toBe("Theme: dark");
 
@@ -436,6 +440,7 @@ describe("React integration with sync", () => {
     render(<TodoComponent todoStore={todoStore} socket={mockSocket} />);
 
     // Check that the component rendered the updates
+    flush();
     expect(screen.getByTestId("username").textContent).toBe("Updated User");
     expect(screen.getByTestId("theme").textContent).toBe("Theme: dark");
   });

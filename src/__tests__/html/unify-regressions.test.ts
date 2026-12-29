@@ -3,6 +3,7 @@
  */
 import { describe, expect, it, vi } from "vitest";
 import { html, render } from "../../html";
+import { flush } from "../../index";
 
 describe("unify html runtime regressions", () => {
   const box = () => document.body.appendChild(document.createElement("div"));
@@ -12,9 +13,11 @@ describe("unify html runtime regressions", () => {
     const show = (on: boolean) => render(root, html`<input type="checkbox" ?checked=${on} />`);
     show(true);
     const input = root.querySelector("input")!;
+    flush();
     expect(input.checked).toBe(true);
     input.checked = true;
     show(false);
+    flush();
     expect(input.hasAttribute("checked")).toBe(false);
     expect(input.checked).toBe(false);
   });
@@ -26,10 +29,13 @@ describe("unify html runtime regressions", () => {
     const input = root.querySelector("input")!;
     input.checked = false;
     show(true);
+    flush();
     expect(input.checked).toBe(false);
     show(false);
+    flush();
     expect(input.checked).toBe(false);
     show(true);
+    flush();
     expect(input.checked).toBe(true);
   });
 
@@ -40,6 +46,7 @@ describe("unify html runtime regressions", () => {
       html`<select><option ?selected=${true}>a</option></select>
         <textarea value=${"hi"}></textarea>`,
     );
+    flush();
     expect(root.querySelector("option")!.selected).toBe(true);
     expect(root.querySelector("textarea")!.defaultValue).toBe("hi");
     expect(root.querySelector("textarea")!.value).toBe("hi");
@@ -48,8 +55,10 @@ describe("unify html runtime regressions", () => {
   it("keeps interpolated value=\"item-${x}\" on mount", () => {
     const root = box();
     render(root, html`<input value="item-${1}" />`);
+    flush();
     expect(root.querySelector("input")!.value).toBe("item-1");
     render(root, html`<input value="item-${2}" />`);
+    flush();
     expect(root.querySelector("input")!.value).toBe("item-2");
   });
 
@@ -61,9 +70,11 @@ describe("unify html runtime regressions", () => {
     view(1, 1);
     const section = root.querySelector("section");
     view(1, 2);
+    flush();
     expect(root.querySelector("section")).toBe(section);
     expect(spy).not.toHaveBeenCalled();
     view(2, 2);
+    flush();
     expect(root.querySelector("section")).not.toBe(section);
     expect(spy).toHaveBeenCalled();
     spy.mockRestore();
@@ -73,12 +84,16 @@ describe("unify html runtime regressions", () => {
     const root = box();
     const view = (v: unknown) => render(root, html`<p>${v}</p>`);
     view(0);
+    flush();
     expect(root.querySelector("p")!.textContent).toBe("0");
     view("0");
+    flush();
     expect(root.querySelector("p")!.textContent).toBe("0");
     view(false);
+    flush();
     expect(root.querySelector("p")!.textContent).toBe("");
     view("hi");
+    flush();
     expect(root.querySelector("p")!.textContent).toBe("hi");
   });
 });

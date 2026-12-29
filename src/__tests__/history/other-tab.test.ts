@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { onUpdate, store } from "../../index";
+import { onUpdate, store, flush } from "../../index";
 import { batch } from "../../batch";
 import { history } from "../../history";
 import { persist } from "../../persist/local";
@@ -69,8 +69,10 @@ describe("one change from another tab is one undo step (#461)", () => {
     const seen: unknown[] = [];
     stops.push(onUpdate(s, () => void seen.push([s.items.length, s.nextId, h.canUndo])));
     otherTab(other);
+    flush();
     expect(seen.at(-1)).toEqual([1, 2, true]);
     h.undo();
+    flush();
     expect(seen.at(-1)).toEqual([0, 1, false]);
   });
 
@@ -99,13 +101,15 @@ describe("one change from another tab is one undo step (#461)", () => {
   it("a subscriber that throws does not lose the step", () => {
     const { s, h } = app();
     stops.push(
-      s.subscribe(() => {
+      onUpdate(s, () => {
         if (s.nextId > 1) throw new Error("mine");
       })
     );
     otherTab(other);
+    flush();
     expect(h.currentIndex).toBe(1);
     h.undo();
+    flush();
     expect(s.items.length).toBe(0);
   });
 
@@ -113,17 +117,19 @@ describe("one change from another tab is one undo step (#461)", () => {
     const { s, h } = app();
     let then = 0;
     stops.push(
-      s.subscribe(() => {
+      onUpdate(s, () => {
         if (s.nextId !== 2) return;
         h.destroy();
         then = h.currentIndex;
       })
     );
     otherTab(other);
+    flush();
     expect(s.nextId).toBe(2);
     // The values arrive together, so the step was whole when the app stopped the history.
     expect(JSON.parse(JSON.stringify(s))).toEqual(other);
     s.nextId = 3;
+    flush();
     expect([then, h.currentIndex]).toEqual([1, 1]);
   });
 });

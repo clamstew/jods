@@ -4,6 +4,7 @@ import { computed } from "../../computed";
 import { json } from "../../json";
 import { patch } from "../../sync/patch";
 import { sync } from "../../test/withFilter";
+import { flush } from "../../index";
 
 function createPairedSockets() {
   const left: any = {
@@ -189,11 +190,13 @@ describe("sync computed() keys and throttle: 0 array deletion", () => {
       }),
     });
 
+    flush();
     expect(errors).toEqual([]);
     expect(s.label).toBe("new");
     expect(s.items).toEqual(["a", "c"]);
     expect((s as any).count).toBe(2);
     s.items.push("d");
+    flush();
     expect((s as any).count).toBe(3);
   });
 

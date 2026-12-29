@@ -2,11 +2,12 @@
 // page of the tab may have saved since. "pageshow" is the only news about it.
 import { IDBFactory, IDBObjectStore, forceCloseDatabase } from "fake-indexeddb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { computed, store } from "../../index";
+import { computed, store, flush } from "../../index";
 import { persist } from "../../persist";
 import { persist as persistIndexedDB } from "../../persist/indexeddb";
 import { persist as persistLocal } from "../../persist/local";
 import { persist as persistSession } from "../../persist/session";
+import { storeOf, subscribe } from "../../core/store/engine";
 
 const g = globalThis as any;
 const realIndexedDB = g.indexedDB;
@@ -168,7 +169,7 @@ describe.each(kinds)("%s after the Back button", (name, start, box) => {
     await hide();
     const saved = await box.get();
     const calls = vi.fn();
-    s.subscribe(calls, { skipInitialCall: true });
+    subscribe(storeOf(s), calls, true);
     await show();
     await show();
     expect(calls).not.toHaveBeenCalled();
@@ -187,8 +188,10 @@ describe.each(kinds)("%s after the Back button", (name, start, box) => {
   it("keeps a change that was waiting when the page went away", async () => {
     const s = await page({ ...form(), note: "" }, { debounceMs: 60_000 });
     s.name = "Ann";
+    flush();
     await hide();
-    s.note = "waits"; // written after the events, for example by another listener
+    s.note = "waits";
+    flush(); // written after the events, for example by another listener
     await next({ ...form(), note: "" }, (n) => (n.address = "Main Street 1"));
     await show();
     // session saves the waiting change first, so what the next page saved is gone, as in 4.9.0
@@ -243,10 +246,12 @@ describe.each(kinds)("%s after the Back button", (name, start, box) => {
   it("a timer that is due while the page looks does not save old values", async () => {
     const s = await page({ note: "", ...form() });
     s.name = "Ann";
+    flush();
     await wait();
     await hide();
     await box.put('{"note":"","name":"Ann","address":"Main Street 1"}');
     s.note = "waits";
+    flush();
     const back = show();
     for (const end = Date.now() + 20; Date.now() < end; ); // now its timer is due
     await back;
@@ -441,15 +446,21 @@ it("jods/persist with several stores: each gets its own keys", async () => {
   const make = () => [store({ a: 0, gone: 1 } as any), store({ b: 0, list: [1] } as any)] as any[];
   const [one, two] = make();
   stops.push(persist(localStorage, [one, two], { key: "k", debounceMs: 60_000 }) as () => void);
+  flush();
   one.a = 1;
+  flush();
   await hide();
-  two.list.push(9); // waits
+  two.list.push(9);
+  flush(); // waits
   const [a, b] = make();
   const stop = persist(localStorage, [a, b], { key: "k", debounceMs: 0 }) as () => void;
   delete a.gone;
+  flush();
   b.b = 2;
+  flush();
   await wait();
   stop();
+  flush();
   await show();
   expect(JSON.parse(JSON.stringify([one, two]))).toEqual([{ a: 1 }, { b: 2, list: [1, 9] }]);
 });

@@ -6,7 +6,7 @@ import * as main from "../index";
 import * as local from "../persist/local";
 import * as devLocal from "../persist-local.dev";
 import { html } from "../html";
-import { store } from "../index";
+import { store, flush, onUpdate as jodsOnUpdate } from "../index";
 import { readersOf } from "../test/engineTestUtils";
 
 type Dev = typeof import("../index.dev");
@@ -116,10 +116,10 @@ describe("computed() and onUpdate()", () => {
 
   it("subscribe() with a function that takes the state", () => {
     const s = dev.store({ a: 1 }), saved: any[] = [];
-    s.subscribe(() => saved.push(1));
-    s.subscribe((...args: any[]) => saved.push(args.length));
+    jodsOnUpdate(s, () => saved.push(1));
+    jodsOnUpdate(s, (...args: any[]) => saved.push(args.length));
     expect(jodsHints()).toEqual([]);
-    s.subscribe(((state: any) => saved.push(JSON.stringify(state))) as any);
+    jodsOnUpdate(s, ((state: any) => saved.push(JSON.stringify(state))) as any);
     expect(jodsHints()).toEqual([expect.stringContaining("gets no arguments since 5.0")]);
     expect(saved).toEqual([1, 0, undefined]); // as without the hint
   });
@@ -128,13 +128,15 @@ describe("computed() and onUpdate()", () => {
 describe("a subscriber that writes what it reads", () => {
   it("once per key, and only when it did not end by itself", () => {
     const s = dev.store<any>({ go: 0, n: 0, max: 0, rows: [] as number[] });
-    s.subscribe(() => void (s.max = Math.max(s.max, s.n))); // ends: the second time it is the same
+    jodsOnUpdate(s, () => void (s.max = Math.max(s.max, s.n))); // ends: the second time it is the same
     s.n = 3;
+    flush();
     expect(s.max).toBe(3);
     expect(jodsHints()).toEqual([]);
-    s.subscribe(() => void (s.go && s.n++));
+    jodsOnUpdate(s, () => void (s.go && s.n++));
     s.go = 1;
     s.go = 2;
+    flush();
     expect(jodsHints()).toEqual([expect.stringContaining('A subscriber changes "n", which it also reads, each time it runs')]);
   });
 });
@@ -176,15 +178,18 @@ describe("calls from other libraries", () => {
       count() { return this.view.rows.length; },
     });
     const total: any = dev.computed(() => s.list.filter((n: number) => n > 1));
+    flush();
     expect([s.view.rows.length, s.count(), dev.json(s).view.days, total().length]).toEqual([2, 2, 2, 1]);
     dev.onUpdate(s, () => void s.view.rows);
     const view: any = dev.computed(() => ({ rows: s.list }));
     for (const key of ["then", "toJSON", "nodeType", "$$typeof", "asymmetricMatch", "displayName", "__esModule"]) void view[key];
     await view;
     JSON.stringify({ view });
+    flush();
     expect(view).not.toEqual({ rows: [1] });
     expect([view().rows.length, view.name, view.length]).toEqual([2, main.computed(() => 1).name, 1]);
     view.rows = 5; // an app's own field
+    flush();
     expect(view.rows).toBe(5);
     expect(jodsHints()).toEqual([]);
   });
@@ -203,6 +208,7 @@ describe("calls from other libraries", () => {
     expect(() => element.define("dev-hint-fn", (() => html`x`) as any)).toThrow();
     element.define("dev-hint-class", class extends HTMLElement {});
     element.define("dev-hint-class", (() => {}) as any); // does nothing: the name is taken
+    flush();
     expect(jodsHints()).toEqual([
       expect.stringMatching(/needs a class.*extends JodsElement.*MyApp\.define\("dev-hint-fn"\)/),
     ]);
@@ -237,10 +243,14 @@ describe("persist() of jods/persist/local", () => {
     const state = s();
     const stop = devLocal.persist(state, "dev-hint", { debounceMs: 0 });
     state.a = 2;
+    flush();
     stop();
+    flush();
     expect(localStorage.getItem("dev-hint")).toBe('{"a":2}');
     devLocal.persist(s())();
+    flush();
     devLocal.persist(s(), { key: "dev-hint" })();
+    flush();
     const options = {
       get key(): string {
         throw new Error("the app");
@@ -248,6 +258,7 @@ describe("persist() of jods/persist/local", () => {
     };
     expect(() => devLocal.persist(s(), options)).toThrow("the app");
     localStorage.clear();
+    flush();
     expect(jodsHints()).toEqual([]);
   });
 });
@@ -269,6 +280,7 @@ describe("what render() returns", () => {
     mount(function () {
       return (this.title = "x") as any;
     });
+    flush();
     expect(jodsHints()).toEqual([expect.stringContaining("a string of HTML")]);
   });
 
@@ -289,6 +301,7 @@ describe("what render() returns", () => {
       this.view = "<b>x</b>";
       return html`${dev.computed(() => 1)}`;
     }, show);
+    flush();
     expect(jodsHints()).toEqual([]);
   });
 
@@ -310,6 +323,7 @@ describe("what render() returns", () => {
     mount(() => html`<button @click=${() => 1} .foo=${() => 2} @focus="${() => 3}">${1}</button><!-- ${() => 4} -->`);
     mount(() => html`<pre>${() => 5}</pre>`); // a page that shows code
     mount(() => html`<p>${Object.assign(dev.computed(() => 1), { toString: () => "1" })}</p>`);
+    flush();
     expect(jodsHints()).toEqual([expect.stringContaining("${total()}, not ${total}")]);
   });
 
@@ -502,6 +516,7 @@ describe("a form that loads the page again", () => {
     el.querySelector("form").dispatchEvent(
       Object.assign(new Event("submit", { bubbles: true }), { submitter: null })
     );
+    flush();
     expect(own).not.toHaveBeenCalled();
   });
 });

@@ -11,6 +11,7 @@ import { diff } from "../../diff";
 import { history } from "../../history";
 import { assign } from "../../core/store/engine";
 import { follow } from "../helpers/follow";
+import { flush, onUpdate } from "../../index";
 
 type Expect<T extends true> = T;
 type Equal<A, B> =
@@ -67,7 +68,7 @@ describe("store computed key types", () => {
       // @ts-expect-error gone in 5.0: write the keys, or batch()
       s.setState({ count: 2 });
       // @ts-expect-error gone in 5.0: read from the store
-      s.subscribe((state: any) => void state.count);
+      onUpdate(s, (state: any) => void state.count);
     }
     s.count = 1;
     if (false) {
@@ -76,7 +77,7 @@ describe("store computed key types", () => {
     }
     const n: number = s.doubled;
     s.count = 2;
-    const snapshot = s.getState();
+    const snapshot = json(s);
     const jsonCount: number = json(s).count;
     const jsonDoubled: number = json(s).doubled;
     diff(s, { count: 2, doubled: 4 });
@@ -89,6 +90,7 @@ describe("store computed key types", () => {
       void next;
     });
     const tracked = history(s);
+    flush();
     expect(s.count).toBe(2);
     expect(n).toBe(2);
     expect(snapshot.count).toBe(2);
@@ -96,6 +98,7 @@ describe("store computed key types", () => {
     expect(jsonDoubled).toBe(4);
     stop();
     unsub();
+    flush();
     expect(tracked.currentIndex).toBeGreaterThanOrEqual(0);
   });
 

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { store } from "../../index";
+import { store, flush } from "../../index";
 import { persist } from "../../persist/local";
 import { sync } from "../../sync";
 
@@ -125,9 +125,11 @@ describe("#430 repeated sync cleanup and saving while synced", () => {
       expect({ x: s.x, y: s.y }).toEqual({ x: 2, y: 0 });
 
       otherTab({ x: 1, y: 0 });
+      flush();
       expect(s.x).toBe(2);
 
       s.y = 99;
+      flush();
       if (trigger === "debounce") vi.advanceTimersByTime(70);
       else if (trigger === "stopPersist") stopPersist();
       else emit(trigger);
@@ -171,8 +173,11 @@ describe("#430 repeated sync cleanup and saving while synced", () => {
   it("a flush takes stored changes again after sync stops", () => {
     const { s, stopSync } = setup();
     stopSync();
+    flush();
     mem.set("k", JSON.stringify({ x: 8, y: 0 }));
+    flush();
     s.y = 99;
+    flush();
     vi.advanceTimersByTime(70);
     expect({ x: s.x, y: s.y }).toEqual({ x: 8, y: 99 });
     expect(saved()).toEqual({ x: 8, y: 99 });

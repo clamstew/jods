@@ -10,6 +10,7 @@ import { render, screen, cleanup } from "@testing-library/react";
 import * as React from "react";
 import { store } from "../../react-integration";
 import { useJods } from "../../react-integration";
+import { flush, json } from "../../index";
 
 type Expect<T extends true> = T;
 type Equal<A, B> =
@@ -27,7 +28,7 @@ describe("useJods React getState types", () => {
       const state = useJods(counter);
       type _GetState = Expect<Equal<typeof state.getState, typeof counter.getState>>;
       type _Subscribe = Expect<Equal<typeof state.subscribe, typeof counter.subscribe>>;
-      const snap = state.getState();
+      const snap = json(state);
       type _Count = Expect<Equal<typeof snap.count, number>>;
       type _Label = Expect<Equal<typeof snap.label, string>>;
       const selected: number = useJods(counter, (s) => s.count);
@@ -45,6 +46,7 @@ describe("useJods React getState types", () => {
     }
 
     render(<Probe />);
+    flush();
     expect(screen.getByTestId("count").textContent).toBe("1");
     cleanup();
   });

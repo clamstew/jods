@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { html, render } from "../../html";
+import { flush } from "../../index";
 
 /** Sends a cancelable submit event and tells whether the browser would go on. */
 function goesOn(form: Element, submitter: Element | null = null): boolean {
@@ -25,6 +26,7 @@ describe("@submit", () => {
         <button>Go</button>
       </form>`,
     );
+    flush();
     expect(
       goesOn(root.querySelector("form")!, root.querySelector("button")),
     ).toBe(false);
@@ -36,6 +38,7 @@ describe("@submit", () => {
     const root = mount(
       html`<form @submit=${fn}><input name="action" /><input name="method" /><input name="matches" /></form>`
     );
+    flush();
     expect(goesOn(root.querySelector("form")!)).toBe(false);
     expect(fn).toHaveBeenCalledOnce();
   });
@@ -52,6 +55,7 @@ describe("@submit", () => {
     for (const result of results) {
       expect(goesOn(mount(result).querySelector("form")!)).toBe(true);
     }
+    flush();
     expect(fn).toHaveBeenCalledTimes(results.length);
   });
 
@@ -67,6 +71,7 @@ describe("@submit", () => {
   it("leaves a form alone when only a parent has @submit", () => {
     const fn = vi.fn();
     const root = mount(html`<div @submit=${fn}><form></form></div>`);
+    flush();
     expect(goesOn(root.querySelector("form")!)).toBe(true);
     expect(fn).toHaveBeenCalledOnce();
   });
@@ -74,12 +79,14 @@ describe("@submit", () => {
   it("leaves a custom event named submit alone", () => {
     const root = mount(html`<my-editor @submit=${() => {}}></my-editor>`);
     const event = new CustomEvent("submit", { cancelable: true });
+    flush();
     expect(root.querySelector("my-editor")!.dispatchEvent(event)).toBe(true);
   });
 
   it("does nothing for other events, or without @submit", () => {
     const root = mount(html`<form @reset=${() => {}}></form>`);
     const form = root.querySelector("form")!;
+    flush();
     expect(form.dispatchEvent(new Event("reset", { cancelable: true }))).toBe(
       true,
     );

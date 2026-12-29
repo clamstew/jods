@@ -7,6 +7,7 @@ import {
   isPersistStorage,
 } from "../../persist";
 import { filter } from "../../persist/filter";
+import { flush } from "../../index";
 
 describe("jods/persist issue 317 regressions", () => {
   beforeEach(() => void vi.useFakeTimers());
@@ -27,9 +28,13 @@ describe("jods/persist issue 317 regressions", () => {
     const storage = memory();
     const s: any = store({ n: 1, secret: "x" });
     persist(storage, s, { key: "k", debounceMs: 0, filter: filter() });
+    flush();
     s[NEVER_PERSIST] = ["secret"];
+    flush();
     s[ALWAYS_PERSIST] = ["n"];
+    flush();
     s.n = 2;
+    flush();
     vi.advanceTimersByTime(200);
     const saved = JSON.parse(storage.data.k);
     // In 4.x the mark on a store did nothing, and `secret` was saved. Now it counts.
@@ -49,6 +54,7 @@ describe("jods/persist issue 317 regressions", () => {
     });
     const s: any = store({ n: 1, secret: "x" });
     persist(storage, s, { key: "k" });
+    flush();
     expect(s.n).toBe(5);
     expect(s["Symbol(jods.neverPersist)"]).toBeUndefined();
   });

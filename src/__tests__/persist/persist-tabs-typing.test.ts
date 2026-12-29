@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { beginBatch, commitBatch } from "../../batch";
-import { store } from "../../index";
+import { store, flush } from "../../index";
 import { history } from "../../history";
 import { persist } from "../../persist/local";
+import { storeOf, subscribe } from "../../core/store/engine";
 
 // A person types in one tab, and another tab changes the same list before the
 // letters are saved. As in persist-tabs.test.ts, two stores stand for two tabs.
@@ -72,13 +73,20 @@ describe("jods/persist/local: one tab types while another changes the same list"
           const [one, two] =
             first === "typing" ? [mine, theirs] : [theirs, mine];
           one(a.list);
+          flush();
           wait(60);
+          flush();
           two(b.list);
-          wait(60); // a saves
-          tell(); // b takes it, and keeps what waits
-          expect(names(b)).toEqual(want);
-          wait(60); // b saves
+          flush();
+          wait(60);
+          flush(); // a saves
           tell();
+          flush(); // b takes it, and keeps what waits
+          expect(names(b)).toEqual(want);
+          wait(60);
+          flush(); // b saves
+          tell();
+          flush();
           expect([names(a), names(b), names(stored())]).toEqual([
             want,
             want,
@@ -93,10 +101,14 @@ describe("jods/persist/local: one tab types while another changes the same list"
     const a = tab(three);
     const b = tab(three);
     typed(a.list);
+    flush();
     b.list.push({ name: "d" });
+    flush();
     wait();
+    flush();
     expect(names(stored())).toEqual(["XY", "b", "c", "d"]);
     tell();
+    flush();
     expect(names(a)).toEqual(["XY", "b", "c", "d"]);
   });
 
@@ -104,10 +116,15 @@ describe("jods/persist/local: one tab types while another changes the same list"
     const a = tab(three);
     const b = tab(three);
     b.list.shift();
+    flush();
     b.list[0].name = "XY";
+    flush();
     a.list.push({ name: "d" });
+    flush();
     wait();
+    flush();
     tell();
+    flush();
     expect(names(stored())).toEqual(["XY", "c", "d"]);
     expect(names(a)).toEqual(["XY", "c", "d"]);
   });
@@ -146,14 +163,20 @@ describe("jods/persist/local: one tab types while another changes the same list"
     ];
     for (const [what, mine, theirs] of both) {
       localStorage.clear();
+      flush();
       const a = tab(three);
       const b = tab(three);
       theirs(a.list);
+      flush();
       wait(50);
+      flush();
       mine(b.list);
+      flush();
       const want = copy(b.list);
       wait();
+      flush();
       tell();
+      flush();
       expect(stored().list, what).toEqual(want);
       expect(copy(a.list), what).toEqual(want);
       expect(copy(b.list), what).toEqual(want);
@@ -172,14 +195,23 @@ describe("jods/persist/local: one tab types while another changes the same list"
     const a = tab(start);
     const b = tab(start);
     a.trip.from.day = 2;
+    flush();
     delete a.trip.old;
+    flush();
     a.trip.tags.push("c");
+    flush();
     b.trip.name = "B";
+    flush();
     b.trip.from.city = "Y";
+    flush();
     b.trip.tags[0] = "A";
+    flush();
     b.trip.more = null;
+    flush();
     wait();
+    flush();
     tell();
+    flush();
     const want = {
       name: "B",
       from: { day: 2, city: "Y" },
@@ -195,9 +227,13 @@ describe("jods/persist/local: one tab types while another changes the same list"
     const a = tab(start);
     const b = tab(start);
     a.view.sort = "date";
+    flush();
     b.view.page = 2;
+    flush();
     wait();
+    flush();
     tell();
+    flush();
     const want = { filter: "all", sort: "date", page: 2 };
     for (const s of [stored(), a, b]) expect(s.view).toEqual(want);
   });
@@ -207,19 +243,27 @@ describe("jods/persist/local: one tab types while another changes the same list"
     const b = tab(three);
     const item = b.list[0];
     item.name = "XY";
+    flush();
     const seen: string[][] = [];
     stops.push(
-      b.subscribe(() => seen.push(names(b)), { skipInitialCall: true }),
+      subscribe(storeOf(b), () => seen.push(names(b)), true),
     );
+    flush();
     a.list.push({ name: "d" });
+    flush();
     b.list[0].name = "XYZ";
+    flush();
     seen.length = 0;
+    flush();
     wait(99);
+    flush();
     localStorage.setItem(
       "k",
       JSON.stringify({ list: [...three.list, { name: "d" }] }),
     );
+    flush();
     tell();
+    flush();
     expect(b.list[0]).toBe(item);
     expect(seen).toEqual([["XYZ", "b", "c", "d"]]);
   });
@@ -239,6 +283,7 @@ describe("jods/persist/local: one tab types while another changes the same list"
       JSON.stringify({ list: [...three.list, { name: "d" }] }),
     );
     tell();
+    flush();
     expect(names(b)).toEqual(["XY", "b", "c", "d"]);
     expect(steps.currentIndex - before).toBe(1);
   });
@@ -247,14 +292,23 @@ describe("jods/persist/local: one tab types while another changes the same list"
     const a = tab(three);
     const b = tab(three);
     typed(a.list);
+    flush();
     wait();
+    flush();
     tell();
+    flush();
     localStorage.clear();
+    flush();
     window.dispatchEvent(new StorageEvent("storage", { key: null }));
+    flush();
     typedLast(b.list);
+    flush();
     a.list.push({ name: "d" });
+    flush();
     wait();
+    flush();
     tell();
+    flush();
     const want = ["XY", "b", "XY", "d"];
     expect([names(a), names(b), names(stored())]).toEqual([want, want, want]);
   });
@@ -264,15 +318,24 @@ describe("jods/persist/local: one tab types while another changes the same list"
       const a = tab(three, { debounceMs });
       const b = tab(three, { debounceMs });
       beginBatch(a);
-      a.list[0].name = "XY"; // the batch is open, so no subscriber knows
+      flush();
+      a.list[0].name = "XY";
+      flush(); // the batch is open, so no subscriber knows
       b.list.push({ name: "d" });
+      flush();
       wait();
+      flush();
       tell();
+      flush();
       expect(a.list[0].name).toBe("XY");
       a.list[0].name = "XYZ";
+      flush();
       commitBatch();
+      flush();
       wait();
+      flush();
       tell();
+      flush();
       const want = ["XYZ", "b", "c", "d"];
       expect([names(a), names(b), names(stored())]).toEqual([want, want, want]);
     });
@@ -282,15 +345,20 @@ describe("jods/persist/local: one tab types while another changes the same list"
     const onError = vi.fn();
     const a = tab(three, { onError });
     a.list[1].name = "B";
+    flush();
     wait();
+    flush();
     const full = vi
       .spyOn(Storage.prototype, "setItem")
       .mockImplementation(() => {
         throw new Error("full");
       });
     typed(a.list);
+    flush();
     wait();
+    flush();
     full.mockRestore();
+    flush();
     expect(onError).toHaveBeenCalledTimes(1);
     localStorage.setItem(
       "k",
@@ -298,10 +366,14 @@ describe("jods/persist/local: one tab types while another changes the same list"
         list: [{ name: "a" }, { name: "B" }, { name: "c" }, { name: "d" }],
       }),
     );
+    flush();
     tell();
+    flush();
     expect(names(a)).toEqual(["XY", "B", "c", "d"]);
     a.more = 1;
+    flush();
     wait();
+    flush();
     expect(names(stored())).toEqual(["XY", "B", "c", "d"]);
   });
 
@@ -313,9 +385,13 @@ describe("jods/persist/local: one tab types while another changes the same list"
         throw new Error("full");
       });
     typed(a.list);
+    flush();
     wait();
+    flush();
     full.mockRestore();
+    flush();
     document.dispatchEvent(new Event("visibilitychange", { bubbles: true }));
+    flush();
     expect(names(stored())).toEqual(["XY", "b", "c"]);
   });
 
@@ -327,7 +403,9 @@ describe("jods/persist/local: one tab types while another changes the same list"
       throw new Error("gone");
     });
     s.a = 1;
+    flush();
     wait();
+    flush();
     expect(calls).toBe(1);
   });
 
@@ -337,6 +415,7 @@ describe("jods/persist/local: one tab types while another changes the same list"
     const random = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
     for (let round = 0; round < 300; round++) {
       localStorage.clear();
+      flush();
       if (random(2)) localStorage.setItem("k", JSON.stringify(three));
       const debounceMs = [100, 100, 30, 0][random(4)];
       const a = tab(three, { debounceMs });
@@ -347,8 +426,11 @@ describe("jods/persist/local: one tab types while another changes the same list"
       for (let now = 0; now < 1500; now++) {
         if (now === nextA) {
           want[0].name += String.fromCharCode(97 + random(26));
+          flush();
           a.list[0].name = want[0].name;
-          nextA += 50 + random(150); // 5 to 20 letters a second
+          flush();
+          nextA += 50 + random(150);
+          flush(); // 5 to 20 letters a second
         }
         if (now === nextB) {
           const how = random(3);
@@ -359,14 +441,19 @@ describe("jods/persist/local: one tab types while another changes the same list"
               list[list.length - 1].name = `e${now}`;
           else for (const list of [want, b.list]) list.pop();
           nextB += 20 + random(400);
+          flush();
         }
         const before = localStorage.getItem("k");
         wait(1);
+        flush();
         if (localStorage.getItem("k") !== before) tell();
       }
       wait();
+      flush();
       tell();
+      flush();
       wait();
+      flush();
       const all = want.map((item: any) => item.name);
       expect([names(a), names(b), names(stored())], `round ${round}`).toEqual([
         all,
@@ -374,6 +461,7 @@ describe("jods/persist/local: one tab types while another changes the same list"
         all,
       ]);
       stops.splice(0).forEach((stop) => stop());
+      flush();
     }
   });
 });
@@ -400,14 +488,22 @@ for (const start of ["stored before", "nothing stored yet"])
     const a = tab(state);
     const b = tab(state);
     a.note = "1";
+    flush();
     wait();
+    flush();
     tell();
+    flush();
     delete a.token;
+    flush();
     wait();
+    flush();
     tell();
+    flush();
     expect(copy(b)).toEqual({ note: "1" });
     b.note = "2";
+    flush();
     wait();
+    flush();
     expect(stored()).toEqual({ note: "2" });
   });
 
@@ -418,31 +514,48 @@ describe("jods/persist/local: the keys of an item are in another order in the ot
   it("typing in another key does not undo the other tab's change", () => {
     const a = tab({ list: [first, second], note: "" });
     const b = tab({ list: [first, second], note: "" });
-    b.list.shift(); // a now has the values of `second` in the order of `first`
+    b.list.shift();
+    flush(); // a now has the values of `second` in the order of `first`
     wait();
+    flush();
     tell();
+    flush();
     b.list[0].name = "B";
+    flush();
     wait(50);
+    flush();
     a.note = "typed";
+    flush();
     wait(60);
+    flush();
     tell();
+    flush();
     a.note = "typed on";
+    flush();
     wait();
+    flush();
     tell();
+    flush();
     const want = { list: [{ id: 2, name: "B", due: 6 }], note: "typed on" };
     for (const s of [stored(), a, b]) expect(copy(s)).toEqual(want);
   });
 
   it("both tabs may change different items", () => {
     localStorage.setItem("k", '{"list":[{"name":"a","id":1},{"name":"b","id":2}]}');
+    flush();
     const state = { list: [{ id: 1, name: "a" }, { id: 2, name: "b" }] };
     const a = tab(state);
     const b = tab(state);
     a.list[0].name = "A";
+    flush();
     wait(50);
+    flush();
     b.list[1].name = "B";
+    flush();
     wait();
+    flush();
     tell();
+    flush();
     expect([names(a), names(b)]).toEqual([
       ["A", "B"],
       ["A", "B"],
@@ -455,20 +568,29 @@ it("jods/persist/local: a key deleted in the other tab stays deleted when the st
   const a = tab(start);
   const b = tab(start);
   a.note = "1";
+  flush();
   wait();
+  flush();
   tell();
-  delete b.token; // someone signs out there
+  flush();
+  delete b.token;
+  flush(); // someone signs out there
   wait();
+  flush();
   tell();
+  flush();
   expect("token" in a).toBe(false);
   for (const raw of ["{cut off", null]) {
     if (raw) localStorage.setItem("k", raw);
     else localStorage.clear();
     tell();
+    flush();
     expect("token" in a).toBe(false);
   }
   a.note = "2";
+  flush();
   wait();
+  flush();
   expect(stored()).toEqual({ note: "2" });
 });
 
@@ -476,16 +598,27 @@ it("jods/persist/local: a key deleted in the other tab stays deleted when letter
   const a = tab({ list: [{ name: "a" }], note: "" });
   const b = tab({ list: [{ name: "a" }], note: "" });
   a.note = "1";
+  flush();
   wait();
+  flush();
   tell();
+  flush();
   delete a.list;
+  flush();
   wait(50);
+  flush();
   b.list[0].name = "ab";
+  flush();
   wait(60);
-  tell(); // a has saved without `list`, but b has changed it
-  b.list[0].name = "a";
-  wait();
+  flush();
   tell();
+  flush(); // a has saved without `list`, but b has changed it
+  b.list[0].name = "a";
+  flush();
+  wait();
+  flush();
+  tell();
+  flush();
   expect([copy(a), copy(b)]).toEqual([{ note: "1" }, { note: "1" }]);
 });
 
@@ -509,10 +642,13 @@ it("jods/persist/local: letters that were taken back do not replace the other ta
 it("jods/persist/local leaves the storage alone when JSON cannot write the store", () => {
   vi.spyOn(console, "warn").mockImplementation(() => {});
   localStorage.setItem("k", '{"version":1,"a":1}');
+  flush();
   const onError = vi.fn();
   const s = tab({ a: 0 }, { version: 1, onError });
   s.big = BigInt(10);
+  flush();
   wait();
+  flush();
   expect(onError).toHaveBeenCalledTimes(1);
   expect(localStorage.getItem("k")).toBe('{"version":1,"a":1}');
 });
@@ -533,18 +669,27 @@ describe("jods/persist/local: both tabs make an item with the same new id", () =
       const b = tab(two);
       const removeAndAdd = () => {
         a.list.pop();
+        flush();
         a.list.push({ id: 3, name: "from A" });
+        flush();
       };
       const add = () => b.list.push({ id: 3, name: "from B" });
       const [one, other] =
         first == "A" ? [removeAndAdd, add] : [add, removeAndAdd];
       one();
+      flush();
       wait(50);
+      flush();
       other();
+      flush();
       wait(60);
+      flush();
       tell();
+      flush();
       wait(60);
+      flush();
       tell();
+      flush();
       // As before jods merged lists: the last save wins
       const want = first == "A" ? [1, 2, 3] : [1, 3];
       expect([ids(a.list), ids(b.list), ids(stored().list)]).toEqual([
@@ -561,9 +706,13 @@ describe("jods/persist/local: both tabs make an item with the same new id", () =
     const a = tab(start);
     const b = tab(start);
     a.board.todo.push({ id: 3, name: "from A" });
+    flush();
     b.board.done.push({ id: 3, name: "from B" });
+    flush();
     wait();
+    flush();
     tell();
+    flush();
     expect(ids(a.board.todo)).toEqual([1, 2]);
     expect(copy(a.board.done)).toEqual([{ id: 3, name: "from B" }]);
     expect(copy(b)).toEqual(copy(a));
@@ -573,10 +722,15 @@ describe("jods/persist/local: both tabs make an item with the same new id", () =
     const a = tab(two);
     const b = tab(two);
     a.list.pop();
+    flush();
     a.list.push({ id: "x", name: "from A" });
+    flush();
     b.list.push({ id: "y", name: "from B" });
+    flush();
     wait();
+    flush();
     tell();
+    flush();
     expect([ids(a.list), ids(b.list)]).toEqual([
       [1, "x", "y"],
       [1, "x", "y"],
@@ -594,9 +748,13 @@ describe("jods/persist/local: both tabs make an item with the same new id", () =
     const a = tab(start);
     const b = tab(start);
     a.list[0].name = 'says "id":3';
+    flush();
     b.list.push({ id: 3, name: "c", by });
+    flush();
     wait();
+    flush();
     tell();
+    flush();
     expect(names(a)).toEqual(['says "id":3', "b", "c"]);
     expect(names(b)).toEqual(names(a));
   });
@@ -612,12 +770,19 @@ describe("jods/persist/local: both tabs make an item with the same new id", () =
     const a = tab(start);
     const b = tab(start);
     a.first[0] = { id: 8, name: "from A" };
+    flush();
     a.first[1].name = "from A";
+    flush();
     b.first[1].name = "from B";
+    flush();
     a.list[0].name = "A";
+    flush();
     b.list.push({ id: 3, name: "c" });
+    flush();
     wait();
+    flush();
     tell();
+    flush();
     expect(copy(a.first)).toEqual([
       { id: 1, name: "a" },
       { id: 2, name: "from B" },

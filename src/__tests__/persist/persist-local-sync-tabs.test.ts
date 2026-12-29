@@ -4,7 +4,7 @@
  * without a fix one path can overtake the other (lost last write or a loop).
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { store } from "../../index";
+import { store, flush } from "../../index";
 import { persist } from "../../persist/local";
 import { sync } from "../../sync";
 
@@ -253,25 +253,36 @@ describe("#430 persist/local + sync in two tabs", () => {
       autoTake: false,
     });
     w.fire("T1", 100);
+    flush();
     w.fire("T2", 100);
+    flush();
 
     w.write("T1", 1);
+    flush();
     w.fire("T1", 70);
+    flush();
     w.take("T2");
+    flush();
     expect(w.b.x).toBe(0);
 
     w.write("T1", 2);
+    flush();
     w.fire("T1", 100);
+    flush();
     w.deliver("T2");
+    flush();
     w.fire("T2", 70);
+    flush();
     // T2 may still have a sync throttle from applying 2; drain it.
     try {
       w.fire("T2", 100);
+      flush();
     } catch {
       /* none */
     }
     expect(w.values()).toEqual([2, 2, 2]);
     w.end();
+    flush();
   });
 
   it("formal both-2: skipped takes prevent the storage/sync loop", () => {
@@ -309,13 +320,19 @@ describe("#430 persist/local + sync in two tabs", () => {
   it("lost last write: 300 ms server delay, 3 writes 400 ms apart", () => {
     const w = world({ serverDelay: 300 });
     w.write("T1", 1);
+    flush();
     w.advance(400);
+    flush();
     w.write("T1", 2);
+    flush();
     w.advance(400);
+    flush();
     w.write("T1", 3);
+    flush();
     const settled = w.settle();
     const got = w.values();
     w.end();
+    flush();
     expect(settled).toBe(true);
     expect(got).toEqual([3, 3, 3]);
   });
@@ -378,24 +395,36 @@ describe("#430 persist/local + sync in two tabs", () => {
     (order) => {
       const w = world({ serverDelay: 300, order });
       w.write("T1", 1);
+      flush();
       w.advance(400);
+      flush();
       w.write("T1", 2);
+      flush();
       w.advance(400);
+      flush();
       w.write("T1", 3);
+      flush();
       w.settle();
+      flush();
       expect(w.values()).toEqual([3, 3, 3]);
       w.end();
+      flush();
     }
   );
 
   it("stopSync() re-enables cross-tab storage takes", () => {
     const w = world({ serverDelay: 0, throttleMs: 0, debounceMs: 0 });
     w.stopSync("T1");
+    flush();
     w.stopSync("T2");
+    flush();
     w.write("T1", 7);
+    flush();
     w.advance(20);
+    flush();
     expect(w.b.x).toBe(7);
     w.end();
+    flush();
   });
 
   it("persist/local alone still syncs across tabs via storage", () => {
@@ -468,6 +497,7 @@ describe("#430 persist/local + sync in two tabs", () => {
         t.fn();
       }
     }
+    flush();
     expect(b.x).toBe(5);
     expect(JSON.parse(disk!).x).toBe(5);
     stopA();
@@ -513,6 +543,7 @@ describe("#430 persist/local + sync in two tabs", () => {
     };
     const stopP = persist(s, "k", { debounceMs: 0 });
     const stopS = sync(socket as any, s, { throttleMs: 0 });
+    flush();
     expect(s.x).toBe(9);
     s.x = 11;
     now += 10;
@@ -522,6 +553,7 @@ describe("#430 persist/local + sync in two tabs", () => {
         t.fn();
       }
     }
+    flush();
     expect(JSON.parse(mem.get("k")!).x).toBe(11);
     stopS();
     stopP();
@@ -581,6 +613,7 @@ describe("#430 persist/local + sync in two tabs", () => {
 
     disks.b = JSON.stringify({ y: 42 });
     hearB({ key: "b", type: "storage" } as StorageEvent);
+    flush();
     expect(storeB.y).toBe(42);
 
     stopSA();

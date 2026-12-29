@@ -8,6 +8,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { store, StoreState, Store } from "../core";
 import { sync } from "../test/withFilter";
+import { flush } from "../index";
 
 // Define test store interface
 interface TestStore extends StoreState {
@@ -191,7 +192,9 @@ describe("Cross-tab synchronization with BroadcastChannel", () => {
   it("should synchronize state across tabs", () => {
     // Update store A and verify it propagates to store B
     tab1Store.count = 5;
+    flush();
     tab1Store.text = "hello from store A";
+    flush();
 
     // Advance timers to allow for any debouncing
     vi.runAllTimers();
@@ -202,7 +205,9 @@ describe("Cross-tab synchronization with BroadcastChannel", () => {
 
     // Update store B and verify it propagates to store A
     tab2Store.count = 10;
+    flush();
     tab2Store.text = "response from store B";
+    flush();
 
     // Advance timers again
     vi.runAllTimers();
@@ -213,9 +218,13 @@ describe("Cross-tab synchronization with BroadcastChannel", () => {
 
     // Clean up
     stopTab1Sync();
+    flush();
     stopTab2Sync();
+    flush();
     tab1Channel.close();
+    flush();
     tab2Channel.close();
+    flush();
   });
 
   it("should respect allowKeys option for selective syncing", () => {
@@ -245,6 +254,7 @@ describe("Cross-tab synchronization with BroadcastChannel", () => {
     // Verify initial sync works
     tab1Store.count = "connected";
     vi.runAllTimers();
+    flush();
     expect(tab2Store.count).toBe("connected");
 
     // Simulate tab B disconnecting
@@ -256,6 +266,7 @@ describe("Cross-tab synchronization with BroadcastChannel", () => {
     vi.runAllTimers();
 
     // B's value should remain unchanged
+    flush();
     expect(tab2Store.count).toBe("connected");
 
     // Simulate reconnecting tab B
@@ -265,6 +276,7 @@ describe("Cross-tab synchronization with BroadcastChannel", () => {
     // After reconnection, B should receive new updates
     tab1Store.count = "reconnected";
     vi.runAllTimers();
+    flush();
     expect(tab2Store.count).toBe("reconnected");
 
     // Clean up
@@ -279,17 +291,23 @@ describe("Cross-tab synchronization with BroadcastChannel", () => {
 
     // First update from tab1
     tab1Store.count = 1;
+    flush();
     tab1Store.text = "Tab 1 text";
+    flush();
     vi.runAllTimers(); // Let this update propagate
 
     // Second update from tab2
     tab2Store.count = 2;
+    flush();
     tab2Store.text = "Tab 2 text";
+    flush();
     vi.runAllTimers(); // Let this update propagate
 
     // Final update from tab3 - this should be the winning state
     tab3Store.count = 3;
+    flush();
     tab3Store.text = "Tab 3 text";
+    flush();
     vi.runAllTimers(); // Let this update propagate completely
 
     // Make sure all tabs have processed all messages
@@ -325,6 +343,7 @@ describe("Cross-tab synchronization with BroadcastChannel", () => {
     vi.runAllTimers();
 
     // Verify callbacks were called
+    flush();
     expect(onDiffSendSpy).toHaveBeenCalled();
     expect(onPatchReceiveSpy).not.toHaveBeenCalled(); // Store A didn't receive patches
     expect(onErrorSpy).not.toHaveBeenCalled(); // No errors expected
@@ -361,6 +380,7 @@ describe("Cross-tab synchronization with BroadcastChannel", () => {
     vi.runAllTimers();
 
     // Verify B received the update from A
+    flush();
     expect(tab2Store.count).toBe("from A to B");
 
     // Clear the spy calls from initial setup
@@ -371,6 +391,7 @@ describe("Cross-tab synchronization with BroadcastChannel", () => {
     vi.runAllTimers();
 
     // Verify Tab2's value was changed locally
+    flush();
     expect(tab2Store.count).toBe("from B to A");
 
     // This is the critical assertion: verify that tab2's send method was never called
@@ -422,6 +443,7 @@ describe("Cross-tab synchronization with BroadcastChannel", () => {
     // A to B should work
     storeA.count = 42;
     vi.runAllTimers();
+    flush();
     expect(storeB.count).toBe(42);
 
     // Clear spy history
@@ -432,6 +454,7 @@ describe("Cross-tab synchronization with BroadcastChannel", () => {
     vi.runAllTimers();
 
     // Local update should work
+    flush();
     expect(storeB.count).toBe(99);
 
     // But send should never be called

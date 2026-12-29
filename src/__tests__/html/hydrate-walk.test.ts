@@ -7,6 +7,7 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { describe, expect, it } from "vitest";
 import { html, render } from "../../html/hydrate";
+import { flush } from "../../index";
 
 const adopt = (root: ParentNode, result: ReturnType<typeof html>) =>
   (result as typeof result & { [key: symbol]: (root: ParentNode, hyd?: number) => boolean })[
@@ -202,6 +203,7 @@ describe("jods/html/hydrate SSR-walk adapter", () => {
   it("leaves no comment markers after a client-only hydrate render", () => {
     const root = document.createElement("div");
     render(root, html`<p title=${"a"}>${"a"}</p><ul>${[1, 2].map((n) => html`<li key=${n}><b>${n}</b></li>`)}</ul>`);
+    flush();
     expect(comments(root)).toEqual([]);
     expect(root.innerHTML).toBe(`<p title="a">a</p><ul><li><b>1</b></li><li><b>2</b></li></ul>`);
   });

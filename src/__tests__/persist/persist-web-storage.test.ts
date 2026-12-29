@@ -3,6 +3,7 @@ import { store } from "../../core/store";
 import { computed } from "../../computed";
 import { persist as persistLocal } from "../../persist/local";
 import { persist as persistSession } from "../../persist/session";
+import { flush } from "../../index";
 
 type PersistFn = typeof persistLocal;
 
@@ -41,6 +42,7 @@ describe.each(entries)("$name", ({ persist, storage, globalKey }) => {
     const testStore = store({ count: 0, label: "init" });
 
     const stop = persist(testStore, "todos", { debounceMs: 0 });
+    flush();
     expect(testStore.count).toBe(4);
     expect(testStore.label).toBe("saved");
 
@@ -58,6 +60,7 @@ describe.each(entries)("$name", ({ persist, storage, globalKey }) => {
     const testStore = store({ count: 0 });
 
     const stop = persist(testStore, { debounceMs: 0 });
+    flush();
     expect(testStore.count).toBe(3);
 
     testStore.count = 8;
@@ -70,6 +73,7 @@ describe.each(entries)("$name", ({ persist, storage, globalKey }) => {
     storage.setItem("custom", JSON.stringify({ count: 11 }));
     const testStore = store({ count: 0 });
     persist(testStore, { key: "custom" });
+    flush();
     expect(testStore.count).toBe(11);
   });
 
@@ -82,9 +86,11 @@ describe.each(entries)("$name", ({ persist, storage, globalKey }) => {
     try {
       const testStore = store({ count: 1 });
       const stop = persist(testStore, "ssr");
+      flush();
       expect(stop).toEqual(expect.any(Function));
       expect(() => stop()).not.toThrow();
       testStore.count = 2;
+      flush();
       expect(testStore.count).toBe(2);
     } finally {
       if (descriptor) Object.defineProperty(globalThis, globalKey, descriptor);
@@ -102,6 +108,7 @@ describe.each(entries)("$name", ({ persist, storage, globalKey }) => {
     try {
       const testStore = store({ count: 1 });
       const stop = persist(testStore, "blocked");
+      flush();
       expect(stop).toEqual(expect.any(Function));
       expect(() => stop()).not.toThrow();
     } finally {
@@ -122,6 +129,7 @@ describe.each(entries)("$name", ({ persist, storage, globalKey }) => {
     await wait(10);
 
     const saved = JSON.parse(storage.getItem("computed-web") as string);
+    flush();
     expect(saved).toEqual({ count: 5 });
     expect(saved).not.toHaveProperty("doubled");
     stop();
@@ -147,7 +155,9 @@ describe.each(entries)("$name", ({ persist, storage, globalKey }) => {
     const stop = persist(testStore, "debounce", { debounceMs: 100 });
 
     testStore.count = 1;
+    flush();
     testStore.count = 2;
+    flush();
     expect(storage.getItem("debounce")).toBeNull();
 
     await vi.advanceTimersByTimeAsync(99);
@@ -157,10 +167,13 @@ describe.each(entries)("$name", ({ persist, storage, globalKey }) => {
     expect(JSON.parse(storage.getItem("debounce") as string).count).toBe(2);
 
     testStore.count = 3;
+    flush();
     stop();
+    flush();
     expect(JSON.parse(storage.getItem("debounce") as string).count).toBe(3);
 
     testStore.count = 4;
+    flush();
     await vi.advanceTimersByTimeAsync(200);
     expect(JSON.parse(storage.getItem("debounce") as string).count).toBe(3);
   });
@@ -186,6 +199,7 @@ describe.each(entries)("$name", ({ persist, storage, globalKey }) => {
       debounceMs: 0,
     });
 
+    flush();
     expect(testStore.keep).toBe(1);
     expect(testStore.drop).toBe(2);
     expect(testStore.extra).toBe(0);
@@ -211,6 +225,7 @@ describe.each(entries)("$name", ({ persist, storage, globalKey }) => {
     );
     const matched = store({ count: 0 });
     persist(matched, "ver-match", { version: 2 });
+    flush();
     expect(matched.count).toBe(5);
 
     storage.setItem(
@@ -222,6 +237,7 @@ describe.each(entries)("$name", ({ persist, storage, globalKey }) => {
       version: 2,
       migrate: (stored) => ({ count: stored.oldCount, version: 2 }),
     });
+    flush();
     expect(migrated.count).toBe(12);
 
     storage.setItem(
@@ -230,6 +246,7 @@ describe.each(entries)("$name", ({ persist, storage, globalKey }) => {
     );
     const skipped = store({ count: 0 });
     persist(skipped, "ver-skip", { version: 2 });
+    flush();
     expect(skipped.count).toBe(0);
   });
 
@@ -249,6 +266,7 @@ describe.each(entries)("$name", ({ persist, storage, globalKey }) => {
     vi.spyOn(storage, "setItem").mockImplementation(() => {
       throw new DOMException("quota", "QuotaExceededError");
     });
+    flush();
     expect(() => {
       testStore.count = 1;
     }).not.toThrow();
@@ -264,6 +282,7 @@ describe.each(entries)("$name", ({ persist, storage, globalKey }) => {
     const testStore = store({ count: 0 });
     persist(testStore, "unsafe");
 
+    flush();
     expect(testStore.count).toBe(4);
     expect(Object.getPrototypeOf(testStore)).toBe(Object.prototype);
     expect(({} as any).polluted).toBeUndefined();
@@ -280,9 +299,11 @@ describe.each(entries)("$name", ({ persist, storage, globalKey }) => {
 
     persist(testStore, "nested-computed");
 
+    flush();
     expect(testStore.nested.v).toBe(5);
     expect((testStore.nested as any).dbl).toBe(10);
     testStore.nested.v = 7;
+    flush();
     expect((testStore.nested as any).dbl).toBe(14);
   });
 
@@ -298,9 +319,11 @@ describe.each(entries)("$name", ({ persist, storage, globalKey }) => {
 
     persist(testStore, "array-computed");
 
+    flush();
     expect(testStore.items[0].v).toBe(5);
     expect((testStore.items[0] as any).dbl).toBe(10);
     testStore.items[0].v = 8;
+    flush();
     expect((testStore.items[0] as any).dbl).toBe(16);
   });
 
@@ -321,6 +344,7 @@ describe.each(entries)("$name", ({ persist, storage, globalKey }) => {
     const testStore = store({ nested: { v: 1 }, items: [{ v: 0 }] });
     persist(testStore, "nested-unsafe");
 
+    flush();
     expect(testStore.nested.v).toBe(5);
     expect(testStore.items[0].v).toBe(3);
     expect(Object.getPrototypeOf(testStore.nested)).toBe(Object.prototype);
@@ -337,6 +361,7 @@ describe.each(entries)("$name", ({ persist, storage, globalKey }) => {
     const testStore = store({ count: 0, version: 1 });
     const stop = persist(testStore, "own-version", { debounceMs: 0 });
 
+    flush();
     expect(testStore.count).toBe(4);
     expect(testStore.version).toBe(9);
 
@@ -361,6 +386,7 @@ describe.each(entries)("$name", ({ persist, storage, globalKey }) => {
       debounceMs: 0,
     });
 
+    flush();
     expect(testStore.count).toBe(0);
     expect(testStore.version).toBe(9);
     expect(testStore.extra).toBe(0);

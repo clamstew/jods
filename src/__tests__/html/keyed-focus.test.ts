@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { JodsElement } from "../../element";
 import { html, render } from "../../html";
-import { store } from "../../index";
+import { store, flush } from "../../index";
 
 // Safari has no moveBefore(), and neither has jsdom: a node that is moved with
 // insertBefore() loses the focus. See issue #357.
@@ -47,6 +47,7 @@ describe("a keyed row keeps its focus without moveBefore()", () => {
       const input = focus(id);
       blur.mockClear();
       render(root, list([...to]));
+      flush();
       expect(order()).toBe(to);
       expect(document.activeElement).toBe(input);
       expect([input.selectionStart, input.selectionEnd]).toEqual([1, 2]);
@@ -69,6 +70,7 @@ describe("a keyed row keeps its focus without moveBefore()", () => {
       blur.mockClear();
       const ids = all.filter((x) => x == id || rnd(3)).sort(() => rnd(3) - 1);
       render(root, view(ids));
+      flush();
       expect(root.textContent).toBe(ids.map((x) => x + x).join(""));
       expect(order()).toBe(ids.join(""));
       expect(root.querySelector("ul")!.children[0].localName).toBe("i");
@@ -98,6 +100,7 @@ describe("a keyed row keeps its focus without moveBefore()", () => {
     expect(host.shadowRoot!.activeElement).toBe(input);
     // the list around the component
     render(root, view(["3", "2", "1"]));
+    flush();
     expect(document.activeElement).toBe(host);
     expect(host.shadowRoot!.activeElement).toBe(input);
     expect(input.selectionStart).toBe(1);
@@ -109,6 +112,7 @@ describe("a keyed row keeps its focus without moveBefore()", () => {
     render(root, view(["1", "2"], input));
     input.focus();
     render(root, view(["1", input, "2"], "3"));
+    flush();
     expect(root.textContent).toBe("123");
   });
 
@@ -145,6 +149,7 @@ describe("a keyed row keeps its focus without moveBefore()", () => {
       const input = focus("d");
       again = () => draw("dabc");
       draw("dabc");
+      flush();
       expect(again).toBeUndefined();
       expect(order()).toBe("dabc");
       expect(document.activeElement).toBe(input);
@@ -161,6 +166,7 @@ describe("a keyed row keeps its focus without moveBefore()", () => {
     focus("b");
     render(root, list([..."bca"]));
     // Only "a" goes: moving "b" and "c" would do the same with more work.
+    flush();
     expect(moved).toEqual(["a"]);
     expect(order()).toBe("bca");
   });

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // `persist(storage, [a, b])` when both stores have the same key (#317): the hint
 // of the development build, src/persist.dev.ts
 import { filter } from "../../persist/filter";
+import { flush } from "../../index";
 
 let dev: typeof import("../../persist.dev");
 let published: typeof import("../../persist");
@@ -133,10 +134,13 @@ describe("two stores with the same key in one persist()", () => {
     const start = () => {
       const [a, b] = n();
       dev.persist(storage, a, { key: "a" });
+      flush();
       dev.persist(storage, b, { key: "b" });
+      flush();
       return [a, b];
     };
     both(...(start() as [any, any]));
+    flush();
     vi.advanceTimersByTime(200);
     expect(start().map((s: any) => s.n)).toEqual([10, 20]);
     expect(hints()).toEqual([]);
@@ -148,10 +152,12 @@ describe("two stores with the same key in one persist()", () => {
     const stores = () => [store({ n: 1 }), store({ y: 0, other: 2 })];
     const renamed = stores();
     dev.persist(storage, renamed, { key: "k" });
+    flush();
     expect(renamed.map(main.json)).toEqual([{ n: 10 }, { y: 21, other: 2 }]);
 
     const apart = stores();
     apart.forEach((s, i) => dev.persist(storage, s, { key: "ab"[i] }));
+    flush();
     expect(apart.map(main.json)).toEqual([{ n: 1 }, { y: 0, other: 2 }]);
     expect(hints()).toEqual([]);
   });
@@ -293,7 +299,9 @@ describe("the development persist() does what the published one does", () => {
       const storage = memory();
       const [a, b]: any[] = n();
       dev.persist(storage, [a, b], options);
+      flush();
       a.n = 3;
+      flush();
       vi.advanceTimersByTime(200);
       expect([...storage.data]).toEqual([["jods", '{"n":2,"x":1,"y":1}']]);
     }
@@ -338,12 +346,15 @@ describe("the development persist() does what the published one does", () => {
     vi.useRealTimers();
     const { data, ...storage } = memory();
     data.set("k", '{"n":7}');
+    flush();
     const later = { ...storage, getItem: async (key: string) => storage.getItem(key) };
     const [a, b]: any[] = n();
     const stop = await dev.persist(later, [a, b], { key: "k" });
     expect([a.n, b.n]).toEqual([7, 2]); // as before: old data still loads
     b.n = 8;
+    flush();
     stop();
+    flush();
     expect(data.get("k")).toContain('"n":8');
     expect(hints()).toHaveLength(1);
   });

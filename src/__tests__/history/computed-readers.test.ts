@@ -1,6 +1,6 @@
 /** computed() values that read a history are right at any time, also when nothing listens to them. */
 import { describe, expect, it, vi } from "vitest";
-import { computed, onUpdate, store } from "../../index";
+import { computed, onUpdate, store, flush } from "../../index";
 import { batch } from "../../batch";
 import { JodsElement } from "../../element";
 import { history } from "../../history";
@@ -112,8 +112,10 @@ describe("computed() values that read a history", () => {
     const stop = onUpdate(counter, () => void canUndo());
     stop();
     counterHistory.travelTo(0);
+    flush();
     expect(canUndo()).toBe(false);
     counterHistory.redo();
+    flush();
     expect(canUndo()).toBe(true);
   });
 

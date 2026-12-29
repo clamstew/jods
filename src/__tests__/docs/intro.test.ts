@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import { computed, json, onUpdate, store } from "../../index";
+import { computed, json, onUpdate, store, flush } from "../../index";
 import { JodsElement } from "../../element";
 import { history } from "../../history";
 import { html } from "../../html";
@@ -23,11 +23,14 @@ it("the introduction works as written", async () => {
   AcornStash.define("acorn-stash");
   const el = document.createElement("acorn-stash");
   document.body.append(el);
+  flush();
   expect(el.querySelector("p")!.textContent).toBe("0 of 3");
 
   stash.missing = computed(() => stash.goal - stash.acorns);
+  flush();
   expect(stash.missing).toBe(3);
   el.querySelector("button")!.click();
+  flush();
   expect(stash.missing).toBe(2);
   await Promise.resolve();
   expect(el.querySelector("p")!.textContent).toBe("1 of 3");
@@ -39,8 +42,10 @@ it("the introduction works as written", async () => {
   persist(stash, "stash");
   const stashHistory = history(stash);
   stash.goal = 10;
+  flush();
   expect(log.mock.calls.flat()).toEqual([2, 9]);
   stashHistory.undo();
+  flush();
   expect(stash.goal).toBe(3);
 });
 

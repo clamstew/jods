@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 // jsdom has no BroadcastChannel, so this is the real one of Node
 import { BroadcastChannel as NodeChannel } from "node:worker_threads";
 import ts from "typescript";
-import { store } from "../../index";
+import { store, flush } from "../../index";
 import { sync, syncWithBroadcastChannel } from "../../sync";
 
 const open: { close(): void }[] = [];
@@ -60,6 +60,7 @@ describe("sync() with a BroadcastChannel (#450)", () => {
     await vi.waitFor(() => expect(one.n).toBe(2));
     stop();
     stopTwo();
+    flush();
     expect(made[0].close).toHaveBeenCalledTimes(1);
   });
 
@@ -68,6 +69,7 @@ describe("sync() with a BroadcastChannel (#450)", () => {
     const s = store({ n: 0 });
     const stop = sync(socket, s, { throttleMs: 0 });
     s.n = 1;
+    flush();
     expect(socket.send).toHaveBeenCalledTimes(1);
     expect(socket.postMessage).not.toHaveBeenCalled();
     stop();
@@ -78,6 +80,7 @@ describe("sync() with a BroadcastChannel (#450)", () => {
     const s = store({ n: 0 });
     const stop = sync({ onmessage: null } as any, s, { throttleMs: 0, onError });
     s.n = 1;
+    flush();
     expect(onError.mock.calls[0][0].message).toMatch(/send is not a function/);
     stop();
   });
@@ -94,6 +97,7 @@ describe("sync() with a BroadcastChannel (#450)", () => {
       // @ts-expect-error it needs an address, and a check of who sent it
       sync(window, s);
     };
+    flush();
     expect(use).toBeTypeOf("function");
   });
 

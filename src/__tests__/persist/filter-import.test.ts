@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { store } from "../../index";
+import { store, flush } from "../../index";
 import { NEVER_PERSIST, persist } from "../../persist";
 import { filter } from "../../persist/filter";
 import { patch, sync } from "../../sync";
@@ -21,9 +21,11 @@ describe("jods/persist without the filter", () => {
     const rule = name === "persistenceFilter" ? () => true : ["password"];
     for (const also of [{}, { filter: filter() }])
       expect(() => persist(storage, user, { [name]: rule, ...also } as any)).toThrow(`filter({ ${name} })`);
+    flush();
     expect(() => persist(storage, user, { [name]: rule } as any)).toThrow("jods/persist/filter");
     user.name = "Bo";
     vi.runAllTimers();
+    flush();
     expect(storage.data.size).toBe(0);
   });
 
@@ -32,8 +34,11 @@ describe("jods/persist without the filter", () => {
     expect(() => persist(storage, store({ password: "x", [NEVER_PERSIST]: ["password"] }))).toThrow("jods/persist/filter");
     const user: any = store({ name: "Ann", password: "x" });
     persist(storage, user, { onError });
+    flush();
     user[NEVER_PERSIST] = ["password"];
+    flush();
     user.name = "Bo";
+    flush();
     vi.runAllTimers();
     expect(storage.data.size).toBe(0);
     expect(onError.mock.calls[0][0].message).toContain("jods/persist/filter");
@@ -42,7 +47,9 @@ describe("jods/persist without the filter", () => {
   it("with it, only the rest is saved", () => {
     const storage = memory(), user = store({ name: "Ann", password: "x" });
     persist(storage, user, { key: "u", filter: filter({ denyList: ["password"] }) });
+    flush();
     user.name = "Bo";
+    flush();
     vi.runAllTimers();
     expect(storage.data.get("u")).toBe('{"name":"Bo"}');
   });
@@ -51,7 +58,9 @@ describe("jods/persist without the filter", () => {
     const storage = memory();
     const user: any = store({ name: "Ann", password: "x", [NEVER_PERSIST]: ["password"] });
     persist(storage, user, { key: "u", filter: filter() });
+    flush();
     user.name = "Bo";
+    flush();
     vi.runAllTimers();
     expect(storage.data.get("u")).toBe('{"name":"Bo"}');
   });
@@ -61,12 +70,14 @@ describe("jods/persist without the filter", () => {
     storage.data.set("u", '{"__proto__":{"polluted":true},"constructor":{"polluted":true},"prototype":{"polluted":true},"name":"Ann"}');
     const user: any = store({ name: "" });
     persist(storage, user, { key: "u" });
+    flush();
     expect(user.name).toBe("Ann");
     expect(Object.getPrototypeOf(user)).toBe(Object.prototype);
     expect(({} as any).polluted).toBeUndefined();
     user.name = "Bo";
     (user as any).__proto_keep = 1;
     vi.runAllTimers();
+    flush();
     expect(storage.data.get("u")).not.toContain("__proto__");
     expect(storage.data.get("u")).not.toContain("constructor");
     expect(storage.data.get("u")).not.toContain("prototype");
@@ -79,6 +90,7 @@ describe("jods/sync without the filter", () => {
     expect(() => sync(link as any, s, { [name]: ["token"] } as any)).toThrow(/protect\(\{ \w+ \}\).*jods\/sync\/protect/);
     s.name = "Bo";
     vi.runAllTimers();
+    flush();
     expect(link.sent).toEqual([]);
   });
 
@@ -87,6 +99,7 @@ describe("jods/sync without the filter", () => {
     sync(link as any, s, { throttleMs: 0, protect: protect({ sensitiveKeys: ["token"] }) });
     s.token = "y";
     s.name = "Bo";
+    flush();
     expect(link.sent.map((text) => JSON.parse(text).changes)).toEqual([{ name: { __old: "Ann", __new: "Bo" } }]);
   });
 
@@ -101,6 +114,7 @@ describe("jods/sync without the filter", () => {
         changes: JSON.parse('{"a":{"__new":2},"__proto__":{"polluted":true},"constructor":{"p":1},"prototype":{"p":1}}'),
       }),
     });
+    flush();
     expect(s.a).toBe(2);
     expect(Object.getPrototypeOf(s)).toBe(Object.prototype);
     expect(({} as any).polluted).toBeUndefined();

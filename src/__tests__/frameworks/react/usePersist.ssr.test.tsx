@@ -6,6 +6,7 @@ import { renderToString } from "react-dom/server";
 import { usePersist } from "../../../frameworks/react";
 import { store } from "../../../core/store";
 import * as React from "react";
+import { flush } from "../../../index";
 
 interface TestStore {
   count: number;
@@ -89,6 +90,7 @@ describe("usePersist React SSR hydration", () => {
     const html = renderToString(<App />);
     vi.unstubAllGlobals();
 
+    flush();
     expect(html).toContain("Loading...");
     expect(html).not.toContain("Saved");
 
@@ -132,6 +134,7 @@ describe("usePersist React SSR hydration", () => {
     const html = renderToString(<App />);
     vi.unstubAllGlobals();
 
+    flush();
     expect(html).toContain("Loading...");
 
     const el = document.createElement("div");
@@ -173,6 +176,7 @@ describe("usePersist React SSR hydration", () => {
     const html = renderToString(<App />);
     vi.unstubAllGlobals();
 
+    flush();
     expect(html).toContain("Start:1");
     expect(html).not.toContain("Persisted");
 

@@ -3,7 +3,7 @@
  * other stores, or everything (#498).
  */
 import { describe, expect, it } from "vitest";
-import { computed, json, store } from "../../../index";
+import { computed, json, store, flush, onUpdate } from "../../../index";
 import { sync } from "../../../sync";
 import { follow } from "../../helpers/follow";
 
@@ -31,7 +31,7 @@ function follows(runs: string[]) {
   const stores = start();
   let run = 0;
   let calls = 0;
-  stores.mine.subscribe(() => {
+  onUpdate(stores.mine, () => {
     calls++;
     const names = runs[Math.min(run++, runs.length - 1)];
     for (const name of names.split(" ").filter(Boolean)) reads[name](stores);
@@ -40,7 +40,9 @@ function follows(runs: string[]) {
   while (run < runs.length) {
     const before = run;
     stores.mine.a++;
+    flush();
     if (run === before) stores.other.x++;
+    flush();
   }
   return Object.keys(writes)
     .filter((name) => {
@@ -48,6 +50,7 @@ function follows(runs: string[]) {
       const [first, second] = [1, 2].map(() => {
         calls = 0;
         writes[name](stores);
+        flush();
         return calls;
       });
       expect(second, name).toBe(first);
@@ -92,7 +95,7 @@ describe("a run that reads nothing", () => {
       if (first) total();
     });
     // Without arguments it follows what it reads
-    mine.subscribe(() => {
+    onUpdate(mine, () => {
       calls.push("none");
       if (first) total();
     });
@@ -100,9 +103,11 @@ describe("a run that reads nothing", () => {
     for (let i = 0; i < 2; i++) {
       calls.length = 0;
       mine.a++;
+      flush();
       expect(calls.sort()).toEqual(["none", "state"]);
       calls.length = 0;
       mine.b++;
+      flush();
       expect(calls).toEqual(["state"]);
     }
   });
@@ -112,11 +117,11 @@ describe("a run that reads nothing", () => {
     const calls: string[] = [];
     let outer = 0;
     let inner = 0;
-    mine.subscribe(() => {
+    onUpdate(mine, () => {
       calls.push("outer");
       if (outer++) return;
       void mine.a;
-      mine.subscribe(() => {
+      onUpdate(mine, () => {
         calls.push("inner");
         if (!inner++) json(mine);
       });
@@ -124,9 +129,11 @@ describe("a run that reads nothing", () => {
     for (let i = 0; i < 2; i++) {
       calls.length = 0;
       mine.a++;
+      flush();
       expect(calls.sort()).toEqual(["inner", "outer"]);
       calls.length = 0;
       mine.b++;
+      flush();
       expect(calls).toEqual(["inner"]);
     }
   });
@@ -135,22 +142,24 @@ describe("a run that reads nothing", () => {
     const { mine, other } = start();
     const calls: string[] = [];
     let runs = 0;
-    other.subscribe(() => {
+    onUpdate(other, () => {
       calls.push("other");
       if (runs++) return;
       void other.x;
     });
-    mine.subscribe(() => {
+    onUpdate(mine, () => {
       calls.push("mine");
       other.x = mine.a;
     });
     for (let i = 0; i < 2; i++) {
       calls.length = 0;
       mine.a++;
+      flush();
       expect(calls.sort()).toEqual(["mine", "other"]);
       calls.length = 0;
       mine.b++;
       other.y++;
+      flush();
       expect(calls).toEqual([]);
     }
   });
@@ -167,10 +176,12 @@ it("sync() keeps sending when the socket delivers inside send() (#498)", () => {
   a.box.n = 1;
   b.box.n = 2;
   a.box.n = 3;
+  flush();
   expect(json(b)).toEqual({ box: { n: 3 }, more: 0 });
   a.more = 4;
   b.box.n = 5;
   a.box.n = 6;
+  flush();
   expect(json(a)).toEqual({ box: { n: 6 }, more: 4 });
   expect(json(b)).toEqual(json(a));
 });

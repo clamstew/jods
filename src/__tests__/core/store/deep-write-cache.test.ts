@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { store } from "../../../core/store";
 import { json } from "../../../json";
+import { flush, onUpdate } from "../../../index";
 
 /**
  * Regression coverage for #89 nested child-proxy caching:
@@ -43,10 +44,11 @@ describe("deep write child proxy cache (#89)", () => {
       profile: { prefs: { nested: { meta: { version: 1 } } } },
     });
     const sub = vi.fn();
-    s.subscribe(sub);
+    onUpdate(s, sub);
     sub.mockClear();
 
     s.profile.prefs.nested.meta.version = 9;
+    flush();
     expect(sub).toHaveBeenCalledTimes(1);
     expect(s.profile.prefs.nested.meta.version).toBe(9);
   });
@@ -70,10 +72,11 @@ describe("deep write child proxy cache (#89)", () => {
       profile: { prefs: { nested: { meta: { version: 1 } } } },
     });
     const sub = vi.fn();
-    s.subscribe(sub);
+    onUpdate(s, sub);
     sub.mockClear();
 
     s.profile.prefs.nested.meta.version = 1;
+    flush();
     expect(sub).not.toHaveBeenCalled();
   });
 
@@ -105,10 +108,11 @@ describe("deep write child proxy cache (#89)", () => {
     const sub = vi.fn(() => {
       void s.b.sub.x;
     });
-    s.subscribe(sub);
+    onUpdate(s, sub);
     sub.mockClear();
 
     s.b.sub.x = 99;
+    flush();
     expect(sub).toHaveBeenCalled();
     expect(json(s).b.sub.x).toBe(99);
   });
@@ -128,15 +132,17 @@ describe("deep write child proxy cache (#89)", () => {
     });
     void s.items[0].n.v;
     const sub = vi.fn();
-    s.subscribe(sub);
+    onUpdate(s, sub);
     sub.mockClear();
 
     s.items.push({ n: { v: 3 } });
+    flush();
     expect(sub).toHaveBeenCalled();
     expect(json(s).items).toHaveLength(3);
 
     sub.mockClear();
     s.items[2].n.v = 9;
+    flush();
     expect(sub).toHaveBeenCalled();
     expect(json(s).items[2].n.v).toBe(9);
   });

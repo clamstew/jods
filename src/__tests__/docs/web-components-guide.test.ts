@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { afterEach, expect, it, vi } from "vitest";
-import { store } from "../../index";
+import { store, flush } from "../../index";
 import { ancestor, JodsElement } from "../../element";
 import { html, render } from "../../html";
 
@@ -55,6 +55,7 @@ it("ancestor finds the parent store across Shadow DOM", async () => {
     "ancestor",
     `${body}\nreturn { XTabs, XTab };`
   )(store, JodsElement, html, ancestor);
+  flush();
   expect(customElements.get("x-tabs")).toBe(XTabs);
   expect(customElements.get("x-tab")).toBe(XTab);
   const tabs = document.createElement("x-tabs");
@@ -67,6 +68,7 @@ it("ancestor finds the parent store across Shadow DOM", async () => {
   tabs.append(a, b);
   document.body.append(tabs);
   const button = (el: Element) => el.shadowRoot!.querySelector("button")!;
+  flush();
   expect(tabs.shadowRoot!.querySelector("slot")).toBeTruthy();
   expect(button(a).hasAttribute("data-active")).toBe(true);
   button(b).click();
@@ -80,6 +82,7 @@ it("props reach the component", () => {
   const team = { lead: { name: "Pip", photo: "pip.png" } };
   render(document.body, html`<user-card .user=${team.lead} size="64"></user-card>`);
   const card = document.querySelector("user-card")!;
+  flush();
   expect(card.textContent!.trim()).toBe("Pip");
   expect(card.querySelector("img")!.getAttribute("width")).toBe("64");
 });
@@ -129,6 +132,7 @@ it("the clock stops when it is removed", async () => {
   await vi.advanceTimersByTimeAsync(1000);
   expect(el.textContent).not.toBe(first);
   el.remove();
+  flush();
   expect(vi.getTimerCount()).toBe(0);
   vi.useRealTimers();
 });
@@ -141,8 +145,10 @@ it("an element can send an event, and .innerHTML shows trusted HTML", async () =
   render(box, html`<color-pick @pick=${(e: CustomEvent) => (theme.color = e.detail)}></color-pick>`);
   await paint();
   box.querySelector("button")!.click();
+  flush();
   expect(theme.color).toBe("red");
   render(box, html`<div .innerHTML=${"<b>hi</b>"}></div>`);
+  flush();
   expect(box.querySelector("b")!.textContent).toBe("hi");
 });
 
@@ -153,13 +159,16 @@ it("a part shows only if it is there, and can be a function", () => {
   const show = new Function("user", "html", `return html\`${part}\`;`);
   for (const note of ["", "Hi"]) {
     render(box, show({ note }, html));
+    flush();
     expect(box.textContent).toBe(note);
   }
   render(box, show({ note: 0 }, html));
+  flush();
   expect(box.textContent).toBe("0"); // the trap that the page names
 
   const code = blocks.find((block) => block.includes("priceTag"))!;
   render(box, new Function("cart", "html", code.replace(/^html`/m, "return html`"))({ total: 5 }, html));
+  flush();
   expect(box.textContent).toBe("Total: 5 €");
 });
 
@@ -175,5 +184,6 @@ it("a shortcut sees that someone types in a field of a shadow root", () => {
     on.dispatchEvent(new Event("keydown", { bubbles: true, composed: true }));
     return result;
   });
+  flush();
   expect(results).toEqual([undefined, "runs"]);
 });

@@ -4,6 +4,7 @@ import { json } from "../../json";
 import { sync } from "../../test/withFilter";
 import { z } from "zod";
 import type { SyncOptions } from "../../test/withFilter";
+import { flush } from "../../index";
 
 const setup = (initial: any, options: SyncOptions<any> = {}) => {
   const sent: any[] = [];
@@ -49,9 +50,13 @@ describe("sync protection against data keys named like diff markers", () => {
       { allowPaths: ["c.pw"] }
     );
     s.c[key].pw = "SECRET-2";
+    flush();
     s.c[key] = { pw: "SECRET-3" };
+    flush();
     delete s.c[key];
+    flush();
     s.c.pw = "sent";
+    flush();
     expect(JSON.stringify(sent)).not.toContain("SECRET");
     expect(JSON.stringify(sent)).toContain("sent");
   });
@@ -83,6 +88,7 @@ describe("sync rules on lists, entries and empty values", () => {
   it("keeps a blocked key private when its parent becomes a list", () => {
     const { s, sent } = setup({ box: { pw: "SECRET" } }, { sensitiveKeys: ["box.pw"] });
     s.box = ["x"];
+    flush();
     // A new value, sent whole (#449). The old one goes along without the blocked key
     expect(JSON.stringify(sent)).toBe('[{"box":{"__old":{},"__new":["x"]}}]');
     expect(JSON.stringify(sent)).not.toContain("SECRET");
@@ -94,7 +100,9 @@ describe("sync rules on lists, entries and empty values", () => {
       { sensitiveKeys: ["users.1.email"] }
     );
     s.users.shift();
+    flush();
     s.users = { note: 1, 7: { email: "SECRET" } };
+    flush();
     expect(JSON.stringify(sent)).toContain("note");
     expect(JSON.stringify(sent)).not.toContain("SECRET");
   });
@@ -148,8 +156,11 @@ describe("sync rules on lists, entries and empty values", () => {
       { allowKeys: [2024] }
     );
     s[2024].total = 10;
+    flush();
     s[2025].total = 20;
+    flush();
     receive({ 2024: { total: { __new: 99 } }, 2025: { total: { __new: 0 } } });
+    flush();
     expect(sent).toEqual([{ 2024: { total: { __old: 1, __new: 10 } } }]);
     expect(json(s)).toEqual({ 2024: { total: 99 }, 2025: { total: 20 } });
   });
@@ -216,16 +227,22 @@ describe("sync sensitiveKeys", () => {
   it("does not send a nested sensitive value", () => {
     const { s, sent } = setup(user(), options);
     s.user.password = "secret-2";
+    flush();
     s.user.name = "Bea";
+    flush();
     expect(sent).toEqual([{ user: { name: { __old: "Ann", __new: "Bea" } } }]);
   });
 
   it("does not send it inside a replaced, added or removed parent", () => {
     const { s, sent } = setup(user(), options);
     s.user = "gone";
+    flush();
     s.user = { name: "Bea", password: "secret-2" };
+    flush();
     delete s.user;
+    flush();
     s.user = { name: "Cy", password: "secret-3" };
+    flush();
     expect(sent.length).toBe(4);
     expect(JSON.stringify(sent)).toContain("Cy");
     expect(JSON.stringify(sent)).not.toMatch(/secret|password/);
@@ -274,15 +291,19 @@ describe("sync sensitiveKeys", () => {
       { sensitiveKeys: ["users.*.email"] }
     );
     s.users.push({ id: 2, email: "secret-2" });
+    flush();
     expect(sent).toEqual([{ users: { 1: { __added: { id: 2 } } } }]);
     receive({ users: { 0: { email: "x", id: 9 } } });
+    flush();
     receive({ users: { 2: { __added: { id: 3, email: "x" } } } });
+    flush();
     expect(json(s).users).toEqual([
       { id: 9, email: "secret-1" },
       { id: 2, email: "secret-2" },
       { id: 3 },
     ]);
     receive({ users: { 1: { __removed: {} }, 2: { __removed: {} } } });
+    flush();
     expect(json(s).users).toEqual([{ id: 9, email: "secret-1" }]);
   });
 
@@ -319,14 +340,19 @@ describe("sync allowPaths and allowKeys", () => {
       { allowPaths: ["user.name", "prefs.*"] }
     );
     s.n = 1;
+    flush();
     s.user = { name: "Bea", role: "owner" };
+    flush();
     s.prefs.theme = "dark";
+    flush();
     expect(sent).toEqual([
       { user: { name: { __old: "Ann", __new: "Bea" } } },
       { prefs: { theme: { __old: "light", __new: "dark" } } },
     ]);
     receive({ n: 9, user: { __new: { name: "Cy", role: "x" } }, prefs: { font: "a" } });
+    flush();
     receive({ user: "text" });
+    flush();
     expect(json(s)).toEqual({
       user: { name: "Cy", role: "owner" },
       prefs: { theme: "dark", font: "a" },
@@ -464,6 +490,7 @@ describe("sync callbacks that guard a patch", () => {
       }
     );
     s.n = 2;
+    flush();
     expect(sent).toEqual([]);
     expect(onError).toHaveBeenCalledTimes(1);
   });

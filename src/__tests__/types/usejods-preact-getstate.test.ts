@@ -9,6 +9,7 @@ import { h, render } from "preact";
 import { cleanup } from "@testing-library/preact";
 import { store } from "../../preact-integration";
 import { useJods } from "../../preact-integration";
+import { flush, json } from "../../index";
 
 type Expect<T extends true> = T;
 type Equal<A, B> =
@@ -26,7 +27,7 @@ describe("useJods Preact getState types", () => {
       const state = useJods(counter);
       type _GetState = Expect<Equal<typeof state.getState, typeof counter.getState>>;
       type _Subscribe = Expect<Equal<typeof state.subscribe, typeof counter.subscribe>>;
-      const snap = state.getState();
+      const snap = json(state);
       type _Count = Expect<Equal<typeof snap.count, number>>;
       type _Label = Expect<Equal<typeof snap.label, string>>;
       const plain: Counter = useJods(counter);
@@ -44,6 +45,7 @@ describe("useJods Preact getState types", () => {
     const el = document.createElement("div");
     document.body.appendChild(el);
     render(h(Probe, null), el);
+    flush();
     expect(el.textContent).toBe("1");
     cleanup();
     el.remove();

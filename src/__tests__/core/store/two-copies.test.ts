@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
+import { flush, onUpdate } from "../../../index";
 
 // One page can hold two copies of the same jods, for example one by `import` and one by `require`,
 // or one file from a CDN for each part. The store is from copy A here, and what works with it from B.
@@ -43,9 +44,11 @@ describe("a store of one copy of jods and a helper of another one", () => {
     s.l[0].b = 3;
     h.flush();
     s.l.push({ b: 4 });
+    flush();
     expect(h.currentIndex).toBe(3);
     h.undo();
     h.undo();
+    flush();
     expect(A.json(s)).toEqual({ a: 1, l: [{ b: 2 }] });
   });
 
@@ -84,12 +87,13 @@ describe("a store of one copy of jods and a helper of another one", () => {
     const s = make(), other = B.store({ n: 0 });
     const double = B.computed(() => s.a * 2);
     const seen: unknown[] = [];
-    other.subscribe(() => void seen.push([other.n, s.a, double()]));
+    onUpdate(other, () => void seen.push([other.n, s.a, double()]));
     parts.batch.batch(s, () => {
       s.a = 2;
       s.a = 3;
     });
     other.n = 1;
+    flush();
     expect(seen).toEqual([[0, 1, 2], [0, 3, 6], [1, 3, 6]]);
     class E extends parts.elementA.JodsElement {
       render(this: any) {

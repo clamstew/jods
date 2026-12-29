@@ -6,7 +6,7 @@ import { h, render } from "preact";
 import { Suspense } from "preact/compat";
 import { act, cleanup } from "@testing-library/preact";
 import { useEffect, useState } from "preact/hooks";
-import { computed, onUpdate, store } from "../../..";
+import { computed, onUpdate, store, flush } from "../../..";
 import { useJods } from "../../../frameworks/preact/useJodsPreact";
 import type { TrackBox } from "../../../frameworks/track";
 
@@ -54,6 +54,7 @@ describe("useJods Preact fine-grained tracking", () => {
       return h("span", null, st.a);
     }
     const { el, unmount } = mount(h(View, null));
+    flush();
     expect(el.textContent).toBe("1");
     const before = renders;
     await act(async () => {
@@ -75,6 +76,7 @@ describe("useJods Preact fine-grained tracking", () => {
       return h("span", null, st.flag ? st.b : st.a);
     }
     const { el, unmount } = mount(h(View, null));
+    flush();
     expect(el.textContent).toBe("1");
     await act(async () => {
       s.a = 2;
@@ -102,6 +104,7 @@ describe("useJods Preact fine-grained tracking", () => {
     act(() => {
       render(h(View, { mode: "a" }), el);
     });
+    flush();
     expect(el.textContent).toBe("1");
     await act(async () => {
       s.a = 2;
@@ -110,6 +113,7 @@ describe("useJods Preact fine-grained tracking", () => {
     act(() => {
       render(h(View, { mode: "b" }), el);
     });
+    flush();
     expect(el.textContent).toBe("10");
     await act(async () => {
       s.b = 20;
@@ -131,8 +135,10 @@ describe("useJods Preact fine-grained tracking", () => {
       return h("span", null, text);
     }
     const { el, unmount } = mount(h(View, null));
+    flush();
     expect(el.textContent).toBe("1");
     boom = true;
+    flush();
     expect(() => {
       act(() => {
         render(h(View, null), el);
@@ -185,6 +191,7 @@ describe("useJods Preact fine-grained tracking", () => {
       ]);
     }
     const { el, unmount } = mount(h(View, null));
+    flush();
     expect(el.querySelector("span")!.textContent).toBe("1");
     await act(async () => {
       el.querySelector("button")!.click();
@@ -448,6 +455,7 @@ describe("useJods Preact key-set reads match core", () => {
       return h("span", null, Object.keys(st.dict).join(","));
     }
     const { el, unmount } = mount(h(View, null));
+    flush();
     expect(el.textContent).toBe("x");
     await act(async () => {
       s.dict.y = 2;
@@ -501,6 +509,7 @@ describe("useJods Preact key-set reads match core", () => {
       return h("span", null, Object.keys(st).join(","));
     }
     const { el, unmount } = mount(h(View, null));
+    flush();
     expect(el.textContent).toBe("a");
     const mounted = renders;
     await act(async () => {
@@ -579,6 +588,7 @@ describe("useJods Preact stops tracking after commit", () => {
       );
     }
     const { el, unmount } = mount(h(View, null));
+    flush();
     expect(el.textContent).toBe("1");
     await act(async () => {
       el.querySelector("button")!.click();
@@ -616,6 +626,7 @@ describe("useJods Preact stops tracking after commit", () => {
       return h("span", null, String(st.a));
     }
     const { unmount } = mount(h(View, null));
+    flush();
     expect(tracked.box?.l.length).toBe(3);
     unmount();
   });
@@ -633,6 +644,7 @@ describe("useJods Preact array key-set reads", () => {
       );
     }
     const { el, unmount } = mount(h(View, null));
+    flush();
     expect(el.textContent).toBe("a,b,c");
     await act(async () => {
       delete s.items[1];
@@ -662,6 +674,7 @@ describe("useJods Preact array key-set reads", () => {
       );
     }
     const { el, unmount } = mount(h(View, null));
+    flush();
     expect(el.textContent).toBe("plain|nosym|1");
     await act(async () => {
       (s.items as string[] & { extra?: number }).extra = 1;
@@ -694,6 +707,7 @@ describe("useJods Preact array key-set reads", () => {
     }
     const { unmount } = mount(h(View, null));
     spy.mockRestore();
+    flush();
     expect(calls).toBeLessThan(n);
     unmount();
   });

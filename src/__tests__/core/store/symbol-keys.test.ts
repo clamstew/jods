@@ -4,7 +4,7 @@
  * generation case fail on main at 4301b3e1b. The others keep current behavior.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { computed, json, onUpdate, store } from "../../../index";
+import { computed, json, onUpdate, store, flush } from "../../../index";
 import { history } from "../../../history";
 import { persist } from "../../../persist";
 import { NODE } from "../../../core/store/engine";
@@ -53,6 +53,7 @@ describe("Symbol keys are not reactive", () => {
     });
     s[tag] = 1;
     s.a = 2;
+    flush();
     expect(seen).toEqual([0]);
   });
 
@@ -60,12 +61,13 @@ describe("Symbol keys are not reactive", () => {
     const s = store({ a: 1 }) as any;
     s[tag] = 0;
     let runs = 0;
-    s.subscribe(() => {
+    onUpdate(s, () => {
       runs++;
       void s[tag];
     });
     s[tag] = 1;
     s.a = 2;
+    flush();
     expect(runs).toBe(1);
   });
 
@@ -74,6 +76,7 @@ describe("Symbol keys are not reactive", () => {
     const fn = vi.fn();
     onUpdate(s, fn);
     s.a = 2;
+    flush();
     expect(fn).toHaveBeenCalledTimes(2);
   });
 
@@ -89,10 +92,12 @@ describe("Symbol keys are not reactive", () => {
     });
     mode = 1;
     s.a = 2;
+    flush();
     expect(runs).toBe(2);
     s.a = 3;
     s.b = 1;
     s[tag] = 1;
+    flush();
     expect(runs).toBe(2);
 
     let cMode = 0;
@@ -103,14 +108,17 @@ describe("Symbol keys are not reactive", () => {
       cRuns++;
       return cMode ? t[tag] : t.a;
     });
+    flush();
     expect(c()).toBe(1);
     cMode = 1;
     t.a = 2;
+    flush();
     expect(c()).toBe(0);
     expect(cRuns).toBe(2);
     t.a = 3;
     t.b = 1;
     t[tag] = 1;
+    flush();
     expect(c()).toBe(0);
     expect(cRuns).toBe(2);
   });
@@ -125,8 +133,10 @@ describe("Symbol keys are not reactive", () => {
       void s[tag];
     });
     s.a = 2;
+    flush();
     expect(runs).toBe(2);
     s[tag] = 1;
+    flush();
     expect(runs).toBe(2);
   });
 
@@ -146,6 +156,7 @@ describe("Symbol keys are not reactive", () => {
         read(s);
       });
       s.a = 2;
+      flush();
       expect(runs).toBe(2);
     }
   });
@@ -189,16 +200,18 @@ describe("Symbol keys are not reactive", () => {
     let keys = 0;
     let gs = 0;
     const keysC = computed(() => (keys++, Object.keys(s).join()));
-    s.subscribe(() => {
+    onUpdate(s, () => {
       gs++;
-      s.getState();
+      json(s);
     });
     keysC();
     s.b = 2;
+    flush();
     expect(keysC()).toBe("a,b");
     expect(keys).toBe(2);
     expect(gs).toBe(2);
     delete s.b;
+    flush();
     expect(keysC()).toBe("a");
     expect(keys).toBe(3);
     expect(gs).toBe(3);
@@ -218,12 +231,15 @@ describe("history, persist, and a Symbol write", () => {
     s[tag] = 9;
     await Promise.resolve();
     h.flush();
+    flush();
     expect(h.canUndo).toBe(false);
     s.a = 2;
     await Promise.resolve();
     h.flush();
+    flush();
     expect(h.canUndo).toBe(true);
     h.undo();
+    flush();
     expect(s.a).toBe(1);
     expect(s[tag]).toBe(9);
     h.destroy();
@@ -248,6 +264,7 @@ describe("history, persist, and a Symbol write", () => {
       expect(JSON.parse(mem["sym-keys"] || "{}").a).toBe(2);
     });
     const saved = JSON.parse(mem["sym-keys"]);
+    flush();
     expect(saved.a).toBe(2);
     expect(Object.keys(saved).some((k) => k.startsWith("Symbol("))).toBe(false);
     if (typeof stop === "function") stop();

@@ -11,6 +11,7 @@ import { useJods } from "../../../frameworks/react/useJods";
 import { store } from "../../../core/store";
 import * as React from "react";
 import { batch } from "../../../batch/index";
+import { flush } from "../../../index";
 
 // Mock the example from documentation
 interface TodoItem {
@@ -140,6 +141,7 @@ describe("React Batching Integration", () => {
     render(<TodoApp />);
 
     // Check initial state
+    flush();
     expect(screen.getByTestId("loading-state").textContent).toBe("Ready");
     expect(screen.queryAllByTestId(/todo-item/)).toHaveLength(0);
 
@@ -153,6 +155,7 @@ describe("React Batching Integration", () => {
     });
 
     // After the batch operation, loading should be false and todo should be added
+    flush();
     expect(screen.getByTestId("loading-state").textContent).toBe("Ready");
     expect(screen.queryAllByTestId(/todo-item/)).toHaveLength(1);
     expect(screen.getByTestId(/todo-text/).textContent).toBe("Test Todo");
@@ -171,6 +174,7 @@ describe("React Batching Integration", () => {
 
     // Verify todo exists and is not completed
     const checkbox = screen.getByTestId("todo-checkbox-123");
+    flush();
     expect(checkbox).toBeInTheDocument();
     expect(checkbox).not.toBeChecked();
 
@@ -180,6 +184,7 @@ describe("React Batching Integration", () => {
     });
 
     // Verify todo is now completed
+    flush();
     expect(screen.getByTestId("todo-checkbox-123")).toBeChecked();
   });
 
@@ -220,6 +225,7 @@ describe("React Batching Integration", () => {
     });
 
     // Should only render once for the batch, not for each property change
+    flush();
     expect(renderSpy).toHaveBeenCalledTimes(1);
 
     // Final state should reflect all changes

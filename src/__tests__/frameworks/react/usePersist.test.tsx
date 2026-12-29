@@ -11,6 +11,7 @@ import {
 import { usePersist } from "../../../frameworks/react";
 import { store } from "../../../core/store";
 import * as React from "react";
+import { flush } from "../../../index";
 
 // Define interfaces for our test stores
 interface TestStore {
@@ -150,6 +151,7 @@ describe("usePersist React hook", () => {
     // Wait for persistence
     await waitFor(() => {
       const saved = JSON.parse(mockStorage.data["test-key"] || "{}");
+      flush();
       expect(saved.count).toBe(1);
     });
 
@@ -161,6 +163,7 @@ describe("usePersist React hook", () => {
     // Wait for persistence
     await waitFor(() => {
       const saved = JSON.parse(mockStorage.data["test-key"] || "{}");
+      flush();
       expect(saved.name).toBe("Updated");
     });
   });
@@ -211,6 +214,7 @@ describe("usePersist React hook", () => {
     );
 
     // Initially loading
+    flush();
     expect(screen.getByTestId("loading").textContent).toBe("Loading");
 
     // Wait for async loading to complete

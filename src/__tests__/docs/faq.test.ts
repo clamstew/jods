@@ -9,6 +9,7 @@ import { history } from "../../history";
 import { html, render } from "../../html";
 import { persist as persistAny } from "../../persist";
 import { persist } from "../../persist/local";
+import { flush, onUpdate } from "../../index";
 
 // People read this page as a whole, agents take one entry. So every entry must
 // stand alone, stay short, and link only to places that exist.
@@ -170,8 +171,10 @@ describe("the answers are true", () => {
       "(id, index) => { dragged = id; drop(index); }",
     );
     drop(1, 2);
+    flush();
     expect(todos.items.map((item) => item.id)).toEqual([2, 3, 1]);
     past.undo();
+    flush();
     expect(todos.items.map((item) => item.id)).toEqual([1, 2, 3]);
   });
 
@@ -200,10 +203,12 @@ describe("the answers are true", () => {
     const el = document.body.appendChild(
       document.createElement("faq-user-page"),
     );
+    flush();
     expect(el.textContent).toBe("Loading…");
     await new Promise((done) => setTimeout(done));
     expect(el.textContent).toBe("Pip");
     el.remove();
+    flush();
     expect(signal!.aborted).toBe(true);
     // An error page is not a user
     page.user = null;
@@ -227,6 +232,7 @@ describe("the answers are true", () => {
     location.hash = "";
     run("pages", { location, addEventListener }, "MyApp").define("faq-my-app");
     const el = document.body.appendChild(document.createElement("faq-my-app"));
+    flush();
     expect(el.querySelector("home-page")).not.toBeNull();
     location.hash = "#cart";
     window.dispatchEvent(new Event("hashchange"));
@@ -249,14 +255,17 @@ describe("the answers are true", () => {
     input.value = "Dewey";
     settings.name = "Other";
     render(box, template(settings, html));
+    flush();
     expect(input.value).toBe("Dewey");
     box
       .querySelector("form")!
       .dispatchEvent(new Event("submit", { cancelable: true }));
+    flush();
     expect(settings.name).toBe("Dewey");
     render(box, template(settings, html));
     settings.name = "Theirs";
     render(box, template(settings, html));
+    flush();
     expect(input.value).toBe("Theirs");
   });
 
@@ -278,6 +287,7 @@ describe("the answers are true", () => {
     }
     let steps = 0;
     for (; past.canUndo; steps++) past.undo();
+    flush();
     expect(steps).toBe(50);
   });
 
@@ -309,12 +319,14 @@ describe("the answers are true", () => {
     el.items = todos.items;
     el.items.push(2);
     el.items = [...el.items, 3];
+    flush();
     expect(jods.json(todos).items).toEqual([1, 2]);
   });
 
   it("a deleted nested key comes back after a reload, unless it is null or the start is empty", () => {
     const reload = (start: object, change: (colors: any) => void, full = false) => {
       localStorage.clear();
+      flush();
       for (const first of [true, false]) {
         const s: any = jods.store({ colors: { ...start }, list: [1, 2] });
         const stop: any = full
@@ -322,10 +334,14 @@ describe("the answers are true", () => {
           : persist(s, "k");
         if (first) {
           Object.assign(s.colors, { a: 1, b: 2 });
+          flush();
           change(s.colors);
+          flush();
           s.list.pop();
+          flush();
         }
         stop();
+        flush();
         if (!first) return jods.json(s);
       }
     };
@@ -342,6 +358,7 @@ describe("the answers are true", () => {
 
   it("two stores share an entry, and a throttle saves during a drag", () => {
     localStorage.clear();
+    flush();
     vi.useFakeTimers();
     try {
       const user = jods.store({ name: "Pip" });
@@ -354,6 +371,7 @@ describe("the answers are true", () => {
       const stopLean = persist(lean, "lean");
       for (let ms = 0; ms < 3500; ms += 50) {
         cart.x = lean.x = ms;
+        flush();
         vi.advanceTimersByTime(50);
       }
       expect(JSON.parse(localStorage.getItem("my-app")!)).toEqual({
@@ -364,7 +382,9 @@ describe("the answers are true", () => {
       vi.advanceTimersByTime(100);
       expect(localStorage.getItem("lean")).toBe('{"x":3450}');
       stop();
+      flush();
       stopLean();
+      flush();
     } finally {
       vi.useRealTimers();
     }
@@ -379,8 +399,10 @@ describe("the answers are true", () => {
     const child: any = document.createElement("faq-child-list");
     child.items = cart.items;
     child.items.push("b");
+    flush();
     expect(cart.items).toEqual(["a", "b"]);
     child.items = ["c"];
+    flush();
     expect(cart.items).toEqual(["a", "b"]);
   });
 
@@ -390,6 +412,7 @@ describe("the answers are true", () => {
       render(box, template);
       return box.querySelector("textarea")!.value;
     };
+    flush();
     expect(shown(html`<textarea value=${"Hi"}></textarea>`)).toBe("Hi");
     expect(shown(html`<textarea>${"Hi"}</textarea>`)).not.toBe("Hi");
     expect(shown(html`<textarea .defaultValue=${"Hi"}></textarea>`)).toBe("Hi");
@@ -399,15 +422,18 @@ describe("the answers are true", () => {
     const { list, selected } = run("selected-item", {}, "{ list, selected }");
     const past = history(list);
     const seen: string[] = [];
-    list.subscribe(() => seen.push(list.rows[0].title));
+    onUpdate(list, () => seen.push(list.rows[0].title));
     jods.json(list);
     selected().title = "Oat milk";
+    flush();
     expect(seen.at(-1)).toBe("Oat milk");
     expect(jods.json(list).rows[0].title).toBe("Oat milk");
     past.undo();
     selected().title = "Rice milk";
+    flush();
     expect(list.rows[0].title).toBe("Rice milk");
     list.rows.shift();
+    flush();
     expect(selected()).toBeUndefined();
   });
 
@@ -418,6 +444,7 @@ describe("the answers are true", () => {
     list.rows[0].title = "b";
     past.undo();
     list.selected.title = "c";
+    flush();
     expect(list.rows[0].title).toBe("c");
   });
 
@@ -428,6 +455,7 @@ describe("the answers are true", () => {
       html`<i aria-expanded=${false}></i
         ><b aria-expanded=${String(false)}></b>`,
     );
+    flush();
     expect(
       Array.from(box.children, (el) => el.getAttribute("aria-expanded")),
     ).toEqual(["false", "false"]);
@@ -444,6 +472,7 @@ describe("the answers are true", () => {
     app.user.name = "Ash";
     past.undo();
     user.name = "lost";
+    flush();
     expect(app.user.name).toBe("lost");
     expect(app.due).toEqual(new Date(0));
     expect(app.tags).toEqual(new Map([["a", 1]]));

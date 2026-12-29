@@ -9,6 +9,7 @@ import { store } from "../../core";
 import { JodsElement, type JodsRenderResult } from "../../element";
 import { h } from "../../h";
 import { html } from "../../html";
+import { flush } from "../../index";
 
 const tick = () => new Promise<void>((r) => setTimeout(r));
 
@@ -37,6 +38,7 @@ describe("JodsElement Node render mounting", () => {
     El.define(uniqueName("node-light"));
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(el.querySelector("b")!.textContent).toBe("1");
     s.n = 4;
     await tick();
@@ -54,6 +56,7 @@ describe("JodsElement Node render mounting", () => {
     El.define(uniqueName("node-create"));
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(el.querySelector("div")!.textContent).toBe("plain");
   });
 
@@ -69,6 +72,7 @@ describe("JodsElement Node render mounting", () => {
     El.define(uniqueName("node-shadow"));
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(el.shadowRoot).toBeTruthy();
     expect(el.querySelector("span")).toBeNull();
     expect(el.shadowRoot!.querySelector("span")!.textContent).toBe("2");
@@ -99,6 +103,7 @@ describe("JodsElement Node render mounting", () => {
     const fragEl = new FragEl();
     const textEl = new TextEl();
     document.body.append(fragEl, textEl);
+    flush();
     expect(Array.from(fragEl.querySelectorAll("i")).map((n) => n.textContent)).toEqual([
       "A",
       "B",
@@ -119,6 +124,7 @@ describe("JodsElement Node render mounting", () => {
     List.define(uniqueName("node-arr"));
     const el = new List();
     document.body.appendChild(el);
+    flush();
     expect(Array.from(el.querySelectorAll("li")).map((n) => n.textContent)).toEqual([
       "A",
       "B",
@@ -142,6 +148,7 @@ describe("JodsElement Node render mounting", () => {
     El.define(uniqueName("node-mixed"));
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(el.textContent).toBe("x 7z");
     expect(el.querySelector("em")).toBeTruthy();
     expect(el.querySelector("b")!.textContent).toBe("z");
@@ -158,6 +165,7 @@ describe("JodsElement Node render mounting", () => {
     El.define(uniqueName("node-null"));
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(el.querySelector("b")!.textContent).toBe("on");
     s.show = false;
     await tick();
@@ -176,6 +184,7 @@ describe("JodsElement Node render mounting", () => {
     El.define(uniqueName("node-false"));
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(el.childNodes.length).toBe(1);
     s.show = false;
     await tick();
@@ -193,6 +202,7 @@ describe("JodsElement Node render mounting", () => {
     El.define(uniqueName("node-undef"));
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(el.textContent).toBe("1");
     s.n = 3;
     await tick();
@@ -216,6 +226,7 @@ describe("JodsElement Node render mounting", () => {
     const el = new El();
     document.body.appendChild(el);
     const b = el.querySelector("b")!;
+    flush();
     expect(b.textContent).toBe("1");
     s.n = 8;
     await tick();
@@ -290,6 +301,7 @@ describe("JodsElement Node render mounting", () => {
     const el = new El();
     document.body.appendChild(el);
     const b = el.querySelector("b")!;
+    flush();
     expect(b.textContent).toBe("1");
     s.n = 5;
     await tick();
@@ -327,6 +339,7 @@ describe("JodsElement Node render mounting", () => {
     const z = new NullEl();
     const v = new VoidEl();
     document.body.append(n, a, z, v);
+    flush();
     expect(n.querySelector("b")!.textContent).toBe("ok");
     expect(a.querySelectorAll("i").length).toBe(2);
     expect(z.childNodes.length).toBe(0);

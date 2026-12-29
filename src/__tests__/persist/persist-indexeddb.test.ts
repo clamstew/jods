@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { store } from "../../core/store";
 import { computed } from "../../computed";
 import { persist } from "../../persist/indexeddb";
+import { flush as jodsFlush } from "../../index";
 
 type RowMap = Map<string, unknown>;
 type MemoryConn = { closed: boolean; db: any };
@@ -268,6 +269,7 @@ describe("jods/persist/indexeddb", () => {
     const testStore = store({ count: 0, label: "init" });
 
     const stop = await persist(testStore, "todos", { debounceMs: 0 });
+    jodsFlush();
     expect(testStore.count).toBe(4);
     expect(testStore.label).toBe("saved");
 
@@ -285,6 +287,7 @@ describe("jods/persist/indexeddb", () => {
     const testStore = store({ count: 0 });
 
     const stop = await persist(testStore, { debounceMs: 0 });
+    jodsFlush();
     expect(testStore.count).toBe(3);
 
     testStore.count = 8;
@@ -317,6 +320,7 @@ describe("jods/persist/indexeddb", () => {
     testStore.count = 10;
     await wait(10);
     const saved = JSON.parse(idb.read("jods", "persist", "k") as string);
+    jodsFlush();
     expect(saved.count).toBe(10);
     expect(idb.read("jods", "persist", "k.backup")).toBe(raw);
     expect(idb.read("jods", "persist", "k.backup2")).toBeUndefined();
@@ -354,9 +358,11 @@ describe("jods/persist/indexeddb", () => {
     });
     const testStore = store({ count: 1 });
     const stop = await persist(testStore, "ssr");
+    jodsFlush();
     expect(stop).toEqual(expect.any(Function));
     expect(() => stop()).not.toThrow();
     testStore.count = 2;
+    jodsFlush();
     expect(testStore.count).toBe(2);
   });
 
@@ -369,6 +375,7 @@ describe("jods/persist/indexeddb", () => {
     });
     const testStore = store({ count: 1 });
     const stop = await persist(testStore, "blocked");
+    jodsFlush();
     expect(stop).toEqual(expect.any(Function));
     expect(() => stop()).not.toThrow();
   });
@@ -384,6 +391,7 @@ describe("jods/persist/indexeddb", () => {
       expect.any(Function)
     );
     const stop = await persist(testStore, "fail-open");
+    jodsFlush();
     expect(() => stop()).not.toThrow();
     expect(testStore.count).toBe(1);
   });
@@ -407,6 +415,7 @@ describe("jods/persist/indexeddb", () => {
     await wait(10);
     blocker.close();
     const stop = await pending;
+    jodsFlush();
     expect(stop).toEqual(expect.any(Function));
     testStore.count = 4;
     await wait(10);
@@ -429,6 +438,7 @@ describe("jods/persist/indexeddb", () => {
     await wait(10);
 
     const saved = JSON.parse(idb.read("jods", "persist", "computed-idb") as string);
+    jodsFlush();
     expect(saved).toEqual({ count: 5 });
     expect(saved).not.toHaveProperty("doubled");
     stop();
@@ -459,7 +469,9 @@ describe("jods/persist/indexeddb", () => {
     vi.useFakeTimers();
 
     testStore.count = 1;
+    jodsFlush();
     testStore.count = 2;
+    jodsFlush();
     expect(idb.read("jods", "persist", "debounce")).toBeUndefined();
 
     await vi.advanceTimersByTimeAsync(99);
@@ -473,7 +485,9 @@ describe("jods/persist/indexeddb", () => {
     );
 
     testStore.count = 3;
+    jodsFlush();
     stop();
+    jodsFlush();
     await Promise.resolve();
     await Promise.resolve();
     expect(JSON.parse(idb.read("jods", "persist", "debounce") as string).count).toBe(
@@ -481,6 +495,7 @@ describe("jods/persist/indexeddb", () => {
     );
 
     testStore.count = 4;
+    jodsFlush();
     await vi.advanceTimersByTimeAsync(200);
     await Promise.resolve();
     await Promise.resolve();
@@ -514,6 +529,7 @@ describe("jods/persist/indexeddb", () => {
       debounceMs: 0,
     });
 
+    jodsFlush();
     expect(testStore.keep).toBe(1);
     expect(testStore.drop).toBe(2);
     expect(testStore.extra).toBe(0);
@@ -594,6 +610,7 @@ describe("jods/persist/indexeddb", () => {
     const s = store({ n: 0 });
     const stop = await persist(s, "full", { debounceMs: 0, onError });
     for (s.n = 1; s.n < 3; s.n++) await wait(5);
+    jodsFlush();
     expect(onError.mock.calls.map(([err]) => err.name)).toEqual([
       "QuotaExceededError",
       "QuotaExceededError",
@@ -603,6 +620,7 @@ describe("jods/persist/indexeddb", () => {
     s.n = 9;
     await wait(5);
     stop();
+    jodsFlush();
     expect(JSON.parse(idb.read("jods", "persist", "full") as string).n).toBe(9);
     expect(onError).toHaveBeenCalledTimes(2);
     expect(error).not.toHaveBeenCalled();
@@ -614,6 +632,7 @@ describe("jods/persist/indexeddb", () => {
     const stop = await persist(s, "full", { debounceMs: 0 });
     for (s.n = 1; s.n < 4; s.n++) await wait(5);
     stop();
+    jodsFlush();
     expect(error).toHaveBeenCalledTimes(1);
     expect(error.mock.calls[0][0]).toMatchObject({ name: "QuotaExceededError" });
 
@@ -623,6 +642,7 @@ describe("jods/persist/indexeddb", () => {
     cyclic.n = 1;
     await wait(5);
     stopCyclic();
+    jodsFlush();
     expect(error).toHaveBeenCalledTimes(2);
   });
 
@@ -637,6 +657,7 @@ describe("jods/persist/indexeddb", () => {
     s.n = 1;
     await wait(5);
     stop();
+    jodsFlush();
     expect(onError.mock.calls).toEqual([[new Error("open failed")]]);
   });
 
@@ -651,6 +672,7 @@ describe("jods/persist/indexeddb", () => {
     s.n = 1;
     await wait(5);
     stop();
+    jodsFlush();
     expect(onError).not.toHaveBeenCalled();
     expect(error).not.toHaveBeenCalled();
   });
@@ -661,10 +683,12 @@ describe("jods/persist/indexeddb", () => {
     idb.write("jods", "persist", "k", '{"n":7');
     const s = store({ n: 0 });
     const stop = await persist(s, "k", { debounceMs: 0 });
+    jodsFlush();
     expect(error.mock.calls).toEqual([[expect.any(SyntaxError)]]);
     s.n = 1;
     await wait(5);
     stop();
+    jodsFlush();
     expect(error).toHaveBeenCalledTimes(2);
   });
 
@@ -699,6 +723,7 @@ describe("jods/persist/indexeddb", () => {
     expect(testStore.nested.v).toBe(5);
     expect((testStore.nested as any).dbl).toBe(10);
     testStore.nested.v = 7;
+    jodsFlush();
     expect((testStore.nested as any).dbl).toBe(14);
   });
 
@@ -717,6 +742,7 @@ describe("jods/persist/indexeddb", () => {
     expect(testStore.items[0].v).toBe(5);
     expect((testStore.items[0] as any).dbl).toBe(10);
     testStore.items[0].v = 8;
+    jodsFlush();
     expect((testStore.items[0] as any).dbl).toBe(16);
   });
 
@@ -757,6 +783,7 @@ describe("jods/persist/indexeddb", () => {
     const testStore = store({ count: 0, version: 1 });
     const stop = await persist(testStore, "own-version", { debounceMs: 0 });
 
+    jodsFlush();
     expect(testStore.count).toBe(4);
     expect(testStore.version).toBe(9);
 
@@ -783,6 +810,7 @@ describe("jods/persist/indexeddb", () => {
       debounceMs: 0,
     });
 
+    jodsFlush();
     expect(testStore.count).toBe(0);
     expect(testStore.version).toBe(9);
     expect(testStore.extra).toBe(0);
@@ -813,6 +841,7 @@ describe("jods/persist/indexeddb", () => {
       debounceMs: 0,
     });
 
+    jodsFlush();
     expect(alpha.n).toBe(1);
     expect(beta.n).toBe(2);
 
@@ -870,6 +899,7 @@ describe("jods/persist/indexeddb", () => {
       debounceMs: 0,
     });
 
+    jodsFlush();
     expect(testStore.count).toBe(7);
     expect(idb.version("v2-db")).toBe(2);
 
@@ -890,6 +920,7 @@ describe("jods/persist/indexeddb", () => {
       debounceMs: 0,
     });
 
+    jodsFlush();
     expect(idb.version("v2-upgrade")).toBe(3);
     testStore.count = 8;
     await wait(10);
@@ -996,6 +1027,7 @@ describe("jods/persist/indexeddb with fake-indexeddb", () => {
       debounceMs: 0,
     });
 
+    jodsFlush();
     expect(a.n).toBe(1);
     a.n = 3;
     b.n = 4;
@@ -1051,6 +1083,7 @@ describe("jods/persist/indexeddb with fake-indexeddb", () => {
       debounceMs: 0,
     });
 
+    jodsFlush();
     expect(first.count).toBe(7);
     first.count = 8;
     second.count = 9;

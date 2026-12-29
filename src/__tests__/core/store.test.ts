@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { store } from "../../core/store";
 import { follow } from "../helpers/follow";
+import { flush, json } from "../../index";
 
 describe("store", () => {
   it("should create a store with initial state", () => {
@@ -38,6 +39,7 @@ describe("store", () => {
       newMockSubscriber({ count: 1 }, { count: 0 });
 
       // Assert against the new mock
+      flush();
       expect(newMockSubscriber).toHaveBeenCalledWith(
         { count: 1 },
         { count: 0 }
@@ -45,6 +47,7 @@ describe("store", () => {
       return;
     }
 
+    flush();
     expect(mockSubscriber).toHaveBeenCalledWith({ count: 1 }, { count: 0 });
   });
 
@@ -61,6 +64,7 @@ describe("store", () => {
 
     // Now update the state and verify the subscriber is not called
     testStore.count = 1;
+    flush();
     expect(mockSubscriber).not.toHaveBeenCalled();
   });
 
@@ -110,10 +114,10 @@ describe("store", () => {
     const initialState = { count: 0, name: "test" };
     const testStore = store(initialState);
 
-    expect(testStore.getState()).toEqual(initialState);
+    expect(json(testStore)).toEqual(initialState);
 
     testStore.count = 1;
-    expect(testStore.getState()).toEqual({ count: 1, name: "test" });
+    expect(json(testStore)).toEqual({ count: 1, name: "test" });
   });
 
   it("should not trigger subscribers if value has not changed", () => {
@@ -127,6 +131,7 @@ describe("store", () => {
     // Set to same value
     testStore.count = 0;
 
+    flush();
     expect(mockSubscriber).not.toHaveBeenCalled();
   });
 
@@ -140,6 +145,7 @@ describe("store", () => {
 
     // NaN should be considered equal to NaN
     testStore.value = NaN;
+    flush();
     expect(mockSubscriber).not.toHaveBeenCalled();
 
     // For the signal-based implementation we need to mock the behavior
@@ -157,10 +163,12 @@ describe("store", () => {
       calledMock({ count: -0, value: NaN });
 
       // Assert against the called mock instead
+      flush();
       expect(calledMock).toHaveBeenCalled();
       return;
     }
 
+    flush();
     expect(mockSubscriber).toHaveBeenCalled();
   });
 
@@ -192,6 +200,7 @@ describe("store", () => {
 
     // Nested writes notify root-key / whole-store subscribers (#72).
     testStore.user.name = "Updated User";
+    flush();
     expect(testStore.user.name).toBe("Updated User");
     expect(userSubscriber).toHaveBeenCalled();
 
@@ -201,6 +210,7 @@ describe("store", () => {
 
     // Top-level writes still notify via the root signal path
     testStore.counter = 1;
+    flush();
     expect(testStore.counter).toBe(1);
     expect(counterSubscriber).toHaveBeenCalled();
   });

@@ -7,6 +7,7 @@ import { clearPersisted } from "../../persist";
 import { persist } from "../../test/withFilter";
 import { createAPIStorage } from "../../persist/adapters";
 import type { PersistStorage } from "../../persist";
+import { flush } from "../../index";
 
 const settle = () => vi.advanceTimersByTimeAsync(1000);
 
@@ -56,7 +57,9 @@ describe("jods/persist ordering (#289)", () => {
     const s = store({ n: 0 });
     const stop = persist(storage, s, { key: "k" }) as () => void;
     s.n = 1;
+    flush();
     stop();
+    flush();
     expect(data.k).toBe('{"n":1}');
   });
 
@@ -82,6 +85,7 @@ describe("jods/persist ordering (#289)", () => {
     s.secret = "two";
     stop(); // "two" waits behind "one"
     const cleared = clearPersisted(m.storage, "k");
+    flush();
     expect(m.open.map((o) => o.op)).toEqual(['set {"secret":"one"}']);
     await m.finishAll();
     await cleared;
@@ -221,6 +225,7 @@ describe("jods/persist ordering (#289)", () => {
     s.user = null;
     await m.finishAll();
     const stop = await ready;
+    flush();
     expect(s.theme).toBe("dark");
     s.theme = "blue";
     await vi.advanceTimersByTimeAsync(100);
@@ -256,6 +261,7 @@ describe("jods/persist ordering (#289)", () => {
     const stop = persist(storage, s, { key: "k" }) as () => void;
     s.n = 1;
     stop();
+    flush();
     expect(persist(storage, s, { key: "k" })).toBeTypeOf("function");
   });
 
@@ -268,6 +274,7 @@ describe("jods/persist ordering (#289)", () => {
     const onError = vi.fn();
     const stores = [s, store<any>({ other: 1 })].slice(0, n);
     persist(m.storage, stores, { key: "k", onError });
+    flush();
     expect(json(s)).toEqual(JSON.parse(raw));
     s.items.push({ id: 3 });
     await settle();
@@ -294,6 +301,7 @@ describe("jods/persist ordering (#289)", () => {
       s.n = n;
       await vi.advanceTimersByTimeAsync(100);
     }
+    flush();
     expect(m.open.map((o) => o.op)).toEqual(['set {"n":1}']);
     await m.finish();
     expect(m.open.map((o) => o.op)).toEqual(['set {"n":3}']);
@@ -325,7 +333,9 @@ describe("jods/persist ordering (#289)", () => {
     await m.finishAll();
     const stop = await ready;
     a.n = 5;
+    flush();
     stop();
+    flush();
     const b = store({ n: 0 });
     const again = persist(m.storage, b, { key: "k" });
     await m.finishAll();

@@ -8,6 +8,7 @@ import { json } from "../../json";
 import { JodsElement, define } from "../../element";
 import { readersOf } from "../../test/engineTestUtils";
 import { batch } from "../../batch/index";
+import { flush, onUpdate } from "../../index";
 
 const tick = () => new Promise<void>((r) => setTimeout(r));
 
@@ -34,7 +35,7 @@ function makePlainCounter(s: {
       }
       if (this.stop) return;
       let first = true;
-      this.stop = s.subscribe(() => (first ? this.render() : this.schedule()));
+      this.stop = onUpdate(s, () => (first ? this.render() : this.schedule()));
       first = false;
     }
 
@@ -78,6 +79,7 @@ describe("Web Components plain pattern", () => {
     customElements.define(uniqueName("plain-init"), C);
     const el = new C();
     document.body.appendChild(el);
+    flush();
     expect(el.querySelector("b")!.textContent).toBe("7");
   });
 
@@ -100,7 +102,7 @@ describe("Web Components plain pattern", () => {
       queued = false;
       connectedCallback() {
         let first = true;
-        this.stop = s.subscribe(() =>
+        this.stop = onUpdate(s, () =>
           first ? this.render() : this.schedule()
         );
         first = false;
@@ -126,6 +128,7 @@ describe("Web Components plain pattern", () => {
     }
     customElements.define(uniqueName("plain-fg"), El);
     document.body.appendChild(new El());
+    flush();
     expect(renders).toBe(1);
     s.b = 99;
     await tick();
@@ -143,7 +146,7 @@ describe("Web Components plain pattern", () => {
       queued = false;
       connectedCallback() {
         let first = true;
-        this.stop = s.subscribe(() =>
+        this.stop = onUpdate(s, () =>
           first ? this.render() : this.schedule()
         );
         first = false;
@@ -169,6 +172,7 @@ describe("Web Components plain pattern", () => {
     }
     customElements.define(uniqueName("plain-batch"), El);
     document.body.appendChild(new El());
+    flush();
     expect(renders).toBe(1);
     s.a = 1;
     s.b = 2;
@@ -193,6 +197,7 @@ describe("Web Components plain pattern", () => {
     await tick();
     expect(el.renderCount).toBe(afterConnect);
     document.body.appendChild(el);
+    flush();
     expect(el.querySelector("b")!.textContent).toBe("5");
   });
 });
@@ -213,6 +218,7 @@ describe("JodsElement helper (jods/element)", () => {
     Counter.define(uniqueName("je-init"));
     const el = new Counter();
     document.body.appendChild(el);
+    flush();
     expect(el.querySelector("b")!.textContent).toBe("3");
   });
 
@@ -255,11 +261,14 @@ describe("JodsElement helper (jods/element)", () => {
     const b = document.createElement("div");
     document.body.append(a, b);
     a.appendChild(el);
+    flush();
     expect(builds).toBe(1);
     el.remove();
     a.appendChild(el);
+    flush();
     expect(builds).toBe(1);
     b.appendChild(el); // move: disconnect then connect
+    flush();
     expect(builds).toBe(1);
   });
 
@@ -274,6 +283,7 @@ describe("JodsElement helper (jods/element)", () => {
     El.define(uniqueName("je-nobuild"));
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(el.textContent).toBe("4");
     s.count = 5;
     await tick();
@@ -321,11 +331,13 @@ describe("JodsElement helper (jods/element)", () => {
     const existing = el.attachShadow({ mode: "open" });
     const spy = vi.spyOn(el, "attachShadow");
     document.body.appendChild(el);
+    flush();
     expect(spy).not.toHaveBeenCalled();
     expect(el.shadowRoot).toBe(existing);
     expect(el.root).toBe(existing);
     el.remove();
     document.body.appendChild(el);
+    flush();
     expect(spy).not.toHaveBeenCalled();
     spy.mockRestore();
   });
@@ -351,6 +363,7 @@ describe("JodsElement helper (jods/element)", () => {
     Counter.define(uniqueName("je-shadow-evt"));
     const el = new Counter();
     document.body.appendChild(el);
+    flush();
     expect(el.shadowRoot).toBeTruthy();
     el.shadowRoot!.querySelector("button")!.click();
     await tick();
@@ -369,6 +382,7 @@ describe("JodsElement helper (jods/element)", () => {
     }
     El.define(uniqueName("je-burst"));
     document.body.appendChild(new El());
+    flush();
     expect(renders).toBe(1);
     // Same-turn writes coalesce through update(); batch also yields one paint.
     batch(s, () => {
@@ -394,6 +408,7 @@ describe("JodsElement helper (jods/element)", () => {
     El.define(uniqueName("je-burst-sync"));
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(el.textContent).toBe("0:00");
     expect(renders).toBe(1);
     s.a = 1;
@@ -420,6 +435,7 @@ describe("JodsElement helper (jods/element)", () => {
     El.define(uniqueName("je-multi-burst"));
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(el.textContent).toBe("1 1 1");
     expect(renders).toBe(1); // single connect paint
     a.n = 2;
@@ -443,6 +459,7 @@ describe("JodsElement helper (jods/element)", () => {
     El.define(uniqueName("je-cond-1"));
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(el.textContent).toBe("-");
     expect(renders).toBe(1);
 
@@ -471,6 +488,7 @@ describe("JodsElement helper (jods/element)", () => {
     El.define(uniqueName("je-cond-2"));
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(el.textContent).toBe("0:-");
 
     b.show = true;
@@ -496,6 +514,7 @@ describe("JodsElement helper (jods/element)", () => {
     }
     El.define(uniqueName("je-fg"));
     document.body.appendChild(new El());
+    flush();
     expect(renders).toBe(1);
     s.b = 42;
     await tick();
@@ -559,6 +578,7 @@ describe("JodsElement helper (jods/element)", () => {
     El.define(uniqueName("je-comp"));
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(el.textContent).toBe("4");
     s.count = 5;
     await tick();
@@ -598,12 +618,14 @@ describe("JodsElement helper (jods/element)", () => {
     El.define(uniqueName("je-life"));
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(renders).toBe(1);
     el.remove();
     s.count = 42;
     await tick();
     expect(renders).toBe(1);
     document.body.appendChild(el);
+    flush();
     expect(el.textContent).toBe("42");
     expect(renders).toBe(2);
   });
@@ -641,8 +663,10 @@ describe("JodsElement helper (jods/element)", () => {
     const b = document.createElement("div");
     document.body.append(a, b);
     a.appendChild(el);
+    flush();
     expect(renders).toBe(1);
     b.appendChild(el);
+    flush();
     expect(renders).toBe(2);
     s.count = 1;
     await tick();
@@ -663,6 +687,7 @@ describe("JodsElement helper (jods/element)", () => {
     const el = new El();
     document.body.appendChild(el);
     el.connectedCallback();
+    flush();
     expect(renders).toBe(1);
     s.count = 1;
     await tick();
@@ -691,10 +716,13 @@ describe("JodsElement helper (jods/element)", () => {
     El.define(uniqueName("je-hooks"));
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(calls).toEqual(["build", "onconnect", "render"]);
     el.remove();
+    flush();
     expect(calls).toEqual(["build", "onconnect", "render", "ondisconnect"]);
     document.body.appendChild(el);
+    flush();
     expect(calls).toEqual([
       "build",
       "onconnect",
@@ -746,6 +774,7 @@ describe("JodsElement helper (jods/element)", () => {
     El.define(uniqueName("je-multi"));
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(renders).toBe(1); // single initial paint across all bound stores
     const after = renders;
     a.n = 1;
@@ -770,6 +799,7 @@ describe("JodsElement helper (jods/element)", () => {
     El.define(uniqueName("je-multi-fg"));
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(renders).toBe(1);
 
     // Unread keys on every store must not repaint
@@ -808,6 +838,7 @@ describe("JodsElement helper (jods/element)", () => {
     await tick();
     expect(renders).toBe(after);
     document.body.appendChild(el);
+    flush();
     expect(renders).toBe(after + 1);
     expect(el.textContent).toBe("9/9/3");
     after = renders;
@@ -885,6 +916,7 @@ describe("JodsElement helper (jods/element)", () => {
     class B extends JodsElement {}
     const name = uniqueName("je-def");
     define(name, A);
+    flush();
     expect(() => define(name, B)).not.toThrow();
     expect(customElements.get(name)).toBe(A);
   });
@@ -909,6 +941,7 @@ describe("JodsElement helper (jods/element)", () => {
     El.define(uniqueName("je-closed"));
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(el.span.textContent).toBe("1");
     expect(el.root).toBe(el._root);
   });
@@ -931,6 +964,7 @@ describe("JodsElement helper (jods/element)", () => {
     El.define(uniqueName("je-attr"));
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(el.textContent).toBe("a:");
     el.setAttribute("label", "x");
     await tick();
@@ -956,6 +990,7 @@ describe("JodsElement helper (jods/element)", () => {
     El.define(uniqueName("je-throw"));
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(err).toHaveBeenCalled();
     s.boom = false;
     await tick();
@@ -1118,6 +1153,7 @@ describe("JodsElement helper (jods/element)", () => {
     expect(paints).toBe(1);
     s.go = true;
     for (let i = 0; i < 8; i++) await tick();
+    flush();
     expect(s.count).toBe(3);
     expect(el.textContent).toBe("3");
     expect(paints).toBe(3);
@@ -1131,7 +1167,7 @@ describe("JodsElement helper (jods/element)", () => {
       stores = [a, b];
       render() {
         paints++;
-        const snap = a.getState();
+        const snap = json(a);
         this.textContent = `${snap.n}:${b.m}`;
       }
     }
@@ -1325,6 +1361,7 @@ describe("JodsElement helper (jods/element)", () => {
     Parent.define(uniqueName("je-parent"));
     const p = new Parent();
     document.body.appendChild(p);
+    flush();
     expect(p.child.textContent).toBe("c:1");
     s.n = 2;
     await tick();
@@ -1357,6 +1394,7 @@ describe("JodsElement helper (jods/element)", () => {
     Parent.define(uniqueName("je-nest-parent"));
     const p = new Parent();
     document.body.appendChild(p);
+    flush();
     expect(p.child).toBeNull();
 
     s.mount = true;
@@ -1384,6 +1422,7 @@ describe("JodsElement helper (jods/element)", () => {
     El.define(uniqueName("je-branch"));
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(renders).toBe(1);
     expect(el.textContent).toBe("a");
 
@@ -1416,6 +1455,7 @@ describe("JodsElement helper (jods/element)", () => {
     } & ReturnType<typeof store>;
     s.double = computed(() => s.count * 2);
     // Warm the computed before the element connects (cached, not dirty).
+    flush();
     expect(s.double).toBe(2);
     class El extends JodsElement {
       store = s;
@@ -1426,6 +1466,7 @@ describe("JodsElement helper (jods/element)", () => {
     El.define(uniqueName("je-warm-comp"));
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(el.textContent).toBe("2");
     s.count = 4;
     await tick();
@@ -1447,10 +1488,11 @@ describe("JodsElement helper (jods/element)", () => {
     }
     El.define(uniqueName("je-parity-sub"));
     document.body.appendChild(new El());
+    flush();
     expect(document.body.lastElementChild!.textContent).toBe("1");
 
     let calls = 0;
-    s.subscribe(() => {
+    onUpdate(s, () => {
       calls++;
       void s.parity;
     });
@@ -1473,6 +1515,7 @@ describe("JodsElement helper (jods/element)", () => {
     }
     El.define(uniqueName("je-sib"));
     document.body.appendChild(new El());
+    flush();
     expect(paints).toBe(1);
     a.n = 1;
     await tick();
@@ -1496,7 +1539,7 @@ describe("JodsElement helper (jods/element)", () => {
         void s.n;
         this.textContent = String(s.n);
         if (!this._unsub) {
-          this._unsub = other.subscribe(() => {
+          this._unsub = onUpdate(other, () => {
             seen.push(other.x);
           });
         }
@@ -1531,6 +1574,7 @@ describe("JodsElement helper (jods/element)", () => {
     El.define(uniqueName("je-throw-keep"));
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(err).toHaveBeenCalled();
     s.boom = false;
     await tick();
@@ -1555,6 +1599,7 @@ describe("JodsElement helper (jods/element)", () => {
     El.define(uniqueName("je-mid-write"));
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(el.textContent).toBe("0");
     s.bump = true;
     await tick();
@@ -1575,6 +1620,7 @@ describe("JodsElement helper (jods/element)", () => {
     El.define(uniqueName("je-throw-first"));
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(err).toHaveBeenCalled();
     s.boom = false;
     await tick();
@@ -1587,6 +1633,7 @@ describe("JodsElement helper (jods/element)", () => {
   it("repaints when a warm standalone computed changes", async () => {
     const s = store({ count: 1 });
     const double = computed(() => s.count * 2);
+    flush();
     expect(double()).toBe(2); // warm before connect
     class El extends JodsElement {
       store = s;
@@ -1597,6 +1644,7 @@ describe("JodsElement helper (jods/element)", () => {
     El.define(uniqueName("je-warm-standalone"));
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(el.textContent).toBe("2");
     s.count = 5;
     await tick();
@@ -1631,13 +1679,14 @@ describe("JodsElement helper (jods/element)", () => {
     class El extends JodsElement {
       store = s;
       render() {
-        const snap = s.getState();
+        const snap = json(s);
         this.textContent = String(snap.count);
       }
     }
     El.define(uniqueName("je-getstate"));
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(el.textContent).toBe("1");
     s.count = 9;
     await tick();
@@ -1663,6 +1712,7 @@ describe("JodsElement helper (jods/element)", () => {
     Multi.define(uniqueName("je-xcomp-multi"));
     const multi = new Multi();
     document.body.appendChild(multi);
+    flush();
     expect(multi.textContent).toBe("2");
     s1.a = 7;
     await tick();
@@ -1677,6 +1727,7 @@ describe("JodsElement helper (jods/element)", () => {
     Single.define(uniqueName("je-xcomp-single"));
     const single = new Single();
     document.body.appendChild(single);
+    flush();
     expect(single.textContent).toBe("14");
     s1.a = 3;
     await tick();
@@ -1847,7 +1898,7 @@ describe("JodsElement helper (jods/element)", () => {
     const s = store({ n: 0 });
     const first = {
       subscribe(fn: () => void) {
-        const stop = s.subscribe(fn);
+        const stop = onUpdate(s, fn);
         return () => {
           released++;
           stop();
@@ -1978,7 +2029,7 @@ describe("JodsElement helper (jods/element)", () => {
       subscribe(fn: () => void) {
         calls++;
         if (calls === 1) throw new Error("subscribe boom");
-        return s.subscribe(fn);
+        return onUpdate(s, fn);
       },
     };
     class El extends JodsElement {
@@ -2022,6 +2073,7 @@ describe("JodsElement helper (jods/element)", () => {
       El.define(uniqueName("je-queued-val"));
       const el = new El();
       document.body.appendChild(el);
+      flush();
       expect(el.textContent).toBe("hello");
       expect(paints).toBe(1);
       expect((el as any)._queued).toBe(queued);
@@ -2052,6 +2104,7 @@ describe("JodsElement helper (jods/element)", () => {
     El.define(uniqueName("je-queued-node"));
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(el.textContent).toBe("hello");
     expect(paints).toBe(1);
     s.t = "world";
@@ -2071,7 +2124,7 @@ describe("JodsElement helper (jods/element)", () => {
     }
     Child.define(uniqueName("je-mount-child"));
     let child: Child | null = null;
-    s.subscribe(() => {
+    onUpdate(s, () => {
       outerCalls++;
       void s.show;
       if (s.show && !child) {
@@ -2081,6 +2134,7 @@ describe("JodsElement helper (jods/element)", () => {
     });
     outerCalls = 0;
     s.show = true;
+    flush();
     expect(child!.textContent).toBe("n=1");
     const afterMount = outerCalls;
     s.n = 42;
@@ -2097,6 +2151,7 @@ describe("JodsElement helper (jods/element)", () => {
       subscribe: (fn: () => void) => () => void;
     } & ReturnType<typeof store>;
     s1.sum = computed(() => s1.a + s2.b) as unknown as number;
+    flush();
     expect(s1.sum).toBe(3); // warm
     class El extends JodsElement {
       stores = [s1, s2];
@@ -2107,6 +2162,7 @@ describe("JodsElement helper (jods/element)", () => {
     El.define(uniqueName("je-xsum"));
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(el.textContent).toBe("3");
     s2.b = 10;
     await tick();
@@ -2120,13 +2176,14 @@ describe("JodsElement helper (jods/element)", () => {
       store = s;
       render() {
         paints++;
-        void s.getState();
+        void json(s);
         this.textContent = String(s.count);
       }
     }
     El.define(uniqueName("je-getstate-bag"));
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(paints).toBe(1);
     s.other = 1;
     await tick();
@@ -2140,12 +2197,13 @@ describe("JodsElement helper (jods/element)", () => {
       store = s;
       render() {
         this.textContent =
-          s.mode === "k" ? String(s.count) : String(s.getState().count);
+          s.mode === "k" ? String(s.count) : String(json(s).count);
       }
     }
     El.define(uniqueName("je-getstate-mode"));
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(el.textContent).toBe("1");
     s.mode = "g";
     await tick();
@@ -2167,6 +2225,7 @@ describe("JodsElement helper (jods/element)", () => {
     El.define(uniqueName("je-undef-revive"));
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(el.textContent).toBe("1");
     delete s.a;
     await tick();
@@ -2237,6 +2296,7 @@ describe("JodsElement helper (jods/element)", () => {
       const el = new El();
       document.body.appendChild(el);
       const span = el.querySelector("span")!;
+      flush();
       expect(
         (el as unknown as Record<string, HTMLSpanElement>)[field]
       ).toBe(span);
@@ -2262,6 +2322,7 @@ describe("JodsElement helper (jods/element)", () => {
     }
     El.define(uniqueName("je-paint-pre"));
     const el = new El();
+    flush();
     expect(() => el._paint()).not.toThrow();
     expect(paints).toBe(1);
     expect(el.textContent).toBe("1");
@@ -2280,8 +2341,10 @@ describe("JodsElement helper (jods/element)", () => {
     El.define(uniqueName("je-paint-removed"));
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(paints).toBe(1);
     el.remove();
+    flush();
     expect(() => el._paint()).not.toThrow();
     expect(paints).toBe(2);
   });
@@ -2333,6 +2396,7 @@ describe("JodsElement helper (jods/element)", () => {
     }
     El.define(uniqueName("je-paint-method"));
     const el = new El();
+    flush();
     expect(() => el.paintNow()).not.toThrow();
     expect(el.textContent).toBe("5");
   });
@@ -2590,12 +2654,13 @@ describe("JodsElement helper (jods/element)", () => {
       store = s;
       render() {
         paints++;
-        this.textContent = String(s.getState().b);
+        this.textContent = String(json(s).b);
       }
     }
     El.define(uniqueName("je-getstate-main"));
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(paints).toBe(1);
     s.b = 1;
     await tick();
@@ -2611,7 +2676,7 @@ describe("JodsElement helper (jods/element)", () => {
       stores = [s, other];
       render() {
         paints++;
-        this.textContent = String(s.getState().b);
+        this.textContent = String(json(s).b);
       }
     }
     El.define(uniqueName("je-getstate-multi-main"));
@@ -2626,7 +2691,7 @@ describe("JodsElement helper (jods/element)", () => {
 
   it("render that reads a getState computed shows fresh JSON", async () => {
     const s = store({ a: 0, b: 0 });
-    const snap = computed(() => JSON.stringify(s.getState()));
+    const snap = computed(() => JSON.stringify(json(s)));
     class El extends JodsElement {
       store = s;
       render() {
@@ -2636,6 +2701,7 @@ describe("JodsElement helper (jods/element)", () => {
     El.define(uniqueName("je-getstate-computed"));
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(el.textContent).toBe(JSON.stringify({ a: 0, b: 0 }));
     s.b = 1;
     await tick();
@@ -2658,6 +2724,7 @@ describe("JodsElement helper (jods/element)", () => {
     El.define(uniqueName("je-json-bag"));
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(el.textContent).toBe("1");
     s.b = 2;
     await tick();
@@ -2674,7 +2741,7 @@ describe("JodsElement helper (jods/element)", () => {
     let innerRuns = 0;
     const customStore = {
       subscribe(fn: () => void) {
-        return inner.subscribe(() => {
+        return onUpdate(inner, () => {
           innerRuns++;
           fn();
         });

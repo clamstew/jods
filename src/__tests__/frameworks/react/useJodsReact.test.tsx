@@ -12,6 +12,7 @@ import { store } from "../../../core/store";
 import { computed, ComputedValue } from "../../../computed";
 import * as React from "react";
 import { Store } from "../../../core/store";
+import { flush } from "../../../index";
 
 // Define interfaces for our test stores
 interface CounterTestStore {
@@ -57,6 +58,7 @@ describe("useJods", () => {
     const testStore = store<CounterTestStore>({ count: 0 });
     render(<CounterTestComponent testStore={testStore} />);
 
+    flush();
     expect(screen.getByTestId("count").textContent).toBe("0");
   });
 
@@ -93,6 +95,7 @@ describe("useJods", () => {
     }
 
     render(<ComputedComponent />);
+    flush();
     expect(screen.getByTestId("full-name").textContent).toBe("Burt Macklin");
 
     await act(async () => {

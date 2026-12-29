@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { html, render } from "../../html";
+import { flush } from "../../index";
 
 // Experiment for #447: IDEA=k npx vitest run src/__tests__/html/keyed-element.test.ts
 describe(
@@ -33,9 +34,11 @@ describe(
       ];
       other.value = typed.value = "typed";
       view(1, [2, 1]);
+      flush();
       expect(root.querySelector("section")).toBe(section);
       view(2, [3]);
       const next = root.querySelector("section")!;
+      flush();
       expect(next).not.toBe(section);
       expect(section.isConnected).toBe(false);
       expect(next.className).toBe("s2");
@@ -46,11 +49,14 @@ describe(
       );
       expect(other.value).toBe("typed");
       next.querySelector("button")!.click();
+      flush();
       expect(click).toHaveBeenCalledTimes(1);
       view(2, [4, 3]);
+      flush();
       expect(root.querySelector("section")).toBe(next);
       expect(next.querySelectorAll("li")).toHaveLength(2);
       view(3, [5]);
+      flush();
       expect(
         root.querySelector("section")!.textContent!.replace(/\s/g, ""),
       ).toBe("35");
@@ -63,10 +69,12 @@ describe(
       view(1, 1);
       const [i, b] = Array.from(root.children);
       view(1, 2);
+      flush();
       expect(root.children[0]).toBe(i);
       expect(root.children[1]).not.toBe(b);
       view(1, 2);
       view(2, 2);
+      flush();
       expect(root.children[0]).not.toBe(i);
       expect(root.textContent).toBe("22");
     });
@@ -92,6 +100,7 @@ describe(
       view(1);
       view(1);
       view(2);
+      flush();
       expect(seen).toEqual([1, "-1", 2]);
     });
 
@@ -106,6 +115,7 @@ describe(
       view(1);
       const p = root.querySelector("p");
       view(2);
+      flush();
       expect(root.querySelector("p")).not.toBe(p);
       expect((root.querySelector("end-el") as EndEl).end).toBe(2);
       expect(root.textContent).toBe("2");

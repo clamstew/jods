@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { html, render } from "../../html";
+import { flush } from "../../index";
 
 // A row's connectedCallback or disconnectedCallback can render the same list
 // again while it is being changed. See issue #368.
@@ -89,6 +90,7 @@ describe("a render that starts inside a render of the same container", () => {
     });
     first();
     render(root, html`<div>${node}</div><x-goes-back .v=${1}></x-goes-back>`);
+    flush();
     expect(root.querySelector("x-goes-back")).toBeNull();
     expect(root.querySelector("div")!.contains(node)).toBe(true);
   });
@@ -114,9 +116,11 @@ describe("a render that starts inside a render of the same container", () => {
       }
     });
     const view = (bad: boolean) => render(root, html`<x-throws-once .v=${bad}></x-throws-once><p>${bad}ok</p>`);
+    flush();
     expect(() => view(true)).toThrow("bad");
     expect(root.querySelector("p")!.textContent).toBe("ok");
     draw(["a"]);
+    flush();
     expect(root.textContent).toBe("a");
   });
 
@@ -127,6 +131,7 @@ describe("a render that starts inside a render of the same container", () => {
       }
     });
     const view = () => render(root, html`<x-never-done .v=${1}></x-never-done>`);
+    flush();
     expect(view).toThrow(RangeError);
   });
 });

@@ -14,6 +14,7 @@ import { useJods } from "../../../frameworks/preact/useJodsPreact";
 import { store, StoreState, Store } from "../../../core/store";
 import type { SyncSocket } from "../../../sync";
 import { sync } from "../../../test/withFilter";
+import { flush } from "../../../index";
 
 // Define the type for message event listeners
 type MessageListener = (event: MessageEvent) => void;
@@ -183,6 +184,7 @@ describe("Preact integration with sync", () => {
   it("renders initial state correctly", () => {
     render(h(CounterComponent, { counterStore, socket: mockSocket }));
 
+    flush();
     expect(screen.getByTestId("username").textContent).toBe("Preact User");
     expect(screen.getByTestId("theme").textContent).toBe("Theme: light");
     expect(screen.getByTestId("notifications").textContent).toContain(
@@ -217,6 +219,7 @@ describe("Preact integration with sync", () => {
     }
 
     // Check that a valid client ID was generated
+    flush();
     expect(clientId).toBeTruthy();
     expect(clientId.length).toBeGreaterThan(8);
   });
@@ -332,6 +335,7 @@ describe("Preact integration with sync", () => {
     mockSocket.sentMessages.forEach((msg) => {
       // Check if count exists in changes (either as direct value or in diff format)
       const hasCount = msg.changes.count !== undefined;
+      flush();
       expect(hasCount).toBeDefined();
 
       // Make sure theme and secretKey are not present
@@ -407,6 +411,7 @@ describe("Preact integration with sync", () => {
     const stopSync = sync(mockSocket, testStore);
 
     // Verify sync was initialized
+    flush();
     expect(typeof stopSync).toBe("function");
 
     // Directly update the store
@@ -450,6 +455,7 @@ describe("Preact integration with sync", () => {
     });
 
     // Ensure we found our changes
+    flush();
     expect(foundCount || foundMessage).toBe(true);
 
     // Directly simulate receiving a message
@@ -462,6 +468,7 @@ describe("Preact integration with sync", () => {
     });
 
     // Verify store was updated
+    flush();
     expect(testStore.count).toBe(10);
     expect(testStore.message).toBe("received");
 

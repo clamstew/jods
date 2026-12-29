@@ -7,6 +7,7 @@ import { store } from "../../core";
 import { JodsElement, define } from "../../element";
 import { html as plainHtml } from "../../html";
 import { html } from "../../html/hydrate";
+import { flush } from "../../index";
 
 const tick = () => new Promise<void>((r) => setTimeout(r));
 
@@ -40,6 +41,7 @@ describe("static hydrate event adoption", () => {
     const button = el.querySelector("button") as HTMLButtonElement;
     document.body.appendChild(el);
 
+    flush();
     expect(el.querySelector("button")).toBe(button);
     button.click();
     await tick();
@@ -64,6 +66,7 @@ describe("static hydrate event adoption", () => {
     document.body.appendChild(el);
 
     button.focus();
+    flush();
     expect(document.activeElement).toBe(button);
 
     button.click();
@@ -94,6 +97,7 @@ describe("static hydrate event adoption", () => {
     document.body.appendChild(el);
 
     input.focus();
+    flush();
     expect(document.activeElement).toBe(input);
     s.label = "Full name";
     await tick();
@@ -259,6 +263,7 @@ describe("static hydrate event adoption", () => {
       const el = document.createElement(tag);
       el.innerHTML = `<i>0</i>`;
       document.body.appendChild(el);
+      flush();
       expect(el.querySelector("button")).toBeTruthy();
       expect(warn.mock.calls.map((c) => String(c[0])).join("\n")).not.toMatch(
         /did not match the template/
@@ -283,6 +288,7 @@ describe("static hydrate event adoption", () => {
     const button = el.querySelector("button") as HTMLButtonElement;
     document.body.appendChild(el);
 
+    flush();
     expect(el.querySelector("button")).toBe(button);
     expect(button.getAttribute("aria-expanded")).toBe("false");
 
@@ -312,6 +318,7 @@ describe("static hydrate event adoption", () => {
     const button = el.querySelector("button") as HTMLButtonElement;
     document.body.appendChild(el);
 
+    flush();
     expect(el.querySelector("button")).toBe(button);
     expect(button.getAttribute("class")).toBe("primary");
     expect(span.getAttribute("class")).toBeNull();
@@ -338,6 +345,7 @@ describe("static hydrate event adoption", () => {
     const button = el.querySelector("button") as HTMLButtonElement;
     document.body.appendChild(el);
 
+    flush();
     expect(el.querySelector("button")).toBe(button);
     button.click();
     await tick();

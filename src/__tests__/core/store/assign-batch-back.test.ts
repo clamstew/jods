@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { json, store } from "../../../index";
+import { json, store, flush } from "../../../index";
 import { batch, beginBatch, commitBatch } from "../../../batch";
 import { resetBatchState } from "../../../test/engineTestUtils";
 import { computed } from "../../../computed";
@@ -54,8 +54,10 @@ describe("assign inside a batch (#273)", () => {
     follow(b, (next: any) => void seen.push(next.y), quiet);
     batch(a, () => {
       assign(b, { y: 1 });
+      flush();
       expect(seen).toEqual([1]);
     });
+    flush();
     expect(seen).toEqual([1]);
   });
 });
@@ -68,16 +70,21 @@ describe("history.undo() (#273)", () => {
     h.flush();
     s.c = { d: 2 };
     h.undo();
+    flush();
     expect(json(s)).toEqual({ a: 0, b: 1 });
     h.undo();
+    flush();
     expect(json(s)).toEqual({ a: 0 });
     expect("b" in s).toBe(false);
     h.travelTo(2);
+    flush();
     expect(json(s)).toEqual({ a: 0, b: 1, c: { d: 2 } });
     h.undo();
     s.a = 5;
+    flush();
     expect(json(s)).toEqual({ a: 5, b: 1 });
     h.undo();
+    flush();
     expect(json(s)).toEqual({ a: 0, b: 1 });
   });
 
@@ -89,6 +96,7 @@ describe("history.undo() (#273)", () => {
     s.twice = computed(() => s.a * 2);
     s.a = 2;
     h.travelTo(0);
+    flush();
     expect(s.save).toBe(save);
     expect(s.twice).toBe(2);
   });
@@ -98,8 +106,10 @@ describe("history.undo() (#273)", () => {
     const h = history(s);
     delete s.b;
     h.undo();
+    flush();
     expect(json(s)).toEqual({ a: 0, b: 1 });
     h.redo();
+    flush();
     expect(json(s)).toEqual({ a: 0 });
   });
 
@@ -130,6 +140,7 @@ describe("history.undo() (#273)", () => {
     s.stats = { n: 1 };
     s.stats.total = computed(() => s.a * 2);
     h.travelTo(0);
+    flush();
     expect(json(s)).toEqual({ a: 1 });
     expect(Object.keys(s)).toEqual(["a"]);
   });

@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { store } from "../../index";
+import { store, flush } from "../../index";
 import { history } from "../../history";
 import { createTestHistory } from "../../history/test-adapter";
 
@@ -32,6 +32,7 @@ it("undo() records the open throttleMs step first", () => {
   const noteHistory = history(note, { throttleMs: 1000 });
   note.text = "a";
   noteHistory.undo();
+  flush();
   expect([note.text, noteHistory.canRedo]).toEqual(["", true]);
   noteHistory.destroy();
 });

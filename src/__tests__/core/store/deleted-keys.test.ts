@@ -6,6 +6,7 @@ import { batch } from "../../../batch/index";
 import { readersOf } from "../../../test/engineTestUtils";
 import { JodsElement, define } from "../../../element";
 import { assign } from "../../../core/store/engine";
+import { flush, onUpdate } from "../../../index";
 
 const tick = () => new Promise<void>((r) => setTimeout(r));
 let uid = 0;
@@ -28,19 +29,22 @@ describe("deleted keys", () => {
     for (const read of [
       (s: any) => Object.keys(s).length,
       (s: any) => Object.keys(json(s)).length,
-      (s: any) => Object.keys(s.getState()).length,
+      (s: any) => Object.keys(json(s)).length,
     ]) {
       const s = store<Record<string, number>>({ a: 1 });
       const other = store({ n: 0 });
       const c = computed(() => read(s));
       const seen: number[] = [];
-      other.subscribe(() => void seen.push(c()));
+      onUpdate(other, () => void seen.push(c()));
       for (let i = 0; i < 20; i++) {
         s["k" + i] = i;
+        flush();
         expect(c()).toBe(2);
         delete s["k" + i];
+        flush();
         expect(c()).toBe(1);
       }
+      flush();
       expect(seen.at(-1)).toBe(1);
       expect(seen.length).toBe(41);
     }
@@ -56,7 +60,7 @@ describe("deleted keys", () => {
       const c = computed(() => read(s));
       const seen: unknown[] = [];
       let look = true;
-      other.subscribe(() => {
+      onUpdate(other, () => {
         if (look) seen.push(c());
       });
       look = false;
@@ -64,6 +68,7 @@ describe("deleted keys", () => {
       s.k = 5;
       look = true;
       s.k = 6;
+      flush();
       expect(seen).toHaveLength(2);
       expect(seen[1]).toBe(read(s));
     }
@@ -90,11 +95,12 @@ describe("deleted keys", () => {
 
   it("a subscriber can add the key back while it is being deleted", () => {
     const s = store<Record<string, number>>({ k: 1 });
-    s.subscribe(() => {
+    onUpdate(s, () => {
       if (!("k" in s)) s.k = 2;
     });
     delete s.k;
-    expect(s.getState()).toEqual({ k: 2 });
+    flush();
+    expect(json(s)).toEqual({ k: 2 });
   });
 
   it("a computed value over many missing keys hears of the one it read last", () => {
@@ -112,16 +118,18 @@ describe("deleted keys", () => {
     const s = store({ a: 1 as number | undefined });
     const c = computed(() => (s.a == null ? 0 : s.a * 2));
     const seen: number[] = [];
-    s.subscribe(() => {
+    onUpdate(s, () => {
       seen.push(c() as number);
     });
     seen.length = 0;
 
     delete s.a;
+    flush();
     expect(c()).toBe(0);
     expect(seen).toEqual([0]);
 
     s.a = 5;
+    flush();
     expect(c()).toBe(10);
     expect(seen).toEqual([0, 10]);
   });
@@ -132,7 +140,7 @@ describe("deleted keys", () => {
       delete s.a;
       delete s.b;
     });
-    expect(s.getState()).toEqual({});
+    expect(json(s)).toEqual({});
   });
 
   it("still notifies computed readers when a depended key is deleted in a batch", () => {
@@ -152,14 +160,20 @@ describe("deleted keys", () => {
     const t = store({ n: 0 });
     const s = store({ temp: "a" as string | undefined });
     const seen: Array<string | undefined> = [];
-    t.subscribe(() => {
+    onUpdate(t, () => {
       seen.push(s.temp);
+      flush();
     });
+    flush();
     seen.length = 0;
+    flush();
 
     delete s.temp;
+    flush();
     s.temp = "b";
+    flush();
     s.temp = "c";
+    flush();
     expect(seen).toEqual([undefined, "b", "c"]);
   });
 
@@ -192,6 +206,7 @@ describe("JodsElement auto-track after delete and re-add", () => {
     define(`del-readd-${++uid}`, El);
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(el.textContent).toBe("a");
 
     delete s.temp;

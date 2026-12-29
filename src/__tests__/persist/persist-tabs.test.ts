@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { computed, store } from "../../index";
+import { computed, store, flush, onUpdate } from "../../index";
 import { batch, beginBatch, commitBatch } from "../../batch";
 import { JodsElement } from "../../element";
 import { html } from "../../html";
@@ -8,6 +8,7 @@ import { persist } from "../../persist/local";
 import { persist as persistSession } from "../../persist/session";
 import { acts, alive, chosen, plain } from "../helpers/chosen";
 import { follow } from "../helpers/follow";
+import { storeOf, subscribe } from "../../core/store/engine";
 
 // Two stores with one key stand for two tabs. A browser sends "storage" only to
 // the other tabs, so each test sends it by hand.
@@ -37,10 +38,14 @@ describe("jods/persist/local in two tabs", () => {
     const a = tab({ a: 0, b: 0 });
     const b = tab({ a: 0, b: 0 });
     a.a = 1;
+    flush();
     b.b = 1;
+    flush();
     wait();
+    flush();
     expect(stored()).toEqual({ a: 1, b: 1 });
     tell();
+    flush();
     expect(a).toMatchObject({ a: 1, b: 1 });
     expect(b).toMatchObject({ a: 1, b: 1 });
   });
@@ -49,16 +54,25 @@ describe("jods/persist/local in two tabs", () => {
     const a = tab({ todos: [] as string[] });
     const b = tab({ todos: [] as string[] });
     a.todos.push("one");
+    flush();
     wait();
+    flush();
     tell();
+    flush();
     b.todos.push("two");
+    flush();
     wait();
+    flush();
     tell();
+    flush();
     expect(stored()).toEqual({ todos: ["one", "two"] });
     expect(a.todos).toEqual(["one", "two"]);
     a.todos.shift();
+    flush();
     wait();
+    flush();
     tell();
+    flush();
     expect(b.todos).toEqual(["two"]);
   });
 
@@ -66,9 +80,13 @@ describe("jods/persist/local in two tabs", () => {
     const a = tab({ todos: [] as string[] });
     const b = tab({ todos: [] as string[] });
     a.todos.push("one");
+    flush();
     b.todos.push("two");
+    flush();
     wait();
+    flush();
     tell();
+    flush();
     expect(stored()).toEqual({ todos: ["two"] });
     expect(a.todos).toEqual(["two"]);
   });
@@ -77,24 +95,35 @@ describe("jods/persist/local in two tabs", () => {
     const a = tab({ draft: "", theme: "light" });
     const b = tab({ draft: "", theme: "light" });
     a.theme = "dark";
+    flush();
     wait();
+    flush();
     b.draft = "hel";
+    flush();
     tell();
+    flush();
     expect(b).toMatchObject({ draft: "hel", theme: "dark" });
     wait();
+    flush();
     expect(stored()).toEqual({ draft: "hel", theme: "dark" });
   });
 
   it("removes a key that the other tab deleted, and keeps objects in place", () => {
     put({ a: 1, m: { x: 1, y: 2 }, b: 0 });
+    flush();
     const a: any = tab({});
     const b: any = tab({});
     const m = b.m;
     delete a.a;
+    flush();
     delete a.m.x;
+    flush();
     wait();
+    flush();
     b.b = 1;
+    flush();
     wait();
+    flush();
     expect(stored()).toEqual({ m: { y: 2 }, b: 1 });
     expect("a" in b).toBe(false);
     expect(b.m).toEqual({ y: 2 });
@@ -104,25 +133,37 @@ describe("jods/persist/local in two tabs", () => {
   it("keeps its values when another tab clears storage, and saves them on the next change", () => {
     const a = tab({ a: 0, b: 0 });
     a.a = 1;
+    flush();
     wait();
+    flush();
     localStorage.clear();
+    flush();
     tell(null);
+    flush();
     wait();
+    flush();
     expect(a.a).toBe(1);
     expect(localStorage.getItem("k")).toBeNull();
     a.b = 2;
+    flush();
     wait();
+    flush();
     expect(stored()).toEqual({ a: 1, b: 2 });
   });
 
   it("leaves cut-off JSON until this tab changes something", () => {
     const a = tab({ a: 0 });
     localStorage.setItem("k", `{"a":`);
+    flush();
     tell();
+    flush();
     wait();
+    flush();
     expect(localStorage.getItem("k")).toBe(`{"a":`);
     a.a = 1;
+    flush();
     wait();
+    flush();
     expect(stored()).toEqual({ a: 1 });
     expect(localStorage.getItem("k.backup")).toBe(`{"a":`);
   });
@@ -140,10 +181,14 @@ describe("jods/persist/local in two tabs", () => {
     const a = tab({ a: 0, b: 0 }, { version: 1 });
     const b = tab({ a: 0, b: 0 }, { version: 1 });
     a.a = 1;
+    flush();
     b.b = 1;
+    flush();
     wait();
+    flush();
     expect(stored()).toEqual({ a: 1, b: 1, version: 1 });
     tell();
+    flush();
     expect(a.b).toBe(1);
     expect(a).not.toHaveProperty("version");
   });
@@ -153,11 +198,16 @@ describe("jods/persist/local in two tabs", () => {
     (options) => {
       const a = tab({ a: 0, b: 0, secret: "mine" }, options);
       put({ a: 1, b: 0, secret: "theirs" });
+      flush();
       tell();
+      flush();
       expect(a).toMatchObject({ a: 1, secret: "mine" });
       a.secret = "changed";
+      flush();
       a.b = 1;
+      flush();
       wait();
+      flush();
       expect(stored()).toEqual({ a: 1, b: 1 });
     }
   );
@@ -168,23 +218,30 @@ describe("jods/persist/local in two tabs", () => {
       const s = tab({ a: 0, updatedAt: 0 });
       let last = s.a;
       stops.push(
-        (s as any).subscribe(() => {
+        onUpdate(s as any, () => {
           if (s.a === last) return;
           last = s.a;
+          flush();
           s.updatedAt = ++now;
+          flush();
         })
       );
+      flush();
       return s;
     };
     const a = make();
     const b = make();
     const set = vi.spyOn(Storage.prototype, "setItem");
     a.a = 1;
+    flush();
     wait();
+    flush();
     expect(set).toHaveBeenCalledTimes(1);
     for (let i = 0; i < 5; i++) {
       tell();
+      flush();
       wait();
+      flush();
     }
     expect(b.a).toBe(1);
     expect(set).toHaveBeenCalledTimes(1);
@@ -210,12 +267,17 @@ describe("jods/persist/local in two tabs", () => {
     const a = tab({ a: 0, b: 0, c: 0 });
     const b = tab({ a: 0, b: 0, c: 0 });
     a.a = 1;
+    flush();
     vi.advanceTimersByTime(60);
     b.b = 1;
+    flush();
     const set = vi.spyOn(Storage.prototype, "setItem");
-    put({ a: 0, b: 0, c: 1 }); // a third tab
+    put({ a: 0, b: 0, c: 1 });
+    flush(); // a third tab
     set.mockClear();
+    flush();
     tell();
+    flush();
     // Saving here would make both tabs save at once, and one change would be lost
     expect(set).not.toHaveBeenCalled();
     expect(a).toMatchObject({ a: 1, b: 0, c: 1 });
@@ -223,6 +285,7 @@ describe("jods/persist/local in two tabs", () => {
     vi.advanceTimersByTime(45);
     expect(stored()).toEqual({ a: 1, b: 0, c: 1 });
     wait();
+    flush();
     expect(stored()).toEqual({ a: 1, b: 1, c: 1 });
   });
 
@@ -242,15 +305,19 @@ describe("jods/persist/local in two tabs", () => {
     const a = tab({ a: 0, b: 0, at: 0 });
     let last = 0;
     stops.push(
-      (a as any).subscribe(() => {
+      onUpdate(a as any, () => {
         if (a.b !== last) a.at = last = a.b;
       })
     );
+    flush();
     a.a = 1;
+    flush();
     for (let b = 1; b < 4; b++) {
       vi.advanceTimersByTime(30);
       put({ a: 0, b, at: 0 });
+      flush();
       tell();
+      flush();
     }
     vi.advanceTimersByTime(15);
     expect(stored()).toMatchObject({ a: 1, b: 3 });
@@ -265,18 +332,24 @@ describe("jods/persist/local in two tabs", () => {
     const a: any = tab(raw && _ == "another version" ? {} : { token: "x", n: 1 }, options);
     if (_ == "cut-off storage") localStorage.setItem("k", raw!);
     delete a.token;
+    flush();
     wait();
+    flush();
     expect(localStorage.getItem("k")).not.toBeNull();
     expect(stored()).not.toHaveProperty("token");
   });
 
   it("starts with a value that JSON cannot write, and saves once it can", () => {
     put({ n: 3 });
+    flush();
     const s: any = store({ n: 0, big: 1n } as any);
     stops.push(persist(s, "k"));
+    flush();
     expect(s.n).toBe(3);
     s.big = 0;
+    flush();
     wait();
+    flush();
     expect(stored()).toEqual({ n: 3, big: 0 });
   });
 
@@ -301,19 +374,28 @@ describe("jods/persist/local in two tabs", () => {
     ["keeps it sorted", sort, ids(1, 5), (l) => l.unshift({ id: 0 }), ids(0, 1, 5)],
   ])("a subscriber that rewrites the list: %s", (_, rule, before, act, after) => {
     put({ l: before, deep: { l: before } });
+    flush();
     const [a, b]: any[] = [tab({}), tab({})];
     for (const s of [a, b]) {
-      stops.push(s.subscribe(() => rule(s)), s.subscribe(() => rule(s.deep)));
+      stops.push(onUpdate(s, () => rule(s)), onUpdate(s, () => rule(s.deep)));
+      flush();
     }
     act(a.l);
+    flush();
     act(a.deep.l);
+    flush();
     wait();
+    flush();
     tell();
+    flush();
     expect(b.l).toEqual(after);
     expect(b.deep.l).toEqual(after);
     b.other = 1;
+    flush();
     wait();
+    flush();
     tell();
+    flush();
     expect(stored()).toEqual({ l: after, deep: { l: after }, other: 1 });
     expect(a.l).toEqual(after);
   });
@@ -325,22 +407,25 @@ describe("jods/persist/local in two tabs", () => {
     const other = store({ n: 0 });
     const calls: string[] = [];
     stops.push(
-      b.subscribe(() => calls.push(JSON.stringify(b.l)), { skipInitialCall: true }),
+      subscribe(storeOf(b), () => calls.push(JSON.stringify(b.l)), true),
       follow(b, (now: any) => calls.push("arg " + JSON.stringify(now.l)), {
         skipInitialCall: true,
       }),
-      other.subscribe(() => void (other.n = b.l.length))
+      onUpdate(other, () => void (other.n = b.l.length))
     );
+    flush();
     expect(doubled()).toBe(6);
     const item = b.l[0];
     put({ l: ids(2, 3) });
     tell();
+    flush();
     expect(calls).toEqual([`[{"id":2},{"id":3}]`, `arg [{"id":2},{"id":3}]`]);
     expect(b.l[0]).toBe(item);
     expect(doubled()).toBe(4);
     expect(other.n).toBe(2);
     expect(Reflect.ownKeys(b.l)).toEqual(["0", "1", "length"]);
     b.l.push({ id: 4 });
+    flush();
     expect(calls.length).toBe(4);
   });
 
@@ -348,10 +433,12 @@ describe("jods/persist/local in two tabs", () => {
     put({ tags: ["c"], n: 0 });
     const s: any = tab({ tags: Object.freeze(["a", "b"]), n: 0 });
     const seen: number[] = [];
-    stops.push(s.subscribe(() => void seen.push(s.n), { skipInitialCall: true }));
+    stops.push(subscribe(storeOf(s), () => void seen.push(s.n), true));
     s.n = 5;
+    flush();
     expect(seen).toEqual([5]);
     wait();
+    flush();
     expect(stored().n).toBe(5);
   });
 
@@ -360,29 +447,41 @@ describe("jods/persist/local in two tabs", () => {
       localStorage.setItem(key, JSON.stringify(value));
     const get = (key: string) => JSON.parse(localStorage.getItem(key)!);
     set("ka", { a: [1] });
+    flush();
     set("kb", { b: [1] });
+    flush();
     const s: any = store({});
     stops.push(
       persist(s, { key: "ka", include: ["a"], debounceMs: 0 }),
       persist(s, { key: "kb", include: ["b"], debounceMs: 0 })
     );
+    flush();
     const seen: unknown[] = [];
-    stops.push(s.subscribe(() => void seen.push([...s.a, ...s.b])));
+    stops.push(onUpdate(s, () => void seen.push([...s.a, ...s.b])));
+    flush();
     // Both keys change before the first event, so the second persist() takes its
     // value while the first one still puts values into the store.
     set("ka", { a: [2] });
+    flush();
     set("kb", { b: [3] });
+    flush();
     tell("ka");
+    flush();
     tell("kb");
+    flush();
     expect(s).toMatchObject({ a: [2], b: [3] });
     seen.length = 0;
+    flush();
     s.a.push(4);
+    flush();
     s.b.push(5);
+    flush();
     expect(seen).toEqual([
       [2, 4, 3],
       [2, 4, 3, 5],
     ]);
     wait();
+    flush();
     expect([get("ka"), get("kb")]).toEqual([{ a: [2, 4] }, { b: [3, 5] }]);
   });
 
@@ -412,7 +511,7 @@ describe("jods/persist/local in two tabs", () => {
       const cart = store({ value: null as unknown });
       let runs = 0;
       stops.push(
-        cart.subscribe(() => {
+        onUpdate(cart, () => {
           runs++;
           cart.value = read(b.items);
         })
@@ -432,12 +531,13 @@ describe("jods/persist/local in two tabs", () => {
       const view = store({ n: 0 });
       const seen: string[] = [];
       stops.push(
-        view.subscribe(() => {
+        onUpdate(view, () => {
           void view.n;
           seen.push(b.items.length + ":" + b.other.x + ":" + b.n);
         })
       );
       take({ items: items(2), other: { x: 2 }, n: 2 });
+      flush();
       expect(seen).toEqual(["2:1:1", "1:2:2"]);
     });
 
@@ -451,15 +551,12 @@ describe("jods/persist/local in two tabs", () => {
       let runs = 0;
       let open1 = left;
       stops.push(
-        b.subscribe(
-          () => {
+        subscribe(storeOf(b), () => {
             if (open1) beginBatch(b);
             else if (!left) batch(b, () => void (b.count = b.n));
             open1 = false;
-          },
-          { skipInitialCall: true }
-        ),
-        cart.subscribe(() => {
+          }, true),
+        onUpdate(cart, () => {
           let sum = 0;
           for (const i of b.items) sum += i.price;
           cart.sum = sum;
@@ -469,12 +566,15 @@ describe("jods/persist/local in two tabs", () => {
       runs = 0;
       take({ n: 2, items: items(3, 4), z: 2 });
       if (left) commitBatch();
+      flush();
       expect(cart.sum).toBe(7);
       expect(runs).toBe(1);
       expect(b).toMatchObject({ n: 2, z: 2 });
       b.items.pop();
+      flush();
       expect(cart.sum).toBe(3);
       wait();
+      flush();
       expect(stored()).toMatchObject({ n: 2, items: items(3), z: 2 });
     });
 
@@ -483,13 +583,13 @@ describe("jods/persist/local in two tabs", () => {
       const [one, two] = [store({ n: 0 }), store({ n: 0 })];
       let fail = false;
       stops.push(
-        one.subscribe(() => {
+        onUpdate(one, () => {
           let sum = 0;
           for (const i of b.items) sum += i.price;
           one.n = sum;
           if (fail) throw new Error("reader");
         }),
-        two.subscribe(() => void (two.n = b.items.length))
+        onUpdate(two, () => void (two.n = b.items.length))
       );
       fail = true;
       take({ items: items(3, 4) });
@@ -506,8 +606,8 @@ describe("jods/persist/local in two tabs", () => {
       let own = 0;
       let other = 0;
       stops.push(
-        b.subscribe(() => void (b.items.length, own++)),
-        cart.subscribe(() => {
+        onUpdate(b, () => void (b.items.length, own++)),
+        onUpdate(cart, () => {
           other++;
           cart.n = b.items.length;
         })
@@ -547,14 +647,14 @@ describe("jods/persist/local in two tabs", () => {
       let runs = 0, ready = false;
       // It reads the same and came first. One that reads nothing runs after all who read a key.
       stops.push(
-        b.subscribe(() => {
+        onUpdate(b, () => {
           void b.items.length;
           if (!ready) return;
           stop();
           el.remove();
         })
       );
-      const stop = other.subscribe(() => {
+      const stop = onUpdate(other, () => {
         runs++;
         void b.items.length;
       });
@@ -579,23 +679,33 @@ describe("jods/persist/local in two tabs", () => {
       const b = open();
       const other = store({ n: 0 });
       stops.push(
-        other.subscribe(() => {
+        onUpdate(other, () => {
           void other.n;
+          flush();
           b.total = b.items.reduce((sum: number, i: any) => sum + i.price, 0);
+          flush();
           if (b.items.length > 1) b.items = b.items.slice(-1);
         })
       );
+      flush();
       wait();
+      flush();
       const set = vi.spyOn(Storage.prototype, "setItem");
       put({ items: items(3, 4), total: 0 });
+      flush();
       set.mockClear();
+      flush();
       tell();
+      flush();
       wait();
+      flush();
       expect(set).not.toHaveBeenCalled();
       expect(b.items).toEqual(items(4));
       expect(b.total).toBe(4);
       b.n = 1;
+      flush();
       wait();
+      flush();
       expect(stored()).toEqual({ items: items(4), total: 4, n: 1 });
     });
 
@@ -606,14 +716,15 @@ describe("jods/persist/local in two tabs", () => {
       const own: number[] = [];
       let runs = 0;
       stops.push(
-        b.subscribe(() => void own.push(sum())),
-        other.subscribe(() => {
+        onUpdate(b, () => void own.push(sum())),
+        onUpdate(other, () => {
           runs++;
           other.n = sum();
         })
       );
       own.length = runs = 0;
       take({ items: items(3, 4) });
+      flush();
       expect(own).toEqual([7]);
       expect([other.n, runs]).toEqual([7, 1]);
     });
@@ -625,6 +736,7 @@ describe("jods/persist/local in two tabs", () => {
     stops.push(persist(b, "k"));
     put({ l: [{ t: "b", id: 1 }], m: { y: 1, x: 2 } });
     tell();
+    flush();
     expect(b.l[0].t).toBe("b");
     expect(b.l[0].go()).toBe("went");
     expect(b.m.twice).toBe(4);
@@ -635,36 +747,40 @@ describe("jods/persist/local in two tabs", () => {
     let fail = true;
     const seen: number[] = [];
     stops.push(
-      b.subscribe(
-        () => {
+      subscribe(storeOf(b), () => {
           if (fail) throw new Error("subscriber");
           seen.push(b.n);
-        },
-        { skipInitialCall: true }
-      )
+        }, true)
     );
     put({ l: [1, 2], n: 1 });
     tell();
+    flush();
     expect(b).toMatchObject({ l: [1, 2], n: 1 });
     fail = false;
     b.n = 2;
+    flush();
     expect(seen).toEqual([2]);
     wait();
+    flush();
     expect(stored()).toEqual({ l: [1, 2], n: 2 });
   });
 
   it("a migrate that throws runs once, and the next change is still saved", () => {
     put({ a: 1, version: 1 });
+    flush();
     const migrate = vi.fn(() => {
       throw new Error("no");
     });
     const a = tab({ a: 0 }, { version: 2, migrate });
     a.a = 5;
+    flush();
     wait();
+    flush();
     expect(migrate).toHaveBeenCalledTimes(1);
     expect(stored()).toEqual({ a: 5, version: 2 });
     expect(localStorage.getItem("k.backup")).toBe(`{"a":1,"version":1}`);
     localStorage.removeItem("k.backup");
+    flush();
   });
 
   it("keeps a Date that migrate made, and nested defaults", () => {
@@ -696,12 +812,17 @@ describe("jods/persist/local in two tabs", () => {
     const a = tab({ a: 0, b: 0 }, { debounceMs: 0 });
     const b = tab({ a: 0, b: 0 }, { debounceMs: 0 });
     a.a = 1;
+    flush();
     b.b = 1;
+    flush();
     tell();
+    flush();
     expect(stored()).toEqual({ a: 1, b: 1 });
     expect(a.b).toBe(1);
     delete (b as any).a;
+    flush();
     tell();
+    flush();
     expect(a).not.toHaveProperty("a");
   });
 
@@ -713,18 +834,24 @@ describe("jods/persist/local in two tabs", () => {
         m: { x: 1, sum: computed(() => s.m.x + s.n) },
       } as any);
       stops.push(persist(s, "k"));
+      flush();
       return s;
     };
     const a = make();
     const b = make();
     a.n = 5;
+    flush();
     a.m.x = 2;
+    flush();
     wait();
+    flush();
     tell();
+    flush();
     expect(stored()).toEqual({ n: 5, m: { x: 2 } });
     expect(b.twice).toBe(10);
     expect(b.m.sum).toBe(7);
     b.n = 6;
+    flush();
     expect(b.twice).toBe(12);
     expect(b.m.sum).toBe(8);
   });
@@ -742,11 +869,16 @@ describe("jods/persist/local in two tabs", () => {
     const s = store({ a: 0 });
     const stop = persist(s, "k");
     s.a = 1;
+    flush();
     stop();
+    flush();
     expect(stored()).toEqual({ a: 1 });
     put({ a: 2 });
+    flush();
     tell();
+    flush();
     window.dispatchEvent(new Event("pageshow"));
+    flush();
     expect(s.a).toBe(1);
     const calls = (spy: { mock: { calls: any[][] } }) =>
       new Set(spy.mock.calls.map(([type]) => type));
@@ -765,17 +897,27 @@ describe("jods/persist/local in two tabs", () => {
     const a = tab(board(...ids));
     const b = tab(board(...ids));
     a.current = a.tasks[0];
+    flush();
     wait();
+    flush();
     tell();
+    flush();
     b.current = b.tasks[1];
+    flush();
     wait();
+    flush();
     tell();
+    flush();
     expect(JSON.stringify(a)).toBe(JSON.stringify({ ...board(...ids), current: board(...ids).tasks[1] }));
     expect(a.current).toBe(a.tasks[1]); // as in the other tab: the chosen one is the one in the list
-    a.current.tags.push("y"); // and nothing inside is shared with the first task
+    a.current.tags.push("y");
+    flush(); // and nothing inside is shared with the first task
     a.tasks.push({ id: 3, text: "three", tags: [] });
+    flush();
     wait();
+    flush();
     tell();
+    flush();
     expect(stored().tasks.map((task: any) => [task.text, task.tags.length])).toEqual([["one", 1], ["two", 2], ["three", 0]]);
     expect(b.tasks.map((task) => task.text)).toEqual(["one", "two", "three"]);
   });
@@ -803,11 +945,17 @@ describe("jods/persist/local in two tabs", () => {
     const a = tab(board());
     const b = tab(board());
     a.current = a.tasks[0];
+    flush();
     wait();
+    flush();
     tell();
+    flush();
     b.tasks.shift();
+    flush();
     wait();
+    flush();
     tell();
+    flush();
     expect([a.tasks.map((task) => task.text), a.current.text]).toEqual([["two"], "one"]);
   });
 
@@ -818,7 +966,9 @@ describe("jods/persist/local in two tabs", () => {
     };
     const a = tab(start());
     a.current = a.tasks[1];
+    flush();
     wait();
+    flush();
     const b = tab(start());
     expect([b.tasks.map((task) => task.text), b.current.text]).toEqual([["one", "two"], "two"]);
   });
@@ -845,11 +995,17 @@ describe("jods/persist/local in two tabs", () => {
     const a = tab(start());
     const b = tab(start());
     choose(a);
+    flush();
     wait();
+    flush();
     tell();
+    flush();
     change(b);
+    flush();
     wait();
+    flush();
     tell();
+    flush();
     expect([a.tasks.map((task) => task.text), at(a).text, at(b).text]).toEqual([["one", "two"], "two", "two"]);
   });
 
@@ -858,12 +1014,19 @@ describe("jods/persist/local in two tabs", () => {
     const a = tab(start());
     const b = tab(start());
     a.current = a.tasks[0];
+    flush();
     wait();
+    flush();
     tell();
+    flush();
     b.current = { text: "" };
+    flush();
     wait();
+    flush();
     tell();
+    flush();
     a.current.text = "typed";
+    flush();
     expect([a.tasks.map((task) => task.text), a.current, a.draft.text]).toEqual([["one", "two"], { text: "typed" }, ""]);
   });
 
@@ -890,9 +1053,12 @@ describe("jods/persist/local in two tabs", () => {
     };
     const a = tab(start());
     a.current = a.tasks[1];
+    flush();
     wait();
+    flush();
     const b = tab(start());
     b.current.toggle();
+    flush();
     expect(b.tasks.map((item) => [item.text, item.done])).toEqual([["one", false], ["two", true]]);
   });
 
@@ -901,9 +1067,13 @@ describe("jods/persist/local in two tabs", () => {
     const a = tab(start());
     const b = tab(start());
     a.form.text = "Pip";
+    flush();
     b.form.id = 7;
+    flush();
     wait();
+    flush();
     tell();
+    flush();
     expect([a, b, stored()].map((s) => [s.form.id, s.form.text])).toEqual(Array(3).fill([7, "Pip"]));
   });
 
@@ -924,13 +1094,19 @@ describe("jods/persist/local in two tabs", () => {
     const b = tab(app());
     const { user } = a;
     b.user.id = 2;
+    flush();
     b.user.name = "Dewey";
+    flush();
     wait();
+    flush();
     tell();
+    flush();
     expect(a.user).toBe(user);
     expect([user.id, user.name, user.letter, user.greet()]).toEqual([2, "Dewey", "D", "Hi Dewey"]);
     user.name = "Ada";
+    flush();
     wait();
+    flush();
     expect([a.user.letter, stored().user.name]).toEqual(["A", "Ada"]);
   });
 

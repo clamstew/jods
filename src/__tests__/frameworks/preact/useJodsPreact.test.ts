@@ -18,6 +18,7 @@ import { store, StoreState } from "../../../core";
 import { computed } from "../../../computed";
 import { resetBatchState } from "../../../test/engineTestUtils";
 import { batch } from "../../../batch/index";
+import { flush, json, onUpdate } from "../../../index";
 
 // Force environment to identify as test
 process.env.NODE_ENV = "test";
@@ -75,6 +76,7 @@ describe("useJodsPreact hook", () => {
     render(h(Counter, null));
 
     // Verify initial values
+    flush();
     expect(screen.getByTestId("name").textContent).toBe("Test Counter");
     expect(screen.getByTestId("count").textContent).toBe("Count: 5");
     expect(screen.getByTestId("double").textContent).toBe("Double: 10");
@@ -107,6 +109,7 @@ describe("useJodsPreact hook", () => {
     render(h(Counter, null));
 
     // Verify initial values
+    flush();
     expect(screen.getByTestId("count").textContent).toBe("Count: 1");
     expect(screen.getByTestId("double").textContent).toBe("Double: 2");
 
@@ -157,6 +160,7 @@ describe("useJodsPreact hook", () => {
     render(h(Counter, null));
 
     // Verify initial values
+    flush();
     expect(screen.getByTestId("count").textContent).toBe("Count: 0");
     expect(screen.getByTestId("double").textContent).toBe("Double: 0");
 
@@ -218,6 +222,7 @@ describe("useJodsPreact hook", () => {
     render(h(BatchComponent, null));
 
     // Verify initial values
+    flush();
     expect(screen.getByTestId("count").textContent).toBe("Count: 0");
     expect(screen.getByTestId("message").textContent).toBe("Message: Initial");
     expect(screen.getByTestId("computed").textContent).toBe(
@@ -292,6 +297,7 @@ describe("useJodsPreact hook", () => {
     render(h(ChainComponent, null));
 
     // Verify initial computed values
+    flush();
     expect(screen.getByTestId("base").textContent).toBe("Base: 5");
     expect(screen.getByTestId("double").textContent).toBe("Double: 10");
     expect(screen.getByTestId("triple").textContent).toBe("Triple: 15");
@@ -432,6 +438,7 @@ describe("useJodsPreact hook", () => {
     const { getByTestId } = render(h(ComplexComponent, {}));
 
     // Verify initial values
+    flush();
     expect(getByTestId("dataA").textContent).toBe("1");
     expect(getByTestId("computedB").textContent).toBe("2");
     expect(getByTestId("computedC").textContent).toBe("3");
@@ -461,8 +468,8 @@ describe("useJodsPreact hook", () => {
     let lastCount = 0;
     let lastDouble = 0;
 
-    const unsubscribe = counterStore.subscribe(() => {
-      const currentState = counterStore.getState();
+    const unsubscribe = onUpdate(counterStore, () => {
+      const currentState = json(counterStore);
       lastCount = currentState.count;
       if (typeof currentState.double === "function") {
         lastDouble = currentState.double.call(counterStore);
@@ -479,6 +486,7 @@ describe("useJodsPreact hook", () => {
     counterStore.count = 20;
 
     // Verify subscription was triggered with new values
+    flush();
     expect(lastCount).toBe(20);
     expect(lastDouble).toBe(40);
 

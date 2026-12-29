@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { store } from "../../index";
+import { store, flush } from "../../index";
 import { sync, syncWithBroadcastChannel } from "../../sync";
 
 beforeEach(() => void vi.useFakeTimers());
@@ -29,6 +29,7 @@ describe("wrong calls say so", () => {
     const changes = { n: { __old: 0, __new: 5 } };
     const data = JSON.stringify({ clientId: "server", changes });
     source.dispatchEvent(Object.assign(new Event("message"), { data }));
+    flush();
     expect(s.n).toBe(5);
     stop();
   });
@@ -53,8 +54,10 @@ describe("throttleMs (#294)", () => {
     const stop = sync(end, s, options);
     s.a = 1;
     vi.advanceTimersByTime(wait - 1);
+    flush();
     expect(end.send).not.toHaveBeenCalled();
     vi.advanceTimersByTime(1);
+    flush();
     expect(end.send).toHaveBeenCalledTimes(1);
     stop();
   });
@@ -64,6 +67,7 @@ describe("throttleMs (#294)", () => {
     const end = socket();
     const stop = sync(end, s, { throttleMs: 0 });
     s.a = 1;
+    flush();
     expect(end.send).toHaveBeenCalledTimes(1);
     stop();
   });
@@ -83,11 +87,13 @@ it.each([
   const end = socket({ readyState });
   const stop = sync(end, s, { throttleMs: 0, autoReconnect: false });
   s.a = 1;
+  flush();
   expect(end.send).toHaveBeenCalledTimes(sends ? 1 : 0);
   stop();
 });
 
 it("a real WebSocket type-checks", () => {
   const use = (ws: WebSocket) => sync(ws, store({ a: 0 }));
+  flush();
   expect(use).toBeTypeOf("function");
 });

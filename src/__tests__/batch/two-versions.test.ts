@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { computed, store } from "../..";
+import { computed, store, flush, onUpdate } from "../..";
 import { batch, beginBatch, commitBatch } from "../../batch";
 // A bundle of the published package
 import * as published from "./fixtures/jods-4.5.0.mjs";
@@ -11,7 +11,7 @@ const old: any = published;
 function watched(v: any, state: any) {
   const s = v.store(state);
   const seen: any[] = [];
-  s.subscribe(() => seen.push(s.n));
+  onUpdate(s, () => seen.push(s.n));
   return { s, seen };
 }
 
@@ -35,9 +35,10 @@ describe("4.x and this version on one page", () => {
   it("a subscriber of one that reads the other hears only of its own", () => {
     const a = old.store({ n: 1 }), b: any = store({ n: 1 });
     const seen: number[] = [];
-    b.subscribe(() => void seen.push(a.n + b.n));
+    onUpdate(b, () => void seen.push(a.n + b.n));
     a.n = 5;
     b.n = 2;
+    flush();
     expect(seen).toEqual([2, 7]);
   });
 });
@@ -107,12 +108,13 @@ describe.each([["this version", now, now]])("batch() with a store of %s", (_s, B
     };
     const s = S.store({ n: 1, double });
     const seen: any[] = [];
-    s.subscribe(() => seen.push(s.double));
+    onUpdate(s, () => seen.push(s.double));
     B.batch(s, () => {
       s.double = 6;
       s.double = 8;
     });
     s.n = 5;
+    flush();
     expect(seen).toEqual([2, 8, 10]);
   });
 

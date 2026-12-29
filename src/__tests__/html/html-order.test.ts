@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { html, render } from "../../html";
 import { html as hydrateHtml, render as hydrateRender } from "../../html/hydrate";
 import { reconcileList } from "../../list";
+import { flush } from "../../index";
 
 const row = (i: number) => html`<p key=${i}><button data-i=${i}>${i}</button></p>`;
 const ways = {
@@ -94,6 +95,7 @@ describe("an empty template shows nothing", () => {
       render(root, html`<p>${value}!</p>`);
       return root.textContent;
     };
+    flush();
     expect(show(html`<b>1</b>`)).toBe("1!");
     expect(show(html``)).toBe("!");
     expect(show(html`<b>2</b>`)).toBe("2!"); // this threw in 5.0.0
@@ -162,13 +164,17 @@ describe.each(both)("components in rows, with %s", (name, html, render) => {
     const open = () => document.querySelectorAll(`x-dialog-${name}`).length;
     for (let round = 0; round < 2; round++) {
       list(row(text, 1));
+      flush();
       expect(open()).toBe(1);
       list("");
+      flush();
       expect(open()).toBe(0);
       list([row("<p key=KEY></p>", 1), row(`<i key=KEY></i>${text}`, 2)]);
       list([row(`<i key=KEY></i>${text}`, 2), row("<p key=KEY></p>", 1)]);
+      flush();
       expect(open()).toBe(1);
       list([row("<p key=KEY></p>", 1)]);
+      flush();
       expect(open()).toBe(0);
     }
   });
@@ -188,9 +194,11 @@ describe.each(both)("components in rows, with %s", (name, html, render) => {
   it("an empty view adds nothing, and clears the page each time", () => {
     const clear = () => render(root, html``);
     clear();
+    flush();
     expect(Array.from(root.childNodes).filter((n) => n.nodeType === 3)).toEqual([]); // a text would hide the fallback of a <slot>
     root.append("other");
     clear();
+    flush();
     expect(root.textContent).toBe("");
   });
 
@@ -198,6 +206,7 @@ describe.each(both)("components in rows, with %s", (name, html, render) => {
     const show = (x: string) => render(root, html`<textarea>${x}</textarea><title>${x}</title><p>${x}</p>`);
     show("a");
     show("b");
+    flush();
     expect(root.querySelector("p")!.textContent).toBe("b");
   });
 });

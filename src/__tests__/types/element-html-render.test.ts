@@ -5,6 +5,7 @@
 import { describe, it, expect } from "vitest";
 import { JodsElement } from "../../element";
 import { html, type HtmlResult } from "../../html";
+import { flush } from "../../index";
 
 describe("JodsElement html render types", () => {
   it("accepts html`...` and void render() returns", () => {
@@ -23,6 +24,7 @@ describe("JodsElement html render types", () => {
         return html`<i>2</i>`;
       }
     }
+    flush();
     expect(HtmlCounter).toBeTypeOf("function");
     expect(VoidCounter).toBeTypeOf("function");
     expect(TypedHtml).toBeTypeOf("function");

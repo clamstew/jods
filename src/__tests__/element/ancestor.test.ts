@@ -4,6 +4,7 @@
 import { describe, it, expect, beforeEach, afterEach, expectTypeOf } from "vitest";
 import { store } from "../../core";
 import { JodsElement, define, ancestor } from "../../element";
+import { flush } from "../../index";
 
 const tick = () => new Promise<void>((r) => setTimeout(r));
 
@@ -34,6 +35,7 @@ describe("ancestor (Shadow-crossing walk)", () => {
     host.appendChild(child);
     document.body.appendChild(host);
 
+    flush();
     expect(ancestor(deep, XHost)).toBe(host);
     expect(ancestor(deep, tag)).toBe(host);
     expect(ancestor(deep, host.localName)).toBe(host);
@@ -49,6 +51,7 @@ describe("ancestor (Shadow-crossing walk)", () => {
     root.appendChild(child);
     document.body.appendChild(host);
 
+    flush();
     expect(child.closest(tag)).toBeNull();
     expect(ancestor(child, XHost)).toBe(host);
     expect(ancestor(child, tag)).toBe(host);
@@ -70,6 +73,7 @@ describe("ancestor (Shadow-crossing walk)", () => {
     midRoot.appendChild(inner);
     document.body.appendChild(outer);
 
+    flush();
     expect(inner.closest(outerTag)).toBeNull();
     expect(ancestor(inner, XMid)).toBe(mid);
     expect(ancestor(inner, XOuter)).toBe(outer);
@@ -88,6 +92,7 @@ describe("ancestor (Shadow-crossing walk)", () => {
     host.appendChild(slotted);
     document.body.appendChild(host);
 
+    flush();
     expect(ancestor(slotted, XHost)).toBe(host);
     expect(ancestor(slotted, tag)).toBe(host);
   });
@@ -105,6 +110,7 @@ describe("ancestor (Shadow-crossing walk)", () => {
     host.appendChild(slotted);
     document.body.appendChild(host);
 
+    flush();
     expect(slotted.assignedSlot).toBe(wrap.querySelector("slot"));
     expect(ancestor(slotted, "div.around-slot")).toBe(wrap);
     expect(ancestor(slotted, XHost)).toBe(host);
@@ -137,6 +143,7 @@ describe("ancestor (Shadow-crossing walk)", () => {
     outer.appendChild(inner);
     document.body.appendChild(outer);
 
+    flush();
     expect(inner.assignedSlot).toBe(outerWrap.querySelector("slot"));
     expect(slotted.assignedSlot).toBe(innerWrap.querySelector("slot"));
     expect(ancestor(slotted, "div.inner-slot-wrap")).toBe(innerWrap);
@@ -161,6 +168,7 @@ describe("ancestor (Shadow-crossing walk)", () => {
     host.appendChild(slotted);
     document.body.appendChild(host);
 
+    flush();
     expect(slotted.assignedSlot).toBeNull();
     expect(ancestor(slotted, XHost)).toBe(host);
     expect(ancestor(slotted, tag)).toBe(host);
@@ -175,6 +183,7 @@ describe("ancestor (Shadow-crossing walk)", () => {
     const root = host.attachShadow({ mode: "open" });
     document.body.appendChild(host);
 
+    flush();
     expect(ancestor(root, XHost)).toBe(host);
   });
 
@@ -184,6 +193,7 @@ describe("ancestor (Shadow-crossing walk)", () => {
     const host = new XHost();
     document.body.appendChild(host);
 
+    flush();
     expect(ancestor(host, XHost, { optional: true })).toBeNull();
     expect(ancestor(host, host.localName, { optional: true })).toBeNull();
   });
@@ -198,6 +208,7 @@ describe("ancestor (Shadow-crossing walk)", () => {
     outer.appendChild(inner);
     document.body.appendChild(outer);
 
+    flush();
     expect(ancestor(leaf, XHost)).toBe(inner);
   });
 
@@ -209,6 +220,7 @@ describe("ancestor (Shadow-crossing walk)", () => {
     const child = document.createElement("i");
     host.appendChild(child);
 
+    flush();
     expect(ancestor(orphan, XHost, { optional: true })).toBeNull();
     expect(ancestor(orphan, "x-missing", { optional: true })).toBeNull();
     expect(ancestor(child, "x-missing", { optional: true })).toBeNull();
@@ -226,6 +238,7 @@ describe("ancestor (Shadow-crossing walk)", () => {
     const tab = new XTab();
     document.body.appendChild(tab);
 
+    flush();
     expect(() => ancestor(tab, XTabs)).toThrow(`<${tabTag}> must be inside <${tabsTag}>`);
     expect(ancestor(tab, XTabs, { optional: true })).toBeNull();
   });
@@ -234,6 +247,7 @@ describe("ancestor (Shadow-crossing walk)", () => {
     const foo = document.createElement("x-foo");
     document.body.appendChild(foo);
 
+    flush();
     expect(() => ancestor(foo, "div.wrap")).toThrow(
       '<x-foo> has no ancestor matching "div.wrap"'
     );
@@ -245,18 +259,21 @@ describe("ancestor (Shadow-crossing walk)", () => {
     const child = document.createElement("span");
     document.body.appendChild(child);
 
+    flush();
     expect(() => ancestor(child, LooseHost)).toThrow("<span> must be inside <LooseHost>");
   });
 
   it("uses a generic word when the start node or class has no tag name", () => {
     const text = document.createTextNode("x");
     document.body.appendChild(text);
+    flush();
     expect(() => ancestor(text, "div.wrap")).toThrow(
       '<node> has no ancestor matching "div.wrap"'
     );
 
     const child = document.createElement("span");
     document.body.appendChild(child);
+    flush();
     expect(() => ancestor(child, class extends HTMLElement {})).toThrow(
       "<span> must be inside <anonymous>"
     );
@@ -270,6 +287,7 @@ describe("ancestor (Shadow-crossing walk)", () => {
     host.appendChild(child);
     document.body.appendChild(host);
 
+    flush();
     expect(ancestor(child, "section.tabs")).toBe(host);
     expect(ancestor(child, "#main-tabs")).toBe(host);
     expect(ancestor(child, "section.other", { optional: true })).toBeNull();
@@ -319,6 +337,7 @@ describe("multi-instance tabs + JodsElement auto-track", () => {
     const t2 = makeTree();
     document.body.append(t1.tabs, t2.tabs);
 
+    flush();
     expect(t1.a.dataset.on).toBe("1");
     expect(t1.b.dataset.on).toBe("0");
     expect(t2.a.dataset.on).toBe("1");

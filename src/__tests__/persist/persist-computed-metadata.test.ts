@@ -4,6 +4,7 @@ import { computed } from "../../computed";
 import { json } from "../../json";
 import { isPersisted, getPersistMeta } from "../../persist";
 import { persist } from "../../test/withFilter";
+import { flush } from "../../index";
 
 const createMockStorage = () => {
   const storage: {
@@ -34,6 +35,7 @@ describe("persist metadata and computed()", () => {
 
       persist(mockStorage, testStore, { key: "meta-leak" });
 
+      flush();
       expect(isPersisted(testStore)).toBe(true);
       expect(getPersistMeta(testStore)).toEqual({
         key: "meta-leak",
@@ -41,7 +43,7 @@ describe("persist metadata and computed()", () => {
       });
       expect(Object.keys(testStore)).not.toContain("Symbol()");
       expect(Object.keys(json(testStore))).not.toContain("Symbol()");
-      expect(Object.keys(testStore.getState())).not.toContain("Symbol()");
+      expect(Object.keys(json(testStore))).not.toContain("Symbol()");
       expect(JSON.parse(JSON.stringify(testStore))).not.toHaveProperty(
         "Symbol()"
       );
@@ -57,6 +59,7 @@ describe("persist metadata and computed()", () => {
       await waitForSave();
 
       const saved = JSON.parse(mockStorage.data["meta-save"]);
+      flush();
       expect(saved).not.toHaveProperty("Symbol()");
       expect(saved).toMatchObject({ count: 2, label: "ok" });
     });
@@ -75,6 +78,7 @@ describe("persist metadata and computed()", () => {
 
       expect(Object.keys(json(testStore))).not.toContain("Symbol()");
       const saved = JSON.parse(mockStorage.data["meta-allow"]);
+      flush();
       expect(saved).toEqual({ count: 3 });
     });
 
@@ -89,6 +93,7 @@ describe("persist metadata and computed()", () => {
       const testStore = store({ count: 0, label: "init" });
       persist(mockStorage, testStore, { key: "legacy-meta" });
 
+      flush();
       expect(testStore.count).toBe(9);
       expect(testStore.label).toBe("loaded");
       expect((testStore as any)["Symbol()"]).toBeUndefined();
@@ -111,6 +116,7 @@ describe("persist metadata and computed()", () => {
       await waitForSave();
 
       const saved = JSON.parse(mockStorage.data["computed-init"]);
+      flush();
       expect(saved).toEqual({ count: 4 });
       expect(saved).not.toHaveProperty("doubled");
     });
@@ -128,6 +134,7 @@ describe("persist metadata and computed()", () => {
       await waitForSave();
 
       const saved = JSON.parse(mockStorage.data["computed-attached"]);
+      flush();
       expect(saved).toEqual({ count: 5, label: "ok" });
       expect(saved).not.toHaveProperty("doubled");
     });
@@ -146,6 +153,7 @@ describe("persist metadata and computed()", () => {
       await waitForSave();
 
       const saved = JSON.parse(mockStorage.data["computed-nested"]);
+      flush();
       expect(saved.user).toEqual({ firstName: "Grace", lastName: "Lovelace" });
       expect(saved.user).not.toHaveProperty("fullName");
     });
@@ -164,6 +172,7 @@ describe("persist metadata and computed()", () => {
       await waitForSave();
 
       const saved = JSON.parse(mockStorage.data["computed-multi"]);
+      flush();
       expect(saved).toMatchObject({ count: 6, label: "ok" });
       expect(saved).not.toHaveProperty("doubled");
     });
@@ -182,6 +191,7 @@ describe("persist metadata and computed()", () => {
       await waitForSave();
 
       const saved = JSON.parse(mockStorage.data["computed-allow"]);
+      flush();
       expect(saved).toEqual({ count: 7 });
       expect(saved).not.toHaveProperty("doubled");
     });
@@ -202,6 +212,7 @@ describe("persist metadata and computed()", () => {
       await waitForSave();
 
       const saved = JSON.parse(mockStorage.data["computed-multi-filters"]);
+      flush();
       expect(saved).toEqual({ count: 9, label: "ok" });
       expect(saved).not.toHaveProperty("doubled");
       expect(saved).not.toHaveProperty("temp");
@@ -222,6 +233,7 @@ describe("persist metadata and computed()", () => {
       await waitForSave();
 
       const saved = JSON.parse(mockStorage.data["computed-deny"]);
+      flush();
       expect(saved).toEqual({ count: 8, label: "ok" });
       expect(saved).not.toHaveProperty("doubled");
       expect(saved).not.toHaveProperty("temp");
@@ -240,6 +252,7 @@ describe("persist metadata and computed()", () => {
       const testStore = store({ count: 1, label: "ok" });
       (testStore as any).doubled = computed(() => testStore.count * 2);
 
+      flush();
       expect(() =>
         persist(mockStorage, testStore, { key: "computed-load" })
       ).not.toThrow();
@@ -249,6 +262,7 @@ describe("persist metadata and computed()", () => {
       expect((testStore as any).doubled).toBe(20);
 
       testStore.count = 11;
+      flush();
       expect((testStore as any).doubled).toBe(22);
     });
 
@@ -268,6 +282,7 @@ describe("persist metadata and computed()", () => {
 
       persist(mockStorage, testStore, { key: "computed-init-load" });
 
+      flush();
       expect(testStore.count).toBe(8);
       expect(testStore.doubled).toBe(16);
     });
@@ -293,12 +308,14 @@ describe("persist metadata and computed()", () => {
 
       persist(mockStorage, testStore, { key: "computed-nested-load" });
 
+      flush();
       expect(testStore.user.firstName).toBe("Alan");
       expect(testStore.user.lastName).toBe("Turing");
       expect(testStore.label).toBe("nested");
       expect((testStore.user as any).fullName).toBe("Alan Turing");
 
       testStore.user.firstName = "Grace";
+      flush();
       expect((testStore.user as any).fullName).toBe("Grace Turing");
     });
 
@@ -341,6 +358,7 @@ describe("persist metadata and computed()", () => {
         allowList: ["count", "doubled"],
       });
 
+      flush();
       expect(testStore.count).toBe(12);
       expect(testStore.label).toBe("ignored-by-allow-on-save");
       expect((testStore as any).doubled).toBe(24);
@@ -365,6 +383,7 @@ describe("persist metadata and computed()", () => {
         denyList: ["temp"],
       });
 
+      flush();
       expect(countStore.count).toBe(14);
       expect((countStore as any).doubled).toBe(28);
       expect(labelStore.label).toBe("filtered");
@@ -387,6 +406,7 @@ describe("persist metadata and computed()", () => {
         denyList: ["temp"],
       });
 
+      flush();
       expect(testStore.count).toBe(13);
       expect(testStore.label).toBe("kept");
       expect(testStore.temp).toBe(true);
@@ -405,6 +425,7 @@ describe("persist metadata and computed()", () => {
       await waitForSave();
 
       const saved = JSON.parse(mockStorage.data["array-computed-save"]);
+      flush();
       expect(saved.items[0]).toEqual({ x: 4, y: 2 });
       expect(saved.items[0]).not.toHaveProperty("d");
 
@@ -414,11 +435,13 @@ describe("persist metadata and computed()", () => {
       (reloaded.items[0] as any).d = computed(() => reloaded.items[0].x * 2);
       persist(mockStorage, reloaded, { key: "array-computed-save" });
 
+      flush();
       expect(reloaded.items[0].x).toBe(4);
       expect(reloaded.items[0].y).toBe(2);
       expect("d" in reloaded.items[0]).toBe(true);
       expect((reloaded.items[0] as any).d).toBe(8);
       reloaded.items[0].x = 5;
+      flush();
       expect((reloaded.items[0] as any).d).toBe(10);
     });
 
@@ -438,6 +461,7 @@ describe("persist metadata and computed()", () => {
 
       persist(mockStorage, testStore, { key: "array-computed-legacy" });
 
+      flush();
       expect(testStore.items).toHaveLength(2);
       expect(testStore.items[0].x).toBe(6);
       expect(testStore.items[0].y).toBe(7);
@@ -445,6 +469,7 @@ describe("persist metadata and computed()", () => {
       expect((testStore.items[0] as any).d).toBe(12);
       expect(testStore.items[1]).toEqual({ x: 8, y: 9 });
       testStore.items[0].x = 3;
+      flush();
       expect((testStore.items[0] as any).d).toBe(6);
     });
 
@@ -465,6 +490,7 @@ describe("persist metadata and computed()", () => {
       await waitForSave();
 
       const saved = JSON.parse(mockStorage.data["array-nested-computed-save"]);
+      flush();
       expect(saved.items[0].meta).toEqual({ n: 5 });
       expect(saved.items[0].meta).not.toHaveProperty("doubled");
 
@@ -476,11 +502,13 @@ describe("persist metadata and computed()", () => {
       );
       persist(mockStorage, reloaded, { key: "array-nested-computed-save" });
 
+      flush();
       expect(reloaded.items[0].label).toBe("a");
       expect(reloaded.items[0].meta.n).toBe(5);
       expect("doubled" in reloaded.items[0].meta).toBe(true);
       expect((reloaded.items[0].meta as any).doubled).toBe(10);
       reloaded.items[0].meta.n = 7;
+      flush();
       expect((reloaded.items[0].meta as any).doubled).toBe(14);
     });
 
@@ -499,6 +527,7 @@ describe("persist metadata and computed()", () => {
 
       persist(mockStorage, testStore, { key: "array-nested-computed-legacy" });
 
+      flush();
       expect(testStore.items[0].label).toBe("legacy");
       expect(testStore.items[0].meta.n).toBe(9);
       expect("doubled" in testStore.items[0].meta).toBe(true);
@@ -520,6 +549,7 @@ describe("persist metadata and computed()", () => {
       await waitForSave();
 
       const saved = JSON.parse(mockStorage.data["nested-array-computed-save"]);
+      flush();
       expect(saved.box.items[0]).toEqual({ x: 3 });
       expect(saved.box.items[0]).not.toHaveProperty("d");
 
@@ -531,10 +561,12 @@ describe("persist metadata and computed()", () => {
       );
       persist(mockStorage, reloaded, { key: "nested-array-computed-save" });
 
+      flush();
       expect(reloaded.box.items[0].x).toBe(3);
       expect("d" in reloaded.box.items[0]).toBe(true);
       expect((reloaded.box.items[0] as any).d).toBe(6);
       reloaded.box.items[0].x = 8;
+      flush();
       expect((reloaded.box.items[0] as any).d).toBe(16);
     });
 
@@ -553,11 +585,13 @@ describe("persist metadata and computed()", () => {
 
       persist(mockStorage, testStore, { key: "nested-array-computed-legacy" });
 
+      flush();
       expect(testStore.box.items).toHaveLength(1);
       expect(testStore.box.items[0].x).toBe(11);
       expect("d" in testStore.box.items[0]).toBe(true);
       expect((testStore.box.items[0] as any).d).toBe(22);
       testStore.box.items[0].x = 4;
+      flush();
       expect((testStore.box.items[0] as any).d).toBe(8);
     });
 
@@ -575,6 +609,7 @@ describe("persist metadata and computed()", () => {
 
       persist(mockStorage, testStore, { key: "legacy-computed" });
 
+      flush();
       expect(testStore.count).toBe(4);
       expect(testStore.label).toBe("clean");
       expect((testStore as any).doubled).toBe(8);
@@ -594,6 +629,7 @@ describe("persist metadata and computed()", () => {
       const shared = (globalThis as Record<PropertyKey, unknown>)[
         Symbol.for("jods.persist.meta")
       ] as WeakMap<object, { key: string }>;
+      flush();
       expect(shared).toBeInstanceOf(WeakMap);
       expect(shared.get(testStore)?.key).toBe("global-meta");
       expect(isPersisted(testStore)).toBe(true);

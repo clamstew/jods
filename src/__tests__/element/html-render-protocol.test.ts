@@ -6,6 +6,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { store } from "../../core";
 import { JodsElement } from "../../element";
 import { html, type HtmlResult } from "../../html";
+import { flush } from "../../index";
 
 const tick = () => new Promise<void>((r) => setTimeout(r));
 const RENDER = Symbol.for("jods.render");
@@ -35,6 +36,7 @@ describe("JodsElement html render protocol", () => {
     Counter.define(uniqueName("proto-init"));
     const el = new Counter();
     document.body.appendChild(el);
+    flush();
     expect(el.querySelector("b")!.textContent).toBe("3");
   });
 
@@ -50,6 +52,7 @@ describe("JodsElement html render protocol", () => {
     const el = new Counter();
     document.body.appendChild(el);
     const b = el.querySelector("b")!;
+    flush();
     expect(b.textContent).toBe("0");
     s.count = 4;
     await tick();
@@ -81,6 +84,7 @@ describe("JodsElement html render protocol", () => {
     List.define(uniqueName("proto-list"));
     const el = new List();
     document.body.appendChild(el);
+    flush();
     expect(Array.from(el.querySelectorAll("li")).map((n) => n.textContent)).toEqual([
       "A",
       "B",
@@ -129,6 +133,7 @@ describe("JodsElement html render protocol", () => {
     El.define(uniqueName("proto-shadow"));
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(el.shadowRoot).toBeTruthy();
     expect(el.querySelector("span")).toBeNull();
     expect(el.shadowRoot!.querySelector("span")!.textContent).toBe("1");
@@ -149,6 +154,7 @@ describe("JodsElement html render protocol", () => {
     }
     El.define(uniqueName("proto-fg"));
     document.body.appendChild(new El());
+    flush();
     expect(renders).toBe(1);
     s.b = 99;
     await tick();
@@ -172,6 +178,7 @@ describe("JodsElement html render protocol", () => {
     El.define(uniqueName("proto-multi"));
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(el.querySelector("b")!.textContent).toBe("1:2");
     expect(renders).toBe(1);
     a.unused = 9;
@@ -201,6 +208,7 @@ describe("JodsElement html render protocol", () => {
     El.define(uniqueName("proto-re"));
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(el.querySelector("b")!.textContent).toBe("1");
     expect(renders).toBe(1);
     el.remove();
@@ -208,6 +216,7 @@ describe("JodsElement html render protocol", () => {
     await tick();
     expect(renders).toBe(1);
     document.body.appendChild(el);
+    flush();
     expect(el.querySelector("b")!.textContent).toBe("5");
     expect(renders).toBe(2);
     s.n = 6;
@@ -228,6 +237,7 @@ describe("JodsElement html render protocol", () => {
     El.define(uniqueName("proto-throw-render"));
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(err).toHaveBeenCalled();
     s.boom = false;
     await tick();
@@ -256,6 +266,7 @@ describe("JodsElement html render protocol", () => {
     El.define(uniqueName("proto-throw-hook"));
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(err).toHaveBeenCalled();
     const callsAfterThrow = err.mock.calls.length;
     s.boom = false;
@@ -277,6 +288,7 @@ describe("JodsElement html render protocol", () => {
     El.define(uniqueName("proto-void"));
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(el.textContent).toBe("1");
     s.n = 2;
     await tick();
@@ -304,6 +316,7 @@ describe("JodsElement html render protocol", () => {
       El.define(uniqueName("proto-ignore"));
       const el = new El();
       document.body.appendChild(el);
+      flush();
       expect(el.dataset.n).toBe(String(s.n));
       expect(err).not.toHaveBeenCalled();
       s.n++;
@@ -333,6 +346,7 @@ describe("JodsElement html render protocol", () => {
     El.define(uniqueName("proto-custom"));
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(seen).toEqual([el.root]);
     expect(el.textContent).toBe("1");
     s.n = 9;
@@ -350,6 +364,7 @@ describe("JodsElement html render protocol", () => {
     El.define(uniqueName("proto-type"));
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(el.querySelector("b")!.textContent).toBe("ok");
   });
 });

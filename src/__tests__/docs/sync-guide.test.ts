@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { store } from "../../index";
+import { store, flush } from "../../index";
 import { sync } from "../../test/withFilter";
 
 // The examples in docs/docs/sync/framework-integration.md.
@@ -48,14 +48,18 @@ it("sends waiting changes when the socket opens again, and reports the status", 
     throttleMs: 0,
     onConnectionStatusChange: (status) => void (connection.status = status),
   });
+  flush();
   expect(connection.status).toBe("connected");
   socket.readyState = 3;
   handlers.close();
+  flush();
   expect(connection.status).not.toBe("connected");
   board.title = "Oaks";
+  flush();
   expect(socket.send).not.toHaveBeenCalled();
   socket.readyState = 1;
   handlers.open();
+  flush();
   expect(socket.send).toHaveBeenCalledTimes(1);
   expect(connection.status).toBe("connected");
   stop();

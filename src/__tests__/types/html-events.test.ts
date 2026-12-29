@@ -1,5 +1,6 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
 import { html, render } from "../../html";
+import { flush } from "../../index";
 
 // The types are checked by `pnpm type-check`: a wrong one fails there.
 describe("html: types of event handlers", () => {
@@ -11,6 +12,7 @@ describe("html: types of event handlers", () => {
     const input = root.querySelector("input")!;
     input.value = "acorn";
     input.dispatchEvent(new Event("input"));
+    flush();
     expect(s.draft).toBe("acorn");
   });
 

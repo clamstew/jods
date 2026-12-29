@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { store } from "../../../index";
+import { store, flush, json, onUpdate } from "../../../index";
 import { batch } from "../../../batch";
 import { resetBatchState } from "../../../test/engineTestUtils";
 import { computed } from "../../../computed";
@@ -18,8 +18,8 @@ describe("is called for every change of the computed", () => {
     const t: any = store({ a: 0 });
     const c = computed(() => t.a * 10);
     const seen: number[] = [];
-    s.subscribe(() => void seen.push(c()));
-    s.subscribe(() => {
+    onUpdate(s, () => void seen.push(c()));
+    onUpdate(s, () => {
       if (s.x !== 1) return;
       t.a = 1;
       s.y = 1;
@@ -43,8 +43,8 @@ describe("is called for every change of the computed", () => {
     const t: any = store({ a: 0, b: 0 });
     const [s, read] = make(t) as [any, () => number];
     const seen: number[] = [];
-    s.subscribe(() => void seen.push(read()));
-    s.subscribe(() => {
+    onUpdate(s, () => void seen.push(read()));
+    onUpdate(s, () => {
       const a = t.a;
       if (t.b !== a) t.b = a;
     });
@@ -57,15 +57,16 @@ describe("is called for every change of the computed", () => {
     const t: any = store({ b: 0 });
     s.sum = computed(() => s.a + s.b);
     const seen: number[] = [];
-    s.subscribe(() => {
+    onUpdate(s, () => {
       const b = t.b;
       if (s.a < b) s.a = b;
     });
-    t.subscribe(() => void seen.push(s.sum));
-    t.subscribe(() => {
-      if (t.getState().b === 5) s.b = 5;
+    onUpdate(t, () => void seen.push(s.sum));
+    onUpdate(t, () => {
+      if (json(t).b === 5) s.b = 5;
     });
     t.b = 5;
+    flush();
     expect(seen).toEqual([0, 5, 10]);
   });
 });
@@ -75,12 +76,18 @@ describe("a (state) subscriber keeps being called for its own store", () => {
     const s: any = store({ a: 0, b: 0 });
     const t: any = store({ x: 0 });
     t.total = computed(() => t.x * 2);
+    flush();
     const seen: any[] = [];
     follow(s, (st: any) => void seen.push([st.a, st.b, t.total]), quiet);
+    flush();
     s.a = 1;
+    flush();
     s.b = 1;
+    flush();
     t.x = 1;
+    flush();
     s.a = 2;
+    flush();
     expect(seen).toEqual([[1, 0, 0], [1, 1, 0], [1, 1, 2], [2, 1, 2]]);
   });
 
@@ -105,12 +112,13 @@ it("history tells readers of a computed over it once per write", () => {
   const index = computed(() => h.currentIndex);
   const own: number[] = [];
   const far: number[] = [];
-  s.subscribe(() => void own.push(index()));
-  other.subscribe(() => void far.push(index()));
+  onUpdate(s, () => void own.push(index()));
+  onUpdate(other, () => void far.push(index()));
   s.n = 1;
   h.flush();
   s.n = 2;
   h.undo();
+  flush();
   expect(own).toEqual([0, 1, 2, 1]);
   expect(far).toEqual([0, 1, 2, 1]);
 });
@@ -139,6 +147,7 @@ it.each(["a computed", "its own computed key", "a plain key"])(
     );
     calls.length = 0;
     s.x = 1;
+    flush();
     expect(calls).toEqual([
       [0, 1, 0],
       [1, 1, 10],

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { html, render } from "../../html";
+import { flush } from "../../index";
 
 type Row = { id: unknown; text: string };
 const rows = (...ids: unknown[]): Row[] => ids.map((id) => ({ id, text: "t" + id }));
@@ -20,6 +21,7 @@ describe("jods/html keyed children", () => {
     const [a, b, c, d] = lis();
     render(root, list(rows(4, 2, 5, 1)));
     const now = lis();
+    flush();
     expect(now[0]).toBe(d);
     expect(now[1]).toBe(b);
     expect(now[3]).toBe(a);
@@ -29,6 +31,7 @@ describe("jods/html keyed children", () => {
 
   it("never renders key as an attribute, on an element inside of the template either", () => {
     render(root, html`<p key=${1}><b key=${"x"}>y</b></p>`);
+    flush();
     expect(root.querySelector("p")!.hasAttribute("key")).toBe(false);
     expect(root.querySelector("b")!.hasAttribute("key")).toBe(false);
   });
@@ -38,8 +41,10 @@ describe("jods/html keyed children", () => {
     render(root, view(1));
     const first = root.querySelector("input");
     render(root, view(1));
+    flush();
     expect(root.querySelector("input")).toBe(first);
     render(root, view(2));
+    flush();
     expect(root.querySelector("input")).not.toBe(first);
   });
 
@@ -47,6 +52,7 @@ describe("jods/html keyed children", () => {
     render(root, list(rows(null, null)));
     const before = lis();
     render(root, list([{ id: null, text: "z" }, { id: undefined, text: "y" }]));
+    flush();
     expect(lis()).toEqual(before);
     expect(text()).toEqual(["z", "y"]);
   });
@@ -54,8 +60,10 @@ describe("jods/html keyed children", () => {
   it("renders every row when keys collide", () => {
     render(root, list(rows(1, 1, 2)));
     render(root, list(rows(2, 1, 1)));
+    flush();
     expect(text()).toEqual(["t2", "t1", "t1"]);
     render(root, list(rows(1)));
+    flush();
     expect(text()).toEqual(["t1"]);
   });
 
@@ -66,6 +74,7 @@ describe("jods/html keyed children", () => {
     render(root, view([1, 2], false));
     const [a, b] = lis();
     render(root, view([2, 1], true));
+    flush();
     expect(lis()).toEqual([b, a]);
     expect(root.textContent).toBe("21txte");
     expect(node.isConnected).toBe(true);
@@ -77,8 +86,10 @@ describe("jods/html keyed children", () => {
     render(root, view());
     const before = lis();
     render(root, view());
+    flush();
     expect(lis()).toEqual(before);
     lis().forEach((li, i) => expect(li).toBe(before[i]));
+    flush();
     expect(before[1].getAttribute("key")).toBe("todo-2");
   });
 
@@ -95,6 +106,7 @@ describe("jods/html keyed children", () => {
     const view = (items: unknown[]) => html`<ul>${items}</ul>`;
     render(root, view([row("a"), row("b")]));
     render(root, view([{ ...(row("A") as object) }, row("B")]));
+    flush();
     expect(lis().at(-1)!.textContent).toBe("B");
   });
 
@@ -103,6 +115,7 @@ describe("jods/html keyed children", () => {
     const view = (wrap: boolean) => html`<div>${wrap ? html`<p>${node}</p>` : node}</div>`;
     render(root, view(false));
     render(root, view(true));
+    flush();
     expect(node.parentElement!.localName).toBe("p");
   });
 
@@ -111,6 +124,7 @@ describe("jods/html keyed children", () => {
     render(root, list(rows(NaN, 1)));
     const [a, b] = lis();
     render(root, list(rows(1, NaN)));
+    flush();
     expect(lis()).toEqual([b, a]);
     expect(lis()[1]).toBe(a);
   });
@@ -126,6 +140,7 @@ describe("jods/html keyed children", () => {
     render(root, view(["a", "b"]));
     const [a, b] = lis();
     render(root, view(["b", "a"]));
+    flush();
     expect(text()).toEqual(["b", "a"]);
     expect(lis()[0]).toBe(b);
     expect(lis()[1]).toBe(a);
@@ -140,10 +155,12 @@ describe("jods/html keyed children", () => {
     for (const view of [apart, together, nested]) {
       for (const [a, b] of [[null, node], [node, null], [null, node], [node, "x"]]) {
         render(root, view(a, b));
+        flush();
         expect(root.querySelectorAll("i")).toHaveLength(1);
         expect(root.textContent).toBe(b === "x" ? "x" : "");
       }
       render(root, view(null, null));
+      flush();
       expect(node.isConnected).toBe(false);
     }
   });
@@ -153,8 +170,10 @@ describe("jods/html keyed children", () => {
     const view = (items: Node[]) => html`<ul>${items.map((n) => html`<li>${n}</li>`)}</ul>`;
     render(root, view(nodes));
     render(root, view(nodes.slice(1)));
+    flush();
     expect(text()).toEqual(["b", "c"]);
     render(root, view(nodes));
+    flush();
     expect(text()).toEqual(["a", "b", "c"]);
   });
 
@@ -166,6 +185,7 @@ describe("jods/html keyed children", () => {
       const ids = Array.from({ length: 12 }, (_, i) => i).filter(() => rnd(3));
       ids.sort(() => rnd(3) - 1);
       render(root, list(rows(...ids)));
+      flush();
       expect(text()).toEqual(ids.map((i) => "t" + i));
       const now = lis();
       ids.forEach((id, i) => {

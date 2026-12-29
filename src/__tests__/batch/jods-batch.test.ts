@@ -10,6 +10,7 @@ import {
 import { resetBatchState } from "../../test/engineTestUtils";
 import { stream } from "../../stream";
 import { follow } from "../helpers/follow";
+import { flush, json, onUpdate } from "../../index";
 
 describe("jods/batch", () => {
   beforeEach(() => {
@@ -20,7 +21,7 @@ describe("jods/batch", () => {
   it("coalesces writes in batch(store, fn) and returns the callback value", () => {
     const s = store({ count: 0, label: "a" });
     const sub = vi.fn();
-    s.subscribe(sub);
+    onUpdate(s, sub);
     sub.mockClear();
 
     const result = batch(s, () => {
@@ -29,6 +30,7 @@ describe("jods/batch", () => {
       return "done";
     });
 
+    flush();
     expect(result).toBe("done");
     expect(s.count).toBe(1);
     expect(s.label).toBe("b");
@@ -39,7 +41,7 @@ describe("jods/batch", () => {
   it("coalesces beginBatch(store) / commitBatch()", () => {
     const s = store({ n: 0 });
     const sub = vi.fn();
-    s.subscribe(sub);
+    onUpdate(s, sub);
     sub.mockClear();
 
     beginBatch(s);
@@ -57,7 +59,7 @@ describe("jods/batch", () => {
   it("merges nested batches into one notification", () => {
     const s = store({ a: 0, b: 0 });
     const sub = vi.fn();
-    s.subscribe(sub);
+    onUpdate(s, sub);
     sub.mockClear();
 
     batch(s, () => {
@@ -68,7 +70,8 @@ describe("jods/batch", () => {
       s.a = 3;
     });
 
-    expect(s.getState()).toEqual({ a: 3, b: 2 });
+    flush();
+    expect(json(s)).toEqual({ a: 3, b: 2 });
     expect(sub).toHaveBeenCalledTimes(1);
   });
 
@@ -96,6 +99,7 @@ describe("jods/batch", () => {
       b.b = 2;
     });
 
+    flush();
     expect(b.b).toBe(2);
     expect(seenB).toContain(2);
   });
@@ -103,9 +107,10 @@ describe("jods/batch", () => {
   it("cleans up after a throw and rethrows", () => {
     const s = store({ value: 0 });
     const sub = vi.fn();
-    s.subscribe(sub);
+    onUpdate(s, sub);
     sub.mockClear();
 
+    flush();
     expect(() => {
       batch(s, () => {
         s.value = 9;
@@ -117,13 +122,14 @@ describe("jods/batch", () => {
     expect(isBatchActive()).toBe(false);
 
     s.value = 10;
+    flush();
     expect(sub).toHaveBeenCalled();
   });
 
   it("lets stream coalesce a throttled flush through jods/batch", async () => {
     const s = store({ items: [] as string[] });
     const sub = vi.fn();
-    s.subscribe(sub);
+    onUpdate(s, sub);
     sub.mockClear();
 
     const listeners = new Map<string, Set<(event: any) => void>>();
@@ -187,12 +193,13 @@ describe("jods/batch", () => {
   it("commitBatch() inside of batch() ends that batch, and subscribers still hear of the write", () => {
     const s = store({ n: 0 });
     const seen: number[] = [];
-    s.subscribe(() => void seen.push(s.n));
+    onUpdate(s, () => void seen.push(s.n));
     beginBatch(s);
     batch(s, () => {
       s.n = 1;
       commitBatch();
     });
+    flush();
     expect(isBatchActive()).toBe(false);
     expect(seen).toEqual([0, 1]);
   });

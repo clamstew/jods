@@ -1,6 +1,6 @@
 /** What someone types into a field is one undo step (#470). */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { computed, onUpdate, store } from "../../index";
+import { computed, onUpdate, store, flush } from "../../index";
 import { batch } from "../../batch";
 import { history } from "../../history";
 import { sync } from "../../sync";
@@ -66,8 +66,10 @@ describe("typing and undo", () => {
       });
       await tick();
     }
+    flush();
     expect(h.currentIndex).toBe(1);
     h.undo();
+    flush();
     expect(form).toMatchObject({ values: { name: "" }, state: { dirty: false } });
   });
 
@@ -226,6 +228,7 @@ describe("typing and undo", () => {
       h.undo();
       back.push(seen());
     }
+    flush();
     expect(back).toEqual(["cd [ab]", " [ab]", "ab []", " []"]);
   });
 
@@ -262,8 +265,10 @@ describe("typing and undo", () => {
       key(field, value, value === values[0] ? inputType : "insertText");
       await tick();
     }
+    flush();
     expect(list.items[0].name).toBe(values.at(-1));
     h.undo();
+    flush();
     expect(list.items[0].name).toBe("one two");
     field.remove();
   });
@@ -277,6 +282,7 @@ describe("typing and undo", () => {
       key(field, value, "insertCompositionText", true);
       await tick();
     }
+    flush();
     expect(h.currentIndex + 1).toBe(2);
     key(field, "<b>\u4f60</b>", "formatBold");
     await tick();
@@ -297,9 +303,11 @@ describe("typing and undo", () => {
       fire(() => (form.values[12] = text)); // an id
       await tick();
     }
+    flush();
     expect((h.currentIndex + 1)).toBe(3);
     h.undo();
     h.undo();
+    flush();
     expect(form.values).toEqual({});
   });
 
@@ -340,6 +348,7 @@ describe("typing and undo", () => {
       h.undo();
       seen.push(`${form.text}|${form.tags}`);
     }
+    flush();
     expect(seen).toEqual([`cd|${start}ab`, `|${start}ab`, `${start}ab|`, `${start}|`]);
   });
 
@@ -378,6 +387,7 @@ describe("typing and undo", () => {
       back();
       await tick();
     }
+    flush();
     expect(form.text).toBe("");
     // What is typed after the deleting belongs to it, also when a letter is corrected
     for (const letter of "xy") {
@@ -390,8 +400,10 @@ describe("typing and undo", () => {
     await tick();
     expect(form.text).toBe("xz");
     h.undo();
+    flush();
     expect(form.text).toBe("abc");
     h.redo();
+    flush();
     expect(form.text).toBe("xz");
   });
 
@@ -409,8 +421,10 @@ describe("typing and undo", () => {
       }));
       await tick();
     }
+    flush();
     expect(list.changed).toBe(7);
     h.undo();
+    flush();
     expect(list.items[0]).toMatchObject({ name: "Tent", price: 1 });
     expect(h.canUndo).toBe(false);
     stop();
@@ -427,6 +441,7 @@ describe("typing and undo", () => {
     saved.items[0].name += "!"; // the same field
     localStorage.setItem("typing", JSON.stringify(saved));
     window.dispatchEvent(new StorageEvent("storage", { key: "typing" }));
+    flush();
     expect(list.items[0].name).toBe("Tentab!");
     await tick();
     await type(list.items[0], "cd");
@@ -435,6 +450,7 @@ describe("typing and undo", () => {
       h.undo();
       seen.push(list.items[0].name);
     }
+    flush();
     expect(seen).toEqual(["Tentab!cd", "Tentab!", "Tentab", "Tent"]);
     stop();
   });
@@ -457,6 +473,7 @@ describe("typing and undo", () => {
     await type(list.items[0], "ab");
     await tick();
     for (const data of sent) on.message({ data });
+    flush();
     expect(list.changed).toBe(5);
     await tick();
     await type(list.items[0], "cd");
@@ -465,6 +482,7 @@ describe("typing and undo", () => {
       h.undo();
       seen.push([list.items[0].name, list.changed]);
     }
+    flush();
     expect(seen).toEqual([
       ["Tentabcd", 5], ["Tentab", 5], ["Tentab", 0], ["Tent", 0],
     ]);
@@ -492,6 +510,7 @@ describe("typing and undo", () => {
       input.dispatchEvent(new InputEvent("input", { inputType: "insertText", bubbles: true, composed: true }));
       await tick();
     }
+    flush();
     expect((h.currentIndex + 1)).toBe(2);
     host.remove();
   });

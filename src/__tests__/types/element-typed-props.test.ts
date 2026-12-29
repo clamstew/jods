@@ -5,6 +5,7 @@
 import { expect, it } from "vitest";
 import { JodsElement } from "../../element";
 import { html } from "../../html";
+import { flush } from "../../index";
 
 type Item = { id: number; text: string };
 
@@ -38,6 +39,7 @@ it("types props inside, outside and from querySelector", async () => {
   const el = document.querySelector("typed-item-list")!;
   el.items = [{ id: 1, text: "Acorn" }];
   el.onSelect = (id) => id.toFixed();
+  flush();
   expect(el.first).toBe("Acorn");
   await Promise.resolve();
   expect(el.textContent).toContain("Acorn");

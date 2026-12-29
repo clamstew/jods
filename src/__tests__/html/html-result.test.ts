@@ -3,6 +3,7 @@
  */
 import { describe, it, expect, beforeEach } from "vitest";
 import { html, render, type HtmlResult } from "../../html";
+import { flush } from "../../index";
 
 let root: HTMLElement;
 
@@ -32,6 +33,7 @@ describe("jods/html results", () => {
     for (const fake of lookalikes) {
       const host = document.createElement("div");
       render(host, html`<div>${fake}</div>`);
+      flush();
       expect(host.querySelector("img")).toBeNull();
     }
   });
@@ -47,10 +49,12 @@ describe("jods/html results", () => {
   it("renders one result object into several places", () => {
     const shared = html`<b>${"s"}</b>`;
     render(root, html`<div>${shared}${shared}</div><p>${[shared, shared]}</p>`);
+    flush();
     expect(root.querySelectorAll("div > b")).toHaveLength(2);
     expect(root.querySelectorAll("p > b")).toHaveLength(2);
     const other = document.createElement("div");
     render(other, shared);
+    flush();
     expect(other.querySelector("b")!.textContent).toBe("s");
     expect(root.querySelectorAll("b")).toHaveLength(4);
   });

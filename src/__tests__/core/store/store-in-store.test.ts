@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { computed, json, onUpdate, store } from "../../../index";
+import { computed, json, onUpdate, store, flush } from "../../../index";
 import { batch } from "../../../batch";
 import { JodsElement } from "../../../element";
 import { html } from "../../../html";
 import { persist } from "../../../persist";
 import { persist as persistLocal } from "../../../persist/local";
 import { readersOf } from "../../../test/engineTestUtils";
-import { assign } from "../../../core/store/engine";
+import { assign, storeOf, subscribe } from "../../../core/store/engine";
 
 const tick = () => new Promise<void>((done) => setTimeout(done));
 const text = JSON.stringify;
@@ -18,7 +18,7 @@ afterEach(() => document.body.replaceChildren());
 function readers(read: () => unknown) {
   const other = store({ z: 0 });
   let last = "";
-  const stop = other.subscribe(() => {
+  const stop = onUpdate(other, () => {
     last = text(read());
   });
   const value = computed(() => text(read()));
@@ -96,11 +96,13 @@ describe("a store inside a store", () => {
     box.user = { name: "Ann" };
     let parent = 0;
     let inner = 0;
-    s.subscribe(() => parent++, { skipInitialCall: true });
-    box.subscribe(() => inner++, { skipInitialCall: true });
+    subscribe(storeOf(s), () => parent++, true);
+    subscribe(storeOf(box), () => inner++, true);
     s.box.user.name = "Bo";
+    flush();
     expect([parent, inner]).toEqual([1, 1]);
     box.user.name = "Cy";
+    flush();
     expect([parent, inner]).toEqual([2, 2]); // in 4.7 the parent did not hear of this one
   });
 
@@ -407,14 +409,20 @@ describe("a store inside a store", () => {
   it("json(parent) in a subscriber hears about the inner store on every run", () => {
     const { s, box } = two();
     json(s);
+    flush();
     const seen: number[] = [];
-    const stop = s.subscribe(() => seen.push(json(s).box.a));
+    const stop = onUpdate(s, () => seen.push(json(s).box.a));
     box.a = 1;
+    flush();
     box.a = 2;
+    flush();
     s.x = 1;
+    flush();
     box.a = 3;
+    flush();
     expect(seen).toEqual([0, 1, 2, 2, 3]);
     stop();
+    flush();
   });
 
   it("json() of every store agrees with plain objects, for random programs", () => {
@@ -570,6 +578,7 @@ describe("a store inside a store", () => {
     });
     show()(); // this dropped the record that the saver needs
     list.items[0].done = true;
+    flush();
     expect(saved).toBe('[{"done":true}]');
     stop();
   });
@@ -585,12 +594,15 @@ describe("a store inside a store", () => {
     inner.n++;
     stop();
     inner.n++;
+    flush();
     expect(all().inner.n).toBe(2);
     show()(); // it comes back, and goes again
     inner.n++;
+    flush();
     expect(all().inner.n).toBe(3);
     const last = show();
     inner.n++;
+    flush();
     expect(seen.at(-1)).toBe(4);
     last();
   });
@@ -611,8 +623,10 @@ describe("a store inside a store", () => {
       other.z++; // check() reads nothing of it
       read();
     }
+    flush();
     expect(runs).toBeLessThan(2);
     list.bad = false;
+    flush();
     expect(check()).toBe("good");
   });
 
@@ -628,6 +642,7 @@ describe("a store inside a store", () => {
       if (other.z === 1 && inner.n === 1) inner.n++; // once: it reads what it writes, so it runs again
     });
     other.z++;
+    flush();
     expect(copy()).toEqual({ n: 2 });
   });
 });

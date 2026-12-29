@@ -4,11 +4,11 @@
  */
 
 import { describe, it, expect, vi } from "vitest";
-import { store, json, computed, onUpdate } from "../../../index";
+import { store, json, computed, onUpdate, flush } from "../../../index";
 import { persist } from "../../../persist";
 import { history } from "../../../history";
 import { sync } from "../../../sync";
-import { assign } from "../../../core/store/engine";
+import { assign, storeOf, subscribe } from "../../../core/store/engine";
 
 const waitForSave = () => new Promise((resolve) => setTimeout(resolve, 10));
 
@@ -48,14 +48,12 @@ describe("json() inside assign() subscribers (#218)", () => {
     json(s);
 
     let seen: unknown;
-    s.subscribe(
-      () => {
+    subscribe(storeOf(s), () => {
         seen = json(s);
-      },
-      { skipInitialCall: true }
-    );
+      }, true);
 
     assign(s, { count: 1 });
+    flush();
     expect(seen).toEqual({ count: 1, label: "a" });
     expect(json(s)).toEqual({ count: 1, label: "a" });
   });
@@ -70,6 +68,7 @@ describe("json() inside assign() subscribers (#218)", () => {
     });
 
     assign(s, { count: 1 });
+    flush();
     expect(seen).toEqual({ count: 1 });
   });
 
@@ -78,14 +77,12 @@ describe("json() inside assign() subscribers (#218)", () => {
     json(s);
 
     let seen: unknown;
-    s.subscribe(
-      () => {
+    subscribe(storeOf(s), () => {
         seen = json(s);
-      },
-      { skipInitialCall: true }
-    );
+      }, true);
 
     assign(s, { user: { name: "Bea", role: "dev" } });
+    flush();
     expect(seen).toEqual({
       user: { name: "Bea", role: "dev" },
       keep: { n: 1 },
@@ -102,6 +99,7 @@ describe("json() inside assign() subscribers (#218)", () => {
     });
 
     assign(s, { items: [1, 2, 3] });
+    flush();
     expect(seen).toEqual({ items: [1, 2, 3], extra: { ok: true } });
   });
 
@@ -111,18 +109,21 @@ describe("json() inside assign() subscribers (#218)", () => {
       items: [1, 2] as number[],
     });
     json(s);
+    flush();
 
     const seen: unknown[] = [];
-    s.subscribe(
-      () => {
+    subscribe(storeOf(s), () => {
         seen.push(json(s));
-      },
-      { skipInitialCall: true }
-    );
+        flush();
+      }, true);
+    flush();
 
     assign(s, { user: { name: "Bea" }, items: [1, 2] });
+    flush();
     s.user.name = "Cy";
+    flush();
     s.items.push(3);
+    flush();
 
     expect(seen[0]).toEqual({ user: { name: "Bea" }, items: [1, 2] });
     expect(seen[seen.length - 1]).toEqual({
@@ -138,20 +139,18 @@ describe("json() inside assign() subscribers (#218)", () => {
 
     const seen: Array<{ count: number; nested: { n: number } }> = [];
     let reentered = false;
-    s.subscribe(
-      () => {
+    subscribe(storeOf(s), () => {
         seen.push(json(s) as { count: number; nested: { n: number } });
         if (!reentered && s.count === 1) {
           reentered = true;
           s.nested.n = 7;
           assign(s, { count: 2 });
         }
-      },
-      { skipInitialCall: true }
-    );
+      }, true);
 
     assign(s, { count: 1 });
 
+    flush();
     expect(seen[0]).toEqual({ count: 1, nested: { n: 0 } });
     expect(seen.some((snap) => snap.count === 2 && snap.nested.n === 7)).toBe(
       true
@@ -164,15 +163,13 @@ describe("json() inside assign() subscribers (#218)", () => {
     const primed = json(s);
 
     let calls = 0;
-    s.subscribe(
-      () => {
+    subscribe(storeOf(s), () => {
         calls += 1;
         json(s);
-      },
-      { skipInitialCall: true }
-    );
+      }, true);
 
     assign(s, { count: 0 });
+    flush();
     expect(calls).toBe(0);
     expect(json(s)).toBe(primed);
     expect(json(s)).toEqual({ count: 0, nested: { n: 1 } });
@@ -189,6 +186,7 @@ describe("json() inside assign() subscribers (#218)", () => {
     });
 
     assign(s, { qty: 3 });
+    flush();
     expect(seen).toEqual({ price: 10, qty: 3, total: 30 });
     expect(s.total).toBe(30);
   });
@@ -262,8 +260,10 @@ describe("persist and sync json() freshness after assign() (#218)", () => {
 
     assign(s, { count: 4, items: [1, 9] });
 
+    flush();
     expect(socket.send).toHaveBeenCalled();
     const sent = JSON.parse(socket.send.mock.calls[0][0]);
+    flush();
     expect(sent.changes.count).toEqual(expect.objectContaining({ __new: 4 }));
     expect(json(s)).toEqual({ count: 4, items: [1, 9] });
     stop();

@@ -4,6 +4,7 @@ import { store } from "../../../core/store";
 import { json } from "../../../json";
 import { computed } from "../../../computed";
 import { resetBatchState } from "../../../test/engineTestUtils";
+import { flush, onUpdate } from "../../../index";
 
 /**
  * Regression coverage for #90 batch hot-path changes:
@@ -20,7 +21,7 @@ describe("batch performance semantics (#90)", () => {
   it("notifies once for 1000 plain batched writes", () => {
     const s = store({ count: 0 });
     const sub = vi.fn();
-    s.subscribe(sub);
+    onUpdate(s, sub);
     sub.mockClear();
 
     batch(s, () => {
@@ -29,6 +30,7 @@ describe("batch performance semantics (#90)", () => {
       }
     });
 
+    flush();
     expect(s.count).toBe(999);
     expect(sub).toHaveBeenCalledTimes(1);
   });
@@ -73,7 +75,7 @@ describe("batch performance semantics (#90)", () => {
     const sub = vi.fn(() => {
       void s.user.profile.age;
     });
-    s.subscribe(sub);
+    onUpdate(s, sub);
     sub.mockClear();
 
     batch(s, () => {
@@ -81,6 +83,7 @@ describe("batch performance semantics (#90)", () => {
       s.user.profile.age = 3;
     });
 
+    flush();
     expect(s.user.profile.age).toBe(3);
     expect(sub).toHaveBeenCalledTimes(1);
   });
@@ -97,7 +100,7 @@ describe("batch performance semantics (#90)", () => {
 
     const s = store({ a: 1, b: 2, sum: computedFn });
     const sub = vi.fn();
-    s.subscribe(sub);
+    onUpdate(s, sub);
     sub.mockClear();
 
     batch(s, () => {
@@ -116,7 +119,7 @@ describe("batch performance semantics (#90)", () => {
   it("beginBatch/commitBatch still coalesce plain writes", () => {
     const s = store({ x: 0, y: 0 });
     const sub = vi.fn();
-    s.subscribe(sub);
+    onUpdate(s, sub);
     sub.mockClear();
 
     beginBatch(s);
@@ -125,7 +128,7 @@ describe("batch performance semantics (#90)", () => {
     s.y = 2;
     commitBatch();
 
-    expect(s.getState()).toEqual({ x: 1, y: 2 });
+    expect(json(s)).toEqual({ x: 1, y: 2 });
     expect(sub).toHaveBeenCalledTimes(1);
   });
 
@@ -151,7 +154,7 @@ describe("batch performance semantics (#90)", () => {
         return this.x * 2;
       }),
     });
-    s.subscribe(() => {
+    onUpdate(s, () => {
       void s.x;
     });
     batch(s, () => {
@@ -160,6 +163,7 @@ describe("batch performance semantics (#90)", () => {
       });
       s.x = 3;
     });
+    flush();
     expect(s.c).toBe(6);
   });
 
@@ -167,7 +171,7 @@ describe("batch performance semantics (#90)", () => {
     const s1 = store({ a: 0 });
     const s2 = store({ b: 0 });
     let calls = 0;
-    s2.subscribe(() => {
+    onUpdate(s2, () => {
       void s2.b;
       calls++;
     });
@@ -176,6 +180,7 @@ describe("batch performance semantics (#90)", () => {
     batch(s1, () => {
       s2.b = 2;
     });
+    flush();
     expect(calls).toBe(1);
     expect(s2.b).toBe(2);
   });

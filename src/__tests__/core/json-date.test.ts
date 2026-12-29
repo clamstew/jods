@@ -1,5 +1,5 @@
 import { afterEach, expect, it } from "vitest";
-import { json, store } from "../../index";
+import { json, store, flush } from "../../index";
 import { persist } from "../../persist";
 import { sync } from "../../sync";
 
@@ -19,7 +19,9 @@ it("jods/persist saves a date instead of {}", () => {
   const s = store({ notes: [] as any[] });
   const stop = persist(localStorage, s, { key: "k" }) as () => void;
   s.notes.push({ text: "a", at: new Date(0) });
+  flush();
   stop();
+  flush();
   expect(JSON.parse(localStorage.getItem("k")!).notes[0].at).toBe("1970-01-01T00:00:00.000Z");
 });
 
@@ -34,10 +36,13 @@ it("json() sees that {} became a date", () => {
 
 it("jods/persist repairs a date an older release saved as {}", () => {
   localStorage.setItem("k", `{"due":{}}`);
+  flush();
   const s = store({ due: null as any });
   const stop = persist(localStorage, s, { key: "k" }) as () => void;
   s.due = new Date(9);
+  flush();
   stop();
+  flush();
   expect(JSON.parse(localStorage.getItem("k")!).due).toBe(new Date(9).toISOString());
 });
 
@@ -47,7 +52,9 @@ it("jods/sync sends a changed date, as a string", () => {
   const s = store({ due: new Date(0) });
   const stop = sync(socket, s, { throttleMs: 0 });
   s.due = new Date(9);
+  flush();
   stop();
+  flush();
   expect(sent).toHaveLength(1);
   expect(JSON.stringify(sent[0].changes)).toContain(new Date(9).toISOString());
 });

@@ -4,7 +4,7 @@
  */
 
 import { describe, it, expect } from "vitest";
-import { store, computed } from "../../index";
+import { store, computed, flush } from "../../index";
 import { history } from "../../history";
 import type { ComputedValue } from "../../computed";
 import { assign } from "../../core/store/engine";
@@ -261,25 +261,31 @@ describe("history recording after time travel with computed()", () => {
     const h = history(s);
     s.other = 1;
     h.flush();
+    flush();
     expect(h.currentIndex).toBe(1);
 
     h.undo();
+    flush();
     expect(h.currentIndex).toBe(0);
 
     s.other = 2;
     h.flush();
+    flush();
     expect(h.currentIndex).toBe(1);
     s.nested.x = 8;
     h.flush();
+    flush();
     expect(h.currentIndex).toBe(2);
 
     s.price = 5;
     h.flush();
+    flush();
     expect(h.currentIndex).toBe(3);
     expect(s.total).toBe(10);
 
     s.other = 6;
     h.flush();
+    flush();
     expect(h.currentIndex).toBe(4);
     expectComputedAccurate(s);
     h.destroy();
@@ -296,20 +302,24 @@ describe("history recording after time travel with computed()", () => {
 
     s.other = 1;
     h.undo();
+    flush();
     expect(s.stats.total).toBe(20);
 
     s.other = 2;
     h.flush();
+    flush();
     expect(h.currentIndex).toBe(1);
     expect(s.stats.total).toBe(20);
 
     s.price = 8;
     h.flush();
+    flush();
     expect(h.currentIndex).toBe(2);
     expect(s.stats.total).toBe(16);
 
     s.other = 3;
     h.flush();
+    flush();
     expect(h.currentIndex).toBe(3);
     expect(s.stats.total).toBe(16);
     h.destroy();

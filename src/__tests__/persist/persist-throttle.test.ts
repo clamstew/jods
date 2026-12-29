@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { store } from "../../index";
+import { store, flush } from "../../index";
 import { persist } from "../../persist";
 
 beforeEach(() => void vi.useFakeTimers());
@@ -15,8 +15,10 @@ it.each([
   const setItem = vi.fn();
   const s = store({ t: 0 });
   persist({ getItem: () => null, setItem }, s, options);
+  flush();
   for (let i = 0; i < 20; i++) {
     s.t++;
+    flush();
     vi.advanceTimersByTime(50);
   }
   vi.advanceTimersByTime(1000);

@@ -3,6 +3,7 @@ import { store } from "../../../core/store";
 import { computed } from "../../../computed";
 import { json } from "../../../json";
 import { follow } from "../../helpers/follow";
+import { flush } from "../../../index";
 
 /**
  * Regression tests for #88: shallow writes must not require eager getState
@@ -22,11 +23,13 @@ describe("shallow write snapshots (#88)", () => {
     seen.length = 0;
 
     s.count = 1;
+    flush();
     expect(seen).toHaveLength(1);
     expect(seen[0].state).toEqual({ count: 1, name: "a" });
     expect(seen[0].prev).toEqual({ count: 0, name: "a" });
 
     s.count = 2;
+    flush();
     expect(seen).toHaveLength(2);
     expect(seen[1].state).toEqual({ count: 2, name: "a" });
     expect(seen[1].prev).toEqual({ count: 1, name: "a" });
@@ -43,10 +46,12 @@ describe("shallow write snapshots (#88)", () => {
     });
 
     s.count = 1;
+    flush();
     expect(heldPrev).toEqual({ count: 0, label: "x" });
 
     s.count = 2;
     // Retained previous from wave 1 must not be mutated by later writes.
+    flush();
     expect(heldPrev).toEqual({ count: 0, label: "x" });
   });
 
@@ -78,6 +83,7 @@ describe("shallow write snapshots (#88)", () => {
     sub.mockClear();
 
     s.count = 1;
+    flush();
     expect(sub).toHaveBeenCalledTimes(1);
     expect(sub.mock.calls[0][0]).toEqual({ count: 1, name: "a" });
     expect(sub.mock.calls[0][1]).toEqual({ count: 0, name: "a" });
@@ -109,6 +115,7 @@ describe("shallow write snapshots (#88)", () => {
     sub.mockClear();
 
     s.count = 3;
+    flush();
     expect(sub).toHaveBeenCalledTimes(1);
     expect(sub.mock.calls[0][0].count).toBe(3);
     expect(sub.mock.calls[0][1]).toMatchObject({ count: 1 });

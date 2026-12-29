@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { store } from "../../core/store";
 import { history } from "../../history";
+import { flush } from "../../index";
 
 describe("history throttleMs", () => {
   beforeEach(() => {
@@ -26,6 +27,7 @@ describe("history throttleMs", () => {
     expect(s.count).toBe(3);
     expect(h.currentIndex).toBe(1);
     h.undo();
+    flush();
     expect(s.count).toBe(0);
   });
 
@@ -39,8 +41,10 @@ describe("history throttleMs", () => {
     s.label = "b";
     h.flush();
 
+    flush();
     expect(h.currentIndex).toBe(2);
     h.undo();
+    flush();
     expect(s.label).toBe("a");
     expect(s.count).toBe(1);
   });
@@ -53,6 +57,7 @@ describe("history throttleMs", () => {
     s.count = 0;
     h.flush();
 
+    flush();
     expect(h.currentIndex).toBe(0);
     expect(s.count).toBe(0);
   });
@@ -65,6 +70,7 @@ describe("history throttleMs", () => {
     h.flush();
     s.count = 2;
 
+    flush();
     expect(h.currentIndex).toBe(2);
     expect(vi.getTimerCount()).toBe(0);
   });
@@ -77,6 +83,7 @@ describe("history throttleMs", () => {
     h.flush();
     s.count = 2;
 
+    flush();
     expect(h.currentIndex).toBe(2);
     expect(vi.getTimerCount()).toBe(0);
   });
@@ -90,9 +97,11 @@ describe("history throttleMs", () => {
       h.flush();
       s.count = 2;
 
+      flush();
       expect(h.currentIndex).toBe(2);
       h.destroy();
     }
+    flush();
     expect(vi.getTimerCount()).toBe(0);
   });
 
@@ -108,10 +117,12 @@ describe("history throttleMs", () => {
     await Promise.resolve();
 
     h.undo();
+    flush();
     expect(s.count).toBe(0);
     expect(h.currentIndex).toBe(0);
 
     h.redo();
+    flush();
     expect(s.count).toBe(3);
     expect(h.currentIndex).toBe(1);
   });
@@ -124,11 +135,13 @@ describe("history throttleMs", () => {
     s.count = 4;
 
     h.undo();
+    flush();
     expect(s.count).toBe(0);
     expect(h.currentIndex).toBe(0);
     expect(h.canRedo).toBe(true);
 
     h.redo();
+    flush();
     expect(s.count).toBe(4);
   });
 
@@ -143,10 +156,12 @@ describe("history throttleMs", () => {
     h.flush();
 
     h.undo();
+    flush();
     expect(s.count).toBe(1);
 
     s.count = 7;
     h.redo();
+    flush();
     expect(s.count).toBe(7);
     expect(h.canRedo).toBe(false);
   });
@@ -162,10 +177,12 @@ describe("history throttleMs", () => {
     s.count = 5;
 
     h.travelTo(0);
+    flush();
     expect(s.count).toBe(0);
     expect(h.currentIndex).toBe(0);
 
     h.travelTo(2);
+    flush();
     expect(s.count).toBe(5);
   });
 
@@ -177,6 +194,7 @@ describe("history throttleMs", () => {
     s.count = 8;
     h.clear();
 
+    flush();
     expect(h.currentIndex).toBe(0);
     expect(s.count).toBe(8);
     expect(h.canUndo).toBe(false);
@@ -191,8 +209,10 @@ describe("history throttleMs", () => {
     h.destroy();
 
     s.count = 3;
+    flush();
     expect(s.count).toBe(3);
     h.undo();
+    flush();
     expect(s.count).toBe(0);
   });
 
@@ -208,10 +228,13 @@ describe("history throttleMs", () => {
     s.count = 4;
     h.flush();
 
+    flush();
     expect(h.currentIndex).toBe(2);
     h.undo();
+    flush();
     expect(s.count).toBe(2);
     h.undo();
+    flush();
     expect(s.count).toBe(0);
   });
 
@@ -222,6 +245,7 @@ describe("history throttleMs", () => {
     s.count = 1;
     s.count = 2;
 
+    flush();
     expect(h.canUndo).toBe(false);
     expect(s.count).toBe(2);
   });

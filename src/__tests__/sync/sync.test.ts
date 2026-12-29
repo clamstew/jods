@@ -3,6 +3,7 @@ import { store } from "../../core/store";
 import { json } from "../../json";
 import { sync } from "../../test/withFilter";
 import { patch } from "../../sync/patch";
+import { flush } from "../../index";
 
 /**
  * Helper to create a test socket for testing sync functionality
@@ -91,6 +92,7 @@ describe("sync", () => {
 
       expect(socket.send).toHaveBeenCalled();
       const sentData = JSON.parse(socket.send.mock.calls[0][0]);
+      flush();
       expect(sentData).toHaveProperty("clientId");
       expect(sentData.changes.count).toHaveProperty("__new", 1);
     });
@@ -105,6 +107,7 @@ describe("sync", () => {
         changes: { count: 5 },
       });
 
+      flush();
       expect(s.count).toBe(5);
     });
 
@@ -120,6 +123,7 @@ describe("sync", () => {
 
       expect(socket.send).toHaveBeenCalledTimes(1);
       const sentData = JSON.parse(socket.send.mock.calls[0][0]);
+      flush();
       expect(sentData.changes.msg).toHaveProperty("__new", "hello");
     });
 
@@ -146,6 +150,7 @@ describe("sync", () => {
       });
 
       // Should ignore the update with our own clientId
+      flush();
       expect(s.value).toBe(10);
 
       unsubscribe();
@@ -188,6 +193,7 @@ describe("sync", () => {
 
       // Should only include allowed keys
       const sentData = JSON.parse(socket.send.mock.calls[0][0]);
+      flush();
       expect(sentData.changes.safe).toHaveProperty("__new", "updated");
       expect(sentData.changes).not.toHaveProperty("sensitive");
     });
@@ -210,6 +216,7 @@ describe("sync", () => {
         changes: { value: "remote-change" },
       });
 
+      flush();
       expect(s.value).toBe("remote-change");
     });
 
@@ -232,6 +239,7 @@ describe("sync", () => {
         changes: { counter: 10 },
       });
 
+      flush();
       expect(onPatchReceive).toHaveBeenCalledTimes(1);
       expect(s.counter).toBe(10);
     });
@@ -242,6 +250,7 @@ describe("sync", () => {
 
       const unsubscribe = sync(socket, s);
 
+      flush();
       expect(socket.addEventListener).toHaveBeenCalledWith(
         "message",
         expect.any(Function)
@@ -249,6 +258,7 @@ describe("sync", () => {
 
       unsubscribe();
 
+      flush();
       expect(socket.removeEventListener).toHaveBeenCalledWith(
         "message",
         expect.any(Function)
@@ -286,6 +296,7 @@ describe("sync", () => {
         changes: { a: 5 },
       });
 
+      flush();
       expect(s.state).toEqual({ a: 5, b: 2 });
     });
 
@@ -308,6 +319,7 @@ describe("sync", () => {
       });
 
       // Should not apply changes from self
+      flush();
       expect(s.state).toEqual({ x: 2 });
     });
 

@@ -8,6 +8,7 @@ import { patch, sync } from "../../sync";
 import type { SyncOptions } from "../../sync";
 import { acts, alive, chosen, plain } from "../helpers/chosen";
 import { follow } from "../helpers/follow";
+import { flush } from "../../index";
 
 const tick = (ms: number) => vi.advanceTimersByTimeAsync(ms);
 
@@ -153,12 +154,16 @@ describe("jods/sync keeps every write (#288)", () => {
     async (o) => {
       const { A, B, a } = pair(() => ({ x: 0, y: 0 }), o);
       A.x = 1;
+      flush();
       a.close();
+      flush();
       await tick(1000);
       A.y = 1;
+      flush();
       await tick(1000);
       expect(json(B)).toEqual({ x: "throttle" in o ? 1 : 0, y: 0 });
       a.open();
+      flush();
       await tick(1000);
       expect(json(B)).toEqual({ x: 1, y: 1 });
     },
@@ -200,14 +205,19 @@ describe("jods/sync keeps every write (#288)", () => {
     const s: any = store({ x: 0, rev: 0 });
     socket.send = (m: string) => {
       socket.sent.push(JSON.parse(m).changes);
+      flush();
       if (s.rev < 3)
         socket.onmessage({
           data: JSON.stringify({ clientId: "z", changes: { rev: s.rev + 1 } }),
         });
     };
+    flush();
     sync(socket, s, { throttle: 0 });
+    flush();
     s.x = 1;
+    flush();
     s.x = 2;
+    flush();
     expect(socket.sent).toEqual([
       { x: { __old: 0, __new: 1 } },
       { x: { __old: 1, __new: 2 } },
@@ -254,13 +264,19 @@ describe("jods/sync keeps every write (#288)", () => {
     a.send = () => {
       throw new Error("network");
     };
+    flush();
     A.x = "a";
+    flush();
     a.send = send;
+    flush();
     A.y = 1;
+    flush();
     await tick(10);
     expect(json(B)).toEqual({ x: "a", y: 1 });
     A.x = "z".repeat(2000);
+    flush();
     A.y = 2;
+    flush();
     await tick(10);
     expect(json(B)).toEqual({ x: "a", y: 2 });
   });
@@ -283,7 +299,9 @@ describe("jods/sync keeps every write (#288)", () => {
       filter: (p: any) => !("draft" in p),
     });
     A.draft = "x";
+    flush();
     A.name = "n";
+    flush();
     await tick(10);
     expect(json(B)).toEqual({ draft: "", name: "n" });
   });
@@ -576,11 +594,12 @@ describe("jods/sync and an object at two places", () => {
   it("a subscriber that calls patch() does not run again because of the id that it writes", () => {
     const s = store({ chosen: 1, view: { id: 1 } });
     let runs = 0;
-    s.subscribe(() => {
+    onUpdate(s, () => {
       runs++;
       patch(s, { view: { id: s.chosen } });
     });
     s.chosen = 2;
+    flush();
     expect([s.view.id, runs]).toEqual([2, 2]);
   });
 

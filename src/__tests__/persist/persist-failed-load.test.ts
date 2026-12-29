@@ -12,6 +12,7 @@ import {
 import { persist as persistLocal } from "../../persist/local";
 import { persist as persistSession } from "../../persist/session";
 import type { PersistStorage } from "../../persist";
+import { flush } from "../../index";
 
 const GOOD = '{"todos":["a","b"],"version":1}';
 const CUT_OFF = '{"todos":["a","b"]';
@@ -91,6 +92,7 @@ describe("jods/persist after a failed load", () => {
         await settle();
         stop();
       }
+      flush();
       expect(m.data["k.backup"]).toBe(GOOD);
       expect(JSON.parse(m.data["k.backup2"]).todos).toEqual(["two"]);
       expect(JSON.parse(m.data.k).todos).toEqual(["three"]);
@@ -118,6 +120,7 @@ describe("jods/persist after a failed load", () => {
       const o = { key: "k", onError: () => {} };
       const s = store<any>({ todos: [] });
       const stop = await persist(storage, s, o);
+      flush();
       expect(s.todos).toEqual(["a", "b"]);
       stop();
       const saved = m.data.k;
@@ -226,6 +229,7 @@ describe("jods/persist after a failed load", () => {
     a.t = "new";
     await vi.advanceTimersByTimeAsync(50);
     persist(m.storage, b, { key: "k" });
+    flush();
     expect(b.t).toBe("old");
     await settle();
     expect(m.data.k).toBe('{"t":"new"}');
@@ -290,10 +294,12 @@ describe("jods/persist after a failed load", () => {
       s.theme = theme;
       await settle();
       stop();
+      flush();
       expect(spare.data.k).toBe(`{"theme":"${theme}"}`);
       expect(onError).not.toHaveBeenCalled();
     }
     // It still holds data nobody has seen
+    flush();
     expect(down.data.k).toBe('{"theme":"newest"}');
   });
 
@@ -336,6 +342,7 @@ describe("jods/persist after a failed load", () => {
     s.n = 7;
     await vi.advanceTimersByTimeAsync(200);
     stop();
+    flush();
     expect(errors).toEqual(["load"]);
     expect(JSON.parse(m.data["doc.backup"]).todos).toEqual(["a", "b"]);
   });
@@ -346,10 +353,12 @@ describe("jods/persist after a failed load", () => {
     s.shout = computed(() => s.user.name.toUpperCase());
     const storage = { ...m.storage, getItem: async (k: string) => m.storage.getItem(k) };
     const stop = await persist(storage, s, { key: "k", debounceMs: 0 });
+    flush();
     expect([s.theme, s.shout]).toEqual(["dark", "ANN"]);
     s.theme = "blue";
     await vi.advanceTimersByTimeAsync(200);
     stop();
+    flush();
     expect(JSON.parse(m.data.k).theme).toBe("blue");
   });
 
@@ -503,6 +512,7 @@ describe("jods/persist after a failed load", () => {
     leave();
     down = true;
     const stop = await persist(storage, s, { key: "k", onError });
+    flush();
     expect(onError).toHaveBeenCalledTimes(1); // the failed read is reported
     s.todos.push("offline");
     await settle();
@@ -570,6 +580,7 @@ describe("jods/persist after a failed load", () => {
         await settle();
         stop();
         const kept = Object.values(m.data).includes(raw);
+        flush();
         expect(kept || seen, `run ${run}: ${JSON.stringify(m.data)}`).toBe(true);
       }
     }

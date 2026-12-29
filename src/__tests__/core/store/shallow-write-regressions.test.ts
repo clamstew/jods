@@ -4,6 +4,7 @@ import { computed } from "../../../computed";
 import { json } from "../../../json";
 import { assign } from "../../../core/store/engine";
 import { follow } from "../../helpers/follow";
+import { flush, onUpdate } from "../../../index";
 
 /**
  * Regressions for #88 follow-ups: pb / notify correctness and assign
@@ -26,7 +27,8 @@ describe("shallow-write regressions (#88 follow-up)", () => {
       s.items.push(3);
       s.count = 1;
 
-      expect(s.getState().items).toEqual([1, 2, 3]);
+      flush();
+      expect(json(s).items).toEqual([1, 2, 3]);
       expect(seen.at(-1)?.items).toEqual([1, 2, 3]);
       expect(seen.at(-1)?.count).toBe(1);
     });
@@ -40,7 +42,7 @@ describe("shallow-write regressions (#88 follow-up)", () => {
       const sub = vi.fn();
       follow(s, sub);
       expect(sub.mock.calls[0][0].items).toEqual([1, 2, 3]);
-      expect(s.getState().items).toEqual([1, 2, 3]);
+      expect(json(s).items).toEqual([1, 2, 3]);
     });
 
     it("keeps subscriber snapshots in sync after nested delete + nested set", () => {
@@ -61,7 +63,8 @@ describe("shallow-write regressions (#88 follow-up)", () => {
       s.obj.b = 99;
       s.count = 1;
 
-      expect(s.getState().obj).toEqual({ b: 99 });
+      flush();
+      expect(json(s).obj).toEqual({ b: 99 });
       expect(seen.at(-1)?.obj).toEqual({ b: 99 });
       expect(seen.at(-1)?.count).toBe(1);
     });
@@ -81,11 +84,13 @@ describe("shallow-write regressions (#88 follow-up)", () => {
       snaps.length = 0;
 
       s.a = 1;
-      expect(s.getState()).toEqual({ a: 1, b: 5 });
+      flush();
+      expect(json(s)).toEqual({ a: 1, b: 5 });
 
       snaps.length = 0;
       s.a = 2;
-      expect(s.getState()).toEqual({ a: 2, b: 5 });
+      flush();
+      expect(json(s)).toEqual({ a: 2, b: 5 });
       expect(snaps[0]).toEqual({ a: 2, b: 5 });
       expect(snaps[0].b).toBe(5);
     });
@@ -122,7 +127,7 @@ describe("shallow-write regressions (#88 follow-up)", () => {
       snaps.length = 0;
 
       s.b = 2;
-      expect(s.getState()).toEqual({ a: 1, b: 2 });
+      expect(json(s)).toEqual({ a: 1, b: 2 });
       expect(snaps[0].st).toEqual({ a: 1, b: 2 });
       expect(snaps[0].prev).toEqual({ a: 1, b: 0 });
     });
@@ -143,14 +148,16 @@ describe("shallow-write regressions (#88 follow-up)", () => {
       snaps.length = 0;
 
       s.a = 1;
+      flush();
       expect(snaps[0]).toEqual({ a: 1, b: 0 });
-      expect(s.getState()).toEqual({ a: 1, b: 0 });
+      expect(json(s)).toEqual({ a: 1, b: 0 });
 
       snaps.length = 0;
       s.a = 2;
       // If pb were the same object subscribers mutate, this would be b: 999.
+      flush();
       expect(snaps[0]).toEqual({ a: 2, b: 0 });
-      expect(s.getState()).toEqual({ a: 2, b: 0 });
+      expect(json(s)).toEqual({ a: 2, b: 0 });
     });
   });
 
@@ -158,32 +165,36 @@ describe("shallow-write regressions (#88 follow-up)", () => {
     it("does not notify on an empty assign() or unchanged values", () => {
       const s = store({ count: 0, name: "a" });
       let fires = 0;
-      s.subscribe(() => {
+      onUpdate(s, () => {
         fires++;
       });
       fires = 0;
 
       assign(s, {});
+      flush();
       expect(fires).toBe(0);
 
       assign(s, { count: 0 });
+      flush();
       expect(fires).toBe(0);
     });
 
     it("does not notify a dep-tracked subscriber for an unrelated key", () => {
       const s = store({ a: 1, b: 2 });
       let fires = 0;
-      s.subscribe(() => {
+      onUpdate(s, () => {
         void s.b;
         fires++;
       });
       fires = 0;
 
       assign(s, { a: 99 });
+      flush();
       expect(fires).toBe(0);
-      expect(s.getState()).toEqual({ a: 99, b: 2 });
+      expect(json(s)).toEqual({ a: 99, b: 2 });
 
       s.b = 3;
+      flush();
       expect(fires).toBeGreaterThan(0);
     });
 
@@ -199,7 +210,7 @@ describe("shallow-write regressions (#88 follow-up)", () => {
       s.count = 5;
       expect(s.double).toBe(10);
       // getState still surfaces the computed via ck / proxy read
-      expect(s.getState().count).toBe(5);
+      expect(json(s).count).toBe(5);
     });
 
     it("copies own keys only (not inherited prototype properties)", () => {
@@ -210,7 +221,7 @@ describe("shallow-write regressions (#88 follow-up)", () => {
       const s = store({ own: 0, count: 0 });
       assign(s, patch);
 
-      const state = s.getState();
+      const state = json(s);
       expect(state.own).toBe(2);
       expect(state.count).toBe(0);
       expect(Object.prototype.hasOwnProperty.call(state, "inherited")).toBe(

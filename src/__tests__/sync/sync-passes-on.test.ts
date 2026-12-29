@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { json, store } from "../..";
+import { json, store, flush } from "../..";
 import { sync } from "../../sync";
 
 // A server store with two sync(): what one client sends has to reach the other one. sync() does not look at the
@@ -33,9 +33,11 @@ it.each([{ throttleMs: 0 }, { throttleMs: 1 }, {}])("sends an edit inside of an 
   const socket: any = { onmessage: null, readyState: 1, send: (d: string) => sent.push(JSON.parse(d).changes) };
   const stop = sync(socket, s, options);
   socket.onmessage({ data: JSON.stringify({ clientId: "x", changes: { e: { __added: { v: 1 } } } }) });
+  flush();
   expect(s.e.v).toBe(1);
   s.e.v = 2;
   vi.advanceTimersByTime(500);
+  flush();
   expect(JSON.stringify(sent)).toContain("2");
   stop();
   vi.useRealTimers();
@@ -76,6 +78,7 @@ it("a server passes everything on, in random programs", () => {
     for (let i = 0; i < 12; i++) {
       done.push(rnd(edits.length));
       edits[done[i]](client, i + 10);
+      flush();
       expect([seed, done, text(server), text(second)]).toEqual([seed, done, text(client), text(client)]);
     }
     stops.forEach((stop) => stop());

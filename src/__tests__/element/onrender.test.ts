@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { store } from "../..";
+import { store, flush } from "../..";
 import { JodsElement } from "../../element";
 import { html } from "../../html";
 import { assign } from "../../core/store/engine";
@@ -174,6 +174,7 @@ it("reports an error in it and keeps rendering, more than 8 times", async () => 
     s.count = i;
     await tick();
   }
+  flush();
   expect(el.querySelector("b")!.textContent).toBe("12");
   expect(error).toHaveBeenCalledTimes(13);
 });
@@ -223,6 +224,7 @@ it("runs with static hydrate, where the first render adopts the HTML", async () 
   el.innerHTML = "<b>from the server</b>";
   const node = el.querySelector("b")!;
   document.body.append(el);
+  flush();
   expect(el.querySelector("b")).toBe(node);
   expect(after.mock.calls).toEqual([["0"]]);
   s.count++;

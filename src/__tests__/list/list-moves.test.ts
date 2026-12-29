@@ -3,6 +3,7 @@
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { reconcileList } from "../../list";
+import { flush } from "../../index";
 
 let root: HTMLUListElement;
 let moves: Node[]; // moves: rows passed to insertBefore that were already in root
@@ -133,6 +134,7 @@ describe("jods/list moves", () => {
 
     // a and d trade places around the focused row.
     paintInputs(["d", "b", "c", "a"]);
+    flush();
     expect(ids()).toEqual(["d", "b", "c", "a"]);
     expect(moves).not.toContain(input.parentNode);
     expect(blurred).toBe(0);
@@ -142,6 +144,7 @@ describe("jods/list moves", () => {
 
     // The focused row itself moves: focus, value and caret come back.
     paintInputs(["b", "d", "c", "a"]);
+    flush();
     expect(ids()).toEqual(["b", "d", "c", "a"]);
     expect(document.activeElement).toBe(input);
     expect(input.value).toBe("typed");

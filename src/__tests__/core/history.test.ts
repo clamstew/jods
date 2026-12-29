@@ -5,6 +5,7 @@ import { resolve } from "path";
 import { pathToFileURL } from "url";
 import { store } from "../../core/store";
 import { history, History } from "../../history";
+import { flush, json } from "../../index";
 
 describe("history", () => {
   const originalNodeEnv = process.env.NODE_ENV;
@@ -22,6 +23,7 @@ describe("history", () => {
     const testStore = store({ count: 0 });
     const historyTracker = history(testStore);
 
+    flush();
     expect(historyTracker).toBeInstanceOf(History);
     expect(historyTracker.currentIndex).toBe(0);
     expect(historyTracker.canUndo).toBe(false);
@@ -36,8 +38,10 @@ describe("history", () => {
     historyTracker.flush();
     testStore.count = 2;
 
+    flush();
     expect(historyTracker.currentIndex).toBe(2);
     historyTracker.undo();
+    flush();
     expect(testStore.count).toBe(1);
   });
 
@@ -47,8 +51,10 @@ describe("history", () => {
 
     testStore.count = 1;
 
+    flush();
     expect(historyTracker.canUndo).toBe(false);
     historyTracker.undo();
+    flush();
     expect(testStore.count).toBe(1);
   });
 
@@ -60,6 +66,7 @@ describe("history", () => {
     historyTracker.flush();
     testStore.count = 2;
 
+    flush();
     expect(historyTracker.currentIndex).toBe(2);
     expect(historyTracker.canUndo).toBe(true);
   });
@@ -71,8 +78,10 @@ describe("history", () => {
     testStore.count = 1;
     testStore.count = 2;
 
+    flush();
     expect(historyTracker.currentIndex).toBe(1);
     historyTracker.undo();
+    flush();
     expect(testStore.count).toBe(0);
   });
 
@@ -85,9 +94,11 @@ describe("history", () => {
     testStore.count = 2;
 
     historyTracker.travelTo(0);
+    flush();
     expect(testStore.count).toBe(0);
 
     historyTracker.redo();
+    flush();
     expect(testStore.count).toBe(1);
   });
 
@@ -99,13 +110,16 @@ describe("history", () => {
 
     board.cards[0].title = "t1";
 
+    flush();
     expect(h.currentIndex).toBe(1);
 
     h.undo();
+    flush();
     expect(board.cards[0].title).toBe("t0");
     expect(h.currentIndex).toBe(0);
 
     h.redo();
+    flush();
     expect(board.cards[0].title).toBe("t1");
     expect(h.currentIndex).toBe(1);
   });
@@ -122,20 +136,27 @@ describe("history", () => {
     h.flush();
     board.cards[0].title = "t3";
 
+    flush();
     expect(h.currentIndex).toBe(3);
 
     h.undo();
+    flush();
     expect(board.cards[0].title).toBe("t2");
     h.undo();
+    flush();
     expect(board.cards[0].title).toBe("t1");
     h.undo();
+    flush();
     expect(board.cards[0].title).toBe("t0");
 
     h.redo();
+    flush();
     expect(board.cards[0].title).toBe("t1");
     h.redo();
+    flush();
     expect(board.cards[0].title).toBe("t2");
     h.redo();
+    flush();
     expect(board.cards[0].title).toBe("t3");
   });
 
@@ -148,9 +169,11 @@ describe("history", () => {
     s.user.visits = 1;
 
     h.undo();
-    expect(s.getState()).toEqual({ user: { name: "Grace", visits: 0 } });
+    flush();
+    expect(json(s)).toEqual({ user: { name: "Grace", visits: 0 } });
     h.undo();
-    expect(s.getState()).toEqual({ user: { name: "Ada", visits: 0 } });
+    flush();
+    expect(json(s)).toEqual({ user: { name: "Ada", visits: 0 } });
   });
 
   it("records a single in-place array mutation as its own undo step", () => {
@@ -158,11 +181,14 @@ describe("history", () => {
     const h = history(s);
 
     s.items.push(3);
+    flush();
     expect(h.currentIndex).toBe(1);
     h.undo();
-    expect(s.getState()).toEqual({ items: [1, 2] });
+    flush();
+    expect(json(s)).toEqual({ items: [1, 2] });
     h.redo();
-    expect(s.getState()).toEqual({ items: [1, 2, 3] });
+    flush();
+    expect(json(s)).toEqual({ items: [1, 2, 3] });
   });
 
   it("records sequential in-place array mutations", () => {
@@ -173,13 +199,17 @@ describe("history", () => {
     h.flush();
     s.items.splice(0, 1);
     h.undo();
-    expect(s.getState()).toEqual({ items: [1, 2, 3] });
+    flush();
+    expect(json(s)).toEqual({ items: [1, 2, 3] });
     h.undo();
-    expect(s.getState()).toEqual({ items: [1, 2] });
+    flush();
+    expect(json(s)).toEqual({ items: [1, 2] });
     h.redo();
-    expect(s.getState()).toEqual({ items: [1, 2, 3] });
+    flush();
+    expect(json(s)).toEqual({ items: [1, 2, 3] });
     h.redo();
-    expect(s.getState()).toEqual({ items: [2, 3] });
+    flush();
+    expect(json(s)).toEqual({ items: [2, 3] });
 
     const popped = store({ items: [1, 2, 3] as number[] });
     const poppedHistory = history(popped);
@@ -187,9 +217,11 @@ describe("history", () => {
     poppedHistory.flush();
     popped.items.pop();
     poppedHistory.undo();
-    expect(popped.getState()).toEqual({ items: [1, 2] });
+    flush();
+    expect(json(popped)).toEqual({ items: [1, 2] });
     poppedHistory.undo();
-    expect(popped.getState()).toEqual({ items: [1, 2, 3] });
+    flush();
+    expect(json(popped)).toEqual({ items: [1, 2, 3] });
 
     const spliced = store({ items: [1, 2, 3] as number[] });
     const splicedHistory = history(spliced);
@@ -197,7 +229,8 @@ describe("history", () => {
     splicedHistory.flush();
     spliced.items.splice(1, 1);
     splicedHistory.undo();
-    expect(spliced.getState()).toEqual({ items: [1, 3] });
+    flush();
+    expect(json(spliced)).toEqual({ items: [1, 3] });
 
     const shifted = store({ items: [1, 2] as number[] });
     const shiftedHistory = history(shifted);
@@ -205,7 +238,8 @@ describe("history", () => {
     shiftedHistory.flush();
     shifted.items.shift();
     shiftedHistory.undo();
-    expect(shifted.getState()).toEqual({ items: [0, 1, 2] });
+    flush();
+    expect(json(shifted)).toEqual({ items: [0, 1, 2] });
 
     const roundTrip = store({ items: [1, 2] as number[] });
     const roundTripHistory = history(roundTrip);
@@ -213,7 +247,8 @@ describe("history", () => {
     roundTripHistory.flush();
     roundTrip.items.pop();
     roundTripHistory.undo();
-    expect(roundTrip.getState()).toEqual({ items: [1, 2, 3] });
+    flush();
+    expect(json(roundTrip)).toEqual({ items: [1, 2, 3] });
   });
 
   it("records later in-place array mutations including the first", () => {
@@ -224,9 +259,11 @@ describe("history", () => {
     pushed.items.push(3);
     pushedHistory.flush();
     pushed.items.push(4);
+    flush();
     expect(pushedHistory.currentIndex).toBe(3);
     pushedHistory.undo();
-    expect(pushed.getState()).toEqual({ items: [1, 2, 3] });
+    flush();
+    expect(json(pushed)).toEqual({ items: [1, 2, 3] });
   });
 
   it("groups in-place nested and array mutations inside batch()", () => {
@@ -240,13 +277,16 @@ describe("history", () => {
       board.cards.push({ id: "2", title: "t2" });
     });
 
+    flush();
     expect(h.currentIndex).toBe(1);
     h.undo();
-    expect(board.getState()).toEqual({
+    flush();
+    expect(json(board)).toEqual({
       cards: [{ id: "1", title: "t0" }],
     });
     h.redo();
-    expect(board.getState()).toEqual({
+    flush();
+    expect(json(board)).toEqual({
       cards: [
         { id: "1", title: "t1" },
         { id: "2", title: "t2" },
@@ -260,7 +300,8 @@ describe("history", () => {
       batched.items.push(3);
     });
     batchedHistory.undo();
-    expect(batched.getState()).toEqual({ items: [1, 2] });
+    flush();
+    expect(json(batched)).toEqual({ items: [1, 2] });
   });
 
   it("should allow going backward in history", () => {
@@ -272,8 +313,10 @@ describe("history", () => {
     testStore.count = 2;
 
     historyTracker.undo();
+    flush();
     expect(testStore.count).toBe(1);
     historyTracker.undo();
+    flush();
     expect(testStore.count).toBe(0);
   });
 
@@ -288,12 +331,16 @@ describe("history", () => {
     testStore.count = 3;
     historyTracker.flush();
 
+    flush();
     expect(historyTracker.currentIndex).toBe(2);
     historyTracker.undo();
+    flush();
     expect(testStore.count).toBe(2);
     historyTracker.undo();
+    flush();
     expect(testStore.count).toBe(1);
     historyTracker.undo();
+    flush();
     expect(testStore.count).toBe(1);
   });
 
@@ -306,6 +353,7 @@ describe("history", () => {
     testStore.count = 2;
 
     historyTracker.clear();
+    flush();
     expect(historyTracker.currentIndex).toBe(0);
     expect(historyTracker.canUndo).toBe(false);
     expect(testStore.count).toBe(2);

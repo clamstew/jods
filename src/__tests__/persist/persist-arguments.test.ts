@@ -1,5 +1,5 @@
 import { afterEach, expect, it } from "vitest";
-import { store } from "../../index";
+import { store, flush } from "../../index";
 import { persist } from "../../persist";
 
 afterEach(() => localStorage.clear());
@@ -37,8 +37,10 @@ it.each([
 ] as [string, any, any][])("accepts %s", (_, storage, options) => {
   const state = s();
   const stop = persist(storage, state, options) as () => void;
+  flush();
   expect(state.n).toBe(storage.getItem ? 5 : 0);
   state.n = 1;
+  flush();
   expect(stop).not.toThrow();
   expect(state.n).toBe(1);
 });
