@@ -7,6 +7,7 @@ import {
 import { Store, StoreState } from "../../core/store";
 import { isComputed } from "../../core/computed-value";
 import { storeOf } from "../../core/store/engine";
+import { changed, kind, track, type TrackBox } from "../track";
 
 function proxied<T extends object>(target: T, store: T & Store<T>): T {
   return new Proxy(target, {
@@ -18,9 +19,6 @@ function proxied<T extends object>(target: T, store: T & Store<T>): T {
     },
   });
 }
-
-const kind = (v: any) =>
-  !v || typeof v != "object" ? 0 : Array.isArray(v) || (v = Object.getPrototypeOf(v)) == Object.prototype || !v;
 
 function clone(v: any, s: Map<any, any> = new Map()): any {
   if (!kind(v)) return v;
@@ -95,49 +93,17 @@ function same(a: any, b: any, seen?: Map<any, Map<any, boolean>>): boolean {
 }
 
 type StoreOf<T extends StoreState> = T & Store<T>;
-type TrackBox = {
-  p: PropertyKey[][];
-  v: unknown[];
-  n: number;
-};
-
-function readPath(store: any, path: PropertyKey[]): unknown {
-  let x: any = store;
-  for (let j = 0; j < path.length; j++) x = x?.[path[j]];
-  return isComputed(x) ? x.call(store) : x;
-}
-
-function trackedChanged(store: any, b: TrackBox): boolean {
-  const { p, v } = b;
-  if (!p.length) return true;
-  let changed = false;
-  for (let i = 0; i < p.length; i++) {
-    // Read every path so subscribe() keeps the same keys after the first change.
-    if (!same(readPath(store, p[i]), v[i])) changed = true;
-  }
-  return changed;
-}
-
-function track(o: any, root: any, b: TrackBox, path: PropertyKey[]): any {
-  return new Proxy(o, {
-    get(_, k) {
-      if (typeof k === "symbol") return Reflect.get(o, k);
-      const next = path.concat(k as PropertyKey);
-      let v = o[k as any];
-      if (isComputed(v)) v = v.call(root);
-      b.p.push(next);
-      b.v.push(kind(v) ? clone(v) : v);
-      return kind(v) ? track(v, root, b, next) : v;
-    },
-  });
-}
 
 /**
  * React hook for a Jods store. Uses `useSyncExternalStore` for tear-free
  * concurrent rendering and SSR (`getServerSnapshot`). Requires React 18+.
  *
- * Without a selector, reads are tracked: the component re-renders only when a
- * value it read has changed. Optional `selector` / `isEqual` (default
+ * Without a selector, reads are tracked the same way core tracks them: each
+ * read records the object, the key, and the value, and the component re-renders
+ * only when `Object.is` says a recorded value changed. Reading `st.user.name`
+ * records `user` on the store and `name` on that object, so replacing `user`
+ * re-renders even when `name` is unchanged, and an in-place write to a sibling
+ * key such as `user.age` does not. Optional `selector` / `isEqual` (default
  * `Object.is`) skip re-renders when the selected slice is unchanged. Plain
  * object/array slices are snapshotted so in-place mutations (`items.push`,
  * `user.name = ...`) still re-render.
@@ -166,8 +132,7 @@ export function useJods<T extends StoreState, S>(
       seenGen: -1,
       seenSelect: selector,
       seenEq: isEqual,
-      p: [],
-      v: [],
+      l: [],
       n: 0,
     };
   }
@@ -196,7 +161,7 @@ export function useJods<T extends StoreState, S>(
     return b.shown;
   };
 
-  const local: TrackBox = { p: [], v: [], n: 0 };
+  const local: TrackBox = { l: [], on: 1 };
 
   const subscribe = useCallback(
     (onChange: () => void) => {
@@ -206,7 +171,7 @@ export function useJods<T extends StoreState, S>(
           onChange();
           return;
         }
-        if (trackedChanged(store, b)) {
+        if (!b.l.length || changed(b.l)) {
           b.n++;
           onChange();
         }
@@ -221,14 +186,14 @@ export function useJods<T extends StoreState, S>(
         const prev = b.shown;
         b.gen++;
         if (!Object.is(prev, getSnapshot())) onChange();
-      } else if (!b.p.length) {
+      } else if (!b.l.length) {
         const writes = storeOf(store)?.n;
         if (b.writes !== writes) {
           b.writes = writes;
           b.n++;
           onChange();
         }
-      } else if (trackedChanged(store, b)) {
+      } else if (changed(b.l)) {
         b.n++;
         onChange();
       }
@@ -244,11 +209,11 @@ export function useJods<T extends StoreState, S>(
   const snap = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
   useInsertionEffect(() => {
     if (b.select) return;
-    b.p = local.p;
-    b.v = local.v;
+    local.on = 0;
+    b.l = local.l;
     b.writes = storeOf(store)?.n;
     b.arm?.();
   });
   if (b.select) return snap as S;
-  return track(store, store, local, []) as T;
+  return track(store, local) as T;
 }

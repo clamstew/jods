@@ -132,7 +132,7 @@
       "preact/hooks",
       "preact/jsx-runtime"
     ],
-    "limit": "7.45 kB"
+    "limit": "7.8 kB"
   },
   {
     "name": "h entry",

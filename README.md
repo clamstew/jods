@@ -197,8 +197,8 @@ More: [Bundle size](https://jods.run/bundle-size) · [API reference](https://jod
 | `jods/sync` | `sync` | +3.74 kB | [Sync](https://jods.run/sync/api-reference) |
 | `jods/stream` | `stream` | +1.69 kB | [Streaming](https://jods.run/streaming) |
 | `jods/zod` | `j`, `jod` (peer: `zod`) | +29 B | [Zod](https://jods.run/zod-integration) |
-| `jods/react` | `useJods` | +1.19 kB | [Frameworks](https://jods.run/guides/framework-integrations) |
-| `jods/preact` | `useJods` | +138 B | [Frameworks](https://jods.run/guides/framework-integrations) |
+| `jods/react` | `useJods` | +1.26 kB | [Frameworks](https://jods.run/guides/framework-integrations) |
+| `jods/preact` | `useJods` | +482 B | [Frameworks](https://jods.run/guides/framework-integrations) |
 
 ## 💾 Save and check data
 

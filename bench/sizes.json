@@ -1,14 +1,14 @@
 {
   "measured": "2026-12-29",
-  "version": "6.0.0",
+  "version": "6.1.0",
   "store": 2944,
   "adds": {
     "computed": 437,
     "json": 776,
     "onUpdate": 43,
     "jods/diff": 1162,
-    "jods/react": 1192,
-    "jods/preact": 138,
+    "jods/react": 1262,
+    "jods/preact": 482,
     "jods/element": 1422,
     "jods/html": 2901,
     "jods/html/hydrate": 3669,
@@ -30,8 +30,8 @@
     "store + jods/element": 4366,
     "store + jods/element + jods/h": 4623,
     "store + jods/element + jods/html": 7225,
-    "store + jods/react": 4136,
-    "store + jods/react + jods/persist + jods/history": 9041
+    "store + jods/react": 4206,
+    "store + jods/react + jods/persist + jods/history": 9122
   },
   "entries": {
     "store": 2944,
@@ -47,8 +47,8 @@
     "jods/sync/protect": 1087,
     "jods/stream": 3132,
     "jods/element": 2565,
-    "jods/react": 8454,
-    "jods/preact": 7433,
+    "jods/react": 8528,
+    "jods/preact": 7753,
     "jods/h": 424,
     "jods/html": 3053,
     "jods/html/hydrate": 3845,
