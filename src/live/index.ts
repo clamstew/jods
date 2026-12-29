@@ -5,7 +5,7 @@
  * connection arrives later, and `saved("board")` keeps it on the device until then. Undo takes back only what was done here.
  */
 import { createStore } from "../core/store/engine";
-import { all, later, record, type Op, type Recorder, type Side } from "./changes";
+import { all, record, type Op, type Recorder, type Side } from "./changes";
 export { serve, type ServeOptions } from "./serve";
 export { saved } from "./saved";
 
@@ -29,11 +29,11 @@ export interface Stop {
   readonly waiting: number;
 }
 /**
- * hi: says hello. A page knows all up to this number of the server.
- * ops: changes. sure: those that the server has. at: who knew all up to the number `from` and got this, knows all up to here.
- * ok: the oldest message without an answer has arrived. no: but not these of its changes. now: the time on the server.
+ * hi: says hello. A page says which start of the server it knows, and all up to which number.
+ * ops: changes. sure: those that the server has, of: since this start. at: who knew all up to the number `from` and got this, knows all up to here.
+ * ok: the oldest message without an answer has arrived. no: but not these of its changes. now: it was hello, and this is the time on the server.
  */
-export interface Message { hi?: number; ops?: Op[]; sure?: Op[]; from?: number; at?: number; ok?: 1; no?: number[]; now?: number; }
+export interface Message { hi?: string | 1; ops?: Op[]; sure?: Op[]; of?: string; from?: number; at?: number; ok?: 1; no?: number[]; now?: number; }
 
 export const text = JSON.stringify;
 export const read = (data: any): Message => JSON.parse(data, (k, v) => (k === "__proto__" ? undefined : v));
@@ -56,20 +56,22 @@ const stop = (state: any, end: () => void): Stop =>
 const equal = (link: Link, r: Recorder): Stop => {
   let from = 0;
   const post = (m: Message): void => {
-    link.postMessage!(text({ ...m, from, at: r.at }));
+    link.postMessage!(text({ ...m, of: r.root.o![1], from, at: r.at }));
     from = r.at;
   };
   const whole = (hi?: 1): void => {
     from = 0;
-    post({ hi, sure: all(r.root, true).filter((op) => !r.wait.has(op)), ops: [...r.wait] });
+    post({ hi, sure: all(r.root).filter((op) => !r.wait.has(op)), ops: [...r.wait] });
   };
   const side: Side = (ops, sure, again) => (again ? whole() : post(sure ? { sure: ops } : { ops }));
   const hear = ({ data }: any): void => {
     const m = read(data);
-    // Not the state of an older start of the server than the one that we know
-    if (m.sure && (m.sure[0][2][0] || !later(r.root.o, m.sure[0]))) r.take(m.sure, side, true);
+    // What the server had before its last start may be gone there
+    if (m.of! >= r.root.o![1]) {
+      if (m.sure) r.take(m.sure, side, true);
+      if (m.from! <= r.at) r.at = Math.max(r.at, m.at!);
+    }
     if (m.ops) r.take(m.ops, side);
-    if (m.from! <= r.at) r.at = Math.max(r.at, m.at!);
     if (m.hi) whole();
   };
   link.addEventListener("message", hear);
@@ -107,7 +109,8 @@ const page = (connect: () => Link, r: Recorder): Stop => {
   };
   const dial = (): void => {
     clearTimeout(timer);
-    const own = (link = connect()), hello = () => own.send!(text({ hi: r.at }));
+    const own = (link = connect()), hello = () => own.send!(text({ hi: r.root.o![1], at: r.at }));
+    flying = [[]];
     own.addEventListener("message", ({ data }) => {
       if (link !== own) return;
       const m = read(data), sent = (m.ok && flying.shift()) || [], no = (m.no || []).map((i) => sent[i]);
@@ -127,9 +130,8 @@ const page = (connect: () => Link, r: Recorder): Stop => {
   };
   // A connection can be dead for minutes before anybody says so, for example in a tunnel. So ask now and then
   const beat = setInterval(() => {
-    if (!state.open) return;
     if (flying[0] && flying[0] === old) return lost();
-    if (!flying[0]) send([]);
+    if (state.open && !flying[0]) send([]);
     old = flying[0];
   }, 15e3);
   const online = () => state.open || (link && lost(), dial());

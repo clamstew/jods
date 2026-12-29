@@ -42,7 +42,7 @@ const kid = (p: Place, step: any): Place => {
   if (!q) isRow(step) ? (p.r ||= new Map()).set(step[0], (q = {})) : (p.c ||= new Map()).set(step, (q = {}));
   return q!;
 };
-const gone = (p?: Place) => p?.c?.get(true)?.o![3] === 0;
+export const gone = (p?: Place) => p?.c?.get(true)?.o?.[3] === 0;
 /** What `v` has at `step`. */
 const inner = (v: any, step: any): any => (isRow(step) ? v[(names(v) as Map<any, number>).get(step[0])!] : v && Object.hasOwn(v, step) ? v[step] : undefined);
 /** Where a row stands. Two at one position stand in the order of their ids */
@@ -51,13 +51,10 @@ const spot = (p: Place | undefined, v: any, id: any): [number, string] => {
   return [q?.c?.get(null)?.o![3] ?? q?.o?.[4] ?? (names(v) as any).get(id), typeof id + id];
 };
 const before = (a: [number, string], b: [number, string]) => a[0] < b[0] || (a[0] === b[0] && a[1] < b[1]);
-/** All changes in this place. lean: of what is gone only that. */
-export const all = (p?: Place, lean?: boolean, out: Op[] = []): Op[] => {
-  if (lean && gone(p)) out.push(p!.c!.get(true)!.o!);
-  else {
-    if (p?.o) out.push(p.o);
-    for (const m of [p?.c, p?.r]) m?.forEach((q) => all(q, lean, out));
-  }
+/** All changes in this place. */
+export const all = (p?: Place, out: Op[] = []): Op[] => {
+  if (p?.o) out.push(p.o);
+  for (const m of [p?.c, p?.r]) m?.forEach((q) => all(q, out));
   return out;
 };
 /** The highest number in there. */
@@ -217,7 +214,7 @@ const make = (store: any): Recorder => {
     first = !root.o![1];
     ops = ops.map((op) => {
       const path = op[2], old = r.place(path)?.o;
-      // The server does not tell what was in there. We may still know it
+      // The server does not tell what was in there. We may still know it, for undo()
       if (path.at(-1) === true && !op[3]) all(r.place(thing(path))).forEach((x) => stay.add(x));
       return same(old, op) ? (stay.add(old!), old!) : op;
     });
@@ -250,18 +247,15 @@ const make = (store: any): Recorder => {
     for (const step of path) (p = at(p, step)), (op = p?.o || op);
     return gone(p) ? p!.c!.get(true)!.o! : op;
   };
-  /** Everybody will be told of it. */
-  const give = (op: Op): Op => {
+  /** Writes it down, and tells everybody. */
+  const give = (op: Op): any => {
+    if (!put(op)) return;
     if (!r.host) wait.add(op);
     queue.push(op);
     return op;
   };
-  /** Writes down a change of our own. */
-  const write = (path: any[], ...value: any[]): Op => {
-    const op = [(count = Math.max(count + 1, Date.now() + skew)), who, path, ...value] as any;
-    put(op);
-    return give(op);
-  };
+  /** A change of our own. */
+  const write = (path: any[], ...value: any[]): Op => give([(count = Math.max(count + 1, Date.now() + skew)), who, path, ...value] as any);
   const change = (path: any[], ...value: any[]): any => {
     if (dry) return dry.push(path);
     const old = all(r.place(path)), op = write(path, ...value);
@@ -282,8 +276,8 @@ const make = (store: any): Recorder => {
       }
       for (const k in a) if (!(k in b) && a[k] !== undefined) {
         // `store({ … })` has a key here that the server does not know, for example since the last version. Everybody else can say the same, so it is no change of ours
-        const op: Op = [1, "", [...path, k], a[k]];
-        dry && first ? put(op) && give(op) : lost(op[2]);
+        const to = [...path, k];
+        (dry && first && !gone(r.place(to)) && give([1, "", to, a[k]])) || lost(to);
       }
     }
   };
@@ -453,7 +447,6 @@ const make = (store: any): Recorder => {
         }
         const had = all(r.place(to));
         const bring = (path: any[], ...value: any[]) => (paths.push(path), write(path, ...value));
-        if (step === true && !op[3]) all(r.place(thing(path))).forEach(give); // others may have forgotten what was there
         if (first !== undefined) bring(to, first, ...(isRow(to.at(-1)) ? [(names(v) as any).get(step[0])] : []));
         for (const x of again) stands.set(x, bring(...(x.slice(2) as [any])));
         this.all.push([latest(to), had, to]);

@@ -1,4 +1,4 @@
-import { all, newest, record, type Op, type Recorder, type Side } from "./changes";
+import { all, gone, newest, record, type Op, type Place, type Recorder, type Side } from "./changes";
 import { read, text, type Link, type Message } from "./index";
 
 export interface ServeOptions {
@@ -7,14 +7,14 @@ export interface ServeOptions {
   onError?: (error: unknown) => void;
 }
 
-/** from: when it was started. at: counts all changes since then. seq: which change had which number. */
-const hosts = new WeakMap<Recorder, { from: number; at: number; seq: WeakMap<Op, number> }>();
+/** at: counts all changes. seq: which change had which number. */
+const hosts = new WeakMap<Recorder, { at: number; seq: WeakMap<Op, number> }>();
 const host = (r: Recorder) => {
   let h = hosts.get(r)!;
   if (!h) {
     // Pages take the content of the server for theirs. That of its last start counts, so the number has to be higher than before
     const from = Math.max(Date.now(), newest(r.root) + 1), seq = new WeakMap<Op, number>();
-    hosts.set(r, (h = { from, at: from, seq }));
+    hosts.set(r, (h = { at: from, seq }));
     r.host = true;
     r.wait.clear();
     r.root.o = [0, from.toString(36), [], r.root.o![3]];
@@ -22,12 +22,14 @@ const host = (r: Recorder) => {
   }
   return h;
 };
+/** What a new page has to know: all changes, but not what was inside of something that is gone. */
+const shown = (p: Place): Op[] => (gone(p) ? [p.c!.get(true)!.o!] : [...(p.o ? [p.o] : []), ...[...(p.c?.values() || []), ...(p.r?.values() || [])].flatMap(shown)]);
 const word = (v: any) => (typeof v === "string" ? v !== "__proto__" : Number.isFinite(v));
 /** What comes from a page can be anything. */
 const valid = (op: any): boolean => {
   if (!Array.isArray(op) || !Array.isArray(op[2]) || !op[2].length) return false;
   const [n, who, path, value, position] = op, end = path.at(-1), way = end === true || end === null ? path.slice(0, -1) : path, step = way.at(-1), row = Array.isArray(step);
-  return n > 0 && n < Date.now() + 36e5 && typeof who === "string" && typeof way[0] === "string" && way.every((s: any) => word(Array.isArray(s) && s.length === 1 ? s[0] : s)) &&
+  return n > 0 && n < 1e15 && typeof who === "string" && typeof way[0] === "string" && way.every((s: any) => word(Array.isArray(s) && s.length === 1 ? s[0] : s)) &&
     (end === true ? value === 0 || value === 1 : end === null ? row && typeof value === "number" : value !== undefined && (!row || (value?.id === step[0] && typeof position === "number")));
 };
 
@@ -55,12 +57,21 @@ export function serve(socket: Link, store: any, { canWrite, onError = console.er
       onError(e); // that is none of our pages
       return end(), socket.close?.();
     }
-    // One after the other: a change can be inside of something that came just before
     r.take((function* () {
-      for (const [i, op] of ops.entries()) if (may(op)) yield op; else no.push(i);
+      // One after the other: a change can be inside of something that came just before
+      for (const [i, op] of ops.entries()) {
+        const now = Date.now(), fine = may(op);
+        if (fine && op[0] < now + 6e4) yield op;
+        else {
+          no.push(i);
+          if (fine) yield [now, ...op.slice(1)] as Op; // from tomorrow: that would win until then. The answer has it with the right time
+        }
+      }
     })(), side);
+    // It is there again. Not everybody knows what was in it
+    r.tell(ops.flatMap((op, i) => (op[3] && op[2]?.at(-1) === true && !no.includes(i) ? all(r.place(op[2].slice(0, -1))) : [])));
     if (m.hi === undefined) return send({ ok: 1, no: no[0] === undefined ? undefined : no, ops: no.flatMap((i) => (valid(ops[i]) ? all(r.place(ops[i][2])) : [])) });
-    send({ now: Date.now(), ops: all(r.root, true).filter((op) => m.hi! < h.from || h.seq.get(op)! > m.hi!) });
+    send({ ok: 1, now: Date.now(), ops: shown(r.root).filter((op) => m.hi !== r.root.o![1] || h.seq.get(op)! > m.at!) });
     r.sides.add(side);
   };
   const end = (): void => {
