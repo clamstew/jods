@@ -41,9 +41,9 @@ export function Profile() {
 
 - **Lisez dans le hook, écrivez dans le store.** `user.first = "Ash"` met la page à jour. Écrire dans ce que `useJods()` a retourné ne le fait pas.
 - **Créez le store en dehors du composant.** À l'intérieur, chaque rendu en créerait un nouveau. Pour l'état d'un seul composant, `useState` suffit.
-- **Sélecteur optionnel :** `useJods(user, (s) => s.first)` ne se rend à nouveau que lorsque cette valeur change. Passez un troisième `isEqual` si vous renvoyez un nouvel objet ou tableau à chaque fois.
+- **Sélecteur optionnel :** `useJods(user, (s) => s.first)` ne se rend à nouveau que lorsque cette valeur change. Passez un troisième `isEqual` si vous renvoyez un nouvel objet ou tableau à chaque fois. Un sélecteur qui retourne `user` se rend quand `user.age` change sur place. Une écriture sur une clé sans rapport ne le fait pas.
 - **Sans sélecteur, le composant ne se rend à nouveau que lorsqu'une valeur qu'il a lue a changé.** Les clés imbriquées suivent la même règle que le noyau. Lire `user.first` ne rend pas à nouveau quand une autre clé de cet objet change. Remplacer l'objet imbriqué le fait. Prendre l'objet imbriqué sans lire une clé à l'intérieur n'entend pas un changement à l'intérieur. Une écriture sur une autre clé de premier niveau ne le rend pas.
-- **Listes de clés et le store entier.** `Object.keys()`, `in` et une copie entendent quand une clé est ajoutée ou supprimée, y compris une clé Symbol. `JSON.stringify(st)` et `st.getState()` suivent tout le store.
+- **Listes de clés et le store entier.** `Object.keys()`, `in` et une copie entendent quand une clé est ajoutée ou supprimée, y compris une clé Symbol. Pour se rendre à nouveau après chaque écriture imbriquée, lisez `st.getState()` pendant le rendu. `JSON.stringify(st)` fait la même chose, pour un coût voisin. N'utilisez l'un ou l'autre que si vous voulez chaque changement.
 - **Seulement pendant le rendu.** Une lecture dans un effet ou un gestionnaire de clic n'ajoute pas de clé suivie.
 - **`React.memo` et les listes :** `user.tags.push("new")` garde le même tableau, donc un enfant `memo` qui reçoit `tags` ne se rend pas. Passez-lui les valeurs qu'il affiche, ou donnez-lui son propre `useJods()` avec un sélecteur.
 
