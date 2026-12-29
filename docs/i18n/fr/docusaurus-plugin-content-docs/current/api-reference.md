@@ -35,19 +35,13 @@ counter.note = "On peut ajouter des clés plus tard";
 
 **Les dates, les `Map`, les `Set` et les instances de classes** peuvent être dans un store, mais un changement à l'intérieur ne met pas la page à jour. Mettez-en un nouveau : `s.tags = new Set([...s.tags, "red"])`. Les listes et les objets simples n'ont pas besoin de cela, et [s'enregistrent mieux](/state-persistence#what-is-saved).
 
-**Clés Symbol.** jods ne suit pas une valeur lue sous une clé Symbol.
-
-- `computed()`, `onUpdate()` et `useJods()` sans sélecteur ne suivent pas ces valeurs. L'état de jods est prévu pour des données simples sérialisables en JSON, et les clés Symbol ne peuvent pas être sérialisées.
-- Les objets imbriqués suivent les mêmes règles pour les clés Symbol.
+**Clés Symbol.** jods ne suit pas les clés Symbol définies par l'utilisateur. Modifier, ajouter ou supprimer une clé Symbol ne déclenche aucune mise à jour dans `computed()`, `onUpdate()`, les listes de clés ou `useJods()` sans sélecteur. Les objets imbriqués suivent la même règle. Un objet simple sous une clé Symbol reste l'objet brut, donc modifier ses propriétés ne déclenche aucune mise à jour. Un store jods imbriqué sous une clé Symbol garde sa propre réactivité.
 
 Il y a des exceptions.
 
-- `Object.keys()`, `in` et un spread remarquent quand même l'ajout ou la suppression d'une clé Symbol.
-- Le code qui suit tout le store, par exemple avec `getState()`, remarque chaque écriture sur une clé Symbol.
-- `onUpdate()` et `useJods()` suivent aussi tout le store quand ils ne lisent qu'une clé Symbol de premier niveau.
-- Un sélecteur React qui retourne la valeur sous une clé Symbol rend aussi à nouveau quand cette valeur change.
-
-Un objet simple stocké sous une clé Symbol reste l'objet brut. jods ne l'enveloppe pas dans un proxy, donc modifier ses propriétés ne déclenche aucune mise à jour.
+- `getState()` et `JSON.stringify(state)` se relancent encore après une écriture Symbol. `getState()` garde les clés Symbol. `JSON.stringify()` et `json()` les omettent.
+- Un sélecteur React `useJods` qui retourne la valeur sous une clé Symbol peut encore se rendre à nouveau quand cette valeur change.
+- Les symboles intégrés bien connus comme `Symbol.iterator`, et `String(state)`, suivent encore tout le store.
 
 Le store a aussi deux méthodes :
 
@@ -498,7 +492,7 @@ Les versions publiées ne contiennent rien de tout cela. Vite (`vite dev`) et we
 
 ### ⚛️ React et Preact (`jods/react`, `jods/preact`) {#react}
 
-Depuis `jods/react`, `const state = useJods(store)` retourne l'état. Sans sélecteur, le composant ne se rend à nouveau que lorsqu'une valeur qu'il a lue a changé. Les clés imbriquées suivent la même règle que `computed()` et `onUpdate()`. Lire `state.user.name` ne rend pas à nouveau quand `user.age` change. Remplacer `user` le fait. Prendre `state.user` sans lire une clé à l'intérieur ne suit pas `user.name = "Ash"`. `Object.keys(state.user)`, `"age" in state.user` et `{ ...state.user }` suivent les clés ajoutées ou supprimées. L'ajout ou la suppression d'une clé Symbol compte aussi, même si jods ne suit pas [les valeurs sous des clés Symbol](#store). Seules les lectures pendant le rendu comptent. Une lecture dans un effet ou un gestionnaire de clic ne compte pas.
+Depuis `jods/react`, `const state = useJods(store)` retourne l'état. Sans sélecteur, le composant ne se rend à nouveau que lorsqu'une valeur qu'il a lue a changé. Les clés imbriquées suivent la même règle que `computed()` et `onUpdate()`. Lire `state.user.name` ne rend pas à nouveau quand `user.age` change. Remplacer `user` le fait. Prendre `state.user` sans lire une clé à l'intérieur ne suit pas `user.name = "Ash"`. `Object.keys(state.user)`, `"age" in state.user` et `{ ...state.user }` suivent les clés string ajoutées ou supprimées. Les clés Symbol ne comptent pas. Voir [Clés Symbol](#store). Seules les lectures pendant le rendu comptent. Une lecture dans un effet ou un gestionnaire de clic ne compte pas.
 
 `useJods(store, selector)` se rend à nouveau lorsque la valeur sélectionnée change. Avec `(s) => s.user`, une écriture sur place comme `user.age = 2` rend à nouveau le composant. Une écriture sur une clé sans rapport ne le fait pas.
 
