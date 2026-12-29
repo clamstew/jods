@@ -11,6 +11,7 @@ export { json } from "./json";
 
 // Export hooks
 export { onUpdate } from "./life-cycle/on-update";
+export { flush } from "./core/store/engine";
 
 // Export types
 export type {

@@ -18,7 +18,7 @@ import {
 } from "./index";
 import { bare, G, storeOf, untracked as quietly } from "./core/store/engine";
 
-export { isComputed, json } from "./index";
+export { flush, isComputed, json } from "./index";
 export type * from "./index";
 
 const said = new Set<string>();

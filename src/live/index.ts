@@ -1,12 +1,11 @@
 /**
- * One store for many people: `sync("/board", board)` on the page, `serve(socket, board)` on the server.
+ * One store for many people: `sync("/board", board)` on the page, `serve(socket, board)` from `jods/live/server` on the server.
  *
  * Everybody changes the store at once and waits for nobody. In the end all have the same. What was changed without a
  * connection arrives later, and `saved("board")` keeps it on the device until then. Undo takes back only what was done here.
  */
 import { createStore } from "../core/store/engine";
 import { all, record, type Op, type Recorder, type Side } from "./changes";
-export { serve, type ServeOptions } from "./serve";
 export { saved } from "./saved";
 
 /** The other side, as text: a `WebSocket`, or with `postMessage` a `BroadcastChannel`, a `MessagePort` or a place to save. */
@@ -45,7 +44,7 @@ export const read = (data: any): Message => JSON.parse(data, (k, v) => (k === "_
  */
 export function sync(to: string | Link | (() => Link), store: any): Stop {
   const r = record(store), link = to as Link;
-  if (!link.postMessage) return page(typeof to === "string" ? () => new WebSocket(to) : typeof to === "function" ? to : () => link, r);
+  if (!link.postMessage) return page(typeof to === "string" ? () => new WebSocket(new URL(to, globalThis.location?.href).href.replace(/^http/, "ws")) : typeof to === "function" ? to : () => link, r);
   if (r.host) throw Error("[jods] First sync(), then serve(): otherwise what is saved comes too late.");
   return equal(link, r);
 }

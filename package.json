@@ -43,6 +43,8 @@
     "./persist/session": { "import": "./dist/persist-session.js", "require": "./dist/persist-session.cjs" },
     "./persist/indexeddb": { "import": "./dist/persist-indexeddb.js", "require": "./dist/persist-indexeddb.cjs" },
     "./sync": { "import": "./dist/sync.js", "require": "./dist/sync.cjs" },
+    "./live": { "import": "./dist/live.js", "require": "./dist/live.cjs" },
+    "./live/server": { "import": "./dist/live-server.js", "require": "./dist/live-server.cjs" },
     "./sync/protect": { "import": "./dist/sync-protect.js", "require": "./dist/sync-protect.cjs" },
     "./stream": { "import": "./dist/stream.js", "require": "./dist/stream.cjs" },
     "./h": { "import": "./dist/h.js", "require": "./dist/h.cjs" },

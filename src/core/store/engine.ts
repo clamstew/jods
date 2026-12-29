@@ -40,7 +40,6 @@ export interface StoreSource extends Source {
   up?: StoreSource; // up: it is inside of another store, or has that one inside. See top()
   turn?: () => any; // turn: jods/live. Gives an undo step for the turn that begins now
   wrap(o: any): any;
-  at(o: any): number; // at: when this object was written last. 0: not since it is here
 }
 
 export const NODE: any = /*#__PURE__*/ Symbol.for("jods.n");
@@ -178,26 +177,32 @@ export const due = (s: any = page) => {
   G.due = 1;
   queueMicrotask(flush);
 };
-/** Asks all who listen until nothing is written any more: subscribers, then elements, then jods/history. */
+/**
+ * Asks all who listen now: subscribers, then elements, then undo and sync, until nothing is written any more. It happens by
+ * itself when the code that writes is done, so this is for code that wants to see at once what comes of it, for example a test.
+ */
 export const flush = (): void => {
   if (G.due === 2) return;
   G.due = 2;
-  const heard = new Set<StoreSource>();
-  // Two that answer each other for ever are not asked any more after a while. The others still are.
-  for (let left = 99; dirty.size && left > -9; left--) {
-    const now = [...dirty];
-    dirty.clear();
-    if (!left) console.error("[jods] Subscribers answer each other again and again.");
-    for (const s of now) {
-      heard.add(s);
-      if (left > 0) each(s.w, ask);
+  try {
+    const heard = new Set<StoreSource>();
+    // Two that answer each other for ever are not asked any more after a while. The others still are.
+    for (let left = 99; dirty.size && left > -9; left--) {
+      const now = [...dirty];
+      dirty.clear();
+      if (!left) console.error("[jods] Subscribers answer each other again and again.");
+      for (const s of now) {
+        heard.add(s);
+        if (left > 0) each(s.w, ask);
+      }
+      if (!dirty.size) each(page.w, ask);
+      if (!dirty.size) for (const s of heard) each(s.h, (f) => f());
     }
-    if (!dirty.size) each(page.w, ask);
-    if (!dirty.size) for (const s of heard) each(s.h, (f) => f());
+  } finally {
+    dirty.clear();
+    G.due = 0;
+    G.turn++;
   }
-  dirty.clear();
-  G.due = 0;
-  G.turn++;
 };
 /**
  * What `fn` writes comes from outside, for example from a server or another tab. So it is no undo step, and nobody
@@ -385,7 +390,7 @@ export function createStore(initial: any): any {
       nodes.set(o, (n = new Node(o, s)));
     }
     return n.x;
-  }, at: (o: any) => nodes.get(o)?.t || 0 } as unknown as StoreSource;
+  } } as unknown as StoreSource;
   s.s = s;
   const all: any = Object.getOwnPropertyDescriptors(initial);
   // A `get` is a computed value that keeps no result. So JSON, undo and what loads data leave it alone.

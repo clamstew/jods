@@ -15,6 +15,8 @@
     "src/sync/protect.ts",
     "src/persist/indexeddb.ts",
     "src/sync/index.ts",
+    "src/live/index.ts",
+    "src/live/server.ts",
     "src/stream/index.ts",
     "src/element/index.ts",
     "src/h/index.ts",
