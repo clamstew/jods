@@ -28,6 +28,7 @@ permissions:
 
 jobs:
   protocols:
+    if: github.repository == 'clamstew/jods'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
