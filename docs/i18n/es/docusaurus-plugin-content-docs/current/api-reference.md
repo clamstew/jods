@@ -35,12 +35,13 @@ counter.note = "Se pueden añadir claves después";
 
 **Las fechas, los `Map`, los `Set` y las instancias de clases** pueden estar en un store, pero un cambio dentro de ellos no actualiza la página. Pon uno nuevo: `s.tags = new Set([...s.tags, "red"])`. Las listas y los objetos normales no necesitan ese paso, y [se guardan mejor](/state-persistence#what-is-saved).
 
-**Claves Symbol.** jods no las sigue. Cambiar, añadir o borrar una clave Symbol no actualiza `computed()`, `onUpdate()`, las listas de claves ni `useJods()` sin selector. Los objetos anidados siguen la misma regla. Un objeto normal bajo una clave Symbol sigue siendo el objeto original, así que cambiar sus propiedades no actualiza nada. Un store de jods anidado bajo una clave Symbol mantiene su propia reactividad.
+**Claves Symbol.** jods no sigue las claves Symbol definidas por el usuario. Cambiar, añadir o borrar una clave Symbol no actualiza `computed()`, `onUpdate()`, las listas de claves ni `useJods()` sin selector. Los objetos anidados siguen la misma regla. Un objeto normal bajo una clave Symbol sigue siendo el objeto original, así que cambiar sus propiedades no actualiza nada. Un store de jods anidado bajo una clave Symbol mantiene su propia reactividad.
 
 Hay excepciones.
 
 - `getState()` y `JSON.stringify(state)` sí vuelven a ejecutarse tras una escritura Symbol. `getState()` conserva las claves Symbol. `JSON.stringify()` y `json()` las dejan fuera.
 - Un selector de React `useJods` que devuelve el valor bajo una clave Symbol aún puede volver a renderizar cuando ese valor cambia.
+- Los símbolos internos bien conocidos como `Symbol.iterator`, y `String(state)`, siguen todo el store.
 
 El store tiene además dos métodos:
 
