@@ -23,7 +23,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/assets/css/styles.d730cc77.css">
-<script src="/assets/js/runtime~main.905389dd.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.5fb20432.js" defer="defer"></script>
 <script src="/assets/js/main.da834a2e.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -208,7 +208,7 @@
 <p><a href="/state-persistence#which-one">Compare them</a></p>
 <h3 class="anchor anchorWithStickyNavbar_gDIi" id="new-shape">My data gets a new shape, or the saved data is wrong. What happens to it?<a href="#new-shape" class="hash-link" aria-label="Direct link to My data gets a new shape, or the saved data is wrong. What happens to it?" title="Direct link to My data gets a new shape, or the saved data is wrong. What happens to it?">​</a></h3>
 <p>New keys get their start value. For other changes, raise <code>version</code> and turn the old data into the new shape in <code>migrate(old)</code>. With a new <code>version</code> and no <code>migrate</code>, saved data is dropped. <a href="/state-persistence#lean-local-and-session-helpers">More</a></p>
-<p>If <code>validate</code> says no, your start values stay, and so does the saved data, until your app changes something. Then <code>jods/persist/local</code> copies it to <code>&lt;key&gt;.backup</code> first. A backup that is already there is never overwritten. <a href="/state-persistence#validate-local">More</a></p>
+<p>If <code>validate</code> says no, your start values stay, and so does the saved data, until your app changes something. Then <code>jods/persist/local</code> copies it to <code>&lt;key&gt;.backup</code> first. The first backup is never overwritten: a later one goes to <code>&lt;key&gt;.backup2</code>, which holds the latest. <a href="/state-persistence#validate-local">More</a></p>
 <h3 class="anchor anchorWithStickyNavbar_gDIi" id="deleted-comes-back">I deleted a setting, and after a reload it is back. Why?<a href="#deleted-comes-back" class="hash-link" aria-label="Direct link to I deleted a setting, and after a reload it is back. Why?" title="Direct link to I deleted a setting, and after a reload it is back. Why?">​</a></h3>
 <p>Your start value still has it. When jods loads, a key that is missing in the saved data gets its start value. Set it to <code>null</code> instead of deleting it, or start with an empty object, such as <code>colors: {}</code>. The full <code>jods/persist</code> replaces nested objects as a whole, so there a nested key stays deleted. Items removed from a list never come back. <a href="/state-persistence#merge">More</a></p>
 <h3 class="anchor anchorWithStickyNavbar_gDIi" id="storage-full">Storage is full or blocked: error or silence?<a href="#storage-full" class="hash-link" aria-label="Direct link to Storage is full or blocked: error or silence?" title="Direct link to Storage is full or blocked: error or silence?">​</a></h3>

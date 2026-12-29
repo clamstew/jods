@@ -90,7 +90,7 @@ persist(todos, "todos", {
 });
 ```
 
-Si devuelve `false` o lanza un error, no se carga nada y el store conserva sus propios valores. El siguiente guardado copia los datos anteriores a `<key>.backup`, salvo que ya haya una copia. Con zod: `validate: data => Schema.safeParse(data).success`.
+Si devuelve `false` o lanza un error, no se carga nada y el store conserva sus propios valores. El siguiente guardado copia los datos anteriores a `<key>.backup`, o a `<key>.backup2` si ya hay una copia. Con zod: `validate: data => Schema.safeParse(data).success`.
 
 - **Campos nuevos:** hazlos opcionales en la revisión, o añádelos en `migrate`. Si no, se rechazan todos los datos anteriores
 - **La revisión recibe el JSON guardado.** Ahí una fecha es texto, y `version` también está incluida
@@ -107,7 +107,7 @@ Cuando dos pestañas usan la misma clave de almacenamiento, `jods/persist/local`
 - Si ambas pestañas cambiaron el mismo lugar antes de que una viera el guardado de la otra, gana el último guardado para toda la clave de primer nivel. Pasa cuando ambas cambian un mismo elemento, cuando ambas añaden uno, y cuando una añade, quita o mueve un elemento que está antes del que cambia la otra. También pasa cuando ambas crean un elemento con el mismo `id` nuevo: si no, una lista podría tener dos elementos con un mismo `id`.
 - El navegador no bloquea `localStorage`. Si dos pestañas guardan con cerca de un milisegundo de diferencia, por ejemplo desde el mismo temporizador, uno de los dos guardados se puede perder, incluso con claves distintas. Cuando una pestaña se cierra o se recarga con un cambio sin guardar, puede pasar con hasta unos 15 milisegundos de diferencia. Una lista muy grande necesita más tiempo: con 10.000 elementos, puede pasar con hasta unos cientos de milisegundos de diferencia.
 
-Las claves que `include` o `exclude` deja fuera no se comparten. Una pestaña no toma datos guardados con otra `version`. Desde la 4.6, copia esos datos a `<key>.backup` antes de su propio próximo guardado, salvo que ya haya una copia. Si otra pestaña vacía el almacenamiento, esta conserva sus valores y los guarda todos de nuevo en su próximo cambio.
+Las claves que `include` o `exclude` deja fuera no se comparten. Una pestaña no toma datos guardados con otra `version`. Desde la 4.6, copia esos datos a `<key>.backup` antes de su propio próximo guardado, o a `<key>.backup2` si ya hay una copia. Si otra pestaña vacía el almacenamiento, esta conserva sus valores y los guarda todos de nuevo en su próximo cambio.
 
 Antes de usarlo en una app que la gente abre en dos pestañas:
 
@@ -237,7 +237,7 @@ Los stores no pueden compartir una clave de primer nivel. Si los dos tienen `nam
 import { clearPersisted, getPersisted, isPersisted } from "jods/persist";
 
 getPersisted(localStorage, "app-state"); // los datos guardados
-clearPersisted(localStorage, "app-state"); // los borra, y también su copia
+clearPersisted(localStorage, "app-state"); // los borra, y también sus copias
 isPersisted(settings); // ¿se está guardando este store?
 ```
 
@@ -245,7 +245,7 @@ Para cerrar la sesión de alguien, llama primero a la función que devolvió `pe
 
 ## Cuando algo falla {#error-handling}
 
-- **Los datos que no se pueden cargar se conservan.** Si están cortados, o falla `migrate` o `validate`, se quedan en el almacenamiento. El primer cambio de la app los copia a `<key>.backup` antes de guardar. Una copia que ya existe nunca se reemplaza. Las versiones pequeñas hacen lo mismo. En ellas, una `version` nueva sin `migrate` empieza de cero y no hace copia.
+- **Los datos que no se pueden cargar se conservan.** Si están cortados, o falla `migrate` o `validate`, se quedan en el almacenamiento. El primer cambio de la app los copia a `<key>.backup` antes de guardar. La primera copia nunca se reemplaza. Desde la 6.2, una posterior va a `<key>.backup2`, que guarda la más reciente. Las versiones pequeñas hacen lo mismo, solo `jods/persist/session` guarda únicamente la primera. En ellas, una `version` nueva sin `migrate` empieza de cero y no hace copia.
 - **Si falla un guardado,** por ejemplo porque el almacenamiento está lleno, tu app sigue funcionando y el siguiente cambio lo intenta otra vez. La versión completa llama a `onError(error, "save")` y las pequeñas llaman a `onError(error)`: `jods/persist/local` desde la 4.8, `jods/persist/session` y `jods/persist/indexeddb` desde la 4.9. Sin `onError`, el primer error va a la consola. La versión completa, `session` e `indexeddb` hacen lo mismo cuando falla la carga. Si el navegador bloquea el almacenamiento, las versiones pequeñas no hacen ni dicen nada.
 - **Si el almacenamiento no se puede leer,** por ejemplo porque un servidor está caído, `jods/persist` no guarda nada hasta que una lectura funcione. Un store que ya leyó esta clave sigue guardando.
 - **No se escribe nada hasta que la app cambia el store,** o hasta que un filtro o `migrate` cambia lo que se cargó.

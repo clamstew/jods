@@ -446,7 +446,7 @@ To log each change, use `onUpdate(cart, () => console.log(json(cart)))`. For und
 
 New keys get their start value. For other changes, raise `version` and turn the old data into the new shape in `migrate(old)`. With a new `version` and no `migrate`, saved data is dropped. [More](https://jods.run/state-persistence.md#lean-local-and-session-helpers)
 
-If `validate` says no, your start values stay, and so does the saved data, until your app changes something. Then `jods/persist/local` copies it to `<key>.backup` first. A backup that is already there is never overwritten. [More](https://jods.run/state-persistence.md#validate-local)
+If `validate` says no, your start values stay, and so does the saved data, until your app changes something. Then `jods/persist/local` copies it to `<key>.backup` first. The first backup is never overwritten: a later one goes to `<key>.backup2`, which holds the latest. [More](https://jods.run/state-persistence.md#validate-local)
 
 ### I deleted a setting, and after a reload it is back. Why? {#deleted-comes-back}
 

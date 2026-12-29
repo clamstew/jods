@@ -303,7 +303,7 @@ const stop = persist(localStorage, settings, {
 | Función | Qué hace |
 | --- | --- |
 | `getPersisted(storage, key)` | Devuelve los datos guardados, sin cambiar ningún store |
-| `clearPersisted(storage, key)` | Borra los datos guardados y su copia |
+| `clearPersisted(storage, key)` | Borra los datos guardados y sus copias |
 | `isPersisted(store)` | ¿Se está guardando este store? |
 | `isPersistAvailable(storage)` | ¿Se puede escribir en este almacenamiento? |
 

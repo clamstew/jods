@@ -90,7 +90,7 @@ persist(todos, "todos", {
 });
 ```
 
-Si la fonction renvoie `false` ou lance une erreur, rien n'est chargé et le store garde ses propres valeurs. L'enregistrement suivant copie les anciennes données dans `<key>.backup`, sauf s'il existe déjà une copie. Avec zod : `validate: data => Schema.safeParse(data).success`.
+Si la fonction renvoie `false` ou lance une erreur, rien n'est chargé et le store garde ses propres valeurs. L'enregistrement suivant copie les anciennes données dans `<key>.backup`, ou dans `<key>.backup2` s'il existe déjà une copie. Avec zod : `validate: data => Schema.safeParse(data).success`.
 
 - **Nouveaux champs :** rendez-les optionnels dans la vérification, ou ajoutez-les dans `migrate`. Sinon, toutes les anciennes données sont rejetées
 - **La vérification reçoit le JSON enregistré.** Une date y est du texte, et `version` en fait partie
@@ -107,7 +107,7 @@ Quand deux onglets utilisent la même clé de stockage, `jods/persist/local` gar
 - Si les deux onglets ont modifié la même place avant que l'un voie l'enregistrement de l'autre, le dernier enregistrement l'emporte pour toute la clé de premier niveau. C'est le cas quand les deux modifient un même élément, quand les deux en ajoutent un, et quand l'un ajoute, retire ou déplace un élément placé avant celui que l'autre modifie. C'est aussi le cas quand les deux créent un élément avec le même nouvel `id` : sinon, une liste pourrait avoir deux éléments avec un même `id`.
 - Le navigateur ne verrouille pas `localStorage`. Si deux onglets enregistrent à environ une milliseconde d'intervalle, par exemple depuis le même minuteur, un des deux enregistrements peut être perdu, même pour des clés différentes. Quand un onglet se ferme ou se recharge avec une modification non enregistrée, cela peut arriver jusqu'à environ 15 millisecondes d'intervalle. Une très grande liste demande plus de temps : avec 10 000 éléments, cela peut arriver jusqu'à quelques centaines de millisecondes d'intervalle.
 
-Les clés que `include` ou `exclude` écarte ne sont pas partagées. Un onglet ne prend pas les données enregistrées avec une autre `version`. À partir de la 4.6, il copie ces données dans `<key>.backup` avant son propre prochain enregistrement, sauf s'il y a déjà une copie. Si un autre onglet vide le stockage, celui-ci garde ses valeurs et les enregistre toutes à nouveau à sa prochaine modification.
+Les clés que `include` ou `exclude` écarte ne sont pas partagées. Un onglet ne prend pas les données enregistrées avec une autre `version`. À partir de la 4.6, il copie ces données dans `<key>.backup` avant son propre prochain enregistrement, ou dans `<key>.backup2` s'il y a déjà une copie. Si un autre onglet vide le stockage, celui-ci garde ses valeurs et les enregistre toutes à nouveau à sa prochaine modification.
 
 Avant de l'utiliser dans une application que l'on ouvre dans deux onglets :
 
@@ -237,7 +237,7 @@ Les stores ne doivent pas avoir de clé de premier niveau en commun. Si les deux
 import { clearPersisted, getPersisted, isPersisted } from "jods/persist";
 
 getPersisted(localStorage, "app-state"); // les données enregistrées
-clearPersisted(localStorage, "app-state"); // les supprime, ainsi que leur copie
+clearPersisted(localStorage, "app-state"); // les supprime, ainsi que leurs copies
 isPersisted(settings); // ce store est-il enregistré ?
 ```
 
@@ -245,7 +245,7 @@ Pour déconnecter quelqu'un, appelez d'abord la fonction que `persist()` a retou
 
 ## Quand quelque chose échoue {#error-handling}
 
-- **Les données impossibles à charger sont conservées.** Si elles sont tronquées, ou si `migrate` ou `validate` échoue, elles restent dans le stockage. Le premier changement dans l'app les copie dans `<key>.backup` avant d'enregistrer. Une copie existante n'est jamais remplacée. Les petites versions font la même chose. Chez elles, une nouvelle `version` sans `migrate` repart de zéro et ne fait pas de copie.
+- **Les données impossibles à charger sont conservées.** Si elles sont tronquées, ou si `migrate` ou `validate` échoue, elles restent dans le stockage. Le premier changement dans l'app les copie dans `<key>.backup` avant d'enregistrer. La première copie n'est jamais remplacée. À partir de la 6.2, une copie suivante va dans `<key>.backup2`, qui contient la plus récente. Les petites versions font la même chose, seul `jods/persist/session` ne garde que la première. Chez elles, une nouvelle `version` sans `migrate` repart de zéro et ne fait pas de copie.
 - **Si un enregistrement échoue,** par exemple parce que le stockage est plein, votre app continue de fonctionner et le changement suivant réessaie. La version complète appelle `onError(error, "save")` et les petites appellent `onError(error)` : `jods/persist/local` à partir de la 4.8, `jods/persist/session` et `jods/persist/indexeddb` à partir de la 4.9. Sans `onError`, la première erreur va dans la console. La version complète, `session` et `indexeddb` font de même quand le chargement échoue. Si le navigateur bloque le stockage, les petites versions ne font rien et ne disent rien.
 - **Si le stockage est illisible,** par exemple parce qu'un serveur est en panne, `jods/persist` n'enregistre rien jusqu'à ce qu'une lecture réussisse. Un store qui a déjà lu cette clé continue d'enregistrer.
 - **Rien n'est écrit avant que l'app modifie le store,** ou qu'un filtre ou `migrate` change ce qui a été chargé.

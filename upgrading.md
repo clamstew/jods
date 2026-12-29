@@ -98,6 +98,7 @@ These changes can matter if you come from 6.0:
 | After 6.0 | Without a selector, `useJods(store)` re-renders only when a value the component read has changed. |
 | 6.1 | `ancestor()` throws when no parent matches. Pass `{ optional: true }` to get `null`. Prefer `const { tabs } = ancestor(this, XTabs);`. |
 | After 6.1 | Nested reads in `useJods()` follow the same rule as `computed()` and `onUpdate()`. Reading `user.name` from the value it returns does not re-render when `user.age` changes. `useJods` from `jods/preact` follows the same rule, so it no longer re-renders after every store change. |
+| 6.2 | Saved data that your app cannot use is kept every time, not only the first time. A later backup goes to `<key>.backup2`, and `clearPersisted()` removes both. If your app has a key of its own with that name, rename it. |
 
 ## From version 4 {#from-version-4}
 

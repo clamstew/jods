@@ -23,7 +23,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/fr/assets/css/styles.30f65dd1.css">
-<script src="/fr/assets/js/runtime~main.5e14da87.js" defer="defer"></script>
+<script src="/fr/assets/js/runtime~main.18e11f70.js" defer="defer"></script>
 <script src="/fr/assets/js/main.3dbaa3d5.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -50,7 +50,7 @@
 <ul>
 <li><strong>Retournez <code>null</code> seulement quand rien n&#x27;est enregistré. Pour tout autre échec, levez une erreur.</strong> Avec <code>null</code>, jods croit qu&#x27;il n&#x27;y a pas de données et peut écrire par-dessus.</li>
 <li><strong>Laissez sortir les erreurs.</strong> <code>persist</code> les passe à <code>onError</code>, y compris quand un stockage est plein. Un adaptateur qui les écrit seulement dans la console donne l&#x27;impression d&#x27;avoir enregistré.</li>
-<li><strong>Acceptez n&#x27;importe quelle clé.</strong> jods utilise aussi <code>&lt;key&gt;.backup</code>, pour les données qu&#x27;il n&#x27;a pas pu charger.</li>
+<li><strong>Acceptez n&#x27;importe quelle clé.</strong> jods utilise aussi <code>&lt;key&gt;.backup</code> et <code>&lt;key&gt;.backup2</code>, pour les données qu&#x27;il n&#x27;a pas pu charger.</li>
 </ul>
 <p>Pour compresser ou chiffrer, enveloppez un autre stockage de la même façon et changez le texte dans <code>getItem</code> et <code>setItem</code>.</p>
 <h2 class="anchor anchorWithStickyNavbar_gDIi" id="testing-storage-adapters">Le tester<a href="#testing-storage-adapters" class="hash-link" aria-label="Lien direct vers Le tester" title="Lien direct vers Le tester">​</a></h2>

@@ -102,7 +102,7 @@ Trois règles protègent les données des gens :
 
 - **Retournez `null` seulement quand rien n'est enregistré. Pour tout autre échec, levez une erreur.** Avec `null`, jods croit qu'il n'y a pas de données et peut écrire par-dessus.
 - **Laissez sortir les erreurs.** `persist` les passe à `onError`, y compris quand un stockage est plein. Un adaptateur qui les écrit seulement dans la console donne l'impression d'avoir enregistré.
-- **Acceptez n'importe quelle clé.** jods utilise aussi `<key>.backup`, pour les données qu'il n'a pas pu charger.
+- **Acceptez n'importe quelle clé.** jods utilise aussi `<key>.backup` et `<key>.backup2`, pour les données qu'il n'a pas pu charger.
 
 Pour compresser ou chiffrer, enveloppez un autre stockage de la même façon et changez le texte dans `getItem` et `setItem`.
 

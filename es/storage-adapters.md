@@ -102,7 +102,7 @@ Tres reglas protegen los datos de la gente:
 
 - **Devuelve `null` solo cuando no haya nada guardado. En cualquier otro fallo, lanza un error.** Con `null`, jods cree que no hay datos y puede escribir encima.
 - **Deja salir los errores.** `persist` los pasa a `onError`, también cuando un almacenamiento está lleno. Si un adaptador solo los escribe en la consola, parece que ha guardado.
-- **Acepta cualquier clave.** jods también usa `<key>.backup`, para los datos que no pudo cargar.
+- **Acepta cualquier clave.** jods también usa `<key>.backup` y `<key>.backup2`, para los datos que no pudo cargar.
 
 Para comprimir o cifrar, envuelve otro almacenamiento de la misma forma y cambia el texto en `getItem` y `setItem`.
 

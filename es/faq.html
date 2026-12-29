@@ -23,7 +23,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/es/assets/css/styles.f174f71f.css">
-<script src="/es/assets/js/runtime~main.8a6f6fe5.js" defer="defer"></script>
+<script src="/es/assets/js/runtime~main.474e9083.js" defer="defer"></script>
 <script src="/es/assets/js/main.b6f9bdb0.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -208,7 +208,7 @@
 <p><a href="/es/state-persistence#which-one">Compáralos</a></p>
 <h3 class="anchor anchorWithStickyNavbar_gDIi" id="new-shape">Mis datos cambian de forma, o los guardados son incorrectos. ¿Qué pasa con ellos?<a href="#new-shape" class="hash-link" aria-label="Enlace directo al Mis datos cambian de forma, o los guardados son incorrectos. ¿Qué pasa con ellos?" title="Enlace directo al Mis datos cambian de forma, o los guardados son incorrectos. ¿Qué pasa con ellos?">​</a></h3>
 <p>Las claves nuevas reciben su valor inicial. Para otros cambios, sube <code>version</code> y convierte los datos antiguos en <code>migrate(old)</code>. Con una <code>version</code> nueva y sin <code>migrate</code>, los datos guardados se descartan. <a href="/es/state-persistence#lean-local-and-session-helpers">Más</a></p>
-<p>Si <code>validate</code> dice que no, tus valores iniciales se quedan, y los datos guardados también, hasta que tu app cambia algo. Entonces <code>jods/persist/local</code> los copia antes a <code>&lt;key&gt;.backup</code>. Una copia que ya existe nunca se sobrescribe. <a href="/es/state-persistence#validate-local">Más</a></p>
+<p>Si <code>validate</code> dice que no, tus valores iniciales se quedan, y los datos guardados también, hasta que tu app cambia algo. Entonces <code>jods/persist/local</code> los copia antes a <code>&lt;key&gt;.backup</code>. La primera copia nunca se sobrescribe: una posterior va a <code>&lt;key&gt;.backup2</code>, que guarda la última. <a href="/es/state-persistence#validate-local">Más</a></p>
 <h3 class="anchor anchorWithStickyNavbar_gDIi" id="deleted-comes-back">Borré un ajuste, y tras recargar vuelve a estar. ¿Por qué?<a href="#deleted-comes-back" class="hash-link" aria-label="Enlace directo al Borré un ajuste, y tras recargar vuelve a estar. ¿Por qué?" title="Enlace directo al Borré un ajuste, y tras recargar vuelve a estar. ¿Por qué?">​</a></h3>
 <p>Tu valor inicial todavía lo tiene. Cuando jods carga, una clave que falta en los datos guardados recibe su valor inicial. Ponla en <code>null</code> en vez de borrarla, o empieza con un objeto vacío, como <code>colors: {}</code>. El <code>jods/persist</code> completo sustituye enteros los objetos anidados, así que allí una clave anidada sigue borrada. Los elementos quitados de una lista no vuelven nunca. <a href="/es/state-persistence#merge">Más</a></p>
 <h3 class="anchor anchorWithStickyNavbar_gDIi" id="storage-full">El almacenamiento está lleno o bloqueado: ¿error o silencio?<a href="#storage-full" class="hash-link" aria-label="Enlace directo al El almacenamiento está lleno o bloqueado: ¿error o silencio?" title="Enlace directo al El almacenamiento está lleno o bloqueado: ¿error o silencio?">​</a></h3>
