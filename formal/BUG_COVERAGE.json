@@ -1,6 +1,6 @@
 {
   "repository": "clamstew/jods",
-  "pinnedCommit": "e434023bb4f601ccce682eec960a360a1d42bee9",
+  "pinnedCommit": "68e2f9654267c00dbcddc97452e80fd45624be87",
   "summary": {
     "total": 38,
     "covered": 22,
@@ -15,6 +15,17 @@
       "traceValidation": "37/37 traces admitted (162 total JS transitions), 0 diverged (all 14 HistoryCore traces admitted against re-modeled 6.0 HistoryCore.tla).",
       "propertyTests": "27/29 pass, 2 fail (expected PBT-H3, PBT-H4; 200 runs each).",
       "tlc": "174 checks (126 pass, 48 expected CE; HistoryCore.tla re-modeled for 6.0 with v600, pr650a, perStepDeleted modes)."
+    },
+    "statusAt68e2f9654": {
+      "commit": "68e2f9654267c00dbcddc97452e80fd45624be87",
+      "release": "jods@6.1.0 (tag v6.1.0, Release PR #646)",
+      "coreReproductions": "1/20 reproduce: only CE-7 (documented behavior). CE-6, FV-500-PEEK, and FV-500-1 remain FIXED.",
+      "historyReproductions": "2/14 reproduce (+2 controls, down from 3/14 at e434023bb): ISSUE-649 (HIST-3) is FIXED in PR #650 (NOT_REPRO), inverse control HIST-3b is NOT_REPRO, and HIST-2/HIST-6 remain intentional stays() design.",
+      "traceValidation": "37/37 traces admitted (162 total JS transitions), 0 diverged (all 14 HistoryCore traces admitted against default mode v610, including H8 landing on index 2).",
+      "propertyTests": "27/29 pass, 2 fail (expected PBT-H3, PBT-H4; 200 runs each).",
+      "tlc": "174 checks (126 pass, 48 expected CE; HistoryCore.tla default mode v610 passes 7/7 in base, throttle100, and inactive; historical v600 and pr650a retain expected CEs).",
+      "protocols": "11/11 suites pass (80/80 TLC checks, 6/6 tlc-parser.test.mjs).",
+      "otherPrs": "PR #644 (ancestor() throws by default with { optional: true } opt-out, src/element/ancestor.ts:1-47, outside ElementBinding.tla scope); PR #607 (Symbol.dispose alias on api.subscribe at src/core/store/engine.ts:531-534, teardown semantics unchanged, lines after 530 shifted +3; fine-grained useJods outside formal/tla/ scope); PR #609 (React 18 useSyncExternalStore, outside formal/tla/ scope)."
     }
   },
   "bugs": [
@@ -744,7 +755,7 @@
       },
       "coverageStatus": "covered",
       "modelCoverage": "HistoryCore",
-      "explanation": "Fixed on main in PR #116 / jods@2.4.0 (commit 7a25a6c0). Modeled in HistoryCore.tla: ThrottleCoalescesWrites passes in the current throttled configs v600_throttle100, pr650a_throttle100, and perStepDeleted_throttle100.",
+      "explanation": "Fixed on main in PR #116 / jods@2.4.0 (commit 7a25a6c0). Modeled in HistoryCore.tla: ThrottleCoalescesWrites passes in the current throttled configs v610_throttle100, v600_throttle100, and pr650a_throttle100.",
       "statusAtF4c60f9": "open; documented limitation (\"Reserved / accepted; not applied as throttling today\"); HIST-8 duplicates #116",
       "statusAt7ba791bd": "fixed_on_main (PR #116 / 7a25a6c0, jods@2.4.0); HIST-8 no longer reproduces",
       "sourceLocation": "src/history/core.ts:36-42, 105-148, 245, 342, 358, 390, 414"
@@ -986,7 +997,7 @@
       ],
       "status": "fixed_on_main (fixed in PR #559 / 90da6a290; verified NOT_REPRO on e434023bb / jods@6.0.0)",
       "source": {
-        "commit": "e434023bb4f601ccce682eec960a360a1d42bee9",
+        "commit": "68e2f9654267c00dbcddc97452e80fd45624be87",
         "files": [
           "src/batch/index.ts:31-48 (finally unwinds while (batches.length > at) close() on lines 39-40)",
           "src/core/store/engine.ts:90-100, 354-380 (G.batches, open/deliver/close)"
@@ -1020,10 +1031,10 @@
       ],
       "status": "fixed_on_main (fixed before PR #530 merged; verified NOT_REPRO on e434023bb / jods@6.0.0)",
       "source": {
-        "commit": "e434023bb4f601ccce682eec960a360a1d42bee9",
+        "commit": "68e2f9654267c00dbcddc97452e80fd45624be87",
         "files": [
-          "src/core/store/engine.ts:197-203 (peek returns n.h || e)",
-          "src/core/store/engine.ts:720 (c.h = {} allocated per re-evaluation)"
+          "src/core/store/engine.ts:176-182 (peek returns n.h || e)",
+          "src/core/store/engine.ts:624 (c.h = {} allocated per re-evaluation)"
         ]
       },
       "coverageStatus": "partly_covered",
@@ -1050,7 +1061,7 @@
         "https://github.com/clamstew/jods/pull/639",
         "https://github.com/clamstew/jods/pull/650"
       ],
-      "status": "open",
+      "status": "fixed_on_main",
       "relatedFindings": [
         "HIST-3"
       ],
@@ -1060,13 +1071,16 @@
         "pullRequest": "https://github.com/clamstew/jods/pull/639"
       },
       "source": {
-        "commit": "e434023bb4f601ccce682eec960a360a1d42bee9",
+        "commit": "68e2f9654267c00dbcddc97452e80fd45624be87",
         "files": [
+          "src/history/core.ts:6 (Step gone keys)",
           "src/history/core.ts:13 (stays)",
           "src/history/core.ts:20 (differ)",
           "src/history/core.ts:31 (shows)",
-          "src/history/core.ts:142 (seen ||= shows)",
-          "src/history/core.ts:151 (if (stays(...)) was[k] = now)"
+          "src/history/core.ts:101 (Object.keys(was))",
+          "src/history/core.ts:149 (seen ||= shows)",
+          "src/history/core.ts:154 (had[1] = copy(o))",
+          "src/history/core.ts:158 (back || k in was || !had[2]?.includes(k))"
         ]
       },
       "coverageStatus": "covered",
@@ -1086,32 +1100,34 @@
           "ComputedMatchesHistoryPosition"
         ],
         "tlcResult": {
-          "v600": "DeletedComputedNotResurrected: FAIL (gen=38552, distinct=7479); AddedFunctionSurvivesTravel: PASS (gen=40359, distinct=7682); ComputedMatchesHistoryPosition: FAIL (gen=32312, distinct=6623)",
-          "pr650a": "DeletedComputedNotResurrected: PASS (gen=40530, distinct=7805); AddedFunctionSurvivesTravel: FAIL (gen=8340, distinct=2062); ComputedMatchesHistoryPosition: FAIL (gen=5974, distinct=1507)",
-          "perStepDeleted": "DeletedComputedNotResurrected: PASS (gen=40359, distinct=7679); AddedFunctionSurvivesTravel: PASS (gen=40359, distinct=7679); ComputedMatchesHistoryPosition: PASS (gen=40359, distinct=7679)",
-          "v600_throttle100": "DeletedComputedNotResurrected: FAIL (gen=46907, distinct=9429); AddedFunctionSurvivesTravel: PASS (gen=53134, distinct=10312); ComputedMatchesHistoryPosition: FAIL (gen=39608, distinct=8309)",
-          "pr650a_throttle100": "DeletedComputedNotResurrected: PASS (gen=53314, distinct=10444); AddedFunctionSurvivesTravel: FAIL (gen=11071, distinct=2923); ComputedMatchesHistoryPosition: FAIL (gen=12160, distinct=3193)",
-          "perStepDeleted_throttle100": "DeletedComputedNotResurrected: PASS (gen=53134, distinct=10309); AddedFunctionSurvivesTravel: PASS (gen=53134, distinct=10309); ComputedMatchesHistoryPosition: PASS (gen=53134, distinct=10309)",
-          "v600_inactive": "DeletedComputedNotResurrected: PASS (gen=12358, distinct=1525); AddedFunctionSurvivesTravel: PASS (gen=12358, distinct=1525); ComputedMatchesHistoryPosition: PASS (gen=12358, distinct=1525)",
-          "perStepDeleted_inactive": "DeletedComputedNotResurrected: PASS (gen=12358, distinct=1525); AddedFunctionSurvivesTravel: PASS (gen=12358, distinct=1525); ComputedMatchesHistoryPosition: PASS (gen=12358, distinct=1525)"
+          "v610": "DeletedComputedNotResurrected: PASS (gen=40719, distinct=8012); AddedFunctionSurvivesTravel: PASS (gen=40719, distinct=8012); ComputedMatchesHistoryPosition: PASS (gen=40719, distinct=8012)",
+          "v600": "DeletedComputedNotResurrected: FAIL (gen=32833, distinct=6807); AddedFunctionSurvivesTravel: PASS (gen=40719, distinct=8015); ComputedMatchesHistoryPosition: FAIL (gen=32153, distinct=6773)",
+          "pr650a": "DeletedComputedNotResurrected: PASS (gen=40890, distinct=8129); AddedFunctionSurvivesTravel: FAIL (gen=9641, distinct=2470); ComputedMatchesHistoryPosition: FAIL (gen=8844, distinct=2227)",
+          "v610_throttle100": "DeletedComputedNotResurrected: PASS (gen=53512, distinct=10669); AddedFunctionSurvivesTravel: PASS (gen=53512, distinct=10669); ComputedMatchesHistoryPosition: PASS (gen=53512, distinct=10669)",
+          "v600_throttle100": "DeletedComputedNotResurrected: FAIL (gen=34410, distinct=7384); AddedFunctionSurvivesTravel: PASS (gen=53512, distinct=10672); ComputedMatchesHistoryPosition: FAIL (gen=45926, distinct=9457)",
+          "pr650a_throttle100": "DeletedComputedNotResurrected: PASS (gen=53692, distinct=10795); AddedFunctionSurvivesTravel: FAIL (gen=11006, distinct=2855); ComputedMatchesHistoryPosition: FAIL (gen=11025, distinct=2850)",
+          "v610_inactive": "DeletedComputedNotResurrected: PASS (gen=12358, distinct=1525); AddedFunctionSurvivesTravel: PASS (gen=12358, distinct=1525); ComputedMatchesHistoryPosition: PASS (gen=12358, distinct=1525)",
+          "v600_inactive": "DeletedComputedNotResurrected: PASS (gen=12358, distinct=1525); AddedFunctionSurvivesTravel: PASS (gen=12358, distinct=1525); ComputedMatchesHistoryPosition: PASS (gen=12358, distinct=1525)"
         }
       },
       "tlcCounterexample": {
         "check": "HistoryCore[v600].DeletedComputedNotResurrected",
-        "result": "FAIL (gen=38552, distinct=7479)",
+        "result": "FAIL (gen=32833, distinct=6807)",
         "steps": 5,
         "trace": "AssignComputed(2) -> End -> DeleteComputed -> Undo -> Redo"
       },
       "fix": {
         "pullRequest": 650,
         "url": "https://github.com/clamstew/jods/pull/650",
-        "status": "in_progress",
-        "merged": false
+        "commit": "7ffe91858",
+        "release": "jods@6.1.0",
+        "status": "merged",
+        "merged": true
       },
-      "explanation": "Introduced by PR #639 (jods@6.0.0, observed at e434023bb). TLC counterexample in HistoryCore[v600].DeletedComputedNotResurrected (5 steps); PR #650 first attempt (715b4427) fixes #649 but fails AddedFunctionSurvivesTravel (4 steps); perStepDeleted passes all 7 invariants. Fix PR #650 is in progress and not merged."
+      "explanation": "Introduced by PR #639 (jods@6.0.0, e434023bb) and FIXED in jods@6.1.0 (68e2f9654) via merged PR #650 (7ffe91858). HistoryCore.tla default mode v610 encodes the exact released rule (immutable pre-step keys had[2] = Object.keys(was) in note(), back || k in was || !had[2]?.includes(k) in go(), and differ() guard) and passes all 7 invariants. Verified NOT_REPRO for both HIST-3 and HIST-3b in repro-history.mjs, and trace H8 is admitted against v610 in trace-validator.mjs."
     }
   ],
-  "previousPinnedCommit": "4edf0dba25ff62d186fb265ae7b0d84a2a5c83ef",
+  "previousPinnedCommit": "e434023bb4f601ccce682eec960a360a1d42bee9",
   "newFindingsAtF4c60f9": [
     {
       "id": "HIST-1",
@@ -1379,7 +1395,7 @@
     "ISSUE213": "SHIPPED on main @ 81a06e9c (PR #217, commit 36c5088d): zero-config automatic store tracking in JodsElement.render() (src/element/index.ts:264-277, teardown in _q 163-170) when no explicit store/stores are declared. ElementBinding.tla line refs refreshed (connectedCallback 197-234, _paint 245-283); auto-tracking fallback is documented as outside current ElementBinding model scope.",
     "ISSUE218": "FIXED on main @ 81a06e9c (PR #221, commit 145f99a0): bumpStoreGen(sc) moved into setState_impl (src/core/store/state.ts:60-112) before notifying subscribers so json(store) inside subscribe()/onUpdate()/jods/persist/jods/history/jods/sync sees the updated state rather than stale cached JSON. Verified by PBT-10 (PASS, 200/200)."
   },
-  "commit": "e434023bb4f601ccce682eec960a360a1d42bee9",
+  "commit": "68e2f9654267c00dbcddc97452e80fd45624be87",
   "statusAtCdc267c0": {
     "commit": "cdc267c0b12572804d3ed07bcee4762b800dd62e",
     "release": "jods@3.3.0 (Release PR #226)",
@@ -1485,5 +1501,16 @@
     "traceValidation": "37/37 traces admitted (162 total JS transitions), 0 diverged (all 14 HistoryCore traces admitted against re-modeled 6.0 HistoryCore.tla).",
     "propertyTests": "27/29 pass, 2 fail (expected PBT-H3, PBT-H4; 200 runs each).",
     "tlc": "174 checks (126 pass, 48 expected CE; HistoryCore.tla re-modeled for 6.0 with v600, pr650a, perStepDeleted modes)."
+  },
+  "statusAt68e2f9654": {
+    "commit": "68e2f9654267c00dbcddc97452e80fd45624be87",
+    "release": "jods@6.1.0 (tag v6.1.0, Release PR #646)",
+    "coreReproductions": "1/20 reproduce: only CE-7 (documented behavior). CE-6, FV-500-PEEK, and FV-500-1 remain FIXED.",
+    "historyReproductions": "2/14 reproduce (+2 controls, down from 3/14 at e434023bb): ISSUE-649 (HIST-3) is FIXED in PR #650 (NOT_REPRO), inverse control HIST-3b is NOT_REPRO, and HIST-2/HIST-6 remain intentional stays() design.",
+    "traceValidation": "37/37 traces admitted (162 total JS transitions), 0 diverged (all 14 HistoryCore traces admitted against default mode v610, including H8 landing on index 2).",
+    "propertyTests": "27/29 pass, 2 fail (expected PBT-H3, PBT-H4; 200 runs each).",
+    "tlc": "174 checks (126 pass, 48 expected CE; HistoryCore.tla default mode v610 passes 7/7 in base, throttle100, and inactive; historical v600 and pr650a retain expected CEs).",
+    "protocols": "11/11 suites pass (80/80 TLC checks, 6/6 tlc-parser.test.mjs).",
+    "otherPrs": "PR #644 (ancestor() throws by default with { optional: true } opt-out, src/element/ancestor.ts:1-47, outside ElementBinding.tla scope); PR #607 (Symbol.dispose alias on api.subscribe at src/core/store/engine.ts:531-534, teardown semantics unchanged, lines after 530 shifted +3; fine-grained useJods outside formal/tla/ scope); PR #609 (React 18 useSyncExternalStore, outside formal/tla/ scope)."
   }
 }

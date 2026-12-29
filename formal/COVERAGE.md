@@ -1,8 +1,8 @@
 # Jods Core Formal Verification Coverage Map
 
 - **Repository:** `clamstew/jods` (`main`)
-- **Pinned Commit SHA:** `e434023bb4f601ccce682eec960a360a1d42bee9` (`e434023bb`, `jods@6.0.0`, tag `v6.0.0`, Release PR #634 + PR #645 on 2026-12-28; previous pin `4edf0dba2`)
-- **TLC mode `main`:** models `9ebb87513` (`jods@4.10.0`) behaviour (including CE-1, CE-8, BUG-95-2, and HIST-11 fixes from 4.x, plus PR #206 synchronous `isTimeTraveling` reset in `HistoryCore`, PR #199 top-level `computed()` subscriber snapshots, PR #198 nested/array history recording, PR #170 `jods/batch` split and `src/` folder cleanup, PR #116 `throttleMs` coalescing in `HistoryCore`, per-store batch scoping (PR #97), and the batch dependency filter); model outcomes quoted below as `main` are outcomes for that mode. Historical mode `main_40597ec` (`StoreCore`, `MultiStoreBatch`) keeps earlier behaviour. `HistoryCore` currently uses `v600` (alias `main`), `pr650a`, and `perStepDeleted` (alias `fixed`), with throttled and inactive variants; see [README.md](./README.md#modes).
+- **Pinned Commit SHA:** `68e2f9654267c00dbcddc97452e80fd45624be87` (`68e2f9654`, `jods@6.1.0`, tag `v6.1.0`, Release PR #646 on 2026-12-29; previous pin `e434023bb`)
+- **TLC mode `main`:** models `9ebb87513` (`jods@4.10.0`) behaviour (including CE-1, CE-8, BUG-95-2, and HIST-11 fixes from 4.x, plus PR #206 synchronous `isTimeTraveling` reset in `HistoryCore`, PR #199 top-level `computed()` subscriber snapshots, PR #198 nested/array history recording, PR #170 `jods/batch` split and `src/` folder cleanup, PR #116 `throttleMs` coalescing in `HistoryCore`, per-store batch scoping (PR #97), and the batch dependency filter); model outcomes quoted below as `main` are outcomes for that mode. Historical mode `main_40597ec` (`StoreCore`, `MultiStoreBatch`) keeps earlier behaviour. `HistoryCore` currently uses `v610` (aliases `main`, `fixed`) as default, plus historical `v600` and `pr650a`, with throttled and inactive variants; see [README.md](./README.md#modes).
 - **Line numbers:** every `file:lines` reference in this document is for `9ebb87513` (`jods@4.10.0`, refreshed from `6cd65753a`, including `src/element/index.ts` lines updated for PR #537).
 - **Source inventory:** independent coverage inventory of `clamstew/jods` @ `f4c60f9`, with line numbers remapped to `9ebb87513` (125 items; 80 in reactive core across `src/core`, `src/batch`, `src/computed`, `src/diff`, `src/json`, `src/life-cycle`)
 
@@ -12,7 +12,7 @@
 
 ## Summary
 
-All live line numbers in this document refer to `clamstew/jods` @ `e434023bb4f601ccce682eec960a360a1d42bee9` (`jods@6.0.0`). `HistoryCore.tla` is re-modeled for 6.0 change-based `Step[]` undo (`src/history/core.ts:1-203`, modes `v600`, `pr650a`, `perStepDeleted`). Counts below equal the row counts of the tables that follow and of `coverage.json`.
+All live line numbers in this document refer to `clamstew/jods` @ `68e2f9654267c00dbcddc97452e80fd45624be87` (`jods@6.1.0`). `HistoryCore.tla` models 6.0/6.1 change-based `Step[]` undo (`src/history/core.ts:1-206`, default mode `v610` for PR #650, plus historical `v600` and `pr650a`). Counts below equal the row counts of the tables that follow and of `coverage.json`.
 
 | Scope | Covered | Partly covered | Not covered | Total |
 |---|---:|---:|---:|---:|
@@ -24,17 +24,17 @@ All live line numbers in this document refer to `clamstew/jods` @ `e434023bb4f60
 | **Total inventory** | **39** | **13** | **73** | **125** |
 | PR #107 behaviors (`PR107-P1`..`PR107-P17`, tracked separately, not part of the 125 inventory items) | 0 | 10 | 7 | 17 |
 
-## HistoryCore action -> source mapping (re-modeled for 6.0 change-based src/history/core.ts:1-203 @ e434023bb)
+## HistoryCore action -> source mapping (6.1.0 change-based src/history/core.ts:1-206 @ 68e2f9654)
 
 | TLA+ action | Source file & lines | Function(s) | Inventory IDs | Notes |
 |---|---|---|---|---|
-| `Init` | `src/history/core.ts:49-82, 197-200`, `src/history/index.ts:20-27` | `History` constructor, `history()`, `live` getters | HIST-081, HIST-082, HIST-088 | Initializes `steps = []`, `at = 0`, `now = new Map()`, `time = 0`; wires reactive `canUndo`, `canRedo`, `currentIndex`, `length` getters (77-82); attaches `s.h.add(note)` only when `active` is true (197-200). |
-| `Write` / `AssignComputed` / `AssignComputedInBatch` / `DeleteComputed` | `src/history/core.ts:94-102`, `src/core/store/engine.ts:238, 432, 439` | `note(n)` | HIST-083 | Captures `copy(n.o)` on the first write in an open turn (`now`) and schedules `queueMicrotask(end)`. Runs synchronously both outside and inside `batch()`. |
-| `End` | `src/history/core.ts:13-23, 73-76, 103-129` | `stays()`, `differ()`, `open()`, `join()`, `end()` | HIST-083, HIST-085, HIST-088 | Commits `now` when `open()` is true (`differ(was, o)` ignores `stays()` keys, so adding a computed to an absent slot creates no step, while replacing or deleting a computed creates a step). Truncates future steps, pushes `now`, caps `steps.length <= maxEntries` (117), or calls `join(last)` when inside `throttleMs` (109). |
-| `Flush` / `Tick` | `src/history/core.ts:108-133` | `flush()`, throttle window elapse | HIST-083, HIST-086, HIST-088 | `flush()` runs `end()` and resets `time = 0`; `Tick` models `Date.now() - time >= throttleMs` (and settles any pending microtask `end()`). |
-| `Undo` / `Redo` / `Travel` (`Go`) | `src/history/core.ts:13-14, 29-33, 134-170` | `go(by, to)`, `shows()`, `stays()`, `undo`, `redo`, `travelTo` | HIST-084, HIST-085, HIST-086 | Calls `flush()` first (135), clamps naturally to `0..steps.length`, swaps each step's `was` in place with `copy(o)`, and applies `stays()` (151) and `seen ||= shows(s.x.o, step)` (142). Mode `v600` reproduces issue #649 (`DeletedComputedNotResurrected` FAIL + `travelTo()` overshoot); `pr650a` models `(back || k in was)` (`AddedFunctionSurvivesTravel` FAIL); `perStepDeleted` suppresses `stays()` only for keys deleted by that step (all 7 invariants PASS). |
-| `Clear` | `src/history/core.ts:177-182` | `clear()` | HIST-086 | Calls `flush()`, resets `steps = []` and `at = 0`. |
-| `Destroy` | `src/history/core.ts:183-187` | `destroy()` | HIST-086 | Removes `note` from `s.h` and stops recording; `undo`/`redo`/`travelTo` still operate on existing `steps`. |
+| `Init` | `src/history/core.ts:49-82, 199-203`, `src/history/index.ts:20-27` | `History` constructor, `history()`, `live` getters | HIST-081, HIST-082, HIST-088 | Initializes `steps = []`, `at = 0`, `now = new Map()`, `time = 0`; wires reactive `canUndo`, `canRedo`, `currentIndex`, `length` getters (77-82); attaches `s.h.add(note)` only when `active` is true (199-203). |
+| `Write` / `AssignComputed` / `AssignComputedInBatch` / `DeleteComputed` | `src/history/core.ts:94-102`, `src/core/store/engine.ts:238, 432, 439` | `note(n)` | HIST-083 | Captures `copy(n.o)` and `had[2] = Object.keys(was)` (101) on the first write in an open turn (`now`) and schedules `queueMicrotask(end)`. Runs synchronously both outside and inside `batch()`. |
+| `End` | `src/history/core.ts:13-23, 73-76, 103-136` | `stays()`, `differ()`, `open()`, `join()`, `end()` | HIST-083, HIST-085, HIST-088 | Commits `now` when `open()` is true (`differ(was, o)` ignores `stays()` keys, so adding a computed to an absent slot creates no step, while replacing or deleting a computed creates a step). Truncates future steps, pushes `now`, caps `steps.length <= maxEntries` (121), or calls `join(last)` when inside `throttleMs` (112). |
+| `Flush` / `Tick` | `src/history/core.ts:111-140` | `flush()`, throttle window elapse | HIST-083, HIST-086, HIST-088 | `flush()` runs `end()` and resets `time = 0`; `Tick` models `Date.now() - time >= throttleMs` (and settles any pending microtask `end()`). |
+| `Undo` / `Redo` / `Travel` (`Go`) | `src/history/core.ts:6, 13-14, 20, 29-33, 141-177` | `go(by, to)`, `shows()`, `stays()`, `undo`, `redo`, `travelTo` | HIST-084, HIST-085, HIST-086 | Calls `flush()` first (142), clamps naturally to `0..steps.length`, swaps each step's `was` in place with `copy(o)` (154, keeping `had[2]`), and applies `stays()` guarded by `(back || k in was || !had[2]?.includes(k))` (158) and `seen ||= shows(s.x.o, step)` (149, `differ()` line 20). Default mode `v610` passes all 7 invariants; historical `v600` reproduces issue #649 (`DeletedComputedNotResurrected` FAIL + `travelTo()` overshoot); historical `pr650a` models `(back || k in was)` (`AddedFunctionSurvivesTravel` FAIL). |
+| `Clear` | `src/history/core.ts:184-189` | `clear()` | HIST-086 | Calls `flush()`, resets `steps = []` and `at = 0`. |
+| `Destroy` | `src/history/core.ts:190-195` | `destroy()` | HIST-086 | Removes `note` from `s.h` and stops recording; `undo`/`redo`/`travelTo` still operate on existing `steps`. |
 
 ### Honest limits of HistoryCore
 
@@ -165,7 +165,7 @@ All live line numbers in this document refer to `clamstew/jods` @ `e434023bb4f60
 | HIST-082 | `src/history/core.ts:49-82` | **covered** | `History` constructor, `steps`/`at`/`now`/`time` state, `open()`, and reactive `live` getters (`canUndo`, `canRedo`, `currentIndex`, `length`). |
 | HIST-083 | `src/history/core.ts:94-133` | **covered** | `note`, `join`, `end`, `flush`: turn-based microtask coalescing, `throttleMs` `join(last)`, future truncation, and `maxEntries` step cap (DOM typing heuristics not modeled). |
 | HIST-084 | `src/history/core.ts:134-170` | **covered** | `go(by, to)` time-travel loop with `flush()`, index clamping, in-place step swap, `stays()`, and `seen/shows()`. |
-| HIST-085 | `src/history/core.ts:13-33` | **covered** | `stays()`, `differ()`, `shows()`; three TLC modes (`v600` reproduces #649, `pr650a` reproduces `715b4427` overcorrection, `perStepDeleted` passes all 7 invariants). |
+| HIST-085 | `src/history/core.ts:6,13-33,101,158` | **covered** | `stays()`, `differ()`, `shows()`; three TLC modes (`v610` default passes all 7 invariants, historical `v600` reproduces #649, historical `pr650a` reproduces `715b4427` overcorrection). |
 | HIST-086 | `src/history/core.ts:172-188` | **covered** | `undo`, `redo`, `travelTo`, `flush`, `clear`, `destroy`. |
 | HIST-087 | `src/history/test-adapter.ts:1-19` | **not covered** | Test-only adapter. |
 | HIST-088 | `src/history/types.ts:1-8` | **partly covered** | `HistoryOptions` (`maxEntries`, `throttleMs`, `active`). |

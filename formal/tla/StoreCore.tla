@@ -1,7 +1,7 @@
 ---------------------------- MODULE StoreCore ----------------------------
 (*
  * Faithful abstract TLA+ specification of Jods core single-store behavior
- * at clamstew/jods main commit e434023bb4f601ccce682eec960a360a1d42bee9 (jods@6.0.0).
+ * at clamstew/jods main commit 68e2f9654267c00dbcddc97452e80fd45624be87 (jods@6.1.0).
  *
  * In jods@5.0.0 (PR #530), the signal-per-key core was replaced with a read-log
  * engine in src/core/store/engine.ts, and store.setState() plus the (state, previous)
@@ -9,7 +9,7 @@
  * this model's SetState action abstracts; subscribers receive zero arguments and
  * record their reads in Watcher.l).
  *
- * Mode = "main"        : behaviour of main @ e434023bb (jods@6.0.0):
+ * Mode = "main"        : behaviour of main @ 68e2f9654 (jods@6.1.0):
  *     - an outer batch commit calls deliver(s) (engine.ts:342-352); if dirty.get(s)
  *       is empty (empty batch / no-op writes), zero subscribers are notified
  *       (CE-6 FIXED; NoSpuriousEmptyBatchNotify now passes)
@@ -17,17 +17,17 @@
  *     - subscriber deps are re-recorded on every run via watch() + relink() (engine.ts:106-128, 164-170)
  *     - a throwing initial subscribe() unwinds G.cur in watch()'s finally block and
  *       calls stop(w) so it never leaks tracking state (engine.ts:120-127, 521-529)
- *     - bulk Object.assign(store, part) inside a batch defers until commit (engine.ts:535-546)
+ *     - bulk Object.assign(store, part) inside a batch defers until commit (engine.ts:538-549)
  * Mode = "main_9ebb8751": behaviour of main @ 9ebb87513 (jods@4.10.0, before 5.0.0 CE-6 fix; kept for comparison)
  * Mode = "main_97921d84": behaviour of main @ 97921d84 (jods@3.4.0, before PR #323 CE-8 fix; kept for comparison)
  * Mode = "main_40597ec": behaviour of main @ 40597ec, before #94-#101 (kept for comparison)
  * Mode = "main_e857da1": behaviour of the earlier baseline e857da1 (kept for audit)
  *
- * Maps to (clamstew/jods @ e434023bb, jods@6.0.0):
- *   - src/core/store/engine.ts (createStore 548-568, watch 106-128, relink 164-170,
+ * Maps to (clamstew/jods @ 68e2f9654, jods@6.1.0):
+ *   - src/core/store/engine.ts (createStore 551-571, watch 106-128, relink 164-170,
  *       stop 171-174, changed 184-189, run 191-205, wake 242-269, news 270-296,
- *       tell 309-332, deliver 342-352, Node proxy traps 375-463, api.subscribe 506-533,
- *       assign 535-546; PR #598 removed Slot/deep for fine-grained nested tracking)
+ *       tell 309-332, deliver 342-352, Node proxy traps 375-463, api.subscribe 506-536 (PR #607 attaches Symbol.dispose alias to off; teardown semantics unchanged),
+ *       assign 538-549; PR #598 removed Slot/deep for fine-grained nested tracking)
  *   - src/batch/index.ts (beginBatch 15-17, commitBatch 20-22, batch 31-48)
  *)
 EXTENDS Integers, Sequences, FiniteSets
@@ -38,7 +38,7 @@ CONSTANTS
     Subs,          \* Set of subscriber IDs, e.g. {"s1", "s2"}
     MaxBatchDepth, \* Maximum nested batch depth, e.g. 2
     MaxSteps,      \* Step bound for exhaustive finite state exploration
-    Mode           \* "main" (= main @ e434023bb), "main_97921d84", "main_40597ec", or "main_e857da1"
+    Mode           \* "main" (= main @ 68e2f9654), "main_97921d84", "main_40597ec", or "main_e857da1"
 
 \* Modes of a subscriber's read behavior:
 \*   "key_a"   - reads store.a unconditionally
@@ -266,7 +266,7 @@ ProxySetInsideBatch(k, v) ==
 
 (*
  * SetStateCall(k, v):
- * Models store.setState({ [k]: v }) (src/core/store/engine.ts:634-645).
+ * Models store.setState({ [k]: v }) (src/core/store/engine.ts:538-549).
  * Since PR #323 (commit f2956b61, Mode = "main"), when sc[STORE_QUIET] is true
  * (inside a batch), setState routes writes through the proxy so they join the
  * batch and defer notification until commit (CE-8 fixed).

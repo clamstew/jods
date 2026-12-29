@@ -1,14 +1,28 @@
 # Jods Past Bugs & Formal Verification Coverage
 
 - **Repository:** `clamstew/jods`
-- **Pinned Commit:** `e434023bb4f601ccce682eec960a360a1d42bee9` (`e434023bb`, `jods@6.0.0`, tag `v6.0.0`, Release PR #634 + PR #645 on 2026-12-28; previous pin `4edf0dba2`)
-- **Source line numbers:** historical entries labelled `e857da1` cite `e857da1` lines. Live 5.x findings (`FV-500-1`, `FV-500-PEEK`, `HIST-*`, `CE-6`, `ElementBinding`) cite `4edf0dba2` (`jods@5.2.1`) paths in `src/core/store/engine.ts`, `src/batch/index.ts`, `src/history/core.ts`, `src/history/pulse.ts`, and `src/element/index.ts`.
+- **Pinned Commit:** `68e2f9654267c00dbcddc97452e80fd45624be87` (`68e2f9654`, `jods@6.1.0`, tag `v6.1.0`, Release PR #646 on 2026-12-29; previous pin `e434023bb`)
+- **Source line numbers:** historical entries labelled `e857da1` cite `e857da1` lines. Live findings (`FV-500-1`, `FV-500-PEEK`, `ISSUE-649`/`HIST-*`, `CE-6`, `ElementBinding`) cite `68e2f9654` (`jods@6.1.0`) paths in `src/core/store/engine.ts`, `src/batch/index.ts`, `src/history/core.ts`, `src/element/index.ts`, and `src/element/ancestor.ts`.
 - **Total tracked bugs & findings:** 38
   - **Covered by TLA+ models:** 22
   - **Partly covered:** 5
   - **Uncovered (modelable runtime bugs):** 2
   - **Outside formal modeling (packaging, types, build, docs, dev warnings):** 9
 
+
+## Status on main @ 68e2f9654267c00dbcddc97452e80fd45624be87 (`jods@6.1.0`, tag `v6.1.0`, Release PR #646)
+
+- **Core bug reproductions (`repro-bugs.mjs`):** **1/20 reproduce** (unchanged from `e434023bb`): only `CE-7` (documented behavior). `CE-6`, `FV-500-PEEK`, and `FV-500-1` remain FIXED.
+- **History reproductions (`repro-history.mjs`):** **2/14 reproduce** (+2 controls, down from 3/14 at `e434023bb`):
+  - **FIXED in 6.1.0 (`HIST-3`, [issue #649](https://github.com/clamstew/jods/issues/649), [PR #650](https://github.com/clamstew/jods/pull/650) `7ffe91858`):** `HIST-3` is now `NOT_REPRO`. Each `Step` records `had[2] = Object.keys(was)` once in `note()` (`src/history/core.ts:101`), `go()` (`158`) guards `stays()` with `back || k in was || !had[2]?.includes(k)`, and `differ()` (`20`) adds `!(k in a) && step?.get(b)?.[2]?.includes(k)`. Deleted computed values stay deleted on `redo()` and forward `travelTo()`, and `travelTo()` lands on the exact target index.
+  - **Inverse control (`HIST-3b`):** `NOT_REPRO` on 6.1.0 (`68e2f9654`). A computed or method added after `undo()` survives `redo()` and forward `travelTo()`.
+  - `HIST-2` and `HIST-6` still reproduce and remain **intentional by design** (`stays()` at `src/history/core.ts:13-14,158`).
+- **PR #644 (`108a4444e`, `ancestor()` throws by default):** `src/element/ancestor.ts` (18 -> 47 lines) now throws when no ancestor matches unless `{ optional: true }` is passed (returning `null`). Outside `ElementBinding.tla` reactive-core scope; documented as unmodelled.
+- **PR #607 (`3e674ba01`, `Symbol.dispose` + fine-grained `useJods`) & PR #609 (`aa2be84c6`, React 18 `useSyncExternalStore`):** `api.subscribe()` attaches `off[Symbol.dispose] = off` at `src/core/store/engine.ts:531-534` (653 -> 656 lines); teardown semantics (`stop(w)`) are unchanged and lines after 530 shifted by +3. React adapter changes in `src/frameworks/react/useJods.ts` and `src/utils/reactUtils.ts` are outside `formal/tla/` scope.
+- **Trace validation (`trace-validator.mjs`):** **37/37 traces admitted** (162 total JS transitions), **0 diverged** (all 14 `HistoryCore` traces validate against default mode `v610`, including `H8` landing on index 2 with `dbl` staying deleted).
+- **Property-based tests (`property-tests.mjs`):** **27/29 pass**, 2 expected fails (`PBT-H3`, `PBT-H4`; 200 runs each).
+- **TLC (`run-all.mjs`):** **174 checks (126 pass, 48 expected counterexamples)** across all 8 specs (`HistoryCore.tla` default mode `v610` passes 7/7 in base, `throttle100`, and `inactive`; historical `v600` and `pr650a` retain their expected counterexamples).
+- **Protocol models (`formal/protocols/`):** `formal/protocols/checkers/all.mjs --self-test` passes **11/11** suites (**80/80** TLC checks, 6/6 `tlc-parser.test.mjs` tests).
 
 ## Status on main @ e434023bb4f601ccce682eec960a360a1d42bee9 (`jods@6.0.0`, tag `v6.0.0`, Release PR #634 + PR #645)
 
@@ -474,7 +488,7 @@ HIST-11 notes: the added-key case reproduces for top-level keys. In the same che
 - **Status:** `fixed_on_main` (PR #116 / `7a25a6c0`, `jods@2.4.0`) | **Coverage:** **covered**
 - **Source (`81a06e9c`):** `src/history/core.ts:36-42, 105-148, 245, 342, 358, 390, 414`
 - **Model:** `tla/HistoryCore.tla` | **Actions:** `Write`, `Tick`, `Travel`, `Back`, `Forward`, `Clear`, `Destroy` | **Property:** `ThrottleCoalescesWrites`
-- **TLC Results:** `v600_throttle100`: PASS (gen=53134, distinct=10312); `pr650a_throttle100`: PASS (gen=53314, distinct=10444); `perStepDeleted_throttle100`: PASS (gen=53134, distinct=10309). Earlier record, before the 6.0 re-model: `main_25abae0f_throttle100` (pre-#116): FAIL (gen=2, distinct=2); `main_throttle100` (`81a06e9c`): PASS; `fixed_throttle100`: PASS.
+- **TLC Results:** `v610_throttle100`: PASS (gen=53512, distinct=10669); `v600_throttle100`: PASS (gen=53512, distinct=10672); `pr650a_throttle100`: PASS (gen=53692, distinct=10795). Earlier record, before the 6.0 re-model: `main_25abae0f_throttle100` (pre-#116): FAIL (gen=2, distinct=2); `main_throttle100` (`81a06e9c`): PASS; `fixed_throttle100`: PASS.
 - **Notes:** Fixed in PR #116 (`7a25a6c0`, `jods@2.4.0`). `throttleMs > 0` now coalesces rapid writes into a trailing snapshot when the window elapses, flushes before `travelTo`/`back`/`forward`/`clear`, and cancels on `destroy`. Trace validated by `H10` and `H14`, property-tested by `PBT-H7`.
 
 ### PR-46-HISTORY-COMPUTED: jods/history time-travel restore lost or misapplied computed definitions
@@ -559,21 +573,21 @@ HIST-11 notes: the added-key case reproduces for top-level keys. In the same che
 
 ### FV-500-PEEK: peek() conflated thrown vs returned identical primitives from computed()
 - **Link:** https://github.com/clamstew/jods/pull/530#issuecomment-8070531553 (related: https://github.com/clamstew/jods/pull/530)
-- **Status:** `fixed_on_main` (fixed before PR #530 merged; verified NOT_REPRO on `e434023bb` / `jods@6.0.0`) | **Coverage:** **partly_covered**
-- **Source (`e434023bb`, `jods@6.0.0`):** `src/core/store/engine.ts:176-182 (peek returns n.h || e), 621 (c.h = {})`
+- **Status:** `fixed_on_main` (fixed before PR #530 merged; verified NOT_REPRO on `68e2f9654` / `jods@6.1.0`) | **Coverage:** **partly_covered**
+- **Source (`68e2f9654`, `jods@6.1.0`):** `src/core/store/engine.ts:176-182 (peek returns n.h || e), 624 (c.h = {})`
 - **Model:** `tla/ComputedCore.tla` + `PBT-16` (200/200) + `repro-bugs.mjs` (`FV-500-PEEK`)
 - **Notes:** Reported during the PR #530 audit on `9dbcbddb7` and fixed before #530 merged into `jods@5.0.0`.
 
 ### ISSUE-649 (HIST-3): Redo or forward travelTo() across delete s.computed resurrects the deleted computed in jods@6.0.0
 - **Link:** https://github.com/clamstew/jods/issues/649
 - **Introduced by:** PR #639 (`jods@6.0.0`, `e434023bb`)
-- **Fix:** [PR #650](https://github.com/clamstew/jods/pull/650), in progress, not merged
-- **TLC counterexample:** `HistoryCore[v600].DeletedComputedNotResurrected` (5 steps)
-- **Status:** `open` (reproduced on `e434023bb` / `jods@6.0.0`) | **Coverage:** **covered**
-- **Source (`e434023bb`, `jods@6.0.0`):** `src/history/core.ts:13 (stays), 20 (differ), 31 (shows), 142 (seen ||= shows), 151 (if (stays(...)) was[k] = now)`
-- **Model:** `tla/HistoryCore.tla` | **Actions:** `AssignComputed`, `End`, `DeleteComputed`, `Undo`, `Redo`, `Travel` | **Properties:** `DeletedComputedNotResurrected`, `AddedFunctionSurvivesTravel`, `ComputedMatchesHistoryPosition`
-- **TLC Results (`MaxSteps=5`, `MaxCount=3`, `MaxEntries=3`):**
-  - `v600` (`e434023bb`): `DeletedComputedNotResurrected` **FAIL** (5-step CE: `AssignComputed(2) -> End -> DeleteComputed -> Undo -> Redo`), `AddedFunctionSurvivesTravel` **PASS**.
-  - `pr650a` (PR #650 `715b4427`): `DeletedComputedNotResurrected` **PASS**, `AddedFunctionSurvivesTravel` **FAIL** (4-step CE: `Write(0) -> Undo -> AssignComputed(2) -> Redo` drops the newly added computed).
-  - `perStepDeleted` (intended per-step deleted-key fix): all 7 invariants **PASS** (gen=40359, distinct=7679, depth=6; throttled gen=53134, distinct=10309, depth=6).
-- **Notes:** Reproduced in JS by `repro-history.mjs` (`HIST-3` REPRODUCED on `e434023bb`; inverse control `HIST-3b` REPRODUCED on PR #650 `715b4427`). Also admitted by trace `H8` in `trace-validator.mjs`, which shows `travelTo(2)` overshooting to index 3 because `shows()` calls `differ()`/`stays()`.
+- **Fix:** [PR #650](https://github.com/clamstew/jods/pull/650) (`7ffe91858`, merged in `jods@6.1.0` @ `68e2f9654`)
+- **Related findings:** `HIST-3`
+- **Status:** `fixed_on_main` (fixed in PR #650 / `jods@6.1.0`; verified NOT_REPRO on `68e2f9654`) | **Coverage:** **covered**
+- **Source (`68e2f9654`, `jods@6.1.0`):** `src/history/core.ts:6 (Step gone keys), 13 (stays), 20 (differ), 31 (shows), 101 (Object.keys(was)), 149 (seen ||= shows), 154 (had[1]=copy(o)), 158 (back || k in was || !had[2]?.includes(k))`
+- **TLA+ model:** `tla/HistoryCore.tla` (`AssignComputed`, `End`, `DeleteComputed`, `Undo`, `Redo`, `Travel`)
+- **TLC results:**
+  - `v610` (default release mode, `68e2f9654`, PR #650): all 7 invariants **PASS** (gen=40719, distinct=8012, depth=6; throttled gen=53512, distinct=10669, depth=6; inactive gen=12358, distinct=1525).
+  - `v600` (historical `e434023bb`): `DeletedComputedNotResurrected` **FAIL** (gen=32833, distinct=6807; 5-step CE: `AssignComputed(2) -> End -> DeleteComputed -> Undo -> Redo`), `AddedFunctionSurvivesTravel` **PASS**.
+  - `pr650a` (historical PR #650 `715b4427`): `DeletedComputedNotResurrected` **PASS**, `AddedFunctionSurvivesTravel` **FAIL** (gen=9641, distinct=2470; 4-step CE: `Write(0) -> Undo -> AssignComputed(2) -> Redo` drops the newly added computed).
+- **Notes:** Verified FIXED in JS by `repro-history.mjs` (`HIST-3` NOT_REPRO and inverse control `HIST-3b` NOT_REPRO on `68e2f9654`). Trace `H8` in `trace-validator.mjs` is admitted against `v610`, confirming `travelTo(2)` lands on index 2 with the deleted computed staying deleted.

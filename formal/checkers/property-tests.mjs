@@ -1,4 +1,4 @@
-// Independent Checker #2: fast-check Property-Based Tests against clamstew/jods main @ e434023bb (jods@6.0.0; earlier baselines 4edf0dba2, c479ad6ff, fea769bcf, 6259ec670, c3bacb887, 8482c1d9d, 6cd65753a, 97921d84, 81a06e9c, 2f11d16d, fc01b76f, a8e0affb, f4c60f9, e857da1)
+// Independent Checker #2: fast-check Property-Based Tests against clamstew/jods main @ 68e2f9654 (jods@6.1.0; earlier baselines e434023bb, 4edf0dba2, c479ad6ff, fea769bcf, 6259ec670, c3bacb887, 8482c1d9d, 6cd65753a, 97921d84, 81a06e9c, 2f11d16d, fc01b76f, a8e0affb, f4c60f9, e857da1)
 import fc from "fast-check";
 import { writeFileSync } from "node:fs";
 import { JODS_INDEX_URL, JODS_HISTORY_URL, JODS_BATCH_URL, JODS_PERSIST_URL, JODS_PERSIST_LOCAL_URL, JODS_DIFF_URL, resultsFile } from "./paths.mjs";
@@ -11,7 +11,7 @@ const assign = (s, part) => batch(s, () => Object.assign(s, part));
 const { persist: persistCore } = await import(JODS_PERSIST_URL());
 const { persist: persistLocal } = await import(JODS_PERSIST_LOCAL_URL());
 
-const COMMIT = "e434023bb4f601ccce682eec960a360a1d42bee9";
+const COMMIT = "68e2f9654267c00dbcddc97452e80fd45624be87";
 const NUM_RUNS = 200;
 const BASE_SEED = 20261218;
 
@@ -973,7 +973,7 @@ runProperty(
 runProperty(
   "PBT-H10",
   "Reactive history navigation (canUndo/canRedo/currentIndex/entries) notifies computed() & subscribe() with fresh pre-notify state",
-  "src/history/core.ts:101-112,151-186,217-235,527-592; src/history/pulse.ts:1-68",
+  "src/history/core.ts:73-93,178-198 (reactive cell/live getters)",
   fc.property(
     fc.array(
       fc.oneof(
@@ -1062,7 +1062,7 @@ runProperty(
 runProperty(
   "PBT-12",
   "Delete tracking notifies computed & subscribers and detaches on unsub; Object.assign() syncs proxy target; diff handles DAGs and cycles",
-  "src/core/store/engine.ts:171-174, 444-454, 535-545; src/diff/walk.ts:8-91",
+  "src/core/store/engine.ts:171-174, 439-453, 538-549; src/diff/walk.ts:8-91",
   fc.property(
     fc.array(fc.integer({ min: 1, max: 50 }), { minLength: 2, maxLength: 6 }),
     (vals) => {
@@ -1322,7 +1322,7 @@ runProperty(
 runProperty(
   "PBT-16",
   "Subscriber is notified when a computed() or getter switches from throwing a primitive to returning that same primitive",
-  "src/core/store/engine.ts:197-203 (peek), 720 (c.h)",
+  "src/core/store/engine.ts:176-182 (peek), 624 (c.h)",
   fc.property(
     fc.oneof(fc.string({ minLength: 1, maxLength: 12 }), fc.integer({ min: -50, max: 50 })),
     (val) => {

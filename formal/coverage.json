@@ -1,29 +1,29 @@
 {
-  "commit": "e434023bb4f601ccce682eec960a360a1d42bee9",
+  "commit": "68e2f9654267c00dbcddc97452e80fd45624be87",
   "inventorySource": "Independent coverage inventory of clamstew/jods @ f4c60f9 (124 items; 80 in src/core)",
   "specHashes": {
-    "tla/StoreCore.tla": "178b90380ad595f087e23e8f2e0c34bd0621930d6ec763b4046171fea3a2e099",
+    "tla/StoreCore.tla": "e0899638e45ff4af9e5bccebf241a4edbf28c42d62349f649ff12e10aa38d58f",
     "tla/StoreCore.cfg": "b2d9eaa71bceb3f29d6d2c5b8aa618832b120f4f835d94af479029e98ecf64ae",
-    "tla/ComputedCore.tla": "d858260fd8ce310aed4e3a258ac2f3265ff06eb146d2fd1c15ec1c11c7ed450c",
+    "tla/ComputedCore.tla": "ac60d01d73ee2a230ac15f3fe72c082b73b02d790c83cd3836ec08af7ab5f1c4",
     "tla/ComputedCore.cfg": "c88502604682bbd06abfb5bf9a65b92795052c5a69506d32d67805ec6755de55",
-    "tla/MultiStoreBatch.tla": "d092edb570fc1f19c09e04d7a0b96090c34d25ebb83a68ece92515b4ed812032",
+    "tla/MultiStoreBatch.tla": "167d450171a6dd101b698d92b91d558f4c1d0d3bd48517388fcb5123a076f650",
     "tla/MultiStoreBatch.cfg": "6df4cdfba4b6b31d1fae429e8fdb62fb1f31da0358a9e944d4a6345403f0a7e2",
-    "tla/NestedAndNotify.tla": "a9d581f1ce5d3103e4cc491a32e03a6904ce5cb0939b0871fa8f1e154d467e36",
+    "tla/NestedAndNotify.tla": "5473c4c1c2b1a5a6ac85316d85dfff9a8c380d508b575911f645230acee161b6",
     "tla/NestedAndNotify.cfg": "5494416e7602eaf08655bde43864bf2efa2a47956dbbd0f03474bfb1e0956990",
-    "tla/DynamicDeps.tla": "fb59aa309c96f5ffb6b9747273f3943d99835c15030b3db0179f2216e6c09c37",
+    "tla/DynamicDeps.tla": "fff19bc596376814ea7ba2bc4dd71f43565c4c2f1654fe3499fe875e96f9c1c0",
     "tla/DynamicDeps.cfg": "43758d4f03713425f32a475595d0605253a822a1e5be603abed50209221dbb3c",
-    "tla/ComputedEdgeCases.tla": "97c1f9ad889ee481486a515c14941aca627ffc17bbf44c8b52924a760e25eb6f",
+    "tla/ComputedEdgeCases.tla": "d1bdef147c806ce6b23881bc9304b9125f883d4a2668cd62e92afad0e9ba116a",
     "tla/ComputedEdgeCases.cfg": "ea2435899a5870e6311d2f3ea55a5e271d7c64891279d21b654e6e8198bde5d1",
-    "tla/ElementBinding.tla": "33bc385a0e323d10ed2a832d019193a790d92c879f6ed02b83689e1976bea46c",
+    "tla/ElementBinding.tla": "9328bc2e2838a898bb2c4b7b476b3c9c367d2762c199752e585d18f185b3b379",
     "tla/ElementBinding.cfg": "ea2435899a5870e6311d2f3ea55a5e271d7c64891279d21b654e6e8198bde5d1",
     "tla/StoreCoreTrace.tla": "858b9e9559da9c544a856eb6d3bf288cabb08c0c56fd28d0772154535c79fcfe",
     "tla/ComputedCoreTrace.tla": "2cd0f491f81c8ee0dea83ac717f93e1fc5d3878692af41c7d10c6daba775cf7e",
     "tla/MultiStoreBatchTrace.tla": "ae041b7c633859f42ca9138ce33d2f50626cc1db2fdcea54c974baf064b8d3af",
-    "tla/HistoryCore.tla": "06d6bb038f080ed50b77309f9471cea1a9cac4611491610f955c46460040294c",
-    "tla/HistoryCore.cfg": "88211b70842bb9c0a712662599dd897620d568b734510274e09353d0663a06b2",
+    "tla/HistoryCore.tla": "e535230cc7f16534dc044c96a8776d1e098fcc52cce21d51eea12b7aa879f172",
+    "tla/HistoryCore.cfg": "ba2bc669dbc6190e4581a3759aaffcb3a35baa22c56d43e4886d4554fac2efa7",
     "tla/HistoryCorePr650a.cfg": "7bacefecc0771dcbe028ffbf80b548f293796878f9784372d572619e518eda59",
-    "tla/HistoryCoreFixed.cfg": "6223f11724160bfaed863d857d1912271e69f5999d1c247850b7538b80dad9a9",
-    "tla/HistoryCoreTrace.tla": "f84ff2b7360302db9ec55ba1998a6410911ec2efb7fc2bd7418a62388e8fb4e6"
+    "tla/HistoryCoreV600.cfg": "88211b70842bb9c0a712662599dd897620d568b734510274e09353d0663a06b2",
+    "tla/HistoryCoreTrace.tla": "273c6d282686fe88cb6290de763365090e7b070efd70ba48eab33de8118f41d2"
   },
   "summary": {
     "core": {
@@ -96,7 +96,7 @@
     {
       "id": "CORE-002",
       "area": "store creation",
-      "file": "src/core/store/engine.ts:548-568",
+      "file": "src/core/store/engine.ts:551-571",
       "function": "createStore",
       "lines": [
         19,
@@ -1964,7 +1964,7 @@
       "bugRef": "FV-CE-14"
     }
   ],
-  "previousCommit": "4edf0dba25ff62d186fb265ae7b0d84a2a5c83ef",
+  "previousCommit": "e434023bb4f601ccce682eec960a360a1d42bee9",
   "historyItems": [
     {
       "id": "HIST-081",
@@ -2060,7 +2060,7 @@
         "DifferForStep"
       ],
       "lineRef": "e434023bb",
-      "notes": "stays(), differ(), and shows() in src/history/core.ts:13-33,151. Three modes: v600 (reproduces issue #649), pr650a (715b4427 overcorrection), and perStepDeleted (intended fix, passes all 7 invariants)."
+      "notes": "stays(), differ(), and shows() in src/history/core.ts:6,13-33,101,158. Three modes: v610 (default 6.1.0 PR #650 rule, passes all 7 invariants), historical v600 (reproduces issue #649), and historical pr650a (715b4427 overcorrection)."
     },
     {
       "id": "HIST-086",
@@ -2329,8 +2329,8 @@
       "source": "src/element/index.ts:340-502 (connectedCallback 338-410, _paint 426-500, _q 254-261, static define 203-253, static hydrate + DSD warning 281-284/295-302/338-350/352-365/379, Node/Node[] mount 378-396, auto-tracking fallback 403-416); src/core/store/engine.ts:105-127, 43-65; src/core/store/engine.ts:602-632"
     }
   ],
-  "lineRefCommit": "e434023bb4f601ccce682eec960a360a1d42bee9",
-  "tlcModeMain": "e434023bb4f601ccce682eec960a360a1d42bee9 (jods@6.0.0: read-log engine in src/core/store/engine.ts with PR #598 fine-grained onUpdate/subscribe tracking [Slot/deep removed], PR #626 compact element props in src/element/index.ts, PR #623 assignedSlot walk in src/element/ancestor.ts; CE-6, FV-500-PEEK, FV-500-1 remain FIXED; HistoryCore.tla re-modeled for 6.0 change-based Step[] undo with modes v600, pr650a, and perStepDeleted)",
+  "lineRefCommit": "68e2f9654267c00dbcddc97452e80fd45624be87",
+  "tlcModeMain": "68e2f9654267c00dbcddc97452e80fd45624be87 (jods@6.1.0: read-log engine in src/core/store/engine.ts [656 lines] with PR #598 fine-grained onUpdate/subscribe tracking and PR #607 Symbol.dispose alias on api.subscribe [teardown semantics unchanged], PR #650 history redo fix in src/history/core.ts [206 lines], PR #644 ancestor() throw-by-default in src/element/ancestor.ts [47 lines, unmodelled]; CE-6, FV-500-PEEK, FV-500-1, and ISSUE-649/HIST-3 are FIXED; HistoryCore.tla default mode v610 encodes exact 6.1.0 PR #650 rule alongside historical v600 and pr650a)",
   "specKinds": {
     "regressionSketches": "ElementBinding.tla, ComputedEdgeCases.tla, and the mode-toggled parts of DynamicDeps.tla are regression sketches (mode-toggled abstractions, not mechanistic models of src/); they will be deepened into mechanistic models in follow-up PRs."
   },
@@ -2697,5 +2697,20 @@
     "reproBugs": "1/20 reproduced (only CE-7 documented behavior; CE-6, FV-500-PEEK, FV-500-1 remain FIXED).",
     "reproHistory": "3/14 reproduced (+2 controls): HIST-2 and HIST-6 (intentional via stays() in 6.0) plus issue #649 (HIST-3 regression: redo/forward travel across delete s.computed resurrects deleted computed via stays() at src/history/core.ts:13,151). Inverse control HIST-3b is NOT_REPRO on 6.0.0 and REPRODUCED on PR #650 first attempt (715b4427).",
     "majorChanges600": "PR #598 (fine-grained onUpdate/subscribe tracking, Slot/deep removed in src/core/store/engine.ts, 751 -> 653 lines), PR #639 (change-based undo rewrite in src/history/core.ts 1-203, removed getEntries/getCurrentIndex/back/forward/pulse.ts/snapshot.ts), PR #608 (removed root diff and entry.diff), PR #610 (imported persist/sync privacy filters), PR #623 (removed jods/context, assignedSlot walk in ancestor()), PR #626 (compact element props in src/element/index.ts, 489 -> 439 lines), PR #562 (sync deleted item patch fix), PR #629 (list changes during pause), PR #640 (removed 11 unused src files)."
+  },
+  "updatesAt68e2f9654": {
+    "release": "jods@6.1.0 (tag v6.1.0, Release PR #646)",
+    "previousPin": "e434023bb4f601ccce682eec960a360a1d42bee9",
+    "auditRange": "e434023bb..68e2f9654",
+    "majorChanges610": "PR #650 (7ffe91858, fixes #649/HIST-3: per-step pre-key had[2] = Object.keys(was) in src/history/core.ts:6,20,101,154,158; 203 -> 206 lines), PR #644 (108a4444e, ancestor() throws by default with { optional: true } opt-out in src/element/ancestor.ts:1-47, outside ElementBinding.tla scope), PR #607 (3e674ba01, Symbol.dispose alias on api.subscribe in src/core/store/engine.ts:531-534 [653 -> 656 lines, teardown semantics unchanged, lines after 530 shifted +3] and fine-grained useJods in src/frameworks/react/useJods.ts), PR #609 (aa2be84c6, React 18 useSyncExternalStore, outside formal/tla/ scope), and formal PRs #648, #651, #652 (already contained in 68e2f9654).",
+    "historyCoreModel": "HistoryCore.tla updated so default release mode v610 (tla/HistoryCore.cfg) encodes exact 6.1.0 PR #650 rule (immutable hadDbl from note(), back || k in was || !had[2]?.includes(k) in go(), and differ() guard). Historical modes v600 (tla/HistoryCoreV600.cfg) and pr650a (tla/HistoryCorePr650a.cfg) retained. v610 passes 7/7 invariants in base (40719 gen / 8012 distinct), throttle100 (53512 / 10669), and inactive (12358 / 1525).",
+    "checkers": {
+      "runAll": "174 checks (126 pass, 48 expected counterexamples)",
+      "traceValidator": "37/37 admitted (162 JS transitions), 0 diverged (all 14 HistoryCore traces admitted against v610, including H8)",
+      "propertyTests": "27/29 pass, 2 expected fails (PBT-H3, PBT-H4; 200 runs each)",
+      "reproBugs": "1/20 reproduced (CE-7 only)",
+      "reproHistory": "2/14 reproduced (+2 controls): HIST-3 FIXED (NOT_REPRO), HIST-3b NOT_REPRO, HIST-2/HIST-6 intentional stays()",
+      "protocols": "11/11 suites pass (80/80 TLC checks, 6/6 tlc-parser.test.mjs)"
+    }
   }
 }
