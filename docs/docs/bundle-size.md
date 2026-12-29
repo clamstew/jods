@@ -14,7 +14,7 @@ A bundler takes only what you import. So start with `store`, and add what you us
 | `store` | **2.94 kB** | Your state | `store` |
 | `computed` | +437 B | Values that follow other values | `computed` |
 | `json` | +776 B | A plain copy of the store | `json` |
-| `jods/react` | +317 B | React | `useJods` |
+| `jods/react` | +1.12 kB | React | `useJods` |
 | `jods/preact` | +138 B | Preact | `useJods` |
 | `jods/element` | +1.42 kB | Web Components | `JodsElement` |
 | `jods/html` | +2.90 kB | HTML templates for them | `html` |
@@ -54,8 +54,8 @@ Features share code, so together they can cost a little less than the sum.
 | `store` + `jods/element` | 4.37 kB |
 | `store` + `jods/element` + `jods/h` | 4.62 kB |
 | `store` + `jods/element` + `jods/html` | 7.23 kB |
-| `store` + `jods/react` | 3.26 kB |
-| `store` + `jods/react` + `jods/persist` + `jods/history` | 8.19 kB |
+| `store` + `jods/react` | 4.07 kB |
+| `store` + `jods/react` + `jods/persist` + `jods/history` | 8.94 kB |
 
 ## Is that small? {#compared}
 
@@ -77,7 +77,7 @@ CI fails when an entry goes over its limit in [`.size-limit.json`](https://githu
 | --- | ---: | ---: |
 | `store` | 2.94 kB | 2.95 kB |
 | `jods` | 4.23 kB | 4.25 kB |
-| `jods/react` | 7.80 kB | 8.60 kB |
+| `jods/react` | 8.39 kB | 8.60 kB |
 | `jods/preact` | 7.43 kB | 7.45 kB |
 | `jods/element` | 2.46 kB | 2.70 kB |
 | `jods/html` | 3.05 kB | 3.70 kB |
