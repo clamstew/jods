@@ -2129,7 +2129,7 @@
         "DifferForStep"
       ],
       "lineRef": "39b5097f",
-      "notes": "stays(), differ(), and shows() in src/history/core.ts:6,13-33,101,158. Three modes: v610 (default 6.1.0 PR #650 rule, passes all 7 invariants), historical v600 (reproduces issue #649), and historical pr650a (715b4427 overcorrection)."
+      "notes": "stays(), differ(), and shows() in src/history/core.ts:6,13-33,101,158. Three modes: v610 (default 6.2.0 rule, unchanged from 6.1.0 PR #650, passes all 7 invariants), historical v600 (reproduces issue #649), and historical pr650a (715b4427 overcorrection)."
     },
     {
       "id": "HIST-086",
