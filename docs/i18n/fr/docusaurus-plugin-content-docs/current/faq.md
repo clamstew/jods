@@ -447,7 +447,7 @@ Pour voir chaque changement, utilisez `onUpdate(cart, () => console.log(json(car
 
 Les nouvelles clés reçoivent leur valeur de départ. Pour d'autres changements, augmentez `version` et convertissez les anciennes données dans `migrate(old)`. Avec une nouvelle `version` sans `migrate`, les données enregistrées sont abandonnées. [Plus](./state-persistence#lean-local-and-session-helpers)
 
-Si `validate` dit non, vos valeurs de départ restent, et les données enregistrées aussi, jusqu'à ce que votre app change quelque chose. `jods/persist/local` les copie alors d'abord dans `<key>.backup`. Une copie qui existe déjà n'est jamais écrasée : la suivante va dans `<key>.backup2`. [Plus](./state-persistence#validate-local)
+Si `validate` dit non, vos valeurs de départ restent, et les données enregistrées aussi, jusqu'à ce que votre app change quelque chose. `jods/persist/local` les copie alors d'abord dans `<key>.backup`. La première copie n'est jamais écrasée : une copie suivante va dans `<key>.backup2`, qui garde la dernière. [Plus](./state-persistence#validate-local)
 
 ### J'ai supprimé un réglage, et après un rechargement il est revenu. Pourquoi ? {#deleted-comes-back}
 
