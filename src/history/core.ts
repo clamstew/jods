@@ -3,12 +3,12 @@ import { COMPUTED_SYMBOL } from "../core/computed-value";
 import type { HistoryOptions } from "./types";
 
 /** What one turn of the code changed: each object that was written, with its node and a copy from before. */
-type Step = Map<any, [node: any, was: any]>;
+type Step = Map<any, [node: any, was: any, gone?: string[]]>; // gone: own keys this step had before
 
-const copy = (o: any): any => (Array.isArray(o) ? o.slice() : Object.defineProperties({}, Object.getOwnPropertyDescriptors(o)));
+const copy = (o: any): any => (Array.isArray(o) ? [...o] : Object.defineProperties({}, Object.getOwnPropertyDescriptors(o)));
 const list = (v: any) => typeof v === "object" && v && !v[NODE] && isPlain(v);
 /** A Date as the text that is saved of it. */
-const day = (v: any) => (v instanceof Date ? v.toJSON() || "" + v : v);
+const day = (v: any) => (v instanceof Date ? v.toJSON() || v + "" : v);
 /** A method is no data: undo leaves the newest one where it is, and to write one is no step. Nor is it to add a computed value. */
 const stays = (was: any, now: any) => typeof now === "function" && (was === undefined || (typeof was === "function" && !was[COMPUTED_SYMBOL]));
 /** The keys that are different in `b`, or only the first one. It runs no getter. step: `a` is as it was before that. */
@@ -17,7 +17,7 @@ const differ = (a: any, b: any, one?: number, step?: Step, deep = 0): string[] =
   // Two lists of another length are different, whatever is in them. In an object, `length` is a key like any other
   for (const k of new Set(Array.isArray(a) && a.length !== b.length ? ["length"] : [...Object.keys(a), ...Object.keys(b)])) {
     const x = raw(valueAt(a, k)), y = raw(valueAt(b, k));
-    if (!(k in a && k in b && same(x, y, step, deep)) && !stays(x, y) && out.push(k) && one) break;
+    if (!(k in a && k in b && same(x, y, step, deep)) && (!stays(x, y) || !(k in a) && step?.get(b)?.[2]?.includes(k)) && out.push(k) && one) break;
   }
   return out;
 };
@@ -35,12 +35,12 @@ const shows = (v: any, step: Step, seen = new Set()): any => {
 // The last `input` event, seen before any handler. While it runs it has an `eventPhase`, and only typing in a text has an `inputType`.
 let input: any, size = 0, cut = false; // size: how long the text was before. cut: it pasted, or took more than one letter away
 const onInput = (event: any) => {
-  const field = event.composedPath()[0], { length } = field.value ?? field.textContent ?? "";
+  const field = event.composedPath()[0], length = (field.value ?? field.textContent ?? "").length;
   if (event.type === "beforeinput") size = length;
   else {
     input = event;
     // An IME replaces what it shows all the time: that is still the same word
-    cut = !event.isComposing && (/From/.test(event.inputType) || size + (event.data?.length || 0) - length > 1);
+    cut = !event.isComposing && (event.inputType?.includes("From") || size + (event.data?.length || 0) - length > 1);
     size = 0;
   }
 };
@@ -77,7 +77,7 @@ export class History<T = any> {
     const live: any = {
       canUndo: () => !!(at || open()),
       canRedo: () => !!steps[at] && !open(),
-      currentIndex: () => Math.min(maxEntries, at + open()),
+      currentIndex: () => (at + open() < maxEntries ? at + open() : maxEntries),
       length: () => (open() ? live.currentIndex() : steps.length),
     };
     /** What `render()` and subscribers follow. They look at `live` again when something was written, and when a step ends. */
@@ -98,9 +98,12 @@ export class History<T = any> {
         kind = input?.eventPhase ? "di".indexOf(input.inputType?.[0]) + 1 : 0;
         queueMicrotask(end);
       }
-      if (!now.has(n.o)) now.set(n.o, [n, copy(n.o)]);
+      if (!now.has(n.o)) { const was = copy(n.o); now.set(n.o, [n, was, Object.keys(was)]); }
     };
-    const join = (step?: Step) => step && now.forEach((had, o) => step.has(o) || step.set(o, [...had]));
+    const join = (step?: Step) => {
+      if (!step) return;
+      for (const [o, had] of now) if (!step.has(o)) step.set(o, [...had]);
+    };
     const end = () => {
       if (!now.size) return;
       // Something was written. In a store that was inside of this one before, it is no step here
@@ -109,7 +112,8 @@ export class History<T = any> {
         if (time && t - time < throttleMs) join(last);
         else {
           // While someone types: what changed, and whether it changed in the last step too
-          const all = !kind ? [] : [...now].flatMap(([o, [, was]]) => differ(was, o).map((k) => [valueAt(o, k), last?.has(o) && valueAt(last.get(o)![1], k) !== valueAt(was, k)]));
+          const all: any[] = [];
+          if (kind) for (const [o, [, was]] of now) for (const k of differ(was, o)) all.push([valueAt(o, k), last?.has(o) && valueAt(last.get(o)![1], k) !== valueAt(was, k)]);
           // Someone goes on typing, in the same place
           if (!(!throttleMs && typed && typed <= kind && !cut && t - time < 1000 && all.every(([, again]) => again))) {
             steps.length = at;
@@ -123,7 +127,10 @@ export class History<T = any> {
         }
       }
       // Other objects with the same content, for example a list that came again from the server: the steps beside get to know them
-      else [steps[at - 1], steps[at]].forEach(join);
+      else {
+        join(steps[at - 1]);
+        join(steps[at]);
+      }
       now = new Map();
       say();
     };
@@ -148,7 +155,7 @@ export class History<T = any> {
           if (Array.isArray(o)) o.length = 0;
           for (const k in o) {
             const now = valueAt(o, k);
-            if (stays(valueAt(was, k), now)) was[k] = now;
+            if (stays(valueAt(was, k), now) && (back || k in was || !had[2]?.includes(k))) was[k] = now;
             delete o[k]; // all of them, for the same order as before
           }
           Object.defineProperties(o, Object.getOwnPropertyDescriptors(was));
@@ -188,14 +195,10 @@ export class History<T = any> {
     };
     // Not in Object.keys(), and an app can replace them
     for (const k in own) Object.defineProperty(this, k, { value: own[k], writable: true, configurable: true });
-    for (const k in live)
-      Object.defineProperty(this, k, { get: () => {
-        const v = live[k]();
-        G.cur?.l.push(cell, k, v);
-        return v;
-      } });
+    for (const k in live) Object.defineProperty(this, k, { get() { const v = live[k](); G.cur?.l.push(cell, k, v); return v; } });
     if (active) {
-      for (const name of ["beforeinput", "input"]) globalThis.addEventListener?.(name, onInput, true);
+      globalThis.addEventListener?.("beforeinput", onInput, true);
+      globalThis.addEventListener?.("input", onInput, true);
       (s.h ||= new Set()).add(note);
     }
   }
