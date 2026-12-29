@@ -1,21 +1,21 @@
 {
   "repository": "clamstew/jods",
-  "pinnedCommit": "4edf0dba25ff62d186fb265ae7b0d84a2a5c83ef",
+  "pinnedCommit": "e434023bb4f601ccce682eec960a360a1d42bee9",
   "summary": {
     "total": 37,
     "covered": 21,
     "partly_covered": 5,
     "uncovered": 2,
     "outside_formal_modeling": 9,
-    "statusAt4edf0dba2": {
-      "commit": "4edf0dba25ff62d186fb265ae7b0d84a2a5c83ef",
-      "release": "jods@5.2.1 (Release PR #618)",
-      "coreReproductions": "1/20 reproduce (unchanged from c479ad6ff): only CE-7 (documented behavior). CE-6, FV-500-PEEK, and FV-500-1 remain FIXED.",
-      "historyReproductions": "2/13 reproduce (+2 controls, unchanged from c479ad6ff): HIST-2 and HIST-6 remain open (travelTo restore loop at src/history/core.ts:464-493).",
-      "traceValidation": "37/37 traces admitted (162 total JS transitions), 0 diverged.",
-      "propertyTests": "27/29 pass, 2 fail (PBT-H3, PBT-H4; 200 runs each).",
-      "tlc": "168 checks (116 pass, 52 expected CE; identical matrix to c479ad6ff).",
-      "release521": "PR #614 (44ac0978e, fix #603: wraps child ondisconnect/build/onconnect hooks in watch(0, ...) at src/element/index.ts:329,377,405,411 so child reads never subscribe an enclosing parent _paint() watcher; 0 line shifts, 517 lines, outside ElementBinding.tla single-element abstraction; plus dev-only fieldsOf lookup move in src/element/hints.ts [129 lines]), PR #615 (8b889a00f, CI copy hygiene, docs parity, MCP export checks, jods/html/hydrate coding-agent entry, and comment cleanups in src/stream/* and src/frameworks/react/debugger/*; 0 reactive-core changes), and PR #616 (85e52f3d8, Chromium dist verification suite; no src/ changes)."
+    "statusAtE434023bb": {
+      "commit": "e434023bb4f601ccce682eec960a360a1d42bee9",
+      "release": "jods@6.0.0 (tag v6.0.0, Release PR #634 + PR #645)",
+      "coreReproductions": "1/20 reproduce (unchanged from 4edf0dba2): only CE-7 (documented behavior). CE-6, FV-500-PEEK, and FV-500-1 remain FIXED.",
+      "historyReproductions": "3/13 reproduce (+2 controls, up from 2/13 at 4edf0dba2): HIST-2 and HIST-6 still reproduce (now intentional via stays() at src/history/core.ts:13-14,154), and HIST-3 REGRESSED in PR #639 (redo/forward travel across delete s.computed resurrects the deleted computed because stays(undefined, computedFn) copies the computed back into was at src/history/core.ts:14,154).",
+      "traceValidation": "30/37 traces admitted (162 total JS transitions), 7 diverged (all 23 StoreCore/ComputedCore/MultiStoreBatch traces admitted; 7/14 HistoryCore traces diverge against 5.x HistoryCore.tla because HistoryCore.tla is not re-modeled for 6.0 change-based undo).",
+      "propertyTests": "27/29 pass, 2 fail (PBT-H3, PBT-H4; 200 runs each; ported off getEntries() and root diff).",
+      "tlc": "168 checks (116 pass, 52 expected CE; 7/8 specs match 6.0.0, HistoryCore.tla not re-modeled for 6.0).",
+      "release600": "PR #598 (fine-grained subscribe/onUpdate tracking, Slot/deep removed in src/core/store/engine.ts), PR #639 (change-based undo rewrite in src/history/core.ts, removed getEntries/getCurrentIndex/back/forward), PR #608 (dropped root diff and entry.diff), PR #610 (imported persist/sync privacy filters), PR #623 (removed jods/context, assignedSlot walk in ancestor()), PR #626 (compact element props), PR #562 (sync delete patch fix), PR #629 (list changes during pause), PR #640 (removed 11 unused files)."
     }
   },
   "bugs": [
@@ -359,7 +359,7 @@
       "relatedUrls": [
         "https://github.com/clamstew/jods/pull/97"
       ],
-      "status": "fixed_on_main (PR #530 / commit 4978e8dec; verified NOT_REPRO on 4edf0dba2 / jods@5.2.1)",
+      "status": "fixed_on_main (PR #530 / commit 4978e8dec; verified NOT_REPRO on e434023bb / jods@6.0.0)",
       "source": {
         "commit": "e857da1c60b65a0c162b9392ff926ccb59dcca8e",
         "files": [
@@ -765,7 +765,8 @@
       "coverageStatus": "covered",
       "modelCoverage": "HistoryCore",
       "explanation": "Runtime state-machine bug in jods/history (time-travel + computed re-attachment). Modeled in HistoryCore.tla (registry lookup and restoreComputedProperties); related findings HIST-2..HIST-7 and HIST-9 still reproduce on 40597ec.",
-      "statusAtF4c60f9": "fixed_on_main (history computed restore now modeled; related new findings HIST-2..HIST-7, HIST-9)"
+      "statusAtF4c60f9": "fixed_on_main (history computed restore now modeled; related new findings HIST-2..HIST-7, HIST-9)",
+      "notes": " [jods@6.0.0 note: PR #639 change-based undo intentionally keeps newly added computed values via stays() (HIST-2/HIST-6), but regressed HIST-3: redo/forward travel across delete s.computed resurrects the deleted computed at src/history/core.ts:14,154.]"
     },
     {
       "id": "PR-100-MOVED-SUBTREE",
@@ -984,9 +985,9 @@
         "https://github.com/clamstew/jods/pull/559",
         "https://github.com/clamstew/jods/pull/560"
       ],
-      "status": "fixed_on_main (fixed in PR #559 / 90da6a290; verified NOT_REPRO on 4edf0dba2 / jods@5.2.1)",
+      "status": "fixed_on_main (fixed in PR #559 / 90da6a290; verified NOT_REPRO on e434023bb / jods@6.0.0)",
       "source": {
-        "commit": "4edf0dba25ff62d186fb265ae7b0d84a2a5c83ef",
+        "commit": "e434023bb4f601ccce682eec960a360a1d42bee9",
         "files": [
           "src/batch/index.ts:31-48 (finally unwinds while (batches.length > at) close() on lines 39-40)",
           "src/core/store/engine.ts:90-100, 354-380 (G.batches, open/deliver/close)"
@@ -1018,9 +1019,9 @@
       "relatedUrls": [
         "https://github.com/clamstew/jods/pull/530"
       ],
-      "status": "fixed_on_main (fixed before PR #530 merged; verified NOT_REPRO on 4edf0dba2 / jods@5.2.1)",
+      "status": "fixed_on_main (fixed before PR #530 merged; verified NOT_REPRO on e434023bb / jods@6.0.0)",
       "source": {
-        "commit": "4edf0dba25ff62d186fb265ae7b0d84a2a5c83ef",
+        "commit": "e434023bb4f601ccce682eec960a360a1d42bee9",
         "files": [
           "src/core/store/engine.ts:197-203 (peek returns n.h || e)",
           "src/core/store/engine.ts:720 (c.h = {} allocated per re-evaluation)"
@@ -1043,7 +1044,7 @@
       "explanation": "Found during the PR #530 audit on 9dbcbddb7 and fixed before #530 merged into 5.0.0 (efe7193c4): peek() returns n.h || e where c.h is a fresh object token, so switching from throwing a primitive to returning the identical primitive now notifies subscribers. Verified by PBT-16 (200/200) and repro-bugs.mjs (FV-500-PEEK)."
     }
   ],
-  "previousPinnedCommit": "c479ad6ffef546f0b93a2aa9921abb819c2daffd",
+  "previousPinnedCommit": "4edf0dba25ff62d186fb265ae7b0d84a2a5c83ef",
   "newFindingsAtF4c60f9": [
     {
       "id": "HIST-1",
@@ -1292,7 +1293,7 @@
     "ISSUE213": "SHIPPED on main @ 81a06e9c (PR #217, commit 36c5088d): zero-config automatic store tracking in JodsElement.render() (src/element/index.ts:264-277, teardown in _q 163-170) when no explicit store/stores are declared. ElementBinding.tla line refs refreshed (connectedCallback 197-234, _paint 245-283); auto-tracking fallback is documented as outside current ElementBinding model scope.",
     "ISSUE218": "FIXED on main @ 81a06e9c (PR #221, commit 145f99a0): bumpStoreGen(sc) moved into setState_impl (src/core/store/state.ts:60-112) before notifying subscribers so json(store) inside subscribe()/onUpdate()/jods/persist/jods/history/jods/sync sees the updated state rather than stale cached JSON. Verified by PBT-10 (PASS, 200/200)."
   },
-  "commit": "4edf0dba25ff62d186fb265ae7b0d84a2a5c83ef",
+  "commit": "e434023bb4f601ccce682eec960a360a1d42bee9",
   "statusAtCdc267c0": {
     "commit": "cdc267c0b12572804d3ed07bcee4762b800dd62e",
     "release": "jods@3.3.0 (Release PR #226)",
@@ -1379,5 +1380,15 @@
     "propertyTests": "27/29 pass, 2 fail (PBT-H3, PBT-H4; 200 runs each).",
     "tlc": "168 checks (116 pass, 52 expected CE; identical matrix to fea769bcf).",
     "release520": "PR #595 (0baad6b81, fix #430: declare y?: number sync() refcount at src/core/store/engine.ts:483 shifting lines >= 483 by +1, idempotent refcount in src/sync/core.ts, storage/pageshow take guard in src/persist/local.ts; verified by formal/protocols/checkers/replay-persist-sync.mjs 3/3 and random-tabs.mjs --self-test 3600/3600; zero reactive-core regressions), PR #593 (8f90fb3c5, optional jods/diff entry in src/diff/index.ts [14 lines]; outside formal/tla/ scope), PR #596 (a58f1946f, unified jods/html/hydrate SSR-walk adapter on 5.0 runtime in src/html/{index,hydrate,runtime}.ts; outside formal/tla/ scope), and PR #599 (070cfcb85, dev-only 5.x migration hint for 6.0 fine-grained onUpdate/subscribe tracking in src/index.dev.ts [150 lines] and src/migration-hint.dev.ts [336 lines]; zero prod reactive-core change, outside formal/tla/ scope)."
+  },
+  "statusAt4edf0dba2": {
+    "commit": "4edf0dba25ff62d186fb265ae7b0d84a2a5c83ef",
+    "release": "jods@5.2.1 (Release PR #618)",
+    "coreReproductions": "1/20 reproduce (unchanged from c479ad6ff): only CE-7 (documented behavior). CE-6, FV-500-PEEK, and FV-500-1 remain FIXED.",
+    "historyReproductions": "2/13 reproduce (+2 controls, unchanged from c479ad6ff): HIST-2 and HIST-6 remain open (travelTo restore loop at src/history/core.ts:464-493).",
+    "traceValidation": "37/37 traces admitted (162 total JS transitions), 0 diverged.",
+    "propertyTests": "27/29 pass, 2 fail (PBT-H3, PBT-H4; 200 runs each).",
+    "tlc": "168 checks (116 pass, 52 expected CE; identical matrix to c479ad6ff).",
+    "release521": "PR #614 (44ac0978e, fix #603: wraps child ondisconnect/build/onconnect hooks in watch(0, ...) at src/element/index.ts:329,377,405,411 so child reads never subscribe an enclosing parent _paint() watcher; 0 line shifts, 517 lines, outside ElementBinding.tla single-element abstraction; plus dev-only fieldsOf lookup move in src/element/hints.ts [129 lines]), PR #615 (8b889a00f, CI copy hygiene, docs parity, MCP export checks, jods/html/hydrate coding-agent entry, and comment cleanups in src/stream/* and src/frameworks/react/debugger/*; 0 reactive-core changes), and PR #616 (85e52f3d8, Chromium dist verification suite; no src/ changes)."
   }
 }

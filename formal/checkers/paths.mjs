@@ -58,6 +58,9 @@ export function JODS_PERSIST_URL() {
 export function JODS_PERSIST_LOCAL_URL() {
   return distUrl("persist-local.js");
 }
+export function JODS_DIFF_URL() {
+  return distUrl("diff.js");
+}
 
 export function resolveTla2toolsJar() {
   const candidates = [];

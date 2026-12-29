@@ -1,7 +1,7 @@
 # Jods Core Formal Verification Coverage Map
 
 - **Repository:** `clamstew/jods` (`main`)
-- **Pinned Commit SHA:** `4edf0dba25ff62d186fb265ae7b0d84a2a5c83ef` (`4edf0dba2`, `jods@5.2.1`, Release PR #618 on 2026-12-28; previous pin `c479ad6ff`). Previous baselines `c479ad6ff`, `fea769bcf`, `6259ec670`, `c3bacb887`, `8482c1d9d`, `7c170c466`, `9ebb87513`, `6cd65753a`, `97921d84`, `cdc267c0`, `81a06e9c`, `2f11d16d`, `fc01b76f`, `a8e0affb`, `7ba791bd`, `25abae0f`, `35876335`, `a2af28f`, `40597ec`, `f4c60f9` and `e857da1` (`main_e857da1` mode) retained for audit.
+- **Pinned Commit SHA:** `e434023bb4f601ccce682eec960a360a1d42bee9` (`e434023bb`, `jods@6.0.0`, tag `v6.0.0`, Release PR #634 + PR #645 on 2026-12-28; previous pin `4edf0dba2`)
 - **TLC mode `main`:** models `9ebb87513` (`jods@4.10.0`) behaviour (including CE-1, CE-8, BUG-95-2, and HIST-11 fixes from 4.x, plus PR #206 synchronous `isTimeTraveling` reset in `HistoryCore`, PR #199 top-level `computed()` subscriber snapshots, PR #198 nested/array history recording, PR #170 `jods/batch` split and `src/` folder cleanup, PR #116 `throttleMs` coalescing in `HistoryCore`, per-store batch scoping (PR #97), and the batch dependency filter); model outcomes quoted below as `main` are outcomes for that mode. Historical modes `main_fc01b76f` (`HistoryCore` pre-#206 10 ms window), `main_25abae0f` (`HistoryCore` pre-#116), and `main_40597ec` (`StoreCore`, `MultiStoreBatch`, `HistoryCore`) keep earlier behaviours.
 - **Line numbers:** every `file:lines` reference in this document is for `9ebb87513` (`jods@4.10.0`, refreshed from `6cd65753a`, including `src/element/index.ts` lines updated for PR #537).
 - **Source inventory:** independent coverage inventory of `clamstew/jods` @ `f4c60f9`, with line numbers remapped to `9ebb87513` (125 items; 80 in reactive core across `src/core`, `src/batch`, `src/computed`, `src/diff`, `src/json`, `src/life-cycle`)
@@ -12,7 +12,7 @@
 
 ## Summary
 
-All line numbers in this document refer to `clamstew/jods` @ `4edf0dba25ff62d186fb265ae7b0d84a2a5c83ef`. Counts below equal the row counts of the tables that follow and of `coverage.json`.
+All live line numbers in this document refer to `clamstew/jods` @ `e434023bb4f601ccce682eec960a360a1d42bee9` (`jods@6.0.0`). **Note:** `HistoryCore.tla` is **not re-modeled for 6.0** (PR #639 replaced 5.x snapshot-based `entries[]` with change-based `Step[]` undo in `src/history/core.ts:1-203`). Counts below equal the row counts of the tables that follow and of `coverage.json`.
 
 | Scope | Covered | Partly covered | Not covered | Total |
 |---|---:|---:|---:|---:|
@@ -24,7 +24,7 @@ All line numbers in this document refer to `clamstew/jods` @ `4edf0dba25ff62d186
 | **Total inventory** | **39** | **13** | **73** | **125** |
 | PR #107 behaviors (`PR107-P1`..`PR107-P17`, tracked separately, not part of the 125 inventory items) | 0 | 10 | 7 | 17 |
 
-## HistoryCore action -> source mapping (line numbers @ 4edf0dba2; TLC mode main = 4edf0dba2 behaviour)
+## HistoryCore action -> source mapping (NOT re-modeled for 6.0; 5.x snapshot model vs 6.0 change-based src/history/core.ts:1-203)
 
 | TLA+ action | Source file & lines | Function(s) | Inventory IDs | Notes |
 |---|---|---|---|---|
@@ -60,7 +60,7 @@ All line numbers in this document refer to `clamstew/jods` @ `4edf0dba25ff62d186
 - `ThrottleCoalescesWrites` is vacuous whenever `ThrottleMs = 0` (its antecedent is false), including the default cfg. It is meaningful in `main_throttle100`, where it **PASS**es on `main` @ `a8e0affb` (PR #116 / #147 implemented coalescing), and still **FAIL**s in historical `main_25abae0f_throttle100` (pre-#116 `HIST-8`). It is weak: it allows up to 2 entries and says nothing about writes after a `Tick`.
 - `fixed` mode is a proposed design, not an implemented PR; it still shows the 10 ms lock bug because the proposed fixes did not address it.
 
-## Modeled Actions & Interleavings -> Source Code Mapping (line numbers @ 4edf0dba2; TLC mode main = 4edf0dba2 behaviour)
+## Modeled Actions & Interleavings -> Source Code Mapping (line numbers @ e434023bb; TLC mode main = e434023bb behaviour)
 
 | TLA+ Model | Action / Transition | Source File & Lines | Function(s) | Inventory IDs |
 |---|---|---|---|---|
@@ -80,7 +80,7 @@ All line numbers in this document refer to `clamstew/jods` @ `4edf0dba25ff62d186
 | `ComputedCore.tla` | `BeginBatch` / `CommitBatch` | `src/batch/index.ts:8-48, 225-264`, `src/core/computed-value.ts:1-33`, `src/core/store/engine.ts:105-289, 125-139` | `flushOuterBatchNotifications`, `markAllComputedDirty`, `flushDeferredSignalNotifications` | CORE-008, 009, 058, 065, 071, PR107-P9 |
 | `MultiStoreBatch.tla` | `StartBatch` / `WriteStore` / `EndBatch` | `src/core/store/engine.ts:354-381, 27-33`, `src/batch/index.ts:8-48`, `src/core/store/engine.ts:523-545`, `src/core/store/engine.ts:602-632` | global `batchStack`, `isBatchActive`, `batch`, `queueStoreTrackersForKey` | CORE-004, 007, 008, 036, 037, 055, 058..061, PR107-P8 |
 
-### Property notes for TLC mode `main` (models `main` @ `4edf0dba2`; the historical comparison mode `main_f4c60f9` is `ComputedEdgeCases` only)
+### Property notes for TLC mode `main` (models `main` @ `e434023bb`; the historical comparison mode `main_f4c60f9` is `ComputedEdgeCases` only)
 
 - `StoreCore.LatestStateWhenIdle`: the earlier failure on `main` came from the re-entrant abstraction (a key-tracking subscriber that reverted its own key was not re-notified in the model, while JS re-notifies it through the `__rq` follow-up, `[0,1,0]`). The model now re-notifies such subscribers, notifies the other eligible subscribers of the triggering write, and treats a `skipInitialCall` subscriber as not yet called. A global subscriber is not re-notified by its own re-entrant write in JS; the specification variable `selfReentered` records that case until the subscriber is notified again. With these changes the invariant passes on `main`.
 - `ComputedCore.BatchSnapshotFresh`: previously compared the batch-commit snapshot with `x` after later writes, so it failed on `main` for `BeginBatch -> CommitBatch -> WriteX`. It now compares against `snapX`, the value of `x` at commit time, and passes on `main`. It still fails on `main_e857da1` (CE-3/CE-4 era staleness).
@@ -172,7 +172,7 @@ All line numbers in this document refer to `clamstew/jods` @ `4edf0dba25ff62d186
 | CORE-079 | dev checks | `src/core/store/serializable.ts:1-161` | `checkStoreStateSerializable / walk` | **not covered** | - | Dev-only checkStoreStateSerializable. |
 | CORE-080 | test hooks | `src/test/engineTestUtils.ts` | `activeTestHooks` | **not covered** | - | Dev-only activeTestHooks harness. |
 
-## History inventory items (line numbers @ 4edf0dba2; TLC mode main = 4edf0dba2 behaviour)
+## History inventory items (line numbers @ e434023bb; TLC mode main = e434023bb behaviour)
 
 | ID | Source (`file:lines`) | Status | Notes |
 |---|---|---|---|
@@ -185,7 +185,7 @@ All line numbers in this document refer to `clamstew/jods` @ `4edf0dba25ff62d186
 | HIST-087 | `src/history/test-adapter.ts:1-185` | **not covered** | Test-only adapter. |
 | HIST-088 | `src/history/types.ts:1-25` | **partly covered** | throttleMs (#116 / #147) coalescing, navigation/clear flush, and destroy cancel modeled on main @ `cdc267c0`. |
 
-## PR #107 behaviors (line numbers @ 4edf0dba2; TLC mode main = 4edf0dba2 behaviour)
+## PR #107 behaviors (line numbers @ e434023bb; TLC mode main = e434023bb behaviour)
 
 Behaviors added or changed by PR #107. Status is honest: `partial` means some model touches the surrounding behavior; `uncovered` means no model covers it.
 
@@ -222,7 +222,7 @@ The following `src/core` behaviors are explicitly out of scope for this first ve
 
 ---
 
-## Model Permutations -> Source Code (line numbers @ 4edf0dba2; TLC mode main = 4edf0dba2 behaviour)
+## Model Permutations -> Source Code (line numbers @ e434023bb; TLC mode main = e434023bb behaviour)
 
 Outcomes are stated for TLC mode `main` (which models `main` @ fc01b76f) and, where relevant, the earlier baseline `main_e857da1`. Line numbers are a8e0affb.
 
@@ -350,3 +350,9 @@ Outcomes are stated for TLC mode `main` (which models `main` @ fc01b76f) and, wh
 - **Child lifecycle read isolation (PR #614 `44ac0978e`, fix #603):** wraps child lifecycle hooks in `watch(0, () => ...)` at `src/element/index.ts:329` (`ondisconnect`), `377` (`build`), and `405, 411` (`onconnect`) so store reads inside child hooks never subscribe an enclosing parent `_paint()` watcher (0 line shifts, file remains 517 lines; outside `ElementBinding.tla`'s single-element abstraction; verified by `src/__tests__/element/child-hook-track.test.ts` 8/8 and `src/__tests__/element/element.test.ts` 101/101). Also moves `fieldsOf` descriptor lookup inside `checkForms()` in dev-only `src/element/hints.ts` (129 lines, unmodeled).
 - **CI copy hygiene, docs parity, and MCP export checks (PR #615 `8b889a00f`):** adds `jods/html/hydrate` coding-agent page entry in `AGENTS.d.ts` plus em-dash comment/string cleanups in `src/stream/{core,source,types,utils}.ts` and `src/frameworks/react/debugger/{debugger.ts,debugger.tsx,index.ts}` (0 line shifts, 0 reactive-core changes, outside `formal/tla/` scope).
 - **Chromium dist verification suite (PR #616 `85e52f3d8`):** adds browser dist tests and `verify-jods` skill (no `src/` changes; outside `formal/tla/` scope).
+
+### Changes in `jods@6.0.0` (`e434023bb`, tag `v6.0.0`, Release PR #634 + PR #645 on 2026-12-28)
+- **`src/core/store/engine.ts` (751 -> 653 lines, PR #598):** `onUpdate()` and `subscribe()` now track only exact read paths; `Slot` and `deep` were removed. All 7 non-history TLA+ specs (`StoreCore`, `ComputedCore`, `ComputedEdgeCases`, `DynamicDeps`, `MultiStoreBatch`, `NestedAndNotify`, `ElementBinding`) still match 6.0.0 semantically; all line references and all 20 spec SHA-256 hashes are refreshed.
+- **`src/history/core.ts` (571 -> 203 lines, PR #639):** Rewritten to change-based `Step[]` undo with turn-based microtask coalescing (`queueMicrotask(end)`), `flush()`, `length`, `currentIndex`, `travelTo()`, `stays()`, and `join(last)` `throttleMs`; removed `getEntries()`, `getCurrentIndex()`, `back()`, `forward()`, `pulse.ts`, and `snapshot.ts`. **`HistoryCore.tla` is not re-modeled for 6.0.**
+- **`src/element/index.ts` (489 -> 439 lines, PR #626) & `src/element/ancestor.ts` (PR #623):** Compacted prop getters/setters into `names()` and updated `ancestor()` to walk `assignedSlot`. `ElementBinding.tla` line refs refreshed.
+- **Checkers on `e434023bb`:** `run-all.mjs` 168 checks (116 pass, 52 expected CE); `trace-validator.mjs` 30/37 admitted (all 23 StoreCore/ComputedCore/MultiStoreBatch traces admitted; 7/14 HistoryCore traces diverge against 5.x `HistoryCore.tla`); `property-tests.mjs` 27/29 pass (expected `PBT-H3`/`PBT-H4`, ported off `getEntries()` and root `diff`); `repro-bugs.mjs` 1/20 (`CE-7`); `repro-history.mjs` 3/13 (`HIST-2`/`HIST-6` intentional via `stays()`, plus `HIST-3` regression on redo across `delete s.computed`).
