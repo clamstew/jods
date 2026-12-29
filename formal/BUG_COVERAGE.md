@@ -572,7 +572,7 @@ HIST-11 notes: the added-key case reproduces for top-level keys. In the same che
 ### FV-500-1: Throwing batch(A, fn) after beginBatch(B) leaves store B permanently leaked on G.batches
 - **Link:** https://github.com/clamstew/jods/pull/530#issuecomment-8070531553 (related: https://github.com/clamstew/jods/pull/530, https://github.com/clamstew/jods/pull/550, https://github.com/clamstew/jods/pull/559, https://github.com/clamstew/jods/pull/560)
 - **Status:** `fixed_on_main` (fixed in PR #559 `90da6a290`; verified NOT_REPRO on `e434023bb` / `jods@6.0.0`) | **Coverage:** **covered**
-- **Source (`39b5097f`, `jods@6.2.0`):** `src/batch/index.ts:31-48 (finally unwinds while (batches.length > at) close() on lines 39-40)`; `src/core/store/engine.ts:91-101, 334-358 (G.batches, open/deliver/close)`
+- **Source (`39b5097f`, `jods@6.2.0`):** `src/batch/index.ts:31-48 (finally unwinds while (batches.length > at) close() on lines 39-40)`; `src/core/store/engine.ts:91-101, 334-356 (G.batches, open/deliver/close)`
 - **Model:** `tla/MultiStoreBatch.tla` | **Actions:** `StartBatch`, `WriteStore`, `ThrowOuterBatch` | **Properties:** `NoLeakedCrossStoreBatch`
 - **TLC Results:** `main`: PASS (gen=375, distinct=156); `fixed`: PASS (gen=375, distinct=156); `main_7c170c46`: FAIL (gen=149, distinct=87)
 - **Notes:** Found during the PR #530 audit and open in `jods@5.0.0`/`5.0.1`; fixed in PR #559 (`90da6a290`, shipped in `jods@5.0.2`). Verified fixed by trace `M5`, `repro-bugs.mjs` (`FV-500-1` NOT_REPRO), and `PBT-17` (200/200 pass). Model boundary: assumes subscriber callbacks run by `close()` during unwind do not themselves throw.

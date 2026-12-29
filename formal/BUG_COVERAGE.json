@@ -1000,7 +1000,7 @@
         "commit": "39b5097f587cd3de5fea39ad1ad8bfea9a8026aa",
         "files": [
           "src/batch/index.ts:31-48 (finally unwinds while (batches.length > at) close() on lines 39-40)",
-          "src/core/store/engine.ts:90-100, 354-380 (G.batches, open/deliver/close)"
+          "src/core/store/engine.ts:91-101, 334-356 (G.batches, open/deliver/close)"
         ]
       },
       "coverageStatus": "covered",
