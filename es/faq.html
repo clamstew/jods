@@ -23,7 +23,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/es/assets/css/styles.f174f71f.css">
-<script src="/es/assets/js/runtime~main.c708cc2a.js" defer="defer"></script>
+<script src="/es/assets/js/runtime~main.0337719e.js" defer="defer"></script>
 <script src="/es/assets/js/main.386419cb.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -146,7 +146,7 @@
 <p>El padre escucha con <code>@pick=${e =&gt; theme.color = e.detail}</code>. Sin <code>bubbles</code>, solo lo oye quien escucha en el propio hijo. Sin <code>composed</code>, no sale de un shadow root. <a href="/es/guides/web-components#events">Más</a></p>
 <h3 class="anchor anchorWithStickyNavbar_gDIi" id="own-state">¿Cómo doy a cada elemento su propio estado?<a href="#own-state" class="hash-link" aria-label="Enlace directo al ¿Cómo doy a cada elemento su propio estado?" title="Enlace directo al ¿Cómo doy a cada elemento su propio estado?">​</a></h3>
 <p>Haz del store un campo de la clase: <code>state = store({ open: false })</code>, y léelo con <code>render({ state })</code>. Un store fuera de la clase lo comparten todos los elementos.</p>
-<p>Los campos normales de clase como <code>open = false</code> no son reactivos. Pon el valor en un store, o llama a <code>this.update()</code> después de esa asignación si quieres un re-render manual. Eso cubre solo esa asignación. Para contabilidad que no debe volver a renderizar, usa <code>_field</code> o <code>#field</code>.</p>
+<p>Los campos normales de clase como <code>open = false</code> no son reactivos. Pon el valor en un store. O llama a <code>this.update()</code> después de cada cambio en un campo normal. Para contabilidad que no debe volver a renderizar, usa <code>_field</code> o <code>#field</code>.</p>
 <p>Solo en builds de desarrollo, si <code>render()</code> leyó el campo, después le asignaste un valor y no hubo un nuevo render, <code>jods/element</code> avisa una vez por clase y campo. Los cambios in situ como <code>this.items.push(x)</code> o <code>this.draft.text = &quot;hi&quot;</code> no generan aviso. El aviso añade 0 B en producción. <a href="/es/guides/web-components#own-fields-not-reactive">Más</a></p>
 <h3 class="anchor anchorWithStickyNavbar_gDIi" id="shadow-root">Mi CSS o Tailwind no hace nada en un componente. ¿Hay un shadow root?<a href="#shadow-root" class="hash-link" aria-label="Enlace directo al Mi CSS o Tailwind no hace nada en un componente. ¿Hay un shadow root?" title="Enlace directo al Mi CSS o Tailwind no hace nada en un componente. ¿Hay un shadow root?">​</a></h3>
 <p>Solo si escribiste <code>static shadow = true</code>. Entonces el CSS de la página queda fuera, y <code>static styles</code> es para el tuyo: va bien para widgets en páginas de otras personas. Sin esa línea, el componente es parte de la página: tu CSS y Tailwind funcionan en él, y <code>document.querySelector()</code> encuentra lo que hay dentro. Tailwind además tiene que leer los archivos con tus plantillas. <a href="/es/guides/web-components#styling">Más</a></p>

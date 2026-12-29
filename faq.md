@@ -271,7 +271,7 @@ The parent listens with `@pick=${e => theme.color = e.detail}`. Without `bubbles
 
 Make the store a field of the class: `state = store({ open: false })`, and read it with `render({ state })`. A store outside the class is shared by all elements.
 
-Plain class fields such as `open = false` are not reactive. Put the value in a store, or call `this.update()` after that assignment when you want one manual re-render. That covers only that assignment. For bookkeeping that should not re-render, use `_field` or `#field`.
+Plain class fields such as `open = false` are not reactive. Put the value in a store. Or call `this.update()` after each change to a plain field. For bookkeeping that should not re-render, use `_field` or `#field`.
 
 In development builds only, if `render()` read the field, you later assigned a value to it, and nothing re-rendered, `jods/element` warns once per class and field. In-place changes such as `this.items.push(x)` or `this.draft.text = "hi"` do not warn. The warning adds 0 B in production. [More](https://jods.run/guides/web-components.md#own-fields-not-reactive)
 

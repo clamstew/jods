@@ -271,7 +271,7 @@ El padre escucha con `@pick=${e => theme.color = e.detail}`. Sin `bubbles`, solo
 
 Haz del store un campo de la clase: `state = store({ open: false })`, y léelo con `render({ state })`. Un store fuera de la clase lo comparten todos los elementos.
 
-Los campos normales de clase como `open = false` no son reactivos. Pon el valor en un store, o llama a `this.update()` después de esa asignación si quieres un re-render manual. Eso cubre solo esa asignación. Para contabilidad que no debe volver a renderizar, usa `_field` o `#field`.
+Los campos normales de clase como `open = false` no son reactivos. Pon el valor en un store. O llama a `this.update()` después de cada cambio en un campo normal. Para contabilidad que no debe volver a renderizar, usa `_field` o `#field`.
 
 Solo en builds de desarrollo, si `render()` leyó el campo, después le asignaste un valor y no hubo un nuevo render, `jods/element` avisa una vez por clase y campo. Los cambios in situ como `this.items.push(x)` o `this.draft.text = "hi"` no generan aviso. El aviso añade 0 B en producción. [Más](https://jods.run/es/guides/web-components.md#own-fields-not-reactive)
 

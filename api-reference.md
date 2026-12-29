@@ -378,7 +378,7 @@ Call `define()` after the class. If the tag exists already, it does nothing.
 | `signal` | An `AbortSignal` that ends when the element leaves the page. Use it in `onconnect()` or in a handler, for `fetch()` and `addEventListener()` |
 | `update()` | Asks for a new render |
 
-Own plain class fields are not reactive. Prefer `state = store({ open: false })` for UI state, or call `this.update()` after that assignment when you want one manual re-render. That covers only that assignment. Use `_field` or `#field` for bookkeeping that should not re-render. `jods/element` warns only in development builds. The warning fires only when `render()` or `onrender()` read the field, you later assigned a value to it, and nothing re-rendered. In-place changes such as `this.items.push(x)` or `this.draft.text = "hi"` do not warn. The warning adds 0 B in production. See [Plain class fields are not reactive](https://jods.run/guides/web-components.md#own-fields-not-reactive).
+Own plain class fields are not reactive. Prefer `state = store({ open: false })` for UI state. Or call `this.update()` after each change to a plain field. Use `_field` or `#field` for bookkeeping that should not re-render. `jods/element` warns only in development builds. The warning fires only when `render()` or `onrender()` read the field, you later assigned a value to it, and nothing re-rendered. In-place changes such as `this.items.push(x)` or `this.draft.text = "hi"` do not warn. The warning adds 0 B in production. See [Plain class fields are not reactive](https://jods.run/guides/web-components.md#own-fields-not-reactive).
 
 ### `ancestor` (`jods/element`) {#ancestor}
 

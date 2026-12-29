@@ -23,7 +23,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/assets/css/styles.d730cc77.css">
-<script src="/assets/js/runtime~main.77968004.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.8551f7b5.js" defer="defer"></script>
 <script src="/assets/js/main.76e916f4.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -146,7 +146,7 @@
 <p>The parent listens with <code>@pick=${e =&gt; theme.color = e.detail}</code>. Without <code>bubbles</code>, only a listener on the child itself hears it. Without <code>composed</code>, it does not leave a shadow root. <a href="/guides/web-components#events">More</a></p>
 <h3 class="anchor anchorWithStickyNavbar_gDIi" id="own-state">How do I give each element its own state?<a href="#own-state" class="hash-link" aria-label="Direct link to How do I give each element its own state?" title="Direct link to How do I give each element its own state?">​</a></h3>
 <p>Make the store a field of the class: <code>state = store({ open: false })</code>, and read it with <code>render({ state })</code>. A store outside the class is shared by all elements.</p>
-<p>Plain class fields such as <code>open = false</code> are not reactive. Put the value in a store, or call <code>this.update()</code> after that assignment when you want one manual re-render. That covers only that assignment. For bookkeeping that should not re-render, use <code>_field</code> or <code>#field</code>.</p>
+<p>Plain class fields such as <code>open = false</code> are not reactive. Put the value in a store. Or call <code>this.update()</code> after each change to a plain field. For bookkeeping that should not re-render, use <code>_field</code> or <code>#field</code>.</p>
 <p>In development builds only, if <code>render()</code> read the field, you later assigned a value to it, and nothing re-rendered, <code>jods/element</code> warns once per class and field. In-place changes such as <code>this.items.push(x)</code> or <code>this.draft.text = &quot;hi&quot;</code> do not warn. The warning adds 0 B in production. <a href="/guides/web-components#own-fields-not-reactive">More</a></p>
 <h3 class="anchor anchorWithStickyNavbar_gDIi" id="shadow-root">My CSS or Tailwind does nothing in a component. Is there a shadow root?<a href="#shadow-root" class="hash-link" aria-label="Direct link to My CSS or Tailwind does nothing in a component. Is there a shadow root?" title="Direct link to My CSS or Tailwind does nothing in a component. Is there a shadow root?">​</a></h3>
 <p>Only if you wrote <code>static shadow = true</code>. Then the page&#x27;s CSS stays out, and <code>static styles</code> is for your own: good for widgets on other people&#x27;s pages. Without that line, the component is part of the page: your CSS and Tailwind work in it, and <code>document.querySelector()</code> finds what is in it. Tailwind also has to scan the files with your templates. <a href="/guides/web-components#styling">More</a></p>
