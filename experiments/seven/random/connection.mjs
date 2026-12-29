@@ -217,6 +217,13 @@ const data = { title: "Board", tasks: [{ id: 1, text: "one", done: false }, { id
     cut(); lines.pop(); begin(); net.server.own.y = 1; flush(); while (!a.link.open) await wait(50), run();
     is("what was lost there is gone here too, and what is new is here", [a.s.user, a.s.own], [net.server.user, net.server.own]); is("what the server has", [net.server.user, net.server.own], [{ name: "Ada", city: "Oak" }, { y: 1 }]);
   }
+  { // The server writes something and ends. That is still on its way to a when b, which is connected again already, tells a of the next start
+    const { lines, open } = device(), net = { up: true, server: store(structuredClone(start)) }, a = open(net), b = open(net); run(); const [wa, wb] = wires.splice(-2);
+    net.server.user.name = "Ada"; flush(); await wait(3); wb.close(); net.server = store(structuredClone(start)); net.server.own.y = 1; flush(); while (!b.link.open) await wait(50), run();
+    a.hears(lines().at(-1)); flush(); is("a knows the next start", [a.s.user.name, a.s.own.y], ["Pip", 1]);
+    wa.run(); flush(); is("what the server wrote before it ended does not come back", a.s.user.name, "Pip");
+    while (!a.link.open) await wait(50), run(); is("and a is connected to the next one", [a.s, b.s].map((s) => [s.user.name, s.own.y]), Array(2).fill(["Pip", 1])); a.close(); b.close();
+  }
   { // The server does not allow to move a row
     const list = [1, 2, 3].map((id) => ({ id })), net = { up: true, server: store({ list }), options: { canWrite: () => false } }, a = page(net, { list }); run();
     a.s.list.reverse(); run(); is("a move that is not allowed goes back", [a.s.list.map((x) => x.id), a.link.waiting], [[1, 2, 3], 0]);

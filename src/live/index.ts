@@ -88,7 +88,8 @@ const equal = (link: Link, r: Recorder): Stop => {
 const page = (connect: () => Link, r: Recorder): Stop => {
   const state = createStore({ open: false, waiting: 0 });
   // flying: what the server was told, and did not answer yet. old: the oldest of it when we looked last
-  let link: Link | undefined, flying: Op[][] = [], old: any, pause = 500, timer: any;
+  // start: which start of the server this connection is about
+  let link: Link | undefined, flying: Op[][] = [], old: any, pause = 500, timer: any, start: string;
   const send = (ops: Op[]): void => {
     flying.push(ops);
     link!.send!(text({ ops }));
@@ -111,11 +112,15 @@ const page = (connect: () => Link, r: Recorder): Stop => {
   };
   const dial = (): void => {
     clearTimeout(timer);
-    const own = (link = connect()), hello = () => own.send!(text({ hi: r.root.o![1], at: r.at }));
+    const own = (link = connect()), hello = () => own.send!(text({ hi: (start = r.root.o![1]), at: r.at }));
     flying = [[]];
     own.addEventListener("message", ({ data }) => {
       if (link !== own) return;
-      const m = read(data), sent = (m.ok && flying.shift()) || [], done = (i: number) => (r.done.set(sent[i][1], sent[i][0]), sent[i]);
+      // The server started again, and another tab has told us already. What still comes from the start before does not count
+      const m = read(data), first = m.ops![0], name = first && !first[2].length ? first[1] : start;
+      if (r.root.o![1] !== start && r.root.o![1] !== name) return lost();
+      start = name;
+      const sent = (m.ok && flying.shift()) || [], done = (i: number) => (r.done.set(sent[i][1], sent[i][0]), sent[i]);
       const no = (m.no || []).map(done), fix = (m.fix || []).map(([i, n]) => ((done(i)[0] = n), sent[i]));
       r.at = m.at!;
       r.count = Math.max(r.count, m.now!);
