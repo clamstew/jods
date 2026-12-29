@@ -64,11 +64,10 @@ Cuando el marcado se escribe en HTML (`<x-tabs><x-tab>`), el padre no renderiza 
 
 Pasa siempre la clase del padre (`ancestor(this, XTabs)`). Nunca pases un selector de etiqueta como `"x-tabs"`. Importar `XTabs` evita la trampa silenciosa del orden de actualización y da inferencia completa de TypeScript.
 
-Falla en alto cuando falta el padre. No lo ocultes detrás de `?.`:
+`ancestor()` lanza un error cuando no hay un padre que coincida. Pasa `{ optional: true }` para obtener `null` en su lugar:
 
 ```js
-const host = ancestor(this, XTabs);
-if (!host) throw new Error("<x-tab> must be placed inside <x-tabs>");
+const { tabs } = ancestor(this, XTabs);
 ```
 
 En la 6.0, `ancestor()` recorre `n.assignedSlot || n.parentNode || n.host`. Un hijo en un slot encuentra un envoltorio alrededor de `<slot>` dentro de un shadow root abierto. Los shadow roots cerrados siguen cayendo en `parentNode` / `host` porque `assignedSlot` es `null`.
@@ -99,9 +98,7 @@ class XTab extends JodsElement {
   static shadow = true;
   static props = { name: "" };
   render({ name }) {
-    const host = ancestor(this, XTabs);
-    if (!host) throw new Error("<x-tab> must be placed inside <x-tabs>");
-    const { tabs } = host;
+    const { tabs } = ancestor(this, XTabs);
     return html`
       <button
         ?data-active=${tabs.active === name}

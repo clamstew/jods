@@ -355,13 +355,22 @@ Llama a `define()` después de la clase. Si la etiqueta ya existe, no hace nada.
 
 ### `ancestor` (`jods/element`) {#ancestor}
 
-Encuentra el ancestro más cercano por constructor o selector CSS. A diferencia de `closest()`, recorre el Shadow DOM (`parentNode` o `host`). Devuelve `null` cuando no hay coincidencia. El nodo de partida no cuenta como coincidencia.
+Encuentra el ancestro más cercano por constructor o selector CSS. A diferencia de `closest()`, recorre el Shadow DOM (`parentNode` o `host`). Lanza un error cuando no hay coincidencia. El nodo de partida no cuenta como coincidencia.
 
 ```js
 import { ancestor, JodsElement } from "jods/element";
 
-const tabs = ancestor(this, XTabs); // tipado como XTabs | null
-const host = ancestor(this, "x-tabs"); // Element | null
+const tabs = ancestor(this, XTabs); // tipado como XTabs
+const host = ancestor(this, "x-tabs"); // Element
+```
+
+Una coincidencia por constructor lanza `<x-tab> must be inside <x-tabs>`, usando `customElements.getName(Target)` o el nombre de la clase. Una coincidencia por selector lanza `<x-foo> has no ancestor matching "div.wrap"`.
+
+Pasa `{ optional: true }` para devolver `null` en su lugar:
+
+```js
+const tabs = ancestor(this, XTabs, { optional: true }); // XTabs | null
+const host = ancestor(this, "x-tabs", { optional: true }); // Element | null
 ```
 
 - **Los booleanos de `static props` siguen los atributos booleanos de HTML.** Un atributo ausente significa `false`. Así, `static props = { enabled: true }` pasa a `false` al montar si el atributo no está. Pon los booleanos en `false` por defecto, y usa un nombre que sea positivo cuando el atributo está, como `disabled: false` o `open: false`.

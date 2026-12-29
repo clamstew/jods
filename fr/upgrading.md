@@ -94,6 +94,7 @@ Ces changements peuvent compter si vous venez de la 6.0 :
 | Depuis | Ce qui a changé |
 | --- | --- |
 | Après 6.0 | `jods/react` a besoin de React 18 ou plus récent. Il utilise `useSyncExternalStore` depuis `"react"`. React 16.8 et 17 ne sont plus pris en charge. Le `useJods(store, selector, isEqual)` optionnel évite les rendus quand la valeur sélectionnée ne change pas. |
+| 6.1 | `ancestor()` lève une erreur quand aucun parent ne correspond. Passez `{ optional: true }` pour obtenir `null`. Préférez `const { tabs } = ancestor(this, XTabs);`. |
 
 ## Depuis la version 4 {#from-version-4}
 

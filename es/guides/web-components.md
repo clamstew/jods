@@ -46,7 +46,7 @@ class MyCounter extends JodsElement {
 }
 ```
 
-Dos copias de un widget en una página necesitan su propio store. Para un widget con componentes hijos, deja el store en el padre. `this.closest("x-tabs")` no atraviesa un shadow root. Usa `ancestor()` de `jods/element` para encontrar el padre a través del Shadow DOM. Prefiere la clase del padre (`ancestor(this, XTabs)`), no una etiqueta en string. Falla en alto si falta el padre. En la 6.0, `ancestor()` recorre los nodos `<slot>` asignados (`n.assignedSlot || n.parentNode || n.host`), así que un hijo en un slot encuentra un envoltorio alrededor de `<slot>` dentro de un shadow root abierto. Para la tabla completa de decisión (props, stores de módulo, Lit), ver [¿Dónde debe vivir el estado?](https://jods.run/es/where-state-lives.md).
+Dos copias de un widget en una página necesitan su propio store. Para un widget con componentes hijos, deja el store en el padre. `this.closest("x-tabs")` no atraviesa un shadow root. Usa `ancestor()` de `jods/element` para encontrar el padre a través del Shadow DOM. Prefiere la clase del padre (`ancestor(this, XTabs)`), no una etiqueta en string. `ancestor()` lanza un error cuando no hay un padre que coincida. Pasa `{ optional: true }` para obtener `null` en su lugar. En la 6.0, `ancestor()` recorre los nodos `<slot>` asignados (`n.assignedSlot || n.parentNode || n.host`), así que un hijo en un slot encuentra un envoltorio alrededor de `<slot>` dentro de un shadow root abierto. Para la tabla completa de decisión (props, stores de módulo, Lit), ver [¿Dónde debe vivir el estado?](https://jods.run/es/where-state-lives.md).
 
 ```js
 // x-tabs.ts
@@ -74,9 +74,7 @@ class XTab extends JodsElement {
   static shadow = true;
   static props = { name: "" };
   render({ name }) {
-    const host = ancestor(this, XTabs);
-    if (!host) throw new Error("<x-tab> must be placed inside <x-tabs>");
-    const { tabs } = host;
+    const { tabs } = ancestor(this, XTabs);
     return html`<button ?data-active=${tabs.active === name} @click=${() => { tabs.active = name; }}><slot></slot></button>`;
   }
 }

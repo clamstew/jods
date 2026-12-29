@@ -1296,13 +1296,22 @@ Llama a `define()` después de la clase. Si la etiqueta ya existe, no hace nada.
 
 #### `ancestor` (`jods/element`) {#ancestor}
 
-Encuentra el ancestro más cercano por constructor o selector CSS. A diferencia de `closest()`, recorre el Shadow DOM (`parentNode` o `host`). Devuelve `null` cuando no hay coincidencia. El nodo de partida no cuenta como coincidencia.
+Encuentra el ancestro más cercano por constructor o selector CSS. A diferencia de `closest()`, recorre el Shadow DOM (`parentNode` o `host`). Lanza un error cuando no hay coincidencia. El nodo de partida no cuenta como coincidencia.
 
 ```js
 import { ancestor, JodsElement } from "jods/element";
 
-const tabs = ancestor(this, XTabs); // tipado como XTabs | null
-const host = ancestor(this, "x-tabs"); // Element | null
+const tabs = ancestor(this, XTabs); // tipado como XTabs
+const host = ancestor(this, "x-tabs"); // Element
+```
+
+Una coincidencia por constructor lanza `<x-tab> must be inside <x-tabs>`, usando `customElements.getName(Target)` o el nombre de la clase. Una coincidencia por selector lanza `<x-foo> has no ancestor matching "div.wrap"`.
+
+Pasa `{ optional: true }` para devolver `null` en su lugar:
+
+```js
+const tabs = ancestor(this, XTabs, { optional: true }); // XTabs | null
+const host = ancestor(this, "x-tabs", { optional: true }); // Element | null
 ```
 
 - **Los booleanos de `static props` siguen los atributos booleanos de HTML.** Un atributo ausente significa `false`. Así, `static props = { enabled: true }` pasa a `false` al montar si el atributo no está. Pon los booleanos en `false` por defecto, y usa un nombre que sea positivo cuando el atributo está, como `disabled: false` o `open: false`.
@@ -4349,7 +4358,7 @@ class MyCounter extends JodsElement {
 }
 ```
 
-Dos copias de un widget en una página necesitan su propio store. Para un widget con componentes hijos, deja el store en el padre. `this.closest("x-tabs")` no atraviesa un shadow root. Usa `ancestor()` de `jods/element` para encontrar el padre a través del Shadow DOM. Prefiere la clase del padre (`ancestor(this, XTabs)`), no una etiqueta en string. Falla en alto si falta el padre. En la 6.0, `ancestor()` recorre los nodos `<slot>` asignados (`n.assignedSlot || n.parentNode || n.host`), así que un hijo en un slot encuentra un envoltorio alrededor de `<slot>` dentro de un shadow root abierto. Para la tabla completa de decisión (props, stores de módulo, Lit), ver [¿Dónde debe vivir el estado?](https://jods.run/es/where-state-lives.md).
+Dos copias de un widget en una página necesitan su propio store. Para un widget con componentes hijos, deja el store en el padre. `this.closest("x-tabs")` no atraviesa un shadow root. Usa `ancestor()` de `jods/element` para encontrar el padre a través del Shadow DOM. Prefiere la clase del padre (`ancestor(this, XTabs)`), no una etiqueta en string. `ancestor()` lanza un error cuando no hay un padre que coincida. Pasa `{ optional: true }` para obtener `null` en su lugar. En la 6.0, `ancestor()` recorre los nodos `<slot>` asignados (`n.assignedSlot || n.parentNode || n.host`), así que un hijo en un slot encuentra un envoltorio alrededor de `<slot>` dentro de un shadow root abierto. Para la tabla completa de decisión (props, stores de módulo, Lit), ver [¿Dónde debe vivir el estado?](https://jods.run/es/where-state-lives.md).
 
 ```js
 // x-tabs.ts
@@ -4377,9 +4386,7 @@ class XTab extends JodsElement {
   static shadow = true;
   static props = { name: "" };
   render({ name }) {
-    const host = ancestor(this, XTabs);
-    if (!host) throw new Error("<x-tab> must be placed inside <x-tabs>");
-    const { tabs } = host;
+    const { tabs } = ancestor(this, XTabs);
     return html`<button ?data-active=${tabs.active === name} @click=${() => { tabs.active = name; }}><slot></slot></button>`;
   }
 }
@@ -6346,6 +6353,7 @@ Estos cambios pueden importar si vienes de la 6.0:
 | Desde | Qué ha cambiado |
 | --- | --- |
 | Después de 6.0 | `jods/react` necesita React 18 o posterior. Usa `useSyncExternalStore` desde `"react"`. React 16.8 y 17 ya no están soportados. El `useJods(store, selector, isEqual)` opcional evita renders cuando el valor seleccionado no cambia. |
+| 6.1 | `ancestor()` lanza un error cuando no hay un padre que coincida. Pasa `{ optional: true }` para obtener `null`. Prefiere `const { tabs } = ancestor(this, XTabs);`. |
 
 ### Desde la versión 4 {#from-version-4}
 
@@ -6535,11 +6543,10 @@ Cuando el marcado se escribe en HTML (`<x-tabs><x-tab>`), el padre no renderiza 
 
 Pasa siempre la clase del padre (`ancestor(this, XTabs)`). Nunca pases un selector de etiqueta como `"x-tabs"`. Importar `XTabs` evita la trampa silenciosa del orden de actualización y da inferencia completa de TypeScript.
 
-Falla en alto cuando falta el padre. No lo ocultes detrás de `?.`:
+`ancestor()` lanza un error cuando no hay un padre que coincida. Pasa `{ optional: true }` para obtener `null` en su lugar:
 
 ```js
-const host = ancestor(this, XTabs);
-if (!host) throw new Error("<x-tab> must be placed inside <x-tabs>");
+const { tabs } = ancestor(this, XTabs);
 ```
 
 En la 6.0, `ancestor()` recorre `n.assignedSlot || n.parentNode || n.host`. Un hijo en un slot encuentra un envoltorio alrededor de `<slot>` dentro de un shadow root abierto. Los shadow roots cerrados siguen cayendo en `parentNode` / `host` porque `assignedSlot` es `null`.
@@ -6570,9 +6577,7 @@ class XTab extends JodsElement {
   static shadow = true;
   static props = { name: "" };
   render({ name }) {
-    const host = ancestor(this, XTabs);
-    if (!host) throw new Error("<x-tab> must be placed inside <x-tabs>");
-    const { tabs } = host;
+    const { tabs } = ancestor(this, XTabs);
     return html`
       <button
         ?data-active=${tabs.active === name}
