@@ -58,7 +58,7 @@ The check for `__proto__`, `constructor` and `prototype` stays in `jods/persist`
 `provide` and `consume` from `jods/context` are gone. Pick one of these:
 
 - Parent renders children: pass the store as a property, `.tabs=${this.tabs}`.
-- Markup in HTML (`<x-tabs><x-tab>`): `const { tabs } = ancestor(this, XTabs);`. Prefer the parent class, not a string tag. `ancestor()` throws by default. Pass `{ optional: true }` to get `null`. In 6.0, `ancestor()` also walks assigned `<slot>` nodes (`n.assignedSlot || n.parentNode || n.host`).
+- Markup in HTML (`<x-tabs><x-tab>`): `const host = ancestor(this, XTabs); if (!host) throw new Error("...");`. Prefer the parent class, not a string tag. In 6.0, `ancestor()` also walks assigned `<slot>` nodes (`n.assignedSlot || n.parentNode || n.host`).
 - One copy per page: `import { cart } from "./stores"`.
 - Lit `context-request` interop: use [`@lit/context`](https://lit.dev/docs/data/context/) ([#622](https://github.com/clamstew/jods/issues/622)).
 
@@ -97,6 +97,7 @@ These changes can matter if you come from 6.0:
 | From | What changed |
 | --- | --- |
 | After 6.0 | `jods/react` needs React 18 or later. It uses `useSyncExternalStore` from `"react"`. React 16.8 and 17 are no longer supported. Optional `useJods(store, selector, isEqual)` skips re-renders when the selected value is unchanged. |
+| 6.1 | `ancestor()` throws when no parent matches. Pass `{ optional: true }` to get `null`. Prefer `const { tabs } = ancestor(this, XTabs);`. |
 
 ## From version 4 {#from-version-4}
 
