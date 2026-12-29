@@ -1,0 +1,1157 @@
+{
+  "schema_version": 1,
+  "fixtures": {
+    "counter": "One button and a count. Click increments.",
+    "app": "A small todo app: add, toggle, remove, filter, and a count shared by two elements."
+  },
+  "releases": [
+    {
+      "jods_version": "6.0.0",
+      "jods_commit": "e434023b",
+      "measured_at": "2026-12-29T21:59:07.959Z",
+      "tools": {
+        "node": "24.x",
+        "pnpm": "10.11.0",
+        "bundler": "esbuild 0.25.12",
+        "minifier": "esbuild",
+        "gzip": "zlib level 9",
+        "browser": "not used (size and loc only)"
+      },
+      "libraries": [
+        {
+          "name": "jods",
+          "version": "6.0.0",
+          "entry": "jods + jods/element + jods/html",
+          "includes_store": true,
+          "size_gzip_b": {
+            "counter": 7318,
+            "app": 7724
+          },
+          "loc": {
+            "counter": 13,
+            "app": 79
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "owned by runtime scorecard; not measured by size harness"
+            }
+          ],
+          "notes": ""
+        },
+        {
+          "name": "lit",
+          "version": "3.3.3",
+          "entry": "lit (LitElement + html)",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": 6009,
+            "app": 6611
+          },
+          "loc": {
+            "counter": 17,
+            "app": 133
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "owned by runtime scorecard; not measured by size harness"
+            }
+          ],
+          "notes": ""
+        },
+        {
+          "name": "FAST Element",
+          "version": "3.1.4",
+          "entry": "@microsoft/fast-element",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": 15120,
+            "app": 19265
+          },
+          "loc": {
+            "counter": 18,
+            "app": 132
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "owned by runtime scorecard; not measured by size harness"
+            }
+          ],
+          "notes": ""
+        },
+        {
+          "name": "hybrids",
+          "version": "9.2.3",
+          "entry": "hybrids (html + define + store in app)",
+          "includes_store": true,
+          "size_gzip_b": {
+            "counter": 10218,
+            "app": 16970
+          },
+          "loc": {
+            "counter": 12,
+            "app": 90
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "owned by runtime scorecard; not measured by size harness"
+            }
+          ],
+          "notes": ""
+        },
+        {
+          "name": "atomico",
+          "version": "2.2.0",
+          "entry": "atomico (c + h + hooks)",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": 4404,
+            "app": 4830
+          },
+          "loc": {
+            "counter": 14,
+            "app": 113
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "owned by runtime scorecard; not measured by size harness"
+            }
+          ],
+          "notes": ""
+        },
+        {
+          "name": "Stencil",
+          "version": "4.45.8",
+          "entry": "@stencil/core (compiled dist-custom-elements, externalRuntime: false)",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": 4283,
+            "app": 5552
+          },
+          "loc": {
+            "counter": 15,
+            "app": 122
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "owned by runtime scorecard; not measured by size harness"
+            }
+          ],
+          "notes": "counter: Stencil dist-custom-elements with externalRuntime: false, then esbuild minify + gzip level 9; app: Stencil dist-custom-elements with externalRuntime: false, then esbuild minify + gzip level 9"
+        },
+        {
+          "name": "Lume Element",
+          "version": "0.17.1",
+          "entry": "@lume/element + solid-js/html",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": 18809,
+            "app": 19235
+          },
+          "loc": {
+            "counter": 14,
+            "app": 73
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "owned by runtime scorecard; not measured by size harness"
+            }
+          ],
+          "notes": ""
+        },
+        {
+          "name": "Web Component Base",
+          "version": "6.2.1",
+          "entry": "web-component-base (WebComponent + html)",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": 3283,
+            "app": 3850
+          },
+          "loc": {
+            "counter": 13,
+            "app": 120
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "owned by runtime scorecard; not measured by size harness"
+            }
+          ],
+          "notes": ""
+        }
+      ]
+    },
+    {
+      "jods_version": "6.1.0",
+      "jods_commit": "68e2f965",
+      "measured_at": "2026-12-29T21:59:07.959Z",
+      "tools": {
+        "node": "24.x",
+        "pnpm": "10.11.0",
+        "bundler": "esbuild 0.25.12",
+        "minifier": "esbuild",
+        "gzip": "zlib level 9",
+        "browser": "not used (size and loc only)"
+      },
+      "libraries": [
+        {
+          "name": "jods",
+          "version": "6.1.0",
+          "entry": "jods + jods/element + jods/html",
+          "includes_store": true,
+          "size_gzip_b": {
+            "counter": 7339,
+            "app": 7744
+          },
+          "loc": {
+            "counter": 13,
+            "app": 79
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "owned by runtime scorecard; not measured by size harness"
+            }
+          ],
+          "notes": ""
+        },
+        {
+          "name": "lit",
+          "version": "3.3.3",
+          "entry": "lit (LitElement + html)",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": 6009,
+            "app": 6611
+          },
+          "loc": {
+            "counter": 17,
+            "app": 133
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "owned by runtime scorecard; not measured by size harness"
+            }
+          ],
+          "notes": ""
+        },
+        {
+          "name": "FAST Element",
+          "version": "3.1.4",
+          "entry": "@microsoft/fast-element",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": 15120,
+            "app": 19265
+          },
+          "loc": {
+            "counter": 18,
+            "app": 132
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "owned by runtime scorecard; not measured by size harness"
+            }
+          ],
+          "notes": ""
+        },
+        {
+          "name": "hybrids",
+          "version": "9.2.3",
+          "entry": "hybrids (html + define + store in app)",
+          "includes_store": true,
+          "size_gzip_b": {
+            "counter": 10218,
+            "app": 16970
+          },
+          "loc": {
+            "counter": 12,
+            "app": 90
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "owned by runtime scorecard; not measured by size harness"
+            }
+          ],
+          "notes": ""
+        },
+        {
+          "name": "atomico",
+          "version": "2.2.0",
+          "entry": "atomico (c + h + hooks)",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": 4404,
+            "app": 4830
+          },
+          "loc": {
+            "counter": 14,
+            "app": 113
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "owned by runtime scorecard; not measured by size harness"
+            }
+          ],
+          "notes": ""
+        },
+        {
+          "name": "Stencil",
+          "version": "4.45.8",
+          "entry": "@stencil/core (compiled dist-custom-elements, externalRuntime: false)",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": 4283,
+            "app": 5552
+          },
+          "loc": {
+            "counter": 15,
+            "app": 122
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "owned by runtime scorecard; not measured by size harness"
+            }
+          ],
+          "notes": "counter: Stencil dist-custom-elements with externalRuntime: false, then esbuild minify + gzip level 9; app: Stencil dist-custom-elements with externalRuntime: false, then esbuild minify + gzip level 9"
+        },
+        {
+          "name": "Lume Element",
+          "version": "0.17.1",
+          "entry": "@lume/element + solid-js/html",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": 18809,
+            "app": 19235
+          },
+          "loc": {
+            "counter": 14,
+            "app": 73
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "owned by runtime scorecard; not measured by size harness"
+            }
+          ],
+          "notes": ""
+        },
+        {
+          "name": "Web Component Base",
+          "version": "6.2.1",
+          "entry": "web-component-base (WebComponent + html)",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": 3283,
+            "app": 3850
+          },
+          "loc": {
+            "counter": 13,
+            "app": 120
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "owned by runtime scorecard; not measured by size harness"
+            }
+          ],
+          "notes": ""
+        }
+      ]
+    },
+    {
+      "jods_version": "6.2.0",
+      "jods_commit": "39b5097f",
+      "measured_at": "2026-12-29T21:59:07.959Z",
+      "tools": {
+        "node": "24.x",
+        "pnpm": "10.11.0",
+        "bundler": "esbuild 0.25.12",
+        "minifier": "esbuild",
+        "gzip": "zlib level 9",
+        "browser": "not used (size and loc only)"
+      },
+      "libraries": [
+        {
+          "name": "jods",
+          "version": "6.2.0",
+          "entry": "jods + jods/element + jods/html",
+          "includes_store": true,
+          "size_gzip_b": {
+            "counter": 7339,
+            "app": 7744
+          },
+          "loc": {
+            "counter": 13,
+            "app": 79
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "owned by runtime scorecard; not measured by size harness"
+            }
+          ],
+          "notes": ""
+        },
+        {
+          "name": "lit",
+          "version": "3.3.3",
+          "entry": "lit (LitElement + html)",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": 6009,
+            "app": 6611
+          },
+          "loc": {
+            "counter": 17,
+            "app": 133
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "owned by runtime scorecard; not measured by size harness"
+            }
+          ],
+          "notes": ""
+        },
+        {
+          "name": "FAST Element",
+          "version": "3.1.4",
+          "entry": "@microsoft/fast-element",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": 15120,
+            "app": 19265
+          },
+          "loc": {
+            "counter": 18,
+            "app": 132
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "owned by runtime scorecard; not measured by size harness"
+            }
+          ],
+          "notes": ""
+        },
+        {
+          "name": "hybrids",
+          "version": "9.2.3",
+          "entry": "hybrids (html + define + store in app)",
+          "includes_store": true,
+          "size_gzip_b": {
+            "counter": 10218,
+            "app": 16970
+          },
+          "loc": {
+            "counter": 12,
+            "app": 90
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "owned by runtime scorecard; not measured by size harness"
+            }
+          ],
+          "notes": ""
+        },
+        {
+          "name": "atomico",
+          "version": "2.2.0",
+          "entry": "atomico (c + h + hooks)",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": 4404,
+            "app": 4830
+          },
+          "loc": {
+            "counter": 14,
+            "app": 113
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "owned by runtime scorecard; not measured by size harness"
+            }
+          ],
+          "notes": ""
+        },
+        {
+          "name": "Stencil",
+          "version": "4.45.8",
+          "entry": "@stencil/core (compiled dist-custom-elements, externalRuntime: false)",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": 4283,
+            "app": 5552
+          },
+          "loc": {
+            "counter": 15,
+            "app": 122
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "owned by runtime scorecard; not measured by size harness"
+            }
+          ],
+          "notes": "counter: Stencil dist-custom-elements with externalRuntime: false, then esbuild minify + gzip level 9; app: Stencil dist-custom-elements with externalRuntime: false, then esbuild minify + gzip level 9"
+        },
+        {
+          "name": "Lume Element",
+          "version": "0.17.1",
+          "entry": "@lume/element + solid-js/html",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": 18809,
+            "app": 19235
+          },
+          "loc": {
+            "counter": 14,
+            "app": 73
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "owned by runtime scorecard; not measured by size harness"
+            }
+          ],
+          "notes": ""
+        },
+        {
+          "name": "Web Component Base",
+          "version": "6.2.1",
+          "entry": "web-component-base (WebComponent + html)",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": 3283,
+            "app": 3850
+          },
+          "loc": {
+            "counter": 13,
+            "app": 120
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "owned by runtime scorecard; not measured by size harness"
+            }
+          ],
+          "notes": ""
+        }
+      ]
+    },
+    {
+      "jods_version": "6.2.1",
+      "jods_commit": "8c4d83ea",
+      "measured_at": "2026-12-29T21:59:07.959Z",
+      "tools": {
+        "node": "24.x",
+        "pnpm": "10.11.0",
+        "bundler": "esbuild 0.25.12",
+        "minifier": "esbuild",
+        "gzip": "zlib level 9",
+        "browser": "not used (size and loc only)"
+      },
+      "libraries": [
+        {
+          "name": "jods",
+          "version": "6.2.1",
+          "entry": "jods + jods/element + jods/html",
+          "includes_store": true,
+          "size_gzip_b": {
+            "counter": 7380,
+            "app": 7785
+          },
+          "loc": {
+            "counter": 13,
+            "app": 79
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "owned by runtime scorecard; not measured by size harness"
+            }
+          ],
+          "notes": ""
+        },
+        {
+          "name": "lit",
+          "version": "3.3.3",
+          "entry": "lit (LitElement + html)",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": 6009,
+            "app": 6611
+          },
+          "loc": {
+            "counter": 17,
+            "app": 133
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "owned by runtime scorecard; not measured by size harness"
+            }
+          ],
+          "notes": ""
+        },
+        {
+          "name": "FAST Element",
+          "version": "3.1.4",
+          "entry": "@microsoft/fast-element",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": 15120,
+            "app": 19265
+          },
+          "loc": {
+            "counter": 18,
+            "app": 132
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "owned by runtime scorecard; not measured by size harness"
+            }
+          ],
+          "notes": ""
+        },
+        {
+          "name": "hybrids",
+          "version": "9.2.3",
+          "entry": "hybrids (html + define + store in app)",
+          "includes_store": true,
+          "size_gzip_b": {
+            "counter": 10218,
+            "app": 16970
+          },
+          "loc": {
+            "counter": 12,
+            "app": 90
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "owned by runtime scorecard; not measured by size harness"
+            }
+          ],
+          "notes": ""
+        },
+        {
+          "name": "atomico",
+          "version": "2.2.0",
+          "entry": "atomico (c + h + hooks)",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": 4404,
+            "app": 4830
+          },
+          "loc": {
+            "counter": 14,
+            "app": 113
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "owned by runtime scorecard; not measured by size harness"
+            }
+          ],
+          "notes": ""
+        },
+        {
+          "name": "Stencil",
+          "version": "4.45.8",
+          "entry": "@stencil/core (compiled dist-custom-elements, externalRuntime: false)",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": 4283,
+            "app": 5552
+          },
+          "loc": {
+            "counter": 15,
+            "app": 122
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "owned by runtime scorecard; not measured by size harness"
+            }
+          ],
+          "notes": "counter: Stencil dist-custom-elements with externalRuntime: false, then esbuild minify + gzip level 9; app: Stencil dist-custom-elements with externalRuntime: false, then esbuild minify + gzip level 9"
+        },
+        {
+          "name": "Lume Element",
+          "version": "0.17.1",
+          "entry": "@lume/element + solid-js/html",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": 18809,
+            "app": 19235
+          },
+          "loc": {
+            "counter": 14,
+            "app": 73
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "owned by runtime scorecard; not measured by size harness"
+            }
+          ],
+          "notes": ""
+        },
+        {
+          "name": "Web Component Base",
+          "version": "6.2.1",
+          "entry": "web-component-base (WebComponent + html)",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": 3283,
+            "app": 3850
+          },
+          "loc": {
+            "counter": 13,
+            "app": 120
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "owned by runtime scorecard; not measured by size harness"
+            }
+          ],
+          "notes": ""
+        }
+      ]
+    }
+  ]
+}
