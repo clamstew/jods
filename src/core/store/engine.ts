@@ -6,7 +6,7 @@ export * from "../computed-value"; // so that dist/engine.js has all of the core
 import type { ComputeFunction } from "../../types";
 
 /** [source, key, value], one after the other in one flat list. */
-type Log = any[] & { k?: Source; o?: Set<Watcher>; x?: any }; // k: whose list of keys was read last. o: runs of computed values that it read before they were done. x: see noted()
+type Log = any[] & { k?: Source; o?: Set<Watcher>; x?: any; sy?: number }; // k: whose list of keys was read last. o: runs of computed values that it read before they were done. x: see noted(). sy: a Symbol key was read
 
 /** Someone who reads: a subscriber, an element, or a computed value while it runs. */
 export interface Watcher {
@@ -417,7 +417,8 @@ class Node implements Source {
         };
       return v;
     }
-    if (typeof k === "symbol") return v;
+    // sy: a user Symbol key is not tracked. Well-known symbols read as "Symbol.*".
+    if (typeof k === "symbol") return G.cur?.l && k.description?.[6] !== "." && (G.cur.l.sy = 1), v;
     if (G.cur) read(this, k, v);
     if (typeof v !== "object" || !v) return v;
     return this.s.wrap(v, this, k);
@@ -432,7 +433,7 @@ class Node implements Source {
     note(this);
     if (!Reflect.set(o, k, v)) return false;
     const keys = !old || o.length !== size;
-    if (keys) this.k++;
+    if (keys && typeof k !== "symbol") this.k++; // Symbol keys sit outside the JSON key set
     wake(this, v, (keys && Array.isArray(o)) || old?.set ? undefined : k); // of a list, `length` can change too, and a setter can write any key
     return true;
   }
@@ -441,7 +442,7 @@ class Node implements Source {
     if (had) note(this);
     if (!Reflect.deleteProperty(o, k)) return false;
     if (had) {
-      this.k++;
+      if (typeof k !== "symbol") this.k++;
       this.ks = 0; // so it has no more keys than the object
       wake(this, 0, k);
     }
@@ -508,9 +509,9 @@ export const api = {
       const old = w.l, { n } = s;
       watch(w, () => {
         fn();
-        if (w.l.length) return;
+        if (w.l.length || w.l.sy) return;
         // It read nothing: what it read before still counts. Nothing before either: it wants to know about everything.
-        if (!old.length) return whole(w, s, n);
+        if (!old.length && !old.sy) return whole(w, s, n);
         if (w.on) {
           w.l = old;
           refresh(w);

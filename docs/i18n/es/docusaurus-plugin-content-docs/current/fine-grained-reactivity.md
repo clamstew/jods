@@ -63,19 +63,13 @@ Mientras `showDetails` es false, un cambio de `count` no ejecuta esto. Cuando es
 
 Las listas de claves también cuentan. A `Object.keys(app.user)`, a `"age" in app.user` y a la lectura de una clave que aún no existe se les avisa cuando esa clave se añade o se borra.
 
-**Claves Symbol.** jods no sigue un valor leído bajo una clave Symbol.
-
-- `computed()`, `onUpdate()` y `useJods()` sin selector no siguen estos valores. El estado de jods está pensado como datos simples que se pueden serializar a JSON, y las claves Symbol no se pueden serializar.
-- Los objetos anidados siguen las mismas reglas para las claves Symbol.
+**Claves Symbol.** jods no sigue las claves Symbol definidas por el usuario. Cambiar, añadir o borrar una clave Symbol no actualiza `computed()`, `onUpdate()`, las listas de claves ni `useJods()` sin selector. Los objetos anidados siguen la misma regla. Un objeto normal bajo una clave Symbol sigue siendo el objeto original, así que cambiar sus propiedades no actualiza nada. Un store de jods anidado bajo una clave Symbol mantiene su propia reactividad.
 
 Hay excepciones.
 
-- `Object.keys()`, `in` y un spread sí notan cuando se añade o se borra una clave Symbol.
-- El código que sigue todo el store, por ejemplo con `getState()`, nota cada escritura en una clave Symbol.
-- `onUpdate()` y `useJods()` también siguen todo el store cuando lo único que leen es una clave Symbol de primer nivel.
-- Un selector de React que devuelve el valor bajo una clave Symbol también vuelve a renderizar cuando ese valor cambia.
-
-Un objeto normal guardado bajo una clave Symbol sigue siendo el objeto original. jods no lo envuelve en un proxy, así que cambiar sus propiedades no actualiza nada.
+- `getState()` y `JSON.stringify(state)` sí vuelven a ejecutarse tras una escritura Symbol. `getState()` conserva las claves Symbol. `JSON.stringify()` y `json()` las dejan fuera.
+- Un selector de React `useJods` que devuelve el valor bajo una clave Symbol aún puede volver a renderizar cuando ese valor cambia.
+- Los símbolos internos bien conocidos como `Symbol.iterator`, y `String(state)`, siguen todo el store.
 
 ## Conviene saber
 

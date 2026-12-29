@@ -35,19 +35,13 @@ counter.note = "Keys can be added later";
 
 **Dates, maps, sets and class instances** can be in a store, but a change inside them does not update the page. Put in a new one: `s.tags = new Set([...s.tags, "red"])`. Lists and plain objects need no such step, and [survive saving](/state-persistence#what-is-saved) better.
 
-**Symbol keys.** jods does not track a value read under a Symbol key.
-
-- `computed()`, `onUpdate()`, and `useJods()` without a selector do not track these values. jods state is meant to be plain JSON-serializable data, and Symbol keys cannot be serialized.
-- Nested objects follow the same rules for Symbol keys.
+**Symbol keys.** jods does not track user-defined Symbol keys. Changing, adding, or deleting a Symbol key does not wake `computed()`, `onUpdate()`, key lists, or `useJods()` without a selector. Nested objects follow the same rule. A plain object under a Symbol key stays raw, so changing its properties wakes nothing. A nested jods store under a Symbol key keeps its own reactivity.
 
 There are exceptions.
 
-- `Object.keys()`, `in`, and a spread still notice when a Symbol key is added or deleted.
-- Code that follows the whole store, for example with `getState()`, notices every write to a Symbol key.
-- `onUpdate()` and `useJods()` follow the whole store too when all they read is a top-level Symbol key.
-- A React selector that returns the value under a Symbol key also re-renders when that value changes.
-
-A plain object stored under a Symbol key stays raw. jods does not wrap it in a proxy, so changing its properties wakes nothing.
+- `getState()` and `JSON.stringify(state)` still re-run after a Symbol write. `getState()` keeps Symbol keys. `JSON.stringify()` and `json()` leave them out.
+- A React `useJods` selector that returns the value under a Symbol key can still re-render when that value changes.
+- Built-in well-known symbols such as `Symbol.iterator`, and `String(state)`, still follow the whole store.
 
 Two more methods are on the store:
 
@@ -502,7 +496,7 @@ Published builds have none of this. Vite (`vite dev`) and webpack (`mode: "devel
 
 ### ⚛️ React and Preact (`jods/react`, `jods/preact`) {#react}
 
-From `jods/react`, `const state = useJods(store)` returns the state. Without a selector, the component re-renders when a value it read has changed. Nested keys follow the same rule as `computed()` and `onUpdate()`. Reading `state.user.name` does not re-render when `user.age` changes. Replacing `user` does. Taking `state.user` without reading a key inside it does not follow `user.name = "Ash"`. `Object.keys(state.user)`, `"age" in state.user`, and `{ ...state.user }` follow keys that are added or deleted. Adding or deleting a Symbol key counts too, although jods does not track [values under Symbol keys](#store). Only reads during render count. A read in an effect or a click handler does not.
+From `jods/react`, `const state = useJods(store)` returns the state. Without a selector, the component re-renders when a value it read has changed. Nested keys follow the same rule as `computed()` and `onUpdate()`. Reading `state.user.name` does not re-render when `user.age` changes. Replacing `user` does. Taking `state.user` without reading a key inside it does not follow `user.name = "Ash"`. `Object.keys(state.user)`, `"age" in state.user`, and `{ ...state.user }` follow string keys that are added or deleted. Symbol keys do not count. See [Symbol keys](#store). Only reads during render count. A read in an effect or a click handler does not.
 
 `useJods(store, selector)` re-renders when the selected value changes. With `(s) => s.user`, an in-place write such as `user.age = 2` re-renders the component. A write to an unrelated key does not.
 

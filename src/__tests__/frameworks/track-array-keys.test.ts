@@ -35,7 +35,7 @@ describe("track array key-set reads", () => {
     expect(changedCalls).toBeLessThan(n);
   });
 
-  it("sees a deleted index, a filled hole, a custom key, and a Symbol key", () => {
+  it("sees a deleted index, a filled hole, and a custom key, and not a Symbol key", () => {
     const tag = Symbol("tag");
     const items: Array<string | undefined> & { extra?: number; [tag]?: number } = [
       "a",
@@ -74,6 +74,8 @@ describe("track array key-set reads", () => {
     void (tag in sym.items);
     (s.items as typeof items)[tag] = 1;
     expect(s.items.length).toBe(3);
+    expect(changed(box.l)).toBe(0);
+    (s.items as typeof items & { more?: number }).more = 1;
     expect(changed(box.l)).toBe(1);
   });
 });

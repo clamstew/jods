@@ -91,7 +91,7 @@ Server-rendered HTML: import `html` from `jods/html/hydrate` and set `static hyd
 - **`build(root)` runs once.** Make the elements here.
 - **`render()` runs on every change.** Update their text and properties here.
 
-**With `jods/h`** (4.62 kB in total with your store, against 7.23 kB for `jods/html`):
+**With `jods/h`** (4.67 kB in total with your store, against 7.27 kB for `jods/html`):
 
 ```js
 import { JodsElement } from "jods/element";
@@ -110,7 +110,7 @@ class AcornStash extends JodsElement {
 AcornStash.define("acorn-stash");
 ```
 
-**With only `jods/element`** (4.37 kB), make the elements with `document.createElement` instead of `h`.
+**With only `jods/element`** (4.41 kB), make the elements with `document.createElement` instead of `h`.
 
 For lists in these two, `reconcileList(parent, items, keyOf, render)` from `jods/list` keeps the row elements when the order changes.
 
@@ -179,26 +179,26 @@ More: [Bundle size](https://jods.run/bundle-size) · [API reference](https://jod
 
 | Subpath | Key exports | Adds (gzip) | Docs |
 | --- | --- | ---: | --- |
-| `jods` | `{ store }`, `computed`, `json`, `onUpdate` | **2.94 kB** with only `store` | [API](https://jods.run/api-reference) |
-| `jods/batch` | `batch`, `beginBatch`, `commitBatch` | +228 B | [Batch](https://jods.run/batch) |
+| `jods` | `{ store }`, `computed`, `json`, `onUpdate` | **2.98 kB** with only `store` | [API](https://jods.run/api-reference) |
+| `jods/batch` | `batch`, `beginBatch`, `commitBatch` | +230 B | [Batch](https://jods.run/batch) |
 | `jods/diff` | `diff` | +1.16 kB | [API](https://jods.run/api-reference#diff) |
-| `jods/i18n` | `i18n` | +476 B | [Localization](https://jods.run/i18n) |
-| `jods/element` | `JodsElement`, `define`, `ancestor` | +1.42 kB | [Web Components](https://jods.run/guides/web-components) |
+| `jods/i18n` | `i18n` | +478 B | [Localization](https://jods.run/i18n) |
+| `jods/element` | `JodsElement`, `define`, `ancestor` | +1.43 kB | [Web Components](https://jods.run/guides/web-components) |
 | `jods/html` | `html` | +2.90 kB | [Web Components](https://jods.run/guides/web-components) |
 | `jods/html/hydrate` | `html`, `render` | +3.67 kB | [Web Components](https://jods.run/guides/web-components-reference#static-hydrate) |
-| `jods/h` | `h` | +271 B | [Web Components](https://jods.run/guides/web-components) |
-| `jods/list` | `reconcileList` | +446 B | [Web Components](https://jods.run/guides/web-components#lists-and-inputs) |
+| `jods/h` | `h` | +274 B | [Web Components](https://jods.run/guides/web-components) |
+| `jods/list` | `reconcileList` | +448 B | [Web Components](https://jods.run/guides/web-components#lists-and-inputs) |
 | `jods/history` | `history` | +1.52 kB | [Time-travel](https://jods.run/time-travel-debugging) |
-| `jods/persist` | `persist` | +3.51 kB | [Persistence](https://jods.run/state-persistence) |
-| `jods/persist/local` | `persist` (lean `localStorage`) | +1.08 kB | [Persistence](https://jods.run/state-persistence) |
-| `jods/persist/session` | `persist` (lean `sessionStorage`) | +643 B | [Persistence](https://jods.run/state-persistence) |
-| `jods/persist/indexeddb` | `persist` (lean IndexedDB, `Promise<() => void>`) | +1.28 kB | [Persistence](https://jods.run/state-persistence) |
-| `jods/persist/adapters` | `createIndexedDBStorage` and others | +289 B | [Storage adapters](https://jods.run/storage-adapters) |
+| `jods/persist` | `persist` | +3.53 kB | [Persistence](https://jods.run/state-persistence) |
+| `jods/persist/local` | `persist` (lean `localStorage`) | +1.10 kB | [Persistence](https://jods.run/state-persistence) |
+| `jods/persist/session` | `persist` (lean `sessionStorage`) | +641 B | [Persistence](https://jods.run/state-persistence) |
+| `jods/persist/indexeddb` | `persist` (lean IndexedDB, `Promise<() => void>`) | +1.29 kB | [Persistence](https://jods.run/state-persistence) |
+| `jods/persist/adapters` | `createIndexedDBStorage` and others | +290 B | [Storage adapters](https://jods.run/storage-adapters) |
 | `jods/sync` | `sync` | +3.74 kB | [Sync](https://jods.run/sync/api-reference) |
 | `jods/stream` | `stream` | +1.69 kB | [Streaming](https://jods.run/streaming) |
-| `jods/zod` | `j`, `jod` (peer: `zod`) | +29 B | [Zod](https://jods.run/zod-integration) |
-| `jods/react` | `useJods` | +1.26 kB | [Frameworks](https://jods.run/guides/framework-integrations) |
-| `jods/preact` | `useJods` | +482 B | [Frameworks](https://jods.run/guides/framework-integrations) |
+| `jods/zod` | `j`, `jod` (peer: `zod`) | +26 B | [Zod](https://jods.run/zod-integration) |
+| `jods/react` | `useJods` | +1.28 kB | [Frameworks](https://jods.run/guides/framework-integrations) |
+| `jods/preact` | `useJods` | +504 B | [Frameworks](https://jods.run/guides/framework-integrations) |
 
 ## 💾 Save and check data
 
