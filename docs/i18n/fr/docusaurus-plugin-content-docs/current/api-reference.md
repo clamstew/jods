@@ -484,9 +484,13 @@ Les versions publiées ne contiennent rien de tout cela. Vite (`vite dev`) et we
 
 ### ⚛️ React et Preact (`jods/react`, `jods/preact`) {#react}
 
-Depuis `jods/react`, `useJods(store)` retourne l'état. Sans sélecteur, le composant ne se rend à nouveau que lorsqu'une valeur qu'il a lue a changé. Les clés imbriquées suivent la même règle que `computed()` et `onUpdate()`. Lire `store.user.name` ne rend pas à nouveau quand `user.age` change. Remplacer `user` le fait. Prendre `store.user` sans lire une clé à l'intérieur n'entend pas `user.name = "Ash"`. `Object.keys()`, `"age" in store.user` et une copie de `store.user` entendent quand une clé est ajoutée ou supprimée, y compris une clé Symbol. Pour se rendre à nouveau après chaque écriture imbriquée, lisez `st.getState()` pendant le rendu. `JSON.stringify(st)` fait la même chose, pour un coût voisin. N'utilisez l'un ou l'autre que si vous voulez chaque changement. Seules les lectures pendant le rendu comptent. Une lecture dans un effet ou un gestionnaire de clic ne compte pas. Le sélecteur se rend lorsque la valeur sélectionnée change. Un sélecteur qui retourne `user` se rend quand `user.age` change sur place. Une écriture sur une clé sans rapport ne le fait pas.
+Depuis `jods/react`, `const state = useJods(store)` retourne l'état. Sans sélecteur, le composant ne se rend à nouveau que lorsqu'une valeur qu'il a lue a changé. Les clés imbriquées suivent la même règle que `computed()` et `onUpdate()`. Lire `state.user.name` ne rend pas à nouveau quand `user.age` change. Remplacer `user` le fait. Prendre `state.user` sans lire une clé à l'intérieur ne suit pas `user.name = "Ash"`. `Object.keys(state.user)`, `"age" in state.user` et `{ ...state.user }` suivent les clés ajoutées ou supprimées, y compris les clés Symbol. Seules les lectures pendant le rendu comptent. Une lecture dans un effet ou un gestionnaire de clic ne compte pas.
 
-Depuis `jods/preact`, `useJods(store)` retourne l'état. Le composant se rend à nouveau lorsqu'une valeur qu'il a lue a changé, avec la même règle de lecture imbriquée que React sans sélecteur. `useJods` de Preact n'a pas de sélecteur.
+`useJods(store, selector)` se rend à nouveau lorsque la valeur sélectionnée change. Avec `(s) => s.user`, une écriture sur place comme `user.age = 2` rend à nouveau le composant. Une écriture sur une clé sans rapport ne le fait pas.
+
+Depuis `jods/preact`, `useJods(store)` retourne l'état et suit les mêmes règles que React sans sélecteur. `useJods` de Preact n'a pas de sélecteur.
+
+Dans React et Preact, appeler `state.getState()` pendant le rendu rend à nouveau le composant après toute écriture, y compris imbriquée. C'est la façon explicite. `JSON.stringify(state)` fonctionne aussi, pour un coût voisin. Ne les utilisez que si vous voulez un nouveau rendu à chaque changement. Appelez-les sur la valeur de `useJods()`. TypeScript n'expose pas `getState()` sur cette valeur.
 
 Lisez-y les valeurs, et écrivez dans le store :
 

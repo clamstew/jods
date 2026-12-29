@@ -41,9 +41,10 @@ export function Profile() {
 
 - **Lee del hook, escribe en el store.** `user.first = "Ash"` actualiza la página. Escribir en lo que devolvió `useJods()` no lo hace.
 - **Crea el store fuera del componente.** Dentro, cada render crearía uno nuevo. Para el estado de un solo componente basta `useState`.
-- **Selector opcional:** `useJods(user, (s) => s.first)` solo se renderiza de nuevo cuando ese valor cambia. Pasa un tercer `isEqual` si devuelves un objeto o array nuevo cada vez. Un selector que devuelve `user` se renderiza cuando `user.age` cambia en su sitio. Un cambio en una clave no relacionada no.
-- **Sin selector, el componente solo se vuelve a renderizar cuando cambia un valor que leyó.** Las claves anidadas siguen la misma regla que el núcleo. Leer `user.first` no vuelve a renderizar cuando cambia otra clave de ese objeto. Reemplazar el objeto anidado sí. Tomar el objeto anidado sin leer una clave de dentro no oye un cambio dentro de él. Un cambio en otra clave de primer nivel no lo renderiza.
-- **Listas de claves y el store entero.** `Object.keys()`, `in` y una copia oyen cuando se añade o se borra una clave, también una clave Symbol. Para volver a renderizar tras cada escritura anidada, lee `st.getState()` durante el render. `JSON.stringify(st)` hace lo mismo, con un coste parecido. Úsalos solo cuando quieras cada cambio.
+- **Selector opcional:** `useJods(user, (s) => s.first)` solo se renderiza de nuevo cuando ese valor cambia. Pasa un tercer `isEqual` si devuelves un objeto o array nuevo cada vez. Si un store tiene un `user` anidado y el selector es `(s) => s.user`, una escritura en su sitio como `user.age = 2` vuelve a renderizar el componente. Una escritura en una clave no relacionada no lo hace.
+- **Sin selector, el componente solo se vuelve a renderizar cuando cambia un valor que leyó.** Las claves anidadas siguen la misma regla que `computed()` y `onUpdate()`. Leer `name` dentro de un objeto anidado no vuelve a renderizar cuando cambia otra clave de ese objeto. Reemplazar el objeto anidado sí. Tomar el objeto anidado sin leer una clave de dentro no sigue un cambio dentro de él. Un cambio en otra clave de primer nivel no lo renderiza.
+- **Listas de claves.** `Object.keys()`, `in` y un spread siguen las claves que se añaden o se borran, también las claves Symbol.
+- **Cada cambio.** Con `const state = useJods(user)`, llamar a `state.getState()` durante el render vuelve a renderizar tras cualquier escritura, también las anidadas. Es la forma explícita. `JSON.stringify(state)` también funciona, con un coste parecido. Úsalos solo cuando quieras volver a renderizar con cada cambio. TypeScript no incluye `getState()` en `state`.
 - **Solo durante el render.** Una lectura en un efecto o en un manejador de clic no añade una clave seguida.
 - **`React.memo` y las listas:** `user.tags.push("new")` mantiene el mismo array, así que un hijo con `memo` que recibe `tags` no se renderiza. Pásale los valores que muestra, o dale su propio `useJods()` con un selector.
 
@@ -51,7 +52,7 @@ Para guardar el store, mira [Persistencia del estado](../state-persistence#frame
 
 ## Preact {#preact-integration}
 
-`useJods` de `jods/preact` lee el store igual que `useJods` de React sin selector. El componente se vuelve a renderizar cuando cambia un valor que leyó. Las claves anidadas, las listas de claves y las lecturas del store entero siguen la misma regla que el núcleo. Solo cuentan las lecturas durante el render. No hay selector. Preact 10 o posterior.
+`useJods` de `jods/preact` lee el store igual que `useJods` de React sin selector. El componente se vuelve a renderizar cuando cambia un valor que leyó. Las claves anidadas, las listas de claves, `getState()` y `JSON.stringify()` siguen las mismas reglas. Solo cuentan las lecturas durante el render. No hay selector. Preact 10 o posterior.
 
 ```jsx
 import { store } from "jods";

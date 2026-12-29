@@ -484,9 +484,13 @@ Published builds have none of this. Vite (`vite dev`) and webpack (`mode: "devel
 
 ### ⚛️ React and Preact (`jods/react`, `jods/preact`) {#react}
 
-From `jods/react`, `useJods(store)` returns the state. Without a selector, the component re-renders when a value it read has changed. Nested keys follow the same rule as `computed()` and `onUpdate()`. Reading `store.user.name` does not re-render when `user.age` changes. Replacing `user` does. Taking `store.user` without reading a key inside it does not hear of `user.name = "Ash"`. `Object.keys()`, `"age" in store.user`, and a spread of `store.user` hear when a key is added or deleted, including a Symbol key. To re-render after every nested write, read `st.getState()` during render. `JSON.stringify(st)` does the same, at about the same cost. Use either only when you want every change. Only reads during render count. A read in an effect or a click handler does not. The selector form re-renders when the selected value changes. A selector that returns `user` re-renders when `user.age` changes in place. A write to an unrelated key does not.
+From `jods/react`, `const state = useJods(store)` returns the state. Without a selector, the component re-renders when a value it read has changed. Nested keys follow the same rule as `computed()` and `onUpdate()`. Reading `state.user.name` does not re-render when `user.age` changes. Replacing `user` does. Taking `state.user` without reading a key inside it does not follow `user.name = "Ash"`. `Object.keys(state.user)`, `"age" in state.user`, and `{ ...state.user }` follow keys that are added or deleted, including Symbol keys. Only reads during render count. A read in an effect or a click handler does not.
 
-From `jods/preact`, `useJods(store)` returns the state. The component re-renders when a value it read has changed, with the same nested-read rule as React without a selector. Preact `useJods` has no selector.
+`useJods(store, selector)` re-renders when the selected value changes. With `(s) => s.user`, an in-place write such as `user.age = 2` re-renders the component. A write to an unrelated key does not.
+
+From `jods/preact`, `useJods(store)` returns the state and follows the same rules as React without a selector. Preact `useJods` has no selector.
+
+In React and Preact, calling `state.getState()` during render re-renders the component after any write, nested ones too. This is the explicit way. `JSON.stringify(state)` also works, at about the same cost. Use them only when you want a re-render on every change. Call them on the value from `useJods()`. TypeScript does not list `getState()` on that value.
 
 Read from the hook, and write to the store:
 

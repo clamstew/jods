@@ -484,9 +484,13 @@ Las versiones publicadas no incluyen nada de esto. Vite (`vite dev`) y webpack (
 
 ### ⚛️ React y Preact (`jods/react`, `jods/preact`) {#react}
 
-Desde `jods/react`, `useJods(store)` devuelve el estado. Sin selector, el componente solo se vuelve a renderizar cuando cambia un valor que leyó. Las claves anidadas siguen la misma regla que `computed()` y `onUpdate()`. Leer `store.user.name` no vuelve a renderizar cuando cambia `user.age`. Reemplazar `user` sí. Tomar `store.user` sin leer una clave de dentro no oye `user.name = "Ash"`. `Object.keys()`, `"age" in store.user` y una copia de `store.user` oyen cuando se añade o se borra una clave, también una clave Symbol. Para volver a renderizar tras cada escritura anidada, lee `st.getState()` durante el render. `JSON.stringify(st)` hace lo mismo, con un coste parecido. Úsalos solo cuando quieras cada cambio. Solo cuentan las lecturas durante el render. Una lectura en un efecto o en un manejador de clic no. El selector se renderiza cuando cambia el valor seleccionado. Un selector que devuelve `user` se renderiza cuando `user.age` cambia en su sitio. Un cambio en una clave no relacionada no.
+Desde `jods/react`, `const state = useJods(store)` devuelve el estado. Sin selector, el componente solo se vuelve a renderizar cuando cambia un valor que leyó. Las claves anidadas siguen la misma regla que `computed()` y `onUpdate()`. Leer `state.user.name` no vuelve a renderizar cuando cambia `user.age`. Reemplazar `user` sí. Tomar `state.user` sin leer una clave de dentro no sigue `user.name = "Ash"`. `Object.keys(state.user)`, `"age" in state.user` y `{ ...state.user }` siguen las claves que se añaden o se borran, también las claves Symbol. Solo cuentan las lecturas durante el render. Una lectura en un efecto o en un manejador de clic no cuenta.
 
-Desde `jods/preact`, `useJods(store)` devuelve el estado. El componente se vuelve a renderizar cuando cambia un valor que leyó, con la misma regla de lectura anidada que React sin selector. `useJods` de Preact no tiene selector.
+`useJods(store, selector)` vuelve a renderizar cuando cambia el valor seleccionado. Con `(s) => s.user`, una escritura en su sitio como `user.age = 2` vuelve a renderizar el componente. Una escritura en una clave no relacionada no lo hace.
+
+Desde `jods/preact`, `useJods(store)` devuelve el estado y sigue las mismas reglas que React sin selector. `useJods` de Preact no tiene selector.
+
+En React y en Preact, llamar a `state.getState()` durante el render vuelve a renderizar el componente tras cualquier escritura, también las anidadas. Es la forma explícita. `JSON.stringify(state)` también funciona, con un coste parecido. Úsalos solo cuando quieras volver a renderizar con cada cambio. Llámalos sobre el valor de `useJods()`. TypeScript no incluye `getState()` en ese valor.
 
 Lee de ahí, y escribe en el store:
 
