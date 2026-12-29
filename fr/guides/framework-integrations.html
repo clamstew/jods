@@ -23,7 +23,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/fr/assets/css/styles.30f65dd1.css">
-<script src="/fr/assets/js/runtime~main.7b1f1fe4.js" defer="defer"></script>
+<script src="/fr/assets/js/runtime~main.5e14da87.js" defer="defer"></script>
 <script src="/fr/assets/js/main.3dbaa3d5.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -38,7 +38,7 @@
 <li><strong>Sélecteur optionnel :</strong> <code>useJods(user, (s) =&gt; s.first)</code> ne se rend à nouveau que lorsque cette valeur change. Passez un troisième <code>isEqual</code> si vous renvoyez un nouvel objet ou tableau à chaque fois. Si un store contient un <code>user</code> imbriqué et que le sélecteur est <code>(s) =&gt; s.user</code>, une écriture sur place comme <code>user.age = 2</code> rend à nouveau le composant. Une écriture sur une clé sans rapport ne le fait pas.</li>
 <li><strong>Sans sélecteur, le composant ne se rend à nouveau que lorsqu&#x27;une valeur qu&#x27;il a lue a changé.</strong> Les clés imbriquées suivent la même règle que <code>computed()</code> et <code>onUpdate()</code>. Lire <code>name</code> dans un objet imbriqué ne rend pas à nouveau quand une autre clé de cet objet change. Remplacer l&#x27;objet imbriqué le fait. Prendre l&#x27;objet imbriqué sans lire une clé à l&#x27;intérieur ne suit pas un changement à l&#x27;intérieur. Une écriture sur une autre clé de premier niveau ne le rend pas.</li>
 <li><strong>Listes de clés.</strong> <code>Object.keys()</code>, <code>in</code> et un spread suivent les clés ajoutées ou supprimées, y compris les clés Symbol.</li>
-<li><strong>Chaque changement.</strong> Avec <code>const state = useJods(user)</code>, appeler <code>state.getState()</code> pendant le rendu rend à nouveau après toute écriture, y compris imbriquée. C&#x27;est la façon explicite. <code>JSON.stringify(state)</code> fonctionne aussi, pour un coût voisin. Ne les utilisez que si vous voulez un nouveau rendu à chaque changement. TypeScript n&#x27;expose pas <code>getState()</code> sur <code>state</code>.</li>
+<li><strong>Chaque changement.</strong> Avec <code>const state = useJods(user)</code>, appeler <code>state.getState()</code> pendant le rendu rend à nouveau après toute écriture, y compris imbriquée. Ne l&#x27;utilisez que si vous voulez un nouveau rendu à chaque changement. <code>JSON.stringify(state)</code> rend à nouveau pour les mêmes changements, mais il est plus lent sur les gros stores. TypeScript n&#x27;expose pas encore <code>getState()</code> sur <code>state</code>, donc utilisez <code>JSON.stringify(state)</code> en TypeScript pour l&#x27;instant.</li>
 <li><strong>Seulement pendant le rendu.</strong> Une lecture dans un effet ou un gestionnaire de clic n&#x27;ajoute pas de clé suivie.</li>
 <li><strong><code>React.memo</code> et les listes :</strong> <code>user.tags.push(&quot;new&quot;)</code> garde le même tableau, donc un enfant <code>memo</code> qui reçoit <code>tags</code> ne se rend pas. Passez-lui les valeurs qu&#x27;il affiche, ou donnez-lui son propre <code>useJods()</code> avec un sélecteur.</li>
 </ul>
