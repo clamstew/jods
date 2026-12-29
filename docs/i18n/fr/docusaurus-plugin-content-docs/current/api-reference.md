@@ -37,8 +37,7 @@ counter.note = "On peut ajouter des clés plus tard";
 
 **Clés Symbol.** jods ne suit pas une valeur lue sous une clé Symbol.
 
-- Cela vaut pour `computed()`, `onUpdate()` et `useJods()` sans sélecteur.
-- L'état de jods est prévu pour des données simples sérialisables en JSON, et les clés Symbol ne peuvent pas être sérialisées.
+- `computed()`, `onUpdate()` et `useJods()` sans sélecteur ne suivent pas ces valeurs. L'état de jods est prévu pour des données simples sérialisables en JSON, et les clés Symbol ne peuvent pas être sérialisées.
 - Les objets imbriqués suivent les mêmes règles pour les clés Symbol.
 
 Il y a des exceptions.
@@ -48,7 +47,7 @@ Il y a des exceptions.
 - `onUpdate()` et `useJods()` suivent aussi tout le store quand ils ne lisent qu'une clé Symbol de premier niveau.
 - Un sélecteur React qui retourne la valeur sous une clé Symbol rend aussi à nouveau quand cette valeur change.
 
-Un objet stocké sous une clé Symbol reste l'objet brut. jods ne l'enveloppe pas dans un proxy, donc modifier ses propriétés ne réveille rien.
+Un objet simple stocké sous une clé Symbol reste l'objet brut. jods ne l'enveloppe pas dans un proxy, donc modifier ses propriétés ne déclenche aucune mise à jour.
 
 Le store a aussi deux méthodes :
 

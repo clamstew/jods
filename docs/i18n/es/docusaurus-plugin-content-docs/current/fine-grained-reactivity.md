@@ -65,8 +65,7 @@ Las listas de claves también cuentan. A `Object.keys(app.user)`, a `"age" in ap
 
 **Claves Symbol.** jods no sigue un valor leído bajo una clave Symbol.
 
-- Esto vale para `computed()`, `onUpdate()` y `useJods()` sin selector.
-- El estado de jods está pensado como datos simples que se pueden serializar a JSON, y las claves Symbol no se pueden serializar.
+- `computed()`, `onUpdate()` y `useJods()` sin selector no siguen estos valores. El estado de jods está pensado como datos simples que se pueden serializar a JSON, y las claves Symbol no se pueden serializar.
 - Los objetos anidados siguen las mismas reglas para las claves Symbol.
 
 Hay excepciones.
@@ -76,7 +75,7 @@ Hay excepciones.
 - `onUpdate()` y `useJods()` también siguen todo el store cuando lo único que leen es una clave Symbol de primer nivel.
 - Un selector de React que devuelve el valor bajo una clave Symbol también vuelve a renderizar cuando ese valor cambia.
 
-Un objeto guardado bajo una clave Symbol sigue siendo el objeto original. jods no lo envuelve en un proxy, así que cambiar sus propiedades no despierta a nadie.
+Un objeto normal guardado bajo una clave Symbol sigue siendo el objeto original. jods no lo envuelve en un proxy, así que cambiar sus propiedades no actualiza nada.
 
 ## Conviene saber
 
