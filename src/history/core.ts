@@ -121,12 +121,14 @@ export class History<T = any> {
     // kind, typed: how this turn and the last step are typed. 1: letters go, 2: letters come, 0: not typed. going: undo() or redo() writes, or somebody in answer to it
     let steps: Step[] = [], at = 0, now: any, time = 0, places: any[] = [], kind = 0, typed = 0, going = 0;
     const open = () => +!!(now && !G.out && now.open());
+    /** Who reads `canUndo` and so on has to look again. */
+    const news = () => (G.gen++, due(cell));
     const note = (n: any) => {
       if (going) return; // what a subscriber writes in answer to undo() is no step
       if (!now) {
         now = top(s).turn?.() || new Turn(s.x.o);
         kind = input?.eventPhase ? "di".indexOf(input.inputType?.[0]) + 1 : 0;
-        due(cell);
+        news();
       }
       now.note?.(n);
     };
@@ -161,7 +163,7 @@ export class History<T = any> {
         steps[at]?.join(turn);
       }
       now = 0;
-      due(cell);
+      news();
     };
     const flush = () => {
       if (G.due) tell();
@@ -179,7 +181,7 @@ export class History<T = any> {
         step.back(undo);
         seen ||= step.shows();
       }
-      due(cell);
+      news();
       tell();
       going--;
     };
@@ -201,8 +203,7 @@ export class History<T = any> {
         flush();
         steps = [];
         at = 0;
-        G.gen++;
-        due(cell);
+        news();
       },
       destroy() {
         const g = top(s);
