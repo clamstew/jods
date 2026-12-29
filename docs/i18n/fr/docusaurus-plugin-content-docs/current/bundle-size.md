@@ -14,7 +14,7 @@ Un bundler ne prend que ce que vous importez. Commencez donc par `store`, puis a
 | `store` | **2,92 ko** | Votre état | `store` |
 | `computed` | +437 o | Des valeurs qui suivent d'autres valeurs | `computed` |
 | `json` | +776 o | Une copie simple du store | `json` |
-| `jods/react` | +918 o | React | `useJods` |
+| `jods/react` | +223 o | React | `useJods` |
 | `jods/preact` | +137 o | Preact | `useJods` |
 | `jods/element` | +1,43 ko | Web Components | `JodsElement` |
 | `jods/html` | +2,90 ko | Des templates HTML pour eux | `html` |
@@ -54,8 +54,8 @@ Les fonctions partagent du code : ensemble, elles peuvent coûter un peu moins q
 | `store` + `jods/element` | 4,35 ko |
 | `store` + `jods/element` + `jods/h` | 4,60 ko |
 | `store` + `jods/element` + `jods/html` | 7,20 ko |
-| `store` + `jods/react` | 3,84 ko |
-| `store` + `jods/react` + `jods/persist` + `jods/history` | 8,73 ko |
+| `store` + `jods/react` | 3,15 ko |
+| `store` + `jods/react` + `jods/persist` + `jods/history` | 8,10 ko |
 
 ## Est-ce petit ? {#compared}
 
@@ -77,7 +77,7 @@ La CI échoue quand une entrée dépasse sa limite dans [`.size-limit.json`](htt
 | --- | ---: | ---: |
 | `store` | 2,92 ko | 2,95 ko |
 | `jods` | 4,21 ko | 4,25 ko |
-| `jods/react` | 8,17 ko | 8,60 ko |
+| `jods/react` | 7,68 ko | 8,60 ko |
 | `jods/preact` | 7,41 ko | 7,45 ko |
 | `jods/element` | 2,46 ko | 2,70 ko |
 | `jods/html` | 3,05 ko | 3,70 ko |

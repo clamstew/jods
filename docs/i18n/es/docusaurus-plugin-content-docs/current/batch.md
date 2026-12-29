@@ -4,7 +4,7 @@ sidebar_position: 5
 
 # 🔋 Actualizaciones por lotes
 
-`batch()` retiene las llamadas a los suscriptores del store hasta el final de un turno, así que `onUpdate` se ejecuta una vez para varias escrituras. [`history`](./time-travel-debugging) ya registra un paso de deshacer por turno. Para agrupar escrituras de varios turnos en un solo paso de deshacer, usa `history(store, { throttleMs })`.
+`batch()` retiene las llamadas a los suscriptores del store hasta que vuelve el callback, así que `onUpdate` se ejecuta una vez para varias escrituras. [`history`](./time-travel-debugging) ya registra un paso de deshacer por turno. Para agrupar escrituras de varios turnos en un solo paso de deshacer, usa `history(store, { throttleMs })`.
 
 ```js
 import { onUpdate, store } from "jods";

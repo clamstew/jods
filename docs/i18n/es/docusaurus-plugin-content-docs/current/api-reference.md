@@ -184,7 +184,7 @@ Un cambio después de `undo()` borra los pasos a los que iría `redo()`. Mira [D
 
 ### 🔋 `batch(store, fn)` (`jods/batch`) {#batch}
 
-Retiene las llamadas a los suscriptores del store hasta el final de un turno, así que los callbacks de `onUpdate` se ejecutan una vez. History ya registra un paso de deshacer por turno; usa `history(store, { throttleMs })` para agrupar escrituras de varios turnos. Devuelve lo que devuelve `fn`.
+Retiene las llamadas a los suscriptores del store hasta que vuelve el callback, así que los callbacks de `onUpdate` se ejecutan una vez. History ya registra un paso de deshacer por turno; usa `history(store, { throttleMs })` para agrupar escrituras de varios turnos. Devuelve lo que devuelve `fn`.
 
 ```js
 import { store } from "jods";

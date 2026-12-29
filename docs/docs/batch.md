@@ -4,7 +4,7 @@ sidebar_position: 5
 
 # 🔋 Batch Updates
 
-`batch()` holds store subscriber calls until the end of one turn, so `onUpdate` runs once for several writes. [`history`](./time-travel-debugging) already records one undo step per turn. To group writes across turns into one undo step, use `history(store, { throttleMs })`.
+`batch()` holds store subscriber calls until the callback returns, so `onUpdate` runs once for several writes. [`history`](./time-travel-debugging) already records one undo step per turn. To group writes across turns into one undo step, use `history(store, { throttleMs })`.
 
 ```js
 import { onUpdate, store } from "jods";

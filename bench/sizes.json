@@ -7,7 +7,7 @@
     "json": 776,
     "onUpdate": 43,
     "jods/diff": 1167,
-    "jods/react": 918,
+    "jods/react": 223,
     "jods/preact": 137,
     "jods/element": 1425,
     "jods/html": 2901,
@@ -30,8 +30,8 @@
     "store + jods/element": 4347,
     "store + jods/element + jods/h": 4602,
     "store + jods/element + jods/html": 7204,
-    "store + jods/react": 3840,
-    "store + jods/react + jods/persist + jods/history": 8727
+    "store + jods/react": 3145,
+    "store + jods/react + jods/persist + jods/history": 8095
   },
   "entries": {
     "store": 2922,
@@ -47,7 +47,7 @@
     "jods/sync/protect": 1087,
     "jods/stream": 3132,
     "jods/element": 2464,
-    "jods/react": 8172,
+    "jods/react": 7684,
     "jods/preact": 7414,
     "jods/h": 424,
     "jods/html": 3053,
