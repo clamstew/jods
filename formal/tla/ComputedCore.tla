@@ -2,20 +2,20 @@
 (*
  * Faithful abstract TLA+ specification of Jods computed values, memoization,
  * dirty propagation, and batch interaction at clamstew/jods main @
- * e434023bb4f601ccce682eec960a360a1d42bee9 (jods@6.0.0).
+ * 68e2f9654267c00dbcddc97452e80fd45624be87 (jods@6.1.0).
  *
- * Mode = "main"        : main @ e434023bb (jods@6.0.0 read-log engine). Computed
+ * Mode = "main"        : main @ 68e2f9654 (jods@6.1.0 read-log engine). Computed
  *     values record their reads in c.l via watch() and validate freshness lazily
- *     on read via changed(c) and G.gen (engine.ts:184-189, 570-652), while writes
+ *     on read via changed(c) and G.gen (engine.ts:184-189, 573-656), while writes
  *     propagate through tell() (engine.ts:309-332) and batches defer delivery in
  *     G.dirty until deliver(s) (engine.ts:261-268, 342-352).
  *     CE-3 (chained c2 stale after batch commit) and CE-4 (stale mid-batch read)
  *     do not occur. Note: in jods@5.0.0, peek() (engine.ts:176-182) also uses
- *     c.h (engine.ts:621) so thrown vs returned identical primitives are distinct.
+ *     c.h (engine.ts:624) so thrown vs returned identical primitives are distinct.
  * Mode = "main_e857da1": earlier baseline, where writes inside a batch only set
  *     pendingC1Mark and the commit left chained c2 clean but stale.
  *
- * Maps to (clamstew/jods @ e434023bb, jods@6.0.0):
+ * Maps to (clamstew/jods @ 68e2f9654, jods@6.1.0):
  *   - src/computed/index.ts (re-export of computed 1-3)
  *   - src/core/computed-value.ts (COMPUTED_SYMBOL 9, isComputed 30-32)
  *   - src/core/store/engine.ts (watch 105-127, peek 197-203, changed 205-210,
@@ -27,7 +27,7 @@ EXTENDS Integers, FiniteSets
 CONSTANTS
     Vals,
     MaxSteps,
-    Mode        \* "main" (= main @ e434023bb) or "main_e857da1"
+    Mode        \* "main" (= main @ 68e2f9654) or "main_e857da1"
 
 MainF4 == Mode = "main"
 

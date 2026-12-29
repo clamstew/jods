@@ -429,7 +429,7 @@ const multiStoreScenarios = [
 
 // ---------------- HistoryCore traces ----------------
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-async function runHistoryScenario(name, opts, ops, mode = "v600") {
+async function runHistoryScenario(name, opts, ops, mode = "v610") {
   const s = store({ count: 1 });
   const h = history(s, opts);
   const snap = (action, settled) => {
@@ -509,7 +509,7 @@ const historyScenarios = [
     { type: "write", val: 2 }, { type: "def", m: 2 }, { type: "back" }]],
   ["H7: computed defined at idx 0 survives undo/redo", {}, [
     { type: "def", m: 3 }, { type: "write", val: 2 }, { type: "back" }, { type: "forward" }]],
-  ["H8: delete computed then travelTo(1) and travelTo(2) resurrects computed and overshoots (issue #649 / HIST-3 in 6.0)", {}, [
+  ["H8: delete computed then travelTo(1) and travelTo(2) keeps computed deleted and lands on 2 (PR #650 / issue #649 fixed in 6.1.0)", {}, [
     { type: "def", m: 2 }, { type: "write", val: 2 }, { type: "del" }, { type: "write", val: 3 }, { type: "travel", idx: 1 }, { type: "travel", idx: 2 }]],
   ["H9: write synchronously right after undo is recorded immediately (#201 / HIST-1 fixed)", {}, [
     { type: "write", val: 2 }, { type: "write", val: 3 }, { type: "back" }, { type: "write", val: 5, inWindow: true }]],
@@ -564,7 +564,7 @@ writeFileSync(
   resultsFile("trace-validation.json"),
   JSON.stringify(
     {
-      commit: "e434023bb4f601ccce682eec960a360a1d42bee9",
+      commit: "68e2f9654267c00dbcddc97452e80fd45624be87",
       totalTraces: allResults.length,
       admitted,
       diverged,

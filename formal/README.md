@@ -5,8 +5,8 @@
 Formal TLA+ specifications, TLC model checking, TLC trace validation against real JavaScript execution, `fast-check` property-based tests, and bug coverage mapping for `clamstew/jods`.
 
 - **Repository:** `clamstew/jods` (default branch `main`)
-- **Pinned Commit SHA:** `e434023bb4f601ccce682eec960a360a1d42bee9` (`e434023bb`, `jods@6.0.0`, tag `v6.0.0`, Release PR #634 + PR #645 on 2026-12-28; previous pin `4edf0dba2`). Previous baselines `4edf0dba2`, `c479ad6ff`, `fea769bcf`, `6259ec670`, `c3bacb887`, `8482c1d9d`, `7c170c466`, `9ebb87513`, `6cd65753a`, `97921d84`, `cdc267c0`, `81a06e9c`, `2f11d16d`, `fc01b76f`, `a8e0affb`, `7ba791bd`, `25abae0f`, `a2af28f`, and `40597ec`. JavaScript checkers (trace validation, property tests, reproductions) run against the build of this commit.
-- **TLC mode `main`:** encodes the behaviour of `main` @ `e434023bb` (`jods@6.0.0` read-log engine in `src/core/store/engine.ts`, with PR #598 fine-grained `onUpdate()`/`subscribe()` tracking), where empty batches no longer notify (`CE-6` FIXED) and throwing `batch(A, fn)` unwinds cross-store `beginBatch(B)` frames (`FV-500-1` FIXED in PR #559). `HistoryCore.tla` is re-modeled for 6.0 change-based `Step[]` undo (`src/history/core.ts:1-203`, modes `v600` (alias `main`, `tla/HistoryCore.cfg`), `pr650a` (`tla/HistoryCorePr650a.cfg`), and `perStepDeleted` (alias `fixed`, `tla/HistoryCoreFixed.cfg`), with throttled and inactive variants). Historical modes `main_7c170c46` (`jods@5.0.1`, before PR #559) and `main_9ebb8751` (`jods@4.10.0`) are preserved alongside `main_97921d84`, `main_40597ec`, `main_f4c60f9`, `main_a2af28f`, and `main_e857da1` for comparison. See `Checker Results at e434023bb` below.
+- **Pinned Commit SHA:** `68e2f9654267c00dbcddc97452e80fd45624be87` (`68e2f9654`, `jods@6.1.0`, tag `v6.1.0`, Release PR #646 on 2026-12-29; previous pin `e434023bb`). Previous baselines `e434023bb`, `4edf0dba2`, `c479ad6ff`, `fea769bcf`, `6259ec670`, `c3bacb887`, `8482c1d9d`, `7c170c466`, `9ebb87513`, `6cd65753a`, `97921d84`, `cdc267c0`, `81a06e9c`, `2f11d16d`, `fc01b76f`, `a8e0affb`, `7ba791bd`, `25abae0f`, `a2af28f`, and `40597ec`. JavaScript checkers (trace validation, property tests, reproductions) run against the build of this commit.
+- **TLC mode `main`:** encodes the behaviour of `main` @ `68e2f9654` (`jods@6.1.0` read-log engine in `src/core/store/engine.ts`, with PR #598 fine-grained `onUpdate()`/`subscribe()` tracking and PR #607 `Symbol.dispose` alias on `api.subscribe`), where empty batches no longer notify (`CE-6` FIXED) and throwing `batch(A, fn)` unwinds cross-store `beginBatch(B)` frames (`FV-500-1` FIXED in PR #559). `HistoryCore.tla` models 6.0/6.1 change-based `Step[]` undo (`src/history/core.ts:1-206`, default release mode `v610` [aliases `main`, `fixed`, `tla/HistoryCore.cfg`] encoding PR #650's per-step pre-key rule, plus historical modes `v600` [`tla/HistoryCoreV600.cfg`] and `pr650a` [`tla/HistoryCorePr650a.cfg`], with throttled and inactive variants). Historical modes `main_7c170c46` (`jods@5.0.1`, before PR #559) and `main_9ebb8751` (`jods@4.10.0`) are preserved alongside `main_97921d84`, `main_40597ec`, `main_f4c60f9`, `main_a2af28f`, and `main_e857da1` for comparison. See `Checker Results at 68e2f9654` below.
 - **TLC Version:** `TLC2 2026.12.16` (`tla2tools.jar`)
 - **Coverage maps:** [COVERAGE.md](./COVERAGE.md), [coverage.json](./coverage.json), [BUG_COVERAGE.md](./BUG_COVERAGE.md), [BUG_COVERAGE.json](./BUG_COVERAGE.json)
 
@@ -27,7 +27,7 @@ Formal TLA+ specifications, TLC model checking, TLC trace validation against rea
 git clone https://github.com/clamstew/jods.git
 cd jods
 git fetch origin
-git checkout --detach e434023bb4f601ccce682eec960a360a1d42bee9
+git checkout --detach 68e2f9654267c00dbcddc97452e80fd45624be87
 pnpm install
 pnpm build
 
@@ -59,11 +59,11 @@ pnpm repro:history
 # fast-check property tests -> results/property-tests.json
 pnpm pbt
 
-# A single TLC run by hand (each .cfg models `main` behaviour where the spec has modes; HistoryCore.cfg uses the equivalent `v600`)
+# A single TLC run by hand (each .cfg models `main` behaviour where the spec has modes; HistoryCore.cfg uses the equivalent `v610`)
 cd tla
 java -XX:+UseParallelGC -cp ../tools/tla2tools.jar tlc2.TLC -deadlock -cleanup -config HistoryCore.cfg HistoryCore.tla
 # One invariant in a chosen mode:
-printf 'SPECIFICATION Spec\nCONSTANTS\n    Mode = "perStepDeleted"\n    MaxCount = 3\n    MaxEntries = 3\n    ThrottleMs = 0\n    MaxSteps = 5\n    StartActive = TRUE\nINVARIANT ComputedMatchesHistoryPosition\n' > /tmp/hc.cfg
+printf 'SPECIFICATION Spec\nCONSTANTS\n    Mode = "v610"\n    MaxCount = 3\n    MaxEntries = 3\n    ThrottleMs = 0\n    MaxSteps = 5\n    StartActive = TRUE\nINVARIANT ComputedMatchesHistoryPosition\n' > /tmp/hc.cfg
 java -cp ../tools/tla2tools.jar tlc2.TLC -deadlock -cleanup -config /tmp/hc.cfg HistoryCore.tla
 ```
 
@@ -73,14 +73,14 @@ A trace counts as admitted only if TLC computed at least one initial state, expl
 
 ## Modes
 
-- `main`: behaviour of `main` @ `e434023bb` (`jods@6.0.0` read-log engine): `CE-6` fixed (empty batch notifies zero subscribers), `FV-500-1` fixed (throwing `batch(A, fn)` unwinds cross-store `beginBatch(B)` frames), `FV-500-PEEK` fixed, PR #598 fine-grained `subscribe()`/`onUpdate()` tracking (`Slot`/`deep` removed). `HistoryCore.tla` is re-modeled for 6.0 change-based undo (modes `v600`, `pr650a`, `perStepDeleted`).
+- `main`: behaviour of `main` @ `68e2f9654` (`jods@6.1.0` read-log engine): `CE-6` fixed (empty batch notifies zero subscribers), `FV-500-1` fixed (throwing `batch(A, fn)` unwinds cross-store `beginBatch(B)` frames), `FV-500-PEEK` fixed, PR #598 fine-grained `subscribe()`/`onUpdate()` tracking (`Slot`/`deep` removed), PR #607 `Symbol.dispose` alias on `api.subscribe` (teardown semantics unchanged). `HistoryCore.tla` models 6.1.0 change-based undo (default mode `v610`, historical `v600` and `pr650a`).
 - `main_7c170c46`: `MultiStoreBatch` only; historical behaviour of `main` @ `7c170c466` (`jods@5.0.1`, before PR #559 `FV-500-1` fix), kept for comparison.
 - `main_9ebb8751`: historical `main` @ `9ebb87513` (`jods@4.10.0`, pre-5.0.0 signal core: partial `CE-6` and `computed-registry.ts` `HIST-2..7`).
 - `main_97921d84`: `StoreCore`, `MultiStoreBatch`, and `DynamicDeps`; behaviour of `main` @ `97921d84` (`jods@3.4.0`, before CE-1, CE-8, and BUG-95-2 fixes), kept for comparison.
-- `v600` (alias `main`): `HistoryCore` only; `jods@6.0.0` behaviour @ `e434023bb` (`tla/HistoryCore.cfg`). Reproduces #649: redo or forward travel across a deleted computed resurrects it.
-- `pr650a`: `HistoryCore` only; first attempt of fix PR #650 (`715b4427`, `tla/HistoryCorePr650a.cfg`). Fixes #649 but drops a computed added after `undo()` on redo.
-- `perStepDeleted` (alias `fixed`): `HistoryCore` only; proposed fix for PR #650 (`tla/HistoryCoreFixed.cfg`), where each step records the function keys it deleted. Passes all 7 invariants.
-- `HistoryCore` variants in `checkers/run-all.mjs`: `v600_throttle100`, `pr650a_throttle100`, and `perStepDeleted_throttle100` (`ThrottleMs = 100`), plus `v600_inactive` and `perStepDeleted_inactive` (`StartActive = FALSE`). This gives 8 configs x 7 invariants; all use `MaxSteps = 5`, `MaxCount = 3`, and `MaxEntries = 3`.
+- `v610` (aliases `main`, `fixed`): `HistoryCore` only; `jods@6.1.0` release behaviour @ `68e2f9654` (`tla/HistoryCore.cfg`, PR #650 fixing issue #649). Each step records pre-step own keys `had[2] = Object.keys(was)` once in `note()`, `go()` guards `stays()` with `back || k in was || !had[2]?.includes(k)`, and `differ()` shares the same guard. Passes all 7 invariants.
+- `v600`: `HistoryCore` only; historical `jods@6.0.0` behaviour @ `e434023bb` (`tla/HistoryCoreV600.cfg`). Reproduces #649: redo or forward travel across a deleted computed resurrects it.
+- `pr650a`: `HistoryCore` only; historical first attempt of fix PR #650 (`715b4427`, `tla/HistoryCorePr650a.cfg`). Fixes #649 but drops a computed added after `undo()` on redo.
+- `HistoryCore` variants in `checkers/run-all.mjs`: `v610_throttle100`, `v600_throttle100`, and `pr650a_throttle100` (`ThrottleMs = 100`), plus `v610_inactive` and `v600_inactive` (`StartActive = FALSE`). This gives 8 configs x 7 invariants; all use `MaxSteps = 5`, `MaxCount = 3`, and `MaxEntries = 3`.
 - `main_a2af28f`: `ElementBinding` only; behaviour of `main` @ `a2af28f` before PR #108 (two initial paints for two stores), kept for comparison.
 - `main_40597ec`: `StoreCore` and `MultiStoreBatch` only; behaviour of `main` @ `40597ec` before the #94-#101 stack, kept for comparison.
 - `main_f4c60f9`: `ComputedEdgeCases` only; behaviour of `main` @ `f4c60f9` before PR #121, kept for comparison.
@@ -211,48 +211,55 @@ In PR #651, the `HistoryCore` matrix went from 10 configs x 5 invariants (50 che
 | ElementBinding | `main` | `TypeOK` | INVARIANT | **PASS** | 11 | 11 |
 | ElementBinding | `main` | `SingleInitialPaint` | INVARIANT | **PASS** | 11 | 11 |
 | ElementBinding | `main` | `NoStaleBranchPaints` | INVARIANT | **PASS** | 11 | 11 |
-| HistoryCore | `v600` | `TypeOK` | INVARIANT | **PASS** | 40359 | 7682 |
-| HistoryCore | `v600` | `StateMatchesCurrentEntry` | INVARIANT | **PASS** | 40359 | 7682 |
-| HistoryCore | `v600` | `DeletedComputedNotResurrected` | INVARIANT | **FAIL** | 31767 | 6460 |
-| HistoryCore | `v600` | `AddedFunctionSurvivesTravel` | INVARIANT | **PASS** | 40359 | 7682 |
-| HistoryCore | `v600` | `ComputedMatchesHistoryPosition` | INVARIANT | **FAIL** | 35323 | 7033 |
-| HistoryCore | `v600` | `RecordingConsistent` | INVARIANT | **PASS** | 40359 | 7682 |
-| HistoryCore | `v600` | `ThrottleCoalescesWrites` | INVARIANT | **PASS** | 40359 | 7682 |
-| HistoryCore | `pr650a` | `TypeOK` | INVARIANT | **PASS** | 40530 | 7805 |
-| HistoryCore | `pr650a` | `StateMatchesCurrentEntry` | INVARIANT | **PASS** | 40530 | 7805 |
-| HistoryCore | `pr650a` | `DeletedComputedNotResurrected` | INVARIANT | **PASS** | 40530 | 7805 |
-| HistoryCore | `pr650a` | `AddedFunctionSurvivesTravel` | INVARIANT | **FAIL** | 8999 | 2274 |
-| HistoryCore | `pr650a` | `ComputedMatchesHistoryPosition` | INVARIANT | **FAIL** | 9222 | 2324 |
-| HistoryCore | `pr650a` | `RecordingConsistent` | INVARIANT | **PASS** | 40530 | 7805 |
-| HistoryCore | `pr650a` | `ThrottleCoalescesWrites` | INVARIANT | **PASS** | 40530 | 7805 |
-| HistoryCore | `perStepDeleted` | `TypeOK` | INVARIANT | **PASS** | 40359 | 7679 |
-| HistoryCore | `perStepDeleted` | `StateMatchesCurrentEntry` | INVARIANT | **PASS** | 40359 | 7679 |
-| HistoryCore | `perStepDeleted` | `DeletedComputedNotResurrected` | INVARIANT | **PASS** | 40359 | 7679 |
-| HistoryCore | `perStepDeleted` | `AddedFunctionSurvivesTravel` | INVARIANT | **PASS** | 40359 | 7679 |
-| HistoryCore | `perStepDeleted` | `ComputedMatchesHistoryPosition` | INVARIANT | **PASS** | 40359 | 7679 |
-| HistoryCore | `perStepDeleted` | `RecordingConsistent` | INVARIANT | **PASS** | 40359 | 7679 |
-| HistoryCore | `perStepDeleted` | `ThrottleCoalescesWrites` | INVARIANT | **PASS** | 40359 | 7679 |
-| HistoryCore | `v600_throttle100` | `TypeOK` | INVARIANT | **PASS** | 53134 | 10312 |
-| HistoryCore | `v600_throttle100` | `StateMatchesCurrentEntry` | INVARIANT | **PASS** | 53134 | 10312 |
-| HistoryCore | `v600_throttle100` | `DeletedComputedNotResurrected` | INVARIANT | **FAIL** | 38346 | 8063 |
-| HistoryCore | `v600_throttle100` | `AddedFunctionSurvivesTravel` | INVARIANT | **PASS** | 53134 | 10312 |
-| HistoryCore | `v600_throttle100` | `ComputedMatchesHistoryPosition` | INVARIANT | **FAIL** | 41131 | 8604 |
-| HistoryCore | `v600_throttle100` | `RecordingConsistent` | INVARIANT | **PASS** | 53134 | 10312 |
-| HistoryCore | `v600_throttle100` | `ThrottleCoalescesWrites` | INVARIANT | **PASS** | 53134 | 10312 |
-| HistoryCore | `pr650a_throttle100` | `TypeOK` | INVARIANT | **PASS** | 53314 | 10444 |
-| HistoryCore | `pr650a_throttle100` | `StateMatchesCurrentEntry` | INVARIANT | **PASS** | 53314 | 10444 |
-| HistoryCore | `pr650a_throttle100` | `DeletedComputedNotResurrected` | INVARIANT | **PASS** | 53314 | 10444 |
-| HistoryCore | `pr650a_throttle100` | `AddedFunctionSurvivesTravel` | INVARIANT | **FAIL** | 11522 | 2949 |
-| HistoryCore | `pr650a_throttle100` | `ComputedMatchesHistoryPosition` | INVARIANT | **FAIL** | 11351 | 2935 |
-| HistoryCore | `pr650a_throttle100` | `RecordingConsistent` | INVARIANT | **PASS** | 53314 | 10444 |
-| HistoryCore | `pr650a_throttle100` | `ThrottleCoalescesWrites` | INVARIANT | **PASS** | 53314 | 10444 |
-| HistoryCore | `perStepDeleted_throttle100` | `TypeOK` | INVARIANT | **PASS** | 53134 | 10309 |
-| HistoryCore | `perStepDeleted_throttle100` | `StateMatchesCurrentEntry` | INVARIANT | **PASS** | 53134 | 10309 |
-| HistoryCore | `perStepDeleted_throttle100` | `DeletedComputedNotResurrected` | INVARIANT | **PASS** | 53134 | 10309 |
-| HistoryCore | `perStepDeleted_throttle100` | `AddedFunctionSurvivesTravel` | INVARIANT | **PASS** | 53134 | 10309 |
-| HistoryCore | `perStepDeleted_throttle100` | `ComputedMatchesHistoryPosition` | INVARIANT | **PASS** | 53134 | 10309 |
-| HistoryCore | `perStepDeleted_throttle100` | `RecordingConsistent` | INVARIANT | **PASS** | 53134 | 10309 |
-| HistoryCore | `perStepDeleted_throttle100` | `ThrottleCoalescesWrites` | INVARIANT | **PASS** | 53134 | 10309 |
+| HistoryCore | `v610` | `TypeOK` | INVARIANT | **PASS** | 40719 | 8012 |
+| HistoryCore | `v610` | `StateMatchesCurrentEntry` | INVARIANT | **PASS** | 40719 | 8012 |
+| HistoryCore | `v610` | `DeletedComputedNotResurrected` | INVARIANT | **PASS** | 40719 | 8012 |
+| HistoryCore | `v610` | `AddedFunctionSurvivesTravel` | INVARIANT | **PASS** | 40719 | 8012 |
+| HistoryCore | `v610` | `ComputedMatchesHistoryPosition` | INVARIANT | **PASS** | 40719 | 8012 |
+| HistoryCore | `v610` | `RecordingConsistent` | INVARIANT | **PASS** | 40719 | 8012 |
+| HistoryCore | `v610` | `ThrottleCoalescesWrites` | INVARIANT | **PASS** | 40719 | 8012 |
+| HistoryCore | `v600` | `TypeOK` | INVARIANT | **PASS** | 40719 | 8015 |
+| HistoryCore | `v600` | `StateMatchesCurrentEntry` | INVARIANT | **PASS** | 40719 | 8015 |
+| HistoryCore | `v600` | `DeletedComputedNotResurrected` | INVARIANT | **FAIL** | 32833 | 6807 |
+| HistoryCore | `v600` | `AddedFunctionSurvivesTravel` | INVARIANT | **PASS** | 40719 | 8015 |
+| HistoryCore | `v600` | `ComputedMatchesHistoryPosition` | INVARIANT | **FAIL** | 32153 | 6773 |
+| HistoryCore | `v600` | `RecordingConsistent` | INVARIANT | **PASS** | 40719 | 8015 |
+| HistoryCore | `v600` | `ThrottleCoalescesWrites` | INVARIANT | **PASS** | 40719 | 8015 |
+| HistoryCore | `pr650a` | `TypeOK` | INVARIANT | **PASS** | 40890 | 8129 |
+| HistoryCore | `pr650a` | `StateMatchesCurrentEntry` | INVARIANT | **PASS** | 40890 | 8129 |
+| HistoryCore | `pr650a` | `DeletedComputedNotResurrected` | INVARIANT | **PASS** | 40890 | 8129 |
+| HistoryCore | `pr650a` | `AddedFunctionSurvivesTravel` | INVARIANT | **FAIL** | 9641 | 2470 |
+| HistoryCore | `pr650a` | `ComputedMatchesHistoryPosition` | INVARIANT | **FAIL** | 8844 | 2227 |
+| HistoryCore | `pr650a` | `RecordingConsistent` | INVARIANT | **PASS** | 40890 | 8129 |
+| HistoryCore | `pr650a` | `ThrottleCoalescesWrites` | INVARIANT | **PASS** | 40890 | 8129 |
+| HistoryCore | `v610_throttle100` | `TypeOK` | INVARIANT | **PASS** | 53512 | 10669 |
+| HistoryCore | `v610_throttle100` | `StateMatchesCurrentEntry` | INVARIANT | **PASS** | 53512 | 10669 |
+| HistoryCore | `v610_throttle100` | `DeletedComputedNotResurrected` | INVARIANT | **PASS** | 53512 | 10669 |
+| HistoryCore | `v610_throttle100` | `AddedFunctionSurvivesTravel` | INVARIANT | **PASS** | 53512 | 10669 |
+| HistoryCore | `v610_throttle100` | `ComputedMatchesHistoryPosition` | INVARIANT | **PASS** | 53512 | 10669 |
+| HistoryCore | `v610_throttle100` | `RecordingConsistent` | INVARIANT | **PASS** | 53512 | 10669 |
+| HistoryCore | `v610_throttle100` | `ThrottleCoalescesWrites` | INVARIANT | **PASS** | 53512 | 10669 |
+| HistoryCore | `v600_throttle100` | `TypeOK` | INVARIANT | **PASS** | 53512 | 10672 |
+| HistoryCore | `v600_throttle100` | `StateMatchesCurrentEntry` | INVARIANT | **PASS** | 53512 | 10672 |
+| HistoryCore | `v600_throttle100` | `DeletedComputedNotResurrected` | INVARIANT | **FAIL** | 34410 | 7384 |
+| HistoryCore | `v600_throttle100` | `AddedFunctionSurvivesTravel` | INVARIANT | **PASS** | 53512 | 10672 |
+| HistoryCore | `v600_throttle100` | `ComputedMatchesHistoryPosition` | INVARIANT | **FAIL** | 45926 | 9457 |
+| HistoryCore | `v600_throttle100` | `RecordingConsistent` | INVARIANT | **PASS** | 53512 | 10672 |
+| HistoryCore | `v600_throttle100` | `ThrottleCoalescesWrites` | INVARIANT | **PASS** | 53512 | 10672 |
+| HistoryCore | `pr650a_throttle100` | `TypeOK` | INVARIANT | **PASS** | 53692 | 10795 |
+| HistoryCore | `pr650a_throttle100` | `StateMatchesCurrentEntry` | INVARIANT | **PASS** | 53692 | 10795 |
+| HistoryCore | `pr650a_throttle100` | `DeletedComputedNotResurrected` | INVARIANT | **PASS** | 53692 | 10795 |
+| HistoryCore | `pr650a_throttle100` | `AddedFunctionSurvivesTravel` | INVARIANT | **FAIL** | 11006 | 2855 |
+| HistoryCore | `pr650a_throttle100` | `ComputedMatchesHistoryPosition` | INVARIANT | **FAIL** | 11025 | 2850 |
+| HistoryCore | `pr650a_throttle100` | `RecordingConsistent` | INVARIANT | **PASS** | 53692 | 10795 |
+| HistoryCore | `pr650a_throttle100` | `ThrottleCoalescesWrites` | INVARIANT | **PASS** | 53692 | 10795 |
+| HistoryCore | `v610_inactive` | `TypeOK` | INVARIANT | **PASS** | 12358 | 1525 |
+| HistoryCore | `v610_inactive` | `StateMatchesCurrentEntry` | INVARIANT | **PASS** | 12358 | 1525 |
+| HistoryCore | `v610_inactive` | `DeletedComputedNotResurrected` | INVARIANT | **PASS** | 12358 | 1525 |
+| HistoryCore | `v610_inactive` | `AddedFunctionSurvivesTravel` | INVARIANT | **PASS** | 12358 | 1525 |
+| HistoryCore | `v610_inactive` | `ComputedMatchesHistoryPosition` | INVARIANT | **PASS** | 12358 | 1525 |
+| HistoryCore | `v610_inactive` | `RecordingConsistent` | INVARIANT | **PASS** | 12358 | 1525 |
+| HistoryCore | `v610_inactive` | `ThrottleCoalescesWrites` | INVARIANT | **PASS** | 12358 | 1525 |
 | HistoryCore | `v600_inactive` | `TypeOK` | INVARIANT | **PASS** | 12358 | 1525 |
 | HistoryCore | `v600_inactive` | `StateMatchesCurrentEntry` | INVARIANT | **PASS** | 12358 | 1525 |
 | HistoryCore | `v600_inactive` | `DeletedComputedNotResurrected` | INVARIANT | **PASS** | 12358 | 1525 |
@@ -260,40 +267,49 @@ In PR #651, the `HistoryCore` matrix went from 10 configs x 5 invariants (50 che
 | HistoryCore | `v600_inactive` | `ComputedMatchesHistoryPosition` | INVARIANT | **PASS** | 12358 | 1525 |
 | HistoryCore | `v600_inactive` | `RecordingConsistent` | INVARIANT | **PASS** | 12358 | 1525 |
 | HistoryCore | `v600_inactive` | `ThrottleCoalescesWrites` | INVARIANT | **PASS** | 12358 | 1525 |
-| HistoryCore | `perStepDeleted_inactive` | `TypeOK` | INVARIANT | **PASS** | 12358 | 1525 |
-| HistoryCore | `perStepDeleted_inactive` | `StateMatchesCurrentEntry` | INVARIANT | **PASS** | 12358 | 1525 |
-| HistoryCore | `perStepDeleted_inactive` | `DeletedComputedNotResurrected` | INVARIANT | **PASS** | 12358 | 1525 |
-| HistoryCore | `perStepDeleted_inactive` | `AddedFunctionSurvivesTravel` | INVARIANT | **PASS** | 12358 | 1525 |
-| HistoryCore | `perStepDeleted_inactive` | `ComputedMatchesHistoryPosition` | INVARIANT | **PASS** | 12358 | 1525 |
-| HistoryCore | `perStepDeleted_inactive` | `RecordingConsistent` | INVARIANT | **PASS** | 12358 | 1525 |
-| HistoryCore | `perStepDeleted_inactive` | `ThrottleCoalescesWrites` | INVARIANT | **PASS** | 12358 | 1525 |
 
 ## Pinned Specification Hashes (SHA-256)
 
 | File | SHA-256 |
 |---|---|
-| `tla/StoreCore.tla` | `178b90380ad595f087e23e8f2e0c34bd0621930d6ec763b4046171fea3a2e099` |
+| `tla/StoreCore.tla` | `e0899638e45ff4af9e5bccebf241a4edbf28c42d62349f649ff12e10aa38d58f` |
 | `tla/StoreCore.cfg` | `b2d9eaa71bceb3f29d6d2c5b8aa618832b120f4f835d94af479029e98ecf64ae` |
-| `tla/ComputedCore.tla` | `d858260fd8ce310aed4e3a258ac2f3265ff06eb146d2fd1c15ec1c11c7ed450c` |
+| `tla/ComputedCore.tla` | `ac60d01d73ee2a230ac15f3fe72c082b73b02d790c83cd3836ec08af7ab5f1c4` |
 | `tla/ComputedCore.cfg` | `c88502604682bbd06abfb5bf9a65b92795052c5a69506d32d67805ec6755de55` |
-| `tla/MultiStoreBatch.tla` | `d092edb570fc1f19c09e04d7a0b96090c34d25ebb83a68ece92515b4ed812032` |
+| `tla/MultiStoreBatch.tla` | `167d450171a6dd101b698d92b91d558f4c1d0d3bd48517388fcb5123a076f650` |
 | `tla/MultiStoreBatch.cfg` | `6df4cdfba4b6b31d1fae429e8fdb62fb1f31da0358a9e944d4a6345403f0a7e2` |
-| `tla/NestedAndNotify.tla` | `a9d581f1ce5d3103e4cc491a32e03a6904ce5cb0939b0871fa8f1e154d467e36` |
+| `tla/NestedAndNotify.tla` | `5473c4c1c2b1a5a6ac85316d85dfff9a8c380d508b575911f645230acee161b6` |
 | `tla/NestedAndNotify.cfg` | `5494416e7602eaf08655bde43864bf2efa2a47956dbbd0f03474bfb1e0956990` |
-| `tla/DynamicDeps.tla` | `fb59aa309c96f5ffb6b9747273f3943d99835c15030b3db0179f2216e6c09c37` |
+| `tla/DynamicDeps.tla` | `fff19bc596376814ea7ba2bc4dd71f43565c4c2f1654fe3499fe875e96f9c1c0` |
 | `tla/DynamicDeps.cfg` | `43758d4f03713425f32a475595d0605253a822a1e5be603abed50209221dbb3c` |
-| `tla/ComputedEdgeCases.tla` | `97c1f9ad889ee481486a515c14941aca627ffc17bbf44c8b52924a760e25eb6f` |
+| `tla/ComputedEdgeCases.tla` | `d1bdef147c806ce6b23881bc9304b9125f883d4a2668cd62e92afad0e9ba116a` |
 | `tla/ComputedEdgeCases.cfg` | `ea2435899a5870e6311d2f3ea55a5e271d7c64891279d21b654e6e8198bde5d1` |
-| `tla/ElementBinding.tla` | `33bc385a0e323d10ed2a832d019193a790d92c879f6ed02b83689e1976bea46c` |
+| `tla/ElementBinding.tla` | `9328bc2e2838a898bb2c4b7b476b3c9c367d2762c199752e585d18f185b3b379` |
 | `tla/ElementBinding.cfg` | `ea2435899a5870e6311d2f3ea55a5e271d7c64891279d21b654e6e8198bde5d1` |
 | `tla/StoreCoreTrace.tla` | `858b9e9559da9c544a856eb6d3bf288cabb08c0c56fd28d0772154535c79fcfe` |
 | `tla/ComputedCoreTrace.tla` | `2cd0f491f81c8ee0dea83ac717f93e1fc5d3878692af41c7d10c6daba775cf7e` |
 | `tla/MultiStoreBatchTrace.tla` | `ae041b7c633859f42ca9138ce33d2f50626cc1db2fdcea54c974baf064b8d3af` |
-| `tla/HistoryCore.tla` | `06d6bb038f080ed50b77309f9471cea1a9cac4611491610f955c46460040294c` |
-| `tla/HistoryCore.cfg` | `88211b70842bb9c0a712662599dd897620d568b734510274e09353d0663a06b2` |
+| `tla/HistoryCore.tla` | `e535230cc7f16534dc044c96a8776d1e098fcc52cce21d51eea12b7aa879f172` |
+| `tla/HistoryCore.cfg` | `ba2bc669dbc6190e4581a3759aaffcb3a35baa22c56d43e4886d4554fac2efa7` |
 | `tla/HistoryCorePr650a.cfg` | `7bacefecc0771dcbe028ffbf80b548f293796878f9784372d572619e518eda59` |
-| `tla/HistoryCoreFixed.cfg` | `6223f11724160bfaed863d857d1912271e69f5999d1c247850b7538b80dad9a9` |
-| `tla/HistoryCoreTrace.tla` | `f84ff2b7360302db9ec55ba1998a6410911ec2efb7fc2bd7418a62388e8fb4e6` |
+| `tla/HistoryCoreV600.cfg` | `88211b70842bb9c0a712662599dd897620d568b734510274e09353d0663a06b2` |
+| `tla/HistoryCoreTrace.tla` | `273c6d282686fe88cb6290de763365090e7b070efd70ba48eab33de8118f41d2` |
+
+## Checker Results at 68e2f9654 (`jods@6.1.0`)
+
+- **TLC (`checkers/run-all.mjs`):** **174 checks (126 pass, 48 expected counterexamples)** across all 8 specs (`HistoryCore.tla` default mode `v610` encodes the exact released PR #650 rule and passes 7/7 in base, `throttle100`, and `inactive` configs; historical `v600` and `pr650a` retain their expected 2 counterexamples each in base and `throttle100`).
+- **Trace validation (`checkers/trace-validator.mjs`):** **37/37 traces admitted** (162 total JS transitions), **0 diverged** (12/12 `StoreCore`, 6/6 `ComputedCore`, 5/5 `MultiStoreBatch`, and 14/14 `HistoryCore` against default mode `v610`; trace `H8` confirms `travelTo(2)` lands on index 2 with the deleted computed staying deleted).
+- **Property-based tests (`checkers/property-tests.mjs`):** **27/29 pass**, 2 expected failures (`PBT-H3`, `PBT-H4`; 200 runs each, reflecting intentional 6.0 `stays()` design).
+- **Core reproductions (`checkers/repro-bugs.mjs`):** **1/20 reproduce**: only `CE-7` (documented behavior). `CE-6`, `FV-500-PEEK`, and `FV-500-1` remain FIXED.
+- **History reproductions (`checkers/repro-history.mjs`):** **2/14 reproduce** (+2 controls, down from 3/14 at `e434023bb`): **`HIST-3` (issue #649) is FIXED in PR #650** (`NOT_REPRO`), inverse control `HIST-3b` is `NOT_REPRO`, and `HIST-2` and `HIST-6` remain intentional `stays()` design (`src/history/core.ts:13-14,158`).
+- **Protocol models (`formal/protocols/`):** `formal/protocols/checkers/all.mjs --self-test` passes **11/11** suites (**80/80** TLC checks, 6/6 `tlc-parser.test.mjs` parser tests) on `68e2f9654`.
+
+## Changes from e434023bb to 68e2f9654 (`jods@6.1.0`)
+
+- **`src/history/core.ts` (203 -> 206 lines, PR #650, `7ffe91858`, fixes #649 / `HIST-3`):** Each `Step` records `had[2] = Object.keys(was)` once in `note()` (line 101), preserved across `join()` (103-106) and `go()` swaps (154). `go()` (line 158) guards `stays()` with `back || k in was || !had[2]?.includes(k)`, and `differ()` (line 20) adds `!(k in a) && step?.get(b)?.[2]?.includes(k)`. `HistoryCore.tla` updated so default mode `v610` (`tla/HistoryCore.cfg`) encodes this exact rule (including `undo` after `destroy()`), with `v600` (`tla/HistoryCoreV600.cfg`) and `pr650a` (`tla/HistoryCorePr650a.cfg`) retained as historical modes.
+- **`src/element/ancestor.ts` (18 -> 47 lines, PR #644, `108a4444e`):** `ancestor()` now throws by default when no matching ancestor is found, with `{ optional: true }` returning `null`. Outside `ElementBinding.tla` reactive-core scope (documented as unmodelled in `ElementBinding.tla` header and coverage docs).
+- **`src/core/store/engine.ts` (653 -> 656 lines, PR #607, `3e674ba01`):** `api.subscribe()` attaches `off[Symbol.dispose] = off` (lines 531-534) for TC39 Explicit Resource Management (`using stop = store.subscribe(...)`). Subscription teardown semantics (`stop(w)`) are unchanged; lines after 530 shifted by +3 (`assign` 538-549, `createStore` 551-571, `computed` 573-656, `c.h` 624). PR #607 and PR #609 (`aa2be84c6`) also updated `src/frameworks/react/useJods.ts` and `src/utils/reactUtils.ts` (React 18 `useSyncExternalStore` and fine-grained `useJods`), which are outside `formal/tla/` scope.
+- **Formal tooling (`#648`, `#651`, `#652`):** Already merged and contained in `68e2f9654` (including `formal/protocols/checkers/tlc.mjs` temporal-message parser fix and `tlc-parser.test.mjs`).
 
 ## Checker Results at e434023bb (`jods@6.0.0`)
 

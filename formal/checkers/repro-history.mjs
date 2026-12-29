@@ -1,8 +1,8 @@
 // History reproductions for TLC counterexamples of tla/HistoryCore.tla against
-// clamstew/jods main @ e434023bb4f601ccce682eec960a360a1d42bee9 (jods@6.0.0, dist/history.js).
+// clamstew/jods main @ 68e2f9654267c00dbcddc97452e80fd45624be87 (jods@6.1.0, dist/history.js).
 // Ported to the 6.0 change-based History API (length, currentIndex, travelTo, flush;
 // getEntries() / getCurrentIndex() were removed in PR #639).
-// HistoryCore.tla models 6.0 change-based Step[] undo (modes v600, pr650a, perStepDeleted).
+// HistoryCore.tla models 6.0/6.1 change-based Step[] undo (modes v610, v600, pr650a).
 // Each case prints REPRODUCED / NOT_REPRO plus the observed values.
 import { JODS_INDEX_URL, JODS_HISTORY_URL, JODS_BATCH_URL, resultsFile } from "./paths.mjs";
 const { store, computed } = await import(JODS_INDEX_URL());
@@ -11,7 +11,7 @@ const { batch } = await import(JODS_BATCH_URL());
 import { writeFileSync } from "node:fs";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const COMMIT = "e434023bb4f601ccce682eec960a360a1d42bee9";
+const COMMIT = "68e2f9654267c00dbcddc97452e80fd45624be87";
 
 const cloneData = (obj) => {
   const out = {};
@@ -63,7 +63,7 @@ async function test(id, name, source, fn) {
 }
 
 // HIST-1: StateMatchesCurrentEntry / RecordingConsistent (main)
-await test("HIST-1", "[Fixed in PR #206 / jods@3.1.1] Write synchronously after undo()/travelTo() is silently not recorded", "HistoryCore.StateMatchesCurrentEntry; src/history/core.ts:132-171 (going counter cleared synchronously in finally)", async () => {
+await test("HIST-1", "[Fixed in PR #206 / jods@3.1.1] Write synchronously after undo()/travelTo() is silently not recorded", "HistoryCore.StateMatchesCurrentEntry; src/history/core.ts:141-177 (going counter cleared synchronously in finally)", async () => {
   const s = store({ count: 0 });
   const h = history(s);
   s.count = 1; h.flush();
@@ -84,8 +84,8 @@ await test("HIST-1", "[Fixed in PR #206 / jods@3.1.1] Write synchronously after 
 });
 
 // HIST-2: ComputedMatchesHistoryPosition
-// Note: in jods@6.0.0 (PR #639), stays() at src/history/core.ts:13-14,154 intentionally leaves newly added computed values on the store during undo().
-await test("HIST-2", "undo() to an entry before a computed was defined leaves that computed on the store (intentional stays() design in jods@6.0.0)", "HistoryCore.ComputedMatchesHistoryPosition; src/history/core.ts:13-14,154", async () => {
+// Note: in jods@6.0.0 (PR #639), stays() at src/history/core.ts:13-14,158 intentionally leaves newly added computed values on the store during undo().
+await test("HIST-2", "undo() to an entry before a computed was defined leaves that computed on the store (intentional stays() design in jods@6.0.0)", "HistoryCore.ComputedMatchesHistoryPosition; src/history/core.ts:13-14,158", async () => {
   const s = store({ count: 0 });
   const h = history(s);
   s.count = 1; h.flush();                        // idx 1
@@ -102,7 +102,7 @@ await test("HIST-2", "undo() to an entry before a computed was defined leaves th
 // HIST-3: deleted computed resurrected by travel across delete s.dbl (REGRESSED in jods@6.0.0 / PR #639)
 // In 6.0, stays(undefined, computedFn) at src/history/core.ts:14,154 returns true during redo/forward travel,
 // copying the computed back into was and resurrecting the deleted computed.
-await test("HIST-3", "[Regressed in PR #639 / jods@6.0.0, issue #649] travelTo() across delete s.dbl resurrects the deleted computed (stays() keeps computed on redo)", "HistoryCore.DeletedComputedNotResurrected; src/history/core.ts:13,151", async () => {
+await test("HIST-3", "[Fixed in PR #650 / jods@6.1.0; regressed in PR #639 / jods@6.0.0, issue #649] travelTo() across delete s.dbl resurrects the deleted computed (stays() keeps computed on redo)", "HistoryCore.DeletedComputedNotResurrected; src/history/core.ts:6,13,20,101,158", async () => {
   const s = store({ count: 0 });
   const h = history(s);
   s.dbl = computed(() => s.count * 2); h.flush();
@@ -126,7 +126,7 @@ await test("HIST-3", "[Regressed in PR #639 / jods@6.0.0, issue #649] travelTo()
 
 // HIST-3b: inverse of #649 (PR #650 first attempt 715b4427 overcorrection):
 // a computed or method added after undo() must survive redo() / forward travelTo().
-await test("HIST-3b", "Computed or method added after undo() is dropped on redo() (inverse of #649; catches pr650a overcorrection)", "HistoryCore.AddedFunctionSurvivesTravel; src/history/core.ts:13,151", async () => {
+await test("HIST-3b", "Computed or method added after undo() is dropped on redo() (inverse of #649; catches pr650a overcorrection)", "HistoryCore.AddedFunctionSurvivesTravel; src/history/core.ts:6,13,20,101,158", async () => {
   const s = store({ count: 1 });
   const h = history(s);
   s.count = 2; h.flush();
@@ -147,7 +147,7 @@ await test("HIST-3b", "Computed or method added after undo() is dropped on redo(
 });
 
 // HIST-4: redefinition at the same index restores the earlier definition
-await test("HIST-4", "[Fixed in PR #530 / jods@5.0.0] Two computed definitions assigned at the same history index: travel restores the earlier one", "src/history/core.ts:13-14,142-160", async () => {
+await test("HIST-4", "[Fixed in PR #530 / jods@5.0.0] Two computed definitions assigned at the same history index: travel restores the earlier one", "src/history/core.ts:13-14,148-166", async () => {
   const s = store({ count: 1 });
   const h = history(s);
   s.dbl = computed(() => s.count * 2);
@@ -164,7 +164,7 @@ await test("HIST-4", "[Fixed in PR #530 / jods@5.0.0] Two computed definitions a
 });
 
 // HIST-5: clear() leaves registry index stale
-await test("HIST-5", "[Fixed in PR #530 / jods@5.0.0] After clear(), a redefined computed is stamped with the stale pre-clear registry index; undo() restores the old definition", "src/history/core.ts:178-183 (clear resets steps and at)", async () => {
+await test("HIST-5", "[Fixed in PR #530 / jods@5.0.0] After clear(), a redefined computed is stamped with the stale pre-clear registry index; undo() restores the old definition", "src/history/core.ts:184-189 (clear resets steps and at)", async () => {
   const s = store({ count: 1 });
   const h = history(s);
   s.dbl = computed(() => s.count * 2); h.flush();
@@ -183,7 +183,7 @@ await test("HIST-5", "[Fixed in PR #530 / jods@5.0.0] After clear(), a redefined
 });
 
 // HIST-6: maxEntries trimming keeps computed on older entry (intentional stays() design in jods@6.0.0)
-await test("HIST-6", "After maxEntries trimming, a computed defined at the newest entry survives travelTo() an older entry (intentional stays() design in jods@6.0.0)", "HistoryCore.ComputedMatchesHistoryPosition; src/history/core.ts:13-14,117,154", async () => {
+await test("HIST-6", "After maxEntries trimming, a computed defined at the newest entry survives travelTo() an older entry (intentional stays() design in jods@6.0.0)", "HistoryCore.ComputedMatchesHistoryPosition; src/history/core.ts:13-14,121,158", async () => {
   const s = store({ count: 0 });
   const h = history(s, { maxEntries: 3 });
   s.count = 1; h.flush();
@@ -203,7 +203,7 @@ await test("HIST-6", "After maxEntries trimming, a computed defined at the newes
 });
 
 // HIST-7: truncated future branch definitions survive
-await test("HIST-7", "[Fixed in PR #530 / jods@5.0.0] Computed defined on a future branch that is truncated by a new write is still restored on the new branch", "src/history/core.ts:115-118 (steps.length = at truncates future branch)", async () => {
+await test("HIST-7", "[Fixed in PR #530 / jods@5.0.0] Computed defined on a future branch that is truncated by a new write is still restored on the new branch", "src/history/core.ts:118-121 (steps.length = at truncates future branch)", async () => {
   const s = store({ count: 0 });
   const h = history(s);
   s.count = 1; h.flush();
@@ -222,8 +222,8 @@ await test("HIST-7", "[Fixed in PR #530 / jods@5.0.0] Computed defined on a futu
 });
 
 // HIST-8: options.throttleMs > 0 coalesces rapid writes across turns within throttleMs
-// Note: in jods@6.0.0 (PR #639), throttleMs merges turns within throttleMs into the last step via join(last) (core.ts:108).
-await test("HIST-8", "[Fixed in PR #116 / jods@2.4.0] options.throttleMs > 0 does not coalesce writes; every write creates an entry", "src/history/core.ts:107-108 (throttleMs merges writes within window via join(last))", async () => {
+// Note: in jods@6.0.0 (PR #639), throttleMs merges turns within throttleMs into the last step via join(last) (core.ts:112).
+await test("HIST-8", "[Fixed in PR #116 / jods@2.4.0] options.throttleMs > 0 does not coalesce writes; every write creates an entry", "src/history/core.ts:111-112 (throttleMs merges writes within window via join(last))", async () => {
   const s = store({ count: 0 });
   const h = history(s, { throttleMs: 40 });
   s.count = 1; await sleep(0);
@@ -244,7 +244,7 @@ await test("HIST-8", "[Fixed in PR #116 / jods@2.4.0] options.throttleMs > 0 doe
 });
 
 // HIST-9: computed assigned inside a batch is tracked and restored when replaced
-await test("HIST-9", "[Fixed in PR #530 / jods@5.0.0] Computed assigned inside batch(store, fn) is not registered for history; replacing it and travelling back does not restore it", "src/history/core.ts:13-14,142-160", async () => {
+await test("HIST-9", "[Fixed in PR #530 / jods@5.0.0] Computed assigned inside batch(store, fn) is not registered for history; replacing it and travelling back does not restore it", "src/history/core.ts:13-14,148-166", async () => {
   const s = store({ count: 1 });
   const h = history(s);
   batch(s, () => { s.dbl = computed(() => s.count * 3); });
@@ -275,7 +275,7 @@ await test("HIST-9", "[Fixed in PR #530 / jods@5.0.0] Computed assigned inside b
 });
 
 // HIST-10: nested writes, nested deletes and array mutations are recorded as history steps
-await test("HIST-10", "[Fixed in PR #198 / jods@3.1.0] Nested writes, nested deletes and array mutations are not recorded as history entries", "src/history/core.ts:94-126 (note hook records every mutated Node)", async () => {
+await test("HIST-10", "[Fixed in PR #198 / jods@3.1.0] Nested writes, nested deletes and array mutations are not recorded as history entries", "src/history/core.ts:94-136 (note hook records every mutated Node)", async () => {
   const obs = {};
   const stepsOf = {};
   {
@@ -337,7 +337,7 @@ await test("HIST-10", "[Fixed in PR #198 / jods@3.1.0] Nested writes, nested del
 });
 
 // HIST-11: undo removes keys added after the target entry
-await test("HIST-11", "[Fixed in PR #323 / jods@4.0.0] undo()/travelTo() does not remove keys that were added after the target entry; the next write then records an entry containing the leftover key", "src/history/core.ts:151-158 (go deletes all keys then restores descriptors from before)", async () => {
+await test("HIST-11", "[Fixed in PR #323 / jods@4.0.0] undo()/travelTo() does not remove keys that were added after the target entry; the next write then records an entry containing the leftover key", "src/history/core.ts:154-161 (go deletes all keys then restores descriptors from before)", async () => {
   const obs = {};
   let addedKeySurvives = false;
   let leftoverRecorded = false;
@@ -387,7 +387,7 @@ await test("HIST-11", "[Fixed in PR #323 / jods@4.0.0] undo()/travelTo() does no
 });
 
 // Control checks
-await test("HIST-C1", "Control: destroy() stops recording while undo() still works", "src/history/core.ts:184-188", async () => {
+await test("HIST-C1", "Control: destroy() stops recording while undo() still works", "src/history/core.ts:190-195", async () => {
   const s = store({ count: 0 });
   const h = history(s);
   s.count = 1; h.flush();
@@ -398,7 +398,7 @@ await test("HIST-C1", "Control: destroy() stops recording while undo() still wor
   h.undo(); await sleep(20);
   return { reproduced: false, detail: `after destroy+write ${a}; undo -> ${E(s, h)} count=${s.count}` };
 });
-await test("HIST-C2", "Control: { active: false } records nothing and travel is disabled", "src/history/core.ts:67,172,199", async () => {
+await test("HIST-C2", "Control: { active: false } records nothing and travel is disabled", "src/history/core.ts:67,178,199", async () => {
   const s = store({ count: 0 });
   const h = history(s, { active: false });
   s.count = 1;

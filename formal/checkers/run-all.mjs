@@ -1,10 +1,10 @@
-// Master runner: pins commit SHA + spec SHA-256 hashes, runs TLC on all 8 models (TLC mode main = main @ e434023bb jods@6.0.0 behaviour; historical modes main_7c170c46, main_9ebb8751, main_97921d84, main_f4c60f9, main_40597ec, main_e857da1, and fixed modes; HistoryCore modes v600, pr650a, perStepDeleted)
+// Master runner: pins commit SHA + spec SHA-256 hashes, runs TLC on all 8 models (TLC mode main = main @ 68e2f9654 jods@6.1.0 behaviour; historical modes main_7c170c46, main_9ebb8751, main_97921d84, main_f4c60f9, main_40597ec, main_e857da1, and fixed modes; HistoryCore modes v610, v600, pr650a)
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-const COMMIT = "e434023bb4f601ccce682eec960a360a1d42bee9";
+const COMMIT = "68e2f9654267c00dbcddc97452e80fd45624be87";
 import { FORMAL_ROOT as ROOT, TLA_DIR, resolveTla2toolsJar, resolveJava, resultsFile } from "./paths.mjs";
 const JAR = resolveTla2toolsJar();
 const JAVA = resolveJava();
@@ -34,7 +34,7 @@ const specFiles = [
   "tla/HistoryCore.tla",
   "tla/HistoryCore.cfg",
   "tla/HistoryCorePr650a.cfg",
-  "tla/HistoryCoreFixed.cfg",
+  "tla/HistoryCoreV600.cfg",
   "tla/HistoryCoreTrace.tla",
 ];
 
@@ -154,14 +154,14 @@ const historyProps = [
 ];
 const historyChecks = [];
 for (const [mode, thr, act, label] of [
+  ["v610", 0, "TRUE", "v610"],
   ["v600", 0, "TRUE", "v600"],
   ["pr650a", 0, "TRUE", "pr650a"],
-  ["perStepDeleted", 0, "TRUE", "perStepDeleted"],
+  ["v610", 100, "TRUE", "v610_throttle100"],
   ["v600", 100, "TRUE", "v600_throttle100"],
   ["pr650a", 100, "TRUE", "pr650a_throttle100"],
-  ["perStepDeleted", 100, "TRUE", "perStepDeleted_throttle100"],
+  ["v610", 0, "FALSE", "v610_inactive"],
   ["v600", 0, "FALSE", "v600_inactive"],
-  ["perStepDeleted", 0, "FALSE", "perStepDeleted_inactive"],
 ]) {
   for (const p of historyProps) historyChecks.push(["HistoryCore", label, historyCfg(mode, thr, act), "INVARIANT", p]);
 }
