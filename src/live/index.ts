@@ -4,7 +4,7 @@
  * Everybody changes the store at once and waits for nobody. In the end all have the same. What was changed without a
  * connection arrives later, and `saved("board")` keeps it on the device until then. Undo takes back only what was done here.
  */
-import { createStore } from "../core/store/engine";
+import { createStore, G } from "../core/store/engine";
 import { all, record, type Op, type Recorder, type Side } from "./changes";
 export { saved } from "./saved";
 
@@ -95,6 +95,7 @@ const page = (connect: () => Link, r: Recorder): Stop => {
   const count = () => void (state.waiting = r.wait.size);
   const side: Side = (ops, sure) => {
     if (state.open && !sure) send(ops);
+    if (!sure) G.live?.sent(ops);
     count();
   };
   const lost = (): void => {
@@ -118,6 +119,7 @@ const page = (connect: () => Link, r: Recorder): Stop => {
       r.at = m.at!;
       r.count = Math.max(r.count, m.now!);
       r.take([...sent.filter((op) => !no.includes(op)), ...m.ops!], side, true, [...no, ...fix]);
+      if (no[0]) G.live?.refused(no, (path) => r.place(path)?.o);
       if (m.hi) {
         pause = 500;
         state.open = true;

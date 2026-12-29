@@ -165,6 +165,7 @@ const make = (store: any): Recorder => {
       if (d?.up && (d.up === e ? d.at === round : still(d))) {
         // The same object at a second place. In a store that is shared, each place has its own
         const n = s.wrap(v)[NODE];
+        G.live?.twice(e, k, d);
         note(n, k);
         x = v[k] = build(undefined, copy(x, s, d.up, d.k));
         wake(n, list ? undefined : k);

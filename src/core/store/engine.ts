@@ -103,6 +103,7 @@ export const G: {
   copies?: WeakMap<object, any>;
   round: number;
   hint?: (w: Watcher) => void; // hint: in development, a subscriber changes what it reads each time
+  live?: { sent(ops: any[]): void; refused(ops: any[], now: (path: any[]) => any): void; twice(to: any, k: any, from: any): void }; // live: hints of jods/live in development
 } = ((globalThis as any)[Symbol.for("jods.7")] ||= { cur: undefined, gen: 1, turn: 1, made: 1, page: { w: new Set() }, dirty: new Set(), round: 0 });
 const { page, dirty } = G;
 /** jods/json: the last copy of each object. A write marks it as old. */
