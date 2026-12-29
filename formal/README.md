@@ -6,7 +6,7 @@ Formal TLA+ specifications, TLC model checking, TLC trace validation against rea
 
 - **Repository:** `clamstew/jods` (default branch `main`)
 - **Pinned Commit SHA:** `e434023bb4f601ccce682eec960a360a1d42bee9` (`e434023bb`, `jods@6.0.0`, tag `v6.0.0`, Release PR #634 + PR #645 on 2026-12-28; previous pin `4edf0dba2`). Previous baselines `4edf0dba2`, `c479ad6ff`, `fea769bcf`, `6259ec670`, `c3bacb887`, `8482c1d9d`, `7c170c466`, `9ebb87513`, `6cd65753a`, `97921d84`, `cdc267c0`, `81a06e9c`, `2f11d16d`, `fc01b76f`, `a8e0affb`, `7ba791bd`, `25abae0f`, `a2af28f`, and `40597ec`. JavaScript checkers (trace validation, property tests, reproductions) run against the build of this commit.
-- **TLC mode `main`:** encodes the behaviour of `main` @ `e434023bb` (`jods@6.0.0` read-log engine in `src/core/store/engine.ts`, with PR #598 fine-grained `onUpdate()`/`subscribe()` tracking), where empty batches no longer notify (`CE-6` FIXED) and throwing `batch(A, fn)` unwinds cross-store `beginBatch(B)` frames (`FV-500-1` FIXED in PR #559). `HistoryCore.tla` is re-modeled for 6.0 change-based `Step[]` undo (`src/history/core.ts:1-203`, modes `v600`, `pr650a`, and `perStepDeleted`). Historical modes `main_7c170c46` (`jods@5.0.1`, before PR #559) and `main_9ebb8751` (`jods@4.10.0`) are preserved alongside `main_97921d84`, `main_fc01b76f`, `main_25abae0f`, `main_40597ec`, `main_f4c60f9`, `main_a2af28f`, and `main_e857da1` for comparison. See `Checker Results at e434023bb` below.
+- **TLC mode `main`:** encodes the behaviour of `main` @ `e434023bb` (`jods@6.0.0` read-log engine in `src/core/store/engine.ts`, with PR #598 fine-grained `onUpdate()`/`subscribe()` tracking), where empty batches no longer notify (`CE-6` FIXED) and throwing `batch(A, fn)` unwinds cross-store `beginBatch(B)` frames (`FV-500-1` FIXED in PR #559). `HistoryCore.tla` is re-modeled for 6.0 change-based `Step[]` undo (`src/history/core.ts:1-203`, modes `v600` (alias `main`, `tla/HistoryCore.cfg`), `pr650a` (`tla/HistoryCorePr650a.cfg`), and `perStepDeleted` (alias `fixed`, `tla/HistoryCoreFixed.cfg`), with throttled and inactive variants). Historical modes `main_7c170c46` (`jods@5.0.1`, before PR #559) and `main_9ebb8751` (`jods@4.10.0`) are preserved alongside `main_97921d84`, `main_40597ec`, `main_f4c60f9`, `main_a2af28f`, and `main_e857da1` for comparison. See `Checker Results at e434023bb` below.
 - **TLC Version:** `TLC2 2026.12.16` (`tla2tools.jar`)
 - **Coverage maps:** [COVERAGE.md](./COVERAGE.md), [coverage.json](./coverage.json), [BUG_COVERAGE.md](./BUG_COVERAGE.md), [BUG_COVERAGE.json](./BUG_COVERAGE.json)
 
@@ -53,21 +53,21 @@ pnpm trace
 # Standalone JS bug reproductions -> results/repro-bugs.json
 pnpm repro
 
-# History reproductions (HIST-1..HIST-11 + 2 controls) -> results/repro-history.json
+# History reproductions (HIST-1..HIST-11, HIST-3b + 2 controls) -> results/repro-history.json
 pnpm repro:history
 
 # fast-check property tests -> results/property-tests.json
 pnpm pbt
 
-# A single TLC run by hand (each .cfg is set to Mode = `main` where the spec has modes)
+# A single TLC run by hand (each .cfg models `main` behaviour where the spec has modes; HistoryCore.cfg uses the equivalent `v600`)
 cd tla
 java -XX:+UseParallelGC -cp ../tools/tla2tools.jar tlc2.TLC -deadlock -cleanup -config HistoryCore.cfg HistoryCore.tla
 # One invariant in a chosen mode:
-printf 'SPECIFICATION Spec\nCONSTANTS\n    Mode = "fixed"\n    MaxCount = 3\n    MaxEntries = 3\n    ThrottleMs = 0\n    MaxSteps = 6\n    StartActive = TRUE\nINVARIANT ComputedMatchesHistoryPosition\n' > /tmp/hc.cfg
+printf 'SPECIFICATION Spec\nCONSTANTS\n    Mode = "perStepDeleted"\n    MaxCount = 3\n    MaxEntries = 3\n    ThrottleMs = 0\n    MaxSteps = 5\n    StartActive = TRUE\nINVARIANT ComputedMatchesHistoryPosition\n' > /tmp/hc.cfg
 java -cp ../tools/tla2tools.jar tlc2.TLC -deadlock -cleanup -config /tmp/hc.cfg HistoryCore.tla
 ```
 
-Local runs write their JSON outputs to `formal/results/`, which is gitignored (together with `formal/tools/`, `formal/tla/states/` and `formal/node_modules/`; see `formal/.gitignore`), so a run does not dirty `git status`. `results/` is created automatically if it does not exist. The pinned `9ebb87513` (`jods@4.10.0`) TLC state counts and summary tables are kept in this README and in `BUG_COVERAGE.md` (with historical `main_fc01b76f` and `main_25abae0f_throttle100` rows retained for comparison). Checkers exit 0 even when a reproduction reproduces or a property fails: read the printed summary. In TLC output, FAIL means the invariant has a counterexample, which is expected for bug-tracking invariants (see BUG_COVERAGE.md).
+Local runs write their JSON outputs to `formal/results/`, which is gitignored (together with `formal/tools/`, `formal/tla/states/` and `formal/node_modules/`; see `formal/.gitignore`), so a run does not dirty `git status`. `results/` is created automatically if it does not exist. The pinned `9ebb87513` (`jods@4.10.0`) TLC state counts and summary tables are kept in this README and in `BUG_COVERAGE.md` (with historical rows for the other specs retained for comparison; `HistoryCore` uses the current modes listed under Modes). Checkers exit 0 even when a reproduction reproduces or a property fails: read the printed summary. In TLC output, FAIL means the invariant has a counterexample, which is expected for bug-tracking invariants (see BUG_COVERAGE.md).
 
 A trace counts as admitted only if TLC computed at least one initial state, explored at least one distinct state per recorded observation, and reached `pc = Len(Trace)` (checked with the `TraceComplete` invariant). A run that explores no states, for example because the trace initial observation does not match the model `Init`, is reported as DIVERGED, not admitted. Each `results/trace-validation.json` entry records `initialStates`, `distinctStates`, `traceLength` and `reachedEnd`.
 
@@ -77,8 +77,10 @@ A trace counts as admitted only if TLC computed at least one initial state, expl
 - `main_7c170c46`: `MultiStoreBatch` only; historical behaviour of `main` @ `7c170c466` (`jods@5.0.1`, before PR #559 `FV-500-1` fix), kept for comparison.
 - `main_9ebb8751`: historical `main` @ `9ebb87513` (`jods@4.10.0`, pre-5.0.0 signal core: partial `CE-6` and `computed-registry.ts` `HIST-2..7`).
 - `main_97921d84`: `StoreCore`, `MultiStoreBatch`, and `DynamicDeps`; behaviour of `main` @ `97921d84` (`jods@3.4.0`, before CE-1, CE-8, and BUG-95-2 fixes), kept for comparison.
-- `main_fc01b76f`: `HistoryCore` only; behaviour of `main` @ `fc01b76f` (`jods@3.1.0`) before PR #206 (10 ms `setTimeout` `isTimeTraveling` reset window, `HIST-1`), kept for comparison.
-- `main_25abae0f`: `HistoryCore` only; behaviour of `main` @ `25abae0f` before PR #116 (unthrottled / `throttleMs` ignored), kept for comparison (used as `main_25abae0f_throttle100` with `ThrottleMs = 100`).
+- `v600` (alias `main`): `HistoryCore` only; `jods@6.0.0` behaviour @ `e434023bb` (`tla/HistoryCore.cfg`). Reproduces #649: redo or forward travel across a deleted computed resurrects it.
+- `pr650a`: `HistoryCore` only; first attempt of fix PR #650 (`715b4427`, `tla/HistoryCorePr650a.cfg`). Fixes #649 but drops a computed added after `undo()` on redo.
+- `perStepDeleted` (alias `fixed`): `HistoryCore` only; proposed fix for PR #650 (`tla/HistoryCoreFixed.cfg`), where each step records the function keys it deleted. Passes all 7 invariants.
+- `HistoryCore` variants in `checkers/run-all.mjs`: `v600_throttle100`, `pr650a_throttle100`, and `perStepDeleted_throttle100` (`ThrottleMs = 100`), plus `v600_inactive` and `perStepDeleted_inactive` (`StartActive = FALSE`). This gives 8 configs x 7 invariants; all use `MaxSteps = 5`, `MaxCount = 3`, and `MaxEntries = 3`.
 - `main_a2af28f`: `ElementBinding` only; behaviour of `main` @ `a2af28f` before PR #108 (two initial paints for two stores), kept for comparison.
 - `main_40597ec`: `StoreCore` and `MultiStoreBatch` only; behaviour of `main` @ `40597ec` before the #94-#101 stack, kept for comparison.
 - `main_f4c60f9`: `ComputedEdgeCases` only; behaviour of `main` @ `f4c60f9` before PR #121, kept for comparison.
@@ -86,6 +88,8 @@ A trace counts as admitted only if TLC computed at least one initial state, expl
 - `fixed`, `fixed_pr107`, `fixed_pr108`, `fixed_pr121`, `fixed_all`, `pre_77`, `pre_79`: proposed fixes / historical versions.
 
 ## TLC Results (174 checks, 126 pass, 48 fail)
+
+In PR #651, the `HistoryCore` matrix went from 10 configs x 5 invariants (50 checks, 12 expected counterexamples) to 8 configs x 7 invariants (56 checks, 8 expected counterexamples), which is why the totals moved from 168 checks (116 pass, 52 expected counterexamples) to 174 checks (126 pass, 48 expected counterexamples).
 
 | Spec | Mode | Property | Kind | Result | States Generated | Distinct States |
 |---|---|---|---|---|---:|---:|
