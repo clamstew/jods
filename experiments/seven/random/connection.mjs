@@ -286,5 +286,24 @@ const data = { title: "Board", tasks: [{ id: 1, text: "one", done: false }, { id
     is("what it wrote last counts, also four days later", [net.server.own.x, said.slice(1, 3).map((m) => [m.no, m.ops.at(-1)?.[3]]), said[3].fix], [4, Array(2).fill([[0], 4]), [[0, right]]]);
   }
 }
+{ // A stranger sends anything
+  const board = store({ title: "Board", tasks: [{ id: 1, text: "one" }] }), n = Date.now() + 5, op = (...rest) => JSON.stringify({ ops: [[n, "x", ...rest]] });
+  const bad = ["hello", "", "null", "5", "[]", '"x"', '{"ops":5}', '{"ops":null}', '{"ops":[null]}', '{"ops":["abc"]}', '{"ops":[["zzz","x",["title"],"T"]]}', '{"ops":[[null,"x",["title"],"T"]]}', '{"ops":[[1e300,"x",["title"],"T"]]}', new Uint8Array([1, 2]),
+    op(), op("title", "T"), op([], null), op([null], "T"), op([{}], "T"), op(["__proto__", "polluted"], 1), op(["__proto__"], { polluted: 1 }), op(["tasks", [1], "__proto__"], { polluted: 1 }), op(["constructor", "prototype", "polluted"], 1), op(["tasks", ["__proto__"], "polluted"], 1), op(["title", ["x"]], "T"), op(["tasks", [1]], { id: 2 }, 0), `{"ops":[[${n},"x",["deep"],${'{"a":'.repeat(3e3)}1${"}".repeat(3e3)}]]}`];
+  const wrong = bad.filter((data) => {
+    const on = {}, before = JSON.stringify(board);
+    serve({ send() {}, close() {}, addEventListener: (type, fn) => (on[type] = fn) }, board, { onError() {} });
+    try { on.message({ data }); flush(); on.message({ data: '{"hi":""}' }); } catch { return true; }
+    return JSON.stringify(board) !== before || board.polluted || board.tasks[0].polluted || {}.polluted;
+  });
+  is("nothing of it counts, and the server goes on", wrong, []);
+}
+{ // No server for a long time. Here the time between two attempts passes at once
+  const { setTimeout: later } = globalThis, waits = [];
+  globalThis.setTimeout = (fn, ms) => (waits.push(ms), later(fn, 0));
+  const end = sync(() => ({ readyState: 0, send() {}, addEventListener: (type, fn) => type === "close" && later(fn, 0) }), store(structuredClone(data)));
+  await new Promise((done) => later(done, 400)); globalThis.setTimeout = later; end();
+  is("it goes on trying, and never waits longer than 8 seconds", [waits.length > 20, Math.max(...waits) < 8000], [true, true]);
+}
 console.log(fails ? fails + " WRONG" : "all right");
 process.exit();

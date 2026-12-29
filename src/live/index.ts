@@ -107,7 +107,7 @@ const page = (connect: () => Link, r: Recorder): Stop => {
     flying = [];
     clearTimeout(timer);
     timer = setTimeout(dial, pause * (0.5 + Math.random()));
-    pause = Math.min(pause * 2, 3e4);
+    pause = Math.min(pause * 2, 5e3); // so at most 7.5 seconds after the server is back
     last?.close?.();
   };
   const dial = (): void => {
