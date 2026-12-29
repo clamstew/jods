@@ -1,4 +1,5 @@
 // Lean IndexedDB persistence. SSR, blocked, or failing IndexedDB resolve to a no-op.
+import { apart } from "../diff/apart";
 import { merge, shape, type WebPersistOptions } from "./web-storage";
 
 export interface IndexedDBPersistOptions<T = any> extends WebPersistOptions<T> {
@@ -131,14 +132,15 @@ export async function persist<T extends object>(
           // A key that did not change there keeps its value here, which can be a waiting change.
           // So does one that changed here while this page looked
           const waits = timer;
-          merge(
-            store,
-            data,
-            event,
-            (k) =>
-              drop(k) ||
-              (event && (text(old[k]) == text(data[k]) || text(was[k]) != text(store[k as keyof T])))
-          );
+          const stays = (k: string): any =>
+            drop(k) ||
+            (event && (text(old[k]) == text(data[k]) || text(was[k]) != text(store[k as keyof typeof store])));
+          apart(store, () => {
+            const next = JSON.parse(text(store));
+            for (const k in data) if (!stays(k)) next[k] = data[k];
+            return next;
+          });
+          merge(store, data, event, stays);
           timer = waits; // that is stored already. A save could remove what another page saves now
         }
       }

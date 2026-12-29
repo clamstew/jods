@@ -2,6 +2,7 @@
 // The storage belongs to one tab, but not to one page: a page that comes back through the
 // Back button still has its old values. So it looks at the storage again, and takes the
 // top-level keys that another page changed.
+import { apart } from "../diff/apart";
 import { merge, shape, type WebPersistOptions } from "./web-storage";
 
 export type { WebPersistOptions };
@@ -63,12 +64,13 @@ export function persist(
         if (shape(data) == 1) {
           seen = JSON.parse(raw); // not `data`: the store takes the objects in it, and changes them
           // Only what changed there: a value here can be one that could not be saved
-          merge(
-            store,
-            data,
-            again,
-            (k) => drop(k) || JSON.stringify(data[k]) == JSON.stringify(old[k])
-          );
+          const stays = (k: string): any => drop(k) || JSON.stringify(data[k]) == JSON.stringify(old[k]);
+          apart(store, () => {
+            const next = JSON.parse(JSON.stringify(store));
+            for (const k in data) if (!stays(k)) next[k] = data[k];
+            return next;
+          });
+          merge(store, data, again, stays);
           timer = 0; // that is stored already. A save could remove what another page saves now
         }
       }
