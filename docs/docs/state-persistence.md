@@ -94,7 +94,7 @@ persist(todos, "todos", {
 });
 ```
 
-If it returns `false` or throws, nothing is loaded and the store keeps its own values. The next save copies the old data to `<key>.backup`, unless there is a backup already. With zod: `validate: data => Schema.safeParse(data).success`.
+If it returns `false` or throws, nothing is loaded and the store keeps its own values. The next save copies the old data to `<key>.backup`, or to `<key>.backup2` when there is a backup already. With zod: `validate: data => Schema.safeParse(data).success`.
 
 - **New fields:** make them optional in the check, or add them in `migrate`. Otherwise all older data is rejected
 - **The check gets the saved JSON.** A date is text there, and `version` is in it too
@@ -111,7 +111,7 @@ When two tabs use the same storage key, `jods/persist/local` keeps both tabs' ch
 - If both tabs changed the same place before one saw the other's save, the last save wins for the whole top-level key. That is so when both change one item, when both add an item, and when one tab adds, removes or moves an item in front of the one that the other changes. It is also so when both make an item with the same new `id`: otherwise one list could get two items with one `id`.
 - The browser does not lock `localStorage`. If two tabs save within about a millisecond of each other, for example from the same timer, one of the two saves can be lost, even for different keys. When a tab closes or reloads with an unsaved change, this can happen up to about 15 milliseconds apart. A very large list needs more time: with 10,000 items, it can happen up to a few hundred milliseconds apart.
 
-Keys that `include` or `exclude` leaves out are not shared. A tab does not take data that was saved with another `version`. From 4.6 on, it copies that data to `<key>.backup` before its own next save, unless there is a backup already. If another tab clears the storage, this tab keeps its values and saves them all again on its next change.
+Keys that `include` or `exclude` leaves out are not shared. A tab does not take data that was saved with another `version`. From 4.6 on, it copies that data to `<key>.backup` before its own next save, or to `<key>.backup2` when there is a backup already. If another tab clears the storage, this tab keeps its values and saves them all again on its next change.
 
 Before you use it in an app that people open in two tabs:
 
@@ -241,7 +241,7 @@ The stores must not share a top-level key. If both have `name`, for example, onl
 import { clearPersisted, getPersisted, isPersisted } from "jods/persist";
 
 getPersisted(localStorage, "app-state"); // the saved data
-clearPersisted(localStorage, "app-state"); // removes it, and its backup
+clearPersisted(localStorage, "app-state"); // removes it, and its backups
 isPersisted(settings); // is this store being saved?
 ```
 
@@ -249,7 +249,7 @@ To sign someone out, first call the function that `persist()` returned, then `cl
 
 ## When something goes wrong {#error-handling}
 
-- **Data that can't be loaded is kept.** If it is cut off, or `migrate` or `validate` fails, it stays in storage. The first change in the app copies it to `<key>.backup` before saving. An existing backup is never replaced. The small versions do the same. There, a new `version` without `migrate` starts fresh and makes no backup.
+- **Data that can't be loaded is kept.** If it is cut off, or `migrate` or `validate` fails, it stays in storage. The first change in the app copies it to `<key>.backup` before saving. The first backup is never replaced. From 6.2 on, a later one goes to `<key>.backup2`, which holds the latest. The small versions do the same, only `jods/persist/session` keeps just the first. There, a new `version` without `migrate` starts fresh and makes no backup.
 - **If a save fails,** for example because the storage is full, your app keeps working and the next change tries again. The full version calls `onError(error, "save")`, and the small versions call `onError(error)`: `jods/persist/local` from 4.8 on, `jods/persist/session` and `jods/persist/indexeddb` from 4.9 on. Without `onError`, the first error goes to the console. The full version, `session` and `indexeddb` do the same when loading fails. If the browser blocks the storage, the small versions do nothing and say nothing.
 - **If storage can't be read at all,** for example because a server is down, `jods/persist` saves nothing until a read works. A store that has already read this key keeps saving.
 - **Nothing is written until the app changes the store,** or until a filter or `migrate` changes what was loaded.

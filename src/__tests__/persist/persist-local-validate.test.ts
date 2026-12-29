@@ -95,6 +95,23 @@ describe("jods/persist/local: validate", () => {
   });
 });
 
+describe("jods/persist/local: saved data that cannot be used, more than once", () => {
+  it("keeps the first and the latest backup", () => {
+    // Three releases of an app, and none of them takes what the one before has saved
+    const first = { items: "nap" };
+    put(first);
+    for (const n of [1, 2, 3]) {
+      const { s, stop } = open({ items: [], n: 0 }, { validate: (data) => data.n === n });
+      s.n = n;
+      s.items.push(`work of release ${n}`);
+      stop();
+    }
+    expect(stored("k.backup")).toEqual(first);
+    expect(stored("k.backup2")).toEqual({ items: ["work of release 2"], n: 2 });
+    expect(stored()).toEqual({ items: ["work of release 3"], n: 3 });
+  });
+});
+
 describe("jods/persist/local: a tab with another version", () => {
   const v1 = { version: 1 };
   const v2 = { version: 2, migrate: (old: any) => ({ items: old.items, moved: true }) };

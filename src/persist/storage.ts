@@ -196,9 +196,10 @@ export function after<V, R>(value: V | Promise<V>, fn: (v: V) => R): R | Promise
 const backupKey = (key: string) => key + ".backup";
 
 /**
- * Copy the stored value to `<key>.backup` before it is replaced. An existing
- * backup is kept: it is the older one, and later failures may only hold what
- * was saved after the first. Throws when the stored value can't be read.
+ * Copy the stored value to `<key>.backup` before it is replaced. The first
+ * backup is kept: later failures may only hold what was saved after it. Or months
+ * of work, so the latest one goes to `<key>.backup2`. Throws when the stored value
+ * can't be read.
  */
 export function backUp(
   storage: PersistStorage,
@@ -207,7 +208,8 @@ export function backUp(
   return after(storage.getItem(key), (stored) => {
     if (stored)
       return after(storage.getItem(backupKey(key)), (old) => {
-        if (!old) return storage.setItem(backupKey(key), stored);
+        if (old !== stored)
+          return storage.setItem(backupKey(key) + (old ? 2 : ""), stored);
       });
   }) as void | Promise<void>;
 }
@@ -216,7 +218,7 @@ const remove = (storage: PersistStorage, key: string): void | Promise<void> =>
   storage.removeItem ? storage.removeItem(key) : storage.setItem(key, "");
 
 /**
- * Clears persisted state from storage, and the backup of a failed load
+ * Clears persisted state from storage, and the backups of failed loads
  */
 export function clearPersisted(
   storage: PersistStorage,
@@ -231,39 +233,36 @@ export function clearPersisted(
     return queue.busy.then(() => clearPersisted(storage, key));
   }
 
-  // The backup can hold the same private data, so it goes too
-  const cleared = remove(storage, key);
-  const clearBackup = (old: string | null) => {
-    if (old) return remove(storage, backupKey(key));
-  };
-  // A failed read may hide a backup, so remove it unseen. Storage that refuses
-  // unknown keys fails again here, and then there is no backup.
-  const removeUnseen = (): void | Promise<void> => {
-    try {
-      const removed = remove(storage, backupKey(key));
-      return removed instanceof Promise ? removed.catch(() => {}) : removed;
-    } catch {
-      // Same as above, for sync storage
-    }
-  };
-  let old: string | null | undefined | Promise<string | null>;
-  try {
-    old = storage.getItem(backupKey(key));
-  } catch {
-    // Left undefined: unseen
-  }
-  const backup =
-    old === undefined
-      ? removeUnseen()
-      : old instanceof Promise
-        ? old.then(clearBackup, removeUnseen)
-        : clearBackup(old);
-  if (cleared instanceof Promise || backup instanceof Promise) {
-    const work = Promise.all([cleared, backup]).then(() => {});
+  // The backups can hold the same private data, so they go too
+  const backup = backupKey(key);
+  const works = [remove(storage, key), ...[backup, backup + 2].map((k) => clearBackup(storage, k))];
+  if (works.some((work) => work instanceof Promise)) {
+    const work = Promise.all(works).then(() => {});
     track(queue, work);
     return work;
   }
 }
+
+/** What `fn` gives, or `failed` when it throws or rejects. */
+const attempt = (fn: () => any, failed: () => any): any => {
+  try {
+    const out = fn();
+    return out instanceof Promise ? out.catch(failed) : out;
+  } catch {
+    return failed();
+  }
+};
+
+// A failed read may hide a backup, so it is removed unseen. Storage that refuses
+// unknown keys fails again there, and then there is no backup.
+const clearBackup = (storage: PersistStorage, key: string): void | Promise<void> =>
+  after(
+    attempt(() => storage.getItem(key), () => attempt),
+    (old: unknown) =>
+      old === attempt
+        ? attempt(() => remove(storage, key), () => {})
+        : old && remove(storage, key)
+  ) as void | Promise<void>;
 
 /**
  * Gets persisted state from storage without applying it to a store

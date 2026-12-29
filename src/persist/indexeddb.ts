@@ -164,9 +164,11 @@ export async function persist<T extends object>(
         const d = db || (await ready());
         const t = d.transaction(sn, "readwrite").objectStore(sn); // t: write transaction
         if (!seen) {
-          const bak = key + ".backup"; // bak: backup key, never overwritten
+          const bak = key + ".backup"; // bak: backup key. The first one stays, the latest one gets a 2
           const old = await done(t.get(key)); // old: value about to be replaced
-          if (old && !(await done(t.get(bak)))) await done(t.put(old, bak));
+          const was = await done(t.get(bak)); // was: first backup
+          // In the same transaction as the save below: if one of them fails, nothing is replaced
+          if (old && old != was) t.put(old, was ? bak + 2 : bak);
         }
         const now = Math.random(); // now: id of this save
         t.put(raw, key);
