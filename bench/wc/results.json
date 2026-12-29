@@ -1,0 +1,749 @@
+{
+  "measured_at": "2026-12-29T21:57:01Z",
+  "rounds": 11,
+  "warmup": 3,
+  "env": {
+    "jodsVersion": "6.2.1",
+    "jodsCommit": "8c4d83ea9",
+    "nodeVersion": "24.24.0",
+    "pnpmVersion": "10.11.0",
+    "esbuildVersion": "0.21.5",
+    "playwrightVersion": "1.66.1",
+    "browser": "chrome 157.0.8103.78",
+    "os": "linux x64",
+    "cpu": "Intel(R) Xeon(R) Processor (8 vCPU)",
+    "cpu_throttle": 1,
+    "headless": true
+  },
+  "libraries": {
+    "jods-h": {
+      "name": "jods",
+      "version": "6.2.1",
+      "entry": "jods + jods/element + jods/h + jods/list",
+      "status": "ok",
+      "reason": null,
+      "uses_raf": false,
+      "fixture_gzip_b": 5346,
+      "create_1k_ms": {
+        "median": 18.1,
+        "min": 17.1,
+        "max": 30.2,
+        "samples": [
+          17.7,
+          18.1,
+          18.6,
+          28.5,
+          30.2,
+          17.5,
+          17.1,
+          18.3,
+          18,
+          17.1,
+          24
+        ]
+      },
+      "update_1k_ms": {
+        "median": 12.7,
+        "min": 11.7,
+        "max": 23.6,
+        "samples": [
+          12.9,
+          12.7,
+          12,
+          23.6,
+          17.3,
+          11.8,
+          11.7,
+          13.3,
+          12.5,
+          11.8,
+          16.4
+        ]
+      },
+      "swap_ms": {
+        "median": 3.1,
+        "min": 2.8,
+        "max": 5.3,
+        "samples": [
+          3.2,
+          3.1,
+          3,
+          5.3,
+          4.7,
+          2.8,
+          2.9,
+          3.1,
+          3.3,
+          3,
+          4.6
+        ]
+      },
+      "clear_ms": {
+        "median": 2.1,
+        "min": 1.9,
+        "max": 3.9,
+        "samples": [
+          2.3,
+          2,
+          2.1,
+          3.7,
+          3.6,
+          1.9,
+          2.1,
+          2.1,
+          3.5,
+          2.1,
+          3.9
+        ]
+      }
+    },
+    "jods-html": {
+      "name": "jods",
+      "version": "6.2.1",
+      "entry": "jods + jods/element + jods/html",
+      "status": "ok",
+      "reason": null,
+      "uses_raf": false,
+      "fixture_gzip_b": 7485,
+      "create_1k_ms": {
+        "median": 17.1,
+        "min": 16.1,
+        "max": 22.9,
+        "samples": [
+          16.1,
+          17.2,
+          17.1,
+          17.8,
+          17.5,
+          17,
+          16.1,
+          16.3,
+          22.9,
+          16.2,
+          21.5
+        ]
+      },
+      "update_1k_ms": {
+        "median": 11.8,
+        "min": 10.4,
+        "max": 16.7,
+        "samples": [
+          10.4,
+          10.8,
+          12.5,
+          12.9,
+          11.3,
+          16.4,
+          10.5,
+          11.8,
+          16.7,
+          10.6,
+          11.8
+        ]
+      },
+      "swap_ms": {
+        "median": 3,
+        "min": 2.7,
+        "max": 4.2,
+        "samples": [
+          2.7,
+          3,
+          3.2,
+          2.7,
+          3.1,
+          4.2,
+          2.9,
+          3.2,
+          4.1,
+          2.9,
+          2.9
+        ]
+      },
+      "clear_ms": {
+        "median": 2.4,
+        "min": 2.2,
+        "max": 3.4,
+        "samples": [
+          3.2,
+          2.3,
+          2.4,
+          2.3,
+          2.5,
+          3.4,
+          2.4,
+          2.4,
+          2.4,
+          2.2,
+          2.5
+        ]
+      }
+    },
+    "lit": {
+      "name": "Lit",
+      "version": "3.3.3",
+      "entry": "lit + lit/directives/repeat.js",
+      "status": "ok",
+      "reason": null,
+      "uses_raf": false,
+      "fixture_gzip_b": 6931,
+      "create_1k_ms": {
+        "median": 18.7,
+        "min": 17.2,
+        "max": 27.7,
+        "samples": [
+          17.2,
+          18.2,
+          22.9,
+          27.7,
+          18.2,
+          19.3,
+          18.2,
+          19,
+          18.7,
+          17.3,
+          19.7
+        ]
+      },
+      "update_1k_ms": {
+        "median": 10.6,
+        "min": 9.6,
+        "max": 15.9,
+        "samples": [
+          10.3,
+          11.8,
+          11.2,
+          15.9,
+          9.9,
+          10.8,
+          10.6,
+          10.7,
+          10.3,
+          9.6,
+          10.5
+        ]
+      },
+      "swap_ms": {
+        "median": 2.5,
+        "min": 2.1,
+        "max": 3.5,
+        "samples": [
+          2.2,
+          2.5,
+          2.6,
+          3.5,
+          3.4,
+          2.7,
+          2.1,
+          2.2,
+          2.1,
+          2.1,
+          2.5
+        ]
+      },
+      "clear_ms": {
+        "median": 2.6,
+        "min": 2.4,
+        "max": 3.9,
+        "samples": [
+          2.5,
+          3.9,
+          2.9,
+          3.9,
+          2.9,
+          2.6,
+          2.5,
+          2.5,
+          2.6,
+          2.4,
+          2.6
+        ]
+      }
+    },
+    "fast": {
+      "name": "FAST Element",
+      "version": "3.1.4",
+      "entry": "@microsoft/fast-element",
+      "status": "ok",
+      "reason": null,
+      "uses_raf": true,
+      "fixture_gzip_b": 18786,
+      "create_1k_ms": {
+        "median": 41.4,
+        "min": 39.7,
+        "max": 53.1,
+        "samples": [
+          46.5,
+          52.5,
+          53.1,
+          41,
+          40.9,
+          40.9,
+          41.4,
+          39.7,
+          41.5,
+          40.7,
+          43.4
+        ]
+      },
+      "update_1k_ms": {
+        "median": 29.9,
+        "min": 29.3,
+        "max": 37.5,
+        "samples": [
+          30.4,
+          37.5,
+          29.5,
+          30.6,
+          29.9,
+          35.4,
+          29.8,
+          30.1,
+          29.4,
+          29.3,
+          29.3
+        ]
+      },
+      "swap_ms": {
+        "median": 20.1,
+        "min": 16,
+        "max": 26,
+        "samples": [
+          19.3,
+          19.3,
+          20,
+          20.3,
+          20.8,
+          19.2,
+          16,
+          20.1,
+          26,
+          21.9,
+          20.7
+        ]
+      },
+      "clear_ms": {
+        "median": 20.4,
+        "min": 19.7,
+        "max": 21.6,
+        "samples": [
+          20.2,
+          21.6,
+          20,
+          20.8,
+          20.5,
+          20.7,
+          20.3,
+          20.4,
+          19.9,
+          19.7,
+          21
+        ]
+      }
+    },
+    "hybrids": {
+      "name": "Hybrids",
+      "version": "9.2.3",
+      "entry": "hybrids",
+      "status": "ok",
+      "reason": null,
+      "uses_raf": false,
+      "fixture_gzip_b": 10340,
+      "create_1k_ms": {
+        "median": 20.6,
+        "min": 18.9,
+        "max": 30.8,
+        "samples": [
+          30.8,
+          18.9,
+          20.6,
+          25.4,
+          19,
+          23.6,
+          19.4,
+          19.3,
+          27.7,
+          22.4,
+          19.3
+        ]
+      },
+      "update_1k_ms": {
+        "median": 12.4,
+        "min": 10.3,
+        "max": 18.3,
+        "samples": [
+          12.4,
+          11.8,
+          10.3,
+          18.3,
+          11.4,
+          12,
+          12.9,
+          12.7,
+          12.4,
+          14.7,
+          12.3
+        ]
+      },
+      "swap_ms": {
+        "median": 20.5,
+        "min": 19.8,
+        "max": 31.3,
+        "samples": [
+          20.5,
+          19.8,
+          20.5,
+          31.3,
+          20.3,
+          20.3,
+          25,
+          20.5,
+          21.4,
+          25.8,
+          20.2
+        ]
+      },
+      "clear_ms": {
+        "median": 2.3,
+        "min": 2.1,
+        "max": 3.8,
+        "samples": [
+          2.3,
+          2.3,
+          2.1,
+          3.8,
+          2.1,
+          2.4,
+          2.7,
+          2.3,
+          2.3,
+          2.2,
+          2.2
+        ]
+      }
+    },
+    "atomico": {
+      "name": "Atomico",
+      "version": "2.2.0",
+      "entry": "atomico",
+      "status": "ok",
+      "reason": null,
+      "uses_raf": false,
+      "fixture_gzip_b": 4353,
+      "create_1k_ms": {
+        "median": 21.9,
+        "min": 20.6,
+        "max": 31.8,
+        "samples": [
+          22.9,
+          25.8,
+          21.3,
+          31.8,
+          21,
+          21.9,
+          21.4,
+          21.8,
+          30.4,
+          20.6,
+          31.8
+        ]
+      },
+      "update_1k_ms": {
+        "median": 13.9,
+        "min": 12.9,
+        "max": 21.5,
+        "samples": [
+          14.3,
+          13.2,
+          12.9,
+          21.5,
+          13.1,
+          13.2,
+          13.9,
+          17.1,
+          14.2,
+          14.9,
+          13.4
+        ]
+      },
+      "swap_ms": {
+        "median": 3.5,
+        "min": 3.3,
+        "max": 6.3,
+        "samples": [
+          5.8,
+          3.3,
+          3.4,
+          6.3,
+          3.9,
+          3.5,
+          3.4,
+          5.4,
+          3.5,
+          3.5,
+          3.4
+        ]
+      },
+      "clear_ms": {
+        "median": 2,
+        "min": 1.8,
+        "max": 3.3,
+        "samples": [
+          3.3,
+          1.9,
+          2,
+          3.3,
+          2,
+          2.3,
+          1.8,
+          3.2,
+          2,
+          2.9,
+          2
+        ]
+      }
+    },
+    "stencil": {
+      "name": "Stencil",
+      "version": "4.45.8",
+      "entry": "@stencil/core (dist-custom-elements)",
+      "status": "ok",
+      "reason": null,
+      "uses_raf": true,
+      "fixture_gzip_b": 4023,
+      "create_1k_ms": {
+        "median": 37.9,
+        "min": 35.7,
+        "max": 51.4,
+        "samples": [
+          37,
+          49.9,
+          38.8,
+          35.8,
+          37.3,
+          38,
+          39.1,
+          37.9,
+          36.8,
+          35.7,
+          51.4
+        ]
+      },
+      "update_1k_ms": {
+        "median": 30.7,
+        "min": 29.5,
+        "max": 39.8,
+        "samples": [
+          30.1,
+          39.8,
+          31.5,
+          30.1,
+          29.9,
+          32.3,
+          30.9,
+          34,
+          30.5,
+          29.5,
+          30.7
+        ]
+      },
+      "swap_ms": {
+        "median": 25.3,
+        "min": 19.7,
+        "max": 29,
+        "samples": [
+          26.5,
+          26.1,
+          26,
+          23.3,
+          23.3,
+          23,
+          29,
+          22.1,
+          27.1,
+          25.3,
+          19.7
+        ]
+      },
+      "clear_ms": {
+        "median": 19.4,
+        "min": 17.5,
+        "max": 21.6,
+        "samples": [
+          19.6,
+          21.6,
+          19.5,
+          19.5,
+          19.2,
+          19.3,
+          17.5,
+          19.3,
+          19.4,
+          19,
+          20
+        ]
+      }
+    },
+    "lume": {
+      "name": "Lume Element",
+      "version": "0.17.1",
+      "entry": "@lume/element + solid-js/html",
+      "status": "ok",
+      "reason": null,
+      "uses_raf": false,
+      "fixture_gzip_b": 16959,
+      "create_1k_ms": {
+        "median": 17.9,
+        "min": 16.2,
+        "max": 22.6,
+        "samples": [
+          17.9,
+          22.6,
+          17.2,
+          17.1,
+          16.4,
+          20.4,
+          17.9,
+          16.4,
+          17.9,
+          19,
+          16.2
+        ]
+      },
+      "update_1k_ms": {
+        "median": 10.6,
+        "min": 10,
+        "max": 14.6,
+        "samples": [
+          10,
+          14.6,
+          10.5,
+          10.1,
+          10.7,
+          10.6,
+          10.5,
+          10.3,
+          11.8,
+          14.6,
+          14.2
+        ]
+      },
+      "swap_ms": {
+        "median": 1.7,
+        "min": 1.6,
+        "max": 2.5,
+        "samples": [
+          1.6,
+          1.7,
+          1.7,
+          1.6,
+          1.6,
+          1.9,
+          1.8,
+          1.6,
+          1.7,
+          2,
+          2.5
+        ]
+      },
+      "clear_ms": {
+        "median": 1.9,
+        "min": 1.7,
+        "max": 2.7,
+        "samples": [
+          2.4,
+          2,
+          1.8,
+          1.8,
+          1.9,
+          2,
+          1.9,
+          1.7,
+          1.7,
+          1.8,
+          2.7
+        ]
+      }
+    },
+    "wcb": {
+      "name": "Web Component Base",
+      "version": "6.2.1",
+      "entry": "web-component-base",
+      "status": "ok",
+      "reason": null,
+      "uses_raf": false,
+      "fixture_gzip_b": 3039,
+      "create_1k_ms": {
+        "median": 18.9,
+        "min": 17.3,
+        "max": 22.1,
+        "samples": [
+          19.2,
+          19.5,
+          17.3,
+          20.2,
+          20,
+          22.1,
+          18.9,
+          18.3,
+          18.7,
+          18.9,
+          18
+        ]
+      },
+      "update_1k_ms": {
+        "median": 16.8,
+        "min": 14.6,
+        "max": 19.9,
+        "samples": [
+          14.8,
+          16.9,
+          14.6,
+          15.4,
+          17.5,
+          18.7,
+          16.8,
+          19.9,
+          15.7,
+          17.1,
+          15.4
+        ]
+      },
+      "swap_ms": {
+        "median": 7.7,
+        "min": 7,
+        "max": 10.9,
+        "samples": [
+          7.3,
+          9.3,
+          7,
+          9.6,
+          10.2,
+          7.9,
+          7.5,
+          7.4,
+          7.4,
+          10.9,
+          7.7
+        ]
+      },
+      "clear_ms": {
+        "median": 2.4,
+        "min": 2.2,
+        "max": 3.6,
+        "samples": [
+          2.3,
+          2.9,
+          2.2,
+          2.7,
+          3.6,
+          2.5,
+          2.4,
+          2.4,
+          2.2,
+          2.5,
+          2.2
+        ]
+      }
+    }
+  }
+}
