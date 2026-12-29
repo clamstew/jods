@@ -63,6 +63,8 @@ While `showDetails` is false, a change to `count` does not run this. Once it is 
 
 Lists of keys count too. `Object.keys(app.user)`, `"age" in app.user` and reading a key that is not there yet are all told when that key is added or deleted.
 
+**Symbol keys.** jods does not track a value read under a Symbol key. This applies to `computed()`, `onUpdate()`, and `useJods()` without a selector. jods state is meant to be plain JSON-serializable data, and Symbol keys cannot be serialized. There are exceptions. `Object.keys()`, `in`, and a spread still notice when a Symbol key is added or deleted. Code that follows the whole store, for example with `getState()`, notices every write to a Symbol key. `onUpdate()` and `useJods()` follow the whole store too when all they read is a top-level Symbol key. A React selector that returns the value under a Symbol key also re-renders when that value changes.
+
 ## Good to know
 
 - **A value in a variable is a copy.** After `const count = app.count`, `count` never changes. Read `app.count` where you need it. An object, such as `const user = app.user`, does stay connected, until you put another object there.
