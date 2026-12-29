@@ -4,9 +4,9 @@
 import { formatSize } from "./text.mjs";
 
 const LANGUAGES = [
-  ["en", "docs/docs", "`configureStore` alone is {size}"],
-  ["es", "docs/i18n/es/docusaurus-plugin-content-docs/current", "Solo `configureStore` son {size}"],
-  ["fr", "docs/i18n/fr/docusaurus-plugin-content-docs/current", "`configureStore` seul fait {size}"],
+  ["en", "docs/docs", "`configureStore` alone is {size}", "`store` + `jods/element` is {size}"],
+  ["es", "docs/i18n/es/docusaurus-plugin-content-docs/current", "Solo `configureStore` son {size}", "`store` + `jods/element` es {size}"],
+  ["fr", "docs/i18n/fr/docusaurus-plugin-content-docs/current", "`configureStore` seul fait {size}", "`store` + `jods/element` fait {size}"],
 ];
 
 const code = (name) => `\`${name}\``;
@@ -40,7 +40,7 @@ export function pages({ sizes, limits }) {
       .map((name) => ({ row: code(name), values: [size(adds[name])] })),
   ]);
 
-  for (const [language, folder, onlyConfigureStore] of LANGUAGES) {
+  for (const [language, folder, onlyConfigureStore, onlyElement] of LANGUAGES) {
     add(`${folder}/bundle-size.md`, language, (size) => [
       { text: "(jods {version}, {date})", values: [sizes.version, sizes.measured] },
       { text: onlyConfigureStore, values: [size(configureStore)] },
@@ -68,6 +68,20 @@ export function pages({ sizes, limits }) {
       { row: code("jods/h"), section, values: [size(withH)] },
       { row: code("jods/element"), section, values: [size(element)] },
       { row: code("jods/list"), section, values: [size(adds["jods/list"])] },
+      { row: "jods", section: "compared-with-other-libraries", values: [size(withHtml)] },
+      { text: onlyElement, values: [size(element)] },
+    ]);
+
+    const compared = (name) => `jods (${appCell(name)})`;
+    add(`${folder}/comparison.md`, language, (size) => [
+      {
+        row: compared("store + jods/element + jods/html"),
+        section: "web-components",
+        version: sizes.version,
+        values: [size(withHtml)],
+      },
+      { row: compared("store + jods/element + jods/h"), section: "web-components", values: [size(withH)] },
+      { row: compared("store + jods/element"), section: "web-components", values: [size(element)] },
     ]);
 
     add(`${folder}/benchmarks.md`, language, (size) => [
