@@ -5,7 +5,7 @@ import { describe, it, expect, afterEach } from "vitest";
 import { h, render } from "preact";
 import { Suspense } from "preact/compat";
 import { act, cleanup } from "@testing-library/preact";
-import { useState } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 import { computed, onUpdate, store } from "../../..";
 import { useJods } from "../../../frameworks/preact/useJodsPreact";
 
@@ -308,4 +308,188 @@ describe("useJods Preact nested reads match core", () => {
       expect(hook).toBe(core);
     });
   }
+});
+
+type DictStore = {
+  dict: Record<string, number>;
+  other: number;
+};
+
+function freshDict(withY = false): DictStore & ReturnType<typeof store<DictStore>> {
+  return store({
+    dict: (withY ? { x: 1, y: 0 } : { x: 1 }) as Record<string, number>,
+    other: 0,
+  });
+}
+
+function coreDictWoke(
+  withY: boolean,
+  read: (s: DictStore) => unknown,
+  write: (s: DictStore) => void
+): boolean {
+  const s = freshDict(withY);
+  let computedRuns = 0;
+  const c = computed(() => {
+    computedRuns++;
+    read(s);
+    return 0;
+  });
+  c();
+  let updateRuns = 0;
+  const stop = onUpdate(s, () => {
+    updateRuns++;
+    read(s);
+  });
+  const computedBefore = computedRuns;
+  const updateBefore = updateRuns;
+  write(s);
+  c();
+  stop();
+  const computedWoke = computedRuns > computedBefore;
+  const updateWoke = updateRuns > updateBefore;
+  expect(updateWoke).toBe(computedWoke);
+  return computedWoke;
+}
+
+async function hookDictWoke(
+  withY: boolean,
+  read: (s: DictStore) => unknown,
+  write: (s: DictStore) => void
+): Promise<boolean> {
+  const s = freshDict(withY);
+  let renders = 0;
+  function View() {
+    renders++;
+    read(useJods(s));
+    return null;
+  }
+  const { unmount } = mount(h(View, null));
+  const before = renders;
+  await act(async () => {
+    write(s);
+  });
+  const woke = renders > before;
+  unmount();
+  return woke;
+}
+
+describe("useJods Preact key-set reads match core", () => {
+  const cases: {
+    name: string;
+    withY?: boolean;
+    read: (s: DictStore) => unknown;
+    write: (s: DictStore) => void;
+  }[] = [
+    {
+      name: "Object.keys(dict) wakes when a key is added",
+      read: (s) => Object.keys(s.dict).join(","),
+      write: (s) => {
+        s.dict.y = 2;
+      },
+    },
+    {
+      name: "Object.keys(dict) wakes when a key is deleted",
+      withY: true,
+      read: (s) => Object.keys(s.dict).join(","),
+      write: (s) => {
+        delete s.dict.y;
+      },
+    },
+    {
+      name: '"y" in dict wakes when y is added',
+      read: (s) => "y" in s.dict,
+      write: (s) => {
+        s.dict.y = 2;
+      },
+    },
+    {
+      name: "spread of dict wakes when a key is added",
+      read: (s) => Object.keys({ ...s.dict }).join(","),
+      write: (s) => {
+        s.dict.y = 2;
+      },
+    },
+    {
+      name: "Object.keys(store) wakes when a root key is added",
+      read: (s) => [s.other, Object.keys(s).join(",")],
+      write: (s) => {
+        (s as DictStore & { added?: number }).added = 2;
+      },
+    },
+  ];
+
+  for (const c of cases) {
+    it(c.name, async () => {
+      const core = coreDictWoke(!!c.withY, c.read, c.write);
+      const hook = await hookDictWoke(!!c.withY, c.read, c.write);
+      expect(core).toBe(true);
+      expect(hook).toBe(core);
+    });
+  }
+
+  it("shows a key added after Object.keys during render", async () => {
+    const s = store({ dict: { x: 1 } as Record<string, number> });
+    function View() {
+      const st = useJods(s);
+      return h("span", null, Object.keys(st.dict).join(","));
+    }
+    const { el, unmount } = mount(h(View, null));
+    expect(el.textContent).toBe("x");
+    await act(async () => {
+      s.dict.y = 2;
+    });
+    expect(el.textContent).toBe("x,y");
+    unmount();
+  });
+});
+
+describe("useJods Preact stops tracking after commit", () => {
+  it("does not grow the committed reads when an effect or handler reads another key", async () => {
+    const s = store({ a: 1, secret: 0 });
+    let renders = 0;
+    let held: { secret: number } | undefined;
+    function View() {
+      renders++;
+      const st = useJods(s);
+      held = st;
+      useEffect(() => {
+        void st.secret;
+      }, [st]);
+      return h(
+        "button",
+        {
+          onClick: () => {
+            void st.secret;
+          },
+        },
+        String(st.a)
+      );
+    }
+    const { el, unmount } = mount(h(View, null));
+    expect(el.textContent).toBe("1");
+    await act(async () => {
+      el.querySelector("button")!.click();
+    });
+    const before = renders;
+    await act(async () => {
+      s.secret = 1;
+    });
+    expect(renders).toBe(before);
+    await act(async () => {
+      s.a = 2;
+    });
+    expect(el.textContent).toBe("2");
+    const afterRead = renders;
+    await act(async () => {
+      void held!.secret;
+      s.secret = 2;
+    });
+    expect(renders).toBe(afterRead);
+    await act(async () => {
+      s.a = 3;
+    });
+    expect(el.textContent).toBe("3");
+    expect(renders).toBe(afterRead + 1);
+    unmount();
+  });
 });
