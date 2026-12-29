@@ -15,12 +15,12 @@ Un bundler ne prend que ce que vous importez. Commencez donc par `store`, puis a
 | `computed` | +437 o | Des valeurs qui suivent d'autres valeurs | `computed` |
 | `json` | +776 o | Une copie simple du store | `json` |
 | `jods/react` | +1,19 ko | React | `useJods` |
-| `jods/preact` | +138 o | Preact | `useJods` |
+| `jods/preact` | +329 o | Preact | `useJods` |
 | `jods/element` | +1,42 ko | Web Components | `JodsElement` |
 | `jods/html` | +2,90 ko | Des templates HTML pour eux | `html` |
 | `jods/persist/local` | +1,08 ko | Enregistrer dans `localStorage` | `persist` |
 | `jods/persist` | +3,51 ko | Enregistrer dans tout stockage, avec des versions et plus d'options | `persist` |
-| `jods/history` | +1,50 ko | Annuler et voyager dans le temps | `history` |
+| `jods/history` | +1,52 ko | Annuler et voyager dans le temps | `history` |
 | `jods/sync` | +3,74 ko | Synchroniser onglets ou appareils dans les deux sens | `sync` |
 
 Votre framework et Zod ne sont pas comptés, car votre application les a déjà.
@@ -54,8 +54,8 @@ Les fonctions partagent du code : ensemble, elles peuvent coûter un peu moins q
 | `store` + `jods/element` | 4,37 ko |
 | `store` + `jods/element` + `jods/h` | 4,62 ko |
 | `store` + `jods/element` + `jods/html` | 7,23 ko |
-| `store` + `jods/react` | 4,14 ko |
-| `store` + `jods/react` + `jods/persist` + `jods/history` | 9,02 ko |
+| `store` + `jods/react` | 4,13 ko |
+| `store` + `jods/react` + `jods/persist` + `jods/history` | 9,03 ko |
 
 ## Est-ce petit ? {#compared}
 
@@ -78,7 +78,7 @@ La CI échoue quand une entrée dépasse sa limite dans [`.size-limit.json`](htt
 | `store` | 2,94 ko | 2,95 ko |
 | `jods` | 4,23 ko | 4,25 ko |
 | `jods/react` | 8,45 ko | 8,60 ko |
-| `jods/preact` | 7,43 ko | 7,45 ko |
+| `jods/preact` | 7,59 ko | 7,45 ko |
 | `jods/element` | 2,57 ko | 2,70 ko |
 | `jods/html` | 3,05 ko | 3,70 ko |
 | `jods/html/hydrate` | 3,85 ko | 4,5 ko |
@@ -89,7 +89,7 @@ La CI échoue quand une entrée dépasse sa limite dans [`.size-limit.json`](htt
 | `jods/persist/indexeddb` | 1,44 ko | 1,45 ko |
 | `jods/persist` | 4,40 ko | 4,50 ko |
 | `jods/persist/adapters` | 1,52 ko | 1,60 ko |
-| `jods/history` | 3,72 ko | 3,75 ko |
+| `jods/history` | 3,73 ko | 3,75 ko |
 | `jods/batch` | 1,51 ko | 1,60 ko |
 | `jods/sync` | 4,43 ko | 4,50 ko |
 | `jods/stream` | 3,13 ko | 3,20 ko |

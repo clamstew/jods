@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import React, { Suspense, startTransition, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { act } from "react";
-import { store } from "../../..";
+import { computed, onUpdate, store } from "../../..";
 import { useJods } from "../../../frameworks/react/useJods";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT =
@@ -178,4 +178,122 @@ describe("useJods fine-grained on next core", () => {
       resolve();
     });
   });
+});
+
+type NestedStore = {
+  user: { name: string; age: number };
+  other: number;
+};
+
+function fresh(): NestedStore & ReturnType<typeof store<NestedStore>> {
+  return store({ user: { name: "Ada", age: 1 }, other: 0 });
+}
+
+/** Core wake for the same read and write: computed() and onUpdate() must agree. */
+function coreWoke(
+  read: (s: NestedStore) => unknown,
+  write: (s: NestedStore) => void
+): boolean {
+  const s = fresh();
+  let computedRuns = 0;
+  const c = computed(() => {
+    computedRuns++;
+    read(s);
+    return 0;
+  });
+  c();
+  let updateRuns = 0;
+  const stop = onUpdate(s, () => {
+    updateRuns++;
+    read(s);
+  });
+  const computedBefore = computedRuns;
+  const updateBefore = updateRuns;
+  write(s);
+  c();
+  stop();
+  const computedWoke = computedRuns > computedBefore;
+  const updateWoke = updateRuns > updateBefore;
+  expect(updateWoke).toBe(computedWoke);
+  return computedWoke;
+}
+
+async function hookWoke(
+  read: (s: NestedStore) => unknown,
+  write: (s: NestedStore) => void
+): Promise<boolean> {
+  const s = fresh();
+  let renders = 0;
+  function View() {
+    renders++;
+    read(useJods(s));
+    return null;
+  }
+  const { unmount } = mount(<View />);
+  const before = renders;
+  await act(async () => {
+    write(s);
+  });
+  const woke = renders > before;
+  unmount();
+  return woke;
+}
+
+describe("useJods nested reads match core", () => {
+  const cases: {
+    name: string;
+    read: (s: NestedStore) => unknown;
+    write: (s: NestedStore) => void;
+  }[] = [
+    {
+      name: "user.name stays quiet when user.age changes",
+      read: (s) => s.user.name,
+      write: (s) => {
+        s.user.age = 2;
+      },
+    },
+    {
+      name: "user.name wakes when user.name changes",
+      read: (s) => s.user.name,
+      write: (s) => {
+        s.user.name = "Bea";
+      },
+    },
+    {
+      name: "user.name wakes when user is replaced with the same name",
+      read: (s) => s.user.name,
+      write: (s) => {
+        s.user = { name: "Ada", age: 1 };
+      },
+    },
+    {
+      name: "user.name wakes when user is replaced with a new name",
+      read: (s) => s.user.name,
+      write: (s) => {
+        s.user = { name: "Cara", age: 1 };
+      },
+    },
+    {
+      name: "reading only user stays quiet when user.name changes in place",
+      read: (s) => s.user,
+      write: (s) => {
+        s.user.name = "Bea";
+      },
+    },
+    {
+      name: "user.name stays quiet when other changes",
+      read: (s) => s.user.name,
+      write: (s) => {
+        s.other = 1;
+      },
+    },
+  ];
+
+  for (const c of cases) {
+    it(c.name, async () => {
+      const core = coreWoke(c.read, c.write);
+      const hook = await hookWoke(c.read, c.write);
+      expect(hook).toBe(core);
+    });
+  }
 });

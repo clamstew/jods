@@ -15,12 +15,12 @@ Un bundler solo toma lo que importas. Así que empieza con `store` y suma lo que
 | `computed` | +437 B | Valores que siguen a otros valores | `computed` |
 | `json` | +776 B | Una copia simple del store | `json` |
 | `jods/react` | +1,19 kB | React | `useJods` |
-| `jods/preact` | +138 B | Preact | `useJods` |
+| `jods/preact` | +329 B | Preact | `useJods` |
 | `jods/element` | +1,42 kB | Web Components | `JodsElement` |
 | `jods/html` | +2,90 kB | Plantillas HTML para ellos | `html` |
 | `jods/persist/local` | +1,08 kB | Guardar en `localStorage` | `persist` |
 | `jods/persist` | +3,51 kB | Guardar en cualquier almacenamiento, con versiones y más opciones | `persist` |
-| `jods/history` | +1,50 kB | Deshacer y viajar en el tiempo | `history` |
+| `jods/history` | +1,52 kB | Deshacer y viajar en el tiempo | `history` |
 | `jods/sync` | +3,74 kB | Sincronizar pestañas o dispositivos en ambos sentidos | `sync` |
 
 Tu framework y Zod no se cuentan, porque tu aplicación ya los tiene.
@@ -54,8 +54,8 @@ Las funciones comparten código, así que juntas pueden costar un poco menos que
 | `store` + `jods/element` | 4,37 kB |
 | `store` + `jods/element` + `jods/h` | 4,62 kB |
 | `store` + `jods/element` + `jods/html` | 7,23 kB |
-| `store` + `jods/react` | 4,14 kB |
-| `store` + `jods/react` + `jods/persist` + `jods/history` | 9,02 kB |
+| `store` + `jods/react` | 4,13 kB |
+| `store` + `jods/react` + `jods/persist` + `jods/history` | 9,03 kB |
 
 ## ¿Es pequeño? {#compared}
 
@@ -78,7 +78,7 @@ La CI falla cuando una entrada supera su límite en [`.size-limit.json`](https:/
 | `store` | 2,94 kB | 2,95 kB |
 | `jods` | 4,23 kB | 4,25 kB |
 | `jods/react` | 8,45 kB | 8,60 kB |
-| `jods/preact` | 7,43 kB | 7,45 kB |
+| `jods/preact` | 7,59 kB | 7,45 kB |
 | `jods/element` | 2,57 kB | 2,70 kB |
 | `jods/html` | 3,05 kB | 3,70 kB |
 | `jods/html/hydrate` | 3,85 kB | 4,5 kB |
@@ -89,7 +89,7 @@ La CI falla cuando una entrada supera su límite en [`.size-limit.json`](https:/
 | `jods/persist/indexeddb` | 1,44 kB | 1,45 kB |
 | `jods/persist` | 4,40 kB | 4,50 kB |
 | `jods/persist/adapters` | 1,52 kB | 1,60 kB |
-| `jods/history` | 3,72 kB | 3,75 kB |
+| `jods/history` | 3,73 kB | 3,75 kB |
 | `jods/batch` | 1,51 kB | 1,60 kB |
 | `jods/sync` | 4,43 kB | 4,50 kB |
 | `jods/stream` | 3,13 kB | 3,20 kB |
