@@ -53,6 +53,7 @@ describe("own class fields that render() reads", () => {
     expect(said[0]).toContain("this.state.open");
     expect(said[0]).toContain("_open");
     expect(said[0]).toContain("#open");
+    expect(said[0]).toContain("This includes changing an array or object in place.");
     el.querySelector("button")!.click();
     await later();
     expect(hints(warn)).toHaveLength(1);
@@ -167,5 +168,116 @@ describe("own class fields that render() reads", () => {
     await later();
     await tick();
     expect(hints(warn)).toEqual([]);
+  });
+
+  it("stays quiet when a write is followed by this.update()", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    class UpdateToggle extends JodsElement {
+      open = false;
+      render() {
+        return html`<p>${this.open ? "Hide" : "Show"}</p>`;
+      }
+    }
+    const tag = uniqueName("update-toggle");
+    UpdateToggle.define(tag);
+    const el = document.createElement(tag) as UpdateToggle;
+    document.body.append(el);
+    el.open = true;
+    el.update();
+    await later();
+    expect(el.querySelector("p")!.textContent).toBe("Hide");
+    expect(hints(warn)).toEqual([]);
+  });
+
+  it("warns after an upgrade when the element was already in the DOM", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const tag = uniqueName("upgrade-toggle");
+    const el = document.createElement(tag) as HTMLElement & { open: boolean };
+    document.body.append(el);
+    class UpgradeToggle extends JodsElement {
+      open = false;
+      render() {
+        return html`<button @click=${() => (this.open = !this.open)}>${this.open ? "Hide" : "Show"}</button>`;
+      }
+    }
+    UpgradeToggle.define(tag);
+    await later();
+    el.querySelector("button")!.click();
+    await later();
+    const said = hints(warn);
+    expect(said).toHaveLength(1);
+    expect(said[0]).toContain("UpgradeToggle.open");
+  });
+
+  it("stays quiet when a write keeps the same value", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    class SameValue extends JodsElement {
+      open = false;
+      render() {
+        return html`<p>${this.open ? "Hide" : "Show"}</p>`;
+      }
+    }
+    const tag = uniqueName("same-value");
+    SameValue.define(tag);
+    const el = document.createElement(tag) as SameValue;
+    document.body.append(el);
+    el.open = false;
+    await later();
+    expect(hints(warn)).toEqual([]);
+  });
+
+  it("leaves a non-writable field alone", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    class LockedField extends JodsElement {
+      constructor() {
+        super();
+        Object.defineProperty(this, "locked", {
+          value: 0,
+          writable: false,
+          enumerable: true,
+          configurable: true,
+        });
+      }
+      render() {
+        return html`<p>${(this as any).locked}</p>`;
+      }
+    }
+    const tag = uniqueName("locked-field");
+    LockedField.define(tag);
+    const el = document.createElement(tag) as LockedField;
+    document.body.append(el);
+    expect(Object.getOwnPropertyDescriptor(el, "locked")!.writable).toBe(false);
+    expect(() => {
+      (el as any).locked = 1;
+    }).toThrow(TypeError);
+    await later();
+    expect(hints(warn)).toEqual([]);
+  });
+
+  it("warns separately for two classes with the same name", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const make = () =>
+      class Twin extends JodsElement {
+        open = false;
+        render() {
+          return html`<button @click=${() => (this.open = !this.open)}>${this.open ? "Hide" : "Show"}</button>`;
+        }
+      };
+    const First = make();
+    const Second = make();
+    const tagA = uniqueName("twin-a");
+    const tagB = uniqueName("twin-b");
+    First.define(tagA);
+    Second.define(tagB);
+    const a = document.createElement(tagA) as InstanceType<typeof First>;
+    const b = document.createElement(tagB) as InstanceType<typeof Second>;
+    document.body.append(a, b);
+    a.querySelector("button")!.click();
+    b.querySelector("button")!.click();
+    await later();
+    const said = hints(warn);
+    expect(said).toHaveLength(2);
+    expect(said[0]).toContain("<" + tagA + ">");
+    expect(said[1]).toContain("<" + tagB + ">");
   });
 });
