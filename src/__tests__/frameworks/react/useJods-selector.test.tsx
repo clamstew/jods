@@ -209,7 +209,9 @@ describe("useJods selector + useSyncExternalStore", () => {
     function TypeProbe() {
       // Assignability is checked by `pnpm type-check`.
       const full: AppState = useJods(app);
+      const snap: AppState = useJods(app).getState();
       const count: number = useJods(app, (s) => s.count);
+      void snap;
       return (
         <div>
           {full.name}:{count}
