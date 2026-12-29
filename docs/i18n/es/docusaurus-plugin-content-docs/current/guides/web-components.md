@@ -61,7 +61,7 @@ Un campo como `open = false` es JavaScript normal. Escribir `this.open = !this.o
 
 Para contabilidad que no debe volver a renderizar, nombra el campo con `_` al inicio o hazlo privado con `#`: temporizadores, nodos DOM en caché y contadores solo para pruebas. Ejemplos: `_timer`, `#dialog`, `_renders`.
 
-Solo en builds de desarrollo, cuando un campo propio de clase en un `JodsElement` cambia y nada vuelve a renderizar, `jods/element` avisa una vez por clase y campo. El build de producción elimina el aviso, así que ahí añade 0 B. Para una clase `XToggle` con `open = false` en la etiqueta `x-toggle`, la consola muestra:
+`jods/element` avisa de esto solo en builds de desarrollo. El aviso aparece solo si `render()` leyó un campo de clase propio de un `JodsElement`, después asignaste un valor a ese campo y no hubo un nuevo render. Aparece una vez por clase y campo. Los cambios in situ no generan aviso. Por ejemplo, `this.items.push(x)` y `this.draft.text = "hi"`. El build de producción elimina el aviso, así que ahí añade 0 B. Para una clase `XToggle` con `open = false` en la etiqueta `x-toggle`, la consola muestra:
 
 ```text
 [jods/element] <x-toggle> XToggle.open changed and nothing re-rendered. Own fields are not reactive. Use state = store({ open: ... }) and this.state.open. For bookkeeping, use _open or #open.

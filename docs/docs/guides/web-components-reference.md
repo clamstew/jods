@@ -412,7 +412,7 @@ class XCounter extends JodsElement {
 XCounter.define("x-counter");
 ```
 
-Plain class fields such as `open = false` are not reactive. Put the value in a store with `state = store({ open: false })`, or call `this.update()` after you write the field when you want one manual re-render. For timers, cached nodes, and other bookkeeping that should not re-render, use `_field` or `#field`. In development builds only, when an own class field on a `JodsElement` changes and nothing re-renders, `jods/element` warns once per class and field. Production builds strip that hint, so it adds 0 B. Example for `XToggle.open` on `<x-toggle>`:
+Plain class fields such as `open = false` are not reactive. Put the value in a store with `state = store({ open: false })`, or call `this.update()` after you write the field when you want one manual re-render. For timers, cached nodes, and other bookkeeping that should not re-render, use `_field` or `#field`. `jods/element` warns about this only in development builds. The warning fires only when `render()` read an own class field on a `JodsElement`, you later assigned a value to that field, and nothing re-rendered. It appears once per class and field. In-place changes do not warn. Examples are `this.items.push(x)` and `this.draft.text = "hi"`. Production builds strip that hint, so it adds 0 B. Example for `XToggle.open` on `<x-toggle>`:
 
 ```text
 [jods/element] <x-toggle> XToggle.open changed and nothing re-rendered. Own fields are not reactive. Use state = store({ open: ... }) and this.state.open. For bookkeeping, use _open or #open.

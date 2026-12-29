@@ -61,7 +61,7 @@ A field such as `open = false` is ordinary JavaScript. Writing `this.open = !thi
 
 For bookkeeping that should not re-render, name the field with a leading `_` or make it private with `#`: timers, cached DOM nodes, and counters you only use in tests. Examples: `_timer`, `#dialog`, `_renders`.
 
-In development builds only, when an own class field on a `JodsElement` changes and nothing re-renders, `jods/element` warns once per class and field. The production build strips the hint, so it adds 0 B there. For a class `XToggle` with `open = false` on tag `x-toggle`, the console shows:
+`jods/element` warns about this only in development builds. The warning fires only when `render()` read an own class field on a `JodsElement`, you later assigned a value to that field, and nothing re-rendered. It appears once per class and field. In-place changes do not warn. Examples are `this.items.push(x)` and `this.draft.text = "hi"`. The production build strips the hint, so it adds 0 B there. For a class `XToggle` with `open = false` on tag `x-toggle`, the console shows:
 
 ```text
 [jods/element] <x-toggle> XToggle.open changed and nothing re-rendered. Own fields are not reactive. Use state = store({ open: ... }) and this.state.open. For bookkeeping, use _open or #open.
