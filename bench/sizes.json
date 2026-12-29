@@ -9,7 +9,7 @@
     "jods/diff": 1162,
     "jods/react": 1192,
     "jods/preact": 138,
-    "jods/element": 1424,
+    "jods/element": 1422,
     "jods/html": 2901,
     "jods/html/hydrate": 3669,
     "jods/h": 271,
@@ -27,9 +27,9 @@
     "jods/zod": 29
   },
   "apps": {
-    "store + jods/element": 4368,
+    "store + jods/element": 4366,
     "store + jods/element + jods/h": 4623,
-    "store + jods/element + jods/html": 7226,
+    "store + jods/element + jods/html": 7225,
     "store + jods/react": 4136,
     "store + jods/react + jods/persist + jods/history": 9017
   },
@@ -46,7 +46,7 @@
     "jods/sync": 4434,
     "jods/sync/protect": 1087,
     "jods/stream": 3132,
-    "jods/element": 2463,
+    "jods/element": 2565,
     "jods/react": 8454,
     "jods/preact": 7433,
     "jods/h": 424,
