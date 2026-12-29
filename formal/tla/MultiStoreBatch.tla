@@ -4,9 +4,9 @@
  * global G.batches stack and per-store batch deferral.
  *
  * Baseline e857da1: clamstew/jods main commit e857da1c60b65a0c162b9392ff926ccb59dcca8e.
- * Current main:    clamstew/jods main commit 4edf0dba25ff62d186fb265ae7b0d84a2a5c83ef (jods@5.2.1).
+ * Current main:    clamstew/jods main commit e434023bb4f601ccce682eec960a360a1d42bee9 (jods@6.0.0).
  *
- * Mode = "main" (main @ 4edf0dba2, jods@5.2.1):
+ * Mode = "main" (main @ e434023bb, jods@6.0.0):
  *   - Batching is scoped per store via G.batches (src/core/store/engine.ts:90-100,
  *     282-288, 354-380) and src/batch/index.ts:8-48.
  *   - CE-1 stays FIXED: nested batch(B, ...) inside batch(A, ...) flushes B and
@@ -21,7 +21,7 @@
  *     Model boundary: ThrowOuterBatch assumes subscriber callbacks triggered by
  *     close() during unwind do not themselves throw (if an inner store's
  *     subscriber throws during unwind, JS stops unwinding at that frame).
- * Mode = "fixed": identical to Mode = "main" at jods@5.2.1 (kept for audit
+ * Mode = "fixed": identical to Mode = "main" at jods@6.0.0 (kept for audit
  *   continuity with the pre-#559 proposed fix).
  * Mode = "main_7c170c46": historical main @ 7c170c466 (jods@5.0.1, before PR #559
  *   90da6a290): batch(A, fn)'s catch/finally only spliced entries matching A
@@ -36,7 +36,7 @@
  *   dropped (CE-2) and a nested B.batch() neither delivered its write nor left B
  *   writable afterwards (CE-1).
  *
- * Maps to (clamstew/jods @ 4edf0dba2, jods@5.2.1):
+ * Maps to (clamstew/jods @ e434023bb, jods@6.0.0):
  *   - src/batch/index.ts (begin 8-13, beginBatch 15-17, commitBatch 20-22,
  *       isBatchActive 24-26, batch 31-48, throw-unwind 39-40)
  *   - src/core/store/engine.ts (G.batches/dirty 90-100, wake 247-289,
@@ -49,7 +49,7 @@ CONSTANTS
     Vals,
     MaxStackDepth,
     MaxOps,
-    Mode        \* "main" (= main @ 4edf0dba2), "fixed", "main_7c170c46", "main_97921d84", "main_40597ec", or "main_e857da1"
+    Mode        \* "main" (= main @ e434023bb), "fixed", "main_7c170c46", "main_97921d84", "main_40597ec", or "main_e857da1"
 
 MainF4 == Mode \in {"main", "fixed", "main_7c170c46", "main_97921d84", "main_40597ec"}
 PerStoreScoped == Mode \in {"main", "fixed", "main_7c170c46"}

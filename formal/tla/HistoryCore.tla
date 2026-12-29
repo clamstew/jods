@@ -3,29 +3,18 @@
  * HistoryCore - abstract model of jods time-travel history and its computed
  * definition restoration.
  *
- * Source (clamstew/jods main @ 4edf0dba25ff62d186fb265ae7b0d84a2a5c83ef, jods@5.2.1):
- *   - src/history/core.ts      computedIn (23-32), pulse cell + bump (101-112),
- *       History constructor + live/rec store subscribers (119-190),
- *       commit/replaceOpen (217-246), remember/recall (248-257),
- *       scheduleCapture (259-270), flush (286-303), cancelPendingCapture
- *       (305-310), captureCurrentState (313-380), addEntry (383-426),
- *       travelTo (429-512, restore loop 464-493, sync reset 506), undo/redo
- *       (515-522), reactive getters getEntries/getCurrentIndex/canUndo/canRedo
- *       + look (527-567), clear (572-592, count++ 585), destroy (597-612)
- *   - src/history/pulse.ts     pulse/bump reactive nav cell (1-68, PR #565)
- *   - src/history/snapshot.ts  snapshot/restore (1-124)
- *
- * In jods@5.0.0 (PR #530), the global computed-registry.ts was replaced by a
- * per-entry WeakMap (this.places) populated via recall() from computedIn(store).
- * This fixed HIST-3 (delete tombstone), HIST-4 (same-index redefine), HIST-5
- * (redefine after clear()), HIST-7 (truncated future branch), and HIST-9
- * (computed assigned inside batch()). However, travelTo() (core.ts:464-493)
- * only deletes plain keys present in ents[idx].state and only writes back
- * places.get(targetEntry), never removing computed keys that did not exist at
- * targetEntry, so HIST-2 and HIST-6 still reproduce on main @ 4edf0dba2.
+ * STATUS AT jods@6.0.0 (e434023bb4f601ccce682eec960a360a1d42bee9): NOT RE-MODELED FOR 6.0.
+ * PR #639 replaced the 5.x snapshot-based entries[] history with a change-based
+ * Step[] undo engine in src/history/core.ts (1-203), removed src/history/pulse.ts,
+ * src/history/snapshot.ts, getEntries(), getCurrentIndex(), back(), and forward(),
+ * added turn-based microtask coalescing (queueMicrotask(end)) + flush(), changed
+ * maxEntries to cap steps rather than snapshots, switched throttleMs to join(last),
+ * and added stays() (13-14, 154) which keeps newly added computed values on undo
+ * (and regresses HIST-3 by resurrecting deleted computed values on redo).
+ * This spec still models the 5.x snapshot-based abstraction (last matching 5.2.1).
  *
  * Modes:
- *   - Mode = "main"          : behaviour of main @ 4edf0dba2 (jods@5.2.1: per-entry
+ *   - Mode = "main"          : behaviour of main @ e434023bb (jods@6.0.0 (5.x model; not re-modeled for 6.0): per-entry
  *       places WeakMap fixes HIST-3, HIST-4, HIST-5, HIST-7, HIST-9; travelTo()
  *       still never removes absent computed keys, so HIST-2 and HIST-6 remain open).
  *   - Mode = "main_9ebb8751" : historical main @ 9ebb87513 (jods@4.10.0, computed-registry.ts

@@ -435,7 +435,24 @@ async function runHistoryScenario(name, opts, ops, mode = "main") {
   const snap = (action) => {
     const raw = s.getState().dbl;
     const dbl = typeof raw === "function" ? (s.count ? s.dbl / s.count : -2) : -1;
-    return { entries: h.getEntries().map((e) => e.state.count), cur: h.getCurrentIndex(), count: s.count, dbl, action };
+    // 6.0 History API (PR #639) removed getEntries()/getCurrentIndex(); reconstruct count sequence via travelTo()
+    // when not inside an active throttle window (travelTo flushes open turns).
+    const cur = h.currentIndex;
+    const len = h.length;
+    let entries;
+    if (len === 0) {
+      entries = [s.count];
+    } else if (opts.throttleMs && action === "write") {
+      entries = [s.count];
+    } else {
+      entries = [];
+      for (let idx = 0; idx <= len; idx++) {
+        h.travelTo(idx);
+        entries.push(s.count);
+      }
+      h.travelTo(cur);
+    }
+    return { entries, cur, count: s.count, dbl, action };
   };
   const actionOf = (op) => ({
     write: "write",
@@ -559,7 +576,7 @@ writeFileSync(
   resultsFile("trace-validation.json"),
   JSON.stringify(
     {
-      commit: "4edf0dba25ff62d186fb265ae7b0d84a2a5c83ef",
+      commit: "e434023bb4f601ccce682eec960a360a1d42bee9",
       totalTraces: allResults.length,
       admitted,
       diverged,
