@@ -35,10 +35,11 @@ export interface StoreSource extends Source {
   x: Node; // x: its root object
   w: Set<Watcher>; // w: subscribers that read something here
   h?: Set<() => void>; // h: history hook, runs when everybody heard of all that was written
-  i?: Set<(n: any) => void>; // i: runs in the write, before the object of the node changes
+  i?: Set<(n: any, key?: any, value?: any, gone?: boolean) => void>; // i: runs in the write, before the object of the node changes
   e?: Set<() => void>; // e: runs in the write, after it. For React: a field that gets its text later moves the caret
   up?: StoreSource; // up: it is inside of another store, or has that one inside. See top()
   wrap(o: any): any;
+  has(o: any): boolean; // has: somebody read this object from here before
 }
 
 export const NODE: any = /*#__PURE__*/ Symbol.for("jods.n");
@@ -85,7 +86,7 @@ export const untracked = <T>(fn: () => T): T => watch(0, fn);
  * What all copies of this version on one page have in common, for example one by `import` and one by `require`:
  * cur: who reads now. gen: counts all writes. page: the elements on the page, like the readers of a store. dirty: the stores that were
  * written. due: 1 who listens will be asked soon, 2 is asked now. turn: how often that was done.
- * made: how often a computed value was made. deep: how many of them run now. loop: when one of them was read before it was done, all that ran since.
+ * out: what is written now comes from outside. made: how often a computed value was made. deep: how many of them run now. loop: when one of them was read before it was done, all that ran since.
  * copies, round: for jods/json. round counts the writes to something inside of a copy.
  */
 export const G: {
@@ -96,6 +97,7 @@ export const G: {
   page: { w: Set<Watcher> };
   dirty: Set<any>;
   due?: number;
+  out?: number;
   deep?: number;
   loop?: any[];
   copies?: WeakMap<object, any>;
@@ -150,8 +152,8 @@ export const link = (w: Watcher): void => {
   q?.forEach((s) => now.has(s) || s.w.delete(w));
   w.m = G.made;
 };
-/** Before each write to the object of `n`. */
-const note = (n: Node) => top(n.s).i?.forEach((f) => f(n));
+/** Before each write to the object of `n`: of this key, or of all of a list. gone: it is deleted. */
+export const note = (n: any, key?: PropertyKey, value?: any, gone?: boolean) => top(n.s).i?.forEach((f) => f(n, key, value, gone));
 /** Without a key everything in it can be new. keys: this one was not there before, or it is gone. */
 export const wake = (n: Node, key?: PropertyKey, keys?: boolean): void => {
   const s = top(n.s), gen = (n.t = s.t = ++G.gen);
@@ -195,6 +197,21 @@ export const flush = (): void => {
   dirty.clear();
   G.due = 0;
   G.turn++;
+};
+/**
+ * What `fn` writes comes from outside, for example from a server or another tab. So it is no undo step, and nobody
+ * sends it back there. What subscribers write in answer to it follows from it, so that is none either.
+ */
+export const outside = (fn: () => void): void => {
+  flush();
+  const before = G.out;
+  G.out = 1;
+  try {
+    fn();
+    flush();
+  } finally {
+    G.out = before;
+  }
 };
 /** An error in one of them is no reason not to ask the others. */
 const each = (all: Set<any> | undefined, fn: (x: any) => void) => all?.forEach((x) => {
@@ -262,7 +279,7 @@ class Node implements Source {
         return (...args: any[]) => {
           args = args.map((a) => contains(this.s, raw(a)));
           if (process.env.NODE_ENV !== "production") args.forEach((a, i) => (k === "splice" && i < 2) || typeof a === "function" || checkStoreStateSerializable(a, path(this.s, o, o.length + i), this.s));
-          note(this);
+          note(this, undefined, args);
           const out = v.apply(o, args);
           wake(this);
           return out === o ? this.x : out;
@@ -280,7 +297,7 @@ class Node implements Source {
     const c = old?.value; // a computed value is read-only, unless it has a setter
     if (c?.[COMPUTED_SYMBOL] && !v?.[COMPUTED_SYMBOL]) return !!c.set && (c.set.call(this.x, v), true);
     if (old && !old.get && !old.set && Object.is(c, v)) return true;
-    note(this);
+    note(this, k, v);
     if (old?.set) old.set.call(this.x, v); // it can write other keys too
     else if (!Reflect.set(o, k, v)) return false;
     wake(this, k, !old);
@@ -288,7 +305,7 @@ class Node implements Source {
   }
   deleteProperty(o: any, k: string) {
     const had = Object.hasOwn(o, k);
-    if (had) note(this);
+    if (had) note(this, k, undefined, true);
     if (!Reflect.deleteProperty(o, k)) return false;
     // The numbers of keys that are gone do not pile up: once in a while everything in it counts as new
     if (had) wake(this, (this.z = -~this.z!) % 999 ? k : undefined, true);
@@ -367,7 +384,7 @@ export function createStore(initial: any): any {
       nodes.set(o, (n = new Node(o, s)));
     }
     return n.x;
-  } } as unknown as StoreSource;
+  }, has: (o: any) => nodes.has(o) } as unknown as StoreSource;
   s.s = s;
   const all: any = Object.getOwnPropertyDescriptors(initial);
   // A `get` is a computed value that keeps no result. So JSON, undo and what loads data leave it alone.
