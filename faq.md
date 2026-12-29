@@ -271,6 +271,10 @@ The parent listens with `@pick=${e => theme.color = e.detail}`. Without `bubbles
 
 Make the store a field of the class: `state = store({ open: false })`, and read it with `render({ state })`. A store outside the class is shared by all elements.
 
+Plain class fields such as `open = false` are not reactive. Put the value in a store, or call `this.update()` after that assignment when you want one manual re-render. That covers only that assignment. For bookkeeping that should not re-render, use `_field` or `#field`.
+
+In development builds only, if `render()` read the field, you later assigned a value to it, and nothing re-rendered, `jods/element` warns once per class and field. In-place changes such as `this.items.push(x)` or `this.draft.text = "hi"` do not warn. The warning adds 0 B in production. [More](https://jods.run/guides/web-components.md#own-fields-not-reactive)
+
 ### My CSS or Tailwind does nothing in a component. Is there a shadow root? {#shadow-root}
 
 Only if you wrote `static shadow = true`. Then the page's CSS stays out, and `static styles` is for your own: good for widgets on other people's pages. Without that line, the component is part of the page: your CSS and Tailwind work in it, and `document.querySelector()` finds what is in it. Tailwind also has to scan the files with your templates. [More](https://jods.run/guides/web-components.md#styling)

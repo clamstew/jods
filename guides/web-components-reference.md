@@ -392,16 +392,30 @@ For intentional theming across a shadow boundary, use CSS custom properties (`--
 | Existing children / slots | easy | use `<slot>` |
 | Event `target` retargeting | no | yes. Listen on nodes inside `root`, or read `event.composedPath()[0]` |
 
-`JodsElement` encapsulates the **lifecycle** only, not state, not styles. A module-level `const counter = store(...)` is shared by every instance. For per-instance state:
+`JodsElement` encapsulates the **lifecycle** only, not state, not styles. A module-level `const counter = store(...)` is shared by every instance. For per-instance state, make a store a class field in its own file:
 
 ```js
+// x-counter.js
+import { store } from "jods";
+import { JodsElement } from "jods/element";
+import { html } from "jods/html";
+
 class XCounter extends JodsElement {
   state = store({ count: 0 }); // one store per element
   render({ state }) {
     return html`${state.count}`;
   }
 }
+XCounter.define("x-counter");
 ```
+
+Plain class fields such as `open = false` are not reactive. Put the value in a store with `state = store({ open: false })`, or call `this.update()` after that assignment when you want one manual re-render. That covers only that assignment. For timers, cached nodes, and other bookkeeping that should not re-render, use `_field` or `#field`. `jods/element` warns about this only in development builds. The warning fires only when `render()` read an own class field on a `JodsElement`, you later assigned a value to that field, and nothing re-rendered. It appears once per class and field. In-place changes do not warn. Examples are `this.items.push(x)` and `this.draft.text = "hi"`. Production builds strip that hint, so it adds 0 B. Example for `XToggle.open` on `<x-toggle>`:
+
+```text
+[jods/element] <x-toggle> XToggle.open changed and nothing re-rendered. Own fields are not reactive, and neither are in-place changes to an array or object. This warning only detects assignments to the field itself. Use state = store({ open: ... }) and this.state.open. For bookkeeping, use _open or #open.
+```
+
+See [Build Web Components](https://jods.run/guides/web-components.md#own-fields-not-reactive) and [Hints in development](https://jods.run/api-reference.md#development-hints).
 
 ## Lifecycle
 

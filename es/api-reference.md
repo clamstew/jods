@@ -368,6 +368,7 @@ Llama a `define()` después de la clase. Si la etiqueta ya existe, no hace nada.
 | `static styles` | CSS para el shadow root: texto, un `CSSStyleSheet`, o una lista de ellos. Necesita `static shadow` |
 | `static hydrate` | Con `true` adopta el HTML del servidor que coincide al conectar cuando `html` viene de `jods/html/hydrate`, conecta los eventos de la plantilla y parchea esos nodos in situ. [Cuándo usarlo](https://jods.run/es/guides/web-components-reference.md#static-hydrate) |
 | `store`, `stores` | Stores que seguir, para código que `render()` no ve. Rara vez hace falta |
+| Campo de clase `state = store({ ... })` | Estado de UI reactivo por elemento. Los campos normales como `open = false` no son reactivos |
 
 **Lo que puedes usar**
 
@@ -376,6 +377,8 @@ Llama a `define()` después de la clase. Si la etiqueta ya existe, no hace nada.
 | `root` | El shadow root, o el propio elemento |
 | `signal` | Un `AbortSignal` que termina cuando el elemento sale de la página. Úsalo en `onconnect()` o en un manejador, para `fetch()` y `addEventListener()` |
 | `update()` | Pide un nuevo render |
+
+Los campos normales propios de la clase no son reactivos. Prefiere `state = store({ open: false })` para el estado de la UI, o llama a `this.update()` después de esa asignación si quieres un re-render manual. Eso cubre solo esa asignación. Usa `_field` o `#field` para contabilidad que no debe volver a renderizar. `jods/element` avisa solo en builds de desarrollo. El aviso aparece solo si `render()` o `onrender()` leyó el campo, después le asignaste un valor y no hubo un nuevo render. Los cambios in situ como `this.items.push(x)` o `this.draft.text = "hi"` no generan aviso. El aviso añade 0 B en producción. Ver [Los campos normales de clase no son reactivos](https://jods.run/es/guides/web-components.md#own-fields-not-reactive).
 
 ### `ancestor` (`jods/element`) {#ancestor}
 
@@ -487,8 +490,9 @@ Desde la versión 4.6, `jods`, `jods/element` y `jods/persist/local` avisan en l
 | Un botón en un formulario sin `@submit` que recargó la página | `type="button"`, o `@submit` |
 | `onUpdate(s, state => ...)`, una función con argumentos (desde la 5.0) | Lee del store: `onUpdate(s, () => s.count)` |
 | Un suscriptor que cambia lo que lee, cada vez que se ejecuta (desde la 5.0) | Escríbelo solo cuando tenga que cambiar |
+| Un campo propio normal que `render()` o `onrender()` leyó, luego escrito sin nuevo render | `[jods/element] <x-toggle> XToggle.open changed and nothing re-rendered. Own fields are not reactive, and neither are in-place changes to an array or object. This warning only detects assignments to the field itself. Use state = store({ open: ... }) and this.state.open. For bookkeeping, use _open or #open.` |
 
-Las versiones publicadas no incluyen nada de esto. Vite (`vite dev`) y webpack (`mode: "development"`) cargan los avisos por sí solos. En Node, usa `node -C development app.js`. Sin bundler, importa `dist/index.dev.js` y `dist/element.dev.js`.
+Las versiones publicadas no incluyen nada de esto. Vite (`vite dev`) y webpack (`mode: "development"`) cargan los avisos por sí solos. En Node, usa `node -C development app.js`. Sin bundler, importa `dist/index.dev.js` y `dist/element.dev.js`. El aviso de campos propios añade 0 B en producción.
 
 ## 🔌 Integración con frameworks {#framework-integration}
 

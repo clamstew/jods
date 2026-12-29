@@ -660,6 +660,8 @@ Pour un vrai modèle, remplacez `streamMockReply` par votre propre API. [Streami
 
 ### 4. Les deux plus petits composants
 
+Ces composants lisent le store partagé du chat. Quand un composant a besoin d'un état d'interface qui lui est propre, comme ouvert ou un brouillon local, faites-en un champ de classe avec `state = store({ ... })`. Un champ ordinaire tel que `open = false` n'est pas réactif. Pour les minuteries et les nœuds en cache qui ne doivent pas re-render, utilisez `_field` ou `#field`. Les agents de code qui écrivent de nouvelles apps devraient préférer `jods/h` et garder les contrôles dans `build()` ; ce tutoriel reste sur `jods/html` pour que le markup soit facile à suivre.
+
 Un message. Créez `src/components/message-bubble.ts` :
 
 ```ts
@@ -1309,6 +1311,7 @@ Appelez `define()` après la classe. Si la balise existe déjà, il ne fait rien
 | `static styles` | Le CSS du shadow root : du texte, un `CSSStyleSheet`, ou une liste des deux. Nécessite `static shadow` |
 | `static hydrate` | Avec `true`, adopte le HTML serveur correspondant à la connexion quand `html` vient de `jods/html/hydrate`, attache les événements de la template et patche ces nœuds sur place. [Quand l'utiliser](https://jods.run/fr/guides/web-components-reference.md#static-hydrate) |
 | `store`, `stores` | Des stores à suivre, pour du code que `render()` ne voit pas. Rarement utile |
+| Champ de classe `state = store({ ... })` | État d'interface réactif par élément. Les champs ordinaires tels que `open = false` ne sont pas réactifs |
 
 **Ce que vous pouvez utiliser**
 
@@ -1317,6 +1320,8 @@ Appelez `define()` après la classe. Si la balise existe déjà, il ne fait rien
 | `root` | Le shadow root, ou l'élément lui-même |
 | `signal` | Un `AbortSignal` qui prend fin quand l'élément quitte la page. Utilisez-le dans `onconnect()` ou dans un gestionnaire, pour `fetch()` et `addEventListener()` |
 | `update()` | Demande un nouveau rendu |
+
+Les champs de classe ordinaires ne sont pas réactifs. Préférez `state = store({ open: false })` pour l'état d'interface, ou appelez `this.update()` après cette affectation si vous voulez un re-render manuel. Cela ne couvre que cette affectation. Utilisez `_field` ou `#field` pour la comptabilité qui ne doit pas re-render. `jods/element` avertit uniquement dans les builds de développement. L'avertissement n'apparaît que si `render()` ou `onrender()` a lu le champ, que vous lui avez ensuite affecté une valeur et qu'aucun nouveau rendu n'a eu lieu. Les modifications sur place comme `this.items.push(x)` ou `this.draft.text = "hi"` ne déclenchent aucun avertissement. L'avertissement ajoute 0 B en production. Voir [Les champs de classe ordinaires ne sont pas réactifs](https://jods.run/fr/guides/web-components.md#own-fields-not-reactive).
 
 #### `ancestor` (`jods/element`) {#ancestor}
 
@@ -1428,8 +1433,9 @@ Seulement pour un DOM fait à la main. Avec `html`, utilisez `key=${item.id}`.
 | Un bouton dans un formulaire sans `@submit` qui a rechargé la page | `type="button"`, ou `@submit` |
 | `onUpdate(s, state => ...)`, une fonction avec des arguments (à partir de la 5.0) | Lisez dans le store : `onUpdate(s, () => s.count)` |
 | Un abonné qui change ce qu'il lit, à chaque exécution (à partir de la 5.0) | Ne l'écrivez que s'il doit changer |
+| Un champ propre ordinaire que `render()` ou `onrender()` a lu, puis écrit sans re-render | `[jods/element] <x-toggle> XToggle.open changed and nothing re-rendered. Own fields are not reactive, and neither are in-place changes to an array or object. This warning only detects assignments to the field itself. Use state = store({ open: ... }) and this.state.open. For bookkeeping, use _open or #open.` |
 
-Les versions publiées ne contiennent rien de tout cela. Vite (`vite dev`) et webpack (`mode: "development"`) chargent les conseils d'eux-mêmes. Avec Node, lancez `node -C development app.js`. Sans bundler, importez `dist/index.dev.js` et `dist/element.dev.js`.
+Les versions publiées ne contiennent rien de tout cela. Vite (`vite dev`) et webpack (`mode: "development"`) chargent les conseils d'eux-mêmes. Avec Node, lancez `node -C development app.js`. Sans bundler, importez `dist/index.dev.js` et `dist/element.dev.js`. L'avertissement sur les champs propres ajoute 0 B en production.
 
 ### 🔌 Intégration aux frameworks {#framework-integration}
 
@@ -4111,16 +4117,30 @@ Pour un thème intentionnel à travers une frontière shadow, utilisez des propr
 | Enfants / slots existants | facile | utilisez `<slot>` |
 | Retargeting de `target` d'événement | non | oui. Écoutez sur les nœuds dans `root`, ou lisez `event.composedPath()[0]` |
 
-`JodsElement` encapsule uniquement le **cycle de vie**, pas l'état, pas les styles. Un `const counter = store(...)` au niveau du module est partagé par chaque instance. Pour un état par instance :
+`JodsElement` encapsule uniquement le **cycle de vie**, pas l'état, pas les styles. Un `const counter = store(...)` au niveau du module est partagé par chaque instance. Pour un état par instance, faites du store un champ de la classe dans son propre fichier :
 
 ```js
+// x-counter.js
+import { store } from "jods";
+import { JodsElement } from "jods/element";
+import { html } from "jods/html";
+
 class XCounter extends JodsElement {
   state = store({ count: 0 }); // one store per element
   render({ state }) {
     return html`${state.count}`;
   }
 }
+XCounter.define("x-counter");
 ```
+
+Les champs de classe ordinaires tels que `open = false` ne sont pas réactifs. Mettez la valeur dans un store avec `state = store({ open: false })`, ou appelez `this.update()` après cette affectation si vous voulez un re-render manuel. Cela ne couvre que cette affectation. Pour les minuteries, les nœuds en cache et toute comptabilité qui ne doit pas re-render, utilisez `_field` ou `#field`. `jods/element` avertit de ce cas uniquement dans les builds de développement. L'avertissement n'apparaît que si `render()` a lu un champ de classe propre à un `JodsElement`, que vous avez ensuite affecté une valeur à ce champ et qu'aucun nouveau rendu n'a eu lieu. Il apparaît une fois par classe et par champ. Les modifications sur place ne déclenchent aucun avertissement. C'est le cas de `this.items.push(x)` et de `this.draft.text = "hi"`. Les builds de production retirent cet avertissement, donc il ajoute 0 B. Exemple pour `XToggle.open` sur `<x-toggle>` :
+
+```text
+[jods/element] <x-toggle> XToggle.open changed and nothing re-rendered. Own fields are not reactive, and neither are in-place changes to an array or object. This warning only detects assignments to the field itself. Use state = store({ open: ... }) and this.state.open. For bookkeeping, use _open or #open.
+```
+
+Voir [Créer des Web Components](https://jods.run/fr/guides/web-components.md#own-fields-not-reactive) et [Conseils en développement](https://jods.run/fr/api-reference.md#development-hints).
 
 ### Cycle de vie
 
@@ -4409,16 +4429,38 @@ Pas d'abonnement ni de nettoyage. Plusieurs changements dans un événement donn
 
 ### L'état d'un composant ou de plusieurs {#state-for-one-component-or-for-many}
 
-Un store hors de la classe, comme ci-dessus, est partagé par tous les `<my-counter>`. Pour un état propre à chaque élément, faites du store un champ. `render()` reçoit l'élément, prenez-le donc là :
+Un store hors de la classe, comme ci-dessus, est partagé par tous les `<my-counter>`. Pour un état propre à chaque élément, faites du store un champ de la classe. Gardez le composant dans son propre fichier, importez ce que vous utilisez, et appelez `define()` juste après la classe :
 
 ```js
-class MyCounter extends JodsElement {
+// own-counter.js
+import { store } from "jods";
+import { JodsElement } from "jods/element";
+import { html } from "jods/html";
+
+class OwnCounter extends JodsElement {
   state = store({ count: 0 });
   render({ state }) {
     return html`<button @click=${() => state.count++}>${state.count}</button>`;
   }
 }
+OwnCounter.define("own-counter");
 ```
+
+`render()` reçoit l'élément, vous pouvez donc prendre `state` comme ci-dessus, ou écrire `this.state.count`. Deux copies sur une page ont chacune leur propre store.
+
+#### Les champs de classe ordinaires ne sont pas réactifs {#own-fields-not-reactive}
+
+Un champ tel que `open = false` est du JavaScript ordinaire. Écrire `this.open = !this.open` change la valeur et la page reste la même. Mettez la valeur dans un store avec `state = store({ open: false })`, puis utilisez `this.state.open` ou `render({ state })`. Ou appelez `this.update()` après cette affectation si vous voulez un re-render manuel. Cela ne couvre que cette affectation.
+
+Pour la comptabilité qui ne doit pas re-render, nommez le champ avec un `_` en tête ou rendez-le privé avec `#` : minuteries, nœuds DOM en cache, compteurs réservés aux tests. Exemples : `_timer`, `#dialog`, `_renders`.
+
+`jods/element` avertit de ce cas uniquement dans les builds de développement. L'avertissement n'apparaît que si `render()` a lu un champ de classe propre à un `JodsElement`, que vous avez ensuite affecté une valeur à ce champ et qu'aucun nouveau rendu n'a eu lieu. Il apparaît une fois par classe et par champ. Les modifications sur place ne déclenchent aucun avertissement. C'est le cas de `this.items.push(x)` et de `this.draft.text = "hi"`. Le build de production retire l'avertissement, donc il ajoute 0 B là. Pour une classe `XToggle` avec `open = false` sur la balise `x-toggle`, la console affiche :
+
+```text
+[jods/element] <x-toggle> XToggle.open changed and nothing re-rendered. Own fields are not reactive, and neither are in-place changes to an array or object. This warning only detects assignments to the field itself. Use state = store({ open: ... }) and this.state.open. For bookkeeping, use _open or #open.
+```
+
+Voir [Conseils en développement](https://jods.run/fr/api-reference.md#development-hints).
 
 Deux copies d'un widget sur une page ont besoin de leur propre store. Pour un widget avec des composants enfants, gardez le store sur le parent. `this.closest("x-tabs")` ne traverse pas un shadow root. Utilisez `ancestor()` de `jods/element` pour trouver le parent à travers le Shadow DOM. Préférez la classe du parent (`ancestor(this, XTabs)`), pas une balise en string. `ancestor()` lève une erreur quand aucun parent ne correspond. Passez `{ optional: true }` pour obtenir `null` à la place. En 6.0, `ancestor()` parcourt les nœuds `<slot>` assignés (`n.assignedSlot || n.parentNode || n.host`), donc un enfant placé dans un slot trouve une enveloppe autour de `<slot>` dans un shadow root ouvert. Pour le tableau de décision complet (props, stores de module, Lit), voir [Où doit vivre l'état ?](https://jods.run/fr/where-state-lives.md).
 
@@ -6051,6 +6093,10 @@ Le parent écoute avec `@pick=${e => theme.color = e.detail}`. Sans `bubbles`, s
 #### Comment donner à chaque élément son propre état ? {#own-state}
 
 Faites du store un champ de la classe : `state = store({ open: false })`, et lisez-le avec `render({ state })`. Un store hors de la classe est partagé par tous les éléments.
+
+Les champs de classe ordinaires tels que `open = false` ne sont pas réactifs. Mettez la valeur dans un store, ou appelez `this.update()` après cette affectation si vous voulez un re-render manuel. Cela ne couvre que cette affectation. Pour la comptabilité qui ne doit pas re-render, utilisez `_field` ou `#field`.
+
+Uniquement dans les builds de développement, si `render()` a lu le champ, que vous lui avez ensuite affecté une valeur et qu'aucun nouveau rendu n'a eu lieu, `jods/element` avertit une fois par classe et champ. Les modifications sur place comme `this.items.push(x)` ou `this.draft.text = "hi"` ne déclenchent aucun avertissement. L'avertissement ajoute 0 B en production. [Plus](https://jods.run/fr/guides/web-components.md#own-fields-not-reactive)
 
 #### Mon CSS ou Tailwind ne fait rien dans un composant. Y a-t-il un shadow root ? {#shadow-root}
 

@@ -255,6 +255,8 @@ For a real model, replace `streamMockReply` with your own API. [Streaming](https
 
 ## 4. The two smallest components
 
+These components read the shared chat store. When a component needs UI state of its own, such as open or a local draft, make it a class field with `state = store({ ... })`. A plain field like `open = false` is not reactive. For timers and cached nodes that should not re-render, use `_field` or `#field`. Coding agents writing new apps should prefer `jods/h` and keep controls in `build()`; this tutorial stays on `jods/html` so the markup is easy to follow.
+
 A message. Create `src/components/message-bubble.ts`:
 
 ```ts

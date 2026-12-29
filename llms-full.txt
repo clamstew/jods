@@ -660,6 +660,8 @@ For a real model, replace `streamMockReply` with your own API. [Streaming](https
 
 ### 4. The two smallest components
 
+These components read the shared chat store. When a component needs UI state of its own, such as open or a local draft, make it a class field with `state = store({ ... })`. A plain field like `open = false` is not reactive. For timers and cached nodes that should not re-render, use `_field` or `#field`. Coding agents writing new apps should prefer `jods/h` and keep controls in `build()`; this tutorial stays on `jods/html` so the markup is easy to follow.
+
 A message. Create `src/components/message-bubble.ts`:
 
 ```ts
@@ -1309,6 +1311,7 @@ Call `define()` after the class. If the tag exists already, it does nothing.
 | `static styles` | CSS for the shadow root: text, a `CSSStyleSheet`, or a list of them. Needs `static shadow` |
 | `static hydrate` | `true` adopts matching server HTML on connect when `html` comes from `jods/html/hydrate`, attaches template events, and patches those nodes in place. [When to use it](https://jods.run/guides/web-components-reference.md#static-hydrate) |
 | `store`, `stores` | Stores to follow, for code that `render()` does not see. Rarely needed |
+| Class field `state = store({ ... })` | Per-element reactive UI state. Plain fields such as `open = false` are not reactive |
 
 **What you can use**
 
@@ -1317,6 +1320,8 @@ Call `define()` after the class. If the tag exists already, it does nothing.
 | `root` | The shadow root, or the element itself |
 | `signal` | An `AbortSignal` that ends when the element leaves the page. Use it in `onconnect()` or in a handler, for `fetch()` and `addEventListener()` |
 | `update()` | Asks for a new render |
+
+Own plain class fields are not reactive. Prefer `state = store({ open: false })` for UI state, or call `this.update()` after that assignment when you want one manual re-render. That covers only that assignment. Use `_field` or `#field` for bookkeeping that should not re-render. `jods/element` warns only in development builds. The warning fires only when `render()` or `onrender()` read the field, you later assigned a value to it, and nothing re-rendered. In-place changes such as `this.items.push(x)` or `this.draft.text = "hi"` do not warn. The warning adds 0 B in production. See [Plain class fields are not reactive](https://jods.run/guides/web-components.md#own-fields-not-reactive).
 
 #### `ancestor` (`jods/element`) {#ancestor}
 
@@ -1428,8 +1433,9 @@ From 4.6 on, `jods`, `jods/element` and `jods/persist/local` tell you in the con
 | A button in a form without `@submit` that loaded the page again | `type="button"`, or `@submit` |
 | `onUpdate(s, state => ...)`, a function with arguments (from 5.0 on) | Read from the store: `onUpdate(s, () => s.count)` |
 | A subscriber that changes what it reads, each time it runs (from 5.0 on) | Write it only when it has to change |
+| A plain own field that `render()` or `onrender()` read, then written with no re-render | `[jods/element] <x-toggle> XToggle.open changed and nothing re-rendered. Own fields are not reactive, and neither are in-place changes to an array or object. This warning only detects assignments to the field itself. Use state = store({ open: ... }) and this.state.open. For bookkeeping, use _open or #open.` |
 
-Published builds have none of this. Vite (`vite dev`) and webpack (`mode: "development"`) load the hints by themselves. In Node, run `node -C development app.js`. Without a bundler, import `dist/index.dev.js` and `dist/element.dev.js`.
+Published builds have none of this. Vite (`vite dev`) and webpack (`mode: "development"`) load the hints by themselves. In Node, run `node -C development app.js`. Without a bundler, import `dist/index.dev.js` and `dist/element.dev.js`. The own-field hint adds 0 B in production.
 
 ### 🔌 Framework Integration {#framework-integration}
 
@@ -4111,16 +4117,30 @@ For intentional theming across a shadow boundary, use CSS custom properties (`--
 | Existing children / slots | easy | use `<slot>` |
 | Event `target` retargeting | no | yes. Listen on nodes inside `root`, or read `event.composedPath()[0]` |
 
-`JodsElement` encapsulates the **lifecycle** only, not state, not styles. A module-level `const counter = store(...)` is shared by every instance. For per-instance state:
+`JodsElement` encapsulates the **lifecycle** only, not state, not styles. A module-level `const counter = store(...)` is shared by every instance. For per-instance state, make a store a class field in its own file:
 
 ```js
+// x-counter.js
+import { store } from "jods";
+import { JodsElement } from "jods/element";
+import { html } from "jods/html";
+
 class XCounter extends JodsElement {
   state = store({ count: 0 }); // one store per element
   render({ state }) {
     return html`${state.count}`;
   }
 }
+XCounter.define("x-counter");
 ```
+
+Plain class fields such as `open = false` are not reactive. Put the value in a store with `state = store({ open: false })`, or call `this.update()` after that assignment when you want one manual re-render. That covers only that assignment. For timers, cached nodes, and other bookkeeping that should not re-render, use `_field` or `#field`. `jods/element` warns about this only in development builds. The warning fires only when `render()` read an own class field on a `JodsElement`, you later assigned a value to that field, and nothing re-rendered. It appears once per class and field. In-place changes do not warn. Examples are `this.items.push(x)` and `this.draft.text = "hi"`. Production builds strip that hint, so it adds 0 B. Example for `XToggle.open` on `<x-toggle>`:
+
+```text
+[jods/element] <x-toggle> XToggle.open changed and nothing re-rendered. Own fields are not reactive, and neither are in-place changes to an array or object. This warning only detects assignments to the field itself. Use state = store({ open: ... }) and this.state.open. For bookkeeping, use _open or #open.
+```
+
+See [Build Web Components](https://jods.run/guides/web-components.md#own-fields-not-reactive) and [Hints in development](https://jods.run/api-reference.md#development-hints).
 
 ### Lifecycle
 
@@ -4409,16 +4429,38 @@ You do not subscribe or clean up. Several changes in one event give one render, 
 
 ### State for one component or for many {#state-for-one-component-or-for-many}
 
-A store outside the class, as above, is shared by every `<my-counter>`. For state that belongs to one element, make the store a field. `render()` gets the element, so take it from there:
+A store outside the class, as above, is shared by every `<my-counter>`. For state that belongs to one element, make the store a class field. Keep the component in its own file, import what you use, and call `define()` right after the class:
 
 ```js
-class MyCounter extends JodsElement {
+// own-counter.js
+import { store } from "jods";
+import { JodsElement } from "jods/element";
+import { html } from "jods/html";
+
+class OwnCounter extends JodsElement {
   state = store({ count: 0 });
   render({ state }) {
     return html`<button @click=${() => state.count++}>${state.count}</button>`;
   }
 }
+OwnCounter.define("own-counter");
 ```
+
+`render()` gets the element, so you can take `state` from there as above, or write `this.state.count`. Two copies on one page each get their own store.
+
+#### Plain class fields are not reactive {#own-fields-not-reactive}
+
+A field such as `open = false` is ordinary JavaScript. Writing `this.open = !this.open` changes the value and the page stays the same. Put the value in a store with `state = store({ open: false })`, then use `this.state.open` or `render({ state })`. Or call `this.update()` after that assignment when you want one manual re-render. That covers only that assignment.
+
+For bookkeeping that should not re-render, name the field with a leading `_` or make it private with `#`: timers, cached DOM nodes, and counters you only use in tests. Examples: `_timer`, `#dialog`, `_renders`.
+
+`jods/element` warns about this only in development builds. The warning fires only when `render()` read an own class field on a `JodsElement`, you later assigned a value to that field, and nothing re-rendered. It appears once per class and field. In-place changes do not warn. Examples are `this.items.push(x)` and `this.draft.text = "hi"`. The production build strips the hint, so it adds 0 B there. For a class `XToggle` with `open = false` on tag `x-toggle`, the console shows:
+
+```text
+[jods/element] <x-toggle> XToggle.open changed and nothing re-rendered. Own fields are not reactive, and neither are in-place changes to an array or object. This warning only detects assignments to the field itself. Use state = store({ open: ... }) and this.state.open. For bookkeeping, use _open or #open.
+```
+
+See [Hints in development](https://jods.run/api-reference.md#development-hints).
 
 Two copies of a widget on one page need their own store. For a widget with child components, keep the store on the parent. `this.closest("x-tabs")` cannot see through a shadow root. Use `ancestor()` from `jods/element` to find the parent across Shadow DOM. Prefer the parent class (`ancestor(this, XTabs)`), not a string tag. `ancestor()` throws when no parent matches. Pass `{ optional: true }` to get `null` instead. In 6.0, `ancestor()` walks assigned `<slot>` nodes (`n.assignedSlot || n.parentNode || n.host`), so a slotted child finds a wrapper around `<slot>` inside an open shadow root. For the full decision table (props, module stores, Lit), see [Where should state live?](https://jods.run/where-state-lives.md).
 
@@ -6051,6 +6093,10 @@ The parent listens with `@pick=${e => theme.color = e.detail}`. Without `bubbles
 #### How do I give each element its own state? {#own-state}
 
 Make the store a field of the class: `state = store({ open: false })`, and read it with `render({ state })`. A store outside the class is shared by all elements.
+
+Plain class fields such as `open = false` are not reactive. Put the value in a store, or call `this.update()` after that assignment when you want one manual re-render. That covers only that assignment. For bookkeeping that should not re-render, use `_field` or `#field`.
+
+In development builds only, if `render()` read the field, you later assigned a value to it, and nothing re-rendered, `jods/element` warns once per class and field. In-place changes such as `this.items.push(x)` or `this.draft.text = "hi"` do not warn. The warning adds 0 B in production. [More](https://jods.run/guides/web-components.md#own-fields-not-reactive)
 
 #### My CSS or Tailwind does nothing in a component. Is there a shadow root? {#shadow-root}
 

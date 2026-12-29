@@ -255,6 +255,8 @@ Pour un vrai modèle, remplacez `streamMockReply` par votre propre API. [Streami
 
 ## 4. Les deux plus petits composants
 
+Ces composants lisent le store partagé du chat. Quand un composant a besoin d'un état d'interface qui lui est propre, comme ouvert ou un brouillon local, faites-en un champ de classe avec `state = store({ ... })`. Un champ ordinaire tel que `open = false` n'est pas réactif. Pour les minuteries et les nœuds en cache qui ne doivent pas re-render, utilisez `_field` ou `#field`. Les agents de code qui écrivent de nouvelles apps devraient préférer `jods/h` et garder les contrôles dans `build()` ; ce tutoriel reste sur `jods/html` pour que le markup soit facile à suivre.
+
 Un message. Créez `src/components/message-bubble.ts` :
 
 ```ts
