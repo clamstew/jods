@@ -1,7 +1,6 @@
 import { expect, it, vi } from "vitest";
 import { computed, onUpdate, store, flush } from "../../..";
 import { batch } from "../../../batch";
-import { flush } from "../../../index";
 
 // From the tenth listener on, an object remembers who hears of a write to a key.
 const many = (s: any, n = 20) => Array.from({ length: n }, () => onUpdate(s, () => void s.other));

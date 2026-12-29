@@ -1,5 +1,5 @@
 // Writes the tests of 6.x in the way of 7.0. CHANGES src/__tests__. Always starts from the tests in git (REF, default HEAD), so it can run again.
-//   node scripts/trial/to-seven.mjs [levels.json]
+//   node scripts/trial/to-seven.mjs --overwrite [levels.json]
 // What it does: s.subscribe(fn) becomes onUpdate(s, fn), s.getState() becomes json(s). Then, for each test, the level in levels.json:
 //   0  nothing more. The default for a test where nobody listens
 //   1  flush() before an expect() that comes after something else. The default for a test with a subscriber, an element, undo ...
@@ -8,8 +8,14 @@
 // and "helpers": 1 for a file puts flush() behind each write in the functions outside of its tests
 // levels.json: { "core/store/x.test.ts": { "120": 2 } }, the number is the line of the test in git. scripts/trial/levels.mjs makes it from a run.
 import { execFileSync } from "node:child_process"; import { readFileSync, readdirSync, writeFileSync } from "node:fs"; import { createRequire } from "node:module"; import { dirname, relative, resolve } from "node:path";
+
+// The tests were edited by hand after this script had done its part. It starts from the tests of 6.2.1 again.
+if (!process.argv.includes("--overwrite")) {
+  console.error("This writes src/__tests__ anew and loses what was edited by hand since. For a try on a copy: --overwrite");
+  process.exit(1);
+}
 const ts = createRequire(import.meta.url)("typescript"), root = resolve(import.meta.dirname, "../.."), dir = root + "/src/__tests__", ref = process.env.REF || "HEAD";
-const levels = process.argv[2] ? JSON.parse(readFileSync(process.argv[2], "utf8")) : {};
+const file = process.argv.slice(2).find((x) => x !== "--overwrite"), levels = file ? JSON.parse(readFileSync(file, "utf8")) : {};
 const listens = /\b(onUpdate|follow|subscribe|history|define|useJods|mount|persist|sync|connect\w*|stream|render)\(|appendChild|\.append\(|innerHTML/;
 const git = (path) => { try { return execFileSync("git", ["show", `${ref}:src/__tests__/${path}`], { cwd: root, encoding: "utf8", maxBuffer: 1e8, stdio: ["ignore", "pipe", "ignore"] }); } catch { return null; } };
 let files = 0, count = { names: 0, 0: 0, 1: 0, 2: 0, 9: 0 };

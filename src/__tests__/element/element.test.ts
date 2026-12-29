@@ -18,10 +18,7 @@ function uniqueName(prefix: string) {
 }
 
 /** Plain-class recipe, build-once guard lives in the subclass. */
-function makePlainCounter(s: {
-  count: number;
-  subscribe: (fn: () => void) => () => void;
-}) {
+function makePlainCounter(s: { count: number }) {
   class PlainCounter extends HTMLElement {
     built = false;
     stop: (() => void) | null = null;

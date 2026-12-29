@@ -135,7 +135,7 @@ export const stop = (w: Watcher) => {
   link(w);
 };
 /** Was something that `w` read written since? */
-export const changed = ({ l }: Watcher): true | undefined => {
+export const changed = ({ l }: { l: Log }): true | undefined => {
   for (let i = 0; i < l.length; i += 3) if (!(l[i].t <= l[i + 2]) && l[i].v(l[i + 1]) > l[i + 2]) return true;
 };
 /** All stores in a list of reads, also those behind computed values. */

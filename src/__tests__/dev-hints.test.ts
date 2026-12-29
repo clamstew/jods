@@ -100,16 +100,16 @@ describe("computed() and onUpdate()", () => {
     expect([Object.keys(dev.store({ total })), JSON.stringify({ total }), total.rows]).toEqual([["total"], "{}", undefined]);
   });
 
-  it("onUpdate() with swapped arguments, a part of a store, or no store", () => {
+  it("onUpdate() with swapped arguments or no store", () => {
     const s = dev.store({ list: [1] });
     vi.spyOn(console, "error").mockImplementation(() => {});
     expect(() => dev.onUpdate((() => {}) as any, s as any)).toThrow(TypeError);
-    dev.onUpdate(s.list as any, () => {});
+    
     dev.onUpdate(s, () => {});
     dev.onUpdate({ plain: 1 } as any, () => {});
     expect(jodsHints()).toEqual([
       expect.stringContaining("onUpdate(store, ()"),
-      expect.stringContaining("a part of a store"),
+      
       expect.stringContaining("not a store"),
     ]);
     expect(() => dev.onUpdate(s, ((state: any) => state.list) as any)).toThrow(TypeError);

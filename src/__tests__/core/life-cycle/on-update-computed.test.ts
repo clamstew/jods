@@ -4,7 +4,7 @@ import { onUpdate } from "../../../life-cycle/on-update";
 import { computed } from "../../../computed";
 import { json } from "../../../json";
 import { follow } from "../../helpers/follow";
-import { flush, onUpdate } from "../../../index";
+import { flush } from "../../../index";
 
 describe("onUpdate computed snapshots (#197)", () => {
   it("delivers evaluated same-store computed values on snap", () => {

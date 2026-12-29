@@ -8,15 +8,15 @@ import { act, cleanup } from "@testing-library/preact";
 import { useEffect, useState } from "preact/hooks";
 import { computed, onUpdate, store, flush } from "../../..";
 import { useJods } from "../../../frameworks/preact/useJodsPreact";
-import type { TrackBox } from "../../../frameworks/track";
+import type { View } from "../../../frameworks/track";
 
-const tracked: { box?: TrackBox } = {};
+const tracked: { box?: View } = {};
 
 vi.mock("../../../frameworks/track", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../../frameworks/track")>();
   return {
     ...actual,
-    track(o: object, b: TrackBox) {
+    track(o: object, b: View) {
       tracked.box = b;
       flush();
       return actual.track(o, b);

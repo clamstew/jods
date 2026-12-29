@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from "vitest";
 import { computed, json, onUpdate, store, flush } from "../../..";
 import { batch } from "../../../batch";
 import { history } from "../../../history";
-import { flush } from "../../../index";
 
 // 6.0: onUpdate() and subscribe() follow only what they read, as elements and computed() do.
 // Until 5.x, one that took `s.rows` heard of every write below it.
