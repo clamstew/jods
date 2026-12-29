@@ -108,8 +108,8 @@ export function pick(from: any, of: (key: string) => any): any {
 }
 
 /**
- * Changes as they are sent. JSON leaves out `undefined`, and a marker without
- * its value would arrive as `{}`. So this says what JSON says: no such key in an
+ * Changes as they are sent. JSON leaves out `undefined` and methods, and a marker
+ * without its value would arrive as `{}`. So this says what JSON says: no such key in an
  * object, `null` in a list. `next` is the snapshot that `changes` lead to.
  * Undefined when nothing is left.
  */
@@ -119,10 +119,9 @@ export const toWire = (changes: any, next: any): any =>
     return markerOf(change)
       ? // On an object `{ __old, __new: undefined }` becomes `{ __old }`, a delete.
         // A copy: filters and mapToPatch may edit it, and snapshots are shared
-        pick(change, (name) =>
-          Array.isArray(next) && change[name] === undefined
-            ? null
-            : json(change[name])
-        )
+        pick(change, (name) => {
+          const value = typeof change[name] == "function" ? undefined : json(change[name]);
+          return value === undefined && Array.isArray(next) ? null : value;
+        })
       : toWire(change, next[key]);
   });

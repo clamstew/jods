@@ -8,7 +8,8 @@
 // lost. sessionStorage belongs to one tab, so none of this
 // is in web-storage.ts: `jods/persist/session` would pay for it. The load, backup,
 // pagehide and pageshow rules are alike there, so a fix here may be needed there too.
-import { COMPUTED_SYMBOL, close, isOpen, NODE, open } from "../core/store/engine";
+import { bare, COMPUTED_SYMBOL, close, isOpen, NODE, open } from "../core/store/engine";
+import { apart } from "../diff/apart";
 import { bad, shape, type WebPersistOptions } from "./web-storage";
 
 export type { WebPersistOptions };
@@ -35,17 +36,12 @@ const parse = (raw?: string | null, value?: unknown): any => {
 // Mirrors web-storage merge, bound to NODE / COMPUTED_SYMBOL already imported for #430.
 // Keeps Symbol.for out of this entry so session can stay on the lean path.
 const merge = (t: any, d: any, exact?: boolean): void => {
-  const raw = t[NODE]?.o || t; // raw: nested proxy target
+  const raw = bare(t); // raw: nested proxy target
   for (const k in exact && raw)
     if (!(k in d || typeof raw[k] == "function")) delete t[k];
   for (const k in d) {
     try {
-      if (bad(k) || raw[k]?.[COMPUTED_SYMBOL]) continue;
-      const c = t[k]; // c: current live value
-      const v = d[k]; // v: stored value
-      const type = shape(v);
-      if (type && type == shape(c)) merge(c, v, exact || type > 1);
-      else t[k] = v;
+      if (!bad(k) && !raw[k]?.[COMPUTED_SYMBOL]) put(t, k, d[k], exact);
     } catch {
       /* skip read-only computed() keys */
     }
@@ -56,7 +52,8 @@ const merge = (t: any, d: any, exact?: boolean): void => {
 // put: `v` as t[k]. An object that is there stays, and gets the values.
 const put = (t: any, k: string, v: any, exact?: boolean): void => {
   const type = shape(v);
-  if (type && type == shape(t[k])) merge(t[k], v, exact || type > 1);
+  const c = t[k]; // c: current live value
+  if (type && type == shape(c)) merge(c, v, exact || type > 1);
   else if (v === undefined) delete t[k];
   else t[k] = v;
 };
@@ -156,6 +153,7 @@ export function persist(
         // Then nothing is merged, or two items would have that id. Once it is 1, it stays: what
         // comes in from the other tab after that is no clash. And to count takes long.
         let clash = 2;
+        const comes: any = {}; // comes: what goes into the store
         // Initial load still hydrates. Later saves while synced write the store as it is.
         for (const k in !(store[NODE].y && !first) && last) {
           try {
@@ -167,16 +165,22 @@ export function persist(
               // `both` changes `now`, even if it throws.
               if (mine && clash > 1 && shape(now[k]))
                 clash = 1 + ids(seen, out) + ids(seen, store) - ids(seen, out, store) - ids(seen);
-              const next = mine ? parse("", both(seen[k], now[k], out[k], clash)) : out[k];
+              comes[k] = mine ? parse("", both(seen[k], now[k], out[k], clash)) : out[k];
               // As for the store below. So the keys of an item get the same order in both,
               // which `text` compares too. A copy, because the store may change `out[k]`.
               put(seen, k, parse("", out[k]), true);
-              put(store, k, next, !first); // the first time only lists are exact
             }
           } catch {
-            // The value is frozen, or both tabs changed the same place
+            // Both tabs changed the same place
           }
         }
+        if (text(comes) != "{}") apart(store, () => ({ ...parse("", store), ...comes }));
+        for (const k in comes)
+          try {
+            put(store, k, comes[k], !first); // the first time only lists are exact
+          } catch {
+            // The value is frozen
+          }
         try {
           close();
         } catch {
