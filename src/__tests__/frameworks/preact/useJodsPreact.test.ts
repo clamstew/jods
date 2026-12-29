@@ -379,8 +379,8 @@ describe("useJodsPreact hook", () => {
       fireEvent.click(screen.getByTestId("update-unrelated"));
     });
 
-    // Since useJods doesn't do property tracking, expect a render
-    expect(renderSpy).toHaveBeenCalledTimes(1);
+    // Unread key: fine-grained tracking skips the re-render
+    expect(renderSpy).toHaveBeenCalledTimes(0);
     expect(selectorStore.unrelated).toBe("changed");
 
     // Update related property
@@ -388,8 +388,8 @@ describe("useJodsPreact hook", () => {
       fireEvent.click(screen.getByTestId("update-related"));
     });
 
-    // Should have re-rendered again
-    expect(renderSpy).toHaveBeenCalledTimes(2);
+    // Should have re-rendered for the key it read
+    expect(renderSpy).toHaveBeenCalledTimes(1);
     expect(selectorStore.count).toBe(1);
   });
 

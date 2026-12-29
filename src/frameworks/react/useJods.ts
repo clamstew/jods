@@ -113,7 +113,8 @@ function trackedChanged(store: any, b: TrackBox): boolean {
   let changed = false;
   for (let i = 0; i < p.length; i++) {
     // Read every path so subscribe() keeps the same keys after the first change.
-    if (!same(readPath(store, p[i]), v[i])) changed = true;
+    // Core records each read as [object, key, value] and wakes when Object.is fails.
+    if (!Object.is(readPath(store, p[i]), v[i])) changed = true;
   }
   return changed;
 }
@@ -126,7 +127,7 @@ function track(o: any, root: any, b: TrackBox, path: PropertyKey[]): any {
       let v = o[k as any];
       if (isComputed(v)) v = v.call(root);
       b.p.push(next);
-      b.v.push(kind(v) ? clone(v) : v);
+      b.v.push(v);
       return kind(v) ? track(v, root, b, next) : v;
     },
   });
@@ -136,8 +137,12 @@ function track(o: any, root: any, b: TrackBox, path: PropertyKey[]): any {
  * React hook for a Jods store. Uses `useSyncExternalStore` for tear-free
  * concurrent rendering and SSR (`getServerSnapshot`). Requires React 18+.
  *
- * Without a selector, reads are tracked: the component re-renders only when a
- * value it read has changed. Optional `selector` / `isEqual` (default
+ * Without a selector, reads are tracked the same way core tracks them: each
+ * read records the object, the key, and the value, and the component re-renders
+ * only when `Object.is` says a recorded value changed. Reading `st.user.name`
+ * records `user` on the store and `name` on that object, so replacing `user`
+ * re-renders even when `name` is unchanged, and an in-place write to a sibling
+ * key such as `user.age` does not. Optional `selector` / `isEqual` (default
  * `Object.is`) skip re-renders when the selected slice is unchanged. Plain
  * object/array slices are snapshotted so in-place mutations (`items.push`,
  * `user.name = ...`) still re-render.
