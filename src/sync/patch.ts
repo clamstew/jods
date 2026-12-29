@@ -1,5 +1,8 @@
 import { StoreState } from "../core/store";
+import { bare, valueAt } from "../core/store/engine";
+import { apart } from "../diff/apart";
 import {
+  copy,
   hasComputed,
   isComputedKey,
   isObj,
@@ -7,6 +10,7 @@ import {
   isPlain,
   markerOf,
   patchTouchesComputed,
+  syncSnapshot,
   type Memo,
 } from "./computed";
 
@@ -172,6 +176,13 @@ function applyPatch(
   return target;
 }
 
+/** Does an object get another id? Then another one was chosen there, or the list has another order. */
+const isOther = (o: any, change: any): boolean =>
+  isObj(o) &&
+  isObject(change) &&
+  (o.id !== (change.id?.__new ?? change.id ?? o.id) ||
+    Object.keys(change).some((key) => isOther(valueAt(o, key), change[key])));
+
 /**
  * Applies a patch to an object, modifying it in-place.
  * Accepts plain nested updates and the marker objects produced by `diff()`.
@@ -185,8 +196,15 @@ export function patch<T extends StoreState>(target: T, changes: Changes<T>): T {
   // An array would otherwise write numbered keys onto the store.
   if (!isPlain(changes)) return target;
 
-  const memo = patchTouchesComputed(target, changes) ? new WeakMap() : null; // memo: computed flags, or null on the plain fast path
-  const failed = collect(() => applyPatch(target, changes, memo));
+  const failed = collect(() => {
+    if (isOther(bare(target), changes))
+      try {
+        apart(target, () => applyPatch(copy(syncSnapshot(target)), changes, null), (changes = copy(changes)));
+      } catch {
+        // an object is inside of itself
+      }
+    applyPatch(target, changes, patchTouchesComputed(target, changes) ? new WeakMap() : null); // memo: computed flags, or null on the plain fast path
+  });
   // As in the store: every change is applied, then the first error is thrown
   if (failed.length) throw failed[0];
   return target;

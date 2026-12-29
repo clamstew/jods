@@ -59,7 +59,7 @@
     "path": "dist/persist-local.js",
     "import": "*",
     "gzip": true,
-    "limit": "2.40 kB"
+    "limit": "2.81 kB"
   },
   {
     "name": "persist/session entry",
@@ -87,7 +87,7 @@
     "path": "dist/sync.js",
     "import": "*",
     "gzip": true,
-    "limit": "4.50 kB"
+    "limit": "4.96 kB"
   },
   {
     "name": "sync/protect entry",

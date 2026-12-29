@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { store } from "../../core/store";
 import { computed } from "../../computed";
+import { diff } from "../../diff";
 import { json } from "../../json";
 import { onUpdate } from "../../life-cycle/on-update";
 import { patch, sync } from "../../sync";
 import type { SyncOptions } from "../../sync";
+import { acts, alive, chosen, plain } from "../helpers/chosen";
 import { follow } from "../helpers/follow";
 
 const tick = (ms: number) => vi.advanceTimersByTimeAsync(ms);
@@ -342,5 +344,254 @@ describe("jods/sync keeps every write (#288)", () => {
       await tick(2000);
       expect(json(A), `run ${run}`).toEqual(json(B));
     }
+  });
+});
+
+// `A.current = A.tasks[0]` puts one object at two places. What the other side chose was written into it
+describe("jods/sync and an object at two places", () => {
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => void vi.useRealTimers());
+  const board = (one: any = 1, two: any = 2, more?: () => object) => ({
+    tasks: [{ id: one, text: "one", tags: ["x"], ...more?.() }, { id: two, text: "two", tags: ["x"], ...more?.() }],
+    current: null as any,
+  });
+  const texts = (s: any) => [s.tasks.map((task: any) => task.text), s.current?.text];
+
+  it.each([
+    ["ids 1 and 2", board],
+    ["ids 0 and 1", () => board(0, 1)],
+    ["ids 1 and 0", () => board(1, 0)],
+    ["with a computed value", () => board(1, 2, () => ({ size: computed(() => 1) }))],
+  ])("the other side chooses another item: the list keeps its items (%s)", async (_, start) => {
+    const { A, B } = pair(start);
+    A.current = A.tasks[0];
+    await tick(200);
+    B.current = B.tasks[1];
+    await tick(200);
+    expect(texts(A)).toEqual([["one", "two"], "two"]);
+    expect(texts(B)).toEqual([["one", "two"], "two"]);
+    expect(A.current).toBe(A.tasks[1]); // as on the other side: the chosen one is the one in the list
+    A.current.tags.push("y"); // and nothing inside is shared with the first task
+    await tick(200);
+    expect(json(B)).toEqual(json(A));
+    expect(A.tasks.map((task: any) => task.tags.length)).toEqual([1, 2]);
+  });
+
+  it.each([
+    ["deletes the chosen item", (s: any) => s.tasks.shift(), [["two"], "one"]],
+    ["sorts the list", (s: any) => s.tasks.reverse(), [["two", "one"], "one"]],
+    ["adds one in front", (s: any) => s.tasks.unshift({ id: 3, text: "three", tags: [] }), [["three", "one", "two"], "one"]],
+    ["deletes it and chooses no one", (s: any) => (s.tasks.shift(), (s.current = null)), [["two"], undefined]],
+  ])("the other side %s: list and choice are right", async (_, change, want) => {
+    const { A, B } = pair(board);
+    A.current = A.tasks[0];
+    await tick(200);
+    change(B);
+    await tick(200);
+    expect([texts(A), texts(B)]).toEqual([want, want]);
+  });
+
+  it.each(acts)("the other side %s: each task keeps its method, getter and computed value", async (_, act, ids, id) => {
+    const [a, b] = wire();
+    const A = chosen();
+    const B = chosen();
+    sync(a, A, { autoReconnect: false });
+    sync(b, B, { autoReconnect: false });
+    act(B);
+    await tick(200);
+    expect(plain(A)).toEqual([...ids, id].map((id) => [id, 0]));
+    expect(A.tasks.indexOf(A.current)).toBe(ids.indexOf(id)); // the chosen one is the one in the list
+    expect(alive(A)).not.toContain(false);
+    await tick(200);
+    expect(plain(B)).toEqual(plain(A));
+    B.tasks[0].n = 5; // and what the other side changes after that is the same on both
+    await tick(200);
+    expect(plain(A)).toEqual(plain(B));
+  });
+
+  it("random changes in turns: both sides stay the same", () => {
+    let seed = 1;
+    const data = (s: any) => json({ tasks: s.tasks.map(({ id, n }: any) => ({ id, n })), current: { id: s.current.id, n: s.current.n } });
+    const random = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
+    const acts: ((s: any, i: number) => unknown)[] = [
+      (s, i) => (s.current = s.tasks[i]),
+      (s, i) => s.tasks[i].n++,
+      (s) => s.current.n++,
+      (s) => s.tasks.reverse(),
+      (s, i) => s.tasks.unshift(...s.tasks.splice(i, 1)),
+      (s, i) => s.tasks.length > 2 && s.tasks.splice(i, 1),
+      (s) => s.tasks.push({ id: 10 + seed, n: 0 }),
+      (s, i) => (s.tasks = s.tasks.filter((_: any, at: number) => at !== i || at === 0)),
+    ];
+    for (let program = 0; program < 300; program++) {
+      const sides = [chosen(), chosen()];
+      for (let turn = 0; turn < 8; turn++) {
+        const [one, two] = turn % 2 ? sides : [sides[1], sides[0]];
+        const before = data(one);
+        for (let n = 1 + random(3); n--; ) acts[random(acts.length)](one, random(one.tasks.length));
+        patch(two, JSON.parse(JSON.stringify(diff(before, data(one)) ?? {})));
+        expect([program, turn, ...plain(two)]).toEqual([program, turn, ...plain(one)]);
+        // A new task, or one that is chosen while the one from before is not in the list, comes as an object of its own (#440)
+        const i = one.tasks.indexOf(one.current);
+        if (i >= 0) two.current = two.tasks[i];
+      }
+    }
+  });
+
+  // Both texts are the same before, so the change of `current` does not name its text
+  it("the other side changes the item from before in the same turn: the chosen one does not get that", async () => {
+    const { A, B } = pair(() => ({ tasks: [{ id: 1, text: "one" }, { id: 2, text: "one" }], current: null as any }));
+    A.current = A.tasks[0];
+    await tick(200);
+    B.tasks[0].text = "edited";
+    B.current = B.tasks[1];
+    await tick(200);
+    expect(texts(A)).toEqual([["edited", "one"], "one"]);
+    B.tasks[0].text = "again";
+    B.current = { id: 3, text: "one" }; // one that is not in the list
+    await tick(200);
+    expect(texts(A)).toEqual([["again", "one"], "one"]);
+  });
+
+  it("the chosen item gets its real id at both places: it stays one object", async () => {
+    const { A, B } = pair(() => board("new"));
+    const task = (A.current = A.tasks[0]);
+    await tick(200);
+    B.tasks[0].id = B.current.id = 17;
+    await tick(200);
+    expect(A.current).toBe(A.tasks[0]);
+    expect(task).toBe(A.current);
+    task.text = "ONE"; // a form that was open already
+    await tick(200);
+    expect(texts(B)).toEqual([["ONE", "two"], "ONE"]);
+  });
+
+  it.each([
+    ["with markers from diff()", { current: { id: { __old: 1, __new: 2 }, text: { __old: "one", __new: "two" } } }],
+    ["as plain values from a server", { current: { id: 2, text: "two" } }],
+  ])("patch() %s", (_, change) => {
+    const s = store<any>(board());
+    s.current = s.tasks[0];
+    patch(s, change as any);
+    expect(json(s)).toEqual({ ...board(), current: { id: 2, text: "two", tags: ["x"] } });
+    expect(s.current).toBe(s.tasks[1]);
+  });
+
+  it("patch() with one that is not in the list, or not the same there: a new object", () => {
+    const s = store<any>({ ...board(), n: 0 });
+    s.current = s.tasks[0];
+    patch(s, { current: { id: 3, text: "three" } });
+    expect(texts(s)).toEqual([["one", "two"], "three"]);
+    s.current = s.tasks[0];
+    patch(s, { current: { id: 2, text: "a draft of two" } });
+    expect(texts(s)).toEqual([["one", "two"], "a draft of two"]);
+    patch(s, { current: { text: "another" } });
+    expect(texts(s)).toEqual([["one", "two"], "another"]);
+  });
+
+  it("a new one without an id is not linked to something that only looks the same", () => {
+    const s = store<any>({ ...board(), draft: { text: "" } });
+    s.current = s.tasks[0];
+    patch(s, { current: { id: { __old: 1 }, text: { __old: "one", __new: "" }, tags: { __removed: ["x"] } } } as any);
+    expect(json(s)).toEqual({ ...board(), current: { text: "" }, draft: { text: "" } });
+    s.current.text = "typed";
+    expect(s.draft.text).toBe("");
+  });
+
+  it("items of a class: the chosen one is the instance in the list", async () => {
+    class Task {
+      constructor(public id: number, public text: string) {}
+      size() {
+        return this.text.length;
+      }
+    }
+    const { A, B } = pair(() => ({ tasks: [new Task(1, "one"), new Task(2, "second")], current: null as any }));
+    A.current = A.tasks[0];
+    await tick(200);
+    B.current = B.tasks[1];
+    await tick(200);
+    expect(A.tasks.map((task: Task) => task.text)).toEqual(["one", "second"]);
+    expect(A.current.size()).toBe(6);
+  });
+
+  it("items with a getter and a method: the chosen one has both", async () => {
+    const item = (id: number) => ({ id, n: id, get double() { return this.n * 2; }, up() { this.n++; } }); // prettier-ignore
+    const { A, B } = pair(() => ({ tasks: [item(1), item(2)], current: null as any }));
+    A.current = A.tasks[0];
+    await tick(200);
+    B.current = B.tasks[1];
+    await tick(200);
+    A.current.up();
+    expect(A.tasks.map((task: any) => [task.n, task.double])).toEqual([[1, 2], [3, 6]]);
+  });
+
+  it("items that are stores stay stores", () => {
+    const s = store<any>({ tasks: board().tasks.map((task) => store(task)), current: null });
+    s.current = s.tasks[0];
+    patch(s, { current: { id: 2, text: "two" } });
+    expect(s.current).toBe(s.tasks[1]);
+    expect(s.current.subscribe).toBeTypeOf("function");
+    expect(texts(s)).toEqual([["one", "two"], "two"]);
+  });
+
+  it("runs no getter of something else, as before", () => {
+    let runs = 0;
+    const s = store<any>({
+      user: { id: 1, name: "Pip" },
+      other: {
+        get broken() {
+          runs++;
+          throw new Error("no");
+        },
+      },
+    });
+    patch(s, { user: { id: 2, name: "Dewey" } });
+    expect([s.user.name, runs]).toEqual(["Dewey", 0]);
+  });
+
+  it("the same id: it stays one object at both places", () => {
+    const s = store<any>(board());
+    s.current = s.tasks[0];
+    patch(s, { current: { id: 1, text: "ONE" } });
+    expect(s.current).toBe(s.tasks[0]);
+    expect(texts(s)).toEqual([["ONE", "two"], "ONE"]);
+  });
+
+  it("an object at one place stays that object, with its getters, also with another id", () => {
+    const s = store<any>({
+      user: {
+        id: 1,
+        name: "Pip",
+        get letter() {
+          return this.name[0];
+        },
+      },
+    });
+    const { user } = s;
+    patch(s, { user: { id: 2, name: "Dewey" } });
+    expect(s.user).toBe(user);
+    expect(user.letter).toBe("D");
+  });
+
+  it("a subscriber that calls patch() does not run again because of the id that it writes", () => {
+    const s = store({ chosen: 1, view: { id: 1 } });
+    let runs = 0;
+    s.subscribe(() => {
+      runs++;
+      patch(s, { view: { id: s.chosen } });
+    });
+    s.chosen = 2;
+    expect([s.view.id, runs]).toEqual([2, 2]);
+  });
+
+  it("an object that has itself inside", () => {
+    const node: any = { id: 1, text: "one" };
+    node.next = node;
+    const s = store<any>({ node, n: 0 });
+    patch(s, { node: { id: 2, text: "two" }, n: 1 });
+    expect([s.node.text, s.node.next === s.node, s.n]).toEqual(["two", true, 1]);
+    s.other = s.node; // at two places it can not be copied. So it is as before: both get the new one
+    patch(s, { other: { id: 3, text: "three" } });
+    expect(s.node.text).toBe("three");
   });
 });
