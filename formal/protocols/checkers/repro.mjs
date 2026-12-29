@@ -150,7 +150,7 @@ repro("persist-7", "persist/local: another tab saves between the read and the wr
   return { broken: !timers.length && disk === '{"a":1,"b":9}', detail: `storage ${disk}; tab 2 saved b: 2` };
 });
 
-// Fixed by #662 (fix for #317), not yet released: the first backup stays in
+// Fixed in jods@6.2.0 by #662 (fix for #317): the first backup stays in
 // k.backup and the latest different one goes to k.backup2. Reproduces on jods@6.1.0.
 repro("persist-8", "persist/local: an old and a new version keep saving, only the first backup is kept", () => {
   timers = [];
@@ -170,7 +170,7 @@ repro("persist-8", "persist/local: an old and a new version keep saving, only th
   const all = JSON.stringify(disk);
   return { broken: all.includes("new 1") && !all.includes("new 2"),
            retained: all.includes("new 1") && all.includes("new 2"), detail: all };
-}, "#662 (fix for #317), not yet released");
+}, "#662 (fix for #317), fixed in jods@6.2.0");
 
 // ---- the design LazyCore.tla specifies, shown on @preact/signals-core -----
 repro("core-1", "an effect re-runs with the value it already saw after a computed is read inside a batch", () => {
