@@ -5,7 +5,7 @@ description: jods frente a otras librerías de estado, y cuándo elegir otra
 
 # 🧠 Comparación
 
-jods es un store para el navegador: cambias un objeto normal, y todo lo que lo lee se actualiza. También tiene componentes, deshacer, guardado y sincronización, cada uno en su propio import.
+jods es una abstracción de Web Components con un store real: cambias un objeto normal, y todo lo que lo lee se actualiza. También tiene deshacer, guardado y sincronización, cada uno en su propio import.
 
 ## ¿Cuál te conviene? {#which}
 
@@ -44,7 +44,194 @@ Cada [Preact Signal](https://github.com/preactjs/signals) guarda un valor, que l
 
 ### Lit
 
-[Lit](https://lit.dev) sirve para crear componentes, como `jods/element` con `jods/html`, y las plantillas se parecen. Lit es más pequeño, puede reflejar propiedades en atributos, y tiene un paquete experimental para renderizar en un servidor. En Lit indicas cada propiedad que provoca un render, y traes tu propio store para el estado compartido. En jods, los componentes siguen cualquier store que leen. También puedes [usar un store de jods en Lit](./guides/web-components-reference#lit).
+[Lit](https://lit.dev) está en la misma capa de Web Components que jods. Mira la comparación completa más abajo, con FAST Element, Hybrids, Atomico, Stencil y Lume Element. También puedes [usar un store de jods en Lit](./guides/web-components-reference#lit).
+
+## Librerías de Web Components {#web-components}
+
+jods compite de forma directa con las librerías que hacen reactivos los custom elements nativos: Lit, FAST Element, Hybrids, Atomico, Stencil, Lume Element, y otras como Web Component Base. Esas librerías hacen reactivo cada componente con sus propias propiedades o decorators. Con jods, los componentes reaccionan a un store compartido, de objeto normal y serializable en JSON, así que el estado de la app no tiene que pasar por las propiedades del elemento. El mismo store también funciona desde React y Preact.
+
+Vue, Svelte, Solid y Angular pueden generar custom elements, pero son frameworks completos que compilan hacia ellos. No están construidos sobre la plataforma Custom Elements como lo están estas librerías.
+
+Hay que ser justos: Lit y FAST van por delante en tamaño del ecosistema, madurez, herramientas de SSR y catálogos de componentes. Prefiérelos cuando necesites esa profundidad hoy. Prefiere jods cuando quieras un store compartido como fuente de reactividad, sin build en el camino por defecto, y el mismo estado desde React o Preact.
+
+Los tamaños de abajo son minificados y gzip, medidos con size-limit 11 y `@size-limit/preset-small-lib` del mismo modo en que jods se mide a sí mismo. Vuelve a ejecutarlos con `node scripts/sizes/measure-wc.mjs`. Los tamaños de jods salen de `bench/sizes.json`.
+
+| Librería | Modelo de programación | Reactividad | VDOM | Paso de build | Estado compartido | Tamaño |
+| --- | --- | --- | --- | --- | --- | --- |
+| jods (`store` + `jods/element` + `jods/html`) | clase + `render()` | lecturas de un `store()` compartido | no | no | store de primera clase | 7.20 kB, jods 6.0.0 |
+| [Lit](https://lit.dev) 3.3.3 | clase + `render()` | `@state` / `static properties` | no | no para JS | trae el tuyo | 5.75 kB, `LitElement` + `html` |
+| [FAST Element](https://www.fast.design) 3.1.4 | clase + plantilla | `@observable` | no | no para JS | observables; estado reactivo opcional | 14.98 kB |
+| [Hybrids](https://hybrids.js.org) 9.2.3 | objeto normal + `define` | descriptores de propiedad | no | no | helper `store` incluido | 10.10 kB |
+| [Atomico](https://atomico.gitbook.io) 2.2.0 | función + hooks | `useProp` | no | sí para JSX | props / hooks | 4.21 kB |
+| [Stencil](https://stenciljs.com) 4.45.8 | clase + JSX, compilador | `@State` | DOM virtual en el compilador | sí | trae el tuyo | 4.20 kB, contador compilado |
+| [Lume Element](https://github.com/lume/element) 0.17.1 | clase + plantilla | `@attribute` / signals | actualizaciones de grano fino de Solid | sí para decorators | signals; ecosistema Solid | 17.88 kB con `solid-js/html` |
+
+Stencil es un compilador. El tamaño es un contador mínimo construido con `dist-custom-elements` y `externalRuntime: false`, medido después con el mismo método de size-limit. Se muestra Lit sin decorators porque coincide con el ejemplo de JS de abajo. Con `@customElement` y `@state` el mismo método mide 6.14 kB. Lume solo, sin `solid-js/html`, mide 10.85 kB; el contador documentado importa los dos.
+
+### El mismo contador
+
+jods guarda el store en un archivo y cada clase de elemento en su propio archivo. Prefiere `jods/html` primero, luego `jods/h`, y después `jods/element` solo.
+
+```js
+// stores.js
+import { store } from "jods";
+
+export const counter = store({ count: 0 });
+```
+
+```js
+// my-counter.js
+import { JodsElement } from "jods/element";
+import { html } from "jods/html";
+import { counter } from "./stores";
+
+class MyCounter extends JodsElement {
+  render() {
+    return html`
+      <button @click=${() => counter.count++}>+</button>
+      <b>${counter.count}</b>
+    `;
+  }
+}
+MyCounter.define("my-counter");
+```
+
+#### Lit
+
+API de la [guía de propiedades reactivas de Lit](https://lit.dev/docs/components/properties/). El estado vive en el elemento.
+
+```js
+import { LitElement, html } from "lit";
+
+class MyCounter extends LitElement {
+  static properties = {
+    count: { state: true },
+  };
+
+  constructor() {
+    super();
+    this.count = 0;
+  }
+
+  render() {
+    return html`
+      <button @click=${() => this.count++}>+</button>
+      <b>${this.count}</b>
+    `;
+  }
+}
+customElements.define("my-counter", MyCounter);
+```
+
+#### FAST Element
+
+API de [FAST Element 3](https://www.npmjs.com/package/@microsoft/fast-element): `FASTElement.define`, `observable`. El estado vive en el elemento.
+
+```js
+import { FASTElement, html, observable } from "@microsoft/fast-element";
+
+class MyCounter extends FASTElement {
+  constructor() {
+    super();
+    this.count = 0;
+  }
+
+  increment() {
+    this.count++;
+  }
+}
+observable(MyCounter.prototype, "count");
+
+MyCounter.define({
+  name: "my-counter",
+  template: html`
+    <button @click="${(x) => x.increment()}">+</button>
+    <b>${(x) => x.count}</b>
+  `,
+});
+```
+
+#### Hybrids
+
+API de la [vista rápida de Hybrids](https://hybrids.js.org/). El estado es una propiedad del objeto de definición.
+
+```js
+import { html, define } from "hybrids";
+
+function increase(host) {
+  host.count += 1;
+}
+
+define({
+  tag: "my-counter",
+  count: 0,
+  render: ({ count }) => html`
+    <button onclick="${increase}">+</button>
+    <b>${count}</b>
+  `,
+});
+```
+
+#### Atomico
+
+API de la [guía de migración de React a Atomico](https://atomico.gitbook.io/doc/guides/atomico-and-react/from-react-to-atomico). JSX necesita un paso de build. El estado es una prop del componente vía `useProp`.
+
+```jsx
+import { c, useProp } from "atomico";
+
+function counter() {
+  const [count, setCount] = useProp("count");
+  return (
+    <host>
+      <button onClick={() => setCount((n) => n + 1)}>+</button>
+      <b>{count}</b>
+    </host>
+  );
+}
+
+counter.props = { count: { type: Number, value: 0 } };
+
+customElements.define("my-counter", c(counter));
+```
+
+#### Stencil
+
+API de la [documentación de `@State` de Stencil](https://stenciljs.com/docs/state). Stencil compila esto a un custom element. El estado vive en la instancia.
+
+```tsx
+import { Component, State, h } from "@stencil/core";
+
+@Component({ tag: "my-counter", shadow: true })
+export class MyCounter {
+  @State() count = 0;
+
+  render() {
+    return <button onClick={() => this.count++}>{this.count}</button>;
+  }
+}
+```
+
+#### Lume Element
+
+API del [README de Lume Element](https://github.com/lume/element). Hoy los decorators necesitan un paso de compilación. La reactividad viene de decorators de atributos y de plantillas de Solid.
+
+```js
+import { Element, element, numberAttribute } from "@lume/element";
+import html from "solid-js/html";
+
+@element("my-counter")
+class MyCounter extends Element {
+  @numberAttribute count = 0;
+
+  template = () => html`
+    <button onclick=${() => this.count++}>
+      ${() => this.count}
+    </button>
+  `;
+}
+```
+
+Para saber por qué jods elige un store compartido en lugar de propiedades por elemento, consulta [Por qué jods para Web Components](./guides/why-jods-web-components).
 
 ## Otros
 
