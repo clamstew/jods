@@ -40,7 +40,7 @@ const FEATURES = {
   "jods/list": "{ reconcileList }",
   "jods/history": "{ history }",
   "jods/live": "{ persist, sync }",
-  "jods/live/server": "{ persist, serve }",
+  // Without jods/live/server: no page loads it.
   "jods/batch": "{ batch }",
   "jods/stream": "{ stream }",
   "jods/i18n": "{ i18n }",
