@@ -5,7 +5,7 @@ description: Crea componentes con un store de jods y sin framework
 
 # Crea Web Components
 
-Un componente es una clase con un método `render()`. Lee un store dentro, y el componente se actualiza cuando ese valor cambia.
+Un componente es una clase con un método `render()`, o [solo una función](#without-a-class). Lee un store dentro, y el componente se actualiza cuando ese valor cambia.
 
 ```js
 // my-counter.js
@@ -33,6 +33,35 @@ MyCounter.define("my-counter");
 ```
 
 No te suscribes ni limpias nada. Varios cambios en un evento dan un solo render, y solo se tocan las partes de la página que cambian, así que el foco y el texto escrito se conservan.
+
+## Sin clase {#without-a-class}
+
+Un componente que solo muestra algo puede ser una función. Este es el mismo contador:
+
+```js
+import { store } from "jods";
+import { define } from "jods/element";
+import { html } from "jods/html";
+
+const counter = store({ count: 0 });
+
+define("my-counter", () => html`
+  <button @click=${() => counter.count++}>+</button>
+  <b>${counter.count}</b>
+`);
+```
+
+Con props, sus primeros valores van antes de la función. Funcionan como [`static props`](#props) en una clase:
+
+```js
+define("user-card", { user: null, size: 40 }, ({ user, size }) => html`
+  <img width=${size} src=${user.photo} /> ${user.name}
+`);
+```
+
+La función es el `render()` del componente: recibe el elemento, y se ejecuta de nuevo cuando algo que leyó ha cambiado. Crea el store al lado, no dentro. Todos los elementos con este nombre comparten ese store.
+
+Escribe una clase cuando cada elemento necesita su propio estado, o para `onconnect()`, un método o un shadow root.
 
 ## Estado para un componente o para muchos {#state-for-one-component-or-for-many}
 
@@ -454,9 +483,9 @@ Empieza con `jods/html`. Los demás son para cuando el tamaño importa más.
 
 | Opción | Tamaño total (gzip), con tu store | Úsalo cuando |
 | --- | ---: | --- |
-| `jods/html` | **5,88 kB** | Quieres HTML normal. La mejor opción para la mayoría de aplicaciones. |
-| `jods/h` | **3,28 kB** | Quieres el paquete más pequeño. Escribes `h("b", null, text)`. Crea elementos nuevos en cada render, así que deja los inputs, botones y enlaces en `build()`, o pierden el foco. |
-| `jods/element` | **3,01 kB** | Cambias la página tú mismo. |
+| `jods/html` | **5,92 kB** | Quieres HTML normal. La mejor opción para la mayoría de aplicaciones. |
+| `jods/h` | **3,32 kB** | Quieres el paquete más pequeño. Escribes `h("b", null, text)`. Crea elementos nuevos en cada render, así que deja los inputs, botones y enlaces en `build()`, o pierden el foco. |
+| `jods/element` | **3,06 kB** | Cambias la página tú mismo. |
 | `jods/list` | **+462 B** | Adicional. Filas con clave para `jods/h` o para listas que construyes tú. |
 
 **¿Por qué algunos componentes tienen `build()`?** `jods/html` actualiza los elementos en su sitio, así que basta con `render()`. Con los otros dos, conservas tú los elementos: `build(root)` se ejecuta una vez y los crea, y `render()` se ejecuta con cada cambio y los actualiza.
@@ -547,7 +576,7 @@ Los tamaños de abajo son minificados + gzip de [Comparación](../comparison#web
 
 | Librería | Modelo de programación | Renderizado | Store compartido | Sintaxis de estado | Tamaño |
 | --- | --- | --- | --- | --- | --- |
-| jods | clase + `render()` | sin VDOM con `jods/html` | `store()` de primera clase | objeto normal | 5,88 kB con `jods/html` |
+| jods | clase + `render()` | sin VDOM con `jods/html` | `store()` de primera clase | objeto normal | 5,92 kB con `jods/html` |
 | [Lit](https://lit.dev) | clase + `render()` | sin VDOM | trae el tuyo, o `@lit/context` | props del elemento | 5,75 kB |
 | [FAST Element](https://www.fast.design) | clase + plantilla | sin VDOM | observables | campos del elemento | 14,98 kB |
 | [Hybrids](https://hybrids.js.org) | objeto normal + `define` | sin VDOM | `store` incluido | descriptores | 10,10 kB |
@@ -556,7 +585,7 @@ Los tamaños de abajo son minificados + gzip de [Comparación](../comparison#web
 | [Lume Element](https://github.com/lume/element) | clase + plantilla | sin VDOM | signals | campos `@signal` | 17,88 kB |
 | [Web Component Base](https://webcomponent.io) | clase + `template` | VDOM con `html` | trae el tuyo | `this.props` | sin cifra |
 
-`store` + `jods/element` es 3,01 kB sin plantillas. Lit 3.3.3 es 5,75 kB con `LitElement` + `html`, sin store compartido en esa cifra. Hybrids con su `store` es 16,36 kB. El tamaño de Lume incluye `solid-js/html`. El de Stencil es un contador compilado sin `@stencil/store`.
+`store` + `jods/element` es 3,06 kB sin plantillas. Lit 3.3.3 es 5,75 kB con `LitElement` + `html`, sin store compartido en esa cifra. Hybrids con su `store` es 16,36 kB. El tamaño de Lume incluye `solid-js/html`. El de Stencil es un contador compilado sin `@stencil/store`.
 
 Lit y FAST van por delante en tamaño del ecosistema, madurez, herramientas de SSR y catálogos de componentes. Stencil ofrece un flujo centrado en el compilador. Puede generar wrappers para React, Vue y Angular. jods es más joven. Se centra en un store compartido de objeto normal, sin paso de build.
 

@@ -72,7 +72,7 @@ TodoApp.define("todo-app");
       "Own UI: state = store({ open: false }). Plain fields not reactive (_x/#x). Share: import, prop, ancestor().",
       // Without this server, that page has no other topics: page.ts leaves these two notes out.
       'To tell people that nothing can be saved, for example because the storage is full: const device = persist(todos, "todos"), and in render() ${!device.open && html`<p>Not saved</p>`}. Without it, only the console says so. More: get_jods_example with topic persist. The same data for several people: topic live.',
-      'Short forms. A part without its own state can be a function: const badge = user => html`<b>${user.name}</b>`, used as ${badge(user)}. Only if it is there: ${user.note && html`...`}, but count > 0 && ... for a number, because 0 shows. A form with several fields: Object.assign with FormData (topic edit). Several pages: one object with a view for each (topic pages). More: get_jods_example with a topic.',
+      'Short forms. A component that only shows something needs no class: import { define } from "jods/element"; define("todo-count", () => html`${todos.items.length}`), with props define("todo-row", { todo: null as any }, ({ todo }) => html`...`). All elements of that name share the stores it reads. A part of a component can be a function too: const badge = user => html`<b>${user.name}</b>`, used as ${badge(user)}. Only if it is there: ${user.note && html`...`}, but count > 0 && ... for a number, because 0 shows. A form with several fields: Object.assign with FormData (topic edit). Several pages: one object with a view for each (topic pages). More: get_jods_example with a topic.',
     ],
   },
   store: {
@@ -223,6 +223,7 @@ XCounter.define("x-counter");
 `,
     notes: [
       '${value}: text (always escaped), a template or a list. null, false and "" show nothing, but 0 shows: count > 0 && html`...`.',
+      'The same without a class, for a component that only shows something: import { define } from "jods/element"; define("x-counter", () => html`...`). Its store is shared by all elements of that name. For state of one element, onconnect() or methods: a class.',
       "A part without its own state can be a function: const badge = user => html`<b>${user.name}</b>`, used as ${badge(user)}. It renders with the component that calls it.",
       "@event, .property (inputs, objects, lists), ?attribute (on or off), attribute=${value}.",
       "false removes an attribute. aria-expanded=${open} writes the words true and false.",
@@ -423,6 +424,7 @@ TeamPage.define("team-page");
 `,
     notes: [
       ".user=${...} for objects, lists and functions. Text, numbers and switches can be plain attributes.",
+      'The same card without a class: import { define } from "jods/element"; define("user-card", { user: null as User | null, size: 40 }, ({ user, size }) => html`...`).',
       "An object from a store stays live: change it anywhere (team.lead.name = ...), and the card updates.",
       "A list from a store too: this.items.push(x) changes it in the store. this.items = [...] would not reach the store.",
       "The element's own list (the default in static props) is shared by all elements: this.items = [...this.items, x].",
@@ -857,6 +859,7 @@ const ALIASES: Record<string, ExampleTopic> = {
   "jods/sync/protect": "live-server",
   "jods/remix": "react-router",
   "static-props": "props",
+  define: "html",
   "static-styles": "styles",
   "static-hydrate": "hydrate",
   "jods/html/hydrate": "hydrate",

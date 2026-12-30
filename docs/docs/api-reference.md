@@ -310,6 +310,14 @@ XCounter.define("x-counter");
 
 Call `define()` after the class. If the tag exists already, it does nothing.
 
+**Without a class**, for a component that only shows something: `define(name, render)`, or `define(name, props, render)`. The function is its `render()`, and `props` are its `static props`. [Example](./guides/web-components#without-a-class). From 7.0 on.
+
+```js
+import { define } from "jods/element";
+
+define("x-count", { label: "Count" }, ({ label }) => html`<p>${label}: ${counter.count}</p>`);
+```
+
 **What you write**
 
 | Member | What it does |
@@ -443,7 +451,7 @@ Only for DOM made by hand. With `html`, use `key=${item.id}`.
 | `persist("todos", s)` or `sync("/live", s)`, which throws | The store comes first: `persist(s, "todos")` |
 | A new row with the `id` 4 in a shared list | `id: crypto.randomUUID()`: somebody else can give the 4 to another row at the same time |
 | `render()` that returns a list of templates or HTML as text | Return ``html`...` `` |
-| `define("my-app", () => ...)` | A class: `class MyApp extends JodsElement` |
+| `define("my-app", () => ..., { size: 40 })`, or `JodsElement.define("my-app", () => ...)` | The props come before the function: `define("my-app", { size: 40 }, ({ size }) => ...)`, with `define` from `jods/element` |
 | `${total}` in a template, which shows the function's code | `${total()}` |
 | A button in a form without `@submit` that loaded the page again | `type="button"`, or `@submit` |
 | `onUpdate(s, state => ...)`, a function with arguments (from 5.0 on) | Read from the store: `onUpdate(s, () => s.count)` |

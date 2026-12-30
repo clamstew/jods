@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import ts from "typescript";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { computed, store, flush, onUpdate } from "..";
-import { JodsElement } from "../element";
+import { define, JodsElement } from "../element";
 import { history } from "../history";
 import { html } from "../html";
 import { persist, sync, type Link } from "../live";
@@ -68,7 +68,7 @@ ${rest.join("\n")}`;
       ends.push(stop);
       return stop;
     };
-    const names = { computed, crypto: { randomUUID: () => "n1" }, history, html, JodsElement, onUpdate, persist: save, store, sync: share };
+    const names = { computed, define, crypto: { randomUUID: () => "n1" }, history, html, JodsElement, onUpdate, persist: save, store, sync: share };
     const { outputText } = ts.transpileModule(rest.join("\n"), {
       compilerOptions: { target: ts.ScriptTarget.ESNext, module: ts.ModuleKind.ESNext },
     });
@@ -96,6 +96,9 @@ ${rest.join("\n")}`;
     input.dispatchEvent(new Event("input"));
     expect(notes.list[0].text).toBe("Typed");
     card.remove();
+    document.body.innerHTML = '<note-count></note-count><note-tag text="new"></note-tag>';
+    expect(Array.from(document.body.children, (el) => el.innerHTML.replace(/<!--.*?-->/g, ""))).toEqual(["<b>2</b>", "<i>new</i>"]);
+    document.body.innerHTML = "";
     flush();
     const again = store({ list: [] as { text: string }[] });
     ends.push(persist(again, "notes"));

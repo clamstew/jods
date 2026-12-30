@@ -10,6 +10,8 @@ Version 7: one counter in the core instead of lists of listeners. The store is 1
 
 **Elements draw what `render()` read, and nothing else has to be said.** `store = s` and `stores = [s]` can go. A store of another library is not followed any more: listen to it in `onconnect()` and call `this.update()`. `static hydrate = true` can go too: with `html` from `jods/html/hydrate`, the first drawing takes over the HTML that is there.
 
+**A component can be a function.** For one that only shows something, `define("my-app", () => html`...`)` of `jods/element` is enough, with props `define("user-card", { size: 40 }, ({ size }) => html`...`)`. Classes stay as they are.
+
 **`batch()` draws the page before it returns.** It is not needed any more for one call instead of many.
 
 **`jods/live` takes the place of `jods/persist` and `jods/sync`.** `persist(todos, "todos")` keeps a store on this device, with the same call as in `jods/persist/local`. `sync(todos, "/live")` shares it with everybody. Both work offline, two people can change the same list at the same time, and `history()` takes back only what this person did:

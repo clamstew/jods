@@ -1,5 +1,5 @@
 import { watch, stop, due, G, type Watcher } from "../core/store/engine";
-import { beginOwnPaint, checkClass, checkDefaults, checkForms, checkResult, endOwnPaint } from "./hints";
+import { beginOwnPaint, checkDefaults, checkDefine, checkForms, checkResult, endOwnPaint } from "./hints";
 
 export { ancestor } from "./ancestor";
 
@@ -148,8 +148,7 @@ class JodsElementBase extends HTMLElement {
     });
   }
   static define<T extends typeof JodsElement>(this: T, tag: string): T {
-    if (typeof customElements !== "undefined")
-      define(tag, this as unknown as CustomElementConstructor);
+    define(tag, this as unknown as CustomElementConstructor);
     if (
       process.env.NODE_ENV !== "production" &&
       typeof customElements !== "undefined"
@@ -331,8 +330,30 @@ export interface JodsElementConstructor extends Statics {
  */
 export const JodsElement = JodsElementBase as JodsElementConstructor;
 
+/**
+ * A component without a class, for what shows something:
+ *
+ * ```ts
+ * define("my-app", () => html`<p>${s.count}</p>`);
+ * define("note-card", { note: null as Note | null, size: 40 }, ({ note, size }) => html`<p>...</p>`);
+ * ```
+ *
+ * The second one has props with their first values, as in `static props`. The function is its `render()`: it gets the element, and runs
+ * again when something that it read changed. A store next to it is shared by all elements of this name: for one that belongs to a single
+ * element, or for `onconnect()` and methods, write a class.
+ */
+export function define(name: string, render: (el: JodsElement) => JodsRenderResult): void;
+export function define<P extends object>(name: string, props: P, render: (el: JodsElement & P) => JodsRenderResult): void;
 /** The same as `ctor.define(name)`, for any element class. */
-export function define(name: string, ctor: CustomElementConstructor): void {
-  if (process.env.NODE_ENV !== "production") checkClass(name, ctor);
-  if (!customElements.get(name)) customElements.define(name, ctor);
+export function define(name: string, ctor: CustomElementConstructor): void;
+export function define(name: string, ctor: any, render: any = ctor): void {
+  if (typeof customElements == "undefined" || customElements.get(name)) return;
+  if (process.env.NODE_ENV !== "production") checkDefine(name, ctor, render, JodsElementBase);
+  if (!(ctor.prototype instanceof HTMLElement)) {
+    const own: any = class extends JodsElementBase {};
+    own.props = ctor; // a function has no keys, so no props
+    own.prototype.render = render;
+    ctor = own;
+  }
+  customElements.define(name, ctor);
 }

@@ -31,6 +31,9 @@ const LIVE = 'import { persist, sync } from "jods/live": persist(store, "key") f
 const CLASS_FORM =
   'import { JodsElement } from "jods/element"; class MyApp extends JodsElement { render() { return html`...`; } } and then MyApp.define("my-app").';
 
+const SHORT_FORM =
+  'A component that only shows something: import { define } from "jods/element"; define("my-app", () => html`...`), or with props define("my-app", { size: 40 }, ({ size }) => html`...`).';
+
 const MUTATORS = new Set(["push", "splice", "pop", "shift", "unshift", "sort", "reverse"]);
 
 /** They call their function at once, so what is in it runs in render() too. */
@@ -236,7 +239,7 @@ function wrongImports({ imports, reexports }: Snippet): Finding[] {
         severity: "error",
         rule: "wrong-import",
         message: `"${source}" does not exist.`,
-        suggestion: id === "defineComponent" ? CLASS_FORM : `The entries are: ${SUBPATHS.join(", ")}.`,
+        suggestion: id === "defineComponent" ? `${SHORT_FORM} Or ${CLASS_FORM}` : `The entries are: ${SUBPATHS.join(", ")}.`,
       });
     } else if (id !== "*" && !entry.includes(id)) {
       const home = HOME[id] ?? SUBPATHS.find((subpath) => EXPORTS[subpath].includes(id));
@@ -244,7 +247,7 @@ function wrongImports({ imports, reexports }: Snippet): Finding[] {
         severity: "error",
         rule: "wrong-import",
         message: `"${source}" does not export ${id === "default" ? "a default" : id} (jods ${JODS_VERSION}).`,
-        suggestion: id === "defineComponent" ? CLASS_FORM : id === "usePersist" ? LIVE : home ? `import { ${id} } from "${home}"` : `It exports: ${entry.join(", ")}.`,
+        suggestion: id === "defineComponent" ? `${SHORT_FORM} Or ${CLASS_FORM}` : id === "usePersist" ? LIVE : home ? `import { ${id} } from "${home}"` : `It exports: ${entry.join(", ")}.`,
       });
     }
   }
@@ -314,24 +317,21 @@ export function checkJodsUsage(
   const callsOf = (id: string) =>
     calls.filter(({ expression }) => ts.isIdentifier(expression) && isJods(expression.text, id));
 
-  const takesFunction = calls.some(({ expression, arguments: args }) => {
-    const component = args[1] && bare(args[1]);
-    if (!component) return false;
-    const isDefine =
-      expression.getText() === "JodsElement.define" ||
-      imports.some(
-        ({ local, name, source }) => local === expression.getText() && name === "define" && source.startsWith("jods")
-      );
-    if (!isDefine) return false;
-    return isFn(component) || ts.isObjectLiteralExpression(component) || (ts.isIdentifier(component) && !!declared.get(component.text)?.some(isFn));
-  });
-  if (takesFunction) {
-    findings.push({
-      severity: "error",
-      rule: "function-component",
-      message: "define() takes a class, not a function or an object.",
-      suggestion: CLASS_FORM,
-    });
+  /** The functions of components without a class: define("my-app", () => ...), or with props before the function. */
+  const renders: Fn[] = [];
+  for (const { expression, arguments: args } of calls) {
+    const isStatic = expression.getText() === "JodsElement.define";
+    if (!isStatic && !imports.some(({ local, name, source }) => local === expression.getText() && name === "define" && source.startsWith("jods"))) continue;
+    const given = args.slice(1).map(bare);
+    const functions = given.map((one) => (isFn(one) ? one : ts.isIdentifier(one) ? declared.get(one.text)?.find(isFn) : undefined));
+    const last = functions.at(-1);
+    const wrong =
+      isStatic && given.length ? "JodsElement.define() is for a class and takes only the name, so this shows nothing."
+      : functions[0] && given.length > 1 ? "define() takes the props before the function."
+      : given.length && ts.isObjectLiteralExpression(given.at(-1)!) ? "define() takes a class or a function, not an object."
+      : "";
+    if (last && !wrong) renders.push(last);
+    if (wrong) findings.push({ severity: "error", rule: "function-component", message: wrong, suggestion: `${SHORT_FORM} Or ${CLASS_FORM}` });
   }
 
   const stores = storesOf(snippet);
@@ -591,6 +591,47 @@ export function checkJodsUsage(
     (node) => ts.isTaggedTemplateExpression(node) && ts.isIdentifier(node.tag) && isJods(node.tag.text, "html")
   );
 
+  const drawn: { render: Fn; element?: ts.ClassLikeDeclaration }[] = [
+    ...classes.flatMap((element) => [renderOf(element)].filter((render) => !!render).map((render) => ({ render: render!, element }))),
+    ...renders.map((render) => ({ render })),
+  ];
+  for (const { render, element } of drawn) {
+    if (returnsBareList(render)) {
+      findings.push({
+        severity: "error",
+        rule: "bare-list-in-render",
+        message: "render() returns a list of html templates, which shows as [object Object].",
+        suggestion: "Return one template around the list: html`${items.map((item) => html`...`)}`.",
+      });
+    }
+    // json(s.rows) and a store that the element declares are followed.
+    const isDeclared = (id: string) =>
+      !!element && fieldsOf(element, "store", "stores").some(
+        ({ initializer }) => initializer && [...nodesIn(initializer)].some((node) => ts.isIdentifier(node) && node.text === id)
+      );
+    const wholes = [
+      ...callsOf("json").map((call) => ({ call, from: call.arguments[0] })),
+      ...calls.flatMap((call) => {
+        const { expression } = call;
+        return ts.isPropertyAccessExpression(expression) && expression.name.text === "getState" ? [{ call, from: expression.expression }] : [];
+      }),
+    ];
+    if (
+      wholes.some(
+        ({ call, from }) =>
+          from && ts.isIdentifier(from) && mayBeStore(snippet, from.text) && !isDeclared(from.text) && isIn(call, render) && runsInRender(call, render)
+      )
+    ) {
+      findings.push({
+        severity: "warning",
+        rule: "json-in-render",
+        message: "json(store) and store.getState() in render() read the whole store, so the element renders after every change. Before jods 5.0, it does not follow them and can keep old values.",
+        suggestion:
+          "Read the keys that you show, or put the call inside a computed() and read that.",
+      });
+    }
+  }
+
   for (const element of classes) {
     for (const member of element.members) {
       const name = member.name?.getText() ?? "";
@@ -609,42 +650,6 @@ export function checkJodsUsage(
       });
     }
     const own = [...nodesIn(element)];
-    const render = renderOf(element);
-    if (render && returnsBareList(render)) {
-      findings.push({
-        severity: "error",
-        rule: "bare-list-in-render",
-        message: "render() returns a list of html templates, which shows as [object Object].",
-        suggestion: "Return one template around the list: html`${items.map((item) => html`...`)}`.",
-      });
-    }
-    // json(s.rows) and a store that the element declares are followed.
-    const isDeclared = (id: string) =>
-      fieldsOf(element, "store", "stores").some(
-        ({ initializer }) => initializer && [...nodesIn(initializer)].some((node) => ts.isIdentifier(node) && node.text === id)
-      );
-    const wholes = [
-      ...callsOf("json").map((call) => ({ call, from: call.arguments[0] })),
-      ...calls.flatMap((call) => {
-        const { expression } = call;
-        return ts.isPropertyAccessExpression(expression) && expression.name.text === "getState" ? [{ call, from: expression.expression }] : [];
-      }),
-    ];
-    if (
-      render &&
-      wholes.some(
-        ({ call, from }) =>
-          from && ts.isIdentifier(from) && mayBeStore(snippet, from.text) && !isDeclared(from.text) && isIn(call, render) && runsInRender(call, render)
-      )
-    ) {
-      findings.push({
-        severity: "warning",
-        rule: "json-in-render",
-        message: "json(store) and store.getState() in render() read the whole store, so the element renders after every change. Before jods 5.0, it does not follow them and can keep old values.",
-        suggestion:
-          "Read the keys that you show, or put the call inside a computed() and read that.",
-      });
-    }
     if (own.some((node) => writtenBy(node)?.getText() === "this.signal")) {
       findings.push({
         severity: "error",
@@ -693,10 +698,9 @@ export function checkJodsUsage(
     });
   }
 
-  const madeInRender = classes.some((element) => {
-    const render = renderOf(element);
+  const madeInRender = drawn.some(({ render }) => {
     // reconcileList() keeps the rows, and what is in them.
-    if (!render || /\breconcileList\b/.test(render.getText())) return false;
+    if (/\breconcileList\b/.test(render.getText())) return false;
     return madeWithH.some(
       (call) => isIn(call, render) && /^["'](?:input|textarea|select)["']$/.test(call.arguments[0]?.getText() ?? "")
     );
@@ -711,7 +715,7 @@ export function checkJodsUsage(
         "Use jods/html, or create it once in build() and change its properties in render().",
     });
   }
-  const mixed = classes.some(
+  const mixed = [...classes, ...renders].some(
     (element) => madeWithH.some((call) => isIn(call, element)) && templates.some((template) => isIn(template, element))
   );
   if (mixed) {

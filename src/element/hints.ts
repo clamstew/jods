@@ -17,17 +17,18 @@ function hint(el: Element, text: string): void {
   said.add(text);
 }
 
-/** `define("x-app", () => ...)`: the browser's own error does not say what to write. */
-export function checkClass(name: string, ctor: any): void {
-  if (customElements.get(name)) return; // define() does nothing then
-  if (typeof ctor != "function" || !ctor.prototype)
-    console.warn(
-      '[jods/element] define("' +
-        name +
-        '", ...) needs a class, not a function that renders. Write: class MyApp extends JodsElement { render() { return html`...`; } } MyApp.define("' +
-        name +
-        '");'
-    );
+/** What is given to `define()`: otherwise there is no error, or one that does not say what to write. */
+export function checkDefine(name: string, ctor: any, render: any, base: unknown): void {
+  const say = (what: string) => console.warn('[jods/element] define("' + name + '", ...) ' + what);
+  if (ctor === base)
+    say('is a function of jods/element: import { define } from "jods/element". JodsElement.define() is for a class: MyApp.define("' + name + '").');
+  else if (typeof ctor == "function" && ctor.prototype instanceof HTMLElement) return;
+  else if (typeof ctor == "function" && render !== ctor)
+    say('takes the props before the function: define("' + name + '", { size: 40 }, ({ size }) => html`...`).');
+  else if (typeof render != "function")
+    say("needs a function that returns html`...`, or a class that extends JodsElement.");
+  else if (/^class\b/.test(Function.prototype.toString.call(render)))
+    say("got a class that does not extend JodsElement: class MyApp extends JodsElement { ... }.");
 }
 
 const isView = (x: any): boolean => !!x?.[Symbol.for("jods.render")];

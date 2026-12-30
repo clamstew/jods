@@ -294,13 +294,32 @@ s.open.title = text;`;
     }
   }, 60_000);
 
-  it("flags a function where define() needs a class", () => {
-    const found = (call: string) =>
-      rules(`import { define } from "jods/element";\n${call}`).includes("function-component");
-    expect(found('define("todo-app", () => html`<p>x</p>`);')).toBe(true);
-    expect(found('define("todo-app", props => html`<p>x</p>`);')).toBe(true);
-    expect(found('define("todo-app", TodoApp);')).toBe(false);
-    expect(found('define("todo-app", class extends JodsElement {});')).toBe(false);
+  it("knows components without a class, and says what is wrong with one", () => {
+    const found = (call: string, name = "define") =>
+      checkJodsUsage({ snippet: `import { ${name} } from "jods/element";\nimport { html } from "jods/html";\n${call}` }).findings.filter(({ rule }) => rule === "function-component").map(({ message }) => message);
+    for (const fine of [
+      'define("todo-app", () => html`<p>x</p>`);',
+      'define("todo-app", props => html`<p>x</p>`);',
+      'define("todo-app", { todo: null as any }, ({ todo }) => html`<p>${todo.text}</p>`);',
+      'const App = () => html`<p>x</p>`;\ndefine("todo-app", App);',
+      'const props = { size: 1 };\ndefine("todo-app", props, function () { return html`<p>x</p>`; });',
+      'define("todo-app", TodoApp);',
+      'define("todo-app", class extends JodsElement {});',
+    ]) {
+      expect(found(fine), fine).toEqual([]);
+    }
+    expect(found('define("todo-app", () => html`<p>x</p>`, { size: 40 });')).toEqual(["define() takes the props before the function."]);
+    expect(found('define("todo-app", { render() {} });')).toEqual(["define() takes a class or a function, not an object."]);
+    expect(found('JodsElement.define("todo-app", () => html`<p>x</p>`);', "JodsElement")).toEqual([expect.stringContaining("takes only the name")]);
+    expect(found('JodsElement.define("todo-app", { size: 1 }, () => html`<p>x</p>`);', "JodsElement")).toHaveLength(1);
+  });
+
+  it("looks into components without a class like into render()", () => {
+    const of = (code: string) => rules(`import { ${code.includes("json(") ? "json, " : ""}store } from "jods";\nimport { define } from "jods/element";\nimport { html } from "jods/html";\nconst s = store({ items: [] });\n${code}`);
+    expect(of('define("a-a", () => html`<p>${s.items.length}</p>`);')).toEqual([]);
+    expect(of('define("a-a", () => s.items.map((item) => html`<p>${item}</p>`));')).toEqual(["bare-list-in-render"]);
+    expect(of('define("a-a", { size: 1 }, ({ size }) => html`<p>${size} ${json(s).items.length}</p>`);')).toEqual(["json-in-render"]);
+    expect(rules('import { define } from "jods/element";\nimport { h } from "jods/h";\ndefine("a-a", () => h("input", { type: "text" }));')).toEqual(["h-recreates-form-controls"]);
   });
 
   it("reads short functions with and without the optional parentheses", () => {
@@ -523,17 +542,11 @@ ${call}`;
     expect(rules(code('persist("a", s);', "./mine"))).not.toContain("live-arguments");
   });
 
-  it("flags a function given to JodsElement.define(), also by name", () => {
-    const found = (code: string) => rules(`${I}${code}`).includes("function-component");
-    expect(found('JodsElement.define("a-a", () => html`x`);')).toBe(true);
-    expect(rules('import { define } from "jods/element";\nconst App = () => "";\ndefine("a-a", App);')).toEqual([
-      "function-component",
-    ]);
-    expect(rules('import { define } from "jods/element";\ndefine("a-a", { render() {} });')).toEqual(["function-component"]);
-    expect(checkJodsUsage({ snippet: 'import { defineComponent } from "jods/web";\ndefineComponent("a-a", {});' }).findings[0].suggestion).toContain(
-      "class MyApp extends JodsElement"
-    );
-    expect(rules('import { define } from "./registry";\ndefine("a-a", () => 1);')).toEqual([]);
+  it("suggests a component without a class and one with it", () => {
+    const { suggestion } = checkJodsUsage({ snippet: 'import { defineComponent } from "jods/web";\ndefineComponent("a-a", {});' }).findings[0];
+    expect(suggestion).toContain('define("my-app", () => html`...`)');
+    expect(suggestion).toContain("class MyApp extends JodsElement");
+    expect(rules('import { define } from "./registry";\ndefine("a-a", { render() {} });')).toEqual([]);
   });
 
   it("flags onclick=${...} in a jods template", () => {

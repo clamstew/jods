@@ -16,7 +16,7 @@ A bundler takes only what you import. So start with `store`, and add what you us
 | `json` | +799 B | A plain copy of the store | `json` |
 | `jods/react` | +1.17 kB | React | `useJods` |
 | `jods/preact` | +517 B | Preact | `useJods` |
-| `jods/element` | +1.14 kB | Web Components | `JodsElement` |
+| `jods/element` | +1.18 kB | Web Components | `JodsElement` |
 | `jods/html` | +2.93 kB | HTML templates for them | `html` |
 | `jods/history` | +1.59 kB | Undo and time travel | `history` |
 | `jods/live` | +6.47 kB | Save on the device, and share with everybody | `persist`, `sync` |
@@ -46,11 +46,11 @@ Features share code, so together they can cost a little less than the sum.
 
 | Your app uses | Total (gzip) |
 | --- | ---: |
-| `store` + `jods/element` | 3.01 kB |
-| `store` + `jods/element` + `jods/h` | 3.28 kB |
-| `store` + `jods/element` + `jods/html` | 5.88 kB |
+| `store` + `jods/element` | 3.06 kB |
+| `store` + `jods/element` + `jods/h` | 3.32 kB |
+| `store` + `jods/element` + `jods/html` | 5.92 kB |
 | `store` + `jods/react` | 3.04 kB |
-| `store` + `jods/element` + `jods/html` + `jods/live` + `jods/history` | 13.73 kB |
+| `store` + `jods/element` + `jods/html` + `jods/live` + `jods/history` | 13.77 kB |
 | `store` + `jods/react` + `jods/live` + `jods/history` | 10.96 kB |
 
 ## Is that small? {#compared}
@@ -75,7 +75,7 @@ CI fails when an entry goes over its limit in [`.size-limit.json`](https://githu
 | `jods` | 3.22 kB | 3.29 kB |
 | `jods/react` | 4.38 kB | 4.47 kB |
 | `jods/preact` | 3.74 kB | 3.82 kB |
-| `jods/element` | 2.10 kB | 2.14 kB |
+| `jods/element` | 2.14 kB | 2.14 kB |
 | `jods/html` | 3.05 kB | 3.12 kB |
 | `jods/html/hydrate` | 3.87 kB | 3.98 kB |
 | `jods/h` | 424 B | 442 B |

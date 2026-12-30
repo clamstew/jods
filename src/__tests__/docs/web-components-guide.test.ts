@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { afterEach, expect, it, vi } from "vitest";
 import { store, flush } from "../../index";
-import { ancestor, JodsElement } from "../../element";
+import { ancestor, define, JodsElement } from "../../element";
 import { html, render } from "../../html";
 
 // Runs the code blocks of the guide itself, so the page cannot drift from the library.
@@ -31,6 +31,29 @@ it("the first component counts, and all copies share the store", async () => {
   a.querySelector("button").click();
   await paint();
   expect([a, b].map((el) => el.querySelector("b").textContent)).toEqual(["1", "1"]);
+});
+
+it("without a class: the same counter, with a store for all of them", async () => {
+  const code = blocks.find((block) => block.includes('define("my-counter", () =>'))!.replace(/^import .*$/gm, "").replace("my-counter", "my-counter-2");
+  new Function("store", "define", "html", code)(store, define, html);
+  const [a, b] = [add("my-counter-2"), add("my-counter-2")];
+  a.querySelector("button").click();
+  await paint();
+  expect([a, b].map((el) => el.querySelector("b").textContent)).toEqual(["1", "1"]);
+});
+
+it("without a class: props have first values, and the element is given to the function", async () => {
+  const code = blocks.find((block) => block.includes('define("user-card", {'))!.replace("user-card", "user-card-2");
+  new Function("define", "html", code)(define, html);
+  const card: any = document.createElement("user-card-2");
+  const user = store({ name: "Pip", photo: "/pip.png" });
+  card.user = user;
+  document.body.append(card);
+  expect(card.querySelector("img").getAttribute("width")).toBe("40");
+  card.setAttribute("size", "64");
+  user.name = "Dewey";
+  await paint();
+  expect([card.querySelector("img").getAttribute("width"), card.textContent.trim()]).toEqual(["64", "Dewey"]);
 });
 
 it("a store in a field belongs to one element", async () => {

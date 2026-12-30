@@ -197,13 +197,23 @@ describe("calls from other libraries", () => {
     expect(jodsHints()).toEqual([]);
   });
 
-  it("define() with a function: the browser still throws, and the hint says what to write", () => {
-    expect(() => element.define("dev-hint-fn", (() => html`x`) as any)).toThrow();
+  it("define() takes a class or a function, and says what to write instead of the rest", () => {
+    element.define("dev-hint-fn", () => html`x`);
+    element.define("dev-hint-props", { size: 40 }, () => html`x`);
     element.define("dev-hint-class", class extends HTMLElement {});
-    element.define("dev-hint-class", (() => {}) as any); // does nothing: the name is taken
-    flush();
+    element.define("dev-hint-class", { render() {} } as any); // does nothing: the name is taken
+    expect(jodsHints()).toEqual([]);
+    element.define("dev-hint-order", (() => html`x`) as any, { size: 40 } as any);
+    element.define("dev-hint-object", { render() {} } as any);
+    element.define("dev-hint-other", class {} as any);
+    expect(() => element.define("dev-hint-nothing", undefined as any)).toThrow();
+    (element.JodsElement as any).define("dev-hint-static", () => html`x`);
     expect(jodsHints()).toEqual([
-      expect.stringMatching(/needs a class.*extends JodsElement.*MyApp\.define\("dev-hint-fn"\)/),
+      expect.stringMatching(/"dev-hint-order".*props before the function: define\("dev-hint-order", \{ size: 40 \}, \(\{ size \}\) => html/),
+      expect.stringMatching(/"dev-hint-object".*needs a function that returns html.*or a class that extends JodsElement/),
+      expect.stringMatching(/"dev-hint-other".*a class that does not extend JodsElement/),
+      expect.stringMatching(/"dev-hint-nothing".*needs a function/),
+      expect.stringMatching(/"dev-hint-static".*import \{ define \} from "jods\/element".*MyApp\.define\("dev-hint-static"\)/),
     ]);
   });
 });

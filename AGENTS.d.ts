@@ -24,7 +24,7 @@
  *
  * COMPONENT
  * ```ts
- * import { JodsElement } from "jods/element";
+ * import { define, JodsElement } from "jods/element";
  * import { html } from "jods/html";
  *
  * class NoteCard extends JodsElement {
@@ -38,13 +38,15 @@
  *   }
  * }
  * NoteCard.define("note-card"); // html`<note-card key=${note.id} .note=${note}></note-card>`
+ * // Without a class, if it only shows something. With props: first values, then function
+ * define("note-count", () => html`<b>${notes.list.length}</b>`);
+ * define("note-tag", { text: "" }, ({ text }) => html`<i>${text}</i>`);
  * ```
  *
  * - render() runs again when a store value it read changes: once, right after your handler, not
- *   inside it. Look for new elements in onrender(). `this.update()` renders without a change.
+ *   inside it. `this.update()` renders without a change.
  * - The class is an HTMLElement. Do not call a method `remove`, `focus`, `click`, `title`, `hidden` or
- *   `id`: `removeNote()`, not `remove()`. `remove()` without parameters is no type error, but jods
- *   calls it on removal from the page. jods uses `update`, `root`, `signal` itself.
+ *   `id`: `removeNote()`, not `remove()`. jods itself uses `remove`, `update`, `root`, `signal`.
  * - No shadow. Page CSS. Bookkeeping: `_x`/`#x`.
  * - `jods/element`: `ancestor()` throws by default; `{ optional: true }` for null.
  *
@@ -89,7 +91,7 @@
  * - It takes back only what this page did. What others changed stays.
  * - One turn is one step (microtask). Typed text: one step until a 1 s pause or other write.
  *   Paste/delete: new step. Counter: `${h.currentIndex} / ${h.length}`; latest: `travelTo(h.length)`.
- * - `history(notes, { maxEntries })`: 50 by default. Replace a `Date` to record a step; in-place
- *   mutation is unseen. A write after `undo()` drops redo.
+ * - `history(notes, { maxEntries })`: 50. Replace a `Date`: a change inside it is no step. A write
+ *   after `undo()` drops redo.
  */
 export {};
