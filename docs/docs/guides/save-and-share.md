@@ -121,7 +121,7 @@ One turn of your code is one step, and so is typing in one field without a pause
 
 ## Rules for shared data {#rules}
 
-1. **Every row has an `id` that nobody else can make:** `crypto.randomUUID()`. Not `length + 1`.
+1. **Every row has an `id` that nobody else can make:** `crypto.randomUUID()`. Not `length + 1`. Browsers have it with `https` and on `localhost`. To try a phone at `http://192.168.1.5`, use `Math.random().toString(36).slice(2)`.
 2. **Do not count with `total++`.** Two people who do it at once count one. Give each vote a row or a name in a list, and count those with `computed()`.
 3. **A card that moves between columns:** one list, and a field `column`. Not a list for each column.
 4. **What only this page needs is in another store:** a filter, the row that is open. Of that row keep the `id`.

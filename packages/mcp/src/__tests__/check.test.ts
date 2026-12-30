@@ -51,17 +51,26 @@ describe("check_jods_usage", () => {
     expect(rules(made + "s.a = 2;\nObject.assign(s, { a: 3 });")).toEqual([]);
   });
 
-  it("knows which argument of sync() and persist() is the store", () => {
+  it("says that a store has no subscribe() and getState() any more", () => {
+    const made = 'import { store, json } from "jods";\nconst s = store({ a: 1 });\n';
+    const found = (code: string) =>
+      checkJodsUsage({ snippet: made + code }).findings.filter(({ rule }) => rule === "store-method");
+    expect(found("s.subscribe(() => log(s.a));")[0].suggestion).toContain("onUpdate(s, () => ...)");
+    expect(found("log(s.getState().a);")[0].suggestion).toContain("json(s)");
+    expect(found("log(json(s).a, s.a);\nother.subscribe(() => {});\nother.getState();")).toEqual([]);
+  });
+
+  it("knows that the first argument of persist(), sync() and serve() is the store", () => {
     for (const fine of [
-      'import { sync } from "jods/sync";\nimport { socket, board } from "./s";\nsync(socket, board);\nsocket.subscribe((message) => log(message));\nsocket.setState({ typing: true });',
-      'import { persist } from "jods/persist";\nimport { storage, app } from "./s";\npersist(storage, app, { key: "k" });\nstorage.subscribe((key, value) => log(key, value));',
+      'import { sync } from "jods/live";\nimport { channel, board } from "./s";\nsync(board, channel);\nchannel.subscribe((message) => log(message));\nchannel.setState({ typing: true });',
+      'import { persist } from "jods/live";\nimport { storage, app } from "./s";\npersist(app, "k", storage);\nstorage.subscribe((key, value) => log(key, value));',
     ])
       expect(rules(fine), fine).toEqual([]);
     for (const wrong of [
-      'import { sync } from "jods/sync";\nimport { socket, app } from "./s";\nsync(socket, app);',
-      'import { persist } from "jods/persist";\nimport { app } from "./s";\npersist(localStorage, app, { key: "k" });',
-      'import { persist } from "jods/persist/local";\nimport { app } from "./s";\npersist(app, "k");',
-      'import { persist } from "jods/persist/local";\nimport { app, KEY } from "./s";\npersist(app, KEY);',
+      'import { sync } from "jods/live";\nimport { app } from "./s";\nsync(app, "/live");',
+      'import { persist } from "jods/live";\nimport { app } from "./s";\npersist(app, "k");',
+      'import { persist } from "jods/live";\nimport { app, KEY } from "./s";\npersist(app, KEY, sessionStorage);',
+      'import { serve } from "jods/live/server";\nimport { app } from "./s";\nserve(app, socket);',
     ])
       expect(rules(wrong + "\napp.subscribe((state) => log(state.a));"), wrong).toContain("subscriber-arguments");
   });
@@ -116,7 +125,7 @@ describe("check_jods_usage", () => {
 
   it("flags one object kept in two places of a saved store, when it is changed", () => {
     const saved = `import { store } from "jods";
-import { persist } from "jods/persist/local";
+import { persist } from "jods/live";
 const s = store({ rows: [], open: null });
 persist(s, "rows");
 `;
@@ -141,16 +150,18 @@ persist(s, "rows");
     }
   });
 
-  it("same-object-twice: not for a key that is left out of what is saved", () => {
-    const saved = (options: string) => `import { store } from "jods";
-import { persist } from "jods/persist/local";
+  it("same-object-twice: in a shared store too, but not with undo alone", () => {
+    const made = (call: string) => `import { store } from "jods";
+import { history } from "jods/history";
+import { sync } from "jods/live";
+import { serve } from "jods/live/server";
 const s = store({ rows: [], open: null });
-persist(s, "rows", ${options});
+${call}
 s.open = s.rows[i];
 s.open.title = text;`;
-    expect(rules(saved('{ exclude: ["open"] }'))).not.toContain("same-object-twice");
-    expect(rules(saved('{ include: ["rows"] }'))).not.toContain("same-object-twice");
-    expect(rules(saved('{ exclude: ["draft"] }'))).toContain("same-object-twice");
+    expect(rules(made('sync(s, "/live");'))).toContain("same-object-twice");
+    expect(rules(made("serve(s, socket);"))).toContain("same-object-twice");
+    expect(rules(made("const undo = history(s);"))).not.toContain("same-object-twice");
   });
 
   it("flags json() and getState() in render(), not elsewhere", () => {
@@ -253,13 +264,23 @@ s.open.title = text;`;
       expect(finding.message).toBe(`"${gone}" is gone since jods 5.0.`);
       expect(finding.suggestion).toContain("https://jods.run/guides/remix-react-router");
     }
+    for (const gone of ["jods/persist", "jods/persist/local", "jods/persist/filter", "jods/sync", "jods/sync/protect"]) {
+      const [finding, ...more] = wrong(`import { persist, sync } from "${gone}";`);
+      expect(more).toEqual([]);
+      expect(finding.message).toBe(`"${gone}" is gone since jods 7.0.`);
+      expect(finding.suggestion).toContain('import { persist, sync } from "jods/live"');
+      expect(finding.suggestion).toContain("https://jods.run/upgrading#save-and-share");
+    }
+    for (const name of ["usePersist", "persist"])
+      expect(wrong(`import { ${name} } from "jods/react";`)[0].suggestion).toContain('from "jods/live"');
     for (const fine of [
       'import { store, computed, json, onUpdate, type Store } from "jods";',
       'import { diff } from "jods/diff";',
       'import { JodsElement, define } from "jods/element";',
       'import { html, render } from "jods/html";',
-      'import { useJods, persist } from "jods/react";',
-      'import { persist } from "jods/persist/session";',
+      'import { useJods, store } from "jods/react";',
+      'import { persist, sync, type Link } from "jods/live";',
+      'import { persist, serve } from "jods/live/server";',
       'import { html } from "lit";',
     ]) {
       expect(wrong(fine), fine).toEqual([]);
@@ -280,16 +301,6 @@ s.open.title = text;`;
     expect(found('define("todo-app", props => html`<p>x</p>`);')).toBe(true);
     expect(found('define("todo-app", TodoApp);')).toBe(false);
     expect(found('define("todo-app", class extends JodsElement {});')).toBe(false);
-  });
-
-  it("flags history() before persist() of the same store", () => {
-    const found = (code: string) => rules(code).includes("history-before-persist");
-    const undo = "const todosHistory = history(todos);";
-    expect(found(`${undo}\npersist(todos, "todos");`)).toBe(true);
-    expect(found(`${undo}\npersist(localStorage, todos, { key: "a" });`)).toBe(true);
-    expect(found(`persist(todos, "todos");\n${undo}`)).toBe(false);
-    expect(found(`${undo}\npersist(settings, "todos");`)).toBe(false);
-    expect(found(`persist(todos, "a");\n${undo}\nconst stop = persist(ui, "ui");`)).toBe(false);
   });
 
   it("reads short functions with and without the optional parentheses", () => {
@@ -405,15 +416,6 @@ class Live extends JodsElement { onconnect() { ${line} } render() { return ""; }
     expect(rules(code("if (this.signal === other) go(this.signal);"))).not.toContain("assigned-signal");
   });
 
-  it("names the smaller entry for localStorage", () => {
-    expect(rules(`import { persist } from "jods/persist"; persist(store);`)).toContain(
-      "persist-adapter"
-    );
-    const full = (call: string) => rules(`import { persist } from "jods/persist"; ${call}`);
-    expect(full('persist(localStorage, todos, { key: "todos" });')).toContain("persist-adapter");
-    expect(full('persist(myStorage, todos, { key: "todos" });')).not.toContain("persist-adapter");
-  });
-
   it("returns structured findings", () => {
     const result = checkJodsUsage({
       snippet: `onUpdate(counter, (state) => { log(state.count); });`,
@@ -482,22 +484,43 @@ ${rest}`;
     }
   });
 
-  it("flags wrong arguments of persist()", () => {
-    const code = (entry: string, call: string) => `import { persist } from "${entry}";\n${call}`;
-    for (const [entry, call] of [
-      ["jods/persist/local", 'persist(localStorage, s, { key: "a" });'],
-      ["jods/persist/session", 'persist("a", s);'],
-      ["jods/persist", 'persist(s, "a");'],
+  it("flags wrong arguments of persist(), sync() and serve()", () => {
+    const code = (call: string, from = "jods/live") => `import { store } from "jods";
+import { persist, sync, serve } from "${from}";
+const s = store({ items: [] });
+${call}`;
+    const found = (call: string) => rules(code(call)).includes("live-arguments");
+    for (const call of [
+      'persist("todos", s);',
+      "persist(`todos-${id}`, s);",
+      'persist(localStorage, s, { key: "a" });',
+      'persist(window.sessionStorage, s);',
+      'persist([s, other], "a");',
+      'persist(s, { key: "a" });',
+      'persist(s, "a", { debounceMs: 0 });',
+      'sync("/live", s);',
+      "sync(new WebSocket(url), s);",
+      'sync(new BroadcastChannel("a"), s);',
+      "sync(socket, s);",
+      "serve(socket, s, { canWrite });",
     ]) {
-      expect(rules(code(entry, call)), call).toContain("persist-arguments");
+      expect(found(call), call).toBe(true);
     }
-    for (const [entry, call] of [
-      ["jods/persist/local", 'persist(s, "a");'],
-      ["jods/persist", 'persist(myStorage, s, { key: "a" });'],
-      ["./persist", 'persist("a", s);'],
+    for (const call of [
+      'persist(s, "a");',
+      'persist(s, "a", sessionStorage);',
+      'persist(s.settings, "a");',
+      'persist(store({ user, cart }), "a");',
+      'persist(this.draft, "a");',
+      "sync(s, () => new WebSocket(url));",
+      'sync(s, new BroadcastChannel("a"));',
+      "serve(s, socket, { canWrite });",
+      "serve(roomOf(request), socket, { canWrite });",
     ]) {
-      expect(rules(code(entry, call)), call).toEqual([]);
+      expect(found(call), call).toBe(false);
     }
+    // Functions of others with these names.
+    expect(rules(code('persist("a", s);', "./mine"))).not.toContain("live-arguments");
   });
 
   it("flags a function given to JodsElement.define(), also by name", () => {
@@ -536,14 +559,6 @@ ${rest}`;
     expect(found("return [html`a`, html`b`];")).toBe(true);
     expect(found("const rows = xs.map((x) => html`<li>${x}</li>`); return html`<ul>${rows}</ul>`;")).toBe(false);
     expect(found("const rows = xs.map((x) => x.name); return rows;")).toBe(false);
-  });
-
-  it("sees history() before persist() over several lines and in a function", () => {
-    const found = (code: string) => rules(code).includes("history-before-persist");
-    expect(found('const h = history(doc);\npersist(\n  doc,\n  "doc",\n);')).toBe(true);
-    expect(found('function init() {\n  const h = history(doc);\n  persist(doc, "doc");\n}')).toBe(true);
-    expect(found('persist(\n  doc,\n  "doc"\n);\nconst h = history(doc);\npersist(doc, "b");')).toBe(false);
-    expect(found('const h = history(doc);\nexport function start() {\n  persist(doc, "doc");\n}')).toBe(false);
   });
 
   it("allows json() in a handler inside render()", () => {

@@ -121,7 +121,7 @@ Un tour de votre code est une étape, et taper dans un champ sans pause aussi.
 
 ## Règles pour les données partagées {#rules}
 
-1. **Chaque ligne a un `id` que personne d'autre ne peut créer :** `crypto.randomUUID()`. Pas `length + 1`.
+1. **Chaque ligne a un `id` que personne d'autre ne peut créer :** `crypto.randomUUID()`. Pas `length + 1`. Les navigateurs l'ont avec `https` et sur `localhost`. Pour essayer un téléphone à `http://192.168.1.5`, utilisez `Math.random().toString(36).slice(2)`.
 2. **Ne comptez pas avec `total++`.** Deux personnes qui le font en même temps comptent un. Donnez à chaque vote une ligne ou un nom dans une liste, et comptez-les avec `computed()`.
 3. **Une carte qui change de colonne :** une seule liste, et un champ `column`. Pas une liste par colonne.
 4. **Ce dont seule cette page a besoin est dans un autre store :** un filtre, la ligne ouverte. De cette ligne, gardez l'`id`.

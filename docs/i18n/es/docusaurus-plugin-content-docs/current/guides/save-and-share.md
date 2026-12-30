@@ -121,7 +121,7 @@ Un turno de tu código es un paso, y también lo es escribir en un campo sin pau
 
 ## Reglas para datos compartidos {#rules}
 
-1. **Cada fila tiene un `id` que nadie más puede crear:** `crypto.randomUUID()`. No `length + 1`.
+1. **Cada fila tiene un `id` que nadie más puede crear:** `crypto.randomUUID()`. No `length + 1`. Los navegadores lo tienen con `https` y en `localhost`. Para probar un teléfono en `http://192.168.1.5`, usa `Math.random().toString(36).slice(2)`.
 2. **No cuentes con `total++`.** Dos personas que lo hacen a la vez cuentan uno. Da a cada voto una fila o un nombre en una lista, y cuéntalos con `computed()`.
 3. **Una tarjeta que cambia de columna:** una sola lista y un campo `column`. No una lista por columna.
 4. **Lo que solo necesita esta página va en otro store:** un filtro, la fila abierta. De esa fila guarda el `id`.

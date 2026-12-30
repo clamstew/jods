@@ -50,16 +50,17 @@ Optional tool argument `projectDir` makes lookups read `projectDir/node_modules/
 | `estimate_bundle_size` | Gzipped sizes, in a production build and as unbundled files |
 | `compare_migration_size` | Before/after gzip + LOC, jods sizes, optional versioned production baseline |
 
-The server tells agents to start with the example app, and to run `check_jods_usage` before they finish. That first answer also settles what agents without help guessed wrong: the form of a component, import paths, the arguments of `persist`, reading a `computed`, the names for undo, and changing lists directly.
+The server tells agents to start with the example app, and to run `check_jods_usage` before they finish. That first answer also settles what agents without help guessed wrong: the form of a component, import paths, reading a `computed`, the names for undo, and changing lists directly.
 
 It recommends one way for each job:
 
 - **Markup:** `jods/html`. `jods/h` only when size matters most, and plain `jods/element` for canvas or one line of text
-- **Saved state:** `jods/persist/local`. Full `jods/persist` only for a server, encrypted storage or a storage of your own
+- **Saved state:** `persist()` of `jods/live`
+- **The same data for several people:** `sync()` of `jods/live`, and `serve()` on the server
 - **Lists:** `key=${id}` on each row. One component per row only for busy lists of over 1,000 rows
 - **Forms:** `@submit` on the form, without `preventDefault()`
 - **Parts of a page:** a function that returns `` html`…` ``, and one object with a view for each page
-- **Undo:** `history()` after `persist()`
+- **Undo:** `history()`
 
 jods is for the browser, so there is no setup for a server. The example `react-router` shows a route with a loader, an action and a form draft in a `store()`.
 

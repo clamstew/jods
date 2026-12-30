@@ -12,13 +12,15 @@ Version 7: one counter in the core instead of lists of listeners. The store is 1
 
 **`batch()` draws the page before it returns.** It is not needed any more for one call instead of many.
 
-**New: `jods/live` and `jods/live/server`.** A store that is saved, works offline and shows on every other screen, and `history()` takes back only what this person did:
+**`jods/live` takes the place of `jods/persist` and `jods/sync`.** `persist(todos, "todos")` keeps a store on this device, with the same call as in `jods/persist/local`. `sync(todos, "/live")` shares it with everybody. Both work offline, two people can change the same list at the same time, and `history()` takes back only what this person did:
 
 ```js
 import { store } from "jods";
-import { saved, sync } from "jods/live";
+import { persist, sync } from "jods/live";
 
 const todos = store({ items: [] });
-sync(saved("todos"), todos); // this device, all tabs
-sync("/live", todos); // everybody else. On the server: serve(socket, todos)
+persist(todos, "todos"); // this device, all tabs
+sync(todos, "/live"); // everybody else. On the server: serve(todos, socket) of jods/live/server
 ```
+
+`persist()` has no options, `usePersist()` is gone, and what version 6 has saved is not read by itself. The upgrade page has [what to write instead](https://jods.run/upgrading#save-and-share), and the lines that take over saved data. A page that only saves gets about 4 kB larger (gzip).

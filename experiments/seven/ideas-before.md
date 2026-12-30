@@ -36,7 +36,7 @@ Every change is `[number, who, path, value, position?]`. Number = max(last numbe
 row with the id 7. The data is what all changes give in the order of their numbers, so all sides end with the same.
 Of two changes to one place the later one stays. The order of rows is a fraction between the neighbors. Everything that
 carries or keeps data is a link: WebSocket, BroadcastChannel, file, localStorage. 2.7 kB; 400,000 random programs without a
-difference (`scripts/trial/sync.mjs`).
+difference ([`scripts/trial/sync.mjs`](https://github.com/clamstew/jods/blob/claude/seven-trial/scripts/trial/sync.mjs) on the trial branch).
 
 What I want to add:
 1. **Ask only for what is missing.** Each side has an id and a running position for what it knows. It remembers for each

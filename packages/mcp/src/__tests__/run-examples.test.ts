@@ -231,7 +231,9 @@ describe.each(PACKAGES)("with %s", (jods) => {
     expect(complaints).toEqual([]);
   });
 
-  it("the app adds, saves, undoes, and loads again", async () => {
+  // The released package gets this one with its next version: see supportedBy.
+  const hasApp = packageSnippets.some(({ name }) => name === "app");
+  it.runIf(hasApp)("the app adds, saves, undoes, and loads again", async () => {
     const texts = (app: Element) =>
       [...app.querySelectorAll("li label")].map((label) => label.textContent!.trim());
     const button = (app: Element, text: string) =>
@@ -256,7 +258,7 @@ describe.each(PACKAGES)("with %s", (jods) => {
     button(app, "Redo").click();
     await tick();
     expect(texts(app)).toEqual(["Bury acorns"]);
-    await vi.waitFor(() => expect(localStorage.getItem("todos")).toContain("Bury acorns"));
+    expect(JSON.stringify({ ...localStorage })).toContain("Bury acorns");
 
     const [again] = (await load("app", 2)).elements;
     expect(texts(again)).toEqual(["Bury acorns"]);

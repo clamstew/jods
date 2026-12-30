@@ -69,8 +69,8 @@ The first load of these rows: 166 ms, 1.2 MB of text.
 | Its error comes out of the line that writes | The error is in the console. The line goes on, and so do the other subscribers |
 | `batch()` holds subscribers back | Not needed |
 | `store.subscribe()`, `store.getState()` | `onUpdate(store, fn)`, `json(store)` |
-| `jods/persist/local` | `sync(saved("key"), store)` |
-| `jods/sync`, and you write the server | `sync("/live", store)` and `serve(socket, store)` |
+| `persist(store, "key")` of `jods/persist/local` | The same from `jods/live` |
+| `jods/sync`, and you write the server | `sync(store, "/live")` and `serve(store, socket)` |
 | Undo also takes back what another tab or another person did | It does not |
 | Each letter is a step, or `throttleMs` | Typing in one field without a pause is one step |
 | An element can use a store of another library, `static hydrate` | Gone |
@@ -143,7 +143,7 @@ Clay asked for a second look by another model. It got my ideas before I built th
 - A tab that sleeps for longer than that can bring back what was deleted meanwhile
 - A server that loses power can lose the last seconds
 - Three things at once can still go wrong: a clock that is more than a minute ahead, several tabs, and a server that starts again. Then an older value of that device can come back
-- `saved()` uses `localStorage`, so about 5 MB
+- `persist()` uses `localStorage`, so about 5 MB
 - Everybody who connects can read the whole store: one store for each room
 - To open the page itself without a connection needs a service worker. That is not part of this
 - Different data in the code on two sides: what was saved counts, then what the server has
@@ -155,7 +155,6 @@ Clay asked for a second look by another model. It got my ideas before I built th
 - Other servers than Node with `ws`: Bun, Deno, Cloudflare
 - Many rooms and many people on one server: not measured
 - A formal check of the protocol, as for 6.x
-- The old entries `jods/persist` and `jods/sync` are still in this branch. Two ways to do one thing should not stay
 
 ## What I tried and left out
 

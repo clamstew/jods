@@ -29,7 +29,7 @@ describe("get_jods_api", () => {
     expect(result.exports[0]?.signature).toMatch(/function h/);
   });
 
-  it("reads element, html, list, and persist adapters", () => {
+  it("reads element, html, list, and both sides of live", () => {
     expect(getJodsApi({ subpath: "jods/element", symbol: "JodsElement" }).exports[0]?.kind).toBe(
       "class"
     );
@@ -38,11 +38,11 @@ describe("get_jods_api", () => {
       "reconcileList"
     );
     expect(
-      getJodsApi({ subpath: "jods/persist/adapters" }).exports.map((item) => item.name)
-    ).toEqual(expect.arrayContaining(["createMemoryStorage"]));
+      getJodsApi({ subpath: "jods/live" }).exports.map((item) => item.name)
+    ).toEqual(expect.arrayContaining(["persist", "sync"]));
     expect(
-      getJodsApi({ subpath: "jods/persist/indexeddb", symbol: "persist" }).exports[0]?.name
-    ).toBe("persist");
+      getJodsApi({ subpath: "jods/live/server", symbol: "serve" }).exports[0]?.name
+    ).toBe("serve");
   });
 
   it("leaves out the private members of JodsElement", () => {

@@ -77,7 +77,7 @@ If the page comes from somewhere else, for example from Vite: `sync(list, "ws://
 - Props: `static props = { todo: null }`, `render({ todo })`, and `<todo-row .todo=${todo}></todo-row>`.
 
 **Shared data**
-- Each row needs an `id` that nobody else can make: `crypto.randomUUID()`. Not `length + 1`, not `nextId++`.
+- Each row needs an `id` that nobody else can make: `crypto.randomUUID()`. Not `length + 1`, not `nextId++`. Browsers have it with `https` and on `localhost`. To try a phone at `http://192.168.1.5`: `Math.random().toString(36).slice(2)`.
 - Two people change different things at the same time: both stay. The same text or number: the later one stays, as a whole. Texts in a list, such as tags or votes, count one by one.
 - Not `total++` for something that many people count. Give each one a row, or a name in a list, and count those.
 - A row that moves between columns: one list, and a field `column`. Not one list for each column.
