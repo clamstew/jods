@@ -16,14 +16,14 @@ const start = async (data: any, more: Record<string, any> = {}) => {
   const all = agents({ names: () => Object.keys(rooms), room: (at: string) => rooms[at], code: () => "the code", url: () => "http://localhost:3000", version: "7" });
   let id = 0;
   const ask = (method: string, params?: any) => all.mcp(JSON.stringify({ jsonrpc: "2.0", id: ++id, method, params }));
-  const use = (name: string, args = {}) => {
-    const [, { result }] = ask("tools/call", { name, arguments: args });
+  const use = async (name: string, args = {}) => {
+    const [, { result }] = await ask("tools/call", { name, arguments: args });
     flush();
     return (result.isError ? "ERROR " : "") + result.content[0].text;
   };
   const propose = (...changes: any[]) => use("propose", { changes });
-  const read = (args = {}) => JSON.parse(use("read", args));
-  const decide = (rows: any[], yes: boolean) => (all.decide(JSON.parse(JSON.stringify({ rows, yes }))), flush());
+  const read = async (args = {}) => JSON.parse(await use("read", args));
+  const decide = (rows: any[], yes: boolean, said?: string) => (all.decide(JSON.parse(JSON.stringify({ rows, yes, said }))), flush());
   return { all, ask, use, propose, read, decide, board: rooms["/live"], rooms, now: () => json(rooms["/live"]), rows: () => json(all.waiting).rows };
 };
 const list = () => ({ title: "Party", todos: [{ id: "a", text: "Milk", done: false }, { id: "b", text: "Call Ben", done: false }], tags: ["home"] });
@@ -31,8 +31,8 @@ const list = () => ({ title: "Party", todos: [{ id: "a", text: "Milk", done: fal
 describe.skipIf(!built)("an agent in the app", () => {
   it("proposes, and nothing changes until somebody says yes", async () => {
     const { propose, read, decide, now, rows } = await start(list());
-    expect(read()).toEqual({ data: list(), waiting: [], decided: [] });
-    expect(propose({ op: "set", path: ["todos", "a", "text"], value: "Oat milk" }, { op: "add", path: ["todos"], value: { text: "Cake", done: false } }, { op: "remove", path: ["todos", "b"] })).toContain("3 changes wait");
+    expect(await read()).toEqual({ data: list(), waiting: [], people: 0 });
+    expect(await propose({ op: "set", path: ["todos", "a", "text"], value: "Oat milk" }, { op: "add", path: ["todos"], value: { text: "Cake", done: false } }, { op: "remove", path: ["todos", "b"] })).toContain("3 changes wait");
     expect(now()).toEqual(list());
     expect(rows().map((row: any) => [row.kind, row.name, row.where])).toEqual([["set", "", ["Milk", "text"]], ["remove", "Call Ben", ["todos"]], ["add", "Cake", ["todos"]]]);
     decide(rows().filter((row: any) => row.kind !== "remove"), true);
@@ -40,12 +40,12 @@ describe.skipIf(!built)("an agent in the app", () => {
     decide(rows(), false);
     expect(now().todos.map((row: any) => row.text)).toEqual(["Oat milk", "Cake", "Call Ben"]);
     expect(rows()).toEqual([]);
-    expect(read().decided.map((one: any) => [one.yes, one.kind])).toEqual([[true, "set"], [true, "add"], [false, "remove"]]);
+    expect((await read()).decided.map((one: any) => [one.yes, one.op])).toEqual([[true, "set"], [true, "add"], [false, "remove"]]);
   });
 
   it("can do each kind of change", async () => {
     const { propose, decide, now, rows } = await start({ ...list(), who: { name: "Pip", age: 7 } });
-    propose(
+    await propose(
       { op: "add", path: ["todos"], value: { id: "c", text: "Cake" }, before: "b" },
       { op: "move", path: ["todos", "a"] },
       { op: "set", path: ["who", "name"], value: "Ann" },
@@ -61,7 +61,7 @@ describe.skipIf(!built)("an agent in the app", () => {
 
   it("says where each change is, in the words of the people", async () => {
     const { propose, rows } = await start({ days: [{ id: "d1", name: "Saturday", stops: [{ id: "s1", time: "20:00", what: "Dinner", cost: 25 }, { id: "s2", time: "9:00", what: "Museum", cost: 9 }] }], who: { name: "Pip" }, tags: ["a"] });
-    propose(
+    await propose(
       { op: "set", path: ["days", "d1", "stops", "s1", "cost"], value: 20 },
       { op: "add", path: ["days", "d1", "stops"], value: { time: "13:00", what: "Lunch", cost: 18 } },
       { op: "move", path: ["days", "d1", "stops", "s1"] },
@@ -79,26 +79,133 @@ describe.skipIf(!built)("an agent in the app", () => {
     ]);
   });
 
+  it("tells people why, and the agent what they said", async () => {
+    const { propose, read, rows, decide } = await start(list());
+    await propose({ op: "remove", path: ["todos", "b"], why: "twice in the list" }, { op: "set", path: ["title"], value: "Ben's party", why: "clearer" }, { op: "add", path: ["tags"], value: "x" });
+    const row = (op: string) => rows().find((one: any) => one.kind === op);
+    expect([row("remove").why, row("set").why, row("add").why]).toEqual(["twice in the list", "clearer", ""]);
+    await propose({ op: "set", path: ["when"], value: "Friday" });
+    expect(row("remove").why).toBe("twice in the list");
+    // Another value for the same key, and nothing is said about it: the reason of the first one does not stay
+    await propose({ op: "set", path: ["title"], value: "Ben's Party" });
+    expect(row("set").why).toBe("");
+    await propose({ op: "set", path: ["title"], value: "Ben's party", why: "clearer" });
+    decide([row("remove")], false, "He has two phones");
+    decide([row("add")], true);
+    decide([], false, "Please ask Mia too");
+    expect(await read()).toMatchObject({
+      decided: [{ yes: false, op: "remove", path: ["todos", "b"], was: { text: "Call Ben" }, why: "twice in the list", said: "He has two phones" }, { yes: true, op: "add", path: ["tags"], value: "x" }],
+      said: ["Please ask Mia too"],
+      waiting: [{ op: "set", path: ["title"], was: "Party", value: "Ben's party", why: "clearer" }, { op: "set", path: ["when"], value: "Friday" }],
+    });
+    expect(Object.keys(await read())).toEqual(["data", "waiting", "people"]);
+  });
+
+  it("says what people changed since the last look, without what they accepted", async () => {
+    const { propose, read, rows, decide, board } = await start(list());
+    expect(await read()).not.toHaveProperty("changed");
+    await propose({ op: "set", path: ["todos", "a", "done"], value: true }, { op: "add", path: ["todos"], value: { id: "c", text: "Cake", done: false } });
+    decide(rows(), true);
+    board.todos.splice(1, 1);
+    board.todos[0].text = "Oat milk";
+    expect((await read()).changed).toEqual([{ op: "set", path: ["todos", "a", "text"], was: "Milk", value: "Oat milk" }, { op: "remove", path: ["todos", "b"], was: { id: "b", text: "Call Ben", done: false } }]);
+    expect(await read()).not.toHaveProperty("changed");
+  });
+
+  it("waits until people have decided", async () => {
+    const { use, propose, rows, decide, board } = await start(list());
+    let got: any;
+    const wait = async () => ((got = undefined), use("read", { wait: true }).then((text) => (got = JSON.parse(text)))), soon = () => new Promise((later) => setTimeout(later, 5));
+    await wait();
+    expect(got.waiting).toEqual([]);
+    await propose({ op: "set", path: ["title"], value: "x" }, { op: "remove", path: ["todos", "b"] });
+    wait();
+    decide(rows().slice(0, 1), true);
+    await soon();
+    expect(got).toBeUndefined();
+    decide(rows(), false);
+    await soon();
+    expect(got.decided.map((one: any) => one.yes)).toEqual([true, false]);
+    // Somebody writes something first
+    await propose({ op: "set", path: ["title"], value: "y" });
+    wait();
+    decide([], false, "One moment");
+    await soon();
+    expect([got.said, got.waiting.length]).toEqual([["One moment"], 1]);
+    // Nothing is left to decide, because the row is gone
+    await propose({ op: "set", path: ["todos", "a", "text"], value: "z" });
+    decide(rows().filter((row: any) => row.path[0] === "title"), false);
+    wait();
+    board.todos.splice(0, 1);
+    await soon();
+    expect(got.changed).toMatchObject([{ op: "remove", path: ["todos", "a"] }]);
+  });
+
+  it("does not wait for ever", async () => {
+    const { use, propose } = await start(list());
+    await propose({ op: "set", path: ["title"], value: "x" });
+    vi.useFakeTimers();
+    done.push(() => vi.useRealTimers());
+    const answer = use("read", { wait: true });
+    await vi.advanceTimersByTimeAsync(50_000);
+    expect(JSON.parse(await answer).waiting).toHaveLength(1);
+  });
+
+  it("can take back what waits", async () => {
+    const { use, propose, rows, now } = await start(list()), all = () => rows().map((row: any) => row.path.join());
+    await propose({ op: "set", path: ["title"], value: "x" }, { op: "remove", path: ["todos", "b"] });
+    expect(await use("propose", { instead: true, changes: [{ op: "remove", path: ["todos", "z"] }] })).toContain("Nothing is proposed");
+    expect(all()).toEqual(["title", "todos,b"]);
+    await use("propose", { instead: true, changes: [{ op: "set", path: ["todos", "b", "done"], value: true }] });
+    expect(all()).toEqual(["todos,b,done"]);
+    expect(await use("propose", { instead: true, changes: [] })).toBe("Nothing waits for a yes");
+    expect([all(), now()]).toEqual([[], list()]);
+  });
+
+  it("says it in the words in which it is asked", async () => {
+    const { use, propose, read } = await start({ ...list(), when: "Friday" });
+    await propose(
+      { op: "add", path: ["todos"], value: { id: "c", text: "Cake" }, before: "a" },
+      { op: "set", path: ["todos", "a", "text"], value: "Oat milk", why: "for Mia" },
+      { op: "remove", path: ["when"] },
+      { op: "remove", path: ["tags", "home"] },
+      { op: "move", path: ["todos"], order: ["b", "c", "a"], why: "Ben first" },
+    );
+    const { waiting } = await read();
+    expect(waiting).toHaveLength(5);
+    await use("propose", { instead: true, changes: waiting });
+    expect((await read()).waiting).toEqual(waiting);
+    for (const order of [["b", "a"], ["b", "c", "a", "a"], ["b", "c", "z"], "b"]) expect(await propose({ op: "move", path: ["todos"], order })).toContain('order needs each row once: ["b","c","a"]');
+  });
+
+  it("knows how many people are there", async () => {
+    const { all, read, propose } = await start(list()), on: Record<string, any> = {};
+    expect(await propose({ op: "set", path: ["title"], value: "x" })).toContain("but nobody has it open right now: http://localhost:3000");
+    all.page({ addEventListener: (type: string, fn: any) => (on[type] = fn), send() {}, readyState: 1 });
+    expect((await read()).people).toBe(1);
+    expect(await propose({ op: "set", path: ["title"], value: "y" })).not.toContain("nobody");
+  });
+
   it("proposes all or nothing, and says what is wrong", async () => {
     const { propose, rows, read } = await start(list()), fine = { op: "set", path: ["title"], value: "x" };
-    expect(propose(fine, { op: "set", path: ["todos", "z", "text"], value: "x" })).toBe('ERROR Nothing is proposed. Change 2: There is nothing at ["todos","z"]. There is: ["a","b"]');
-    expect(propose(fine, { op: "add", path: ["title"], value: "x" })).toContain('Change 2: ["title"] is not a list');
-    expect(propose({ op: "add", path: ["todos"], value: { id: "a", text: "again" } })).toContain('There is a row "a" already');
-    expect(propose({ op: "add", path: ["todos"], value: { text: "x" }, before: "z" })).toContain('before: there is no row "z"');
-    expect(propose({ op: "remove", path: ["nothing"] })).toContain('There is nothing at ["nothing"]. There is: ["title","todos","tags"]');
-    expect(propose({ op: "set", path: ["title"] })).toContain("set needs a value");
-    expect(propose({ op: "rename", path: ["title"], value: "x" })).toContain("op is one of set, add, remove, move");
-    expect(propose({ op: "set", path: [], value: {} })).toContain("path is a list of keys that is not empty");
-    expect(propose({ op: "set", path: ["title", "x"], value: 1 })).toContain('["title"] is a value and has no keys');
-    expect(propose()).toContain("ERROR changes is a list that is not empty");
-    expect(propose({ op: "set", path: ["__proto__", "x"], value: 1 })).toContain("ERROR A key with this name is not possible");
-    expect([rows(), read().waiting]).toEqual([[], []]);
+    expect(await propose(fine, { op: "set", path: ["todos", "z", "text"], value: "x" })).toBe('ERROR Nothing is proposed. Change 2: There is nothing at ["todos","z"]. There is: ["a","b"]');
+    expect(await propose(fine, { op: "add", path: ["title"], value: "x" })).toContain('Change 2: ["title"] is not a list');
+    expect(await propose({ op: "add", path: ["todos"], value: { id: "a", text: "again" } })).toContain('There is a row "a" already');
+    expect(await propose({ op: "add", path: ["todos"], value: { text: "x" }, before: "z" })).toContain('before: there is no row "z"');
+    expect(await propose({ op: "remove", path: ["nothing"] })).toContain('There is nothing at ["nothing"]. There is: ["title","todos","tags"]');
+    expect(await propose({ op: "set", path: ["title"] })).toContain("set needs a value");
+    expect(await propose({ op: "rename", path: ["title"], value: "x" })).toContain("op is one of set, add, remove, move");
+    expect(await propose({ op: "set", path: [], value: {} })).toContain("path is a list of keys that is not empty");
+    expect(await propose({ op: "set", path: ["title", "x"], value: 1 })).toContain('["title"] is a value and has no keys');
+    expect(await propose()).toContain("ERROR changes is a list that is not empty");
+    expect(await propose({ op: "set", path: ["__proto__", "x"], value: 1 })).toContain("ERROR A key with this name is not possible");
+    expect([rows(), (await read()).waiting]).toEqual([[], []]);
     expect(({} as any).x).toBeUndefined();
   });
 
   it("leaves alone what people did in the meantime", async () => {
     const { propose, board, now, rows, decide } = await start(list());
-    propose({ op: "set", path: ["todos", "b", "done"], value: true });
+    await propose({ op: "set", path: ["todos", "b", "done"], value: true });
     board.todos.unshift({ id: "n", text: "First", done: false });
     board.todos[2].text = "Call Bea";
     await Promise.resolve();
@@ -108,9 +215,9 @@ describe.skipIf(!built)("an agent in the app", () => {
 
   it("a yes counts only for what that person saw", async () => {
     const { propose, board, now, rows, decide } = await start(list());
-    propose({ op: "set", path: ["todos", "a", "text"], value: "Oat milk" });
+    await propose({ op: "set", path: ["todos", "a", "text"], value: "Oat milk" });
     const seen = rows();
-    propose({ op: "set", path: ["todos", "a", "text"], value: "Rum" });
+    await propose({ op: "set", path: ["todos", "a", "text"], value: "Rum" });
     decide(seen, true);
     expect(now().todos[0].text).toBe("Milk");
     const later = rows();
@@ -126,11 +233,11 @@ describe.skipIf(!built)("an agent in the app", () => {
 
   it("says which store it needs, if there are more", async () => {
     const { use, read, rows } = await start(list(), { "/board/1": { cards: [] } });
-    expect(use("read")).toBe('ERROR The app has more than one store. Say which one with "address": /live, /board/1');
-    expect(read({ address: "/board/1" }).data).toEqual({ cards: [] });
-    use("propose", { address: "/board/1", changes: [{ op: "add", path: ["cards"], value: { title: "Hi" } }] });
+    expect(await use("read")).toBe('ERROR The app has more than one store. Say which one with "address": /live, /board/1');
+    expect((await read({ address: "/board/1" })).data).toEqual({ cards: [] });
+    await use("propose", { address: "/board/1", changes: [{ op: "add", path: ["cards"], value: { title: "Hi" } }] });
     expect(rows()).toMatchObject([{ address: "/board/1", name: "Hi", is: { id: expect.stringMatching(/^[\da-f-]{36}$/), title: "Hi" } }]);
-    expect(use("read", { address: "/nope" })).toContain("ERROR");
+    expect(await use("read", { address: "/nope" })).toContain("ERROR");
   });
 
   it("by chance: all accepted is what plain JavaScript does, and nothing else ever changes the data", async () => {
@@ -167,7 +274,7 @@ describe.skipIf(!built)("an agent in the app", () => {
         }
         if (!asked.length) continue;
         const wrong = !chance(5) && asked.splice(chance(asked.length + 1), 0, some([{ op: "remove", path: ["nobody"] }, { op: "set", path: ["todos", "nobody", "text"], value: 1 }]));
-        const said = propose(...asked);
+        const said = await propose(...asked);
         expect(now()).toEqual(was);
         if (wrong) {
           counts.refused++;
@@ -203,17 +310,18 @@ describe.skipIf(!built)("an agent in the app", () => {
 
   it("speaks MCP", async () => {
     const { ask, all, use } = await start(list());
-    const hello = (protocolVersion: string) => ask("initialize", { protocolVersion, capabilities: {}, clientInfo: { name: "x", version: "1" } })[1].result;
-    expect(hello("2025-06-18")).toMatchObject({ protocolVersion: "2025-06-18", capabilities: { tools: {} }, serverInfo: { name: "jods", version: "7" } });
-    expect(hello("1999-01-01").protocolVersion).toBe("2025-11-25");
-    expect(all.mcp('{"jsonrpc":"2.0","method":"notifications/initialized"}')).toEqual([202]);
-    expect(ask("ping")).toEqual([200, { jsonrpc: "2.0", id: expect.any(Number), result: {} }]);
-    expect(ask("tools/list")[1].result.tools.map((tool: any) => tool.name)).toEqual(["read", "code", "propose"]);
-    expect(ask("resources/list")[1].error.code).toBe(-32601);
-    expect(all.mcp("{")[0]).toBe(400);
-    expect(all.mcp("[]")[0]).toBe(400);
-    expect(use("code")).toBe("the code");
-    expect(use("toString")).toBe("ERROR There is no tool toString");
+    const got = async (method: string, params = {}) => (await ask(method, params))[1];
+    const hello = async (protocolVersion: string) => (await got("initialize", { protocolVersion, capabilities: {}, clientInfo: { name: "x", version: "1" } })).result;
+    expect(await hello("2025-06-18")).toMatchObject({ protocolVersion: "2025-06-18", capabilities: { tools: {} }, serverInfo: { name: "jods", version: "7" } });
+    expect((await hello("1999-01-01")).protocolVersion).toBe("2025-11-25");
+    expect(await all.mcp('{"jsonrpc":"2.0","method":"notifications/initialized"}')).toEqual([202]);
+    expect(await ask("ping")).toEqual([200, { jsonrpc: "2.0", id: expect.any(Number), result: {} }]);
+    expect((await got("tools/list")).result.tools.map((tool: any) => tool.name)).toEqual(["read", "code", "propose"]);
+    expect((await got("resources/list")).error.code).toBe(-32601);
+    expect((await all.mcp("{"))[0]).toBe(400);
+    expect((await all.mcp("[]"))[0]).toBe(400);
+    expect(await use("code")).toBe("the code");
+    expect(await use("toString")).toBe("ERROR There is no tool toString");
   });
 });
 

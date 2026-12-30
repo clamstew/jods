@@ -7,7 +7,12 @@ import { define, store } from "jods/web";
 const data = store({ rows: [] });
 sync(data, "/@agents");
 
-const decide = (rows, yes) => fetch("/@agents", { method: "POST", body: JSON.stringify({ rows, yes }) });
+/** Yes or no to these, with what stands in the field. Without rows it is only a message */
+const decide = (field, rows, yes) => {
+  const said = field.value;
+  field.value = "";
+  fetch("/@agents", { method: "POST", body: JSON.stringify({ rows, yes, said }) });
+};
 const say = (v) => (v === null || v === "" ? "nothing" : typeof v === "boolean" ? (v ? "☑" : "☐") : typeof v === "object" ? JSON.stringify(v) : String(v));
 /** The rest of a new row, without what is empty */
 const rest = ({ is, name }) => Object.entries(is ?? {}).filter(([key, v]) => key !== "id" && v !== name && v !== false && v !== "" && v !== null).map(([key, v]) => `${key}: ${say(v)}`).join(", ");
@@ -34,26 +39,34 @@ class Waiting extends JodsElement {
     ins { text-decoration: none; background: color-mix(in srgb, #1a7f37 22%, Canvas); }
     del { background: color-mix(in srgb, #cf222e 18%, Canvas); }
     button { font: inherit; padding: .25rem .7rem; min-height: 2rem; border: 1px solid color-mix(in srgb, CanvasText 30%, Canvas); border-radius: 8px; background: Canvas; color: CanvasText; cursor: pointer; }
-    footer { display: flex; justify-content: flex-end; gap: .5rem; padding-top: .7rem; border-top: 1px solid color-mix(in srgb, CanvasText 12%, Canvas); }
+    footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; padding-top: .7rem; border-top: 1px solid color-mix(in srgb, CanvasText 12%, Canvas); }
+    form { flex: 1 1 10rem; display: flex; }
+    input { flex: 1; min-width: 0; font: inherit; color: inherit; background: transparent; padding: .25rem .5rem; border: 1px solid color-mix(in srgb, CanvasText 30%, Canvas); border-radius: 8px; }
   `;
   render() {
     if (!data.rows.length) return null;
+    const answer = (rows, yes) => decide(this.shadowRoot.querySelector("input"), rows, yes);
+    const send = event => {
+      event.preventDefault();
+      answer([]);
+    };
     return html`
       <aside aria-label="What an agent proposes" aria-live="polite">
         <h2>An agent proposes</h2>
         <ul>
           ${data.rows.map(row => html`
             <li key=${row.id}>
-              <p>${what(row)}</p>
-              <button @click=${() => decide([row], true)}>Yes</button>
-              <button @click=${() => decide([row], false)}>No</button>
+              <p>${what(row)} ${row.why && html`<small>“${row.why}”</small>`}</p>
+              <button @click=${() => answer([row], true)}>Yes</button>
+              <button @click=${() => answer([row], false)}>No</button>
             </li>`)}
         </ul>
-        ${data.rows.length > 1 ? html`
-          <footer>
-            <button @click=${() => decide(data.rows, true)}>Yes to all</button>
-            <button @click=${() => decide(data.rows, false)}>No to all</button>
-          </footer>` : null}
+        <footer>
+          <form @submit=${send}><input placeholder="Say why, or what else" aria-label="Say something to the agent" autocomplete="off" /></form>
+          ${data.rows.length > 1 && html`
+            <button @click=${() => answer(data.rows, true)}>Yes to all</button>
+            <button @click=${() => answer(data.rows, false)}>No to all</button>`}
+        </footer>
       </aside>`;
   }
 }

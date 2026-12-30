@@ -134,9 +134,9 @@ const server = createServer((request, answer) => {
     if (!friend(request.headers)) return say(403, "Not from another website");
     if (request.method !== "POST") return say(405, "Only POST");
     let text = "";
-    return request.setEncoding("utf8").on("data", (more) => (text += more).length > 1e6 && request.destroy()).on("end", () => {
+    return request.setEncoding("utf8").on("data", (more) => (text += more).length > 1e6 && request.destroy()).on("end", async () => {
       try {
-        const [code, data] = path === "/mcp" ? helpers.mcp(text) : [204, helpers.decide(JSON.parse(text))];
+        const [code, data] = path === "/mcp" ? await helpers.mcp(text) : [204, helpers.decide(JSON.parse(text))];
         return data ? say(code, JSON.stringify(data), "application/json") : answer.writeHead(code).end();
       } catch (error) {
         return say(400, error.message);
@@ -165,7 +165,7 @@ server.on("upgrade", (request, tcp, first) => {
   if (nameOf(path).length > 200) return tcp.end("HTTP/1.1 404 Not Found\r\n\r\n");
   tcp.setNoDelay(true).setKeepAlive(true, 3e4).setTimeout(0);
   if (first.length) tcp.unshift(first);
-  if (helped && path === "/@agents") return serve(helpers.waiting, accept(tcp, key), { canWrite: () => false });
+  if (helped && path === "/@agents") return helpers.page(accept(tcp, key));
   return serve(room(path), accept(tcp, key));
 });
 let port = +(given ?? 3000);

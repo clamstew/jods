@@ -72,11 +72,11 @@ await field.press("End");
 await ann.keyboard.type(" for");
 const said = await use("propose", { changes: [
   { op: "set", path: ["todos", milk, "text"], value: "Oat milk" }, { op: "set", path: ["todos", rent, "done"], value: true },
-  { op: "add", path: ["todos"], value: { text: "Buy a cake", done: false }, before: call }, { op: "remove", path: ["todos", call] },
+  { op: "add", path: ["todos"], value: { text: "Buy a cake", done: false }, before: call }, { op: "remove", path: ["todos", call], why: "he is here already" },
 ] });
 await ann.keyboard.type(" 20 people");
 is("the agent hears what waits", said.startsWith("4 changes wait for a yes in the page"), true);
-const all = ["text Milk Oat milk", "todos › new Buy a cake", "todos › remove Call Ben", "Rent a room for 20 people › done ☐ ☑"];
+const all = ["text Milk Oat milk", "todos › new Buy a cake", "todos › remove Call Ben “he is here already”", "Rent a room for 20 people › done ☐ ☑"];
 await until("Ann sees it", async () => (await waits(ann)).sort(), [...all].sort());
 await until("Ben sees it on his phone", async () => (await waits(ben)).sort(), [...all].sort());
 is("and the list is as it was, with what Ann typed", await texts(ann), ["Milk", "Call Ben", "Rent a room for 20 people"]);
@@ -87,15 +87,24 @@ if (process.argv[2]) await ann.screenshot({ path: process.argv[2] });
 await press(ben, "Buy a cake", "Yes");
 await until("Ben says yes to one: everybody has it", () => texts(ann), ["Milk", "Buy a cake", "Call Ben", "Rent a room for 20 people"]);
 await until("the others still wait", async () => (await waits(ann)).length, 3);
+await ann.locator("jods-waiting input").fill("We all like cows");
 await press(ann, "Oat milk", "No");
-await until("Ann says no to one: it is gone", async () => (await waits(ben)).sort(), ["Rent a room for 20 people › done ☐ ☑", "todos › remove Call Ben"]);
+await until("Ann says no to one, and why: it is gone", async () => (await waits(ben)).sort(), ["Rent a room for 20 people › done ☐ ☑", "todos › remove Call Ben “he is here already”"]);
 const later = await use("read");
-is("the agent can see what they said", later.decided.map((one) => [one.yes, one.kind]), [[true, "add"], [false, "set"]]);
+is("the agent can see what they said", later.decided.map((one) => [one.yes, one.op, one.said]), [[true, "add", undefined], [false, "set", "We all like cows"]].map(([yes, op, said]) => [yes, op, said]));
+is("and what they changed themselves", later.changed, [{ op: "set", path: ["todos", rent, "text"], was: "Rent a room", value: "Rent a room for 20 people" }]);
+is("it knows that two people are there", later.people, 2);
 
 await ann.reload();
 await until("after a reload the rest still waits", async () => (await waits(ann)).length, 2);
+const said2 = use("read", { wait: true });
+await ann.locator("jods-waiting input").fill("Ask Mia for a key");
+await ann.locator("jods-waiting input").press("Enter");
+is("a message of a person ends the waiting", (await said2).said, ["Ask Mia for a key"]);
+const end = use("read", { wait: true });
 await ann.locator("jods-waiting").getByRole("button", { name: "Yes to all" }).click();
-await until("yes to all", () => texts(ben), ["Oat milk", "Buy a cake", "Rent a room for 20 people"].with(0, "Milk"));
+is("the agent waits until everything is decided", (await end).decided.map((one) => one.yes), [true, true]);
+await until("yes to all", () => texts(ben), ["Milk", "Buy a cake", "Rent a room for 20 people"]);
 is("the box is ticked for both", await ben.locator("todo-app li input[type=checkbox]").evaluateAll((boxes) => boxes.map((one) => one.checked)), [false, false, true]);
 await until("nothing waits any more", () => ann.locator("jods-waiting aside").count(), 0);
 await ann.locator("#undo").isDisabled().then((off) => is("Ann cannot undo what the agent did: it was not hers", off, true));
