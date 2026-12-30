@@ -1,4 +1,4 @@
-import { all, forget, inside, shared, type Op, type Recorder, type Side } from "./changes";
+import { all, forget, gone, inside, isEnd, same, shared, type Op, type Recorder, type Side } from "./changes";
 import type { Link } from "./index";
 import { read, text, type Message } from "./message";
 
@@ -8,7 +8,7 @@ export const equal = (link: Link, r: Recorder): (() => void) => {
   let told = 0, server: any; // server: what is saved there is from one. So it stays there what that has decided, also when it starts and nobody comes
   // What came from other tabs up to `r.heard` is not in here. So this does not say that it has all of that
   const post = (m: Message, from = Math.max(told, r.heard)): void => {
-    link.postMessage!(text({ ...m, of: r.root.o![1], from, at: r.at }));
+    link.postMessage!(text({ ...m, of: r.root.o![1], from, at: r.at, to: Math.max(r.at, r.heard) }));
     told = r.at;
   };
   const isServer = () => r.host || server;
@@ -16,7 +16,7 @@ export const equal = (link: Link, r: Recorder): (() => void) => {
   // What was in something that is gone leaves the device. Not the file of a server: somebody can take it back. And not what a server still has to hear of
   const whole = (hi?: 1): void => {
     const ops = all(r.root, isServer() ? undefined : 1), wait = shared(r) ? [...r.wait] : ops.filter((op) => r.wait.has(op));
-    post({ hi, all: 1, sure: [...ops.filter((op) => !r.wait.has(op)), ...r.under], ops: wait, done: done() }, 0);
+    post({ hi, all: 1, sure: [...ops.filter((op) => !r.wait.has(op)), ...r.under], ops: wait, done: done() }, r.from);
   };
   const side: Side = (ops, sure, again) => {
     if (again) return whole();
@@ -25,14 +25,20 @@ export const equal = (link: Link, r: Recorder): (() => void) => {
   };
   const hear = ({ data }: any): void => {
     const m = read(data);
-    r.heard = Math.max(r.heard, m.at || 0);
     server ||= m.done;
     m.done?.forEach(([who, n]) => r.done.set(who, n));
     // What the server had before its last start may be gone there. And without a server the oldest start counts
     if (m.of! >= r.root.o![1]) {
-      if (m.of !== r.root.o![1]) r.at = 0; // of what the new start of the server has, we know nothing yet
-      if (m.sure) r.take(m.sure, side, true);
-      if (m.from! <= r.at) r.at = Math.max(r.at, m.at!);
+      if (m.of !== r.root.o![1]) r.at = r.heard = 0; // of what the new start of the server has, we know nothing yet
+      // It says all that it knows, and that is more than we do. What else we have was deleted, and it has forgotten that already
+      const only = m.all && m.at! >= Math.max(r.at, r.heard) && r.at < m.from!;
+      r.heard = Math.max(r.heard, m.to || m.at || 0);
+      // Do we know all that the server said until then? Then this is old, and what we do not know of it was deleted since. Two things in it still count:
+      // that something is gone, and that the server has what we wait for. If that is not in something that is gone, we have forgotten that it is. So the server will say it
+      const late = (op: Op) => isEnd(op) || (same(r.place(op[2])?.o, op) && op[2].some((_, i) => gone(r.place(op[2].slice(0, i + 1)))));
+      if (m.sure) r.take(r.at && m.to! <= r.at ? m.sure.filter(late) : m.sure, side, true, [], only);
+      if (only) r.from = m.from!;
+      if (only || m.from! <= r.at) r.at = Math.max(r.at, m.at!);
     }
     // The server has decided about it since, or about a later one by the same tab. Another tab did not know that yet when it wrote this
     if (m.ops) r.take(m.ops.filter(([n, who]) => !(n <= r.done.get(who)!)), side);

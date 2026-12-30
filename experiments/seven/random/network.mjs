@@ -138,7 +138,7 @@ const run = (mode) => {
     say(t.name, "is opened\n     ", norm(t.s));
     // What was deleted so long ago is forgotten now, with all that was in it
     const old = disk.flatMap((m) => [...(m.sure || []), ...(m.ops || [])]).filter((op) => op[2].at(-1) === true && !op[3] && (process.env.FORGET || op[0] < now + b.off - 30 * 864e5)).map((op) => JSON.stringify(op[2].slice(0, -1)).slice(0, -1));
-    for (const m of disk) for (const op of [...(m.of === newest ? m.sure || [] : []), ...(m.ops || [])]) if (op[2].length && !knows(t.r, op) && !old.some((path) => JSON.stringify(op[2]).startsWith(path))) bad("what is on the device is not there after a reload", `\n ${t.name} does not know ${JSON.stringify(op)}`);
+    for (const m of disk) for (const op of [...(m.of === newest ? m.sure || [] : []), ...(m.ops || [])]) if (op[2].length && !knows(t.r, op) && !hidden(t.r, op) && !old.some((path) => JSON.stringify(op[2]).startsWith(path))) bad("what is on the device is not there after a reload", `\n ${t.name} does not know ${JSON.stringify(op)}`);
     check(t);
     return t;
   };
@@ -167,9 +167,11 @@ const run = (mode) => {
   };
   /** The store shows what the changes say, and my own part is as I left it */
   const check = (p) => {
+    if (process.env.FORGET) { note(); if (p.b) stays(p); }
     const x = norm(p.s), y = norm(build(p.r.root));
     if (x !== y) bad("the store shows something else than its changes", "\n " + p.name + "\n store   " + x + "\n changes " + y);
-    if (p.b && own() && p.acted && p.s.own[p.name] !== p.expect) bad("my own part is not as I left it", "\n " + p.name + " wrote " + p.expect + ", it is " + p.s.own[p.name]);
+    // With a small memory something deleted can come back, if a tab has never heard that it was deleted and all others have forgotten it. For the rest see stays()
+    if (p.b && own() && p.acted && p.s.own[p.name] !== p.expect && !(process.env.FORGET && p.expect === undefined)) bad("my own part is not as I left it", "\n " + p.name + " wrote " + p.expect + ", it is " + p.s.own[p.name]);
     if (p.b) honest(p);
   };
   /** What the server tells a page that says "I know all up to `at`" */
@@ -185,13 +187,46 @@ const run = (mode) => {
   // that it is gone. Nobody misses it there: who brings it back tells it again, and so does the server. That it is gone, some know earlier than others
   const marks = (op, look) => op[2].some((_, i) => look([...op[2].slice(0, i + 1), true], op[2].at(-1) === true && i === op[2].length - 2));
   const hidden = (r, op) => marks(op, (mark, own) => !own && r.place(mark)?.o?.[3] === 0);
-  const old = (op, by, off = 0) => marks(op, (mark) => [by, ...world.tabs.map((t) => t.r)].some((r) => { const o = r.place(mark)?.o; return o && !o[3] && (process.env.FORGET || o[0] < now + Math.max(0, off) - 30 * 864e5); }));
+  // With a small memory (FORGET) nobody may know any more that something was deleted. So here is the last word about each place, from all who knew it at some
+  // time: is it there (`true` at the end), and the last whole value of it. What is older than that is no miss, and a deletion can be forgotten at any time
+  const last = new Map(), ends = new Set(), key = JSON.stringify, latest = (ops) => ops.reduce((a, b) => (b && (!a || later(b, a)) ? b : a), undefined);
+  const note = () => {
+    if (world.server) for (const op of every(world.server.r.root)) if (op[2].at(-1) === true && !op[3]) ends.add(key(op));
+    const all = [world.server, ...world.tabs].flatMap((t) => (t ? [t.r] : [])), places = new Set(all.flatMap((r) => every(r.root)).filter((op) => op[2].at(-1) === true).map((op) => key(op[2].slice(0, -1))));
+    for (const k of new Set([...places, ...last.keys()])) {
+      const path = JSON.parse(k), [end, whole] = [[...path, true], path].map((x) => latest(all.map((r) => r.place(x)?.o))), was = last.get(k) || [];
+      last.set(k, [end || was[0], whole || was[1]]);
+    }
+  };
+  const forgotten = (op) => (op[2].at(-1) === true && !op[3]) || op[2].some((_, i) => {
+    const [end, whole] = last.get(key(op[2].slice(0, i + 1))) || [];
+    return end && !end[3] && (!whole || !later(whole, end) || later(whole, op));
+  });
+  const old = (op, by, off = 0) => process.env.FORGET ? forgotten(op) : marks(op, (mark) => [by, ...world.tabs.map((t) => t.r)].some((r) => { const o = r.place(mark)?.o; return o && !o[3] && o[0] < now + Math.max(0, off) - 30 * 864e5; }));
+  /**
+   * What a tab knew to be deleted stays away, also when it has forgotten that: until somebody puts it there anew, or the server starts with something else.
+   * Only what the server knew to be deleted too. If it hears first that something is gone that it has never seen, it does not take that, and the rest is still on its way
+   */
+  const stays = (t) => {
+    const { r } = t, start = r.root.o[1];
+    if (t.start !== start) t.ends = new Map(), t.start = start;
+    for (const op of every(r.root)) if (op[2].at(-1) === true) { const k = key(op[2].slice(0, -1)); if (op[3]) t.ends.delete(k); else t.ends.set(k, op); }
+    for (const [k, end] of t.ends) {
+      const place = r.place(JSON.parse(k)), whole = place?.o;
+      if (whole && later(whole, end)) t.ends.delete(k);
+      // The server hears of what is in `wait`, and says in its answer that it is gone. And it gives a deletion from the future another number: this tab may only know that something came after it
+      else if (whole && !place.c?.get(true)?.o && !r.wait.has(whole) && end[0] < now + 6e4 && ends.has(key(end)))
+        bad("a tab shows again what it knew to be deleted", `\n ${t.name} ${key(whole)} deleted by ${key(end)}`);
+    }
+  };
+  // Somebody on this device brought it back, and the server did not hear of that yet. It will answer with all that is in there
+  const back = (r, op) => marks(op, (mark) => { const o = r.place(mark)?.o; return o && o[3] && r.wait.has(o); });
   const misses = (r, op, by, off) => !knows(r, op) && !hidden(r, op) && !old(op, by, off);
   /** Whoever says "I know all up to here" gets nothing older any more. So it has to be true, at any time: for each tab, and for a tab that would be opened now */
   const claims = (name, r, off) => {
     if (!world.server || r.root.o[1] !== world.server.r.root.o[1]) return;
     const comes = new Set(asked(r.at).map((op) => op[0] + op[1] + JSON.stringify(op[2])));
-    for (const op of asked(-1)) if (op[2].length && !comes.has(op[0] + op[1] + JSON.stringify(op[2])) && misses(r, op, world.server.r, off))
+    for (const op of asked(-1)) if (op[2].length && !comes.has(op[0] + op[1] + JSON.stringify(op[2])) && !back(r, op) && misses(r, op, world.server.r, off))
       bad("somebody says that he knows more than he does", `\n ${name} at ${r.at} does not know ${JSON.stringify(op)}`);
   };
   let looks = 0;
@@ -211,7 +246,7 @@ const run = (mode) => {
       as({ name: "reader", on: [], off: 0 }, () => { const s = store(first()); persist(s, "board", disk); const r = record(s);
         claims("who reads the disk of " + t.b.name, r);
         // After a reload without a connection people see what is on the device
-        if (sure) for (const o of t.b.tabs) if (o.r.root.o[1] === r.root.o[1]) for (const op of every(o.r.root)) if (op[2].length && !o.r.wait.has(op) && misses(r, op, o.r)) bad("what a tab has from the server is not on the device", "\n " + o.name + " " + JSON.stringify(op));
+        if (sure) for (const o of t.b.tabs) if (o.r.root.o[1] === r.root.o[1]) for (const op of every(o.r.root)) if (op[2].length && !o.r.wait.has(op) && !(process.env.FORGET && hidden(o.r, op)) && !back(r, op) && misses(r, op, o.r)) bad("what a tab has from the server is not on the device", "\n " + o.name + " " + JSON.stringify(op));
         // A tab can be killed at any time. So what it did is on the device, if the server does not have it and did not decide about it.
         // With a wrong clock something later can have a lower number by now
         if (own() && world.server && Math.abs(t.b.off) < 6e4) for (const o of t.b.tabs) for (const op of o.r.wait) if (!knows(r, op) && !old(op, o.r) && !(o.r.root.o[1] < "!" && hidden(r, op)) && !knows(world.server.r, op) && !(op[0] <= world.done.get(op[1]))) bad("what the server does not have yet is not on the device", "\n " + o.name + " " + JSON.stringify(op));

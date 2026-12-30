@@ -1,4 +1,4 @@
-import { all, idOf, inside, record, same, type Op, type Recorder, type Side } from "./changes";
+import { all, gone, idOf, inside, record, same, type Op, type Recorder, type Side } from "./changes";
 import type { Link } from "./index";
 import { read, text, type Message } from "./message";
 
@@ -111,11 +111,13 @@ export function serve(store: object, socket: Link, { canWrite, onError = console
     })(), side);
     const back = ops.flatMap((op, i) => {
       if (!valid(op)) return [];
-      const path: any[] = op[2], at = r.place(path), of = path.at(-1) === true ? r.place(path.slice(0, -1)) : at; // of a row that stays, that page may not know any more what is in it
-      if (!same(at?.o, op)) no.add(i); // not taken, or something else is later
-      else if (!fix.has(i)) return [];
-      const around = path.slice(1).map((_, k) => r.place(path.slice(0, k + 1))?.o);
-      return [...(around.filter((x) => x) as Op[]), ...all(of)];
+      const path: any[] = op[2], way = path.map((_, k) => r.place(path.slice(0, k + 1))), last = way.at(-1);
+      // It is gone, or in something that is gone: that page may have forgotten that
+      const ends = way.flatMap((p) => (gone(p) ? all(p, 1) : []));
+      if (!same(last?.o, op)) no.add(i); // not taken, or something else is later
+      else if (!fix.has(i)) return ends;
+      const of = path.at(-1) === true ? way.at(-2) : last; // of a row that stays, that page may not know any more what is in it
+      return [...way.flatMap((p) => (p?.o ? [p.o] : [])), ...all(of), ...ends];
     });
     if (m.hi === undefined) return send({ ok: 1, no: no.size ? [...no] : undefined, fix: fix.size ? [...fix] : undefined, ops: back });
     send({ ok: 1, hi: 1, ops: all(r.root, 1).filter((op) => m.hi !== r.root.o![1] || h.seq.get(op)! > m.at!) });

@@ -56,7 +56,7 @@ const kid = (p: Place, step: any): Place => {
 };
 export const gone = (p?: Place) => p?.c?.get(true)?.o?.[3] === 0;
 /** Does this say that something is gone? */
-const isEnd = ([, , path, value]: Op) => path.at(-1) === true && !value;
+export const isEnd = ([, , path, value]: Op) => path.at(-1) === true && !value;
 /** What `v` has at `step`. */
 export const inner = (v: any, step: any): any => {
   if (!isRow(step)) return v && Object.hasOwn(v, step) ? v[step] : undefined;
@@ -107,6 +107,7 @@ export const forget = (r: Recorder): void => {
   look(r.root, undefined);
   found.sort(([a], [b]) => b - a).forEach(([n, m, k], i) => {
     if (i < 999 && n > Date.now() - 30 * 864e5) return;
+    r.from = Math.max(r.at, r.heard);
     all(m.get(k)).forEach((op) => r.wait.delete(op));
     m.delete(k);
   });
@@ -159,13 +160,15 @@ export interface Recorder {
   at: number;
   /** Another tab knew all up to this number. Some of that we may know only from there. */
   heard: number;
+  /** What was deleted up to this number we may have forgotten. So "all that we know" is not all for somebody who knew less. */
+  from: number;
   /** This is the server: what subscribers write in answer to somebody else goes to all. */
   host: boolean;
   tell(ops: Op[], from?: Side, sure?: boolean, again?: boolean): void;
   /** Tells what was changed here since the last time. It does so by itself after each turn of the code. Who ends a side does it first. */
   send(): void;
-  /** Takes in changes. from: who told us. sure: the server has them. no: these of ours are not right, it did not take them or gave them another number. */
-  take(ops: Iterable<Op>, from?: Side, sure?: boolean, no?: Op[]): void;
+  /** Takes in changes. from: who told us. sure: the server has them. no: these of ours are not right, it did not take them or gave them another number. only: nothing else counts, but what the server does not have yet stays. */
+  take(ops: Iterable<Op>, from?: Side, sure?: boolean, no?: Op[], only?: any): void;
   place(path: any[]): Place | undefined;
   /** Is there such a thing, or can there be one? */
   fits(path: any[]): any;
@@ -254,16 +257,19 @@ const make = (store: any): Recorder => {
     count: 0,
     at: 0,
     heard: 0,
+    from: 0,
     host: false,
     tell(ops, from, sure = r.host, again) {
       if (ops[0] || again) for (const side of r.sides) if (side !== from) side(ops, sure, again);
-      for (const op of ops) if (isEnd(op) && ++marks > 1998 && !r.host) {
-        marks = 999;
-        forget(r);
-      }
+      for (const op of ops) if (isEnd(op)) marks++;
     },
     send() {
       if (G.out && !r.host) return;
+      // Here, and not as soon as somebody says that something is gone: what comes with it can still say what was in there
+      if (marks > 1998 && !r.host) {
+        marks = 999;
+        forget(r);
+      }
       collect();
       send();
     },
@@ -485,8 +491,8 @@ const make = (store: any): Recorder => {
     r.tell(ops);
   };
   (g.h ||= new Set()).add(r.send);
-  function take(ops: Iterable<Op>, from?: Side, sure = r.host, no: Op[] = []): void {
-    const fresh: Op[] = [], known: Op[] = [], head = (ops as Op[])[0], all = head && !head[2].length && !same(root.o, head);
+  function take(ops: Iterable<Op>, from?: Side, sure = r.host, no: Op[] = [], only?: any): void {
+    const fresh: Op[] = [], known: Op[] = [], head = (ops as Op[])[0], all = only || (head && !head[2].length && !same(root.o, head));
     outside(() => {
       collect();
       if (all) ops = replace(ops as Op[]);
@@ -503,6 +509,8 @@ const make = (store: any): Recorder => {
           if (!sure) wait.add(op);
         } else if (sure && (old && !later(old, op) ? wait.delete(old) : wait.size && r.under.add(op))) known.push(op);
       }
+      // Another tab brought something back. Then the server may not know any more what was in there: see back()
+      if (!sure) for (const op of fresh) if (op[2].at(-1) === true && op[3]) content(op[2]).forEach((x) => wait.add(x));
       if (all) {
         // Only what is different is written
         dry = [];
