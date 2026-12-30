@@ -185,16 +185,16 @@ More: [Bundle size](https://jods.run/bundle-size) · [API reference](https://jod
 | `jods/i18n` | `i18n` | +478 B | [Localization](https://jods.run/i18n) |
 | `jods/element` | `JodsElement`, `define`, `ancestor` | +1.43 kB | [Web Components](https://jods.run/guides/web-components) |
 | `jods/html` | `html` | +2.90 kB | [Web Components](https://jods.run/guides/web-components) |
-| `jods/html/hydrate` | `html`, `render` | +3.67 kB | [Web Components](https://jods.run/guides/web-components-reference#static-hydrate) |
+| `jods/html/hydrate` | `html`, `render` | +3.71 kB | [Web Components](https://jods.run/guides/web-components-reference#static-hydrate) |
 | `jods/h` | `h` | +274 B | [Web Components](https://jods.run/guides/web-components) |
 | `jods/list` | `reconcileList` | +448 B | [Web Components](https://jods.run/guides/web-components#lists-and-inputs) |
 | `jods/history` | `history` | +1.52 kB | [Time-travel](https://jods.run/time-travel-debugging) |
 | `jods/persist` | `persist` | +3.53 kB | [Persistence](https://jods.run/state-persistence) |
-| `jods/persist/local` | `persist` (lean `localStorage`) | +1.10 kB | [Persistence](https://jods.run/state-persistence) |
-| `jods/persist/session` | `persist` (lean `sessionStorage`) | +641 B | [Persistence](https://jods.run/state-persistence) |
+| `jods/persist/local` | `persist` (lean `localStorage`) | +1.54 kB | [Persistence](https://jods.run/state-persistence) |
+| `jods/persist/session` | `persist` (lean `sessionStorage`) | +643 B | [Persistence](https://jods.run/state-persistence) |
 | `jods/persist/indexeddb` | `persist` (lean IndexedDB, `Promise<() => void>`) | +1.29 kB | [Persistence](https://jods.run/state-persistence) |
 | `jods/persist/adapters` | `createIndexedDBStorage` and others | +290 B | [Storage adapters](https://jods.run/storage-adapters) |
-| `jods/sync` | `sync` | +3.74 kB | [Sync](https://jods.run/sync/api-reference) |
+| `jods/sync` | `sync` | +4.25 kB | [Sync](https://jods.run/sync/api-reference) |
 | `jods/stream` | `stream` | +1.69 kB | [Streaming](https://jods.run/streaming) |
 | `jods/zod` | `j`, `jod` (peer: `zod`) | +26 B | [Zod](https://jods.run/zod-integration) |
 | `jods/react` | `useJods` | +1.28 kB | [Frameworks](https://jods.run/guides/framework-integrations) |
