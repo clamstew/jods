@@ -31,13 +31,13 @@ const host = (r: Recorder) => {
     r.root.o = [0, at.toString(36), [], r.root.o![3]];
     r.tell([], undefined, true, true); // for the file
     const { tell } = r, count = (ops: Op[]) => ops.forEach((op) => seq.set(op, ++h.at));
-    r.tell = (ops, ...rest) => {
-      count(ops);
-      tell(ops, ...rest);
-      // After the rest and with higher numbers: who gets a message says from then on that it knows all up to the number of it
+    r.tell = (ops, from, ...rest) => {
+      // All in one message: who gets it says from then on that it knows all up to its number. And what is there again is on every device with all that is in it
       const more = inside(r, ops);
+      count(ops);
       count(more);
-      tell(more);
+      tell([...ops, ...more], from, ...rest);
+      if (more[0] && r.sides.has(from!)) from!(more); // who told us may not know all of that either
     };
   }
   return h;

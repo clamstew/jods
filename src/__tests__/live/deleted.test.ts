@@ -169,6 +169,30 @@ describe("the server", () => {
     expect(s.rows).toEqual([row("a")]);
     expect(ask(old)).toEqual([]);
   });
+
+  it("says in one message that it is there again and what is in it: a page can be closed between two", () => {
+    const { s, ask } = board(), old = put(now - 99, "a"), text = [now - 90, "tim", ["rows", ["a"], "t"], "from Tim"], end = gone(now - 50, "a"), again = [now - 40, "bob", ["rows", ["a"], true], 1];
+    const page = () => {
+      const said: any[] = [];
+      let hear: any;
+      later(serve(s, { readyState: 1, send: (text: string) => void said.push(JSON.parse(text)), addEventListener: (type: string, fn: any) => type === "message" && (hear = fn) } as any));
+      const tell = (m: object) => (hear({ data: JSON.stringify(m) }), flush());
+      tell({ hi: "", at: 0 });
+      return { said, tell };
+    };
+    const bob = page(), ann = page();
+    ask(old);
+    ask(text);
+    ask(end);
+    bob.said.length = ann.said.length = 0;
+    bob.tell({ ops: [again] });
+    // Ann does not know what is in there any more
+    expect(ann.said.map((m) => m.ops)).toEqual([[again, old, text]]);
+    // Bob said it, and does not know either what Tim wrote
+    expect(bob.said.map((m) => m.ops)).toEqual([[old, text], []]);
+    // Each says from now on that it knows all up to here
+    expect(new Set([...ann.said, ...bob.said].map((m) => m.at)).size).toBe(1);
+  });
 });
 
 it("a tab slept while 2,100 rows went, and then tells the others all that it knows", () => {
