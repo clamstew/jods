@@ -1,0 +1,20 @@
+body { margin: 0; font: 16px/1.5 system-ui, sans-serif; background: #faf6ef; color: #2b2622; }
+trip-planner { display: block; padding: 20px; }
+header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 20px; }
+input, button { font: inherit; color: inherit; background: none; border: 1px solid transparent; border-radius: 6px; padding: 3px 6px; }
+input:hover, input:focus { border-color: #c9bba6; background: #fff; }
+button { border-color: #c9bba6; cursor: pointer; }
+button:disabled { opacity: .4; cursor: default; }
+header p { margin: 0; }
+header small { margin-left: auto; }
+.name { font-size: 26px; font-weight: 700; width: 11em; }
+.over { color: #b3261e; font-weight: 700; }
+input[type="number"] { width: 3.6em; text-align: right; }
+main { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(440px, 100%), 1fr)); gap: 16px; align-items: start; }
+section { background: #fff; border: 1px solid #e6dccb; border-radius: 12px; padding: 14px; }
+h2 { display: flex; margin: 0 0 6px; font-size: 18px; }
+h2 input { flex: 1; min-width: 0; font-weight: 700; }
+ul { list-style: none; margin: 0 0 10px; padding: 0; }
+li { display: flex; align-items: center; border-top: 1px solid #f0e9dc; padding: 3px 0; }
+li input[aria-label="What"] { flex: 1; min-width: 0; }
+li button, h2 button { border: 0; opacity: .5; }

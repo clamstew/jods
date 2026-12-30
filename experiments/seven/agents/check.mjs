@@ -76,7 +76,7 @@ const said = await use("propose", { changes: [
 ] });
 await ann.keyboard.type(" 20 people");
 is("the agent hears what waits", said.startsWith("4 changes wait for a yes in the page"), true);
-const all = ["text Milk Oat milk", "new Buy a cake", "remove Call Ben", "done Rent a room for 20 people: false true"];
+const all = ["text Milk Oat milk", "todos › new Buy a cake", "todos › remove Call Ben", "Rent a room for 20 people › done ☐ ☑"];
 await until("Ann sees it", async () => (await waits(ann)).sort(), [...all].sort());
 await until("Ben sees it on his phone", async () => (await waits(ben)).sort(), [...all].sort());
 is("and the list is as it was, with what Ann typed", await texts(ann), ["Milk", "Call Ben", "Rent a room for 20 people"]);
@@ -88,7 +88,7 @@ await press(ben, "Buy a cake", "Yes");
 await until("Ben says yes to one: everybody has it", () => texts(ann), ["Milk", "Buy a cake", "Call Ben", "Rent a room for 20 people"]);
 await until("the others still wait", async () => (await waits(ann)).length, 3);
 await press(ann, "Oat milk", "No");
-await until("Ann says no to one: it is gone", async () => (await waits(ben)).sort(), ["done Rent a room for 20 people: false true", "remove Call Ben"]);
+await until("Ann says no to one: it is gone", async () => (await waits(ben)).sort(), ["Rent a room for 20 people › done ☐ ☑", "todos › remove Call Ben"]);
 const later = await use("read");
 is("the agent can see what they said", later.decided.map((one) => [one.yes, one.kind]), [[true, "add"], [false, "set"]]);
 

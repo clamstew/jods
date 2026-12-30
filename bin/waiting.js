@@ -8,15 +8,17 @@ const data = store({ rows: [] });
 sync(data, "/@agents");
 
 const decide = (rows, yes) => fetch("/@agents", { method: "POST", body: JSON.stringify({ rows, yes }) });
-const say = (v) => (v === null ? "nothing" : typeof v === "object" ? JSON.stringify(v) : String(v));
+const say = (v) => (v === null || v === "" ? "nothing" : typeof v === "boolean" ? (v ? "☑" : "☐") : typeof v === "object" ? JSON.stringify(v) : String(v));
 /** The rest of a new row, without what is empty */
 const rest = ({ is, name }) => Object.entries(is ?? {}).filter(([key, v]) => key !== "id" && v !== name && v !== false && v !== "" && v !== null).map(([key, v]) => `${key}: ${say(v)}`).join(", ");
+const place = (...parts) => html`<small>${parts.join(" › ")}</small>`;
 const what = (row) => {
-  const { kind, name, was, is, where, path } = row;
-  if (kind === "add") return html`<small>new</small> <ins>${name}</ins> <small>${typeof is === "object" ? rest(row) : ""}</small>`;
-  if (kind === "remove") return html`<small>remove</small> <del>${name}</del>`;
-  if (kind === "order") return html`<small>new order of</small> ${path.join(", ")}`;
-  return html`<small>${path.at(-1)}</small> ${where && where !== was ? html`<b>${where}:</b> ` : null}<del>${say(was)}</del> <ins>${say(is)}</ins>`;
+  const { kind, name, was, is, where } = row;
+  if (kind === "order") return html`${place(...where, "new order")} <ins>${name}</ins>`;
+  if (name && kind === "add") return html`${place(...where, "new")} <ins>${name}</ins> ${typeof is === "object" ? rest(row) : ""}`;
+  if (name && kind === "remove") return html`${place(...where, "remove")} <del>${name}</del>`;
+  // Where the name itself changes, it is there already
+  return html`${place(...where.filter((one) => one !== was))} <del>${say(was)}</del> <ins>${say(is)}</ins>`;
 };
 
 class Waiting extends JodsElement {
@@ -28,7 +30,7 @@ class Waiting extends JodsElement {
     ul { margin: 0; padding: 0; list-style: none; }
     li { display: flex; align-items: center; gap: .5rem; padding: .4rem 0; border-top: 1px solid color-mix(in srgb, CanvasText 12%, Canvas); }
     p { flex: 1; margin: 0; overflow-wrap: anywhere; }
-    small { opacity: .7; }
+    small { display: block; opacity: .75; }
     ins { text-decoration: none; background: color-mix(in srgb, #1a7f37 22%, Canvas); }
     del { background: color-mix(in srgb, #cf222e 18%, Canvas); }
     button { font: inherit; padding: .25rem .7rem; min-height: 2rem; border: 1px solid color-mix(in srgb, CanvasText 30%, Canvas); border-radius: 8px; background: Canvas; color: CanvasText; cursor: pointer; }

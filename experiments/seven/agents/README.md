@@ -3,21 +3,21 @@
 An experiment on top of [`npx jods`](../run) and [`draft()`](../draft). Nothing of it is decided.
 
 ```bash
-npx jods todo-app.js --agents
-claude mcp add --transport http todo-app http://localhost:3000/mcp
+npx jods trip-planner.js --agents
+claude mcp add --transport http trip-planner http://localhost:3000/mcp
 ```
 
-Then tell your agent: "Plan the party in my to-do list". What it wants to change shows up in every open page at once, and people say yes or no to each change:
+Then tell your agent: "Fill the gaps in our weekend in Vienna, but stay under 400 euros". What it wants to change shows up in every open page at once, and people say yes or no to each change:
 
-![Three tasks. A panel in the corner says: An agent proposes. Milk becomes Oat milk, remove Call Ben, Rent a room is done, new: Buy a cake. Each with Yes and No](./page.png)
+![A weekend in Vienna with three days. A panel in the corner says: An agent proposes. Friday, Dinner near the hotel, cost: 25 becomes 20. Saturday, stops, new: Lunch at Naschmarkt. Sunday, stops, new: Prater. Each with Yes and No](./page.png)
 
-**The app has no line for it.** It is the same `todo-app.js` with 28 lines as before, and it does not know about agents.
+**The app has no line for it.** [`trip-planner.js`](./trip-planner.js) is 40 lines: several people plan a trip together, live, offline, with undo. It does not know about agents. The to-do list with 28 lines works the same way.
 
 Try it from this branch:
 
 ```bash
 pnpm install && pnpm build
-node bin/jods.mjs experiments/seven/run/todo-app.js --agents
+node bin/jods.mjs experiments/seven/agents/trip-planner.js --agents
 ```
 
 ## Why

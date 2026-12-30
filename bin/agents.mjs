@@ -93,8 +93,20 @@ const change = (data, { op, path, value, before }) => {
   delete parent[key];
 };
 
-/** What a person calls this row: what stands in it first */
-const title = (row) => (isObject(row) ? row.title ?? row.text ?? row.name ?? Object.entries(row).find(([key, v]) => key !== "id" && typeof v === "string" && v)?.[1] ?? say(row) : String(row));
+/** What is there, or undefined */
+const look = (data, path) => {
+  try {
+    return walk(data, path);
+  } catch {
+    return undefined;
+  }
+};
+/** What a person calls this row: its first text with a word in it. Not a time, and not the id of something else */
+const title = (row) => {
+  if (!isObject(row)) return String(row);
+  const texts = Object.entries(row).filter(([key, v]) => key !== "id" && typeof v === "string" && v).map(([, v]) => v);
+  return String(row.title || row.text || row.name || texts.find((v) => /\p{L}{2}/u.test(v) && !/^[\da-f]{8}-[\da-f-]{27}$/i.test(v)) || texts[0] || say(row));
+};
 const ids = (list) => list.map((row) => row?.id ?? row);
 
 /**
@@ -104,10 +116,13 @@ export const agents = ({ names, room, code, url, version }) => {
   const plans = new Map(), waiting = store({ rows: [] });
   const show = () => {
     waiting.rows = [...plans].flatMap(([at, { plan, board }]) => plan.changes.map(({ kind, path, was, is }) => {
-      // The row that this is in has a name for people
-      const rows = path.map((_, i) => path.slice(0, i + 1)).slice(0, -1).map((steps) => { try { return walk(board, steps); } catch { return undefined; } });
-      const row = rows.findLast((one) => isObject(one) && one.id !== undefined);
-      return { id: say([at, kind, path]), address: at, kind, path, was: was ?? null, is: is ?? null, where: row ? title(row) : "", name: title(kind === "add" ? is : kind === "remove" ? was : (row ?? "")) };
+      // The way to it, with the names that people know: Saturday, Dinner near the hotel, cost
+      const where = path.slice(0, -1).flatMap((key, i) => {
+        const one = look(board, path.slice(0, i + 1));
+        return isObject(one) && one.id !== undefined ? title(one) : isList(one) && i < path.length - 2 ? [] : String(key);
+      });
+      const key = path.at(-1), list = isList(look(board, path.slice(0, -1))), gone = kind === "remove";
+      return { id: say([at, kind, path]), address: at, kind, path, was: was ?? null, is: is ?? null, where: list ? where : [...where, String(key)], name: kind === "order" ? is.map(title).join(", ") : list ? title(gone ? was : is) : "" };
     }));
   };
   const planOf = (at) => {

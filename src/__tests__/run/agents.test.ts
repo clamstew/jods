@@ -34,7 +34,7 @@ describe.skipIf(!built)("an agent in the app", () => {
     expect(read()).toEqual({ data: list(), waiting: [], decided: [] });
     expect(propose({ op: "set", path: ["todos", "a", "text"], value: "Oat milk" }, { op: "add", path: ["todos"], value: { text: "Cake", done: false } }, { op: "remove", path: ["todos", "b"] })).toContain("3 changes wait");
     expect(now()).toEqual(list());
-    expect(rows().map((row: any) => [row.kind, row.name, row.where])).toEqual([["set", "Milk", "Milk"], ["remove", "Call Ben", ""], ["add", "Cake", ""]]);
+    expect(rows().map((row: any) => [row.kind, row.name, row.where])).toEqual([["set", "", ["Milk", "text"]], ["remove", "Call Ben", ["todos"]], ["add", "Cake", ["todos"]]]);
     decide(rows().filter((row: any) => row.kind !== "remove"), true);
     expect(now().todos.map((row: any) => row.text)).toEqual(["Oat milk", "Cake", "Call Ben"]);
     decide(rows(), false);
@@ -57,6 +57,26 @@ describe.skipIf(!built)("an agent in the app", () => {
     );
     decide(rows(), true);
     expect(now()).toEqual({ title: "Party", when: "Friday", who: { name: "Ann" }, tags: ["party"], todos: [{ id: "c", text: "Cake" }, { id: "b", text: "Write to Ben" }, { id: "a", text: "Milk", done: false }] });
+  });
+
+  it("says where each change is, in the words of the people", async () => {
+    const { propose, rows } = await start({ days: [{ id: "d1", name: "Saturday", stops: [{ id: "s1", time: "20:00", what: "Dinner", cost: 25 }, { id: "s2", time: "9:00", what: "Museum", cost: 9 }] }], who: { name: "Pip" }, tags: ["a"] });
+    propose(
+      { op: "set", path: ["days", "d1", "stops", "s1", "cost"], value: 20 },
+      { op: "add", path: ["days", "d1", "stops"], value: { time: "13:00", what: "Lunch", cost: 18 } },
+      { op: "move", path: ["days", "d1", "stops", "s1"] },
+      { op: "set", path: ["who", "name"], value: "Ann" },
+      { op: "add", path: ["tags"], value: "b" },
+      { op: "remove", path: ["tags", "a"] },
+    );
+    expect(rows().map((row: any) => [row.kind, row.where.join(" › "), row.name]).sort()).toEqual([
+      ["add", "Saturday › stops", "Lunch"],
+      ["add", "tags", "b"],
+      ["order", "Saturday › stops", expect.stringMatching(/^Museum, (Lunch, )?Dinner$/)],
+      ["remove", "tags", "a"],
+      ["set", "Saturday › Dinner › cost", ""],
+      ["set", "who › name", ""],
+    ]);
   });
 
   it("proposes all or nothing, and says what is wrong", async () => {
