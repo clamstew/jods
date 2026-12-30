@@ -344,16 +344,6 @@ s.open.title = text;`;
     expect(findings).toContain("define-before-static-fields");
   });
 
-  it("flags define placed before static hydrate", () => {
-    const findings = rules(`
-      class XBadge extends JodsElement {
-        static { this.define("x-badge"); }
-        static hydrate = true;
-      }
-    `);
-    expect(findings).toContain("define-before-static-fields");
-  });
-
   it("flags unused jods imports", () => {
     const findings = rules(`
       import { h } from "jods/h";

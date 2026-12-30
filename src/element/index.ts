@@ -112,7 +112,6 @@ class JodsElementBase extends HTMLElement {
   declare _root?: ParentNode; // _root: render root
   declare _pv: PropsBag; // _pv: the props that got a value. The others have the first one
   declare _s?: any; // _s: its Connection, while it is on the page
-  declare static hydrate?: boolean;
   /** `true`: an open shadow root. Without it the CSS of the page applies. */
   declare static shadow?: boolean | ShadowRootInit;
   /** CSS for the shadow root. */

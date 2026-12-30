@@ -670,14 +670,14 @@ export function checkJodsUsage(
     const inside = element.members.find(
       (member) => ts.isClassStaticBlockDeclaration(member) && /^static\s*\{\s*this\.define\s*\(/.test(member.getText())
     );
-    if (inside && fieldsOf(element, "props", "shadow", "hydrate").some((field) => field.pos > inside.pos)) {
+    if (inside && fieldsOf(element, "props", "shadow").some((field) => field.pos > inside.pos)) {
       findings.push({
         severity: "error",
         rule: "define-before-static-fields",
         message:
-          'static { this.define("..."); } is placed before static props, static shadow, or static hydrate.',
+          'static { this.define("..."); } is placed before static props or static shadow.',
         suggestion:
-          "Prefer ClassName.define(\"...\") after the class body. If you register inside the class, declare static props, static shadow, and static hydrate first, then static { this.define(\"...\"); }.",
+          "Prefer ClassName.define(\"...\") after the class body. If you register inside the class, declare static props and static shadow first, then static { this.define(\"...\"); }.",
       });
     }
 

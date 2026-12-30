@@ -542,7 +542,7 @@ Set `static shadow = true` when you intend to render into that shadow root. In d
 
 ### HTML from a server {#static-hydrate}
 
-**Is the HTML already right, and you only change parts of it? Then you do not need this option.** Change the elements that are there. They keep their focus and their listeners:
+**Is the HTML already right, and you only change parts of it?** Then change the elements that are there. They keep their focus and their listeners:
 
 ```js
 class NavLinks extends JodsElement {
@@ -555,62 +555,49 @@ class NavLinks extends JodsElement {
 NavLinks.define("nav-links");
 ```
 
-`static hydrate = true` is for the other case: `render()` returns an `html` template from `jods/html/hydrate`, and the server already wrote matching markup. On the first connect, jods adopts those nodes in place, attaches `@event` handlers, and writes the current values into the existing holes. Later updates patch the same nodes, so focus on a button or field stays. Import `html` from `jods/html` when the app does not hydrate: that entry stays the smaller default.
-
-If the server HTML does not match the template structure, jods replaces it with a fresh render so the controls still work. In development it warns that the HTML did not match. Elements and fixed texts are compared, fixed attributes are not. Can an attribute be another one in the browser? Then make it a value, such as `?disabled=${!ready}`.
-
-`render()` that returns a `Node` still keeps the server HTML until the first change, because there is no template to adopt.
-
-With this option, `onrender()` (from 4.6 on) first runs before `onconnect()`. After a successful adopt it sees the hydrated HTML.
-
-**The exact rules.** On the first connect, when the render root already has a `firstElementChild` before `build()` runs, and connect is not dirty, `render()` runs so auto-tracking records store reads. If it returns an `html` result, jods tries to adopt the existing nodes. Whitespace-only empty shells still render immediately, even if `build()` appends a child. Parser and `innerHTML` attributes do not dirty hydrate. Pre-connect prop writes, programmatic `setAttribute()`, and any reconnect skip adoption and commit fresh DOM. Listener-only `onconnect()` keeps the adopted tree. Store writes, prop writes, or `setAttribute()` inside `onconnect()` update the adopted tree in place. Without `static hydrate = true`, connect still replaces static markup immediately.
-
-Light DOM:
+**Does the server write what a template draws?** Take `html` from `jods/html/hydrate`. The first drawing keeps the elements that are there, so a field does not lose its focus or what someone has typed, and the button works at once:
 
 ```html
-<counter-el><b>0</b></counter-el>
+<like-button><button>3 likes</button></like-button>
 ```
 
 ```js
+import { JodsElement } from "jods/element";
 import { html } from "jods/html/hydrate";
 
-class CounterEl extends JodsElement {
-  static hydrate = true;
+class LikeButton extends JodsElement {
   render() {
-    return html`<b>${counter.count}</b>`;
+    return html`<button @click=${() => post.likes++}>${post.likes} likes</button>`;
   }
 }
-CounterEl.define("counter-el");
+LikeButton.define("like-button");
 ```
 
-Open Declarative Shadow DOM (pair with `static shadow = true`):
+A shadow root works the same. Add `static shadow = true`, and let the server write `<template shadowrootmode="open">` around the content.
 
-```html
-<counter-el>
-  <template shadowrootmode="open"><b>0</b></template>
-</counter-el>
-```
+| In the HTML of the server | |
+| --- | --- |
+| Spaces, line breaks, comments | They can be different. The page gets those of the template |
+| Elements and fixed texts | They have to be those of the template. If not, everything is drawn anew, and in development a warning says so |
+| Values | They can be different. The page shows yours |
+| Fixed attributes, such as `class="live"` | Nobody looks at them, so those of the server stay. Can one be different in the browser? Make it a value: `?disabled=${!ready}` |
+| What another component draws inside itself | It takes that over itself |
+
+**A field with `.value=${form.name}` shows what the store says,** also when someone typed before your script was there. So take it into the store first. `onconnect()` runs before the first drawing:
 
 ```js
-import { html } from "jods/html/hydrate";
-
-class CounterEl extends JodsElement {
-  static shadow = true;
-  static hydrate = true;
+class NameField extends JodsElement {
+  onconnect() {
+    const field = this.querySelector("input"); // from the server
+    if (field) form.name = field.value;
+  }
   render() {
-    return html`<b>${counter.count}</b>`;
+    return html`<input .value=${form.name} @input=${(event) => (form.name = event.target.value)}>`;
   }
 }
-CounterEl.define("counter-el");
 ```
 
-Caveats:
-
-- Adoption matches tag names and hole positions. Extra or missing elements count as a mismatch and fall back to a fresh render.
-- Static attributes from the template, such as `class="live"`, are not rewritten on adopt. Server HTML should already use the same static attributes.
-- Values typed into form fields before upgrade can be overwritten when hydration writes `.value` from the store. Keep the typed value in the store, or read the live field in `render()`.
-- Adoption runs only on the first connect. A reconnect commits current state. If the adopted nodes are still in the root, that commit patches them in place.
-- Listener-only `onconnect()` keeps the adopted SSR DOM.
+Without HTML from a server, `jods/html` does the same with less code. A `Node` that `render()` returns replaces what the server sent.
 
 ## Lit interop {#lit}
 

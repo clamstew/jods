@@ -557,7 +557,6 @@ const cart = store({ count: 0 });
 
 // The server sent <cart-count><b>0</b></cart-count>
 class CartCount extends JodsElement {
-  static hydrate = true;
   render() {
     return html\`<b>\${cart.count}</b>\`;
   }
@@ -565,9 +564,9 @@ class CartCount extends JodsElement {
 CartCount.define("cart-count");
 `,
     notes: [
-      "Opt-in SSR hydration: import html from jods/html/hydrate. Adopts matching server HTML on connect, attaches @event handlers, and patches those nodes in place so focus stays.",
-      "If the server HTML does not match the template, jods replaces it so the controls still work. Apps that do not hydrate keep jods/html (smaller default).",
-      "Is the HTML already right? Leave this off, and change the existing elements in render().",
+      "With html from jods/html/hydrate, the first drawing keeps the elements that the server sent: focus and typed text stay, and @click works at once.",
+      "Elements and fixed texts have to be those of the template. If not, everything is drawn anew. Without HTML from a server, use jods/html: it is smaller.",
+      "Is the HTML already right, and only parts of it change? Then change the existing elements in render(). No template is needed.",
       'With <template shadowrootmode="open">, add static shadow = true.',
     ],
   },
