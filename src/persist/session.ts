@@ -36,7 +36,7 @@ export function persist(
 
   let say = o.onError || console.error; // say: tells the app about an error, or the console once
   let seen: any = {}; // seen: what was stored when this page last looked. 0: could not be loaded
-  let on: any; // on: subscribed. The first call is not about a change
+  let unsub: any; // unsub: store unsubscribe. Not set yet in the first call, which is not about a change
   let timer: any; // timer: debounce handle, set as long as a change is not saved
 
   // Saves a waiting change. If there is none, a page that comes back takes what another
@@ -84,25 +84,23 @@ export function persist(
 
   save({ persisted: 1 });
   if (!s) return save; // does nothing, because nothing waits
-  // unsub: store unsubscribe
-  const unsub = store.subscribe(() => {
-    if (on) {
+  unsub = store.subscribe(() => {
+    if (unsub) {
       clearTimeout(timer);
       timer = setTimeout(save, ms);
       if (!ms) save();
     }
-    on = 1;
   });
   // Save early when the page closes, or when it is hidden: a phone can end a hidden page
   // without "pagehide". These hold the store in memory until the app stops saving.
-  const listen = (call: string): void => {
-    (window as any)[call]?.("pageshow", save);
-    (window as any)[call]?.("pagehide", save);
-    (window as any)[call]?.("visibilitychange", save);
+  const listen = (call: any): void => {
+    call?.("pageshow", save);
+    call?.("pagehide", save);
+    call?.("visibilitychange", save);
   };
-  listen("addEventListener");
+  listen(globalThis.addEventListener);
   return () => {
-    listen("removeEventListener");
+    listen(globalThis.removeEventListener);
     unsub();
     save();
   };
