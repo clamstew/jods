@@ -24,21 +24,30 @@ export type HtmlResult = {
 
 /**
  * A place among the nodes that the server sent for `p`. n: the next of them. b: the text in front of it that nothing
- * has taken yet. o: the server had another value here, so there can be more text than we look for.
+ * has taken yet, with a space at both ends. o: the server had another value here, so there can be more text than we
+ * look for. m: the nodes of the app.
  */
-type Place = { p: any; n: any; b: string; o?: unknown };
+type Place = { p: any; n: any; b: string; o?: unknown; m: Set<any> };
 
-const words = (s: string): string => s.replace(/\s+/g, " ").trim();
+const spaces = (s: string): string => s.replace(/\s+/g, " ");
 const put = (at: Place, node: any): any => at.p.insertBefore(node, at.n);
 
-/** Takes the texts and the comments of the server away, up to the next element. Is all of it known? */
-const clear = (at: Place): unknown => {
+/** Adds the nodes of the app that are among the values to `m`. */
+const mine = (v: any, m: Set<any>): Set<any> => {
+  if (v instanceof Result) mine((v as any).values, m);
+  else if (Array.isArray(v)) v.forEach((x) => mine(x, m));
+  else if (v?.nodeType) m.add(v);
+  return m;
+};
+
+/** Takes the texts and the comments of the server away, up to the next element or `stop`. Is all of it known? */
+const clear = (at: Place, stop?: any): unknown => {
   let more = "";
-  for (let n: any; (n = at.n) && n.nodeType !== 1; n.remove()) {
+  for (let n: any; (n = at.n) && n !== stop && n.nodeType !== 1; n.remove()) {
     at.n = n.nextSibling;
     if (n.nodeType === 3) more += n.data;
   }
-  if (more) at.b = words(more); // once: there can be thousands of values in one text
+  if (more) at.b = spaces(` ${more} `); // once: there can be thousands of values in one text
   return at.o || !at.b.trim();
 };
 
@@ -57,14 +66,19 @@ const takeText = (at: Place, want: string, fixed?: boolean): any => {
     return n; // just that text: it stays, and so does what someone has selected in it
   }
   clear(at);
-  const has = at.b.trimStart(), w = words(want), i = fixed ? has.indexOf(w) : +!has.startsWith(w), rest = has.slice(i + w.length);
+  let w = spaces(want), has = at.b;
   if (!fixed) {
-    // "1" now, and "12" or "1.50" on the server: another number. "Save" now, and "Save…" on the server: another template.
-    at.o ||= i || !w || /^[.,:]?\w/.test(rest);
-    if (!i) at.b = rest;
-  } else if (w) {
-    if (i < 0) return;
-    at.b = rest;
+    w = w.trim();
+    has = has.trimStart();
+    const same = w && has.startsWith(w);
+    if (same) at.b = has.slice(w.length);
+    // "1" now, and "12" or "1.50" on the server: another number. "Save" now, and "Saved" on the server: another template.
+    at.o ||= !same || /^[.,:]?\d/.test(at.b);
+  } else if (w.trim()) {
+    // With its spaces: " read" is not in "3 unread". In front of it is only what another value explains.
+    const i = has.indexOf(w);
+    if (i < 0 || (!at.o && has.slice(0, i).trim())) return;
+    at.b = has.slice(i + w.trimEnd().length);
     at.o = 0;
   }
   return put(at, document.createTextNode(want));
@@ -78,13 +92,12 @@ const takeHole = (at: Place, value: any): any => {
     let c: any;
     if (item instanceof Result) c = adopt(item, at, true);
     else {
-      // A node of the app: it can be the one on the page
-      const known = clear(at);
-      if (at.n === item) {
-        if (!known) return;
-        pass(at);
-      }
-      c = put(at, item)[HOME] = { n: [item] };
+      // A node of the app. Is it there already? Then it stays where it is: moved, a field would lose the focus
+      const known = clear(at, item);
+      if (at.n !== item) put(at, item);
+      else if (known) pass(at);
+      else return;
+      c = item[HOME] = { n: [item] };
     }
     if (!c) return;
     shown.push(c);
@@ -109,8 +122,8 @@ const adopt = (result: any, at: Place, nested?: boolean): any => {
       else if (p.nodeType === 3) node = takeText(at, p.data, true);
       else if (p.nodeType === 8) node = put(at, p.cloneNode());
       else {
-        if (!clear(at) || (node = at.n)?.localName !== p.localName) return;
-        const inside: Place = { p: node, n: node.firstChild, b: "" };
+        if (!clear(at) || (node = at.n)?.localName !== p.localName || at.m.has(node)) return;
+        const inside: Place = { p: node, n: node.firstChild, b: "", m: at.m };
         // Empty in the template: what the server put into a <textarea> is its value, and into a component what that renders
         if ((p.firstChild || !/-|^textarea$/.test(p.localName)) && (!walk(p, inside) || !clear(inside) || inside.n)) return;
         pass(at);
@@ -138,7 +151,7 @@ export function html(strings: TemplateStringsArray, ...values: HtmlValue[]): Htm
   const r: any = new Result(strings, values);
   // The first drawing takes over what is there already. If that is something else, it is replaced.
   r[jodsRender] = (root: any) => {
-    const n = root[ROOT] === undefined && root.firstChild, sent = n && root.firstElementChild, made = n && adopt(r, { p: root, n, b: "" });
+    const n = root[ROOT] === undefined && root.firstChild, sent = n && root.firstElementChild, made = n && adopt(r, { p: root, n, b: "", m: mine(values, new Set()) });
     if (made) return void (root[ROOT] = made);
     if (process.env.NODE_ENV !== "production" && sent)
       console.warn(`[jods/html] <${(root.host || root).localName}>: the HTML of the server did not match the template, so it was replaced.`);
