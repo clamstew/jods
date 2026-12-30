@@ -220,13 +220,13 @@ for (const which of [0, 1, 2]) { // One line on the device is damaged. The other
     cut(); net.server = store(structuredClone(start)); while (!a.link.open) await wait(50), run();
     is("what was deleted does not come back", [a.s.own, net.server.own, a.link.waiting], [{}, {}, 0]);
   }
-  { // While it was gone, b wrote into it. Now a takes the deletion back. c hears of that, and is closed before it hears of what b wrote
+  { // While it was gone, b wrote into it. Now a takes the deletion back. c hears of that and of what b wrote in one message, and is closed right after it
     const server = store(structuredClone(start)), net = { up: true, server }, late = { up: true, server }, a = page(net, start), b = page(late, start); run();
     late.up = false; cut(); while (!a.link.open) await wait(50), run(); delete a.s.user; run(); await wait(2); b.s.user.city = "Elm"; flush(); late.up = true; while (!b.link.open) await wait(50), run();
     const { open } = device(), c = open(net), w = wires.at(-1); run();
     is("c does not see it", [c.s.user, server.user], [undefined, undefined]);
-    a.h.undo(); flush(); for (const x of wires) if (x !== w) x.run(); is("two messages for c", [w.q.length, w.run(1)], [2, 1]); c.close();
-    const d = open(net); run(); is("the next tab asks for the rest", d.s.user, { name: "Pip", city: "Elm" }); d.close();
+    a.h.undo(); flush(); for (const x of wires) if (x !== w) x.run(); is("one message for c, with all of it", [w.q.length, w.run(1), c.s.user], [1, 1, { name: "Pip", city: "Elm" }]); c.close();
+    net.up = false; const d = open(net); is("the next tab has it from the device, without a connection", d.s.user, { name: "Pip", city: "Elm" }); d.close();
   }
   { // The server does not take what a wrote. b knows that already. a does not, and hears of what somebody else wrote in that place before. Then both are closed
     const { lines, open } = device(), server = store(structuredClone(start)), net = { up: true, server, options: { canWrite: (path, value) => value !== "bad" } };
