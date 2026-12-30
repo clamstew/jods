@@ -146,7 +146,7 @@ onUpdate(todos, () => {
 todos.items[0].done = true; // el título dice "0 pendientes"
 ```
 
-Para guardar la lista, usa [`persist`](/state-persistence), no `onUpdate`.
+Para guardar la lista, usa [`persist`](/guides/save-and-share), no `onUpdate`.
 
 ## 🌍 Localización (`jods/i18n`) {#localization-jodsi18n}
 

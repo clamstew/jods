@@ -607,10 +607,6 @@
     "message": "🚀 Introducción",
     "description": "The label for the doc item 🚀 Introduction in sidebar jodsSidebar, linking to the doc intro"
   },
-  "sidebar.jodsSidebar.doc.📚 API Reference": {
-    "message": "📚 Referencia de la API",
-    "description": "The label for the doc item 📚 API Reference in sidebar jodsSidebar, linking to the doc sync/api-reference"
-  },
   "sidebar.jodsSidebar.doc.💡 Examples": {
     "message": "💡 Ejemplos",
     "description": "The label for the doc item 💡 Examples in sidebar jodsSidebar, linking to the doc examples"

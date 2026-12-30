@@ -11,10 +11,6 @@
     "message": "📖 Guías",
     "description": "The label for category 📖 Guides in sidebar jodsSidebar"
   },
-  "sidebar.jodsSidebar.category.🔄 sync": {
-    "message": "🔄 sync",
-    "description": "The label for category 🔄 sync in sidebar jodsSidebar"
-  },
   "sidebar.jodsSidebar.category.🎨 Design Iterations": {
     "message": "🎨 Iteraciones de diseño",
     "description": "The label for category 🎨 Design Iterations in sidebar jodsSidebar"
@@ -38,10 +34,6 @@
   "sidebar.jodsSidebar.doc.🧠 Build an LLM Chat Portal (30 min)": {
     "message": "🧠 Construye un portal de chat LLM (30 min)",
     "description": "The label for the doc item 🧠 Build an LLM Chat Portal (30 min) in sidebar jodsSidebar"
-  },
-  "sidebar.jodsSidebar.doc.📚 API Reference": {
-    "message": "📚 Referencia de la API",
-    "description": "The label for the doc item 📚 API Reference in sidebar jodsSidebar"
   },
   "sidebar.jodsSidebar.doc.💡 Examples": {
     "message": "💡 Ejemplos",
@@ -99,21 +91,9 @@
     "message": "🕰️ Depuración en el tiempo (antiguo)",
     "description": "The label for the doc item 🕰️ Time-Travel Debugging (Old) in sidebar jodsSidebar, linking to the doc time-travel-debugging-old"
   },
-  "sidebar.jodsSidebar.doc.💾 State Persistence": {
-    "message": "💾 Persistencia de estado",
-    "description": "The label for the doc item 💾 State Persistence in sidebar jodsSidebar"
-  },
-  "sidebar.jodsSidebar.doc.🗄️ Storage Adapters": {
-    "message": "🗄️ Adaptadores de almacenamiento",
-    "description": "The label for the doc item 🗄️ Storage Adapters in sidebar jodsSidebar"
-  },
   "sidebar.jodsSidebar.doc.🧪 Zod Integration": {
     "message": "🧪 Integración con Zod",
     "description": "The label for the doc item 🧪 Zod Integration in sidebar jodsSidebar"
-  },
-  "sidebar.jodsSidebar.doc.🔌 Sync a Store": {
-    "message": "🔌 Sincronizar un store",
-    "description": "The label for the doc item 🔌 Sync a Store in sidebar jodsSidebar"
   },
   "sidebar.jodsSidebar.doc.📡 Streaming": {
     "message": "📡 Streaming",

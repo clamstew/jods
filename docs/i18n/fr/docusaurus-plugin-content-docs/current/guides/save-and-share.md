@@ -32,11 +32,42 @@ persist(settings, "settings");
 settings.theme = "dark"; // toujours sombre après un rechargement
 ```
 
-- La ligne après `sync()` a déjà ce qui était enregistré. Cela compte plus que ce qui est dans le code. Une clé qui est nouvelle dans le code reste.
-- Les onglets avec le même nom se suivent tout de suite.
-- Les valeurs de `computed()` et les fonctions ne sont pas enregistrées.
-- Il utilise `localStorage`, qui contient environ 5 Mo. Pour un seul onglet : `saved("draft", sessionStorage)`.
-- Si le stockage est plein ou bloqué, la page continue sans lui. La console le dit.
+- **La ligne suivante a déjà ce qui était enregistré.** Cela compte plus que ce qui est dans le code. Une clé qui est nouvelle dans le code reste.
+- **Ce avec quoi le code commence est enregistré aussi, à la première visite.** Si vous changez plus tard `size: 16` dans le code, ceux qui sont déjà venus gardent 16. Les textes et les options qui appartiennent à votre code restent donc hors du store.
+- **Les onglets avec le même nom se suivent tout de suite.** Si deux d'entre eux changent des choses différentes, [les deux changements restent](#two-people).
+- Les valeurs de `computed()` et les fonctions ne sont pas enregistrées. Une date revient en texte.
+- Il utilise `localStorage`, qui contient environ 5 Mo. Seulement jusqu'à la fermeture de l'onglet : `persist(draft, "draft", sessionStorage)`.
+- `persist()` rend une fonction qui l'arrête. Ce que vous avez changé juste avant est encore enregistré.
+
+**Ce qui ne doit pas être enregistré** va dans un store à part :
+
+```js
+const board = store({ cards: [] });
+const view = store({ filter: "", openId: null }); // seulement ici, seulement maintenant
+persist(board, "board");
+```
+
+N'enregistrez jamais un mot de passe ni un jeton : chaque script de la page peut les lire.
+
+**Si le stockage est plein ou bloqué,** la page continue sans lui, et la console le dit. Pour le montrer, lisez `open` :
+
+```js
+const device = persist(board, "board");
+// dans render() :
+html`${!device.open && html`<p>Pas enregistré sur cet appareil</p>`}`;
+```
+
+**Quand votre code a besoin d'une autre forme,** changez les données après `persist()` :
+
+```js
+persist(settings, "settings");
+// Avant, size était un texte comme "16px"
+if (typeof settings.size === "string") settings.size = parseInt(settings.size);
+```
+
+**Se déconnecter :** `localStorage.clear()`, puis `location.reload()`.
+
+**Sur un serveur,** `persist()` de `jods/live` ne fait rien. Si votre serveur produit le HTML, appelez-le après le premier rendu, dans React avec `useEffect(() => persist(draft, "draft"), [])`. Sinon, ce rendu montre autre chose que le serveur.
 
 ## Avec tous les autres {#with-everybody-else}
 
@@ -53,11 +84,11 @@ persist(list, "list.jsonl"); // avant que la première page se connecte
 new WebSocketServer({ port: 3000 }).on("connection", socket => serve(list, socket));
 ```
 
-La page : `sync("ws://localhost:3000", list)`. Une adresse comme `/live` est sur le serveur d'où vient la page.
+La page : `sync(list, "ws://localhost:3000")`. Une adresse comme `/live` est sur le serveur d'où vient la page.
 
 Le serveur a un store comme celui de la page. Quand il écrit `list.todos.push(…)`, tout le monde le voit.
 
-**Hors ligne**, la page continue de marcher. Ce que vous y faites est envoyé quand la connexion revient, au plus tard 8 secondes après le serveur. Avec `saved()`, c'est vrai aussi après un rechargement.
+**Hors ligne**, la page continue de marcher. Ce que vous y faites est envoyé quand la connexion revient, au plus tard 8 secondes après le serveur. Avec `persist()`, c'est vrai aussi après un rechargement.
 
 `sync()` rend ce qu'il faut pour le montrer. Lisez les deux dans `render()` :
 

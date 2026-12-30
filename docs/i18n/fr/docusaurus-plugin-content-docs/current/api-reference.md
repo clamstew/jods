@@ -12,10 +12,9 @@ Toutes les fonctions de jods, par import. C'est votre première fois ? Commencez
 | `jods/diff` | [`diff`](#diff) |
 | `jods/html`, `jods/h`, `jods/element`, `jods/list` | [Web Components](#jodselement) |
 | `jods/history`, `jods/batch` | [Annuler](#history), et [des changements dont la ligne suivante a besoin](#batch) |
-| `jods/persist`, `jods/persist/local`, `/session`, `/indexeddb` | [Enregistrer](#persist) |
 | `jods/react`, `jods/preact` | [Hooks](#framework-integration) |
-| `jods/live`, `jods/live/server` | [Enregistrer et partager en un](#live) |
-| `jods/sync`, `jods/stream` | [Partager](#sync), et [des événements vers un store](#stream) |
+| `jods/live`, `jods/live/server` | [Enregistrer et partager](#live) |
+| `jods/stream` | [Des événements vers un store](#stream) |
 | `jods/i18n`, `jods/zod` | [Traductions](#i18n), et [schémas](#zod) |
 
 ## 🧰 Fonctions principales
@@ -34,7 +33,7 @@ counter.tags.push("even");
 counter.note = "On peut ajouter des clés plus tard";
 ```
 
-**Les dates, les `Map`, les `Set` et les instances de classes** peuvent être dans un store, mais un changement à l'intérieur ne met pas la page à jour. Mettez-en un nouveau : `s.tags = new Set([...s.tags, "red"])`. Les listes et les objets simples n'ont pas besoin de cela, et [s'enregistrent mieux](/state-persistence#what-is-saved).
+**Les dates, les `Map`, les `Set` et les instances de classes** peuvent être dans un store, mais un changement à l'intérieur ne met pas la page à jour. Mettez-en un nouveau : `s.tags = new Set([...s.tags, "red"])`. Les listes et les objets simples n'ont pas besoin de cela, et restent tels quels une fois enregistrés.
 
 **Les clés Symbol** servent à vos propres notes. En changer une n'est pas un changement du store : personne n'est prévenu, et `json()` l'omet. Un store imbriqué sous une clé Symbol garde ses propres lecteurs.
 
@@ -250,82 +249,37 @@ t.currency(19.99, "USD"); // "$19.99"
 
 `t` a aussi `number`, `date`, `relativeTime` et `list`. Voir [Localisation](/i18n).
 
-## 💾 Enregistrer {#persist}
+## 💾 Enregistrer et partager {#live}
 
-[Lequel me faut-il ?](/state-persistence#which-one) montre les différences dans un tableau.
-
-### `persist(store, keyOrOptions?)` (`jods/persist/local`, `jods/persist/session`) {#persist-local}
-
-Charge le store depuis `localStorage` ou `sessionStorage`, et enregistre après chaque changement. Retourne une fonction qui enregistre un changement en attente et s'arrête.
+Depuis `jods/live`, et pour le serveur depuis `jods/live/server`. Le guide [Enregistrer et partager](/guides/save-and-share) montre tout, avec les règles pour les données partagées.
 
 ```js
-import { store } from "jods";
-import { persist } from "jods/persist/local";
+import { persist, sync } from "jods/live";
 
-const settings = store({ theme: "light", fontSize: 16 });
-persist(settings, "app-settings");
-// ou avec des options:
-// persist(settings, "app-settings", { exclude: ["fontSize"] });
+persist(list, "list"); // cet appareil et ses onglets
+const server = sync(list, "/live"); // tous les autres
 ```
 
-| Option | Type | Ce qu'elle fait |
-| --- | --- | --- |
-| `key` | `string` | Le nom dans le stockage, si vous ne donnez que des options. `"jods"` par défaut |
-| `include`, `exclude` | `string[]` | Clés de premier niveau à enregistrer, ou à écarter |
-| `version`, `migrate` | `string` ou `number`, `(old) => next` | `migrate` s'exécute quand la version enregistrée est différente |
-| `debounceMs` | `number` | Attend cette durée après le dernier changement. 100 par défaut, 0 enregistre tout de suite |
-| `validate` | `(saved) => boolean` | Seulement `jods/persist/local` : avec `false` ou une erreur, [rien n'est chargé](/state-persistence#validate-local) |
-| `onError` | `(error) => void` | Un enregistrement a échoué, par exemple parce que le stockage est [plein](/state-persistence#error-handling), ou `migrate` a lancé une erreur. `jods/persist/local` à partir de la 4.8, les deux autres à partir de la 4.9 |
+### `persist(store, key, storage?)` {#persist}
 
-Les objets enregistrés sont [fusionnés avec votre valeur de départ](/state-persistence#merge). Sans stockage, par exemple sur un serveur, il ne fait rien.
+Garde un store sur cet appareil. Ce qui était enregistré est là avant que la fonction rende la main, et ensuite chaque changement est enregistré. Les onglets avec la même `key` se suivent. `storage` est `localStorage`, ou `sessionStorage` si vous le donnez.
 
-### `persist(store, keyOrOptions?)` (`jods/persist/indexeddb`) {#persist-indexeddb}
+Elle rend une fonction qui l'arrête. Son `open` vaut `false` tant que le stockage est plein ou bloqué, et `render()` et `onUpdate()` le suivent. Il n'y a pas d'options : [ce qui ne doit pas être enregistré](/guides/save-and-share#on-this-device) va dans un store à part.
 
-La même chose pour IndexedDB. Il retourne une promesse : attendez-la avant de modifier le store.
+### `sync(store, to)` {#sync}
 
-```js
-import { store } from "jods";
-import { persist } from "jods/persist/indexeddb";
+Partage un store. `to` est l'un de ceux-ci :
 
-const notes = store({ list: [] });
-const stop = await persist(notes, "notes", { dbName: "my-app" });
-```
+- **Une adresse**, `"/live"` ou `"wss://example.com/live"`, d'un serveur qui utilise `serve()`. La connexion se rouvre toute seule.
+- **Une fonction qui ouvre une connexion**, par exemple `() => new WebSocket(url, "v2")`. Ce qu'elle rend a besoin de `send(text)`, de `close()` et des événements `open`, `message` et `close`, comme un `WebSocket`.
+- **Un `BroadcastChannel` ou un `MessagePort`** : d'autres fenêtres et workers, sans serveur.
 
-Il a les options ci-dessus, sauf `validate`, et deux de plus :
+Elle rend une fonction qui l'arrête. Avec un serveur, cette fonction a aussi `open` (y a-t-il une connexion ?) et `waiting` (combien de changements le serveur n'a pas encore). `render()` et `onUpdate()` suivent les deux.
 
-| Option | Type | Ce qu'elle fait |
-| --- | --- | --- |
-| `dbName` | `string` | La base de données. `"jods"` par défaut |
-| `storeName` | `string` | L'object store dans cette base. `"persist"` par défaut. Il est créé s'il manque |
+### Sur le serveur {#serve}
 
-**Retourne :** une promesse de la fonction qui enregistre un changement en attente, s'arrête et ferme la base de données.
-
-### `persist(storage, store, options?)` (`jods/persist`) {#persist-full}
-
-La version complète, pour n'importe quel [stockage](/storage-adapters), plusieurs stores dans une clé, des clés imbriquées et un callback pour les erreurs. **Ici, le stockage vient en premier.**
-
-```js
-import { store } from "jods";
-import { persist } from "jods/persist";
-import { filter } from "jods/persist/filter";
-
-const settings = store({ theme: "light", token: "" });
-
-const stop = persist(localStorage, settings, {
-  key: "app-settings",
-  filter: filter({ sensitiveKeys: ["token"] }),
-  onError: (error, operation) => console.error(operation, error),
-});
-```
-
-[Toutes les options](/state-persistence#configuration-options) sont dans la page Persistance de l'état. Avec un stockage asynchrone, il retourne une promesse.
-
-| Fonction | Ce qu'elle fait |
-| --- | --- |
-| `getPersisted(storage, key)` | Retourne les données enregistrées, sans modifier de store |
-| `clearPersisted(storage, key)` | Supprime les données enregistrées et leurs copies |
-| `isPersisted(store)` | Ce store est-il enregistré ? |
-| `isPersistAvailable(storage)` | Peut-on écrire dans ce stockage ? |
+- **`persist(store, path)`** garde le store dans un fichier : `persist(list, "list.jsonl")`, avant le premier `serve()`. Si le fichier ne peut pas être écrit, elle lève une erreur : le serveur s'arrête et aucun changement ne se perd sans un mot.
+- **`serve(store, socket, options?)`** pour chaque page qui se connecte. `options.canWrite(path, value)` dit quels changements elle peut faire. Une Promise ou une erreur comptent comme un non. `options.onError(error)` reçoit ces erreurs, à la place de la console.
 
 ## 🧱 Web Components
 
@@ -478,7 +432,7 @@ Seulement pour un DOM fait à la main. Avec `html`, utilisez `key=${item.id}`.
 
 ## 🔎 Conseils en développement {#development-hints}
 
-À partir de la version 4.6, `jods`, `jods/element` et `jods/persist/local` préviennent dans la console quand un appel ne ferait rien et ne dirait rien. Chaque conseil nomme le bon appel et n'apparaît qu'une fois.
+`jods`, `jods/element` et `jods/live` préviennent dans la console quand un appel ne ferait rien et ne dirait rien. Chaque conseil nomme le bon appel et n'apparaît qu'une fois.
 
 | Appel | Conseil |
 | --- | --- |
@@ -486,8 +440,8 @@ Seulement pour un DOM fait à la main. Avec `html`, utilisez `key=${item.id}`.
 | `total.value` sur un `computed()` | `total()`, ou `store.total` |
 | `view.rows` sur `const view = computed(() => ({ rows }))`, qui vaut undefined (à partir de la 4.9.1) | `view().rows`, ou `store.view.rows` |
 | `onUpdate(s.items, ...)` | Passez le store lui-même |
-| `persist("todos", s)` de `jods/persist/local`, qui lève une erreur | `persist(s, "todos")` |
-| `persist(localStorage, [a, b])`, quand les deux stores ont une clé avec des valeurs différentes (à partir de la 4.9) | Un autre nom pour la clé dans un des stores, ou un `persist()` pour chaque store, avec sa propre `key` |
+| `persist("todos", s)` ou `sync("/live", s)`, qui lèvent une erreur | Le store vient en premier : `persist(s, "todos")` |
+| Une nouvelle ligne avec l'`id` 4 dans une liste partagée | `id: crypto.randomUUID()` : quelqu'un d'autre peut donner le 4 à une autre ligne au même moment |
 | `render()` qui renvoie une liste de templates ou du HTML en texte | Renvoyez ``html`...` `` |
 | `define("my-app", () => ...)` | Une classe : `class MyApp extends JodsElement` |
 | `${total}` dans un template, qui affiche le code de la fonction | `${total()}` |
@@ -524,34 +478,9 @@ function Counter() {
 }
 ```
 
-`usePersist(storage, store, options?)` lance le [`persist()`](#persist-full) complet après le premier rendu et retourne `{ isLoading, error, clear }`. Voir [React et Preact](/state-persistence#framework-integration), et [plus sur les deux hooks](/guides/framework-integrations). Dans [React Router et Remix](/guides/remix-react-router), vous utilisez les deux mêmes.
+Pour enregistrer un store, appelez [`persist()`](#persist) à côté de lui. Il n'y a pas de hook pour cela. [Plus sur `useJods`](/guides/framework-integrations), aussi avec [React Router et Remix](/guides/remix-react-router).
 
 ## 📡 Données de l'extérieur
-
-### 🔗 `sync(to, store)` (`jods/live`) {#live}
-
-Tient un store à jour avec un appareil, d'autres onglets et un serveur. Le guide [Enregistrer et partager](/guides/save-and-share) montre tout, avec les règles pour les données partagées.
-
-```js
-import { persist, sync } from "jods/live";
-
-persist(list, "list"); // cet appareil et ses onglets
-const server = sync(list, "/live"); // tous les autres
-```
-
-`to` est l'un de ceux-ci :
-
-- **Une adresse**, `"/live"` ou `"wss://example.com/live"`. Il se reconnecte tout seul.
-- **`saved(key, storage?)`** : `localStorage`, ou le stockage que vous donnez.
-- **Un `BroadcastChannel` ou un `MessagePort`** : d'autres fenêtres et workers.
-- **Une fonction qui ouvre une connexion**, par exemple `() => new WebSocket(url, "v2")`.
-
-Il rend une fonction qui y met fin. Avec un serveur, cette fonction a aussi `open` (y a-t-il une connexion ?) et `waiting` (combien de changements le serveur n'a pas encore). `render()` et `onUpdate()` suivent les deux.
-
-**Sur le serveur**, depuis `jods/live/server` :
-
-- **`serve(socket, store, options?)`** pour chaque page qui se connecte. `options.canWrite(path, value)` dit quels changements elle peut faire. Une promesse ou une erreur compte comme non. `options.onError(error)` reçoit ces erreurs, à la place de la console.
-- **`file(path)`** garde le store dans un fichier : `sync(file("list.jsonl"), list)`, avant le premier `serve()`. Si le fichier ne peut pas être écrit, il lève une erreur : le serveur s'arrête, et aucun changement n'est perdu en silence.
 
 ### `stream(source, store, options?)` (`jods/stream`) {#stream}
 
@@ -573,10 +502,6 @@ stream(fromLineStream(response.body), chat, { into: "messages" });
 ```
 
 Voir [Streaming](/streaming).
-
-### 🔄 `sync(socket, store, options?)` (`jods/sync`) {#sync}
-
-Garde un store identique dans plusieurs onglets ou sur plusieurs ordinateurs. Voir [Synchroniser un store](/sync/framework-integration) et [ses options](/sync/api-reference). Quand deux personnes modifient le même champ ou texte en même temps, ou modifient hors ligne puis se reconnectent, voir [Yjs + Jods](/guides/yjs-crdt).
 
 ### 🧪 `j` (`jods/zod`) {#zod}
 

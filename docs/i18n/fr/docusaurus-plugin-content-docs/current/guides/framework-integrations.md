@@ -48,7 +48,7 @@ export function Profile() {
 - **Seulement pendant le rendu.** Une lecture dans un effet ou un gestionnaire de clic n'ajoute pas de clé suivie.
 - **`React.memo` et les listes :** `user.tags.push("new")` garde le même tableau, donc un enfant `memo` qui reçoit `tags` ne se rend pas. Passez-lui les valeurs qu'il affiche, ou donnez-lui son propre `useJods()` avec un sélecteur.
 
-Pour enregistrer le store, voir [Persistance de l'état](../state-persistence#framework-integration). React 18 ou plus récent (`useSyncExternalStore` depuis `"react"`).
+Pour enregistrer le store, appelez [`persist()`](./save-and-share) à côté de lui. React 18 ou plus récent (`useSyncExternalStore` depuis `"react"`).
 
 ## Preact {#preact-integration}
 

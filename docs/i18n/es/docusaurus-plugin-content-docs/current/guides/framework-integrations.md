@@ -48,7 +48,7 @@ export function Profile() {
 - **Solo durante el render.** Una lectura en un efecto o en un manejador de clic no añade una clave seguida.
 - **`React.memo` y las listas:** `user.tags.push("new")` mantiene el mismo array, así que un hijo con `memo` que recibe `tags` no se renderiza. Pásale los valores que muestra, o dale su propio `useJods()` con un selector.
 
-Para guardar el store, mira [Persistencia del estado](../state-persistence#framework-integration). React 18 o posterior (`useSyncExternalStore` desde `"react"`).
+Para guardar el store, llama a [`persist()`](./save-and-share) junto a él. React 18 o posterior (`useSyncExternalStore` desde `"react"`).
 
 ## Preact {#preact-integration}
 

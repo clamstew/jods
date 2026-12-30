@@ -84,7 +84,7 @@ L'application se complique à chaque nouvel élément de la page. Avec des règl
 
 - **Un seul endroit pour chaque fait.** Vous n'avez pas à accorder `full` avec `acorns`. Il est calculé.
 - **Moins de travail pour le navigateur.** jods note ce que lit chaque règle et chaque composant, et ne réexécute que ceux-là. Dans React et dans Preact, `useJods` suit la même règle.
-- **Annuler, enregistrer et synchroniser.** Les faits sont un objet ordinaire, donc [`history`](./time-travel-debugging), [`persist`](./state-persistence) et [`sync`](./sync/framework-integration) peuvent noter, enregistrer ou envoyer les changements.
+- **Annuler, enregistrer et synchroniser.** Les faits sont un objet ordinaire, donc [`history`](./time-travel-debugging), [`persist`](./guides/save-and-share) et [`sync`](./guides/save-and-share#with-everybody-else) peuvent noter, enregistrer ou envoyer les changements.
 - **Moins d'endroits où chercher, pour vous et pour un agent de code.** Pour ajouter une fonctionnalité, changez un fait ou ajoutez une règle. Pas besoin de chercher tous les endroits à prévenir.
 
 ## Trois habitudes

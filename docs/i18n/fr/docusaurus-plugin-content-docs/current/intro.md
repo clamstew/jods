@@ -84,7 +84,7 @@ Le composant se redessine quand le store change.
 ```js
 import { json, onUpdate } from "jods";
 import { history } from "jods/history";
-import { persist } from "jods/persist/local";
+import { persist } from "jods/live";
 
 // Runs now, and after every change
 onUpdate(stash, () => {
@@ -109,8 +109,7 @@ Chaque extra s'importe séparément, vous n'envoyez donc que ce que vous utilise
 | Créer des composants sans framework | [`jods/element` et `jods/html`](./guides/web-components) |
 | Utiliser React, Preact, Remix ou React Router | [Intégrations frameworks](./guides/framework-integrations) |
 | Annuler et rétablir | [`jods/history`](./time-travel-debugging) |
-| Garder l'état après un rechargement | [`jods/persist`](./state-persistence) |
-| Partager l'état entre personnes ou onglets | [`jods/sync`](./sync/framework-integration) |
+| Garder l'état après un rechargement, et le partager entre personnes ou onglets | [`jods/live`](./guides/save-and-share) |
 | Afficher les données dès qu'elles arrivent | [`jods/stream`](./streaming) |
 | Traduire votre application | [`jods/i18n`](./i18n) |
 

@@ -11,10 +11,6 @@
     "message": "📖 Guides",
     "description": "The label for category 📖 Guides in sidebar jodsSidebar"
   },
-  "sidebar.jodsSidebar.category.🔄 sync": {
-    "message": "🔄 sync",
-    "description": "The label for category 🔄 sync in sidebar jodsSidebar"
-  },
   "sidebar.jodsSidebar.category.🎨 Design Iterations": {
     "message": "🎨 Itérations de design",
     "description": "The label for category 🎨 Design Iterations in sidebar jodsSidebar"
@@ -38,10 +34,6 @@
   "sidebar.jodsSidebar.doc.🧠 Build an LLM Chat Portal (30 min)": {
     "message": "🧠 Construire un portail de chat LLM (30 min)",
     "description": "The label for the doc item 🧠 Build an LLM Chat Portal (30 min) in sidebar jodsSidebar"
-  },
-  "sidebar.jodsSidebar.doc.📚 API Reference": {
-    "message": "📚 Référence de l'API",
-    "description": "The label for the doc item 📚 API Reference in sidebar jodsSidebar"
   },
   "sidebar.jodsSidebar.doc.💡 Examples": {
     "message": "💡 Exemples",
@@ -99,21 +91,9 @@
     "message": "🕰️ Débogage temporel (ancienne version)",
     "description": "The label for the doc item 🕰️ Time-Travel Debugging (Old) in sidebar jodsSidebar, linking to the doc time-travel-debugging-old"
   },
-  "sidebar.jodsSidebar.doc.💾 State Persistence": {
-    "message": "💾 Persistance d'état",
-    "description": "The label for the doc item 💾 State Persistence in sidebar jodsSidebar"
-  },
-  "sidebar.jodsSidebar.doc.🗄️ Storage Adapters": {
-    "message": "🗄️ Adaptateurs de stockage",
-    "description": "The label for the doc item 🗄️ Storage Adapters in sidebar jodsSidebar"
-  },
   "sidebar.jodsSidebar.doc.🧪 Zod Integration": {
     "message": "🧪 Intégration Zod",
     "description": "The label for the doc item 🧪 Zod Integration in sidebar jodsSidebar"
-  },
-  "sidebar.jodsSidebar.doc.🔌 Sync a Store": {
-    "message": "🔌 Synchroniser un store",
-    "description": "The label for the doc item 🔌 Sync a Store in sidebar jodsSidebar"
   },
   "sidebar.jodsSidebar.doc.📡 Streaming": {
     "message": "📡 Streaming",

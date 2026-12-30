@@ -84,7 +84,7 @@ La aplicación se complica con cada cosa nueva en la página. Con reglas y reacc
 
 - **Un solo lugar para cada hecho.** No mantienes `full` al día con `acorns`. Se calcula.
 - **Menos trabajo para el navegador.** jods anota lo que lee cada regla y cada componente, y solo vuelve a ejecutar esos. En React y en Preact, `useJods` sigue la misma regla.
-- **Deshacer, guardar y sincronizar.** Los hechos son un objeto normal, así que [`history`](./time-travel-debugging), [`persist`](./state-persistence) y [`sync`](./sync/framework-integration) pueden registrar, guardar o enviar los cambios.
+- **Deshacer, guardar y sincronizar.** Los hechos son un objeto normal, así que [`history`](./time-travel-debugging), [`persist`](./guides/save-and-share) y [`sync`](./guides/save-and-share#with-everybody-else) pueden registrar, guardar o enviar los cambios.
 - **Menos lugares donde mirar, para ti y para un agente de código.** Para añadir una funcionalidad, cambia un hecho o añade una regla. No hay que buscar todos los lugares que deben enterarse.
 
 ## Tres hábitos

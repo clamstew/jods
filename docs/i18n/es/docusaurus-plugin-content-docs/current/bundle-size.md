@@ -18,10 +18,8 @@ Un bundler solo toma lo que importas. Así que empieza con `store` y suma lo que
 | `jods/preact` | +504 B | Preact | `useJods` |
 | `jods/element` | +1,43 kB | Web Components | `JodsElement` |
 | `jods/html` | +2,90 kB | Plantillas HTML para ellos | `html` |
-| `jods/persist/local` | +1,10 kB | Guardar en `localStorage` | `persist` |
-| `jods/persist` | +3,53 kB | Guardar en cualquier almacenamiento, con versiones y más opciones | `persist` |
 | `jods/history` | +1,52 kB | Deshacer y viajar en el tiempo | `history` |
-| `jods/sync` | +3,74 kB | Sincronizar pestañas o dispositivos en ambos sentidos | `sync` |
+| `jods/live` | +6,00 kB | Guardar en el dispositivo, y compartir con todos | `persist`, `sync` |
 
 Tu framework y Zod no se cuentan, porque tu aplicación ya los tiene.
 
@@ -35,9 +33,6 @@ Todo lo demás:
 | `jods/html/hydrate` | +3,67 kB | Adoptar el HTML del servidor que coincide | `html` |
 | `jods/h` | +274 B | Una forma más pequeña de crear elementos | `h` |
 | `jods/list` | +448 B | Listas que conservan sus filas | `reconcileList` |
-| `jods/persist/session` | +641 B | Guardar en `sessionStorage` | `persist` |
-| `jods/persist/indexeddb` | +1,29 kB | Guardar en IndexedDB | `persist` |
-| `jods/persist/adapters` | +290 B | IndexedDB para `jods/persist`; hay más como este | `createIndexedDBStorage` |
 | `jods/batch` | +230 B | Varias escrituras, una actualización | `batch` |
 | `jods/stream` | +1,69 kB | Eventos de un servidor a un store | `stream` |
 | `jods/i18n` | +478 B | Traducciones | `i18n` |
@@ -55,7 +50,8 @@ Las funciones comparten código, así que juntas pueden costar un poco menos que
 | `store` + `jods/element` + `jods/h` | 4,67 kB |
 | `store` + `jods/element` + `jods/html` | 7,27 kB |
 | `store` + `jods/react` | 4,26 kB |
-| `store` + `jods/react` + `jods/persist` + `jods/history` | 9,19 kB |
+| `store` + `jods/element` + `jods/html` + `jods/live` + `jods/history` | 9,19 kB |
+| `store` + `jods/react` + `jods/live` + `jods/history` | 9,19 kB |
 
 ## ¿Es pequeño? {#compared}
 
@@ -63,7 +59,7 @@ Depende de con qué lo compares. Zustand, Valtio y Preact Signals son más peque
 
 Si el tamaño es lo más importante:
 
-- Usa `jods/persist/local` en vez de `jods/persist` cuando `localStorage` sea suficiente.
+- `persist()` y `sync()` están hechos de las mismas piezas. Con uno de los dos en tu aplicación, el otro añade poco. Para guardar uno o dos valores, `localStorage.setItem()` en un `onUpdate()` ocupa menos.
 - Usa `jods/h` en vez de `jods/html` para Web Components. Entonces mantienes tú los elementos. Consulta [Cuándo usar cuál](./guides/web-components#when-to-use-which).
 - Para un único widget pequeño, quizá no necesites jods. Consulta [a mano](./guides/web-components#by-hand).
 
@@ -84,14 +80,10 @@ La CI falla cuando una entrada supera su límite en [`.size-limit.json`](https:/
 | `jods/html/hydrate` | 3,85 kB | 4,5 kB |
 | `jods/h` | 424 B | 475 B |
 | `jods/list` | 584 B | 600 B |
-| `jods/persist/local` | 2,30 kB | 2,40 kB |
-| `jods/persist/session` | 823 B | 823 B |
-| `jods/persist/indexeddb` | 1,45 kB | 1,45 kB |
-| `jods/persist` | 4,42 kB | 4,50 kB |
-| `jods/persist/adapters` | 1,52 kB | 1,60 kB |
 | `jods/history` | 3,74 kB | 3,75 kB |
 | `jods/batch` | 1,51 kB | 1,60 kB |
-| `jods/sync` | 4,43 kB | 4,50 kB |
+| `jods/live` | 8,23 kB | 8,36 kB |
+| `jods/live/server` | 7,25 kB | 7,39 kB |
 | `jods/stream` | 3,13 kB | 3,20 kB |
 | `jods/i18n` | 624 B | 700 B |
 | `jods/diff` | 1,59 kB | 1,65 kB |

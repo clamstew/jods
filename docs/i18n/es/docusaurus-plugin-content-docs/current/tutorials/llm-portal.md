@@ -68,7 +68,7 @@ En el [inicio rápido](./quickstart), los botones cambian el store directamente.
 ```ts
 // src/stores/chat.ts
 import { store, computed } from "jods";
-import { persist } from "jods/persist";
+import { persist } from "jods/live";
 import { streamMockReply } from "../mock-llm";
 
 export type ChatRole = "user" | "assistant" | "system";
@@ -94,7 +94,7 @@ export const chat = store({
   nextId: 1,
 });
 
-persist(localStorage, chat, { key: "jods-llm-portal" });
+persist(chat, "jods-llm-portal");
 
 // Only true right now, so it is not saved with the chats
 export const status = store({ generating: false });
@@ -203,7 +203,7 @@ export async function sendPrompt(prompt: string) {
 }
 ```
 
-- **`persist`** guarda el store después de cada cambio y lo carga al abrir la página. `status` es un store aparte, porque «hay una respuesta en camino» deja de ser cierto al recargar. Más en [Persistencia de estado](../state-persistence).
+- **`persist`** guarda el store después de cada cambio y lo carga al abrir la página. `status` es un store aparte, porque «hay una respuesta en camino» deja de ser cierto al recargar. Más en [Guardar y compartir](../guides/save-and-share).
 - **Los valores `computed`** se actualizan solos. Para leer uno, llámalo: `activeThread()`.
 - **Para cambiar datos, cámbialos:** basta con `target.content += chunk` para mostrar la siguiente palabra.
 

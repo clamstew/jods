@@ -28,8 +28,8 @@ for (const from of ["/", "/blog", "/about", "/guides/web-components"]) {
     page,
   }) => {
     await openMenu(page, from);
-    await menu(page).getByRole("link", { name: "Sync a Store" }).tap();
-    await expect(page).toHaveURL(/\/sync\/framework-integration$/);
+    await menu(page).getByRole("link", { name: "Save and Share" }).tap();
+    await expect(page).toHaveURL(/\/guides\/save-and-share$/);
     await expect(menu(page)).toBeHidden();
   });
 
@@ -41,15 +41,15 @@ for (const from of ["/", "/blog", "/about", "/guides/web-components"]) {
 }
 
 test("opens at the current page", async ({ page }) => {
-  await openMenu(page, "/sync/framework-integration");
+  await openMenu(page, "/guides/save-and-share");
   const current = menu(page).locator('[aria-current="page"]');
   await expect(current).toHaveCount(1);
-  await expect(current).toContainText("Sync a Store");
+  await expect(current).toContainText("Save and Share");
   await expect(current).toBeInViewport({ ratio: 1 });
 });
 
 test("the page behind stays where it was", async ({ page }) => {
-  await page.goto("/sync/framework-integration");
+  await page.goto("/guides/save-and-share");
   await page.evaluate(() => window.scrollTo({ top: 600, behavior: "instant" }));
   await menuButton(page).tap();
   await expect(menu(page)).toBeVisible();

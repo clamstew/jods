@@ -6,7 +6,7 @@ description: Streaming unidireccional de eventos desde fuentes asíncronas hacia
 
 # 📡 Streaming con `stream()`
 
-`stream()` pone en un store mensajes que llegan de fuera, por ejemplo mensajes de chat o mediciones. Solo recibe. Para enviar también tus propios cambios, usa [`sync()`](./sync/framework-integration.md).
+`stream()` pone en un store mensajes que llegan de fuera, por ejemplo mensajes de chat o mediciones. Solo recibe. Para enviar también tus propios cambios, usa [`sync()`](./guides/save-and-share.md).
 
 ```javascript
 import { store } from "jods";
