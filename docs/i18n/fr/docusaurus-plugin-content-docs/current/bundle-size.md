@@ -19,7 +19,8 @@ Un bundler ne prend que ce que vous importez. Commencez donc par `store`, puis a
 | `jods/element` | +1,18 ko | Web Components | `JodsElement` |
 | `jods/html` | +2,93 ko | Des templates HTML pour eux | `html` |
 | `jods/history` | +1,59 ko | Annuler et voyager dans le temps | `history` |
-| `jods/live` | +6,47 ko | Enregistrer sur l'appareil, et partager avec tout le monde | `persist`, `sync` |
+| `jods/persist` | +1,43 ko | Enregistrer sur cet appareil | `persist` |
+| `jods/live` | +6,47 ko | Partager avec tout le monde, et enregistrer | `persist`, `sync` |
 
 Votre framework et Zod ne sont pas comptés, car votre application les a déjà.
 
@@ -50,7 +51,9 @@ Les fonctions partagent du code : ensemble, elles peuvent coûter un peu moins q
 | `store` + `jods/element` + `jods/h` | 3,32 ko |
 | `store` + `jods/element` + `jods/html` | 5,92 ko |
 | `store` + `jods/react` | 3,04 ko |
+| `store` + `jods/element` + `jods/html` + `jods/persist` + `jods/history` | 8,7 ko |
 | `store` + `jods/element` + `jods/html` + `jods/live` + `jods/history` | 13,77 ko |
+| `store` + `jods/react` + `jods/persist` + `jods/history` | 5,9 ko |
 | `store` + `jods/react` + `jods/live` + `jods/history` | 10,96 ko |
 
 ## Est-ce petit ? {#compared}
@@ -59,7 +62,7 @@ Tout dépend de la comparaison. Zustand, Valtio et Preact Signals sont plus peti
 
 Si la taille compte avant tout :
 
-- `persist()` et `sync()` sont faits des mêmes pièces. Avec l'un des deux dans votre application, l'autre ajoute peu. Pour enregistrer une ou deux valeurs, `localStorage.setItem()` dans un `onUpdate()` est plus petit.
+- Si un store n'est que pour cet appareil, prenez `persist()` de `jods/persist`. Celui de `jods/live` apporte ce qu'il faut pour partager. Pour enregistrer une ou deux valeurs, `localStorage.setItem()` dans un `onUpdate()` est plus petit.
 - Utilisez `jods/h` au lieu de `jods/html` pour les Web Components. Vous gérez alors les éléments vous-même. Voir [Quand utiliser quoi](./guides/web-components#when-to-use-which).
 - Pour un seul petit widget, vous n'avez peut-être pas besoin de jods. Voir [à la main](./guides/web-components#by-hand).
 
@@ -83,6 +86,7 @@ La CI échoue quand une entrée dépasse sa limite dans [`.size-limit.json`](htt
 | `jods/list` | 584 o | 600 o |
 | `jods/history` | 2,60 ko | 2,65 ko |
 | `jods/batch` | 846 o | 871 o |
+| `jods/persist` | 3,29 ko | 3,35 ko |
 | `jods/live` | 8,38 ko | 8,52 ko |
 | `jods/live/server` | 7,43 ko | 7,56 ko |
 | `jods/stream` | 2,52 ko | 2,58 ko |

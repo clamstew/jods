@@ -11,7 +11,7 @@ const EXAMPLES = {
 import { JodsElement } from "jods/element";
 import { history } from "jods/history";
 import { html } from "jods/html";
-import { persist } from "jods/live";
+import { persist } from "jods/persist";
 
 type Todo = { id: number; text: string; done: boolean };
 
@@ -632,7 +632,7 @@ NoteEditor.define("note-editor");
     code: `import { store } from "jods";
 import { JodsElement } from "jods/element";
 import { html } from "jods/html";
-import { persist } from "jods/live";
+import { persist } from "jods/persist";
 
 const settings = store({ theme: "light", size: 16 });
 const device = persist(settings, "settings"); // the next line has what was saved
@@ -786,7 +786,7 @@ export function Counter() {
 import { useEffect } from "react";
 import { Form, useActionData, useLoaderData, useNavigation } from "react-router";
 import { store } from "jods";
-import { persist } from "jods/live";
+import { persist } from "jods/persist";
 import { useJods } from "jods/react";
 import { addTodo, getTodos } from "../db.server";
 

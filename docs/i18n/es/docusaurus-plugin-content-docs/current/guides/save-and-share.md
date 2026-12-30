@@ -5,26 +5,20 @@ description: Guarda un store en el dispositivo, trabaja sin conexión y muestra 
 
 # 🔗 Guardar y Compartir {#save-and-share}
 
-`jods/live` mantiene un store al día: en este dispositivo, en otras pestañas y con todos los demás a través de tu servidor. Cambias tus datos como siempre, `todo.done = true`. Nunca escribes código que cargue, guarde o envíe.
+Una línea guarda un store en este dispositivo y en cada pestaña abierta. Otra línea lo comparte con todos los demás a través de tu servidor. Cambias tus datos como siempre, `todo.done = true`. Nunca escribes código que cargue, guarde o envíe.
 
-```js
-import { store } from "jods";
-import { history } from "jods/history";
-import { persist, sync } from "jods/live";
+| El store es para | Importas | Escribes |
+| --- | --- | --- |
+| Este dispositivo | `persist` de `jods/persist` | `persist(settings, "settings")` |
+| Todos | `persist` y `sync` de `jods/live` | `persist(list, "list")` y `sync(list, "/live")` |
 
-const list = store({ todos: [] });
-const mine = history(list); // deshacer, solo lo que se hizo en esta página
-persist(list, "list"); // en este dispositivo
-const server = sync(list, "/live"); // todos los demás
-```
-
-Cada línea funciona sin las otras.
+`persist()` se llama igual en los dos. `jods/persist` ocupa mucho menos, porque no necesita saber qué tiene el servidor.
 
 ## En este dispositivo {#on-this-device}
 
 ```js
 import { store } from "jods";
-import { persist } from "jods/live";
+import { persist } from "jods/persist";
 
 const settings = store({ theme: "light", size: 16 });
 persist(settings, "settings");
@@ -32,11 +26,13 @@ persist(settings, "settings");
 settings.theme = "dark"; // sigue oscuro después de recargar
 ```
 
-- **La línea siguiente ya tiene lo guardado.** Eso cuenta más que lo que está en el código. Una clave que es nueva en el código se queda.
-- **También se guarda aquello con lo que empieza el código, en la primera visita.** Si más tarde cambias `size: 16` en el código, quien ya estuvo aquí sigue con 16. Por eso los textos y las opciones que pertenecen a tu código se quedan fuera del store.
+- **La línea siguiente ya tiene lo guardado.** Eso cuenta más que lo que está en el código. Una clave que es nueva en el código se queda. Por eso, una con la que empieza el código vuelve después de `delete` y de recargar: ponla en `null`.
+- **Desde el primer cambio se guarda el store entero.** Si más tarde cambias `size: 16` en el código, quien ya cambió algo antes sigue con 16. Por eso los textos y las opciones que pertenecen a tu código se quedan fuera del store.
 - **Las pestañas con el mismo nombre se siguen al momento.** Si dos de ellas cambian cosas distintas, [los dos cambios se quedan](#two-people).
-- Los valores de `computed()` y las funciones no se guardan. Una fecha vuelve como texto.
+- **Es JSON que puedes leer,** con este nombre: `JSON.parse(localStorage.settings)`. Una prueba puede escribirlo ahí antes de abrir la página. Lo que guardó la versión 6 también se carga.
+- Las funciones no se guardan, y los valores de `computed()` se calculan de nuevo. Una fecha vuelve como texto.
 - Usa `localStorage`, donde caben unos 5 MB. Solo hasta que se cierre la pestaña: `persist(draft, "draft", sessionStorage)`.
+- Cada cambio escribe el store entero. Con 1.000 filas tarda más o menos medio milisegundo, con 10.000 filas 6.
 - `persist()` devuelve una función que lo termina. Lo que cambiaste justo antes también se guarda.
 
 **Lo que no debe guardarse** va en un store propio:
@@ -67,9 +63,22 @@ if (typeof settings.size === "string") settings.size = parseInt(settings.size);
 
 **Cerrar sesión:** `localStorage.clear()`, y después `location.reload()`.
 
-**En un servidor,** `persist()` de `jods/live` no hace nada. Si tu servidor genera el HTML, llámalo después del primer render, en React con `useEffect(() => persist(draft, "draft"), [])`. Si no, ese render muestra algo distinto de lo que mostró el servidor.
+**En un servidor** no hace nada. Si tu servidor genera el HTML, llámalo después del primer render, en React con `useEffect(() => persist(draft, "draft"), [])`. Si no, ese render muestra algo distinto de lo que mostró el servidor.
 
 ## Con todos los demás {#with-everybody-else}
+
+```js
+import { store } from "jods";
+import { history } from "jods/history";
+import { persist, sync } from "jods/live";
+
+const list = store({ todos: [] });
+const mine = history(list); // deshacer, solo lo que se hizo en esta página
+persist(list, "list"); // en este dispositivo, también lo que el servidor aún no tiene
+const server = sync(list, "/live"); // todos los demás
+```
+
+Cada línea funciona sin las otras. Aquí `persist()` también viene de `jods/live`: guarda cada cambio por separado, para poder enviarlo más tarde. Además guarda el primer contenido del store, antes de que alguien cambie algo.
 
 El servidor, en Node, con `ws` de npm:
 
@@ -101,6 +110,8 @@ class OnlineSign extends JodsElement {
 ```
 
 `server()` lo termina.
+
+**¿Tu aplicación guardaba antes con `jods/persist`?** `jods/live` no lo lee solo. [Estas líneas](../upgrading#saved-data) lo toman una vez.
 
 ## Deshacer {#undo}
 
@@ -161,6 +172,7 @@ canWrite: path => path[0] === "tasks" && path[2] === "done" // puede marcar, nad
 ## Para qué no sirve {#limits}
 
 - **Datos grandes.** Es para un tablero, una lista o un formulario de un equipo: hasta 1 MB más o menos. Cada página lo recibe todo.
+- **Pestañas que escriben todas muchas veces por segundo,** cada una con un temporizador. Con `jods/persist`, ahí puede ganar un valor más antiguo. `jods/live` conserva el orden exacto.
 - **Un texto que dos personas escriben juntas.** Usa [Yjs](./yjs-crdt) para eso.
 - **Abrir la propia página sin conexión.** Eso necesita un service worker.
 - **Estar fuera más de 30 días.** Cuando arranca, el servidor olvida lo que se borró hace más tiempo. Una pestaña que ha dormido más puede traerlo de vuelta.

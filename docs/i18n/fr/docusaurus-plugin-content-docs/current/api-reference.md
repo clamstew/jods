@@ -14,7 +14,7 @@ Toutes les fonctions de jods, par import. C'est votre première fois ? Commencez
 | `jods/web` | [Un seul import](#web) pour un composant : `jods`, `jods/element` et `jods/html` |
 | `jods/history`, `jods/batch` | [Annuler](#history), et [des changements dont la ligne suivante a besoin](#batch) |
 | `jods/react`, `jods/preact` | [Hooks](#framework-integration) |
-| `jods/live`, `jods/live/server` | [Enregistrer et partager](#live) |
+| `jods/persist`, `jods/live`, `jods/live/server` | [Enregistrer et partager](#live) |
 | `jods/stream` | [Des événements vers un store](#stream) |
 | `jods/i18n`, `jods/zod` | [Traductions](#i18n), et [schémas](#zod) |
 
@@ -252,18 +252,26 @@ t.currency(19.99, "USD"); // "$19.99"
 
 ## 💾 Enregistrer et partager {#live}
 
-Depuis `jods/live`, et pour le serveur depuis `jods/live/server`. Le guide [Enregistrer et partager](/guides/save-and-share) montre tout, avec les règles pour les données partagées.
+Depuis `jods/persist` si un store n'est que pour cet appareil, et depuis `jods/live` s'il est partagé. Pour le serveur, depuis `jods/live/server`. Le guide [Enregistrer et partager](/guides/save-and-share) montre tout, avec les règles pour les données partagées.
+
+```js
+import { persist } from "jods/persist";
+
+persist(settings, "settings"); // cet appareil et ses onglets
+```
 
 ```js
 import { persist, sync } from "jods/live";
 
-persist(list, "list"); // cet appareil et ses onglets
+persist(list, "list"); // cet appareil et ses onglets, aussi ce que le serveur n'a pas encore
 const server = sync(list, "/live"); // tous les autres
 ```
 
 ### `persist(store, key, storage?)` {#persist}
 
 Garde un store sur cet appareil. Ce qui était enregistré est là avant que la fonction rende la main, et ensuite chaque changement est enregistré. Les onglets avec la même `key` se suivent. `storage` est `localStorage`, ou `sessionStorage` si vous le donnez.
+
+`jods/persist` enregistre le store en JSON sous `key`. `jods/live` enregistre chaque changement à part, sous des clés qui commencent par `jods:`, pour que `sync()` puisse l'envoyer plus tard. Prenez l'un des deux pour un store, pas les deux.
 
 Elle rend une fonction qui l'arrête. Son `open` vaut `false` tant que le stockage est plein ou bloqué, et `render()` et `onUpdate()` le suivent. Il n'y a pas d'options : [ce qui ne doit pas être enregistré](/guides/save-and-share#on-this-device) va dans un store à part.
 
@@ -294,7 +302,7 @@ Le [guide](/guides/web-components) montre comment les utiliser ensemble.
 import { define, html, JodsElement, store } from "jods/web";
 ```
 
-Annuler, enregistrer et partager gardent leurs propres entrées : `jods/history` et `jods/live`. Avec `jods/h` au lieu de `jods/html`, et sans bundler, prenez les trois entrées : le navigateur chargerait les deux.
+Annuler, enregistrer et partager gardent leurs propres entrées : `jods/history`, `jods/persist` et `jods/live`. Avec `jods/h` au lieu de `jods/html`, et sans bundler, prenez les trois entrées : le navigateur chargerait les deux.
 
 ### `JodsElement` (`jods/element`) {#jodselement}
 
@@ -451,7 +459,7 @@ Seulement pour un DOM fait à la main. Avec `html`, utilisez `key=${item.id}`.
 
 ## 🔎 Conseils en développement {#development-hints}
 
-`jods`, `jods/element` et `jods/live` préviennent dans la console quand un appel ne ferait rien et ne dirait rien. Chaque conseil nomme le bon appel et n'apparaît qu'une fois.
+`jods`, `jods/element`, `jods/persist` et `jods/live` préviennent dans la console quand un appel ne ferait rien et ne dirait rien. Chaque conseil nomme le bon appel et n'apparaît qu'une fois.
 
 | Appel | Conseil |
 | --- | --- |

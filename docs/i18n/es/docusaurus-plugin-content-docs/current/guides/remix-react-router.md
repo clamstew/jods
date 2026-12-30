@@ -20,7 +20,7 @@ El código de aquí es para React Router 7 y 8 con loaders y actions. En Remix 2
 import { useEffect } from "react";
 import { Form, useActionData, useNavigation } from "react-router";
 import { store } from "jods";
-import { persist } from "jods/live";
+import { persist } from "jods/persist";
 import { useJods } from "jods/react";
 import { createPost } from "../db.server";
 
@@ -122,10 +122,10 @@ Las dos partes desaparecen en la versión 5. En la versión 4 siguen funcionando
 | `useJods()`, `useJodsStore()` | `useLoaderData()` para datos del servidor, `useJods()` de `jods/react` para un store en el navegador |
 | `useJodsFetchers()`, `useJodsTransition()` | `useFetchers()`, `useNavigation()` |
 | `useOptimisticUpdate()` | `fetcher.formData`, que tiene el valor nuevo mientras se envía |
-| `useClientPersist()` | `persist()` de `jods/live`, como en el borrador |
+| `useClientPersist()` | `persist()` de `jods/persist`, como en el borrador |
 | `createCookieStorage()`, `createPersistedStore()` | `createCookie()` o `createCookieSessionStorage()` del framework. Da otro nombre a la cookie nueva, porque la antigua tiene su propio formato |
 | `store`, `computed`, `json`, `diff` | Los mismos nombres desde `jods` |
-| `persist` y lo que va con él | [`persist()`](./save-and-share) de `jods/live` |
+| `persist` y lo que va con él | [`persist()`](./save-and-share) de `jods/persist` |
 
 ## Remix 3 {#remix-3}
 

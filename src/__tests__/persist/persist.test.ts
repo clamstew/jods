@@ -265,12 +265,25 @@ describe("other tabs", () => {
     expect([a.s.rows.length, b.s.rows.length]).toEqual([1, 1]);
   });
 
-  it("a list without ids is one value for each place", () => {
-    const d = device(), start = () => ({ tags: ["a", "b", "c"] }), a = open(d, start()), b = open(d, start());
-    now(a, (s) => s.tags.splice(1, 2, "B"));
-    now(b, (s) => (s.tags[0] = "A"));
+  it.each<[string, (s: any) => void, (s: any) => void, any]>([
+    ["change two fields of one row: both", (s) => (s.rows[0].t = "a"), (s) => (s.rows[0].done = true), { rows: [row(1, { t: "a", done: true }), row(2)] }],
+    ["change the same field: the later one", (s) => (s.rows[0].t = "a"), (s) => (s.rows[0].t = "b"), { rows: [row(1, { t: "b" }), row(2)] }],
+    ["add a row each: both", (s) => s.rows.push(row(3)), (s) => s.rows.unshift(row(4)), { rows: [row(4), row(1), row(2), row(3)] }],
+    ["move a row, and change it: both", (s) => s.rows.reverse(), (s) => (s.rows[0].t = "b"), { rows: [row(2), row(1, { t: "b" })] }],
+    ["change a row, and move it: both", (s) => (s.rows[0].t = "a"), (s) => s.rows.reverse(), { rows: [row(2), row(1, { t: "a" })] }],
+    ["delete a row, and change it: it is gone", (s) => s.rows.shift(), (s) => (s.rows[0].t = "b"), { rows: [row(2)] }],
+    ["change a row, and delete it: it is gone", (s) => (s.rows[0].t = "a"), (s) => s.rows.shift(), { rows: [row(2)] }],
+    ["add a tag each, to a list of texts: both", (s) => s.tags.push("a"), (s) => s.tags.push("b"), { tags: ["x", "y", "b", "a"] }],
+    ["add the same tag: it is there once", (s) => s.tags.push("a"), (s) => s.tags.unshift("a"), { tags: ["x", "y", "a"] }],
+    ["take out a tag, and add one: both", (s) => s.tags.shift(), (s) => s.tags.push("b"), { tags: ["y", "b"] }],
+    ["change rows without an id: each place counts", (s) => s.plain.splice(1, 2, { n: 9 }), (s) => (s.plain[0].n = 0), { plain: [{ n: 0 }, { n: 9 }] }],
+  ])("%s", (_, first, second, want) => {
+    const d = device(), start = () => ({ rows: [row(1), row(2)], tags: ["x", "y"], plain: [{ n: 1 }, { n: 2 }, { n: 3 }] }), a = open(d, start()), b = open(d, start());
+    now(a, first);
+    now(b, second); // it did not hear of the other one
     d.hear();
-    expect([json(a.s), json(b.s), json(open(d, start()).s)]).toEqual([{ tags: ["A", "B"] }, { tags: ["A", "B"] }, { tags: ["A", "B"] }]);
+    const all = { ...start(), ...want };
+    expect([json(a.s), json(b.s), json(open(d, start()).s)]).toEqual([all, all, all]);
   });
 
   it("a tab that opens while others are closed in between has all", () => {

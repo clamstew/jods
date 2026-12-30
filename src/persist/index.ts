@@ -4,7 +4,7 @@
  * Saving on this device. For a store that others change too, use `persist()` and `sync()` of `jods/live`.
  */
 import { createStore, flush, NODE, outside, top, untracked } from "../core/store/engine";
-import { both, follow, text } from "./follow";
+import { also, follow, text } from "./follow";
 
 // The storage has no lock: when two tabs write at the same moment, one text replaces the other. So after the JSON come the names of
 // the last texts that are in it, one of each tab. They are lines of spaces and tabs, which mean nothing in JSON. A tab that does
@@ -51,7 +51,7 @@ export function persist(store: object, key: string, storage?: Storage): (() => v
           outside(() => {
             follow(store, was && JSON.parse(shown!), to);
             show();
-          }, both);
+          }, also);
         }
       }
       // If the store answered to that, it is saved already

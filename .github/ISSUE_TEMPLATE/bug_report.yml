@@ -27,6 +27,7 @@ body:
         - jods
         - jods/batch
         - jods/history
+        - jods/persist
         - jods/live
         - jods/live/server
         - jods/stream

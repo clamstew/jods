@@ -94,7 +94,7 @@ function Counter() {
 - **Le texte saisi est une seule étape.** L'étape se termine après une pause d'une seconde, ou quand autre chose est écrit ici : un autre champ, un bouton. Effacer ou coller commence une nouvelle étape, pour que l'annulation puisse rendre le texte. Une case à cocher, un curseur et une liste de choix sont une étape à chaque fois. Cela fonctionne quand le gestionnaire de `input` écrit dans le store, pas quand une minuterie ou une requête le fait plus tard. Avant la 4.7, chaque lettre est une étape.
 - **Avec `throttleMs: 300`,** tous les changements dans les 300 ms qui suivent le premier forment une seule étape. C'est adapté aux valeurs qui changent d'elles-mêmes, comme une réponse qui arrive par morceaux. Le changement suivant commence une nouvelle étape.
 - **`flush()` termine une étape tout de suite.** Continuer dans le même champ en commence alors une nouvelle.
-- **Annuler ne défait que ce qui a été fait sur cette page.** Dans un store enregistré ou partagé avec [`jods/live`](./guides/save-and-share#undo), les changements d'autres onglets et personnes ne sont pas des étapes ici, et ils restent.
+- **Annuler ne défait que ce qui a été fait sur cette page.** Dans un store [enregistré ou partagé](./guides/save-and-share#undo), les changements d'autres onglets et personnes ne sont pas des étapes ici, et ils restent.
 - **Mettez dans des stores séparés ce qui ne doit pas être annulé ensemble.**
 - **Après une annulation, un nouveau changement supprime les étapes à rétablir.**
 - **Les valeurs `computed()` suivent.** Elles sont recalculées à partir de l'état restauré.

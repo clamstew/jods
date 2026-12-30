@@ -89,7 +89,7 @@ Tout bouton dans un formulaire l'envoie. Celui qui ne doit pas le faire, comme S
 
 ### Est-ce que ça marche sur un serveur, ou dans des tests ? J'ai « HTMLElement is not defined ». {#not-defined-on-server}
 
-Les stores, oui ; les composants ont besoin d'un navigateur. **Dans des tests,** définissez les variables globales de `linkedom` ou `jsdom` avant d'importer le composant, avec `await import()` : [exemple](./guides/web-components#testing). Avec Vitest, `environment: "jsdom"` suffit. **Sur un serveur,** vous pouvez importer les stores, `jods/html` et `jods/live`, mais pas `jods/element`. Chargez le fichier de vos composants seulement dans le navigateur, par exemple dans un effet : `useEffect(() => { import("./user-card.js"); }, [])`. `window` et `localStorage` n'y existent pas non plus : `persist()` vérifie pour vous.
+Les stores, oui ; les composants ont besoin d'un navigateur. **Dans des tests,** définissez les variables globales de `linkedom` ou `jsdom` avant d'importer le composant, avec `await import()` : [exemple](./guides/web-components#testing). Avec Vitest, `environment: "jsdom"` suffit. **Sur un serveur,** vous pouvez importer les stores, `jods/html`, `jods/persist` et `jods/live`, mais pas `jods/element`. Chargez le fichier de vos composants seulement dans le navigateur, par exemple dans un effet : `useEffect(() => { import("./user-card.js"); }, [])`. `window` et `localStorage` n'y existent pas non plus : `persist()` vérifie pour vous.
 
 ### Après un rendu sur le serveur, le store est vide dans le navigateur, ou React signale un problème d'hydratation. Pourquoi ? {#hydration-warning}
 
@@ -109,7 +109,7 @@ Chrome et Edge 93, Firefox 92, Safari 15.4, ou plus récents, et Node 18 ou plus
 
 ### Quelles parties existe-t-il, et laquelle me faut-il, `jods/html` ou `jods/h` ? {#which-part}
 
-Commencez par `store`, et ajoutez `jods/element` avec `jods/html` pour les composants. `jods/live` enregistre et partage, `jods/history` annule. `jods/h` ne sert que si la taille compte plus que le confort : [différences](./guides/web-components#when-to-use-which). Vous ne téléchargez que ce que vous importez. [Un choix pour chaque tâche](./guides/performance-best-practices)
+Commencez par `store`, et ajoutez `jods/element` avec `jods/html` pour les composants. `jods/persist` enregistre, `jods/live` partage, `jods/history` annule. `jods/h` ne sert que si la taille compte plus que le confort : [différences](./guides/web-components#when-to-use-which). Vous ne téléchargez que ce que vous importez. [Un choix pour chaque tâche](./guides/performance-best-practices)
 
 ### Puis-je l'utiliser avec React, Preact, Vue ou Svelte ? {#frameworks}
 
@@ -428,7 +428,7 @@ Appelez ensuite `boardHistory.undo()` et `boardHistory.redo()`. Pour les boutons
 
 50 étapes : 50 étapes d'annulation sont gardées par défaut. Pour en avoir plus, utilisez `history(board, { maxEntries: 200 })`. Après un rechargement, les étapes sont perdues.
 
-`undo()` ne défait que ce qui a été fait sur cette page, même dans un store enregistré ou partagé avec `jods/live` : ce que d'autres ont fait reste. Une annulation leur arrive comme tout changement. [Plus](./guides/save-and-share#undo)
+`undo()` ne défait que ce qui a été fait sur cette page, même dans un store enregistré ou partagé : ce que d'autres onglets et personnes ont fait reste. Une annulation leur arrive comme tout changement. [Plus](./guides/save-and-share#undo)
 
 ### Comment regarder des états passés, ou voir ce qui a changé, pendant le débogage ? {#debug-history}
 
@@ -438,7 +438,7 @@ Pour voir chaque changement, utilisez `onUpdate(cart, () => console.log(json(car
 
 ### Comment garder les données après un rechargement, seulement jusqu'à la fermeture de l'onglet, ou sur mon serveur ? {#keep-data}
 
-`persist(settings, "settings")` de `jods/live`, une fois, à côté du store. Ce qui était enregistré est là à la ligne suivante, chaque changement est enregistré, et les autres onglets ouverts suivent.
+`persist(settings, "settings")` de `jods/persist`, une fois, à côté du store. Ce qui était enregistré est là à la ligne suivante, chaque changement est enregistré, et les autres onglets ouverts suivent.
 
 - **Seulement jusqu'à la fermeture de l'onglet :** `persist(draft, "draft", sessionStorage)`
 - **Sur votre serveur :** `sync(board, "/live")`, et là-bas `serve()`
@@ -481,7 +481,7 @@ Il ne faut rien pour cela. Chaque changement est enregistré comme une petite li
 
 ### Comment partager un store entre personnes, appareils ou onglets, aussi sans WebSockets ? {#share}
 
-`sync(board, "/live")` de `jods/live` sur la page, et `serve(board, socket)` de `jods/live/server` sur votre serveur. Si seuls les onglets d'un navigateur doivent se suivre, `persist()` suffit.
+`sync(board, "/live")` de `jods/live` sur la page, et `serve(board, socket)` de `jods/live/server` sur votre serveur. Si seuls les onglets d'un navigateur doivent se suivre, `persist(board, "board")` de `jods/persist` suffit.
 
 D'autres fenêtres, iframes et workers marchent sans serveur, avec un `BroadcastChannel` ou un `MessagePort`. Toute autre chose qui transporte du texte marche aussi, si vous l'enveloppez : [ce que `sync()` accepte](./api-reference#sync). [Plus](./guides/save-and-share)
 

@@ -84,7 +84,7 @@ The component renders again when the store changes.
 ```js
 import { json, onUpdate } from "jods";
 import { history } from "jods/history";
-import { persist } from "jods/live";
+import { persist } from "jods/persist";
 
 // Runs now, and after every change
 onUpdate(stash, () => {
@@ -109,7 +109,8 @@ Each extra is its own import, so you only ship what you use:
 | Build components without a framework | [`jods/element` and `jods/html`](./guides/web-components) |
 | Use React, Preact, Remix or React Router | [Framework integrations](./guides/framework-integrations) |
 | Undo and redo | [`jods/history`](./time-travel-debugging) |
-| Keep state after a reload, and share it between people or tabs | [`jods/live`](./guides/save-and-share) |
+| Keep state after a reload, in every tab | [`jods/persist`](./guides/save-and-share) |
+| Share it between people | [`jods/live`](./guides/save-and-share#with-everybody-else) |
 | Show data as it arrives | [`jods/stream`](./streaming) |
 | Translate your app | [`jods/i18n`](./i18n) |
 

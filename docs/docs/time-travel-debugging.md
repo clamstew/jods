@@ -94,7 +94,7 @@ function Counter() {
 - **Typed text is one step.** The step ends after a pause of a second, or when anything else is written here: another field, a button. Deleting or pasting begins a new step, so that undo can bring the text back. A checkbox, a slider and a list to choose from are a step each time. It works when the `input` handler writes to the store, not when a timer or a request does so later. Before 4.7, each letter is a step.
 - **With `throttleMs: 300`,** all changes within 300 ms of the first one are one step. That suits values that change by themselves, such as an answer that arrives in parts. The next change after that starts a new step.
 - **`flush()` ends a step now.** Going on in the same field then starts a new one.
-- **Undo takes back only what was done on this page.** In a store that is saved or shared with [`jods/live`](./guides/save-and-share#undo), the changes from other tabs and people are no steps here, and they stay.
+- **Undo takes back only what was done on this page.** In a store that is [saved or shared](./guides/save-and-share#undo), the changes from other tabs and people are no steps here, and they stay.
 - **Put what should not be undone together into separate stores.**
 - **After an undo, a new change removes the redo steps.**
 - **`computed()` values follow.** They are worked out again from the restored state.

@@ -14,7 +14,7 @@ Todas las funciones de jods, por import. ¿Es tu primera vez? Empieza por la [gu
 | `jods/web` | [Un solo import](#web) para un componente: `jods`, `jods/element` y `jods/html` |
 | `jods/history`, `jods/batch` | [Deshacer](#history), y [cambios que la línea siguiente necesita](#batch) |
 | `jods/react`, `jods/preact` | [Hooks](#framework-integration) |
-| `jods/live`, `jods/live/server` | [Guardar y compartir](#live) |
+| `jods/persist`, `jods/live`, `jods/live/server` | [Guardar y compartir](#live) |
 | `jods/stream` | [Eventos hacia un store](#stream) |
 | `jods/i18n`, `jods/zod` | [Traducciones](#i18n), y [esquemas](#zod) |
 
@@ -252,18 +252,26 @@ t.currency(19.99, "USD"); // "$19.99"
 
 ## 💾 Guardar y compartir {#live}
 
-Desde `jods/live`, y para el servidor desde `jods/live/server`. La guía [Guardar y compartir](/guides/save-and-share) lo muestra todo, con las reglas para datos compartidos.
+Desde `jods/persist` si un store es solo para este dispositivo, y desde `jods/live` si se comparte. Para el servidor, desde `jods/live/server`. La guía [Guardar y compartir](/guides/save-and-share) lo muestra todo, con las reglas para datos compartidos.
+
+```js
+import { persist } from "jods/persist";
+
+persist(settings, "settings"); // este dispositivo y sus pestañas
+```
 
 ```js
 import { persist, sync } from "jods/live";
 
-persist(list, "list"); // este dispositivo y sus pestañas
+persist(list, "list"); // este dispositivo y sus pestañas, también lo que el servidor aún no tiene
 const server = sync(list, "/live"); // todos los demás
 ```
 
 ### `persist(store, key, storage?)` {#persist}
 
 Mantiene un store en este dispositivo. Lo guardado está ahí antes de que la función vuelva, y desde entonces se guarda cada cambio. Las pestañas con la misma `key` se siguen. `storage` es `localStorage`, o `sessionStorage` si lo indicas.
+
+`jods/persist` guarda el store como JSON con el nombre `key`. `jods/live` guarda cada cambio por separado, con claves que empiezan por `jods:`, para que `sync()` pueda enviarlo más tarde. Usa uno de los dos para un store, no los dos.
 
 Devuelve una función que lo termina. Su `open` es `false` mientras el almacenamiento está lleno o bloqueado, y `render()` y `onUpdate()` lo siguen. No hay opciones: [lo que no debe guardarse](/guides/save-and-share#on-this-device) va en un store propio.
 
@@ -294,7 +302,7 @@ La [guía](/guides/web-components) muestra cómo se usan juntos.
 import { define, html, JodsElement, store } from "jods/web";
 ```
 
-Deshacer, guardar y compartir tienen sus propias entradas: `jods/history` y `jods/live`. Con `jods/h` en lugar de `jods/html`, y sin bundler, usa las tres entradas: el navegador cargaría las dos.
+Deshacer, guardar y compartir tienen sus propias entradas: `jods/history`, `jods/persist` y `jods/live`. Con `jods/h` en lugar de `jods/html`, y sin bundler, usa las tres entradas: el navegador cargaría las dos.
 
 ### `JodsElement` (`jods/element`) {#jodselement}
 
@@ -451,7 +459,7 @@ Solo para DOM creado a mano. Con `html`, usa `key=${item.id}`.
 
 ## 🔎 Avisos en desarrollo {#development-hints}
 
-`jods`, `jods/element` y `jods/live` avisan en la consola cuando una llamada no haría nada ni diría nada. Cada aviso nombra la llamada correcta y aparece una sola vez.
+`jods`, `jods/element`, `jods/persist` y `jods/live` avisan en la consola cuando una llamada no haría nada ni diría nada. Cada aviso nombra la llamada correcta y aparece una sola vez.
 
 | Llamada | Aviso |
 | --- | --- |

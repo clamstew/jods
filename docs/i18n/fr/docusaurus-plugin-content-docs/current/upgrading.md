@@ -73,29 +73,29 @@ class CartCount extends JodsElement {
 
 ### Enregistrer et partager {#save-and-share}
 
-`jods/live` prend la place de `jods/persist` et de `jods/sync` :
+`jods/persist` a maintenant une seule fonction, `persist(store, key)`, et `jods/live` prend la place de `jods/sync` :
 
 | En 6.x | En 7.0 |
 | --- | --- |
-| `persist(todos, "todos")` de `jods/persist/local` | Pareil depuis `jods/live` |
+| `persist(todos, "todos")` de `jods/persist/local` | Pareil depuis `jods/persist`. Pour un store partagé, depuis `jods/live` |
 | `jods/persist/session` | `persist(todos, "todos", sessionStorage)` |
 | `jods/persist/indexeddb`, ou un stockage de `jods/persist/adapters` | `localStorage`, si c'est moins de 5 Mo. Pour votre propre serveur, `sync()` |
 | `persist(localStorage, [user, cart], { key })` de `jods/persist` | `persist(user, "user")` et `persist(cart, "cart")` |
 | `usePersist()` | `persist()` à côté du store. Si votre serveur produit le HTML : `useEffect(() => persist(todos, "todos"), [])` |
 | `include`, `exclude`, `filter`, `NEVER_PERSIST` | Un store à part pour [ce qui ne doit pas être enregistré](./guides/save-and-share#on-this-device) |
 | `version` et `migrate`, `validate` | [Changez les données](./guides/save-and-share#on-this-device) après `persist()` |
-| `debounceMs`, `throttleMs` | Rien. Chaque changement est enregistré comme une petite ligne à part |
+| `debounceMs`, `throttleMs` | Rien. Il est enregistré quand le code qui change quelque chose a fini |
 | `onError` | [`open`](./guides/save-and-share#on-this-device) de ce que `persist()` rend vaut `false` tant que rien ne peut être enregistré |
 | `clearPersisted()` | `localStorage.clear()`, puis `location.reload()` |
 | `sync(socket, todos)` de `jods/sync`, et un serveur qui transmet les messages | `sync(todos, "/live")` sur la page, et `serve(todos, socket)` de `jods/live/server` sur le serveur |
 | `protect`, `allowKeys`, `validateSchema` | [`canWrite`](./guides/save-and-share#who-may) sur le serveur. Ce que les autres ne doivent pas voir va dans un autre store |
 | `sync(new BroadcastChannel("todos"), todos)` | `persist()` seul le fait déjà, ou `sync(todos, new BroadcastChannel("todos"))` |
 
-**Ce avec quoi le code commence est enregistré aussi, à la première visite.** Dans la version 6, rien n'était enregistré avant le premier changement : une nouvelle valeur de départ dans le code atteignait donc tous ceux qui n'avaient rien changé. Ce n'est plus le cas. Laissez les textes et les options de votre code hors du store.
-
 #### Ce que la version 6 a enregistré {#saved-data}
 
-Ce n'est pas lu tout seul. Ceci le reprend une fois :
+`persist()` de `jods/persist` le charge, si vous lui donnez la même clé. Il ne charge pas deux choses : deux stores enregistrés sous une seule clé, et ce que `jods/persist/indexeddb` a enregistré. Si vous utilisiez `version`, le store l'a maintenant comme une clé.
+
+`persist()` de `jods/live` enregistre autrement. Ceci reprend une fois ce que la version 6 ou `jods/persist` a enregistré :
 
 ```js
 import { persist } from "jods/live";
@@ -114,15 +114,15 @@ if (old) {
 - `store` est un tiers plus petit, et `jods/history` aussi.
 - Une erreur dans un abonné n'empêche plus les autres de s'exécuter.
 - Ce qu'un clic change est dessiné une fois, sans `batch()`.
-- Avec `jods/live`, annuler ne retire que vos propres changements, pas ceux des autres.
-- Deux onglets peuvent changer la même liste au même moment, et les deux changements restent.
+- Annuler ne retire que ce qui a été fait sur cette page, pas ce qui est venu d'autres onglets ou personnes.
+- Deux onglets peuvent changer la même liste au même moment, et les deux changements restent. Dans la version 6, l'un d'eux pouvait se perdre.
 - `jods/react` et `jods/preact` font moins de la moitié.
 
 ## Depuis la version 5 {#from-version-5}
 
 Presque tout le code de la version 5 marche tel quel. `onUpdate()` et `subscribe()` ne suivent plus que ce qu'ils lisent, la même règle que `computed()` et `JodsElement`. Un callback qui ne lit rien entend encore chaque changement. Le changement ne donne pas d'erreur : certains callbacks s'exécutent simplement moins souvent.
 
-Ces changements sont venus avec la 6.0. Ce qu'elle a changé dans `jods/persist` et `jods/sync` ne compte plus : [les deux ont disparu](#save-and-share).
+Ces changements sont venus avec la 6.0. Ce qu'elle a changé dans `jods/persist` et `jods/sync` ne compte plus : [les deux sont nouveaux](#save-and-share).
 
 | Changement | Ce qui a changé en 6.0 |
 | --- | --- |

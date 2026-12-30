@@ -97,12 +97,13 @@ export const G: {
   page: { w: Set<Watcher> };
   dirty: Set<any>;
   due?: number;
-  out?: any;
+  out?: (step: any, turn: any) => void;
   deep?: number;
   loop?: any[];
   copies?: WeakMap<object, any>;
   round: number;
   hint?: (w: Watcher) => void; // hint: in development, a subscriber changes what it reads each time
+  kept?: WeakMap<StoreSource, string>; // kept: in development, does jods/persist or jods/live use this store?
   live?: { sent(ops: any[]): void; refused(ops: any[], now: (path: any[]) => any): void; twice(to: any, k: any, from: any): void }; // live: hints of jods/live in development
 } = ((globalThis as any)[Symbol.for("jods.7")] ||= { cur: undefined, gen: 1, turn: 1, made: 1, page: { w: new Set() }, dirty: new Set(), round: 0 });
 const { page, dirty } = G;
@@ -218,12 +219,13 @@ export const flush = (): void => {
 };
 /**
  * What `fn` writes comes from outside, for example from a server or another tab. So it is no undo step, and nobody
- * sends it back there. What subscribers write in answer to it follows from it, so that is none either.
+ * sends it back there. What subscribers write in answer to it follows from it, so that is none either. `out` hears of each
+ * undo step that there is, and of what was written.
  */
-export const outside = (fn: () => void, both: any = 1): void => {
+export const outside = (fn: () => void, out: (step: any, turn: any) => void = () => {}): void => {
   flush();
   const before = G.out;
-  G.out = both;
+  G.out = out;
   try {
     fn();
     flush();

@@ -135,6 +135,7 @@ function program(seed) {
       for (const k of ["text", "done"]) all.set(row.id + "." + k, row[k]);
       for (const x of row.sub) all.set(row.id + "." + x.id, "is there"), all.set(row.id + "." + x.id + ".text", x.text);
     }
+    for (const tag of app.tags) all.set(tag, "is there");
     return all;
   };
   const step = (tab, fn, undo) => {
@@ -152,6 +153,7 @@ function program(seed) {
     }
   };
   const wrong = [];
+  console.error = (text, e) => wrong.push(`${text} ${e?.message}`);
   const act = (tab) => {
     if (tab.closed) return;
     if (process.env.UNDO) {
@@ -162,7 +164,7 @@ function program(seed) {
   };
   const change = (tab) => {
     const { app } = tab, row = app.list[random(app.list.length || 1)];
-    const what = random(12);
+    const what = random(14);
     if (what < 2) set(app, "title", "title");
     else if (what === 2) set(app.look, random(2) ? "size" : "color", "look");
     else if (what < 6 || !row) {
@@ -173,6 +175,11 @@ function program(seed) {
     else if (what === 9) {
       removed.add(row.id);
       app.list.splice(app.list.indexOf(row), 1);
+    } else if (what > 12 && app.tags.length) removed.add(app.tags.splice(random(app.tags.length), 1)[0]);
+    else if (what > 11) {
+      const tag = "g" + ++values;
+      added.add(tag);
+      app.tags.splice(random(app.tags.length + 1), 0, tag);
     } else if (what === 10) app.list.splice(random(app.list.length), 0, app.list.splice(app.list.indexOf(row), 1)[0]);
     else {
       const id = "s" + ++values;
@@ -180,7 +187,7 @@ function program(seed) {
       row.sub.push({ id, text: "" });
       set(row.sub[0], "text", row.sub[0].id);
     }
-    say(now, tab.name, ["title", "title", "look", "adds", "adds", "adds", "field", "field", "field", "removes", "moves", "sub"][what], row?.id, "wrote", JSON.stringify(app));
+    say(now, tab.name, ["title", "title", "look", "adds", "adds", "adds", "field", "field", "field", "removes", "moves", "sub", "tag", "tag"][what], row?.id, "wrote", JSON.stringify(app));
   };
 
   // As with a timer in every tab: all write in the same few milliseconds, and then nobody for a while
@@ -200,7 +207,8 @@ function program(seed) {
   for (const t of tabs) if (!same(json(t.app), found)) wrong.push(`${t.name} shows ${JSON.stringify(json(t.app))}, a new tab ${JSON.stringify(found)}`);
   if (process.env.UNDO) added.clear(), removed.clear(), gone.clear();
   const rows = new Map(found.list.map((row) => [row.id, row])), subs = new Set(found.list.flatMap((row) => row.sub.map((x) => x.id)));
-  for (const id of added) if (id[0] === "r" && !removed.has(id) && !rows.has(id)) wrong.push(`${id} is lost`);
+  for (const tag of found.tags) rows.set(tag, tag);
+  for (const id of added) if (id[0] !== "s" && !removed.has(id) && !rows.has(id)) wrong.push(`${id} is lost`);
   for (const id of removed) if (rows.has(id)) wrong.push(`${id} is back`);
   const all = [found.title, found.look.size, found.look.color, ...found.list.flatMap((row) => [row.text, row.done, ...row.sub.map((x) => x.text)])];
   for (const v of all) if (v && gone.has(v)) wrong.push(`${v} was replaced, and is there again`);

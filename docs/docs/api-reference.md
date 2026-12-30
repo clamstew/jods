@@ -14,7 +14,7 @@ Every function of jods, by import. New here? Start with the [quickstart](/tutori
 | `jods/web` | [One import](#web) for a component: `jods`, `jods/element` and `jods/html` |
 | `jods/history`, `jods/batch` | [Undo](#history), and [changes that the next line needs](#batch) |
 | `jods/react`, `jods/preact` | [Hooks](#framework-integration) |
-| `jods/live`, `jods/live/server` | [Saving and sharing](#live) |
+| `jods/persist`, `jods/live`, `jods/live/server` | [Saving and sharing](#live) |
 | `jods/stream` | [Events into a store](#stream) |
 | `jods/i18n`, `jods/zod` | [Translations](#i18n), and [schemas](#zod) |
 
@@ -252,18 +252,26 @@ t.currency(19.99, "USD"); // "$19.99"
 
 ## 💾 Saving and sharing {#live}
 
-From `jods/live`, and for the server from `jods/live/server`. The guide [Save and share](/guides/save-and-share) shows all of it, with the rules for shared data.
+From `jods/persist` if a store is only for this device, and from `jods/live` if it is shared. For the server from `jods/live/server`. The guide [Save and share](/guides/save-and-share) shows all of it, with the rules for shared data.
+
+```js
+import { persist } from "jods/persist";
+
+persist(settings, "settings"); // this device and its tabs
+```
 
 ```js
 import { persist, sync } from "jods/live";
 
-persist(list, "list"); // this device and its tabs
+persist(list, "list"); // this device and its tabs, also what the server does not have yet
 const server = sync(list, "/live"); // everybody else
 ```
 
 ### `persist(store, key, storage?)` {#persist}
 
 Keeps a store on this device. What was saved is there before it returns, and from then on each change is saved. Tabs with the same `key` follow each other. `storage` is `localStorage`, or `sessionStorage` if you give that.
+
+`jods/persist` saves the store as JSON under `key`. `jods/live` saves each change by itself under keys that begin with `jods:`, so that `sync()` can send it later. Use one of the two for a store, not both.
 
 It returns a function that ends it. Its `open` is `false` while the storage is full or blocked, and `render()` and `onUpdate()` follow that. There are no options: [what should not be saved](/guides/save-and-share#on-this-device) goes into a store of its own.
 
@@ -294,7 +302,7 @@ The [guide](/guides/web-components) shows how these work together.
 import { define, html, JodsElement, store } from "jods/web";
 ```
 
-Undo, saving and sharing keep their own entries: `jods/history` and `jods/live`. With `jods/h` instead of `jods/html`, and without a bundler, use the three entries: the browser would load both.
+Undo, saving and sharing keep their own entries: `jods/history`, `jods/persist` and `jods/live`. With `jods/h` instead of `jods/html`, and without a bundler, use the three entries: the browser would load both.
 
 ### `JodsElement` (`jods/element`) {#jodselement}
 
@@ -451,7 +459,7 @@ Only for DOM made by hand. With `html`, use `key=${item.id}`.
 
 ## 🔎 Hints in development {#development-hints}
 
-`jods`, `jods/element` and `jods/live` tell you in the console when a call would do nothing and say nothing. Each hint names the right call and appears once.
+`jods`, `jods/element`, `jods/persist` and `jods/live` tell you in the console when a call would do nothing and say nothing. Each hint names the right call and appears once.
 
 | Call | Hint |
 | --- | --- |

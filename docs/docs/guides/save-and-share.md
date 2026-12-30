@@ -5,26 +5,20 @@ description: Keep a store on the device, work offline, and show every change to 
 
 # 🔗 Save and Share {#save-and-share}
 
-`jods/live` keeps a store in step: on this device, in other tabs, and with everybody else through your server. You change your data as always, `todo.done = true`. You never write code that loads, saves or sends.
+One line keeps a store on this device and in every open tab. One more line shares it with everybody else through your server. You change your data as always, `todo.done = true`. You never write code that loads, saves or sends.
 
-```js
-import { store } from "jods";
-import { history } from "jods/history";
-import { persist, sync } from "jods/live";
+| The store is for | You import | You write |
+| --- | --- | --- |
+| This device | `persist` from `jods/persist` | `persist(settings, "settings")` |
+| Everybody | `persist` and `sync` from `jods/live` | `persist(list, "list")` and `sync(list, "/live")` |
 
-const list = store({ todos: [] });
-const mine = history(list); // undo, only for what was done on this page
-persist(list, "list"); // on this device
-const server = sync(list, "/live"); // everybody else
-```
-
-Each line works without the others.
+`persist()` is called the same way in both. `jods/persist` is much smaller, because it does not need to know what the server has.
 
 ## On this device {#on-this-device}
 
 ```js
 import { store } from "jods";
-import { persist } from "jods/live";
+import { persist } from "jods/persist";
 
 const settings = store({ theme: "light", size: 16 });
 persist(settings, "settings");
@@ -32,11 +26,13 @@ persist(settings, "settings");
 settings.theme = "dark"; // still dark after a reload
 ```
 
-- **The next line already has what was saved.** That counts more than what stands in the code. A key that is new in the code stays.
-- **What the code begins with is saved too, at the first visit.** If you change `size: 16` in the code later, whoever was here before keeps 16. So texts and options that belong to your code stay outside of the store.
+- **The next line already has what was saved.** That counts more than what stands in the code. A key that is new in the code stays. So one that the code begins with is back after `delete` and a reload: set it to `null`.
+- **From the first change on, the whole store is saved.** If you change `size: 16` in the code later, whoever has changed something before keeps 16. So texts and options that belong to your code stay outside of the store.
 - **Tabs with the same name follow each other at once.** If two of them change different things, [both stay](#two-people).
-- `computed()` values and functions are not saved. A date comes back as text.
+- **It is JSON that you can read,** under this name: `JSON.parse(localStorage.settings)`. A test can write it there before the page opens. What version 6 has saved is loaded too.
+- Functions are not saved, and `computed()` values are computed again. A date comes back as text.
 - It uses `localStorage`, which holds about 5 MB. Only until the tab is closed: `persist(draft, "draft", sessionStorage)`.
+- Each change writes the whole store. With 1,000 rows that takes about half a millisecond, with 10,000 rows 6.
 - `persist()` gives back a function that ends it. What you changed right before that is still saved.
 
 **What should not be saved** goes into a store of its own:
@@ -67,9 +63,22 @@ if (typeof settings.size === "string") settings.size = parseInt(settings.size);
 
 **Sign out:** `localStorage.clear()`, and then `location.reload()`.
 
-**On a server** `persist()` from `jods/live` does nothing. If your server makes the HTML, call it after the first render, in React with `useEffect(() => persist(draft, "draft"), [])`. Otherwise that render shows something else than the server did.
+**On a server** it does nothing. If your server makes the HTML, call it after the first render, in React with `useEffect(() => persist(draft, "draft"), [])`. Otherwise that render shows something else than the server did.
 
 ## With everybody else {#with-everybody-else}
+
+```js
+import { store } from "jods";
+import { history } from "jods/history";
+import { persist, sync } from "jods/live";
+
+const list = store({ todos: [] });
+const mine = history(list); // undo, only for what was done on this page
+persist(list, "list"); // on this device, also what the server does not have yet
+const server = sync(list, "/live"); // everybody else
+```
+
+Each line works without the others. Here `persist()` comes from `jods/live` too: it saves each change by itself, so that it can be sent later. It saves the first content of the store as well, before anybody changes something.
 
 The server, in Node, with `ws` from npm:
 
@@ -101,6 +110,8 @@ class OnlineSign extends JodsElement {
 ```
 
 `server()` ends it.
+
+**Did your app save with `jods/persist` before?** `jods/live` does not read that by itself. [These lines](../upgrading#saved-data) take it over once.
 
 ## Undo {#undo}
 
@@ -161,6 +172,7 @@ canWrite: path => path[0] === "tasks" && path[2] === "done" // may tick, nothing
 ## What it is not for {#limits}
 
 - **Large data.** It is for a board, a list, a form for a team: up to about 1 MB. Each page gets all of it.
+- **Tabs that all write many times a second,** each with a timer. With `jods/persist`, an older value can win there. `jods/live` keeps the exact order.
 - **One text that two people write together.** Use [Yjs](./yjs-crdt) for that.
 - **Opening the page itself without a connection.** That needs a service worker.
 - **Being away for more than 30 days.** When the server starts, it forgets what was deleted longer ago than that. A tab that slept for longer can bring it back.

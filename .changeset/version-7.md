@@ -16,15 +16,25 @@ Version 7: one counter in the core instead of lists of listeners. The store is 1
 
 **`batch()` draws the page before it returns.** It is not needed any more for one call instead of many.
 
-**`jods/live` takes the place of `jods/persist` and `jods/sync`.** `persist(todos, "todos")` keeps a store on this device, with the same call as in `jods/persist/local`. `sync(todos, "/live")` shares it with everybody. Both work offline, two people can change the same list at the same time, and `history()` takes back only what this person did:
+**`jods/persist` has one function.** `persist(todos, "todos")` keeps a store on this device, with the same call as in `jods/persist/local`, and what version 6 has saved under that key is loaded. It adds 1.4 kB (gzip). Two tabs can change the same list at the same moment and both changes stay, and `history()` takes back only what was done in this tab:
+
+```js
+import { store } from "jods";
+import { persist } from "jods/persist";
+
+const settings = store({ theme: "light" });
+persist(settings, "settings"); // this device, all tabs
+```
+
+**`jods/live` takes the place of `jods/sync`.** `sync(todos, "/live")` shares a store with everybody. It works offline, and two people can change the same list at the same time. For such a store, `persist()` comes from `jods/live` too:
 
 ```js
 import { store } from "jods";
 import { persist, sync } from "jods/live";
 
 const todos = store({ items: [] });
-persist(todos, "todos"); // this device, all tabs
+persist(todos, "todos"); // this device, all tabs, and what the server does not have yet
 sync(todos, "/live"); // everybody else. On the server: serve(todos, socket) of jods/live/server
 ```
 
-`persist()` has no options, `usePersist()` is gone, and what version 6 has saved is not read by itself. The upgrade page has [what to write instead](https://jods.run/upgrading#save-and-share), and the lines that take over saved data. Saving costs 4.3 kB more than in version 6 (gzip), so a page that only saves gets about 2.8 kB larger.
+`persist()` has no options, and `usePersist()`, `jods/persist/session`, `/indexeddb`, `/filter` and `/adapters` are gone. The upgrade page has [what to write instead](https://jods.run/upgrading#save-and-share).

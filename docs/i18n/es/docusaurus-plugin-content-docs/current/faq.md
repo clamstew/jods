@@ -89,7 +89,7 @@ Todo botón dentro de un formulario lo envía. Uno que no debe hacerlo, como Bor
 
 ### ¿Funciona en un servidor, o en pruebas? Me sale "HTMLElement is not defined". {#not-defined-on-server}
 
-Los stores sí, los componentes necesitan un navegador. **En pruebas,** pon las variables globales de `linkedom` o `jsdom` antes de importar el componente, con `await import()`: [ejemplo](./guides/web-components#testing). Con Vitest, basta `environment: "jsdom"`. **En un servidor** puedes importar stores, `jods/html` y `jods/live`, pero no `jods/element`. Carga el archivo de tus componentes solo en el navegador, por ejemplo en un efecto: `useEffect(() => { import("./user-card.js"); }, [])`. Allí tampoco existen `window` ni `localStorage`: `persist()` lo comprueba por ti.
+Los stores sí, los componentes necesitan un navegador. **En pruebas,** pon las variables globales de `linkedom` o `jsdom` antes de importar el componente, con `await import()`: [ejemplo](./guides/web-components#testing). Con Vitest, basta `environment: "jsdom"`. **En un servidor** puedes importar stores, `jods/html`, `jods/persist` y `jods/live`, pero no `jods/element`. Carga el archivo de tus componentes solo en el navegador, por ejemplo en un efecto: `useEffect(() => { import("./user-card.js"); }, [])`. Allí tampoco existen `window` ni `localStorage`: `persist()` lo comprueba por ti.
 
 ### Tras renderizar en el servidor, el store está vacío en el navegador, o React avisa de la hidratación. ¿Por qué? {#hydration-warning}
 
@@ -109,7 +109,7 @@ Chrome y Edge 93, Firefox 92, Safari 15.4, o posteriores, y Node 18 o posterior.
 
 ### ¿Qué partes hay, y cuál necesito, `jods/html` o `jods/h`? {#which-part}
 
-Empieza con `store`, y añade `jods/element` con `jods/html` para los componentes. `jods/live` guarda y comparte, `jods/history` deshace. `jods/h` es solo para cuando el tamaño importa más que la comodidad: [diferencias](./guides/web-components#when-to-use-which). Solo descargas lo que importas. [Una opción para cada tarea](./guides/performance-best-practices)
+Empieza con `store`, y añade `jods/element` con `jods/html` para los componentes. `jods/persist` guarda, `jods/live` comparte, `jods/history` deshace. `jods/h` es solo para cuando el tamaño importa más que la comodidad: [diferencias](./guides/web-components#when-to-use-which). Solo descargas lo que importas. [Una opción para cada tarea](./guides/performance-best-practices)
 
 ### ¿Puedo usarlo con React, Preact, Vue o Svelte? {#frameworks}
 
@@ -428,7 +428,7 @@ Después llama a `boardHistory.undo()` y `boardHistory.redo()`. Para los botones
 
 50 pasos: por defecto se conservan 50 pasos de deshacer. Para tener más, usa `history(board, { maxEntries: 200 })`. Tras recargar, los pasos se pierden.
 
-`undo()` quita solo lo que se hizo en esta página, también en un store que se guarda o se comparte con `jods/live`: lo que hicieron otros se queda. Deshacer les llega como cualquier cambio. [Más](./guides/save-and-share#undo)
+`undo()` quita solo lo que se hizo en esta página, también en un store que se guarda o se comparte: lo que hicieron otras pestañas y personas se queda. Deshacer les llega como cualquier cambio. [Más](./guides/save-and-share#undo)
 
 ### ¿Cómo veo estados anteriores, o qué cambió, mientras depuro? {#debug-history}
 
@@ -438,7 +438,7 @@ Para ver cada cambio, usa `onUpdate(cart, () => console.log(json(cart)))`. Para 
 
 ### ¿Cómo conservo los datos tras recargar, solo hasta cerrar la pestaña, o en mi servidor? {#keep-data}
 
-`persist(settings, "settings")` de `jods/live`, una vez, junto al store. Lo guardado está ahí en la línea siguiente, cada cambio se guarda, y otras pestañas abiertas lo siguen.
+`persist(settings, "settings")` de `jods/persist`, una vez, junto al store. Lo guardado está ahí en la línea siguiente, cada cambio se guarda, y otras pestañas abiertas lo siguen.
 
 - **Solo hasta que se cierre la pestaña:** `persist(draft, "draft", sessionStorage)`
 - **En tu servidor:** `sync(board, "/live")`, y allí `serve()`
@@ -481,7 +481,7 @@ No necesitas nada para eso. Cada cambio se guarda como una línea pequeña propi
 
 ### ¿Cómo comparto un store entre personas, dispositivos o pestañas, también sin WebSockets? {#share}
 
-`sync(board, "/live")` de `jods/live` en la página, y `serve(board, socket)` de `jods/live/server` en tu servidor. Si solo deben seguirse las pestañas de un navegador, basta con `persist()`.
+`sync(board, "/live")` de `jods/live` en la página, y `serve(board, socket)` de `jods/live/server` en tu servidor. Si solo deben seguirse las pestañas de un navegador, basta con `persist(board, "board")` de `jods/persist`.
 
 Otras ventanas, iframes y workers funcionan sin servidor, con un `BroadcastChannel` o un `MessagePort`. Cualquier otra cosa que lleve texto también funciona si la envuelves: [lo que acepta `sync()`](./api-reference#sync). [Más](./guides/save-and-share)
 

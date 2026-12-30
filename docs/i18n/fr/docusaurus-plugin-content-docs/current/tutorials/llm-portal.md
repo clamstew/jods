@@ -68,7 +68,7 @@ Dans le [démarrage rapide](./quickstart), les boutons modifient le store direct
 ```ts
 // src/stores/chat.ts
 import { store, computed } from "jods";
-import { persist } from "jods/live";
+import { persist } from "jods/persist";
 import { streamMockReply } from "../mock-llm";
 
 export type ChatRole = "user" | "assistant" | "system";

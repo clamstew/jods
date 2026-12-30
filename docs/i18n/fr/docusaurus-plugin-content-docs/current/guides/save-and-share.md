@@ -5,26 +5,20 @@ description: Gardez un store sur l'appareil, travaillez hors ligne et montrez ch
 
 # 🔗 Enregistrer et Partager {#save-and-share}
 
-`jods/live` tient un store à jour : sur cet appareil, dans les autres onglets et avec tous les autres par votre serveur. Vous changez vos données comme toujours, `todo.done = true`. Vous n'écrivez jamais de code qui charge, enregistre ou envoie.
+Une ligne garde un store sur cet appareil et dans chaque onglet ouvert. Une ligne de plus le partage avec tous les autres par votre serveur. Vous changez vos données comme toujours, `todo.done = true`. Vous n'écrivez jamais de code qui charge, enregistre ou envoie.
 
-```js
-import { store } from "jods";
-import { history } from "jods/history";
-import { persist, sync } from "jods/live";
+| Le store est pour | Vous importez | Vous écrivez |
+| --- | --- | --- |
+| Cet appareil | `persist` de `jods/persist` | `persist(settings, "settings")` |
+| Tout le monde | `persist` et `sync` de `jods/live` | `persist(list, "list")` et `sync(list, "/live")` |
 
-const list = store({ todos: [] });
-const mine = history(list); // annuler, seulement ce qui a été fait sur cette page
-persist(list, "list"); // sur cet appareil
-const server = sync(list, "/live"); // tous les autres
-```
-
-Chaque ligne marche sans les autres.
+`persist()` s'appelle de la même façon dans les deux. `jods/persist` est bien plus petit, car il n'a pas besoin de savoir ce que le serveur a.
 
 ## Sur cet appareil {#on-this-device}
 
 ```js
 import { store } from "jods";
-import { persist } from "jods/live";
+import { persist } from "jods/persist";
 
 const settings = store({ theme: "light", size: 16 });
 persist(settings, "settings");
@@ -32,11 +26,13 @@ persist(settings, "settings");
 settings.theme = "dark"; // toujours sombre après un rechargement
 ```
 
-- **La ligne suivante a déjà ce qui était enregistré.** Cela compte plus que ce qui est dans le code. Une clé qui est nouvelle dans le code reste.
-- **Ce avec quoi le code commence est enregistré aussi, à la première visite.** Si vous changez plus tard `size: 16` dans le code, ceux qui sont déjà venus gardent 16. Les textes et les options qui appartiennent à votre code restent donc hors du store.
+- **La ligne suivante a déjà ce qui était enregistré.** Cela compte plus que ce qui est dans le code. Une clé qui est nouvelle dans le code reste. Celle avec laquelle le code commence revient donc après `delete` et un rechargement : mettez-la à `null`.
+- **Dès le premier changement, tout le store est enregistré.** Si vous changez plus tard `size: 16` dans le code, ceux qui ont déjà changé quelque chose gardent 16. Les textes et les options qui appartiennent à votre code restent donc hors du store.
 - **Les onglets avec le même nom se suivent tout de suite.** Si deux d'entre eux changent des choses différentes, [les deux changements restent](#two-people).
-- Les valeurs de `computed()` et les fonctions ne sont pas enregistrées. Une date revient en texte.
+- **C'est du JSON que vous pouvez lire,** sous ce nom : `JSON.parse(localStorage.settings)`. Un test peut l'y écrire avant d'ouvrir la page. Ce que la version 6 a enregistré est chargé aussi.
+- Les fonctions ne sont pas enregistrées, et les valeurs de `computed()` sont recalculées. Une date revient en texte.
 - Il utilise `localStorage`, qui contient environ 5 Mo. Seulement jusqu'à la fermeture de l'onglet : `persist(draft, "draft", sessionStorage)`.
+- Chaque changement écrit tout le store. Avec 1 000 lignes, cela prend environ une demi-milliseconde, avec 10 000 lignes 6.
 - `persist()` rend une fonction qui l'arrête. Ce que vous avez changé juste avant est encore enregistré.
 
 **Ce qui ne doit pas être enregistré** va dans un store à part :
@@ -67,9 +63,22 @@ if (typeof settings.size === "string") settings.size = parseInt(settings.size);
 
 **Se déconnecter :** `localStorage.clear()`, puis `location.reload()`.
 
-**Sur un serveur,** `persist()` de `jods/live` ne fait rien. Si votre serveur produit le HTML, appelez-le après le premier rendu, dans React avec `useEffect(() => persist(draft, "draft"), [])`. Sinon, ce rendu montre autre chose que le serveur.
+**Sur un serveur,** il ne fait rien. Si votre serveur produit le HTML, appelez-le après le premier rendu, dans React avec `useEffect(() => persist(draft, "draft"), [])`. Sinon, ce rendu montre autre chose que le serveur.
 
 ## Avec tous les autres {#with-everybody-else}
+
+```js
+import { store } from "jods";
+import { history } from "jods/history";
+import { persist, sync } from "jods/live";
+
+const list = store({ todos: [] });
+const mine = history(list); // annuler, seulement ce qui a été fait sur cette page
+persist(list, "list"); // sur cet appareil, aussi ce que le serveur n'a pas encore
+const server = sync(list, "/live"); // tous les autres
+```
+
+Chaque ligne marche sans les autres. Ici, `persist()` vient aussi de `jods/live` : il enregistre chaque changement à part, pour pouvoir l'envoyer plus tard. Il enregistre aussi le premier contenu du store, avant que quelqu'un change quelque chose.
 
 Le serveur, dans Node, avec `ws` de npm :
 
@@ -101,6 +110,8 @@ class OnlineSign extends JodsElement {
 ```
 
 `server()` y met fin.
+
+**Votre application enregistrait avant avec `jods/persist` ?** `jods/live` ne le lit pas tout seul. [Ces lignes](../upgrading#saved-data) le reprennent une fois.
 
 ## Annuler {#undo}
 
@@ -161,6 +172,7 @@ canWrite: path => path[0] === "tasks" && path[2] === "done" // peut cocher, rien
 ## Ce pour quoi il n'est pas fait {#limits}
 
 - **De grandes données.** C'est pour un tableau, une liste, un formulaire d'équipe : jusqu'à 1 Mo environ. Chaque page reçoit tout.
+- **Des onglets qui écrivent tous plusieurs fois par seconde,** chacun avec un minuteur. Avec `jods/persist`, une valeur plus ancienne peut y gagner. `jods/live` garde l'ordre exact.
 - **Un texte que deux personnes écrivent ensemble.** Utilisez [Yjs](./yjs-crdt) pour cela.
 - **Ouvrir la page elle-même sans connexion.** Il faut un service worker pour cela.
 - **Être absent plus de 30 jours.** Quand il démarre, le serveur oublie ce qui a été supprimé depuis plus longtemps. Un onglet qui a dormi plus longtemps peut le ramener.

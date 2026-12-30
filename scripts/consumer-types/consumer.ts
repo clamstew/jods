@@ -5,7 +5,8 @@
 import { store, computed, onUpdate } from "jods";
 import { diff, type DiffResult } from "jods/diff";
 import { history } from "jods/history";
-import { persist, sync, type Link, type Stop } from "jods/live";
+import { persist } from "jods/persist";
+import { persist as persistShared, sync, type Link, type Stop } from "jods/live";
 import { persist as persistFile, serve, type ServeOptions } from "jods/live/server";
 import { stream } from "jods/stream";
 import { JodsElement, define, ancestor } from "jods/element";
@@ -54,6 +55,8 @@ const historyIndex: number = counterHistory.currentIndex;
 
 const stopPersist: () => void = persist(counter, "counter");
 const stopSession: () => void = persist(counter, "counter", sessionStorage);
+const isSaved: boolean = persist(counter, "counter").open;
+const stopShared: () => void = persistShared(counter, "counter");
 const link: Link = {
   send(_text) {},
   addEventListener(_type, _fn) {},

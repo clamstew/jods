@@ -8,6 +8,7 @@ import { history } from "../../history";
 import { html } from "../../html";
 import { persist, sync } from "../../live";
 import { persist as keep, serve } from "../../live/server";
+import { persist as small } from "../../persist";
 
 // docs/docs/guides/save-and-share.md. The code comes from the page, so the two stay together.
 const page = readFileSync("docs/docs/guides/save-and-share.md", "utf8");
@@ -79,7 +80,8 @@ function person<T extends object>(first: T, to: (socket: any) => void) {
 const cut = () => sockets.splice(0).forEach((socket) => socket.close());
 const online = () => void window.dispatchEvent(new Event("online"));
 
-describe("on this device", () => {
+describe.each([["jods/persist", small as typeof persist], ["jods/live", persist]])("on this device, with %s", (from, persist) => {
+  const isLive = from === "jods/live";
   const start = () => run(block("on-this-device"), { store, persist }, "settings").settings;
 
   it("is still dark after a reload, and a key that is new in the code stays", () => {
@@ -90,13 +92,39 @@ describe("on this device", () => {
     expect(json(next)).toEqual({ theme: "dark", size: 16, sound: true });
   });
 
+  it("a key that the code begins with is back after delete, and null stays", () => {
+    const old = store<any>({ a: 1, b: 1 });
+    persist(old, "gone");
+    delete old.a;
+    old.b = null;
+    flush();
+    const next = store<any>({ a: 1, b: 1 });
+    persist(next, "gone");
+    expect(json(next)).toEqual(isLive ? { b: null } : { a: 1, b: null });
+  });
+
+  it.runIf(!isLive)("is JSON that you can read and write, and nothing is there before the first change", () => {
+    persist(store({ theme: "light", size: 16 }), "settings");
+    flush();
+    expect(localStorage.settings).toBe(undefined);
+    start();
+    flush();
+    expect(JSON.parse(localStorage.settings)).toEqual({ theme: "dark", size: 16 }); // all of it
+    localStorage.settings = JSON.stringify({ theme: "blue" });
+    const next = store({ theme: "light", size: 16 });
+    persist(next, "settings");
+    expect(json(next)).toEqual({ theme: "blue", size: 16 });
+  });
+
   it("what was saved counts, also when the next page begins in the same millisecond", () => {
     vi.spyOn(Date, "now").mockReturnValue(Date.now());
     for (let i = 0; i < 20; i++) {
       const [before, after] = ["before", "after"].map((name) => store({ name }));
       persist(before, "same" + i);
+      if (!isLive) before.name = "changed";
+      flush();
       persist(after, "same" + i);
-      expect(after.name).toBe("before");
+      expect(after.name).toBe(isLive ? "before" : "changed");
     }
   });
 
@@ -110,7 +138,7 @@ describe("on this device", () => {
     expect(json(other)).toEqual({ todos: ["a", "b"] });
   });
 
-  it("a start value of the code is saved at the first visit: a new one in the code does not reach who was here", () => {
+  it.runIf(isLive)("a start value of the code is saved at the first visit: a new one in the code does not reach who was here", () => {
     persist(store({ size: 16 }), "size"); // looks, and changes nothing
     const next = store({ size: 20 });
     persist(next, "size");
@@ -121,7 +149,10 @@ describe("on this device", () => {
   });
 
   it("a date comes back as text", () => {
-    persist(store({ due: new Date(0) }), "date");
+    const list = store({ due: "" as unknown });
+    persist(list, "date");
+    list.due = new Date(0);
+    flush();
     const next = store({ due: "" as unknown });
     persist(next, "date");
     expect(next.due).toBe("1970-01-01T00:00:00.000Z");
@@ -148,7 +179,10 @@ describe("on this device", () => {
   });
 
   it("changes old data after persist()", () => {
-    persist(store({ size: "16px" }), "settings");
+    const old = store({ size: "" });
+    persist(old, "settings");
+    old.size = "16px";
+    flush();
     for (let i = 0; i < 2; i++) {
       const settings = store({ size: 12 });
       run(block("on-this-device", 3), { persist, settings });
@@ -187,8 +221,8 @@ describe("on this device", () => {
         return new Function("html", "device", "return " + inRender.trim())(html, device);
       }
     }
-    Page.define("x-not-saved");
-    const el = document.body.appendChild(document.createElement("x-not-saved"));
+    Page.define(isLive ? "x-not-shared" : "x-not-saved");
+    const el = document.body.appendChild(document.createElement(isLive ? "x-not-shared" : "x-not-saved"));
     flush();
     expect(el.textContent).toBe("");
     const full = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
@@ -224,7 +258,7 @@ describe("with everybody else", () => {
       constructor(public options: { port: number }) {}
       on = (_: string, fn: (socket: any) => void) => void (to = fn);
     }
-    const { list } = run(block("with-everybody-else"), { store, persist: inDir, serve, WebSocketServer }, "list");
+    const { list } = run(block("with-everybody-else", 1), { store, persist: inDir, serve, WebSocketServer }, "list");
     return { list: list as { todos: Todo[] }, to: (socket: any) => to(socket) };
   };
   const empty = () => ({ todos: [] as Todo[] });
@@ -245,7 +279,7 @@ describe("with everybody else", () => {
   it("offline: the sign says how many wait, and later they are there", async () => {
     let up = true;
     const { to } = server(), a = person(empty(), (socket) => (up ? to(socket) : socket.close())), b = person(empty(), to);
-    const { OnlineSign } = run(block("with-everybody-else", 1), { JodsElement, html, server: a.link }, "OnlineSign");
+    const { OnlineSign } = run(block("with-everybody-else", 2), { JodsElement, html, server: a.link }, "OnlineSign");
     OnlineSign.define("x-online-sign");
     const sign = document.body.appendChild(new OnlineSign());
     await settle();

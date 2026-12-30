@@ -37,6 +37,7 @@ const PUBLIC_SUBPATHS = [
   "./preact",
   "./zod",
   "./history",
+  "./persist",
   "./live",
   "./live/server",
   "./stream",

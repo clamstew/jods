@@ -6,7 +6,7 @@ export const text = JSON.stringify;
 const kind = (v: any) => (v && typeof v === "object" ? 1 + +Array.isArray(v) : 0);
 
 /** The list `mine` with what was changed from `was` to `now`: what came, what went, and the new order if there is one. */
-export const both = (mine: any[], was: any[], now: any[]): any[] => {
+const both = (mine: any[], was: any[], now: any[]): any[] => {
   const [m, w, n] = [mine, was, now].map((list) => new Set(list));
   const old = was.filter((x) => n.has(x)), moved = now.filter((x) => w.has(x)).some((x, i) => x !== old[i]);
   const [first, other, has] = moved ? [now, mine, n] : [mine, now, m];
@@ -20,18 +20,33 @@ export const both = (mine: any[], was: any[], now: any[]): any[] => {
   return out;
 };
 
+/** Another tab did what is in `turn`. So it is in what was there before each undo step here too, or undo would take it back. */
+export const also = (step: any, turn: any): void => {
+  for (const [o, [, was]] of turn) {
+    const had = step.get(o);
+    if (!had) continue;
+    if (Array.isArray(o)) had[1] = both(had[1], was, o);
+    else for (const k of turn.differ(was, o)) {
+      const now = Object.getOwnPropertyDescriptor(o, k);
+      if (now) Object.defineProperty(had[1], k, now);
+      else delete had[1][k];
+    }
+  }
+};
+
 /**
  * Changes in `to` what is different between `was` and `now`. What is the same in both stays there as it is, so what was changed
  * there since stays too. Without `was`, a key that `now` does not have stays: it can be new in the code.
  */
 export const follow = (to: any, was: any, now: any): void => {
   if (kind(was) !== kind(now)) was = undefined;
-  const list = kind(now) > 1, lists = list ? [to, was || to, now] : [], rows = lists.map((l: any[]) => new Map(l.map((row) => [row?.id, row])));
+  // A row is known by its id, and a text or a number, for example a tag, by itself
+  const list = kind(now) > 1, lists = list ? [to, was || to, now] : [], rows = lists.map((l: any[]) => new Map(l.map((row) => [kind(row) ? row.id : row, row])));
   if (list && rows.every((m, i) => !m.has(undefined) && m.size === lists[i].length)) {
-    // Each row has an id of its own, so the rows that are there stay, wherever they go
+    // Each is there once, so the rows that are there stay, wherever they go
     const [here, had, is] = rows;
-    is.forEach((row, id) => here.has(id) && text(had.get(id)) !== text(row) && follow(here.get(id), was && had.get(id), row));
-    now = both([...here.keys()], [...had.keys()], [...is.keys()]).map((id) => here.get(id) || is.get(id));
+    is.forEach((row, id) => here.has(id) && kind(row) && text(had.get(id)) !== text(row) && follow(here.get(id), was && had.get(id), row));
+    now = both([...here.keys()], [...had.keys()], [...is.keys()]).map((id) => here.get(id) ?? is.get(id));
     now.forEach((row: any, i: number) => to[i] === row || (to[i] = row));
     was = undefined;
   } else for (const k in { ...(list || was), ...now }) {

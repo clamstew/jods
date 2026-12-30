@@ -47,7 +47,7 @@ To choose between jods and other libraries, see the [comparison](./comparison).
 - **Version 4, December 2026:** the first version for production, with Web Components first. [What changed](./upgrading#from-version-3).
 - **Version 5:** less memory and less code. [What changed](./upgrading).
 - **Version 6:** change-based undo, `onUpdate` follows only what it reads, `jods/context` is removed, and sync has no default message size limit. [What changed](./upgrading#from-version-5).
-- **Version 7:** who listens hears once, when your code is done. `onUpdate()` and `json()` replace `subscribe()` and `getState()`. `jods/live` saves a store and shows it on every other screen. [What changed](./upgrading#from-version-6).
+- **Version 7:** who listens hears once, when your code is done. `onUpdate()` and `json()` replace `subscribe()` and `getState()`. `jods/persist` saves a store with one line, and `jods/live` shows it on every other screen. [What changed](./upgrading#from-version-6).
 
 The two on the homepage are **Pip** the squirrel, who holds your data, and **Dewey** the duck, who writes the code.
 

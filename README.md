@@ -165,7 +165,7 @@ function AcornStash() {
 | 🔋 **Many writes, one update** | Nothing to do for it. `flush()` when the next line needs the page |
 | 🌍 **Localization** | Opt-in `jods/i18n` over a plain locale + messages store |
 | ⚛️ **React / Preact** | `useJods` via `useSyncExternalStore` |
-| 💾 **Save and share** | On the device, in every tab, and with everybody else through your server, also offline (`jods/live`) |
+| 💾 **Save and share** | On the device and in every tab (`jods/persist`), and with everybody else through your server, also offline (`jods/live`) |
 | 🕰️ **History** | Undo and redo, with reactive `canUndo` / `canRedo` (`jods/history`) |
 | 🌐 **Stream** | Events from a server into a store (`jods/stream`) |
 | 🧩 **Zod-friendly** | `j` / `jod` aliases (`jods/zod`) |
@@ -189,7 +189,8 @@ More: [Bundle size](https://jods.run/bundle-size) · [API reference](https://jod
 | `jods/h` | `h` | +287 B | [Web Components](https://jods.run/guides/web-components) |
 | `jods/list` | `reconcileList` | +462 B | [Web Components](https://jods.run/guides/web-components#lists-and-inputs) |
 | `jods/history` | `history` | +1.59 kB | [Time-travel](https://jods.run/time-travel-debugging) |
-| `jods/live` | `persist`, `sync` | +6.47 kB | [Save and share](https://jods.run/guides/save-and-share) |
+| `jods/persist` | `persist` | +1.43 kB | [Save](https://jods.run/guides/save-and-share) |
+| `jods/live` | `persist`, `sync` | +6.47 kB | [Share](https://jods.run/guides/save-and-share#with-everybody-else) |
 | `jods/stream` | `stream` | +1.59 kB | [Streaming](https://jods.run/streaming) |
 | `jods/zod` | `j`, `jod` (peer: `zod`) | +28 B | [Zod](https://jods.run/zod-integration) |
 | `jods/react` | `useJods` | +1.17 kB | [Frameworks](https://jods.run/guides/framework-integrations) |
@@ -199,14 +200,20 @@ More: [Bundle size](https://jods.run/bundle-size) · [API reference](https://jod
 
 ```js
 import { store } from "jods";
-import { persist, sync } from "jods/live";
+import { persist } from "jods/persist";
 
 const settings = store({ theme: "dark" });
-persist(settings, "settings"); // still there after a reload
+persist(settings, "settings"); // still there after a reload, and in every tab
+```
+
+For a store that others change too, both come from `jods/live`:
+
+```js
+import { persist, sync } from "jods/live";
 
 const board = store({ cards: [] });
-persist(board, "board");
-sync(board, "/live"); // and everybody else has it too
+persist(board, "board"); // on this device, also offline
+sync(board, "/live"); // everybody else
 ```
 
 The server is a store too: [Save and share](https://jods.run/guides/save-and-share).

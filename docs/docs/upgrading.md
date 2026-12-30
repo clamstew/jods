@@ -73,29 +73,29 @@ class CartCount extends JodsElement {
 
 ### Save and share {#save-and-share}
 
-`jods/live` takes the place of `jods/persist` and `jods/sync`:
+`jods/persist` has one function now, `persist(store, key)`, and `jods/live` takes the place of `jods/sync`:
 
 | In 6.x | In 7.0 |
 | --- | --- |
-| `persist(todos, "todos")` from `jods/persist/local` | The same from `jods/live` |
+| `persist(todos, "todos")` from `jods/persist/local` | The same from `jods/persist`. For a store that is shared, from `jods/live` |
 | `jods/persist/session` | `persist(todos, "todos", sessionStorage)` |
 | `jods/persist/indexeddb`, or a storage from `jods/persist/adapters` | `localStorage`, if it is less than 5 MB. For your own server, `sync()` |
 | `persist(localStorage, [user, cart], { key })` from `jods/persist` | `persist(user, "user")` and `persist(cart, "cart")` |
 | `usePersist()` | `persist()` next to the store. If your server makes the HTML: `useEffect(() => persist(todos, "todos"), [])` |
 | `include`, `exclude`, `filter`, `NEVER_PERSIST` | A store of its own for [what should not be saved](./guides/save-and-share#on-this-device) |
 | `version` and `migrate`, `validate` | [Change the data](./guides/save-and-share#on-this-device) after `persist()` |
-| `debounceMs`, `throttleMs` | Nothing. Each change is saved as a small line of its own |
+| `debounceMs`, `throttleMs` | Nothing. It is saved when the code that changes something is done |
 | `onError` | [`open`](./guides/save-and-share#on-this-device) of what `persist()` gives back is `false` while nothing can be saved |
 | `clearPersisted()` | `localStorage.clear()`, and then `location.reload()` |
 | `sync(socket, todos)` from `jods/sync`, and a server that passes messages on | `sync(todos, "/live")` on the page, and `serve(todos, socket)` from `jods/live/server` on the server |
 | `protect`, `allowKeys`, `validateSchema` | [`canWrite`](./guides/save-and-share#who-may) on the server. What others should not see goes into another store |
 | `sync(new BroadcastChannel("todos"), todos)` | `persist()` alone does that, or `sync(todos, new BroadcastChannel("todos"))` |
 
-**What the code begins with is saved too, at the first visit.** In version 6 nothing was saved before the first change, so a new start value in the code reached everybody who had changed nothing. Now it does not. Keep texts and options of your code outside of the store.
-
 #### What version 6 has saved {#saved-data}
 
-It is not read by itself. This takes it over once:
+`persist()` from `jods/persist` loads it, if you give it the same key. Two things it does not load: two stores that were saved under one key, and what `jods/persist/indexeddb` has saved. If you used `version`, the store has it as a key now.
+
+`persist()` from `jods/live` saves in another way. This takes over what version 6 or `jods/persist` has saved, once:
 
 ```js
 import { persist } from "jods/live";
@@ -114,15 +114,15 @@ if (old) {
 - `store` is a third smaller, and so is `jods/history`.
 - An error in one subscriber no longer keeps the others from running.
 - What one click changes is drawn once, without `batch()`.
-- With `jods/live`, undo takes back only your own changes, not those of others.
-- Two tabs can change the same list at the same moment, and both changes stay.
+- Undo takes back only what was done on this page, not what came from other tabs or people.
+- Two tabs can change the same list at the same moment, and both changes stay. In version 6 one of them could be lost.
 - `jods/react` and `jods/preact` are less than half as large.
 
 ## From version 5 {#from-version-5}
 
 Most code for version 5 works as it is. `onUpdate()` and `subscribe()` now follow only what they read, the same rule as `computed()` and `JodsElement`. A callback that reads nothing still hears of every change. The change gives no error: some callbacks simply run less often.
 
-These changes came with 6.0. What it changed in `jods/persist` and `jods/sync` does not matter any more: [both are gone](#save-and-share).
+These changes came with 6.0. What it changed in `jods/persist` and `jods/sync` does not matter any more: [both are new](#save-and-share).
 
 | Change | What changed in 6.0 |
 | --- | --- |

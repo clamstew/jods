@@ -2,19 +2,12 @@
  * What `jods/live` is in development: the published functions from `./live/index`, with hints for what goes wrong only when
  * several people work at the same time. Who tries it alone does not see it. A wrong hint is worse than none, see index.dev.ts.
  */
-import { G, NODE } from "./core/store/engine";
+import { G } from "./core/store/engine";
+import { check, hint, place as at, until } from "./hint.dev";
 import type { Op } from "./live/changes";
 import { persist as persist0, sync as sync0 } from "./live/index";
 export type * from "./live/index";
 
-const said = new Set<string>();
-/** Once for each kind of place: the thousandth row has nothing new to say. */
-const hint = (kind: string, path: any[], text: string): void => {
-  const key = [kind, ...path.filter((step) => typeof step === "string")].join(".");
-  if (said.has(key)) return;
-  said.add(key);
-  console.warn("[jods] " + text);
-};
 /** `["tasks", [7], "text"]` as `tasks.7.text` */
 const name = (path: any[]): string => path.filter((step) => step !== true && step !== null).flat().join(".");
 /** The place of an object, from the copies that it is in. */
@@ -39,27 +32,25 @@ const hints: typeof G.live = {
     hint("twice", here, `${name(here)} is the same object as ${name(place(from))}. In a store that is saved or shared each place has its own, so it is a copy from now on. Better: keep only the id there`);
   },
 };
-/** Set in the call: a bundler can leave out what a module does when it loads. The published functions throw here too, only without a text that helps. */
+/** Set in the call: a bundler can leave out what a module does when it loads. */
 const begin = (call: string, store: any, second: any, what: string): void => {
   G.live = hints;
-  // In jods 6 the store came second in some of them
-  if (!store?.[NODE]) throw TypeError(`[jods] ${call}: the first argument has to be a store.`);
-  if (typeof second !== "string" && typeof second !== "function" && !second?.addEventListener) throw TypeError(`[jods] ${call}: the second argument has to be ${what}.`);
+  check("live", call, store, typeof second === "string" || typeof second === "function" || !!second?.addEventListener, what);
 };
 export const persist: typeof persist0 = (store, key, storage) => {
   begin("persist(store, key)", store, key, 'the name that it is saved under, such as "todos"');
-  if (storage && !storage.getItem) hint("place", [String(key)], "persist(store, key, storage): the third argument is a place such as sessionStorage, so nothing is saved now. There are no options: what should not be saved goes into a store of its own.");
-  const end = persist0(store, key, storage);
-  // jods 6 saved under the key itself. A moment later: maybe the app takes it over now
+  at(String(key), storage);
+  const end = until(store, persist0(store, key, storage));
+  // jods 6 saved under the key itself, and so does jods/persist. A moment later: maybe the app takes it over now
   if (typeof key === "string") setTimeout(() => {
     try {
       const old = JSON.parse((storage || localStorage).getItem(key)!);
-      if (Object.keys(old).some((k) => k in store)) hint("old", [key], `There is "${key}" from an older version of jods on this device, and it is not loaded: since version 7 it is saved in another way. How to take it over: https://jods.run/docs/upgrading#saved-data`);
+      if (Object.keys(old).some((k) => k in store)) hint("old", [key], `There is "${key}" from jods/persist or from jods 6 on this device, and it is not loaded: jods/live saves in another way. How to take it over: https://jods.run/docs/upgrading#saved-data`);
     } catch {} // there is none
   });
   return end;
 };
 export const sync: typeof sync0 = (store, to) => {
   begin("sync(store, to)", store, to, 'the address of a server, such as "/live", a channel to other tabs, or a function that opens the connection');
-  return sync0(store, to);
+  return until(store, sync0(store, to));
 };

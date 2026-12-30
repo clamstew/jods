@@ -19,7 +19,8 @@ Un bundler solo toma lo que importas. Así que empieza con `store` y suma lo que
 | `jods/element` | +1,18 kB | Web Components | `JodsElement` |
 | `jods/html` | +2,93 kB | Plantillas HTML para ellos | `html` |
 | `jods/history` | +1,59 kB | Deshacer y viajar en el tiempo | `history` |
-| `jods/live` | +6,47 kB | Guardar en el dispositivo, y compartir con todos | `persist`, `sync` |
+| `jods/persist` | +1,43 kB | Guardar en este dispositivo | `persist` |
+| `jods/live` | +6,47 kB | Compartir con todos, y guardar | `persist`, `sync` |
 
 Tu framework y Zod no se cuentan, porque tu aplicación ya los tiene.
 
@@ -50,7 +51,9 @@ Las funciones comparten código, así que juntas pueden costar un poco menos que
 | `store` + `jods/element` + `jods/h` | 3,32 kB |
 | `store` + `jods/element` + `jods/html` | 5,92 kB |
 | `store` + `jods/react` | 3,04 kB |
+| `store` + `jods/element` + `jods/html` + `jods/persist` + `jods/history` | 8,7 kB |
 | `store` + `jods/element` + `jods/html` + `jods/live` + `jods/history` | 13,77 kB |
+| `store` + `jods/react` + `jods/persist` + `jods/history` | 5,9 kB |
 | `store` + `jods/react` + `jods/live` + `jods/history` | 10,96 kB |
 
 ## ¿Es pequeño? {#compared}
@@ -59,7 +62,7 @@ Depende de con qué lo compares. Zustand, Valtio y Preact Signals son más peque
 
 Si el tamaño es lo más importante:
 
-- `persist()` y `sync()` están hechos de las mismas piezas. Con uno de los dos en tu aplicación, el otro añade poco. Para guardar uno o dos valores, `localStorage.setItem()` en un `onUpdate()` ocupa menos.
+- Si un store es solo para este dispositivo, usa `persist()` de `jods/persist`. El de `jods/live` trae lo que hace falta para compartir. Para guardar uno o dos valores, `localStorage.setItem()` en un `onUpdate()` ocupa menos.
 - Usa `jods/h` en vez de `jods/html` para Web Components. Entonces mantienes tú los elementos. Consulta [Cuándo usar cuál](./guides/web-components#when-to-use-which).
 - Para un único widget pequeño, quizá no necesites jods. Consulta [a mano](./guides/web-components#by-hand).
 
@@ -83,6 +86,7 @@ La CI falla cuando una entrada supera su límite en [`.size-limit.json`](https:/
 | `jods/list` | 584 B | 600 B |
 | `jods/history` | 2,60 kB | 2,65 kB |
 | `jods/batch` | 846 B | 871 B |
+| `jods/persist` | 3,29 kB | 3,35 kB |
 | `jods/live` | 8,38 kB | 8,52 kB |
 | `jods/live/server` | 7,43 kB | 7,56 kB |
 | `jods/stream` | 2,52 kB | 2,58 kB |

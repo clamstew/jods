@@ -94,7 +94,7 @@ function Counter() {
 - **El texto que se escribe es un solo paso.** El paso termina tras una pausa de un segundo, o cuando se escribe aquí cualquier otra cosa: otro campo, un botón. Borrar o pegar empieza un paso nuevo, para que deshacer pueda recuperar el texto. Una casilla, un control deslizante y una lista de opciones son un paso cada vez. Funciona cuando el manejador de `input` escribe en el store, no cuando lo hace más tarde un temporizador o una petición. Antes de la 4.7, cada letra es un paso.
 - **Con `throttleMs: 300`,** todos los cambios en los 300 ms que siguen al primero son un solo paso. Va bien para valores que cambian solos, como una respuesta que llega por partes. El siguiente cambio empieza un paso nuevo.
 - **`flush()` termina un paso ahora.** Seguir en el mismo campo empieza entonces uno nuevo.
-- **Deshacer quita solo lo que se hizo en esta página.** En un store que se guarda o se comparte con [`jods/live`](./guides/save-and-share#undo), los cambios de otras pestañas y personas no son pasos aquí, y se quedan.
+- **Deshacer quita solo lo que se hizo en esta página.** En un store que [se guarda o se comparte](./guides/save-and-share#undo), los cambios de otras pestañas y personas no son pasos aquí, y se quedan.
 - **Pon en stores distintos lo que no debe deshacerse junto.**
 - **Después de deshacer, un cambio nuevo borra los pasos para rehacer.**
 - **Los valores `computed()` se adaptan.** Se vuelven a calcular con el estado restaurado.
