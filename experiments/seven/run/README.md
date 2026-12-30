@@ -53,10 +53,11 @@ Only this computer can open the page, unless you say `--host` or `--name`. Pages
 ## Checks
 
 - `src/__tests__/run`: 22 tests. Messages in all sizes and cut at any place, `.ts`, `index.html`, a new start, other websites, files that nobody may read
-- `START="$PWD/bin/jods.mjs todo-app.js --data DATA" node experiments/seven/blind/check.mjs experiments/seven/run`: the same 20 checks that the six agents' apps had to pass, in real browsers. 20 of 20
+- `START="$PWD/bin/jods.mjs todo-app.js --data DATA" node experiments/seven/blind/check.mjs experiments/seven/run`: the same 20 checks that the six agents' apps had to pass. 20 of 20 in Chromium, Firefox and WebKit
+- `COMMAND="$PWD/bin/jods.mjs" MODULES=<folder> node experiments/seven/usage-test.mjs experiments/seven/run/USAGE.md`: the code of [the guide](./USAGE.md), with the command. Without `COMMAND` with a server of its own
 
 ## Open questions
 
 1. Is it part of jods 7, a package of its own, or neither?
-2. An agent has to know that it is there. The guide would begin with it. We have not measured yet whether agents are faster with it.
+2. An agent has to know that it is there. [This guide](./USAGE.md) begins with it. We have not measured yet whether agents are faster with it.
 3. Until 7.0 is on npm, `npx jods` says that there is no such command: 6.x has none.
