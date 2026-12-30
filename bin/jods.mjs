@@ -5,7 +5,7 @@ import { createServer } from "node:http";
 import * as node from "node:module";
 import { isIP } from "node:net";
 import { networkInterfaces } from "node:os";
-import { basename, dirname, extname, join, resolve } from "node:path";
+import { basename, dirname, extname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { store } from "jods";
 import { persist, serve } from "jods/live/server";
@@ -98,7 +98,12 @@ const room = (path) => {
 };
 /** Those that somebody opened before count too: they are in the folder. */
 const names = () => [...new Set([...rooms.keys(), ...(existsSync(kept) ? readdirSync(kept) : []).filter((one) => one.endsWith(".jsonl")).map((one) => "/" + decodeURIComponent(one.slice(0, -6)))])];
-const helpers = helped && (await import("./agents.mjs")).agents({ names, room, code: () => readFileSync(file, "utf8"), url: () => `http://localhost:${port}`, version: JSON.parse(readFileSync(own + "package.json", "utf8")).version });
+/** The app as text, for agents: its file, and the files next to it that the page has loaded from there */
+const code = () => {
+  const all = new Set([resolve(file), ...loaded].filter((at) => /\.m?[jt]s$/.test(at) && at.startsWith(folder) && !at.startsWith(own + "dist") && !at.includes("node_modules") && existsSync(at)));
+  return [...all].map((at) => (all.size > 1 ? `// ---- ${relative(folder, at)}\n` : "") + readFileSync(at, "utf8")).join("\n");
+};
+const helpers = helped && (await import("./agents.mjs")).agents({ names, room, code, url: () => `http://localhost:${port}`, version: JSON.parse(readFileSync(own + "package.json", "utf8")).version });
 
 // ---- The server
 

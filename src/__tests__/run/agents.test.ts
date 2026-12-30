@@ -220,7 +220,9 @@ describe.skipIf(!built)("an agent in the app", () => {
 describe.skipIf(!built)("npx jods todo-app.js --agents", () => {
   const run = async (...args: string[]) => {
     const at = mkdtempSync(join(tmpdir(), "jods-agents-"));
-    writeFileSync(join(at, "todo-app.js"), `import { store } from "jods";\n`);
+    writeFileSync(join(at, "todo-app.js"), `import { store } from "jods";\nimport "./row.js";\n`);
+    writeFileSync(join(at, "row.js"), "// what a row has\n");
+    writeFileSync(join(at, "secret.js"), "// nobody has loaded this\n");
     const child = spawn(process.execPath, [resolve("bin/jods.mjs"), "todo-app.js", "--port", "0", ...args], { cwd: at, env: { ...process.env, PORT: "" } });
     done.push(() => (child.kill("SIGKILL"), rmSync(at, { recursive: true, force: true })));
     let said = "";
@@ -245,6 +247,10 @@ describe.skipIf(!built)("npx jods todo-app.js --agents", () => {
     expect((await send(port, "/", null)).text).toContain(`src="/@agents.js"`);
     expect((await send(port, "/@agents.js", null)).code).toBe(200);
     expect((await send(port, "/mcp", hello)).text).toContain(`Nobody has opened the app yet. Open http://localhost:${port} in a browser`);
+    const code = async () => JSON.parse((await send(port, "/mcp", hello.replace('"read"', '"code"'))).text).result.content[0].text;
+    expect(await code()).toBe(`import { store } from "jods";\nimport "./row.js";\n`);
+    await send(port, "/row.js", null);
+    expect(await code()).toBe(`// ---- todo-app.js\nimport { store } from "jods";\nimport "./row.js";\n\n// ---- row.js\n// what a row has\n`);
     expect((await send(port, "/mcp", '{"jsonrpc":"2.0","method":"notifications/initialized"}'))).toEqual({ code: 202, text: "" });
     expect((await send(port, "/mcp", null)).code).toBe(405);
     expect((await send(port, "/@agents", "x")).code).toBe(400);

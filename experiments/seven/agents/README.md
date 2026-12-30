@@ -36,7 +36,7 @@ Most apps that let an agent in need an API for it, then tools for that API, then
 | | |
 | --- | --- |
 | `read` | the data, what still waits for a yes, and what people said to the last proposals |
-| `code` | the code of the page |
+| `code` | the code of the page, with the files next to it that it imports |
 | `propose` | a list of changes: `set`, `add`, `remove`, `move`. All of them or none. A path has the `id` of a row and not its position: `["todos", "a1", "done"]`. So it is still right when somebody adds a row in the meantime |
 
 If something is not possible, the answer says what is there, so the agent can do it right the next time: `Nothing is proposed. Change 2: There is nothing at ["todos","z"]. There is: ["a","b"]`.
@@ -62,5 +62,5 @@ Nothing in any app. In the npm package 270 more lines, 6 kB. There is no depende
 
 ## Checks
 
-- `src/__tests__/run/agents.test.ts`: 10 tests
+- `src/__tests__/run/agents.test.ts`: 12 tests. One of them makes 150 random programs: what is accepted has to be what plain JavaScript does
 - `node experiments/seven/agents/check.mjs`: two people in two browsers and an agent with the official MCP client. One of them types while the proposals come in. 22 checks, in Chromium, Firefox and WebKit

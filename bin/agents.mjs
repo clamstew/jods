@@ -13,7 +13,7 @@ const tools = [{
   annotations: { readOnlyHint: true },
 }, {
   name: "code",
-  description: "The code of the page, one short file. It says what the data means, for example which keys a new row needs.",
+  description: "The code of the page, it is short. It says what the data means, for example which keys a new row needs.",
   inputSchema: { type: "object", properties: {} },
   annotations: { readOnlyHint: true },
 }, {
