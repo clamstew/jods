@@ -24,107 +24,123 @@ export type HtmlResult = {
   [jodsRender](root: ParentNode, hyd?: number): void | boolean;
 };
 
-const MARK = /^\/?j\w+#\d+$/; // MARK: SSR hole comment
-const txt = (v: any): Text => document.createTextNode(v); // txt: make a text node
-
-const skip = (n: any, stop: any, keep?: string | number): any => {
-  // skip: drop markers and junk until a kept node. stop: end of this adopt range. keep: static comment to leave in place
-  while (n && n !== stop) {
-    if (n.nodeType === 8 && MARK.test(n.data)) {
-      const gone = n.nextSibling; // gone: node after the marker, saved before remove
-      n.remove();
-      n = gone;
-    } else if (n.nodeType - 3 ? n.nodeType === 8 && n.data !== keep : !n.data.trim() && keep != 1) n = n.nextSibling; // 1: keep whitespace in a text hole
-    else break;
-  }
-  return n;
-};
-
 /**
- * Takes over the nodes of the page that show `result`: those in `parent`, from `from` up to `stop`.
- * own: the first of its own nodes, when it stands in a hole. Without it, `parent` has nothing else.
- * Gives [the Inst, the next node], or nothing when the nodes are other ones.
+ * A place among the nodes that the server sent for `p`. n: the next of them. b: the text in front of it that nothing
+ * has taken yet, with a space at both ends. o: the server had another value here, so there can be more text than we
+ * look for. m: the nodes of the app.
  */
-const adopt = (result: any, parent: any, from: any, stop: any, own?: Node[]): any => {
-  const { strings, values } = result, t = getTemplate(strings, inSvg(parent)), at: any[] = []; // at: the node of each part
-  // walk: goes through the children of a node of the template and those of a node of the page. ln: where
-  // it is on the page. mine: gets the nodes. Gives the next node, or false
-  const walk = (proto: any, live: any, ln: any, stop: any, mine: Node[]): any => {
-    for (let p = proto.firstChild; p; p = p.nextSibling) {
-      const part = t.parts.find((x) => x.el === p);
-      let node: any;
-      if (part && !part.t) {
-        const taken = takeHole(part.g ? part.g(values) : values[part.i], live, ln, stop, p.nextSibling);
-        if (!taken) return false;
-        [ln, node] = taken;
-      } else if (p.nodeType === 3 && !p.data.trim()) continue;
-      else {
-        node = skip(ln, stop, p.nodeType === 8 ? p.data : undefined);
-        if (!node || node === stop || node.nodeType !== p.nodeType) return false;
-        if (p.nodeType === 1) {
-          if (node.localName !== p.localName) return false;
-          const rest = walk(p, node, node.firstChild, null, []);
-          if (rest === false || skip(rest, null)) return false;
-        } else if (node.data !== p.data) {
-          // The HTML parser made one text of this one and the next.
-          if (p.nodeType === 8 || !node.data.startsWith(p.data)) return false;
-          node.splitText(p.data.length);
-        }
-        ln = node.nextSibling;
-      }
-      mine.push(node);
-      t.parts.forEach((x, i) => x.el === p && (at[i] = node));
-    }
-    return ln;
-  };
-  const n = own || [], next = walk(t.root.parentNode || t.root, parent, from, stop, n);
-  if (next === false || (!own && skip(next, stop))) return;
-  const inst = Object.assign(Object.create(Inst.prototype), { t, s: strings, k: values[t.key] ?? undefined, v: [], n, at });
-  inst.set(values, 1);
-  return [inst, next];
+type Place = { p: any; n: any; b: string; o?: unknown; m: Set<any> };
+
+const spaces = (s: string): string => s.replace(/\s+/g, " ");
+const put = (at: Place, node: any): any => at.p.insertBefore(node, at.n);
+
+/** Adds the nodes of the app that are among the values to `m`. */
+const mine = (v: any, m: Set<any>): Set<any> => {
+  if (v instanceof Result) mine((v as any).values, m);
+  else if (Array.isArray(v)) v.forEach((x) => mine(x, m));
+  else if (v?.nodeType) m.add(v);
+  return m;
 };
 
-const takeText = (want: string, parent: any, ln: any, stop: any, bound: any): any => {
-  let node: any = ln?.nodeType === 3 && ln !== stop ? ln : null;
-  if (!node) parent.insertBefore((node = txt(want)), ln || stop);
-  else if (bound?.nodeType === 3 && bound.data && node.data !== want && node.data.endsWith(bound.data)) {
-    const cut = node.data.length - bound.data.length;
-    if (cut) ln = node.splitText(cut);
-    else parent.insertBefore((node = txt("")), ln);
-  } else {
-    if (want && node.data !== want && node.data.startsWith(want)) node.splitText(want.length);
-    ln = node.nextSibling;
+/** Takes the texts and the comments of the server away, up to the next element or `stop`. Is all of it known? */
+const clear = (at: Place, stop?: any): unknown => {
+  let more = "";
+  for (let n: any; (n = at.n) && n !== stop && n.nodeType !== 1; n.remove()) {
+    at.n = n.nextSibling;
+    if (n.nodeType === 3) more += n.data;
   }
-  return [ln, node];
+  if (more) at.b = spaces(` ${more} `); // once: there can be thousands of values in one text
+  return at.o || !at.b.trim();
 };
 
-/**
- * Takes over what the server put into a hole. bound: the node of the template after the hole.
- * Gives [the next node, the text node of the hole], or nothing.
- */
-const takeHole = (value: any, parent: any, from: any, stop: any, bound: any): any => {
-  if (value == null || typeof value !== "object") {
-    const want = value == null || typeof value === "boolean" ? "" : String(value); // want: text this hole should show
-    return takeText(want, parent, skip(from, stop, want && !want.trim() ? 1 : undefined), stop, bound);
+/** Goes past the next element. */
+const pass = (at: Place): void => {
+  at.n = at.n.nextSibling;
+  at.b = "";
+  at.o = 0;
+};
+
+/** The node that shows `want`. fixed: it is a text of the template, so the server has to have it too. */
+const takeText = (at: Place, want: string, fixed?: boolean): any => {
+  const n = at.n;
+  if (!at.b && n?.nodeType === 3 && n.data === want) {
+    at.n = n.nextSibling;
+    return n; // just that text: it stays, and so does what someone has selected in it
   }
-  let ln = skip(from, stop);
-  const end: any = txt(""); // end: empty text node after the hole content
-  end[SHOWN] = [];
+  clear(at);
+  let w = spaces(want), has = at.b;
+  if (!fixed) {
+    w = w.trim();
+    has = has.trimStart();
+    const same = w && has.startsWith(w);
+    if (same) at.b = has.slice(w.length);
+    // "1" now, and "12" or "1.50" on the server: another number. "Save" now, and "Saved" on the server: another template.
+    at.o ||= !same || /^[.,:]?\d/.test(at.b);
+  } else if (w.trim()) {
+    // With its spaces: " read" is not in "3 unread". In front of it is only what another value explains.
+    const i = has.indexOf(w);
+    if (i < 0 || (!at.o && has.slice(0, i).trim())) return;
+    at.b = has.slice(i + w.trimEnd().length);
+    at.o = 0;
+  }
+  return put(at, document.createTextNode(want));
+};
+
+/** Takes over what the server put into a hole, and gives the text node of the hole. */
+const takeHole = (at: Place, value: any): any => {
+  if (value == null || typeof value !== "object") return takeText(at, value == null || typeof value === "boolean" ? "" : String(value));
+  const shown: any[] = [];
   for (const item of flat(value)) {
-    ln = skip(ln, stop);
-    if (item instanceof Result) {
-      // It starts with a node of its own, so other rows can go in front of it.
-      const nested = adopt(item, parent, ln, stop, [parent.insertBefore(txt(""), ln || stop)]);
-      if (!nested) return;
-      end[SHOWN].push(nested[0]);
-      ln = nested[1];
-    } else {
-      if (ln === item) ln = ln.nextSibling;
-      end[SHOWN].push((item[HOME] = { n: [item] }));
+    let c: any;
+    if (item instanceof Result) c = adopt(item, at, true);
+    else {
+      // A node of the app. Is it there already? Then it stays where it is: moved, a field would lose the focus
+      const known = clear(at, item);
+      if (at.n !== item) put(at, item);
+      else if (known) pass(at);
+      else return;
+      c = item[HOME] = { n: [item] };
     }
+    if (!c) return;
+    shown.push(c);
   }
-  parent.insertBefore(end, ln || stop);
-  return [ln, end];
+  const end = put(at, document.createTextNode(""));
+  end[SHOWN] = shown;
+  return end;
+};
+
+/**
+ * Makes the Inst of `result` with the elements that the server sent. Everything else is new, so the page is what
+ * `jods/html` draws, whatever space and comments the server had. Its texts only say if this is the same template:
+ * nothing comes back when it is not, and then the caller draws all of it.
+ */
+const adopt = (result: any, at: Place, nested?: boolean): any => {
+  const { strings, values } = result, t = getTemplate(strings, inSvg(at.p)), els: any[] = [], own: Node[] = []; // els: the node of each part
+  const walk = (proto: any, at: Place, mine?: Node[]): any => {
+    for (let p = proto.firstChild; p; p = p.nextSibling) {
+      const hole = t.parts.find((x) => x.el === p && !x.t);
+      let node: any;
+      if (hole) node = takeHole(at, hole.g ? hole.g(values) : values[hole.i]);
+      else if (p.nodeType === 3) node = takeText(at, p.data, true);
+      else if (p.nodeType === 8) node = put(at, p.cloneNode());
+      else {
+        if (!clear(at) || (node = at.n)?.localName !== p.localName || at.m.has(node)) return;
+        const inside: Place = { p: node, n: node.firstChild, b: "", m: at.m };
+        // Empty in the template: what the server put into a <textarea> is its value, and into a component what that renders
+        if ((p.firstChild || !/-|^textarea$/.test(p.localName)) && (!walk(p, inside) || !clear(inside) || inside.n)) return;
+        pass(at);
+      }
+      if (!node) return;
+      mine?.push(node);
+      t.parts.forEach((x, i) => x.el === p && (els[i] = node));
+    }
+    return true;
+  };
+  if (!walk(t.root.parentNode || t.root, at, own) || (!nested && (!clear(at) || at.n))) return;
+  if (nested && !own[0]) own.push(put(at, document.createTextNode(""))); // it needs a node to have a place among others
+  const inst = Object.assign(Object.create(Inst.prototype), { t, s: strings, k: values[t.key] ?? undefined, v: [], n: own, at: els });
+  inst.set(values, 1);
+  return inst;
 };
 
 /**
@@ -137,10 +153,9 @@ export function html(strings: TemplateStringsArray, ...values: HtmlValue[]): Htm
   const r: any = new Result(strings, values);
   r[jodsHydrate] = 1; // hyd: this result can adopt SSR nodes
   r[jodsRender] = (root: ParentNode, hyd?: number) => {
-    if (!hyd) return paint(root, r);
-    const made = root.firstChild && adopt(r, root, root.firstChild, null);
+    const made = hyd && root.firstChild && adopt(r, { p: root, n: root.firstChild, b: "", m: mine(values, new Set()) });
     if (!made) return paint(root, r), false;
-    (root as any)[ROOT] = made[0];
+    (root as any)[ROOT] = made;
     return true;
   };
   return r;

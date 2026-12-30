@@ -345,7 +345,7 @@ describe("static hydrate event adoption", () => {
     expect(el.querySelector("button")).toBe(button);
   });
 
-  it("falls back cleanly when a static template comment is missing from SSR HTML", async () => {
+  it("does not need the comments of the template in the HTML of the server", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     let clicks = 0;
     class Box extends JodsElement {
@@ -358,16 +358,14 @@ describe("static hydrate event adoption", () => {
     define(tag, Box);
     const el = document.createElement(tag);
     el.innerHTML = `<div><button>Go</button></div>`;
+    const button = el.querySelector("button") as HTMLButtonElement;
     document.body.appendChild(el);
 
-    const button = el.querySelector("button") as HTMLButtonElement;
-    expect(button).toBeTruthy();
+    expect(el.querySelector("button")).toBe(button);
     button.click();
     await tick();
     expect(clicks).toBe(1);
-    expect(warn.mock.calls.map((c) => String(c[0])).join("\n")).toMatch(
-      /did not match the template/
-    );
+    expect(warn).not.toHaveBeenCalled();
   });
 
   it("leaves default jods/html unchanged: static hydrate still skips the first paint", async () => {

@@ -71,6 +71,35 @@ describe("JodsElement static hydrate", () => {
     expect(live.textContent).toBe("2");
   });
 
+  it.each(["outer", "inner"])("keeps the fields of a component and of one inside it, %s first", async (first) => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const s = store({ name: "Ada", n: 1 }), outer = uniqueName("hy-outer"), inner = uniqueName("hy-inner");
+    const parts = [`<label>`, ` <input></label><${inner}></${inner}>`], strings = Object.assign(parts, { raw: parts });
+    class Inner extends JodsElement {
+      static hydrate = true;
+      render() {
+        return html`<label>${s.n} pieces <input></label>`;
+      }
+    }
+    class Outer extends JodsElement {
+      static hydrate = true;
+      render() {
+        return html(strings, s.name); // `<label>${s.name} <input></label><hy-inner-1></hy-inner-1>`
+      }
+    }
+    document.body.innerHTML = `<${outer}><label>Ada <input></label><${inner}><label>1 pieces <input></label></${inner}></${outer}>`;
+    const fields = Array.from(document.querySelectorAll("input"));
+    fields.forEach((field, i) => (field.value = `typed ${i}`));
+    for (const name of first === "outer" ? [outer, inner] : [inner, outer]) define(name, name === outer ? Outer : Inner);
+    s.name = "Grace";
+    s.n = 2;
+    await tick();
+    expect(document.body.textContent).toBe("Grace 2 pieces ");
+    expect(Array.from(document.querySelectorAll("input"))).toEqual(fields);
+    expect(fields.map((field) => field.value)).toEqual(["typed 0", "typed 1"]);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
   it("reuses an open DSD shadowRoot, preserves nodes on connect, and commits on first mutation", async () => {
     const s = store({ n: 3 });
     class Shadowed extends JodsElement {

@@ -67,6 +67,217 @@ describe("jods/html/hydrate SSR-walk adapter", () => {
     expect(comments(root)).toEqual([]);
   });
 
+  it.each<[string, (a: string, b: string) => ReturnType<typeof html>, string]>([
+    ["two values", (a, b) => html`<p>${a} ${b}</p>`, "<p>Ada Lovelace</p>"],
+    ["a value and an element", (a, b) => html`<p>${a} <b>${b}</b></p>`, "<p>Ada <b>Lovelace</b></p>"],
+    ["an element and a value", (a, b) => html`<p><b>${a}</b> ${b}</p>`, "<p><b>Ada</b> Lovelace</p>"],
+    ["values in a row of a list", (a, b) => html`<p>${[a, b].map((x) => html`${x} `)}</p>`, "<p>Ada Lovelace </p>"],
+    ["values on two lines", (a, b) => html`<p>${a}
+      ${b}</p>`, "<p>Ada\n      Lovelace</p>"],
+  ])("keeps the space between %s", (_, view, server) => {
+    // With the values of the server, and with other ones: the visitor has saved something.
+    for (const [a, b] of [["Ada", "Lovelace"], ["Grace", "Hopper"], ["", ""]]) {
+      const root = document.createElement("div");
+      root.innerHTML = server;
+      const p = root.querySelector("p");
+      adopt(root, view(a, b));
+      expect(root.innerHTML).toBe(server.replace("Ada", a).replace("Lovelace", b));
+      expect(root.querySelector("p")).toBe(p);
+      render(root, view("Alan", "Turing"));
+      expect(root.innerHTML).toBe(server.replace("Ada", "Alan").replace("Lovelace", "Turing"));
+      expect(root.querySelector("p")).toBe(p);
+    }
+  });
+
+  it("does not take another template for this one when its text is another", () => {
+    const view = (ready: boolean) => html`<form>${ready ? html`<button>Save</button>` : html`<button disabled>Loading</button>`}</form>`;
+    const root = document.createElement("div");
+    root.innerHTML = "<form><button disabled>Loading</button></form>";
+    adopt(root, view(true));
+    expect(root.innerHTML).toBe("<form><button>Save</button></form>");
+  });
+
+  it.each<[string, (a: any) => ReturnType<typeof html>, string, any, any]>([
+    ["with its text on a line of its own", (a) => html`<label>${a} <input></label>`, "<label>\n  Name <input>\n</label>", "Name", "Nom"],
+    ["with a comment in front of a text", (a) => html`<p>Hello ${a} <input></p>`, "<p><!-- x -->Hello <!-- y -->Ada <input></p>", "Ada", "Bob"],
+    ["with another value in front of a template", (a) => html`<p>${a}${a && html`<input>`}</p>`, "<p>1<input></p>", 2, 3],
+    ["with a longer number", (a) => html`<p>${a}<input></p>`, "<p>1.50<input></p>", 1, 12],
+    ["with a text in a <textarea>", (a) => html`<form><textarea .value=${a}></textarea><input></form>`, "<form><textarea>Hi</textarea><input></form>", "Hi", "Ho"],
+    ["in a component that gets its content from the template", (a) => html`<x-card>${a} <input></x-card>`, "<x-card>Ada <input></x-card>", "Ada", "Bob"],
+    ["with another component that drew itself already", (a) => html`<p>${a} <x-icon></x-icon><input></p>`, "<p>Ada <x-icon><svg></svg></x-icon><input></p>", "Ada", "Bob"],
+    ["without a node of the app", (a) => html`<div>${[document.createElement("canvas"), html`<input title=${a}>`]}</div>`, "<div><input></div>", "a", "b"],
+  ])("keeps the fields of a server %s", (_, view, server, now, later) => {
+    const root = document.createElement("div"), right = document.createElement("div");
+    root.innerHTML = server;
+    const field = root.querySelector("input")!;
+    field.value = "typed";
+    expect(adopt(root, view(now))).toBe(true);
+    for (const value of [now, later]) {
+      render(root, view(value));
+      render(right, view(value));
+      expect(root.querySelector("input")).toBe(field);
+      expect(field.value).toBe("typed");
+      const text = root.querySelector("textarea"), icon = right.querySelector("x-icon");
+      if (icon) icon.innerHTML = "<svg></svg>";
+      if (text) expect(text.value).toBe(value);
+      else expect(root.innerHTML).toBe(right.innerHTML);
+    }
+  });
+
+  it("takes the space next to a value along when its row moves", () => {
+    const view = (list: string[]) => html`<p>${list.map((k) => html`<b key=${k}>${k}</b> <i>${k}</i> `)}</p>`;
+    const root = document.createElement("div");
+    root.innerHTML = "<p><b>1</b> <i>1</i> <b>2</b> <i>2</i> </p>";
+    const [one, two] = Array.from(root.querySelectorAll("b"));
+    expect(adopt(root, view(["1", "2"]))).toBe(true);
+    render(root, view(["2", "1"]));
+    expect(root.innerHTML).toBe("<p><b>2</b> <i>2</i> <b>1</b> <i>1</i> </p>");
+    expect(Array.from(root.querySelectorAll("b"))).toEqual([two, one]);
+  });
+
+  it("does not leave a button switched off when the server had another template with more text", () => {
+    let clicks = 0;
+    const view = (saving: boolean) => (saving ? html`<button disabled>${"Save"}…</button>` : html`<button @click=${() => clicks++}>${"Save"}</button>`);
+    const root = document.createElement("div");
+    root.innerHTML = "<button disabled>Save…</button>";
+    expect(adopt(root, view(false))).toBe(false);
+    root.querySelector("button")!.click();
+    expect(root.innerHTML).toBe("<button>Save</button>");
+    expect(clicks).toBe(1);
+  });
+
+  it.each<[string, () => ReturnType<typeof html>]>([
+    // The server had another template, with a text that has this one inside. Its attributes would stay
+    ['<a href="/unfollow">unfollow</a>', () => html`<a href="/follow">follow</a>`],
+    ["<button disabled>Cannot save</button>", () => html`<button>save</button>`],
+    ['<b class="hot">3 unread</b>', () => html`<b>${0} read</b>`],
+    ["<button disabled>Saved</button>", () => html`<button>${"Save"}</button>`],
+    ["<button disabled>Saved</button>", () => html`<button>Save ${""}</button>`],
+    ["<i>5k</i>", () => html`<b>${5}</b>`],
+    ['<b class="k">5k</b>', () => html`<b>${5}</b>`],
+  ])("does not take %s for this template", (server, view) => {
+    const root = document.createElement("div"), right = document.createElement("div");
+    root.innerHTML = server;
+    render(right, view());
+    expect(adopt(root, view())).toBe(false);
+    expect(root.innerHTML).toBe(right.innerHTML);
+  });
+
+  it.each<[string, string, (a: any) => ReturnType<typeof html>]>([
+    ["one space where a comment of the template has two", "<p>Hello you<input></p>", (a) => html`<p>Hello <!-- x --> you${a}<input></p>`],
+    ["an empty value next to a text", "<p> items<input></p>", (a) => html`<p>${a} items<input></p>`],
+    ["an empty value after a text", "<p>Hello<input></p>", (a) => html`<p>Hello ${a}<input></p>`],
+    ["a value with a space of its own", "<p>Ada items<input></p>", () => html`<p>${"Ada "}items<input></p>`],
+  ])("knows %s", (_, server, view) => {
+    const root = document.createElement("div");
+    root.innerHTML = server;
+    const field = root.querySelector("input");
+    expect(adopt(root, view(""))).toBe(true);
+    expect(root.querySelector("input")).toBe(field);
+  });
+
+  it("draws anew when a text of the template is not there, or one is left", () => {
+    const view = (a: string) => html`<p>Hello ${a}</p>`;
+    for (const server of ["<p>Bye Ada</p>", "<p></p>", "<p>Hello Ada!</p>", "<p>Hello Ada</p>more", "<p>Hello Ada</p><p></p>", "<p>Hello Ada<b></b></p>"]) {
+      const root = document.createElement("div");
+      root.innerHTML = server;
+      expect(adopt(root, view("Ada")), server).toBe(false);
+      expect(root.innerHTML).toBe("<p>Hello Ada</p>");
+    }
+    // Another value explains more text only in its own place
+    for (const [server, then] of [
+      ["<p>Bob. Bye<b></b></p>", (a: string) => html`<p>${a}.<b></b></p>`],
+      ["<p>Bob<b></b> Bye</p>", (a: string) => html`<p>${a}<b></b></p>`],
+    ] as const) {
+      const root = document.createElement("div");
+      root.innerHTML = server;
+      expect(adopt(root, then("Ada")), server).toBe(false);
+    }
+  });
+
+  it("keeps the place of an empty template in a list", () => {
+    const view = (now: boolean) => html`<div>${[now ? html`<i>1</i>` : html`<b>2</b>`, html``]}<hr></div>`;
+    const root = document.createElement("div");
+    root.innerHTML = "<div><i>1</i><hr></div>";
+    expect(adopt(root, view(true))).toBe(true);
+    render(root, view(false));
+    expect(root.innerHTML).toBe("<div><b>2</b><hr></div>");
+  });
+
+  it("keeps the text node that shows the same already, with what is selected in it", () => {
+    const root = document.createElement("div");
+    root.innerHTML = "<b>Ada</b>";
+    const text = root.querySelector("b")!.firstChild;
+    expect(adopt(root, html`<b>${"Ada"}</b>`)).toBe(true);
+    expect(root.querySelector("b")!.firstChild).toBe(text);
+  });
+
+  it("knows a node of the app that is on the page already", () => {
+    const root = document.createElement("div");
+    root.innerHTML = "<div>\n<canvas></canvas> <input></div>";
+    const chart = root.querySelector("canvas"), field = root.querySelector("input");
+    expect(adopt(root, html`<div>${chart} <input></div>`)).toBe(true);
+    expect(root.innerHTML).toBe("<div><canvas></canvas> <input></div>");
+    expect([root.querySelector("canvas"), root.querySelector("input")]).toEqual([chart, field]);
+    // What stands in front of it has to be known, as in front of any other element
+    root.innerHTML = "<div>more<canvas></canvas></div>";
+    expect(adopt(root, html`<div>${root.querySelector("canvas")}</div>`)).toBe(false);
+    expect(root.innerHTML).toBe("<div><canvas></canvas></div>");
+  });
+
+  it("does not move a node of the app that is in its place", () => {
+    const left: string[] = [];
+    customElements.define("x-stays", class extends HTMLElement {
+      disconnectedCallback() {
+        left.push("left");
+      }
+    });
+    const root = document.body.appendChild(document.createElement("div"));
+    root.innerHTML = "<label>Name <input></label><div><x-stays></x-stays></div>";
+    const field = root.querySelector("input")!, part = root.querySelector("x-stays");
+    field.focus();
+    expect(adopt(root, html`<label>Name ${field}</label><div>${[part]}</div>`)).toBe(true);
+    expect(document.activeElement).toBe(field);
+    expect(left).toEqual([]);
+    root.remove();
+  });
+
+  it("knows a text of the page that is a value", () => {
+    const root = document.createElement("div");
+    root.innerHTML = "<input><div>Some <b>bold</b></div>";
+    const field = root.querySelector("input"), inside = Array.from(root.querySelector("div")!.childNodes);
+    const view = (list: Node[]) => html`<input><div>${list}</div>`;
+    expect(adopt(root, view(inside))).toBe(true);
+    expect(root.querySelector("input")).toBe(field);
+    expect(Array.from(root.querySelector("div")!.childNodes).slice(0, 2)).toEqual(inside);
+    render(root, view([...inside].reverse()));
+    expect(root.innerHTML).toBe("<input><div><b>bold</b>Some </div>");
+  });
+
+  it("does not take an element of the app for one of the template", () => {
+    const view = (rows: string[], total: Node) => html`<ul>${rows.map((row) => html`<li>${row}</li>`)}${rows[2] ? total : html`${total}`}</ul>`;
+    for (const rows of [["a", "b"], ["a", "b", "c"]]) {
+      const root = document.createElement("div");
+      root.innerHTML = '<ul><li>a</li><li id="mine">Total 5</li></ul>';
+      const total = root.querySelector("#mine")!;
+      expect(adopt(root, view(rows, total))).toBe(false);
+      expect(root.innerHTML).toBe(`<ul>${rows.map((row) => `<li>${row}</li>`).join("")}<li id="mine">Total 5</li></ul>`);
+      expect(root.querySelector("#mine")).toBe(total);
+    }
+  });
+
+  it("shows a node of the app that the server did not have", () => {
+    const chart = document.createElement("canvas"), view = (n: number) => html`<div>${chart}</div><p>${n}</p>`;
+    const root = document.createElement("div");
+    root.innerHTML = "<div></div><p>1</p>";
+    const p = root.querySelector("p");
+    adopt(root, view(1));
+    expect(root.innerHTML).toBe("<div><canvas></canvas></div><p>1</p>");
+    render(root, view(2));
+    expect(root.innerHTML).toBe("<div><canvas></canvas></div><p>2</p>");
+    expect(root.querySelector("p")).toBe(p);
+  });
+
   it("splits adjacent primitive holes that parsing merged into one text node", () => {
     const root = document.createElement("div");
     root.innerHTML = `<p>AdaLovelace</p>`;
@@ -230,11 +441,9 @@ describe("jods/html/hydrate SSR-walk adapter", () => {
   it("adopts a whitespace-only text hole without leaving an orphan node", () => {
     const root = document.createElement("div");
     root.innerHTML = `<p><!--j0#0--> <!--/j0#0--><span>b</span></p>`;
-    const space = root.querySelector("p")!.childNodes[1];
     const view = (text: string) => html`<p>${text}<span>b</span></p>`;
     expect(adopt(root, view(" "))).toBe(true);
     expect(root.querySelector("p")!.textContent).toBe(" b");
-    expect(root.querySelector("p")!.childNodes[0]).toBe(space);
     render(root, view("X"));
     expect(root.querySelector("p")!.textContent).toBe("Xb");
     expect(comments(root)).toEqual([]);
@@ -294,11 +503,9 @@ describe.skipIf(!existsSync(resolve(__dirname, "../../../dist/html-hydrate.js"))
 
     const spaceRoot = document.createElement("div");
     spaceRoot.innerHTML = `<p><!--j0#0--> <!--/j0#0--><span>b</span></p>`;
-    const space = spaceRoot.querySelector("p")!.childNodes[1];
     const text = (value: string) => html`<p>${value}<span>b</span></p>`;
     expect(adopt(spaceRoot, text(" "))).toBe(true);
     expect(spaceRoot.querySelector("p")!.textContent).toBe(" b");
-    expect(spaceRoot.querySelector("p")!.childNodes[0]).toBe(space);
     render(spaceRoot, text("X"));
     expect(spaceRoot.querySelector("p")!.textContent).toBe("Xb");
   });
