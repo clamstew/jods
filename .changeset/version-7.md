@@ -23,4 +23,4 @@ persist(todos, "todos"); // this device, all tabs
 sync(todos, "/live"); // everybody else. On the server: serve(todos, socket) of jods/live/server
 ```
 
-`persist()` has no options, `usePersist()` is gone, and what version 6 has saved is not read by itself. The upgrade page has [what to write instead](https://jods.run/upgrading#save-and-share), and the lines that take over saved data. A page that only saves gets about 4 kB larger (gzip).
+`persist()` has no options, `usePersist()` is gone, and what version 6 has saved is not read by itself. The upgrade page has [what to write instead](https://jods.run/upgrading#save-and-share), and the lines that take over saved data. Saving costs 4.3 kB more than in version 6 (gzip), so a page that only saves gets about 2.8 kB larger.
