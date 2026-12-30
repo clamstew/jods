@@ -1,0 +1,1157 @@
+{
+  "schema_version": 1,
+  "fixtures": {
+    "counter": "One button and a count. Click increments.",
+    "app": "A small todo app: add, toggle, remove, filter, and a count shared by two elements."
+  },
+  "releases": [
+    {
+      "jods_version": "6.0.0",
+      "jods_commit": "e434023b",
+      "measured_at": "2026-12-29T22:50:47Z",
+      "tools": {
+        "node": "24.24.0",
+        "pnpm": "10.11.0",
+        "bundler": "esbuild 0.28.2",
+        "minifier": "esbuild",
+        "gzip": "zlib level 9",
+        "browser": "chromium 161.0.8219.4 (playwright 1.66.1)"
+      },
+      "libraries": [
+        {
+          "name": "jods",
+          "version": "6.0.0",
+          "entry": "jods + jods/element + jods/html",
+          "includes_store": true,
+          "size_gzip_b": {
+            "counter": 7318,
+            "app": 7650
+          },
+          "loc": {
+            "counter": 13,
+            "app": 60
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "runtime benchmark not recorded for this release"
+            }
+          ],
+          "notes": ""
+        },
+        {
+          "name": "Lit",
+          "version": "3.3.3",
+          "entry": "lit + lit/directives/live.js",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": 5889,
+            "app": 6796
+          },
+          "loc": {
+            "counter": 15,
+            "app": 82
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "runtime benchmark not recorded for this release"
+            }
+          ],
+          "notes": "No shared store in this package: the two elements share a module object and an EventTarget. The app binds checkboxes with live(), the smaller of Lit's two fixes for a stale tick. Keyed rows with repeat() cost more."
+        },
+        {
+          "name": "FAST Element",
+          "version": "3.1.4",
+          "entry": "@microsoft/fast-element",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": 15106,
+            "app": 19037
+          },
+          "loc": {
+            "counter": 15,
+            "app": 73
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "runtime benchmark not recorded for this release"
+            }
+          ],
+          "notes": "The two elements share an instance of a plain class with observable properties."
+        },
+        {
+          "name": "Hybrids",
+          "version": "9.2.3",
+          "entry": "hybrids",
+          "includes_store": true,
+          "size_gzip_b": {
+            "counter": 10218,
+            "app": 16851
+          },
+          "loc": {
+            "counter": 12,
+            "app": 63
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "runtime benchmark not recorded for this release"
+            }
+          ],
+          "notes": "Only the app imports the Hybrids store. The counter keeps its count on the element."
+        },
+        {
+          "name": "Atomico",
+          "version": "2.2.0",
+          "entry": "atomico + atomico/jsx-runtime",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": 4290,
+            "app": 4667
+          },
+          "loc": {
+            "counter": 11,
+            "app": 74
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "runtime benchmark not recorded for this release"
+            }
+          ],
+          "notes": "No shared store in this package: the two elements share a module object and an EventTarget."
+        },
+        {
+          "name": "Stencil",
+          "version": "4.45.8",
+          "entry": "@stencil/core",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": 4358,
+            "app": 5364
+          },
+          "loc": {
+            "counter": 13,
+            "app": 98
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "runtime benchmark not recorded for this release"
+            }
+          ],
+          "notes": "Compiled by Stencil (dist-custom-elements, auto-define-custom-elements, externalRuntime: false), then bundled with esbuild. No shared store in this package: the two elements share a module object and an EventTarget."
+        },
+        {
+          "name": "Lume Element",
+          "version": "0.17.1",
+          "entry": "@lume/element + solid-js + solid-js/html",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": 19242,
+            "app": 20122
+          },
+          "loc": {
+            "counter": 10,
+            "app": 60
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "runtime benchmark not recorded for this release"
+            }
+          ],
+          "notes": "Bundled with solid-js 1.9.21. The two elements share Solid signals."
+        },
+        {
+          "name": "Web Component Base",
+          "version": "6.2.1",
+          "entry": "web-component-base",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": 2926,
+            "app": 3406
+          },
+          "loc": {
+            "counter": 11,
+            "app": 80
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "runtime benchmark not recorded for this release"
+            }
+          ],
+          "notes": "No shared store in this package: the two elements share a module object and an EventTarget. Rows have no keys, so the app resets a ticked checkbox before it updates the list."
+        }
+      ]
+    },
+    {
+      "jods_version": "6.1.0",
+      "jods_commit": "68e2f965",
+      "measured_at": "2026-12-29T22:50:50Z",
+      "tools": {
+        "node": "24.24.0",
+        "pnpm": "10.11.0",
+        "bundler": "esbuild 0.28.2",
+        "minifier": "esbuild",
+        "gzip": "zlib level 9",
+        "browser": "chromium 161.0.8219.4 (playwright 1.66.1)"
+      },
+      "libraries": [
+        {
+          "name": "jods",
+          "version": "6.1.0",
+          "entry": "jods + jods/element + jods/html",
+          "includes_store": true,
+          "size_gzip_b": {
+            "counter": 7339,
+            "app": 7672
+          },
+          "loc": {
+            "counter": 13,
+            "app": 60
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "runtime benchmark not recorded for this release"
+            }
+          ],
+          "notes": ""
+        },
+        {
+          "name": "Lit",
+          "version": "3.3.3",
+          "entry": "lit + lit/directives/live.js",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": 5889,
+            "app": 6796
+          },
+          "loc": {
+            "counter": 15,
+            "app": 82
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "runtime benchmark not recorded for this release"
+            }
+          ],
+          "notes": "No shared store in this package: the two elements share a module object and an EventTarget. The app binds checkboxes with live(), the smaller of Lit's two fixes for a stale tick. Keyed rows with repeat() cost more."
+        },
+        {
+          "name": "FAST Element",
+          "version": "3.1.4",
+          "entry": "@microsoft/fast-element",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": 15106,
+            "app": 19037
+          },
+          "loc": {
+            "counter": 15,
+            "app": 73
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "runtime benchmark not recorded for this release"
+            }
+          ],
+          "notes": "The two elements share an instance of a plain class with observable properties."
+        },
+        {
+          "name": "Hybrids",
+          "version": "9.2.3",
+          "entry": "hybrids",
+          "includes_store": true,
+          "size_gzip_b": {
+            "counter": 10218,
+            "app": 16851
+          },
+          "loc": {
+            "counter": 12,
+            "app": 63
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "runtime benchmark not recorded for this release"
+            }
+          ],
+          "notes": "Only the app imports the Hybrids store. The counter keeps its count on the element."
+        },
+        {
+          "name": "Atomico",
+          "version": "2.2.0",
+          "entry": "atomico + atomico/jsx-runtime",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": 4290,
+            "app": 4667
+          },
+          "loc": {
+            "counter": 11,
+            "app": 74
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "runtime benchmark not recorded for this release"
+            }
+          ],
+          "notes": "No shared store in this package: the two elements share a module object and an EventTarget."
+        },
+        {
+          "name": "Stencil",
+          "version": "4.45.8",
+          "entry": "@stencil/core",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": 4358,
+            "app": 5364
+          },
+          "loc": {
+            "counter": 13,
+            "app": 98
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "runtime benchmark not recorded for this release"
+            }
+          ],
+          "notes": "Compiled by Stencil (dist-custom-elements, auto-define-custom-elements, externalRuntime: false), then bundled with esbuild. No shared store in this package: the two elements share a module object and an EventTarget."
+        },
+        {
+          "name": "Lume Element",
+          "version": "0.17.1",
+          "entry": "@lume/element + solid-js + solid-js/html",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": 19242,
+            "app": 20122
+          },
+          "loc": {
+            "counter": 10,
+            "app": 60
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "runtime benchmark not recorded for this release"
+            }
+          ],
+          "notes": "Bundled with solid-js 1.9.21. The two elements share Solid signals."
+        },
+        {
+          "name": "Web Component Base",
+          "version": "6.2.1",
+          "entry": "web-component-base",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": 2926,
+            "app": 3406
+          },
+          "loc": {
+            "counter": 11,
+            "app": 80
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "runtime benchmark not recorded for this release"
+            }
+          ],
+          "notes": "No shared store in this package: the two elements share a module object and an EventTarget. Rows have no keys, so the app resets a ticked checkbox before it updates the list."
+        }
+      ]
+    },
+    {
+      "jods_version": "6.2.0",
+      "jods_commit": "39b5097f",
+      "measured_at": "2026-12-29T22:50:54Z",
+      "tools": {
+        "node": "24.24.0",
+        "pnpm": "10.11.0",
+        "bundler": "esbuild 0.28.2",
+        "minifier": "esbuild",
+        "gzip": "zlib level 9",
+        "browser": "chromium 161.0.8219.4 (playwright 1.66.1)"
+      },
+      "libraries": [
+        {
+          "name": "jods",
+          "version": "6.2.0",
+          "entry": "jods + jods/element + jods/html",
+          "includes_store": true,
+          "size_gzip_b": {
+            "counter": 7339,
+            "app": 7672
+          },
+          "loc": {
+            "counter": 13,
+            "app": 60
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "runtime benchmark not recorded for this release"
+            }
+          ],
+          "notes": ""
+        },
+        {
+          "name": "Lit",
+          "version": "3.3.3",
+          "entry": "lit + lit/directives/live.js",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": 5889,
+            "app": 6796
+          },
+          "loc": {
+            "counter": 15,
+            "app": 82
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "runtime benchmark not recorded for this release"
+            }
+          ],
+          "notes": "No shared store in this package: the two elements share a module object and an EventTarget. The app binds checkboxes with live(), the smaller of Lit's two fixes for a stale tick. Keyed rows with repeat() cost more."
+        },
+        {
+          "name": "FAST Element",
+          "version": "3.1.4",
+          "entry": "@microsoft/fast-element",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": 15106,
+            "app": 19037
+          },
+          "loc": {
+            "counter": 15,
+            "app": 73
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "runtime benchmark not recorded for this release"
+            }
+          ],
+          "notes": "The two elements share an instance of a plain class with observable properties."
+        },
+        {
+          "name": "Hybrids",
+          "version": "9.2.3",
+          "entry": "hybrids",
+          "includes_store": true,
+          "size_gzip_b": {
+            "counter": 10218,
+            "app": 16851
+          },
+          "loc": {
+            "counter": 12,
+            "app": 63
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "runtime benchmark not recorded for this release"
+            }
+          ],
+          "notes": "Only the app imports the Hybrids store. The counter keeps its count on the element."
+        },
+        {
+          "name": "Atomico",
+          "version": "2.2.0",
+          "entry": "atomico + atomico/jsx-runtime",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": 4290,
+            "app": 4667
+          },
+          "loc": {
+            "counter": 11,
+            "app": 74
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "runtime benchmark not recorded for this release"
+            }
+          ],
+          "notes": "No shared store in this package: the two elements share a module object and an EventTarget."
+        },
+        {
+          "name": "Stencil",
+          "version": "4.45.8",
+          "entry": "@stencil/core",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": 4358,
+            "app": 5364
+          },
+          "loc": {
+            "counter": 13,
+            "app": 98
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "runtime benchmark not recorded for this release"
+            }
+          ],
+          "notes": "Compiled by Stencil (dist-custom-elements, auto-define-custom-elements, externalRuntime: false), then bundled with esbuild. No shared store in this package: the two elements share a module object and an EventTarget."
+        },
+        {
+          "name": "Lume Element",
+          "version": "0.17.1",
+          "entry": "@lume/element + solid-js + solid-js/html",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": 19242,
+            "app": 20122
+          },
+          "loc": {
+            "counter": 10,
+            "app": 60
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "runtime benchmark not recorded for this release"
+            }
+          ],
+          "notes": "Bundled with solid-js 1.9.21. The two elements share Solid signals."
+        },
+        {
+          "name": "Web Component Base",
+          "version": "6.2.1",
+          "entry": "web-component-base",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": 2926,
+            "app": 3406
+          },
+          "loc": {
+            "counter": 11,
+            "app": 80
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "runtime benchmark not recorded for this release"
+            }
+          ],
+          "notes": "No shared store in this package: the two elements share a module object and an EventTarget. Rows have no keys, so the app resets a ticked checkbox before it updates the list."
+        }
+      ]
+    },
+    {
+      "jods_version": "6.2.1",
+      "jods_commit": "8c4d83ea",
+      "measured_at": "2026-12-29T22:50:58Z",
+      "tools": {
+        "node": "24.24.0",
+        "pnpm": "10.11.0",
+        "bundler": "esbuild 0.28.2",
+        "minifier": "esbuild",
+        "gzip": "zlib level 9",
+        "browser": "chromium 161.0.8219.4 (playwright 1.66.1)"
+      },
+      "libraries": [
+        {
+          "name": "jods",
+          "version": "6.2.1",
+          "entry": "jods + jods/element + jods/html",
+          "includes_store": true,
+          "size_gzip_b": {
+            "counter": 7380,
+            "app": 7713
+          },
+          "loc": {
+            "counter": 13,
+            "app": 60
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "runtime benchmark not recorded for this release"
+            }
+          ],
+          "notes": ""
+        },
+        {
+          "name": "Lit",
+          "version": "3.3.3",
+          "entry": "lit + lit/directives/live.js",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": 5889,
+            "app": 6796
+          },
+          "loc": {
+            "counter": 15,
+            "app": 82
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "runtime benchmark not recorded for this release"
+            }
+          ],
+          "notes": "No shared store in this package: the two elements share a module object and an EventTarget. The app binds checkboxes with live(), the smaller of Lit's two fixes for a stale tick. Keyed rows with repeat() cost more."
+        },
+        {
+          "name": "FAST Element",
+          "version": "3.1.4",
+          "entry": "@microsoft/fast-element",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": 15106,
+            "app": 19037
+          },
+          "loc": {
+            "counter": 15,
+            "app": 73
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "runtime benchmark not recorded for this release"
+            }
+          ],
+          "notes": "The two elements share an instance of a plain class with observable properties."
+        },
+        {
+          "name": "Hybrids",
+          "version": "9.2.3",
+          "entry": "hybrids",
+          "includes_store": true,
+          "size_gzip_b": {
+            "counter": 10218,
+            "app": 16851
+          },
+          "loc": {
+            "counter": 12,
+            "app": 63
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "runtime benchmark not recorded for this release"
+            }
+          ],
+          "notes": "Only the app imports the Hybrids store. The counter keeps its count on the element."
+        },
+        {
+          "name": "Atomico",
+          "version": "2.2.0",
+          "entry": "atomico + atomico/jsx-runtime",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": 4290,
+            "app": 4667
+          },
+          "loc": {
+            "counter": 11,
+            "app": 74
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "runtime benchmark not recorded for this release"
+            }
+          ],
+          "notes": "No shared store in this package: the two elements share a module object and an EventTarget."
+        },
+        {
+          "name": "Stencil",
+          "version": "4.45.8",
+          "entry": "@stencil/core",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": 4358,
+            "app": 5364
+          },
+          "loc": {
+            "counter": 13,
+            "app": 98
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "runtime benchmark not recorded for this release"
+            }
+          ],
+          "notes": "Compiled by Stencil (dist-custom-elements, auto-define-custom-elements, externalRuntime: false), then bundled with esbuild. No shared store in this package: the two elements share a module object and an EventTarget."
+        },
+        {
+          "name": "Lume Element",
+          "version": "0.17.1",
+          "entry": "@lume/element + solid-js + solid-js/html",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": 19242,
+            "app": 20122
+          },
+          "loc": {
+            "counter": 10,
+            "app": 60
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "runtime benchmark not recorded for this release"
+            }
+          ],
+          "notes": "Bundled with solid-js 1.9.21. The two elements share Solid signals."
+        },
+        {
+          "name": "Web Component Base",
+          "version": "6.2.1",
+          "entry": "web-component-base",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": 2926,
+            "app": 3406
+          },
+          "loc": {
+            "counter": 11,
+            "app": 80
+          },
+          "runtime": {
+            "create_1k_ms": null,
+            "update_1k_ms": null,
+            "runs": null,
+            "stat": "median",
+            "env": {
+              "browser": null,
+              "os": null,
+              "cpu": null,
+              "cpu_throttle": null,
+              "headless": null
+            }
+          },
+          "not_measured": [
+            {
+              "field": "runtime",
+              "reason": "runtime benchmark not recorded for this release"
+            }
+          ],
+          "notes": "No shared store in this package: the two elements share a module object and an EventTarget. Rows have no keys, so the app resets a ticked checkbox before it updates the list."
+        }
+      ]
+    }
+  ]
+}

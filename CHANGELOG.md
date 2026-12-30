@@ -1,5 +1,11 @@
 # jods
 
+## 6.2.2
+
+### Patch Changes
+
+- [#699](https://github.com/clamstew/jods/pull/699) [`fdd524c`](https://github.com/clamstew/jods/commit/fdd524cbee64abce4e2699d2af80e8cc27c4adae) Thanks [@clamstew](https://github.com/clamstew)! - `jods/html/hydrate`: HTML from a server keeps the space next to a value. `<p>${first} ${last}</p>` showed "AdaLovelace" after the first render, and `<b>${name}</b> ${age}` lost its space too. What someone typed before the script arrived now also stays when the server writes a text on a line of its own, when it filled a `<textarea>` or another component in the same template, and more often when a value is not the one that the server had. An element of your own among the values is no longer taken for one of the template.
+
 ## 6.2.1
 
 ### Patch Changes

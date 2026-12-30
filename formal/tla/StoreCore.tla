@@ -1,7 +1,7 @@
 ---------------------------- MODULE StoreCore ----------------------------
 (*
  * Faithful abstract TLA+ specification of Jods core single-store behavior
- * at clamstew/jods main commit 39b5097f587cd3de5fea39ad1ad8bfea9a8026aa (jods@6.2.0).
+ * at clamstew/jods main commit 8c4d83ea9fa249398cdaaf3d4f3637930dae2123 (jods@6.2.1).
  *
  * In jods@5.0.0 (PR #530), the signal-per-key core was replaced with a read-log
  * engine in src/core/store/engine.ts, and store.setState() plus the (state, previous)
@@ -9,25 +9,25 @@
  * this model's SetState action abstracts; subscribers receive zero arguments and
  * record their reads in Watcher.l).
  *
- * Mode = "main"        : behaviour of main @ 39b5097f (jods@6.2.0):
+ * Mode = "main"        : behaviour of main @ 8c4d83ea (jods@6.2.1):
  *     - an outer batch commit calls deliver(s) (engine.ts:342-351); if dirty.get(s)
  *       is empty (empty batch / no-op writes), zero subscribers are notified
  *       (CE-6 FIXED; NoSpuriousEmptyBatchNotify now passes)
- *     - skipInitialCall subscribers watch the whole store via whole() (engine.ts:467-470, 520)
+ *     - skipInitialCall subscribers watch the whole store via whole() (engine.ts:468-471, 521)
  *     - subscriber deps are re-recorded on every run via watch() + relink() (engine.ts:106-128, 164-170)
  *     - a throwing initial subscribe() unwinds G.cur in watch()'s finally block and
- *       calls stop(w) so it never leaks tracking state (engine.ts:120-127, 521-529)
- *     - bulk Object.assign(store, part) inside a batch defers until commit (engine.ts:538-549)
+ *       calls stop(w) so it never leaks tracking state (engine.ts:120-127, 522-530)
+ *     - bulk Object.assign(store, part) inside a batch defers until commit (engine.ts:539-550)
  * Mode = "main_9ebb8751": behaviour of main @ 9ebb87513 (jods@4.10.0, before 5.0.0 CE-6 fix; kept for comparison)
  * Mode = "main_97921d84": behaviour of main @ 97921d84 (jods@3.4.0, before PR #323 CE-8 fix; kept for comparison)
  * Mode = "main_40597ec": behaviour of main @ 40597ec, before #94-#101 (kept for comparison)
  * Mode = "main_e857da1": behaviour of the earlier baseline e857da1 (kept for audit)
  *
- * Maps to (clamstew/jods @ 39b5097f, jods@6.2.0):
- *   - src/core/store/engine.ts (createStore 551-570, watch 106-128, relink 164-170,
+ * Maps to (clamstew/jods @ 8c4d83ea, jods@6.2.1):
+ *   - src/core/store/engine.ts (createStore 552-571, watch 106-128, relink 164-170,
  *       stop 171-174, changed 184-189, run 191-205, wake 242-269, news 270-296,
- *       tell 309-332, deliver 342-351, Node proxy traps 375-463, api.subscribe 506-535 (PR #607 attaches Symbol.dispose alias to off; teardown semantics unchanged),
- *       assign 538-549; PR #598 removed Slot/deep for fine-grained nested tracking)
+ *       tell 309-332, deliver 342-351, Node proxy traps 375-464, api.subscribe 507-536 (PR #607 attaches Symbol.dispose alias to off; teardown semantics unchanged),
+ *       assign 539-550; PR #598 removed Slot/deep for fine-grained nested tracking; PR #682 keeps user Symbol keys out of reactive tracking at 420-421, 436, 445, 512, 514, outside this model's string-key domain)
  *   - src/batch/index.ts (beginBatch 15-17, commitBatch 20-22, batch 31-48)
  *)
 EXTENDS Integers, Sequences, FiniteSets
@@ -38,7 +38,7 @@ CONSTANTS
     Subs,          \* Set of subscriber IDs, e.g. {"s1", "s2"}
     MaxBatchDepth, \* Maximum nested batch depth, e.g. 2
     MaxSteps,      \* Step bound for exhaustive finite state exploration
-    Mode           \* "main" (= main @ 39b5097f), "main_97921d84", "main_40597ec", or "main_e857da1"
+    Mode           \* "main" (= main @ 8c4d83ea), "main_97921d84", "main_40597ec", or "main_e857da1"
 
 \* Modes of a subscriber's read behavior:
 \*   "key_a"   - reads store.a unconditionally

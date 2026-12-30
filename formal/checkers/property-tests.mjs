@@ -1,4 +1,4 @@
-// Independent Checker #2: fast-check Property-Based Tests against clamstew/jods main @ 39b5097f (jods@6.2.0; earlier baselines 68e2f9654, e434023bb, 4edf0dba2, c479ad6ff, fea769bcf, 6259ec670, c3bacb887, 8482c1d9d, 6cd65753a, 97921d84, 81a06e9c, 2f11d16d, fc01b76f, a8e0affb, f4c60f9, e857da1)
+// Independent Checker #2: fast-check Property-Based Tests against clamstew/jods main @ 8c4d83ea (jods@6.2.1; earlier baselines 39b5097f, 68e2f9654, e434023bb, 4edf0dba2, c479ad6ff, fea769bcf, 6259ec670, c3bacb887, 8482c1d9d, 6cd65753a, 97921d84, 81a06e9c, 2f11d16d, fc01b76f, a8e0affb, f4c60f9, e857da1)
 import fc from "fast-check";
 import { writeFileSync } from "node:fs";
 import { JODS_INDEX_URL, JODS_HISTORY_URL, JODS_BATCH_URL, JODS_PERSIST_URL, JODS_PERSIST_LOCAL_URL, JODS_DIFF_URL, resultsFile } from "./paths.mjs";
@@ -11,7 +11,7 @@ const assign = (s, part) => batch(s, () => Object.assign(s, part));
 const { persist: persistCore } = await import(JODS_PERSIST_URL());
 const { persist: persistLocal } = await import(JODS_PERSIST_LOCAL_URL());
 
-const COMMIT = "39b5097f587cd3de5fea39ad1ad8bfea9a8026aa";
+const COMMIT = "8c4d83ea9fa249398cdaaf3d4f3637930dae2123";
 const NUM_RUNS = 200;
 const BASE_SEED = 20261218;
 
@@ -1062,7 +1062,7 @@ runProperty(
 runProperty(
   "PBT-12",
   "Delete tracking notifies computed & subscribers and detaches on unsub; Object.assign() syncs proxy target; diff handles DAGs and cycles",
-  "src/core/store/engine.ts:171-174, 439-449, 538-549; src/diff/walk.ts:8-90",
+  "src/core/store/engine.ts:171-174, 440-450, 539-550; src/diff/walk.ts:8-90",
   fc.property(
     fc.array(fc.integer({ min: 1, max: 50 }), { minLength: 2, maxLength: 6 }),
     (vals) => {
@@ -1322,7 +1322,7 @@ runProperty(
 runProperty(
   "PBT-16",
   "Subscriber is notified when a computed() or getter switches from throwing a primitive to returning that same primitive",
-  "src/core/store/engine.ts:176-182 (peek), 624 (c.h)",
+  "src/core/store/engine.ts:176-182 (peek), 625 (c.h)",
   fc.property(
     fc.oneof(fc.string({ minLength: 1, maxLength: 12 }), fc.integer({ min: -50, max: 50 })),
     (val) => {

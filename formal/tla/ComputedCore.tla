@@ -2,24 +2,24 @@
 (*
  * Faithful abstract TLA+ specification of Jods computed values, memoization,
  * dirty propagation, and batch interaction at clamstew/jods main @
- * 39b5097f587cd3de5fea39ad1ad8bfea9a8026aa (jods@6.2.0).
+ * 8c4d83ea9fa249398cdaaf3d4f3637930dae2123 (jods@6.2.1).
  *
- * Mode = "main"        : main @ 39b5097f (jods@6.2.0 read-log engine). Computed
+ * Mode = "main"        : main @ 8c4d83ea (jods@6.2.1 read-log engine). Computed
  *     values record their reads in c.l via watch() and validate freshness lazily
- *     on read via changed(c) and G.gen (engine.ts:184-189, 573-655), while writes
+ *     on read via changed(c) and G.gen (engine.ts:184-189, 574-656), while writes
  *     propagate through tell() (engine.ts:309-332) and batches defer delivery in
  *     G.dirty until deliver(s) (engine.ts:262-268, 342-351).
  *     CE-3 (chained c2 stale after batch commit) and CE-4 (stale mid-batch read)
  *     do not occur. Note: in jods@5.0.0, peek() (engine.ts:176-182) also uses
- *     c.h (engine.ts:624) so thrown vs returned identical primitives are distinct.
+ *     c.h (engine.ts:625) so thrown vs returned identical primitives are distinct.
  * Mode = "main_e857da1": earlier baseline, where writes inside a batch only set
  *     pendingC1Mark and the commit left chained c2 clean but stale.
  *
- * Maps to (clamstew/jods @ 39b5097f, jods@6.2.0):
+ * Maps to (clamstew/jods @ 8c4d83ea, jods@6.2.1):
  *   - src/computed/index.ts (re-export of computed 1-2)
  *   - src/core/computed-value.ts (COMPUTED_SYMBOL 9, isComputed 30-32)
  *   - src/core/store/engine.ts (watch 106-128, peek 176-182, changed 184-189,
- *       wake 242-269, tell 309-332, deliver 342-351, computed 573-655)
+ *       wake 242-269, tell 309-332, deliver 342-351, computed 574-656)
  *   - src/batch/index.ts (batch 31-48)
  *)
 EXTENDS Integers, FiniteSets
@@ -27,7 +27,7 @@ EXTENDS Integers, FiniteSets
 CONSTANTS
     Vals,
     MaxSteps,
-    Mode        \* "main" (= main @ 39b5097f) or "main_e857da1"
+    Mode        \* "main" (= main @ 8c4d83ea) or "main_e857da1"
 
 MainF4 == Mode = "main"
 

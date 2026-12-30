@@ -1,8 +1,8 @@
 # Jods Past Bugs & Formal Verification Coverage
 
 - **Repository:** `clamstew/jods`
-- **Pinned Commit:** `39b5097f587cd3de5fea39ad1ad8bfea9a8026aa` (`39b5097f`, `jods@6.2.0`, tag `v6.2.0`, Release PR #661 on 2026-12-29; previous pin `68e2f9654`)
-- **Source line numbers:** historical entries labelled `e857da1` cite `e857da1` lines. Live findings (`FV-500-1`, `FV-500-PEEK`, `ISSUE-649`/`HIST-*`, `CE-6`, `ElementBinding`) cite `39b5097f` (`jods@6.2.0`) paths in `src/core/store/engine.ts`, `src/batch/index.ts`, `src/history/core.ts`, `src/element/index.ts`, and `src/element/ancestor.ts`.
+- **Pinned Commit:** `8c4d83ea9fa249398cdaaf3d4f3637930dae2123` (`8c4d83ea`, `jods@6.2.1`, tag `v6.2.1`, Release PR #670 on 2026-12-29; previous pin `39b5097f`)
+- **Source line numbers:** historical entries labelled `e857da1` cite `e857da1` lines. Live findings (`FV-500-1`, `FV-500-PEEK`, `ISSUE-649`/`HIST-*`, `CE-6`, `ElementBinding`) cite `8c4d83ea` (`jods@6.2.1`) paths in `src/core/store/engine.ts`, `src/batch/index.ts`, `src/history/core.ts`, `src/element/index.ts`, and `src/element/ancestor.ts`.
 - **Total tracked bugs & findings:** 38
   - **Covered by TLA+ models:** 22
   - **Partly covered:** 5
@@ -10,13 +10,20 @@
   - **Outside formal modeling (packaging, types, build, docs, dev warnings):** 9
 
 
-## Update at `39b5097f` (`jods@6.2.0`, Release PR #661)
+## Update at `8c4d83ea` (`jods@6.2.1`, tag `v6.2.1`, Release PR #670)
+
+- **PR #682 (`a7c7c0c89`, Symbol keys kept out of reactive tracking):** Adds `Log.sy` at `src/core/store/engine.ts:9, 420-421, 512, 514` and `src/element/index.ts:372`, and skips `this.k++` on Symbol add/delete at `engine.ts:436, 445` (`engine.ts` 655 -> 656 lines, shifting lines `>= 421` by `+1`, including `c.h = {}` at `engine.ts:625`). Well-known `Symbol.*` reads still fall back to whole-store tracking. All TLA+ models abstract keys over a finite string-key set, so no model rule changes.
+- **PR #665 (`f14e6bb02`, persist/sync aliased list-item fix):** Adds `src/diff/apart.ts` (78 lines) and updates `src/persist/local.ts` (243 -> 247 lines), `src/sync/patch.ts` (194 -> 211 lines), and `src/sync/computed.ts` (128 -> 127 lines) to separate an object referenced in both a list and another property before conflicting ids are written during merge/patch. Does not close any existing tracked bug in `BUG_COVERAGE`; all 11/11 `formal/protocols/` suites pass.
+- **PR #667 (`4301b3e1b`) & PR #674 (`4cca0e335`, dev-only own-field warning):** Adds dev-only `beginOwnPaint`/`endOwnPaint` hooks in `src/element/index.ts:368, 394` (438 -> 441 lines) and `src/element/hints.ts` (158 -> 252 lines). Stripped in production; outside `ElementBinding.tla` scope.
+- **Checkers at `8c4d83ea`:** `run-all.mjs` 174 checks (126 pass, 48 expected CE); `trace-validator.mjs` 37/37 admitted (162 transitions, 0 diverged); `property-tests.mjs` 27/29 pass (expected `PBT-H3`/`PBT-H4`, 200 runs each); `repro-bugs.mjs` 1/20 (`CE-7`); `repro-history.mjs` 2/14 (`HIST-2`/`HIST-6`); `protocols/checkers/all.mjs --self-test` 11/11 suites (80/80 TLC checks, 6/6 `tlc-parser.test.mjs`).
+
+## Historical update at `39b5097f` (`jods@6.2.0`, Release PR #661)
 
 - **`persist-8` ([PR #662](https://github.com/clamstew/jods/pull/662), `53bb062bb`, fix for [#317](https://github.com/clamstew/jods/issues/317)):** **FIXED in `jods@6.2.0`** (promoted from unreleased). `jods/persist`, `jods/persist/local`, and `jods/persist/indexeddb` keep the first unusable-data backup in `<key>.backup` and the latest different one in `<key>.backup2`, and `clearPersisted()` clears both (`src/persist/storage.ts:196-212,223-238` [309 lines], `src/persist/core.ts:188` [230 lines], `src/persist/local.ts:19-20,192-193` [243 lines], `src/persist/indexeddb.ts:167-169` [247 lines]). `formal/protocols/checkers/repro.mjs` expects `persist-8` to report `NOT REPRODUCED` on `39b5097f` (it still reproduces on `jods@6.1.0`). `PersistVersions.tla` tracks only the first backup (`.backup2` is not re-modeled), so row `V2` remains a documented limit.
 - **PR #654 (`ba34e9a5e`) & PR #664 (`a4cb13c77`):** `useJods` nested-read parity, fine-grained Preact, and `getState()` TypeScript types in `src/frameworks/`; outside `formal/tla/` scope. Zero changes in `src/core`, `src/computed`, `src/batch`, `src/history`, `src/element`, `src/sync`, or `src/list`.
 - **Checkers at `39b5097f`:** `run-all.mjs` 174 checks (126 pass, 48 expected CE); `trace-validator.mjs` 37/37 admitted (162 transitions, 0 diverged); `property-tests.mjs` 27/29 pass (expected `PBT-H3`/`PBT-H4`, 200 runs each); `repro-bugs.mjs` 1/20 (`CE-7`); `repro-history.mjs` 2/14 (`HIST-2`/`HIST-6`); `protocols/checkers/all.mjs --self-test` 11/11 suites (80/80 TLC checks, 6/6 `tlc-parser.test.mjs`).
 
-## Status on main @ 68e2f9654267c00dbcddc97452e80fd45624be87 (`jods@6.1.0`, tag `v6.1.0`, Release PR #646)
+## Historical status on main @ 68e2f9654267c00dbcddc97452e80fd45624be87 (`jods@6.1.0`, tag `v6.1.0`, Release PR #646)
 
 - **Core bug reproductions (`repro-bugs.mjs`):** **1/20 reproduce** (unchanged from `e434023bb`): only `CE-7` (documented behavior). `CE-6`, `FV-500-PEEK`, and `FV-500-1` remain FIXED.
 - **History reproductions (`repro-history.mjs`):** **2/14 reproduce** (including controls HIST-C1 and HIST-C2 in the 14; down from 3/14 at `e434023bb`):
@@ -572,15 +579,15 @@ HIST-11 notes: the added-key case reproduces for top-level keys. In the same che
 ### FV-500-1: Throwing batch(A, fn) after beginBatch(B) leaves store B permanently leaked on G.batches
 - **Link:** https://github.com/clamstew/jods/pull/530#issuecomment-8070531553 (related: https://github.com/clamstew/jods/pull/530, https://github.com/clamstew/jods/pull/550, https://github.com/clamstew/jods/pull/559, https://github.com/clamstew/jods/pull/560)
 - **Status:** `fixed_on_main` (fixed in PR #559 `90da6a290`; verified NOT_REPRO on `e434023bb` / `jods@6.0.0`) | **Coverage:** **covered**
-- **Source (`39b5097f`, `jods@6.2.0`):** `src/batch/index.ts:31-48 (finally unwinds while (batches.length > at) close() on lines 39-40)`; `src/core/store/engine.ts:91-101, 334-356 (G.batches, open/deliver/close)`
+- **Source (`8c4d83ea`, `jods@6.2.1`):** `src/batch/index.ts:31-48 (finally unwinds while (batches.length > at) close() on lines 39-40)`; `src/core/store/engine.ts:91-101, 334-356 (G.batches, open/deliver/close)`
 - **Model:** `tla/MultiStoreBatch.tla` | **Actions:** `StartBatch`, `WriteStore`, `ThrowOuterBatch` | **Properties:** `NoLeakedCrossStoreBatch`
 - **TLC Results:** `main`: PASS (gen=375, distinct=156); `fixed`: PASS (gen=375, distinct=156); `main_7c170c46`: FAIL (gen=149, distinct=87)
 - **Notes:** Found during the PR #530 audit and open in `jods@5.0.0`/`5.0.1`; fixed in PR #559 (`90da6a290`, shipped in `jods@5.0.2`). Verified fixed by trace `M5`, `repro-bugs.mjs` (`FV-500-1` NOT_REPRO), and `PBT-17` (200/200 pass). Model boundary: assumes subscriber callbacks run by `close()` during unwind do not themselves throw.
 
 ### FV-500-PEEK: peek() conflated thrown vs returned identical primitives from computed()
 - **Link:** https://github.com/clamstew/jods/pull/530#issuecomment-8070531553 (related: https://github.com/clamstew/jods/pull/530)
-- **Status:** `fixed_on_main` (fixed before PR #530 merged; verified NOT_REPRO on `39b5097f` / `jods@6.2.0`) | **Coverage:** **partly_covered**
-- **Source (`39b5097f`, `jods@6.2.0`):** `src/core/store/engine.ts:176-182 (peek returns n.h || e), 624 (c.h = {})`
+- **Status:** `fixed_on_main` (fixed before PR #530 merged; verified NOT_REPRO on `8c4d83ea` / `jods@6.2.1`) | **Coverage:** **partly_covered**
+- **Source (`8c4d83ea`, `jods@6.2.1`):** `src/core/store/engine.ts:176-182 (peek returns n.h || e), 625 (c.h = {})`
 - **Model:** `tla/ComputedCore.tla` + `PBT-16` (200/200) + `repro-bugs.mjs` (`FV-500-PEEK`)
 - **Notes:** Reported during the PR #530 audit on `9dbcbddb7` and fixed before #530 merged into `jods@5.0.0`.
 
@@ -589,11 +596,11 @@ HIST-11 notes: the added-key case reproduces for top-level keys. In the same che
 - **Introduced by:** PR #639 (`jods@6.0.0`, `e434023bb`)
 - **Fix:** [PR #650](https://github.com/clamstew/jods/pull/650) (`7ffe91858`, merged in `jods@6.1.0` @ `68e2f9654`)
 - **Related findings:** `HIST-3`
-- **Status:** `fixed_on_main` (fixed in PR #650 / `jods@6.1.0`; verified NOT_REPRO on `39b5097f`) | **Coverage:** **covered**
-- **Source (`39b5097f`, `jods@6.2.0`):** `src/history/core.ts:6 (Step gone keys), 13 (stays), 20 (differ), 31 (shows), 101 (Object.keys(was)), 149 (seen ||= shows), 154 (had[1]=copy(o)), 158 (back || k in was || !had[2]?.includes(k))`
+- **Status:** `fixed_on_main` (fixed in PR #650 / `jods@6.1.0`; verified NOT_REPRO on `8c4d83ea`) | **Coverage:** **covered**
+- **Source (`8c4d83ea`, `jods@6.2.1`):** `src/history/core.ts:6 (Step gone keys), 13 (stays), 20 (differ), 31 (shows), 101 (Object.keys(was)), 149 (seen ||= shows), 154 (had[1]=copy(o)), 158 (back || k in was || !had[2]?.includes(k))`
 - **TLA+ model:** `tla/HistoryCore.tla` (`AssignComputed`, `End`, `DeleteComputed`, `Undo`, `Redo`, `Travel`)
 - **TLC results:**
-  - `v610` (default release mode, `39b5097f`, PR #650): all 7 invariants **PASS** (gen=40719, distinct=8012, depth=6; throttled gen=53512, distinct=10669, depth=6; inactive gen=12358, distinct=1525).
+  - `v610` (default release mode, `8c4d83ea`, PR #650): all 7 invariants **PASS** (gen=40719, distinct=8012, depth=6; throttled gen=53512, distinct=10669, depth=6; inactive gen=12358, distinct=1525).
   - `v600` (historical `e434023bb`): `DeletedComputedNotResurrected` **FAIL** (gen=32833, distinct=6807; 5-step CE: `AssignComputed(2) -> End -> DeleteComputed -> Undo -> Redo`), `AddedFunctionSurvivesTravel` **PASS**.
   - `pr650a` (historical PR #650 `715b4427`): `DeletedComputedNotResurrected` **PASS**, `AddedFunctionSurvivesTravel` **FAIL** (gen=9641, distinct=2470; 4-step CE: `Write(0) -> Undo -> AssignComputed(2) -> Redo` drops the newly added computed).
-- **Notes:** Verified FIXED in JS by `repro-history.mjs` (`HIST-3` NOT_REPRO and inverse control `HIST-3b` NOT_REPRO on `39b5097f`). Trace `H8` in `trace-validator.mjs` is admitted against `v610`, confirming `travelTo(2)` lands on index 2 with the deleted computed staying deleted.
+- **Notes:** Verified FIXED in JS by `repro-history.mjs` (`HIST-3` NOT_REPRO and inverse control `HIST-3b` NOT_REPRO on `8c4d83ea`). Trace `H8` in `trace-validator.mjs` is admitted against `v610`, confirming `travelTo(2)` lands on index 2 with the deleted computed staying deleted.
