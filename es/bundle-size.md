@@ -17,10 +17,10 @@ Un bundler solo toma lo que importas. Así que empieza con `store` y suma lo que
 | `jods/preact` | +504 B | Preact | `useJods` |
 | `jods/element` | +1,43 kB | Web Components | `JodsElement` |
 | `jods/html` | +2,90 kB | Plantillas HTML para ellos | `html` |
-| `jods/persist/local` | +1,10 kB | Guardar en `localStorage` | `persist` |
+| `jods/persist/local` | +1,54 kB | Guardar en `localStorage` | `persist` |
 | `jods/persist` | +3,53 kB | Guardar en cualquier almacenamiento, con versiones y más opciones | `persist` |
 | `jods/history` | +1,52 kB | Deshacer y viajar en el tiempo | `history` |
-| `jods/sync` | +3,74 kB | Sincronizar pestañas o dispositivos en ambos sentidos | `sync` |
+| `jods/sync` | +4,25 kB | Sincronizar pestañas o dispositivos en ambos sentidos | `sync` |
 
 Tu framework y Zod no se cuentan, porque tu aplicación ya los tiene.
 
@@ -31,10 +31,10 @@ Todo lo demás:
 | `onUpdate` | +47 B | Ejecutar código después de un cambio | `onUpdate` |
 | `diff` | +1,16 kB | Qué cambió entre dos copias | `diff` |
 | `jods/diff` | +1,16 kB | El mismo `diff`, en su propia entrada | `diff` |
-| `jods/html/hydrate` | +3,67 kB | Adoptar el HTML del servidor que coincide | `html` |
+| `jods/html/hydrate` | +3,71 kB | Adoptar el HTML del servidor que coincide | `html` |
 | `jods/h` | +274 B | Una forma más pequeña de crear elementos | `h` |
 | `jods/list` | +448 B | Listas que conservan sus filas | `reconcileList` |
-| `jods/persist/session` | +641 B | Guardar en `sessionStorage` | `persist` |
+| `jods/persist/session` | +643 B | Guardar en `sessionStorage` | `persist` |
 | `jods/persist/indexeddb` | +1,29 kB | Guardar en IndexedDB | `persist` |
 | `jods/persist/adapters` | +290 B | IndexedDB para `jods/persist`; hay más como este | `createIndexedDBStorage` |
 | `jods/batch` | +230 B | Varias escrituras, una actualización | `batch` |
@@ -80,17 +80,17 @@ La CI falla cuando una entrada supera su límite en [`.size-limit.json`](https:/
 | `jods/preact` | 7,84 kB | 7,85 kB |
 | `jods/element` | 2,57 kB | 2,70 kB |
 | `jods/html` | 3,05 kB | 3,70 kB |
-| `jods/html/hydrate` | 3,85 kB | 4,5 kB |
+| `jods/html/hydrate` | 3,88 kB | 4,5 kB |
 | `jods/h` | 424 B | 475 B |
 | `jods/list` | 584 B | 600 B |
-| `jods/persist/local` | 2,30 kB | 2,40 kB |
+| `jods/persist/local` | 2,81 kB | 2,81 kB |
 | `jods/persist/session` | 823 B | 823 B |
 | `jods/persist/indexeddb` | 1,45 kB | 1,45 kB |
 | `jods/persist` | 4,42 kB | 4,50 kB |
 | `jods/persist/adapters` | 1,52 kB | 1,60 kB |
 | `jods/history` | 3,74 kB | 3,75 kB |
 | `jods/batch` | 1,51 kB | 1,60 kB |
-| `jods/sync` | 4,43 kB | 4,50 kB |
+| `jods/sync` | 4,95 kB | 4,96 kB |
 | `jods/stream` | 3,13 kB | 3,20 kB |
 | `jods/i18n` | 624 B | 700 B |
 | `jods/diff` | 1,59 kB | 1,65 kB |
@@ -100,7 +100,7 @@ La CI falla cuando una entrada supera su límite en [`.size-limit.json`](https:/
 
 ## Cómo medimos {#how}
 
-Todos los tamaños de esta página vienen de una sola medición (jods 6.2.0, 2026-12-29). [size-limit](https://github.com/ai/size-limit) empaqueta y minifica la importación con esbuild y luego la comprime con gzip. Resta los 46 B de un paquete vacío, lo mismo para cada biblioteca. Tu bundler puede dar números ligeramente distintos.
+Todos los tamaños de esta página vienen de una sola medición (jods 6.2.3, 2026-12-30). [size-limit](https://github.com/ai/size-limit) empaqueta y minifica la importación con esbuild y luego la comprime con gzip. Resta los 46 B de un paquete vacío, lo mismo para cada biblioteca. Tu bundler puede dar números ligeramente distintos.
 
 Para medir de nuevo y escribir los números nuevos en la documentación:
 

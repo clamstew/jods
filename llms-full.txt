@@ -306,7 +306,7 @@ The buttons change the object directly. There are no actions or setters to write
 :::
 
 :::note 🛠️ No-build HTML
-To try it in one HTML file without Vite, use the [import map with jods@6.0.0](#no-build-html-note) at the end of this page.
+To try it in one HTML file without Vite, use the [import map with jods@6.2.3](#no-build-html-note) at the end of this page.
 :::
 
 ### 👉 Step 4. Mount the component
@@ -368,9 +368,9 @@ Save this as an `.html` file and open it:
     <script type="importmap">
       {
         "imports": {
-          "jods": "https://cdn.jsdelivr.net/npm/jods@6.0.0/dist/index.js",
-          "jods/element": "https://cdn.jsdelivr.net/npm/jods@6.0.0/dist/element.js",
-          "jods/html": "https://cdn.jsdelivr.net/npm/jods@6.0.0/dist/html.js"
+          "jods": "https://cdn.jsdelivr.net/npm/jods@6.2.3/dist/index.js",
+          "jods/element": "https://cdn.jsdelivr.net/npm/jods@6.2.3/dist/element.js",
+          "jods/html": "https://cdn.jsdelivr.net/npm/jods@6.2.3/dist/html.js"
         }
       }
     </script>
@@ -1367,7 +1367,7 @@ In a handler written in the template, `event` needs no type in TypeScript (from 
 
 #### 🧷 `h` (`jods/h`) {#h}
 
-Makes one HTML element. Prefer this when the bundle must stay small: with your store it totals 5.15 kB, vs 8.33 kB for `jods/html`. Coding agents should default to `jods/h`. Keep inputs and buttons in `build()`, or they lose focus on each render.
+Makes one HTML element. Prefer this when the bundle must stay small: with your store it totals 4.67 kB, vs 7.27 kB for `jods/html`. Coding agents should default to `jods/h`. Keep inputs and buttons in `build()`, or they lose focus on each render.
 
 ```js
 import { h } from "jods/h";
@@ -5352,11 +5352,11 @@ In 3.4, swapping rows and turning the order around only changed the text inside 
 
 ### Size {#size}
 
-What you import to make a store the usual way (2026-12-29), minified and gzipped with [size-limit](https://github.com/ai/size-limit). For Redux Toolkit that is `configureStore` with `createSlice`. `node scripts/sizes/write.mjs` measures again and updates this table.
+What you import to make a store the usual way (2026-12-30), minified and gzipped with [size-limit](https://github.com/ai/size-limit). For Redux Toolkit that is `configureStore` with `createSlice`. `node scripts/sizes/write.mjs` measures again and updates this table.
 
 | Library | Version | Import | Gzipped |
 | --- | --- | --- | ---: |
-| jods | 6.2.0 | `{ store }` | 2.98 kB |
+| jods | 6.2.3 | `{ store }` | 2.98 kB |
 | valtio | 2.3.2 | `{ proxy }` | 964 B |
 | zustand | 5.1.0 | `{ createStore }` | 209 B |
 | @preact/signals-core | 1.15.0 | `{ signal }` | 1.60 kB |
@@ -5411,10 +5411,10 @@ A bundler takes only what you import. So start with `store`, and add what you us
 | `jods/preact` | +504 B | Preact | `useJods` |
 | `jods/element` | +1.43 kB | Web Components | `JodsElement` |
 | `jods/html` | +2.90 kB | HTML templates for them | `html` |
-| `jods/persist/local` | +1.10 kB | Save in `localStorage` | `persist` |
+| `jods/persist/local` | +1.54 kB | Save in `localStorage` | `persist` |
 | `jods/persist` | +3.53 kB | Save in any storage, with versions and more options | `persist` |
 | `jods/history` | +1.52 kB | Undo and time travel | `history` |
-| `jods/sync` | +3.74 kB | Two-way sync between tabs or devices | `sync` |
+| `jods/sync` | +4.25 kB | Two-way sync between tabs or devices | `sync` |
 
 Your framework and Zod are not counted, because your app has them already.
 
@@ -5425,10 +5425,10 @@ Everything else:
 | `onUpdate` | +47 B | Run code after a change | `onUpdate` |
 | `diff` | +1.16 kB | What changed between two copies | `diff` |
 | `jods/diff` | +1.16 kB | The same `diff`, as its own entry | `diff` |
-| `jods/html/hydrate` | +3.67 kB | Adopt matching server HTML | `html` |
+| `jods/html/hydrate` | +3.71 kB | Adopt matching server HTML | `html` |
 | `jods/h` | +274 B | A smaller way to make elements | `h` |
 | `jods/list` | +448 B | Lists that keep their rows | `reconcileList` |
-| `jods/persist/session` | +641 B | Save in `sessionStorage` | `persist` |
+| `jods/persist/session` | +643 B | Save in `sessionStorage` | `persist` |
 | `jods/persist/indexeddb` | +1.29 kB | Save in IndexedDB | `persist` |
 | `jods/persist/adapters` | +290 B | IndexedDB for `jods/persist`; there are more like it | `createIndexedDBStorage` |
 | `jods/batch` | +230 B | Several writes, one update | `batch` |
@@ -5474,17 +5474,17 @@ CI fails when an entry goes over its limit in [`.size-limit.json`](https://githu
 | `jods/preact` | 7.84 kB | 7.85 kB |
 | `jods/element` | 2.57 kB | 2.70 kB |
 | `jods/html` | 3.05 kB | 3.70 kB |
-| `jods/html/hydrate` | 3.85 kB | 4.5 kB |
+| `jods/html/hydrate` | 3.88 kB | 4.5 kB |
 | `jods/h` | 424 B | 475 B |
 | `jods/list` | 584 B | 600 B |
-| `jods/persist/local` | 2.30 kB | 2.40 kB |
+| `jods/persist/local` | 2.81 kB | 2.81 kB |
 | `jods/persist/session` | 823 B | 823 B |
 | `jods/persist/indexeddb` | 1.45 kB | 1.45 kB |
 | `jods/persist` | 4.42 kB | 4.50 kB |
 | `jods/persist/adapters` | 1.52 kB | 1.60 kB |
 | `jods/history` | 3.74 kB | 3.75 kB |
 | `jods/batch` | 1.51 kB | 1.60 kB |
-| `jods/sync` | 4.43 kB | 4.50 kB |
+| `jods/sync` | 4.95 kB | 4.96 kB |
 | `jods/stream` | 3.13 kB | 3.20 kB |
 | `jods/i18n` | 624 B | 700 B |
 | `jods/diff` | 1.59 kB | 1.65 kB |
@@ -5494,7 +5494,7 @@ CI fails when an entry goes over its limit in [`.size-limit.json`](https://githu
 
 ### How we measure {#how}
 
-All sizes on this page come from one run (jods 6.2.0, 2026-12-29). [size-limit](https://github.com/ai/size-limit) bundles and minifies the import with esbuild, then compresses it with gzip. It takes off the 46 B of an empty bundle, the same for every library. Your bundler may give slightly different numbers.
+All sizes on this page come from one run (jods 6.2.3, 2026-12-30). [size-limit](https://github.com/ai/size-limit) bundles and minifies the import with esbuild, then compresses it with gzip. It takes off the 46 B of an empty bundle, the same for every library. Your bundler may give slightly different numbers.
 
 To measure again, and to write the new numbers into the docs:
 
@@ -5565,7 +5565,7 @@ Sizes below are minified + gzip, measured with size-limit 11 and `@size-limit/pr
 
 | Library | Programming model | Reactivity | VDOM | Build step | Shared state | Size |
 | --- | --- | --- | --- | --- | --- | --- |
-| jods (`store` + `jods/element` + `jods/html`) | class + `render()` | shared `store()` reads | no | no | first-class store | 7.27 kB (bench/sizes.json, jods 6.2.0) |
+| jods (`store` + `jods/element` + `jods/html`) | class + `render()` | shared `store()` reads | no | no | first-class store | 7.27 kB (bench/sizes.json, jods 6.2.3) |
 | jods (`store` + `jods/element` + `jods/h`) | class + `build()` + `render()` | shared `store()` reads | no | no | first-class store | 4.67 kB |
 | jods (`store` + `jods/element`) | class + `build()` + `render()` | shared `store()` reads | no | no | first-class store | 4.41 kB |
 | [Lit](https://lit.dev) 3.3.3 | class + `render()` | `@state` / `static properties` | no | no for JS | bring your own, or `@lit/context` | 5.75 kB (`LitElement` + `html`) |
