@@ -1,4 +1,4 @@
-import { store, json, onUpdate, computed } from "../dist/index.js";
+import { store, json, onUpdate, computed, flush } from "../dist/index.js";
 import { diff } from "../dist/diff.js";
 
 // Define the User interface
@@ -44,40 +44,33 @@ console.log("Initial state:", json(user));
 // Create a reference to previous state
 let oldState = json(user);
 
-// Track update count to demonstrate granular updates
+// How often the callback below ran
 let updateCount = 0;
 
-// Subscribe to changes - onUpdate fires ONCE for EACH property change
+// onUpdate() runs once now, and then once after all that a piece of code has changed
 onUpdate(user, () => {
   const newState = json(user);
   updateCount++;
   console.log(`User updated! (Update #${updateCount})`);
   console.log("Changes:", diff(oldState, newState));
-  console.log("New state:", newState);
-  // Each property change will trigger a separate update!
-  // Example for firstName change (first update):
-  // User updated! (Update #1)
-  // Changes: {
-  //   firstName: { __old: 'Pip', __new: 'Pip Hazel' },
-  //   fullName: { __old: 'Pip Hazel', __new: 'Pip Hazel Hazel' }
-  // }
-  // New state: {
-  //   firstName: 'Pip Hazel',
-  //   lastName: 'Hazel',
-  //   email: 'pip.hazel@acorn.cache',
-  //   notifications: { email: true, push: false },
-  //   favorites: [],
-  //   fullName: 'Pip Hazel Hazel'
-  // }
-
-  oldState = newState; // Update oldState for next change
+  oldState = newState; // to compare the next change with
 });
 
-// Make some changes - each one triggers a separate onUpdate callback
-console.log("\n--- Making 3 changes, expect 3 separate updates ---\n");
+console.log("\n--- Making 3 changes, expect 1 update ---\n");
 user.firstName = "Pip Hazel";
 user.notifications.push = true;
 user.favorites.push("acorn caches");
+// Here nobody was told yet, but everybody who looks sees it: user.fullName is "Pip Hazel Hazel".
+// A page needs no more. This script goes on at once, so it asks the subscribers to run now:
+flush();
+// Expected output:
+// User updated! (Update #2)
+// Changes: {
+//   firstName: { __old: 'Pip', __new: 'Pip Hazel' },
+//   notifications: { push: { __old: false, __new: true } },
+//   favorites: { '0': { __added: 'acorn caches' } },
+//   fullName: { __old: 'Pip Hazel', __new: 'Pip Hazel Hazel' }
+// }
 
 // Show the final state
 console.log(`\nTotal updates triggered: ${updateCount}`);

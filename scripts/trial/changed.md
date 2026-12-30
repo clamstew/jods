@@ -9,6 +9,7 @@ Tests of `persist` and `sync` are not in here: what they should say depends on q
 | 6.x | 7.0 | Test |
 | --- | --- | --- |
 | A subscriber runs inside of each write | It runs once after all writes of a turn, or at `flush()`, or at the end of `batch()` | `docs/which-tool`, `docs/guides` |
+| `s.n = 1; stop()`: the subscriber has run for the change | It has not, and it does not hear of it any more. `flush()` before `stop()` if that matters | the examples `change-tracking.js`, `basic.ts` |
 | `batch(a, …)` tells the subscribers of `a`. Those of `b` are told at each write in it | The end of the outer batch tells everybody, whatever store they read | `batch` |
 | An error in a subscriber is thrown by the write | It is printed with `console.error`. The write goes on, and the others are told | `core/store/missed-notify` |
 | What the first drawing of an element writes itself does not draw it again | It draws again until nothing changes, two times at most. So `if (s.n < 3) s.n++` ends right | `element` |
