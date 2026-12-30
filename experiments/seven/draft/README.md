@@ -79,7 +79,7 @@ The same small app twice, once with `draft()` and once by hand: `node check.mjs`
 
 **Speed:** with 1,000 rows, a change in the board costs 2.7 ms more while a draft is open, and reading the changes 2.1 ms. With 10,000 rows 35 and 31 ms. It compares everything each time. That is simple, and the first thing to improve.
 
-**How sure:** 27 tests, one for each sentence above. And random programs: a board and its draft are changed, together or one of them, changes are accepted or rejected one by one, and after each step the test works out what has to be there. 60,000 programs, none wrong. 31 deliberate mistakes in the code were all noticed.
+**How sure:** 27 tests, one for each sentence above. And random programs: a board and its draft are changed, together or one of them, changes are accepted or rejected one by one, and after each step the test works out what has to be there. 60,000 programs, none wrong. 32 deliberate mistakes in the code were all noticed.
 
 ## Known limits
 
