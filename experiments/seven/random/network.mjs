@@ -6,7 +6,8 @@
 //   storm    also: no file or a file that lost its last lines, browsers that save nothing or are full, connections that die without a word
 // In each of them: data that begins different on each side, also a new version with other data in its code, and sometimes nobody comes for weeks.
 // At the end everybody is connected: all have what the server has, and nobody waits for anything. LONG=3: programs that are three times as long
-import { copyFileSync, rmSync, readFileSync, writeFileSync, mkdtempSync } from "node:fs";
+import fs, { copyFileSync, rmSync, readFileSync, writeFileSync, mkdtempSync } from "node:fs";
+import { syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
 import { store, history, record, build, all as every, flush, persist, sync, serve, keep } from "./jods.mjs";
 import { begin as program, change, coin, int, norm, pick, rnd, start } from "./programs.mjs";
@@ -15,6 +16,10 @@ const [, , seconds = 10, ...chosen] = process.argv, modes = chosen.length ? chos
 const LONG = +process.env.LONG || 1, LOG = process.env.LOG, say = (...x) => LOG && console.log(...x), folder = mkdtempSync(`${tmpdir()}/jods-net-`), path = `${folder}/list.jsonl`;
 /** The file, for somebody who only reads. A store that uses the file itself counts as the next server */
 const copy = () => (copyFileSync(path, path + ".copy"), path + ".copy");
+/** So much of the file is on the disk in any case, also when the computer goes off */
+let safe = 0;
+fs.fsyncSync = (open) => void (safe = fs.fstatSync(open).size);
+syncBuiltinESMExports();
 
 // Time, and who runs now
 let now, me, timers;
@@ -77,7 +82,7 @@ const run = (mode) => {
     now += 20; // a computer needs some time for that
     world.starts = (world.starts || 0) + 1;
     if (world.file && storm && !world.olds.length && coin(0.4)) try { // the last lines never got to the disk
-      const lines = readFileSync(path, "utf8").split("\n").slice(0, -1), keep = Math.max(1, lines.length - int(4));
+      const all = readFileSync(path), lines = all.toString().split("\n").slice(0, -1), keep = Math.max(all.subarray(0, safe).toString().split("\n").length - 1, lines.length - int(4));
       writeFileSync(path, lines.slice(0, keep).join("\n") + (coin() && lines[keep] ? "\n" + lines[keep].slice(0, int(lines[keep].length)) : "\n"));
     } catch {}
     const server = (world.server = { name: "server", on: [], off: 0, version });

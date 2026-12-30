@@ -1,4 +1,4 @@
-import { closeSync, fstatSync, openSync, readFileSync, readSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { closeSync, fstatSync, fsyncSync, openSync, readFileSync, readSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { record } from "./changes";
 import { equal } from "./equal";
 import type { Link } from "./index";
@@ -78,10 +78,11 @@ const file = (path: string): Link => {
         // The next version of a server can start while the one before it still runs. So a start only adds a line with all. The one before sees it when it has
         // written the next change, and ends: no page hears that this one has arrived, so they bring it to us. What it wrote before our line, we read here
         const line = Buffer.from((known > from && !anew ? "\n" : "") + (anew || !ours ? `${data.slice(0, -1)},"by":"${me}"}` : data) + "\n");
-        if (anew) writeFileSync(next(), line);
-        const open = openSync(path, "a+"), end = Buffer.alloc(tail.length);
-        if (!anew) writeFileSync(open, line);
+        const open = openSync(path, "a+"), to = anew ? openSync(next(), "w") : open, end = Buffer.alloc(tail.length);
+        writeFileSync(to, line);
         if (whole) {
+          fsyncSync(to); // A start has to be on the disk before a page hears of it. If it got lost, the next one could take the same name, and that page would think that it knows all
+          if (anew) closeSync(to);
           size = line.length;
           for (const who of others) rmSync(next(who), { force: true }); // from here on they can not put a file in the place of this one either
         }

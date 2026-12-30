@@ -6,8 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { store } from "../..";
 import { persist, serve } from "../../live/server";
 
-/** Something else can happen right before each step that a server does with its file: number of the step, and what happens. */
-const steps = vi.hoisted(() => ({ n: 0, before: new Map<number, () => void>(), names: new Set<string>() }));
+/** Something else can happen right before each step that a server does with its file: number of the step, and what happens. safe: so much of it is on the disk in any case. */
+const steps = vi.hoisted(() => ({ n: 0, before: new Map<number, () => void>(), names: new Set<string>(), safe: 0 }));
 vi.mock("node:fs", async (original) => {
   const fs: any = { ...(await original<typeof import("node:fs")>()) };
   for (const name of ["fstatSync", "openSync", "readFileSync", "readSync", "renameSync", "rmSync", "writeFileSync"]) {
@@ -20,6 +20,7 @@ vi.mock("node:fs", async (original) => {
       return real(...all);
     };
   }
+  fs.fsyncSync = (open: number) => void (steps.safe = fs.fstatSync(open).size);
   return fs;
 });
 
@@ -56,6 +57,12 @@ const server = () => {
   say({ data: '{"hi":"","at":0}' });
   return {
     list,
+    /** A page connects and says up to where it knows the data of which start. */
+    hello(hi = "", at = 0) {
+      heard.length = 0;
+      say({ data: JSON.stringify({ hi, at }) });
+      return heard[0];
+    },
     ids: () => list.todos.map((todo) => todo.id).sort().join(" "),
     has: (id: string) => list.todos.some((todo) => todo.id === id),
     /** A page adds this row. Does it hear that this has arrived? */
@@ -194,6 +201,21 @@ describe("the file", () => {
       expect(server().ids(), `cut at ${cut}, once more`).toBe(whole ? "1 2 3" : "1 3");
       expect(server().ids(), `cut at ${cut}, twice more`).toBe(whole ? "1 2 3" : "1 3");
     }
+  });
+  it("has the last start also when the computer went off, so a page that knows that one gets everything anew", () => {
+    clock = Date.now() + 5e4; // the clock of this page is a bit ahead. So each start takes the number after its change
+    server().add("1");
+    const before = readFileSync(path).length;
+    steps.safe = 0;
+    const second = server();
+    expect(second.add("2")).toBe(true);
+    const { at, ops: [[, name]] } = second.hello();
+    expect(second.hello(name, at).ops).toEqual([]);
+    writeFileSync(path, readFileSync(path).subarray(0, Math.max(before, steps.safe)));
+    const { ops } = server().hello(name, at);
+    expect(ops[0][2]).toEqual([]); // the first change is the whole of that start
+    expect(ops[0][1]).not.toBe(name);
+    expect(JSON.stringify(ops)).not.toContain('["2"]');
   });
   it("is right when the other server was killed in the middle of a line, and this one runs already", () => {
     server().add("1");

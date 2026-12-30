@@ -33,8 +33,11 @@ const start = ({ store, keep, serve }, path, who) => {
 
 if (!isMainThread) {
   const { memory, me, path, code } = workerData, m = new Int32Array(memory), result = 4 + 4 * me;
-  let steps = false;
-  const stop = (what) => { Atomics.store(m, me, what); Atomics.notify(m, me); Atomics.wait(m, me, what); }; // until the scheduler says 0
+  let steps = false, drawn = 0;
+  // Each one its own names, all of the same length (an odd number by 2 ** 20 has ten digits), and the same ones each time: only so the same order gives the same steps again
+  Math.random = () => (2 * (me * 1000 + drawn++ % 1000) + 1) / 2 ** 20;
+  // Until the scheduler says 0. It looks again after each signal: one that was meant for the last step can come this late
+  const stop = (what) => { Atomics.store(m, me, what); Atomics.notify(m, me); while (Atomics.load(m, me) === what) Atomics.wait(m, me, what); };
   for (const [i, name] of names.entries()) {
     const real = fs[name];
     fs[name] = (...all) => {
@@ -50,6 +53,7 @@ if (!isMainThread) {
       try { return real(...all); } finally { steps = true; if (name === "renameSync") Atomics.add(m, 40, 1); }
     };
   }
+  fs.fsyncSync = () => {}; // no other server can see that
   syncBuiltinESMExports();
   process.on("uncaughtException", () => {}); // that would end this server
   const jods = await import(code);
@@ -61,7 +65,7 @@ if (!isMainThread) {
     stop(2);
     // changes: so many by this server. first: it runs already
     const changes = m[3] >> (4 * me) & 15;
-    s = error = undefined; m[result] = m[result + 1] = m[result + 2] = m[result + 3] = 0;
+    s = error = undefined; drawn = 0; m[result] = m[result + 1] = m[result + 2] = m[result + 3] = 0;
     if (!me) run(() => (s = start(jods, path, me)));
     stop(2);
     steps = true;
