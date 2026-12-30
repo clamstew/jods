@@ -893,6 +893,7 @@ runProperty(
         configurable: true,
         writable: true,
       });
+      globalThis.window = globalThis; // a page, not a server
       try {
         const s1 = store({
           cart: {
@@ -924,6 +925,7 @@ runProperty(
       } finally {
         if (prevLS) Object.defineProperty(globalThis, "localStorage", prevLS);
         else delete globalThis.localStorage;
+        delete globalThis.window;
       }
 
       // 2) jods/persist (utils.ts isUnsafePersistKey / applyDataToTarget)
