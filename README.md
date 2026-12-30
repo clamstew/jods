@@ -180,19 +180,19 @@ More: [Bundle size](https://jods.run/bundle-size) · [API reference](https://jod
 | Subpath | Key exports | Adds (gzip) | Docs |
 | --- | --- | ---: | --- |
 | `jods` | `{ store }`, `computed`, `json`, `onUpdate` | **1.88 kB** with only `store` | [API](https://jods.run/api-reference) |
-| `jods/batch` | `batch`, `beginBatch`, `commitBatch` | +109 B | [Batch](https://jods.run/batch) |
+| `jods/batch` | `batch`, `beginBatch`, `commitBatch` | +108 B | [Batch](https://jods.run/batch) |
 | `jods/diff` | `diff` | +1.19 kB | [API](https://jods.run/api-reference#diff) |
-| `jods/i18n` | `i18n` | +485 B | [Localization](https://jods.run/i18n) |
+| `jods/i18n` | `i18n` | +484 B | [Localization](https://jods.run/i18n) |
 | `jods/element` | `JodsElement`, `define`, `ancestor` | +1.18 kB | [Web Components](https://jods.run/guides/web-components) |
 | `jods/html` | `html` | +2.93 kB | [Web Components](https://jods.run/guides/web-components) |
 | `jods/html/hydrate` | `html`, `render` | +3.74 kB | [Web Components](https://jods.run/guides/web-components-reference#static-hydrate) |
 | `jods/h` | `h` | +287 B | [Web Components](https://jods.run/guides/web-components) |
-| `jods/list` | `reconcileList` | +462 B | [Web Components](https://jods.run/guides/web-components#lists-and-inputs) |
-| `jods/history` | `history` | +1.59 kB | [Time-travel](https://jods.run/time-travel-debugging) |
-| `jods/persist` | `persist` | +1.43 kB | [Save](https://jods.run/guides/save-and-share) |
+| `jods/list` | `reconcileList` | +461 B | [Web Components](https://jods.run/guides/web-components#lists-and-inputs) |
+| `jods/history` | `history` | +1.60 kB | [Time-travel](https://jods.run/time-travel-debugging) |
+| `jods/persist` | `persist` | +1.39 kB | [Save](https://jods.run/guides/save-and-share) |
 | `jods/live` | `persist`, `sync` | +6.47 kB | [Share](https://jods.run/guides/save-and-share#with-everybody-else) |
 | `jods/stream` | `stream` | +1.59 kB | [Streaming](https://jods.run/streaming) |
-| `jods/zod` | `j`, `jod` (peer: `zod`) | +28 B | [Zod](https://jods.run/zod-integration) |
+| `jods/zod` | `j`, `jod` (peer: `zod`) | +27 B | [Zod](https://jods.run/zod-integration) |
 | `jods/react` | `useJods` | +1.17 kB | [Frameworks](https://jods.run/guides/framework-integrations) |
 | `jods/preact` | `useJods` | +517 B | [Frameworks](https://jods.run/guides/framework-integrations) |
 

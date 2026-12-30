@@ -32,12 +32,13 @@ describe("plan_jods_setup", () => {
     expect(result.examples).toEqual(["jods/list", "history", "persist"]);
     for (const topic of result.examples) expect(getJodsExample({ topic }).code).toBeTruthy();
     expect(result.gzip).toContain("jods/list adds ");
-    expect(result.code).toContain('import { persist } from "jods/live"');
+    expect(result.code).toContain('import { persist } from "jods/persist"');
     expect(result.code).toContain('persist(counter, "counter");');
   });
 
-  it("counts jods/live once for saving and sharing", () => {
+  it("takes both from jods/live for a store that is saved and shared", () => {
     const both = planJodsSetup({ answers: { persist: true, sync: true } });
+    expect(both.code).toContain('import { persist } from "jods/live"');
     if (both.mode !== "plan") throw new Error("expected plan");
     expect(both.examples).toEqual(["persist", "live"]);
     expect(String(both.gzip).split("jods/live adds ")).toHaveLength(2);

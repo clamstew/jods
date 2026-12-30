@@ -253,7 +253,7 @@ define("my-bag", () => html\`
 `,
     notes: [
       "One import for a component file: everything from jods, jods/element and jods/html. The same functions, the same size.",
-      "Saving and undo have their own entries: persist from jods/live, history from jods/history.",
+      "Saving and undo have their own entries: persist from jods/persist, history from jods/history.",
       "A component that only shows something is a function. State of one element, onconnect(), methods or a shadow root: class MyApp extends JodsElement, also from jods/web.",
     ],
   },
@@ -622,13 +622,13 @@ NoteEditor.define("note-editor");
       "One turn of writes is one step, also two writes in one click. Across turns, use { throttleMs }. Call h.flush() to end a step now.",
       "Each step keeps only what changed, not a full snapshot. No entries, getEntries(), or getCurrentIndex(). Use reactive currentIndex and length: `${h.currentIndex} / ${h.length}`; travelTo(h.length) is the latest. Put what should not be undone in another store.",
       "Replace a Date to record a step. An in-place Date mutation is unseen by the store; undo() keeps the same Date object, as with a Map. Added methods and computed stay; a replaced computed comes back on undo.",
-      "In a store that is saved or shared with jods/live, Undo takes back only what was done on this page. What was loaded is no step, so the order of history() and persist() does not matter.",
+      "In a store that is saved or shared, Undo takes back only what was done on this page. What was loaded is no step, so the order of history() and persist() does not matter.",
       "Name it after its store: note, noteHistory.",
       "Before jods 4.6: back(), forward(), canBack and canForward, called in a function: @click=${() => noteHistory.back()}.",
     ],
   },
   persist: {
-    subpath: "jods/live",
+    subpath: "jods/persist",
     code: `import { store } from "jods";
 import { JodsElement } from "jods/element";
 import { html } from "jods/html";
@@ -658,12 +658,13 @@ SettingsPanel.define("settings-panel");
 `,
     notes: [
       "Loads at once, then saves each change to localStorage. Open tabs with the same name follow each other. No options.",
-      "What the code begins with is saved too, at the first visit. So a new start value in the code does not reach people who were here before: keep texts and options of your code out of the store.",
-      'Until the tab closes: persist(draft, "draft", sessionStorage). For a server: sync(), topic live.',
+      "From the first change on, the whole store is saved. So a new start value in the code does not reach people who changed something before: keep texts and options of your code out of the store.",
+      'Until the tab closes: persist(draft, "draft", sessionStorage).',
+      'For a store that others change too, take persist and sync from "jods/live": topic live. The call stays the same. One store, one of the two.',
       "open is false while the storage is full or blocked. The page goes on, and the console says so.",
-      "Saved as JSON: a Date comes back as text. Not for passwords or tokens: every script on the page can read them.",
+      "Saved as JSON under that name: a Date comes back as text, and a test can write localStorage.settings before the page opens. Not for passwords or tokens: every script on the page can read them.",
       "Signing out: localStorage.clear(), then location.reload().",
-      'What jods 6 saved is not read by itself. Taking it over once is a few lines: https://jods.run/upgrading#saved-data',
+      "What jods 6 saved under the same name is loaded.",
     ],
   },
   live: {
@@ -704,7 +705,7 @@ class SharedTodos extends JodsElement {
 SharedTodos.define("shared-todos");
 `,
     notes: [
-      "The server is a few lines: topic live-server. Only for one device? Leave out the line with /live.",
+      "The server is a few lines: topic live-server. Only for one device? persist from jods/persist is much smaller: topic persist.",
       "Each row needs an id that nobody else can make: crypto.randomUUID(). Not length + 1, not nextId++. Browsers have randomUUID() on https and localhost. To try a phone at http://192.168...: Math.random().toString(36).slice(2).",
       "Two people change different fields: both stay. The same field: the later one. Texts in a list, such as tags or votes, count one by one.",
       "Not total++ for something that many people count: give each one a row, or a name in a list, and count those.",

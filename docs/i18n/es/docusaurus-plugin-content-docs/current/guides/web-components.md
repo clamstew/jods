@@ -486,7 +486,7 @@ Empieza con `jods/html`. Los demás son para cuando el tamaño importa más.
 | `jods/html` | **5,92 kB** | Quieres HTML normal. La mejor opción para la mayoría de aplicaciones. |
 | `jods/h` | **3,32 kB** | Quieres el paquete más pequeño. Escribes `h("b", null, text)`. Crea elementos nuevos en cada render, así que deja los inputs, botones y enlaces en `build()`, o pierden el foco. |
 | `jods/element` | **3,06 kB** | Cambias la página tú mismo. |
-| `jods/list` | **+462 B** | Adicional. Filas con clave para `jods/h` o para listas que construyes tú. |
+| `jods/list` | **+461 B** | Adicional. Filas con clave para `jods/h` o para listas que construyes tú. |
 
 **¿Por qué algunos componentes tienen `build()`?** `jods/html` actualiza los elementos en su sitio, así que basta con `render()`. Con los otros dos, conservas tú los elementos: `build(root)` se ejecuta una vez y los crea, y `render()` se ejecuta con cada cambio y los actualiza.
 

@@ -13,13 +13,13 @@ Un bundler solo toma lo que importas. Así que empieza con `store` y suma lo que
 | --- | ---: | --- | --- |
 | `store` | **1,88 kB** | Tu estado | `store` |
 | `computed` | +404 B | Valores que siguen a otros valores | `computed` |
-| `json` | +799 B | Una copia simple del store | `json` |
+| `json` | +801 B | Una copia simple del store | `json` |
 | `jods/react` | +1,17 kB | React | `useJods` |
 | `jods/preact` | +517 B | Preact | `useJods` |
 | `jods/element` | +1,18 kB | Web Components | `JodsElement` |
 | `jods/html` | +2,93 kB | Plantillas HTML para ellos | `html` |
-| `jods/history` | +1,59 kB | Deshacer y viajar en el tiempo | `history` |
-| `jods/persist` | +1,43 kB | Guardar en este dispositivo | `persist` |
+| `jods/history` | +1,60 kB | Deshacer y viajar en el tiempo | `history` |
+| `jods/persist` | +1,39 kB | Guardar en este dispositivo | `persist` |
 | `jods/live` | +6,47 kB | Compartir con todos, y guardar | `persist`, `sync` |
 
 Tu framework y Zod no se cuentan, porque tu aplicación ya los tiene.
@@ -28,16 +28,16 @@ Todo lo demás:
 
 | Función | Añade (gzip) | Para | Importas |
 | --- | ---: | --- | --- |
-| `onUpdate` | +190 B | Ejecutar código después de un cambio | `onUpdate` |
+| `onUpdate` | +189 B | Ejecutar código después de un cambio | `onUpdate` |
 | `diff` | +1,16 kB | Qué cambió entre dos copias | `diff` |
 | `jods/diff` | +1,19 kB | El mismo `diff`, en su propia entrada | `diff` |
 | `jods/html/hydrate` | +3,74 kB | Adoptar el HTML del servidor que coincide | `html` |
 | `jods/h` | +287 B | Una forma más pequeña de crear elementos | `h` |
-| `jods/list` | +462 B | Listas que conservan sus filas | `reconcileList` |
-| `jods/batch` | +109 B | Varias escrituras, una actualización | `batch` |
+| `jods/list` | +461 B | Listas que conservan sus filas | `reconcileList` |
+| `jods/batch` | +108 B | Varias escrituras, una actualización | `batch` |
 | `jods/stream` | +1,59 kB | Eventos de un servidor a un store | `stream` |
-| `jods/i18n` | +485 B | Traducciones | `i18n` |
-| `jods/zod` | +28 B | Un nombre corto para Zod | `j` |
+| `jods/i18n` | +484 B | Traducciones | `i18n` |
+| `jods/zod` | +27 B | Un nombre corto para Zod | `j` |
 
 `computed`, `json` y `onUpdate` vienen de `jods`, igual que `store`. `diff` viene de `jods/diff`.
 
@@ -51,10 +51,10 @@ Las funciones comparten código, así que juntas pueden costar un poco menos que
 | `store` + `jods/element` + `jods/h` | 3,32 kB |
 | `store` + `jods/element` + `jods/html` | 5,92 kB |
 | `store` + `jods/react` | 3,04 kB |
-| `store` + `jods/element` + `jods/html` + `jods/persist` + `jods/history` | 8,7 kB |
-| `store` + `jods/element` + `jods/html` + `jods/live` + `jods/history` | 13,77 kB |
-| `store` + `jods/react` + `jods/persist` + `jods/history` | 5,9 kB |
-| `store` + `jods/react` + `jods/live` + `jods/history` | 10,96 kB |
+| `store` + `jods/element` + `jods/html` + `jods/persist` + `jods/history` | 8,64 kB |
+| `store` + `jods/element` + `jods/html` + `jods/live` + `jods/history` | 13,79 kB |
+| `store` + `jods/react` + `jods/persist` + `jods/history` | 5,92 kB |
+| `store` + `jods/react` + `jods/live` + `jods/history` | 10,98 kB |
 
 ## ¿Es pequeño? {#compared}
 
@@ -84,12 +84,12 @@ La CI falla cuando una entrada supera su límite en [`.size-limit.json`](https:/
 | `jods/web` | 5,91 kB | 5,99 kB |
 | `jods/h` | 424 B | 442 B |
 | `jods/list` | 584 B | 600 B |
-| `jods/history` | 2,60 kB | 2,65 kB |
-| `jods/batch` | 846 B | 871 B |
+| `jods/history` | 2,61 kB | 2,65 kB |
+| `jods/batch` | 849 B | 871 B |
 | `jods/persist` | 3,29 kB | 3,35 kB |
-| `jods/live` | 8,38 kB | 8,52 kB |
-| `jods/live/server` | 7,43 kB | 7,56 kB |
-| `jods/stream` | 2,52 kB | 2,58 kB |
+| `jods/live` | 8,39 kB | 8,52 kB |
+| `jods/live/server` | 7,44 kB | 7,56 kB |
+| `jods/stream` | 2,53 kB | 2,58 kB |
 | `jods/i18n` | 624 B | 645 B |
 | `jods/diff` | 1,75 kB | 1,76 kB |
 | `jods/zod` | 100 B | ninguno |

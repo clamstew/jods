@@ -94,7 +94,7 @@ describe("get_jods_example", () => {
     expect(notes("html")).toContain("aria-expanded=${open}");
     expect(notes("subscribe")).toContain("once at the start");
     expect(notes("edit")).toContain("typed text stays with its item");
-    expect(notes("persist")).toContain("What the code begins with is saved too");
+    expect(notes("persist")).toContain("From the first change on, the whole store is saved");
     expect(notes("live")).toContain("nobody else can make");
   });
 

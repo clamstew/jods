@@ -23,10 +23,10 @@ export type Finding = {
 };
 
 /** The entry to suggest for a name that several entries export. */
-const HOME: Record<string, string> = { persist: "jods/live", diff: "jods/diff" };
+const HOME: Record<string, string> = { persist: "jods/persist", diff: "jods/diff" };
 
 /** What does the same in jods 7. `from "jods/persist/local"` is in most code an agent has seen. */
-const LIVE = 'import { persist, sync } from "jods/live": persist(store, "key") for this device, sync(store, "/live") for everybody. https://jods.run/upgrading#save-and-share';
+const KEEP = 'For this device: import { persist } from "jods/persist", and persist(store, "key"). For everybody: import { persist, sync } from "jods/live", and next to it sync(store, "/live"). https://jods.run/upgrading#save-and-share';
 
 const CLASS_FORM =
   'import { JodsElement } from "jods/element"; class MyApp extends JodsElement { render() { return html`...`; } } and then MyApp.define("my-app").';
@@ -227,12 +227,12 @@ function wrongImports({ imports, reexports }: Snippet): Finding[] {
         message: `"${source}" is gone since jods 5.0.`,
         suggestion: "Use the loaders and actions of your framework, and a plain store() with jods/react: https://jods.run/guides/remix-react-router",
       });
-    } else if (/^jods\/(?:persist|sync)(?:\/|$)/.test(source)) {
+    } else if (/^jods\/(?:persist\/|sync(?:\/|$))/.test(source)) {
       findings.set(source, {
         severity: "error",
         rule: "wrong-import",
         message: `"${source}" is gone since jods 7.0.`,
-        suggestion: LIVE,
+        suggestion: KEEP,
       });
     } else if (!entry) {
       findings.set(source, {
@@ -247,7 +247,7 @@ function wrongImports({ imports, reexports }: Snippet): Finding[] {
         severity: "error",
         rule: "wrong-import",
         message: `"${source}" does not export ${id === "default" ? "a default" : id} (jods ${JODS_VERSION}).`,
-        suggestion: id === "defineComponent" ? `${SHORT_FORM} Or ${CLASS_FORM}` : id === "usePersist" ? LIVE : home ? `import { ${id} } from "${home}"` : `It exports: ${entry.join(", ")}.`,
+        suggestion: id === "defineComponent" ? `${SHORT_FORM} Or ${CLASS_FORM}` : id === "usePersist" ? KEEP : home ? `import { ${id} } from "${home}"` : `It exports: ${entry.join(", ")}.`,
       });
     }
   }
@@ -485,6 +485,20 @@ export function checkJodsUsage(
           suggestion: `${call}. What should not be saved goes in a store of its own. For another shape, change the data after persist(). https://jods.run/guides/save-and-share`,
         });
       }
+    }
+  }
+
+  // Each saves in its own way, and jods/persist does not know what the server has.
+  const from = (name: string, source: string) => imports.some((one) => one.name === name && one.source === source);
+  if (from("persist", "jods/persist") && from("sync", "jods/live")) {
+    const shared = new Set(callsOf("sync").map((call) => call.arguments[0]?.getText()));
+    if (callsOf("persist").some((call) => shared.has(call.arguments[0]?.getText()))) {
+      findings.push({
+        severity: "error",
+        rule: "persist-and-sync",
+        message: "This store is saved with jods/persist and shared with jods/live. What was changed without a connection would be gone after a reload.",
+        suggestion: 'Take both from one: import { persist, sync } from "jods/live". The calls stay the same.',
+      });
     }
   }
 

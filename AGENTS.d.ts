@@ -60,26 +60,30 @@
  *
  * SAVE AND SHARE
  * ```ts
- * import { persist, sync } from "jods/live";
- * persist(notes, "notes"); // on this device: after a reload, in other tabs, offline
+ * import { persist } from "jods/persist";
+ * const look = store({ dark: false });
+ * persist(look, "look"); // here, after a reload and in every tab
+ * ```
+ * ```ts
+ * import { persist, sync } from "jods/live"; // both, if others change it too
+ * persist(notes, "notes"); // on this device, also offline
  * const server = sync(notes, "/live"); // everybody else
  * ```
  *
- * - `persist(store, key)`: what was saved is there on the next line. It saves the whole store, so
- *   what should not be saved goes in another one. Only this tab: `persist(draft, "draft", sessionStorage)`.
+ * - `persist(store, key)`: what was saved is there on the next line. It saves the whole store. What
+ *   should not be saved or shared, such as a filter or the selected id, goes in another one.
+ *   Only this tab: `persist(draft, "draft", sessionStorage)`.
  * - `sync(store, to): Stop`. `to`: the address of a server, `() => new WebSocket(url)`, or a
- *   BroadcastChannel. `server.open`, `server.waiting` (changes not sent yet) are reactive. It
- *   connects again by itself. `server()` ends it.
+ *   BroadcastChannel. `server.open`, `server.waiting` (changes not sent yet) are reactive.
+ *   `server()` ends it.
  * - In Node, from `jods/live/server`: `persist(notes, "notes.jsonl")` keeps it in a file. Then for each
  *   page `serve(notes, socket, { canWrite: (path, value) => boolean })`. Who connects can read the
- *   whole store: one store for each room. The server changes it directly too.
+ *   whole store: one store for each room.
  * - Each row needs an `id` that nobody else can make: `crypto.randomUUID()`, not `length + 1`.
  * - Different fields: both changes stay. The same field: the later one. A row that is changed here and
  *   deleted there is deleted. Texts in a list (tags, votes) count one by one.
  * - Not `total++` for many people: give each one a row, and count. Not one list for each column of a
  *   board: one list, and a field `column`.
- * - What only this page needs, such as a filter or the selected id: another `store()`.
- * - Storage full or blocked: the console says so once, the page goes on.
  *
  * UNDO
  * ```ts

@@ -266,7 +266,7 @@ s.open.title = text;`;
       expect(finding.message).toBe(`"${gone}" is gone since jods 5.0.`);
       expect(finding.suggestion).toContain("https://jods.run/guides/remix-react-router");
     }
-    for (const gone of ["jods/persist", "jods/persist/local", "jods/persist/filter", "jods/sync", "jods/sync/protect"]) {
+    for (const gone of ["jods/persist/local", "jods/persist/session", "jods/persist/filter", "jods/sync", "jods/sync/protect"]) {
       const [finding, ...more] = wrong(`import { persist, sync } from "${gone}";`);
       expect(more).toEqual([]);
       expect(finding.message).toBe(`"${gone}" is gone since jods 7.0.`);
@@ -274,13 +274,14 @@ s.open.title = text;`;
       expect(finding.suggestion).toContain("https://jods.run/upgrading#save-and-share");
     }
     for (const name of ["usePersist", "persist"])
-      expect(wrong(`import { ${name} } from "jods/react";`)[0].suggestion).toContain('from "jods/live"');
+      expect(wrong(`import { ${name} } from "jods/react";`)[0].suggestion).toContain('from "jods/persist"');
     for (const fine of [
       'import { store, computed, json, onUpdate, type Store } from "jods";',
       'import { diff } from "jods/diff";',
       'import { JodsElement, define } from "jods/element";',
       'import { html, render } from "jods/html";',
       'import { useJods, store } from "jods/react";',
+      'import { persist } from "jods/persist";',
       'import { persist, sync, type Link } from "jods/live";',
       'import { persist, serve } from "jods/live/server";',
       'import { html } from "lit";',
@@ -503,6 +504,18 @@ ${rest}`;
     for (const result of ["({ value: s.a })", "(x) => x * s.a", "s.options[s.a]", "s.options.find((o) => o.id === s.a)", "pick(s)"]) {
       expect(rules(code("log(s.total.value, s.total(3));", result)), result).toEqual([]);
     }
+  });
+
+  it("flags a store that is saved with jods/persist and shared with jods/live", () => {
+    const code = (saved: string, from = "jods/persist") => `import { store } from "jods";
+import { persist } from "${from}";
+import { sync } from "jods/live";
+const board = store({ tasks: [] }), look = store({ dark: false });
+persist(${saved}, "a");
+sync(board, "/live");`;
+    expect(rules(code("board"))).toEqual(["persist-and-sync"]);
+    // Two stores, each with its own. And both from one entry
+    for (const fine of [code("look"), code("board", "jods/live"), code("board", "./mine")]) expect(rules(fine), fine).toEqual([]);
   });
 
   it("flags wrong arguments of persist(), sync() and serve()", () => {

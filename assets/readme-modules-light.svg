@@ -73,7 +73,7 @@
   <text x="253" y="682" text-anchor="middle" font-family='ui-monospace, "JetBrains Mono", SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="16" font-weight="600" fill="#2b2118">jods/history</text>
 
   <rect x="88" y="724" width="330" height="56" rx="12" fill="#ffffff" stroke="#d8b992" stroke-width="1.5"/>
-  <text x="253" y="758" text-anchor="middle" font-family='ui-monospace, "JetBrains Mono", SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="16" font-weight="600" fill="#2b2118">jods/live</text>
+  <text x="253" y="758" text-anchor="middle" font-family='ui-monospace, "JetBrains Mono", SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="16" font-weight="600" fill="#2b2118">jods/persist</text>
 
   <rect x="88" y="800" width="330" height="56" rx="12" fill="#ffffff" stroke="#d8b992" stroke-width="1.5"/>
   <text x="253" y="834" text-anchor="middle" font-family='ui-monospace, "JetBrains Mono", SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="16" font-weight="600" fill="#2b2118">jods/zod</text>
@@ -88,8 +88,11 @@
   <text x="713" y="609" text-anchor="middle" font-family='ui-rounded, "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif' font-size="12" font-weight="600" fill="#c2410c">0 B when unused</text>
 
   <rect x="482" y="648" width="330" height="56" rx="12" fill="#ffffff" stroke="#d8b992" stroke-width="1.5"/>
-  <text x="647" y="682" text-anchor="middle" font-family='ui-monospace, "JetBrains Mono", SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="16" font-weight="600" fill="#2b2118">jods/live/server</text>
+  <text x="647" y="682" text-anchor="middle" font-family='ui-monospace, "JetBrains Mono", SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="16" font-weight="600" fill="#2b2118">jods/live</text>
 
   <rect x="482" y="724" width="330" height="56" rx="12" fill="#ffffff" stroke="#d8b992" stroke-width="1.5"/>
-  <text x="647" y="758" text-anchor="middle" font-family='ui-monospace, "JetBrains Mono", SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="16" font-weight="600" fill="#2b2118">jods/stream</text>
+  <text x="647" y="758" text-anchor="middle" font-family='ui-monospace, "JetBrains Mono", SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="16" font-weight="600" fill="#2b2118">jods/live/server</text>
+
+  <rect x="482" y="800" width="330" height="56" rx="12" fill="#ffffff" stroke="#d8b992" stroke-width="1.5"/>
+  <text x="647" y="834" text-anchor="middle" font-family='ui-monospace, "JetBrains Mono", SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="16" font-weight="600" fill="#2b2118">jods/stream</text>
 </svg>
