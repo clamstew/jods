@@ -1,24 +1,26 @@
 // node network.mjs [seconds] [mode ...]: one server and some browsers with tabs, in a world where everything goes wrong at random.
-//   calm     connections end, tabs are closed and opened again, the server starts again. Nothing that somebody did may get lost
+//   calm     connections end, tabs are closed and opened again, the server starts again, also while the one before still runs. Nothing that somebody did may get lost
 //   tabs     also: one browser with many tabs, that come and go and hear of each other late
 //   clocks   also: some clocks are wrong by seconds, minutes or days
 //   refuse   also: the server does not take every change
 //   storm    also: no file or a file that lost its last lines, browsers that save nothing or are full, connections that die without a word
 // In each of them: data that begins different on each side, also a new version with other data in its code, and sometimes nobody comes for weeks.
 // At the end everybody is connected: all have what the server has, and nobody waits for anything. LONG=3: programs that are three times as long
-import { rmSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, rmSync, readFileSync, writeFileSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { store, history, record, build, all as every, flush, persist, sync, serve, keep } from "./jods.mjs";
 import { begin as program, change, coin, int, norm, pick, rnd, start } from "./programs.mjs";
 globalThis.document ??= {}; // a browser: on a server persist() keeps nothing
 const [, , seconds = 10, ...chosen] = process.argv, modes = chosen.length ? chosen : ["calm", "tabs", "clocks", "refuse", "storm"];
-const LONG = +process.env.LONG || 1, LOG = process.env.LOG, say = (...x) => LOG && console.log(...x), path = `${tmpdir()}/jods-net-${process.pid}.jsonl`;
+const LONG = +process.env.LONG || 1, LOG = process.env.LOG, say = (...x) => LOG && console.log(...x), folder = mkdtempSync(`${tmpdir()}/jods-net-`), path = `${folder}/list.jsonl`;
+/** The file, for somebody who only reads. A store that uses the file itself counts as the next server */
+const copy = () => (copyFileSync(path, path + ".copy"), path + ".copy");
 
 // Time, and who runs now
 let now, me, timers;
 const real = performance.now.bind(performance);
 Date.now = () => (now += 0.01, Math.floor(now + (me?.off || 0)));
-Math.random = rnd; console.error = () => {}; // a device that is full says so
+Math.random = rnd; let errors = []; console.error = (...x) => { for (const e of x) if (/Somebody else has written/.test(e?.message ?? e)) errors.push(me); }; // a device that is full says so
 const timer = (fn, ms, again) => { const t = { fn, at: now + ms, again: again && ms, by: me }; timers.push(t); return t; };
 globalThis.setTimeout = (fn, ms) => timer(fn, ms);
 globalThis.setInterval = (fn, ms) => timer(fn, ms, true);
@@ -50,7 +52,7 @@ const wire = (tab, world) => {
   world.wires.push(w);
   return w;
 };
-const wrongs = {}; let programs = 0, writes = 0, told = 0, kept = 0, strict = 0, loose = 0, title;
+const wrongs = {}; let programs = 0, writes = 0, told = 0, kept = 0, strict = 0, loose = 0, overlaps = 0, ended = 0, title;
 const bad = (what, info = "") => { wrongs[what] = (wrongs[what] || 0) + 1; if (told < +(process.env.SHOW || 1)) { told++; console.log(what, "\n seed", title, info); } throw what; };
 
 const run = (mode) => {
@@ -60,7 +62,7 @@ const run = (mode) => {
   const storm = mode === "storm", tabs = mode === "tabs", odd = coin(0.4); let version = 1;
   // odd: ids that are made anew at each start, and what the next version of the code begins with
   const first = () => ({ ...start(), own: {}, last: null, locked: 0, todo: [], ...(odd ? { boxes: [0, 1].map(() => ({ id: "box" + int(1e9), rows: [] })), ...(version > 1 ? { text: "v2", more: { list: [{ id: "m" + int(1e9), n: 2 }] } } : {}) } : {}) });
-  const world = { done: new Map(), wires: [], tabs: [], browsers: [], server: null, left: new Map(), file: !storm || coin(0.7) };
+  const world = { done: new Map(), wires: [], tabs: [], browsers: [], server: null, olds: [], left: new Map(), file: !storm || coin(0.7) };
   // In some programs the code of the server does not know all that a page begins with. Then the first page that comes gives it to the server
   const unknown = coin(0.3) ? Object.keys(first()).filter(coin() ? () => true : () => coin()) : [];
   const less = () => Object.fromEntries(Object.entries(first()).filter(([k]) => !unknown.includes(k)));
@@ -74,7 +76,7 @@ const run = (mode) => {
   const startServer = () => {
     now += 20; // a computer needs some time for that
     world.starts = (world.starts || 0) + 1;
-    if (world.file && storm && coin(0.4)) try { // the last lines never got to the disk
+    if (world.file && storm && !world.olds.length && coin(0.4)) try { // the last lines never got to the disk
       const lines = readFileSync(path, "utf8").split("\n").slice(0, -1), keep = Math.max(1, lines.length - int(4));
       writeFileSync(path, lines.slice(0, keep).join("\n") + (coin() && lines[keep] ? "\n" + lines[keep].slice(0, int(lines[keep].length)) : "\n"));
     } catch {}
@@ -101,12 +103,22 @@ const run = (mode) => {
     const data = end.q.shift();
     if (who.closed) return;
     say(w.tab.name, toServer ? "> server" : "< server", data);
-    fire(who, end.on.message, { data });
+    try {
+      fire(who, end.on.message, { data });
+    } catch (e) {
+      // The next version of the server runs already. So this one can only say what it knew before, and it ends as soon as it has to write something down
+      if (!world.olds.includes(who) || !/Somebody else has written/.test(e.message)) throw e;
+      world.last = readFileSync(path, "utf8").split("\n").at(-2);
+      return endOld(who);
+    }
     // It got these, and decided about them. It forgets what was deleted 30 days ago, so later one cannot ask it
     if (toServer) for (const [n, name] of JSON.parse(data).ops || []) world.done.set(name, Math.max(n, world.done.get(name) || 0));
     say("      ", norm(who.s));
     check(who);
   };
+  const endOld = (old) => { world.olds = world.olds.filter((x) => x !== old); old.closed = true; ended++; say("the old server ends"); for (const w of [...world.wires]) if (w.server === old) cut(w); };
+  /** What the old server wrote last is in the file, and the new one reads it as soon as it writes something itself. */
+  const lastWords = () => world.last && readFileSync(path, "utf8").endsWith(world.last + "\n");
   const stopServer = () => { const old = world.server; world.server = null; old.closed = true; say("the server ends"); for (const w of [...world.wires]) if (w.server === old) w.dead ? 0 : cut(w); };
 
   const newBrowser = () => {
@@ -252,8 +264,8 @@ const run = (mode) => {
     now += 5; // two starts within one millisecond have no order
     try {
       claims(t.name, t.r, t.b.off);
-      if (world.server && world.file && !(looks % 3)) { // somebody can pull the plug at any time
-        const s = as({ name: "reader", on: [], off: 0 }, () => { const s = store({}); keep(s, path); return s; }), a = norm(s), b = norm(world.server.s);
+      if (world.server && world.file && !(looks % 3) && !lastWords()) { // somebody can pull the plug at any time
+        const s = as({ name: "reader", on: [], off: 0 }, () => { const s = store({}); keep(s, copy()); return s; }), a = norm(s), b = norm(world.server.s);
         if (a !== b) bad("the file has something else than the server, in between", "\n server " + b + "\n file   " + a);
       }
       if (t.b.kind !== "saved") return;
@@ -326,6 +338,7 @@ const run = (mode) => {
       () => leave(t), () => { leave(t); open(t.b); },
       () => coin(0.5) && (world.server && stopServer(), startServer()),
       () => coin(0.3) && world.server && stopServer(),
+      () => { if (coin(0.5) && world.server && world.file) world.olds.push(world.server), overlaps++, startServer(); }, () => world.olds[0] && coin(0.3) && endOld(world.olds[0]),
       () => world.server && (as(world.server, () => { who = "server"; change(world.server.s, true); }), say("the server changes something\n     ", norm(world.server.s))),
     ])();
     if (!world.server && coin(0.2)) startServer();
@@ -333,6 +346,7 @@ const run = (mode) => {
 
   // Now all goes well for a while
   say("--- all goes well from here on");
+  for (const old of [...world.olds]) endOld(old);
   if (!world.server) startServer();
   for (const b of world.browsers) b.full = false;
   for (const b of world.browsers) if (!b.tabs.length) open(b);
@@ -350,9 +364,9 @@ const run = (mode) => {
     if (norm(t.s) !== end) bad("a tab has something else than the server in the end", "\n server " + end + "\n " + t.name + "   " + norm(t.s));
     if (t.link.waiting) bad("a tab waits for something in the end", "\n " + t.name + " " + JSON.stringify([...t.r.wait]));
   }
-  if (world.file) { // what is in the file is all that the server has
+  if (world.file && !lastWords()) { // what is in the file is all that the server has
     version = world.server.version;
-    const s = as({ name: "reader", on: [], off: 0 }, () => { const s = store(less()); keep(s, path); return s; });
+    const s = as({ name: "reader", on: [], off: 0 }, () => { const s = store(less()); keep(s, copy()); return s; });
     if (norm(s) !== end) bad("the file has something else than the server", "\n server " + end + "\n file   " + norm(s));
   }
   if (plain) for (const [id, t] of made) {
@@ -364,14 +378,14 @@ const run = (mode) => {
   }
   for (const [name, t] of world.left) if (own()) { if (apart(t.b)) { loose++; continue; } kept++; if (world.server.s.own[name] !== t.expect) bad("what somebody did is lost", "\n " + name + " left " + t.expect + ", the server has " + world.server.s.own[name]); }
 };
-const until = real() + seconds * 1000;
-for (let k = +(process.env.SEED || process.env.FROM || 1); real() < until; k++) {
+const until = real() + seconds * 1000, least = +(process.env.LEAST || 0); // so many programs in any case, also when the machine is slow
+for (let k = +(process.env.SEED || process.env.FROM || 1); real() < until || programs < least; k++) {
   for (const mode of modes) {
     title = k + " " + mode; programs++;
     try { run(mode); } catch (e) { if (typeof e !== "string") try { bad("error: " + e.message, e.stack.split("\n").slice(0, 9).join("\n")); } catch {} }
   }
   if (process.env.SEED) break;
 }
-rmSync(path, { force: true });
-console.log(`${programs} programs, ${writes} times somebody changed something, ${kept} tabs whose own part has to be there in the end${loose ? ` (${loose} more on a device whose tabs do not agree about its clock)` : ""}, ${strict} tasks followed one by one, wrong:`, wrongs);
+rmSync(folder, { recursive: true });
+console.log(`${programs} programs, ${writes} times somebody changed something, ${kept} tabs whose own part has to be there in the end${loose ? ` (${loose} more on a device whose tabs do not agree about its clock)` : ""}, ${strict} tasks followed one by one, ${overlaps} times two servers at once, wrong:`, wrongs);
 process.exit();

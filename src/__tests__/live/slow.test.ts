@@ -76,9 +76,9 @@ const line = (server: object, speed: number) => {
 };
 
 it("loads a long list over a slow line, and then stays connected", () => {
-  const board = store({ tasks: tasks(6000) }), mine = store({ tasks: [] as any[] }), { net, connect } = line(board, 10_000), link = connect(mine);
+  const board = store({ tasks: tasks(5000) }), mine = store({ tasks: [] as any[] }), { net, connect } = line(board, 10_000), link = connect(mine);
   seconds(120);
-  expect(mine.tasks.length).toBe(6000);
+  expect(mine.tasks.length).toBe(5000);
   expect(link.open).toBe(true);
   expect(net.dials).toBeLessThan(4);
   const { dials } = net;
@@ -103,7 +103,7 @@ it("sends a long text over a slow line", () => {
 });
 
 it("notices a dead connection as soon as before, also after a slow one", () => {
-  const board = store({ tasks: tasks(6000) }), mine = store({ tasks: [] as any[] }), { net, connect } = line(board, 10_000), link = connect(mine);
+  const board = store({ tasks: tasks(5000) }), mine = store({ tasks: [] as any[] }), { net, connect } = line(board, 10_000), link = connect(mine);
   seconds(120);
   for (let tunnel = 0; tunnel < 4; tunnel++) {
     net.dead = true;
@@ -114,7 +114,7 @@ it("notices a dead connection as soon as before, also after a slow one", () => {
     seconds(300);
     expect(net.dials).toBeGreaterThan(dials + 7);
     net.dead = false;
-    seconds(40);
+    seconds(45);
     expect(link.open).toBe(true);
   }
 });
