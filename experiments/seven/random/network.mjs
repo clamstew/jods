@@ -109,6 +109,8 @@ const run = (mode) => {
     const b = {}, kind = storm ? pick(["saved", "saved", "nothing", "channel"]) : "saved";
     const off = mode === "clocks" || (storm && coin(0.3)) ? pick([0, 0, 50, 2e4, 5e4, -4e4, 6e5, -6e5, 3e6, -3e6, 9e7, -9e7]) : 0;
     const disk = Object.create({
+      get length() { return Object.keys(disk).length; },
+      key(i) { return Object.keys(disk)[i] ?? null; },
       getItem(k) { return Object.hasOwn(disk, k) ? disk[k] : null; },
       setItem(k, v) { if (b.full && size(k) + v.length > b.full) throw Error("full"); disk[k] = v; tell({ key: k, newValue: v }); },
       removeItem(k) { delete disk[k]; tell({ key: k, newValue: null }); },
@@ -187,7 +189,7 @@ const run = (mode) => {
         if (a !== b) bad("the file has something else than the server, in between", "\n server " + b + "\n file   " + a);
       }
       if (t.b.kind !== "saved") return;
-      const disk = Object.create({ getItem(k) { return this[k] ?? null; }, setItem(k, v) { this[k] = v; }, removeItem(k) { delete this[k]; } });
+      const disk = Object.create({ get length() { return Object.keys(this).length; }, key(i) { return Object.keys(this)[i]; }, getItem(k) { return this[k] ?? null; }, setItem(k, v) { this[k] = v; }, removeItem(k) { delete this[k]; } });
       for (const k of Object.keys(t.b.disk)) if (k.startsWith("jods:")) disk[k] = t.b.disk[k];
       as({ name: "reader", on: [], off: 0 }, () => { const s = store(first()); sync(saved("board", disk), s); const r = record(s);
         claims("who reads the disk of " + t.b.name, r);

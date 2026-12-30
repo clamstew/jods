@@ -1,17 +1,109 @@
 ---
-title: Passer à la version 6
-description: Ce qu'il faut changer pour passer une application à jods 6
+title: Passer à la version 7
+description: Ce qu'il faut changer pour passer une application à jods 7
 ---
 
-# Passer à la version 6 {#upgrading-to-version-6}
+# Passer à la version 7 {#upgrading-to-version-7}
 
 ```bash
-npm install jods@6
+npm install jods@7
 ```
 
-Presque tout le code de la version 5 marche tel quel. `onUpdate()` et `subscribe()` ne suivent plus que ce qu'ils lisent, la même règle que `computed()` et `JodsElement`. Un callback qui ne lit rien entend encore chaque changement. Le changement ne donne pas d'erreur : certains callbacks s'exécutent simplement moins souvent.
+Presque tout le code de la version 6 marche tel quel. Deux choses sont différentes :
+
+- **Un store n'est que ses données.** `todos.subscribe()` et `todos.getState()` n'existent plus.
+- **Qui écoute l'apprend une fois, quand votre code a fini.** En version 6, chaque affectation appelait les abonnés avant que la ligne suivante s'exécute.
+
+## Depuis la version 6 {#from-version-6}
+
+Ceux-ci lèvent une erreur, et TypeScript les montre :
+
+| Vous écrivez | Écrivez à la place |
+| --- | --- |
+| `todos.subscribe(fn)` | `onUpdate(todos, fn)` |
+| `todos.subscribe(fn, { skipInitialCall: true })` | `onUpdate(todos, fn)`, et [sautez la première exécution](#skip-first) vous-même |
+| `todos.getState()` | `json(todos)`. Ce sont des données simples : un `Date` en sort comme texte, et les fonctions n'y sont pas. Lisez-les dans le store, `todos.due` |
+
+### Ceux-ci ne donnent pas d'erreur {#no-error}
+
+| Vous avez | Ce qui change en 7.0 |
+| --- | --- |
+| Une ligne qui a besoin de ce qu'un abonné a fait pour la ligne d'avant | L'abonné ne s'est pas encore exécuté. Appelez `flush()` de `jods` entre les deux. Il exécute tous les abonnés et dessine tous les éléments tout de suite. Ce sont les tests qui en ont le plus besoin |
+| `todos.count = 1; stop();` | L'abonné n'apprend plus ce changement. S'il doit l'apprendre, appelez `flush()` avant `stop()` |
+| `try { todos.count = 1 } catch …`, pour une erreur dans un abonné | L'affectation ne la lève plus. Elle est dans la console, et les autres abonnés s'exécutent |
+| `store = todos` ou `stores = [todos]` dans un élément | Supprimez-le. Un élément suit ce que lit son `render()` |
+| Une variable ordinaire dans `render()`, comme dans `if (!ready) return null` | Si `render()` ne lit rien dans un store, rien ne le redessine. Mettez `ready` dans un store, ou appelez `this.update()` |
+| `store = other`, avec un store d'une autre bibliothèque | Il n'est plus suivi. [Écoutez-le vous-même](#other-store) |
+| `static hydrate = true` | Supprimez-le. Avec `html` de `jods/html/hydrate`, chaque élément reprend le HTML qui est là |
+| `batch()`, pour que les abonnés s'exécutent une fois | Plus nécessaire pour cela. Nouveau : quand il a fini, la page est dessinée aussi. Utilisez-le là où la ligne suivante a besoin de la nouvelle page, par exemple pour mettre le focus sur un nouveau champ |
+| `useJods()` ou `onUpdate()` qui lit un élément d'une liste | Il s'exécute quand n'importe quelle place de cette liste change, donc un peu plus souvent |
+
+### Sauter la première exécution {#skip-first}
+
+`onUpdate()` s'exécute toujours une fois au début, car cette exécution montre ce qu'il lit :
+
+```js
+import { json, onUpdate } from "jods";
+
+let started = false;
+onUpdate(form, () => {
+  const data = json(form); // aussi à la première exécution, pour qu'il soit suivi
+  if (started) send(data);
+});
+started = true;
+```
+
+### Un store d'une autre bibliothèque {#other-store}
+
+```js
+class CartCount extends JodsElement {
+  onconnect() {
+    this.stop = cart.subscribe(() => this.update());
+  }
+
+  ondisconnect() {
+    this.stop();
+  }
+
+  render() {
+    return html`${cart.getState().count}`;
+  }
+}
+```
+
+### Enregistrer et partager {#save-and-share}
+
+`jods/live` prend la place de `jods/persist` et de `jods/sync` :
+
+| En 6.x | En 7.0 |
+| --- | --- |
+| `persist(todos, "todos")` de `jods/persist/local` | `sync(saved("todos"), todos)` |
+| `sync(socket, todos)` de `jods/sync`, et un serveur qui transmet les messages | `sync("/live", todos)` sur la page, et `serve(socket, todos)` de `jods/live/server` sur le serveur |
+
+Ce que la version 6 a enregistré n'est pas lu tout seul. Ceci le reprend une fois :
+
+```js
+import { saved, sync } from "jods/live";
+
+sync(saved("todos"), todos);
+
+const old = localStorage.getItem("todos"); // la clé donnée à persist()
+if (old) {
+  Object.assign(todos, JSON.parse(old));
+  localStorage.removeItem("todos");
+}
+```
+
+**Mieux en 7.0, sans rien changer :**
+
+- `store` est un tiers plus petit, et `jods/history` aussi.
+- Une erreur dans un abonné n'empêche plus les autres de s'exécuter.
+- Ce qu'un clic change est dessiné une fois, sans `batch()`.
+- Avec `jods/live`, annuler ne retire que vos propres changements, pas ceux des autres.
 
 ## Depuis la version 5 {#from-version-5}
+
+Presque tout le code de la version 5 marche tel quel. `onUpdate()` et `subscribe()` ne suivent plus que ce qu'ils lisent, la même règle que `computed()` et `JodsElement`. Un callback qui ne lit rien entend encore chaque changement. Le changement ne donne pas d'erreur : certains callbacks s'exécutent simplement moins souvent.
 
 Ces six changements sont ce qu'est la 6.0 quand vous venez de la 5.x (y compris la 5.2.1) :
 

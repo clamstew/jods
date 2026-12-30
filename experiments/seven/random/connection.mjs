@@ -71,16 +71,21 @@ const data = { title: "Board", tasks: [{ id: 1, text: "one", done: false }, { id
   is("the others never saw it", [b.s.title, b.s.tasks.map((t) => t.id), a.link.waiting], ["Board", [1, 2, 6], 0]);
 }
 { // Saved on the device
-  class Disk { getItem(k) { return this[k] ?? null; } setItem(k, v) { this[k] = v; } removeItem(k) { delete this[k]; } }
+  class Disk { get length() { return Object.keys(this).length; } key(i) { return Object.keys(this)[i]; } getItem(k) { return this[k] ?? null; } setItem(k, v) { this[k] = v; } removeItem(k) { delete this[k]; } }
   const disk = new Disk(), net = { up: true, server: store(structuredClone(data)) };
   const open = () => { const s = store(structuredClone(data)); sync(saved("board", disk), s); return { s, link: sync(() => dial(net), s) }; };
   let a = open(); run(); net.up = false; cut(); a.s.tasks[0].text = "in the tunnel"; a.s.tasks.splice(1, 1); flush(); a.link();
   a = open(); is("after a reload without a connection", [a.s.tasks, a.link.waiting], [[{ id: 1, text: "in the tunnel", done: false }], 2]);
   net.up = true; run(); is("later it is on the server", net.server.tasks, [{ id: 1, text: "in the tunnel", done: false }]);
+  { // A test often has a storage of its own. What it keeps is not among its properties, so only length and key() say what is there
+    const kept = new Map(), box = { get length() { return kept.size; }, key: (i) => [...kept.keys()][i] ?? null, getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => void kept.set(k, v), removeItem: (k) => void kept.delete(k) };
+    const one = store({ n: 0 }); sync(saved("n", box), one)(); const two = store({ n: 0 }), stop = sync(saved("n", box), two); two.n = 5; flush(); stop();
+    const three = store({ n: 0 }); sync(saved("n", box), three); flush(); is("saved in a storage that is only its methods", three.n, 5);
+  }
   is("two keys on the device do not mix", Object.keys(disk).filter((k) => !k.endsWith("/board")), []);
 }
 { // The device is full, or does not allow to save. All goes on, and it is saved as soon as there is place again
-  class Disk { getItem(k) { return this[k] ?? null; } setItem(k, v) { if (left(k) + v.length > limit) throw Error("full"); this[k] = v; } removeItem(k) { delete this[k]; } }
+  class Disk { get length() { return Object.keys(this).length; } key(i) { return Object.keys(this)[i]; } getItem(k) { return this[k] ?? null; } setItem(k, v) { if (left(k) + v.length > limit) throw Error("full"); this[k] = v; } removeItem(k) { delete this[k]; } }
   let limit = 1e6; const disk = new Disk(), left = (k) => Object.keys(disk).reduce((n, x) => n + (x === k ? 0 : disk[x].length), 0), said = [], { error } = console;
   console.error = (...x) => said.push(x[0]);
   const s = store(structuredClone(data)), again = () => { const s = store(structuredClone(data)); sync(saved("board", disk), s)(); return s; };
@@ -95,7 +100,7 @@ const data = { title: "Board", tasks: [{ id: 1, text: "one", done: false }, { id
   console.error = error;
 }
 for (const which of [0, 1, 2]) { // One line on the device is damaged. The others still count
-  class Disk { getItem(k) { return this[k] ?? null; } setItem(k, v) { this[k] = v; } removeItem(k) { delete this[k]; } }
+  class Disk { get length() { return Object.keys(this).length; } key(i) { return Object.keys(this)[i]; } getItem(k) { return this[k] ?? null; } setItem(k, v) { this[k] = v; } removeItem(k) { delete this[k]; } }
   const disk = new Disk(), open = () => { const s = store(structuredClone(data)); sync(saved("board", disk), s); return s; }, said = [], { error } = console, s = open();
   s.title = "one"; flush(); s.tasks.push({ id: "9", text: "two" }); flush();
   const key = Object.keys(disk).sort()[which]; disk[key] = disk[key].slice(0, -9);
@@ -119,7 +124,7 @@ for (const which of [0, 1, 2]) { // One line on the device is damaged. The other
   console.error = error; fs.rmSync(dir, { recursive: true });
 }
 { // What was saved counts, not what the code begins with
-  class Disk { getItem(k) { return this[k] ?? null; } setItem(k, v) { this[k] = v; } removeItem(k) { delete this[k]; } }
+  class Disk { get length() { return Object.keys(this).length; } key(i) { return Object.keys(this)[i]; } getItem(k) { return this[k] ?? null; } setItem(k, v) { this[k] = v; } removeItem(k) { delete this[k]; } }
   const disk = new Disk(), open = (start) => { const s = store(start), end = sync(saved("board", disk), s); return { s, end }; };
   let a = open({ theme: "light", columns: [{ id: "todo", cards: [] }, { id: "done", cards: [] }] }); a.s.columns[1].cards.push({ id: 1, text: "a card" }); flush(); a.end();
   await wait(2); // two starts in one millisecond have no order
@@ -174,7 +179,7 @@ for (const which of [0, 1, 2]) { // One line on the device is damaged. The other
   const start = { user: { name: "Pip", city: "Oak" }, own: {} };
   /** The tabs of one browser */
   const device = () => {
-    const disk = Object.create({ getItem(k) { return this[k] ?? null; }, setItem(k, v) { this[k] = v; }, removeItem(k) { delete this[k]; } }), on = [], lines = () => Object.keys(disk).sort();
+    const disk = Object.create({ get length() { return Object.keys(this).length; }, key(i) { return Object.keys(this)[i]; }, getItem(k) { return this[k] ?? null; }, setItem(k, v) { this[k] = v; }, removeItem(k) { delete this[k]; } }), on = [], lines = () => Object.keys(disk).sort();
     const open = (net) => {
       globalThis.addEventListener = (type, fn) => type === "storage" && on.push(fn);
       const s = store(structuredClone(start)), save = sync(saved("board", disk), s), news = on.at(-1), link = sync(() => dial(net), s);
@@ -311,7 +316,7 @@ for (const which of [0, 1, 2]) { // One line on the device is damaged. The other
   a.s.title = "by a"; flush(); run(); is("a page can still change that", [a.s.title, net.server.title], ["by a", "by a"]);
 }
 { // The clock of a device is a day ahead. It is closed before it hears that its change has arrived, and the server starts again from its file
-  const sheet = paper(), fresh = () => { const s = store(structuredClone(data)); sync(sheet.link(), s); return s; }, disk = {}, real = Date.now, box = { getItem: (k) => disk[k] ?? null, setItem: (k, v) => void (disk[k] = v), removeItem: (k) => void delete disk[k] };
+  const sheet = paper(), fresh = () => { const s = store(structuredClone(data)); sync(sheet.link(), s); return s; }, disk = {}, real = Date.now, box = { get length() { return Object.keys(disk).length; }, key: (i) => Object.keys(disk)[i], getItem: (k) => disk[k] ?? null, setItem: (k, v) => void (disk[k] = v), removeItem: (k) => void delete disk[k] };
   const device = Object.create(box), away = () => { const s = store(structuredClone(data)); sync(saved("b", device), s); return { s, link: sync(() => dial(net), s) }; }, net = { up: true, server: fresh() };
   const d = away(); run(); Date.now = () => real() + 864e5; d.s.title = "from the device"; flush(); for (const w of wires) { for (const data of w.other.q.splice(0)) w.other.fire("message", { data }); w.q = []; } Date.now = real;
   is("the server has it", net.server.title, "from the device"); net.up = false; cut(); d.link();

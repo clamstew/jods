@@ -1,17 +1,109 @@
 ---
-title: Upgrading to version 6
-description: What to change when you move an app to jods 6
+title: Upgrading to version 7
+description: What to change when you move an app to jods 7
 ---
 
-# Upgrading to version 6 {#upgrading-to-version-6}
+# Upgrading to version 7 {#upgrading-to-version-7}
 
 ```bash
-npm install jods@6
+npm install jods@7
 ```
 
-Most code for version 5 works as it is. `onUpdate()` and `subscribe()` now follow only what they read, the same rule as `computed()` and `JodsElement`. A callback that reads nothing still hears of every change. The change gives no error: some callbacks simply run less often.
+Most code for version 6 works as it is. Two things are different:
+
+- **A store is only its data.** `todos.subscribe()` and `todos.getState()` are gone.
+- **Who listens hears once, when your code is done.** In version 6, each assignment called the subscribers before the next line ran.
+
+## From version 6 {#from-version-6}
+
+These throw, and TypeScript shows them:
+
+| You write | Write instead |
+| --- | --- |
+| `todos.subscribe(fn)` | `onUpdate(todos, fn)` |
+| `todos.subscribe(fn, { skipInitialCall: true })` | `onUpdate(todos, fn)`, and [skip the first run](#skip-first) yourself |
+| `todos.getState()` | `json(todos)`. It is plain data: a `Date` comes out as text, and functions are left out. Read those from the store, `todos.due` |
+
+### These give no error {#no-error}
+
+| You have | What changes in 7.0 |
+| --- | --- |
+| A line that needs what a subscriber did for the line before it | The subscriber has not run yet. Call `flush()` from `jods` in between. It runs all subscribers and draws all elements at once. Tests need this most |
+| `todos.count = 1; stop();` | The subscriber does not hear of that change any more. If it should, call `flush()` before `stop()` |
+| `try { todos.count = 1 } catch …`, for an error in a subscriber | The assignment no longer throws it. It is in the console, and the other subscribers run |
+| `store = todos` or `stores = [todos]` in an element | Delete it. An element follows what its `render()` reads |
+| A plain variable in `render()`, as in `if (!ready) return null` | If `render()` reads nothing from a store, nothing draws it again. Put `ready` into a store, or call `this.update()` |
+| `store = other`, with a store from another library | It is not followed any more. [Listen to it yourself](#other-store) |
+| `static hydrate = true` | Delete it. With `html` from `jods/html/hydrate`, each element takes over the HTML that is there |
+| `batch()`, so that subscribers run once | Not needed for that any more. New: when it returns, the page is drawn too. So use it where the next line needs the new page, for example to focus a new field |
+| `useJods()` or `onUpdate()` that reads one item of a list | It runs when any place of that list changes, so a little more often |
+
+### Skip the first run {#skip-first}
+
+`onUpdate()` always runs once at the start, because that run shows what it reads:
+
+```js
+import { json, onUpdate } from "jods";
+
+let started = false;
+onUpdate(form, () => {
+  const data = json(form); // also in the first run, so that it is followed
+  if (started) send(data);
+});
+started = true;
+```
+
+### A store from another library {#other-store}
+
+```js
+class CartCount extends JodsElement {
+  onconnect() {
+    this.stop = cart.subscribe(() => this.update());
+  }
+
+  ondisconnect() {
+    this.stop();
+  }
+
+  render() {
+    return html`${cart.getState().count}`;
+  }
+}
+```
+
+### Save and share {#save-and-share}
+
+`jods/live` takes the place of `jods/persist` and `jods/sync`:
+
+| In 6.x | In 7.0 |
+| --- | --- |
+| `persist(todos, "todos")` from `jods/persist/local` | `sync(saved("todos"), todos)` |
+| `sync(socket, todos)` from `jods/sync`, and a server that passes messages on | `sync("/live", todos)` on the page, and `serve(socket, todos)` from `jods/live/server` on the server |
+
+What version 6 has saved is not read by itself. This takes it over once:
+
+```js
+import { saved, sync } from "jods/live";
+
+sync(saved("todos"), todos);
+
+const old = localStorage.getItem("todos"); // the key you gave to persist()
+if (old) {
+  Object.assign(todos, JSON.parse(old));
+  localStorage.removeItem("todos");
+}
+```
+
+**Better in 7.0, with nothing to change:**
+
+- `store` is a third smaller, and so is `jods/history`.
+- An error in one subscriber no longer keeps the others from running.
+- What one click changes is drawn once, without `batch()`.
+- With `jods/live`, undo takes back only your own changes, not those of others.
 
 ## From version 5 {#from-version-5}
+
+Most code for version 5 works as it is. `onUpdate()` and `subscribe()` now follow only what they read, the same rule as `computed()` and `JodsElement`. A callback that reads nothing still hears of every change. The change gives no error: some callbacks simply run less often.
 
 These six changes are what 6.0 is when you come from 5.x (including 5.2.1):
 
