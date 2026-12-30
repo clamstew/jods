@@ -113,7 +113,7 @@ That one came up on the last day. So there may be more of that kind, and longer 
 
 [`random/every-order.mjs`](./random/every-order.mjs) goes the other way: few changes, but every order in which the messages can arrive, with a server that starts again in between. 250,483 states with two changes and three tabs, all right.
 
-Besides: `random/by-hand.mjs` and `random/connection.mjs` (single cases), `app/test.mjs` (a real server that is killed and started again, in Chromium), `page/test.mjs`, `usage-test.mjs` (runs the code of the guide). I broke the code on purpose in many places to see that the checks notice it.
+Besides: `random/by-hand.mjs` and `random/connection.mjs` (single cases), `app/test.mjs` (a real server that is killed and started again, in Chromium), `page/test.mjs`, `usage-test.mjs` (runs the code of the guide), `blind/away.mjs` (how long the page needs after an outage: at most 7.5 seconds after 120 without a server). I broke the code on purpose in many places to see that the checks notice it.
 
 ## What an independent review found
 
