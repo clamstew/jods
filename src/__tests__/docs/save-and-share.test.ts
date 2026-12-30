@@ -6,8 +6,8 @@ import { computed, flush, json, onUpdate, store } from "../../index";
 import { JodsElement } from "../../element";
 import { history } from "../../history";
 import { html } from "../../html";
-import { saved, sync } from "../../live";
-import { file, serve } from "../../live/server";
+import { persist, sync } from "../../live";
+import { persist as keep, serve } from "../../live/server";
 
 // docs/docs/guides/save-and-share.md. The code comes from the page, so the two stay together.
 const page = readFileSync("docs/docs/guides/save-and-share.md", "utf8");
@@ -61,17 +61,18 @@ afterEach(() => {
   sessionStorage.clear();
   vi.restoreAllMocks();
 });
-const inDir = (name: string) => file(join(dir, name));
+/** `persist()` of the server, with its files in a folder of this test. */
+const inDir = (list: object, name: string) => keep(list, join(dir, name));
 
 /** `to` gets the server's end of each new connection. */
 function person<T extends object>(first: T, to: (socket: any) => void) {
   const data = store(first), mine = history(data as any);
-  const link = sync(() => {
+  const link = sync(data, () => {
     const [a, b] = wire();
     sockets.push(a);
     to(b);
     return a as any;
-  }, data);
+  });
   stops.push(link);
   return { data, mine, link };
 }
@@ -79,13 +80,13 @@ const cut = () => sockets.splice(0).forEach((socket) => socket.close());
 const online = () => void window.dispatchEvent(new Event("online"));
 
 describe("on this device", () => {
-  const start = () => run(block("on-this-device"), { store, saved, sync }, "settings").settings;
+  const start = () => run(block("on-this-device"), { store, persist }, "settings").settings;
 
   it("is still dark after a reload, and a key that is new in the code stays", () => {
     start();
     flush();
     const next = store({ theme: "light", size: 16, sound: true });
-    sync(saved("settings"), next);
+    persist(next, "settings");
     expect(json(next)).toEqual({ theme: "dark", size: 16, sound: true });
   });
 
@@ -93,25 +94,25 @@ describe("on this device", () => {
     vi.spyOn(Date, "now").mockReturnValue(Date.now());
     for (let i = 0; i < 20; i++) {
       const [before, after] = ["before", "after"].map((name) => store({ name }));
-      sync(saved("same" + i), before);
-      sync(saved("same" + i), after);
+      persist(before, "same" + i);
+      persist(after, "same" + i);
       expect(after.name).toBe("before");
     }
   });
 
   it("does not save computed values and functions", () => {
     const list = store({ todos: ["a"], count: computed((): number => list.todos.length), hello: () => 1 });
-    sync(saved("calc"), list);
+    persist(list, "calc");
     list.todos.push("b");
     flush();
     const other = store({ todos: [] as string[] }) as any;
-    sync(saved("calc"), other);
+    persist(other, "calc");
     expect(json(other)).toEqual({ todos: ["a", "b"] });
   });
 
   it("uses sessionStorage when it gets it", () => {
     const draft = store({ text: "" });
-    sync(saved("draft", sessionStorage), draft);
+    persist(draft, "draft", sessionStorage);
     draft.text = "hi";
     flush();
     expect([sessionStorage.length > 0, localStorage.length]).toEqual([true, 0]);
@@ -137,7 +138,7 @@ describe("with everybody else", () => {
       constructor(public options: { port: number }) {}
       on = (_: string, fn: (socket: any) => void) => void (to = fn);
     }
-    const { list } = run(block("with-everybody-else"), { store, sync, file: inDir, serve, WebSocketServer }, "list");
+    const { list } = run(block("with-everybody-else"), { store, persist: inDir, serve, WebSocketServer }, "list");
     return { list: list as { todos: Todo[] }, to: (socket: any) => to(socket) };
   };
   const empty = () => ({ todos: [] as Todo[] });
@@ -151,7 +152,7 @@ describe("with everybody else", () => {
     await settle();
     expect([a, b].map(({ data }) => data.todos.map(({ id }) => id).sort())).toEqual([["bread", "milk"], ["bread", "milk"]]);
     const again = store(empty());
-    sync(inDir("list.jsonl"), again);
+    inDir(again, "list.jsonl");
     expect(again.todos.length).toBe(2);
   });
 
@@ -177,7 +178,7 @@ describe("with everybody else", () => {
   describe("two people at once", () => {
     /** Both start with this, do something without hearing of each other, and then meet. */
     const both = async (first: any, one: (data: any) => void, two: (data: any) => void) => {
-      const board = store(structuredClone(first)), to = (socket: any) => void serve(socket, board);
+      const board = store(structuredClone(first)), to = (socket: any) => void serve(board, socket);
       const a = person(structuredClone(first), to), b = person(structuredClone(first), to);
       await settle();
       one(a.data);
@@ -235,11 +236,11 @@ it("who may: a room each, and what canWrite refuses goes back", async () => {
   let to!: (socket: any, request: any) => void;
   const asked: unknown[] = [];
   const { rooms } = run(block("who-may"), {
-    store, sync, file: inDir,
+    store, persist: inDir,
     server: { on: (_: string, fn: typeof to) => void (to = fn) },
     whoIs: (request: any) => request.user,
-    serve: (socket: any, board: any, options: any) =>
-      serve(socket, board, { canWrite: (path, value) => (asked.push([path, value]), options.canWrite(path, value)) }),
+    serve: (board: any, socket: any, options: any) =>
+      serve(board, socket, { canWrite: (path, value) => (asked.push([path, value]), options.canWrite(path, value)) }),
   }, "rooms");
   const first = () => ({ tasks: [] as { id: string; title: string }[], name: "Plan" });
   const join = (user: any) => person(first(), (socket) => to(socket, { user }));
@@ -269,7 +270,7 @@ describe("the reference", () => {
   /** Two stores that hear of each other through these. */
   const pair = async (one: any, two: any) => {
     const a = store(first()), b = store(first());
-    stops.push(sync(one, a), sync(two, b), () => [one, two].forEach((end) => end.close()));
+    stops.push(sync(a, one), sync(b, two), () => [one, two].forEach((end) => end.close()));
     a.n = 5;
     b.by.push("b");
     flush();
@@ -297,7 +298,7 @@ describe("the reference", () => {
   });
 
   it("a function that opens a connection, and render() and onUpdate() follow open and waiting", async () => {
-    const board = store(first()), a = person(first(), (socket) => serve(socket, board)), seen: unknown[] = [];
+    const board = store(first()), a = person(first(), (socket) => serve(board, socket)), seen: unknown[] = [];
     stops.push(onUpdate(a.link as any, () => void seen.push([a.link.open, a.link.waiting])));
     await settle();
     a.data.n = 1;
@@ -310,9 +311,9 @@ describe("the reference", () => {
 
   it("an error or a Promise in canWrite counts as no, and onError hears of it", async () => {
     const board = store(first()), errors: unknown[] = [], onError = (error: unknown) => void errors.push(String(error));
-    const asked = person(first(), (socket) => serve(socket, board, { onError, canWrite: (async () => true) as any }));
-    const wrong = person(first(), (socket) => serve(socket, board, { onError, canWrite: (_, value) => value.length < 9 }));
-    const fine = person(first(), (socket) => serve(socket, board));
+    const asked = person(first(), (socket) => serve(board, socket, { onError, canWrite: (async () => true) as any }));
+    const wrong = person(first(), (socket) => serve(board, socket, { onError, canWrite: (_, value) => value.length < 9 }));
+    const fine = person(first(), (socket) => serve(board, socket));
     await settle();
     asked.data.n = 1;
     await settle();
@@ -326,7 +327,7 @@ describe("the reference", () => {
   });
 
   it("a file that cannot be written ends the server", () => {
-    expect(() => sync(file(join(dir, "no", "such", "folder")), store(first()))).toThrow("ENOENT");
+    expect(() => inDir(store(first()), join("no", "such", "folder"))).toThrow("ENOENT");
   });
 });
 
@@ -334,7 +335,7 @@ it("a rule says what is allowed: what is forbidden can come in with the whole ro
   const allowed = run(`const { canWrite } = { ${block("who-may", 1).trim()}\n};`, {}, "canWrite").canWrite;
   for (const [canWrite, safe] of [[allowed, true], [(path: any[]) => path[2] !== "locked", false]] as const) {
     const first = () => ({ tasks: [{ id: "a", done: false, locked: true }] });
-    const board = store(first()), a = person(first(), (socket) => serve(socket, board, { canWrite }));
+    const board = store(first()), a = person(first(), (socket) => serve(board, socket, { canWrite }));
     await settle();
     a.data.tasks[0].done = true;
     a.data.tasks[0].locked = false;
@@ -342,7 +343,7 @@ it("a rule says what is allowed: what is forbidden can come in with the whole ro
     expect(json(board)).toEqual({ tasks: [{ id: "a", done: true, locked: true }] });
     // Not from our page: somebody connects and writes the message by hand
     const [by, hand] = wire();
-    serve(hand as any, board, { canWrite });
+    serve(board, hand as any, { canWrite });
     by.send(JSON.stringify({ ops: [[Date.now() + 9, "me", ["tasks", ["a"]], { id: "a", done: true, locked: false }, 1]] }));
     await settle();
     expect(board.tasks[0].locked).toBe(safe);

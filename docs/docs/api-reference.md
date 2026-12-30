@@ -533,10 +533,10 @@ function Counter() {
 Keeps a store in step with a device, other tabs and a server. The guide [Save and share](/guides/save-and-share) shows all of it, with the rules for shared data.
 
 ```js
-import { sync, saved } from "jods/live";
+import { persist, sync } from "jods/live";
 
-sync(saved("list"), list); // this device and its tabs
-const server = sync("/live", list); // everybody else
+persist(list, "list"); // this device and its tabs
+const server = sync(list, "/live"); // everybody else
 ```
 
 `to` is one of these:

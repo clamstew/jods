@@ -1,5 +1,6 @@
 // node connection.mjs: what people see of the connection, case by case. The sockets are simple objects that deliver when told to
-import { store, onUpdate, history, record, flush, sync, serve, saved, file, isWhole } from "./jods.mjs";
+import { store, onUpdate, history, record, flush, persist, sync, serve, keep, isWhole } from "./jods.mjs";
+globalThis.document ??= {}; // a browser: on a server persist() says nothing when there is no storage
 let fails = 0;
 const is = (what, a, b) => { const x = JSON.stringify(a), y = JSON.stringify(b); if (x !== y) fails++; console.log(x === y ? "ok   " : "WRONG", what, x === y ? "" : `\n      is  ${x}\n      not ${y}`); };
 const wires = [];
@@ -9,7 +10,7 @@ const dial = (net) => {
   const a = end(), b = end();
   a.send = (x) => a.readyState === 1 && b.q.push(x); b.send = (x) => b.readyState === 1 && a.q.push(x);
   a.close = b.close = () => { if (a.readyState === 3) return; a.readyState = b.readyState = 3; a.fire("close"); b.fire("close"); };
-  a.open = () => { if (!net.up || a.readyState) return; a.readyState = b.readyState = 1; serve(b, net.server, net.options); a.fire("open"); };
+  a.open = () => { if (!net.up || a.readyState) return; a.readyState = b.readyState = 1; serve(net.server, b, net.options); a.fire("open"); };
   a.run = (most = 1 / 0) => { let n = 0; while (n < most && (a.q.length || b.q.length)) { n++; if (b.q.length) b.fire("message", { data: b.q.shift() }); if (a.q.length) a.fire("message", { data: a.q.shift() }); } return n; };
   a.other = b; wires.push(a);
   return a;
@@ -17,7 +18,7 @@ const dial = (net) => {
 const run = () => { flush(); for (let k = 0; k < 9; k++) for (const w of wires) w.open(), w.run(), flush(); };
 const cut = () => { flush(); wires.splice(0).forEach((w) => w.close()); };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-const page = (net, data) => { const s = store(structuredClone(data)), h = history(s), link = sync(() => dial(net), s); return { s, h, link }; };
+const page = (net, data) => { const s = store(structuredClone(data)), h = history(s), link = sync(s, () => dial(net)); return { s, h, link }; };
 /** A place to save. What is written on it stays in `lines` */
 const paper = () => { const at = { lines: [], link: () => ({ postMessage: (line) => void (isWhole(line) ? (at.lines = [line]) : at.lines.push(line)), addEventListener: (type, fn) => type === "message" && [...at.lines].forEach((data) => fn({ data })) }) }; return at; };
 const data = { title: "Board", tasks: [{ id: 1, text: "one", done: false }, { id: 2, text: "two", done: false }] };
@@ -73,14 +74,14 @@ const data = { title: "Board", tasks: [{ id: 1, text: "one", done: false }, { id
 { // Saved on the device
   class Disk { get length() { return Object.keys(this).length; } key(i) { return Object.keys(this)[i]; } getItem(k) { return this[k] ?? null; } setItem(k, v) { this[k] = v; } removeItem(k) { delete this[k]; } }
   const disk = new Disk(), net = { up: true, server: store(structuredClone(data)) };
-  const open = () => { const s = store(structuredClone(data)); sync(saved("board", disk), s); return { s, link: sync(() => dial(net), s) }; };
+  const open = () => { const s = store(structuredClone(data)); persist(s, "board", disk); return { s, link: sync(s, () => dial(net)) }; };
   let a = open(); run(); net.up = false; cut(); a.s.tasks[0].text = "in the tunnel"; a.s.tasks.splice(1, 1); flush(); a.link();
   a = open(); is("after a reload without a connection", [a.s.tasks, a.link.waiting], [[{ id: 1, text: "in the tunnel", done: false }], 2]);
   net.up = true; run(); is("later it is on the server", net.server.tasks, [{ id: 1, text: "in the tunnel", done: false }]);
   { // A test often has a storage of its own. What it keeps is not among its properties, so only length and key() say what is there
     const kept = new Map(), box = { get length() { return kept.size; }, key: (i) => [...kept.keys()][i] ?? null, getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => void kept.set(k, v), removeItem: (k) => void kept.delete(k) };
-    const one = store({ n: 0 }); sync(saved("n", box), one)(); const two = store({ n: 0 }), stop = sync(saved("n", box), two); two.n = 5; flush(); stop();
-    const three = store({ n: 0 }); sync(saved("n", box), three); flush(); is("saved in a storage that is only its methods", three.n, 5);
+    const one = store({ n: 0 }); persist(one, "n", box)(); const two = store({ n: 0 }), stop = persist(two, "n", box); two.n = 5; flush(); stop();
+    const three = store({ n: 0 }); persist(three, "n", box); flush(); is("saved in a storage that is only its methods", three.n, 5);
   }
   is("two keys on the device do not mix", Object.keys(disk).filter((k) => !k.endsWith("/board")), []);
 }
@@ -88,20 +89,20 @@ const data = { title: "Board", tasks: [{ id: 1, text: "one", done: false }, { id
   class Disk { get length() { return Object.keys(this).length; } key(i) { return Object.keys(this)[i]; } getItem(k) { return this[k] ?? null; } setItem(k, v) { if (left(k) + v.length > limit) throw Error("full"); this[k] = v; } removeItem(k) { delete this[k]; } }
   let limit = 1e6; const disk = new Disk(), left = (k) => Object.keys(disk).reduce((n, x) => n + (x === k ? 0 : disk[x].length), 0), said = [], { error } = console;
   console.error = (...x) => said.push(x[0]);
-  const s = store(structuredClone(data)), again = () => { const s = store(structuredClone(data)); sync(saved("board", disk), s)(); return s; };
-  sync(saved("board", disk), s);
+  const s = store(structuredClone(data)), again = () => { const s = store(structuredClone(data)); persist(s, "board", disk)(); return s; };
+  persist(s, "board", disk);
   s.title = "one"; flush(); limit = left() + 10;
   s.title = "two"; flush(); is("two did not fit beside the other lines, but all as one does, without the history", again().title, "two");
   limit = 0; s.title = "three"; flush(); s.tasks[0].text = "four"; flush();
   is("nothing fits any more: it says so once", said, ['[jods] "board" is not saved on this device.']);
   limit = 1e6; s.tasks[1].text = "five"; flush(); is("there is place again: everything is there, also what did not fit before", [again().title, again().tasks.map((t) => t.text)], ["three", ["four", "five"]]);
   said.length = 0; const blocked = new Proxy({}, { get() { throw Error("not allowed"); }, ownKeys() { throw Error("not allowed"); } }), b = store(structuredClone(data));
-  sync(saved("board", blocked), b); b.title = "works"; flush(); is("a browser that does not allow it", [b.title, said], ["works", ['[jods] "board" is not saved on this device.']]);
+  persist(b, "board", blocked); b.title = "works"; flush(); is("a browser that does not allow it", [b.title, said], ["works", ['[jods] "board" is not saved on this device.']]);
   console.error = error;
 }
 for (const which of [0, 1, 2]) { // One line on the device is damaged. The others still count
   class Disk { get length() { return Object.keys(this).length; } key(i) { return Object.keys(this)[i]; } getItem(k) { return this[k] ?? null; } setItem(k, v) { this[k] = v; } removeItem(k) { delete this[k]; } }
-  const disk = new Disk(), open = () => { const s = store(structuredClone(data)); sync(saved("board", disk), s); return s; }, said = [], { error } = console, s = open();
+  const disk = new Disk(), open = () => { const s = store(structuredClone(data)); persist(s, "board", disk); return s; }, said = [], { error } = console, s = open();
   s.title = "one"; flush(); s.tasks.push({ id: "9", text: "two" }); flush();
   const key = Object.keys(disk).sort()[which]; disk[key] = disk[key].slice(0, -9);
   console.error = (...x) => said.push(x[0]); const again = open(); console.error = error;
@@ -111,9 +112,9 @@ for (const which of [0, 1, 2]) { // One line on the device is damaged. The other
 }
 { // The file cannot be written any more
   const fs = await import("node:fs"), dir = fs.mkdtempSync((await import("node:os")).tmpdir() + "/jods-"), path = dir + "/board.jsonl", { error } = console, said = [];
-  const net = { up: true, server: store(structuredClone(data)) }; sync(file(path), net.server);
+  const net = { up: true, server: store(structuredClone(data)) }; keep(net.server, path);
   const a = page(net, data); run(); a.s.title = "saved"; run();
-  const lines = () => { const s = store(structuredClone(data)); sync(file(path), s)(); return s.title; };
+  const lines = () => { const s = store(structuredClone(data)); keep(s, path)(); return s.title; };
   is("in the file", [lines(), a.link.waiting], ["saved", 0]);
   fs.rmSync(dir, { recursive: true }); console.error = (e) => said.push(e.code);
   net.server.tasks[0].text = "by the server"; flush(); is("the server cannot write what it did itself: it says so", said, ["ENOENT"]);
@@ -125,7 +126,7 @@ for (const which of [0, 1, 2]) { // One line on the device is damaged. The other
 }
 { // What was saved counts, not what the code begins with
   class Disk { get length() { return Object.keys(this).length; } key(i) { return Object.keys(this)[i]; } getItem(k) { return this[k] ?? null; } setItem(k, v) { this[k] = v; } removeItem(k) { delete this[k]; } }
-  const disk = new Disk(), open = (start) => { const s = store(start), end = sync(saved("board", disk), s); return { s, end }; };
+  const disk = new Disk(), open = (start) => { const s = store(start), end = persist(s, "board", disk); return { s, end }; };
   let a = open({ theme: "light", columns: [{ id: "todo", cards: [] }, { id: "done", cards: [] }] }); a.s.columns[1].cards.push({ id: 1, text: "a card" }); flush(); a.end();
   await wait(2); // two starts in one millisecond have no order
   a = open({ theme: "dark", columns: [{ id: "todo", cards: [] }, { id: "finished", cards: [] }], labels: ["red"] });
@@ -182,7 +183,7 @@ for (const which of [0, 1, 2]) { // One line on the device is damaged. The other
     const disk = Object.create({ get length() { return Object.keys(this).length; }, key(i) { return Object.keys(this)[i]; }, getItem(k) { return this[k] ?? null; }, setItem(k, v) { this[k] = v; }, removeItem(k) { delete this[k]; } }), on = [], lines = () => Object.keys(disk).sort();
     const open = (net) => {
       globalThis.addEventListener = (type, fn) => type === "storage" && on.push(fn);
-      const s = store(structuredClone(start)), save = sync(saved("board", disk), s), news = on.at(-1), link = sync(() => dial(net), s);
+      const s = store(structuredClone(start)), save = persist(s, "board", disk), news = on.at(-1), link = sync(s, () => dial(net));
       delete globalThis.addEventListener;
       return { s, link, hears: (key, newValue = disk[key]) => news({ key, newValue, storageArea: disk }), close() { link(); save(); } };
     };
@@ -228,7 +229,7 @@ for (const which of [0, 1, 2]) { // One line on the device is damaged. The other
   }
   { // The clock of a page is 40 seconds ahead. The server starts again, and then the computer goes off: the last line of the file is not there
     const sheet = paper();
-    const net = { up: true }, begin = () => { net.server = store(structuredClone(start)); sync(sheet.link(), net.server); dial(net).open(); flush(); };
+    const net = { up: true }, begin = () => { net.server = store(structuredClone(start)); sync(net.server, sheet.link()); dial(net).open(); flush(); };
     begin(); const you = dial(net); you.open(); you.send(JSON.stringify({ ops: [[Date.now() + 4e4, "you", ["user", "name"], "Ada"]] })); you.run(); flush(); cut(); begin();
     const a = page(net, start); run(); net.server.user.city = "Elm"; flush(); run(); is("a page hears what the server writes", a.s.user, { name: "Ada", city: "Elm" });
     cut(); sheet.lines.pop(); begin(); net.server.own.y = 1; flush(); while (!a.link.open) await wait(50), run();
@@ -249,10 +250,10 @@ for (const which of [0, 1, 2]) { // One line on the device is damaged. The other
   }
   { // A new tab hears first what somebody changed, and then from another tab all, without that. Its code has a key that the server does not know
     const more = { n: 1, m: 1, list: [{ id: 1, n: 1 }] }, server = store(structuredClone(start)), net = { up: true, server }; page(net, start); run(); const r = record(server), of = r.root.o[1], { all } = await import("./jods.mjs"), sure = JSON.parse(JSON.stringify(all(r.root)));
-    const s = store(structuredClone({ ...start, more })), h = history(s); let hear; sync({ postMessage() {}, addEventListener: (t, f) => (hear = (m) => f({ data: JSON.stringify(m) })) }, s); const { more: same } = s, [row] = same.list;
+    const s = store(structuredClone({ ...start, more })), h = history(s); let hear; sync(s, { postMessage() {}, addEventListener: (t, f) => (hear = (m) => f({ data: JSON.stringify(m) })) }); const { more: same } = s, [row] = same.list;
     s.more.m = 2; flush(); const n = Date.now(); hear({ sure: [[n, "you", ["own", "x"], 25], [n + 1, "you", ["more", "n"], 5], [n + 2, "you", ["more", "k"], 7]], of, from: 5, at: 9 }); is("it takes the change", [s.own, s.more.n, s.more.k], [{ x: 25 }, 5, 7]);
     hear({ sure, ops: [], of, from: 0, at: 5 }); is("only what is in its own code is new for the server, and what was changed there by itself", [...record(s).wait].map((op) => [op[2].join("."), op[3]]), [["more.m", 2], ["more", more]]);
-    is("the objects are the same", [s.more === same, s.more.list[0] === row, s.own, s.more], [true, true, {}, { ...more, m: 2 }]); const link = sync(() => dial(net), s); run(); is("the server gets it", [server.more, server.own, link.waiting], [{ ...more, m: 2 }, {}, 0]);
+    is("the objects are the same", [s.more === same, s.more.list[0] === row, s.own, s.more], [true, true, {}, { ...more, m: 2 }]); const link = sync(s, () => dial(net)); run(); is("the server gets it", [server.more, server.own, link.waiting], [{ ...more, m: 2 }, {}, 0]);
   }
   { // The server does not allow to move a row
     const list = [1, 2, 3].map((id) => ({ id })), net = { up: true, server: store({ list }), options: { canWrite: () => false } }, a = page(net, { list }); run();
@@ -261,7 +262,7 @@ for (const which of [0, 1, 2]) { // One line on the device is damaged. The other
   for (const [what, ms, options] of [["whose clock is 50 minutes ahead", 3e6], ["that write what is not allowed", 0, { canWrite: (path) => path[0] !== "own" }]]) {
     // Both tell each other of it, and both send it. The other one's message is always a little late
     const net = { up: false, server: store(structuredClone(start)), options }, tabs = [], news = [], { now } = Date; Date.now = () => now() + ms;
-    for (const k of [0, 1]) { const s = store(structuredClone(start)); let fn; sync({ postMessage: (data) => news.push([k, data]), addEventListener: (t, f) => (fn = f) }, s); tabs.push({ s, link: sync(() => dial(net), s), hear: (data) => fn({ data }) }); }
+    for (const k of [0, 1]) { const s = store(structuredClone(start)); let fn; sync(s, { postMessage: (data) => news.push([k, data]), addEventListener: (t, f) => (fn = f) }); tabs.push({ s, link: sync(s, () => dial(net)), hear: (data) => fn({ data }) }); }
     const tell = () => { for (const [k, data] of news.splice(0)) tabs[1 - k].hear(data); flush(); };
     for (let k = 9; k--; ) tell(); tabs[0].s.own.x = 1; tabs[0].s.user.name = "Ada"; flush(); for (let k = 9; k--; ) tell();
     net.up = true; Date.now = now; let rounds = 0; for (; rounds < 50 && (!rounds || news.length); rounds++) { for (const w of wires) w.open(), w.run(); flush(); tell(); }
@@ -316,21 +317,21 @@ for (const which of [0, 1, 2]) { // One line on the device is damaged. The other
   a.s.title = "by a"; flush(); run(); is("a page can still change that", [a.s.title, net.server.title], ["by a", "by a"]);
 }
 { // The clock of a device is a day ahead. It is closed before it hears that its change has arrived, and the server starts again from its file
-  const sheet = paper(), fresh = () => { const s = store(structuredClone(data)); sync(sheet.link(), s); return s; }, disk = {}, real = Date.now, box = { get length() { return Object.keys(disk).length; }, key: (i) => Object.keys(disk)[i], getItem: (k) => disk[k] ?? null, setItem: (k, v) => void (disk[k] = v), removeItem: (k) => void delete disk[k] };
-  const device = Object.create(box), away = () => { const s = store(structuredClone(data)); sync(saved("b", device), s); return { s, link: sync(() => dial(net), s) }; }, net = { up: true, server: fresh() };
+  const sheet = paper(), fresh = () => { const s = store(structuredClone(data)); sync(s, sheet.link()); return s; }, disk = {}, real = Date.now, box = { get length() { return Object.keys(disk).length; }, key: (i) => Object.keys(disk)[i], getItem: (k) => disk[k] ?? null, setItem: (k, v) => void (disk[k] = v), removeItem: (k) => void delete disk[k] };
+  const device = Object.create(box), away = () => { const s = store(structuredClone(data)); persist(s, "b", device); return { s, link: sync(s, () => dial(net)) }; }, net = { up: true, server: fresh() };
   const d = away(); run(); Date.now = () => real() + 864e5; d.s.title = "from the device"; flush(); for (const w of wires) { for (const data of w.other.q.splice(0)) w.other.fire("message", { data }); w.q = []; } Date.now = real;
   is("the server has it", net.server.title, "from the device"); net.up = false; cut(); d.link();
   net.server = fresh(); net.up = true; const b = page(net, data); run(); b.s.title = "later, by b"; flush(); run();
   Date.now = () => real() + 3 * 864e5; const again = away(); run(); Date.now = real; is("and it does not come a second time", [net.server.title, again.s.title], Array(2).fill("later, by b"));
 }
 { // The clock of a device is a day ahead. The server gives its change another number and writes that down. Then it starts twice, and nobody comes in between
-  const sheet = paper(), fresh = () => { const s = store(structuredClone(data)); sync(sheet.link(), s); return s; }, net = { up: true, server: fresh() }, real = Date.now;
+  const sheet = paper(), fresh = () => { const s = store(structuredClone(data)); sync(s, sheet.link()); return s; }, net = { up: true, server: fresh() }, real = Date.now;
   const bring = (n = real() + 864e5) => { const tab = dial(net); tab.open(); tab.send(JSON.stringify({ ops: [[n, "me", ["title"], "old"]] })); tab.run(); return n; }, n = bring();
   is("the server has it", net.server.title, "old"); net.server.title = "later"; flush(); cut(); fresh(); net.server = fresh();
   Date.now = () => real() + 2 * 864e5; bring(n); Date.now = real; is("a second tab does not bring the old text back", net.server.title, "later");
 }
 for (const key of ["ops", "sure", "all", "constructor", "toString", "length", ""]) { // Names in the data that have a meaning somewhere
-  const sheet = paper(), start = () => { const s = store({ title: "Board", map: {}, rows: [{ id: 1 }] }); sync(sheet.link(), s); return s; }, net = { up: true, server: start() }, a = page(net, { title: "Board", map: {}, rows: [{ id: 1 }] }); run();
+  const sheet = paper(), start = () => { const s = store({ title: "Board", map: {}, rows: [{ id: 1 }] }); sync(s, sheet.link()); return s; }, net = { up: true, server: start() }, a = page(net, { title: "Board", map: {}, rows: [{ id: 1 }] }); run();
   a.s.title = "New"; flush(); a.s.map[key] = { a: 1, [key]: 2 }; flush(); a.s.rows[0][key] = { a: 1, [key]: [3] }; flush(); a.s.map.gone = 1; a.s.map.x = { a: 1, [key]: 4 }; flush(); run(); const all = JSON.stringify(a.s);
   is(`a key "${key}": on the server, and after it started again`, [net.server, start()].map((s) => JSON.stringify(s)), [all, all]);
   delete a.s.map[key]; flush(); run(); is(`a key "${key}" that is deleted`, JSON.stringify(net.server), JSON.stringify(a.s));
@@ -348,7 +349,7 @@ for (const key of ["ops", "sure", "all", "constructor", "toString", "length", ""
     op(), op("title", "T"), op([], null), op([null], "T"), op([{}], "T"), op(["__proto__", "polluted"], 1), op(["__proto__"], { polluted: 1 }), op(["tasks", [1], "__proto__"], { polluted: 1 }), op(["constructor", "prototype", "polluted"], 1), op(["tasks", ["__proto__"], "polluted"], 1), op(["title", ["x"]], "T"), op(["tasks", [1]], { id: 2 }, 0), `{"ops":[[${n},"x",["deep"],${'{"a":'.repeat(3e3)}1${"}".repeat(3e3)}]]}`];
   const wrong = bad.filter((data) => {
     const on = {}, before = JSON.stringify(board);
-    serve({ send() {}, close() {}, addEventListener: (type, fn) => (on[type] = fn) }, board, { onError() {} });
+    serve(board, { send() {}, close() {}, addEventListener: (type, fn) => (on[type] = fn) }, { onError() {} });
     try { on.message({ data }); flush(); on.message({ data: '{"hi":""}' }); } catch { return true; }
     return JSON.stringify(board) !== before || board.polluted || board.tasks[0].polluted || {}.polluted;
   });
@@ -357,7 +358,7 @@ for (const key of ["ops", "sure", "all", "constructor", "toString", "length", ""
 { // No server for a long time. Here the time between two attempts passes at once
   const { setTimeout: later } = globalThis, waits = [];
   globalThis.setTimeout = (fn, ms) => (waits.push(ms), later(fn, 0));
-  const end = sync(() => ({ readyState: 0, send() {}, addEventListener: (type, fn) => type === "close" && later(fn, 0) }), store(structuredClone(data)));
+  const end = sync(store(structuredClone(data)), () => ({ readyState: 0, send() {}, addEventListener: (type, fn) => type === "close" && later(fn, 0) }));
   await new Promise((done) => later(done, 400)); globalThis.setTimeout = later; end();
   is("it goes on trying, and never waits longer than 8 seconds", [waits.length > 20, Math.max(...waits) < 8000], [true, true]);
 }

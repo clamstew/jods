@@ -2,10 +2,9 @@
  * What `jods/live` is in development: the published functions from `./live/index`, with hints for what goes wrong only when
  * several people work at the same time. Who tries it alone does not see it. A wrong hint is worse than none, see index.dev.ts.
  */
-import { G } from "./core/store/engine";
+import { G, NODE } from "./core/store/engine";
 import type { Op } from "./live/changes";
-import { sync as sync0 } from "./live/index";
-export { saved } from "./live/index";
+import { persist as persist0, sync as sync0 } from "./live/index";
 export type * from "./live/index";
 
 const said = new Set<string>();
@@ -41,7 +40,24 @@ const hints: typeof G.live = {
   },
 };
 /** Set in the call: a bundler can leave out what a module does when it loads. */
-export const sync: typeof sync0 = (to, store) => {
+const begin = (call: string, store: any): void => {
   G.live = hints;
-  return sync0(to, store);
+  // In jods 6 the store came second in some of them
+  if (!store?.[NODE]) throw TypeError(`[jods] ${call}: the first argument has to be a store.`);
+};
+export const persist: typeof persist0 = (store, key, storage) => {
+  begin("persist(store, key)", store);
+  const end = persist0(store, key, storage);
+  // jods 6 saved under the key itself. A moment later: maybe the app takes it over now
+  if (typeof key === "string") setTimeout(() => {
+    try {
+      const old = JSON.parse((storage || localStorage).getItem(key)!);
+      if (Object.keys(old).some((k) => k in store)) hint("old", [key], `There is "${key}" from an older version of jods on this device, and it is not loaded: since version 7 it is saved in another way. How to take it over: https://jods.run/docs/upgrading#saved-data`);
+    } catch {} // there is none
+  });
+  return end;
+};
+export const sync: typeof sync0 = (store, to) => {
+  begin("sync(store, to)", store);
+  return sync0(store, to);
 };

@@ -4,7 +4,7 @@ import { flush, json, onUpdate, store } from "../../index";
 import { JodsElement } from "../../element";
 import { html } from "../../html";
 import { html as adopt } from "../../html/hydrate";
-import { saved, sync } from "../../live";
+import { persist } from "../../live";
 
 // The part "From version 6" of docs/docs/upgrading.md. The code comes from the page, so the two stay together.
 const page = readFileSync("docs/docs/upgrading.md", "utf8");
@@ -58,14 +58,14 @@ it("takes over what version 6 has saved, once", () => {
   localStorage.setItem("todos", '{"list":[{"id":"1","text":"old","done":false}],"title":"mine"}');
   const start = () => store({ list: [] as { id: string; text: string; done: boolean }[], title: "" });
   const todos = start();
-  run("save-and-share", { todos, saved, sync, localStorage });
+  run("save-and-share", { todos, persist, localStorage });
   flush();
   expect(localStorage.getItem("todos")).toBe(null);
   todos.list[0].done = true;
   flush();
 
   const later = start();
-  run("save-and-share", { todos: later, saved, sync, localStorage });
+  run("save-and-share", { todos: later, persist, localStorage });
   expect(json(later)).toEqual({ list: [{ id: "1", text: "old", done: true }], title: "mine" });
 });
 

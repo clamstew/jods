@@ -2,12 +2,12 @@ import { store } from "jods";
 import { JodsElement } from "jods/element";
 import { history } from "jods/history";
 import { html } from "jods/html";
-import { saved, sync } from "jods/live";
+import { persist, sync } from "jods/live";
 
 const board = store({ tasks: [] });
 const mine = history(board);
-sync(saved("board"), board);
-const server = sync("/board", board);
+persist(board, "board");
+const server = sync(board, "/board");
 
 class TeamBoard extends JodsElement {
   add(e) {

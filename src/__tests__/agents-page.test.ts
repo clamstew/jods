@@ -6,8 +6,8 @@ import { computed, store, flush, onUpdate } from "..";
 import { JodsElement } from "../element";
 import { history } from "../history";
 import { html } from "../html";
-import { saved, sync, type Link } from "../live";
-import { file } from "../live/server";
+import { persist, sync, type Link } from "../live";
+import { persist as keep } from "../live/server";
 
 const page = readFileSync("AGENTS.d.ts", "utf8");
 const pkg = JSON.parse(readFileSync("package.json", "utf8"));
@@ -58,12 +58,17 @@ ${rest.join("\n")}`;
   it("has examples that run", async () => {
     const sent: string[] = [], ends: (() => void)[] = [];
     const socket = (): Link => ({ readyState: 1, send: (text) => void sent.push(text), addEventListener() {}, close() {} });
-    const share: typeof sync = (to, s) => {
-      const stop = sync(to === "/live" ? socket : to, s);
+    const share: typeof sync = (s, to) => {
+      const stop = sync(s, to === "/live" ? socket : to);
       ends.push(stop);
       return stop;
     };
-    const names = { computed, crypto: { randomUUID: () => "n1" }, history, html, JodsElement, onUpdate, saved, store, sync: share };
+    const save: typeof persist = (s, key) => {
+      const stop = persist(s, key);
+      ends.push(stop);
+      return stop;
+    };
+    const names = { computed, crypto: { randomUUID: () => "n1" }, history, html, JodsElement, onUpdate, persist: save, store, sync: share };
     const { outputText } = ts.transpileModule(rest.join("\n"), {
       compilerOptions: { target: ts.ScriptTarget.ESNext, module: ts.ModuleKind.ESNext },
     });
@@ -93,7 +98,7 @@ ${rest.join("\n")}`;
     card.remove();
     flush();
     const again = store({ list: [] as { text: string }[] });
-    ends.push(sync(saved("notes"), again));
+    ends.push(persist(again, "notes"));
     expect(again.list.map((note) => note.text)).toEqual(["Typed", "Second"]);
 
     notesHistory.undo();
@@ -168,13 +173,13 @@ ${rest.join("\n")}`;
     el.remove();
   });
 
-  it("saved: a full storage is said once, and the page goes on", () => {
+  it("persist: a full storage is said once, and the page goes on", () => {
     const { setItem } = Storage.prototype, said = vi.spyOn(console, "error").mockImplementation(() => {});
     Storage.prototype.setItem = () => {
       throw new DOMException("full", "QuotaExceededError");
     };
     try {
-      const notes = store({ list: [0] }), stop = sync(saved("full"), notes);
+      const notes = store({ list: [0] }), stop = persist(notes, "full");
       for (const n of [1, 2]) {
         notes.list.push(n);
         flush();
@@ -187,7 +192,7 @@ ${rest.join("\n")}`;
     }
   });
 
-  it("names what jods/live/server has", () => expect([typeof file, page.includes("serve(socket, notes, { canWrite")]).toEqual(["function", true]));
+  it("names what jods/live/server has", () => expect([typeof keep, page.includes("serve(notes, socket, { canWrite")]).toEqual(["function", true]));
 
   it("history: one step for each turn, 50 steps", () => {
     const notes = store({ a: 0, b: 0 });

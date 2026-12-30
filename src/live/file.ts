@@ -1,13 +1,18 @@
 import { appendFileSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { record } from "./changes";
+import { equal } from "./equal";
 import type { Link } from "./index";
 import { isWhole } from "./saved";
 
 /**
- * Keeps the store of a server in a file: `sync(file("board.jsonl"), board)`. A page hears that its change has arrived only
- * when it is in there. If that fails it throws, now and each time from then on, so the server ends. Its next start knows what
- * is in the file, and the pages send the rest again.
+ * Keeps the store of a server in a file: `persist(board, "board.jsonl")`, before the first `serve()`. A page hears that its
+ * change has arrived only when it is in there. If that fails it throws, now and each time from then on, so the server ends.
+ * Its next start knows what is in the file, and the pages send the rest again. Instead of a path: another place to keep it.
  */
-export function file(path: string): Link {
+export function persist(store: object, path: string | Link): () => void {
+  return equal(typeof path === "string" ? file(path) : path, record(store));
+}
+const file = (path: string): Link => {
   let hear: any, size = 0, length = 0, failed: any;
   return {
     postMessage(data) {
@@ -42,4 +47,4 @@ export function file(path: string): Link {
       } catch {} // the computer went off while it wrote this line
     },
   };
-}
+};

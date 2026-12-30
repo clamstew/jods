@@ -2,12 +2,12 @@ import { store } from "jods";
 import { JodsElement } from "jods/element";
 import { history } from "jods/history";
 import { html } from "jods/html";
-import { saved, sync } from "jods/live";
+import { persist, sync } from "jods/live";
 
 const list = store({ todos: [] });
 const mine = history(list);
-sync(saved("list"), list); // on this device: reload, other tabs, offline
-const server = sync("/live", list); // everybody else
+persist(list, "list"); // on this device: reload, other tabs, offline
+const server = sync(list, "/live"); // everybody else
 // jods waits up to 45 s between attempts, we need 15 s at most. The "online" event makes it try at once.
 setInterval(() => server.open || dispatchEvent(new Event("online")), 10_000);
 

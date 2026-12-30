@@ -9,15 +9,15 @@ import { computed, store } from "jods";
 import { JodsElement } from "jods/element";
 import { history } from "jods/history";
 import { html } from "jods/html";
-import { saved, sync } from "jods/live";
+import { persist, sync } from "jods/live";
 
 const list = store({
   todos: [],
   left: computed(() => list.todos.filter(todo => !todo.done).length),
 });
 const mine = history(list);
-sync(saved("list"), list); // on this device: after a reload, in other tabs, offline
-const server = sync("/live", list); // everybody else
+persist(list, "list"); // on this device: after a reload, in other tabs, offline
+const server = sync(list, "/live"); // everybody else
 
 class TodoApp extends JodsElement {
   add(event) {
@@ -54,17 +54,16 @@ TodoApp.define("todo-app"); // <todo-app></todo-app>
 import express from "express";
 import { WebSocketServer } from "ws";
 import { store } from "jods";
-import { sync } from "jods/live";
-import { file, serve } from "jods/live/server";
+import { persist, serve } from "jods/live/server";
 
 const list = store({ todos: [] });
-sync(file("list.jsonl"), list); // before the first page connects
+persist(list, "list.jsonl"); // before the first page connects
 
 const server = express().use(express.static("public")).listen(3000);
-new WebSocketServer({ server, path: "/live" }).on("connection", socket => serve(socket, list));
+new WebSocketServer({ server, path: "/live" }).on("connection", socket => serve(list, socket));
 ```
 
-If the page comes from somewhere else, for example from Vite: `sync("ws://localhost:3000/live", list)`.
+If the page comes from somewhere else, for example from Vite: `sync(list, "ws://localhost:3000/live")`.
 
 **The store**
 - It is plain data. Change it directly, on the page and on the server: `list.todos.push(x)`, `todo.done = true`. No copies.
@@ -84,7 +83,7 @@ If the page comes from somewhere else, for example from Vite: `sync("ws://localh
 - A row that moves between columns: one list, and a field `column`. Not one list for each column.
 - What only this page needs, such as a filter or a chosen row, goes in another `store()`. Keep the id of the chosen row, not the row.
 - `server.open`: connected? `server.waiting`: how many changes the server does not have yet. Both can be read in `render()`. It connects again by itself, at most 8 seconds after the server is back.
-- `serve(socket, list, { canWrite: (path, value) => path[0] === "todos" })`: the server refuses the rest, and it goes back on the page that did it. A row stands in `path` with its id: `["todos", "x7", "text"]`. A deleted one has the value `undefined`. It has to answer at once: a Promise or an error counts as no. Say what is allowed, not what is forbidden: `path[2] !== "locked"` does not protect that field, because somebody can send the whole row.
+- `serve(list, socket, { canWrite: (path, value) => path[0] === "todos" })`: the server refuses the rest, and it goes back on the page that did it. A row stands in `path` with its id: `["todos", "x7", "text"]`. A deleted one has the value `undefined`. It has to answer at once: a Promise or an error counts as no. Say what is allowed, not what is forbidden: `path[2] !== "locked"` does not protect that field, because somebody can send the whole row.
 - Whoever connects to `serve()` can read all of that store. So: one store for each board or room, and check who it is before `serve()`.
 
 **Undo**

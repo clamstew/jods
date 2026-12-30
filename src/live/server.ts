@@ -1,3 +1,3 @@
-/** The server for `sync()` of `jods/live`. `serve(socket, board)` for each page that connects, and `sync(file("board.jsonl"), board)` keeps it. */
+/** The server for `sync()` of `jods/live`: `persist(board, "board.jsonl")` keeps the store, and `serve(board, socket)` is for each page that connects. */
 export { serve, type ServeOptions } from "./serve";
-export { file } from "./file";
+export { persist } from "./file";

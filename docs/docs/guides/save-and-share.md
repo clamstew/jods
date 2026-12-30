@@ -10,12 +10,12 @@ description: Keep a store on the device, work offline, and show every change to 
 ```js
 import { store } from "jods";
 import { history } from "jods/history";
-import { saved, sync } from "jods/live";
+import { persist, sync } from "jods/live";
 
 const list = store({ todos: [] });
 const mine = history(list); // undo, only for what was done on this page
-sync(saved("list"), list); // on this device
-const server = sync("/live", list); // everybody else
+persist(list, "list"); // on this device
+const server = sync(list, "/live"); // everybody else
 ```
 
 Each line works without the others.
@@ -24,10 +24,10 @@ Each line works without the others.
 
 ```js
 import { store } from "jods";
-import { saved, sync } from "jods/live";
+import { persist } from "jods/live";
 
 const settings = store({ theme: "light", size: 16 });
-sync(saved("settings"), settings);
+persist(settings, "settings");
 
 settings.theme = "dark"; // still dark after a reload
 ```
@@ -45,13 +45,12 @@ The server, in Node, with `ws` from npm:
 ```js
 import { WebSocketServer } from "ws";
 import { store } from "jods";
-import { sync } from "jods/live";
-import { file, serve } from "jods/live/server";
+import { persist, serve } from "jods/live/server";
 
 const list = store({ todos: [] });
-sync(file("list.jsonl"), list); // before the first page connects
+persist(list, "list.jsonl"); // before the first page connects
 
-new WebSocketServer({ port: 3000 }).on("connection", socket => serve(socket, list));
+new WebSocketServer({ port: 3000 }).on("connection", socket => serve(list, socket));
 ```
 
 The page: `sync("ws://localhost:3000", list)`. An address such as `/live` is on the server that the page comes from.
@@ -105,7 +104,7 @@ const rooms = new Map();
 const room = name => {
   if (!rooms.has(name)) {
     const board = store({ tasks: [] });
-    sync(file(`${name}.jsonl`), board);
+    persist(board, `${name}.jsonl`);
     rooms.set(name, board);
   }
   return rooms.get(name);
@@ -114,7 +113,7 @@ const room = name => {
 server.on("connection", (socket, request) => {
   const user = whoIs(request); // yours: read the cookie
   if (!user) return socket.close();
-  serve(socket, room(user.team), {
+  serve(room(user.team), socket, {
     canWrite: (path, value) => user.isAdmin || path[0] === "tasks",
   });
 });

@@ -8,7 +8,7 @@
 // At the end everybody is connected: all have what the server has, and nobody waits for anything. LONG=3: programs that are three times as long
 import { rmSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { store, history, record, build, all as every, flush, sync, serve, saved, file } from "./jods.mjs";
+import { store, history, record, build, all as every, flush, persist, sync, serve, keep } from "./jods.mjs";
 import { begin as program, change, coin, int, norm, pick, rnd, start } from "./programs.mjs";
 const [, , seconds = 10, ...chosen] = process.argv, modes = chosen.length ? chosen : ["calm", "tabs", "clocks", "refuse", "storm"];
 const LONG = +process.env.LONG || 1, LOG = process.env.LOG, say = (...x) => LOG && console.log(...x), path = `${tmpdir()}/jods-net-${process.pid}.jsonl`;
@@ -75,13 +75,13 @@ const run = (mode) => {
       writeFileSync(path, lines.slice(0, keep).join("\n") + (coin() && lines[keep] ? "\n" + lines[keep].slice(0, int(lines[keep].length)) : "\n"));
     } catch {}
     const server = (world.server = { name: "server", on: [], off: 0, version });
-    as(server, () => { server.s = store(first()); if (world.file) sync(file(path), server.s); server.r = record(server.s); });
+    as(server, () => { server.s = store(first()); if (world.file) keep(server.s, path); server.r = record(server.s); });
     say("the server starts\n     ", norm(server.s));
   };
   const accept = (w) => {
     if (!world.server) return cut(w);
     w.a.readyState = w.b.readyState = 1; w.server = world.server;
-    as(w.server, () => serve(w.b, w.server.s, { canWrite, onError: (e) => bad("the server could not read a message: " + e.message) }));
+    as(w.server, () => serve(w.server.s, w.b, { canWrite, onError: (e) => bad("the server could not read a message: " + e.message) }));
     fire(w.tab, w.a.on.open);
   };
   const cut = (w) => {
@@ -128,15 +128,17 @@ const run = (mode) => {
     const disk = b.kind === "saved" ? Object.values(b.disk).map((x) => JSON.parse(x)) : [], newest = disk.map((m) => m.of).sort().at(-1);
     as(t, () => {
       t.s = store(first()); t.h = history(t.s, { maxEntries: 1000 }); t.r = record(t.s);
-      if (b.kind === "saved") t.save = sync(saved("board", b.disk), t.s);
+      if (b.kind === "saved") t.save = persist(t.s, "board", b.disk);
       if (b.kind === "channel") {
         t.channel = [];
-        sync({ postMessage: (data) => { for (const o of b.tabs) if (o !== t) o.news.push({ data }); }, addEventListener: (type, fn) => type === "message" && t.channel.push(fn) }, t.s);
+        sync(t.s, { postMessage: (data) => { for (const o of b.tabs) if (o !== t) o.news.push({ data }); }, addEventListener: (type, fn) => type === "message" && t.channel.push(fn) });
       }
-      t.link = sync(() => wire(t, world).a, t.s);
+      t.link = sync(t.s, () => wire(t, world).a);
     });
     say(t.name, "is opened\n     ", norm(t.s));
-    for (const m of disk) for (const op of [...(m.of === newest ? m.sure || [] : []), ...(m.ops || [])]) if (op[2].length && !knows(t.r, op)) bad("what is on the device is not there after a reload", `\n ${t.name} does not know ${JSON.stringify(op)}`);
+    // What was deleted so long ago is forgotten now, with all that was in it
+    const old = disk.flatMap((m) => [...(m.sure || []), ...(m.ops || [])]).filter((op) => op[2].at(-1) === true && !op[3] && op[0] < now + b.off - 30 * 864e5).map((op) => JSON.stringify(op[2].slice(0, -1)).slice(0, -1));
+    for (const m of disk) for (const op of [...(m.of === newest ? m.sure || [] : []), ...(m.ops || [])]) if (op[2].length && !knows(t.r, op) && !old.some((path) => JSON.stringify(op[2]).startsWith(path))) bad("what is on the device is not there after a reload", `\n ${t.name} does not know ${JSON.stringify(op)}`);
     check(t);
     return t;
   };
@@ -164,17 +166,23 @@ const run = (mode) => {
   /** What the server tells a page that says "I know all up to `at`" */
   const asked = (at) => {
     const { server } = world; let hear, m;
-    as(server, () => { const end = serve({ addEventListener: (type, fn) => type === "message" && (hear = fn), send: (text) => (m = JSON.parse(text)) }, server.s); hear({ data: JSON.stringify({ hi: server.r.root.o[1], at }) }); end(); });
+    as(server, () => { const end = serve(server.s, { addEventListener: (type, fn) => type === "message" && (hear = fn), send: (text) => (m = JSON.parse(text)) }); hear({ data: JSON.stringify({ hi: server.r.root.o[1], at }) }); end(); });
     return m.ops;
   };
   const same = (a, b) => a[0] === b[0] && a[1] === b[1], later = (a, b) => a[0] > b[0] || (a[0] === b[0] && a[1] > b[1]);
   /** It has this change, or something later is there */
   const knows = (r, op) => op[2].some((_, i) => { const o = r.place(op[2].slice(0, i + 1))?.o; return o && (same(o, op) || later(o, op)); });
+  // Is it a mistake that r does not know this change? What is inside of something that is gone leaves the device, and after 30 days also
+  // that it is gone. Nobody misses it there: who brings it back tells it again, and so does the server. That it is gone, some know earlier than others
+  const marks = (op, look) => op[2].some((_, i) => look([...op[2].slice(0, i + 1), true], op[2].at(-1) === true && i === op[2].length - 2));
+  const hidden = (r, op) => marks(op, (mark, own) => !own && r.place(mark)?.o?.[3] === 0);
+  const old = (op, by, off = 0) => marks(op, (mark) => [by, ...world.tabs.map((t) => t.r)].some((r) => { const o = r.place(mark)?.o; return o && !o[3] && o[0] < now + Math.max(0, off) - 30 * 864e5; }));
+  const misses = (r, op, by, off) => !knows(r, op) && !hidden(r, op) && !old(op, by, off);
   /** Whoever says "I know all up to here" gets nothing older any more. So it has to be true, at any time: for each tab, and for a tab that would be opened now */
-  const claims = (name, r) => {
+  const claims = (name, r, off) => {
     if (!world.server || r.root.o[1] !== world.server.r.root.o[1]) return;
     const comes = new Set(asked(r.at).map((op) => op[0] + op[1] + JSON.stringify(op[2])));
-    for (const op of asked(-1)) if (op[2].length && !comes.has(op[0] + op[1] + JSON.stringify(op[2])) && !knows(r, op))
+    for (const op of asked(-1)) if (op[2].length && !comes.has(op[0] + op[1] + JSON.stringify(op[2])) && misses(r, op, world.server.r, off))
       bad("somebody says that he knows more than he does", `\n ${name} at ${r.at} does not know ${JSON.stringify(op)}`);
   };
   let looks = 0;
@@ -183,21 +191,21 @@ const run = (mode) => {
     const { random } = Math, time = now; let n = 0; Math.random = () => (n = (n + 0.0618034) % 1); // what this does here has no effect on what comes
     now += 5; // two starts within one millisecond have no order
     try {
-      claims(t.name, t.r);
+      claims(t.name, t.r, t.b.off);
       if (world.server && world.file && !(looks % 3)) { // somebody can pull the plug at any time
-        const s = as({ name: "reader", on: [], off: 0 }, () => { const s = store({}); sync(file(path), s); return s; }), a = norm(s), b = norm(world.server.s);
+        const s = as({ name: "reader", on: [], off: 0 }, () => { const s = store({}); keep(s, path); return s; }), a = norm(s), b = norm(world.server.s);
         if (a !== b) bad("the file has something else than the server, in between", "\n server " + b + "\n file   " + a);
       }
       if (t.b.kind !== "saved") return;
       const disk = Object.create({ get length() { return Object.keys(this).length; }, key(i) { return Object.keys(this)[i]; }, getItem(k) { return this[k] ?? null; }, setItem(k, v) { this[k] = v; }, removeItem(k) { delete this[k]; } });
       for (const k of Object.keys(t.b.disk)) if (k.startsWith("jods:")) disk[k] = t.b.disk[k];
-      as({ name: "reader", on: [], off: 0 }, () => { const s = store(first()); sync(saved("board", disk), s); const r = record(s);
+      as({ name: "reader", on: [], off: 0 }, () => { const s = store(first()); persist(s, "board", disk); const r = record(s);
         claims("who reads the disk of " + t.b.name, r);
         // After a reload without a connection people see what is on the device
-        if (sure) for (const o of t.b.tabs) if (o.r.root.o[1] === r.root.o[1]) for (const op of every(o.r.root)) if (op[2].length && !o.r.wait.has(op) && !knows(r, op)) bad("what a tab has from the server is not on the device", "\n " + o.name + " " + JSON.stringify(op));
+        if (sure) for (const o of t.b.tabs) if (o.r.root.o[1] === r.root.o[1]) for (const op of every(o.r.root)) if (op[2].length && !o.r.wait.has(op) && misses(r, op, o.r)) bad("what a tab has from the server is not on the device", "\n " + o.name + " " + JSON.stringify(op));
         // A tab can be killed at any time. So what it did is on the device, if the server does not have it and did not decide about it.
         // With a wrong clock something later can have a lower number by now
-        if (own() && world.server && Math.abs(t.b.off) < 6e4) for (const o of t.b.tabs) for (const op of o.r.wait) if (!knows(r, op) && !knows(world.server.r, op) && !(op[0] <= world.done.get(op[1]))) bad("what the server does not have yet is not on the device", "\n " + o.name + " " + JSON.stringify(op));
+        if (own() && world.server && Math.abs(t.b.off) < 6e4) for (const o of t.b.tabs) for (const op of o.r.wait) if (!knows(r, op) && !old(op, o.r) && !(o.r.root.o[1] < "!" && hidden(r, op)) && !knows(world.server.r, op) && !(op[0] <= world.done.get(op[1]))) bad("what the server does not have yet is not on the device", "\n " + o.name + " " + JSON.stringify(op));
       });
     } finally { Math.random = random; now = time; }
   };
@@ -277,7 +285,7 @@ const run = (mode) => {
   }
   if (world.file) { // what is in the file is all that the server has
     version = world.server.version;
-    const s = as({ name: "reader", on: [], off: 0 }, () => { const s = store(first()); sync(file(path), s); return s; });
+    const s = as({ name: "reader", on: [], off: 0 }, () => { const s = store(first()); keep(s, path); return s; });
     if (norm(s) !== end) bad("the file has something else than the server", "\n server " + end + "\n file   " + norm(s));
   }
   if (plain) for (const [id, t] of made) {

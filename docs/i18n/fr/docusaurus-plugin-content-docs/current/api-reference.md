@@ -533,10 +533,10 @@ function Counter() {
 Tient un store à jour avec un appareil, d'autres onglets et un serveur. Le guide [Enregistrer et partager](/guides/save-and-share) montre tout, avec les règles pour les données partagées.
 
 ```js
-import { sync, saved } from "jods/live";
+import { persist, sync } from "jods/live";
 
-sync(saved("list"), list); // cet appareil et ses onglets
-const server = sync("/live", list); // tous les autres
+persist(list, "list"); // cet appareil et ses onglets
+const server = sync(list, "/live"); // tous les autres
 ```
 
 `to` est l'un de ceux-ci :

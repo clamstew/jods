@@ -1,15 +1,31 @@
 import type { Link } from "./index";
 
 /**
- * Keeps the store on this device, with the changes that the server does not have yet: `sync(saved("board"), board)`.
- * Tabs that use the same key follow each other. Every message has a key of its own, so two tabs that write at the same time
- * do not take anything from each other. If the device is full or does not allow it, all goes on without: you see that in the console.
+ * The place for `persist()`. Every message has a key of its own, so two tabs that write at the same time do not take anything
+ * from each other. If the device is full or does not allow it, all goes on without: you see that in the console.
  */
-export function saved(key: string, storage?: Storage): Link {
+export const saved = (key: string, storage?: Storage): Link => {
   const tab = Math.random().toString(36).slice(2, 6), end = "/" + key, lines = new Set<string>(), disk = () => storage || localStorage;
   const isOurs = (name: any) => /^jods:\w+$/.test(name?.split("/", 1)[0]) && name.slice(name.indexOf("/")) === end;
   let hear: any, time = 0, failed = 0, told = 0; // failed: what was written last is not there. The next one has to have all
   const all = () => hear({ data: '{"hi":1}' });
+  /** Takes in what is there and not known yet. First what has everything: in the rest can be what that tab did not know. */
+  const look = (): void => {
+    try {
+      const found = Array.from(disk(), (_, i) => disk().key(i)!).filter((name) => isOurs(name) && !lines.has(name)).sort().map((line) => [line, disk().getItem(line)!]);
+      for (const whole of [true, false]) for (const [line, data] of found) if (isWhole(data) === whole) {
+        lines.add(line);
+        try {
+          hear({ data });
+        } catch (e) {
+          // The others still count. The next one that is written has all, and this one goes
+          console.error(`[jods] "${key}" has a damaged line on this device.`, e);
+        }
+      }
+    } catch (e) {
+      fail(e);
+    }
+  };
   const news = ({ key: name, newValue, storageArea }: StorageEvent): void => {
     if (storageArea !== disk() || !isOurs(name)) return;
     if (newValue === null) lines.delete(name!);
@@ -18,8 +34,11 @@ export function saved(key: string, storage?: Storage): Link {
       hear({ data: newValue });
     }
   };
+  // Not every browser tells a page in its cache what other pages have saved. So look when it comes back
+  const back = (e: PageTransitionEvent): void => void (e.persisted && look());
   const fail = (e: unknown): void => {
-    if (!told) console.error(`[jods] "${key}" is not saved on this device.`, e);
+    // On a server there is nobody to keep it for
+    if (!told && globalThis.document) console.error(`[jods] "${key}" is not saved on this device.`, e);
     failed = told = 1;
   };
   return {
@@ -28,7 +47,8 @@ export function saved(key: string, storage?: Storage): Link {
       const old: [string, string | null][] = [], write = () => disk().setItem(name, data);
       try {
         if (!whole) {
-          if (failed) return all();
+          // Somebody emptied the storage: what we know is only here
+          if (failed || disk().getItem([...lines][0]) === null) return all();
           write();
           if (lines.add(name).size > 99) all();
           return;
@@ -59,25 +79,15 @@ export function saved(key: string, storage?: Storage): Link {
     addEventListener(type, fn) {
       if (type !== "message") return;
       hear = fn;
-      try {
-        // First those that have everything: in the others can be what that tab did not know yet
-        const found = Array.from(disk(), (_, i) => disk().key(i)!).filter(isOurs).sort().map((line) => [line, disk().getItem(line)!]);
-        for (const whole of [true, false]) for (const [line, data] of found) if (isWhole(data) === whole) {
-          lines.add(line);
-          try {
-            fn({ data });
-          } catch (e) {
-            // The others still count. The next one that is written has all, and this one goes
-            console.error(`[jods] "${key}" has a damaged line on this device.`, e);
-          }
-        }
-      } catch (e) {
-        fail(e);
-      }
+      look();
       globalThis.addEventListener?.("storage", news);
+      globalThis.addEventListener?.("pageshow", back);
     },
-    removeEventListener: () => globalThis.removeEventListener?.("storage", news),
+    removeEventListener() {
+      globalThis.removeEventListener?.("storage", news);
+      globalThis.removeEventListener?.("pageshow", back);
+    },
   };
-}
+};
 /** This message has everything: what was written before can go. Only its beginning counts: the rest can be anything. */
 export const isWhole = (data: string) => /^\{("hi":1,)?"all":1,/.test(data);

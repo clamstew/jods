@@ -1,4 +1,4 @@
-import { all, gone, idOf, inner, record, same, type Op, type Place, type Recorder, type Side } from "./changes";
+import { all, idOf, inside, record, same, type Op, type Recorder, type Side } from "./changes";
 import type { Link } from "./index";
 import { read, text, type Message } from "./message";
 
@@ -26,22 +26,15 @@ const host = (r: Recorder) => {
     hosts.set(r, (h = { at, seq }));
     r.host = true;
     r.wait.clear();
-    const before = Date.now() - 30 * 864e5;
-    forget(r.root, undefined, before);
-    for (const [who, n] of r.done) if (n < before) r.done.delete(who);
+    for (const [who, n] of r.done) if (n < Date.now() - 30 * 864e5) r.done.delete(who);
     r.root.o = [0, at.toString(36), [], r.root.o![3]];
-    r.tell([], undefined, true, true); // the file has to forget it too
+    r.tell([], undefined, true, true); // for the file
     const { tell } = r, count = (ops: Op[]) => ops.forEach((op) => seq.set(op, ++h.at));
     r.tell = (ops, ...rest) => {
       count(ops);
       tell(ops, ...rest);
-      // Pages do not know what was in something that was gone when they came. Now it is there again, or something else is
-      // in its place. So everybody has to hear of what was written in there later. After the rest and with higher
-      // numbers: who gets a message says from then on that it knows all up to the number of it
-      const said = new Set(ops), more = ops.flatMap(([, , path, value]) => {
-        const end = path.at(-1);
-        return (end === true ? value : end !== null) ? all(r.place(end === true ? path.slice(0, -1) : path)).filter((x) => !said.has(x) && said.add(x)) : [];
-      });
+      // After the rest and with higher numbers: who gets a message says from then on that it knows all up to the number of it
+      const more = inside(r, ops);
       count(more);
       tell(more);
     };
@@ -59,17 +52,6 @@ const right = (r: Recorder, [n, who]: Op, now: number): number | undefined => {
   r.done.set(who, n);
   return Math.max(now, r.count + 1e-3);
 };
-/** What was deleted long ago can go, if it is not in the data that all began with. Every page asks this start of the server for all, also one that comes back after months. */
-const forget = (p: Place, v: any, before: number): void => {
-  if (p.o) v = p.o[3];
-  for (const m of [p.c, p.r]) m?.forEach((q, k) => {
-    const is = inner(v, m === p.r ? [k] : k);
-    if (gone(q) && is === undefined && q.c!.get(true)!.o![0] < before) m.delete(k);
-    else forget(q, is, before);
-  });
-};
-/** What a new page has to know: all changes, but not what was inside of something that is gone. */
-const shown = (p: Place): Op[] => (gone(p) ? [p.c!.get(true)!.o!] : [...(p.o ? [p.o] : []), ...[...(p.c?.values() || []), ...(p.r?.values() || [])].flatMap(shown)]);
 const word = (v: any) => (typeof v === "string" ? v !== "__proto__" : Number.isFinite(v));
 /** What comes from a page can be anything. */
 const valid = (op: any): boolean => {
@@ -80,10 +62,10 @@ const valid = (op: any): boolean => {
 };
 
 /**
- * The server for one page: `server.on("connection", (socket) => serve(socket, board))`. What is in `board` counts, and the
+ * The server for one page: `server.on("connection", (socket) => serve(board, socket))`. What is in `board` counts, and the
  * server can change it like everybody else.
  */
-export function serve(socket: Link, store: any, { canWrite, onError = console.error }: ServeOptions = {}): () => void {
+export function serve(store: object, socket: Link, { canWrite, onError = console.error }: ServeOptions = {}): () => void {
   const r = record(store), h = host(r);
   const send = (m: Message): void => {
     if (socket.readyState === undefined || socket.readyState === 1) socket.send!(text({ ...m, at: h.at, now: Date.now() }));
@@ -129,14 +111,14 @@ export function serve(socket: Link, store: any, { canWrite, onError = console.er
     })(), side);
     const back = ops.flatMap((op, i) => {
       if (!valid(op)) return [];
-      const path: any[] = op[2], at = r.place(path);
+      const path: any[] = op[2], at = r.place(path), of = path.at(-1) === true ? r.place(path.slice(0, -1)) : at; // of a row that stays, that page may not know any more what is in it
       if (!same(at?.o, op)) no.add(i); // not taken, or something else is later
       else if (!fix.has(i)) return [];
       const around = path.slice(1).map((_, k) => r.place(path.slice(0, k + 1))?.o);
-      return [...(around.filter((x) => x) as Op[]), ...all(at)];
+      return [...(around.filter((x) => x) as Op[]), ...all(of)];
     });
     if (m.hi === undefined) return send({ ok: 1, no: no.size ? [...no] : undefined, fix: fix.size ? [...fix] : undefined, ops: back });
-    send({ ok: 1, hi: 1, ops: shown(r.root).filter((op) => m.hi !== r.root.o![1] || h.seq.get(op)! > m.at!) });
+    send({ ok: 1, hi: 1, ops: all(r.root, 1).filter((op) => m.hi !== r.root.o![1] || h.seq.get(op)! > m.at!) });
     r.sides.add(side);
   };
   const end = (): void => {

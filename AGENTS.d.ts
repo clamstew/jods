@@ -58,17 +58,19 @@
  *
  * SAVE AND SHARE
  * ```ts
- * import { saved, sync } from "jods/live";
- * sync(saved("notes"), notes); // on this device: after a reload, in other tabs, offline
- * const server = sync("/live", notes); // everybody else. After saved()
+ * import { persist, sync } from "jods/live";
+ * persist(notes, "notes"); // on this device: after a reload, in other tabs, offline
+ * const server = sync(notes, "/live"); // everybody else
  * ```
  *
- * - `sync(to, store): Stop`. `to`: `saved(key)`, the address of a server, `() => new WebSocket(url)`,
- *   or a BroadcastChannel. `server.open`, `server.waiting` (changes not sent yet) are reactive. It
+ * - `persist(store, key)`: what was saved is there on the next line. It saves the whole store, so
+ *   what should not be saved goes in another one. Only this tab: `persist(draft, "draft", sessionStorage)`.
+ * - `sync(store, to): Stop`. `to`: the address of a server, `() => new WebSocket(url)`, or a
+ *   BroadcastChannel. `server.open`, `server.waiting` (changes not sent yet) are reactive. It
  *   connects again by itself. `server()` ends it.
- * - In Node, from `jods/live/server`: `sync(file("notes.jsonl"), notes)`, then for each page
- *   `serve(socket, notes, { canWrite: (path, value) => boolean })`. Who connects can read the whole
- *   store: one store for each room. The server changes it directly too.
+ * - In Node, from `jods/live/server`: `persist(notes, "notes.jsonl")` keeps it in a file. Then for each
+ *   page `serve(notes, socket, { canWrite: (path, value) => boolean })`. Who connects can read the
+ *   whole store: one store for each room. The server changes it directly too.
  * - Each row needs an `id` that nobody else can make: `crypto.randomUUID()`, not `length + 1`.
  * - Different fields: both changes stay. The same field: the later one. A row that is changed here and
  *   deleted there is deleted. Texts in a list (tags, votes) count one by one.

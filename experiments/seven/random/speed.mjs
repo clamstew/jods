@@ -28,7 +28,7 @@ const server = store({ tasks: rows(N) }), page = store({ tasks: [] }), r = recor
 const q = [], ends = [0, 1].map(() => ({ on: {}, readyState: 1, addEventListener(t, f) { this.on[t] = f; } }));
 ends[0].send = (x) => q.push([1, x]); ends[1].send = (x) => q.push([0, x]);
 const run = () => { flush(); let bytes = 0; while (q.length) { const [i, data] = q.shift(); bytes += data.length; ends[i].on.message({ data }); } return bytes; };
-serve(ends[1], server); sync(() => ends[0], page);
+serve(server, ends[1]); sync(page, () => ends[0]);
 let bytes; console.log("the first load:", time(() => (bytes = run()), 1), "ms,", Math.round(bytes / 1000), "kB (as plain JSON", Math.round(JSON.stringify(server).length / 1000), "kB), rows", page.tasks.length);
 console.log("a change of one text arrives:", time((i) => { server.tasks[i * 7].text = "y" + i; run(); }));
 console.log("a new row arrives:", time((i) => { server.tasks.push({ id: "s" + i, text: "new", done: false }); run(); }));

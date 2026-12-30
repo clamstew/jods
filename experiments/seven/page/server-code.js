@@ -1,13 +1,12 @@
 import { WebSocketServer } from "ws";
 import { store } from "jods";
-import { sync } from "jods/live";
-import { file, serve } from "jods/live/server";
+import { persist, serve } from "jods/live/server";
 
 const board = store({ tasks: [] });
-sync(file("board.jsonl"), board);
+persist(board, "board.jsonl");
 
 new WebSocketServer({ port: 3000 }).on("connection", (socket) =>
-  serve(socket, board, {
+  serve(board, socket, {
     canWrite: (path, value) => !/\bcat\b/i.test(JSON.stringify(value)),
   })
 );

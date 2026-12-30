@@ -10,12 +10,12 @@ description: Guarda un store en el dispositivo, trabaja sin conexión y muestra 
 ```js
 import { store } from "jods";
 import { history } from "jods/history";
-import { saved, sync } from "jods/live";
+import { persist, sync } from "jods/live";
 
 const list = store({ todos: [] });
 const mine = history(list); // deshacer, solo lo que se hizo en esta página
-sync(saved("list"), list); // en este dispositivo
-const server = sync("/live", list); // todos los demás
+persist(list, "list"); // en este dispositivo
+const server = sync(list, "/live"); // todos los demás
 ```
 
 Cada línea funciona sin las otras.
@@ -24,10 +24,10 @@ Cada línea funciona sin las otras.
 
 ```js
 import { store } from "jods";
-import { saved, sync } from "jods/live";
+import { persist } from "jods/live";
 
 const settings = store({ theme: "light", size: 16 });
-sync(saved("settings"), settings);
+persist(settings, "settings");
 
 settings.theme = "dark"; // sigue oscuro después de recargar
 ```
@@ -45,13 +45,12 @@ El servidor, en Node, con `ws` de npm:
 ```js
 import { WebSocketServer } from "ws";
 import { store } from "jods";
-import { sync } from "jods/live";
-import { file, serve } from "jods/live/server";
+import { persist, serve } from "jods/live/server";
 
 const list = store({ todos: [] });
-sync(file("list.jsonl"), list); // antes de que se conecte la primera página
+persist(list, "list.jsonl"); // antes de que se conecte la primera página
 
-new WebSocketServer({ port: 3000 }).on("connection", socket => serve(socket, list));
+new WebSocketServer({ port: 3000 }).on("connection", socket => serve(list, socket));
 ```
 
 La página: `sync("ws://localhost:3000", list)`. Una dirección como `/live` está en el servidor del que viene la página.
@@ -105,7 +104,7 @@ const rooms = new Map();
 const room = name => {
   if (!rooms.has(name)) {
     const board = store({ tasks: [] });
-    sync(file(`${name}.jsonl`), board);
+    persist(board, `${name}.jsonl`);
     rooms.set(name, board);
   }
   return rooms.get(name);
@@ -114,7 +113,7 @@ const room = name => {
 server.on("connection", (socket, request) => {
   const user = whoIs(request); // tuyo: lee la cookie
   if (!user) return socket.close();
-  serve(socket, room(user.team), {
+  serve(room(user.team), socket, {
     canWrite: (path, value) => user.isAdmin || path[0] === "tasks",
   });
 });

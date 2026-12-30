@@ -22,11 +22,11 @@
       import { define, JodsElement } from "jods/element";
       import { history } from "jods/history";
       import { html } from "jods/html";
-      import { saved, sync } from "jods/live";
+      import { persist, sync } from "jods/live";
 
       const todos = store({ items: [] });
       const past = history(todos);
-      sync(saved(new URLSearchParams(location.search).get("key")), todos);
+      persist(todos, new URLSearchParams(location.search).get("key"));
 
       class TodoList extends JodsElement {
         render() {

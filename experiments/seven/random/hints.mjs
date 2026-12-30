@@ -17,8 +17,8 @@ const pair = (data, options) => {
   const end = () => ({ on: [], q: [], readyState: 1, addEventListener(t, f) { if (t === "message") this.on.push(f); }, removeEventListener() {} });
   const a = end(), b = end(), server = store(structuredClone(data)), page = store(structuredClone(data));
   a.send = (x) => b.q.push(x); b.send = (x) => a.q.push(x);
-  serve(b, server, options);
-  const stop = sync(() => a, page), run = () => { flush(); while (a.q.length || b.q.length) { for (const w of [b, a]) if (w.q.length) { const data = w.q.shift(); w.on.forEach((f) => f({ data })); } flush(); } };
+  serve(server, b, options);
+  const stop = sync(page, () => a), run = () => { flush(); while (a.q.length || b.q.length) { for (const w of [b, a]) if (w.q.length) { const data = w.q.shift(); w.on.forEach((f) => f({ data })); } flush(); } };
   run();
   return { page, server, run, stop };
 };

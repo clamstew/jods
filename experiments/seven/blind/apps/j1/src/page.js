@@ -2,12 +2,12 @@ import { store } from "jods";
 import { JodsElement } from "jods/element";
 import { history } from "jods/history";
 import { html } from "jods/html";
-import { saved, sync } from "jods/live";
+import { persist, sync } from "jods/live";
 
 const list = store({ todos: [] });
 const mine = history(list, { maxEntries: 1000 });
-sync(saved("list"), list); // kept on this device, with what the server does not have yet
-const server = sync("/live", list);
+persist(list, "list"); // kept on this device, with what the server does not have yet
+const server = sync(list, "/live");
 // jods waits up to 45 s between two attempts. It also connects on "online", so we send that every 10 s.
 setInterval(() => server.open || dispatchEvent(new Event("online")), 10_000);
 

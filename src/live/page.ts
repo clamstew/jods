@@ -1,0 +1,80 @@
+import { createStore, G } from "../core/store/engine";
+import type { Op, Recorder, Side } from "./changes";
+import type { Link, Stop } from "./index";
+import { read, text } from "./message";
+
+export const stop = (state: { open: boolean; waiting: number }, end: () => void): Stop =>
+  Object.defineProperties(end, { open: { get: () => state.open }, waiting: { get: () => state.waiting } }) as Stop;
+
+/** The other side is a server. */
+export const page = (connect: () => Link, r: Recorder): Stop => {
+  const state = createStore({ open: false, waiting: 0 });
+  // flying: what the server was told, and did not answer yet. old: the oldest of it when we looked last
+  // start: which start of the server this connection is about
+  let link: Link | undefined, flying: Op[][] = [], old: any, pause = 500, timer: any, start: string;
+  const send = (ops: Op[]): void => {
+    flying.push(ops);
+    link!.send!(text({ ops }));
+  };
+  const count = () => void (state.waiting = r.wait.size);
+  const side: Side = (ops, sure) => {
+    if (state.open && !sure) send(ops);
+    if (!sure) G.live?.sent(ops);
+    count();
+  };
+  const lost = (): void => {
+    const last = link;
+    link = undefined;
+    state.open = false;
+    flying = [];
+    clearTimeout(timer);
+    timer = setTimeout(dial, pause * (0.5 + Math.random()));
+    pause = Math.min(pause * 2, 5e3); // so at most 7.5 seconds after the server is back
+    last?.close?.();
+  };
+  const dial = (): void => {
+    clearTimeout(timer);
+    const own = (link = connect()), hello = () => own.send!(text({ hi: (start = r.root.o![1]), at: r.at }));
+    flying = [[]];
+    own.addEventListener("message", ({ data }) => {
+      if (link !== own) return;
+      // The server started again, and another tab has told us already. What still comes from the start before does not count
+      const m = read(data), first = m.ops![0], name = first && !first[2].length ? first[1] : start;
+      if (r.root.o![1] !== start && r.root.o![1] !== name) return lost();
+      start = name;
+      const sent = (m.ok && flying.shift()) || [], done = (i: number) => (r.done.set(sent[i][1], sent[i][0]), sent[i]);
+      const no = (m.no || []).map(done), fix = (m.fix || []).map(([i, n]) => ((done(i)[0] = n), sent[i]));
+      r.at = m.at!;
+      r.count = Math.max(r.count, m.now!);
+      r.take([...sent.filter((op) => !no.includes(op)), ...m.ops!], side, true, [...no, ...fix]);
+      if (no[0]) G.live?.refused(no, (path) => r.place(path)?.o);
+      if (m.hi) {
+        pause = 500;
+        state.open = true;
+        if (r.wait.size) send([...r.wait]);
+      }
+      count();
+    });
+    own.addEventListener("close", () => link === own && lost());
+    if (own.readyState) hello();
+    else own.addEventListener("open", hello);
+  };
+  // A connection can be dead for minutes before anybody says so, for example in a tunnel. So ask now and then
+  const beat = setInterval(() => {
+    if (flying[0] && flying[0] === old) return lost();
+    if (state.open && !flying[0]) send([]);
+    old = flying[0];
+  }, 15e3);
+  const online = () => state.open || (link && lost(), dial());
+  globalThis.addEventListener?.("online", online);
+  dial();
+  r.sides.add(side);
+  count();
+  return stop(state, () => {
+    r.sides.delete(side);
+    globalThis.removeEventListener?.("online", online);
+    clearInterval(beat);
+    lost();
+    clearTimeout(timer);
+  });
+};

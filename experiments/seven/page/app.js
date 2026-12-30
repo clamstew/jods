@@ -1,4 +1,4 @@
-import { store, JodsElement, html, history, sync, saved, serve } from "./jods.js";
+import { store, JodsElement, html, history, persist, sync, serve } from "./jods.js";
 
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 const $ = (id) => document.getElementById(id);
@@ -46,7 +46,7 @@ function dial(who) {
     if (net[who].plane || phone.readyState) return close();
     wire.classList.remove("cut");
     ends.forEach((end) => (end.readyState = 1));
-    serve(server, board, { canWrite: (path, value) => !/\bcat\b/i.test(JSON.stringify(value)) });
+    serve(board, server, { canWrite: (path, value) => !/\bcat\b/i.test(JSON.stringify(value)) });
     phone.dispatchEvent(new Event("open"));
   }, 150);
   lines[who] = close;
@@ -68,7 +68,7 @@ const first = [
 let board;
 function startServer() {
   board = store({ tasks: structuredClone(first) });
-  sync(saved("server", disk), board); // on a real server: file("board.jsonl")
+  persist(board, "server", disk); // on a real server: persist(board, "board.jsonl")
 }
 startServer();
 
@@ -82,8 +82,8 @@ class TeamPhone extends JodsElement {
   open() {
     const board = store({ tasks: [] });
     this.mine = history(board);
-    this.saving = sync(saved(this.who, disk), board);
-    this.server = sync(() => dial(this.who), board);
+    this.saving = persist(board, this.who, disk);
+    this.server = sync(board, () => dial(this.who));
     this.board = board;
     this.closed = false;
   }

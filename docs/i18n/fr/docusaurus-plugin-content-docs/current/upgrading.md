@@ -83,9 +83,9 @@ class CartCount extends JodsElement {
 Ce que la version 6 a enregistré n'est pas lu tout seul. Ceci le reprend une fois :
 
 ```js
-import { saved, sync } from "jods/live";
+import { persist } from "jods/live";
 
-sync(saved("todos"), todos);
+persist(todos, "todos");
 
 const old = localStorage.getItem("todos"); // la clé donnée à persist()
 if (old) {

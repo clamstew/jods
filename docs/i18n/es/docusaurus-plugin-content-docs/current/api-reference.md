@@ -533,10 +533,10 @@ function Counter() {
 Mantiene un store al día con un dispositivo, otras pestañas y un servidor. La guía [Guardar y compartir](/guides/save-and-share) lo muestra todo, con las reglas para datos compartidos.
 
 ```js
-import { sync, saved } from "jods/live";
+import { persist, sync } from "jods/live";
 
-sync(saved("list"), list); // este dispositivo y sus pestañas
-const server = sync("/live", list); // todos los demás
+persist(list, "list"); // este dispositivo y sus pestañas
+const server = sync(list, "/live"); // todos los demás
 ```
 
 `to` es uno de estos:

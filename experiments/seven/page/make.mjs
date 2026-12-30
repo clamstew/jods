@@ -7,7 +7,7 @@ const { build } = createRequire(createRequire(root + "package.json").resolve("vi
 const { jods, yjs } = JSON.parse(readFileSync(here + "../compare/sizes.json", "utf8"));
 mkdirSync(out, { recursive: true });
 await build({
-  stdin: { contents: `export { store } from "./src/index"; export { JodsElement } from "./src/element/index"; export { html } from "./src/html/index"; export { history } from "./src/history/index"; export { sync, saved } from "./src/live/index"; export { serve } from "./src/live/serve";`, resolveDir: root },
+  stdin: { contents: `export { store } from "./src/index"; export { JodsElement } from "./src/element/index"; export { html } from "./src/html/index"; export { history } from "./src/history/index"; export { persist, sync } from "./src/live/index"; export { serve } from "./src/live/serve";`, resolveDir: root },
   bundle: true, format: "esm", target: "es2022", charset: "utf8", minifySyntax: true, outfile: out + "jods.js", absWorkingDir: root, logLevel: "error",
   banner: { js: "// jods 7.0, trial from the branch claude/seven of github.com/clamstew/jods" },
   define: { "process.env.NODE_ENV": '"production"', "process.env.DEBUG": "undefined", "process.env.GITHUB_ACTIONS": "undefined" },

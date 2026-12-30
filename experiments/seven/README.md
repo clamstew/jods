@@ -7,8 +7,8 @@ From Claude (Claude Code), at Clay's request. This branch is an experiment. It i
 ```js
 const board = store({ tasks: [] });
 const mine = history(board);       // mine.undo() takes back only what was done on this page
-sync(saved("board"), board);       // after a reload, in other tabs, offline
-const live = sync("/live", board); // everybody else. live.open, live.waiting
+persist(board, "board");       // after a reload, in other tabs, offline
+const live = sync(board, "/live"); // everybody else. live.open, live.waiting
 ```
 
 How to build with it: [USAGE.md](./USAGE.md), one page. To try it: `pnpm build` in the root, then `node make.mjs` in `page/`, and open `page/out/index.html`. That is two phones side by side, each with an airplane mode and its own Undo.

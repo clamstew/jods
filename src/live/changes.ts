@@ -67,11 +67,46 @@ const spot = (p: Place | undefined, v: any, id: any): [number, string] => {
   return [q?.c?.get(null)?.o?.[3] ?? q?.o?.[4] ?? (names(v) as any).get(id), typeof id + id];
 };
 const before = (a: [number, string], b: [number, string]) => a[0] < b[0] || (a[0] === b[0] && a[1] < b[1]);
-/** All changes in this place. */
-export const all = (p?: Place, out: Op[] = []): Op[] => {
-  if (p?.o) out.push(p.o);
-  for (const m of [p?.c, p?.r]) m?.forEach((q) => all(q, out));
+/** All changes in this place. hide: not what was inside of something that is gone. */
+export const all = (p?: Place, hide?: 1, out: Op[] = []): Op[] => {
+  if (hide && gone(p)) out.push(p!.c!.get(true)!.o!);
+  else {
+    if (p?.o) out.push(p.o);
+    for (const m of [p?.c, p?.r]) m?.forEach((q) => all(q, hide, out));
+  }
   return out;
+};
+/**
+ * What is inside of these, and not one of them. It was gone, and is there again now, or something else is in its place. So not everybody
+ * knows it: a page hears only that something is gone, and what was in there leaves the device.
+ */
+export const inside = (r: Recorder, ops: Op[]): Op[] => {
+  const said = new Set(ops);
+  return ops.flatMap(([, , path, value]) => {
+    const end = path.at(-1);
+    return (end === true ? value : end !== null) ? all(r.place(end === true ? path.slice(0, -1) : path), 1).filter((x) => !said.has(x) && said.add(x)) : [];
+  });
+};
+/**
+ * What was deleted more than 30 days ago can go, and all but the last `max`. Not what the server has to hear of first, or what is in
+ * the data that all began with. Every page asks a new start of the server for all, also one that comes back after months.
+ */
+export const forget = (r: Recorder, max = Infinity): void => {
+  const found: [n: number, m: Map<any, Place>, k: any][] = [];
+  const look = (p: Place, v: any): void => {
+    if (p.o) v = p.o[3];
+    for (const m of [p.c, p.r]) m?.forEach((q, k) => {
+      const is = inner(v, m === p.r ? [k] : k), mark = q.c?.get(true)?.o;
+      if (gone(q) && is === undefined && !(shared(r) && r.wait.has(mark!))) found.push([mark![0], m, k]);
+      else look(q, is);
+    });
+  };
+  look(r.root, undefined);
+  found.sort(([a], [b]) => b - a).forEach(([n, m, k], i) => {
+    if (i < max && n > Date.now() - 30 * 864e5) return;
+    all(m.get(k)).forEach((op) => r.wait.delete(op));
+    m.delete(k);
+  });
 };
 /** These rows of a list, as far as they are there, in their order. Without `ids` all of them. */
 const rows = (p: Place | undefined, v: any, ids?: Iterable<any>): [[number, string], any][] => {
@@ -139,6 +174,8 @@ let newest = 4e12;
  */
 const start = () => " " + (newest = Math.min(newest - 1, 4e12 - Date.now())).toString(36) + Math.random().toString(36).slice(2, 8);
 export const isStart = (name: string) => name < "!";
+/** There is a server: what it began with counts here. */
+export const shared = (r: Recorder) => !isStart(r.root.o![1]);
 const recorders = new WeakMap<object, Recorder>();
 /** The one recorder of this store. */
 export const record = (store: any): Recorder => {

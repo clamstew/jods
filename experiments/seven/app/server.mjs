@@ -3,15 +3,14 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { WebSocketServer } from "ws";
 import { store } from "../../../dist/index.js";
-import { sync } from "../../../dist/live.js";
-import { file, serve } from "../../../dist/live-server.js";
+import { persist, serve } from "../../../dist/live-server.js";
 
 const board = store({ tasks: [] });
-sync(file("board.jsonl"), board);
+persist(board, "board.jsonl");
 
 const http = createServer(async ({ url }, response) => {
   const path = url.startsWith("/dist/") ? "../../.." + url : url === "/board.js" ? "board.js" : "index.html";
   response.setHeader("content-type", path.endsWith(".js") ? "text/javascript" : "text/html").end(await readFile(new URL(path, import.meta.url)));
 });
-new WebSocketServer({ server: http }).on("connection", (socket) => serve(socket, board));
+new WebSocketServer({ server: http }).on("connection", (socket) => serve(board, socket));
 http.listen(process.env.PORT || 3000);
