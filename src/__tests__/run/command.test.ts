@@ -96,7 +96,8 @@ describe.skipIf(!existsSync("dist/live-server.js"))("npx jods todo-app.js", () =
   it("has the same page at every address, so that each can have its own data", async () => {
     const { url } = await run(folder({ "todo-app.js": app }), "todo-app.js", ...free), { text } = await ask(url, "/");
     for (const path of ["/trip/vienna", "/trip/vienna/", "/?a=1", "/a%20b"]) expect(await ask(url, path)).toEqual({ code: 200, text });
-    expect((await ask(url, "/trip/vienna.html")).code).toBe(404);
+    for (const path of ["/trip/vienna.html", "/@nothing", "/a/.b"]) expect([path, (await ask(url, path)).code]).toEqual([path, 404]);
+    expect((await fetch(url, { method: "POST", body: "x" })).status).toBe(405);
   });
 
   it("packs what is long, if the browser wants it", async () => {

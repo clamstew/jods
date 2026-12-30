@@ -149,6 +149,7 @@ const server = createServer((request, answer) => {
   };
   const path = address(request.url, here)?.pathname;
   if (!path || !known(`http://${request.headers.host}`)) return say(403, "Not with this name. See --name");
+  if (request.method !== "GET" && request.method !== "HEAD") return say(405, "Only GET");
   if (path === "/@offline.js") return say(200, offline(), script);
   if (path === "/@changes") {
     answer.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-store" }).write("\n");
@@ -157,7 +158,7 @@ const server = createServer((request, answer) => {
   }
   try {
     // Every address is the same page: sync(board, location.pathname) gives each its own board
-    if (!extname(path) && !path.includes("/.")) return say(200, page(), types[".html"]);
+    if (!extname(path) && !/\/[.@]/.test(path)) return say(200, page(), types[".html"]);
     const at = find(path);
     // Pictures, fonts and sounds: their names are often made from pieces
     if (!at || !(path.startsWith("/@jods/") || /^(image|font|audio|video)/.test(types[extname(at)]) || files().has(path))) {
