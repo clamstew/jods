@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // npx jods todo-app.js: opens a page with <todo-app> from one file. `sync(todos, "/live")` finds its server here, and what is shared is kept in .jods/
-import { existsSync, mkdirSync, readFileSync, statSync, watch, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, watch, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import * as node from "node:module";
 import { isIP } from "node:net";
@@ -17,6 +17,7 @@ const help = `npx jods todo-app.js     opens a page with <todo-app>
   --host                    for others too, for example your phone. Everybody who reaches it can read and change everything
   --name todo.example.com   the same, with this name
   --data .jods              the folder for what is shared
+  --agents                  agents can work in it too, over MCP. What they change waits for a yes in the page
 
 An index.html and a todo-app.css next to it are used. NODE_ENV=production leaves out the help for development.`;
 const args = process.argv.slice(2);
@@ -25,7 +26,7 @@ const end = (text) => {
   console.error(text);
   process.exit(1);
 };
-const given = option("--port") ?? process.env.PORT, data = option("--data"), called = option("--name"), others = called || args.includes("--host"), [file] = args.filter((arg) => !arg.startsWith("-"));
+const given = option("--port") ?? process.env.PORT, data = option("--data"), called = option("--name"), others = called || args.includes("--host"), helped = args.includes("--agents"), [file] = args.filter((arg) => !arg.startsWith("-"));
 if (!file) end(help);
 if (!existsSync(file)) end(`There is no ${resolve(file)}`);
 const folder = dirname(resolve(file)), app = basename(file), name = basename(file, extname(file)), dev = process.env.NODE_ENV !== "production";
@@ -41,7 +42,7 @@ const head = `<script type="importmap">${JSON.stringify({ imports: Object.fromEn
   // Browsers have this only for https and localhost. A row needs its id on a phone too
   crypto.randomUUID ??= () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (n) => n.toString(16).padStart(2, "0")).join("");${dev ? `\n  new EventSource("/@changes").onmessage = () => location.reload();` : ""}
 </script>
-`;
+${helped ? `<script type="module" src="/@agents.js"></script>\n` : ""}`;
 const page = () => {
   const mine = join(folder, "index.html");
   if (existsSync(mine)) return readFileSync(mine, "utf8").replace(/<script|$/i, (first) => head + first);
@@ -95,6 +96,9 @@ const room = (path) => {
   rooms.set(path, shared);
   return shared;
 };
+/** Those that somebody opened before count too: they are in the folder. */
+const names = () => [...new Set([...rooms.keys(), ...(existsSync(kept) ? readdirSync(kept) : []).filter((one) => one.endsWith(".jsonl")).map((one) => "/" + decodeURIComponent(one.slice(0, -6)))])];
+const helpers = helped && (await import("./agents.mjs")).agents({ names, room, code: () => readFileSync(file, "utf8"), url: () => `http://localhost:${port}`, version: JSON.parse(readFileSync(own + "package.json", "utf8")).version });
 
 // ---- The server
 
@@ -110,11 +114,30 @@ const known = (url) => {
   const name = address(url)?.hostname.replace(/^\[|\]$/g, "");
   return !!name && (name === "localhost" || name === called || isIP(name) > 0 || (others && name.endsWith(".local")));
 };
+/** A program says no origin. A proxy can have another name for this than the page. */
+const friend = ({ host, origin }) => {
+  const from = address(origin);
+  return !origin || (from && (from.host === host || from.hostname === called));
+};
 const server = createServer((request, answer) => {
   const say = (code, text, type = "text/plain; charset=utf-8") => answer.writeHead(code, { "content-type": type, "cache-control": "no-store" }).end(text);
   const path = address(request.url, "http://here")?.pathname;
   if (!path || !known(`http://${request.headers.host}`)) return say(403, "Not with this name. See --name");
   if (path === "/") return say(200, page(), types[".html"]);
+  if (helped && path === "/@agents.js") return say(200, readFileSync(own + "bin/waiting.js"), script);
+  if (helped && (path === "/mcp" || path === "/@agents")) {
+    if (!friend(request.headers)) return say(403, "Not from another website");
+    if (request.method !== "POST") return say(405, "Only POST");
+    let text = "";
+    return request.setEncoding("utf8").on("data", (more) => (text += more).length > 1e6 && request.destroy()).on("end", () => {
+      try {
+        const [code, data] = path === "/mcp" ? helpers.mcp(text) : [204, helpers.decide(JSON.parse(text))];
+        return data ? say(code, JSON.stringify(data), "application/json") : answer.writeHead(code).end();
+      } catch (error) {
+        return say(400, error.message);
+      }
+    });
+  }
   if (path === "/@changes") {
     answer.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-store" }).write("\n");
     pages.add(answer);
@@ -131,14 +154,13 @@ const server = createServer((request, answer) => {
   }
 });
 server.on("upgrade", (request, tcp, first) => {
-  const { host, origin, "sec-websocket-key": key } = request.headers, path = address(request.url, "http://here")?.pathname, from = address(origin);
+  const { host, "sec-websocket-key": key } = request.headers, path = address(request.url, "http://here")?.pathname;
   tcp.on("error", () => {}); // a page that goes away must not end the server
-  // A program says no origin. A proxy can have another name for this than the page
-  const friend = !origin || (from && (from.host === host || from.hostname === called));
-  if (!path || !key || !known(`http://${host}`) || !friend) return tcp.end("HTTP/1.1 403 Forbidden\r\n\r\n");
+  if (!path || !key || !known(`http://${host}`) || !friend(request.headers)) return tcp.end("HTTP/1.1 403 Forbidden\r\n\r\n");
   if (nameOf(path).length > 200) return tcp.end("HTTP/1.1 404 Not Found\r\n\r\n");
   tcp.setNoDelay(true).setKeepAlive(true, 3e4).setTimeout(0);
   if (first.length) tcp.unshift(first);
+  if (helped && path === "/@agents") return serve(helpers.waiting, accept(tcp, key), { canWrite: () => false });
   return serve(room(path), accept(tcp, key));
 });
 let port = +(given ?? 3000);
@@ -154,5 +176,6 @@ server.on("listening", () => {
   console.log(`${app} is on http://localhost:${port}`);
   const here = others ? Object.values(networkInterfaces()).flat().filter((one) => one.family === "IPv4" && !one.internal) : [];
   here.forEach((one) => console.log(`For others: http://${one.address}:${port}`));
+  if (helped) console.log(`For agents: claude mcp add --transport http ${name} http://localhost:${port}/mcp`);
 });
 listen();
