@@ -157,12 +157,19 @@ for (const which of [0, 1, 2]) { // One line on the device is damaged. The other
     net.up = false; cut(); as(3 * day, () => (phone.s.title = "offline")); net.up = true; await wait(900); run(); await wait(2); laptop.s.title = "after that"; run();
     is("also after it was offline", [phone.s.title, net.server.title], ["after that", "after that"]);
   }
-  { // t3: the server forgets old deletions
-    const net = { up: true, server: store(structuredClone(start)) }, phone = page(net, start), laptop = page(net, start); run(); net.up = false; cut();
-    as(-32 * day, () => phone.s.list.splice(0, 1)); as(-32 * day, () => phone.h.undo()); // the phone, offline: away and back
-    net.up = true; const own = wires.length; await wait(900); run(); as(-31 * day, () => laptop.s.list.splice(0, 1)); run(); cut();
-    const kept = JSON.parse(JSON.stringify((await import("./jods.mjs")).all(record(net.server).root))); net.server = store(structuredClone(start)); record(net.server).take(kept, undefined, true);
-    await wait(900); run(); is("a row that was deleted a month ago does not come back", [phone.s.list, laptop.s.list, net.server.list], [[], [], []]);
+  { // t3: the server forgets old deletions when it starts
+    const file = { lines: [], postMessage(data) { isWhole(data) ? (this.lines = [data]) : this.lines.push(data); }, addEventListener(type, fn) { if (type === "message") this.lines.forEach((data) => fn({ data })); } };
+    const begin = () => { const s = store(structuredClone(start)); keep(s, file); return s; }, knows = (id) => !!record(net.server).place(["list", [id]]);
+    const net = { up: true, server: begin() }, phone = page(net, start), laptop = page(net, start), all = () => [phone.s.list, laptop.s.list, net.server.list]; run();
+    laptop.s.list.push({ id: 8, title: "Eggs" }, { id: 9, title: "Tea" }); run(); laptop.s.list[1].title = "Ham"; run(); phone.s.list[1].done = true; run(); laptop.s.list.splice(1, 1); run(); phone.s.list.splice(1, 1); run();
+    is("two rows are gone, and the server still knows them", [all().map((l) => l.length), knows(8), knows(9)], [[1, 1, 1], true, true]);
+    const again = async (ms) => { cut(); as(ms, () => (net.server = begin())); await wait(900); run(); };
+    await again(day); is("also after it started again", [all().map((l) => l.length), knows(8)], [[1, 1, 1], true]);
+    await again(32 * day); is("a month later it does not, and they do not come back", [all().map((l) => l.length), knows(8), knows(9)], [[1, 1, 1], false, false]);
+    laptop.h.undo(); run(); is("who takes one back brings all that was in it", all().map((l) => l[1]), Array(3).fill({ id: 8, title: "Ham", done: true }));
+    phone.h.undo(); phone.h.redo(); phone.h.undo(); run(); is("and the other one too", all().map((l) => l.map((x) => x.id)), Array(3).fill([7, 8, 9]));
+    // Offline for a month: the server has not heard of this deletion yet
+    net.up = false; cut(); as(-32 * day, () => phone.s.list.splice(0, 1)); net.up = true; await again(1); is("a deletion that nobody knows yet is not forgotten", all().map((l) => l.map((x) => x.id)), Array(3).fill([8, 9]));
   }
   { // t4: a refused change does not hurt the ones beside it
     const net = { up: true, server: store(structuredClone(start)), options: { canWrite: (path, value) => value !== "" } }, a = page(net, start), b = page(net, start); run();
@@ -315,6 +322,13 @@ for (const which of [0, 1, 2]) { // One line on the device is damaged. The other
   const net = { up: true, server: store(structuredClone(data)) }, real = Date.now, a = page(net, data); run();
   Date.now = () => real() + 864e5; net.server.title = "by the server"; flush(); Date.now = real; run();
   a.s.title = "by a"; flush(); run(); is("a page can still change that", [a.s.title, net.server.title], ["by a", "by a"]);
+}
+{ // Somebody deletes a row while offline, and opens the page again only 40 days later
+  const disk = {}, real = Date.now, box = { get length() { return Object.keys(disk).length; }, key: (i) => Object.keys(disk)[i], getItem: (k) => disk[k] ?? null, setItem: (k, v) => void (disk[k] = v), removeItem: (k) => void delete disk[k] };
+  const net = { up: true, server: store({ list: [] }) }, open = () => { const s = store({ list: [] }); persist(s, "b", Object.create(box)); return { s, link: sync(s, () => dial(net)) }; };
+  const a = open(); run(); net.server.list.push({ id: 1, t: "one" }, { id: 2, t: "two" }); run(); net.up = false; cut(); a.s.list.splice(0, 1); flush(); a.link();
+  Date.now = () => real() + 40 * 864e5; net.up = true; const b = open(); run(); Date.now = real;
+  is("the server hears of it, also after 40 days", [b.s.list, net.server.list], Array(2).fill([{ id: 2, t: "two" }]));
 }
 { // The clock of a device is a day ahead. It is closed before it hears that its change has arrived, and the server starts again from its file
   const sheet = paper(), fresh = () => { const s = store(structuredClone(data)); sync(s, sheet.link()); return s; }, disk = {}, real = Date.now, box = { get length() { return Object.keys(disk).length; }, key: (i) => Object.keys(disk)[i], getItem: (k) => disk[k] ?? null, setItem: (k, v) => void (disk[k] = v), removeItem: (k) => void delete disk[k] };

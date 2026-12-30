@@ -14,7 +14,7 @@ let first;
 const run = async (mode) => {
   let c = 0, who = "";
   program(+first.split(" ")[0], () => who + "-" + ++c);
-  const n = mode === "one" ? 1 : 2 + int(2), begin = mode === "own" ? Object.fromEntries([0, 1, 2].map((i) => ["p" + i, start()])) : start(), pipes = new Map(), any = coin();
+  const n = mode === "one" ? 1 : 2 + int(2), begin = mode === "own" ? Object.fromEntries([0, 1, 2].map((i) => ["p" + i, start()])) : start(), pipes = new Map(), any = coin(); // any: messages can overtake each other
   const sides = Array.from({ length: n }, (_, i) => { const s = store(structuredClone(begin)), r = record(s), out = [], me = (ops) => out.push(...ops); r.sides.add(me); return { i, s, r, out, me, h: history(s, { maxEntries: 1000 }), mine: () => (mode === "own" ? s["p" + i] : s), by: new Map(), at: new Map(), was: new Map() }; }); // was: what was gone. It can come back, with what was changed in it while nobody saw it: then the test does not know who it was
 
   // who changed what: compares what this side shows with what it showed before
@@ -33,6 +33,8 @@ const run = async (mode) => {
     if (coin(0.65)) { const q0 = a.out.length; for (let q = 1 + int(3); q--; ) change(a.mine(), mode !== "mark"); flush(); say(a.i, "writes", JSON.stringify(a.out.slice(q0)), "\n     ", norm(a.s)); if (mode === "one") { const now = norm(a.s); if (now !== model[at]) { model.length = ++at; model.push(now); } } } else { const q0 = a.out.length; if (mode === "mark") mark(a, a.i); doUndo(a); if (mode === "mark") mark(a, a.i, 1); say(a.i, "undo/redo", a.h.currentIndex + " of " + a.h.length, JSON.stringify(a.out.slice(q0)), "\n     ", norm(a.s)); }
     if (coin(0.15)) right(a, "in between");
     if (coin(0.6)) send(a); for (let q = int(4); q--; ) deliver();
+    // Who remembers only 2 deletions must not wait for long: otherwise a row comes from somebody who did not hear yet that it is gone
+    if (process.env.FORGET) { for (const a of sides) send(a); while (deliver()); }
   }
   for (const a of sides) send(a); while (deliver());
   for (const a of sides) right(a, "in the end");

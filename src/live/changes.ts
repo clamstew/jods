@@ -55,6 +55,8 @@ const kid = (p: Place, step: any): Place => {
   return q!;
 };
 export const gone = (p?: Place) => p?.c?.get(true)?.o?.[3] === 0;
+/** Does this say that something is gone? */
+const isEnd = ([, , path, value]: Op) => path.at(-1) === true && !value;
 /** What `v` has at `step`. */
 export const inner = (v: any, step: any): any => {
   if (!isRow(step)) return v && Object.hasOwn(v, step) ? v[step] : undefined;
@@ -88,22 +90,23 @@ export const inside = (r: Recorder, ops: Op[]): Op[] => {
   });
 };
 /**
- * What was deleted more than 30 days ago can go, and all but the last `max`. Not what the server has to hear of first, or what is in
- * the data that all began with. Every page asks a new start of the server for all, also one that comes back after months.
+ * What was deleted more than 30 days ago can go, and all but the last 999: otherwise a list where rows come and go all day gets slower
+ * and slower. Not what the server has to hear of first, or what is in the data that all began with. A server does this only when it
+ * starts: every page asks for all then, also one that comes back after months. Who takes something back tells what was in it.
  */
-export const forget = (r: Recorder, max = Infinity): void => {
+export const forget = (r: Recorder): void => {
   const found: [n: number, m: Map<any, Place>, k: any][] = [];
   const look = (p: Place, v: any): void => {
     if (p.o) v = p.o[3];
     for (const m of [p.c, p.r]) m?.forEach((q, k) => {
-      const is = inner(v, m === p.r ? [k] : k), mark = q.c?.get(true)?.o;
-      if (gone(q) && is === undefined && !(shared(r) && r.wait.has(mark!))) found.push([mark![0], m, k]);
-      else look(q, is);
+      const is = inner(v, m === p.r ? [k] : k);
+      if (!gone(q)) look(q, is);
+      else if (is === undefined && !(shared(r) && all(q).some((op) => r.wait.has(op)))) found.push([q.c!.get(true)!.o![0], m, k]);
     });
   };
   look(r.root, undefined);
   found.sort(([a], [b]) => b - a).forEach(([n, m, k], i) => {
-    if (i < max && n > Date.now() - 30 * 864e5) return;
+    if (i < 999 && n > Date.now() - 30 * 864e5) return;
     all(m.get(k)).forEach((op) => r.wait.delete(op));
     m.delete(k);
   });
@@ -189,7 +192,7 @@ const make = (store: any): Recorder => {
   const own: StoreSource = store[NODE].s, copies = new WeakMap<object, Copy>(), stands = new WeakMap<Op, Op>(); // stands: undo() made this change, to bring that one back
   const wait = new Set<Op>();
   let queue: Op[] = []; // our own changes that nobody has yet
-  let round = 0, turns: Turn[] = [], dry: any[][] | undefined, first: any; // dry: only the places that are different. first: what we began with, and it does not count any more
+  let round = 0, marks = 0, turns: Turn[] = [], dry: any[][] | undefined, first: any; // dry: only the places that are different. first: what we began with, and it does not count any more
 
   /** This one was written, or something inside of it: `kid`. */
   const spoil = (e?: Copy, kid?: Copy): void => {
@@ -252,6 +255,10 @@ const make = (store: any): Recorder => {
     host: false,
     tell(ops, from, sure = r.host, again) {
       if (ops[0] || again) for (const side of r.sides) if (side !== from) side(ops, sure, again);
+      for (const op of ops) if (isEnd(op) && ++marks > 1998 && !r.host) {
+        marks = 999;
+        forget(r);
+      }
     },
     place: (path) => path.reduce(at, root),
     fits(path) {
@@ -291,14 +298,12 @@ const make = (store: any): Recorder => {
   };
   /** All that the other side has. What else it had before is gone there, for example because it lost it. Only what it has not heard of stays. */
   const replace = (ops: Op[]): Op[] => {
-    // undo() brought something back, and the server did not hear of it yet. It may not know any more what was in there
-    for (const op of wait) if (op[2].at(-1) === true && op[3]) all(r.place(thing(op[2]))).forEach((x) => wait.add(x));
     const stay = new Set(wait);
     first = isStart(root.o![1]) ? root.o![3] : undefined;
     ops = ops.map((op) => {
       const path = op[2], old = r.place(path)?.o;
       // The server does not tell what was in there. We may still know it, for undo()
-      if (path.at(-1) === true && !op[3]) all(r.place(thing(path))).forEach((x) => later(x, op) || stay.add(x));
+      if (isEnd(op)) all(r.place(thing(path))).forEach((x) => later(x, op) || stay.add(x));
       return same(old, op) ? (stay.add(old!), old!) : op;
     });
     prune(root, (x) => stay.has(x));
@@ -334,21 +339,23 @@ const make = (store: any): Recorder => {
     }
     return gone(p) ? p!.c!.get(true)!.o! : op;
   };
-  /** Writes it down, and tells everybody. */
-  const give = (op: Op): any => {
-    if (!put(op)) return;
+  const say = (op: Op): Op => {
     if (!r.host) wait.add(op);
     queue.push(op);
     return op;
   };
+  /** Writes it down, and tells everybody. */
+  const give = (op: Op): any => put(op) && say(op);
   /** A change of our own. */
   const write = (path: any[], ...value: any[]): Op => give([Math.max(r.count + 1, Date.now()), who, path, ...value] as any);
   const change = (path: any[], ...value: any[]): any => {
     if (dry) return dry.push(path);
-    const old = all(r.place(path)), op = write(path, ...value);
-    for (const t of turns) if (t.turn === G.turn) t.all.push([op, old, path]);
+    const old = all(r.place(path)), row = content(path), op = write(path, ...value);
+    for (const t of turns) if (t.turn === G.turn) t.all.push([op, old, path, row]);
   };
   const lost = (path: any[]) => change([...path, true], 0);
+  /** All that is in there, if this path is about "is it there". */
+  const content = (path: any[]) => (path.at(-1) === true ? all(r.place(thing(path))) : []);
   /** Writes down all that is different in `b`. Both are copies. */
   const compare = (a: any, b: any, path: any[]): void => {
     const type = shape(b), [p, v] = walk([...path, 0]), m = names(v);
@@ -486,6 +493,7 @@ const make = (store: any): Recorder => {
         wait.delete(op);
       }
       for (const op of ops) {
+        if (op[2].includes("__proto__")) continue;
         const old = r.place(op[2])?.o;
         if (put(op)) {
           fresh.push(op);
@@ -509,7 +517,7 @@ const make = (store: any): Recorder => {
 
   /** What one turn of the code changed here: a step for jods/history. It takes back only what nobody changed since. */
   class Turn implements Step {
-    all: [op: Op, old: Op[], path: any[]][] = []; // old: the changes that it replaced
+    all: [op: Op, old: Op[], path: any[], row: Op[]][] = []; // old: the changes that it replaced. row: what was in it, if this deleted something
     turn = G.turn;
     seen = true; // seen: back() changed something that is in the store. Not if it was only in a row that is gone by now
     open() {
@@ -533,10 +541,13 @@ const make = (store: any): Recorder => {
       const done = this.all.reverse(), paths: any[][] = [];
       this.all = [];
       this.turn = G.turn;
-      for (const [op, old, path] of done) {
-        const step = path.at(-1), [p, v, fits] = walk(thing(path));
+      for (const [op, old, path, row] of done) {
+        const step = path.at(-1);
         let mine = op, to = path, first: any, again = old;
         while (stands.has(mine)) mine = stands.get(mine)!;
+        // We deleted it, and what is there is older: forget() took it away. So it is put back as it was
+        if (isEnd(mine) && later(mine, latest(path))) [...row, mine].forEach(put);
+        const [p, v, fits] = walk(thing(path));
         if (latest(path) !== mine || !fits) continue;
         if (old[0]?.[2].length !== path.length) {
           // Nobody had changed it before: it was as it came with all of what it is in. Or it was not there
@@ -548,11 +559,17 @@ const make = (store: any): Recorder => {
             again = [];
           }
         }
-        const had = all(r.place(to));
-        const bring = (path: any[], ...value: any[]) => (paths.push(path), write(path, ...value));
+        const had = all(r.place(to)), was = content(to);
+        const bring = (path: any[], ...value: any[]) => {
+          const op = write(path, ...value);
+          paths.push(path);
+          // It is there again. After a new start the server may not know any more what was in there
+          if (value[0]) content(path).forEach((x) => x === op || say(x));
+          return op;
+        };
         if (first !== undefined) bring(to, first, ...(isRow(to.at(-1)) ? [(names(v) as any).get(step[0])] : []));
         for (const x of again) stands.set(x, bring(...(x.slice(2) as [any])));
-        this.all.push([latest(to), had, to]);
+        this.all.push([latest(to), had, to, was]);
       }
       const { gen } = G;
       show(paths);

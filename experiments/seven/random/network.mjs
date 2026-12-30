@@ -137,7 +137,7 @@ const run = (mode) => {
     });
     say(t.name, "is opened\n     ", norm(t.s));
     // What was deleted so long ago is forgotten now, with all that was in it
-    const old = disk.flatMap((m) => [...(m.sure || []), ...(m.ops || [])]).filter((op) => op[2].at(-1) === true && !op[3] && op[0] < now + b.off - 30 * 864e5).map((op) => JSON.stringify(op[2].slice(0, -1)).slice(0, -1));
+    const old = disk.flatMap((m) => [...(m.sure || []), ...(m.ops || [])]).filter((op) => op[2].at(-1) === true && !op[3] && (process.env.FORGET || op[0] < now + b.off - 30 * 864e5)).map((op) => JSON.stringify(op[2].slice(0, -1)).slice(0, -1));
     for (const m of disk) for (const op of [...(m.of === newest ? m.sure || [] : []), ...(m.ops || [])]) if (op[2].length && !knows(t.r, op) && !old.some((path) => JSON.stringify(op[2]).startsWith(path))) bad("what is on the device is not there after a reload", `\n ${t.name} does not know ${JSON.stringify(op)}`);
     check(t);
     return t;
@@ -176,7 +176,7 @@ const run = (mode) => {
   // that it is gone. Nobody misses it there: who brings it back tells it again, and so does the server. That it is gone, some know earlier than others
   const marks = (op, look) => op[2].some((_, i) => look([...op[2].slice(0, i + 1), true], op[2].at(-1) === true && i === op[2].length - 2));
   const hidden = (r, op) => marks(op, (mark, own) => !own && r.place(mark)?.o?.[3] === 0);
-  const old = (op, by, off = 0) => marks(op, (mark) => [by, ...world.tabs.map((t) => t.r)].some((r) => { const o = r.place(mark)?.o; return o && !o[3] && o[0] < now + Math.max(0, off) - 30 * 864e5; }));
+  const old = (op, by, off = 0) => marks(op, (mark) => [by, ...world.tabs.map((t) => t.r)].some((r) => { const o = r.place(mark)?.o; return o && !o[3] && (process.env.FORGET || o[0] < now + Math.max(0, off) - 30 * 864e5); }));
   const misses = (r, op, by, off) => !knows(r, op) && !hidden(r, op) && !old(op, by, off);
   /** Whoever says "I know all up to here" gets nothing older any more. So it has to be true, at any time: for each tab, and for a tab that would be opened now */
   const claims = (name, r, off) => {

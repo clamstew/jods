@@ -7,4 +7,9 @@ for m in one own same mark; do (node shared-undo.mjs $((${1:-10} / 2)) $m > $out
 for m in calm clocks refuse storm; do echo "== connection, $m"; cut -c1-${2:-1500} $out/$m | head -${3:-30}; done
 for m in one own same mark; do echo "== undo of several people, $m"; tail -9 $out/$m | cut -c1-${2:-700}; done
 for m in by-hand connection; do echo "== $m"; grep -v "^ok" $out/$m | head -${3:-30}; done
-rm -r "$out"
+# The same once more with a memory of only 2 deletions instead of 999: see forget() in src/live/changes.ts
+export FORGET=2; node bundle.mjs || exit 1
+for m in calm clocks refuse storm; do (node network.mjs $((${1:-10} / 2)) $m > $out/$m 2>&1) & done; wait
+for m in one own same mark; do (node shared-undo.mjs $((${1:-10} / 4 + 1)) $m > $out/$m 2>&1) & done; wait
+for m in calm clocks refuse storm one own same mark; do echo "== remembers only 2 deletions: $m"; tail -9 $out/$m | cut -c1-${2:-700}; done
+unset FORGET; node bundle.mjs; rm -r "$out"

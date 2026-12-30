@@ -40,7 +40,7 @@ export const equal = (link: Link, r: Recorder): (() => void) => {
   };
   link.addEventListener("message", hear);
   link.start?.();
-  forget(r, isServer() ? undefined : 999);
+  forget(r);
   whole(1);
   r.sides.add(side);
   return () => {

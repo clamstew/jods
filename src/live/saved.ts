@@ -66,7 +66,7 @@ export const saved = (key: string, storage?: Storage): Link => {
         lines.add(name);
         failed = told = 0;
       } catch (e) {
-        if (!whole) return (failed = 1), all();
+        if (!whole) return all();
         fail(e);
         try {
           for (const [line, text] of old) if (text && !lines.has(line)) {
