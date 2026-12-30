@@ -1,11 +1,6 @@
 # Older tests that still fail on 7.0
 
-37 of 3184. Each line: where the test is, its name, what it said. Issue: https://github.com/clamstew/jods/issues/689
-
-## agents-page.test.ts
-
-- 32: has examples that type-check. `import { computed, store } from "./index";`
-- 59: has examples that run. `notes.subscribe is not a function`
+35 of 3330. Each line: where the test is, its name, what it said. Issue: https://github.com/clamstew/jods/issues/689
 
 ## dev-hints.test.ts
 
