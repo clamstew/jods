@@ -46,18 +46,19 @@ const stop = (state: any, end: () => void): Stop =>
 
 /** Nobody is the server here: each side has all, and tells it to who says hello. */
 const equal = (link: Link, r: Recorder): Stop => {
-  let told = 0;
+  let told = 0, server: any; // server: what is saved there is from one. So it stays there what that has decided, also when it starts and nobody comes
   // What came from other tabs up to `r.heard` is not in here. So this does not say that it has all of that
   const post = (m: Message, from = Math.max(told, r.heard)): void => {
     link.postMessage!(text({ ...m, of: r.root.o![1], from, at: r.at }));
     told = r.at;
   };
-  const done = (ops?: Op[]) => (r.host ? [...r.done].filter(([who]) => !ops || ops.some((op) => op[1] === who)) : undefined);
+  const done = (ops?: Op[]) => (r.host || server ? [...r.done].filter(([who]) => !ops || ops.some((op) => op[1] === who)) : undefined);
   const whole = (hi?: 1): void => post({ hi, all: 1, sure: [...all(r.root).filter((op) => !r.wait.has(op)), ...r.under], ops: [...r.wait], done: done() }, 0);
   const side: Side = (ops, sure, again) => (again ? whole() : post(sure ? { sure: ops, done: done(ops) } : { ops }));
   const hear = ({ data }: any): void => {
     const m = read(data);
     r.heard = Math.max(r.heard, m.at || 0);
+    server ||= m.done;
     m.done?.forEach(([who, n]) => r.done.set(who, n));
     // What the server had before its last start may be gone there. And without a server the oldest start counts
     if (m.of! >= r.root.o![1]) {

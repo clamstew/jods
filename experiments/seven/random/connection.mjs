@@ -323,6 +323,12 @@ for (const which of [0, 1, 2]) { // One line on the device is damaged. The other
   net.server = fresh(); net.up = true; const b = page(net, data); run(); b.s.title = "later, by b"; flush(); run();
   Date.now = () => real() + 3 * 864e5; const again = away(); run(); Date.now = real; is("and it does not come a second time", [net.server.title, again.s.title], Array(2).fill("later, by b"));
 }
+{ // The clock of a device is a day ahead. The server gives its change another number and writes that down. Then it starts twice, and nobody comes in between
+  const sheet = paper(), fresh = () => { const s = store(structuredClone(data)); sync(sheet.link(), s); return s; }, net = { up: true, server: fresh() }, real = Date.now;
+  const bring = (n = real() + 864e5) => { const tab = dial(net); tab.open(); tab.send(JSON.stringify({ ops: [[n, "me", ["title"], "old"]] })); tab.run(); return n; }, n = bring();
+  is("the server has it", net.server.title, "old"); net.server.title = "later"; flush(); cut(); fresh(); net.server = fresh();
+  Date.now = () => real() + 2 * 864e5; bring(n); Date.now = real; is("a second tab does not bring the old text back", net.server.title, "later");
+}
 for (const key of ["ops", "sure", "all", "constructor", "toString", "length", ""]) { // Names in the data that have a meaning somewhere
   const sheet = paper(), start = () => { const s = store({ title: "Board", map: {}, rows: [{ id: 1 }] }); sync(sheet.link(), s); return s; }, net = { up: true, server: start() }, a = page(net, { title: "Board", map: {}, rows: [{ id: 1 }] }); run();
   a.s.title = "New"; flush(); a.s.map[key] = { a: 1, [key]: 2 }; flush(); a.s.rows[0][key] = { a: 1, [key]: [3] }; flush(); a.s.map.gone = 1; a.s.map.x = { a: 1, [key]: 4 }; flush(); run(); const all = JSON.stringify(a.s);
