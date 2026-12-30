@@ -68,8 +68,13 @@ const valid = (op: any): boolean => {
  */
 export function serve(store: object, socket: Link, { canWrite, onError = console.error }: ServeOptions = {}): () => void {
   const r = record(store), h = host(r);
+  let most = 4e6;
   const send = (m: Message): void => {
-    if (socket.readyState === undefined || socket.readyState === 1) socket.send!(text({ ...m, at: h.at, now: Date.now() }));
+    const data = text({ ...m, at: h.at, now: Date.now() });
+    // A browser can stop a page in the background, and then it reads nothing. What waits for it would fill the memory here. It comes again when it wakes up
+    if (socket.bufferedAmount! > most) return end(), socket.close?.();
+    most = Math.max(most, 4 * data.length);
+    if (socket.readyState === undefined || socket.readyState === 1) socket.send!(data);
   };
   const side: Side = (ops) => send({ ops });
   const may = (op: any): any => {
