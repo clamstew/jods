@@ -12,7 +12,7 @@ const make = () => store({ title: "Friday", tasks: [{ id: "a", text: "Shop", don
 /** Short: what waits, for example "set tasks a text: Shop → Buy" */
 const waits = (plan: any) => plan.changes.map((c: any) => `${c.kind} ${c.path.join(" ")}` + (c.kind === "set" ? `: ${c.was} → ${c.is}` : ""));
 const texts = (s: any) => s.tasks.map((task: any) => task.text).join();
-afterEach(() => localStorage.clear());
+afterEach(() => [localStorage, sessionStorage].forEach((storage) => storage.clear()));
 
 describe("draft()", () => {
   it("is a copy: nobody hears of what is changed in it", () => {
@@ -270,6 +270,73 @@ describe("draft()", () => {
     board.title = "Saturday";
     flush();
     expect(plan.store.title).toBe("Friday");
+  });
+
+  it("takes over what an agent has changed, and nothing else: others went on while it was thinking", () => {
+    const board = make(), plan = draft(board);
+    const asked = json(plan.store), answer = JSON.parse(JSON.stringify(asked));
+    // Meanwhile
+    board.title = "Saturday";
+    board.tasks[1].text = "Cook rice";
+    board.tasks.splice(2, 1);
+    board.tasks.push({ id: "d", text: "Dance", done: false });
+    flush();
+    // It answers with all that it got. The last row it did not touch, and nobody knows that it is gone
+    answer.tasks[0].text = "Buy";
+    answer.tasks[1].done = true;
+    answer.tasks.push({ id: "e", text: "Invite Ann", done: false });
+    plan.propose(answer, asked);
+    expect(waits(plan)).toEqual(["set tasks a text: Shop → Buy", "set tasks b done: false → true", "add tasks e"]);
+    plan.accept();
+    expect(texts(board).split(",").sort()).toEqual(["Buy", "Cook rice", "Dance", "Invite Ann"]);
+    expect(board.title).toBe("Saturday");
+    expect(board.tasks[1]).toEqual({ id: "b", text: "Cook rice", done: true });
+  });
+
+  it("shows what an agent proposes next to what somebody wrote there meanwhile", () => {
+    const board = make(), plan = draft(board), asked = json(plan.store);
+    board.tasks[0].text = "Shop for six";
+    flush();
+    plan.propose({ ...asked, tasks: asked.tasks.map((task: any) => (task.id === "a" ? { ...task, text: "Buy" } : task)) }, asked);
+    expect(waits(plan)).toEqual(["set tasks a text: Shop for six → Buy"]);
+  });
+
+  it("proposes all that is different, if nobody says what the agent was asked", () => {
+    const board = make(), plan = draft(board);
+    board.title = "Saturday";
+    flush();
+    plan.propose({ title: "Friday", tasks: json(board).tasks });
+    expect(waits(plan)).toEqual(["set title: Saturday → Friday"]);
+    plan.propose(json(board)); // it has thought again
+    expect(plan.changes).toEqual([]);
+  });
+
+  it.each([["a text", "Sorry, I can not do that"], ["nothing", null], ["a list", [{ id: "a" }]]])("does not take %s for an answer", (_, answer: any) => {
+    const board = make(), plan = draft(board);
+    expect(() => plan.propose(answer, json(board))).toThrow("propose() needs data");
+    expect(plan.changes).toEqual([]);
+  });
+
+  it("keeps what it proposes over a reload, if it is saved like any other store", () => {
+    const open = () => {
+      const board = make();
+      persist(board, "board");
+      const plan = draft(board);
+      persist(plan.store, "plan", sessionStorage);
+      return { board, plan };
+    };
+    const { board, plan } = open();
+    plan.store.tasks[0].text = "Buy";
+    plan.store.tasks.push({ id: "d", text: "Invite Ann", done: false });
+    flush();
+    board.tasks[1].done = true;
+    flush();
+    // the page is loaded again
+    const next = open();
+    expect(waits(next.plan)).toEqual(["set tasks a text: Shop → Buy", "add tasks d"]);
+    next.plan.accept();
+    expect(json(next.board)).toEqual({ title: "Friday", tasks: [{ id: "a", text: "Buy", done: false }, { id: "b", text: "Cook", done: true }, { id: "c", text: "Eat", done: false }, { id: "d", text: "Invite Ann", done: false }] });
+    expect(next.plan.changes).toEqual([]);
   });
 });
 
