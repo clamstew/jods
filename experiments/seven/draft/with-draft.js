@@ -1,7 +1,7 @@
 import { store } from "jods";
 import { JodsElement } from "jods/element";
 import { html } from "jods/html";
-import { draft } from "jods/live";
+import { draft } from "jods/draft";
 import { assistant, first } from "./assistant.js";
 
 const board = (window.board = store({ tasks: first() }));

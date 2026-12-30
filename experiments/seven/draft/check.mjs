@@ -6,15 +6,14 @@ import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url)), here = fileURLToPath(new URL(".", import.meta.url));
 const { build } = createRequire(createRequire(root + "package.json").resolve("vite"))("esbuild");
-const alias = { jods: root + "dist/index.js", "jods/element": root + "dist/element.js", "jods/html": root + "dist/html.js", "jods/live": root + "dist/live.js", "jods/history": root + "dist/history.js" };
+const src = (name) => root + "src/" + name + "index.ts", alias = { jods: src(""), "jods/element": src("element/"), "jods/html": src("html/"), "jods/persist": src("persist/"), "jods/draft": src("draft/") };
 const bundle = async (file, contents) => (await build({ ...(contents ? { stdin: { contents, resolveDir: here } } : { entryPoints: [here + file] }), alias, bundle: true, minify: true, write: false, format: "esm", target: "es2022", conditions: ["production"], logLevel: "error" })).outputFiles[0].text;
 const gz = (text) => gzipSync(text, { level: 9 }).length;
 const lines = (file) => readFileSync(here + file, "utf8").split("\n").filter((l) => l.trim() && !l.trim().startsWith("//")).length;
 
-const base = `import { store } from "jods"; import { JodsElement } from "jods/element"; import { html } from "jods/html"; import { persist, sync } from "jods/live";`;
-const use = (names) => `${base.replace("persist, sync", "persist, sync" + names)} console.log(store, JodsElement, html, persist, sync${names});`;
-const a = gz(await bundle(0, use(""))), b = gz(await bundle(0, use(", draft")));
-console.log(`size  page with store, element, html, persist, sync: ${a} B gzip. With draft: ${b} B. draft() costs ${b - a} B`);
+const use = (names) => `import { store } from "jods"; import { JodsElement } from "jods/element"; import { html } from "jods/html"; import { persist } from "jods/persist"; import { draft } from "jods/draft"; console.log(store, JodsElement, html, ${names});`;
+const [page, saves, drafts, both] = await Promise.all(["0", "persist", "draft", "persist, draft"].map(async (names) => gz(await bundle(0, use(names)))));
+console.log(`size  page with store, element, html: ${page} B gzip. draft() adds ${drafts - page} B, on a page that saves too ${both - saves} B`);
 
 const { chromium } = createRequire("/")("playwright");
 const browser = await chromium.launch();
