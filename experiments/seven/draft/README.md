@@ -47,7 +47,7 @@ It is good for more than agents: a form with Save and Cancel is `const form = dr
 
 ## Try it
 
-[`page/`](./page) is a plan for an evening. What Claude proposes stands in it in blue pencil, until you say yes. `node make.mjs`, then serve the folder. Inside of claude.ai it can ask a real Claude, elsewhere a stand-in answers three wishes. `node test.mjs` clicks through it: 26 checks, with somebody who goes on typing while Claude is thinking.
+[`page/`](./page) is a plan for an evening. What Claude proposes stands in it in blue pencil, until you say yes. `node make.mjs` in there, then `npx vite experiments/seven/draft/page` in the root. Inside of claude.ai it can ask a real Claude, elsewhere a stand-in answers three wishes. `node test.mjs` clicks through it: 26 checks, with somebody who goes on typing while Claude is thinking.
 
 ## With an agent on the server
 
