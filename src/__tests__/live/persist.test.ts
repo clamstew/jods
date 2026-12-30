@@ -15,6 +15,7 @@ beforeEach(() => {
 afterEach(() => {
   closeAll();
   vi.restoreAllMocks();
+  vi.useRealTimers();
   localStorage.clear();
 });
 
@@ -216,6 +217,18 @@ describe("other tabs", () => {
       t.stop();
     }
     expect(open(d, list()).s.rows.map((x: any) => x.id)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+  });
+
+  it("two tabs that open in the same millisecond, with names that begin alike: nothing goes", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    let n = 0;
+    vi.spyOn(Math, "random").mockImplementation(() => 0.5 + ++n / 1e7); // the first four letters are always the same
+    const d = device(), app = () => open(d, { list: [] as string[] }), one = app();
+    one.s.list.push("milk");
+    flush();
+    one.stop();
+    app().stop();
+    expect(app().s.list).toEqual(["milk"]);
   });
 
   it("two tabs that open at the same moment with different ids in their first data show the same", () => {

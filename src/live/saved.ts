@@ -6,7 +6,7 @@ import type { Link } from "./index";
  * from each other. If the device is full or does not allow it, all goes on without: the console says so, and `state.open` is false.
  */
 export const saved = (key: string, storage?: Storage): Link & { state: { open: boolean; waiting: number } } => {
-  const tab = Math.random().toString(36).slice(2, 6), end = "/" + key, lines = new Set<string>();
+  const tab = Math.random().toString(36).slice(2), end = "/" + key, lines = new Set<string>();
   // On a server there is nobody to keep it for. New versions of Node have a storage, and there it would be the same one for all visitors
   const disk = (): any => globalThis.document && (storage || localStorage);
   const isOurs = (name: any) => /^jods:\w+$/.test(name?.split("/", 1)[0]) && name.slice(name.indexOf("/")) === end;
