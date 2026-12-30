@@ -1,4 +1,6 @@
 /**
+ * Coding agents: `AGENTS.d.ts` in this package has the main entries on one page, with examples.
+ *
  * One store for many people: `sync("/board", board)` on the page, `serve(socket, board)` from `jods/live/server` on the server.
  *
  * Everybody changes the store at once and waits for nobody. In the end all have the same. What was changed without a

@@ -1,25 +1,26 @@
 /**
  * jods on one page, for coding agents: signatures, examples, and runtime behavior.
- * A whole small app is in USAGE.md.
+ * A whole small app, with its server, is in USAGE.md.
  *
  * STATE
  * ```ts
- * import { computed, store } from "jods";
+ * import { computed, onUpdate, store } from "jods";
  *
  * const notes = store({
  *   list: [] as Note[],
  *   pinned: computed((): number => notes.list.filter(n => n.pinned).length),
  * });
- * notes.list.push({ id: 1, text: "Hi", pinned: false }); // change directly
+ * notes.list.push({ id: crypto.randomUUID(), text: "Hi", pinned: false }); // change directly
  * notes.pinned; // 0, without () or .value. Only computed() outside a store is called: total()
- * const stop = notes.subscribe(() => console.log(notes.list.length)); // also runs once now
+ * const stop = onUpdate(notes, () => console.log(notes.list.length)); // also runs once now
  * ```
  *
  * - The next line already sees a change. A row read from a store can go back into its list.
- *   Keep the id of a selected row: after a reload or undo, one object in two places becomes two.
- * - `notes.subscribe(fn)`: fn gets no arguments. It runs now, and inside each write that changes
- *   what it read (every write if it read nothing).
- * - `store<T extends object>(initial: T)`. Types come from the first value.
+ *   Keep the id of a selected row: saved or shared, one object in two places becomes two.
+ * - `onUpdate(store, fn)`: fn gets no arguments. It runs now, and once after the code that changed
+ *   what it read (any change if it read nothing), not inside the write. In a test, `flush()` from
+ *   `jods` runs all that wait.
+ * - `store<T extends object>(initial: T)`. Types come from the first value. `json(notes)`: plain copy.
  *
  * COMPONENT
  * ```ts
@@ -55,34 +56,38 @@
  * - A render sets `.value` when the field differs. Write typed text into a store with `@input`, as
  *   above, or a later render restores the old text. The caret stays.
  *
- * SAVE
+ * SAVE AND SHARE
  * ```ts
- * import { persist } from "jods/persist/local"; // the same in jods/persist/session, without validate
- * persist(notes, "notes", { validate: data => Array.isArray(data.list) });
+ * import { saved, sync } from "jods/live";
+ * sync(saved("notes"), notes); // on this device: after a reload, in other tabs, offline
+ * const server = sync("/live", notes); // everybody else. After saved()
  * ```
  *
- * - `persist(store, key, options?): () => void`. Options: `validate`, `debounceMs` (100),
- *   `include`/`exclude` (top-level keys), `version`, `migrate(stored)`.
- * - Loads before returning, then saves automatically, also when the page closes.
- * - Damaged JSON, or `validate` returns false or throws: the store keeps its first values. The next
- *   save replaces stored data, kept in `<key>.backup`.
- * - Storage full or blocked: no error, the page goes on without saving.
- * - Open tabs share each other's changes. No "storage" listener needed.
+ * - `sync(to, store): Stop`. `to`: `saved(key)`, the address of a server, `() => new WebSocket(url)`,
+ *   or a BroadcastChannel. `server.open`, `server.waiting` (changes not sent yet) are reactive. It
+ *   connects again by itself. `server()` ends it.
+ * - In Node, from `jods/live/server`: `sync(file("notes.jsonl"), notes)`, then for each page
+ *   `serve(socket, notes, { canWrite: (path, value) => boolean })`. Who connects can read the whole
+ *   store: one store for each room. The server changes it directly too.
+ * - Each row needs an `id` that nobody else can make: `crypto.randomUUID()`, not `length + 1`.
+ * - Different fields: both changes stay. The same field: the later one. A row that is changed here and
+ *   deleted there is deleted. Texts in a list (tags, votes) count one by one.
+ * - Not `total++` for many people: give each one a row, and count. Not one list for each column of a
+ *   board: one list, and a field `column`.
+ * - What only this page needs, such as a filter or the selected id: another `store()`.
+ * - Storage full or blocked: the console says so once, the page goes on.
  *
  * UNDO
  * ```ts
  * import { history } from "jods/history";
- * import { batch } from "jods/batch";
- * const notesHistory = history(notes); // after persist()
- * batch(notes, () => { notes.list.length = 0; notes.list.push(first); }); // onUpdate
+ * const notesHistory = history(notes);
  * ```
  *
- * - `undo()`, `redo()`, `canUndo`, `canRedo`, `currentIndex`, `length` (reactive), `clear()`.
+ * - `undo()`, `redo()`, `canUndo`, `canRedo`, `currentIndex`, `length` (reactive), `travelTo(n)`, `clear()`.
+ * - It takes back only what this page did. What others changed stays.
  * - One turn is one step (microtask). Typed text: one step until a 1 s pause or other write.
- *   Paste/delete: new step. Across turns `{ throttleMs }`; `batch()` delays. No `entries` /
- *   `getCurrentIndex()`. Counter: `${h.currentIndex} / ${h.length}`; latest: `travelTo(h.length)`.
+ *   Paste/delete: new step. Counter: `${h.currentIndex} / ${h.length}`; latest: `travelTo(h.length)`.
  * - `history(notes, { maxEntries })`: 50 by default. Replace a `Date` to record a step; in-place
- *   mutation is unseen. Added methods and computed stay; a replaced computed comes back on undo.
- * - A write after `undo()` drops redo. `clear()` keeps state. Covers the store.
+ *   mutation is unseen. A write after `undo()` drops redo.
  */
 export {};
