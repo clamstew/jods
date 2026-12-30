@@ -20,8 +20,9 @@ const folder = (files: Record<string, string>) => {
   done.push(() => rmSync(at, { recursive: true, force: true }));
   return at;
 };
+let NODE_ENV = "development";
 const run = async (cwd: string, ...args: string[]) => {
-  const child = spawn(process.execPath, [command, ...args], { cwd, env: { ...process.env, PORT: "", NODE_ENV: "development" } });
+  const child = spawn(process.execPath, [command, ...args], { cwd, env: { ...process.env, PORT: "", NODE_ENV } });
   let said = "";
   child.stdout.on("data", (text) => (said += text));
   child.stderr.on("data", (text) => (said += text));
@@ -61,13 +62,60 @@ describe.skipIf(!existsSync("dist/live-server.js"))("npx jods todo-app.js", () =
   it("gives nothing else", async () => {
     const at = folder({ "in/todo-app.js": app, "in/.env": "SECRET=1", "in/notes": "no type", "secret.js": "1" }), { url, said } = await run(join(at, "in"), "todo-app.js", ...free);
     for (const path of ["/.env", "/../secret.js", "/%2e%2e/secret.js", "/..%2fsecret.js", "/..%5csecret.js", "/@jods/../package.json", "/@jods/%2e%2e/package.json", "/notes", "/", "/%", "//", "/%00.js"]) {
-      const { code, text } = await ask(url, path);
-      expect([path, path === "/" ? 200 : code >= 400]).toEqual([path, path === "/" ? 200 : true]);
-      expect(text).not.toMatch(/SECRET|devDependencies/);
+      const { code, text } = await ask(url, path), page = ["/", "/notes", "/%"].includes(path);
+      expect([path, page ? code : code >= 400]).toEqual([path, page ? 200 : true]);
+      expect(text).not.toMatch(/SECRET|devDependencies|no type/);
     }
     expect((await ask(url, "/todo-app.js", { host: "evil.example" })).code).toBe(403);
     expect((await ask(url, "/todo-app.js", { host: "127.0.0.1" })).code).toBe(200);
     expect(said()).not.toContain("throw");
+  });
+
+  it("gives only files that the app names", async () => {
+    const { url, said } = await run(folder({
+      "todo-app.js": `import { store } from "jods";\nimport "./parts/row.js"; fetch("data.json"); import("./later.js");\nconst src = "/img/" + 1 + ".svg";`,
+      "todo-app.css": "p { background: url(paper.txt) }",
+      "parts/row.js": `export { a } from "../a.ts"; new Worker("/parts/work.js?v=1");`,
+      "a.ts": "export const a = 1;", "parts/work.js": "1", "later.js": `import("./parts/late.js")`, "parts/late.js": "1", "data.json": "[]", "paper.txt": "x", "img/1.svg": "<svg/>",
+      "package.json": "{}", "customers.json": "[]", "server.js": "1", "parts/data.json": "1", "index.js": "1", "a.js": "1",
+    }), "todo-app.js", ...free);
+    const code = async (...paths: string[]) => Promise.all(paths.map(async (path) => `${path} ${(await fetch(url + path)).status}`));
+    const mine = ["/todo-app.js", "/todo-app.css", "/parts/row.js", "/a.ts", "/parts/work.js", "/later.js", "/parts/late.js", "/data.json", "/paper.txt", "/img/1.svg", "/@jods/index.js"];
+    expect(await code(...mine)).toEqual(mine.map((path) => `${path} 200`));
+    const others = ["/package.json", "/customers.json", "/server.js", "/index.js", "/a.js", "/parts/row.css"];
+    expect(await code(...others)).toEqual(others.map((path) => `${path} 404`));
+    expect(said()).toContain("/customers.json is there, but no file of the app names it");
+    expect(said()).not.toContain("row.css");
+    // What the page needs at once is loaded at once. What comes later is not
+    const { text } = await ask(url, "/"), first = [...text.matchAll(/modulepreload" href="(.*?)"/g)].map(([, path]) => path);
+    expect(first).toEqual(expect.arrayContaining(["/todo-app.js", "/parts/row.js", "/a.ts"]));
+    expect(first.filter((path) => !path.startsWith("/@jods/"))).toHaveLength(3);
+    expect(first.some((path) => path.startsWith("/@jods/"))).toBe(true);
+  });
+
+  it("has the same page at every address, so that each can have its own data", async () => {
+    const { url } = await run(folder({ "todo-app.js": app }), "todo-app.js", ...free), { text } = await ask(url, "/");
+    for (const path of ["/trip/vienna", "/trip/vienna/", "/?a=1", "/a%20b"]) expect(await ask(url, path)).toEqual({ code: 200, text });
+    expect((await ask(url, "/trip/vienna.html")).code).toBe(404);
+  });
+
+  it("packs what is long, if the browser wants it", async () => {
+    const long = `import { store } from "jods"; // ${"é".repeat(2000)}\n`, { url } = await run(folder({ "todo-app.js": long, "a.js": "" }), "todo-app.js", ...free);
+    const packed = await fetch(url + "/todo-app.js");
+    expect([packed.headers.get("content-encoding"), await packed.text()]).toEqual(["gzip", long]);
+    expect((await ask(url, "/todo-app.js")).text).toBe(long);
+    expect((await fetch(url + "/@changes", { headers: { "accept-encoding": "gzip" } })).headers.get("content-encoding")).toBeNull();
+  });
+
+  it("knows what the page needs to open without the server", async () => {
+    NODE_ENV = "production";
+    done.push(() => (NODE_ENV = "development"));
+    const { url } = await run(folder({ "todo-app.js": `import "./part.js";`, "part.js": app, "other.json": "1" }), "todo-app.js", ...free), { text } = await ask(url, "/@offline.js");
+    const files: string[] = JSON.parse(/files = (\[.*?\])/.exec(text)![1]);
+    expect(files).toEqual(expect.arrayContaining(["/", "/todo-app.js", "/part.js", "/@jods/index.js"]));
+    expect(files).not.toContain("/other.json");
+    for (const file of files) expect([file, (await ask(url, file)).code]).toEqual([file, 200]);
+    expect((await ask(url, "/")).text).toContain("/@offline.js");
   });
 
   // Node has this since version 22
