@@ -303,7 +303,7 @@ Use one of the two, not both. Call `usePersist` in a component that stays on the
 
 ## On a server {#server-side-rendering-ssr}
 
-Saving is for the browser. On a server, the small versions do nothing, and `usePersist` waits until the page runs in the browser. `localStorage` does not exist there, so write:
+Saving is for the browser. On a server, the small versions do nothing, and `usePersist` waits until the page runs in the browser. `localStorage` does not exist there, or it is one for all visitors (Node 25), so write:
 
 ```jsx
 usePersist(typeof window === "undefined" ? null : localStorage, settings, {

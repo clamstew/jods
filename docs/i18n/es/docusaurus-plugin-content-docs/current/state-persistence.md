@@ -303,7 +303,7 @@ Usa uno de los dos, no ambos. Llama a `usePersist` en un componente que se quede
 
 ## En un servidor {#server-side-rendering-ssr}
 
-Guardar es cosa del navegador. En un servidor, las versiones pequeñas no hacen nada, y `usePersist` espera hasta que la página se ejecuta en el navegador. Allí no existe `localStorage`, así que escribe:
+Guardar es cosa del navegador. En un servidor, las versiones pequeñas no hacen nada, y `usePersist` espera hasta que la página se ejecuta en el navegador. Allí no existe `localStorage`, o es uno solo para todos los visitantes (Node 25), así que escribe:
 
 ```jsx
 usePersist(typeof window === "undefined" ? null : localStorage, settings, {

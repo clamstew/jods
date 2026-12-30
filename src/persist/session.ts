@@ -44,7 +44,8 @@ export function persist(
   const save = (event?: any): void => {
     const again: any = s;
     try {
-      const raw = (s = sessionStorage).getItem(key);
+      // Only in a browser. New versions of Node have a sessionStorage too, one for all visitors
+      const raw = (s = window && sessionStorage).getItem(key);
       if (timer) {
         timer = 0;
         const snap = JSON.parse(JSON.stringify(store)); // snap: JSON snapshot
@@ -95,9 +96,9 @@ export function persist(
   // Save early when the page closes, or when it is hidden: a phone can end a hidden page
   // without "pagehide". These hold the store in memory until the app stops saving.
   const listen = (call: string): void => {
-    (globalThis as any)[call]?.("pageshow", save);
-    (globalThis as any)[call]?.("pagehide", save);
-    (globalThis as any)[call]?.("visibilitychange", save);
+    (window as any)[call]?.("pageshow", save);
+    (window as any)[call]?.("pagehide", save);
+    (window as any)[call]?.("visibilitychange", save);
   };
   listen("addEventListener");
   return () => {
