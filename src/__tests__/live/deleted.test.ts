@@ -1,7 +1,9 @@
 // What was deleted stays away, also when nobody remembers any more that it was there: a page forgets all but the last 999 deletions
 import { afterEach, describe, expect, it } from "vitest";
+import { history } from "../../history";
 import { flush, store } from "../../index";
 import { sync } from "../../live";
+import { all, record } from "../../live/changes";
 import { serve } from "../../live/server";
 import { closeAll, device, later, open } from "../helpers/device";
 
@@ -201,4 +203,24 @@ it("a tab slept while 2,100 rows went, and then tells the others all that it kno
   d.hear();
   const all = { board, awake: awake.s, late: late.s, asleep: asleep.s, next: open(d, { rows: [] as any[], text: "" }).s };
   expect(Object.entries(all).map(([name, { rows }]) => [name, rows.length])).toEqual(Object.keys(all).map((name) => [name, 1]));
+});
+
+it("undo of what the server refused leaves nothing behind, if what it was in is not there any more", () => {
+  const board: any = store({ boxes: [{ id: "here", rows: [] as any[] }] }), mine = history(board), said: any[] = [];
+  let hear: any;
+  const link: any = { send: (text: string) => said.push(JSON.parse(text)), close() {}, readyState: 1, addEventListener: (type: string, fn: any) => type === "message" && (hear = fn) };
+  const stop = sync(board, () => link), tell = (m: object) => (hear({ data: JSON.stringify({ ok: 1, ops: [], at: 40, now: Date.now(), ...m }) }), flush());
+  later(stop);
+  board.boxes[0].rows.push(row("a"));
+  flush();
+  board.boxes[0].rows.pop();
+  flush();
+  // The server has other boxes, so it does not know where this row belongs
+  tell({ hi: 1, ops: [[0, "srv", [], { boxes: [{ id: "there", rows: [] }] }]] });
+  expect(said.at(-1).ops.map((op: any) => op[2])).toEqual([["boxes", ["here"], "rows", ["a"]], ["boxes", ["here"], "rows", ["a"], true]]);
+  tell({ no: [0, 1] });
+  mine.undo();
+  flush();
+  expect(board).toMatchObject({ boxes: [{ id: "there", rows: [] }] });
+  expect(all(record(board).root).map((op) => op[2])).toEqual([[]]);
 });

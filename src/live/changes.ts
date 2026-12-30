@@ -586,10 +586,11 @@ const make = (store: any): Recorder => {
         const step = path.at(-1);
         let mine = op, to = path, first: any, again = old;
         while (stands.has(mine)) mine = stands.get(mine)!;
+        const [p, v, fits] = walk(thing(path));
+        if (!fits) continue;
         // We deleted it, and what is there is older: forget() took it away. So it is put back as it was
         if (isEnd(mine) && later(mine, latest(path))) [...row, mine].forEach(put);
-        const [p, v, fits] = walk(thing(path));
-        if (latest(path) !== mine || !fits) continue;
+        if (latest(path) !== mine) continue;
         if (old[0]?.[2].length !== path.length) {
           // Nobody had changed it before: it was as it came with all of what it is in. Or it was not there
           const row = path.at(-2);

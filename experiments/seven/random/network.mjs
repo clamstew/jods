@@ -184,11 +184,11 @@ const run = (mode) => {
     if (p.b) honest(p);
   };
   /** What the server tells a page that says "I know all up to `at`" */
-  const asked = (at) => {
+  const hello = (at) => {
     const { server } = world; let hear, m;
     as(server, () => { const end = serve(server.s, { addEventListener: (type, fn) => type === "message" && (hear = fn), send: (text) => (m = JSON.parse(text)) }); hear({ data: JSON.stringify({ hi: server.r.root.o[1], at }) }); end(); });
-    return m.ops;
-  };
+    return m;
+  }, asked = (at) => hello(at).ops;
   const same = (a, b) => a[0] === b[0] && a[1] === b[1], later = (a, b) => a[0] > b[0] || (a[0] === b[0] && a[1] > b[1]);
   // Before a tab has heard of the server, its changes have a number by the clock of the device. Later the same change has another number, in
   // some tabs earlier than in others and on the disk. So compare them as somebody sees them who has heard of the server
@@ -201,9 +201,9 @@ const run = (mode) => {
   const hidden = (r, op) => marks(op, (mark, own) => !own && r.place(mark)?.o?.[3] === 0);
   // With a small memory (FORGET) nobody may know any more that something was deleted. So here is the last word about each place, from all who knew it at some
   // time: is it there (`true` at the end), and the last whole value of it. What is older than that is no miss, and a deletion can be forgotten at any time
-  const last = new Map(), ends = new Set(), key = JSON.stringify, latest = (ops) => ops.reduce((a, b) => (b && (!a || later(b, a)) ? b : a), undefined);
+  const last = new Map(), ends = new Map(), key = JSON.stringify, latest = (ops) => ops.reduce((a, b) => (b && (!a || later(b, a)) ? b : a), undefined);
   const note = () => {
-    if (world.server) for (const op of every(world.server.r.root)) if (op[2].at(-1) === true && !op[3]) ends.add(key(op));
+    if (world.server) for (const op of every(world.server.r.root)) if (op[2].at(-1) === true && !op[3] && !ends.has(key(op))) ends.set(key(op), hello(1e15).at);
     const all = [world.server, ...world.tabs].flatMap((t) => (t ? [t.r] : [])), places = new Set(all.flatMap((r) => every(r.root)).filter((op) => op[2].at(-1) === true).map((op) => key(op[2].slice(0, -1))));
     for (const k of new Set([...places, ...last.keys()])) {
       const path = JSON.parse(k), [end, whole] = [[...path, true], path].map((x) => latest(all.map((r) => r.place(x)?.o))), was = last.get(k) || [];
@@ -226,13 +226,14 @@ const run = (mode) => {
     for (const [k, end] of t.ends) {
       const place = r.place(JSON.parse(k)), whole = place?.o;
       if (whole && later(whole, end)) t.ends.delete(k);
-      // The server hears of what is in `wait`, and says in its answer that it is gone. And it gives a deletion from the future another number: this tab may only know that something came after it
-      else if (whole && !place.c?.get(true)?.o && !r.wait.has(whole) && end[0] < now + 6e4 && ends.has(key(end)))
+      // The server hears of what is in `wait`, and says in its answer that it is gone. And it gives a deletion from the future another number: this tab may only know that something came after it.
+      // ends: when the server has heard that it is gone. Who does not know all up to there yet will hear of it
+      else if (whole && !place.c?.get(true)?.o && !r.wait.has(whole) && end[0] < now + 6e4 && r.at >= ends.get(key(end)))
         bad("a tab shows again what it knew to be deleted", `\n ${t.name} ${key(whole)} deleted by ${key(end)}`);
     }
   };
-  // Somebody on this device brought it back, and the server did not hear of that yet. It will answer with all that is in there
-  const back = (r, op) => marks(op, (mark) => { const o = r.place(mark)?.o; return o && o[3] && r.wait.has(o); });
+  // Somebody on this device brought it back, or put something else there, and the server did not hear of that yet. It will answer with all that is in there
+  const back = (r, op) => marks(op, (mark) => { const o = r.place(mark)?.o; return o && o[3] && r.wait.has(o); }) || op[2].some((_, i) => i < op[2].length - 1 && r.wait.has(r.place(op[2].slice(0, i + 1))?.o));
   const misses = (r, op, by, off) => !knows(r, op, by) && !hidden(r, op) && !old(op, by, off);
   /** Whoever says "I know all up to here" gets nothing older any more. So it has to be true, at any time: for each tab, and for a tab that would be opened now */
   const claims = (name, r, off) => {

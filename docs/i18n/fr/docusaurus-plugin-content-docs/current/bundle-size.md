@@ -52,7 +52,7 @@ Les fonctions partagent du code : ensemble, elles peuvent coûter un peu moins q
 | `store` + `jods/element` + `jods/html` | 5,92 ko |
 | `store` + `jods/react` | 3,04 ko |
 | `store` + `jods/element` + `jods/html` + `jods/persist` + `jods/history` | 8,64 ko |
-| `store` + `jods/element` + `jods/html` + `jods/live` + `jods/history` | 14,07 ko |
+| `store` + `jods/element` + `jods/html` + `jods/live` + `jods/history` | 14,06 ko |
 | `store` + `jods/react` + `jods/persist` + `jods/history` | 5,92 ko |
 | `store` + `jods/react` + `jods/live` + `jods/history` | 11,26 ko |
 
