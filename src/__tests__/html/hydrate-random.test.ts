@@ -41,7 +41,7 @@ function template(r: Random, deep: number): Make {
   const hole = (make: Make) => void (holes.push(make), strings.push(""));
   const fill = (inside: number) => {
     for (let n = r.upTo(5); n--; ) {
-      const kind = r.upTo(inside > 2 ? 7 : 10);
+      const kind = r.upTo(inside > 2 ? 7 : 11);
       if (kind < 3) add(r.one(TEXTS));
       else if (kind < 6) hole((_, pick) => pick());
       else if (kind < 7 && deep < 2) {
@@ -54,6 +54,7 @@ function template(r: Random, deep: number): Make {
         // Rows with a key, in another order each time
         else hole((h, pick) => ["x", "y", "z"].sort(() => (String(pick()).length % 2 ? 1 : -1)).slice(String(pick()).length % 3).map((k) => h`<span key=${k}>${k}</span>${row(h, pick)}`));
       } else if (kind < 8) add("<!-- note -->");
+      else if (kind > 9) add("<x-part></x-part>"); // another component: it drew itself already
       else {
         const tag = r.one(TAGS);
         add(`<${tag}`);
@@ -136,8 +137,14 @@ function clicks(root: Element): unknown[] {
   root.querySelectorAll("b").forEach((b) => b.dispatchEvent(new Event("click")));
   return clicked;
 }
-/** The same nodes in the same order, with the same texts and attributes. */
-const same = (a: Element, b: Element) => (a.normalize(), b.normalize(), a.innerHTML === b.innerHTML || a.isEqualNode(b));
+/** The same nodes in the same order, with the same texts and attributes. What is in another component is its own. */
+function same(a: Element, b: Element): boolean {
+  for (const root of [a, b]) {
+    root.querySelectorAll("x-part").forEach((part) => part.replaceChildren());
+    root.normalize();
+  }
+  return a.innerHTML === b.innerHTML || a.isEqualNode(b);
+}
 
 it(`shows what a fresh drawing shows (SEED=${SEED})`, () => {
   let stayed = 0;
@@ -146,6 +153,7 @@ it(`shows what a fresh drawing shows (SEED=${SEED})`, () => {
     const seed = SEED + i, make = template(random(seed), 0), way = Object.keys(WAYS)[seed % 4];
     const from = fresh(make, seed);
     WAYS[way](from, random(seed));
+    from.querySelectorAll("x-part").forEach((part, n) => (part.innerHTML = n % 2 ? "" : "\n<i>its own</i> text"));
     const server = from.innerHTML;
     for (const now of [seed, seed + 1e6]) {
       const root = document.createElement("main");

@@ -113,8 +113,8 @@ const adopt = (result: any, at: Place, nested?: boolean): any => {
       else {
         if (!clear(at) || (node = at.n)?.localName !== p.localName) return;
         const inside: Place = { p: node, n: node.firstChild, b: "" };
-        // What the server put into a <textarea> is its value
-        if ((p.firstChild || p.localName !== "textarea") && (!walk(p, inside) || !clear(inside) || inside.n)) return;
+        // Empty in the template: what the server put into a <textarea> is its value, and into a component what that renders
+        if ((p.firstChild || !/-|^textarea$/.test(p.localName)) && (!walk(p, inside) || !clear(inside) || inside.n)) return;
         pass(at);
       }
       if (!node) return;

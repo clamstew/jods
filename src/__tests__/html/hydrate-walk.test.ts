@@ -103,6 +103,8 @@ describe("jods/html/hydrate SSR-walk adapter", () => {
     ["with another value in front of a template", (a) => html`<p>${a}${a && html`<input>`}</p>`, "<p>1<input></p>", 2, 3],
     ["with a longer number", (a) => html`<p>${a}<input></p>`, "<p>1.50<input></p>", 1, 12],
     ["with a text in a <textarea>", (a) => html`<form><textarea .value=${a}></textarea><input></form>`, "<form><textarea>Hi</textarea><input></form>", "Hi", "Ho"],
+    ["in a component that gets its content from the template", (a) => html`<x-card>${a} <input></x-card>`, "<x-card>Ada <input></x-card>", "Ada", "Bob"],
+    ["with another component that drew itself already", (a) => html`<p>${a} <x-icon></x-icon><input></p>`, "<p>Ada <x-icon><svg></svg></x-icon><input></p>", "Ada", "Bob"],
     ["without a node of the app", (a) => html`<div>${[document.createElement("canvas"), html`<input title=${a}>`]}</div>`, "<div><input></div>", "a", "b"],
   ])("keeps the fields of a server %s", (_, view, server, now, later) => {
     const root = document.createElement("div"), right = document.createElement("div");
@@ -115,7 +117,8 @@ describe("jods/html/hydrate SSR-walk adapter", () => {
       render(right, view(value));
       expect(root.querySelector("input")).toBe(field);
       expect(field.value).toBe("typed");
-      const text = root.querySelector("textarea");
+      const text = root.querySelector("textarea"), icon = right.querySelector("x-icon");
+      if (icon) icon.innerHTML = "<svg></svg>";
       if (text) expect(text.value).toBe(value);
       else expect(root.innerHTML).toBe(right.innerHTML);
     }
