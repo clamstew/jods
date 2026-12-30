@@ -106,7 +106,7 @@ export const forget = (r: Recorder): void => {
   };
   look(r.root, undefined);
   found.sort(([a], [b]) => b - a).forEach(([n, m, k], i) => {
-    if (i < 999 && n > Date.now() - 30 * 864e5) return;
+    if (i < 999 && n > time(r) - 30 * 864e5) return;
     r.from = Math.max(r.at, r.heard);
     all(m.get(k)).forEach((op) => r.wait.delete(op));
     m.delete(k);
@@ -156,6 +156,14 @@ export interface Recorder {
   done: Map<string, number>;
   /** The highest number that we know. The next change gets a higher one, so it counts as later than all that is known here. */
   count: number;
+  /**
+   * How far the clock here is ahead of that of the server. Nobody knows that before its first answer. Until then the names in our
+   * changes begin with "~": their numbers are by the clock of this device. clock() puts them right, and right() does it with those that
+   * another tab has written before.
+   */
+  ahead?: number;
+  clock(ahead: number): void;
+  right(ops?: Op[]): void;
   /** We know all that the server had when it had counted this far. */
   at: number;
   /** Another tab knew all up to this number. Some of that we may know only from there. */
@@ -175,6 +183,8 @@ export interface Recorder {
   /** What is there after this change. */
   value(op: Op): any;
 }
+/** The time of the server, as far as we know it. */
+export const time = (r: Recorder) => Date.now() - (r.ahead || 0);
 let newest = 4e12;
 /**
  * The name of what a store begins with. The greatest name counts: an older one, and before all of them that of a server.
@@ -248,7 +258,8 @@ const make = (store: any): Recorder => {
   };
   const now = () => (round++, copy(store, own));
   let last = now();
-  const begin = start(), root: Place = { o: [0, begin, [], last] }, who = Math.random().toString(36).slice(2, 10);
+  const begin = start(), root: Place = { o: [0, begin, [], last] };
+  let who = "~" + Math.random().toString(36).slice(2, 10); // the name in our changes. Without the "~" as soon as we know what time it is
   const r: Recorder = {
     root, wait, take,
     sides: new Set(),
@@ -272,6 +283,21 @@ const make = (store: any): Recorder => {
       }
       collect();
       send();
+    },
+    clock(ahead) {
+      r.ahead = ahead;
+      who = who.replace("~", "");
+      r.count = 0;
+      r.right(all(root));
+    },
+    right(ops) {
+      ops?.forEach((op) => {
+        if (r.ahead != null && op[1][0] === "~") {
+          op[0] -= r.ahead;
+          op[1] = op[1].slice(1);
+        }
+        r.count = Math.max(r.count, op[0]);
+      });
     },
     place: (path) => path.reduce(at, root),
     fits(path) {
@@ -311,7 +337,11 @@ const make = (store: any): Recorder => {
   };
   /** All that the other side has. What else it had before is gone there, for example because it lost it. Only what it has not heard of stays. */
   const replace = (ops: Op[]): Op[] => {
-    const stay = new Set(wait);
+    // Another tab can have told us late that this waits, when the server knew already that it is gone. Then it had heard of this too
+    const stay = new Set([...wait].filter((op) => {
+      const end = r.place([...op[2], true])?.o;
+      return !end || end[3] || wait.has(end) || later(op, end);
+    }));
     first = isStart(root.o![1]) ? root.o![3] : undefined;
     ops = ops.map((op) => {
       const path = op[2], old = r.place(path)?.o;
@@ -360,7 +390,7 @@ const make = (store: any): Recorder => {
   /** Writes it down, and tells everybody. */
   const give = (op: Op): any => put(op) && say(op);
   /** A change of our own. */
-  const write = (path: any[], ...value: any[]): Op => give([Math.max(r.count + 1, Date.now()), who, path, ...value] as any);
+  const write = (path: any[], ...value: any[]): Op => give([Math.max(r.count + 1, time(r)), who, path, ...value] as any);
   const change = (path: any[], ...value: any[]): any => {
     if (dry) return dry.push(path);
     const old = all(r.place(path)), row = content(path), op = write(path, ...value);

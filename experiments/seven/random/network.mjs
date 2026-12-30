@@ -50,7 +50,7 @@ const wire = (tab, world) => {
   world.wires.push(w);
   return w;
 };
-const wrongs = {}; let programs = 0, writes = 0, told = 0, kept = 0, strict = 0, title;
+const wrongs = {}; let programs = 0, writes = 0, told = 0, kept = 0, strict = 0, loose = 0, title;
 const bad = (what, info = "") => { wrongs[what] = (wrongs[what] || 0) + 1; if (told < +(process.env.SHOW || 1)) { told++; console.log(what, "\n seed", title, info); } throw what; };
 
 const run = (mode) => {
@@ -129,6 +129,7 @@ const run = (mode) => {
     const disk = b.kind === "saved" ? Object.values(b.disk).map((x) => JSON.parse(x)) : [], newest = disk.map((m) => m.of).sort().at(-1);
     as(t, () => {
       t.s = store(first()); t.h = history(t.s, { maxEntries: 1000 }); t.r = record(t.s);
+      measured(t);
       if (b.kind === "saved") t.save = persist(t.s, "board", b.disk);
       if (b.kind === "channel") {
         t.channel = [];
@@ -167,12 +168,19 @@ const run = (mode) => {
     check(t);
   };
   /** The store shows what the changes say, and my own part is as I left it */
+  // Two tabs of a device with a wrong clock can hear of the server for the first time at the same moment. Then each measures on its own how wrong the
+  // clock is, and between them is the time that the answers took. So within this time nobody knows in which order something was done on this device
+  const measured = (t) => {
+    const { clock } = t.r;
+    t.r.clock = (ahead) => { (t.b.aheads ||= new Set()).add(ahead); clock(ahead); };
+  };
+  const apart = (b) => b.many && b.aheads?.size > 1;
   const check = (p) => {
     if (process.env.FORGET) { note(); if (p.b) stays(p); }
     const x = norm(p.s), y = norm(build(p.r.root));
     if (x !== y) bad("the store shows something else than its changes", "\n " + p.name + "\n store   " + x + "\n changes " + y);
     // With a small memory something deleted can come back, if a tab has never heard that it was deleted and all others have forgotten it. For the rest see stays()
-    if (p.b && own() && p.acted && p.s.own[p.name] !== p.expect && !(process.env.FORGET && p.expect === undefined)) bad("my own part is not as I left it", "\n " + p.name + " wrote " + p.expect + ", it is " + p.s.own[p.name]);
+    if (p.b && own() && p.acted && !apart(p.b) && p.s.own[p.name] !== p.expect && !(process.env.FORGET && p.expect === undefined)) bad("my own part is not as I left it", "\n " + p.name + " wrote " + p.expect + ", it is " + p.s.own[p.name]);
     if (p.b) honest(p);
   };
   /** What the server tells a page that says "I know all up to `at`" */
@@ -182,8 +190,11 @@ const run = (mode) => {
     return m.ops;
   };
   const same = (a, b) => a[0] === b[0] && a[1] === b[1], later = (a, b) => a[0] > b[0] || (a[0] === b[0] && a[1] > b[1]);
+  // Before a tab has heard of the server, its changes have a number by the clock of the device. Later the same change has another number, in
+  // some tabs earlier than in others and on the disk. So compare them as somebody sees them who has heard of the server
+  const right = (op, ...tabs) => { const ahead = tabs.find((r) => r.ahead !== undefined)?.ahead; return op?.[1][0] === "~" && ahead !== undefined ? [op[0] - ahead, op[1].slice(1), ...op.slice(2)] : op; };
   /** It has this change, or something later is there */
-  const knows = (r, op) => op[2].some((_, i) => { const o = r.place(op[2].slice(0, i + 1))?.o; return o && (same(o, op) || later(o, op)); });
+  const knows = (r, op, by = r) => op[2].some((_, i) => { const o = right(r.place(op[2].slice(0, i + 1))?.o, r, by), x = right(op, r, by); return o && (same(o, x) || later(o, x)); });
   // Is it a mistake that r does not know this change? What is inside of something that is gone leaves the device, and after 30 days also
   // that it is gone. Nobody misses it there: who brings it back tells it again, and so does the server. That it is gone, some know earlier than others
   const marks = (op, look) => op[2].some((_, i) => look([...op[2].slice(0, i + 1), true], op[2].at(-1) === true && i === op[2].length - 2));
@@ -222,7 +233,7 @@ const run = (mode) => {
   };
   // Somebody on this device brought it back, and the server did not hear of that yet. It will answer with all that is in there
   const back = (r, op) => marks(op, (mark) => { const o = r.place(mark)?.o; return o && o[3] && r.wait.has(o); });
-  const misses = (r, op, by, off) => !knows(r, op) && !hidden(r, op) && !old(op, by, off);
+  const misses = (r, op, by, off) => !knows(r, op, by) && !hidden(r, op) && !old(op, by, off);
   /** Whoever says "I know all up to here" gets nothing older any more. So it has to be true, at any time: for each tab, and for a tab that would be opened now */
   const claims = (name, r, off) => {
     if (!world.server || r.root.o[1] !== world.server.r.root.o[1]) return;
@@ -249,8 +260,12 @@ const run = (mode) => {
         // After a reload without a connection people see what is on the device
         if (sure) for (const o of t.b.tabs) if (o.r.root.o[1] === r.root.o[1]) for (const op of every(o.r.root)) if (op[2].length && !o.r.wait.has(op) && !(process.env.FORGET && hidden(o.r, op)) && !back(r, op) && misses(r, op, o.r)) bad("what a tab has from the server is not on the device", "\n " + o.name + " " + JSON.stringify(op));
         // A tab can be killed at any time. So what it did is on the device, if the server does not have it and did not decide about it.
-        // With a wrong clock something later can have a lower number by now
-        if (own() && world.server && Math.abs(t.b.off) < 6e4) for (const o of t.b.tabs) for (const op of o.r.wait) if (!knows(r, op) && !old(op, o.r) && !(o.r.root.o[1] < "!" && hidden(r, op)) && !knows(world.server.r, op) && !(op[0] <= world.done.get(op[1]))) bad("what the server does not have yet is not on the device", "\n " + o.name + " " + JSON.stringify(op));
+        // A tab that had not heard of a server keeps only that something is gone, and not what was in there. That is enough: nobody else had seen it
+        const read = (texts) => texts.filter(Boolean).map((x) => JSON.parse(x)).filter((m) => m.of < "!").flatMap((m) => m.ops || []).filter((x) => x[2].at(-1) === true && !x[3]).map((x) => JSON.stringify(x[2].slice(0, -1)).slice(0, -1));
+        const lines = read(Object.keys(t.b.disk).filter((k) => k.startsWith("jods:")).map((k) => t.b.disk[k]));
+        // Or this tab still has to read that it is gone. A server that has never seen it does not take that, and then it is not on the disk any more
+        const alone = (op, o) => [...lines, ...read(o.news.map((e) => e.newValue))].some((path) => JSON.stringify(op[2]).startsWith(path));
+        if (own() && world.server && !apart(t.b)) for (const o of t.b.tabs) for (const own of o.r.wait) { const op = right(own, o.r, r, { ahead: 0 }); if (!knows(r, op, o.r) && !old(op, o.r) && !(o.r.root.o[1] < "!" && hidden(r, op)) && !alone(op, o) && !knows(world.server.r, op) && !(op[0] <= world.done.get(op[1]))) bad("what the server does not have yet is not on the device", "\n " + o.name + " " + JSON.stringify(op)); }
       });
     } finally { Math.random = random; now = time; }
   };
@@ -291,6 +306,7 @@ const run = (mode) => {
       ...Array(tabs ? 5 : 0).fill(() => { for (let q = 1 + int(4); q--; ) hear(t); }), ...Array(tabs ? 4 : 0).fill(() => (t.b.tabs.length < 5 ? open(t.b) : close(t))),
       () => pass(pick([100, 1000, 5000, 40000])), () => pass(pick([100, 1000, 5000, 40000])),
       () => w && cut(w), () => w && coin(0.5) && cut(w),
+      () => { now += pick([2, 60, 600]) * 6e4; }, // all sleep, and what is on its way comes later
       () => storm && w && (w.dead = true),
       () => { if (storm) for (const b of world.browsers) if (b.kind === "saved") b.full = coin(0.4) && b.size() + int(3000); },
       () => coin(0.4) && (version = 2), () => {
@@ -340,7 +356,7 @@ const run = (mode) => {
     else if (rows.length !== 1) bad(row ? "a task is there twice" : "a task is lost", "\n " + id + " by " + t.name);
     else for (const k of ["t", "d"]) if (before.has(row[k]) && !(world.weeks && mode === "clocks")) bad("an old text is back that somebody had changed", "\n " + JSON.stringify(row));
   }
-  for (const [name, t] of world.left) if (own()) { kept++; if (world.server.s.own[name] !== t.expect) bad("what somebody did is lost", "\n " + name + " left " + t.expect + ", the server has " + world.server.s.own[name]); }
+  for (const [name, t] of world.left) if (own()) { if (apart(t.b)) { loose++; continue; } kept++; if (world.server.s.own[name] !== t.expect) bad("what somebody did is lost", "\n " + name + " left " + t.expect + ", the server has " + world.server.s.own[name]); }
 };
 const until = real() + seconds * 1000;
 for (let k = +(process.env.SEED || process.env.FROM || 1); real() < until; k++) {
@@ -351,5 +367,5 @@ for (let k = +(process.env.SEED || process.env.FROM || 1); real() < until; k++) 
   if (process.env.SEED) break;
 }
 rmSync(path, { force: true });
-console.log(`${programs} programs, ${writes} times somebody changed something, ${kept} tabs whose own part has to be there in the end, ${strict} tasks followed one by one, wrong:`, wrongs);
+console.log(`${programs} programs, ${writes} times somebody changed something, ${kept} tabs whose own part has to be there in the end${loose ? ` (${loose} more on a device whose tabs do not agree about its clock)` : ""}, ${strict} tasks followed one by one, wrong:`, wrongs);
 process.exit();

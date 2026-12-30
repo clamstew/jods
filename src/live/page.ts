@@ -1,5 +1,5 @@
 import { createStore, G } from "../core/store/engine";
-import type { Op, Recorder, Side } from "./changes";
+import { time, type Op, type Recorder, type Side } from "./changes";
 import type { Link, Stop } from "./index";
 import { read, text } from "./message";
 
@@ -10,8 +10,8 @@ export const stop = (state: { open: boolean; waiting: number }, end: () => void)
 export const page = (connect: () => Link, r: Recorder): Stop => {
   const state = createStore({ open: false, waiting: 0 });
   // flying: what the server was told, and did not answer yet. old: the oldest of it when we looked last
-  // start: which start of the server this connection is about
-  let link: Link | undefined, flying: Op[][] = [], old: any, pause = 500, timer: any, start: string;
+  // start: which start of the server this connection is about. slow: the last answer took so long that we ask again
+  let link: Link | undefined, flying: Op[][] = [], old: any, pause = 500, timer: any, start: string, slow = false;
   const send = (ops: Op[]): void => {
     flying.push(ops);
     link!.send!(text({ ops }));
@@ -34,12 +34,21 @@ export const page = (connect: () => Link, r: Recorder): Stop => {
   };
   const dial = (): void => {
     clearTimeout(timer);
-    const own = (link = connect()), hello = () => own.send!(text({ hi: (start = r.root.o![1]), at: r.at }));
+    const asked = Date.now(), own = (link = connect()), hello = () => own.send!(text({ hi: (start = r.root.o![1]), at: r.at }));
     flying = [[]];
     own.addEventListener("message", ({ data }) => {
       if (link !== own) return;
+      const m = read(data);
+      if (m.hi) {
+        // The server looked at its clock at some time between our question and now. That can be long, if a phone slept or the network
+        // is slow. Then ask once more, and after that only what is certain counts. Less than a minute is no wrong clock. So what we know of
+        // it stays the same from one time to the next, and all tabs of a device agree
+        const wrong = time(r) - m.now!, took = Date.now() - asked;
+        if ((slow = !slow && took > 6e4)) return lost();
+        r.clock((r.ahead || 0) + (Math.abs(wrong) > took + 6e4 ? wrong : 0));
+      }
       // The server started again, and another tab has told us already. What still comes from the start before does not count
-      const m = read(data), first = m.ops![0], name = first && !first[2].length ? first[1] : start;
+      const first = m.ops![0], name = first && !first[2].length ? first[1] : start;
       if (r.root.o![1] !== start && r.root.o![1] !== name) return lost();
       start = name;
       const sent = (m.ok && flying.shift()) || [], done = (i: number) => (r.done.set(sent[i][1], sent[i][0]), sent[i]);

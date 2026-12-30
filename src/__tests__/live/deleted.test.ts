@@ -116,6 +116,18 @@ describe("another tab says it by hand", () => {
     flush();
     expect(said.at(-1).at).toBe(40); // so it asks for all since then
   });
+
+  it("the server starts anew and has forgotten that something is gone: what another tab said late does not bring it back", () => {
+    const { s, tell } = tab(), note: any = [41, "ann", ["note"], "old"], more: any = [43, "ann", ["more"], "new"];
+    tell({ sure: [[42, "ann", ["note", true], 0]], from: 40, at: 42, to: 42 }); // what was in there is not told any more
+    // This tab did not know yet that the server has the note. And of the other one the server has never heard
+    tell({ ops: [note, more], from: 40, at: 40, to: 40 });
+    expect(s).toMatchObject({ more: "new" });
+    expect(s).not.toHaveProperty("note");
+    tell({ of: "srw", all: 1, sure: [[0, "srw", [], { rows: [] }], put(39, "a")], from: 50, at: 50, to: 50 });
+    expect(s).toMatchObject({ more: "new" });
+    expect(s).not.toHaveProperty("note");
+  });
 });
 
 describe("the server", () => {

@@ -136,6 +136,8 @@ One turn of your code is one step, and so is typing in one field without a pause
 | Delete a row, and change it | The row is gone. Undo brings it back with the change |
 | Add a tag each, to a list of texts | Both tags |
 
+"Later" is about when it was written, not when it arrived: a phone that was offline sends its changes with their time. The clock of the server counts, so a device with a wrong clock changes nothing about that.
+
 ## Rules for shared data {#rules}
 
 1. **Every row has an `id` that nobody else can make:** `crypto.randomUUID()`. Not `length + 1`. Browsers have it with `https` and on `localhost`. To try a phone at `http://192.168.1.5`, use `Math.random().toString(36).slice(2)`.

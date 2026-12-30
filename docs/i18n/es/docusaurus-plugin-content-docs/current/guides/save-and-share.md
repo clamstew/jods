@@ -136,6 +136,8 @@ Un turno de tu código es un paso, y también lo es escribir en un campo sin pau
 | Borrar una fila y cambiarla | La fila ya no está. Deshacer la trae de vuelta con el cambio |
 | Añadir una etiqueta cada una, en una lista de textos | Ambas etiquetas |
 
+"El último" es lo que se escribió más tarde, no lo que llegó más tarde: un teléfono que estaba sin conexión envía sus cambios con su hora. Cuenta el reloj del servidor, así que un dispositivo con la hora mal puesta no cambia nada de esto.
+
 ## Reglas para datos compartidos {#rules}
 
 1. **Cada fila tiene un `id` que nadie más puede crear:** `crypto.randomUUID()`. No `length + 1`. Los navegadores lo tienen con `https` y en `localhost`. Para probar un teléfono en `http://192.168.1.5`, usa `Math.random().toString(36).slice(2)`.

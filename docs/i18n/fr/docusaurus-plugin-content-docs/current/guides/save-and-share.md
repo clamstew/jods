@@ -136,6 +136,8 @@ Un tour de votre code est une étape, et taper dans un champ sans pause aussi.
 | Supprimer une ligne, et la changer | La ligne n'est plus là. Annuler la ramène avec le changement |
 | Ajouter chacune une étiquette, dans une liste de textes | Les deux étiquettes |
 
+« Le dernier », c'est ce qui a été écrit le plus tard, pas ce qui est arrivé le plus tard : un téléphone qui était hors connexion envoie ses changements avec leur heure. C'est l'horloge du serveur qui compte, donc un appareil mal réglé n'y change rien.
+
 ## Règles pour les données partagées {#rules}
 
 1. **Chaque ligne a un `id` que personne d'autre ne peut créer :** `crypto.randomUUID()`. Pas `length + 1`. Les navigateurs l'ont avec `https` et sur `localhost`. Pour essayer un téléphone à `http://192.168.1.5`, utilisez `Math.random().toString(36).slice(2)`.
