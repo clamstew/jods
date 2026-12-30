@@ -184,9 +184,8 @@ export const agents = ({ names, room, code, url, version }) => {
       const verb = yes ? "accept" : "reject", exact = ({ kind, path, was, is }) => JSON.stringify([kind, path, was ?? null, is ?? null], (_, v) => (isObject(v) ? Object.fromEntries(Object.entries(v).sort()) : v));
       for (const [at, { plan, decided }] of plans) {
         // What is another one by now is not among them, and neither is what somebody else was faster with
-        const seen = new Set(rows.filter((row) => row.address === at).map(exact)), all = plan.changes, found = all.filter((one) => seen.has(exact(one)));
-        if (found.length === all.length) plan[verb]();
-        else found.forEach((one) => plan[verb](one));
+        const seen = new Set(rows.filter((row) => row.address === at).map(exact)), found = plan.changes.filter((one) => seen.has(exact(one)));
+        found.forEach((one) => plan[verb](one));
         decided.push(...found.map((one) => ({ yes, ...short(one) })));
         decided.splice(0, decided.length - 20);
       }

@@ -113,6 +113,74 @@ describe.skipIf(!built)("an agent in the app", () => {
     expect(use("read", { address: "/nope" })).toContain("ERROR");
   });
 
+  it("by chance: all accepted is what plain JavaScript does, and nothing else ever changes the data", async () => {
+    let seed = Number(process.env.SEED ?? 1);
+    const chance = (n: number) => ((seed = (seed * 48271) % 2147483647) >>> 4) % n, some = (all: any[]) => all[chance(all.length)];
+    const copy = (data: any) => JSON.parse(JSON.stringify(data)), counts = { proposed: 0, refused: 0, late: 0 };
+    for (let program = 0; program < 150; program++) {
+      let n = 0;
+      const row = (): any => ({ id: `r${program}-${++n}`, text: some(["Milk", "Bread", "Cake", ""]), done: !chance(2), ...(chance(3) ? {} : { parts: [{ id: `p${++n}`, name: "x" }] }) });
+      const { propose, board, now, rows, decide } = await start({ title: "t", todos: [row(), row(), row()].slice(chance(3)), who: { name: "Pip" } });
+      // What one change is for the agent, and what a person would write for it. undefined: it is not possible
+      const change = (data: any): [any, () => void] | undefined => {
+        const list = data.todos, one = some(list), at = one && list.indexOf(one), into = !chance(3) && one?.parts ? { path: ["todos", one.id, "parts"], list: one.parts } : { path: ["todos"], list };
+        const before = !chance(2) && into.list.length ? some(into.list) : undefined, value: any = into.list === list ? row() : { id: `p${++n}`, name: "y" };
+        const put = (what: any) => into.list.splice(before ? into.list.indexOf(before) : into.list.length, 0, what), found = some(into.list);
+        return some([
+          () => [{ op: "set", path: ["title"], value: "T" + ++n }, () => void (data.title = "T" + n)],
+          () => [{ op: "set", path: ["who", some(["name", "age"])], value: ++n }, function (this: any) { data.who[this.path[1]] = this.value; }],
+          () => data.who.age !== undefined && [{ op: "remove", path: ["who", "age"] }, () => delete data.who.age],
+          () => one && [{ op: "set", path: ["todos", one.id, "text"], value: "x" + ++n }, function (this: any) { one.text = this.value; }],
+          () => one && [{ op: "set", path: ["todos", one.id], value: { text: "all new" } }, () => void (list[at] = { id: one.id, text: "all new" })],
+          () => [{ op: "add", path: into.path, value, ...(before && { before: before.id }) }, () => put(value)],
+          () => found && [{ op: "remove", path: [...into.path, found.id] }, () => into.list.splice(into.list.indexOf(found), 1)],
+          () => found && before !== found && [{ op: "move", path: [...into.path, found.id], ...(before && { before: before.id }) }, () => put(into.list.splice(into.list.indexOf(found), 1)[0])],
+        ])() || undefined;
+      };
+      for (let round = 0; round < 3; round++) {
+        const was = now(), wanted = copy(was), asked: any[] = [];
+        for (let k = 1 + chance(4); k--; ) {
+          const one = change(wanted);
+          if (!one) continue;
+          asked.push(copy(one[0]));
+          one[1].call(one[0]);
+        }
+        if (!asked.length) continue;
+        const wrong = !chance(5) && asked.splice(chance(asked.length + 1), 0, some([{ op: "remove", path: ["nobody"] }, { op: "set", path: ["todos", "nobody", "text"], value: 1 }]));
+        const said = propose(...asked);
+        expect(now()).toEqual(was);
+        if (wrong) {
+          counts.refused++;
+          expect(said).toContain("Nothing is proposed");
+          continue;
+        }
+        counts.proposed++;
+        const seen = rows();
+        if (!chance(3)) {
+          decide(seen, false);
+          expect([now(), rows()]).toEqual([was, []]);
+        } else if (!chance(3)) {
+          // Somebody writes in the meantime, and it stays unless they said yes to something else in this place
+          counts.late++;
+          const title = (board.title = "mine" + ++n);
+          board.todos.push({ id: `m${++n}`, text: "mine", done: false });
+          await Promise.resolve();
+          decide(seen, true);
+          expect(now().todos.map((task: any) => task.id)).toContain(`m${n}`);
+          expect(now().title).toBe(title);
+          decide(rows(), false);
+        } else {
+          decide(seen, true);
+          expect(now()).toEqual(wanted);
+          expect(rows()).toEqual([]);
+        }
+      }
+    }
+    expect(counts.proposed).toBeGreaterThan(200);
+    expect(counts.refused).toBeGreaterThan(40);
+    expect(counts.late).toBeGreaterThan(40);
+  });
+
   it("speaks MCP", async () => {
     const { ask, all, use } = await start(list());
     const hello = (protocolVersion: string) => ask("initialize", { protocolVersion, capabilities: {}, clientInfo: { name: "x", version: "1" } })[1].result;
