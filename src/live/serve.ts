@@ -3,8 +3,12 @@ import type { Link } from "./index";
 import { read, text, type Message } from "./message";
 
 export interface ServeOptions {
-  /** May this person write that? `path` is for example `["tasks", 7, "title"]`, 7 is the id. `value` is `undefined` if it is deleted. */
+  /**
+   * May this person write that? `path` is for example `["tasks", 7, "title"]`, 7 is the id. `value` is `undefined` if it is deleted.
+   * It has to answer at once. A Promise or an error counts as no.
+   */
   canWrite?: (path: (string | number)[], value: any) => boolean;
+  /** Hears of an error in `canWrite`, and of a message that is none of ours. If you do not say, it goes to the console. */
   onError?: (error: unknown) => void;
 }
 
@@ -88,7 +92,13 @@ export function serve(socket: Link, store: any, { canWrite, onError = console.er
   const may = (op: any): any => {
     if (!valid(op) || !r.fits(op[2])) return false;
     const path = op[2].filter((s: any) => s !== true && s !== null).flat();
-    return !canWrite || canWrite(path, op[2].at(-1) === true && !op[3] ? undefined : r.value(op));
+    try {
+      const yes: any = !canWrite || canWrite(path, op[2].at(-1) === true && !op[3] ? undefined : r.value(op));
+      if (yes?.then) throw Error("[jods] canWrite() has to answer at once. A Promise counts as no.");
+      return yes;
+    } catch (e) {
+      onError(e); // One wrong message must not end the server for all
+    }
   };
   /** Another tab can have brought this one before. Then we have it, with this number, also if there is no such thing any more by now. */
   const known = (op: any): number | undefined => {

@@ -132,8 +132,12 @@ export interface Recorder {
   /** What is there after this change. */
   value(op: Op): any;
 }
-/** The name of what a store begins with. The greatest name counts: an older one, and before all of them that of a server */
-const start = () => " " + (4e12 - Date.now()).toString(36) + Math.random().toString(36).slice(2, 8);
+let newest = 4e12;
+/**
+ * The name of what a store begins with. The greatest name counts: an older one, and before all of them that of a server.
+ * newest: the last one that was given on this page. So two in the same millisecond have an order too, as in a test that "reloads".
+ */
+const start = () => " " + (newest = Math.min(newest - 1, 4e12 - Date.now())).toString(36) + Math.random().toString(36).slice(2, 8);
 export const isStart = (name: string) => name < "!";
 const recorders = new WeakMap<object, Recorder>();
 /** The one recorder of this store. */

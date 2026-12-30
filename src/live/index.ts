@@ -20,6 +20,8 @@ export interface Link {
   addEventListener: (type: "message" | "open" | "close", fn: (event: any) => void) => void;
   removeEventListener?: (type: "message" | "open" | "close", fn: (event: any) => void) => void;
   readyState?: number | string;
+  /** A `MessagePort` hears nothing before this. */
+  start?: () => void;
   close?: () => void;
 }
 /** Ends it. Subscribers and `render()` can follow both values. */
@@ -71,6 +73,7 @@ const equal = (link: Link, r: Recorder): Stop => {
     if (m.hi) whole();
   };
   link.addEventListener("message", hear);
+  link.start?.();
   whole(1);
   r.sides.add(side);
   return stop({ open: true, waiting: 0 }, () => {
