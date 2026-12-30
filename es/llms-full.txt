@@ -4267,7 +4267,7 @@ NavLinks.define("nav-links");
 
 `static hydrate = true` es para el otro caso: `render()` devuelve una plantilla `html` de `jods/html/hydrate` y el servidor ya escribió markup que coincide. En la primera conexión, jods adopta esos nodos in situ, conecta los manejadores `@event` y escribe los valores actuales en los huecos existentes. Las actualizaciones posteriores parchean los mismos nodos, así que el foco en un botón o campo se mantiene. Importa `html` desde `jods/html` cuando la app no hidrata: esa entrada sigue siendo el valor por defecto más pequeño.
 
-Si el HTML del servidor no coincide con la estructura de la plantilla, jods lo reemplaza con un render fresco para que los controles sigan funcionando. En desarrollo avisa que el HTML no coincidió.
+Si el HTML del servidor no coincide con la estructura de la plantilla, jods lo reemplaza con un render fresco para que los controles sigan funcionando. En desarrollo avisa que el HTML no coincidió. Se comparan los elementos y los textos fijos. Los espacios y los comentarios pueden ser distintos: la página recibe los de la plantilla. Tampoco se compara lo que otro componente dibujó dentro de sí mismo. Los atributos fijos no se comparan. ¿Uno puede ser distinto en el navegador? Entonces hazlo un valor, como `?disabled=${!ready}`.
 
 Un `render()` que devuelve un `Node` sigue conservando el HTML del servidor hasta el primer cambio, porque no hay plantilla que adoptar.
 

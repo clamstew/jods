@@ -4267,7 +4267,7 @@ NavLinks.define("nav-links");
 
 `static hydrate = true` sert à l'autre cas : `render()` renvoie une template `html` de `jods/html/hydrate` et le serveur a déjà écrit un markup correspondant. À la première connexion, jods adopte ces nœuds sur place, attache les gestionnaires `@event` et écrit les valeurs courantes dans les trous existants. Les mises à jour suivantes patchent les mêmes nœuds, donc le focus d'un bouton ou d'un champ reste. Importez `html` depuis `jods/html` quand l'app n'hydrate pas : cette entrée reste le défaut le plus petit.
 
-Si le HTML du serveur ne correspond pas à la structure de la template, jods le remplace par un rendu neuf pour que les contrôles marchent encore. En développement, un avertissement dit que le HTML ne correspondait pas.
+Si le HTML du serveur ne correspond pas à la structure de la template, jods le remplace par un rendu neuf pour que les contrôles marchent encore. En développement, un avertissement dit que le HTML ne correspondait pas. Les éléments et les textes fixes sont comparés. Les espaces et les commentaires peuvent être différents : la page reçoit ceux de la template. Ce qu'un autre composant a dessiné en lui-même n'est pas comparé non plus. Les attributs fixes ne sont pas comparés. L'un d'eux peut être différent dans le navigateur ? Alors faites-en une valeur, comme `?disabled=${!ready}`.
 
 Un `render()` qui renvoie un `Node` garde encore le HTML du serveur jusqu'au premier changement, car il n'y a pas de template à adopter.
 
