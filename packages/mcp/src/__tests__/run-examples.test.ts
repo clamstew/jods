@@ -134,6 +134,7 @@ beforeEach(() => localStorage.clear());
 afterAll(() => {
   vi.unstubAllGlobals();
   rmSync(dir, { recursive: true, force: true });
+  rmSync("list.jsonl", { force: true }); // the example live-server keeps its store in it
 });
 
 it("tests with the version that the examples name", () => {
