@@ -24,6 +24,7 @@ const { persist: persistLocal } = await load("persist-local.js");
 
 // ---- fake timers ----------------------------------------------------------
 let timers = [], timerId = 0, owner = null;
+globalThis.window = globalThis; // a page, not a server
 globalThis.setTimeout = (fn, ms) => { timers.push({ id: ++timerId, fn, ms, owner }); return timerId; };
 globalThis.clearTimeout = (id) => { timers = timers.filter((t) => t.id !== id); };
 const as = (who, fn) => { const prev = owner; owner = who; try { return fn(); } finally { owner = prev; } };

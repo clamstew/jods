@@ -18,6 +18,7 @@ const { persist: persistLocal } = await load("persist-local.js");
 
 const SAVE_MS = 70, SEND_MS = 100; // different, to tell the two timers apart
 let timers = [], timerId = 0, current = null;
+globalThis.window = globalThis; // a page, not a server
 globalThis.setTimeout = (fn, ms) => { timers.push({ id: ++timerId, fn, ms, peer: current }); return timerId; };
 globalThis.clearTimeout = (id) => { timers = timers.filter((t) => t.id !== id); };
 const as = (peer, fn) => { const prev = current; current = peer; try { return fn(); } finally { current = prev; } };
