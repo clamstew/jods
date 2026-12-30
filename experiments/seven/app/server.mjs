@@ -1,4 +1,4 @@
-// A board for a team. In this folder: `npm i ws`, in the root of the repository: `pnpm build`. Then `node server.mjs`, and http://localhost:3000
+// A board for a team. In this folder: `npm i --prefix . ws` (without --prefix npm changes the root), in the root of the repository: `pnpm build`. Then `node server.mjs`, and http://localhost:3000
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { WebSocketServer } from "ws";

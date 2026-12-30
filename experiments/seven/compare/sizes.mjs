@@ -1,5 +1,5 @@
 // node sizes.mjs: what a visitor downloads for the team board of ../app, and for the same one with Preact and Yjs (yjs-app.jsx) -> sizes.json
-// First `pnpm build` in the root, and here: npm i --no-save preact@10 yjs@13 y-websocket@3 y-indexeddb@9
+// First `pnpm build` in the root, and here: npm i --prefix . --no-save preact@10 yjs@13 y-websocket@3 y-indexeddb@9 (without --prefix npm changes the root)
 import { createRequire } from "node:module";
 import { gzipSync } from "node:zlib";
 import { readFileSync, writeFileSync } from "node:fs";
