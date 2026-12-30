@@ -11,7 +11,7 @@ Toutes les fonctions de jods, par import. C'est votre première fois ? Commencez
 | `jods` | [`store`](#store), [`computed`](#-computedfn), [`onUpdate`](#onupdate), [`json`](#-jsonstore) |
 | `jods/diff` | [`diff`](#diff) |
 | `jods/html`, `jods/h`, `jods/element`, `jods/list` | [Web Components](#jodselement) |
-| `jods/history`, `jods/batch` | [Annuler](#history), et [plusieurs écritures en une](#batch) |
+| `jods/history`, `jods/batch` | [Annuler](#history), et [des changements dont la ligne suivante a besoin](#batch) |
 | `jods/persist`, `jods/persist/local`, `/session`, `/indexeddb` | [Enregistrer](#persist) |
 | `jods/react`, `jods/preact` | [Hooks](#framework-integration) |
 | `jods/sync`, `jods/stream` | [Partager](#sync), et [des événements vers un store](#stream) |
@@ -35,20 +35,7 @@ counter.note = "On peut ajouter des clés plus tard";
 
 **Les dates, les `Map`, les `Set` et les instances de classes** peuvent être dans un store, mais un changement à l'intérieur ne met pas la page à jour. Mettez-en un nouveau : `s.tags = new Set([...s.tags, "red"])`. Les listes et les objets simples n'ont pas besoin de cela, et [s'enregistrent mieux](/state-persistence#what-is-saved).
 
-**Clés Symbol.** jods ne suit pas les clés Symbol définies par l'utilisateur. Modifier, ajouter ou supprimer une clé Symbol ne déclenche aucune mise à jour dans `computed()`, `onUpdate()`, les listes de clés ou `useJods()` sans sélecteur. Les objets imbriqués suivent la même règle. Un objet simple sous une clé Symbol reste l'objet brut, donc modifier ses propriétés ne déclenche aucune mise à jour. Un store jods imbriqué sous une clé Symbol garde sa propre réactivité.
-
-Il y a des exceptions.
-
-- `getState()` et `JSON.stringify(state)` se relancent encore après une écriture Symbol. `getState()` garde les clés Symbol. `JSON.stringify()` et `json()` les omettent.
-- Un sélecteur React `useJods` qui retourne la valeur sous une clé Symbol peut encore se rendre à nouveau quand cette valeur change.
-- Les symboles intégrés bien connus comme `Symbol.iterator`, et `String(state)`, suivent encore tout le store.
-
-Le store a aussi deux méthodes :
-
-| Méthode | Ce qu'elle fait |
-| --- | --- |
-| `subscribe(fn, { skipInitialCall? })` | Comme [`onUpdate`](#onupdate). Avec `skipInitialCall: true`, `fn` ne s'exécute pas au début. La fonction retournée a `Symbol.dispose`, donc `using stop = store.subscribe(...)` se désabonne à la fin du bloc |
-| `getState()` | L'objet d'état lui-même, avec les clés `computed()` et les getters sous forme de fonctions. Le plus souvent, il vous faut [`json(store)`](#-jsonstore) |
+**Les clés Symbol** servent à vos propres notes. En changer une n'est pas un changement du store : personne n'est prévenu, et `json()` l'omet. Un store imbriqué sous une clé Symbol garde ses propres lecteurs.
 
 En TypeScript, les types viennent des valeurs de départ. Pour une liste vide, dites ce qu'elle contiendra : `store({ items: [] as Item[] })`. `StoreData<T>` est le type de l'état avec les clés `computed()` comme valeurs simples.
 
@@ -73,7 +60,7 @@ Ne modifiez pas ce qu'il retourne, car les copies suivantes en partagent des par
 
 ### 👂 `onUpdate(store, callback)` {#onupdate}
 
-Exécute `callback` maintenant, puis après chaque changement de quelque chose qu'il a lu. Retourne une fonction qui l'arrête. Cette fonction a aussi `Symbol.dispose`, donc `using stop = onUpdate(...)` l'arrête à la fin du bloc.
+Exécute `callback` maintenant, puis quand quelque chose qu'il a lu a changé : une seule fois, quand votre code a fini, quel que soit le nombre de changements. Retourne une fonction qui l'arrête.
 
 ```js
 import { onUpdate, store } from "jods";
@@ -83,27 +70,47 @@ const counter = store({ count: 0, theme: "light" });
 // Lit le store : s'exécute quand count change
 const stop = onUpdate(counter, () => console.log(counter.count));
 
-// Ne lit rien dans le store : s'exécute après chaque changement
+// Ne lit rien dans le store : s'exécute quand quelque chose a changé
 onUpdate(counter, () => console.log("changed"));
 
-counter.count = 1;
+counter.count = 1; // les deux s'exécutent, un instant plus tard
+
+// Quand vous n'en avez plus besoin :
 stop();
 ```
 
 ```js
-import { onUpdate, store } from "jods";
+import { flush, onUpdate, store } from "jods";
 
 const light = store({ on: false });
 {
-  using stop = onUpdate(light, () => console.log(light.on));
+  using stop = onUpdate(light, () => console.log(light.on)); // s'arrête à la fin du bloc
   light.on = true;
+  flush(); // sans cela, le bloc se termine avant que quelqu'un soit prévenu
 }
 ```
 
-- **Le callback ne reçoit pas d'arguments.** Lisez dans le store. S'il ne lit rien, il s'exécute après chaque changement.
+- **Le callback ne reçoit pas d'arguments.** Lisez dans le store. S'il ne lit rien, il s'exécute quand quelque chose a changé.
 - **Il ne suit que ce qu'il a lu.** Prendre `counter.user` sans lire une clé à l'intérieur n'entend pas `counter.user.name = "Ash"`. Lisez les clés dont vous avez besoin, ou ne lisez rien pour entendre chaque changement. [Ce qu'il faut changer depuis la 5.x](./upgrading#from-version-5)
 - **Pour voir ce qui a changé,** gardez le dernier `json()`, comme dans [cet exemple](/examples#-basic-usage).
-- **Une erreur dans un callback** n'arrête pas les autres. Elle est levée ensuite, à la ligne qui a fait le changement.
+- **Une erreur dans un callback** n'arrête ni les autres, ni le code qui a fait le changement. Elle est dans la console.
+
+### ⏱️ `flush()` {#flush}
+
+Exécute tout de suite ce qui s'exécuterait un instant plus tard : tous les callbacks, et tous les éléments qui ont quelque chose de nouveau à dessiner.
+
+```js
+import { flush, onUpdate, store } from "jods";
+
+const counter = store({ count: 0 });
+onUpdate(counter, () => console.log(counter.count)); // 0
+
+counter.count = 1;
+counter.count = 2;
+flush(); // 2
+```
+
+Il vous le faut quand la ligne suivante demande le résultat : dans un test, ou pour donner le focus à un champ qui vient d'être dessiné. Partout ailleurs, laissez-le de côté.
 
 ### 🧮 `computed(fn)`
 
@@ -189,7 +196,7 @@ noteHistory.redo(); // "Acorns"
 | Membre | Ce qu'il fait |
 | --- | --- |
 | `undo()`, `redo()` | Une étape. Au bout de la liste, rien ne se passe. Avant la 4.6 : `back()`, `forward()` |
-| `canUndo`, `canRedo` | Y a-t-il une étape ? Déjà `true` juste après une écriture si vous les lisez dans le même tour. `render()` les suit dans le microtask qui scelle l'étape. Avant la 4.6 : `canBack`, `canForward` |
+| `canUndo`, `canRedo` | Y a-t-il une étape ? `render()` les suit. Avant la 4.6 : `canBack`, `canForward` |
 | `flush()` | Termine l'étape en cours, par exemple quand un champ de texte perd le focus |
 | `travelTo(index)` | Va à une étape. `0` est le début. `travelTo(h.length)` est la dernière |
 | `currentIndex`, `length` | Réactifs : où vous êtes, et combien d'étapes il y a (y compris celles que `redo()` peut ramener). Pour un compteur : `${h.currentIndex} / ${h.length}` |
@@ -202,7 +209,7 @@ Un changement après `undo()` supprime les étapes où `redo()` irait. Voir [Ann
 
 ### 🔋 `batch(store, fn)` (`jods/batch`) {#batch}
 
-Retient les appels des abonnés du store jusqu'au retour du callback, ainsi les callbacks de `onUpdate` s'exécutent une fois. History enregistre déjà une étape d'annulation par tour ; utilisez `history(store, { throttleMs })` pour regrouper des écritures de plusieurs tours. Retourne ce que `fn` retourne.
+Exécute `fn`. Quand il a fini, tout le monde est prévenu de ses changements et la page est dessinée. [`flush()`](#flush) après les changements fait la même chose. Vous n'avez besoin d'aucun des deux pour que plusieurs écritures comptent pour une seule : c'est déjà le cas. Retourne ce que `fn` retourne.
 
 ```js
 import { store } from "jods";
@@ -364,7 +371,6 @@ Appelez `define()` après la classe. Si la balise existe déjà, il ne fait rien
 | `static props` | Les props avec leurs valeurs de départ. Les textes, nombres et booléens peuvent aussi être des attributs : `maxItems` devient `max-items`. Pour les types, à partir de la 4.6 : `extends JodsElement<typeof MyCard.props>` |
 | `static shadow` | Avec `true`, utilise un shadow root : les styles de la page n'y entrent pas. Accepte aussi les options de `attachShadow()` |
 | `static styles` | Le CSS du shadow root : du texte, un `CSSStyleSheet`, ou une liste des deux. Nécessite `static shadow` |
-| `store`, `stores` | Des stores à suivre, pour du code que `render()` ne voit pas. Rarement utile |
 | Champ de classe `state = store({ ... })` | État d'interface réactif par élément. Les champs ordinaires tels que `open = false` ne sont pas réactifs |
 
 **Ce que vous pouvez utiliser**
@@ -501,7 +507,7 @@ Depuis `jods/react`, `const state = useJods(store)` retourne l'état. Sans séle
 
 Depuis `jods/preact`, `useJods(store)` retourne l'état et suit les mêmes règles que React sans sélecteur. `useJods` de Preact n'a pas de sélecteur.
 
-Dans React et Preact, appeler `state.getState()` pendant le rendu rend à nouveau le composant après toute écriture, y compris imbriquée. Ne l'utilisez que si vous voulez un nouveau rendu à chaque changement. Appelez-le sur la valeur de `useJods()`. `JSON.stringify(state)` rend à nouveau pour les mêmes changements, mais il est plus lent sur les gros stores. `state.getState()` passe le contrôle TypeScript, donc utilisez `getState()` aussi en TypeScript.
+Dans React et Preact, `json(state)` avec la valeur de `useJods()` lit tout, donc le composant se rend à nouveau après tout changement, même imbriqué. Ne l'utilisez que si c'est ce que vous voulez.
 
 Lisez-y les valeurs, et écrivez dans le store :
 

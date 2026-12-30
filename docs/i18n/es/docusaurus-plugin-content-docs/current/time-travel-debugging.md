@@ -60,7 +60,7 @@ class NoteEditor extends JodsElement {
 NoteEditor.define("note-editor");
 ```
 
-`render()` lee `canUndo` y `canRedo`, así que los botones se actualizan solos. Tras una escritura, `canUndo` ya es `true` si lo lees en el mismo turno. `render()` y `onUpdate` que lo siguen se ejecutan en el microtask que cierra el paso.
+`render()` lee `canUndo` y `canRedo`, así que los botones se actualizan solos. Tras un cambio, `canUndo` es `true` al instante.
 
 Desde la 4.6, los métodos también funcionan por separado, como en `@click=${noteHistory.undo}` o `const { undo, redo } = noteHistory`. Con una versión anterior, escribe `@click=${() => noteHistory.back()}`: `undo`, `redo`, `canUndo` y `canRedo` se llamaban `back`, `forward`, `canBack` y `canForward`.
 
@@ -90,7 +90,7 @@ function Counter() {
 
 ## ¿Qué es un paso? {#steps}
 
-- **Un turno es un paso.** Las escrituras de un turno síncrono de JavaScript se agrupan en un solo paso de deshacer, cerrado en un microtask. Un manejador de clic que escribe dos veces es un solo Undo. Llama a `flush()` para cerrar un paso ahora y seguir escribiendo en uno nuevo. Usa `{ throttleMs }` para agrupar escrituras de varios turnos en un solo paso de deshacer. [`batch()`](./batch) es síncrono y solo retrasa las llamadas a los suscriptores del store hasta que vuelve el callback.
+- **Un turno es un paso.** Todo lo que cambia un clic es un solo paso de deshacer, por muchas escrituras que haga. Para valores que cambian durante más tiempo, usa `{ throttleMs }`.
 - **El texto que se escribe es un solo paso.** El paso termina tras una pausa de un segundo, o cuando se escribe cualquier otra cosa en el store: otro campo, un botón, otra pestaña, `jods/sync`. Borrar o pegar empieza un paso nuevo, para que deshacer pueda recuperar el texto. Una casilla, un control deslizante y una lista de opciones son un paso cada vez. Funciona cuando el manejador de `input` escribe en el store, no cuando lo hace más tarde un temporizador o una petición. Antes de la 4.7, cada letra es un paso.
 - **Con `throttleMs: 300`,** todos los cambios en los 300 ms que siguen al primero son un solo paso. Va bien para valores que cambian solos, como una respuesta que llega por partes. El siguiente cambio empieza un paso nuevo.
 - **`flush()` termina un paso ahora.** Seguir en el mismo campo empieza entonces uno nuevo.

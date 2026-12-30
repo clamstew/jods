@@ -15,7 +15,7 @@ Commencez par le choix par défaut de chaque ligne. Passez à l'outil plus préc
 | Données en direct | rien de spécial | [dessiner une fois par image](#live) | des centaines de messages par seconde changent une longue liste |
 | Formulaire | `.value=${s.x}` avec `@input` | [des champs `name=`](./web-components#form-fields), lus à l'envoi | rien d'autre n'a besoin du brouillon pendant la saisie |
 | Valeur dérivée | `computed()` | parcourir [`json(store).list`](../api-reference.md) à l'intérieur | elle a 1 000 lignes ou plus, et le reste du store change moins souvent que la liste |
-| Plusieurs écritures | des écritures simples | [`batch(store, fn)`](../batch.md) | `onUpdate` ou `history` écoute |
+| Plusieurs écritures | des écritures simples | [`flush()`](../api-reference.md#flush) ensuite | la ligne suivante a besoin de la nouvelle page |
 | Annuler | [`history(store)`](../time-travel-debugging.md) | un petit store à part pour ce qui peut être annulé | le store contient plus de 1 000 objets |
 | Enregistrer | [`jods/persist/local`](../state-persistence.md) | [`jods/persist`](../storage-adapters.md) | vous enregistrez sur un serveur, ou il vous faut des clés imbriquées |
 
@@ -92,28 +92,19 @@ Avec 1 000 lignes, dont une change à chaque message, une page acceptait 1 400 m
 
 Si les messages arrivent par [`stream()`](../streaming.md), `throttleMs: 200` y fait la même chose.
 
-## Plusieurs écritures dans un clic font déjà un seul rendu
+## Plusieurs écritures dans un clic font déjà une seule mise à jour
 
 ```js
 save() {
   form.name = "Pip";
   form.age = 4;
-  form.saved = true; // le composant se redessine une fois
+  form.saved = true; // le composant se redessine une fois, un instant plus tard
 }
 ```
 
-`batch()` sert à ceux qui écoutent immédiatement : `onUpdate`, et `history` sans `throttleMs`. Sans lui, ils s'exécutent à chaque écriture. `sync` regroupe déjà les écritures.
+`onUpdate`, `history` et `sync` sont eux aussi prévenus une seule fois, quand votre code a fini. La ligne suivante a besoin de la nouvelle page, par exemple pour donner le focus à un champ qui vient d'apparaître ? Appelez alors [`flush()`](../api-reference#flush) après les changements.
 
-```js
-form.subscribe(sendToServer, { skipInitialCall: true });
-
-batch(form, () => {
-  form.name = "Pip";
-  form.age = 4;
-}); // sendToServer s'exécute une fois
-```
-
-`onUpdate(form, sendToServer)` s'exécuterait aussi une fois au début, et enverrait une requête au chargement de la page.
+`onUpdate(form, sendToServer)` s'exécute aussi une fois au début, et enverrait une requête au chargement de la page. [Sautez cette exécution](../upgrading#skip-first)
 
 ## Annuler des mots, pas des lettres {#undo}
 

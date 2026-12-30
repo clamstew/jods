@@ -15,7 +15,7 @@ Empieza con la opción por defecto de cada fila. Pasa a la más precisa solo cua
 | Datos en vivo | nada especial | [dibujar una vez por fotograma](#live) | cientos de mensajes por segundo cambian una lista larga |
 | Formulario | `.value=${s.x}` con `@input` | [campos con `name=`](./web-components#form-fields), leídos al enviar | nada más necesita el borrador mientras la persona escribe |
 | Valor derivado | `computed()` | recorrer [`json(store).list`](../api-reference.md) dentro | tiene 1.000 filas o más, y el resto del store cambia menos que la lista |
-| Varias escrituras | escrituras normales | [`batch(store, fn)`](../batch.md) | `onUpdate` o `history` están escuchando |
+| Varias escrituras | escrituras normales | [`flush()`](../api-reference.md#flush) después | la línea siguiente necesita la página nueva |
 | Deshacer | [`history(store)`](../time-travel-debugging.md) | un store pequeño aparte para lo que se puede deshacer | el store tiene más de 1.000 objetos |
 | Guardar | [`jods/persist/local`](../state-persistence.md) | [`jods/persist`](../storage-adapters.md) | guardas en un servidor, o necesitas claves anidadas |
 
@@ -92,28 +92,19 @@ Con 1.000 filas, y una de ellas cambiada por cada mensaje, una página aceptó 1
 
 Si los mensajes llegan por [`stream()`](../streaming.md), `throttleMs: 200` hace allí lo mismo.
 
-## Varias escrituras en un clic ya son un solo render
+## Varias escrituras en un clic ya son una sola actualización
 
 ```js
 save() {
   form.name = "Pip";
   form.age = 4;
-  form.saved = true; // el componente se renderiza una vez
+  form.saved = true; // el componente se renderiza una vez, un momento después
 }
 ```
 
-`batch()` es para quienes escuchan al instante: `onUpdate`, y `history` sin `throttleMs`. Sin él, se ejecutan en cada escritura. `sync` ya agrupa las escrituras.
+`onUpdate`, `history` y `sync` también se enteran una sola vez, cuando tu código termina. ¿La línea siguiente necesita la página nueva, por ejemplo para dar el foco a un campo que acaba de aparecer? Entonces llama a [`flush()`](../api-reference#flush) después de los cambios.
 
-```js
-form.subscribe(sendToServer, { skipInitialCall: true });
-
-batch(form, () => {
-  form.name = "Pip";
-  form.age = 4;
-}); // sendToServer se ejecuta una vez
-```
-
-`onUpdate(form, sendToServer)` se ejecutaría también una vez al principio, y enviaría una petición al cargar la página.
+`onUpdate(form, sendToServer)` se ejecuta también una vez al principio, y enviaría una petición al cargar la página. [Sáltate esa ejecución](../upgrading#skip-first)
 
 ## Deshacer palabras, no letras sueltas {#undo}
 

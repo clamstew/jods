@@ -1,3 +1,4 @@
+import { createRequire } from "node:module";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -11,8 +12,8 @@ import { planJodsSetup, type SetupAnswers } from "../setup.js";
 
 /**
  * Every piece of code this server hands out is type-checked and run with the released
- * jods (`jods-latest`), and with the one in this repo. Snippets that need an entry
- * the released package does not export yet are checked only against jods-repo.
+ * jods (`jods-latest`), and with the one in this repo. Snippets that need an entry or a name
+ * that the released package does not export yet are checked only against jods-repo.
  * Snippets whose types need an overload the released package does not have yet are
  * type-checked only against jods-repo; they still run against both when the runtime works.
  */
@@ -42,7 +43,7 @@ const snippets: { name: string; code: string }[] = [
   ),
 ];
 
-/** True when every `from "jods/..."` path exists in that package's exports. */
+/** True when that package has every `from "jods/..."` path, and every name that the snippet takes from "jods" itself. */
 function supportedBy(jods: (typeof PACKAGES)[number], code: string): boolean {
   const { exports } = JSON.parse(readFileSync(`node_modules/${jods}/package.json`, "utf8")) as {
     exports?: Record<string, unknown>;
@@ -52,7 +53,9 @@ function supportedBy(jods: (typeof PACKAGES)[number], code: string): boolean {
     const key = match[1] === "jods" ? "." : `.${match[1].slice("jods".length)}`;
     if (!(key in exports)) return false;
   }
-  return true;
+  const has = Object.keys(createRequire(import.meta.url)(jods));
+  const names = [...code.matchAll(/import \{([^}]*)\} from "jods"/g)].flatMap((match) => match[1].split(",").map((name) => name.trim()));
+  return names.every((name) => !name || name.startsWith("type ") || has.includes(name));
 }
 
 // Inside node_modules, so that vitest leaves the files to Node.

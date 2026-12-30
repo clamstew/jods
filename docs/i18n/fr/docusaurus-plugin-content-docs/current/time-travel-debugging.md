@@ -60,7 +60,7 @@ class NoteEditor extends JodsElement {
 NoteEditor.define("note-editor");
 ```
 
-`render()` lit `canUndo` et `canRedo`, donc les boutons se mettent à jour tout seuls. Après une écriture, `canUndo` vaut déjà `true` si vous le lisez dans le même tour. `render()` et `onUpdate` qui le suivent s'exécutent dans le microtask qui scelle l'étape.
+`render()` lit `canUndo` et `canRedo`, donc les boutons se mettent à jour tout seuls. Après un changement, `canUndo` vaut tout de suite `true`.
 
 À partir de la 4.6, les méthodes marchent aussi seules, comme dans `@click=${noteHistory.undo}` ou `const { undo, redo } = noteHistory`. Avec une version plus ancienne, écrivez `@click=${() => noteHistory.back()}` : `undo`, `redo`, `canUndo` et `canRedo` s'appelaient `back`, `forward`, `canBack` et `canForward`.
 
@@ -90,7 +90,7 @@ function Counter() {
 
 ## Qu'est-ce qu'une étape ? {#steps}
 
-- **Un tour est une étape.** Les écritures d'un tour synchrone de JavaScript forment une seule étape d'annulation, scellée dans un microtask. Un gestionnaire de clic qui écrit deux fois est un seul Undo. Appelez `flush()` pour sceller une étape tout de suite, puis continuez d'écrire pour en commencer une nouvelle. Utilisez `{ throttleMs }` pour regrouper des écritures de plusieurs tours en une seule étape d'annulation. [`batch()`](./batch) est synchrone et retient seulement les appels des abonnés du store jusqu'au retour du callback.
+- **Un tour est une étape.** Tout ce qu'un clic change est une seule étape d'annulation, quel que soit le nombre d'écritures. Pour des valeurs qui changent pendant plus longtemps, utilisez `{ throttleMs }`.
 - **Le texte saisi est une seule étape.** L'étape se termine après une pause d'une seconde, ou quand autre chose est écrit : un autre champ, un bouton, un autre onglet, `jods/sync`. Effacer ou coller commence une nouvelle étape, pour que l'annulation puisse rendre le texte. Une case à cocher, un curseur et une liste de choix sont une étape à chaque fois. Cela fonctionne quand le gestionnaire de `input` écrit dans le store, pas quand une minuterie ou une requête le fait plus tard. Avant la 4.7, chaque lettre est une étape.
 - **Avec `throttleMs: 300`,** tous les changements dans les 300 ms qui suivent le premier forment une seule étape. C'est adapté aux valeurs qui changent d'elles-mêmes, comme une réponse qui arrive par morceaux. Le changement suivant commence une nouvelle étape.
 - **`flush()` termine une étape tout de suite.** Continuer dans le même champ en commence alors une nouvelle.

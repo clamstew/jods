@@ -12,10 +12,13 @@ Escribes en un store como en cualquier objeto. Esta página muestra lo que jods 
 user.name = "Alice";
   │
   ├─ same value as before? stop here
-  ├─ store the new value
-  ├─ mark every computed() that read user.name as out of date
-  ├─ run onUpdate callbacks that read user.name        (now)
-  └─ ask components that read user.name to render      (soon, once)
+  └─ store the new value, and note: user.name is new
+
+… the rest of your code runs …
+
+  ├─ run each onUpdate callback that read something new
+  ├─ draw each element that read something new
+  └─ all of it is one undo step
 ```
 
 ## Solo se avisa a quien lee
@@ -28,8 +31,9 @@ user.full = computed(() => `${user.first} ${user.last}`);
 
 onUpdate(user, () => console.log(user.full)); // logs "Pip Hazel"
 
-user.first = "Ash"; // logs "Ash Hazel"
-user.clicks++; //      logs nothing: the callback does not read clicks
+user.clicks++; // nobody runs: the callback does not read clicks
+user.first = "Dewey";
+user.first = "Ash"; // logs "Ash Hazel" once, when this code is done
 ```
 
 Lo que se lee puede cambiar de una ejecución a otra. jods actualiza sus notas cada vez.
@@ -45,21 +49,19 @@ Así que cambia la parte más pequeña posible. Consulta [Qué herramienta usar]
 
 ## Los valores calculados esperan a que alguien los lea
 
-Una escritura solo marca el `computed()` como desactualizado. Se ejecuta de nuevo cuando algo lo lee, y guarda el resultado hasta que cambie una de sus entradas.
+Un `computed()` se ejecuta cuando algo lo lee, y guarda el resultado hasta que cambia una de sus entradas. Así, la línea siguiente ya tiene el valor correcto.
 
 ## Ahora o enseguida
 
-- `onUpdate` y `history` se enteran de cada escritura al instante. Un callback de `onUpdate` se entera de un cambio en un valor que leyó.
-- `sync` agrupa las escrituras de unos 100 ms en un solo mensaje.
-- Los componentes se renderizan una vez, cuando termina el código actual. Diez escrituras en un clic son un solo render.
+- **El store tiene el valor nuevo al instante,** y cada `computed()` también.
+- **Quien escucha se entera una sola vez, cuando tu código termina:** primero `onUpdate`, luego los elementos de la página, luego `history`. Diez escrituras en un clic son una sola actualización. Lo que escribe un callback forma parte de ella.
 
-Para que `onUpdate` reciba varias escrituras como una sola, usa [`batch`](../batch.md):
+¿La línea siguiente necesita el resultado, por ejemplo un campo que se acaba de dibujar? Llama antes a [`flush()`](../api-reference.md#flush):
 
 ```js
-batch(user, () => {
-  user.first = "Pip";
-  user.last = "Oak";
-}); // logs "Pip Oak" once
+form.editing = true;
+flush();
+this.querySelector("input").focus();
 ```
 
 ## Objetos que se contienen a sí mismos

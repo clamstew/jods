@@ -423,13 +423,13 @@ Ver [Crea Web Components](./web-components#own-fields-not-reactive) y [Avisos en
 ## Ciclo de vida
 
 ```
-first connect:  build(root) → onconnect → subscribe → render (sync)
-store change:   schedule → render (one microtask)
-disconnect:     unsubscribe → ondisconnect → abort this.signal
-reconnect:      onconnect → subscribe → render (sync)   // build skipped
+first connect:  build(root) → onconnect → render
+store change:   render, once, when your code is done
+disconnect:     ondisconnect → abort this.signal
+reconnect:      onconnect → render   // no build
 ```
 
-Desde la 4.6, `onrender()` se ejecuta justo después de cada render, antes de que el navegador pinte. Se omite si `render()` lanza un error, un error en él se registra en la consola, y un bucle de escrituras en el store se detiene tras 8 renders. [Ejemplo](./web-components#after-render).
+`onrender()` se ejecuta justo después de cada render, antes de que el navegador pinte. Se omite si `render()` lanza un error, y un error en él sale en la consola. Si cambia algo que `render()` lee, el elemento se renderiza otra vez, como mucho dos veces más. [Ejemplo](./web-components#after-render).
 
 ## Varios stores {#several-stores}
 
@@ -446,21 +446,12 @@ class Summary extends JodsElement {
 Summary.define("x-summary");
 ```
 
-`render()` hace auto-seguimiento de cada store de jods que lee. Cada store rastrea dependencias
-finas de ese pintado (y de renders posteriores), así que las claves no leídas no
-vuelven a pintar. Un cambio en una clave leída de cualquiera de los stores programa un re-render.
+`render()` sigue cada store que lee, y en cada uno solo los valores que leyó. Cuando cambian varios, se ejecuta una sola vez.
 
-Un campo `stores = [counter, todos]` sigue funcionando. Úsalo para stores personalizados con `subscribe()`, o cuando un store deba
-volver a pintar aunque un `render()` concreto no lo lea.
-
-:::note ⚠️ Caveats del auto-seguimiento
-
-- `json(store)` y `store.getState()` dentro de `render()` leen todo el store, así que el elemento se renderiza tras cada cambio. Antes de la 5.0 no se siguen: declara ahí `store` o `stores`.
-- Si `render()` lanza antes de cualquier lectura de store, el elemento aún no se ha suscrito y no se recuperará automáticamente con escrituras posteriores al store hasta que llames a `update()` o cambie un atributo observado.
-- Un read-modify-write dentro de `render()` (como `telemetry.renders += 1`) lee la clave y suscribe el elemento a su propia escritura, así que mantén las escrituras en manejadores de eventos o contadores locales.
-- `update()` y los atributos observados durante el pintado de connect no programan otro pintado. Una escritura a un store de jods durante el primer pintado de connect tampoco vuelve a pintar (la pantalla puede quedarse detrás de ese store). Prefiere escribir desde manejadores de eventos. Un store personalizado que notifica durante `subscribe()` y se escribe durante el primer pintado de connect hace un follow-up para que la pantalla coincida. Una reconexión o un pintado posterior que escribe un store que lee hace un follow-up una vez. El tope de spin de 8 sigue deteniendo un `render()` posterior que sigue llamando a `update()`.
-
-:::
+- **`json(store)` en `render()` lo lee todo,** así que el elemento se renderiza tras cada cambio de ese store.
+- **No cambies en `render()` lo que lee,** como en `telemetry.renders += 1`. Se ejecuta otra vez por eso, como mucho dos veces más. Cambia los stores en manejadores de eventos.
+- **No sigue nada antes de haber leído algo.** Si el primer `render()` lanza un error antes, o se detiene en una variable normal, como en `if (!ready) return null`, llama a `this.update()` cuando deba ejecutarse otra vez. Mejor: pon `ready` en un store.
+- **Un store de otra librería no se sigue.** [Escúchalo tú mismo](../upgrading#other-store).
 
 ## Recetas
 
@@ -602,12 +593,13 @@ Sin HTML de un servidor, `jods/html` hace lo mismo con menos código. Un `Node` 
 ## Interop con Lit {#lit}
 
 ```js
+import { onUpdate } from "jods";
 import { LitElement, html } from "lit";
 
 class LitCounter extends LitElement {
   connectedCallback() {
     super.connectedCallback();
-    this.stop = counter.subscribe(() => this.requestUpdate());
+    this.stop = onUpdate(counter, () => this.requestUpdate()); // no lee nada: se ejecuta con cada cambio
   }
   disconnectedCallback() {
     this.stop?.();
@@ -621,20 +613,22 @@ class LitCounter extends LitElement {
 
 ## Sigue siendo tu trabajo
 
-- Lee el store en `render()`, por ejemplo `counter.count`. `subscribe()` no pasa argumentos (desde la 5.0). Una función que no lee nada se ejecuta tras cada cambio.
-- Las dependencias se **vuelven a rastrear en cada notificación** (y en cada pintado de `JodsElement`). Las claves que empiezas a leer tras un cambio de condición se rastrean en esa pasada, y las claves que dejas de leer ya no notifican a ese suscriptor.
+- Lee el store en `render()`, por ejemplo `counter.count`. Un callback de `onUpdate()` no recibe argumentos. Si no lee nada, se ejecuta cuando algo ha cambiado.
+- Lo que se lee se **anota de nuevo en cada ejecución**. Lo que solo lees después de que cambie una condición se sigue desde entonces, y lo que dejas de leer ya no se sigue.
 - Parchea nodos en `render()`, devuelve `html\`...\``, o devuelve un `Node` / `Node[]` de `h(...)`. No reasignes `innerHTML` (pierdes foco / estado de input). Prefiere actualizaciones de lista con clave a vaciar hijos. Devolver `undefined` conserva un pintado imperativo. Devolver `null` / `false` vacía `this.root`. Devolver `Node` / `Node[]` reemplaza los nodos de estilo de `build(root)`; usa `adoptedStyleSheets` o devuelve el nodo de estilo en el array.
 - Pon el texto de usuario en `textContent`, nunca como HTML.
 - En shadow DOM, escucha en nodos dentro de `root`, no en el host (`event.target` se retargetea).
 - Llama a `this.update()` desde setters de propiedades personalizadas. Los setters de `static props` y los atributos observados ya lo hacen.
 
-Un `render()` que lanza se captura y se registra con `console.error`. Corrige el bug. Si lanzó antes de cualquier lectura de store, llama a `update()` (o cambia un atributo observado) para que el elemento pueda suscribirse y pintar de nuevo. Los casos límite de timing del pintado de connect viven bajo [Caveats del auto-seguimiento](#several-stores).
+Un `render()` que lanza se captura y se registra con `console.error`. Corrige el bug. Si antes leyó algo, se ejecuta otra vez cuando eso cambia. Si no, llama a `update()`. [Qué sigue](#several-stores)
 
 ## `HTMLElement` plano {#html-element}
 
-Receta mínima (~15 líneas). Tú controlas el guard de build y el batching. No usa `jods/element`.
+Receta mínima (~15 líneas). Tú controlas que se construya una sola vez. No usa `jods/element`.
 
 ```js
+import { onUpdate } from "jods";
+
 class XCounter extends HTMLElement {
   connectedCallback() {
     if (!this.built) {
@@ -643,7 +637,7 @@ class XCounter extends HTMLElement {
       this.querySelector("#inc").onclick = () => counter.count++;
       this.querySelector("#dec").onclick = () => counter.count--;
     }
-    this.stop = counter.subscribe(() => this.render());
+    this.stop = onUpdate(counter, () => this.render());
   }
   disconnectedCallback() {
     this.stop?.();
@@ -655,4 +649,4 @@ class XCounter extends HTMLElement {
 customElements.define("x-counter", XCounter);
 ```
 
-`subscribe()` hace callback de inmediato, así que el primer render es síncrono. El batching (fusionar varias mutaciones en un render) es algo que añadirías tú con `queueMicrotask`.
+`onUpdate()` ejecuta su callback enseguida para el primer render, y luego una vez para todos los cambios de un evento.

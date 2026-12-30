@@ -411,6 +411,7 @@ With `linkedom`, set three globals:
 import { parseHTML } from "linkedom";
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { flush } from "jods";
 
 const { document, HTMLElement, customElements } = parseHTML(
   "<html><body></body></html>"
@@ -418,11 +419,11 @@ const { document, HTMLElement, customElements } = parseHTML(
 Object.assign(globalThis, { document, HTMLElement, customElements });
 await import("./my-counter.js"); // after the globals exist
 
-test("the counter counts", async () => {
+test("the counter counts", () => {
   const el = document.createElement("my-counter");
   document.body.append(el);
   el.querySelector("button").click();
-  await Promise.resolve(); // renders are batched into the next microtask
+  flush(); // draws what the click has changed
   assert.equal(el.querySelector("b").textContent, "1");
 });
 ```
@@ -460,7 +461,7 @@ Start with `jods/html`. The others are for when size matters more.
 
 **Why do some components have `build()`?** `jods/html` updates the elements in place, so `render()` is all you need. With the other two, you keep the elements yourself: `build(root)` runs once and makes them, and `render()` runs on every change and updates them.
 
-Do you use Lit already? Keep it: call `this.requestUpdate()` from `store.subscribe()`. See [Lit](./web-components-reference#lit).
+Do you use Lit already? Keep it: call `this.requestUpdate()` in `onUpdate()`. See [Lit](./web-components-reference#lit).
 
 ## Compared with writing it by hand {#by-hand}
 

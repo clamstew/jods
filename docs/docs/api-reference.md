@@ -11,7 +11,7 @@ Every function of jods, by import. New here? Start with the [quickstart](/tutori
 | `jods` | [`store`](#store), [`computed`](#-computedfn), [`onUpdate`](#onupdate), [`json`](#-jsonstore) |
 | `jods/diff` | [`diff`](#diff) |
 | `jods/html`, `jods/h`, `jods/element`, `jods/list` | [Web Components](#jodselement) |
-| `jods/history`, `jods/batch` | [Undo](#history), and [several writes as one](#batch) |
+| `jods/history`, `jods/batch` | [Undo](#history), and [changes that the next line needs](#batch) |
 | `jods/persist`, `jods/persist/local`, `/session`, `/indexeddb` | [Saving](#persist) |
 | `jods/react`, `jods/preact` | [Hooks](#framework-integration) |
 | `jods/sync`, `jods/stream` | [Sharing](#sync), and [events into a store](#stream) |
@@ -35,20 +35,7 @@ counter.note = "Keys can be added later";
 
 **Dates, maps, sets and class instances** can be in a store, but a change inside them does not update the page. Put in a new one: `s.tags = new Set([...s.tags, "red"])`. Lists and plain objects need no such step, and [survive saving](/state-persistence#what-is-saved) better.
 
-**Symbol keys.** jods does not track user-defined Symbol keys. Changing, adding, or deleting a Symbol key does not wake `computed()`, `onUpdate()`, key lists, or `useJods()` without a selector. Nested objects follow the same rule. A plain object under a Symbol key stays raw, so changing its properties wakes nothing. A nested jods store under a Symbol key keeps its own reactivity.
-
-There are exceptions.
-
-- `getState()` and `JSON.stringify(state)` still re-run after a Symbol write. `getState()` keeps Symbol keys. `JSON.stringify()` and `json()` leave them out.
-- A React `useJods` selector that returns the value under a Symbol key can still re-render when that value changes.
-- Built-in well-known symbols such as `Symbol.iterator`, and `String(state)`, still follow the whole store.
-
-Two more methods are on the store:
-
-| Method | What it does |
-| --- | --- |
-| `subscribe(fn, { skipInitialCall? })` | The same as [`onUpdate`](#onupdate). With `skipInitialCall: true`, `fn` does not run at the start. The function it returns has `Symbol.dispose`, so `using stop = store.subscribe(...)` unsubscribes at the end of the block |
-| `getState()` | The state object itself, with `computed()` keys and getters as functions. You mostly want [`json(store)`](#-jsonstore) |
+**Symbol keys** are for your own notes. A change to one is not a change of the store: nobody hears of it, and `json()` leaves it out. A nested store under a Symbol key keeps its own readers.
 
 In TypeScript, the types come from the start values. For an empty list, say what goes in: `store({ items: [] as Item[] })`. `StoreData<T>` is the type of the state with `computed()` keys as plain values.
 
@@ -73,7 +60,7 @@ Do not change what it returns, because later copies share parts of it. In `rende
 
 ### 👂 `onUpdate(store, callback)` {#onupdate}
 
-Runs `callback` now, and again after each change to something it read. Returns a function that stops it. That function also has `Symbol.dispose`, so `using stop = onUpdate(...)` stops it at the end of the block.
+Runs `callback` now, and again when something it read has changed: once, when your code is done, however many changes it made. Returns a function that stops it.
 
 ```js
 import { onUpdate, store } from "jods";
@@ -83,27 +70,47 @@ const counter = store({ count: 0, theme: "light" });
 // Reads the store: runs when count changes
 const stop = onUpdate(counter, () => console.log(counter.count));
 
-// Reads nothing from the store: runs after every change
+// Reads nothing from the store: runs when anything has changed
 onUpdate(counter, () => console.log("changed"));
 
-counter.count = 1;
+counter.count = 1; // both run, a moment later
+
+// When you do not need it any more:
 stop();
 ```
 
 ```js
-import { onUpdate, store } from "jods";
+import { flush, onUpdate, store } from "jods";
 
 const light = store({ on: false });
 {
-  using stop = onUpdate(light, () => console.log(light.on));
+  using stop = onUpdate(light, () => console.log(light.on)); // stops at the end of the block
   light.on = true;
+  flush(); // without it, the block ends before anybody hears
 }
 ```
 
-- **The callback gets no arguments.** Read from the store. If it reads nothing, it runs after every change.
+- **The callback gets no arguments.** Read from the store. If it reads nothing, it runs when anything has changed.
 - **It follows only what it read.** Taking `counter.user` without reading a key inside it does not hear of `counter.user.name = "Ash"`. Read the keys you need, or read nothing to hear of every change. [What to change from 5.x](./upgrading#from-version-5)
 - **To see what changed,** keep the last `json()`, as in [this example](/examples#-basic-usage).
-- **An error in one callback** does not stop the others. It is thrown afterwards, at the line that made the change.
+- **An error in one callback** does not stop the others, or the code that made the change. It is in the console.
+
+### ⏱️ `flush()` {#flush}
+
+Runs at once what would run a moment later: all callbacks, and all elements that have something new to draw.
+
+```js
+import { flush, onUpdate, store } from "jods";
+
+const counter = store({ count: 0 });
+onUpdate(counter, () => console.log(counter.count)); // 0
+
+counter.count = 1;
+counter.count = 2;
+flush(); // 2
+```
+
+You need it when the next line asks for the result: in a test, or to focus a field that is only drawn now. Everywhere else, leave it out.
 
 ### 🧮 `computed(fn)`
 
@@ -189,7 +196,7 @@ noteHistory.redo(); // "Acorns"
 | Member | What it does |
 | --- | --- |
 | `undo()`, `redo()` | One step. At the end of the list, nothing happens. Before 4.6: `back()`, `forward()` |
-| `canUndo`, `canRedo` | Is there a step? Already true right after a write if you read them in the same turn. `render()` follows these in the microtask that seals the step. Before 4.6: `canBack`, `canForward` |
+| `canUndo`, `canRedo` | Is there a step? `render()` follows these. Before 4.6: `canBack`, `canForward` |
 | `flush()` | Ends the current step now, for example when a text field loses the focus |
 | `travelTo(index)` | Goes to a step. `0` is the start. `travelTo(h.length)` is the latest |
 | `currentIndex`, `length` | Reactive: where you are, and how many steps there are (including those `redo()` can bring back). For a counter: `${h.currentIndex} / ${h.length}` |
@@ -202,7 +209,7 @@ A change after `undo()` removes the steps that `redo()` would go to. See [Undo a
 
 ### 🔋 `batch(store, fn)` (`jods/batch`) {#batch}
 
-Holds store subscriber calls until the callback returns, so `onUpdate` callbacks run once. History already records one undo step per turn; use `history(store, { throttleMs })` to group writes across turns. Returns what `fn` returns.
+Runs `fn`. When it returns, everybody has heard of the changes in it, and the page is drawn. [`flush()`](#flush) after the changes does the same. You need neither of them to make several writes count as one: they do already. Returns what `fn` returns.
 
 ```js
 import { store } from "jods";
@@ -364,7 +371,6 @@ Call `define()` after the class. If the tag exists already, it does nothing.
 | `static props` | The props with their start values. Text, numbers and booleans can also be set as attributes: `maxItems` is `max-items`. For types, from 4.6 on: `extends JodsElement<typeof MyCard.props>` |
 | `static shadow` | `true` uses a shadow root, so page styles do not get in. Or give the options of `attachShadow()` |
 | `static styles` | CSS for the shadow root: text, a `CSSStyleSheet`, or a list of them. Needs `static shadow` |
-| `store`, `stores` | Stores to follow, for code that `render()` does not see. Rarely needed |
 | Class field `state = store({ ... })` | Per-element reactive UI state. Plain fields such as `open = false` are not reactive |
 
 **What you can use**
@@ -501,7 +507,7 @@ From `jods/react`, `const state = useJods(store)` returns the state. Without a s
 
 From `jods/preact`, `useJods(store)` returns the state and follows the same rules as React without a selector. Preact `useJods` has no selector.
 
-In React and Preact, calling `state.getState()` during render re-renders the component after any write, nested ones too. Use this only when you want a re-render on every change. Call it on the value from `useJods()`. `JSON.stringify(state)` re-renders on the same changes, but it is slower on large stores. `state.getState()` type-checks, so use `getState()` in TypeScript too.
+In React and Preact, `json(state)` with the value from `useJods()` reads everything, so the component re-renders after any change, nested ones too. Use it only when you want that.
 
 Read from the hook, and write to the store:
 

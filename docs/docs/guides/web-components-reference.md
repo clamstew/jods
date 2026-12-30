@@ -423,13 +423,13 @@ See [Build Web Components](./web-components#own-fields-not-reactive) and [Hints 
 ## Lifecycle
 
 ```
-first connect:  build(root) → onconnect → subscribe → render (sync)
-store change:   schedule → render (one microtask)
-disconnect:     unsubscribe → ondisconnect → abort this.signal
-reconnect:      onconnect → subscribe → render (sync)   // build skipped
+first connect:  build(root) → onconnect → render
+store change:   render, once, when your code is done
+disconnect:     ondisconnect → abort this.signal
+reconnect:      onconnect → render   // no build
 ```
 
-From 4.6 on, `onrender()` runs right after each render, before the browser paints. It is skipped when `render()` throws, an error in it is logged, and a loop of store writes in it stops after 8 renders. [Example](./web-components#after-render).
+`onrender()` runs right after each render, before the browser paints. It is skipped when `render()` throws, and an error in it is logged. If it changes what `render()` reads, the element renders again, two more times at most. [Example](./web-components#after-render).
 
 ## Several stores {#several-stores}
 
@@ -446,21 +446,12 @@ class Summary extends JodsElement {
 Summary.define("x-summary");
 ```
 
-`render()` auto-tracks every jods store it reads. Each store tracks fine-grained
-dependencies from that paint (and later renders), so unread keys do not
-repaint. A change in a read key on either store schedules one re-render.
+`render()` follows every store that it reads, and in each of them only the values that it read. When some of them change, it runs once.
 
-A field `stores = [counter, todos]` still works. Use it for custom `subscribe()` stores, or when a store should
-repaint even if a given `render()` does not read it.
-
-:::note ⚠️ Auto-tracking caveats
-
-- `json(store)` and `store.getState()` inside `render()` read the whole store, so the element renders after every change to it. Before 5.0, they are not followed: declare `store` or `stores` there.
-- If `render()` throws before any store read, the element has not subscribed yet and will not recover automatically on later store writes until you call `update()` or an observed attribute changes.
-- A read-modify-write inside `render()` (such as `telemetry.renders += 1`) reads the key and subscribes the element to its own write, so keep writes in event handlers or local counters.
-- `update()` and observed attributes during the connect paint do not schedule another paint. A jods store write during the first connect paint also does not repaint (the display can stay behind that store). Prefer writing from event handlers. A custom store that notifies during `subscribe()` and is written during the first connect paint follows up so the display matches. A reconnect or later paint that writes a store it reads follows up once. The spin cap of 8 still stops a later `render()` that keeps calling `update()`.
-
-:::
+- **`json(store)` in `render()` reads everything,** so the element renders after every change to that store.
+- **Do not change in `render()` what it reads,** as in `telemetry.renders += 1`. It runs again for that, two more times at most. Change stores in event handlers.
+- **It follows nothing before it has read something.** If the first `render()` throws before that, or stops at a plain variable, as in `if (!ready) return null`, call `this.update()` when it should run again. Better: put `ready` into a store.
+- **A store of another library is not followed.** [Listen to it yourself](../upgrading#other-store).
 
 ## Recipes
 
@@ -602,12 +593,13 @@ Without HTML from a server, `jods/html` does the same with less code. A `Node` t
 ## Lit interop {#lit}
 
 ```js
+import { onUpdate } from "jods";
 import { LitElement, html } from "lit";
 
 class LitCounter extends LitElement {
   connectedCallback() {
     super.connectedCallback();
-    this.stop = counter.subscribe(() => this.requestUpdate());
+    this.stop = onUpdate(counter, () => this.requestUpdate()); // reads nothing: runs for every change
   }
   disconnectedCallback() {
     this.stop?.();
@@ -621,20 +613,22 @@ class LitCounter extends LitElement {
 
 ## Still your job
 
-- Read the store in `render()`, such as `counter.count`. `subscribe()` passes no arguments (from 5.0 on). A callback that reads nothing runs after every change.
-- Dependencies are **re-tracked on every notification** (and on each `JodsElement` paint). Keys you start reading after a condition flips later are tracked on that run, and keys you stop reading no longer notify that subscriber.
+- Read the store in `render()`, such as `counter.count`. A callback of `onUpdate()` gets no arguments. One that reads nothing runs when anything has changed.
+- What is read is **noted anew on each run**. What you read only after a condition has changed is followed from then on, and what you stop reading is not followed any more.
 - Patch nodes in `render()`, return `html\`...\``, or return a `Node` / `Node[]` from `h(...)`. Do not reassign `innerHTML` (loses focus / input state). Prefer keyed list updates over wiping children. Returning `undefined` keeps an imperative paint. Returning `null` / `false` clears `this.root`. Returning `Node` / `Node[]` replaces `build(root)` style nodes; use `adoptedStyleSheets` or return the style node in the array.
 - Put user text in `textContent`, never as HTML.
 - In shadow DOM, listen on nodes inside `root`, not on the host (`event.target` is retargeted).
 - Call `this.update()` from custom property setters. `static props` setters and observed attributes already do this.
 
-A `render()` that throws is caught and logged with `console.error`. Fix the bug. If it threw before any store read, call `update()` (or change an observed attribute) so the element can subscribe and paint again. Connect-paint timing edge cases live under [Auto-tracking caveats](#several-stores).
+A `render()` that throws is caught and logged with `console.error`. Fix the bug. If it read something before, it runs again when that changes. If not, call `update()`. [What it follows](#several-stores)
 
 ## Plain `HTMLElement` {#html-element}
 
-Minimal recipe (~15 lines). You own the build guard and batching. It does not use `jods/element`.
+Minimal recipe (~15 lines). You own the build guard. It does not use `jods/element`.
 
 ```js
+import { onUpdate } from "jods";
+
 class XCounter extends HTMLElement {
   connectedCallback() {
     if (!this.built) {
@@ -643,7 +637,7 @@ class XCounter extends HTMLElement {
       this.querySelector("#inc").onclick = () => counter.count++;
       this.querySelector("#dec").onclick = () => counter.count--;
     }
-    this.stop = counter.subscribe(() => this.render());
+    this.stop = onUpdate(counter, () => this.render());
   }
   disconnectedCallback() {
     this.stop?.();
@@ -655,4 +649,4 @@ class XCounter extends HTMLElement {
 customElements.define("x-counter", XCounter);
 ```
 
-`subscribe()` calls back immediately, so the first render is sync. Batching (coalescing several mutations into one render) is something you'd add yourself with `queueMicrotask`.
+`onUpdate()` runs its callback at once for the first render, and then once for all changes of one event.

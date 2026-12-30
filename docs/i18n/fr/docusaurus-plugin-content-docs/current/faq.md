@@ -33,7 +33,7 @@ Soit vous avez changé autre chose que le store, soit `render()` ne lit pas le s
 
 ### Juste après un changement, mon code ou mon test voit encore l'ancienne page. Quand change-t-elle ? {#when-does-it-render}
 
-Le store change tout de suite, les valeurs `computed()` aussi. La page suit juste après la fin du code en cours, avec un seul rendu pour tous les changements. Pour regarder la page depuis votre code, faites d'abord `await Promise.resolve()`. Si un composant reçoit de nouvelles props d'un autre, attendez un peu plus : `await new Promise(done => setTimeout(done))`. `onUpdate()` est différent : il s'exécute tout de suite, à chaque écriture. [Plus](./guides/state-update-flow)
+Le store change tout de suite, les valeurs `computed()` aussi. Le reste suit une seule fois, juste après la fin du code en cours : d'abord les callbacks de `onUpdate()`, puis la page, avec un seul rendu pour tous les changements. Pour regarder la page à la ligne suivante, par exemple dans un test, appelez d'abord `flush()` de `jods`. [Plus](./guides/state-update-flow)
 
 ### Mon effet ou mon rendu tourne sans fin. Qu'ai-je fait de travers ? {#runs-forever}
 
@@ -171,11 +171,11 @@ Après `list.selected = list.rows[0]`, un objet est à deux endroits. Un changem
 
 ### Comment exécuter du code quand quelque chose change, et l'arrêter ? {#on-change}
 
-`const stop = onUpdate(app, () => document.title = app.title)`. Il s'exécute une fois maintenant, puis quand une chose qu'il a lue dans `app` a changé. Prendre une liste ou un objet sans lire les valeurs à l'intérieur n'entend pas ces écritures imbriquées. Il suit aussi les valeurs isolées qu'il lit dans d'autres stores, mais pas `json(autre)`. Appelez `stop()` pour y mettre fin. Pour envoyer des changements à un serveur, sautez la première exécution, sinon chaque chargement de la page envoie une requête : `app.subscribe(send, { skipInitialCall: true })`. [Plus](./api-reference#onupdate)
+`const stop = onUpdate(app, () => document.title = app.title)`. Il s'exécute une fois maintenant, puis quand une chose qu'il a lue dans `app` a changé. Prendre une liste ou un objet sans lire les valeurs à l'intérieur n'entend pas ces écritures imbriquées. Il suit aussi les valeurs isolées qu'il lit dans d'autres stores, mais pas `json(autre)`. Appelez `stop()` pour y mettre fin. Pour envoyer des changements à un serveur, [sautez la première exécution](./upgrading#skip-first), sinon chaque chargement de la page envoie une requête. [Plus](./api-reference#onupdate)
 
 ### Comment faire compter plusieurs changements comme un seul ? {#batch}
 
-Un composant ne fait de toute façon qu'un rendu. Pour `onUpdate()`, utilisez `batch(board, () => { ... })` de `jods/batch`. Le premier argument est le store. Un tour est déjà une étape d'annulation. Sur plusieurs tours, utilisez `history(board, { throttleMs })`. [Plus](./batch)
+C'est déjà le cas. Ceux qui écoutent sont prévenus une seule fois, quand votre code a fini, et tous les changements d'un tour sont une seule étape d'annulation. Sur plusieurs tours, utilisez `history(board, { throttleMs })`. [Plus](./guides/state-update-flow)
 
 ### Comment tout remettre aux valeurs de départ avec un bouton ? {#reset}
 
@@ -188,7 +188,7 @@ const options = store(start());
 const reset = () => Object.assign(options, start());
 ```
 
-Sinon, les mêmes listes et objets seraient partagés, et leurs changements resteraient. Une clé qui ne fait pas partie des valeurs de départ reste telle quelle. Un tour est déjà une étape d'annulation. Utilisez `batch()` pour que `onUpdate` s'exécute une fois.
+Sinon, les mêmes listes et objets seraient partagés, et leurs changements resteraient. Une clé qui ne fait pas partie des valeurs de départ reste telle quelle. Le tout est une seule mise à jour, et une seule étape d'annulation.
 
 ### Après un rechargement, ma date est un texte et ma Map est vide. Que peut contenir un store ? {#dates-and-maps}
 
@@ -287,17 +287,13 @@ Utilisez `.map()` avec une clé : `` ${todos.items.map(item => html`<li key=${it
 
 ### Comment réordonner des lignes par glisser-déposer ? {#drag-and-drop}
 
-Retenez l'id au début du glissement, et déplacez l'élément quand il est déposé. Un tour est déjà une étape d'annulation. Utilisez `batch()` pour que `onUpdate` ne voie pas un déplacement à moitié fait :
+Retenez l'id au début du glissement, et déplacez l'élément quand il est déposé. C'est une seule étape d'annulation :
 
 ```js
-import { batch } from "jods/batch";
-
 let dragged;
 function drop(index) {
-  batch(todos, () => {
-    const [item] = todos.items.splice(todos.items.findIndex(i => i.id === dragged), 1);
-    todos.items.splice(index, 0, item);
-  });
+  const [item] = todos.items.splice(todos.items.findIndex(i => i.id === dragged), 1);
+  todos.items.splice(index, 0, item);
 }
 
 html`${todos.items.map((item, index) => html`
@@ -310,13 +306,16 @@ Ce glisser-déposer ne fonctionne pas au clavier : ajoutez aussi des boutons pou
 
 ### Comment donner le focus à un champ qui vient d'apparaître ? {#focus-new-field}
 
-Changez le store, puis donnez le focus une fois le rendu terminé :
+Changez le store, dessinez, puis donnez le focus :
 
 ```js
+import { flush } from "jods";
+
 class NameField extends JodsElement {
   edit() {
     form.editing = true;
-    queueMicrotask(() => this.querySelector("input").focus());
+    flush(); // dessine le champ tout de suite
+    this.querySelector("input").focus();
   }
   render() {
     return form.editing

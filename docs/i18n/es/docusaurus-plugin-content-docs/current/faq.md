@@ -33,7 +33,7 @@ O cambiaste algo que no es el store, o `render()` no lee el store:
 
 ### Justo después de un cambio, mi código o mi prueba aún ve la página antigua. ¿Cuándo se actualiza? {#when-does-it-render}
 
-El store cambia enseguida, y los valores `computed()` también. La página se actualiza justo cuando termina el código actual, con un solo render para todos los cambios. Para mirar la página desde tu código, haz antes `await Promise.resolve()`. Si un componente recibe props nuevas de otro, espera un poco más: `await new Promise(done => setTimeout(done))`. `onUpdate()` es distinto: se ejecuta enseguida, con cada escritura. [Más](./guides/state-update-flow)
+El store cambia enseguida, y los valores `computed()` también. Lo demás llega una sola vez, justo cuando termina el código actual: primero los callbacks de `onUpdate()`, luego la página, con un solo render para todos los cambios. Para mirar la página en la línea siguiente, por ejemplo en un test, llama antes a `flush()` de `jods`. [Más](./guides/state-update-flow)
 
 ### Mi efecto o mi render se ejecuta sin fin. ¿Qué hice mal? {#runs-forever}
 
@@ -171,11 +171,11 @@ Tras `list.selected = list.rows[0]`, un objeto está en dos sitios. Un cambio en
 
 ### ¿Cómo ejecuto código cuando algo cambia, y cómo lo paro? {#on-change}
 
-`const stop = onUpdate(app, () => document.title = app.title)`. Se ejecuta una vez ahora, y otra vez cuando cambia algo que leyó en `app`. Tomar una lista o un objeto sin leer los valores de dentro no oye esas escrituras anidadas. También sigue los valores sueltos que lee de otros stores, pero no `json(otro)`. Llama a `stop()` para terminar. Para enviar cambios a un servidor, salta la primera ejecución, o cada carga de la página envía una petición: `app.subscribe(send, { skipInitialCall: true })`. [Más](./api-reference#onupdate)
+`const stop = onUpdate(app, () => document.title = app.title)`. Se ejecuta una vez ahora, y otra vez cuando cambia algo que leyó en `app`. Tomar una lista o un objeto sin leer los valores de dentro no oye esas escrituras anidadas. También sigue los valores sueltos que lee de otros stores, pero no `json(otro)`. Llama a `stop()` para terminar. Para enviar cambios a un servidor, [salta la primera ejecución](./upgrading#skip-first), o cada carga de la página envía una petición. [Más](./api-reference#onupdate)
 
 ### ¿Cómo hago que varios cambios cuenten como uno? {#batch}
 
-Un componente ya renderiza una sola vez. Para `onUpdate()`, usa `batch(board, () => { ... })` de `jods/batch`. El primer argumento es el store. Un turno ya es un paso de deshacer. En varios turnos, usa `history(board, { throttleMs })`. [Más](./batch)
+Ya cuentan como uno. Quien escucha se entera una sola vez, cuando tu código termina, y todos los cambios de un turno son un solo paso de deshacer. En varios turnos, usa `history(board, { throttleMs })`. [Más](./guides/state-update-flow)
 
 ### ¿Cómo vuelvo todo a los valores iniciales con un botón? {#reset}
 
@@ -188,7 +188,7 @@ const options = store(start());
 const reset = () => Object.assign(options, start());
 ```
 
-Si no, se compartirían las mismas listas y objetos, y sus cambios se quedarían. Una clave que no está entre los valores iniciales se queda como está. Un turno ya es un paso de deshacer. Usa `batch()` para que `onUpdate` se ejecute una vez.
+Si no, se compartirían las mismas listas y objetos, y sus cambios se quedarían. Una clave que no está entre los valores iniciales se queda como está. Todo es una sola actualización, y un solo paso de deshacer.
 
 ### Tras recargar, mi fecha es texto y mi Map está vacío. ¿Qué puede guardar un store? {#dates-and-maps}
 
@@ -287,17 +287,13 @@ Usa `.map()` con una clave: `` ${todos.items.map(item => html`<li key=${item.id}
 
 ### ¿Cómo reordeno filas arrastrándolas? {#drag-and-drop}
 
-Recuerda el id cuando empieza el arrastre, y mueve el elemento cuando se suelta. Un turno ya es un paso de deshacer. Usa `batch()` para que `onUpdate` no vea un movimiento a medias:
+Recuerda el id cuando empieza el arrastre, y mueve el elemento cuando se suelta. Es un solo paso de deshacer:
 
 ```js
-import { batch } from "jods/batch";
-
 let dragged;
 function drop(index) {
-  batch(todos, () => {
-    const [item] = todos.items.splice(todos.items.findIndex(i => i.id === dragged), 1);
-    todos.items.splice(index, 0, item);
-  });
+  const [item] = todos.items.splice(todos.items.findIndex(i => i.id === dragged), 1);
+  todos.items.splice(index, 0, item);
 }
 
 html`${todos.items.map((item, index) => html`
@@ -310,13 +306,16 @@ Arrastrar así no funciona con el teclado, así que añade también botones para
 
 ### ¿Cómo pongo el foco en un campo que acaba de aparecer? {#focus-new-field}
 
-Cambia el store, y pon el foco cuando termine el render:
+Cambia el store, dibuja y pon el foco:
 
 ```js
+import { flush } from "jods";
+
 class NameField extends JodsElement {
   edit() {
     form.editing = true;
-    queueMicrotask(() => this.querySelector("input").focus());
+    flush(); // dibuja el campo ahora
+    this.querySelector("input").focus();
   }
   render() {
     return form.editing

@@ -60,7 +60,7 @@ class NoteEditor extends JodsElement {
 NoteEditor.define("note-editor");
 ```
 
-`render()` reads `canUndo` and `canRedo`, so the buttons follow by themselves. After a write, `canUndo` is already `true` if you read it in the same turn. `render()` and `onUpdate` that track it run in the microtask that seals the step.
+`render()` reads `canUndo` and `canRedo`, so the buttons follow by themselves. After a change, `canUndo` is `true` at once.
 
 From 4.6 on, the methods also work on their own, as in `@click=${noteHistory.undo}` or `const { undo, redo } = noteHistory`. With an older version, write `@click=${() => noteHistory.back()}`: `undo`, `redo`, `canUndo` and `canRedo` were called `back`, `forward`, `canBack` and `canForward`.
 
@@ -90,7 +90,7 @@ function Counter() {
 
 ## What is one step? {#steps}
 
-- **One turn is one step.** Writes in one synchronous JavaScript turn group into a single undo step, sealed in a microtask. A click handler that writes twice is one Undo. Call `flush()` to seal a step now, then go on writing for a new one. Use `{ throttleMs }` to group writes across turns into one undo step. [`batch()`](./batch) is synchronous and only holds back store subscriber calls until the callback returns.
+- **One turn is one step.** Everything that one click changes is one undo step, however many writes it takes. For values that change over a longer time, use `{ throttleMs }`.
 - **Typed text is one step.** The step ends after a pause of a second, or when anything else is written: another field, a button, another tab, `jods/sync`. Deleting or pasting begins a new step, so that undo can bring the text back. A checkbox, a slider and a list to choose from are a step each time. It works when the `input` handler writes to the store, not when a timer or a request does so later. Before 4.7, each letter is a step.
 - **With `throttleMs: 300`,** all changes within 300 ms of the first one are one step. That suits values that change by themselves, such as an answer that arrives in parts. The next change after that starts a new step.
 - **`flush()` ends a step now.** Going on in the same field then starts a new one.

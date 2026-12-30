@@ -72,7 +72,7 @@ stream(socket, chat, (msg, store) => {
 | `transform` | `(event) => any` | Remodèle ou convertit avant la validation |
 | `schema` | Type Zod ou prédicat | Valide chaque événement ; les événements invalides sont ignorés |
 | `throttleMs` | `number` (ms) | Met les événements en file et les vide ensemble au plus une fois par fenêtre |
-| `batch` | `boolean` | Regroupe chaque vidage dans un seul `batch(store, fn)` depuis `jods/batch` |
+| `batch` | `boolean` | Prend ensemble tous les événements qui arrivent dans un tour, comme un seul changement |
 | `parseJson` | `boolean` | Applique automatiquement `JSON.parse` aux payloads `event.data` de type chaîne |
 | `eventName` | `string` | Nom d'événement pour les sources `EventTarget` / `EventEmitter` |
 | `ssrSafe` | `boolean` (par défaut `true`) | Ignore les sources uniquement navigateur pendant le SSR |
@@ -214,7 +214,7 @@ stream(socket, telemetry, {
 
 ## Contre-pression
 
-Les streams à fort volume peuvent saturer l'UI. Utilisez `throttleMs` pour mettre les événements en file et les appliquer lors de vidages périodiques. Chaque vidage regroupé (throttle ou `batch: true`) s'exécute dans `batch(store, fn)` depuis `jods/batch`, de sorte que les abonnés se déclenchent **une fois par vidage** :
+Les streams à fort volume peuvent saturer l'UI. Utilisez `throttleMs` pour mettre les événements en file et les appliquer lors de vidages périodiques. Les abonnés sont prévenus **une fois par vidage** :
 
 ```javascript
 stream(socket, store, {

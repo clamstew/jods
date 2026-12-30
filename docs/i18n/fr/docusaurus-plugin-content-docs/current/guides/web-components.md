@@ -411,6 +411,7 @@ Avec `linkedom`, définissez trois variables globales :
 import { parseHTML } from "linkedom";
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { flush } from "jods";
 
 const { document, HTMLElement, customElements } = parseHTML(
   "<html><body></body></html>"
@@ -418,11 +419,11 @@ const { document, HTMLElement, customElements } = parseHTML(
 Object.assign(globalThis, { document, HTMLElement, customElements });
 await import("./my-counter.js"); // after the globals exist
 
-test("the counter counts", async () => {
+test("the counter counts", () => {
   const el = document.createElement("my-counter");
   document.body.append(el);
   el.querySelector("button").click();
-  await Promise.resolve(); // renders are batched into the next microtask
+  flush(); // draws what the click has changed
   assert.equal(el.querySelector("b").textContent, "1");
 });
 ```
@@ -460,7 +461,7 @@ Commencez par `jods/html`. Les autres servent quand la taille compte davantage.
 
 **Pourquoi certains composants ont-ils `build()` ?** `jods/html` met à jour les éléments sur place : `render()` suffit donc. Avec les deux autres, vous gardez les éléments vous-même : `build(root)` s'exécute une fois et les crée, et `render()` s'exécute à chaque changement et les met à jour.
 
-Vous utilisez déjà Lit ? Gardez-le : appelez `this.requestUpdate()` depuis `store.subscribe()`. Voir [Lit](./web-components-reference#lit).
+Vous utilisez déjà Lit ? Gardez-le : appelez `this.requestUpdate()` dans `onUpdate()`. Voir [Lit](./web-components-reference#lit).
 
 ## Comparé à l'écriture à la main {#by-hand}
 

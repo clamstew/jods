@@ -64,7 +64,7 @@ TodoApp.define("todo-app");
       'Change the store directly: todos.items.push(x), todo.done = true. No copies with map() or {...}. Removing with filter() is fine.',
       "computed: read todos.left, without () or .value.",
       "persist(store, key) loads at once and saves by itself, undone changes too. When validate returns false, the start values stay. Open tabs follow each other too, so do not add sync for that. What belongs to one tab goes in another store.",
-      "Undo is .undo(), redo is .redo(). history() after persist(). One turn is one step; `${h.currentIndex} / ${h.length}`; travelTo(h.length) is latest. Across turns, { throttleMs }. batch() only delays subscriber calls until the callback returns.",
+      "Undo is .undo(), redo is .redo(). history() after persist(). One turn is one step; `${h.currentIndex} / ${h.length}`; travelTo(h.length) is latest. Across turns, { throttleMs }.",
       "html: @event, .property (inputs, textarea, objects), ?attribute (on or off), attribute=${value}, key=${id} on a row's first element. Text is escaped. null and false show nothing. Return one template, never a bare list.",
       '@submit does not reload the page: no preventDefault(). Other buttons in a form need type="button".',
       'Edit form with Save: <form @submit=${e => { todo.text = e.target.elements.text.value; e.target.reset(); }}> with <input name="text" value=${todo.text}>. Not .value= here: each render would put the saved text back. In a <textarea>: .defaultValue=. As a component, with a key: <main><todo-edit key=${todo.id} .todo=${todo}></todo-edit></main> (before 5.0, key only works in its own html: ${html`<todo-edit key=...>`}). No copied draft.',
@@ -112,24 +112,23 @@ stop();
       "For logging and requests. Components do not need it.",
       "Runs again when something it read changed. It gets no arguments: read from the store.",
       "Runs once at the start too, before any change. Skip that call when you send changes to a server.",
-      "Then once per write. Several writes as one: jods/batch.",
+      "Then once when your code is done, however many writes it made. Does the next line need the result, as in a test? Call flush() from jods first.",
     ],
   },
   batch: {
-    subpath: "jods/batch",
-    code: `import { store, onUpdate } from "jods";
-import { batch } from "jods/batch";
+    subpath: "jods",
+    code: `import { store, flush, onUpdate } from "jods";
 
 const user = store({ name: "Ada", age: 36 });
 onUpdate(user, () => console.log(user.name, user.age));
 
-batch(user, () => {
-  user.name = "Grace";
-  user.age = 40;
-}); // logs once
+user.name = "Grace";
+user.age = 40;
+flush(); // logs "Grace 40", once
 `,
     notes: [
-      "Only for onUpdate, subscribe, and history without throttleMs. Components render once per event anyway.",
+      "Several writes are one update and one undo step already: write them one after the other. onUpdate, components and undo hear once, when your code is done.",
+      "flush() is for code whose next line needs the result, for example to focus a field that is only drawn now. batch(user, () => { ... }) from jods/batch does the same: when it returns, the page is drawn.",
     ],
   },
   diff: {
@@ -594,7 +593,7 @@ NoteEditor.define("note-editor");
 `,
     notes: [
       "Typed text is one step, until a pause of a second or another change. Deleting or pasting begins a new step. For values that change by themselves, such as an answer that arrives in parts: { throttleMs: 300 }. Before jods 4.7, each letter is a step.",
-      "One turn of writes is one step, also two writes in one click. Across turns, use { throttleMs }. batch() from jods/batch is synchronous and only delays store subscriber calls until the callback returns. Call flush() to seal a step now.",
+      "One turn of writes is one step, also two writes in one click. Across turns, use { throttleMs }. Call h.flush() to end a step now.",
       "Each step keeps only what changed, not a full snapshot. No entries, getEntries(), or getCurrentIndex(). Use reactive currentIndex and length: `${h.currentIndex} / ${h.length}`; travelTo(h.length) is the latest. Put what should not be undone in another store.",
       "Replace a Date to record a step. An in-place Date mutation is unseen by the store; undo() keeps the same Date object, as with a Map. Added methods and computed stay; a replaced computed comes back on undo.",
       "With persist: call history() after persist(), or Undo removes what was loaded.",

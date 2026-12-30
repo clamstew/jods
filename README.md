@@ -158,11 +158,11 @@ function AcornStash() {
 | --- | --- |
 | 🧱 **Web Components** | `jods/html` + `jods/element`, or `jods/h` / `jods/list` for the smallest bundle |
 | ☁️ **Zero dependencies** | Tiny core; ESM + CJS |
-| 🔄 **Reactive `store()`** | Direct mutation + `onUpdate` / `subscribe` |
+| 🔄 **Reactive `store()`** | Direct mutation + `onUpdate` |
 | 🧮 **`computed()`** | Built-in derived values |
 | 📸 **`json()` snapshots** | Cached, structural sharing |
 | 🔍 **`diff()`** | Change detection baked in |
-| 🔋 **Batched updates** | `batch(store, fn)` from `jods/batch` |
+| 🔋 **Many writes, one update** | Nothing to do for it. `flush()` when the next line needs the page |
 | 🌍 **Localization** | Opt-in `jods/i18n` over a plain locale + messages store |
 | ⚛️ **React / Preact** | `useJods` via `useSyncExternalStore` |
 | 💾 **Persist** | `jods/persist`, lean `jods/persist/local` / `session` / `indexeddb`, adapters |

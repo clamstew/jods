@@ -33,7 +33,7 @@ Either you changed something that is not the store, or `render()` does not read 
 
 ### Right after a change, my code or test still sees the old page. When does it update? {#when-does-it-render}
 
-The store changes at once, `computed()` values too. The page follows right after the current code has finished, with one render for all changes. To look at the page in your code, first `await Promise.resolve()`. If a component gets new props from another one, wait a little longer: `await new Promise(done => setTimeout(done))`. `onUpdate()` is different: it runs at once, for each write. [More](./guides/state-update-flow)
+The store changes at once, `computed()` values too. The rest follows once, right after the current code has finished: first `onUpdate()` callbacks, then the page, with one render for all changes. To look at the page in the next line, for example in a test, call `flush()` from `jods` first. [More](./guides/state-update-flow)
 
 ### My effect or render runs forever. What did I do wrong? {#runs-forever}
 
@@ -171,11 +171,11 @@ After `list.selected = list.rows[0]`, one object is in two places. A change to o
 
 ### How do I run code when something changes, and stop it again? {#on-change}
 
-`const stop = onUpdate(app, () => document.title = app.title)`. It runs once now, and again when something it read in `app` has changed. Taking a list or an object without reading the values inside it does not hear of those nested writes. It also follows single values that it reads from other stores, but not `json(other)`. Call `stop()` to end it. To send changes to a server, skip the first run, or each page load sends a request: `app.subscribe(send, { skipInitialCall: true })`. [More](./api-reference#onupdate)
+`const stop = onUpdate(app, () => document.title = app.title)`. It runs once now, and again when something it read in `app` has changed. Taking a list or an object without reading the values inside it does not hear of those nested writes. It also follows single values that it reads from other stores, but not `json(other)`. Call `stop()` to end it. To send changes to a server, [skip the first run](./upgrading#skip-first), or each page load sends a request. [More](./api-reference#onupdate)
 
 ### How do I make several changes count as one? {#batch}
 
-A component renders once anyway. For `onUpdate()`, use `batch(board, () => { ... })` from `jods/batch`. The first argument is the store. One turn is already one undo step. Across turns, use `history(board, { throttleMs })`. [More](./batch)
+They do already. Who listens hears once, when your code is done, and all changes of one turn are one undo step. Across turns, use `history(board, { throttleMs })`. [More](./guides/state-update-flow)
 
 ### How do I set everything back to the start values with one button? {#reset}
 
@@ -188,7 +188,7 @@ const options = store(start());
 const reset = () => Object.assign(options, start());
 ```
 
-The same lists and objects would otherwise be shared, and the changes in them would stay. A key that is not among the start values stays as it is. One turn is already one undo step. Use `batch()` so `onUpdate` runs once.
+The same lists and objects would otherwise be shared, and the changes in them would stay. A key that is not among the start values stays as it is. All of it is one update, and one undo step.
 
 ### After a reload, my date is text and my Map is empty. What can a store hold? {#dates-and-maps}
 
@@ -287,17 +287,13 @@ Use `.map()` with a key: `` ${todos.items.map(item => html`<li key=${item.id}>${
 
 ### How do I reorder rows with drag and drop? {#drag-and-drop}
 
-Remember the id when the drag starts, and move the item when it is dropped. One turn is already one undo step. Use `batch()` so `onUpdate` does not see a half move:
+Remember the id when the drag starts, and move the item when it is dropped. That is one undo step:
 
 ```js
-import { batch } from "jods/batch";
-
 let dragged;
 function drop(index) {
-  batch(todos, () => {
-    const [item] = todos.items.splice(todos.items.findIndex(i => i.id === dragged), 1);
-    todos.items.splice(index, 0, item);
-  });
+  const [item] = todos.items.splice(todos.items.findIndex(i => i.id === dragged), 1);
+  todos.items.splice(index, 0, item);
 }
 
 html`${todos.items.map((item, index) => html`
@@ -310,13 +306,16 @@ Dragging like this does not work with the keyboard, so add buttons for up and do
 
 ### How do I focus a field that has just appeared? {#focus-new-field}
 
-Change the store, and focus when the render is done:
+Change the store, draw, and focus:
 
 ```js
+import { flush } from "jods";
+
 class NameField extends JodsElement {
   edit() {
     form.editing = true;
-    queueMicrotask(() => this.querySelector("input").focus());
+    flush(); // draws the field now
+    this.querySelector("input").focus();
   }
   render() {
     return form.editing
