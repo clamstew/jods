@@ -1,15 +1,19 @@
 // node random.mjs <folder> [programs]: like check.mjs, but three people do things by chance. It uses only the page, so it works for every app that does task.md.
 // env: SEED (first one), JOBS (worlds at once), STEPS, UNDO=0|1 (only without, only with), CLOCKS=0 (all clocks are right), SHOW=1 (what they did, of each wrong one)
 import { spawn } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { connect, createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { launch } from "../browser.mjs";
 const { env } = process;
 const folder = resolve(process.argv[2]), programs = +process.argv[3] || 20, browser = await launch();
-// START="/path/bin/jods.mjs todo-app.js --data DATA" for an app without a server.js of its own: DATA is the folder for what has to stay
+// START="/path/bin/jods.mjs todo-app.js --data DATA" for an app without a server.js of its own: DATA is the folder for what has to stay.
+// START=npm: what package.json has at "start"
 const start = (data) => process.env.START?.replace("DATA", data).split(" ") ?? ["server.js"];
+const run = (data, options) => process.env.START === "npm"
+  ? spawn("sh", ["-c", "exec env " + JSON.parse(readFileSync(folder + "/package.json", "utf8")).scripts.start], { ...options, env: { ...options.env, PATH: folder + "/node_modules/.bin:" + process.env.PATH } })
+  : spawn(process.execPath, start(data), options);
 const wait = (ms) => new Promise((done) => setTimeout(done, ms)), same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const chance = (seed) => () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const listen = (fn) => new Promise((done) => { const s = createServer(fn).listen(0, () => done(s)); });
@@ -36,7 +40,7 @@ async function world(seed) {
   const random = chance(seed), n = (k) => Math.floor(random() * k), log = [], say = (...x) => log.push(x.join(" ")), undo = env.UNDO ? env.UNDO === "1" : seed % 2 === 1;
   const data = mkdtempSync(tmpdir() + "/todo-"), free = await listen(), port = free.address().port; await new Promise((done) => free.close(done));
   let child, isUp = false, errors = [], count = 0; const people = [];
-  const up = async () => { child = spawn(process.execPath, start(data), { cwd: folder, env: { ...env, PORT: port, DATA: data }, stdio: "ignore" }); for (let k = 0; ; k++) { try { if ((await fetch(`http://localhost:${port}/`)).ok) break; } catch {} if (k > 200) throw Error("the server does not start"); await wait(50); } isUp = true; };
+  const up = async () => { child = run(data, { cwd: folder, env: { ...env, PORT: port, DATA: data }, stdio: "ignore" }); for (let k = 0; ; k++) { try { if ((await fetch(`http://localhost:${port}/`)).ok) break; } catch {} if (k > 200) throw Error("the server does not start"); await wait(50); } isUp = true; };
   const down = async () => { isUp = false; const gone = new Promise((done) => child.once("exit", done)); child.kill("SIGKILL"); await gone; };
   /** Somebody with an own computer, an own clock and an own line to the server */
   const person = async (name, skew) => {
