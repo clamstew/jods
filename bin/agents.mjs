@@ -9,17 +9,17 @@ const versions = ["2025-11-25", "2025-06-18", "2025-03-26"];
 /** What an agent is told */
 const tools = [{
   name: "read",
-  description: "The data of the app, and what waits for a yes. Also what happened since your last read, if there is something: decided (yes or no to what you proposed, and said, if they wrote why), changed (what people changed themselves), said (what they wrote to you). people: how many have the page open right now.",
-  inputSchema: { type: "object", properties: { wait: { type: "boolean", description: "true: the answer comes when people have decided about everything that waits, or wrote something, after 50 seconds at the latest" } } },
+  description: "The data of the app, what waits for a yes, and people: how many have the page open right now. Every answer, also of propose and say, has what happened since the one before, if there is something: decided (yes or no to what you proposed, and said, if they wrote why), changed (what people changed themselves), said (what they wrote to you. OK: they pressed the button below your message).",
+  inputSchema: { type: "object", properties: { wait: { type: "boolean", description: "true: the answer comes when people have decided about everything that waits, or wrote to you, after 50 seconds at the latest. What they change themselves does not end it" } } },
   annotations: { readOnlyHint: true },
 }, {
   name: "code",
-  description: "The code of the page, it is short. It says what the data means: units, formats, which keys a new row needs, and whether the order of a list matters.",
+  description: "The code of the page, it is short. It says what the data means: units, formats, which keys a new row needs. People see rows in the order of the list, unless this code sorts them.",
   inputSchema: { type: "object", properties: {} },
   annotations: { readOnlyHint: true },
 }, {
   name: "propose",
-  description: `Proposes changes of the data. The answer comes at once, and says what waits now. People see each change in the page, with your reason, and say yes or no to it. Until then nothing is changed, however long it takes. What people write in the meantime stays.
+  description: `Proposes changes of the data. The answer comes at once, and says what waits now: names is how people see the new order of a list. People see each change in the page, with your reason, and say yes or no to it. Until then nothing is changed, however long it takes. What people write in the meantime stays.
 What waits can be changed: set a key of a new row again, or remove the new row. A change is gone when you set the value that is there now.`,
   inputSchema: {
     type: "object",
@@ -36,7 +36,7 @@ What waits can be changed: set a key of a new row again, or remove the new row. 
             path: { type: "array", items: { type: ["string", "number"] }, description: 'The keys that lead there. A row of a list by its id, not by its position: ["todos", "a1", "done"]. For add: the list, ["todos"]' },
             value: { description: "For set and add. A new row gets its id by itself" },
             before: { type: ["string", "number"], description: "For add and move: the id of the row that comes right after it. Without it: the end of the list. Several rows before the same one stay in your order" },
-            order: { type: "array", items: { type: ["string", "number"] }, description: "For move, with the path of a list: the ids of its rows in the new order. Rows that you leave out stay where they are" },
+            order: { type: "array", items: { type: ["string", "number"] }, description: "For move, with the path of a list: the ids of its rows in the new order. Rows that you leave out keep their position" },
             why: { type: "string", description: "A few words for the people who decide, for example: twice in the list, or: my guess, please check the price" },
           },
         },
@@ -47,16 +47,18 @@ What waits can be changed: set a key of a new row again, or remove the new row. 
   annotations: { destructiveHint: false },
 }, {
   name: "say",
-  description: "A short message to the people in the page, for example an answer to what they said, or a question about the data. They see one at a time, the last one. What they write back comes with read.",
+  description: "A short message to the people in the page, for example an answer to what they said, or a question about the data. They see one at a time, the last one. What they write back comes with your next answer.",
   inputSchema: { type: "object", required: ["text"], properties: { text: { type: "string" } } },
   annotations: { destructiveHint: false },
 }];
 const instructions = `People and agents work in this app at the same time.
 1. read gives the data, code says what it means.
 2. propose changes. People see each one in the page and say yes or no. Say why, in a few words: they see that too.
-3. read with wait: true answers when they have decided. If nobody does for a while, tell the person who asked you, and read again later. Do not propose again what they refused, unless they said how they want it.`;
+3. read with wait: true answers when they have decided. If nobody does for a while, tell the person who asked you, and read again later. Do not propose again what they refused, unless they said how they want it.
+4. If this server does not answer, the app starts anew. Try again in a few seconds: nothing of this is lost.`;
 
 const isList = Array.isArray, isObject = (v) => typeof v === "object" && v !== null && !isList(v);
+const sorted = (_, v) => (isObject(v) ? Object.fromEntries(Object.entries(v).sort()) : v), like = (a, b) => JSON.stringify(a, sorted) === JSON.stringify(b, sorted);
 /** The place of a row. Rows without an id of their own count by their position, as in what waits. */
 const placeOf = (list, id) => {
   const at = list.findIndex((row) => (isObject(row) ? row.id : row) === id);
@@ -69,7 +71,7 @@ const walk = (data, path) => path.reduce((at, step, i) => {
   if (next === undefined) throw new Error(`There is nothing at ${say(path.slice(0, i + 1))}. There is: ${say(isList(at) ? ids(at) : isObject(at) ? Object.keys(at) : at).slice(0, 500)}`);
   return next;
 }, data);
-/** Does one change in plain data. first: the data before the others. Gives back the way to what is different now */
+/** Does one change in plain data. first: the data before the others. Gives back the way to what is different now, and true if nothing is */
 const change = (data, { op, path, value, before, order }, first) => {
   if (!isList(path) || !path.length) throw new Error("path is a list of keys that is not empty");
   const list = (at) => {
@@ -88,7 +90,7 @@ const change = (data, { op, path, value, before, order }, first) => {
     const into = list(path), named = isObject(value) && !into.some((row) => !isObject(row) || row.id === undefined);
     const row = named ? { id: randomUUID(), ...value } : value;
     if (named && placeOf(into, row.id) >= 0) throw new Error(`There is a row ${say(row.id)} already`);
-    return [...path, put(into, row)];
+    return [[...path, put(into, row)]];
   }
   if (op === "move" && order) {
     if (!isList(order)) throw new Error("order is a list of ids");
@@ -100,32 +102,33 @@ const change = (data, { op, path, value, before, order }, first) => {
       return at;
     });
     if (new Set(from).size !== from.length) throw new Error("order names a row twice");
-    const moved = from.map((at) => rows[at]);
+    const moved = from.map((at) => rows[at]), was = [...rows];
     from.sort((a, b) => a - b).forEach((at, i) => (rows[at] = moved[i]));
-    return path;
+    return [path, was.every((row, i) => row === rows[i])];
   }
   const key = path.at(-1), above = path.slice(0, -1), parent = walk(data, above);
   if (op === "move") {
-    const from = list(above), [row] = [walk(data, path)];
+    const from = list(above), row = walk(data, path), was = [...from];
     from.splice(placeOf(from, key), 1);
     put(from, row);
-    return above;
+    return [above, was.every((row, i) => row === from[i])];
   }
   if (op !== "set" && op !== "remove") throw new Error(`op is one of set, add, remove, move`);
   if (isList(parent)) {
     const row = walk(data, path), at = placeOf(parent, key);
-    if (op === "remove") parent.splice(at, 1);
-    else parent[at] = isObject(row) && isObject(value) && "id" in row ? { ...value, id: row.id } : value;
-    return path;
+    if (op === "remove") return parent.splice(at, 1), [path];
+    parent[at] = isObject(row) && isObject(value) && "id" in row ? { ...value, id: row.id } : value;
+    return [path, like(row, parent[at])];
   }
   if (!isObject(parent)) throw new Error(`${say(above)} is a value and has no keys`);
   if (op === "set") {
+    const was = parent[key];
     parent[key] = value;
-    return path;
+    return [path, like(was, value)];
   }
   walk(data, path); // says so, if there is nothing
   delete parent[key];
-  return path;
+  return [path];
 };
 
 /** What is there, or undefined */
@@ -143,13 +146,17 @@ const title = (row) => {
   return String(row.title || row.text || row.name || texts.find((v) => /\p{L}{2}/u.test(v) && !/^[\da-f]{8}-[\da-f-]{27}$/i.test(v)) || texts[0] || say(row));
 };
 /** The same for the same change, also after it went to a page and came back */
-const exact = ({ kind, path, was, is }) => JSON.stringify([kind, path, was ?? null, is ?? null], (_, v) => (isObject(v) ? Object.fromEntries(Object.entries(v).sort()) : v));
-/** A change in the words of `propose` */
-const told = ({ kind, path, was, is, why }, board) => {
-  const row = kind === "add" && isList(look(board, path.slice(0, -1))), because = why && { why };
-  if (kind === "order") return { op: "move", path, order: ids(is), ...because };
-  if (row) return { op: "add", path: path.slice(0, -1), value: is, ...because };
-  return { op: kind === "remove" ? kind : "set", path, ...(was !== undefined && { was }), ...(kind !== "remove" && { value: is }), ...because };
+const exact = ({ kind, path, was, is }) => JSON.stringify([kind, path, was ?? null, is ?? null], sorted);
+/**
+ * A change in the words of `propose`. rows: the lists with everything in them. there: what is there already, for the place of a new row.
+ * One after the other they give `rows`: what is gone, then what is new, then the order of all of it
+ */
+const told = ({ kind, path, was, is }, rows, there, why) => {
+  const above = path.slice(0, -1), into = look(there, above), because = why && { why };
+  if (kind === "order") return { op: "move", path, order: ids(is), names: is.map(title).join(", ").slice(0, 1000), ...because };
+  if (kind !== "add" || !isList(into)) return { op: kind === "remove" ? kind : "set", path, ...(was !== undefined && { was }), ...(kind !== "remove" && { value: is }), ...because };
+  const all = look(rows, above), next = all.slice(placeOf(all, path.at(-1)) + 1).find((row) => isObject(row) && placeOf(into, row.id) >= 0);
+  return { op: "add", path: above, value: is, ...(next && { before: next.id }), ...because };
 };
 /** What is different between two states of the data */
 const between = (was, is) => {
@@ -177,13 +184,21 @@ export const agents = ({ names, room, code, url, version, kept }) => {
     if (!views.has(at)) views.set(at, { people: 0, seen: store({ address: at, rows: [], note: "" }) });
     return views.get(at);
   };
-  const waits = ({ plan, board, whys }) => plan.changes.map((one) => {
-    const what = told({ ...one, why: whys.get(say([one.kind, one.path])) }, board);
-    if (what.op !== "add") return what;
-    // The next row that is there already
-    const rows = look(plan.store, what.path), there = look(board, what.path), next = rows.slice(placeOf(rows, one.path.at(-1)) + 1).find((row) => isObject(row) && placeOf(there, row.id) >= 0);
-    return { ...what, ...(next && { before: next.id }) };
-  });
+  const why = ({ whys }, { kind, path }) => whys.get(say([kind, path]));
+  const waits = (one) => one.plan.changes.map((change) => told(change, one.plan.store, one.board, why(one, change)));
+  const follow = (data, { yes, ...what }) => {
+    try {
+      if (yes) change(data, what);
+    } catch {
+      // Somebody took away what it is in, before they said yes
+    }
+  };
+  /** The data as the agent knows it: that of its last answer, with what it proposed and people have accepted since */
+  const known = ({ last, decided, board }) => {
+    const data = structuredClone(last ?? json(board));
+    if (last) decided.forEach((one) => follow(data, one));
+    return data;
+  };
   const save = () => {
     const all = Object.fromEntries([...works].map(([at, one]) => [at, { waiting: waits(one), note: one.seen.note, decided: one.decided, said: one.said, last: one.last }]));
     const text = say({ ...before, ...all });
@@ -192,7 +207,7 @@ export const agents = ({ names, room, code, url, version, kept }) => {
   const idle = ({ plan, seen }) => !plan.changes.length && !seen.note;
   const wake = (one) => one.waiters.splice(0).forEach((answer) => answer());
   const show = (one) => {
-    const { at, board, plan, whys, seen } = one;
+    const { at, board, plan, seen } = one;
     seen.rows = plan.changes.map(({ kind, path, was, is }) => {
       // The way to it, with the names that people know: Saturday, Dinner near the hotel, cost
       const where = path.slice(0, -1).flatMap((key, i) => {
@@ -200,15 +215,15 @@ export const agents = ({ names, room, code, url, version, kept }) => {
         return isObject(step) && step.id !== undefined ? title(step) : isList(step) && i < path.length - 2 ? [] : String(key);
       });
       const list = isList(look(board, path.slice(0, -1))), name = kind === "order" ? is.map(title).join(", ") : list ? title(kind === "remove" ? was : is) : "";
-      return { id: say([at, kind, path]), kind, path, was: was ?? null, is: is ?? null, where: list ? where : [...where, String(path.at(-1))], name, why: whys.get(say([kind, path])) ?? "" };
+      return { id: say([at, kind, path]), kind, path, was: was ?? null, is: is ?? null, where: list ? where : [...where, String(path.at(-1))], name, why: why(one, { kind, path }) ?? "" };
     });
     if (idle(one)) wake(one);
     save();
   };
-  /** Does all of the changes, or none */
+  /** Does all of the changes, or none. Gives back what the agent should know about them */
   const put = ({ board, plan, whys }, changes, instead) => {
-    const asked = json(instead ? board : plan.store), answer = structuredClone(asked);
-    const ways = changes.map((what, i) => {
+    const asked = json(instead ? board : plan.store), answer = structuredClone(asked), waited = new Set(plan.changes.map(exact));
+    const done = changes.map((what, i) => {
       try {
         return change(answer, what, asked);
       } catch (error) {
@@ -220,10 +235,15 @@ export const agents = ({ names, room, code, url, version, kept }) => {
     const old = new Map(whys);
     whys.clear();
     for (const { kind, path } of plan.changes) {
-      const key = say([kind, path]), about = changes.filter(({ op }, i) => (op === "move") === (kind === "order") && ways[i].every((step, k) => step === path[k]));
+      const key = say([kind, path]), about = changes.filter(({ op }, i) => (op === "move") === (kind === "order") && done[i][0].every((step, k) => step === path[k]));
       const why = about.length ? [...new Set(about.map((what) => what.why).filter(Boolean))].join(". ").slice(0, 500) : old.get(key);
       if (why) whys.set(key, why);
     }
+    const all = plan.changes.length, more = plan.changes.filter((change) => !waited.has(exact(change))).length;
+    return [
+      all ? `${all} ${all === 1 ? "change waits" : "changes wait"} for a yes in the page${more < all ? `, ${more} of them new` : ""}` : "Nothing waits for a yes",
+      ...done.flatMap(([, same], i) => (same ? [`Change ${i + 1} changes nothing, it is like that already`] : [])),
+    ];
   };
   const workAt = (at) => {
     if (!works.has(at)) {
@@ -257,11 +277,12 @@ export const agents = ({ names, room, code, url, version, kept }) => {
   };
   /** What the agent does not know yet. sent(): now it does */
   const news = (one) => {
-    const { at, board, last } = one, decided = [...one.decided], said = [...one.said], data = structuredClone(json(board)), accepted = new Set(decided.filter(({ yes }) => yes).map((d) => d.exact));
-    const changed = last ? between(last, data).filter((c) => !accepted.has(exact(c))).map((c) => told(c, board)) : [];
+    const { at, board, last } = one, decided = [...one.decided], said = [...one.said], data = structuredClone(json(board));
+    const before = known(one), changed = last ? between(before, data).map((change) => told(change, data, before)) : [];
     return {
       data,
-      more: { waiting: waits(one), people: view(at).people, ...(decided.length && { decided: decided.map((d) => d.told) }), ...(changed.length && { changed }), ...(said.length && { said: said.map(({ words }) => words) }) },
+      now: { waiting: waits(one), people: view(at).people },
+      since: { ...(decided.length && { decided }), ...(changed.length && { changed }), ...(said.length && { said: said.map(({ words }) => words) }) },
       sent() {
         one.decided = one.decided.filter((d) => !decided.includes(d));
         one.said = one.said.filter((one) => !said.includes(one));
@@ -270,7 +291,7 @@ export const agents = ({ names, room, code, url, version, kept }) => {
       },
     };
   };
-  const nobody = ({ at }) => (view(at).people ? "" : `, but nobody has it open right now: ${url()}`);
+  const nobody = ({ at }) => (view(at).people ? "" : `, but nobody has it open right now (${url()})`);
   const call = {
     async read(one, { wait }) {
       if (wait && !idle(one) && !one.said.length) {
@@ -286,21 +307,21 @@ export const agents = ({ names, room, code, url, version, kept }) => {
           one.waiters.push(answer);
         });
       }
-      const { data, more, sent } = news(one);
-      return [say({ data, ...more }), sent];
+      const { data, now, since, sent } = news(one);
+      return [say({ data, ...now, ...since }), sent];
     },
     code: () => [code()],
     propose(one, { changes, instead }) {
       if (!isList(changes) || (!changes.length && !instead)) throw new Error("changes is a list that is not empty");
       if (say(changes).includes('"__proto__"')) throw new Error("A key with this name is not possible");
-      put(one, changes, instead);
-      const { more, sent } = news(one), n = more.waiting.length;
-      return [`${n ? `${n} ${n === 1 ? "change waits" : "changes wait"} for a yes in the page${nobody(one)}` : "Nothing waits for a yes"}.\n${say(more)}`, sent];
+      const [first, ...rest] = put(one, changes, instead), { now, since, sent } = news(one);
+      return [`${[first + (now.waiting.length ? nobody(one) : ""), ...rest].join(".\n")}.\n${say({ ...now, ...since })}`, sent];
     },
     say(one, { text }) {
       if (typeof text !== "string" || !text.trim()) throw new Error("text is what people read");
       one.seen.note = text.trim().slice(0, 1000);
-      return [`People see it in the page${nobody(one)}`];
+      const { since, sent } = news(one);
+      return [`People see it in the page${nobody(one)}.${Object.keys(since).length ? "\n" + say(since) : ""}`, sent];
     },
   };
   const answer = async (path, { method, params = {} }) => {
@@ -345,13 +366,21 @@ export const agents = ({ names, room, code, url, version, kept }) => {
     decide(at, { rows = [], yes, said }) {
       const one = works.get(at), words = typeof said === "string" ? said.trim().slice(0, 1000) : "";
       if (!one) return;
-      const { plan, board, whys } = one;
+      const { plan, board } = one;
       // What is another one by now is not among them, and neither is what somebody else was faster with
-      const seen = new Set(rows.map(exact)), found = plan.changes.filter((change) => seen.has(exact(change)));
-      one.decided.push(...found.map((change) => ({ yes, exact: exact(change), told: { yes, ...told({ ...change, why: whys.get(say([change.kind, change.path])) }, board), ...(words && found.length === 1 && { said: words }) } })));
-      if (words && found.length !== 1) one.said.push({ words });
+      const seen = new Set(rows.map(exact)), found = plan.changes.filter((change) => seen.has(exact(change))), data = known(one);
+      for (const change of found) {
+        const { kind, path } = change, because = why(one, change);
+        let what = told(change, plan.store, data, because);
+        plan[yes ? "accept" : "reject"](change);
+        // Where it went, and without the rows that the agent does not know yet: others still wait, or people have added them
+        if (yes) what = told(kind === "order" ? { ...change, is: look(json(board), path).filter((row) => placeOf(look(data, path) ?? [], row?.id ?? row) >= 0) } : change, json(board), data, because);
+        what = { yes, ...what, ...(words && found.length === 1 && { said: words }) };
+        follow(data, what);
+        one.decided.push(what);
+      }
+      if (rows.length ? words && found.length !== 1 : words || one.seen.note) one.said.push({ words: words || "OK" });
       if (!rows.length) one.seen.note = "";
-      found.forEach((change) => plan[yes ? "accept" : "reject"](change));
       if (one.said.length || idle(one)) wake(one);
       save();
     },

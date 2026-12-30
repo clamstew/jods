@@ -36,10 +36,10 @@ const what = (row) => {
 class Waiting extends JodsElement {
   static shadow = true;
   static styles = `
-    aside { position: fixed; right: 1rem; bottom: 1rem; z-index: 2147483647; width: min(24rem, calc(100vw - 2rem)); max-height: 60vh; overflow: auto; box-sizing: border-box; padding: 1rem;
+    aside { position: fixed; right: 1rem; bottom: 1rem; z-index: 2147483647; width: min(24rem, calc(100vw - 2rem)); box-sizing: border-box; padding: .8rem 1rem;
       font: 15px/1.4 system-ui, sans-serif; color-scheme: light dark; color: CanvasText; background: Canvas; border: 1px solid color-mix(in srgb, CanvasText 25%, Canvas); border-radius: 12px; box-shadow: 0 8px 30px rgb(0 0 0 / .25); }
-    h2 { margin: 0 0 .5rem; font-size: 1em; }
-    ul { margin: 0; padding: 0; list-style: none; }
+    summary { font-weight: bold; cursor: pointer; }
+    ul { margin: .5rem -1rem 0; padding: 0 1rem; list-style: none; max-height: 45vh; overflow: auto; overscroll-behavior: contain; }
     li, div { display: flex; align-items: center; gap: .5rem; padding: .4rem 0; }
     li { border-top: 1px solid color-mix(in srgb, CanvasText 12%, Canvas); }
     p { flex: 1; margin: 0; overflow-wrap: anywhere; }
@@ -52,7 +52,7 @@ class Waiting extends JodsElement {
     input { flex: 1; min-width: 0; font: inherit; color: inherit; background: transparent; padding: .25rem .5rem; border: 1px solid color-mix(in srgb, CanvasText 30%, Canvas); border-radius: 8px; }
   `;
   render() {
-    const rooms = all.rooms.filter(({ rows, note }) => rows.length || note), many = rooms.flatMap(({ rows }) => rows).length > 1;
+    const rooms = all.rooms.filter(({ rows, note }) => rows.length || note), count = rooms.flatMap(({ rows }) => rows).length;
     if (!rooms.length) return null;
     const words = () => {
       const field = this.shadowRoot.querySelector("input"), said = field.value;
@@ -70,22 +70,24 @@ class Waiting extends JodsElement {
     };
     return html`
       <aside aria-label="From an agent" aria-live="polite">
-        ${rooms.map(({ address, note }) => note && html`<div key=${address}><p>${note}</p> <button @click=${() => decide(address, words())}>OK</button></div>`)}
-        ${rooms.some(({ rows }) => rows.length) && html`<h2>An agent proposes</h2>`}
-        <ul>
-          ${rooms.flatMap(({ address, rows }) => rows.map(row => html`
-            <li key=${row.id}>
-              <p>${what(row)} ${row.why && html`<small>“${row.why}”</small>`}</p>
-              <button @click=${() => decide(address, words(), [row], true)}>Yes</button>
-              <button @click=${() => decide(address, words(), [row], false)}>No</button>
-            </li>`))}
-        </ul>
-        <footer>
-          <form @submit=${send}><input placeholder="Say why, or what else" aria-label="Say something to the agent" autocomplete="off" /></form>
-          ${many && html`
-            <button @click=${() => every(true)}>Yes to all</button>
-            <button @click=${() => every(false)}>No to all</button>`}
-        </footer>
+        <details open>
+          <summary>${count ? `An agent proposes ${count === 1 ? "a change" : count + " changes"}` : "An agent says"}</summary>
+          ${rooms.map(({ address, note }) => note && html`<div key=${address}><p>${note}</p> <button @click=${() => decide(address, words())}>OK</button></div>`)}
+          <ul>
+            ${rooms.flatMap(({ address, rows }) => rows.map(row => html`
+              <li key=${row.id}>
+                <p>${what(row)} ${row.why && html`<small>“${row.why}”</small>`}</p>
+                <button @click=${() => decide(address, words(), [row], true)}>Yes</button>
+                <button @click=${() => decide(address, words(), [row], false)}>No</button>
+              </li>`))}
+          </ul>
+          <footer>
+            <form @submit=${send}><input placeholder="Say why, or what else" aria-label="Say something to the agent" autocomplete="off" /></form>
+            ${count > 1 && html`
+              <button @click=${() => every(true)}>Yes to all</button>
+              <button @click=${() => every(false)}>No to all</button>`}
+          </footer>
+        </details>
       </aside>`;
   }
 }

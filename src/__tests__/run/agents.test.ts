@@ -114,6 +114,36 @@ describe.skipIf(!built)("an agent in the app", () => {
     expect(await read()).not.toHaveProperty("changed");
   });
 
+  it("knows what people did to something that they accepted, and where it went", async () => {
+    const { propose, read, rows, decide, board, now } = await start({ list: ["a", "b", "c"].map((id) => ({ id, text: id })) });
+    await propose({ op: "add", path: ["list"], value: { id: "n", text: "new" }, before: "a", why: "missing" }, { op: "move", path: ["list"], order: ["c", "b", "a"], why: "c is first" });
+    board.list.push({ id: "p", text: "of a person" });
+    await Promise.resolve();
+    decide(rows(), true);
+    board.list.find((row: any) => row.id === "n").text = "newer";
+    const { decided, changed, data } = await read();
+    expect(data.list.map((row: any) => row.id)).toEqual(["n", "c", "b", "a", "p"]);
+    expect(decided).toEqual([
+      { yes: true, op: "add", path: ["list"], value: { id: "n", text: "new" }, before: "a", why: "missing" },
+      { yes: true, op: "move", path: ["list"], order: ["n", "c", "b", "a"], names: "new, c, b, a", why: "c is first" },
+    ]);
+    // Two agents were told of a new order here, because a person had put a row at the end
+    expect(changed).toEqual([{ op: "set", path: ["list", "n", "text"], was: "new", value: "newer" }, { op: "add", path: ["list"], value: { id: "p", text: "of a person" } }]);
+    expect(now()).toEqual(data);
+  });
+
+  it("says what is new, and what changes nothing", async () => {
+    const { propose, use } = await start({ title: "Party", who: { name: "Pip", age: 7 }, list: ["a", "b", "c"].map((id) => ({ id })) });
+    const said = async (...changes: any[]) => (await propose(...changes)).split("\n").slice(0, -1).map((line: string) => line.replace(", but nobody has it open right now (http://localhost:3000)", ""));
+    expect(await said({ op: "set", path: ["title"], value: "x" }, { op: "remove", path: ["list", "b"] })).toEqual(["2 changes wait for a yes in the page."]);
+    expect(await said({ op: "set", path: ["title"], value: "y" })).toEqual(["2 changes wait for a yes in the page, 1 of them new."]);
+    expect(await said({ op: "set", path: ["title"], value: "y" })).toEqual(["2 changes wait for a yes in the page, 0 of them new.", "Change 1 changes nothing, it is like that already."]);
+    const nothing = [{ op: "move", path: ["list"], order: ["a", "c"] }, { op: "move", path: ["list", "a"], before: "c" }, { op: "move", path: ["list", "c"] }, { op: "set", path: ["who"], value: { age: 7, name: "Pip" } }, { op: "set", path: ["list", "a"], value: {} }];
+    expect(await said(...nothing, { op: "add", path: ["list"], value: {} })).toEqual(["3 changes wait for a yes in the page, 1 of them new.", ...nothing.map((_, i) => `Change ${i + 1} changes nothing, it is like that already.`)]);
+    expect(await said({ op: "set", path: ["title"], value: "Party" })).toEqual(["2 changes wait for a yes in the page, 0 of them new."]);
+    expect((await use("propose", { changes: [{ op: "move", path: ["list"], order: ["c", "a"] }], instead: true })).split("\n")[1]).toContain('"order":["c","b","a"],"names":"{\\"id\\":\\"c\\"}, ');
+  });
+
   it("waits until people have decided", async () => {
     const { use, propose, rows, decide, board } = await start(list());
     let got: any;
@@ -201,7 +231,7 @@ describe.skipIf(!built)("an agent in the app", () => {
 
   it("talks with the people", async () => {
     const { use, read, decide, note, propose } = await start(list());
-    expect(await use("say", { text: " Is Ben's sister invited? " })).toBe("People see it in the page, but nobody has it open right now: http://localhost:3000");
+    expect(await use("say", { text: " Is Ben's sister invited? " })).toBe("People see it in the page, but nobody has it open right now (http://localhost:3000).");
     expect(note()).toBe("Is Ben's sister invited?");
     let got: any;
     read({ wait: true }).then((answer) => (got = answer));
@@ -214,7 +244,12 @@ describe.skipIf(!built)("an agent in the app", () => {
     // OK without a word: the message is gone, and nobody waits for an answer any more
     await use("say", { text: "All done" });
     decide([], false, "");
-    expect([note(), (await read({ wait: true })).said]).toEqual(["", undefined]);
+    expect(note()).toBe("");
+    expect(await use("say", { text: "Bye" })).toBe('People see it in the page, but nobody has it open right now (http://localhost:3000).\n{"said":["OK"]}');
+    expect(await read()).not.toHaveProperty("said");
+    decide([], false, "");
+    decide([], false, ""); // a second page was a moment later
+    expect((await read({ wait: true })).said).toEqual(["OK"]);
     // What they say with several decisions is said once
     await propose({ op: "set", path: ["title"], value: "x" }, { op: "remove", path: ["todos", "b"] });
     decide((await start(list())).rows(), false);
@@ -295,7 +330,7 @@ describe.skipIf(!built)("an agent in the app", () => {
 
   it("knows how many people are there", async () => {
     const { all, read, propose } = await start(list()), on: Record<string, any[]> = {};
-    expect(await propose({ op: "set", path: ["title"], value: "x" })).toContain("but nobody has it open right now: http://localhost:3000");
+    expect(await propose({ op: "set", path: ["title"], value: "x" })).toContain("1 change waits for a yes in the page, but nobody has it open right now (http://localhost:3000).\n{");
     const page = (at: string) => all.page({ addEventListener: (type: string, fn: any) => (on[at + type] ??= []).push(fn), send() {}, readyState: 1 }, at);
     page("/live");
     page("/another");
@@ -371,7 +406,7 @@ describe.skipIf(!built)("an agent in the app", () => {
     for (let program = 0; program < 150; program++) {
       let n = 0;
       const row = (): any => ({ id: `r${program}-${++n}`, text: some(["Milk", "Bread", "Cake", ""]), done: !chance(2), ...(chance(3) ? {} : { parts: [{ id: `p${++n}`, name: "x" }] }) });
-      const { propose, board, now, rows, decide } = await start({ title: "t", todos: [row(), row(), row()].slice(chance(3)), who: { name: "Pip" } });
+      const { propose, read, board, now, rows, decide } = await start({ title: "t", todos: [row(), row(), row()].slice(chance(3)), who: { name: "Pip" } });
       // What one change is for the agent, and what a person would write for it. undefined: it is not possible
       const change = (data: any): [any, () => void] | undefined => {
         const list = data.todos, one = some(list), at = one && list.indexOf(one), into = !chance(3) && one?.parts ? { path: ["todos", one.id, "parts"], list: one.parts } : { path: ["todos"], list };
@@ -388,6 +423,26 @@ describe.skipIf(!built)("an agent in the app", () => {
           () => found && before !== found && [{ op: "move", path: [...into.path, found.id], ...(before && { before: before.id }) }, () => put(into.list.splice(into.list.indexOf(found), 1)[0])],
         ])() || undefined;
       };
+      // What the agent heard, one after the other, has to give the data: nothing is missing, nothing is too much
+      let mine: any, byHand = false;
+      const hears = ({ data, decided = [], changed = [] }: any) => {
+        if (mine && !byHand) expect(changed).toEqual([]);
+        byHand = false;
+        for (const { yes = true, op, path, value, before, order } of mine ? [...decided, ...changed] : []) {
+          if (!yes) continue;
+          const at = (steps: any[]) => steps.reduce((part, step) => (Array.isArray(part) ? part.find((row) => row.id === step) : part[step]), mine), key = path.at(-1), above = at(path.slice(0, -1));
+          if (op === "move") {
+            const rows = at(path), places = order.map((id: any) => rows.findIndex((row: any) => row.id === id)), moved = places.map((place: number) => rows[place]);
+            places.sort((a: number, b: number) => a - b).forEach((place: number, i: number) => (rows[place] = moved[i]));
+          } else if (op === "add") at(path).splice(before === undefined ? at(path).length : at(path).findIndex((row: any) => row.id === before), 0, copy(value));
+          else if (op === "set") above[key] = copy(value);
+          else if (Array.isArray(above)) above.splice(above.findIndex((row) => row.id === key), 1);
+          else delete above[key];
+        }
+        if (mine && data) expect(mine).toEqual(data);
+        if (data) mine = copy(data);
+      };
+      if (chance(4)) hears(await read());
       for (let round = 0; round < 3; round++) {
         const was = now(), wanted = copy(was), asked: any[] = [];
         for (let k = 1 + chance(4); k--; ) {
@@ -399,6 +454,7 @@ describe.skipIf(!built)("an agent in the app", () => {
         if (!asked.length) continue;
         const wrong = !chance(5) && asked.splice(chance(asked.length + 1), 0, some([{ op: "remove", path: ["nobody"] }, { op: "set", path: ["todos", "nobody", "text"], value: 1 }]));
         const said = await propose(...asked);
+        if (!said.startsWith("ERROR")) hears(JSON.parse(said.split("\n").at(-1)!));
         expect(now()).toEqual(was);
         if (wrong) {
           counts.refused++;
@@ -413,6 +469,7 @@ describe.skipIf(!built)("an agent in the app", () => {
         } else if (!chance(3)) {
           // Somebody writes in the meantime, and it stays unless they said yes to something else in this place
           counts.late++;
+          byHand = true;
           const title = (board.title = "mine" + ++n);
           board.todos.push({ id: `m${++n}`, text: "mine", done: false });
           await Promise.resolve();
@@ -420,11 +477,25 @@ describe.skipIf(!built)("an agent in the app", () => {
           expect(now().todos.map((task: any) => task.id)).toContain(`m${n}`);
           expect(now().title).toBe(title);
           decide(rows(), false);
+        } else if (!chance(3)) {
+          // Yes to some, no to the others. What came of it is for hears()
+          const yes = seen.filter(() => !chance(2));
+          if (yes.length) decide(yes, true);
+          decide(rows(), false);
+          expect(rows()).toEqual([]);
         } else {
           decide(seen, true);
           expect(now()).toEqual(wanted);
           expect(rows()).toEqual([]);
         }
+        if (chance(2)) continue;
+        byHand = true;
+        if (!chance(3)) board.todos.splice(chance(board.todos.length + 1), 0, { id: `m${++n}`, text: "mine too", done: true });
+        if (!chance(4) && board.todos.length) board.todos.splice(chance(board.todos.length), 1);
+        if (!chance(4)) board.todos.reverse();
+        if (board.todos.length && !chance(3)) some(board.todos).text = "by hand" + ++n;
+        await Promise.resolve();
+        if (chance(3)) hears(await read());
       }
     }
     expect(counts.proposed).toBeGreaterThan(200);
