@@ -233,6 +233,30 @@ XCounter.define("x-counter");
       'A keyboard shortcut must not run while someone types: if ((e.composedPath()[0] as Element).closest("input, textarea, select, [contenteditable]")) return. In a shadow root, e.target is not the field.',
     ],
   },
+  web: {
+    subpath: "jods/web",
+    code: `import { define, html, store } from "jods/web";
+
+type Item = { id: string; name: string; packed: boolean };
+const bag = store({ items: [] as Item[] });
+const left = () => bag.items.filter(item => !item.packed).length;
+
+define("bag-item", { item: null as Item | null }, ({ item }) => html\`
+  <label><input type="checkbox" .checked=\${item!.packed} @change=\${() => (item!.packed = !item!.packed)}> \${item!.name}</label>
+\`);
+
+define("my-bag", () => html\`
+  <h1>\${left()} left to pack</h1>
+  <button @click=\${() => bag.items.push({ id: crypto.randomUUID(), name: "Socks", packed: false })}>Socks</button>
+  \${bag.items.map(item => html\`<bag-item key=\${item.id} .item=\${item}></bag-item>\`)}
+\`);
+`,
+    notes: [
+      "One import for a component file: everything from jods, jods/element and jods/html. The same functions, the same size.",
+      "Saving and undo have their own entries: persist from jods/live, history from jods/history.",
+      "A component that only shows something is a function. State of one element, onconnect(), methods or a shadow root: class MyApp extends JodsElement, also from jods/web.",
+    ],
+  },
   pages: {
     subpath: "jods/html",
     code: `import { store } from "jods";

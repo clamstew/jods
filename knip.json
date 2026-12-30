@@ -13,6 +13,7 @@
     "src/element/index.ts",
     "src/h/index.ts",
     "src/html/index.ts",
+    "src/web/index.ts",
     "src/list/index.ts",
     "src/batch/index.ts",
     "src/diff/index.ts",

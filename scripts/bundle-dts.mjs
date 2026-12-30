@@ -9,8 +9,8 @@
  * its exports need, exports first, and nothing else. TypeScript finds the file
  * by its name, so package.json needs no `types` for it.
  *
- * What `jods` or `jods/history` export is imported from there, so
- * a `Store` is the same type everywhere. fix-dts-extensions.mjs then writes the .d.cts.
+ * What `jods`, `jods/history`, `jods/element` or `jods/html` export is imported from there, so
+ * a `Store` is the same type everywhere, and `JodsElement` of `jods/web` is that of `jods/element`. fix-dts-extensions.mjs then writes the .d.cts.
  *
  * A new entry needs no line here, nor does a development build (`live.dev.js`)
  * for one: `exports` in package.json is enough. For TypeScript's old "node" resolution add
@@ -25,7 +25,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const dist = join(root, "dist");
 const types = join(dist, ".types");
 /** Other entries import from these. The rest is copied where it is needed. */
-const SHARED = ["index", "history"];
+const SHARED = ["index", "history", "element", "html"];
 
 const fail = (message) => {
   console.error(`[bundle-dts] ${message}`);

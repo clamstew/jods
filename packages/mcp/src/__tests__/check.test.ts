@@ -254,7 +254,9 @@ s.open.title = text;`;
   it("flags imports that do not exist, and names the right entry", () => {
     const wrong = (code: string) =>
       checkJodsUsage({ snippet: code }).findings.filter((item) => item.rule === "wrong-import");
-    expect(wrong('import { html } from "jods/web";\nhtml`x`;')).toHaveLength(1);
+    expect(wrong('import { html } from "jods/dom";\nhtml`x`;')).toHaveLength(1);
+    expect(wrong('import { define, html, JodsElement, json, store } from "jods/web";')).toEqual([]);
+    expect(wrong('import { history, store } from "jods/web";')[0].suggestion).toContain('"jods/history"');
     expect(wrong('import { store, history } from "jods";')[0].suggestion).toContain('"jods/history"');
     expect(wrong('import { store, diff } from "jods";')[0].suggestion).toContain('"jods/diff"');
     expect(wrong('import { html, define } from "jods/html";')[0].suggestion).toContain('"jods/element"');

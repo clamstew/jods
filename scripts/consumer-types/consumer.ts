@@ -11,6 +11,7 @@ import { stream } from "jods/stream";
 import { JodsElement, define, ancestor } from "jods/element";
 import { h } from "jods/h";
 import { html, render, type HtmlResult } from "jods/html";
+import * as web from "jods/web";
 import { reconcileList } from "jods/list";
 import { batch, beginBatch, commitBatch, isBatchActive } from "jods/batch";
 import {
@@ -30,6 +31,10 @@ type Equal<A, B> =
     : false;
 
 const counter = store({ count: 1, label: "n" });
+export type SameElement = Expect<Equal<typeof web.JodsElement, typeof JodsElement>>;
+export type SameStore = Expect<Equal<typeof web.store, typeof store>>;
+export type SameTemplate = Expect<Equal<typeof web.html, typeof html>>;
+web.define("short-form", { size: 40, user: null as { name: string } | null }, ({ size, user }) => web.html`${size.toFixed()} ${user?.name}`);
 const count: number = counter.count;
 const label: string = counter.label;
 const doubled = computed(() => counter.count * 2);

@@ -585,7 +585,7 @@ export function checkJodsUsage(
     break;
   }
 
-  const wholeFile = imports.some(({ name, source }) => name === "JodsElement" && source === "jods/element");
+  const wholeFile = imports.some(({ name, source }) => name === "JodsElement" && ["jods/element", "jods/web"].includes(source));
   const madeWithH = callsOf("h");
   const templates = nodes.filter(
     (node) => ts.isTaggedTemplateExpression(node) && ts.isIdentifier(node.tag) && isJods(node.tag.text, "html")

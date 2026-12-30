@@ -11,6 +11,7 @@ Every function of jods, by import. New here? Start with the [quickstart](/tutori
 | `jods` | [`store`](#store), [`computed`](#-computedfn), [`onUpdate`](#onupdate), [`json`](#-jsonstore) |
 | `jods/diff` | [`diff`](#diff) |
 | `jods/html`, `jods/h`, `jods/element`, `jods/list` | [Web Components](#jodselement) |
+| `jods/web` | [One import](#web) for a component: `jods`, `jods/element` and `jods/html` |
 | `jods/history`, `jods/batch` | [Undo](#history), and [changes that the next line needs](#batch) |
 | `jods/react`, `jods/preact` | [Hooks](#framework-integration) |
 | `jods/live`, `jods/live/server` | [Saving and sharing](#live) |
@@ -284,6 +285,16 @@ It returns a function that ends it. For a server that function also has `open` (
 ## 🧱 Web Components
 
 The [guide](/guides/web-components) shows how these work together.
+
+### One import (`jods/web`) {#web}
+
+`jods/web` has everything of `jods`, `jods/element` and `jods/html`, so a component file needs one import. They are the same functions, and the bundle is not larger. From 7.0 on.
+
+```js
+import { define, html, JodsElement, store } from "jods/web";
+```
+
+Undo, saving and sharing keep their own entries: `jods/history` and `jods/live`. With `jods/h` instead of `jods/html`, and without a bundler, use the three entries: the browser would load both.
 
 ### `JodsElement` (`jods/element`) {#jodselement}
 

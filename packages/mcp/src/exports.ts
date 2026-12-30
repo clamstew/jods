@@ -5,6 +5,7 @@ export const EXPORTS: Record<string, readonly string[]> = {
   "jods/h": "h HChild HProps".split(" "),
   "jods/html": "html HtmlResult HtmlValue render".split(" "),
   "jods/html/hydrate": "html HtmlResult HtmlValue render".split(" "),
+  "jods/web": "ancestor computed ComputedValue ComputeFunction define flush html HtmlResult HtmlValue isComputed JodsElement JodsElementConstructor JodsRenderChild JodsRenderResult JodsStoreLike json onUpdate render store Store StoreData StoreState Subscriber Unsubscribe UnwrapComputedStore UnwrapComputedValue".split(" "),
   "jods/list": "ListKeyFn ListRenderFn reconcileList".split(" "),
   "jods/history": "history History HistoryOptions".split(" "),
   "jods/live": "Link persist Stop sync".split(" "),

@@ -76,6 +76,13 @@
     "limit": "2.58 kB"
   },
   {
+    "name": "the same page with one import, jods/web",
+    "path": "dist/web.js",
+    "import": "{ store, JodsElement, html }",
+    "gzip": true,
+    "limit": "5.99 kB"
+  },
+  {
     "name": "element entry",
     "path": "dist/element.js",
     "import": "*",

@@ -12,9 +12,9 @@ function isEngine(id: string): boolean {
   return /\/(store\/engine|computed-value)(\.ts)?$/.test(id.replace(/\\/g, "/"));
 }
 
-/** What src/index.dev.ts and src/live.dev.ts are a layer over. */
+/** What src/index.dev.ts, src/live.dev.ts and src/web.dev.ts are a layer over. `jods/element` has a build of its own here. */
 function isPublished(id: string): boolean {
-  return /(^|\/)(index|live\/index)$/.test(id);
+  return /(^|\/)(index|live\/index|html\/index)$/.test(id) && !/element\/index$/.test(id);
 }
 
 // Development `jods/element` build. Production `vite build` bakes
@@ -25,7 +25,7 @@ function isPublished(id: string): boolean {
 //
 // `jods` gets dist/index.dev.js the same way, but as a thin layer over
 // dist/index.js: the core stays one copy, whichever build an entry comes from.
-// So does `jods/live`.
+// So does `jods/live`. `jods/web` passes on `jods` and `jods/element` of this build, and the published `jods/html`.
 export default defineConfig({
   define: {
     "process.env.NODE_ENV": JSON.stringify("development"),
@@ -40,6 +40,7 @@ export default defineConfig({
         "element.dev": resolve(__dirname, "src/element/index.ts"),
         "index.dev": resolve(__dirname, "src/index.dev.ts"),
         "live.dev": resolve(__dirname, "src/live.dev.ts"),
+        "web.dev": resolve(__dirname, "src/web.dev.ts"),
       },
       formats: ["es", "cjs"],
     },
@@ -68,8 +69,8 @@ export default defineConfig({
               `$1"./engine.${options.format === "es" ? "js" : "cjs"}"`
             )
             .replace(
-              /(from\s*|require\(\s*)["'][^"']*\/live\/index["']/g,
-              `$1"./live.${options.format === "es" ? "js" : "cjs"}"`
+              /(from\s*|require\(\s*)["'][^"']*\/(live|html)\/index["']/g,
+              `$1"./$2.${options.format === "es" ? "js" : "cjs"}"`
             )
             .replace(
               /(from\s*|require\(\s*)["'][^"']*\/index["']/g,

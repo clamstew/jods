@@ -78,6 +78,7 @@ La CI falla cuando una entrada supera su límite en [`.size-limit.json`](https:/
 | `jods/element` | 2,14 kB | 2,14 kB |
 | `jods/html` | 3,05 kB | 3,12 kB |
 | `jods/html/hydrate` | 3,87 kB | 3,98 kB |
+| `jods/web` | 5,91 kB | 5,99 kB |
 | `jods/h` | 424 B | 442 B |
 | `jods/list` | 584 B | 600 B |
 | `jods/history` | 2,60 kB | 2,65 kB |

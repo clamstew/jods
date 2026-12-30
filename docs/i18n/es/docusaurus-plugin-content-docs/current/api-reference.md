@@ -11,6 +11,7 @@ Todas las funciones de jods, por import. ¿Es tu primera vez? Empieza por la [gu
 | `jods` | [`store`](#store), [`computed`](#-computedfn), [`onUpdate`](#onupdate), [`json`](#-jsonstore) |
 | `jods/diff` | [`diff`](#diff) |
 | `jods/html`, `jods/h`, `jods/element`, `jods/list` | [Web Components](#jodselement) |
+| `jods/web` | [Un solo import](#web) para un componente: `jods`, `jods/element` y `jods/html` |
 | `jods/history`, `jods/batch` | [Deshacer](#history), y [cambios que la línea siguiente necesita](#batch) |
 | `jods/react`, `jods/preact` | [Hooks](#framework-integration) |
 | `jods/live`, `jods/live/server` | [Guardar y compartir](#live) |
@@ -284,6 +285,16 @@ Devuelve una función que lo termina. Con un servidor, esa función también tie
 ## 🧱 Web Components
 
 La [guía](/guides/web-components) muestra cómo se usan juntos.
+
+### Un solo import (`jods/web`) {#web}
+
+`jods/web` tiene todo lo de `jods`, `jods/element` y `jods/html`, así que un archivo de componente necesita un solo import. Son las mismas funciones, y el bundle no crece. Desde 7.0.
+
+```js
+import { define, html, JodsElement, store } from "jods/web";
+```
+
+Deshacer, guardar y compartir tienen sus propias entradas: `jods/history` y `jods/live`. Con `jods/h` en lugar de `jods/html`, y sin bundler, usa las tres entradas: el navegador cargaría las dos.
 
 ### `JodsElement` (`jods/element`) {#jodselement}
 

@@ -36,6 +36,7 @@
     "jods/live": 8378,
     "jods/live/server": 7428,
     "jods/stream": 2522,
+    "jods/web": 5910,
     "jods/element": 2136,
     "jods/react": 4377,
     "jods/preact": 3738,

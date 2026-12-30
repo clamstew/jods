@@ -11,6 +11,7 @@ Toutes les fonctions de jods, par import. C'est votre première fois ? Commencez
 | `jods` | [`store`](#store), [`computed`](#-computedfn), [`onUpdate`](#onupdate), [`json`](#-jsonstore) |
 | `jods/diff` | [`diff`](#diff) |
 | `jods/html`, `jods/h`, `jods/element`, `jods/list` | [Web Components](#jodselement) |
+| `jods/web` | [Un seul import](#web) pour un composant : `jods`, `jods/element` et `jods/html` |
 | `jods/history`, `jods/batch` | [Annuler](#history), et [des changements dont la ligne suivante a besoin](#batch) |
 | `jods/react`, `jods/preact` | [Hooks](#framework-integration) |
 | `jods/live`, `jods/live/server` | [Enregistrer et partager](#live) |
@@ -284,6 +285,16 @@ Elle rend une fonction qui l'arrête. Avec un serveur, cette fonction a aussi `o
 ## 🧱 Web Components
 
 Le [guide](/guides/web-components) montre comment les utiliser ensemble.
+
+### Un seul import (`jods/web`) {#web}
+
+`jods/web` contient tout ce qu'ont `jods`, `jods/element` et `jods/html` : un fichier de composant n'a donc besoin que d'un import. Ce sont les mêmes fonctions, et le bundle ne grossit pas. À partir de 7.0.
+
+```js
+import { define, html, JodsElement, store } from "jods/web";
+```
+
+Annuler, enregistrer et partager gardent leurs propres entrées : `jods/history` et `jods/live`. Avec `jods/h` au lieu de `jods/html`, et sans bundler, prenez les trois entrées : le navigateur chargerait les deux.
 
 ### `JodsElement` (`jods/element`) {#jodselement}
 
