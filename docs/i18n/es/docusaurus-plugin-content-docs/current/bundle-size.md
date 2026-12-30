@@ -20,7 +20,7 @@ Un bundler solo toma lo que importas. Así que empieza con `store` y suma lo que
 | `jods/html` | +2,93 kB | Plantillas HTML para ellos | `html` |
 | `jods/history` | +1,60 kB | Deshacer y viajar en el tiempo | `history` |
 | `jods/persist` | +1,39 kB | Guardar en este dispositivo | `persist` |
-| `jods/live` | +6,47 kB | Compartir con todos, y guardar | `persist`, `sync` |
+| `jods/live` | +6,51 kB | Compartir con todos, y guardar | `persist`, `sync` |
 
 Tu framework y Zod no se cuentan, porque tu aplicación ya los tiene.
 
@@ -52,9 +52,9 @@ Las funciones comparten código, así que juntas pueden costar un poco menos que
 | `store` + `jods/element` + `jods/html` | 5,92 kB |
 | `store` + `jods/react` | 3,04 kB |
 | `store` + `jods/element` + `jods/html` + `jods/persist` + `jods/history` | 8,64 kB |
-| `store` + `jods/element` + `jods/html` + `jods/live` + `jods/history` | 13,79 kB |
+| `store` + `jods/element` + `jods/html` + `jods/live` + `jods/history` | 13,83 kB |
 | `store` + `jods/react` + `jods/persist` + `jods/history` | 5,92 kB |
-| `store` + `jods/react` + `jods/live` + `jods/history` | 10,98 kB |
+| `store` + `jods/react` + `jods/live` + `jods/history` | 11,02 kB |
 
 ## ¿Es pequeño? {#compared}
 
@@ -87,7 +87,7 @@ La CI falla cuando una entrada supera su límite en [`.size-limit.json`](https:/
 | `jods/history` | 2,61 kB | 2,65 kB |
 | `jods/batch` | 849 B | 871 B |
 | `jods/persist` | 3,29 kB | 3,35 kB |
-| `jods/live` | 8,39 kB | 8,52 kB |
+| `jods/live` | 8,43 kB | 8,52 kB |
 | `jods/live/server` | 7,44 kB | 7,56 kB |
 | `jods/stream` | 2,53 kB | 2,58 kB |
 | `jods/i18n` | 624 B | 645 B |

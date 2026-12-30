@@ -10,7 +10,8 @@
           "jods/element": "/dist/element.js",
           "jods/history": "/dist/history.js",
           "jods/html": "/dist/html.js",
-          "jods/live": "/dist/live.js"
+          "jods/live": "/dist/live.js",
+          "jods/persist": "/dist/persist.js"
         }
       }
     </script>
@@ -22,13 +23,16 @@
       import { define, JodsElement } from "jods/element";
       import { history } from "jods/history";
       import { html } from "jods/html";
-      import { persist, sync } from "jods/live";
+      import * as live from "jods/live";
+      import * as small from "jods/persist";
 
       const todos = store({ items: [] });
       const past = history(todos);
-      const { key, channel } = Object.fromEntries(new URLSearchParams(location.search));
-      if (key) persist(todos, key);
-      if (channel) sync(todos, new BroadcastChannel(channel));
+      const { key, channel, from, leave } = Object.fromEntries(new URLSearchParams(location.search));
+      if (key) (from === "jods/persist" ? small : live).persist(todos, key);
+      if (channel) live.sync(todos, new BroadcastChannel(channel));
+      // The line of the guide: signing out in one tab signs out here too
+      if (leave) addEventListener("storage", e => e.key === null && location.reload());
 
       class TodoList extends JodsElement {
         render() {

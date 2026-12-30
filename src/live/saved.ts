@@ -12,11 +12,12 @@ export const saved = (key: string, storage?: Storage): Link & { state: { open: b
   const isOurs = (name: any) => /^jods:\w+$/.test(name?.split("/", 1)[0]) && name.slice(name.indexOf("/")) === end;
   const state = createStore({ open: true, waiting: 0 });
   let hear: any, time = 0, failed = 0; // failed: what was written last is not there. The next one has to have all
+  let emptied = false; // by another tab, for example to sign out. Then nobody gets it back from here, until something is changed here
   const all = () => hear({ data: '{"hi":1}' });
   /** Takes in what is there and not known yet. First what has everything: in the rest can be what that tab did not know. */
   const look = (): void => {
     try {
-      const found = Array.from(disk(), (_, i) => disk().key(i)!).filter((name) => isOurs(name) && !lines.has(name)).sort().map((line) => [line, disk().getItem(line)!]);
+      const found = Array.from(disk(), (_, i) => disk().key(i)!).filter((name) => isOurs(name) && !lines.has(name)).sort().map((line) => [line, quiet(disk().getItem(line)!)]);
       for (const whole of [true, false]) for (const [line, data] of found) if (isWhole(data) === whole) {
         lines.add(line);
         try {
@@ -31,11 +32,13 @@ export const saved = (key: string, storage?: Storage): Link & { state: { open: b
     }
   };
   const news = ({ key: name, newValue, storageArea }: StorageEvent): void => {
-    if (storageArea !== disk() || !isOurs(name)) return;
+    if (storageArea !== disk()) return;
+    emptied ||= name === null;
+    if (!isOurs(name)) return;
     if (newValue === null) lines.delete(name!);
     else {
       lines.add(name!);
-      hear({ data: newValue });
+      hear({ data: emptied ? quiet(newValue) : newValue });
     }
   };
   // Not every browser tells a page in its cache what other pages have saved. So look when it comes back
@@ -54,7 +57,7 @@ export const saved = (key: string, storage?: Storage): Link & { state: { open: b
       try {
         if (!whole) {
           // Somebody emptied the storage: what we know is only here
-          if (failed || disk().getItem([...lines][0]) === null) return all();
+          if (failed || emptied || disk().getItem([...lines][0]) === null) return all();
           write();
           if (lines.add(name).size > 99) all();
           return;
@@ -71,6 +74,7 @@ export const saved = (key: string, storage?: Storage): Link & { state: { open: b
         }
         lines.add(name);
         failed = 0;
+        emptied = false;
         state.open = true;
       } catch (e) {
         if (!whole) return all();
@@ -96,5 +100,7 @@ export const saved = (key: string, storage?: Storage): Link & { state: { open: b
     },
   };
 };
+/** The same message, and nobody answers it. */
+const quiet = (data: string) => data.replace(/^\{"hi":1,/, "{");
 /** This message has everything: what was written before can go. Only its beginning counts: the rest can be anything. */
 export const isWhole = (data: string) => /^\{("hi":1,)?"all":1,/.test(data);

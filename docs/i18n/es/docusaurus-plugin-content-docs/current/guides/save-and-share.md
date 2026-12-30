@@ -61,7 +61,13 @@ persist(settings, "settings");
 if (typeof settings.size === "string") settings.size = parseInt(settings.size);
 ```
 
-**Cerrar sesión:** `localStorage.clear()`, y después `location.reload()`.
+Lo que guardó una versión anterior de tu aplicación se carga tal cual. Si tu página no puede funcionar sin una lista, dilo en el mismo lugar: `if (!Array.isArray(board.cards)) board.cards = [];`. Un texto que no es JSON no se carga.
+
+**Cerrar sesión:** `localStorage.clear()`, y después `location.reload()`. Las otras pestañas abiertas aún tienen los datos. Con esta línea, una vez en tu aplicación, también se van:
+
+```js
+addEventListener("storage", e => e.key === null && location.reload());
+```
 
 **En un servidor** no hace nada. Si tu servidor genera el HTML, llámalo después del primer render, en React con `useEffect(() => persist(draft, "draft"), [])`. Si no, ese render muestra algo distinto de lo que mostró el servidor.
 

@@ -61,7 +61,13 @@ persist(settings, "settings");
 if (typeof settings.size === "string") settings.size = parseInt(settings.size);
 ```
 
-**Se déconnecter :** `localStorage.clear()`, puis `location.reload()`.
+Ce qu'une version plus ancienne de votre application a enregistré est chargé tel quel. Si votre page ne peut pas marcher sans une liste, dites-le au même endroit : `if (!Array.isArray(board.cards)) board.cards = [];`. Un texte qui n'est pas du JSON n'est pas chargé.
+
+**Se déconnecter :** `localStorage.clear()`, puis `location.reload()`. Les autres onglets ouverts ont encore les données. Avec cette ligne, une fois dans votre application, ils partent aussi :
+
+```js
+addEventListener("storage", e => e.key === null && location.reload());
+```
 
 **Sur un serveur,** il ne fait rien. Si votre serveur produit le HTML, appelez-le après le premier rendu, dans React avec `useEffect(() => persist(draft, "draft"), [])`. Sinon, ce rendu montre autre chose que le serveur.
 

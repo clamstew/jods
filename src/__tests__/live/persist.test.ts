@@ -370,6 +370,40 @@ describe("a storage that does not work", () => {
     expect(json(open(d, list()).s)).toEqual({ rows: [row(1)], text: "later" });
   });
 
+  it("a tab that is still open gives nothing back after another one has signed out, until something is changed there", () => {
+    const d = device(), b = now(open(d, list()), (s) => s.rows.push(row(1)));
+    const leave = () => {
+      const a = open(d, list());
+      d.hear();
+      expect(json(a.s)).toEqual(json(b.s));
+      a.stop();
+      a.storage.clear();
+      const next = open(d, list());
+      d.hear();
+      expect(json(next.s)).toEqual(list());
+      return next;
+    };
+    const next = leave();
+    now(next, (s) => (s.text = "somebody else"));
+    d.hear();
+    expect(json(next.s)).toEqual({ rows: [], text: "somebody else" });
+    now(b, (s) => (s.rows[0].t = "still here"));
+    d.hear();
+    expect(json(next.s)).toEqual({ rows: [row(1, { t: "still here" })], text: "somebody else" });
+    expect(json(open(d, list()).s)).toEqual(json(next.s));
+    leave(); // and once more
+  });
+
+  it("a page from the browser's cache gives nothing back either", () => {
+    const d = device(), b = now(open(d, list()), (s) => s.rows.push(row(1)));
+    b.storage.clear();
+    const next = open(d, list());
+    b.news.length = 0; // it slept
+    b.back();
+    d.hear();
+    expect(json(next.s)).toEqual(list());
+  });
+
   it("is full: it says so once, all goes on, and later all is saved", () => {
     const d = device(), t = open(d, list()), seen: boolean[] = [];
     later(onUpdate(t.s, () => void seen.push(t.stop.open)));

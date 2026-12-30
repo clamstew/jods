@@ -663,8 +663,8 @@ SettingsPanel.define("settings-panel");
       'For a store that others change too, take persist and sync from "jods/live": topic live. The call stays the same. One store, one of the two.',
       "open is false while the storage is full or blocked. The page goes on, and the console says so.",
       "Saved as JSON under that name: a Date comes back as text, and a test can write localStorage.settings before the page opens. Not for passwords or tokens: every script on the page can read them.",
-      "Signing out: localStorage.clear(), then location.reload().",
-      "What jods 6 saved under the same name is loaded.",
+      'Signing out: localStorage.clear(), then location.reload(). For other open tabs, once in the app: addEventListener("storage", e => e.key === null && location.reload()).',
+      "What was saved is loaded as it is, also what jods 6 or an older version of the app saved under that name. If the page needs a list, say so right after persist(): if (!Array.isArray(notes.list)) notes.list = [].",
     ],
   },
   live: {

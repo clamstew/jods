@@ -191,6 +191,28 @@ describe.each([["jods/persist", small as typeof persist], ["jods/live", persist]
     }
   });
 
+  it("a list that an older app saved as something else is a list again, and a text that is no JSON is not loaded", () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const line = page.match(/`(if \(!Array[^`]*)`/)![1];
+    const old = store<any>({ cards: [] });
+    persist(old, "board");
+    old.cards = "a, b";
+    flush();
+    for (let i = 0; i < 2; i++) {
+      const board = store({ cards: [] as string[] });
+      persist(board, "board");
+      expect(board.cards).toEqual(i ? ["c"] : "a, b"); // so your code can still take it over
+      run(line, { board });
+      if (!i) board.cards.push("c");
+      flush();
+    }
+    if (isLive) return;
+    localStorage.board = localStorage.board.slice(0, 9);
+    const board = store({ cards: ["start"] });
+    persist(board, "board");
+    expect(board.cards).toEqual(["start"]);
+  });
+
   it("sign out: nothing is written between clear() and the end of the page", () => {
     const list = store({ secret: "" });
     persist(list, "out");
@@ -201,6 +223,15 @@ describe.each([["jods/persist", small as typeof persist], ["jods/live", persist]
     document.dispatchEvent(new Event("visibilitychange"));
     flush();
     expect(localStorage.length).toBe(0);
+  });
+
+  it("sign out: the other tabs reload, and not when something else is saved or taken out", () => {
+    const reload = vi.fn(), on: any = {};
+    run(block("on-this-device", 4), { addEventListener: (type: string, fn: any) => (on[type] = fn), location: { reload } });
+    for (const key of ["settings", ""]) on.storage(new StorageEvent("storage", { key }));
+    expect(reload).not.toHaveBeenCalled();
+    on.storage(new StorageEvent("storage")); // as a browser says it after clear()
+    expect(reload).toHaveBeenCalledTimes(1);
   });
 
   it("uses sessionStorage when it gets it", () => {

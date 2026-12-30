@@ -20,7 +20,7 @@ A bundler takes only what you import. So start with `store`, and add what you us
 | `jods/html` | +2.93 kB | HTML templates for them | `html` |
 | `jods/history` | +1.60 kB | Undo and time travel | `history` |
 | `jods/persist` | +1.39 kB | Save on this device | `persist` |
-| `jods/live` | +6.47 kB | Share with everybody, and save | `persist`, `sync` |
+| `jods/live` | +6.51 kB | Share with everybody, and save | `persist`, `sync` |
 
 Your framework and Zod are not counted, because your app has them already.
 
@@ -52,9 +52,9 @@ Features share code, so together they can cost a little less than the sum.
 | `store` + `jods/element` + `jods/html` | 5.92 kB |
 | `store` + `jods/react` | 3.04 kB |
 | `store` + `jods/element` + `jods/html` + `jods/persist` + `jods/history` | 8.64 kB |
-| `store` + `jods/element` + `jods/html` + `jods/live` + `jods/history` | 13.79 kB |
+| `store` + `jods/element` + `jods/html` + `jods/live` + `jods/history` | 13.83 kB |
 | `store` + `jods/react` + `jods/persist` + `jods/history` | 5.92 kB |
-| `store` + `jods/react` + `jods/live` + `jods/history` | 10.98 kB |
+| `store` + `jods/react` + `jods/live` + `jods/history` | 11.02 kB |
 
 ## Is that small? {#compared}
 
@@ -87,7 +87,7 @@ CI fails when an entry goes over its limit in [`.size-limit.json`](https://githu
 | `jods/history` | 2.61 kB | 2.65 kB |
 | `jods/batch` | 849 B | 871 B |
 | `jods/persist` | 3.29 kB | 3.35 kB |
-| `jods/live` | 8.39 kB | 8.52 kB |
+| `jods/live` | 8.43 kB | 8.52 kB |
 | `jods/live/server` | 7.44 kB | 7.56 kB |
 | `jods/stream` | 2.53 kB | 2.58 kB |
 | `jods/i18n` | 624 B | 645 B |

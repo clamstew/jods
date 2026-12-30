@@ -190,7 +190,7 @@ More: [Bundle size](https://jods.run/bundle-size) · [API reference](https://jod
 | `jods/list` | `reconcileList` | +461 B | [Web Components](https://jods.run/guides/web-components#lists-and-inputs) |
 | `jods/history` | `history` | +1.60 kB | [Time-travel](https://jods.run/time-travel-debugging) |
 | `jods/persist` | `persist` | +1.39 kB | [Save](https://jods.run/guides/save-and-share) |
-| `jods/live` | `persist`, `sync` | +6.47 kB | [Share](https://jods.run/guides/save-and-share#with-everybody-else) |
+| `jods/live` | `persist`, `sync` | +6.51 kB | [Share](https://jods.run/guides/save-and-share#with-everybody-else) |
 | `jods/stream` | `stream` | +1.59 kB | [Streaming](https://jods.run/streaming) |
 | `jods/zod` | `j`, `jod` (peer: `zod`) | +27 B | [Zod](https://jods.run/zod-integration) |
 | `jods/react` | `useJods` | +1.17 kB | [Frameworks](https://jods.run/guides/framework-integrations) |

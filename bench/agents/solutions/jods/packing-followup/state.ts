@@ -8,6 +8,7 @@ export type Item = { id: string; name: string; packed: boolean };
 export const list = store({ items: [] as Item[] });
 export const page = store({ onlyLeft: false });
 export const saved = persist(list, "packing-list"); // saved.open: does it work?
+if (!Array.isArray(list.items)) list.items = [];
 export const listHistory = history(list, { maxEntries: 1000 });
 export const left = computed(() => list.items.filter((item) => !item.packed).length);
 

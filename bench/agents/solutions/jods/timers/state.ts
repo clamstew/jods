@@ -6,6 +6,7 @@ export type Timer = { id: string; name: string; endsAt: number | null; left: num
 
 export const kitchen = store({ timers: [] as Timer[] });
 persist(kitchen, "kitchen-timers");
+if (!Array.isArray(kitchen.timers)) kitchen.timers = [];
 
 export const clock = store({ now: Date.now() });
 export const trash = store({ timer: null as Timer | null, at: 0, until: 0 });

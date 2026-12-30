@@ -61,7 +61,13 @@ persist(settings, "settings");
 if (typeof settings.size === "string") settings.size = parseInt(settings.size);
 ```
 
-**Sign out:** `localStorage.clear()`, and then `location.reload()`.
+What an older version of your app saved is loaded as it is. So if your page cannot work without a list, say so in the same place: `if (!Array.isArray(board.cards)) board.cards = [];`. A text that is no JSON is not loaded.
+
+**Sign out:** `localStorage.clear()`, and then `location.reload()`. Other open tabs still have the data. With this line, once in your app, they go too:
+
+```js
+addEventListener("storage", e => e.key === null && location.reload());
+```
 
 **On a server** it does nothing. If your server makes the HTML, call it after the first render, in React with `useEffect(() => persist(draft, "draft"), [])`. Otherwise that render shows something else than the server did.
 

@@ -7,6 +7,7 @@ export type Item = { id: string; name: string; packed: boolean };
 
 export const list = store({ items: [] as Item[] });
 persist(list, "packing-list");
+if (!Array.isArray(list.items)) list.items = [];
 export const listHistory = history(list, { maxEntries: 1000 });
 export const left = computed(() => list.items.filter((item) => !item.packed).length);
 
