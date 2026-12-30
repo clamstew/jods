@@ -4,7 +4,8 @@ import { spawn } from "node:child_process";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
-const { chromium } = createRequire(import.meta.url)("playwright"), modules = process.env.MODULES + "/node_modules", { buildSync } = createRequire(modules + "/x")("esbuild");
+import { launch } from "./browser.mjs";
+const modules = process.env.MODULES + "/node_modules", { buildSync } = createRequire(modules + "/x")("esbuild");
 const [page, server] = [...readFileSync(new URL("USAGE.md", import.meta.url), "utf8").matchAll(/```js\n([^]*?)```/g)].map((m) => m[1]);
 const dir = mkdtempSync(tmpdir() + "/jods-usage-"), PORT = 4720, url = `http://localhost:${PORT}/`;
 let fails = 0, run; const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -16,7 +17,7 @@ writeFileSync(dir + "/public/index.html", '<!doctype html><title>To do</title><t
 buildSync({ entryPoints: [dir + "/page.js"], bundle: true, format: "esm", outfile: dir + "/public/page.js", define: { "process.env.NODE_ENV": '"production"', "process.env.DEBUG": "undefined" }, preserveSymlinks: true, absWorkingDir: dir });
 const start = async () => { run = spawn("node", ["server.js"], { cwd: dir, stdio: "inherit" }); for (let i = 0; i < 100; i++) try { await fetch(url); return; } catch { await wait(50); } }, stop = () => new Promise((r) => (run.on("exit", r), run.kill("SIGKILL")));
 await start();
-const browser = await chromium.launch(), person = async () => { const p = await (await browser.newContext()).newPage(); p.on("pageerror", (e) => is("no error in the page", e.message, "")); await p.goto(url); return p; };
+const browser = await launch(), person = async () => { const p = await (await browser.newContext()).newPage(); p.on("pageerror", (e) => is("no error in the page", e.message, "")); await p.goto(url); return p; };
 const rows = (p) => p.locator("li").evaluateAll((all) => all.map((li) => (li.querySelector("[type=checkbox]").checked ? "x " : "") + li.querySelectorAll("input")[1].value)), add = async (p, t) => { await p.fill("form input", t); await p.press("form input", "Enter"); }, says = (p) => p.locator("p").allInnerTexts(), click = (p, name) => p.getByRole("button", { name, exact: true }).click();
 const a = await person(), b = await person();
 await add(a, "milk"); await add(b, "bread"); await soon("both see both", async () => (await rows(a)).length + (await rows(b)).length, 4);

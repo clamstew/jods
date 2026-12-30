@@ -1,6 +1,6 @@
 import { expect, test, openShell } from "./helpers";
 
-test.describe("element lifecycle (Chromium + dist/)", () => {
+test.describe("element lifecycle", () => {
   test("upgrades markup that existed before customElements.define", async ({
     page,
   }) => {

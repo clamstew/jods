@@ -3,12 +3,13 @@
 import { spawn } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { createServer } from "node:net";
-import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { gzipSync } from "node:zlib";
-const { chromium } = createRequire(import.meta.url)("playwright");
-const folder = resolve(process.argv[2]), only = +process.argv[3], browser = await chromium.launch({ args: ["--disable-features=LocalNetworkAccessChecks"] }); // else a page that comes from here may not connect to localhost
+import { launch } from "../browser.mjs";
+const folder = resolve(process.argv[2]), only = +process.argv[3], browser = await launch();
+// START="/path/bin/jods.mjs todo-app.js --data DATA" for an app without a server.js of its own: DATA is the folder for what has to stay
+const start = (data) => process.env.START?.replace("DATA", data).split(" ") ?? ["server.js"];
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 const until = async (what, ms, fn) => { const end = Date.now() + ms; let is; for (;;) { is = await fn(); if (is === true) return; if (Date.now() > end) throw Error(`${what}: ${typeof is === "string" ? is : JSON.stringify(is)}`); await wait(40); } };
 const port = () => new Promise((done) => { const s = createServer().listen(0, () => { const { port } = s.address(); s.close(() => done(port)); }); });
@@ -17,7 +18,7 @@ class World {
   files = new Map(); contexts = []; errors = []; log = ""; isUp = false;
   async start() { this.data = mkdtempSync(tmpdir() + "/todo-"); this.port = await port(); this.url = `http://localhost:${this.port}/`; await this.up(); }
   async up() {
-    this.child = spawn(process.execPath, ["server.js"], { cwd: folder, env: { ...process.env, PORT: this.port, DATA: this.data } });
+    this.child = spawn(process.execPath, start(this.data), { cwd: folder, env: { ...process.env, PORT: this.port, DATA: this.data } });
     for (const s of ["stdout", "stderr"]) this.child[s].on("data", (d) => (this.log += d));
     await until("the server does not start", 10000, async () => { try { return (await fetch(this.url)).ok; } catch (e) { return String(e.cause || e) + this.log.slice(-300); } });
     this.isUp = true;

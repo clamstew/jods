@@ -1,9 +1,8 @@
 // node test.mjs, after make.mjs: opens the page in Chromium, plays all four things, and uses the phones by hand. PICTURES=folder for pictures
-import { createRequire } from "node:module"; import { createServer } from "node:http"; import { readFileSync } from "node:fs"; import { fileURLToPath } from "node:url";
-const { chromium } = createRequire(import.meta.url)("playwright");
+import { launch } from "../browser.mjs"; import { createServer } from "node:http"; import { readFileSync } from "node:fs"; import { fileURLToPath } from "node:url";
 const dir = fileURLToPath(new URL("out", import.meta.url)), pictures = process.env.PICTURES, types = { html: "text/html", js: "text/javascript", webp: "image/webp" };
 const http = createServer((q, r) => { try { const f = q.url === "/" ? "/index.html" : q.url; r.setHeader("content-type", types[f.split(".").pop()] || "text/plain"); r.end(readFileSync(dir + f)); } catch { r.writeHead(404).end(); } }).listen(4731);
-const b = await chromium.launch(); let bad = 0;
+const b = await launch(); let bad = 0;
 const picture = (page, path, fullPage) => pictures && page.screenshot({ path: pictures + "/" + path, fullPage });
 const is = (what, a, c) => { const x = JSON.stringify(a), y = JSON.stringify(c); if (x !== y) bad++; console.log(x === y ? "ok   " : "WRONG", what, x === y ? "" : `\n   is  ${x}\n   not ${y}`); };
 for (const [name, width, height, scheme] of [["phone", 390, 720, "light"], ["pane", 740, 900, "light"], ["wide", 1280, 900, "dark"]]) {

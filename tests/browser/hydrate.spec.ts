@@ -1,6 +1,6 @@
 import { expect, test, waitReady } from "./helpers";
 
-test.describe("html/hydrate (Chromium + dist/)", () => {
+test.describe("html/hydrate", () => {
   test("adopts SSR markup without clobbering typed input, then patches reactively", async ({
     page,
   }) => {

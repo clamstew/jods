@@ -3,15 +3,19 @@
 import { spawn } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { connect, createServer } from "node:net";
-import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
-const { chromium } = createRequire(import.meta.url)("playwright"), { env } = process;
-const folder = resolve(process.argv[2]), programs = +process.argv[3] || 20, browser = await chromium.launch({ args: ["--disable-features=LocalNetworkAccessChecks"] });
+import { launch } from "../browser.mjs";
+const { env } = process;
+const folder = resolve(process.argv[2]), programs = +process.argv[3] || 20, browser = await launch();
+// START="/path/bin/jods.mjs todo-app.js --data DATA" for an app without a server.js of its own: DATA is the folder for what has to stay
+const start = (data) => process.env.START?.replace("DATA", data).split(" ") ?? ["server.js"];
 const wait = (ms) => new Promise((done) => setTimeout(done, ms)), same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const chance = (seed) => () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const listen = (fn) => new Promise((done) => { const s = createServer(fn).listen(0, () => done(s)); });
 class Wrong extends Error {}
+/** Firefox writes that into the errors of the page when a server is away. No code of the page threw it */
+const byFirefox = /^(Firefox can.t establish a connection|The connection to ws\S+ was interrupted)/;
 
 /** Runs in the page, in one go: nobody can come in between */
 const act = ([what, i, text]) => {
@@ -32,7 +36,7 @@ async function world(seed) {
   const random = chance(seed), n = (k) => Math.floor(random() * k), log = [], say = (...x) => log.push(x.join(" ")), undo = env.UNDO ? env.UNDO === "1" : seed % 2 === 1;
   const data = mkdtempSync(tmpdir() + "/todo-"), free = await listen(), port = free.address().port; await new Promise((done) => free.close(done));
   let child, isUp = false, errors = [], count = 0; const people = [];
-  const up = async () => { child = spawn(process.execPath, ["server.js"], { cwd: folder, env: { ...env, PORT: port, DATA: data }, stdio: "ignore" }); for (let k = 0; ; k++) { try { if ((await fetch(`http://localhost:${port}/`)).ok) break; } catch {} if (k > 200) throw Error("the server does not start"); await wait(50); } isUp = true; };
+  const up = async () => { child = spawn(process.execPath, start(data), { cwd: folder, env: { ...env, PORT: port, DATA: data }, stdio: "ignore" }); for (let k = 0; ; k++) { try { if ((await fetch(`http://localhost:${port}/`)).ok) break; } catch {} if (k > 200) throw Error("the server does not start"); await wait(50); } isUp = true; };
   const down = async () => { isUp = false; const gone = new Promise((done) => child.once("exit", done)); child.kill("SIGKILL"); await gone; };
   /** Somebody with an own computer, an own clock and an own line to the server */
   const person = async (name, skew) => {
@@ -44,7 +48,7 @@ async function world(seed) {
     await p.context.route("**/*", (route) => { const f = p.files.get(route.request().url()); return isUp && p.on ? route.continue().catch(() => {}) : f ? route.fulfill(f) : route.abort(); });
     await tab(p); return p;
   };
-  const tab = async (p) => { const page = await p.context.newPage(); page.on("pageerror", (e) => errors.push(e.message)); await page.goto(p.url); await page.waitForSelector("#new", { state: "attached" }); p.pages.push(page); return page; };
+  const tab = async (p) => { const page = await p.context.newPage(); page.on("pageerror", (e) => !byFirefox.test(e.message) && errors.push(e.message)); await page.goto(p.url); await page.waitForSelector("#new", { state: "attached" }); p.pages.push(page); return page; };
   const cut = (p) => { p.on = false; for (const s of p.lines) s.destroy(); };
   const pages = () => people.flatMap((p) => p.pages);
   /** Everybody is connected and has the same, and it stays like that */
@@ -117,7 +121,7 @@ async function world(seed) {
     for (const p of people) await p.context.close().catch(() => {}), p.proxy.close(); child?.kill("SIGKILL"); rmSync(data, { recursive: true, force: true });
   }
 }
-let next = +env.SEED || 1; const last = next + programs, empty = [], wrong = [], start = Date.now();
+let next = +env.SEED || 1; const last = next + programs, empty = [], wrong = [], began = Date.now();
 await Promise.all(Array.from({ length: +env.JOBS || 3 }, async () => { while (next < last) { const seed = next++, bad = await world(seed); if (bad) { wrong.push(bad); console.log(`${bad[1].startsWith("TEST") ? "?????" : "WRONG"} seed ${bad[0]}${bad[3] ? " with undo" : ""}: ${bad[1].slice(0, 700)}`); if (env.SHOW) console.log(bad[2].map((l) => "      " + l).join("\n")); } } }));
-console.log(`${programs} programs, ${wrong.length} wrong. Undo without any effect: ${empty.length}${empty.length ? ` (seeds ${[...new Set(empty)].slice(0, 9)})` : ""}. ${Math.round((Date.now() - start) / 1000)} s`);
+console.log(`${programs} programs, ${wrong.length} wrong. Undo without any effect: ${empty.length}${empty.length ? ` (seeds ${[...new Set(empty)].slice(0, 9)})` : ""}. ${Math.round((Date.now() - began) / 1000)} s`);
 await browser.close(); process.exit();

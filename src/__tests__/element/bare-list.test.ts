@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { JodsElement } from "../../element";
+import { define, JodsElement } from "../../element";
 import { html } from "../../html";
-import { flush } from "../../index";
+import { flush, store } from "../../index";
 
 afterEach(() => void vi.restoreAllMocks());
 
@@ -18,6 +18,20 @@ it("warns once when render() returns a list of html templates", () => {
   flush();
   expect(warn).toHaveBeenCalledTimes(1);
   expect(warn.mock.calls[0][0]).toContain("Return html`${list}` instead");
+});
+
+it("warns once when render() returns a function, as components of some other libraries do", () => {
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {}), s = store({ n: 0 });
+  define("bare-function", () => {
+    const { n } = s; // so it runs again, and says it only once
+    return (() => html`<b>${n}</b>`) as any;
+  });
+  document.body.append(document.createElement("bare-function"));
+  s.n++;
+  flush();
+  expect(document.querySelector("bare-function")!.textContent).toBe("");
+  expect(warn).toHaveBeenCalledTimes(1);
+  expect(warn.mock.calls[0][0]).toContain("Return html`...` itself");
 });
 
 it("does not warn for a template with a list, or for a list of nodes and text", () => {

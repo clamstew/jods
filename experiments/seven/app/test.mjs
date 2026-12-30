@@ -1,10 +1,9 @@
 // node test.mjs: the board in a real browser with a real server that ends and starts again. Needs `ws` and playwright
 import { spawn } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
-import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
-const { chromium } = createRequire(import.meta.url)("playwright");
+import { launch } from "../browser.mjs";
 const PORT = 4710, dir = mkdtempSync(tmpdir() + "/jods-app-"), url = `http://localhost:${PORT}/`;
 let server, fails = 0;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -18,7 +17,7 @@ const is = (what, a, b) => { const ok = JSON.stringify(a) === JSON.stringify(b);
 const soon = async (what, get, want) => { const end = Date.now() + 8000; let v; do { v = await get(); if (JSON.stringify(v) === JSON.stringify(want)) break; await wait(30); } while (Date.now() < end); is(what, v, want); };
 
 await start();
-const browser = await chromium.launch();
+const browser = await launch();
 const person = async () => { const c = await browser.newContext(); c.setDefaultTimeout(8000); return c; };
 const open = async (context) => { const page = await context.newPage(); page.on("pageerror", (e) => is("no error in the page", e.message, "")); await page.goto(url); return page; };
 const rows = (page) => page.locator("li").evaluateAll((all) => all.map((li) => (li.querySelector("[type=checkbox]").checked ? "x " : "") + li.querySelectorAll("input")[1].value));

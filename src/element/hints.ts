@@ -66,6 +66,8 @@ export function checkResult(el: Element, v: any): void {
       );
     else if (typeof v == "string" && /^\s*<[a-z]/i.test(v) && !r.childNodes.length)
       hint(el, "render() returned a string of HTML, which the element does not show. Return html`...` from jods/html instead.");
+    else if (typeof v == "function")
+      hint(el, "render() returned a function, which the element does not show. Return html`...` itself. What each element has of its own goes into its fields: define(name, { open: false }, render).");
     checkValues(el, v, r);
   } catch {
     // A value that cannot be looked at gets no hint

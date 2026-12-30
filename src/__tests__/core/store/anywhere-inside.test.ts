@@ -92,6 +92,23 @@ describe.each(Object.keys(places))("a store %s of another store", (place) => {
   });
 });
 
+it("a store under a Symbol key keeps its own readers, and is no part of the outer one", () => {
+  const key = Symbol("note"), inner = store({ n: 0 }), outer: any = store({ m: 0, [key]: inner }), undo = history(outer);
+  let own = 0, through = 0, nothing = 0;
+  onUpdate(inner, () => {
+    own = inner.n;
+  });
+  onUpdate(outer, () => {
+    through = outer[key].n;
+  });
+  onUpdate(outer, () => {
+    nothing++;
+  });
+  inner.n = 5;
+  flush();
+  expect({ own, through, nothing, text: JSON.stringify(outer), undo: undo.canUndo }).toEqual({ own: 5, through: 5, nothing: 1, text: '{"m":0}', undo: false });
+});
+
 it("a getter in a row does not run when the row comes in", () => {
   let runs = 0;
   const s: any = store({

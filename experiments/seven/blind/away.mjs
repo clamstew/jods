@@ -3,11 +3,10 @@
 // The app is one of ./apps, built as task.md says: `node server.js` with PORT and DATA.
 import { spawn } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
-import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { launch } from "../browser.mjs";
 
-const { chromium } = createRequire(import.meta.url)("playwright");
 const [folder, seconds = 120, port = 4900] = process.argv.slice(2);
 if (!folder) throw new Error("node away.mjs <folder of an app> [seconds] [port]");
 const url = `http://localhost:${port}/`, data = mkdtempSync(join(tmpdir(), "away-"));
@@ -26,7 +25,7 @@ async function start() {
 let browser;
 try {
   await start();
-  browser = await chromium.launch();
+  browser = await launch();
   const page = await browser.newPage();
   await page.goto(url);
   const says = (text) => page.waitForFunction((want) => document.querySelector("#status").textContent === want, text, { timeout: 60_000 });

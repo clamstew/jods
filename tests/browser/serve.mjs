@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Lightweight static server for real-Chromium Playwright tests.
+ * Lightweight static server for the Playwright tests in real browsers.
  * Serves the repo root so /dist/*.js ESM chunks resolve with the correct MIME type.
  */
 import http from "node:http";
@@ -42,6 +42,8 @@ const server = http.createServer((req, res) => {
     res.writeHead(400).end("Bad request");
     return;
   }
+  // Whole browsers ask for it
+  if (decoded === "/favicon.ico") return void res.writeHead(204).end();
   const file = safeJoin(decoded);
   if (!file) {
     res.writeHead(403).end("Forbidden");
@@ -55,7 +57,8 @@ const server = http.createServer((req, res) => {
     const ext = path.extname(file).toLowerCase();
     res.writeHead(200, {
       "Content-Type": MIME[ext] || "application/octet-stream",
-      "Cache-Control": "no-store",
+      // Not "no-store": a browser does not keep such a page for the Back button
+      "Cache-Control": "no-cache",
     });
     fs.createReadStream(file).pipe(res);
   });

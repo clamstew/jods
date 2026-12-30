@@ -189,7 +189,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # Real-Chromium checks against built dist/ bundles (Custom Elements, Shadow DOM,
+  # Checks in real Chromium, Firefox and WebKit against built dist/ bundles (Custom Elements, Shadow DOM,
   # BroadcastChannel, localStorage, focus/caret, html/hydrate). Independent of
   # build-and-test so a jsdom-only green run cannot hide browser regressions.
   browser-tests:
@@ -212,14 +212,16 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Install Chromium for Playwright
-        run: pnpm exec playwright install --with-deps chromium
+      - name: Install the browsers for Playwright
+        run: pnpm exec playwright install --with-deps chromium firefox webkit
 
       - name: Build
         run: pnpm build
 
       - name: Run browser tests
         run: pnpm test:browser
+        env:
+          JODS_BROWSERS: chromium firefox webkit
 
   mcp:
     runs-on: ubuntu-latest
