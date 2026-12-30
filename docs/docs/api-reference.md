@@ -287,7 +287,7 @@ It returns a function that ends it. For a server that function also has `open` (
 
 ### On the server {#serve}
 
-- **`persist(store, path)`** keeps the store in a file: `persist(list, "list.jsonl")`, before the first `serve()`. If the file cannot be written, it throws, so the server ends and no change is lost without a word.
+- **`persist(store, path)`** keeps the store in a file: `persist(list, "list.jsonl")`, before the first `serve()`. If the file cannot be written, it throws, so the server ends and no change is lost without a word. Where there are no files, it takes an object with `postMessage(text)` and `addEventListener()` that keeps lines: [an example](/guides/save-and-share#where-it-runs).
 - **`serve(store, socket, options?)`** for each page that connects. `options.canWrite(path, value)` says which changes it may make. A Promise or an error counts as no. `options.onError(error)` hears of such errors, instead of the console.
 
 ## 🧱 Web Components

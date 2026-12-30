@@ -287,7 +287,7 @@ Devuelve una función que lo termina. Con un servidor, esa función también tie
 
 ### En el servidor {#serve}
 
-- **`persist(store, path)`** guarda el store en un archivo: `persist(list, "list.jsonl")`, antes del primer `serve()`. Si no se puede escribir en el archivo, lanza un error, así que el servidor termina y ningún cambio se pierde sin decir nada.
+- **`persist(store, path)`** guarda el store en un archivo: `persist(list, "list.jsonl")`, antes del primer `serve()`. Si no se puede escribir en el archivo, lanza un error, así que el servidor termina y ningún cambio se pierde sin decir nada. Donde no hay archivos, acepta un objeto con `postMessage(text)` y `addEventListener()` que guarda líneas: [un ejemplo](/guides/save-and-share#where-it-runs).
 - **`serve(store, socket, options?)`** para cada página que se conecta. `options.canWrite(path, value)` dice qué cambios puede hacer. Una Promise o un error cuentan como no. `options.onError(error)` recibe esos errores, en lugar de la consola.
 
 ## 🧱 Web Components

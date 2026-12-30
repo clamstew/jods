@@ -177,6 +177,79 @@ server.on("connection", (socket, request) => {
 canWrite: path => path[0] === "tasks" && path[2] === "done" // may tick, nothing else
 ```
 
+## Where the server runs {#where-it-runs}
+
+The server keeps the store in its memory and in a file. So it has to be one program that stays on. A service that starts your code anew for each request cannot do that.
+
+- **Node, Bun and Deno** run the server above as it stands. One small server is enough for a few hundred people in one room, or for a thousand rooms.
+- **A new version** may start while the old one still runs. Nothing is lost: the old one ends at its next change, and its pages come to the new one. But two servers that both stay on cannot share a file.
+- **If the file cannot be written,** for example because the disk is full, the server ends with an error, and no page hears that its change has arrived. So let something start it again: systemd, pm2, Docker or your host.
+- **Many hosts give each new version an empty disk.** Put the file on one that stays, often called a volume.
+- Stop the server before you change the file by hand.
+
+Bun and Deno have WebSockets of their own, so they need no `ws`. In Bun:
+
+```js
+Bun.serve({
+  port: 3000,
+  fetch: (request, server) => (server.upgrade(request, { data: new EventTarget() }) ? undefined : new Response("A WebSocket, please", { status: 400 })),
+  websocket: {
+    closeOnBackpressureLimit: true, // a page that has stopped comes again later
+    open(socket) {
+      socket.data.send = text => socket.send(text);
+      socket.data.close = () => socket.close();
+      serve(list, socket.data);
+    },
+    message: (socket, data) => socket.data.dispatchEvent(new MessageEvent("message", { data })),
+    close: socket => socket.data.dispatchEvent(new Event("close")),
+  },
+});
+```
+
+In Deno:
+
+```js
+Deno.serve({ port: 3000 }, request => {
+  const { socket, response } = Deno.upgradeWebSocket(request);
+  serve(list, socket);
+  return response;
+});
+```
+
+**Cloudflare** has no files. There a room is a Durable Object, and its small database keeps the store:
+
+```js
+const inDatabase = sql => {
+  sql.exec("CREATE TABLE IF NOT EXISTS lines (data TEXT)");
+  let hear, lines = 0;
+  return {
+    postMessage(data) {
+      if (data.slice(0, 20).includes('"all":1,')) sql.exec("DELETE FROM lines"), (lines = 0); // this one has everything
+      sql.exec("INSERT INTO lines VALUES (?)", data);
+      if (++lines > 5000) hear({ data: '{"hi":1}' }); // asks for everything in one line
+    },
+    addEventListener(type, fn) {
+      if (type !== "message") return;
+      hear = fn;
+      sql.exec("SELECT data FROM lines ORDER BY rowid").toArray().forEach(fn);
+    },
+  };
+};
+
+export class Room {
+  constructor({ storage }) {
+    this.list = store({ todos: [] });
+    persist(this.list, inDatabase(storage.sql));
+  }
+  fetch() {
+    const { 0: page, 1: socket } = new WebSocketPair();
+    socket.accept();
+    serve(this.list, socket);
+    return new Response(null, { status: 101, webSocket: page });
+  }
+}
+```
+
 ## What it is not for {#limits}
 
 - **Large data.** It is for a board, a list, a form for a team: up to about 1 MB. Each page gets all of it.

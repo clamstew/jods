@@ -415,6 +415,84 @@ it("who may: a room each, and what canWrite refuses goes back", async () => {
   expect(nobody[0].readyState).toBe(3);
 });
 
+describe("where the server runs", () => {
+  type Socket = ReturnType<typeof wire>[number];
+  const first = () => ({ todos: [] as Todo[] }), row = (id: string): Todo => ({ id, text: id, done: false });
+  /** Two people share a list through this server, one of them leaves, and the other one goes on. */
+  const works = async (to: (socket: any) => void) => {
+    const a = person(first(), to), b = person(first(), to);
+    await settle();
+    a.data.todos.push(row("a"));
+    await settle();
+    expect(json(b.data)).toEqual({ todos: [row("a")] });
+    sockets[0].close();
+    b.data.todos.push(row("b"));
+    await settle();
+    expect([b.link.waiting, b.link.open]).toEqual([0, true]);
+    return b;
+  };
+
+  it("Bun", async () => {
+    const list = store(first());
+    let bun!: any;
+    run(block("where-it-runs"), { list, serve, Bun: { serve: (options: any) => void (bun = options) } });
+    await works((end: Socket) => {
+      const socket = { data: undefined as any, send: (text: string) => end.send(text), close: () => end.close() };
+      expect(bun.fetch({}, { upgrade: (_: unknown, { data }: any) => ((socket.data = data), true) })).toBe(undefined);
+      bun.websocket.open(socket);
+      end.addEventListener("message", ({ data }) => bun.websocket.message(socket, data));
+      end.addEventListener("close", () => bun.websocket.close(socket));
+    });
+    expect(json(list)).toEqual({ todos: [row("a"), row("b")] });
+    expect(bun.fetch({}, { upgrade: () => false }).status).toBe(400);
+    expect(bun.websocket.closeOnBackpressureLimit).toBe(true);
+  });
+
+  it("Deno", async () => {
+    const list = store(first());
+    let handle!: (request: any) => unknown;
+    const Deno = { serve: (_: unknown, fn: typeof handle) => void (handle = fn), upgradeWebSocket: (socket: Socket) => ({ socket, response: "response" }) };
+    run(block("where-it-runs", 1), { list, serve, Deno });
+    await works((end) => expect(handle(end)).toBe("response"));
+    expect(json(list)).toEqual({ todos: [row("a"), row("b")] });
+  });
+
+  it("Cloudflare: a new start has everything, and the lines do not get more and more", async () => {
+    let rows: { data: string }[] = [], most = 0, end!: Socket;
+    const sql = {
+      exec(what: string, data?: string) {
+        if (what.startsWith("DELETE")) rows = [];
+        if (what.startsWith("INSERT")) most = Math.max(most, rows.push({ data: data! }));
+        return { toArray: () => rows.slice() };
+      },
+    };
+    const names = {
+      store, persist: keep, serve,
+      WebSocketPair: function () { return { 0: "page", 1: Object.assign(end, { accept() {} }) }; },
+      Response: class { constructor(public body: unknown, public init: unknown) {} },
+    };
+    const { Room } = run(block("where-it-runs", 2).replace("export ", ""), names, "Room"), room = new Room({ storage: { sql } });
+    const to = (at: any) => (socket: Socket) => {
+      end = socket;
+      expect(at.fetch().init).toEqual({ status: 101, webSocket: "page" });
+    };
+    const b = await works(to(room));
+    for (let i = 0; i < 5100; i++) {
+      room.list.todos[0].text = `Milk ${i}`;
+      flush();
+    }
+    await settle();
+    expect(most).toBe(5001);
+    expect(rows.length).toBeLessThan(200);
+    expect(b.data.todos[0].text).toBe("Milk 5099");
+    const later = new Room({ storage: { sql } });
+    expect(json(later.list)).toEqual(json(room.list));
+    const c = person(first(), to(later));
+    await settle();
+    expect(json(c.data)).toEqual({ todos: [{ ...row("a"), text: "Milk 5099" }, row("b")] });
+  });
+});
+
 // docs/docs/api-reference.md, {#live}
 describe("the reference", () => {
   const first = () => ({ n: 0, by: [] as string[] });
