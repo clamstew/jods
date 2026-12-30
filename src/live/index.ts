@@ -12,6 +12,8 @@ import { equal } from "./equal";
 import { page, stop } from "./page";
 import { saved } from "./saved";
 
+export { draft, type Change, type Draft } from "./draft";
+
 /** The other side, as text: a `WebSocket`, or with `postMessage` a `BroadcastChannel`, a `MessagePort` or a place to save. */
 export interface Link {
   /** To a server. */

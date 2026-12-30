@@ -182,6 +182,8 @@ export interface Recorder {
   fits(path: any[]): any;
   /** What is there after this change. */
   value(op: Op): any;
+  /** Takes changes of a draft as our own, written now: they are sent, and they are one undo step here. See draft.ts */
+  adopt(ops: Op[]): void;
 }
 /** The time of the server, as far as we know it. */
 export const time = (r: Recorder) => Date.now() - (r.ahead || 0);
@@ -270,6 +272,7 @@ const make = (store: any): Recorder => {
     heard: 0,
     from: 0,
     host: false,
+    adopt: 0 as any,
     tell(ops, from, sure = r.host, again) {
       if (ops[0] || again) for (const side of r.sides) if (side !== from) side(ops, sure, again);
       for (const op of ops) if (isEnd(op)) marks++;
@@ -521,6 +524,19 @@ const make = (store: any): Recorder => {
     r.tell(ops);
   };
   (g.h ||= new Set()).add(r.send);
+  r.adopt = (ops) => {
+    collect();
+    // With new numbers: what is accepted now is later than all that the store has, and than what other drafts wrote before
+    const done = ops.map((old): any => {
+      const path = old[2], e = [0, all(r.place(path)), path, content(path)];
+      e[0] = write(...(old.slice(2) as [any]));
+      return e;
+    });
+    show(done.map((e: any) => e[2]));
+    last = now();
+    for (const t of turns) if (t.turn === G.turn) t.all.push(...done);
+    send();
+  };
   function take(ops: Iterable<Op>, from?: Side, sure = r.host, no: Op[] = [], only?: any): void {
     const fresh: Op[] = [], known: Op[] = [], head = (ops as Op[])[0], all = only || (head && !head[2].length && !same(root.o, head));
     outside(() => {

@@ -90,3 +90,10 @@ If the page comes from somewhere else, for example from Vite: `sync(list, "ws://
 - One turn of code is one step. Typing in one field without a pause is one step too. `history()` can come before or after `sync()`.
 - It takes back only what this page did. What others changed in the meantime stays.
 - `mine.undo()`, `redo()`, `canUndo`, `canRedo`, `currentIndex`, `length`, `travelTo(n)`, `clear()`.
+
+**A draft** (trial, `experiments/seven/draft/`)
+- `const plan = draft(list)` from `jods/live`. `plan.store` is a copy that follows the list. Change it directly: `plan.store.todos.push(x)`. Nobody else sees that.
+- `plan.changes`: what is different, each with `path`, `kind` ("add", "remove", "set", "move"), `was` and `is`. It can be read in `render()`.
+- `plan.accept(change)`, `plan.reject(change)`, or without an argument for all. Accepting is one undo step of the list.
+- Use it for what an AI agent proposes, for a form with Save and Cancel, for a preview: the same element can draw `plan.store`.
+- If somebody changes a field in the list while a proposal for it waits, the proposal is gone: it was made for the old value.
