@@ -10,7 +10,7 @@ both("subscribe(() => json(s))", (s) => s.subscribe(() => { sink += json(s).coun
 both("onUpdate, json(s)", (s) => onUpdate(s, () => { sink += json(s).count; }));
 both("subscribe(() => JSON.stringify(json(s)))", (s) => s.subscribe(() => { sink += JSON.stringify(json(s)).length; }));
 both("subscribe(() => JSON.stringify(s))", (s) => s.subscribe(() => { sink += JSON.stringify(s).length; }));
-const m = new Map(), mem = { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => void m.set(k, v), removeItem: (k) => void m.delete(k) }; globalThis.localStorage = mem;
+const m = new Map(), mem = { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => void m.set(k, v), removeItem: (k) => void m.delete(k) }; globalThis.localStorage = mem; globalThis.window = globalThis;
 both("jods/persist, saves at once", (s) => persist(mem, s, { key: "a" + Math.random(), debounceMs: 0 }));
 both("jods/persist/local, saves at once", (s) => local(s, "b" + Math.random(), { debounceMs: 0 }));
 both("jods/history", (s) => history(s));

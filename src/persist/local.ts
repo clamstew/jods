@@ -130,7 +130,8 @@ export function persist(
     if ((event?.key ?? key) == key && !(store[NODE].y && event?.type))
       try {
         const first: any = !s;
-        const raw = (s = localStorage).getItem(key);
+        // Only in a browser. New versions of Node have a localStorage too, one for all visitors
+        const raw = (s = window && localStorage).getItem(key);
         let now = parse("", store); // now: the store's values
         let out = parse(raw); // out: what is stored
         if (shape(out) == 1 && ver != undefined && ver !== out.version)

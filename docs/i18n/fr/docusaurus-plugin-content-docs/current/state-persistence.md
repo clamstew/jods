@@ -303,7 +303,7 @@ Utilisez l'un des deux, pas les deux. Appelez `usePersist` dans un composant qui
 
 ## Sur un serveur {#server-side-rendering-ssr}
 
-L'enregistrement se fait dans le navigateur. Sur un serveur, les petites versions ne font rien, et `usePersist` attend que la page s'exécute dans le navigateur. `localStorage` n'y existe pas, écrivez donc :
+L'enregistrement se fait dans le navigateur. Sur un serveur, les petites versions ne font rien, et `usePersist` attend que la page s'exécute dans le navigateur. Il n'y a pas de stockage de navigateur, même dans Node 25, qui a son propre `localStorage`. Écrivez donc :
 
 ```jsx
 usePersist(typeof window === "undefined" ? null : localStorage, settings, {

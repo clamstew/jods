@@ -13,6 +13,7 @@ const { store } = await import(pathToFileURL(path.join(DIST, "index.js")).href);
 const { persist } = await import(pathToFileURL(path.join(DIST, "persist-local.js")).href);
 
 let timers = [], timerId = 0, current = null;
+globalThis.window = globalThis; // a page, not a server
 globalThis.setTimeout = (fn) => { timers.push({ id: ++timerId, fn, tab: current }); return timerId; };
 globalThis.clearTimeout = (id) => { timers = timers.filter((t) => t.id !== id); };
 globalThis.addEventListener = globalThis.removeEventListener = () => {};

@@ -215,6 +215,7 @@ const { persist } = await load("persist-local.js");
 const wrongBuilds = [];
 if (process.argv.includes("--self-test")) for (const [name, line, mistake] of FAULTS) wrongBuilds.push([name, await faulty(line, mistake)]);
 Object.assign(globalThis, browser);
+globalThis.window = globalThis; // without it this would be a server, and there nothing is saved
 Object.defineProperty(globalThis, "localStorage", { configurable: true, value: storage });
 
 let failed = false;
