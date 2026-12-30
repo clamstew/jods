@@ -1,5 +1,6 @@
 import { all, gone, idOf, inner, record, same, type Op, type Place, type Recorder, type Side } from "./changes";
-import { read, text, type Link, type Message } from "./index";
+import type { Link } from "./index";
+import { read, text, type Message } from "./message";
 
 export interface ServeOptions {
   /** May this person write that? `path` is for example `["tasks", 7, "title"]`, 7 is the id. `value` is `undefined` if it is deleted. */

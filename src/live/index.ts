@@ -6,6 +6,7 @@
  */
 import { createStore, G } from "../core/store/engine";
 import { all, record, type Op, type Recorder, type Side } from "./changes";
+import { read, text, type Message } from "./message";
 export { saved } from "./saved";
 
 /** The other side, as text: a `WebSocket`, or with `postMessage` a `BroadcastChannel`, a `MessagePort` or a place to save. */
@@ -27,17 +28,6 @@ export interface Stop {
   /** How many changes are not with the server yet. */
   readonly waiting: number;
 }
-/**
- * hi: says hello. A page says which start of the server it knows, and all up to which number.
- * all: here is everything. ops: changes. sure: those that the server has, of: since this start. at: who knew all up to the number `from` and got this, knows all up to here.
- * now: the time of the server. done: in its file, see `right()` there.
- * ok: the oldest message without an answer has arrived. no: but not these of its changes. fix: and these have another number.
- */
-export interface Message { hi?: string | 1; all?: 1; ops?: Op[]; sure?: Op[]; of?: string; from?: number; at?: number; now?: number; ok?: 1; no?: number[]; fix?: [index: number, n: number][]; done?: [who: string, n: number][]; }
-
-export const text = JSON.stringify;
-export const read = (data: any): Message => JSON.parse(data, (k, v) => (k === "__proto__" ? undefined : v));
-
 /**
  * Shares a store. `to` is the address of a server that uses `serve()`, or a function that opens the connection. It is opened
  * again when it ends. Or it is `saved("key")`, or a channel to other tabs, windows and workers.
