@@ -67,6 +67,6 @@ TodoApp.define("todo-app");
 - Props: static props = { todo: null as any }, render({ todo }: typeof TodoRow.props), and <todo-row .todo=${todo}>.
 - Own UI: state = store({ open: false }). Plain fields not reactive (_x/#x). Share: import, prop, ancestor().
 - Selected item: keep its id, s.selectedId = row.id, and find it with computed(). Not s.selected = row: after a reload or an undo, that is a copy.
-- Other entries, with their types in `dist`: jods/h, jods/html/hydrate, jods/list, jods/persist, jods/persist/adapters, jods/persist/filter, jods/persist/session, jods/persist/indexeddb, jods/sync, jods/sync/protect, jods/stream, jods/batch, jods/diff, jods/i18n, jods/react, jods/preact, jods/zod.
+- Other entries, with their types in `dist`: jods/h, jods/html/hydrate, jods/list, jods/live, jods/live/server, jods/persist, jods/persist/adapters, jods/persist/filter, jods/persist/session, jods/persist/indexeddb, jods/sync, jods/sync/protect, jods/stream, jods/batch, jods/diff, jods/i18n, jods/react, jods/preact, jods/zod.
 - Without a bundler: https://jods.run/tutorials/quickstart#no-build-html-note. Guides: https://jods.run
 - A question, or something does not work: https://jods.run/faq.md

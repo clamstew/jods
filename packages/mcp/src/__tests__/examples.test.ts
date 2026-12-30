@@ -51,7 +51,7 @@ describe("get_jods_example", () => {
     expect(page).not.toMatch(/\.back\(|\.forward\(|canBack|canForward|e: any|jods@?\s?\d/);
     for (const subpath of SUBPATHS) expect(page).toContain(subpath);
     // Every session pays for it: about 1,000 tokens.
-    expect(page.length).toBeLessThan(4400);
+    expect(page.length).toBeLessThan(4450);
     expect(
       readFileSync("../../USAGE.md", "utf8"),
       "run: pnpm build && node scripts/write-page.mjs"

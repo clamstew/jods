@@ -19,6 +19,7 @@ const PEERS = [
   "preact/hooks",
   "preact/jsx-runtime",
   "zod",
+  "node:fs", // jods/live/server runs in Node
 ];
 
 /** Entries that have no limit in .size-limit.json. */
@@ -43,6 +44,8 @@ const FEATURES = {
   "jods/persist": "{ persist }",
   "jods/persist/adapters": "{ createIndexedDBStorage }",
   "jods/history": "{ history }",
+  "jods/live": "{ saved, sync }",
+  "jods/live/server": "{ file, serve }",
   "jods/batch": "{ batch }",
   "jods/sync": "{ sync }",
   "jods/stream": "{ stream }",
@@ -55,6 +58,7 @@ const SETS = [
   ["jods/element"],
   ["jods/element", "jods/h"],
   ["jods/element", "jods/html"],
+  ["jods/element", "jods/html", "jods/live", "jods/history"],
   ["jods/react"],
   ["jods/react", "jods/persist", "jods/history"],
 ];

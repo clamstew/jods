@@ -699,6 +699,75 @@ sync(socket, user, { protect: protect({ sensitiveKeys: ["token"] }) });
       "Import protect from jods/sync/protect. sensitiveKeys, allowKeys and allowPaths on sync() throw, and nothing is sent.",
     ],
   },
+  live: {
+    subpath: "jods/live",
+    code: `import { store } from "jods";
+import { JodsElement } from "jods/element";
+import { history } from "jods/history";
+import { html } from "jods/html";
+import { saved, sync } from "jods/live";
+
+type Todo = { id: string; text: string; done: boolean };
+
+const list = store({ todos: [] as Todo[] });
+const mine = history(list); // takes back only what this page did
+sync(saved("list"), list); // on this device: after a reload, in other tabs, offline
+const server = sync("/live", list); // everybody else
+
+class SharedTodos extends JodsElement {
+  add(event: SubmitEvent) {
+    const form = event.target as HTMLFormElement;
+    const text = String(new FormData(form).get("text"));
+    list.todos.push({ id: crypto.randomUUID(), text, done: false });
+    form.reset();
+  }
+  render() {
+    return html\`
+      <form @submit=\${this.add}><label>New todo <input name="text" required /></label></form>
+      <ul>
+        \${list.todos.map(todo => html\`<li key=\${todo.id}>
+          <label><input type="checkbox" .checked=\${todo.done} @change=\${() => todo.done = !todo.done} />\${todo.text}</label>
+        </li>\`)}
+      </ul>
+      <button ?disabled=\${!mine.canUndo} @click=\${mine.undo}>Undo</button>
+      <p>\${server.open ? "Online" : "Offline"}\${server.waiting ? \`, \${server.waiting} not sent yet\` : ""}</p>
+    \`;
+  }
+}
+SharedTodos.define("shared-todos");
+`,
+    notes: [
+      "The server is a few lines: topic live-server. Only for one device? Leave out the line with /live.",
+      "Each row needs an id that nobody else can make: crypto.randomUUID(). Not length + 1, not nextId++.",
+      "Two people change different fields: both stay. The same field: the later one. Texts in a list, such as tags or votes, count one by one.",
+      "Not total++ for something that many people count: give each one a row, or a name in a list, and count those.",
+      "Rows that move between columns: one list, and a field column. Not one list for each column.",
+      "What only this page needs, such as a filter or the selected id: another store().",
+      'It connects again by itself. If the page comes from another address: sync("ws://localhost:3000/live", list).',
+    ],
+  },
+  "live-server": {
+    subpath: "jods/live/server",
+    code: `import { store } from "jods";
+import { sync, type Link } from "jods/live";
+import { file, serve } from "jods/live/server";
+
+type Todo = { id: string; text: string; done: boolean };
+
+const list = store({ todos: [] as Todo[] }); // the same first value as on the page
+sync(file("list.jsonl"), list); // before the first page connects
+
+// With ws from npm: new WebSocketServer({ server, path: "/live" }).on("connection", connect)
+export function connect(socket: Link) {
+  serve(socket, list, { canWrite: path => path[0] === "todos" });
+}
+`,
+    notes: [
+      'canWrite(path, value) is optional. What it refuses goes back on the page that did it. A row stands in path with its id: ["todos", "x7", "text"]. A deleted one has the value undefined.',
+      "Whoever connects can read all of the store. So: one store for each board or room, and check who it is before serve().",
+      "The server can change the store directly too, such as list.todos.push(todo). Every page sees it.",
+    ],
+  },
   sync: {
     subpath: "jods/sync",
     code: `import { store } from "jods";
@@ -850,6 +919,7 @@ const ALIASES: Record<string, ExampleTopic> = {
   "jods/persist/local": "persist",
   "jods/persist/filter": "filter",
   "jods/sync/protect": "protect",
+  "jods/live/server": "live-server",
   "jods/remix": "react-router",
   "static-props": "props",
   "static-styles": "styles",
