@@ -14,6 +14,7 @@ Toutes les fonctions de jods, par import. C'est votre première fois ? Commencez
 | `jods/history`, `jods/batch` | [Annuler](#history), et [des changements dont la ligne suivante a besoin](#batch) |
 | `jods/persist`, `jods/persist/local`, `/session`, `/indexeddb` | [Enregistrer](#persist) |
 | `jods/react`, `jods/preact` | [Hooks](#framework-integration) |
+| `jods/live`, `jods/live/server` | [Enregistrer et partager en un](#live) |
 | `jods/sync`, `jods/stream` | [Partager](#sync), et [des événements vers un store](#stream) |
 | `jods/i18n`, `jods/zod` | [Traductions](#i18n), et [schémas](#zod) |
 
@@ -526,6 +527,31 @@ function Counter() {
 `usePersist(storage, store, options?)` lance le [`persist()`](#persist-full) complet après le premier rendu et retourne `{ isLoading, error, clear }`. Voir [React et Preact](/state-persistence#framework-integration), et [plus sur les deux hooks](/guides/framework-integrations). Dans [React Router et Remix](/guides/remix-react-router), vous utilisez les deux mêmes.
 
 ## 📡 Données de l'extérieur
+
+### 🔗 `sync(to, store)` (`jods/live`) {#live}
+
+Tient un store à jour avec un appareil, d'autres onglets et un serveur. Le guide [Enregistrer et partager](/guides/save-and-share) montre tout, avec les règles pour les données partagées.
+
+```js
+import { sync, saved } from "jods/live";
+
+sync(saved("list"), list); // cet appareil et ses onglets
+const server = sync("/live", list); // tous les autres
+```
+
+`to` est l'un de ceux-ci :
+
+- **Une adresse**, `"/live"` ou `"wss://example.com/live"`. Il se reconnecte tout seul.
+- **`saved(key, storage?)`** : `localStorage`, ou le stockage que vous donnez.
+- **Un `BroadcastChannel` ou un `MessagePort`** : d'autres fenêtres et workers.
+- **Une fonction qui ouvre une connexion**, par exemple `() => new WebSocket(url, "v2")`.
+
+Il rend une fonction qui y met fin. Avec un serveur, cette fonction a aussi `open` (y a-t-il une connexion ?) et `waiting` (combien de changements le serveur n'a pas encore). `render()` et `onUpdate()` suivent les deux.
+
+**Sur le serveur**, depuis `jods/live/server` :
+
+- **`serve(socket, store, options?)`** pour chaque page qui se connecte. `options.canWrite(path, value)` dit quels changements elle peut faire. Une promesse ou une erreur compte comme non. `options.onError(error)` reçoit ces erreurs, à la place de la console.
+- **`file(path)`** garde le store dans un fichier : `sync(file("list.jsonl"), list)`, avant le premier `serve()`. Si le fichier ne peut pas être écrit, il lève une erreur : le serveur s'arrête, et aucun changement n'est perdu en silence.
 
 ### `stream(source, store, options?)` (`jods/stream`) {#stream}
 

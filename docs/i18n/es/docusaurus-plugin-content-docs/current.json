@@ -71,6 +71,10 @@
     "message": "🔁 Qué pasa cuando escribes",
     "description": "The label for the doc item 🔁 What Happens When You Write in sidebar jodsSidebar"
   },
+  "sidebar.jodsSidebar.doc.🔗 Save and Share": {
+    "message": "🔗 Guardar y Compartir",
+    "description": "The label for the doc item 🔗 Save and Share in sidebar jodsSidebar"
+  },
   "sidebar.jodsSidebar.doc.🔄 Yjs + Jods": {
     "message": "🔄 Yjs + Jods",
     "description": "The label for the doc item 🔄 Yjs + Jods in sidebar jodsSidebar"
@@ -127,9 +131,9 @@
     "message": "📊 Benchmarks",
     "description": "The label for the doc item 📊 Benchmarks in sidebar jodsSidebar"
   },
-  "sidebar.jodsSidebar.doc.⬆️ Upgrading to Version 6": {
-    "message": "⬆️ Actualizar a la versión 6",
-    "description": "The label for the doc item ⬆️ Upgrading to Version 6 in sidebar jodsSidebar"
+  "sidebar.jodsSidebar.doc.⬆️ Upgrading to Version 7": {
+    "message": "⬆️ Actualizar a la versión 7",
+    "description": "The label for the doc item ⬆️ Upgrading to Version 7 in sidebar jodsSidebar"
   },
   "sidebar.jodsSidebar.doc.🛠️ Maintainer's Guide": {
     "message": "🛠️ Guía del mantenedor",

@@ -761,7 +761,8 @@ export function connect(socket: Link) {
 }
 `,
     notes: [
-      'canWrite(path, value) is optional. What it refuses goes back on the page that did it. A row stands in path with its id: ["todos", "x7", "text"]. A deleted one has the value undefined.',
+      'canWrite(path, value) is optional. What it refuses goes back on the page that did it. A row stands in path with its id: ["todos", "x7", "text"]. A deleted one has the value undefined. It has to answer at once: a Promise or an error counts as no.',
+      'Say what is allowed, not what is forbidden. path[2] !== "locked" does not protect that field: somebody can send the whole row, and then path ends at its id.',
       "Whoever connects can read all of the store. So: one store for each board or room, and check who it is before serve().",
       "The server can change the store directly too, such as list.todos.push(todo). Every page sees it.",
     ],

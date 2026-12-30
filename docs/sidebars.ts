@@ -93,6 +93,11 @@ const sidebars: SidebarsConfig = {
         },
         {
           type: "doc",
+          id: "guides/save-and-share",
+          label: "🔗 Save and Share",
+        },
+        {
+          type: "doc",
           id: "guides/yjs-crdt",
           label: "🔄 Yjs + Jods",
         },
@@ -188,7 +193,7 @@ const sidebars: SidebarsConfig = {
     {
       type: "doc",
       id: "upgrading",
-      label: "⬆️ Upgrading to Version 6",
+      label: "⬆️ Upgrading to Version 7",
     },
     {
       type: "doc",
