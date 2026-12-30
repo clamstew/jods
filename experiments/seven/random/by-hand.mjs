@@ -21,7 +21,7 @@ const T = (id, title, more) => ({ id, title, done: false, ...more });
   a.s.selected = a.s.rows[0]; pass(a, b); a.s.selected.done = true; pass(a, b);
   is("one object at two places: each has its own", [a.s, b.s], [0, 0].map(() => ({ rows: f.rows, selected: T(1, "one", { done: true }) })));
   b.s.rows[0].title = "uno"; pass(a, b); is("and stays so", [a.s, b.s], [0, 0].map(() => ({ rows: [T(1, "uno"), T(2, "two"), T(3, "three")], selected: T(1, "one", { done: true }) })));
-  a.h.undo(); a.h.undo(); is("null", a.s, { rows: [T(1, "uno"), T(2, "two"), T(3, "three")], selected: null }); }
+  a.h.undo(); a.h.undo(); is("undo of the choice and of the tick: nothing is chosen", a.s, { rows: [T(1, "uno"), T(2, "two"), T(3, "three")], selected: null }); }
 { const a = mk({ x: 1, a: { n: 1 } }); a.s.a.self = a.s.a; a.s.x = 2; is("inside of itself: only that is not sent", a.send().map((o) => o.slice(2)), [[["x"], 2]]); is("and it is still there", a.s.a.self === a.s.a, true); }
 { const a = mk({ l1: [T(1, "one"), T(2, "two")], l2: [] }), b = mk({ l1: [T(1, "one"), T(2, "two")], l2: [] }), row = a.s.l1[0]; a.s.l2.push(a.s.l1.shift()); pass(a, b); is("moved to another list: the same object", a.s.l2[0] === row, true); row.done = true; pass(a, b); is("and b has it", b.s, { l1: [T(2, "two")], l2: [T(1, "one", { done: true })] }); a.h.undo(); a.h.undo(); pass(a, b); is("back", [a.s, b.s], [0, 0].map(() => ({ l1: [T(1, "one"), T(2, "two")], l2: [] }))); }
 { const f = { rows: [T(1, "one"), T(2, "two"), T(3, "three")] }, a = mk(f), b = mk(f);
