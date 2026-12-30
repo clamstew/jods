@@ -80,7 +80,19 @@ describe("code that is right in 4.6: a subscriber that writes", () => {
   });
 });
 
-describe("code that is right in 4.6: batch()", () => {
+it("batch() names one store, and everybody has heard when it returns", () => {
+  const a = store({ x: 0 });
+  const b = store({ y: 0, double: 0 });
+  const seen: number[] = [];
+  onUpdate(a, () => void seen.push(a.x));
+  onUpdate(b, () => void (b.double = b.y * 2));
+  batch(a, () => {
+    a.x = 1;
+    b.y = 5;
+    a.x = 2;
+  });
+  expect(seen).toEqual([0, 2]);
+  expect(b.double).toBe(10);
 });
 
 it("what changed, also deep inside and in a batch: compare with the last json()", () => {
