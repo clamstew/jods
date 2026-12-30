@@ -97,7 +97,7 @@ export const G: {
   page: { w: Set<Watcher> };
   dirty: Set<any>;
   due?: number;
-  out?: number;
+  out?: any;
   deep?: number;
   loop?: any[];
   copies?: WeakMap<object, any>;
@@ -191,11 +191,11 @@ export const due = (s: any = page) => {
  */
 export const flush = (): void => {
   if (G.due === 2) return;
-  G.due = 2;
   try {
     const heard = new Set<StoreSource>();
     // Two that answer each other for ever are not asked any more after a while. The others still are.
     for (let left = 99; dirty.size && left > -9; left--) {
+      G.due = 2;
       const now = [...dirty];
       dirty.clear();
       if (!left) console.error("[jods] Subscribers answer each other again and again.");
@@ -204,7 +204,11 @@ export const flush = (): void => {
         if (left > 0) each(s.w, ask);
       }
       if (!dirty.size) each(page.w, ask);
-      if (!dirty.size) for (const s of heard) each(s.h, (f) => f());
+      // Here outside() may be used
+      if (!dirty.size) {
+        G.due = 1;
+        for (const s of heard) each(s.h, (f) => f());
+      }
     }
   } finally {
     dirty.clear();
@@ -216,10 +220,10 @@ export const flush = (): void => {
  * What `fn` writes comes from outside, for example from a server or another tab. So it is no undo step, and nobody
  * sends it back there. What subscribers write in answer to it follows from it, so that is none either.
  */
-export const outside = (fn: () => void): void => {
+export const outside = (fn: () => void, both: any = 1): void => {
   flush();
   const before = G.out;
-  G.out = 1;
+  G.out = both;
   try {
     fn();
     flush();

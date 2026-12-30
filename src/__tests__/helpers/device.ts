@@ -35,9 +35,9 @@ export const device = (limit = Infinity) => {
   const d = { data, tab, size, limit, text: () => [...data.values()].join("\n"), hear: () => { while (tabs.some((t) => t.news.length)) tabs.forEach((t) => t.hear()); } };
   return d;
 };
-/** Opens an app in a tab: a store that is saved. */
-export const open = <T extends object>(d: ReturnType<typeof device>, start: T, key = "app") => {
-  const t = d.tab(), s: any = store(start), stop = persist(s, key, t.storage);
+/** Opens an app in a tab: a store that is saved, with `jods/live` or with `save`. */
+export const open = <T extends object>(d: ReturnType<typeof device>, start: T, key = "app", save: (store: object, key: string, storage?: Storage) => (() => void) & { readonly open: boolean } = persist) => {
+  const t = d.tab(), s: any = store(start), stop = save(s, key, t.storage);
   opened.push(stop);
   return { ...t, s, stop };
 };

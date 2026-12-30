@@ -6,7 +6,9 @@ import type { Link } from "./index";
  * from each other. If the device is full or does not allow it, all goes on without: the console says so, and `state.open` is false.
  */
 export const saved = (key: string, storage?: Storage): Link & { state: { open: boolean; waiting: number } } => {
-  const tab = Math.random().toString(36).slice(2, 6), end = "/" + key, lines = new Set<string>(), disk = () => storage || localStorage;
+  const tab = Math.random().toString(36).slice(2, 6), end = "/" + key, lines = new Set<string>();
+  // On a server there is nobody to keep it for. New versions of Node have a storage, and there it would be the same one for all visitors
+  const disk = (): any => globalThis.document && (storage || localStorage);
   const isOurs = (name: any) => /^jods:\w+$/.test(name?.split("/", 1)[0]) && name.slice(name.indexOf("/")) === end;
   const state = createStore({ open: true, waiting: 0 });
   let hear: any, time = 0, failed = 0; // failed: what was written last is not there. The next one has to have all
@@ -40,7 +42,6 @@ export const saved = (key: string, storage?: Storage): Link & { state: { open: b
   const back = (e: PageTransitionEvent): void => void (e.persisted && look());
   const fail = (e: unknown): void => {
     failed = 1;
-    // On a server there is nobody to keep it for
     if (!state.open || !globalThis.document) return;
     console.error(`[jods] "${key}" is not saved on this device.`, e);
     state.open = false;

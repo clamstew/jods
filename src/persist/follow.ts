@@ -1,0 +1,46 @@
+import { COMPUTED_SYMBOL } from "../core/computed-value";
+import { bare } from "../core/store/engine";
+
+export const text = JSON.stringify;
+/** 1: an object, 2: a list, 0: anything else */
+const kind = (v: any) => (v && typeof v === "object" ? 1 + +Array.isArray(v) : 0);
+
+/** The list `mine` with what was changed from `was` to `now`: what came, what went, and the new order if there is one. */
+export const both = (mine: any[], was: any[], now: any[]): any[] => {
+  const [m, w, n] = [mine, was, now].map((list) => new Set(list));
+  const old = was.filter((x) => n.has(x)), moved = now.filter((x) => w.has(x)).some((x, i) => x !== old[i]);
+  const [first, other, has] = moved ? [now, mine, n] : [mine, now, m];
+  // What one of the two took out is out. What only the other one has goes behind what it is behind there
+  const out = first.filter((x) => !w.has(x) || (m.has(x) && n.has(x)));
+  let at = 0;
+  for (const x of other) {
+    if (w.has(x) || has.has(x)) at = out.indexOf(x, at) + 1 || at;
+    else out.splice(at++, 0, x);
+  }
+  return out;
+};
+
+/**
+ * Changes in `to` what is different between `was` and `now`. What is the same in both stays there as it is, so what was changed
+ * there since stays too. Without `was`, a key that `now` does not have stays: it can be new in the code.
+ */
+export const follow = (to: any, was: any, now: any): void => {
+  if (kind(was) !== kind(now)) was = undefined;
+  const list = kind(now) > 1, lists = list ? [to, was || to, now] : [], rows = lists.map((l: any[]) => new Map(l.map((row) => [row?.id, row])));
+  if (list && rows.every((m, i) => !m.has(undefined) && m.size === lists[i].length)) {
+    // Each row has an id of its own, so the rows that are there stay, wherever they go
+    const [here, had, is] = rows;
+    is.forEach((row, id) => here.has(id) && text(had.get(id)) !== text(row) && follow(here.get(id), was && had.get(id), row));
+    now = both([...here.keys()], [...had.keys()], [...is.keys()]).map((id) => here.get(id) || is.get(id));
+    now.forEach((row: any, i: number) => to[i] === row || (to[i] = row));
+    was = undefined;
+  } else for (const k in { ...(list || was), ...now }) {
+    const { value, get } = Object.getOwnPropertyDescriptor(bare(to), k) || {}, a = was?.[k], b = now[k];
+    // A getter and a computed value are no data
+    if (text(a) === text(b) || get || value?.[COMPUTED_SYMBOL] || k === "__proto__") continue;
+    if (kind(b) && kind(b) === kind(value)) follow(to[k], a, b);
+    else if (k in now) to[k] = b;
+    else delete to[k];
+  }
+  if (list && was?.length !== now.length) to.length = now.length;
+};

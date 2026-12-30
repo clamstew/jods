@@ -10,6 +10,7 @@ import { rmSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { store, history, record, build, all as every, flush, persist, sync, serve, keep } from "./jods.mjs";
 import { begin as program, change, coin, int, norm, pick, rnd, start } from "./programs.mjs";
+globalThis.document ??= {}; // a browser: on a server persist() keeps nothing
 const [, , seconds = 10, ...chosen] = process.argv, modes = chosen.length ? chosen : ["calm", "tabs", "clocks", "refuse", "storm"];
 const LONG = +process.env.LONG || 1, LOG = process.env.LOG, say = (...x) => LOG && console.log(...x), path = `${tmpdir()}/jods-net-${process.pid}.jsonl`;
 

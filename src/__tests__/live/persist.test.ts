@@ -416,6 +416,20 @@ describe("a storage that does not work", () => {
     }
   });
 
+  it("is on a server, where all visitors would share it: nothing is read or written", () => {
+    const before = open(device(), { n: 7 }, key).s, size = sessionStorage.length;
+    vi.stubGlobal("document", undefined);
+    try {
+      const s = store({ n: 1 }), stop = persist(s, key, sessionStorage);
+      s.n = 2;
+      flush();
+      stop();
+      expect([before.n, s.n, sessionStorage.length, said.mock.calls.length]).toEqual([7, 2, size, 0]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("has a damaged line: it says so, and the others count", () => {
     const d = device(), t = open(d, { a: 1, b: 1 });
     now(t, (s) => (s.a = 2));

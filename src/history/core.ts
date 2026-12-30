@@ -63,6 +63,19 @@ class Turn extends Map<any, [node: any, was: any, had: string[]]> implements Ste
   join(next: any) {
     if (next instanceof Turn) for (const [o, had] of next) if (!this.has(o)) this.set(o, [...had]);
   }
+  /** What another tab changed. */
+  also(turn: Turn) {
+    for (const [o, [, was]] of turn) {
+      const had = this.get(o);
+      if (!had) continue;
+      if (Array.isArray(o)) had[1] = G.out(had[1], was, o);
+      else for (const k of turn.differ(was, o)) {
+        const now = Object.getOwnPropertyDescriptor(o, k);
+        if (now) Object.defineProperty(had[1], k, now);
+        else delete had[1][k];
+      }
+    }
+  }
   back(undo: boolean) {
     for (const [o, had] of this) {
       const [n, was] = had;
@@ -124,7 +137,7 @@ export class History<T = any> {
     /** Who reads `canUndo` and so on has to look again. */
     const news = () => (G.gen++, due(cell));
     const note = (n: any) => {
-      if (going) return; // what a subscriber writes in answer to undo() is no step
+      if (going && !G.out) return; // what a subscriber writes in answer to undo() is no step
       if (!now) {
         now = top(s).turn?.() || new Turn(s.x.o);
         kind = input?.eventPhase ? "di".indexOf(input.inputType?.[0]) + 1 : 0;
@@ -136,7 +149,11 @@ export class History<T = any> {
     const end = () => {
       const turn = now;
       if (!turn) return;
-      if (G.out) turn.open(); // it came from outside
+      // It came from outside. The steps get it too, or undo would take it back
+      if (G.out) {
+        turn.open();
+        if (turn instanceof Turn) for (const step of steps) (step as Turn).also?.(turn);
+      }
       // Something was written. In a store that was inside of this one before, it is no step here
       else if (open() && turn.shows()) {
         const last = steps[at - 1], t = Date.now();
