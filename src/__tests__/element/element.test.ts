@@ -28,9 +28,7 @@ function makePlainCounter(s: { count: number }) {
     connectedCallback() {
       if (!this.built) {
         this.built = true;
-        flush();
         this.innerHTML = `<b></b>`;
-        flush();
       }
       if (this.stop) return;
       let first = true;
@@ -42,26 +40,21 @@ function makePlainCounter(s: { count: number }) {
     disconnectedCallback() {
       this.stop?.();
       this.stop = null;
-      flush();
       this.queued = false;
-      flush();
     }
 
     schedule() {
       if (this.queued) return;
       this.queued = true;
-      flush();
       queueMicrotask(() => {
         if (!this.queued) return;
         this.queued = false;
-        flush();
         this.render();
       });
     }
 
     render() {
       this.renderCount++;
-      flush();
       const b = this.querySelector("b");
       if (b) b.textContent = String(s.count);
     }
@@ -71,12 +64,10 @@ function makePlainCounter(s: { count: number }) {
 
 beforeEach(() => {
   document.body.innerHTML = "";
-  flush();
 });
 
 afterEach(() => {
   document.body.innerHTML = "";
-  flush();
 });
 
 describe("Web Components plain pattern", () => {

@@ -20,12 +20,10 @@ function uniqueName(prefix: string) {
 
 beforeEach(() => {
   document.body.innerHTML = "";
-  flush();
 });
 
 afterEach(() => {
   document.body.innerHTML = "";
-  flush();
 });
 
 describe("JodsElement zero-config auto-track", () => {

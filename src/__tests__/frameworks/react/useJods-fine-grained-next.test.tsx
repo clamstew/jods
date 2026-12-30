@@ -24,7 +24,6 @@ function mount(ui: React.ReactElement) {
     unmount() {
       act(() => root.unmount());
       el.remove();
-      flush();
     },
   };
 }

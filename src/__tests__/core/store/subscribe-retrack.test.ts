@@ -344,7 +344,6 @@ describe("subscribe dynamic dependency re-tracking", () => {
       void b.y;
       flush();
       seen.push(c());
-      flush();
     });
     flush();
     expect(seen).toEqual([2]);

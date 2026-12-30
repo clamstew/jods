@@ -934,7 +934,6 @@ describe("computed stale / freshness", () => {
     const seen: number[] = [];
     onUpdate(s, () => {
       seen.push(s.total as number);
-      flush();
     });
     flush();
     seen.length = 0;
@@ -1052,7 +1051,6 @@ describe("computed stale / freshness", () => {
     const seen: number[] = [];
     onUpdate(s, () => {
       seen.push(s.x);
-      flush();
     });
     flush();
     seen.length = 0;
@@ -1439,7 +1437,6 @@ describe("computed stale / freshness", () => {
     const seen: Array<number | undefined> = [];
     onUpdate(s, () => {
       seen.push(s.a.b);
-      flush();
     });
     flush();
     seen.length = 0;
@@ -1812,7 +1809,6 @@ describe("computed stale / freshness", () => {
         throw new Error("boom");
       }
       seen.push(c());
-      flush();
     });
     flush();
     ready = true;
@@ -1841,7 +1837,6 @@ describe("computed stale / freshness", () => {
     const log: string[] = [];
     onUpdate(s, () => {
       log.push(s.flag ? "a:" + s.a : "b:" + s.b);
-      flush();
     });
     flush();
     delete s.a;
@@ -1865,7 +1860,6 @@ describe("computed stale / freshness", () => {
     const log: string[] = [];
     onUpdate(s, () => {
       log.push(s.flag ? "a:" + s.a : "b:" + s.b);
-      flush();
     });
     flush();
     delete s.a;

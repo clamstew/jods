@@ -60,7 +60,6 @@ describe("subscriber bookkeeping", () => {
     const seen: number[] = [];
     onUpdate(s, () => {
       seen.push(s.pick === "a" ? s.a.n : s.b.n);
-      flush();
     });
     flush();
     s.b.n = 3;

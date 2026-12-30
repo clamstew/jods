@@ -24,7 +24,6 @@ function warnText(warn: { mock: { calls: unknown[][] } }) {
 
 beforeEach(() => {
   document.body.innerHTML = "";
-  flush();
 });
 
 afterEach(() => {

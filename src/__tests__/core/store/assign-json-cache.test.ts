@@ -114,7 +114,6 @@ describe("json() inside assign() subscribers (#218)", () => {
     const seen: unknown[] = [];
     subscribe(storeOf(s), () => {
         seen.push(json(s));
-        flush();
       }, true);
     flush();
 

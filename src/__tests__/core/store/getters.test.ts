@@ -20,9 +20,7 @@ const make = () => store({
   },
   set loud(to: string) {
     this.first = to[0] + to.slice(1).toLowerCase();
-    flush();
     this.edits++;
-    flush();
   },
   get odd() {
     return this.list.filter((n) => n % 2);

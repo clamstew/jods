@@ -21,7 +21,6 @@ describe("subscribers that take no arguments", () => {
     const seen: unknown[] = [];
     const stop = follow(s, (state: any, previous: any) => {
       seen.push([{ ...state }, { ...previous }]);
-      flush();
     });
     const kept: any[] = [];
     follow(s, (state: any) => void kept.push(state));

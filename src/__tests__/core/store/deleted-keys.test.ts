@@ -162,7 +162,6 @@ describe("deleted keys", () => {
     const seen: Array<string | undefined> = [];
     onUpdate(t, () => {
       seen.push(s.temp);
-      flush();
     });
     flush();
     seen.length = 0;
@@ -194,7 +193,6 @@ describe("deleted keys", () => {
 describe("JodsElement auto-track after delete and re-add", () => {
   afterEach(() => {
     document.body.innerHTML = "";
-    flush();
   });
 
   it("re-renders when a tracked key is deleted then re-added", async () => {
@@ -234,7 +232,6 @@ async function exerciseBoundReadd(
     stores = kind === "stores" ? [s] : undefined;
     render() {
       this.textContent = s.show + ":" + s.temp;
-      flush();
     }
   }
   define(`del-bound-${++uid}`, El);
@@ -270,7 +267,6 @@ async function exerciseBoundReadd(
 describe("JodsElement instance bindings after delete and re-add", () => {
   afterEach(() => {
     document.body.innerHTML = "";
-    flush();
   });
 
   it.each([

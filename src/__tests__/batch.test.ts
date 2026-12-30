@@ -340,7 +340,6 @@ describe("batch operations", () => {
     const seen: number[] = [];
     follow(other, (state) => {
       seen.push(state.count);
-      flush();
     });
     flush();
     other.count = 1;
@@ -376,7 +375,6 @@ describe("batch operations", () => {
     const beginSeen: number[] = [];
     follow(afterBegin, (state) => {
       beginSeen.push(state.count);
-      flush();
     });
     flush();
     afterBegin.count = 1;
@@ -391,7 +389,6 @@ describe("batch operations", () => {
       obj: {
         get n() {
           quietCalls++;
-          flush();
           return 1;
         },
         a: 1,

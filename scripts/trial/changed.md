@@ -29,6 +29,8 @@ Tests of `persist` and `sync` are not in here: what they should say depends on q
 | `store.subscribe()`, `store.getState()` | `onUpdate(store, fn)`, `json(store)` | 1 in `dev-hints`; all others use the new ones now |
 | The inside of the old key tracking | | 1 in `core/store/symbol-keys` |
 
+A `flush()` in front of an `expect()` that something was *not* called has to stay, also when the test passes without it: without it nobody has heard yet, so the test could not fail.
+
 ## What reading them found
 
 Four things in 7.0 that the random tests had not seen, all repaired:

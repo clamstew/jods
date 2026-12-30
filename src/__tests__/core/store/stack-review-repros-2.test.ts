@@ -30,7 +30,6 @@ describe("stack review repros (wave 2)", () => {
       s.a.v = i;
       flush();
       calls.push(c);
-      flush();
     }
     expect(calls).toEqual([1, 1, 1, 1, 1]);
   });
@@ -159,7 +158,6 @@ describe("stack review repros (wave 2)", () => {
     flush();
     follow(s, (st) => {
       log.push({ a: st.a, b: st.b });
-      flush();
     });
     flush();
     s.a = 2;

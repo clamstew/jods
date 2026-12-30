@@ -42,7 +42,6 @@ function mount(vnode: preact.ComponentChild) {
         render(null, el);
       });
       el.remove();
-      flush();
     },
   };
 }

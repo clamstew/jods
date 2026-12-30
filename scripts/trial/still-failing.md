@@ -1,6 +1,6 @@
 # Older tests that still fail on 7.0
 
-38 of 3184. Each line: where the test is, its name, what it said. Issue: https://github.com/clamstew/jods/issues/689
+37 of 3184. Each line: where the test is, its name, what it said. Issue: https://github.com/clamstew/jods/issues/689
 
 ## agents-page.test.ts
 
@@ -9,7 +9,6 @@
 
 ## dev-hints.test.ts
 
-- 103: onUpdate() with swapped arguments, a part of a store, or no store. `expected [ …(2) ] to deeply equal [ StringContaining{…}, …(2) ]`
 - 554: gives hints with the development condition. `expected [ …(10) ] to deeply equal [ …(12) ]`
 - 563: has none without it. `expected [ 'threw', 'threw', …(4) ] to deeply equal [ 'threw', 'threw', …(4) ]`
 
@@ -37,7 +36,7 @@
 
 ## persist/persist-shared-keys.test.ts
 
-- 336: runs no computed more often, and a reader does not follow what only the hint reads. `expected [] to have a length of 1 but got +0`
+- 334: runs no computed more often, and a reader does not follow what only the hint reads. `expected [] to have a length of 1 but got +0`
 
 ## persist/persist-tabs.test.ts
 
@@ -67,4 +66,4 @@
 
 ## sync/sync.test.ts
 
-- 276: should send changes from local store to socket. `Cannot convert undefined or null to object`
+- 275: should send changes from local store to socket. `Cannot convert undefined or null to object`

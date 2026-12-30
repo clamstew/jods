@@ -70,7 +70,6 @@ class FakeStore {
     flush();
     return () => {
       this.listeners = this.listeners.filter((l) => l !== cb);
-      flush();
     };
   }
 

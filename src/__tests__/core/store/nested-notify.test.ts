@@ -122,7 +122,6 @@ describe("nested write notifications (#72)", () => {
     const seen: unknown[] = [];
     onUpdate(s, () => {
       seen.push(s.a.b);
-      flush();
     });
     flush();
     seen.length = 0;

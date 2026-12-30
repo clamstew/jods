@@ -263,14 +263,12 @@ describe("the development persist() does what the published one does", () => {
     const options: any = {
       get key() {
         seen.push("key");
-        flush();
         return "k";
       },
       calls: 0,
       debounceMs: 0,
       partial(state: any) {
         seen.push(["partial", ++this.calls, state]);
-        flush();
         return state;
       },
       onError: (err: Error, operation: string) => seen.push([err.message, operation]),

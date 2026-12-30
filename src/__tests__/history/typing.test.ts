@@ -28,7 +28,6 @@ function fire(change: () => void, event: Event = new InputEvent("input", { input
   input.dispatchEvent(event);
   flush();
   input.remove();
-  flush();
 }
 
 /** Lets the open turn close, so the next write can start a new step. */
