@@ -12,11 +12,15 @@ const part = async (name) => import(pathToFileURL(sdk.resolve("@modelcontextprot
 const { Client } = await part("index.js"), { StreamableHTTPClientTransport } = await part("streamableHttp.js");
 
 const data = mkdtempSync(join(tmpdir(), "jods-agents-")), port = 4000 + (process.pid % 900), url = `http://localhost:${port}`;
-const child = spawn(process.execPath, [root + "bin/jods.mjs", root + "experiments/seven/run/todo-app.js", "--port", String(port), "--data", data, "--agents"], { stdio: ["ignore", "pipe", "inherit"] });
+let child;
+const start = () => new Promise((ready) => {
+  child = spawn(process.execPath, [root + "bin/jods.mjs", root + "experiments/seven/run/todo-app.js", "--port", String(port), "--data", data, "--agents"], { stdio: ["ignore", "pipe", "inherit"] });
+  child.stdout.once("data", ready);
+});
+await start();
 const browser = await launch();
 process.on("exit", () => (child.kill(), rmSync(data, { recursive: true, force: true })));
 setTimeout(() => (console.log("TIME IS UP"), process.exit(1)), 90_000).unref();
-await new Promise((ready) => child.stdout.once("data", ready));
 
 let wrong = 0;
 const is = (what, a, b) => {
@@ -26,7 +30,7 @@ const is = (what, a, b) => {
 };
 const until = async (what, ask, b) => {
   let a;
-  for (let k = 0; k < 60; k++) {
+  for (let k = 0; k < 200; k++) {
     a = await ask();
     if (JSON.stringify(a) === JSON.stringify(b)) break;
     await new Promise((later) => setTimeout(later, 50));
@@ -50,7 +54,7 @@ const use = async (name, args = {}) => {
   const { content, isError } = await agent.callTool({ name, arguments: args });
   return isError ? "ERROR " + content[0].text : name === "read" ? JSON.parse(content[0].text) : content[0].text;
 };
-is("the tools", (await agent.listTools()).tools.map((tool) => tool.name), ["read", "code", "propose"]);
+is("the tools", (await agent.listTools()).tools.map((tool) => tool.name), ["read", "code", "propose", "say"]);
 is("nobody was here yet, and it says what to do", (await use("read")).startsWith("ERROR Nobody has opened the app yet"), true);
 
 const ann = await person(), ben = await person({ width: 375, height: 660 });
@@ -92,11 +96,32 @@ await press(ann, "Oat milk", "No");
 await until("Ann says no to one, and why: it is gone", async () => (await waits(ben)).sort(), ["Rent a room for 20 people › done ☐ ☑", "todos › remove Call Ben “he is here already”"]);
 const later = await use("read");
 is("the agent can see what they said", later.decided.map((one) => [one.yes, one.op, one.said]), [[true, "add", undefined], [false, "set", "We all like cows"]].map(([yes, op, said]) => [yes, op, said]));
-is("and what they changed themselves", later.changed, [{ op: "set", path: ["todos", rent, "text"], was: "Rent a room", value: "Rent a room for 20 people" }]);
+is("and what they changed since the last answer", later.changed, [{ op: "set", path: ["todos", rent, "text"], was: "Rent a room for", value: "Rent a room for 20 people" }]);
 is("it knows that two people are there", later.people, 2);
 
 await ann.reload();
 await until("after a reload the rest still waits", async () => (await waits(ann)).length, 2);
+
+// ---- The server is killed while something waits, and before the agent has heard an answer
+await use("propose", { changes: [{ op: "set", path: ["todos", milk, "done"], value: true, why: "it is in the fridge" }] });
+await until("one more", async () => (await waits(ben)).length, 3);
+await ben.locator("jods-waiting input").fill("That is the old one");
+await press(ben, "fridge", "No");
+await until("Ben says no", async () => (await waits(ann)).length, 2);
+child.kill("SIGKILL");
+await new Promise((over) => child.once("exit", over));
+await until("the pages notice that the server is gone", () => ann.locator("#status").textContent(), "offline");
+await start();
+await until("and that it is back", () => ann.locator("#status").textContent(), "online");
+await until("the same still waits", async () => (await waits(ann)).sort(), ["Rent a room for 20 people › done ☐ ☑", "todos › remove Call Ben “he is here already”"]);
+const back = await use("read");
+is("for the agent too", back.waiting.map((one) => one.op).sort(), ["remove", "set"]);
+is("it hears what Ben said before", back.decided.map((one) => [one.yes, one.path.at(-1), one.said]), [[false, "done", "That is the old one"]]);
+
+// ---- They talk
+await use("say", { text: "Is the room for Friday or for Saturday?" });
+const note = (page) => page.locator("jods-waiting div p").allTextContents();
+await until("both see what the agent asks", async () => [await note(ann), await note(ben)], [["Is the room for Friday or for Saturday?"], ["Is the room for Friday or for Saturday?"]]);
 const said2 = use("read", { wait: true });
 await ann.locator("jods-waiting input").fill("Ask Mia for a key");
 await ann.locator("jods-waiting input").press("Enter");
@@ -106,9 +131,10 @@ await ann.locator("jods-waiting").getByRole("button", { name: "Yes to all" }).cl
 is("the agent waits until everything is decided", (await end).decided.map((one) => one.yes), [true, true]);
 await until("yes to all", () => texts(ben), ["Milk", "Buy a cake", "Rent a room for 20 people"]);
 is("the box is ticked for both", await ben.locator("todo-app li input[type=checkbox]").evaluateAll((boxes) => boxes.map((one) => one.checked)), [false, false, true]);
+is("the question is gone too", await note(ben), []);
 await until("nothing waits any more", () => ann.locator("jods-waiting aside").count(), 0);
 await ann.locator("#undo").isDisabled().then((off) => is("Ann cannot undo what the agent did: it was not hers", off, true));
-is("no error on the pages", errors, []);
+is("no error on the pages, except that the server was away", errors.filter((one) => !/ERR_CONNECTION|ERR_INCOMPLETE|terminated unexpectedly|WebSocket connection|WebSocket network|establish a connection|connect to|connection to http|interrupted/i.test(one)), []);
 
 await agent.close();
 await browser.close();

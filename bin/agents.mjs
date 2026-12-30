@@ -6,48 +6,51 @@ import { draft } from "jods/draft";
 import { serve } from "jods/live/server";
 
 const versions = ["2025-11-25", "2025-06-18", "2025-03-26"];
-/** What an agent is told. all: the addresses of the stores that people share in the app */
-const tools = (all) => {
-  const address = all.length > 1 && { address: { enum: all, description: "Which store of the app" } };
-  return [{
-    name: "read",
-    description: "The data of the app, and what waits for a yes. Also what happened since your last read, if there is something: decided (yes or no to what you proposed), changed (what people changed themselves), said (what they wrote to you). people: how many have the page open right now.",
-    inputSchema: { type: "object", properties: { ...address, wait: { type: "boolean", description: "true: answer only when people have decided about everything or said something, after 50 seconds at the latest" } } },
-    annotations: { readOnlyHint: true },
-  }, {
-    name: "code",
-    description: "The code of the page, it is short. It says what the data means: units, formats, and which keys a new row needs.",
-    inputSchema: { type: "object", properties: {} },
-    annotations: { readOnlyHint: true },
-  }, {
-    name: "propose",
-    description: "Proposes changes of the data. People see each of them in the page at once, with your reason, and say yes or no to it. Until then nothing is changed, and what they write in the meantime stays. It waits until somebody decides. Another value for the same key takes the place of the one that waits.",
-    inputSchema: {
-      type: "object",
-      required: ["changes"],
-      properties: {
-        ...address,
-        changes: {
-          type: "array",
-          items: {
-            type: "object",
-            required: ["op", "path"],
-            properties: {
-              op: { enum: ["set", "add", "remove", "move"], description: "set: another value for a key. add: a new row in a list. remove: a row or a key. move: a row to another place, or with order: a whole list into another order. All moves in one list wait as one change" },
-              path: { type: "array", items: { type: ["string", "number"] }, description: 'The keys that lead there. A row of a list by its id, not by its position: ["todos", "a1", "done"]. For add: the list, ["todos"]' },
-              value: { description: "For set and add. A new row gets its id by itself" },
-              before: { type: ["string", "number"], description: "For add and move: the id of the row that comes right after it. Without it: the end of the list. Several rows before the same one stay in your order" },
-              order: { type: "array", items: { type: ["string", "number"] }, description: "For move, with the path of a list: the ids of all its rows, in the new order" },
-              why: { type: "string", description: "A few words for the people who decide, for example: twice in the list, or: my guess, please check the price" },
-            },
+/** What an agent is told */
+const tools = [{
+  name: "read",
+  description: "The data of the app, and what waits for a yes. Also what happened since your last read, if there is something: decided (yes or no to what you proposed, and said, if they wrote why), changed (what people changed themselves), said (what they wrote to you). people: how many have the page open right now.",
+  inputSchema: { type: "object", properties: { wait: { type: "boolean", description: "true: the answer comes when people have decided about everything that waits, or wrote something, after 50 seconds at the latest" } } },
+  annotations: { readOnlyHint: true },
+}, {
+  name: "code",
+  description: "The code of the page, it is short. It says what the data means: units, formats, which keys a new row needs, and whether the order of a list matters.",
+  inputSchema: { type: "object", properties: {} },
+  annotations: { readOnlyHint: true },
+}, {
+  name: "propose",
+  description: `Proposes changes of the data. The answer comes at once, and says what waits now. People see each change in the page, with your reason, and say yes or no to it. Until then nothing is changed, however long it takes. What people write in the meantime stays.
+What waits can be changed: set a key of a new row again, or remove the new row. A change is gone when you set the value that is there now.`,
+  inputSchema: {
+    type: "object",
+    required: ["changes"],
+    properties: {
+      changes: {
+        type: "array",
+        description: "All of them or none: if one is not possible, the answer says why, and nothing is proposed",
+        items: {
+          type: "object",
+          required: ["op", "path"],
+          properties: {
+            op: { enum: ["set", "add", "remove", "move"], description: "set: another value for a key. add: a new row in a list. remove: a row or a key. move: a row to another place, or with order: several. All moves in one list wait as one change" },
+            path: { type: "array", items: { type: ["string", "number"] }, description: 'The keys that lead there. A row of a list by its id, not by its position: ["todos", "a1", "done"]. For add: the list, ["todos"]' },
+            value: { description: "For set and add. A new row gets its id by itself" },
+            before: { type: ["string", "number"], description: "For add and move: the id of the row that comes right after it. Without it: the end of the list. Several rows before the same one stay in your order" },
+            order: { type: "array", items: { type: ["string", "number"] }, description: "For move, with the path of a list: the ids of its rows in the new order. Rows that you leave out stay where they are" },
+            why: { type: "string", description: "A few words for the people who decide, for example: twice in the list, or: my guess, please check the price" },
           },
         },
-        instead: { type: "boolean", description: "true: first take back everything of yours that still waits. With changes: [] only that" },
       },
+      instead: { type: "boolean", description: "true: first take back everything of yours that still waits. With changes: [] only that" },
     },
-    annotations: { destructiveHint: false },
-  }];
-};
+  },
+  annotations: { destructiveHint: false },
+}, {
+  name: "say",
+  description: "A short message to the people in the page, for example an answer to what they said, or a question about the data. They see one at a time, the last one. What they write back comes with read.",
+  inputSchema: { type: "object", required: ["text"], properties: { text: { type: "string" } } },
+  annotations: { destructiveHint: false },
+}];
 const instructions = `People and agents work in this app at the same time.
 1. read gives the data, code says what it means.
 2. propose changes. People see each one in the page and say yes or no. Say why, in a few words: they see that too.
@@ -66,8 +69,8 @@ const walk = (data, path) => path.reduce((at, step, i) => {
   if (next === undefined) throw new Error(`There is nothing at ${say(path.slice(0, i + 1))}. There is: ${say(isList(at) ? ids(at) : isObject(at) ? Object.keys(at) : at).slice(0, 500)}`);
   return next;
 }, data);
-/** Does one change in plain data. Gives back the way to what is different now */
-const change = (data, { op, path, value, before, order }) => {
+/** Does one change in plain data. first: the data before the others. Gives back the way to what is different now */
+const change = (data, { op, path, value, before, order }, first) => {
   if (!isList(path) || !path.length) throw new Error("path is a list of keys that is not empty");
   const list = (at) => {
     const found = walk(data, at);
@@ -88,9 +91,17 @@ const change = (data, { op, path, value, before, order }) => {
     return [...path, put(into, row)];
   }
   if (op === "move" && order) {
-    const rows = list(path), places = isList(order) ? order.map((id) => placeOf(rows, id)) : [];
-    if (places.length !== rows.length || new Set(places).size !== rows.length || places.includes(-1)) throw new Error(`order needs each row once: ${say(ids(rows))}`);
-    rows.splice(0, rows.length, ...places.map((at) => rows[at]));
+    if (!isList(order)) throw new Error("order is a list of ids");
+    const rows = list(path), old = look(first, path) ?? [];
+    // A row that one of the changes before this one took out has no place any more
+    const from = order.filter((id) => placeOf(rows, id) >= 0 || placeOf(old, id) < 0).map((id) => {
+      const at = placeOf(rows, id);
+      if (at < 0) throw new Error(`order: there is no row ${say(id)}. There is: ${say(ids(rows))}`);
+      return at;
+    });
+    if (new Set(from).size !== from.length) throw new Error("order names a row twice");
+    const moved = from.map((at) => rows[at]);
+    from.sort((a, b) => a - b).forEach((at, i) => (rows[at] = moved[i]));
     return path;
   }
   const key = path.at(-1), above = path.slice(0, -1), parent = walk(data, above);
@@ -150,115 +161,175 @@ const between = (was, is) => {
 };
 
 /**
- * names(): the addresses that the app shares. room(address): the store there. code(): the text of the page. url(): where the page is.
+ * names(): the addresses that the app shares. room(at): the store there. code(): the text of the page. url(): where the page is.
+ * kept: what this file writes stays there over a new start of the server, { read, write } of one text
  */
-export const agents = ({ names, room, code, url, version }) => {
-  const plans = new Map(), waiting = store({ rows: [] });
-  let people = 0;
-  const show = () => {
-    waiting.rows = [...plans].flatMap(([at, { plan, board, whys }]) => plan.changes.map(({ kind, path, was, is }) => {
+export const agents = ({ names, room, code, url, version, kept }) => {
+  const works = new Map(), views = new Map();
+  let before = {}, written;
+  try {
+    before = JSON.parse(kept.read() ?? "{}");
+  } catch {
+    // Somebody wrote something else into it
+  }
+  /** What the pages at one address see */
+  const view = (at) => {
+    if (!views.has(at)) views.set(at, { people: 0, seen: store({ address: at, rows: [], note: "" }) });
+    return views.get(at);
+  };
+  const waits = ({ plan, board, whys }) => plan.changes.map((one) => {
+    const what = told({ ...one, why: whys.get(say([one.kind, one.path])) }, board);
+    if (what.op !== "add") return what;
+    // The next row that is there already
+    const rows = look(plan.store, what.path), there = look(board, what.path), next = rows.slice(placeOf(rows, one.path.at(-1)) + 1).find((row) => isObject(row) && placeOf(there, row.id) >= 0);
+    return { ...what, ...(next && { before: next.id }) };
+  });
+  const save = () => {
+    const all = Object.fromEntries([...works].map(([at, one]) => [at, { waiting: waits(one), note: one.seen.note, decided: one.decided, said: one.said, last: one.last }]));
+    const text = say({ ...before, ...all });
+    if (text !== written) kept.write((written = text));
+  };
+  const idle = ({ plan, seen }) => !plan.changes.length && !seen.note;
+  const wake = (one) => one.waiters.splice(0).forEach((answer) => answer());
+  const show = (one) => {
+    const { at, board, plan, whys, seen } = one;
+    seen.rows = plan.changes.map(({ kind, path, was, is }) => {
       // The way to it, with the names that people know: Saturday, Dinner near the hotel, cost
       const where = path.slice(0, -1).flatMap((key, i) => {
-        const one = look(board, path.slice(0, i + 1));
-        return isObject(one) && one.id !== undefined ? title(one) : isList(one) && i < path.length - 2 ? [] : String(key);
+        const step = look(board, path.slice(0, i + 1));
+        return isObject(step) && step.id !== undefined ? title(step) : isList(step) && i < path.length - 2 ? [] : String(key);
       });
       const list = isList(look(board, path.slice(0, -1))), name = kind === "order" ? is.map(title).join(", ") : list ? title(kind === "remove" ? was : is) : "";
-      return { id: say([at, kind, path]), address: at, kind, path, was: was ?? null, is: is ?? null, where: list ? where : [...where, String(path.at(-1))], name, why: whys.get(say([kind, path])) ?? "" };
-    }));
-    for (const one of plans.values()) if (!one.plan.changes.length) wake(one);
+      return { id: say([at, kind, path]), kind, path, was: was ?? null, is: is ?? null, where: list ? where : [...where, String(path.at(-1))], name, why: whys.get(say([kind, path])) ?? "" };
+    });
+    if (idle(one)) wake(one);
+    save();
   };
-  const wake = (one) => one.waiters.splice(0).forEach((answer) => answer());
-  const planOf = (at) => {
-    if (!plans.has(at)) {
-      const board = room(at), plan = draft(board);
-      // whys: the reasons of what waits. decided, said: since the last read. last: the data at that time
-      plans.set(at, { plan, board, whys: new Map(), decided: [], said: [], last: undefined, waiters: [] });
-      onUpdate(board, show);
-      onUpdate(plan.store, show);
+  /** Does all of the changes, or none */
+  const put = ({ board, plan, whys }, changes, instead) => {
+    const asked = json(instead ? board : plan.store), answer = structuredClone(asked);
+    const ways = changes.map((what, i) => {
+      try {
+        return change(answer, what, asked);
+      } catch (error) {
+        throw new Error(`Nothing is proposed. Change ${i + 1}: ${error.message}`);
+      }
+    });
+    if (instead) plan.reject();
+    plan.propose(answer, asked);
+    const old = new Map(whys);
+    whys.clear();
+    for (const { kind, path } of plan.changes) {
+      const key = say([kind, path]), about = changes.filter(({ op }, i) => (op === "move") === (kind === "order") && ways[i].every((step, k) => step === path[k]));
+      const why = about.length ? [...new Set(about.map((what) => what.why).filter(Boolean))].join(". ").slice(0, 500) : old.get(key);
+      if (why) whys.set(key, why);
     }
-    return plans.get(at);
   };
-  const which = (given) => {
+  const workAt = (at) => {
+    if (!works.has(at)) {
+      const board = room(at), { waiting = [], note = "", decided = [], said = [], last } = before[at] ?? {};
+      // whys: the reasons of what waits. decided, said: what the agent has not heard yet. last: the data as it knows it
+      const one = { at, board, plan: draft(board), seen: view(at).seen, whys: new Map(), decided, said, last, waiters: [] };
+      one.seen.note = note;
+      for (const what of waiting) {
+        const { op, path, was, value } = what, now = look(board, op === "add" ? [...path, value?.id ?? value] : path);
+        if (op !== "move" && say(now) !== say(was)) continue; // It is another one by now
+        try {
+          put(one, [what]);
+        } catch {
+          // It is not possible any more
+        }
+      }
+      works.set(at, one);
+      // show() reads the note, so both run again when that changes
+      onUpdate(board, () => show(one));
+      onUpdate(one.plan.store, () => show(one));
+    }
+    return works.get(at);
+  };
+  const which = (path) => {
     const all = names();
     if (!all.length) throw new Error(`Nobody has opened the app yet. Open ${url()} in a browser, then try again`);
-    const at = given ?? (all.length === 1 ? all[0] : undefined);
-    if (!all.includes(at)) throw new Error(`The app has more than one store. Say which one with "address": ${all.join(", ")}`);
-    return planOf(at);
+    if (path ? all.includes(path) : all.length === 1) return workAt(path || all[0]);
+    throw new Error(path
+      ? `The app has no data at ${path} yet. Open ${url()}${path} in a browser, then try again`
+      : `The app has data at more than one address. Somebody has to say which one, in the address of this server: ${url()}/mcp/trip/vienna for the page ${url()}/trip/vienna, or what the code says in sync()`);
   };
-  const waits = ({ plan, board, whys }) => plan.changes.map((one) => told({ ...one, why: whys.get(say([one.kind, one.path])) }, board));
+  /** What the agent does not know yet. sent(): now it does */
   const news = (one) => {
-    const { board, decided, said, last } = one, data = json(board), theirs = new Set(decided.filter(({ yes }) => yes).map((d) => d.exact));
-    const changed = last ? between(last, data).filter((c) => !theirs.has(exact(c))).map((c) => told(c, board)) : [];
-    Object.assign(one, { last: structuredClone(data), decided: [], said: [] });
-    return say({ data, waiting: waits(one), people, ...(decided.length && { decided: decided.map((d) => d.told) }), ...(changed.length && { changed }), ...(said.length && { said }) });
+    const { at, board, last } = one, decided = [...one.decided], said = [...one.said], data = structuredClone(json(board)), accepted = new Set(decided.filter(({ yes }) => yes).map((d) => d.exact));
+    const changed = last ? between(last, data).filter((c) => !accepted.has(exact(c))).map((c) => told(c, board)) : [];
+    return {
+      data,
+      more: { waiting: waits(one), people: view(at).people, ...(decided.length && { decided: decided.map((d) => d.told) }), ...(changed.length && { changed }), ...(said.length && { said: said.map(({ words }) => words) }) },
+      sent() {
+        one.decided = one.decided.filter((d) => !decided.includes(d));
+        one.said = one.said.filter((one) => !said.includes(one));
+        one.last = data;
+        save();
+      },
+    };
   };
+  const nobody = ({ at }) => (view(at).people ? "" : `, but nobody has it open right now: ${url()}`);
   const call = {
-    read({ address: at, wait }) {
-      const one = which(at);
-      if (!wait || !one.plan.changes.length || one.said.length) return news(one);
-      return new Promise((ready) => {
-        const answer = () => {
-          clearTimeout(late);
-          ready(news(one));
-        };
-        const late = setTimeout(() => {
-          one.waiters.splice(one.waiters.indexOf(answer), 1);
-          answer();
-        }, 50_000);
-        one.waiters.push(answer);
-      });
+    async read(one, { wait }) {
+      if (wait && !idle(one) && !one.said.length) {
+        await new Promise((ready) => {
+          const late = setTimeout(() => {
+            one.waiters.splice(one.waiters.indexOf(answer), 1);
+            ready();
+          }, 50_000);
+          const answer = () => {
+            clearTimeout(late);
+            ready();
+          };
+          one.waiters.push(answer);
+        });
+      }
+      const { data, more, sent } = news(one);
+      return [say({ data, ...more }), sent];
     },
-    code,
-    propose({ address: at, changes, instead }) {
-      const one = which(at), { plan, board, whys } = one;
+    code: () => [code()],
+    propose(one, { changes, instead }) {
       if (!isList(changes) || (!changes.length && !instead)) throw new Error("changes is a list that is not empty");
       if (say(changes).includes('"__proto__"')) throw new Error("A key with this name is not possible");
-      // In a copy first: if one of them is not possible, none is there
-      const asked = json(instead ? board : plan.store), answer = structuredClone(asked);
-      const ways = changes.map((what, i) => {
-        try {
-          return change(answer, what);
-        } catch (error) {
-          throw new Error(`Nothing is proposed. Change ${i + 1}: ${error.message}`);
-        }
-      });
-      if (instead) plan.reject();
-      plan.propose(answer, asked);
-      const old = new Map(whys);
-      whys.clear();
-      for (const { kind, path } of plan.changes) {
-        const key = say([kind, path]), about = changes.filter(({ op }, i) => (op === "move") === (kind === "order") && ways[i].every((step, k) => step === path[k]));
-        const why = about.length ? [...new Set(about.map((what) => what.why).filter(Boolean))].join(". ").slice(0, 500) : old.get(key);
-        if (why) whys.set(key, why);
-      }
-      const all = waits(one);
-      if (!all.length) return "Nothing waits for a yes";
-      return `${all.length} ${all.length === 1 ? "change waits" : "changes wait"} for a yes in the page${people ? "" : `, but nobody has it open right now: ${url()}`}. read with "wait": true answers when people have decided. What waits: ${say(all)}`;
+      put(one, changes, instead);
+      const { more, sent } = news(one), n = more.waiting.length;
+      return [`${n ? `${n} ${n === 1 ? "change waits" : "changes wait"} for a yes in the page${nobody(one)}` : "Nothing waits for a yes"}.\n${say(more)}`, sent];
+    },
+    say(one, { text }) {
+      if (typeof text !== "string" || !text.trim()) throw new Error("text is what people read");
+      one.seen.note = text.trim().slice(0, 1000);
+      return [`People see it in the page${nobody(one)}`];
     },
   };
-  const answer = async ({ method, params = {} }) => {
-    if (method === "initialize") return { protocolVersion: versions.includes(params.protocolVersion) ? params.protocolVersion : versions[0], capabilities: { tools: {} }, serverInfo: { name: "jods", version }, instructions };
-    if (method === "ping") return {};
-    if (method === "tools/list") return { tools: tools(names()) };
-    if (method !== "tools/call") return undefined;
-    if (!Object.hasOwn(call, params.name)) return { content: [{ type: "text", text: `There is no tool ${params.name}` }], isError: true };
+  const answer = async (path, { method, params = {} }) => {
+    if (method === "initialize") return [{ protocolVersion: versions.includes(params.protocolVersion) ? params.protocolVersion : versions[0], capabilities: { tools: {} }, serverInfo: { name: "jods", version }, instructions }];
+    if (method === "ping") return [{}];
+    if (method === "tools/list") return [{ tools }];
+    if (method !== "tools/call") return [];
+    const text = (text, more) => ({ content: [{ type: "text", text }], ...more });
+    if (!Object.hasOwn(call, params.name)) return [text(`There is no tool ${params.name}`, { isError: true })];
     try {
-      return { content: [{ type: "text", text: await call[params.name](params.arguments ?? {}) }] };
+      const [words, sent] = await call[params.name](params.name === "code" ? undefined : which(path), params.arguments ?? {});
+      return [text(words), sent];
     } catch (error) {
-      return { content: [{ type: "text", text: error.message }], isError: true };
+      return [text(error.message, { isError: true })];
     }
   };
   return {
-    /** A store with what waits, for the pages */
-    waiting,
-    /** A page is open: it hears what waits */
-    page(socket) {
-      people++;
-      socket.addEventListener("close", () => people--);
-      serve(waiting, socket, { canWrite: () => false });
+    /** What the pages at this address see: { address, rows, note } */
+    seen: (at) => view(at).seen,
+    /** A page is open at this address: it hears what waits there */
+    page(socket, at) {
+      const one = view(at);
+      if (Object.hasOwn(before, at)) workAt(at);
+      one.people++;
+      socket.addEventListener("close", () => --one.people || works.has(at) || views.delete(at));
+      serve(one.seen, socket, { canWrite: () => false });
     },
-    /** One message of an agent, as text. Gives back what to answer: a number for the state, and data. */
-    async mcp(text) {
+    /** One message of an agent, as text. Gives back what to answer: a number for the state, data, and what to call when it has arrived */
+    async mcp(path, text) {
       let message;
       try {
         message = JSON.parse(text);
@@ -267,23 +338,22 @@ export const agents = ({ names, room, code, url, version }) => {
       }
       if (!isObject(message) || typeof message.method !== "string") return message?.id !== undefined && message.method === undefined && isObject(message) ? [202] : [400, { jsonrpc: "2.0", id: null, error: { code: -32600, message: "This is not a request" } }];
       if (message.id === undefined) return [202]; // it only tells us something
-      const result = await answer(message);
-      return [200, { jsonrpc: "2.0", id: message.id, ...(result ? { result } : { error: { code: -32601, message: `There is no ${message.method} here` } }) }];
+      const [result, sent] = await answer(path, message);
+      return [200, { jsonrpc: "2.0", id: message.id, ...(result ? { result } : { error: { code: -32601, message: `There is no ${message.method} here` } }) }, sent];
     },
-    /** What people said in the page: yes or no to these rows, and a few words if they want */
-    decide({ rows = [], yes, said }) {
-      const words = typeof said === "string" ? said.trim().slice(0, 1000) : "";
-      for (const [at, one] of plans) {
-        const { plan, board, whys, decided } = one;
-        // What is another one by now is not among them, and neither is what somebody else was faster with
-        const seen = new Set(rows.filter((row) => row.address === at).map(exact)), found = plan.changes.filter((change) => seen.has(exact(change)));
-        decided.push(...found.map((change) => ({ yes, exact: exact(change), told: { yes, ...told({ ...change, why: whys.get(say([change.kind, change.path])) }, board), ...(words && { said: words }) } })));
-        found.forEach((change) => plan[yes ? "accept" : "reject"](change));
-        if (words && !rows.length) {
-          one.said.push(words);
-          wake(one);
-        }
-      }
+    /** What people said in a page at this address: yes or no to these rows, and a few words if they want. Without rows it answers the message of the agent */
+    decide(at, { rows = [], yes, said }) {
+      const one = works.get(at), words = typeof said === "string" ? said.trim().slice(0, 1000) : "";
+      if (!one) return;
+      const { plan, board, whys } = one;
+      // What is another one by now is not among them, and neither is what somebody else was faster with
+      const seen = new Set(rows.map(exact)), found = plan.changes.filter((change) => seen.has(exact(change)));
+      one.decided.push(...found.map((change) => ({ yes, exact: exact(change), told: { yes, ...told({ ...change, why: whys.get(say([change.kind, change.path])) }, board), ...(words && found.length === 1 && { said: words }) } })));
+      if (words && found.length !== 1) one.said.push({ words });
+      if (!rows.length) one.seen.note = "";
+      found.forEach((change) => plan[yes ? "accept" : "reject"](change));
+      if (one.said.length || idle(one)) wake(one);
+      save();
     },
   };
 };

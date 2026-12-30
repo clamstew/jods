@@ -4,15 +4,22 @@ import { html } from "jods/html";
 import { sync } from "jods/live";
 import { define, store } from "jods/web";
 
-const data = store({ rows: [] });
-sync(data, "/@agents");
-
-/** Yes or no to these, with what stands in the field. Without rows it is only a message */
-const decide = (field, rows, yes) => {
-  const said = field.value;
-  field.value = "";
-  fetch("/@agents", { method: "POST", body: JSON.stringify({ rows, yes, said }) });
+/** What waits, one store for each address that this page shares. The connections of the app say which. This file is there before the app */
+const all = store({ rooms: [] }), seen = new Set(), { WebSocket } = window;
+window.WebSocket = class extends WebSocket {
+  constructor(url, more) {
+    super(url, more);
+    const { host, pathname } = new URL(url, location);
+    if (host !== location.host || pathname.startsWith("/@") || seen.has(pathname)) return;
+    seen.add(pathname);
+    const room = store({ address: pathname, rows: [], note: "" });
+    sync(room, "/@agents" + pathname);
+    all.rooms.push(room);
+  }
 };
+
+/** Yes or no to these. Without rows it is only a message */
+const decide = (address, said, rows = [], yes = false) => fetch("/@agents" + address, { method: "POST", body: JSON.stringify({ rows, yes, said }) });
 const say = (v) => (v === null || v === "" ? "nothing" : typeof v === "boolean" ? (v ? "☑" : "☐") : typeof v === "object" ? JSON.stringify(v) : String(v));
 /** The rest of a new row, without what is empty */
 const rest = ({ is, name }) => Object.entries(is ?? {}).filter(([key, v]) => key !== "id" && v !== name && v !== false && v !== "" && v !== null).map(([key, v]) => `${key}: ${say(v)}`).join(", ");
@@ -33,7 +40,8 @@ class Waiting extends JodsElement {
       font: 15px/1.4 system-ui, sans-serif; color-scheme: light dark; color: CanvasText; background: Canvas; border: 1px solid color-mix(in srgb, CanvasText 25%, Canvas); border-radius: 12px; box-shadow: 0 8px 30px rgb(0 0 0 / .25); }
     h2 { margin: 0 0 .5rem; font-size: 1em; }
     ul { margin: 0; padding: 0; list-style: none; }
-    li { display: flex; align-items: center; gap: .5rem; padding: .4rem 0; border-top: 1px solid color-mix(in srgb, CanvasText 12%, Canvas); }
+    li, div { display: flex; align-items: center; gap: .5rem; padding: .4rem 0; }
+    li { border-top: 1px solid color-mix(in srgb, CanvasText 12%, Canvas); }
     p { flex: 1; margin: 0; overflow-wrap: anywhere; }
     small { display: block; opacity: .75; }
     ins { text-decoration: none; background: color-mix(in srgb, #1a7f37 22%, Canvas); }
@@ -44,28 +52,39 @@ class Waiting extends JodsElement {
     input { flex: 1; min-width: 0; font: inherit; color: inherit; background: transparent; padding: .25rem .5rem; border: 1px solid color-mix(in srgb, CanvasText 30%, Canvas); border-radius: 8px; }
   `;
   render() {
-    if (!data.rows.length) return null;
-    const answer = (rows, yes) => decide(this.shadowRoot.querySelector("input"), rows, yes);
+    const rooms = all.rooms.filter(({ rows, note }) => rows.length || note), many = rooms.flatMap(({ rows }) => rows).length > 1;
+    if (!rooms.length) return null;
+    const words = () => {
+      const field = this.shadowRoot.querySelector("input"), said = field.value;
+      field.value = "";
+      return said;
+    };
+    const every = yes => {
+      const said = words();
+      rooms.forEach(({ address, rows }) => rows.length && decide(address, said, rows, yes));
+    };
     const send = event => {
       event.preventDefault();
-      answer([]);
+      const said = words();
+      rooms.forEach(({ address }) => decide(address, said));
     };
     return html`
-      <aside aria-label="What an agent proposes" aria-live="polite">
-        <h2>An agent proposes</h2>
+      <aside aria-label="From an agent" aria-live="polite">
+        ${rooms.map(({ address, note }) => note && html`<div key=${address}><p>${note}</p> <button @click=${() => decide(address, words())}>OK</button></div>`)}
+        ${rooms.some(({ rows }) => rows.length) && html`<h2>An agent proposes</h2>`}
         <ul>
-          ${data.rows.map(row => html`
+          ${rooms.flatMap(({ address, rows }) => rows.map(row => html`
             <li key=${row.id}>
               <p>${what(row)} ${row.why && html`<small>“${row.why}”</small>`}</p>
-              <button @click=${() => answer([row], true)}>Yes</button>
-              <button @click=${() => answer([row], false)}>No</button>
-            </li>`)}
+              <button @click=${() => decide(address, words(), [row], true)}>Yes</button>
+              <button @click=${() => decide(address, words(), [row], false)}>No</button>
+            </li>`))}
         </ul>
         <footer>
           <form @submit=${send}><input placeholder="Say why, or what else" aria-label="Say something to the agent" autocomplete="off" /></form>
-          ${data.rows.length > 1 && html`
-            <button @click=${() => answer(data.rows, true)}>Yes to all</button>
-            <button @click=${() => answer(data.rows, false)}>No to all</button>`}
+          ${many && html`
+            <button @click=${() => every(true)}>Yes to all</button>
+            <button @click=${() => every(false)}>No to all</button>`}
         </footer>
       </aside>`;
   }

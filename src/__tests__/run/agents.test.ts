@@ -10,21 +10,23 @@ const built = existsSync("dist/draft.js") && existsSync("dist/live-server.js"), 
 afterEach(() => done.splice(0).reverse().forEach((stop) => stop()));
 
 /** The agents of an app with this data, without a server. The command and this use the built jods, so its store comes from there too. */
-const start = async (data: any, more: Record<string, any> = {}) => {
+const start = async (data: any, more: Record<string, any> = {}, kept = { text: undefined as string | undefined, read: () => kept.text, write: (text: string) => void (kept.text = text) }) => {
   const { flush, json, store } = await import(resolve("dist/index.js")), { agents } = await import(resolve("bin/agents.mjs"));
   const rooms: Record<string, any> = Object.fromEntries(Object.entries<any>({ "/live": data, ...more }).map(([at, one]) => [at, store(one)]));
-  const all = agents({ names: () => Object.keys(rooms), room: (at: string) => rooms[at], code: () => "the code", url: () => "http://localhost:3000", version: "7" });
+  const all = agents({ names: () => Object.keys(rooms), room: (at: string) => rooms[at], code: () => "the code", url: () => "http://localhost:3000", version: "7", kept });
   let id = 0;
-  const ask = (method: string, params?: any) => all.mcp(JSON.stringify({ jsonrpc: "2.0", id: ++id, method, params }));
-  const use = async (name: string, args = {}) => {
-    const [, { result }] = await ask("tools/call", { name, arguments: args });
+  const ask = (method: string, params?: any, path = "") => all.mcp(path, JSON.stringify({ jsonrpc: "2.0", id: ++id, method, params }));
+  // lost: the answer does not arrive
+  const use = async (name: string, args = {}, path = "", lost = false) => {
+    const [, { result }, sent] = await ask("tools/call", { name, arguments: args }, path);
+    if (!lost) sent?.();
     flush();
     return (result.isError ? "ERROR " : "") + result.content[0].text;
   };
   const propose = (...changes: any[]) => use("propose", { changes });
-  const read = async (args = {}) => JSON.parse(await use("read", args));
-  const decide = (rows: any[], yes: boolean, said?: string) => (all.decide(JSON.parse(JSON.stringify({ rows, yes, said }))), flush());
-  return { all, ask, use, propose, read, decide, board: rooms["/live"], rooms, now: () => json(rooms["/live"]), rows: () => json(all.waiting).rows };
+  const read = async (args = {}, path = "", lost = false) => JSON.parse(await use("read", args, path, lost));
+  const decide = (rows: any[], yes: boolean, said?: string, at = "/live") => (all.decide(at, JSON.parse(JSON.stringify({ rows, yes, said }))), flush());
+  return { all, ask, use, propose, read, decide, kept, board: rooms["/live"], rooms, now: () => json(rooms["/live"]), rows: (at = "/live") => json(all.seen(at)).rows, note: () => all.seen("/live").note };
 };
 const list = () => ({ title: "Party", todos: [{ id: "a", text: "Milk", done: false }, { id: "b", text: "Call Ben", done: false }], tags: ["home"] });
 
@@ -158,7 +160,7 @@ describe.skipIf(!built)("an agent in the app", () => {
     expect(all()).toEqual(["title", "todos,b"]);
     await use("propose", { instead: true, changes: [{ op: "set", path: ["todos", "b", "done"], value: true }] });
     expect(all()).toEqual(["todos,b,done"]);
-    expect(await use("propose", { instead: true, changes: [] })).toBe("Nothing waits for a yes");
+    expect(await use("propose", { instead: true, changes: [] })).toBe('Nothing waits for a yes.\n{"waiting":[],"people":0}');
     expect([all(), now()]).toEqual([[], list()]);
   });
 
@@ -175,15 +177,132 @@ describe.skipIf(!built)("an agent in the app", () => {
     expect(waiting).toHaveLength(5);
     await use("propose", { instead: true, changes: waiting });
     expect((await read()).waiting).toEqual(waiting);
-    for (const order of [["b", "a"], ["b", "c", "a", "a"], ["b", "c", "z"], "b"]) expect(await propose({ op: "move", path: ["todos"], order })).toContain('order needs each row once: ["b","c","a"]');
+  });
+
+  it("puts rows into another order", async () => {
+    const all = (...ids: string[]) => ({ list: ids.map((id) => ({ id })) });
+    const order = async (...changes: any[]) => {
+      const { propose, rows, decide, now } = await start(all("a", "b", "c", "d")), said = await propose(...changes);
+      if (said.startsWith("ERROR")) return said;
+      decide(rows(), true);
+      return now().list.map((row: any) => row.id).join("");
+    };
+    const move = (...ids: any[]) => ({ op: "move", path: ["list"], order: ids });
+    expect(await order(move("d", "c", "b", "a"))).toBe("dcba");
+    // Those that are left out stay where they are
+    expect(await order(move("d", "a"))).toBe("dbca");
+    expect(await order({ op: "add", path: ["list"], value: { id: "n" }, before: "b" }, move("c", "b", "a"))).toBe("cnbad");
+    // Two agents named a row that they took out in the same call
+    expect(await order({ op: "remove", path: ["list", "b"] }, move("d", "b", "c", "a"))).toBe("dca");
+    expect(await order(move("a", "z"))).toBe('ERROR Nothing is proposed. Change 1: order: there is no row "z". There is: ["a","b","c","d"]');
+    expect(await order(move("a", "b", "a"))).toContain("order names a row twice");
+    expect(await order({ op: "move", path: ["list"], order: "a" })).toContain("order is a list of ids");
+  });
+
+  it("talks with the people", async () => {
+    const { use, read, decide, note, propose } = await start(list());
+    expect(await use("say", { text: " Is Ben's sister invited? " })).toBe("People see it in the page, but nobody has it open right now: http://localhost:3000");
+    expect(note()).toBe("Is Ben's sister invited?");
+    let got: any;
+    read({ wait: true }).then((answer) => (got = answer));
+    const soon = () => new Promise((later) => setTimeout(later, 5));
+    await soon();
+    expect(got).toBeUndefined();
+    decide([], false, "Yes, she is");
+    await soon();
+    expect([got.said, note()]).toEqual([["Yes, she is"], ""]);
+    // OK without a word: the message is gone, and nobody waits for an answer any more
+    await use("say", { text: "All done" });
+    decide([], false, "");
+    expect([note(), (await read({ wait: true })).said]).toEqual(["", undefined]);
+    // What they say with several decisions is said once
+    await propose({ op: "set", path: ["title"], value: "x" }, { op: "remove", path: ["todos", "b"] });
+    decide((await start(list())).rows(), false);
+    expect(await use("say", { text: " " })).toContain("ERROR text is what people read");
+  });
+
+  it("says a word once that was said to several changes", async () => {
+    const { propose, read, rows, decide } = await start(list());
+    await propose({ op: "set", path: ["title"], value: "x" }, { op: "remove", path: ["todos", "b"] });
+    decide(rows(), false, "Not now");
+    const { decided, said } = await read();
+    expect([decided.map((one: any) => [one.yes, one.op, one.said]), said]).toEqual([[[false, "set", undefined], [false, "remove", undefined]], ["Not now"]]);
+  });
+
+  it("says it again, if the answer did not arrive", async () => {
+    const { propose, read, rows, decide, board, ask } = await start(list());
+    await propose({ op: "set", path: ["title"], value: "x" });
+    decide(rows(), true);
+    decide([], false, "Thanks");
+    board.todos[0].text = "Oat milk";
+    const first = await read({}, "", true);
+    expect(first).toMatchObject({ decided: [{ yes: true, value: "x" }], said: ["Thanks"], changed: [{ path: ["todos", "a", "text"], value: "Oat milk" }] });
+    expect(await read()).toEqual(first);
+    expect(Object.keys(await read())).toEqual(["data", "waiting", "people"]);
+    // What happens while an answer is on its way is not in it, and comes with the next one
+    await propose({ op: "set", path: ["title"], value: "y" });
+    const [, , sent] = await ask("tools/call", { name: "read" });
+    decide(rows(), false, "No");
+    decide([], false, "Thanks");
+    board.todos[0].text = "Rum";
+    await Promise.resolve();
+    sent();
+    expect(await read()).toMatchObject({ decided: [{ yes: false, value: "y", said: "No" }], said: ["Thanks"], changed: [{ value: "Rum" }] });
+  });
+
+  it("keeps what waits, and what the agent has not heard, over a new start of the server", async () => {
+    const data = { ...list(), when: "Friday", where: "Home", nested: { deep: { a: 1 } } }, first = await start(data);
+    await first.propose(
+      { op: "add", path: ["todos"], value: { id: "c", text: "Cake" }, before: "b", why: "missing" },
+      { op: "add", path: ["todos"], value: { id: "d", text: "Drinks" }, before: "b" },
+      { op: "add", path: ["todos"], value: { id: "e", text: "Last" } },
+      { op: "add", path: ["tags"], value: "fun" },
+      { op: "set", path: ["todos", "a", "text"], value: "Oat milk", why: "for Mia" },
+      { op: "set", path: ["when"], value: "Saturday" },
+      { op: "set", path: ["where"], value: "Park" },
+      { op: "set", path: ["nested", "deep"], value: { b: 2 } },
+      { op: "set", path: ["new"], value: null },
+      { op: "remove", path: ["tags", "home"] },
+      { op: "remove", path: ["title"] },
+    );
+    await first.use("say", { text: "What do you think?" });
+    const row = first.rows().find((one: any) => one.path[0] === "title");
+    first.decide([row], false, "We need a title");
+    const { waiting } = await first.read({}, "", true);
+    // { b: 2 } instead of { a: 1 } are two changes
+    expect(waiting).toHaveLength(11);
+    // In the meantime the server was off, and somebody had written something else there
+    const again = await start({ ...first.now(), where: "Beach" }, {}, first.kept), { all, rows } = again;
+    all.page({ addEventListener() {}, send() {}, readyState: 1 }, "/live");
+    expect(rows()).toEqual(first.rows().filter((one: any) => one.path[0] !== "where"));
+    const news = await again.read();
+    expect(news).toMatchObject({ people: 1, decided: [{ yes: false, op: "remove", path: ["title"], said: "We need a title" }] });
+    expect(news.waiting).toEqual(waiting.filter((one: any) => one.path[0] !== "where"));
+    expect(news.changed).toEqual([{ op: "set", path: ["where"], was: "Home", value: "Beach" }]);
+    expect(again.note()).toBe("What do you think?");
+    again.decide(rows(), true);
+    expect(again.now()).toEqual({ ...data, todos: [{ id: "a", text: "Oat milk", done: false }, { id: "c", text: "Cake" }, { id: "d", text: "Drinks" }, { id: "b", text: "Call Ben", done: false }, { id: "e", text: "Last" }], tags: ["fun"], when: "Saturday", where: "Beach", nested: { deep: { b: 2 } }, new: null });
+    again.decide([], false, "It was nice");
+    again.decide([], false, "Bye");
+    const last = await start(again.now(), {}, first.kept);
+    expect([last.note(), (await last.read()).said]).toEqual(["", ["It was nice", "Bye"]]);
+    // What it has heard is not said again after the next start
+    expect(await (await start(again.now(), {}, first.kept)).read()).not.toHaveProperty("said");
+    // Something that is no JSON does not stop anybody
+    first.kept.text = "{";
+    expect((await (await start(list(), {}, first.kept)).read()).waiting).toEqual([]);
   });
 
   it("knows how many people are there", async () => {
-    const { all, read, propose } = await start(list()), on: Record<string, any> = {};
+    const { all, read, propose } = await start(list()), on: Record<string, any[]> = {};
     expect(await propose({ op: "set", path: ["title"], value: "x" })).toContain("but nobody has it open right now: http://localhost:3000");
-    all.page({ addEventListener: (type: string, fn: any) => (on[type] = fn), send() {}, readyState: 1 });
+    const page = (at: string) => all.page({ addEventListener: (type: string, fn: any) => (on[at + type] ??= []).push(fn), send() {}, readyState: 1 }, at);
+    page("/live");
+    page("/another");
     expect((await read()).people).toBe(1);
     expect(await propose({ op: "set", path: ["title"], value: "y" })).not.toContain("nobody");
+    on["/liveclose"].forEach((fn) => fn());
+    expect((await read()).people).toBe(0);
   });
 
   it("proposes all or nothing, and says what is wrong", async () => {
@@ -228,16 +347,21 @@ describe.skipIf(!built)("an agent in the app", () => {
     expect(rows().map((row: any) => [row.was, row.is])).toEqual([["Butter", "Rum"]]);
     decide(rows(), true);
     expect(now().todos[0].text).toBe("Rum");
-    decide([{ ...seen[0], address: "/other" }], true); // nothing there
+    decide(seen, true, "", "/other"); // nothing there
   });
 
-  it("says which store it needs, if there are more", async () => {
-    const { use, read, rows } = await start(list(), { "/board/1": { cards: [] } });
-    expect(await use("read")).toBe('ERROR The app has more than one store. Say which one with "address": /live, /board/1');
-    expect((await read({ address: "/board/1" })).data).toEqual({ cards: [] });
-    await use("propose", { address: "/board/1", changes: [{ op: "add", path: ["cards"], value: { title: "Hi" } }] });
-    expect(rows()).toMatchObject([{ address: "/board/1", name: "Hi", is: { id: expect.stringMatching(/^[\da-f-]{36}$/), title: "Hi" } }]);
-    expect(await use("read", { address: "/nope" })).toContain("ERROR");
+  it("has the data of one address, and nobody at another one sees what waits there", async () => {
+    const { use, read, rows, decide, rooms } = await start(list(), { "/trip/vienna": { stops: [] } });
+    expect(await use("read")).toContain("ERROR The app has data at more than one address. Somebody has to say which one, in the address of this server: http://localhost:3000/mcp/trip/vienna");
+    expect((await read({}, "/trip/vienna")).data).toEqual({ stops: [] });
+    await use("propose", { changes: [{ op: "add", path: ["stops"], value: { title: "Opera" } }] }, "/trip/vienna");
+    expect(rows()).toEqual([]);
+    expect(rows("/trip/vienna")).toMatchObject([{ name: "Opera", is: { id: expect.stringMatching(/^[\da-f-]{36}$/), title: "Opera" } }]);
+    decide(rows("/trip/vienna"), true);
+    expect(rooms["/trip/vienna"].stops).toHaveLength(0);
+    decide(rows("/trip/vienna"), true, "", "/trip/vienna");
+    expect(rooms["/trip/vienna"].stops).toHaveLength(1);
+    expect(await use("read", {}, "/trip/rome")).toBe("ERROR The app has no data at /trip/rome yet. Open http://localhost:3000/trip/rome in a browser, then try again");
   });
 
   it("by chance: all accepted is what plain JavaScript does, and nothing else ever changes the data", async () => {
@@ -314,12 +438,11 @@ describe.skipIf(!built)("an agent in the app", () => {
     const hello = async (protocolVersion: string) => (await got("initialize", { protocolVersion, capabilities: {}, clientInfo: { name: "x", version: "1" } })).result;
     expect(await hello("2025-06-18")).toMatchObject({ protocolVersion: "2025-06-18", capabilities: { tools: {} }, serverInfo: { name: "jods", version: "7" } });
     expect((await hello("1999-01-01")).protocolVersion).toBe("2025-11-25");
-    expect(await all.mcp('{"jsonrpc":"2.0","method":"notifications/initialized"}')).toEqual([202]);
-    expect(await ask("ping")).toEqual([200, { jsonrpc: "2.0", id: expect.any(Number), result: {} }]);
-    expect((await got("tools/list")).result.tools.map((tool: any) => tool.name)).toEqual(["read", "code", "propose"]);
+    expect(await all.mcp("", '{"jsonrpc":"2.0","method":"notifications/initialized"}')).toEqual([202]);
+    expect((await ask("ping")).slice(0, 2)).toEqual([200, { jsonrpc: "2.0", id: expect.any(Number), result: {} }]);
+    expect((await got("tools/list")).result.tools.map((tool: any) => tool.name)).toEqual(["read", "code", "propose", "say"]);
     expect((await got("resources/list")).error.code).toBe(-32601);
-    expect((await all.mcp("{"))[0]).toBe(400);
-    expect((await all.mcp("[]"))[0]).toBe(400);
+    for (const text of ["{", "[]"]) expect((await all.mcp("", text))[0]).toBe(400);
     expect(await use("code")).toBe("the code");
     expect(await use("toString")).toBe("ERROR There is no tool toString");
   });
@@ -356,18 +479,17 @@ describe.skipIf(!built)("npx jods todo-app.js --agents", () => {
     expect((await send(port, "/@agents.js", null)).code).toBe(200);
     expect((await send(port, "/mcp", hello)).text).toContain(`Nobody has opened the app yet. Open http://localhost:${port} in a browser`);
     const code = async () => JSON.parse((await send(port, "/mcp", hello.replace('"read"', '"code"'))).text).result.content[0].text;
-    expect(await code()).toBe(`import { store } from "jods";\nimport "./row.js";\n`);
-    await send(port, "/row.js", null);
     expect(await code()).toBe(`// ---- todo-app.js\nimport { store } from "jods";\nimport "./row.js";\n\n// ---- row.js\n// what a row has\n`);
     expect((await send(port, "/mcp", '{"jsonrpc":"2.0","method":"notifications/initialized"}'))).toEqual({ code: 202, text: "" });
     expect((await send(port, "/mcp", null)).code).toBe(405);
-    expect((await send(port, "/@agents", "x")).code).toBe(400);
+    expect((await send(port, "/@agents/live", "x")).code).toBe(400);
+    expect((await send(port, "/mcp/trip/vienna", hello)).text).toContain("Nobody has opened the app yet");
   });
 
   it("answers no other website", async () => {
     const { port } = await run("--agents"), bad = { origin: "https://evil.example" };
     expect((await send(port, "/mcp", hello, bad)).code).toBe(403);
-    expect((await send(port, "/@agents", '{"rows":[],"yes":true}', bad)).code).toBe(403);
+    expect((await send(port, "/@agents/live", '{"rows":[],"yes":true}', bad)).code).toBe(403);
     expect((await send(port, "/mcp", hello, { host: "evil.example" })).code).toBe(403);
     expect((await send(port, "/mcp", hello, { origin: `http://localhost:${port}` })).code).toBe(200);
   });
@@ -375,6 +497,7 @@ describe.skipIf(!built)("npx jods todo-app.js --agents", () => {
   it("has nothing of it without --agents", async () => {
     const { port } = await run();
     expect((await send(port, "/", null)).text).not.toContain("@agents");
-    for (const path of ["/mcp", "/@agents", "/@agents.js"]) expect([path, (await send(port, path, null)).code]).toEqual([path, 404]);
+    for (const path of ["/@agents/live", "/@agents.js"]) expect([path, (await send(port, path, null)).code]).toEqual([path, 404]);
+    expect((await send(port, "/mcp", hello)).code).toBe(405);
   });
 });

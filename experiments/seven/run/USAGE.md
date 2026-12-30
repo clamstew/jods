@@ -44,9 +44,11 @@ define("todo-app", () => html`
 Start it: `npx jods todo-app.js`. That makes a page with `<todo-app>`, gives the browser jods, and is the server for `sync(list, "/live")`. There is no `index.html`, no server code and no build.
 
 **The command**
-- Each address of `sync()` is a store of its own on the server: `sync(board, "/boards/" + id)`. It begins with what the first page brings, and is kept in the folder `.jods`.
-- `--port 3000` or the variable `PORT`. `--data folder` instead of `.jods`. `--host`: other computers can open it too. `--name todo.example.com`: with this name. `NODE_ENV=production`: smaller files.
-- An `index.html` and a `todo-app.css` next to the file are used. `import "./part.js"` works, `.ts` too.
+- Each address of `sync()` is a store of its own on the server. It begins with what the first page brings, and is kept in the folder `.jods`.
+- The page is the same at every address, for example at `/trip/vienna`. So this gives each address its own data, and a link is an invitation: `persist(board, location.pathname)` and `sync(board, location.pathname)`.
+- `--port 3000` or the variable `PORT`. `--data folder` instead of `.jods`. `--host`: other computers can open it too. `--name todo.example.com`: with this name.
+- `NODE_ENV=production`: smaller files, and with `https` or on `localhost` the page also opens without a network.
+- An `index.html` and a `todo-app.css` next to the file are used. `import "./part.js"` works, `.ts` too. The browser gets only files whose names stand in a file of the app, and pictures, fonts and sounds. Nothing else of the folder.
 - Everybody who can open the page can change everything in it. For rules or a sign-in, see "A server of your own".
 
 **The store**
@@ -62,7 +64,7 @@ Start it: `npx jods todo-app.js`. That makes a page with `<todo-app>`, gives the
 - To do something when it comes or goes, write a class: `class TodoApp extends JodsElement` with `render()`, `onconnect()`, `ondisconnect()`, and then `TodoApp.define("todo-app")`.
 
 **Shared data**
-- Each row needs an `id` that nobody else can make: `crypto.randomUUID()`. Not `length + 1`, not `nextId++`.
+- Each row needs an `id` that nobody else can make: `crypto.randomUUID()`. Not `length + 1`, not `nextId++`. Without `https`, browsers have it only on `localhost`: the command adds it.
 - Two people change different things at the same time: both stay. The same text or number: the later one stays, as a whole. Texts in a list, such as tags or votes, count one by one.
 - Not `total++` for something that many people count. Give each one a row, or a name in a list, and count those.
 - A row that moves between columns: one list, and a field `column`. Not one list for each column.
