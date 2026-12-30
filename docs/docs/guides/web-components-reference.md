@@ -557,7 +557,7 @@ NavLinks.define("nav-links");
 
 `static hydrate = true` is for the other case: `render()` returns an `html` template from `jods/html/hydrate`, and the server already wrote matching markup. On the first connect, jods adopts those nodes in place, attaches `@event` handlers, and writes the current values into the existing holes. Later updates patch the same nodes, so focus on a button or field stays. Import `html` from `jods/html` when the app does not hydrate: that entry stays the smaller default.
 
-If the server HTML does not match the template structure, jods replaces it with a fresh render so the controls still work. In development it warns that the HTML did not match. Elements and fixed texts are compared, fixed attributes are not. Can an attribute be another one in the browser? Then make it a value, such as `?disabled=${!ready}`.
+If the server HTML does not match the template structure, jods replaces it with a fresh render so the controls still work. In development it warns that the HTML did not match. Elements and fixed texts are compared. Spaces and comments can be different: the page gets those of the template. Fixed attributes are not compared. Can one be different in the browser? Then make it a value, such as `?disabled=${!ready}`.
 
 `render()` that returns a `Node` still keeps the server HTML until the first change, because there is no template to adopt.
 

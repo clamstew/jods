@@ -1,9 +1,9 @@
 /**
  * @vitest-environment jsdom
  */
-// Random templates: what is taken over from a server must show the same as a fresh drawing, with the
-// values of the server and with other ones. RUNS=20000 SEED=1 makes a long run.
-// Fixed attributes are not compared, as in other libraries: scripts change them before jods starts.
+// Random templates with the HTML of a server. After jods took it over, the page has to be node for node what
+// `jods/html` draws, whatever space and comments the server had, and each click has to reach its function.
+// With the values of the server, all of its elements have to be there still. RUNS=20000 SEED=1 makes a long run.
 import { expect, it } from "vitest";
 import { html, render } from "../../html";
 import { html as hydrating } from "../../html/hydrate";
@@ -21,18 +21,21 @@ function random(seed: number) {
   const upTo = (n: number) => Math.floor(next() * n);
   return { upTo, one: <T,>(list: readonly T[]) => list[upTo(list.length)] };
 }
+type Random = ReturnType<typeof random>;
 
-const TEXTS = [" ", " ", "\n  ", ": ", ", ", "a", "Name ", " items", "&nbsp;", "a b "];
-const VALUES = ["", "a", "a b", " ", "b ", " b", 0, 1, 12, null, undefined, true, false, "a: b", "\n", "Name"];
+const TEXTS = [" ", " ", "\n  ", ": ", ", ", "a", "Name ", " items", "&nbsp;", "a b ", "…"];
+const VALUES = ["", "a", "a b", " ", "b ", " b", 0, 1, 12, 1.5, null, undefined, true, false, "a: b", "\n", "Name", "…"];
+// An attribute that only the server has stays. So each kind of element has the same ones in all templates.
 const TAGS = ["b", "i", "span", "div"];
-/** Gives values. `pick.node(n)` is an element of the app: each page has its own, and a server has none. */
-type Pick = (() => any) & { node(n: number): Element | null };
+/** Gives values. node(): an element of the app for this place. The server has none, and each page has its own. */
+type Pick = (() => any) & { node(place: number): Element | null };
 type Make = (h: any, pick: Pick) => any;
 
-let nodes = 0; // how many places for a node of the app this template has
+let places = 0; // how many places for an element of the app this template has
+let clicked: any[] = [];
 
-/** A template with random texts, elements, comments and holes. */
-function template(r: ReturnType<typeof random>, deep: number): Make {
+/** A template with random texts, elements, comments, listeners and holes. */
+function template(r: Random, deep: number): Make {
   const strings = [""], holes: Make[] = [];
   const add = (text: string) => void (strings[strings.length - 1] += text);
   const hole = (make: Make) => void (holes.push(make), strings.push(""));
@@ -42,24 +45,32 @@ function template(r: ReturnType<typeof random>, deep: number): Make {
       if (kind < 3) add(r.one(TEXTS));
       else if (kind < 6) hole((_, pick) => pick());
       else if (kind < 7 && deep < 2) {
-        const one = template(r, deep + 1), other = template(r, deep + 1), what = r.upTo(4);
+        const one = template(r, deep + 1), other = template(r, deep + 1), what = r.upTo(5);
+        const row = template(r, deep + 1), place = places++;
         if (what === 0) hole((h, pick) => one(h, pick));
         else if (what === 1) hole((h, pick) => (String(pick()).length % 2 ? one : other)(h, pick));
         else if (what === 2) hole((h, pick) => Array.from({ length: String(pick()).length % 4 }, () => one(h, pick)));
-        else {
-          const n = nodes++;
-          hole((h, pick) => [one(h, pick), pick.node(n), other(h, pick)].slice(String(pick()).length % 3));
-        }
+        else if (what === 3) hole((h, pick) => [one(h, pick), pick.node(place), other(h, pick)].slice(String(pick()).length % 3));
+        // Rows with a key, in another order each time
+        else hole((h, pick) => ["x", "y", "z"].sort(() => (String(pick()).length % 2 ? 1 : -1)).slice(String(pick()).length % 3).map((k) => h`<span key=${k}>${k}</span>${row(h, pick)}`));
       } else if (kind < 8) add("<!-- note -->");
       else {
         const tag = r.one(TAGS);
+        add(`<${tag}`);
         // A new key further inside makes the element again.
-        if (r.upTo(4)) add(`<${tag}>`);
-        else {
-          add(`<${tag} key=`);
+        if (!r.upTo(4)) {
+          add(" key=");
           hole((_, pick) => pick());
-          add(">");
         }
+        if (tag === "i") {
+          add(" title=");
+          hole((_, pick) => pick());
+        }
+        if (tag === "b") {
+          add(" @click=");
+          hole((_, pick) => ((v) => () => void clicked.push(v))(pick()));
+        }
+        add(">");
         fill(inside + 1);
         add(`</${tag}>`);
       }
@@ -70,69 +81,90 @@ function template(r: ReturnType<typeof random>, deep: number): Make {
   return (h, pick) => h(texts, ...holes.map((make) => make(h, pick)));
 }
 
-/** Values in an order that can be repeated. own: the nodes of this page. */
-const values = (seed: number, own?: Map<number, Element>): Pick => {
-  const r = random(seed);
-  const node = (n: number) => {
-    if (own && !own.has(n)) own.set(n, Object.assign(document.createElement("u"), { textContent: `node ${n}` }));
-    return own ? own.get(n)! : null;
+/** Values in an order that can be repeated. own: the elements of this page. */
+function values(seed: number, own?: Map<string, Element>): Pick {
+  const r = random(seed), times = new Map<number, number>();
+  const node = (place: number) => {
+    const n = (times.get(place) ?? 0) + 1, name = `${place}/${n}`; // each row has its own
+    times.set(place, n);
+    if (own && !own.has(name)) own.set(name, Object.assign(document.createElement("u"), { textContent: name }));
+    return own?.get(name) ?? null;
   };
   return Object.assign(() => r.one(VALUES), { node });
-};
-function fresh(make: Make, seed: number, own?: Map<number, Element>): HTMLElement {
+}
+function fresh(make: Make, seed: number, own?: Map<string, Element>): HTMLElement {
   const root = document.createElement("main");
   render(root, make(html, values(seed, own)));
   return root;
 }
-const markup = (root: Element) => root.innerHTML;
-/** The HTML of a server with jods 4: comments stand around what a hole shows. */
-function marked(root: Element, r: ReturnType<typeof random>): string {
-  for (const el of [root, ...Array.from(root.querySelectorAll("*"))])
-    for (const child of Array.from(el.childNodes)) if (!r.upTo(3)) {
-      child.before(document.createComment("jt#1"));
+const everything = (root: Element) => [root, ...Array.from(root.querySelectorAll("*"))];
+
+const WAYS: Record<string, (root: Element, r: Random) => void> = {
+  "as it is": () => {},
+  "with comments": (root, r) => {
+    // Also those of jods 4, which stood around what a hole shows
+    for (const el of everything(root)) for (const child of Array.from(el.childNodes)) if (!r.upTo(3)) {
+      child.before(document.createComment(r.one(["jt#1", " by the server "])));
       child.after(document.createComment("/jt#1"));
     }
-  return markup(root);
+  },
+  "on lines of their own": (root, r) => {
+    for (const el of everything(root)) {
+      for (const child of Array.from(el.childNodes)) {
+        if (child.nodeType === 3) (child as Text).data = (child as Text).data.replace(/[ \n]+/g, () => r.one([" ", "\n    ", "\n\t"]));
+        else if (child.nodeType === 1) {
+          if (child.previousSibling?.nodeType !== 3) child.before("\n  ");
+          if (child.nextSibling?.nodeType !== 3) child.after("\n  ");
+        }
+      }
+      el.prepend("\n  ");
+      el.append("\n");
+    }
+  },
+  "without the space that nobody sees": (root) => {
+    for (const el of everything(root)) for (const child of Array.from(el.childNodes)) {
+      if (child.nodeType === 8) child.remove();
+      if (child.nodeType === 3) (child as Text).data = (child as Text).data.replace(/\s+/g, " ");
+    }
+    root.normalize();
+    for (const el of everything(root)) for (const child of Array.from(el.childNodes)) if (child.nodeType === 3 && !(child as Text).data.trim()) child.remove();
+  },
+};
+/** What the functions behind all clicks say. */
+function clicks(root: Element): unknown[] {
+  clicked = [];
+  root.querySelectorAll("b").forEach((b) => b.dispatchEvent(new Event("click")));
+  return clicked;
 }
-const words = (root: Element) => markup(root).replace(/<!--.*?-->/g, "").replace(/(\s|&nbsp;)+/g, " ").replace(/> </g, "><");
-/** What `root` shows is what `want` shows. Space that the server had for other values can be left over, but none is missing. */
-function shows(root: Element, want: Element): boolean {
-  const is = words(root);
-  let i = 0;
-  for (const c of words(want)) {
-    if (is[i] !== c && is[i] === " ") i++;
-    if (is[i++] !== c) return false;
-  }
-  return !is.slice(i).trim();
-}
+/** The same nodes in the same order, with the same texts and attributes. */
+const same = (a: Element, b: Element) => (a.normalize(), b.normalize(), a.innerHTML === b.innerHTML || a.isEqualNode(b));
 
 it(`shows what a fresh drawing shows (SEED=${SEED})`, () => {
-  let kept = 0;
+  let stayed = 0;
   for (let i = 0; i < RUNS; i++) {
-    nodes = 0;
-    const seed = SEED + i, make = template(random(seed), 0);
+    places = 0;
+    const seed = SEED + i, make = template(random(seed), 0), way = Object.keys(WAYS)[seed % 4];
+    const from = fresh(make, seed);
+    WAYS[way](from, random(seed));
+    const server = from.innerHTML;
     for (const now of [seed, seed + 1e6]) {
-      const root = document.createElement("main"), server = markup(fresh(make, seed));
-      root.innerHTML = seed % 4 ? server : marked(fresh(make, seed), random(seed));
-      const before = Array.from(root.querySelectorAll("*")), own = new Map<number, Element>();
-      const say = `seed ${seed}, ${now === seed ? "the values of the server" : "other values"}, from ${JSON.stringify(server)}`;
+      const root = document.createElement("main");
+      root.innerHTML = server;
+      const before = Array.from(root.querySelectorAll("*")), own = new Map<string, Element>();
+      const say = `seed ${seed}, ${way}, ${now === seed ? "the values of the server" : "other values"}, from ${JSON.stringify(server)}`;
       make(hydrating, values(now, own))[Symbol.for("jods.render")](root, 1);
-      if (now === seed && !own.size) {
-        expect(markup(root), say).toBe(server);
-        const after = Array.from(root.querySelectorAll("*"));
-        expect(after.every((el, n) => el === before[n]), `${say}: the elements stay`).toBe(true);
-        kept++;
-      } else {
-        const want = fresh(make, now, new Map());
-        expect(shows(root, want), `${say}: shows ${markup(root)}, right is ${markup(want)}`).toBe(true);
+      if (now === seed) {
+        expect(before.every((el) => root.contains(el)), `${say}: the elements stay. Now ${root.innerHTML}`).toBe(true);
+        stayed += before.length;
       }
-      // And it goes on like any other.
-      for (const later of [seed + 2e6, seed + 3e6, now]) {
-        render(root, make(hydrating, values(later, own)));
-        const want = fresh(make, later, new Map());
-        expect(shows(root, want), `${say}, then ${later}: shows ${markup(root)}, right is ${markup(want)}`).toBe(true);
+      // First as it was taken over. Then it goes on like any other.
+      for (const [n, later] of [now, seed + 2e6, seed + 3e6, now].entries()) {
+        if (n) render(root, make(hydrating, values(later, own)));
+        const want = fresh(make, later, new Map()), is = root.cloneNode(true) as Element;
+        expect(same(is, want.cloneNode(true) as Element), `${say}, then ${later}: is ${root.innerHTML}, right is ${want.innerHTML}`).toBe(true);
+        expect(clicks(root), `${say}, then ${later}: clicks`).toEqual(clicks(want));
       }
     }
   }
-  expect(kept).toBeGreaterThan(RUNS / 2);
+  expect(stayed).toBeGreaterThan(RUNS / 2);
 }, 600_000);
