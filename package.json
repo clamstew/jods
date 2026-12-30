@@ -48,7 +48,11 @@
     "./list": { "import": "./dist/list.js", "require": "./dist/list.cjs" },
     "./i18n": { "import": "./dist/i18n.js", "require": "./dist/i18n.cjs" }
   },
+  "bin": {
+    "jods": "bin/jods.mjs"
+  },
   "files": [
+    "bin",
     "dist",
     "USAGE.md",
     "AGENTS.d.ts"
