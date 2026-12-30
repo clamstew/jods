@@ -11,16 +11,16 @@ Un bundler ne prend que ce que vous importez. Commencez donc par `store`, puis a
 
 | Fonction | Ajoute (gzip) | Pour | Vous importez |
 | --- | ---: | --- | --- |
-| `store` | **1,88 ko** | Votre état | `store` |
-| `computed` | +404 o | Des valeurs qui suivent d'autres valeurs | `computed` |
-| `json` | +801 o | Une copie simple du store | `json` |
-| `jods/react` | +1,17 ko | React | `useJods` |
-| `jods/preact` | +517 o | Preact | `useJods` |
-| `jods/element` | +1,18 ko | Web Components | `JodsElement` |
+| `store` | **1,92 ko** | Votre état | `store` |
+| `computed` | +412 o | Des valeurs qui suivent d'autres valeurs | `computed` |
+| `json` | +791 o | Une copie simple du store | `json` |
+| `jods/react` | +1,18 ko | React | `useJods` |
+| `jods/preact` | +528 o | Preact | `useJods` |
+| `jods/element` | +1,19 ko | Web Components | `JodsElement` |
 | `jods/html` | +2,93 ko | Des templates HTML pour eux | `html` |
-| `jods/history` | +1,60 ko | Annuler et voyager dans le temps | `history` |
-| `jods/persist` | +1,39 ko | Enregistrer sur cet appareil | `persist` |
-| `jods/live` | +6,75 ko | Partager avec tout le monde, et enregistrer | `persist`, `sync` |
+| `jods/history` | +1,58 ko | Annuler et voyager dans le temps | `history` |
+| `jods/persist` | +1,40 ko | Enregistrer sur cet appareil | `persist` |
+| `jods/live` | +6,78 ko | Partager avec tout le monde, et enregistrer | `persist`, `sync` |
 
 Votre framework et Zod ne sont pas comptés, car votre application les a déjà.
 
@@ -28,16 +28,16 @@ Tout le reste :
 
 | Fonction | Ajoute (gzip) | Pour | Vous importez |
 | --- | ---: | --- | --- |
-| `onUpdate` | +189 o | Exécuter du code après un changement | `onUpdate` |
+| `onUpdate` | +195 o | Exécuter du code après un changement | `onUpdate` |
 | `diff` | +1,16 ko | Ce qui a changé entre deux copies | `diff` |
-| `jods/diff` | +1,19 ko | Le même `diff`, dans sa propre entrée | `diff` |
+| `jods/diff` | +1,18 ko | Le même `diff`, dans sa propre entrée | `diff` |
 | `jods/html/hydrate` | +3,74 ko | Adopter le HTML serveur correspondant | `html` |
-| `jods/h` | +287 o | Une façon plus petite de créer des éléments | `h` |
-| `jods/list` | +461 o | Des listes qui gardent leurs lignes | `reconcileList` |
-| `jods/batch` | +108 o | Plusieurs écritures, une mise à jour | `batch` |
-| `jods/stream` | +1,59 ko | Les événements d'un serveur vers un store | `stream` |
-| `jods/i18n` | +484 o | Traductions | `i18n` |
-| `jods/zod` | +27 o | Un nom court pour Zod | `j` |
+| `jods/h` | +284 o | Une façon plus petite de créer des éléments | `h` |
+| `jods/list` | +468 o | Des listes qui gardent leurs lignes | `reconcileList` |
+| `jods/batch` | +115 o | Plusieurs écritures, une mise à jour | `batch` |
+| `jods/stream` | +1,61 ko | Les événements d'un serveur vers un store | `stream` |
+| `jods/i18n` | +494 o | Traductions | `i18n` |
+| `jods/zod` | +29 o | Un nom court pour Zod | `j` |
 
 `computed`, `json` et `onUpdate` viennent de `jods`, comme `store`. `diff` vient de `jods/diff`.
 
@@ -47,14 +47,14 @@ Les fonctions partagent du code : ensemble, elles peuvent coûter un peu moins q
 
 | Votre application utilise | Total (gzip) |
 | --- | ---: |
-| `store` + `jods/element` | 3,06 ko |
-| `store` + `jods/element` + `jods/h` | 3,32 ko |
-| `store` + `jods/element` + `jods/html` | 5,92 ko |
-| `store` + `jods/react` | 3,04 ko |
-| `store` + `jods/element` + `jods/html` + `jods/persist` + `jods/history` | 8,64 ko |
-| `store` + `jods/element` + `jods/html` + `jods/live` + `jods/history` | 14,06 ko |
-| `store` + `jods/react` + `jods/persist` + `jods/history` | 5,92 ko |
-| `store` + `jods/react` + `jods/live` + `jods/history` | 11,26 ko |
+| `store` + `jods/element` | 3,10 ko |
+| `store` + `jods/element` + `jods/h` | 3,37 ko |
+| `store` + `jods/element` + `jods/html` | 5,97 ko |
+| `store` + `jods/react` | 3,09 ko |
+| `store` + `jods/element` + `jods/html` + `jods/persist` + `jods/history` | 8,67 ko |
+| `store` + `jods/element` + `jods/html` + `jods/live` + `jods/history` | 14,15 ko |
+| `store` + `jods/react` + `jods/persist` + `jods/history` | 5,96 ko |
+| `store` + `jods/react` + `jods/live` + `jods/history` | 11,35 ko |
 
 ## Est-ce petit ? {#compared}
 
@@ -74,24 +74,24 @@ La CI échoue quand une entrée dépasse sa limite dans [`.size-limit.json`](htt
 
 | Entrée | Tout son contenu (gzip) | Limite |
 | --- | ---: | ---: |
-| `store` | 1,88 ko | 1,92 ko |
-| `jods` | 3,22 ko | 3,29 ko |
-| `jods/react` | 4,38 ko | 4,47 ko |
-| `jods/preact` | 3,74 ko | 3,82 ko |
+| `store` | 1,92 ko | 1,92 ko |
+| `jods` | 3,26 ko | 3,29 ko |
+| `jods/react` | 4,41 ko | 4,47 ko |
+| `jods/preact` | 3,77 ko | 3,82 ko |
 | `jods/element` | 2,14 ko | 2,14 ko |
 | `jods/html` | 3,05 ko | 3,12 ko |
 | `jods/html/hydrate` | 3,87 ko | 3,98 ko |
-| `jods/web` | 5,91 ko | 5,99 ko |
+| `jods/web` | 5,97 ko | 5,99 ko |
 | `jods/h` | 424 o | 442 o |
 | `jods/list` | 584 o | 600 o |
 | `jods/history` | 2,61 ko | 2,65 ko |
 | `jods/batch` | 849 o | 871 o |
-| `jods/persist` | 3,29 ko | 3,35 ko |
-| `jods/live` | 8,66 ko | 8,75 ko |
-| `jods/live/server` | 7,61 ko | 7,7 ko |
+| `jods/persist` | 3,35 ko | 3,35 ko |
+| `jods/live` | 8,73 ko | 8,75 ko |
+| `jods/live/server` | 7,65 ko | 7,7 ko |
 | `jods/stream` | 2,53 ko | 2,58 ko |
 | `jods/i18n` | 624 o | 645 o |
-| `jods/diff` | 1,75 ko | 1,76 ko |
+| `jods/diff` | 1,62 ko | 1,65 ko |
 | `jods/zod` | 100 o | aucune |
 
 `store` est l'import `{ store }` de `jods`. `jods` est toute l'entrée principale.

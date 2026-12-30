@@ -58,9 +58,9 @@ Les tailles ci-dessous sont minifiées et gzip, mesurées avec size-limit 11 et 
 
 | Bibliothèque | Modèle de programmation | Réactivité | VDOM | Étape de build | État partagé | Taille |
 | --- | --- | --- | --- | --- | --- | --- |
-| jods (`store` + `jods/element` + `jods/html`) | classe + `render()` | lectures d'un `store()` partagé | non | non | store de premier plan | 5,92 ko (bench/sizes.json, jods 6.2.2) |
-| jods (`store` + `jods/element` + `jods/h`) | classe + `build()` + `render()` | lectures d'un `store()` partagé | non | non | store de premier plan | 3,32 ko |
-| jods (`store` + `jods/element`) | classe + `build()` + `render()` | lectures d'un `store()` partagé | non | non | store de premier plan | 3,06 ko |
+| jods (`store` + `jods/element` + `jods/html`) | classe + `render()` | lectures d'un `store()` partagé | non | non | store de premier plan | 5,97 ko (bench/sizes.json, jods 6.2.2) |
+| jods (`store` + `jods/element` + `jods/h`) | classe + `build()` + `render()` | lectures d'un `store()` partagé | non | non | store de premier plan | 3,37 ko |
+| jods (`store` + `jods/element`) | classe + `build()` + `render()` | lectures d'un `store()` partagé | non | non | store de premier plan | 3,10 ko |
 | [Lit](https://lit.dev) 3.3.3 | classe + `render()` | `@state` / `static properties` | non | non pour JS | apportez le vôtre, ou `@lit/context` | 5,75 ko, `LitElement` + `html` |
 | [FAST Element](https://www.fast.design) 3.1.4 | classe + template | `@observable` | non | non pour JS | observables ; état réactif optionnel | 14,98 ko |
 | [Hybrids](https://hybrids.js.org) 9.2.3 | objet ordinaire + `define` | descripteurs de propriété | non | non | `store` intégré | 10,10 ko |

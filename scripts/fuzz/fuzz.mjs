@@ -317,6 +317,7 @@ function makeHarness(env) {
           parts.push("?");
         }
       }
+      if (/ answer each other again and again/.test(parts[0])) state.dead ||= "endless"; // since 7.0: it is stopped, and what is last is not said to all
       // The hints themselves are the one allowed difference of a development build
       if (/^"?\[jods(\/element)?\] /.test(parts[0])) return;
       emit("console." + m + " " + parts.join(" "));
@@ -407,6 +408,7 @@ function makeHarness(env) {
       try {
         if (orc.lib.isBatchActive()) return;
         orc.lib.flush(); // since 7.0 they hear of it a moment later
+        if (state.dead) return;
       } catch {
         return;
       }

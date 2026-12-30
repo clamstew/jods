@@ -170,7 +170,7 @@
     "path": "dist/diff.js",
     "import": "*",
     "gzip": true,
-    "limit": "1.76 kB"
+    "limit": "1.65 kB"
   },
   {
     "name": "i18n entry",
