@@ -4,13 +4,13 @@
     "path": "dist/index.js",
     "import": "{ store }",
     "gzip": true,
-    "limit": "2.99 kB"
+    "limit": "1.92 kB"
   },
   {
     "name": "full main entry",
     "path": "dist/index.js",
     "gzip": true,
-    "limit": "4.28 kB"
+    "limit": "3.29 kB"
   },
   {
     "name": "a page: store, element and html",
@@ -21,14 +21,14 @@
       "dist/html.js": "{ html }"
     },
     "gzip": true,
-    "limit": "7.95 kB"
+    "limit": "5.99 kB"
   },
   {
     "name": "history entry",
     "path": "dist/history.js",
     "import": "*",
     "gzip": true,
-    "limit": "3.75 kB"
+    "limit": "2.65 kB"
   },
   {
     "name": "{ store } + history",
@@ -38,7 +38,35 @@
       "dist/history.js": "*"
     },
     "gzip": true,
-    "limit": "4.57 kB"
+    "limit": "3.59 kB"
+  },
+  {
+    "name": "live entry",
+    "path": "dist/live.js",
+    "import": "*",
+    "gzip": true,
+    "limit": "7.74 kB"
+  },
+  {
+    "name": "live/server entry",
+    "path": "dist/live-server.js",
+    "import": "*",
+    "gzip": true,
+    "ignore": [
+      "node:fs"
+    ],
+    "limit": "6.59 kB"
+  },
+  {
+    "name": "{ store } + history + live",
+    "path": "dist/*.js",
+    "import": {
+      "dist/index.js": "{ store }",
+      "dist/history.js": "*",
+      "dist/live.js": "{ saved, sync }"
+    },
+    "gzip": true,
+    "limit": "9.29 kB"
   },
   {
     "name": "persist entry",
@@ -52,14 +80,14 @@
     "path": "dist/persist-adapters.js",
     "import": "*",
     "gzip": true,
-    "limit": "1.60 kB"
+    "limit": "1.56 kB"
   },
   {
     "name": "persist/local entry",
     "path": "dist/persist-local.js",
     "import": "*",
     "gzip": true,
-    "limit": "2.81 kB"
+    "limit": "2.50 kB"
   },
   {
     "name": "persist/session entry",
@@ -101,14 +129,14 @@
     "path": "dist/stream.js",
     "import": "*",
     "gzip": true,
-    "limit": "3.20 kB"
+    "limit": "2.58 kB"
   },
   {
     "name": "element entry",
     "path": "dist/element.js",
     "import": "*",
     "gzip": true,
-    "limit": "2.70 kB"
+    "limit": "2.14 kB"
   },
   {
     "name": "react entry",
@@ -120,7 +148,7 @@
       "react-dom",
       "react/jsx-runtime"
     ],
-    "limit": "8.62 kB"
+    "limit": "7.56 kB"
   },
   {
     "name": "preact entry",
@@ -132,28 +160,28 @@
       "preact/hooks",
       "preact/jsx-runtime"
     ],
-    "limit": "7.85 kB"
+    "limit": "6.97 kB"
   },
   {
     "name": "h entry",
     "path": "dist/h.js",
     "import": "*",
     "gzip": true,
-    "limit": "475 B"
+    "limit": "442 B"
   },
   {
     "name": "html entry",
     "path": "dist/html.js",
     "import": "{ html, render }",
     "gzip": true,
-    "limit": "3.70 kB"
+    "limit": "3.12 kB"
   },
   {
     "name": "html/hydrate entry",
     "path": "dist/html-hydrate.js",
     "import": "{ html, render }",
     "gzip": true,
-    "limit": "4.5 kB"
+    "limit": "3.98 kB"
   },
   {
     "name": "list entry",
@@ -167,7 +195,7 @@
     "path": "dist/batch.js",
     "import": "*",
     "gzip": true,
-    "limit": "1.60 kB"
+    "limit": "871 B"
   },
   {
     "name": "diff entry",
@@ -181,6 +209,6 @@
     "path": "dist/i18n.js",
     "import": "*",
     "gzip": true,
-    "limit": "700 B"
+    "limit": "645 B"
   }
 ]
