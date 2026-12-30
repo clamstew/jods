@@ -1,6 +1,6 @@
 # A draft: an agent proposes, a person accepts
 
-**A trial, not part of 7.0 yet.** The idea came from a second model that was asked for radical ideas. It built a first version on top of `jods/live`. This is the second one: it needs only the store. The code is [`src/draft/index.ts`](../../../src/draft/index.ts), 150 lines. There is no entry for it in the package yet.
+**A trial, not part of 7.0 yet.** The idea came from a second model that was asked for radical ideas. It built a first version on top of `jods/live`. This is the second one: it needs only the store. The code is [`src/draft/index.ts`](../../../src/draft/index.ts), about 130 lines. There is no entry for it in the package yet.
 
 ```js
 import { draft } from "jods/draft";
