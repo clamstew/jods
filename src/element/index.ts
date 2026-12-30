@@ -214,8 +214,9 @@ class JodsElementBase extends HTMLElement {
     newVal?: string | null
   ): void {
     const ctor = this.constructor as unknown as PropsCtor, key = names(ctor)[name!];
-    if (key) hop(this, key) || ((this as any)[key] = coerce(ctor.props![key], newVal!)); // hop: it was set before the class was there
-    else if (oldVal !== newVal) this.update();
+    if (!key) {
+      if (oldVal !== newVal) this.update();
+    } else if (!hop(this, key)) (this as any)[key] = coerce(ctor.props![key], newVal!); // hop: it was set before the class was there
   }
   disconnectedCallback(): void {
     const s: Connection = this._s;

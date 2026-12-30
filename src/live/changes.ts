@@ -47,7 +47,11 @@ const isRow = Array.isArray as (step: any) => boolean;
 const at = (p: Place | undefined, step: any): Place | undefined => (isRow(step) ? p?.r?.get(step[0]) : p?.c?.get(step));
 const kid = (p: Place, step: any): Place => {
   let q = at(p, step);
-  if (!q) isRow(step) ? (p.r ||= new Map()).set(step[0], (q = {})) : (p.c ||= new Map()).set(step, (q = {}));
+  if (!q) {
+    q = {};
+    if (isRow(step)) (p.r ||= new Map()).set(step[0], q);
+    else (p.c ||= new Map()).set(step, q);
+  }
   return q!;
 };
 export const gone = (p?: Place) => p?.c?.get(true)?.o?.[3] === 0;
@@ -151,7 +155,8 @@ const make = (store: any): Recorder => {
     if (!e || e.old === 1) return;
     if (!e.old) spoil(e.up, e);
     if (!kid) e.old = 1;
-    else e.old ? (e.old as Copy[]).push(kid) : (e.old = [kid]);
+    else if (e.old) (e.old as Copy[]).push(kid);
+    else e.old = [kid];
   };
   const g = top(own);
   (g.i ||= new Set()).add((n) => spoil(copies.get(n.o)));
@@ -159,11 +164,17 @@ const make = (store: any): Recorder => {
   const still = (e: Copy): boolean => !e.up || (Object.values(e.up.o).some((x) => bare(x) === e.o) && still(e.up));
   /** A copy with all that is inside. What did not change since the copy before is the same object as there. It runs no getter */
   const copy = (v: any, s: StoreSource, up?: Copy, k?: any): any => {
-    if (v?.[NODE]) (s = v[NODE].s), (v = bare(v)); // a store inside of the store
+    // a store inside of the store
+    if (v?.[NODE]) {
+      s = v[NODE].s;
+      v = bare(v);
+    }
     if (!shape(v)) return typeof v === "function" ? undefined : v; // a method, or a computed value, is no data
     let e = copies.get(v)!;
     if (!e) copies.set(v, (e = { o: v, c: 0, old: 1 }));
-    (e.up = up), (e.k = k), (e.at = round);
+    e.up = up;
+    e.k = k;
+    e.at = round;
     const old: any = e.old, was = e.c, list = Array.isArray(v), few = old !== 1;
     if (!old) return was;
     e.old = 2;
@@ -215,7 +226,10 @@ const make = (store: any): Recorder => {
   /** Forgets changes inside of `p`. */
   const prune = (p: Place, stays: (op: Op) => any): void => {
     for (const m of [p.c, p.r]) m?.forEach((q, name) => {
-      if (q.o && !stays(q.o)) wait.delete(q.o), delete q.o;
+      if (q.o && !stays(q.o)) {
+        wait.delete(q.o);
+        delete q.o;
+      }
       prune(q, stays);
       if (!q.o && !q.c?.size && !q.r?.size) m.delete(name);
     });
@@ -273,7 +287,10 @@ const make = (store: any): Recorder => {
   /** The last change of what is there. */
   const latest = (path: any[]): Op => {
     let p: Place | undefined = root, op = p.o!;
-    for (const step of path) (p = at(p, step)), (op = p?.o || op);
+    for (const step of path) {
+      p = at(p, step);
+      op = p?.o || op;
+    }
     return gone(p) ? p!.c!.get(true)!.o! : op;
   };
   /** Writes it down, and tells everybody. */
@@ -301,7 +318,9 @@ const make = (store: any): Recorder => {
     else {
       for (const k in b) {
         const step = type > 1 ? +k : k, x = a[k], y = b[k];
-        if (!Object.is(x, y)) y === undefined ? lost([...path, step]) : compare(x, y, [...path, step]);
+        if (Object.is(x, y)) continue;
+        if (y === undefined) lost([...path, step]);
+        else compare(x, y, [...path, step]);
       }
       for (const k in a) if (!Object.hasOwn(b, k) && a[k] !== undefined) {
         // `store({ … })` has a key here that the others do not know, for example since the last version. Everybody can say that, so the greatest name counts here too
@@ -443,7 +462,7 @@ const make = (store: any): Recorder => {
     });
     if (!r.host) last = now(); // what subscribers wrote in answer: they do that on the other side too
     r.tell([...fresh, ...known], from, sure, all || !!no[0]);
-    wait.size || r.under.clear();
+    if (!wait.size) r.under.clear();
     send();
   }
 
@@ -482,7 +501,11 @@ const make = (store: any): Recorder => {
           // Nobody had changed it before: it was as it came with all of what it is in. Or it was not there
           const row = path.at(-2);
           first = step === true ? 1 : step === null ? at(p, row)?.o?.[4] ?? (names(v) as any).get(row[0]) : inner(v, step);
-          if (first === undefined) (to = [...path, true]), (first = 0), (again = []);
+          if (first === undefined) {
+            to = [...path, true];
+            first = 0;
+            again = [];
+          }
         }
         const had = all(r.place(to));
         const bring = (path: any[], ...value: any[]) => (paths.push(path), write(path, ...value));
@@ -494,7 +517,7 @@ const make = (store: any): Recorder => {
       show(paths);
       this.seen = G.gen > gen;
       last = now();
-      this.seen || send(); // nothing is different here, so no round will do it
+      if (!this.seen) send(); // nothing is different here, so no round will do it
     }
   }
   own.turn = () => {

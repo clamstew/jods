@@ -5,7 +5,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { store } from "../../core";
 import { computed } from "../../computed";
 import { json } from "../../json";
-import { JodsElement, define, type JodsStoreLike } from "../../element";
+import { JodsElement, define } from "../../element";
 import { html } from "../../html";
 import { h } from "../../h";
 import { batch } from "../../batch/index";

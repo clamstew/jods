@@ -49,7 +49,10 @@ export function saved(key: string, storage?: Storage): Link {
         if (!whole) return (failed = 1), all();
         fail(e);
         try {
-          for (const [line, text] of old) if (text && !lines.has(line)) disk().setItem(line, text), lines.add(line);
+          for (const [line, text] of old) if (text && !lines.has(line)) {
+            disk().setItem(line, text);
+            lines.add(line);
+          }
         } catch {} // another tab took the place
       }
     },

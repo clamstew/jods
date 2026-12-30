@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import { store } from "../../../core/store";
 import { computed } from "../../../computed";
 import { follow } from "../../helpers/follow";
-import { flush, json, onUpdate } from "../../../index";
+import { flush, onUpdate } from "../../../index";
 
 // What the traps of a store do, seen from outside. (Until 4.7 this file called the traps with parts made by hand.)
 describe("a store as an object", () => {

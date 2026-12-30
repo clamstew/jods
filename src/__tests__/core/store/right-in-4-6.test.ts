@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { json, onUpdate, store, flush } from "../../../index";
 import { diff } from "../../../diff";
-import { batch, beginBatch, commitBatch } from "../../../batch";
+import { batch } from "../../../batch";
 import { printed } from "../../../test/engineTestUtils";
 
 const make = () => {

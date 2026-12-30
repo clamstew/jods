@@ -142,8 +142,12 @@ export const changed = ({ l }: { l: Log }): true | undefined => {
 const stores = (l: Log, fn: (s: StoreSource) => void, mark: any = {}): void => {
   for (let i = 0; i < l.length; i += 3) {
     const from = l[i];
-    if (!from.fn) from === l[i - 3] || fn(top(from.s));
-    else if (from.m !== mark) (from.m = mark), stores(from.l, fn, mark);
+    if (!from.fn) {
+      if (from !== l[i - 3]) fn(top(from.s));
+    } else if (from.m !== mark) {
+      from.m = mark;
+      stores(from.l, fn, mark);
+    }
   }
 };
 /** `w` hears of writes to all stores that it read from, and to no others. */
@@ -162,7 +166,10 @@ export const wake = (n: Node, key?: PropertyKey, keys?: boolean): void => {
     n.k ||= { __proto__: null };
     n.k[key] = gen;
     if (keys) n.k[KEYS] = gen;
-  } else (n.k = 0), (n.a = gen);
+  } else {
+    n.k = 0;
+    n.a = gen;
+  }
   const copy = G.copies?.get(n.o);
   if (copy) {
     copy.old = 1;

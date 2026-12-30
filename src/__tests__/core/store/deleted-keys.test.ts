@@ -3,7 +3,7 @@ import { store } from "../../../core/store";
 import { computed } from "../../../computed";
 import { json } from "../../../json";
 import { batch } from "../../../batch/index";
-import { readersOf, elementsThatListen } from "../../../test/engineTestUtils";
+import { elementsThatListen } from "../../../test/engineTestUtils";
 import { JodsElement, define } from "../../../element";
 import { assign } from "../../../core/store/engine";
 import { flush, onUpdate } from "../../../index";
