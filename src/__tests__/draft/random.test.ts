@@ -76,8 +76,9 @@ function program(seed: number) {
   const say = (wrong: string | undefined, step: string) => {
     if (wrong) throw Error(`seed ${seed}, ${log.length} steps, ${step}: ${wrong}\n${log.slice(-3).join("\n")}`);
   };
+  let asked: any;
   for (let step = 0; step < 12; step++) {
-    const was = plain(board), own = plain(plan.store), what = r(10), rows = new Map(plan.store.tasks.map((x: any) => [x.id, x]));
+    const was = plain(board), own = plain(plan.store), what = r(12), rows = new Map(plan.store.tasks.map((x: any) => [x.id, x]));
     log.push(JSON.stringify({ what, was, own }));
     if (what < 4) {
       for (let n = r(3); n >= 0; n--) change(plan.store);
@@ -108,6 +109,22 @@ function program(seed: number) {
         undo.undo();
         say(same(plain(board), was) ? "" : "undo does not give back what was there", text);
       }
+    } else if (what > 9) {
+      // An agent gets the data, and answers some steps later. Its changes count, and else what is there now
+      if (!asked || r(3)) {
+        asked = json(plan.store);
+        continue;
+      }
+      const its: any = store(plain(asked));
+      for (let n = r(4); n >= 0; n--) change(its);
+      const answer = plain(its), before = JSON.stringify([asked, answer]);
+      plan.propose(answer, asked);
+      say(follows(plain(asked), answer, own, plain(plan.store)), "an answer");
+      say(JSON.stringify([asked, answer]) === before ? "" : "the answer or the question has changed", "an answer");
+      const mine = plain(plan.store);
+      flush();
+      say(same(plain(board), was) && same(plain(plan.store), mine) ? "" : "a flush has changed something", "an answer");
+      asked = undefined;
     } else {
       const yes = r(2), target = yes ? own : was;
       plan[yes ? "accept" : "reject"]();

@@ -22,6 +22,11 @@ export interface Draft<T> {
   store: T;
   /** What is different from the store. Subscribers and `render()` can follow it. */
   readonly changes: Change[];
+  /**
+   * Takes over what an agent has changed. asked: the data that it got, as `json(plan.store)`. answer: all of it back, as `JSON.parse()`
+   * gives it. An agent needs some seconds. What somebody else has changed since then stays.
+   */
+  propose(answer: T, asked?: T): void;
   /** Puts one change into the store, or all of them. */
   accept(change?: Change): void;
   /** Takes one change out of the draft, or all of them. */
@@ -95,7 +100,7 @@ const take = (to: any, from: any, { path, kind: what }: Change): void => {
 
 /**
  * `const plan = draft(board)`: change `plan.store` like any other data, and nobody sees it. `plan.changes` says what is different.
- * `plan.accept()` puts it into the board, `plan.reject()` takes it back, both also for one change.
+ * `plan.accept()` puts it into the board, `plan.reject()` takes it back, both also for one change. `plan.propose(answer, asked)` is for an agent.
  *
  * copy: your own store for the draft, if it needs computed keys.
  */
@@ -121,6 +126,12 @@ export function draft<T extends object>(store: T, copy: T = createStore(clone(st
       stateOf(board);
       stateOf(mine);
       return diff(was, clone(copy));
+    },
+    propose(answer, asked = copy) {
+      if (kind(answer) !== 1) throw new TypeError("draft: propose() needs data, as JSON.parse() gives it");
+      const next = clone(answer), now = clone(copy);
+      follow(next, asked, now, true);
+      follow(copy, now, next);
     },
     accept(change) {
       if (change) take(store, copy, change);

@@ -95,4 +95,5 @@ If the page comes from somewhere else, for example from Vite: `sync(list, "ws://
 - `const plan = draft(list)` from `jods/draft`. `plan.store` is a copy that follows the list. Change it directly: `plan.store.todos.push(x)`. Nobody else sees that.
 - `plan.changes`: what is different, each with `path`, `kind` ("add", "remove", "set", "order"), `was` and `is`. It can be read in `render()`.
 - `plan.accept(change)`, `plan.reject(change)`, or without an argument for all. Accepting is one undo step of the list.
-- Use it for what an AI agent proposes, and for a form with Save and Cancel: `const form = draft(todo)`.
+- An AI agent gets `asked = json(plan.store)` and gives all of it back, changed: `plan.propose(answer, asked)`. What others changed while it was thinking stays.
+- For a form with Save and Cancel: `const form = draft(todo)`.

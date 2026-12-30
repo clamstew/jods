@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blue pencil</title>
+<meta name="claude:search" content="A plan for New Year's Eve that a person and Claude work on together. The person types in the plan. What Claude proposes stands in it in blue handwriting, like the marks of an editor, and each mark waits for a yes or a no. It shows draft(), a trial for version 7 of jods, a small JavaScript library. White paper on blue, typewriter letters.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Kalam:wght@400;700&display=swap">
+<link rel="stylesheet" href="./page.css">
+</head>
+<body>
+<header>
+  <div>
+    <h1>New Year’s Eve</h1>
+    <p>Type in the plan as you like. What Claude proposes stands in it in blue pencil, until you say yes.</p>
+  </div>
+  <div class="pencil" aria-hidden="true"><i></i><b>DRAFT No. 7</b><b></b><i></i></div>
+</header>
+<main>
+  <section class="paper">
+    <ask-claude></ask-claude>
+    <evening-plan></evening-plan>
+  </section>
+  <section class="inside">
+    <h2>What waits, as data</h2>
+    <p>This is <code>plan.changes</code>, right now. The marks on the paper are drawn from it.</p>
+    <plan-changes></plan-changes>
+    <h2>All that it takes</h2>
+<pre>const board = store({ tasks: [] });
+const plan = draft(board); // a copy that nobody else sees
+
+const asked = json(plan.store);
+const answer = await claude(wish, asked);
+plan.propose(answer, asked); // only what Claude changed
+
+plan.accept(change); // into the board, one undo step
+plan.reject(change);</pre>
+    <p>Claude gets the whole plan and gives the whole plan back. It knows nothing about proposals. And when you change something while it is thinking, that stays.</p>
+    <p><code>draft()</code> is a trial for jods 7, <a href="https://github.com/clamstew/jods/issues/701">issue 701</a>. The plan is saved on this device only.</p>
+  </section>
+</main>
+<script type="module" src="./app.js"></script>
+</body>
+</html>
