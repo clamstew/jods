@@ -3,8 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { computed, onUpdate, store, flush } from "../../index";
 import { batch } from "../../batch";
 import { history } from "../../history";
-import { sync } from "../../sync";
-import { persist } from "../../persist/local";
+import { sync, type Link } from "../../live";
+import { closeAll, device, open } from "../helpers/device";
 import type { HistoryOptions } from "../../history";
 type Item = { name: string; price: number; done: boolean };
 
@@ -435,51 +435,18 @@ describe("typing and undo", () => {
     stop();
   });
 
-  it("what another tab saved ends the step, and its own step is not mixed with the text", async () => {
-    localStorage.clear();
-    const { list, h } = setup();
-    const stop = persist(list, "typing");
+  it("somebody else types into the same field in between: undo() goes back to what they wrote, and not before it", async () => {
+    const { list, h } = setup(), x = new EventTarget() as EventTarget & Link, y = new EventTarget() as EventTarget & Link;
+    x.postMessage = (data) => y.dispatchEvent(new MessageEvent("message", { data }));
+    y.postMessage = (data) => x.dispatchEvent(new MessageEvent("message", { data }));
+    const other = store(JSON.parse(JSON.stringify(list))), stops = [sync(list, x), sync(other, y)];
     await type(list.items[0], "ab");
     await tick();
     vi.advanceTimersByTime(200);
-    const saved = JSON.parse(localStorage.getItem("typing")!);
-    saved.items[0].name += "!"; // the same field
-    localStorage.setItem("typing", JSON.stringify(saved));
-    window.dispatchEvent(new StorageEvent("storage", { key: "typing" }));
-    flush();
-    expect(list.items[0].name).toBe("Tentab!");
-    await tick();
-    await type(list.items[0], "cd");
-    const seen = [list.items[0].name];
-    while (h.canUndo) {
-      h.undo();
-      seen.push(list.items[0].name);
-    }
-    flush();
-    expect(seen).toEqual(["Tentab!cd", "Tentab!", "Tentab", "Tent"]);
-    stop();
-  });
-
-  it("what sync brings in ends the step", async () => {
-    const { list, h } = setup();
-    const on: Record<string, (e: any) => void> = {};
-    const sent: string[] = [];
-    const wire = (out: (data: string) => void): any => ({
-      readyState: 1, send: out, close() {}, removeEventListener() {},
-      addEventListener: (name: string, run: any) => (on[name] = run),
-    });
-    const other = store({ items: [{ name: "Tent", price: 1, done: false }, { name: "Soap", price: 2, done: false }], changed: 0 });
-    const stops = [
-      sync(wire((data) => sent.push(data)), other, { autoReconnect: false }),
-      sync(wire(() => {}), list, { autoReconnect: false }), // `on` is this one
-    ];
+    other.items[0].name += "!"; // the same field
     other.changed = 5;
-    await vi.advanceTimersByTimeAsync(500);
-    await type(list.items[0], "ab");
-    await tick();
-    for (const data of sent) on.message({ data });
     flush();
-    expect(list.changed).toBe(5);
+    expect([list.items[0].name, list.changed]).toEqual(["Tentab!", 5]);
     await tick();
     await type(list.items[0], "cd");
     const seen = [[list.items[0].name, list.changed]];
@@ -488,10 +455,28 @@ describe("typing and undo", () => {
       seen.push([list.items[0].name, list.changed]);
     }
     flush();
-    expect(seen).toEqual([
-      ["Tentabcd", 5], ["Tentab", 5], ["Tentab", 0], ["Tent", 0],
-    ]);
+    expect(seen).toEqual([["Tentab!cd", 5], ["Tentab!", 5]]);
+    expect(other.items[0].name).toBe("Tentab!");
+    h.redo();
+    flush();
+    expect([list.items[0].name, other.items[0].name]).toEqual(["Tentab!cd", "Tentab!cd"]);
     stops.forEach((stop) => stop());
+  });
+
+  it("what somebody else changes elsewhere does not end the step", async () => {
+    const d = device(), start = () => ({ items: [{ id: 1, name: "Tent" }], changed: 0 });
+    const { s: list, hear } = open(d, start()), other = open(d, start()), h = history(list);
+    await type(list.items[0], "ab");
+    await tick();
+    other.s.changed = 5;
+    flush();
+    hear();
+    await type(list.items[0], "cd");
+    expect([list.items[0].name, list.changed]).toEqual(["Tentabcd", 5]);
+    h.undo();
+    expect([list.items[0].name, list.changed, h.canUndo]).toEqual(["Tent", 5, false]);
+    h.destroy();
+    closeAll();
   });
 
   it("maxEntries counts steps, not letters", async () => {

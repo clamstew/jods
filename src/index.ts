@@ -1,7 +1,7 @@
 /**
  * Coding agents: `AGENTS.d.ts` in this package has the main entries on one page, with examples.
  *
- * State. Components are in `jods/element` with `jods/html`, saving in `jods/persist/local`,
+ * State. Components are in `jods/element` with `jods/html`, saving and sharing in `jods/live`,
  * undo in `jods/history`, several writes as one in `jods/batch`. Each has one file next to this one.
  */
 // Named one by one, so nothing internal becomes public by accident.

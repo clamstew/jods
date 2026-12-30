@@ -71,6 +71,7 @@ export const page = (connect: () => Link, r: Recorder): Stop => {
   r.sides.add(side);
   count();
   return stop(state, () => {
+    r.send();
     r.sides.delete(side);
     globalThis.removeEventListener?.("online", online);
     clearInterval(beat);

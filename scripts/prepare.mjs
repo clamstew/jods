@@ -17,8 +17,6 @@ const entries = [
   join(root, "dist", "element.dev.js"),
   join(root, "dist", "index.dev.js"),
   join(root, "dist", "live.dev.js"),
-  join(root, "dist", "persist.dev.js"),
-  join(root, "dist", "persist-local.dev.js"),
   join(root, "dist", "engine.js"),
 ];
 

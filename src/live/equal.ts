@@ -44,6 +44,7 @@ export const equal = (link: Link, r: Recorder): (() => void) => {
   whole(1);
   r.sides.add(side);
   return () => {
+    r.send();
     r.sides.delete(side);
     link.removeEventListener?.("message", hear);
   };

@@ -36,14 +36,6 @@ export default defineConfig(({ command }) => ({
         // Optional extras as separate entries so unused apps pay 0 bytes on
         // the main `jods` entry (see package.json "exports").
         history: resolve(__dirname, "src/history/index.ts"),
-        persist: resolve(__dirname, "src/persist/index.ts"),
-        "persist-adapters": resolve(__dirname, "src/persist-adapters.ts"),
-        "persist-filter": resolve(__dirname, "src/persist/filter.ts"),
-        "sync-protect": resolve(__dirname, "src/sync/protect.ts"),
-        "persist-local": resolve(__dirname, "src/persist/local.ts"),
-        "persist-session": resolve(__dirname, "src/persist/session.ts"),
-        "persist-indexeddb": resolve(__dirname, "src/persist/indexeddb.ts"),
-        sync: resolve(__dirname, "src/sync/index.ts"),
         live: resolve(__dirname, "src/live/index.ts"),
         "live-server": resolve(__dirname, "src/live/server.ts"),
         stream: resolve(__dirname, "src/stream/index.ts"),

@@ -6,7 +6,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { computed, json, onUpdate, store, flush } from "../../../index";
 import { history } from "../../../history";
-import { persist } from "../../../persist";
+import { persist } from "../../../live";
 import { NODE } from "../../../core/store/engine";
 import { resetBatchState } from "../../../test/engineTestUtils";
 
@@ -234,29 +234,19 @@ describe("history, persist, and a Symbol write", () => {
     h.destroy();
   });
 
-  it("persist still saves string keys and ignores Symbol keys", async () => {
-    const mem: Record<string, string> = {};
-    const storage = {
-      getItem: (k: string) => mem[k] ?? null,
-      setItem: (k: string, v: string) => {
-        mem[k] = v;
-      },
-      removeItem: (k: string) => {
-        delete mem[k];
-      },
-    };
-    const s = store({ a: 1 }) as any;
-    const stop = persist(storage, s, { key: "sym-keys", debounceMs: 0 });
+  it("persist() saves string keys and ignores Symbol keys", () => {
+    const s = store({ a: 1, in: { b: 1 } }) as any, stop = persist(s, "sym-keys");
     s[tag] = 3;
+    s.in[tag] = 4;
     s.a = 2;
-    await vi.waitFor(() => {
-      expect(JSON.parse(mem["sym-keys"] || "{}").a).toBe(2);
-    });
-    const saved = JSON.parse(mem["sym-keys"]);
+    s.in.b = 2;
     flush();
-    expect(saved.a).toBe(2);
-    expect(Object.keys(saved).some((k) => k.startsWith("Symbol("))).toBe(false);
-    if (typeof stop === "function") stop();
-    else await stop.then((fn: () => void) => fn());
+    stop();
+    const again = store({ a: 1, in: { b: 1 } }) as any;
+    persist(again, "sym-keys")();
+    expect(json(again)).toEqual({ a: 2, in: { b: 2 } });
+    expect([again[tag], again.in[tag]]).toEqual([undefined, undefined]);
+    expect([s[tag], s.in[tag]]).toEqual([3, 4]);
+    localStorage.clear();
   });
 });

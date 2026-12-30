@@ -27,9 +27,8 @@ body:
         - jods
         - jods/batch
         - jods/history
-        - jods/persist
-        - jods/persist/adapters
-        - jods/sync
+        - jods/live
+        - jods/live/server
         - jods/stream
         - jods/element
         - jods/h

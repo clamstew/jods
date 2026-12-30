@@ -1,6 +1,6 @@
 # How a store works
 
-All of it is in `engine.ts`, about 700 lines. `computed()`, `batch()`, `json()`, elements, `history`, `persist` and `sync` stand on it.
+All of it is in `engine.ts`, about 700 lines. `computed()`, `batch()`, `json()`, elements, `history`, `persist` and `sync` of `jods/live` stand on it.
 
 **The idea:** who reads writes down what it read. After a write, it looks whether any of that is different now, and runs again only then.
 

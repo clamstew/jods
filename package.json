@@ -24,31 +24,17 @@
     },
     "./html": { "import": "./dist/html.js", "require": "./dist/html.cjs" },
     "./html/hydrate": { "import": "./dist/html-hydrate.js", "require": "./dist/html-hydrate.cjs" },
-    "./persist/local": {
-      "import": { "types": "./dist/persist-local.d.ts", "development": "./dist/persist-local.dev.js", "default": "./dist/persist-local.js" },
-      "require": { "types": "./dist/persist-local.d.cts", "development": "./dist/persist-local.dev.cjs", "default": "./dist/persist-local.cjs" }
-    },
     "./history": { "import": "./dist/history.js", "require": "./dist/history.cjs" },
     "./diff": { "import": "./dist/diff.js", "require": "./dist/diff.cjs" },
     "./batch": { "import": "./dist/batch.js", "require": "./dist/batch.cjs" },
     "./react": { "import": "./dist/react.js", "require": "./dist/react.cjs" },
     "./preact": { "import": "./dist/preact.js", "require": "./dist/preact.cjs" },
     "./zod": { "import": "./dist/zod.js", "require": "./dist/zod.cjs" },
-    "./persist": {
-      "import": { "types": "./dist/persist.d.ts", "development": "./dist/persist.dev.js", "default": "./dist/persist.js" },
-      "require": { "types": "./dist/persist.d.cts", "development": "./dist/persist.dev.cjs", "default": "./dist/persist.cjs" }
-    },
-    "./persist/adapters": { "import": "./dist/persist-adapters.js", "require": "./dist/persist-adapters.cjs" },
-    "./persist/filter": { "import": "./dist/persist-filter.js", "require": "./dist/persist-filter.cjs" },
-    "./persist/session": { "import": "./dist/persist-session.js", "require": "./dist/persist-session.cjs" },
-    "./persist/indexeddb": { "import": "./dist/persist-indexeddb.js", "require": "./dist/persist-indexeddb.cjs" },
-    "./sync": { "import": "./dist/sync.js", "require": "./dist/sync.cjs" },
     "./live": {
       "import": { "types": "./dist/live.d.ts", "development": "./dist/live.dev.js", "default": "./dist/live.js" },
       "require": { "types": "./dist/live.d.cts", "development": "./dist/live.dev.cjs", "default": "./dist/live.cjs" }
     },
     "./live/server": { "import": "./dist/live-server.js", "require": "./dist/live-server.cjs" },
-    "./sync/protect": { "import": "./dist/sync-protect.js", "require": "./dist/sync-protect.cjs" },
     "./stream": { "import": "./dist/stream.js", "require": "./dist/stream.cjs" },
     "./h": { "import": "./dist/h.js", "require": "./dist/h.cjs" },
     "./list": { "import": "./dist/list.js", "require": "./dist/list.cjs" },
@@ -63,11 +49,10 @@
     "*": {
       "react": ["dist/react.d.ts"], "preact": ["dist/preact.d.ts"],
       "zod": ["dist/zod.d.ts"], "history": ["dist/history.d.ts"],
-      "persist": ["dist/persist.d.ts"], "sync": ["dist/sync.d.ts"], "stream": ["dist/stream.d.ts"],
+      "stream": ["dist/stream.d.ts"],
       "element": ["dist/element.d.ts"], "h": ["dist/h.d.ts"], "html": ["dist/html.d.ts"],
       "html/hydrate": ["dist/html-hydrate.d.ts"],
       "list": ["dist/list.d.ts"], "batch": ["dist/batch.d.ts"], "diff": ["dist/diff.d.ts"], "i18n": ["dist/i18n.d.ts"],
-      "persist/*": ["dist/persist-*.d.ts"], "sync/protect": ["dist/sync-protect.d.ts"],
       "live": ["dist/live.d.ts"], "live/server": ["dist/live-server.d.ts"]
     }
   },

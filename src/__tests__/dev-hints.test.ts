@@ -3,8 +3,8 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as main from "../index";
-import * as local from "../persist/local";
-import * as devLocal from "../persist-local.dev";
+import * as live from "../live";
+import * as devLive from "../live.dev";
 import { html } from "../html";
 import { store, flush, onUpdate as jodsOnUpdate } from "../index";
 import { readersOf } from "../test/engineTestUtils";
@@ -208,51 +208,59 @@ describe("calls from other libraries", () => {
   });
 });
 
-describe("persist() of jods/persist/local", () => {
+describe("jods/live", () => {
   const s = () => main.store({ a: 1 });
+  const link = () => ({ send() {}, addEventListener() {} });
+  afterEach(() => localStorage.clear());
 
   it("exports the same names as the published one", () => {
-    expect(Object.keys(devLocal)).toEqual(Object.keys(local));
+    expect(Object.keys(devLive)).toEqual(Object.keys(live));
   });
 
   it.each([
-    [() => ["todos", s()], 'persist(store, "todos")'],
-    [() => [localStorage, s(), { key: "mine" }], 'persist(store, "mine")'],
-    [() => [null], 'persist(store, "jods")'],
-  ] as [() => any[], string][])("arguments in the wrong order throw as before, and the hint has the line", (args, line) => {
-    const errors = [local, devLocal].map(({ persist }) => {
-      try {
-        return (persist as any)(...args());
-      } catch (err) {
-        return String(err);
-      }
-    });
-    expect(errors[1]).toMatch(/^TypeError/);
-    expect(errors[1]).toBe(errors[0]);
-    expect(jodsHints()).toEqual([expect.stringContaining(line)]);
+    ["persist", () => ["todos", s()], "the first argument has to be a store"],
+    ["persist", () => [localStorage, s(), { key: "mine" }], "the first argument has to be a store"],
+    ["persist", () => [s()], 'the second argument has to be the name that it is saved under, such as "todos"'],
+    ["persist", () => [s(), { key: "mine" }], "the second argument has to be the name"],
+    ["sync", () => ["/live", s()], "the first argument has to be a store"],
+    ["sync", () => [link(), s()], "the first argument has to be a store"],
+    ["sync", () => [s()], 'the second argument has to be the address of a server, such as "/live"'],
+    ["sync", () => [s(), {}], "the second argument has to be the address"],
+  ] as ["persist" | "sync", () => any[], string][])("%s: what throws in a published app throws here too, with a text that helps", (name, args, text) => {
+    expect(() => (live[name] as any)(...args())).toThrow(TypeError);
+    expect(() => (devLive[name] as any)(...args())).toThrow(TypeError);
+    expect(() => (devLive[name] as any)(...args())).toThrow(`[jods] ${name}(store, ${name === "sync" ? "to" : "key"}): ${text}`);
+    expect(jodsHints()).toEqual([]);
   });
 
-  it("is quiet for calls that work, and for an error of the app", () => {
-    const state = s();
-    const stop = devLocal.persist(state, "dev-hint", { debounceMs: 0 });
+  it("persist() with options, as in version 6: it says that nothing is saved, and why", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    for (const { persist } of [live, devLive]) (persist as any)(s(), "mine", { debounceMs: 9 })();
+    expect(error.mock.calls.map((call) => call[0])).toEqual(Array(2).fill('[jods] "mine" is not saved on this device.'));
+    expect(jodsHints()).toEqual([expect.stringContaining("There are no options: what should not be saved goes into a store of its own")]);
+  });
+
+  it("persist(): what version 6 has saved under this name is not loaded, and the hint says where to read how", async () => {
+    localStorage.setItem("todos", '{"a":5}');
+    localStorage.setItem("other", '{"b":5}');
+    const state = s(), stops = [devLive.persist(state, "todos"), devLive.persist(s(), "other")];
+    await new Promise((done) => setTimeout(done, 5));
+    stops.forEach((stop) => stop());
+    expect(state.a).toBe(1);
+    expect(jodsHints()).toEqual([expect.stringMatching(/There is "todos" from an older version of jods.*upgrading#saved-data/)]);
+  });
+
+  it("is quiet for calls that work", async () => {
+    const state = s(), [x, y] = [new BroadcastChannel("hint"), new BroadcastChannel("hint")];
+    const stops = [devLive.persist(state, "hint"), devLive.persist(s(), "mine", sessionStorage), devLive.sync(state, x), devLive.sync(s(), y), devLive.sync(s(), link as any)];
     state.a = 2;
     flush();
-    stop();
-    flush();
-    expect(localStorage.getItem("dev-hint")).toBe('{"a":2}');
-    devLocal.persist(s())();
-    flush();
-    devLocal.persist(s(), { key: "dev-hint" })();
-    flush();
-    const options = {
-      get key(): string {
-        throw new Error("the app");
-      },
-    };
-    expect(() => devLocal.persist(s(), options)).toThrow("the app");
-    localStorage.clear();
-    flush();
-    expect(jodsHints()).toEqual([]);
+    await new Promise((done) => setTimeout(done, 5));
+    stops.forEach((stop) => stop());
+    [x, y].forEach((channel) => channel.close());
+    const again = s();
+    devLive.persist(again, "hint")();
+    expect([again.a, jodsHints()]).toEqual([2, []]);
   });
 });
 
@@ -527,17 +535,16 @@ describe.skipIf(!existsSync(resolve(root, "dist/index.dev.js")))("the built pack
       import { batch } from "jods/batch";
       import { store as reactStore } from "jods/react";
       console.warn = (text) => console.log("hint", text.slice(0, 24));
-      import { persist } from "jods/persist/local";
-      import * as fullPersist from "jods/persist";
+      import * as live from "jods/live";
       const require = createRequire(import.meta.url), cjs = require("jods");
-      for (const save of [persist, require("jods/persist/local").persist])
-        try { save("todos", store({ a: 1 })); } catch { console.log("threw"); }
-      for (const [full, real] of [[fullPersist, await import("./dist/persist.js")], [require("jods/persist"), require("./dist/persist.cjs")]]) {
-        const [a, b] = [store({ n: 1 }), store({ n: 2 })], data = {};
-        const stop = full.persist({ getItem: () => null, setItem: (k, v) => (data[k] = v) }, [a, b], { key: "k" });
-        a.n = 3;
+      for (const [each, real] of [[live, await import("./dist/live.js")], [require("jods/live"), require("./dist/live.cjs")]]) {
+        try { each.persist("todos", store({ a: 1 })); } catch (e) { console.log(String(e).slice(0, 23)); }
+        const data = new Map(), place = { get length() { return data.size; }, key: (i) => [...data.keys()][i], getItem: (k) => data.get(k) ?? null, setItem: (k, v) => data.set(k, v), removeItem: (k) => data.delete(k) };
+        const [a, b] = [store({ n: 1 }), store({ n: 1 })], stop = each.persist(a, "k", place);
+        a.n = 2;
         stop();
-        console.log(data.k, full.NEVER_PERSIST === real.NEVER_PERSIST, full.getPersisted === real.getPersisted);
+        real.persist(b, "k", place)();
+        console.log(json(b).n);
       }
       for (const make of [store, cjs.store]) make([1]);
       // Stores work across all entries, whichever build each one is
@@ -548,19 +555,17 @@ describe.skipIf(!existsSync(resolve(root, "dist/index.dev.js")))("the built pack
         batch(s, () => { s.a.b = 2; s.a.b = 3; });
         console.log(calls, JSON.stringify(json(s)), JSON.stringify(cjs.json(s)));
       }`], { cwd: root, encoding: "utf8" }).trim().split("\n");
-  const saves = '{"n":2} true true';
   const works = Array(2).fill('1 {"a":{"b":3}} {"a":{"b":3}}');
 
   it("gives hints with the development condition", () => {
     expect(run(["-C", "development"])).toEqual([
-      ...Array(2).fill(["hint [jods] persist() of jods", "threw"]).flat(),
-      ...Array(2).fill(["hint [jods] persist() got sev", saves]).flat(),
+      ...Array(2).fill(["TypeError: [jods] persi", "2"]).flat(),
       ...Array(2).fill("hint [jods] store() got an ar"),
       ...works,
     ]);
   });
 
   it("has none without it", () => {
-    expect(run([])).toEqual(["threw", "threw", saves, saves, ...works]);
+    expect(run([])).toEqual([...Array(2).fill([expect.stringMatching(/^TypeError: (?!\[jods\])/), "2"]).flat(), ...works]);
   });
 });

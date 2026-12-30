@@ -1,61 +1,23 @@
 // persist(store, key) for an app that only saves: what is on the device, other tabs, and a storage that does not work
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { computed, flush, json, onUpdate, store } from "../../index";
+import { JodsElement } from "../../element";
 import { history } from "../../history";
+import { html } from "../../html";
 import { persist } from "../../live";
+import { closeAll, device, later, open } from "../helpers/device";
 
 const key = "app";
-let said: any, stops: (() => void)[] = [];
+let said: any;
 beforeEach(() => {
   said = vi.spyOn(console, "error").mockImplementation(() => {});
 });
 afterEach(() => {
-  stops.forEach((stop) => stop());
-  stops = [];
+  closeAll();
   vi.restoreAllMocks();
   localStorage.clear();
 });
 
-/** A device: what is on it stays, and every tab has a storage object of its own for it, as in a browser. limit: so many characters fit. */
-const device = (limit = Infinity) => {
-  const data = new Map<string, string>(), tabs: any[] = [];
-  const size = () => [...data].reduce((n, [k, v]) => n + k.length + v.length, 0);
-  const tab = () => {
-    const news: [string | null, string | null][] = [], tell = (k: string | null, v: string | null) => tabs.forEach((t) => t.news !== news && t.news.push([k, v]));
-    const storage: any = {
-      get length() { return data.size; },
-      key: (i: number) => [...data.keys()][i] ?? null,
-      getItem: (k: string) => data.get(k) ?? null,
-      setItem(k: string, v: string) {
-        if (size() - (data.get(k)?.length || 0) + k.length + v.length > d.limit) throw new Error("The quota has been exceeded");
-        data.set(k, v);
-        tell(k, v);
-      },
-      removeItem(k: string) { if (data.delete(k)) tell(k, null); },
-      clear() { data.clear(); tell(null, null); },
-    };
-    /** The other tabs have written something: this one hears of it now. */
-    const hear = () => {
-      for (const [key, newValue] of news.splice(0)) {
-        const e = new StorageEvent("storage", { key, newValue });
-        Object.defineProperty(e, "storageArea", { value: storage });
-        window.dispatchEvent(e);
-      }
-      flush();
-    };
-    const t = { news, storage, hear, back: () => { window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true })); flush(); } };
-    tabs.push(t);
-    return t;
-  };
-  const d = { data, tab, size, limit, text: () => [...data.values()].join("\n"), hear: () => { while (tabs.some((t) => t.news.length)) tabs.forEach((t) => t.hear()); } };
-  return d;
-};
-/** Opens the app in a tab. */
-const open = <T extends object>(d: ReturnType<typeof device>, start: T) => {
-  const t = d.tab(), s: any = store(start), stop = persist(s, key, t.storage);
-  stops.push(stop);
-  return { ...t, s: s as any, stop };
-};
 const now = <T extends { s: any }>(t: T, change: (s: any) => void): T => (change(t.s), flush(), t);
 const list = (): any => ({ rows: [], text: "" });
 const row = (id: any, more = {}) => ({ id, t: "row " + id, ...more });
@@ -76,19 +38,19 @@ describe("what is saved", () => {
 
   it("is in localStorage, under this key", () => {
     const s = store({ n: 1 }), other = store({ n: 1 }), again = store({ n: 1 });
-    stops.push(persist(s, "one"), persist(other, "two"));
+    later(persist(s, "one"), persist(other, "two"));
     s.n = 2;
     flush();
-    stops.push(persist(again, "one"));
+    later(persist(again, "one"));
     expect([again.n, other.n]).toEqual([2, 1]);
   });
 
   it("can be in sessionStorage", () => {
     const s = store({ n: 1 }), again = store({ n: 1 });
-    stops.push(persist(s, key, sessionStorage));
+    later(persist(s, key, sessionStorage));
     s.n = 2;
     flush();
-    stops.push(persist(again, key, sessionStorage));
+    later(persist(again, key, sessionStorage));
     expect(again.n).toBe(2);
     expect(localStorage.length).toBe(0);
     sessionStorage.clear();
@@ -146,7 +108,7 @@ describe("what is saved", () => {
     const d = device();
     now(open(d, { n: 1 }), (s) => (s.n = 2));
     const s = store({ n: 1 }), h = history(s);
-    stops.push(persist(s, key, d.tab().storage));
+    later(persist(s, key, d.tab().storage));
     flush();
     expect(h.canUndo).toBe(false);
     s.n = 3;
@@ -168,18 +130,44 @@ describe("what is saved", () => {
     expect([t.s.n, other.s.n, open(d, { n: 1 }).s.n]).toEqual([2, 3, 3]);
   });
 
+  it("has what was written right before stop(), also when a component ends it as it leaves", async () => {
+    const d = device(), a = open(d, { n: 1, text: "" });
+    a.s.n = 2;
+    a.stop();
+    expect(open(d, { n: 1, text: "" }).s.n).toBe(2);
+
+    const app = store({ open: true }), b = open(d, { n: 1, text: "" });
+    class Draft extends JodsElement {
+      ondisconnect() { b.stop(); }
+      render() { return html`${b.s.text}`; }
+    }
+    class Page extends JodsElement {
+      render() { return app.open ? html`<x-draft></x-draft>` : html`closed`; }
+    }
+    Draft.define("x-draft");
+    Page.define("x-draft-page");
+    const page = document.body.appendChild(document.createElement("x-draft-page"));
+    await Promise.resolve();
+    b.s.text = "the last words"; // "save and close"
+    app.open = false;
+    await Promise.resolve();
+    expect(page.textContent).toBe("closed");
+    expect(open(d, { n: 1, text: "" }).s.text).toBe("the last words");
+    page.remove();
+  });
+
   it("is saved once more when the same store is saved twice", () => {
     const d = device(), t = open(d, { n: 1 });
-    stops.push(persist(t.s, key, t.storage), persist(t.s, "copy", t.storage));
+    later(persist(t.s, key, t.storage), persist(t.s, "copy", t.storage));
     now(t, (s) => (s.n = 2));
     const copy = store({ n: 1 });
-    stops.push(persist(copy, "copy", d.tab().storage));
+    later(persist(copy, "copy", d.tab().storage));
     expect([open(d, { n: 1 }).s.n, copy.n]).toEqual([2, 2]);
   });
 
   it("has both changes when two stores on one page have the same key", () => {
     const d = device(), { storage } = d.tab(), a = store({ a: 1, b: 1 }), b = store({ a: 1, b: 1 });
-    stops.push(persist(a, key, storage), persist(b, key, storage));
+    later(persist(a, key, storage), persist(b, key, storage));
     a.a = 2;
     flush();
     b.b = 2;
@@ -395,7 +383,7 @@ describe("a storage that does not work", () => {
 
   it("is not allowed: it says so once, and all goes on", () => {
     const storage = new Proxy({} as Storage, { get() { throw Error("denied"); } }), s = store({ n: 1 });
-    stops.push(persist(s, key, storage));
+    later(persist(s, key, storage));
     s.n = 2;
     flush();
     s.n = 3;
@@ -408,14 +396,14 @@ describe("a storage that does not work", () => {
     vi.stubGlobal("localStorage", value);
     try {
       const s = store({ n: 1 });
-      stops.push(persist(s, key));
+      later(persist(s, key));
       s.n = 2;
       flush();
       expect(s.n).toBe(2);
       expect(said).toHaveBeenCalledTimes(1);
       vi.stubGlobal("document", undefined);
       const t = store({ n: 1 });
-      stops.push(persist(t, key));
+      later(persist(t, key));
       t.n = 2;
       flush();
       expect(said).toHaveBeenCalledTimes(1);

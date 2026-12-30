@@ -9,14 +9,16 @@ const dial = (net) => {
   const end = () => ({ on: { message: [], open: [], close: [] }, q: [], readyState: 0, addEventListener(t, f) { this.on[t].push(f); }, removeEventListener(t, f) { this.on[t] = this.on[t].filter((x) => x !== f); }, fire(t, e) { this.on[t].forEach((f) => f(e)); } });
   const a = end(), b = end();
   a.send = (x) => a.readyState === 1 && b.q.push(x); b.send = (x) => b.readyState === 1 && a.q.push(x);
-  a.close = b.close = () => { if (a.readyState === 3) return; a.readyState = b.readyState = 3; a.fire("close"); b.fire("close"); };
+  a.fail = () => { if (a.readyState === 3) return; a.readyState = b.readyState = 3; a.fire("close"); b.fire("close"); };
+  // Who closes a WebSocket has sent all before
+  a.close = () => { while (b.q.length) b.fire("message", { data: b.q.shift() }); a.fail(); }; b.close = () => { while (a.q.length) a.fire("message", { data: a.q.shift() }); a.fail(); };
   a.open = () => { if (!net.up || a.readyState) return; a.readyState = b.readyState = 1; serve(net.server, b, net.options); a.fire("open"); };
   a.run = (most = 1 / 0) => { let n = 0; while (n < most && (a.q.length || b.q.length)) { n++; if (b.q.length) b.fire("message", { data: b.q.shift() }); if (a.q.length) a.fire("message", { data: a.q.shift() }); } return n; };
   a.other = b; wires.push(a);
   return a;
 };
 const run = () => { flush(); for (let k = 0; k < 9; k++) for (const w of wires) w.open(), w.run(), flush(); };
-const cut = () => { flush(); wires.splice(0).forEach((w) => w.close()); };
+const cut = () => { flush(); wires.splice(0).forEach((w) => w.fail()); };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const page = (net, data) => { const s = store(structuredClone(data)), h = history(s), link = sync(s, () => dial(net)); return { s, h, link }; };
 /** A place to save. What is written on it stays in `lines` */
@@ -322,6 +324,11 @@ for (const which of [0, 1, 2]) { // One line on the device is damaged. The other
   const net = { up: true, server: store(structuredClone(data)) }, real = Date.now, a = page(net, data); run();
   Date.now = () => real() + 864e5; net.server.title = "by the server"; flush(); Date.now = real; run();
   a.s.title = "by a"; flush(); run(); is("a page can still change that", [a.s.title, net.server.title], ["by a", "by a"]);
+}
+{ // The last change before the end
+  const net = { up: true, server: store(structuredClone(data)) }, a = page(net, data), b = page(net, data); run();
+  a.s.title = "the last words"; a.link(); run(); is("stop() sends what was changed right before it", [b.s.title, net.server.title], ["the last words", "the last words"]);
+  a.s.title = "nobody hears this"; run(); is("and nothing after it", [b.s.title, a.link.open], ["the last words", false]);
 }
 { // Somebody deletes a row while offline, and opens the page again only 40 days later
   const disk = {}, real = Date.now, box = { get length() { return Object.keys(disk).length; }, key: (i) => Object.keys(disk)[i], getItem: (k) => disk[k] ?? null, setItem: (k, v) => void (disk[k] = v), removeItem: (k) => void delete disk[k] };

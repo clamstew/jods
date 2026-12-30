@@ -16,9 +16,7 @@ beforeAll(async () => {
   B = await load("../../../index");
   parts.history = await load("../../../history");
   parts.batch = await load("../../../batch");
-  parts.persist = await load("../../../persist");
-  parts.local = await load("../../../persist/local");
-  parts.sync = await load("../../../sync");
+  parts.live = await load("../../../live");
 });
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const make = () => A.store({ a: 1, l: [{ b: 1 }] });
@@ -52,35 +50,34 @@ describe("a store of one copy of jods and a helper of another one", () => {
     expect(A.json(s)).toEqual({ a: 1, l: [{ b: 2 }] });
   });
 
-  it("jods/persist and jods/persist/local save", async () => {
-    const s = make();
-    const stop = await parts.persist.persist(localStorage, s, { key: "two-full" });
-    const off = parts.local.persist(s, "two-local", { debounceMs: 0 });
+  it("persist() of jods/live saves", async () => {
+    const s = make(), stop = parts.live.persist(s, "two");
     s.l[0].b = 2;
-    await wait(150);
+    await wait(0);
     s.l[0].b = 3;
     s.l.push({ b: 9 });
-    await wait(150);
-    for (const key of ["two-full", "two-local"])
-      expect(localStorage.getItem(key)).toContain('"l":[{"b":3},{"b":9}]');
-    stop?.();
-    (off?.stop ?? off?.[0] ?? off)?.();
+    await wait(0);
+    stop();
+    const again = make();
+    parts.live.persist(again, "two")();
+    expect(A.json(again)).toEqual({ a: 1, l: [{ b: 3 }, { b: 9 }] });
+    localStorage.clear();
   });
 
-  it("jods/sync sends", async () => {
-    const s = make(), t = make();
-    const end = () => Object.assign(new EventTarget(), { readyState: 1, send: (_: string) => {} });
-    const p = end(), q = end();
-    p.send = (data) => void setTimeout(() => q.dispatchEvent(new MessageEvent("message", { data })));
-    q.send = (data) => void setTimeout(() => p.dispatchEvent(new MessageEvent("message", { data })));
-    const stops = [parts.sync.sync(p, s, { throttleMs: 0 }), parts.sync.sync(q, t, { throttleMs: 0 })];
+  it("sync() of jods/live sends, also between two copies of it", async () => {
+    vi.resetModules();
+    const other = await load<typeof import("../../../live")>("../../../live");
+    const s = make(), t = make(), [p, q] = [new BroadcastChannel("two"), new BroadcastChannel("two")];
+    const stops = [parts.live.sync(s, p), other.sync(t, q)];
     s.l[0].b = 2;
     await wait(20);
-    s.l[0].b = 3;
+    t.l[0].b = 3;
     s.a = 5;
     await wait(20);
-    expect(A.json(t)).toEqual({ a: 5, l: [{ b: 3 }] });
+    for (const x of [s, t]) expect(A.json(x)).toEqual({ a: 5, l: [{ b: 3 }] });
     stops.forEach((stop) => stop());
+    p.close();
+    q.close();
   });
 
   it("batch(), computed(), subscribers and elements work across", async () => {

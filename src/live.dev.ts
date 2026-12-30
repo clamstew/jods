@@ -39,14 +39,16 @@ const hints: typeof G.live = {
     hint("twice", here, `${name(here)} is the same object as ${name(place(from))}. In a store that is saved or shared each place has its own, so it is a copy from now on. Better: keep only the id there`);
   },
 };
-/** Set in the call: a bundler can leave out what a module does when it loads. */
-const begin = (call: string, store: any): void => {
+/** Set in the call: a bundler can leave out what a module does when it loads. The published functions throw here too, only without a text that helps. */
+const begin = (call: string, store: any, second: any, what: string): void => {
   G.live = hints;
   // In jods 6 the store came second in some of them
   if (!store?.[NODE]) throw TypeError(`[jods] ${call}: the first argument has to be a store.`);
+  if (typeof second !== "string" && typeof second !== "function" && !second?.addEventListener) throw TypeError(`[jods] ${call}: the second argument has to be ${what}.`);
 };
 export const persist: typeof persist0 = (store, key, storage) => {
-  begin("persist(store, key)", store);
+  begin("persist(store, key)", store, key, 'the name that it is saved under, such as "todos"');
+  if (storage && !storage.getItem) hint("place", [String(key)], "persist(store, key, storage): the third argument is a place such as sessionStorage, so nothing is saved now. There are no options: what should not be saved goes into a store of its own.");
   const end = persist0(store, key, storage);
   // jods 6 saved under the key itself. A moment later: maybe the app takes it over now
   if (typeof key === "string") setTimeout(() => {
@@ -58,6 +60,6 @@ export const persist: typeof persist0 = (store, key, storage) => {
   return end;
 };
 export const sync: typeof sync0 = (store, to) => {
-  begin("sync(store, to)", store);
+  begin("sync(store, to)", store, to, 'the address of a server, such as "/live", a channel to other tabs, or a function that opens the connection');
   return sync0(store, to);
 };

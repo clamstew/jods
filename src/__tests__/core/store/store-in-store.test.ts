@@ -3,8 +3,7 @@ import { computed, json, onUpdate, store, flush } from "../../../index";
 import { batch } from "../../../batch";
 import { JodsElement } from "../../../element";
 import { html } from "../../../html";
-import { persist } from "../../../persist";
-import { persist as persistLocal } from "../../../persist/local";
+import { persist } from "../../../live";
 import { readersOf } from "../../../test/engineTestUtils";
 import { assign, storeOf, subscribe } from "../../../core/store/engine";
 
@@ -506,34 +505,21 @@ describe("a store inside a store", () => {
     expect(json(b).a.n).toBe(1);
   });
 
-  it("persist() on the parent saves the new value, not the old one", async () => {
-    const { s, box } = two();
-    const saved = new Map<string, string>();
-    const storage = {
-      getItem: (key: string) => saved.get(key) ?? null,
-      setItem: (key: string, value: string) => void saved.set(key, value),
-      removeItem: (key: string) => void saved.delete(key),
-    };
-    const stop = await persist(storage, s, { key: "box", throttleMs: 0 });
+  it("persist() on the parent saves what is in the inner store, and loads into it without a new key", () => {
+    const first = two(), stop = persist(first.s, "box");
     for (const a of [1, 2]) {
-      box.a = a;
-      await new Promise((done) => setTimeout(done, 20));
-      expect(saved.get("box")).toContain(`"a":${a}`);
+      first.box.a = a;
+      flush();
+      const { s, box } = two();
+      const keys = Object.keys(box);
+      persist(s, "box")();
+      expect([s.box.a, box.a]).toEqual([a, a]);
+      expect(Object.keys(box)).toEqual(keys);
+      box.a = 7;
+      expect(s.box.a).toBe(7);
     }
     stop();
-  });
-
-  it("persist/local on the parent loads into the inner store and adds no key", () => {
-    localStorage.setItem("nested", text({ box: { a: 6, b: 0 }, n: 1 }));
-    const box: any = store({ a: 0, b: 0 });
-    const s: any = store({ box, n: 0 });
-    const stop = persistLocal(s, "nested");
-    expect(json(s)).toEqual({ box: { a: 6, b: 0 }, n: 1 });
-    expect(Object.keys(box)).toEqual(["a", "b"]);
-    box.a = 7;
-    expect(s.box.a).toBe(7);
-    stop();
-    localStorage.removeItem("nested");
+    localStorage.clear();
   });
 
   it("leaves nothing behind when the readers stop", async () => {

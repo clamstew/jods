@@ -3,10 +3,8 @@ import { computed, json, onUpdate, store, flush } from "../../../index";
 import { diff } from "../../../diff";
 import { batch } from "../../../batch";
 import { history } from "../../../history";
-import { persist } from "../../../persist/local";
-import { persist as persistAny } from "../../../persist";
+import { persist } from "../../../live";
 import { assign } from "../../../core/store/engine";
-import { patch } from "../../../sync";
 
 const make = () => store({
   get full() {
@@ -90,35 +88,23 @@ it("undo() leaves it alone, also when it comes before its data", () => {
   expect([s.full, s.edits, h.currentIndex]).toEqual(["Bo Lee", 0, 1]);
 });
 
-it("so do persist, a patch from sync, and assign()", async () => {
+it("so do persist() and assign()", () => {
   const error = vi.spyOn(console, "error");
   const r = make(), s = make();
   const stop = persist(r, "getters");
   r.first = "Bo";
   flush();
   stop();
-  flush(); // saves
-  expect(JSON.parse(localStorage.getItem("getters")!)).toEqual({ ...data, first: "Bo" });
+  for (const name of ["loud", "full", "odd"]) expect(JSON.stringify(localStorage)).not.toContain(name);
   persist(s, "getters")();
   flush();
   expect([s.full, s.edits, s.odd]).toEqual(["Bo Lee", 0, [1, 3]]);
-  // `jods/persist` of 4.x saved the first value of a getter too
-  const saved = JSON.stringify({ ...data, first: "Bo", loud: "ANN", full: "Ann Lee", odd: [] });
-  const t = make(), items = new Map([["k", saved]]);
-  persistAny({ getItem: (k) => items.get(k) ?? null, setItem: (k, v) => void items.set(k, v), removeItem: (k) => void items.delete(k) }, t, { key: "k", debounceMs: 0 });
-  flush();
-  await vi.waitFor(() => expect(t.full).toBe("Bo Lee"));
-  t.last = "Ray";
-  flush();
-  await vi.waitFor(() => expect(JSON.parse(items.get("k")!)).toEqual({ ...data, first: "Bo", last: "Ray" }));
-  expect(t.edits).toBe(0);
   const u = make();
-  patch(u, { first: { __old: "Ann", __new: "Bo" }, loud: { __old: "ANN", __new: "BO" }, full: { __old: "Ann Lee", __new: "x" } } as any);
-  flush();
-  assign(u, { last: "Ray", loud: "BO", full: "x" });
+  assign(u, { first: "Bo", last: "Ray", loud: "BO", full: "x" });
   flush();
   expect([u.full, u.edits]).toEqual(["Bo Ray", 0]);
   expect(error).not.toHaveBeenCalled();
+  localStorage.clear();
 });
 
 it("in a store inside a store, `this` is the inner one", () => {

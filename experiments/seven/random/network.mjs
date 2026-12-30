@@ -148,6 +148,15 @@ const run = (mode) => {
     t.b.tabs = t.b.tabs.filter((x) => x !== t); world.tabs = world.tabs.filter((x) => x !== t);
     for (const w of [...world.wires]) if (w.tab === t && coin()) cut(w); // or what it said last still arrives
   };
+  /** An app can also end it by itself, for example when a component goes. What it wrote right before that counts too */
+  const leave = (t) => {
+    if (coin(0.6)) return close(t);
+    who = t.name; writes++;
+    as(t, () => { if (t.s.own) t.s.own[t.name] = ++c; if (coin()) t.save?.(); t.link(); t.save?.(); });
+    t.expect = t.s.own?.[t.name]; t.acted = true; world.left.set(t.name, t);
+    say(t.name, "changes something and ends it\n     ", norm(t.s));
+    close(t);
+  };
   const hear = (t) => {
     const e = t.news.shift();
     if (!e) return;
@@ -256,7 +265,7 @@ const run = (mode) => {
       },
       ...(odd ? [() => { who = t.name; as(t, () => { const box = t.s.boxes?.length && pick([...t.s.boxes]); if (box?.rows?.push) box.rows.push({ id: who + ++c, n: 0 }); }); }] : []),
       () => coin(0.5) && open(coin(0.6) ? t.b : newBrowser()),
-      () => close(t), () => { close(t); open(t.b); },
+      () => leave(t), () => { leave(t); open(t.b); },
       () => coin(0.5) && (world.server && stopServer(), startServer()),
       () => coin(0.3) && world.server && stopServer(),
       () => world.server && (as(world.server, () => { who = "server"; change(world.server.s, true); }), say("the server changes something\n     ", norm(world.server.s))),

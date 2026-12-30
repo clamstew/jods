@@ -17,12 +17,6 @@ export type {
   UnwrapComputedValue,
 } from "./types";
 export type { Store, StoreState, StoreData } from "./core";
-export { persist, clearPersisted, getPersisted, isPersisted } from "./persist";
-export type {
-  PersistOptions,
-  PersistOperation,
-  PersistStorage,
-} from "./persist/types";
 
 // Preact-specific hooks
 /**
@@ -51,25 +45,3 @@ export type {
  * ```
  */
 export { useJods } from "./frameworks/preact/useJodsPreact";
-
-/**
- * Preact hook for persisting Jods stores
- *
- * Handles loading and saving store data to the provided storage
- *
- * @template T - Type of the store state
- * @param storage - Storage adapter (like localStorage)
- * @param storeOrStores - Single store or array of stores to persist
- * @param options - Optional persist configuration
- * @returns Object with loading state, error state, and clear function
- *
- * @example
- * ```tsx
- * // Persist a single store
- * const { isLoading, error, clear } = usePersist(localStorage, todoStore);
- *
- * // Persist multiple stores
- * const { isLoading, error, clear } = usePersist(localStorage, [userStore, todoStore]);
- * ```
- */
-export { usePersist } from "./frameworks/preact/usePersist";

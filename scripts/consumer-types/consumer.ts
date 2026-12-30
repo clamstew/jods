@@ -5,23 +5,8 @@
 import { store, computed, onUpdate } from "jods";
 import { diff, type DiffResult } from "jods/diff";
 import { history } from "jods/history";
-import { persist } from "jods/persist";
-import { filter, type FilterRules } from "jods/persist/filter";
-import { createMemoryStorage } from "jods/persist/adapters";
-import {
-  persist as persistLocal,
-  type WebPersistOptions as LocalWebPersistOptions,
-} from "jods/persist/local";
-import {
-  persist as persistSession,
-  type WebPersistOptions as SessionWebPersistOptions,
-} from "jods/persist/session";
-import {
-  persist as persistIndexedDB,
-  type IndexedDBPersistOptions,
-} from "jods/persist/indexeddb";
-import { sync } from "jods/sync";
-import { protect, type Protect, type ProtectRules } from "jods/sync/protect";
+import { persist, sync, type Link, type Stop } from "jods/live";
+import { persist as persistFile, serve, type ServeOptions } from "jods/live/server";
 import { stream } from "jods/stream";
 import { JodsElement, define, ancestor } from "jods/element";
 import { h } from "jods/h";
@@ -62,29 +47,23 @@ const canUndo: boolean = counterHistory.canUndo;
 const canRedo: boolean = counterHistory.canRedo;
 const historyIndex: number = counterHistory.currentIndex;
 
-const memory = createMemoryStorage();
-const persisted = persist(memory, counter, {
-  filter: filter({ denyList: ["label"] } satisfies FilterRules),
-});
-const localOptions: LocalWebPersistOptions = { key: "local-counter" };
-const sessionOptions: SessionWebPersistOptions = { key: "session-counter" };
-const stopLocal = persistLocal(counter, localOptions);
-const stopSession = persistSession(counter, "session-counter", sessionOptions);
-const indexedDBOptions: IndexedDBPersistOptions = {
-  key: "idb-counter",
-  dbName: "jods",
-  storeName: "persist",
+const stopPersist: () => void = persist(counter, "counter");
+const stopSession: () => void = persist(counter, "counter", sessionStorage);
+const link: Link = {
+  send(_text) {},
+  addEventListener(_type, _fn) {},
 };
-const stopIndexedDB = persistIndexedDB(counter, indexedDBOptions);
-
-const socket = {
-  send(_data: string) {},
-  onmessage: null,
+const place: Link = new BroadcastChannel("counter");
+const socketLink: Link = new WebSocket("ws://localhost");
+const stopSync: Stop = sync(counter, "/live");
+const stopLink: Stop = sync(counter, () => link);
+const waiting: number = stopSync.waiting;
+const connected: boolean = stopSync.open;
+const stopFile: () => void = persistFile(counter, "counter.jsonl");
+const rules: ServeOptions = {
+  canWrite: (path, value) => path[0] !== "label" && value !== undefined,
 };
-const stopSync = sync(socket, counter, {
-  protect: protect({ sensitiveKeys: ["label"] } satisfies ProtectRules<typeof counter>),
-});
-const protectFn: Protect<typeof counter> = protect({});
+const stopServe: () => void = serve(counter, link, rules);
 
 const stopStream = stream({ addEventListener() {} }, counter);
 
@@ -193,10 +172,15 @@ type _HistoryIndex = Expect<Equal<typeof historyIndex, number>>;
 type _Div = Expect<Equal<typeof div, HTMLDivElement>>;
 type _View = Expect<Equal<typeof view, HtmlResult>>;
 
-void persisted;
-void stopLocal;
+void stopPersist;
+void stopLink;
+void stopFile;
+void stopServe;
+void place;
+void socketLink;
+void waiting;
+void connected;
 void stopSession;
-void stopIndexedDB;
 void stopSync;
 void stopStream;
 void definedDemo;

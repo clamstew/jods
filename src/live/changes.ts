@@ -162,6 +162,8 @@ export interface Recorder {
   /** This is the server: what subscribers write in answer to somebody else goes to all. */
   host: boolean;
   tell(ops: Op[], from?: Side, sure?: boolean, again?: boolean): void;
+  /** Tells what was changed here since the last time. It does so by itself after each turn of the code. Who ends a side does it first. */
+  send(): void;
   /** Takes in changes. from: who told us. sure: the server has them. no: these of ours are not right, it did not take them or gave them another number. */
   take(ops: Iterable<Op>, from?: Side, sure?: boolean, no?: Op[]): void;
   place(path: any[]): Place | undefined;
@@ -259,6 +261,11 @@ const make = (store: any): Recorder => {
         marks = 999;
         forget(r);
       }
+    },
+    send() {
+      if (G.out && !r.host) return;
+      collect();
+      send();
     },
     place: (path) => path.reduce(at, root),
     fits(path) {
@@ -477,11 +484,7 @@ const make = (store: any): Recorder => {
     queue = [];
     r.tell(ops);
   };
-  (g.h ||= new Set()).add(() => {
-    if (G.out && !r.host) return;
-    collect();
-    send();
-  });
+  (g.h ||= new Set()).add(r.send);
   function take(ops: Iterable<Op>, from?: Side, sure = r.host, no: Op[] = []): void {
     const fresh: Op[] = [], known: Op[] = [], head = (ops as Op[])[0], all = head && !head[2].length && !same(root.o, head);
     outside(() => {

@@ -129,7 +129,7 @@ export interface StreamOptions<T extends StoreState> {
    */
   throttleMs?: number;
 
-  /** @deprecated Use `throttleMs`, as in `jods/history` and `jods/sync`. */
+  /** @deprecated Use `throttleMs`, as in `jods/history`. */
   throttle?: number;
 
   /**

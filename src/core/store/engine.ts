@@ -273,7 +273,6 @@ class Node implements Source {
   declare x: any; // x: its proxy
   declare l: any; // l, j: who read here last, and which key. See read()
   declare j?: PropertyKey;
-  declare y?: number; // y: active sync() refcount
   constructor(o: any, s: StoreSource) {
     this.o = o;
     this.s = s;

@@ -30,21 +30,9 @@ export type {
   UnwrapComputedValue,
 } from "../../types";
 export type { Store, StoreState, StoreData } from "../../core";
-export {
-  persist,
-  clearPersisted,
-  getPersisted,
-  isPersisted,
-} from "../../persist";
-export type {
-  PersistOptions,
-  PersistOperation,
-  PersistStorage,
-} from "../../persist/types";
 
 // React-specific hooks
 export { useJods } from "./useJods";
-export { usePersist } from "./usePersist";
 
 // Export debugger component
 import { createDebugger } from "./debugger";

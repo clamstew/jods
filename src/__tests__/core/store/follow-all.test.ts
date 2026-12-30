@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { computed, json, store, flush, onUpdate } from "../../../index";
-import { sync } from "../../../sync";
+import { sync, type Link } from "../../../live";
 import { follow } from "../../helpers/follow";
 
 const start = () => ({
@@ -163,23 +163,28 @@ describe("a run that reads nothing", () => {
   });
 });
 
-it("sync() keeps sending when the socket delivers inside send() (#498)", () => {
-  const x: any = { onmessage: null, send: (data: string) => y.onmessage({ data }) };
-  const y: any = { onmessage: null, send: (data: string) => x.onmessage({ data }) };
+it("sync() keeps sending when the channel delivers inside postMessage() (#498)", () => {
+  const x = new EventTarget() as EventTarget & Link, y = new EventTarget() as EventTarget & Link;
+  x.postMessage = (data) => y.dispatchEvent(new MessageEvent("message", { data }));
+  y.postMessage = (data) => x.dispatchEvent(new MessageEvent("message", { data }));
   const a = store({ box: { n: 0 }, more: 0 });
   const b = store({ box: { n: 0 }, more: 0 });
-  sync(x, a, { throttleMs: 0 });
-  sync(y, b, { throttleMs: 0 });
+  const stops = [sync(a, x), sync(b, y)];
 
   a.box.n = 1;
+  flush();
   b.box.n = 2;
+  flush();
   a.box.n = 3;
   flush();
   expect(json(b)).toEqual({ box: { n: 3 }, more: 0 });
   a.more = 4;
+  flush();
   b.box.n = 5;
+  flush();
   a.box.n = 6;
   flush();
   expect(json(a)).toEqual({ box: { n: 6 }, more: 4 });
   expect(json(b)).toEqual(json(a));
+  stops.forEach((stop) => stop());
 });

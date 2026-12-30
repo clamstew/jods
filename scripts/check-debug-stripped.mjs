@@ -251,7 +251,7 @@ const DEV_ELEMENT_FILES = new Set([
   "dist/element.dev.cjs",
 ]);
 /** Entries with hints. Their texts must not be in any published build. */
-const DEV_FILE = /^dist\/(index|live|persist|persist-local)\.dev\.c?js$/;
+const DEV_FILE = /^dist\/(index|live)\.dev\.c?js$/;
 const HINT_PREFIX = /\[jods\] |\[jods\/element\] </;
 /** What is thrown, or said by console.error(), is no hint: a published app has to say it too. */
 const REAL_ERROR = /\b(console\.error|Error)\(\s*["'`]\[jods\] /g;

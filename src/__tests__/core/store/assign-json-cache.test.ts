@@ -3,44 +3,11 @@
  * STORE_GEN must bump before notify so cached snapshots are not reused.
  */
 
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect } from "vitest";
 import { store, json, computed, onUpdate, flush } from "../../../index";
-import { persist } from "../../../persist";
+import { persist } from "../../../live";
 import { history } from "../../../history";
-import { sync } from "../../../sync";
 import { assign, storeOf, subscribe } from "../../../core/store/engine";
-
-const waitForSave = () => new Promise((resolve) => setTimeout(resolve, 10));
-
-const createMockStorage = () => {
-  const storage: {
-    data: Record<string, string>;
-    getItem: (key: string) => string | null;
-    setItem: (key: string, value: string) => void;
-    removeItem: (key: string) => void;
-  } = {
-    data: {} as Record<string, string>,
-    getItem: vi.fn((key: string) => storage.data[key] || null),
-    setItem: vi.fn((key: string, value: string) => {
-      storage.data[key] = value;
-    }),
-    removeItem: vi.fn((key: string) => {
-      delete storage.data[key];
-    }),
-  };
-  return storage;
-};
-
-function createTestSocket() {
-  const socket = {
-    send: vi.fn(),
-    onmessage: null as ((event: { data: string }) => void) | null,
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
-    readyState: 1,
-  };
-  return socket;
-}
 
 describe("json() inside assign() subscribers (#218)", () => {
   it("returns the post-assign snapshot from subscribe()", () => {
@@ -191,80 +158,31 @@ describe("json() inside assign() subscribers (#218)", () => {
   });
 });
 
-describe("persist and sync json() freshness after assign() (#218)", () => {
-  it("saves fresh persist state after assign()", async () => {
-    const storage = createMockStorage();
-    const s = store({ count: 0, user: { name: "Ada" } });
-    persist(storage, s, { key: "setstate-persist", debounceMs: 0 });
-    json(s);
-
-    assign(s, { count: 1, user: { name: "Bea" } });
-    await waitForSave();
-
-    expect(JSON.parse(storage.data["setstate-persist"])).toEqual({
-      count: 1,
-      user: { name: "Bea" },
-    });
-  });
-
-  it("saves fresh persist state after history undo/redo/travelTo", async () => {
-    const storage = createMockStorage();
-    const s = store({
-      count: 0,
-      nested: { n: 1 },
-      items: [1] as number[],
-      double: 0 as any,
-    });
+it("persist() saves what assign(), undo(), redo() and travelTo() write", () => {
+  const start = () => {
+    const s = store({ count: 0, nested: { n: 1 }, items: [1] as number[], double: 0 as any });
     s.double = computed(() => s.count * 2);
-    persist(storage, s, { key: "history-persist", debounceMs: 0 });
-    const h = history(s);
-
-    assign(s, { count: 1, nested: { n: 2 }, items: [1, 2] });
-    h.flush();
-    assign(s, { count: 2, nested: { n: 3 }, items: [1, 2, 3] });
-    await waitForSave();
-    expect(JSON.parse(storage.data["history-persist"]).count).toBe(2);
-
-    h.undo();
-    await waitForSave();
-    expect(s.count).toBe(1);
-    expect(JSON.parse(storage.data["history-persist"])).toMatchObject({
-      count: 1,
-      nested: { n: 2 },
-      items: [1, 2],
-    });
-
-    h.redo();
-    await waitForSave();
-    expect(s.count).toBe(2);
-    expect(JSON.parse(storage.data["history-persist"]).count).toBe(2);
-
-    h.travelTo(0);
-    await waitForSave();
-    expect(s.count).toBe(0);
-    expect(JSON.parse(storage.data["history-persist"])).toMatchObject({
-      count: 0,
-      nested: { n: 1 },
-      items: [1],
-    });
-    expect(s.double).toBe(0);
-    h.destroy();
-  });
-
-  it("sends a fresh sync diff with throttle: 0 during assign()", () => {
-    const s = store({ count: 0, items: [1] as number[] });
-    const socket = createTestSocket();
-    json(s);
-    const stop = sync(socket as any, s, { throttle: 0 });
-
-    assign(s, { count: 4, items: [1, 9] });
-
+    return s;
+  };
+  const s = start(), stop = persist(s, "history-persist"), h = history(s);
+  const saved = () => {
     flush();
-    expect(socket.send).toHaveBeenCalled();
-    const sent = JSON.parse(socket.send.mock.calls[0][0]);
-    flush();
-    expect(sent.changes.count).toEqual(expect.objectContaining({ __new: 4 }));
-    expect(json(s)).toEqual({ count: 4, items: [1, 9] });
-    stop();
-  });
+    const again = start();
+    persist(again, "history-persist")();
+    return json(again);
+  };
+  assign(s, { count: 1, nested: { n: 2 }, items: [1, 2] });
+  h.flush();
+  expect(saved()).toEqual({ count: 1, nested: { n: 2 }, items: [1, 2], double: 2 });
+  assign(s, { count: 2, nested: { n: 3 }, items: [1, 2, 3] });
+  expect(saved()).toEqual({ count: 2, nested: { n: 3 }, items: [1, 2, 3], double: 4 });
+  h.undo();
+  expect(saved()).toEqual({ count: 1, nested: { n: 2 }, items: [1, 2], double: 2 });
+  h.redo();
+  expect(saved()).toEqual({ count: 2, nested: { n: 3 }, items: [1, 2, 3], double: 4 });
+  h.travelTo(0);
+  expect(saved()).toEqual({ count: 0, nested: { n: 1 }, items: [1], double: 0 });
+  h.destroy();
+  stop();
+  localStorage.clear();
 });

@@ -9,10 +9,10 @@
  * its exports need, exports first, and nothing else. TypeScript finds the file
  * by its name, so package.json needs no `types` for it.
  *
- * What `jods`, `jods/history` or `jods/persist` export is imported from there, so
+ * What `jods` or `jods/history` export is imported from there, so
  * a `Store` is the same type everywhere. fix-dts-extensions.mjs then writes the .d.cts.
  *
- * A new entry needs no line here, nor does a development build (`persist-local.dev.js`)
+ * A new entry needs no line here, nor does a development build (`live.dev.js`)
  * for one: `exports` in package.json is enough. For TypeScript's old "node" resolution add
  * the entry to `typesVersions` too. `pnpm check:integration-dts` says so if it is missing.
  */
@@ -25,7 +25,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const dist = join(root, "dist");
 const types = join(dist, ".types");
 /** Other entries import from these. The rest is copied where it is needed. */
-const SHARED = ["index", "history", "persist"];
+const SHARED = ["index", "history"];
 
 const fail = (message) => {
   console.error(`[bundle-dts] ${message}`);
@@ -33,7 +33,7 @@ const fail = (message) => {
 };
 if (!existsSync(types)) fail("dist/.types is missing; run tsc first");
 
-/** dist/persist-local.js is built from src/persist/local.ts, dist/h.js from src/h/index.ts, ... */
+/** dist/live-server.js is built from src/live/server.ts, dist/h.js from src/h/index.ts, ... */
 function declarationOf(name) {
   const found = [name, `${name}/index`, `${name}-integration`, name.replace("-", "/")]
     .map((path) => join(types, `${path}.d.ts`))
