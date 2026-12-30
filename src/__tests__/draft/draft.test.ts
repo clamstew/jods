@@ -309,6 +309,9 @@ describe("draft()", () => {
     expect(waits(plan)).toEqual(["set title: Saturday → Friday"]);
     plan.propose(json(board)); // it has thought again
     expect(plan.changes).toEqual([]);
+    plan.propose({ tasks: [] }); // what it leaves out is gone
+    expect(json(plan.store)).toEqual({ tasks: [] });
+    expect(plan.changes[0]).toMatchObject({ path: ["title"], kind: "remove" });
   });
 
   it.each([["a text", "Sorry, I can not do that"], ["nothing", null], ["a list", [{ id: "a" }]]])("does not take %s for an answer", (_, answer: any) => {
