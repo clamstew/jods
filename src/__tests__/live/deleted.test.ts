@@ -46,6 +46,14 @@ describe("another tab says it by hand", () => {
     expect(tell({ all: 1, sure: [[0, "srv", [], { rows: [] }], put(39, "a"), ...ids.map((id, i) => gone(30 + i / 1e4, id))], ops: ids.map((id, i) => put(20 + i / 1e4, id)), from: 0, at: 40, to: 40 })).toEqual(["a"]);
   });
 
+  it("a file from before the last start of the server: its row waits, and it is gone there", () => {
+    const { s, tell } = tab();
+    // The server has started again, and it has forgotten what was deleted long ago
+    tell({ of: "tom", all: 1, sure: [[0, "tom", [], { rows: [] }], put(39, "a")], ops: [], from: 0, at: 50, to: 50 });
+    expect(tell({ all: 1, sure: [[0, "srv", [], { rows: [] }], gone(30, "old"), gone(20, "again")], ops: [put(29, "old"), put(28, "again"), put(27, "new")], from: 0, at: 40, to: 40 })).toEqual(["a", "again", "new"]);
+    expect([...record(s).wait].map((op) => op[2][1][0])).toEqual(["again", "new"]);
+  });
+
   it("the server has what this tab waits for", () => {
     const { s, said, tell } = tab(), waits = () => (tell({ hi: 1, ops: [], from: 0, at: 0, to: 40 }), said.at(-1).ops.map((op: any) => op[2]));
     s.rows.push(row("b"));

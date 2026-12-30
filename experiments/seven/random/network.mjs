@@ -61,6 +61,9 @@ const run = (mode) => {
   // odd: ids that are made anew at each start, and what the next version of the code begins with
   const first = () => ({ ...start(), own: {}, last: null, locked: 0, todo: [], ...(odd ? { boxes: [0, 1].map(() => ({ id: "box" + int(1e9), rows: [] })), ...(version > 1 ? { text: "v2", more: { list: [{ id: "m" + int(1e9), n: 2 }] } } : {}) } : {}) });
   const world = { done: new Map(), wires: [], tabs: [], browsers: [], server: null, left: new Map(), file: !storm || coin(0.7) };
+  // In some programs the code of the server does not know all that a page begins with. Then the first page that comes gives it to the server
+  const unknown = coin(0.3) ? Object.keys(first()).filter(coin() ? () => true : () => coin()) : [];
+  const less = () => Object.fromEntries(Object.entries(first()).filter(([k]) => !unknown.includes(k)));
   const sure = !storm; // nothing may get lost
   // In half of the programs nobody takes anything back. Then this is sure too: a task that somebody removed stays away, all others are there,
   // and a text is not the one that somebody had before his eyes when he wrote another one
@@ -76,7 +79,7 @@ const run = (mode) => {
       writeFileSync(path, lines.slice(0, keep).join("\n") + (coin() && lines[keep] ? "\n" + lines[keep].slice(0, int(lines[keep].length)) : "\n"));
     } catch {}
     const server = (world.server = { name: "server", on: [], off: 0, version });
-    as(server, () => { server.s = store(first()); if (world.file) keep(server.s, path); server.r = record(server.s); });
+    as(server, () => { server.s = store(less()); if (world.file) keep(server.s, path); server.r = record(server.s); });
     say("the server starts\n     ", norm(server.s));
   };
   const accept = (w) => {
@@ -260,13 +263,15 @@ const run = (mode) => {
         claims("who reads the disk of " + t.b.name, r);
         // After a reload without a connection people see what is on the device
         if (sure) for (const o of t.b.tabs) if (o.r.root.o[1] === r.root.o[1]) for (const op of every(o.r.root)) if (op[2].length && !o.r.wait.has(op) && !(process.env.FORGET && hidden(o.r, op)) && !back(r, op) && misses(r, op, o.r)) bad("what a tab has from the server is not on the device", "\n " + o.name + " " + JSON.stringify(op));
-        // A tab can be killed at any time. So what it did is on the device, if the server does not have it and did not decide about it.
+        // A tab can be killed at any time. So what it did is on the device, if the server does not have it and did not decide about it. It did
+        // if it knows that this was in something that somebody deleted.
         // A tab that had not heard of a server keeps only that something is gone, and not what was in there. That is enough: nobody else had seen it
-        const read = (texts) => texts.filter(Boolean).map((x) => JSON.parse(x)).filter((m) => m.of < "!").flatMap((m) => m.ops || []).filter((x) => x[2].at(-1) === true && !x[3]).map((x) => JSON.stringify(x[2].slice(0, -1)).slice(0, -1));
+        // Another tab can have written that anew for the server that it heard of. Then it counts for who made the thing and deleted it, both without the server
+        const read = (texts) => texts.filter(Boolean).map((x) => JSON.parse(x)).flatMap((m) => (m.ops || []).map((x) => [...x, m.of < "!" || x[1].replace("~", "")])).filter((x) => x[2].at(-1) === true && !x[3]).map((x) => [JSON.stringify(x[2].slice(0, -1)).slice(0, -1), x.at(-1)]);
         const lines = read(Object.keys(t.b.disk).filter((k) => k.startsWith("jods:")).map((k) => t.b.disk[k]));
         // Or this tab still has to read that it is gone. A server that has never seen it does not take that, and then it is not on the disk any more
-        const alone = (op, o) => [...lines, ...read(o.news.map((e) => e.newValue))].some((path) => JSON.stringify(op[2]).startsWith(path));
-        if (own() && world.server && !apart(t.b)) for (const o of t.b.tabs) for (const own of o.r.wait) { const op = right(own, o.r, r, { ahead: 0 }); if (!knows(r, op, o.r) && !old(op, o.r) && !(o.r.root.o[1] < "!" && hidden(r, op)) && !alone(op, o) && !knows(world.server.r, op) && !(op[0] <= world.done.get(op[1]))) bad("what the server does not have yet is not on the device", "\n " + o.name + " " + JSON.stringify(op)); }
+        const alone = (op, o) => [...lines, ...read(o.news.map((e) => e.newValue))].some(([path, by]) => JSON.stringify(op[2]).startsWith(path) && (by === true || by === op[1].replace("~", "")));
+        if (own() && world.server && !apart(t.b)) for (const o of t.b.tabs) for (const own of o.r.wait) { const op = right(own, o.r, r, { ahead: 0 }); if (!knows(r, op, o.r) && !old(op, o.r) && !(o.r.root.o[1] < "!" && hidden(r, op)) && !hidden(world.server.r, op) && !alone(op, o) && !knows(world.server.r, op) && !(op[0] <= world.done.get(op[1]))) bad("what the server does not have yet is not on the device", "\n " + o.name + " " + JSON.stringify(op)); }
       });
     } finally { Math.random = random; now = time; }
   };
@@ -347,7 +352,7 @@ const run = (mode) => {
   }
   if (world.file) { // what is in the file is all that the server has
     version = world.server.version;
-    const s = as({ name: "reader", on: [], off: 0 }, () => { const s = store(first()); keep(s, path); return s; });
+    const s = as({ name: "reader", on: [], off: 0 }, () => { const s = store(less()); keep(s, path); return s; });
     if (norm(s) !== end) bad("the file has something else than the server", "\n server " + end + "\n file   " + norm(s));
   }
   if (plain) for (const [id, t] of made) {

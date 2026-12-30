@@ -59,15 +59,19 @@ export const top = (s: StoreSource): StoreSource => {
   while (s.up) s = s.up;
   return s;
 };
-/** `v` is in `s` now. It can be a store. Gives `v`. */
-export const contains = (s: StoreSource, v: any): any => {
-  const own = storeOf(v), a: any = own && top(s), b: any = own && top(own);
-  if (a !== b) {
-    b.up = a;
-    a.t = Math.max(a.t, b.t);
-    b.t = undefined; // changed() has to ask v() then
-    for (const k of ["w", "h", "i", "e"]) b[k]?.forEach((x: any) => (a[k] ||= new Set()).add(x));
-  }
+/** `v` is in `s` now, with all that is in it. seen: it was looked at. Gives `v`. */
+export const contains = (s: StoreSource, v: any, seen?: Set<any>): any => {
+  const n = nodeOf(v); // 0: there is nothing in it. undefined: it is new
+  if (n) {
+    const a: any = top(s), b: any = top(n.s);
+    if (a !== b && n.s.x === n) {
+      b.up = a;
+      a.t = Math.max(a.t, b.t);
+      b.t = undefined; // changed() has to ask v() then
+      for (const k of ["w", "h", "i", "e"]) b[k]?.forEach((x: any) => (a[k] ||= new Set()).add(x));
+    }
+  } else if (n !== 0 && isPlain(v) && (seen ||= new Set()).size < seen.add(v).size)
+    for (const k in v) contains(s, Array.isArray(v) ? v[k as any] : valueAt(v, k), seen); // a getter does not run
   return v;
 };
 /** What is stored at `k`, without running a getter. */
@@ -397,13 +401,11 @@ export const assign = (store: any, part: any): void => {
 export function createStore(initial: any): any {
   if (process.env.NODE_ENV !== "production") checkStoreStateSerializable(initial);
   const nodes = new WeakMap<object, Node>(), s = { t: 0, w: new Set(), v: () => top(s).t, wrap(o: any) {
-    o = contains(s, raw(o));
-    if (typeof o !== "object" || !o) return o;
-    let n = nodes.get(o);
-    if (!n) {
-      if (o[NODE] || !isPlain(o)) return o;
-      nodes.set(o, (n = new Node(o, s)));
-    }
+    o = raw(o);
+    let n = nodeOf(o);
+    if (n !== undefined || !isPlain(o)) return o; // 0: it is no object. Or it is a store
+    n = nodes.get(o);
+    if (!n) nodes.set(o, (n = new Node(o, s)));
     return n.x;
   } } as unknown as StoreSource;
   s.s = s;
@@ -415,7 +417,7 @@ export function createStore(initial: any): any {
   }
   s.x = new Node(Object.defineProperties({}, all), s);
   nodes.set(s.x.o, s.x);
-  for (const k in all) contains(s, all[k].value);
+  contains(s, s.x.o);
   return s.x.x;
 }
 

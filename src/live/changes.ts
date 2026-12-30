@@ -207,7 +207,7 @@ const make = (store: any): Recorder => {
   const own: StoreSource = store[NODE].s, copies = new WeakMap<object, Copy>(), stands = new WeakMap<Op, Op>(); // stands: undo() made this change, to bring that one back
   const wait = new Set<Op>();
   let queue: Op[] = []; // our own changes that nobody has yet
-  let round = 0, marks = 0, turns: Turn[] = [], dry: any[][] | undefined, first: any; // dry: only the places that are different. first: what we began with, and it does not count any more
+  let round = 0, marks = 0, turns: Turn[] = [], dry: any[][] | undefined, first: any; // dry: only the places that are different. first: what we began with. A server can know less
 
   /** This one was written, or something inside of it: `kid`. */
   const spoil = (e?: Copy, kid?: Copy): void => {
@@ -342,7 +342,7 @@ const make = (store: any): Recorder => {
       const end = r.place([...op[2], true])?.o;
       return !end || end[3] || wait.has(end) || later(op, end);
     }));
-    first = isStart(root.o![1]) ? root.o![3] : undefined;
+    if (isStart(root.o![1])) first = root.o![3];
     ops = ops.map((op) => {
       const path = op[2], old = r.place(path)?.o;
       // The server does not tell what was in there. We may still know it, for undo()

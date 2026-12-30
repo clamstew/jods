@@ -1,4 +1,4 @@
-import { all, forget, gone, inside, isEnd, same, shared, type Op, type Recorder, type Side } from "./changes";
+import { all, forget, gone, inside, isEnd, later, same, shared, type Op, type Recorder, type Side } from "./changes";
 import type { Link } from "./index";
 import { read, text, type Message } from "./message";
 
@@ -43,8 +43,10 @@ export const equal = (link: Link, r: Recorder): (() => void) => {
       if (only) r.from = m.from!;
       if (only || m.from! <= r.at) r.at = Math.max(r.at, m.at!);
     }
-    // The server has decided about it since, or about a later one by the same tab. Another tab did not know that yet when it wrote this
-    if (m.ops) r.take(m.ops.filter(([n, who]) => !(n <= r.done.get(who)!)), side);
+    // The server has decided about it since, or about a later one by the same tab. Another tab did not know that yet when it wrote this.
+    // And before the last start of the server that tab knew that it is gone: the server can have forgotten that since
+    const ends = new Map(m.of! < r.root.o![1] ? m.sure?.filter(isEnd).map((op) => [text(op[2]), op]) : []);
+    if (m.ops) r.take(m.ops.filter((op) => !(op[0] <= r.done.get(op[1])! || later(ends.get(text([...op[2], true])), op))), side);
     if (m.hi) whole();
   };
   link.addEventListener("message", hear);
