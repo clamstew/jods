@@ -110,12 +110,98 @@ describe("on this device", () => {
     expect(json(other)).toEqual({ todos: ["a", "b"] });
   });
 
+  it("a start value of the code is saved at the first visit: a new one in the code does not reach who was here", () => {
+    persist(store({ size: 16 }), "size"); // looks, and changes nothing
+    const next = store({ size: 20 });
+    persist(next, "size");
+    expect(next.size).toBe(16);
+    const other = store({ size: 20 });
+    persist(other, "nobody was here");
+    expect(other.size).toBe(20);
+  });
+
+  it("a date comes back as text", () => {
+    persist(store({ due: new Date(0) }), "date");
+    const next = store({ due: "" as unknown });
+    persist(next, "date");
+    expect(next.due).toBe("1970-01-01T00:00:00.000Z");
+  });
+
+  it("saves what was changed right before the end, and nothing after it", () => {
+    const list = store({ n: 0, m: 0 }), end = persist(list, "end");
+    list.n = 1;
+    end();
+    list.m = 1;
+    flush();
+    const next = store({ n: 0, m: 0 });
+    persist(next, "end");
+    expect(json(next)).toEqual({ n: 1, m: 0 });
+  });
+
+  it("what is in another store is not saved", () => {
+    const { board, view } = run(block("on-this-device", 1), { store, persist }, "board, view");
+    board.cards.push({ id: "a" });
+    view.filter = "secret";
+    flush();
+    const all = JSON.stringify({ ...localStorage });
+    expect([all.includes("cards"), all.includes("secret")]).toEqual([true, false]);
+  });
+
+  it("changes old data after persist()", () => {
+    persist(store({ size: "16px" }), "settings");
+    for (let i = 0; i < 2; i++) {
+      const settings = store({ size: 12 });
+      run(block("on-this-device", 3), { persist, settings });
+      expect(settings.size).toBe(16);
+      flush();
+    }
+  });
+
+  it("sign out: nothing is written between clear() and the end of the page", () => {
+    const list = store({ secret: "" });
+    persist(list, "out");
+    list.secret = "mine";
+    flush();
+    localStorage.clear();
+    for (const type of ["pagehide", "beforeunload"]) window.dispatchEvent(new Event(type));
+    document.dispatchEvent(new Event("visibilitychange"));
+    flush();
+    expect(localStorage.length).toBe(0);
+  });
+
   it("uses sessionStorage when it gets it", () => {
     const draft = store({ text: "" });
     persist(draft, "draft", sessionStorage);
     draft.text = "hi";
     flush();
     expect([sessionStorage.length > 0, localStorage.length]).toEqual([true, 0]);
+  });
+
+  it("shows that nothing can be saved, until it can", () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const board = store({ cards: [] as string[] });
+    const [first, inRender] = block("on-this-device", 2).split("// in render():");
+    const { device } = run(first, { board, persist }, "device");
+    class Page extends JodsElement {
+      render() {
+        return new Function("html", "device", "return " + inRender.trim())(html, device);
+      }
+    }
+    Page.define("x-not-saved");
+    const el = document.body.appendChild(document.createElement("x-not-saved"));
+    flush();
+    expect(el.textContent).toBe("");
+    const full = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("full", "QuotaExceededError");
+    });
+    board.cards.push("a");
+    flush();
+    expect(el.textContent).toBe("Not saved on this device");
+    full.mockRestore();
+    board.cards.push("b");
+    flush();
+    expect(el.textContent).toBe("");
+    device();
   });
 
   it("goes on when the storage is full, and says so", () => {
@@ -307,6 +393,32 @@ describe("the reference", () => {
     expect(seen[0]).toEqual([false, 0]);
     expect(seen).toContainEqual([true, 1]);
     expect(seen.at(-1)).toEqual([true, 0]);
+  });
+
+  it("something else that carries text, wrapped", async () => {
+    const list = store({ n: 1 }), copy = store({ n: 0 });
+    let there: any;
+    // As with HTTP or Socket.io: no readyState, only send(), close() and the three events
+    const wrapped = () => {
+      const link = Object.assign(new EventTarget(), {
+        send: (text: string) => void queueMicrotask(() => there.dispatchEvent(new MessageEvent("message", { data: text }))),
+        close: () => void link.dispatchEvent(new Event("close")),
+      });
+      return link;
+    };
+    const link = sync(copy, () => {
+      const here = wrapped();
+      there = Object.assign(new EventTarget(), { readyState: 1, close() {}, send: (text: string) => void queueMicrotask(() => here.dispatchEvent(new MessageEvent("message", { data: text }))) });
+      serve(list, there);
+      queueMicrotask(() => here.dispatchEvent(new Event("open")));
+      return here as any;
+    });
+    stops.push(link);
+    await settle();
+    expect([copy.n, link.open]).toEqual([1, true]);
+    copy.n++;
+    await settle();
+    expect(list.n).toBe(2);
   });
 
   it("an error or a Promise in canWrite counts as no, and onError hears of it", async () => {

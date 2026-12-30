@@ -1,19 +1,12 @@
 import { computed, store } from "jods";
 import { batch } from "jods/batch";
 import { history } from "jods/history";
-import { persist } from "jods/persist/local";
+import { persist } from "jods/live";
 
 export type Item = { id: string; name: string; packed: boolean };
 
-const isItem = (item: any) =>
-  typeof item?.id === "string" &&
-  typeof item.name === "string" &&
-  typeof item.packed === "boolean";
-
 export const list = store({ items: [] as Item[] });
-persist(list, "packing-list", {
-  validate: (data: any) => Array.isArray(data.items) && data.items.every(isItem),
-});
+persist(list, "packing-list");
 export const listHistory = history(list, { maxEntries: 1000 });
 export const left = computed(() => list.items.filter((item) => !item.packed).length);
 

@@ -182,7 +182,7 @@ const config: Config = {
         removeDuplicateHeadings: true,
         title: "jods",
         description:
-          "Minimal reactive JSON state library (zero deps) with computed values, snapshots, history, persist, sync, stream, and Web Components (jods/element, jods/h, jods/html, jods/list). Also React and Preact hooks.",
+          "Minimal reactive JSON state library (zero deps) with computed values, snapshots, history, saving and sharing (jods/live), stream, and Web Components (jods/element, jods/h, jods/html, jods/list). Also React and Preact hooks.",
         rootContent: buildPublicApiRootContent(),
         // Patterns with a slash match full paths (plugin uses matchBase: true,
         // so bare "api-reference.md" would also match the one in sync/).
@@ -195,9 +195,7 @@ const config: Config = {
           "examples.md",
           "streaming.md",
           "time-travel-debugging.md",
-          "state-persistence.md",
-          "storage-adapters.md",
-          "docs/sync/**",
+          "docs/guides/save-and-share.md",
           "batch.md",
           "fine-grained-reactivity.md",
           "docs/guides/**",

@@ -32,11 +32,42 @@ persist(settings, "settings");
 settings.theme = "dark"; // still dark after a reload
 ```
 
-- The next line after `sync()` already has what was saved. That counts more than what stands in the code. A key that is new in the code stays.
-- Tabs with the same name follow each other at once.
-- `computed()` values and functions are not saved.
-- It uses `localStorage`, which holds about 5 MB. For one tab only: `saved("draft", sessionStorage)`.
-- If the storage is full or blocked, the page goes on without it. The console says so.
+- **The next line already has what was saved.** That counts more than what stands in the code. A key that is new in the code stays.
+- **What the code begins with is saved too, at the first visit.** If you change `size: 16` in the code later, whoever was here before keeps 16. So texts and options that belong to your code stay outside of the store.
+- **Tabs with the same name follow each other at once.** If two of them change different things, [both stay](#two-people).
+- `computed()` values and functions are not saved. A date comes back as text.
+- It uses `localStorage`, which holds about 5 MB. Only until the tab is closed: `persist(draft, "draft", sessionStorage)`.
+- `persist()` gives back a function that ends it. What you changed right before that is still saved.
+
+**What should not be saved** goes into a store of its own:
+
+```js
+const board = store({ cards: [] });
+const view = store({ filter: "", openId: null }); // only here, only now
+persist(board, "board");
+```
+
+Never save a password or a token: every script on the page can read it.
+
+**If the storage is full or blocked,** the page goes on without it, and the console says so. To show it, read `open`:
+
+```js
+const device = persist(board, "board");
+// in render():
+html`${!device.open && html`<p>Not saved on this device</p>`}`;
+```
+
+**When your code needs another shape,** change the data after `persist()`:
+
+```js
+persist(settings, "settings");
+// Before, size was a text such as "16px"
+if (typeof settings.size === "string") settings.size = parseInt(settings.size);
+```
+
+**Sign out:** `localStorage.clear()`, and then `location.reload()`.
+
+**On a server** `persist()` from `jods/live` does nothing. If your server makes the HTML, call it after the first render, in React with `useEffect(() => persist(draft, "draft"), [])`. Otherwise that render shows something else than the server did.
 
 ## With everybody else {#with-everybody-else}
 
@@ -53,11 +84,11 @@ persist(list, "list.jsonl"); // before the first page connects
 new WebSocketServer({ port: 3000 }).on("connection", socket => serve(list, socket));
 ```
 
-The page: `sync("ws://localhost:3000", list)`. An address such as `/live` is on the server that the page comes from.
+The page: `sync(list, "ws://localhost:3000")`. An address such as `/live` is on the server that the page comes from.
 
 The server has a store like the page. When it writes `list.todos.push(…)`, everybody sees it.
 
-**Offline** the page works on. What you do there is sent when the connection is back, at the latest 8 seconds after the server is. With `saved()`, that is also true after a reload.
+**Offline** the page works on. What you do there is sent when the connection is back, at the latest 8 seconds after the server is. With `persist()`, that is also true after a reload.
 
 `sync()` gives back what you need to show it. Read both in `render()`:
 

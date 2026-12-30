@@ -371,7 +371,8 @@ describe("a storage that does not work", () => {
   });
 
   it("is full: it says so once, all goes on, and later all is saved", () => {
-    const d = device(), t = open(d, list());
+    const d = device(), t = open(d, list()), seen: boolean[] = [];
+    later(onUpdate(t.s, () => void seen.push(t.stop.open)));
     d.limit = d.size() + 300;
     for (let i = 0; i < 20; i++) now(t, (s) => s.rows.push(row(i)));
     expect(t.s.rows.length).toBe(20);
@@ -379,11 +380,14 @@ describe("a storage that does not work", () => {
     d.limit = Infinity;
     now(t, (s) => (s.text = "there is room again"));
     expect(json(open(d, list()).s)).toEqual(json(t.s));
+    expect(seen).toEqual([true, false, true]); // who shows it hears of it, and only then
   });
 
   it("is not allowed: it says so once, and all goes on", () => {
     const storage = new Proxy({} as Storage, { get() { throw Error("denied"); } }), s = store({ n: 1 });
-    later(persist(s, key, storage));
+    const stop = persist(s, key, storage);
+    later(stop);
+    expect(stop.open).toBe(false); // the first page that is drawn can say it
     s.n = 2;
     flush();
     s.n = 3;

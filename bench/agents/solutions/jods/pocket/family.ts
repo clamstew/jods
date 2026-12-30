@@ -1,5 +1,5 @@
 import { store } from "jods";
-import { persist } from "jods/persist/local";
+import { persist } from "jods/live";
 
 /** Cents, below 0 when the money was spent. */
 export type Entry = { id: string; what: string; amount: number };
@@ -7,7 +7,7 @@ export type Entry = { id: string; what: string; amount: number };
 export type Child = { id: string; name: string; entries: Entry[] };
 
 export const family = store({ children: [] as Child[], tookOver: false });
-persist(family, "pocket-money-by-id", { validate: (data: any) => Array.isArray(data?.children) });
+persist(family, "pocket-money-by-id");
 
 const id = () => Math.random().toString(36).slice(2, 10);
 

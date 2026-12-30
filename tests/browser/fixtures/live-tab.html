@@ -26,7 +26,9 @@
 
       const todos = store({ items: [] });
       const past = history(todos);
-      persist(todos, new URLSearchParams(location.search).get("key"));
+      const { key, channel } = Object.fromEntries(new URLSearchParams(location.search));
+      if (key) persist(todos, key);
+      if (channel) sync(todos, new BroadcastChannel(channel));
 
       class TodoList extends JodsElement {
         render() {

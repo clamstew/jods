@@ -12,10 +12,9 @@ Every function of jods, by import. New here? Start with the [quickstart](/tutori
 | `jods/diff` | [`diff`](#diff) |
 | `jods/html`, `jods/h`, `jods/element`, `jods/list` | [Web Components](#jodselement) |
 | `jods/history`, `jods/batch` | [Undo](#history), and [changes that the next line needs](#batch) |
-| `jods/persist`, `jods/persist/local`, `/session`, `/indexeddb` | [Saving](#persist) |
 | `jods/react`, `jods/preact` | [Hooks](#framework-integration) |
-| `jods/live`, `jods/live/server` | [Saving and sharing in one](#live) |
-| `jods/sync`, `jods/stream` | [Sharing](#sync), and [events into a store](#stream) |
+| `jods/live`, `jods/live/server` | [Saving and sharing](#live) |
+| `jods/stream` | [Events into a store](#stream) |
 | `jods/i18n`, `jods/zod` | [Translations](#i18n), and [schemas](#zod) |
 
 ## 🧰 Core Functions
@@ -34,7 +33,7 @@ counter.tags.push("even");
 counter.note = "Keys can be added later";
 ```
 
-**Dates, maps, sets and class instances** can be in a store, but a change inside them does not update the page. Put in a new one: `s.tags = new Set([...s.tags, "red"])`. Lists and plain objects need no such step, and [survive saving](/state-persistence#what-is-saved) better.
+**Dates, maps, sets and class instances** can be in a store, but a change inside them does not update the page. Put in a new one: `s.tags = new Set([...s.tags, "red"])`. Lists and plain objects need no such step, and saving keeps them as they are.
 
 **Symbol keys** are for your own notes. A change to one is not a change of the store: nobody hears of it, and `json()` leaves it out. A nested store under a Symbol key keeps its own readers.
 
@@ -250,82 +249,37 @@ t.currency(19.99, "USD"); // "$19.99"
 
 `t` also has `number`, `date`, `relativeTime` and `list`. See [Localization](/i18n).
 
-## 💾 Saving {#persist}
+## 💾 Saving and sharing {#live}
 
-[Which one do I need?](/state-persistence#which-one) shows the differences in one table.
-
-### `persist(store, keyOrOptions?)` (`jods/persist/local`, `jods/persist/session`) {#persist-local}
-
-Loads the store from `localStorage` or `sessionStorage`, and saves after every change. Returns a function that saves a waiting change and stops.
+From `jods/live`, and for the server from `jods/live/server`. The guide [Save and share](/guides/save-and-share) shows all of it, with the rules for shared data.
 
 ```js
-import { store } from "jods";
-import { persist } from "jods/persist/local";
+import { persist, sync } from "jods/live";
 
-const settings = store({ theme: "light", fontSize: 16 });
-persist(settings, "app-settings");
-// or with options:
-// persist(settings, "app-settings", { exclude: ["fontSize"] });
+persist(list, "list"); // this device and its tabs
+const server = sync(list, "/live"); // everybody else
 ```
 
-| Option | Type | What it does |
-| --- | --- | --- |
-| `key` | `string` | The name in the storage, if you give only options. `"jods"` by default |
-| `include`, `exclude` | `string[]` | Top-level keys to save, or to leave out |
-| `version`, `migrate` | `string` or `number`, `(old) => next` | `migrate` runs when the saved version is another one |
-| `debounceMs` | `number` | Wait this long after the last change. 100 by default, 0 saves at once |
-| `validate` | `(saved) => boolean` | Only `jods/persist/local`: `false` or an error [loads nothing](/state-persistence#validate-local) |
-| `onError` | `(error) => void` | A save failed, for example because the storage is [full](/state-persistence#error-handling), or `migrate` threw. `jods/persist/local` from 4.8 on, the other two from 4.9 on |
+### `persist(store, key, storage?)` {#persist}
 
-Saved objects are [merged into your start value](/state-persistence#merge). Without storage, for example on a server, it does nothing.
+Keeps a store on this device. What was saved is there before it returns, and from then on each change is saved. Tabs with the same `key` follow each other. `storage` is `localStorage`, or `sessionStorage` if you give that.
 
-### `persist(store, keyOrOptions?)` (`jods/persist/indexeddb`) {#persist-indexeddb}
+It returns a function that ends it. Its `open` is `false` while the storage is full or blocked, and `render()` and `onUpdate()` follow that. There are no options: [what should not be saved](/guides/save-and-share#on-this-device) goes into a store of its own.
 
-The same for IndexedDB. It returns a promise: wait for it before you change the store.
+### `sync(store, to)` {#sync}
 
-```js
-import { store } from "jods";
-import { persist } from "jods/persist/indexeddb";
+Shares a store. `to` is one of these:
 
-const notes = store({ list: [] });
-const stop = await persist(notes, "notes", { dbName: "my-app" });
-```
+- **An address**, `"/live"` or `"wss://example.com/live"`, of a server that uses `serve()`. It connects again by itself.
+- **A function that opens a connection**, for example `() => new WebSocket(url, "v2")`. What it gives back needs `send(text)`, `close()`, and the events `open`, `message` and `close`, like a `WebSocket`.
+- **A `BroadcastChannel` or a `MessagePort`**: other windows and workers, without a server.
 
-It has the options above, except `validate`, and two more:
+It returns a function that ends it. For a server that function also has `open` (is there a connection?) and `waiting` (how many changes the server does not have yet). `render()` and `onUpdate()` follow both.
 
-| Option | Type | What it does |
-| --- | --- | --- |
-| `dbName` | `string` | The database. `"jods"` by default |
-| `storeName` | `string` | The object store in it. `"persist"` by default. It is made when it is missing |
+### On the server {#serve}
 
-**Returns:** a promise of the function that saves a waiting change, stops, and closes the database.
-
-### `persist(storage, store, options?)` (`jods/persist`) {#persist-full}
-
-The full version, for any [storage](/storage-adapters), several stores in one key, nested keys and an error callback. **Here the storage comes first.**
-
-```js
-import { store } from "jods";
-import { persist } from "jods/persist";
-import { filter } from "jods/persist/filter";
-
-const settings = store({ theme: "light", token: "" });
-
-const stop = persist(localStorage, settings, {
-  key: "app-settings",
-  filter: filter({ sensitiveKeys: ["token"] }),
-  onError: (error, operation) => console.error(operation, error),
-});
-```
-
-[All options](/state-persistence#configuration-options) are on the State Persistence page. With an async storage, it returns a promise.
-
-| Helper | What it does |
-| --- | --- |
-| `getPersisted(storage, key)` | Returns the saved data, and changes no store |
-| `clearPersisted(storage, key)` | Removes the saved data and its backups |
-| `isPersisted(store)` | Is this store being saved? |
-| `isPersistAvailable(storage)` | Can this storage be written to? |
+- **`persist(store, path)`** keeps the store in a file: `persist(list, "list.jsonl")`, before the first `serve()`. If the file cannot be written, it throws, so the server ends and no change is lost without a word.
+- **`serve(store, socket, options?)`** for each page that connects. `options.canWrite(path, value)` says which changes it may make. A Promise or an error counts as no. `options.onError(error)` hears of such errors, instead of the console.
 
 ## 🧱 Web Components
 
@@ -478,7 +432,7 @@ Only for DOM made by hand. With `html`, use `key=${item.id}`.
 
 ## 🔎 Hints in development {#development-hints}
 
-From 4.6 on, `jods`, `jods/element` and `jods/persist/local` tell you in the console when a call would do nothing and say nothing. Each hint names the right call and appears once.
+`jods`, `jods/element` and `jods/live` tell you in the console when a call would do nothing and say nothing. Each hint names the right call and appears once.
 
 | Call | Hint |
 | --- | --- |
@@ -486,8 +440,8 @@ From 4.6 on, `jods`, `jods/element` and `jods/persist/local` tell you in the con
 | `total.value` on a `computed()` | `total()`, or `store.total` |
 | `view.rows` on `const view = computed(() => ({ rows }))`, which is undefined (from 4.9.1 on) | `view().rows`, or `store.view.rows` |
 | `onUpdate(s.items, ...)` | Pass the store itself |
-| `persist("todos", s)` from `jods/persist/local`, which throws | `persist(s, "todos")` |
-| `persist(localStorage, [a, b])`, when both stores have a key with different values (from 4.9 on) | Another name for the key in one store, or one `persist()` for each store, with its own `key` |
+| `persist("todos", s)` or `sync("/live", s)`, which throws | The store comes first: `persist(s, "todos")` |
+| A new row with the `id` 4 in a shared list | `id: crypto.randomUUID()`: somebody else can give the 4 to another row at the same time |
 | `render()` that returns a list of templates or HTML as text | Return ``html`...` `` |
 | `define("my-app", () => ...)` | A class: `class MyApp extends JodsElement` |
 | `${total}` in a template, which shows the function's code | `${total()}` |
@@ -524,34 +478,9 @@ function Counter() {
 }
 ```
 
-`usePersist(storage, store, options?)` starts the full [`persist()`](#persist-full) after the first render and returns `{ isLoading, error, clear }`. See [React and Preact](/state-persistence#framework-integration), and [more about both hooks](/guides/framework-integrations). In [React Router and Remix](/guides/remix-react-router) you use the same two.
+To save a store, call [`persist()`](#persist) next to it. There is no hook for that. [More about `useJods`](/guides/framework-integrations), also with [React Router and Remix](/guides/remix-react-router).
 
 ## 📡 Data from outside
-
-### 🔗 `sync(to, store)` (`jods/live`) {#live}
-
-Keeps a store in step with a device, other tabs and a server. The guide [Save and share](/guides/save-and-share) shows all of it, with the rules for shared data.
-
-```js
-import { persist, sync } from "jods/live";
-
-persist(list, "list"); // this device and its tabs
-const server = sync(list, "/live"); // everybody else
-```
-
-`to` is one of these:
-
-- **An address**, `"/live"` or `"wss://example.com/live"`. It connects again by itself.
-- **`saved(key, storage?)`**: `localStorage`, or the storage that you name.
-- **A `BroadcastChannel` or a `MessagePort`**: other windows and workers.
-- **A function that opens a connection**, for example `() => new WebSocket(url, "v2")`.
-
-It returns a function that ends it. For a server that function also has `open` (is there a connection?) and `waiting` (how many changes the server does not have yet). `render()` and `onUpdate()` follow both.
-
-**On the server**, from `jods/live/server`:
-
-- **`serve(socket, store, options?)`** for each page that connects. `options.canWrite(path, value)` says which changes it may make. A Promise or an error counts as no. `options.onError(error)` hears of such errors, instead of the console.
-- **`file(path)`** keeps the store in a file: `sync(file("list.jsonl"), list)`, before the first `serve()`. If the file cannot be written, it throws, so the server ends and no change is lost without a word.
 
 ### `stream(source, store, options?)` (`jods/stream`) {#stream}
 
@@ -573,10 +502,6 @@ stream(fromLineStream(response.body), chat, { into: "messages" });
 ```
 
 See [Streaming](/streaming).
-
-### 🔄 `sync(socket, store, options?)` (`jods/sync`) {#sync}
-
-Keeps a store the same in several tabs or on several computers. See [Sync a store](/sync/framework-integration) and [its options](/sync/api-reference). When two people edit the same field or text at once, or edit offline and reconnect, see [Yjs + Jods](/guides/yjs-crdt).
 
 ### 🧪 `j` (`jods/zod`) {#zod}
 

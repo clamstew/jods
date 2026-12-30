@@ -8,7 +8,7 @@ export const CASES = (d) => ({
   element: `export * from "${d}/src/element/index";`,
   html: `export * from "${d}/src/html/index";`,
   page: `export { store } from "${d}/src/index"; export { JodsElement } from "${d}/src/element/index"; export { html } from "${d}/src/html/index";`,
-  local: `export { store } from "${d}/src/index"; export { JodsElement } from "${d}/src/element/index"; export { html } from "${d}/src/html/index"; export { persist } from "${d}/src/persist/local";`,
+  live: `export { store } from "${d}/src/index"; export { JodsElement } from "${d}/src/element/index"; export { html } from "${d}/src/html/index"; export { persist, sync } from "${d}/src/live/index";`,
   undo: `export { store } from "${d}/src/index"; export { history } from "${d}/src/history/index";`,
 });
 export const bundle = async (d, code, extra = {}) => (await build({ stdin: { contents: code, resolveDir: d }, bundle: true, minify: true, write: false, format: "esm", target: "es2020", define: { "process.env.NODE_ENV": '"production"', "process.env.DEBUG": "undefined", "process.env.GITHUB_ACTIONS": "undefined" }, conditions: ["production"], logLevel: "error", ...extra })).outputFiles[0].text;

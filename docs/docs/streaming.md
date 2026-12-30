@@ -6,7 +6,7 @@ description: One-way event streaming from async sources into a jods store with s
 
 # 📡 Streaming with `stream()`
 
-`stream()` puts messages from outside into a store, for example chat messages or measurements. It only receives. To also send your own changes, use [`sync()`](./sync/framework-integration.md).
+`stream()` puts messages from outside into a store, for example chat messages or measurements. It only receives. To also send your own changes, use [`sync()`](./guides/save-and-share.md).
 
 ```javascript
 import { store } from "jods";

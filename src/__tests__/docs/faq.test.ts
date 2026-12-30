@@ -7,8 +7,7 @@ import { batch } from "../../batch";
 import { JodsElement } from "../../element";
 import { history } from "../../history";
 import { html, render } from "../../html";
-import { persist as persistAny } from "../../persist";
-import { persist } from "../../persist/local";
+import { persist } from "../../live";
 import { flush, onUpdate } from "../../index";
 
 // People read this page as a whole, agents take one entry. So every entry must
@@ -324,71 +323,62 @@ describe("the answers are true", () => {
     expect(jods.json(todos).items).toEqual([1, 2]);
   });
 
-  it("a deleted nested key comes back after a reload, unless it is null or the start is empty", () => {
-    const reload = (start: object, change: (colors: any) => void, full = false) => {
-      localStorage.clear();
-      flush();
-      for (const first of [true, false]) {
-        const s: any = jods.store({ colors: { ...start }, list: [1, 2] });
-        const stop: any = full
-          ? persistAny(localStorage, s, { key: "k" })
-          : persist(s, "k");
-        if (first) {
-          Object.assign(s.colors, { a: 1, b: 2 });
-          flush();
-          change(s.colors);
-          flush();
-          s.list.pop();
-          flush();
-        }
-        stop();
-        flush();
-        if (!first) return jods.json(s);
-      }
-    };
-    const start = { a: 1, b: 2 };
-    const drop = (colors: any) => delete colors.b;
-    expect(reload(start, drop)).toEqual({ colors: { a: 1, b: 2 }, list: [1] });
-    expect(reload(start, drop, true)).toEqual({ colors: { a: 1 }, list: [1] });
-    expect(reload({}, drop)).toEqual({ colors: { a: 1 }, list: [1] });
-    expect(reload(start, (colors) => (colors.b = null))).toEqual({
-      colors: { a: 1, b: null },
-      list: [1],
-    });
+  it("an item that comes back can be a new object, so keep its id", () => {
+    localStorage.clear();
+    const todos = jods.store({ items: [{ id: 1, text: "a" }, { id: 2, text: "b" }] });
+    const stop = persist(todos, "todos");
+    const mine = history(todos);
+    const held = todos.items[1];
+    todos.items.splice(1, 1);
+    flush();
+    mine.undo();
+    held.text = "lost";
+    flush();
+    expect(todos.items.find((item) => item.id === 2)!.text).toBe("b");
+    stop();
   });
 
-  it("two stores share an entry, and a throttle saves during a drag", () => {
+  it("two stores in one: both are saved, and stay the same objects", () => {
     localStorage.clear();
-    flush();
-    vi.useFakeTimers();
-    try {
-      const user = jods.store({ name: "Pip" });
-      const cart = jods.store({ x: 0 });
-      const stop: any = persistAny(localStorage, [user, cart], {
-        key: "my-app",
-        throttleMs: 3000,
-      });
-      const lean = jods.store({ x: 0 });
-      const stopLean = persist(lean, "lean");
-      for (let ms = 0; ms < 3500; ms += 50) {
-        cart.x = lean.x = ms;
-        flush();
-        vi.advanceTimersByTime(50);
-      }
-      expect(JSON.parse(localStorage.getItem("my-app")!)).toEqual({
-        name: "Pip",
-        x: expect.any(Number),
-      });
-      expect(localStorage.getItem("lean")).toBeNull();
-      vi.advanceTimersByTime(100);
-      expect(localStorage.getItem("lean")).toBe('{"x":3450}');
-      stop();
+    const open = () => {
+      const user = jods.store({ name: "" });
+      const cart = jods.store({ items: [] as string[] });
+      return { user, cart, stop: persist(jods.store({ user, cart }), "app") };
+    };
+    const first = open();
+    first.user.name = "Pip";
+    first.cart.items.push("acorn");
+    first.stop();
+    const next = open();
+    expect(jods.json(next.user)).toEqual({ name: "Pip" });
+    expect(jods.json(next.cart)).toEqual({ items: ["acorn"] });
+    next.stop();
+  });
+
+  it("each change is a small line, also when the store is large", () => {
+    localStorage.clear();
+    const s = jods.store({ x: 0, rows: Array.from({ length: 2000 }, (_, id) => ({ id: "r" + id, text: "some text" })) });
+    const stop = persist(s, "large");
+    const set = vi.spyOn(Storage.prototype, "setItem");
+    for (let x = 1; x <= 50; x++) {
+      s.x = x;
       flush();
-      stopLean();
-      flush();
-    } finally {
-      vi.useRealTimers();
     }
+    const written = set.mock.calls.reduce((sum, [, text]) => sum + text.length, 0);
+    set.mockRestore();
+    expect(written / 50).toBeLessThan(200);
+    stop();
+  });
+
+  it("after clear() without a reload, the next change saves everything again", () => {
+    localStorage.clear();
+    const s = jods.store({ a: "mine", b: 0 });
+    const stop = persist(s, "again");
+    localStorage.clear();
+    expect(localStorage.length).toBe(0);
+    s.b = 1;
+    stop();
+    expect(JSON.stringify({ ...localStorage })).toContain("mine");
   });
 
   it("a new list in a child's prop does not reach the parent", () => {

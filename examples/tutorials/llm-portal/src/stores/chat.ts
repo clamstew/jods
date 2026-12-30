@@ -1,6 +1,6 @@
 // src/stores/chat.ts
 import { store, computed } from "jods";
-import { persist } from "jods/persist";
+import { persist } from "jods/live";
 import { streamMockReply } from "../mock-llm";
 
 export type ChatRole = "user" | "assistant" | "system";
@@ -26,7 +26,7 @@ export const chat = store({
   nextId: 1,
 });
 
-persist(localStorage, chat, { key: "jods-llm-portal" });
+persist(chat, "jods-llm-portal");
 
 // Only true right now, so it is not saved with the chats
 export const status = store({ generating: false });

@@ -83,17 +83,17 @@ Give each row a key: `` html`<li key=${item.id}>...</li>` ``. Use an id, not the
 
 Every button in a form sends it. One that should not, such as Delete, needs `type="button"`. For the others, put `@submit=${save}` on the form: then jods stops the reload, unless the form has `action` or `method`.
 
-### After an undo or a change in another tab, my code changes the wrong item, or none. Why? {#same-objects}
+### After an undo or a change in another tab, my code changes nothing. Why? {#same-objects}
 
-**Keep an id, not the object.** After an undo, lists and objects are new ones: a write to an object you took out before is lost. When another tab changes data, list items are matched by position. If it deletes the first item, the object you hold now shows the next one, and you would change the wrong item. Find it again each time: `todos.items.find(item => item.id === selectedId)`.
+**Keep an id, not the object.** An item that was deleted and comes back, by undo or from another tab, can be a new object. A change to the one that you took out before is lost. Find it again each time: `todos.items.find(item => item.id === selectedId)`.
 
 ### Does it run on a server, or in tests? I get "HTMLElement is not defined". {#not-defined-on-server}
 
-Stores do, components need a browser. **In tests,** set the globals of `linkedom` or `jsdom` before you import the component, with `await import()`: [example](./guides/web-components#testing). With Vitest, `environment: "jsdom"` is enough. **On a server,** stores, `jods/html` and `jods/persist/local` can be imported, but `jods/element` cannot. Load the file with your components only in the browser, for example in an effect: `useEffect(() => { import("./user-card.js"); }, [])`. `window` and `localStorage` do not exist there either: `jods/persist/local` checks for you, and the full `jods/persist` does not. [More](./state-persistence#server-side-rendering-ssr)
+Stores do, components need a browser. **In tests,** set the globals of `linkedom` or `jsdom` before you import the component, with `await import()`: [example](./guides/web-components#testing). With Vitest, `environment: "jsdom"` is enough. **On a server,** stores, `jods/html` and `jods/live` can be imported, but `jods/element` cannot. Load the file with your components only in the browser, for example in an effect: `useEffect(() => { import("./user-card.js"); }, [])`. `window` and `localStorage` do not exist there either: `persist()` checks for you.
 
 ### After server rendering, the store is empty in the browser, or React warns about hydration. Why? {#hydration-warning}
 
-The browser has its own copy of the store, and its first render must show the same as the server. For data from the server, use what your framework brings into the browser, such as `useLoaderData()`. For data saved in the browser, call `persist()` in an effect, or use `usePersist`, without an `if (isLoading)` line. A date or a random number in the first render also gives the warning. [React Router and Remix](./guides/remix-react-router.md), [saved data](./state-persistence#server-side-rendering-ssr)
+The browser has its own copy of the store, and its first render must show the same as the server. For data from the server, use what your framework brings into the browser, such as `useLoaderData()`. For data saved in the browser, call `persist()` in an effect. A date or a random number in the first render also gives the warning. [React Router and Remix](./guides/remix-react-router.md)
 
 ## Start {#start}
 
@@ -109,7 +109,7 @@ Chrome and Edge 93, Firefox 92, Safari 15.4, or later, and Node 18 or later. Imp
 
 ### Which parts are there, and which one do I need, `jods/html` or `jods/h`? {#which-part}
 
-Start with `store`, and add `jods/element` with `jods/html` for components. `jods/persist/local` saves, `jods/history` undoes. `jods/h` is only for when size matters more than comfort: [differences](./guides/web-components#when-to-use-which). You download only what you import. [One default for each job](./guides/performance-best-practices)
+Start with `store`, and add `jods/element` with `jods/html` for components. `jods/live` saves and shares, `jods/history` undoes. `jods/h` is only for when size matters more than comfort: [differences](./guides/web-components#when-to-use-which). You download only what you import. [One default for each job](./guides/performance-best-practices)
 
 ### Can I use it with React, Preact, Vue or Svelte? {#frameworks}
 
@@ -167,7 +167,7 @@ const selected = computed(() => list.rows.find(row => row.id === list.selectedId
 
 Select with `list.selectedId = row.id`. Read and change it with `selected()`, as in `selected().title = "Oat milk"`. It is `undefined` when the item is gone.
 
-After `list.selected = list.rows[0]`, one object is in two places. A change to one shows in the other, but only until a reload or an undo: then they are two objects. When another tab or another person selects another row, `jods/persist/local` and `jods/sync` select that row here too. Up to 6.2.0 they wrote it into the first row, so that row was lost. `jods/persist/session` and `jods/persist/indexeddb` still do that when the page loads. Before 5.0, `subscribe()`, `json()` and `jods/sync` can miss a change even earlier.
+After `list.selected = list.rows[0]`, one object is in two places. A change to one shows in the other, but only until a reload or an undo: then they are two objects. In a store that is saved or shared, they are two from the start.
 
 ### How do I run code when something changes, and stop it again? {#on-change}
 
@@ -192,7 +192,7 @@ The same lists and objects would otherwise be shared, and the changes in them wo
 
 ### After a reload, my date is text and my Map is empty. What can a store hold? {#dates-and-maps}
 
-Best are text, numbers, lists and plain objects. After saving or syncing, a date is a text, and a `Map` or `Set` is an empty object. Undo keeps them (from version 4.8 on). So store a date as text or a number. A change inside a date, a `Map`, a `Set` or a class instance also does not update the page, unless you [put in a new one](./api-reference#store). [More](./state-persistence#what-is-saved)
+Best are text, numbers, lists and plain objects. After saving or syncing, a date is a text, and a `Map` or `Set` is an empty object. Undo keeps them (from version 4.8 on). So store a date as text or a number. A change inside a date, a `Map`, a `Set` or a class instance also does not update the page, unless you [put in a new one](./api-reference#store).
 
 ### How do I get a plain copy, to log or send? {#plain-copy}
 
@@ -428,7 +428,7 @@ Then call `boardHistory.undo()` and `boardHistory.redo()`. For the buttons, use 
 
 50 steps: 50 undo steps are kept by default. For more, use `history(board, { maxEntries: 200 })`. After a reload the steps are gone.
 
-An undo is saved and reaches other tabs like any change, and their changes are steps here. **So `undo()` takes back the last change to the store, also when someone else made it, and it is gone for everyone.** Put what should not be undone together into another store, with its own key.
+`undo()` takes back only what was done on this page, also in a store that is saved or shared with `jods/live`: what others did stays. An undo reaches them like any change. [More](./guides/save-and-share#undo)
 
 ### How do I look at past states, or see what changed, while debugging? {#debug-history}
 
@@ -438,68 +438,58 @@ To log each change, use `onUpdate(cart, () => console.log(json(cart)))`. For und
 
 ### How do I keep data after a reload, only until the tab is closed, or on my server? {#keep-data}
 
-`persist(settings, "app-settings")`, once, next to the store. It loads now and saves after each change. The import says where:
+`persist(settings, "settings")` from `jods/live`, once, next to the store. What was saved is there on the next line, each change is saved, and other open tabs follow.
 
-- `jods/persist/local`: stays, and other open tabs follow
-- `jods/persist/session`: only until the tab is closed
-- `jods/persist/indexeddb`: for a lot of data. `await` it before you change the store
-- the full `jods/persist`: for [your server](./storage-adapters#web-api-storage-adapter) or encrypted data. It is called differently
+- **Only until the tab is closed:** `persist(draft, "draft", sessionStorage)`
+- **On your server:** `sync(board, "/live")`, and `serve()` there
 
-[Compare them](./state-persistence#which-one)
+[Save and share](./guides/save-and-share)
 
-### My data gets a new shape, or the saved data is wrong. What happens to it? {#new-shape}
+### My data gets a new shape. What happens to what is saved? {#new-shape}
 
-New keys get their start value. For other changes, raise `version` and turn the old data into the new shape in `migrate(old)`. With a new `version` and no `migrate`, saved data is dropped. [More](./state-persistence#lean-local-and-session-helpers)
+A new key gets its start value. For other changes, look at the data after `persist()`, and change it there: `if (typeof settings.size === "string") settings.size = parseInt(settings.size)`. [More](./guides/save-and-share#on-this-device)
 
-If `validate` says no, your start values stay, and so does the saved data, until your app changes something. Then `jods/persist/local` copies it to `<key>.backup` first. The first backup is never overwritten: a later one goes to `<key>.backup2`, which holds the latest. [More](./state-persistence#validate-local)
+### I changed a start value in the code, and people still see the old one. Why? {#old-start-value}
 
-### I deleted a setting, and after a reload it is back. Why? {#deleted-comes-back}
-
-Your start value still has it. When jods loads, a key that is missing in the saved data gets its start value. Set it to `null` instead of deleting it, or start with an empty object, such as `colors: {}`. The full `jods/persist` replaces nested objects as a whole, so there a nested key stays deleted. Items removed from a list never come back. [More](./state-persistence#merge)
+It is saved with everything else, at the first visit. Keep in the store what people can change, and leave texts and options of your code outside. [More](./guides/save-and-share#on-this-device)
 
 ### Storage is full or blocked: error or silence? {#storage-full}
 
-In the console, once. `jods/persist/local` and the full `jods/persist` do this from 4.8 on, `jods/persist/session` and `jods/persist/indexeddb` from 4.9 on. The app keeps working, and the change stays on the page. jods tries again at the next change, but after a reload, what was not saved is gone. To tell people, use `persist(todos, "todos", { onError: () => (page.warning = "Not saved") })`. It is called at each save that fails. If the browser blocks the storage, the small versions do nothing and say nothing. [More](./state-persistence#error-handling)
+In the console, once. The app keeps working, and the change stays on the page. jods tries again at the next change, but after a reload, what was not saved is gone. To tell people, read `open` of what `persist()` gives back: [example](./guides/save-and-share#on-this-device)
 
 ### Two tabs write at the same time: who wins? {#two-tabs}
 
-With `jods/persist/local`, both changes stay if they are in different places, also in one list (from 4.9 on): someone types in one item, and the other tab adds one. If both change the same item within about 100 ms, both add one, or one adds, removes or moves an item in front of the one that the other changes, the last save wins for the whole top-level key, and one of the two is lost. If one tab has saved before the other changes something, both stay. The full `jods/persist` does not merge: there the last save wins for everything. [More](./state-persistence#which-one)
+Both changes stay if they are in different places, also in one list: someone types in one item, and the other tab adds one. If both change the same field, the later one stays. [What two people can do at once](./guides/save-and-share#two-people)
 
 ### How do I save only some fields, or keep secrets out? {#save-some}
 
-`persist(settings, "app-settings", { exclude: ["token"] })`, or `include`. Do not save passwords or tokens at all: every script on the page can read them. [Nested keys](./state-persistence#selective-persistence)
+What should not be saved goes into a store of its own. Do not save passwords or tokens at all: every script on the page can read them. [More](./guides/save-and-share#on-this-device)
 
 ### How do I save two stores in one storage entry? {#stores-together}
 
-With the full `jods/persist`: `persist(localStorage, [user, cart], { key: "my-app" })`. The stores must not have a top-level key in common. [More](./state-persistence#multiple-stores)
-
-With the small versions, such as `jods/persist/local`, give each store its own name. Under one name, their data gets mixed up or lost.
+Give each store a name of its own, `persist(user, "user")` and `persist(cart, "cart")`. Or save one store that holds both: `persist(store({ user, cart }), "app")`.
 
 ### How do I save less often, for example while someone drags? {#save-less-often}
 
-Often you need nothing: jods saves when nothing has changed for 100 ms, so a steady drag is saved once, at the end. `debounceMs: 3000` waits longer.
-
-To save every three seconds while changes keep coming, use the full `jods/persist`: `persist(localStorage, board, { key: "board", throttleMs: 3000 })`. When the page is closed or hidden, a waiting change is saved at once. [More](./state-persistence#configuration-options)
+You need nothing for that. Each change is saved as a small line of its own, also when the store is large.
 
 ### How do I delete saved data, for example at sign-out? {#delete-saved}
 
-First call the function that `persist()` returned, and then `clearPersisted(localStorage, "app-settings")` from `jods/persist`. In the other order, a waiting change is saved again. The page still shows the data: set the store [back to its start values](#reset) between the two calls. [More](./state-persistence#helper-functions)
+`localStorage.clear()`, and then `location.reload()`. Without the reload, the next change would save everything that is still in the store.
 
 ## Live data {#live}
 
 ### How do I share a store between people, devices or tabs, also without WebSockets? {#share}
 
-`sync(socket, board)` from `jods/sync` sends changes and applies the ones that arrive. If only the tabs of one browser must follow each other, `jods/persist/local` alone is enough. You can use both on one store: while `sync()` is active, `persist/local` still saves to `localStorage` but does not take values from other tabs, either through storage events or when saving, so a change has one path. The full `jods/persist` also works with `jods/sync` and never takes from other tabs.
+`sync(board, "/live")` from `jods/live` on the page, and `serve(board, socket)` from `jods/live/server` on your server. If only the tabs of one browser must follow each other, `persist()` alone is enough.
 
-Server-Sent Events with `fetch`, Socket.io, workers and iframes work too: [examples](./sync/api-reference#transports). [More](./sync/framework-integration)
+Other windows, iframes and workers work without a server, with a `BroadcastChannel` or a `MessagePort`. Something else that carries text works too, if you wrap it: [what `sync()` takes](./api-reference#sync). [More](./guides/save-and-share)
 
-### With sync, what may others change, what if two people change the same thing, or the connection drops? {#sync-rules}
+### What may others change, what if two people change the same thing, or the connection drops? {#sync-rules}
 
-- **What others may change:** only `protect({ allowKeys: ["tasks"] })` from `jods/sync/protect`. Check what arrives with `validateSchema`, and on your server too.
-- **Two people at once:** if they change the same value or list, **they can end up with different data.** Give each person their own key, or keep items by id in an object.
-- **A break:** your changes wait until the socket opens again. A browser `WebSocket` does not reopen by itself, so use one that does. What others sent meanwhile does not come again, so load the current state.
-
-[More](./sync/api-reference#guarantees)
+- **What others may change:** `canWrite` of `serve()` decides, for each change. [More](./guides/save-and-share#who-may)
+- **Two people at once:** everybody ends up with the same data. For the same field the later change counts, for different ones both do. [The table](./guides/save-and-share#two-people)
+- **A break:** the page goes on, and connects again by itself. What was changed meanwhile, here and there, arrives then.
 
 ### How do I show an AI answer or fast live data as it comes in, and let people stop it? {#streaming}
 

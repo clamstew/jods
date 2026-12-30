@@ -48,7 +48,7 @@ export function Profile() {
 - **Only during render.** A read in an effect or a click handler does not add a tracked key.
 - **`React.memo` and lists:** `user.tags.push("new")` keeps the same array, so a `memo` child that gets `tags` does not render. Pass it the values it shows, or give it its own `useJods()` with a selector.
 
-To save the store, see [State Persistence](../state-persistence#framework-integration). React 18 or later (`useSyncExternalStore` from `"react"`).
+To save the store, call [`persist()`](./save-and-share) next to it. React 18 or later (`useSyncExternalStore` from `"react"`).
 
 ## Preact {#preact-integration}
 

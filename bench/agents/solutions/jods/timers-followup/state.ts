@@ -1,20 +1,12 @@
 import { computed, store } from "jods";
-import { persist } from "jods/persist/local";
+import { persist } from "jods/live";
 
 /** `held` is set by "Pause all", so that "Resume all" finds the same timers. */
 /** A running timer has `endsAt`, a paused one has `endsAt: null` and the time in `left`. */
 export type Timer = { id: string; name: string; endsAt: number | null; left: number; held?: boolean };
 
-const isTimer = (timer: any) =>
-  typeof timer?.id === "string" &&
-  typeof timer.name === "string" &&
-  typeof timer.left === "number" &&
-  (timer.endsAt === null || typeof timer.endsAt === "number");
-
 export const kitchen = store({ timers: [] as Timer[] });
-persist(kitchen, "kitchen-timers", {
-  validate: (data: any) => Array.isArray(data.timers) && data.timers.every(isTimer),
-});
+persist(kitchen, "kitchen-timers");
 
 export const clock = store({ now: Date.now() });
 export const trash = store({ timer: null as Timer | null, at: 0, until: 0 });

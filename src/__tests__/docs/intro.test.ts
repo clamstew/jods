@@ -3,7 +3,7 @@ import { computed, json, onUpdate, store, flush } from "../../index";
 import { JodsElement } from "../../element";
 import { history } from "../../history";
 import { html } from "../../html";
-import { persist } from "../../persist/local";
+import { persist } from "../../live";
 
 beforeEach(() => localStorage.clear());
 

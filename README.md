@@ -165,9 +165,9 @@ function AcornStash() {
 | 🔋 **Many writes, one update** | Nothing to do for it. `flush()` when the next line needs the page |
 | 🌍 **Localization** | Opt-in `jods/i18n` over a plain locale + messages store |
 | ⚛️ **React / Preact** | `useJods` via `useSyncExternalStore` |
-| 💾 **Persist** | `jods/persist`, lean `jods/persist/local` / `session` / `indexeddb`, adapters |
+| 💾 **Save and share** | On the device, in every tab, and with everybody else through your server, also offline (`jods/live`) |
 | 🕰️ **History** | Undo and redo, with reactive `canUndo` / `canRedo` (`jods/history`) |
-| 🌐 **Sync / Stream** | Bidirectional sync + one-way event streaming |
+| 🌐 **Stream** | Events from a server into a store (`jods/stream`) |
 | 🧩 **Zod-friendly** | `j` / `jod` aliases (`jods/zod`) |
 | 🛡️ **TypeScript** | Full type definitions |
 
@@ -189,12 +189,7 @@ More: [Bundle size](https://jods.run/bundle-size) · [API reference](https://jod
 | `jods/h` | `h` | +274 B | [Web Components](https://jods.run/guides/web-components) |
 | `jods/list` | `reconcileList` | +448 B | [Web Components](https://jods.run/guides/web-components#lists-and-inputs) |
 | `jods/history` | `history` | +1.52 kB | [Time-travel](https://jods.run/time-travel-debugging) |
-| `jods/persist` | `persist` | +3.53 kB | [Persistence](https://jods.run/state-persistence) |
-| `jods/persist/local` | `persist` (lean `localStorage`) | +1.10 kB | [Persistence](https://jods.run/state-persistence) |
-| `jods/persist/session` | `persist` (lean `sessionStorage`) | +641 B | [Persistence](https://jods.run/state-persistence) |
-| `jods/persist/indexeddb` | `persist` (lean IndexedDB, `Promise<() => void>`) | +1.29 kB | [Persistence](https://jods.run/state-persistence) |
-| `jods/persist/adapters` | `createIndexedDBStorage` and others | +290 B | [Storage adapters](https://jods.run/storage-adapters) |
-| `jods/sync` | `sync` | +3.74 kB | [Sync](https://jods.run/sync/api-reference) |
+| `jods/live` | `persist`, `sync` | +6.00 kB | [Save and share](https://jods.run/guides/save-and-share) |
 | `jods/stream` | `stream` | +1.69 kB | [Streaming](https://jods.run/streaming) |
 | `jods/zod` | `j`, `jod` (peer: `zod`) | +26 B | [Zod](https://jods.run/zod-integration) |
 | `jods/react` | `useJods` | +1.28 kB | [Frameworks](https://jods.run/guides/framework-integrations) |
@@ -204,11 +199,17 @@ More: [Bundle size](https://jods.run/bundle-size) · [API reference](https://jod
 
 ```js
 import { store } from "jods";
-import { persist } from "jods/persist/local"; // or "jods/persist/session"; "jods/persist/indexeddb" is async
+import { persist, sync } from "jods/live";
 
 const settings = store({ theme: "dark" });
-persist(settings, "app-settings"); // still there after a reload
+persist(settings, "settings"); // still there after a reload
+
+const board = store({ cards: [] });
+persist(board, "board");
+sync(board, "/live"); // and everybody else has it too
 ```
+
+The server is a store too: [Save and share](https://jods.run/guides/save-and-share).
 
 `j` from `jods/zod` is [Zod](https://jods.run/zod-integration), for checking data from outside (install `zod` separately).
 
@@ -242,7 +243,7 @@ Primary docs live at [jods.run](https://jods.run):
   - [Web Components](https://jods.run/guides/web-components)
   - [Framework integrations](https://jods.run/guides/framework-integrations)
   - [Undo and time travel](https://jods.run/time-travel-debugging)
-  - [State persistence](https://jods.run/state-persistence)
+  - [Save and share](https://jods.run/guides/save-and-share)
   - [Streaming](https://jods.run/streaming)
   - [Zod integration](https://jods.run/zod-integration)
 

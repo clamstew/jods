@@ -84,7 +84,7 @@ The app gets harder with every new thing on the page. With rules and reactions, 
 
 - **One place for each fact.** You do not keep `full` in step with `acorns`. It is worked out.
 - **Less work for the browser.** jods notes what each rule and each component reads, and runs only those again. In React and in Preact, `useJods` follows the same rule.
-- **Undo, saving and sync.** The facts are one plain object, so [`history`](./time-travel-debugging), [`persist`](./state-persistence) and [`sync`](./sync/framework-integration) can record, save or send the changes.
+- **Undo, saving and sync.** The facts are one plain object, so [`history`](./time-travel-debugging), [`persist`](./guides/save-and-share) and [`sync`](./guides/save-and-share#with-everybody-else) can record, save or send the changes.
 - **Fewer places to look, for you and for a coding agent.** To add a feature, change a fact or add a rule. You do not have to find every place that must be told.
 
 ## Three habits

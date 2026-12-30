@@ -7,7 +7,7 @@ import { History } from "./core";
 import type { HistoryOptions } from "./types";
 
 /**
- * Undo and redo for a store. After `persist()`, so that loading is no step:
+ * Undo and redo for a store. In one that is saved or shared with `jods/live`, only for what was done on this page:
  *
  * ```ts
  * const notesHistory = history(notes);

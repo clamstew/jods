@@ -1,5 +1,5 @@
 import { computed, store } from "jods";
-import { persist } from "jods/persist/local";
+import { persist } from "jods/live";
 
 export type Product = { id: string; name: string; price: number; stock: number };
 export type Line = { id: string; name: string; price: number; quantity: number };
@@ -94,10 +94,7 @@ setInterval(async () => {
 }, 5000);
 
 export const order = store({ lines: [] as Line[], email: "", note: "" });
-persist(order, "tea-shop-order", {
-  validate: (data: any) =>
-    Array.isArray(data.lines) && typeof data.email === "string" && typeof data.note === "string",
-});
+persist(order, "tea-shop-order");
 
 export const discount = store({ text: "", error: "", code: "", percent: 0 });
 

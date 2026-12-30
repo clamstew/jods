@@ -146,7 +146,7 @@ onUpdate(todos, () => {
 todos.items[0].done = true; // the title says "0 to do"
 ```
 
-To save the list, use [`persist`](/state-persistence), not `onUpdate`.
+To save the list, use [`persist`](/guides/save-and-share), not `onUpdate`.
 
 ## 🌍 Localization (`jods/i18n`) {#localization-jodsi18n}
 

@@ -1,9 +1,9 @@
 import type { BrowserContext, Page } from "@playwright/test";
 import { expect, test, waitReady } from "./helpers";
 
-async function openTab(context: BrowserContext, key: string): Promise<Page> {
+async function openTab(context: BrowserContext, key: string, how = "key"): Promise<Page> {
   const page = await context.newPage();
-  await page.goto(`/tests/browser/fixtures/live-tab.html?key=${key}`);
+  await page.goto(`/tests/browser/fixtures/live-tab.html?${how}=${key}`);
   await waitReady(page, "__live");
   return page;
 }
@@ -47,6 +47,16 @@ test.describe("jods/live: saved on this device, in several tabs (Chromium + dist
     for (const page of [a, b]) await shows(page, ["from b"]);
     await a.evaluate(() => void (window as any).__live.past.redo());
     for (const page of [a, b]) await shows(page, ["from a", "from b"]);
+  });
+
+  test("two pages with a BroadcastChannel, without saving", async ({ context }) => {
+    const name = newKey(), a = await openTab(context, name, "channel");
+    await add(a, "x", "tea");
+    const b = await openTab(context, name, "channel");
+    await shows(b, ["tea"]); // it was there before
+    await b.locator("input").fill("coffee");
+    await shows(a, ["coffee"]);
+    expect(await a.evaluate(() => localStorage.length)).toBe(0);
   });
 
   test("a tab that is closed right after a change has saved it", async ({ context }) => {

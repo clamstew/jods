@@ -1,13 +1,15 @@
+import { createStore } from "../core/store/engine";
 import type { Link } from "./index";
 
 /**
  * The place for `persist()`. Every message has a key of its own, so two tabs that write at the same time do not take anything
- * from each other. If the device is full or does not allow it, all goes on without: you see that in the console.
+ * from each other. If the device is full or does not allow it, all goes on without: the console says so, and `state.open` is false.
  */
-export const saved = (key: string, storage?: Storage): Link => {
+export const saved = (key: string, storage?: Storage): Link & { state: { open: boolean; waiting: number } } => {
   const tab = Math.random().toString(36).slice(2, 6), end = "/" + key, lines = new Set<string>(), disk = () => storage || localStorage;
   const isOurs = (name: any) => /^jods:\w+$/.test(name?.split("/", 1)[0]) && name.slice(name.indexOf("/")) === end;
-  let hear: any, time = 0, failed = 0, told = 0; // failed: what was written last is not there. The next one has to have all
+  const state = createStore({ open: true, waiting: 0 });
+  let hear: any, time = 0, failed = 0; // failed: what was written last is not there. The next one has to have all
   const all = () => hear({ data: '{"hi":1}' });
   /** Takes in what is there and not known yet. First what has everything: in the rest can be what that tab did not know. */
   const look = (): void => {
@@ -37,11 +39,14 @@ export const saved = (key: string, storage?: Storage): Link => {
   // Not every browser tells a page in its cache what other pages have saved. So look when it comes back
   const back = (e: PageTransitionEvent): void => void (e.persisted && look());
   const fail = (e: unknown): void => {
+    failed = 1;
     // On a server there is nobody to keep it for
-    if (!told && globalThis.document) console.error(`[jods] "${key}" is not saved on this device.`, e);
-    failed = told = 1;
+    if (!state.open || !globalThis.document) return;
+    console.error(`[jods] "${key}" is not saved on this device.`, e);
+    state.open = false;
   };
   return {
+    state,
     postMessage(data) {
       const whole = isWhole(data), name = "jods:" + (time = Math.max(time + 1, Date.now())).toString(36) + tab + end;
       const old: [string, string | null][] = [], write = () => disk().setItem(name, data);
@@ -64,7 +69,8 @@ export const saved = (key: string, storage?: Storage): Link => {
           write();
         }
         lines.add(name);
-        failed = told = 0;
+        failed = 0;
+        state.open = true;
       } catch (e) {
         if (!whole) return all();
         fail(e);

@@ -37,10 +37,12 @@ export interface Stop {
  * Keeps a store on this device: `persist(todos, "todos")`. What is saved is there before it returns, and from then on each
  * change is saved. Tabs with the same key follow each other. `sessionStorage` as the third argument: only for this tab.
  *
- * What should not be saved goes into a store of its own. Returns a function that ends it.
+ * What should not be saved goes into a store of its own. Returns a function that ends it. Its `open` is false while the device
+ * is full or does not allow it. Subscribers and `render()` can follow that.
  */
-export function persist(store: object, key: string | Link, storage?: Storage): () => void {
-  return equal(typeof key === "string" ? saved(key, storage) : key, record(store));
+export function persist(store: object, key: string | Link, storage?: Storage): (() => void) & { readonly open: boolean } {
+  const link: Link & { state?: { open: boolean; waiting: number } } = typeof key === "string" ? saved(key, storage) : key;
+  return stop(link.state || { open: true, waiting: 0 }, equal(link, record(store)));
 }
 /**
  * Shares a store with everybody: `sync(todos, "/live")`. `to` is the address of a server that uses `serve()`, or a function that

@@ -4,7 +4,6 @@ import { batch } from "../../batch";
 import { JodsElement } from "../../element";
 import { history } from "../../history";
 import { html } from "../../html";
-import { persist } from "../../persist/local";
 
 // The numbers and rules in docs/docs/guides/performance-best-practices.md.
 const tick = () => new Promise<void>((r) => queueMicrotask(() => r()));
@@ -71,7 +70,7 @@ describe("batch", () => {
   });
 });
 
-describe("undo and save", () => {
+describe("undo", () => {
   beforeEach(() => void vi.useFakeTimers());
   afterEach(() => void vi.useRealTimers());
   const type = (s: { text: string }) => { for (const c of "hello") s.text += c; };
@@ -83,20 +82,6 @@ describe("undo and save", () => {
     vi.advanceTimersByTime(300);
     flush();
     expect([each.currentIndex, paused.currentIndex]).toEqual([1, 1]);
-  });
-  it("persist writes once per pause", () => {
-    const s = store({ text: "" });
-    const set = vi.spyOn(Storage.prototype, "setItem");
-    persist(s, "k");
-    flush();
-    set.mockClear();
-    flush();
-    type(s);
-    flush();
-    vi.advanceTimersByTime(1000);
-    expect(set).toHaveBeenCalledTimes(1);
-    set.mockRestore();
-    flush();
   });
 });
 

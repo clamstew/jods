@@ -68,7 +68,7 @@ In the [quickstart](./quickstart), the buttons change the store directly. Here a
 ```ts
 // src/stores/chat.ts
 import { store, computed } from "jods";
-import { persist } from "jods/persist";
+import { persist } from "jods/live";
 import { streamMockReply } from "../mock-llm";
 
 export type ChatRole = "user" | "assistant" | "system";
@@ -94,7 +94,7 @@ export const chat = store({
   nextId: 1,
 });
 
-persist(localStorage, chat, { key: "jods-llm-portal" });
+persist(chat, "jods-llm-portal");
 
 // Only true right now, so it is not saved with the chats
 export const status = store({ generating: false });
@@ -203,7 +203,7 @@ export async function sendPrompt(prompt: string) {
 }
 ```
 
-- **`persist`** saves the store after each change and loads it when the page opens. `status` is a store of its own, because "an answer is on its way" is not true any more after a reload. More in [State Persistence](../state-persistence).
+- **`persist`** saves the store after each change and loads it when the page opens. `status` is a store of its own, because "an answer is on its way" is not true any more after a reload. More in [Save and share](../guides/save-and-share).
 - **`computed`** values update by themselves. Read one by calling it: `activeThread()`.
 - **To change data, just change it:** `target.content += chunk` is all it takes to show the next word.
 

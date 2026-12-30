@@ -1,42 +1,13 @@
 import { computed, store } from "jods";
 import { batch } from "jods/batch";
 import { history } from "jods/history";
-import { persist } from "jods/persist";
+import { persist } from "jods/live";
 
 export type Item = { id: string; name: string; packed: boolean };
 
-const isItem = (item: any) =>
-  typeof item?.id === "string" &&
-  typeof item.name === "string" &&
-  typeof item.packed === "boolean";
-
 export const list = store({ items: [] as Item[] });
-export const page = store({ onlyLeft: false, saveFailed: false });
-
-const KEY = "packing-list";
-const isList = (data: any) => Array.isArray(data?.items) && data.items.every(isItem);
-
-const storage = {
-  getItem: (key: string) => localStorage.getItem(key),
-  removeItem: (key: string) => localStorage.removeItem(key),
-  setItem(key: string, value: string) {
-    try {
-      localStorage.setItem(key, value);
-      page.saveFailed = false;
-    } catch {
-      page.saveFailed = true;
-    }
-  },
-};
-persist(storage, list, { key: KEY, validate: isList });
-
-// Changes from another tab.
-addEventListener("storage", (event) => {
-  if (event.key !== KEY || !event.newValue) return;
-  const data = JSON.parse(event.newValue);
-  if (isList(data)) list.items = data.items;
-});
-
+export const page = store({ onlyLeft: false });
+export const saved = persist(list, "packing-list"); // saved.open: does it work?
 export const listHistory = history(list, { maxEntries: 1000 });
 export const left = computed(() => list.items.filter((item) => !item.packed).length);
 
