@@ -244,7 +244,7 @@ onUpdate(cart, () => {
 - Un objeto en dos sitios, como tras `list.selected = list.rows[0]`: un cambio en uno se ve en el otro, también en `json()`. En un store que se guarda o se comparte son dos objetos, así que [guarda el id](./faq#selected-item).
 - `value=${…}` funciona en un `<textarea>` y en un `<select>`. En un `<select>` dentro de un formulario con `reset()`, usa [`?selected=`](./faq#forms) en las opciones.
 - Un `onUpdate()` que solo lee un `computed()` se ejecuta solo cuando cambia su valor.
-- Un getter en un store, `get total() { … }`, está siempre al día. Antes conservaba su primer valor. `json(cart)` tiene su valor, y `JSON.stringify(cart)` lo omite, como con `computed()`. En un objeto más adentro, como una fila, se convierte en un valor normal tras recargar o deshacer, así que usa ahí una función.
+- Un getter en un store, `get total() { … }`, está siempre al día. Antes conservaba su primer valor. `json(cart)` tiene su valor, y `JSON.stringify(cart)` lo omite, como con `computed()`. En un objeto más adentro, como una fila, se convierte en un valor normal tras recargar o deshacer, y con `jods/live` desaparece, así que usa ahí una función.
 
 ## Dentro de la versión 4 {#within-4}
 

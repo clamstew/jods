@@ -493,8 +493,9 @@ const make = (store: any): Recorder => {
         if (!lists.has(l)) lists.set(l, [p, v, new Map()]);
         const fresh = lists.get(l)![2];
         fresh.set(step[0], to === path || fresh.get(step[0])!); // true: it has a new value too
-      } else if (typeof valueAt(bare(l), step) !== "function") { // a method stays
-        const x = value(p, v, step);
+      } else {
+        const old = Object.getOwnPropertyDescriptor(bare(l), step), x = value(p, v, step);
+        if (typeof (old?.get || old?.value) === "function") continue; // a getter stays, also if it was data once. And a computed value, and a method
         if (x === undefined) delete l[step];
         else l[step] = x;
       }
@@ -524,7 +525,7 @@ const make = (store: any): Recorder => {
   function take(ops: Iterable<Op>, from?: Side, sure = r.host, no: Op[] = [], only?: any): void {
     const fresh: Op[] = [], known: Op[] = [], head = (ops as Op[])[0], all = only || (head && !head[2].length && !same(root.o, head));
     busy++;
-    outside(() => {
+    try { outside(() => {
       collect();
       if (all) ops = replace(ops as Op[]);
       for (const op of no) {
@@ -551,7 +552,9 @@ const make = (store: any): Recorder => {
       dry = undefined;
       last = now();
     }, (step) => step instanceof Turn || ![...step.values()].some(([n]) => n.s === own)); // an undo step from before we were here takes back what others did too
-    busy--;
+    } finally {
+      busy--;
+    }
     if (!r.host) last = now();
     r.tell([...fresh, ...known], from, sure, all || !!no[0]);
     if (!wait.size) r.under.clear();

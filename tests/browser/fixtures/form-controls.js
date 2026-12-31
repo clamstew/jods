@@ -24,6 +24,8 @@ customElements.define("x-box", Box);
 class Rating extends JodsElement { static formAssociated = true; constructor() { super(); this.inner = this.attachInternals(); this.my = store({ stars: 0 }); } render() { this.inner.setFormValue(String(this.my.stars)); return html`${[1, 2, 3].map((n) => html`<button type="button" aria-pressed=${String(n <= this.my.stars)} @click=${() => (this.my.stars = n)}>${n}</button>`)}`; } formResetCallback() { this.my.stars = 0; } }
 customElements.define("x-rating", Rating);
 /** Uses all of it as a person does, and from the store. Gives what is wrong. */
+const city = store({ country: "ch", city: "Bern", size: "XXL", n: 0 }), cities = { ch: ["Bern", "Basel"], it: ["Milan", "Rome"], none: [] };
+define("x-place", () => html`<form><select name="city" value=${city.city}>${cities[city.country].map((x) => html`<option key=${x}>${x}</option>`)}</select><select name="size" value=${city.size}><option>s</option><option>m</option></select>${city.n}</form>`);
 export const run = async () => {
   document.body.innerHTML = `<x-form></x-form><x-dialog></x-dialog><x-box><b slot="title">T</b><p>inside</p></x-box><form id="f"><x-rating name="stars"></x-rating></form>`; await tick();
   const $ = (q) => document.querySelector(q), $$ = (q) => [...document.querySelectorAll(q)], radios = () => $$("[name=size]").map((r) => r.checked), form = $("x-form form");
@@ -37,6 +39,12 @@ export const run = async () => {
   app.tags = ["b"]; await tick();
   ok("select multiple: from the store", [...$("select").selectedOptions].map((o) => o.value), ["b"]); app.tags.push("c"); await tick();
   ok("select multiple: push", [...$("select").selectedOptions].map((o) => o.value), ["b", "c"]);
+  // The options of one <select> hang on another one. The browser chooses by itself when the chosen option goes away
+  const place = document.body.appendChild(document.createElement("x-place")), sends = (name) => new FormData(place.querySelector("form")).get(name);
+  ok("select: first", [sends("city"), place.querySelectorAll("select")[1].value], ["Bern", ""]); city.country = "it"; city.city = "Rome"; await tick();
+  ok("select: other options and another value at once", sends("city"), "Rome"); city.country = "none"; await tick(); city.country = "it"; await tick();
+  ok("select: the options were gone", sends("city"), "Rome"); place.querySelectorAll("select")[1].value = "m"; city.n++; await tick();
+  ok("select: what somebody chose stays", sends("size"), "m"); place.remove();
   $("summary").click(); await tick(); await tick();
   ok("details: click", [app.more, $("details").open, $("details p").textContent], [true, true, "is open"]); app.more = false; await tick(); await tick();
   ok("details: from the store", [$("details").open, app.more], [false, false]); $("summary").click(); await tick(); await tick();

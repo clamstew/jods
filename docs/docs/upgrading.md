@@ -244,7 +244,7 @@ onUpdate(cart, () => {
 - One object in two places, as after `list.selected = list.rows[0]`: a change to one shows in the other, also in `json()`. In a store that is saved or shared, they are two objects, so [keep the id](./faq#selected-item).
 - `value=${…}` works on a `<textarea>` and a `<select>`. For a `<select>` in a form with `reset()`, use [`?selected=`](./faq#forms) on the options.
 - An `onUpdate()` that reads only a `computed()` runs only when its value changes.
-- A getter in a store, `get total() { … }`, stays up to date. Before, it kept its first value. `json(cart)` has its value, and `JSON.stringify(cart)` leaves it out, as with `computed()`. In an object further inside, such as a row, it becomes a plain value after a reload or an undo, so use a function there.
+- A getter in a store, `get total() { … }`, stays up to date. Before, it kept its first value. `json(cart)` has its value, and `JSON.stringify(cart)` leaves it out, as with `computed()`. In an object further inside, such as a row, it becomes a plain value after a reload or an undo, and with `jods/live` it is gone, so use a function there.
 
 ## Within version 4 {#within-4}
 

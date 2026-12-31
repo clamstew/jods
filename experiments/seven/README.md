@@ -218,6 +218,8 @@ Clay asked for a second look by another model. It got my ideas before I built th
 - A device remembers the last 999 deletions, for 30 days at most. A tab that heard nothing for longer can bring a row back. And undo skips a step when the deletion is that old and somebody wrote at the same place since
 - A server that loses power can lose the last seconds
 - `persist()` uses `localStorage`, so about 5 MB
+- `jods/persist`: a tab that empties the storage, changes nothing and stays open can write its changes of the last minute into what another tab saves next. So change the store too, or load the page again
+- `jods/persist`: undo takes back an older step when another tab took the row of the last step out and put it back
 - Everybody who connects can read the whole store: one store for each room
 - A list or an object from `static props` that is put into a store is the same one for all elements in production, and one for each in development. Development says that once
 - To open the page itself without a connection needs a service worker. That is not part of this
