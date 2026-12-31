@@ -18,6 +18,15 @@ describe("jods/persist", () => {
     while (rounds < 50 && tabs.some((t) => t.news.length)) { tabs.forEach((t) => t.hear()); rounds++; }
     expect([rounds < 50, ...new Set(tabs.map((t) => t.s.last))]).toEqual([true, "tab 8"]);
   });
+  it("1a two tabs with nearly the same random number are two tabs", () => {
+    const d = device(), start = () => ({ n: 0, m: 0 });
+    vi.spyOn(Math, "random").mockReturnValueOnce(0.5).mockReturnValueOnce(0.5 + 2 ** -30);
+    const a = open(d, start()), b = open(d, start());
+    let rounds = 0;
+    a.s.n = 1; b.s.m = 1; flush();
+    while (rounds < 50 && (a.news.length || b.news.length)) { a.hear(); b.hear(); rounds++; }
+    expect([rounds < 50, json(a.s), json(b.s)]).toEqual([true, { n: 1, m: 1 }, { n: 1, m: 1 }]);
+  });
   it("1b an old choice does not come back after eight page loads in another tab", () => {
     const d = device(), one = open(d, { theme: "auto", seen: [] });
     one.s.theme = "dark"; flush();
@@ -46,6 +55,42 @@ describe("jods/persist", () => {
     ]);
     for (let i = 3; i >= 0; i--) { h.redo(); flush(); d.hear(); expect(all()).toEqual(seen[i]); }
     expect(json(a.s)).toEqual(json(b.s));
+  });
+  // 2c to 2f: found by random programs, after the first repair of 2
+  it("2c what another tab does reaches the steps of undo, and changes nothing on this page", () => {
+    const d = device(), start = () => ({ grid: [[0, 1], [2, 3]] }), a = open(d, start()), h = history(a.s), b = open(d, start());
+    a.s.grid.shift(); flush(); d.hear();
+    b.s.grid.unshift([5]); flush(); d.hear();
+    expect([json(a.s).grid, json(b.s).grid]).toEqual([[[5], [2, 3]], [[5], [2, 3]]]);
+    h.undo(); flush(); d.hear();
+    expect(json(a.s)).toEqual(json(b.s));
+  });
+  it("2d an object that a step has moved to another key does not get what is written at its old key", () => {
+    const d = device(), start = () => ({ x: { n: 1 }, y: { n: 2 } }) as any, a = open(d, start()), h = history(a.s), b = open(d, start());
+    { const { y } = a.s; a.s.y = { n: 3 }; a.s.x = y; } flush(); d.hear();
+    b.s.y.n = 4; flush(); d.hear();
+    expect([json(a.s), json(b.s)]).toEqual([{ x: { n: 2 }, y: { n: 4 } }, { x: { n: 2 }, y: { n: 4 } }]);
+    h.undo(); flush(); d.hear();
+    expect(json(a.s)).toEqual(json(b.s));
+  });
+  it("2e the same number twice in a list: no gap comes into it, by undo or by two at the same time", () => {
+    const d = device(), start = () => ({ numbers: [2, 2] }), a = open(d, start()), h = history(a.s), b = open(d, start());
+    a.s.numbers = [2, 2, 1, 2]; flush(); d.hear();
+    b.s.numbers.push(2); flush(); d.hear();
+    expect(json(a.s).numbers).toEqual([2, 2, 1, 2, 2]);
+    h.undo(); flush(); d.hear();
+    expect([json(a.s).numbers.includes(undefined), json(b.s)]).toEqual([false, json(a.s)]);
+    const e = device(), c = open(e, { numbers: [2, 2, 1, 2] }), f = open(e, { numbers: [2, 2, 1, 2] });
+    c.s.numbers.length = 1; f.s.numbers.push(2); flush(); e.hear(); e.hear();
+    expect([json(c.s).numbers.includes(undefined), json(f.s)]).toEqual([false, json(c.s)]);
+    c.s.numbers = [2, 2, 1, 2]; flush(); e.hear();
+    c.s.numbers.length = 1; f.s.numbers[3] = 7; flush(); e.hear(); e.hear();
+    expect([json(c.s).numbers, json(f.s).numbers, json(open(e, { numbers: [] }).s).numbers]).toEqual([[2], [2], [2]]);
+  });
+  it("2f rows without an id: an example row in the code gives nothing to the saved row at its place", () => {
+    const d = device(), start = () => ({ notes: [{ text: "Hello", color: "red" }, { text: "Bye" }], opts: { size: 1, fresh: true } }) as any, a = open(d, start());
+    a.s.notes = [{ text: "mine" }, { text: "Bye" }]; a.s.opts = { size: 2 }; flush();
+    expect(json(open(d, start()).s)).toEqual({ notes: [{ text: "mine" }, { text: "Bye" }], opts: { size: 2, fresh: true } });
   });
   it("3 a key that is new in the code stays when a tab with the old code saves", () => {
     const d = device(), old = open(d, { theme: "light" }); old.s.theme = "dark"; flush();

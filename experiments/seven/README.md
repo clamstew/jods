@@ -117,7 +117,7 @@ In the first four, "changes" are moments in which somebody writes something. In 
 
 [`random/every-order.mjs`](./random/every-order.mjs) goes the other way: few changes, but every order in which the messages can arrive, with a server that starts again in between. 250,483 states with two changes and three tabs, all right.
 
-**Only on this device,** `jods/persist`: [`random/tabs.mjs`](./random/tabs.mjs) has a model of the storage of a browser, in which every tab sees the text of another one a little later. Then four real tabs wrote at the same time, see the next table.
+**Only on this device,** `jods/persist`: [`random/tabs.mjs`](./random/tabs.mjs) has a model of the storage of a browser, in which every tab sees the text of another one a little later. [`random/saving.mjs`](./random/saving.mjs) compares tabs that change one after the other with a plain object, for `jods/live` too. Then four real tabs wrote at the same time, see the next table.
 
 **In real browsers.** Since December 30 the same checks run in Chromium 159, Firefox 162 and WebKit 26.6, the engine of Safari. None of them found a mistake of the library:
 

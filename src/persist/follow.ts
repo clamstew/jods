@@ -23,10 +23,15 @@ const both = (mine: any[], was: any[], now: any[]): any[] => {
 /**
  * Another tab did what is in `turn`. So it goes into everything that an undo step here can bring back, or undo would take it back.
  * That is the copy of an object from before a step, and an object that a step has replaced: `rows = rows.filter(…)` puts a new list there.
+ * What is in the store now has it already, also if it is in such a copy, or was at another place before.
  */
 export const also = (step: any, turn: any, steps: any[]): void => {
   if (step !== steps[0]) return;
-  const old = new Map<any, any>(); // what can come back, and what is there now instead of it
+  const old = new Map<any, any>(), live = new Set(); // what can come back, and what is there now instead of it. live: all that is in the store
+  const see = (o: any): void => {
+    if (kind(o) && !live.has(o) && live.add(o)) for (const k in o) see(raw(valueAt(o, k)));
+  };
+  see(turn.root);
   const pair = (a: any, b: any): void => {
     if (a === b || !kind(a) || kind(a) !== kind(b) || old.has(a)) return;
     old.set(a, b);
@@ -38,9 +43,9 @@ export const also = (step: any, turn: any, steps: any[]): void => {
   };
   for (const one of steps) for (const [o, [, was]] of one) pair(was, o);
   for (const [o, [n, was]] of turn) for (let [a, b] of old) {
-    for (let i = 9; i-- && old.has(b); ) b = old.get(b);
-    if (b !== o) continue;
-    follow(a, was, o);
+    for (let i = 9; i-- && !live.has(b) && old.has(b); ) b = old.get(b);
+    if (b !== o || live.has(a)) continue;
+    follow(a, was, o, true);
     wake(n.s.wrap(a)[NODE]);
   }
 };
@@ -48,8 +53,9 @@ export const also = (step: any, turn: any, steps: any[]): void => {
 /**
  * Changes in `to` what is different between `was` and `now`. What is the same in both stays there as it is, so what was changed
  * there since stays too. Without `was`, a key that `now` does not have stays: it can be new in the code.
+ * flat: only in `to` itself. What is inside may be in use somewhere else.
  */
-export const follow = (to: any, was: any, now: any): void => {
+export const follow = (to: any, was: any, now: any, flat?: boolean): void => {
   if (kind(was) !== kind(now)) was = undefined;
   // A row is known by its id, and a text or a number, for example a tag, by itself
   const list = kind(now) > 1, lists = list ? [to, was || to, now] : [], rows = lists.map((l: any[]) => new Map(l.map((row) => [kind(row) ? row.id : row, row])));
@@ -58,19 +64,23 @@ export const follow = (to: any, was: any, now: any): void => {
     const [here, had, is] = rows;
     is.forEach((row, id) => {
       if (!here.has(id) || text(had.get(id)) === text(row)) return;
-      if (kind(row) && kind(row) === kind(here.get(id))) follow(here.get(id), was && had.get(id), row);
+      if (!flat && kind(row) && kind(row) === kind(here.get(id))) follow(here.get(id), was && had.get(id), row);
       else here.set(id, row); // it was a text, and is a row now, or the other way
     });
     now = both([...here.keys()], [...had.keys()], [...is.keys()]).map((id) => here.get(id) ?? is.get(id));
     now.forEach((row: any, i: number) => to[i] === row || (to[i] = row));
     was = undefined;
-  } else for (const k in { ...(list || was), ...now }) {
-    const { value, get } = Object.getOwnPropertyDescriptor(bare(to), k) || {}, a = was?.[k], b = now[k];
-    // A getter and a computed value are no data
-    if (text(a) === text(b) || get || value?.[COMPUTED_SYMBOL] || k === "__proto__") continue;
-    if (kind(b) && kind(b) === kind(value)) follow(to[k], a, b);
-    else if (k in now) to[k] = b;
-    else delete to[k];
+  } else {
+    // In a list like this, each place counts. If some came or went on both sides, or the list is only that of the code, all of it is as it is now
+    if (list && was?.length !== now.length && was?.length !== to.length) was = to;
+    for (const k in { ...(list || was), ...now }) {
+      const { value, get } = Object.getOwnPropertyDescriptor(bare(to), k) || {}, a = was?.[k], b = now[k];
+      // A getter and a computed value are no data. And a place that is gone here stays so, or there would be a gap before it
+      if (text(a) === text(b) || (list && was?.length === now.length && +k >= to.length) || get || value?.[COMPUTED_SYMBOL] || k === "__proto__") continue;
+      if (!flat && kind(b) && kind(b) === kind(value)) follow(to[k], a, b);
+      else if (k in now) to[k] = b;
+      else delete to[k];
+    }
   }
   if (list && was?.length !== now.length) to.length = now.length;
 };

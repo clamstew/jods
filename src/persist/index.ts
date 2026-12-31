@@ -8,11 +8,12 @@ import { also, follow, text } from "./follow";
 
 // The storage has no lock: when two tabs write at the same moment, one text replaces the other. So after the JSON come the names of
 // the last texts that are in it, one of each tab. They are lines of spaces and tabs, which mean nothing in JSON. A tab that does
-// not find its last name there makes its last changes again, on top of what is there now. A name is a number: 24 bits for the tab, 8 that count.
+// not find its last name there makes its last changes again, on top of what is there now. A name is a number: 40 bits for the tab, 8 that count.
+// Two tabs with the same number would write in turns without end. With 24 bits, that was 1 of 17 million pairs.
 // Old names go. So when all places are taken, only a change of the last minute can be one that another tab has replaced just now.
 const most = 32;
-const line = (n: number) => (2 ** 32 + n).toString(2).slice(1).replace(/0/g, " ").replace(/1/g, "\t");
-const names = (saved: string): string[] => saved.match(/^[ \t]{32}$/gm) || [];
+const line = (n: number) => (2 ** 48 + n).toString(2).slice(1).replace(/0/g, " ").replace(/1/g, "\t");
+const names = (saved: string): string[] => saved.match(/^[ \t]{48}$/gm) || [];
 
 /**
  * Keeps a store on this device: `persist(todos, "todos")`. What was saved is there on the next line, and from then on each
@@ -23,7 +24,7 @@ const names = (saved: string): string[] => saved.match(/^[ \t]{32}$/gm) || [];
  */
 export function persist(store: object, key: string, storage?: Storage): (() => void) & { readonly open: boolean } {
   const state = createStore({ open: true }), source = (store as any)[NODE].s, disk = () => storage || localStorage;
-  const tab = Math.floor(Math.random() * 2 ** 24) * 256, isOurs = (name: string) => name.slice(0, 24) === line(tab).slice(0, 24);
+  const tab = Math.floor(Math.random() * 2 ** 40) * 256, isOurs = (name: string) => name.slice(0, 40) === line(tab).slice(0, 40);
   // known: what is in the storage, and base: the JSON in it. shown: what the store had when we looked last, and seen: its number then
   // mine: the last changes that were made here: a name, the store before and after, and when it was saved. busy: we load
   let known = "", base: string | undefined, shown: string | undefined, seen = 0, mine: [name: string, was: string, now: string, at?: number][] = [], count = 0, last = false, busy = false;
