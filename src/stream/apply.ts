@@ -49,7 +49,7 @@ export function shallowMerge<T extends StoreState>(
     return;
   }
   for (const key of Object.keys(event)) {
-    (store as any)[key] = event[key];
+    if (key !== "__proto__") (store as any)[key] = event[key]; // it would change what the store inherits, and nobody would hear of it
   }
 }
 

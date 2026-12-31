@@ -63,7 +63,7 @@ if (typeof settings.size === "string") settings.size = parseInt(settings.size);
 
 Ce qu'une version plus ancienne de votre application a enregistré est chargé tel quel. Si votre page ne peut pas marcher sans une liste, dites-le au même endroit : `if (!Array.isArray(board.cards)) board.cards = [];`. Un texte qui n'est pas du JSON n'est pas chargé.
 
-**Se déconnecter :** `localStorage.clear()`, puis `location.reload()`. Les autres onglets ouverts ont encore les données. Avec cette ligne, une fois dans votre application, ils partent aussi :
+**Se déconnecter :** `localStorage.clear()`, puis `location.reload()`. Le même clic change aussi des données, comme `app.user = null` ? Alors appelez `flush()` avant `clear()`, sinon ce changement enregistre tout de nouveau. Les autres onglets ouverts ont encore les données. Avec cette ligne, une fois dans votre application, ils partent aussi :
 
 ```js
 addEventListener("storage", e => e.key === null && location.reload());

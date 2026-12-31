@@ -63,7 +63,7 @@ if (typeof settings.size === "string") settings.size = parseInt(settings.size);
 
 Lo que guardó una versión anterior de tu aplicación se carga tal cual. Si tu página no puede funcionar sin una lista, dilo en el mismo lugar: `if (!Array.isArray(board.cards)) board.cards = [];`. Un texto que no es JSON no se carga.
 
-**Cerrar sesión:** `localStorage.clear()`, y después `location.reload()`. Las otras pestañas abiertas aún tienen los datos. Con esta línea, una vez en tu aplicación, también se van:
+**Cerrar sesión:** `localStorage.clear()`, y después `location.reload()`. ¿El mismo clic también cambia datos, como `app.user = null`? Entonces llama a `flush()` antes de `clear()`, o ese cambio lo guarda todo otra vez. Las otras pestañas abiertas aún tienen los datos. Con esta línea, una vez en tu aplicación, también se van:
 
 ```js
 addEventListener("storage", e => e.key === null && location.reload());
