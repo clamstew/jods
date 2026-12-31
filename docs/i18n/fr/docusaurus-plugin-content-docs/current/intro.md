@@ -77,7 +77,7 @@ function AcornStash() {
 }
 ```
 
-Le composant se redessine quand le store change.
+Le composant se redessine quand quelque chose qu'il a lu change.
 
 ## Faire plus avec le même objet
 

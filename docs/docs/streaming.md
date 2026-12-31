@@ -48,7 +48,7 @@ You can also pass the mutate handler as the 3rd argument (options as 4th):
 stream(socket, chat, (msg, store) => {
   store.messages.push(msg);
   store.lastAt = Date.now();
-});
+}, { parseJson: true });
 ```
 
 ## Supported sources

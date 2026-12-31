@@ -116,15 +116,16 @@ for (const which of [0, 1, 2]) { // One line on the device is damaged. The other
   const fs = await import("node:fs"), dir = fs.mkdtempSync((await import("node:os")).tmpdir() + "/jods-"), path = dir + "/board.jsonl", { error } = console, said = [];
   const net = { up: true, server: store(structuredClone(data)) }; keep(net.server, path);
   const a = page(net, data); run(); a.s.title = "saved"; run();
-  const lines = () => { const s = store(structuredClone(data)); keep(s, path)(); return s.title; };
+  const lines = () => { const s = store(structuredClone(data)); fs.copyFileSync(path, dir + "/copy.jsonl"); keep(s, dir + "/copy.jsonl")(); return s.title; }; // a store with the file itself counts as the next server
   is("in the file", [lines(), a.link.waiting], ["saved", 0]);
-  fs.rmSync(dir, { recursive: true }); console.error = (e) => said.push(e.code);
-  net.server.tasks[0].text = "by the server"; flush(); is("the server cannot write what it did itself: it says so", said, ["ENOENT"]);
+  const end = (e) => said.push(e.code); // what nobody catches ends the process
+  fs.rmSync(dir, { recursive: true }); console.error = () => {}; process.on("uncaughtException", end);
+  net.server.tasks[0].text = "by the server"; await wait(2); is("the server cannot write what it did itself: it ends", said, ["ENOENT"]);
   a.s.title = "lost"; flush(); let thrown; try { run(); } catch (e) { thrown = e.code; }
   is("a change of a page: the server ends", [thrown, a.link.waiting], ["ENOENT", 1]);
   fs.mkdirSync(dir); try { a.s.title = "again"; run(); thrown = 0; } catch (e) { thrown = e.code; }
   is("also when it could write again: the change before is not in there", [thrown, a.link.waiting], ["ENOENT", 1]);
-  console.error = error; fs.rmSync(dir, { recursive: true });
+  await wait(2); process.off("uncaughtException", end); console.error = error; fs.rmSync(dir, { recursive: true });
 }
 { // What was saved counts, not what the code begins with
   class Disk { get length() { return Object.keys(this).length; } key(i) { return Object.keys(this)[i]; } getItem(k) { return this[k] ?? null; } setItem(k, v) { this[k] = v; } removeItem(k) { delete this[k]; } }

@@ -186,6 +186,8 @@ export class Inst {
   declare root: any; // root: its nodes, until they are on the page
   declare n: Node[]; // n: its own nodes, without what its holes show
   declare at: any[]; // at: the node of each part
+  declare e?: number; // e, w: see set()
+  declare w?: any[];
   constructor(result: HtmlResult, svg: boolean, top?: number) {
     const t = (this.t = template(result.strings, svg)), root: any = (this.root = t.root.cloneNode(true));
     this.s = result.strings;
@@ -213,18 +215,19 @@ export class Inst {
     if (by !== undefined && e.target == el && !el.matches("[action],[method]") && !by?.matches("[formaction],[formmethod]")) e.preventDefault();
     this.v[this.t.parts.find((p, i) => p.t === "@" && this.at[i] === el && p.n === e.type)!.i].call(el, e);
   }
-  /** Draws the values that are not the same as before. first: all of them. */
+  /** Draws the values that are not the same as before. first: all of them. 2: into the HTML of a server. */
   set(v: readonly any[], first?: number): void {
-    const old = this.v, { parts } = this.t;
+    const old = this.v, w = (this.w ||= []), { parts } = this.t, all = first || this.e; // e: it ended with an error, so not every place shows what is in `v`
     this.v = v;
+    this.e = 1;
     for (let i = 0; i < parts.length; i++) {
       const { i: hole, t, n, g, live } = parts[i], el = this.at[i], was = g ? g(old) : old[hole];
       let x = g ? g(v) : v[hole];
-      // A property is compared with what the element has now: someone may have typed.
-      if (!first && t !== "." && x === was) continue;
+      // A property is compared with what the element has now: someone may have typed. A list can have changed inside
+      if (!all && t !== "." && x === was && !Array.isArray(x) && !(live && w[i] === null)) continue;
       if (t === "@") {
         const is = typeof x === "function";
-        if (is !== (typeof was === "function")) el[is ? "addEventListener" : "removeEventListener"](n, this);
+        if (all || is !== (typeof was === "function")) el[is ? "addEventListener" : "removeEventListener"](n, this);
         continue;
       }
       if (!t) {
@@ -234,17 +237,22 @@ export class Inst {
       if (t !== ".") {
         let a = t === "?" ? !!x : x;
         if (typeof a === "boolean" && !/^aria-/i.test(n)) a = a ? "" : null; // in aria-hidden, "true" and "false" are texts
+        const typed = live && first! > 1 && el[n] !== (el["default" + n[0].toUpperCase() + n.slice(1)] ?? el[n]); // before our script was there
         if (a == null) el.removeAttribute(n);
-        else el.setAttribute(n, a);
+        else if (!(first! > 1 && el.getAttribute(n) === "" + a)) el.setAttribute(n, a); // the same address again would load a video or a frame again
         // What the field shows follows the store until someone types. It does again when the store has that text.
-        if (!live || (!first && el[n] !== live(was))) continue;
+        // The browser can write a value in its own way, for example a colour in small letters. w: what it made of ours. null: the option for it is not there yet
+        if (!live || typed || (!first && el[n] !== live(was) && w[i] !== null && el[n] !== w[i])) continue;
         x = live(x);
         if (el.localName === "textarea") el.defaultValue = x;
+      } else if (n === "value" && "defaultValue" in el) x ??= ""; // not the word "undefined" in a field
+      if (el[n] !== x) {
+        if (n === "value") setValue(el, x);
+        else el[n] = x;
       }
-      if (el[n] === x) continue;
-      if (n === "value") setValue(el, x);
-      else el[n] = x;
+      if (live) w[i] = el[n] !== x && el.localName === "select" ? null : el[n];
     }
+    this.e = 0;
   }
 }
 const text = (v: any): any => (v == null || v === false ? "" : v);

@@ -54,7 +54,7 @@ Now change a fact:
 stash.acorns = 10;
 ```
 
-`missing` is 0, `full` is true, and the title of the tab says "Full!". A moment later, the page says it too. The line that made the change knows about none of them.
+`missing` is 0, and `full` is true. A moment later, the title of the tab and the page say "Full!". The line that made the change knows about none of them.
 
 ## Why not do it by hand?
 

@@ -27,7 +27,7 @@ O cambiaste algo que no es el store, o `render()` no lee el store:
 - **Una copia:** `json(store)`, `[...store.items]` y `store.items.filter(...)` devuelven listas nuevas. Cambia `store.items` directamente.
 - **El objeto que metiste:** después de `store.items.push(item)`, cambia `store.items.at(-1).done`, no `item.done`.
 - **Una lista en `static props`:** si viene de un store, cámbiala, `card.items.push(x)`. Con `card.items = next`, solo el hijo muestra la lista nueva, y el padre conserva la antigua. Para sustituirla en los dos, pasa su dueño, `.cart=${cart}`, y escribe `cart.items = next`. Si la lista no viene de un store, asigna una nueva.
-- **Un objeto en dos sitios,** como tras `list.selected = list.rows[0]`: tras recargar o deshacer son dos objetos, y un cambio en uno no se ve en el otro. [Guarda el id](#selected-item).
+- **Un objeto en dos sitios,** como tras `list.selected = list.rows[0]`: tras recargar son dos objetos, y un cambio en uno no se ve en el otro. [Guarda el id](#selected-item).
 - **Un `Date`, `Map`, `Set` o una instancia de clase:** pon uno nuevo.
 - **En React:** escribe en el store, no en lo que devolvió `useJods()`. [Más](./guides/framework-integrations#troubleshooting)
 
@@ -119,7 +119,7 @@ Sí. React y Preact tienen un hook, `useJods(store)`. En Vue, Svelte y otros, us
 
 Cambias un objeto normal, como en Valtio y MobX, sin acciones ni copias. Los componentes siguen cada store que leen, y vienen incluidos deshacer, guardar y sincronizar. Lit, Zustand y Preact Signals son más pequeños. Puedes [usar Lit y jods juntos](./guides/web-components-reference#lit). [Lado a lado](./comparison)
 
-**No es para:** muchas personas que editan el mismo texto o la misma lista (usa Yjs o Automerge), ni un solo widget pequeño, donde el navegador solo es más ligero y más rápido. Además, jods es joven. [Más](./about)
+**No es para:** muchas personas que escriben en el mismo texto (usa Yjs o Automerge), ni un solo widget pequeño, donde el navegador solo es más ligero y más rápido. Además, jods es joven. [Más](./about)
 
 ### ¿Cuánto pesa y qué tan rápido es? {#size-and-speed}
 
@@ -167,7 +167,7 @@ const selected = computed(() => list.rows.find(row => row.id === list.selectedId
 
 Selecciona con `list.selectedId = row.id`. Léelo y cámbialo con `selected()`, como en `selected().title = "Oat milk"`. Es `undefined` cuando el elemento ya no existe.
 
-Tras `list.selected = list.rows[0]`, un objeto está en dos sitios. Un cambio en uno se ve en el otro, pero solo hasta recargar o deshacer: entonces son dos objetos. En un store que se guarda o se comparte, son dos desde el principio.
+Tras `list.selected = list.rows[0]`, un objeto está en dos sitios. Un cambio en uno se ve en el otro, pero solo hasta recargar: entonces son dos objetos. Con `jods/live`, son dos desde el principio.
 
 ### ¿Cómo ejecuto código cuando algo cambia, y cómo lo paro? {#on-change}
 
@@ -419,7 +419,6 @@ const boardHistory = history(board);
 Después llama a `boardHistory.undo()` y `boardHistory.redo()`. Para los botones, usa `?disabled=${!boardHistory.canUndo}`, leído del historial cada vez.
 
 - **Letra por letra:** lo que alguien escribe en un campo es un solo paso, hasta una pausa de un segundo u otro cambio. Necesita jods 4.7 o posterior.
-- **Datos vacíos:** la carga de los datos guardados contó como un cambio. Llama primero a `persist()` y después a `history()`.
 - **Varios cambios en un paso:** un turno ya es un paso. En varios turnos, `history(store, { throttleMs })`.
 
 [Ejemplo](./time-travel-debugging#undo)
@@ -451,7 +450,7 @@ Una clave nueva recibe su valor inicial. Para otros cambios, mira los datos desp
 
 ### Cambié un valor inicial en el código y la gente sigue viendo el antiguo. ¿Por qué? {#old-start-value}
 
-Se guarda con todo lo demás, en la primera visita. Ten en el store lo que la gente puede cambiar, y deja fuera los textos y las opciones de tu código. [Más](./guides/save-and-share#on-this-device)
+Se guarda con todo lo demás, después del primer cambio. Ten en el store lo que la gente puede cambiar, y deja fuera los textos y las opciones de tu código. [Más](./guides/save-and-share#on-this-device)
 
 ### El almacenamiento está lleno o bloqueado: ¿error o silencio? {#storage-full}
 
@@ -471,7 +470,7 @@ Dale a cada store su propio nombre, `persist(user, "user")` y `persist(cart, "ca
 
 ### ¿Cómo guardo con menos frecuencia, por ejemplo mientras alguien arrastra? {#save-less-often}
 
-No necesitas nada para eso. Cada cambio se guarda como una línea pequeña propia, también cuando el store es grande.
+No necesitas nada para eso. Lo que cambia en un momento se guarda una vez. `jods/persist` escribe cada vez el store entero, y eso va bien hasta unos cientos de kB. Para un store grande usa `persist()` de `jods/live`: guarda cada cambio como una línea pequeña propia.
 
 ### ¿Cómo borro los datos guardados, por ejemplo al cerrar sesión? {#delete-saved}
 

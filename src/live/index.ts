@@ -21,6 +21,8 @@ export interface Link {
   addEventListener: (type: "message" | "open" | "close", fn: (event: any) => void) => void;
   removeEventListener?: (type: "message" | "open" | "close", fn: (event: any) => void) => void;
   readyState?: number | string;
+  /** How much is not sent yet. A page that has stopped reads nothing: the server ends its connection when that gets too much. */
+  bufferedAmount?: number;
   /** A `MessagePort` hears nothing before this. */
   start?: () => void;
   close?: () => void;

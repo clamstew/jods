@@ -12,7 +12,7 @@ Los detalles. ¿Es tu primera vez? Empieza por [Crea Web Components](./web-compo
 Valen para cada componente:
 
 - **Archivos propios.** Mantén cada clase `JodsElement` en su propio archivo.
-- **Orden de define.** Prefiere `MyEl.define("x-tag")` después del cuerpo de la clase (sin trampas de orden de registro). `define("x-tag", MyEl)` también funciona. Si registras dentro del cuerpo de la clase, coloca `static { this.define("x-tag"); }` **debajo** de `static props` y `static shadow`. Invertir ese orden rompe las props reactivas (y puede omitir shadow en nodos DOM que ya están en el documento). En desarrollo (`process.env.NODE_ENV !== "production"`), `jods/element` registra una advertencia. `MyEl.define(tag)` y `static { this.define(tag); }` devuelven el constructor de la subclase y no hacen nada si la etiqueta ya está registrada.
+- **Orden de define.** Prefiere `MyEl.define("x-tag")` después del cuerpo de la clase (sin trampas de orden de registro). `define("x-tag", MyEl)` también funciona. Si registras dentro del cuerpo de la clase, coloca `static { this.define("x-tag"); }` **debajo** de `static props` y `static shadow`. Invertir ese orden rompe las props reactivas (y puede omitir shadow en nodos DOM que ya están en el documento). En la versión de desarrollo, `jods/element` registra una advertencia. `MyEl.define(tag)` y `static { this.define(tag); }` devuelven el constructor de la subclase y no hacen nada si la etiqueta ya está registrada.
 - **Punto de llamada de la plantilla.** Mantén una plantilla `jods/html` en un solo punto de llamada (una función o método) para que los pintados posteriores actualicen las zonas de inserción in situ. Dos plantillas que se ven idénticas en sitios distintos son plantillas distintas y remontan.
 
 Stores compartidos para los ejemplos siguientes:
@@ -319,6 +319,7 @@ class XItems extends JodsElement {
     return html`${items.join(",")}`;
   }
 }
+XItems.define("x-items");
 const a = new XItems();
 const b = new XItems();
 a.items.push("x"); // TypeError in development (frozen shared default)
@@ -529,7 +530,7 @@ Para props que no son atributos, llama tú mismo a `this.update()` desde el sett
 
 Si el host ya tiene un `shadowRoot` (de SSR / `<template shadowrootmode="open">`), `JodsElement` lo reutiliza y no llama a `attachShadow` de nuevo. Pon el markup en esa plantilla. `build(root)` sigue corriendo una vez para cablear listeners y cachear nodos.
 
-Establece `static shadow = true` cuando pretendas renderizar en ese shadow root. En desarrollo (`process.env.NODE_ENV !== "production"`), si `connectedCallback` encuentra un `shadowRoot` abierto y `static shadow` no está definido, `jods/element` advierte que `render()` apunta al Light DOM mientras el Shadow DOM declarativo lo oculta. Las builds de producción eliminan la advertencia.
+Establece `static shadow = true` cuando pretendas renderizar en ese shadow root. En la versión de desarrollo, si `connectedCallback` encuentra un `shadowRoot` abierto y `static shadow` no está definido, `jods/element` advierte que `render()` apunta al Light DOM mientras el Shadow DOM declarativo lo oculta. Las builds de producción eliminan la advertencia.
 
 ### HTML de un servidor {#static-hydrate}
 
@@ -613,9 +614,9 @@ class LitCounter extends LitElement {
 
 ## Sigue siendo tu trabajo
 
-- Lee el store en `render()`, por ejemplo `counter.count`. Un callback de `onUpdate()` no recibe argumentos. Si no lee nada, se ejecuta cuando algo ha cambiado.
+- Lee el store en `render()`, por ejemplo `counter.count`. Un callback de `onUpdate()` no recibe argumentos. Si no lee nada, se ejecuta cuando algo ha cambiado, también en un store en el que se ha puesto este.
 - Lo que se lee se **anota de nuevo en cada ejecución**. Lo que solo lees después de que cambie una condición se sigue desde entonces, y lo que dejas de leer ya no se sigue.
-- Parchea nodos en `render()`, devuelve `html\`...\``, o devuelve un `Node` / `Node[]` de `h(...)`. No reasignes `innerHTML` (pierdes foco / estado de input). Prefiere actualizaciones de lista con clave a vaciar hijos. Devolver `undefined` conserva un pintado imperativo. Devolver `null` / `false` vacía `this.root`. Devolver `Node` / `Node[]` reemplaza los nodos de estilo de `build(root)`; usa `adoptedStyleSheets` o devuelve el nodo de estilo en el array.
+- Parchea nodos en `render()`, devuelve `` html`...` ``, o devuelve un `Node` / `Node[]` de `h(...)`. No reasignes `innerHTML` (pierdes foco / estado de input). Prefiere actualizaciones de lista con clave a vaciar hijos. Devolver `undefined` conserva un pintado imperativo. Devolver `null` / `false` vacía `this.root`. Devolver `Node` / `Node[]` reemplaza los nodos de estilo de `build(root)`; usa `adoptedStyleSheets` o devuelve el nodo de estilo en el array.
 - Pon el texto de usuario en `textContent`, nunca como HTML.
 - En shadow DOM, escucha en nodos dentro de `root`, no en el host (`event.target` se retargetea).
 - Llama a `this.update()` desde setters de propiedades personalizadas. Los setters de `static props` y los atributos observados ya lo hacen.

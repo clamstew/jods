@@ -8,8 +8,8 @@
 
 import { HOME, Inst, ROOT, Result, SHOWN, flat, getTemplate, inSvg, render as paint, type HtmlValue } from "./runtime";
 
-/** Shows `result` in `root`, as `render` of `jods/html` does. */
-export const render: (root: ParentNode, result: HtmlResult) => void = paint as never; // paint: 5.0 render
+/** Like `render()` of `jods/html`. The first drawing keeps the elements that are there. */
+export const render = (root: ParentNode, result: HtmlResult): void => ((result as any)?.[jodsRender] ? (result as any)[jodsRender](root) : paint(root as any, result as any));
 
 export type { HtmlValue };
 
@@ -137,7 +137,7 @@ const adopt = (result: any, at: Place, nested?: boolean): any => {
   if (!walk(t.root.parentNode || t.root, at, own) || (!nested && (!clear(at) || at.n))) return;
   if (nested && !own[0]) own.push(put(at, document.createTextNode(""))); // it needs a node to have a place among others
   const inst = Object.assign(Object.create(Inst.prototype), { t, s: strings, k: values[t.key] ?? undefined, v: [], n: own, at: els });
-  inst.set(values, 1);
+  inst.set(values, 2);
   return inst;
 };
 
@@ -153,8 +153,7 @@ export function html(strings: TemplateStringsArray, ...values: HtmlValue[]): Htm
   r[jodsRender] = (root: any) => {
     const n = root[ROOT] === undefined && root.firstChild, sent = n && root.firstElementChild, made = n && adopt(r, { p: root, n, b: "", m: mine(values, new Set()) });
     if (made) return void (root[ROOT] = made);
-    if (process.env.NODE_ENV !== "production" && sent)
-      console.warn(`[jods/html] <${(root.host || root).localName}>: the HTML of the server did not match the template, so it was replaced.`);
+    if (sent) (html as any).miss?.(root); // see html-hydrate.dev.ts
     paint(root, r);
   };
   return r;

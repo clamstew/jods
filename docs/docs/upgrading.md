@@ -22,7 +22,7 @@ These throw, and TypeScript shows them:
 | --- | --- |
 | `todos.subscribe(fn)` | `onUpdate(todos, fn)` |
 | `todos.subscribe(fn, { skipInitialCall: true })` | `onUpdate(todos, fn)`, and [skip the first run](#skip-first) yourself |
-| `todos.getState()` | `json(todos)`. It is plain data: a `Date` comes out as text, and functions are left out. Read those from the store, `todos.due` |
+| `todos.getState()` | `json(todos)`. It is a copy, and a `Date` in it comes out as text. Read that from the store, `todos.due` |
 
 ### These give no error {#no-error}
 
@@ -83,13 +83,17 @@ class CartCount extends JodsElement {
 | `persist(localStorage, [user, cart], { key })` from `jods/persist` | `persist(user, "user")` and `persist(cart, "cart")` |
 | `usePersist()` | `persist()` next to the store. If your server makes the HTML: `useEffect(() => persist(todos, "todos"), [])` |
 | `include`, `exclude`, `filter`, `NEVER_PERSIST` | A store of its own for [what should not be saved](./guides/save-and-share#on-this-device) |
-| `version` and `migrate`, `validate` | [Change the data](./guides/save-and-share#on-this-device) after `persist()` |
+| `version` and `migrate` | [Change the data](./guides/save-and-share#on-this-device) after `persist()` |
+| `validate` | Look at `localStorage.getItem("todos")` before you call `persist()`, and remove it if it is not what you need |
+| The copy of damaged data, `todos.backup` | There is none any more. A text that is no JSON stays there until the next change |
+| No key, as in `persist(todos)` | A key is needed. Version 6 took `"jods"`, so `persist(todos, "jods")` loads that |
 | `debounceMs`, `throttleMs` | Nothing. It is saved when the code that changes something is done |
 | `onError` | [`open`](./guides/save-and-share#on-this-device) of what `persist()` gives back is `false` while nothing can be saved |
 | `clearPersisted()` | `localStorage.clear()`, and then `location.reload()` |
+| A test in Node that saves | It needs a page, for example from `jsdom`. Where there is no `document`, `persist()` does nothing |
 | `sync(socket, todos)` from `jods/sync`, and a server that passes messages on | `sync(todos, "/live")` on the page, and `serve(todos, socket)` from `jods/live/server` on the server |
 | `protect`, `allowKeys`, `validateSchema` | [`canWrite`](./guides/save-and-share#who-may) on the server. What others should not see goes into another store |
-| `sync(new BroadcastChannel("todos"), todos)` | `persist()` alone does that, or `sync(todos, new BroadcastChannel("todos"))` |
+| `sync(new BroadcastChannel("todos"), todos)`, `syncWithBroadcastChannel()` | `persist()` alone does that, or `sync(todos, new BroadcastChannel("todos"))` |
 
 #### What version 6 has saved {#saved-data}
 
@@ -111,22 +115,21 @@ if (old) {
 
 **Better in 7.0, with nothing to change:**
 
-- `store` is a third smaller, and so is `jods/history`.
+- `store` is a third smaller. A page with components and templates is 15% smaller.
 - An error in one subscriber no longer keeps the others from running.
 - What one click changes is drawn once, without `batch()`.
 - Undo takes back only what was done on this page, not what came from other tabs or people.
 - Two tabs can change the same list at the same moment, and both changes stay. In version 6 one of them could be lost.
-- `jods/react` and `jods/preact` are less than half as large.
 
 ## From version 5 {#from-version-5}
 
-Most code for version 5 works as it is. `onUpdate()` and `subscribe()` now follow only what they read, the same rule as `computed()` and `JodsElement`. A callback that reads nothing still hears of every change. The change gives no error: some callbacks simply run less often.
+Most code for version 5 works as it is. `onUpdate()` now follows only what it reads, the same rule as `computed()` and `JodsElement`. A callback that reads nothing still hears of every change. The change gives no error: some callbacks simply run less often.
 
 These changes came with 6.0. What it changed in `jods/persist` and `jods/sync` does not matter any more: [both are new](#save-and-share).
 
 | Change | What changed in 6.0 |
 | --- | --- |
-| 1. `onUpdate()` and `subscribe()` follow only what they read | In 5.x they heard every write below a root key they took. From 6.0 they hear only what they read. No error. Patterns below. |
+| 1. `onUpdate()` follows only what it reads | In 5.x it heard every write below a root key it took. From 6.0 it hears only what it reads. No error. Patterns below. |
 | 2. Change-based `History` | Full snapshots and `entries` are gone. Removed APIs, own methods, one turn per undo step, and in-place `Date` rules. See [below](#change-based-history). |
 | 3. `diff` comes from `jods/diff` | Import `diff` and `DiffResult` from `jods/diff`, not from `jods`. |
 | 4. `jods/context` is removed | Share state with a prop, `ancestor()`, an imported module store, or `@lit/context`. See below. |
@@ -146,7 +149,7 @@ Look for these patterns. The tracking ones give no error:
 
 Importing `diff` or `DiffResult` from the main `jods` entry fails. Import them from `jods/diff`.
 
-These still hear of every change in what they copy: a callback that reads nothing (`onUpdate(s, () => save())`), `json(s)`, `JSON.stringify(s.rows)`, and `s.getState()`.
+These still hear of every change in what they copy: a callback that reads nothing (`onUpdate(s, () => save())`), `json(s)`, and `JSON.stringify(s.rows)`.
 
 ### `jods/context` is removed {#jods-context-removed}
 
@@ -192,7 +195,7 @@ These changes can matter if you come from 6.0:
 | From | What changed |
 | --- | --- |
 | After 6.0 | `jods/react` needs React 18 or later. It uses `useSyncExternalStore` from `"react"`. React 16.8 and 17 are no longer supported. Optional `useJods(store, selector, isEqual)` skips re-renders when the selected value is unchanged. |
-| After 6.0 | `subscribe()` and `onUpdate()` return a function with `Symbol.dispose`, so `using stop = store.subscribe(...)` unsubscribes at the end of the block. |
+| After 6.0 | `onUpdate()` returns a function with `Symbol.dispose`, so `using stop = onUpdate(store, …)` stops at the end of the block. |
 | After 6.0 | Without a selector, `useJods(store)` re-renders only when a value the component read has changed. |
 | 6.1 | `ancestor()` throws when no parent matches. Pass `{ optional: true }` to get `null`. Prefer `const { tabs } = ancestor(this, XTabs);`. |
 | After 6.1 | Nested reads in `useJods()` follow the same rule as `computed()` and `onUpdate()`. Reading `user.name` from the value it returns does not re-render when `user.age` changes. `useJods` from `jods/preact` follows the same rule, so it no longer re-renders after every store change. |
@@ -207,16 +210,16 @@ Look for what you use:
 | `cart.setState({ … })` | It is gone. Write the keys, `cart.note = "Gift"`, or several with `Object.assign(cart, { … })`. One turn is already one undo step; across turns use `history(store, { throttleMs })`. Leave out `computed()` keys: writing one throws. |
 | `jods/remix` or `jods/react-router` | Both are gone. Use the loaders and actions of your framework, and a plain `store()` with `jods/react`: [what to use now](./guides/remix-react-router#from-version-4). |
 | `back()`, `forward()`, `canBack` or `canForward` of `history()` | They are gone. `undo()`, `redo()`, `canUndo` and `canRedo` do the same. |
-| The same function given to `onUpdate()` or `subscribe()` twice | It now runs twice, and each call returns its own function to stop it. Before, the second call added nothing. |
+| The same function given to `onUpdate()` twice | It now runs twice, and each call returns its own function to stop it. Before, the second call added nothing. |
 | `key=${…}` on an element inside other markup | With a new key, jods now makes that element again, so typed text in it is gone. Before, it was only an attribute. If you need the attribute, call it `data-key`. |
-| `json(store)` or `store.getState()` in `render()` | The element now follows the store, and renders after every change to it. [What to do instead](./guides/performance-best-practices) |
+| `json(store)` in `render()` | The element now follows the store, and renders after every change to it. [What to do instead](./guides/performance-best-practices) |
 | A store inside another store | What listens to the outer store, such as `history`, now also notices changes that you make through the inner one. |
 
 TypeScript shows the first four as errors, but not a function whose parameter is optional. In JavaScript, search for `jods/remix`, `jods/react-router`, `setState(`, `onUpdate(`, `subscribe(`, `.back(`, `.forward(`, `canBack` and `canForward`.
 
 :::warning A function that only passes the state on does not throw
 
-`cart.subscribe(state => localStorage.setItem("cart", JSON.stringify(state)))` now saves the word `undefined` in place of the data, without an error. Write `JSON.stringify(json(cart))`, or use [`persist`](./guides/save-and-share). In development, the console names the mistake. A function that reads `state.count` throws when it runs.
+`onUpdate(cart, state => localStorage.setItem("cart", JSON.stringify(state)))` now saves the word `undefined` in place of the data, without an error. Write `JSON.stringify(json(cart))`, or use [`persist`](./guides/save-and-share). In development, the console names the mistake. A function that reads `state.count` throws when it runs.
 
 :::
 

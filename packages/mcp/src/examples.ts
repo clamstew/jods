@@ -735,6 +735,8 @@ export function connect(socket: Link) {
       'Say what is allowed, not what is forbidden. path[2] !== "locked" does not protect that field: somebody can send the whole row, and then path ends at its id.',
       "Whoever connects can read all of the store. So: one store for each board or room, and check who it is before serve().",
       "The server can change the store directly too, such as list.todos.push(todo). Every page sees it.",
+      "It is one process that stays on, and its file is on a disk that stays (a volume). One server at a time for a file. If a change cannot be written it ends with an error, so let something start it again.",
+      "Bun, Deno and Cloudflare have WebSockets of their own: https://jods.run/guides/save-and-share#where-it-runs",
     ],
   },
   stream: {

@@ -16,7 +16,7 @@ type AnyStore = Record<string, any> & {
 function createStoreWithTarget<T extends Record<string, any>>(
   initial: T
 ): { s: T & AnyStore; target: Record<string, unknown> } {
-  const s = store(initial) as T & AnyStore;
+  const s = store(initial) as any as T & AnyStore;
   return { s, target: bare(s) };
 }
 

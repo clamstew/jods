@@ -27,8 +27,9 @@ onUpdate(user, () => {
   before = now;
 });
 
-user.first = "Ash"; // logs { first: { __old: "Pip", __new: "Ash" }, full: … }
+user.first = "Ash";
 user.tags.push("forager");
+// both at once, a moment later: { first: { __old: "Pip", __new: "Ash" }, tags: …, full: … }
 
 json(user); // { first: "Ash", last: "Hazel", tags: ["forager"], full: "Ash Hazel" }
 ```

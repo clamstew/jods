@@ -54,7 +54,7 @@ Changez maintenant un fait :
 stash.acorns = 10;
 ```
 
-`missing` vaut 0, `full` vaut true, et le titre de l'onglet affiche « Full! ». Un instant plus tard, la page aussi. La ligne qui a fait le changement ne sait rien d'eux.
+`missing` vaut 0, et `full` vaut true. Un instant plus tard, le titre de l'onglet et la page affichent « Full! ». La ligne qui a fait le changement ne sait rien d'eux.
 
 ## Pourquoi ne pas le faire à la main ?
 

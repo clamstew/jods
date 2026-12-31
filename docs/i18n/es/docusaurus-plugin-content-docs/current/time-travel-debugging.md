@@ -98,7 +98,7 @@ function Counter() {
 - **Pon en stores distintos lo que no debe deshacerse junto.**
 - **Después de deshacer, un cambio nuevo borra los pasos para rehacer.**
 - **Los valores `computed()` se adaptan.** Se vuelven a calcular con el estado restaurado.
-- **Un `Date`, `Map` o `Set` lo sigue siendo** cuando lo sustituyes. Un cambio en un `Map` o `Set` no es un paso, tampoco cuando pones uno nuevo: para poder deshacerlo, usa listas y objetos simples. Los métodos añadidos y los valores calculados se quedan (sin pasos fantasma). Un valor calculado sustituido vuelve con `undo()`. El texto guardado que se convierte en un `Date` al cargar o hidratar no es un paso.
+- **Un `Date`, `Map` o `Set` lo sigue siendo** cuando lo sustituyes. Un cambio en un `Map` o `Set` no es un paso: para poder deshacerlo, pon uno nuevo, o usa listas y objetos simples. Los métodos añadidos y los valores calculados se quedan (sin pasos fantasma). Un valor calculado sustituido vuelve con `undo()`. El texto guardado que se convierte en un `Date` al cargar o hidratar no es un paso.
 
 :::note Las mutaciones in situ de `Date` no se deshacen
 

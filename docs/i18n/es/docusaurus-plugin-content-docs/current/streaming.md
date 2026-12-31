@@ -48,7 +48,7 @@ También puedes pasar el manejador de mutación como 3.er argumento (las opcione
 stream(socket, chat, (msg, store) => {
   store.messages.push(msg);
   store.lastAt = Date.now();
-});
+}, { parseJson: true });
 ```
 
 ## Fuentes admitidas

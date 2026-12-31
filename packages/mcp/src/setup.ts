@@ -111,10 +111,13 @@ function starter(answers: SetupAnswers, helper: Helper): string {
     !isElement && `import { useJods } from "${helper}";`,
     answers.history && `import { history } from "jods/history";`,
     // For a shared store, both come from jods/live
-    answers.persist && `import { persist } from "${answers.sync ? "jods/live" : "jods/persist"}";`,
+    answers.sync
+      ? `import { ${answers.persist ? "persist, " : ""}sync } from "jods/live";`
+      : answers.persist && `import { persist } from "jods/persist";`,
     "",
     "const counter = store({ count: 0 });",
     answers.persist && `persist(counter, "counter");`,
+    answers.sync && `sync(counter, "/live"); // its server: get_jods_example, topic live-server`,
     answers.history && "const counterHistory = history(counter);",
     "",
   ].filter((line) => typeof line === "string");

@@ -48,7 +48,7 @@ Vous pouvez aussi passer le gestionnaire de mutation comme 3e argument (les opti
 stream(socket, chat, (msg, store) => {
   store.messages.push(msg);
   store.lastAt = Date.now();
-});
+}, { parseJson: true });
 ```
 
 ## Sources prises en charge

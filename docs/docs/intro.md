@@ -77,7 +77,7 @@ function AcornStash() {
 }
 ```
 
-The component renders again when the store changes.
+The component renders again when something that it read changes.
 
 ## Do more with the same object
 

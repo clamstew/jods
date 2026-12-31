@@ -114,7 +114,7 @@ const board = store({
 board.people[101].name = "Alicia"; // correct everywhere at once
 ```
 
-Il en va de même pour l'élément sélectionné ou ouvert : gardez son identifiant, pas l'objet. Après `list.selected = list.rows[0]`, un même objet est à deux endroits. Un changement de l'un ne se voit dans l'autre que jusqu'à un rechargement ou une annulation : ce sont alors deux objets.
+Il en va de même pour l'élément sélectionné ou ouvert : gardez son identifiant, pas l'objet. Après `list.selected = list.rows[0]`, un même objet est à deux endroits. Un changement de l'un ne se voit dans l'autre que jusqu'à un rechargement : ce sont alors deux objets.
 
 ```js
 list.selectedId = list.rows[0].id;
