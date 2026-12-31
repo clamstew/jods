@@ -89,7 +89,7 @@ class CartCount extends JodsElement {
 | No key, as in `persist(todos)` | A key is needed. Version 6 took `"jods"`, so `persist(todos, "jods")` loads that |
 | `debounceMs`, `throttleMs` | Nothing. It is saved when the code that changes something is done |
 | `onError` | [`open`](./guides/save-and-share#on-this-device) of what `persist()` gives back is `false` while nothing can be saved |
-| `clearPersisted()` | `localStorage.clear()`, and then `location.reload()` |
+| `clearPersisted()` | `localStorage.clear()`, and then `location.reload()`. If the same click changes data too, call `flush()` first |
 | A test in Node that saves | It needs a page, for example from `jsdom`. Where there is no `document`, `persist()` does nothing |
 | `sync(socket, todos)` from `jods/sync`, and a server that passes messages on | `sync(todos, "/live")` on the page, and `serve(todos, socket)` from `jods/live/server` on the server |
 | `protect`, `allowKeys`, `validateSchema` | [`canWrite`](./guides/save-and-share#who-may) on the server. What others should not see goes into another store |
@@ -244,7 +244,7 @@ onUpdate(cart, () => {
 - One object in two places, as after `list.selected = list.rows[0]`: a change to one shows in the other, also in `json()`. In a store that is saved or shared, they are two objects, so [keep the id](./faq#selected-item).
 - `value=${…}` works on a `<textarea>` and a `<select>`. For a `<select>` in a form with `reset()`, use [`?selected=`](./faq#forms) on the options.
 - An `onUpdate()` that reads only a `computed()` runs only when its value changes.
-- A getter in a store, `get total() { … }`, stays up to date. Before, it kept its first value. `json(cart)` has its value, and `JSON.stringify(cart)` leaves it out, as with `computed()`. In an object further inside, such as a row, it becomes a plain value after a reload or an undo, so use a function there.
+- A getter in a store, `get total() { … }`, stays up to date. Before, it kept its first value. `json(cart)` has its value, and `JSON.stringify(cart)` leaves it out, as with `computed()`. In an object further inside, such as a row, it becomes a plain value after a reload or an undo, and with `jods/live` it is gone, so use a function there.
 
 ## Within version 4 {#within-4}
 

@@ -27,17 +27,17 @@ All against 6.2.1. With 6.2.3 a page that saves has 4 to 7 B more.
 
 | | 6.2.1 | 7 |
 | --- | --- | --- |
-| Store | 2,981 B | 1,991 B |
-| Page: store, element, `html` | 7,266 B | 6,175 B |
-| The same page, and it saves its data | 8,753 B | 7,752 B |
-| That page, with undo | 10,142 B | 9,298 B |
-| The first page, saved and shared with everybody | 12,477 B | 12,960 B |
-| The to-do app of the scorecard ([#683](https://github.com/clamstew/jods/issues/683)), all of its JavaScript | 7,713 B | 6,627 B |
-| The ten small apps of the agent benchmark, all together ([`compare/ten.mjs`](./compare/ten.mjs)) | 104.9 kB | 91.8 kB |
+| Store | 2,981 B | 2,183 B |
+| Page: store, element, `html` | 7,266 B | 6,370 B |
+| The same page, and it saves its data | 8,753 B | 7,942 B |
+| That page, with undo | 10,142 B | 9,623 B |
+| The first page, saved and shared with everybody | 12,477 B | 13,182 B |
+| The to-do app of the scorecard ([#683](https://github.com/clamstew/jods/issues/683)), all of its JavaScript | 7,713 B | 6,825 B |
+| The ten small apps of the agent benchmark, all together ([`compare/ten.mjs`](./compare/ten.mjs)) | 104.9 kB | 94.1 kB |
 
-The repairs after the reviews (see below) cost 75 B in the store and about 200 B on a page.
+The repairs after the reviews (see below) cost 267 B in the store, about 400 B on a page, and about 730 B on one that saves. A part of them repairs what 6.2.3 does wrong too.
 
-In the scorecard, the same to-do app with Lit has 6,796 B. None of the seven other libraries there brings the changes of other people, or has undo.
+In the scorecard, the same to-do app with Lit has 6,796 B, so 29 less. None of the seven other libraries there brings the changes of other people, or has undo.
 
 **The same team board** with offline, live and undo, whole app ([`compare/`](./compare)):
 
@@ -58,15 +58,32 @@ Both pass the same 20 checks in a browser, with two people, a tunnel and a serve
 
 It did not save tokens, and by hand the page is much smaller. What gets shorter is what somebody has to read afterwards.
 
-**Speed,** 1,000 rows in Chromium, milliseconds, middle of 11 rounds (`compare/page.mjs`):
+**Speed, size and memory next to other libraries.** The same table with 1,000 rows, in Chrome. Milliseconds until the browser has placed everything, middle of 7 rounds, measured on December 31 ([`compare/others`](https://github.com/clamstew/jods/tree/claude/seven-reviews/experiments/seven/compare/others) on the branch of the reviews):
 
-| | create | change one | every tenth | select | swap | reverse | remove | add 1,000 |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| jods 6.2.1 | 29.0 | 2.9 | 14.3 | 1.0 | 3.6 | 32.5 | 3.7 | 50.2 |
-| **jods 7** | 29.8 | 2.9 | 13.6 | 1.0 | 3.8 | 30.1 | 3.3 | 51.1 |
-| Preact with signals | 32.5 | 2.0 | 13.1 | 0.8 | 3.7 | 31.1 | 3.3 | 44.9 |
+| | create | change one | every tenth | select | swap | reverse | remove | add 1,000 | gzip | memory, JavaScript |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| **jods 7** | 29.0 | 3.1 | 15.3 | 0.8 | 3.4 | 30.5 | 2.6 | 30.3 | 6.2 kB | 652 kB |
+| The same file once more | 31.2 | 3.0 | 11.4 | 0.8 | 3.5 | 27.8 | 2.9 | 30.5 | | 653 kB |
+| jods 7, one element per row | 33.5 | 2.3 | 11.4 | 0.8 | 3.1 | 32.1 | 2.7 | 40.6 | 6.3 kB | 1,130 kB |
+| jods 6.2.1 | 29.8 | 3.0 | 13.5 | 1.0 | 3.5 | 31.8 | 2.9 | 36.1 | 7.3 kB | 785 kB |
+| Solid 1 | 28.3 | 2.1 | 11.2 | 0.3 | 2.6 | 31.1 | 2.3 | 31.1 | 5.3 kB | 1,036 kB |
+| Solid 2 | 29.1 | 2.1 | 11.9 | 0.3 | 2.5 | 28.4 | 2.1 | 32.5 | 22.4 kB | 1,028 kB |
+| Vue 3.6 rc, Vapor | 29.8 | 2.4 | 13.0 | 0.3 | 3.0 | 28.9 | 2.2 | 34.2 | 19.4 kB | 908 kB |
+| Vue 3.5 | 31.5 | 2.6 | 11.8 | 0.6 | 3.2 | 28.2 | 2.8 | 39.1 | 21.6 kB | 1,335 kB |
+| Svelte 5 | 28.2 | 2.3 | 13.2 | 0.7 | 3.0 | 50.6 | 2.5 | 34.0 | 14.0 kB | 1,437 kB |
+| Preact with signals | 34.2 | 2.1 | 10.9 | 0.7 | 3.2 | 30.5 | 3.0 | 35.4 | 8.7 kB | 4,531 kB |
+| Lit | 35.1 | 2.6 | 12.1 | 1.6 | 3.7 | 32.1 | 3.0 | 41.0 | 6.7 kB | 774 kB |
+| React 19, `memo` | 32.8 | 3.1 | 12.0 | 0.6 | 32.5 | 32.2 | 2.5 | 36.7 | 67.5 kB | 1,755 kB |
+| By hand | 26.7 | 2.0 | 9.9 | 0.2 | 2.5 | 31.1 | 2.0 | 30.0 | 0.5 kB | 192 kB |
 
-So it is as fast as before, within the noise. **Memory** for these rows: 630 kB of JavaScript. 6.2.1 needs 795 kB, Preact with signals 4,127 kB.
+The two rows with the same file show how much is chance. What can be said:
+
+- **Large changes:** as fast as the fastest here. Most of the time is the browser's
+- **Small changes in a long list:** slower than Solid and Vapor, by 0.6 to 0.9 ms of its own time. When one row changes, jods runs the code of all rows again and writes only what is different. An element per row halves that, and needs more memory
+- **Size and memory:** only Solid 1 is smaller, and no other library here needs less memory for its JavaScript
+- **Next to 6.2.1:** the same speed, 1 kB less code, 17 % less memory
+
+*Tried and left out:* `rows.map()` without asking the proxy twice for each row. It takes 12 to 20 % off the own time of small changes, 0.2 ms here, and costs 118 B on every page.
 
 **Shared data,** 10,000 rows, milliseconds (`random/speed.mjs` in Node, middle of three runs):
 
@@ -98,7 +115,7 @@ And two short forms, which are new: a component can be a function, `define("my-a
 
 In the ten small apps only the lines about saving changed. Six of them save, and these have 51 lines less in all. They pass 185 of 185 hidden checks, the same as with 6.2.1. Both tutorials run without a change.
 
-**The older tests:** 1,119 of them failed at first. A script rewrote what only needed a `flush()` or another name ([`scripts/trial`](../../scripts/trial)), the rest I read one by one. Now all 2,810 tests on the branch pass. 51 say something else than before: [`changed.md`](../../scripts/trial/changed.md) has the reason for each, and [#689](https://github.com/clamstew/jods/issues/689) asks for a second look.
+**The older tests:** 1,119 of them failed at first. A script rewrote what only needed a `flush()` or another name ([`scripts/trial`](../../scripts/trial)), the rest I read one by one. Now all 2,853 tests on the branch pass. 51 say something else than before: [`changed.md`](../../scripts/trial/changed.md) has the reason for each, and [#689](https://github.com/clamstew/jods/issues/689) asks for a second look.
 
 ## Is it right?
 
@@ -133,6 +150,8 @@ In the first four, "changes" are moments in which somebody writes something. In 
 
 A page that comes back with the **Back button** is a case of its own: browsers keep it in memory as it was. Firefox and WebKit do not tell it what was saved meanwhile, so jods looks itself. With a connection to a server it is online again and has everything after about half a second ([`blind/back.mjs`](./blind/back.mjs)).
 
+**Components and undo,** by chance too: [`random/components.mjs`](./random/components.mjs) changes a store in all kinds of ways, and after each step an element that was there all the time has to show the same as a new one. Once with elements and `html` (2,078 programs, 51,950 steps), once with `useJods()` and React, with `Suspense`, transitions and `StrictMode` (77 programs, 1,540 steps). A row with a `key` also has to stay the same element. [`random/histories.mjs`](./random/histories.mjs) compares several `history()` at once with a model (38,106 programs, 1.14 million steps). None wrong. The one with React finds mistakes in the code from before the reviews, and the one with elements finds those that I made in it on purpose.
+
 The HTML of a server is taken over right in 30,000 random templates in jsdom and 12,000 in Chromium.
 
 **I found and repaired 53 mistakes in my own code** before others looked at it. Most came up once in 10,000 programs or less often. Four came from reading the older tests, several from a test for each sentence of the guide, and one from a random test of 6.x ([`scripts/fuzz`](../../scripts/fuzz)) that I had not run against 7.0 before. For example:
@@ -157,11 +176,11 @@ To compare the data at the end is not enough: by then most things are right agai
 
 Besides: `random/by-hand.mjs` and `random/connection.mjs` (single cases), `app/test.mjs` (a real server that is killed and started again), `page/test.mjs`, `usage-test.mjs` (runs the code of the guide), `blind/away.mjs` (how long the page needs after an outage: at most 7.5 seconds after 120 without a server). All that open a browser take another one with `BROWSER=firefox`: see [`browser.mjs`](./browser.mjs). I broke the code on purpose in many places to see that the checks notice it.
 
-## What eight reviewers found
+## What eleven reviewers found
 
 On December 31 eight new agents read the branch, each one part of it: the core, saving, undo, the server, elements and `html`, the docs as a newcomer, the way from 6.x, and other libraries. They wrote programs of their own. All of it is in [#707](https://github.com/clamstew/jods/issues/707), with what is repaired and what is open, and their programs are on the branch [`claude/seven-reviews`](https://github.com/clamstew/jods/tree/claude/seven-reviews/experiments/seven/reviews).
 
-They found about 50 mistakes that my own checks had not found. For example:
+The first eight found about 50 mistakes that my own checks had not found. For example:
 
 - `rows = rows.filter(…)`, then another tab adds a row, then Undo: the new row was gone
 - A list used directly, `` html`${s.tags}` ``: after `push()` the page did not show the new one. 6.2.3 does that too
@@ -169,7 +188,17 @@ They found about 50 mistakes that my own checks had not found. For example:
 - `useJods(store, selector)` did not hear of a second store that the selector reads
 - A page could send the server more than it should have to keep
 
-All that is serious is repaired, each with a test that fails without the repair: [`src/__tests__/review`](../../src/__tests__/review). One of their random tests is part of [`random/all.sh`](./random/all.sh) now. It found four more in `jods/persist` on the same day, one of them made by a repair of mine. **What I take from that:** my own programs asked what I had thought of. Before 7.0 is released, people who did not write it should try to break it once more.
+All that is serious is repaired, each with a test that fails without the repair: [`src/__tests__/review`](../../src/__tests__/review). One of their random tests is part of [`random/all.sh`](./random/all.sh) now. It found four more in `jods/persist` on the same day, one of them made by a repair of mine. **What I take from that:** my own programs asked what I had thought of.
+
+**Later that day, three more agents** looked at those repairs and at what nobody had looked at. They found 25 mistakes more. Three of them were made by the repairs of the first round, and four are in 6.2.3 too ([`for-6.2.4.mjs`](./for-6.2.4.mjs) shows what 6.2.3 does wrong). For example:
+
+- `<select value=${s.city}>` showed and sent the wrong city when its options changed in the same moment. 6.2.3 does that too
+- `json()` gave wrong data after its copy was put into a store and changed there, so a Reset button did not reset. 6.2.3 does that too
+- An object with a getter, where the saved data has a value: after the second page load, what was saved was gone
+- `localStorage.clear()` and a change in the same click: another open tab brought the old data back
+- A store that lives long, put into many short ones, kept all of them in memory
+
+These are repaired too, with a test each. What is not, is under "Known limits". The second round found fewer serious things than the first, but not none. Before 7.0 is released, people who did not write it should try to break it once more.
 
 ## What an independent review found before that
 
@@ -199,7 +228,10 @@ Clay asked for a second look by another model. It got my ideas before I built th
 - A device remembers the last 999 deletions, for 30 days at most. A tab that heard nothing for longer can bring a row back. And undo skips a step when the deletion is that old and somebody wrote at the same place since
 - A server that loses power can lose the last seconds
 - `persist()` uses `localStorage`, so about 5 MB
+- `jods/persist`: a tab that empties the storage, changes nothing and stays open can write its changes of the last minute into what another tab saves next. So change the store too, or load the page again
+- `jods/persist`: undo takes back an older step when another tab took the row of the last step out and put it back
 - Everybody who connects can read the whole store: one store for each room
+- A list or an object from `static props` that is put into a store is the same one for all elements in production, and one for each in development. Development says that once
 - To open the page itself without a connection needs a service worker. That is not part of this
 - Different data in the code on two sides: what was saved counts, then what the server has
 

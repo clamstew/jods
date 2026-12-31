@@ -10,7 +10,7 @@ import { also, follow, text } from "./follow";
 // the last texts that are in it, one of each tab. They are lines of spaces and tabs, which mean nothing in JSON. A tab that does
 // not find its last name there makes its last changes again, on top of what is there now. A name is a number: 40 bits for the tab, 8 that count.
 // Two tabs with the same number would write in turns without end. With 24 bits, that was 1 of 17 million pairs.
-// Old names go. So when all places are taken, only a change of the last minute can be one that another tab has replaced just now.
+// Old names go, and the storage can be emptied. So only a change of the last minute can be one that another tab has replaced just now.
 const most = 32;
 const line = (n: number) => (2 ** 48 + n).toString(2).slice(1).replace(/0/g, " ").replace(/1/g, "\t");
 const names = (saved: string): string[] => saved.match(/^[ \t]{48}$/gm) || [];
@@ -27,7 +27,8 @@ export function persist(store: object, key: string, storage?: Storage): (() => v
   const tab = Math.floor(Math.random() * 2 ** 40) * 256, isOurs = (name: string) => name.slice(0, 40) === line(tab).slice(0, 40);
   // known: what is in the storage, and base: the JSON in it. shown: what the store had when we looked last, and seen: its number then
   // mine: the last changes that were made here: a name, the store before and after, and when it was saved. busy: we load
-  let known = "", base: string | undefined, shown: string | undefined, seen = 0, mine: [name: string, was: string, now: string, at?: number][] = [], count = 0, last = false, busy = false;
+  // all: the last names that were there. What they stand for is here too, so they are in our next text, also when the storage was emptied since
+  let known = "", base: string | undefined, shown: string | undefined, seen = 0, mine: [name: string, was: string, now: string, at?: number][] = [], all: string[] = [], count = 0, last = false, busy = false;
   const show = () => {
     shown = text(store);
     seen = top(source).t!;
@@ -37,18 +38,19 @@ export function persist(store: object, key: string, storage?: Storage): (() => v
     if (!globalThis.document) return;
     try {
       const saved = disk().getItem(key) || "", has = names(saved), was = shown, old = seen;
-      if (!has[0]) mine = []; // it was emptied, or jods 6 wrote it, or somebody by hand
+      if (has[0]) all = has;
+      else mine = mine.filter(([, , , at]) => !at); // it was emptied, or jods 6 wrote it, or somebody by hand. What could not be saved is only here
       show();
       // What a subscriber writes in answer to another tab is no change of ours: that tab has a subscriber too
       if (busy) return;
       // A getter can give something else each time. It is only a change if something was written
       if (was !== undefined && was !== shown && old !== seen) {
-        // As long as it cannot be saved, all that is changed is one change
+        // As long as it cannot be saved, all that is changed is one change. But not what another tab did in between: it can be old when this is made again
         const open = mine[mine.length - 1];
-        if (open && !open[3]) open[2] = shown!;
+        if (open && !open[3] && open[2] === was) open[2] = shown!;
         else mine.push([line(tab + (count++ % 256)), was, shown!]);
       }
-      if (has.length >= most) mine = mine.filter(([, , , at]) => !at || at > Date.now() - 6e4);
+      mine = mine.filter(([, , , at]) => !at || at > Date.now() - 6e4);
       const more = mine.slice(mine.map(([name]) => has.includes(name)).lastIndexOf(true) + 1);
       if (saved !== known) {
         known = saved;
@@ -70,12 +72,12 @@ export function persist(store: object, key: string, storage?: Storage): (() => v
           } finally {
             busy = false;
           }
-          base = saved.split("\n")[0];
+          base = saved;
         }
       }
       // If the store answered to that, it is saved already
       if (known === saved && more[0]) {
-        const next = [shown, more[more.length - 1][0], ...has.filter((name) => !isOurs(name))].slice(0, most + 1).join("\n");
+        const next = [shown, more[more.length - 1][0], ...all.filter((name) => !isOurs(name))].slice(0, most + 1).join("\n");
         disk().setItem(key, next);
         known = next;
         base = shown;

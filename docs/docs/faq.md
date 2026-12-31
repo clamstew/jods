@@ -474,7 +474,7 @@ You need nothing for that. What changes in one moment is saved once. `jods/persi
 
 ### How do I delete saved data, for example at sign-out? {#delete-saved}
 
-`localStorage.clear()`, and then `location.reload()`. Without the reload, the next change would save everything that is still in the store.
+`localStorage.clear()`, and then `location.reload()`. Without the reload, the next change would save everything that is still in the store. Does the same click change data too, as `app.user = null`? Then call `flush()` before `clear()`.
 
 ## Live data {#live}
 
@@ -492,7 +492,7 @@ Other windows, iframes and workers work without a server, with a `BroadcastChann
 
 ### How do I show an AI answer or fast live data as it comes in, and let people stop it? {#streaming}
 
-`stream()` from `jods/stream` puts each part into the store. A Stop button must call the function it returned and also abort the `fetch`. If data comes too fast, `throttleMs: 200` collects it and applies it together. Nothing is dropped. [Example](./streaming)
+`stream()` from `jods/stream` puts each part into the store. A Stop button must call the function it returned and also abort the `fetch`. If data comes too fast, `throttleMs: 200` collects it and applies it together. Nothing is dropped, only what is still collected when someone presses Stop. [Example](./streaming)
 
 ## Languages, Remix and React Router {#more}
 

@@ -101,7 +101,7 @@ From 5.0 on, a `key` also works on an element further inside: with a new key, jo
 
 Smaller than `jods/html`, and more work to write: you make the elements in `build()` and change them in `render()`. See [When to use which](./web-components#when-to-use-which) for sizes. Keep classes in their own files ([Shared idioms](#shared-idioms)).
 
-```js
+```ts
 // counter-card.ts
 import { h } from "jods/h";
 import { JodsElement } from "jods/element";
@@ -139,19 +139,19 @@ XCounter.define("x-counter");
 - Other keys are HTML attributes: `null` / `undefined` / `false` remove the attribute; `true` sets `""`; otherwise `String(value)`. An `aria-` key writes `true` and `false` as `"true"` and `"false"`; `null` / `undefined` still remove it. `style` is a string attribute (`style: "color:red"`), not a style object.
 - Children: `null` / `undefined` / `false` / `true` are skipped (so `cond && h(...)` renders nothing). Arrays flatten at any depth. `Node`s append as-is. Other primitives become text nodes.
 
-`jods/h` creates **HTML elements only**. For SVG, use `jods/html` or `document.createElementNS`. Do not pass untrusted strings to `onclick` or `.innerHTML`. Put user text in children / `textContent`.
+`jods/h` creates **HTML elements only**. For SVG, use `jods/html` or `document.createElementNS`. In a template, write `href` in SVG, not the old `xlink:href`. Do not pass untrusted strings to `onclick` or `.innerHTML`. Put user text in children / `textContent`.
 
 ## Plain `jods/element` {#element}
 
 Same counter with raw DOM and no markup helper. `build(root)` runs **once** per instance; listeners live on the buttons; cache the `<b>`. Registration: [Shared idioms](#shared-idioms).
 
 ```js
-// counter-card.ts
+// counter-card.js
 import { JodsElement } from "jods/element";
 import { counter } from "./stores";
 
 class XCounter extends JodsElement {
-  build(root: HTMLElement | ShadowRoot) {
+  build(root) {
     const dec = document.createElement("button");
     const inc = document.createElement("button");
     dec.textContent = "-";
@@ -202,7 +202,7 @@ Three ways to pass props:
 2. **Parent-to-child binding** in `jods/html` (``.prop=${value}``) and `jods/h` (`h("x-badge", { label, maxItems, ".user": user })`)
 3. **Direct JS property assignment** after `createElement` / `querySelector` (works for objects, arrays, and functions too):
 
-```js
+```ts
 const badge = document.createElement("x-badge") as XBadge;
 // or: const badge = document.querySelector<XBadge>("x-badge");
 badge.label = "Orders";
@@ -345,7 +345,7 @@ import counterStyles from "./counter.css?inline";
 class XCounter extends JodsElement {
   static shadow = true;
   static styles = counterStyles;
-  build(root: HTMLElement | ShadowRoot) {
+  build(root) {
     const dec = document.createElement("button");
     const inc = document.createElement("button");
     dec.textContent = "-";

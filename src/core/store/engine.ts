@@ -18,6 +18,7 @@ export interface Watcher {
   d?: StoreSource; // d: own store, a subscriber follows this one as a whole when it takes another store
   q?: Set<StoreSource>; // q: the stores that ask it
   m?: number; // m: what G.made was when they were looked up
+  late?: boolean; // late: only in development, an element whose own update() can draw later
 }
 
 /** Something that can be read: an object of a store, a whole store, or a computed value. */
@@ -38,7 +39,9 @@ export interface StoreSource extends Source {
   i?: Set<(n: any, key?: any, value?: any, gone?: boolean) => void>; // i: runs in the write, before the object of the node changes
   e?: Set<() => void>; // e: runs in the write, after it. For React: a field that gets its text later moves the caret
   up?: StoreSource; // up: it is inside of another store, or has that one inside. See top()
-  in?: Set<StoreSource>; // in: the stores that it was put into
+  in?: Set<WeakRef<StoreSource>>; // in: the stores that it was put into. ref: this one, for the `in` of others
+  ref?: WeakRef<StoreSource>;
+  born: number; // born: which of the stores is older?
   turn?: (s: StoreSource) => any; // turn: jods/live. Gives an undo step of `s`, this one or one inside of it, for the turn that begins now
   wrap(o: any): any;
 }
@@ -60,22 +63,39 @@ export const top = (s: StoreSource): StoreSource => {
   while (s.up) s = s.up;
   return s;
 };
-/** `v` is in `s` now, with all that is in it. seen: it was looked at. Gives `v`. */
-export const contains = (s: StoreSource, v: any, seen?: Set<any>): any => {
+/** Can this object not be changed in a store? It is frozen, or json() gave it out and will give it out again. */
+const cold = (v: any): boolean => Object.isFrozen(v) || !!G.copies?.get(v)?.out;
+/** `v` is in `s` now, with all that is in it. seen: what was looked at. Gives `v`, or a copy if it is cold: what is in a store can be changed. */
+export const contains = (s: StoreSource, v: any, seen?: Map<any, any>): any => {
   const n = nodeOf(v); // 0: there is nothing in it. undefined: it is new
-  if (n && n.s.x === n) {
-    const a: any = top(s), b: any = top(n.s);
-    (n.s.in ||= new Set()).add(s);
+  if (n && n.s.x !== n) return cold(n.o) ? contains(s, n.o, seen) : v; // Immer freezes the parts of a store that it did not change, too
+  if (n) {
+    let a: any = top(s), b: any = top(n.s);
+    (n.s.in ||= new Set()).add((s.ref ||= new WeakRef(s)));
     if (a !== b) {
+      // The older one stands for both. So one that lives long and is put into many others does not hold them, and top() stays short
+      if (a.born > b.born) [a, b] = [b, a];
       b.up = a;
       a.t = Math.max(a.t, b.t);
       b.t = undefined; // changed() has to ask v() then
       for (const k of "whie") b[k]?.forEach((x: any) => (a[k] ||= new Set()).add(x) && x.q?.add(a)); // q: so that stop() finds it there
     }
-  } else if (n === undefined && isPlain(v) && (seen ||= new Set()).size < seen.add(v).size)
-    for (const k in v) contains(s, Array.isArray(v) ? v[k as any] : valueAt(v, k), seen); // a getter does not run
+  } else if (n === undefined && isPlain(v)) {
+    seen ||= Object.assign(new Map(), { of: v });
+    const had = seen.get(v), list = Array.isArray(v);
+    if (had) return had;
+    const is = cold(v);
+    seen.set(v, (v = is ? (list ? [...v] : { ...v }) : v));
+    if (is) (thawed ||= new WeakMap()).set(v, seen);
+    for (const k in v) {
+      const x = list ? v[k as any] : valueAt(v, k), y = contains(s, x, seen); // a getter does not run
+      if (x !== y) v[k] = y;
+    }
+  }
   return v;
 };
+/** For each copy that contains() made: what all copies of that time have in common. of: what was written, as long as nobody changed one of them. */
+let thawed: WeakMap<object, any> | undefined;
 /** What is stored at `k`, without running a getter. */
 export const valueAt = (o: any, k: PropertyKey): any => Object.getOwnPropertyDescriptor(o, k)?.value;
 /** The object behind a proxy. A store inside a store stays one: it tells its own readers. */
@@ -173,7 +193,8 @@ export const wake = (n: Node, key?: PropertyKey, keys?: boolean): void => {
     n.k = 0;
     n.a = gen;
   }
-  const copy = G.copies?.get(n.o);
+  const copy = G.copies?.get(n.o), frozen = thawed?.get(n.o);
+  if (frozen) frozen.of = 0;
   if (copy) {
     copy.old = 1;
     if (copy.up) G.round++;
@@ -318,10 +339,11 @@ class Node implements Source {
   }
   set(o: any, k: string, v: any) {
     if (typeof k === "symbol") return Reflect.set(o, k, v); // a Symbol key is not in JSON. So nobody hears of it, and it is not saved, sent or taken back
-    v = contains(this.s, raw(v));
+    const old = Object.getOwnPropertyDescriptor(o, k), c = old?.value, from = raw(v);
+    if (from && thawed?.get(c)?.of === from) return true; // the same frozen object again
+    v = contains(this.s, from);
     if (process.env.NODE_ENV !== "production") checkStoreStateSerializable(v, path(this.s, o, k), this.s);
-    const old = Object.getOwnPropertyDescriptor(o, k);
-    const c = old?.value; // a computed value is read-only, unless it has a setter
+    // c: a computed value is read-only, unless it has a setter
     if (c?.[COMPUTED_SYMBOL] && !v?.[COMPUTED_SYMBOL]) return !!c.set && (c.set.call(this.x, v), true);
     if (old && !old.get && !old.set && Object.is(c, v)) return true;
     note(this, k, v);
@@ -401,9 +423,10 @@ export const assign = (store: any, part: any): void => {
   }
 };
 
+let count = 0;
 export function createStore(initial: any): any {
   if (process.env.NODE_ENV !== "production") checkStoreStateSerializable(initial);
-  const nodes = new WeakMap<object, Node>(), s = { t: 0, w: new Set(), v: () => top(s).t, wrap(o: any) {
+  const nodes = new WeakMap<object, Node>(), s = { t: 0, born: ++count, w: new Set(), v: () => top(s).t, wrap(o: any) {
     o = raw(o);
     let n = nodeOf(o);
     if (n !== undefined || !isPlain(o)) return o; // 0: it is no object. Or it is a store
@@ -415,8 +438,8 @@ export function createStore(initial: any): any {
   const all: any = Object.getOwnPropertyDescriptors(initial);
   // A `get` is a computed value that keeps no result. So JSON, undo and what loads data leave it alone.
   for (const k in all) {
-    const { get, set, enumerable } = all[k];
-    if (get) all[k] = { value: Object.assign(function (this: any) { return get.call(this); }, { [COMPUTED_SYMBOL]: true, set }), enumerable, configurable: true, writable: true };
+    const { get, set, enumerable, value } = all[k];
+    if (get || !set) all[k] = { value: get ? Object.assign(function (this: any) { return get.call(this); }, { [COMPUTED_SYMBOL]: true, set }) : value, enumerable, configurable: true, writable: true }; // `initial` can be frozen
   }
   s.x = new Node(Object.defineProperties({}, all), s);
   nodes.set(s.x.o, s.x);

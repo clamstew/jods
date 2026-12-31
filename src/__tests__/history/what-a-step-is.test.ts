@@ -225,3 +225,26 @@ it("an invalid date that is set again is no step", async () => {
   await turn();
   expect(at(h)).toEqual([false, false, 0, 0]);
 });
+
+it("data that comes again, and is made the same as before in that turn, is no step", async () => {
+  const load = () => [{ id: 2, tags: ["b"] }, { id: 1, tags: ["a"] }], tidy = () => s.rows.sort((a, b) => a.id - b.id).forEach((row) => row.tags.push("new"));
+  const s = store({ rows: load(), user: { name: "Ann" } as { name: string; age?: number } });
+  tidy();
+  await turn();
+  const h = history(s);
+  for (let i = 0; i < 3; i++) {
+    s.rows = load();
+    tidy();
+    s.user = { name: "Ann", age: 1 };
+    delete s.user.age;
+    await turn();
+  }
+  expect(at(h)).toEqual([false, false, 0, 0]);
+  // But a row that was there before, in a new list, is
+  s.rows[1].tags.push("more");
+  s.rows = s.rows.filter(() => true);
+  await turn();
+  expect(at(h)).toEqual([true, false, 1, 1]);
+  h.undo();
+  expect(s.rows.map((row) => row.tags.join())).toEqual(["a,new", "b,new"]);
+});

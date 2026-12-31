@@ -67,7 +67,7 @@ TodoApp.define("todo-app");
       "Undo is .undo(), redo is .redo(). One turn is one step; `${h.currentIndex} / ${h.length}`; travelTo(h.length) is latest. Across turns, { throttleMs }.",
       "html: @event, .property (inputs, textarea, objects), ?attribute (on or off), attribute=${value}, key=${id} on a row's first element. Text is escaped. null and false show nothing. Return one template, never a bare list.",
       '@submit does not reload the page: no preventDefault(). Other buttons in a form need type="button".',
-      'Edit form with Save: <form @submit=${e => { todo.text = e.target.elements.text.value; e.target.reset(); }}> with <input name="text" value=${todo.text}>. Not .value= here: each render would put the saved text back. In a <textarea>: .defaultValue=. As a component, with a key: <main><todo-edit key=${todo.id} .todo=${todo}></todo-edit></main> (before 5.0, key only works in its own html: ${html`<todo-edit key=...>`}). No copied draft.',
+      'Edit form with Save: <form @submit=${e => { todo.text = e.target.elements.text.value; e.target.reset(); }}> with <input name="text" value=${todo.text}>. Not .value= here: each render would put the saved text back. A <textarea> takes value= too. As a component, with a key: <main><todo-edit key=${todo.id} .todo=${todo}></todo-edit></main> (before 5.0, key only works in its own html: ${html`<todo-edit key=...>`}). No copied draft.',
       "Props: static props = { todo: null as any }, render({ todo }: typeof TodoRow.props), and <todo-row .todo=${todo}>.",
       "Own UI: state = store({ open: false }). Plain fields not reactive (_x/#x). Share: import, prop, ancestor().",
       // Without this server, that page has no other topics: page.ts leaves these two notes out.
@@ -101,11 +101,12 @@ cart.total; // 10
   },
   subscribe: {
     subpath: "jods",
-    code: `import { store, onUpdate } from "jods";
+    code: `import { flush, onUpdate, store } from "jods";
 
 const counter = store({ count: 0 });
-const stop = onUpdate(counter, () => console.log(counter.count));
+const stop = onUpdate(counter, () => console.log(counter.count)); // 0
 counter.count++;
+flush(); // 1. Without it, stop() comes first and nobody hears of the change
 stop();
 `,
     notes: [
@@ -356,7 +357,7 @@ TodoPage.define("todo-page");
     notes: [
       "A form with a Save button: the page holds the draft, so no copy of it in a store.",
       "Several fields: Object.assign(todo, Object.fromEntries(new FormData(e.target))) takes all that have a name, as text. Convert numbers after it. A checkbox that is off is missing there: todo.done = e.target.elements.done.checked.",
-      "value= sets the start value, so typed text stays when the component renders or its row moves. .value= would put the saved text back. In a <textarea>, use .defaultValue=.",
+      "value= sets the start value, so typed text stays when the component renders or its row moves. .value= would put the saved text back. A <textarea> takes value= too.",
       "With the key, typed text stays with its item, and is not saved into another one. Also outside a list: <main><todo-edit key=${todo.id} .todo=${todo}></todo-edit></main>. Before 5.0, a key only works on the first element of its own html: <main>${html`<todo-edit key=${todo.id} .todo=${todo}></todo-edit>`}</main>.",
       "After reset(), the field shows the store again, also when an undo or another tab changes it.",
     ],
@@ -663,7 +664,7 @@ SettingsPanel.define("settings-panel");
       'For a store that others change too, take persist and sync from "jods/live": topic live. The call stays the same. One store, one of the two.',
       "open is false while the storage is full or blocked. The page goes on, and the console says so.",
       "Saved as JSON under that name: a Date comes back as text, and a test can write localStorage.settings before the page opens. Not for passwords or tokens: every script on the page can read them.",
-      'Signing out: localStorage.clear(), then location.reload(). For other open tabs, once in the app: addEventListener("storage", e => e.key === null && location.reload()).',
+      'Signing out: localStorage.clear(), then location.reload(). Does the same click change data too, as app.user = null? Then flush() from jods before clear(), or everything is saved again. For other open tabs, once in the app: addEventListener("storage", e => e.key === null && location.reload()).',
       "What was saved is loaded as it is, also what jods 6 or an older version of the app saved under that name. If the page needs a list, say so right after persist(): if (!Array.isArray(notes.list)) notes.list = [].",
     ],
   },
