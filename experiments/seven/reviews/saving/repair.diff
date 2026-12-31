@@ -1,0 +1,30 @@
+diff --git a/src/live/changes.ts b/src/live/changes.ts
+index 0a9ab510f..f92237836 100644
+--- a/src/live/changes.ts
++++ b/src/live/changes.ts
+@@ -435,7 +435,7 @@ const make = (store: any): Recorder => {
+     const old = was === is ? b : b.filter((x) => was.has(idOf(x)));
+     old.forEach((x, k) => {
+       const y = was === is ? a[k] : a[was.get(idOf(x))! - i];
+-      if (x !== y) compare(y, x, [...path, [x.id]]);
++      if (x !== y) compare(y, x, [...path, [idOf(x)]]);
+     });
+     if (was === is) return;
+     if (dry) return void change([...path, [0], null]); // show() looks at all of the list
+diff --git a/src/persist/follow.ts b/src/persist/follow.ts
+index 331b1b07c..82dee0c8f 100644
+--- a/src/persist/follow.ts
++++ b/src/persist/follow.ts
+@@ -45,7 +45,11 @@ export const follow = (to: any, was: any, now: any): void => {
+   if (list && rows.every((m, i) => !m.has(undefined) && m.size === lists[i].length)) {
+     // Each is there once, so the rows that are there stay, wherever they go
+     const [here, had, is] = rows;
+-    is.forEach((row, id) => here.has(id) && kind(row) && text(had.get(id)) !== text(row) && follow(here.get(id), was && had.get(id), row));
++    is.forEach((row, id) => {
++      if (!here.has(id) || text(had.get(id)) === text(row)) return;
++      if (kind(row) && kind(row) === kind(here.get(id))) follow(here.get(id), was && had.get(id), row);
++      else here.set(id, row); // it was a text, and is a row now, or the other way
++    });
+     now = both([...here.keys()], [...had.keys()], [...is.keys()]).map((id) => here.get(id) ?? is.get(id));
+     now.forEach((row: any, i: number) => to[i] === row || (to[i] = row));
+     was = undefined;

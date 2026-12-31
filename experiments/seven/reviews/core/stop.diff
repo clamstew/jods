@@ -1,0 +1,22 @@
+diff --git a/src/core/store/engine.ts b/src/core/store/engine.ts
+index 46e15b918..577ad846b 100644
+--- a/src/core/store/engine.ts
++++ b/src/core/store/engine.ts
+@@ -68,7 +68,7 @@ export const contains = (s: StoreSource, v: any, seen?: Set<any>): any => {
+       b.up = a;
+       a.t = Math.max(a.t, b.t);
+       b.t = undefined; // changed() has to ask v() then
+-      for (const k of ["w", "h", "i", "e"]) b[k]?.forEach((x: any) => (a[k] ||= new Set()).add(x));
++      for (const k of ["w", "h", "i", "e"]) b[k]?.forEach((x: any) => (a[k] ||= new Set()).add(x) && x.q?.add(a)); // q: so that stop() finds it there
+     }
+   } else if (n !== 0 && isPlain(v) && (seen ||= new Set()).size < seen.add(v).size)
+     for (const k in v) contains(s, Array.isArray(v) ? v[k as any] : valueAt(v, k), seen); // a getter does not run
+@@ -248,7 +248,7 @@ const each = (all: Set<any> | undefined, fn: (x: any) => void) => all?.forEach((
+ const ask = (w: Watcher): void => {
+   try {
+     // It can change what it read. Then it runs once more, and waits for the next write.
+-    for (let n = 2; w.o || changed(w); )
++    for (let n = 2; w.on && (w.o || changed(w)); ) // on: it can stop itself
+       if (n--) w.f();
+       else {
+         if (process.env.NODE_ENV !== "production") G.hint?.(w);

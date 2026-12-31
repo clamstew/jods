@@ -1,0 +1,9 @@
+import { store, onUpdate, flush, turn, json, computed, batch, six, history } from "./lib.mjs";
+const T = async (name, fn) => { try { const r = await fn(); console.log(name.padEnd(58), "→", typeof r === "string" ? r : JSON.stringify(r)); } catch (e) { console.log(name.padEnd(58), "→ THROWS", e.constructor.name, e.message.slice(0, 160)); } };
+await T("function value replaced", async () => { const s = store({ n: 1, format: (x) => "a" + x }); let seen = []; onUpdate(s, () => { seen.push(s.format(s.n)); }); s.format = (x) => "b" + x; await turn(); return seen; });
+await T("function value replaced in nested", async () => { const s = store({ n: 1, o: { format: (x) => "a" + x } }); let seen = []; onUpdate(s, () => { seen.push(s.o.format(s.n)); }); s.o.format = (x) => "b" + x; await turn(); return seen; });
+await T("function value replaced by a value", async () => { const s = store({ n: 1, f: () => 1 }); let seen = []; onUpdate(s, () => { s.n; seen.push(typeof s.f); }); s.f = 5; await turn(); return seen; });
+await T("function deleted", async () => { const s = store({ n: 1, f: () => 1 }); let seen = []; onUpdate(s, () => { s.n; seen.push(typeof s.f); }); delete s.f; await turn(); return seen; });
+await T("function in a list replaced", async () => { const s = store({ n: 1, l: [() => 1] }); let seen = []; onUpdate(s, () => { s.n; seen.push(s.l[0]()); }); s.l[0] = () => 2; await turn(); return seen; });
+await T("computed that uses a function value", async () => { const s = store({ rows: [3, 1, 2], by: (a, b) => a - b }); const sorted = computed(() => [...s.rows].sort(s.by)); const a = sorted().join(); s.by = (a, b) => b - a; return [a, sorted().join()]; });
+await T("function value only read", async () => { const s = store({ n: 1, f: () => 1 }); let seen = []; onUpdate(s, () => { seen.push(s.f()); }); s.f = () => 2; await turn(); return seen; });
