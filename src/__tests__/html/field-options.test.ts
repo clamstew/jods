@@ -48,7 +48,7 @@ it("what somebody has chosen again stays too", () => {
   const s = store({ size: "s", n: 0 }), root = document.createElement("div");
   const draw = () => render(root, html`<select value=${s.size}><option>s</option><option>m</option></select><input value=${s.size} />${s.n}`);
   draw();
-  const [select, input] = root.querySelectorAll<HTMLInputElement>("select, input");
+  const [select, input] = Array.from(root.querySelectorAll<HTMLInputElement>("select, input"));
   for (const text of ["m", "s"]) {
     select.value = input.value = text;
     if (text === "m") s.size = text; // saved
@@ -86,7 +86,7 @@ it("a <select> shows what the store has, or what a person has chosen since then:
     draw();
     const select = root.querySelector("select")!;
     for (let step = 0; step < 12; step++) {
-      const options = [...select.options].map((x) => x.value), to = options[pick(options.length || 1)];
+      const options = Array.from(select.options, (x) => x.value), to = options[pick(options.length || 1)];
       if (pick(2) && to && to !== select.value) {
         select.value = own = to;
         if (to === shown) own = null; // back to what we show: nobody can tell
