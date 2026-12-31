@@ -61,10 +61,17 @@ class Turn extends Map<any, [node: any, was: any, had: string[]]> implements Ste
   at() {
     return [...this].flatMap(([o, [, was]]) => this.differ(was, o).map((k): [any, any, any] => [o, k, valueAt(o, k)]));
   }
-  shows(v = this.root, seen = new Set()): any {
-    const o = bare(v), had = this.get(o);
-    if (had && this.differ(had[1], o, 1, true).length) return 1;
-    return list(o) && !seen.has(o) && seen.add(o) && (Array.isArray(o) ? o : Object.keys(o).map((k) => valueAt(o, k))).some((x) => this.shows(x, seen));
+  /** old: what was in the place of `v` before this turn, if `v` came in this turn. The two are compared then, not `v` with how it came. */
+  shows(v = this.root, old = v, seen = new Set()): any {
+    const o = bare(v), was = this.get(bare(old))?.[1] || bare(old);
+    if (!list(o) || seen.has(o)) return;
+    seen.add(o);
+    if (was !== o && this.differ(was, o, 1, true).length) return 1;
+    const had = was !== o && new Set(Object.keys(was).map((k) => raw(valueAt(was, k))));
+    return Object.keys(o).some((k) => {
+      const x = raw(valueAt(o, k));
+      return this.shows(x, !had || had.has(x) ? x : valueAt(was, k), seen);
+    });
   }
   join(next: any) {
     if (next instanceof Turn) for (const [o, had] of next) if (!this.has(o)) this.set(o, [...had]);
