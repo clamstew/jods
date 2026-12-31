@@ -1,0 +1,83 @@
+// What the reviewers of 7.0 found in `jods/html` (#707). Each of these failed before
+import { describe, expect, it, vi } from "vitest";
+import { define } from "../../element";
+import { html as plain, render } from "../../html";
+import { html } from "../../html/hydrate";
+import { computed, flush, store } from "../../index";
+
+const sent = (name: string, inside: string): HTMLElement => {
+  const el = document.createElement(name);
+  el.innerHTML = inside;
+  document.body.append(el);
+  return el;
+};
+
+describe("HTML from a server", () => {
+  it("what somebody typed or chose before our script was there stays, and what nobody touched follows the store", () => {
+    const s = store({ name: "Ann", mail: "a@b.c", on: false, note: "x" });
+    const el = sent("rv-form", '<input id="a" value="Ann"><input id="b" value="a@b.c"><input id="c" type="checkbox"><textarea>x</textarea>');
+    const [a, b, c] = Array.from(el.querySelectorAll("input")), t = el.querySelector("textarea")!;
+    a.value = "Ann Lee";
+    c.checked = true;
+    t.value = "x and more";
+    define("rv-form", () => html`<input id="a" value=${s.name}><input id="b" value=${s.mail}><input id="c" type="checkbox" ?checked=${s.on}><textarea value=${s.note}></textarea>`);
+    expect([el.querySelector("input") === a, a.value, b.value, c.checked, t.value]).toEqual([true, "Ann Lee", "a@b.c", true, "x and more"]);
+    s.mail = "new";
+    s.name = "Eva";
+    flush();
+    expect([a.value, b.value]).toEqual(["Ann Lee", "new"]);
+  });
+
+  it("an attribute that is there already is not written again: a video would load again", () => {
+    const el = sent("rv-video", '<video src="/a.mp4" title="old"></video>'), video = el.querySelector("video")!, seen: string[] = [];
+    const set = vi.spyOn(video, "setAttribute").mockImplementation((n) => void seen.push(n));
+    define("rv-video", () => html`<video src=${"/a.mp4"} title=${"new"}></video>`);
+    set.mockRestore();
+    expect([el.querySelector("video") === video, seen]).toEqual([true, ["title"]]);
+  });
+});
+
+it("value= follows the store, also when the browser writes the value in its own way", () => {
+  const s = store({ v: "#FF0000" }), root = document.createElement("div"), draw = () => render(root, plain`<input type="color" value=${s.v}>`);
+  draw();
+  const input = root.querySelector("input")!;
+  // jsdom does the same as a browser here
+  expect(input.value).toBe("#ff0000");
+  s.v = "#00FF00";
+  draw();
+  expect(input.value).toBe("#00ff00");
+  input.value = "#0000ff"; // somebody chose this
+  s.v = "#111111";
+  draw();
+  expect(input.value).toBe("#0000ff");
+});
+
+it("after an error in a nested template every place shows the new values", () => {
+  const s = store({ a: 1, bad: false }), root = document.createElement("div");
+  const inner = () => (s.bad ? [{ toString() { throw Error("bad"); } }] : "ok");
+  const draw = () => render(root, plain`<p>${inner()}</p><i title=${s.a}>${s.a}</i>`);
+  draw();
+  s.a = 2;
+  s.bad = true;
+  try { draw(); } catch { /* that is the point */ }
+  s.bad = false;
+  draw();
+  expect(root.innerHTML.replace(/<!--.*?-->/g, "")).toBe('<p>ok</p><i title="2">2</i>');
+});
+
+describe("the store", () => {
+  it("finds a row by the object itself too", () => {
+    const row = { id: 1 }, s = store({ rows: [{ id: 0 }, row] });
+    expect([s.rows.indexOf(row), s.rows.includes(row), s.rows.lastIndexOf(s.rows[0]), s.rows.indexOf({ id: 1 })]).toEqual([1, true, 0, -1]);
+  });
+  it("a function in the store is followed", () => {
+    const s = store({ by: (a: number, b: number) => a - b, rows: [2, 1] }), sorted = computed(() => [...s.rows].sort(s.by));
+    expect(sorted()).toEqual([1, 2]);
+    s.by = (a, b) => b - a;
+    expect(sorted()).toEqual([2, 1]);
+  });
+  it("a computed value can be the function of map()", () => {
+    const s = store({ n: 2 }), twice = computed(() => s.n * 2);
+    expect([1, 2].map(twice as any)).toEqual([4, 4]);
+  });
+});

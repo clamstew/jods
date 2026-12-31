@@ -137,7 +137,7 @@ const adopt = (result: any, at: Place, nested?: boolean): any => {
   if (!walk(t.root.parentNode || t.root, at, own) || (!nested && (!clear(at) || at.n))) return;
   if (nested && !own[0]) own.push(put(at, document.createTextNode(""))); // it needs a node to have a place among others
   const inst = Object.assign(Object.create(Inst.prototype), { t, s: strings, k: values[t.key] ?? undefined, v: [], n: own, at: els });
-  inst.set(values, 1);
+  inst.set(values, 2);
   return inst;
 };
 

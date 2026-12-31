@@ -4,13 +4,13 @@
     "path": "dist/index.js",
     "import": "{ store }",
     "gzip": true,
-    "limit": "1.95 kB"
+    "limit": "2 kB"
   },
   {
     "name": "full main entry",
     "path": "dist/index.js",
     "gzip": true,
-    "limit": "3.29 kB"
+    "limit": "3.34 kB"
   },
   {
     "name": "a page: store, element and html",
@@ -21,7 +21,7 @@
       "dist/html.js": "{ html }"
     },
     "gzip": true,
-    "limit": "5.99 kB"
+    "limit": "6.13 kB"
   },
   {
     "name": "history entry",
@@ -38,14 +38,14 @@
       "dist/history.js": "*"
     },
     "gzip": true,
-    "limit": "3.67 kB"
+    "limit": "3.72 kB"
   },
   {
     "name": "persist entry",
     "path": "dist/persist.js",
     "import": "*",
     "gzip": true,
-    "limit": "3.64 kB"
+    "limit": "3.69 kB"
   },
   {
     "name": "{ store } + persist",
@@ -55,14 +55,14 @@
       "dist/persist.js": "*"
     },
     "gzip": true,
-    "limit": "3.66 kB"
+    "limit": "3.7 kB"
   },
   {
     "name": "live entry",
     "path": "dist/live.js",
     "import": "*",
     "gzip": true,
-    "limit": "8.85 kB"
+    "limit": "8.89 kB"
   },
   {
     "name": "live/server entry",
@@ -83,7 +83,7 @@
       "dist/live.js": "{ persist, sync }"
     },
     "gzip": true,
-    "limit": "10.47 kB"
+    "limit": "10.51 kB"
   },
   {
     "name": "stream entry",
@@ -97,7 +97,7 @@
     "path": "dist/web.js",
     "import": "{ store, JodsElement, html }",
     "gzip": true,
-    "limit": "5.99 kB"
+    "limit": "6.13 kB"
   },
   {
     "name": "element entry",
@@ -142,14 +142,14 @@
     "path": "dist/html.js",
     "import": "{ html, render }",
     "gzip": true,
-    "limit": "3.12 kB"
+    "limit": "3.17 kB"
   },
   {
     "name": "html/hydrate entry",
     "path": "dist/html-hydrate.js",
     "import": "{ html, render }",
     "gzip": true,
-    "limit": "3.98 kB"
+    "limit": "3.99 kB"
   },
   {
     "name": "list entry",

@@ -307,6 +307,8 @@ class Node implements Source {
           wake(this);
           return out === o ? this.x : out;
         };
+      if (Array.isArray(o) && /ndexOf|includes/.test(String(k))) return (x: any, ...more: any[]) => v.call(this.x, this.s.wrap(x), ...more); // a row from useJods() is found too
+      if (G.cur && Object.hasOwn(o, k)) read(this, k);
       return v;
     }
     // A Symbol key of the app is not reactive, see set(). But who reads one did read something. The built-in ones are called "Symbol.…"
@@ -425,7 +427,7 @@ export function createStore(initial: any): any {
 /** A value made from others. It runs again only when it is read and something it read was written. */
 export function computed<T, S = any>(fn: ComputeFunction<T>): ComputedValue<T, S> {
   const c: any = function (this: any, inst?: S) {
-    const me = this !== undefined && this !== globalThis ? this : inst || c.me, w = G.cur;
+    const me = this !== undefined && this !== globalThis ? this : Object(inst) === inst ? inst : c.me, w = G.cur;
     // It is a key of two stores: each has a value of its own, or a reader of one would miss changes.
     if (c.me && me !== c.me) {
       let own = (c.own ||= new WeakMap()).get(me);
