@@ -220,7 +220,7 @@ const make = (store: any): Recorder => {
   const g = top(own);
   (g.i ||= new Set()).add((n) => spoil(copies.get(n.o)));
   /** Is it still in the store? */
-  const still = (e: Copy): boolean => !e.up || (Object.values(e.up.o).some((x) => bare(x) === e.o) && still(e.up));
+  const still = (e: Copy): boolean => !e.up || (still(e.up) && (bare(valueAt(e.up.o, e.k)) === e.o || Object.values(e.up.o).some((x) => bare(x) === e.o))); // the list first: when all of it is new, no row has to be looked for
   /** The same data in new objects. It runs no getter */
   const fresh = (v: any, up: any[] = []): any => {
     v = bare(v);
