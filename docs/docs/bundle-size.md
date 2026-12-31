@@ -14,10 +14,10 @@ A bundler takes only what you import. So start with `store`, and add what you us
 | `store` | **1.99 kB** | Your state | `store` |
 | `computed` | +403 B | Values that follow other values | `computed` |
 | `json` | +799 B | A plain copy of the store | `json` |
-| `jods/react` | +1.13 kB | React | `useJods` |
+| `jods/react` | +1.22 kB | React | `useJods` |
 | `jods/preact` | +510 B | Preact | `useJods` |
 | `jods/element` | +1.16 kB | Web Components | `JodsElement` |
-| `jods/html` | +3.03 kB | HTML templates for them | `html` |
+| `jods/html` | +3.08 kB | HTML templates for them | `html` |
 | `jods/history` | +1.67 kB | Undo and time travel | `history` |
 | `jods/persist` | +1.66 kB | Save on this device | `persist` |
 | `jods/live` | +6.85 kB | Share with everybody, and save | `persist`, `sync` |
@@ -30,7 +30,7 @@ Everything else:
 | --- | ---: | --- | --- |
 | `onUpdate` | +186 B | Run code after a change | `onUpdate` |
 | `jods/diff` | +1.19 kB | The same `diff`, as its own entry | `diff` |
-| `jods/html/hydrate` | +3.85 kB | Adopt matching server HTML | `html` |
+| `jods/html/hydrate` | +3.90 kB | Adopt matching server HTML | `html` |
 | `jods/h` | +283 B | A smaller way to make elements | `h` |
 | `jods/list` | +469 B | Lists that keep their rows | `reconcileList` |
 | `jods/batch` | +120 B | Several writes, one update | `batch` |
@@ -48,12 +48,12 @@ Features share code, so together they can cost a little less than the sum.
 | --- | ---: |
 | `store` + `jods/element` | 3.15 kB |
 | `store` + `jods/element` + `jods/h` | 3.42 kB |
-| `store` + `jods/element` + `jods/html` | 6.13 kB |
-| `store` + `jods/react` | 3.12 kB |
-| `store` + `jods/element` + `jods/html` + `jods/persist` + `jods/history` | 9.20 kB |
-| `store` + `jods/element` + `jods/html` + `jods/live` + `jods/history` | 14.47 kB |
-| `store` + `jods/react` + `jods/persist` + `jods/history` | 6.33 kB |
-| `store` + `jods/react` + `jods/live` + `jods/history` | 11.52 kB |
+| `store` + `jods/element` + `jods/html` | 6.18 kB |
+| `store` + `jods/react` | 3.21 kB |
+| `store` + `jods/element` + `jods/html` + `jods/persist` + `jods/history` | 9.24 kB |
+| `store` + `jods/element` + `jods/html` + `jods/live` + `jods/history` | 14.51 kB |
+| `store` + `jods/react` + `jods/persist` + `jods/history` | 6.36 kB |
+| `store` + `jods/react` + `jods/live` + `jods/history` | 11.62 kB |
 
 ## Is that small? {#compared}
 
@@ -75,12 +75,12 @@ CI fails when an entry goes over its limit in [`.size-limit.json`](https://githu
 | --- | ---: | ---: |
 | `store` | 1.99 kB | 2 kB |
 | `jods` | 3.33 kB | 3.34 kB |
-| `jods/react` | 4.43 kB | 4.47 kB |
+| `jods/react` | 4.47 kB | 4.47 kB |
 | `jods/preact` | 3.82 kB | 3.82 kB |
 | `jods/element` | 2.13 kB | 2.14 kB |
-| `jods/html` | 3.16 kB | 3.17 kB |
-| `jods/html/hydrate` | 3.98 kB | 3.99 kB |
-| `jods/web` | 6.13 kB | 6.13 kB |
+| `jods/html` | 3.21 kB | 3.21 kB |
+| `jods/html/hydrate` | 4.05 kB | 4.06 kB |
+| `jods/web` | 6.17 kB | 6.17 kB |
 | `jods/h` | 424 B | 442 B |
 | `jods/list` | 584 B | 600 B |
 | `jods/history` | 2.70 kB | 2.71 kB |

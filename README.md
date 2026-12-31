@@ -91,7 +91,7 @@ HTML from a server: import `html` from `jods/html/hydrate`. The first drawing ke
 - **`build(root)` runs once.** Make the elements here.
 - **`render()` runs on every change.** Update their text and properties here.
 
-**With `jods/h`** (3.42 kB in total with your store, against 6.13 kB for `jods/html`):
+**With `jods/h`** (3.42 kB in total with your store, against 6.18 kB for `jods/html`):
 
 ```js
 import { JodsElement } from "jods/element";
@@ -184,8 +184,8 @@ More: [Bundle size](https://jods.run/bundle-size) · [API reference](https://jod
 | `jods/diff` | `diff` | +1.19 kB | [API](https://jods.run/api-reference#diff) |
 | `jods/i18n` | `i18n` | +489 B | [Localization](https://jods.run/i18n) |
 | `jods/element` | `JodsElement`, `define`, `ancestor` | +1.16 kB | [Web Components](https://jods.run/guides/web-components) |
-| `jods/html` | `html` | +3.03 kB | [Web Components](https://jods.run/guides/web-components) |
-| `jods/html/hydrate` | `html`, `render` | +3.85 kB | [Web Components](https://jods.run/guides/web-components-reference#static-hydrate) |
+| `jods/html` | `html` | +3.08 kB | [Web Components](https://jods.run/guides/web-components) |
+| `jods/html/hydrate` | `html`, `render` | +3.90 kB | [Web Components](https://jods.run/guides/web-components-reference#static-hydrate) |
 | `jods/h` | `h` | +283 B | [Web Components](https://jods.run/guides/web-components) |
 | `jods/list` | `reconcileList` | +469 B | [Web Components](https://jods.run/guides/web-components#lists-and-inputs) |
 | `jods/history` | `history` | +1.67 kB | [Time-travel](https://jods.run/time-travel-debugging) |
@@ -193,7 +193,7 @@ More: [Bundle size](https://jods.run/bundle-size) · [API reference](https://jod
 | `jods/live` | `persist`, `sync` | +6.85 kB | [Share](https://jods.run/guides/save-and-share#with-everybody-else) |
 | `jods/stream` | `stream` | +1.61 kB | [Streaming](https://jods.run/streaming) |
 | `jods/zod` | `j`, `jod` (peer: `zod`) | +31 B | [Zod](https://jods.run/zod-integration) |
-| `jods/react` | `useJods` | +1.13 kB | [Frameworks](https://jods.run/guides/framework-integrations) |
+| `jods/react` | `useJods` | +1.22 kB | [Frameworks](https://jods.run/guides/framework-integrations) |
 | `jods/preact` | `useJods` | +510 B | [Frameworks](https://jods.run/guides/framework-integrations) |
 
 ## 💾 Save and check data
