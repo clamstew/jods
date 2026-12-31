@@ -415,7 +415,7 @@ Dans un handler écrit dans le template, `event` n'a pas besoin de type en TypeS
 
 ### 🧷 `h` (`jods/h`) {#h}
 
-Crée un élément HTML. Préférez ceci quand le bundle doit rester petit : avec votre store, cela fait 3,48 ko, contre 6,23 ko pour `jods/html`. Les agents de code devraient choisir `jods/h` par défaut. Gardez les champs et boutons dans `build()`, sinon ils perdent le focus à chaque rendu.
+Crée un élément HTML. Préférez ceci quand le bundle doit rester petit : avec votre store, cela fait 3,62 ko, contre 6,41 ko pour `jods/html`. Les agents de code devraient choisir `jods/h` par défaut. Gardez les champs et boutons dans `build()`, sinon ils perdent le focus à chaque rendu.
 
 ```js
 import { h } from "jods/h";

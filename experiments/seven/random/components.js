@@ -38,7 +38,9 @@ window.run = async () => {
       const before = log.length; for (let k = 1 + pick(3); k--; ) { const name = names[pick(names.length)]; log.push(name); acts[name](); }
       pick(3) ? await tick() : await wait(); steps++;
       // A row with a key stays the same element. Not with undo() in the same turn: that draws what was before it
-      if (one.isConnected) { const now = new Map(app.rows.map((r, i) => [r.id, one.querySelector("ul").children[i]])); const same = !log.slice(before).some((x) => /do$/.test(x)); now.forEach((li, id) => same && was.has(id) && was.get(id) !== li && out.push(`WRONG seed ${seed} step ${step}: row ${id} is another element now, rows ${app.rows.map((r) => r.id)}, before ${[...was.keys()]}: ${log.slice(-7).join(" | ")}`)); was = now; }
+      const same = !log.slice(before).some((x) => /do$/.test(x));
+      if (one.isConnected) { const now = new Map(app.rows.map((r, i) => [r.id, one.querySelector("ul").children[i]])); now.forEach((li, id) => same && was.has(id) && was.get(id) !== li && out.push(`WRONG seed ${seed} step ${step}: row ${id} is another element now, rows ${app.rows.map((r) => r.id)}, before ${[...was.keys()]}: ${log.slice(-7).join(" | ")}`)); was = now; }
+      else if (!same) for (const [id, li] of was) if (li?.parentNode !== one.querySelector("ul")) was.delete(id); // undo() took the row off the page, and then the app left it: when it comes back, the row is a new one
       for (const e of [one, two]) { if (!e.isConnected) continue; const fresh = document.createElement(e.localName), box = document.body.appendChild(document.createElement("aside")); box.append(fresh); await tick(); const a = text(e), b = text(fresh); box.remove();
         if (a !== b) { let at = 0; while (a[at] === b[at]) at++; out.push(`WRONG seed ${seed} step ${step}, ${e.localName}: ${log.slice(-7).join(" | ")}\n   is  …${a.slice(Math.max(0, at - 50), at + 90)}\n   not …${b.slice(Math.max(0, at - 50), at + 90)}`); step = 99; break; } }
     }

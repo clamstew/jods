@@ -220,14 +220,14 @@ export class Inst {
   set(v: readonly any[], first?: number, typed?: (el: any, n: string) => boolean): void {
     const old = this.v, w = (this.w ||= []), { parts, field } = this.t, all = first || this.e; // e: it ended with an error, so not every place shows what is in `v`
     // had: what the fields show now. Later the options of a <select> can be others, and then the browser chooses one of them by itself
-    const had = field && !first && parts.map((p, i) => p.live && this.at[i][p.n]);
+    const had = field && !first && v.some((x, i) => typeof x !== "function" && (x !== old[i] || Array.isArray(x))) && parts.map((p, i) => p.live && this.at[i][p.n]);
     this.v = v;
     this.e = 1;
     for (let i = 0; i < parts.length; i++) {
       const { i: hole, t, n, g, live } = parts[i], el = this.at[i], was = g ? g(old) : old[hole];
       let x = g ? g(v) : v[hole];
       // A property is compared with what the element has now: someone may have typed. A list can have changed inside
-      if (!all && t !== "." && x === was && !Array.isArray(x) && !(live && el.options)) continue;
+      if (!all && t !== "." && x === was && !Array.isArray(x) && !(live && had && el.options)) continue;
       if (t === "@") {
         const is = typeof x === "function";
         if (all || is !== (typeof was === "function")) el[is ? "addEventListener" : "removeEventListener"](n, this);
@@ -240,12 +240,18 @@ export class Inst {
       if (t !== ".") {
         let a = t === "?" ? !!x : x;
         if (typeof a === "boolean" && !/^aria-/i.test(n)) a = a ? "" : null; // in aria-hidden, "true" and "false" are texts
-        const stay = live && typed?.(el, n);
+        const stay = live && typed?.(el, n); // asked before the attribute is written
         if (a == null) el.removeAttribute(n);
         else if (el.getAttribute(n) !== "" + a) el.setAttribute(n, a); // the same address again would load a video or a frame again
         // What the field shows follows the store until someone types. It does again when the store has that text.
         // The browser can write a value in its own way, for example a colour in small letters, or an option can be missing. w: what it made of ours
-        if (!live || stay || (had && had[i] !== live(was) && had[i] !== w[i])) continue;
+        if (!live) continue;
+        const own = had && had[i] !== live(was) && had[i] !== w[i];
+        if (own && el[n] !== had[i]) el[n] = had[i]; // the options moved, and the choice moves with them, if it is still there
+        if (own ? el[n] === had[i] : stay) {
+          w[i] = 0; // when someone chooses again what we showed before, it is not ours
+          continue;
+        }
         x = live(x);
         if (el.localName === "textarea") el.defaultValue = x;
       } else if (n === "value" && "defaultValue" in el) x ??= ""; // not the word "undefined" in a field
