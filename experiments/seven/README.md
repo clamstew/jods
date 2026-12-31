@@ -58,15 +58,32 @@ Both pass the same 20 checks in a browser, with two people, a tunnel and a serve
 
 It did not save tokens, and by hand the page is much smaller. What gets shorter is what somebody has to read afterwards.
 
-**Speed,** 1,000 rows in Chromium, milliseconds, middle of 11 rounds (`compare/page.mjs`):
+**Speed, size and memory next to other libraries.** The same table with 1,000 rows, in Chrome. Milliseconds until the browser has placed everything, middle of 7 rounds, measured on December 31 ([`compare/others`](https://github.com/clamstew/jods/tree/claude/seven-reviews/experiments/seven/compare/others) on the branch of the reviews):
 
-| | create | change one | every tenth | select | swap | reverse | remove | add 1,000 |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| jods 6.2.1 | 29.0 | 2.9 | 14.3 | 1.0 | 3.6 | 32.5 | 3.7 | 50.2 |
-| **jods 7** | 29.8 | 2.9 | 13.6 | 1.0 | 3.8 | 30.1 | 3.3 | 51.1 |
-| Preact with signals | 32.5 | 2.0 | 13.1 | 0.8 | 3.7 | 31.1 | 3.3 | 44.9 |
+| | create | change one | every tenth | select | swap | reverse | remove | add 1,000 | gzip | memory, JavaScript |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| **jods 7** | 29.0 | 3.1 | 15.3 | 0.8 | 3.4 | 30.5 | 2.6 | 30.3 | 6.2 kB | 652 kB |
+| The same file once more | 31.2 | 3.0 | 11.4 | 0.8 | 3.5 | 27.8 | 2.9 | 30.5 | | 653 kB |
+| jods 7, one element per row | 33.5 | 2.3 | 11.4 | 0.8 | 3.1 | 32.1 | 2.7 | 40.6 | 6.3 kB | 1,130 kB |
+| jods 6.2.1 | 29.8 | 3.0 | 13.5 | 1.0 | 3.5 | 31.8 | 2.9 | 36.1 | 7.3 kB | 785 kB |
+| Solid 1 | 28.3 | 2.1 | 11.2 | 0.3 | 2.6 | 31.1 | 2.3 | 31.1 | 5.3 kB | 1,036 kB |
+| Solid 2 | 29.1 | 2.1 | 11.9 | 0.3 | 2.5 | 28.4 | 2.1 | 32.5 | 22.4 kB | 1,028 kB |
+| Vue 3.6 rc, Vapor | 29.8 | 2.4 | 13.0 | 0.3 | 3.0 | 28.9 | 2.2 | 34.2 | 19.4 kB | 908 kB |
+| Vue 3.5 | 31.5 | 2.6 | 11.8 | 0.6 | 3.2 | 28.2 | 2.8 | 39.1 | 21.6 kB | 1,335 kB |
+| Svelte 5 | 28.2 | 2.3 | 13.2 | 0.7 | 3.0 | 50.6 | 2.5 | 34.0 | 14.0 kB | 1,437 kB |
+| Preact with signals | 34.2 | 2.1 | 10.9 | 0.7 | 3.2 | 30.5 | 3.0 | 35.4 | 8.7 kB | 4,531 kB |
+| Lit | 35.1 | 2.6 | 12.1 | 1.6 | 3.7 | 32.1 | 3.0 | 41.0 | 6.7 kB | 774 kB |
+| React 19, `memo` | 32.8 | 3.1 | 12.0 | 0.6 | 32.5 | 32.2 | 2.5 | 36.7 | 67.5 kB | 1,755 kB |
+| By hand | 26.7 | 2.0 | 9.9 | 0.2 | 2.5 | 31.1 | 2.0 | 30.0 | 0.5 kB | 192 kB |
 
-So it is as fast as before, within the noise. **Memory** for these rows: 630 kB of JavaScript. 6.2.1 needs 795 kB, Preact with signals 4,127 kB.
+The two rows with the same file show how much is chance. What can be said:
+
+- **Large changes:** as fast as the fastest here. Most of the time is the browser's
+- **Small changes in a long list:** slower than Solid and Vapor, by 0.6 to 0.9 ms of its own time. When one row changes, jods runs the code of all rows again and writes only what is different. An element per row halves that, and needs more memory
+- **Size and memory:** only Solid 1 is smaller, and no other library here needs less memory for its JavaScript
+- **Next to 6.2.1:** the same speed, 1 kB less code, 17 % less memory
+
+*Tried and left out:* `rows.map()` without asking the proxy twice for each row. It takes 12 to 20 % off the own time of small changes, 0.2 ms here, and costs 118 B on every page.
 
 **Shared data,** 10,000 rows, milliseconds (`random/speed.mjs` in Node, middle of three runs):
 
