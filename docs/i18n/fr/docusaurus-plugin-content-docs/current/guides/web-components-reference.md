@@ -570,7 +570,7 @@ Avec un shadow root, c'est pareil. Ajoutez `static shadow = true` et laissez le 
 | Dans le HTML du serveur | |
 | --- | --- |
 | Espaces, sauts de ligne, commentaires | Ils peuvent être différents. La page reçoit ceux de la template |
-| Éléments et textes fixes | Ce doivent être ceux de la template. Sinon, tout est redessiné |
+| Éléments et textes fixes | Ce doivent être ceux de la template. Sinon, tout est redessiné, et en développement un avertissement le dit |
 | Valeurs | Elles peuvent être différentes. La page montre les vôtres |
 | Attributs fixes, comme `class="live"` | Personne ne les regarde, donc ceux du serveur restent. L'un d'eux peut être différent dans le navigateur ? Faites-en une valeur : `?disabled=${!ready}` |
 | Ce qu'un autre composant dessine en lui-même | Il le reprend lui-même |

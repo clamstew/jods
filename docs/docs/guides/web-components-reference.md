@@ -570,7 +570,7 @@ A shadow root works the same. Add `static shadow = true`, and let the server wri
 | In the HTML of the server | |
 | --- | --- |
 | Spaces, line breaks, comments | They can be different. The page gets those of the template |
-| Elements and fixed texts | They have to be those of the template. If not, everything is drawn anew |
+| Elements and fixed texts | They have to be those of the template. If not, everything is drawn anew, and in development a warning says so |
 | Values | They can be different. The page shows yours |
 | Fixed attributes, such as `class="live"` | Nobody looks at them, so those of the server stay. Can one be different in the browser? Make it a value: `?disabled=${!ready}` |
 | What another component draws inside itself | It takes that over itself |

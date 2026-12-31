@@ -570,7 +570,7 @@ Con un shadow root es igual. Añade `static shadow = true` y deja que el servido
 | En el HTML del servidor | |
 | --- | --- |
 | Espacios, saltos de línea, comentarios | Pueden ser distintos. La página recibe los de la plantilla |
-| Elementos y textos fijos | Tienen que ser los de la plantilla. Si no, todo se dibuja de nuevo |
+| Elementos y textos fijos | Tienen que ser los de la plantilla. Si no, todo se dibuja de nuevo, y en desarrollo un aviso lo dice |
 | Valores | Pueden ser distintos. La página muestra los tuyos |
 | Atributos fijos, como `class="live"` | Nadie los mira, así que quedan los del servidor. ¿Uno puede ser distinto en el navegador? Hazlo un valor: `?disabled=${!ready}` |
 | Lo que otro componente dibuja dentro de sí mismo | Lo adopta él mismo |

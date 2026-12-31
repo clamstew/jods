@@ -11,6 +11,13 @@ import { flush } from "../../index";
 
 const tick = () => new Promise<void>((r) => setTimeout(r));
 
+/** `jods/html/hydrate` as it is in development. */
+const loadDev = async () => {
+  vi.resetModules();
+  const dev: any = await import("../../html-hydrate.dev");
+  (html as any).miss = dev.html.miss;
+};
+
 let uid = 0;
 function uniqueName(prefix: string) {
   return `${prefix}-${++uid}`;
@@ -222,6 +229,7 @@ describe("static hydrate event adoption", () => {
 
   it("falls back safely when the SSR structure does not match the template", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    await loadDev();
     const count = store({ n: 0 });
     class Counter extends JodsElement {
       static hydrate = true;
@@ -246,7 +254,7 @@ describe("static hydrate event adoption", () => {
     );
   });
 
-  it("warns in development when hydrate cannot adopt, and stays quiet in production", async () => {
+  it("the published entry is quiet when it cannot take over the HTML. The one for development warns", async () => {
     const count = store({ n: 0 });
     class Counter extends JodsElement {
       static hydrate = true;
@@ -257,21 +265,19 @@ describe("static hydrate event adoption", () => {
     const tag = uniqueName("hy-prod");
     define(tag, Counter);
 
-    const prev = process.env.NODE_ENV;
-    process.env.NODE_ENV = "production";
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    try {
+    const show = () => {
       const el = document.createElement(tag);
       el.innerHTML = `<i>0</i>`;
       document.body.appendChild(el);
       flush();
       expect(el.querySelector("button")).toBeTruthy();
-      expect(warn.mock.calls.map((c) => String(c[0])).join("\n")).not.toMatch(
-        /did not match the template/
-      );
-    } finally {
-      process.env.NODE_ENV = prev;
-    }
+      return warn.mock.calls.map((c) => String(c[0]));
+    };
+    delete (html as any).miss;
+    expect(show()).toEqual([]);
+    await loadDev();
+    expect(show()).toEqual([expect.stringMatching(/did not match the template/)]);
   });
 
   it("writes aria-* true and false as text on adopted SSR nodes", async () => {

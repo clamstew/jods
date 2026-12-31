@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { define } from "../../element";
 import { html as plain, render } from "../../html";
-import { html } from "../../html/hydrate";
+import { html, render as takeOver } from "../../html/hydrate";
 import { computed, flush, store } from "../../index";
 
 const sent = (name: string, inside: string): HTMLElement => {
@@ -26,6 +26,21 @@ describe("HTML from a server", () => {
     s.name = "Eva";
     flush();
     expect([a.value, b.value]).toEqual(["Ann Lee", "new"]);
+  });
+
+  it("render() keeps the elements that are there, and goes on with them", () => {
+    const root = sent("main", "<button>3 likes</button><input>"), button = root.querySelector("button"), input = root.querySelector("input")!, s = store({ n: 3 });
+    input.value = "typed";
+    input.focus();
+    const draw = () => takeOver(root, html`<button @click=${() => s.n++}>${s.n} likes</button><input>`);
+    draw();
+    button!.click();
+    draw();
+    expect([root.querySelector("button") === button, root.querySelector("input") === input, input.value, document.activeElement === input, button!.textContent]).toEqual([true, true, "typed", true, "4 likes"]);
+    root.replaceChildren();
+    const other = sent("main", "<p>something else</p>");
+    takeOver(other, html`<b>${1}</b>`);
+    expect(other.innerHTML.replace(/<!--.*?-->/g, "")).toBe("<b>1</b>");
   });
 
   it("an attribute that is there already is not written again: a video would load again", () => {
