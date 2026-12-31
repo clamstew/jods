@@ -62,9 +62,9 @@ It did not save tokens, and by hand the page is much smaller. What gets shorter 
 
 | | create | change one | every tenth | select | swap | reverse | remove | add 1,000 | gzip | memory, JavaScript |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| **jods 7** | 31.9 | 3.4 | 12.4 | 1.0 | 4.1 | 28.5 | 3.0 | 32.5 | 6.5 kB | 657 kB |
+| **jods 7** | 31.9 | 3.4 | 12.4 | 1.0 | 4.1 | 28.5 | 3.0 | 32.5 | 6.6 kB | 658 kB |
 | The same file once more | 37.7 | 3.2 | 15.1 | 1.0 | 3.7 | 27.6 | 2.9 | 36.2 |  | 658 kB |
-| jods 7, one element per row | 36.4 | 2.7 | 11.1 | 0.9 | 3.4 | 31.9 | 2.9 | 43.3 | 6.5 kB | 1,130 kB |
+| jods 7, one element per row | 36.4 | 2.7 | 11.1 | 0.9 | 3.4 | 31.9 | 2.9 | 43.3 | 6.6 kB | 1,130 kB |
 | jods 6.2.1 | 31.3 | 3.5 | 13.7 | 1.0 | 4.0 | 28.5 | 3.0 | 37.5 | 7.3 kB | 785 kB |
 | Solid 1 | 29.7 | 2.3 | 12.0 | 0.3 | 2.9 | 33.9 | 2.4 | 32.7 | 5.3 kB | 1,036 kB |
 | Solid 2 | 29.7 | 2.9 | 11.7 | 0.3 | 3.0 | 28.6 | 2.6 | 31.5 | 22.4 kB | 1,028 kB |
@@ -81,7 +81,8 @@ The two rows with the same file show how much is chance. What can be said:
 - **Large changes:** as fast as the fastest here. Most of the time is the browser's
 - **Small changes in a long list:** slower than Solid and Vapor, by 0.6 to 1.0 ms of its own time. When one row changes, jods runs the code of all rows again and writes only what is different. An element per row takes about a third off that when one row changes, and needs more memory
 - **Size and memory:** only Solid 1 is smaller, and no other library here needs less memory for its JavaScript
-- **Next to 6.2.1:** the same speed, 0.8 kB less code, 16 % less memory
+- **Next to 6.2.1:** the same speed, 0.7 kB less code, 16 % less memory
+- **After the third review** (see below) I measured all of them once more, five rounds: the same within chance. Sizes and memory of jods in the table are from then
 
 *Tried and left out:* `rows.map()` without asking the proxy twice for each row. It takes 12 to 20 % off the own time of small changes, 0.2 ms here, and costs 118 B on every page.
 
