@@ -73,9 +73,9 @@ The same small app twice, once with `draft()` and once by hand: `node check.mjs`
 | | With a draft | By hand |
 | --- | --- | --- |
 | Lines to review | 34 | 72 |
-| All JavaScript, gzip | 7,900 B | 7,531 B |
+| All JavaScript, gzip | 8,324 B | 7,742 B |
 
-`draft()` adds 1.5 kB to a page, or 0.9 kB if the page also saves with `jods/persist`. The two share the code that brings changes together.
+`draft()` adds 1.7 kB to a page, or 0.9 kB if the page also saves with `jods/persist`. The two share the code that brings changes together.
 
 **Speed:** with 1,000 rows, a change in the board costs 2.7 ms more while a draft is open, and reading the changes 2.1 ms. With 10,000 rows 35 and 31 ms. It compares everything each time. That is simple, and the first thing to improve.
 
