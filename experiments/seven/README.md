@@ -150,6 +150,8 @@ In the first four, "changes" are moments in which somebody writes something. In 
 
 A page that comes back with the **Back button** is a case of its own: browsers keep it in memory as it was. Firefox and WebKit do not tell it what was saved meanwhile, so jods looks itself. With a connection to a server it is online again and has everything after about half a second ([`blind/back.mjs`](./blind/back.mjs)).
 
+**Components and undo,** by chance too: [`random/components.mjs`](./random/components.mjs) changes a store in all kinds of ways, and after each step an element that was there all the time has to show the same as a new one. Once with elements and `html` (2,078 programs, 51,950 steps), once with `useJods()` and React, with `Suspense`, transitions and `StrictMode` (77 programs, 1,540 steps). A row with a `key` also has to stay the same element. [`random/histories.mjs`](./random/histories.mjs) compares several `history()` at once with a model (38,106 programs, 1.14 million steps). None wrong. The one with React finds mistakes in the code from before the reviews, and the one with elements finds those that I made in it on purpose.
+
 The HTML of a server is taken over right in 30,000 random templates in jsdom and 12,000 in Chromium.
 
 **I found and repaired 53 mistakes in my own code** before others looked at it. Most came up once in 10,000 programs or less often. Four came from reading the older tests, several from a test for each sentence of the guide, and one from a random test of 6.x ([`scripts/fuzz`](../../scripts/fuzz)) that I had not run against 7.0 before. For example:
