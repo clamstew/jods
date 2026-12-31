@@ -2,7 +2,7 @@
 "jods": major
 ---
 
-Version 7: one counter in the core instead of lists of listeners. The store is 1.0 kB smaller (gzip), and a page with elements and templates 1.1 kB. [Upgrading to version 7](https://jods.run/upgrading) has every difference with an example.
+Version 7: one counter in the core instead of lists of listeners. The store is 0.8 kB smaller (gzip), and a page with elements and templates 0.9 kB. [Upgrading to version 7](https://jods.run/upgrading) has every difference with an example.
 
 **Who listens hears once, when your code is done.** `s.first = "Ada"; s.last = "Lovelace"` calls a subscriber once, a moment later, and not twice inside of the assignments. Is the next line of your code in need of it, for example in a test? Call `flush()` from `jods`. An error in a subscriber is printed, and the assignment goes on.
 
