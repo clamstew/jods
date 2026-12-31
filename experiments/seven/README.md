@@ -43,7 +43,7 @@ In the scorecard, the same to-do app with Lit has 6,796 B, so 90 less. None of t
 
 | | gzip | lines on the page |
 | --- | --- | --- |
-| jods 7 | 15.3 kB | 32 |
+| jods 7 | 15.4 kB | 32 |
 | Preact and Yjs | 35.2 kB | 56 |
 
 Both pass the same 20 checks in a browser, with two people, a tunnel and a server that is killed ([`blind/check.mjs`](./blind/check.mjs)). Yjs can do more: it merges two edits in one text letter by letter.
@@ -62,26 +62,26 @@ It did not save tokens, and by hand the page is much smaller. What gets shorter 
 
 | | create | change one | every tenth | select | swap | reverse | remove | add 1,000 | gzip | memory, JavaScript |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| **jods 7** | 29.0 | 3.1 | 15.3 | 0.8 | 3.4 | 30.5 | 2.6 | 30.3 | 6.2 kB | 652 kB |
-| The same file once more | 31.2 | 3.0 | 11.4 | 0.8 | 3.5 | 27.8 | 2.9 | 30.5 | | 653 kB |
-| jods 7, one element per row | 33.5 | 2.3 | 11.4 | 0.8 | 3.1 | 32.1 | 2.7 | 40.6 | 6.3 kB | 1,130 kB |
-| jods 6.2.1 | 29.8 | 3.0 | 13.5 | 1.0 | 3.5 | 31.8 | 2.9 | 36.1 | 7.3 kB | 785 kB |
-| Solid 1 | 28.3 | 2.1 | 11.2 | 0.3 | 2.6 | 31.1 | 2.3 | 31.1 | 5.3 kB | 1,036 kB |
-| Solid 2 | 29.1 | 2.1 | 11.9 | 0.3 | 2.5 | 28.4 | 2.1 | 32.5 | 22.4 kB | 1,028 kB |
-| Vue 3.6 rc, Vapor | 29.8 | 2.4 | 13.0 | 0.3 | 3.0 | 28.9 | 2.2 | 34.2 | 19.4 kB | 908 kB |
-| Vue 3.5 | 31.5 | 2.6 | 11.8 | 0.6 | 3.2 | 28.2 | 2.8 | 39.1 | 21.6 kB | 1,335 kB |
-| Svelte 5 | 28.2 | 2.3 | 13.2 | 0.7 | 3.0 | 50.6 | 2.5 | 34.0 | 14.0 kB | 1,437 kB |
-| Preact with signals | 34.2 | 2.1 | 10.9 | 0.7 | 3.2 | 30.5 | 3.0 | 35.4 | 8.7 kB | 4,531 kB |
-| Lit | 35.1 | 2.6 | 12.1 | 1.6 | 3.7 | 32.1 | 3.0 | 41.0 | 6.7 kB | 774 kB |
-| React 19, `memo` | 32.8 | 3.1 | 12.0 | 0.6 | 32.5 | 32.2 | 2.5 | 36.7 | 67.5 kB | 1,755 kB |
-| By hand | 26.7 | 2.0 | 9.9 | 0.2 | 2.5 | 31.1 | 2.0 | 30.0 | 0.5 kB | 192 kB |
+| **jods 7** | 31.9 | 3.4 | 12.4 | 1.0 | 4.1 | 28.5 | 3.0 | 32.5 | 6.5 kB | 657 kB |
+| The same file once more | 37.7 | 3.2 | 15.1 | 1.0 | 3.7 | 27.6 | 2.9 | 36.2 |  | 658 kB |
+| jods 7, one element per row | 36.4 | 2.7 | 11.1 | 0.9 | 3.4 | 31.9 | 2.9 | 43.3 | 6.5 kB | 1,130 kB |
+| jods 6.2.1 | 31.3 | 3.5 | 13.7 | 1.0 | 4.0 | 28.5 | 3.0 | 37.5 | 7.3 kB | 785 kB |
+| Solid 1 | 29.7 | 2.3 | 12.0 | 0.3 | 2.9 | 33.9 | 2.4 | 32.7 | 5.3 kB | 1,036 kB |
+| Solid 2 | 29.7 | 2.9 | 11.7 | 0.3 | 3.0 | 28.6 | 2.6 | 31.5 | 22.4 kB | 1,028 kB |
+| Vue 3.6 rc, Vapor | 31.6 | 2.4 | 12.5 | 0.3 | 2.8 | 27.7 | 2.5 | 38.5 | 19.4 kB | 908 kB |
+| Vue 3.5 | 30.7 | 3.0 | 15.4 | 0.6 | 3.4 | 27.1 | 2.8 | 39.8 | 21.6 kB | 1,336 kB |
+| Svelte 5 | 30.5 | 2.7 | 11.9 | 0.7 | 3.2 | 52.6 | 2.5 | 36.3 | 14.0 kB | 1,437 kB |
+| Preact with signals | 33.2 | 2.3 | 10.3 | 0.7 | 3.4 | 30.6 | 3.2 | 42.7 | 8.7 kB | 4,531 kB |
+| Lit | 35.1 | 2.8 | 12.4 | 1.7 | 3.9 | 30.5 | 3.2 | 43.8 | 6.7 kB | 774 kB |
+| React 19, `memo` | 31.5 | 3.0 | 11.5 | 0.8 | 28.8 | 29.3 | 2.8 | 38.3 | 67.5 kB | 1,756 kB |
+| By hand | 30.9 | 2.3 | 12.5 | 0.3 | 2.7 | 32.0 | 2.3 | 29.6 | 0.5 kB | 192 kB |
 
 The two rows with the same file show how much is chance. What can be said:
 
 - **Large changes:** as fast as the fastest here. Most of the time is the browser's
-- **Small changes in a long list:** slower than Solid and Vapor, by 0.6 to 0.9 ms of its own time. When one row changes, jods runs the code of all rows again and writes only what is different. An element per row halves that, and needs more memory
+- **Small changes in a long list:** slower than Solid and Vapor, by 0.6 to 1.0 ms of its own time. When one row changes, jods runs the code of all rows again and writes only what is different. An element per row takes about a third off that when one row changes, and needs more memory
 - **Size and memory:** only Solid 1 is smaller, and no other library here needs less memory for its JavaScript
-- **Next to 6.2.1:** the same speed, 1 kB less code, 17 % less memory
+- **Next to 6.2.1:** the same speed, 0.8 kB less code, 16 % less memory
 
 *Tried and left out:* `rows.map()` without asking the proxy twice for each row. It takes 12 to 20 % off the own time of small changes, 0.2 ms here, and costs 118 B on every page.
 
