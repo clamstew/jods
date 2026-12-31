@@ -614,7 +614,7 @@ class LitCounter extends LitElement {
 
 ## Toujours à votre charge
 
-- Lisez le store dans `render()`, par exemple `counter.count`. Un callback de `onUpdate()` ne reçoit pas d'arguments. S'il ne lit rien, il s'exécute quand quelque chose a changé.
+- Lisez le store dans `render()`, par exemple `counter.count`. Un callback de `onUpdate()` ne reçoit pas d'arguments. S'il ne lit rien, il s'exécute quand quelque chose a changé, aussi dans un store où celui-ci a été mis.
 - Ce qui est lu est **noté de nouveau à chaque exécution**. Ce que vous ne lisez qu'après le changement d'une condition est suivi à partir de là, et ce que vous ne lisez plus n'est plus suivi.
 - Patchez les nœuds dans `render()`, renvoyez `` html`...` ``, ou renvoyez un `Node` / `Node[]` depuis `h(...)`. Ne réassignez pas `innerHTML` (perd le focus / l'état des inputs). Préférez les mises à jour de listes avec clé plutôt que d'effacer les enfants. Renvoyer `undefined` conserve un rendu impératif. Renvoyer `null` / `false` vide `this.root`. Renvoyer `Node` / `Node[]` remplace les nœuds de style de `build(root)` ; utilisez `adoptedStyleSheets` ou renvoyez le nœud de style dans le tableau.
 - Placez le texte utilisateur dans `textContent`, jamais en HTML.

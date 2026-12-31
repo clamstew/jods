@@ -217,14 +217,14 @@ export class Inst {
   }
   /** Draws the values that are not the same as before. first: all of them. 2: into the HTML of a server. */
   set(v: readonly any[], first?: number): void {
-    const old = this.v, { parts } = this.t, all = first || this.e; // e: it ended with an error, so not every place shows what is in `v`
+    const old = this.v, w = (this.w ||= []), { parts } = this.t, all = first || this.e; // e: it ended with an error, so not every place shows what is in `v`
     this.v = v;
     this.e = 1;
     for (let i = 0; i < parts.length; i++) {
       const { i: hole, t, n, g, live } = parts[i], el = this.at[i], was = g ? g(old) : old[hole];
       let x = g ? g(v) : v[hole];
       // A property is compared with what the element has now: someone may have typed. A list can have changed inside
-      if (!all && t !== "." && x === was && !Array.isArray(x)) continue;
+      if (!all && t !== "." && x === was && !Array.isArray(x) && !(live && w[i] === null)) continue;
       if (t === "@") {
         const is = typeof x === "function";
         if (all || is !== (typeof was === "function")) el[is ? "addEventListener" : "removeEventListener"](n, this);
@@ -241,16 +241,16 @@ export class Inst {
         if (a == null) el.removeAttribute(n);
         else if (!(first! > 1 && el.getAttribute(n) === "" + a)) el.setAttribute(n, a); // the same address again would load a video or a frame again
         // What the field shows follows the store until someone types. It does again when the store has that text.
-        // The browser can write a value in its own way, for example a colour in small letters. w: what it made of ours
-        if (!live || typed || (!first && el[n] !== live(was) && el[n] !== this.w?.[i])) continue;
+        // The browser can write a value in its own way, for example a colour in small letters. w: what it made of ours. null: the option for it is not there yet
+        if (!live || typed || (!first && el[n] !== live(was) && w[i] !== null && el[n] !== w[i])) continue;
         x = live(x);
         if (el.localName === "textarea") el.defaultValue = x;
-      }
+      } else if (n === "value" && "defaultValue" in el) x ??= ""; // not the word "undefined" in a field
       if (el[n] !== x) {
         if (n === "value") setValue(el, x);
         else el[n] = x;
       }
-      if (live) (this.w ||= [])[i] = el[n];
+      if (live) w[i] = el[n] !== x && el.localName === "select" ? null : el[n];
     }
     this.e = 0;
   }

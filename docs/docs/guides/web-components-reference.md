@@ -614,7 +614,7 @@ class LitCounter extends LitElement {
 
 ## Still your job
 
-- Read the store in `render()`, such as `counter.count`. A callback of `onUpdate()` gets no arguments. One that reads nothing runs when anything has changed.
+- Read the store in `render()`, such as `counter.count`. A callback of `onUpdate()` gets no arguments. One that reads nothing runs when anything has changed, also in a store that this one was put into.
 - What is read is **noted anew on each run**. What you read only after a condition has changed is followed from then on, and what you stop reading is not followed any more.
 - Patch nodes in `render()`, return `` html`...` ``, or return a `Node` / `Node[]` from `h(...)`. Do not reassign `innerHTML` (loses focus / input state). Prefer keyed list updates over wiping children. Returning `undefined` keeps an imperative paint. Returning `null` / `false` clears `this.root`. Returning `Node` / `Node[]` replaces `build(root)` style nodes; use `adoptedStyleSheets` or return the style node in the array.
 - Put user text in `textContent`, never as HTML.

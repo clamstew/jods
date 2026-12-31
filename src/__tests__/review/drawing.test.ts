@@ -52,6 +52,36 @@ it("value= follows the store, also when the browser writes the value in its own 
   expect(input.value).toBe("#0000ff");
 });
 
+it("a list to choose from shows the value of the store, also when its options come later", () => {
+  const s = store({ size: "l", sizes: [] as string[], n: 0 }), root = document.createElement("div");
+  const draw = () => render(root, plain`<select value=${s.size}>${s.sizes.map((x) => plain`<option key=${x}>${x}</option>`)}</select><i>${s.n}</i>`);
+  draw();
+  const select = root.querySelector("select")!;
+  s.sizes = ["s", "m", "l"];
+  draw();
+  expect(select.value).toBe("l");
+  select.value = "m"; // somebody chose this
+  s.n++;
+  draw();
+  expect(select.value).toBe("m");
+  s.size = "m";
+  draw();
+  s.size = "s";
+  draw();
+  expect(select.value).toBe("s");
+});
+
+it(".value= of something that is not there is an empty field", () => {
+  const root = document.createElement("div"), draw = (v: any) => render(root, plain`<input .value=${v}><textarea .value=${v}></textarea>`);
+  const shown = () => [root.querySelector("input")!.value, root.querySelector("textarea")!.value];
+  draw(undefined);
+  expect(shown()).toEqual(["", ""]);
+  draw(0);
+  expect(shown()).toEqual(["0", "0"]);
+  draw(null);
+  expect(shown()).toEqual(["", ""]);
+});
+
 it("after an error in a nested template every place shows the new values", () => {
   const s = store({ a: 1, bad: false }), root = document.createElement("div");
   const inner = () => (s.bad ? [{ toString() { throw Error("bad"); } }] : "ok");
