@@ -43,7 +43,7 @@ In the scorecard, the same to-do app with Lit has 6,796 B, so 90 less. None of t
 
 | | gzip | lines on the page |
 | --- | --- | --- |
-| jods 7 | 15.3 kB | 32 |
+| jods 7 | 15.4 kB | 32 |
 | Preact and Yjs | 35.2 kB | 56 |
 
 Both pass the same 20 checks in a browser, with two people, a tunnel and a server that is killed ([`blind/check.mjs`](./blind/check.mjs)). Yjs can do more: it merges two edits in one text letter by letter.
