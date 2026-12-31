@@ -41,7 +41,7 @@ export function Profile() {
 
 - **Read from the hook, write to the store.** `user.first = "Ash"` updates the page. Writing to what `useJods()` returned does the same, but then nobody sees that the store changes.
 - **Make the store outside the component.** Inside, each render would make a new one. For state of one component, `useState` is enough.
-- **Optional selector:** `useJods(user, (s) => s.first)` re-renders only when that value changes. Pass a third `isEqual` when you return a new object or array each time. If a store holds a nested `user` and the selector is `(s) => s.user`, an in-place write such as `user.age = 2` re-renders the component. A write to an unrelated key does not.
+- **Optional selector:** `useJods(user, (s) => s.first)` re-renders only when that value changes. It may return a new object or array each time: what is inside is compared. A third argument, `isEqual`, can call more things equal. If a store holds a nested `user` and the selector is `(s) => s.user`, an in-place write such as `user.age = 2` re-renders the component. A write to an unrelated key does not.
 - **Without a selector, the component re-renders when a value it read has changed.** Nested keys follow the same rule as `computed()` and `onUpdate()`. Reading `name` inside a nested object does not re-render when another key of that object changes. Replacing the nested object does. Taking the nested object without reading a key inside it does not follow an in-place write. A write to another top-level key does not re-render.
 - **Key lists.** `Object.keys()`, `in`, and a spread follow string keys that are added or deleted. Symbol keys do not count. See [Symbol keys](../api-reference#store).
 - **Every change.** With `const state = useJods(user)`, `json(state)` reads everything, so the component re-renders after any change, nested ones too. Use it only when you want that.
@@ -94,3 +94,5 @@ jods is made for the browser. A store in a module on a server is shared by every
 1. The component reads the store directly, without `useJods()`.
 2. The store is made inside the component.
 3. A child in `React.memo` gets a list that was changed in place.
+4. A child draws later on its own, and then reads something new of a row that it got as a prop: it opens details with a `useState`, it comes with `lazy()`, or a list draws only the rows in view. Give that child its own `useJods()`.
+5. A row is kept in `useState`. It is the one of an earlier render. Keep its id, and look for the row in what `useJods()` returns.

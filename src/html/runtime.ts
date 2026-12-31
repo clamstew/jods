@@ -256,9 +256,12 @@ export class Inst {
         x = live(x);
         if (el.localName === "textarea") el.defaultValue = x;
       } else if (n === "value" && "defaultValue" in el) x ??= ""; // not the word "undefined" in a field
-      if (el[n] !== x) {
+      const has = el[n];
+      // The browser can write our text in its own way, for example HTML or an address. If that is still there, it stays: all of the HTML would be new, and a frame loads again
+      if (has !== x && !(t === "." && n !== "value" && x === was && typeof x === "string" && has === w[i])) {
         if (n === "value") setValue(el, x);
         else el[n] = x;
+        if (typeof x === "string") w[i] = el[n];
       }
       if (live) w[i] = el[n];
     }
