@@ -17,7 +17,7 @@ Un bundler solo toma lo que importas. Así que empieza con `store` y suma lo que
 | `jods/react` | +1,27 kB | React | `useJods` |
 | `jods/preact` | +539 B | Preact | `useJods` |
 | `jods/element` | +1,17 kB | Web Components | `JodsElement` |
-| `jods/html` | +3,07 kB | Plantillas HTML para ellos | `html` |
+| `jods/html` | +3,12 kB | Plantillas HTML para ellos | `html` |
 | `jods/history` | +1,81 kB | Deshacer y viajar en el tiempo | `history` |
 | `jods/persist` | +1,71 kB | Guardar en este dispositivo | `persist` |
 | `jods/live` | +6,88 kB | Compartir con todos, y guardar | `persist`, `sync` |
@@ -30,7 +30,7 @@ Todo lo demás:
 | --- | ---: | --- | --- |
 | `onUpdate` | +187 B | Ejecutar código después de un cambio | `onUpdate` |
 | `jods/diff` | +1,21 kB | Qué cambió entre dos estados | `diff` |
-| `jods/html/hydrate` | +4,02 kB | Adoptar el HTML del servidor que coincide | `html` |
+| `jods/html/hydrate` | +4,06 kB | Adoptar el HTML del servidor que coincide | `html` |
 | `jods/h` | +290 B | Una forma más pequeña de crear elementos | `h` |
 | `jods/list` | +464 B | Listas que conservan sus filas | `reconcileList` |
 | `jods/batch` | +119 B | Cuando termina, la página ya está al día | `batch` |
@@ -48,10 +48,10 @@ Las funciones comparten código, así que juntas pueden costar un poco menos que
 | --- | ---: |
 | `store` + `jods/element` | 3,36 kB |
 | `store` + `jods/element` + `jods/h` | 3,62 kB |
-| `store` + `jods/element` + `jods/html` | 6,37 kB |
+| `store` + `jods/element` + `jods/html` | 6,41 kB |
 | `store` + `jods/react` | 3,45 kB |
-| `store` + `jods/element` + `jods/html` + `jods/persist` + `jods/history` | 9,62 kB |
-| `store` + `jods/element` + `jods/html` + `jods/live` + `jods/history` | 14,89 kB |
+| `store` + `jods/element` + `jods/html` + `jods/persist` + `jods/history` | 9,67 kB |
+| `store` + `jods/element` + `jods/html` + `jods/live` + `jods/history` | 14,94 kB |
 | `store` + `jods/react` + `jods/persist` + `jods/history` | 6,79 kB |
 | `store` + `jods/react` + `jods/live` + `jods/history` | 12,03 kB |
 
@@ -78,9 +78,9 @@ La CI falla cuando una entrada supera su límite en [`.size-limit.json`](https:/
 | `jods/react` | 4,73 kB | 4,74 kB |
 | `jods/preact` | 4,07 kB | 4,08 kB |
 | `jods/element` | 2,13 kB | 2,14 kB |
-| `jods/html` | 3,20 kB | 3,21 kB |
-| `jods/html/hydrate` | 4,16 kB | 4,16 kB |
-| `jods/web` | 6,37 kB | 6,37 kB |
+| `jods/html` | 3,25 kB | 3,25 kB |
+| `jods/html/hydrate` | 4,20 kB | 4,21 kB |
+| `jods/web` | 6,41 kB | 6,42 kB |
 | `jods/h` | 424 B | 442 B |
 | `jods/list` | 584 B | 600 B |
 | `jods/history` | 2,87 kB | 2,87 kB |

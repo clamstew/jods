@@ -28,16 +28,16 @@ All against 6.2.1. With 6.2.3 a page that saves has 4 to 7 B more.
 | | 6.2.1 | 7 |
 | --- | --- | --- |
 | Store | 2,981 B | 2,183 B |
-| Page: store, element, `html` | 7,266 B | 6,370 B |
-| The same page, and it saves its data | 8,753 B | 7,942 B |
-| That page, with undo | 10,142 B | 9,623 B |
-| The first page, saved and shared with everybody | 12,477 B | 13,182 B |
-| The to-do app of the scorecard ([#683](https://github.com/clamstew/jods/issues/683)), all of its JavaScript | 7,713 B | 6,825 B |
+| Page: store, element, `html` | 7,266 B | 6,414 B |
+| The same page, and it saves its data | 8,753 B | 7,990 B |
+| That page, with undo | 10,142 B | 9,673 B |
+| The first page, saved and shared with everybody | 12,477 B | 13,234 B |
+| The to-do app of the scorecard ([#683](https://github.com/clamstew/jods/issues/683)), all of its JavaScript | 7,713 B | 6,868 B |
 | The ten small apps of the agent benchmark, all together ([`compare/ten.mjs`](./compare/ten.mjs)) | 104.9 kB | 94.1 kB |
 
-The repairs after the reviews (see below) cost 267 B in the store, about 400 B on a page, and about 730 B on one that saves. A part of them repairs what 6.2.3 does wrong too.
+The repairs after the reviews (see below) cost 267 B in the store, about 440 B on a page, and about 775 B on one that saves. A part of them repairs what 6.2.3 does wrong too.
 
-In the scorecard, the same to-do app with Lit has 6,796 B, so 29 less. None of the seven other libraries there brings the changes of other people, or has undo.
+In the scorecard, the same to-do app with Lit has 6,796 B, so 72 less. None of the seven other libraries there brings the changes of other people, or has undo.
 
 **The same team board** with offline, live and undo, whole app ([`compare/`](./compare)):
 
@@ -115,7 +115,7 @@ And two short forms, which are new: a component can be a function, `define("my-a
 
 In the ten small apps only the lines about saving changed. Six of them save, and these have 51 lines less in all. They pass 185 of 185 hidden checks, the same as with 6.2.1. Both tutorials run without a change.
 
-**The older tests:** 1,119 of them failed at first. A script rewrote what only needed a `flush()` or another name ([`scripts/trial`](../../scripts/trial)), the rest I read one by one. Now all 2,853 tests on the branch pass. 51 say something else than before: [`changed.md`](../../scripts/trial/changed.md) has the reason for each, and [#689](https://github.com/clamstew/jods/issues/689) asks for a second look.
+**The older tests:** 1,119 of them failed at first. A script rewrote what only needed a `flush()` or another name ([`scripts/trial`](../../scripts/trial)), the rest I read one by one. Now all 2,859 tests on the branch pass. 51 say something else than before: [`changed.md`](../../scripts/trial/changed.md) has the reason for each, and [#689](https://github.com/clamstew/jods/issues/689) asks for a second look.
 
 ## Is it right?
 
@@ -123,20 +123,20 @@ In the ten small apps only the lines about saving changed. Six of them save, and
 
 | | programs | changes | wrong |
 | --- | --- | --- | --- |
-| **Lost connections,** tabs that are closed and opened again, a server that starts again. Nothing may get lost | 11,432 | 85,962 | 0 |
-| Also: clocks that are wrong by minutes or days | 11,249 | 84,284 | 0 |
-| Also: the server does not take every change | 12,497 | 93,286 | 0 |
-| Also: a file without its last lines, a full device, connections that die without a word | 17,868 | 134,519 | 0 |
-| **Undo,** everybody writes everywhere: all end with the same data | 69,983 | 379,571 | 0 |
-| All that I did, taken back: my part is as in the beginning, and nothing else changed | 28,211 | 152,871 | 0 |
-| Undo never changes a value that somebody else wrote last | 41,756 | 226,001 | 0 |
-| Undo of one person, compared with a list of copies | 106,332 | 578,553 | 0 |
+| **Lost connections,** tabs that are closed and opened again, a server that starts again. Nothing may get lost | 11,837 | 88,947 | 0 |
+| Also: clocks that are wrong by minutes or days | 11,662 | 87,445 | 0 |
+| Also: the server does not take every change | 12,920 | 96,362 | 0 |
+| Also: a file without its last lines, a full device, connections that die without a word | 18,556 | 139,743 | 0 |
+| **Undo,** everybody writes everywhere: all end with the same data | 64,877 | 351,716 | 0 |
+| All that I did, taken back: my part is as in the beginning, and nothing else changed | 26,530 | 143,677 | 0 |
+| Undo never changes a value that somebody else wrote last | 40,353 | 218,277 | 0 |
+| Undo of one person, compared with a list of copies | 102,919 | 559,966 | 0 |
 
 In the first four, "changes" are moments in which somebody writes something. In the undo ones, how often somebody took back or did again.
 
 [`random/every-order.mjs`](./random/every-order.mjs) goes the other way: few changes, but every order in which the messages can arrive, with a server that starts again in between. 250,483 states with two changes and three tabs, all right.
 
-**Only on this device,** `jods/persist`: [`random/tabs.mjs`](./random/tabs.mjs) has a model of the storage of a browser, in which every tab sees the text of another one a little later. [`random/saving.mjs`](./random/saving.mjs) compares tabs that change one after the other with a plain object, for `jods/live` too. Then four real tabs wrote at the same time, see the next table.
+**Only on this device,** `jods/persist`: [`random/tabs.mjs`](./random/tabs.mjs) has a model of the storage of a browser, in which every tab sees the text of another one a little later. [`random/saving.mjs`](./random/saving.mjs) compares tabs that change one after the other with a plain object, for `jods/live` too. Then four real tabs wrote at the same time, see the next table. 67,819 programs with 914,899 steps, none wrong.
 
 **In real browsers.** Since December 30 the same checks run in Chromium 159, Firefox 162 and WebKit 26.6, the engine of Safari. None of them found a mistake of the library:
 
@@ -150,7 +150,7 @@ In the first four, "changes" are moments in which somebody writes something. In 
 
 A page that comes back with the **Back button** is a case of its own: browsers keep it in memory as it was. Firefox and WebKit do not tell it what was saved meanwhile, so jods looks itself. With a connection to a server it is online again and has everything after about half a second ([`blind/back.mjs`](./blind/back.mjs)).
 
-**Components and undo,** by chance too: [`random/components.mjs`](./random/components.mjs) changes a store in all kinds of ways, and after each step an element that was there all the time has to show the same as a new one. Once with elements and `html` (2,078 programs, 51,950 steps), once with `useJods()` and React, with `Suspense`, transitions and `StrictMode` (77 programs, 1,540 steps). A row with a `key` also has to stay the same element. [`random/histories.mjs`](./random/histories.mjs) compares several `history()` at once with a model (38,106 programs, 1.14 million steps). None wrong. The one with React finds mistakes in the code from before the reviews, and the one with elements finds those that I made in it on purpose.
+**Components and undo,** by chance too: [`random/components.mjs`](./random/components.mjs) changes a store in all kinds of ways, and after each step an element that was there all the time has to show the same as a new one. Once with elements and `html` (6,215 programs, 155,375 steps), once with `useJods()` and React, with `Suspense`, transitions and `StrictMode` (191 programs, 3,820 steps). A row with a `key` also has to stay the same element. [`random/histories.mjs`](./random/histories.mjs) compares several `history()` at once with a model (38,106 programs, 1.14 million steps). None wrong. The one with React finds mistakes in the code from before the reviews, and the one with elements finds those that I made in it on purpose.
 
 The HTML of a server is taken over right in 30,000 random templates in jsdom and 12,000 in Chromium.
 
@@ -176,7 +176,7 @@ To compare the data at the end is not enough: by then most things are right agai
 
 Besides: `random/by-hand.mjs` and `random/connection.mjs` (single cases), `app/test.mjs` (a real server that is killed and started again), `page/test.mjs`, `usage-test.mjs` (runs the code of the guide), `blind/away.mjs` (how long the page needs after an outage: at most 7.5 seconds after 120 without a server). All that open a browser take another one with `BROWSER=firefox`: see [`browser.mjs`](./browser.mjs). I broke the code on purpose in many places to see that the checks notice it.
 
-## What eleven reviewers found
+## What twelve reviewers found
 
 On December 31 eight new agents read the branch, each one part of it: the core, saving, undo, the server, elements and `html`, the docs as a newcomer, the way from 6.x, and other libraries. They wrote programs of their own. All of it is in [#707](https://github.com/clamstew/jods/issues/707), with what is repaired and what is open, and their programs are on the branch [`claude/seven-reviews`](https://github.com/clamstew/jods/tree/claude/seven-reviews/experiments/seven/reviews).
 
@@ -197,6 +197,8 @@ All that is serious is repaired, each with a test that fails without the repair:
 - An object with a getter, where the saved data has a value: after the second page load, what was saved was gone
 - `localStorage.clear()` and a change in the same click: another open tab brought the old data back
 - A store that lives long, put into many short ones, kept all of them in memory
+
+**In the evening one more agent** looked at the same repairs for 6.x (#708, #709). It found that my repair of `<select>` took away what a person had chosen: save "Basel", choose "Bern" again, and the next render went back to "Basel". 7.0 had that too, for about an hour. Now a small model of what a person sees checks it with random programs, in Chromium, Firefox and WebKit: 72,000 renders, none wrong.
 
 These are repaired too, with a test each. What is not, is under "Known limits". The second round found fewer serious things than the first, but not none. Before 7.0 is released, people who did not write it should try to break it once more.
 

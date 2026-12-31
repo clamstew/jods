@@ -58,7 +58,7 @@ Los tamaños de abajo son minificados y gzip, medidos con size-limit 11 y `@size
 
 | Librería | Modelo de programación | Reactividad | VDOM | Paso de build | Estado compartido | Tamaño |
 | --- | --- | --- | --- | --- | --- | --- |
-| jods (`store` + `jods/element` + `jods/html`) | clase + `render()` | lecturas de un `store()` compartido | no | no | store de primera clase | 6,37 kB (bench/sizes.json, jods 6.2.3) |
+| jods (`store` + `jods/element` + `jods/html`) | clase + `render()` | lecturas de un `store()` compartido | no | no | store de primera clase | 6,41 kB (bench/sizes.json, jods 6.2.3) |
 | jods (`store` + `jods/element` + `jods/h`) | clase + `build()` + `render()` | lecturas de un `store()` compartido | no | no | store de primera clase | 3,62 kB |
 | jods (`store` + `jods/element`) | clase + `build()` + `render()` | lecturas de un `store()` compartido | no | no | store de primera clase | 3,36 kB |
 | [Lit](https://lit.dev) 3.3.3 | clase + `render()` | `@state` / `static properties` | no | no para JS | trae el tuyo, o `@lit/context` | 5,75 kB, `LitElement` + `html` |
