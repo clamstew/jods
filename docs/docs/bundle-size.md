@@ -17,7 +17,7 @@ A bundler takes only what you import. So start with `store`, and add what you us
 | `jods/react` | +1.27 kB | React | `useJods` |
 | `jods/preact` | +539 B | Preact | `useJods` |
 | `jods/element` | +1.17 kB | Web Components | `JodsElement` |
-| `jods/html` | +3.12 kB | HTML templates for them | `html` |
+| `jods/html` | +3.14 kB | HTML templates for them | `html` |
 | `jods/history` | +1.81 kB | Undo and time travel | `history` |
 | `jods/persist` | +1.71 kB | Save on this device | `persist` |
 | `jods/live` | +6.88 kB | Share with everybody, and save | `persist`, `sync` |
@@ -30,7 +30,7 @@ Everything else:
 | --- | ---: | --- | --- |
 | `onUpdate` | +187 B | Run code after a change | `onUpdate` |
 | `jods/diff` | +1.21 kB | What changed between two states | `diff` |
-| `jods/html/hydrate` | +4.06 kB | Adopt matching server HTML | `html` |
+| `jods/html/hydrate` | +4.08 kB | Adopt matching server HTML | `html` |
 | `jods/h` | +290 B | A smaller way to make elements | `h` |
 | `jods/list` | +464 B | Lists that keep their rows | `reconcileList` |
 | `jods/batch` | +119 B | When it returns, the page is drawn | `batch` |
@@ -48,9 +48,9 @@ Features share code, so together they can cost a little less than the sum.
 | --- | ---: |
 | `store` + `jods/element` | 3.36 kB |
 | `store` + `jods/element` + `jods/h` | 3.62 kB |
-| `store` + `jods/element` + `jods/html` | 6.41 kB |
+| `store` + `jods/element` + `jods/html` | 6.43 kB |
 | `store` + `jods/react` | 3.45 kB |
-| `store` + `jods/element` + `jods/html` + `jods/persist` + `jods/history` | 9.67 kB |
+| `store` + `jods/element` + `jods/html` + `jods/persist` + `jods/history` | 9.68 kB |
 | `store` + `jods/element` + `jods/html` + `jods/live` + `jods/history` | 14.94 kB |
 | `store` + `jods/react` + `jods/persist` + `jods/history` | 6.79 kB |
 | `store` + `jods/react` + `jods/live` + `jods/history` | 12.03 kB |
@@ -78,9 +78,9 @@ CI fails when an entry goes over its limit in [`.size-limit.json`](https://githu
 | `jods/react` | 4.73 kB | 4.74 kB |
 | `jods/preact` | 4.07 kB | 4.08 kB |
 | `jods/element` | 2.13 kB | 2.14 kB |
-| `jods/html` | 3.25 kB | 3.25 kB |
-| `jods/html/hydrate` | 4.20 kB | 4.21 kB |
-| `jods/web` | 6.41 kB | 6.42 kB |
+| `jods/html` | 3.26 kB | 3.27 kB |
+| `jods/html/hydrate` | 4.22 kB | 4.23 kB |
+| `jods/web` | 6.43 kB | 6.43 kB |
 | `jods/h` | 424 B | 442 B |
 | `jods/list` | 584 B | 600 B |
 | `jods/history` | 2.87 kB | 2.87 kB |

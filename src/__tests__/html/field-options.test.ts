@@ -108,6 +108,24 @@ it("a <select> shows what the store has, or what a person has chosen since then:
   }
 });
 
+it("where several can be chosen, all that a person has chosen stay", () => {
+  for (const first of ["a", "b", null]) {
+    const s = store({ first, names: ["a", "b", "c", "d"] }), root = document.createElement("div");
+    const draw = () => render(root, html`<select multiple value=${s.first}>${s.names.map((x) => html`<option key=${x}>${x}</option>`)}</select>`);
+    draw();
+    const select = root.querySelector("select")!, chosen = () => Array.from(select.selectedOptions, (x) => x.value).sort().join("");
+    for (const x of Array.from(select.options)) x.selected = x.value !== "d";
+    s.names.reverse();
+    draw();
+    expect(chosen()).toBe("abc");
+    if (first !== "b") continue;
+    s.first = "d"; // a person has chosen, so the store does not change it
+    s.names.reverse();
+    draw();
+    expect(chosen()).toBe("abc");
+  }
+});
+
 it("a list that is used directly shows what was added to it", () => {
   const s = store({ tags: ["a"] }), root = document.createElement("div"), draw = () => render(root, html`<p>${s.tags}</p>`);
   draw();
