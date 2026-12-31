@@ -4,6 +4,7 @@
 //   PAUSE=100   about one write in 100 ms, in all tabs together. Without it the programs are denser than people can be
 //   BURST=1     all tabs write in the same few milliseconds, and then nobody for a while, as with a timer in each
 //   STAY=1      no tab is closed. LAST=1: for comparison, without the names at the end of each text
+//   FULL=1      now and then a tab cannot save, as with a storage that is full. SLEEP=1: a tab hears nothing for a while, also as with the Back button
 //   UNDO=1      with undo and redo. Then the check is another one: they may only change what this tab did
 //
 // Each process of the browser has its own copy of the storage. A write is there at once in the own copy, and goes to the browser,
@@ -31,15 +32,17 @@ if (!process.env.KEEP) await build({
 });
 const listeners = new Set();
 globalThis.document ||= {};
-globalThis.addEventListener = (type, fn) => type === "storage" && listeners.add(fn);
-globalThis.removeEventListener = (type, fn) => listeners.delete(fn);
+const shows = new Set();
+globalThis.addEventListener = (type, fn) => type === "storage" ? listeners.add(fn) : type === "pageshow" && shows.add(fn);
+globalThis.removeEventListener = (type, fn) => (listeners.delete(fn), shows.delete(fn));
 const { store, json, flush, history, persist } = await import(out);
 
 const later = [];
 globalThis.queueMicrotask = (fn) => fn === flush || later.push(fn); // flush() is called after each task anyway
 
 const seconds = +process.argv[2] || 5, most = +process.argv[3] || 4, one = process.env.SEED;
-const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const sorted = (v) => Array.isArray(v) ? v.map(sorted) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sorted(v[k])])) : v;
+const same = (a, b) => JSON.stringify(sorted(a)) === JSON.stringify(sorted(b));
 
 function program(seed) {
   let s = seed * 2654435761 >>> 0 || 1;
@@ -92,6 +95,7 @@ function program(seed) {
         else if (!q.open) q.copy.set("app", value);
         for (const t of q.tabs) if (t !== tab) t.events(() => {
           if (t.closed) return;
+          if (t.asleep) return void t.missed.push([before, value]);
           say(now, t.name, "hears of", brief(value));
           for (const fn of listeners) fn({ key: "app", oldValue: before, newValue: value, storageArea: t.storage });
         });
@@ -104,7 +108,7 @@ function program(seed) {
   const open = () => {
     const p = processes.length && random(3) ? processes[random(processes.length)] : start();
     const tab = { name: "t" + names++, process: p, events: line(slow) };
-    tab.storage = { getItem: () => p.copy.get("app") ?? null, setItem: (_, value) => write(tab, value) };
+    tab.storage = { getItem: () => p.copy.get("app") ?? null, setItem: (_, value) => { if (tab.full) throw Error('Quota'); write(tab, value); } };
     p.tabs.add(tab);
     tab.app = store({ title: "", n: 0, list: [], look: { size: 1, color: "red" }, tags: [] });
     tab.stop = persist(tab.app, "app", tab.storage);
@@ -153,9 +157,18 @@ function program(seed) {
     }
   };
   const wrong = [];
-  console.error = (text, e) => wrong.push(`${text} ${e?.message}`);
+  console.error = (text, e) => e?.message === 'Quota' || wrong.push(`${text} ${e?.message}`);
+  const wake = (tab) => {
+    if (!tab.asleep) return;
+    tab.asleep = false; const missed = tab.missed; tab.missed = [];
+    say(now, tab.name, "wakes up", tab.cache ? "from the cache" : "");
+    if (tab.cache) for (const fn of [...shows]) fn({ type: "pageshow", persisted: true });
+    else for (const [oldValue, newValue] of missed) { for (const fn of [...listeners]) fn({ type: "storage", key: "app", oldValue, newValue, storageArea: tab.storage }); flush(); }
+  };
   const act = (tab) => {
     if (tab.closed) return;
+    if (process.env.SLEEP) { if (tab.asleep) { if (!random(3)) wake(tab); return; } if (!random(8)) { tab.asleep = true; tab.missed = []; tab.cache = random(2); say(now, tab.name, "falls asleep"); return; } }
+    if (process.env.FULL && !random(5)) { tab.full = !tab.full; tab.wasFull = true; say(now, tab.name, tab.full ? "is full" : "has room again"); return; }
     if (process.env.UNDO) {
       if (random(3)) step(tab, () => change(tab));
       else step(tab, () => (random(3) ? tab.undo.undo() : tab.undo.redo()), true);
@@ -202,6 +215,11 @@ function program(seed) {
       else act(tabs[random(tabs.length)]);
     });
   }
+  run();
+  // all are awake and have room again; who was full writes once more
+  for (const t of tabs) { t.full = false; if (t.asleep) at(now + 1000, () => wake(t)); }
+  run();
+  for (const t of tabs) if (t.wasFull) { at(now + 1000 + random(1000), () => { say(now, t.name, "writes once more"); t.app[t.name] = ++values; }); }
   run();
   const last = open(), found = json(last.app);
   for (const t of tabs) if (!same(json(t.app), found)) wrong.push(`${t.name} shows ${JSON.stringify(json(t.app))}, a new tab ${JSON.stringify(found)}`);

@@ -89,7 +89,7 @@ class CartCount extends JodsElement {
 | Pas de clé, comme `persist(todos)` | Il faut une clé. La version 6 prenait `"jods"`, donc `persist(todos, "jods")` le charge |
 | `debounceMs`, `throttleMs` | Rien. Il est enregistré quand le code qui change quelque chose a fini |
 | `onError` | [`open`](./guides/save-and-share#on-this-device) de ce que `persist()` rend vaut `false` tant que rien ne peut être enregistré |
-| `clearPersisted()` | `localStorage.clear()`, puis `location.reload()` |
+| `clearPersisted()` | `localStorage.clear()`, puis `location.reload()`. Si le même clic change aussi des données, appelez d'abord `flush()` |
 | Un test dans Node qui enregistre | Il lui faut une page, par exemple de `jsdom`. Sans `document`, `persist()` ne fait rien |
 | `sync(socket, todos)` de `jods/sync`, et un serveur qui transmet les messages | `sync(todos, "/live")` sur la page, et `serve(todos, socket)` de `jods/live/server` sur le serveur |
 | `protect`, `allowKeys`, `validateSchema` | [`canWrite`](./guides/save-and-share#who-may) sur le serveur. Ce que les autres ne doivent pas voir va dans un autre store |
@@ -244,7 +244,7 @@ onUpdate(cart, () => {
 - Un objet à deux endroits, comme après `list.selected = list.rows[0]` : un changement de l'un se voit dans l'autre, aussi dans `json()`. Dans un store enregistré ou partagé, ce sont deux objets, alors [gardez l'id](./faq#selected-item).
 - `value=${…}` marche sur un `<textarea>` et un `<select>`. Pour un `<select>` dans un formulaire avec `reset()`, utilisez [`?selected=`](./faq#forms) sur les options.
 - Un `onUpdate()` qui ne lit qu'un `computed()` ne s'exécute que lorsque sa valeur change.
-- Un getter dans un store, `get total() { … }`, reste à jour. Avant, il gardait sa première valeur. `json(cart)` a sa valeur, et `JSON.stringify(cart)` l'omet, comme avec `computed()`. Dans un objet plus à l'intérieur, comme une ligne, il devient une simple valeur après un rechargement ou une annulation, alors utilisez-y une fonction.
+- Un getter dans un store, `get total() { … }`, reste à jour. Avant, il gardait sa première valeur. `json(cart)` a sa valeur, et `JSON.stringify(cart)` l'omet, comme avec `computed()`. Dans un objet plus à l'intérieur, comme une ligne, il devient une simple valeur après un rechargement ou une annulation, et avec `jods/live` il disparaît, alors utilisez-y une fonction.
 
 ## Au sein de la version 4 {#within-4}
 

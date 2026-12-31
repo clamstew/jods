@@ -1,9 +1,9 @@
 import React, { useState } from "react";
 import { store } from "jods";
+import { history } from "jods/history";
 import { useJods } from "jods/react";
-import { createDebugger } from "jods/react";
 
-// Create a store with nested data to demonstrate search by property and JSON state
+// Undo and redo for a whole store, also for what is deep inside of it
 const appStore = store({
   counter: 0,
   user: {
@@ -20,12 +20,8 @@ const appStore = store({
   ],
 });
 
-// Create the debugger with increased throttle time to reduce history entries
-const TimeTravel = createDebugger(appStore, {
-  showDiff: true,
-  position: "bottom",
-  maxEntries: 30,
-});
+// Remembers what changed in each step. Typing in one field is one step
+const appHistory = history(appStore, { maxEntries: 30 });
 
 function App() {
   // Use the store in the component
@@ -124,26 +120,21 @@ function App() {
         </ul>
       </div>
 
-      <div className="help-section">
-        <h3>Using the Time-Travel Debugger</h3>
-        <p>The debugger at the bottom of the screen allows you to:</p>
-        <ul>
-          <li>Navigate through state history with Previous/Next buttons</li>
-          <li>Click points on the timeline to jump to specific states</li>
-          <li>
-            Use Property search to find states with specific property values
-          </li>
-          <li>
-            Use JSON search to find complex state patterns, for example:
-            <pre>{`{"user":{"preferences":{"theme":"dark"}}}`}</pre>
-            or
-            <pre>{`{"todos":[{"completed":true}]}`}</pre>
-          </li>
-        </ul>
+      <div className="section">
+        <h2>Undo and redo</h2>
+        <button
+          onClick={() => appHistory.undo()}
+          disabled={!appHistory.canUndo}
+        >
+          Undo
+        </button>
+        <button
+          onClick={() => appHistory.redo()}
+          disabled={!appHistory.canRedo}
+        >
+          Redo
+        </button>
       </div>
-
-      {/* Render the time-travel debugger */}
-      <TimeTravel />
 
       <style>{`
         .app {
@@ -152,7 +143,6 @@ function App() {
           padding: 20px;
           max-width: 800px;
           margin: 0 auto;
-          padding-bottom: 250px; /* Space for the debugger */
         }
         .section {
           margin-bottom: 30px;
@@ -192,17 +182,8 @@ function App() {
         button:hover {
           background: #3a80d2;
         }
-        .help-section {
-          background: #fffaf0;
-          padding: 15px;
-          border-radius: 6px;
-          margin-bottom: 30px;
-        }
-        pre {
-          background: #f5f5f5;
-          padding: 8px;
-          border-radius: 4px;
-          overflow-x: auto;
+        button:disabled {
+          opacity: 0.4;
         }
       `}</style>
     </div>

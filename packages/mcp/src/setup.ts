@@ -118,6 +118,7 @@ function starter(answers: SetupAnswers, helper: Helper): string {
     "const counter = store({ count: 0 });",
     answers.persist && `persist(counter, "counter");`,
     answers.sync && `sync(counter, "/live"); // its server: get_jods_example, topic live-server`,
+    answers.sync && "// count++ is only for this demo: two people who press at once count one. See topic live",
     answers.history && "const counterHistory = history(counter);",
     "",
   ].filter((line) => typeof line === "string");

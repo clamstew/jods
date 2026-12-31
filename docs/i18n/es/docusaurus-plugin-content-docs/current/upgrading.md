@@ -89,7 +89,7 @@ class CartCount extends JodsElement {
 | Sin clave, como `persist(todos)` | Hace falta una clave. La versión 6 usaba `"jods"`, así que `persist(todos, "jods")` lo carga |
 | `debounceMs`, `throttleMs` | Nada. Se guarda cuando termina el código que cambia algo |
 | `onError` | [`open`](./guides/save-and-share#on-this-device) de lo que devuelve `persist()` es `false` mientras no se puede guardar nada |
-| `clearPersisted()` | `localStorage.clear()`, y después `location.reload()` |
+| `clearPersisted()` | `localStorage.clear()`, y después `location.reload()`. Si el mismo clic también cambia datos, llama antes a `flush()` |
 | Una prueba en Node que guarda | Necesita una página, por ejemplo de `jsdom`. Donde no hay `document`, `persist()` no hace nada |
 | `sync(socket, todos)` de `jods/sync`, y un servidor que reenvía los mensajes | `sync(todos, "/live")` en la página, y `serve(todos, socket)` de `jods/live/server` en el servidor |
 | `protect`, `allowKeys`, `validateSchema` | [`canWrite`](./guides/save-and-share#who-may) en el servidor. Lo que otros no deben ver va en otro store |
@@ -244,7 +244,7 @@ onUpdate(cart, () => {
 - Un objeto en dos sitios, como tras `list.selected = list.rows[0]`: un cambio en uno se ve en el otro, también en `json()`. En un store que se guarda o se comparte son dos objetos, así que [guarda el id](./faq#selected-item).
 - `value=${…}` funciona en un `<textarea>` y en un `<select>`. En un `<select>` dentro de un formulario con `reset()`, usa [`?selected=`](./faq#forms) en las opciones.
 - Un `onUpdate()` que solo lee un `computed()` se ejecuta solo cuando cambia su valor.
-- Un getter en un store, `get total() { … }`, está siempre al día. Antes conservaba su primer valor. `json(cart)` tiene su valor, y `JSON.stringify(cart)` lo omite, como con `computed()`. En un objeto más adentro, como una fila, se convierte en un valor normal tras recargar o deshacer, así que usa ahí una función.
+- Un getter en un store, `get total() { … }`, está siempre al día. Antes conservaba su primer valor. `json(cart)` tiene su valor, y `JSON.stringify(cart)` lo omite, como con `computed()`. En un objeto más adentro, como una fila, se convierte en un valor normal tras recargar o deshacer, y con `jods/live` desaparece, así que usa ahí una función.
 
 ## Dentro de la versión 4 {#within-4}
 
