@@ -43,7 +43,7 @@ In the scorecard, the same to-do app with Lit has 6,796 B, so 29 less. None of t
 
 | | gzip | lines on the page |
 | --- | --- | --- |
-| jods 7 | 15.0 kB | 32 |
+| jods 7 | 15.3 kB | 32 |
 | Preact and Yjs | 35.2 kB | 56 |
 
 Both pass the same 20 checks in a browser, with two people, a tunnel and a server that is killed ([`blind/check.mjs`](./blind/check.mjs)). Yjs can do more: it merges two edits in one text letter by letter.
@@ -52,7 +52,7 @@ Both pass the same 20 checks in a browser, with two people, a tunnel and a serve
 
 | | lines to review | JavaScript, gzip | wrong in 60 random programs |
 | --- | --- | --- | --- |
-| Three with jods 7 | 55, 58, 59 | 14.6 to 14.7 kB | 0, 0, 0 |
+| Three with jods 7 | 55, 58, 59 | 15.4 kB | 0, 0, 0 |
 | Two by hand, with `ws` | 206, 208 | 2.6 kB | 1, 1 |
 | One with Yjs | 191 | 27.0 kB | 1, and 12 with two texts side by side |
 
@@ -142,7 +142,7 @@ In the first four, "changes" are moments in which somebody writes something. In 
 
 | | Chromium | Firefox | WebKit |
 | --- | --- | --- | --- |
-| The browser tests of the repo, `pnpm test:browser` | 34 of 34 | 33 of 33 | 33 of 33 |
+| The browser tests of the repo, `pnpm test:browser` | 35 of 35 | 34 of 34 | 34 of 34 |
 | The 20 checks of the shared list, [`blind/check.mjs`](./blind/check.mjs) | 20 | 20 | 20 |
 | Three people by chance, lines that break, a server that is killed, wrong clocks: [`blind/random.mjs`](./blind/random.mjs) | 180 programs, 0 wrong | 40, 0 wrong | 60, 0 wrong |
 | Four tabs write into one list at the same moment, `jods/persist`: [`random/real-tabs.mjs`](./random/real-tabs.mjs) | 16,048 changes, 0 lost | 7,200, 0 lost | 7,200, 0 lost |
