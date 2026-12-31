@@ -33,7 +33,7 @@ The [constitution](https://github.com/clamstew/jods/blob/main/CONSTITUTION.md) h
 ## What jods is not
 
 - **A full framework.** You choose your own router, styling and components.
-- **A tool for editing one text together.** When many people type in the same text or list, use [Yjs](https://yjs.dev) or [Automerge](https://automerge.org).
+- **A tool for editing one text together.** When many people type in the same text, use [Yjs](https://yjs.dev) or [Automerge](https://automerge.org).
 - **A library with years of use behind it.** jods is young, and AI agents wrote most of it. Version 4 is the first we recommend for production. We test it hard and publish what we find, good or bad.
 
 To choose between jods and other libraries, see the [comparison](./comparison).

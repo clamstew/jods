@@ -287,7 +287,7 @@ Elle rend une fonction qui l'arrête. Avec un serveur, cette fonction a aussi `o
 
 ### Sur le serveur {#serve}
 
-- **`persist(store, path)`** garde le store dans un fichier : `persist(list, "list.jsonl")`, avant le premier `serve()`. Si le fichier ne peut pas être écrit, elle lève une erreur : le serveur s'arrête et aucun changement ne se perd sans un mot.
+- **`persist(store, path)`** garde le store dans un fichier : `persist(list, "list.jsonl")`, avant le premier `serve()`. Si le fichier ne peut pas être écrit, elle lève une erreur : le serveur s'arrête et aucun changement ne se perd sans un mot. Là où il n'y a pas de fichiers, elle accepte un objet avec `postMessage(text)` et `addEventListener()` qui garde des lignes : [un exemple](/guides/save-and-share#where-it-runs).
 - **`serve(store, socket, options?)`** pour chaque page qui se connecte. `options.canWrite(path, value)` dit quels changements elle peut faire. Une Promise ou une erreur comptent comme un non. `options.onError(error)` reçoit ces erreurs, à la place de la console.
 
 ## 🧱 Web Components
@@ -396,6 +396,7 @@ Du HTML dans votre JavaScript. Seul ce qui a changé est mis à jour dans la pag
 `@submit` empêche la page de se recharger, sauf si le formulaire a un `action` ou une `method`.
 
 ```js
+import { onUpdate } from "jods";
 import { html, render } from "jods/html";
 
 const view = () => html`
@@ -404,7 +405,7 @@ const view = () => html`
     <b>${counter.count}</b>
   </div>
 `;
-render(document.body, view());
+onUpdate(counter, () => render(document.body, view())); // now, and after each change
 ```
 
 `html` retourne `{ strings, values }` (`HtmlResult`). `render(container, result)` monte une fois et met à jour les zones d'insertion lorsque le même template du site d'appel est réutilisé. Prend en charge les trous d'enfants, les attributs de valeur entière et partiels, `?boolean`, `.property` et `@event`. Les tableaux d'enfants sont positionnels, sauf si le premier élément du template de la ligne a `key=${id}` : chaque ligne garde alors ses nœuds DOM lors d'un réordonnancement, d'une insertion ou d'une suppression. Navigateur uniquement. Voir le [guide Web Components](/guides/web-components) pour les mises en garde (éléments de texte brut, contenu de `<template>`, marqueurs de commentaire, Trusted Types).
@@ -415,7 +416,7 @@ Dans un handler écrit dans le template, `event` n'a pas besoin de type en TypeS
 
 ### 🧷 `h` (`jods/h`) {#h}
 
-Crée un élément HTML. Préférez ceci quand le bundle doit rester petit : avec votre store, cela fait 5,15 ko, contre 8,33 ko pour `jods/html`. Les agents de code devraient choisir `jods/h` par défaut. Gardez les champs et boutons dans `build()`, sinon ils perdent le focus à chaque rendu.
+Crée un élément HTML. Préférez ceci quand le bundle doit rester petit : avec votre store, cela fait 3,37 ko, contre 5,97 ko pour `jods/html`. Les agents de code devraient choisir `jods/h` par défaut. Gardez les champs et boutons dans `build()`, sinon ils perdent le focus à chaque rendu.
 
 ```js
 import { h } from "jods/h";
@@ -466,7 +467,7 @@ Seulement pour un DOM fait à la main. Avec `html`, utilisez `key=${item.id}`.
 | `store([1, 2])`, `store(() => ({ ... }))`, `store("x")` | Donnez un objet avec des clés : `store({ items: [...] })` |
 | `total.value` sur un `computed()` | `total()`, ou `store.total` |
 | `view.rows` sur `const view = computed(() => ({ rows }))`, qui vaut undefined (à partir de la 4.9.1) | `view().rows`, ou `store.view.rows` |
-| `onUpdate(s.items, ...)` | Passez le store lui-même |
+| `onUpdate([1, 2], ...)` | Passez le store lui-même |
 | `persist("todos", s)` ou `sync("/live", s)`, qui lèvent une erreur | Le store vient en premier : `persist(s, "todos")` |
 | Une nouvelle ligne avec l'`id` 4 dans une liste partagée | `id: crypto.randomUUID()` : quelqu'un d'autre peut donner le 4 à une autre ligne au même moment |
 | `render()` qui renvoie une liste de templates ou du HTML en texte | Renvoyez ``html`...` `` |

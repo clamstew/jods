@@ -13,6 +13,6 @@ export function useJods<T extends StoreState>(store: T & Store<T>): T & Store<T>
   const [, draw] = useState(0);
   const now = view();
   useLayoutEffect(() => me.take(now));
-  useLayoutEffect(() => me.start(() => (draw((n: number) => n + 1), 1)), [store]);
+  useLayoutEffect(() => me.start(() => draw((n: number) => n + 1)), [store]);
   return track(store, now) as T & Store<T>;
 }

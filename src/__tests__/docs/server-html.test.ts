@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { afterEach, expect, it, vi } from "vitest";
 import { flush, store } from "../../index";
 import { JodsElement } from "../../element";
-import { html } from "../../html/hydrate";
+import { html } from "../../html-hydrate.dev"; // what an app gets in development
 
 // "HTML from a server" of docs/docs/guides/web-components-reference.md. The code comes from the page, so the two stay together.
 const page = readFileSync("docs/docs/guides/web-components-reference.md", "utf8").split("{#static-hydrate}")[1].split("\n## ")[0];

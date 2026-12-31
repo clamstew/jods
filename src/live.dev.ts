@@ -45,7 +45,7 @@ export const persist: typeof persist0 = (store, key, storage) => {
   if (typeof key === "string") setTimeout(() => {
     try {
       const old = JSON.parse((storage || localStorage).getItem(key)!);
-      if (Object.keys(old).some((k) => k in store)) hint("old", [key], `There is "${key}" from jods/persist or from jods 6 on this device, and it is not loaded: jods/live saves in another way. How to take it over: https://jods.run/docs/upgrading#saved-data`);
+      if (Object.keys(old).some((k) => k in store)) hint("old", [key], `There is "${key}" from jods/persist or from jods 6 on this device, and it is not loaded: jods/live saves in another way. How to take it over: https://jods.run/upgrading#saved-data`);
     } catch {} // there is none
   });
   return end;

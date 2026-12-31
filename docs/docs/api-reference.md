@@ -287,7 +287,7 @@ It returns a function that ends it. For a server that function also has `open` (
 
 ### On the server {#serve}
 
-- **`persist(store, path)`** keeps the store in a file: `persist(list, "list.jsonl")`, before the first `serve()`. If the file cannot be written, it throws, so the server ends and no change is lost without a word.
+- **`persist(store, path)`** keeps the store in a file: `persist(list, "list.jsonl")`, before the first `serve()`. If the file cannot be written, it throws, so the server ends and no change is lost without a word. Where there are no files, it takes an object with `postMessage(text)` and `addEventListener()` that keeps lines: [an example](/guides/save-and-share#where-it-runs).
 - **`serve(store, socket, options?)`** for each page that connects. `options.canWrite(path, value)` says which changes it may make. A Promise or an error counts as no. `options.onError(error)` hears of such errors, instead of the console.
 
 ## 🧱 Web Components
@@ -396,6 +396,7 @@ HTML in your JavaScript. Only what changed is updated on the page. Return it fro
 `@submit` stops the page from reloading, unless the form has an `action` or a `method`.
 
 ```js
+import { onUpdate } from "jods";
 import { html, render } from "jods/html";
 
 const view = () => html`
@@ -404,7 +405,7 @@ const view = () => html`
     <b>${counter.count}</b>
   </div>
 `;
-render(document.body, view());
+onUpdate(counter, () => render(document.body, view())); // now, and after each change
 ```
 
 `html` returns `{ strings, values }` (`HtmlResult`). `render(container, result)` mounts once and updates drop zones when the same call-site template is reused. Supports child holes, whole-value and partial attributes, `?boolean`, `.property`, and `@event`. Child arrays are positional, unless the first element of the row template has `key=${id}`: then each row keeps its DOM nodes across reorder, insert, and delete. Browser-only. See the [Web Components guide](/guides/web-components) for caveats (raw-text elements, `<template>` content, comment markers, Trusted Types).
@@ -415,7 +416,7 @@ In a handler written in the template, `event` needs no type in TypeScript (from 
 
 ### 🧷 `h` (`jods/h`) {#h}
 
-Makes one HTML element. Prefer this when the bundle must stay small: with your store it totals 5.15 kB, vs 8.33 kB for `jods/html`. Coding agents should default to `jods/h`. Keep inputs and buttons in `build()`, or they lose focus on each render.
+Makes one HTML element. Prefer this when the bundle must stay small: with your store it totals 3.37 kB, vs 5.97 kB for `jods/html`. Coding agents should default to `jods/h`. Keep inputs and buttons in `build()`, or they lose focus on each render.
 
 ```js
 import { h } from "jods/h";
@@ -466,7 +467,7 @@ Only for DOM made by hand. With `html`, use `key=${item.id}`.
 | `store([1, 2])`, `store(() => ({ ... }))`, `store("x")` | Give it an object with keys: `store({ items: [...] })` |
 | `total.value` on a `computed()` | `total()`, or `store.total` |
 | `view.rows` on `const view = computed(() => ({ rows }))`, which is undefined (from 4.9.1 on) | `view().rows`, or `store.view.rows` |
-| `onUpdate(s.items, ...)` | Pass the store itself |
+| `onUpdate([1, 2], ...)` | Pass the store itself |
 | `persist("todos", s)` or `sync("/live", s)`, which throws | The store comes first: `persist(s, "todos")` |
 | A new row with the `id` 4 in a shared list | `id: crypto.randomUUID()`: somebody else can give the 4 to another row at the same time |
 | `render()` that returns a list of templates or HTML as text | Return ``html`...` `` |

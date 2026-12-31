@@ -101,6 +101,6 @@ export const saved = (key: string, storage?: Storage): Link & { state: { open: b
   };
 };
 /** The same message, and nobody answers it. */
-const quiet = (data: string) => data.replace(/^\{"hi":1,/, "{");
+export const quiet = (data: string) => data.replace(/^\{"hi":1,/, "{");
 /** This message has everything: what was written before can go. Only its beginning counts: the rest can be anything. */
 export const isWhole = (data: string) => /^\{("hi":1,)?"all":1,/.test(data);

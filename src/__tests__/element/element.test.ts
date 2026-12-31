@@ -561,7 +561,7 @@ describe("JodsElement helper (jods/element)", () => {
   });
 
   it("computed values update", async () => {
-    const s = store({ count: 2 }) as {
+    const s = store({ count: 2 }) as any as {
       count: number;
       double?: number;
       subscribe: (fn: () => void) => () => void;
@@ -1448,7 +1448,7 @@ describe("JodsElement helper (jods/element)", () => {
   });
 
   it("repaints when a warm/cached computed changes", async () => {
-    const s = store({ count: 1 }) as {
+    const s = store({ count: 1 }) as any as {
       count: number;
       double?: number;
       subscribe: (fn: () => void) => () => void;
@@ -1474,7 +1474,7 @@ describe("JodsElement helper (jods/element)", () => {
   });
 
   it("element modulo computed + outer subscriber does not hang", async () => {
-    const s = store({ n: 1 }) as {
+    const s = store({ n: 1 }) as any as {
       n: number;
       parity?: number;
       subscribe: (fn: () => void) => () => void;
@@ -1939,7 +1939,7 @@ describe("JodsElement helper (jods/element)", () => {
 
   it("repaints when a warm cross-store sum computed changes via the peer store", async () => {
     const s2 = store({ b: 2 });
-    const s1 = store({ a: 1 }) as {
+    const s1 = store({ a: 1 }) as any as {
       a: number;
       sum?: number;
       subscribe: (fn: () => void) => () => void;

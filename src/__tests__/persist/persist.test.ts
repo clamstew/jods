@@ -441,7 +441,7 @@ describe("a storage that does not work", () => {
     localStorage.app = text;
     const s = store({ n: 1 });
     later(persist(s, key));
-    expect([s.n, localStorage.app, messages()]).toEqual([1, text, [broken]]);
+    expect([s.n, localStorage.app, messages()]).toEqual([1, text, ['[jods] What is saved as "app" is no JSON. The next change replaces it.']]);
     s.n = 2;
     flush();
     expect(JSON.parse(localStorage.app)).toEqual({ n: 2 });

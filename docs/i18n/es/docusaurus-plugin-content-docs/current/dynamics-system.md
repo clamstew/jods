@@ -54,7 +54,7 @@ Ahora cambia un hecho:
 stash.acorns = 10;
 ```
 
-`missing` es 0, `full` es true, y el título de la pestaña dice "Full!". Un instante después lo dice también la página. La línea que hizo el cambio no sabe nada de ellos.
+`missing` es 0, y `full` es true. Un instante después, el título de la pestaña y la página dicen "Full!". La línea que hizo el cambio no sabe nada de ellos.
 
 ## ¿Por qué no hacerlo a mano?
 

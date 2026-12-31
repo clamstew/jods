@@ -3,6 +3,12 @@ import { COMPUTED_SYMBOL } from "../core/computed-value";
 import { pulse } from "./pulse";
 import type { HistoryOptions } from "./types";
 
+/** From this store outwards: the first one that `is` says yes to. A store can be in several others, and in a circle. */
+const outwards = (s: any, is: (s: any) => any, seen = new Set()): any => {
+  if (is(s)) return s;
+  if (!seen.has(s) && seen.add(s)) for (const up of s.in || []) if ((up !== s) && (s = outwards(up, is, seen))) return s;
+};
+
 /** What one turn of the code changed. For a store that is shared, jods/live has its own: it takes back only what was done here. */
 export interface Step {
   /** Did it change something? */
@@ -125,8 +131,9 @@ export class History<T = any> {
     const news = () => (G.gen++, due(cell));
     const note = (n: any) => {
       if (going && !G.out) return; // what a subscriber writes in answer to undo() is no step
+      if (!outwards(n.s, (x) => x === s)) return; // it is only near this store, in a larger one
       if (!now) {
-        now = top(s).turn?.() || new Turn(s.x.o);
+        now = outwards(s, (x) => x.turn)?.turn(s) || new Turn(s.x.o);
         kind = input?.eventPhase ? "di".indexOf(input.inputType?.[0]) + 1 : 0;
         news();
       }
@@ -139,7 +146,8 @@ export class History<T = any> {
       // It came from outside. jods/persist puts it into the steps too, or undo would take it back
       if (G.out) {
         turn.open();
-        for (const step of steps) G.out(step, turn);
+        const done = at;
+        steps = steps.filter((step, i) => G.out!(step, turn, steps) !== false || (i < done && at--, false));
       }
       // Something was written. In a store that was inside of this one before, it is no step here
       else if (open() && turn.shows()) {

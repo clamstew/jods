@@ -2,7 +2,7 @@
 import { createHash } from "node:crypto";
 
 /**
- * Answers a page that wants a WebSocket, and gives back what `serve()` needs: send(), close(), and the events `message` and `close`.
+ * Answers a page that wants a WebSocket, and gives back what `serve()` needs: send(), close(), bufferedAmount, and the events `message` and `close`.
  * most: a page that sends a longer message is no page of ours.
  */
 export const accept = (tcp, key, most = 1e8) => {
@@ -27,6 +27,8 @@ export const accept = (tcp, key, most = 1e8) => {
     return false;
   };
   socket.send = (text) => frame(1, Buffer.from(text));
+  // What is still on its way. serve() waits with a page that reads slowly
+  Object.defineProperty(socket, "bufferedAmount", { get: () => tcp.writableLength });
   socket.close = () => {
     frame(8, Buffer.alloc(0));
     socket.readyState = Math.max(socket.readyState, 2);

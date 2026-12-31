@@ -63,7 +63,7 @@ if (typeof settings.size === "string") settings.size = parseInt(settings.size);
 
 Lo que guardó una versión anterior de tu aplicación se carga tal cual. Si tu página no puede funcionar sin una lista, dilo en el mismo lugar: `if (!Array.isArray(board.cards)) board.cards = [];`. Un texto que no es JSON no se carga.
 
-**Cerrar sesión:** `localStorage.clear()`, y después `location.reload()`. Las otras pestañas abiertas aún tienen los datos. Con esta línea, una vez en tu aplicación, también se van:
+**Cerrar sesión:** `localStorage.clear()`, y después `location.reload()`. ¿El mismo clic también cambia datos, como `app.user = null`? Entonces llama a `flush()` antes de `clear()`, o ese cambio lo guarda todo otra vez. Las otras pestañas abiertas aún tienen los datos. Con esta línea, una vez en tu aplicación, también se van:
 
 ```js
 addEventListener("storage", e => e.key === null && location.reload());
@@ -160,7 +160,7 @@ const room = name => {
   return rooms.get(name);
 };
 
-server.on("connection", (socket, request) => {
+new WebSocketServer({ port: 3000 }).on("connection", (socket, request) => {
   const user = whoIs(request); // tuyo: lee la cookie
   if (!user) return socket.close();
   serve(room(user.team), socket, {
@@ -175,6 +175,79 @@ server.on("connection", (socket, request) => {
 
 ```js
 canWrite: path => path[0] === "tasks" && path[2] === "done" // puede marcar, nada más
+```
+
+## Dónde funciona el servidor {#where-it-runs}
+
+El servidor guarda el store en su memoria y en un archivo. Por eso tiene que ser un programa que siga encendido. Un servicio que arranca tu código de nuevo en cada petición no puede hacerlo.
+
+- **Node, Bun y Deno** ejecutan el servidor de arriba tal como está. Un servidor pequeño basta para unos cientos de personas en una sala, o para mil salas.
+- **Una versión nueva** puede arrancar mientras la anterior aún funciona. No se pierde nada: la anterior termina con su siguiente cambio, y sus páginas pasan a la nueva. Pero dos servidores que siguen encendidos no pueden compartir un archivo.
+- **Si no se puede escribir en el archivo,** por ejemplo porque el disco está lleno, el servidor termina con un error, y ninguna página cree que su cambio ha llegado. Así que deja que algo lo arranque otra vez: systemd, pm2, Docker o tu proveedor.
+- **Muchos proveedores dan un disco vacío a cada versión nueva.** Pon el archivo en uno que se conserve, a menudo llamado volumen.
+- Detén el servidor antes de cambiar el archivo a mano.
+
+Bun y Deno tienen sus propios WebSockets, así que no necesitan `ws`. En Bun:
+
+```js
+Bun.serve({
+  port: 3000,
+  fetch: (request, server) => (server.upgrade(request, { data: new EventTarget() }) ? undefined : new Response("A WebSocket, please", { status: 400 })),
+  websocket: {
+    closeOnBackpressureLimit: true, // una página que se ha parado vuelve más tarde
+    open(socket) {
+      socket.data.send = text => socket.send(text);
+      socket.data.close = () => socket.close();
+      serve(list, socket.data);
+    },
+    message: (socket, data) => socket.data.dispatchEvent(new MessageEvent("message", { data })),
+    close: socket => socket.data.dispatchEvent(new Event("close")),
+  },
+});
+```
+
+En Deno:
+
+```js
+Deno.serve({ port: 3000 }, request => {
+  const { socket, response } = Deno.upgradeWebSocket(request);
+  serve(list, socket);
+  return response;
+});
+```
+
+**Cloudflare** no tiene archivos. Allí una sala es un Durable Object, y su pequeña base de datos guarda el store:
+
+```js
+const inDatabase = sql => {
+  sql.exec("CREATE TABLE IF NOT EXISTS lines (data TEXT)");
+  let hear, lines = 0;
+  return {
+    postMessage(data) {
+      if (data.slice(0, 20).includes('"all":1,')) sql.exec("DELETE FROM lines"), (lines = 0); // esta línea lo tiene todo
+      sql.exec("INSERT INTO lines VALUES (?)", data);
+      if (++lines > 5000) hear({ data: '{"hi":1}' }); // pide todo en una sola línea
+    },
+    addEventListener(type, fn) {
+      if (type !== "message") return;
+      hear = fn;
+      sql.exec("SELECT data FROM lines ORDER BY rowid").toArray().forEach(fn);
+    },
+  };
+};
+
+export class Room {
+  constructor({ storage }) {
+    this.list = store({ todos: [] });
+    persist(this.list, inDatabase(storage.sql));
+  }
+  fetch() {
+    const { 0: page, 1: socket } = new WebSocketPair();
+    socket.accept();
+    serve(this.list, socket);
+    return new Response(null, { status: 101, webSocket: page });
+  }
+}
 ```
 
 ## Para qué no sirve {#limits}

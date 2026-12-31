@@ -12,9 +12,9 @@ function isEngine(id: string): boolean {
   return /\/(store\/engine|computed-value)(\.ts)?$/.test(id.replace(/\\/g, "/"));
 }
 
-/** What src/index.dev.ts, src/persist.dev.ts, src/live.dev.ts and src/web.dev.ts are a layer over. `jods/element` has a build of its own here. */
+/** What src/index.dev.ts, src/persist.dev.ts, src/live.dev.ts, src/html-hydrate.dev.ts and src/web.dev.ts are a layer over. `jods/element` has a build of its own here. */
 function isPublished(id: string): boolean {
-  return /(^|\/)(index|(live|persist|html)\/index)$/.test(id) && !/element\/index$/.test(id);
+  return /(^|\/)(index|(live|persist|html)\/index|html\/hydrate)$/.test(id) && !/element\/index$/.test(id);
 }
 
 // Development `jods/element` build. Production `vite build` bakes
@@ -42,6 +42,7 @@ export default defineConfig({
         "persist.dev": resolve(__dirname, "src/persist.dev.ts"),
         "live.dev": resolve(__dirname, "src/live.dev.ts"),
         "web.dev": resolve(__dirname, "src/web.dev.ts"),
+        "html-hydrate.dev": resolve(__dirname, "src/html-hydrate.dev.ts"),
       },
       formats: ["es", "cjs"],
     },
@@ -68,6 +69,10 @@ export default defineConfig({
             .replace(
               /(from\s*|require\(\s*)["'][^"']*\/(?:store\/engine|computed-value)(?:\.ts)?["']/g,
               `$1"./engine.${options.format === "es" ? "js" : "cjs"}"`
+            )
+            .replace(
+              /(from\s*|require\(\s*)["'][^"']*\/html\/hydrate["']/g,
+              `$1"./html-hydrate.${options.format === "es" ? "js" : "cjs"}"`
             )
             .replace(
               /(from\s*|require\(\s*)["'][^"']*\/(live|persist|html)\/index["']/g,

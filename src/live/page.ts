@@ -10,8 +10,9 @@ export const stop = (state: { open: boolean; waiting: number }, end: () => void)
 export const page = (connect: () => Link, r: Recorder): Stop => {
   const state = createStore({ open: false, waiting: 0 });
   // flying: what the server was told, and did not answer yet. old: the oldest of it when we looked last
-  // start: which start of the server this connection is about. slow: the last answer took so long that we ask again
-  let link: Link | undefined, flying: Op[][] = [], old: any, pause = 500, timer: any, start: string, slow = false;
+  // start: which start of the server this connection is about, as soon as it is open. slow: the last answer took so long that we ask again
+  // looks: so often there was still no answer. long: so often there can be none, on a slow line
+  let link: Link | undefined, flying: Op[][] = [], old: any, pause = 500, timer: any, start: string, slow = false, looks = 0, long = 1;
   const send = (ops: Op[]): void => {
     flying.push(ops);
     link!.send!(text({ ops }));
@@ -36,6 +37,7 @@ export const page = (connect: () => Link, r: Recorder): Stop => {
     clearTimeout(timer);
     const asked = Date.now(), own = (link = connect()), hello = () => own.send!(text({ hi: (start = r.root.o![1]), at: r.at }));
     flying = [[]];
+    start = "";
     own.addEventListener("message", ({ data }) => {
       if (link !== own) return;
       const m = read(data);
@@ -62,15 +64,22 @@ export const page = (connect: () => Link, r: Recorder): Stop => {
         state.open = true;
         if (r.wait.size) send([...r.wait]);
       }
+      if (!flying[0]) long = 1;
       count();
     });
     own.addEventListener("close", () => link === own && lost());
     if (own.readyState) hello();
     else own.addEventListener("open", hello);
   };
-  // A connection can be dead for minutes before anybody says so, for example in a tunnel. So ask now and then
+  // A connection can be dead for minutes before anybody says so, for example in a tunnel. So ask now and then. But a long list also needs
+  // its time on a slow line, and so does a long text of ours: when an open connection gives no answer, the next one gets twice the time
   const beat = setInterval(() => {
-    if (flying[0] && flying[0] === old) return lost();
+    if (flying[0] && flying[0] === old) {
+      if (start && ++looks < long) return;
+      if (start) long *= 2;
+      return lost();
+    }
+    looks = 0;
     if (state.open && !flying[0]) send([]);
     old = flying[0];
   }, 15e3);

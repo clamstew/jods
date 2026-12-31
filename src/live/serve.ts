@@ -50,13 +50,16 @@ const host = (r: Recorder) => {
 const right = (r: Recorder, [n, who]: Op, now: number): number | undefined => {
   if (n <= r.done.get(who)!) return;
   if (n <= now + 6e4) return n;
-  r.done.set(who, n);
+  r.done.delete(who);
+  if (r.done.set(who, n).size > 999) r.done.delete(r.done.keys().next().value!); // the oldest one
   return Math.max(now, r.count + 1e-3);
 };
 const word = (v: any) => (typeof v === "string" ? v !== "__proto__" : Number.isFinite(v));
+/** Are there more levels in it than this? */
+const deeper = (v: any, left: number): boolean => v && typeof v === "object" && (left < 1 || Object.values(v).some((x) => deeper(x, left - 1)));
 /** What comes from a page can be anything. */
 const valid = (op: any): boolean => {
-  if (!Array.isArray(op) || !Array.isArray(op[2]) || !op[2].length) return false;
+  if (!Array.isArray(op) || !Array.isArray(op[2]) || !op[2].length || op[2].length > 99) return false;
   const [n, who, path, value, position] = op, end = path.at(-1), way = end === true || end === null ? path.slice(0, -1) : path, step = way.at(-1), row = Array.isArray(step);
   return n > 0 && n < 1e15 && typeof who === "string" && typeof way[0] === "string" && way.every((s: any) => word(Array.isArray(s) && s.length === 1 ? s[0] : s)) &&
     (end === true ? value === 0 || value === 1 : end === null ? row && typeof value === "number" : value !== undefined && (!row || (idOf(value) === step[0] && typeof position === "number")));
@@ -68,12 +71,22 @@ const valid = (op: any): boolean => {
  */
 export function serve(store: object, socket: Link, { canWrite, onError = console.error }: ServeOptions = {}): () => void {
   const r = record(store), h = host(r);
+  let most = 4e6;
   const send = (m: Message): void => {
-    if (socket.readyState === undefined || socket.readyState === 1) socket.send!(text({ ...m, at: h.at, now: Date.now() }));
+    const data = text({ ...m, at: h.at, now: Date.now() });
+    // A browser can stop a page in the background, and then it reads nothing. What waits for it would fill the memory here. It comes again when it wakes up
+    if (socket.bufferedAmount! > most) return end(), socket.close?.();
+    most = Math.max(most, 4 * data.length);
+    try {
+      if (socket.readyState === undefined || socket.readyState === 1) socket.send!(data);
+    } catch (e) {
+      end(); // one that cannot be reached must not end the server for all
+      onError(e);
+    }
   };
   const side: Side = (ops) => send({ ops });
   const may = (op: any): any => {
-    if (!valid(op) || !r.fits(op[2])) return false;
+    if (!valid(op) || deeper(op[3], 99 - op[2].length) || !r.fits(op[2])) return false; // all that works on the data goes down level by level
     const path = op[2].filter((s: any) => s !== true && s !== null).flat();
     try {
       const yes: any = !canWrite || canWrite(path, op[2].at(-1) === true && !op[3] ? undefined : r.value(op));
@@ -110,17 +123,20 @@ export function serve(store: object, socket: Link, { canWrite, onError = console
         yield op;
       }
     })(), side);
-    const back = ops.flatMap((op, i) => {
-      if (!valid(op)) return [];
+    const back = new Set<Op>(), looked = new Set<any>(), add = (op: Op) => back.add(op);
+    ops.forEach((op, i) => {
+      if (!valid(op)) return;
       const path: any[] = op[2], way = path.map((_, k) => r.place(path.slice(0, k + 1))), last = way.at(-1);
       // It is gone, or in something that is gone: that page may have forgotten that
-      const ends = way.flatMap((p) => (gone(p) ? all(p, 1) : []));
+      way.forEach((p) => gone(p) && all(p, 1).forEach(add));
       if (!same(last?.o, op)) no.add(i); // not taken, or something else is later
-      else if (!fix.has(i)) return ends;
+      else if (!fix.has(i)) return;
       const of = path.at(-1) === true ? way.at(-2) : last; // of a row that stays, that page may not know any more what is in it
-      return [...way.flatMap((p) => (p?.o ? [p.o] : [])), ...all(of), ...ends];
+      way.forEach((p) => p?.o && add(p.o));
+      if (!looked.has(of)) all(of).forEach(add);
+      looked.add(of);
     });
-    if (m.hi === undefined) return send({ ok: 1, no: no.size ? [...no] : undefined, fix: fix.size ? [...fix] : undefined, ops: back });
+    if (m.hi === undefined) return send({ ok: 1, no: no.size ? [...no] : undefined, fix: fix.size ? [...fix] : undefined, ops: [...back] });
     send({ ok: 1, hi: 1, ops: all(r.root, 1).filter((op) => m.hi !== r.root.o![1] || h.seq.get(op)! > m.at!) });
     r.sides.add(side);
   };
