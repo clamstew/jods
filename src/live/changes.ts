@@ -207,7 +207,7 @@ const make = (store: any): Recorder => {
   const own: StoreSource = store[NODE].s, copies = new WeakMap<object, Copy>(), stands = new WeakMap<Op, Op>(); // stands: undo() made this change, to bring that one back
   const wait = new Set<Op>();
   let queue: Op[] = []; // our own changes that nobody has yet
-  let round = 0, marks = 0, turns: Turn[] = [], dry: any[][] | undefined, first: any; // dry: only the places that are different. first: what we began with. A server can know less
+  let round = 0, marks = 0, turns: Turn[] = [], busy = 0, dry: any[][] | undefined, first: any; // dry: only the places that are different. first: what we began with. A server can know less
 
   /** This one was written, or something inside of it: `kid`. */
   const spoil = (e?: Copy, kid?: Copy): void => {
@@ -275,7 +275,7 @@ const make = (store: any): Recorder => {
       for (const op of ops) if (isEnd(op)) marks++;
     },
     send() {
-      if (G.out && !r.host) return;
+      if (busy && !r.host) return; // what subscribers wrote in answer to the others: they do that on the other side too
       // Here, and not as soon as somebody says that something is gone: what comes with it can still say what was in there
       if (marks > 1998 && !r.host) {
         marks = 999;
@@ -435,7 +435,7 @@ const make = (store: any): Recorder => {
     const old = was === is ? b : b.filter((x) => was.has(idOf(x)));
     old.forEach((x, k) => {
       const y = was === is ? a[k] : a[was.get(idOf(x))! - i];
-      if (x !== y) compare(y, x, [...path, [x.id]]);
+      if (x !== y) compare(y, x, [...path, [idOf(x)]]);
     });
     if (was === is) return;
     if (dry) return void change([...path, [0], null]); // show() looks at all of the list
@@ -523,6 +523,7 @@ const make = (store: any): Recorder => {
   (g.h ||= new Set()).add(r.send);
   function take(ops: Iterable<Op>, from?: Side, sure = r.host, no: Op[] = [], only?: any): void {
     const fresh: Op[] = [], known: Op[] = [], head = (ops as Op[])[0], all = only || (head && !head[2].length && !same(root.o, head));
+    busy++;
     outside(() => {
       collect();
       if (all) ops = replace(ops as Op[]);
@@ -549,8 +550,9 @@ const make = (store: any): Recorder => {
       show(dry || [...no, ...fresh].map((op) => op[2]));
       dry = undefined;
       last = now();
-    });
-    if (!r.host) last = now(); // what subscribers wrote in answer: they do that on the other side too
+    }, (step) => step instanceof Turn || ![...step.values()].some(([n]) => n.s === own)); // an undo step from before we were here takes back what others did too
+    busy--;
+    if (!r.host) last = now();
     r.tell([...fresh, ...known], from, sure, all || !!no[0]);
     if (!wait.size) r.under.clear();
     send();

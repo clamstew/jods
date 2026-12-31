@@ -33,7 +33,7 @@ La [constitution](https://github.com/clamstew/jods/blob/main/CONSTITUTION.md) co
 ## Ce que jods n'est pas
 
 - **Un framework complet.** Vous choisissez votre routeur, vos styles et vos composants.
-- **Un outil pour écrire un même texte à plusieurs.** Quand beaucoup de personnes modifient le même texte ou la même liste, utilisez [Yjs](https://yjs.dev) ou [Automerge](https://automerge.org).
+- **Un outil pour écrire un même texte à plusieurs.** Quand beaucoup de personnes modifient le même texte, utilisez [Yjs](https://yjs.dev) ou [Automerge](https://automerge.org).
 - **Une bibliothèque utilisée depuis des années.** jods est jeune, et des agents d'IA en ont écrit la plus grande partie. La version 4 est la première que nous recommandons en production. Nous la testons sérieusement et publions ce que nous trouvons, bon ou mauvais.
 
 Pour choisir entre jods et d'autres bibliothèques, voyez la [comparaison](./comparison).

@@ -39,21 +39,21 @@ export function track(o: any, b: View): any {
   return x;
 }
 
-/** One component. `draw` runs when something was written that it read last. When it returns true, not again before the next drawing. */
+/** One component. `draw` runs when something was written that it read last. It can be asked again before the next drawing: a component that waits for something never gets there. */
 export function follower(store: any) {
-  const w: Watcher & { told?: any } = { l: [], f: () => {} }, s = storeOf(store)!, e = (s.e ||= new Set());
+  const w: Watcher = { l: [], f: () => {} }, s = storeOf(store)!, e = (s.e ||= new Set());
   return {
     /** It is in the page with what this drawing read. */
     take(b: View) {
-      b.on = w.told = 0;
+      b.on = 0;
       w.l = b.l.length ? b.l : [s, 0, b.g]; // it read nothing of the state. Maybe it reads the store itself, so it hears of everything
       if (w.on) link(w);
     },
-    start(draw: () => unknown) {
+    start(draw: () => void) {
       const hear = (w.f = () => {
-        if (w.told || !changed(w)) return;
-        w.told = draw();
-        if (!w.told) for (let i = 2; i < w.l.length; i += 3) w.l[i] = G.gen;
+        if (!changed(w)) return;
+        draw();
+        for (let i = 2; i < w.l.length; i += 3) w.l[i] = G.gen;
       });
       w.on = 1;
       link(w);

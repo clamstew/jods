@@ -1,12 +1,11 @@
 import {
-  useCallback,
+  useMemo,
   useInsertionEffect,
-  useRef,
   useSyncExternalStore,
 } from "react";
 import { Store, StoreState } from "../../core/store";
 import { isComputed } from "../../core/computed-value";
-import { G, stateOf, storeOf } from "../../core/store/engine";
+import { changed, G, stateOf, storeOf, watch } from "../../core/store/engine";
 import { follower, kind, track, view } from "../track";
 
 function proxied<T extends object>(target: T, store: T & Store<T>): T {
@@ -117,17 +116,22 @@ export function useJods<T extends StoreState, S>(
   selector?: (state: T) => S,
   isEqual: (a: S, b: S) => boolean = Object.is
 ): StoreOf<T> | S {
-  const ref = useRef<any>(null);
-  const b = ref.current?.store === store ? ref.current : (ref.current = { store, n: 0, me: follower(store), done: [] });
+  // Not in a ref: a drawing with another store may never get into the page, and then this one goes on
+  const b = useMemo(() => {
+    const me = follower(store), b: any = { me, n: 0, done: [], hear: (draw: () => void) => me.start(() => (b.n++, draw())) };
+    return b;
+  }, [store]);
   const now = view();
   b.select = selector;
 
   const getSnapshot = (): S | T | number => {
-    if (!selector) return b.n;
+    // React asks once more before it shows a drawing. Was something written that it read, and that nobody heard of yet?
+    if (!selector) return changed(now) ? -1 - b.n : b.n;
     // Nothing was written since, and it is the same question
     const key = [G.gen, selector, isEqual];
     if (key.every((k, i) => k === b.done[i])) return b.shown;
-    const live = selector(proxied(stateOf(storeOf(store)!), store));
+    const reads: any = {}, live = watch(reads, () => selector(proxied(stateOf(storeOf(store)!), store)));
+    b.reads = reads.l; // another store too, maybe inside of a computed value
     if (!b.done[0] || !(isEqual === Object.is ? same(b.held, live) : isEqual(b.held, live))) {
       b.held = clone(live);
       b.shown = kind(live) ? b.held : live;
@@ -136,12 +140,8 @@ export function useJods<T extends StoreState, S>(
     return b.shown;
   };
 
-  const subscribe = useCallback(
-    (draw: () => void) => b.me.start(() => (b.n++, draw(), !b.select)),
-    [store]
-  );
-  const snap = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
-  if (selector) now.l.push(storeOf(store), 0, 0); // it hears of every write, and React compares what it selects
+  const snap = useSyncExternalStore(b.hear, getSnapshot, getSnapshot);
+  if (selector) now.l.push(storeOf(store), 0, 0, ...b.reads); // it hears of every write, and React compares what it selects
   useInsertionEffect(() => b.me.take(now));
   return selector ? (snap as S) : (track(store, now) as StoreOf<T>);
 }

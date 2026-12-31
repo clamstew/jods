@@ -5,6 +5,7 @@
  */
 import { COMPUTED_SYMBOL } from "../core/computed-value";
 import { bare, createStore, G, NODE, stateOf, subscribe, top, untracked } from "../core/store/engine";
+import type { Store } from "../core/store/types";
 import { also, follow, kind, text } from "../persist/follow";
 
 /** One thing that is different in the draft. */
@@ -17,6 +18,9 @@ export interface Change {
   was: any;
   is: any;
 }
+/** What is in the store, without the store: an answer is plain data. */
+type Data<T> = T extends Store<infer D> ? D : T;
+
 export interface Draft<T> {
   /** The copy. Change it like any other data. What is changed in the store shows here too, except where the draft has its own. */
   store: T;
@@ -26,7 +30,7 @@ export interface Draft<T> {
    * Takes over what an agent has changed. asked: the data that it got, as `json(plan.store)`. answer: all of it back, as `JSON.parse()`
    * gives it. An agent needs some seconds. What somebody else has changed since then stays.
    */
-  propose(answer: T, asked?: T): void;
+  propose(answer: Data<T>, asked?: Data<T>): void;
   /** Puts one change into the store, or all of them. */
   accept(change?: Change): void;
   /** Takes one change out of the draft, or all of them. */
@@ -114,7 +118,7 @@ export function draft<T extends object>(store: T, copy: T = createStore(clone(st
     // For undo in the draft: what was changed until here was done there, and what comes now was not. outside() would wait for us
     step();
     G.out = also;
-    follow(copy, was, now, true);
+    follow(copy, was, now, false, true);
     step();
     G.out = before;
     was = clone(now); // because the draft has rows of `now`
@@ -127,10 +131,10 @@ export function draft<T extends object>(store: T, copy: T = createStore(clone(st
       stateOf(mine);
       return diff(was, clone(copy));
     },
-    propose(answer, asked = copy) {
+    propose(answer, asked = copy as any) {
       if (kind(answer) !== 1) throw new TypeError("draft: propose() needs data, as JSON.parse() gives it");
       const next = clone(answer), now = clone(copy);
-      follow(next, asked, now, true);
+      follow(next, asked, now, false, true);
       follow(copy, now, next);
     },
     accept(change) {

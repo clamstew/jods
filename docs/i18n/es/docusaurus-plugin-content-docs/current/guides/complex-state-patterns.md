@@ -114,7 +114,7 @@ const board = store({
 board.people[101].name = "Alicia"; // correct everywhere at once
 ```
 
-Lo mismo vale para el elemento seleccionado o abierto: guarda su id, no el objeto. Después de `list.selected = list.rows[0]`, un mismo objeto está en dos lugares. Un cambio en uno se ve en el otro solo hasta recargar o deshacer: entonces son dos objetos.
+Lo mismo vale para el elemento seleccionado o abierto: guarda su id, no el objeto. Después de `list.selected = list.rows[0]`, un mismo objeto está en dos lugares. Un cambio en uno se ve en el otro solo hasta recargar: entonces son dos objetos.
 
 ```js
 list.selectedId = list.rows[0].id;

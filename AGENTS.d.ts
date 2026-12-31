@@ -1,6 +1,6 @@
 /**
  * jods on one page, for coding agents: signatures, examples, and runtime behavior.
- * A whole small app, with its server, is in USAGE.md.
+ * A whole small app is in USAGE.md.
  *
  * STATE
  * ```ts

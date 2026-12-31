@@ -415,7 +415,7 @@ export function checkJodsUsage(
       message:
         "JodsElement declares store or stores even though render() can auto-track store reads.",
       suggestion:
-        "render() tracks the stores it reads. Keep store/stores only when a store must repaint even if a given render does not read it.",
+        "render() tracks the stores it reads. Delete the field: jods does not read it any more.",
     });
   }
 

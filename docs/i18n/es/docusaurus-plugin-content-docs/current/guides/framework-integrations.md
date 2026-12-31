@@ -39,7 +39,7 @@ export function Profile() {
 }
 ```
 
-- **Lee del hook, escribe en el store.** `user.first = "Ash"` actualiza la página. Escribir en lo que devolvió `useJods()` no lo hace.
+- **Lee del hook, escribe en el store.** `user.first = "Ash"` actualiza la página. Escribir en lo que devolvió `useJods()` hace lo mismo, pero entonces no se ve que cambia el store.
 - **Crea el store fuera del componente.** Dentro, cada render crearía uno nuevo. Para el estado de un solo componente basta `useState`.
 - **Selector opcional:** `useJods(user, (s) => s.first)` solo se renderiza de nuevo cuando ese valor cambia. Pasa un tercer `isEqual` si devuelves un objeto o array nuevo cada vez. Si un store tiene un `user` anidado y el selector es `(s) => s.user`, una escritura en su sitio como `user.age = 2` vuelve a renderizar el componente. Una escritura en una clave no relacionada no lo hace.
 - **Sin selector, el componente solo se vuelve a renderizar cuando cambia un valor que leyó.** Las claves anidadas siguen la misma regla que `computed()` y `onUpdate()`. Leer `name` dentro de un objeto anidado no vuelve a renderizar cuando cambia otra clave de ese objeto. Reemplazar el objeto anidado sí. Tomar el objeto anidado sin leer una clave de dentro no sigue un cambio dentro de él. Un cambio en otra clave de primer nivel no lo renderiza.
@@ -92,6 +92,5 @@ jods está hecho para el navegador. Un store que vive en un módulo del servidor
 ## ¿No se actualiza? {#troubleshooting}
 
 1. El componente lee el store directamente, sin `useJods()`.
-2. El código escribe en el valor de `useJods()`, no en el store.
-3. El store se crea dentro del componente.
-4. Un hijo con `React.memo` recibe una lista que se cambió en su sitio.
+2. El store se crea dentro del componente.
+3. Un hijo con `React.memo` recibe una lista que se cambió en su sitio.
