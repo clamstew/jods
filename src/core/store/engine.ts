@@ -245,7 +245,7 @@ export const wake = (n: Node, v: any, key?: PropertyKey, of = n.s): void => {
   n.t = s.t = ++G.gen;
   const copy = G.copies?.get(n.o);
   if (copy) {
-    copy.old = 1;
+    copy.old = copy.of.old = 1;
     if (copy.up) G.round++;
   }
   s.n++;
