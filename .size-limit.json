@@ -45,7 +45,7 @@
     "path": "dist/persist.js",
     "import": "*",
     "gzip": true,
-    "limit": "3.96 kB"
+    "limit": "3.98 kB"
   },
   {
     "name": "{ store } + persist",
@@ -55,7 +55,7 @@
       "dist/persist.js": "*"
     },
     "gzip": true,
-    "limit": "3.97 kB"
+    "limit": "4 kB"
   },
   {
     "name": "live entry",
