@@ -302,7 +302,7 @@ html`${todos.items.map((item, index) => html`
 `)}`;
 ```
 
-Ce glisser-déposer ne fonctionne pas au clavier : ajoutez aussi des boutons pour monter et descendre.
+Ce glisser-déposer ne fonctionne pas au clavier : ajoutez aussi des boutons pour monter et descendre. Une ligne qui passe dans une autre liste y est un nouvel élément : après le déplacement, [redonnez le focus à son bouton](#focus-new-field).
 
 ### Comment donner le focus à un champ qui vient d'apparaître ? {#focus-new-field}
 

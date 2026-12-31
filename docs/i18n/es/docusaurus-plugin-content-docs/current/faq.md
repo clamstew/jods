@@ -302,7 +302,7 @@ html`${todos.items.map((item, index) => html`
 `)}`;
 ```
 
-Arrastrar así no funciona con el teclado, así que añade también botones para subir y bajar.
+Arrastrar así no funciona con el teclado, así que añade también botones para subir y bajar. Una fila que pasa a otra lista es allí un elemento nuevo: después de moverla, [vuelve a poner el foco en su botón](#focus-new-field).
 
 ### ¿Cómo pongo el foco en un campo que acaba de aparecer? {#focus-new-field}
 

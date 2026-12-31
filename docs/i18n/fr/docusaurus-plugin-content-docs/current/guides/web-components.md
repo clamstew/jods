@@ -304,7 +304,7 @@ La page ne se recharge pas : `@submit` sur un formulaire sans `action` ni `metho
 
 ### Les champs lus seulement à l'envoi {#form-fields}
 
-`.value=` remet la valeur du champ à chaque rendu. Si le store ne suit pas avec `@input` ou `@change`, le rendu suivant remet l'ancienne valeur, et un `<select>` revient à son ancien choix.
+`.value=` remet la valeur du champ à chaque rendu. Si le store ne suit pas avec `@input` ou `@change`, le rendu suivant remet l'ancienne valeur, et un `<select>` revient à son ancien choix. Dans un `<select multiple>`, chaque option a le sien : `<option .selected=${s.tags.includes(tag)}>`, et `@change` prend `Array.from(event.target.selectedOptions, (o) => o.value)`.
 
 Pour un formulaire avec un bouton Enregistrer, ne donnez que la valeur de départ, avec `value=` et `?selected=`, et lisez les champs à l'envoi. Le formulaire peut alors aussi afficher d'autres choses qui changent :
 

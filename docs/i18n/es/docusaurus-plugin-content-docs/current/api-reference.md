@@ -40,6 +40,8 @@ counter.note = "Se pueden añadir claves después";
 
 En TypeScript, los tipos salen de los valores iniciales. En una lista vacía, di qué va dentro: `store({ items: [] as Item[] })`. `StoreData<T>` es el tipo del estado con las claves `computed()` como valores normales.
 
+`structuredClone()` y `postMessage()` no aceptan una fila de un store. Dales `json(row)`.
+
 ### 📷 `json(store)`
 
 Devuelve una copia normal del estado, con los valores `computed()` calculados y las fechas como texto.

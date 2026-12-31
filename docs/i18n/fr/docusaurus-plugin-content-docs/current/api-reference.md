@@ -40,6 +40,8 @@ counter.note = "On peut ajouter des clés plus tard";
 
 En TypeScript, les types viennent des valeurs de départ. Pour une liste vide, dites ce qu'elle contiendra : `store({ items: [] as Item[] })`. `StoreData<T>` est le type de l'état avec les clés `computed()` comme valeurs simples.
 
+`structuredClone()` et `postMessage()` n'acceptent pas une ligne d'un store. Donnez-leur `json(row)`.
+
 ### 📷 `json(store)`
 
 Retourne une simple copie de l'état, avec les valeurs `computed()` calculées et les dates en texte.

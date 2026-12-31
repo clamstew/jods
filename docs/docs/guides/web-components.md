@@ -304,7 +304,7 @@ The page does not reload: `@submit` on a form without `action` or `method` calls
 
 ### Fields you read only on submit {#form-fields}
 
-`.value=` sets the field at every render. If the store does not follow with `@input` or `@change`, the next render puts the old value back, and a `<select>` jumps to its old choice.
+`.value=` sets the field at every render. If the store does not follow with `@input` or `@change`, the next render puts the old value back, and a `<select>` jumps to its old choice. In a `<select multiple>`, each option has its own: `<option .selected=${s.tags.includes(tag)}>`, and `@change` takes `Array.from(event.target.selectedOptions, (o) => o.value)`.
 
 For a form with a Save button, set only the start value, with `value=` and `?selected=`, and read the fields on submit. Then the form can also show other things that change:
 
