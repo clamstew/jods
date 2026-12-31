@@ -9,3 +9,5 @@ const [card] = board.cards.splice(0, 1);
 card.column = "done"; // was missing after a reload
 board.cards.splice(3, 0, card);
 ```
+
+What these three give out is not the plain object any more that you once put in, just as `board.cards[0]` never was. So compare an `id` instead of `===`, and take `json(card)` for `structuredClone()` and `postMessage()`.
