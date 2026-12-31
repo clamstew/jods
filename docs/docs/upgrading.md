@@ -37,6 +37,7 @@ These throw, and TypeScript shows them:
 | `static hydrate = true` | Delete it. With `html` from `jods/html/hydrate`, each element takes over the HTML that is there |
 | `batch()`, so that subscribers run once | Not needed for that any more. New: when it returns, the page is drawn too. So use it where the next line needs the new page, for example to focus a new field |
 | `useJods()` or `onUpdate()` that reads one item of a list | It runs when any place of that list changes, so a little more often |
+| `jobs.shift() === job`, or `structuredClone(jobs.shift())` | What `shift()`, `pop()` and `splice()` give out is still a part of the store, as `jobs[0]` is, so that you can change it and put it back. Compare an `id`, and take `json(row)` for a copy |
 
 ### Skip the first run {#skip-first}
 

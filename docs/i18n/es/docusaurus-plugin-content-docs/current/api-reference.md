@@ -417,7 +417,7 @@ En un handler escrito en la plantilla, `event` no necesita tipo en TypeScript (d
 
 ### 🧷 `h` (`jods/h`) {#h}
 
-Crea un elemento HTML. Prefiere esto cuando el paquete deba seguir siendo pequeño: con tu store suma 3,62 kB, frente a 6,43 kB con `jods/html`. Los agentes de código deberían usar `jods/h` por defecto. Deja los inputs y botones en `build()`, o pierden el foco en cada render.
+Crea un elemento HTML. Prefiere esto cuando el paquete deba seguir siendo pequeño: con tu store suma 3,62 kB, frente a 6,52 kB con `jods/html`. Los agentes de código deberían usar `jods/h` por defecto. Deja los inputs y botones en `build()`, o pierden el foco en cada render.
 
 ```js
 import { h } from "jods/h";

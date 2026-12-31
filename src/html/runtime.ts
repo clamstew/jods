@@ -258,10 +258,10 @@ export class Inst {
       } else if (n === "value" && "defaultValue" in el) x ??= ""; // not the word "undefined" in a field
       const has = el[n];
       // The browser can write our text in its own way, for example HTML or an address. If that is still there, it stays: all of the HTML would be new, and a frame loads again
-      if (has !== x && !(t === "." && n !== "value" && x === was && typeof x === "string" && has === w[i])) {
+      if (has !== x && !(t === "." && n !== "value" && w[i]?.[0] === x && has === w[i][1])) {
         if (n === "value") setValue(el, x);
         else el[n] = x;
-        if (typeof x === "string") w[i] = el[n];
+        if (t === "." && typeof x === "string") w[i] = [x, el[n]]; // our text, and what became of it
       }
       if (live) w[i] = el[n];
     }

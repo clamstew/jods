@@ -73,11 +73,7 @@ class Turn extends Map<any, [node: any, was: any, had: string[]]> implements Ste
     if (olds) olds.add(from);
     else seen.set(o, new Set([from]));
     if (was !== o && this.differ(was, o, 1, true).length) return 1;
-    const had = was !== o && new Set(Object.keys(was).map((k) => raw(valueAt(was, k))));
-    return Object.keys(o).some((k) => {
-      const x = raw(valueAt(o, k));
-      return this.shows(x, !had || had.has(x) ? x : valueAt(was, k), seen);
-    });
+    return Object.keys(o).some((k) => this.shows(valueAt(o, k), valueAt(was, k), seen));
   }
   /** Another store that is not in this one, before or after this turn, is not ours. It may have been in it long ago. */
   only(s: any) {

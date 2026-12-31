@@ -27,23 +27,23 @@ All against 6.2.1. With 6.2.3 a page that saves has 4 to 7 B more.
 
 | | 6.2.1 | 7 |
 | --- | --- | --- |
-| Store | 2,981 B | 2,183 B |
-| Page: store, element, `html` | 7,266 B | 6,430 B |
-| The same page, and it saves its data | 8,753 B | 8,005 B |
-| That page, with undo | 10,142 B | 9,684 B |
-| The first page, saved and shared with everybody | 12,477 B | 13,244 B |
-| The to-do app of the scorecard ([#683](https://github.com/clamstew/jods/issues/683)), all of its JavaScript | 7,713 B | 6,886 B |
-| The ten small apps of the agent benchmark, all together ([`compare/ten.mjs`](./compare/ten.mjs)) | 104.9 kB | 94.1 kB |
+| Store | 2,981 B | 2,217 B |
+| Page: store, element, `html` | 7,266 B | 6,516 B |
+| The same page, and it saves its data | 8,753 B | 8,087 B |
+| That page, with undo | 10,142 B | 9,770 B |
+| The first page, saved and shared with everybody | 12,477 B | 13,486 B |
+| The to-do app of the scorecard ([#683](https://github.com/clamstew/jods/issues/683)), all of its JavaScript | 7,713 B | 6,969 B |
+| The ten small apps of the agent benchmark, all together ([`compare/ten.mjs`](./compare/ten.mjs)) | 104.9 kB | 95.5 kB |
 
-The repairs after the reviews (see below) cost 267 B in the store, about 460 B on a page, and about 790 B on one that saves. A part of them repairs what 6.2.3 does wrong too.
+The repairs after the reviews (see below) cost about 300 B in the store, 550 B on a page, and 870 B on one that saves. A part of them repairs what 6.2.3 does wrong too.
 
-In the scorecard, the same to-do app with Lit has 6,796 B, so 90 less. None of the seven other libraries there brings the changes of other people, or has undo.
+In the scorecard, the same to-do app with Lit has 6,796 B, so 170 less. None of the seven other libraries there brings the changes of other people, or has undo.
 
 **The same team board** with offline, live and undo, whole app ([`compare/`](./compare)):
 
 | | gzip | lines on the page |
 | --- | --- | --- |
-| jods 7 | 15.4 kB | 32 |
+| jods 7 | 15.7 kB | 32 |
 | Preact and Yjs | 35.2 kB | 56 |
 
 Both pass the same 20 checks in a browser, with two people, a tunnel and a server that is killed ([`blind/check.mjs`](./blind/check.mjs)). Yjs can do more: it merges two edits in one text letter by letter.
@@ -52,7 +52,7 @@ Both pass the same 20 checks in a browser, with two people, a tunnel and a serve
 
 | | lines to review | JavaScript, gzip | wrong in 60 random programs |
 | --- | --- | --- | --- |
-| Three with jods 7 | 55, 58, 59 | 15.4 kB | 0, 0, 0 |
+| Three with jods 7 | 55, 58, 59 | 15.7 kB | 0, 0, 0 |
 | Two by hand, with `ws` | 206, 208 | 2.6 kB | 1, 1 |
 | One with Yjs | 191 | 27.0 kB | 1, and 12 with two texts side by side |
 
@@ -209,6 +209,8 @@ board.cards.splice(3, 0, card);
 ```
 
 Two others stopped saving, or changed something only on this page, when an object is at two places or moves in the same turn. The random programs had not done that: they never put a row that they still held at another place.
+
+Then two of the three looked at each other's repairs, and found two small mistakes in them, and one slow place: `s.rows = s.rows.filter(…)` with 10,000 shared rows took more than a second. It takes about 50 ms now.
 
 All of this is repaired too, with a test each. What is not, is under "Known limits" and in #707. **Each round has found something serious, so there is more.** Before 7.0 is released, people who did not write it should try to break it again, best by building real apps with it.
 
