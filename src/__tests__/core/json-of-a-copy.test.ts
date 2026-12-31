@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import { json, store } from "../../index";
+import { G } from "../../core/store/engine";
 
 it("json() stays right when its copy, or a part of it, is put into a store and changed there", () => {
   const form = store({ first: { name: "Ann", tags: ["a"] }, now: { name: "", tags: [] as string[] }, rows: [] as { name: string; tags: string[] }[] });
@@ -22,4 +23,22 @@ it("json() stays right when its copy, or a part of it, is put into a store and c
   form.now = json(form.now);
   form.now.name = "Kim";
   expect([json(form.now).name, json(form.first).name]).toEqual(["Kim", "Ann"]);
+});
+
+it("a copy by an older version on the same page has no mark: a write is still told", () => {
+  const a = { n: 1 }, s = store({ a });
+  json(s);
+  const e = G.copies!.get(a); // as json() of 6.2.3 writes it down
+  delete e.by;
+  delete e.of;
+  let seen = 0;
+  s.subscribe(() => {
+    seen = s.a.n;
+  });
+  s.a.n = 2; // threw a TypeError in the first form of this repair, and told nobody
+  expect([seen, json(s).a.n]).toEqual([2, 2]);
+  delete G.copies!.get(a).by;
+  s.a.n = 3;
+  s.a.n = 2;
+  expect(json(s).a.n).toBe(2);
 });
