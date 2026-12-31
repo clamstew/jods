@@ -398,7 +398,7 @@ const make = (store: any): Recorder => {
   };
   const lost = (path: any[]) => change([...path, true], 0);
   /** All that is in there, if this path is about "is it there". */
-  const content = (path: any[]) => (path.at(-1) === true ? all(r.place(thing(path))) : []);
+  const content = (path: any[], hide?: 1) => (path.at(-1) === true ? all(r.place(thing(path)), hide) : []);
   /** Writes down all that is different in `b`. Both are copies. */
   const compare = (a: any, b: any, path: any[]): void => {
     const type = shape(b), [p, v] = walk([...path, 0]), m = names(v);
@@ -541,7 +541,7 @@ const make = (store: any): Recorder => {
         } else if (sure && (old && !later(old, op) ? wait.delete(old) : wait.size && r.under.add(op))) known.push(op);
       }
       // Another tab brought something back. Then the server may not know any more what was in there: see back()
-      if (!sure) for (const op of fresh) if (op[2].at(-1) === true && op[3]) content(op[2]).forEach((x) => wait.add(x));
+      if (!sure) for (const op of fresh) if (op[2].at(-1) === true && op[3]) content(op[2], 1).forEach((x) => wait.add(x));
       if (all) {
         // Only what is different is written
         dry = [];

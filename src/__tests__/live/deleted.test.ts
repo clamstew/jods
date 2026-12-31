@@ -79,6 +79,15 @@ describe("another tab says it by hand", () => {
     expect(s.rows).toEqual([row("a")]);
   });
 
+  it("another tab brings a row back: what was deleted in it before is nothing to wait for", () => {
+    const { s, tell } = tab();
+    // The row got a key, and then the key went away
+    tell({ sure: [[41, "ann", ["rows", ["a"], "c"], "x"], [42, "ann", ["rows", ["a"], "c", true], 0], gone(43, "a")], from: 40, at: 43, to: 43 });
+    expect(tell({ sure: [], ops: [[44, "eva", ["rows", ["a"], true], 1]], from: 43, at: 43, to: 43 })).toEqual(["a"]);
+    expect("c" in s.rows[0]).toBe(false);
+    expect([...record(s).wait].map((op) => op[2].slice(2))).toEqual([[true], [], ["c", true]]);
+  });
+
   it("the server had what this tab waits for, and this tab knows all since then: so it is gone, and the server has to say that", () => {
     const { s, said, tell } = tab();
     s.rows.push(row("b"));
