@@ -110,7 +110,10 @@ function copy(v: any, seen: Map<any, any>, root: any, own?: boolean | 0 | 1): an
     if (alone && !Object.is(x, is)) alone = false;
     if (same && !(Object.is(old[k], x) && (list ? i in old : was[i] === k))) same = false;
   }
-  if (alone) return seen.set(o, v), v;
+  if (alone) {
+    if (!e) last.set(o, OUT); // the computed value keeps this one and gives it out again
+    return seen.set(o, v), v;
+  }
   if (same) {
     seen.set(o, old);
     if (inside) {

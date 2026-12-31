@@ -136,8 +136,8 @@ export const build = (p: Place | undefined, v?: any): any => {
   return out;
 };
 
-/** The last copy of an object. up, k: the copy that it is in, and where. at: as of this round. old: 1 it was written since, 2 it is made now, or a list of those inside that were written. */
-interface Copy { o: any; c: any; up?: Copy; k?: any; at?: number; old: 0 | 1 | 2 | Copy[]; }
+/** The last copy of an object. up, k: the copy that it is in, and where. at: as of this round. full: the last round that looked at all that is in it. old: 1 it was written since, 2 it is made now, or a list of those inside that were written. */
+interface Copy { o: any; c: any; up?: Copy; k?: any; at?: number; full?: number; old: 0 | 1 | 2 | Copy[]; }
 
 /** Another side: it is told of all changes. sure: the server has them. again: the server refused some, so what was told before is not right. */
 export type Side = (ops: Op[], sure?: boolean, again?: boolean) => void;
@@ -220,7 +220,29 @@ const make = (store: any): Recorder => {
   const g = top(own);
   (g.i ||= new Set()).add((n) => spoil(copies.get(n.o)));
   /** Is it still in the store? */
-  const still = (e: Copy): boolean => !e.up || (Object.values(e.up.o).some((x) => bare(x) === e.o) && still(e.up));
+  const still = (e: Copy): boolean => !e.up || (still(e.up) && (bare(valueAt(e.up.o, e.k)) === e.o || Object.values(e.up.o).some((x) => bare(x) === e.o))); // the list first: when all of it is new, no row has to be looked for
+  /** The same data in new objects. It runs no getter */
+  const fresh = (v: any, up: any[] = []): any => {
+    v = bare(v);
+    if (!shape(v)) return typeof v === "function" ? undefined : v;
+    if (up.includes(v)) return; // it is inside of itself
+    up = [...up, v];
+    if (Array.isArray(v)) return v.map((x) => fresh(x, up));
+    const out: any = {};
+    for (const k of Object.keys(v)) {
+      const x = fresh(valueAt(v, k), up);
+      if (x !== undefined) out[k] = x;
+    }
+    return out;
+  };
+  /** Something that was in here can be at another place by now. Then this has to be looked at again. */
+  const whole = (e: Copy): void => {
+    for (const k of Object.keys(e.o)) {
+      const d = copies.get(bare(valueAt(e.o, k)));
+      if (d?.up === e) whole(d);
+      else if (d) spoil(e);
+    }
+  };
   /** A copy with all that is inside. What did not change since the copy before is the same object as there. It runs no getter */
   const copy = (v: any, s: StoreSource, up?: Copy, k?: any): any => {
     // a store inside of the store
@@ -231,14 +253,21 @@ const make = (store: any): Recorder => {
     if (!shape(v)) return typeof v === "function" ? undefined : v; // a method, or a computed value, is no data
     let e = copies.get(v)!;
     if (!e) copies.set(v, (e = { o: v, c: 0, old: 1 }));
+    // It comes from another place, or was away
+    if (e.up && (e.up !== up || e.at! < up!.full!)) {
+      e.up = undefined;
+      whole(e);
+    }
     e.up = up;
     e.k = k;
     e.at = round;
-    const old: any = e.old, was = e.c, list = Array.isArray(v), few = old !== 1;
+    const old: any = e.old, was = e.c, list = Array.isArray(v);
     if (!old) return was;
+    // One of those that were written can be at another place by now. Then all in here has to be looked at
+    const few = Array.isArray(old) && old.every((d: Copy) => d.up === e && bare(v[d.k]) === d.o);
     e.old = 2;
     const c: any = (e.c = list ? (few ? [...was] : []) : few ? { ...was } : {});
-    for (const k of few ? old.filter((d: Copy) => bare(v[d.k]) === d.o).map((d: Copy) => d.k) : list ? v.keys() : Object.keys(v)) {
+    for (const k of few ? old.map((d: Copy) => d.k) : list ? v.keys() : Object.keys(v)) {
       let x = list ? v[k] : valueAt(v, k);
       const d = copies.get(bare(x));
       if (d?.old === 2) continue; // it is inside of itself: nobody else gets that
@@ -247,11 +276,12 @@ const make = (store: any): Recorder => {
         const n = s.wrap(v)[NODE];
         G.live?.twice(e, k, d);
         note(n, k);
-        x = v[k] = build(undefined, copy(x, s, d.up, d.k));
+        x = v[k] = fresh(x);
         wake(n, list ? undefined : k);
       }
       c[k] = copy(x, s, e, k);
     }
+    if (!few) e.full = round;
     if (list && few && old.every((d: Copy) => c[d.k].id === was[d.k].id)) known.set(c, names(was));
     e.old = 0;
     return c;
@@ -523,7 +553,7 @@ const make = (store: any): Recorder => {
   };
   (g.h ||= new Set()).add(r.send);
   function take(ops: Iterable<Op>, from?: Side, sure = r.host, no: Op[] = [], only?: any): void {
-    const fresh: Op[] = [], known: Op[] = [], head = (ops as Op[])[0], all = only || (head && !head[2].length && !same(root.o, head));
+    const fresh: Op[] = [], known: Op[] = [], more = new Set<Op>(), head = (ops as Op[])[0], all = only || (head && !head[2].length && !same(root.o, head));
     busy++;
     try { outside(() => {
       collect();
@@ -542,7 +572,7 @@ const make = (store: any): Recorder => {
         } else if (sure && (old && !later(old, op) ? wait.delete(old) : wait.size && r.under.add(op))) known.push(op);
       }
       // Another tab brought something back. Then the server may not know any more what was in there: see back()
-      if (!sure) for (const op of fresh) if (op[2].at(-1) === true && op[3]) content(op[2], 1).forEach((x) => wait.add(x));
+      if (!sure) for (const op of fresh) if (op[2].at(-1) === true && op[3]) content(op[2], 1).forEach((x) => wait.has(x) || (wait.add(x), more.add(x)));
       if (all) {
         // Only what is different is written
         dry = [];
@@ -554,9 +584,10 @@ const make = (store: any): Recorder => {
     }, (step) => step instanceof Turn || ![...step.values()].some(([n]) => n.s === own)); // an undo step from before we were here takes back what others did too
     } finally {
       busy--;
+      dry = undefined;
     }
     if (!r.host) last = now();
-    r.tell([...fresh, ...known], from, sure, all || !!no[0]);
+    r.tell([...fresh, ...known, ...more], from, sure, all || !!no[0]); // more: that tab may not know all of it, so it is sent from here
     if (!wait.size) r.under.clear();
     send();
   }

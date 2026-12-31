@@ -40,6 +40,8 @@ counter.note = "Se pueden añadir claves después";
 
 En TypeScript, los tipos salen de los valores iniciales. En una lista vacía, di qué va dentro: `store({ items: [] as Item[] })`. `StoreData<T>` es el tipo del estado con las claves `computed()` como valores normales.
 
+`structuredClone()` y `postMessage()` no aceptan una fila de un store. Dales `json(row)`.
+
 ### 📷 `json(store)`
 
 Devuelve una copia normal del estado, con los valores `computed()` calculados y las fechas como texto.
@@ -415,7 +417,7 @@ En un handler escrito en la plantilla, `event` no necesita tipo en TypeScript (d
 
 ### 🧷 `h` (`jods/h`) {#h}
 
-Crea un elemento HTML. Prefiere esto cuando el paquete deba seguir siendo pequeño: con tu store suma 3,62 kB, frente a 6,43 kB con `jods/html`. Los agentes de código deberían usar `jods/h` por defecto. Deja los inputs y botones en `build()`, o pierden el foco en cada render.
+Crea un elemento HTML. Prefiere esto cuando el paquete deba seguir siendo pequeño: con tu store suma 3,62 kB, frente a 6,52 kB con `jods/html`. Los agentes de código deberían usar `jods/h` por defecto. Deja los inputs y botones en `build()`, o pierden el foco en cada render.
 
 ```js
 import { h } from "jods/h";
