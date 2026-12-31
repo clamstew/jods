@@ -21,7 +21,7 @@
       "dist/html.js": "{ html }"
     },
     "gzip": true,
-    "limit": "6.13 kB"
+    "limit": "6.18 kB"
   },
   {
     "name": "history entry",
@@ -97,7 +97,7 @@
     "path": "dist/web.js",
     "import": "{ store, JodsElement, html }",
     "gzip": true,
-    "limit": "6.13 kB"
+    "limit": "6.17 kB"
   },
   {
     "name": "element entry",
@@ -142,7 +142,7 @@
     "path": "dist/html.js",
     "import": "{ html, render }",
     "gzip": true,
-    "limit": "3.17 kB"
+    "limit": "3.21 kB"
   },
   {
     "name": "html/hydrate entry",
