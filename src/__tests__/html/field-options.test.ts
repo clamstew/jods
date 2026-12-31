@@ -95,8 +95,8 @@ it("a <select> shows what the store has, or what a person has chosen since then:
       const what = pick(5);
       if (what === 0) s.is = names[pick(4)];
       if (what === 1) s.names = some();
-      if (what === 2) (s.is = select.value || s.is), (s.names = some());
-      if (what === 3) s.is = select.value || s.is;
+      if (what === 2 || what === 3) s.is = select.value || s.is;
+      if (what === 2) s.names = some();
       s.n++;
       log.push(`${s.is} of ${s.names}`);
       draw();
