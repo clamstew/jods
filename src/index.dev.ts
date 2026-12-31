@@ -62,7 +62,7 @@ function checkRoot(value: any): void {
 
 // The core calls this after a subscriber changed what it reads, so that it ran a second time.
 G.hint = (w) => {
-  if (!w.on) return;
+  if (!w.on || w.late) return; // late: it has not drawn yet, for example because it waits for a frame
   untracked(() => {
     for (let i = 0; i < w.l.length; i += 3) {
       const [from, key, at] = w.l.slice(i, i + 3);

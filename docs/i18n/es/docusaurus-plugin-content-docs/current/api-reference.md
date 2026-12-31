@@ -8,7 +8,7 @@ Todas las funciones de jods, por import. ¿Es tu primera vez? Empieza por la [gu
 
 | Import | Qué contiene |
 | --- | --- |
-| `jods` | [`store`](#store), [`computed`](#-computedfn), [`onUpdate`](#onupdate), [`json`](#-jsonstore) |
+| `jods` | [`store`](#store), [`computed`](#-computedfn), [`onUpdate`](#onupdate), [`json`](#-jsonstore), [`flush`](#flush) |
 | `jods/diff` | [`diff`](#diff) |
 | `jods/html`, `jods/h`, `jods/element`, `jods/list` | [Web Components](#jodselement) |
 | `jods/web` | [Un solo import](#web) para un componente: `jods`, `jods/element` y `jods/html` |
@@ -76,8 +76,7 @@ onUpdate(counter, () => console.log("changed"));
 
 counter.count = 1; // se ejecutan los dos, un momento después
 
-// Cuando ya no lo necesites:
-stop();
+// Cuando ya no lo necesites: stop()
 ```
 
 ```js
@@ -416,7 +415,7 @@ En un handler escrito en la plantilla, `event` no necesita tipo en TypeScript (d
 
 ### 🧷 `h` (`jods/h`) {#h}
 
-Crea un elemento HTML. Prefiere esto cuando el paquete deba seguir siendo pequeño: con tu store suma 3,37 kB, frente a 5,97 kB con `jods/html`. Los agentes de código deberían usar `jods/h` por defecto. Deja los inputs y botones en `build()`, o pierden el foco en cada render.
+Crea un elemento HTML. Prefiere esto cuando el paquete deba seguir siendo pequeño: con tu store suma 3,48 kB, frente a 6,23 kB con `jods/html`. Los agentes de código deberían usar `jods/h` por defecto. Deja los inputs y botones en `build()`, o pierden el foco en cada render.
 
 ```js
 import { h } from "jods/h";

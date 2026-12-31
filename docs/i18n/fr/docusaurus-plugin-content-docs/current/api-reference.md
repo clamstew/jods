@@ -8,7 +8,7 @@ Toutes les fonctions de jods, par import. C'est votre première fois ? Commencez
 
 | Import | Ce qu'il contient |
 | --- | --- |
-| `jods` | [`store`](#store), [`computed`](#-computedfn), [`onUpdate`](#onupdate), [`json`](#-jsonstore) |
+| `jods` | [`store`](#store), [`computed`](#-computedfn), [`onUpdate`](#onupdate), [`json`](#-jsonstore), [`flush`](#flush) |
 | `jods/diff` | [`diff`](#diff) |
 | `jods/html`, `jods/h`, `jods/element`, `jods/list` | [Web Components](#jodselement) |
 | `jods/web` | [Un seul import](#web) pour un composant : `jods`, `jods/element` et `jods/html` |
@@ -76,8 +76,7 @@ onUpdate(counter, () => console.log("changed"));
 
 counter.count = 1; // les deux s'exécutent, un instant plus tard
 
-// Quand vous n'en avez plus besoin :
-stop();
+// Quand vous n'en avez plus besoin : stop()
 ```
 
 ```js
@@ -416,7 +415,7 @@ Dans un handler écrit dans le template, `event` n'a pas besoin de type en TypeS
 
 ### 🧷 `h` (`jods/h`) {#h}
 
-Crée un élément HTML. Préférez ceci quand le bundle doit rester petit : avec votre store, cela fait 3,37 ko, contre 5,97 ko pour `jods/html`. Les agents de code devraient choisir `jods/h` par défaut. Gardez les champs et boutons dans `build()`, sinon ils perdent le focus à chaque rendu.
+Crée un élément HTML. Préférez ceci quand le bundle doit rester petit : avec votre store, cela fait 3,48 ko, contre 6,23 ko pour `jods/html`. Les agents de code devraient choisir `jods/h` par défaut. Gardez les champs et boutons dans `build()`, sinon ils perdent le focus à chaque rendu.
 
 ```js
 import { h } from "jods/h";

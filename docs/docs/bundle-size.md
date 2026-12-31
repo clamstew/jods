@@ -29,11 +29,11 @@ Everything else:
 | Feature | Adds (gzip) | For | You import |
 | --- | ---: | --- | --- |
 | `onUpdate` | +189 B | Run code after a change | `onUpdate` |
-| `jods/diff` | +1.19 kB | The same `diff`, as its own entry | `diff` |
+| `jods/diff` | +1.19 kB | What changed between two states | `diff` |
 | `jods/html/hydrate` | +3.90 kB | Adopt matching server HTML | `html` |
 | `jods/h` | +288 B | A smaller way to make elements | `h` |
 | `jods/list` | +469 B | Lists that keep their rows | `reconcileList` |
-| `jods/batch` | +120 B | Several writes, one update | `batch` |
+| `jods/batch` | +120 B | When it returns, the page is drawn | `batch` |
 | `jods/stream` | +1.61 kB | Events from a server into a store | `stream` |
 | `jods/i18n` | +487 B | Translations | `i18n` |
 | `jods/zod` | +31 B | A short name for Zod | `j` |

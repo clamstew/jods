@@ -89,7 +89,7 @@ class CartCount extends JodsElement {
 | Sin clave, como `persist(todos)` | Hace falta una clave. La versión 6 usaba `"jods"`, así que `persist(todos, "jods")` lo carga |
 | `debounceMs`, `throttleMs` | Nada. Se guarda cuando termina el código que cambia algo |
 | `onError` | [`open`](./guides/save-and-share#on-this-device) de lo que devuelve `persist()` es `false` mientras no se puede guardar nada |
-| `clearPersisted()` | `localStorage.clear()`, y después `location.reload()` |
+| `clearPersisted()` | `localStorage.clear()`, y después `location.reload()`. Si el mismo clic también cambia datos, llama antes a `flush()` |
 | Una prueba en Node que guarda | Necesita una página, por ejemplo de `jsdom`. Donde no hay `document`, `persist()` no hace nada |
 | `sync(socket, todos)` de `jods/sync`, y un servidor que reenvía los mensajes | `sync(todos, "/live")` en la página, y `serve(todos, socket)` de `jods/live/server` en el servidor |
 | `protect`, `allowKeys`, `validateSchema` | [`canWrite`](./guides/save-and-share#who-may) en el servidor. Lo que otros no deben ver va en otro store |

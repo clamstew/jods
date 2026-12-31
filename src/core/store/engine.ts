@@ -18,6 +18,7 @@ export interface Watcher {
   d?: StoreSource; // d: own store, a subscriber follows this one as a whole when it takes another store
   q?: Set<StoreSource>; // q: the stores that ask it
   m?: number; // m: what G.made was when they were looked up
+  late?: boolean; // late: only in development, an element whose own update() can draw later
 }
 
 /** Something that can be read: an object of a store, a whole store, or a computed value. */

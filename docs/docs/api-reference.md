@@ -8,7 +8,7 @@ Every function of jods, by import. New here? Start with the [quickstart](/tutori
 
 | Import | What is in it |
 | --- | --- |
-| `jods` | [`store`](#store), [`computed`](#-computedfn), [`onUpdate`](#onupdate), [`json`](#-jsonstore) |
+| `jods` | [`store`](#store), [`computed`](#-computedfn), [`onUpdate`](#onupdate), [`json`](#-jsonstore), [`flush`](#flush) |
 | `jods/diff` | [`diff`](#diff) |
 | `jods/html`, `jods/h`, `jods/element`, `jods/list` | [Web Components](#jodselement) |
 | `jods/web` | [One import](#web) for a component: `jods`, `jods/element` and `jods/html` |
@@ -76,8 +76,7 @@ onUpdate(counter, () => console.log("changed"));
 
 counter.count = 1; // both run, a moment later
 
-// When you do not need it any more:
-stop();
+// When you do not need it any more: stop()
 ```
 
 ```js
@@ -416,7 +415,7 @@ In a handler written in the template, `event` needs no type in TypeScript (from 
 
 ### 🧷 `h` (`jods/h`) {#h}
 
-Makes one HTML element. Prefer this when the bundle must stay small: with your store it totals 3.37 kB, vs 5.97 kB for `jods/html`. Coding agents should default to `jods/h`. Keep inputs and buttons in `build()`, or they lose focus on each render.
+Makes one HTML element. Prefer this when the bundle must stay small: with your store it totals 3.48 kB, vs 6.23 kB for `jods/html`. Coding agents should default to `jods/h`. Keep inputs and buttons in `build()`, or they lose focus on each render.
 
 ```js
 import { h } from "jods/h";
