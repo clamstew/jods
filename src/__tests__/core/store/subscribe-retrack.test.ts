@@ -745,7 +745,7 @@ describe("subscribe dynamic dependency re-tracking", () => {
   });
 
   it("notifies no-arg getState()+computed subscribers on unrelated writes", () => {
-    const s = store({ a: 1, q: 0 }) as {
+    const s = store({ a: 1, q: 0 }) as any as {
       a: number;
       q: number;
       getState: () => { a: number; q: number };
@@ -763,7 +763,7 @@ describe("subscribe dynamic dependency re-tracking", () => {
   });
 
   it("notifies no-arg getState()+store-computed subscribers on unrelated writes", () => {
-    const s = store({ a: 1, q: 0 }) as {
+    const s = store({ a: 1, q: 0 }) as any as {
       a: number;
       q: number;
       c?: number;

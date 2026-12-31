@@ -5,7 +5,7 @@ import {
 } from "react";
 import { Store, StoreState } from "../../core/store";
 import { isComputed } from "../../core/computed-value";
-import { G, stateOf, storeOf } from "../../core/store/engine";
+import { G, stateOf, storeOf, watch } from "../../core/store/engine";
 import { follower, kind, track, view } from "../track";
 
 function proxied<T extends object>(target: T, store: T & Store<T>): T {
@@ -129,7 +129,8 @@ export function useJods<T extends StoreState, S>(
     // Nothing was written since, and it is the same question
     const key = [G.gen, selector, isEqual];
     if (key.every((k, i) => k === b.done[i])) return b.shown;
-    const live = selector(proxied(stateOf(storeOf(store)!), store));
+    const reads: any = {}, live = watch(reads, () => selector(proxied(stateOf(storeOf(store)!), store)));
+    b.reads = reads.l; // another store too, maybe inside of a computed value
     if (!b.done[0] || !(isEqual === Object.is ? same(b.held, live) : isEqual(b.held, live))) {
       b.held = clone(live);
       b.shown = kind(live) ? b.held : live;
@@ -139,7 +140,7 @@ export function useJods<T extends StoreState, S>(
   };
 
   const snap = useSyncExternalStore(b.hear, getSnapshot, getSnapshot);
-  if (selector) now.l.push(storeOf(store), 0, 0); // it hears of every write, and React compares what it selects
+  if (selector) now.l.push(storeOf(store), 0, 0, ...b.reads); // it hears of every write, and React compares what it selects
   useInsertionEffect(() => b.me.take(now));
   return selector ? (snap as S) : (track(store, now) as StoreOf<T>);
 }

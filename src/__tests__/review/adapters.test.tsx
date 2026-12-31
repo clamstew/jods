@@ -2,7 +2,7 @@
 import React, { act, startTransition, StrictMode, Suspense, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it } from "vitest";
-import { store } from "../../index";
+import { computed, store, type Store } from "../../index";
 import { useJods } from "../../frameworks/react/useJods";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
@@ -22,6 +22,19 @@ function Wait({ on }: { on: boolean }): null {
 }
 
 describe("React", () => {
+  it("a selector follows another store too, also when only a computed value reads it", async () => {
+    const tax = store({ rate: 1 }), cart: { sum: number; total: number } & Store<any> = store({ sum: 10, total: computed((): number => cart.sum * tax.rate) }) as any;
+    const Total = () => <span>{useJods(cart, (s) => s.total)} {useJods(cart, (s) => s.sum + tax.rate)}</span>;
+    const el = await show(<StrictMode><Total /></StrictMode>);
+    expect(el.textContent).toBe("10 11");
+    await act(async () => { tax.rate = 2; });
+    expect(el.textContent).toBe("20 12");
+    await act(async () => { cart.sum = 20; });
+    expect(el.textContent).toBe("40 22");
+    await act(async () => { tax.rate = 3; });
+    expect(el.textContent).toBe("60 23");
+  });
+
   it("another store in a transition that does not end: the page still follows the first one", async () => {
     const a = store({ n: 1 }), b = store({ n: 100 });
     let go!: (to: "a" | "b") => void;

@@ -44,11 +44,16 @@ export type StoreData<T> = {
     : K]: T[K];
 };
 
+/** @internal */
+declare const StoreBrand: unique symbol;
+
 /**
  * A store is its data and nothing else: no subscribe(), no getState(). `onUpdate(store, fn)` hears of changes, `json(store)` is a copy.
  * The type only says that something wants a store.
  */
-// eslint-disable-next-line @typescript-eslint/no-empty-object-type, @typescript-eslint/no-unused-vars
-export interface Store<T extends StoreState> {}
+export interface Store<T extends StoreState> {
+  /** @internal Only a type: an object from inside of a store, or a number, is no store. */
+  readonly [StoreBrand]: T;
+}
 
 import type { ComputedValue } from "../computed-value";
