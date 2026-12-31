@@ -1,0 +1,10 @@
+import { createRequire } from "node:module";
+const [, , sec, from = "1", only] = process.argv, T = "/tmp/claude-0/s/136392346579/scratchpad/seven/night19/t2", X = "/tmp/claude-0/s/136392346579/scratchpad/seven/night19/x2";
+const { build } = createRequire(createRequire(T + "/package.json").resolve("vite"))("esbuild");
+const src = process.env.OLD ? T + "/old623/dist/" : T + "/src/";
+const alias = { "jods/html/hydrate": src + "html/hydrate.ts", "jods/html": src + "html/index.ts", "jods/element": src + "element/index.ts", "jods/history": src + "history/index.ts", jods: src + "index.ts" };
+const r = await build({ entryPoints: [X + "/comp.js"], bundle: true, write: false, format: "iife", target: "es2022", alias, define: { "process": '{"env":{}}',  "process.env.NODE_ENV": '"development"' } });
+const { chromium } = createRequire("/")("playwright"), b = await chromium.launch(), p = await b.newPage();
+p.on("pageerror", (e) => console.log("PAGE", e.message.slice(0, 300)));
+await p.setContent("<!doctype html><body></body>"); await p.addScriptTag({ content: r.outputFiles[0].text });
+console.log((await p.evaluate((o) => window.run(o), { from: +from, ms: sec * 1000, only: +only || 0 })).join("\n")); await b.close();

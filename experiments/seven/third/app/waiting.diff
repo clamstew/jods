@@ -1,0 +1,31 @@
+diff --git a/src/live/changes.ts b/src/live/changes.ts
+index bef5e3ba2..06248e07b 100644
+--- a/src/live/changes.ts
++++ b/src/live/changes.ts
+@@ -523,7 +523,7 @@ const make = (store: any): Recorder => {
+   };
+   (g.h ||= new Set()).add(r.send);
+   function take(ops: Iterable<Op>, from?: Side, sure = r.host, no: Op[] = [], only?: any): void {
+-    const fresh: Op[] = [], known: Op[] = [], head = (ops as Op[])[0], all = only || (head && !head[2].length && !same(root.o, head));
++    const fresh: Op[] = [], known: Op[] = [], more = new Set<Op>(), head = (ops as Op[])[0], all = only || (head && !head[2].length && !same(root.o, head));
+     busy++;
+     try { outside(() => {
+       collect();
+@@ -542,7 +542,7 @@ const make = (store: any): Recorder => {
+         } else if (sure && (old && !later(old, op) ? wait.delete(old) : wait.size && r.under.add(op))) known.push(op);
+       }
+       // Another tab brought something back. Then the server may not know any more what was in there: see back()
+-      if (!sure) for (const op of fresh) if (op[2].at(-1) === true && op[3]) content(op[2], 1).forEach((x) => wait.add(x));
++      if (!sure) for (const op of fresh) if (op[2].at(-1) === true && op[3]) content(op[2], 1).forEach((x) => wait.has(x) || (wait.add(x), more.add(x)));
+       if (all) {
+         // Only what is different is written
+         dry = [];
+@@ -556,7 +556,7 @@ const make = (store: any): Recorder => {
+       busy--;
+     }
+     if (!r.host) last = now();
+-    r.tell([...fresh, ...known], from, sure, all || !!no[0]);
++    r.tell([...fresh, ...known, ...more], from, sure, all || !!no[0]); // more: that tab may not know all of it, so it is sent from here
+     if (!wait.size) r.under.clear();
+     send();
+   }

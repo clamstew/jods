@@ -1,0 +1,33 @@
+import { chromium, fresh, server, sleep } from "./lib.mjs";
+fresh("/tmp/claude-0/s/136392346579/scratchpad/seven/night19/x3/smoke.jsonl");
+const s = await server(4801, "/tmp/claude-0/s/136392346579/scratchpad/seven/night19/x3/smoke.jsonl");
+const b = await chromium.launch();
+const ca = await b.newContext(), cb = await b.newContext();
+const a = await ca.newPage(), c = await cb.newPage();
+for (const [n, p] of [["a", a], ["c", c]]) { p.on("console", m => console.log(n, m.type(), m.text())); p.on("pageerror", e => console.log(n, "ERROR", e.stack)); await p.goto("http://localhost:4801/"); }
+await a.fill(".add-board input", "Garden"); await a.press(".add-board input", "Enter");
+await a.fill(".add-member input", "Ann"); await a.press(".add-member input", "Enter");
+for (const t of ["one", "two", "three"]) { await a.locator(".add-card input").first().fill(t); await a.locator(".add-card input").first().press("Enter"); }
+await sleep(300);
+console.log("c sees", await c.locator("plan-card b").allTextContents());
+await a.locator("plan-card").nth(2).dragTo(a.locator("plan-card").nth(0));
+console.log("after drag", await a.locator("plan-card b").allTextContents());
+await a.locator("plan-card").nth(0).focus(); await a.keyboard.press("Alt+ArrowRight");
+console.log("focus", await a.evaluate(() => document.activeElement.tagName + document.activeElement.dataset.id), await a.locator("plan-column").nth(1).locator("plan-card b").allTextContents());
+await a.keyboard.press("Enter");
+await a.fill("[name=title]", "Titel"); await a.fill("[name=notes]", "Line 1\nLine 2"); await a.fill("[name=due]", "2027-01-05");
+await a.selectOption("[name=assignee]", { label: "Ann" }); await a.selectOption("[name=labels]", ["bug", "urgent"]);
+await a.fill(".add-item input", "step 1"); await a.press(".add-item input", "Enter"); await a.fill(".add-item input", "step 2"); await a.press(".add-item input", "Enter");
+await a.locator(".up").nth(1).click();
+await sleep(200);
+await a.screenshot({ path: "smoke-a.png" }); await c.screenshot({ path: "smoke-c.png" });
+await ca.setOffline(true); await sleep(500);
+console.log("offline?", await a.locator(".online").textContent(), await a.evaluate(() => navigator.onLine));
+await a.fill("[name=title]", "Offline title"); await sleep(500);
+console.log("c while a offline", await c.locator("plan-card b").allTextContents(), await a.locator(".online").textContent());
+await a.reload(); await sleep(500);
+console.log("reload offline", await a.locator("plan-card b").allTextContents(), await a.locator(".online").textContent());
+await ca.setOffline(false); const t = Date.now(); while (!(await a.locator(".online").textContent()).startsWith("Online") && Date.now() - t < 12000) await sleep(50); console.log("online after", Date.now() - t);
+await sleep(200);
+console.log("c after", await c.locator("plan-card b").allTextContents());
+await b.close(); s.kill();

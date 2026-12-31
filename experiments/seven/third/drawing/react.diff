@@ -1,0 +1,17 @@
+diff --git a/src/frameworks/react/useJods.ts b/src/frameworks/react/useJods.ts
+index 6bd9b943c..df70981dc 100644
+--- a/src/frameworks/react/useJods.ts
++++ b/src/frameworks/react/useJods.ts
+@@ -134,9 +134,10 @@ export function useJods<T extends StoreState, S>(
+     // Nothing was written since, and it is the same question
+     const key = [G.gen, selector, isEqual];
+     if (key.every((k, i) => k === b.done[i])) return b.shown;
+-    const reads: any = {}, live = watch(reads, () => selector(proxied(stateOf(storeOf(store)!), store)));
++    const reads: any = { l: [] }, live = watch(reads, () => selector(proxied(stateOf(storeOf(store)!), store)));
+     b.reads = reads.l; // another store too, maybe inside of a computed value
+-    if (!b.done[0] || !(isEqual === Object.is ? same(b.held, live) : isEqual(b.held, live))) {
++    // A shallow `isEqual` would see new objects each time: what is held is a copy
++    if (!b.done[0] || !(same(b.held, live) || (isEqual !== Object.is && isEqual(b.held, live)))) {
+       b.held = clone(live);
+       b.shown = kind(live) ? b.held : live;
+     }

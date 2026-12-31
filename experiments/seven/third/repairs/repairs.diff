@@ -1,0 +1,266 @@
+diff --git a/src/core/store/engine.ts b/src/core/store/engine.ts
+index c427a55ce..6d0a5657a 100644
+--- a/src/core/store/engine.ts
++++ b/src/core/store/engine.ts
+@@ -63,8 +63,8 @@ export const top = (s: StoreSource): StoreSource => {
+   while (s.up) s = s.up;
+   return s;
+ };
+-/** Can this object not be changed in a store? It is frozen, or json() gave it out and will give it out again. */
+-const cold = (v: any): boolean => Object.isFrozen(v) || !!G.copies?.get(v)?.out;
++/** Can this object not be changed in a store? It is frozen or sealed, or json() gave it out and will give it out again. */
++const cold = (v: any): boolean => !Object.isExtensible(v) || !!G.copies?.get(v)?.out;
+ /** `v` is in `s` now, with all that is in it. seen: what was looked at. Gives `v`, or a copy if it is cold: what is in a store can be changed. */
+ export const contains = (s: StoreSource, v: any, seen?: Map<any, any>): any => {
+   const n = nodeOf(v); // 0: there is nothing in it. undefined: it is new
+@@ -81,12 +81,13 @@ export const contains = (s: StoreSource, v: any, seen?: Map<any, any>): any => {
+       for (const k of "whie") b[k]?.forEach((x: any) => (a[k] ||= new Set()).add(x) && x.q?.add(a)); // q: so that stop() finds it there
+     }
+   } else if (n === undefined && isPlain(v)) {
+-    seen ||= Object.assign(new Map(), { of: v });
+-    const had = seen.get(v), list = Array.isArray(v);
++    const outer = !seen, from = v, list = Array.isArray(v), is = cold(v);
++    seen ||= Object.assign(new Map(), { by: {} });
++    const had = seen.get(v);
+     if (had) return had;
+-    const is = cold(v);
+     seen.set(v, (v = is ? (list ? [...v] : { ...v }) : v));
+-    if (is) (thawed ||= new WeakMap()).set(v, seen);
++    if (is) (thawed ||= new WeakMap()).set(v, (seen as any).by);
++    if (is && outer) (seen as any).by.of = new WeakMap([[v, from]]);
+     for (const k in v) {
+       const x = list ? v[k as any] : valueAt(v, k), y = contains(s, x, seen); // a getter does not run
+       if (x !== y) v[k] = y;
+@@ -94,7 +95,7 @@ export const contains = (s: StoreSource, v: any, seen?: Map<any, any>): any => {
+   }
+   return v;
+ };
+-/** For each copy that contains() made: what all copies of that time have in common. of: what was written, as long as nobody changed one of them. */
++/** For each copy that contains() made: what all copies of that time have in common. of: the outermost of them, with what was written, as long as nobody changed one of them. Weak, or one row would keep all rows that came with it. */
+ let thawed: WeakMap<object, any> | undefined;
+ /** What is stored at `k`, without running a getter. */
+ export const valueAt = (o: any, k: PropertyKey): any => Object.getOwnPropertyDescriptor(o, k)?.value;
+@@ -194,7 +195,7 @@ export const wake = (n: Node, key?: PropertyKey, keys?: boolean): void => {
+     n.a = gen;
+   }
+   const copy = G.copies?.get(n.o), frozen = thawed?.get(n.o);
+-  if (frozen) frozen.of = 0;
++  if (frozen) frozen.of = undefined;
+   if (copy) {
+     copy.old = 1;
+     if (copy.up) G.round++;
+@@ -340,7 +341,7 @@ class Node implements Source {
+   set(o: any, k: string, v: any) {
+     if (typeof k === "symbol") return Reflect.set(o, k, v); // a Symbol key is not in JSON. So nobody hears of it, and it is not saved, sent or taken back
+     const old = Object.getOwnPropertyDescriptor(o, k), c = old?.value, from = raw(v);
+-    if (from && thawed?.get(c)?.of === from) return true; // the same frozen object again
++    if (from && thawed?.get(c)?.of?.get(c) === from) return true; // the same frozen object again
+     v = contains(this.s, from);
+     if (process.env.NODE_ENV !== "production") checkStoreStateSerializable(v, path(this.s, o, k), this.s);
+     // c: a computed value is read-only, unless it has a setter
+diff --git a/src/history/core.ts b/src/history/core.ts
+index e9e56bb9e..e328d1a7c 100644
+--- a/src/history/core.ts
++++ b/src/history/core.ts
+@@ -67,10 +67,11 @@ class Turn extends Map<any, [node: any, was: any, had: string[]]> implements Ste
+     return [...this].flatMap(([o, [, was]]) => this.differ(was, o).map((k): [any, any, any] => [o, k, valueAt(o, k)]));
+   }
+   /** old: what was in the place of `v` before this turn, if `v` came in this turn. The two are compared then, not `v` with how it came. */
+-  shows(v = this.root, old = v, seen = new Set()): any {
+-    const o = bare(v), was = this.get(bare(old))?.[1] || bare(old);
+-    if (!list(o) || seen.has(o)) return;
+-    seen.add(o);
++  shows(v = this.root, old = v, seen = new Map<any, Set<any>>()): any {
++    const o = bare(v), from = bare(old), was = this.get(from)?.[1] || from, olds = seen.get(o); // seen: what it was compared with. It can be at two places
++    if (!list(o) || olds?.has(from)) return;
++    if (olds) olds.add(from);
++    else seen.set(o, new Set([from]));
+     if (was !== o && this.differ(was, o, 1, true).length) return 1;
+     const had = was !== o && new Set(Object.keys(was).map((k) => raw(valueAt(was, k))));
+     return Object.keys(o).some((k) => {
+@@ -80,16 +81,16 @@ class Turn extends Map<any, [node: any, was: any, had: string[]]> implements Ste
+   }
+   /** Another store that is not in this one, before or after this turn, is not ours. It may have been in it long ago. */
+   only(s: any) {
+-    const seen = new Set(), look = (v: any): any => {
+-      const o = bare(v);
+-      if (!list(o) || seen.has(o)) return;
+-      seen.add(o);
+-      for (const x of [o, this.get(o)?.[1]]) for (const k in x) look(valueAt(x, k));
++    const inside = (before?: number) => {
++      const seen = new Set(), look = (v: any): any => {
++        const o = bare(v), x = (before && this.get(o)?.[1]) || o;
++        if (list(o) && !seen.has(o) && seen.add(o)) for (const k in x) look(valueAt(x, k));
++      };
++      look(this.root);
++      return seen;
+     };
+-    for (const [o, [n]] of this) if (n.s !== s) {
+-      if (!seen.size) look(this.root);
+-      if (!seen.has(n.s.x.o)) this.delete(o);
+-    }
++    let all: Set<any>[] | undefined;
++    for (const [o, [n]] of this) if (n.s !== s && !(all ||= [inside(1), inside()]).some((x) => x.has(n.s.x.o))) this.delete(o);
+   }
+   join(next: any) {
+     if (next instanceof Turn) for (const [o, had] of next) if (!this.has(o)) this.set(o, [...had]);
+diff --git a/src/html/hydrate.ts b/src/html/hydrate.ts
+index c81241f34..6dfd1f4ab 100644
+--- a/src/html/hydrate.ts
++++ b/src/html/hydrate.ts
+@@ -108,12 +108,9 @@ const takeHole = (at: Place, value: any): any => {
+ };
+ 
+ /** Does a field of the server show something else than at the start? Then somebody was faster than our script. */
+-const typed = (el: any, n: string): boolean => {
+-  const all = [...(el.options || [])];
+-  return el[n] !== (el.options
+-    ? (all.filter((o) => o.defaultSelected).pop() || (el.multiple ? 0 : all.find((o) => !o.disabled)))?.value ?? ""
+-    : el["default" + n[0].toUpperCase() + n.slice(1)] ?? el[n]);
+-};
++// A copy of a <select> has what the browser chooses at the start
++const typed = (el: any, n: string): boolean =>
++  el[n] !== (el.options ? el.cloneNode(true)[n] : el["default" + n[0].toUpperCase() + n.slice(1)] ?? el[n]);
+ 
+ /**
+  * Makes the Inst of `result` with the elements that the server sent. Everything else is new, so the page is what
+diff --git a/src/html/runtime.ts b/src/html/runtime.ts
+index d9cb3e91c..ff2c54936 100644
+--- a/src/html/runtime.ts
++++ b/src/html/runtime.ts
+@@ -220,7 +220,7 @@ export class Inst {
+   set(v: readonly any[], first?: number, typed?: (el: any, n: string) => boolean): void {
+     const old = this.v, w = (this.w ||= []), { parts, field } = this.t, all = first || this.e; // e: it ended with an error, so not every place shows what is in `v`
+     // had: what the fields show now. Later the options of a <select> can be others, and then the browser chooses one of them by itself
+-    const had = field && !first && v.some((x, i) => typeof x !== "function" && (x !== old[i] || Array.isArray(x))) && parts.map((p, i) => p.live && this.at[i][p.n]);
++    const had = field && !first && (this.e || v.some((x, i) => typeof x !== "function" && (x !== old[i] || Array.isArray(x)))) && parts.map((p, i) => p.live && this.at[i][p.n]);
+     this.v = v;
+     this.e = 1;
+     for (let i = 0; i < parts.length; i++) {
+@@ -228,7 +228,7 @@ export class Inst {
+       let x = g ? g(v) : v[hole];
+       const one = had && live && el.type === "select-one"; // where several can be chosen, `value` is only the first of them
+       // A property is compared with what the element has now: someone may have typed. A list can have changed inside
+-      if (!all && t !== "." && x === was && !Array.isArray(x) && !one) continue;
++      if (!all && t !== "." && x === was && !Array.isArray(x) && !one && (!g || live)) continue; // g: a list in the middle of a text is in `was` as it is now
+       if (t === "@") {
+         const is = typeof x === "function";
+         if (all || is !== (typeof was === "function")) el[is ? "addEventListener" : "removeEventListener"](n, this);
+diff --git a/src/json/index.ts b/src/json/index.ts
+index a2baf49d0..b87ab0dda 100644
+--- a/src/json/index.ts
++++ b/src/json/index.ts
+@@ -110,7 +110,10 @@ function copy(v: any, seen: Map<any, any>, root: any, own?: boolean | 0 | 1): an
+     if (alone && !Object.is(x, is)) alone = false;
+     if (same && !(Object.is(old[k], x) && (list ? i in old : was[i] === k))) same = false;
+   }
+-  if (alone) return seen.set(o, v), v;
++  if (alone) {
++    if (!e) last.set(o, OUT); // the computed value keeps this one and gives it out again
++    return seen.set(o, v), v;
++  }
+   if (same) {
+     seen.set(o, old);
+     if (inside) {
+diff --git a/src/live/changes.ts b/src/live/changes.ts
+index bef5e3ba2..f6bde61e4 100644
+--- a/src/live/changes.ts
++++ b/src/live/changes.ts
+@@ -136,8 +136,8 @@ export const build = (p: Place | undefined, v?: any): any => {
+   return out;
+ };
+ 
+-/** The last copy of an object. up, k: the copy that it is in, and where. at: as of this round. old: 1 it was written since, 2 it is made now, or a list of those inside that were written. */
+-interface Copy { o: any; c: any; up?: Copy; k?: any; at?: number; old: 0 | 1 | 2 | Copy[]; }
++/** The last copy of an object. up, k: the copy that it is in, and where. at: as of this round. full: the last round that looked at all that is in it. old: 1 it was written since, 2 it is made now, or a list of those inside that were written. */
++interface Copy { o: any; c: any; up?: Copy; k?: any; at?: number; full?: number; old: 0 | 1 | 2 | Copy[]; }
+ 
+ /** Another side: it is told of all changes. sure: the server has them. again: the server refused some, so what was told before is not right. */
+ export type Side = (ops: Op[], sure?: boolean, again?: boolean) => void;
+@@ -221,6 +221,27 @@ const make = (store: any): Recorder => {
+   (g.i ||= new Set()).add((n) => spoil(copies.get(n.o)));
+   /** Is it still in the store? */
+   const still = (e: Copy): boolean => !e.up || (Object.values(e.up.o).some((x) => bare(x) === e.o) && still(e.up));
++  /** The same data in new objects. It runs no getter */
++  const fresh = (v: any, up: any[] = []): any => {
++    v = bare(v);
++    if (!shape(v)) return typeof v === "function" ? undefined : v;
++    if (up.includes(v)) return; // it is inside of itself
++    up = [...up, v];
++    if (Array.isArray(v)) return v.map((x) => fresh(x, up));
++    const out: any = {};
++    for (const k of Object.keys(v)) {
++      const x = fresh(valueAt(v, k), up);
++      if (x !== undefined) out[k] = x;
++    }
++    return out;
++  };
++  /** Something that was in here can be at another place by now. Then this has to be looked at again. */
++  const whole = (e: Copy): void => {
++    for (const k of Object.keys(e.o)) {
++      const d = copies.get(bare(valueAt(e.o, k)));
++      if (d) d.up === e ? whole(d) : spoil(e);
++    }
++  };
+   /** A copy with all that is inside. What did not change since the copy before is the same object as there. It runs no getter */
+   const copy = (v: any, s: StoreSource, up?: Copy, k?: any): any => {
+     // a store inside of the store
+@@ -231,14 +252,21 @@ const make = (store: any): Recorder => {
+     if (!shape(v)) return typeof v === "function" ? undefined : v; // a method, or a computed value, is no data
+     let e = copies.get(v)!;
+     if (!e) copies.set(v, (e = { o: v, c: 0, old: 1 }));
++    // It comes from another place, or was away
++    if (e.up && (e.up !== up || e.at! < up!.full!)) {
++      e.up = undefined;
++      whole(e);
++    }
+     e.up = up;
+     e.k = k;
+     e.at = round;
+-    const old: any = e.old, was = e.c, list = Array.isArray(v), few = old !== 1;
++    const old: any = e.old, was = e.c, list = Array.isArray(v);
+     if (!old) return was;
++    // One of those that were written can be at another place by now. Then all in here has to be looked at
++    const few = Array.isArray(old) && old.every((d: Copy) => d.up === e && bare(v[d.k]) === d.o);
+     e.old = 2;
+     const c: any = (e.c = list ? (few ? [...was] : []) : few ? { ...was } : {});
+-    for (const k of few ? old.filter((d: Copy) => bare(v[d.k]) === d.o).map((d: Copy) => d.k) : list ? v.keys() : Object.keys(v)) {
++    for (const k of few ? old.map((d: Copy) => d.k) : list ? v.keys() : Object.keys(v)) {
+       let x = list ? v[k] : valueAt(v, k);
+       const d = copies.get(bare(x));
+       if (d?.old === 2) continue; // it is inside of itself: nobody else gets that
+@@ -247,11 +275,12 @@ const make = (store: any): Recorder => {
+         const n = s.wrap(v)[NODE];
+         G.live?.twice(e, k, d);
+         note(n, k);
+-        x = v[k] = build(undefined, copy(x, s, d.up, d.k));
++        x = v[k] = fresh(x);
+         wake(n, list ? undefined : k);
+       }
+       c[k] = copy(x, s, e, k);
+     }
++    if (!few) e.full = round;
+     if (list && few && old.every((d: Copy) => c[d.k].id === was[d.k].id)) known.set(c, names(was));
+     e.old = 0;
+     return c;
+@@ -554,6 +583,7 @@ const make = (store: any): Recorder => {
+     }, (step) => step instanceof Turn || ![...step.values()].some(([n]) => n.s === own)); // an undo step from before we were here takes back what others did too
+     } finally {
+       busy--;
++      dry = undefined;
+     }
+     if (!r.host) last = now();
+     r.tell([...fresh, ...known], from, sure, all || !!no[0]);
+diff --git a/src/live/page.ts b/src/live/page.ts
+index 920b456df..fa2bda46d 100644
+--- a/src/live/page.ts
++++ b/src/live/page.ts
+@@ -45,7 +45,7 @@ export const page = (connect: () => Link, r: Recorder): Stop => {
+         // The server looked at its clock at some time between our question and now. That can be long, if a phone slept or the network
+         // is slow. Then ask once more, and after that only what is certain counts. Less than a minute is no wrong clock. So what we know of
+         // it stays the same from one time to the next, and all tabs of a device agree
+-        const wrong = time(r) - m.now!, took = Date.now() - asked;
++        const wrong = time(r) - m.now!, took = Math.max(0, Date.now() - asked); // 0: somebody has set the clock back meanwhile
+         if ((slow = !slow && took > 6e4)) return lost();
+         r.clock((r.ahead || 0) + (Math.abs(wrong) > took + 6e4 ? wrong : 0));
+       }

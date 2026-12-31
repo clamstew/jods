@@ -1,0 +1,16 @@
+const lib = process.argv[2] ?? "jods"; const { store, json } = await import(lib);
+const t = (name, init, fn) => { const s = store(init()); json(s); fn(s); const raw = JSON.stringify(s), j = JSON.stringify(json(s)); console.log(raw === j ? "ok   " : "WRONG", name, raw === j ? "" : `store ${raw} json() ${j}`); };
+const rows = () => ({ a: [{ id: 1, n: "old" }, { id: 2, n: "old" }], b: [] });
+t("splice, write, splice", rows, s => { const [c] = s.a.splice(0, 1); c.n = "new"; s.a.splice(1, 0, c); });
+t("splice, splice, write", rows, s => { const [c] = s.a.splice(0, 1); s.a.splice(1, 0, c); c.n = "new"; });
+t("write, splice, splice", rows, s => { const c = s.a[0]; c.n = "new"; s.a.splice(0, 1); s.a.splice(1, 0, c); });
+t("splice, write, push to b", rows, s => { const [c] = s.a.splice(0, 1); c.n = "new"; s.b.push(c); });
+t("shift, write, push", rows, s => { const c = s.a.shift(); c.n = "new"; s.a.push(c); });
+t("pop, write, unshift", rows, s => { const c = s.a.pop(); c.n = "new"; s.a.unshift(c); });
+t("filter, write, push", rows, s => { const c = s.a[0]; s.a = s.a.filter(x => x !== c); c.n = "new"; s.a.push(c); });
+t("filter, write, spread", rows, s => { const c = s.a[0]; const rest = s.a.filter(x => x !== c); c.n = "new"; s.a = [...rest, c]; });
+t("delete key, write, set again", () => ({ x: { n: "old" } }), s => { const c = s.x; delete s.x; c.n = "new"; s.x = c; });
+t("null, write, set again", () => ({ x: { n: "old" } }), s => { const c = s.x; s.x = null; c.n = "new"; s.x = c; });
+t("read, out, json, write, in", rows, s => { const [c] = s.a.splice(0, 1); json(s); c.n = "new"; s.a.push(c); });
+t("nested: out, write deep, in", () => ({ a: [{ id: 1, k: { n: "old" }, l: [1] }, { id: 2 }] }), s => { const [c] = s.a.splice(0, 1); c.k.n = "new"; c.l.push(2); s.a.push(c); });
+t("new key while out", rows, s => { const [c] = s.a.splice(0, 1); c.extra = 1; s.a.push(c); });

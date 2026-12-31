@@ -1,0 +1,11 @@
+body { font: 14px system-ui; margin: 1rem; }
+plan-app, plan-column, plan-card, card-dialog, plan-people, plan-bar { display: block; }
+.columns { display: flex; gap: 1rem; align-items: flex-start; }
+plan-column { background: #eee; padding: .5rem; width: 15rem; }
+plan-column ul { list-style: none; padding: 0; min-height: 3rem; }
+plan-card { background: #fff; padding: .4rem; margin: .3rem 0; cursor: grab; }
+plan-card[data-over] { border-top: 3px solid #48f; }
+.label { font-size: 11px; background: #ddf; padding: 0 .3rem; margin-right: .2rem; }
+nav button[aria-current="true"] { font-weight: bold; }
+textarea { width: 100%; height: 4rem; }
+dialog label { display: block; margin: .3rem 0; }

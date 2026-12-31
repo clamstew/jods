@@ -1,0 +1,34 @@
+diff --git a/src/history/core.ts b/src/history/core.ts
+index e328d1a7c..08a21ad56 100644
+--- a/src/history/core.ts
++++ b/src/history/core.ts
+@@ -73,11 +73,7 @@ class Turn extends Map<any, [node: any, was: any, had: string[]]> implements Ste
+     if (olds) olds.add(from);
+     else seen.set(o, new Set([from]));
+     if (was !== o && this.differ(was, o, 1, true).length) return 1;
+-    const had = was !== o && new Set(Object.keys(was).map((k) => raw(valueAt(was, k))));
+-    return Object.keys(o).some((k) => {
+-      const x = raw(valueAt(o, k));
+-      return this.shows(x, !had || had.has(x) ? x : valueAt(was, k), seen);
+-    });
++    return Object.keys(o).some((k) => this.shows(valueAt(o, k), valueAt(was, k), seen));
+   }
+   /** Another store that is not in this one, before or after this turn, is not ours. It may have been in it long ago. */
+   only(s: any) {
+diff --git a/src/html/runtime.ts b/src/html/runtime.ts
+index e81000f32..8cd4dd398 100644
+--- a/src/html/runtime.ts
++++ b/src/html/runtime.ts
+@@ -258,10 +258,10 @@ export class Inst {
+       } else if (n === "value" && "defaultValue" in el) x ??= ""; // not the word "undefined" in a field
+       const has = el[n];
+       // The browser can write our text in its own way, for example HTML or an address. If that is still there, it stays: all of the HTML would be new, and a frame loads again
+-      if (has !== x && !(t === "." && n !== "value" && x === was && typeof x === "string" && has === w[i])) {
++      if (has !== x && !(t === "." && n !== "value" && w[i]?.[0] === x && has === w[i][1])) {
+         if (n === "value") setValue(el, x);
+         else el[n] = x;
+-        if (typeof x === "string") w[i] = el[n];
++        if (t === "." && typeof x === "string") w[i] = [x, el[n]]; // our text, and what became of it
+       }
+       if (live) w[i] = el[n];
+     }

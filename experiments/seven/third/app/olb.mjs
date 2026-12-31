@@ -1,0 +1,10 @@
+import { build } from "esbuild"; import { chromium, sleep } from "./lib.mjs"; import { readFileSync } from "node:fs";
+await build({ entryPoints: ["app/ol.js"], bundle: true, format: "iife", outfile: "ol.out.js" });
+const b = await chromium.launch(); console.log(b.version()); const p = await b.newPage();
+await p.setContent(readFileSync("ol.html", "utf8")); await p.addScriptTag({ content: readFileSync("ol.out.js", "utf8") }); await sleep(100);
+await p.screenshot({ path: "ol0.png" });
+await p.evaluate(() => { const q = i => document.getElementById(i);
+ for (const i of ["p1","p4"]) q(i).moveBefore(q(i).lastElementChild, q(i).firstChild);
+ q("p2").moveBefore(q("p2").firstElementChild, null);
+ q("p3").insertBefore(q("p3").lastElementChild, q("p3").firstChild); go(); });
+await sleep(100); await p.screenshot({ path: "ol.png" }); await b.close();

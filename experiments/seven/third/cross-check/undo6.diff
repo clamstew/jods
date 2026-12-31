@@ -1,0 +1,11 @@
+--- ../../t6/src/history/core.ts	2026-12-31 21:49:37.069419607 +0000
++++ src/history/core.ts	2026-12-31 21:58:26.973141886 +0000
+@@ -107,7 +107,7 @@
+     const end = () => {
+       if (!now.size) return;
+       // Something was written. In a store that was inside of this one before, it is no step here
+-      if (open() && ([...now.values()].some(([n]) => n.s === s) || shows(s.x.o, now))) {
++      if (open() && shows(s.x.o, now)) {
+         const last = steps[at - 1], t = Date.now();
+         if (time && t - time < throttleMs) join(last);
+         else {

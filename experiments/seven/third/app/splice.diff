@@ -1,0 +1,13 @@
+diff --git a/src/core/store/engine.ts b/src/core/store/engine.ts
+index c427a55ce..fababe853 100644
+--- a/src/core/store/engine.ts
++++ b/src/core/store/engine.ts
+@@ -326,7 +326,7 @@ class Node implements Source {
+           note(this, undefined, args);
+           const out = v.apply(o, args);
+           wake(this);
+-          return out === o ? this.x : out;
++          return this.s.wrap(out); // what pop(), shift() and splice() take out is often changed and put back
+         };
+       if (Array.isArray(o) && /ndexOf|includes/.test(String(k))) return (x: any, ...more: any[]) => v.call(this.x, this.s.wrap(x), ...more); // a row from useJods() is found too
+       if (G.cur && Object.hasOwn(o, k)) read(this, k);

@@ -1,0 +1,23 @@
+diff --git a/src/html/arrange.ts b/src/html/arrange.ts
+index a93639e66..c2354cda2 100644
+--- a/src/html/arrange.ts
++++ b/src/html/arrange.ts
+@@ -31,7 +31,7 @@ export function arrange<Row>(
+     }
+     best[low] = [rows[i], place, best[low - 1]];
+   }
+-  let stay = best.pop();
++  let stay = best.pop(), list: any;
+   for (const row of rows) {
+     // A move can run the code of a component, and that can take a row away.
+     while (stay && first(stay[0]).parentNode !== parent) stay = stay[2];
+@@ -40,6 +40,9 @@ export function arrange<Row>(
+       // moveBefore() keeps frames and animations. Safari does not have it.
+       const put = (node: any): void => parent[parent.moveBefore && node.parentNode === parent ? "moveBefore" : "insertBefore"](node, stay ? first(stay[0]) : end);
+       each(row, put, parent);
++      if (parent.moveBefore) list = parent.localName === "ol" && parent;
+     }
+   }
++  // Chrome 159 counts wrong after moveBefore(): a list whose first row moved down begins with 2. This makes it count again
++  for (let n = 2; list && n--; ) list.toggleAttribute("reversed");
+ }

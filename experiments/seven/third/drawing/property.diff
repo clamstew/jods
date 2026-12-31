@@ -1,0 +1,19 @@
+diff --git a/src/html/runtime.ts b/src/html/runtime.ts
+index d9cb3e91c..86106bc94 100644
+--- a/src/html/runtime.ts
++++ b/src/html/runtime.ts
+@@ -256,11 +256,12 @@ export class Inst {
+         x = live(x);
+         if (el.localName === "textarea") el.defaultValue = x;
+       } else if (n === "value" && "defaultValue" in el) x ??= ""; // not the word "undefined" in a field
+-      if (el[n] !== x) {
++      // The browser can write a text in its own way, for example an address or HTML. It is not set again then: that would load a frame again, or make all of the HTML new
++      if (el[n] !== x && (all || t !== "." || n === "value" || typeof x !== "string" || x !== was || el[n] !== w[i])) {
+         if (n === "value") setValue(el, x);
+         else el[n] = x;
+       }
+-      if (live) w[i] = el[n];
++      if (live || (t === "." && typeof x === "string")) w[i] = el[n];
+     }
+     this.e = 0;
+   }

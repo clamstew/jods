@@ -1,0 +1,6 @@
+import { createRequire } from "node:module"; import { readFileSync } from "node:fs"; import { createServer } from "node:http";
+const { chromium } = createRequire("/")("playwright"); const roots = { old: "/tmp/claude-0/s/136392346579/scratchpad/seven/n623/package", new: "/tmp/claude-0/s/136392346579/scratchpad/seven/night19/t1" };
+const srv = createServer((q, r) => { const [, v, ...f] = q.url.split("/"); if (!roots[v]) return r.setHeader("content-type", "text/html"), r.end("<p>"); r.setHeader("content-type", "text/javascript"); try { r.end(readFileSync(roots[v] + "/" + f.join("/"))); } catch { r.statusCode = 404; r.end(); } }).listen(0);
+await new Promise((r) => srv.once("listening", r)); const at = `http://localhost:${srv.address().port}`; const b = await chromium.launch(), p = await b.newPage(); await p.goto(at + "/");
+for (const v of ["old", "new"]) console.log(v, await p.evaluate(async (v) => { const { store } = await import(`/${v}/dist/index.js`), { html, render } = await import(`/${v}/dist/html.js`); const s = store({ tags: ["a"] }), root = document.createElement("div"), draw = () => render(root, html`<p title="tags: ${s.tags}">x</p>`); draw(); s.tags.push("b"); draw(); return root.innerHTML; }, v));
+await b.close(); srv.close();
