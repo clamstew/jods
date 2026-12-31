@@ -226,8 +226,9 @@ export class Inst {
     for (let i = 0; i < parts.length; i++) {
       const { i: hole, t, n, g, live } = parts[i], el = this.at[i], was = g ? g(old) : old[hole];
       let x = g ? g(v) : v[hole];
+      const one = had && live && el.type === "select-one"; // where several can be chosen, `value` is only the first of them
       // A property is compared with what the element has now: someone may have typed. A list can have changed inside
-      if (!all && t !== "." && x === was && !Array.isArray(x) && !(live && had && el.options)) continue;
+      if (!all && t !== "." && x === was && !Array.isArray(x) && !one) continue;
       if (t === "@") {
         const is = typeof x === "function";
         if (all || is !== (typeof was === "function")) el[is ? "addEventListener" : "removeEventListener"](n, this);
@@ -247,8 +248,8 @@ export class Inst {
         // The browser can write a value in its own way, for example a colour in small letters, or an option can be missing. w: what it made of ours
         if (!live) continue;
         const own = had && had[i] !== live(was) && had[i] !== w[i];
-        if (own && el[n] !== had[i]) el[n] = had[i]; // the options moved, and the choice moves with them, if it is still there
-        if (own ? el[n] === had[i] : stay) {
+        if (own && one && el[n] !== had[i]) el[n] = had[i]; // the options moved, and the choice moves with them, if it is still there
+        if (own ? !one || el[n] === had[i] : stay) {
           w[i] = 0; // when someone chooses again what we showed before, it is not ours
           continue;
         }
