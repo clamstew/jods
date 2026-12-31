@@ -474,7 +474,7 @@ No necesitas nada para eso. Lo que cambia en un momento se guarda una vez. `jods
 
 ### ¿Cómo borro los datos guardados, por ejemplo al cerrar sesión? {#delete-saved}
 
-`localStorage.clear()`, y después `location.reload()`. Sin recargar, el siguiente cambio guardaría todo lo que aún está en el store.
+`localStorage.clear()`, y después `location.reload()`. Sin recargar, el siguiente cambio guardaría todo lo que aún está en el store. ¿El mismo clic también cambia datos, como `app.user = null`? Entonces llama a `flush()` antes de `clear()`.
 
 ## Datos en vivo {#live}
 
@@ -492,7 +492,7 @@ Otras ventanas, iframes y workers funcionan sin servidor, con un `BroadcastChann
 
 ### ¿Cómo muestro una respuesta de IA o datos rápidos en vivo mientras llegan, y dejo que la gente pare? {#streaming}
 
-`stream()` de `jods/stream` pone cada parte en el store. Un botón Parar debe llamar a la función que devolvió y también abortar el `fetch`. Si los datos llegan demasiado rápido, `throttleMs: 200` los reúne y los aplica juntos. No se pierde nada. [Ejemplo](./streaming)
+`stream()` de `jods/stream` pone cada parte en el store. Un botón Parar debe llamar a la función que devolvió y también abortar el `fetch`. Si los datos llegan demasiado rápido, `throttleMs: 200` los reúne y los aplica juntos. No se pierde nada, solo lo que aún está reunido cuando alguien pulsa Parar. [Ejemplo](./streaming)
 
 ## Idiomas, Remix y React Router {#more}
 

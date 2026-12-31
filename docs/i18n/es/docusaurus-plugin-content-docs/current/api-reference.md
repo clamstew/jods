@@ -8,7 +8,7 @@ Todas las funciones de jods, por import. ¿Es tu primera vez? Empieza por la [gu
 
 | Import | Qué contiene |
 | --- | --- |
-| `jods` | [`store`](#store), [`computed`](#-computedfn), [`onUpdate`](#onupdate), [`json`](#-jsonstore) |
+| `jods` | [`store`](#store), [`computed`](#-computedfn), [`onUpdate`](#onupdate), [`json`](#-jsonstore), [`flush`](#flush) |
 | `jods/diff` | [`diff`](#diff) |
 | `jods/html`, `jods/h`, `jods/element`, `jods/list` | [Web Components](#jodselement) |
 | `jods/web` | [Un solo import](#web) para un componente: `jods`, `jods/element` y `jods/html` |
@@ -34,7 +34,7 @@ counter.tags.push("even");
 counter.note = "Se pueden añadir claves después";
 ```
 
-**Las fechas, los `Map`, los `Set` y las instancias de clases** pueden estar en un store, pero un cambio dentro de ellos no actualiza la página. Pon uno nuevo: `s.tags = new Set([...s.tags, "red"])`. Las listas y los objetos normales no necesitan ese paso, y al guardarlos siguen como son.
+**Las fechas, los `Map`, los `Set` y las instancias de clases** pueden estar en un store, pero un cambio dentro de ellos no actualiza la página. Pon uno nuevo: `s.tags = new Set([...s.tags, "red"])`. Las listas y los objetos normales no necesitan ese paso, y al guardarlos siguen como son. Los objetos congelados, por ejemplo de Immer o Apollo Client, también se pueden cambiar en un store: toma una copia de ellos, y un getter pasa a ser su valor. Con Immer, dale también una copia: `s.rows = produce(json(s.rows), ...)`. Si no, congela lo que está en el store.
 
 **Las claves Symbol** son para tus propias notas. Cambiar una no es un cambio del store: nadie se entera, y `json()` la deja fuera. Un store anidado bajo una clave Symbol conserva sus propios lectores.
 
@@ -76,8 +76,7 @@ onUpdate(counter, () => console.log("changed"));
 
 counter.count = 1; // se ejecutan los dos, un momento después
 
-// Cuando ya no lo necesites:
-stop();
+// Cuando ya no lo necesites: stop()
 ```
 
 ```js
@@ -416,7 +415,7 @@ En un handler escrito en la plantilla, `event` no necesita tipo en TypeScript (d
 
 ### 🧷 `h` (`jods/h`) {#h}
 
-Crea un elemento HTML. Prefiere esto cuando el paquete deba seguir siendo pequeño: con tu store suma 3,37 kB, frente a 5,97 kB con `jods/html`. Los agentes de código deberían usar `jods/h` por defecto. Deja los inputs y botones en `build()`, o pierden el foco en cada render.
+Crea un elemento HTML. Prefiere esto cuando el paquete deba seguir siendo pequeño: con tu store suma 3,48 kB, frente a 6,23 kB con `jods/html`. Los agentes de código deberían usar `jods/h` por defecto. Deja los inputs y botones en `build()`, o pierden el foco en cada render.
 
 ```js
 import { h } from "jods/h";

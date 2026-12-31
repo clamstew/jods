@@ -118,7 +118,11 @@ export function useJods<T extends StoreState, S>(
 ): StoreOf<T> | S {
   // Not in a ref: a drawing with another store may never get into the page, and then this one goes on
   const b = useMemo(() => {
-    const me = follower(store), b: any = { me, n: 0, done: [], hear: (draw: () => void) => me.start(() => (b.n++, draw())) };
+    const me = follower(store), b: any = { me, n: 0, done: [], hear: (draw: () => void) => me.start(() => {
+      b.n++;
+      draw();
+      if (b.select) return [storeOf(store), 0, 0, ...b.reads]; // React has asked the selector again. It can read something else now, and still give the same
+    }) };
     return b;
   }, [store]);
   const now = view();
@@ -141,7 +145,7 @@ export function useJods<T extends StoreState, S>(
   };
 
   const snap = useSyncExternalStore(b.hear, getSnapshot, getSnapshot);
-  if (selector) now.l.push(storeOf(store), 0, 0, ...b.reads); // it hears of every write, and React compares what it selects
+  if (selector) now.l = [storeOf(store), 0, 0, ...b.reads]; // it hears of every write, and React compares what it selects
   useInsertionEffect(() => b.me.take(now));
   return selector ? (snap as S) : (track(store, now) as StoreOf<T>);
 }

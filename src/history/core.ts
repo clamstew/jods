@@ -6,7 +6,12 @@ import type { HistoryOptions } from "./types";
 /** From this store outwards: the first one that `is` says yes to. A store can be in several others, and in a circle. */
 const outwards = (s: any, is: (s: any) => any, seen = new Set()): any => {
   if (is(s)) return s;
-  if (!seen.has(s) && seen.add(s)) for (const up of s.in || []) if ((up !== s) && (s = outwards(up, is, seen))) return s;
+  if (seen.has(s)) return;
+  seen.add(s);
+  for (const ref of s.in || []) {
+    const up = ref.deref(), found = up ? outwards(up, is, seen) : s.in.delete(ref);
+    if (up && found) return found;
+  }
 };
 
 /** What one turn of the code changed. For a store that is shared, jods/live has its own: it takes back only what was done here. */
@@ -61,10 +66,30 @@ class Turn extends Map<any, [node: any, was: any, had: string[]]> implements Ste
   at() {
     return [...this].flatMap(([o, [, was]]) => this.differ(was, o).map((k): [any, any, any] => [o, k, valueAt(o, k)]));
   }
-  shows(v = this.root, seen = new Set()): any {
-    const o = bare(v), had = this.get(o);
-    if (had && this.differ(had[1], o, 1, true).length) return 1;
-    return list(o) && !seen.has(o) && seen.add(o) && (Array.isArray(o) ? o : Object.keys(o).map((k) => valueAt(o, k))).some((x) => this.shows(x, seen));
+  /** old: what was in the place of `v` before this turn, if `v` came in this turn. The two are compared then, not `v` with how it came. */
+  shows(v = this.root, old = v, seen = new Set()): any {
+    const o = bare(v), was = this.get(bare(old))?.[1] || bare(old);
+    if (!list(o) || seen.has(o)) return;
+    seen.add(o);
+    if (was !== o && this.differ(was, o, 1, true).length) return 1;
+    const had = was !== o && new Set(Object.keys(was).map((k) => raw(valueAt(was, k))));
+    return Object.keys(o).some((k) => {
+      const x = raw(valueAt(o, k));
+      return this.shows(x, !had || had.has(x) ? x : valueAt(was, k), seen);
+    });
+  }
+  /** Another store that is not in this one, before or after this turn, is not ours. It may have been in it long ago. */
+  only(s: any) {
+    const seen = new Set(), look = (v: any): any => {
+      const o = bare(v);
+      if (!list(o) || seen.has(o)) return;
+      seen.add(o);
+      for (const x of [o, this.get(o)?.[1]]) for (const k in x) look(valueAt(x, k));
+    };
+    for (const [o, [n]] of this) if (n.s !== s) {
+      if (!seen.size) look(this.root);
+      if (!seen.has(n.s.x.o)) this.delete(o);
+    }
   }
   join(next: any) {
     if (next instanceof Turn) for (const [o, had] of next) if (!this.has(o)) this.set(o, [...had]);
@@ -143,6 +168,7 @@ export class History<T = any> {
     const end = () => {
       const turn = now;
       if (!turn) return;
+      turn.only?.(s);
       // It came from outside. jods/persist puts it into the steps too, or undo would take it back
       if (G.out) {
         turn.open();

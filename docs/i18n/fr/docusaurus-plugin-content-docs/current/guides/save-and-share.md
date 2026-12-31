@@ -86,7 +86,7 @@ const server = sync(list, "/live"); // tous les autres
 
 Chaque ligne marche sans les autres. Ici, `persist()` vient aussi de `jods/live` : il enregistre chaque changement à part, pour pouvoir l'envoyer plus tard. Il enregistre aussi le premier contenu du store, avant que quelqu'un change quelque chose.
 
-Le serveur, dans Node, avec `ws` de npm :
+Le serveur, dans Node. Lancez `npm install ws`, enregistrez ceci sous `server.mjs`, et démarrez-le avec `node server.mjs` :
 
 ```js
 import { WebSocketServer } from "ws";

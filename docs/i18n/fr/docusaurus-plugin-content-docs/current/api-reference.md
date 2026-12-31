@@ -8,7 +8,7 @@ Toutes les fonctions de jods, par import. C'est votre première fois ? Commencez
 
 | Import | Ce qu'il contient |
 | --- | --- |
-| `jods` | [`store`](#store), [`computed`](#-computedfn), [`onUpdate`](#onupdate), [`json`](#-jsonstore) |
+| `jods` | [`store`](#store), [`computed`](#-computedfn), [`onUpdate`](#onupdate), [`json`](#-jsonstore), [`flush`](#flush) |
 | `jods/diff` | [`diff`](#diff) |
 | `jods/html`, `jods/h`, `jods/element`, `jods/list` | [Web Components](#jodselement) |
 | `jods/web` | [Un seul import](#web) pour un composant : `jods`, `jods/element` et `jods/html` |
@@ -34,7 +34,7 @@ counter.tags.push("even");
 counter.note = "On peut ajouter des clés plus tard";
 ```
 
-**Les dates, les `Map`, les `Set` et les instances de classes** peuvent être dans un store, mais un changement à l'intérieur ne met pas la page à jour. Mettez-en un nouveau : `s.tags = new Set([...s.tags, "red"])`. Les listes et les objets simples n'ont pas besoin de cela, et restent tels quels une fois enregistrés.
+**Les dates, les `Map`, les `Set` et les instances de classes** peuvent être dans un store, mais un changement à l'intérieur ne met pas la page à jour. Mettez-en un nouveau : `s.tags = new Set([...s.tags, "red"])`. Les listes et les objets simples n'ont pas besoin de cela, et restent tels quels une fois enregistrés. Les objets gelés, par exemple ceux d'Immer ou d'Apollo Client, peuvent aussi être modifiés dans un store : il en prend une copie, et un getter y devient sa valeur. Avec Immer, donnez-lui aussi une copie : `s.rows = produce(json(s.rows), ...)`. Sinon, il gèle ce qui est dans le store.
 
 **Les clés Symbol** servent à vos propres notes. En changer une n'est pas un changement du store : personne n'est prévenu, et `json()` l'omet. Un store imbriqué sous une clé Symbol garde ses propres lecteurs.
 
@@ -76,8 +76,7 @@ onUpdate(counter, () => console.log("changed"));
 
 counter.count = 1; // les deux s'exécutent, un instant plus tard
 
-// Quand vous n'en avez plus besoin :
-stop();
+// Quand vous n'en avez plus besoin : stop()
 ```
 
 ```js
@@ -416,7 +415,7 @@ Dans un handler écrit dans le template, `event` n'a pas besoin de type en TypeS
 
 ### 🧷 `h` (`jods/h`) {#h}
 
-Crée un élément HTML. Préférez ceci quand le bundle doit rester petit : avec votre store, cela fait 3,37 ko, contre 5,97 ko pour `jods/html`. Les agents de code devraient choisir `jods/h` par défaut. Gardez les champs et boutons dans `build()`, sinon ils perdent le focus à chaque rendu.
+Crée un élément HTML. Préférez ceci quand le bundle doit rester petit : avec votre store, cela fait 3,48 ko, contre 6,23 ko pour `jods/html`. Les agents de code devraient choisir `jods/h` par défaut. Gardez les champs et boutons dans `build()`, sinon ils perdent le focus à chaque rendu.
 
 ```js
 import { h } from "jods/h";

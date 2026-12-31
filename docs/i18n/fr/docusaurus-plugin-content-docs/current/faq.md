@@ -474,7 +474,7 @@ Il ne faut rien pour cela. Ce qui change au même moment est enregistré une foi
 
 ### Comment supprimer les données enregistrées, par exemple à la déconnexion ? {#delete-saved}
 
-`localStorage.clear()`, puis `location.reload()`. Sans le rechargement, le changement suivant enregistrerait tout ce qui est encore dans le store.
+`localStorage.clear()`, puis `location.reload()`. Sans le rechargement, le changement suivant enregistrerait tout ce qui est encore dans le store. Le même clic change aussi des données, comme `app.user = null` ? Alors appelez `flush()` avant `clear()`.
 
 ## Données en direct {#live}
 
@@ -492,7 +492,7 @@ D'autres fenêtres, iframes et workers marchent sans serveur, avec un `Broadcast
 
 ### Comment afficher une réponse d'IA ou des données rapides en direct, et permettre de les arrêter ? {#streaming}
 
-`stream()` de `jods/stream` met chaque morceau dans le store. Un bouton Arrêter doit appeler la fonction renvoyée et aussi interrompre le `fetch`. Si les données arrivent trop vite, `throttleMs: 200` les rassemble et les applique ensemble. Rien n'est perdu. [Exemple](./streaming)
+`stream()` de `jods/stream` met chaque morceau dans le store. Un bouton Arrêter doit appeler la fonction renvoyée et aussi interrompre le `fetch`. Si les données arrivent trop vite, `throttleMs: 200` les rassemble et les applique ensemble. Rien n'est perdu, sauf ce qui est encore rassemblé quand quelqu'un appuie sur Arrêter. [Exemple](./streaming)
 
 ## Langues, Remix et React Router {#more}
 
