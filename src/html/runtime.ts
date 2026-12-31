@@ -224,9 +224,10 @@ export class Inst {
     for (let i = 0; i < parts.length; i++) {
       const { i: hole, t, n, g, live } = parts[i], el = this.at[i], was = g ? g(old) : old[hole];
       let x = g ? g(v) : v[hole];
+      const one = had && live && el.type === "select-one"; // where several can be chosen, `value` is only the first of them
       // A property is compared with what the element has now: someone may have typed.
       // A list can have changed inside, and so can the options of a <select>.
-      if (!first && t !== "." && x === was && !Array.isArray(x) && !(live && had && el.options)) continue;
+      if (!first && t !== "." && x === was && !Array.isArray(x) && !one) continue;
       if (t === "@") {
         const is = typeof x === "function";
         if (is !== (typeof was === "function")) el[is ? "addEventListener" : "removeEventListener"](n, this);
@@ -244,8 +245,8 @@ export class Inst {
         // What the field shows follows the store until someone types. It does again when the store has that text.
         if (!live) continue;
         if (had && had[i] !== live(was) && had[i] !== w[i]) {
-          if (el[n] !== had[i]) el[n] = had[i]; // the options moved, and the choice moves with them, if it is still there
-          if (el[n] === had[i]) {
+          if (one && el[n] !== had[i]) el[n] = had[i]; // the options moved, and the choice moves with them, if it is still there
+          if (!one || el[n] === had[i]) {
             w[i] = 0; // when someone chooses again what we showed before, it is not ours
             continue;
           }
