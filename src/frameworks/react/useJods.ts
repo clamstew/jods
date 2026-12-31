@@ -5,7 +5,7 @@ import {
 } from "react";
 import { Store, StoreState } from "../../core/store";
 import { isComputed } from "../../core/computed-value";
-import { G, stateOf, storeOf, watch } from "../../core/store/engine";
+import { changed, G, stateOf, storeOf, watch } from "../../core/store/engine";
 import { follower, kind, track, view } from "../track";
 
 function proxied<T extends object>(target: T, store: T & Store<T>): T {
@@ -125,7 +125,8 @@ export function useJods<T extends StoreState, S>(
   b.select = selector;
 
   const getSnapshot = (): S | T | number => {
-    if (!selector) return b.n;
+    // React asks once more before it shows a drawing. Was something written that it read, and that nobody heard of yet?
+    if (!selector) return changed(now) ? -1 - b.n : b.n;
     // Nothing was written since, and it is the same question
     const key = [G.gen, selector, isEqual];
     if (key.every((k, i) => k === b.done[i])) return b.shown;
