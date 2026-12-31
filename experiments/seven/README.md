@@ -27,13 +27,15 @@ All against 6.2.1. With 6.2.3 a page that saves has 4 to 7 B more.
 
 | | 6.2.1 | 7 |
 | --- | --- | --- |
-| Store | 2,981 B | 1,916 B |
-| Page: store, element, `html` | 7,266 B | 5,973 B |
-| The same page, and it saves its data | 8,753 B | 7,215 B |
-| That page, with undo | 10,142 B | 8,673 B |
-| The first page, saved and shared with everybody | 12,477 B | 12,680 B |
-| The to-do app of the scorecard ([#683](https://github.com/clamstew/jods/issues/683)), all of its JavaScript | 7,713 B | 6,426 B |
-| The ten small apps of the agent benchmark, all together ([`compare/ten.mjs`](./compare/ten.mjs)) | 104.9 kB | 87.4 kB |
+| Store | 2,981 B | 1,991 B |
+| Page: store, element, `html` | 7,266 B | 6,175 B |
+| The same page, and it saves its data | 8,753 B | 7,752 B |
+| That page, with undo | 10,142 B | 9,298 B |
+| The first page, saved and shared with everybody | 12,477 B | 12,960 B |
+| The to-do app of the scorecard ([#683](https://github.com/clamstew/jods/issues/683)), all of its JavaScript | 7,713 B | 6,627 B |
+| The ten small apps of the agent benchmark, all together ([`compare/ten.mjs`](./compare/ten.mjs)) | 104.9 kB | 91.8 kB |
+
+The repairs after the reviews (see below) cost 75 B in the store and about 200 B on a page.
 
 In the scorecard, the same to-do app with Lit has 6,796 B. None of the seven other libraries there brings the changes of other people, or has undo.
 
@@ -41,7 +43,7 @@ In the scorecard, the same to-do app with Lit has 6,796 B. None of the seven oth
 
 | | gzip | lines on the page |
 | --- | --- | --- |
-| jods 7 | 14.6 kB | 32 |
+| jods 7 | 15.0 kB | 32 |
 | Preact and Yjs | 35.2 kB | 56 |
 
 Both pass the same 20 checks in a browser, with two people, a tunnel and a server that is killed ([`blind/check.mjs`](./blind/check.mjs)). Yjs can do more: it merges two edits in one text letter by letter.
@@ -96,7 +98,7 @@ And two short forms, which are new: a component can be a function, `define("my-a
 
 In the ten small apps only the lines about saving changed. Six of them save, and these have 51 lines less in all. They pass 185 of 185 hidden checks, the same as with 6.2.1. Both tutorials run without a change.
 
-**The older tests:** 1,119 of them failed at first. A script rewrote what only needed a `flush()` or another name ([`scripts/trial`](../../scripts/trial)), the rest I read one by one. Now all 2,747 tests on the branch pass. 51 say something else than before: [`changed.md`](../../scripts/trial/changed.md) has the reason for each, and [#689](https://github.com/clamstew/jods/issues/689) asks for a second look.
+**The older tests:** 1,119 of them failed at first. A script rewrote what only needed a `flush()` or another name ([`scripts/trial`](../../scripts/trial)), the rest I read one by one. Now all 2,810 tests on the branch pass. 51 say something else than before: [`changed.md`](../../scripts/trial/changed.md) has the reason for each, and [#689](https://github.com/clamstew/jods/issues/689) asks for a second look.
 
 ## Is it right?
 
@@ -104,14 +106,14 @@ In the ten small apps only the lines about saving changed. Six of them save, and
 
 | | programs | changes | wrong |
 | --- | --- | --- | --- |
-| **Lost connections,** tabs that are closed and opened again, a server that starts again. Nothing may get lost | 14,319 | 112,338 | 0 |
-| Also: clocks that are wrong by minutes or days | 14,129 | 111,864 | 0 |
-| Also: the server does not take every change | 15,573 | 123,171 | 0 |
-| Also: a file without its last lines, a full device, connections that die without a word | 21,972 | 172,407 | 0 |
-| **Undo,** everybody writes everywhere: all end with the same data | 91,342 | 494,825 | 0 |
-| All that I did, taken back: my part is as in the beginning, and nothing else changed | 36,362 | 197,052 | 0 |
-| Undo never changes a value that somebody else wrote last | 56,239 | 304,310 | 0 |
-| Undo of one person, compared with a list of copies | 140,034 | 761,258 | 0 |
+| **Lost connections,** tabs that are closed and opened again, a server that starts again. Nothing may get lost | 11,432 | 85,962 | 0 |
+| Also: clocks that are wrong by minutes or days | 11,249 | 84,284 | 0 |
+| Also: the server does not take every change | 12,497 | 93,286 | 0 |
+| Also: a file without its last lines, a full device, connections that die without a word | 17,868 | 134,519 | 0 |
+| **Undo,** everybody writes everywhere: all end with the same data | 69,983 | 379,571 | 0 |
+| All that I did, taken back: my part is as in the beginning, and nothing else changed | 28,211 | 152,871 | 0 |
+| Undo never changes a value that somebody else wrote last | 41,756 | 226,001 | 0 |
+| Undo of one person, compared with a list of copies | 106,332 | 578,553 | 0 |
 
 In the first four, "changes" are moments in which somebody writes something. In the undo ones, how often somebody took back or did again.
 
@@ -133,7 +135,7 @@ A page that comes back with the **Back button** is a case of its own: browsers k
 
 The HTML of a server is taken over right in 30,000 random templates in jsdom and 12,000 in Chromium.
 
-**I found and repaired 49 mistakes in my own code.** Most came up once in 10,000 programs or less often. Four came from reading the older tests, several from a test for each sentence of the guide, and one from a random test of 6.x ([`scripts/fuzz`](../../scripts/fuzz)) that I had not run against 7.0 before. For example:
+**I found and repaired 53 mistakes in my own code** before others looked at it. Most came up once in 10,000 programs or less often. Four came from reading the older tests, several from a test for each sentence of the guide, and one from a random test of 6.x ([`scripts/fuzz`](../../scripts/fuzz)) that I had not run against 7.0 before. For example:
 
 - A tab says that it knows everything up to a number, and one change is missing
 - The server refuses a change that it has already
@@ -145,16 +147,31 @@ The HTML of a server is taken over right in 30,000 random templates in jsdom and
 - A tab had slept while thousands of rows were deleted. When it woke up it brought old ones back
 - **The last ones, on December 30:** a device with a wrong clock could win with an older text. The first repair was wrong itself: a phone that slept while the server answered took its sleep for a wrong clock. And something deleted came back when the server started anew and another tab had said late that it still waits for it
 - **And five more, later that day:** a store in a list of another store was not followed until somebody had read it there. A page lost the lists of its own code when a server that begins with `store({})` started again without its data. A tab took a row out of an old file of another tab, although the same file said that it was deleted. What somebody took back came from the server in two messages, and a page that was closed between them had it without its content until the next connection. And two tabs that opened in the same millisecond could draw the same name, once in 1.7 million times: then the second one deleted what it had just saved
+- **And four more until midnight.** Among them: a second server that starts with the same file while the first one still runs, and a server that could not save any more and went on
 
 All are repaired, and each has its own case now, which fails without the repair.
 
 To compare the data at the end is not enough: by then most things are right again. What helped most were questions in between: whoever says "I know everything up to here", is that true? Is what a tab has from the server also on the device?
 
-**So there may be more of that kind.** Longer runs belong into the checks of a release, and somebody else should read `src/live`.
+**So there may be more of that kind.** Longer runs belong into the checks of a release. And others had to read it, see the next section.
 
 Besides: `random/by-hand.mjs` and `random/connection.mjs` (single cases), `app/test.mjs` (a real server that is killed and started again), `page/test.mjs`, `usage-test.mjs` (runs the code of the guide), `blind/away.mjs` (how long the page needs after an outage: at most 7.5 seconds after 120 without a server). All that open a browser take another one with `BROWSER=firefox`: see [`browser.mjs`](./browser.mjs). I broke the code on purpose in many places to see that the checks notice it.
 
-## What an independent review found
+## What eight reviewers found
+
+On December 31 eight new agents read the branch, each one part of it: the core, saving, undo, the server, elements and `html`, the docs as a newcomer, the way from 6.x, and other libraries. They wrote programs of their own. All of it is in [#707](https://github.com/clamstew/jods/issues/707), with what is repaired and what is open, and their programs are on the branch [`claude/seven-reviews`](https://github.com/clamstew/jods/tree/claude/seven-reviews/experiments/seven/reviews).
+
+They found about 50 mistakes that my own checks had not found. For example:
+
+- `rows = rows.filter(…)`, then another tab adds a row, then Undo: the new row was gone
+- A list used directly, `` html`${s.tags}` ``: after `push()` the page did not show the new one. 6.2.3 does that too
+- A subscriber that was stopped still ran, if its store had been put into another store later
+- `useJods(store, selector)` did not hear of a second store that the selector reads
+- A page could send the server more than it should have to keep
+
+All that is serious is repaired, each with a test that fails without the repair: [`src/__tests__/review`](../../src/__tests__/review). One of their random tests is part of [`random/all.sh`](./random/all.sh) now. It found four more in `jods/persist` on the same day, one of them made by a repair of mine. **What I take from that:** my own programs asked what I had thought of. Before 7.0 is released, people who did not write it should try to break it once more.
+
+## What an independent review found before that
 
 Clay asked for a second look by another model. It got my ideas before I built them, and tried to break them. The report: [`review/`](./review). It changed a lot:
 
@@ -195,10 +212,11 @@ Clay asked for a second look by another model. It got my ideas before I built th
 | [#690](https://github.com/clamstew/jods/issues/690) | The docs are there in three languages, and tests run their code. Left: a build of the docs, and the page with the benchmarks |
 | [#691](https://github.com/clamstew/jods/issues/691) | Somebody should read the answers of the MCP server. And one new example |
 | [#693](https://github.com/clamstew/jods/issues/693) | A formal check of the protocol, as for 6.x |
-| [#694](https://github.com/clamstew/jods/issues/694) | Bun, Deno, Cloudflare. Many rooms and many people on one server |
+| [#694](https://github.com/clamstew/jods/issues/694) | Answered: the server runs in Node, Bun, Deno and Cloudflare, 20 of 20 checks in each. The issue says how many people one server carries |
 | [#695](https://github.com/clamstew/jods/issues/695) | What people of 6.x would miss |
 | [#696](https://github.com/clamstew/jods/issues/696) | The checks of the repo. All that run here pass |
-| [#697](https://github.com/clamstew/jods/issues/697) | Ideas that are not built. Two are built as a trial, each on a branch of its own: an agent works on a copy, and a person takes each change or not ([#701](https://github.com/clamstew/jods/issues/701)). And `npx jods todo-app.js`: a shared app in one file, without server code and without a build ([#703](https://github.com/clamstew/jods/issues/703)) |
+| [#697](https://github.com/clamstew/jods/issues/697) | Ideas that are not built. Three are built as a trial, each on a branch of its own: an agent works on a copy, and a person takes each change or not ([#701](https://github.com/clamstew/jods/issues/701)). And `npx jods todo-app.js`: a shared app in one file, without server code and without a build ([#703](https://github.com/clamstew/jods/issues/703)). And agents that work in the app like a person, with a yes or no to each change ([#706](https://github.com/clamstew/jods/issues/706)) |
+| [#707](https://github.com/clamstew/jods/issues/707) | The three small points that are left from the reviews |
 
 ## What I tried and left out
 

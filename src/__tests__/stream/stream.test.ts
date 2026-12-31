@@ -140,6 +140,13 @@ describe("stream", () => {
       expect(json(s).messages).toEqual(["handler"]);
     });
 
+    it("leaves out a key that would change what the store inherits", () => {
+      const s = store<any>({ n: 0 }), src = createTestSource();
+      stream(src, s, { transform: (e) => JSON.parse(e.data) });
+      src.emit('{ "n": 1, "__proto__": { "extra": true } }');
+      expect([s.n, s.extra, Object.getPrototypeOf(json(s)) === Object.prototype]).toEqual([1, undefined, true]);
+    });
+
     it("shallow-merges the event into the store by default", () => {
       const s = store({ a: 1, b: 2 });
       const src = createTestSource();
