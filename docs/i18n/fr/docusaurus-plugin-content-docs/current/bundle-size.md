@@ -17,7 +17,7 @@ Un bundler ne prend que ce que vous importez. Commencez donc par `store`, puis a
 | `jods/react` | +1,27 ko | React | `useJods` |
 | `jods/preact` | +539 o | Preact | `useJods` |
 | `jods/element` | +1,17 ko | Web Components | `JodsElement` |
-| `jods/html` | +3,12 ko | Des templates HTML pour eux | `html` |
+| `jods/html` | +3,14 ko | Des templates HTML pour eux | `html` |
 | `jods/history` | +1,81 ko | Annuler et voyager dans le temps | `history` |
 | `jods/persist` | +1,71 ko | Enregistrer sur cet appareil | `persist` |
 | `jods/live` | +6,88 ko | Partager avec tout le monde, et enregistrer | `persist`, `sync` |
@@ -30,7 +30,7 @@ Tout le reste :
 | --- | ---: | --- | --- |
 | `onUpdate` | +187 o | Exécuter du code après un changement | `onUpdate` |
 | `jods/diff` | +1,21 ko | Ce qui a changé entre deux états | `diff` |
-| `jods/html/hydrate` | +4,06 ko | Adopter le HTML serveur correspondant | `html` |
+| `jods/html/hydrate` | +4,08 ko | Adopter le HTML serveur correspondant | `html` |
 | `jods/h` | +290 o | Une façon plus petite de créer des éléments | `h` |
 | `jods/list` | +464 o | Des listes qui gardent leurs lignes | `reconcileList` |
 | `jods/batch` | +119 o | Quand il se termine, la page est à jour | `batch` |
@@ -48,9 +48,9 @@ Les fonctions partagent du code : ensemble, elles peuvent coûter un peu moins q
 | --- | ---: |
 | `store` + `jods/element` | 3,36 ko |
 | `store` + `jods/element` + `jods/h` | 3,62 ko |
-| `store` + `jods/element` + `jods/html` | 6,41 ko |
+| `store` + `jods/element` + `jods/html` | 6,43 ko |
 | `store` + `jods/react` | 3,45 ko |
-| `store` + `jods/element` + `jods/html` + `jods/persist` + `jods/history` | 9,67 ko |
+| `store` + `jods/element` + `jods/html` + `jods/persist` + `jods/history` | 9,68 ko |
 | `store` + `jods/element` + `jods/html` + `jods/live` + `jods/history` | 14,94 ko |
 | `store` + `jods/react` + `jods/persist` + `jods/history` | 6,79 ko |
 | `store` + `jods/react` + `jods/live` + `jods/history` | 12,03 ko |
@@ -78,9 +78,9 @@ La CI échoue quand une entrée dépasse sa limite dans [`.size-limit.json`](htt
 | `jods/react` | 4,73 ko | 4,74 ko |
 | `jods/preact` | 4,07 ko | 4,08 ko |
 | `jods/element` | 2,13 ko | 2,14 ko |
-| `jods/html` | 3,25 ko | 3,25 ko |
-| `jods/html/hydrate` | 4,20 ko | 4,21 ko |
-| `jods/web` | 6,41 ko | 6,42 ko |
+| `jods/html` | 3,26 ko | 3,27 ko |
+| `jods/html/hydrate` | 4,22 ko | 4,23 ko |
+| `jods/web` | 6,43 ko | 6,43 ko |
 | `jods/h` | 424 o | 442 o |
 | `jods/list` | 584 o | 600 o |
 | `jods/history` | 2,87 ko | 2,87 ko |

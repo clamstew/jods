@@ -28,16 +28,16 @@ All against 6.2.1. With 6.2.3 a page that saves has 4 to 7 B more.
 | | 6.2.1 | 7 |
 | --- | --- | --- |
 | Store | 2,981 B | 2,183 B |
-| Page: store, element, `html` | 7,266 B | 6,414 B |
-| The same page, and it saves its data | 8,753 B | 7,990 B |
-| That page, with undo | 10,142 B | 9,673 B |
-| The first page, saved and shared with everybody | 12,477 B | 13,234 B |
-| The to-do app of the scorecard ([#683](https://github.com/clamstew/jods/issues/683)), all of its JavaScript | 7,713 B | 6,868 B |
+| Page: store, element, `html` | 7,266 B | 6,430 B |
+| The same page, and it saves its data | 8,753 B | 8,005 B |
+| That page, with undo | 10,142 B | 9,684 B |
+| The first page, saved and shared with everybody | 12,477 B | 13,244 B |
+| The to-do app of the scorecard ([#683](https://github.com/clamstew/jods/issues/683)), all of its JavaScript | 7,713 B | 6,886 B |
 | The ten small apps of the agent benchmark, all together ([`compare/ten.mjs`](./compare/ten.mjs)) | 104.9 kB | 94.1 kB |
 
-The repairs after the reviews (see below) cost 267 B in the store, about 440 B on a page, and about 775 B on one that saves. A part of them repairs what 6.2.3 does wrong too.
+The repairs after the reviews (see below) cost 267 B in the store, about 460 B on a page, and about 790 B on one that saves. A part of them repairs what 6.2.3 does wrong too.
 
-In the scorecard, the same to-do app with Lit has 6,796 B, so 72 less. None of the seven other libraries there brings the changes of other people, or has undo.
+In the scorecard, the same to-do app with Lit has 6,796 B, so 90 less. None of the seven other libraries there brings the changes of other people, or has undo.
 
 **The same team board** with offline, live and undo, whole app ([`compare/`](./compare)):
 
@@ -115,7 +115,7 @@ And two short forms, which are new: a component can be a function, `define("my-a
 
 In the ten small apps only the lines about saving changed. Six of them save, and these have 51 lines less in all. They pass 185 of 185 hidden checks, the same as with 6.2.1. Both tutorials run without a change.
 
-**The older tests:** 1,119 of them failed at first. A script rewrote what only needed a `flush()` or another name ([`scripts/trial`](../../scripts/trial)), the rest I read one by one. Now all 2,859 tests on the branch pass. 51 say something else than before: [`changed.md`](../../scripts/trial/changed.md) has the reason for each, and [#689](https://github.com/clamstew/jods/issues/689) asks for a second look.
+**The older tests:** 1,119 of them failed at first. A script rewrote what only needed a `flush()` or another name ([`scripts/trial`](../../scripts/trial)), the rest I read one by one. Now all 2,860 tests on the branch pass. 51 say something else than before: [`changed.md`](../../scripts/trial/changed.md) has the reason for each, and [#689](https://github.com/clamstew/jods/issues/689) asks for a second look.
 
 ## Is it right?
 
@@ -198,7 +198,7 @@ All that is serious is repaired, each with a test that fails without the repair:
 - `localStorage.clear()` and a change in the same click: another open tab brought the old data back
 - A store that lives long, put into many short ones, kept all of them in memory
 
-**In the evening one more agent** looked at the same repairs for 6.x (#708, #709). It found that my repair of `<select>` took away what a person had chosen: save "Basel", choose "Bern" again, and the next render went back to "Basel". 7.0 had that too, for about an hour. Now a small model of what a person sees checks it with random programs, in Chromium, Firefox and WebKit: 72,000 renders, none wrong.
+**In the evening one more agent** looked at the same repairs for 6.x (#708, #709). It found that my repair of `<select>` took away what a person had chosen: save "Basel", choose "Bern" again, and the next render went back to "Basel". 7.0 had that too, for about an hour. Now a small model of what a person sees checks it with random programs, in Chromium, Firefox and WebKit: 72,000 renders, none wrong. The second form of the repair had a mistake too: a `<select multiple>` kept only one of several choices.
 
 These are repaired too, with a test each. What is not, is under "Known limits". The second round found fewer serious things than the first, but not none. Before 7.0 is released, people who did not write it should try to break it once more.
 
