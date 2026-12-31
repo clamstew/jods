@@ -220,8 +220,8 @@ export class Inst {
     for (let i = 0; i < parts.length; i++) {
       const { i: hole, t, n, g, live } = parts[i], el = this.at[i], was = g ? g(old) : old[hole];
       let x = g ? g(v) : v[hole];
-      // A property is compared with what the element has now: someone may have typed.
-      if (!first && t !== "." && x === was) continue;
+      // A property is compared with what the element has now: someone may have typed. A list can have changed inside
+      if (!first && t !== "." && x === was && !Array.isArray(x)) continue;
       if (t === "@") {
         const is = typeof x === "function";
         if (is !== (typeof was === "function")) el[is ? "addEventListener" : "removeEventListener"](n, this);

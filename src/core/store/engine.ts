@@ -38,7 +38,8 @@ export interface StoreSource extends Source {
   i?: Set<(n: any, key?: any, value?: any, gone?: boolean) => void>; // i: runs in the write, before the object of the node changes
   e?: Set<() => void>; // e: runs in the write, after it. For React: a field that gets its text later moves the caret
   up?: StoreSource; // up: it is inside of another store, or has that one inside. See top()
-  turn?: () => any; // turn: jods/live. Gives an undo step for the turn that begins now
+  in?: Set<StoreSource>; // in: the stores that it was put into
+  turn?: (s: StoreSource) => any; // turn: jods/live. Gives an undo step of `s`, this one or one inside of it, for the turn that begins now
   wrap(o: any): any;
 }
 
@@ -62,15 +63,16 @@ export const top = (s: StoreSource): StoreSource => {
 /** `v` is in `s` now, with all that is in it. seen: it was looked at. Gives `v`. */
 export const contains = (s: StoreSource, v: any, seen?: Set<any>): any => {
   const n = nodeOf(v); // 0: there is nothing in it. undefined: it is new
-  if (n) {
+  if (n && n.s.x === n) {
     const a: any = top(s), b: any = top(n.s);
-    if (a !== b && n.s.x === n) {
+    (n.s.in ||= new Set()).add(s);
+    if (a !== b) {
       b.up = a;
       a.t = Math.max(a.t, b.t);
       b.t = undefined; // changed() has to ask v() then
-      for (const k of ["w", "h", "i", "e"]) b[k]?.forEach((x: any) => (a[k] ||= new Set()).add(x));
+      for (const k of "whie") b[k]?.forEach((x: any) => (a[k] ||= new Set()).add(x) && x.q?.add(a)); // q: so that stop() finds it there
     }
-  } else if (n !== 0 && isPlain(v) && (seen ||= new Set()).size < seen.add(v).size)
+  } else if (n === undefined && isPlain(v) && (seen ||= new Set()).size < seen.add(v).size)
     for (const k in v) contains(s, Array.isArray(v) ? v[k as any] : valueAt(v, k), seen); // a getter does not run
   return v;
 };
@@ -101,7 +103,7 @@ export const G: {
   page: { w: Set<Watcher> };
   dirty: Set<any>;
   due?: number;
-  out?: (step: any, turn: any) => void;
+  out?: (step: any, turn: any, steps: any[]) => any;
   deep?: number;
   loop?: any[];
   copies?: WeakMap<object, any>;
@@ -224,15 +226,17 @@ export const flush = (): void => {
 /**
  * What `fn` writes comes from outside, for example from a server or another tab. So it is no undo step, and nobody
  * sends it back there. What subscribers write in answer to it follows from it, so that is none either. `out` hears of each
- * undo step that there is, and of what was written.
+ * undo step that there is, and of what was written. If it says false, that step is no more.
  */
-export const outside = (fn: () => void, out: (step: any, turn: any) => void = () => {}): void => {
+export const outside = (fn: () => void, out: (step: any, turn: any, steps: any[]) => any = () => {}): void => {
   flush();
   const before = G.out;
   G.out = out;
   try {
     fn();
     flush();
+    // A subscriber loads it, so they are asked already, and will be again. But undo has to hear of this now, as long as `out` is there
+    if (G.due) for (const s of dirty) each(s.h, (f) => f());
   } finally {
     G.out = before;
   }
@@ -248,10 +252,10 @@ const each = (all: Set<any> | undefined, fn: (x: any) => void) => all?.forEach((
 const ask = (w: Watcher): void => {
   try {
     // It can change what it read. Then it runs once more, and waits for the next write.
-    for (let n = 2; w.o || changed(w); )
+    for (let n = 2; w.on && (w.o || changed(w)); ) // on: it can stop itself
       if (n--) w.f();
       else {
-        if (process.env.NODE_ENV !== "production") G.hint?.(w);
+        G.hint?.(w); // this file has one build. The hint comes with the one for development
         w.o = 0;
         for (let i = 2; i < w.l.length; i += 3) w.l[i] = G.gen;
       }

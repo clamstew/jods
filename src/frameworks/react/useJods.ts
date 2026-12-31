@@ -1,7 +1,6 @@
 import {
-  useCallback,
+  useMemo,
   useInsertionEffect,
-  useRef,
   useSyncExternalStore,
 } from "react";
 import { Store, StoreState } from "../../core/store";
@@ -117,8 +116,11 @@ export function useJods<T extends StoreState, S>(
   selector?: (state: T) => S,
   isEqual: (a: S, b: S) => boolean = Object.is
 ): StoreOf<T> | S {
-  const ref = useRef<any>(null);
-  const b = ref.current?.store === store ? ref.current : (ref.current = { store, n: 0, me: follower(store), done: [] });
+  // Not in a ref: a drawing with another store may never get into the page, and then this one goes on
+  const b = useMemo(() => {
+    const me = follower(store), b: any = { me, n: 0, done: [], hear: (draw: () => void) => me.start(() => (b.n++, draw())) };
+    return b;
+  }, [store]);
   const now = view();
   b.select = selector;
 
@@ -136,11 +138,7 @@ export function useJods<T extends StoreState, S>(
     return b.shown;
   };
 
-  const subscribe = useCallback(
-    (draw: () => void) => b.me.start(() => (b.n++, draw(), !b.select)),
-    [store]
-  );
-  const snap = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+  const snap = useSyncExternalStore(b.hear, getSnapshot, getSnapshot);
   if (selector) now.l.push(storeOf(store), 0, 0); // it hears of every write, and React compares what it selects
   useInsertionEffect(() => b.me.take(now));
   return selector ? (snap as S) : (track(store, now) as StoreOf<T>);

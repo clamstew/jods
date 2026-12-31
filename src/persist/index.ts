@@ -9,6 +9,8 @@ import { also, follow, text } from "./follow";
 // The storage has no lock: when two tabs write at the same moment, one text replaces the other. So after the JSON come the names of
 // the last texts that are in it, one of each tab. They are lines of spaces and tabs, which mean nothing in JSON. A tab that does
 // not find its last name there makes its last changes again, on top of what is there now. A name is a number: 24 bits for the tab, 8 that count.
+// Old names go. So when all places are taken, only a change of the last minute can be one that another tab has replaced just now.
+const most = 32;
 const line = (n: number) => (2 ** 32 + n).toString(2).slice(1).replace(/0/g, " ").replace(/1/g, "\t");
 const names = (saved: string): string[] => saved.match(/^[ \t]{32}$/gm) || [];
 
@@ -22,9 +24,9 @@ const names = (saved: string): string[] => saved.match(/^[ \t]{32}$/gm) || [];
 export function persist(store: object, key: string, storage?: Storage): (() => void) & { readonly open: boolean } {
   const state = createStore({ open: true }), source = (store as any)[NODE].s, disk = () => storage || localStorage;
   const tab = Math.floor(Math.random() * 2 ** 24) * 256, isOurs = (name: string) => name.slice(0, 24) === line(tab).slice(0, 24);
-  // known: what is in the storage. shown: what the store had when we looked last, and seen: its number then
-  // mine: the last changes that were made here: a name, and the store before and after
-  let known = "", shown: string | undefined, seen = 0, mine: [name: string, was: string, now: string][] = [], count = 0, last = false;
+  // known: what is in the storage, and base: the JSON in it. shown: what the store had when we looked last, and seen: its number then
+  // mine: the last changes that were made here: a name, the store before and after, and when it was saved. busy: we load
+  let known = "", base: string | undefined, shown: string | undefined, seen = 0, mine: [name: string, was: string, now: string, at?: number][] = [], count = 0, last = false, busy = false;
   const show = () => {
     shown = text(store);
     seen = top(source).t!;
@@ -36,29 +38,47 @@ export function persist(store: object, key: string, storage?: Storage): (() => v
       const saved = disk().getItem(key) || "", has = names(saved), was = shown, old = seen;
       if (!has[0]) mine = []; // it was emptied, or jods 6 wrote it, or somebody by hand
       show();
+      // What a subscriber writes in answer to another tab is no change of ours: that tab has a subscriber too
+      if (busy) return;
       // A getter can give something else each time. It is only a change if something was written
       if (was !== undefined && was !== shown && old !== seen) {
         // As long as it cannot be saved, all that is changed is one change
-        if (state.open || !mine[0]) mine.push([line(tab + (count++ % 256)), was, shown!]);
-        else mine[mine.length - 1][2] = shown!;
+        const open = mine[mine.length - 1];
+        if (open && !open[3]) open[2] = shown!;
+        else mine.push([line(tab + (count++ % 256)), was, shown!]);
       }
+      if (has.length >= most) mine = mine.filter(([, , , at]) => !at || at > Date.now() - 6e4);
       const more = mine.slice(mine.map(([name]) => has.includes(name)).lastIndexOf(true) + 1);
       if (saved !== known) {
         known = saved;
-        if (saved) {
-          const to = JSON.parse(saved);
+        let to: any;
+        try {
+          to = saved && JSON.parse(saved);
+        } catch (e) {
+          console.error(`[jods] What is saved as "${key}" is no JSON. The next change replaces it.`, e);
+        }
+        if (to) {
           for (const [, was, now] of more) follow(to, JSON.parse(was), JSON.parse(now));
-          outside(() => {
-            follow(store, was && JSON.parse(shown!), to);
-            show();
-          }, also);
+          busy = true;
+          try {
+            outside(() => {
+              // From what was there before to what is there now. So a key that is only in the code stays
+              follow(store, base && JSON.parse(base), to);
+              show();
+            }, also);
+          } finally {
+            busy = false;
+          }
+          base = saved.split("\n")[0];
         }
       }
       // If the store answered to that, it is saved already
       if (known === saved && more[0]) {
-        const next = [shown, more[more.length - 1][0], ...has.filter((name) => !isOurs(name))].slice(0, 9).join("\n");
+        const next = [shown, more[more.length - 1][0], ...has.filter((name) => !isOurs(name))].slice(0, most + 1).join("\n");
         disk().setItem(key, next);
         known = next;
+        base = shown;
+        for (const one of more) one[3] ||= Date.now();
         mine = mine.slice(-9);
         state.open = true;
       }
@@ -77,7 +97,7 @@ export function persist(store: object, key: string, storage?: Storage): (() => v
   };
   // A page from the browser's cache did not hear of the others
   const news = (e: any) => {
-    if (!e.persisted && ((e.key ?? key) !== key || e.storageArea !== disk())) return;
+    if (e.type === "pageshow" ? !e.persisted : (e.key ?? key) !== key || (e.storageArea || disk()) !== disk()) return;
     flush();
     look();
   };
