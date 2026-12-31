@@ -131,7 +131,7 @@ export function draft<T extends object>(store: T, copy: T = createStore(clone(st
       stateOf(mine);
       return diff(was, clone(copy));
     },
-    propose(answer, asked = copy) {
+    propose(answer, asked = copy as any) {
       if (kind(answer) !== 1) throw new TypeError("draft: propose() needs data, as JSON.parse() gives it");
       const next = clone(answer), now = clone(copy);
       follow(next, asked, now, false, true);
