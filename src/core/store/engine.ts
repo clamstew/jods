@@ -413,7 +413,7 @@ class Node implements Source {
           const out = v.apply(o, args);
           this.k++;
           wake(this, args);
-          return out === o ? this.x : out;
+          return this.s.wrap(out); // what pop(), shift() and splice() take out is often changed and put back
         };
       return v;
     }
@@ -554,7 +554,7 @@ export function createStore(initial: any): any {
   const nodes = new WeakMap<object, Node>(), s = { w: new Set(), n: 0, t: G.gen, v: () => s.n, wrap(o: any, up?: Node, at?: PropertyKey) {
     let n = nodes.get(o);
     if (!n) {
-      if (o[NODE] || !isPlain(o)) return o;
+      if (nodeOf(o) !== undefined || !isPlain(o)) return o; // 0: it is no object
       nodes.set(o, (n = new Node(o, s, up, at)));
     }
     return n.x;
