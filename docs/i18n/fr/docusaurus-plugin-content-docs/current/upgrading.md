@@ -111,7 +111,7 @@ if (old) {
 
 **Mieux en 7.0, sans rien changer :**
 
-- `store` est un tiers plus petit, et `jods/history` un quart. Une page avec des composants et des modèles est 15 % plus petite.
+- `store` est un tiers plus petit. Une page avec des composants et des modèles est 15 % plus petite.
 - Une erreur dans un abonné n'empêche plus les autres de s'exécuter.
 - Ce qu'un clic change est dessiné une fois, sans `batch()`.
 - Annuler ne retire que ce qui a été fait sur cette page, pas ce qui est venu d'autres onglets ou personnes.

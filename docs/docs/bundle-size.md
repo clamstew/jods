@@ -29,7 +29,6 @@ Everything else:
 | Feature | Adds (gzip) | For | You import |
 | --- | ---: | --- | --- |
 | `onUpdate` | +186 B | Run code after a change | `onUpdate` |
-| `diff` | +1.16 kB | What changed between two copies | `diff` |
 | `jods/diff` | +1.19 kB | The same `diff`, as its own entry | `diff` |
 | `jods/html/hydrate` | +3.85 kB | Adopt matching server HTML | `html` |
 | `jods/h` | +283 B | A smaller way to make elements | `h` |

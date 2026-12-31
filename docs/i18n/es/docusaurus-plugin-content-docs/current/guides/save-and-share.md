@@ -160,7 +160,7 @@ const room = name => {
   return rooms.get(name);
 };
 
-server.on("connection", (socket, request) => {
+new WebSocketServer({ port: 3000 }).on("connection", (socket, request) => {
   const user = whoIs(request); // tuyo: lee la cookie
   if (!user) return socket.close();
   serve(room(user.team), socket, {

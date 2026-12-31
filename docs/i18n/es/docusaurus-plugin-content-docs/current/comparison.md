@@ -17,7 +17,7 @@ jods es una abstracción de Web Components con un store real: cambias un objeto 
 | Los valores sueltos más rápidos | Preact Signals |
 | Un único camino estricto para cada cambio, y un ecosistema grande | Redux Toolkit |
 | Pasos y reglas, como una compra con muchos estados | XState |
-| Muchas personas escribiendo en el mismo texto o lista | [Yjs](https://yjs.dev) o [Automerge](https://automerge.org) |
+| Muchas personas escribiendo en el mismo texto | [Yjs](https://yjs.dev) o [Automerge](https://automerge.org) |
 | Páginas que se generan en un servidor | Tu framework, por ejemplo React Router. jods puede guardar el estado en el navegador |
 
 jods es joven, y no es el más pequeño. Compara [los tamaños](./benchmarks#size) y [la velocidad](./benchmarks).

@@ -111,7 +111,7 @@ if (old) {
 
 **Mejor en la 7.0, sin nada que cambiar:**
 
-- `store` ocupa un tercio menos, y `jods/history` un cuarto. Una página con componentes y plantillas ocupa un 15% menos.
+- `store` ocupa un tercio menos. Una página con componentes y plantillas ocupa un 15% menos.
 - Un error en un suscriptor ya no impide que se ejecuten los demás.
 - Lo que cambia un clic se dibuja una vez, sin `batch()`.
 - Deshacer quita solo lo que se hizo en esta página, no lo que vino de otras pestañas o personas.

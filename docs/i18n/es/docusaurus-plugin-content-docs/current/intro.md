@@ -77,7 +77,7 @@ function AcornStash() {
 }
 ```
 
-El componente se renderiza de nuevo cuando cambia el store.
+El componente se renderiza de nuevo cuando cambia algo que ha leído.
 
 ## Haz más con el mismo objeto
 

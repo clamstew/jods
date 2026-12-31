@@ -111,7 +111,7 @@ if (old) {
 
 **Better in 7.0, with nothing to change:**
 
-- `store` is a third smaller, and `jods/history` a quarter. A page with components and templates is 15% smaller.
+- `store` is a third smaller. A page with components and templates is 15% smaller.
 - An error in one subscriber no longer keeps the others from running.
 - What one click changes is drawn once, without `batch()`.
 - Undo takes back only what was done on this page, not what came from other tabs or people.

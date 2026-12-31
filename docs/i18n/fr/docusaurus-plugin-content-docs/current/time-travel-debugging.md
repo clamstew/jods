@@ -98,7 +98,7 @@ function Counter() {
 - **Mettez dans des stores séparés ce qui ne doit pas être annulé ensemble.**
 - **Après une annulation, un nouveau changement supprime les étapes à rétablir.**
 - **Les valeurs `computed()` suivent.** Elles sont recalculées à partir de l'état restauré.
-- **Un `Date`, `Map` ou `Set` le reste** quand vous le remplacez. Un changement dans un `Map` ou un `Set` n'est pas une étape, même si vous en mettez un nouveau : pour pouvoir l'annuler, utilisez des listes et des objets simples. Les méthodes ajoutées et les valeurs calculées restent (pas d'étapes fantômes). Une valeur calculée remplacée revient avec `undo()`. Le texte enregistré qui devient un `Date` au chargement ou à l'hydratation n'est pas une étape.
+- **Un `Date`, `Map` ou `Set` le reste** quand vous le remplacez. Un changement dans un `Map` ou un `Set` n'est pas une étape : pour pouvoir l'annuler, mettez-en un nouveau, ou utilisez des listes et des objets simples. Les méthodes ajoutées et les valeurs calculées restent (pas d'étapes fantômes). Une valeur calculée remplacée revient avec `undo()`. Le texte enregistré qui devient un `Date` au chargement ou à l'hydratation n'est pas une étape.
 
 :::note Les mutations de `Date` sur place ne sont pas annulées
 

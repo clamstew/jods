@@ -396,6 +396,7 @@ HTML en tu JavaScript. En la página solo se actualiza lo que cambió. Devuélve
 `@submit` evita que la página se recargue, salvo que el formulario tenga un `action` o un `method`.
 
 ```js
+import { onUpdate } from "jods";
 import { html, render } from "jods/html";
 
 const view = () => html`
@@ -404,7 +405,7 @@ const view = () => html`
     <b>${counter.count}</b>
   </div>
 `;
-render(document.body, view());
+onUpdate(counter, () => render(document.body, view())); // now, and after each change
 ```
 
 `html` devuelve `{ strings, values }` (`HtmlResult`). `render(container, result)` monta una vez y actualiza las zonas de inserción cuando se reutiliza la misma plantilla del sitio de llamada. Admite huecos de hijos, atributos de valor completo y parciales, `?boolean`, `.property` y `@event`. Los arrays de hijos son posicionales, salvo que el primer elemento de la plantilla de la fila tenga `key=${id}`: entonces cada fila conserva sus nodos DOM al reordenar, insertar y borrar. Solo navegador. Consulta la [guía de Web Components](/guides/web-components) para las advertencias (elementos de texto crudo, contenido de `<template>`, marcadores de comentario, Trusted Types).
@@ -466,7 +467,7 @@ Solo para DOM creado a mano. Con `html`, usa `key=${item.id}`.
 | `store([1, 2])`, `store(() => ({ ... }))`, `store("x")` | Pasa un objeto con claves: `store({ items: [...] })` |
 | `total.value` en un `computed()` | `total()`, o `store.total` |
 | `view.rows` en `const view = computed(() => ({ rows }))`, que es undefined (desde la 4.9.1) | `view().rows`, o `store.view.rows` |
-| `onUpdate(s.items, ...)` | Pasa el store completo |
+| `onUpdate([1, 2], ...)` | Pasa el store completo |
 | `persist("todos", s)` o `sync("/live", s)`, que lanzan un error | El store va primero: `persist(s, "todos")` |
 | Una fila nueva con el `id` 4 en una lista compartida | `id: crypto.randomUUID()`: otra persona puede dar el 4 a otra fila al mismo tiempo |
 | `render()` que devuelve una lista de plantillas o HTML como texto | Devuelve ``html`...` `` |

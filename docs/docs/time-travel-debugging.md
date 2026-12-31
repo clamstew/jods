@@ -98,7 +98,7 @@ function Counter() {
 - **Put what should not be undone together into separate stores.**
 - **After an undo, a new change removes the redo steps.**
 - **`computed()` values follow.** They are worked out again from the restored state.
-- **A `Date`, `Map` or `Set` stays one** when you replace it. A change in a `Map` or `Set` is not a step, also when you put in a new one: use lists and plain objects for what people can undo. Added methods and computed values stay (no phantom steps). A replaced computed value comes back on `undo()`. Saved text that becomes a `Date` on load or hydrate is no step.
+- **A `Date`, `Map` or `Set` stays one** when you replace it. A change in a `Map` or `Set` is not a step: put in a new one, or use lists and plain objects for what people can undo. Added methods and computed values stay (no phantom steps). A replaced computed value comes back on `undo()`. Saved text that becomes a `Date` on load or hydrate is no step.
 
 :::note In-place `Date` mutations are not undone
 

@@ -29,7 +29,6 @@ Tout le reste :
 | Fonction | Ajoute (gzip) | Pour | Vous importez |
 | --- | ---: | --- | --- |
 | `onUpdate` | +186 o | Exécuter du code après un changement | `onUpdate` |
-| `diff` | +1,16 ko | Ce qui a changé entre deux copies | `diff` |
 | `jods/diff` | +1,19 ko | Le même `diff`, dans sa propre entrée | `diff` |
 | `jods/html/hydrate` | +3,85 ko | Adopter le HTML serveur correspondant | `html` |
 | `jods/h` | +283 o | Une façon plus petite de créer des éléments | `h` |

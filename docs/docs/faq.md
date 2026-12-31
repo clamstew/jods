@@ -27,7 +27,7 @@ Either you changed something that is not the store, or `render()` does not read 
 - **A copy:** `json(store)`, `[...store.items]` and `store.items.filter(...)` return new lists. Change `store.items` itself.
 - **The object you put in:** after `store.items.push(item)`, change `store.items.at(-1).done`, not `item.done`.
 - **A list in `static props`:** if it is from a store, change it, `card.items.push(x)`. With `card.items = next`, only the child shows the new list, and the parent keeps the old one. To replace it for both, pass its owner, `.cart=${cart}`, and write `cart.items = next`. If the list is not from a store, assign a new one.
-- **One object in two places,** as after `list.selected = list.rows[0]`: after a reload or an undo they are two objects, and a change to one does not show in the other. [Keep the id](#selected-item).
+- **One object in two places,** as after `list.selected = list.rows[0]`: after a reload they are two objects, and a change to one does not show in the other. [Keep the id](#selected-item).
 - **A `Date`, `Map`, `Set` or class instance:** put in a new one.
 - **In React:** write to the store, not to what `useJods()` returned. [More](./guides/framework-integrations#troubleshooting)
 
@@ -119,7 +119,7 @@ Yes. React and Preact have a hook, `useJods(store)`. In Vue, Svelte and others, 
 
 You change a plain object, as in Valtio and MobX, without actions or copies. Components follow each store they read, and undo, saving and sync come with it. Lit, Zustand and Preact Signals are smaller. You can [use Lit and jods together](./guides/web-components-reference#lit). [Side by side](./comparison)
 
-**Not for:** many people who edit the same text or list (use Yjs or Automerge), or one small widget, where the browser alone is smaller and faster. jods is also young. [More](./about)
+**Not for:** many people who type in the same text (use Yjs or Automerge), or one small widget, where the browser alone is smaller and faster. jods is also young. [More](./about)
 
 ### How big and how fast is it? {#size-and-speed}
 
@@ -167,7 +167,7 @@ const selected = computed(() => list.rows.find(row => row.id === list.selectedId
 
 Select with `list.selectedId = row.id`. Read and change it with `selected()`, as in `selected().title = "Oat milk"`. It is `undefined` when the item is gone.
 
-After `list.selected = list.rows[0]`, one object is in two places. A change to one shows in the other, but only until a reload or an undo: then they are two objects. In a store that is saved or shared, they are two from the start.
+After `list.selected = list.rows[0]`, one object is in two places. A change to one shows in the other, but only until a reload: then they are two objects. With `jods/live`, they are two from the start.
 
 ### How do I run code when something changes, and stop it again? {#on-change}
 
@@ -419,7 +419,6 @@ const boardHistory = history(board);
 Then call `boardHistory.undo()` and `boardHistory.redo()`. For the buttons, use `?disabled=${!boardHistory.canUndo}`, read from the history each time.
 
 - **Single letters:** what someone types into a field is one step, until a pause of a second or another change. This needs jods 4.7 or newer.
-- **Empty data:** loading saved data counted as a change. Call `persist()` first, and `history()` after it.
 - **Several changes as one step:** one turn is already one step. Across turns, `history(store, { throttleMs })`.
 
 [Example](./time-travel-debugging#undo)
@@ -451,7 +450,7 @@ A new key gets its start value. For other changes, look at the data after `persi
 
 ### I changed a start value in the code, and people still see the old one. Why? {#old-start-value}
 
-It is saved with everything else, at the first visit. Keep in the store what people can change, and leave texts and options of your code outside. [More](./guides/save-and-share#on-this-device)
+It is saved with everything else, after the first change. Keep in the store what people can change, and leave texts and options of your code outside. [More](./guides/save-and-share#on-this-device)
 
 ### Storage is full or blocked: error or silence? {#storage-full}
 
@@ -471,7 +470,7 @@ Give each store a name of its own, `persist(user, "user")` and `persist(cart, "c
 
 ### How do I save less often, for example while someone drags? {#save-less-often}
 
-You need nothing for that. Each change is saved as a small line of its own, also when the store is large.
+You need nothing for that. What changes in one moment is saved once. `jods/persist` writes the whole store each time, which is fine up to some hundred kB. For a large store take `persist()` from `jods/live`: it saves each change as a small line of its own.
 
 ### How do I delete saved data, for example at sign-out? {#delete-saved}
 
