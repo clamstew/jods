@@ -2,6 +2,7 @@
 // goes on, so this can try every order that there is. Whatever a page was told to be there has to be in the file, and exactly one server goes on.
 //   node every-file-order.mjs [seconds]    every order of one change and one start, then [seconds] of random orders: more changes, more servers, and
 //                                          sometimes one of them is killed at some step. Of two servers also in the middle of a line
+//   TURNS=6      With a long file there are millions of orders. So there it is every order in which one of the two is interrupted at most so often
 //   CODE=<path of another jods.mjs>
 import fs from "node:fs";
 import { syncBuiltinESMExports } from "node:module";
@@ -102,19 +103,19 @@ const world = async (servers, code) => {
   const go = (w) => { Atomics.store(m, w, 0); Atomics.notify(m, w); };
   const all = [...Array(servers).keys()];
   /** One run. changes: how many each server gets. choose: who goes on, of so many. kill: this one, at this step. Gives back how it was decided. */
-  const run = (changes, choose, [who, step] = []) => {
+  const run = (changes, choose, [who, step] = [], most = Infinity) => {
     for (const end of ["", ".new", ".error"]) fs.rmSync(path + end, { force: true });
     fs.writeFileSync(path, base);
     m[3] = changes.reduce((n, c, w) => n | c << 4 * w, 0);
     m.fill(0, 48, 53);
     m[53] = servers;
-    let killed = false;
+    let killed = false, last, turns = 0;
     const points = [];
     for (const w of all) wait(w), go(w), wait(w), go(w);
     for (;;) {
       const ready = all.filter((w) => wait(w) === 1);
       if (!ready[0] && ready[0] !== 0) break;
-      const c = choose(points.length, ready.length);
+      const can = turns < most || !ready.includes(last) ? ready : [last], c = choose(points.length, can.length);
       if (points.length === step && ready.includes(who)) {
         m[48 + who] = 1;
         m[52] = Math.floor(Math.random() * 200); // so much of the line
@@ -123,8 +124,10 @@ const world = async (servers, code) => {
         go(who);
         continue;
       }
-      points.push([c, ready.length, `${ready[c]}:${names[m[44 + ready[c]]].replace("FileSync", "").replace("Sync", "")}`]);
-      go(ready[c]);
+      if (can[c] !== last && ready.includes(last)) turns++;
+      last = can[c];
+      points.push([c, can.length, `${last}:${names[m[44 + last]].replace("FileSync", "").replace("Sync", "")}`]);
+      go(last);
     }
     for (let k = 0; k < 2; k++) for (const w of all) go(w), wait(w);
     runs++;
@@ -145,17 +148,17 @@ const world = async (servers, code) => {
 };
 
 for (const code of codes) {
-  const { run, end } = await world(2, code), before = runs, from = performance.now();
+  const { run, end } = await world(2, code), before = runs, from = performance.now(), most = code === codes[0] ? Infinity : +(process.env.TURNS || 4);
   let order = [];
   for (;;) {
-    const points = run([1, 1], (k) => order[k] || 0);
+    const points = run([1, 1], (k) => order[k] || 0, [], most);
     while (points.length && points.at(-1)[0] + 1 === points.at(-1)[1]) points.pop();
     if (!points.length) break;
     order = points.map(([c]) => c);
     order[order.length - 1]++;
   }
   await end();
-  console.log(`every order of one change and one start with a change, ${code === codes[0] ? "the file is short" : "the file is so long that it is written anew"}: ${runs - before} orders in ${((performance.now() - from) / 1000).toFixed(1)} s`);
+  console.log(`every order of one change and one start with a change, ${code === codes[0] ? "the file is short" : `the file is so long that it is written anew, at most ${most} interruptions`}: ${runs - before} orders in ${((performance.now() - from) / 1000).toFixed(1)} s`);
 }
 for (const servers of [2, 3]) for (const code of codes) {
   const { run, end } = await world(servers, code), before = runs;
