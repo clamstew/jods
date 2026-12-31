@@ -153,7 +153,7 @@ export function html(strings: TemplateStringsArray, ...values: HtmlValue[]): Htm
   r[jodsRender] = (root: any) => {
     const n = root[ROOT] === undefined && root.firstChild, sent = n && root.firstElementChild, made = n && adopt(r, { p: root, n, b: "", m: mine(values, new Set()) });
     if (made) return void (root[ROOT] = made);
-    if (sent)
+    if (process.env.NODE_ENV !== "production" && sent)
       console.warn(`[jods/html] <${(root.host || root).localName}>: the HTML of the server did not match the template, so it was replaced.`);
     paint(root, r);
   };
