@@ -27,17 +27,17 @@ All against 6.2.1. With 6.2.3 a page that saves has 4 to 7 B more.
 
 | | 6.2.1 | 7 |
 | --- | --- | --- |
-| Store | 2,981 B | 1,991 B |
-| Page: store, element, `html` | 7,266 B | 6,175 B |
-| The same page, and it saves its data | 8,753 B | 7,752 B |
-| That page, with undo | 10,142 B | 9,298 B |
-| The first page, saved and shared with everybody | 12,477 B | 12,960 B |
-| The to-do app of the scorecard ([#683](https://github.com/clamstew/jods/issues/683)), all of its JavaScript | 7,713 B | 6,627 B |
-| The ten small apps of the agent benchmark, all together ([`compare/ten.mjs`](./compare/ten.mjs)) | 104.9 kB | 91.8 kB |
+| Store | 2,981 B | 2,183 B |
+| Page: store, element, `html` | 7,266 B | 6,370 B |
+| The same page, and it saves its data | 8,753 B | 7,942 B |
+| That page, with undo | 10,142 B | 9,623 B |
+| The first page, saved and shared with everybody | 12,477 B | 13,182 B |
+| The to-do app of the scorecard ([#683](https://github.com/clamstew/jods/issues/683)), all of its JavaScript | 7,713 B | 6,825 B |
+| The ten small apps of the agent benchmark, all together ([`compare/ten.mjs`](./compare/ten.mjs)) | 104.9 kB | 94.1 kB |
 
-The repairs after the reviews (see below) cost 75 B in the store and about 200 B on a page.
+The repairs after the reviews (see below) cost 267 B in the store, about 400 B on a page, and about 730 B on one that saves. A part of them repairs what 6.2.3 does wrong too.
 
-In the scorecard, the same to-do app with Lit has 6,796 B. None of the seven other libraries there brings the changes of other people, or has undo.
+In the scorecard, the same to-do app with Lit has 6,796 B, so 29 less. None of the seven other libraries there brings the changes of other people, or has undo.
 
 **The same team board** with offline, live and undo, whole app ([`compare/`](./compare)):
 
@@ -115,7 +115,7 @@ And two short forms, which are new: a component can be a function, `define("my-a
 
 In the ten small apps only the lines about saving changed. Six of them save, and these have 51 lines less in all. They pass 185 of 185 hidden checks, the same as with 6.2.1. Both tutorials run without a change.
 
-**The older tests:** 1,119 of them failed at first. A script rewrote what only needed a `flush()` or another name ([`scripts/trial`](../../scripts/trial)), the rest I read one by one. Now all 2,810 tests on the branch pass. 51 say something else than before: [`changed.md`](../../scripts/trial/changed.md) has the reason for each, and [#689](https://github.com/clamstew/jods/issues/689) asks for a second look.
+**The older tests:** 1,119 of them failed at first. A script rewrote what only needed a `flush()` or another name ([`scripts/trial`](../../scripts/trial)), the rest I read one by one. Now all 2,853 tests on the branch pass. 51 say something else than before: [`changed.md`](../../scripts/trial/changed.md) has the reason for each, and [#689](https://github.com/clamstew/jods/issues/689) asks for a second look.
 
 ## Is it right?
 
@@ -176,11 +176,11 @@ To compare the data at the end is not enough: by then most things are right agai
 
 Besides: `random/by-hand.mjs` and `random/connection.mjs` (single cases), `app/test.mjs` (a real server that is killed and started again), `page/test.mjs`, `usage-test.mjs` (runs the code of the guide), `blind/away.mjs` (how long the page needs after an outage: at most 7.5 seconds after 120 without a server). All that open a browser take another one with `BROWSER=firefox`: see [`browser.mjs`](./browser.mjs). I broke the code on purpose in many places to see that the checks notice it.
 
-## What eight reviewers found
+## What eleven reviewers found
 
 On December 31 eight new agents read the branch, each one part of it: the core, saving, undo, the server, elements and `html`, the docs as a newcomer, the way from 6.x, and other libraries. They wrote programs of their own. All of it is in [#707](https://github.com/clamstew/jods/issues/707), with what is repaired and what is open, and their programs are on the branch [`claude/seven-reviews`](https://github.com/clamstew/jods/tree/claude/seven-reviews/experiments/seven/reviews).
 
-They found about 50 mistakes that my own checks had not found. For example:
+The first eight found about 50 mistakes that my own checks had not found. For example:
 
 - `rows = rows.filter(…)`, then another tab adds a row, then Undo: the new row was gone
 - A list used directly, `` html`${s.tags}` ``: after `push()` the page did not show the new one. 6.2.3 does that too
@@ -188,7 +188,17 @@ They found about 50 mistakes that my own checks had not found. For example:
 - `useJods(store, selector)` did not hear of a second store that the selector reads
 - A page could send the server more than it should have to keep
 
-All that is serious is repaired, each with a test that fails without the repair: [`src/__tests__/review`](../../src/__tests__/review). One of their random tests is part of [`random/all.sh`](./random/all.sh) now. It found four more in `jods/persist` on the same day, one of them made by a repair of mine. **What I take from that:** my own programs asked what I had thought of. Before 7.0 is released, people who did not write it should try to break it once more.
+All that is serious is repaired, each with a test that fails without the repair: [`src/__tests__/review`](../../src/__tests__/review). One of their random tests is part of [`random/all.sh`](./random/all.sh) now. It found four more in `jods/persist` on the same day, one of them made by a repair of mine. **What I take from that:** my own programs asked what I had thought of.
+
+**Later that day, three more agents** looked at those repairs and at what nobody had looked at. They found 25 mistakes more. Three of them were made by the repairs of the first round, and four are in 6.2.3 too ([`for-6.2.4.mjs`](./for-6.2.4.mjs) shows what 6.2.3 does wrong). For example:
+
+- `<select value=${s.city}>` showed and sent the wrong city when its options changed in the same moment. 6.2.3 does that too
+- `json()` gave wrong data after its copy was put into a store and changed there, so a Reset button did not reset. 6.2.3 does that too
+- An object with a getter, where the saved data has a value: after the second page load, what was saved was gone
+- `localStorage.clear()` and a change in the same click: another open tab brought the old data back
+- A store that lives long, put into many short ones, kept all of them in memory
+
+These are repaired too, with a test each. What is not, is under "Known limits". The second round found fewer serious things than the first, but not none. Before 7.0 is released, people who did not write it should try to break it once more.
 
 ## What an independent review found before that
 
