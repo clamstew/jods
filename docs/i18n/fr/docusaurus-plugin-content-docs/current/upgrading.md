@@ -83,13 +83,17 @@ class CartCount extends JodsElement {
 | `persist(localStorage, [user, cart], { key })` de `jods/persist` | `persist(user, "user")` et `persist(cart, "cart")` |
 | `usePersist()` | `persist()` à côté du store. Si votre serveur produit le HTML : `useEffect(() => persist(todos, "todos"), [])` |
 | `include`, `exclude`, `filter`, `NEVER_PERSIST` | Un store à part pour [ce qui ne doit pas être enregistré](./guides/save-and-share#on-this-device) |
-| `version` et `migrate`, `validate` | [Changez les données](./guides/save-and-share#on-this-device) après `persist()` |
+| `version` et `migrate` | [Changez les données](./guides/save-and-share#on-this-device) après `persist()` |
+| `validate` | Regardez `localStorage.getItem("todos")` avant d'appeler `persist()`, et supprimez-le s'il ne vous convient pas |
+| La copie des données abîmées, `todos.backup` | Il n'y en a plus. Un texte qui n'est pas du JSON reste là jusqu'au prochain changement |
+| Pas de clé, comme `persist(todos)` | Il faut une clé. La version 6 prenait `"jods"`, donc `persist(todos, "jods")` le charge |
 | `debounceMs`, `throttleMs` | Rien. Il est enregistré quand le code qui change quelque chose a fini |
 | `onError` | [`open`](./guides/save-and-share#on-this-device) de ce que `persist()` rend vaut `false` tant que rien ne peut être enregistré |
 | `clearPersisted()` | `localStorage.clear()`, puis `location.reload()` |
+| Un test dans Node qui enregistre | Il lui faut une page, par exemple de `jsdom`. Sans `document`, `persist()` ne fait rien |
 | `sync(socket, todos)` de `jods/sync`, et un serveur qui transmet les messages | `sync(todos, "/live")` sur la page, et `serve(todos, socket)` de `jods/live/server` sur le serveur |
 | `protect`, `allowKeys`, `validateSchema` | [`canWrite`](./guides/save-and-share#who-may) sur le serveur. Ce que les autres ne doivent pas voir va dans un autre store |
-| `sync(new BroadcastChannel("todos"), todos)` | `persist()` seul le fait déjà, ou `sync(todos, new BroadcastChannel("todos"))` |
+| `sync(new BroadcastChannel("todos"), todos)`, `syncWithBroadcastChannel()` | `persist()` seul le fait déjà, ou `sync(todos, new BroadcastChannel("todos"))` |
 
 #### Ce que la version 6 a enregistré {#saved-data}
 

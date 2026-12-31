@@ -83,13 +83,17 @@ class CartCount extends JodsElement {
 | `persist(localStorage, [user, cart], { key })` from `jods/persist` | `persist(user, "user")` and `persist(cart, "cart")` |
 | `usePersist()` | `persist()` next to the store. If your server makes the HTML: `useEffect(() => persist(todos, "todos"), [])` |
 | `include`, `exclude`, `filter`, `NEVER_PERSIST` | A store of its own for [what should not be saved](./guides/save-and-share#on-this-device) |
-| `version` and `migrate`, `validate` | [Change the data](./guides/save-and-share#on-this-device) after `persist()` |
+| `version` and `migrate` | [Change the data](./guides/save-and-share#on-this-device) after `persist()` |
+| `validate` | Look at `localStorage.getItem("todos")` before you call `persist()`, and remove it if it is not what you need |
+| The copy of damaged data, `todos.backup` | There is none any more. A text that is no JSON stays there until the next change |
+| No key, as in `persist(todos)` | A key is needed. Version 6 took `"jods"`, so `persist(todos, "jods")` loads that |
 | `debounceMs`, `throttleMs` | Nothing. It is saved when the code that changes something is done |
 | `onError` | [`open`](./guides/save-and-share#on-this-device) of what `persist()` gives back is `false` while nothing can be saved |
 | `clearPersisted()` | `localStorage.clear()`, and then `location.reload()` |
+| A test in Node that saves | It needs a page, for example from `jsdom`. Where there is no `document`, `persist()` does nothing |
 | `sync(socket, todos)` from `jods/sync`, and a server that passes messages on | `sync(todos, "/live")` on the page, and `serve(todos, socket)` from `jods/live/server` on the server |
 | `protect`, `allowKeys`, `validateSchema` | [`canWrite`](./guides/save-and-share#who-may) on the server. What others should not see goes into another store |
-| `sync(new BroadcastChannel("todos"), todos)` | `persist()` alone does that, or `sync(todos, new BroadcastChannel("todos"))` |
+| `sync(new BroadcastChannel("todos"), todos)`, `syncWithBroadcastChannel()` | `persist()` alone does that, or `sync(todos, new BroadcastChannel("todos"))` |
 
 #### What version 6 has saved {#saved-data}
 

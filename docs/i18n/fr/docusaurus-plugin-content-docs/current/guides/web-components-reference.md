@@ -570,7 +570,7 @@ Avec un shadow root, c'est pareil. Ajoutez `static shadow = true` et laissez le 
 | Dans le HTML du serveur | |
 | --- | --- |
 | Espaces, sauts de ligne, commentaires | Ils peuvent être différents. La page reçoit ceux de la template |
-| Éléments et textes fixes | Ce doivent être ceux de la template. Sinon, tout est redessiné, et en développement un avertissement le dit |
+| Éléments et textes fixes | Ce doivent être ceux de la template. Sinon, tout est redessiné, et la console le dit |
 | Valeurs | Elles peuvent être différentes. La page montre les vôtres |
 | Attributs fixes, comme `class="live"` | Personne ne les regarde, donc ceux du serveur restent. L'un d'eux peut être différent dans le navigateur ? Faites-en une valeur : `?disabled=${!ready}` |
 | Ce qu'un autre composant dessine en lui-même | Il le reprend lui-même |
@@ -616,7 +616,7 @@ class LitCounter extends LitElement {
 
 - Lisez le store dans `render()`, par exemple `counter.count`. Un callback de `onUpdate()` ne reçoit pas d'arguments. S'il ne lit rien, il s'exécute quand quelque chose a changé.
 - Ce qui est lu est **noté de nouveau à chaque exécution**. Ce que vous ne lisez qu'après le changement d'une condition est suivi à partir de là, et ce que vous ne lisez plus n'est plus suivi.
-- Patchez les nœuds dans `render()`, renvoyez `html\`...\``, ou renvoyez un `Node` / `Node[]` depuis `h(...)`. Ne réassignez pas `innerHTML` (perd le focus / l'état des inputs). Préférez les mises à jour de listes avec clé plutôt que d'effacer les enfants. Renvoyer `undefined` conserve un rendu impératif. Renvoyer `null` / `false` vide `this.root`. Renvoyer `Node` / `Node[]` remplace les nœuds de style de `build(root)` ; utilisez `adoptedStyleSheets` ou renvoyez le nœud de style dans le tableau.
+- Patchez les nœuds dans `render()`, renvoyez `` html`...` ``, ou renvoyez un `Node` / `Node[]` depuis `h(...)`. Ne réassignez pas `innerHTML` (perd le focus / l'état des inputs). Préférez les mises à jour de listes avec clé plutôt que d'effacer les enfants. Renvoyer `undefined` conserve un rendu impératif. Renvoyer `null` / `false` vide `this.root`. Renvoyer `Node` / `Node[]` remplace les nœuds de style de `build(root)` ; utilisez `adoptedStyleSheets` ou renvoyez le nœud de style dans le tableau.
 - Placez le texte utilisateur dans `textContent`, jamais en HTML.
 - En shadow DOM, écoutez sur les nœuds dans `root`, pas sur l'hôte (`event.target` est retargeté).
 - Appelez `this.update()` depuis les setters de propriétés personnalisées. Les setters `static props` et les attributs observés le font déjà.

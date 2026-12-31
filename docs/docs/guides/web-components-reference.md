@@ -570,7 +570,7 @@ A shadow root works the same. Add `static shadow = true`, and let the server wri
 | In the HTML of the server | |
 | --- | --- |
 | Spaces, line breaks, comments | They can be different. The page gets those of the template |
-| Elements and fixed texts | They have to be those of the template. If not, everything is drawn anew, and in development a warning says so |
+| Elements and fixed texts | They have to be those of the template. If not, everything is drawn anew, and the console says so |
 | Values | They can be different. The page shows yours |
 | Fixed attributes, such as `class="live"` | Nobody looks at them, so those of the server stay. Can one be different in the browser? Make it a value: `?disabled=${!ready}` |
 | What another component draws inside itself | It takes that over itself |
@@ -616,7 +616,7 @@ class LitCounter extends LitElement {
 
 - Read the store in `render()`, such as `counter.count`. A callback of `onUpdate()` gets no arguments. One that reads nothing runs when anything has changed.
 - What is read is **noted anew on each run**. What you read only after a condition has changed is followed from then on, and what you stop reading is not followed any more.
-- Patch nodes in `render()`, return `html\`...\``, or return a `Node` / `Node[]` from `h(...)`. Do not reassign `innerHTML` (loses focus / input state). Prefer keyed list updates over wiping children. Returning `undefined` keeps an imperative paint. Returning `null` / `false` clears `this.root`. Returning `Node` / `Node[]` replaces `build(root)` style nodes; use `adoptedStyleSheets` or return the style node in the array.
+- Patch nodes in `render()`, return `` html`...` ``, or return a `Node` / `Node[]` from `h(...)`. Do not reassign `innerHTML` (loses focus / input state). Prefer keyed list updates over wiping children. Returning `undefined` keeps an imperative paint. Returning `null` / `false` clears `this.root`. Returning `Node` / `Node[]` replaces `build(root)` style nodes; use `adoptedStyleSheets` or return the style node in the array.
 - Put user text in `textContent`, never as HTML.
 - In shadow DOM, listen on nodes inside `root`, not on the host (`event.target` is retargeted).
 - Call `this.update()` from custom property setters. `static props` setters and observed attributes already do this.

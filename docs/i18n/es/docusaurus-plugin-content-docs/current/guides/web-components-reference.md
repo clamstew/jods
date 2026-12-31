@@ -570,7 +570,7 @@ Con un shadow root es igual. Añade `static shadow = true` y deja que el servido
 | En el HTML del servidor | |
 | --- | --- |
 | Espacios, saltos de línea, comentarios | Pueden ser distintos. La página recibe los de la plantilla |
-| Elementos y textos fijos | Tienen que ser los de la plantilla. Si no, todo se dibuja de nuevo, y en desarrollo un aviso lo dice |
+| Elementos y textos fijos | Tienen que ser los de la plantilla. Si no, todo se dibuja de nuevo, y la consola lo dice |
 | Valores | Pueden ser distintos. La página muestra los tuyos |
 | Atributos fijos, como `class="live"` | Nadie los mira, así que quedan los del servidor. ¿Uno puede ser distinto en el navegador? Hazlo un valor: `?disabled=${!ready}` |
 | Lo que otro componente dibuja dentro de sí mismo | Lo adopta él mismo |
@@ -616,7 +616,7 @@ class LitCounter extends LitElement {
 
 - Lee el store en `render()`, por ejemplo `counter.count`. Un callback de `onUpdate()` no recibe argumentos. Si no lee nada, se ejecuta cuando algo ha cambiado.
 - Lo que se lee se **anota de nuevo en cada ejecución**. Lo que solo lees después de que cambie una condición se sigue desde entonces, y lo que dejas de leer ya no se sigue.
-- Parchea nodos en `render()`, devuelve `html\`...\``, o devuelve un `Node` / `Node[]` de `h(...)`. No reasignes `innerHTML` (pierdes foco / estado de input). Prefiere actualizaciones de lista con clave a vaciar hijos. Devolver `undefined` conserva un pintado imperativo. Devolver `null` / `false` vacía `this.root`. Devolver `Node` / `Node[]` reemplaza los nodos de estilo de `build(root)`; usa `adoptedStyleSheets` o devuelve el nodo de estilo en el array.
+- Parchea nodos en `render()`, devuelve `` html`...` ``, o devuelve un `Node` / `Node[]` de `h(...)`. No reasignes `innerHTML` (pierdes foco / estado de input). Prefiere actualizaciones de lista con clave a vaciar hijos. Devolver `undefined` conserva un pintado imperativo. Devolver `null` / `false` vacía `this.root`. Devolver `Node` / `Node[]` reemplaza los nodos de estilo de `build(root)`; usa `adoptedStyleSheets` o devuelve el nodo de estilo en el array.
 - Pon el texto de usuario en `textContent`, nunca como HTML.
 - En shadow DOM, escucha en nodos dentro de `root`, no en el host (`event.target` se retargetea).
 - Llama a `this.update()` desde setters de propiedades personalizadas. Los setters de `static props` y los atributos observados ya lo hacen.

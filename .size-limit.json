@@ -149,7 +149,7 @@
     "path": "dist/html-hydrate.js",
     "import": "{ html, render }",
     "gzip": true,
-    "limit": "3.99 kB"
+    "limit": "4.06 kB"
   },
   {
     "name": "list entry",

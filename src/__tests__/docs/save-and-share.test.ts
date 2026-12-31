@@ -388,7 +388,7 @@ it("who may: a room each, and what canWrite refuses goes back", async () => {
   const asked: unknown[] = [];
   const { rooms } = run(block("who-may"), {
     store, persist: inDir,
-    server: { on: (_: string, fn: typeof to) => void (to = fn) },
+    WebSocketServer: class { on(_: string, fn: typeof to) { to = fn; } },
     whoIs: (request: any) => request.user,
     serve: (board: any, socket: any, options: any) =>
       serve(board, socket, { canWrite: (path, value) => (asked.push([path, value]), options.canWrite(path, value)) }),

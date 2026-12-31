@@ -83,13 +83,17 @@ class CartCount extends JodsElement {
 | `persist(localStorage, [user, cart], { key })` de `jods/persist` | `persist(user, "user")` y `persist(cart, "cart")` |
 | `usePersist()` | `persist()` junto al store. Si tu servidor genera el HTML: `useEffect(() => persist(todos, "todos"), [])` |
 | `include`, `exclude`, `filter`, `NEVER_PERSIST` | Un store propio para [lo que no debe guardarse](./guides/save-and-share#on-this-device) |
-| `version` y `migrate`, `validate` | [Cambia los datos](./guides/save-and-share#on-this-device) después de `persist()` |
+| `version` y `migrate` | [Cambia los datos](./guides/save-and-share#on-this-device) después de `persist()` |
+| `validate` | Mira `localStorage.getItem("todos")` antes de llamar a `persist()`, y bórralo si no es lo que necesitas |
+| La copia de datos dañados, `todos.backup` | Ya no hay ninguna. Un texto que no es JSON se queda ahí hasta el siguiente cambio |
+| Sin clave, como `persist(todos)` | Hace falta una clave. La versión 6 usaba `"jods"`, así que `persist(todos, "jods")` lo carga |
 | `debounceMs`, `throttleMs` | Nada. Se guarda cuando termina el código que cambia algo |
 | `onError` | [`open`](./guides/save-and-share#on-this-device) de lo que devuelve `persist()` es `false` mientras no se puede guardar nada |
 | `clearPersisted()` | `localStorage.clear()`, y después `location.reload()` |
+| Una prueba en Node que guarda | Necesita una página, por ejemplo de `jsdom`. Donde no hay `document`, `persist()` no hace nada |
 | `sync(socket, todos)` de `jods/sync`, y un servidor que reenvía los mensajes | `sync(todos, "/live")` en la página, y `serve(todos, socket)` de `jods/live/server` en el servidor |
 | `protect`, `allowKeys`, `validateSchema` | [`canWrite`](./guides/save-and-share#who-may) en el servidor. Lo que otros no deben ver va en otro store |
-| `sync(new BroadcastChannel("todos"), todos)` | `persist()` solo ya lo hace, o `sync(todos, new BroadcastChannel("todos"))` |
+| `sync(new BroadcastChannel("todos"), todos)`, `syncWithBroadcastChannel()` | `persist()` solo ya lo hace, o `sync(todos, new BroadcastChannel("todos"))` |
 
 #### Lo que guardó la versión 6 {#saved-data}
 
