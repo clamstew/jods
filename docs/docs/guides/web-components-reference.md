@@ -139,7 +139,7 @@ XCounter.define("x-counter");
 - Other keys are HTML attributes: `null` / `undefined` / `false` remove the attribute; `true` sets `""`; otherwise `String(value)`. An `aria-` key writes `true` and `false` as `"true"` and `"false"`; `null` / `undefined` still remove it. `style` is a string attribute (`style: "color:red"`), not a style object.
 - Children: `null` / `undefined` / `false` / `true` are skipped (so `cond && h(...)` renders nothing). Arrays flatten at any depth. `Node`s append as-is. Other primitives become text nodes.
 
-`jods/h` creates **HTML elements only**. For SVG, use `jods/html` or `document.createElementNS`. Do not pass untrusted strings to `onclick` or `.innerHTML`. Put user text in children / `textContent`.
+`jods/h` creates **HTML elements only**. For SVG, use `jods/html` or `document.createElementNS`. In a template, write `href` in SVG, not the old `xlink:href`. Do not pass untrusted strings to `onclick` or `.innerHTML`. Put user text in children / `textContent`.
 
 ## Plain `jods/element` {#element}
 

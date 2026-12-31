@@ -34,7 +34,7 @@ counter.tags.push("even");
 counter.note = "Se pueden añadir claves después";
 ```
 
-**Las fechas, los `Map`, los `Set` y las instancias de clases** pueden estar en un store, pero un cambio dentro de ellos no actualiza la página. Pon uno nuevo: `s.tags = new Set([...s.tags, "red"])`. Las listas y los objetos normales no necesitan ese paso, y al guardarlos siguen como son.
+**Las fechas, los `Map`, los `Set` y las instancias de clases** pueden estar en un store, pero un cambio dentro de ellos no actualiza la página. Pon uno nuevo: `s.tags = new Set([...s.tags, "red"])`. Las listas y los objetos normales no necesitan ese paso, y al guardarlos siguen como son. Los objetos congelados, por ejemplo de Immer o Apollo Client, también se pueden cambiar en un store: toma una copia de ellos.
 
 **Las claves Symbol** son para tus propias notas. Cambiar una no es un cambio del store: nadie se entera, y `json()` la deja fuera. Un store anidado bajo una clave Symbol conserva sus propios lectores.
 

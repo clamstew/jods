@@ -483,9 +483,9 @@ Empieza con `jods/html`. Los demás son para cuando el tamaño importa más.
 
 | Opción | Tamaño total (gzip), con tu store | Úsalo cuando |
 | --- | ---: | --- |
-| `jods/html` | **6,18 kB** | Quieres HTML normal. La mejor opción para la mayoría de aplicaciones. |
-| `jods/h` | **3,42 kB** | Quieres el paquete más pequeño. Escribes `h("b", null, text)`. Crea elementos nuevos en cada render, así que deja los inputs, botones y enlaces en `build()`, o pierden el foco. |
-| `jods/element` | **3,15 kB** | Cambias la página tú mismo. |
+| `jods/html` | **6,23 kB** | Quieres HTML normal. La mejor opción para la mayoría de aplicaciones. |
+| `jods/h` | **3,48 kB** | Quieres el paquete más pequeño. Escribes `h("b", null, text)`. Crea elementos nuevos en cada render, así que deja los inputs, botones y enlaces en `build()`, o pierden el foco. |
+| `jods/element` | **3,21 kB** | Cambias la página tú mismo. |
 | `jods/list` | **+469 B** | Adicional. Filas con clave para `jods/h` o para listas que construyes tú. |
 
 **¿Por qué algunos componentes tienen `build()`?** `jods/html` actualiza los elementos en su sitio, así que basta con `render()`. Con los otros dos, conservas tú los elementos: `build(root)` se ejecuta una vez y los crea, y `render()` se ejecuta con cada cambio y los actualiza.
@@ -576,7 +576,7 @@ Los tamaños de abajo son minificados + gzip de [Comparación](../comparison#web
 
 | Librería | Modelo de programación | Renderizado | Store compartido | Sintaxis de estado | Tamaño |
 | --- | --- | --- | --- | --- | --- |
-| jods | clase + `render()` | sin VDOM con `jods/html` | `store()` de primera clase | objeto normal | 6,18 kB con `jods/html` |
+| jods | clase + `render()` | sin VDOM con `jods/html` | `store()` de primera clase | objeto normal | 6,23 kB con `jods/html` |
 | [Lit](https://lit.dev) | clase + `render()` | sin VDOM | trae el tuyo, o `@lit/context` | props del elemento | 5,75 kB |
 | [FAST Element](https://www.fast.design) | clase + plantilla | sin VDOM | observables | campos del elemento | 14,98 kB |
 | [Hybrids](https://hybrids.js.org) | objeto normal + `define` | sin VDOM | `store` incluido | descriptores | 10,10 kB |
@@ -585,7 +585,7 @@ Los tamaños de abajo son minificados + gzip de [Comparación](../comparison#web
 | [Lume Element](https://github.com/lume/element) | clase + plantilla | sin VDOM | signals | campos `@signal` | 17,88 kB |
 | [Web Component Base](https://webcomponent.io) | clase + `template` | VDOM con `html` | trae el tuyo | `this.props` | sin cifra |
 
-`store` + `jods/element` es 3,15 kB sin plantillas. Lit 3.3.3 es 5,75 kB con `LitElement` + `html`, sin store compartido en esa cifra. Hybrids con su `store` es 16,36 kB. El tamaño de Lume incluye `solid-js/html`. El de Stencil es un contador compilado sin `@stencil/store`.
+`store` + `jods/element` es 3,21 kB sin plantillas. Lit 3.3.3 es 5,75 kB con `LitElement` + `html`, sin store compartido en esa cifra. Hybrids con su `store` es 16,36 kB. El tamaño de Lume incluye `solid-js/html`. El de Stencil es un contador compilado sin `@stencil/store`.
 
 Lit y FAST van por delante en tamaño del ecosistema, madurez, herramientas de SSR y catálogos de componentes. Stencil ofrece un flujo centrado en el compilador. Puede generar wrappers para React, Vue y Angular. jods es más joven. Se centra en un store compartido de objeto normal, sin paso de build.
 

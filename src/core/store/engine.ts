@@ -60,8 +60,8 @@ export const top = (s: StoreSource): StoreSource => {
   while (s.up) s = s.up;
   return s;
 };
-/** `v` is in `s` now, with all that is in it. seen: it was looked at. Gives `v`. */
-export const contains = (s: StoreSource, v: any, seen?: Set<any>): any => {
+/** `v` is in `s` now, with all that is in it. seen: what was looked at. Gives `v`, or a copy if it is frozen: what is in a store can be changed. */
+export const contains = (s: StoreSource, v: any, seen: Map<any, any> = new Map()): any => {
   const n = nodeOf(v); // 0: there is nothing in it. undefined: it is new
   if (n && n.s.x === n) {
     const a: any = top(s), b: any = top(n.s);
@@ -72,8 +72,15 @@ export const contains = (s: StoreSource, v: any, seen?: Set<any>): any => {
       b.t = undefined; // changed() has to ask v() then
       for (const k of "whie") b[k]?.forEach((x: any) => (a[k] ||= new Set()).add(x) && x.q?.add(a)); // q: so that stop() finds it there
     }
-  } else if (n === undefined && isPlain(v) && (seen ||= new Set()).size < seen.add(v).size)
-    for (const k in v) contains(s, Array.isArray(v) ? v[k as any] : valueAt(v, k), seen); // a getter does not run
+  } else if (n === undefined && isPlain(v)) {
+    const had = seen.get(v), list = Array.isArray(v);
+    if (had) return had;
+    seen.set(v, (v = Object.isFrozen(v) ? (list ? [...v] : { ...v }) : v));
+    for (const k in v) {
+      const x = list ? v[k as any] : valueAt(v, k), y = contains(s, x, seen); // a getter does not run
+      if (x !== y) v[k] = y;
+    }
+  }
   return v;
 };
 /** What is stored at `k`, without running a getter. */
@@ -415,8 +422,8 @@ export function createStore(initial: any): any {
   const all: any = Object.getOwnPropertyDescriptors(initial);
   // A `get` is a computed value that keeps no result. So JSON, undo and what loads data leave it alone.
   for (const k in all) {
-    const { get, set, enumerable } = all[k];
-    if (get) all[k] = { value: Object.assign(function (this: any) { return get.call(this); }, { [COMPUTED_SYMBOL]: true, set }), enumerable, configurable: true, writable: true };
+    const { get, set, enumerable, value } = all[k];
+    if (get || !set) all[k] = { value: get ? Object.assign(function (this: any) { return get.call(this); }, { [COMPUTED_SYMBOL]: true, set }) : value, enumerable, configurable: true, writable: true }; // `initial` can be frozen
   }
   s.x = new Node(Object.defineProperties({}, all), s);
   nodes.set(s.x.o, s.x);

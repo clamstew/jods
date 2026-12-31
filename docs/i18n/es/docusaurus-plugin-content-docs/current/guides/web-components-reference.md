@@ -139,7 +139,7 @@ XCounter.define("x-counter");
 - El resto de claves son atributos HTML: `null` / `undefined` / `false` quitan el atributo; `true` asigna `""`; en otro caso `String(value)`. Una clave `aria-` escribe `true` y `false` como `"true"` y `"false"`; `null` / `undefined` siguen quitándolo. `style` es un atributo string (`style: "color:red"`), no un objeto de estilos.
 - Hijos: se omiten `null` / `undefined` / `false` / `true` (así `cond && h(...)` no renderiza nada). Los arrays se aplanan a cualquier profundidad. Los `Node`s se anexan tal cual. Otros primitivos se convierten en nodos de texto.
 
-`jods/h` crea **solo elementos HTML**. Para SVG, usa `jods/html` o `document.createElementNS`. No pases cadenas no confiables a `onclick` o `.innerHTML`. Pon el texto de usuario en hijos / `textContent`.
+`jods/h` crea **solo elementos HTML**. Para SVG, usa `jods/html` o `document.createElementNS`. En una plantilla, escribe `href` en SVG, no el antiguo `xlink:href`. No pases cadenas no confiables a `onclick` o `.innerHTML`. Pon el texto de usuario en hijos / `textContent`.
 
 ## `jods/element` plano {#element}
 
