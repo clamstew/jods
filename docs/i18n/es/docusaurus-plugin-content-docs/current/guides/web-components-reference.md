@@ -101,7 +101,7 @@ Desde la 5.0, un `key` también funciona en un elemento más adentro: con una cl
 
 Más pequeño que `jods/html`, y da más trabajo al escribir: creas los elementos en `build()` y los cambias en `render()`. Consulta [Cuándo usar cuál](./web-components#when-to-use-which) para los tamaños. Mantén las clases en sus propios archivos ([Convenciones compartidas](#shared-idioms)).
 
-```js
+```ts
 // counter-card.ts
 import { h } from "jods/h";
 import { JodsElement } from "jods/element";
@@ -146,12 +146,12 @@ XCounter.define("x-counter");
 El mismo contador con DOM crudo y sin ayudante de markup. `build(root)` corre **una vez** por instancia; los listeners viven en los botones; cachea el `<b>`. Registro: [Convenciones compartidas](#shared-idioms).
 
 ```js
-// counter-card.ts
+// counter-card.js
 import { JodsElement } from "jods/element";
 import { counter } from "./stores";
 
 class XCounter extends JodsElement {
-  build(root: HTMLElement | ShadowRoot) {
+  build(root) {
     const dec = document.createElement("button");
     const inc = document.createElement("button");
     dec.textContent = "-";
@@ -202,7 +202,7 @@ Tres formas de pasar props:
 2. **Binding de padre a hijo** en `jods/html` (``.prop=${value}``) y `jods/h` (`h("x-badge", { label, maxItems, ".user": user })`)
 3. **Asignación directa de propiedades JS** tras `createElement` / `querySelector` (también funciona para objetos, arrays y funciones):
 
-```js
+```ts
 const badge = document.createElement("x-badge") as XBadge;
 // or: const badge = document.querySelector<XBadge>("x-badge");
 badge.label = "Orders";
@@ -345,7 +345,7 @@ import counterStyles from "./counter.css?inline";
 class XCounter extends JodsElement {
   static shadow = true;
   static styles = counterStyles;
-  build(root: HTMLElement | ShadowRoot) {
+  build(root) {
     const dec = document.createElement("button");
     const inc = document.createElement("button");
     dec.textContent = "-";
