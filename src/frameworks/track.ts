@@ -1,4 +1,4 @@
-import { changed, G, link, NODE, stop, storeOf, type Watcher } from "../core/store/engine";
+import { changed, G, link, NODE, stop, storeOf, top, type Watcher } from "../core/store/engine";
 
 /** Plain object or array, also one of a store. */
 export const kind = (v: any) =>
@@ -41,7 +41,7 @@ export function track(o: any, b: View): any {
 
 /** One component. `draw` runs when something was written that it read last. It can be asked again before the next drawing: a component that waits for something never gets there. */
 export function follower(store: any) {
-  const w: Watcher = { l: [], f: () => {} }, s = storeOf(store)!, e = (s.e ||= new Set());
+  const w: Watcher = { l: [], f: () => {} }, s = storeOf(store)!;
   return {
     /** It is in the page with what this drawing read. */
     take(b: View) {
@@ -49,19 +49,24 @@ export function follower(store: any) {
       w.l = b.l.length ? b.l : [s, 0, b.g]; // it read nothing of the state. Maybe it reads the store itself, so it hears of everything
       if (w.on) link(w);
     },
-    start(draw: () => void) {
+    /** `draw` can give what is read now, when that is known before the next drawing. */
+    start(draw: () => any[] | void) {
       const hear = (w.f = () => {
         if (!changed(w)) return;
-        draw();
+        const now = draw();
+        if (now) {
+          w.l = now;
+          link(w);
+        }
         for (let i = 2; i < w.l.length; i += 3) w.l[i] = G.gen;
       });
       w.on = 1;
       link(w);
       // Inside of the write too: React puts the old text back into a field when `onChange` is done, and then the caret jumps
-      e.add(hear);
+      (top(s).e ||= new Set()).add(hear); // the write asks only the outermost store. See contains()
       hear(); // it was written after the drawing
       return () => {
-        e.delete(hear);
+        for (let x: typeof s | undefined = s; x; x = x.up) x.e?.delete(hear);
         stop(w);
       };
     },

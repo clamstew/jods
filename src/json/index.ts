@@ -12,7 +12,9 @@ type Entry = {
   up?: 1; // up: another copy has it inside, so a write to it makes that one old too
   r?: number; // r, ok: what clean() said last, and in which round
   ok?: boolean;
+  out?: 1; // out: `o` is a copy that was given out. Who puts it into a store gets a copy of it there
 };
+const OUT: any = { out: 1 };
 let last: WeakMap<object, Entry>;
 let quick: boolean; // quick: a part of a store, and nobody notes single values
 let asks: Watcher | 0; // asks: who reads the whole store. It hears of all of it, and notes only what computed values and getters read
@@ -117,10 +119,11 @@ function copy(v: any, seen: Map<any, any>, root: any, own?: boolean | 0 | 1): an
     }
     return old;
   }
-  if (e) {
+  if (e && e !== OUT) {
     e.old = 1;
     if (e.up) G.round++;
   }
-  last.set(o, { o, c: out, in: inside });
+  last.set(o, { o, c: out, in: inside, out: e?.out });
+  last.set(out, OUT);
   return out;
 }

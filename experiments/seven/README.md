@@ -219,6 +219,7 @@ Clay asked for a second look by another model. It got my ideas before I built th
 - A server that loses power can lose the last seconds
 - `persist()` uses `localStorage`, so about 5 MB
 - Everybody who connects can read the whole store: one store for each room
+- A list or an object from `static props` that is put into a store is the same one for all elements in production, and one for each in development. Development says that once
 - To open the page itself without a connection needs a service worker. That is not part of this
 - Different data in the code on two sides: what was saved counts, then what the server has
 

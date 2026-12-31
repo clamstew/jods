@@ -107,6 +107,14 @@ const takeHole = (at: Place, value: any): any => {
   return end;
 };
 
+/** Does a field of the server show something else than at the start? Then somebody was faster than our script. */
+const typed = (el: any, n: string): boolean => {
+  const all = [...(el.options || [])];
+  return el[n] !== (el.options
+    ? (all.filter((o) => o.defaultSelected).pop() || (el.multiple ? 0 : all.find((o) => !o.disabled)))?.value ?? ""
+    : el["default" + n[0].toUpperCase() + n.slice(1)] ?? el[n]);
+};
+
 /**
  * Makes the Inst of `result` with the elements that the server sent. Everything else is new, so the page is what
  * `jods/html` draws, whatever space and comments the server had. Its texts only say if this is the same template:
@@ -137,7 +145,7 @@ const adopt = (result: any, at: Place, nested?: boolean): any => {
   if (!walk(t.root.parentNode || t.root, at, own) || (!nested && (!clear(at) || at.n))) return;
   if (nested && !own[0]) own.push(put(at, document.createTextNode(""))); // it needs a node to have a place among others
   const inst = Object.assign(Object.create(Inst.prototype), { t, s: strings, k: values[t.key] ?? undefined, v: [], n: own, at: els });
-  inst.set(values, 2);
+  inst.set(values, 1, typed);
   return inst;
 };
 
@@ -151,8 +159,13 @@ export function html(strings: TemplateStringsArray, ...values: HtmlValue[]): Htm
   const r: any = new Result(strings, values);
   // The first drawing takes over what is there already. If that is something else, it is replaced.
   r[jodsRender] = (root: any) => {
-    const n = root[ROOT] === undefined && root.firstChild, sent = n && root.firstElementChild, made = n && adopt(r, { p: root, n, b: "", m: mine(values, new Set()) });
-    if (made) return void (root[ROOT] = made);
+    const n = root[ROOT] === undefined && root.firstChild, sent = n && root.firstElementChild;
+    if (n) {
+      root[ROOT] = null; // once: after an error, or when a setter in here draws this place again, all of it is new
+      const made = adopt(r, { p: root, n, b: "", m: mine(values, new Set()) });
+      if (root[ROOT]) return;
+      if (made) return void (root[ROOT] = made);
+    }
     if (sent) (html as any).miss?.(root); // see html-hydrate.dev.ts
     paint(root, r);
   };

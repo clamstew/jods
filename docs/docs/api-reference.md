@@ -34,7 +34,7 @@ counter.tags.push("even");
 counter.note = "Keys can be added later";
 ```
 
-**Dates, maps, sets and class instances** can be in a store, but a change inside them does not update the page. Put in a new one: `s.tags = new Set([...s.tags, "red"])`. Lists and plain objects need no such step, and saving keeps them as they are. Frozen objects, for example from Immer or Apollo Client, can be changed in a store too: it takes a copy of them.
+**Dates, maps, sets and class instances** can be in a store, but a change inside them does not update the page. Put in a new one: `s.tags = new Set([...s.tags, "red"])`. Lists and plain objects need no such step, and saving keeps them as they are. Frozen objects, for example from Immer or Apollo Client, can be changed in a store too: it takes a copy of them, and a getter in it becomes its value. With Immer, give it a copy too: `s.rows = produce(json(s.rows), ...)`. Otherwise it freezes what is in the store.
 
 **Symbol keys** are for your own notes. A change to one is not a change of the store: nobody hears of it, and `json()` leaves it out. A nested store under a Symbol key keeps its own readers.
 

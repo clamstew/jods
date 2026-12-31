@@ -34,7 +34,7 @@ counter.tags.push("even");
 counter.note = "On peut ajouter des clés plus tard";
 ```
 
-**Les dates, les `Map`, les `Set` et les instances de classes** peuvent être dans un store, mais un changement à l'intérieur ne met pas la page à jour. Mettez-en un nouveau : `s.tags = new Set([...s.tags, "red"])`. Les listes et les objets simples n'ont pas besoin de cela, et restent tels quels une fois enregistrés. Les objets gelés, par exemple ceux d'Immer ou d'Apollo Client, peuvent aussi être modifiés dans un store : il en prend une copie.
+**Les dates, les `Map`, les `Set` et les instances de classes** peuvent être dans un store, mais un changement à l'intérieur ne met pas la page à jour. Mettez-en un nouveau : `s.tags = new Set([...s.tags, "red"])`. Les listes et les objets simples n'ont pas besoin de cela, et restent tels quels une fois enregistrés. Les objets gelés, par exemple ceux d'Immer ou d'Apollo Client, peuvent aussi être modifiés dans un store : il en prend une copie, et un getter y devient sa valeur. Avec Immer, donnez-lui aussi une copie : `s.rows = produce(json(s.rows), ...)`. Sinon, il gèle ce qui est dans le store.
 
 **Les clés Symbol** servent à vos propres notes. En changer une n'est pas un changement du store : personne n'est prévenu, et `json()` l'omet. Un store imbriqué sous une clé Symbol garde ses propres lecteurs.
 
