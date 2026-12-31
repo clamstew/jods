@@ -44,6 +44,70 @@ it("what somebody has chosen stays when something else is drawn", () => {
   expect(select.value).toBe("s"); // it shows what the store has again, so it follows
 });
 
+it("what somebody has chosen again stays too", () => {
+  const s = store({ size: "s", n: 0 }), root = document.createElement("div");
+  const draw = () => render(root, html`<select value=${s.size}><option>s</option><option>m</option></select><input value=${s.size} />${s.n}`);
+  draw();
+  const [select, input] = root.querySelectorAll<HTMLInputElement>("select, input");
+  for (const text of ["m", "s"]) {
+    select.value = input.value = text;
+    if (text === "m") s.size = text; // saved
+    s.n++;
+    draw();
+    expect([select.value, input.value]).toEqual([text, text]); // "s" was there before "m", but now a person wants it
+  }
+  s.size = "l";
+  draw();
+  expect(input.value).toBe("s");
+});
+
+it("a choice moves with its option", () => {
+  const s = store({ last: "Bern", cities: ["Bern", "Basel", "Zug"] }), root = document.createElement("div");
+  const draw = () => render(root, html`<select value=${s.last}>${s.cities.map((x) => html`<option>${x}</option>`)}</select>`);
+  draw();
+  const select = root.querySelector("select")!;
+  select.value = "Zug";
+  s.last = "Zug";
+  s.cities = ["Zug", "Bern", "Basel"];
+  draw();
+  expect(select.value).toBe("Zug"); // was "Basel", the one that is at its place now
+});
+
+it("a <select> shows what the store has, or what a person has chosen since then: random programs", () => {
+  for (let seed = 1; seed <= 400; seed++) {
+    let n = seed * 7919;
+    const pick = (most: number) => (n = (n * 48271) % 2147483647) % most, names = ["a", "b", "c", "d"];
+    const some = () => names.filter(() => pick(3)).sort(() => pick(3) - 1);
+    const s = store({ is: "a", n: 0, names: some() }), root = document.createElement("div"), key = pick(2);
+    const draw = () => render(root, html`<select value=${s.is}>${s.names.map((x) => (key ? html`<option key=${x}>${x}</option>` : html`<option>${x}</option>`))}</select>${s.n}`);
+    const has = (x: string) => (s.names.includes(x) ? x : "");
+    let was = s.is, own: string | null = null, shown = has(was);
+    const log: string[] = [];
+    draw();
+    const select = root.querySelector("select")!;
+    for (let step = 0; step < 12; step++) {
+      const options = [...select.options].map((x) => x.value), to = options[pick(options.length || 1)];
+      if (pick(2) && to && to !== select.value) {
+        select.value = own = to;
+        if (to === shown) own = null; // back to what we show: nobody can tell
+        log.push("chooses " + to);
+      }
+      const what = pick(5);
+      if (what === 0) s.is = names[pick(4)];
+      if (what === 1) s.names = some();
+      if (what === 2) (s.is = select.value || s.is), (s.names = some());
+      if (what === 3) s.is = select.value || s.is;
+      s.n++;
+      log.push(`${s.is} of ${s.names}`);
+      draw();
+      if (own === was || (own && !has(own))) own = null; // it is saved, or not there any more
+      shown = own ? "?" : has(s.is);
+      expect(select.value, `program ${seed}: ${log.join(" | ")}`).toBe(own ?? shown);
+      was = s.is;
+    }
+  }
+});
+
 it("a list that is used directly shows what was added to it", () => {
   const s = store({ tags: ["a"] }), root = document.createElement("div"), draw = () => render(root, html`<p>${s.tags}</p>`);
   draw();

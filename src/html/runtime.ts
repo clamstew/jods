@@ -219,14 +219,14 @@ export class Inst {
   set(v: readonly any[], first?: number): void {
     const old = this.v, { parts, field } = this.t, w: any = field && (this.w ||= []);
     // had: what the fields show now. When the options of a <select> change below, the browser chooses one of them by itself.
-    const had = field && !first && parts.map((p, i) => p.live && this.at[i][p.n]);
+    const had = field && !first && v.some((x, i) => typeof x !== "function" && (x !== old[i] || Array.isArray(x))) && parts.map((p, i) => p.live && this.at[i][p.n]);
     this.v = v;
     for (let i = 0; i < parts.length; i++) {
       const { i: hole, t, n, g, live } = parts[i], el = this.at[i], was = g ? g(old) : old[hole];
       let x = g ? g(v) : v[hole];
       // A property is compared with what the element has now: someone may have typed.
       // A list can have changed inside, and so can the options of a <select>.
-      if (!first && t !== "." && x === was && !Array.isArray(x) && !(live && el.options)) continue;
+      if (!first && t !== "." && x === was && !Array.isArray(x) && !(live && had && el.options)) continue;
       if (t === "@") {
         const is = typeof x === "function";
         if (is !== (typeof was === "function")) el[is ? "addEventListener" : "removeEventListener"](n, this);
@@ -240,9 +240,16 @@ export class Inst {
         let a = t === "?" ? !!x : x;
         if (typeof a === "boolean" && !/^aria-/i.test(n)) a = a ? "" : null; // in aria-hidden, "true" and "false" are texts
         if (a == null) el.removeAttribute(n);
-        else el.setAttribute(n, a);
+        else if (x !== was || el.getAttribute(n) !== "" + a) el.setAttribute(n, a);
         // What the field shows follows the store until someone types. It does again when the store has that text.
-        if (!live || (had && had[i] !== live(was) && had[i] !== w[i])) continue;
+        if (!live) continue;
+        if (had && had[i] !== live(was) && had[i] !== w[i]) {
+          if (el[n] !== had[i]) el[n] = had[i]; // the options moved, and the choice moves with them, if it is still there
+          if (el[n] === had[i]) {
+            w[i] = 0; // when someone chooses again what we showed before, it is not ours
+            continue;
+          }
+        }
         x = live(x);
         if (el.localName === "textarea") el.defaultValue = x;
       }
