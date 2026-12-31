@@ -49,6 +49,7 @@ export type Template = {
   key: number; // key: the number of the value that is the key, or one that no value has
   parts: Part[]; // parts: properties are last, as `.value` of a <select> needs its options
   up: boolean; // up: it has a component
+  field?: boolean; // field: it has a field that follows the store until someone types
 };
 /** What a hole shows, one by one: an Inst, or { n: [node], root: node } for a node of the app. */
 type Shown = any;
@@ -165,7 +166,7 @@ const parse = (strings: TemplateStringsArray, svg: boolean): Template => {
       p.at = [];
       for (let n = p.el, before; n !== root; n = before || n.parentNode) p.at.unshift(!(before = n.previousSibling));
     }
-    return { root, key, parts, up };
+    return { root, key, parts, up, field: parts.some((p) => p.live) };
   };
   return build(all, svg);
 };
@@ -186,6 +187,7 @@ export class Inst {
   declare root: any; // root: its nodes, until they are on the page
   declare n: Node[]; // n: its own nodes, without what its holes show
   declare at: any[]; // at: the node of each part
+  declare w?: any[]; // w: what each field made of its value. A <select> has "" when no option fits
   constructor(result: HtmlResult, svg: boolean, top?: number) {
     const t = (this.t = template(result.strings, svg)), root: any = (this.root = t.root.cloneNode(true));
     this.s = result.strings;
@@ -215,13 +217,17 @@ export class Inst {
   }
   /** Draws the values that are not the same as before. first: all of them. */
   set(v: readonly any[], first?: number): void {
-    const old = this.v, { parts } = this.t;
+    const old = this.v, { parts, field } = this.t, w: any = field && (this.w ||= []);
+    // had: what the fields show now. When the options of a <select> change below, the browser chooses one of them by itself.
+    const had = field && !first && v.some((x, i) => typeof x !== "function" && (x !== old[i] || Array.isArray(x))) && parts.map((p, i) => p.live && this.at[i][p.n]);
     this.v = v;
     for (let i = 0; i < parts.length; i++) {
       const { i: hole, t, n, g, live } = parts[i], el = this.at[i], was = g ? g(old) : old[hole];
       let x = g ? g(v) : v[hole];
+      const one = had && live && el.type === "select-one"; // where several can be chosen, `value` is only the first of them
       // A property is compared with what the element has now: someone may have typed.
-      if (!first && t !== "." && x === was) continue;
+      // A list can have changed inside, and so can the options of a <select>.
+      if (!first && t !== "." && x === was && !Array.isArray(x) && !one) continue;
       if (t === "@") {
         const is = typeof x === "function";
         if (is !== (typeof was === "function")) el[is ? "addEventListener" : "removeEventListener"](n, this);
@@ -235,15 +241,24 @@ export class Inst {
         let a = t === "?" ? !!x : x;
         if (typeof a === "boolean" && !/^aria-/i.test(n)) a = a ? "" : null; // in aria-hidden, "true" and "false" are texts
         if (a == null) el.removeAttribute(n);
-        else el.setAttribute(n, a);
+        else if (x !== was || el.getAttribute(n) !== "" + a) el.setAttribute(n, a);
         // What the field shows follows the store until someone types. It does again when the store has that text.
-        if (!live || (!first && el[n] !== live(was))) continue;
+        if (!live) continue;
+        if (had && had[i] !== live(was) && had[i] !== w[i]) {
+          if (one && el[n] !== had[i]) el[n] = had[i]; // the options moved, and the choice moves with them, if it is still there
+          if (!one || el[n] === had[i]) {
+            w[i] = 0; // when someone chooses again what we showed before, it is not ours
+            continue;
+          }
+        }
         x = live(x);
         if (el.localName === "textarea") el.defaultValue = x;
       }
-      if (el[n] === x) continue;
-      if (n === "value") setValue(el, x);
-      else el[n] = x;
+      if (el[n] !== x) {
+        if (n === "value") setValue(el, x);
+        else el[n] = x;
+      }
+      if (live) w[i] = el[n];
     }
   }
 }
