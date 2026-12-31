@@ -67,10 +67,11 @@ class Turn extends Map<any, [node: any, was: any, had: string[]]> implements Ste
     return [...this].flatMap(([o, [, was]]) => this.differ(was, o).map((k): [any, any, any] => [o, k, valueAt(o, k)]));
   }
   /** old: what was in the place of `v` before this turn, if `v` came in this turn. The two are compared then, not `v` with how it came. */
-  shows(v = this.root, old = v, seen = new Set()): any {
-    const o = bare(v), was = this.get(bare(old))?.[1] || bare(old);
-    if (!list(o) || seen.has(o)) return;
-    seen.add(o);
+  shows(v = this.root, old = v, seen = new Map<any, Set<any>>()): any {
+    const o = bare(v), from = bare(old), was = this.get(from)?.[1] || from, olds = seen.get(o); // seen: what it was compared with. It can be at two places
+    if (!list(o) || olds?.has(from)) return;
+    if (olds) olds.add(from);
+    else seen.set(o, new Set([from]));
     if (was !== o && this.differ(was, o, 1, true).length) return 1;
     const had = was !== o && new Set(Object.keys(was).map((k) => raw(valueAt(was, k))));
     return Object.keys(o).some((k) => {
@@ -80,16 +81,16 @@ class Turn extends Map<any, [node: any, was: any, had: string[]]> implements Ste
   }
   /** Another store that is not in this one, before or after this turn, is not ours. It may have been in it long ago. */
   only(s: any) {
-    const seen = new Set(), look = (v: any): any => {
-      const o = bare(v);
-      if (!list(o) || seen.has(o)) return;
-      seen.add(o);
-      for (const x of [o, this.get(o)?.[1]]) for (const k in x) look(valueAt(x, k));
+    const inside = (before?: number) => {
+      const seen = new Set(), look = (v: any): any => {
+        const o = bare(v), x = (before && this.get(o)?.[1]) || o;
+        if (list(o) && !seen.has(o) && seen.add(o)) for (const k in x) look(valueAt(x, k));
+      };
+      look(this.root);
+      return seen;
     };
-    for (const [o, [n]] of this) if (n.s !== s) {
-      if (!seen.size) look(this.root);
-      if (!seen.has(n.s.x.o)) this.delete(o);
-    }
+    let all: Set<any>[] | undefined;
+    for (const [o, [n]] of this) if (n.s !== s && !(all ||= [inside(1), inside()]).some((x) => x.has(n.s.x.o))) this.delete(o);
   }
   join(next: any) {
     if (next instanceof Turn) for (const [o, had] of next) if (!this.has(o)) this.set(o, [...had]);

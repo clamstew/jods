@@ -45,7 +45,7 @@ export const page = (connect: () => Link, r: Recorder): Stop => {
         // The server looked at its clock at some time between our question and now. That can be long, if a phone slept or the network
         // is slow. Then ask once more, and after that only what is certain counts. Less than a minute is no wrong clock. So what we know of
         // it stays the same from one time to the next, and all tabs of a device agree
-        const wrong = time(r) - m.now!, took = Date.now() - asked;
+        const wrong = time(r) - m.now!, took = Math.max(0, Date.now() - asked); // 0: somebody has set the clock back meanwhile
         if ((slow = !slow && took > 6e4)) return lost();
         r.clock((r.ahead || 0) + (Math.abs(wrong) > took + 6e4 ? wrong : 0));
       }

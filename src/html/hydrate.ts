@@ -108,12 +108,9 @@ const takeHole = (at: Place, value: any): any => {
 };
 
 /** Does a field of the server show something else than at the start? Then somebody was faster than our script. */
-const typed = (el: any, n: string): boolean => {
-  const all = [...(el.options || [])];
-  return el[n] !== (el.options
-    ? (all.filter((o) => o.defaultSelected).pop() || (el.multiple ? 0 : all.find((o) => !o.disabled)))?.value ?? ""
-    : el["default" + n[0].toUpperCase() + n.slice(1)] ?? el[n]);
-};
+// A copy of a <select> has what the browser chooses at the start
+const typed = (el: any, n: string): boolean =>
+  el[n] !== (el.options ? el.cloneNode(true)[n] : el["default" + n[0].toUpperCase() + n.slice(1)] ?? el[n]);
 
 /**
  * Makes the Inst of `result` with the elements that the server sent. Everything else is new, so the page is what
