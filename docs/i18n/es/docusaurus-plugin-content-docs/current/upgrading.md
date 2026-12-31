@@ -37,6 +37,7 @@ Estos lanzan un error, y TypeScript los muestra:
 | `static hydrate = true` | Bórralo. Con `html` de `jods/html/hydrate`, cada elemento adopta el HTML que ya está ahí |
 | `batch()`, para que los suscriptores se ejecuten una vez | Ya no hace falta para eso. Novedad: cuando termina, la página también está dibujada. Úsalo donde la línea siguiente necesita la página nueva, por ejemplo para enfocar un campo nuevo |
 | `useJods()` u `onUpdate()` que lee un elemento de una lista | Se ejecuta cuando cambia cualquier lugar de esa lista, así que algo más a menudo |
+| `jobs.shift() === job`, o `structuredClone(jobs.shift())` | Lo que devuelven `shift()`, `pop()` y `splice()` sigue siendo parte del store, igual que `jobs[0]`, para que puedas cambiarlo y volver a ponerlo. Compara un `id`, y usa `json(row)` para una copia |
 
 ### Saltar la primera ejecución {#skip-first}
 

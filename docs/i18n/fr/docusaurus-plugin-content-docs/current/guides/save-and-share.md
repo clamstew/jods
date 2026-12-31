@@ -115,7 +115,7 @@ class OnlineSign extends JodsElement {
 }
 ```
 
-`server()` y met fin.
+`server()` y met fin. Si le réseau disparaît sans prévenir, `server.open` s'en aperçoit en 30 secondes au plus.
 
 **Votre application enregistrait avant avec `jods/persist` ?** `jods/live` ne le lit pas tout seul. [Ces lignes](../upgrading#saved-data) le reprennent une fois.
 

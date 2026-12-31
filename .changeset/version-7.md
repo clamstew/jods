@@ -2,7 +2,7 @@
 "jods": major
 ---
 
-Version 7: one counter in the core instead of lists of listeners. The store is 0.8 kB smaller (gzip), and a page with elements and templates 0.9 kB. [Upgrading to version 7](https://jods.run/upgrading) has every difference with an example.
+Version 7: one counter in the core instead of lists of listeners. The store is 0.8 kB smaller (gzip), and a page with elements and templates 0.7 kB. [Upgrading to version 7](https://jods.run/upgrading) has every difference with an example.
 
 **Who listens hears once, when your code is done.** `s.first = "Ada"; s.last = "Lovelace"` calls a subscriber once, a moment later, and not twice inside of the assignments. Is the next line of your code in need of it, for example in a test? Call `flush()` from `jods`. An error in a subscriber is printed, and the assignment goes on.
 
@@ -14,9 +14,11 @@ Version 7: one counter in the core instead of lists of listeners. The store is 0
 
 **One import for a component.** `jods/web` has everything of `jods`, `jods/element` and `jods/html`: `import { define, html, store } from "jods/web"`. The other entries stay.
 
+**A row that `splice()`, `pop()` or `shift()` took out can be changed and put back.** Until now the page showed such a change, but `json()`, undo and saving did not have it. So it is not the plain object any more that you once put in: compare an `id`, and take `json(row)` for a copy.
+
 **`batch()` draws the page before it returns.** It is not needed any more for one call instead of many.
 
-**`jods/persist` has one function.** `persist(todos, "todos")` keeps a store on this device, with the same call as in `jods/persist/local`, and what version 6 has saved under that key is loaded. It adds 1.7 kB (gzip). Two tabs can change the same list at the same moment and both changes stay, and `history()` takes back only what was done in this tab:
+**`jods/persist` has one function.** `persist(todos, "todos")` keeps a store on this device, with the same call as in `jods/persist/local`, and what version 6 has saved under that key is loaded. It adds 1.8 kB (gzip). Two tabs can change the same list at the same moment and both changes stay, and `history()` takes back only what was done in this tab:
 
 ```js
 import { store } from "jods";

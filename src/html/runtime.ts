@@ -220,7 +220,7 @@ export class Inst {
   set(v: readonly any[], first?: number, typed?: (el: any, n: string) => boolean): void {
     const old = this.v, w = (this.w ||= []), { parts, field } = this.t, all = first || this.e; // e: it ended with an error, so not every place shows what is in `v`
     // had: what the fields show now. Later the options of a <select> can be others, and then the browser chooses one of them by itself
-    const had = field && !first && v.some((x, i) => typeof x !== "function" && (x !== old[i] || Array.isArray(x))) && parts.map((p, i) => p.live && this.at[i][p.n]);
+    const had = field && !first && (this.e || v.some((x, i) => typeof x !== "function" && (x !== old[i] || Array.isArray(x)))) && parts.map((p, i) => p.live && this.at[i][p.n]);
     this.v = v;
     this.e = 1;
     for (let i = 0; i < parts.length; i++) {
@@ -228,7 +228,7 @@ export class Inst {
       let x = g ? g(v) : v[hole];
       const one = had && live && el.type === "select-one"; // where several can be chosen, `value` is only the first of them
       // A property is compared with what the element has now: someone may have typed. A list can have changed inside
-      if (!all && t !== "." && x === was && !Array.isArray(x) && !one) continue;
+      if (!all && t !== "." && x === was && !Array.isArray(x) && !one && (!g || live)) continue; // g: a list in the middle of a text is in `was` as it is now
       if (t === "@") {
         const is = typeof x === "function";
         if (all || is !== (typeof was === "function")) el[is ? "addEventListener" : "removeEventListener"](n, this);
@@ -256,9 +256,12 @@ export class Inst {
         x = live(x);
         if (el.localName === "textarea") el.defaultValue = x;
       } else if (n === "value" && "defaultValue" in el) x ??= ""; // not the word "undefined" in a field
-      if (el[n] !== x) {
+      const has = el[n];
+      // The browser can write our text in its own way, for example HTML or an address. If that is still there, it stays: all of the HTML would be new, and a frame loads again
+      if (has !== x && !(t === "." && n !== "value" && w[i]?.[0] === x && has === w[i][1])) {
         if (n === "value") setValue(el, x);
         else el[n] = x;
+        if (t === "." && typeof x === "string") w[i] = [x, el[n]]; // our text, and what became of it
       }
       if (live) w[i] = el[n];
     }

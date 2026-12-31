@@ -25,7 +25,10 @@ const hints: typeof G.live = {
   },
   refused(ops: Op[], now) {
     // If somebody else changed it later, it is as it should be
-    for (const op of ops) if (!(now(op[2])?.[0] > op[0])) hint("no", op[2], `The server did not take the change of ${name(op[2])}. It has the value from before again. See canWrite of serve()`);
+    for (const op of ops) {
+      const is = now(op[2]);
+      if (!is || is[0] < op[0] || (is[0] === op[0] && is[1] <= op[1])) hint("no", op[2], `The server did not take the change of ${name(op[2])}. It has the value from before again. See canWrite of serve()`);
+    }
   },
   twice(to, k, from) {
     const here = [...place(to), k];

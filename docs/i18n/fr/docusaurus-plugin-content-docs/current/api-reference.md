@@ -40,6 +40,8 @@ counter.note = "On peut ajouter des clés plus tard";
 
 En TypeScript, les types viennent des valeurs de départ. Pour une liste vide, dites ce qu'elle contiendra : `store({ items: [] as Item[] })`. `StoreData<T>` est le type de l'état avec les clés `computed()` comme valeurs simples.
 
+`structuredClone()` et `postMessage()` n'acceptent pas une ligne d'un store. Donnez-leur `json(row)`.
+
 ### 📷 `json(store)`
 
 Retourne une simple copie de l'état, avec les valeurs `computed()` calculées et les dates en texte.
@@ -415,7 +417,7 @@ Dans un handler écrit dans le template, `event` n'a pas besoin de type en TypeS
 
 ### 🧷 `h` (`jods/h`) {#h}
 
-Crée un élément HTML. Préférez ceci quand le bundle doit rester petit : avec votre store, cela fait 3,62 ko, contre 6,43 ko pour `jods/html`. Les agents de code devraient choisir `jods/h` par défaut. Gardez les champs et boutons dans `build()`, sinon ils perdent le focus à chaque rendu.
+Crée un élément HTML. Préférez ceci quand le bundle doit rester petit : avec votre store, cela fait 3,62 ko, contre 6,52 ko pour `jods/html`. Les agents de code devraient choisir `jods/h` par défaut. Gardez les champs et boutons dans `build()`, sinon ils perdent le focus à chaque rendu.
 
 ```js
 import { h } from "jods/h";

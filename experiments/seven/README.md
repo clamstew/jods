@@ -27,23 +27,23 @@ All against 6.2.1. With 6.2.3 a page that saves has 4 to 7 B more.
 
 | | 6.2.1 | 7 |
 | --- | --- | --- |
-| Store | 2,981 B | 2,183 B |
-| Page: store, element, `html` | 7,266 B | 6,430 B |
-| The same page, and it saves its data | 8,753 B | 8,005 B |
-| That page, with undo | 10,142 B | 9,684 B |
-| The first page, saved and shared with everybody | 12,477 B | 13,244 B |
-| The to-do app of the scorecard ([#683](https://github.com/clamstew/jods/issues/683)), all of its JavaScript | 7,713 B | 6,886 B |
-| The ten small apps of the agent benchmark, all together ([`compare/ten.mjs`](./compare/ten.mjs)) | 104.9 kB | 94.1 kB |
+| Store | 2,981 B | 2,217 B |
+| Page: store, element, `html` | 7,266 B | 6,516 B |
+| The same page, and it saves its data | 8,753 B | 8,087 B |
+| That page, with undo | 10,142 B | 9,770 B |
+| The first page, saved and shared with everybody | 12,477 B | 13,486 B |
+| The to-do app of the scorecard ([#683](https://github.com/clamstew/jods/issues/683)), all of its JavaScript | 7,713 B | 6,969 B |
+| The ten small apps of the agent benchmark, all together ([`compare/ten.mjs`](./compare/ten.mjs)) | 104.9 kB | 95.5 kB |
 
-The repairs after the reviews (see below) cost 267 B in the store, about 460 B on a page, and about 790 B on one that saves. A part of them repairs what 6.2.3 does wrong too.
+The repairs after the reviews (see below) cost about 300 B in the store, 550 B on a page, and 870 B on one that saves. A part of them repairs what 6.2.3 does wrong too.
 
-In the scorecard, the same to-do app with Lit has 6,796 B, so 90 less. None of the seven other libraries there brings the changes of other people, or has undo.
+In the scorecard, the same to-do app with Lit has 6,796 B, so 170 less. None of the seven other libraries there brings the changes of other people, or has undo.
 
 **The same team board** with offline, live and undo, whole app ([`compare/`](./compare)):
 
 | | gzip | lines on the page |
 | --- | --- | --- |
-| jods 7 | 15.4 kB | 32 |
+| jods 7 | 15.7 kB | 32 |
 | Preact and Yjs | 35.2 kB | 56 |
 
 Both pass the same 20 checks in a browser, with two people, a tunnel and a server that is killed ([`blind/check.mjs`](./blind/check.mjs)). Yjs can do more: it merges two edits in one text letter by letter.
@@ -52,7 +52,7 @@ Both pass the same 20 checks in a browser, with two people, a tunnel and a serve
 
 | | lines to review | JavaScript, gzip | wrong in 60 random programs |
 | --- | --- | --- | --- |
-| Three with jods 7 | 55, 58, 59 | 15.4 kB | 0, 0, 0 |
+| Three with jods 7 | 55, 58, 59 | 15.7 kB | 0, 0, 0 |
 | Two by hand, with `ws` | 206, 208 | 2.6 kB | 1, 1 |
 | One with Yjs | 191 | 27.0 kB | 1, and 12 with two texts side by side |
 
@@ -176,7 +176,7 @@ To compare the data at the end is not enough: by then most things are right agai
 
 Besides: `random/by-hand.mjs` and `random/connection.mjs` (single cases), `app/test.mjs` (a real server that is killed and started again), `page/test.mjs`, `usage-test.mjs` (runs the code of the guide), `blind/away.mjs` (how long the page needs after an outage: at most 7.5 seconds after 120 without a server). All that open a browser take another one with `BROWSER=firefox`: see [`browser.mjs`](./browser.mjs). I broke the code on purpose in many places to see that the checks notice it.
 
-## What twelve reviewers found
+## What fifteen reviewers found
 
 On December 31 eight new agents read the branch, each one part of it: the core, saving, undo, the server, elements and `html`, the docs as a newcomer, the way from 6.x, and other libraries. They wrote programs of their own. All of it is in [#707](https://github.com/clamstew/jods/issues/707), with what is repaired and what is open, and their programs are on the branch [`claude/seven-reviews`](https://github.com/clamstew/jods/tree/claude/seven-reviews/experiments/seven/reviews).
 
@@ -200,7 +200,19 @@ All that is serious is repaired, each with a test that fails without the repair:
 
 **In the evening one more agent** looked at the same repairs for 6.x (#708, #709). It found that my repair of `<select>` took away what a person had chosen: save "Basel", choose "Bern" again, and the next render went back to "Basel". 7.0 had that too, for about an hour. Now a small model of what a person sees checks it with random programs, in Chromium, Firefox and WebKit: 72,000 renders, none wrong. The second form of the repair had a mistake too: a `<select multiple>` kept only one of several choices.
 
-These are repaired too, with a test each. What is not, is under "Known limits". The second round found fewer serious things than the first, but not none. Before 7.0 is released, people who did not write it should try to break it once more.
+**A third round the same evening:** one agent read the repairs of that day, one looked at React, Preact and HTML from a server, and one built a planning board for a team from the docs alone and drove it with two people and two tabs. They found about 25 mistakes more. Four had come in with repairs of that day. The worst was old, 6.2.3 has it too, and the board found it within minutes:
+
+```js
+const [card] = board.cards.splice(0, 1);
+card.column = "done"; // on the page, but not in json(), not in undo, and gone after a reload
+board.cards.splice(3, 0, card);
+```
+
+Two others stopped saving, or changed something only on this page, when an object is at two places or moves in the same turn. The random programs had not done that: they never put a row that they still held at another place.
+
+Then two of the three looked at each other's repairs, and found two small mistakes in them, and one slow place: `s.rows = s.rows.filter(…)` with 10,000 shared rows took more than a second. It takes about 50 ms now.
+
+All of this is repaired too, with a test each. What is not, is under "Known limits" and in #707. **Each round has found something serious, so there is more.** Before 7.0 is released, people who did not write it should try to break it again, best by building real apps with it.
 
 ## What an independent review found before that
 
@@ -232,6 +244,7 @@ Clay asked for a second look by another model. It got my ideas before I built th
 - `persist()` uses `localStorage`, so about 5 MB
 - `jods/persist`: a tab that empties the storage, changes nothing and stays open can write its changes of the last minute into what another tab saves next. So change the store too, or load the page again
 - `jods/persist`: undo takes back an older step when another tab took the row of the last step out and put it back
+- `jods/live`: you change things in a card, somebody else deletes the card, and you press Undo: all that you did in the card is taken back at once, together with your last step that can be seen. If the card comes back, it is there without that
 - Everybody who connects can read the whole store: one store for each room
 - A list or an object from `static props` that is put into a store is the same one for all elements in production, and one for each in development. Development says that once
 - To open the page itself without a connection needs a service worker. That is not part of this
