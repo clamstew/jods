@@ -72,5 +72,20 @@ await show("6. render() of jods/html/hydrate keeps the elements of the server", 
   server.render(root, server.html`<button>${"Buy"}</button>`);
   return button === root.querySelector("button");
 });
+await show("7. a row that splice() took out, changed and put back: json() and the page say the same", "done done", () => {
+  const s = store({ cards: [{ id: 1, column: "todo" }, { id: 2, column: "todo" }] }); json(s);
+  const [card] = s.cards.splice(0, 1); card.column = "done"; s.cards.push(card);
+  return `${s.cards[1].column} ${json(s).cards[1].column}`;
+});
+await show("8. .innerHTML= that the browser writes a little differently: the elements stay", true, async () => {
+  const s = store({ n: 0 }), el = await element(() => html`<i>${s.n}</i><div .innerHTML=${"<p>It&#39;s</p>"}></div>`), p = el.querySelector("p");
+  s.n++; await wait();
+  return p === el.querySelector("p");
+});
+await show("9. a list in the middle of an attribute: push()", "tags: a,b", async () => {
+  const s = store({ tags: ["a"] }), el = await element(() => html`<p title="tags: ${s.tags}"></p>`);
+  s.tags.push("b"); await wait();
+  return el.querySelector("p").title;
+});
 console.log(wrong ? `${wrong} wrong` : "all right");
 process.exit(wrong ? 1 : 0);

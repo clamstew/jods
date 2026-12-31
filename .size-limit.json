@@ -4,13 +4,13 @@
     "path": "dist/index.js",
     "import": "{ store }",
     "gzip": true,
-    "limit": "2.19 kB"
+    "limit": "2.22 kB"
   },
   {
     "name": "full main entry",
     "path": "dist/index.js",
     "gzip": true,
-    "limit": "3.55 kB"
+    "limit": "3.59 kB"
   },
   {
     "name": "a page: store, element and html",
@@ -21,14 +21,14 @@
       "dist/html.js": "{ html }"
     },
     "gzip": true,
-    "limit": "6.43 kB"
+    "limit": "6.52 kB"
   },
   {
     "name": "history entry",
     "path": "dist/history.js",
     "import": "*",
     "gzip": true,
-    "limit": "2.87 kB"
+    "limit": "2.88 kB"
   },
   {
     "name": "{ store } + history",
@@ -38,14 +38,14 @@
       "dist/history.js": "*"
     },
     "gzip": true,
-    "limit": "4.06 kB"
+    "limit": "4.09 kB"
   },
   {
     "name": "persist entry",
     "path": "dist/persist.js",
     "import": "*",
     "gzip": true,
-    "limit": "4.02 kB"
+    "limit": "4.04 kB"
   },
   {
     "name": "{ store } + persist",
@@ -55,14 +55,14 @@
       "dist/persist.js": "*"
     },
     "gzip": true,
-    "limit": "4.03 kB"
+    "limit": "4.06 kB"
   },
   {
     "name": "live entry",
     "path": "dist/live.js",
     "import": "*",
     "gzip": true,
-    "limit": "9.1 kB"
+    "limit": "9.3 kB"
   },
   {
     "name": "live/server entry",
@@ -72,7 +72,7 @@
     "ignore": [
       "node:fs"
     ],
-    "limit": "8.53 kB"
+    "limit": "8.68 kB"
   },
   {
     "name": "{ store } + history + live",
@@ -83,7 +83,7 @@
       "dist/live.js": "{ persist, sync }"
     },
     "gzip": true,
-    "limit": "10.87 kB"
+    "limit": "11.06 kB"
   },
   {
     "name": "stream entry",
@@ -97,7 +97,7 @@
     "path": "dist/web.js",
     "import": "{ store, JodsElement, html }",
     "gzip": true,
-    "limit": "6.43 kB"
+    "limit": "6.52 kB"
   },
   {
     "name": "element entry",
@@ -116,7 +116,7 @@
       "react-dom",
       "react/jsx-runtime"
     ],
-    "limit": "4.74 kB"
+    "limit": "4.77 kB"
   },
   {
     "name": "preact entry",
@@ -128,7 +128,7 @@
       "preact/hooks",
       "preact/jsx-runtime"
     ],
-    "limit": "4.08 kB"
+    "limit": "4.11 kB"
   },
   {
     "name": "h entry",
@@ -142,14 +142,14 @@
     "path": "dist/html.js",
     "import": "{ html, render }",
     "gzip": true,
-    "limit": "3.27 kB"
+    "limit": "3.32 kB"
   },
   {
     "name": "html/hydrate entry",
     "path": "dist/html-hydrate.js",
     "import": "{ html, render }",
     "gzip": true,
-    "limit": "4.23 kB"
+    "limit": "4.44 kB"
   },
   {
     "name": "list entry",

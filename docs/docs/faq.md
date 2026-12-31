@@ -302,7 +302,7 @@ html`${todos.items.map((item, index) => html`
 `)}`;
 ```
 
-Dragging like this does not work with the keyboard, so add buttons for up and down too.
+Dragging like this does not work with the keyboard, so add buttons for up and down too. A row that goes to another list is a new element there: after the move, [focus its button again](#focus-new-field).
 
 ### How do I focus a field that has just appeared? {#focus-new-field}
 

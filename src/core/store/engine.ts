@@ -63,8 +63,8 @@ export const top = (s: StoreSource): StoreSource => {
   while (s.up) s = s.up;
   return s;
 };
-/** Can this object not be changed in a store? It is frozen, or json() gave it out and will give it out again. */
-const cold = (v: any): boolean => Object.isFrozen(v) || !!G.copies?.get(v)?.out;
+/** Can this object not be changed in a store? It is frozen or sealed, or json() gave it out and will give it out again. */
+const cold = (v: any): boolean => !Object.isExtensible(v) || !!G.copies?.get(v)?.out;
 /** `v` is in `s` now, with all that is in it. seen: what was looked at. Gives `v`, or a copy if it is cold: what is in a store can be changed. */
 export const contains = (s: StoreSource, v: any, seen?: Map<any, any>): any => {
   const n = nodeOf(v); // 0: there is nothing in it. undefined: it is new
@@ -81,12 +81,13 @@ export const contains = (s: StoreSource, v: any, seen?: Map<any, any>): any => {
       for (const k of "whie") b[k]?.forEach((x: any) => (a[k] ||= new Set()).add(x) && x.q?.add(a)); // q: so that stop() finds it there
     }
   } else if (n === undefined && isPlain(v)) {
-    seen ||= Object.assign(new Map(), { of: v });
-    const had = seen.get(v), list = Array.isArray(v);
+    const outer = !seen, from = v, list = Array.isArray(v), is = cold(v);
+    seen ||= Object.assign(new Map(), { by: {} });
+    const had = seen.get(v);
     if (had) return had;
-    const is = cold(v);
     seen.set(v, (v = is ? (list ? [...v] : { ...v }) : v));
-    if (is) (thawed ||= new WeakMap()).set(v, seen);
+    if (is) (thawed ||= new WeakMap()).set(v, (seen as any).by);
+    if (is && outer) (seen as any).by.of = new WeakMap([[v, from]]);
     for (const k in v) {
       const x = list ? v[k as any] : valueAt(v, k), y = contains(s, x, seen); // a getter does not run
       if (x !== y) v[k] = y;
@@ -94,7 +95,7 @@ export const contains = (s: StoreSource, v: any, seen?: Map<any, any>): any => {
   }
   return v;
 };
-/** For each copy that contains() made: what all copies of that time have in common. of: what was written, as long as nobody changed one of them. */
+/** For each copy that contains() made: what all copies of that time have in common. of: the outermost of them, with what was written, as long as nobody changed one of them. Weak, or one row would keep all rows that came with it. */
 let thawed: WeakMap<object, any> | undefined;
 /** What is stored at `k`, without running a getter. */
 export const valueAt = (o: any, k: PropertyKey): any => Object.getOwnPropertyDescriptor(o, k)?.value;
@@ -194,7 +195,7 @@ export const wake = (n: Node, key?: PropertyKey, keys?: boolean): void => {
     n.a = gen;
   }
   const copy = G.copies?.get(n.o), frozen = thawed?.get(n.o);
-  if (frozen) frozen.of = 0;
+  if (frozen) frozen.of = undefined;
   if (copy) {
     copy.old = 1;
     if (copy.up) G.round++;
@@ -326,7 +327,7 @@ class Node implements Source {
           note(this, undefined, args);
           const out = v.apply(o, args);
           wake(this);
-          return out === o ? this.x : out;
+          return this.s.wrap(out); // what pop(), shift() and splice() take out is often changed and put back
         };
       if (Array.isArray(o) && /ndexOf|includes/.test(String(k))) return (x: any, ...more: any[]) => v.call(this.x, this.s.wrap(x), ...more); // a row from useJods() is found too
       if (G.cur && Object.hasOwn(o, k)) read(this, k);
@@ -340,7 +341,7 @@ class Node implements Source {
   set(o: any, k: string, v: any) {
     if (typeof k === "symbol") return Reflect.set(o, k, v); // a Symbol key is not in JSON. So nobody hears of it, and it is not saved, sent or taken back
     const old = Object.getOwnPropertyDescriptor(o, k), c = old?.value, from = raw(v);
-    if (from && thawed?.get(c)?.of === from) return true; // the same frozen object again
+    if (from && thawed?.get(c)?.of?.get(c) === from) return true; // the same frozen object again
     v = contains(this.s, from);
     if (process.env.NODE_ENV !== "production") checkStoreStateSerializable(v, path(this.s, o, k), this.s);
     // c: a computed value is read-only, unless it has a setter

@@ -108,12 +108,9 @@ const takeHole = (at: Place, value: any): any => {
 };
 
 /** Does a field of the server show something else than at the start? Then somebody was faster than our script. */
-const typed = (el: any, n: string): boolean => {
-  const all = [...(el.options || [])];
-  return el[n] !== (el.options
-    ? (all.filter((o) => o.defaultSelected).pop() || (el.multiple ? 0 : all.find((o) => !o.disabled)))?.value ?? ""
-    : el["default" + n[0].toUpperCase() + n.slice(1)] ?? el[n]);
-};
+// A copy of a <select> has what the browser chooses at the start
+const typed = (el: any, n: string): boolean =>
+  el[n] !== (el.options ? el.cloneNode(true)[n] : el["default" + n[0].toUpperCase() + n.slice(1)] ?? el[n]);
 
 /**
  * Makes the Inst of `result` with the elements that the server sent. Everything else is new, so the page is what
@@ -130,10 +127,12 @@ const adopt = (result: any, at: Place, nested?: boolean): any => {
       else if (p.nodeType === 3) node = takeText(at, p.data, true);
       else if (p.nodeType === 8) node = put(at, p.cloneNode());
       else {
+        // <table>${rows}</table>: the browser puts a <tbody> around the rows that a server sends
+        if (p.localName === "tr" && at.p.localName === "table" && clear(at) && at.n?.localName === "tbody" && !at.n.nextElementSibling) at.n = (at.p = at.n).firstChild;
         if (!clear(at) || (node = at.n)?.localName !== p.localName || at.m.has(node)) return;
         const inside: Place = { p: node, n: node.firstChild, b: "", m: at.m };
-        // Empty in the template: what the server put into a <textarea> is its value, and into a component what that renders
-        if ((p.firstChild || !/-|^textarea$/.test(p.localName)) && (!walk(p, inside) || !clear(inside) || inside.n)) return;
+        // Empty in the template: what the server put into a <textarea> is its value, into a component what that renders, and `.innerHTML=` or `.textContent=` say what is in it
+        if ((p.firstChild || !(/-|^textarea$/.test(p.localName) || t.parts.some((x) => x.el === p && x.t === "." && /^inner|^textC/.test(x.n)))) && (!walk(p, inside) || !clear(inside) || inside.n)) return;
         pass(at);
       }
       if (!node) return;
@@ -150,6 +149,17 @@ const adopt = (result: any, at: Place, nested?: boolean): any => {
 };
 
 /**
+ * Is this a component that waits for a prop from the one around it? A module that imports another one runs after it, so the
+ * outer component is often defined a little later, in the same turn. Without the prop, this HTML would look like another template.
+ */
+const early = (el: any): unknown => {
+  const all = el._pv && el.constructor.props;
+  if (!all || LATE in el || Object.keys(all).every((k) => /str|nu|boo/.test(typeof all[k]) || k in el._pv)) return;
+  for (let p = el; (p = p.parentNode || p.host); ) if (p.localName?.includes("-") && !customElements.get(p.localName)) return (el[LATE] = 1);
+};
+const LATE = Symbol(); // LATE: on a component: it has waited, once
+
+/**
  * What `render()` of an element returns. `null`, `undefined` and `false` show nothing.
  *
  * A render sets `.value` when the field shows something else, so keep what is typed in a store,
@@ -159,7 +169,8 @@ export function html(strings: TemplateStringsArray, ...values: HtmlValue[]): Htm
   const r: any = new Result(strings, values);
   // The first drawing takes over what is there already. If that is something else, it is replaced.
   r[jodsRender] = (root: any) => {
-    const n = root[ROOT] === undefined && root.firstChild, sent = n && root.firstElementChild;
+    const n = root[ROOT] === undefined && root.firstChild, sent = n && root.firstElementChild, el = root.host || root;
+    if (sent && early(el)) return void el.update();
     if (n) {
       root[ROOT] = null; // once: after an error, or when a setter in here draws this place again, all of it is new
       const made = adopt(r, { p: root, n, b: "", m: mine(values, new Set()) });

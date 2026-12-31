@@ -589,6 +589,8 @@ class NameField extends JodsElement {
 }
 ```
 
+**Load the script without `async`:** `<script type="module" src="/app.js"></script>` runs when all of the HTML is there. With `async` it can run in the middle of it, and then something is on the page twice.
+
 Without HTML from a server, `jods/html` does the same with less code. A `Node` that `render()` returns replaces what the server sent.
 
 ## Lit interop {#lit}

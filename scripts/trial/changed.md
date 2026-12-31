@@ -2,7 +2,7 @@
 
 3,184 tests of 6.2.1 run against 7.0. 1,119 of them failed at first. Most only needed a `flush()`, because subscribers run after the turn now. A script did that (`to-seven.mjs`); the rest was read one by one. 51 tests got another expectation or were removed. This is the list of what is really different, so it is also the list for "From 6 to 7" (#690).
 
-Tests of `persist` and `sync` are not in here: what they should say depends on question 3 of #681. They are in `still-failing.md`.
+Tests of `persist` and `sync` of 6.x are not in here: both are gone in 7.0, and their tests with them. What `jods/live` and `jods/persist` promise has tests of its own (`src/__tests__/live`, `src/__tests__/persist`).
 
 ## Another behaviour, with a test for the new one
 
