@@ -1,7 +1,7 @@
-import { expect, it, vi } from "vitest";
-import { store, flush, computed } from "../../index";
+import { expect, it } from "vitest";
+import { store, flush } from "../../index";
 import { html, render } from "../../html";
-import { define, JodsElement } from "../../element";
+import { define } from "../../element";
 
 it("shows a list of texts from the store after push", () => {
   const s = store({ tags: ["a", "b"] });

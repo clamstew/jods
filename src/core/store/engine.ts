@@ -129,14 +129,10 @@ export const watch = <T>(w: Watcher | 0, fn: () => T): T => {
   } finally {
     G.cur = before;
     // It failed, or read nothing, for example because of `if (paused) return`: it hears of everything in the stores that it read before
-    if (w && !(done && (w.l[0] || (w as any).fn))) {
-      const all = new Set<StoreSource>();
-      stores(old as Log, (s) => all.add(s));
-      all.forEach((s) => whole(w, s));
-    }
+    if (w && !(done && (w.l[0] || (w as any).fn))) stores(old as Log, (s) => whole(w, s));
   }
 };
-export const stop = (w: Watcher) => {
+export const stop = (w: Watcher, _?: any) => {
   w.on = 0;
   page.w.delete(w);
   link(w);
@@ -252,7 +248,7 @@ const each = (all: Set<any> | undefined, fn: (x: any) => void) => all?.forEach((
 const ask = (w: Watcher): void => {
   try {
     // It can change what it read. Then it runs once more, and waits for the next write.
-    for (let n = 2; w.on && (w.o || changed(w)); ) // on: it can stop itself
+    for (let n = 2; w.o || changed(w); )
       if (n--) w.f();
       else {
         G.hint?.(w); // this file has one build. The hint comes with the one for development
@@ -389,7 +385,8 @@ export const subscribe = (s: StoreSource | undefined, fn: () => void, quiet?: bo
   else w.f();
   w.on = 1;
   link(w);
-  const off: any = () => stop(w);
+  // It can stop itself, and what it read was written by then
+  const off: any = () => stop(w, (w.f = () => {}));
   if (Symbol.dispose) off[Symbol.dispose] = off; // using off = onUpdate(…): it ends with the block
   return off;
 };

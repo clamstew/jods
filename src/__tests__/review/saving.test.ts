@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { flush, json, onUpdate, store } from "../../index";
 import { history } from "../../history";
 import { persist as small } from "../../persist";
-import { persist as big, sync } from "../../live";
+import { persist as big } from "../../live";
 import { closeAll, device, later, open as openWith } from "../helpers/device";
 afterEach(() => { closeAll(); vi.restoreAllMocks(); localStorage.clear(); });
 const row = (id: any, more = {}) => ({ id, t: "row " + id, ...more });

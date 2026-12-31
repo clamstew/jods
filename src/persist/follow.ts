@@ -20,54 +20,28 @@ const both = (mine: any[], was: any[], now: any[]): any[] => {
   return out;
 };
 
-/** Puts what `turn` changed in `o` into `to`, an older version of it. */
-const put = (to: any, turn: any, o: any, was: any): void => {
-  if (Array.isArray(o)) {
-    const lists = [to, was, o].map((l) => l.map(raw)), ids = lists.every((l) => new Set(l.map((x: any) => x?.id ?? NODE)).size === l.length && !l.some((x: any) => x?.id == null));
-    const [a, b, c] = lists.map((l) => l.map((x: any) => (ids ? x.id : x))), rows = new Map([...c.map((k: any, i: number) => [k, lists[2][i]]), ...a.map((k: any, i: number) => [k, lists[0][i]])] as any);
-    to.splice(0, to.length, ...both(a, b, c).map((k) => rows.get(k)));
-  } else for (const k of turn.differ(was, o)) {
-    const now = Object.getOwnPropertyDescriptor(o, k);
-    if (now) Object.defineProperty(to, k, now);
-    else delete to[k];
-  }
-};
-let old: Map<any, any>; // what a step can bring back, and what is there now instead of it
 /**
- * Another tab did what is in `turn`. So it is in what was there before each undo step here too, or undo would take it back.
- * `rows = rows.filter(…)` puts a new list there, and undo brings the old one back. So that one gets it as well.
+ * Another tab did what is in `turn`. So it goes into everything that an undo step here can bring back, or undo would take it back.
+ * That is the copy of an object from before a step, and an object that a step has replaced: `rows = rows.filter(…)` puts a new list there.
  */
 export const also = (step: any, turn: any, steps: any[]): void => {
+  if (step !== steps[0]) return;
+  const old = new Map<any, any>(); // what can come back, and what is there now instead of it
   const pair = (a: any, b: any): void => {
     if (a === b || !kind(a) || kind(a) !== kind(b) || old.has(a)) return;
     old.set(a, b);
-    inside(a, b);
-  };
-  const inside = (a: any, b: any): void => {
-    if (kind(a) > 1) {
-      const rows = new Map(b.map((x: any) => [x?.id, x]));
-      for (const x of a) if (x?.id !== undefined) pair(raw(x), raw(rows.get(x.id)));
-    } else for (const k in a) pair(raw(valueAt(a, k)), raw(valueAt(b, k)));
-  };
-  const first = step === steps[0];
-  if (first) {
-    old = new Map();
-    for (const one of steps) for (const [o, [, was]] of one) inside(was, o);
-  }
-  for (const [o, [n, was]] of turn) {
-    const all = [o];
-    for (const [a, b] of old) {
-      let now = b;
-      for (let i = 9; i-- && old.has(now); ) now = old.get(now);
-      if (now === o) all.push(a);
+    const rows = kind(a) > 1 && new Map(b.map((x: any) => [x?.id, x]));
+    for (const k in a) {
+      const x = raw(valueAt(a, k));
+      pair(x, raw(rows ? x?.id && rows.get(x.id) : valueAt(b, k)));
     }
-    for (const a of all) {
-      if (first && a !== o) {
-        put(a, turn, o, was);
-        wake(n.s.wrap(a)[NODE]);
-      }
-      if (step.has(a)) put(step.get(a)[1], turn, o, was);
-    }
+  };
+  for (const one of steps) for (const [o, [, was]] of one) pair(was, o);
+  for (const [o, [n, was]] of turn) for (let [a, b] of old) {
+    for (let i = 9; i-- && old.has(b); ) b = old.get(b);
+    if (b !== o) continue;
+    follow(a, was, o);
+    wake(n.s.wrap(a)[NODE]);
   }
 };
 
