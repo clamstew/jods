@@ -53,8 +53,9 @@ export const page = (connect: () => Link, r: Recorder): Stop => {
       const first = m.ops![0], name = first && !first[2].length ? first[1] : start;
       if (r.root.o![1] !== start && r.root.o![1] !== name) return lost();
       start = name;
-      const sent = (m.ok && flying.shift()) || [], done = (i: number) => (r.done.set(sent[i][1], sent[i][0]), sent[i]);
-      const no = (m.no || []).map(done), fix = (m.fix || []).map(([i, n]) => ((done(i)[0] = n), sent[i]));
+      const sent = (m.ok && flying.shift()) || [];
+      // A refused write is named in out. Raising done here would hide an earlier allowed write that arrives later
+      const no = (m.no || []).map((i) => sent[i]), fix = (m.fix || []).map(([i, n]) => (r.done.set(sent[i][1], sent[i][0]), (sent[i][0] = n), sent[i]));
       r.at = m.at!;
       r.count = Math.max(r.count, m.now!);
       r.refuse(no); // out before take(): whole() has to carry the refusal
