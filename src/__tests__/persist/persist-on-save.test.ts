@@ -65,4 +65,54 @@ describe.each(kinds)("%s onSave (#511)", (name, start, box) => {
     expect(onSave).toHaveBeenCalledTimes(1);
     stop();
   });
+
+  it("a throw from onSave is not a failed save", async () => {
+    const onSave = vi.fn(() => {
+      throw new Error("onSave");
+    });
+    const onError = vi.fn();
+    const told = vi.spyOn(console, "error").mockImplementation(() => {});
+    const s: any = store({ n: 0 });
+    const stop = await start(s, { debounceMs: 0, onSave, onError });
+    const put =
+      box === "idb"
+        ? vi.spyOn(IDBObjectStore.prototype as any, "put")
+        : vi.spyOn(Storage.prototype, "setItem");
+    s.n = 1;
+    await wait();
+    expect(onSave).toHaveBeenCalledTimes(1);
+    expect(onError).not.toHaveBeenCalled();
+    expect(told).toHaveBeenCalled();
+    const writes = put.mock.calls.length;
+    stop();
+    await wait();
+    expect(onError).not.toHaveBeenCalled();
+    expect(onSave).toHaveBeenCalledTimes(1);
+    expect(put.mock.calls.length).toBe(writes);
+    if (box !== "idb")
+      expect(
+        JSON.parse((name.includes("session") ? sessionStorage : localStorage).getItem("k")!).n
+      ).toBe(1);
+  });
+});
+
+it("jods/persist with async storage: a throw from onSave is not a failed save", async () => {
+  const onSave = vi.fn(() => {
+    throw new Error("onSave");
+  });
+  const onError = vi.fn();
+  const told = vi.spyOn(console, "error").mockImplementation(() => {});
+  const late = {
+    getItem: async (k: string) => localStorage.getItem(k),
+    setItem: async (k: string, v: string) => localStorage.setItem(k, v),
+  };
+  const s: any = store({ n: 0 });
+  const stop = await persist(late, s, { key: "k", debounceMs: 0, onSave, onError });
+  s.n = 1;
+  await wait();
+  expect(onSave).toHaveBeenCalledTimes(1);
+  expect(onError).not.toHaveBeenCalled();
+  expect(told).toHaveBeenCalled();
+  expect(JSON.parse(localStorage.getItem("k")!).n).toBe(1);
+  stop();
 });

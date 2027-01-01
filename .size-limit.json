@@ -45,7 +45,7 @@
     "path": "dist/persist.js",
     "import": "*",
     "gzip": true,
-    "limit": "4.50 kB"
+    "limit": "4560 B"
   },
   {
     "name": "persist/adapters entry",
@@ -59,21 +59,21 @@
     "path": "dist/persist-local.js",
     "import": "*",
     "gzip": true,
-    "limit": "2817 B"
+    "limit": "2832 B"
   },
   {
     "name": "persist/session entry",
     "path": "dist/persist-session.js",
     "import": "*",
     "gzip": true,
-    "limit": "854 B"
+    "limit": "919 B"
   },
   {
     "name": "persist/indexeddb entry",
     "path": "dist/persist-indexeddb.js",
     "import": "*",
     "gzip": true,
-    "limit": "1488 B"
+    "limit": "1510 B"
   },
   {
     "name": "persist/filter entry",
@@ -120,7 +120,7 @@
       "react-dom",
       "react/jsx-runtime"
     ],
-    "limit": "8696 B"
+    "limit": "8758 B"
   },
   {
     "name": "preact entry",
@@ -132,7 +132,7 @@
       "preact/hooks",
       "preact/jsx-runtime"
     ],
-    "limit": "7919 B"
+    "limit": "7987 B"
   },
   {
     "name": "h entry",

@@ -38,15 +38,23 @@ export function persist(
   let seen: any = {}; // seen: what was stored when this page last looked. 0: could not be loaded
   let unsub: any; // unsub: store unsubscribe. Not set yet in the first call, which is not about a change
   let timer: any; // timer: debounce handle, set as long as a change is not saved
+  let later: any; // later: second look after Back, in case the next page saved late
 
   // Saves a waiting change. If there is none, a page that comes back takes what another
   // page saved. The first call loads.
   const save = (event?: any): void => {
+    // Leaving the page ends the look, so a waiting write can still be saved
+    if (event && event.type != "pageshow") {
+      clearTimeout(later);
+      later = 0;
+    }
     const again: any = s;
+    let wrote: any; // wrote: this call saved
     try {
       // Only in a browser. New versions of Node have a sessionStorage too, one for all visitors
       const raw = (s = window && sessionStorage).getItem(key);
-      if (timer) {
+      // Hold a write during the 200 ms look. The later look has persisted true and no type, so it loads.
+      if (timer && !later && (event?.type || !event?.persisted)) {
         timer = 0;
         const snap = JSON.parse(JSON.stringify(store)); // snap: JSON snapshot
         for (const k in snap) if (drop(k)) delete snap[k];
@@ -55,9 +63,10 @@ export function persist(
         if (!seen && raw && !s.getItem(key + ".backup")) s.setItem(key + ".backup", raw);
         s.setItem(key, JSON.stringify(snap));
         seen = snap;
-        o.onSave?.();
+        wrote = 1;
       } else if (raw && event?.persisted) {
         const old = seen;
+        const waits = timer; // waits: a change typed while this page looked
         seen = 0;
         let data: any = JSON.parse(raw); // data: parsed snapshot
         if (shape(data) == 1 && ver != undefined && ver !== data.version)
@@ -71,7 +80,7 @@ export function persist(
             again,
             (k) => drop(k) || JSON.stringify(data[k]) == JSON.stringify(old[k])
           );
-          timer = 0; // that is stored already. A save could remove what another page saves now
+          timer = waits; // keep a write that waited for the look. Else a save could drop the next page
         }
       }
     } catch (err) {
@@ -81,9 +90,25 @@ export function persist(
         if (again) say = o.onError!; // the console only once
       }
     }
+    // A throw from onSave is not a failed save: the value is already stored
+    if (wrote)
+      try {
+        o.onSave?.();
+      } catch (err) {
+        console.error(err);
+      }
     // Back can show this page before the next page has saved. Look again a moment later.
-    // `type` is only on the real pageshow, so the later look does not start another.
-    if (event?.persisted && event.type && unsub) setTimeout(() => unsub && save({ persisted: 1 }), 200);
+    // pagehide can also have persisted true, so only pageshow starts the look.
+    if (event?.type == "pageshow" && event.persisted && unsub) {
+      clearTimeout(later);
+      later = setTimeout(() => {
+        later = 0;
+        if (unsub) {
+          save({ persisted: 1 });
+          if (timer) save();
+        }
+      }, 200);
+    }
   };
 
   save({ persisted: 1 });
@@ -105,6 +130,8 @@ export function persist(
   listen(globalThis.addEventListener);
   return () => {
     listen(globalThis.removeEventListener);
+    clearTimeout(later);
+    later = 0;
     unsub();
     unsub = 0;
     save();
