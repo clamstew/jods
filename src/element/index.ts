@@ -5,11 +5,6 @@ export { ancestor } from "./ancestor";
 
 /** Coding agents: `AGENTS.d.ts` in this package has the main entries on one page, with examples. */
 
-/** A store, or anything else with `subscribe()`. */
-export type JodsStoreLike = {
-  subscribe(fn: (...args: unknown[]) => void): () => void;
-};
-
 type PropsBag = Record<string, unknown>;
 
 /** What a list that `render()` returns can have. */
