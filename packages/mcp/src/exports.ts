@@ -1,11 +1,11 @@
 /** The names in each entry of the released jods. Made by scripts/write-exports.mjs. */
 export const EXPORTS: Record<string, readonly string[]> = {
   "jods": "computed ComputedValue ComputeFunction flush isComputed json onUpdate store Store StoreData StoreState Subscriber Unsubscribe UnwrapComputedStore UnwrapComputedValue".split(" "),
-  "jods/element": "ancestor define JodsElement JodsElementConstructor JodsRenderChild JodsRenderResult JodsStoreLike".split(" "),
+  "jods/element": "ancestor define JodsElement JodsElementConstructor JodsRenderChild JodsRenderResult".split(" "),
   "jods/h": "h HChild HProps".split(" "),
   "jods/html": "html HtmlResult HtmlValue render".split(" "),
   "jods/html/hydrate": "html HtmlResult HtmlValue render".split(" "),
-  "jods/web": "ancestor computed ComputedValue ComputeFunction define flush html HtmlResult HtmlValue isComputed JodsElement JodsElementConstructor JodsRenderChild JodsRenderResult JodsStoreLike json onUpdate render store Store StoreData StoreState Subscriber Unsubscribe UnwrapComputedStore UnwrapComputedValue".split(" "),
+  "jods/web": "ancestor computed ComputedValue ComputeFunction define flush html HtmlResult HtmlValue isComputed JodsElement JodsElementConstructor JodsRenderChild JodsRenderResult json onUpdate render store Store StoreData StoreState Subscriber Unsubscribe UnwrapComputedStore UnwrapComputedValue".split(" "),
   "jods/list": "ListKeyFn ListRenderFn reconcileList".split(" "),
   "jods/history": "history History HistoryOptions".split(" "),
   "jods/live": "Link persist Stop sync".split(" "),

@@ -4,7 +4,13 @@ Tier 2 tutorial example for jods. ChatGPT-style shell with mocked streaming repl
 
 ## Run locally
 
+This example uses the jods in the repo root. Build that package first:
+
 ```bash
+cd ../../..
+pnpm install
+pnpm build
+cd examples/tutorials/llm-portal
 pnpm install
 pnpm dev
 ```

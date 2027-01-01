@@ -20,7 +20,8 @@
     "node": ">=18"
   },
   "scripts": {
-    "build": "node ./scripts/write-version.mjs && tsc -p tsconfig.json && node ./scripts/finish-build.mjs",
+    "build": "node ./scripts/write-version.mjs && node ./scripts/write-subpaths.mjs && tsc -p tsconfig.json && node ./scripts/finish-build.mjs",
+    "prepack": "pnpm build && node ./scripts/write-exports.mjs && pnpm build",
     "type-check": "tsc -p tsconfig.json --noEmit --pretty false",
     "test": "vitest run",
     "start": "node dist/index.js"
