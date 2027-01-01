@@ -45,7 +45,9 @@ These throw, and TypeScript shows them:
 `onUpdate()` always runs once at the start, because that run shows what it reads:
 
 ```js
-import { json, onUpdate } from "jods";
+import { json, onUpdate, store } from "jods";
+
+const form = store({ name: "" });
 
 let started = false;
 onUpdate(form, () => {
@@ -58,6 +60,9 @@ started = true;
 ### A store from another library {#other-store}
 
 ```js
+import { JodsElement } from "jods/element";
+import { html } from "jods/html";
+
 class CartCount extends JodsElement {
   onconnect() {
     this.stop = cart.subscribe(() => this.update());
@@ -118,7 +123,10 @@ if (!Array.isArray(board.cards)) Object.assign(board, start()); // was: validate
 `persist()` from `jods/live` saves in another way. This takes over what version 6 or `jods/persist` has saved, once:
 
 ```js
+import { store } from "jods";
 import { persist } from "jods/live";
+
+const todos = store({ list: [], title: "" });
 
 persist(todos, "todos");
 

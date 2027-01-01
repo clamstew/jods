@@ -30,8 +30,8 @@ afterEach(() => {
 });
 
 it("skips the first run, and only that one", () => {
-  const form = store({ name: "" }), send = vi.fn();
-  run("skip-first", { form, send, json, onUpdate });
+  const send = vi.fn();
+  const { form } = run("skip-first", { send, json, onUpdate, store }, "form") as { form: { name: string } };
   flush();
   expect(send).not.toHaveBeenCalled();
   form.name = "Pip";
@@ -73,16 +73,17 @@ it("one call of 6.x with validate and onError", () => {
 it("takes over what version 6 has saved, once", () => {
   // What persist(todos, "todos") of 6.2.1 writes
   localStorage.setItem("todos", '{"list":[{"id":"1","text":"old","done":false}],"title":"mine"}');
-  const start = () => store({ list: [] as { id: string; text: string; done: boolean }[], title: "" });
-  const todos = start();
-  run("saved-data", { todos, persist, localStorage });
+  const { todos } = run("saved-data", { persist, localStorage, store }, "todos") as {
+    todos: { list: { id: string; text: string; done: boolean }[]; title: string };
+  };
   flush();
   expect(localStorage.getItem("todos")).toBe(null);
   todos.list[0].done = true;
   flush();
 
-  const later = start();
-  run("saved-data", { todos: later, persist, localStorage });
+  const { todos: later } = run("saved-data", { persist, localStorage, store }, "todos") as {
+    todos: { list: { id: string; text: string; done: boolean }[]; title: string };
+  };
   expect(json(later)).toEqual({ list: [{ id: "1", text: "old", done: true }], title: "mine" });
 });
 

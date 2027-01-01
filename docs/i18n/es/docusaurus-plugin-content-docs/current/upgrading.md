@@ -45,7 +45,9 @@ Estos lanzan un error, y TypeScript los muestra:
 `onUpdate()` siempre se ejecuta una vez al principio, porque esa ejecución muestra lo que lee:
 
 ```js
-import { json, onUpdate } from "jods";
+import { json, onUpdate, store } from "jods";
+
+const form = store({ name: "" });
 
 let started = false;
 onUpdate(form, () => {
@@ -58,6 +60,9 @@ started = true;
 ### Un store de otra librería {#other-store}
 
 ```js
+import { JodsElement } from "jods/element";
+import { html } from "jods/html";
+
 class CartCount extends JodsElement {
   onconnect() {
     this.stop = cart.subscribe(() => this.update());
@@ -118,7 +123,10 @@ if (!Array.isArray(board.cards)) Object.assign(board, start()); // antes: valida
 `persist()` de `jods/live` guarda de otra forma. Esto toma una vez lo que guardó la versión 6 o `jods/persist`:
 
 ```js
+import { store } from "jods";
 import { persist } from "jods/live";
+
+const todos = store({ list: [], title: "" });
 
 persist(todos, "todos");
 
