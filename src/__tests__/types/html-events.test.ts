@@ -24,6 +24,12 @@ describe("html: types of event handlers", () => {
       @pick=${(e) => e.detail.id}
       @input=${(e) => e.data}
       @submit=${(e) => e.submitter}
+      @wheel=${(e) => e.deltaY}
+      @touchstart=${(e) => e.touches.length}
+      @copy=${(e) => e.clipboardData}
+      @toggle=${(e) => e.newState}
+      @transitionend=${(e) => e.propertyName}
+      @animationend=${(e) => e.animationName}
       @x=${(e) => expectTypeOf(e.preventDefault).toEqualTypeOf<() => void>()}
     ></form>`;
     const typo = (): void => {

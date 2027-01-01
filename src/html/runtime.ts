@@ -15,12 +15,15 @@ import { arrange } from "./arrange";
 /** `Symbol.for("jods.render")` */
 const jodsRender: unique symbol = Symbol.for("jods.render") as never;
 
+type HtmlElementEvent = HTMLElementEventMap[keyof HTMLElementEventMap];
+type UnionToIntersection<U> = (U extends unknown ? (event: U) => void : never) extends (event: infer I) => void ? I : never;
+
 /**
  * Anything can go into a template. An event handler needs no types:
  * `e => state.draft = e.target.value`.
  */
 export type HtmlValue =
-  | ((event: Event & KeyboardEvent & PointerEvent & CustomEvent & DragEvent & InputEvent & SubmitEvent & { target: any; currentTarget: any }) => unknown)
+  | ((event: UnionToIntersection<HtmlElementEvent> & { target: any; currentTarget: any; detail: any }) => unknown)
   // The rest is `unknown`, spelled so that it keeps the type of `event`.
   // eslint-disable-next-line @typescript-eslint/no-empty-object-type
   | {}

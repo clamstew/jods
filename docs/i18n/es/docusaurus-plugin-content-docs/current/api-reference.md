@@ -414,7 +414,7 @@ onUpdate(counter, () => render(document.body, view())); // now, and after each c
 
 ¿Un servidor envía el HTML que dibuja `render()`? Importa los mismos `html` y `render` desde `jods/html/hydrate`. El primer dibujo conserva los elementos que ya están. [Qué tiene que coincidir](./guides/web-components-reference#static-hydrate)
 
-En un handler escrito en la plantilla, `event` no necesita tipo en TypeScript (desde la 4.6): `@input=${(event) => (form.name = event.target.value)}`. El handler ve `Event` con los campos de teclado, puntero, custom, drag, input y submit, así que `event.key`, `event.data` y `event.submitter` compilan, y un error de escritura como `event.preventDefualt()` es un error. `event.target` es `any`, así que `event.target.value` sigue compilando. Una función para una propiedad, como `.format=${…}`, necesita sus propios tipos.
+En un handler escrito en la plantilla, `event` no necesita tipo en TypeScript (desde la 4.6): `@input=${(event) => (form.name = event.target.value)}`. El handler ve todos los eventos que dispara un elemento HTML, así que `event.key`, `event.deltaY`, `event.touches`, `event.clipboardData`, `event.newState`, `event.propertyName` y `event.animationName` compilan, y un error de escritura como `event.preventDefualt()` es un error. `event.target` es `any`, así que `event.target.value` sigue compilando. Una función para una propiedad, como `.format=${…}`, necesita sus propios tipos.
 
 ### 🧷 `h` (`jods/h`) {#h}
 
