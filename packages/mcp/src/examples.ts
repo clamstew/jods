@@ -6,11 +6,9 @@ type Example = { subpath: string; code: string; notes: string[] };
 // No optional parentheses: `() => todo.done = !todo.done`, `todo => ...`.
 const EXAMPLES = {
   app: {
-    subpath: "jods/html",
-    code: `import { computed, store } from "jods";
-import { JodsElement } from "jods/element";
+    subpath: "jods/web",
+    code: `import { computed, define, html, store } from "jods/web";
 import { history } from "jods/history";
-import { html } from "jods/html";
 import { persist } from "jods/persist";
 
 type Todo = { id: number; text: string; done: boolean };
@@ -32,34 +30,29 @@ function add() {
   form.text = "";
 }
 
-class TodoApp extends JodsElement {
-  render() {
-    return html\`
-      <form @submit=\${add}>
-        <label>New todo <input .value=\${form.text} @input=\${e => form.text = e.target.value} /></label>
-        <button>Add</button>
-      </form>
-      <ul>
-        \${todos.items.map(
-          todo => html\`<li key=\${todo.id}>
-            <label>
-              <input type="checkbox" .checked=\${todo.done} @change=\${() => todo.done = !todo.done} />
-              \${todo.text}
-            </label>
-            <button @click=\${() => todos.items = todos.items.filter(t => t.id !== todo.id)}>Remove</button>
-          </li>\`
-        )}
-      </ul>
-      <p>\${todos.left} left</p>
-      <button ?disabled=\${!todosHistory.canUndo} @click=\${todosHistory.undo}>Undo</button>
-      <button ?disabled=\${!todosHistory.canRedo} @click=\${todosHistory.redo}>Redo</button>
-    \`;
-  }
-}
-TodoApp.define("todo-app");
+define("todo-app", () => html\`
+  <form @submit=\${add}>
+    <label>New todo <input .value=\${form.text} @input=\${e => form.text = e.target.value} /></label>
+    <button>Add</button>
+  </form>
+  <ul>
+    \${todos.items.map(
+      todo => html\`<li key=\${todo.id}>
+        <label>
+          <input type="checkbox" .checked=\${todo.done} @change=\${() => todo.done = !todo.done} />
+          \${todo.text}
+        </label>
+        <button @click=\${() => todos.items = todos.items.filter(t => t.id !== todo.id)}>Remove</button>
+      </li>\`
+    )}
+  </ul>
+  <p>\${todos.left} left</p>
+  <button ?disabled=\${!todosHistory.canUndo} @click=\${todosHistory.undo}>Undo</button>
+  <button ?disabled=\${!todosHistory.canRedo} @click=\${todosHistory.redo}>Redo</button>
+\`);
 `,
     notes: [
-      "These import paths are exact. A component is a class with render(), registered after it with .define(). In the page: <todo-app></todo-app>.",
+      'These import paths are exact. A component that only shows something is define("todo-app", () => html`...`). In the page: <todo-app></todo-app>.',
       "render() runs again when a store value it read changes: once per event, right after your handler. Focus and typed text stay. There is no shadow root, so the page's CSS applies.",
       'Change the store directly: todos.items.push(x), todo.done = true. No copies with map() or {...}. Removing with filter() is fine.',
       "computed: read todos.left, without () or .value.",
@@ -72,7 +65,7 @@ TodoApp.define("todo-app");
       "Own UI: state = store({ open: false }). Plain fields not reactive (_x/#x). Share: import, prop, ancestor().",
       // Without this server, that page has no other topics: page.ts leaves these two notes out.
       'To tell people that nothing can be saved, for example because the storage is full: const device = persist(todos, "todos"), and in render() ${!device.open && html`<p>Not saved</p>`}. Without it, only the console says so. More: get_jods_example with topic persist. The same data for several people: topic live.',
-      'Short forms. A component that only shows something needs no class: import { define } from "jods/element"; define("todo-count", () => html`${todos.items.length}`), with props define("todo-row", { todo: null as any }, ({ todo }) => html`...`). All elements of that name share the stores it reads. A part of a component can be a function too: const badge = user => html`<b>${user.name}</b>`, used as ${badge(user)}. Only if it is there: ${user.note && html`...`}, but count > 0 && ... for a number, because 0 shows. A form with several fields: Object.assign with FormData (topic edit). Several pages: one object with a view for each (topic pages). More: get_jods_example with a topic.',
+      'With props: define("todo-row", { todo: null as any }, ({ todo }) => html`...`). All elements of that name share the stores it reads. For onconnect() or a store of one element, write a class. A part of a component can be a function too: const badge = user => html`<b>${user.name}</b>`, used as ${badge(user)}. Only if it is there: ${user.note && html`...`}, but count > 0 && ... for a number, because 0 shows. A form with several fields: Object.assign with FormData (topic edit). Several pages: one object with a view for each (topic pages). More: get_jods_example with a topic.',
     ],
   },
   store: {

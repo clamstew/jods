@@ -14,9 +14,8 @@ describe("get_jods_example", () => {
     const { code, notes } = getJodsExample();
     const text = `${code}\n${notes.join("\n")}`;
     for (const point of [
-      "class TodoApp extends JodsElement",
-      'from "jods/element"',
-      'from "jods/html"',
+      'from "jods/web"',
+      'define("todo-app"',
       'persist(todos, "todos"',
       "without () or .value",
       "@click=${todosHistory.undo}",

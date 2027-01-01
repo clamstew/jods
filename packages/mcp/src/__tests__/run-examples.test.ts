@@ -72,8 +72,12 @@ const partsOf = (code: string) => {
 
 /** The snippet as a file of its own, with its own element names: a page can define each name once. */
 function toFile(code: string, id: string, jods: string, path = "") {
-  const tags = [...code.matchAll(/\.define\("([\w-]+)"\)/g)].map((match) => match[1]);
-  const text = tags
+  const classTags = [...code.matchAll(/\.define\("([\w-]+)"\)/g)].map((match) => match[1]);
+  const fnTags = [...code.matchAll(/(?<!\.)define\("([\w-]+)"/g)].map((match) => match[1]);
+  const nested = new Set([...code.matchAll(/<([a-z][\w-]*)\b/g)].map((match) => match[1]));
+  const defined = [...new Set([...classTags, ...fnTags])];
+  const tags = [...classTags, ...fnTags.filter((tag) => !nested.has(tag))];
+  const text = defined
     .reduce((rest, tag) => rest.replace(new RegExp(`(["<]/?)${tag}\\b`, "g"), `$1${tag}-${id}`), code)
     .replace(/(from ")jods(?=["/])/g, `$1${jods}`);
   const jsx = /from "jods\/(?:react|preact)/.test(code);

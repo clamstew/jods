@@ -45,7 +45,7 @@ describe("MCP protocol wiring", () => {
         const { content } = await client.callTool({ name, arguments: args });
         return (content as { text: string }[])[0].text;
       };
-      expect(await text("get_jods_example", {})).toMatch(/^import \{ computed, store \} from "jods";\n/);
+      expect(await text("get_jods_example", {})).toMatch(/^import \{ computed, define, html, store \} from "jods\/web";\n/);
       // `environment` and `batch` were answers of an older version.
       expect(
         await text("plan_jods_setup", { answers: { persist: true, batch: true, environment: "browser" } })

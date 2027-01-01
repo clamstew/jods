@@ -24,8 +24,10 @@
  *
  * COMPONENT
  * ```ts
- * import { define, JodsElement } from "jods/element";
- * import { html } from "jods/html";
+ * import { define, html, JodsElement } from "jods/web";
+ *
+ * define("note-count", () => html`<b>${notes.list.length}</b>`);
+ * define("note-tag", { text: "" }, ({ text }) => html`<i>${text}</i>`);
  *
  * class NoteCard extends JodsElement {
  *   static props = { note: null as Note | null };
@@ -38,9 +40,6 @@
  *   }
  * }
  * NoteCard.define("note-card"); // html`<note-card key=${note.id} .note=${note}></note-card>`
- * // Without a class, if it only shows something. With props: first values, then function
- * define("note-count", () => html`<b>${notes.list.length}</b>`);
- * define("note-tag", { text: "" }, ({ text }) => html`<i>${text}</i>`);
  * ```
  *
  * - render() runs again when a store value it read changes: once, right after your handler, not

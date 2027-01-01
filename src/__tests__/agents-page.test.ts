@@ -37,7 +37,7 @@ describe("AGENTS.d.ts", () => {
     const text = `${imports.join("\n").replace(/"jods(\/?)/g, (_, slash) => (slash ? '"./' : '"./index'))}
 type Note = { id: string; text: string; pinned: boolean };
 ${rest.join("\n")}`;
-    expect(imports).toHaveLength(6);
+    expect(imports).toHaveLength(5);
     const options: ts.CompilerOptions = {
       strict: true,
       noEmit: true,
