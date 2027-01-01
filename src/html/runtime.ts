@@ -234,8 +234,7 @@ export class Inst {
         continue;
       }
       if (!t) {
-        if (!(first || el.parentNode || mend(this, parts[i], el))) return 1;
-        content(el, x, n);
+        if (!(first || el.parentNode || mend(this, parts[i], el)) || content(el, x, n)) return 1;
         continue;
       }
       if (t !== ".") {
@@ -261,7 +260,7 @@ export class Inst {
         x ??= ""; // not the word "undefined" in a field. In a <select>, this is the option for nobody
         // On the way to 1.05 there is "1." or "1.0", and -5 begins with a "-" that is no number. Who is in the field goes on from there, so it stays
         const now = el.value;
-        if (typeof x === "number" && el.getRootNode().activeElement === el && (now ? "" + +now === "" + x : x !== x || (!x && was === was && el.validity?.badInput))) x = now; // for "-" the value is "". A handler makes NaN or 0 of it. After NaN, a 0 comes from other code
+        if (typeof x === "number" && el.getRootNode().activeElement === el && (now ? Object.is(+now + 0, x + 0) : !x && (isNaN(x) || (was === was && el.validity?.badInput)))) x = now; // for "-" the value is "". A handler makes NaN or 0 of it. After NaN, a 0 comes from other code
       }
       const has = el[n], our = t === "." && n !== "value" && typeof x === "string" && typeof has === "string" && !el.localName.includes("-");
       // The browser can write our text in its own way, for example HTML or an address. If that is still there, it stays: all of the HTML would be new, and a frame loads again. An element of an app gets it each time
@@ -276,7 +275,7 @@ export class Inst {
     this.e = 0;
   }
 }
-const text = (v: any): any => (v == null || v === false ? "" : `${v}`);
+const text = (v: any): any => (v == null || v === false ? "" : String(v));
 const saidAttr = new WeakMap<object, Set<number>>(); // saidAttr: class/style object hints already given, by template site
 /** An object in class= or style= becomes "[object Object]". Say so once per site. */
 function checkAttrObject(strings: object, hole: number, name: string): void {
@@ -348,7 +347,7 @@ const mend = ({ n, at }: Inst, p: Part, end: any): unknown => {
   return font?.localName === "font" && !font.replaceWith(end);
 };
 /** Shows `value` in front of `end`, the text node of a hole. */
-const content = (end: any, value: any, svg: boolean): void => {
+const content = (end: any, value: any, svg: boolean): unknown => {
   const old: Shown[] = end[SHOWN] || [], one = value == null || typeof value !== "object";
   end.data = one && value !== true ? text(value) : "";
   if (one && !old[0]) return;
@@ -406,6 +405,7 @@ const content = (end: any, value: any, svg: boolean): void => {
     } else break;
   }
   if (a === b && a === e) return;
+  if (!parent) return 1; // someone took the text node away, for example a browser that translates the page
   for (; old[b] && first(old[b]).parentNode !== parent; b++) e++; // it took itself away
   const left = old.slice(a, b), byKey = new Map<any, number>(), places: number[] = [];
   // From the end: the first row with a key gets it. A node of the app has none: what shows it is its key.

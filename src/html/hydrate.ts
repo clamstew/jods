@@ -23,11 +23,11 @@ export type HtmlResult = {
 };
 
 /**
- * A place among the nodes that the server sent for `p`. n: the next of them. b: the text in front of it that nothing
+ * A place among the nodes that the server sent. p: parent. n: the next of them. b: the text in front of it that nothing
  * has taken yet, with a space at both ends. o: the server had another value here, so there can be more text than we
  * look for.
  */
-type Place = { p: any; n: any; b: string; o?: unknown };
+type Place = { p: any; n: any; b: string; o?: unknown }; // p: parent, n: next node, b: leftover text, o: other value
 
 const put = (at: Place, node: any): any => at.p.insertBefore(node, at.n);
 
