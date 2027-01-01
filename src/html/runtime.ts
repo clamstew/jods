@@ -325,6 +325,23 @@ const content = (end: any, value: any, svg: boolean): void => {
   }
   const list = flat(value), parent = end.parentNode;
   let a = 0, b = old.length, e = list.length;
+  if (!e) {
+    if (b) {
+      if (
+        b > 1 &&
+        parent &&
+        parent.firstChild === first(old[0]) &&
+        parent.lastChild === end &&
+        parent.childNodes.length === b + 1 &&
+        old.every((c: any) => c.t && !c.t.up && c.n.length === 1 && !c.n[0][SHOWN] && c.n[0].parentNode === parent && (c.n[0][HOME] || c) === c)
+      ) {
+        parent.textContent = "";
+        parent.appendChild(end);
+      } else for (const c of old) nodes(c, (n) => (c.s?.parts ? n.replaceWith() : n.remove()));
+      end[SHOWN] = [];
+    }
+    return;
+  }
   // What is the same at the start and at the end stays where it is.
   while (a < b && a < e && update(old[a], list[a])) a++;
   while (a < b && a < e && old[b - 1].k != null && update(old[b - 1], list[e - 1])) {

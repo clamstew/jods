@@ -60,6 +60,11 @@ export function reconcileList<T, N extends Element | Text = Element>(
     next.set(key, node);
     rows.set(node, nodes.push(node) - 1);
   }
+  if (!nodes.length) {
+    if (parent.firstChild) parent.textContent = "";
+    lists.delete(parent);
+    return;
+  }
   const places: number[] = []; // places: where each row is on the page now
   [...(parent as any).childNodes].forEach((node: ChildNode, i) => {
     if (rows.has(node)) places[rows.get(node)!] = i;

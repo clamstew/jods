@@ -208,4 +208,22 @@ describe("jods/list moves", () => {
     }
     warn.mockRestore();
   });
+
+  it("clears all rows cleanly when reconciled with an empty list or all-null renders", () => {
+    paint([1, 2, 3, 4]);
+    const oldFirst = root.firstChild;
+    expect(root.children).toHaveLength(4);
+
+    paint([]);
+    expect(root.childNodes).toHaveLength(0);
+
+    // Re-populating creates fresh nodes rather than reusing detached ones
+    paint([1, 2]);
+    expect(ids()).toEqual(["1", "2"]);
+    expect(root.firstChild).not.toBe(oldFirst);
+
+    // All-null render also clears
+    reconcileList(root, [1, 2], (k) => k, () => null);
+    expect(root.childNodes).toHaveLength(0);
+  });
 });

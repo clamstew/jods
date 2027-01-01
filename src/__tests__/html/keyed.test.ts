@@ -175,4 +175,52 @@ describe("jods/html keyed children", () => {
       ids.forEach((id, i) => seen.set(id, now[i]));
     }
   });
+
+  it("fast-clears a dedicated list parent to empty while keeping the anchor", () => {
+    render(root, list(rows(1, 2, 3, 4)));
+    const ul = root.querySelector("ul")!;
+    expect(lis()).toHaveLength(4);
+    const anchor = ul.lastChild!;
+    expect(anchor.nodeType).toBe(3); // empty text anchor
+
+    render(root, list([]));
+    expect(lis()).toHaveLength(0);
+    expect(ul.childNodes).toHaveLength(1);
+    expect(ul.firstChild).toBe(anchor);
+
+    // Re-populating after fast clear works cleanly
+    render(root, list(rows(10, 20)));
+    expect(text()).toEqual(["t10", "t20"]);
+  });
+
+  it("does not wipe sibling nodes when clearing a list inside a mixed-children parent", () => {
+    const mixed = (items: Row[]) =>
+      html`<ul><li class="before">head</li>${items.map(
+        (r) => html`<li key=${r.id} class="row">${r.text}</li>`
+      )}<li class="after">tail</li></ul>`;
+
+    render(root, mixed(rows(1, 2, 3)));
+    const beforeEl = root.querySelector(".before")!;
+    const afterEl = root.querySelector(".after")!;
+    expect(root.querySelectorAll(".row")).toHaveLength(3);
+
+    render(root, mixed([]));
+    expect(root.querySelectorAll(".row")).toHaveLength(0);
+    expect(root.querySelector(".before")).toBe(beforeEl);
+    expect(root.querySelector(".after")).toBe(afterEl);
+    expect(beforeEl.isConnected).toBe(true);
+    expect(afterEl.isConnected).toBe(true);
+
+    // Also when sibling is only before (anchor is still lastChild)
+    const beforeOnly = (items: Row[]) =>
+      html`<ul><li class="before">head</li>${items.map(
+        (r) => html`<li key=${r.id} class="row">${r.text}</li>`
+      )}</ul>`;
+    render(root, beforeOnly(rows(1, 2, 3)));
+    const beforeOnlyEl = root.querySelector(".before")!;
+    render(root, beforeOnly([]));
+    expect(root.querySelectorAll(".row")).toHaveLength(0);
+    expect(root.querySelector(".before")).toBe(beforeOnlyEl);
+    expect(beforeOnlyEl.isConnected).toBe(true);
+  });
 });
