@@ -253,14 +253,14 @@ export class Inst {
         }
         x = live(x);
         if (el.localName === "textarea") el.defaultValue = x;
-      } else if (n === "value" && typeof x === "number" && "defaultValue" in el) {
-        // On the way to 1.05 there is "1." or "1.0", and -5 begins with a "-" that is no number. Who types goes on from there, so it stays
+      } else if (n === "value" && typeof x === "number" && "defaultValue" in el && el.getRootNode().activeElement === el) {
+        // On the way to 1.05 there is "1." or "1.0", and -5 begins with a "-" that is no number. Who is in the field goes on from there, so it stays
         const now = el.value;
         if (now ? Object.is(+now + 0, x + 0) : !x && (x !== x || el.validity?.badInput)) x = now; // for "-" the value is ""
       }
       const has = el[n], our = t === "." && n !== "value" && typeof x === "string" && typeof has === "string" && !el.localName.includes("-");
       // The browser can write our text in its own way, for example HTML or an address. If that is still there, it stays: all of the HTML would be new, and a frame loads again. An element of an app gets it each time
-      if (!Object.is(has, x) && !(our && (((first || x === was) && el.getAttribute(n) === x) || (this.w?.[i]?.[0] === x && has === this.w![i][1])))) {
+      if (has !== x && (has === has || x === x) && !(our && (((first || x === was) && el.getAttribute(n) === x) || (this.w?.[i]?.[0] === x && has === this.w![i][1])))) {
         if (n === "value") setValue(el, x);
         else el[n] = x;
         const now = our && el[n];

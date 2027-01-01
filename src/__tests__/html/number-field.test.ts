@@ -2,15 +2,17 @@ import { describe, expect, it } from "vitest";
 import { html, render } from "../../html";
 
 describe("a number in a field", () => {
-  const field = (now: string, n: any, type = "number", bad = false) => {
-    const root = document.createElement("div"), sets: any[] = [];
+  const field = (now: string, n: any, type = "number", bad = false, inside = true) => {
+    const root = document.body.appendChild(document.createElement("div")), sets: any[] = [];
     const view = (x: any) => render(root, html`<input type=${type} .value=${x} />`);
     view(1);
     const el = root.querySelector("input")!;
     let text = now;
     Object.defineProperty(el, "value", { configurable: true, get: () => text, set: (x) => (sets.push(x), (text = String(x))) });
     if (bad) Object.defineProperty(el, "validity", { value: { badInput: true } });
+    if (inside) el.focus();
     view(n);
+    root.remove();
     return { sets, text };
   };
   it("keeps what somebody types as long as it is that number", () => {
@@ -33,6 +35,17 @@ describe("a number in a field", () => {
     expect(sets).toEqual([]);
     view(-5);
     expect(sets).toEqual([-5]);
+  });
+  it("shows the number when nobody is in the field: a button has set it to 0", () => {
+    expect(field("", 0, "number", true, false).sets).toEqual([0]); // a "-" stands there
+    expect(field("  ", 0, "text", false, false).sets).toEqual([0]);
+    expect(field("", NaN, "text", false, false).sets).toEqual([NaN]);
+  });
+  it("shows a 0 at the first render, also where the template has a line break", () => {
+    const root = document.createElement("div");
+    render(root, html`<output .value=${0}>
+    </output>`);
+    expect(root.querySelector("output")!.value).toBe("0");
   });
   it("shows another number", () => {
     expect(field("1.0", 2).sets).toEqual([2]);
