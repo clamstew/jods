@@ -2,6 +2,7 @@
 import { act, render } from "@testing-library/react";
 import { h as el, render as draw } from "preact";
 import { useEffect as effect, useState as state } from "preact/hooks";
+import { act as flushPreact } from "preact/test-utils";
 import React, { memo, startTransition, StrictMode, Suspense, useEffect, useMemo, useState } from "react";
 import { describe, expect, it } from "vitest";
 import { useJods as usePreact } from "../../frameworks/preact/useJodsPreact";
@@ -104,7 +105,7 @@ describe("useJods() and [rows]", () => {
   });
 
   it("Preact: an effect that sets state runs once for each change", async () => {
-    const s = data(), root = document.createElement("div"), wait = () => new Promise((done) => setTimeout(done, 50));
+    const s = data(), root = document.createElement("div");
     let renders = 0;
     const List = () => {
       renders++;
@@ -112,11 +113,10 @@ describe("useJods() and [rows]", () => {
       effect(() => { if (renders < 50) set(rows.filter((r: any) => !r.done)); }, [rows]);
       return el("p", null, open.length, rows.map((r: any) => r.t + (r.done ? "!" : "")).join());
     };
-    draw(el(List, null), root);
-    await wait();
+    // Preact runs useEffect after paint: rAF, or a 35 ms timeout, then another turn. A 50 ms wait lost that race under load.
+    await flushPreact(() => { draw(el(List, null), root); });
     expect([renders, root.textContent]).toEqual([2, "2a,b"]);
-    s.rows[0].done = true;
-    await wait();
+    await flushPreact(() => { s.rows[0].done = true; });
     expect([renders, root.textContent]).toEqual([4, "1a!,b"]);
     draw(null, root);
   });
