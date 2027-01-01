@@ -40,7 +40,7 @@ it("takes the nearest language: es for es-MX, and the first one for one that is 
 });
 
 it("loads a language when somebody asks for it, shows the old one until then, and draws once", async () => {
-  const settings = store({ locale: "en" }), spanish = later({ default: es }), t = i18n(settings, { en, es: spanish.load });
+  const settings = store({ locale: "en" }), spanish = later({ default: es, [Symbol.toStringTag]: "Module" }), t = i18n(settings, { en, es: spanish.load });
   const shown: string[] = [];
   const tag = `x-language-${++tags}`;
   define(tag, () => {

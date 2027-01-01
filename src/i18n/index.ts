@@ -166,19 +166,22 @@ export function i18n<M extends Record<string, Language>>(settings: { locale: str
 export function i18n(state: I18nState): Translator<string>;
 export function i18n(state: any, languages?: any): any {
   const own = languages && { ...languages }, first = own && Object.keys(own)[0];
+  const low: any = {}; // low: lower-case tag to the name in `own`
+  if (own) for (const k of Object.keys(own)) low[k.toLowerCase()] = k;
   let shown: [name: string, tag: string] = [first!, first!]; // shown: the last language that was there. It stays until the next one is loaded, with its region
   /** Which of `own` to show, and the language for `Intl`. With `es` there and no `es-MX`, somebody from Mexico sees the texts of `es`, and the numbers of Mexico. */
   const now = (): [name: string, tag: string] => {
     const tag = state.locale;
     if (!own) return [tag, tag];
     let name = `${tag}`;
-    while (name && !Object.hasOwn(own, name)) name = name.replace(/-?[^-]*$/, "");
-    const load = own[(name ||= first!)];
+    while (name && !low[name.toLowerCase()]) name = name.replace(/-?[^-]*$/, "");
+    name = low[name.toLowerCase()] || first!;
+    const load = own[name];
     if (typeof load === "function") {
       own[name] = 0; // on its way
       load().then(
         (m: any) => {
-          own[name] = typeof m.default === "object" ? m.default : m; // a text can have the key "default"
+          own[name] = m?.[Symbol.toStringTag] == "Module" ? m.default : m; // a text can have the key "default"
           state[Symbol.for("jods.n")]?.wake("locale"); // who read the language is asked again. Nothing was written
         },
         (e: unknown) => {
@@ -187,7 +190,15 @@ export function i18n(state: any, languages?: any): any {
         }
       );
     }
-    if (own[name]) shown = [name, `${tag}-`.startsWith(`${name}-`) ? tag : name];
+    if (own[name]) {
+      let use = `${tag}-`.startsWith(`${name}-`) ? `${tag}` : name; // use: tag for Intl
+      try {
+        Intl.NumberFormat(use);
+      } catch {
+        use = name;
+      }
+      shown = [name, use];
+    }
     return shown;
   };
   const t = ((key: string, values?: TranslateValues) => {

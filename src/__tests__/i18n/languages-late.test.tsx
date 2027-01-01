@@ -26,7 +26,7 @@ it("a getter in a store", async () => {
 });
 it("starts in a language that is loaded later, and every component follows", async () => {
   let asked = 0;
-  const settings = store({ locale: "es-MX" }), t = i18n(settings, { en, es: async () => (asked++, { default: es }) });
+  const settings = store({ locale: "es-MX" }), t = i18n(settings, { en, es: async () => (asked++, { default: es, [Symbol.toStringTag]: "Module" }) });
   const el = show("p-many", () => html`${[1, 2, 3].map((n) => html`<b>${t("hello", { name: n })}</b>`)}<p>${t("bye")}</p>`);
   expect(el.textContent).toBe("Hello 1Hello 2Hello 3Bye");
   await wait(); flush();

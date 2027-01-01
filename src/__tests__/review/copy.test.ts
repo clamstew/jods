@@ -34,7 +34,7 @@ it.each(DOCS)("i18n in %s: the saved language is loaded at the start, and a new 
   const body = setup.replace(/export const settings = .*\n/, save.replace(/^import .*$/m, ""))
     .replace(/^import .*$/gm, "").replaceAll("export ", "").replace(/import\("\.\/locales\/(\w+)\.json"\)/g, 'load("$1")');
   const loaded: string[] = [];
-  const load = async (name: string) => (loaded.push(name), { default: files[name] });
+  const load = async (name: string) => (loaded.push(name), { default: files[name], [Symbol.toStringTag]: "Module" });
   const run = new Function("store", "i18n", "persist", "en", "load", body + "\nreturn { settings, t };");
   const { store, flush } = await import("../../index"), { i18n } = await import("../../i18n"), { persist } = await import("../../live");
   const first = store({ locale: "es" }), stop = persist(first, "settings");
