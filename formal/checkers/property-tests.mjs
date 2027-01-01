@@ -303,7 +303,7 @@ runProperty(
 
 // ---------------------------------------------------------------------------
 // History properties (HistoryCore), asynchronous because travelTo() keeps
-// isTimeTraveling=true for ~10 ms (core.ts:229-235).
+// isTimeTraveling=true for ~10 ms in the older history engine. The current go() sets and clears going synchronously (src/history/core.ts:145,175).
 // Reference model: an ideal undo history over snapshots of `count`, plus a
 // ghost log of computed definitions/tombstones keyed by retained index.
 // Waits 15 ms after every travel so the lock window does not interfere, except
@@ -461,7 +461,7 @@ await runAsyncProperty(
 await runAsyncProperty(
   "PBT-H2",
   "History entries respect maxEntries trimming (maxEntries = 3)",
-  "HistoryCore addEntry trimming (core.ts:178-185)",
+  "HistoryCore addEntry trimming (src/history/core.ts:121)",
   fc.asyncProperty(fc.array(histOpArb, { minLength: 1, maxLength: 12 }), async (ops) => {
     const v = await runHistory(ops.filter((o) => o.type !== "def" && o.type !== "del"), 3, false);
     if (v.length) throw new Error(v[0]);
@@ -733,7 +733,7 @@ await runAsyncProperty(
 runProperty(
   "PBT-9",
   "json(store) refreshes cross-store computed() values on foreign writes and reuses root when unchanged",
-  "src/json/index.ts refreshComputed / #203 (#209)",
+  "src/json/index.ts:37-61 json() / #203 (#209)",
   fc.property(
     fc.array(fc.integer({ min: 1, max: 50 }), { minLength: 1, maxLength: 6 }),
     (foreignVals) => {
@@ -772,7 +772,7 @@ runProperty(
 runProperty(
   "PBT-10",
   "Object.assign() in a batch bumps STORE_GEN before notifying subscribers so json(store) is fresh inside subscribe()/onUpdate()",
-  "src/core/store/state.ts:100 bumpStoreGen / #218 (#221)",
+  "src/core/store/engine.ts:245, 262-263 wake() increments G.gen and queues batched writes / #218 (#221)",
   fc.property(
     fc.array(fc.integer({ min: 1, max: 50 }), { minLength: 1, maxLength: 6 }),
     (vals) => {
@@ -1185,7 +1185,7 @@ runProperty(
 runProperty(
   "PBT-13",
   "A store nested inside another store notifies parent subscribers when written via child reference (#444)",
-  "src/core/store/proxy.ts (nested store forwarding)",
+  "src/core/store/engine.ts:253-260 (nested store forwarding)",
   fc.property(
     fc.array(fc.integer({ min: 1, max: 100 }), { minLength: 1, maxLength: 6 }),
     (vals) => {
@@ -1215,7 +1215,7 @@ runProperty(
 runProperty(
   "PBT-14",
   "A whole-store subscriber keeps firing after a callback run that reads zero keys (#499)",
-  "src/core/store/subscription.ts (subscribe_impl global tracking)",
+  "src/core/store/engine.ts:468-471, 508-520 (whole-store tracking)",
   fc.property(
     fc.array(fc.integer({ min: 1, max: 50 }), { minLength: 2, maxLength: 6 }),
     (vals) => {
@@ -1247,7 +1247,7 @@ runProperty(
 runProperty(
   "PBT-15",
   "batch() cleans up per-store batch queues after commit so ordinary writes notify accurately (#528)",
-  "src/batch/index.ts (endStoreQueues, batch)",
+  "src/batch/index.ts:31-48 (batch); src/core/store/engine.ts:342-356 (deliver, close)",
   fc.property(
     fc.array(fc.integer({ min: 1, max: 100 }), { minLength: 2, maxLength: 6 }),
     (vals) => {
