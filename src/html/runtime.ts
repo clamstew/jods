@@ -351,6 +351,7 @@ const mend = ({ n, at }: Inst, p: Part, end: any): unknown => {
 };
 /** Shows `value` in front of `end`, the text node of a hole. */
 const content = (end: any, value: any, svg: boolean): unknown => {
+  if ((value?.m || end.m)?.(end, svg, value)) return;
   const old: Shown[] = end[SHOWN] || [], one = value == null || typeof value !== "object";
   end.data = one && value !== true ? text(value) : "";
   if (one && !old[0]) return;
