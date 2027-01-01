@@ -128,6 +128,7 @@ beforeAll(() => {
     "location",
     "AbortController",
     "AbortSignal",
+    "crypto",
   ]) {
     vi.stubGlobal(key, window[key]);
   }
