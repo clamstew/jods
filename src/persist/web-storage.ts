@@ -26,6 +26,11 @@ export interface WebPersistOptions<T = any> {
    * In `session` and `indexeddb` also when what is stored is cut off.
    */
   onError?: (error: any) => void;
+  /**
+   * A save worked. Use it to take away a warning that `onError` showed. Write
+   * to another store: writing to the saved store would save forever.
+   */
+  onSave?: () => void;
 }
 
 // bad: unsafe prototype key

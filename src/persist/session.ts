@@ -38,6 +38,7 @@ export function persist(
   let seen: any = {}; // seen: what was stored when this page last looked. 0: could not be loaded
   let unsub: any; // unsub: store unsubscribe. Not set yet in the first call, which is not about a change
   let timer: any; // timer: debounce handle, set as long as a change is not saved
+  let later: any; // later: second look after Back, in case the next page saved late
 
   // Saves a waiting change. If there is none, a page that comes back takes what another
   // page saved. The first call loads.
@@ -55,6 +56,7 @@ export function persist(
         if (!seen && raw && !s.getItem(key + ".backup")) s.setItem(key + ".backup", raw);
         s.setItem(key, JSON.stringify(snap));
         seen = snap;
+        o.onSave?.();
       } else if (raw && event?.persisted) {
         const old = seen;
         seen = 0;
@@ -91,16 +93,19 @@ export function persist(
       if (!ms) save();
     }
   });
+  // Back can show this page before the next page has saved. Look again a moment later.
+  const shown = (event?: any) => (save(event), event?.persisted && (later = setTimeout(save, 200, event)));
   // Save early when the page closes, or when it is hidden: a phone can end a hidden page
   // without "pagehide". These hold the store in memory until the app stops saving.
   const listen = (call: any): void => {
-    call?.("pageshow", save);
+    call?.("pageshow", shown);
     call?.("pagehide", save);
     call?.("visibilitychange", save);
   };
   listen(globalThis.addEventListener);
   return () => {
     listen(globalThis.removeEventListener);
+    clearTimeout(later);
     unsub();
     save();
   };

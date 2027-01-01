@@ -110,6 +110,7 @@ export function persist<T extends Record<string, any>>(
         return after(storage.setItem(k, value), () => {
           last = value;
           base = state;
+          options.onSave?.();
         });
       };
       const report = (err: unknown) => handleError(err as Error, "save");

@@ -180,9 +180,18 @@ export function enqueueSave(
  */
 export function onBack(look: () => void): () => void {
   const ref = new WeakRef(look);
-  const back = (event: any) => event.persisted && ref.deref()?.();
+  let later: any; // later: second look, in case the next page saved after pageshow
+  const back = (event: any) => {
+    if (event.persisted) {
+      ref.deref()?.();
+      later = setTimeout(() => ref.deref()?.(), 200);
+    }
+  };
   globalThis.addEventListener?.("pageshow", back);
-  return () => globalThis.removeEventListener?.("pageshow", back);
+  return () => {
+    clearTimeout(later);
+    globalThis.removeEventListener?.("pageshow", back);
+  };
 }
 
 /** Run `fn` on a value now, or once its promise settles. */

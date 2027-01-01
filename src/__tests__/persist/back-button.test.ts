@@ -105,6 +105,22 @@ describe.each(kinds)("%s after the Back button", (name, start, box) => {
   const stored = async () => JSON.parse((await box.get())!);
   const form = () => ({ name: "", address: "" });
 
+  it("looks again when the next page saved just after Back (#517)", async () => {
+    const s = await page(form());
+    s.name = "Ann";
+    await hide();
+    await show();
+    await box.put('{"name":"Ann","address":"Main Street 1"}');
+    await wait(250);
+    // local follows other pages through the storage event, which this put does not send
+    if (name.endsWith("/local")) expect(s.address).toBe("");
+    else expect(s.address).toBe("Main Street 1");
+    s.name = "Anna";
+    await wait();
+    if (!name.endsWith("/local"))
+      expect(await stored()).toEqual({ name: "Anna", address: "Main Street 1" });
+  });
+
   it("shows what the next page saved, and keeps it at the next change", async () => {
     const s = await page(form());
     s.name = "Ann";

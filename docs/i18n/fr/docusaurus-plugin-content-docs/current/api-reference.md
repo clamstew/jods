@@ -268,6 +268,7 @@ persist(settings, "app-settings");
 | `debounceMs` | `number` | Attend cette durée après le dernier changement. 100 par défaut, 0 enregistre tout de suite |
 | `validate` | `(saved) => boolean` | Seulement `jods/persist/local` : avec `false` ou une erreur, [rien n'est chargé](/state-persistence#validate-local) |
 | `onError` | `(error) => void` | Un enregistrement a échoué, par exemple parce que le stockage est [plein](/state-persistence#error-handling), ou `migrate` a lancé une erreur. `jods/persist/local` à partir de la 4.8, les deux autres à partir de la 4.9 |
+| `onSave` | `() => void` | Un enregistrement a réussi. Voir [Quand quelque chose échoue](/state-persistence#error-handling) |
 
 Les objets enregistrés sont [fusionnés avec votre valeur de départ](/state-persistence#merge). Sans stockage, par exemple sur un serveur, il ne fait rien.
 

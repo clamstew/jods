@@ -460,7 +460,7 @@ Your start value still has it. When jods loads, a key that is missing in the sav
 
 ### Storage is full or blocked: error or silence? {#storage-full}
 
-In the console, once. `jods/persist/local` and the full `jods/persist` do this from 4.8 on, `jods/persist/session` and `jods/persist/indexeddb` from 4.9 on. The app keeps working, and the change stays on the page. jods tries again at the next change, but after a reload, what was not saved is gone. To tell people, use `persist(todos, "todos", { onError: () => (page.warning = "Not saved") })`. It is called at each save that fails. If the browser blocks the storage, the small versions do nothing and say nothing. [More](./state-persistence#error-handling)
+In the console, once. `jods/persist/local` and the full `jods/persist` do this from 4.8 on, `jods/persist/session` and `jods/persist/indexeddb` from 4.9 on. The app keeps working, and the change stays on the page. jods tries again at the next change, but after a reload, what was not saved is gone. To tell people, use `persist(todos, "todos", { onError: () => (page.warning = "Not saved"), onSave: () => (page.warning = "") })`. `onError` is called at each save that fails, and `onSave` after each save that worked. If the browser blocks the storage, the small versions do nothing and say nothing. [More](./state-persistence#error-handling)
 
 ### Two tabs write at the same time: who wins? {#two-tabs}
 

@@ -200,6 +200,7 @@ export function persist(
           }
           s.setItem(key, text(now));
           last = seen = now;
+          o.onSave?.();
         }
       } catch (err) {
         // Blocked storage at the start says nothing: `s` is not set yet

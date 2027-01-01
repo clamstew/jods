@@ -62,6 +62,13 @@ export type PersistOptions<T> = {
   /** Error handler for storage/parse errors */
   onError?: (error: Error, operation: PersistOperation) => void;
 
+  /**
+   * Called after a save that worked. Use it to take away a warning that
+   * `onError` showed. Write to another store: writing to a saved store would
+   * save forever.
+   */
+  onSave?: () => void;
+
   /** Leaves private data out: `filter({ denyList: ["password"] })` from `jods/persist/filter` */
   filter?: PersistFilter;
 
