@@ -67,7 +67,7 @@ What an older version of your app saved is loaded as it is. So if your page cann
 for (const key of Object.keys(localStorage)) {
   if (key.startsWith("jods:") && key.endsWith("/settings")) localStorage.removeItem(key);
 }
-localStorage.setItem("signed-out", "settings");
+localStorage.setItem("signed-out", String(Date.now()) + Math.random());
 location.reload();
 ```
 

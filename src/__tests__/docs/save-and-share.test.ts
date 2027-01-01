@@ -220,7 +220,7 @@ describe("on this device, with jods/live", () => {
     flush();
     localStorage.setItem("keep", "yes");
     run(block("on-this-device", 4), { localStorage, location: { reload() {} } });
-    expect(localStorage.getItem("signed-out")).toBe("settings");
+    expect(localStorage.getItem("signed-out")).toBeTruthy();
     for (const type of ["pagehide", "beforeunload"]) window.dispatchEvent(new Event(type));
     document.dispatchEvent(new Event("visibilitychange"));
     flush();
@@ -233,8 +233,24 @@ describe("on this device, with jods/live", () => {
     run(block("on-this-device", 5), { addEventListener: (type: string, fn: any) => (on[type] = fn), location: { reload } });
     for (const key of ["settings", "jods:abc/other", "jods:abc/settings"]) on.storage(new StorageEvent("storage", { key, newValue: null }));
     expect(reload).not.toHaveBeenCalled();
-    on.storage(new StorageEvent("storage", { key: "signed-out", newValue: "settings" }));
+    on.storage(new StorageEvent("storage", { key: "signed-out", newValue: "1" }));
     expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it("sign out: a second sign-out writes a new value, so the other tab hears it", () => {
+    const reload = vi.fn(), on: any = {};
+    run(block("on-this-device", 5), { addEventListener: (type: string, fn: any) => (on[type] = fn), location: { reload } });
+    const hear = (oldValue: string | null) => {
+      const newValue = localStorage.getItem("signed-out");
+      if (newValue !== oldValue) on.storage(new StorageEvent("storage", { key: "signed-out", oldValue, newValue }));
+    };
+    run(block("on-this-device", 4), { localStorage, location: { reload() {} } });
+    hear(null);
+    const first = localStorage.getItem("signed-out");
+    run(block("on-this-device", 4), { localStorage, location: { reload() {} } });
+    hear(first);
+    expect(localStorage.getItem("signed-out")).not.toBe(first);
+    expect(reload).toHaveBeenCalledTimes(2);
   });
 
   it("uses sessionStorage when it gets it", () => {

@@ -67,7 +67,7 @@ Lo que guardó una versión anterior de tu aplicación se carga tal cual. Si tu 
 for (const key of Object.keys(localStorage)) {
   if (key.startsWith("jods:") && key.endsWith("/settings")) localStorage.removeItem(key);
 }
-localStorage.setItem("signed-out", "settings");
+localStorage.setItem("signed-out", String(Date.now()) + Math.random());
 location.reload();
 ```
 

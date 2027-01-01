@@ -226,7 +226,7 @@ if (globalThis.document) {
       delete data["jods.gone"];
       Object.assign(board, data); // replaces nested objects. In 6.x, persist() merged them
       const drop = (into, gone) => {
-        if (gone === null || typeof gone !== "object") return;
+        if (into === null || typeof into !== "object" || gone === null || typeof gone !== "object") return;
         for (const key of Object.keys(gone)) {
           if (gone[key] === true) delete into[key];
           else drop(into[key], gone[key]);
@@ -267,7 +267,7 @@ if (globalThis.document) {
       delete data["jods.gone"];
       Object.assign(todos, data); // replaces nested objects. In 6.x, persist() merged them
       const drop = (into, gone) => {
-        if (gone === null || typeof gone !== "object") return;
+        if (into === null || typeof into !== "object" || gone === null || typeof gone !== "object") return;
         for (const key of Object.keys(gone)) {
           if (gone[key] === true) delete into[key];
           else drop(into[key], gone[key]);

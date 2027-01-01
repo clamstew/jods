@@ -114,6 +114,24 @@ it("keeps the old key when the new save cannot be written, and drops keys named 
   expect(localStorage.getItem("todos")).toBe('{"list":[{"id":"1","text":"old","done":false}],"title":"mine"}');
 });
 
+it("skips a nested jods.gone entry for a missing field", () => {
+  localStorage.setItem("board", '{"cards":[],"view":"list","keep":1,"jods.gone":{"missing":{"nested":true},"keep":true}}');
+  const { board } = run("save-and-share", { store, persist, localStorage, flush }, "board") as {
+    board: { cards: unknown[]; view: string; keep?: number };
+  };
+  flush();
+  expect(json(board)).toEqual({ cards: [], view: "list" });
+  expect(localStorage.getItem("board")).toBe(null);
+
+  localStorage.clear();
+  localStorage.setItem("todos", '{"list":[],"title":"mine","extra":1,"jods.gone":{"missing":{"nested":true},"extra":true}}');
+  const { todos } = run("saved-data", { persist, localStorage, store, flush }, "todos") as {
+    todos: { list: unknown[]; title: string; extra?: number };
+  };
+  expect(json(todos)).toEqual({ list: [], title: "mine" });
+  expect(localStorage.getItem("todos")).toBe(null);
+});
+
 it("does what the table of changes without an error says", () => {
   const todos = store({ count: 0, list: [1, 2] }), seen: number[] = [];
   const stop = onUpdate(todos, () => seen.push(todos.count));

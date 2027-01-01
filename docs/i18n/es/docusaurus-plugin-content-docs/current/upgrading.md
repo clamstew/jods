@@ -226,7 +226,7 @@ if (globalThis.document) {
       delete data["jods.gone"];
       Object.assign(board, data); // sustituye los objetos anidados. En la 6.x, persist() los fusionaba
       const drop = (into, gone) => {
-        if (gone === null || typeof gone !== "object") return;
+        if (into === null || typeof into !== "object" || gone === null || typeof gone !== "object") return;
         for (const key of Object.keys(gone)) {
           if (gone[key] === true) delete into[key];
           else drop(into[key], gone[key]);
@@ -267,7 +267,7 @@ if (globalThis.document) {
       delete data["jods.gone"];
       Object.assign(todos, data); // sustituye los objetos anidados. En la 6.x, persist() los fusionaba
       const drop = (into, gone) => {
-        if (gone === null || typeof gone !== "object") return;
+        if (into === null || typeof into !== "object" || gone === null || typeof gone !== "object") return;
         for (const key of Object.keys(gone)) {
           if (gone[key] === true) delete into[key];
           else drop(into[key], gone[key]);
