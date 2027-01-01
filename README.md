@@ -91,7 +91,7 @@ HTML from a server: import `html` from `jods/html/hydrate`. The first drawing ke
 - **`build(root)` runs once.** Make the elements here.
 - **`render()` runs on every change.** Update their text and properties here.
 
-**With `jods/h`** (3.65 kB in total with your store, against 6.52 kB for `jods/html`):
+**With `jods/h`** (3.77 kB in total with your store, against 6.97 kB for `jods/html`):
 
 ```js
 import { JodsElement } from "jods/element";
@@ -110,7 +110,7 @@ class AcornStash extends JodsElement {
 AcornStash.define("acorn-stash");
 ```
 
-**With only `jods/element`** (3.38 kB), make the elements with `document.createElement` instead of `h`.
+**With only `jods/element`** (3.51 kB), make the elements with `document.createElement` instead of `h`.
 
 For lists in these two, `reconcileList(parent, items, keyOf, render)` from `jods/list` keeps the row elements when the order changes.
 
@@ -179,22 +179,22 @@ More: [Bundle size](https://jods.run/bundle-size) · [API reference](https://jod
 
 | Subpath | Key exports | Adds (gzip) | Docs |
 | --- | --- | ---: | --- |
-| `jods` | `{ store }`, `computed`, `json`, `onUpdate` | **2.22 kB** with only `store` | [API](https://jods.run/api-reference) |
-| `jods/batch` | `batch`, `beginBatch`, `commitBatch` | +117 B | [Batch](https://jods.run/batch) |
-| `jods/diff` | `diff` | +1.22 kB | [API](https://jods.run/api-reference#diff) |
-| `jods/i18n` | `i18n` | +488 B | [Localization](https://jods.run/i18n) |
-| `jods/element` | `JodsElement`, `define`, `ancestor` | +1.17 kB | [Web Components](https://jods.run/guides/web-components) |
-| `jods/html` | `html` | +3.19 kB | [Web Components](https://jods.run/guides/web-components) |
-| `jods/html/hydrate` | `html`, `render` | +4.28 kB | [Web Components](https://jods.run/guides/web-components-reference#static-hydrate) |
-| `jods/h` | `h` | +288 B | [Web Components](https://jods.run/guides/web-components) |
-| `jods/list` | `reconcileList` | +458 B | [Web Components](https://jods.run/guides/web-components#lists-and-inputs) |
-| `jods/history` | `history` | +1.82 kB | [Time-travel](https://jods.run/time-travel-debugging) |
-| `jods/persist` | `persist` | +1.70 kB | [Save](https://jods.run/guides/save-and-share) |
-| `jods/live` | `persist`, `sync` | +7.04 kB | [Share](https://jods.run/guides/save-and-share#with-everybody-else) |
+| `jods` | `{ store }`, `computed`, `json`, `onUpdate` | **2.35 kB** with only `store` | [API](https://jods.run/api-reference) |
+| `jods/batch` | `batch`, `beginBatch`, `commitBatch` | +120 B | [Batch](https://jods.run/batch) |
+| `jods/diff` | `diff` | +1.18 kB | [API](https://jods.run/api-reference#diff) |
+| `jods/i18n` | `i18n` | +481 B | [Localization](https://jods.run/i18n) |
+| `jods/element` | `JodsElement`, `define`, `ancestor` | +1.16 kB | [Web Components](https://jods.run/guides/web-components) |
+| `jods/html` | `html` | +3.51 kB | [Web Components](https://jods.run/guides/web-components) |
+| `jods/html/hydrate` | `html`, `render` | +4.60 kB | [Web Components](https://jods.run/guides/web-components-reference#static-hydrate) |
+| `jods/h` | `h` | +286 B | [Web Components](https://jods.run/guides/web-components) |
+| `jods/list` | `reconcileList` | +454 B | [Web Components](https://jods.run/guides/web-components#lists-and-inputs) |
+| `jods/history` | `history` | +2.15 kB | [Time-travel](https://jods.run/time-travel-debugging) |
+| `jods/persist` | `persist` | +1.87 kB | [Save](https://jods.run/guides/save-and-share) |
+| `jods/live` | `persist`, `sync` | +7.12 kB | [Share](https://jods.run/guides/save-and-share#with-everybody-else) |
 | `jods/stream` | `stream` | +1.61 kB | [Streaming](https://jods.run/streaming) |
 | `jods/zod` | `j`, `jod` (peer: `zod`) | +27 B | [Zod](https://jods.run/zod-integration) |
-| `jods/react` | `useJods` | +1.27 kB | [Frameworks](https://jods.run/guides/framework-integrations) |
-| `jods/preact` | `useJods` | +541 B | [Frameworks](https://jods.run/guides/framework-integrations) |
+| `jods/react` | `useJods` | +1.32 kB | [Frameworks](https://jods.run/guides/framework-integrations) |
+| `jods/preact` | `useJods` | +586 B | [Frameworks](https://jods.run/guides/framework-integrations) |
 
 ## 💾 Save and check data
 

@@ -26,11 +26,12 @@ persist(settings, "settings");
 settings.theme = "dark"; // still dark after a reload
 ```
 
-- **The next line already has what was saved.** That counts more than what stands in the code. A key that is new in the code stays. So one that the code begins with is back after `delete` and a reload: set it to `null`.
+- **The next line already has what was saved.** That counts more than what stands in the code. A key that is new in the code stays, and one that somebody has deleted stays away.
 - **From the first change on, the whole store is saved.** If you change `size: 16` in the code later, whoever has changed something before keeps 16. So texts and options that belong to your code stay outside of the store.
 - **Tabs with the same name follow each other at once.** If two of them change different things, [both stay](#two-people).
-- **It is JSON that you can read,** under this name: `JSON.parse(localStorage.settings)`. A test can write it there before the page opens. What version 6 has saved is loaded too.
-- Functions are not saved, and `computed()` values are computed again. A date comes back as text.
+- **It is JSON that you can read,** under this name: `JSON.parse(localStorage.settings)`. A test can write it there before the page opens. If something is gone that the code begins with, `jods.gone` in it says what. What version 6 has saved is loaded too.
+- Functions are not saved. A `computed()` that your code puts into the store is there again after a reload, but not one in a row that somebody has added. For a value of each row write a function, `const total = line => line.price * line.count`, and show `total(line)`.
+- A date comes back as text.
 - It uses `localStorage`, which holds about 5 MB. Only until the tab is closed: `persist(draft, "draft", sessionStorage)`.
 - Each change writes the whole store. With 1,000 rows that takes about half a millisecond, with 10,000 rows 6.
 - `persist()` gives back a function that ends it. What you changed right before that is still saved.
@@ -134,6 +135,7 @@ One turn of your code is one step, and so is typing in one field without a pause
 | Add a row each | Both rows |
 | Move a row, and change it | Both |
 | Delete a row, and change it | The row is gone. Undo brings it back with the change |
+| Delete a row, and undo a change in it | The change stays in the row that is gone. Undo goes on to what can be seen |
 | Add a tag each, to a list of texts | Both tags |
 
 "Later" is about when it was written, not when it arrived: a phone that was offline sends its changes with their time. The clock of the server counts, so a device with a wrong clock changes nothing about that.
@@ -147,7 +149,7 @@ One turn of your code is one step, and so is typing in one field without a pause
 
 ## Who may see and do what {#who-may}
 
-Whoever connects gets all of the store. So use one store for each room, and find out who it is before you call `serve()`:
+Whoever connects gets all of the store, also what was changed or deleted since the server started. So use one store for each room, and find out who it is before you call `serve()`:
 
 ```js
 const rooms = new Map();

@@ -6,7 +6,7 @@ import {
 import { Store, StoreState } from "../../core/store";
 import { isComputed } from "../../core/computed-value";
 import { changed, G, stateOf, storeOf, watch } from "../../core/store/engine";
-import { follower, kind, track, view } from "../track";
+import { follower, kind, track, again } from "../track";
 
 function proxied<T extends object>(target: T, store: T & Store<T>): T {
   return new Proxy(target, {
@@ -125,7 +125,7 @@ export function useJods<T extends StoreState, S>(
     }) };
     return b;
   }, [store]);
-  const now = view();
+  const now = again(selector ? {} : b.me);
   b.select = selector;
 
   const getSnapshot = (): S | T | number => {

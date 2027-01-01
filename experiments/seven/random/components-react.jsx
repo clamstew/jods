@@ -1,5 +1,5 @@
 // The page of `components.mjs [seconds] react`
-import { memo, startTransition, StrictMode, Suspense, use, useState } from "react";
+import { memo, startTransition, StrictMode, Suspense, use, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { store, computed } from "jods";
 import { history } from "jods/history";
@@ -20,8 +20,12 @@ const Rows = ({ of }) => { const s = useJods(app); return <ul>{s[of].map((r) => 
 const Late = () => { const { page } = useJods(app); if (!slow.has(page)) slow.set(page, new Promise((d) => setTimeout(d, pick(8)))); use(slow.get(page)); return <i>{page} {useJods(other).n}</i>; };
 /** Its own state changes in a transition */
 const Tabs = ({ at }) => { const [tab, set] = useState("rows"), [now, more] = useState(0), s = useJods(app); at.go = (t, slow) => (at.tab = t, slow ? startTransition(() => (set(t), more((x) => x + 1))) : set(t)); return <div>{s.title} {s.show ? <Rows of={tab} key={now} /> : <em>{s.picked?.t} {s.picked?.kids.map((k) => k.t).join()}</em>}{Array.from({ length: 6 }, (_, i) => <Slow key={i} now={now} />)}</div>; };
+/** Gets a row and does not ask for it itself. When its parent draws again and nothing has changed, it does not draw */
+const Card = memo(({ row }) => <li>{row.t}{row.on ? "+" : "-"}{row.kids.map((k) => k.t).join()}</li>);
+/** An effect with a list that sets state: without end, if the list is a new one each time */
+const Board = ({ at }) => { const [, more] = useState(0), [open, set] = useState([]), { rows } = useJods(app); at.more = (slow) => (slow ? startTransition(() => more((x) => x + 1)) : more((x) => x + 1)); useEffect(() => set(rows.filter((r) => r.on).map((r) => r.t)), [rows]); return <ol>{open.join()}{rows.map((r) => <Card key={r.id} row={r} />)}</ol>; };
 const Slow = () => (burn(), null);
-const All = ({ at }) => <><Sum /><Tabs at={at} /><Suspense fallback="…"><Late /></Suspense></>;
+const All = ({ at }) => <><Sum /><Tabs at={at} /><Board at={at} /><Suspense fallback="…"><Late /></Suspense></>;
 const text = (e) => e.innerHTML.replace(/<!--.*?-->/gs, "").replace(/ style="[^"]*"/g, ""), wait = (ms) => new Promise((d) => setTimeout(d, ms));
 const out = [], every = (l, f) => l.forEach((r) => (f(r), every(r.kids, f)));
 window.run = async () => {
@@ -34,7 +38,7 @@ window.run = async () => {
     draw(root, at); while (!at.go) await wait(0);
     const any = () => { const l = []; every([...app.rows, ...app.more], (r) => l.push(r)); return l[pick(l.length || 1)]; }, lists = () => [app.rows, app.more, any()?.kids ?? app.rows][pick(3)];
     const acts = { t: () => { const r = any(); if (r) r.t = pick(5); }, on: () => { const r = any(); if (r) r.on = !r.on; }, push: () => lists().push(row(1)), front: () => lists().unshift(row(1)), out: () => { const l = lists(); l.splice(pick(l.length + 1), 1 + pick(2)); }, turn: () => lists().reverse(), sort: () => lists().sort((a, b) => a.t - b.t), move: () => { const l = lists(); if (l.length > 1) l.splice(pick(l.length), 0, ...l.splice(pick(l.length), 1)); }, filter: () => (app.rows = app.rows.filter((r) => r.t)), again: () => (app.rows = JSON.parse(JSON.stringify(app.rows))), pick: () => (app.picked = pick(3) ? any() ?? null : null), show: () => (app.show = !app.show), title: () => (app.title = "abc"[pick(3)]), n: () => other.n++, page: () => pick(3) || (app.page = ++pages), across: () => { const r = app.rows.pop(); if (r) app.more.push(r); },
-      undo: () => h.undo(), redo: () => h.redo(), tab: () => at.go(["rows", "more"][pick(2)]), slowly: () => at.go(["rows", "more"][pick(2)], true), draw: () => draw(root, at), slowly2: () => acts.slowly(), slowly3: () => acts.slowly(), page2: () => acts.page(), during: async () => { acts.slowly(); await wait(pick(12)); acts[["t", "on", "push", "n", "title", "page"][pick(6)]](); }, waits: async () => { app.page = ++pages; await wait(pick(8)); acts[["page2", "n"][pick(2)]](); }, inTransition: () => startTransition(() => { const r = any(); if (r) r.t = pick(5); other.n++; }), beat: () => {} }, names = Object.keys(acts);
+      undo: () => h.undo(), redo: () => h.redo(), tab: () => at.go(["rows", "more"][pick(2)]), slowly: () => at.go(["rows", "more"][pick(2)], true), draw: () => draw(root, at), more: () => at.more(), more2: () => at.more(true), slowly2: () => acts.slowly(), slowly3: () => acts.slowly(), page2: () => acts.page(), during: async () => { acts.slowly(); await wait(pick(12)); acts[["t", "on", "push", "n", "title", "page"][pick(6)]](); }, waits: async () => { app.page = ++pages; await wait(pick(8)); acts[["page2", "n"][pick(2)]](); }, inTransition: () => startTransition(() => { const r = any(); if (r) r.t = pick(5); other.n++; }), beat: () => {} }, names = Object.keys(acts);
     for (let step = 0; step < 20; step++) {
       for (let k = 1 + pick(4); k--; ) { const name = names[pick(names.length)]; log.push(name); await acts[name](); if (!pick(3)) { log.push("·"); await wait(pick(3) * 3); } }
       await wait(0); steps++;

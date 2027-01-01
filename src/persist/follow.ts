@@ -52,7 +52,7 @@ export const also = (step: any, turn: any, steps: any[]): void => {
 
 /**
  * Changes in `to` what is different between `was` and `now`. What is the same in both stays there as it is, so what was changed
- * there since stays too. Without `was`, a key that `now` does not have stays: it can be new in the code.
+ * there since stays too. Without `was`, a key that `now` does not have stays: it can be new in the code. Not in the rows of a list.
  * flat: only in `to` itself. What is inside may be in use somewhere else. keep: if both have changed the same, what `to` has stays.
  */
 export const follow = (to: any, was: any, now: any, flat?: boolean, keep?: boolean): void => {
@@ -64,7 +64,7 @@ export const follow = (to: any, was: any, now: any, flat?: boolean, keep?: boole
     const [here, had, is] = rows;
     is.forEach((row, id) => {
       if (!here.has(id) || text(had.get(id)) === text(row)) return;
-      if (!flat && kind(row) && kind(row) === kind(here.get(id))) follow(here.get(id), was && had.get(id), row, false, keep);
+      if (!flat && kind(row) && kind(row) === kind(here.get(id))) follow(here.get(id), had.get(id), row, false, keep);
       else if (!keep || text(here.get(id)) === text(had.get(id))) here.set(id, row); // it was a text, and is a row now, or the other way
     });
     const [mine, before, others] = rows.map((m) => [...m.keys()]);
@@ -79,9 +79,10 @@ export const follow = (to: any, was: any, now: any, flat?: boolean, keep?: boole
       const { value, get } = Object.getOwnPropertyDescriptor(bare(to), k) || {}, a = was?.[k], b = now[k];
       // A getter and a computed value are no data. And a place that is gone here stays so, or there would be a gap before it
       if (text(a) === text(b) || (list && was?.length === now.length && +k >= to.length) || get || value?.[COMPUTED_SYMBOL] || k === "__proto__") continue;
-      if (!flat && kind(b) && kind(b) === kind(value)) follow(to[k], a, b, false, keep);
+      // With another id it is another row. The one that is here can be in a list too, so it stays as it is
+      if (!flat && kind(b) && kind(b) === kind(value) && b.id === value.id) follow(to[k], a, b, false, keep);
       else if (keep && text(value) !== text(a)) continue;
-      else if (k in now) to[k] = b;
+      else if (Object.hasOwn(now, k)) to[k] = b;
       else delete to[k];
     }
   }

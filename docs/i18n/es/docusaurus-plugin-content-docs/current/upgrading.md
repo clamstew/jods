@@ -85,20 +85,34 @@ class CartCount extends JodsElement {
 | `usePersist()` | `persist()` junto al store. Si tu servidor genera el HTML: `useEffect(() => persist(todos, "todos"), [])` |
 | `include`, `exclude`, `filter`, `NEVER_PERSIST` | Un store propio para [lo que no debe guardarse](./guides/save-and-share#on-this-device) |
 | `version` y `migrate` | [Cambia los datos](./guides/save-and-share#on-this-device) después de `persist()` |
-| `validate` | Mira `localStorage.getItem("todos")` antes de llamar a `persist()`, y bórralo si no es lo que necesitas |
+| `validate` | Pon los valores iniciales en una función y comprueba después de `persist()`: `if (!Array.isArray(board.cards)) Object.assign(board, start())` |
 | La copia de datos dañados, `todos.backup` | Ya no hay ninguna. Un texto que no es JSON se queda ahí hasta el siguiente cambio |
 | Sin clave, como `persist(todos)` | Hace falta una clave. La versión 6 usaba `"jods"`, así que `persist(todos, "jods")` lo carga |
 | `debounceMs`, `throttleMs` | Nada. Se guarda cuando termina el código que cambia algo |
 | `onError` | [`open`](./guides/save-and-share#on-this-device) de lo que devuelve `persist()` es `false` mientras no se puede guardar nada |
 | `clearPersisted()` | `localStorage.clear()`, y después `location.reload()`. Si el mismo clic también cambia datos, llama antes a `flush()` |
-| Una prueba en Node que guarda | Necesita una página, por ejemplo de `jsdom`. Donde no hay `document`, `persist()` no hace nada |
+| Una prueba en Node que guarda | Necesita una página, por ejemplo de `jsdom` o `linkedom`. Donde no hay `document`, `persist()` no hace nada |
 | `sync(socket, todos)` de `jods/sync`, y un servidor que reenvía los mensajes | `sync(todos, "/live")` en la página, y `serve(todos, socket)` de `jods/live/server` en el servidor |
 | `protect`, `allowKeys`, `validateSchema` | [`canWrite`](./guides/save-and-share#who-may) en el servidor. Lo que otros no deben ver va en otro store |
 | `sync(new BroadcastChannel("todos"), todos)`, `syncWithBroadcastChannel()` | `persist()` solo ya lo hace, o `sync(todos, new BroadcastChannel("todos"))` |
 
+Una llamada de 6.x con `validate` y `onError`, escrita para 7.0:
+
+```js
+import { store } from "jods";
+import { persist } from "jods/persist";
+
+const start = () => ({ cards: [], view: "board" });
+const board = store(start());
+
+const saved = persist(board, "board"); // antes: persist(board, "board", { validate, onError, debounceMs: 300 })
+if (!Array.isArray(board.cards)) Object.assign(board, start()); // antes: validate
+// antes: onError. En render(): saved.open ? "" : "No guardado"
+```
+
 #### Lo que guardó la versión 6 {#saved-data}
 
-`persist()` de `jods/persist` lo carga, si le das la misma clave. Dos cosas no las carga: dos stores que se guardaron con una sola clave, y lo que guardó `jods/persist/indexeddb`. Si usaste `version`, el store la tiene ahora como una clave.
+`persist()` de `jods/persist` lo carga, si le das la misma clave. Dos cosas no las carga: dos stores que se guardaron con una sola clave, y lo que guardó `jods/persist/indexeddb`. Si usaste `version`, el store la tiene ahora como una clave. Una clave con la que empieza el código y que alguien borró no vuelve después de recargar. En la versión 6 volvía.
 
 `persist()` de `jods/live` guarda de otra forma. Esto toma una vez lo que guardó la versión 6 o `jods/persist`:
 
@@ -116,9 +130,12 @@ if (old) {
 
 **Mejor en la 7.0, sin nada que cambiar:**
 
-- `store` ocupa un tercio menos. Una página con componentes y plantillas ocupa un 15% menos.
+- `store` ocupa una quinta parte menos, y una página con componentes y plantillas un 9% menos. Con deshacer ocupa lo mismo que antes.
 - Un error en un suscriptor ya no impide que se ejecuten los demás.
 - Lo que cambia un clic se dibuja una vez, sin `batch()`.
+- En React y Preact, `useJods(todos)` da los mismos objetos hasta que cambia algo que el componente lee. Así que un efecto con `[rows]` que cambia el estado ya no se ejecuta sin fin.
+- Una página que el navegador traduce sigue cambiando. En la versión 6 sus textos se quedaban quietos desde ese momento.
+- `rows.sort((a, b) => a.total - b.total)` funciona cuando `total` es un `computed()` en cada fila.
 - Deshacer quita solo lo que se hizo en esta página, no lo que vino de otras pestañas o personas.
 - Dos pestañas pueden cambiar la misma lista en el mismo momento, y los dos cambios se quedan. En la versión 6 uno de ellos podía perderse.
 

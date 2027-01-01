@@ -170,7 +170,7 @@ XCounter.define("x-counter");
 
 ## `static props` {#static-props}
 
-Déclarez les props par instance avec un objet simple de valeurs par défaut. Les types viennent de `typeof` sur chaque défaut. Les clés primitives deviennent des propriétés d'instance réactives et des attributs observés en kebab-case. Les clés objet, `null`, `undefined` et fonction restent en JS uniquement. Utilisez cela pour le passage de props parent-enfant.
+Déclarez les props par instance avec un objet simple de valeurs par défaut. Les types viennent de `typeof` sur chaque défaut. Les clés primitives deviennent des propriétés d'instance réactives et des attributs observés en kebab-case. Les clés objet, `null`, `undefined` et fonction restent en JS uniquement. Utilisez cela pour le passage de props parent-enfant. L'élément lui-même se rend de nouveau quand une prop change. Un autre élément qui la lit, par exemple avec `ancestor()`, non : ce dont les deux ont besoin va dans un store.
 
 ```js
 // badge-card.ts

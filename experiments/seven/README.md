@@ -21,29 +21,30 @@ An app that only saves takes the small `persist()` from `jods/persist`: the same
 
 ## Numbers
 
-All against 6.2.1. With 6.2.3 a page that saves has 4 to 7 B more.
+Sizes against 6.2.6, January 1. The ten small apps are written for each version.
 
 **Size, gzip**
 
-| | 6.2.1 | 7 |
+| | 6.2.6 | 7 |
 | --- | --- | --- |
-| Store | 2,981 B | 2,217 B |
-| Page: store, element, `html` | 7,266 B | 6,516 B |
-| The same page, and it saves its data | 8,753 B | 8,087 B |
-| That page, with undo | 10,142 B | 9,770 B |
-| The first page, saved and shared with everybody | 12,477 B | 13,486 B |
-| The to-do app of the scorecard ([#683](https://github.com/clamstew/jods/issues/683)), all of its JavaScript | 7,713 B | 6,969 B |
-| The ten small apps of the agent benchmark, all together ([`compare/ten.mjs`](./compare/ten.mjs)) | 104.9 kB | 95.5 kB |
+| Store | 2,987 B | 2,351 B |
+| Store and undo | 4,505 B | 4,502 B |
+| Page: store, element, `html` | 7,651 B | 6,973 B |
+| The same page, and it saves its data | 9,149 B | 8,693 B |
+| That page, with undo | 10,532 B | 10,722 B |
+| The first page, saved and shared with everybody | 12,917 B | 14,034 B |
+| The to-do app of the scorecard ([#683](https://github.com/clamstew/jods/issues/683)), all of its JavaScript | 8,111 B | 7,421 B |
+| The ten small apps of the agent benchmark, all together ([`compare/ten.mjs`](./compare/ten.mjs)) | 108.9 kB | 102.1 kB |
 
-The repairs after the reviews (see below) cost about 300 B in the store, 550 B on a page, and 870 B on one that saves. A part of them repairs what 6.2.3 does wrong too.
+**So the store is a fifth smaller and a page a tenth, but an app with undo is not smaller any more.** The repairs after the reviews (see below) cost about 430 B in the store, 1,000 B on a page, and 1,500 B on one that saves. A part of them repairs what 6.x does wrong too. 7.0 also does more: undo leaves the changes of others alone, two tabs keep both changes, and sharing works offline.
 
-In the scorecard, the same to-do app with Lit has 6,796 B, so 170 less. None of the seven other libraries there brings the changes of other people, or has undo.
+In the scorecard, the same to-do app with Lit has 6,796 B, so 630 less. None of the seven other libraries there brings the changes of other people, or has undo.
 
 **The same team board** with offline, live and undo, whole app ([`compare/`](./compare)):
 
 | | gzip | lines on the page |
 | --- | --- | --- |
-| jods 7 | 15.7 kB | 32 |
+| jods 7 | 16.5 kB | 32 |
 | Preact and Yjs | 35.2 kB | 56 |
 
 Both pass the same 20 checks in a browser, with two people, a tunnel and a server that is killed ([`blind/check.mjs`](./blind/check.mjs)). Yjs can do more: it merges two edits in one text letter by letter.
@@ -52,36 +53,36 @@ Both pass the same 20 checks in a browser, with two people, a tunnel and a serve
 
 | | lines to review | JavaScript, gzip | wrong in 60 random programs |
 | --- | --- | --- | --- |
-| Three with jods 7 | 55, 58, 59 | 15.7 kB | 0, 0, 0 |
+| Three with jods 7 | 55, 58, 59 | 16.5 kB | 0, 0, 0 |
 | Two by hand, with `ws` | 206, 208 | 2.6 kB | 1, 1 |
 | One with Yjs | 191 | 27.0 kB | 1, and 12 with two texts side by side |
 
 It did not save tokens, and by hand the page is much smaller. What gets shorter is what somebody has to read afterwards.
 
-**Speed, size and memory next to other libraries.** The same table with 1,000 rows, in Chrome. Milliseconds until the browser has placed everything, middle of 7 rounds, measured on December 31 ([`compare/others`](https://github.com/clamstew/jods/tree/claude/seven-reviews/experiments/seven/compare/others) on the branch of the reviews):
+**Speed, size and memory next to other libraries.** The same table with 1,000 rows, in Chrome. Milliseconds until the browser has placed everything, middle of 5 rounds, measured on January 1 with the code after all reviews ([`compare/others`](https://github.com/clamstew/jods/tree/claude/seven-reviews/experiments/seven/compare/others) on the branch of the reviews):
 
 | | create | change one | every tenth | select | swap | reverse | remove | add 1,000 | gzip | memory, JavaScript |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| **jods 7** | 31.9 | 3.4 | 12.4 | 1.0 | 4.1 | 28.5 | 3.0 | 32.5 | 6.5 kB | 657 kB |
-| The same file once more | 37.7 | 3.2 | 15.1 | 1.0 | 3.7 | 27.6 | 2.9 | 36.2 |  | 658 kB |
-| jods 7, one element per row | 36.4 | 2.7 | 11.1 | 0.9 | 3.4 | 31.9 | 2.9 | 43.3 | 6.5 kB | 1,130 kB |
-| jods 6.2.1 | 31.3 | 3.5 | 13.7 | 1.0 | 4.0 | 28.5 | 3.0 | 37.5 | 7.3 kB | 785 kB |
-| Solid 1 | 29.7 | 2.3 | 12.0 | 0.3 | 2.9 | 33.9 | 2.4 | 32.7 | 5.3 kB | 1,036 kB |
-| Solid 2 | 29.7 | 2.9 | 11.7 | 0.3 | 3.0 | 28.6 | 2.6 | 31.5 | 22.4 kB | 1,028 kB |
-| Vue 3.6 rc, Vapor | 31.6 | 2.4 | 12.5 | 0.3 | 2.8 | 27.7 | 2.5 | 38.5 | 19.4 kB | 908 kB |
-| Vue 3.5 | 30.7 | 3.0 | 15.4 | 0.6 | 3.4 | 27.1 | 2.8 | 39.8 | 21.6 kB | 1,336 kB |
-| Svelte 5 | 30.5 | 2.7 | 11.9 | 0.7 | 3.2 | 52.6 | 2.5 | 36.3 | 14.0 kB | 1,437 kB |
-| Preact with signals | 33.2 | 2.3 | 10.3 | 0.7 | 3.4 | 30.6 | 3.2 | 42.7 | 8.7 kB | 4,531 kB |
-| Lit | 35.1 | 2.8 | 12.4 | 1.7 | 3.9 | 30.5 | 3.2 | 43.8 | 6.7 kB | 774 kB |
-| React 19, `memo` | 31.5 | 3.0 | 11.5 | 0.8 | 28.8 | 29.3 | 2.8 | 38.3 | 67.5 kB | 1,756 kB |
-| By hand | 30.9 | 2.3 | 12.5 | 0.3 | 2.7 | 32.0 | 2.3 | 29.6 | 0.5 kB | 192 kB |
+| **jods 7** | 35.0 | 4.3 | 14.3 | 1.2 | 4.1 | 39.2 | 3.3 | 39.4 | 7.0 kB | 666 kB |
+| The same file once more | 36.9 | 4.3 | 14.8 | 1.1 | 4.1 | 33.3 | 3.8 | 40.4 |  | 665 kB |
+| jods 7, one element per row | 39.4 | 3.1 | 14.8 | 1.1 | 4.2 | 42.1 | 3.3 | 49.5 | 7.0 kB | 1,216 kB |
+| jods 6.2.1 | 34.4 | 4.1 | 13.8 | 1.2 | 5.3 | 40.5 | 3.8 | 41.8 | 7.3 kB | 785 kB |
+| Solid 1 | 31.4 | 3.2 | 13.8 | 0.4 | 3.8 | 36.7 | 2.7 | 47.6 | 5.3 kB | 1,036 kB |
+| Solid 2 | 34.0 | 3.5 | 16.8 | 0.4 | 4.5 | 42.1 | 2.9 | 46.0 | 22.4 kB | 1,028 kB |
+| Vue 3.6 rc, Vapor | 43.1 | 3.4 | 14.8 | 0.4 | 3.4 | 31.5 | 2.7 | 32.5 | 19.4 kB | 908 kB |
+| Vue 3.5 | 41.1 | 3.3 | 16.0 | 0.7 | 3.5 | 37.7 | 3.6 | 42.0 | 21.6 kB | 1,336 kB |
+| Svelte 5 | 36.3 | 3.2 | 18.5 | 0.9 | 3.8 | 53.6 | 3.0 | 39.6 | 14.0 kB | 1,437 kB |
+| Preact with signals | 37.7 | 3.4 | 12.9 | 1.0 | 4.1 | 39.4 | 4.1 | 58.8 | 8.7 kB | 4,531 kB |
+| Lit | 50.0 | 3.2 | 16.2 | 1.9 | 5.1 | 37.2 | 4.3 | 39.7 | 6.7 kB | 774 kB |
+| React 19, `memo` | 35.6 | 3.7 | 17.5 | 0.9 | 36.6 | 29.9 | 3.0 | 40.2 | 67.5 kB | 1,757 kB |
+| By hand | 33.8 | 2.9 | 17.6 | 0.3 | 3.2 | 37.4 | 2.5 | 39.7 | 0.5 kB | 192 kB |
 
 The two rows with the same file show how much is chance. What can be said:
 
 - **Large changes:** as fast as the fastest here. Most of the time is the browser's
 - **Small changes in a long list:** slower than Solid and Vapor, by 0.6 to 1.0 ms of its own time. When one row changes, jods runs the code of all rows again and writes only what is different. An element per row takes about a third off that when one row changes, and needs more memory
-- **Size and memory:** only Solid 1 is smaller, and no other library here needs less memory for its JavaScript
-- **Next to 6.2.1:** the same speed, 0.8 kB less code, 16 % less memory
+- **Size and memory:** Solid 1 and Lit are smaller, and no other library here needs less memory for its JavaScript
+- **Next to 6.2.1:** the same speed, 0.3 kB less code, 15 % less memory. 6.2.6 is 0.4 kB bigger than 6.2.1
 
 *Tried and left out:* `rows.map()` without asking the proxy twice for each row. It takes 12 to 20 % off the own time of small changes, 0.2 ms here, and costs 118 B on every page.
 
@@ -136,7 +137,7 @@ In the first four, "changes" are moments in which somebody writes something. In 
 
 [`random/every-order.mjs`](./random/every-order.mjs) goes the other way: few changes, but every order in which the messages can arrive, with a server that starts again in between. 250,483 states with two changes and three tabs, all right.
 
-**Only on this device,** `jods/persist`: [`random/tabs.mjs`](./random/tabs.mjs) has a model of the storage of a browser, in which every tab sees the text of another one a little later. [`random/saving.mjs`](./random/saving.mjs) compares tabs that change one after the other with a plain object, for `jods/live` too. Then four real tabs wrote at the same time, see the next table. 67,819 programs with 914,899 steps, none wrong.
+**Only on this device,** `jods/persist`: [`random/tabs.mjs`](./random/tabs.mjs) has a model of the storage of a browser, in which every tab sees the text of another one a little later. [`random/reload.mjs`](./random/reload.mjs) asks after each program whether a reload shows the same. [`random/saving.mjs`](./random/saving.mjs) compares tabs that change one after the other with a plain object, for `jods/live` too. Then four real tabs wrote at the same time, see the next table. 67,819 programs with 914,899 steps, none wrong.
 
 **In real browsers.** Since December 30 the same checks run in Chromium 159, Firefox 162 and WebKit 26.6, the engine of Safari. None of them found a mistake of the library:
 
@@ -174,9 +175,9 @@ To compare the data at the end is not enough: by then most things are right agai
 
 **So there may be more of that kind.** Longer runs belong into the checks of a release. And others had to read it, see the next section.
 
-Besides: `random/by-hand.mjs` and `random/connection.mjs` (single cases), `app/test.mjs` (a real server that is killed and started again), `page/test.mjs`, `usage-test.mjs` (runs the code of the guide), `blind/away.mjs` (how long the page needs after an outage: at most 7.5 seconds after 120 without a server). All that open a browser take another one with `BROWSER=firefox`: see [`browser.mjs`](./browser.mjs). I broke the code on purpose in many places to see that the checks notice it.
+Besides: `random/by-hand.mjs` and `random/connection.mjs` (single cases), `app/test.mjs` (a real server that is killed and started again), `page/test.mjs`, `usage-test.mjs` (runs the code of the guide), `ports.mjs` (a store in a worker, and pages that come and go), `blind/away.mjs` (how long the page needs after an outage: at most 7.5 seconds after 120 without a server). All that open a browser take another one with `BROWSER=firefox`: see [`browser.mjs`](./browser.mjs). I broke the code on purpose in many places to see that the checks notice it.
 
-## What fifteen reviewers found
+## What twenty reviewers found
 
 On December 31 eight new agents read the branch, each one part of it: the core, saving, undo, the server, elements and `html`, the docs as a newcomer, the way from 6.x, and other libraries. They wrote programs of their own. All of it is in [#707](https://github.com/clamstew/jods/issues/707), with what is repaired and what is open, and their programs are on the branch [`claude/seven-reviews`](https://github.com/clamstew/jods/tree/claude/seven-reviews/experiments/seven/reviews).
 
@@ -212,6 +213,22 @@ Two others stopped saving, or changed something only on this page, when an objec
 
 Then two of the three looked at each other's repairs, and found two small mistakes in them, and one slow place: `s.rows = s.rows.filter(…)` with 10,000 shared rows took more than a second. It takes about 50 ms now.
 
+**On January 1 the first thing was a real app:** Clay's sample apps were moved to 7.0, and that alone found two mistakes that fifteen reviewers had not seen. `.prop=${undefined}` stopped a whole component, and a start row that somebody had deleted was back after a reload.
+
+**Then a fifth round, four agents.** One built a back office for a shop from the docs and let it be used by chance, one wrote random programs for templates, one for the store, undo and `useJods()`, and one let many people with tabs, lost lines and wrong clocks work for a long time. They found about 20 mistakes more, about half of them in 6.2.5 too. For example:
+
+- A number field lost what somebody types: `-0.5` became `0.5`. 6.2.5 does that too (#715)
+- `json()` of a computed value with rows of the store gave out the rows themselves. 6.2.5 does that too
+- A speedup of undo from the same morning made an empty step when a key comes and goes in one turn, and threw away what could be redone
+- After a clock was wrong for some time, each later change of that tab went back
+- With no place left on the device, two tabs answered each other without end
+
+And one that is about React: an effect with a list of `useJods()` that sets state ran without end, in 6.x too. Each render had new objects. Now they stay the same until something changes that the component reads.
+
+**The last one of that day was about a change that I did not take in the end.** After `ui.open = board.cards[0]`, with two stores, only the store that one writes through hears of a change. I had built it so that both hear: branch [`claude/seven-one-node`](https://github.com/clamstew/jods/tree/claude/seven-one-node). My own programs found nothing wrong in 210,550 steps. The reviewer found that two shared stores with the same card then answer each other without end, and that undo in one store took back what was written in the other. With all repairs each page gets 0.2 kB bigger and a long list slower to read, and the first of the two is still there when two people write in the same moment. So 7.0 says it in the console in development instead, with both places.
+
+On the way the reviewer found a loss of data that was in 7.0 itself: after `s.open = s.cards[0]`, another tab opens card 2, and card 2 was written over card 1. 112 of 147 random programs lost a card like this, now none does. And I found that the texts of a page which Chrome translates stood still. They do in Preact, Solid, Svelte, Lit and Vue Vapor too, and in 6.x. In React and Vue 3.5 they go on, and now here.
+
 All of this is repaired too, with a test each. What is not, is under "Known limits" and in #707. **Each round has found something serious, so there is more.** Before 7.0 is released, people who did not write it should try to break it again, best by building real apps with it.
 
 ## What an independent review found before that
@@ -236,6 +253,8 @@ Clay asked for a second look by another model. It got my ideas before I built th
 ## Known limits
 
 - Text: of two changes to one text at the same time, the later one stays, as a whole
+- One object in two stores: only the store that one writes through hears of it. Development says it. Keep the `id` in the other one
+- One object at two places in one store: after another tab has changed one of them, they can be two objects
 - Which of two texts is the later one is known to about a minute, if somebody was offline. A clock that is wrong is no problem, but one that is set anew while the device is offline is
 - Undo of "add a row" takes the row away, also when somebody else wrote in it. Redo brings it back with that
 - When the server starts, it forgets what is older than 30 days: what was deleted, and which changes it had already decided. So nobody can take such a deletion back, and a tab that slept for longer can bring back what was deleted meanwhile

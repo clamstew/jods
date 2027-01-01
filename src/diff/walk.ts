@@ -70,19 +70,14 @@ function walk(
   s.add(b);
 
   const diff: DiffResult = {};
-  const at = (key: any, inA: boolean, inB: boolean) => {
-    if (!inA) diff[key] = { __added: b[key] };
-    else if (!inB) diff[key] = { __removed: a[key] };
+  // json() leaves no holes in a list, so its places are keys like those of an object
+  for (const key of new Set([...Object.keys(a), ...Object.keys(b)]))
+    if (!Object.hasOwn(a, key)) diff[key] = { __added: b[key] };
+    else if (!Object.hasOwn(b, key)) diff[key] = { __removed: a[key] };
     else if (!eq(a[key], b[key])) {
       const inner = walk(a[key], b[key], p, s);
       if (Object.keys(inner).length) diff[key] = inner;
     }
-  };
-  if (Array.isArray(a))
-    for (let i = 0; i < a.length || i < b.length; i++) at(i, i < a.length, i < b.length);
-  else
-    for (const key of new Set([...Object.keys(a), ...Object.keys(b)]))
-      at(key, Object.hasOwn(a, key), Object.hasOwn(b, key));
 
   p.delete(a);
   s.delete(b);

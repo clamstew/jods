@@ -26,11 +26,12 @@ persist(settings, "settings");
 settings.theme = "dark"; // sigue oscuro después de recargar
 ```
 
-- **La línea siguiente ya tiene lo guardado.** Eso cuenta más que lo que está en el código. Una clave que es nueva en el código se queda. Por eso, una con la que empieza el código vuelve después de `delete` y de recargar: ponla en `null`.
+- **La línea siguiente ya tiene lo guardado.** Eso cuenta más que lo que está en el código. Una clave que es nueva en el código se queda, y una que alguien borró no vuelve.
 - **Desde el primer cambio se guarda el store entero.** Si más tarde cambias `size: 16` en el código, quien ya cambió algo antes sigue con 16. Por eso los textos y las opciones que pertenecen a tu código se quedan fuera del store.
 - **Las pestañas con el mismo nombre se siguen al momento.** Si dos de ellas cambian cosas distintas, [los dos cambios se quedan](#two-people).
-- **Es JSON que puedes leer,** con este nombre: `JSON.parse(localStorage.settings)`. Una prueba puede escribirlo ahí antes de abrir la página. Lo que guardó la versión 6 también se carga.
-- Las funciones no se guardan, y los valores de `computed()` se calculan de nuevo. Una fecha vuelve como texto.
+- **Es JSON que puedes leer,** con este nombre: `JSON.parse(localStorage.settings)`. Una prueba puede escribirlo ahí antes de abrir la página. Si falta algo con lo que empieza el código, `jods.gone` dice ahí qué es. Lo que guardó la versión 6 también se carga.
+- Las funciones no se guardan. Un `computed()` que tu código pone en el store vuelve a estar ahí después de recargar, pero no uno en una fila que alguien añadió. Para un valor de cada fila escribe una función, `const total = line => line.price * line.count`, y muestra `total(line)`.
+- Una fecha vuelve como texto.
 - Usa `localStorage`, donde caben unos 5 MB. Solo hasta que se cierre la pestaña: `persist(draft, "draft", sessionStorage)`.
 - Cada cambio escribe el store entero. Con 1.000 filas tarda más o menos medio milisegundo, con 10.000 filas 6.
 - `persist()` devuelve una función que lo termina. Lo que cambiaste justo antes también se guarda.
@@ -134,6 +135,7 @@ Un turno de tu código es un paso, y también lo es escribir en un campo sin pau
 | Añadir una fila cada una | Ambas filas |
 | Mover una fila y cambiarla | Ambos |
 | Borrar una fila y cambiarla | La fila ya no está. Deshacer la trae de vuelta con el cambio |
+| Borrar una fila y deshacer un cambio en ella | El cambio se queda en la fila borrada. Deshacer sigue con lo que se ve |
 | Añadir una etiqueta cada una, en una lista de textos | Ambas etiquetas |
 
 "El último" es lo que se escribió más tarde, no lo que llegó más tarde: un teléfono que estaba sin conexión envía sus cambios con su hora. Cuenta el reloj del servidor, así que un dispositivo con la hora mal puesta no cambia nada de esto.
@@ -147,7 +149,7 @@ Un turno de tu código es un paso, y también lo es escribir en un campo sin pau
 
 ## Quién puede ver y hacer qué {#who-may}
 
-Quien se conecta recibe todo el store. Así que usa un store por sala, y averigua quién es antes de llamar a `serve()`:
+Quien se conecta recibe todo el store, también lo que se cambió o borró desde que arrancó el servidor. Así que usa un store por sala, y averigua quién es antes de llamar a `serve()`:
 
 ```js
 const rooms = new Map();

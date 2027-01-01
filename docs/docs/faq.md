@@ -500,6 +500,8 @@ Other windows, iframes and workers work without a server, with a `BroadcastChann
 
 `jods/i18n`: keep the language and the texts in a store, and call `t("hello")` while rendering. It also formats dates, money and plurals. A missing text comes from the `fallback` language, or shows its key. [More](./i18n)
 
+**When the browser translates the page,** as Chrome offers, it goes on as before: texts change, and the focus stays. Only a list of texts, `${s.tags}`, stays as it was: write `${s.tags.join(", ")}`, or an element for each. For a name or a code, use `translate="no"`.
+
 ### How do I use jods with loaders, actions and forms in React Router or Remix? {#loaders}
 
 What is on the server goes through the `loader` and the `action` of a route, without jods. A draft, or what is open on the page, goes into a `store()`, and `useJods()` from `jods/react` reads it. [A form with a draft, and one store for several pages](./guides/remix-react-router). From 5.0 on, `jods/react-router` and `jods/remix` are gone: [what to use now](./guides/remix-react-router#from-version-4)
