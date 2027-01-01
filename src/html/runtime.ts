@@ -255,8 +255,8 @@ export class Inst {
         if (el.localName === "textarea") el.defaultValue = x;
       } else if (n === "value" && typeof x === "number" && "defaultValue" in el && el.getRootNode().activeElement === el) {
         // On the way to 1.05 there is "1." or "1.0", and -5 begins with a "-" that is no number. Who is in the field goes on from there, so it stays
-        const now = el.value;
-        if (now ? Object.is(+now + 0, x + 0) : !x && (x !== x || el.validity?.badInput)) x = now; // for "-" the value is ""
+        const now = el.value; // now: the field's current text. x: the incoming bound value. was: the previous bound value
+        if (now ? Object.is(+now + 0, x + 0) : !x && (x !== x || (was === was && el.validity?.badInput))) x = now; // for "-" the value is ""
       }
       const has = el[n], our = t === "." && n !== "value" && typeof x === "string" && typeof has === "string" && !el.localName.includes("-");
       // The browser can write our text in its own way, for example HTML or an address. If that is still there, it stays: all of the HTML would be new, and a frame loads again. An element of an app gets it each time
