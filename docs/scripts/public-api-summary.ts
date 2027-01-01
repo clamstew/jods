@@ -13,7 +13,7 @@ const REPO_ROOT = path.resolve(__dirname, "../..");
 const SRC_ROOT = path.join(REPO_ROOT, "src");
 
 /** Map package export subpaths to source entry files. */
-const ENTRY_FILES: Record<string, string> = {
+export const ENTRY_FILES: Record<string, string> = {
   ".": "index.ts",
   "./react": "react-integration.ts",
   "./preact": "preact-integration.ts",
@@ -154,11 +154,44 @@ function resolveLocalModule(fromDir: string, spec: string): string | null {
   return candidates.find((candidate) => isFile(candidate)) ?? null;
 }
 
+/** Subpaths that package.json exports but llms.txt should leave out. */
+export const LLMS_EXPORT_EXCLUSIONS: readonly string[] = [];
+
+export function llmsExportProblems(
+  exportKeys: string[],
+  entryFiles: Record<string, string> = ENTRY_FILES,
+  srcRoot: string = SRC_ROOT,
+  exclusions: readonly string[] = LLMS_EXPORT_EXCLUSIONS
+): string[] {
+  const problems: string[] = [];
+  for (const exportKey of exportKeys) {
+    if (exclusions.includes(exportKey)) continue;
+    const entry = entryFiles[exportKey];
+    if (!entry) {
+      problems.push(`${exportKey}: no source entry`);
+      continue;
+    }
+    const abs = path.join(srcRoot, entry);
+    if (!fs.existsSync(abs)) {
+      problems.push(`${exportKey}: missing ${entry}`);
+      continue;
+    }
+    if (collectExports(entry).size === 0) {
+      problems.push(`${exportKey}: no public names`);
+    }
+  }
+  return problems;
+}
+
 export function buildPublicApiRootContent(): string {
   const pkg = JSON.parse(
     fs.readFileSync(path.join(REPO_ROOT, "package.json"), "utf8")
   ) as { exports?: Record<string, unknown> };
   const exportKeys = Object.keys(pkg.exports || {});
+  const problems = llmsExportProblems(exportKeys);
+  if (problems.length) {
+    throw new Error(`llms.txt generator cannot list every export:\n${problems.join("\n")}`);
+  }
   const { store, adds } = JSON.parse(
     fs.readFileSync(path.join(REPO_ROOT, "bench/sizes.json"), "utf8")
   ) as { store: number; adds: Record<string, number> };
