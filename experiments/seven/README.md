@@ -137,7 +137,7 @@ In the first four, "changes" are moments in which somebody writes something. In 
 
 [`random/every-order.mjs`](./random/every-order.mjs) goes the other way: few changes, but every order in which the messages can arrive, with a server that starts again in between. 250,483 states with two changes and three tabs, all right.
 
-**Only on this device,** `jods/persist`: [`random/tabs.mjs`](./random/tabs.mjs) has a model of the storage of a browser, in which every tab sees the text of another one a little later. [`random/saving.mjs`](./random/saving.mjs) compares tabs that change one after the other with a plain object, for `jods/live` too. Then four real tabs wrote at the same time, see the next table. 67,819 programs with 914,899 steps, none wrong.
+**Only on this device,** `jods/persist`: [`random/tabs.mjs`](./random/tabs.mjs) has a model of the storage of a browser, in which every tab sees the text of another one a little later. [`random/reload.mjs`](./random/reload.mjs) asks after each program whether a reload shows the same. [`random/saving.mjs`](./random/saving.mjs) compares tabs that change one after the other with a plain object, for `jods/live` too. Then four real tabs wrote at the same time, see the next table. 67,819 programs with 914,899 steps, none wrong.
 
 **In real browsers.** Since December 30 the same checks run in Chromium 159, Firefox 162 and WebKit 26.6, the engine of Safari. None of them found a mistake of the library:
 
@@ -175,9 +175,9 @@ To compare the data at the end is not enough: by then most things are right agai
 
 **So there may be more of that kind.** Longer runs belong into the checks of a release. And others had to read it, see the next section.
 
-Besides: `random/by-hand.mjs` and `random/connection.mjs` (single cases), `app/test.mjs` (a real server that is killed and started again), `page/test.mjs`, `usage-test.mjs` (runs the code of the guide), `blind/away.mjs` (how long the page needs after an outage: at most 7.5 seconds after 120 without a server). All that open a browser take another one with `BROWSER=firefox`: see [`browser.mjs`](./browser.mjs). I broke the code on purpose in many places to see that the checks notice it.
+Besides: `random/by-hand.mjs` and `random/connection.mjs` (single cases), `app/test.mjs` (a real server that is killed and started again), `page/test.mjs`, `usage-test.mjs` (runs the code of the guide), `ports.mjs` (a store in a worker, and pages that come and go), `blind/away.mjs` (how long the page needs after an outage: at most 7.5 seconds after 120 without a server). All that open a browser take another one with `BROWSER=firefox`: see [`browser.mjs`](./browser.mjs). I broke the code on purpose in many places to see that the checks notice it.
 
-## What fifteen reviewers found
+## What nineteen reviewers found
 
 On December 31 eight new agents read the branch, each one part of it: the core, saving, undo, the server, elements and `html`, the docs as a newcomer, the way from 6.x, and other libraries. They wrote programs of their own. All of it is in [#707](https://github.com/clamstew/jods/issues/707), with what is repaired and what is open, and their programs are on the branch [`claude/seven-reviews`](https://github.com/clamstew/jods/tree/claude/seven-reviews/experiments/seven/reviews).
 
@@ -213,7 +213,19 @@ Two others stopped saving, or changed something only on this page, when an objec
 
 Then two of the three looked at each other's repairs, and found two small mistakes in them, and one slow place: `s.rows = s.rows.filter(…)` with 10,000 shared rows took more than a second. It takes about 50 ms now.
 
-All of this is repaired too, with a test each. What is not, is under "Known limits" and in #707. **Each round has found something serious, so there is more.** Before 7.0 is released, people who did not write it should try to break it again, best by building real apps with it.
+**On January 1 the first thing was a real app:** Clay's sample apps were moved to 7.0, and that alone found two mistakes that fifteen reviewers had not seen. `.prop=${undefined}` stopped a whole component, and a start row that somebody had deleted was back after a reload.
+
+**Then a fifth round, four agents.** One built a back office for a shop from the docs and let it be used by chance, one wrote random programs for templates, one for the store, undo and `useJods()`, and one let many people with tabs, lost lines and wrong clocks work for a long time. They found about 20 mistakes more, about half of them in 6.2.5 too. For example:
+
+- A number field lost what somebody types: `-0.5` became `0.5`. 6.2.5 does that too (#715)
+- `json()` of a computed value with rows of the store gave out the rows themselves. 6.2.5 does that too
+- A speedup of undo from the same morning made an empty step when a key comes and goes in one turn, and threw away what could be redone
+- After a clock was wrong for some time, each later change of that tab went back
+- With no place left on the device, two tabs answered each other without end
+
+And one that is about React: an effect with a list of `useJods()` that sets state ran without end, in 6.x too. Each render had new objects. Now they stay the same until something changes that the component reads.
+
+All of this is repaired too, with a test each. What is not, is under "Known limits" and in #707. **Each of the five rounds has found something serious, so there is more.** Before 7.0 is released, people who did not write it should try to break it again, best by building real apps with it.
 
 ## What an independent review found before that
 
