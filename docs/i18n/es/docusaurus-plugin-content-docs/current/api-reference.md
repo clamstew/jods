@@ -96,6 +96,8 @@ const light = store({ on: false });
 - **Sigue solo lo que leyó.** Tomar `counter.user` sin leer una clave de dentro no oye `counter.user.name = "Ash"`. Lee las claves que necesitas, o no leas nada para oír cada cambio. [Qué cambiar desde la 5.x](./upgrading#from-version-5)
 - **Para ver qué ha cambiado,** guarda el último `json()`, como en [este ejemplo](/examples#-basic-usage).
 - **Un error en un callback** no detiene a los demás, ni al código que hizo el cambio. Sale en la consola.
+- **Algo que no es un store:** el callback se ejecuta una vez. Si lanza un error, `onUpdate()` lo lanza.
+- **Los suscriptores que se escriben entre sí** se detienen tras 100 ejecuciones. La consola muestra `[jods] Subscribers answer each other again and again.`
 
 ### ⏱️ `flush()` {#flush}
 

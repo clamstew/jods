@@ -25,6 +25,8 @@ Ceux-ci lèvent une erreur, et TypeScript les montre :
 | `todos.getState()` | `json(todos)`. C'est une copie, et un `Date` en sort comme texte. Lisez-le dans le store, `todos.due` |
 | `createDebugger()` de `jods/react` | Rien. Il ne dessinait qu'un `<div>` vide. Pour avancer et reculer dans les changements, utilisez [`history()`](./time-travel-debugging) |
 
+`onUpdate(plain, fn)` exécute `fn` une fois. Si `fn` lève une erreur, `onUpdate()` la lève. Dans la version 6, l'erreur était dans la console. Passez un store de `store({ ... })`.
+
 ### Ceux-ci ne donnent pas d'erreur {#no-error}
 
 | Vous avez | Ce qui change en 7.0 |
@@ -32,6 +34,7 @@ Ceux-ci lèvent une erreur, et TypeScript les montre :
 | Une ligne qui a besoin de ce qu'un abonné a fait pour la ligne d'avant | L'abonné ne s'est pas encore exécuté. Appelez `flush()` de `jods` entre les deux. Il exécute tous les abonnés et dessine tous les éléments tout de suite. Ce sont les tests qui en ont le plus besoin |
 | `todos.count = 1; stop();` | L'abonné n'apprend plus ce changement. S'il doit l'apprendre, appelez `flush()` avant `stop()` |
 | `try { todos.count = 1 } catch …`, pour une erreur dans un abonné | L'affectation ne la lève plus. Elle est dans la console, et les autres abonnés s'exécutent |
+| Deux abonnés qui écrivent ce que l'autre lit | Après 100 exécutions, ils s'arrêtent. La console affiche `[jods] Subscribers answer each other again and again.` Dans la version 6, ils s'arrêtaient sans message |
 | `store = todos` ou `stores = [todos]` dans un élément | Supprimez-le. Un élément suit ce que lit son `render()` |
 | Une variable ordinaire dans `render()`, comme dans `if (!ready) return null` | Si `render()` ne lit rien dans un store, rien ne le redessine. Mettez `ready` dans un store, ou appelez `this.update()` |
 | `store = other`, avec un store d'une autre bibliothèque | Il n'est plus suivi. [Écoutez-le vous-même](#other-store) |
