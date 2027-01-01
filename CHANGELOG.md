@@ -1,5 +1,20 @@
 # jods
 
+## 6.2.6
+
+### Patch Changes
+
+- [#715](https://github.com/clamstew/jods/pull/715) [`5a9f833`](https://github.com/clamstew/jods/commit/5a9f83394cf17add486b8edd5251d3e3a937e008) Thanks [@clamstew](https://github.com/clamstew)! - `.value=${s.n}` in a number field keeps what somebody types while it is that number. Before, `-0.5` became `0.5`, and `1.05` became `15` when something else in the component changed in between.
+
+## 6.2.5
+
+### Patch Changes
+
+- [#713](https://github.com/clamstew/jods/pull/713) [`6164e39`](https://github.com/clamstew/jods/commit/6164e39632dc0636dfa3559c74592f002519ac7c) Thanks [@clamstew](https://github.com/clamstew)! - Two repairs in `jods/html`:
+  
+  - `.innerHTML=${article.html}` leaves the elements alone when the text is the same as in the last render. Before, it made all of them new at every render if the browser writes the text a little differently, for example `'` for `&[#39](https://github.com/clamstew/jods/issues/39);`, and a selection was gone. The same with `.src` of a frame, which loaded again.
+  - A list in the middle of a text, `title="tags: ${s.tags}"`, shows what `push()` added, also in an input.
+
 ## 6.2.4
 
 ### Patch Changes
