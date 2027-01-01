@@ -6,12 +6,15 @@ type Example = { subpath: string; code: string; notes: string[] };
 // No optional parentheses: `() => todo.done = !todo.done`, `todo => ...`.
 const EXAMPLES = {
   app: {
-    subpath: "jods/web",
-    code: `import { computed, define, html, store } from "jods/web";
+    subpath: "jods/h",
+    code: `import { computed, store } from "jods";
+import { JodsElement } from "jods/element";
+import { h } from "jods/h";
+import { reconcileList } from "jods/list";
 import { history } from "jods/history";
 import { persist } from "jods/live";
 
-type Todo = { id: number; text: string; done: boolean };
+type Todo = { id: string; text: string; done: boolean };
 
 const todos = store({
   items: [] as Todo[],
@@ -26,46 +29,48 @@ const form = store({ text: "" });
 function add() {
   const text = form.text.trim();
   if (!text) return;
-  todos.items.push({ id: Date.now(), text, done: false });
+  todos.items.push({ id: crypto.randomUUID(), text, done: false });
   form.text = "";
 }
 
-define("todo-app", () => html\`
-  <form @submit=\${add}>
-    <label>New todo <input .value=\${form.text} @input=\${e => form.text = e.target.value} /></label>
-    <button>Add</button>
-  </form>
-  <ul>
-    \${todos.items.map(
-      todo => html\`<li key=\${todo.id}>
-        <label>
-          <input type="checkbox" .checked=\${todo.done} @change=\${() => todo.done = !todo.done} />
-          \${todo.text}
-        </label>
-        <button @click=\${() => todos.items = todos.items.filter(t => t.id !== todo.id)}>Remove</button>
-      </li>\`
-    )}
-  </ul>
-  <p>\${todos.left} left</p>
-  <button ?disabled=\${!todosHistory.canUndo} @click=\${todosHistory.undo}>Undo</button>
-  <button ?disabled=\${!todosHistory.canRedo} @click=\${todosHistory.redo}>Redo</button>
-\`);
+class TodoApp extends JodsElement {
+  field = h("input", { oninput: (e: Event) => form.text = (e.target as HTMLInputElement).value });
+  list = h("ul");
+  left = h("p");
+  undo = h("button", { type: "button", onclick: () => todosHistory.undo() }, "Undo");
+  redo = h("button", { type: "button", onclick: () => todosHistory.redo() }, "Redo");
+  build(root: ParentNode) {
+    root.append(this.field, h("button", { type: "button", onclick: add }, "Add"), this.list, this.left, this.undo, this.redo);
+  }
+  render() {
+    this.field.value = form.text;
+    reconcileList(this.list, todos.items, todo => todo.id, (todo, _i, li: HTMLLIElement = h("li")) => {
+      li.replaceChildren(
+        h("label", null, h("input", { type: "checkbox", ".checked": todo.done, onchange: () => todo.done = !todo.done }), " ", todo.text),
+        h("button", { type: "button", onclick: () => todos.items = todos.items.filter(t => t.id !== todo.id) }, "Remove"),
+      );
+      return li;
+    });
+    this.left.textContent = todos.left + " left";
+    this.undo.disabled = !todosHistory.canUndo;
+    this.redo.disabled = !todosHistory.canRedo;
+  }
+}
+TodoApp.define("todo-app");
 `,
     notes: [
-      'These import paths are exact. A component that only shows something is define("todo-app", () => html`...`). In the page: <todo-app></todo-app>.',
-      "render() runs again when a store value it read changes: once per event, right after your handler. Focus and typed text stay. There is no shadow root, so the page's CSS applies.",
+      'These import paths are exact. Coding agents start with jods/h. In the page: <todo-app></todo-app>. jods/web is one import for jods, jods/element and jods/html. A component that only shows something is define("todo-app", () => ... ) from jods/web.',
+      "build() runs once and keeps inputs and buttons. render() runs again when a store value it read changes: once per event, right after your handler. There is no shadow root, so the page's CSS applies.",
       'Change the store directly: todos.items.push(x), todo.done = true. No copies with map() or {...}. Removing with filter() is fine.',
       "computed: read todos.left, without () or .value.",
       "persist(store, key) loads at once and saves by itself, undone changes too. Open tabs follow each other too. What should not be saved, or belongs to one tab, goes in another store. No options.",
       "Undo is .undo(), redo is .redo(). One turn is one step; `${h.currentIndex} / ${h.length}`; travelTo(h.length) is latest. Across turns, { throttleMs }.",
-      "html: @event, .property (inputs, textarea, objects), ?attribute (on or off), attribute=${value}, key=${id} on a row's first element. Text is escaped. null and false show nothing. Return one template, never a bare list.",
-      '@submit does not reload the page: no preventDefault(). Other buttons in a form need type="button".',
-      'Edit form with Save: <form @submit=${e => { todo.text = e.target.elements.text.value; e.target.reset(); }}> with <input name="text" value=${todo.text}>. Not .value= here: each render would put the saved text back. A <textarea> takes value= too. As a component, with a key: <main><todo-edit key=${todo.id} .todo=${todo}></todo-edit></main> (before 5.0, key only works in its own html: ${html`<todo-edit key=...>`}). No copied draft.',
-      "Props: static props = { todo: null as any }, render({ todo }: typeof TodoRow.props), and <todo-row .todo=${todo}>.",
+      'h(tag, props, ...children): onclick, oninput, ".checked", type. Keep inputs and buttons in build(), or they lose focus. Lists: reconcileList from jods/list, keyed by id.',
+      'Enter in the field adds. Other buttons need type="button".',
       "Own UI: state = store({ open: false }). Plain fields not reactive (_x/#x). Share: import, prop, ancestor().",
       // Without this server, that page has no other topics: page.ts leaves these two notes out.
-      'To tell people that nothing can be saved, for example because the storage is full: const device = persist(todos, "todos"), and in render() ${!device.open && html`<p>Not saved</p>`}. Without it, only the console says so. More: get_jods_example with topic persist. The same data for several people: topic live.',
-      'With props: define("todo-row", { todo: null as any }, ({ todo }) => html`...`). All elements of that name share the stores it reads. For onconnect() or a store of one element, write a class. A part of a component can be a function too: const badge = user => html`<b>${user.name}</b>`, used as ${badge(user)}. Only if it is there: ${user.note && html`...`}, but count > 0 && ... for a number, because 0 shows. A form with several fields: Object.assign with FormData (topic edit). Several pages: one object with a view for each (topic pages). More: get_jods_example with a topic.',
+      'To tell people that nothing can be saved, for example because the storage is full: const device = persist(todos, "todos"), and in render() show Not saved when !device.open. Without it, only the console says so. More: get_jods_example with topic persist. The same data for several people: topic live.',
+      "For onconnect() or a store of one element, write a class. A form with several fields: Object.assign with FormData (topic edit). Several pages: one object with a view for each (topic pages). More: get_jods_example with a topic.",
     ],
   },
   store: {

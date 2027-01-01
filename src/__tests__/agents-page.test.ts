@@ -4,6 +4,7 @@ import ts from "typescript";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { computed, store, flush, onUpdate } from "..";
 import { define, JodsElement } from "../element";
+import { h } from "../h";
 import { history } from "../history";
 import { html } from "../html";
 import { persist, sync, type Link } from "../live";
@@ -34,7 +35,7 @@ describe("AGENTS.d.ts", () => {
     const text = `${imports.join("\n").replace(/"jods(\/?)/g, (_, slash) => (slash ? '"./' : '"./index'))}
 type Note = { id: string; text: string; pinned: boolean };
 ${rest.join("\n")}`;
-    expect(imports).toHaveLength(4);
+    expect(imports).toHaveLength(5);
     const options: ts.CompilerOptions = {
       strict: true,
       noEmit: true,
@@ -68,7 +69,7 @@ ${rest.join("\n")}`;
       ends.push(stop);
       return stop;
     };
-    const names = { computed, define, crypto: { randomUUID: () => "n1" }, history, html, JodsElement, onUpdate, persist: save, store, sync: share };
+    const names = { computed, define, crypto: { randomUUID: () => "n1" }, h, history, html, JodsElement, onUpdate, persist: save, store, sync: share };
     const { outputText } = ts.transpileModule(rest.join("\n"), {
       compilerOptions: { target: ts.ScriptTarget.ESNext, module: ts.ModuleKind.ESNext },
     });

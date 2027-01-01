@@ -24,38 +24,50 @@
  *
  * COMPONENT
  * ```ts
- * import { define, html, JodsElement } from "jods/web";
+ * import { h } from "jods/h";
+ * import { JodsElement } from "jods/element";
  *
- * define("note-count", () => html`<b>${notes.list.length}</b>`);
- * define("note-tag", { text: "" }, ({ text }) => html`<i>${text}</i>`);
+ * class NoteCount extends JodsElement {
+ *   n = h("b");
+ *   build(root: ParentNode) { root.append(this.n); }
+ *   render() { this.n.textContent = String(notes.list.length); }
+ * }
+ * NoteCount.define("note-count");
+ *
+ * class NoteTag extends JodsElement {
+ *   static props = { text: "" };
+ *   t = h("i");
+ *   build(root: ParentNode) { root.append(this.t); }
+ *   render({ text }: typeof NoteTag.props) { this.t.textContent = text; }
+ * }
+ * NoteTag.define("note-tag");
  *
  * class NoteCard extends JodsElement {
  *   static props = { note: null as Note | null };
  *   state = store({ open: false }); // plain fields are not reactive
+ *   cardNote: Note | null = null;
+ *   field = h("input", { oninput: (e: Event) => (this.cardNote!.text = (e.target as HTMLInputElement).value) });
  *   onconnect() {} // in the page. Listeners with { signal: this.signal } end by themselves
  *   ondisconnect() {}
  *   onrender() {} // after each render, with the new elements in the page: this.querySelector()
- *   render({ note }: typeof NoteCard.props) {
- *     return html`<input .value=${note!.text} @input=${e => note!.text = e.target.value} />`;
- *   }
+ *   build(root: ParentNode) { root.append(this.field); }
+ *   render({ note }: typeof NoteCard.props) { this.cardNote = note; this.field.value = note!.text; }
  * }
- * NoteCard.define("note-card"); // html`<note-card key=${note.id} .note=${note}></note-card>`
+ * NoteCard.define("note-card");
  * ```
  *
+ * - Start with jods/h. jods/web is one import for jods, jods/element and jods/html.
+ *   A component that only shows something: define("note-count", () => ...) from jods/web.
  * - render() runs again when a store value it read changes: once, right after your handler, not
- *   inside it. `this.update()` renders without a change.
+ *   inside it. `this.update()` renders without a change. Keep inputs and buttons in build().
  * - The class is an HTMLElement. Do not call a method `remove`, `focus`, `click`, `title`, `hidden` or
  *   `id`: `removeNote()`, not `remove()`. jods itself uses `remove`, `update`, `root`, `signal`.
  * - No shadow. Page CSS. Bookkeeping: `_x`/`#x`.
  * - `jods/element`: `ancestor()` throws by default; `{ optional: true }` for null.
  *
- * HTML
- * - `@event=${fn}`, `.property=${value}`, `?attribute=${on}`, `attribute=${text}`, and `key=${id}`
- *   on the first element of a row. The event needs no type. Text is escaped.
- * - An attribute is text, `style="width: ${n}px"` too, no object. `null` or `false` removes it.
- * - `null`, `undefined`, `false` show nothing. Lists: `${notes.list.map(n => html`<li key=${n.id}>...</li>`)}`.
- * - A render sets `.value` when the field differs. Write typed text into a store with `@input`, as
- *   above, or a later render restores the old text. The caret stays.
+ * H
+ * - h(tag, props, ...children): onclick, ".value", class. Text is a child. Keep inputs in build().
+ * - Lists: reconcileList from jods/list, keyed by id.
  *
  * SAVE AND SHARE
  * ```ts

@@ -14,14 +14,14 @@ describe("get_jods_example", () => {
     const { code, notes } = getJodsExample();
     const text = `${code}\n${notes.join("\n")}`;
     for (const point of [
-      'from "jods/web"',
-      'define("todo-app"',
+      'from "jods/h"',
+      'TodoApp.define("todo-app")',
       'persist(todos, "todos"',
       "without () or .value",
-      "@click=${todosHistory.undo}",
+      "todosHistory.undo()",
       "todos.items.push(",
-      "key=${",
-      "no preventDefault()",
+      "crypto.randomUUID()",
+      'define("todo-app"',
     ]) {
       expect(text).toContain(point);
     }
@@ -30,7 +30,7 @@ describe("get_jods_example", () => {
   it("shows the short forms in its first answer, with the traps", () => {
     const { notes } = getJodsExample();
     const text = notes.join("\n");
-    for (const point of ["${badge(user)}", "${user.note && html`...`}", "count > 0 && ...", "FormData"]) {
+    for (const point of ["jods/web", "define(\"todo-app\"", "FormData"]) {
       expect(text).toContain(point);
     }
     for (const [, topic] of text.matchAll(/\(topic (\w+)\)/g)) expect(EXAMPLE_TOPICS).toContain(topic);
@@ -38,7 +38,7 @@ describe("get_jods_example", () => {
 
   it.each(["app", "persist"] as const)("says in %s how an app hears that nothing can be saved", (topic) => {
     const { code, notes } = getJodsExample({ topic });
-    expect(`${code}\n${notes.join("\n")}`).toContain("!device.open && html`");
+    expect(`${code}\n${notes.join("\n")}`).toMatch(/!device\.open/);
   });
 
   it("makes the page for agents from the first answer", () => {
