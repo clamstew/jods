@@ -58,9 +58,9 @@ El layout pone un suelo de unos 8.8 ms bajo cada librería cuando se actualizan 
 | Atomico 2.2.0 | 19.8 | 13.5 | 3.6 | 1.9 | 2.9 | 3.4 |
 | Web Component Base 6.2.1 | 22.4 | 14.0 | 6.5 | 2.3 | 6.4 | 13.5 |
 
-jods con `jods/html` crea 1.000 filas en 16.7 ms, el más rápido de los nueve. Vaciar tarda 1.6 ms. jods con `jods/h` vacía en 1.5 ms.
+jods/html es el más rápido al crear y al vaciar filas, queda cerca de los líderes al quitar una fila, y es unos 0.5 a 1 ms más lento en las actualizaciones completas y en los intercambios. Crear: jods/html es el más rápido con 16.7 ms, por delante de Stencil (17.0) y Lit (17.3). Vaciar: gana jods. jods/h tarda 1.5 ms y jods/html 1.6 ms, los más rápidos de los 9. Lume es el siguiente con 1.7, luego Stencil 1.9 y Lit 2.5.
 
-jods es más lento en las demás filas. Actualizar 1.000 filas tarda 9.9 ms con `jods/html` y 11.4 ms con `jods/h`. FAST y Hybrids tardan 8.9 ms, y Lit tarda 9.4 ms. Actualizar una fila tarda 2.1 ms con `jods/html`. Lume Element tarda 1.4 ms y Lit 1.6 ms. Quitar una fila tarda 2.1 ms con `jods/html`. Lit tarda 1.9 ms. Intercambiar tarda 2.5 ms. Lume Element tarda 1.5 ms. Hybrids tarda 18.4 ms en intercambiar. `jods/h` es más lento que `jods/html` al crear, al actualizar 1.000 filas, al actualizar una fila y al quitar una fila.
+Quitar una fila: jods/html tarda 2.1 ms, solo por detrás de Lit (1.9). Va por delante de Stencil y Hybrids (2.9), FAST (5.7) y Lume (5.9). Actualizar una fila: jods tarda 2.1 ms. Eso es más lento que Lume (1.4), Lit (1.6) y FAST (1.9), pero más rápido que Stencil (2.2) y Hybrids (2.4). Actualizar 1.000: jods tarda 9.9 ms, frente a FAST y Hybrids 8.9, Stencil 9.1, Lit 9.4 y Lume 9.5. Las diferencias caben en unos 1 ms, encima del suelo de layout de 8.8 ms. Intercambiar: jods tarda 2.5 ms, detrás de Lume (1.5), FAST (1.8), Lit (2.1) y Stencil (2.2). Hybrids tarda 18.4 ms. `jods/h` es más lento que `jods/html` al crear, al actualizar 1.000 filas, al actualizar una fila y al quitar una fila.
 
 Esta ejecución no midió Firefox, WebKit, la velocidad del store ni el tamaño de estos paquetes. La tabla de la página de arriba es otra prueba.
 

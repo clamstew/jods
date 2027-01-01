@@ -58,9 +58,9 @@ La mise en page pose un plancher d'environ 8.8 ms sous chaque bibliothèque quan
 | Atomico 2.2.0 | 19.8 | 13.5 | 3.6 | 1.9 | 2.9 | 3.4 |
 | Web Component Base 6.2.1 | 22.4 | 14.0 | 6.5 | 2.3 | 6.4 | 13.5 |
 
-jods avec `jods/html` crée 1 000 lignes en 16.7 ms, le plus rapide des neuf. Vider prend 1.6 ms. jods avec `jods/h` vide en 1.5 ms.
+jods/html est le plus rapide pour créer et vider les lignes, tout près des premiers pour retirer une ligne, et environ 0.5 à 1 ms plus lent sur les mises à jour complètes et les échanges. Créer : jods/html est le plus rapide à 16.7 ms, devant Stencil (17.0) et Lit (17.3). Vider : jods gagne. jods/h prend 1.5 ms et jods/html 1.6 ms, les plus rapides des 9. Lume vient ensuite à 1.7, puis Stencil 1.9 et Lit 2.5.
 
-jods est plus lent sur les autres lignes. Mettre à jour 1 000 lignes prend 9.9 ms avec `jods/html` et 11.4 ms avec `jods/h`. FAST et Hybrids prennent 8.9 ms, et Lit prend 9.4 ms. Mettre à jour une ligne prend 2.1 ms avec `jods/html`. Lume Element prend 1.4 ms et Lit 1.6 ms. Retirer une ligne prend 2.1 ms avec `jods/html`. Lit prend 1.9 ms. Échanger prend 2.5 ms. Lume Element prend 1.5 ms. Hybrids prend 18.4 ms pour échanger. `jods/h` est plus lent que `jods/html` pour créer, pour mettre à jour 1 000 lignes, pour mettre à jour une ligne et pour retirer une ligne.
+Retirer une ligne : jods/html prend 2.1 ms, juste derrière Lit (1.9). Il est devant Stencil et Hybrids (2.9), FAST (5.7) et Lume (5.9). Mettre à jour une ligne : jods prend 2.1 ms. C'est plus lent que Lume (1.4), Lit (1.6) et FAST (1.9), mais plus rapide que Stencil (2.2) et Hybrids (2.4). Mettre à jour 1 000 : jods prend 9.9 ms, contre FAST et Hybrids 8.9, Stencil 9.1, Lit 9.4 et Lume 9.5. Les écarts tiennent dans environ 1 ms, au-dessus du plancher de mise en page de 8.8 ms. Échanger : jods prend 2.5 ms, derrière Lume (1.5), FAST (1.8), Lit (2.1) et Stencil (2.2). Hybrids prend 18.4 ms. `jods/h` est plus lent que `jods/html` pour créer, pour mettre à jour 1 000 lignes, pour mettre à jour une ligne et pour retirer une ligne.
 
 Cette exécution n'a pas mesuré Firefox, WebKit, la vitesse du store, ni la taille de ces paquets. Le tableau de la page ci-dessus est un autre test.
 
