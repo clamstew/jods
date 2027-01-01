@@ -243,6 +243,8 @@ export class Inst {
         let a = t === "?" ? !!x : x;
         if (typeof a === "boolean" && !/^aria-/i.test(n)) a = a ? "" : null; // in aria-hidden, "true" and "false" are texts
         const stay = live && typed?.(el, n); // asked before the attribute is written
+        if (process.env.NODE_ENV !== "production" && a != null && (n === "class" || n === "style") && (g ? `${a}`.includes("[object Object]") : a && typeof a == "object" && !Array.isArray(a)))
+          checkAttrObject(this.s, hole, n);
         if (a == null) el.removeAttribute(n);
         else if (el.getAttribute(n) !== `${a}`) el.setAttribute(n, a); // the same address again would load a video or a frame again
         // What the field shows follows the store until someone types. It does again when the store has that text.
@@ -276,6 +278,19 @@ export class Inst {
   }
 }
 const text = (v: any): any => (v == null || v === false ? "" : v);
+const saidAttr = new WeakMap<object, Set<number>>(); // saidAttr: class/style object hints already given, by template site
+/** An object in class= or style= becomes "[object Object]". Say so once per site. */
+function checkAttrObject(strings: object, hole: number, name: string): void {
+  let holes = saidAttr.get(strings);
+  if (!holes) saidAttr.set(strings, (holes = new Set()));
+  if (holes.has(hole)) return;
+  holes.add(hole);
+  console.warn(
+    name === "style"
+      ? '[jods/html] style= got an object, which becomes style="[object Object]". Pass a string, for example style="width: ${n}px".'
+      : '[jods/html] class= got an object, which becomes class="[object Object]". Pass a string of class names, for example class=${on ? "btn active" : "btn"}.'
+  );
+}
 const setValue = (el: any, value: any): void => {
   const old = "" + el.value, { selectionStart: a, selectionEnd: b, selectionDirection: d } = el;
   el.value = value;
