@@ -6,31 +6,76 @@ sidebar_position: 1
 
 **jods is a Web Components abstraction with a real store.** Your state is a plain JavaScript object. Change it, and every component that shows it updates.
 
+A shared to-do list. It is saved on the device, works offline, is live for everybody, and undo takes back only what was done on this page.
+
+`page.js`
+
 ```js
-import { store } from "jods";
+import { computed, store } from "jods";
 import { JodsElement } from "jods/element";
+import { history } from "jods/history";
 import { html } from "jods/html";
+import { persist, sync } from "jods/live";
 
-const stash = store({ acorns: 0, goal: 3 });
+const list = store({
+  todos: [],
+  left: computed(() => list.todos.filter(todo => !todo.done).length),
+});
+const mine = history(list);
+persist(list, "list"); // on this device: after a reload, in other tabs, offline
+const server = sync(list, "/live"); // everybody else
 
-class AcornStash extends JodsElement {
+class TodoApp extends JodsElement {
+  add(event) {
+    list.todos.push({ id: crypto.randomUUID(), text: event.target.text.value, done: false });
+    event.target.reset();
+  }
   render() {
     return html`
-      <p>${stash.acorns} of ${stash.goal}</p>
-      <button @click=${() => stash.acorns++}>
-        Add an acorn
-      </button>
+      <form @submit=${this.add}>
+        <label>New todo <input name="text" autocomplete="off" required /></label>
+      </form>
+      <ul>
+        ${list.todos.map(
+          todo => html`<li key=${todo.id}>
+            <input type="checkbox" .checked=${todo.done} @change=${() => todo.done = !todo.done} />
+            <input .value=${todo.text} @input=${event => todo.text = event.target.value} />
+            <button @click=${() => list.todos.splice(list.todos.indexOf(todo), 1)}>Remove</button>
+          </li>`
+        )}
+      </ul>
+      <p>${list.left} left</p>
+      <button ?disabled=${!mine.canUndo} @click=${mine.undo}>Undo</button>
+      <button ?disabled=${!mine.canRedo} @click=${mine.redo}>Redo</button>
+      <p>${server.open ? "Online" : "Offline"}${server.waiting ? `, ${server.waiting} not sent yet` : ""}</p>
     `;
   }
 }
-AcornStash.define("acorn-stash");
+TodoApp.define("todo-app"); // <todo-app></todo-app>
 ```
 
 ```html
-<acorn-stash></acorn-stash>
+<todo-app></todo-app>
 ```
 
-That is a complete component. Press the button, and only the number changes. There are no actions, reducers or setters to learn, and you do not subscribe or clean up.
+`server.js`, in Node, with `express` and `ws` from npm
+
+```js
+import express from "express";
+import { WebSocketServer } from "ws";
+import { store } from "jods";
+import { persist, serve } from "jods/live/server";
+
+const list = store({ todos: [] });
+persist(list, "list.jsonl"); // before the first page connects
+
+const server = express().use(express.static("public")).listen(3000);
+new WebSocketServer({ server, path: "/live" }).on("connection", socket => serve(list, socket));
+```
+
+If the page comes from somewhere else, for example from Vite: `sync(list, "ws://localhost:3000/live")`.
+
+That is a complete app. Add a todo, and only the list changes. There are no actions, reducers or setters to learn, and you do not subscribe or clean up. The markup is `jods/html`. For a smaller bundle, `jods/h` writes the same page with `h()`. `jods/element` is the class under both.
 
 ## Install
 
@@ -44,20 +89,18 @@ To try it in a real project, follow the [quickstart](./tutorials/quickstart). It
 
 ## Values that follow from other values
 
-```js
-import { computed } from "jods";
+`left` is a `computed()` in the store. Read `list.left` like any other key.
 
-stash.missing = computed(
-  () => stash.goal - stash.acorns
-);
-stash.missing; // 3
-stash.acorns++;
-stash.missing; // 2
+```js
+list.todos.push({ id: crypto.randomUUID(), text: "milk", done: false });
+list.left; // 1
+list.todos[0].done = true;
+list.left; // 0
 ```
 
 Use it in `render()` like any other value. A `computed()` updates by itself, and runs again only when something it reads has changed.
 
-In TypeScript, put it in the store from the start, with a return type: `missing: computed((): number => ...)`. Give an empty list its type too: `names: [] as string[]`. A getter (`get missing()`) works too, but runs again each time it is read. `computed()` keeps its result.
+In TypeScript, put it in the store from the start, with a return type: `left: computed((): number => ...)`. Give an empty list its type too: `todos: [] as Todo[]`. A getter (`get left()`) works too, but runs again each time it is read. `computed()` keeps its result.
 
 ## Already using React or Preact?
 
@@ -67,13 +110,9 @@ Use only the store. You can move over one component at a time later, or not at a
 // or from "jods/preact"
 import { useJods } from "jods/react";
 
-function AcornStash() {
-  const { missing } = useJods(stash);
-  return (
-    <button onClick={() => stash.acorns++}>
-      {missing} to go
-    </button>
-  );
+function TodoLeft() {
+  const { left } = useJods(list);
+  return <p>{left} left</p>;
 }
 ```
 
@@ -83,30 +122,21 @@ The component renders again when something that it read changes.
 
 ```js
 import { json, onUpdate } from "jods";
-import { history } from "jods/history";
-import { persist } from "jods/live";
 
 // Runs now, and after every change
-onUpdate(stash, () => {
-  console.log(stash.missing);
+onUpdate(list, () => {
+  console.log(list.left);
 });
 
-// { acorns: 1, goal: 3, missing: 2 }
-json(stash);
-
-// Still there after a reload
-persist(stash, "stash");
-
-const stashHistory = history(stash);
-stash.goal = 10;
-stashHistory.undo(); // goal is 3 again
+// { todos: [...], left: 0 }
+json(list);
 ```
 
-Each extra is its own import, so you only ship what you use:
+`persist()`, `sync()` and `history()` are already in the app above. Each extra is its own import, so you only ship what you use:
 
 | You want to | Use |
 | --- | --- |
-| Build components without a framework | [`jods/element` and `jods/html`](./guides/web-components) |
+| Build components without a framework | [`jods/html`](./guides/web-components), then [`jods/h`](./guides/web-components#when-to-use-which), then [`jods/element`](./guides/web-components) |
 | Use React, Preact, Remix or React Router | [Framework integrations](./guides/framework-integrations) |
 | Undo and redo | [`jods/history`](./time-travel-debugging) |
 | Keep state after a reload, in every tab | [`jods/live`](./guides/save-and-share) |
