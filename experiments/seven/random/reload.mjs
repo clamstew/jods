@@ -5,7 +5,7 @@ const [dist, runs = 2000, from = 1] = process.argv.slice(2), one = process.env.S
 const disk = new Map();
 Object.assign(globalThis, { document: {}, localStorage: { getItem: (k) => disk.get(k) ?? null, setItem: (k, v) => void disk.set(k, String(v)), removeItem: (k) => void disk.delete(k), key: (i) => [...disk.keys()][i] ?? null, get length() { return disk.size; } } });
 Object.defineProperty(localStorage, Symbol.iterator, { value: () => disk.keys() });
-const { store, flush } = await import(join(dist, "index.js")), { persist: small } = await import(join(dist, "persist.js")), { persist: live } = await import(join(dist, "live.js"));
+const { store, flush } = await import(join(dist, "index.js")), { persist: live } = await import(join(dist, "live.js"));
 const see = (s) => JSON.stringify(sorted(JSON.parse(JSON.stringify(s)))), sorted = (v) => (Array.isArray(v) ? v.map(sorted) : v && typeof v === "object" ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sorted(v[k])])) : v);
 let bad = 0, steps = 0;
 const program = (seed, persist) => {
@@ -27,8 +27,8 @@ const program = (seed, persist) => {
   }
   end();
 };
-for (const [name, persist] of [["jods/persist", small], ["jods/live", live]]) for (let seed = one ? +one : +from, last = one ? seed : seed + +runs - 1; seed <= last; seed++) {
-  const log = program(seed, persist);
-  if (log && ++bad <= 3) console.log(`${name}, SEED=${seed}\n${(one ? log : log.slice(-5)).join("\n")}`.slice(0, one ? 9000 : 900));
+for (let seed = one ? +one : +from, last = one ? seed : seed + +runs - 1; seed <= last; seed++) {
+  const log = program(seed, live);
+  if (log && ++bad <= 3) console.log(`jods/live, SEED=${seed}\n${(one ? log : log.slice(-5)).join("\n")}`.slice(0, one ? 9000 : 900));
 }
-console.log(`${2 * runs} programs, ${steps} steps: ${bad} wrong`);
+console.log(`${runs} programs, ${steps} steps: ${bad} wrong`);

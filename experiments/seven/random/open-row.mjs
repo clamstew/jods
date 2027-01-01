@@ -1,7 +1,7 @@
 // node open-row.mjs <dist> [seconds] [first]: two tabs save one store, and `open` is one of its cards. Whatever both do, no card is lost
 const [, , dist, seconds = 10, first = 1] = process.argv;
 globalThis.document = {};
-const { store, flush } = await import(`${dist}/index.js`), { persist } = await import(`${dist}/persist.js`), wait = (ms) => new Promise((done) => setTimeout(done, ms));
+const { store, flush } = await import(`${dist}/index.js`), { persist } = await import(`${dist}/live.js`), wait = (ms) => new Promise((done) => setTimeout(done, ms));
 let n = 1, programs = 0, lost = 0;
 const pick = (most) => (n = (n * 48271) % 2147483647) % most, until = Date.now() + seconds * 1e3;
 for (let seed = +first; Date.now() < until; seed++) {
