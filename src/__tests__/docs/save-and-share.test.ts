@@ -220,6 +220,7 @@ describe("on this device, with jods/live", () => {
     flush();
     localStorage.setItem("keep", "yes");
     run(block("on-this-device", 4), { localStorage, location: { reload() {} } });
+    expect(localStorage.getItem("signed-out")).toBe("settings");
     for (const type of ["pagehide", "beforeunload"]) window.dispatchEvent(new Event(type));
     document.dispatchEvent(new Event("visibilitychange"));
     flush();
@@ -230,9 +231,9 @@ describe("on this device, with jods/live", () => {
   it("sign out: the other tabs reload, and not when something else is saved or taken out", () => {
     const reload = vi.fn(), on: any = {};
     run(block("on-this-device", 5), { addEventListener: (type: string, fn: any) => (on[type] = fn), location: { reload } });
-    for (const key of ["settings", "jods:abc/other"]) on.storage(new StorageEvent("storage", { key, newValue: null }));
+    for (const key of ["settings", "jods:abc/other", "jods:abc/settings"]) on.storage(new StorageEvent("storage", { key, newValue: null }));
     expect(reload).not.toHaveBeenCalled();
-    on.storage(new StorageEvent("storage", { key: "jods:abc/settings", newValue: null }));
+    on.storage(new StorageEvent("storage", { key: "signed-out", newValue: "settings" }));
     expect(reload).toHaveBeenCalledTimes(1);
   });
 

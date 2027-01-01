@@ -12,8 +12,6 @@ Une ligne garde un store sur cet appareil et dans chaque onglet ouvert. Une lign
 | Cet appareil | `persist` de `jods/live` | `persist(settings, "settings")` |
 | Tout le monde | `persist` et `sync` de `jods/live` | `persist(list, "list")` et `sync(list, "/live")` |
 
-`persist()` s'appelle de la même façon dans les deux.
-
 ## Sur cet appareil {#on-this-device}
 
 ```js
@@ -63,17 +61,18 @@ if (typeof settings.size === "string") settings.size = parseInt(settings.size);
 
 Ce qu'une version plus ancienne de votre application a enregistré est chargé tel quel. Si votre page ne peut pas marcher sans une liste, dites-le au même endroit : `if (!Array.isArray(board.cards)) board.cards = [];`. Si les données enregistrées par jods/live sont abîmées, persist() les remplace au chargement, sans copie.
 
-**Se déconnecter :** retirez les clés qui commencent par `jods:` et finissent par `/settings`, puis `location.reload()`. Le même clic change aussi des données, comme `app.user = null` ? Alors appelez d'abord `flush()`, sinon ce changement enregistre tout de nouveau. Les autres onglets ouverts ont encore les données. Avec cette ligne, une fois dans votre application, ils partent aussi :
+**Se déconnecter :** retirez les clés qui commencent par `jods:` et finissent par `/settings`, écrivez une clé que seule la déconnexion change, puis `location.reload()`. Le même clic change aussi des données, comme `app.user = null` ? Alors appelez d'abord `flush()`, sinon ce changement enregistre tout de nouveau. Les autres onglets ouverts ont encore les données. Avec cette ligne, une fois dans votre application, ils partent aussi. N'écoutez pas une clé `jods:` retirée : un enregistrement normal retire les anciennes clés quand il les réunit.
 
 ```js
 for (const key of Object.keys(localStorage)) {
   if (key.startsWith("jods:") && key.endsWith("/settings")) localStorage.removeItem(key);
 }
+localStorage.setItem("signed-out", "settings");
 location.reload();
 ```
 
 ```js
-addEventListener("storage", e => e.newValue === null && e.key?.startsWith("jods:") && e.key.endsWith("/settings") && location.reload());
+addEventListener("storage", e => e.key === "signed-out" && location.reload());
 ```
 
 **Sur un serveur,** il ne fait rien. Si votre serveur produit le HTML, appelez-le après le premier rendu, dans React avec `useEffect(() => persist(draft, "draft"), [])`. Sinon, ce rendu montre autre chose que le serveur.

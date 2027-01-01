@@ -12,8 +12,6 @@ One line keeps a store on this device and in every open tab. One more line share
 | This device | `persist` from `jods/live` | `persist(settings, "settings")` |
 | Everybody | `persist` and `sync` from `jods/live` | `persist(list, "list")` and `sync(list, "/live")` |
 
-`persist()` is called the same way in both.
-
 ## On this device {#on-this-device}
 
 ```js
@@ -63,17 +61,18 @@ if (typeof settings.size === "string") settings.size = parseInt(settings.size);
 
 What an older version of your app saved is loaded as it is. So if your page cannot work without a list, say so in the same place: `if (!Array.isArray(board.cards)) board.cards = [];`. If the data saved by jods/live is damaged, persist() replaces it while loading, without a copy.
 
-**Sign out:** take out the keys that begin with `jods:` and end with `/settings`, and then `location.reload()`. Does the same click change data too, as `app.user = null`? Then call `flush()` first, or that change saves everything again. Other open tabs still have the data. With this line, once in your app, they go too:
+**Sign out:** take out the keys that begin with `jods:` and end with `/settings`, write a key that only sign-out changes, and then `location.reload()`. Does the same click change data too, as `app.user = null`? Then call `flush()` first, or that change saves everything again. Other open tabs still have the data. With this line, once in your app, they go too. Do not listen for a removed `jods:` key: a normal save takes old keys out when it joins them.
 
 ```js
 for (const key of Object.keys(localStorage)) {
   if (key.startsWith("jods:") && key.endsWith("/settings")) localStorage.removeItem(key);
 }
+localStorage.setItem("signed-out", "settings");
 location.reload();
 ```
 
 ```js
-addEventListener("storage", e => e.newValue === null && e.key?.startsWith("jods:") && e.key.endsWith("/settings") && location.reload());
+addEventListener("storage", e => e.key === "signed-out" && location.reload());
 ```
 
 **On a server** it does nothing. If your server makes the HTML, call it after the first render, in React with `useEffect(() => persist(draft, "draft"), [])`. Otherwise that render shows something else than the server did.
