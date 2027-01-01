@@ -55,10 +55,10 @@ export const page = (connect: () => Link, r: Recorder): Stop => {
       start = name;
       const sent = (m.ok && flying.shift()) || [];
       // A refused write is named in out. Raising done here would hide an earlier allowed write that arrives later
-      const no = (m.no || []).map((i) => sent[i]), fix = (m.fix || []).map(([i, n]) => (r.done.set(sent[i][1], sent[i][0]), (sent[i][0] = n), sent[i]));
+      const no = (m.no || []).map((i) => sent[i]), fix = (m.fix || []).map(([i, n]) => (r.n.set(sent[i][1], sent[i][0]), (sent[i][0] = n), sent[i]));
       r.at = m.at!;
-      r.count = Math.max(r.count, m.now!);
-      r.refuse(no); // out before take(): whole() has to carry the refusal
+      r.c = Math.max(r.c, m.now!);
+      r.y(no); // out before take(): whole() has to carry the refusal
       r.take([...sent.filter((op) => !no.includes(op)), ...m.ops!], side, true, [...no, ...fix]);
       if (no[0]) G.live?.refused(no, (path) => r.place(path)?.o);
       if (no[0] && r.wait.size) send([...r.wait]); // a pending loser can count again, and the server has not heard it
@@ -92,7 +92,7 @@ export const page = (connect: () => Link, r: Recorder): Stop => {
   r.sides.add(side);
   count();
   return stop(state, () => {
-    r.send();
+    r.e();
     r.sides.delete(side);
     globalThis.removeEventListener?.("online", online);
     clearInterval(beat);

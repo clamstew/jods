@@ -24,13 +24,13 @@ export const saved = (key: string, storage?: Storage, onError?: (error: unknown)
     console.error(`[jods] "${key}" has a damaged line on this device.`, err);
     if (process.env.NODE_ENV !== "production") console.warn(`[jods] "${key}.backup"`);
     try {
-      if (onError) onError(err);
+      onError?.(err);
     } catch {}
   };
   const broken = (data: string): boolean => {
     try {
-      const m = read(data), bad = (ops?: any) => ops && (!Array.isArray(ops) || ops.some((op: any) => !Array.isArray(op) || typeof op[1] !== "string" || !Array.isArray(op[2])));
-      return !m || typeof m !== "object" || Array.isArray(m) || bad(m.ops) || bad(m.sure) || bad(m.out) || (m.done && (!Array.isArray(m.done) || m.done.some((row: any) => !Array.isArray(row)))) || !(m.hi || m.all || m.ops || m.sure || m.out || m.done || m.of || m.at != null || m.from != null || m.ahead != null);
+      const m = read(data), ok = (x: any, f: (v: any) => any) => !x || (Array.isArray(x) && x.every(f)), op = (v: any) => Array.isArray(v) && typeof v[1] === "string" && Array.isArray(v[2]);
+      return !m || typeof m !== "object" || Array.isArray(m) || !ok(m.ops, op) || !ok(m.sure, op) || !ok(m.out, op) || !ok(m.done, Array.isArray) || !(m.hi || m.all || m.ops || m.sure || m.out || m.done || m.of || m.at != null || m.from != null || m.ahead != null);
     } catch {
       return true;
     }
@@ -45,11 +45,12 @@ export const saved = (key: string, storage?: Storage, onError?: (error: unknown)
       const found = Array.from(disk(), (_, i) => disk().key(i)!).filter((name) => isOurs(name) && !lines.has(name)).sort().map((line) => [line, disk().getItem(line)!]);
       for (const whole of [true, false]) for (const [line, raw] of found) if (isWhole(quiet(raw)) === whole) {
         lines.add(line);
+        const data = quiet(raw);
         try {
-          take(quiet(raw));
+          take(data);
         } catch (e) {
           // The others still count. A damaged line is kept until something is changed here
-          if (broken(quiet(raw))) {
+          if (broken(data)) {
             hurt(raw, e);
             hold = 1;
           } else console.error(`[jods] "${key}" has a damaged line on this device.`, e);

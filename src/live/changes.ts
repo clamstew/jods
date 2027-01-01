@@ -110,7 +110,7 @@ export const forget = (r: Recorder): void => {
   look(r.root, undefined);
   found.sort(([a], [b]) => b - a).forEach(([n, m, k], i) => {
     if (i < 999 && n > time(r) - 30 * 864e5) return;
-    r.from = Math.max(r.at, r.heard);
+    r.f = Math.max(r.at, r.h);
     all(m.get(k)).forEach((op) => r.wait.delete(op));
     m.delete(k);
   });
@@ -140,7 +140,7 @@ export const build = (p: Place | undefined, v?: any): any => {
 };
 
 /** The last copy of an object. up, k: the copy that it is in, and where. at: as of this round. full: the last round that looked at all that is in it. old: 1 it was written since, 2 it is made now, or a list of those inside that were written. */
-interface Copy { o: any; c: any; up?: Copy; k?: any; at?: number; full?: number; old: 0 | 1 | 2 | Copy[]; }
+interface Copy { o: any; c: any; up?: Copy; k?: any; at?: number; n?: number; old: 0 | 1 | 2 | Copy[]; } // n: full
 
 /** Another side: it is told of all changes. sure: the server has them. again: the server refused some, so what was told before is not right. */
 export type Side = (ops: Op[], sure?: boolean, again?: boolean) => void;
@@ -153,41 +153,44 @@ export interface Recorder {
   sides: Set<Side>;
   /** The changes that the server does not have yet. */
   wait: Set<Op>;
-  /** What the server said while something later of ours was in that place. It counts if the server does not take ours. */
-  under: Set<Op>;
-  /** By whom, and up to which number: the server has decided about these. It did not take that one, or gave it another number. */
-  done: Map<string, number>;
-  /** out: changes the server refused. Other tabs drop these, also after a reload. */
-  out: Op[];
-  refuse(ops?: Op[]): void;
-  /** The highest number that we know. The next change gets a higher one, so it counts as later than all that is known here. */
-  count: number;
+  /** u: under. What the server said while something later of ours was in that place. It counts if the server does not take ours. */
+  u: Set<Op>;
+  /** n: done. By whom, and up to which number: the server has decided about these. It did not take that one, or gave it another number. */
+  n: Map<string, number>;
+  /** x: out. Changes the server refused. Other tabs drop these, also after a reload. */
+  x: Op[];
+  /** y: refuse. */
+  y(ops?: Op[]): void;
+  /** c: count. The highest number that we know. The next change gets a higher one, so it counts as later than all that is known here. */
+  c: number;
   /**
    * How far the clock here is ahead of that of the server. Nobody knows that before its first answer. Until then the names in our
-   * changes begin with "~": their numbers are by the clock of this device. clock() puts them right, and right() does it with those that
+   * changes begin with "~": their numbers are by the clock of this device. clock() puts them right, and z() does it with those that
    * another tab has written before.
    */
   ahead?: number;
   clock(ahead: number): void;
-  right(ops?: Op[]): void;
+  /** z: right. */
+  z(ops?: Op[]): void;
   /** We know all that the server had when it had counted this far. */
   at: number;
-  /** Another tab knew all up to this number. Some of that we may know only from there. */
-  heard: number;
-  /** What was deleted up to this number we may have forgotten. So "all that we know" is not all for somebody who knew less. */
-  from: number;
-  /** This is the server: what subscribers write in answer to somebody else goes to all. */
-  host: boolean;
-  tell(ops: Op[], from?: Side, sure?: boolean, again?: boolean): void;
-  /** Tells what was changed here since the last time. It does so by itself after each turn of the code. Who ends a side does it first. */
-  send(): void;
+  /** h: heard. Another tab knew all up to this number. Some of that we may know only from there. */
+  h: number;
+  /** f: from. What was deleted up to this number we may have forgotten. So "all that we know" is not all for somebody who knew less. */
+  f: number;
+  /** o: host. This is the server: what subscribers write in answer to somebody else goes to all. */
+  o: boolean;
+  /** l: tell. */
+  l(ops: Op[], from?: Side, sure?: boolean, again?: boolean): void;
+  /** e: send. Tells what was changed here since the last time. It does so by itself after each turn of the code. Who ends a side does it first. */
+  e(): void;
   /** Takes in changes. from: who told us. sure: the server has them. no: these of ours are not right, it did not take them or gave them another number. only: nothing else counts, but what the server does not have yet stays. */
   take(ops: Iterable<Op>, from?: Side, sure?: boolean, no?: Op[], only?: any): void;
   place(path: any[]): Place | undefined;
-  /** Is there such a thing, or can there be one? */
-  fits(path: any[]): any;
-  /** What is there after this change. */
-  value(op: Op): any;
+  /** i: fits. Is there such a thing, or can there be one? */
+  i(path: any[]): any;
+  /** v: value. What is there after this change. */
+  v(op: Op): any;
 }
 /** The time of the server, as far as we know it. */
 export const time = (r: Recorder) => Date.now() - (r.ahead || 0);
@@ -261,7 +264,7 @@ const make = (store: any): Recorder => {
     let e = copies.get(v)!;
     if (!e) copies.set(v, (e = { o: v, c: 0, old: 1 }));
     // It comes from another place, or was away
-    if (e.up && (e.up !== up || e.at! < up!.full!)) {
+    if (e.up && (e.up !== up || e.at! < up!.n!)) {
       e.up = undefined;
       whole(e);
     }
@@ -288,7 +291,7 @@ const make = (store: any): Recorder => {
       }
       c[k] = copy(x, s, e, k);
     }
-    if (!few) e.full = round;
+    if (!few) e.n = round;
     if (list && few && old.every((d: Copy) => c[d.k].id === was[d.k].id)) known.set(c, names(was));
     e.old = 0;
     return c;
@@ -301,23 +304,23 @@ const make = (store: any): Recorder => {
   const r: Recorder = {
     root, wait, take,
     sides: new Set(),
-    under: new Set(),
-    done: new Map(),
-    out: [],
-    refuse: (ops) => ops?.forEach((op) => r.out.some((had) => sameOut(had, op)) || r.out.push(op)),
-    count: 0,
+    u: new Set(),
+    n: new Map(),
+    x: [],
+    y: (ops) => ops?.forEach((op) => r.x.some((had) => sameOut(had, op)) || r.x.push(op)),
+    c: 0,
     at: 0,
-    heard: 0,
-    from: 0,
-    host: false,
-    tell(ops, from, sure = r.host, again) {
+    h: 0,
+    f: 0,
+    o: false,
+    l(ops, from, sure = r.o, again) {
       if (ops[0] || again) for (const side of r.sides) if (side !== from) side(ops, sure, again);
       for (const op of ops) if (isEnd(op)) marks++;
     },
-    send() {
-      if (busy && !r.host) return; // what subscribers wrote in answer to the others: they do that on the other side too
+    e() {
+      if (busy && !r.o) return; // what subscribers wrote in answer to the others: they do that on the other side too
       // Here, and not as soon as somebody says that something is gone: what comes with it can still say what was in there
-      if (marks > 1998 && !r.host) {
+      if (marks > 1998 && !r.o) {
         marks = 999;
         forget(r);
       }
@@ -327,25 +330,25 @@ const make = (store: any): Recorder => {
     clock(ahead) {
       r.ahead = ahead;
       // Our next number can be lower than one that the server has changed, when a clock was wrong for some time. By the same name it would count as old
-      who = r.done.has(who) ? name() : who.replace("~", "");
-      r.count = 0;
-      r.right(all(root));
+      who = r.n.has(who) ? name() : who.replace("~", "");
+      r.c = 0;
+      r.z(all(root));
     },
-    right(ops) {
+    z(ops) {
       ops?.forEach((op) => {
         if (r.ahead != null && op[1][0] === "~") {
           op[0] -= r.ahead;
           op[1] = op[1].slice(1);
         }
-        r.count = Math.max(r.count, op[0]);
+        r.c = Math.max(r.c, op[0]);
       });
     },
     place: (path) => path.reduce(at, root),
-    fits(path) {
+    i(path) {
       const to = thing(path), [p, v, fits] = walk(to), step = to.at(-1);
       return fits && (to === path || at(p, step)?.o || inner(v, step) !== undefined);
     },
-    value(op) {
+    v(op) {
       const to = thing(op[2]), [p, v] = walk(to), step = to.at(-1);
       return to === op[2] ? op[3] : build(at(p, step), inner(v, step));
     },
@@ -376,7 +379,7 @@ const make = (store: any): Recorder => {
     }
     p.o = op;
     prune(p, (x) => later(x, op));
-    r.count = Math.max(r.count, op[0]);
+    r.c = Math.max(r.c, op[0]);
     return true;
   };
   /** All that the other side has. What else it had before is gone there, for example because it lost it. Only what it has not heard of stays. */
@@ -394,7 +397,7 @@ const make = (store: any): Recorder => {
       return same(old, op) ? (stay.add(old!), old!) : op;
     });
     prune(root, (x) => stay.has(x));
-    r.under.clear();
+    r.u.clear();
     root.o = ops[0];
     return ops;
   };
@@ -427,14 +430,14 @@ const make = (store: any): Recorder => {
     return gone(p) ? p!.c!.get(true)!.o! : op;
   };
   const say = (op: Op): Op => {
-    if (!r.host) wait.add(op);
+    if (!r.o) wait.add(op);
     queue.push(op);
     return op;
   };
   /** Writes it down, and tells everybody. */
   const give = (op: Op): any => put(op) && say(op);
   /** A change of our own. */
-  const write = (path: any[], ...value: any[]): Op => give([Math.max(r.count + 1, time(r)), who, path, ...value] as any);
+  const write = (path: any[], ...value: any[]): Op => give([Math.max(r.c + 1, time(r)), who, path, ...value] as any);
   const change = (path: any[], ...value: any[]): any => {
     if (dry) return dry.push(path);
     const old = all(r.place(path)), row = content(path), op = write(path, ...value);
@@ -446,15 +449,12 @@ const make = (store: any): Recorder => {
   /** Writes down all that is different in `b`. Both are copies. */
   const compare = (a: any, b: any, path: any[]): void => {
     const type = shape(b), [p, v] = walk([...path, 0]), m = names(v);
-    if (!type || type !== shape(a) || a.id !== b.id || (type > 1 && (m ? !names(a) || !names(b) || typed(a, b, names(a), names(b)) : a.length !== b.length))) {
-      const step = path.at(-1);
-      change(path, b, ...(isRow(step) ? [spot(...(walk(path).slice(0, 2) as [any, any]), step[0])[0]] : []));
-    } else if (type > 1 && m) lists(a, b, path, (x) => spot(p, v, idOf(x)));
-    else if (type > 1 && JSON.stringify(a) !== JSON.stringify(b)) {
+    if (!type || type !== shape(a) || a.id !== b.id || (type > 1 && (m ? !names(a) || !names(b) || typed(a, b, names(a), names(b)) : JSON.stringify(a) !== JSON.stringify(b)))) {
       // No ids: merging by place can keep one row twice and lose another. The whole list is one value when its JSON changed
       const step = path.at(-1);
       change(path, b, ...(isRow(step) ? [spot(...(walk(path).slice(0, 2) as [any, any]), step[0])[0]] : []));
-    } else {
+    } else if (type > 1 && m) lists(a, b, path, (x) => spot(p, v, idOf(x)));
+    else {
       for (const k in b) {
         const step = type > 1 ? +k : k, x = a[k], y = b[k];
         if (Object.is(x, y)) continue;
@@ -567,10 +567,10 @@ const make = (store: any): Recorder => {
   const send = (): void => {
     const ops = queue;
     queue = [];
-    r.tell(ops);
+    r.l(ops);
   };
-  (g.h ||= new Set()).add(r.send);
-  function take(ops: Iterable<Op>, from?: Side, sure = r.host, no: Op[] = [], only?: any): void {
+  (g.h ||= new Set()).add(r.e);
+  function take(ops: Iterable<Op>, from?: Side, sure = r.o, no: Op[] = [], only?: any): void {
     const fresh: Op[] = [], known: Op[] = [], more = new Set<Op>(), head = (ops as Op[])[0], all = only || (head && !head[2].length && !same(root.o, head));
     busy++;
     try { outside(() => {
@@ -586,18 +586,18 @@ const make = (store: any): Recorder => {
         for (const had of kept) if (sameOut(had, op)) kept.delete(had);
       }
       for (const op of ops) {
-        if (op[2].includes("__proto__") || r.out.some((had) => sameOut(had, op))) continue;
+        if (op[2].includes("__proto__") || r.x.some((had) => sameOut(had, op))) continue;
         const old = r.place(op[2])?.o;
         if (put(op)) {
           fresh.push(op);
           if (!sure) wait.add(op);
-        } else if (sure && (old && !later(old, op) ? wait.delete(old) : wait.size && r.under.add(op))) known.push(op);
+        } else if (sure && (old && !later(old, op) ? wait.delete(old) : wait.size && r.u.add(op))) known.push(op);
         else if (!sure && shared(r) && old && later(old, op) && [...wait].some((had) => same(had, old))) wait.add(op); // keep a pending loser until the later op is confirmed or refused
       }
       if (no[0]) {
         for (const op of [...kept].sort((a, b) => (later(b, a) ? 1 : -1))) if (put(op)) {
           fresh.push(op);
-          if (!r.host) wait.add(op);
+          if (!r.o) wait.add(op);
           kept.delete(op);
         }
         for (const op of [...wait]) if (put(op)) fresh.push(op); // the refused op is gone: a pending loser can count again
@@ -625,9 +625,9 @@ const make = (store: any): Recorder => {
       busy--;
       dry = undefined;
     }
-    if (!r.host) last = now();
-    r.tell([...fresh, ...known, ...more], from, sure, all || !!no[0]); // more: that tab may not know all of it, so it is sent from here
-    if (!wait.size) r.under.clear();
+    if (!r.o) last = now();
+    r.l([...fresh, ...known, ...more], from, sure, all || !!no[0]); // more: that tab may not know all of it, so it is sent from here
+    if (!wait.size) r.u.clear();
     send();
   }
 

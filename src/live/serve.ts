@@ -23,15 +23,15 @@ const host = (r: Recorder) => {
     r.clock(0); // it is ours
     // Pages take the content of the server for theirs. That of its last start counts, so the number has to be higher than all before.
     // Than that of the start before too: if the clock of a page is ahead, two starts in a short time would get the same one
-    const was = r.root.o![1], at = Math.max(Date.now(), r.count + 1, was[0] === " " ? 0 : parseInt(was, 36) + 1), seq = new WeakMap<Op, number>();
+    const was = r.root.o![1], at = Math.max(Date.now(), r.c + 1, was[0] === " " ? 0 : parseInt(was, 36) + 1), seq = new WeakMap<Op, number>();
     hosts.set(r, (h = { at, seq }));
-    r.host = true;
+    r.o = true;
     r.wait.clear();
-    for (const [who, n] of r.done) if (n < Date.now() - 30 * 864e5) r.done.delete(who);
+    for (const [who, n] of r.n) if (n < Date.now() - 30 * 864e5) r.n.delete(who);
     r.root.o = [0, at.toString(36), [], r.root.o![3]];
-    r.tell([], undefined, true, true); // for the file
-    const { tell } = r, count = (ops: Op[]) => ops.forEach((op) => seq.set(op, ++h.at));
-    r.tell = (ops, from, ...rest) => {
+    r.l([], undefined, true, true); // for the file
+    const { l: tell } = r, count = (ops: Op[]) => ops.forEach((op) => seq.set(op, ++h.at));
+    r.l = (ops, from, ...rest) => {
       // All in one message: who gets it says from then on that it knows all up to its number. And what is there again is on every device with all that is in it
       const more = inside(r, ops);
       count(ops);
@@ -45,16 +45,16 @@ const host = (r: Recorder) => {
 /**
  * The number of a change here. One from the future would win until then: the clock of that page is wrong. It was made now, and on top of
  * what we have, so its number is higher than all of these. A second tab can bring the same change again, much later too, and after a new
- * start of the server. So `r.done` says up to where we have the changes of that page, and it goes into the file with them.
+ * start of the server. So `r.n` says up to where we have the changes of that page, and it goes into the file with them.
  * One of now is new in any case: another page can use that name.
  */
 const right = (r: Recorder, [n, who]: Op, now: number): number | undefined => {
-  const had = n <= r.done.get(who)!;
+  const had = n <= r.n.get(who)!;
   if (n <= now + 6e4) return had && n < now - 6e4 ? undefined : n;
   if (had) return;
-  r.done.delete(who);
-  if (r.done.set(who, n).size > 999) r.done.delete(r.done.keys().next().value!); // the oldest one
-  return Math.max(now, r.count + 1e-3);
+  r.n.delete(who);
+  if (r.n.set(who, n).size > 999) r.n.delete(r.n.keys().next().value!); // the oldest one
+  return Math.max(now, r.c + 1e-3);
 };
 const word = (v: any) => (typeof v === "string" ? v !== "__proto__" : Number.isFinite(v));
 /** Are there more levels in it than this? */
@@ -91,12 +91,12 @@ export function serve(store: object, socket: Link, { canWrite, onError = console
   const side: Side = (ops) => void (said ? (said = said.concat(ops)) : send({ ops }));
   const asked = new Set<string>();
   const may = (op: any): any => {
-    if (!valid(op) || deeper(op[3], 99 - op[2].length) || !r.fits(op[2])) return false; // all that works on the data goes down level by level
+    if (!valid(op) || deeper(op[3], 99 - op[2].length) || !r.i(op[2])) return false; // all that works on the data goes down level by level
     const path = op[2].filter((s: any) => s !== true && s !== null).flat(), end = op[2].at(-1);
     // That it is there, or where it stands: a page says this once for each place. canWrite() gets all that is in it, and that can be a long list
     if ((end === true || end === null) && asked.size === asked.add(text(op[2])).size) return;
     try {
-      const yes: any = !canWrite || canWrite(path, end === true && !op[3] ? undefined : r.value(op));
+      const yes: any = !canWrite || canWrite(path, end === true && !op[3] ? undefined : r.v(op));
       if (yes?.then) throw Error("[jods] canWrite() has to answer at once. A Promise counts as no.");
       return yes;
     } catch (e) {
@@ -106,7 +106,7 @@ export function serve(store: object, socket: Link, { canWrite, onError = console
   /** Another tab can have brought this one before. Then we have it, with this number, also if there is no such thing any more by now. */
   const known = (op: any): number | undefined => {
     const o = valid(op) ? r.place(op[2])?.o : undefined;
-    return o && o[1] === op[1] && (o[0] === op[0] || (op[0] <= r.done.get(op[1])! && text(o[3]) === text(op[3]))) ? o[0] : undefined;
+    return o && o[1] === op[1] && (o[0] === op[0] || (op[0] <= r.n.get(op[1])! && text(o[3]) === text(op[3]))) ? o[0] : undefined;
   };
   const hear = ({ data }: any): void => {
     let m: Message, ops: any[];

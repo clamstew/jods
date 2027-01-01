@@ -11,8 +11,8 @@ import { isWhole, quiet } from "./saved";
  * this file, for example the next version. Instead of a path: another place to keep it.
  */
 export function persist(store: object, path: string | Link): () => void {
-  const r = record(store), end = equal(typeof path === "string" ? file(path) : path, r), { tell } = r;
-  r.tell = (...change) => {
+  const r = record(store), end = equal(typeof path === "string" ? file(path) : path, r), { l: tell } = r;
+  r.l = (...change) => {
     try {
       tell(...change);
     } catch (e) {
