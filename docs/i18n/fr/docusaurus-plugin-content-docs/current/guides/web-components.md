@@ -275,7 +275,7 @@ La page ne se recharge pas : `@submit` sur un formulaire sans `action` ni `metho
 
 ### Les champs lus seulement à l'envoi {#form-fields}
 
-`.value=` définit le champ à chaque rendu, sauf tant qu'un champ nombre ou plage a le focus : jods garde alors ce que la personne a tapé. Ce texte reste seulement tant qu'il est encore le même nombre, ou tant qu'il n'est pas encore un nombre et que le store vaut `NaN`. Un `-` ou un `1e` reste pour `0` seulement quand le store valait déjà `0`. Un autre nombre dans le store remplace le champ. Quand le champ perd le focus, le rendu suivant montre la valeur du store. Les autres types de champ prennent encore la valeur du store à chaque rendu. Si le store ne suit pas avec `@input` ou `@change`, le rendu suivant remet l'ancienne valeur, et un `<select>` revient à son ancien choix.
+`.value=` définit le champ à chaque rendu. Tant que le champ a le focus, un rendu causé par le `input` ou le `change` de ce même champ garde ce que la personne a tapé, y compris `-` et `1.`. Une écriture suivante, venue d'ailleurs, définit le champ, même s'il a encore le focus. Le blur n'écrit rien. Le rendu suivant, quand le champ n'a plus le focus, montre la valeur du store. Si le store ne suit pas avec `@input` ou `@change`, le rendu suivant remet l'ancienne valeur, et un `<select>` revient à son ancien choix.
 
 Pour un formulaire avec un bouton Enregistrer, ne donnez que la valeur de départ, avec `value=` et `?selected=`, et lisez les champs à l'envoi. Le formulaire peut alors aussi afficher d'autres choses qui changent :
 

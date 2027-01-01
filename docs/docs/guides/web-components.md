@@ -275,7 +275,7 @@ The page does not reload: `@submit` on a form without `action` or `method` calls
 
 ### Fields you read only on submit {#form-fields}
 
-`.value=` sets the field on each render, except while a number or range input has focus, when jods keeps what the user typed. That text stays only while it is still the same number, or while it is not a number yet and the store is `NaN`. A `-` or `1e` stays for `0` only when the store was already `0`. Another number in the store replaces the field. After the field loses focus, the next render shows the store value. Other input types still take the store value on each render. If the store does not follow with `@input` or `@change`, the next render puts the old value back, and a `<select>` jumps to its old choice.
+`.value=` sets the field on each render. While the field has focus, a render caused by that field's own `input` or `change` keeps what the user typed, including `-` and `1.`. A later write from elsewhere sets the field, even while it has focus. Blur itself writes nothing. The next render after the field loses focus shows the store value. If the store does not follow with `@input` or `@change`, the next render puts the old value back, and a `<select>` jumps to its old choice.
 
 For a form with a Save button, set only the start value, with `value=` and `?selected=`, and read the fields on submit. Then the form can also show other things that change:
 

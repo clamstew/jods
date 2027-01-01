@@ -275,7 +275,7 @@ La página no se recarga: `@submit` en un formulario sin `action` ni `method` ll
 
 ### Campos que solo lees al enviar {#form-fields}
 
-`.value=` pone el valor del campo en cada render, salvo mientras un input de número o de rango tiene el foco: entonces jods conserva lo que la persona escribió. Ese texto se queda solo mientras sigue siendo el mismo número, o mientras aún no es un número y el store es `NaN`. Un `-` o un `1e` se queda para `0` solo cuando el store ya era `0`. Otro número en el store sustituye el campo. Cuando el campo pierde el foco, el siguiente render muestra el valor del store. Los demás tipos de input siguen tomando el valor del store en cada render. Si el store no lo sigue con `@input` o `@change`, el siguiente render vuelve a poner el valor anterior, y un `<select>` salta a su opción anterior.
+`.value=` pone el valor del campo en cada render. Mientras el campo tiene el foco, un render causado por el `input` o el `change` de ese mismo campo conserva lo que la persona escribió, también `-` y `1.`. Una escritura posterior desde otro sitio pone el valor del campo, aunque siga con el foco. El blur no escribe nada. El siguiente render, cuando el campo ya no tiene el foco, muestra el valor del store. Si el store no lo sigue con `@input` o `@change`, el siguiente render vuelve a poner el valor anterior, y un `<select>` salta a su opción anterior.
 
 En un formulario con un botón Guardar, pon solo el valor inicial, con `value=` y `?selected=`, y lee los campos al enviar. Así el formulario también puede mostrar otras cosas que cambian:
 
