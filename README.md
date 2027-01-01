@@ -91,7 +91,7 @@ HTML from a server: import `html` from `jods/html/hydrate`. The first drawing ke
 - **`build(root)` runs once.** Make the elements here.
 - **`render()` runs on every change.** Update their text and properties here.
 
-**With `jods/h`** (3.77 kB in total with your store, against 7.14 kB for `jods/html`):
+**With `jods/h`** (3.77 kB in total with your store, against 7.13 kB for `jods/html`):
 
 ```js
 import { JodsElement } from "jods/element";
@@ -184,11 +184,11 @@ More: [Bundle size](https://jods.run/bundle-size) · [API reference](https://jod
 | `jods/diff` | `diff` | +1.17 kB | [API](https://jods.run/api-reference#diff) |
 | `jods/i18n` | `i18n` | +744 B | [Localization](https://jods.run/i18n) |
 | `jods/element` | `JodsElement`, `define`, `ancestor` | +1.16 kB | [Web Components](https://jods.run/guides/web-components) |
-| `jods/html` | `html` | +3.68 kB | [Web Components](https://jods.run/guides/web-components) |
-| `jods/html/hydrate` | `html`, `render` | +4.69 kB | [Web Components](https://jods.run/guides/web-components-reference#static-hydrate) |
+| `jods/html` | `html` | +3.67 kB | [Web Components](https://jods.run/guides/web-components) |
+| `jods/html/hydrate` | `html`, `render` | +4.68 kB | [Web Components](https://jods.run/guides/web-components-reference#static-hydrate) |
 | `jods/h` | `h` | +286 B | [Web Components](https://jods.run/guides/web-components) |
-| `jods/list` | `reconcileList` | +725 B | [Web Components](https://jods.run/guides/web-components#lists-and-inputs) |
-| `jods/history` | `history` | +2.15 kB | [Time-travel](https://jods.run/time-travel-debugging) |
+| `jods/list` | `reconcileList` | +705 B | [Web Components](https://jods.run/guides/web-components#lists-and-inputs) |
+| `jods/history` | `history` | +2.10 kB | [Time-travel](https://jods.run/time-travel-debugging) |
 | `jods/live` | `persist`, `sync` | +7.71 kB | [Share](https://jods.run/guides/save-and-share#with-everybody-else) |
 | `jods/stream` | `stream` | +1.60 kB | [Streaming](https://jods.run/streaming) |
 | `jods/zod` | `j`, `jod` (peer: `zod`) | +26 B | [Zod](https://jods.run/zod-integration) |

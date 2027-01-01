@@ -17,8 +17,8 @@ Un bundler ne prend que ce que vous importez. Commencez donc par `store`, puis a
 | `jods/react` | +1,32 ko | React | `useJods` |
 | `jods/preact` | +584 o | Preact | `useJods` |
 | `jods/element` | +1,16 ko | Web Components | `JodsElement` |
-| `jods/html` | +3,68 ko | Des templates HTML pour eux | `html` |
-| `jods/history` | +2,15 ko | Annuler et voyager dans le temps | `history` |
+| `jods/html` | +3,67 ko | Des templates HTML pour eux | `html` |
+| `jods/history` | +2,10 ko | Annuler et voyager dans le temps | `history` |
 | `jods/live` | +7,71 ko | Partager avec tout le monde, et enregistrer | `persist`, `sync` |
 
 Votre framework et Zod ne sont pas comptés, car votre application les a déjà.
@@ -29,9 +29,9 @@ Tout le reste :
 | --- | ---: | --- | --- |
 | `onUpdate` | +192 o | Exécuter du code après un changement | `onUpdate` |
 | `jods/diff` | +1,17 ko | Ce qui a changé entre deux états | `diff` |
-| `jods/html/hydrate` | +4,69 ko | Adopter le HTML serveur correspondant | `html` |
+| `jods/html/hydrate` | +4,68 ko | Adopter le HTML serveur correspondant | `html` |
 | `jods/h` | +286 o | Une façon plus petite de créer des éléments | `h` |
-| `jods/list` | +725 o | Des listes qui gardent leurs lignes | `reconcileList` |
+| `jods/list` | +705 o | Des listes qui gardent leurs lignes | `reconcileList` |
 | `jods/batch` | +119 o | Quand il se termine, la page est à jour | `batch` |
 | `jods/stream` | +1,60 ko | Les événements d'un serveur vers un store | `stream` |
 | `jods/i18n` | +744 o | Traductions | `i18n` |
@@ -47,10 +47,10 @@ Les fonctions partagent du code : ensemble, elles peuvent coûter un peu moins q
 | --- | ---: |
 | `store` + `jods/element` | 3,51 ko |
 | `store` + `jods/element` + `jods/h` | 3,77 ko |
-| `store` + `jods/element` + `jods/html` | 7,14 ko |
+| `store` + `jods/element` + `jods/html` | 7,13 ko |
 | `store` + `jods/react` | 3,67 ko |
-| `store` + `jods/element` + `jods/html` + `jods/live` + `jods/history` | 16,81 ko |
-| `store` + `jods/react` + `jods/live` + `jods/history` | 13,39 ko |
+| `store` + `jods/element` + `jods/html` + `jods/live` + `jods/history` | 16,76 ko |
+| `store` + `jods/react` + `jods/live` + `jods/history` | 13,36 ko |
 
 ## Est-ce petit ? {#compared}
 
@@ -75,12 +75,12 @@ La CI échoue quand une entrée dépasse sa limite dans [`.size-limit.json`](htt
 | `jods/react` | 4,96 ko | 4,99 ko |
 | `jods/preact` | 4,32 ko | 4,33 ko |
 | `jods/element` | 2,13 ko | 2,14 ko |
-| `jods/html` | 3,84 ko | 3,85 ko |
-| `jods/html/hydrate` | 4,87 ko | 4,88 ko |
-| `jods/web` | 7,13 ko | 7,15 ko |
+| `jods/html` | 3,82 ko | 3,83 ko |
+| `jods/html/hydrate` | 4,86 ko | 4,87 ko |
+| `jods/web` | 7,12 ko | 7,13 ko |
 | `jods/h` | 424 o | 442 o |
-| `jods/list` | 848 o | 856 o |
-| `jods/history` | 3,08 ko | 3,21 ko |
+| `jods/list` | 831 o | 840 o |
+| `jods/history` | 3,04 ko | 3,05 ko |
 | `jods/batch` | 855 o | 871 o |
 | `jods/live` | 10,10 ko | 10,11 ko |
 | `jods/live/server` | 9,02 ko | 9,03 ko |
