@@ -85,7 +85,7 @@ class CartCount extends JodsElement {
 | `usePersist()` | `persist()` next to the store. If your server makes the HTML: `useEffect(() => persist(todos, "todos"), [])` |
 | `include`, `exclude`, `filter`, `NEVER_PERSIST` | A store of its own for [what should not be saved](./guides/save-and-share#on-this-device) |
 | `version` and `migrate` | [Change the data](./guides/save-and-share#on-this-device) after `persist()` |
-| `validate` | Look at `localStorage.getItem("todos")` before you call `persist()`, and remove it if it is not what you need |
+| `validate` | Put the start values into a function, and check after `persist()`: `if (!Array.isArray(board.cards)) Object.assign(board, start())` |
 | The copy of damaged data, `todos.backup` | There is none any more. A text that is no JSON stays there until the next change |
 | No key, as in `persist(todos)` | A key is needed. Version 6 took `"jods"`, so `persist(todos, "jods")` loads that |
 | `debounceMs`, `throttleMs` | Nothing. It is saved when the code that changes something is done |
@@ -98,7 +98,7 @@ class CartCount extends JodsElement {
 
 #### What version 6 has saved {#saved-data}
 
-`persist()` from `jods/persist` loads it, if you give it the same key. Two things it does not load: two stores that were saved under one key, and what `jods/persist/indexeddb` has saved. If you used `version`, the store has it as a key now.
+`persist()` from `jods/persist` loads it, if you give it the same key. Two things it does not load: two stores that were saved under one key, and what `jods/persist/indexeddb` has saved. If you used `version`, the store has it as a key now. A key that the code begins with and somebody has deleted stays away after a reload. In version 6 it came back.
 
 `persist()` from `jods/live` saves in another way. This takes over what version 6 or `jods/persist` has saved, once:
 

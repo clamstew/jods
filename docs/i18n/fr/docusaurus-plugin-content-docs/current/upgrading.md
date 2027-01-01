@@ -85,7 +85,7 @@ class CartCount extends JodsElement {
 | `usePersist()` | `persist()` à côté du store. Si votre serveur produit le HTML : `useEffect(() => persist(todos, "todos"), [])` |
 | `include`, `exclude`, `filter`, `NEVER_PERSIST` | Un store à part pour [ce qui ne doit pas être enregistré](./guides/save-and-share#on-this-device) |
 | `version` et `migrate` | [Changez les données](./guides/save-and-share#on-this-device) après `persist()` |
-| `validate` | Regardez `localStorage.getItem("todos")` avant d'appeler `persist()`, et supprimez-le s'il ne vous convient pas |
+| `validate` | Mettez les valeurs de départ dans une fonction, et vérifiez après `persist()` : `if (!Array.isArray(board.cards)) Object.assign(board, start())` |
 | La copie des données abîmées, `todos.backup` | Il n'y en a plus. Un texte qui n'est pas du JSON reste là jusqu'au prochain changement |
 | Pas de clé, comme `persist(todos)` | Il faut une clé. La version 6 prenait `"jods"`, donc `persist(todos, "jods")` le charge |
 | `debounceMs`, `throttleMs` | Rien. Il est enregistré quand le code qui change quelque chose a fini |
@@ -98,7 +98,7 @@ class CartCount extends JodsElement {
 
 #### Ce que la version 6 a enregistré {#saved-data}
 
-`persist()` de `jods/persist` le charge, si vous lui donnez la même clé. Il ne charge pas deux choses : deux stores enregistrés sous une seule clé, et ce que `jods/persist/indexeddb` a enregistré. Si vous utilisiez `version`, le store l'a maintenant comme une clé.
+`persist()` de `jods/persist` le charge, si vous lui donnez la même clé. Il ne charge pas deux choses : deux stores enregistrés sous une seule clé, et ce que `jods/persist/indexeddb` a enregistré. Si vous utilisiez `version`, le store l'a maintenant comme une clé. Une clé avec laquelle le code commence et que quelqu'un a supprimée ne revient pas après un rechargement. Dans la version 6, elle revenait.
 
 `persist()` de `jods/live` enregistre autrement. Ceci reprend une fois ce que la version 6 ou `jods/persist` a enregistré :
 
