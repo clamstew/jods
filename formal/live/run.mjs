@@ -21,6 +21,9 @@ const CHECKS = [
   { id: "v700", module: "LiveProtocol", cfg: "LiveProtocol_v700.cfg", expect: "RefusedGoneEverywhere" }, // #740
   { id: "fixed-attempt", module: "LiveProtocol", cfg: "LiveProtocol_fixed-attempt.cfg", expect: "RefusedGoneEverywhere" }, // #741
   { id: "v700-done", module: "LiveProtocol", cfg: "LiveProtocol_v700_done.cfg", expect: "AllowedWritesSettled" }, // #742
+  { id: "v700-lost", module: "LiveProtocol", cfg: "LiveProtocol_v700_lost.cfg", expect: "ConcurrentAllowedWriteNeverLost" }, // #741
+  { id: "fixed-attempt-lost", module: "LiveProtocol", cfg: "LiveProtocol_fixed-attempt_lost.cfg", expect: "ConcurrentAllowedWriteNeverLost" }, // #741
+  { id: "v700-lost-general", module: "LiveProtocol", cfg: "LiveProtocol_v700_lost_general.cfg", expect: "AllowedWriteNeverLost" },
   // After the fixes for #740, #741 and #742 land, add a row for the mode that
   // models the actual fix here, with expect: "pass". See README.md.
 ];
