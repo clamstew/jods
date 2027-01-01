@@ -369,7 +369,7 @@ const make = (store: any): Recorder => {
       p = kid(p, step);
     }
     if (!later(op, p.o)) return false;
-    if (p.o) wait.delete(p.o);
+    if (p.o && (!shared(r) || p.o[1] === op[1])) wait.delete(p.o); // another tab's pending write stays until that later op is confirmed or refused
     p.o = op;
     prune(p, (x) => later(x, op));
     r.count = Math.max(r.count, op[0]);
@@ -583,6 +583,12 @@ const make = (store: any): Recorder => {
           fresh.push(op);
           if (!sure) wait.add(op);
         } else if (sure && (old && !later(old, op) ? wait.delete(old) : wait.size && r.under.add(op))) known.push(op);
+        else if (!sure && shared(r) && old && later(old, op) && [...wait].some((had) => same(had, old))) wait.add(op); // keep a pending loser until the later op is confirmed or refused
+      }
+      if (no[0]) for (const op of [...wait]) if (put(op)) fresh.push(op); // the refused op is gone: a pending loser can count again
+      if (sure) for (const had of [...wait]) {
+        const now = r.place(had[2])?.o;
+        if (now && !later(had, now) && ![...wait].some((op) => same(op, now))) wait.delete(had);
       }
       // Another tab brought something back. Then the server may not know any more what was in there: see back()
       if (!sure) for (const op of fresh) if (op[2].at(-1) === true && op[3]) content(op[2], 1).forEach((x) => wait.has(x) || (wait.add(x), more.add(x)));

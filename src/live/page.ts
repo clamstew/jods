@@ -60,6 +60,7 @@ export const page = (connect: () => Link, r: Recorder): Stop => {
       r.refuse(no); // out before take(): whole() has to carry the refusal
       r.take([...sent.filter((op) => !no.includes(op)), ...m.ops!], side, true, [...no, ...fix]);
       if (no[0]) G.live?.refused(no, (path) => r.place(path)?.o);
+      if (no[0] && r.wait.size) send([...r.wait]); // a pending loser can count again, and the server has not heard it
       if (m.hi) {
         pause = 500;
         state.open = true;
