@@ -2,9 +2,16 @@ name: CI
 
 on:
   push:
-    branches: [main, next]
+    branches: [main, next, claude/seven]
   pull_request:
     branches: [main, next]
+
+# One group per workflow and ref. Cancel an older run only when a newer
+# push lands on claude/seven, so a burst of commits builds the newest one.
+# main, next, and pull requests keep running.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'push' && github.ref == 'refs/heads/claude/seven' }}
 
 permissions:
   contents: read
