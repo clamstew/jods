@@ -1,5 +1,5 @@
 import { watch, stop, due, G, type Watcher } from "../core/store/engine";
-import { beginOwnPaint, checkDefaults, checkDefine, checkForms, checkResult, endOwnPaint } from "./hints";
+import { beginOwnPaint, checkDefaults, checkDefine, checkForms, checkLightSlots, checkResult, endOwnPaint } from "./hints";
 
 export { ancestor } from "./ancestor";
 
@@ -286,6 +286,7 @@ class JodsElementBase extends HTMLElement {
     const s: Connection = this._s || ({ l: [] } as any);
     s.o = 0;
     if (process.env.NODE_ENV !== "production") beginOwnPaint(this);
+    if (process.env.NODE_ENV !== "production") checkLightSlots(this);
     try {
       watch(s, () => {
         const v: any = this.render?.(this);
@@ -295,6 +296,7 @@ class JodsElementBase extends HTMLElement {
           r.replaceChildren(...([v] as any[]).flat(1 / 0).filter((x) => x != null && typeof x != "boolean"));
         if (this._s === s) this.onrender?.();
         if (process.env.NODE_ENV !== "production") checkResult(this, v);
+        if (process.env.NODE_ENV !== "production") checkLightSlots(this);
       });
     } catch (e) {
       console.error(e);

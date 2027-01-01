@@ -225,6 +225,36 @@ export function endOwnPaint(el: Element): void {
   if (bag) bag.d = 0;
 }
 
+const lightSaid = new WeakSet<object>(); // lightSaid: classes that already heard about Light DOM slots
+
+const inHost = (host: Element, node: Node): boolean => {
+  for (let p = node.parentNode; p && p !== host; p = p.parentNode)
+    if ((p as Element).localName?.includes("-")) return false;
+  return true;
+};
+
+/** Light DOM has no slot projection, and the first paint replaces authored children. */
+export function checkLightSlots(el: Element): void {
+  const ctor = el.constructor;
+  if (lightSaid.has(ctor) || (ctor as any).shadow || (el as any).shadowRoot) return;
+  let found = false;
+  try {
+    for (const slot of Array.from(el.querySelectorAll("slot")))
+      if (inHost(el, slot)) found = true;
+    if (!found)
+      for (const node of Array.from(el.querySelectorAll("[slot]")))
+        if (node !== el && inHost(el, node)) found = true;
+  } catch {
+    return;
+  }
+  if (!found) return;
+  lightSaid.add(ctor);
+  hint(
+    el,
+    "uses <slot> or a slot attribute in Light DOM, where slots do not project. The first render also replaces authored children. Set static shadow = true to use <slot>, or in build() save the children with this.kids = [...this.childNodes] and put ${this.kids} in the html template."
+  );
+}
+
 /** A list or object in `static props` belongs to all elements of the class. So it is frozen, and a warning says how to do it. */
 export function checkDefaults(props: Record<string, unknown>): void {
   const seen = new WeakSet<object>();
