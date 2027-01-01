@@ -40,7 +40,7 @@ Measured on 2027-01-01 with `bench/run.mjs` on `claude/seven` at `e579cf771`, in
 
 ## Web Components runtime {#web-components}
 
-The same list in 9 libraries, measured with Jods Performance's Web Components runner, which is not yet in the repo. Milliseconds. **Lower is better.**
+The same list in 9 libraries, measured with a Web Components runner that is not yet in the repo. Milliseconds. **Lower is better.**
 
 Measured on 2027-01-01 on `claude/seven` at `e579cf771`, in Chrome 157.0.8103.78 headless, on Linux x64 with 8 vCPU, Node 24.24.0. 11 interleaved rounds, 3 warmups, median. The values are from the quieter of 2 runs. Lit `3.3.3`, FAST `3.1.4`, Stencil `4.45.8`, Lume Element `0.17.1`, Hybrids `9.2.3`, Atomico `2.2.0`, Web Component Base `6.2.1`.
 
