@@ -275,9 +275,9 @@ describe("static hydrate event adoption", () => {
       return warn.mock.calls.map((c) => String(c[0]));
     };
     delete (html as any).miss;
-    expect(show()).toEqual([]);
+    expect(show().filter((t) => !t.includes("does nothing"))).toEqual([]);
     await loadDev();
-    expect(show()).toEqual([expect.stringMatching(/did not match the template/)]);
+    expect(show().filter((t) => !t.includes("does nothing"))).toEqual([expect.stringMatching(/did not match the template/)]);
   });
 
   it("writes aria-* true and false as text on adopted SSR nodes", async () => {
@@ -380,7 +380,7 @@ describe("static hydrate event adoption", () => {
     button.click();
     await tick();
     expect(clicks).toBe(1);
-    expect(warn).not.toHaveBeenCalled();
+    expect(warn.mock.calls.map((c) => String(c[0])).filter((t) => !t.includes("does nothing"))).toEqual([]);
   });
 
   it("jods/html draws anew, only jods/html/hydrate takes over what is there", async () => {

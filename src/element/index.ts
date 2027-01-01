@@ -1,5 +1,5 @@
 import { watch, stop, due, G, type Watcher } from "../core/store/engine";
-import { beginOwnPaint, checkDefaults, checkDefine, checkForms, checkLightSlots, checkResult, endOwnPaint } from "./hints";
+import { beginOwnPaint, checkDefaults, checkDefine, checkForms, checkLightSlots, checkResult, checkSix, endOwnPaint } from "./hints";
 
 export { ancestor } from "./ancestor";
 
@@ -262,7 +262,10 @@ class JodsElementBase extends HTMLElement {
             "[jods/element] static styles needs static shadow = true. Without a shadow root, use the page's CSS."
           );
       }
-      if (process.env.NODE_ENV !== "production") checkForms(this);
+      if (process.env.NODE_ENV !== "production") {
+        checkForms(this);
+        checkSix(this);
+      }
       watch(0, () => this.build?.(this.root)); // 0: read nothing for the parent
     }
     const s: Connection = (this._s = { on: 1, l: [], f: () => (s.o || this.update === JodsElementBase.prototype.update ? this._paint() : this.update()) }); // an own update() can wait, for example for a frame

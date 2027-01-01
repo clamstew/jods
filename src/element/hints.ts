@@ -255,6 +255,27 @@ export function checkLightSlots(el: Element): void {
   );
 }
 
+const oldSaid = new WeakSet<object>(); // oldSaid: classes already told about 6.x leftovers
+/** 6.x `store =` and `static hydrate = true` do nothing in 7.0. */
+export function checkSix(el: Element): void {
+  const ctor = el.constructor; // ctor: element class
+  if (oldSaid.has(ctor)) return;
+  const fields = Object.hasOwn(el, "store") || Object.hasOwn(el, "stores"); // fields: leftover 6.x store fields
+  const hydrate = (ctor as { hydrate?: unknown }).hydrate === true; // hydrate: leftover static hydrate
+  if (!fields && !hydrate) return;
+  oldSaid.add(ctor);
+  const bits: string[] = []; // bits: what to delete, and the 7.0 replacement
+  if (fields)
+    bits.push(
+      "`store =` or `stores =` does nothing: delete it. An element follows what its render() reads. A store from another library: listen in onconnect() and call this.update()."
+    );
+  if (hydrate)
+    bits.push(
+      "`static hydrate = true` does nothing: delete it. With html from jods/html/hydrate, each element takes over the HTML that is there."
+    );
+  hint(el, bits.join(" "));
+}
+
 /** A list or object in `static props` belongs to all elements of the class. So it is frozen, and a warning says how to do it. */
 export function checkDefaults(props: Record<string, unknown>): void {
   const seen = new WeakSet<object>();
