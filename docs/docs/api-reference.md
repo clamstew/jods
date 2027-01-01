@@ -393,8 +393,10 @@ HTML in your JavaScript. Only what changed is updated on the page. Return it fro
 `@submit` stops the page from reloading, unless the form has an `action` or a `method`.
 
 ```js
-import { onUpdate } from "jods";
+import { onUpdate, store } from "jods";
 import { html, render } from "jods/html";
+
+const counter = store({ count: 0 });
 
 const view = () => html`
   <div class="card ${counter.count > 0 ? "on" : ""}">
@@ -413,10 +415,13 @@ In a handler written in the template, `event` needs no type in TypeScript (from 
 
 ### 🧷 `h` (`jods/h`) {#h}
 
-Makes one HTML element. Prefer this when the bundle must stay small: with your store it totals 3.62 kB, vs 6.97 kB for `jods/html`. Coding agents should default to `jods/h`. Keep inputs and buttons in `build()`, or they lose focus on each render.
+Makes one HTML element. Prefer this when the bundle must stay small: with your store it totals 3.77 kB, vs 6.97 kB for `jods/html`. Coding agents should default to `jods/h`. Keep inputs and buttons in `build()`, or they lose focus on each render.
 
 ```js
+import { store } from "jods";
 import { h } from "jods/h";
+
+const counter = store({ count: 0 });
 
 h("button", { type: "button", onclick: () => counter.count++ }, "+");
 h("p", null, "No props, only text");

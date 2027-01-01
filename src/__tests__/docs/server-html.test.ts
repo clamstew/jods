@@ -9,8 +9,8 @@ const page = readFileSync("docs/docs/guides/web-components-reference.md", "utf8"
 const [navLinks, likeButton, nameField] = Array.from(page.matchAll(/```js\n([\s\S]*?)```/g), (block) => block[1].replace(/^import .*\n/gm, ""));
 const sent = page.match(/```html\n([\s\S]*?)```/)![1].trim();
 /** Runs a block of the page. Gives the class with this name. */
-const run = (code: string, name: string, names: Record<string, unknown>) =>
-  new Function(...Object.keys(names), `${code}\nreturn ${name};`)(...Object.values(names));
+const run = (code: string, back: string, names: Record<string, unknown>) =>
+  new Function(...Object.keys(names), `${code}\nreturn { ${back} };`)(...Object.values(names));
 
 afterEach(() => {
   document.body.textContent = "";
@@ -18,10 +18,9 @@ afterEach(() => {
 });
 
 it("changes the elements that are there", () => {
-  const site = store({ page: "/a" });
   document.body.innerHTML = '<nav-links><a href="/a">A</a><a href="/b">B</a></nav-links>';
   const links = Array.from(document.querySelectorAll("a"));
-  run(navLinks, "NavLinks", { site, JodsElement });
+  const { site } = run(navLinks, "site", { store, JodsElement }) as { site: { page: string } };
   flush();
   site.page = "/b";
   flush();
@@ -30,11 +29,11 @@ it("changes the elements that are there", () => {
 });
 
 it("keeps the button of the server, and the button works at once", () => {
-  const post = store({ likes: 3 }), warn = vi.spyOn(console, "warn");
+  const warn = vi.spyOn(console, "warn");
   document.body.innerHTML = sent;
   const button = document.querySelector("button")!;
   button.focus();
-  run(likeButton, "LikeButton", { post, html, JodsElement });
+  run(likeButton, "LikeButton", { store, html, JodsElement });
   flush();
   button.click();
   flush();
@@ -44,11 +43,14 @@ it("keeps the button of the server, and the button works at once", () => {
 });
 
 it("takes what someone typed into the store first", () => {
-  const form = store({ name: "" });
   document.body.innerHTML = "<name-field><input></name-field>";
   const field = document.querySelector("input")!;
   field.value = "Pip";
-  run(nameField, "NameField", { form, html, JodsElement }).define("name-field");
+  const { form, NameField } = run(nameField, "form, NameField", { store, html, JodsElement }) as {
+    form: { name: string };
+    NameField: { define: (name: string) => void };
+  };
+  NameField.define("name-field");
   flush();
   expect(form.name).toBe("Pip");
   expect([document.querySelector("input"), field.value]).toEqual([field, "Pip"]);
