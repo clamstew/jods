@@ -1,9 +1,12 @@
 name: Formal protocols
 
-# TLC models of sync and persist, replayed against the build (formal/protocols).
+# TLC models of 6.x sync and persist, plus the jods/live model (formal/live).
+# 7.0 no longer builds dist/sync.js, dist/sync-protect.js or dist/persist-local.js.
+# all.mjs skips the 6.x replay scripts that import those files, with a note.
+# The live model is checked by formal/live/run.mjs. It is not a replay of the build.
 on:
   push:
-    branches: [main, next]
+    branches: [main, next, claude/seven]
     paths:
       - "src/**"
       - "package.json"
@@ -11,6 +14,7 @@ on:
       - "vite*.js"
       - "vite.config.*"
       - "formal/protocols/**"
+      - "formal/live/**"
       - ".github/workflows/formal-protocols.yml"
   pull_request:
     branches: [main, next]
@@ -21,7 +25,15 @@ on:
       - "vite*.js"
       - "vite.config.*"
       - "formal/protocols/**"
+      - "formal/live/**"
       - ".github/workflows/formal-protocols.yml"
+
+# One group per workflow and ref. Cancel an older run only when a newer
+# push lands on claude/seven, so a burst of commits builds the newest one.
+# main, next, and pull requests keep running.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'push' && github.ref == 'refs/heads/claude/seven' }}
 
 permissions:
   contents: read
@@ -29,7 +41,7 @@ permissions:
 jobs:
   protocols:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 
@@ -65,3 +77,6 @@ jobs:
 
       - name: Check models, reproductions and conformance
         run: node formal/protocols/checkers/all.mjs --self-test
+
+      - name: Check the jods/live model
+        run: node formal/live/run.mjs
