@@ -7,12 +7,12 @@
     "tla/ComputedEdgeCases.tla": "02f710c21a42be7ebab561fbdd8bdfba81763c44da381aa3e66e526da32cdeca",
     "tla/DynamicDeps.tla": "4c47ca2ffa7eab80502d17caec969139ed95453aeef2e927ae7e2a096f05c608",
     "tla/ElementBinding.tla": "c86cdc13b556634982fecda2489b58f8f0eece2868d900d737bb76cb283adfef",
-    "tla/HistoryCore.tla": "edbf7e6e834ae03ecca36c6574de1ba63d01c38e37a65fce0cae3f0958886482",
+    "tla/HistoryCore.tla": "7e48a6394a1af7f6d410668f66aa4c25bd1e37e5516c937a94f6cfb796d2cc71",
     "tla/HistoryCoreTrace.tla": "1b9fb95192bc0e5e291aa88226379f85dea731717168bf04b74e106013c74e1a",
     "tla/MultiStoreBatch.tla": "8cf1cb515cef414ae527c0a8ca660b235aeeafeb97693e4b473193eb749d2aa8",
     "tla/MultiStoreBatchTrace.tla": "ae041b7c633859f42ca9138ce33d2f50626cc1db2fdcea54c974baf064b8d3af",
     "tla/NestedAndNotify.tla": "6c4a5ce85b7bb482094e5dc21abdb3295f7666927fb53b10d7990db0566292a2",
-    "tla/StoreCore.tla": "1da16aeca6be50ec1b12a7bf65353236df02c532e2ea15737868cef57385e32d",
+    "tla/StoreCore.tla": "ac52d77fca95a3fa50a392e8503e282b75932766f33c45838d38308731a49454",
     "tla/StoreCoreTrace.tla": "858b9e9559da9c544a856eb6d3bf288cabb08c0c56fd28d0772154535c79fcfe",
     "tla/ComputedCore.cfg": "c88502604682bbd06abfb5bf9a65b92795052c5a69506d32d67805ec6755de55",
     "tla/ComputedEdgeCases.cfg": "ea2435899a5870e6311d2f3ea55a5e271d7c64891279d21b654e6e8198bde5d1",
@@ -714,7 +714,7 @@
       "models": [],
       "actions": [],
       "checkers": [],
-      "notes": "Nested get trap (including nested computed); includes foreign ._j tracker registration (182-188, PR107-P4).",
+      "notes": "Nested get trap (including nested computed); records dependency reads at src/core/store/engine.ts:422 in the current watcher G.cur (src/core/store/engine.ts:359-360), which is shared across stores (PR107-P4; pre-5.0 foreign ._j tracker registration superseded in PR #530).",
       "lineRef": "f2ed94d8c"
     },
     {
@@ -862,7 +862,7 @@
         "trace-validator",
         "property-tests"
       ],
-      "notes": "Batched regular key set updates signal immediately and defers notify; includes tombstone revive (71-79) and queueStoreTrackersForKey (92).",
+      "notes": "Batched regular key set writes through the proxy immediately (src/core/store/engine.ts:434) and defers notify in G.dirty (src/core/store/engine.ts:262-268); tombstone revive and queueStoreTrackersForKey were superseded by the read-log engine in PR #530.",
       "lineRef": "f2ed94d8c"
     },
     {
@@ -935,7 +935,7 @@
         "trace-validator",
         "property-tests"
       ],
-      "notes": "Regular key non-batch write, Object.is check, signal write; includes tombstone revive (71-79) and computed assignment (83-88).",
+      "notes": "Regular key non-batch write: Object.is check (src/core/store/engine.ts:432), computed-key handling (src/core/store/engine.ts:430-431), write through the proxy (src/core/store/engine.ts:434), and wake() (src/core/store/engine.ts:437). Tombstone revive was superseded by the read-log engine in PR #530.",
       "lineRef": "f2ed94d8c"
     },
     {
@@ -980,7 +980,7 @@
       "models": [],
       "actions": [],
       "checkers": [],
-      "notes": "Batched deletePropertyTrap not modelled in TLA+; keeps tombstoned signal __del (25) and calls queueStoreTrackersForKey (34).",
+      "notes": "Batched deletePropertyTrap not modelled in TLA+; deletes the property and calls wake() (src/core/store/engine.ts:442-447), which queues the change in G.dirty during a batch (src/core/store/engine.ts:262-268). The former tombstoned signal __del and queueStoreTrackersForKey were superseded in PR #530.",
       "lineRef": "f2ed94d8c"
     },
     {
@@ -1003,7 +1003,7 @@
         "trace-validator (S10)",
         "repro-bugs (CE-13)"
       ],
-      "notes": "Non-batch root key delete modeled for subscribers; keeps tombstoned signal __del (25) for computed rebind (CE-13 fixed on f4c60f9).",
+      "notes": "Non-batch root key delete modeled for subscribers; deletes existing properties and calls wake() (src/core/store/engine.ts:442-447), refreshing computed readers (CE-13 fixed on f4c60f9). The former tombstoned signal __del was superseded in PR #530.",
       "lineRef": "f2ed94d8c"
     },
     {
@@ -1122,7 +1122,7 @@
         "property-tests (PBT-2)",
         "repro-bugs (CE-12, CE-14)"
       ],
-      "notes": "trackingCallback: busy -> queue __rq (161-163), __gen dedupe only when STORE_SNAP set, not __fxn, gen != 0 (167), one follow-up re-notify (187-197).",
+      "notes": "run() returns if the subscriber is already running and performs one follow-up run if the generation changed and changed() detects a change (src/core/store/engine.ts:191-205); settle() refreshes the subscriber after changes (src/core/store/engine.ts:207-211). The former __rq and __gen mechanics were superseded in PR #530.",
       "lineRef": "f2ed94d8c"
     },
     {
@@ -1146,7 +1146,7 @@
         "trace-validator",
         "repro-bugs (CE-9, CE-11)"
       ],
-      "notes": "Initial synchronous call wrapped in try/catch/finally on f4c60f9; on error the subscriber is unsubscribed and the error rethrown (292-294). CE-9 fixed.",
+      "notes": "Initial synchronous call wrapped in try/catch/finally on f4c60f9; on error the subscriber is unsubscribed and the error rethrown (src/core/store/engine.ts:527-530). CE-9 fixed.",
       "lineRef": "f2ed94d8c"
     },
     {
@@ -1170,7 +1170,7 @@
         "property-tests (PBT-7)",
         "repro-bugs (CE-10)"
       ],
-      "notes": "skipInitialCall adds the subscriber to globals (279-282), so later writes notify it. CE-10 fixed.",
+      "notes": "skipInitialCall subscribes to the whole store through whole() (src/core/store/engine.ts:521), so later writes notify it. CE-10 fixed.",
       "lineRef": "f2ed94d8c"
     },
     {

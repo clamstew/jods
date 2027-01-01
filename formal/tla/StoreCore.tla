@@ -170,7 +170,7 @@ SubscribeNormal(s, mode) ==
 
 (*
  * SubscribeSkipInitial(s):
- * Models subscribe_impl(sub, ctx, { skipInitialCall: true }) (subscription.ts:96-103, 315-322).
+ * Historical pre-5.0 model of subscribe_impl(sub, ctx, { skipInitialCall: true }) (subscription.ts:96-103, 315-322 at that time). Current implementation: src/core/store/engine.ts:521.
  * Faithful detail: globals.add(s) is inside if (!options?.skipInitialCall), so s
  * gets empty deps AND is NOT added to globals!
  *)
@@ -266,7 +266,7 @@ ProxySetInsideBatch(k, v) ==
 
 (*
  * SetStateCall(k, v):
- * Models store.setState({ [k]: v }) (src/core/store/engine.ts:539-550).
+ * Models assign(store, { [k]: v }), which replaced store.setState() (src/core/store/engine.ts:539-550).
  * Since PR #323 (commit f2956b61, Mode = "main"), when sc[STORE_QUIET] is true
  * (inside a batch), setState routes writes through the proxy so they join the
  * batch and defer notification until commit (CE-8 fixed).
