@@ -306,7 +306,7 @@ Les boutons changent l'objet directement. Il n'y a ni actions ni setters à écr
 :::
 
 :::note 🛠️ HTML sans build
-Pour l'essayer dans un seul fichier HTML sans Vite, utilisez l'[import map avec jods@6.2.4](#no-build-html-note) en bas de cette page.
+Pour l'essayer dans un seul fichier HTML sans Vite, utilisez l'[import map avec jods@6.2.6](#no-build-html-note) en bas de cette page.
 :::
 
 ### 👉 Étape 4. Monter le composant
@@ -368,9 +368,9 @@ Enregistrez ceci dans un fichier `.html` et ouvrez-le :
     <script type="importmap">
       {
         "imports": {
-          "jods": "https://cdn.jsdelivr.net/npm/jods@6.2.4/dist/index.js",
-          "jods/element": "https://cdn.jsdelivr.net/npm/jods@6.2.4/dist/element.js",
-          "jods/html": "https://cdn.jsdelivr.net/npm/jods@6.2.4/dist/html.js"
+          "jods": "https://cdn.jsdelivr.net/npm/jods@6.2.6/dist/index.js",
+          "jods/element": "https://cdn.jsdelivr.net/npm/jods@6.2.6/dist/element.js",
+          "jods/html": "https://cdn.jsdelivr.net/npm/jods@6.2.6/dist/html.js"
         }
       }
     </script>
@@ -4834,7 +4834,7 @@ Commencez par `jods/html`. Les autres servent quand la taille compte davantage.
 
 | Choix | Taille totale (gzip), avec votre store | À utiliser quand |
 | --- | ---: | --- |
-| `jods/html` | **7,44 ko** | Vous voulez du HTML normal. Le meilleur choix pour la plupart des applications. |
+| `jods/html` | **7,65 ko** | Vous voulez du HTML normal. Le meilleur choix pour la plupart des applications. |
 | `jods/h` | **4,68 ko** | Vous voulez le plus petit bundle. Vous écrivez `h("b", null, text)`. Il crée de nouveaux éléments à chaque rendu : gardez les inputs, boutons et liens dans `build()`, sinon ils perdent le focus. |
 | `jods/element` | **4,42 ko** | Vous modifiez la page vous-même. |
 | `jods/list` | **+445 o** | En plus. Lignes à clé pour `jods/h`, ou pour les listes que vous construisez. |
@@ -4927,7 +4927,7 @@ Les tailles ci-dessous sont minifiées + gzip, prises dans [Comparaison](https:/
 
 | Bibliothèque | Modèle de programmation | Rendu | Store partagé | Syntaxe d'état | Taille |
 | --- | --- | --- | --- | --- | --- |
-| jods | classe + `render()` | pas de VDOM avec `jods/html` | `store()` de premier plan | objet ordinaire | 7,44 ko avec `jods/html` |
+| jods | classe + `render()` | pas de VDOM avec `jods/html` | `store()` de premier plan | objet ordinaire | 7,65 ko avec `jods/html` |
 | [Lit](https://lit.dev) | classe + `render()` | pas de VDOM | apportez le vôtre, ou `@lit/context` | props de l'élément | 5,75 ko |
 | [FAST Element](https://www.fast.design) | classe + template | pas de VDOM | observables | champs de l'élément | 14,98 ko |
 | [Hybrids](https://hybrids.js.org) | objet ordinaire + `define` | pas de VDOM | `store` intégré | descripteurs | 10,10 ko |
@@ -5356,7 +5356,7 @@ Ce que vous importez pour créer un store de la façon habituelle (2027-01-01), 
 
 | Bibliothèque | Version | Import | Gzip |
 | --- | --- | --- | ---: |
-| jods | 6.2.4 | `{ store }` | 2,99 ko |
+| jods | 6.2.6 | `{ store }` | 2,99 ko |
 | valtio | 2.3.2 | `{ proxy }` | 964 o |
 | zustand | 5.1.0 | `{ createStore }` | 209 o |
 | @preact/signals-core | 1.15.0 | `{ signal }` | 1,60 ko |
@@ -5410,7 +5410,7 @@ Un bundler ne prend que ce que vous importez. Commencez donc par `store`, puis a
 | `jods/react` | +1,28 ko | React | `useJods` |
 | `jods/preact` | +504 o | Preact | `useJods` |
 | `jods/element` | +1,43 ko | Web Components | `JodsElement` |
-| `jods/html` | +3,06 ko | Des templates HTML pour eux | `html` |
+| `jods/html` | +3,28 ko | Des templates HTML pour eux | `html` |
 | `jods/persist/local` | +1,54 ko | Enregistrer dans `localStorage` | `persist` |
 | `jods/persist` | +3,58 ko | Enregistrer dans tout stockage, avec des versions et plus d'options | `persist` |
 | `jods/history` | +1,52 ko | Annuler et voyager dans le temps | `history` |
@@ -5425,7 +5425,7 @@ Tout le reste :
 | `onUpdate` | +44 o | Exécuter du code après un changement | `onUpdate` |
 | `diff` | +1,16 ko | Ce qui a changé entre deux copies | `diff` |
 | `jods/diff` | +1,21 ko | Le même `diff`, dans sa propre entrée | `diff` |
-| `jods/html/hydrate` | +3,87 ko | Adopter le HTML serveur correspondant | `html` |
+| `jods/html/hydrate` | +4,10 ko | Adopter le HTML serveur correspondant | `html` |
 | `jods/h` | +275 o | Une façon plus petite de créer des éléments | `h` |
 | `jods/list` | +445 o | Des listes qui gardent leurs lignes | `reconcileList` |
 | `jods/persist/session` | +643 o | Enregistrer dans `sessionStorage` | `persist` |
@@ -5446,7 +5446,7 @@ Les fonctions partagent du code : ensemble, elles peuvent coûter un peu moins q
 | --- | ---: |
 | `store` + `jods/element` | 4,42 ko |
 | `store` + `jods/element` + `jods/h` | 4,68 ko |
-| `store` + `jods/element` + `jods/html` | 7,44 ko |
+| `store` + `jods/element` + `jods/html` | 7,65 ko |
 | `store` + `jods/react` | 4,27 ko |
 | `store` + `jods/react` + `jods/persist` + `jods/history` | 9,25 ko |
 
@@ -5473,8 +5473,8 @@ La CI échoue quand une entrée dépasse sa limite dans [`.size-limit.json`](htt
 | `jods/react` | 8,67 ko | 8,68 ko |
 | `jods/preact` | 7,90 ko | 7,91 ko |
 | `jods/element` | 2,57 ko | 2,70 ko |
-| `jods/html` | 3,22 ko | 3,70 ko |
-| `jods/html/hydrate` | 4,04 ko | 4,5 ko |
+| `jods/html` | 3,45 ko | 3,70 ko |
+| `jods/html/hydrate` | 4,28 ko | 4,5 ko |
 | `jods/h` | 424 o | 475 o |
 | `jods/list` | 584 o | 600 o |
 | `jods/persist/local` | 2,81 ko | 2,81 ko |
@@ -5494,7 +5494,7 @@ La CI échoue quand une entrée dépasse sa limite dans [`.size-limit.json`](htt
 
 ### Comment nous mesurons {#how}
 
-Toutes les tailles de cette page viennent d'une seule mesure (jods 6.2.4, 2027-01-01). [size-limit](https://github.com/ai/size-limit) regroupe et minifie l'import avec esbuild, puis le compresse avec gzip. Il retire les 46 o d'un bundle vide, les mêmes pour chaque bibliothèque. Votre bundler peut donner des chiffres légèrement différents.
+Toutes les tailles de cette page viennent d'une seule mesure (jods 6.2.6, 2027-01-01). [size-limit](https://github.com/ai/size-limit) regroupe et minifie l'import avec esbuild, puis le compresse avec gzip. Il retire les 46 o d'un bundle vide, les mêmes pour chaque bibliothèque. Votre bundler peut donner des chiffres légèrement différents.
 
 Pour mesurer à nouveau et écrire les nouveaux chiffres dans la documentation :
 
@@ -5565,7 +5565,7 @@ Les tailles ci-dessous sont minifiées et gzip, mesurées avec size-limit 11 et 
 
 | Bibliothèque | Modèle de programmation | Réactivité | VDOM | Étape de build | État partagé | Taille |
 | --- | --- | --- | --- | --- | --- | --- |
-| jods (`store` + `jods/element` + `jods/html`) | classe + `render()` | lectures d'un `store()` partagé | non | non | store de premier plan | 7,44 ko (bench/sizes.json, jods 6.2.4) |
+| jods (`store` + `jods/element` + `jods/html`) | classe + `render()` | lectures d'un `store()` partagé | non | non | store de premier plan | 7,65 ko (bench/sizes.json, jods 6.2.6) |
 | jods (`store` + `jods/element` + `jods/h`) | classe + `build()` + `render()` | lectures d'un `store()` partagé | non | non | store de premier plan | 4,68 ko |
 | jods (`store` + `jods/element`) | classe + `build()` + `render()` | lectures d'un `store()` partagé | non | non | store de premier plan | 4,42 ko |
 | [Lit](https://lit.dev) 3.3.3 | classe + `render()` | `@state` / `static properties` | non | non pour JS | apportez le vôtre, ou `@lit/context` | 5,75 ko, `LitElement` + `html` |
