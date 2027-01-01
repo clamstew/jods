@@ -1,5 +1,5 @@
 import { watch, stop, due, G, type Watcher } from "../core/store/engine";
-import { beginOwnPaint, checkDefaults, checkDefine, checkForms, checkLightSlots, checkResult, checkSix, endOwnPaint } from "./hints";
+import { beginOwnPaint, checkDefaults, checkDefine, checkForms, checkLightSlots, checkResult, checkSix, checkSixStore, endOwnPaint } from "./hints";
 
 export { ancestor } from "./ancestor";
 
@@ -300,6 +300,7 @@ class JodsElementBase extends HTMLElement {
       console.error(e);
     }
     if (process.env.NODE_ENV !== "production") endOwnPaint(this);
+    if (process.env.NODE_ENV !== "production") checkSixStore(this);
   }
 }
 

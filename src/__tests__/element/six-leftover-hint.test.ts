@@ -29,13 +29,13 @@ afterEach(() => {
 });
 
 describe("6.x leftovers on a JodsElement", () => {
-  it("warns once when the class still sets store =", () => {
+  it("warns once when store = holds a jods store that render() did not read", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const s = store({ n: 1 });
     class Old extends JodsElement {
       store = s;
       render() {
-        return html`<b>${s.n}</b>`;
+        return html`<b>idle</b>`;
       }
     }
     const tag = uniqueName("six-store");
@@ -49,19 +49,48 @@ describe("6.x leftovers on a JodsElement", () => {
     expect(text[0]).toContain("onconnect()");
   });
 
-  it("warns when the class still sets stores =", () => {
+  it("warns when stores = holds a jods store that render() did not read", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const s = store({ n: 1 });
     class Old extends JodsElement {
       stores = [s];
       render() {
-        return html`<b>${s.n}</b>`;
+        return html`<b>idle</b>`;
       }
     }
     Old.define(uniqueName("six-stores"));
     document.body.append(new Old());
     flush();
     expect(said(warn)[0]).toContain("`store =` or `stores =` does nothing");
+  });
+
+  it("stays quiet when a working field named store holds a jods store that render() reads", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const s = store({ n: 1 });
+    class Now extends JodsElement {
+      store = s;
+      render() {
+        return html`<b>${s.n}</b>`;
+      }
+    }
+    Now.define(uniqueName("six-store-read"));
+    document.body.append(new Now());
+    flush();
+    expect(said(warn)).toEqual([]);
+  });
+
+  it("stays quiet when a working field named store is a plain object", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    class Now extends JodsElement {
+      store = { n: 1 };
+      render() {
+        return html`<b>${this.store.n}</b>`;
+      }
+    }
+    Now.define(uniqueName("six-store-plain"));
+    document.body.append(new Now());
+    flush();
+    expect(said(warn)).toEqual([]);
   });
 
   it("warns when the class still has static hydrate = true", () => {

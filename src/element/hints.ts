@@ -7,7 +7,7 @@
  * error. And a wrong hint is worse than none: if a check can be wrong for code
  * that works, leave it out.
  */
-import { NODE, untracked as quietly } from "../core/store/engine";
+import { NODE, top, untracked as quietly } from "../core/store/engine";
 
 const said = new Set<string>(); // said: hints given so far
 /** Say it once per kind of element, not once per render. */
@@ -256,24 +256,40 @@ export function checkLightSlots(el: Element): void {
 }
 
 const oldSaid = new WeakSet<object>(); // oldSaid: classes already told about 6.x leftovers
-/** 6.x `store =` and `static hydrate = true` do nothing in 7.0. */
+const storeSaid = new WeakSet<object>(); // storeSaid: classes already told about an unread store field
+/** Did this paint read that jods store? A nested object counts as its root store. */
+const readStore = (el: any, value: any): boolean => {
+  if (Array.isArray(value)) return value.every((item) => readStore(el, item));
+  const node = value && typeof value == "object" ? value[NODE] : 0; // node: the store node, if this is a jods store
+  if (!node) return true; // a plain field named store is not the 6.x leftover
+  const src = top(node.s), log = el._s?.l; // src: root store; log: what this paint read
+  if (!log) return false;
+  for (let i = 0; i < log.length; i += 3) if (log[i]?.s && top(log[i].s) === src) return true;
+  return false;
+};
+/** 6.x `static hydrate = true` does nothing in 7.0. */
 export function checkSix(el: Element): void {
   const ctor = el.constructor; // ctor: element class
   if (oldSaid.has(ctor)) return;
-  const fields = Object.hasOwn(el, "store") || Object.hasOwn(el, "stores"); // fields: leftover 6.x store fields
-  const hydrate = (ctor as { hydrate?: unknown }).hydrate === true; // hydrate: leftover static hydrate
-  if (!fields && !hydrate) return;
+  if ((ctor as { hydrate?: unknown }).hydrate !== true) return;
   oldSaid.add(ctor);
-  const bits: string[] = []; // bits: what to delete, and the 7.0 replacement
-  if (fields)
-    bits.push(
-      "`store =` or `stores =` does nothing: delete it. An element follows what its render() reads. A store from another library: listen in onconnect() and call this.update()."
-    );
-  if (hydrate)
-    bits.push(
-      "`static hydrate = true` does nothing: delete it. With html from jods/html/hydrate, each element takes over the HTML that is there."
-    );
-  hint(el, bits.join(" "));
+  hint(
+    el,
+    "`static hydrate = true` does nothing: delete it. With html from jods/html/hydrate, each element takes over the HTML that is there."
+  );
+}
+/** After the first paint: 6.x `store =` only when that field holds a jods store that render() did not read. */
+export function checkSixStore(el: Element): void {
+  const ctor = el.constructor; // ctor: element class
+  if (storeSaid.has(ctor)) return;
+  storeSaid.add(ctor); // first paint only: a later paint may read less
+  const store = Object.hasOwn(el, "store") && !readStore(el, (el as any).store); // store: unread leftover
+  const stores = Object.hasOwn(el, "stores") && !readStore(el, (el as any).stores); // stores: unread leftover list
+  if (!store && !stores) return;
+  hint(
+    el,
+    "`store =` or `stores =` does nothing: delete it. An element follows what its render() reads. A store from another library: listen in onconnect() and call this.update()."
+  );
 }
 
 /** A list or object in `static props` belongs to all elements of the class. So it is frozen, and a warning says how to do it. */
