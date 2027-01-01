@@ -46,7 +46,7 @@ export function Profile() {
 - **Listas de claves.** `Object.keys()`, `in` y un spread siguen las claves string que se añaden o se borran. Las claves Symbol no cuentan. Ver [Claves Symbol](../api-reference#store).
 - **Cada cambio.** Con `const state = useJods(user)`, `json(state)` lo lee todo, así que el componente se vuelve a renderizar tras cualquier cambio, también los anidados. Úsalo solo cuando quieras eso.
 - **Solo durante el render.** Una lectura en un efecto o en un manejador de clic no añade una clave seguida.
-- **`React.memo` y los efectos:** `useJods(user)` da objetos y listas nuevos en cada render. Así que un hijo con `memo` que recibe `tags` se renderiza cada vez, y un efecto con `[tags]` se ejecuta cada vez, sin fin si cambia el estado. Pasa los valores, por ejemplo `tags.length`, o usa un selector: `useJods(user, u => u.tags)` da la misma lista hasta que algo cambia en ella.
+- **`React.memo` y los efectos:** `useJods(user)` da los mismos objetos y listas hasta que cambia algo que el componente lee. Así que un efecto con `[tags]` puede cambiar el estado, y un hijo con `memo` que recibe `tags` solo se dibuja después de un cambio. Entonces todos son nuevos, también aquellos en los que nada cambió. Usa un selector para lo que solo lee el efecto, o si el efecto cambia lo que lee su componente: `useJods(user, u => u.tags)` da la misma lista hasta que algo cambia en ella.
 
 Para guardar el store, llama a [`persist()`](./save-and-share) junto a él. React 18 o posterior (`useSyncExternalStore` desde `"react"`).
 

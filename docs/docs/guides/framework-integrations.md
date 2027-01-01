@@ -46,7 +46,7 @@ export function Profile() {
 - **Key lists.** `Object.keys()`, `in`, and a spread follow string keys that are added or deleted. Symbol keys do not count. See [Symbol keys](../api-reference#store).
 - **Every change.** With `const state = useJods(user)`, `json(state)` reads everything, so the component re-renders after any change, nested ones too. Use it only when you want that.
 - **Only during render.** A read in an effect or a click handler does not add a tracked key.
-- **`React.memo` and effects:** `useJods(user)` gives new objects and lists in each render. So a `memo` child that gets `tags` renders each time, and an effect with `[tags]` runs each time, without end if it sets state. Pass the values, `tags.length` for example, or use a selector: `useJods(user, u => u.tags)` gives the same list until something in it changes.
+- **`React.memo` and effects:** `useJods(user)` gives the same objects and lists until something changes that the component reads. So an effect with `[tags]` can set state, and a `memo` child that gets `tags` draws only after a change. Then all of them are new, also those in which nothing changed. Use a selector for what only the effect reads, or if the effect changes what its component reads: `useJods(user, u => u.tags)` gives the same list until something in it changes.
 
 To save the store, call [`persist()`](./save-and-share) next to it. React 18 or later (`useSyncExternalStore` from `"react"`).
 

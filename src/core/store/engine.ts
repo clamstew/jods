@@ -294,7 +294,7 @@ const read = (n: Node, k: PropertyKey) => {
   }
 };
 /** Two loops, one in the other, read the same keys again and again: 2,000 rows made a list of 128 MB. Each key stays once, with its first number. */
-const tidy = (l: any): void => {
+export const tidy = (l: any): void => {
   const seen = new Map<any, Set<any>>();
   let n = 0;
   for (let i = 0; i < l.length; i += 3) {

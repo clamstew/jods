@@ -1,4 +1,4 @@
-import { changed, G, link, NODE, stop, storeOf, top, type Watcher } from "../core/store/engine";
+import { changed, G, link, NODE, stop, storeOf, tidy, top, type Watcher } from "../core/store/engine";
 
 /** Plain object or array, also one of a store. */
 export const kind = (v: any) =>
@@ -7,6 +7,17 @@ export const kind = (v: any) =>
 /** What one drawing reads. on: it still runs. g: when it began. m: one view for each object, so that `===` and indexOf() work. */
 export type View = { l: any[]; on: number; g: number; m: WeakMap<object, any> };
 export const view = (): View => ({ l: [], on: 1, g: G.gen, m: new WeakMap() });
+/**
+ * The view for the next drawing. As long as nothing was written that it read, it is the one of the last drawing: the same objects, so an
+ * effect or a memo with `[state.rows]` runs only after a change. What was read before stays in the list, as a child in `memo` does not read it again.
+ */
+export const again = (me: { v?: View }): View => {
+  const { v } = me;
+  if (!v || changed(v)) return (me.v = view());
+  v.on = 1;
+  if (v.l.length > 3e3) tidy(v.l);
+  return v;
+};
 
 /** `o`, and what is read through it while the component draws is written down in `b`. */
 export function track(o: any, b: View): any {
@@ -42,7 +53,8 @@ export function track(o: any, b: View): any {
 /** One component. `draw` runs when something was written that it read last. It can be asked again before the next drawing: a component that waits for something never gets there. */
 export function follower(store: any) {
   const w: Watcher = { l: [], f: () => {} }, s = storeOf(store)!;
-  return {
+  const me = {
+    v: undefined as View | undefined, // v: what the last drawing read, and its objects
     /** It is in the page with what this drawing read. */
     take(b: View) {
       b.on = 0;
@@ -53,6 +65,7 @@ export function follower(store: any) {
     start(draw: () => any[] | void) {
       const hear = (w.f = () => {
         if (!changed(w)) return;
+        me.v = undefined;
         const now = draw();
         if (now) {
           w.l = now;
@@ -71,4 +84,5 @@ export function follower(store: any) {
       };
     },
   };
+  return me;
 }
