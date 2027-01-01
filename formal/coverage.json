@@ -6,13 +6,13 @@
     "tla/ComputedCoreTrace.tla": "2cd0f491f81c8ee0dea83ac717f93e1fc5d3878692af41c7d10c6daba775cf7e",
     "tla/ComputedEdgeCases.tla": "02f710c21a42be7ebab561fbdd8bdfba81763c44da381aa3e66e526da32cdeca",
     "tla/DynamicDeps.tla": "4c47ca2ffa7eab80502d17caec969139ed95453aeef2e927ae7e2a096f05c608",
-    "tla/ElementBinding.tla": "e53494ae584f0f274e2818a314fd6e361e3af53a1054446db3cef9c544b3bd33",
-    "tla/HistoryCore.tla": "43994be0b846bcb784e3005eaf9a3a0a13da7c0da72924556ff62f10f00f570c",
+    "tla/ElementBinding.tla": "c86cdc13b556634982fecda2489b58f8f0eece2868d900d737bb76cb283adfef",
+    "tla/HistoryCore.tla": "edbf7e6e834ae03ecca36c6574de1ba63d01c38e37a65fce0cae3f0958886482",
     "tla/HistoryCoreTrace.tla": "1b9fb95192bc0e5e291aa88226379f85dea731717168bf04b74e106013c74e1a",
     "tla/MultiStoreBatch.tla": "8cf1cb515cef414ae527c0a8ca660b235aeeafeb97693e4b473193eb749d2aa8",
     "tla/MultiStoreBatchTrace.tla": "ae041b7c633859f42ca9138ce33d2f50626cc1db2fdcea54c974baf064b8d3af",
     "tla/NestedAndNotify.tla": "6c4a5ce85b7bb482094e5dc21abdb3295f7666927fb53b10d7990db0566292a2",
-    "tla/StoreCore.tla": "0b6adfc638a16090cecb270a93831336bb561711c9020d019f05d0dd9b6a227f",
+    "tla/StoreCore.tla": "1da16aeca6be50ec1b12a7bf65353236df02c532e2ea15737868cef57385e32d",
     "tla/StoreCoreTrace.tla": "858b9e9559da9c544a856eb6d3bf288cabb08c0c56fd28d0772154535c79fcfe",
     "tla/ComputedCore.cfg": "c88502604682bbd06abfb5bf9a65b92795052c5a69506d32d67805ec6755de55",
     "tla/ComputedEdgeCases.cfg": "ea2435899a5870e6311d2f3ea55a5e271d7c64891279d21b654e6e8198bde5d1",
@@ -139,7 +139,7 @@
         "trace-validator",
         "repro-bugs"
       ],
-      "notes": "Plain keys & computed() keys covered; getter-defined keys converted to COMPUTED_SYMBOL wrappers at lines 562-567 (not separately branched in TLA+).",
+      "notes": "Plain keys & computed() keys covered; getter-defined keys converted to COMPUTED_SYMBOL wrappers at lines 563-568 (not separately branched in TLA+).",
       "lineRef": "f2ed94d8c"
     },
     {
@@ -261,7 +261,7 @@
         "property-tests",
         "repro-bugs"
       ],
-      "notes": "Object.is no-op check in Node.set (431); immediate news() vs deferred G.dirty queuing in wake() (262-268).",
+      "notes": "Object.is no-op check in Node.set (432); immediate news() vs deferred G.dirty queuing in wake() (262-268).",
       "lineRef": "f2ed94d8c"
     },
     {
@@ -408,7 +408,7 @@
         "property-tests",
         "repro-bugs"
       ],
-      "notes": "Removed in jods@5.0.0 via PR #530 (store.setState() removed from proxy API; bulk writes use assign() at src/core/store/engine.ts:538-549).",
+      "notes": "Removed in jods@5.0.0 via PR #530 (store.setState() removed from proxy API; bulk writes use assign() at src/core/store/engine.ts:539-550).",
       "lineRef": "a8e0affb",
       "removedIn": "5.0.0 (PR #530)"
     },
@@ -444,8 +444,8 @@
       "lines": [
         403,
         403,
-        420,
-        420
+        421,
+        421
       ],
       "status": "not covered",
       "models": [],
@@ -511,7 +511,7 @@
       "models": [],
       "actions": [],
       "checkers": [],
-      "notes": "Read-log engine has no per-key signals; reading a missing key logs [this, k, undefined] via read() at line 421 (fixes BUG-95-2).",
+      "notes": "Read-log engine has no per-key signals; reading a missing key logs [this, k, undefined] via read() at line 422 (fixes BUG-95-2).",
       "lineRef": "f2ed94d8c"
     },
     {
@@ -1616,7 +1616,7 @@
       "checkers": [
         "trace-validator"
       ],
-      "notes": "Recompute on changed(c) modeled; re-entrant self-read cycle guard (c.on/c.x at lines 580-596, 626-641) not modeled.",
+      "notes": "Recompute on changed(c) modeled; re-entrant self-read cycle guard (c.on/c.x at lines 581-597, 627-642) not modeled.",
       "lineRef": "f2ed94d8c"
     },
     {
@@ -1632,7 +1632,7 @@
       "models": [],
       "actions": [],
       "checkers": [],
-      "notes": "Removed in jods@5.0.0 via PR #530 (read-log computed() validates via changed(c)/G.gen on read at src/core/store/engine.ts:606-652).",
+      "notes": "Removed in jods@5.0.0 via PR #530 (read-log computed() validates via changed(c)/G.gen on read at src/core/store/engine.ts:607-653).",
       "lineRef": "a8e0affb",
       "removedIn": "5.0.0 (PR #530)"
     },
@@ -1796,7 +1796,7 @@
       "file": "src/diff/index.ts",
       "function": "diff",
       "lines": [
-        1,
+        9,
         14
       ],
       "status": "not covered",
@@ -1869,7 +1869,7 @@
     {
       "module": "element",
       "count": 4,
-      "status": "ELEM-110 partly covered by ElementBinding (connectedCallback 263-341, _paint 356-405); static define() (167-218), setAttribute (240-243), disconnectedCallback (244-261), update (343-354), static props/hydrate SSR adoption, ancestor() (src/element/ancestor.ts:1-47), and zero-config auto-tracking not modeled"
+      "status": "ELEM-110 partly covered by ElementBinding (connectedCallback 263-342, _paint 356-405); static define() (167-218), setAttribute (240-243), disconnectedCallback (244-252), update (343-355), static props/hydrate SSR adoption, ancestor() (src/element/ancestor.ts:1-47), and zero-config auto-tracking not modeled"
     },
     {
       "module": "persist / sync / stream / frameworks",
@@ -2021,7 +2021,7 @@
     {
       "model": "ElementBinding.tla",
       "permutation": "Connect -> SwitchToHome -> WriteDetail",
-      "source": "src/element/index.ts:263-341, 356-405 (connectedCallback, _paint)",
+      "source": "src/element/index.ts:263-342, 356-405 (connectedCallback, _paint)",
       "property": "SingleInitialPaint (PASS on main since PR #108; FAIL on main_a2af28f and main_e857da1) & NoStaleBranchPaints (FAIL on main_e857da1; PASS on main)",
       "bugRef": "ISSUE-105-ELEMENT-PAINT"
     },
@@ -2039,8 +2039,8 @@
       "id": "HIST-081",
       "file": "src/history/index.ts",
       "lines": [
-        20,
-        27
+        21,
+        26
       ],
       "status": "partly covered",
       "notes": "history() factory wrapper in src/history/index.ts; delegates to new History(store, options).",
@@ -2203,7 +2203,7 @@
       "id": "PR107-P2",
       "behavior": "Empty-read rules: __g (getState read) promotes to global; prior deps restored for deferred UI; snapshot-style subscriber with computed-only _fx becomes global; foreign-only fx never globalizes",
       "file": "src/core/store/engine.ts",
-      "location": "api.subscribe empty-read rules (507-519), whole (467-470), api.getState (504)",
+      "location": "api.subscribe empty-read rules (508-520), whole (468-471), api.getState (505)",
       "lines": [
         468,
         520
@@ -2229,7 +2229,7 @@
       "id": "PR107-P4",
       "behavior": "Foreign wrapper __fw sets __fxn around the call; foreign ._j trackers register __fw on top-level and nested signals and record _fx",
       "file": "src/core/store/engine.ts",
-      "location": "followed (502), whole (467-470), add (472-483); cross-store __fw superseded by read-log in PR #530",
+      "location": "followed (503), whole (468-471), add (473-484); cross-store __fw superseded by read-log in PR #530",
       "lines": [
         468,
         503
@@ -2242,7 +2242,7 @@
       "id": "PR107-P5",
       "behavior": "Initial subscribe call in try/catch/finally; on error unsubscribe and rethrow; skipInitialCall adds to globals",
       "file": "src/core/store/engine.ts",
-      "location": "api.subscribe initial call & skipInitialCall (520-530)",
+      "location": "api.subscribe initial call & skipInitialCall (521-531)",
       "lines": [
         521,
         531
@@ -2255,7 +2255,7 @@
       "id": "PR107-P6",
       "behavior": "unsubscribe removes callback and __fw from every signal and detaches _fx",
       "file": "src/core/store/engine.ts",
-      "location": "stop (171-174), off (160), api.subscribe unsubscribe (531-534)",
+      "location": "stop (171-174), off (160), api.subscribe unsubscribe (532-535)",
       "lines": [
         160,
         174,
@@ -2330,7 +2330,7 @@
       "id": "PR107-P11",
       "behavior": "computed.markDirty flags ._j trackers __pc instead of calling them; deferred non-__m skipped; snapshot iteration; _c tag; getter records ._j into _fx; __miss keeps computed dirty",
       "file": "src/core/store/engine.ts",
-      "location": "computed (573-655), tell computed branch (324-327)",
+      "location": "computed (574-656), tell computed branch (324-327)",
       "lines": [
         324,
         327,
@@ -2358,7 +2358,7 @@
       "id": "PR107-P13",
       "behavior": "Delete keeps tombstoned signal (__del) for computed rebind; revive clears __del and sets N; has/ownKeys/getState skip __del",
       "file": "src/core/store/engine.ts",
-      "location": "Node.deleteProperty (439-449), Node.keys/has/ownKeys (450-462); __del tombstones superseded by read-log in PR #530",
+      "location": "Node.deleteProperty (440-450), Node.keys/has/ownKeys (451-463); __del tombstones superseded by read-log in PR #530",
       "lines": [
         440,
         463
@@ -2371,7 +2371,7 @@
       "id": "PR107-P14",
       "behavior": "setState flushes __pc in finally; getState marks __g",
       "file": "src/core/store/engine.ts",
-      "location": "api.getState (504), assign (538-549); store.setState removed in PR #530",
+      "location": "api.getState (505), assign (539-550); store.setState removed in PR #530",
       "lines": [
         505,
         505,
@@ -2386,7 +2386,7 @@
       "id": "PR107-P15",
       "behavior": "Nested delete split into deep vs depth-1 paths; nested quiet/batch path queues trackers; nested notify no longer returns early when active.size === 0",
       "file": "src/core/store/engine.ts",
-      "location": "Node.deleteProperty (439-449), wake (242-269), news (270-296)",
+      "location": "Node.deleteProperty (440-450), wake (242-269), news (270-296)",
       "lines": [
         242,
         296,
@@ -2416,7 +2416,7 @@
       "id": "PR107-P17",
       "behavior": "element connectedCallback paints inside subscribe (no first-flag)",
       "file": "src/element/index.ts",
-      "location": "connectedCallback (263-342), _paint (356-403)",
+      "location": "connectedCallback (263-342), _paint (356-405)",
       "lines": [
         263,
         342,
