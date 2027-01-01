@@ -77,6 +77,8 @@ External packages are installed into `<tmpdir>/jods-wc-bench-deps` so the reposi
   - `update1k` - append `"!"` to every row's label
   - `swap` - swap row 2 (index 1) and row 999 (index 998)
   - `clear` - remove all 1,000 rows
+  - `tickOne` - append `"!"` to one row's label (index 500) in 1,000 rows
+  - `removeOne` - remove one middle row (index 500) from 1,000 rows
 - Every timed operation waits for the library to commit DOM changes, verifies the resulting DOM text/row count, and forces layout (`void document.body.offsetHeight`) before stopping the timer.
 - Reported numbers are the **median** across all rounds, with `min..max` and raw samples saved in `bench/wc/results.json`.
 - `bench/wc-history.json` follows schema v1 from issue #683. Any unmeasured field is recorded as `null` with an explicit entry in `not_measured`.

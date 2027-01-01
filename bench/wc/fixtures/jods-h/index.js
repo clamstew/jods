@@ -43,4 +43,10 @@ window.bench = {
     rows[1] = rows[998];
     rows[998] = tmp;
   },
+  tickOne() {
+    state.rows[500].label += "!";
+  },
+  removeOne() {
+    state.rows.splice(500, 1);
+  },
 };

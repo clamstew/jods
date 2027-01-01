@@ -27,5 +27,16 @@ window.bench = {
     next[998] = tmp;
     el.rows = next;
   },
+  tickOne() {
+    const next = el.rows.slice();
+    const r = next[500];
+    next[500] = { id: r.id, label: r.label + "!" };
+    el.rows = next;
+  },
+  removeOne() {
+    const next = el.rows.slice();
+    next.splice(500, 1);
+    el.rows = next;
+  },
   waitCommit() { return Updates.next(); },
 };

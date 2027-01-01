@@ -404,6 +404,15 @@ async function inPage({ warmup }) {
     await waitCommit(() => readLabels()[1] === b998 && readLabels()[998] === b1);
     void document.body.offsetHeight;
 
+    const b500 = readLabels()[500];
+    bench.tickOne();
+    await waitCommit(() => readLabels()[500] === b500 + "!");
+    void document.body.offsetHeight;
+
+    bench.removeOne();
+    await waitCommit(() => readLabels().length === 999);
+    void document.body.offsetHeight;
+
     bench.set([]);
     await waitCommit(() => readLabels().length === 0);
     void document.body.offsetHeight;
@@ -463,6 +472,21 @@ async function inPage({ warmup }) {
     throw new Error("swap verification failed");
   }
 
+  const row499 = afterSwap[499];
+  const row500 = afterSwap[500];
+  const row501 = afterSwap[501];
+  const tickOne = await timeOp(
+    () => bench.tickOne(),
+    () => {
+      const tb = getTbody();
+      return tb && tb.children.length === 1000 && tb.children[500].children[1].textContent === row500 + "!";
+    }
+  );
+  const afterTick = readLabels();
+  if (afterTick[499] !== row499 || afterTick[501] !== row501) {
+    throw new Error("tickOne verification failed");
+  }
+
   const clear = await timeOp(
     () => bench.set([]),
     () => {
@@ -471,7 +495,23 @@ async function inPage({ warmup }) {
     }
   );
 
-  return { create1k, update1k, swap, clear, usesRaf };
+  await reset1k();
+  const beforeRemove = readLabels();
+  const rem499 = beforeRemove[499];
+  const rem501 = beforeRemove[501];
+  const removeOne = await timeOp(
+    () => bench.removeOne(),
+    () => {
+      const tb = getTbody();
+      return tb && tb.children.length === 999 && tb.children[500].children[1].textContent === rem501;
+    }
+  );
+  const afterRemove = readLabels();
+  if (afterRemove.length !== 999 || afterRemove[499] !== rem499 || afterRemove[500] !== rem501) {
+    throw new Error("removeOne verification failed");
+  }
+
+  return { create1k, update1k, swap, clear, tickOne, removeOne, usesRaf };
 }
 
 function getEnvInfo(browserVersion, pwVersion, esbuildVersion) {
@@ -575,7 +615,7 @@ async function main() {
   const envInfo = getEnvInfo(browserVersion, pwVersion, esbuild.version);
 
   const samples = Object.fromEntries(
-    selected.map((l) => [l.id, { create1k: [], update1k: [], swap: [], clear: [], usesRaf: false }])
+    selected.map((l) => [l.id, { create1k: [], update1k: [], swap: [], clear: [], tickOne: [], removeOne: [], usesRaf: false }])
   );
   const runtimeErrors = { ...errors };
 
@@ -605,6 +645,8 @@ async function main() {
           samples[lib.id].update1k.push(round2(res.update1k));
           samples[lib.id].swap.push(round2(res.swap));
           samples[lib.id].clear.push(round2(res.clear));
+          samples[lib.id].tickOne.push(round2(res.tickOne));
+          samples[lib.id].removeOne.push(round2(res.removeOne));
           samples[lib.id].usesRaf = res.usesRaf;
         } catch (err) {
           runtimeErrors[lib.id] = String(err.message || err).split("\n")[0];
@@ -647,6 +689,8 @@ async function main() {
     const updateStat = ok ? summarize(s.update1k) : null;
     const swapStat = ok ? summarize(s.swap) : null;
     const clearStat = ok ? summarize(s.clear) : null;
+    const tickOneStat = ok ? summarize(s.tickOne) : null;
+    const removeOneStat = ok ? summarize(s.removeOne) : null;
 
     detailedResults.libraries[lib.id] = {
       name: lib.name,
@@ -660,6 +704,8 @@ async function main() {
       update_1k_ms: updateStat,
       swap_ms: swapStat,
       clear_ms: clearStat,
+      tick_one_ms: tickOneStat,
+      remove_one_ms: removeOneStat,
     };
 
     const notMeasured = [
@@ -704,7 +750,7 @@ async function main() {
   }
 
   // Compute A/A noise floor from interleaved duplicate jods-html control.
-  const controlOps = ["create_1k_ms", "update_1k_ms", "swap_ms", "clear_ms"];
+  const controlOps = ["create_1k_ms", "update_1k_ms", "swap_ms", "clear_ms", "tick_one_ms", "remove_one_ms"];
   const primary = detailedResults.libraries["jods-html"];
   const control = detailedResults.libraries["jods-html-control"];
   if (primary?.status === "ok" && control?.status === "ok") {
@@ -743,6 +789,8 @@ async function main() {
             "update1k (ms)": `${r.update_1k_ms.median} (${r.update_1k_ms.min}..${r.update_1k_ms.max})`,
             "swap (ms)": `${r.swap_ms.median} (${r.swap_ms.min}..${r.swap_ms.max})`,
             "clear (ms)": `${r.clear_ms.median} (${r.clear_ms.min}..${r.clear_ms.max})`,
+            "tickOne (ms)": `${r.tick_one_ms.median} (${r.tick_one_ms.min}..${r.tick_one_ms.max})`,
+            "removeOne (ms)": `${r.remove_one_ms.median} (${r.remove_one_ms.min}..${r.remove_one_ms.max})`,
             raf: r.uses_raf ? "yes" : "no",
           }
         : { version: r.version, status: "not-run", reason: r.reason };

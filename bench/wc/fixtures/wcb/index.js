@@ -23,4 +23,15 @@ window.bench = {
     next[998] = tmp;
     el.props.rows = next;
   },
+  tickOne() {
+    const next = el.props.rows.slice();
+    const r = next[500];
+    next[500] = { id: r.id, label: r.label + "!" };
+    el.props.rows = next;
+  },
+  removeOne() {
+    const next = el.props.rows.slice();
+    next.splice(500, 1);
+    el.props.rows = next;
+  },
 };
