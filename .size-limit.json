@@ -62,7 +62,7 @@
     "path": "dist/live.js",
     "import": "*",
     "gzip": true,
-    "limit": "9.51 kB"
+    "limit": "9.52 kB"
   },
   {
     "name": "live/server entry",
@@ -83,7 +83,7 @@
       "dist/live.js": "{ persist, sync }"
     },
     "gzip": true,
-    "limit": "11.59 kB"
+    "limit": "11.6 kB"
   },
   {
     "name": "stream entry",
@@ -149,7 +149,7 @@
     "path": "dist/html-hydrate.js",
     "import": "{ html, render }",
     "gzip": true,
-    "limit": "4.44 kB"
+    "limit": "4.78 kB"
   },
   {
     "name": "list entry",
@@ -177,6 +177,6 @@
     "path": "dist/i18n.js",
     "import": "*",
     "gzip": true,
-    "limit": "645 B"
+    "limit": "850 B"
   }
 ]

@@ -12,15 +12,15 @@ Un bundler solo toma lo que importas. Así que empieza con `store` y suma lo que
 | Función | Añade (gzip) | Para | Importas |
 | --- | ---: | --- | --- |
 | `store` | **2,35 kB** | Tu estado | `store` |
-| `computed` | +408 B | Valores que siguen a otros valores | `computed` |
-| `json` | +830 B | Una copia simple del store | `json` |
-| `jods/react` | +1,32 kB | React | `useJods` |
-| `jods/preact` | +586 B | Preact | `useJods` |
+| `computed` | +410 B | Valores que siguen a otros valores | `computed` |
+| `json` | +832 B | Una copia simple del store | `json` |
+| `jods/react` | +1,33 kB | React | `useJods` |
+| `jods/preact` | +587 B | Preact | `useJods` |
 | `jods/element` | +1,16 kB | Web Components | `JodsElement` |
-| `jods/html` | +3,51 kB | Plantillas HTML para ellos | `html` |
+| `jods/html` | +3,52 kB | Plantillas HTML para ellos | `html` |
 | `jods/history` | +2,15 kB | Deshacer y viajar en el tiempo | `history` |
 | `jods/persist` | +1,87 kB | Guardar en este dispositivo | `persist` |
-| `jods/live` | +7,12 kB | Compartir con todos, y guardar | `persist`, `sync` |
+| `jods/live` | +7,13 kB | Compartir con todos, y guardar | `persist`, `sync` |
 
 Tu framework y Zod no se cuentan, porque tu aplicación ya los tiene.
 
@@ -28,14 +28,14 @@ Todo lo demás:
 
 | Función | Añade (gzip) | Para | Importas |
 | --- | ---: | --- | --- |
-| `onUpdate` | +182 B | Ejecutar código después de un cambio | `onUpdate` |
+| `onUpdate` | +184 B | Ejecutar código después de un cambio | `onUpdate` |
 | `jods/diff` | +1,18 kB | Qué cambió entre dos estados | `diff` |
 | `jods/html/hydrate` | +4,60 kB | Adoptar el HTML del servidor que coincide | `html` |
-| `jods/h` | +286 B | Una forma más pequeña de crear elementos | `h` |
-| `jods/list` | +454 B | Listas que conservan sus filas | `reconcileList` |
-| `jods/batch` | +120 B | Cuando termina, la página ya está al día | `batch` |
+| `jods/h` | +288 B | Una forma más pequeña de crear elementos | `h` |
+| `jods/list` | +458 B | Listas que conservan sus filas | `reconcileList` |
+| `jods/batch` | +119 B | Cuando termina, la página ya está al día | `batch` |
 | `jods/stream` | +1,61 kB | Eventos de un servidor a un store | `stream` |
-| `jods/i18n` | +481 B | Traducciones | `i18n` |
+| `jods/i18n` | +679 B | Traducciones | `i18n` |
 | `jods/zod` | +27 B | Un nombre corto para Zod | `j` |
 
 `computed`, `json` y `onUpdate` vienen de `jods`, igual que `store`. `diff` viene de `jods/diff`.
@@ -52,7 +52,7 @@ Las funciones comparten código, así que juntas pueden costar un poco menos que
 | `store` + `jods/react` | 3,67 kB |
 | `store` + `jods/element` + `jods/html` + `jods/persist` + `jods/history` | 10,72 kB |
 | `store` + `jods/element` + `jods/html` + `jods/live` + `jods/history` | 16,04 kB |
-| `store` + `jods/react` + `jods/persist` + `jods/history` | 7,50 kB |
+| `store` + `jods/react` + `jods/persist` + `jods/history` | 7,49 kB |
 | `store` + `jods/react` + `jods/live` + `jods/history` | 12,81 kB |
 
 ## ¿Es pequeño? {#compared}
@@ -75,21 +75,21 @@ La CI falla cuando una entrada supera su límite en [`.size-limit.json`](https:/
 | --- | ---: | ---: |
 | `store` | 2,35 kB | 2,36 kB |
 | `jods` | 3,74 kB | 3,74 kB |
-| `jods/react` | 4,98 kB | 4,99 kB |
+| `jods/react` | 4,96 kB | 4,99 kB |
 | `jods/preact` | 4,32 kB | 4,33 kB |
 | `jods/element` | 2,13 kB | 2,14 kB |
 | `jods/html` | 3,65 kB | 3,66 kB |
-| `jods/html/hydrate` | 4,77 kB | 4,44 kB |
+| `jods/html/hydrate` | 4,77 kB | 4,78 kB |
 | `jods/web` | 6,97 kB | 6,97 kB |
 | `jods/h` | 424 B | 442 B |
 | `jods/list` | 584 B | 600 B |
-| `jods/history` | 3,21 kB | 3,21 kB |
+| `jods/history` | 3,09 kB | 3,21 kB |
 | `jods/batch` | 856 B | 871 B |
 | `jods/persist` | 4,25 kB | 4,26 kB |
-| `jods/live` | 9,51 kB | 9,51 kB |
-| `jods/live/server` | 8,88 kB | 8,88 kB |
+| `jods/live` | 9,51 kB | 9,52 kB |
+| `jods/live/server` | 8,73 kB | 8,88 kB |
 | `jods/stream` | 2,55 kB | 2,58 kB |
-| `jods/i18n` | 624 B | 645 B |
+| `jods/i18n` | 846 B | 850 B |
 | `jods/diff` | 1,61 kB | 1,65 kB |
 | `jods/zod` | 100 B | ninguno |
 

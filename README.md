@@ -180,21 +180,21 @@ More: [Bundle size](https://jods.run/bundle-size) · [API reference](https://jod
 | Subpath | Key exports | Adds (gzip) | Docs |
 | --- | --- | ---: | --- |
 | `jods` | `{ store }`, `computed`, `json`, `onUpdate` | **2.35 kB** with only `store` | [API](https://jods.run/api-reference) |
-| `jods/batch` | `batch`, `beginBatch`, `commitBatch` | +120 B | [Batch](https://jods.run/batch) |
+| `jods/batch` | `batch`, `beginBatch`, `commitBatch` | +119 B | [Batch](https://jods.run/batch) |
 | `jods/diff` | `diff` | +1.18 kB | [API](https://jods.run/api-reference#diff) |
-| `jods/i18n` | `i18n` | +481 B | [Localization](https://jods.run/i18n) |
+| `jods/i18n` | `i18n` | +679 B | [Localization](https://jods.run/i18n) |
 | `jods/element` | `JodsElement`, `define`, `ancestor` | +1.16 kB | [Web Components](https://jods.run/guides/web-components) |
-| `jods/html` | `html` | +3.51 kB | [Web Components](https://jods.run/guides/web-components) |
+| `jods/html` | `html` | +3.52 kB | [Web Components](https://jods.run/guides/web-components) |
 | `jods/html/hydrate` | `html`, `render` | +4.60 kB | [Web Components](https://jods.run/guides/web-components-reference#static-hydrate) |
-| `jods/h` | `h` | +286 B | [Web Components](https://jods.run/guides/web-components) |
-| `jods/list` | `reconcileList` | +454 B | [Web Components](https://jods.run/guides/web-components#lists-and-inputs) |
+| `jods/h` | `h` | +288 B | [Web Components](https://jods.run/guides/web-components) |
+| `jods/list` | `reconcileList` | +458 B | [Web Components](https://jods.run/guides/web-components#lists-and-inputs) |
 | `jods/history` | `history` | +2.15 kB | [Time-travel](https://jods.run/time-travel-debugging) |
 | `jods/persist` | `persist` | +1.87 kB | [Save](https://jods.run/guides/save-and-share) |
-| `jods/live` | `persist`, `sync` | +7.12 kB | [Share](https://jods.run/guides/save-and-share#with-everybody-else) |
+| `jods/live` | `persist`, `sync` | +7.13 kB | [Share](https://jods.run/guides/save-and-share#with-everybody-else) |
 | `jods/stream` | `stream` | +1.61 kB | [Streaming](https://jods.run/streaming) |
 | `jods/zod` | `j`, `jod` (peer: `zod`) | +27 B | [Zod](https://jods.run/zod-integration) |
-| `jods/react` | `useJods` | +1.32 kB | [Frameworks](https://jods.run/guides/framework-integrations) |
-| `jods/preact` | `useJods` | +586 B | [Frameworks](https://jods.run/guides/framework-integrations) |
+| `jods/react` | `useJods` | +1.33 kB | [Frameworks](https://jods.run/guides/framework-integrations) |
+| `jods/preact` | `useJods` | +587 B | [Frameworks](https://jods.run/guides/framework-integrations) |
 
 ## 💾 Save and check data
 

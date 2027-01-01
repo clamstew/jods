@@ -12,15 +12,15 @@ Un bundler ne prend que ce que vous importez. Commencez donc par `store`, puis a
 | Fonction | Ajoute (gzip) | Pour | Vous importez |
 | --- | ---: | --- | --- |
 | `store` | **2,35 ko** | Votre état | `store` |
-| `computed` | +408 o | Des valeurs qui suivent d'autres valeurs | `computed` |
-| `json` | +830 o | Une copie simple du store | `json` |
-| `jods/react` | +1,32 ko | React | `useJods` |
-| `jods/preact` | +586 o | Preact | `useJods` |
+| `computed` | +410 o | Des valeurs qui suivent d'autres valeurs | `computed` |
+| `json` | +832 o | Une copie simple du store | `json` |
+| `jods/react` | +1,33 ko | React | `useJods` |
+| `jods/preact` | +587 o | Preact | `useJods` |
 | `jods/element` | +1,16 ko | Web Components | `JodsElement` |
-| `jods/html` | +3,51 ko | Des templates HTML pour eux | `html` |
+| `jods/html` | +3,52 ko | Des templates HTML pour eux | `html` |
 | `jods/history` | +2,15 ko | Annuler et voyager dans le temps | `history` |
 | `jods/persist` | +1,87 ko | Enregistrer sur cet appareil | `persist` |
-| `jods/live` | +7,12 ko | Partager avec tout le monde, et enregistrer | `persist`, `sync` |
+| `jods/live` | +7,13 ko | Partager avec tout le monde, et enregistrer | `persist`, `sync` |
 
 Votre framework et Zod ne sont pas comptés, car votre application les a déjà.
 
@@ -28,14 +28,14 @@ Tout le reste :
 
 | Fonction | Ajoute (gzip) | Pour | Vous importez |
 | --- | ---: | --- | --- |
-| `onUpdate` | +182 o | Exécuter du code après un changement | `onUpdate` |
+| `onUpdate` | +184 o | Exécuter du code après un changement | `onUpdate` |
 | `jods/diff` | +1,18 ko | Ce qui a changé entre deux états | `diff` |
 | `jods/html/hydrate` | +4,60 ko | Adopter le HTML serveur correspondant | `html` |
-| `jods/h` | +286 o | Une façon plus petite de créer des éléments | `h` |
-| `jods/list` | +454 o | Des listes qui gardent leurs lignes | `reconcileList` |
-| `jods/batch` | +120 o | Quand il se termine, la page est à jour | `batch` |
+| `jods/h` | +288 o | Une façon plus petite de créer des éléments | `h` |
+| `jods/list` | +458 o | Des listes qui gardent leurs lignes | `reconcileList` |
+| `jods/batch` | +119 o | Quand il se termine, la page est à jour | `batch` |
 | `jods/stream` | +1,61 ko | Les événements d'un serveur vers un store | `stream` |
-| `jods/i18n` | +481 o | Traductions | `i18n` |
+| `jods/i18n` | +679 o | Traductions | `i18n` |
 | `jods/zod` | +27 o | Un nom court pour Zod | `j` |
 
 `computed`, `json` et `onUpdate` viennent de `jods`, comme `store`. `diff` vient de `jods/diff`.
@@ -52,7 +52,7 @@ Les fonctions partagent du code : ensemble, elles peuvent coûter un peu moins q
 | `store` + `jods/react` | 3,67 ko |
 | `store` + `jods/element` + `jods/html` + `jods/persist` + `jods/history` | 10,72 ko |
 | `store` + `jods/element` + `jods/html` + `jods/live` + `jods/history` | 16,04 ko |
-| `store` + `jods/react` + `jods/persist` + `jods/history` | 7,50 ko |
+| `store` + `jods/react` + `jods/persist` + `jods/history` | 7,49 ko |
 | `store` + `jods/react` + `jods/live` + `jods/history` | 12,81 ko |
 
 ## Est-ce petit ? {#compared}
@@ -75,21 +75,21 @@ La CI échoue quand une entrée dépasse sa limite dans [`.size-limit.json`](htt
 | --- | ---: | ---: |
 | `store` | 2,35 ko | 2,36 ko |
 | `jods` | 3,74 ko | 3,74 ko |
-| `jods/react` | 4,98 ko | 4,99 ko |
+| `jods/react` | 4,96 ko | 4,99 ko |
 | `jods/preact` | 4,32 ko | 4,33 ko |
 | `jods/element` | 2,13 ko | 2,14 ko |
 | `jods/html` | 3,65 ko | 3,66 ko |
-| `jods/html/hydrate` | 4,77 ko | 4,44 ko |
+| `jods/html/hydrate` | 4,77 ko | 4,78 ko |
 | `jods/web` | 6,97 ko | 6,97 ko |
 | `jods/h` | 424 o | 442 o |
 | `jods/list` | 584 o | 600 o |
-| `jods/history` | 3,21 ko | 3,21 ko |
+| `jods/history` | 3,09 ko | 3,21 ko |
 | `jods/batch` | 856 o | 871 o |
 | `jods/persist` | 4,25 ko | 4,26 ko |
-| `jods/live` | 9,51 ko | 9,51 ko |
-| `jods/live/server` | 8,88 ko | 8,88 ko |
+| `jods/live` | 9,51 ko | 9,52 ko |
+| `jods/live/server` | 8,73 ko | 8,88 ko |
 | `jods/stream` | 2,55 ko | 2,58 ko |
-| `jods/i18n` | 624 o | 645 o |
+| `jods/i18n` | 846 o | 850 o |
 | `jods/diff` | 1,61 ko | 1,65 ko |
 | `jods/zod` | 100 o | aucune |
 
