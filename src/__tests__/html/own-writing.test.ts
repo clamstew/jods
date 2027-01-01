@@ -46,3 +46,51 @@ it("a list in the middle of a text follows push(), in an attribute and in a prop
   const p = root.querySelector("p")!, b = root.querySelector("b")!;
   expect([p.title, p.className, b.title, b.innerHTML]).toEqual(["tags: a,b", "x a,b y", "tags: a,b", "<i>a,b</i>"]);
 });
+
+it("what other code did to an attribute stays, also with text around the value", () => {
+  const root = place(), draw = (n: number) => render(root, html`<i>${n}</i><ul class="menu ${"left"}" style="color: ${"red"}"></ul>`);
+  draw(1);
+  const menu = root.querySelector("ul")!;
+  menu.classList.add("show"); // a menu of Bootstrap opens
+  menu.style.left = "20px";
+  draw(2);
+  expect([menu.className, menu.style.left]).toEqual(["menu left show", "20px"]);
+});
+
+it("an element of an app gets its text each time: it can depend on what it got before", () => {
+  class Tabs extends HTMLElement {
+    options: string[] = [];
+    now = "";
+    get active() { return this.now; }
+    set active(v: string) { this.now = this.options.includes(v) ? v : ""; }
+  }
+  customElements.define("own-tabs", Tabs);
+  const root = place(), draw = (options: string[]) => render(root, html`<own-tabs .options=${options} .active=${"b"}></own-tabs>`);
+  draw([]);
+  draw(["a", "b"]);
+  expect(root.querySelector<Tabs>("own-tabs")!.active).toBe("b");
+});
+
+it("a text for `.style` and `.classList` is there again at the next render", () => {
+  const root = place(), draw = (n: number) => render(root, html`<i>${n}</i><b .style=${"color: red"} .classList=${"x y"}></b>`);
+  draw(1);
+  const b = root.querySelector("b")!;
+  b.style.color = "blue";
+  b.classList.add("z");
+  draw(2);
+  expect([b.style.color, b.className]).toEqual(["red", "x y"]);
+});
+
+it("a list in the text of a field follows push(), until someone types", () => {
+  const s = store({ tags: ["a"] }), root = place();
+  const draw = () => render(root, html`<input value="tags: ${s.tags}">`);
+  draw();
+  const input = root.querySelector("input")!;
+  s.tags.push("b");
+  draw();
+  expect(input.value).toBe("tags: a,b");
+  input.value = "mine";
+  s.tags.push("c");
+  draw();
+  expect(input.value).toBe("mine");
+});
