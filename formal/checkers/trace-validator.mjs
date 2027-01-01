@@ -564,7 +564,7 @@ writeFileSync(
   resultsFile("trace-validation.json"),
   JSON.stringify(
     {
-      commit: "8c4d83ea9fa249398cdaaf3d4f3637930dae2123",
+      commit: "f2ed94d8c90e16d0cc9fc73f350edeacd2c599a4",
       totalTraces: allResults.length,
       admitted,
       diverged,
