@@ -8,8 +8,13 @@
  *   signals). Nested writes replace the object / nested value; this is the
  *   idiomatic lightweight pattern without a deep-proxy helper.
  * - Subscriber benches use synchronous notifications where the library allows
- *   it (jods always; Valtio via `notifyInSync: true`) so we measure write +
- *   notify in the same tick. Valtio's default async subscribe is noted in docs.
+ *   it (Valtio via `notifyInSync: true`) so we measure write + notify in the
+ *   same tick. Valtio's default async subscribe is noted in docs.
+ * - jods 7.0 has no `store.subscribe()`. These benches use `onUpdate(store, fn)`
+ *   from `jods`. `onUpdate` coalesces notifications into a microtask, so each
+ *   jods iteration that writes and expects subscribers to run calls `flush()`
+ *   (also from `jods`) at the end. That counts the notify work in the same
+ *   turn, the same way the other libraries' sync subscribers do.
  * - "1,000 writes in a batch": jods uses `batch(store, fn)` from `jods/batch`; Valtio has no batch
  *   API, so we apply 1,000 sync mutations (default async subscribe coalesces
  *   notifications, we measure the mutation loop with a sync subscriber to
@@ -21,7 +26,7 @@
  */
 
 import { bench, describe } from "vitest";
-import { store, json, computed } from "jods";
+import { store, json, computed, onUpdate, flush } from "jods";
 import { batch } from "jods/batch";
 import { proxy, subscribe as valtioSubscribe, snapshot } from "valtio";
 import { computed as valtioReactiveComputed } from "valtio-reactive";
@@ -65,7 +70,7 @@ describe("store creation (medium nested object)", () => {
 
 describe("shallow write + subscriber notification", () => {
   const jodsStore = store(createNestedState());
-  jodsStore.subscribe(noop);
+  onUpdate(jodsStore, noop);
 
   const valtioState = proxy(createNestedState());
   valtioSubscribe(valtioState, noop, true /* notifyInSync */);
@@ -82,6 +87,7 @@ describe("shallow write + subscriber notification", () => {
 
   bench("jods shallow write", () => {
     jodsStore.count = ++n;
+    flush();
   });
 
   bench("valtio shallow write (sync notify)", () => {
@@ -105,7 +111,7 @@ describe("shallow write + subscriber notification", () => {
 
 describe("deep nested write", () => {
   const jodsStore = store(createNestedState());
-  jodsStore.subscribe(noop);
+  onUpdate(jodsStore, noop);
 
   const valtioState = proxy(createNestedState());
   valtioSubscribe(valtioState, noop, true);
@@ -120,6 +126,7 @@ describe("deep nested write", () => {
 
   bench("jods deep write", () => {
     jodsStore.profile.prefs.nested.meta.version = ++n;
+    flush();
   });
 
   bench("valtio deep write (sync notify)", () => {
@@ -168,7 +175,7 @@ describe("deep nested write", () => {
 
 describe("1,000 writes in a batch", () => {
   const jodsStore = store(createNestedState());
-  jodsStore.subscribe(noop);
+  onUpdate(jodsStore, noop);
 
   const valtioState = proxy(createNestedState());
   // Valtio has no batch() API. Default subscribe is async and coalesces
@@ -187,6 +194,7 @@ describe("1,000 writes in a batch", () => {
         jodsStore.count = i;
       }
     });
+    flush();
   });
 
   bench("valtio 1000 writes (async coalesce, no batch API)", () => {
@@ -273,7 +281,7 @@ describe("computed engines (like-for-like)", () => {
     double: undefined as unknown as number,
   });
   jodsWithSub.double = computed(() => jodsWithSub.count * 2) as any;
-  jodsWithSub.subscribe(noop);
+  onUpdate(jodsWithSub, noop);
 
   const jodsNoSub = store({
     count: 1,
@@ -308,6 +316,7 @@ describe("computed engines (like-for-like)", () => {
   bench("jods computed read after write (1 subscriber)", () => {
     jodsWithSub.count = ++n;
     void jodsWithSub.double;
+    flush();
   });
 
   bench("jods computed read after write (no subscribers)", () => {
@@ -376,7 +385,7 @@ describe("subscriber fan-out (100 subscribers)", () => {
   };
 
   const jodsStore = store(createNestedState());
-  for (let i = 0; i < 100; i++) jodsStore.subscribe(subscriber());
+  for (let i = 0; i < 100; i++) onUpdate(jodsStore, subscriber());
 
   const valtioState = proxy(createNestedState());
   for (let i = 0; i < 100; i++) valtioSubscribe(valtioState, subscriber(), true);
@@ -391,6 +400,7 @@ describe("subscriber fan-out (100 subscribers)", () => {
 
   bench("jods fan-out write", () => {
     jodsStore.count = ++n;
+    flush();
   });
 
   bench("valtio fan-out write (sync notify)", () => {
