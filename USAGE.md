@@ -30,7 +30,7 @@ function add() {
 }
 
 class TodoApp extends JodsElement {
-  field = h("input", { oninput: (e: Event) => form.text = (e.target as HTMLInputElement).value });
+  field = h("input", { oninput: (e: Event) => form.text = (e.target as HTMLInputElement).value, onkeydown: (e: KeyboardEvent) => e.key === "Enter" && add() });
   list = h("ul");
   left = h("p");
   undo = h("button", { type: "button", onclick: () => todosHistory.undo() }, "Undo");
@@ -62,7 +62,7 @@ TodoApp.define("todo-app");
 - persist(store, key) loads at once and saves by itself, undone changes too. Open tabs follow each other too. What should not be saved, or belongs to one tab, goes in another store. No options.
 - Undo is .undo(), redo is .redo(). One turn is one step; `${h.currentIndex} / ${h.length}`; travelTo(h.length) is latest. Across turns, { throttleMs }.
 - h(tag, props, ...children): onclick, oninput, ".checked", type. Keep inputs and buttons in build(), or they lose focus. Lists: reconcileList from jods/list, keyed by id.
-- Enter in the field adds. Other buttons need type="button".
+- Enter in the field adds. Other buttons need type="button". crypto.randomUUID() needs HTTPS or localhost, and a recent runtime. Else: Math.random().toString(36).slice(2).
 - Own UI: state = store({ open: false }). Plain fields not reactive (_x/#x). Share: import, prop, ancestor().
 - Selected item: keep its id, s.selectedId = row.id, and find it with computed(). Not s.selected = row: after a reload, that is a copy.
 - Other entries, with their types in `dist`: jods/html, jods/html/hydrate, jods/web, jods/live/server, jods/stream, jods/batch, jods/diff, jods/i18n, jods/react, jods/preact, jods/zod.

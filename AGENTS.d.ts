@@ -1,5 +1,5 @@
 /**
- * jods on one page, for coding agents: signatures, examples, and runtime behavior.
+ * jods on one page, for coding agents.
  * A whole small app is in USAGE.md.
  *
  * STATE
@@ -85,7 +85,7 @@
  * - In Node, from `jods/live/server`: `persist(notes, "notes.jsonl")` keeps it in a file. Then for each
  *   page `serve(notes, socket, { canWrite: (path, value) => boolean })`. Who connects can read the
  *   whole store: one store for each room.
- * - Each row needs an `id` that nobody else can make: `crypto.randomUUID()`, not `length + 1`.
+ * - Row `id`: `crypto.randomUUID()` on HTTPS or localhost, not `length + 1`. Else `Math.random().toString(36).slice(2)`.
  * - Different fields: both changes stay. The same field: the later one. A row that is changed here and
  *   deleted there is deleted. Texts in a list (tags, votes) count one by one.
  * - Not `total++` for many people: give each one a row, and count. Not one list for each column of a
