@@ -175,6 +175,7 @@ export function i18n(state: any, languages?: any): any {
   const low: any = {}; // low: lower-case tag to the name in `own`
   if (own) for (const k of Object.keys(own)) low[k.toLowerCase()] = k;
   let shown: [name: string, tag: string] = [first!, first!]; // shown: the last language that was there. It stays until the next one is loaded, with its region
+  let asked = "", valid = ""; // asked: the last tag Intl was asked about. valid: that tag, or the language name when Intl rejected it
   /** Which of `own` to show, and the language for `Intl`. With `es` there and no `es-MX`, somebody from Mexico sees the texts of `es`, and the numbers of Mexico. */
   const now = (): [name: string, tag: string] => {
     const tag = state.locale;
@@ -198,10 +199,15 @@ export function i18n(state: any, languages?: any): any {
     }
     if (own[name]) {
       let use = `${tag}-`.startsWith(`${name}-`) ? `${tag}` : name; // use: tag for Intl
-      try {
-        Intl.NumberFormat(use);
-      } catch {
-        use = name;
+      if (use == asked) use = valid;
+      else {
+        asked = use;
+        try {
+          Intl.NumberFormat(use);
+        } catch {
+          use = name;
+        }
+        valid = use;
       }
       shown = [name, use];
     }

@@ -82,6 +82,29 @@ it("matches a language tag without regard to case", () => {
 
 
 
+it("asks Intl about a locale once, and again after the locale changes", () => {
+  const settings = store({ locale: "en" });
+  const t = i18n(settings, { en: { hello: "Hello" }, es: { hello: "Hola" } });
+  const format = Intl.NumberFormat;
+  let asked = 0;
+  Intl.NumberFormat = function (...args: ConstructorParameters<typeof Intl.NumberFormat>) {
+    asked++;
+    return format(...args);
+  } as typeof Intl.NumberFormat;
+  try {
+    t("hello");
+    t("hello");
+    t("hello");
+    expect(asked).toBe(1);
+    settings.locale = "es";
+    t("hello");
+    t("hello");
+    expect(asked).toBe(2);
+  } finally {
+    Intl.NumberFormat = format;
+  }
+});
+
 it("falls back to the language name when Intl rejects the tag", () => {
   const t = i18n(store({ locale: "en-INVALID!!!" }), { en: { hello: "Hello" } });
   expect(t("hello")).toBe("Hello");
