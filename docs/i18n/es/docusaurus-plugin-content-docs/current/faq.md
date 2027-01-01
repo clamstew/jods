@@ -383,7 +383,7 @@ Busca primero objetos y listas copiados, porque todo lo que los lee se renderiza
 
 ### ¿Cómo hago un formulario con un botón Guardar? Lo que escribo desaparece, o un select vuelve atrás. {#forms}
 
-`.value=${...}` pone el valor del campo en cada render. Mientras un input tiene el foco y el valor enlazado es un número, jods conserva el texto escrito cuando ese texto sigue siendo el mismo número. Un valor que no es un número sigue poniendo el valor del campo. Un valor distinto del store sustituye el campo. En un formulario con un botón Guardar, usa `value=` y lee los campos al enviar. Así el texto escrito se queda, también cuando otra pestaña cambia el elemento:
+`.value=${...}` pone el valor del campo en cada render. Mientras un input tiene el foco y el valor enlazado es un número, jods conserva el texto escrito cuando ese texto sigue siendo el mismo número. Un valor que no es un número sigue poniendo el valor del campo. Un valor distinto del store suele sustituir el campo. En un formulario con un botón Guardar, usa `value=` y lee los campos al enviar. Así el texto escrito se queda, también cuando otra pestaña cambia el elemento:
 
 ```js
 function save(event) {
