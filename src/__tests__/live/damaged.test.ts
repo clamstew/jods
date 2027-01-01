@@ -32,6 +32,9 @@ describe("damaged saved JSON (#748)", () => {
     ['{"all":1,"ops":0}', "ops is not a list"],
     ['{"ops":"no"}', "ops is text"],
     ['{"ops":[1]}', "ops holds junk"],
+    ['{"of":123}', "of is not text"],
+    ['{"at":"bad"}', "at is not a number"],
+    ['{"ops":[["x","a",["n"],1]]}', "op time is not a number"],
   ])("backs up %s (%s) and does not overwrite it on load", (raw) => {
     const d = device();
     d.data.set("jods:abc/" + key, raw);

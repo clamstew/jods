@@ -37,8 +37,8 @@ export const saved = (key: string, storage?: Storage, onError?: (error: unknown)
   };
   const broken = (data: string): boolean => {
     try {
-      const m = read(data), ok = (x: any, f: (v: any) => any) => !x || (Array.isArray(x) && x.every(f)), op = (v: any) => Array.isArray(v) && typeof v[1] === "string" && Array.isArray(v[2]);
-      return !m || typeof m !== "object" || Array.isArray(m) || !ok(m.ops, op) || !ok(m.sure, op) || !ok(m.out, op) || !ok(m.done, Array.isArray) || !(m.hi || m.all || m.ops || m.sure || m.out || m.done || m.of || m.at != null || m.from != null || m.ahead != null);
+      const m = read(data), num = (x: any) => x == null || typeof x === "number", ok = (x: any, f: (v: any) => any) => x == null || (Array.isArray(x) && x.every(f)), op = (v: any) => Array.isArray(v) && typeof v[0] === "number" && typeof v[1] === "string" && Array.isArray(v[2]), done = (v: any) => Array.isArray(v) && typeof v[0] === "string" && typeof v[1] === "number";
+      return !m || typeof m !== "object" || Array.isArray(m) || !ok(m.ops, op) || !ok(m.sure, op) || !ok(m.out, op) || !ok(m.done, done) || (m.of != null && typeof m.of !== "string") || !num(m.at) || !num(m.from) || !num(m.to) || !num(m.ahead) || !num(m.now) || (m.all != null && m.all !== 1) || (m.hi != null && m.hi !== 1 && typeof m.hi !== "string") || !(m.hi || m.all || m.ops || m.sure || m.out || m.done || m.of || m.at != null || m.from != null || m.ahead != null);
     } catch {
       return true;
     }
