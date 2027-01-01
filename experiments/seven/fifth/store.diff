@@ -1,0 +1,306 @@
+diff --git a/src/core/store/engine.ts b/src/core/store/engine.ts
+index 33f7e91b4..fb9000ef2 100644
+--- a/src/core/store/engine.ts
++++ b/src/core/store/engine.ts
+@@ -290,9 +290,24 @@ const read = (n: Node, k: PropertyKey) => {
+   if (n.l !== l || n.j !== k) {
+     n.l = l;
+     n.j = k;
+-    l.push(n, k, G.gen);
++    if (l.push(n, k, G.gen) > (l.max || 3e4)) tidy(l);
+   }
+ };
++/** Two loops, one in the other, read the same keys again and again: 2,000 rows made a list of 128 MB. Each key stays once, with its first number. */
++const tidy = (l: any): void => {
++  const seen = new Map<any, Set<any>>();
++  let n = 0;
++  for (let i = 0; i < l.length; i += 3) {
++    const keys = seen.get(l[i]) || new Set(), k = l[i + 1];
++    if (keys.has(k)) continue;
++    seen.set(l[i], keys.add(k));
++    l[n++] = l[i];
++    l[n++] = k;
++    l[n++] = l[i + 2];
++  }
++  l.length = n;
++  l.max = n + 3e4 + n;
++};
+ 
+ /** What one object of one store needs. It is also the handler of its proxy. */
+ class Node implements Source {
+@@ -322,14 +337,19 @@ class Node implements Source {
+       if (v[COMPUTED_SYMBOL]) return G.cur?.l.push(this, k, G.gen), v.call(this.s.x.x);
+       if (Array.isArray(o) && mutators.includes(k))
+         return (...args: any[]) => {
+-          args = args.map((a) => contains(this.s, raw(a)));
++          // Who compares two rows sees them as everywhere else: a computed value is its result, and `===` works
++          args = args.map((a) => k === "sort" && a ? (x: any, y: any) => a(this.s.wrap(x), this.s.wrap(y)) : contains(this.s, raw(a)));
+           if (process.env.NODE_ENV !== "production") args.forEach((a, i) => (k === "splice" && i < 2) || typeof a === "function" || checkStoreStateSerializable(a, path(this.s, o, o.length + i), this.s));
+           note(this, undefined, args);
+           const out = v.apply(o, args);
+           wake(this);
+           return this.s.wrap(out); // what pop(), shift() and splice() take out is often changed and put back
+         };
+-      if (Array.isArray(o) && /ndexOf|includes/.test(String(k))) return (x: any, ...more: any[]) => v.call(this.x, this.s.wrap(x), ...more); // a row from useJods() is found too
++      // It looks in the objects themselves: a row from useJods() is found too, and through the proxies each look would take 20 times as long
++      if (Array.isArray(o) && /ndexOf|includes/.test(String(k))) return (x: any, ...more: any[]) => {
++        if (G.cur) read(this, k);
++        return v.call(o.map((y, i) => raw(typeof y === "function" ? this.x[i] : y)), raw(x), ...more);
++      };
+       if (G.cur && Object.hasOwn(o, k)) read(this, k);
+       return v;
+     }
+@@ -480,27 +500,31 @@ export function computed<T, S = any>(fn: ComputeFunction<T>): ComputedValue<T, S
+     if (c.by !== c.me || c.q !== G.gen) {
+       c.b = 1; // b: it runs, or looks if it has to
+       G.deep = -~G.deep!;
+-      if (!c.n || c.by !== c.me || changed(c)) {
+-        const was = c.r, threw = c.e;
+-        G.made++;
+-        c.by = c.me;
+-        c.e = 0;
+-        try {
+-          c.r = watch(c, () => fn.call(c.me));
+-        } catch (e) {
+-          c.r = e;
+-          c.e = 1;
++      try {
++        if (!c.n || c.by !== c.me || changed(c)) {
++          const was = c.r, threw = c.e;
++          G.made++;
++          c.by = c.me;
++          c.e = 0;
++          try {
++            c.r = watch(c, () => fn.call(c.me));
++          } catch (e) {
++            c.r = e;
++            c.e = 1;
++          }
++          // It can give the same list, with something else in it, or throw a text that it returns later.
++          if (!c.n || threw || c.e || Object(c.r) === c.r || !Object.is(was, c.r)) c.n = G.gen;
++        }
++        c.q = G.gen;
++      } finally {
++        // Also when thousands of them read each other and the stack is full. Or they would give the old value for ever, without an error
++        c.b = 0;
++        G.loop?.push(c);
++        if (!--G.deep) {
++          // What was made of a value that was not done yet is made again when somebody asks
++          G.loop?.forEach((x) => x === c || (x.n = x.q = 0));
++          G.loop = undefined;
+         }
+-        // It can give the same list, with something else in it, or throw a text that it returns later.
+-        if (!c.n || threw || c.e || Object(c.r) === c.r || !Object.is(was, c.r)) c.n = G.gen;
+-      }
+-      c.b = 0;
+-      c.q = G.gen;
+-      G.loop?.push(c);
+-      if (!--G.deep) {
+-        // What was made of a value that was not done yet is made again when somebody asks
+-        G.loop?.forEach((x) => x === c || (x.n = x.q = 0));
+-        G.loop = undefined;
+       }
+     }
+     if (c.e) throw c.r;
+diff --git a/src/history/core.ts b/src/history/core.ts
+index 08a21ad56..742eaceb2 100644
+--- a/src/history/core.ts
++++ b/src/history/core.ts
+@@ -28,7 +28,7 @@ export interface Step {
+   back(undo: boolean): void;
+ }
+ 
+-const copy = (o: any): any => (Array.isArray(o) ? [...o] : Object.defineProperties({}, Object.getOwnPropertyDescriptors(o)));
++const copy = (o: any): any => (Array.isArray(o) ? o.slice() : Object.defineProperties({}, Object.getOwnPropertyDescriptors(o)));
+ const list = (v: any) => typeof v === "object" && v && !v[NODE] && isPlain(v);
+ /** A Date as the text that is saved of it. */
+ const day = (v: any) => (v instanceof Date ? v.toJSON() || v + "" : v);
+diff --git a/src/html/runtime.ts b/src/html/runtime.ts
+index 8cd4dd398..2900d84ba 100644
+--- a/src/html/runtime.ts
++++ b/src/html/runtime.ts
+@@ -258,7 +258,7 @@ export class Inst {
+       } else if (n === "value" && "defaultValue" in el) x ??= ""; // not the word "undefined" in a field
+       const has = el[n];
+       // The browser can write our text in its own way, for example HTML or an address. If that is still there, it stays: all of the HTML would be new, and a frame loads again
+-      if (has !== x && !(t === "." && n !== "value" && w[i]?.[0] === x && has === w[i][1])) {
++      if (has !== x && !(t === "." && n !== "value" && w[i] && w[i][0] === x && has === w[i][1])) {
+         if (n === "value") setValue(el, x);
+         else el[n] = x;
+         if (t === "." && typeof x === "string") w[i] = [x, el[n]]; // our text, and what became of it
+diff --git a/src/json/index.ts b/src/json/index.ts
+index b87ab0dda..6a1e580ab 100644
+--- a/src/json/index.ts
++++ b/src/json/index.ts
+@@ -91,7 +91,10 @@ function copy(v: any, seen: Map<any, any>, root: any, own?: boolean | 0 | 1): an
+           by = 1;
+           x = x.call("set" in x ? v : root); // set: it was a `get`. Its `this` is the object that has it, also in a getState()
+         }
+-        x = copy(G.cur ? x : part(x), seen, root, by); // nobody notes it: no need to go through the proxies. A store inside stays one: its getters need it as `this`
++        // Nobody notes it: no need to go through the proxies. A store inside stays one: its getters need it as `this`.
++        // A row that a computed value took from a store is not its own: given on as it is, the copy would change with the store
++        const bare = G.cur ? x : part(x);
++        x = copy(bare, seen, root, bare === x && by);
+         if (notes) G.cur = null;
+         if (inside) {
+           if (by || typeof is === "function" || live) inside = false;
+diff --git a/src/__tests__/review/fourth-core.test.ts b/src/__tests__/review/fourth-core.test.ts
+new file mode 100644
+index 000000000..880492972
+--- /dev/null
++++ b/src/__tests__/review/fourth-core.test.ts
+@@ -0,0 +1,154 @@
++import { describe, expect, it } from "vitest";
++import { computed, flush, json, onUpdate, store } from "../../index";
++import { watch } from "../../core/store/engine";
++import { history } from "../../history";
++
++describe("sort() gives the rows as they are everywhere else", () => {
++  it("a computed value of a row is its result", () => {
++    const s = store({ rows: [] as any[] });
++    for (const n of [3, 1, 2]) s.rows.push({ n, score: computed(() => n * 2) });
++    s.rows.sort((a, b) => a.score - b.score);
++    expect(s.rows.map((row) => row.n)).toEqual([1, 2, 3]);
++  });
++
++  it("=== and a Map find them", () => {
++    const s = store({ pinned: null as any, rows: [{ n: 1 }, { n: 2 }, { n: 3 }] });
++    s.pinned = s.rows[2];
++    s.rows.sort((a, b) => Number(b === s.pinned) - Number(a === s.pinned));
++    expect(s.rows.map((row) => row.n)).toEqual([3, 1, 2]);
++
++    const place = new Map(s.rows.map((row) => [row, row.n]));
++    s.rows.sort((a, b) => place.get(a)! - place.get(b)!);
++    expect(s.rows.map((row) => row.n)).toEqual([1, 2, 3]);
++  });
++
++  it("without a function, and with a wrong one, as in a plain list", () => {
++    const s = store({ list: [3, 1, 2] });
++    expect(s.list.sort()).toBe(s.list);
++    expect([...s.list]).toEqual([1, 2, 3]);
++    expect(() => s.list.sort(null as any)).toThrow(TypeError);
++  });
++});
++
++describe("a list with empty places has them again after undo()", () => {
++  it("the cells of a board", () => {
++    const s = store({ cells: new Array(3) as string[] });
++    const steps = history(s);
++    s.cells[1] = "x";
++    flush();
++    steps.undo();
++    expect(0 in s.cells).toBe(false);
++    expect(s.cells.length).toBe(3);
++    steps.redo();
++    expect(0 in s.cells).toBe(false);
++    expect(s.cells[1]).toBe("x");
++  });
++
++  it("nothing was written: no step", () => {
++    const s = store({ cells: new Array(3) as string[] });
++    const steps = history(s);
++    s.cells.push();
++    flush();
++    expect(steps.length).toBe(0);
++  });
++});
++
++describe("indexOf() and includes()", () => {
++  it("find a row in each of its forms, and what a computed value in the list gives", () => {
++    const a = store({ rows: [{ n: 1 }, { n: 2 }] });
++    const s = store({ list: [] as any[] });
++    s.list = [a.rows[1], , a, NaN, computed(() => 7), a.rows[1]];
++    expect(s.list.indexOf(a.rows[1])).toBe(0);
++    expect(s.list.indexOf(s.list[0])).toBe(0);
++    expect(s.list.lastIndexOf(a.rows[1])).toBe(5);
++    expect(s.list.indexOf(a.rows[1], 1)).toBe(5);
++    expect(s.list.includes(a)).toBe(true);
++    expect(s.list.includes(NaN)).toBe(true);
++    expect(s.list.includes(undefined)).toBe(true);
++    expect(s.list.indexOf(undefined)).toBe(-1);
++    expect(s.list.includes(7)).toBe(true);
++    expect(s.list.includes({ n: 2 })).toBe(false);
++    s.list = [computed(() => a.rows[1])];
++    expect(s.list.indexOf(a.rows[1])).toBe(0);
++  });
++
++  it("who asks hears of the list", () => {
++    const s = store({ ids: [1] });
++    let has;
++    onUpdate(s, () => void (has = s.ids.includes(2)));
++    s.ids.push(2);
++    flush();
++    expect(has).toBe(true);
++  });
++});
++
++it("two loops, one in the other, do not note the same keys again and again", () => {
++  const s = store({ rows: Array.from({ length: 300 }, (_, i) => ({ from: i, to: i + 1 })), n: 0 });
++  const reader: any = { l: [], f() {} };
++  let n = 0;
++  watch(reader, () => {
++    for (const a of s.rows) for (const b of s.rows) if (a.from < b.to && b.from < a.to) n++;
++  });
++  expect(n).toBe(300);
++  expect(reader.l.length).toBeLessThan(50_000); // it was 1,000,000
++  const noted = new Set<string>();
++  for (let i = 0; i < reader.l.length; i += 3) if (/from|to/.test(String(reader.l[i + 1]))) noted.add(reader.l[i].o.from + reader.l[i + 1]);
++  expect(noted.size).toBe(600);
++});
++
++it("a chain of computed values that fills the stack: an error, and the right value later", () => {
++  const s = store({ rows: [] as any[] });
++  for (let i = 0; i < 20_000; i++) {
++    const before = s.rows[i - 1];
++    s.rows.push({ amount: 1 });
++    const row = s.rows[i];
++    row.balance = computed(() => (before ? before.balance : 0) + row.amount);
++  }
++  const all = () => s.rows.forEach((row) => row.balance);
++  const last = s.rows[19_999];
++  all(); // one after the other, so each asks only the one before
++  expect(last.balance).toBe(20_000);
++  s.rows[0].amount = 5;
++  expect(() => last.balance).toThrow(RangeError);
++  s.rows[0].amount = 2;
++  all();
++  expect(last.balance).toBe(20_001); // it stayed 20,000
++});
++
++describe("json() with a computed value that gives rows of the store", () => {
++  const start = () => {
++    const s: any = store({
++      first: computed(() => s.rows[0]),
++      open: computed(() => s.rows.filter((row: any) => !row.done)),
++      rows: [{ text: "a", done: false }],
++      picked: null,
++      n: 0,
++    });
++    return s;
++  };
++
++  it("the copy does not change with the store", () => {
++    const s = start();
++    const one = json(s);
++    s.n++; // `rows` did not change, so its last copy is taken again
++    const two = json(s);
++    s.rows[0].text = "b";
++    for (const copy of [one, two]) expect([copy.rows[0].text, copy.first.text, copy.open[0].text]).toEqual(["a", "a", "a"]);
++    expect(two.first).toBe(two.rows[0]);
++  });
++
++  it("who freezes the copy, as Immer does, does not freeze the store", () => {
++    const s = start();
++    Object.freeze(json(s).first);
++    s.rows[0].text = "b";
++    expect(s.rows[0].text).toBe("b");
++  });
++
++  it("after json() a row can still be in two places", () => {
++    const s = start();
++    json(s);
++    s.picked = s.rows[0];
++    s.picked.text = "b";
++    expect(s.rows[0].text).toBe("b");
++  });
++});

@@ -1,0 +1,148 @@
+diff --git a/src/core/store/engine.ts b/src/core/store/engine.ts
+index 33f7e91b4..283803217 100644
+--- a/src/core/store/engine.ts
++++ b/src/core/store/engine.ts
+@@ -322,7 +322,8 @@ class Node implements Source {
+       if (v[COMPUTED_SYMBOL]) return G.cur?.l.push(this, k, G.gen), v.call(this.s.x.x);
+       if (Array.isArray(o) && mutators.includes(k))
+         return (...args: any[]) => {
+-          args = args.map((a) => contains(this.s, raw(a)));
++          // What sort() compares are rows like those everywhere: with computed values, and the same objects that the app has
++          args = args.map((a) => (k === "sort" && a ? (x: any, y: any) => a(this.s.wrap(x), this.s.wrap(y)) : contains(this.s, raw(a))));
+           if (process.env.NODE_ENV !== "production") args.forEach((a, i) => (k === "splice" && i < 2) || typeof a === "function" || checkStoreStateSerializable(a, path(this.s, o, o.length + i), this.s));
+           note(this, undefined, args);
+           const out = v.apply(o, args);
+diff --git a/src/html/runtime.ts b/src/html/runtime.ts
+index 8cd4dd398..16e373462 100644
+--- a/src/html/runtime.ts
++++ b/src/html/runtime.ts
+@@ -255,10 +255,15 @@ export class Inst {
+         }
+         x = live(x);
+         if (el.localName === "textarea") el.defaultValue = x;
+-      } else if (n === "value" && "defaultValue" in el) x ??= ""; // not the word "undefined" in a field
++      } else if (n === "value" && ("defaultValue" in el || el.localName === "select")) {
++        x ??= ""; // not the word "undefined" in a field. In a <select>, this is the option for nobody
++        // On the way to 1.05 there is "1." or "1.0", and -5 begins with a "-" that is no number. Who types goes on from there, so it stays
++        const now = el.value;
++        if (typeof x === "number" && (now ? Object.is(+now + 0, x + 0) : !x && (isNaN(x) || el.validity?.badInput))) x = now; // for "-" the value is ""
++      }
+       const has = el[n];
+       // The browser can write our text in its own way, for example HTML or an address. If that is still there, it stays: all of the HTML would be new, and a frame loads again
+-      if (has !== x && !(t === "." && n !== "value" && w[i]?.[0] === x && has === w[i][1])) {
++      if (!Object.is(has, x) && !(t === "." && n !== "value" && w[i] && w[i][0] === x && has === w[i][1])) {
+         if (n === "value") setValue(el, x);
+         else el[n] = x;
+         if (t === "." && typeof x === "string") w[i] = [x, el[n]]; // our text, and what became of it
+diff --git a/src/__tests__/review/fourth-app.test.ts b/src/__tests__/review/fourth-app.test.ts
+new file mode 100644
+index 000000000..e9ac7f7ed
+--- /dev/null
++++ b/src/__tests__/review/fourth-app.test.ts
+@@ -0,0 +1,34 @@
++import { describe, expect, it } from "vitest";
++import { computed, store } from "../..";
++
++// Found with a back office for a small shop, used by chance
++describe("sort() in the store", () => {
++  const rows = () => {
++    const s = store({ rows: [] as any[] });
++    for (const price of [3, 1, 2]) {
++      s.rows.push({ id: `r${price}`, price });
++      const row = s.rows.at(-1);
++      row.gross = computed(() => row.price * 2);
++    }
++    return s;
++  };
++
++  it("compares rows by their computed values", () => {
++    const s = rows();
++    s.rows.sort((a, b) => a.gross - b.gross);
++    expect(s.rows.map((r) => r.gross)).toEqual([2, 4, 6]);
++  });
++
++  it("gives the same rows to the function as the store does", () => {
++    const s = rows();
++    const rank = new Map(s.rows.map((r, i) => [r, -i]));
++    s.rows.sort((a, b) => rank.get(a)! - rank.get(b)!);
++    expect(s.rows.map((r) => r.id)).toEqual(["r2", "r1", "r3"]);
++  });
++
++  it("still sorts without a function", () => {
++    const s = store({ tags: ["b", "a"] });
++    s.tags.sort();
++    expect([...s.tags]).toEqual(["a", "b"]);
++  });
++});
+diff --git a/src/__tests__/review/fourth-html.test.ts b/src/__tests__/review/fourth-html.test.ts
+new file mode 100644
+index 000000000..5922a4d06
+--- /dev/null
++++ b/src/__tests__/review/fourth-html.test.ts
+@@ -0,0 +1,66 @@
++import { describe, expect, it } from "vitest";
++import { html, render } from "../../html";
++
++// Found with a back office for a small shop: a price of 1.05 became 15
++describe("a number in a field", () => {
++  const draw = (root: HTMLElement, n: unknown) => render(root, html`<input .value=${n} />`);
++  const field = (n: unknown) => {
++    const root = document.createElement("div");
++    draw(root, n);
++    return { root, input: root.querySelector("input")! };
++  };
++
++  it("keeps what somebody types as long as it is that number", () => {
++    const { root, input } = field(1);
++    for (const text of ["1.", "1.0", "01"]) {
++      input.value = text;
++      draw(root, 1); // somebody else changed something in this component
++      expect(input.value).toBe(text);
++    }
++    draw(root, 1.5);
++    expect(input.value).toBe("1.5");
++    input.value = "-0";
++    draw(root, -0);
++    expect(input.value).toBe("-0");
++    input.value = "-";
++    draw(root, NaN);
++    expect(input.value).toBe("-");
++    draw(root, 7);
++    expect(input.value).toBe("7");
++  });
++
++  it("does not write NaN again, as that takes a '-' away in valueAsNumber", () => {
++    const root = document.createElement("div"), sets: number[] = [];
++    const view = (n: number) => render(root, html`<input type="number" .valueAsNumber=${n} />`);
++    view(1);
++    let now = 1;
++    Object.defineProperty(root.querySelector("input")!, "valueAsNumber", { get: () => now, set: (n) => sets.push((now = n)) });
++    now = NaN; // somebody typed "-"
++    view(NaN);
++    view(NaN);
++    expect(sets).toEqual([]);
++    view(-5);
++    expect(sets).toEqual([-5]);
++  });
++
++  it("an empty field is no 0", () => {
++    const { root, input } = field(5);
++    input.value = "";
++    draw(root, 0);
++    expect(input.value).toBe("0");
++    draw(root, null);
++    expect(input.value).toBe("");
++  });
++});
++
++it("null in a <select> is the option without a value, as with value=", () => {
++  const root = document.createElement("div"), names = ["Ann", "Bo"];
++  const draw = (who: string | null) => render(root, html`<select .value=${who}><option value="">Nobody</option>${names.map((n) => html`<option value=${n}>${n}</option>`)}</select>`);
++  draw(null);
++  const select = root.querySelector("select")!;
++  expect(select.selectedIndex).toBe(0);
++  draw("Bo");
++  expect(select.selectedIndex).toBe(2);
++  draw(null);
++  expect(select.selectedIndex).toBe(0);
++});
