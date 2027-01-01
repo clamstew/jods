@@ -77,7 +77,8 @@ export const follow = (to: any, was: any, now: any, flat?: boolean): void => {
       const { value, get } = Object.getOwnPropertyDescriptor(bare(to), k) || {}, a = was?.[k], b = now[k];
       // A getter and a computed value are no data. And a place that is gone here stays so, or there would be a gap before it
       if (text(a) === text(b) || (list && was?.length === now.length && +k >= to.length) || get || value?.[COMPUTED_SYMBOL] || k === "__proto__") continue;
-      if (!flat && kind(b) && kind(b) === kind(value)) follow(to[k], a, b);
+      // With another id it is another row. The one that is here can be in a list too, so it stays as it is
+      if (!flat && kind(b) && kind(b) === kind(value) && b.id === value.id) follow(to[k], a, b);
       else if (Object.hasOwn(now, k)) to[k] = b;
       else delete to[k];
     }

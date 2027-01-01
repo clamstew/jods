@@ -130,10 +130,12 @@ if (old) {
 
 **Mieux en 7.0, sans rien changer :**
 
-- `store` est un tiers plus petit. Une page avec des composants et des modèles est 15 % plus petite.
+- `store` est plus petit d'un cinquième, et une page avec des composants et des modèles de 9 %. Avec l'annulation, elle a la même taille qu'avant.
 - Une erreur dans un abonné n'empêche plus les autres de s'exécuter.
 - Ce qu'un clic change est dessiné une fois, sans `batch()`.
 - Dans React et Preact, `useJods(todos)` donne les mêmes objets jusqu'à ce que change quelque chose que le composant lit. Un effet avec `[rows]` qui change l'état ne s'exécute donc plus sans fin.
+- Une page que le navigateur traduit continue de changer. En version 6, ses textes ne bougeaient plus à partir de là.
+- `rows.sort((a, b) => a.total - b.total)` fonctionne quand `total` est un `computed()` dans chaque ligne.
 - Annuler ne retire que ce qui a été fait sur cette page, pas ce qui est venu d'autres onglets ou personnes.
 - Deux onglets peuvent changer la même liste au même moment, et les deux changements restent. Dans la version 6, l'un d'eux pouvait se perdre.
 

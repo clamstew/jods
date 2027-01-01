@@ -130,10 +130,12 @@ if (old) {
 
 **Better in 7.0, with nothing to change:**
 
-- `store` is a third smaller. A page with components and templates is 15% smaller.
+- `store` is a fifth smaller, and a page with components and templates 9%. With undo it is as big as before.
 - An error in one subscriber no longer keeps the others from running.
 - What one click changes is drawn once, without `batch()`.
 - In React and Preact, `useJods(todos)` gives the same objects until something changes that the component reads. So an effect with `[rows]` that sets state does not run without end any more.
+- A page that the browser translates goes on changing. In version 6 its texts stood still from then on.
+- `rows.sort((a, b) => a.total - b.total)` works when `total` is a `computed()` in each row.
 - Undo takes back only what was done on this page, not what came from other tabs or people.
 - Two tabs can change the same list at the same moment, and both changes stay. In version 6 one of them could be lost.
 
