@@ -184,7 +184,7 @@ class CartCount extends JodsElement {
 
 ### Guardar y compartir {#save-and-share}
 
-La 7.0 trae `jods/live` para guardar y compartir. Un store que solo está en este dispositivo usa `persist(store, key)` de `jods/live`. `{ persist }` de `jods/live` añade 6,88 kB (6.882 B) encima de `{ store }` (2.347 B). El `jods/persist` pequeño añadía 1,87 kB. `{ persist, sync }` de `jods/live` añade 7,63 kB (7.629 B) encima de `{ store }`.
+La 7.0 trae `jods/live` para guardar y compartir. Un store que solo está en este dispositivo usa `persist(store, key)` de `jods/live`. `{ persist }` de `jods/live` añade 6,98 kB (6.982 B) encima de `{ store }` (2.347 B). El `jods/persist` pequeño añadía 1,87 kB. `{ persist, sync }` de `jods/live` añade 7,74 kB (7.739 B) encima de `{ store }`.
 
 | En la 6.x | En la 7.0 |
 | --- | --- |
