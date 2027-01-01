@@ -380,4 +380,10 @@ AllowedWriteNeverLost ==
         \/ /\ sVal[e.key] = e.op
            /\ \A t \in TABS : tVal[t][e.key] = e.op
 
+\* Invariant: when quiesced without refusals, neither tab is still waiting to
+\* deliver any write (carries over the settling/durability check from the
+\* retired 6.x PersistTabs and PersistSync models).
+AllWritesSettled ==
+  Quiescent => (tWait["A"] = {} /\ tWait["B"] = {})
+
 =============================================================================

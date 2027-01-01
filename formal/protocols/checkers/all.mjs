@@ -3,25 +3,27 @@
 // model that is wrong in one rule.
 //
 // jods 7 builds dist/live.js. It does not build dist/sync.js,
-// dist/sync-protect.js, dist/persist.js or dist/persist-local.js. The
-// SyncPeers, SyncList, PersistTabs, PersistSync and PersistVersions models
-// describe those 6.x entries. Their replay, reproduction, every-order and
-// random-tabs scripts still import the missing files, so this runner skips
-// them with a note. Pointing those 6.x scripts at jods/live would compare a
-// different protocol. The live model is formal/live/run.mjs, which CI runs
-// next to this file. TLC of the 6.x models still runs: it does not import
-// the build. LazyCore and the stream random test still run.
+// dist/sync-protect.js, dist/persist.js or dist/persist-local.js.
+// The 6.x jods/persist and jods/persist/local checkers (replay-persist.mjs,
+// replay-persist-sync.mjs, replay-versions.mjs, random-tabs.mjs, and the
+// persist-* reproductions in repro.mjs) are retired on 7.0 and still run on
+// main for 6.x. The remaining 6.x jods/sync scripts still import dist/sync.js
+// and dist/sync-protect.js, so this runner skips them with a note.
+// The live model is formal/live/run.mjs, which CI runs next to this file.
+// TLC of the 6.x models still runs: it does not import the build. LazyCore
+// and the stream random test still run.
 import { existsSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { HERE } from "./tlc.mjs";
 
 const DIST = process.env.JODS_DIST || path.resolve(HERE, "../../../dist");
-const gone = ["sync.js", "sync-protect.js", "persist.js", "persist-local.js"].filter((file) => !existsSync(path.join(DIST, file)));
+const gone = ["sync.js", "sync-protect.js"].filter((file) => !existsSync(path.join(DIST, file)));
 const skipSix = gone.length > 0;
 if (skipSix) {
-  console.log("skip  6.x persist/sync checks: this build has no " + gone.join(", ") + ".");
+  console.log("skip  6.x sync checks: this build has no " + gone.join(", ") + ".");
   console.log("      Those scripts still import the 6.x entries. jods/live is a different protocol (#693).");
+  console.log("      6.x persist checkers are retired on 7.0 (still run on main).");
   console.log("      TLC of the 6.x models still runs. The live model is formal/live/run.mjs.");
 }
 
@@ -31,12 +33,8 @@ const parts = [
   ["JS reproductions of every counterexample", "repro.mjs", [], true],
   ["replay SyncPeers against the build", "replay-sync.mjs", self, true],
   ["replay SyncList against the build", "replay-list.mjs", self, true],
-  ["replay PersistTabs against the build", "replay-persist.mjs", self, true],
-  ["replay PersistSync against the build", "replay-persist-sync.mjs", self, true],
-  ["replay PersistVersions against the build", "replay-versions.mjs", self, true],
   ["replay LazyCore against @preact/signals-core", "replay-core.mjs", self],
   ["every order of a delete and edits, on the real sync()", "every-order.mjs", [], true],
-  ["random programs for tabs with jods/persist/local", "random-tabs.mjs", self, true],
   ["random test of jods/stream (not a model)", "random-stream.mjs", []],
 ];
 

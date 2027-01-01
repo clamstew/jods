@@ -1,15 +1,13 @@
 // Independent Checker #2: fast-check Property-Based Tests against clamstew/jods main @ f2ed94d8c (jods@6.2.7; earlier baselines 8c4d83ea, 39b5097f, 68e2f9654, e434023bb, 4edf0dba2, c479ad6ff, fea769bcf, 6259ec670, c3bacb887, 8482c1d9d, 6cd65753a, 97921d84, 81a06e9c, 2f11d16d, fc01b76f, a8e0affb, f4c60f9, e857da1)
 import fc from "fast-check";
 import { writeFileSync } from "node:fs";
-import { JODS_INDEX_URL, JODS_HISTORY_URL, JODS_BATCH_URL, JODS_PERSIST_URL, JODS_PERSIST_LOCAL_URL, JODS_DIFF_URL, resultsFile } from "./paths.mjs";
+import { JODS_INDEX_URL, JODS_HISTORY_URL, JODS_BATCH_URL, JODS_DIFF_URL, resultsFile } from "./paths.mjs";
 const { store, computed, json, onUpdate } = await import(JODS_INDEX_URL());
 const { diff } = await import(JODS_DIFF_URL());
 const { history } = await import(JODS_HISTORY_URL());
 const { batch, beginBatch, commitBatch } = await import(JODS_BATCH_URL());
 /** Several keys in one step. */
 const assign = (s, part) => batch(s, () => Object.assign(s, part));
-const { persist: persistCore } = await import(JODS_PERSIST_URL());
-const { persist: persistLocal } = await import(JODS_PERSIST_LOCAL_URL());
 
 const COMMIT = "f2ed94d8c90e16d0cc9fc73f350edeacd2c599a4";
 const NUM_RUNS = 200;
@@ -839,135 +837,10 @@ runProperty(
 );
 
 
-// PBT-11: jods/persist and jods/persist/local snapshot rehydration preserves live nested
-// computed() properties and skips __proto__, constructor, and prototype keys (PR #234 / jods@3.3.0).
-runProperty(
-  "PBT-11",
-  "jods/persist & jods/persist/local rehydration preserves live nested computed() and skips prototype keys",
-  "src/persist/web-storage.ts (bad, merge, put) & src/persist/utils.ts (isUnsafePersistKey, applyDataToTarget) / #234",
-  fc.property(
-    fc.record({
-      price: fc.integer({ min: 1, max: 100 }),
-      qty: fc.integer({ min: 1, max: 20 }),
-      nextPrice: fc.integer({ min: 1, max: 100 }),
-      tags: fc.array(fc.string({ minLength: 1, maxLength: 6 }), { minLength: 0, maxLength: 4 }),
-      spoofedTotal: fc.integer({ min: -999, max: -1 }),
-    }),
-    ({ price, qty, nextPrice, tags, spoofedTotal }) => {
-      // Build raw JSON string so "__proto__" is parsed as an own property by JSON.parse
-      const payload =
-        '{"__proto__":{"jodsPollutedTop":1},"constructor":{"prototype":{"jodsPollutedCtor":2}},' +
-        '"prototype":{"jodsPollutedProto":3},"cart":{"__proto__":{"jodsPollutedNested":4},' +
-        '"constructor":{"prototype":{"jodsPollutedNestedCtor":5}},"prototype":{"jodsPollutedNestedProto":6},' +
-        `"price":${price},"qty":${qty},"total":${spoofedTotal},"tags":${JSON.stringify(tags)}}}`;
-
-      const assertNoPollution = (label, targetStore) => {
-        if (
-          Object.prototype.hasOwnProperty.call(Object.prototype, "jodsPollutedTop") ||
-          Object.prototype.hasOwnProperty.call(Object.prototype, "jodsPollutedCtor") ||
-          Object.prototype.hasOwnProperty.call(Object.prototype, "jodsPollutedProto") ||
-          Object.prototype.hasOwnProperty.call(Object.prototype, "jodsPollutedNested") ||
-          Object.prototype.hasOwnProperty.call(Object.prototype, "jodsPollutedNestedCtor") ||
-          Object.prototype.hasOwnProperty.call(Object.prototype, "jodsPollutedNestedProto")
-        ) {
-          throw new Error(`${label} allowed prototype pollution`);
-        }
-        if (
-          Object.prototype.hasOwnProperty.call(targetStore, "prototype") ||
-          Object.prototype.hasOwnProperty.call(targetStore.cart, "prototype")
-        ) {
-          throw new Error(`${label} copied unsafe 'prototype' key onto store`);
-        }
-      };
-
-      // 1) jods/persist/local (web-storage.ts merge/put/bad)
-      const mem = new Map([["pbt11-local", payload]]);
-      const mockStorage = {
-        getItem: (k) => (mem.has(k) ? mem.get(k) : null),
-        setItem: (k, v) => mem.set(k, String(v)),
-        removeItem: (k) => mem.delete(k),
-      };
-      const prevLS = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
-      Object.defineProperty(globalThis, "localStorage", {
-        value: mockStorage,
-        configurable: true,
-        writable: true,
-      });
-      globalThis.window = globalThis; // a page, not a server
-      try {
-        const s1 = store({
-          cart: {
-            price: 0,
-            qty: 0,
-            tags: ["old1", "old2", "old3"],
-          },
-        });
-        s1.cart.total = computed(() => s1.cart.price * s1.cart.qty);
-        const stop1 = persistLocal(s1, "pbt11-local", { debounceMs: 0 });
-        try {
-          if (s1.cart.price !== price || s1.cart.qty !== qty) {
-            throw new Error(`persist/local did not rehydrate nested fields: ${JSON.stringify(json(s1))}`);
-          }
-          if (s1.cart.tags.length !== tags.length || s1.cart.tags.some((t, i) => t !== tags[i])) {
-            throw new Error(`persist/local did not merge nested array: got ${JSON.stringify(s1.cart.tags)}, expected ${JSON.stringify(tags)}`);
-          }
-          if (s1.cart.total !== price * qty) {
-            throw new Error(`persist/local overwrote nested computed(): got ${s1.cart.total}, expected ${price * qty}`);
-          }
-          s1.cart.price = nextPrice;
-          if (s1.cart.total !== nextPrice * qty) {
-            throw new Error(`persist/local nested computed() no longer reactive: got ${s1.cart.total}, expected ${nextPrice * qty}`);
-          }
-          assertNoPollution("persist/local", s1);
-        } finally {
-          stop1();
-        }
-      } finally {
-        if (prevLS) Object.defineProperty(globalThis, "localStorage", prevLS);
-        else delete globalThis.localStorage;
-        delete globalThis.window;
-      }
-
-      // 2) jods/persist (utils.ts isUnsafePersistKey / applyDataToTarget)
-      const memCore = new Map([["pbt11-core", payload]]);
-      const coreStorage = {
-        getItem: (k) => (memCore.has(k) ? memCore.get(k) : null),
-        setItem: (k, v) => memCore.set(k, String(v)),
-        removeItem: (k) => memCore.delete(k),
-      };
-      const s2 = store({
-        cart: {
-          price: 0,
-          qty: 0,
-          tags: ["old1", "old2", "old3"],
-        },
-      });
-      s2.cart.total = computed(() => s2.cart.price * s2.cart.qty);
-      const stop2 = persistCore(coreStorage, s2, { key: "pbt11-core", debounceMs: 0 });
-      try {
-        if (s2.cart.price !== price || s2.cart.qty !== qty) {
-          throw new Error(`jods/persist did not rehydrate nested fields: ${JSON.stringify(json(s2))}`);
-        }
-        if (s2.cart.tags.length !== tags.length || s2.cart.tags.some((t, i) => t !== tags[i])) {
-          throw new Error(`jods/persist did not merge nested array: got ${JSON.stringify(s2.cart.tags)}, expected ${JSON.stringify(tags)}`);
-        }
-        if (s2.cart.total !== price * qty) {
-          throw new Error(`jods/persist overwrote nested computed(): got ${s2.cart.total}, expected ${price * qty}`);
-        }
-        s2.cart.price = nextPrice;
-        if (s2.cart.total !== nextPrice * qty) {
-          throw new Error(`jods/persist nested computed() no longer reactive: got ${s2.cart.total}, expected ${nextPrice * qty}`);
-        }
-        assertNoPollution("jods/persist", s2);
-      } finally {
-        stop2();
-      }
-
-      return true;
-    }
-  ),
-  23
-);
+// PBT-11 (retired on 7.0): jods/persist and jods/persist/local were removed in 7.0.
+// PBT-11 still runs on main for 6.x. In 7.0, jods/live strips __proto__ in
+// src/live/message.ts:12 and src/live/changes.ts:570 and skips getters/computed
+// in src/live/changes.ts:531.
 
 // PBT-H10: Reactive history navigation (canBack, canForward, currentIndex, entries)
 // notifies computed() and subscribe() readers and commits navigation state before
