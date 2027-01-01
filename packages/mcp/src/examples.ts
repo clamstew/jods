@@ -154,19 +154,22 @@ cart.count++;
   i18n: {
     subpath: "jods/i18n",
     code: `import { store } from "jods";
-import { i18n, type I18nState } from "jods/i18n";
+import { i18n } from "jods/i18n";
 
-export const i18nStore = store<I18nState>({
-  locale: "en",
-  fallback: "en",
-  messages: { en: { cart: { items: { one: "{count} item", other: "{count} items" } } } },
+export const settings = store({ locale: "en" });
+export const t = i18n(settings, {
+  en: { cart: { items: { one: "{count} item", other: "{count} items" } } }, // the first one is used where a text is missing
+  es: { cart: { items: { one: "{count} artículo", other: "{count} artículos" } } },
 });
-export const t = i18n(i18nStore);
 
 t("cart.items", { count: 2 }); // "2 items"
+settings.locale = "es"; // everything that used t() is drawn again, once
+t("cart.items", { count: 2 }); // "2 artículos"
 `,
     notes: [
-      'Call t() in render(), so a language change (i18nStore.locale = "es") updates the component.',
+      'In an app, put each language into a JSON file: import en from "./locales/en.json", and es: () => import("./locales/es.json"). That one is loaded when somebody asks for it.',
+      "Call t() in render(), so a change of settings.locale updates the component. In React and Preact, call useJods(settings) too.",
+      'persist(settings, "settings") from jods/persist keeps the language. The texts are not in the store.',
       "Keep keys and data in other stores, never translated text.",
     ],
   },

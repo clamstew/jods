@@ -498,7 +498,7 @@ D'autres fenêtres, iframes et workers marchent sans serveur, avec un `Broadcast
 
 ### Comment traduire mon app ? {#translate}
 
-`jods/i18n` : gardez la langue et les textes dans un store, et appelez `t("hello")` pendant le rendu. Il met aussi en forme les dates, l'argent et les pluriels. Un texte manquant vient de la langue `fallback`, ou affiche sa clé. [Plus](./i18n)
+`jods/i18n` : la langue est dans un store, les textes sont dans des fichiers JSON, et vous appelez `t("hello")` pendant le rendu. Il met aussi en forme les dates, l'argent et les pluriels. Un texte qui manque vient de la première langue, ou montre sa clé. [Plus](./i18n)
 
 **Quand le navigateur traduit la page,** comme le propose Chrome, tout continue comme avant : les textes changent et le focus reste. Seule une liste de textes, `${s.tags}`, reste comme elle était : écrivez `${s.tags.join(", ")}`, ou un élément pour chacun. Pour un nom ou un code, utilisez `translate="no"`.
 

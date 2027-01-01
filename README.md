@@ -163,7 +163,7 @@ function AcornStash() {
 | 📸 **`json()` snapshots** | Cached, structural sharing |
 | 🔍 **`diff()`** | Change detection baked in |
 | 🔋 **Many writes, one update** | Nothing to do for it. `flush()` when the next line needs the page |
-| 🌍 **Localization** | Opt-in `jods/i18n` over a plain locale + messages store |
+| 🌍 **Localization** | Opt-in `jods/i18n`: the language in a store, the texts in JSON files that load when asked for |
 | ⚛️ **React / Preact** | `useJods` via `useSyncExternalStore` |
 | 💾 **Save and share** | On the device and in every tab (`jods/persist`), and with everybody else through your server, also offline (`jods/live`) |
 | 🕰️ **History** | Undo and redo, with reactive `canUndo` / `canRedo` (`jods/history`) |

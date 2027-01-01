@@ -167,6 +167,11 @@ const i18nState: I18nState = {
 const translator: Translator = i18n(i18nState);
 const greeting: string = translator("hello", { name: "Ada" } satisfies TranslateValues);
 const formatted: string = translator.currency(9.99, "USD");
+// Only the language is in the store. The keys of the languages that are there from the start have types
+const typed = i18n(store({ locale: "en" }), { en: { cart: { items: { one: "{count} item", other: "{count} items" } } }, es: async () => ({}) });
+const items: string = typed("cart.items", { count: 2 });
+// @ts-expect-error a typing mistake in the key
+typed("cart.itms");
 
 const reactHook: typeof useJodsReact = useJodsReact;
 const preactHook: typeof useJodsPreact = useJodsPreact;
@@ -201,6 +206,7 @@ void schema;
 void batching;
 void greeting;
 void formatted;
+void items;
 void change;
 void (0 as unknown as _Count);
 void (0 as unknown as _Label);

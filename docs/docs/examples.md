@@ -151,27 +151,24 @@ To save the list, use [`persist`](/guides/save-and-share), not `onUpdate`.
 
 ## 🌍 Localization (`jods/i18n`) {#localization-jodsi18n}
 
-Inline strings are fine for a quick demo. For real JSON catalogs, import the fallback locale statically and `import()` the rest on demand so every language is not in the first bundle. See [Localization](/i18n).
+Here the texts are in the code. For real apps, put each language into a JSON file that is loaded when somebody asks for it: `es: () => import("./locales/es.json")`. See [Localization](/i18n).
 
 ```ts
 import { store } from "jods";
 import { i18n } from "jods/i18n";
 
-const i18nStore = store({
-  locale: "en",
-  messages: {
-    en: { hello: "Hello, {name}!" },
-    es: { hello: "¡Hola, {name}!" },
-  },
+const settings = store({ locale: "en" });
+const t = i18n(settings, {
+  en: { hello: "Hello, {name}!" },
+  es: { hello: "¡Hola, {name}!" },
 });
-const t = i18n(i18nStore);
 
 t("hello", { name: "Ada" }); // "Hello, Ada!"
-i18nStore.locale = "es";
+settings.locale = "es";
 t("hello", { name: "Ada" }); // "¡Hola, Ada!"
 ```
 
-See [Localization](/i18n) for plurals, dates, money, and lazy locale JSON loading.
+See [Localization](/i18n) for plurals, dates, money, and languages that are loaded later.
 
 ## 🧭 React Router and Remix
 

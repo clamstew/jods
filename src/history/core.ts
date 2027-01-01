@@ -1,4 +1,4 @@
-import { bare, due, flush as tell, G, isPlain, NODE, note as before, raw, top, valueAt, wake } from "../core/store/engine";
+import { bare, due, flush as tell, G, isPlain, NODE, note as before, raw, top, valueAt } from "../core/store/engine";
 import { COMPUTED_SYMBOL } from "../core/computed-value";
 import { pulse } from "./pulse";
 import type { HistoryOptions } from "./types";
@@ -119,7 +119,7 @@ class Turn extends Map<any, [node: any, was: any, had: string[]]> implements Ste
         o.length = 0; // an empty place stays empty
         o.length = was.length;
         Object.assign(o, was);
-        wake(n);
+        n.wake();
         continue;
       }
       const now = Object.keys(o);
@@ -134,9 +134,9 @@ class Turn extends Map<any, [node: any, was: any, had: string[]]> implements Ste
         const a = Object.getOwnPropertyDescriptor(was, k)!, b = Object.getOwnPropertyDescriptor(o, k)!;
         if (Object.is(a.value, b.value) && a.get === b.get && a.set === b.set) continue;
         Object.defineProperty(o, k, a);
-        wake(n, k);
+        n.wake(k);
       }
-      if (same < now.length || same < keys.length) wake(n);
+      if (same < now.length || same < keys.length) n.wake();
     }
   }
 }

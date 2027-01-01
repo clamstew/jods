@@ -14,8 +14,8 @@ export const EXPORTS: Record<string, readonly string[]> = {
   "jods/stream": "attachSource fromLineStream SchemaLike stream StreamApply streamFromBroadcastChannel StreamFunctionSource StreamInto StreamOptions StreamSchema StreamSource StreamTeardown".split(" "),
   "jods/batch": "batch beginBatch commitBatch isBatchActive".split(" "),
   "jods/diff": "diff DiffResult".split(" "),
-  "jods/i18n": "i18n I18nMessages I18nState MessageTree PluralForms TranslateValues Translator".split(" "),
-  "jods/react": "computed ComputedValue createDebugger isComputed json onUpdate store Store StoreData StoreState Subscriber Unsubscribe UnwrapComputedValue useJods".split(" "),
+  "jods/i18n": "i18n I18nMessages I18nState Language MessageTree PluralForms TranslateValues Translator".split(" "),
+  "jods/react": "computed ComputedValue isComputed json onUpdate store Store StoreData StoreState Subscriber Unsubscribe UnwrapComputedValue useJods".split(" "),
   "jods/preact": "computed ComputedValue isComputed json onUpdate store Store StoreData StoreState Subscriber Unsubscribe UnwrapComputedValue useJods".split(" "),
   "jods/zod": "j jod".split(" "),
 };

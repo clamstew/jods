@@ -1,24 +1,17 @@
 /**
- * Optional localization helpers (`jods/i18n`).
+ * Optional localization (`jods/i18n`).
  *
- * Locale and message dictionaries live in an ordinary jods store (or any
- * plain object with the same shape). Call `t` during render so tracked
- * reads of `locale` / `messages` update UI when the locale changes.
- * Import from `jods/i18n` so unused apps pay 0 bytes on the main entry.
+ * Only the language is in a store, the texts are JSON. Call `t` while rendering, so that a component follows the language.
+ * Import from `jods/i18n`, so apps that do not use it pay 0 bytes.
  *
  * @example
  * ```ts
  * import { store } from "jods";
  * import { i18n } from "jods/i18n";
  * import en from "./locales/en.json";
- * import es from "./locales/es.json";
  *
- * const i18nStore = store({
- *   locale: "en",
- *   fallback: "en",
- *   messages: { en, es },
- * });
- * const t = i18n(i18nStore);
+ * const settings = store({ locale: "en" });
+ * const t = i18n(settings, { en, es: () => import("./locales/es.json") });
  * t("hello", { name: "Ada" });
  * ```
  *

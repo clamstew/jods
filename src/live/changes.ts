@@ -3,7 +3,7 @@
 // Every place in the data keeps its last change: the one with the highest number. So it does not matter in which order
 // changes arrive, or how often: all who know the same changes have the same data.
 // An undo is a message to yourself: it is made of new changes, and shown like those of somebody else.
-import { bare, G, isPlain, NODE, note, outside, top, valueAt, wake, type StoreSource } from "../core/store/engine";
+import { bare, G, isPlain, NODE, note, outside, top, valueAt, type StoreSource } from "../core/store/engine";
 import type { Step } from "../history/core";
 
 /**
@@ -278,7 +278,7 @@ const make = (store: any): Recorder => {
         G.live?.twice(e, k, d);
         note(n, k);
         x = v[k] = fresh(x);
-        wake(n, list ? undefined : k);
+        n.wake(list ? undefined : k);
       }
       c[k] = copy(x, s, e, k);
     }
@@ -546,7 +546,7 @@ const make = (store: any): Recorder => {
       note(n);
       o.length = 0;
       for (const x of next) o.push(x);
-      wake(n);
+      n.wake();
     }
   };
   const send = (): void => {

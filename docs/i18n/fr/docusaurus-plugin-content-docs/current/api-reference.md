@@ -227,23 +227,19 @@ batch(user, () => {
 
 `beginBatch(store)` et `commitBatch()` font la même chose en deux appels. Voir [Mises à jour par lots](/batch).
 
-### 🌍 `i18n(state)` (`jods/i18n`) {#i18n}
+### 🌍 `i18n(settings, languages)` (`jods/i18n`) {#i18n}
 
-Des traductions à partir d'un store. Quand `locale` change, tout ce qui a appelé `t()` se met à jour. Vous pouvez ajouter une langue à `messages` plus tard (par exemple après `await import("./locales/es.json")`) puis fixer `locale` ; voir [Localisation](/i18n) pour le motif JSON paresseux.
+Seule la langue est dans le store. Quand `locale` change, tout ce qui a appelé `t()` est redessiné. `es: () => import("./locales/es.json")` charge une langue quand quelqu'un la demande. La première sert quand un texte manque.
 
 ```js
 import { store } from "jods";
 import { i18n } from "jods/i18n";
 
-const i18nStore = store({
-  locale: "en",
-  fallback: "en",
-  messages: {
-    en: { hello: "Hello, {name}!" },
-    es: { hello: "¡Hola, {name}!" },
-  },
+const settings = store({ locale: "en" });
+const t = i18n(settings, {
+  en: { hello: "Hello, {name}!" },
+  es: { hello: "¡Hola, {name}!" },
 });
-const t = i18n(i18nStore);
 
 t("hello", { name: "Ada" }); // "Hello, Ada!"
 t.currency(19.99, "USD"); // "$19.99"

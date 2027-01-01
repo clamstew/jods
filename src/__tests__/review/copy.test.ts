@@ -27,10 +27,24 @@ describe("onUpdate: the change before stop()", () => {
   });
 });
 
-it.each(DOCS)("i18n in %s: the saved language is the one that is loaded at the start", (folder) => {
-  const text = page(folder, "i18n.md");
-  expect(text).toContain("setLocale(settings.locale)");
-  expect(text).not.toContain("setLocale(i18nStore.locale)"); // that is always the first value: "en"
+it.each(DOCS)("i18n in %s: the saved language is loaded at the start, and a new choice is saved", async (folder) => {
+  const text = page(folder, "i18n.md"), code = [...text.matchAll(/```js\n([^`]*)```/g)].map((m) => m[1]);
+  const setup = code.find((c) => c.includes("export const t = i18n("))!, save = code.find((c) => c.includes("persist(settings"))!;
+  const files = Object.fromEntries([...text.matchAll(/`locales\/(\w+)\.json`:\n\n```json\n([^`]*)```/g)].map((m) => [m[1], JSON.parse(m[2])]));
+  const body = setup.replace(/export const settings = .*\n/, save.replace(/^import .*$/m, ""))
+    .replace(/^import .*$/gm, "").replaceAll("export ", "").replace(/import\("\.\/locales\/(\w+)\.json"\)/g, 'load("$1")');
+  const loaded: string[] = [];
+  const load = async (name: string) => (loaded.push(name), { default: files[name] });
+  const run = new Function("store", "i18n", "persist", "en", "load", body + "\nreturn { settings, t };");
+  const { store } = await import("../../index"), { i18n } = await import("../../i18n"), { persist } = await import("../../persist");
+  localStorage.setItem("settings", '{"locale":"es"}');
+  const { settings, t } = run(store, i18n, persist, files.en, load);
+  expect(t("hello", { name: "Ada" })).toBe("Hello, Ada!"); // until it is there
+  await wait();
+  expect([t("hello", { name: "Ada" }), t("cart.items", { count: 2 }), loaded]).toEqual(["¡Hola, Ada!", "2 artículos", ["es"]]);
+  settings.locale = "en"; await wait();
+  expect([t("cart.items", { count: 2 }), localStorage.getItem("settings")!.trim()]).toEqual(["2 items", '{"locale":"en"}']);
+  localStorage.clear();
 });
 
 describe("update() that waits for a frame (guides/web-components-reference.md), in development", () => {

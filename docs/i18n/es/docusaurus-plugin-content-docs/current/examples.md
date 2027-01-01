@@ -151,27 +151,24 @@ Para guardar la lista, usa [`persist`](/guides/save-and-share), no `onUpdate`.
 
 ## 🌍 Localización (`jods/i18n`) {#localization-jodsi18n}
 
-Las cadenas en línea valen para una demo rápida. Con catálogos JSON reales, importa el idioma de reserva de forma estática y haz `import()` del resto bajo demanda para que el primer bundle no lleve todos los idiomas. Mira [Localización](/i18n).
+Aquí los textos están en el código. En una aplicación real, pon cada idioma en un archivo JSON que se carga cuando alguien lo pide: `es: () => import("./locales/es.json")`. Mira [Localización](/i18n).
 
 ```ts
 import { store } from "jods";
 import { i18n } from "jods/i18n";
 
-const i18nStore = store({
-  locale: "en",
-  messages: {
-    en: { hello: "Hello, {name}!" },
-    es: { hello: "¡Hola, {name}!" },
-  },
+const settings = store({ locale: "en" });
+const t = i18n(settings, {
+  en: { hello: "Hello, {name}!" },
+  es: { hello: "¡Hola, {name}!" },
 });
-const t = i18n(i18nStore);
 
 t("hello", { name: "Ada" }); // "Hello, Ada!"
-i18nStore.locale = "es";
+settings.locale = "es";
 t("hello", { name: "Ada" }); // "¡Hola, Ada!"
 ```
 
-Mira [Localización](/i18n) para plurales, fechas, dinero y la carga perezosa de JSON de idiomas.
+Mira [Localización](/i18n) para plurales, fechas, dinero e idiomas que se cargan después.
 
 ## 🧭 React Router y Remix
 

@@ -498,7 +498,7 @@ Otras ventanas, iframes y workers funcionan sin servidor, con un `BroadcastChann
 
 ### ¿Cómo traduzco mi app? {#translate}
 
-`jods/i18n`: guarda el idioma y los textos en un store, y llama a `t("hello")` al renderizar. También da formato a fechas, dinero y plurales. Un texto que falta viene del idioma `fallback`, o muestra su clave. [Más](./i18n)
+`jods/i18n`: el idioma está en un store, los textos están en archivos JSON, y llamas a `t("hello")` al renderizar. También da formato a fechas, dinero y plurales. Un texto que falta viene del primer idioma, o muestra su clave. [Más](./i18n)
 
 **Cuando el navegador traduce la página,** como ofrece Chrome, todo sigue como antes: los textos cambian y el foco se queda. Solo una lista de textos, `${s.tags}`, se queda como estaba: escribe `${s.tags.join(", ")}`, o un elemento para cada uno. Para un nombre o un código, usa `translate="no"`.
 

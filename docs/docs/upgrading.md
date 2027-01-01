@@ -23,6 +23,7 @@ These throw, and TypeScript shows them:
 | `todos.subscribe(fn)` | `onUpdate(todos, fn)` |
 | `todos.subscribe(fn, { skipInitialCall: true })` | `onUpdate(todos, fn)`, and [skip the first run](#skip-first) yourself |
 | `todos.getState()` | `json(todos)`. It is a copy, and a `Date` in it comes out as text. Read that from the store, `todos.due` |
+| `createDebugger()` of `jods/react` | Nothing. It only drew an empty `<div>`. To go back and forth through changes, use [`history()`](./time-travel-debugging) |
 
 ### These give no error {#no-error}
 
@@ -136,6 +137,7 @@ if (old) {
 - In React and Preact, `useJods(todos)` gives the same objects until something changes that the component reads. So an effect with `[rows]` that sets state does not run without end any more.
 - A page that the browser translates goes on changing. In version 6 its texts stood still from then on.
 - `rows.sort((a, b) => a.total - b.total)` works when `total` is a `computed()` in each row.
+- `i18n(settings, { en, es: () => import("./es.json") })` loads a language when somebody asks for it, and the texts are not in the store any more. The old form works too. See [Localization](./i18n).
 - Undo takes back only what was done on this page, not what came from other tabs or people.
 - Two tabs can change the same list at the same moment, and both changes stay. In version 6 one of them could be lost.
 

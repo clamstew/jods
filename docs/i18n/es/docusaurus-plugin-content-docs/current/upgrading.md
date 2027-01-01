@@ -23,6 +23,7 @@ Estos lanzan un error, y TypeScript los muestra:
 | `todos.subscribe(fn)` | `onUpdate(todos, fn)` |
 | `todos.subscribe(fn, { skipInitialCall: true })` | `onUpdate(todos, fn)`, y [salta la primera ejecución](#skip-first) tú mismo |
 | `todos.getState()` | `json(todos)`. Es una copia, y un `Date` sale en ella como texto. Léelo del store, `todos.due` |
+| `createDebugger()` de `jods/react` | Nada. Solo dibujaba un `<div>` vacío. Para ir adelante y atrás por los cambios, usa [`history()`](./time-travel-debugging) |
 
 ### Estos no dan error {#no-error}
 
@@ -136,6 +137,7 @@ if (old) {
 - En React y Preact, `useJods(todos)` da los mismos objetos hasta que cambia algo que el componente lee. Así que un efecto con `[rows]` que cambia el estado ya no se ejecuta sin fin.
 - Una página que el navegador traduce sigue cambiando. En la versión 6 sus textos se quedaban quietos desde ese momento.
 - `rows.sort((a, b) => a.total - b.total)` funciona cuando `total` es un `computed()` en cada fila.
+- `i18n(settings, { en, es: () => import("./es.json") })` carga un idioma cuando alguien lo pide, y los textos ya no están en el store. La forma anterior también funciona. Mira [Localización](./i18n).
 - Deshacer quita solo lo que se hizo en esta página, no lo que vino de otras pestañas o personas.
 - Dos pestañas pueden cambiar la misma lista en el mismo momento, y los dos cambios se quedan. En la versión 6 uno de ellos podía perderse.
 

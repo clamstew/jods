@@ -23,6 +23,7 @@ Ceux-ci lèvent une erreur, et TypeScript les montre :
 | `todos.subscribe(fn)` | `onUpdate(todos, fn)` |
 | `todos.subscribe(fn, { skipInitialCall: true })` | `onUpdate(todos, fn)`, et [sautez la première exécution](#skip-first) vous-même |
 | `todos.getState()` | `json(todos)`. C'est une copie, et un `Date` en sort comme texte. Lisez-le dans le store, `todos.due` |
+| `createDebugger()` de `jods/react` | Rien. Il ne dessinait qu'un `<div>` vide. Pour avancer et reculer dans les changements, utilisez [`history()`](./time-travel-debugging) |
 
 ### Ceux-ci ne donnent pas d'erreur {#no-error}
 
@@ -136,6 +137,7 @@ if (old) {
 - Dans React et Preact, `useJods(todos)` donne les mêmes objets jusqu'à ce que change quelque chose que le composant lit. Un effet avec `[rows]` qui change l'état ne s'exécute donc plus sans fin.
 - Une page que le navigateur traduit continue de changer. En version 6, ses textes ne bougeaient plus à partir de là.
 - `rows.sort((a, b) => a.total - b.total)` fonctionne quand `total` est un `computed()` dans chaque ligne.
+- `i18n(settings, { en, es: () => import("./es.json") })` charge une langue quand quelqu'un la demande, et les textes ne sont plus dans le store. L'ancienne forme marche aussi. Voir [Localisation](./i18n).
 - Annuler ne retire que ce qui a été fait sur cette page, pas ce qui est venu d'autres onglets ou personnes.
 - Deux onglets peuvent changer la même liste au même moment, et les deux changements restent. Dans la version 6, l'un d'eux pouvait se perdre.
 

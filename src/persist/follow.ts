@@ -1,5 +1,5 @@
 import { COMPUTED_SYMBOL } from "../core/computed-value";
-import { bare, NODE, raw, valueAt, wake } from "../core/store/engine";
+import { bare, NODE, raw, valueAt } from "../core/store/engine";
 
 export const text = JSON.stringify;
 /** 1: an object, 2: a list, 0: anything else */
@@ -46,7 +46,7 @@ export const also = (step: any, turn: any, steps: any[]): void => {
     for (let i = 9; i-- && !live.has(b) && old.has(b); ) b = old.get(b);
     if (b !== o || live.has(a)) continue;
     follow(a, was, o, true);
-    wake(n.s.wrap(a)[NODE]);
+    n.s.wrap(a)[NODE].wake();
   }
 };
 

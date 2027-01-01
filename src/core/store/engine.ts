@@ -183,26 +183,6 @@ export const link = (w: Watcher): void => {
 };
 /** Before each write to the object of `n`: of this key, or of all of a list. gone: it is deleted. */
 export const note = (n: any, key?: PropertyKey, value?: any, gone?: boolean) => top(n.s).i?.forEach((f) => f(n, key, value, gone));
-/** Without a key everything in it can be new. keys: this one was not there before, or it is gone. */
-export const wake = (n: Node, key?: PropertyKey, keys?: boolean): void => {
-  const s = top(n.s), gen = (n.t = s.t = ++G.gen);
-  if (key !== undefined) {
-    n.k ||= { __proto__: null };
-    n.k[key] = gen;
-    if (keys) n.k[KEYS] = gen;
-  } else {
-    n.k = 0;
-    n.a = gen;
-  }
-  const copy = G.copies?.get(n.o), frozen = thawed?.get(n.o);
-  if (frozen) frozen.of = undefined;
-  if (copy) {
-    copy.old = 1;
-    if (copy.up) G.round++;
-  }
-  due(s);
-  s.e?.forEach((f) => f());
-};
 /** Asks all who listen, once, when the code that writes now is done. */
 export const due = (s: any = page) => {
   dirty.add(s);
@@ -326,9 +306,25 @@ class Node implements Source {
     this.t = 0;
     this.x = new Proxy(o, this);
   }
-  /** Draws again who read `k`, without a change: nothing is saved, sent or taken back. */
-  wake(k: PropertyKey): void {
-    wake(this, k);
+  /** Who read `key` is asked again. Without a key everything in it can be new. keys: this one was not there before, or it is gone. */
+  wake(key?: PropertyKey, keys?: boolean): void {
+    const s = top(this.s), gen = (this.t = s.t = ++G.gen);
+    if (key !== undefined) {
+      this.k ||= { __proto__: null };
+      this.k[key] = gen;
+      if (keys) this.k[KEYS] = gen;
+    } else {
+      this.k = 0;
+      this.a = gen;
+    }
+    const copy = G.copies?.get(this.o), frozen = thawed?.get(this.o);
+    if (frozen) frozen.of = undefined;
+    if (copy) {
+      copy.old = 1;
+      if (copy.up) G.round++;
+    }
+    due(s);
+    s.e?.forEach((f) => f());
   }
   v(k: any) {
     return k === ALL ? this.t : this.k?.[k] || this.a;
@@ -346,7 +342,7 @@ class Node implements Source {
           if (process.env.NODE_ENV !== "production") args.forEach((a, i) => (k === "splice" && i < 2) || typeof a === "function" || checkStoreStateSerializable(a, path(this.s, o, o.length + i), this.s));
           note(this, undefined, args);
           const out = v.apply(o, args);
-          wake(this);
+          this.wake();
           return this.s.wrap(out); // what pop(), shift() and splice() take out is often changed and put back
         };
       // It looks in the objects themselves: a row from useJods() is found too, and through the proxies each look would take 20 times as long
@@ -374,7 +370,7 @@ class Node implements Source {
     note(this, k, v);
     if (old?.set) old.set.call(this.x, v); // it can write other keys too
     else if (!Reflect.set(o, k, v)) return false;
-    wake(this, k, !old);
+    this.wake(k, !old);
     return true;
   }
   deleteProperty(o: any, k: string) {
@@ -382,7 +378,7 @@ class Node implements Source {
     if (had) note(this, k, undefined, true);
     if (!Reflect.deleteProperty(o, k)) return false;
     // The numbers of keys that are gone do not pile up: once in a while everything in it counts as new
-    if (had) wake(this, (this.z = -~this.z!) % 999 ? k : undefined, true);
+    if (had) this.wake((this.z = -~this.z!) % 999 ? k : undefined, true);
     return true;
   }
   has(o: any, k: PropertyKey) {

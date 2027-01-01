@@ -52,8 +52,8 @@ function supportedBy(jods: (typeof PACKAGES)[number], code: string): boolean {
   for (const match of code.matchAll(/from "(jods(?:\/[^"]*)?)"/g)) {
     const key = match[1] === "jods" ? "." : `.${match[1].slice("jods".length)}`;
     if (!(key in exports)) return false;
-    // Before jods 7.0, the one that brought jods/live, persist() took other arguments
-    if (key === "./persist" && !("./live" in exports)) return false;
+    // Before jods 7.0, the one that brought jods/live, persist() and i18n() took other arguments
+    if ((key === "./persist" || key === "./i18n") && !("./live" in exports)) return false;
   }
   const has = Object.keys(createRequire(import.meta.url)(jods));
   const names = [...code.matchAll(/import \{([^}]*)\} from "jods"/g)].flatMap((match) => match[1].split(",").map((name) => name.trim()));

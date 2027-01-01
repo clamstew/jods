@@ -33,7 +33,3 @@ export type { Store, StoreState, StoreData } from "./core";
 
 // React-specific hooks
 export { useJods } from "./frameworks/react/useJods";
-
-// Export debugger component
-import { createDebugger } from "./frameworks/react/debugger";
-export { createDebugger };

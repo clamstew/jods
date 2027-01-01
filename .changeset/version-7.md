@@ -18,6 +18,10 @@ Version 7: one counter in the core instead of lists of listeners. The store is 0
 
 **`useJods()` gives the same objects until something changes that the component reads,** in React and in Preact. An effect with `[rows]` that sets state ran without end before.
 
+**A translation keeps only the language in the store.** `i18n(settings, { en, es: () => import("./es.json") })` of `jods/i18n` loads a language when somebody asks for it, and then draws everything that used `t()` once. Keys have types. `i18n(state)` with the texts in the store works as before. The entry is 0.2 kB larger.
+
+**`createDebugger()` of `jods/react` is gone.** It only drew an empty `<div>`.
+
 **`batch()` draws the page before it returns.** It is not needed any more for one call instead of many.
 
 **`jods/persist` has one function.** `persist(todos, "todos")` keeps a store on this device, with the same call as in `jods/persist/local`, and what version 6 has saved under that key is loaded. It adds 1.8 kB (gzip). Two tabs can change the same list at the same moment and both changes stay, and `history()` takes back only what was done in this tab:
