@@ -11,7 +11,7 @@ persist(board, "board");           // after a reload, in other tabs, offline
 const live = sync(board, "/live"); // everybody else. live.open, live.waiting
 ```
 
-An app that only saves takes the small `persist()` from `jods/persist`: the same call, plain JSON, and it loads what 6.x has saved.
+An app that only saves takes `persist()` from `jods/live`: `persist(board, "board")`.
 
 - **Build with it:** [USAGE.md](./USAGE.md), one page
 - **Try it:** `pnpm build` in the root, then `node make.mjs` in `page/`, and open `page/out/index.html`. That is two phones side by side, each with an airplane mode and its own Undo
@@ -110,7 +110,7 @@ The first load of these rows: 166 ms, 1.2 MB of text.
 
 - **A subscriber runs once, a moment later,** not inside the line that writes. A test can call `flush()`
 - **`store.subscribe()` and `store.getState()` are gone:** `onUpdate(store, fn)`, `json(store)`
-- **Saving and sharing are new.** Only on this device: `persist(todos, "todos")` from `jods/persist`. Also for other people: the same call and `sync(todos, "/live")` from `jods/live`. `jods/sync` and the parts of `jods/persist` (`/local`, `/session`, `/filter` …) are gone
+- **Saving and sharing are new.** Only on this device: `persist(todos, "todos")` from `jods/live`. Also for other people: the same call and `sync(todos, "/live")` from `jods/live`. `jods/sync` and `jods/persist` are gone
 
 And two short forms, which are new: a component can be a function, `define("my-app", () => html`…`)`, and `jods/web` has all that a page needs in one import.
 
