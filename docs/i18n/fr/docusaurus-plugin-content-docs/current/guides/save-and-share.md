@@ -65,12 +65,13 @@ Ce qu'une version plus ancienne de votre application a enregistré est chargé t
 localStorage.getItem("todos.backup")
 ```
 
-**Se déconnecter :** retirez les clés qui commencent par `jods:` et finissent par `/settings`, écrivez une clé que seule la déconnexion change, puis `location.reload()`. Le même clic change aussi des données, comme `app.user = null` ? Alors appelez d'abord `flush()`, sinon ce changement enregistre tout de nouveau. Les autres onglets ouverts ont encore les données. Avec cette ligne, une fois dans votre application, ils partent aussi. N'écoutez pas une clé `jods:` retirée : un enregistrement normal retire les anciennes clés quand il les réunit.
+**Se déconnecter :** retirez les clés qui commencent par `jods:` et finissent par `/settings`, retirez aussi `settings.backup`, écrivez une clé que seule la déconnexion change, puis `location.reload()`. Le même clic change aussi des données, comme `app.user = null` ? Alors appelez d'abord `flush()`, sinon ce changement enregistre tout de nouveau. Les autres onglets ouverts ont encore les données. Avec cette ligne, une fois dans votre application, ils partent aussi. N'écoutez pas une clé `jods:` retirée : un enregistrement normal retire les anciennes clés quand il les réunit.
 
 ```js
 for (const key of Object.keys(localStorage)) {
   if (key.startsWith("jods:") && key.endsWith("/settings")) localStorage.removeItem(key);
 }
+localStorage.removeItem("settings.backup");
 localStorage.setItem("signed-out", String(Date.now()) + Math.random());
 location.reload();
 ```

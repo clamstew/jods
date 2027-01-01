@@ -200,7 +200,7 @@ La 7.0 fournit `jods/live` pour enregistrer et partager. Un store qui n'est que 
 | Pas de clé, comme `persist(todos)` | Il faut une clé. La version 6 prenait `"jods"`. `persist(todos, "jods")` de `jods/live` ne charge pas ce JSON. [Reprenez-le](#saved-data) |
 | `debounceMs`, `throttleMs` | Rien. Il est enregistré quand le code qui change quelque chose a fini |
 | `onError` | `persist(todos, "todos", localStorage, onError)` de `jods/live`. `onError` est `(error: Error) => void` et reçoit un `Error` quand une ligne enregistrée est abîmée. Si `onError` lève une erreur, les autres lignes enregistrées se chargent quand même. [`open`](./guides/save-and-share#on-this-device) de ce que `persist()` rend vaut `false` tant que rien ne peut être enregistré |
-| `clearPersisted()` | Retirez les clés qui commencent par `jods:` et finissent par `/todos`, puis `location.reload()`. Si le même clic change aussi des données, appelez d'abord `flush()` |
+| `clearPersisted()` | Retirez les clés qui commencent par `jods:` et finissent par `/todos`, retirez aussi `todos.backup`, puis `location.reload()`. Si le même clic change aussi des données, appelez d'abord `flush()` |
 | Un test dans Node qui enregistre | Il lui faut une page, par exemple de `jsdom` ou `linkedom`. Sans `document`, `persist()` ne fait rien |
 | `sync(socket, todos)` de `jods/sync`, et un serveur qui transmet les messages | `sync(todos, "/live")` sur la page, et `serve(todos, socket)` de `jods/live/server` sur le serveur |
 | `protect`, `allowKeys`, `validateSchema` | [`canWrite`](./guides/save-and-share#who-may) sur le serveur. Ce que les autres ne doivent pas voir va dans un autre store |

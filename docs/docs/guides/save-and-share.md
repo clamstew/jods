@@ -65,12 +65,13 @@ What an older version of your app saved is loaded as it is. So if your page cann
 localStorage.getItem("todos.backup")
 ```
 
-**Sign out:** take out the keys that begin with `jods:` and end with `/settings`, write a key that only sign-out changes, and then `location.reload()`. Does the same click change data too, as `app.user = null`? Then call `flush()` first, or that change saves everything again. Other open tabs still have the data. With this line, once in your app, they go too. Do not listen for a removed `jods:` key: a normal save takes old keys out when it joins them.
+**Sign out:** take out the keys that begin with `jods:` and end with `/settings`, take out `settings.backup` too, write a key that only sign-out changes, and then `location.reload()`. Does the same click change data too, as `app.user = null`? Then call `flush()` first, or that change saves everything again. Other open tabs still have the data. With this line, once in your app, they go too. Do not listen for a removed `jods:` key: a normal save takes old keys out when it joins them.
 
 ```js
 for (const key of Object.keys(localStorage)) {
   if (key.startsWith("jods:") && key.endsWith("/settings")) localStorage.removeItem(key);
 }
+localStorage.removeItem("settings.backup");
 localStorage.setItem("signed-out", String(Date.now()) + Math.random());
 location.reload();
 ```

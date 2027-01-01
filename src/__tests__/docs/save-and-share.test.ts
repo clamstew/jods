@@ -222,8 +222,10 @@ describe("on this device, with jods/live", () => {
     list.secret = "mine";
     flush();
     localStorage.setItem("keep", "yes");
+    localStorage.setItem("settings.backup", "mine");
     run(block("on-this-device", 5), { localStorage, location: { reload() {} } });
     expect(localStorage.getItem("signed-out")).toBeTruthy();
+    expect(localStorage.getItem("settings.backup")).toBe(null);
     for (const type of ["pagehide", "beforeunload"]) window.dispatchEvent(new Event(type));
     document.dispatchEvent(new Event("visibilitychange"));
     flush();
