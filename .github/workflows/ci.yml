@@ -148,7 +148,7 @@ jobs:
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
         with:
-          package_json_file: docs/package.json
+          version: 10.11.0
           run_install: false
 
       - name: Get pnpm store directory
@@ -160,9 +160,14 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ env.STORE_PATH }}
-          key: ${{ runner.os }}-docs-pnpm-store-${{ hashFiles('docs/pnpm-lock.yaml') }}
+          key: ${{ runner.os }}-docs-pnpm-store-${{ hashFiles('pnpm-lock.yaml', 'docs/pnpm-lock.yaml') }}
           restore-keys: |
             ${{ runner.os }}-docs-pnpm-store-
+
+      - name: Install and build the root package
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
 
       - name: Install docs dependencies
         run: |
