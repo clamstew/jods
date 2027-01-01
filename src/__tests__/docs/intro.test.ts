@@ -21,7 +21,7 @@ it("the introduction works as written", async () => {
   function add() {
     const text = form.text.trim();
     if (!text) return;
-    todos.items.push({ id: crypto.randomUUID(), text, done: false });
+    todos.items.push({ id: crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2), text, done: false });
     form.text = "";
   }
   class TodoApp extends JodsElement {
@@ -53,7 +53,7 @@ it("the introduction works as written", async () => {
   flush();
   expect(el.querySelector("p")!.textContent).toBe("0 left");
 
-  todos.items.push({ id: crypto.randomUUID(), text: "milk", done: false });
+  todos.items.push({ id: crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2), text: "milk", done: false });
   flush();
   expect(todos.left).toBe(1);
   todos.items[0].done = true;

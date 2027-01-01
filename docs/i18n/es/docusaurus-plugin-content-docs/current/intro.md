@@ -31,7 +31,7 @@ const form = store({ text: "" });
 function add() {
   const text = form.text.trim();
   if (!text) return;
-  todos.items.push({ id: crypto.randomUUID(), text, done: false });
+  todos.items.push({ id: crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2), text, done: false });
   form.text = "";
 }
 
@@ -67,6 +67,8 @@ TodoApp.define("todo-app");
 
 Eso es una aplicación completa. Añade una tarea y solo cambia la lista. No hay acciones, reducers ni setters que aprender, y no tienes que suscribirte ni limpiar nada. El marcado es `jods/h`. `jods/html` escribe la misma página con plantillas. `jods/element` es la clase debajo de los dos. Para compartir la lista con otras personas, añade `sync()` de `jods/live`.
 
+`crypto.randomUUID()` necesita HTTPS o localhost, y un entorno reciente. Si no: `Math.random().toString(36).slice(2)`.
+
 ## Instalación
 
 ```bash
@@ -75,14 +77,14 @@ npm install jods
 
 Para probarlo en un proyecto real, sigue el [inicio rápido](./tutorials/quickstart). Se tarda entre 5 y 10 minutos.
 
-**Navegadores:** Chrome y Edge 93, Firefox 92, Safari 15.4, o posteriores. El CSS en `static styles` necesita Firefox 101 o Safari 16.4. **Node:** 18 o posterior.
+**Navegadores:** Chrome y Edge 93, Firefox 92, Safari 15.4, o posteriores. El CSS en `static styles` necesita Firefox 101 o Safari 16.4. **Node:** 18 o posterior. `crypto.randomUUID()` necesita HTTPS o localhost.
 
 ## Valores que dependen de otros
 
 `left` es un `computed()` en el store. Lee `todos.left` como cualquier otra clave.
 
 ```js
-todos.items.push({ id: crypto.randomUUID(), text: "milk", done: false });
+todos.items.push({ id: crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2), text: "milk", done: false });
 todos.left; // 1
 todos.items[0].done = true;
 todos.left; // 0
