@@ -170,7 +170,7 @@ XCounter.define("x-counter");
 
 ## `static props` {#static-props}
 
-Declara props por instancia con un objeto plano de valores por defecto. Los tipos salen de `typeof` sobre cada default. Las claves primitivas se convierten en propiedades reactivas de instancia y atributos observados en kebab-case. Las claves de tipo objeto, `null`, `undefined` y función se quedan solo en JS. Úsalo para pasar props de padre a hijo.
+Declara props por instancia con un objeto plano de valores por defecto. Los tipos salen de `typeof` sobre cada default. Las claves primitivas se convierten en propiedades reactivas de instancia y atributos observados en kebab-case. Las claves de tipo objeto, `null`, `undefined` y función se quedan solo en JS. Úsalo para pasar props de padre a hijo. El propio elemento se renderiza de nuevo cuando cambia una prop. Otro elemento que la lee, por ejemplo con `ancestor()`, no: lo que ambos necesitan va en un store.
 
 ```js
 // badge-card.ts

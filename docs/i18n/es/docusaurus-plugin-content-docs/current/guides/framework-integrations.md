@@ -46,7 +46,7 @@ export function Profile() {
 - **Listas de claves.** `Object.keys()`, `in` y un spread siguen las claves string que se añaden o se borran. Las claves Symbol no cuentan. Ver [Claves Symbol](../api-reference#store).
 - **Cada cambio.** Con `const state = useJods(user)`, `json(state)` lo lee todo, así que el componente se vuelve a renderizar tras cualquier cambio, también los anidados. Úsalo solo cuando quieras eso.
 - **Solo durante el render.** Una lectura en un efecto o en un manejador de clic no añade una clave seguida.
-- **`React.memo` y las listas:** `user.tags.push("new")` mantiene el mismo array, así que un hijo con `memo` que recibe `tags` no se renderiza. Pásale los valores que muestra, o dale su propio `useJods()` con un selector.
+- **`React.memo` y los efectos:** `useJods(user)` da objetos y listas nuevos en cada render. Así que un hijo con `memo` que recibe `tags` se renderiza cada vez, y un efecto con `[tags]` se ejecuta cada vez, sin fin si cambia el estado. Pasa los valores, por ejemplo `tags.length`, o usa un selector: `useJods(user, u => u.tags)` da la misma lista hasta que algo cambia en ella.
 
 Para guardar el store, llama a [`persist()`](./save-and-share) junto a él. React 18 o posterior (`useSyncExternalStore` desde `"react"`).
 
@@ -93,6 +93,5 @@ jods está hecho para el navegador. Un store que vive en un módulo del servidor
 
 1. El componente lee el store directamente, sin `useJods()`.
 2. El store se crea dentro del componente.
-3. Un hijo con `React.memo` recibe una lista que se cambió en su sitio.
-4. Un hijo se dibuja más tarde por su cuenta, y entonces lee algo nuevo de una fila que recibió como prop: abre detalles con un `useState`, llega con `lazy()`, o una lista solo dibuja las filas visibles. Dale a ese hijo su propio `useJods()`.
-5. Una fila se guarda en `useState`. Es la de un render anterior. Guarda su id, y busca la fila en lo que devuelve `useJods()`.
+3. Un hijo se dibuja más tarde por su cuenta, y entonces lee algo nuevo de una fila que recibió como prop: abre detalles con un `useState`, llega con `lazy()`, o una lista solo dibuja las filas visibles. Dale a ese hijo su propio `useJods()`.
+4. Una fila se guarda en `useState`. Es la de un render anterior. Guarda su id, y busca la fila en lo que devuelve `useJods()`.

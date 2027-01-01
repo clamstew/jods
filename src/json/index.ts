@@ -91,7 +91,10 @@ function copy(v: any, seen: Map<any, any>, root: any, own?: boolean | 0 | 1): an
           by = 1;
           x = x.call("set" in x ? v : root); // set: it was a `get`. Its `this` is the object that has it, also in a getState()
         }
-        x = copy(G.cur ? x : part(x), seen, root, by); // nobody notes it: no need to go through the proxies. A store inside stays one: its getters need it as `this`
+        // Nobody notes it: no need to go through the proxies. A store inside stays one: its getters need it as `this`.
+        // A row that a computed value took from a store is not its own: given on as it is, the copy would change with the store
+        const bare = G.cur ? x : part(x);
+        x = copy(bare, seen, root, bare === x && by);
         if (notes) G.cur = null;
         if (inside) {
           if (by || typeof is === "function" || live) inside = false;

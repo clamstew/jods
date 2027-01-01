@@ -30,7 +30,8 @@ settings.theme = "dark"; // toujours sombre après un rechargement
 - **Dès le premier changement, tout le store est enregistré.** Si vous changez plus tard `size: 16` dans le code, ceux qui ont déjà changé quelque chose gardent 16. Les textes et les options qui appartiennent à votre code restent donc hors du store.
 - **Les onglets avec le même nom se suivent tout de suite.** Si deux d'entre eux changent des choses différentes, [les deux changements restent](#two-people).
 - **C'est du JSON que vous pouvez lire,** sous ce nom : `JSON.parse(localStorage.settings)`. Un test peut l'y écrire avant d'ouvrir la page. S'il manque quelque chose avec quoi le code commence, `jods.gone` y dit quoi. Ce que la version 6 a enregistré est chargé aussi.
-- Les fonctions ne sont pas enregistrées, et les valeurs de `computed()` sont recalculées. Une date revient en texte.
+- Les fonctions ne sont pas enregistrées. Un `computed()` que votre code met dans le store est de nouveau là après un rechargement, mais pas celui d'une ligne que quelqu'un a ajoutée. Pour une valeur de chaque ligne, écrivez une fonction, `const total = line => line.price * line.count`, et affichez `total(line)`.
+- Une date revient en texte.
 - Il utilise `localStorage`, qui contient environ 5 Mo. Seulement jusqu'à la fermeture de l'onglet : `persist(draft, "draft", sessionStorage)`.
 - Chaque changement écrit tout le store. Avec 1 000 lignes, cela prend environ une demi-milliseconde, avec 10 000 lignes 6.
 - `persist()` rend une fonction qui l'arrête. Ce que vous avez changé juste avant est encore enregistré.

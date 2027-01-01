@@ -37,7 +37,7 @@ const put = (to: any, from: any, keys: string[]): any => {
   }
   return to;
 };
-const copy = (o: any, keys = Object.keys(o)): any => (Array.isArray(o) ? [...o] : put({}, o, keys));
+const copy = (o: any, keys = Object.keys(o)): any => (Array.isArray(o) ? o.slice() : put({}, o, keys));
 const list = (v: any) => typeof v === "object" && v && !v[NODE] && isPlain(v);
 /** A Date as the text that is saved of it. */
 const day = (v: any) => (v instanceof Date ? v.toJSON() || v + "" : v);
@@ -57,7 +57,7 @@ class Turn extends Map<any, [node: any, was: any, had: string[]]> implements Ste
       const had = Object.keys(o);
       this.set(o, [n, copy(o, had), had]);
     }
-    if (key === undefined) this.wrote!.set(o, 0);
+    if (key === undefined || key === "length") this.wrote!.set(o, 0); // length: what is behind it is gone too
     else if (keys) keys.add(key);
     else if (keys !== 0) this.wrote!.set(o, new Set([key]));
   }
@@ -68,7 +68,7 @@ class Turn extends Map<any, [node: any, was: any, had: string[]]> implements Ste
     const keys = this.wrote?.get(b);
     for (const k of Array.isArray(a) && a.length !== b.length ? ["length"] : keys && this.get(b)![1] === a ? keys : Object.keys(a).concat(Object.keys(b).filter((k) => !Object.hasOwn(a, k)))) {
       const x = raw(valueAt(a, k)), y = raw(valueAt(b, k));
-      if (!(k in a && k in b && this.same(x, y, before, deep)) && (!stays(x, y) || (!(k in a) && before && this.get(b)?.[2].includes(k))) && out.push(k) && one) break;
+      if ((k in a || k in b) && !(k in a && k in b && this.same(x, y, before, deep)) && (!stays(x, y) || (!(k in a) && before && this.get(b)?.[2].includes(k))) && out.push(k) && one) break;
     }
     return out;
   }
@@ -116,6 +116,7 @@ class Turn extends Map<any, [node: any, was: any, had: string[]]> implements Ste
       before(n); // for another history, this is a write like any other
       had[1] = copy(o);
       if (Array.isArray(o)) {
+        o.length = 0; // an empty place stays empty
         o.length = was.length;
         Object.assign(o, was);
         wake(n);

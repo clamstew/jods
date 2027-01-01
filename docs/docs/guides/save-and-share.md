@@ -30,7 +30,8 @@ settings.theme = "dark"; // still dark after a reload
 - **From the first change on, the whole store is saved.** If you change `size: 16` in the code later, whoever has changed something before keeps 16. So texts and options that belong to your code stay outside of the store.
 - **Tabs with the same name follow each other at once.** If two of them change different things, [both stay](#two-people).
 - **It is JSON that you can read,** under this name: `JSON.parse(localStorage.settings)`. A test can write it there before the page opens. If something is gone that the code begins with, `jods.gone` in it says what. What version 6 has saved is loaded too.
-- Functions are not saved, and `computed()` values are computed again. A date comes back as text.
+- Functions are not saved. A `computed()` that your code puts into the store is there again after a reload, but not one in a row that somebody has added. For a value of each row write a function, `const total = line => line.price * line.count`, and show `total(line)`.
+- A date comes back as text.
 - It uses `localStorage`, which holds about 5 MB. Only until the tab is closed: `persist(draft, "draft", sessionStorage)`.
 - Each change writes the whole store. With 1,000 rows that takes about half a millisecond, with 10,000 rows 6.
 - `persist()` gives back a function that ends it. What you changed right before that is still saved.

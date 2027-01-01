@@ -91,7 +91,7 @@ class CartCount extends JodsElement {
 | `debounceMs`, `throttleMs` | Rien. Il est enregistré quand le code qui change quelque chose a fini |
 | `onError` | [`open`](./guides/save-and-share#on-this-device) de ce que `persist()` rend vaut `false` tant que rien ne peut être enregistré |
 | `clearPersisted()` | `localStorage.clear()`, puis `location.reload()`. Si le même clic change aussi des données, appelez d'abord `flush()` |
-| Un test dans Node qui enregistre | Il lui faut une page, par exemple de `jsdom`. Sans `document`, `persist()` ne fait rien |
+| Un test dans Node qui enregistre | Il lui faut une page, par exemple de `jsdom` ou `linkedom`. Sans `document`, `persist()` ne fait rien |
 | `sync(socket, todos)` de `jods/sync`, et un serveur qui transmet les messages | `sync(todos, "/live")` sur la page, et `serve(todos, socket)` de `jods/live/server` sur le serveur |
 | `protect`, `allowKeys`, `validateSchema` | [`canWrite`](./guides/save-and-share#who-may) sur le serveur. Ce que les autres ne doivent pas voir va dans un autre store |
 | `sync(new BroadcastChannel("todos"), todos)`, `syncWithBroadcastChannel()` | `persist()` seul le fait déjà, ou `sync(todos, new BroadcastChannel("todos"))` |

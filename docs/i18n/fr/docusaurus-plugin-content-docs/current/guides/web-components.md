@@ -306,6 +306,8 @@ La page ne se recharge pas : `@submit` sur un formulaire sans `action` ni `metho
 
 `.value=` remet la valeur du champ à chaque rendu. Si le store ne suit pas avec `@input` ou `@change`, le rendu suivant remet l'ancienne valeur, et un `<select>` revient à son ancien choix. Dans un `<select multiple>`, chaque option a le sien : `<option .selected=${s.tags.includes(tag)}>`, et `@change` prend `Array.from(event.target.selectedOptions, (o) => o.value)`.
 
+**Une écriture qui ne change rien ne rend rien.** Avec `s.count = Math.min(10, event.target.valueAsNumber)` et déjà 10 dans le store, le champ garde le 500 que quelqu'un a tapé. Écrivez ensuite `event.target.value = s.count`.
+
 Pour un formulaire avec un bouton Enregistrer, ne donnez que la valeur de départ, avec `value=` et `?selected=`, et lisez les champs à l'envoi. Le formulaire peut alors aussi afficher d'autres choses qui changent :
 
 ```js

@@ -91,7 +91,7 @@ class CartCount extends JodsElement {
 | `debounceMs`, `throttleMs` | Nothing. It is saved when the code that changes something is done |
 | `onError` | [`open`](./guides/save-and-share#on-this-device) of what `persist()` gives back is `false` while nothing can be saved |
 | `clearPersisted()` | `localStorage.clear()`, and then `location.reload()`. If the same click changes data too, call `flush()` first |
-| A test in Node that saves | It needs a page, for example from `jsdom`. Where there is no `document`, `persist()` does nothing |
+| A test in Node that saves | It needs a page, for example from `jsdom` or `linkedom`. Where there is no `document`, `persist()` does nothing |
 | `sync(socket, todos)` from `jods/sync`, and a server that passes messages on | `sync(todos, "/live")` on the page, and `serve(todos, socket)` from `jods/live/server` on the server |
 | `protect`, `allowKeys`, `validateSchema` | [`canWrite`](./guides/save-and-share#who-may) on the server. What others should not see goes into another store |
 | `sync(new BroadcastChannel("todos"), todos)`, `syncWithBroadcastChannel()` | `persist()` alone does that, or `sync(todos, new BroadcastChannel("todos"))` |

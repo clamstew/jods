@@ -30,7 +30,8 @@ settings.theme = "dark"; // sigue oscuro después de recargar
 - **Desde el primer cambio se guarda el store entero.** Si más tarde cambias `size: 16` en el código, quien ya cambió algo antes sigue con 16. Por eso los textos y las opciones que pertenecen a tu código se quedan fuera del store.
 - **Las pestañas con el mismo nombre se siguen al momento.** Si dos de ellas cambian cosas distintas, [los dos cambios se quedan](#two-people).
 - **Es JSON que puedes leer,** con este nombre: `JSON.parse(localStorage.settings)`. Una prueba puede escribirlo ahí antes de abrir la página. Si falta algo con lo que empieza el código, `jods.gone` dice ahí qué es. Lo que guardó la versión 6 también se carga.
-- Las funciones no se guardan, y los valores de `computed()` se calculan de nuevo. Una fecha vuelve como texto.
+- Las funciones no se guardan. Un `computed()` que tu código pone en el store vuelve a estar ahí después de recargar, pero no uno en una fila que alguien añadió. Para un valor de cada fila escribe una función, `const total = line => line.price * line.count`, y muestra `total(line)`.
+- Una fecha vuelve como texto.
 - Usa `localStorage`, donde caben unos 5 MB. Solo hasta que se cierre la pestaña: `persist(draft, "draft", sessionStorage)`.
 - Cada cambio escribe el store entero. Con 1.000 filas tarda más o menos medio milisegundo, con 10.000 filas 6.
 - `persist()` devuelve una función que lo termina. Lo que cambiaste justo antes también se guarda.

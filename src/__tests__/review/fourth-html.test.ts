@@ -1,0 +1,66 @@
+import { describe, expect, it } from "vitest";
+import { html, render } from "../../html";
+
+// Found with a back office for a small shop: a price of 1.05 became 15
+describe("a number in a field", () => {
+  const draw = (root: HTMLElement, n: unknown) => render(root, html`<input .value=${n} />`);
+  const field = (n: unknown) => {
+    const root = document.createElement("div");
+    draw(root, n);
+    return { root, input: root.querySelector("input")! };
+  };
+
+  it("keeps what somebody types as long as it is that number", () => {
+    const { root, input } = field(1);
+    for (const text of ["1.", "1.0", "01"]) {
+      input.value = text;
+      draw(root, 1); // somebody else changed something in this component
+      expect(input.value).toBe(text);
+    }
+    draw(root, 1.5);
+    expect(input.value).toBe("1.5");
+    input.value = "-0";
+    draw(root, -0);
+    expect(input.value).toBe("-0");
+    input.value = "-";
+    draw(root, NaN);
+    expect(input.value).toBe("-");
+    draw(root, 7);
+    expect(input.value).toBe("7");
+  });
+
+  it("does not write NaN again, as that takes a '-' away in valueAsNumber", () => {
+    const root = document.createElement("div"), sets: number[] = [];
+    const view = (n: number) => render(root, html`<input type="number" .valueAsNumber=${n} />`);
+    view(1);
+    let now = 1;
+    Object.defineProperty(root.querySelector("input")!, "valueAsNumber", { get: () => now, set: (n) => sets.push((now = n)) });
+    now = NaN; // somebody typed "-"
+    view(NaN);
+    view(NaN);
+    expect(sets).toEqual([]);
+    view(-5);
+    expect(sets).toEqual([-5]);
+  });
+
+  it("an empty field is no 0", () => {
+    const { root, input } = field(5);
+    input.value = "";
+    draw(root, 0);
+    expect(input.value).toBe("0");
+    draw(root, null);
+    expect(input.value).toBe("");
+  });
+});
+
+it("null in a <select> is the option without a value, as with value=", () => {
+  const root = document.createElement("div"), names = ["Ann", "Bo"];
+  const draw = (who: string | null) => render(root, html`<select .value=${who}><option value="">Nobody</option>${names.map((n) => html`<option value=${n}>${n}</option>`)}</select>`);
+  draw(null);
+  const select = root.querySelector("select")!;
+  expect(select.selectedIndex).toBe(0);
+  draw("Bo");
+  expect(select.selectedIndex).toBe(2);
+  draw(null);
+  expect(select.selectedIndex).toBe(0);
+});

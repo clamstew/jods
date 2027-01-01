@@ -306,6 +306,8 @@ La página no se recarga: `@submit` en un formulario sin `action` ni `method` ll
 
 `.value=` pone el valor del campo en cada render. Si el store no lo sigue con `@input` o `@change`, el siguiente render vuelve a poner el valor anterior, y un `<select>` salta a su opción anterior. En un `<select multiple>`, cada opción tiene el suyo: `<option .selected=${s.tags.includes(tag)}>`, y `@change` toma `Array.from(event.target.selectedOptions, (o) => o.value)`.
 
+**Una escritura que no cambia nada no renderiza nada.** Con `s.count = Math.min(10, event.target.valueAsNumber)` y ya un 10 en el store, el campo se queda con el 500 que alguien escribió. Escribe después `event.target.value = s.count`.
+
 En un formulario con un botón Guardar, pon solo el valor inicial, con `value=` y `?selected=`, y lee los campos al enviar. Así el formulario también puede mostrar otras cosas que cambian:
 
 ```js

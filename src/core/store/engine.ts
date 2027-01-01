@@ -290,8 +290,23 @@ const read = (n: Node, k: PropertyKey) => {
   if (n.l !== l || n.j !== k) {
     n.l = l;
     n.j = k;
-    l.push(n, k, G.gen);
+    if (l.push(n, k, G.gen) > (l.max || 3e4)) tidy(l);
   }
+};
+/** Two loops, one in the other, read the same keys again and again: 2,000 rows made a list of 128 MB. Each key stays once, with its first number. */
+const tidy = (l: any): void => {
+  const seen = new Map<any, Set<any>>();
+  let n = 0;
+  for (let i = 0; i < l.length; i += 3) {
+    const keys = seen.get(l[i]) || new Set(), k = l[i + 1];
+    if (keys.has(k)) continue;
+    seen.set(l[i], keys.add(k));
+    l[n++] = l[i];
+    l[n++] = k;
+    l[n++] = l[i + 2];
+  }
+  l.length = n;
+  l.max = n + 3e4 + n;
 };
 
 /** What one object of one store needs. It is also the handler of its proxy. */
@@ -322,14 +337,19 @@ class Node implements Source {
       if (v[COMPUTED_SYMBOL]) return G.cur?.l.push(this, k, G.gen), v.call(this.s.x.x);
       if (Array.isArray(o) && mutators.includes(k))
         return (...args: any[]) => {
-          args = args.map((a) => contains(this.s, raw(a)));
+          // Who compares two rows sees them as everywhere else: a computed value is its result, and `===` works
+          args = args.map((a) => k === "sort" && a ? (x: any, y: any) => a(this.s.wrap(x), this.s.wrap(y)) : contains(this.s, raw(a)));
           if (process.env.NODE_ENV !== "production") args.forEach((a, i) => (k === "splice" && i < 2) || typeof a === "function" || checkStoreStateSerializable(a, path(this.s, o, o.length + i), this.s));
           note(this, undefined, args);
           const out = v.apply(o, args);
           wake(this);
           return this.s.wrap(out); // what pop(), shift() and splice() take out is often changed and put back
         };
-      if (Array.isArray(o) && /ndexOf|includes/.test(String(k))) return (x: any, ...more: any[]) => v.call(this.x, this.s.wrap(x), ...more); // a row from useJods() is found too
+      // It looks in the objects themselves: a row from useJods() is found too, and through the proxies each look would take 20 times as long
+      if (Array.isArray(o) && /ndexOf|includes/.test(String(k))) return (x: any, ...more: any[]) => {
+        if (G.cur) read(this, k);
+        return v.call(o.map((y, i) => raw(typeof y === "function" ? this.x[i] : y)), raw(x), ...more);
+      };
       if (G.cur && Object.hasOwn(o, k)) read(this, k);
       return v;
     }
@@ -480,27 +500,31 @@ export function computed<T, S = any>(fn: ComputeFunction<T>): ComputedValue<T, S
     if (c.by !== c.me || c.q !== G.gen) {
       c.b = 1; // b: it runs, or looks if it has to
       G.deep = -~G.deep!;
-      if (!c.n || c.by !== c.me || changed(c)) {
-        const was = c.r, threw = c.e;
-        G.made++;
-        c.by = c.me;
-        c.e = 0;
-        try {
-          c.r = watch(c, () => fn.call(c.me));
-        } catch (e) {
-          c.r = e;
-          c.e = 1;
+      try {
+        if (!c.n || c.by !== c.me || changed(c)) {
+          const was = c.r, threw = c.e;
+          G.made++;
+          c.by = c.me;
+          c.e = 0;
+          try {
+            c.r = watch(c, () => fn.call(c.me));
+          } catch (e) {
+            c.r = e;
+            c.e = 1;
+          }
+          // It can give the same list, with something else in it, or throw a text that it returns later.
+          if (!c.n || threw || c.e || Object(c.r) === c.r || !Object.is(was, c.r)) c.n = G.gen;
         }
-        // It can give the same list, with something else in it, or throw a text that it returns later.
-        if (!c.n || threw || c.e || Object(c.r) === c.r || !Object.is(was, c.r)) c.n = G.gen;
-      }
-      c.b = 0;
-      c.q = G.gen;
-      G.loop?.push(c);
-      if (!--G.deep) {
-        // What was made of a value that was not done yet is made again when somebody asks
-        G.loop?.forEach((x) => x === c || (x.n = x.q = 0));
-        G.loop = undefined;
+        c.q = G.gen;
+      } finally {
+        // Also when thousands of them read each other and the stack is full. Or they would give the old value for ever, without an error
+        c.b = 0;
+        G.loop?.push(c);
+        if (!--G.deep) {
+          // What was made of a value that was not done yet is made again when somebody asks
+          G.loop?.forEach((x) => x === c || (x.n = x.q = 0));
+          G.loop = undefined;
+        }
       }
     }
     if (c.e) throw c.r;

@@ -46,7 +46,7 @@ export function Profile() {
 - **Listes de clés.** `Object.keys()`, `in` et un spread suivent les clés string ajoutées ou supprimées. Les clés Symbol ne comptent pas. Voir [Clés Symbol](../api-reference#store).
 - **Chaque changement.** Avec `const state = useJods(user)`, `json(state)` lit tout, donc le composant se rend à nouveau après tout changement, même imbriqué. Ne l'utilisez que si c'est ce que vous voulez.
 - **Seulement pendant le rendu.** Une lecture dans un effet ou un gestionnaire de clic n'ajoute pas de clé suivie.
-- **`React.memo` et les listes :** `user.tags.push("new")` garde le même tableau, donc un enfant `memo` qui reçoit `tags` ne se rend pas. Passez-lui les valeurs qu'il affiche, ou donnez-lui son propre `useJods()` avec un sélecteur.
+- **`React.memo` et les effets :** `useJods(user)` donne de nouveaux objets et de nouvelles listes à chaque rendu. Un enfant `memo` qui reçoit `tags` se rend donc à chaque fois, et un effet avec `[tags]` s'exécute à chaque fois, sans fin s'il change l'état. Passez les valeurs, par exemple `tags.length`, ou utilisez un sélecteur : `useJods(user, u => u.tags)` donne la même liste jusqu'à ce que quelque chose y change.
 
 Pour enregistrer le store, appelez [`persist()`](./save-and-share) à côté de lui. React 18 ou plus récent (`useSyncExternalStore` depuis `"react"`).
 
@@ -93,6 +93,5 @@ jods est fait pour le navigateur. Un store placé dans un module du serveur est 
 
 1. Le composant lit le store directement, sans `useJods()`.
 2. Le store est créé dans le composant.
-3. Un enfant dans `React.memo` reçoit une liste modifiée sur place.
-4. Un enfant se rend plus tard de lui-même, et lit alors quelque chose de nouveau dans une ligne reçue en prop : il ouvre des détails avec un `useState`, il arrive avec `lazy()`, ou une liste ne rend que les lignes visibles. Donnez à cet enfant son propre `useJods()`.
-5. Une ligne est gardée dans `useState`. C'est celle d'un rendu précédent. Gardez son id, et cherchez la ligne dans ce que renvoie `useJods()`.
+3. Un enfant se rend plus tard de lui-même, et lit alors quelque chose de nouveau dans une ligne reçue en prop : il ouvre des détails avec un `useState`, il arrive avec `lazy()`, ou une liste ne rend que les lignes visibles. Donnez à cet enfant son propre `useJods()`.
+4. Une ligne est gardée dans `useState`. C'est celle d'un rendu précédent. Gardez son id, et cherchez la ligne dans ce que renvoie `useJods()`.
