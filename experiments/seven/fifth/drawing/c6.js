@@ -1,0 +1,7 @@
+define("l-card", class extends JodsElement { static props = { t: "x" }; render({ t }) { return html`<h2>${t}</h2>`; } }); const s = store({ n: 1, rows: [1, 2], t: "a" });
+define("l-app", class extends JodsElement { render() { return html`<l-card .t=${s.t}>${s.n}${s.rows.map((x) => html`<i key=${x}>${x}</i>`)}</l-card><p>${s.n}</p>`; } });
+a.innerHTML = "<l-app></l-app>"; await tick(); const r = [a.innerHTML]; s.n++; s.rows.unshift(3); s.t = "b"; await tick(); r.push(a.innerHTML); s.rows = []; await tick(); s.rows = [5]; await tick(); r.push(a.innerHTML);
+// what a translator of the browser does: each text that is not empty goes into <font>
+const s2 = store({ n: 1, name: "one", list: [], who: null }); define("t-app", class extends JodsElement { render() { return html`<p>${s2.name}</p><p>${s2.who || "nobody"}</p><ul>${s2.list.map((x) => html`<li key=${x}>${x}</li>`)}</ul><b>${s2.n}</b>`; } });
+a.innerHTML = "<t-app></t-app>"; await tick(); const tr = () => { const w = document.createTreeWalker(a, 4), all = []; while (w.nextNode()) if (w.currentNode.data.trim()) all.push(w.currentNode); for (const t of all) { if (t.parentNode.localName === "font") continue; const f = document.createElement("font"); f.textContent = t.data.toUpperCase(); t.replaceWith(f); } }; tr(); r.push(a.innerHTML);
+s2.list.push("x"); await tick(); r.push("list " + a.innerHTML); s2.who = html`<u>Ann</u>`; s2.n = 2; await tick(); r.push("who " + a.innerHTML); s2.n = 3; await tick(); r.push("later " + a.innerHTML); return r.join("\n");

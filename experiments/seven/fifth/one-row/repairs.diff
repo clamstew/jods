@@ -1,0 +1,396 @@
+diff --git a/src/__tests__/review/row-in-two-stores-third.test.ts b/src/__tests__/review/row-in-two-stores-third.test.ts
+new file mode 100644
+index 000000000..bda3764a1
+--- /dev/null
++++ b/src/__tests__/review/row-in-two-stores-third.test.ts
+@@ -0,0 +1,116 @@
++import { afterEach, expect, it, vi } from "vitest";
++import { setFlagsFromString } from "node:v8";
++import { runInNewContext } from "node:vm";
++import { flush, json, onUpdate, store } from "../../index";
++import { history } from "../../history";
++import { persist } from "../../persist";
++import { sync } from "../../live";
++import { serve } from "../../live/server";
++import { follower, track, view } from "../../frameworks/track";
++import { G, NODE } from "../../core/store/engine";
++
++const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
++setFlagsFromString("--expose_gc");
++const gc = runInNewContext("gc"), clean = async () => { for (let i = 0; i < 4; i++) { await wait(2); gc(); } };
++const board = () => store<any>({ cards: [{ id: 1, t: "one", sub: { x: 1 } }, { id: 2, t: "two" }] });
++afterEach(() => { localStorage.clear(); vi.restoreAllMocks(); });
++
++it("rows in a new list or object are in that store too, also when nobody reads them there one by one", () => {
++  const b = board(), ui = store<any>({ picked: [], drag: null });
++  ui.picked = b.cards.filter((c: any) => c.id === 1);
++  ui.drag = { card: b.cards[1], from: 0 };
++  flush();
++  const h = history(ui);
++  let seen: any, runs = 0;
++  onUpdate(ui, () => { seen = json(ui); });
++  onUpdate(ui, () => { runs++; });
++  b.cards[0].t = "a"; flush();
++  b.cards[1].t = "b"; flush();
++  expect([seen.picked[0].t, seen.drag.card.t, runs, h.length]).toEqual(["a", "b", 3, 2]);
++});
++
++it("who follows a store that nobody else keeps goes on hearing of what is in it", async () => {
++  const user = store({ name: "a" }), b = board(), log: string[] = [];
++  (() => { const app = store({ user, page: 1 }); onUpdate(app, () => void log.push(json(app).user.name)); })();
++  const off = (() => { const ui = store({ open: b.cards[0] }); return onUpdate(ui, () => void log.push(JSON.stringify(json(ui)))); })();
++  await clean();
++  log.length = 0;
++  user.name = "b"; b.cards[0].t = "x"; flush();
++  expect(log).toEqual(["b", '{"open":{"id":1,"t":"x","sub":{"x":1}}}']);
++  off();
++});
++
++it("a row of a long list does not hold the store that it was made in", async () => {
++  const b = board();
++  const form = (() => { const f = store<any>({ card: { id: 3, t: "" } }); f.card.t = "new"; b.cards.push(f.card); return new WeakRef(f[NODE].s); })();
++  flush(); await clean();
++  expect(form.deref()).toBe(undefined);
++  expect(b.cards[2].t).toBe("new");
++});
++
++it("the stores that are gone do not pile up in a row that is only read", async () => {
++  const b = board();
++  for (let i = 0; i < 2000; i++) { store<any>({ open: b.cards[0] }).open.sub.x; if (i % 200 === 0) await clean(); }
++  await clean();
++  for (let i = 0; i < 99; i++) store<any>({ open: b.cards[0] }).open.sub.x;
++  expect(b.cards[0][NODE].in.size).toBeLessThan(600);
++});
++
++it("undo in one store leaves alone what was written to a row after it went to another one", () => {
++  const a = board(), b = store<any>({ cards: [] }), h = history(a);
++  a.cards[0].t;
++  b.cards.push(a.cards.shift()); flush();
++  b.cards[0].t = "done"; flush();
++  h.undo();
++  expect(b.cards[0].t).toBe("done");
++  expect(a.cards.length).toBe(2);
++});
++
++it("another tab opens another card: the one that was open here stays what it is", () => {
++  const b = board(), ui = store<any>({ open: null }), end = [persist(b, "b"), persist(ui, "ui")];
++  ui.open = b.cards[0]; flush();
++  const now = JSON.stringify({ open: { id: 2, t: "two" } });
++  localStorage.setItem("ui", now);
++  window.dispatchEvent(Object.assign(new Event("storage"), { key: "ui", newValue: now, storageArea: localStorage }));
++  expect(ui.open.id).toBe(2);
++  expect(b.cards.map((c: any) => c.id + c.t)).toEqual(["1one", "2two"]);
++  end.forEach((f) => f());
++});
++
++it("a component that takes a row as a whole does not follow all of the other store that the row is in", () => {
++  const b = board(), ui = store<any>({ open: b.cards[0], k: 0 });
++  ui.open.t;
++  let drawn = 0;
++  const me = follower(ui), v = view(), x = track(ui, v), stop = me.start(() => void drawn++);
++  json(x.open); me.take(v);
++  b.cards[1].t = "x"; flush();
++  expect(drawn).toBe(0);
++  b.cards[0].sub.x++; flush();
++  expect(drawn).toBe(1);
++  stop();
++});
++
++const link = (server: any, ms: number) => () => {
++  const x: any = {}, y: any = {}, end = (me: any, to: any): any => ({ readyState: 1, send: (data: string) => void setTimeout(() => to.message?.(({ data })), ms), addEventListener: (t: string, f: any) => (me[t] = f), close() {} });
++  const page = end(x, y), socket = end(y, x);
++  setTimeout(() => { serve(server, socket); x.open?.({}); });
++  return page;
++};
++
++it("the same card in two shared stores: a change goes on to the other server, undo works, and it ends", async () => {
++  const error = vi.spyOn(console, "error"), one = board(), two = store<any>({ open: null, n: 0 });
++  const page = (ms: number) => { const b = board(), ui = store<any>({ open: null, n: 0 }), stop = [sync(b, link(one, ms)), sync(ui, link(two, 50 - ms))]; return { b, ui, h: history(ui), stop }; };
++  const ann = page(10), bob = page(40);
++  await wait(200);
++  ann.ui.open = ann.b.cards[0]; await wait(150);
++  bob.ui.open = bob.b.cards[0]; await wait(150);
++  for (let i = 0; i < 12; i++) { ann.b.cards[0].t += "a"; await wait(20); }
++  await wait(300);
++  const gen = G.gen; await wait(150);
++  expect(G.gen).toBe(gen); // nobody writes any more
++  for (const t of [one.cards[0].t, two.open.t, bob.b.cards[0].t, bob.ui.open.t]) expect(t).toBe("oneaaaaaaaaaaaa");
++  expect(error).not.toHaveBeenCalled();
++  bob.ui.n = 1; flush(); bob.h.undo();
++  expect(bob.ui.n).toBe(0);
++  for (const p of [ann, bob]) p.stop.forEach((f) => f());
++});
+diff --git a/src/core/store/README.md b/src/core/store/README.md
+index e7fc354fa..e1634d2b6 100644
+--- a/src/core/store/README.md
++++ b/src/core/store/README.md
+@@ -16,12 +16,12 @@ So a store that nobody reads costs next to nothing, and a row needs one node for
+ 
+ There is one node for each object on the page, not one for each store. After `ui.open = board.cards[0]`, both are the same object, and `===` says so.
+ 
+-- A node belongs to the store that read it first (`s`), and knows the others that it was put into (`in`). What is in it gets these too, when somebody reads it (`join()`)
++- A node belongs to the oldest store that it is in (`s`), and knows the others that it was put into (`in`). What is in it gets these too, when it is put there or read there (`join()`)
+ - A store that was put into another one knows that as well, in the same way
+ - `heard(node)` gives all stores that hear of a write: its own, the others, and those that one of them is in. Undo, saving and `json()` of each of them hear of it
+-- An object that has left a store still knows that store. Who follows all of that store is asked once too often then, and who reads single keys is not. Undo looks whether the object is really in there (`only()`)
++- An object that has left a store still knows that store. Who follows all of that store is asked after each change of it then, and who reads single keys is not. Undo looks whether the object is really in there (`only()`)
+ 
+-These references are weak: an object that lives long does not keep the stores that come and go with a component.
++The references in `in` are weak: an object that lives long does not keep the stores that come and go with a component. But as long as somebody listens in a store, what is in it holds it (`ref.s`), or `onUpdate(store({ user, cart }), save)` would end when memory is cleaned.
+ 
+ ## Rules that must stay
+ 
+@@ -38,8 +38,10 @@ Each one is there because an app would notice.
+ 
+ ## Known, and left as it is
+ 
+-- The subscribers of one store run in the order in which they were added. Those of an inner store run before those of the store around it
++- The subscribers of one store run in the order in which they were added. Those of an inner store run before those of the store around it, unless that one was written first
+ - A new object that is put deep into two stores in the same turn, and that one of them only saves and never shows: what the other one writes into it is saved with the next change of that store
++- A computed value in a row gets the oldest store that the row is in as `this`. Before, each store had a value of its own
++- A row in two stores that are shared with jods/live: what comes from one server goes to the other one, with the same number (`G.at`), or two values would go round for ever. Two changes of the same key within a few milliseconds still can
+ - A store inside a store: a subscriber of the outer one that reads `json(inner)`, and later writes to `inner`, hears of its own write
+ - A `get` in an object inside the store is plain JavaScript: JSON has its value, so after an undo or a load it is a plain value. One of the store itself is a computed value that keeps no result
+ - `json()` looks past a proxy that an app puts around a store or a part of one, for example to hide a field. One inside a store, or around a plain object, is read as the app wrote it
+diff --git a/src/core/store/engine.ts b/src/core/store/engine.ts
+index 498498841..e236fea2e 100644
+--- a/src/core/store/engine.ts
++++ b/src/core/store/engine.ts
+@@ -40,6 +40,8 @@ export interface StoreSource extends Source {
+   e?: Set<() => void>; // e: runs in the write, after it. For React: a field that gets its text later moves the caret
+   in?: Set<WeakRef<StoreSource>>; // in: the stores that it was put into. ref: this one, for the `in` of others
+   ref?: WeakRef<StoreSource>;
++  born: number; // born: which of the stores is older?
++  one?: Set<StoreSource>; // one: only this one, see heard()
+   turn?: (s: StoreSource) => any; // turn: jods/live. Gives an undo step of `s`, this one or one inside of it, for the turn that begins now
+ }
+ 
+@@ -52,33 +54,55 @@ export const storeOf = (v: any): StoreSource | undefined => {
+   const n = nodeOf(v);
+   return n && n.s.x === n ? n.s : undefined;
+ };
+-/**
+- * A store can be inside of another one. Then who follows the outer one as a whole, saves it or has undo for it, wants to
+- * hear of both. So the two count as one from there on: they have one number, and the same listeners.
+- */
+ /** Can this object not be changed in a store? It is frozen or sealed, or json() gave it out and will give it out again. */
+ const cold = (v: any): boolean => !Object.isExtensible(v) || !!G.copies?.get(v)?.out;
+ /** All stores that hear of a write to `n`, an object or a store: the one it is in, those that it was put into, and those that one of these is in. */
+-export const heard = (n: any, all = new Set<StoreSource>()): Set<StoreSource> => {
++export const heard = (n: any, all?: Set<StoreSource>): Set<StoreSource> => {
++  if (!all && !n.in && !n.s.in) return (n.s.one ||= new Set([n.s])); // nearly always
++  all ||= new Set();
+   if (!all.has(n.s)) for (const x of [n, n.s]) {
+     all.add(n.s);
+     x.in?.forEach((ref: WeakRef<StoreSource>) => {
+       const s = ref.deref();
+-      if (s) heard(s, all);
++      if (s) heard(s, all!);
+       else x.in.delete(ref);
+     });
+   }
+   return all;
+ };
+-/** `n`, an object or a store, is in all stores now that `by` is in. */
+-const join = (n: any, by: Node): void => {
+-  if (n.s !== by.s) (n.in ||= new Set()).add((by.s.ref ||= new WeakRef(by.s)));
+-  by.in?.forEach((ref) => (n.in ||= new Set()).add(ref));
++const refOf = (s: StoreSource): any => (s.ref ||= new WeakRef(s));
++/** `n`, an object or a store, is in all stores now that `by` is in. Is that new? */
++const join = (n: any, by: Node): boolean => {
++  let { s, in: from }: any = by, more = false;
++  const add = (ref: any) => {
++    const all = (n.in ||= new Set());
++    if (all.has(ref) || ref === n.s.ref) return;
++    all.add(ref);
++    more = true;
++    all.n = -~all.n; // how many there were
++    // Nobody may ever write to it, so the stores that are gone are taken out here too, each time that there are twice as many
++    if (all.size > (all.max || 99)) {
++      for (const x of all) x.deref() || all.delete(x);
++      all.max = all.size * 2 + 99;
++    }
++  };
++  if (n.s !== s) {
++    // An object holds one store. The older one, or each row of a long list would hold the form that it was made in
++    if (n !== n.s && s.born < n.s.born) [s, n.s] = [n.s, s];
++    add(refOf(s));
++  }
++  // f, c: what it was joined with last. This runs for each read
++  if (from && (n.f !== from || n.c !== from.n)) {
++    from.forEach(add);
++    n.f = from;
++    n.c = from.n;
++  }
++  return more;
+ };
+ /** `v` is in `by` now, with all that is in it. seen: what was looked at. Gives `v`, or a copy if it is cold: what is in a store can be changed. */
+ export const contains = (by: Node, v: any, seen?: Map<any, any>): any => {
+   const n = nodeOf(v); // 0: there is nothing in it. undefined: it is new
+-  if (n && n.s.x !== n) return cold(n.o) ? contains(by, n.o, seen) : v; // Immer freezes the parts of a store that it did not change, too
++  if (n && n.s.x !== n) return cold(n.o) ? contains(by, n.o, seen) : (join(n, by) && contains(by, n.o, seen), v); // Immer freezes the parts of a store that it did not change, too
+   if (n) join(n.s, by);
+   else if (n === undefined && isPlain(v)) {
+     const was = G.nodes.get(v);
+@@ -132,6 +156,7 @@ export const G: {
+   copies?: WeakMap<object, any>;
+   nodes: WeakMap<object, Node>; // nodes: one for each object that somebody read. A row that is in two stores has one, so it is the same in both, and both hear of it
+   round: number;
++  at?: number; // at: jods/live, the number of the last change of those that come in now
+   hint?: (w: Watcher) => void; // hint: in development, a subscriber changes what it reads each time
+   kept?: WeakMap<StoreSource, string>; // kept: in development, does jods/persist or jods/live use this store?
+   live?: { sent(ops: any[]): void; refused(ops: any[], now: (path: any[]) => any): void; twice(to: any, k: any, from: any): void }; // live: hints of jods/live in development
+@@ -180,8 +205,9 @@ const stores = (l: Log, fn: (s: StoreSource) => void, mark: any = {}): void => {
+ /** `w` hears of writes to all stores that it read from, and to no others. */
+ export const link = (w: Watcher): void => {
+   const { q } = w, now = (w.q = new Set<StoreSource>());
+-  if (w.on) stores(w.l, (s) => now.add(s) && s.w.add(w));
+-  q?.forEach((s) => now.has(s) || s.w.delete(w));
++  // What is in a store holds it as long as somebody listens there, also if the app keeps only that and not the store
++  if (w.on) stores(w.l, (s) => now.add(s) && s.w.add(w) && (refOf(s).s = s));
++  q?.forEach((s) => now.has(s) || (s.w.delete(w), s.w.size || (refOf(s).s = 0)));
+   w.m = G.made;
+ };
+ /** Before each write to the object of `n`: of this key, or of all of a list. gone: it is deleted. */
+@@ -323,10 +349,9 @@ const tidy = (l: any): void => {
+ 
+ /** The node of `o`, which is in `by`. */
+ const nodeIn = (o: any, by: Node): Node => {
+-  const is = G.nodes.get(o), n = is || new Node(o, by.s), had = n.in?.size;
++  const is = G.nodes.get(o), n = is || new Node(o, by.s);
+   if (!is) G.nodes.set(o, n);
+-  join(n, by);
+-  if (is && n.in?.size !== had) contains(by, o); // it was put into both before anybody read it. So was all that is in it
++  if (join(n, by) && is) contains(by, o); // it was put into both before anybody read it. So was all that is in it
+   return n;
+ };
+ 
+@@ -342,6 +367,8 @@ class Node implements Source {
+   declare in?: Set<WeakRef<StoreSource>>; // in: other stores that it was put into
+   declare l: any; // l, j: who read here last, and which key. See read()
+   declare j?: PropertyKey;
++  declare f: any; // f, c: see join()
++  declare c: any;
+   constructor(o: any, s: StoreSource) {
+     this.o = o;
+     this.s = s;
+@@ -472,9 +499,10 @@ export const assign = (store: any, part: any): void => {
+   }
+ };
+ 
++let count = 0;
+ export function createStore(initial: any): any {
+   if (process.env.NODE_ENV !== "production") checkStoreStateSerializable(initial);
+-  const s = { t: 0, w: new Set(), v: () => s.t } as unknown as StoreSource;
++  const s = { t: 0, born: ++count, w: new Set(), v: () => s.t } as unknown as StoreSource;
+   s.s = s;
+   const all: any = Object.getOwnPropertyDescriptors(initial);
+   // A `get` is a computed value that keeps no result. So JSON, undo and what loads data leave it alone.
+diff --git a/src/frameworks/track.ts b/src/frameworks/track.ts
+index 24066fd46..572fa4509 100644
+--- a/src/frameworks/track.ts
++++ b/src/frameworks/track.ts
+@@ -1,16 +1,17 @@
+-import { changed, G, link, NODE, stop, storeOf, type Watcher } from "../core/store/engine";
++import { changed, G, heard, link, NODE, stop, storeOf, type Watcher } from "../core/store/engine";
+ 
+ /** Plain object or array, also one of a store. */
+ export const kind = (v: any) =>
+   !v || typeof v != "object" ? 0 : Array.isArray(v) || (v = Object.getPrototypeOf(v)) == Object.prototype || !v;
+ 
+-/** What one drawing reads. on: it still runs. g: when it began. m: one view for each object, so that `===` and indexOf() work. */
+-export type View = { l: any[]; on: number; g: number; m: WeakMap<object, any> };
++/** What one drawing reads. on: it still runs. g: when it began. m: one view for each object, so that `===` and indexOf() work. s: the store of the component. */
++export type View = { l: any[]; on: number; g: number; m: WeakMap<object, any>; s?: any };
+ export const view = (): View => ({ l: [], on: 1, g: G.gen, m: new WeakMap() });
+ 
+ /** `o`, and what is read through it while the component draws is written down in `b`. */
+ export function track(o: any, b: View): any {
+   if (!kind(o)) return o;
++  b.s ||= storeOf(o);
+   let x = b.m.get(o);
+   if (x) return x;
+   const read = <T>(fn: () => T): T => {
+@@ -28,7 +29,7 @@ export function track(o: any, b: View): any {
+     (x = new Proxy(o, {
+       get(_, k) {
+         const v = read(() => o[k]);
+-        if (k === NODE) return v && b.on && b.l.push(v.s, 0, G.gen), v; // json(state) and the like take the store out of it: they follow all of it
++        if (k === NODE) return v && b.on && b.l.push(heard(v).has(b.s) ? b.s : v.s, 0, G.gen), v; // json(state) and the like take the store out of it: they follow all of it. A row can be in another store too: not all of that one
+         return k === "toJSON" && v ? () => read(() => o.toJSON()) : track(v, b);
+       },
+       has: (_, k) => read(() => k in o),
+diff --git a/src/history/core.ts b/src/history/core.ts
+index 3ff9ac6f9..d6fa2db9c 100644
+--- a/src/history/core.ts
++++ b/src/history/core.ts
+@@ -93,8 +93,8 @@ class Turn extends Map<any, [node: any, was: any, had: string[]]> implements Ste
+       look(this.root);
+       return seen;
+     };
+-    let all: Set<any>[] | undefined;
+-    for (const [o, [n]] of this) if (n.s !== s && !(all ||= [inside(1), inside()]).some((x) => x.has(o))) this.delete(o);
++    let now: Set<any>, was: Set<any>;
++    for (const [o, [n]] of this) if ((n.s !== s || n.in) && !(now! ||= inside()).has(o) && !(was! ||= inside(1)).has(o)) this.delete(o);
+   }
+   join(next: any) {
+     if (next instanceof Turn) for (const [o, had] of next) if (!this.has(o)) this.set(o, [...had]);
+diff --git a/src/live/changes.ts b/src/live/changes.ts
+index e12d65738..c7d516d0a 100644
+--- a/src/live/changes.ts
++++ b/src/live/changes.ts
+@@ -422,7 +422,7 @@ const make = (store: any): Recorder => {
+   /** Writes it down, and tells everybody. */
+   const give = (op: Op): any => put(op) && say(op);
+   /** A change of our own. */
+-  const write = (path: any[], ...value: any[]): Op => give([Math.max(r.count + 1, time(r)), who, path, ...value] as any);
++  const write = (path: any[], ...value: any[]): Op => (G.at && give([G.at, who, path, ...value] as any)) || give([Math.max(r.count + 1, time(r)), who, path, ...value] as any);
+   const change = (path: any[], ...value: any[]): any => {
+     if (dry) return dry.push(path);
+     const old = all(r.place(path)), row = content(path), op = write(path, ...value);
+@@ -583,9 +583,12 @@ const make = (store: any): Recorder => {
+       show(dry || [...no, ...fresh].map((op) => op[2]));
+       dry = undefined;
+       last = now();
+-    }, (step) => step instanceof Turn || ![...step.values()].some(([n]) => heard(n).has(own))); // an undo step from before we were here takes back what others did too
++      // A row can be in another shared store too. There it is as old as here: with a new number, two values would go round between two servers for ever
++      G.at = fresh.reduce((at, op) => Math.max(at, op[0]), 0);
++    }, (step) => !step.values || ![...step.values()].some(([n]) => heard(n).has(own))); // an undo step from before we were here takes back what others did too. One of a shared store, this or another one, does not
+     } finally {
+       busy--;
++      G.at = 0;
+       dry = undefined;
+     }
+     if (!r.host) last = now();
+diff --git a/src/persist/follow.ts b/src/persist/follow.ts
+index 9c34889d3..f31bafb75 100644
+--- a/src/persist/follow.ts
++++ b/src/persist/follow.ts
+@@ -27,6 +27,8 @@ const both = (mine: any[], was: any[], now: any[]): any[] => {
+  */
+ export const also = (step: any, turn: any, steps: any[]): void => {
+   if (step !== steps[0]) return;
++  steps = [turn, ...steps].filter((x) => x.values); // those of a shared store take back only what was done here
++  if (steps[0] !== turn) return;
+   const old = new Map<any, any>(), live = new Set(); // what can come back, and what is there now instead of it. live: all that is in the store
+   const see = (o: any): void => {
+     if (kind(o) && !live.has(o) && live.add(o)) for (const k in o) see(raw(valueAt(o, k)));
+@@ -41,7 +43,7 @@ export const also = (step: any, turn: any, steps: any[]): void => {
+       pair(x, raw(rows ? x?.id && rows.get(x.id) : valueAt(b, k)));
+     }
+   };
+-  for (const one of steps) for (const [o, [, was]] of one) pair(was, o);
++  for (const one of steps) if (one !== turn) for (const [o, [, was]] of one) pair(was, o);
+   for (const [o, [n, was]] of turn) for (let [a, b] of old) {
+     for (let i = 9; i-- && !live.has(b) && old.has(b); ) b = old.get(b);
+     if (b !== o || live.has(a)) continue;
+@@ -77,7 +79,8 @@ export const follow = (to: any, was: any, now: any, flat?: boolean): void => {
+       const { value, get } = Object.getOwnPropertyDescriptor(bare(to), k) || {}, a = was?.[k], b = now[k];
+       // A getter and a computed value are no data. And a place that is gone here stays so, or there would be a gap before it
+       if (text(a) === text(b) || (list && was?.length === now.length && +k >= to.length) || get || value?.[COMPUTED_SYMBOL] || k === "__proto__") continue;
+-      if (!flat && kind(b) && kind(b) === kind(value)) follow(to[k], a, b);
++      // With another id it is another row. The one that is here can be in a list too, or in another store
++      if (!flat && kind(b) && kind(b) === kind(value) && b.id === value.id) follow(to[k], a, b);
+       else if (Object.hasOwn(now, k)) to[k] = b;
+       else delete to[k];
+     }

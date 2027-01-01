@@ -1,0 +1,4 @@
+import { createRequire } from "module";
+const req = createRequire(new URL("../u2/package.json", import.meta.url));
+const vite = req.resolve("vite"); const esbuild = createRequire(vite)("esbuild");
+export const build = async (entry, lib = new URL("../u2/src", import.meta.url).pathname, dev = !!process.env.DEV) => (await esbuild.build({ entryPoints: [new URL("src/" + entry, import.meta.url).pathname], bundle: true, write: false, format: "iife", define: { process: dev ? "{\"env\":{}}" : "undefined", "process.env.NODE_ENV": dev ? '"development"' : '"production"' }, conditions: dev ? ["development"] : ["production"], plugins: [{ name: "a", setup(b) { b.onResolve({ filter: /^jods-src\// }, (a) => b.resolve("./" + a.path.slice(9), { resolveDir: lib, kind: a.kind })); } }] })).outputFiles[0].text;

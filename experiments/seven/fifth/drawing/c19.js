@@ -1,0 +1,11 @@
+const R = (s) => () => ((s = Math.imul(s ^ (s >>> 15), 2246822519) + 0x9e3779b9 | 0), ((s ^ (s >>> 13)) >>> 0) / 4294967296); const bad = []; let steps = 0;
+customElements.define("in-c", class extends HTMLElement { connectedCallback() { this.on = (this.on || 0) + 1; } });
+const row = (x) => html`<li key=${x.id}>${x.n}<section>t ${x.n} <div key=${x.k} class="c${x.n}"><input><in-c></in-c>${x.n % 2 ? html`<b>${x.n}</b>` : "even"}</div><in-c key="${x.k2}" title=${x.n}></in-c> end</section></li>`;
+for (let seed = 1; seed < 3000 && bad.length < 3; seed++) { const r = R(seed), I = (n) => Math.floor(r() * n), c = document.createElement("div"); a.append(c); let id = 0; const mk = () => ({ id: ++id, n: 0, k: I(3), k2: I(3) }); let xs = [mk(), mk(), mk()];
+  const d = () => render(c, html`<ul>${xs.map(row)}</ul>`); d();
+  for (let i = 0; i < 10; i++) { const q = new Map(xs.map((x, j) => { const li = c.querySelectorAll("li")[j], dv = li.querySelector("div"), ic = li.querySelector("section > in-c"); dv.querySelector("input").value = "v" + x.id; return [x.id, { ...x, li, dv, ic }]; }));
+    for (let z = I(3) + 1; z--;) { const o = I(6), x = xs[I(xs.length)]; if (o === 0) xs = [...xs].reverse(); else if (o === 1 && x) x.n++; else if (o === 2 && x) x.k = I(3); else if (o === 3 && x) x.k2 = I(3); else if (o === 4) xs.splice(I(xs.length + 1), 0, mk()); else if (x) xs.splice(xs.indexOf(x), 1); }
+    d(); steps++; const lis = c.querySelectorAll("li"); if (lis.length !== xs.length) { bad.push([seed, i, "count"]); break; }
+    xs.forEach((x, j) => { const o = q.get(x.id), li = lis[j], dv = li.querySelector("div"), ic = li.querySelector("section > in-c"); if (li.textContent !== `${x.n}t ${x.n} ${x.n % 2 ? x.n : "even"} end` || li.querySelectorAll("div").length !== 1 || dv.className !== "c" + x.n || ic.title !== "" + x.n) bad.push([seed, i, "page", li.innerHTML, x]); if (o) { if (o.li !== li) bad.push([seed, i, "row is new"]); if ((o.k === x.k) !== (o.dv === dv)) bad.push([seed, i, "div", o.k, x.k]); if ((o.k2 === x.k2) !== (o.ic === ic)) bad.push([seed, i, "in-c", o.k2, x.k2]); if (o.dv === dv && dv.querySelector("input").value !== "v" + x.id) bad.push([seed, i, "value"]); } }); if (bad.length) break; }
+  c.remove(); }
+return JSON.stringify({ steps, bad: bad.slice(0, 3) });

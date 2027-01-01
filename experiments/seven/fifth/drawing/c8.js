@@ -1,0 +1,16 @@
+const out = []; const T = (n, f) => { const t = performance.now(); let r; try { r = f(); } catch (e) { r = "THROWS " + String(e).slice(0, 150); } console.log(n + ": " + JSON.stringify(r) + "  " + (performance.now() - t).toFixed(0) + "ms"); };
+const box = () => document.createElement("div"); const mkT = (s) => Object.assign(s, { raw: s });
+for (const [nm, H, R] of [["jods", html, (c, t) => render(c, t)], ["lit", L.html, (c, t) => L.render(t, c)]]) {
+  for (const d of [500, 700, 1000, 1500, 3000]) T(nm + " nested templates " + d, () => { let v = "x"; for (let i = 0; i < d; i++) v = H`<p>${v}</p>`; const c = box(); R(c, v); return c.textContent; });
+  for (const d of [500, 5000]) T(nm + " one deep template " + d, () => { const c = box(); R(c, H(mkT(["<i>".repeat(d), "</i>".repeat(d)]), 1)); return c.textContent; });
+  for (const q of [100, 300, 1000, 2000, 3000]) T(nm + " template with values " + q, () => { const s = Array(q + 1).fill("<b class=a>x</b>"); const c = box(), v = Array.from({ length: q }, (_, i) => i); mkT(s); const t0 = performance.now(); R(c, H(s, ...v)); const t1 = performance.now(); v[q - 1] = "end"; R(c, H(s, ...v)); const t2 = performance.now(); for (let i = 0; i < 10; i++) R(box(), H(s, ...v)); return [t1 - t0, t2 - t1, (performance.now() - t2) / 10].map((x) => +x.toFixed(1)); });
+  T(nm + " text with 2000 values", () => { const s = mkT(["<p>", ...Array(1999).fill(" "), "</p>"]); const c = box(), v = Array.from({ length: 2000 }, (_, i) => i % 10); R(c, H(s, ...v)); return c.textContent.length; });
+  T(nm + " attribute with 5000 values", () => { const s = mkT(["<p class=\"", ...Array(4999).fill(" "), "\"></p>"]); const c = box(), v = Array.from({ length: 5000 }, (_, i) => i % 10); R(c, H(s, ...v)); v[4999] = "Z"; R(c, H(s, ...v)); return c.firstElementChild.className.length + c.firstElementChild.className.slice(-1); });
+  T(nm + " 2 MB of static text", () => { const s = mkT(["<p title='x'>" + "it's <b class=\"a\">so</b> ".repeat(80000) + "</p><p title=", "></p>"]); const c = box(); R(c, H(s, 1)); return c.lastElementChild.title; });
+  T(nm + " list of 150000", () => { const c = box(), a = Array.from({ length: 150000 }, (_, i) => i), t = (x) => H`<i>${x}</i>`; const u = (q) => H`<p>${q.map(t)}</p>`; R(c, u(a)); a.reverse(); R(c, u(a)); R(c, u([])); return c.childNodes.length; });
+  T(nm + " list of 150000 texts", () => { const c = box(), a = Array.from({ length: 150000 }, (_, i) => i); const u = (q) => H`<p>${q}</p>`; R(c, u(a)); R(c, u(a.slice(1))); return c.textContent.length; });
+}
+T("jods keyed list of 100000, shuffled", () => { const c = box(), a = Array.from({ length: 100000 }, (_, i) => i), u = (q) => html`<p>${q.map((x) => html`<i key=${x}>${x}</i>`)}</p>`; render(c, u(a)); a.sort(() => Math.random() - .5); render(c, u(a)); return c.textContent === a.join(""); });
+define("n-arr", class extends JodsElement { render() { return Array.from({ length: 200000 }, () => document.createElement("i")); } }); T("render() gives 200000 nodes", () => { const e = document.createElement("n-arr"); a.append(e); const n = e.childNodes.length; e.remove(); return n; });
+T("mathml nested", () => { const c = box(); render(c, html`<math>${[1, 2].map((x) => html`<mi>${x}</mi>`)}</math>`); return [...c.querySelectorAll("mi")].map((x) => x.namespaceURI); });
+return out.join("\n");

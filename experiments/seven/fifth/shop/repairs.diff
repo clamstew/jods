@@ -1,0 +1,36 @@
+diff --git a/src/core/store/engine.ts b/src/core/store/engine.ts
+index 33f7e91b4..283803217 100644
+--- a/src/core/store/engine.ts
++++ b/src/core/store/engine.ts
+@@ -322,7 +322,8 @@ class Node implements Source {
+       if (v[COMPUTED_SYMBOL]) return G.cur?.l.push(this, k, G.gen), v.call(this.s.x.x);
+       if (Array.isArray(o) && mutators.includes(k))
+         return (...args: any[]) => {
+-          args = args.map((a) => contains(this.s, raw(a)));
++          // What sort() compares are rows like those everywhere: with computed values, and the same objects that the app has
++          args = args.map((a) => (k === "sort" && a ? (x: any, y: any) => a(this.s.wrap(x), this.s.wrap(y)) : contains(this.s, raw(a))));
+           if (process.env.NODE_ENV !== "production") args.forEach((a, i) => (k === "splice" && i < 2) || typeof a === "function" || checkStoreStateSerializable(a, path(this.s, o, o.length + i), this.s));
+           note(this, undefined, args);
+           const out = v.apply(o, args);
+diff --git a/src/html/runtime.ts b/src/html/runtime.ts
+index 8cd4dd398..16e373462 100644
+--- a/src/html/runtime.ts
++++ b/src/html/runtime.ts
+@@ -255,10 +255,15 @@ export class Inst {
+         }
+         x = live(x);
+         if (el.localName === "textarea") el.defaultValue = x;
+-      } else if (n === "value" && "defaultValue" in el) x ??= ""; // not the word "undefined" in a field
++      } else if (n === "value" && ("defaultValue" in el || el.localName === "select")) {
++        x ??= ""; // not the word "undefined" in a field. In a <select>, this is the option for nobody
++        // On the way to 1.05 there is "1." or "1.0", and -5 begins with a "-" that is no number. Who types goes on from there, so it stays
++        const now = el.value;
++        if (typeof x === "number" && (now ? Object.is(+now + 0, x + 0) : !x && (isNaN(x) || el.validity?.badInput))) x = now; // for "-" the value is ""
++      }
+       const has = el[n];
+       // The browser can write our text in its own way, for example HTML or an address. If that is still there, it stays: all of the HTML would be new, and a frame loads again
+-      if (has !== x && !(t === "." && n !== "value" && w[i]?.[0] === x && has === w[i][1])) {
++      if (!Object.is(has, x) && !(t === "." && n !== "value" && w[i] && w[i][0] === x && has === w[i][1])) {
+         if (n === "value") setValue(el, x);
+         else el[n] = x;
+         if (t === "." && typeof x === "string") w[i] = [x, el[n]]; // our text, and what became of it

@@ -1,0 +1,7 @@
+const out = []; const T = async (n, f) => { try { out.push(n + ": " + JSON.stringify(await f())); } catch (e) { out.push(n + " THROWS " + e.stack.split("\n").slice(0, 4).join(" | ")); } };
+for (const [nm, H, R] of [["jods", html, (c, t) => render(c, t)], ...(window.L ? [["lit", L.html, (c, t) => L.render(t, c)]] : [])]) {
+const see = (c) => c.innerHTML.replace(/<!--.*?-->/g, "") + " value " + c.querySelector("select").value;
+await T(nm + " selectedcontent, options in the template", async () => { const c = document.createElement("div"); a.append(c); const d = (x, y) => R(c, H`<select style="appearance:base-select"><button><selectedcontent></selectedcontent></button><option value=1><b>${x}</b></option><option value=2><i>${y}</i></option></select>`); d("one", "two"); await tick(); const r = [see(c)]; d("ONE", "TWO"); await tick(); r.push(see(c)); c.querySelector("select").value = "2"; await tick(); r.push(see(c)); d(null, H`<u>z</u>`); await tick(); r.push(see(c)); c.remove(); return r; });
+await T(nm + " selectedcontent, options in a list", async () => { const c = document.createElement("div"); a.append(c); const d = (l, v) => R(c, H`<select style="appearance:base-select" .value=${v}><button><selectedcontent></selectedcontent></button>${l.map((o) => H`<option value=${o}><b>${o}!</b></option>`)}</select>`); d(["a", "b"], "b"); await tick(); const r = [see(c)]; d(["c", "b", "a"], "a"); await tick(); r.push(see(c)); d(["c"], "c"); await tick(); r.push(see(c)); c.remove(); return r; });
+}
+return out.join("\n");

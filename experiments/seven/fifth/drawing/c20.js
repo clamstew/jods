@@ -1,0 +1,9 @@
+const R = (s) => () => ((s = Math.imul(s ^ (s >>> 15), 2246822519) + 0x9e3779b9 | 0), ((s ^ (s >>> 13)) >>> 0) / 4294967296); const bad = []; let n = 0;
+for (const tag of ["input", "textarea"]) { const c = document.createElement("div"); a.append(c); const T = Object.assign(tag === "input" ? ["<input .value=", ">"] : ["<textarea .value=", "></textarea>"], { raw: [] }); const d = (v) => render(c, html(T, v)); d(""); const el = c.firstElementChild; el.focus();
+  for (let seed = 1; seed < 20000 && bad.length < 4; seed++) { const r = R(seed), I = (k) => Math.floor(r() * k), w = (k) => Array.from({ length: k }, () => "abcdefghij klm"[I(14)]).join(""); const text = w(I(20)); d(text); el.setSelectionRange(0, 0); let s = I(text.length + 1), e = s + I(text.length - s + 1); if (r() < .5) e = s; const dir = e > s ? r() < .5 ? "forward" : "backward" : "none"; el.setSelectionRange(s, e, dir);
+    // one edit that is wholly in front of the selection or behind it
+    const front = r() < .5; let p = front ? I(s + 1) : e + I(text.length - e + 1); const room = front ? s - p : text.length - p, del = I(Math.min(room, 4) + 1), ins = w(I(4)); const now = text.slice(0, p) + ins + text.slice(p + del); d(now); n++; const shift = front ? ins.length - del : 0; const want = [s + shift, e + shift]; const atEnd = s === text.length;
+    if (atEnd ? el.selectionStart !== now.length : el.selectionStart !== want[0] || el.selectionEnd !== want[1]) { if (front && p === s && ins) continue; if (!front && p === e) continue; /* right at the caret both are right */
+      // the same text can come from another edit too
+      const ok = (x, y) => now.slice(0, x) === text.slice(0, s) || now.slice(y) === text.slice(e) || now.slice(0, x) === text.slice(0, s); if (ok(el.selectionStart, el.selectionEnd)) continue; bad.push([tag, text, now, [s, e], "got " + el.selectionStart + "," + el.selectionEnd, "want " + want]); } } c.remove(); }
+return JSON.stringify({ n, bad });
