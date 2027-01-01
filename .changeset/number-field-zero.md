@@ -2,24 +2,20 @@
 "jods": patch
 ---
 
-A focused field keeps typed text that still means the bound number, such as `-`, `1.`, or `1.0`. A clamp or any other write of a different number updates the field.
+A focused number field that is empty, after the bound value was `NaN`, now shows `0` when other code writes `0`. Before, a `-` that the browser stores as empty stayed. What somebody types still stays while it is that number.
 
 Before:
 
 ```js
-html`<input type="number" .value=${n} @input=${(e) => (n = +e.target.value)} />`;
-// the field shows 5, then somebody types "-5": the field becomes 05
-html`<input inputmode="decimal" .value=${n} @input=${(e) => (n = +e.target.value)} />`;
-// somebody types "1.05": the field becomes 105
+html`<input type="number" .value=${n} @input=${(e) => (n = e.target.valueAsNumber)} />`;
+// somebody types only "-": the field is empty and n is NaN
+// a button then sets n = 0: the field stays empty
 ```
 
 After:
 
 ```js
-html`<input type="number" .value=${n} @input=${(e) => (n = +e.target.value)} />`;
-// the field shows 5, then somebody types "-5": the "-5" stays
-html`<input inputmode="decimal" .value=${n} @input=${(e) => (n = +e.target.value)} />`;
-// somebody types "1.05": the "1.05" stays
-html`<input type="number" .value=${n} @input=${(e) => (n = Math.min(100, +e.target.value))} />`;
-// somebody types 150: the field shows 100
+html`<input type="number" .value=${n} @input=${(e) => (n = e.target.valueAsNumber)} />`;
+// somebody types only "-": the field is empty and n is NaN
+// a button then sets n = 0: the field shows 0
 ```
