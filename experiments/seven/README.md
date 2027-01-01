@@ -189,7 +189,7 @@ The first eight found about 50 mistakes that my own checks had not found. For ex
 - `useJods(store, selector)` did not hear of a second store that the selector reads
 - A page could send the server more than it should have to keep
 
-All that is serious is repaired, each with a test that fails without the repair: [`src/__tests__/review`](../../src/__tests__/review). One of their random tests is part of [`random/all.sh`](./random/all.sh) now. It found four more in the removed 7.0 small `jods/persist` on the same day, one of them made by a repair of mine. **What I take from that:** my own programs asked what I had thought of.
+All that is serious is repaired, each with a test that fails without the repair: [`src/__tests__/review`](../../src/__tests__/review). One of their random tests is part of [`random/all.sh`](./random/all.sh) now. It found four more in the removed 7.0 small `jods/persist` on the same day, one of them made by a repair of mine. Those bugs were fixed in commit `2d452c8d0`. **What I take from that:** my own programs asked what I had thought of.
 
 **Later that day, three more agents** looked at those repairs and at what nobody had looked at. They found 25 mistakes more. Three of them were made by the repairs of the first round, and four are in 6.2.3 too ([`for-6.2.4.mjs`](./for-6.2.4.mjs) shows what 6.2.3 does wrong). For example:
 
