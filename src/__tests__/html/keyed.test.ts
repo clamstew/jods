@@ -268,4 +268,20 @@ describe("jods/html keyed children", () => {
     expect(lis()).toEqual([initial[1], initial[3], initial[4], initial[2], initial[0]]);
     expect(text()).toEqual(["r2", "r4", "r5", "r3", "r1"]);
   });
+
+  it("rebuilds a cross-swapped row when update() cannot patch it", () => {
+    const view = (xs: { k: string; v: unknown }[]) => html`<ul>${xs.map(x => html`<li key=${x.k}>${x.v}</li>`)}</ul>`;
+    render(root, view([{ k: "A", v: [html`<b>a1</b>`] }, { k: "M", v: [html`<b>m</b>`] }, { k: "B", v: [html`<b>b1</b>`] }]));
+    root.querySelector("ul")!.children[0].innerHTML = "<span>corrupted</span>";
+    render(root, view([{ k: "B", v: [html`<b>b2</b>`] }, { k: "M", v: [html`<b>m</b>`] }, { k: "A", v: [html`<b>a2</b>`] }]));
+    // Expected last li: <b>a2</b>. Actual: <span>corrupted</span>
+    expect(root.querySelector("ul")!.children[2].innerHTML).toBe("<b>a2</b>");
+  });
+
+  it("does not throw when a cross-swap anchor row moved itself out of the parent", () => {
+    const view = (xs: string[]) => html`<ul>${xs.map(x => html`<li key=${x}>${x}</li>`)}</ul>`;
+    render(root, view(["A", "M", "B", "D"]));
+    document.body.appendChild(root.firstElementChild!.children[3]);
+    expect(() => render(root, view(["B", "M", "A", "D"]))).not.toThrow(); // throws NotFoundError
+  });
 });

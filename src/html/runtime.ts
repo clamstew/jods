@@ -389,19 +389,21 @@ const content = (end: any, value: any, svg: boolean): unknown => {
       parent &&
       (parent.moveBefore || !parent.contains(parent.getRootNode().activeElement)) &&
       first(old[a]).parentNode === parent &&
-      first(old[b - 1]).parentNode === parent
+      first(old[b - 1]).parentNode === parent &&
+      (!old[b] || first(old[b]).parentNode === parent)
     ) {
       const ca = old[a], cb = old[b - 1];
-      update(ca, list[e - 1]);
-      update(cb, list[a]);
-      const afterB = old[b] ? first(old[b]) : end;
-      move(cb, first(ca));
-      if (a + 1 < b - 1) move(ca, afterB);
-      old[a] = cb;
-      old[b - 1] = ca;
-      a++;
-      b--;
-      e--;
+      // Only swap when both rows can be patched. A failed update() must rebuild on the general path.
+      if (update(ca, list[e - 1]) && update(cb, list[a])) {
+        const afterB = old[b] ? first(old[b]) : end;
+        move(cb, first(ca));
+        if (a + 1 < b - 1) move(ca, afterB);
+        old[a] = cb;
+        old[b - 1] = ca;
+        a++;
+        b--;
+        e--;
+      } else break;
     } else break;
   }
   if (a === b && a === e) return;

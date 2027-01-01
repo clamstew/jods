@@ -194,7 +194,6 @@ describe("1,000 writes in a batch", () => {
         jodsStore.count = i;
       }
     });
-    flush();
   });
 
   bench("valtio 1000 writes (async coalesce, no batch API)", () => {
