@@ -160,7 +160,7 @@
     "path": "dist/list.js",
     "import": "*",
     "gzip": true,
-    "limit": "600 B"
+    "limit": "827 B"
   },
   {
     "name": "batch entry",

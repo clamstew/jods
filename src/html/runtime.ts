@@ -289,16 +289,20 @@ const setValue = (el: any, value: any): void => {
 
 const TEXT: any = ["", ""]; // TEXT: a template for a text in a list. It is only the text node of the hole
 /** The values of a hole, one by one: results and nodes. A text becomes a result that shows it. */
-const flat = (v: any): any[] =>
+const flat = (v: any): any[] => {
   // Most lists have nothing but results.
-  Array.isArray(v) ? ((v = [...v]).every((x: any) => x instanceof Result) ? v : v.flatMap(flat))
-  : v == null || typeof v === "boolean" ? []
-  : v.nodeType === 11 ? (v.firstChild ? (v[SHOWN] = [...v.childNodes]) : v[SHOWN] || [])
-  : [v.nodeType > 0 || v instanceof Result ? v : new Result(TEXT, [String(v)])];
+  if (Array.isArray(v)) {
+    for (let i = 0; i < v.length; i++) if (!(v[i] instanceof Result)) return v.flatMap(flat);
+    return v;
+  }
+  return v == null || typeof v === "boolean" ? []
+    : v.nodeType === 11 ? (v.firstChild ? (v[SHOWN] = [...v.childNodes]) : v[SHOWN] || [])
+    : [v.nodeType > 0 || v instanceof Result ? v : new Result(TEXT, [String(v)])];
+};
+const same = (c: Shown, v: any): any =>
+  v.nodeType ? v[HOME] === c && v.parentNode : c.s === v.strings && Object.is(c.k, v.values[c.t.key] ?? undefined);
 /** If `c` is what shows `v` already, it gets the new values. */
-const update = (c: Shown, v: any): any =>
-  v.nodeType ? v[HOME] === c && v.parentNode
-  : c.s === v.strings && Object.is(c.k, v.values[c.t.key] ?? undefined) && (c.set(v.values), 1);
+const update = (c: Shown, v: any): any => same(c, v) && (v.nodeType || (c.set(v.values), 1));
 const first = (c: Shown): any => c.n[0];
 /**
  * Calls `fn` with the nodes of `c`: with those in `parent`, as a component can take itself away, or
@@ -325,11 +329,38 @@ const content = (end: any, value: any, svg: boolean): void => {
   }
   const list = flat(value), parent = end.parentNode;
   let a = 0, b = old.length, e = list.length;
-  // What is the same at the start and at the end stays where it is.
-  while (a < b && a < e && update(old[a], list[a])) a++;
-  while (a < b && a < e && old[b - 1].k != null && update(old[b - 1], list[e - 1])) {
-    b--;
-    e--;
+  const move = (c: Shown, before: Node | null): void =>
+    nodes(c, (n) => parent[parent.moveBefore && n.parentNode === parent ? "moveBefore" : "insertBefore"](n, before), parent);
+  // What is the same at the start and at the end stays where it is. Cross-swaps move in place without Map/LIS.
+  while (a < b && a < e) {
+    if (update(old[a], list[a])) a++;
+    else if (old[b - 1].k != null && update(old[b - 1], list[e - 1])) {
+      b--;
+      e--;
+    } else if (
+      b - a > 1 &&
+      e - a > 1 &&
+      old[a].k != null &&
+      old[b - 1].k != null &&
+      same(old[a], list[e - 1]) &&
+      same(old[b - 1], list[a]) &&
+      parent &&
+      (parent.moveBefore || !parent.contains(parent.getRootNode().activeElement)) &&
+      first(old[a]).parentNode === parent &&
+      first(old[b - 1]).parentNode === parent
+    ) {
+      const ca = old[a], cb = old[b - 1];
+      update(ca, list[e - 1]);
+      update(cb, list[a]);
+      const afterB = old[b] ? first(old[b]) : end;
+      move(cb, first(ca));
+      if (a + 1 < b - 1) move(ca, afterB);
+      old[a] = cb;
+      old[b - 1] = ca;
+      a++;
+      b--;
+      e--;
+    } else break;
   }
   if (a === b && a === e) return;
   for (; old[b] && first(old[b]).parentNode !== parent; b++) e++; // it took itself away

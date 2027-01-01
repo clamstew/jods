@@ -175,4 +175,29 @@ describe("jods/html keyed children", () => {
       ids.forEach((id, i) => seen.set(id, now[i]));
     }
   });
+
+  it("preserves keyed identity on in-order update, 2-node swap, adjacent swap, and full reverse", () => {
+    render(root, list(rows(1, 2, 3, 4, 5)));
+    const initial = lis();
+
+    // In-order update with changed labels
+    render(root, list([1, 2, 3, 4, 5].map((id) => ({ id, text: "u" + id }))));
+    expect(lis()).toEqual(initial);
+    expect(text()).toEqual(["u1", "u2", "u3", "u4", "u5"]);
+
+    // Distant 2-node swap (indices 1 and 4 -> ids 2 and 5)
+    render(root, list([1, 5, 3, 4, 2].map((id) => ({ id, text: "s" + id }))));
+    expect(lis()).toEqual([initial[0], initial[4], initial[2], initial[3], initial[1]]);
+    expect(text()).toEqual(["s1", "s5", "s3", "s4", "s2"]);
+
+    // Adjacent 2-node swap (indices 1 and 2 -> ids 5 and 3)
+    render(root, list([1, 3, 5, 4, 2].map((id) => ({ id, text: "a" + id }))));
+    expect(lis()).toEqual([initial[0], initial[2], initial[4], initial[3], initial[1]]);
+    expect(text()).toEqual(["a1", "a3", "a5", "a4", "a2"]);
+
+    // Full reverse (hits repeated 4-pointer cross-swap)
+    render(root, list([2, 4, 5, 3, 1].map((id) => ({ id, text: "r" + id }))));
+    expect(lis()).toEqual([initial[1], initial[3], initial[4], initial[2], initial[0]]);
+    expect(text()).toEqual(["r2", "r4", "r5", "r3", "r1"]);
+  });
 });
