@@ -82,8 +82,8 @@ La CI échoue quand une entrée dépasse sa limite dans [`.size-limit.json`](htt
 | `jods/list` | 848 o | 856 o |
 | `jods/history` | 3,08 ko | 3,21 ko |
 | `jods/batch` | 855 o | 871 o |
-| `jods/live` | 9,94 ko | 9,95 ko |
-| `jods/live/server` | 8,94 ko | 8,95 ko |
+| `jods/live` | 9,94 ko | 9,97 ko |
+| `jods/live/server` | 8,96 ko | 8,97 ko |
 | `jods/stream` | 2,54 ko | 2,58 ko |
 | `jods/i18n` | 907 o | 920 o |
 | `jods/diff` | 1,61 ko | 1,65 ko |
