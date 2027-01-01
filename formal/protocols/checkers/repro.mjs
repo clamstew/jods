@@ -19,8 +19,6 @@ const DIST = process.env.JODS_DIST || path.resolve(HERE, "../../../dist");
 const load = (f) => import(pathToFileURL(path.join(DIST, f)).href);
 const { store, json } = await load("index.js");
 const { sync } = await load("sync.js");
-const { persist, clearPersisted } = await load("persist.js");
-const { persist: persistLocal } = await load("persist-local.js");
 
 // ---- fake timers ----------------------------------------------------------
 let timers = [], timerId = 0, owner = null;
@@ -96,82 +94,9 @@ repro("list-2", "two concurrent pushes each overwrite the other", () => {
   return { broken: !same(json(A), json(B)) && A.l.length === 3, detail: `A ${JSON.stringify(json(A))}  B ${JSON.stringify(json(B))}` };
 });
 
-// ---- jods/persist ---------------------------------------------------------
-function storage({ initial = null, async = false } = {}) {
-  const st = { disk: initial, flight: [], reads: [] };
-  st.api = {
-    getItem: () => { if (!async) return st.disk; const seen = st.disk; return new Promise((r) => st.reads.push(() => r(seen))); },
-    setItem: (_k, v) => { if (!async) { st.disk = v; return; } return new Promise((r) => st.flight.push(() => { st.disk = v; r(); })); },
-    removeItem: () => { st.disk = null; },
-  };
-  return st;
-}
-repro("persist-4", "a write inside the debounce window is lost when the tab goes away", () => {
-  timers = [];
-  const st = storage({ initial: '{"a":9}' });
-  const s = store({ a: 0 });
-  as("T1", () => persist(st.api, s, { key: "k" }));
-  fire("T1", 100);
-  as("T1", () => { s.a = 1; });
-  const flushed = st.disk === JSON.stringify(json(s));
-  timers = [];                           // the page is gone; nothing flushed on pagehide
-  return { broken: !flushed, detail: `store ${JSON.stringify(json(s))}  storage ${st.disk}` };
-});
-repro("persist-6", "two tabs writing different keys: the last save wins for every key", () => {
-  timers = [];
-  const st = storage({ initial: '{"a":9,"b":9}' });
-  const one = store({ a: 0, b: 0 }), two = store({ a: 0, b: 0 });
-  as("T1", () => persist(st.api, one, { key: "k" }));
-  as("T2", () => persist(st.api, two, { key: "k" }));
-  fire("T1", 100); fire("T2", 100);
-  as("T1", () => { one.a = 1; });
-  fire("T1", 100);
-  as("T2", () => { two.b = 2; });
-  fire("T2", 100);
-  return { broken: !timers.length && JSON.parse(st.disk).a !== 1, detail: `storage ${st.disk}; tab 1 saved a: 1` };
-});
-
-repro("persist-7", "persist/local: another tab saves between the read and the write of a save", () => {
-  timers = [];
-  let disk = '{"a":9,"b":9}', between = null;
-  globalThis.addEventListener = globalThis.removeEventListener = () => {};
-  Object.defineProperty(globalThis, "localStorage", { configurable: true, value: {
-    // `between` runs after this tab has read, before it writes
-    getItem: () => { const seen = disk, run = between; between = null; run?.(); return seen; },
-    setItem: (_k, v) => { disk = v; },
-  } });
-  const one = store({ a: 0, b: 0 }), two = store({ a: 0, b: 0 });
-  as("T1", () => persistLocal(one, "k"));
-  as("T2", () => persistLocal(two, "k"));
-  as("T1", () => { one.a = 1; });
-  as("T2", () => { two.b = 2; });
-  between = () => fire("T2", 100);
-  fire("T1", 100);
-  delete globalThis.localStorage;
-  return { broken: !timers.length && disk === '{"a":1,"b":9}', detail: `storage ${disk}; tab 2 saved b: 2` };
-});
-
-// Fixed in jods@6.2.0 by #662 (fix for #317): the first backup stays in
-// k.backup and the latest different one goes to k.backup2. Reproduces on jods@6.1.0.
-repro("persist-8", "persist/local: an old and a new version keep saving, only the first backup is kept", () => {
-  timers = [];
-  const disk = { k: '{"old":[],"version":1}' };
-  globalThis.addEventListener = globalThis.removeEventListener = () => {};
-  Object.defineProperty(globalThis, "localStorage", { configurable: true, value: { getItem: (k) => disk[k] ?? null, setItem: (k, v) => { disk[k] = v; } } });
-  const v2 = () => { const s = store({ new: [] }); return { s, stop: persistLocal(s, "k", { version: 2, migrate: (d) => ({ new: d.old }), debounceMs: 0 }) }; };
-  const old = store({ old: [] });
-  persistLocal(old, "k", { version: 1, debounceMs: 0 });
-  for (const n of [1, 2]) {
-    const tab = v2();
-    tab.s.new.push(`new ${n}`);
-    tab.stop();
-    old.old.push(`old ${n}`);
-  }
-  delete globalThis.localStorage;
-  const all = JSON.stringify(disk);
-  return { broken: all.includes("new 1") && !all.includes("new 2"),
-           retained: all.includes("new 1") && all.includes("new 2"), detail: all };
-}, "#662 (fix for #317), fixed in jods@6.2.0");
+// ---- jods/persist (retired on 7.0) ----------------------------------------
+// persist-4, persist-6, persist-7 and persist-8 tested jods/persist and
+// jods/persist/local, which were removed in 7.0. They still run on main for 6.x.
 
 // ---- the design LazyCore.tla specifies, shown on @preact/signals-core -----
 repro("core-1", "an effect re-runs with the value it already saw after a computed is read inside a batch", () => {

@@ -1,6 +1,6 @@
 # Jods Formal Verification (`formal/`)
 
-> Newer work lives in [`protocols/`](./protocols/README.md): models of `jods/sync`, `jods/persist` and the planned reactive core that are replayed against the real build, so they fail when the code drifts. Start there.
+> Newer work lives in [`live/`](./live/README.md) (7.0 `jods/live` model) and [`protocols/`](./protocols/README.md). On 7.0, the build-level `jods/persist` and `jods/persist/local` checkers (`replay-persist.mjs`, `replay-persist-sync.mjs`, `replay-versions.mjs`, `random-tabs.mjs`, `persist-*` in `repro.mjs`, and `PBT-11` in `checkers/property-tests.mjs`) are retired because `jods/persist` was removed; they still run on `main` for 6.x.
 
 Formal TLA+ specifications, TLC model checking, TLC trace validation against real JavaScript execution, `fast-check` property-based tests, and bug coverage mapping for `clamstew/jods`.
 
