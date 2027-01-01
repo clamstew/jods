@@ -6,10 +6,10 @@ sidebar_position: 3
 
 How fast is jods next to Preact, Lit, Valtio and Zustand?
 
-- **On the page,** jods draws 1,000 rows in 33 ms, Preact in 39 ms and Lit in 42 ms. The rounds of one library differ by more than that. In small changes, jods takes at most 1.1 ms more than the fastest of the others. When every tenth row changes it takes 3 ms more, and adding 1,000 rows 8 ms more.
+- **On the page,** jods draws 1,000 rows in 36 ms, Preact in 37 ms and Lit in 36 ms. By hand takes 34 ms. In small changes, jods takes at most 0.9 ms more than the fastest of the others. When every tenth row changes it takes 1 ms more, and adding 1,000 rows 2 ms more. Turning the order around takes 38 ms with jods, and 36 ms with Preact `memo`, Preact signals and Lit.
 - **In the store,** jods is 3.7 times as fast as Valtio at copying and at computed values, and about as fast at plain changes. Valtio is 1.4 times as fast at changes deep inside. With 100 subscribers on one store, jods is the slowest of the four, and Valtio is 6 times as fast. Preact signals are the fastest at computed values, 13 times as fast as jods, and in a batch, 6 times.
 - **Zustand and Preact signals** are faster still at plain changes. They do less: they do not follow what you change inside an object.
-- **On size and memory,** the table below needs 7.48 kB of code with jods. Preact and signals need 8.6 kB. Plain Preact needs 5.8 kB and Lit 7.1 kB. While it is open, jods and Lit take the least memory of the libraries.
+- **On size and memory,** the table below needs 7.48 kB of code with jods. Preact and signals need 8.56 kB. Plain Preact needs 5.84 kB and Lit 7.07 kB. While it is open, jods takes 0.7 MB and Lit 0.8 MB, the least memory of the libraries.
 
 You will not see most of these differences. A screen shows a new picture every 16.7 ms. Changing, selecting, swapping or removing a row takes less than half of that in every library.
 
@@ -17,24 +17,26 @@ You will not see most of these differences. A screen shows a new picture every 1
 
 The same table with 1,000 rows, in Chrome. Milliseconds from the change until the browser has placed everything. **Lower is better.**
 
+Measured on 2027-01-01 with `bench/run.mjs` on `claude/seven` at `e579cf771`, in Chrome 157.0.8103.78, on Linux x64 with 8 vCPU, Node 24.24.0. This run used 2 times 7 rounds, not 15. The numbers are the medians.
+
 |  | jods | Preact | Preact, `memo` rows | Preact with signals | Lit | jods, one element per row | By hand |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Draw 1,000 rows | 33 | 39 | 39 | 43 | 42 | 42 | 40 |
-| Add 1,000 more | 59 | 51 | 51 | 52 | 60 | 56 | 51 |
-| Change the text in one row | 3.9 | 4.6 | 3.5 | 2.9 | 3.1 | 3.0 | 2.8 |
-| Change every tenth row | 19 | 19 | 20 | 20 | 16 | 16 | 19 |
-| Select a row | 1.3 | 2.8 | 1.0 | 1.0 | 2.0 | 1.2 | 0.3 |
-| Swap rows 2 and 999 | 5.2 | 5.4 | 4.7 | 5.1 | 5.5 | 4.9 | 3.8 |
-| Turn the order around | 34 | 43 | 40 | 36 | 45 | 41 | 39 |
-| Remove a row | 4.9 | 5.2 | 3.9 | 3.8 | 5.7 | 4.4 | 3.7 |
-| JavaScript memory with 1,000 rows | 0.8 MB | 1.3 MB | 1.9 MB | 4.1 MB | 0.8 MB | 1.3 MB | 0.3 MB |
-| Code to load, gzipped | 7.48 kB | 5.8 kB | 7.3 kB | 8.6 kB | 7.1 kB | 7.53 kB | 0.6 kB |
+| Draw 1,000 rows | 36 | 37 | 39 | 40 | 36 | 40 | 34 |
+| Add 1,000 more | 53 | 52 | 51 | 54 | 56 | 65 | 49 |
+| Change the text in one row | 2.6 | 3.4 | 2.3 | 1.7 | 2.1 | 2.0 | 2.0 |
+| Change every tenth row | 14 | 13 | 13 | 13 | 13 | 13 | 12 |
+| Select a row | 0.9 | 2.0 | 0.6 | 0.5 | 0.9 | 0.7 | 0.2 |
+| Swap rows 2 and 999 | 3.2 | 4.0 | 3.1 | 3.6 | 3.7 | 3.0 | 2.7 |
+| Turn the order around | 38 | 37 | 36 | 36 | 36 | 39 | 38 |
+| Remove a row | 3.2 | 3.8 | 2.9 | 3.1 | 4.1 | 3.5 | 2.6 |
+| JavaScript memory with 1,000 rows | 0.7 MB | 1.3 MB | 1.9 MB | 4.0 MB | 0.8 MB | 1.2 MB | 0.2 MB |
+| Code to load, gzipped | 7.48 kB | 5.84 kB | 7.26 kB | 8.56 kB | 7.07 kB | 7.53 kB | 571 B |
 
 "By hand" uses no library, only what the browser has.
 
-**Where others are faster:** when one row changes, jods runs the code of all rows again, and writes only what changed. Plain Preact does the same. With `memo` or signals, Preact runs only the row that changed, or even less. Lit goes through all rows too, but is quicker at it.
+**Where others are faster:** when one row changes, jods runs the code of all rows again, and writes only what changed. Plain Preact does the same. With `memo` or signals, Preact runs only the row that changed, or even less. Lit goes through all rows too, but is quicker at it. jods is also slower when every tenth row changes, when 1,000 rows are added, and when the order is turned around.
 
-**One element per row** does that in jods. It makes changing a row a little faster, but drawing 1,000 rows takes 29% longer, and it needs more memory.
+**One element per row** does that in jods. Changing one row takes 2.0 ms instead of 2.6 ms. Drawing 1,000 rows takes 40 ms instead of 36 ms, adding 1,000 more takes 65 ms instead of 53 ms, and it needs more memory.
 
 ## In the store {#store}
 
@@ -110,12 +112,12 @@ What you import to make a store the usual way (2027-01-01), minified and gzipped
 
 | | |
 | --- | --- |
-| Date | 2026-12-25 for the speeds. 2027-01-01 for the 7.0 code sizes |
-| Versions | jods `5.0.1`, `4.10.0`, `4.0.1` and `3.4.0` for the speeds. The 7.0 build on this branch for the code sizes. Preact `11.3.0`, `@preact/signals` `2.12.0`, Lit `3.3.3`, Valtio `2.3.2`, `valtio-reactive` `0.2.1`, Zustand `5.1.1`, `@preact/signals-core` `1.15.0` |
-| Machine | A cloud server with 4 cores at 2.3 GHz |
-| Software | Node 22.24.0, Chrome 159 |
+| Date | 2027-01-01 for the 7.0 page speeds and the 7.0 code sizes. 2026-12-25 for the store speeds |
+| Versions | jods `e579cf771` for the 7.0 page speeds. jods `5.0.1`, `4.10.0`, `4.0.1` and `3.4.0` for the store speeds. The 7.0 build on this branch for the code sizes. Preact `11.3.0`, `@preact/signals` `2.12.0`, Lit `3.3.3`, Valtio `2.3.2`, `valtio-reactive` `0.2.1`, Zustand `5.1.1`, `@preact/signals-core` `1.15.0` |
+| Machine | The 7.0 page run: Linux x64 with 8 vCPU. The store run: a cloud server with 4 cores at 2.3 GHz |
+| Software | The 7.0 page run: Node 24.24.0, Chrome 157.0.8103.78. The store run: Node 22.24.0, Chrome 159 |
 
-- Every number is the middle one of 15 rounds, each in a new order. After each change on the page, a check makes sure the result is right.
+- The 7.0 page numbers are the middle one of 2 times 7 rounds, not 15. The store numbers are still the middle one of 15 rounds, each in a new order. After each change on the page, a check makes sure the result is right.
 - Everything comes from npm, in the version that people install. Only Valtio is held at 2.x: npm already gives an alpha of version 3, and `valtio-reactive` does not run with it.
 - The numbers move from round to round: the highest value is often almost twice the lowest. Take differences of less than a third as equal. The machine is not always equally quiet, so do not compare these numbers with an older version of this page. The lowest and highest values are in [`results.json`](https://github.com/clamstew/jods/blob/main/bench/results.json).
 - Memory is what JavaScript holds after a cleanup, without the elements of the page. Those take about 8 MB with every library.

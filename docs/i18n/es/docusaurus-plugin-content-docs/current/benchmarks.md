@@ -6,10 +6,10 @@ sidebar_position: 3
 
 ¿Qué tan rápido es jods junto a Preact, Lit, Valtio y Zustand?
 
-- **En la página,** jods dibuja 1.000 filas en 33 ms, Preact en 39 ms y Lit en 42 ms. Las rondas de una misma librería difieren más que eso. En los cambios pequeños, jods tarda como mucho 1,1 ms más que el más rápido de los demás. Cuando cambia una de cada diez filas tarda 3 ms más, y al añadir 1.000 filas, 8 ms más.
+- **En la página,** jods dibuja 1.000 filas en 36 ms, Preact en 37 ms y Lit en 36 ms. A mano tarda 34 ms. En los cambios pequeños, jods tarda como mucho 0,9 ms más que el más rápido de los demás. Cuando cambia una de cada diez filas tarda 1 ms más, y al añadir 1.000 filas, 2 ms más. Invertir el orden tarda 38 ms con jods, y 36 ms con Preact `memo`, Preact signals y Lit.
 - **En el store,** jods es 3,7 veces más rápido que Valtio al copiar y con valores calculados, y más o menos igual de rápido en los cambios simples. Valtio es 1,4 veces más rápido en los cambios muy adentro. Con 100 suscriptores en un store, jods es el más lento de los cuatro, y Valtio es 6 veces más rápido. Preact signals es lo más rápido con valores calculados, 13 veces más que jods, y en un batch, 6 veces más.
 - **Zustand y Preact signals** son aún más rápidos en los cambios simples. Hacen menos: no siguen lo que cambias dentro de un objeto.
-- **En tamaño y memoria,** la tabla de abajo necesita 7,48 kB de código con jods. Preact y signals necesitan 8,6 kB. Preact solo necesita 5,8 kB y Lit 7,1 kB. Mientras está abierta, jods y Lit son las librerías que menos memoria ocupan.
+- **En tamaño y memoria,** la tabla de abajo necesita 7.48 kB de código con jods. Preact y signals necesitan 8.56 kB. Preact solo necesita 5.84 kB y Lit 7.07 kB. Mientras está abierta, jods ocupa 0.7 MB y Lit 0.8 MB, la menor memoria de las librerías.
 
 No verás la mayoría de estas diferencias. Una pantalla muestra una imagen nueva cada 16,7 ms. Cambiar, seleccionar, intercambiar o quitar una fila tarda menos de la mitad en todas las librerías.
 
@@ -17,24 +17,26 @@ No verás la mayoría de estas diferencias. Una pantalla muestra una imagen nuev
 
 La misma tabla con 1.000 filas, en Chrome. Milisegundos desde el cambio hasta que el navegador ha colocado todo. **Menos es mejor.**
 
+Medido el 2027-01-01 con `bench/run.mjs` en `claude/seven` en `e579cf771`, en Chrome 157.0.8103.78, en Linux x64 con 8 vCPU, Node 24.24.0. Esta ejecución usó 2 veces 7 rondas, no 15. Los números son las medianas.
+
 |  | jods | Preact | Preact, filas con `memo` | Preact con signals | Lit | jods, un elemento por fila | A mano |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Dibujar 1.000 filas | 33 | 39 | 39 | 43 | 42 | 42 | 40 |
-| Añadir 1.000 más | 59 | 51 | 51 | 52 | 60 | 56 | 51 |
-| Cambiar el texto de una fila | 3,9 | 4,6 | 3,5 | 2,9 | 3,1 | 3,0 | 2,8 |
-| Cambiar una de cada diez filas | 19 | 19 | 20 | 20 | 16 | 16 | 19 |
-| Seleccionar una fila | 1,3 | 2,8 | 1,0 | 1,0 | 2,0 | 1,2 | 0,3 |
-| Intercambiar las filas 2 y 999 | 5,2 | 5,4 | 4,7 | 5,1 | 5,5 | 4,9 | 3,8 |
-| Invertir el orden | 34 | 43 | 40 | 36 | 45 | 41 | 39 |
-| Quitar una fila | 4,9 | 5,2 | 3,9 | 3,8 | 5,7 | 4,4 | 3,7 |
-| Memoria de JavaScript con 1.000 filas | 0,8 MB | 1,3 MB | 1,9 MB | 4,1 MB | 0,8 MB | 1,3 MB | 0,3 MB |
-| Código que se carga, con gzip | 7,48 kB | 5,8 kB | 7,3 kB | 8,6 kB | 7,1 kB | 7,53 kB | 0,6 kB |
+| Dibujar 1.000 filas | 36 | 37 | 39 | 40 | 36 | 40 | 34 |
+| Añadir 1.000 más | 53 | 52 | 51 | 54 | 56 | 65 | 49 |
+| Cambiar el texto de una fila | 2.6 | 3.4 | 2.3 | 1.7 | 2.1 | 2.0 | 2.0 |
+| Cambiar una de cada diez filas | 14 | 13 | 13 | 13 | 13 | 13 | 12 |
+| Seleccionar una fila | 0.9 | 2.0 | 0.6 | 0.5 | 0.9 | 0.7 | 0.2 |
+| Intercambiar las filas 2 y 999 | 3.2 | 4.0 | 3.1 | 3.6 | 3.7 | 3.0 | 2.7 |
+| Invertir el orden | 38 | 37 | 36 | 36 | 36 | 39 | 38 |
+| Quitar una fila | 3.2 | 3.8 | 2.9 | 3.1 | 4.1 | 3.5 | 2.6 |
+| Memoria de JavaScript con 1.000 filas | 0.7 MB | 1.3 MB | 1.9 MB | 4.0 MB | 0.8 MB | 1.2 MB | 0.2 MB |
+| Código que se carga, con gzip | 7.48 kB | 5.84 kB | 7.26 kB | 8.56 kB | 7.07 kB | 7.53 kB | 571 B |
 
 "A mano" no usa ninguna librería, solo lo que tiene el navegador.
 
-**Dónde otros son más rápidos:** cuando cambia una fila, jods vuelve a ejecutar el código de todas las filas y escribe solo lo que cambió. Preact sin más hace lo mismo. Con `memo` o signals, Preact ejecuta solo la fila que cambió, o incluso menos. Lit también recorre todas las filas, pero lo hace más rápido.
+**Dónde otros son más rápidos:** cuando cambia una fila, jods vuelve a ejecutar el código de todas las filas y escribe solo lo que cambió. Preact sin más hace lo mismo. Con `memo` o signals, Preact ejecuta solo la fila que cambió, o incluso menos. Lit también recorre todas las filas, pero lo hace más rápido. jods también es más lento cuando cambia una de cada diez filas, cuando se añaden 1.000 filas y cuando se invierte el orden.
 
-**Un elemento por fila** hace eso en jods. Cambiar una fila es un poco más rápido, pero dibujar 1.000 filas tarda un 29 % más, y ocupa más memoria.
+**Un elemento por fila** hace eso en jods. Cambiar una fila tarda 2.0 ms en lugar de 2.6 ms. Dibujar 1.000 filas tarda 40 ms en lugar de 36 ms, añadir 1.000 más tarda 65 ms en lugar de 53 ms, y ocupa más memoria.
 
 ## En el store {#store}
 
@@ -110,12 +112,12 @@ Lo que importas para crear un store de la forma habitual (2027-01-01), minificad
 
 | | |
 | --- | --- |
-| Fecha | 2026-12-25 para las velocidades. 2027-01-01 para los tamaños de código de la 7.0 |
-| Versiones | jods `5.0.1`, `4.10.0`, `4.0.1` y `3.4.0` para las velocidades. La compilación 7.0 de esta rama para los tamaños de código. Preact `11.3.0`, `@preact/signals` `2.12.0`, Lit `3.3.3`, Valtio `2.3.2`, `valtio-reactive` `0.2.1`, Zustand `5.1.1`, `@preact/signals-core` `1.15.0` |
-| Máquina | Un servidor en la nube con 4 núcleos a 2,3 GHz |
-| Software | Node 22.24.0, Chrome 159 |
+| Fecha | 2027-01-01 para las velocidades de página de la 7.0 y los tamaños de código de la 7.0. 2026-12-25 para las velocidades del store |
+| Versiones | jods `e579cf771` para las velocidades de página de la 7.0. jods `5.0.1`, `4.10.0`, `4.0.1` y `3.4.0` para las velocidades del store. La compilación 7.0 de esta rama para los tamaños de código. Preact `11.3.0`, `@preact/signals` `2.12.0`, Lit `3.3.3`, Valtio `2.3.2`, `valtio-reactive` `0.2.1`, Zustand `5.1.1`, `@preact/signals-core` `1.15.0` |
+| Máquina | La ejecución de página de la 7.0: Linux x64 con 8 vCPU. La ejecución del store: un servidor en la nube con 4 núcleos a 2,3 GHz |
+| Software | La ejecución de página de la 7.0: Node 24.24.0, Chrome 157.0.8103.78. La ejecución del store: Node 22.24.0, Chrome 159 |
 
-- Cada número es el valor central de 15 rondas, cada una en otro orden. Después de cada cambio en la página se comprueba que el resultado es correcto.
+- Los números de página de la 7.0 son el valor central de 2 veces 7 rondas, no 15. Los números del store siguen siendo el valor central de 15 rondas, cada una en otro orden. Después de cada cambio en la página se comprueba que el resultado es correcto.
 - Todo viene de npm, en la versión que la gente instala. Solo Valtio se queda en la 2.x: npm ya da una alfa de la versión 3, y `valtio-reactive` no funciona con ella.
 - Los números varían de una ronda a otra: el valor más alto es a menudo casi el doble del más bajo. Considera iguales las diferencias de menos de un tercio. La máquina no siempre está igual de tranquila, así que no compares estos números con una versión anterior de esta página. Los valores más bajos y más altos están en [`results.json`](https://github.com/clamstew/jods/blob/main/bench/results.json).
 - La memoria es lo que JavaScript retiene después de una limpieza, sin los elementos de la página. Esos ocupan unos 8 MB con todas las librerías.

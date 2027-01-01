@@ -67,7 +67,7 @@ Your own elements stand side by side by default, so add `todo-row { display: blo
 
 Give the row the object itself (`.todo=${todo}`). A change to `todo.done` now renders that one row.
 
-- **The price:** drawing 1,000 rows takes up to a third longer, and needs more memory. See [Benchmarks](../benchmarks.md#page)
+- **The price:** drawing 1,000 rows takes 40 ms instead of 36 ms, and needs more memory. See [Benchmarks](../benchmarks.md#page)
 - **In a `<table>`** give the row `display: table-row` in your CSS, or its cells do not line up
 
 ## Hundreds of changes a second {#live}

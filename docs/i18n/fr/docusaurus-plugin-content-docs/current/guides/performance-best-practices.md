@@ -67,7 +67,7 @@ Un custom element se place par défaut à côté du précédent : ajoutez donc `
 
 Donnez à la ligne l'objet lui-même (`.todo=${todo}`). Un changement de `todo.done` ne provoque plus que le rendu de cette ligne.
 
-- **Le prix :** dessiner 1 000 lignes prend jusqu'à un tiers de temps en plus, et demande plus de mémoire. Voir les [Benchmarks](../benchmarks.md#page)
+- **Le prix :** dessiner 1 000 lignes prend 40 ms au lieu de 36 ms, et demande plus de mémoire. Voir les [Benchmarks](../benchmarks.md#page)
 - **Dans une `<table>`**, donnez à la ligne `display: table-row` dans votre CSS, sinon ses cellules ne sont pas alignées
 
 ## Des centaines de changements par seconde {#live}
