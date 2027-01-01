@@ -101,7 +101,9 @@ describe("a subscriber that throws", () => {
       onUpdate(s, () => {
         if (s.n > 1) throw new Error(name);
       });
-    expect(printed(() => (s.n = 2))).toContain("first");
+    const said = printed(() => (s.n = 2));
+    expect(said).toContain("first");
+    expect(said).toContain("second");
   });
 
   it("the example from the issue", () => {
