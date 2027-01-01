@@ -164,15 +164,16 @@ Without `latest`, a slow answer for an older `q` can replace the newer one.
 
 ## Save and undo
 
-`persist` keeps a store in `localStorage`. It loads what was saved, saves each change, and takes over changes from other tabs. With `validate`, it loads only data that passes your check:
+`persist` from `jods/live` keeps a store in `localStorage`. It loads what was saved, saves each change, and takes over changes from other tabs. There are no options. Check the data after `persist()`:
 
 ```ts
-import { persist } from "jods/persist/local";
+import { persist } from "jods/live";
 
-persist(todos, "todos", { validate: (data: any) => Array.isArray(data.items) });
+persist(todos, "todos");
+if (!Array.isArray(todos.items)) todos.items = [];
 ```
 
-When the storage is full, the page goes on without saving, and you are not told. `persist(localStorage, todos, { key: "todos", onError })` from `jods/persist` tells you, but it does not take over changes from other tabs.
+When the storage is full or blocked, the page goes on without saving. `persist()` returns a function whose `open` is false while that lasts.
 
 `history` records each change of a store:
 
