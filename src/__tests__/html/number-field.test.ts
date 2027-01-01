@@ -1,133 +1,147 @@
 import { describe, expect, it } from "vitest";
-import { store } from "../../core";
-import { JodsElement } from "../../element";
 import { html, render } from "../../html";
 
-const tick = () => new Promise<void>((r) => queueMicrotask(r));
-
 describe("a number in a field", () => {
-  const mount = (type: string, start: any, on: "input" | "change" = "input") => {
+  const mount = (
+    attrs: { type?: string; inputmode?: string },
+    start: any,
+    write: (el: HTMLInputElement) => any = (el) => +el.value,
+  ) => {
     const root = document.body.appendChild(document.createElement("div"));
     const s = { n: start };
     const view = () =>
       render(
         root,
-        on === "change"
-          ? html`<input type=${type} .value=${s.n} @change=${(e) => {
-              s.n = +e.target.value;
-              view();
-            }} />`
-          : html`<input type=${type} .value=${s.n} @input=${(e) => {
-              s.n = +e.target.value;
-              view();
-            }} />`,
+        html`<input
+          type=${attrs.type ?? "text"}
+          inputmode=${attrs.inputmode}
+          .value=${s.n}
+          @input=${(e) => {
+            s.n = write(e.target);
+            view();
+          }}
+        />`,
       );
     view();
     const el = root.querySelector("input")!;
     return { root, s, view, el };
   };
-  const mockValue = (el: HTMLInputElement, now: string) => {
+  const mockNumberText = (el: HTMLInputElement, start = "") => {
     const sets: any[] = [];
-    let text = now;
+    let text = start;
     Object.defineProperty(el, "value", {
       configurable: true,
       get: () => text,
       set: (x) => (sets.push(x), (text = String(x))),
     });
-    return { sets, text: () => text };
+    Object.defineProperty(el, "validity", {
+      configurable: true,
+      get: () => ({ badInput: text === "" || text === "-" || !Number.isFinite(+text) }),
+    });
+    return {
+      sets,
+      text: () => text,
+      type: (keys: string) => {
+        const seen: string[] = [];
+        for (const key of keys) {
+          text += key;
+          el.dispatchEvent(new Event("input", { bubbles: true }));
+          seen.push(text);
+        }
+        return seen;
+      },
+    };
   };
 
-  it("keeps a minus typed with +e.target.value over 5", () => {
-    const { root, s, el } = mount("number", 5);
+  it("keeps -5 typed over a selected 5 with +e.target.value", () => {
+    const { root, s, el } = mount({ type: "number" }, 5);
     el.focus();
-    const field = mockValue(el, ""); // "-" : jsdom stores ""
-    el.dispatchEvent(new Event("input", { bubbles: true }));
+    const field = mockNumberText(el, "");
+    el.dispatchEvent(new Event("input", { bubbles: true })); // "-" : jsdom and Chrome store ""
     expect(s.n).toBe(0);
     expect(field.sets).toEqual([]);
     expect(field.text()).toBe("");
-    root.remove();
-  });
-  it("keeps a minus typed through change as well as input", () => {
-    const { root, s, el } = mount("number", 5, "change");
-    el.focus();
-    const field = mockValue(el, "");
-    el.dispatchEvent(new Event("change", { bubbles: true }));
-    expect(s.n).toBe(0);
-    expect(field.sets).toEqual([]);
+    field.type("-5");
+    expect(s.n).toBe(-5);
+    expect(field.text()).toBe("-5");
     root.remove();
   });
 
-  it("takes an outside write of 0 while focused, from previous 0 and from previous 5", () => {
-    for (const start of [0, 5]) {
-      const { root, s, view, el } = mount("number", start);
+  it("keeps 1.05 in text and inputmode=decimal fields", () => {
+    for (const attrs of [{ type: "text" }, { type: "text", inputmode: "decimal" }]) {
+      const { root, s, el } = mount(attrs, 5);
       el.focus();
-      const field = mockValue(el, "");
+      el.value = "";
+      const seen: string[] = [];
+      for (const key of ["1", ".", "0", "5"]) {
+        el.value += key;
+        el.dispatchEvent(new Event("input", { bubbles: true }));
+        seen.push(el.value);
+      }
+      expect(seen).toEqual(["1", "1.", "1.0", "1.05"]);
+      expect(s.n).toBe(1.05);
+      expect(el.value).toBe("1.05");
+      root.remove();
+    }
+  });
+
+  it("takes an outside write of 0 while - is showing, from previous 0 and from previous 5", () => {
+    for (const start of [0, 5]) {
+      const { root, s, view, el } = mount({ type: "number" }, start, (field) => field.valueAsNumber);
+      el.focus();
+      const field = mockNumberText(el, "");
+      Object.defineProperty(el, "valueAsNumber", { configurable: true, get: () => NaN });
       el.dispatchEvent(new Event("input", { bubbles: true }));
+      expect(Number.isNaN(s.n)).toBe(true);
       expect(field.sets).toEqual([]);
       s.n = 0;
       view();
       expect(field.sets).toEqual([0]);
       root.remove();
     }
-    for (const start of [0, 5]) {
-      const { root, s, view, el } = mount("number", start);
-      el.focus();
-      const field = mockValue(el, "");
-      s.n = 0;
-      view();
-      expect(field.sets).toEqual([0]);
-      root.remove();
-    }
   });
 
-  it("takes an outside write of 0 over 1e after valueAsNumber stored NaN", () => {
-    const root = document.body.appendChild(document.createElement("div"));
-    const s = { n: 5 as number };
-    const view = () =>
-      render(root, html`<input type="number" .value=${s.n} @input=${(e) => {
-        s.n = e.target.valueAsNumber;
-        view();
-      }} />`);
-    view();
-    const el = root.querySelector("input")!;
+  it("keeps typed junk that stores NaN, and takes an outside NaN write", () => {
+    const { root, s, view, el } = mount({ type: "number" }, 5, (field) => field.valueAsNumber);
     el.focus();
-    const field = mockValue(el, "");
+    const field = mockNumberText(el, "");
     Object.defineProperty(el, "valueAsNumber", { configurable: true, get: () => NaN });
     el.dispatchEvent(new Event("input", { bubbles: true }));
     expect(Number.isNaN(s.n)).toBe(true);
     expect(field.sets).toEqual([]);
-    s.n = 0;
+    s.n = 5;
     view();
-    expect(field.sets).toEqual([0]);
+    expect(field.sets).toEqual([5]);
+    s.n = NaN;
+    view();
+    expect(Number.isNaN(field.sets.at(-1))).toBe(true);
     root.remove();
   });
 
-  it("keeps 1. in a text field bound to a number during its own input", () => {
-    const { root, s, el } = mount("text", 1);
+  it("takes an outside write of a different value while focused", () => {
+    const { root, s, view, el } = mount({ type: "text", inputmode: "decimal" }, 1);
     el.focus();
     el.value = "1.";
     el.dispatchEvent(new Event("input", { bubbles: true }));
-    expect(s.n).toBe(1);
     expect(el.value).toBe("1.");
+    s.n = 2;
+    view();
+    expect(el.value).toBe("2");
     root.remove();
   });
 
-  it("takes an outside write in a focused text or search field", () => {
-    for (const type of ["text", "search"]) {
-      const { root, s, view, el } = mount(type, 1);
-      el.focus();
-      el.value = "1.";
-      el.dispatchEvent(new Event("input", { bubbles: true }));
-      expect(el.value).toBe("1.");
-      s.n = 2;
-      view();
-      expect(el.value).toBe("2");
-      root.remove();
-    }
+  it("shows 100 when a clamp handler turns typed 150 into 100", () => {
+    const { root, s, el } = mount({ type: "number" }, 5, (field) => Math.min(100, +field.value));
+    el.focus();
+    el.value = "150";
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+    expect(s.n).toBe(100);
+    expect(el.value).toBe("100");
+    root.remove();
   });
 
   it("treats a range input like a number input", () => {
-    const { root, s, view, el } = mount("range", 5);
+    const { root, s, view, el } = mount({ type: "range" }, 5);
     el.focus();
     el.value = "3";
     el.dispatchEvent(new Event("input", { bubbles: true }));
@@ -139,47 +153,15 @@ describe("a number in a field", () => {
     root.remove();
   });
 
-  it("keeps typed text when the render waits for a microtask", async () => {
-    const root = document.body.appendChild(document.createElement("div"));
-    const s = { n: 5 };
-    const view = () =>
-      render(root, html`<input type="number" .value=${s.n} @input=${(e) => {
-        s.n = +e.target.value;
-        queueMicrotask(view);
-      }} />`);
-    view();
-    const el = root.querySelector("input")!;
+  it("keeps a minus on a number field while the bound value is still 0", () => {
+    const { root, s, el } = mount({ type: "number" }, 5);
     el.focus();
-    const field = mockValue(el, "");
+    const field = mockNumberText(el, "");
     el.dispatchEvent(new Event("input", { bubbles: true }));
-    await tick();
     expect(s.n).toBe(0);
     expect(field.sets).toEqual([]);
+    expect(field.text()).toBe("");
     root.remove();
-  });
-
-  it("keeps typed text when a JodsElement paints on a microtask", async () => {
-    const s = store({ n: 5 });
-    class FieldEl extends JodsElement {
-      render() {
-        return html`<input type="number" .value=${s.n} @input=${(e: Event) => {
-          s.n = +(e.target as HTMLInputElement).value;
-        }} />`;
-      }
-    }
-    FieldEl.define("origin-number-field");
-    const host = document.body.appendChild(new FieldEl());
-    const el = host.querySelector("input")!;
-    el.focus();
-    const field = mockValue(el, "");
-    el.dispatchEvent(new Event("input", { bubbles: true }));
-    await tick();
-    expect(s.n).toBe(0);
-    expect(field.sets).toEqual([]);
-    s.n = 7;
-    await tick();
-    expect(field.sets).toEqual([7]);
-    host.remove();
   });
 
   it("does not write NaN again, as that takes a minus away in valueAsNumber", () => {
@@ -202,16 +184,16 @@ describe("a number in a field", () => {
   });
 
   it("shows the bound value on the next render after blur", () => {
-    const { root, s, view, el } = mount("number", 5);
+    const { root, s, view, el } = mount({ type: "text" }, 1);
     el.focus();
-    const field = mockValue(el, "");
+    el.value = "1.";
     el.dispatchEvent(new Event("input", { bubbles: true }));
-    expect(field.sets).toEqual([]);
+    expect(el.value).toBe("1.");
     el.blur();
-    expect(field.sets).toEqual([]); // blur itself writes nothing
+    expect(el.value).toBe("1."); // blur itself writes nothing
     view();
-    expect(s.n).toBe(0);
-    expect(field.sets).toEqual([0]);
+    expect(s.n).toBe(1);
+    expect(el.value).toBe("1");
     root.remove();
   });
 

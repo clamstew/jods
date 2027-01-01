@@ -61,7 +61,6 @@ const templates = [new WeakMap<object, Template>(), new WeakMap<object, Template
 const HOME = Symbol(); // HOME: on a node of the app: what shows it now
 const SHOWN = Symbol(); // SHOWN: on the text node of a hole: what it shows. On a fragment: what was in it
 const ROOT = Symbol(), BUSY = Symbol(); // ROOT: on a container: its Inst. BUSY: it is drawing this result, or has to draw it next
-let from: any; // from: the field whose input or change handler caused the update now being drawn
 
 /** Only `html` makes these, so `instanceof` tells a real result from data that merely has `strings` and `values`. */
 export class Result {
@@ -214,13 +213,7 @@ export class Inst {
     const el = e.currentTarget, by = e.submitter;
     // A form that does not say where or how to send would only load the page again.
     if (by !== undefined && e.target == el && !el.matches("[action],[method]") && !by?.matches("[formaction],[formmethod]")) e.preventDefault();
-    const own = e.type === "input" || e.type === "change"; // own: this field's input or change, so a later outside write still wins
-    if (own) from = el;
-    try {
-      this.v[this.t.parts.find((p, i) => p.t === "@" && this.at[i] === el && p.n === e.type)!.i].call(el, e);
-    } finally {
-      if (own) queueMicrotask(() => from === el && (from = 0));
-    }
+    this.v[this.t.parts.find((p, i) => p.t === "@" && this.at[i] === el && p.n === e.type)!.i].call(el, e);
   }
   /** Draws the values that are not the same as before. first: all of them. */
   set(v: readonly any[], first?: number): void {
@@ -260,10 +253,10 @@ export class Inst {
         }
         x = live(x);
         if (el.localName === "textarea") el.defaultValue = x;
-      } else if (n === "value" && from === el) {
-        // The field's own input or change caused this draw: keep what is typed, also "-" and "1.".
-        if (el.getRootNode().activeElement === el) x = el.value;
-        from = 0; // a later write, even of the same value, is from outside
+      } else if (n === "value" && "defaultValue" in el && el.getRootNode().activeElement === el) {
+        // On the way to 1.05 there is "1." or "1.0", and -5 begins with a "-" that is no number. Who is in the field goes on from there, so it stays
+        const now = el.value; // now: the field's current text. x: the incoming bound value. was: the previous bound value
+        if (now ? Object.is(+now + 0, x + 0) : !x && (x !== x || (was === was && el.validity?.badInput))) x = now; // for "-" the value is ""
       }
       const has = el[n], our = t === "." && n !== "value" && typeof x === "string" && typeof has === "string" && !el.localName.includes("-");
       // The browser can write our text in its own way, for example HTML or an address. If that is still there, it stays: all of the HTML would be new, and a frame loads again. An element of an app gets it each time
