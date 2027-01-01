@@ -68,6 +68,7 @@ External packages are installed into `<tmpdir>/jods-wc-bench-deps` so the reposi
 ### Methodology
 
 - Every library implements the same Light DOM custom element `<x-bench>` rendering a keyed `<table><tbody>` of `<tr><td>id</td><td>label</td></tr>` rows using its own idiomatic API.
+- Note: Lume Element's fixture uses Solid's `<Index>` and is index-based rather than keyed, so its swap updates the text of existing rows and moves no rows.
 - Fixtures are bundled for production with `esbuild` (minified ESM, `NODE_ENV=production`). Stencil is compiled with `@stencil/core` first, then bundled.
 - Each round opens a fresh headless Chrome page per library in a rotated order to reduce thermal and CPU-drift bias.
 - Each page runs 3 discarded warmup iterations of all operations, then measures:

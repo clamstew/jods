@@ -18,8 +18,8 @@ class BenchTable extends JodsElement {
       (row) => row.id,
       (row, _i, tr) => {
         if (tr) {
-          const td = tr.children[1];
-          if (td.textContent !== row.label) td.textContent = row.label;
+          const text = tr.children[1].firstChild;
+          if (text.data !== row.label) text.data = row.label;
           return tr;
         }
         return h("tr", null, h("td", null, String(row.id)), h("td", null, row.label));
