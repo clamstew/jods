@@ -1,6 +1,6 @@
 {
   "measured": "2027-01-01",
-  "version": "6.2.4",
+  "version": "6.2.6",
   "store": 2987,
   "adds": {
     "computed": 438,
@@ -10,8 +10,8 @@
     "jods/react": 1278,
     "jods/preact": 504,
     "jods/element": 1431,
-    "jods/html": 3057,
-    "jods/html/hydrate": 3867,
+    "jods/html": 3281,
+    "jods/html/hydrate": 4101,
     "jods/h": 275,
     "jods/list": 445,
     "jods/persist/local": 1535,
@@ -29,7 +29,7 @@
   "apps": {
     "store + jods/element": 4418,
     "store + jods/element + jods/h": 4676,
-    "store + jods/element + jods/html": 7436,
+    "store + jods/element + jods/html": 7651,
     "store + jods/react": 4265,
     "store + jods/react + jods/persist + jods/history": 9251
   },
@@ -50,8 +50,8 @@
     "jods/react": 8674,
     "jods/preact": 7900,
     "jods/h": 424,
-    "jods/html": 3217,
-    "jods/html/hydrate": 4044,
+    "jods/html": 3446,
+    "jods/html/hydrate": 4277,
     "jods/list": 584,
     "jods/batch": 1512,
     "jods/diff": 1645,

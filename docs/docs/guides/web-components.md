@@ -453,7 +453,7 @@ Start with `jods/html`. The others are for when size matters more.
 
 | Choice | Total size (gzip), with your store | Use when |
 | --- | ---: | --- |
-| `jods/html` | **7.44 kB** | You want normal HTML. The best choice for most apps. |
+| `jods/html` | **7.65 kB** | You want normal HTML. The best choice for most apps. |
 | `jods/h` | **4.68 kB** | You want the smallest bundle. You write `h("b", null, text)`. It makes new elements on each render, so keep inputs, buttons and links in `build()`, or they lose focus. |
 | `jods/element` | **4.42 kB** | You change the page yourself. |
 | `jods/list` | **+445 B** | Extra. Keyed rows for `jods/h`, or for lists you build yourself. |
@@ -546,7 +546,7 @@ Sizes below are minified + gzip from [Comparison](../comparison#web-components).
 
 | Library | Programming model | Rendering | Shared store | State syntax | Size |
 | --- | --- | --- | --- | --- | --- |
-| jods | class + `render()` | no VDOM with `jods/html` | first-class `store()` | plain object | 7.44 kB with `jods/html` |
+| jods | class + `render()` | no VDOM with `jods/html` | first-class `store()` | plain object | 7.65 kB with `jods/html` |
 | [Lit](https://lit.dev) | class + `render()` | no VDOM | bring your own, or `@lit/context` | element props | 5.75 kB |
 | [FAST Element](https://www.fast.design) | class + template | no VDOM | observables | element fields | 14.98 kB |
 | [Hybrids](https://hybrids.js.org) | plain object + `define` | no VDOM | built-in `store` | descriptors | 10.10 kB |
