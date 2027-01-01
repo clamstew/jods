@@ -142,20 +142,28 @@ function round2(n) {
 }
 
 function ensureDeps() {
-  const srcPkgPath = join(here, "packages.json");
+  // Reuse #686's bench/wc/package.json and pnpm-lock.yaml as the single source
+  // of truth for pinned competitor versions, esbuild, and playwright-core.
+  const srcPkgPath = join(here, "package.json");
+  const srcLockPath = join(here, "pnpm-lock.yaml");
   const srcPkgText = readFileSync(srcPkgPath, "utf8");
+  const srcLockText = existsSync(srcLockPath) ? readFileSync(srcLockPath, "utf8") : "";
   const dstPkgPath = join(depsDir, "package.json");
+  const dstLockPath = join(depsDir, "pnpm-lock.yaml");
   const needsInstall =
     REINSTALL ||
     !existsSync(join(depsDir, "node_modules")) ||
     !existsSync(dstPkgPath) ||
-    readFileSync(dstPkgPath, "utf8") !== srcPkgText;
+    readFileSync(dstPkgPath, "utf8") !== srcPkgText ||
+    (srcLockText && (!existsSync(dstLockPath) || readFileSync(dstLockPath, "utf8") !== srcLockText));
 
   if (needsInstall) {
     rmSync(depsDir, { recursive: true, force: true });
     mkdirSync(depsDir, { recursive: true });
     writeFileSync(dstPkgPath, srcPkgText);
-    const res = spawnSync("pnpm", ["install"], {
+    if (srcLockText) writeFileSync(dstLockPath, srcLockText);
+    const installArgs = srcLockText ? ["install", "--frozen-lockfile"] : ["install"];
+    const res = spawnSync("pnpm", installArgs, {
       cwd: depsDir,
       encoding: "utf8",
       stdio: ["ignore", "pipe", "pipe"],

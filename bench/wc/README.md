@@ -34,7 +34,7 @@ Shared, repeatable real-browser benchmark comparing `jods` against other Web Com
 
 ### Libraries compared
 
-Exact versions are pinned in `bench/wc/packages.json`:
+Exact versions are shared with the #686 size/LOC pass in `bench/wc/package.json` and `bench/wc/pnpm-lock.yaml`:
 
 - `jods` (`jods + jods/element + jods/h + jods/list`) - current repo build (`dist/`)
 - `jods` (`jods + jods/element + jods/html`) - current repo build (`dist/`)
@@ -43,7 +43,7 @@ Exact versions are pinned in `bench/wc/packages.json`:
 - `Hybrids` (`hybrids@9.2.3`)
 - `Atomico` (`atomico@2.2.0`)
 - `Stencil` (`@stencil/core@4.45.8`, compiled via `dist-custom-elements` with `externalRuntime: false`)
-- `Lume Element` (`@lume/element@0.17.1` + `solid-js@1.9.9`)
+- `Lume Element` (`@lume/element@0.17.1` + `solid-js@1.9.21`)
 - `Web Component Base` (`web-component-base@6.2.1`)
 
 ### How to run
@@ -86,4 +86,4 @@ External packages are installed into `<tmpdir>/jods-wc-bench-deps` so the reposi
 - Lower milliseconds is better.
 - Report losses as plainly as wins. If `jods` is slower than another library on `create1k` or `update1k`, treat it as a real signal rather than tuning the benchmark to hide it.
 - **Scheduler note (`uses_raf`):** Libraries that batch DOM commits on `requestAnimationFrame` (such as FAST Element and Stencil) do not get charged the ~16 ms idle vsync wait between a state write and the frame callback. Before any fixture module loads, the harness installs a lightweight `window.requestAnimationFrame` hook (covering libraries like FAST Element that cache `rAF` at import time) to record when the library's first frame callback starts, awaits the framework commit point (such as FAST `Updates.next()` or Lit `updateComplete`, plus DOM verification), forces layout, and subtracts the idle gap between the end of the synchronous write + microtasks and the start of that frame callback. Microtask-scheduled libraries never call `requestAnimationFrame` during an operation, so their subtraction is 0 ms. `bench/wc/results.json` still flags `uses_raf` for transparency.
-- **Separate runtime fixtures:** The runtime benchmark uses its own keyed table fixtures in bench/wc/fixtures/<id>/. Each mounts <x-bench> and exposes window.bench. The counter and todo app fixtures above remain unchanged and measure size and lines of code. Both passes write to one record per jods release. When a row combines both passes, its notes identify the runtime fixture, imports, and commit.
+- **Reuse of #686 fixtures:** The runtime runner reuses #686's `bench/wc/package.json` and `bench/wc/pnpm-lock.yaml` so both passes benchmark identical pinned versions. None of the #686 component sources (`bench/wc/<lib>/counter.*` and `bench/wc/<lib>/app.*`) can be imported directly for the 1,000-row table ops: `counter.*` has no list; `app.*` is a two-element todo app (`<todo-app>` + `<todo-count>`) whose state is module-private in 7 of 8 libraries (`jods`, `lit`, `fast`, `hybrids`, `atomico`, `lume`, `web-component-base`), with no programmatic `set`/`updateAll`/`swap`/`tickOne`/`removeOne` hooks; modifying those files to export hooks would alter their `size_gzip_b.app` and `loc.app` scorecard values; `lit/app.js` intentionally uses unkeyed `.map()` + `live()` rather than keyed `repeat()`; `stencil/app/todo-app.tsx` renders a shadow-DOM todo app rather than a keyed table; and `jods-h` (`jods/h` + `jods/list`) has no #686 `app.*` counterpart. Keeping the keyed table fixtures in `bench/wc/fixtures/<id>/` leaves #686's size/LOC fixtures untouched while both passes merge into one record per jods release.
