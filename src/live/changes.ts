@@ -446,7 +446,11 @@ const make = (store: any): Recorder => {
       const step = path.at(-1);
       change(path, b, ...(isRow(step) ? [spot(...(walk(path).slice(0, 2) as [any, any]), step[0])[0]] : []));
     } else if (type > 1 && m) lists(a, b, path, (x) => spot(p, v, idOf(x)));
-    else {
+    else if (type > 1 && JSON.stringify(a) !== JSON.stringify(b)) {
+      // No ids: merging by place can keep one row twice and lose another. The whole list is one value when its JSON changed
+      const step = path.at(-1);
+      change(path, b, ...(isRow(step) ? [spot(...(walk(path).slice(0, 2) as [any, any]), step[0])[0]] : []));
+    } else {
       for (const k in b) {
         const step = type > 1 ? +k : k, x = a[k], y = b[k];
         if (Object.is(x, y)) continue;

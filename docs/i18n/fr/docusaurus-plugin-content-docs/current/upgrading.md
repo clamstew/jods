@@ -291,7 +291,7 @@ if (globalThis.document) {
 - `rows.sort((a, b) => a.total - b.total)` fonctionne quand `total` est un `computed()` dans chaque ligne.
 - `i18n(settings, { en, es: () => import("./es.json") })` charge une langue quand quelqu'un la demande, et les textes ne sont plus dans le store. L'ancienne forme marche aussi. Voir [Localisation](./i18n).
 - Annuler ne retire que ce qui a été fait sur cette page, pas ce qui est venu d'autres onglets ou personnes.
-- Deux onglets peuvent changer la même liste au même moment, et les deux changements restent. Dans la version 6, l'un d'eux pouvait se perdre. Chaque objet d'une liste partagée a besoin de son propre id, parce qu'un nouvel ordre sans ids peut perdre ou dupliquer des lignes.
+- Deux onglets peuvent changer la même liste au même moment, et les deux changements restent. Dans la version 6, l'un d'eux pouvait se perdre. Chaque objet d'une liste partagée a besoin de son propre id. Sans ids, un changement écrit toute la liste, donc chaque ligne reste une fois et la dernière écriture gagne.
 
 ## Depuis la version 5 {#from-version-5}
 

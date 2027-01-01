@@ -291,7 +291,7 @@ if (globalThis.document) {
 - `rows.sort((a, b) => a.total - b.total)` funciona cuando `total` es un `computed()` en cada fila.
 - `i18n(settings, { en, es: () => import("./es.json") })` carga un idioma cuando alguien lo pide, y los textos ya no están en el store. La forma anterior también funciona. Mira [Localización](./i18n).
 - Deshacer quita solo lo que se hizo en esta página, no lo que vino de otras pestañas o personas.
-- Dos pestañas pueden cambiar la misma lista en el mismo momento, y los dos cambios se quedan. En la versión 6 uno de ellos podía perderse. Cada objeto de una lista compartida necesita su propio id, porque reordenar sin ids puede perder o duplicar filas.
+- Dos pestañas pueden cambiar la misma lista en el mismo momento, y los dos cambios se quedan. En la versión 6 uno de ellos podía perderse. Cada objeto de una lista compartida necesita su propio id. Sin ids, un cambio escribe la lista entera, así que cada fila se queda una vez y gana la escritura posterior.
 
 ## Desde la versión 5 {#from-version-5}
 

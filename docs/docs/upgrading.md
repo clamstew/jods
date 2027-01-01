@@ -291,7 +291,7 @@ if (globalThis.document) {
 - `rows.sort((a, b) => a.total - b.total)` works when `total` is a `computed()` in each row.
 - `i18n(settings, { en, es: () => import("./es.json") })` loads a language when somebody asks for it, and the texts are not in the store any more. The old form works too. See [Localization](./i18n).
 - Undo takes back only what was done on this page, not what came from other tabs or people.
-- Two tabs can change the same list at the same moment, and both changes stay. In version 6 one of them could be lost. Every object in a shared list needs its own id, because reordering without ids can lose or duplicate rows.
+- Two tabs can change the same list at the same moment, and both changes stay. In version 6 one of them could be lost. Every object in a shared list needs its own id. Without ids, a change writes the whole list, so each row stays once and the later write wins.
 
 ## From version 5 {#from-version-5}
 
