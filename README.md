@@ -185,7 +185,7 @@ More: [Bundle size](https://jods.run/bundle-size) · [API reference](https://jod
 | `jods/i18n` | `i18n` | +744 B | [Localization](https://jods.run/i18n) |
 | `jods/element` | `JodsElement`, `define`, `ancestor` | +1.16 kB | [Web Components](https://jods.run/guides/web-components) |
 | `jods/html` | `html` | +3.67 kB | [Web Components](https://jods.run/guides/web-components) |
-| `jods/html/hydrate` | `html`, `render` | +4.68 kB | [Web Components](https://jods.run/guides/web-components-reference#static-hydrate) |
+| `jods/html/hydrate` | `html`, `render` | +4.69 kB | [Web Components](https://jods.run/guides/web-components-reference#static-hydrate) |
 | `jods/h` | `h` | +286 B | [Web Components](https://jods.run/guides/web-components) |
 | `jods/list` | `reconcileList` | +705 B | [Web Components](https://jods.run/guides/web-components#lists-and-inputs) |
 | `jods/history` | `history` | +2.10 kB | [Time-travel](https://jods.run/time-travel-debugging) |

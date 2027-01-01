@@ -29,7 +29,7 @@ Tout le reste :
 | --- | ---: | --- | --- |
 | `onUpdate` | +192 o | Exécuter du code après un changement | `onUpdate` |
 | `jods/diff` | +1,17 ko | Ce qui a changé entre deux états | `diff` |
-| `jods/html/hydrate` | +4,68 ko | Adopter le HTML serveur correspondant | `html` |
+| `jods/html/hydrate` | +4,69 ko | Adopter le HTML serveur correspondant | `html` |
 | `jods/h` | +286 o | Une façon plus petite de créer des éléments | `h` |
 | `jods/list` | +705 o | Des listes qui gardent leurs lignes | `reconcileList` |
 | `jods/batch` | +119 o | Quand il se termine, la page est à jour | `batch` |
@@ -76,7 +76,7 @@ La CI échoue quand une entrée dépasse sa limite dans [`.size-limit.json`](htt
 | `jods/preact` | 4,32 ko | 4,33 ko |
 | `jods/element` | 2,13 ko | 2,14 ko |
 | `jods/html` | 3,82 ko | 3,83 ko |
-| `jods/html/hydrate` | 4,86 ko | 4,87 ko |
+| `jods/html/hydrate` | 4,87 ko | 4,87 ko |
 | `jods/web` | 7,12 ko | 7,13 ko |
 | `jods/h` | 424 o | 442 o |
 | `jods/list` | 831 o | 840 o |
