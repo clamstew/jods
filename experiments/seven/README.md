@@ -110,7 +110,7 @@ The first load of these rows: 166 ms, 1.2 MB of text.
 
 - **A subscriber runs once, a moment later,** not inside the line that writes. A test can call `flush()`
 - **`store.subscribe()` and `store.getState()` are gone:** `onUpdate(store, fn)`, `json(store)`
-- **Saving and sharing are new.** Only on this device: `persist(todos, "todos")` from `jods/live`. Also for other people: the same call and `sync(todos, "/live")` from `jods/live`. `jods/sync` and `jods/persist` are gone
+- **Saving and sharing are new.** Only on this device: `persist(todos, "todos")` from `jods/live`. Also for other people: the same call and `sync(todos, "/live")` from `jods/live`. `jods/sync` and the old persist entries are gone
 
 And two short forms, which are new: a component can be a function, `define("my-app", () => html`…`)`, and `jods/web` has all that a page needs in one import.
 
@@ -189,7 +189,7 @@ The first eight found about 50 mistakes that my own checks had not found. For ex
 - `useJods(store, selector)` did not hear of a second store that the selector reads
 - A page could send the server more than it should have to keep
 
-All that is serious is repaired, each with a test that fails without the repair: [`src/__tests__/review`](../../src/__tests__/review). One of their random tests is part of [`random/all.sh`](./random/all.sh) now. It found four more in `jods/persist` on the same day, one of them made by a repair of mine. **What I take from that:** my own programs asked what I had thought of.
+All that is serious is repaired, each with a test that fails without the repair: [`src/__tests__/review`](../../src/__tests__/review). One of their random tests is part of [`random/all.sh`](./random/all.sh) now. It found four more in the old persist code on the same day, one of them made by a repair of mine. **What I take from that:** my own programs asked what I had thought of.
 
 **Later that day, three more agents** looked at those repairs and at what nobody had looked at. They found 25 mistakes more. Three of them were made by the repairs of the first round, and four are in 6.2.3 too ([`for-6.2.4.mjs`](./for-6.2.4.mjs) shows what 6.2.3 does wrong). For example:
 
@@ -265,8 +265,8 @@ An idea of Clay's: the texts of a translation never change one by one, only the 
 - A device remembers the last 999 deletions, for 30 days at most. A tab that heard nothing for longer can bring a row back. And undo skips a step when the deletion is that old and somebody wrote at the same place since
 - A server that loses power can lose the last seconds
 - `persist()` uses `localStorage`, so about 5 MB
-- `jods/persist`: a tab that empties the storage, changes nothing and stays open can write its changes of the last minute into what another tab saves next. So change the store too, or load the page again
-- `jods/persist`: undo takes back an older step when another tab took the row of the last step out and put it back
+- The old persist: a tab that empties the storage, changes nothing and stays open can write its changes of the last minute into what another tab saves next. So change the store too, or load the page again
+- The old persist: undo takes back an older step when another tab took the row of the last step out and put it back
 - `jods/live`: you change things in a card, somebody else deletes the card, and you press Undo: all that you did in the card is taken back at once, together with your last step that can be seen. If the card comes back, it is there without that
 - Everybody who connects can read the whole store: one store for each room
 - A list or an object from `static props` that is put into a store is the same one for all elements in production, and one for each in development. Development says that once
