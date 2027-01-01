@@ -56,14 +56,14 @@ it("follows a store from another library until the element is gone", () => {
 it("one call of 6.x with validate and onError", () => {
   const open = (text: string) => {
     localStorage.setItem("board", text);
-    const { board, saved } = run("save-and-share", { store, persist, localStorage }, "board, saved") as any;
+    const { board, saved } = run("save-and-share", { store, persist, localStorage, flush }, "board, saved") as any;
     flush();
     return [json(board), saved.open];
   };
   expect(open('{"cards":[{"id":1}],"view":"list"}')).toEqual([{ cards: [{ id: 1 }], view: "list" }, true]);
   expect(open('{"cards":"no","view":"list"}')).toEqual([{ cards: [], view: "board" }, true]);
   vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("full"); });
-  const { board, saved } = run("save-and-share", { store, persist, localStorage }, "board, saved") as any;
+  const { board, saved } = run("save-and-share", { store, persist, localStorage, flush }, "board, saved") as any;
   board.view = "list";
   flush();
   expect(saved.open).toBe(false);
@@ -72,7 +72,7 @@ it("one call of 6.x with validate and onError", () => {
 it("takes over what version 6 has saved, once", () => {
   // What persist(todos, "todos") of 6.2.1 writes
   localStorage.setItem("todos", '{"list":[{"id":"1","text":"old","done":false}],"title":"mine"}');
-  const { todos } = run("saved-data", { persist, localStorage, store }, "todos") as {
+  const { todos } = run("saved-data", { persist, localStorage, store, flush }, "todos") as {
     todos: { list: { id: string; text: string; done: boolean }[]; title: string };
   };
   flush();
@@ -80,10 +80,28 @@ it("takes over what version 6 has saved, once", () => {
   todos.list[0].done = true;
   flush();
 
-  const { todos: later } = run("saved-data", { persist, localStorage, store }, "todos") as {
+  const { todos: later } = run("saved-data", { persist, localStorage, store, flush }, "todos") as {
     todos: { list: { id: string; text: string; done: boolean }[]; title: string };
   };
   expect(json(later)).toEqual({ list: [{ id: "1", text: "old", done: true }], title: "mine" });
+});
+
+it("keeps the old key when the new save cannot be written, and drops keys named in jods.gone", () => {
+  localStorage.setItem("todos", '{"list":[],"title":"mine","extra":1,"jods.gone":{"extra":true}}');
+  const { todos } = run("saved-data", { persist, localStorage, store, flush }, "todos") as {
+    todos: { list: unknown[]; title: string; extra?: number };
+  };
+  expect(json(todos)).toEqual({ list: [], title: "mine" });
+  expect(localStorage.getItem("todos")).toBe(null);
+
+  localStorage.clear();
+  localStorage.setItem("todos", '{"list":[{"id":"1","text":"old","done":false}],"title":"mine"}');
+  vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+    throw new Error("full");
+  });
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  run("saved-data", { persist, localStorage, store, flush }, "todos");
+  expect(localStorage.getItem("todos")).toBe('{"list":[{"id":"1","text":"old","done":false}],"title":"mine"}');
 });
 
 it("does what the table of changes without an error says", () => {

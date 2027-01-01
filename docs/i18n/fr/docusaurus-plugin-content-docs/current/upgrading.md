@@ -25,7 +25,33 @@ Ceux-ci lèvent une erreur, et TypeScript les montre :
 | `todos.getState()` | `json(todos)`. C'est une copie, et un `Date` en sort comme texte. Lisez-le dans le store, `todos.due` |
 | `createDebugger()` de `jods/react` | Rien. Il ne dessinait qu'un `<div>` vide. Pour avancer et reculer dans les changements, utilisez [`history()`](./time-travel-debugging) |
 
+```js
+// version 6
+todos.subscribe(() => console.log(todos.count));
+```
+
+```js
+// 7.0
+import { onUpdate } from "jods";
+onUpdate(todos, () => console.log(todos.count));
+```
+
 `onUpdate(plain, fn)` exécute `fn` une fois. Si `fn` lève une erreur, `onUpdate()` la lève tout de suite. La version 6 enregistrait l'erreur à la place. Passez un store de `store({ ... })`.
+
+```js
+// version 6 : enregistre l'erreur
+onUpdate({ count: 0 }, () => {
+  throw new Error("no");
+});
+```
+
+```js
+// 7.0 : la lève tout de suite
+import { onUpdate, store } from "jods";
+onUpdate(store({ count: 0 }), () => {
+  throw new Error("no");
+});
+```
 
 ### Ceux-ci ne donnent pas d'erreur {#no-error}
 
@@ -33,20 +59,21 @@ Ceux-ci lèvent une erreur, et TypeScript les montre :
 | --- | --- |
 | Une ligne qui a besoin de ce qu'un abonné a fait pour la ligne d'avant | L'abonné ne s'est pas encore exécuté. Appelez `flush()` de `jods` entre les deux. Il exécute tous les abonnés et dessine tous les éléments tout de suite. Ce sont les tests qui en ont le plus besoin |
 | `todos.count = 1; stop();` | L'abonné n'apprend plus ce changement. S'il doit l'apprendre, appelez `flush()` avant `stop()` |
-| `try { todos.count = 1 } catch …`, pour une erreur dans un abonné | L'affectation ne la lève plus. Elle est dans la console, et les autres abonnés s'exécutent |
+| `try { todos.count = 1 } catch …`, pour une erreur dans un abonné | L'affectation ne la lève plus. Elle est dans la console, partagée par tous les abonnés, pas par abonné, et les autres abonnés s'exécutent |
 | Deux abonnés qui écrivent ce que l'autre lit | S'arrête après 100 tours dans un flush et affiche un console.error. Dans la version 6, ils s'arrêtaient sans message |
 | Une exécution de `onUpdate()` qui ne lit rien, comme dans `if (paused) return` | Elle suit tout le store, donc une écriture plus tard l'exécute encore. En version 6, une exécution plus tardive de ce genre gardait les clés qu'elle avait lues avant |
 | `store = todos` ou `stores = [todos]` dans un élément | Supprimez-le. Un élément suit ce que lit son `render()` |
 | Une variable ordinaire dans `render()`, comme dans `if (!ready) return null` | Si `render()` ne lit rien dans un store, rien ne le redessine. Mettez `ready` dans un store, ou appelez `this.update()` |
-| Un premier `render()` qui écrit une clé du store qu'il a lue, pose un attribut observé, ou appelle `this.update()` | Il peint 2 ou 3 fois. En version 6, il peignait une fois |
-| Un `render()` qui continue de demander à dessiner | Il s'arrête après 3 peintures. En version 6, il s'arrêtait après 8 peintures, et la console affichait `[jods/element] render spin cap`. La version 7 n'avertit pas en production. La build de développement affiche `[jods] render() asks for a new drawing each time it runs: with this.update(), or by setting an attribute of observedAttributes. It ran twice and then stopped.` |
+| Un premier `render()` qui écrit une clé du store qu'il a lue, pose un attribut observé, ou appelle `this.update()` | Il peint 2 ou 3 fois au début. En version 6, il peignait une fois |
+| Un `render()` qui continue de demander à dessiner | Ensuite il peint au plus 2 fois de plus. En version 6, il s'arrêtait après 8 peintures, et la console affichait `[jods/element] render spin cap`. La version 7 n'avertit pas en production. La build de développement affiche `[jods] render() asks for a new drawing each time it runs: with this.update(), or by setting an attribute of observedAttributes. It ran twice and then stopped.` |
 | `store = other`, avec un store d'une autre bibliothèque | Il n'est plus suivi. [Écoutez-le vous-même](#other-store) |
 | `static hydrate = true` | Supprimez-le. Avec `html` de `jods/html/hydrate`, chaque élément reprend le HTML qui est là |
 | `batch()`, pour que les abonnés s'exécutent une fois | Plus nécessaire pour cela. Nouveau : quand il a fini, la page est dessinée aussi. Utilisez-le là où la ligne suivante a besoin de la nouvelle page, par exemple pour mettre le focus sur un nouveau champ |
 | `useJods()` ou `onUpdate()` qui lit un élément d'une liste | Il s'exécute quand n'importe quelle place de cette liste change, donc un peu plus souvent |
-| `jobs.shift() === job`, ou `structuredClone(jobs.shift())` | Ce que renvoient `shift()`, `pop()` et `splice()` fait toujours partie du store, comme `jobs[0]`, pour que vous puissiez le modifier et le remettre. Comparez un `id`, et prenez `json(row)` pour une copie |
+| `jobs.shift() === job`, ou `structuredClone(jobs.shift())` | Ce que renvoient `shift()`, `pop()` et `splice()` fait toujours partie du store, comme `jobs[0]`. Vous pouvez le modifier et le remettre. Comparez un `id`, et prenez `json(row)` pour une copie |
 
-Une exécution qui ne lit rien suit tout le store. En version 6, une exécution plus tardive qui revenait tôt gardait les clés de l'exécution d'avant :
+Une exécution qui ne lit rien suit tout le store.
+En version 6, une exécution plus tardive qui revenait tôt gardait les clés de l'exécution d'avant :
 
 ```js
 import { flush, onUpdate, store } from "jods";
@@ -61,6 +88,29 @@ paused = true;
 todos.a = 1;
 flush();
 todos.b = 1; // la 7.0 exécute le callback. En version 6, elle ne le faisait pas
+flush();
+```
+
+Une exécution plus tardive qui lit une clé suit seulement ce qu'elle lit à nouveau.
+
+```js
+// version 6 : une exécution plus tardive qui ne lisait que a entendait encore b
+```
+
+```js
+// 7.0
+import { flush, onUpdate, store } from "jods";
+
+const todos = store({ a: 0, b: 0 });
+let later = false;
+onUpdate(todos, () => {
+  void todos.a;
+  if (!later) void todos.b;
+});
+later = true;
+todos.a = 1;
+flush();
+todos.b = 1; // n'exécute pas le callback : cette exécution ne lit que a
 flush();
 ```
 
@@ -104,65 +154,87 @@ class CartCount extends JodsElement {
 
 ### Enregistrer et partager {#save-and-share}
 
-La 7.0 fournit `jods/live` pour enregistrer et partager. Un store qui n'est que sur cet appareil utilise `persist(store, key)` de `jods/live`. Mesuré avec le script des tailles, `jods/live` ajoute 7,13 ko à un store. Le petit `jods/persist` ajoute 1,87 ko, donc `jods/live` fait 5,27 ko de plus.
+La 7.0 fournit `jods/live` pour enregistrer et partager. Un store qui n'est que sur cet appareil utilise `persist(store, key)` de `jods/live`. Mesuré avec le script des tailles, `jods/live` ajoute 7,13 ko à un store. Le petit `jods/persist` ajoutait 1,87 ko, donc `jods/live` fait 5,27 ko de plus.
 
 | En 6.x | En 7.0 |
 | --- | --- |
 | `persist(todos, "todos")` de `jods/persist/local` | Pareil depuis `jods/live` |
-| `jods/persist/session` | `persist(todos, "todos", sessionStorage)` de `jods/live` |
-| `jods/persist/indexeddb`, ou un stockage de `jods/persist/adapters` | `localStorage`, si c'est moins de 5 Mo. Pour votre propre serveur, `sync()` |
-| `persist(localStorage, [user, cart], { key })` de `jods/persist` | `persist(user, "user")` et `persist(cart, "cart")` |
+| `jods/persist/session` | `persist(todos, "todos", sessionStorage)` de `jods/live`. Les clés enregistrées sont dans `sessionStorage` |
+| `jods/persist/indexeddb`, ou un stockage de `jods/persist/adapters` | `localStorage`, si c'est moins de 5 Mo. Pour votre propre serveur, `sync()`. Il n'y a pas de migration pour IndexedDB ni pour un adaptateur à vous |
+| `persist(localStorage, [user, cart], { key })` de `jods/persist` | `persist(user, "user")` et `persist(cart, "cart")`. Il n'y a pas de migration pour plusieurs stores sous une seule clé |
 | `usePersist()` | `persist()` à côté du store. Si votre serveur produit le HTML : `useEffect(() => persist(todos, "todos"), [])` |
-| `include`, `exclude`, `filter`, `NEVER_PERSIST` | Un store à part pour [ce qui ne doit pas être enregistré](./guides/save-and-share#on-this-device) |
-| `version` et `migrate` | [Changez les données](./guides/save-and-share#on-this-device) après `persist()` |
+| `include`, `exclude`, `filter` de `jods/persist/filter`, `NEVER_PERSIST`, `getPersisted()`, `clearPersisted()`, `isPersistAvailable()` | Un store à part pour [ce qui ne doit pas être enregistré](./guides/save-and-share#on-this-device) |
+| `version` et `migrate` | [Changez les données](./guides/save-and-share#on-this-device) après `persist()`. Si `version` est dans le JSON enregistré, supprimez cette clé après avoir repris les données |
 | `validate` | Mettez les valeurs de départ dans une fonction, et vérifiez après `persist()` : `if (!Array.isArray(board.cards)) Object.assign(board, start())` |
-| La copie des données abîmées, `todos.backup` | Il n'y en a plus. Un texte qui n'est pas du JSON reste là jusqu'au prochain changement |
+| La copie des données abîmées, `todos.backup` | Il n'y en a plus. Si les données enregistrées par jods/live sont abîmées, persist() les remplace au chargement, sans copie. |
 | Pas de clé, comme `persist(todos)` | Il faut une clé. La version 6 prenait `"jods"`. `persist(todos, "jods")` de `jods/live` ne charge pas ce JSON. [Reprenez-le](#saved-data) |
 | `debounceMs`, `throttleMs` | Rien. Il est enregistré quand le code qui change quelque chose a fini |
 | `onError` | [`open`](./guides/save-and-share#on-this-device) de ce que `persist()` rend vaut `false` tant que rien ne peut être enregistré |
-| `clearPersisted()` | `localStorage.clear()`, puis `location.reload()`. Si le même clic change aussi des données, appelez d'abord `flush()` |
+| `clearPersisted()` | Retirez les clés qui commencent par `jods:` et finissent par `/todos`, puis `location.reload()`. Si le même clic change aussi des données, appelez d'abord `flush()` |
 | Un test dans Node qui enregistre | Il lui faut une page, par exemple de `jsdom` ou `linkedom`. Sans `document`, `persist()` ne fait rien |
 | `sync(socket, todos)` de `jods/sync`, et un serveur qui transmet les messages | `sync(todos, "/live")` sur la page, et `serve(todos, socket)` de `jods/live/server` sur le serveur |
 | `protect`, `allowKeys`, `validateSchema` | [`canWrite`](./guides/save-and-share#who-may) sur le serveur. Ce que les autres ne doivent pas voir va dans un autre store |
 | `sync(new BroadcastChannel("todos"), todos)`, `syncWithBroadcastChannel()` | `persist()` seul le fait déjà, ou `sync(todos, new BroadcastChannel("todos"))` |
+| `createEncryptedStorage()` | Il n'y a pas de remplacement |
 
 Un appel de 6.x avec `validate` et `onError`, écrit pour 7.0 :
 
 ```js
-import { store } from "jods";
+import { flush, store } from "jods";
 import { persist } from "jods/live";
 
 const start = () => ({ cards: [], view: "board" });
 const board = store(start());
 
 const saved = persist(board, "board"); // avant : persist(board, "board", { validate, onError, debounceMs: 300 })
-const old = localStorage.getItem("board");
-if (old) {
-  Object.assign(board, JSON.parse(old));
-  localStorage.removeItem("board");
+if (globalThis.document) {
+  const old = localStorage.getItem("board");
+  if (old) {
+    try {
+      Object.assign(board, JSON.parse(old)); // remplace les objets imbriqués. En 6.x, persist() les fusionnait
+    } catch {}
+  }
 }
 if (!Array.isArray(board.cards)) Object.assign(board, start()); // avant : validate
+flush();
+if (saved.open) localStorage.removeItem("board");
 // avant : onError. Dans render() : saved.open ? "" : "Non enregistré"
 ```
 
 #### Ce que la version 6 a enregistré {#saved-data}
 
-`persist()` de `jods/live` ne charge pas ce que la version 6 a enregistré en JSON sous la même clé. Il ne charge pas non plus deux stores enregistrés sous une seule clé, ni ce que `jods/persist/indexeddb` a enregistré. Si vous utilisiez `version`, le store l'a maintenant comme une clé. Une clé avec laquelle le code commence et que quelqu'un a supprimée ne revient pas après un rechargement. Dans la version 6, elle revenait.
+`persist()` de `jods/live` ne charge pas ce que la version 6 a enregistré en JSON sous la même clé. Il ne charge pas non plus deux stores enregistrés sous une seule clé, ni ce que `jods/persist/indexeddb` ou un adaptateur à vous a enregistré. Il n'y a pas de migration pour cela, ni pour plusieurs stores sous une seule clé. `createEncryptedStorage()` n'a pas de remplacement. Si vous utilisiez `version`, le store l'a maintenant comme une clé : supprimez `version` après avoir repris les données. Une clé avec laquelle le code commence et que quelqu'un a supprimée ne revient pas après un rechargement. Dans la version 6, elle revenait. Si vous avez enregistré avec `sessionStorage`, lisez et retirez l'ancienne clé là.
 
 Ceci reprend une fois ce que la version 6 ou le petit `jods/persist` a enregistré :
 
 ```js
-import { store } from "jods";
+import { flush, store } from "jods";
 import { persist } from "jods/live";
 
 const todos = store({ list: [], title: "" });
 
-persist(todos, "todos");
+const saved = persist(todos, "todos");
 
-const old = localStorage.getItem("todos"); // la clé donnée à persist()
-if (old) {
-  Object.assign(todos, JSON.parse(old));
-  localStorage.removeItem("todos");
+if (globalThis.document) {
+  const old = localStorage.getItem("todos"); // la clé donnée à persist()
+  if (old) {
+    try {
+      const data = JSON.parse(old);
+      const gone = data["jods.gone"];
+      delete data["jods.gone"];
+      Object.assign(todos, data); // remplace les objets imbriqués. En 6.x, persist() les fusionnait
+      const drop = (into, gone) => {
+        if (!gone || typeof gone !== "object") return;
+        for (const key of Object.keys(gone)) {
+          if (gone[key] === true) delete into[key];
+          else drop(into[key], gone[key]);
+        }
+      };
+      drop(todos, gone);
+      flush();
+      if (saved.open) localStorage.removeItem("todos");
+    } catch {}
+  }
 }
 ```
 
@@ -176,7 +248,7 @@ if (old) {
 - `rows.sort((a, b) => a.total - b.total)` fonctionne quand `total` est un `computed()` dans chaque ligne.
 - `i18n(settings, { en, es: () => import("./es.json") })` charge une langue quand quelqu'un la demande, et les textes ne sont plus dans le store. L'ancienne forme marche aussi. Voir [Localisation](./i18n).
 - Annuler ne retire que ce qui a été fait sur cette page, pas ce qui est venu d'autres onglets ou personnes.
-- Deux onglets peuvent changer la même liste au même moment, et les deux changements restent. Dans la version 6, l'un d'eux pouvait se perdre.
+- Deux onglets peuvent changer la même liste au même moment, et les deux changements restent. Dans la version 6, l'un d'eux pouvait se perdre. Chaque objet d'une liste partagée a besoin de son propre id, parce qu'un nouvel ordre sans ids peut perdre ou dupliquer des lignes.
 
 ## Depuis la version 5 {#from-version-5}
 
@@ -318,7 +390,7 @@ Ces petits changements peuvent compter si vous venez d'une 4.x plus ancienne :
 | 4.8 | `diff()` retourne `{ __old, __new }` quand une liste devient un objet, ou un objet une liste. Avant, il énumérait les clés des deux. |
 | 4.9 | Avec `moduleResolution: node10`, importer un type depuis un fichier situé dans `dist`, comme `jods/dist/element/index`, ne fonctionne plus. Importez-le depuis `jods/element`. |
 | 4.9.1 | En TypeScript, deux cas rares ne compilent plus : une interface qui étend un élément et un autre type avec `remove(this: …)`, et un test de types qui compare aussi le `this` de `remove`. |
-| 4.10 | `aria-expanded=${false}` dans `jods/html` et `jods/h` écrit `aria-expanded="false"`, et `true` écrit `"true"`. Avant, `false` retirait l'attribut. Un CSS comme `[aria-expanded]` a maintenant besoin de la valeur : `[aria-expanded="true"]`. Cela vaut pour tous les attributs `aria-` : `aria-current=${here && "page"}` écrit maintenant aussi `"false"`. Pour le retirer, écrivez `here ? "page" : null`. |
+| 4.10 | `aria-expanded=${false}` dans `jods/html` et `jods/h` écrit `aria-expanded="false"`, et `true` écrit `"true"`. Avant, `false` retirait l'attribut. Un CSS comme `[aria-expanded]` a maintenant besoin de la valeur : `[aria-expanded="true"]`. Cela vaut pour tous les attributs `aria-`. `aria-current=${here && "page"}` écrit maintenant aussi `"false"`. Pour le retirer, écrivez `here ? "page" : null`. |
 
 **Mieux dans la 4.9, sans rien changer :**
 

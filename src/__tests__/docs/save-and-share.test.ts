@@ -190,7 +190,7 @@ describe("on this device, with jods/live", () => {
     }
   });
 
-  it("a list that an older app saved as something else is a list again, and a text that is no JSON is not loaded", () => {
+  it("a list that an older app saved as something else is a list again, and damaged live data is replaced while loading", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const line = page.match(/`(if \(!Array[^`]*)`/)![1];
     const old = store<any>({ cards: [] });
@@ -205,31 +205,34 @@ describe("on this device, with jods/live", () => {
       if (!i) board.cards.push("c");
       flush();
     }
-    if (isLive) return;
-    localStorage.board = localStorage.board.slice(0, 9);
+    const liveKey = Object.keys(localStorage).find((key) => key.startsWith("jods:") && key.endsWith("/board"))!;
+    localStorage.setItem(liveKey, localStorage.getItem(liveKey)!.slice(0, 9));
     const board = store({ cards: ["start"] });
     persist(board, "board");
     expect(board.cards).toEqual(["start"]);
+    expect(localStorage.getItem(liveKey)).not.toBe(localStorage.getItem(liveKey)?.slice(0, 9));
   });
 
-  it("sign out: nothing is written between clear() and the end of the page", () => {
+  it("sign out: nothing is written between taking the keys out and the end of the page", () => {
     const list = store({ secret: "" });
-    persist(list, "out");
+    persist(list, "settings");
     list.secret = "mine";
     flush();
-    localStorage.clear();
+    localStorage.setItem("keep", "yes");
+    run(block("on-this-device", 4), { localStorage, location: { reload() {} } });
     for (const type of ["pagehide", "beforeunload"]) window.dispatchEvent(new Event(type));
     document.dispatchEvent(new Event("visibilitychange"));
     flush();
-    expect(localStorage.length).toBe(0);
+    expect(Object.keys(localStorage).filter((key) => key.startsWith("jods:") && key.endsWith("/settings"))).toEqual([]);
+    expect(localStorage.getItem("keep")).toBe("yes");
   });
 
   it("sign out: the other tabs reload, and not when something else is saved or taken out", () => {
     const reload = vi.fn(), on: any = {};
-    run(block("on-this-device", 4), { addEventListener: (type: string, fn: any) => (on[type] = fn), location: { reload } });
-    for (const key of ["settings", ""]) on.storage(new StorageEvent("storage", { key }));
+    run(block("on-this-device", 5), { addEventListener: (type: string, fn: any) => (on[type] = fn), location: { reload } });
+    for (const key of ["settings", "jods:abc/other"]) on.storage(new StorageEvent("storage", { key, newValue: null }));
     expect(reload).not.toHaveBeenCalled();
-    on.storage(new StorageEvent("storage")); // as a browser says it after clear()
+    on.storage(new StorageEvent("storage", { key: "jods:abc/settings", newValue: null }));
     expect(reload).toHaveBeenCalledTimes(1);
   });
 

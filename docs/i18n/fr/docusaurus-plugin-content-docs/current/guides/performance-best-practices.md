@@ -17,7 +17,7 @@ Commencez par le choix par défaut de chaque ligne. Passez à l'outil plus préc
 | Valeur dérivée | `computed()` | parcourir [`json(store).list`](../api-reference.md) à l'intérieur | elle a 1 000 lignes ou plus, et le reste du store change moins souvent que la liste |
 | Plusieurs écritures | des écritures simples | [`flush()`](../api-reference.md#flush) ensuite | la ligne suivante a besoin de la nouvelle page |
 | Annuler | [`history(store)`](../time-travel-debugging.md) | un petit store à part pour ce qui peut être annulé | le store contient plus de 1 000 objets |
-| Enregistrer | [`persist()`](./save-and-share.md) de `jods/live` | `persist()` et `sync()` de `jods/live` | d'autres personnes doivent aussi l'avoir |
+| Enregistrer | [`persist()`](./save-and-share.md) de `jods/live` | ajoutez `sync()` de `jods/live` | d'autres personnes doivent aussi l'avoir |
 
 C'est à partir de 1 000 que nous avons mesuré une différence ; ce n'est pas une limite stricte. Si l'application est rapide, gardez le choix par défaut.
 

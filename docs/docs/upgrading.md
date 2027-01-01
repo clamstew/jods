@@ -25,7 +25,33 @@ These throw, and TypeScript shows them:
 | `todos.getState()` | `json(todos)`. It is a copy, and a `Date` in it comes out as text. Read that from the store, `todos.due` |
 | `createDebugger()` of `jods/react` | Nothing. It only drew an empty `<div>`. To go back and forth through changes, use [`history()`](./time-travel-debugging) |
 
+```js
+// version 6
+todos.subscribe(() => console.log(todos.count));
+```
+
+```js
+// 7.0
+import { onUpdate } from "jods";
+onUpdate(todos, () => console.log(todos.count));
+```
+
 `onUpdate(plain, fn)` runs `fn` once. If `fn` throws, `onUpdate()` throws at once. Version 6 logged the error instead. Pass a store from `store({ ... })`.
+
+```js
+// version 6: logs the error
+onUpdate({ count: 0 }, () => {
+  throw new Error("no");
+});
+```
+
+```js
+// 7.0: throws at once
+import { onUpdate, store } from "jods";
+onUpdate(store({ count: 0 }), () => {
+  throw new Error("no");
+});
+```
 
 ### These give no error {#no-error}
 
@@ -33,20 +59,21 @@ These throw, and TypeScript shows them:
 | --- | --- |
 | A line that needs what a subscriber did for the line before it | The subscriber has not run yet. Call `flush()` from `jods` in between. It runs all subscribers and draws all elements at once. Tests need this most |
 | `todos.count = 1; stop();` | The subscriber does not hear of that change any more. If it should, call `flush()` before `stop()` |
-| `try { todos.count = 1 } catch …`, for an error in a subscriber | The assignment no longer throws it. It is in the console, and the other subscribers run |
+| `try { todos.count = 1 } catch …`, for an error in a subscriber | The assignment no longer throws it. It is in the console, shared by all subscribers, not per subscriber, and the other subscribers run |
 | Two subscribers that write what the other reads | Stops after 100 rounds in one flush and prints a console.error. In version 6 they stopped without a message |
 | An `onUpdate()` run that reads nothing, as in `if (paused) return` | It follows the whole store, so a later write still runs it. In version 6 a later run like that kept the keys it had read before |
 | `store = todos` or `stores = [todos]` in an element | Delete it. An element follows what its `render()` reads |
 | A plain variable in `render()`, as in `if (!ready) return null` | If `render()` reads nothing from a store, nothing draws it again. Put `ready` into a store, or call `this.update()` |
-| A first `render()` that writes a store key it read, sets an observed attribute, or calls `this.update()` | It paints 2 or 3 times. In version 6 it painted once |
-| `render()` that keeps asking to draw | It stops after 3 paints. In version 6 it stopped after 8 paints, and the console showed `[jods/element] render spin cap`. Version 7 has no warning in production. The development build shows `[jods] render() asks for a new drawing each time it runs: with this.update(), or by setting an attribute of observedAttributes. It ran twice and then stopped.` |
+| A first `render()` that writes a store key it read, sets an observed attribute, or calls `this.update()` | It paints 2 or 3 times at first. In version 6 it painted once |
+| `render()` that keeps asking to draw | After that it paints at most 2 more times. In version 6 it stopped after 8 paints, and the console showed `[jods/element] render spin cap`. Version 7 has no warning in production. The development build shows `[jods] render() asks for a new drawing each time it runs: with this.update(), or by setting an attribute of observedAttributes. It ran twice and then stopped.` |
 | `store = other`, with a store from another library | It is not followed any more. [Listen to it yourself](#other-store) |
 | `static hydrate = true` | Delete it. With `html` from `jods/html/hydrate`, each element takes over the HTML that is there |
 | `batch()`, so that subscribers run once | Not needed for that any more. New: when it returns, the page is drawn too. So use it where the next line needs the new page, for example to focus a new field |
 | `useJods()` or `onUpdate()` that reads one item of a list | It runs when any place of that list changes, so a little more often |
-| `jobs.shift() === job`, or `structuredClone(jobs.shift())` | What `shift()`, `pop()` and `splice()` give out is still a part of the store, as `jobs[0]` is, so that you can change it and put it back. Compare an `id`, and take `json(row)` for a copy |
+| `jobs.shift() === job`, or `structuredClone(jobs.shift())` | What `shift()`, `pop()` and `splice()` give out is still a part of the store, as `jobs[0]` is. You can change it and put it back. Compare an `id`, and take `json(row)` for a copy |
 
-A run that reads nothing follows the whole store. In version 6 a later run that returned early kept the keys from the run before:
+A run that reads nothing follows the whole store.
+In version 6 a later run that returned early kept the keys from the run before:
 
 ```js
 import { flush, onUpdate, store } from "jods";
@@ -61,6 +88,29 @@ paused = true;
 todos.a = 1;
 flush();
 todos.b = 1; // 7.0 runs the callback. In version 6 it did not
+flush();
+```
+
+A later run that reads a key follows only what it reads again.
+
+```js
+// version 6: a later run that read only a still heard of b
+```
+
+```js
+// 7.0
+import { flush, onUpdate, store } from "jods";
+
+const todos = store({ a: 0, b: 0 });
+let later = false;
+onUpdate(todos, () => {
+  void todos.a;
+  if (!later) void todos.b;
+});
+later = true;
+todos.a = 1;
+flush();
+todos.b = 1; // does not run the callback: this run reads only a
 flush();
 ```
 
@@ -104,65 +154,87 @@ class CartCount extends JodsElement {
 
 ### Save and share {#save-and-share}
 
-7.0 ships `jods/live` for saving and sharing. A store that is only on this device uses `persist(store, key)` from `jods/live`. Measured with the size script, `jods/live` adds 7.13 kB to a store. The small `jods/persist` adds 1.87 kB, so `jods/live` is 5.27 kB more.
+7.0 ships `jods/live` for saving and sharing. A store that is only on this device uses `persist(store, key)` from `jods/live`. Measured with the size script, `jods/live` adds 7.13 kB to a store. The small `jods/persist` added 1.87 kB, so `jods/live` is 5.27 kB more.
 
 | In 6.x | In 7.0 |
 | --- | --- |
 | `persist(todos, "todos")` from `jods/persist/local` | The same from `jods/live` |
-| `jods/persist/session` | `persist(todos, "todos", sessionStorage)` from `jods/live` |
-| `jods/persist/indexeddb`, or a storage from `jods/persist/adapters` | `localStorage`, if it is less than 5 MB. For your own server, `sync()` |
-| `persist(localStorage, [user, cart], { key })` from `jods/persist` | `persist(user, "user")` and `persist(cart, "cart")` |
+| `jods/persist/session` | `persist(todos, "todos", sessionStorage)` from `jods/live`. The saved keys are in `sessionStorage` |
+| `jods/persist/indexeddb`, or a storage from `jods/persist/adapters` | `localStorage`, if it is less than 5 MB. For your own server, `sync()`. There is no migration for IndexedDB or a custom adapter |
+| `persist(localStorage, [user, cart], { key })` from `jods/persist` | `persist(user, "user")` and `persist(cart, "cart")`. There is no migration for several stores under one key |
 | `usePersist()` | `persist()` next to the store. If your server makes the HTML: `useEffect(() => persist(todos, "todos"), [])` |
-| `include`, `exclude`, `filter`, `NEVER_PERSIST` | A store of its own for [what should not be saved](./guides/save-and-share#on-this-device) |
-| `version` and `migrate` | [Change the data](./guides/save-and-share#on-this-device) after `persist()` |
+| `include`, `exclude`, `filter` from `jods/persist/filter`, `NEVER_PERSIST`, `getPersisted()`, `clearPersisted()`, `isPersistAvailable()` | A store of its own for [what should not be saved](./guides/save-and-share#on-this-device) |
+| `version` and `migrate` | [Change the data](./guides/save-and-share#on-this-device) after `persist()`. If `version` is in the saved JSON, delete that key after you take the data over |
 | `validate` | Put the start values into a function, and check after `persist()`: `if (!Array.isArray(board.cards)) Object.assign(board, start())` |
-| The copy of damaged data, `todos.backup` | There is none any more. A text that is no JSON stays there until the next change |
+| The copy of damaged data, `todos.backup` | There is none any more. If the data saved by jods/live is damaged, persist() replaces it while loading, without a copy. |
 | No key, as in `persist(todos)` | A key is needed. Version 6 took `"jods"`. `persist(todos, "jods")` from `jods/live` does not load that JSON. [Take it over](#saved-data) |
 | `debounceMs`, `throttleMs` | Nothing. It is saved when the code that changes something is done |
 | `onError` | [`open`](./guides/save-and-share#on-this-device) of what `persist()` gives back is `false` while nothing can be saved |
-| `clearPersisted()` | `localStorage.clear()`, and then `location.reload()`. If the same click changes data too, call `flush()` first |
+| `clearPersisted()` | Take out the keys that begin with `jods:` and end with `/todos`, then `location.reload()`. If the same click changes data too, call `flush()` first |
 | A test in Node that saves | It needs a page, for example from `jsdom` or `linkedom`. Where there is no `document`, `persist()` does nothing |
 | `sync(socket, todos)` from `jods/sync`, and a server that passes messages on | `sync(todos, "/live")` on the page, and `serve(todos, socket)` from `jods/live/server` on the server |
 | `protect`, `allowKeys`, `validateSchema` | [`canWrite`](./guides/save-and-share#who-may) on the server. What others should not see goes into another store |
 | `sync(new BroadcastChannel("todos"), todos)`, `syncWithBroadcastChannel()` | `persist()` alone does that, or `sync(todos, new BroadcastChannel("todos"))` |
+| `createEncryptedStorage()` | There is no replacement |
 
 One call of 6.x with `validate` and `onError`, written for 7.0:
 
 ```js
-import { store } from "jods";
+import { flush, store } from "jods";
 import { persist } from "jods/live";
 
 const start = () => ({ cards: [], view: "board" });
 const board = store(start());
 
 const saved = persist(board, "board"); // was: persist(board, "board", { validate, onError, debounceMs: 300 })
-const old = localStorage.getItem("board");
-if (old) {
-  Object.assign(board, JSON.parse(old));
-  localStorage.removeItem("board");
+if (globalThis.document) {
+  const old = localStorage.getItem("board");
+  if (old) {
+    try {
+      Object.assign(board, JSON.parse(old)); // replaces nested objects. In 6.x, persist() merged them
+    } catch {}
+  }
 }
 if (!Array.isArray(board.cards)) Object.assign(board, start()); // was: validate
+flush();
+if (saved.open) localStorage.removeItem("board");
 // was: onError. In render(): saved.open ? "" : "Not saved"
 ```
 
 #### What version 6 has saved {#saved-data}
 
-`persist()` from `jods/live` does not load what version 6 saved as JSON under the same key. Two stores that were saved under one key, and what `jods/persist/indexeddb` saved, are not loaded either. If you used `version`, the store has it as a key now. A key that the code begins with and somebody has deleted stays away after a reload. In version 6 it came back.
+`persist()` from `jods/live` does not load what version 6 saved as JSON under the same key. Two stores that were saved under one key, and what `jods/persist/indexeddb` or a custom adapter saved, are not loaded either. There is no migration for those, and none for several stores under one key. `createEncryptedStorage()` has no replacement. If you used `version`, the store has it as a key now: delete `version` after you take the data over. A key that the code begins with and somebody has deleted stays away after a reload. In version 6 it came back. If you saved with `sessionStorage`, read and remove the old key there.
 
 This takes over what version 6 or the small `jods/persist` has saved, once:
 
 ```js
-import { store } from "jods";
+import { flush, store } from "jods";
 import { persist } from "jods/live";
 
 const todos = store({ list: [], title: "" });
 
-persist(todos, "todos");
+const saved = persist(todos, "todos");
 
-const old = localStorage.getItem("todos"); // the key you gave to persist()
-if (old) {
-  Object.assign(todos, JSON.parse(old));
-  localStorage.removeItem("todos");
+if (globalThis.document) {
+  const old = localStorage.getItem("todos"); // the key you gave to persist()
+  if (old) {
+    try {
+      const data = JSON.parse(old);
+      const gone = data["jods.gone"];
+      delete data["jods.gone"];
+      Object.assign(todos, data); // replaces nested objects. In 6.x, persist() merged them
+      const drop = (into, gone) => {
+        if (!gone || typeof gone !== "object") return;
+        for (const key of Object.keys(gone)) {
+          if (gone[key] === true) delete into[key];
+          else drop(into[key], gone[key]);
+        }
+      };
+      drop(todos, gone);
+      flush();
+      if (saved.open) localStorage.removeItem("todos");
+    } catch {}
+  }
 }
 ```
 
@@ -176,7 +248,7 @@ if (old) {
 - `rows.sort((a, b) => a.total - b.total)` works when `total` is a `computed()` in each row.
 - `i18n(settings, { en, es: () => import("./es.json") })` loads a language when somebody asks for it, and the texts are not in the store any more. The old form works too. See [Localization](./i18n).
 - Undo takes back only what was done on this page, not what came from other tabs or people.
-- Two tabs can change the same list at the same moment, and both changes stay. In version 6 one of them could be lost.
+- Two tabs can change the same list at the same moment, and both changes stay. In version 6 one of them could be lost. Every object in a shared list needs its own id, because reordering without ids can lose or duplicate rows.
 
 ## From version 5 {#from-version-5}
 
@@ -318,7 +390,7 @@ These small changes can matter if you come from an earlier 4.x:
 | 4.8 | `diff()` gives `{ __old, __new }` when a list becomes an object, or an object a list. Before, it listed the keys of both. |
 | 4.9 | With `moduleResolution: node10`, importing a type from a file inside `dist`, such as `jods/dist/element/index`, no longer works. Import it from `jods/element`. |
 | 4.9.1 | In TypeScript, two rare things no longer compile: an interface that extends an element and another type with `remove(this: …)`, and a type test that also compares the `this` of `remove`. |
-| 4.10 | `aria-expanded=${false}` in `jods/html` and `jods/h` writes `aria-expanded="false"`, and `true` writes `"true"`. Before, `false` removed the attribute. CSS such as `[aria-expanded]` now needs the value: `[aria-expanded="true"]`. This is so for every `aria-` attribute: `aria-current=${here && "page"}` now writes `"false"` too. To remove it, write `here ? "page" : null`. |
+| 4.10 | `aria-expanded=${false}` in `jods/html` and `jods/h` writes `aria-expanded="false"`, and `true` writes `"true"`. Before, `false` removed the attribute. CSS such as `[aria-expanded]` now needs the value: `[aria-expanded="true"]`. This is so for every `aria-` attribute. `aria-current=${here && "page"}` now writes `"false"` too. To remove it, write `here ? "page" : null`. |
 
 **Better in 4.9, with nothing to change:**
 

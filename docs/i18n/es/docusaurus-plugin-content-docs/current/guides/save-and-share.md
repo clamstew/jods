@@ -12,7 +12,7 @@ Una línea guarda un store en este dispositivo y en cada pestaña abierta. Otra 
 | Este dispositivo | `persist` de `jods/live` | `persist(settings, "settings")` |
 | Todos | `persist` y `sync` de `jods/live` | `persist(list, "list")` y `sync(list, "/live")` |
 
-`persist()` se llama igual en los dos. Un store que se queda en este dispositivo también usa `jods/live`.
+`persist()` se llama igual en los dos.
 
 ## En este dispositivo {#on-this-device}
 
@@ -61,12 +61,19 @@ persist(settings, "settings");
 if (typeof settings.size === "string") settings.size = parseInt(settings.size);
 ```
 
-Lo que guardó una versión anterior de tu aplicación se carga tal cual. Si tu página no puede funcionar sin una lista, dilo en el mismo lugar: `if (!Array.isArray(board.cards)) board.cards = [];`. Un texto que no es JSON no se carga.
+Lo que guardó una versión anterior de tu aplicación se carga tal cual. Si tu página no puede funcionar sin una lista, dilo en el mismo lugar: `if (!Array.isArray(board.cards)) board.cards = [];`. Si los datos guardados por jods/live están dañados, persist() los sustituye al cargar, sin una copia.
 
-**Cerrar sesión:** `localStorage.clear()`, y después `location.reload()`. ¿El mismo clic también cambia datos, como `app.user = null`? Entonces llama a `flush()` antes de `clear()`, o ese cambio lo guarda todo otra vez. Las otras pestañas abiertas aún tienen los datos. Con esta línea, una vez en tu aplicación, también se van:
+**Cerrar sesión:** quita las claves que empiezan por `jods:` y terminan en `/settings`, y después `location.reload()`. ¿El mismo clic también cambia datos, como `app.user = null`? Entonces llama antes a `flush()`, o ese cambio lo guarda todo otra vez. Las otras pestañas abiertas aún tienen los datos. Con esta línea, una vez en tu aplicación, también se van:
 
 ```js
-addEventListener("storage", e => e.key === null && location.reload());
+for (const key of Object.keys(localStorage)) {
+  if (key.startsWith("jods:") && key.endsWith("/settings")) localStorage.removeItem(key);
+}
+location.reload();
+```
+
+```js
+addEventListener("storage", e => e.newValue === null && e.key?.startsWith("jods:") && e.key.endsWith("/settings") && location.reload());
 ```
 
 **En un servidor** no hace nada. Si tu servidor genera el HTML, llámalo después del primer render, en React con `useEffect(() => persist(draft, "draft"), [])`. Si no, ese render muestra algo distinto de lo que mostró el servidor.

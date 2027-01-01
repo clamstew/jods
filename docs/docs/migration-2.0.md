@@ -19,8 +19,8 @@ jods **2.0.0** is a breaking release relative to **1.1.6**. Optional APIs moved 
 | Before (1.x) | After (2.0) |
 | --- | --- |
 | `import { history } from "jods"` | `import { history } from "jods/history"` |
-| `import { persist, getPersisted, clearPersisted, … } from "jods"` | The persist entry of 2.0 |
-| `import { createIndexedDBStorage, createAPIStorage, … } from "jods"` (or via persist) | The persist adapters entry of 2.0 |
+| `import { persist, getPersisted, clearPersisted, … } from "jods"` | `import { persist, getPersisted, clearPersisted, … } from "jods/persist"` |
+| `import { createIndexedDBStorage, createAPIStorage, … } from "jods"` (or via persist) | `import { … } from "jods/persist/adapters"` |
 | `import { sync, patch, … } from "jods"` | `import { sync, patch, … } from "jods/sync"` |
 
 ### Examples
@@ -33,8 +33,9 @@ import { createIndexedDBStorage } from "jods"; // or from persist re-exports
 // After
 import { store } from "jods";
 import { history } from "jods/history";
+import { persist } from "jods/persist";
+import { createIndexedDBStorage } from "jods/persist/adapters";
 import { sync } from "jods/sync";
-// 2.0 also moved persist and its adapters out of the main entry.
 ```
 
 Still on the main entry: `store`, `onUpdate`, `computed` / `isComputed`, `json`, `diff`, and related core types. Batch helpers live on `jods/batch`.
@@ -66,8 +67,8 @@ Moving optional APIs out of the main entry roughly halves the full main bundle:
 | --- | ---: | ---: |
 | Full main `jods` (gzip) | ~11.4 kB | ~5.7-5.8 kB |
 | `jods/history` | (in main) | ~2.2 kB |
-| persist entry of 2.0 | (in main) | ~2.4 kB |
-| persist adapters of 2.0 | (in main / broken entry) | ~1.4 kB |
+| `jods/persist` | (in main) | ~2.4 kB |
+| `jods/persist/adapters` | (in main / broken entry) | ~1.4 kB |
 | `jods/sync` | (in main) | ~3.2 kB |
 | `jods/stream` | (not in 1.1.6) | ~1.9 kB |
 
