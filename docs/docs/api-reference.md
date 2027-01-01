@@ -486,6 +486,8 @@ Only for DOM made by hand. With `html`, use `key=${item.id}`.
 
 Published builds have none of this. Vite (`vite dev`) and webpack (`mode: "development"`) load the hints by themselves. In Node, run `node -C development app.js`. Without a bundler, import `dist/index.dev.js` and `dist/element.dev.js`. The own-field hint adds 0 B in production.
 
+Warnings from `jods/html`, `jods/element` and `jods/web` need the bundler to resolve the `development` export condition. Vite's dev server does that. `vite build --mode development` alone still resolves production; it needs `NODE_ENV=development`.
+
 ## 🔌 Framework Integration {#framework-integration}
 
 ### ⚛️ React and Preact (`jods/react`, `jods/preact`) {#react}

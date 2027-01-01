@@ -486,6 +486,8 @@ Seulement pour un DOM fait à la main. Avec `html`, utilisez `key=${item.id}`.
 
 Les versions publiées ne contiennent rien de tout cela. Vite (`vite dev`) et webpack (`mode: "development"`) chargent les conseils d'eux-mêmes. Avec Node, lancez `node -C development app.js`. Sans bundler, importez `dist/index.dev.js` et `dist/element.dev.js`. L'avertissement sur les champs propres ajoute 0 B en production.
 
+Les avertissements de `jods/html`, `jods/element` et `jods/web` demandent que le bundler résolve la condition d'export `development`. Le serveur de développement de Vite le fait. `vite build --mode development` seul résout encore la production ; il faut `NODE_ENV=development`.
+
 ## 🔌 Intégration aux frameworks {#framework-integration}
 
 ### ⚛️ React et Preact (`jods/react`, `jods/preact`) {#react}

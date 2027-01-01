@@ -486,6 +486,8 @@ Solo para DOM creado a mano. Con `html`, usa `key=${item.id}`.
 
 Las versiones publicadas no incluyen nada de esto. Vite (`vite dev`) y webpack (`mode: "development"`) cargan los avisos por sí solos. En Node, usa `node -C development app.js`. Sin bundler, importa `dist/index.dev.js` y `dist/element.dev.js`. El aviso de campos propios añade 0 B en producción.
 
+Los avisos de `jods/html`, `jods/element` y `jods/web` necesitan que el bundler resuelva la condición de exportación `development`. El servidor de desarrollo de Vite lo hace. `vite build --mode development` solo sigue resolviendo producción; necesita `NODE_ENV=development`.
+
 ## 🔌 Integración con frameworks {#framework-integration}
 
 ### ⚛️ React y Preact (`jods/react`, `jods/preact`) {#react}
