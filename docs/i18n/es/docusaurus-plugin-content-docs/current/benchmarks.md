@@ -38,6 +38,32 @@ Medido el 2027-01-01 con `bench/run.mjs` en `claude/seven` en `e579cf771`, en Ch
 
 **Un elemento por fila** hace eso en jods. Cambiar una fila tarda 2.0 ms en lugar de 2.6 ms. Dibujar 1.000 filas tarda 40 ms en lugar de 36 ms, añadir 1.000 más tarda 65 ms en lugar de 53 ms, y ocupa más memoria.
 
+## Tiempo de ejecución de Web Components {#web-components}
+
+La misma lista en 9 librerías, medida con `bench/wc/run.mjs`. Milisegundos. **Menos es mejor.**
+
+Medido el 2027-01-01 en `claude/seven` en `e579cf771`, en Chrome 157.0.8103.78 sin ventana, en Linux x64 con 8 vCPU, Node 24.24.0. 11 rondas intercaladas, 3 de calentamiento, mediana. Los valores son de la más tranquila de 2 ejecuciones. Lit `3.3.3`, FAST `3.1.4`, Stencil `4.45.8`, Lume Element `0.17.1`, Hybrids `9.2.3`, Atomico `2.2.0`, Web Component Base `6.2.1`.
+
+El layout pone un suelo de unos 8.8 ms bajo cada librería cuando se actualizan 1.000 filas.
+
+| Librería | Crear 1.000 | Actualizar 1.000 | Intercambiar | Vaciar | Actualizar una fila | Quitar una fila |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| jods (`jods/html`) | 16.7 | 9.9 | 2.5 | 1.6 | 2.1 | 2.1 |
+| jods (`jods/h`) | 17.6 | 11.4 | 2.5 | 1.5 | 2.3 | 2.8 |
+| Lit 3.3.3 | 17.3 | 9.4 | 2.1 | 2.5 | 1.6 | 1.9 |
+| FAST 3.1.4 | 18.7 | 8.9 | 1.8 | 2.9 | 1.9 | 5.7 |
+| Stencil 4.45.8 | 17.0 | 9.1 | 2.2 | 1.9 | 2.2 | 2.9 |
+| Lume Element 0.17.1 | 18.9 | 9.5 | 1.5 | 1.7 | 1.4 | 5.9 |
+| Hybrids 9.2.3 | 19.7 | 8.9 | 18.4 | 2.0 | 2.4 | 2.9 |
+| Atomico 2.2.0 | 19.8 | 13.5 | 3.6 | 1.9 | 2.9 | 3.4 |
+| Web Component Base 6.2.1 | 22.4 | 14.0 | 6.5 | 2.3 | 6.4 | 13.5 |
+
+jods con `jods/html` crea 1.000 filas en 16.7 ms, el más rápido de los nueve. Vaciar tarda 1.6 ms. jods con `jods/h` vacía en 1.5 ms.
+
+jods es más lento en las demás filas. Actualizar 1.000 filas tarda 9.9 ms con `jods/html` y 11.4 ms con `jods/h`. FAST y Hybrids tardan 8.9 ms, y Lit tarda 9.4 ms. Actualizar una fila tarda 2.1 ms con `jods/html`. Lume Element tarda 1.4 ms y Lit 1.6 ms. Quitar una fila tarda 2.1 ms con `jods/html`. Lit tarda 1.9 ms. Intercambiar tarda 2.5 ms. Lume Element tarda 1.5 ms. Hybrids tarda 18.4 ms en intercambiar. `jods/h` es más lento que `jods/html` al crear, al actualizar 1.000 filas, al actualizar una fila y al quitar una fila.
+
+Esta ejecución no midió Firefox, WebKit, la velocidad del store ni el tamaño de estos paquetes. La tabla de la página de arriba es otra prueba.
+
 ## En el store {#store}
 
 Solo el estado, sin página, en Node. Veces por segundo. **Más es mejor.**

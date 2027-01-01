@@ -38,6 +38,32 @@ Measured on 2027-01-01 with `bench/run.mjs` on `claude/seven` at `e579cf771`, in
 
 **One element per row** does that in jods. Changing one row takes 2.0 ms instead of 2.6 ms. Drawing 1,000 rows takes 40 ms instead of 36 ms, adding 1,000 more takes 65 ms instead of 53 ms, and it needs more memory.
 
+## Web Components runtime {#web-components}
+
+The same list in 9 libraries, measured with `bench/wc/run.mjs`. Milliseconds. **Lower is better.**
+
+Measured on 2027-01-01 on `claude/seven` at `e579cf771`, in Chrome 157.0.8103.78 headless, on Linux x64 with 8 vCPU, Node 24.24.0. 11 interleaved rounds, 3 warmups, median. The values are from the quieter of 2 runs. Lit `3.3.3`, FAST `3.1.4`, Stencil `4.45.8`, Lume Element `0.17.1`, Hybrids `9.2.3`, Atomico `2.2.0`, Web Component Base `6.2.1`.
+
+Layout puts a floor of about 8.8 ms under every library when 1,000 rows are updated.
+
+| Library | Create 1,000 | Update 1,000 | Swap | Clear | Update one row | Remove one row |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| jods (`jods/html`) | 16.7 | 9.9 | 2.5 | 1.6 | 2.1 | 2.1 |
+| jods (`jods/h`) | 17.6 | 11.4 | 2.5 | 1.5 | 2.3 | 2.8 |
+| Lit 3.3.3 | 17.3 | 9.4 | 2.1 | 2.5 | 1.6 | 1.9 |
+| FAST 3.1.4 | 18.7 | 8.9 | 1.8 | 2.9 | 1.9 | 5.7 |
+| Stencil 4.45.8 | 17.0 | 9.1 | 2.2 | 1.9 | 2.2 | 2.9 |
+| Lume Element 0.17.1 | 18.9 | 9.5 | 1.5 | 1.7 | 1.4 | 5.9 |
+| Hybrids 9.2.3 | 19.7 | 8.9 | 18.4 | 2.0 | 2.4 | 2.9 |
+| Atomico 2.2.0 | 19.8 | 13.5 | 3.6 | 1.9 | 2.9 | 3.4 |
+| Web Component Base 6.2.1 | 22.4 | 14.0 | 6.5 | 2.3 | 6.4 | 13.5 |
+
+jods with `jods/html` creates 1,000 rows in 16.7 ms, the fastest of the nine. Clearing takes 1.6 ms. jods with `jods/h` clears in 1.5 ms.
+
+jods is slower on the other rows. Updating 1,000 rows takes 9.9 ms with `jods/html` and 11.4 ms with `jods/h`. FAST and Hybrids take 8.9 ms, and Lit takes 9.4 ms. Updating one row takes 2.1 ms with `jods/html`. Lume Element takes 1.4 ms and Lit 1.6 ms. Removing one row takes 2.1 ms with `jods/html`. Lit takes 1.9 ms. Swapping takes 2.5 ms. Lume Element takes 1.5 ms. Hybrids takes 18.4 ms to swap. `jods/h` is slower than `jods/html` on create, on updating 1,000 rows, on updating one row, and on removing one row.
+
+This run did not measure Firefox, WebKit, store speed, or the size of these bundles. The page table above is a different test.
+
 ## In the store {#store}
 
 Only the state, without a page, in Node. Times per second. **Higher is better.**

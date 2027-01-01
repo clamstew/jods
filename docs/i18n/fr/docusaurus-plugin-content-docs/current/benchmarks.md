@@ -38,6 +38,32 @@ Mesuré le 2027-01-01 avec `bench/run.mjs` sur `claude/seven` à `e579cf771`, da
 
 **Un élément par ligne** fait cela dans jods. Changer une ligne prend 2.0 ms au lieu de 2.6 ms. Dessiner 1 000 lignes prend 40 ms au lieu de 36 ms, en ajouter 1 000 prend 65 ms au lieu de 53 ms, et demande plus de mémoire.
 
+## Exécution des Web Components {#web-components}
+
+La même liste dans 9 bibliothèques, mesurée avec `bench/wc/run.mjs`. Millisecondes. **Moins, c'est mieux.**
+
+Mesuré le 2027-01-01 sur `claude/seven` à `e579cf771`, dans Chrome 157.0.8103.78 sans fenêtre, sous Linux x64 avec 8 vCPU, Node 24.24.0. 11 tours intercalés, 3 tours de chauffe, médiane. Les valeurs viennent de la plus calme des 2 exécutions. Lit `3.3.3`, FAST `3.1.4`, Stencil `4.45.8`, Lume Element `0.17.1`, Hybrids `9.2.3`, Atomico `2.2.0`, Web Component Base `6.2.1`.
+
+La mise en page pose un plancher d'environ 8.8 ms sous chaque bibliothèque quand 1 000 lignes sont mises à jour.
+
+| Bibliothèque | Créer 1 000 | Mettre à jour 1 000 | Échanger | Vider | Mettre à jour une ligne | Retirer une ligne |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| jods (`jods/html`) | 16.7 | 9.9 | 2.5 | 1.6 | 2.1 | 2.1 |
+| jods (`jods/h`) | 17.6 | 11.4 | 2.5 | 1.5 | 2.3 | 2.8 |
+| Lit 3.3.3 | 17.3 | 9.4 | 2.1 | 2.5 | 1.6 | 1.9 |
+| FAST 3.1.4 | 18.7 | 8.9 | 1.8 | 2.9 | 1.9 | 5.7 |
+| Stencil 4.45.8 | 17.0 | 9.1 | 2.2 | 1.9 | 2.2 | 2.9 |
+| Lume Element 0.17.1 | 18.9 | 9.5 | 1.5 | 1.7 | 1.4 | 5.9 |
+| Hybrids 9.2.3 | 19.7 | 8.9 | 18.4 | 2.0 | 2.4 | 2.9 |
+| Atomico 2.2.0 | 19.8 | 13.5 | 3.6 | 1.9 | 2.9 | 3.4 |
+| Web Component Base 6.2.1 | 22.4 | 14.0 | 6.5 | 2.3 | 6.4 | 13.5 |
+
+jods avec `jods/html` crée 1 000 lignes en 16.7 ms, le plus rapide des neuf. Vider prend 1.6 ms. jods avec `jods/h` vide en 1.5 ms.
+
+jods est plus lent sur les autres lignes. Mettre à jour 1 000 lignes prend 9.9 ms avec `jods/html` et 11.4 ms avec `jods/h`. FAST et Hybrids prennent 8.9 ms, et Lit prend 9.4 ms. Mettre à jour une ligne prend 2.1 ms avec `jods/html`. Lume Element prend 1.4 ms et Lit 1.6 ms. Retirer une ligne prend 2.1 ms avec `jods/html`. Lit prend 1.9 ms. Échanger prend 2.5 ms. Lume Element prend 1.5 ms. Hybrids prend 18.4 ms pour échanger. `jods/h` est plus lent que `jods/html` pour créer, pour mettre à jour 1 000 lignes, pour mettre à jour une ligne et pour retirer une ligne.
+
+Cette exécution n'a pas mesuré Firefox, WebKit, la vitesse du store, ni la taille de ces paquets. Le tableau de la page ci-dessus est un autre test.
+
 ## Dans le store {#store}
 
 Seulement l'état, sans page, dans Node. Nombre de fois par seconde. **Plus, c'est mieux.**
