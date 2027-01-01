@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import { html, render } from "../../html";
 
 describe("a number in a field", () => {
-  const field = (now: string, n: any, type = "number", bad = false, inside = true) => {
+  const field = (now: string, n: any, type = "number", bad = false, inside = true, from: any = 1) => { // from: the bound value before this render
     const root = document.body.appendChild(document.createElement("div")), sets: any[] = [];
     const view = (x: any) => render(root, html`<input type=${type} .value=${x} />`);
-    view(1);
+    view(from);
     const el = root.querySelector("input")!;
     let text = now;
     Object.defineProperty(el, "value", { configurable: true, get: () => text, set: (x) => (sets.push(x), (text = String(x))) });
@@ -18,11 +18,28 @@ describe("a number in a field", () => {
   it("keeps what somebody types as long as it is that number", () => {
     for (const [now, n] of [["1.", 1], ["1.0", 1], ["-0", 0], ["-0.", 0], ["-0", -0], ["05", 5], ["1e2", 100], ["0.50", 0.5]] as [string, number][])
       expect([now, field(now, n).sets]).toEqual([now, []]);
-    expect(field("1.0", 1, "text").sets).toEqual([]);
+    expect(field("1.0", 1, "text").sets).toEqual([1]);
   });
   it("keeps a minus, for which the browser says that there is nothing", () => {
     expect(field("", NaN).sets).toEqual([]);
-    expect(field("", 0, "number", true).sets).toEqual([]);
+    expect(field("", 0, "number", true, true, 0).sets).toEqual([]);
+  });
+  it("writes 0 over a minus or 1e when the previous bound value was not 0", () => {
+    expect(field("", 0, "number", true, true, 1).sets).toEqual([0]); // "-" : value is ""
+    expect(field("", 0, "number", true, true, NaN).sets).toEqual([0]); // "1e" after valueAsNumber stored NaN
+    expect(field("", 0, "range", true, true, 5).sets).toEqual([0]);
+  });
+  it("keeps a minus or 1e when a 0 is written and the previous bound value was also 0", () => {
+    expect(field("", 0, "number", true, true, 0).sets).toEqual([]);
+    expect(field("", 0, "range", true, true, 0).sets).toEqual([]);
+  });
+  it("does not keep incomplete text in text or search fields", () => {
+    expect(field("abc", NaN, "text").sets).toEqual([NaN]);
+    expect(field("  ", 0, "text").sets).toEqual([0]);
+    expect(field("abc", NaN, "search").sets).toEqual([NaN]);
+    expect(field("  ", 0, "search").sets).toEqual([0]);
+    expect(field("", 0, "text", true).sets).toEqual([0]);
+    expect(field("", 0, "search", true).sets).toEqual([0]);
   });
   it("does not write NaN again, as that takes a minus away in valueAsNumber", () => {
     const root = document.body.appendChild(document.createElement("div")), sets: number[] = [];

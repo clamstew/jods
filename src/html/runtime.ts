@@ -253,10 +253,11 @@ export class Inst {
         }
         x = live(x);
         if (el.localName === "textarea") el.defaultValue = x;
-      } else if (n === "value" && typeof x === "number" && "defaultValue" in el && el.getRootNode().activeElement === el) {
+      } else if (n === "value" && typeof x === "number" && (el.type === "number" || el.type === "range") && el.getRootNode().activeElement === el) { // type: number and range only, so text and search keep a store write
         // On the way to 1.05 there is "1." or "1.0", and -5 begins with a "-" that is no number. Who is in the field goes on from there, so it stays
         const now = el.value;
-        if (now ? Object.is(+now + 0, x + 0) : !x && (x !== x || el.validity?.badInput)) x = now; // for "-" the value is ""
+        // A "-" or "1e" is kept for 0 only when the previous bound value was also 0. An external write of 0 over another value shows 0.
+        if (now ? Object.is(+now + 0, x + 0) : x !== x || was === 0 && !x && el.validity?.badInput) x = now; // for "-" the value is ""
       }
       const has = el[n], our = t === "." && n !== "value" && typeof x === "string" && typeof has === "string" && !el.localName.includes("-");
       // The browser can write our text in its own way, for example HTML or an address. If that is still there, it stays: all of the HTML would be new, and a frame loads again. An element of an app gets it each time
