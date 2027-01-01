@@ -39,7 +39,7 @@ type Part = {
   i: number; // i: the number of the value
   t: string; // t: what it is: "" content, "." property, "@" event, "?" boolean attribute, any other letter an attribute
   n: any; // n: the name. For content: is it in an <svg>?
-  g?: any; // g: makes the value out of all values. For several of them, for a text around one, and for an element with a key
+  g?: any; // g: makes the value out of all values. For several of them, for a text around one, and for an element with a key. lists: is one of them a list?
   live?: any; // live: what the field shows for a value, until someone types
   el: any; // el: its node in the template
   at?: boolean[]; // at: the way to its node in a clone. true: down to the first child, false: on to the next node
@@ -137,7 +137,7 @@ const parse = (strings: TemplateStringsArray, svg: boolean): Template => {
                 i,
                 t,
                 n: real.replace(/^[.?@]/, ""),
-                g: b.join("") !== b[1] && ((v: any) => b.reduce((all: string, x: any, i: number) => all + `${i % 2 ? text(v[x]) : x}`, "")),
+                g: b.join("") !== b[1] && ((v: any, lists?: number) => (lists ? b.some((x: any, i: number) => i % 2 && Array.isArray(v[x])) : b.reduce((all: string, x: any, i: number) => all + `${i % 2 ? text(v[x]) : x}`, ""))),
                 live: field ? (x: any) => "" + text(x) : /^\?(checked|selected)$/.test(name) && Boolean,
                 el: node,
               });
@@ -228,7 +228,7 @@ export class Inst {
       let x = g ? g(v) : v[hole];
       const one = had && live && el.type === "select-one"; // where several can be chosen, `value` is only the first of them
       // A property is compared with what the element has now: someone may have typed. A list can have changed inside
-      if (!all && t !== "." && x === was && !Array.isArray(x) && !one && (!g || live)) continue; // g: a list in the middle of a text is in `was` as it is now
+      if (!all && t !== "." && x === was && !Array.isArray(x) && !one && !(g && g(v, 1))) continue; // a list in the middle of a text is in `was` as it is now
       if (t === "@") {
         const is = typeof x === "function";
         if (all || is !== (typeof was === "function")) el[is ? "addEventListener" : "removeEventListener"](n, this);
@@ -256,12 +256,12 @@ export class Inst {
         x = live(x);
         if (el.localName === "textarea") el.defaultValue = x;
       } else if (n === "value" && "defaultValue" in el) x ??= ""; // not the word "undefined" in a field
-      const has = el[n];
-      // The browser can write our text in its own way, for example HTML or an address. If that is still there, it stays: all of the HTML would be new, and a frame loads again
-      if (has !== x && !(t === "." && n !== "value" && w[i] && w[i][0] === x && has === w[i][1])) {
+      const has = el[n], our = t === "." && n !== "value" && typeof x === "string" && typeof has === "string" && !el.localName.includes("-");
+      // The browser can write our text in its own way, for example HTML or an address. If that is still there, it stays: all of the HTML would be new, and a frame loads again. An element of an app gets it each time
+      if (has !== x && !(our && (el.getAttribute(n) === x || (w[i] && w[i][0] === x && has === w[i][1])))) {
         if (n === "value") setValue(el, x);
         else el[n] = x;
-        if (t === "." && typeof x === "string") w[i] = [x, el[n]]; // our text, and what became of it
+        if (our && (x = [x, el[n]])[0] !== x[1]) w[i] = x; // our text, and what became of it
       }
       if (live) w[i] = el[n];
     }
