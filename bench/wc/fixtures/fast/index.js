@@ -1,4 +1,4 @@
-import { FASTElement, html, repeat, observable } from "@microsoft/fast-element";
+import { FASTElement, html, repeat, observable, Updates } from "@microsoft/fast-element";
 
 const rowTemplate = html`<tr><td>${(x) => x.id}</td><td>${(x) => x.label}</td></tr>`;
 const template = html`<table><tbody>${repeat((x) => x.rows, rowTemplate)}</tbody></table>`;
@@ -27,4 +27,5 @@ window.bench = {
     next[998] = tmp;
     el.rows = next;
   },
+  waitCommit() { return Updates.next(); },
 };

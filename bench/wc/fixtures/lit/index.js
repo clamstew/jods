@@ -33,4 +33,5 @@ window.bench = {
     next[998] = tmp;
     el.rows = next;
   },
+  waitCommit() { return el.updateComplete; },
 };

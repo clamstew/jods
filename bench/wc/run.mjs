@@ -281,6 +281,8 @@ async function inPage({ warmup }) {
     return out;
   };
 
+  const origRaf = window.__origRaf || window.requestAnimationFrame.bind(window);
+
   const microtaskTick = () =>
     new Promise((done) => {
       const { port1, port2 } = new MessageChannel();
@@ -289,7 +291,7 @@ async function inPage({ warmup }) {
     });
 
   const nextFrame = () =>
-    new Promise((done) => requestAnimationFrame(() => setTimeout(done, 0)));
+    new Promise((done) => origRaf(() => setTimeout(done, 0)));
 
   // Detect whether this library commits on microtask or needs rAF.
   let usesRaf = false;
@@ -307,11 +309,19 @@ async function inPage({ warmup }) {
   await (usesRaf ? nextFrame() : microtaskTick());
 
   const waitCommit = async (checkDone) => {
+    if (typeof bench.waitCommit === "function") {
+      await bench.waitCommit();
+      if (checkDone()) return;
+    }
+    await Promise.resolve();
+    if (checkDone()) return;
     await microtaskTick();
     if (checkDone()) return;
     // Library schedules asynchronously (e.g. rAF); wait until committed.
     for (let tries = 0; tries < 5; tries++) {
-      await new Promise((done) => requestAnimationFrame(done));
+      await new Promise((done) => origRaf(done));
+      await Promise.resolve();
+      if (checkDone()) return;
       await microtaskTick();
       if (checkDone()) return;
     }
@@ -321,11 +331,28 @@ async function inPage({ warmup }) {
   const timeOp = async (fn, checkDone) => {
     // Start cleanly after paint so GC/previous layout does not bleed in.
     await nextFrame();
-    const start = performance.now();
-    fn();
-    await waitCommit(checkDone);
-    void document.body.offsetHeight;
-    return performance.now() - start;
+    // Record when the library's first requestAnimationFrame callback starts
+    // (hooked before module load so libraries that cache rAF at import time,
+    // such as FAST Element, are covered too) and subtract the idle vsync wait.
+    let firstRafStart = null;
+    if (typeof window.__setRafHook === "function") {
+      window.__setRafHook((t) => {
+        firstRafStart = t;
+      });
+    }
+    try {
+      const start = performance.now();
+      fn();
+      await Promise.resolve();
+      const afterFn = performance.now();
+      await waitCommit(checkDone);
+      void document.body.offsetHeight;
+      const end = performance.now();
+      const idleRafWait = firstRafStart !== null ? Math.max(0, firstRafStart - afterFn) : 0;
+      return Math.max(0, end - start - idleRafWait);
+    } finally {
+      if (typeof window.__setRafHook === "function") window.__setRafHook(null);
+    }
   };
 
   const resetEmpty = async () => {
@@ -545,7 +572,11 @@ async function main() {
         page.on("pageerror", (e) => pageErrors.push(e.message));
         try {
           await page.setContent(
-            "<!doctype html><style>table{border-collapse:collapse}td{padding:2px 6px}</style><body></body>"
+            "<!doctype html><style>table{border-collapse:collapse}td{padding:2px 6px}</style>" +
+              "<script>(()=>{const o=window.requestAnimationFrame.bind(window);let h=null;" +
+              "window.__origRaf=o;window.__setRafHook=(fn)=>{h=fn;};" +
+              "window.requestAnimationFrame=(cb)=>o((ts)=>{if(h){const f=h;h=null;f(performance.now());}return cb(ts);});" +
+              "})();</script><body></body>"
           );
           await page.addScriptTag({ type: "module", content: bundles[lib.id].code });
           await page.waitForFunction(() => Boolean(window.bench), { timeout: 10000 });
@@ -623,7 +654,7 @@ async function main() {
     }
 
     const extraNote = s.usesRaf
-      ? " Schedules DOM commits on requestAnimationFrame (includes rAF wait)."
+      ? " Schedules DOM commits on requestAnimationFrame (idle vsync wait excluded)."
       : "";
 
     historyRows.push({
