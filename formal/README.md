@@ -272,7 +272,7 @@ In PR #651, the `HistoryCore` matrix went from 10 configs x 5 invariants (50 che
 
 | File | SHA-256 |
 |---|---|
-| `tla/StoreCore.tla` | `0b6adfc638a16090cecb270a93831336bb561711c9020d019f05d0dd9b6a227f` |
+| `tla/StoreCore.tla` | `1da16aeca6be50ec1b12a7bf65353236df02c532e2ea15737868cef57385e32d` |
 | `tla/StoreCore.cfg` | `b2d9eaa71bceb3f29d6d2c5b8aa618832b120f4f835d94af479029e98ecf64ae` |
 | `tla/ComputedCore.tla` | `11f32b01bbd0f3e7fc5efd17a6553dee2a7a5da1e0040bc3c160e4971a639b62` |
 | `tla/ComputedCore.cfg` | `c88502604682bbd06abfb5bf9a65b92795052c5a69506d32d67805ec6755de55` |
@@ -284,12 +284,12 @@ In PR #651, the `HistoryCore` matrix went from 10 configs x 5 invariants (50 che
 | `tla/DynamicDeps.cfg` | `43758d4f03713425f32a475595d0605253a822a1e5be603abed50209221dbb3c` |
 | `tla/ComputedEdgeCases.tla` | `02f710c21a42be7ebab561fbdd8bdfba81763c44da381aa3e66e526da32cdeca` |
 | `tla/ComputedEdgeCases.cfg` | `ea2435899a5870e6311d2f3ea55a5e271d7c64891279d21b654e6e8198bde5d1` |
-| `tla/ElementBinding.tla` | `e53494ae584f0f274e2818a314fd6e361e3af53a1054446db3cef9c544b3bd33` |
+| `tla/ElementBinding.tla` | `c86cdc13b556634982fecda2489b58f8f0eece2868d900d737bb76cb283adfef` |
 | `tla/ElementBinding.cfg` | `ea2435899a5870e6311d2f3ea55a5e271d7c64891279d21b654e6e8198bde5d1` |
 | `tla/StoreCoreTrace.tla` | `858b9e9559da9c544a856eb6d3bf288cabb08c0c56fd28d0772154535c79fcfe` |
 | `tla/ComputedCoreTrace.tla` | `2cd0f491f81c8ee0dea83ac717f93e1fc5d3878692af41c7d10c6daba775cf7e` |
 | `tla/MultiStoreBatchTrace.tla` | `ae041b7c633859f42ca9138ce33d2f50626cc1db2fdcea54c974baf064b8d3af` |
-| `tla/HistoryCore.tla` | `43994be0b846bcb784e3005eaf9a3a0a13da7c0da72924556ff62f10f00f570c` |
+| `tla/HistoryCore.tla` | `edbf7e6e834ae03ecca36c6574de1ba63d01c38e37a65fce0cae3f0958886482` |
 | `tla/HistoryCore.cfg` | `ba2bc669dbc6190e4581a3759aaffcb3a35baa22c56d43e4886d4554fac2efa7` |
 | `tla/HistoryCorePr650a.cfg` | `7bacefecc0771dcbe028ffbf80b548f293796878f9784372d572619e518eda59` |
 | `tla/HistoryCoreV600.cfg` | `88211b70842bb9c0a712662599dd897620d568b734510274e09353d0663a06b2` |

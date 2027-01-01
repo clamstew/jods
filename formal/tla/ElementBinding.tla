@@ -14,7 +14,7 @@
  *
  * Maps to (clamstew/jods @ f2ed94d8c90e16d0cc9fc73f350edeacd2c599a4, jods@6.2.7):
  *   - src/element/index.ts (static define 167-218, setAttribute 240-243,
- *       disconnectedCallback 244-261, connectedCallback 263-341, update 343-354,
+ *       disconnectedCallback 244-252, connectedCallback 263-342, update 343-355,
  *       _paint 356-405; note: static props/dev deep-freeze, static hydrate SSR
  *       node adoption, ancestor() (src/element/ancestor.ts:1-47, PR #623 assignedSlot walk, PR #644 throws by default with { optional: true } opt-out), PR #614 watch(0, ...) child lifecycle read isolation (248, 307, 333, 339), PR #667/#674 dev-only own-field warnings (src/element/hints.ts, index.ts:368, 394), PR #682 Symbol-only read guard (index.ts:372), and zero-config auto-tracking are unmodelled)
  *   - src/core/store/engine.ts (Watcher.a element scheduling in news 270-296,
