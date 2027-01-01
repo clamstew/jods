@@ -1,14 +1,16 @@
 // node check.mjs [folder] [number of one check]: starts `node server.js` in that folder and uses the app like people do (task.md), in Chromium.
-// With no folder, it uses this folder: task.md says to build the app there.
+// With no folder, it uses the folder of this script: task.md says to build the app there.
 // It knows nothing about the library that the app was made with. Each check has a new server, new data and new people
 import { spawn } from "node:child_process";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import { launch } from "../browser.mjs";
-const folder = resolve(process.argv[2] ?? ".");
+const here = import.meta.dirname ?? fileURLToPath(new URL(".", import.meta.url));
+const folder = resolve(process.argv[2] ?? here);
 if (!process.env.START && !existsSync(resolve(folder, "server.js"))) {
   console.error("usage: node check.mjs [folder] [number of one check]");
   process.exit(1);
