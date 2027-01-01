@@ -11,16 +11,16 @@ Un bundler solo toma lo que importas. Así que empieza con `store` y suma lo que
 
 | Función | Añade (gzip) | Para | Importas |
 | --- | ---: | --- | --- |
-| `store` | **2,22 kB** | Tu estado | `store` |
-| `computed` | +406 B | Valores que siguen a otros valores | `computed` |
-| `json` | +820 B | Una copia simple del store | `json` |
-| `jods/react` | +1,27 kB | React | `useJods` |
-| `jods/preact` | +541 B | Preact | `useJods` |
-| `jods/element` | +1,17 kB | Web Components | `JodsElement` |
-| `jods/html` | +3,19 kB | Plantillas HTML para ellos | `html` |
-| `jods/history` | +1,82 kB | Deshacer y viajar en el tiempo | `history` |
-| `jods/persist` | +1,70 kB | Guardar en este dispositivo | `persist` |
-| `jods/live` | +7,04 kB | Compartir con todos, y guardar | `persist`, `sync` |
+| `store` | **2,35 kB** | Tu estado | `store` |
+| `computed` | +408 B | Valores que siguen a otros valores | `computed` |
+| `json` | +830 B | Una copia simple del store | `json` |
+| `jods/react` | +1,32 kB | React | `useJods` |
+| `jods/preact` | +586 B | Preact | `useJods` |
+| `jods/element` | +1,16 kB | Web Components | `JodsElement` |
+| `jods/html` | +3,51 kB | Plantillas HTML para ellos | `html` |
+| `jods/history` | +2,15 kB | Deshacer y viajar en el tiempo | `history` |
+| `jods/persist` | +1,87 kB | Guardar en este dispositivo | `persist` |
+| `jods/live` | +7,12 kB | Compartir con todos, y guardar | `persist`, `sync` |
 
 Tu framework y Zod no se cuentan, porque tu aplicación ya los tiene.
 
@@ -28,14 +28,14 @@ Todo lo demás:
 
 | Función | Añade (gzip) | Para | Importas |
 | --- | ---: | --- | --- |
-| `onUpdate` | +186 B | Ejecutar código después de un cambio | `onUpdate` |
-| `jods/diff` | +1,22 kB | Qué cambió entre dos estados | `diff` |
-| `jods/html/hydrate` | +4,28 kB | Adoptar el HTML del servidor que coincide | `html` |
-| `jods/h` | +288 B | Una forma más pequeña de crear elementos | `h` |
-| `jods/list` | +458 B | Listas que conservan sus filas | `reconcileList` |
-| `jods/batch` | +117 B | Cuando termina, la página ya está al día | `batch` |
+| `onUpdate` | +182 B | Ejecutar código después de un cambio | `onUpdate` |
+| `jods/diff` | +1,18 kB | Qué cambió entre dos estados | `diff` |
+| `jods/html/hydrate` | +4,60 kB | Adoptar el HTML del servidor que coincide | `html` |
+| `jods/h` | +286 B | Una forma más pequeña de crear elementos | `h` |
+| `jods/list` | +454 B | Listas que conservan sus filas | `reconcileList` |
+| `jods/batch` | +120 B | Cuando termina, la página ya está al día | `batch` |
 | `jods/stream` | +1,61 kB | Eventos de un servidor a un store | `stream` |
-| `jods/i18n` | +488 B | Traducciones | `i18n` |
+| `jods/i18n` | +481 B | Traducciones | `i18n` |
 | `jods/zod` | +27 B | Un nombre corto para Zod | `j` |
 
 `computed`, `json` y `onUpdate` vienen de `jods`, igual que `store`. `diff` viene de `jods/diff`.
@@ -46,14 +46,14 @@ Las funciones comparten código, así que juntas pueden costar un poco menos que
 
 | Tu aplicación usa | Total (gzip) |
 | --- | ---: |
-| `store` + `jods/element` | 3,38 kB |
-| `store` + `jods/element` + `jods/h` | 3,65 kB |
-| `store` + `jods/element` + `jods/html` | 6,52 kB |
-| `store` + `jods/react` | 3,48 kB |
-| `store` + `jods/element` + `jods/html` + `jods/persist` + `jods/history` | 9,77 kB |
-| `store` + `jods/element` + `jods/html` + `jods/live` + `jods/history` | 15,19 kB |
-| `store` + `jods/react` + `jods/persist` + `jods/history` | 6,82 kB |
-| `store` + `jods/react` + `jods/live` + `jods/history` | 12,24 kB |
+| `store` + `jods/element` | 3,51 kB |
+| `store` + `jods/element` + `jods/h` | 3,77 kB |
+| `store` + `jods/element` + `jods/html` | 6,97 kB |
+| `store` + `jods/react` | 3,67 kB |
+| `store` + `jods/element` + `jods/html` + `jods/persist` + `jods/history` | 10,72 kB |
+| `store` + `jods/element` + `jods/html` + `jods/live` + `jods/history` | 16,04 kB |
+| `store` + `jods/react` + `jods/persist` + `jods/history` | 7,50 kB |
+| `store` + `jods/react` + `jods/live` + `jods/history` | 12,81 kB |
 
 ## ¿Es pequeño? {#compared}
 
@@ -73,31 +73,31 @@ La CI falla cuando una entrada supera su límite en [`.size-limit.json`](https:/
 
 | Entrada | Todo su contenido (gzip) | Límite |
 | --- | ---: | ---: |
-| `store` | 2,22 kB | 2,22 kB |
-| `jods` | 3,58 kB | 3,59 kB |
-| `jods/react` | 4,77 kB | 4,77 kB |
-| `jods/preact` | 4,11 kB | 4,11 kB |
+| `store` | 2,35 kB | 2,36 kB |
+| `jods` | 3,74 kB | 3,74 kB |
+| `jods/react` | 4,98 kB | 4,99 kB |
+| `jods/preact` | 4,32 kB | 4,33 kB |
 | `jods/element` | 2,13 kB | 2,14 kB |
-| `jods/html` | 3,32 kB | 3,32 kB |
-| `jods/html/hydrate` | 4,44 kB | 4,44 kB |
-| `jods/web` | 6,51 kB | 6,52 kB |
+| `jods/html` | 3,65 kB | 3,66 kB |
+| `jods/html/hydrate` | 4,77 kB | 4,44 kB |
+| `jods/web` | 6,97 kB | 6,97 kB |
 | `jods/h` | 424 B | 442 B |
 | `jods/list` | 584 B | 600 B |
-| `jods/history` | 2,88 kB | 2,88 kB |
+| `jods/history` | 3,21 kB | 3,21 kB |
 | `jods/batch` | 856 B | 871 B |
-| `jods/persist` | 3,96 kB | 3,96 kB |
-| `jods/live` | 9,30 kB | 9,3 kB |
-| `jods/live/server` | 8,68 kB | 8,68 kB |
+| `jods/persist` | 4,25 kB | 4,26 kB |
+| `jods/live` | 9,51 kB | 9,51 kB |
+| `jods/live/server` | 8,88 kB | 8,88 kB |
 | `jods/stream` | 2,55 kB | 2,58 kB |
 | `jods/i18n` | 624 B | 645 B |
-| `jods/diff` | 1,65 kB | 1,65 kB |
+| `jods/diff` | 1,61 kB | 1,65 kB |
 | `jods/zod` | 100 B | ninguno |
 
 `store` es la importación `{ store }` de `jods`. `jods` es toda la entrada principal.
 
 ## Cómo medimos {#how}
 
-Todos los tamaños de esta página vienen de una sola medición (jods 6.2.3, 2026-12-31). [size-limit](https://github.com/ai/size-limit) empaqueta y minifica la importación con esbuild y luego la comprime con gzip. Resta los 46 B de un paquete vacío, lo mismo para cada biblioteca. Tu bundler puede dar números ligeramente distintos.
+Todos los tamaños de esta página vienen de una sola medición (jods 6.2.6, 2027-01-01). [size-limit](https://github.com/ai/size-limit) empaqueta y minifica la importación con esbuild y luego la comprime con gzip. Resta los 46 B de un paquete vacío, lo mismo para cada biblioteca. Tu bundler puede dar números ligeramente distintos.
 
 Para medir de nuevo y escribir los números nuevos en la documentación:
 

@@ -130,10 +130,12 @@ if (old) {
 
 **Mejor en la 7.0, sin nada que cambiar:**
 
-- `store` ocupa un tercio menos. Una página con componentes y plantillas ocupa un 15% menos.
+- `store` ocupa una quinta parte menos, y una página con componentes y plantillas un 9% menos. Con deshacer ocupa lo mismo que antes.
 - Un error en un suscriptor ya no impide que se ejecuten los demás.
 - Lo que cambia un clic se dibuja una vez, sin `batch()`.
 - En React y Preact, `useJods(todos)` da los mismos objetos hasta que cambia algo que el componente lee. Así que un efecto con `[rows]` que cambia el estado ya no se ejecuta sin fin.
+- Una página que el navegador traduce sigue cambiando. En la versión 6 sus textos se quedaban quietos desde ese momento.
+- `rows.sort((a, b) => a.total - b.total)` funciona cuando `total` es un `computed()` en cada fila.
 - Deshacer quita solo lo que se hizo en esta página, no lo que vino de otras pestañas o personas.
 - Dos pestañas pueden cambiar la misma lista en el mismo momento, y los dos cambios se quedan. En la versión 6 uno de ellos podía perderse.
 
