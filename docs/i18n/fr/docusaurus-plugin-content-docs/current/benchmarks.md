@@ -9,7 +9,7 @@ Quelle est la vitesse de jods à côté de Preact, Lit, Valtio et Zustand ?
 - **Sur la page,** jods dessine 1 000 lignes en 33 ms, Preact en 39 ms et Lit en 42 ms. Les tours d'une même bibliothèque diffèrent de plus que cela. Pour les petits changements, jods prend au plus 1,1 ms de plus que le plus rapide des autres. Quand une ligne sur dix change, il prend 3 ms de plus, et 8 ms de plus pour ajouter 1 000 lignes.
 - **Dans le store,** jods est 3,7 fois plus rapide que Valtio pour copier et pour les valeurs calculées, et à peu près aussi rapide pour les changements simples. Valtio est 1,4 fois plus rapide pour les changements en profondeur. Avec 100 abonnés sur un store, jods est le plus lent des quatre, et Valtio est 6 fois plus rapide. Preact signals est le plus rapide pour les valeurs calculées, 13 fois plus que jods, et dans un batch, 6 fois plus.
 - **Zustand et Preact signals** sont encore plus rapides pour les changements simples. Ils en font moins : ils ne suivent pas ce que vous changez dans un objet.
-- **En taille et en mémoire,** le tableau ci-dessous demande 7,48 ko de code avec jods. Preact et signals demande 8,6 ko. Preact seul demande 5,8 ko et Lit 7,1 ko. Quand il est ouvert, jods et Lit sont les bibliothèques qui prennent le moins de mémoire.
+- **En taille et en mémoire,** le tableau ci-dessous demande 7,48 ko de code avec jods. Preact et signals demandent 8,6 ko. Preact seul demande 5,8 ko et Lit 7,1 ko. Quand il est ouvert, jods et Lit sont les bibliothèques qui prennent le moins de mémoire.
 
 Vous ne verrez pas la plupart de ces différences. Un écran affiche une nouvelle image toutes les 16,7 ms. Changer, sélectionner, échanger ou retirer une ligne prend moins de la moitié avec chaque bibliothèque.
 
@@ -28,7 +28,7 @@ Le même tableau de 1 000 lignes, dans Chrome. Millisecondes entre le changement
 | Inverser l’ordre | 34 | 43 | 40 | 36 | 45 | 41 | 39 |
 | Retirer une ligne | 4,9 | 5,2 | 3,9 | 3,8 | 5,7 | 4,4 | 3,7 |
 | Mémoire JavaScript avec 1 000 lignes | 0,8 Mo | 1,3 Mo | 1,9 Mo | 4,1 Mo | 0,8 Mo | 1,3 Mo | 0,3 Mo |
-| Code à charger, avec gzip | 7,48 ko | 5,8 ko | 7,3 ko | 8,6 ko | 7,1 ko | 7,52 ko | 0,6 ko |
+| Code à charger, avec gzip | 7,48 ko | 5,8 ko | 7,3 ko | 8,6 ko | 7,1 ko | 7,53 ko | 0,6 ko |
 
 « À la main » n'utilise aucune bibliothèque, seulement ce que le navigateur propose.
 
@@ -110,8 +110,8 @@ Ce que vous importez pour créer un store de la façon habituelle (2027-01-01), 
 
 | | |
 | --- | --- |
-| Date | 2026-12-25 |
-| Versions | jods `5.0.1`, `4.10.0`, `4.0.1` et `3.4.0`, Preact `11.3.0`, `@preact/signals` `2.12.0`, Lit `3.3.3`, Valtio `2.3.2`, `valtio-reactive` `0.2.1`, Zustand `5.1.1`, `@preact/signals-core` `1.15.0` |
+| Date | 2026-12-25 pour les vitesses. 2027-01-01 pour les tailles de code de la 7.0 |
+| Versions | jods `5.0.1`, `4.10.0`, `4.0.1` et `3.4.0` pour les vitesses. La compilation 7.0 de cette branche pour les tailles de code. Preact `11.3.0`, `@preact/signals` `2.12.0`, Lit `3.3.3`, Valtio `2.3.2`, `valtio-reactive` `0.2.1`, Zustand `5.1.1`, `@preact/signals-core` `1.15.0` |
 | Machine | Un serveur cloud avec 4 cœurs à 2,3 GHz |
 | Logiciels | Node 22.24.0, Chrome 159 |
 

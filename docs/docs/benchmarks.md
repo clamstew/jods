@@ -9,7 +9,7 @@ How fast is jods next to Preact, Lit, Valtio and Zustand?
 - **On the page,** jods draws 1,000 rows in 33 ms, Preact in 39 ms and Lit in 42 ms. The rounds of one library differ by more than that. In small changes, jods takes at most 1.1 ms more than the fastest of the others. When every tenth row changes it takes 3 ms more, and adding 1,000 rows 8 ms more.
 - **In the store,** jods is 3.7 times as fast as Valtio at copying and at computed values, and about as fast at plain changes. Valtio is 1.4 times as fast at changes deep inside. With 100 subscribers on one store, jods is the slowest of the four, and Valtio is 6 times as fast. Preact signals are the fastest at computed values, 13 times as fast as jods, and in a batch, 6 times.
 - **Zustand and Preact signals** are faster still at plain changes. They do less: they do not follow what you change inside an object.
-- **On size and memory,** the table below needs 7.48 kB of code with jods. Preact and signals needs 8.6 kB. Plain Preact needs 5.8 kB and Lit 7.1 kB. While it is open, jods and Lit take the least memory of the libraries.
+- **On size and memory,** the table below needs 7.48 kB of code with jods. Preact and signals need 8.6 kB. Plain Preact needs 5.8 kB and Lit 7.1 kB. While it is open, jods and Lit take the least memory of the libraries.
 
 You will not see most of these differences. A screen shows a new picture every 16.7 ms. Changing, selecting, swapping or removing a row takes less than half of that in every library.
 
@@ -28,7 +28,7 @@ The same table with 1,000 rows, in Chrome. Milliseconds from the change until th
 | Turn the order around | 34 | 43 | 40 | 36 | 45 | 41 | 39 |
 | Remove a row | 4.9 | 5.2 | 3.9 | 3.8 | 5.7 | 4.4 | 3.7 |
 | JavaScript memory with 1,000 rows | 0.8 MB | 1.3 MB | 1.9 MB | 4.1 MB | 0.8 MB | 1.3 MB | 0.3 MB |
-| Code to load, gzipped | 7.48 kB | 5.8 kB | 7.3 kB | 8.6 kB | 7.1 kB | 7.52 kB | 0.6 kB |
+| Code to load, gzipped | 7.48 kB | 5.8 kB | 7.3 kB | 8.6 kB | 7.1 kB | 7.53 kB | 0.6 kB |
 
 "By hand" uses no library, only what the browser has.
 
@@ -110,8 +110,8 @@ What you import to make a store the usual way (2027-01-01), minified and gzipped
 
 | | |
 | --- | --- |
-| Date | 2026-12-25 |
-| Versions | jods `5.0.1`, `4.10.0`, `4.0.1` and `3.4.0`, Preact `11.3.0`, `@preact/signals` `2.12.0`, Lit `3.3.3`, Valtio `2.3.2`, `valtio-reactive` `0.2.1`, Zustand `5.1.1`, `@preact/signals-core` `1.15.0` |
+| Date | 2026-12-25 for the speeds. 2027-01-01 for the 7.0 code sizes |
+| Versions | jods `5.0.1`, `4.10.0`, `4.0.1` and `3.4.0` for the speeds. The 7.0 build on this branch for the code sizes. Preact `11.3.0`, `@preact/signals` `2.12.0`, Lit `3.3.3`, Valtio `2.3.2`, `valtio-reactive` `0.2.1`, Zustand `5.1.1`, `@preact/signals-core` `1.15.0` |
 | Machine | A cloud server with 4 cores at 2.3 GHz |
 | Software | Node 22.24.0, Chrome 159 |
 

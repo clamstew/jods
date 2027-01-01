@@ -9,7 +9,7 @@ sidebar_position: 3
 - **En la página,** jods dibuja 1.000 filas en 33 ms, Preact en 39 ms y Lit en 42 ms. Las rondas de una misma librería difieren más que eso. En los cambios pequeños, jods tarda como mucho 1,1 ms más que el más rápido de los demás. Cuando cambia una de cada diez filas tarda 3 ms más, y al añadir 1.000 filas, 8 ms más.
 - **En el store,** jods es 3,7 veces más rápido que Valtio al copiar y con valores calculados, y más o menos igual de rápido en los cambios simples. Valtio es 1,4 veces más rápido en los cambios muy adentro. Con 100 suscriptores en un store, jods es el más lento de los cuatro, y Valtio es 6 veces más rápido. Preact signals es lo más rápido con valores calculados, 13 veces más que jods, y en un batch, 6 veces más.
 - **Zustand y Preact signals** son aún más rápidos en los cambios simples. Hacen menos: no siguen lo que cambias dentro de un objeto.
-- **En tamaño y memoria,** la tabla de abajo necesita 7,48 kB de código con jods. Preact y signals necesita 8,6 kB. Preact solo necesita 5,8 kB y Lit 7,1 kB. Mientras está abierta, jods y Lit son las librerías que menos memoria ocupan.
+- **En tamaño y memoria,** la tabla de abajo necesita 7,48 kB de código con jods. Preact y signals necesitan 8,6 kB. Preact solo necesita 5,8 kB y Lit 7,1 kB. Mientras está abierta, jods y Lit son las librerías que menos memoria ocupan.
 
 No verás la mayoría de estas diferencias. Una pantalla muestra una imagen nueva cada 16,7 ms. Cambiar, seleccionar, intercambiar o quitar una fila tarda menos de la mitad en todas las librerías.
 
@@ -28,7 +28,7 @@ La misma tabla con 1.000 filas, en Chrome. Milisegundos desde el cambio hasta qu
 | Invertir el orden | 34 | 43 | 40 | 36 | 45 | 41 | 39 |
 | Quitar una fila | 4,9 | 5,2 | 3,9 | 3,8 | 5,7 | 4,4 | 3,7 |
 | Memoria de JavaScript con 1.000 filas | 0,8 MB | 1,3 MB | 1,9 MB | 4,1 MB | 0,8 MB | 1,3 MB | 0,3 MB |
-| Código que se carga, con gzip | 7,48 kB | 5,8 kB | 7,3 kB | 8,6 kB | 7,1 kB | 7,52 kB | 0,6 kB |
+| Código que se carga, con gzip | 7,48 kB | 5,8 kB | 7,3 kB | 8,6 kB | 7,1 kB | 7,53 kB | 0,6 kB |
 
 "A mano" no usa ninguna librería, solo lo que tiene el navegador.
 
@@ -110,8 +110,8 @@ Lo que importas para crear un store de la forma habitual (2027-01-01), minificad
 
 | | |
 | --- | --- |
-| Fecha | 2026-12-25 |
-| Versiones | jods `5.0.1`, `4.10.0`, `4.0.1` y `3.4.0`, Preact `11.3.0`, `@preact/signals` `2.12.0`, Lit `3.3.3`, Valtio `2.3.2`, `valtio-reactive` `0.2.1`, Zustand `5.1.1`, `@preact/signals-core` `1.15.0` |
+| Fecha | 2026-12-25 para las velocidades. 2027-01-01 para los tamaños de código de la 7.0 |
+| Versiones | jods `5.0.1`, `4.10.0`, `4.0.1` y `3.4.0` para las velocidades. La compilación 7.0 de esta rama para los tamaños de código. Preact `11.3.0`, `@preact/signals` `2.12.0`, Lit `3.3.3`, Valtio `2.3.2`, `valtio-reactive` `0.2.1`, Zustand `5.1.1`, `@preact/signals-core` `1.15.0` |
 | Máquina | Un servidor en la nube con 4 núcleos a 2,3 GHz |
 | Software | Node 22.24.0, Chrome 159 |
 
