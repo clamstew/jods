@@ -1,43 +1,50 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { computed, json, onUpdate, store, flush } from "../../index";
 import { JodsElement } from "../../element";
+import { h } from "../../h";
 import { history } from "../../history";
 import { html } from "../../html";
+import { reconcileList } from "../../list";
 import { persist } from "../../live";
 
 beforeEach(() => localStorage.clear());
 
 // The examples in docs/docs/intro.md, in order.
 it("the introduction works as written", async () => {
-  const list: any = store({
-    todos: [],
-    left: computed(() => list.todos.filter((todo: any) => !todo.done).length),
+  const todos: any = store({
+    items: [],
+    left: computed(() => todos.items.filter((todo: any) => !todo.done).length),
   });
-  const mine = history(list);
-  persist(list, "list");
+  persist(todos, "todos");
+  const todosHistory = history(todos);
+  const form = store({ text: "" });
+  function add() {
+    const text = form.text.trim();
+    if (!text) return;
+    todos.items.push({ id: crypto.randomUUID(), text, done: false });
+    form.text = "";
+  }
   class TodoApp extends JodsElement {
-    add(event: any) {
-      list.todos.push({ id: crypto.randomUUID(), text: event.target.text.value, done: false });
-      event.target.reset();
+    field = h("input", { oninput: (event: any) => (form.text = event.target.value), onkeydown: (event: any) => event.key === "Enter" && add() });
+    list = h("ul");
+    left = h("p");
+    undo = h("button", { type: "button", onclick: () => todosHistory.undo() }, "Undo");
+    redo = h("button", { type: "button", onclick: () => todosHistory.redo() }, "Redo");
+    build(root: ParentNode) {
+      root.append(this.field, h("button", { type: "button", onclick: add }, "Add"), this.list, this.left, this.undo, this.redo);
     }
     render() {
-      return html`
-        <form @submit=${this.add}>
-          <label>New todo <input name="text" autocomplete="off" required /></label>
-        </form>
-        <ul>
-          ${list.todos.map(
-            (todo: any) => html`<li key=${todo.id}>
-              <input type="checkbox" .checked=${todo.done} @change=${() => (todo.done = !todo.done)} />
-              <input .value=${todo.text} @input=${(event: any) => (todo.text = event.target.value)} />
-              <button @click=${() => list.todos.splice(list.todos.indexOf(todo), 1)}>Remove</button>
-            </li>`
-          )}
-        </ul>
-        <p>${list.left} left</p>
-        <button ?disabled=${!mine.canUndo} @click=${mine.undo}>Undo</button>
-        <button ?disabled=${!mine.canRedo} @click=${mine.redo}>Redo</button>
-      `;
+      this.field.value = form.text;
+      reconcileList(this.list, todos.items, (todo: any) => todo.id, (todo: any, _i: number, li: HTMLLIElement = h("li") as HTMLLIElement) => {
+        li.replaceChildren(
+          h("label", null, h("input", { type: "checkbox", ".checked": todo.done, onchange: () => (todo.done = !todo.done) }), " ", todo.text),
+          h("button", { type: "button", onclick: () => (todos.items = todos.items.filter((item: any) => item.id !== todo.id)) }, "Remove"),
+        );
+        return li;
+      });
+      this.left.textContent = todos.left + " left";
+      this.undo.disabled = !todosHistory.canUndo;
+      this.redo.disabled = !todosHistory.canRedo;
     }
   }
   TodoApp.define("todo-app");
@@ -46,24 +53,24 @@ it("the introduction works as written", async () => {
   flush();
   expect(el.querySelector("p")!.textContent).toBe("0 left");
 
-  list.todos.push({ id: crypto.randomUUID(), text: "milk", done: false });
+  todos.items.push({ id: crypto.randomUUID(), text: "milk", done: false });
   flush();
-  expect(list.left).toBe(1);
-  list.todos[0].done = true;
+  expect(todos.left).toBe(1);
+  todos.items[0].done = true;
   flush();
-  expect(list.left).toBe(0);
+  expect(todos.left).toBe(0);
   await Promise.resolve();
   expect(el.querySelector("p")!.textContent).toBe("0 left");
-  expect(json(list).left).toBe(0);
+  expect(json(todos).left).toBe(0);
 
   const log = vi.fn();
-  onUpdate(list, () => log(list.left));
-  list.todos[0].done = false;
+  onUpdate(todos, () => log(todos.left));
+  todos.items[0].done = false;
   flush();
   expect(log.mock.calls.flat()).toEqual([0, 1]);
-  mine.undo();
+  todosHistory.undo();
   flush();
-  expect(list.todos[0].done).toBe(true);
+  expect(todos.items[0].done).toBe(true);
   el.remove();
 });
 

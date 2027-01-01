@@ -6,76 +6,66 @@ sidebar_position: 1
 
 **jods is a Web Components abstraction with a real store.** Your state is a plain JavaScript object. Change it, and every component that shows it updates.
 
-A shared to-do list. It is saved on the device, works offline, is live for everybody, and undo takes back only what was done on this page.
+A to-do list. It is saved on the device, and undo takes back what was done on this page.
 
 `page.js`
 
 ```js
 import { computed, store } from "jods";
 import { JodsElement } from "jods/element";
+import { h } from "jods/h";
+import { reconcileList } from "jods/list";
 import { history } from "jods/history";
-import { html } from "jods/html";
-import { persist, sync } from "jods/live";
+import { persist } from "jods/live";
 
-const list = store({
-  todos: [],
-  left: computed(() => list.todos.filter(todo => !todo.done).length),
+const todos = store({
+  items: [],
+  left: computed(() => todos.items.filter(todo => !todo.done).length),
 });
-const mine = history(list);
-persist(list, "list"); // on this device: after a reload, in other tabs, offline
-const server = sync(list, "/live"); // everybody else
+persist(todos, "todos");
+const todosHistory = history(todos);
+
+// What someone is typing: its own store, so it is not saved and makes no undo steps.
+const form = store({ text: "" });
+
+function add() {
+  const text = form.text.trim();
+  if (!text) return;
+  todos.items.push({ id: crypto.randomUUID(), text, done: false });
+  form.text = "";
+}
 
 class TodoApp extends JodsElement {
-  add(event) {
-    list.todos.push({ id: crypto.randomUUID(), text: event.target.text.value, done: false });
-    event.target.reset();
+  field = h("input", { oninput: event => form.text = event.target.value, onkeydown: event => event.key === "Enter" && add() });
+  list = h("ul");
+  left = h("p");
+  undo = h("button", { type: "button", onclick: () => todosHistory.undo() }, "Undo");
+  redo = h("button", { type: "button", onclick: () => todosHistory.redo() }, "Redo");
+  build(root) {
+    root.append(this.field, h("button", { type: "button", onclick: add }, "Add"), this.list, this.left, this.undo, this.redo);
   }
   render() {
-    return html`
-      <form @submit=${this.add}>
-        <label>New todo <input name="text" autocomplete="off" required /></label>
-      </form>
-      <ul>
-        ${list.todos.map(
-          todo => html`<li key=${todo.id}>
-            <input type="checkbox" .checked=${todo.done} @change=${() => todo.done = !todo.done} />
-            <input .value=${todo.text} @input=${event => todo.text = event.target.value} />
-            <button @click=${() => list.todos.splice(list.todos.indexOf(todo), 1)}>Remove</button>
-          </li>`
-        )}
-      </ul>
-      <p>${list.left} left</p>
-      <button ?disabled=${!mine.canUndo} @click=${mine.undo}>Undo</button>
-      <button ?disabled=${!mine.canRedo} @click=${mine.redo}>Redo</button>
-      <p>${server.open ? "Online" : "Offline"}${server.waiting ? `, ${server.waiting} not sent yet` : ""}</p>
-    `;
+    this.field.value = form.text;
+    reconcileList(this.list, todos.items, todo => todo.id, (todo, _i, li = h("li")) => {
+      li.replaceChildren(
+        h("label", null, h("input", { type: "checkbox", ".checked": todo.done, onchange: () => todo.done = !todo.done }), " ", todo.text),
+        h("button", { type: "button", onclick: () => todos.items = todos.items.filter(item => item.id !== todo.id) }, "Remove"),
+      );
+      return li;
+    });
+    this.left.textContent = todos.left + " left";
+    this.undo.disabled = !todosHistory.canUndo;
+    this.redo.disabled = !todosHistory.canRedo;
   }
 }
-TodoApp.define("todo-app"); // <todo-app></todo-app>
+TodoApp.define("todo-app");
 ```
 
 ```html
 <todo-app></todo-app>
 ```
 
-`server.js`, in Node, with `express` and `ws` from npm
-
-```js
-import express from "express";
-import { WebSocketServer } from "ws";
-import { store } from "jods";
-import { persist, serve } from "jods/live/server";
-
-const list = store({ todos: [] });
-persist(list, "list.jsonl"); // before the first page connects
-
-const server = express().use(express.static("public")).listen(3000);
-new WebSocketServer({ server, path: "/live" }).on("connection", socket => serve(list, socket));
-```
-
-If the page comes from somewhere else, for example from Vite: `sync(list, "ws://localhost:3000/live")`.
-
-That is a complete app. Add a todo, and only the list changes. There are no actions, reducers or setters to learn, and you do not subscribe or clean up. The markup is `jods/html`. For a smaller bundle, `jods/h` writes the same page with `h()`. `jods/element` is the class under both.
+That is a complete app. Add a todo, and only the list changes. There are no actions, reducers or setters to learn, and you do not subscribe or clean up. The markup is `jods/h`. `jods/html` writes the same page with templates. `jods/element` is the class under both. To share the list with other people, add `sync()` from `jods/live`.
 
 ## Install
 
@@ -89,18 +79,18 @@ To try it in a real project, follow the [quickstart](./tutorials/quickstart). It
 
 ## Values that follow from other values
 
-`left` is a `computed()` in the store. Read `list.left` like any other key.
+`left` is a `computed()` in the store. Read `todos.left` like any other key.
 
 ```js
-list.todos.push({ id: crypto.randomUUID(), text: "milk", done: false });
-list.left; // 1
-list.todos[0].done = true;
-list.left; // 0
+todos.items.push({ id: crypto.randomUUID(), text: "milk", done: false });
+todos.left; // 1
+todos.items[0].done = true;
+todos.left; // 0
 ```
 
 Use it in `render()` like any other value. A `computed()` updates by itself, and runs again only when something it reads has changed.
 
-In TypeScript, put it in the store from the start, with a return type: `left: computed((): number => ...)`. Give an empty list its type too: `todos: [] as Todo[]`. A getter (`get left()`) works too, but runs again each time it is read. `computed()` keeps its result.
+In TypeScript, put it in the store from the start, with a return type: `left: computed((): number => ...)`. Give an empty list its type too: `items: [] as Todo[]`. A getter (`get left()`) works too, but runs again each time it is read. `computed()` keeps its result.
 
 ## Already using React or Preact?
 
@@ -111,7 +101,7 @@ Use only the store. You can move over one component at a time later, or not at a
 import { useJods } from "jods/react";
 
 function TodoLeft() {
-  const { left } = useJods(list);
+  const { left } = useJods(todos);
   return <p>{left} left</p>;
 }
 ```
@@ -124,15 +114,15 @@ The component renders again when something that it read changes.
 import { json, onUpdate } from "jods";
 
 // Runs now, and after every change
-onUpdate(list, () => {
-  console.log(list.left);
+onUpdate(todos, () => {
+  console.log(todos.left);
 });
 
-// { todos: [...], left: 0 }
-json(list);
+// { items: [...], left: 0 }
+json(todos);
 ```
 
-`persist()`, `sync()` and `history()` are already in the app above. Each extra is its own import, so you only ship what you use:
+`persist()` and `history()` are already in the app above. Each extra is its own import, so you only ship what you use:
 
 | You want to | Use |
 | --- | --- |
