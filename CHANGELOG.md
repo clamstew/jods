@@ -1,5 +1,27 @@
 # jods
 
+## 6.2.4
+
+### Patch Changes
+
+- [#709](https://github.com/clamstew/jods/pull/709) [`7e4e181`](https://github.com/clamstew/jods/commit/7e4e18161545d6fba86afb19bf9ad2d1c2eecaa6) Thanks [@clamstew](https://github.com/clamstew)! - `json()` stays right when its result, or a part of it, is put into a store and changed there. After `form.now = json(form.first)` and `form.now.name = "Bob"`, `json(form.first)` said "Bob" too, so a Reset button did not reset.
+
+- [#708](https://github.com/clamstew/jods/pull/708) [`1498459`](https://github.com/clamstew/jods/commit/1498459267626c872ec5b294cd3ba0eebd1edff4) Thanks [@clamstew](https://github.com/clamstew)! - Three repairs in `jods/html`:
+  
+  - `<select value=${s.city}>` shows and sends the city of the store when its options change in the same render, for example after another country was chosen. Before, it was the first option, because the browser chooses that one itself when the old one goes away. When the store has a city that is not among the options, nothing is chosen, as in the first render.
+  - What a person has chosen moves with its option. Before, with a list that puts the last choice first, it was the option that is now at the old place.
+  - A list that is used without `.map()`, `` html`<p>${s.tags}</p>` ``, shows what `push()` added.
+
+- [#711](https://github.com/clamstew/jods/pull/711) [`d90710d`](https://github.com/clamstew/jods/commit/d90710d475a9bc5a760081602b182d175375c749) Thanks [@clamstew](https://github.com/clamstew)! - A row that `splice()`, `pop()` or `shift()` took out of a list is still a part of the store: it can be changed and put back, for example when a card moves to another column. Before, the page showed that change, but `json()`, undo and saving did not have it.
+  
+  ```js
+  const [card] = board.cards.splice(0, 1);
+  card.column = "done"; // was missing after a reload
+  board.cards.splice(3, 0, card);
+  ```
+  
+  What these three give out is not the plain object any more that you once put in, just as `board.cards[0]` never was. So compare an `id` instead of `===`, and take `json(card)` for `structuredClone()` and `postMessage()`.
+
 ## 6.2.3
 
 ### Patch Changes
