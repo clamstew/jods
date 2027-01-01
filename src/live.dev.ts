@@ -40,10 +40,10 @@ const begin = (call: string, store: any, second: any, what: string): void => {
   G.live = hints;
   check(call, store, typeof second === "string" || typeof second === "function" || !!second?.addEventListener, what);
 };
-export const persist: typeof persist0 = (store, key, storage) => {
+export const persist: typeof persist0 = (store, key, storage, onError) => {
   begin("persist(store, key)", store, key, 'the name that it is saved under, such as "todos"');
   at(String(key), storage);
-  const end = persist0(store, key, storage);
+  const end = persist0(store, key, storage, onError);
   // jods 6 saved under the key itself, and so did the small jods/persist. A moment later: maybe the app takes it over now
   if (typeof key === "string") setTimeout(() => {
     try {

@@ -196,7 +196,7 @@ class CartCount extends JodsElement {
 | `isPersistAvailable()` | [`open`](./guides/save-and-share#on-this-device) of what `persist()` gives back is `false` while nothing can be saved |
 | `version` and `migrate` | [Change the data](./guides/save-and-share#on-this-device) after `persist()`. If `version` is in the saved JSON, delete that key after you take the data over |
 | `validate` | Put the start values into a function, and check after `persist()`: `if (!Array.isArray(board.cards)) Object.assign(board, start())` |
-| The copy of damaged data, `todos.backup` | There is none any more. If the data saved by jods/live is damaged, persist() replaces it while loading, without a copy. |
+| The copy of damaged data, `todos.backup` | `persist()` still keeps `key.backup` when a saved line is damaged, and does not write over that line until something changes. |
 | No key, as in `persist(todos)` | A key is needed. Version 6 took `"jods"`. `persist(todos, "jods")` from `jods/live` does not load that JSON. [Take it over](#saved-data) |
 | `debounceMs`, `throttleMs` | Nothing. It is saved when the code that changes something is done |
 | `onError` | [`open`](./guides/save-and-share#on-this-device) of what `persist()` gives back is `false` while nothing can be saved |

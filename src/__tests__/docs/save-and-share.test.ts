@@ -190,8 +190,9 @@ describe("on this device, with jods/live", () => {
     }
   });
 
-  it("a list that an older app saved as something else is a list again, and damaged live data is replaced while loading", () => {
+  it("a list that an older app saved as something else is a list again, and damaged live data is kept until something changes", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(console, "warn").mockImplementation(() => {});
     const line = page.match(/`(if \(!Array[^`]*)`/)![1];
     const old = store<any>({ cards: [] });
     persist(old, "board");
@@ -206,11 +207,13 @@ describe("on this device, with jods/live", () => {
       flush();
     }
     const liveKey = Object.keys(localStorage).find((key) => key.startsWith("jods:") && key.endsWith("/board"))!;
-    localStorage.setItem(liveKey, localStorage.getItem(liveKey)!.slice(0, 9));
+    const cut = localStorage.getItem(liveKey)!.slice(0, 9);
+    localStorage.setItem(liveKey, cut);
     const board = store({ cards: ["start"] });
     persist(board, "board");
     expect(board.cards).toEqual(["start"]);
-    expect(localStorage.getItem(liveKey)).not.toBe(localStorage.getItem(liveKey)?.slice(0, 9));
+    expect(localStorage.getItem(liveKey)).toBe(cut);
+    expect(localStorage.getItem("board.backup")).toBe(cut);
   });
 
   it("sign out: nothing is written between taking the keys out and the end of the page", () => {

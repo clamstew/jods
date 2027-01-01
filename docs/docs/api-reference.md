@@ -267,11 +267,11 @@ persist(list, "list"); // this device and its tabs, also what the server does no
 const server = sync(list, "/live"); // everybody else
 ```
 
-### `persist(store, key, storage?)` {#persist}
+### `persist(store, key, storage?, onError?)` {#persist}
 
-Keeps a store on this device. What was saved is there before it returns, and from then on each change is saved. Tabs with the same `key` follow each other. `storage` is `localStorage`, or `sessionStorage` if you give that.
+Keeps a store on this device. What was saved is there before it returns, and from then on each change is saved. Tabs with the same `key` follow each other. `storage` is `localStorage`, or `sessionStorage` if you give that. `onError` hears when a saved line is damaged.
 
-`jods/live` saves each change by itself under keys that begin with `jods:`, so that `sync()` can send it later.
+`jods/live` saves each change by itself under keys that begin with `jods:`, so that `sync()` can send it later. If a saved line is damaged, `persist()` keeps a copy under `key.backup` and does not write over that line until something changes. A damaged line from another tab is reported the same way, and does not throw.
 
 It returns a function that ends it. Its `open` is `false` while the storage is full or blocked, and `render()` and `onUpdate()` follow that. There are no options: [what should not be saved](/guides/save-and-share#on-this-device) goes into a store of its own.
 

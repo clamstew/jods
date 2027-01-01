@@ -59,7 +59,7 @@ persist(settings, "settings");
 if (typeof settings.size === "string") settings.size = parseInt(settings.size);
 ```
 
-Ce qu'une version plus ancienne de votre application a enregistré est chargé tel quel. Si votre page ne peut pas marcher sans une liste, dites-le au même endroit : `if (!Array.isArray(board.cards)) board.cards = [];`. Si les données enregistrées par jods/live sont abîmées, persist() les remplace au chargement, sans copie.
+Ce qu'une version plus ancienne de votre application a enregistré est chargé tel quel. Si votre page ne peut pas marcher sans une liste, dites-le au même endroit : `if (!Array.isArray(board.cards)) board.cards = [];`. Si les données enregistrées par jods/live sont abîmées, persist() en garde une copie sous `key.backup`, le dit, et n'écrit pas par-dessus la ligne abîmée tant que rien n'a changé.
 
 **Se déconnecter :** retirez les clés qui commencent par `jods:` et finissent par `/settings`, écrivez une clé que seule la déconnexion change, puis `location.reload()`. Le même clic change aussi des données, comme `app.user = null` ? Alors appelez d'abord `flush()`, sinon ce changement enregistre tout de nouveau. Les autres onglets ouverts ont encore les données. Avec cette ligne, une fois dans votre application, ils partent aussi. N'écoutez pas une clé `jods:` retirée : un enregistrement normal retire les anciennes clés quand il les réunit.
 

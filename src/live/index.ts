@@ -42,8 +42,8 @@ export interface Stop {
  * What should not be saved goes into a store of its own. Returns a function that ends it. Its `open` is false while the device
  * is full or does not allow it. Subscribers and `render()` can follow that.
  */
-export function persist(store: import("../core/store").Store<any>, key: string | Link, storage?: Storage): (() => void) & { readonly open: boolean } {
-  const link: Link & { state?: { open: boolean; waiting: number } } = typeof key === "string" ? saved(key, storage) : key;
+export function persist(store: import("../core/store").Store<any>, key: string | Link, storage?: Storage, onError?: (error: unknown) => void): (() => void) & { readonly open: boolean } {
+  const link: Link & { state?: { open: boolean; waiting: number } } = typeof key === "string" ? saved(key, storage, onError) : key;
   return stop(link.state || { open: true, waiting: 0 }, equal(link, record(store)));
 }
 /**

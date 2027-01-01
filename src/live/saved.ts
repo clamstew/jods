@@ -1,11 +1,12 @@
 import { createStore } from "../core/store/engine";
 import type { Link } from "./index";
+import { read } from "./message";
 
 /**
  * The place for `persist()`. Every message has a key of its own, so two tabs that write at the same time do not take anything
  * from each other. If the device is full or does not allow it, all goes on without: the console says so, and `state.open` is false.
  */
-export const saved = (key: string, storage?: Storage): Link & { state: { open: boolean; waiting: number } } => {
+export const saved = (key: string, storage?: Storage, onError?: (error: unknown) => void): Link & { state: { open: boolean; waiting: number } } => {
   const tab = Math.random().toString(36).slice(2), end = "/" + key, lines = new Set<string>();
   // On a server there is nobody to keep it for. New versions of Node have a storage, and there it would be the same one for all visitors
   const disk = (): any => globalThis.document && (storage || localStorage);
@@ -13,18 +14,42 @@ export const saved = (key: string, storage?: Storage): Link & { state: { open: b
   const state = createStore({ open: true, waiting: 0 });
   let hear: any, time = 0, failed = 0; // failed: what was written last is not there. The next one has to have all
   let emptied = false; // by another tab, for example to sign out. Then nobody gets it back from here, until something is changed here
+  let hold = 0; // damaged and not written over yet: wait until something is changed here
   const all = () => hear({ data: '{"hi":1}' });
+  const hurt = (raw: string, e: unknown): void => {
+    try {
+      if (disk().getItem(key + ".backup") == null) disk().setItem(key + ".backup", raw);
+    } catch {}
+    console.error(`[jods] "${key}" has a damaged line on this device.`, e);
+    if (process.env.NODE_ENV !== "production") console.warn(`[jods] "${key}.backup"`);
+    if (onError) onError(e);
+  };
+  const broken = (data: string): boolean => {
+    try {
+      const m = read(data), bad = (ops?: any) => ops && (!Array.isArray(ops) || ops.some((op: any) => !Array.isArray(op) || typeof op[1] !== "string" || !Array.isArray(op[2])));
+      return !m || typeof m !== "object" || Array.isArray(m) || bad(m.ops) || bad(m.sure) || bad(m.out);
+    } catch {
+      return true;
+    }
+  };
+  const take = (data: string): void => {
+    if (broken(data)) throw 0;
+    hear({ data });
+  };
   /** Takes in what is there and not known yet. First what has everything: in the rest can be what that tab did not know. */
   const look = (): void => {
     try {
-      const found = Array.from(disk(), (_, i) => disk().key(i)!).filter((name) => isOurs(name) && !lines.has(name)).sort().map((line) => [line, quiet(disk().getItem(line)!)]);
-      for (const whole of [true, false]) for (const [line, data] of found) if (isWhole(data) === whole) {
+      const found = Array.from(disk(), (_, i) => disk().key(i)!).filter((name) => isOurs(name) && !lines.has(name)).sort().map((line) => [line, disk().getItem(line)!]);
+      for (const whole of [true, false]) for (const [line, raw] of found) if (isWhole(quiet(raw)) === whole) {
         lines.add(line);
         try {
-          hear({ data });
+          take(quiet(raw));
         } catch (e) {
-          // The others still count. The next one that is written has all, and this one goes
-          console.error(`[jods] "${key}" has a damaged line on this device.`, e);
+          // The others still count. A damaged line is kept until something is changed here
+          if (broken(quiet(raw))) {
+            hurt(raw, e);
+            hold = 1;
+          } else console.error(`[jods] "${key}" has a damaged line on this device.`, e);
         }
       }
     } catch (e) {
@@ -38,7 +63,14 @@ export const saved = (key: string, storage?: Storage): Link & { state: { open: b
     if (newValue === null) lines.delete(name!);
     else {
       lines.add(name!);
-      hear({ data: emptied ? quiet(newValue) : newValue });
+      const data = emptied ? quiet(newValue) : newValue;
+      try {
+        if (broken(data)) throw 0;
+      } catch (e) {
+        hurt(newValue, e);
+        return;
+      }
+      take(data);
     }
   };
   // Not every browser tells a page in its cache what other pages have saved. So look when it comes back
@@ -55,11 +87,15 @@ export const saved = (key: string, storage?: Storage): Link & { state: { open: b
       const whole = isWhole(data), name = "jods:" + (time = Math.max(time + 1, Date.now())).toString(36) + tab + end;
       const old: [string, string | null][] = [], write = () => disk().setItem(name, data);
       try {
+        const resume = hold;
+        if (hold && whole) return; // damaged data stays until something is changed here
+        hold = 0;
         if (!whole) {
           // Somebody emptied the storage: what we know is only here
           if (failed || emptied || disk().getItem([...lines][0]) === null) return all();
           write();
-          if (lines.add(name).size > 99) all();
+          const many = lines.add(name).size > 99;
+          if (resume || many) all(); // after damage, the next whole can replace the backed-up line
           return;
         }
         // It has all that was in the others

@@ -267,11 +267,11 @@ persist(list, "list"); // este dispositivo y sus pestañas, también lo que el s
 const server = sync(list, "/live"); // todos los demás
 ```
 
-### `persist(store, key, storage?)` {#persist}
+### `persist(store, key, storage?, onError?)` {#persist}
 
-Mantiene un store en este dispositivo. Lo guardado está ahí antes de que la función vuelva, y desde entonces se guarda cada cambio. Las pestañas con la misma `key` se siguen. `storage` es `localStorage`, o `sessionStorage` si lo indicas.
+Mantiene un store en este dispositivo. Lo guardado está ahí antes de que la función vuelva, y desde entonces se guarda cada cambio. Las pestañas con la misma `key` se siguen. `storage` es `localStorage`, o `sessionStorage` si lo indicas. `onError` se entera cuando una línea guardada está dañada.
 
-`jods/live` guarda cada cambio por separado, con claves que empiezan por `jods:`, para que `sync()` pueda enviarlo más tarde.
+`jods/live` guarda cada cambio por separado, con claves que empiezan por `jods:`, para que `sync()` pueda enviarlo más tarde. Si una línea guardada está dañada, `persist()` guarda una copia en `key.backup` y no escribe encima de esa línea hasta que algo cambia. Una línea dañada de otra pestaña se informa igual, y no lanza un error.
 
 Devuelve una función que lo termina. Su `open` es `false` mientras el almacenamiento está lleno o bloqueado, y `render()` y `onUpdate()` lo siguen. No hay opciones: [lo que no debe guardarse](/guides/save-and-share#on-this-device) va en un store propio.
 

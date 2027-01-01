@@ -11,6 +11,7 @@ const key = "app";
 let said: any;
 beforeEach(() => {
   said = vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.spyOn(console, "warn").mockImplementation(() => {});
 });
 afterEach(() => {
   closeAll();
@@ -483,13 +484,16 @@ describe("a storage that does not work", () => {
     const [, line] = [...d.data.keys()];
     now(t, (s) => (s.b = 2)).stop();
     d.data.set(line, d.data.get(line)!.slice(0, 20));
+    const cut = d.data.get(line);
     const again = open(d, { a: 1, b: 1 });
     expect(json(again.s)).toEqual({ a: 1, b: 2 });
     expect(said).toHaveBeenCalledTimes(1);
+    expect(d.data.get(line)).toBe(cut); // still there until something is changed
+    expect(d.data.get(key + ".backup")).toBe(cut);
     again.stop();
     said.mockClear();
-    expect(json(open(d, { a: 1, b: 1 }).s)).toEqual({ a: 1, b: 2 }); // that line is gone now
-    expect(said).not.toHaveBeenCalled();
+    expect(json(open(d, { a: 1, b: 1 }).s)).toEqual({ a: 1, b: 2 });
+    expect(said).toHaveBeenCalledTimes(1); // the damaged line is still there
   });
 
   it("has a line with __proto__: nothing of it counts", () => {

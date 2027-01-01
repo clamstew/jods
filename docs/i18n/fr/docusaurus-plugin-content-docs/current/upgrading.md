@@ -196,7 +196,7 @@ La 7.0 fournit `jods/live` pour enregistrer et partager. Un store qui n'est que 
 | `isPersistAvailable()` | [`open`](./guides/save-and-share#on-this-device) de ce que `persist()` rend vaut `false` tant que rien ne peut être enregistré |
 | `version` et `migrate` | [Changez les données](./guides/save-and-share#on-this-device) après `persist()`. Si `version` est dans le JSON enregistré, supprimez cette clé après avoir repris les données |
 | `validate` | Mettez les valeurs de départ dans une fonction, et vérifiez après `persist()` : `if (!Array.isArray(board.cards)) Object.assign(board, start())` |
-| La copie des données abîmées, `todos.backup` | Il n'y en a plus. Si les données enregistrées par jods/live sont abîmées, persist() les remplace au chargement, sans copie. |
+| La copie des données abîmées, `todos.backup` | `persist()` garde encore `key.backup` quand une ligne enregistrée est abîmée, et n'écrit pas par-dessus cette ligne tant que rien n'a changé. |
 | Pas de clé, comme `persist(todos)` | Il faut une clé. La version 6 prenait `"jods"`. `persist(todos, "jods")` de `jods/live` ne charge pas ce JSON. [Reprenez-le](#saved-data) |
 | `debounceMs`, `throttleMs` | Rien. Il est enregistré quand le code qui change quelque chose a fini |
 | `onError` | [`open`](./guides/save-and-share#on-this-device) de ce que `persist()` rend vaut `false` tant que rien ne peut être enregistré |

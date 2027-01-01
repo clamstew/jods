@@ -267,11 +267,11 @@ persist(list, "list"); // cet appareil et ses onglets, aussi ce que le serveur n
 const server = sync(list, "/live"); // tous les autres
 ```
 
-### `persist(store, key, storage?)` {#persist}
+### `persist(store, key, storage?, onError?)` {#persist}
 
-Garde un store sur cet appareil. Ce qui était enregistré est là avant que la fonction rende la main, et ensuite chaque changement est enregistré. Les onglets avec la même `key` se suivent. `storage` est `localStorage`, ou `sessionStorage` si vous le donnez.
+Garde un store sur cet appareil. Ce qui était enregistré est là avant que la fonction rende la main, et ensuite chaque changement est enregistré. Les onglets avec la même `key` se suivent. `storage` est `localStorage`, ou `sessionStorage` si vous le donnez. `onError` est appelé quand une ligne enregistrée est abîmée.
 
-`jods/live` enregistre chaque changement à part, sous des clés qui commencent par `jods:`, pour que `sync()` puisse l'envoyer plus tard.
+`jods/live` enregistre chaque changement à part, sous des clés qui commencent par `jods:`, pour que `sync()` puisse l'envoyer plus tard. Si une ligne enregistrée est abîmée, `persist()` en garde une copie sous `key.backup` et n'écrit pas par-dessus cette ligne tant que rien n'a changé. Une ligne abîmée venue d'un autre onglet est signalée de la même façon, et ne lève pas d'erreur.
 
 Elle rend une fonction qui l'arrête. Son `open` vaut `false` tant que le stockage est plein ou bloqué, et `render()` et `onUpdate()` le suivent. Il n'y a pas d'options : [ce qui ne doit pas être enregistré](/guides/save-and-share#on-this-device) va dans un store à part.
 
