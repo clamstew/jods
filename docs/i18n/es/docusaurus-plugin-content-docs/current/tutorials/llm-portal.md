@@ -68,7 +68,7 @@ En el [inicio rápido](./quickstart), los botones cambian el store directamente.
 ```ts
 // src/stores/chat.ts
 import { store, computed } from "jods";
-import { persist } from "jods/persist";
+import { persist } from "jods/live";
 import { streamMockReply } from "../mock-llm";
 
 export type ChatRole = "user" | "assistant" | "system";

@@ -61,7 +61,7 @@ export function createServer(): McpServer {
         topic: z
           .string()
           .optional()
-          .describe(`One of: ${EXAMPLE_TOPICS.join(", ")}. Or a subpath, such as jods/persist.`),
+          .describe(`One of: ${EXAMPLE_TOPICS.join(", ")}. Or a subpath, such as jods/live.`),
         subpath: z.string().optional(),
       },
     },

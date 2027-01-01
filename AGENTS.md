@@ -8,7 +8,7 @@ Human contributors: see [CONTRIBUTING.md](./CONTRIBUTING.md) for the full proces
 
 ## What this is
 
-jods is a **zero-dependency**, experimental reactive state library for the browser. Core ideas: tiny `store`, `onUpdate`, `computed`, `json()` snapshots, and `flush`, plus optional entries for `jods/web`, `jods/element`, `jods/html`, `jods/persist`, `jods/live`, `jods/history`, `jods/batch`, `jods/diff`, `jods/i18n`, `jods/stream`, `jods/zod`, and React/Preact.
+jods is a **zero-dependency**, experimental reactive state library for the browser. Core ideas: tiny `store`, `onUpdate`, `computed`, `json()` snapshots, and `flush`, plus optional entries for `jods/web`, `jods/element`, `jods/html`, `jods/live`, `jods/history`, `jods/batch`, `jods/diff`, `jods/i18n`, `jods/stream`, `jods/zod`, and React/Preact.
 
 Maintainer: **Clay Stewart**. He merges pull requests. **Do not merge PRs or change repository settings** (visibility, branch protection, required checks, approvals) unless he explicitly asks.
 
@@ -54,7 +54,7 @@ From `package.json` `exports` (import as `jods`, `jods/react`, etc.):
 - `./web` (re-exports `jods`, `jods/element`, `jods/html`)
 - `./react`, `./preact`
 - `./zod`
-- `./history`, `./persist`, `./live`, `./live/server`, `./stream`, `./element`
+- `./history`, `./live`, `./live/server`, `./stream`, `./element`
 - `./h`, `./html`, `./html/hydrate`, `./list`, `./batch`, `./diff`, `./i18n`
 
 Framework hooks live under `src/frameworks/{react,preact}/` with thin `src/*-integration.ts` entry files. Optional peers: `react`, `preact`, `zod`.

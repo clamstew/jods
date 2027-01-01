@@ -9,7 +9,7 @@ const EXAMPLES = {
     subpath: "jods/web",
     code: `import { computed, define, html, store } from "jods/web";
 import { history } from "jods/history";
-import { persist } from "jods/persist";
+import { persist } from "jods/live";
 
 type Todo = { id: number; text: string; done: boolean };
 
@@ -162,7 +162,7 @@ t("cart.items", { count: 2 }); // "2 artículos"
     notes: [
       'In an app, put each language into a JSON file: import en from "./locales/en.json", and es: () => import("./locales/es.json"). That one is loaded when somebody asks for it.',
       "Call t() in render(), so a change of settings.locale updates the component. In React and Preact, call useJods(settings) too. A component that reads something else of it reads locale with it: const { theme, locale } = useJods(settings).",
-      'persist(settings, "settings") from jods/persist keeps the language. The texts are not in the store.',
+      'persist(settings, "settings") from jods/live keeps the language. The texts are not in the store.',
       "Keep keys and data in other stores, never translated text.",
     ],
   },
@@ -250,7 +250,7 @@ define("my-bag", () => html\`
 `,
     notes: [
       "One import for a component file: everything from jods, jods/element and jods/html. The same functions, the same size.",
-      "Saving and undo have their own entries: persist from jods/persist, history from jods/history.",
+      "Saving and undo have their own entries: persist from jods/live, history from jods/history.",
       "A component that only shows something is a function. State of one element, onconnect(), methods or a shadow root: class MyApp extends JodsElement, also from jods/web.",
     ],
   },
@@ -625,11 +625,11 @@ NoteEditor.define("note-editor");
     ],
   },
   persist: {
-    subpath: "jods/persist",
+    subpath: "jods/live",
     code: `import { store } from "jods";
 import { JodsElement } from "jods/element";
 import { html } from "jods/html";
-import { persist } from "jods/persist";
+import { persist } from "jods/live";
 
 const settings = store({ theme: "light", size: 16 });
 const device = persist(settings, "settings"); // the next line has what was saved
@@ -655,13 +655,13 @@ SettingsPanel.define("settings-panel");
 `,
     notes: [
       "Loads at once, then saves each change to localStorage. Open tabs with the same name follow each other. No options.",
-      "From the first change on, the whole store is saved. So a new start value in the code does not reach people who changed something before: keep texts and options of your code out of the store.",
+      "From the first change on, each change is saved. So a new start value in the code does not reach people who changed something before: keep texts and options of your code out of the store.",
       'Until the tab closes: persist(draft, "draft", sessionStorage).',
-      'For a store that others change too, take persist and sync from "jods/live": topic live. The call stays the same. One store, one of the two.',
+      'For a store that others change too, add sync() from "jods/live": topic live.',
       "open is false while the storage is full or blocked. The page goes on, and the console says so.",
-      "Saved as JSON under that name: a Date comes back as text, and a test can write localStorage.settings before the page opens. Not for passwords or tokens: every script on the page can read them.",
+      "Each change is saved under keys that begin with jods:. A Date comes back as text. Not for passwords or tokens: every script on the page can read them.",
       'Signing out: localStorage.clear(), then location.reload(). Does the same click change data too, as app.user = null? Then flush() from jods before clear(), or everything is saved again. For other open tabs, once in the app: addEventListener("storage", e => e.key === null && location.reload()).',
-      "What was saved is loaded as it is, also what jods 6 or an older version of the app saved under that name. If the page needs a list, say so right after persist(): if (!Array.isArray(notes.list)) notes.list = [].",
+      "What version 6 saved as JSON under that name is not loaded. If the page needs a list, say so right after persist(): if (!Array.isArray(notes.list)) notes.list = [].",
     ],
   },
   live: {
@@ -702,7 +702,7 @@ class SharedTodos extends JodsElement {
 SharedTodos.define("shared-todos");
 `,
     notes: [
-      "The server is a few lines: topic live-server. Only for one device? persist from jods/persist is much smaller: topic persist.",
+      "The server is a few lines: topic live-server. Only for one device? persist() alone is enough: topic persist.",
       "Each row needs an id that nobody else can make: crypto.randomUUID(). Not length + 1, not nextId++. Browsers have randomUUID() on https and localhost. To try a phone at http://192.168...: Math.random().toString(36).slice(2).",
       "Two people change different fields: both stay. The same field: the later one. Texts in a list, such as tags or votes, count one by one.",
       "Not total++ for something that many people count: give each one a row, or a name in a list, and count those.",
@@ -786,7 +786,7 @@ export function Counter() {
 import { useEffect } from "react";
 import { Form, useActionData, useLoaderData, useNavigation } from "react-router";
 import { store } from "jods";
-import { persist } from "jods/persist";
+import { persist } from "jods/live";
 import { useJods } from "jods/react";
 import { addTodo, getTodos } from "../db.server";
 

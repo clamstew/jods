@@ -32,7 +32,7 @@ describe("plan_jods_setup", () => {
     expect(result.examples).toEqual(["jods/list", "history", "persist"]);
     for (const topic of result.examples) expect(getJodsExample({ topic }).code).toBeTruthy();
     expect(result.gzip).toContain("jods/list adds ");
-    expect(result.code).toContain('import { persist } from "jods/persist"');
+    expect(result.code).toContain('import { persist } from "jods/live"');
     expect(result.code).toContain('persist(counter, "counter");');
   });
 

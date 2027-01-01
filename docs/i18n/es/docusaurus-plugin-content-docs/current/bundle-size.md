@@ -19,7 +19,6 @@ Un bundler solo toma lo que importas. Así que empieza con `store` y suma lo que
 | `jods/element` | +1,16 kB | Web Components | `JodsElement` |
 | `jods/html` | +3,52 kB | Plantillas HTML para ellos | `html` |
 | `jods/history` | +2,15 kB | Deshacer y viajar en el tiempo | `history` |
-| `jods/persist` | +1,87 kB | Guardar en este dispositivo | `persist` |
 | `jods/live` | +7,13 kB | Compartir con todos, y guardar | `persist`, `sync` |
 
 Tu framework y Zod no se cuentan, porque tu aplicación ya los tiene.
@@ -50,9 +49,7 @@ Las funciones comparten código, así que juntas pueden costar un poco menos que
 | `store` + `jods/element` + `jods/h` | 3,77 kB |
 | `store` + `jods/element` + `jods/html` | 6,97 kB |
 | `store` + `jods/react` | 3,67 kB |
-| `store` + `jods/element` + `jods/html` + `jods/persist` + `jods/history` | 10,72 kB |
 | `store` + `jods/element` + `jods/html` + `jods/live` + `jods/history` | 16,04 kB |
-| `store` + `jods/react` + `jods/persist` + `jods/history` | 7,49 kB |
 | `store` + `jods/react` + `jods/live` + `jods/history` | 12,81 kB |
 
 ## ¿Es pequeño? {#compared}
@@ -61,7 +58,7 @@ Depende de con qué lo compares. Zustand, Valtio y Preact Signals son más peque
 
 Si el tamaño es lo más importante:
 
-- Si un store es solo para este dispositivo, usa `persist()` de `jods/persist`. El de `jods/live` trae lo que hace falta para compartir. Para guardar uno o dos valores, `localStorage.setItem()` en un `onUpdate()` ocupa menos.
+- Para guardar uno o dos valores, `localStorage.setItem()` en un `onUpdate()` ocupa menos que `persist()` de `jods/live`.
 - Usa `jods/h` en vez de `jods/html` para Web Components. Entonces mantienes tú los elementos. Consulta [Cuándo usar cuál](./guides/web-components#when-to-use-which).
 - Para un único widget pequeño, quizá no necesites jods. Consulta [a mano](./guides/web-components#by-hand).
 
@@ -85,7 +82,6 @@ La CI falla cuando una entrada supera su límite en [`.size-limit.json`](https:/
 | `jods/list` | 584 B | 600 B |
 | `jods/history` | 3,09 kB | 3,21 kB |
 | `jods/batch` | 856 B | 871 B |
-| `jods/persist` | 4,25 kB | 4,26 kB |
 | `jods/live` | 9,51 kB | 9,52 kB |
 | `jods/live/server` | 8,73 kB | 8,88 kB |
 | `jods/stream` | 2,55 kB | 2,58 kB |

@@ -19,7 +19,6 @@ Un bundler ne prend que ce que vous importez. Commencez donc par `store`, puis a
 | `jods/element` | +1,16 ko | Web Components | `JodsElement` |
 | `jods/html` | +3,52 ko | Des templates HTML pour eux | `html` |
 | `jods/history` | +2,15 ko | Annuler et voyager dans le temps | `history` |
-| `jods/persist` | +1,87 ko | Enregistrer sur cet appareil | `persist` |
 | `jods/live` | +7,13 ko | Partager avec tout le monde, et enregistrer | `persist`, `sync` |
 
 Votre framework et Zod ne sont pas comptés, car votre application les a déjà.
@@ -50,9 +49,7 @@ Les fonctions partagent du code : ensemble, elles peuvent coûter un peu moins q
 | `store` + `jods/element` + `jods/h` | 3,77 ko |
 | `store` + `jods/element` + `jods/html` | 6,97 ko |
 | `store` + `jods/react` | 3,67 ko |
-| `store` + `jods/element` + `jods/html` + `jods/persist` + `jods/history` | 10,72 ko |
 | `store` + `jods/element` + `jods/html` + `jods/live` + `jods/history` | 16,04 ko |
-| `store` + `jods/react` + `jods/persist` + `jods/history` | 7,49 ko |
 | `store` + `jods/react` + `jods/live` + `jods/history` | 12,81 ko |
 
 ## Est-ce petit ? {#compared}
@@ -61,7 +58,7 @@ Tout dépend de la comparaison. Zustand, Valtio et Preact Signals sont plus peti
 
 Si la taille compte avant tout :
 
-- Si un store n'est que pour cet appareil, prenez `persist()` de `jods/persist`. Celui de `jods/live` apporte ce qu'il faut pour partager. Pour enregistrer une ou deux valeurs, `localStorage.setItem()` dans un `onUpdate()` est plus petit.
+- Pour enregistrer une ou deux valeurs, `localStorage.setItem()` dans un `onUpdate()` est plus petit que `persist()` de `jods/live`.
 - Utilisez `jods/h` au lieu de `jods/html` pour les Web Components. Vous gérez alors les éléments vous-même. Voir [Quand utiliser quoi](./guides/web-components#when-to-use-which).
 - Pour un seul petit widget, vous n'avez peut-être pas besoin de jods. Voir [à la main](./guides/web-components#by-hand).
 
@@ -85,7 +82,6 @@ La CI échoue quand une entrée dépasse sa limite dans [`.size-limit.json`](htt
 | `jods/list` | 584 o | 600 o |
 | `jods/history` | 3,09 ko | 3,21 ko |
 | `jods/batch` | 856 o | 871 o |
-| `jods/persist` | 4,25 ko | 4,26 ko |
 | `jods/live` | 9,51 ko | 9,52 ko |
 | `jods/live/server` | 8,73 ko | 8,88 ko |
 | `jods/stream` | 2,55 ko | 2,58 ko |

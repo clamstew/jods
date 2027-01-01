@@ -5,7 +5,7 @@ A small app with a form, a list, saved state and undo. In JavaScript, leave out 
 ```ts
 import { computed, define, html, store } from "jods/web";
 import { history } from "jods/history";
-import { persist } from "jods/persist";
+import { persist } from "jods/live";
 
 type Todo = { id: number; text: string; done: boolean };
 
@@ -60,6 +60,6 @@ define("todo-app", () => html`
 - Props: static props = { todo: null as any }, render({ todo }: typeof TodoRow.props), and <todo-row .todo=${todo}>.
 - Own UI: state = store({ open: false }). Plain fields not reactive (_x/#x). Share: import, prop, ancestor().
 - Selected item: keep its id, s.selectedId = row.id, and find it with computed(). Not s.selected = row: after a reload, that is a copy.
-- Other entries, with their types in `dist`: jods, jods/element, jods/h, jods/html, jods/html/hydrate, jods/list, jods/live, jods/live/server, jods/stream, jods/batch, jods/diff, jods/i18n, jods/react, jods/preact, jods/zod.
+- Other entries, with their types in `dist`: jods, jods/element, jods/h, jods/html, jods/html/hydrate, jods/list, jods/live/server, jods/stream, jods/batch, jods/diff, jods/i18n, jods/react, jods/preact, jods/zod.
 - Without a bundler: https://jods.run/tutorials/quickstart#no-build-html-note. Guides: https://jods.run
 - A question, or something does not work: https://jods.run/faq.md

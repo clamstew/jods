@@ -59,17 +59,12 @@
  *
  * SAVE AND SHARE
  * ```ts
- * import { persist } from "jods/persist";
- * const look = store({ dark: false });
- * persist(look, "look"); // here, after a reload and in every tab
- * ```
- * ```ts
- * import { persist, sync } from "jods/live"; // both, if others change it too
- * persist(notes, "notes"); // on this device, also offline
- * const server = sync(notes, "/live"); // everybody else
+ * import { persist, sync } from "jods/live";
+ * persist(notes, "notes"); // here, after a reload, in every tab, also offline
+ * const server = sync(notes, "/live"); // everybody else, if others change it too
  * ```
  *
- * - `persist(store, key)`: what was saved is there on the next line. It saves the whole store. What
+ * - `persist(store, key)`: what was saved is there on the next line. Each change is saved. What
  *   should not be saved or shared, such as a filter or the selected id, goes in another one.
  *   Only this tab: `persist(draft, "draft", sessionStorage)`.
  * - `sync(store, to): Stop`. `to`: the address of a server, `() => new WebSocket(url)`, or a

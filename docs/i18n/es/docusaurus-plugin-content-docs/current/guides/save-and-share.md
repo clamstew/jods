@@ -9,16 +9,16 @@ Una línea guarda un store en este dispositivo y en cada pestaña abierta. Otra 
 
 | El store es para | Importas | Escribes |
 | --- | --- | --- |
-| Este dispositivo | `persist` de `jods/persist` | `persist(settings, "settings")` |
+| Este dispositivo | `persist` de `jods/live` | `persist(settings, "settings")` |
 | Todos | `persist` y `sync` de `jods/live` | `persist(list, "list")` y `sync(list, "/live")` |
 
-`persist()` se llama igual en los dos. `jods/persist` ocupa mucho menos, porque no necesita saber qué tiene el servidor.
+`persist()` se llama igual en los dos. Un store que se queda en este dispositivo también usa `jods/live`.
 
 ## En este dispositivo {#on-this-device}
 
 ```js
 import { store } from "jods";
-import { persist } from "jods/persist";
+import { persist } from "jods/live";
 
 const settings = store({ theme: "light", size: 16 });
 persist(settings, "settings");
@@ -27,13 +27,12 @@ settings.theme = "dark"; // sigue oscuro después de recargar
 ```
 
 - **La línea siguiente ya tiene lo guardado.** Eso cuenta más que lo que está en el código. Una clave que es nueva en el código se queda, y una que alguien borró no vuelve.
-- **Desde el primer cambio se guarda el store entero.** Si más tarde cambias `size: 16` en el código, quien ya cambió algo antes sigue con 16. Por eso los textos y las opciones que pertenecen a tu código se quedan fuera del store.
+- **Desde el primer cambio se guarda cada cambio.** Si más tarde cambias `size: 16` en el código, quien ya cambió algo antes sigue con 16. Por eso los textos y las opciones que pertenecen a tu código se quedan fuera del store.
 - **Las pestañas con el mismo nombre se siguen al momento.** Si dos de ellas cambian cosas distintas, [los dos cambios se quedan](#two-people).
-- **Es JSON que puedes leer,** con este nombre: `JSON.parse(localStorage.settings)`. Una prueba puede escribirlo ahí antes de abrir la página. Si falta algo con lo que empieza el código, `jods.gone` dice ahí qué es. Lo que guardó la versión 6 también se carga.
+- **Cada cambio se guarda por separado,** con claves que empiezan por `jods:`. Lo que la versión 6 guardó como JSON con la misma clave no se carga. [Tómalo](../upgrading#saved-data) una vez si lo necesitas.
 - Las funciones no se guardan. Un `computed()` que tu código pone en el store vuelve a estar ahí después de recargar, pero no uno en una fila que alguien añadió. Para un valor de cada fila escribe una función, `const total = line => line.price * line.count`, y muestra `total(line)`.
 - Una fecha vuelve como texto.
 - Usa `localStorage`, donde caben unos 5 MB. Solo hasta que se cierre la pestaña: `persist(draft, "draft", sessionStorage)`.
-- Cada cambio escribe el store entero. Con 1.000 filas tarda más o menos medio milisegundo, con 10.000 filas 6.
 - `persist()` devuelve una función que lo termina. Lo que cambiaste justo antes también se guarda.
 
 **Lo que no debe guardarse** va en un store propio:
@@ -118,7 +117,7 @@ class OnlineSign extends JodsElement {
 
 `server()` lo termina. Si la red desaparece sin avisar, `server.open` lo nota en 30 segundos como máximo.
 
-**¿Tu aplicación guardaba antes con `jods/persist`?** `jods/live` no lo lee solo. [Estas líneas](../upgrading#saved-data) lo toman una vez.
+**¿Tu aplicación guardaba antes como JSON con la misma clave?** `jods/live` no lo lee solo. [Estas líneas](../upgrading#saved-data) lo toman una vez.
 
 ## Deshacer {#undo}
 
@@ -255,7 +254,7 @@ export class Room {
 ## Para qué no sirve {#limits}
 
 - **Datos grandes.** Es para un tablero, una lista o un formulario de un equipo: hasta 1 MB más o menos. Cada página lo recibe todo.
-- **Pestañas que escriben todas muchas veces por segundo,** cada una con un temporizador. Con `jods/persist`, ahí puede ganar un valor más antiguo. `jods/live` conserva el orden exacto.
+- **Pestañas que escriben todas muchas veces por segundo,** cada una con un temporizador. `jods/live` conserva el orden exacto.
 - **Un texto que dos personas escriben juntas.** Usa [Yjs](./yjs-crdt) para eso.
 - **Abrir la propia página sin conexión.** Eso necesita un service worker.
 - **Estar fuera más de 30 días.** Cuando arranca, el servidor olvida lo que se borró hace más tiempo. Una pestaña que ha dormido más puede traerlo de vuelta.

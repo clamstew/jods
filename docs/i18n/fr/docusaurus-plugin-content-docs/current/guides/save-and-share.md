@@ -9,16 +9,16 @@ Une ligne garde un store sur cet appareil et dans chaque onglet ouvert. Une lign
 
 | Le store est pour | Vous importez | Vous écrivez |
 | --- | --- | --- |
-| Cet appareil | `persist` de `jods/persist` | `persist(settings, "settings")` |
+| Cet appareil | `persist` de `jods/live` | `persist(settings, "settings")` |
 | Tout le monde | `persist` et `sync` de `jods/live` | `persist(list, "list")` et `sync(list, "/live")` |
 
-`persist()` s'appelle de la même façon dans les deux. `jods/persist` est bien plus petit, car il n'a pas besoin de savoir ce que le serveur a.
+`persist()` s'appelle de la même façon dans les deux. Un store qui reste sur cet appareil utilise aussi `jods/live`.
 
 ## Sur cet appareil {#on-this-device}
 
 ```js
 import { store } from "jods";
-import { persist } from "jods/persist";
+import { persist } from "jods/live";
 
 const settings = store({ theme: "light", size: 16 });
 persist(settings, "settings");
@@ -27,13 +27,12 @@ settings.theme = "dark"; // toujours sombre après un rechargement
 ```
 
 - **La ligne suivante a déjà ce qui était enregistré.** Cela compte plus que ce qui est dans le code. Une clé qui est nouvelle dans le code reste, et une clé que quelqu'un a supprimée ne revient pas.
-- **Dès le premier changement, tout le store est enregistré.** Si vous changez plus tard `size: 16` dans le code, ceux qui ont déjà changé quelque chose gardent 16. Les textes et les options qui appartiennent à votre code restent donc hors du store.
+- **Dès le premier changement, chaque changement est enregistré.** Si vous changez plus tard `size: 16` dans le code, ceux qui ont déjà changé quelque chose gardent 16. Les textes et les options qui appartiennent à votre code restent donc hors du store.
 - **Les onglets avec le même nom se suivent tout de suite.** Si deux d'entre eux changent des choses différentes, [les deux changements restent](#two-people).
-- **C'est du JSON que vous pouvez lire,** sous ce nom : `JSON.parse(localStorage.settings)`. Un test peut l'y écrire avant d'ouvrir la page. S'il manque quelque chose avec quoi le code commence, `jods.gone` y dit quoi. Ce que la version 6 a enregistré est chargé aussi.
+- **Chaque changement est enregistré à part,** sous des clés qui commencent par `jods:`. Ce que la version 6 a enregistré en JSON sous la même clé n'est pas chargé. [Reprenez-le](../upgrading#saved-data) une fois si vous en avez besoin.
 - Les fonctions ne sont pas enregistrées. Un `computed()` que votre code met dans le store est de nouveau là après un rechargement, mais pas celui d'une ligne que quelqu'un a ajoutée. Pour une valeur de chaque ligne, écrivez une fonction, `const total = line => line.price * line.count`, et affichez `total(line)`.
 - Une date revient en texte.
 - Il utilise `localStorage`, qui contient environ 5 Mo. Seulement jusqu'à la fermeture de l'onglet : `persist(draft, "draft", sessionStorage)`.
-- Chaque changement écrit tout le store. Avec 1 000 lignes, cela prend environ une demi-milliseconde, avec 10 000 lignes 6.
 - `persist()` rend une fonction qui l'arrête. Ce que vous avez changé juste avant est encore enregistré.
 
 **Ce qui ne doit pas être enregistré** va dans un store à part :
@@ -118,7 +117,7 @@ class OnlineSign extends JodsElement {
 
 `server()` y met fin. Si le réseau disparaît sans prévenir, `server.open` s'en aperçoit en 30 secondes au plus.
 
-**Votre application enregistrait avant avec `jods/persist` ?** `jods/live` ne le lit pas tout seul. [Ces lignes](../upgrading#saved-data) le reprennent une fois.
+**Votre application enregistrait avant en JSON sous la même clé ?** `jods/live` ne le lit pas tout seul. [Ces lignes](../upgrading#saved-data) le reprennent une fois.
 
 ## Annuler {#undo}
 
@@ -255,7 +254,7 @@ export class Room {
 ## Ce pour quoi il n'est pas fait {#limits}
 
 - **De grandes données.** C'est pour un tableau, une liste, un formulaire d'équipe : jusqu'à 1 Mo environ. Chaque page reçoit tout.
-- **Des onglets qui écrivent tous plusieurs fois par seconde,** chacun avec un minuteur. Avec `jods/persist`, une valeur plus ancienne peut y gagner. `jods/live` garde l'ordre exact.
+- **Des onglets qui écrivent tous plusieurs fois par seconde,** chacun avec un minuteur. `jods/live` garde l'ordre exact.
 - **Un texte que deux personnes écrivent ensemble.** Utilisez [Yjs](./yjs-crdt) pour cela.
 - **Ouvrir la page elle-même sans connexion.** Il faut un service worker pour cela.
 - **Être absent plus de 30 jours.** Quand il démarre, le serveur oublie ce qui a été supprimé depuis plus longtemps. Un onglet qui a dormi plus longtemps peut le ramener.

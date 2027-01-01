@@ -9,16 +9,16 @@ One line keeps a store on this device and in every open tab. One more line share
 
 | The store is for | You import | You write |
 | --- | --- | --- |
-| This device | `persist` from `jods/persist` | `persist(settings, "settings")` |
+| This device | `persist` from `jods/live` | `persist(settings, "settings")` |
 | Everybody | `persist` and `sync` from `jods/live` | `persist(list, "list")` and `sync(list, "/live")` |
 
-`persist()` is called the same way in both. `jods/persist` is much smaller, because it does not need to know what the server has.
+`persist()` is called the same way in both. A store that stays on this device still uses `jods/live`.
 
 ## On this device {#on-this-device}
 
 ```js
 import { store } from "jods";
-import { persist } from "jods/persist";
+import { persist } from "jods/live";
 
 const settings = store({ theme: "light", size: 16 });
 persist(settings, "settings");
@@ -27,13 +27,12 @@ settings.theme = "dark"; // still dark after a reload
 ```
 
 - **The next line already has what was saved.** That counts more than what stands in the code. A key that is new in the code stays, and one that somebody has deleted stays away.
-- **From the first change on, the whole store is saved.** If you change `size: 16` in the code later, whoever has changed something before keeps 16. So texts and options that belong to your code stay outside of the store.
+- **From the first change on, each change is saved.** If you change `size: 16` in the code later, whoever has changed something before keeps 16. So texts and options that belong to your code stay outside of the store.
 - **Tabs with the same name follow each other at once.** If two of them change different things, [both stay](#two-people).
-- **It is JSON that you can read,** under this name: `JSON.parse(localStorage.settings)`. A test can write it there before the page opens. If something is gone that the code begins with, `jods.gone` in it says what. What version 6 has saved is loaded too.
+- **Each change is saved by itself,** under keys that begin with `jods:`. What version 6 saved as JSON under the same key is not loaded. [Take it over](../upgrading#saved-data) once if you need it.
 - Functions are not saved. A `computed()` that your code puts into the store is there again after a reload, but not one in a row that somebody has added. For a value of each row write a function, `const total = line => line.price * line.count`, and show `total(line)`.
 - A date comes back as text.
 - It uses `localStorage`, which holds about 5 MB. Only until the tab is closed: `persist(draft, "draft", sessionStorage)`.
-- Each change writes the whole store. With 1,000 rows that takes about half a millisecond, with 10,000 rows 6.
 - `persist()` gives back a function that ends it. What you changed right before that is still saved.
 
 **What should not be saved** goes into a store of its own:
@@ -118,7 +117,7 @@ class OnlineSign extends JodsElement {
 
 `server()` ends it. When the network goes away without a word, `server.open` notices within 30 seconds.
 
-**Did your app save with `jods/persist` before?** `jods/live` does not read that by itself. [These lines](../upgrading#saved-data) take it over once.
+**Did your app save as JSON under the same key before?** `jods/live` does not read that by itself. [These lines](../upgrading#saved-data) take it over once.
 
 ## Undo {#undo}
 
@@ -255,7 +254,7 @@ export class Room {
 ## What it is not for {#limits}
 
 - **Large data.** It is for a board, a list, a form for a team: up to about 1 MB. Each page gets all of it.
-- **Tabs that all write many times a second,** each with a timer. With `jods/persist`, an older value can win there. `jods/live` keeps the exact order.
+- **Tabs that all write many times a second,** each with a timer. `jods/live` keeps the exact order.
 - **One text that two people write together.** Use [Yjs](./yjs-crdt) for that.
 - **Opening the page itself without a connection.** That needs a service worker.
 - **Being away for more than 30 days.** When the server starts, it forgets what was deleted longer ago than that. A tab that slept for longer can bring it back.

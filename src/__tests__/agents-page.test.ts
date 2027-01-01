@@ -8,14 +8,11 @@ import { history } from "../history";
 import { html } from "../html";
 import { persist, sync, type Link } from "../live";
 import { persist as keep } from "../live/server";
-import { persist as small } from "../persist";
 
 const page = readFileSync("AGENTS.d.ts", "utf8");
 const pkg = JSON.parse(readFileSync("package.json", "utf8"));
 const code = [...page.matchAll(/```ts\n(.*?)```/gs)].flatMap(([, block]) => {
-  // Two blocks have a persist(). Here all of them are one file, so the first one gets another name
-  const own = block.includes('"jods/persist"') ? block.replace("{ persist }", "{ persist as small }").replace("persist(look", "small(look") : block;
-  return own.split("\n").map(line => line.slice(3));
+  return block.split("\n").map(line => line.slice(3));
 });
 const imports = code.filter(line => line.startsWith("import "));
 const rest = code.filter(line => !line.startsWith("import "));
@@ -37,7 +34,7 @@ describe("AGENTS.d.ts", () => {
     const text = `${imports.join("\n").replace(/"jods(\/?)/g, (_, slash) => (slash ? '"./' : '"./index'))}
 type Note = { id: string; text: string; pinned: boolean };
 ${rest.join("\n")}`;
-    expect(imports).toHaveLength(5);
+    expect(imports).toHaveLength(4);
     const options: ts.CompilerOptions = {
       strict: true,
       noEmit: true,
@@ -71,7 +68,7 @@ ${rest.join("\n")}`;
       ends.push(stop);
       return stop;
     };
-    const names = { computed, define, crypto: { randomUUID: () => "n1" }, history, html, JodsElement, onUpdate, persist: save, small, store, sync: share };
+    const names = { computed, define, crypto: { randomUUID: () => "n1" }, history, html, JodsElement, onUpdate, persist: save, store, sync: share };
     const { outputText } = ts.transpileModule(rest.join("\n"), {
       compilerOptions: { target: ts.ScriptTarget.ESNext, module: ts.ModuleKind.ESNext },
     });

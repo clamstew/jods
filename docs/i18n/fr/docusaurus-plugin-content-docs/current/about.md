@@ -47,7 +47,7 @@ Pour choisir entre jods et d'autres bibliothèques, voyez la [comparaison](./com
 - **Version 4, décembre 2026 :** la première version pour la production, avec les Web Components d'abord. [Ce qui a changé](./upgrading#from-version-3).
 - **Version 5 :** moins de mémoire et moins de code. [Ce qui a changé](./upgrading).
 - **Version 6 :** annulation basée sur les changements, `onUpdate` ne suit que ce qu'il lit, `jods/context` est retiré, et sync n'a plus de limite de taille de message par défaut. [Ce qui a changé](./upgrading#from-version-5).
-- **Version 7 :** ceux qui écoutent sont prévenus une seule fois, quand votre code a fini. `onUpdate()` et `json()` remplacent `subscribe()` et `getState()`. `jods/persist` enregistre un store en une ligne, et `jods/live` le montre sur tous les autres écrans. [Ce qui a changé](./upgrading#from-version-6).
+- **Version 7 :** ceux qui écoutent sont prévenus une seule fois, quand votre code a fini. `onUpdate()` et `json()` remplacent `subscribe()` et `getState()`. `jods/live` enregistre un store en une ligne, et le montre sur tous les autres écrans. [Ce qui a changé](./upgrading#from-version-6).
 
 Sur la page d'accueil, il y a **Pip**, l'écureuil qui garde vos données, et **Dewey**, le canard qui écrit le code.
 

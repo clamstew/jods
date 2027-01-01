@@ -55,7 +55,7 @@ The server tells agents to start with the example app, and to run `check_jods_us
 It recommends one way for each job:
 
 - **Markup:** `jods/html`. `jods/h` only when size matters most, and plain `jods/element` for canvas or one line of text
-- **Saved state:** `persist()` of `jods/persist`
+- **Saved state:** `persist()` of `jods/live`
 - **The same data for several people:** `persist()` and `sync()` of `jods/live`, and `serve()` on the server
 - **Lists:** `key=${id}` on each row. One component per row only for busy lists of over 1,000 rows
 - **Forms:** `@submit` on the form, without `preventDefault()`

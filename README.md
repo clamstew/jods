@@ -165,7 +165,7 @@ function AcornStash() {
 | 🔋 **Many writes, one update** | Nothing to do for it. `flush()` when the next line needs the page |
 | 🌍 **Localization** | Opt-in `jods/i18n`: the language in a store, the texts in JSON files that load when asked for |
 | ⚛️ **React / Preact** | `useJods` via `useSyncExternalStore` |
-| 💾 **Save and share** | On the device and in every tab (`jods/persist`), and with everybody else through your server, also offline (`jods/live`) |
+| 💾 **Save and share** | On the device and in every tab, and with everybody else through your server, also offline (`jods/live`) |
 | 🕰️ **History** | Undo and redo, with reactive `canUndo` / `canRedo` (`jods/history`) |
 | 🌐 **Stream** | Events from a server into a store (`jods/stream`) |
 | 🧩 **Zod-friendly** | `j` / `jod` aliases (`jods/zod`) |
@@ -189,7 +189,6 @@ More: [Bundle size](https://jods.run/bundle-size) · [API reference](https://jod
 | `jods/h` | `h` | +288 B | [Web Components](https://jods.run/guides/web-components) |
 | `jods/list` | `reconcileList` | +458 B | [Web Components](https://jods.run/guides/web-components#lists-and-inputs) |
 | `jods/history` | `history` | +2.15 kB | [Time-travel](https://jods.run/time-travel-debugging) |
-| `jods/persist` | `persist` | +1.87 kB | [Save](https://jods.run/guides/save-and-share) |
 | `jods/live` | `persist`, `sync` | +7.13 kB | [Share](https://jods.run/guides/save-and-share#with-everybody-else) |
 | `jods/stream` | `stream` | +1.61 kB | [Streaming](https://jods.run/streaming) |
 | `jods/zod` | `j`, `jod` (peer: `zod`) | +27 B | [Zod](https://jods.run/zod-integration) |
@@ -200,13 +199,13 @@ More: [Bundle size](https://jods.run/bundle-size) · [API reference](https://jod
 
 ```js
 import { store } from "jods";
-import { persist } from "jods/persist";
+import { persist } from "jods/live";
 
 const settings = store({ theme: "dark" });
 persist(settings, "settings"); // still there after a reload, and in every tab
 ```
 
-For a store that others change too, both come from `jods/live`:
+For a store that others change too, add `sync()` from the same entry:
 
 ```js
 import { persist, sync } from "jods/live";

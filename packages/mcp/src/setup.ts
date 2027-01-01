@@ -113,7 +113,7 @@ function starter(answers: SetupAnswers, helper: Helper): string {
     // For a shared store, both come from jods/live
     answers.sync
       ? `import { ${answers.persist ? "persist, " : ""}sync } from "jods/live";`
-      : answers.persist && `import { persist } from "jods/persist";`,
+      : answers.persist && `import { persist } from "jods/live";`,
     "",
     "const counter = store({ count: 0 });",
     answers.persist && `persist(counter, "counter");`,
@@ -141,7 +141,7 @@ export function planJodsSetup(input: { answers?: SetupAnswers } = {}) {
     helper !== "jods/element" && helper,
     answers.list && ownRows && "jods/list",
     answers.history && "jods/history",
-    answers.sync ? "jods/live" : answers.persist && "jods/persist",
+    (answers.sync || answers.persist) && "jods/live",
     answers.stream && "jods/stream",
   ].filter((subpath) => typeof subpath === "string");
   return {

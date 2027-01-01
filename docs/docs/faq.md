@@ -89,7 +89,7 @@ Every button in a form sends it. One that should not, such as Delete, needs `typ
 
 ### Does it run on a server, or in tests? I get "HTMLElement is not defined". {#not-defined-on-server}
 
-Stores do, components need a browser. **In tests,** set the globals of `linkedom` or `jsdom` before you import the component, with `await import()`: [example](./guides/web-components#testing). With Vitest, `environment: "jsdom"` is enough. **On a server,** stores, `jods/html`, `jods/persist` and `jods/live` can be imported, but `jods/element` cannot. Load the file with your components only in the browser, for example in an effect: `useEffect(() => { import("./user-card.js"); }, [])`. `window` and `localStorage` do not exist there either: `persist()` checks for you.
+Stores do, components need a browser. **In tests,** set the globals of `linkedom` or `jsdom` before you import the component, with `await import()`: [example](./guides/web-components#testing). With Vitest, `environment: "jsdom"` is enough. **On a server,** stores, `jods/html` and `jods/live` can be imported, but `jods/element` cannot. Load the file with your components only in the browser, for example in an effect: `useEffect(() => { import("./user-card.js"); }, [])`. `window` and `localStorage` do not exist there either: `persist()` checks for you.
 
 ### After server rendering, the store is empty in the browser, or React warns about hydration. Why? {#hydration-warning}
 
@@ -109,7 +109,7 @@ Chrome and Edge 93, Firefox 92, Safari 15.4, or later, and Node 18 or later. Imp
 
 ### Which parts are there, and which one do I need, `jods/html` or `jods/h`? {#which-part}
 
-Start with `store`, and add `jods/element` with `jods/html` for components. `jods/persist` saves, `jods/live` shares, `jods/history` undoes. `jods/h` is only for when size matters more than comfort: [differences](./guides/web-components#when-to-use-which). You download only what you import. [One default for each job](./guides/performance-best-practices)
+Start with `store`, and add `jods/element` with `jods/html` for components. `jods/live` saves and shares, `jods/history` undoes. `jods/h` is only for when size matters more than comfort: [differences](./guides/web-components#when-to-use-which). You download only what you import. [One default for each job](./guides/performance-best-practices)
 
 ### Can I use it with React, Preact, Vue or Svelte? {#frameworks}
 
@@ -437,7 +437,7 @@ To log each change, use `onUpdate(cart, () => console.log(json(cart)))`. For und
 
 ### How do I keep data after a reload, only until the tab is closed, or on my server? {#keep-data}
 
-`persist(settings, "settings")` from `jods/persist`, once, next to the store. What was saved is there on the next line, each change is saved, and other open tabs follow.
+`persist(settings, "settings")` from `jods/live`, once, next to the store. What was saved is there on the next line, each change is saved, and other open tabs follow.
 
 - **Only until the tab is closed:** `persist(draft, "draft", sessionStorage)`
 - **On your server:** `sync(board, "/live")`, and `serve()` there
@@ -470,7 +470,7 @@ Give each store a name of its own, `persist(user, "user")` and `persist(cart, "c
 
 ### How do I save less often, for example while someone drags? {#save-less-often}
 
-You need nothing for that. What changes in one moment is saved once. `jods/persist` writes the whole store each time, which is fine up to some hundred kB. For a large store take `persist()` from `jods/live`: it saves each change as a small line of its own.
+You need nothing for that. What changes in one moment is saved once. `persist()` from `jods/live` saves each change as a small line of its own.
 
 ### How do I delete saved data, for example at sign-out? {#delete-saved}
 
@@ -480,7 +480,7 @@ You need nothing for that. What changes in one moment is saved once. `jods/persi
 
 ### How do I share a store between people, devices or tabs, also without WebSockets? {#share}
 
-`sync(board, "/live")` from `jods/live` on the page, and `serve(board, socket)` from `jods/live/server` on your server. If only the tabs of one browser must follow each other, `persist(board, "board")` from `jods/persist` is enough.
+`sync(board, "/live")` from `jods/live` on the page, and `serve(board, socket)` from `jods/live/server` on your server. If only the tabs of one browser must follow each other, `persist(board, "board")` from `jods/live` is enough.
 
 Other windows, iframes and workers work without a server, with a `BroadcastChannel` or a `MessagePort`. Something else that carries text works too, if you wrap it: [what `sync()` takes](./api-reference#sync). [More](./guides/save-and-share)
 

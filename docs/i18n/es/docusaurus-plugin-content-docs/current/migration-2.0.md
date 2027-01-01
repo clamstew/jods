@@ -8,7 +8,7 @@ description: Cambios incompatibles en las rutas de importación y nuevas funcion
 
 :::note
 
-Esta página trata de una versión antigua. Para actualizar una aplicación hoy, consulta [Actualizar a la versión 7](./upgrading.md). Allí ya no están `jods/persist` ni `jods/sync`: [Guardar y compartir](./guides/save-and-share).
+Esta página trata de una versión antigua. Para actualizar una aplicación hoy, consulta [Actualizar a la versión 7](./upgrading.md). Guardar y compartir están en `jods/live`: [Guardar y compartir](./guides/save-and-share).
 
 :::
 
@@ -19,8 +19,8 @@ jods **2.0.0** es una versión incompatible respecto a **1.1.6**. Las APIs opcio
 | Antes (1.x) | Después (2.0) |
 | --- | --- |
 | `import { history } from "jods"` | `import { history } from "jods/history"` |
-| `import { persist, getPersisted, clearPersisted, … } from "jods"` | `import { persist, getPersisted, clearPersisted, … } from "jods/persist"` |
-| `import { createIndexedDBStorage, createAPIStorage, … } from "jods"` (o mediante persist) | `import { … } from "jods/persist/adapters"` |
+| `import { persist, getPersisted, clearPersisted, … } from "jods"` | La entrada persist de la 2.0 |
+| `import { createIndexedDBStorage, createAPIStorage, … } from "jods"` (o mediante persist) | La entrada de adaptadores persist de la 2.0 |
 | `import { sync, patch, … } from "jods"` | `import { sync, patch, … } from "jods/sync"` |
 
 ### Ejemplos
@@ -33,9 +33,8 @@ import { createIndexedDBStorage } from "jods"; // o desde las reexportaciones de
 // Después
 import { store } from "jods";
 import { history } from "jods/history";
-import { persist } from "jods/persist";
-import { createIndexedDBStorage } from "jods/persist/adapters";
 import { sync } from "jods/sync";
+// La 2.0 también sacó persist y sus adaptadores de la entrada principal.
 ```
 
 Siguen en la entrada principal: `store`, `onUpdate`, `computed` / `isComputed`, `json`, `diff` y los tipos de núcleo relacionados. Los helpers de lote viven en `jods/batch`.
@@ -67,8 +66,8 @@ Sacar las APIs opcionales de la entrada principal reduce aproximadamente a la mi
 | --- | ---: | ---: |
 | `jods` principal completo (gzip) | ~11.4 kB | ~5.7-5.8 kB |
 | `jods/history` | (en la principal) | ~2.2 kB |
-| `jods/persist` | (en la principal) | ~2.4 kB |
-| `jods/persist/adapters` | (en la principal / entrada rota) | ~1.4 kB |
+| entrada persist de la 2.0 | (en la principal) | ~2.4 kB |
+| adaptadores persist de la 2.0 | (en la principal / entrada rota) | ~1.4 kB |
 | `jods/sync` | (en la principal) | ~3.2 kB |
 | `jods/stream` | (no en 1.1.6) | ~1.9 kB |
 
