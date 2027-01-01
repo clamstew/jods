@@ -119,3 +119,24 @@ it("a key with a typing mistake is a type error", () => {
   // @ts-expect-error there is no such text
   expect(t("page.titel")).toBe("page.titel");
 });
+
+it("keys still type-check when every language is a lazy loader", () => {
+  const typed = (): void => {
+    const t = i18n(store({ locale: "en" }), {
+      en: async () => ({ ...en, page: { title: "Title" } }),
+      es: async () => es,
+    });
+    t("hello");
+    t("page.title");
+    // @ts-expect-error there is no such text
+    t("page.titel");
+  };
+  const loose = (): void => {
+    const t = i18n(store({ locale: "en" }), {
+      en: () => Promise.resolve(null as any),
+      es: () => Promise.resolve(null as any),
+    });
+    t("hello");
+  };
+  expect([typeof typed, typeof loose]).toEqual(["function", "function"]);
+});

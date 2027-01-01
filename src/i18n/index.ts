@@ -142,8 +142,16 @@ function resolve(
 type Keys<T> = T extends any // of each language, where several are there
   ? { [K in keyof T & string]: T[K] extends string | { other: string } ? K : `${K}.${Keys<T[K]>}` }[keyof T & string]
   : never;
-/** The texts of the languages that are there from the start. */
-type Known<M> = { [L in keyof M]: M[L] extends (...args: any[]) => any ? never : M[L] }[keyof M];
+/** The texts of one language: a tree, or what a loader gives back. */
+type TreeOf<L> = L extends (...args: any[]) => any // L: a tree, or a function that loads one
+  ? Awaited<ReturnType<L>> extends infer R // R: the loaded module or tree
+    ? R extends { default: infer D } // D: JSON from `import()`
+      ? D
+      : R
+    : never
+  : L;
+/** The texts of the languages, also those that a typed loader gives back. */
+type Known<M> = { [L in keyof M]: TreeOf<M[L]> }[keyof M];
 /** A language, or a function that loads it: `() => import("./locales/es.json")`. */
 export type Language = MessageTree | (() => Promise<any>);
 
@@ -153,7 +161,7 @@ export type Language = MessageTree | (() => Promise<any>);
  * Only the language is in the store. The texts are not: they never change one by one, so nobody has to follow them, and they
  * are not saved, sent or taken back. A new language draws everything again that used `t`.
  */
-export function i18n<M extends Record<string, Language>>(settings: { locale: string }, languages: M): Translator<Keys<Known<M>>>;
+export function i18n<M extends Record<string, Language>>(settings: { locale: string }, languages: M): Translator<[Keys<Known<M>>] extends [never] ? string : Keys<Known<M>>>;
 /** With the texts in the store, as `messages`. */
 export function i18n(state: I18nState): Translator<string>;
 export function i18n(state: any, languages?: any): any {
