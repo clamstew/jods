@@ -35,6 +35,7 @@ Ceux-ci lèvent une erreur, et TypeScript les montre :
 | `todos.count = 1; stop();` | L'abonné n'apprend plus ce changement. S'il doit l'apprendre, appelez `flush()` avant `stop()` |
 | `try { todos.count = 1 } catch …`, pour une erreur dans un abonné | L'affectation ne la lève plus. Elle est dans la console, et les autres abonnés s'exécutent |
 | Deux abonnés qui écrivent ce que l'autre lit | Après 100 exécutions chacun, ils s'arrêtent. Les deux s'exécutent 200 fois en tout. La console affiche `[jods] Subscribers answer each other again and again.` Dans la version 6, ils s'arrêtaient sans message |
+| Une exécution de `onUpdate()` qui ne lit rien, comme dans `if (paused) return` | Elle suit tout le store, donc une écriture plus tard l'exécute encore. En version 6, une exécution plus tardive de ce genre gardait les clés qu'elle avait lues avant |
 | `store = todos` ou `stores = [todos]` dans un élément | Supprimez-le. Un élément suit ce que lit son `render()` |
 | Une variable ordinaire dans `render()`, comme dans `if (!ready) return null` | Si `render()` ne lit rien dans un store, rien ne le redessine. Mettez `ready` dans un store, ou appelez `this.update()` |
 | `store = other`, avec un store d'une autre bibliothèque | Il n'est plus suivi. [Écoutez-le vous-même](#other-store) |
@@ -42,6 +43,24 @@ Ceux-ci lèvent une erreur, et TypeScript les montre :
 | `batch()`, pour que les abonnés s'exécutent une fois | Plus nécessaire pour cela. Nouveau : quand il a fini, la page est dessinée aussi. Utilisez-le là où la ligne suivante a besoin de la nouvelle page, par exemple pour mettre le focus sur un nouveau champ |
 | `useJods()` ou `onUpdate()` qui lit un élément d'une liste | Il s'exécute quand n'importe quelle place de cette liste change, donc un peu plus souvent |
 | `jobs.shift() === job`, ou `structuredClone(jobs.shift())` | Ce que renvoient `shift()`, `pop()` et `splice()` fait toujours partie du store, comme `jobs[0]`, pour que vous puissiez le modifier et le remettre. Comparez un `id`, et prenez `json(row)` pour une copie |
+
+Une exécution qui ne lit rien suit tout le store. En version 6, une exécution plus tardive qui revenait tôt gardait les clés de l'exécution d'avant :
+
+```js
+import { flush, onUpdate, store } from "jods";
+
+const todos = store({ a: 0, b: 0 });
+let paused = false;
+onUpdate(todos, () => {
+  if (paused) return;
+  void todos.a;
+});
+paused = true;
+todos.a = 1;
+flush();
+todos.b = 1; // la 7.0 exécute le callback. En version 6, elle ne le faisait pas
+flush();
+```
 
 ### Sauter la première exécution {#skip-first}
 

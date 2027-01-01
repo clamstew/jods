@@ -94,6 +94,7 @@ const light = store({ on: false });
 
 - **The callback gets no arguments.** Read from the store. If it reads nothing, it runs when anything has changed.
 - **It follows only what it read.** Taking `counter.user` without reading a key inside it does not hear of `counter.user.name = "Ash"`. Read the keys you need, or read nothing to hear of every change. [What to change from 5.x](./upgrading#from-version-5)
+- **A run that reads nothing follows the whole store.** A callback that returns early, or throws before it reads, still hears later writes. In version 6 a later run like that kept the keys it had read before.
 - **To see what changed,** keep the last `json()`, as in [this example](/examples#-basic-usage).
 - **An error in one callback** does not stop the others, or the code that made the change. It is in the console.
 - **Something that is not a store:** the callback runs once. If it throws, `onUpdate()` throws at once. Version 6 logged the error instead.

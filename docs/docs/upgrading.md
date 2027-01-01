@@ -35,6 +35,7 @@ These throw, and TypeScript shows them:
 | `todos.count = 1; stop();` | The subscriber does not hear of that change any more. If it should, call `flush()` before `stop()` |
 | `try { todos.count = 1 } catch …`, for an error in a subscriber | The assignment no longer throws it. It is in the console, and the other subscribers run |
 | Two subscribers that write what the other reads | After 100 runs each they stop. The two run 200 times in all. The console shows `[jods] Subscribers answer each other again and again.` In version 6 they stopped without a message |
+| An `onUpdate()` run that reads nothing, as in `if (paused) return` | It follows the whole store, so a later write still runs it. In version 6 a later run like that kept the keys it had read before |
 | `store = todos` or `stores = [todos]` in an element | Delete it. An element follows what its `render()` reads |
 | A plain variable in `render()`, as in `if (!ready) return null` | If `render()` reads nothing from a store, nothing draws it again. Put `ready` into a store, or call `this.update()` |
 | `store = other`, with a store from another library | It is not followed any more. [Listen to it yourself](#other-store) |
@@ -42,6 +43,24 @@ These throw, and TypeScript shows them:
 | `batch()`, so that subscribers run once | Not needed for that any more. New: when it returns, the page is drawn too. So use it where the next line needs the new page, for example to focus a new field |
 | `useJods()` or `onUpdate()` that reads one item of a list | It runs when any place of that list changes, so a little more often |
 | `jobs.shift() === job`, or `structuredClone(jobs.shift())` | What `shift()`, `pop()` and `splice()` give out is still a part of the store, as `jobs[0]` is, so that you can change it and put it back. Compare an `id`, and take `json(row)` for a copy |
+
+A run that reads nothing follows the whole store. In version 6 a later run that returned early kept the keys from the run before:
+
+```js
+import { flush, onUpdate, store } from "jods";
+
+const todos = store({ a: 0, b: 0 });
+let paused = false;
+onUpdate(todos, () => {
+  if (paused) return;
+  void todos.a;
+});
+paused = true;
+todos.a = 1;
+flush();
+todos.b = 1; // 7.0 runs the callback. In version 6 it did not
+flush();
+```
 
 ### Skip the first run {#skip-first}
 

@@ -94,6 +94,7 @@ const light = store({ on: false });
 
 - **El callback no recibe argumentos.** Lee del store. Si no lee nada, se ejecuta cuando algo ha cambiado.
 - **Sigue solo lo que leyó.** Tomar `counter.user` sin leer una clave de dentro no oye `counter.user.name = "Ash"`. Lee las claves que necesitas, o no leas nada para oír cada cambio. [Qué cambiar desde la 5.x](./upgrading#from-version-5)
+- **Una ejecución que no lee nada sigue el store entero.** Un callback que vuelve pronto, o que lanza un error antes de leer, sigue oyendo las escrituras de después. En la versión 6 una ejecución posterior así conservaba las claves que había leído antes.
 - **Para ver qué ha cambiado,** guarda el último `json()`, como en [este ejemplo](/examples#-basic-usage).
 - **Un error en un callback** no detiene a los demás, ni al código que hizo el cambio. Sale en la consola.
 - **Algo que no es un store:** el callback se ejecuta una vez. Si lanza un error, `onUpdate()` lo lanza al momento. La versión 6 registraba el error en su lugar.

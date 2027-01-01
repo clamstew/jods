@@ -35,6 +35,7 @@ Estos lanzan un error, y TypeScript los muestra:
 | `todos.count = 1; stop();` | El suscriptor ya no se entera de ese cambio. Si debe enterarse, llama a `flush()` antes de `stop()` |
 | `try { todos.count = 1 } catch …`, para un error en un suscriptor | La asignación ya no lo lanza. Está en la consola, y los demás suscriptores se ejecutan |
 | Dos suscriptores que escriben lo que el otro lee | Tras 100 ejecuciones cada uno se detienen. Los dos se ejecutan 200 veces en total. La consola muestra `[jods] Subscribers answer each other again and again.` En la versión 6 se detenían sin mensaje |
+| Una ejecución de `onUpdate()` que no lee nada, como en `if (paused) return` | Sigue el store entero, así que una escritura posterior aún la ejecuta. En la versión 6 una ejecución posterior así conservaba las claves que había leído antes |
 | `store = todos` o `stores = [todos]` en un elemento | Bórralo. Un elemento sigue lo que lee su `render()` |
 | Una variable normal en `render()`, como en `if (!ready) return null` | Si `render()` no lee nada de un store, nada lo vuelve a dibujar. Pon `ready` en un store, o llama a `this.update()` |
 | `store = other`, con un store de otra librería | Ya no se sigue. [Escúchalo tú mismo](#other-store) |
@@ -42,6 +43,24 @@ Estos lanzan un error, y TypeScript los muestra:
 | `batch()`, para que los suscriptores se ejecuten una vez | Ya no hace falta para eso. Novedad: cuando termina, la página también está dibujada. Úsalo donde la línea siguiente necesita la página nueva, por ejemplo para enfocar un campo nuevo |
 | `useJods()` u `onUpdate()` que lee un elemento de una lista | Se ejecuta cuando cambia cualquier lugar de esa lista, así que algo más a menudo |
 | `jobs.shift() === job`, o `structuredClone(jobs.shift())` | Lo que devuelven `shift()`, `pop()` y `splice()` sigue siendo parte del store, igual que `jobs[0]`, para que puedas cambiarlo y volver a ponerlo. Compara un `id`, y usa `json(row)` para una copia |
+
+Una ejecución que no lee nada sigue el store entero. En la versión 6 una ejecución posterior que volvía pronto conservaba las claves de la ejecución anterior:
+
+```js
+import { flush, onUpdate, store } from "jods";
+
+const todos = store({ a: 0, b: 0 });
+let paused = false;
+onUpdate(todos, () => {
+  if (paused) return;
+  void todos.a;
+});
+paused = true;
+todos.a = 1;
+flush();
+todos.b = 1; // la 7.0 ejecuta el callback. En la versión 6 no lo hacía
+flush();
+```
 
 ### Saltar la primera ejecución {#skip-first}
 
