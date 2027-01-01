@@ -80,6 +80,13 @@ it("matches a language tag without regard to case", () => {
   expect(t("hello")).toBe("Olá");
 });
 
+it("an exact language tag wins over another spelling of the same tag", () => {
+  const languages = { en: { hello: "Hello" }, "pt-br": { hello: "lower" }, "pt-BR": { hello: "exact" } };
+  expect(i18n(store({ locale: "pt-BR" }), languages)("hello")).toBe("exact");
+  expect(i18n(store({ locale: "pt-br" }), languages)("hello")).toBe("lower");
+  expect(i18n(store({ locale: "PT-br" }), languages)("hello")).toBe("lower");
+});
+
 
 
 it("asks Intl about a locale once, and again after the locale changes", () => {

@@ -160,6 +160,6 @@
     "path": "dist/i18n.js",
     "import": "*",
     "gzip": true,
-    "limit": "920 B"
+    "limit": "1020 B"
   }
 ]

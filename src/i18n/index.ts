@@ -173,7 +173,7 @@ export function i18n(state: I18nState): Translator<string>;
 export function i18n(state: any, languages?: any): any {
   const own = languages && { ...languages }, first = own && Object.keys(own)[0];
   const low: any = {}; // low: lower-case tag to the name in `own`
-  if (own) for (const k of Object.keys(own)) low[k.toLowerCase()] = k;
+  if (own) for (const k of Object.keys(own)) low[k.toLowerCase()] ??= k; // the first spelling stays, so a later case-duplicate does not hide it
   let shown: [name: string, tag: string] = [first!, first!]; // shown: the last language that was there. It stays until the next one is loaded, with its region
   let asked = "", valid = ""; // asked: the last tag Intl was asked about. valid: that tag, or the language name when Intl rejected it
   /** Which of `own` to show, and the language for `Intl`. With `es` there and no `es-MX`, somebody from Mexico sees the texts of `es`, and the numbers of Mexico. */
@@ -181,8 +181,10 @@ export function i18n(state: any, languages?: any): any {
     const tag = state.locale;
     if (!own) return [tag, tag];
     let name = `${tag}`;
-    while (name && !low[name.toLowerCase()]) name = name.replace(/-?[^-]*$/, "");
-    name = low[name.toLowerCase()] || first!;
+    if (!Object.hasOwn(own, name)) {
+      while (name && !low[name.toLowerCase()]) name = name.replace(/-?[^-]*$/, "");
+      name = low[name.toLowerCase()] || first!;
+    }
     const load = own[name];
     if (typeof load === "function") {
       own[name] = 0; // on its way
