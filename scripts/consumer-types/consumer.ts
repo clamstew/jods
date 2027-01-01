@@ -172,6 +172,8 @@ const typed = i18n(store({ locale: "en" }), { en: { cart: { items: { one: "{coun
 const items: string = typed("cart.items", { count: 2 });
 // @ts-expect-error a typing mistake in the key
 typed("cart.itms");
+const price = (t: Translator, n: number): string => t.currency(n, "USD"); // a helper takes both
+const prices: string = price(typed, 1) + price(translator, 1);
 
 const reactHook: typeof useJodsReact = useJodsReact;
 const preactHook: typeof useJodsPreact = useJodsPreact;
@@ -207,6 +209,7 @@ void batching;
 void greeting;
 void formatted;
 void items;
+void prices;
 void change;
 void (0 as unknown as _Count);
 void (0 as unknown as _Label);

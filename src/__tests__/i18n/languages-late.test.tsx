@@ -1,5 +1,5 @@
 // i18n(settings, languages), together with computed(), getters, persist(), and with a language that comes late
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { computed, flush, json, onUpdate, store } from "../../index";
 import { define } from "../../element";
 import { html } from "../../html";
@@ -49,4 +49,37 @@ it("two translators on one store, and a store inside of a store", async () => {
 it("a plain object, no store", async () => {
   const settings = { locale: "es" }, t = i18n(settings, { en, es: async () => es });
   expect(t("bye")).toBe("Bye"); await wait(); expect(t("bye")).toBe("Adiós");
+});
+const gate = (texts: any) => { let yes: any, no: any; const p = new Promise((a, b) => { yes = a; no = b; }); return { load: () => p as Promise<any>, ok: () => (yes(texts), wait()), no: () => (no(Error("offline")), wait()) }; };
+it("until the next language is there, dates and numbers keep their region too, also if it cannot be loaded", async () => {
+  const settings = store({ locale: "en-GB" }), g = gate(es), t = i18n(settings, { en, es: g.load }), day = new Date(2026, 11, 31);
+  const el = show("p-region", () => html`<p>${t.date(day)} ${t.number(1234567.5)} ${t("bye")}</p>`);
+  const said = vi.spyOn(console, "error").mockImplementation(() => {});
+  expect(el.textContent).toBe("31/12/2026 1,234,567.5 Bye");
+  settings.locale = "es"; flush();
+  expect(el.textContent).toBe("31/12/2026 1,234,567.5 Bye");
+  await g.no(); flush(); said.mockRestore();
+  expect(el.textContent).toBe("31/12/2026 1,234,567.5 Bye");
+  settings.locale = "en"; flush();
+  expect(el.textContent).toBe("12/31/2026 1,234,567.5 Bye");
+});
+it("a text with the key `default`, from fetch()", async () => {
+  const settings = store({ locale: "es" }), t = i18n(settings, { en: { ...en, default: "Default" }, es: async () => ({ ...es, default: "Estándar" }) });
+  t("bye"); await wait();
+  expect([t("bye"), t("default")]).toEqual(["Adiós", "Estándar"]);
+});
+it.each(["react", "preact"])("%s: a component that reads something else of the store reads `locale` with it, as the guide says", async (name) => {
+  const settings = store({ locale: "en", theme: "dark" }), g = gate(es), t = i18n(settings, { en, es: g.load }), at = document.body.appendChild(document.createElement("div"));
+  const Greeting = (h: any, useJods: any) => () => { const { theme, locale } = useJods(settings); return h("p", { lang: locale }, theme, " ", t("bye")); };
+  if (name === "react") {
+    const { act, createElement } = (await import("react")) as any, { createRoot } = await import("react-dom/client"), { useJods } = await import("../../react-integration");
+    (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+    act(() => createRoot(at).render(createElement(Greeting(createElement, useJods))));
+    await act(async () => { settings.locale = "es"; await wait(); await g.ok(); });
+  } else {
+    const { h, render } = await import("preact"), { useJods } = await import("../../preact-integration");
+    render(h(Greeting(h, useJods), null), at); await wait();
+    settings.locale = "es"; await wait(); await g.ok(); await wait();
+  }
+  expect(at.textContent).toBe("dark Adiós");
 });

@@ -168,7 +168,7 @@ t("cart.items", { count: 2 }); // "2 artículos"
 `,
     notes: [
       'In an app, put each language into a JSON file: import en from "./locales/en.json", and es: () => import("./locales/es.json"). That one is loaded when somebody asks for it.',
-      "Call t() in render(), so a change of settings.locale updates the component. In React and Preact, call useJods(settings) too.",
+      "Call t() in render(), so a change of settings.locale updates the component. In React and Preact, call useJods(settings) too. A component that reads something else of it reads locale with it: const { theme, locale } = useJods(settings).",
       'persist(settings, "settings") from jods/persist keeps the language. The texts are not in the store.',
       "Keep keys and data in other stores, never translated text.",
     ],

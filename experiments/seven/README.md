@@ -250,6 +250,10 @@ Clay asked for a second look by another model. It got my ideas before I built th
 | "This is for small shared documents, so say so" | Agreed: boards, lists, tools for a team. About 1 MB for each document |
 | Tell the app when a change of its own lost | Not built. A good next step |
 
+## Translations
+
+An idea of Clay's: the texts of a translation never change one by one, only the language does. So they do not have to be in the store. `i18n(settings, { en, es: () => import("./es.json") })` keeps only the language there, loads another one when somebody asks for it, and then draws everything once that used `t()`. The setup is 9 lines, it was 28. To draw 2,000 texts takes 2.1 ms, it was 7.8. [#720](https://github.com/clamstew/jods/issues/720), and [the guide](../../docs/docs/i18n.md).
+
 ## Known limits
 
 - Text: of two changes to one text at the same time, the later one stays, as a whole

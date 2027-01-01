@@ -30,7 +30,7 @@ describe("onUpdate: the change before stop()", () => {
 it.each(DOCS)("i18n in %s: the saved language is loaded at the start, and a new choice is saved", async (folder) => {
   const text = page(folder, "i18n.md"), code = [...text.matchAll(/```js\n([^`]*)```/g)].map((m) => m[1]);
   const setup = code.find((c) => c.includes("export const t = i18n("))!, save = code.find((c) => c.includes("persist(settings"))!;
-  const files = Object.fromEntries([...text.matchAll(/`locales\/(\w+)\.json`:\n\n```json\n([^`]*)```/g)].map((m) => [m[1], JSON.parse(m[2])]));
+  const files = Object.fromEntries([...text.matchAll(/`locales\/(\w+)\.json` ?:\n\n```json\n([^`]*)```/g)].map((m) => [m[1], JSON.parse(m[2])]));
   const body = setup.replace(/export const settings = .*\n/, save.replace(/^import .*$/m, ""))
     .replace(/^import .*$/gm, "").replaceAll("export ", "").replace(/import\("\.\/locales\/(\w+)\.json"\)/g, 'load("$1")');
   const loaded: string[] = [];

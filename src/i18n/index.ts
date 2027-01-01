@@ -53,7 +53,7 @@ export type TranslateValues = Record<
 >;
 
 /** Callable translator plus Intl format helpers bound to `state.locale`. */
-export type Translator<K extends string = string> = {
+export type Translator<K extends string = any> = {
   (key: K, values?: TranslateValues): string;
   number(value: number, options?: Intl.NumberFormatOptions): string;
   currency(
@@ -155,10 +155,10 @@ export type Language = MessageTree | (() => Promise<any>);
  */
 export function i18n<M extends Record<string, Language>>(settings: { locale: string }, languages: M): Translator<Keys<Known<M>>>;
 /** With the texts in the store, as `messages`. */
-export function i18n(state: I18nState): Translator;
+export function i18n(state: I18nState): Translator<string>;
 export function i18n(state: any, languages?: any): any {
   const own = languages && { ...languages }, first = own && Object.keys(own)[0];
-  let shown = first; // shown: the last language that was there. It stays until the next one is loaded
+  let shown: [name: string, tag: string] = [first!, first!]; // shown: the last language that was there. It stays until the next one is loaded, with its region
   /** Which of `own` to show, and the language for `Intl`. With `es` there and no `es-MX`, somebody from Mexico sees the texts of `es`, and the numbers of Mexico. */
   const now = (): [name: string, tag: string] => {
     const tag = state.locale;
@@ -170,7 +170,7 @@ export function i18n(state: any, languages?: any): any {
       own[name] = 0; // on its way
       load().then(
         (m: any) => {
-          own[name] = m.default ?? m;
+          own[name] = typeof m.default === "object" ? m.default : m; // a text can have the key "default"
           state[Symbol.for("jods.n")]?.wake("locale"); // who read the language is asked again. Nothing was written
         },
         (e: unknown) => {
@@ -179,8 +179,8 @@ export function i18n(state: any, languages?: any): any {
         }
       );
     }
-    if (own[name]) shown = name;
-    return [shown!, `${tag}-`.startsWith(`${shown}-`) ? tag : shown!];
+    if (own[name]) shown = [name, `${tag}-`.startsWith(`${name}-`) ? tag : name];
+    return shown;
   };
   const t = ((key: string, values?: TranslateValues) => {
     const [name, tag] = now(), all = own || state.messages, other = own ? first : state.fallback;
