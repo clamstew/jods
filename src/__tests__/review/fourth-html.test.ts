@@ -32,6 +32,21 @@ describe("a number in a field", () => {
     root.remove();
   });
 
+  it("shows a 0 of other code while a '-' stands there, and keeps the '-' when the handler makes 0 of it", () => {
+    const { root, input } = field(5);
+    document.body.append(root);
+    input.focus();
+    Object.defineProperty(input, "validity", { configurable: true, value: { badInput: true } });
+    input.value = ""; // what the browser says for "-"
+    draw(root, 0); // +e.target.value
+    expect(input.value).toBe("");
+    draw(root, NaN); // e.target.valueAsNumber
+    expect(input.value).toBe("");
+    draw(root, 0); // Escape
+    expect(input.value).toBe("0");
+    root.remove();
+  });
+
   it("shows the number when nobody is in the field: a button has set it to 0", () => {
     const { root, input } = field(1);
     document.body.append(root);
