@@ -383,7 +383,7 @@ Look for copied objects and lists first, because everything that reads them rend
 
 ### How do I build a form with a Save button? What I type disappears, or a select jumps back. {#forms}
 
-`.value=${...}` sets the field on each render. While an input has focus, jods keeps the typed text when that text is still the same number as the store. A different store value replaces the field. For a form with a Save button, use `value=`, and read the fields on submit. Then typed text stays, also when another tab changes the item:
+`.value=${...}` sets the field on each render. While an input has focus and the bound value is a number, jods keeps the typed text when that text is still the same number. A value that is not a number still sets the field. A different store value replaces the field. For a form with a Save button, use `value=`, and read the fields on submit. Then typed text stays, also when another tab changes the item:
 
 ```js
 function save(event) {
