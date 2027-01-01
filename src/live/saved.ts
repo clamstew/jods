@@ -6,7 +6,7 @@ import { read } from "./message";
  * The place for `persist()`. Every message has a key of its own, so two tabs that write at the same time do not take anything
  * from each other. If the device is full or does not allow it, all goes on without: the console says so, and `state.open` is false.
  */
-export const saved = (key: string, storage?: Storage, onError?: (error: unknown) => void): Link & { state: { open: boolean; waiting: number } } => {
+export const saved = (key: string, storage?: Storage, onError?: (error: Error) => void): Link & { state: { open: boolean; waiting: number } } => {
   const tab = Math.random().toString(36).slice(2), end = "/" + key, lines = new Set<string>();
   // On a server there is nobody to keep it for. New versions of Node have a storage, and there it would be the same one for all visitors
   const disk = (): any => globalThis.document && (storage || localStorage);
