@@ -288,13 +288,17 @@ const setValue = (el: any, value: any): void => {
 };
 
 const TEXT: any = ["", ""]; // TEXT: a template for a text in a list. It is only the text node of the hole
+/** `Symbol.for("jods.each")`. Set on the result of `each()`, so a hole can tell it from other objects. */
+export const EACH: any = /*#__PURE__*/ Symbol.for("jods.each");
+/** On the text node of a hole: the live list of `each()`. */
+export const BOX: any = /*#__PURE__*/ Symbol.for("jods.each.box");
 /** The values of a hole, one by one: results and nodes. A text becomes a result that shows it. */
 const flat = (v: any): any[] =>
   // Most lists have nothing but results.
   Array.isArray(v) ? ((v = [...v]).every((x: any) => x instanceof Result) ? v : v.flatMap(flat))
   : v == null || typeof v === "boolean" ? []
   : v.nodeType === 11 ? (v.firstChild ? (v[SHOWN] = [...v.childNodes]) : v[SHOWN] || [])
-  : [v.nodeType > 0 || v instanceof Result ? v : new Result(TEXT, [String(v)])];
+  : [v[EACH] || v.nodeType > 0 || v instanceof Result ? v : new Result(TEXT, [String(v)])];
 /** If `c` is what shows `v` already, it gets the new values. */
 const update = (c: Shown, v: any): any =>
   v.nodeType ? v[HOME] === c && v.parentNode
@@ -315,8 +319,29 @@ const nodes = (c: Shown, fn: (n: any) => void, parent?: any): void => {
       if ((!parent || n.parentNode === parent) && (n[HOME] || c) === c) fn(n);
     }
 };
+/** Stops the row watchers of `each()` under `node`. */
+const stopEach = (node: any): void => {
+  if (node[BOX]) node[BOX].stop();
+  node[BOX] = 0;
+  node[SHOWN]?.forEach?.((c: Shown) => {
+    if (c?.n) for (const n of c.n) stopEach(n);
+  });
+  if (node.childNodes) for (const n of node.childNodes) stopEach(n);
+};
 /** Shows `value` in front of `end`, the text node of a hole. */
 const content = (end: any, value: any, svg: boolean): void => {
+  if (value?.[EACH] || (Array.isArray(value) && value.length === 1 && value[0]?.[EACH])) {
+    const next = value[EACH] ? value : value[0];
+    end.data = "";
+    const box = end[BOX] || (end[BOX] = new next.constructor(next.items, next.keyOf, next.renderRow));
+    box.draw(end, svg, next);
+    return;
+  }
+  if (end[BOX]) {
+    end[BOX].stop();
+    end[BOX] = 0;
+    end[SHOWN] = [];
+  }
   let old: Shown[] = end[SHOWN];
   if (!old) {
     if (value == null || typeof value !== "object") return void (end.data = value === true ? "" : text(value));
@@ -362,6 +387,7 @@ export function render(root: any, result: any): void {
   try {
     if (!(i?.n[0] && i.n.every((n: Node) => n.parentNode === root) && update(i, result))) {
       root[ROOT] = null; // the new one can take a node of the app out of this one
+      if (i) stopEach(root);
       i = new Inst(result, inSvg(root), 1);
       // A setter may have asked for another template meanwhile: do not show this one first.
       if (root[BUSY].strings === result.strings) {
@@ -378,4 +404,4 @@ export function render(root: any, result: any): void {
 
 /** Parsed call site: clone source, key index, and parts. */
 export const getTemplate = template;
-export { HOME, ROOT, SHOWN, flat, inSvg };
+export { HOME, ROOT, SHOWN, flat, inSvg, stopEach };
