@@ -40,7 +40,7 @@ Mesuré le 2027-01-01 avec `bench/run.mjs` sur `claude/seven` à `e579cf771`, da
 
 ## Exécution des Web Components {#web-components}
 
-La même liste dans 9 bibliothèques, mesurée avec `bench/wc/run.mjs`. Millisecondes. **Moins, c'est mieux.**
+La même liste dans 9 bibliothèques, mesurée avec le runner Web Components de Jods Performance, qui n'est pas encore dans le dépôt. Millisecondes. **Moins, c'est mieux.**
 
 Mesuré le 2027-01-01 sur `claude/seven` à `e579cf771`, dans Chrome 157.0.8103.78 sans fenêtre, sous Linux x64 avec 8 vCPU, Node 24.24.0. 11 tours intercalés, 3 tours de chauffe, médiane. Les valeurs viennent de la plus calme des 2 exécutions. Lit `3.3.3`, FAST `3.1.4`, Stencil `4.45.8`, Lume Element `0.17.1`, Hybrids `9.2.3`, Atomico `2.2.0`, Web Component Base `6.2.1`.
 
