@@ -108,6 +108,25 @@ describe("damaged saved JSON (#748)", () => {
     expect(b.s.n).toBe(4);
   });
 
+  it("reports a failed backup write and keeps the damaged line on the next save", () => {
+    const d = device();
+    d.data.set("jods:abc/" + key, "{bad");
+    const t = d.tab(), set = t.storage.setItem.bind(t.storage);
+    t.storage.setItem = (name: string, value: string) => {
+      if (name === key + ".backup") throw Error("quota");
+      set(name, value);
+    };
+    const errors: unknown[] = [];
+    const s: any = store({ n: 1 });
+    const stop = persist(s, key, t.storage, (e) => errors.push(e));
+    expect(errors.some((e) => e instanceof Error && /quota|backup/i.test(e.message))).toBe(true);
+    s.n = 2;
+    flush();
+    expect(d.data.get("jods:abc/" + key)).toBe("{bad");
+    expect(d.data.get(key + ".backup")).toBeUndefined();
+    stop();
+  });
+
   it("still loads a later line when onError throws", () => {
     const d = device(), a = open(d, { n: 1 }, key);
     a.s.n = 4;
