@@ -243,13 +243,9 @@ export const outside = (fn: () => void, out: (step: any, turn: any, steps: any[]
   }
 };
 /** An error in one of them is no reason not to ask the others. */
-const each = (all: Set<any> | undefined, fn: (x: any) => void) => all?.forEach((x) => {
-  try {
-    fn(x);
-  } catch (e) {
-    console.error(e);
-  }
-});
+const each = (all: Set<any> | undefined, fn: (x: any) => void) => {
+  if (all) for (const x of all) try { fn(x); } catch (e) { console.error(e); }
+};
 const ask = (w: Watcher): void => {
   try {
     // It can change what it read. Then it runs once more, and waits for the next write.
