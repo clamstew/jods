@@ -197,6 +197,26 @@ describe("a number in a field", () => {
     root.remove();
   });
 
+  it("writes BigInt, true, and false while focused, as main does", () => {
+    for (const [shown, next, expected] of [
+      ["1", 10n, "10"],
+      ["1", true, "true"],
+      ["0", false, "false"],
+    ] as const) {
+      const root = document.body.appendChild(document.createElement("div"));
+      let v: unknown = shown === "1" ? 1 : 0;
+      const view = () => render(root, html`<input .value=${v} />`);
+      view();
+      const el = root.querySelector("input")!;
+      el.focus();
+      el.value = shown;
+      v = next;
+      expect(() => view()).not.toThrow();
+      expect(el.value).toBe(expected);
+      root.remove();
+    }
+  });
+
   it("shows a 0 at the first render, also where the template has a line break", () => {
     const root = document.createElement("div");
     render(root, html`<output .value=${0}>

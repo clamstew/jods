@@ -253,7 +253,7 @@ export class Inst {
         }
         x = live(x);
         if (el.localName === "textarea") el.defaultValue = x;
-      } else if (n === "value" && "defaultValue" in el && el.getRootNode().activeElement === el) {
+      } else if (n === "value" && typeof x === "number" && "defaultValue" in el && el.getRootNode().activeElement === el) {
         // On the way to 1.05 there is "1." or "1.0", and -5 begins with a "-" that is no number. Who is in the field goes on from there, so it stays
         const now = el.value; // now: the field's current text. x: the incoming bound value. was: the previous bound value
         if (now ? Object.is(+now + 0, x + 0) : !x && (x !== x || (was === was && el.validity?.badInput))) x = now; // for "-" the value is ""
