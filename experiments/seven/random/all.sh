@@ -4,6 +4,7 @@ out=$(mktemp -d)
 for m in calm clocks refuse storm; do (node network.mjs ${1:-10} $m > $out/$m 2>&1) & done; wait
 for m in one own same mark; do (node shared-undo.mjs $((${1:-10} / 2)) $m > $out/$m 2>&1) & done; wait
 for m in small live both; do (node saving.mjs $((${1:-10} / 2)) $m > $out/saving-$m 2>&1) & done; wait
+echo "== a reload shows the same"; node reload.mjs ${DIST:-$PWD/../../../dist} $((${1:-10} * 50)) ${FROM:-1} | tail -6 | cut -c1-${2:-700}
 (node by-hand.mjs > $out/by-hand 2>&1) & (node connection.mjs > $out/connection 2>&1) & (node histories.mjs ${1:-10} > $out/histories 2>&1) & wait
 (node components.mjs ${1:-10} > $out/components 2>&1) & (node components.mjs ${1:-10} react > $out/react 2>&1) & wait
 for m in calm clocks refuse storm; do echo "== connection, $m"; cut -c1-${2:-1500} $out/$m | head -${3:-30}; done

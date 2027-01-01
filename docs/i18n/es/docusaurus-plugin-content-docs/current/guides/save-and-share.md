@@ -26,10 +26,10 @@ persist(settings, "settings");
 settings.theme = "dark"; // sigue oscuro después de recargar
 ```
 
-- **La línea siguiente ya tiene lo guardado.** Eso cuenta más que lo que está en el código. Una clave que es nueva en el código se queda. Por eso, una con la que empieza el código vuelve después de `delete` y de recargar: ponla en `null`.
+- **La línea siguiente ya tiene lo guardado.** Eso cuenta más que lo que está en el código. Una clave que es nueva en el código se queda, y una que alguien borró no vuelve.
 - **Desde el primer cambio se guarda el store entero.** Si más tarde cambias `size: 16` en el código, quien ya cambió algo antes sigue con 16. Por eso los textos y las opciones que pertenecen a tu código se quedan fuera del store.
 - **Las pestañas con el mismo nombre se siguen al momento.** Si dos de ellas cambian cosas distintas, [los dos cambios se quedan](#two-people).
-- **Es JSON que puedes leer,** con este nombre: `JSON.parse(localStorage.settings)`. Una prueba puede escribirlo ahí antes de abrir la página. Lo que guardó la versión 6 también se carga.
+- **Es JSON que puedes leer,** con este nombre: `JSON.parse(localStorage.settings)`. Una prueba puede escribirlo ahí antes de abrir la página. Si falta algo con lo que empieza el código, `jods.gone` dice ahí qué es. Lo que guardó la versión 6 también se carga.
 - Las funciones no se guardan, y los valores de `computed()` se calculan de nuevo. Una fecha vuelve como texto.
 - Usa `localStorage`, donde caben unos 5 MB. Solo hasta que se cierre la pestaña: `persist(draft, "draft", sessionStorage)`.
 - Cada cambio escribe el store entero. Con 1.000 filas tarda más o menos medio milisegundo, con 10.000 filas 6.

@@ -98,7 +98,7 @@ describe("what is saved", () => {
     const d = device();
     now(open(d, { theme: "light", ui: { size: 1 }, rows: [row(1)] }), (s) => (s.ui.size = 2));
     const { s } = open(d, { theme: "dark", ui: { size: 1, color: "red" }, rows: [row(1, { done: false }), row(9)], lang: "en" });
-    expect(json(s)).toEqual({ theme: "light", ui: { size: 2, color: "red" }, rows: [row(1, { done: false })], lang: "en" });
+    expect(json(s)).toEqual({ theme: "light", ui: { size: 2, color: "red" }, rows: [row(1)], lang: "en" }); // a row is as it was saved: rows that somebody has added do not have the new key either
   });
 
   it("does not take methods or computed values away, also not in the rows of a list", () => {

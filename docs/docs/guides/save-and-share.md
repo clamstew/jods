@@ -26,10 +26,10 @@ persist(settings, "settings");
 settings.theme = "dark"; // still dark after a reload
 ```
 
-- **The next line already has what was saved.** That counts more than what stands in the code. A key that is new in the code stays. So one that the code begins with is back after `delete` and a reload: set it to `null`.
+- **The next line already has what was saved.** That counts more than what stands in the code. A key that is new in the code stays, and one that somebody has deleted stays away.
 - **From the first change on, the whole store is saved.** If you change `size: 16` in the code later, whoever has changed something before keeps 16. So texts and options that belong to your code stay outside of the store.
 - **Tabs with the same name follow each other at once.** If two of them change different things, [both stay](#two-people).
-- **It is JSON that you can read,** under this name: `JSON.parse(localStorage.settings)`. A test can write it there before the page opens. What version 6 has saved is loaded too.
+- **It is JSON that you can read,** under this name: `JSON.parse(localStorage.settings)`. A test can write it there before the page opens. If something is gone that the code begins with, `jods.gone` in it says what. What version 6 has saved is loaded too.
 - Functions are not saved, and `computed()` values are computed again. A date comes back as text.
 - It uses `localStorage`, which holds about 5 MB. Only until the tab is closed: `persist(draft, "draft", sessionStorage)`.
 - Each change writes the whole store. With 1,000 rows that takes about half a millisecond, with 10,000 rows 6.

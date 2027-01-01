@@ -26,10 +26,10 @@ persist(settings, "settings");
 settings.theme = "dark"; // toujours sombre après un rechargement
 ```
 
-- **La ligne suivante a déjà ce qui était enregistré.** Cela compte plus que ce qui est dans le code. Une clé qui est nouvelle dans le code reste. Celle avec laquelle le code commence revient donc après `delete` et un rechargement : mettez-la à `null`.
+- **La ligne suivante a déjà ce qui était enregistré.** Cela compte plus que ce qui est dans le code. Une clé qui est nouvelle dans le code reste, et une clé que quelqu'un a supprimée ne revient pas.
 - **Dès le premier changement, tout le store est enregistré.** Si vous changez plus tard `size: 16` dans le code, ceux qui ont déjà changé quelque chose gardent 16. Les textes et les options qui appartiennent à votre code restent donc hors du store.
 - **Les onglets avec le même nom se suivent tout de suite.** Si deux d'entre eux changent des choses différentes, [les deux changements restent](#two-people).
-- **C'est du JSON que vous pouvez lire,** sous ce nom : `JSON.parse(localStorage.settings)`. Un test peut l'y écrire avant d'ouvrir la page. Ce que la version 6 a enregistré est chargé aussi.
+- **C'est du JSON que vous pouvez lire,** sous ce nom : `JSON.parse(localStorage.settings)`. Un test peut l'y écrire avant d'ouvrir la page. S'il manque quelque chose avec quoi le code commence, `jods.gone` y dit quoi. Ce que la version 6 a enregistré est chargé aussi.
 - Les fonctions ne sont pas enregistrées, et les valeurs de `computed()` sont recalculées. Une date revient en texte.
 - Il utilise `localStorage`, qui contient environ 5 Mo. Seulement jusqu'à la fermeture de l'onglet : `persist(draft, "draft", sessionStorage)`.
 - Chaque changement écrit tout le store. Avec 1 000 lignes, cela prend environ une demi-milliseconde, avec 10 000 lignes 6.
