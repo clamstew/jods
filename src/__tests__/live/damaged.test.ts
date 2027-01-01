@@ -29,6 +29,9 @@ describe("damaged saved JSON (#748)", () => {
     ['{"ops":[{}]}', "bad ops"],
     ['{"done":123}', "done is not a list"],
     ["{}", "empty object"],
+    ['{"all":1,"ops":0}', "ops is not a list"],
+    ['{"ops":"no"}', "ops is text"],
+    ['{"ops":[1]}', "ops holds junk"],
   ])("backs up %s (%s) and does not overwrite it on load", (raw) => {
     const d = device();
     d.data.set("jods:abc/" + key, raw);
@@ -72,6 +75,26 @@ describe("damaged saved JSON (#748)", () => {
     d.hear();
     const [name] = liveLines(d)[0];
     const raw = '{"done":123}';
+    d.data.set(name, raw);
+    const ev = new StorageEvent("storage", { key: name, newValue: raw });
+    Object.defineProperty(ev, "storageArea", { value: b.storage });
+    const seen = vi.fn();
+    window.addEventListener("error", seen);
+    window.dispatchEvent(ev);
+    window.removeEventListener("error", seen);
+    expect(seen).not.toHaveBeenCalled();
+    flush();
+    expect(d.data.get(key + ".backup")).toBe(raw);
+    expect(b.s.n).toBe(4);
+  });
+
+  it("backs up a storage event whose ops cannot be applied, and does not throw", () => {
+    const d = device(), a = open(d, { n: 1 }, key), b = open(d, { n: 1 }, key);
+    a.s.n = 4;
+    flush();
+    d.hear();
+    const [name] = liveLines(d)[0];
+    const raw = '{"all":1,"ops":0}';
     d.data.set(name, raw);
     const ev = new StorageEvent("storage", { key: name, newValue: raw });
     Object.defineProperty(ev, "storageArea", { value: b.storage });

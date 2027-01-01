@@ -49,11 +49,9 @@ export const saved = (key: string, storage?: Storage, onError?: (error: unknown)
         try {
           take(data);
         } catch (e) {
-          // The others still count. A damaged line is kept until something is changed here
-          if (broken(data)) {
-            hurt(raw, e);
-            hold = 1;
-          } else console.error(`[jods] "${key}" has a damaged line on this device.`, e);
+          // The others still count. A line that threw is kept until something is changed here
+          hurt(raw, e);
+          hold = 1;
         }
       }
     } catch (e) {
@@ -71,8 +69,8 @@ export const saved = (key: string, storage?: Storage, onError?: (error: unknown)
       try {
         take(data);
       } catch (e) {
-        if (!broken(data)) throw e; // a valid line that could not be applied still reaches the page
         hurt(newValue, e);
+        hold = 1;
       }
     }
   };

@@ -41,11 +41,11 @@ describe("jods/live: a getter in an object, where the others have data", () => {
   it("8 after an error while something comes in, what is changed here is still saved", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const d = device(), start = () => ({ user: { name: "" }, note: "" }), a = open(d, start(), big), b = open(d, start(), big), seen = vi.fn(); d.hear();
-    window.addEventListener("error", seen); // as in a browser, the error of a listener comes here
+    window.addEventListener("error", seen); // a saved line that cannot be applied is reported, and the storage handler does not throw
     Object.defineProperty(a.s.user, "name", { writable: false });
     b.s.user.name = "Eva"; flush(); d.hear();
     window.removeEventListener("error", seen);
-    expect(seen).toHaveBeenCalledTimes(1);
+    expect(seen).toHaveBeenCalledTimes(0);
     a.s.note = "written after that"; flush(); d.hear();
     expect(json(open(d, start(), big).s).note).toBe("written after that");
   });
