@@ -46,10 +46,12 @@ const host = (r: Recorder) => {
  * The number of a change here. One from the future would win until then: the clock of that page is wrong. It was made now, and on top of
  * what we have, so its number is higher than all of these. A second tab can bring the same change again, much later too, and after a new
  * start of the server. So `r.done` says up to where we have the changes of that page, and it goes into the file with them.
+ * One of now is new in any case: another page can use that name.
  */
 const right = (r: Recorder, [n, who]: Op, now: number): number | undefined => {
-  if (n <= r.done.get(who)!) return;
-  if (n <= now + 6e4) return n;
+  const had = n <= r.done.get(who)!;
+  if (n <= now + 6e4) return had && n < now - 6e4 ? undefined : n;
+  if (had) return;
   r.done.delete(who);
   if (r.done.set(who, n).size > 999) r.done.delete(r.done.keys().next().value!); // the oldest one
   return Math.max(now, r.count + 1e-3);
@@ -61,7 +63,7 @@ const deeper = (v: any, left: number): boolean => v && typeof v === "object" && 
 const valid = (op: any): boolean => {
   if (!Array.isArray(op) || !Array.isArray(op[2]) || !op[2].length || op[2].length > 99) return false;
   const [n, who, path, value, position] = op, end = path.at(-1), way = end === true || end === null ? path.slice(0, -1) : path, step = way.at(-1), row = Array.isArray(step);
-  return n > 0 && n < 1e15 && typeof who === "string" && typeof way[0] === "string" && way.every((s: any) => word(Array.isArray(s) && s.length === 1 ? s[0] : s)) &&
+  return typeof n === "number" && n > 0 && n < 1e15 && typeof who === "string" && typeof way[0] === "string" && way.every((s: any) => word(Array.isArray(s) && s.length === 1 ? s[0] : s)) &&
     (end === true ? value === 0 || value === 1 : end === null ? row && typeof value === "number" : value !== undefined && (!row || (idOf(value) === step[0] && typeof position === "number")));
 };
 
@@ -84,12 +86,17 @@ export function serve(store: object, socket: Link, { canWrite, onError = console
       onError(e);
     }
   };
-  const side: Side = (ops) => send({ ops });
+  // While we take in what this page says, it hears of the others with the answer. Before that, `at` would say that it knows what became of its own
+  let said: Op[] | undefined;
+  const side: Side = (ops) => void (said ? (said = said.concat(ops)) : send({ ops }));
+  const asked = new Set<string>();
   const may = (op: any): any => {
     if (!valid(op) || deeper(op[3], 99 - op[2].length) || !r.fits(op[2])) return false; // all that works on the data goes down level by level
-    const path = op[2].filter((s: any) => s !== true && s !== null).flat();
+    const path = op[2].filter((s: any) => s !== true && s !== null).flat(), end = op[2].at(-1);
+    // That it is there, or where it stands: a page says this once for each place. canWrite() gets all that is in it, and that can be a long list
+    if ((end === true || end === null) && asked.size === asked.add(text(op[2])).size) return;
     try {
-      const yes: any = !canWrite || canWrite(path, op[2].at(-1) === true && !op[3] ? undefined : r.value(op));
+      const yes: any = !canWrite || canWrite(path, end === true && !op[3] ? undefined : r.value(op));
       if (yes?.then) throw Error("[jods] canWrite() has to answer at once. A Promise counts as no.");
       return yes;
     } catch (e) {
@@ -111,6 +118,8 @@ export function serve(store: object, socket: Link, { canWrite, onError = console
       onError(e); // that is none of our pages
       return end(), socket.close?.();
     }
+    said = [];
+    asked.clear();
     r.take((function* () {
       // One after the other: a change can be inside of something that came just before. After a reload they can be in another order
       for (const [i, op] of [...ops.entries()].sort(([, a], [, b]) => a?.[0] - b?.[0])) {
@@ -123,7 +132,8 @@ export function serve(store: object, socket: Link, { canWrite, onError = console
         yield op;
       }
     })(), side);
-    const back = new Set<Op>(), looked = new Set<any>(), add = (op: Op) => back.add(op);
+    const back = new Set<Op>(said), looked = new Set<any>(), add = (op: Op) => back.add(op);
+    said = undefined;
     ops.forEach((op, i) => {
       if (!valid(op)) return;
       const path: any[] = op[2], way = path.map((_, k) => r.place(path.slice(0, k + 1))), last = way.at(-1);
@@ -131,9 +141,10 @@ export function serve(store: object, socket: Link, { canWrite, onError = console
       way.forEach((p) => gone(p) && all(p, 1).forEach(add));
       if (!same(last?.o, op)) no.add(i); // not taken, or something else is later
       else if (!fix.has(i)) return;
+      if (way.some(gone)) return; // who comes now does not hear what was in there either
       const of = path.at(-1) === true ? way.at(-2) : last; // of a row that stays, that page may not know any more what is in it
       way.forEach((p) => p?.o && add(p.o));
-      if (!looked.has(of)) all(of).forEach(add);
+      if (!looked.has(of)) all(of, 1).forEach(add);
       looked.add(of);
     });
     if (m.hi === undefined) return send({ ok: 1, no: no.size ? [...no] : undefined, fix: fix.size ? [...fix] : undefined, ops: [...back] });

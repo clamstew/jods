@@ -149,7 +149,7 @@ Un turno de tu código es un paso, y también lo es escribir en un campo sin pau
 
 ## Quién puede ver y hacer qué {#who-may}
 
-Quien se conecta recibe todo el store. Así que usa un store por sala, y averigua quién es antes de llamar a `serve()`:
+Quien se conecta recibe todo el store, también lo que se cambió o borró desde que arrancó el servidor. Así que usa un store por sala, y averigua quién es antes de llamar a `serve()`:
 
 ```js
 const rooms = new Map();

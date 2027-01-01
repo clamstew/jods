@@ -78,7 +78,14 @@ const file = (path: string): Link => {
         // The next version of a server can start while the one before it still runs. So a start only adds a line with all. The one before sees it when it has
         // written the next change, and ends: no page hears that this one has arrived, so they bring it to us. What it wrote before our line, we read here
         const line = Buffer.from((known > from && !anew ? "\n" : "") + (anew || !ours ? `${data.slice(0, -1)},"by":"${me}"}` : data) + "\n");
-        const open = openSync(path, "a+"), to = anew ? openSync(next(), "w") : open, end = Buffer.alloc(tail.length);
+        const open = openSync(path, "a+");
+        // A line with all counts more than what is before it. So first look if the next server has started since: what its pages have changed is not in this one
+        if (whole && ours && fstatSync(open).size !== known) {
+          closeSync(open);
+          read();
+          return hear({ data: '{"hi":1}' });
+        }
+        const to = anew ? openSync(next(), "w") : open, end = Buffer.alloc(tail.length);
         writeFileSync(to, line);
         if (whole) {
           fsyncSync(to); // A start has to be on the disk before a page hears of it. If it got lost, the next one could take the same name, and that page would think that it knows all

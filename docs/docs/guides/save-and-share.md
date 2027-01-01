@@ -149,7 +149,7 @@ One turn of your code is one step, and so is typing in one field without a pause
 
 ## Who may see and do what {#who-may}
 
-Whoever connects gets all of the store. So use one store for each room, and find out who it is before you call `serve()`:
+Whoever connects gets all of the store, also what was changed or deleted since the server started. So use one store for each room, and find out who it is before you call `serve()`:
 
 ```js
 const rooms = new Map();

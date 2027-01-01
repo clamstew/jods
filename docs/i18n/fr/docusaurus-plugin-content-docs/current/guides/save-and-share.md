@@ -149,7 +149,7 @@ Un tour de votre code est une étape, et taper dans un champ sans pause aussi.
 
 ## Qui peut voir et faire quoi {#who-may}
 
-Qui se connecte reçoit tout le store. Utilisez donc un store par salle, et vérifiez de qui il s'agit avant d'appeler `serve()` :
+Qui se connecte reçoit tout le store, aussi ce qui a été changé ou supprimé depuis le démarrage du serveur. Utilisez donc un store par salle, et vérifiez de qui il s'agit avant d'appeler `serve()` :
 
 ```js
 const rooms = new Map();

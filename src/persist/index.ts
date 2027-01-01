@@ -3,7 +3,7 @@
  *
  * Saving on this device. For a store that others change too, use `persist()` and `sync()` of `jods/live`.
  */
-import { createStore, flush, NODE, outside, top, untracked } from "../core/store/engine";
+import { bare, createStore, flush, NODE, outside, top, untracked } from "../core/store/engine";
 import { also, follow, kind, text } from "./follow";
 
 // The storage has no lock: when two tabs write at the same moment, one text replaces the other. So after the JSON come the names of
@@ -19,11 +19,13 @@ const names = (saved: string): string[] => saved.match(/^[ \t]{48}$/gm) || [];
 const GONE = "jods.gone";
 const gone = (code: any, now: any): any => {
   let out: any;
-  if (kind(code) * kind(now) === 1)
+  if (kind(code) * kind(now) === 1) {
+    now = bare(now); // with 10,000 keys it takes a third of the time
     for (const k in code) {
-      const less = now[k] === undefined || gone(code[k], now[k]);
+      const less = !Object.hasOwn(now, k) || now[k] === undefined || gone(code[k], now[k]); // each object has "constructor" too
       if (less) (out ||= {})[k] = less;
     }
+  }
   return out;
 };
 
@@ -43,7 +45,7 @@ export function persist(store: object, key: string, storage?: Storage): (() => v
   let code: any, less: any, known = "", base: string | undefined, shown: string | undefined, seen = 0, mine: [name: string, was: string, now: string, at?: number][] = [], all: string[] = [], count = 0, last = false, busy = false;
   const read = (json: string) => {
     const data = JSON.parse(json);
-    less = data[GONE];
+    less = gone(data[GONE], data); // version 6 gives this key on as it is, also when what was gone is there again
     delete data[GONE];
     return data;
   };
@@ -79,7 +81,7 @@ export function persist(store: object, key: string, storage?: Storage): (() => v
         } catch (e) {
           console.error(`[jods] What is saved as "${key}" is no JSON. The next change replaces it.`, e);
         }
-        if (to) {
+        if (kind(to)) {
           for (const [, was, now] of more) follow(to, JSON.parse(was), JSON.parse(now));
           busy = true;
           try {
@@ -97,7 +99,7 @@ export function persist(store: object, key: string, storage?: Storage): (() => v
       // If the store answered to that, it is saved already
       if (known === saved && more[0]) {
         const less = gone(code, store);
-        const next = [less ? text({ ...JSON.parse(shown!), [GONE]: less }) : shown, more[more.length - 1][0], ...all.filter((name) => !isOurs(name))].slice(0, most + 1).join("\n");
+        const next = [less ? shown!.slice(0, -1) + (shown![2] ? "," : "") + text({ [GONE]: less }).slice(1) : shown, more[more.length - 1][0], ...all.filter((name) => !isOurs(name))].slice(0, most + 1).join("\n");
         disk().setItem(key, next);
         known = next;
         base = shown;
