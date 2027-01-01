@@ -3,6 +3,7 @@
  * becomes "[object Object]" (issue #627).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -82,5 +83,31 @@ describe("class= and style= objects in jods/html", () => {
     built.render(root, built.html`<button class=${{ btn: true }}>Go</button>`);
     expect(root.querySelector("button")!.getAttribute("class")).toBe("[object Object]");
     expect(hints(warn)).toEqual([]);
+  });
+});
+
+const pkgRoot = resolve(__dirname, "../../..");
+describe.skipIf(!existsSync(resolve(pkgRoot, "dist/html.js")))("jods/html package exports", () => {
+  const resolveHtml = (flags: string[], spec: string) =>
+    execFileSync(
+      process.execPath,
+      [...flags, "--input-type=module", "-e", `console.log(import.meta.resolve(${JSON.stringify(spec)}))`],
+      { cwd: pkgRoot, encoding: "utf8" }
+    ).trim();
+
+  it("resolves the development build under the development condition", () => {
+    expect(resolveHtml([], "jods/html")).toMatch(/\/dist\/html\.js$/);
+    expect(resolveHtml(["-C", "development"], "jods/html")).toMatch(/\/dist\/html\.dev\.js$/);
+    expect(resolveHtml([], "jods/html/hydrate")).toMatch(/\/dist\/html-hydrate\.js$/);
+    expect(resolveHtml(["-C", "development"], "jods/html/hydrate")).toMatch(/\/dist\/html-hydrate\.dev\.js$/);
+  });
+
+  it("puts the class and style warning in the development html build", () => {
+    const htmlDev = readFileSync(resolve(pkgRoot, "dist/html.dev.js"), "utf8");
+    const chunk = htmlDev.match(/from "(\.\/[^"]+)"/)?.[1];
+    expect(chunk).toBeTruthy();
+    expect(readFileSync(resolve(pkgRoot, "dist", chunk!), "utf8")).toMatch(/got an object/);
+    expect(readFileSync(resolve(pkgRoot, "dist/html-hydrate.dev.js"), "utf8")).toContain(chunk!);
+    expect(readFileSync(resolve(pkgRoot, "dist/html.js"), "utf8")).not.toContain(chunk!);
   });
 });

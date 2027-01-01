@@ -22,7 +22,10 @@
       "require": { "types": "./dist/element.d.cts", "development": "./dist/element.dev.cjs", "default": "./dist/element.cjs" },
       "default": "./dist/element.js"
     },
-    "./html": { "import": "./dist/html.js", "require": "./dist/html.cjs" },
+    "./html": {
+      "import": { "types": "./dist/html.d.ts", "development": "./dist/html.dev.js", "default": "./dist/html.js" },
+      "require": { "types": "./dist/html.d.cts", "development": "./dist/html.dev.cjs", "default": "./dist/html.cjs" }
+    },
     "./html/hydrate": {
       "import": { "types": "./dist/html-hydrate.d.ts", "development": "./dist/html-hydrate.dev.js", "default": "./dist/html-hydrate.js" },
       "require": { "types": "./dist/html-hydrate.d.cts", "development": "./dist/html-hydrate.dev.cjs", "default": "./dist/html-hydrate.cjs" }
