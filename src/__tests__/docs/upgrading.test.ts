@@ -61,7 +61,9 @@ it("one call of 6.x with validate and onError", () => {
     return [json(board), saved.open];
   };
   expect(open('{"cards":[{"id":1}],"view":"list"}')).toEqual([{ cards: [{ id: 1 }], view: "list" }, true]);
+  expect(localStorage.getItem("board")).toBe(null);
   expect(open('{"cards":"no","view":"list"}')).toEqual([{ cards: [], view: "board" }, true]);
+  expect(localStorage.getItem("board")).toBe('{"cards":"no","view":"list"}');
   vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("full"); });
   const { board, saved } = run("save-and-share", { store, persist, localStorage, flush }, "board, saved") as any;
   board.view = "list";
@@ -87,6 +89,14 @@ it("takes over what version 6 has saved, once", () => {
 });
 
 it("keeps the old key when the new save cannot be written, and drops keys named in jods.gone", () => {
+  localStorage.setItem("todos", '{"list":[],"title":"mine","extra":1,"jods.gone":null}');
+  const { todos: kept } = run("saved-data", { persist, localStorage, store, flush }, "todos") as {
+    todos: { list: unknown[]; title: string; extra?: number };
+  };
+  expect(json(kept)).toEqual({ list: [], title: "mine", extra: 1 });
+  expect(localStorage.getItem("todos")).toBe(null);
+
+  localStorage.clear();
   localStorage.setItem("todos", '{"list":[],"title":"mine","extra":1,"jods.gone":{"extra":true}}');
   const { todos } = run("saved-data", { persist, localStorage, store, flush }, "todos") as {
     todos: { list: unknown[]; title: string; extra?: number };

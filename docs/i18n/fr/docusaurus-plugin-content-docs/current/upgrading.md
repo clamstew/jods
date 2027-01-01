@@ -45,12 +45,25 @@ onUpdate({ count: 0 }, () => {
 });
 ```
 
+Une exécution plus tardive de `onUpdate()` qui ne lit rien suit tout le store. En version 6, elle gardait les clés de l'exécution d'avant.
+
 ```js
-// 7.0 : la lève tout de suite
-import { onUpdate, store } from "jods";
-onUpdate(store({ count: 0 }), () => {
-  throw new Error("no");
+// 7.0
+import { flush, onUpdate, store } from "jods";
+
+const todos = store({ a: 0, b: 0 });
+let paused = false;
+let runs = 0;
+onUpdate(todos, () => {
+  runs++;
+  if (paused) return;
+  void todos.a;
 });
+paused = true;
+todos.a = 1;
+flush();
+todos.b = 1; // exécute le callback
+flush();
 ```
 
 ### Ceux-ci ne donnent pas d'erreur {#no-error}
@@ -59,13 +72,13 @@ onUpdate(store({ count: 0 }), () => {
 | --- | --- |
 | Une ligne qui a besoin de ce qu'un abonné a fait pour la ligne d'avant | L'abonné ne s'est pas encore exécuté. Appelez `flush()` de `jods` entre les deux. Il exécute tous les abonnés et dessine tous les éléments tout de suite. Ce sont les tests qui en ont le plus besoin |
 | `todos.count = 1; stop();` | L'abonné n'apprend plus ce changement. S'il doit l'apprendre, appelez `flush()` avant `stop()` |
-| `try { todos.count = 1 } catch …`, pour une erreur dans un abonné | L'affectation ne la lève plus. Elle est dans la console, partagée par tous les abonnés, pas par abonné, et les autres abonnés s'exécutent |
-| Deux abonnés qui écrivent ce que l'autre lit | S'arrête après 100 tours dans un flush et affiche un console.error. Dans la version 6, ils s'arrêtaient sans message |
+| `try { todos.count = 1 } catch …`, pour une erreur dans un abonné | L'affectation ne la lève plus. Elle est dans la console, et les autres abonnés s'exécutent |
+| Deux abonnés qui écrivent ce que l'autre lit | S'arrête après 100 tours dans un flush, partagés par ces abonnés, et affiche un console.error. Dans la version 6, ils s'arrêtaient sans message |
 | Une exécution de `onUpdate()` qui ne lit rien, comme dans `if (paused) return` | Elle suit tout le store, donc une écriture plus tard l'exécute encore. En version 6, une exécution plus tardive de ce genre gardait les clés qu'elle avait lues avant |
 | `store = todos` ou `stores = [todos]` dans un élément | Supprimez-le. Un élément suit ce que lit son `render()` |
 | Une variable ordinaire dans `render()`, comme dans `if (!ready) return null` | Si `render()` ne lit rien dans un store, rien ne le redessine. Mettez `ready` dans un store, ou appelez `this.update()` |
-| Un premier `render()` qui écrit une clé du store qu'il a lue, pose un attribut observé, ou appelle `this.update()` | Il peint 2 ou 3 fois au début. En version 6, il peignait une fois |
-| Un `render()` qui continue de demander à dessiner | Ensuite il peint au plus 2 fois de plus. En version 6, il s'arrêtait après 8 peintures, et la console affichait `[jods/element] render spin cap`. La version 7 n'avertit pas en production. La build de développement affiche `[jods] render() asks for a new drawing each time it runs: with this.update(), or by setting an attribute of observedAttributes. It ran twice and then stopped.` |
+| Un `render()` qui écrit une clé du store qu'il a lue, pose un attribut observé, ou appelle `this.update()` | Il peint au plus 3 fois. En version 6, il peignait une fois. En développement, une clé du store que `render()` écrit affiche `[jods] render() changes "n", which it also reads, each time it runs. It ran twice and then stopped, so it has not seen its last change. Write it only when it has to change.` |
+| Un `render()` qui continue de demander à dessiner | Il peint au plus 3 fois. En version 6, il s'arrêtait après 8 peintures, et la console affichait `[jods/element] render spin cap`. La version 7 n'avertit pas en production. La build de développement affiche `[jods] render() asks for a new drawing each time it runs: with this.update(), or by setting an attribute of observedAttributes. It ran twice and then stopped.` |
 | `store = other`, avec un store d'une autre bibliothèque | Il n'est plus suivi. [Écoutez-le vous-même](#other-store) |
 | `static hydrate = true` | Supprimez-le. Avec `html` de `jods/html/hydrate`, chaque élément reprend le HTML qui est là |
 | `batch()`, pour que les abonnés s'exécutent une fois | Plus nécessaire pour cela. Nouveau : quand il a fini, la page est dessinée aussi. Utilisez-le là où la ligne suivante a besoin de la nouvelle page, par exemple pour mettre le focus sur un nouveau champ |
@@ -91,10 +104,23 @@ todos.b = 1; // la 7.0 exécute le callback. En version 6, elle ne le faisait pa
 flush();
 ```
 
-Une exécution plus tardive qui lit une clé suit seulement ce qu'elle lit à nouveau.
+Une exécution plus tardive qui lit une clé suit seulement ce qu'elle lit à nouveau. En 6.2.6 et en 7.0, une exécution plus tardive qui ne lit que `a` n'entend pas `b`.
 
 ```js
-// version 6 : une exécution plus tardive qui ne lisait que a entendait encore b
+// version 6
+import { onUpdate, store } from "jods";
+
+const todos = store({ a: 0, b: 0 });
+let later = false;
+let runs = 0;
+onUpdate(todos, () => {
+  runs++;
+  void todos.a;
+  if (!later) void todos.b;
+});
+later = true;
+todos.a = 1;
+todos.b = 1; // n'exécute pas le callback : cette exécution ne lit que a
 ```
 
 ```js
@@ -103,7 +129,9 @@ import { flush, onUpdate, store } from "jods";
 
 const todos = store({ a: 0, b: 0 });
 let later = false;
+let runs = 0;
 onUpdate(todos, () => {
+  runs++;
   void todos.a;
   if (!later) void todos.b;
 });
@@ -163,7 +191,9 @@ La 7.0 fournit `jods/live` pour enregistrer et partager. Un store qui n'est que 
 | `jods/persist/indexeddb`, ou un stockage de `jods/persist/adapters` | `localStorage`, si c'est moins de 5 Mo. Pour votre propre serveur, `sync()`. Il n'y a pas de migration pour IndexedDB ni pour un adaptateur à vous |
 | `persist(localStorage, [user, cart], { key })` de `jods/persist` | `persist(user, "user")` et `persist(cart, "cart")`. Il n'y a pas de migration pour plusieurs stores sous une seule clé |
 | `usePersist()` | `persist()` à côté du store. Si votre serveur produit le HTML : `useEffect(() => persist(todos, "todos"), [])` |
-| `include`, `exclude`, `filter` de `jods/persist/filter`, `NEVER_PERSIST`, `getPersisted()`, `clearPersisted()`, `isPersistAvailable()` | Un store à part pour [ce qui ne doit pas être enregistré](./guides/save-and-share#on-this-device) |
+| `include`, `exclude`, `filter` de `jods/persist/filter`, `NEVER_PERSIST` | Un store à part pour [ce qui ne doit pas être enregistré](./guides/save-and-share#on-this-device) |
+| `getPersisted()` | Lisez le JSON enregistré : `JSON.parse(localStorage.getItem("todos"))` |
+| `isPersistAvailable()` | [`open`](./guides/save-and-share#on-this-device) de ce que `persist()` rend vaut `false` tant que rien ne peut être enregistré |
 | `version` et `migrate` | [Changez les données](./guides/save-and-share#on-this-device) après `persist()`. Si `version` est dans le JSON enregistré, supprimez cette clé après avoir repris les données |
 | `validate` | Mettez les valeurs de départ dans une fonction, et vérifiez après `persist()` : `if (!Array.isArray(board.cards)) Object.assign(board, start())` |
 | La copie des données abîmées, `todos.backup` | Il n'y en a plus. Si les données enregistrées par jods/live sont abîmées, persist() les remplace au chargement, sans copie. |
@@ -191,13 +221,26 @@ if (globalThis.document) {
   const old = localStorage.getItem("board");
   if (old) {
     try {
-      Object.assign(board, JSON.parse(old)); // remplace les objets imbriqués. En 6.x, persist() les fusionnait
+      const data = JSON.parse(old);
+      const gone = data["jods.gone"];
+      delete data["jods.gone"];
+      Object.assign(board, data); // remplace les objets imbriqués. En 6.x, persist() les fusionnait
+      const drop = (into, gone) => {
+        if (gone === null || typeof gone !== "object") return;
+        for (const key of Object.keys(gone)) {
+          if (gone[key] === true) delete into[key];
+          else drop(into[key], gone[key]);
+        }
+      };
+      drop(board, gone);
+      if (Array.isArray(board.cards)) {
+        flush();
+        if (saved.open) localStorage.removeItem("board");
+      }
     } catch {}
   }
 }
-if (!Array.isArray(board.cards)) Object.assign(board, start()); // avant : validate
-flush();
-if (saved.open) localStorage.removeItem("board");
+if (!Array.isArray(board.cards)) Object.assign(board, start()); // avant : validate. Si cards n'est pas une liste, les valeurs de départ reviennent
 // avant : onError. Dans render() : saved.open ? "" : "Non enregistré"
 ```
 
@@ -224,7 +267,7 @@ if (globalThis.document) {
       delete data["jods.gone"];
       Object.assign(todos, data); // remplace les objets imbriqués. En 6.x, persist() les fusionnait
       const drop = (into, gone) => {
-        if (!gone || typeof gone !== "object") return;
+        if (gone === null || typeof gone !== "object") return;
         for (const key of Object.keys(gone)) {
           if (gone[key] === true) delete into[key];
           else drop(into[key], gone[key]);

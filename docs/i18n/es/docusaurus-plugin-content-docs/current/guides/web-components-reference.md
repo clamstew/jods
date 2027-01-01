@@ -451,8 +451,8 @@ Summary.define("x-summary");
 
 - **`json(store)` en `render()` lo lee todo,** así que el elemento se renderiza tras cada cambio de ese store.
 - **No cambies en `render()` lo que lee,** como en `telemetry.renders += 1`. Se ejecuta otra vez por eso, como mucho dos veces más. Cambia los stores en manejadores de eventos.
-- **Un primer `render()` que escribe una clave del store que leyó, pone un atributo observado, o llama a `this.update()` pinta 2 o 3 veces al principio.** En la versión 6 pintaba una vez.
-- **Después, un `render()` que sigue pidiendo dibujar pinta como mucho 2 veces más.** En la versión 6 se detenía tras 8 pintados, y la consola mostraba `[jods/element] render spin cap`. La versión 7 no avisa en producción. En desarrollo la consola muestra `[jods] render() asks for a new drawing each time it runs: with this.update(), or by setting an attribute of observedAttributes. It ran twice and then stopped.`
+- **Un `render()` que escribe una clave del store que leyó, pone un atributo observado, o llama a `this.update()` pinta como mucho 3 veces.** En la versión 6 pintaba una vez. En desarrollo, una clave del store que `render()` escribe muestra `[jods] render() changes "n", which it also reads, each time it runs. It ran twice and then stopped, so it has not seen its last change. Write it only when it has to change.`
+- **Un `render()` que sigue pidiendo dibujar pinta como mucho 3 veces.** En la versión 6 se detenía tras 8 pintados, y la consola mostraba `[jods/element] render spin cap`. La versión 7 no avisa en producción. En desarrollo la consola muestra `[jods] render() asks for a new drawing each time it runs: with this.update(), or by setting an attribute of observedAttributes. It ran twice and then stopped.`
 - **No sigue nada antes de haber leído algo.** Si el primer `render()` lanza un error antes, o se detiene en una variable normal, como en `if (!ready) return null`, llama a `this.update()` cuando deba ejecutarse otra vez. Mejor: pon `ready` en un store.
 - **Un store de otra librería no se sigue.** [Escúchalo tú mismo](../upgrading#other-store).
 

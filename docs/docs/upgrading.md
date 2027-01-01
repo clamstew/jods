@@ -45,12 +45,25 @@ onUpdate({ count: 0 }, () => {
 });
 ```
 
+A later `onUpdate()` run that reads nothing follows the whole store. In version 6 it kept the keys from the run before.
+
 ```js
-// 7.0: throws at once
-import { onUpdate, store } from "jods";
-onUpdate(store({ count: 0 }), () => {
-  throw new Error("no");
+// 7.0
+import { flush, onUpdate, store } from "jods";
+
+const todos = store({ a: 0, b: 0 });
+let paused = false;
+let runs = 0;
+onUpdate(todos, () => {
+  runs++;
+  if (paused) return;
+  void todos.a;
 });
+paused = true;
+todos.a = 1;
+flush();
+todos.b = 1; // runs the callback
+flush();
 ```
 
 ### These give no error {#no-error}
@@ -59,13 +72,13 @@ onUpdate(store({ count: 0 }), () => {
 | --- | --- |
 | A line that needs what a subscriber did for the line before it | The subscriber has not run yet. Call `flush()` from `jods` in between. It runs all subscribers and draws all elements at once. Tests need this most |
 | `todos.count = 1; stop();` | The subscriber does not hear of that change any more. If it should, call `flush()` before `stop()` |
-| `try { todos.count = 1 } catch …`, for an error in a subscriber | The assignment no longer throws it. It is in the console, shared by all subscribers, not per subscriber, and the other subscribers run |
-| Two subscribers that write what the other reads | Stops after 100 rounds in one flush and prints a console.error. In version 6 they stopped without a message |
+| `try { todos.count = 1 } catch …`, for an error in a subscriber | The assignment no longer throws it. It is in the console, and the other subscribers run |
+| Two subscribers that write what the other reads | Stops after 100 rounds in one flush, shared by those subscribers, and prints a console.error. In version 6 they stopped without a message |
 | An `onUpdate()` run that reads nothing, as in `if (paused) return` | It follows the whole store, so a later write still runs it. In version 6 a later run like that kept the keys it had read before |
 | `store = todos` or `stores = [todos]` in an element | Delete it. An element follows what its `render()` reads |
 | A plain variable in `render()`, as in `if (!ready) return null` | If `render()` reads nothing from a store, nothing draws it again. Put `ready` into a store, or call `this.update()` |
-| A first `render()` that writes a store key it read, sets an observed attribute, or calls `this.update()` | It paints 2 or 3 times at first. In version 6 it painted once |
-| `render()` that keeps asking to draw | After that it paints at most 2 more times. In version 6 it stopped after 8 paints, and the console showed `[jods/element] render spin cap`. Version 7 has no warning in production. The development build shows `[jods] render() asks for a new drawing each time it runs: with this.update(), or by setting an attribute of observedAttributes. It ran twice and then stopped.` |
+| A `render()` that writes a store key it read, sets an observed attribute, or calls `this.update()` | It paints at most 3 times. In version 6 it painted once. In development, a store key that `render()` writes shows `[jods] render() changes "n", which it also reads, each time it runs. It ran twice and then stopped, so it has not seen its last change. Write it only when it has to change.` |
+| `render()` that keeps asking to draw | It paints at most 3 times. In version 6 it stopped after 8 paints, and the console showed `[jods/element] render spin cap`. Version 7 has no warning in production. The development build shows `[jods] render() asks for a new drawing each time it runs: with this.update(), or by setting an attribute of observedAttributes. It ran twice and then stopped.` |
 | `store = other`, with a store from another library | It is not followed any more. [Listen to it yourself](#other-store) |
 | `static hydrate = true` | Delete it. With `html` from `jods/html/hydrate`, each element takes over the HTML that is there |
 | `batch()`, so that subscribers run once | Not needed for that any more. New: when it returns, the page is drawn too. So use it where the next line needs the new page, for example to focus a new field |
@@ -91,10 +104,23 @@ todos.b = 1; // 7.0 runs the callback. In version 6 it did not
 flush();
 ```
 
-A later run that reads a key follows only what it reads again.
+A later run that reads a key follows only what it reads again. On 6.2.6 and on 7.0, a later run that reads only `a` does not hear of `b`.
 
 ```js
-// version 6: a later run that read only a still heard of b
+// version 6
+import { onUpdate, store } from "jods";
+
+const todos = store({ a: 0, b: 0 });
+let later = false;
+let runs = 0;
+onUpdate(todos, () => {
+  runs++;
+  void todos.a;
+  if (!later) void todos.b;
+});
+later = true;
+todos.a = 1;
+todos.b = 1; // does not run the callback: this run reads only a
 ```
 
 ```js
@@ -103,7 +129,9 @@ import { flush, onUpdate, store } from "jods";
 
 const todos = store({ a: 0, b: 0 });
 let later = false;
+let runs = 0;
 onUpdate(todos, () => {
+  runs++;
   void todos.a;
   if (!later) void todos.b;
 });
@@ -163,7 +191,9 @@ class CartCount extends JodsElement {
 | `jods/persist/indexeddb`, or a storage from `jods/persist/adapters` | `localStorage`, if it is less than 5 MB. For your own server, `sync()`. There is no migration for IndexedDB or a custom adapter |
 | `persist(localStorage, [user, cart], { key })` from `jods/persist` | `persist(user, "user")` and `persist(cart, "cart")`. There is no migration for several stores under one key |
 | `usePersist()` | `persist()` next to the store. If your server makes the HTML: `useEffect(() => persist(todos, "todos"), [])` |
-| `include`, `exclude`, `filter` from `jods/persist/filter`, `NEVER_PERSIST`, `getPersisted()`, `clearPersisted()`, `isPersistAvailable()` | A store of its own for [what should not be saved](./guides/save-and-share#on-this-device) |
+| `include`, `exclude`, `filter` from `jods/persist/filter`, `NEVER_PERSIST` | A store of its own for [what should not be saved](./guides/save-and-share#on-this-device) |
+| `getPersisted()` | Read the saved JSON: `JSON.parse(localStorage.getItem("todos"))` |
+| `isPersistAvailable()` | [`open`](./guides/save-and-share#on-this-device) of what `persist()` gives back is `false` while nothing can be saved |
 | `version` and `migrate` | [Change the data](./guides/save-and-share#on-this-device) after `persist()`. If `version` is in the saved JSON, delete that key after you take the data over |
 | `validate` | Put the start values into a function, and check after `persist()`: `if (!Array.isArray(board.cards)) Object.assign(board, start())` |
 | The copy of damaged data, `todos.backup` | There is none any more. If the data saved by jods/live is damaged, persist() replaces it while loading, without a copy. |
@@ -191,13 +221,26 @@ if (globalThis.document) {
   const old = localStorage.getItem("board");
   if (old) {
     try {
-      Object.assign(board, JSON.parse(old)); // replaces nested objects. In 6.x, persist() merged them
+      const data = JSON.parse(old);
+      const gone = data["jods.gone"];
+      delete data["jods.gone"];
+      Object.assign(board, data); // replaces nested objects. In 6.x, persist() merged them
+      const drop = (into, gone) => {
+        if (gone === null || typeof gone !== "object") return;
+        for (const key of Object.keys(gone)) {
+          if (gone[key] === true) delete into[key];
+          else drop(into[key], gone[key]);
+        }
+      };
+      drop(board, gone);
+      if (Array.isArray(board.cards)) {
+        flush();
+        if (saved.open) localStorage.removeItem("board");
+      }
     } catch {}
   }
 }
-if (!Array.isArray(board.cards)) Object.assign(board, start()); // was: validate
-flush();
-if (saved.open) localStorage.removeItem("board");
+if (!Array.isArray(board.cards)) Object.assign(board, start()); // was: validate. If cards is not a list, the start values come back
 // was: onError. In render(): saved.open ? "" : "Not saved"
 ```
 
@@ -224,7 +267,7 @@ if (globalThis.document) {
       delete data["jods.gone"];
       Object.assign(todos, data); // replaces nested objects. In 6.x, persist() merged them
       const drop = (into, gone) => {
-        if (!gone || typeof gone !== "object") return;
+        if (gone === null || typeof gone !== "object") return;
         for (const key of Object.keys(gone)) {
           if (gone[key] === true) delete into[key];
           else drop(into[key], gone[key]);
