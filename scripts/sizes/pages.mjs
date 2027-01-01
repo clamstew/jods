@@ -36,7 +36,7 @@ export function pages({ sizes, limits }) {
     { text: "**With only `jods/element`** ({size}),", values: [size(element)] },
     { row: code("jods"), values: [size(store)] },
     ...Object.keys(entries)
-      .filter((name) => name.startsWith("jods/") && name !== "jods/persist" && adds[name] != null)
+      .filter((name) => name.startsWith("jods/") && adds[name] != null)
       .map((name) => ({ row: code(name), values: [size(adds[name])] })),
   ]);
 
@@ -46,21 +46,18 @@ export function pages({ sizes, limits }) {
       { text: onlyConfigureStore, values: [size(configureStore)] },
       { row: code("store"), section: "adds", values: [size(store)] },
       ...Object.entries(adds)
-        .filter(([name]) => name !== "jods/persist")
         .map(([name, bytes]) => ({
           row: code(name),
           section: "adds",
           values: [size(bytes)],
         })),
       ...Object.entries(apps)
-        .filter(([name]) => !name.includes("jods/persist"))
         .map(([name, bytes]) => ({
           row: appCell(name),
           section: "apps",
           values: [size(bytes)],
         })),
       ...Object.entries(entries)
-        .filter(([name]) => name !== "jods/persist")
         .map(([name, bytes]) => ({
           row: code(name),
           section: "whole-entries",

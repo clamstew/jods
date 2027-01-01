@@ -1,7 +1,7 @@
 // node real-tabs.mjs [rounds] [tabs] [changes of each tab] [longest pause between two, ms]
 // Real tabs of a real browser write into the same list at the same moment. Everybody changes only rows of their own, so it is
 // known what has to be there in the end: in each tab, and in one that is opened then. Needs `pnpm build`.
-// LIVE=1: persist() of jods/live instead of jods/persist. DIST=<folder>: another build, for example of 6.2.1, which loses rows here.
+// DIST=<folder>: another build, for example of 6.2.1, which loses rows here. LIVE=1: persist() of jods/live even if that build still has persist.
 // BROWSER=firefox or webkit: see ../browser.mjs
 import { existsSync, readFileSync } from "node:fs";
 import { createServer } from "node:http";
@@ -10,7 +10,7 @@ import { pathToFileURL } from "node:url";
 import { launch } from "../browser.mjs";
 
 const given = process.argv.slice(2).map(Number), [rounds, tabs, count, pause] = [5, 4, 60, 10].map((n, i) => given[i] || n), dist = process.env.DIST ? pathToFileURL(resolve(process.env.DIST) + "/") : new URL("../../../dist/", import.meta.url);
-const from = process.env.LIVE ? "live" : existsSync(new URL("persist-local.js", dist)) ? "persist-local" : "persist"; // persist-local: jods 6
+const from = process.env.LIVE || existsSync(new URL("live.js", dist)) ? "live" : existsSync(new URL("persist-local.js", dist)) ? "persist-local" : "persist"; // persist-local: jods 6
 const page = `<!doctype html><title>tab</title><script type="module">
 import { json, store } from "/index.js";
 import { persist } from "/${from}.js";

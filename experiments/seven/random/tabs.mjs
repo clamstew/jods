@@ -1,9 +1,9 @@
-// persist() of jods/persist in several tabs: random programs in a storage that works as in Chrome.
+// persist() of jods/live in several tabs: random programs in a storage that works as in Chrome.
 //
 //   node tabs.mjs [seconds] [tabs]      SEED=<n> repeats one program, LOG=1 prints it, FROM=<n> starts there
 //   PAUSE=100   about one write in 100 ms, in all tabs together. Without it the programs are denser than people can be
 //   BURST=1     all tabs write in the same few milliseconds, and then nobody for a while, as with a timer in each
-//   STAY=1      no tab is closed. LAST=1: for comparison, without the names at the end of each text
+//   STAY=1      no tab is closed. LAST=1 is kept for old commands; jods/live has no small-persist comparison
 //   FULL=1      now and then a tab cannot save, as with a storage that is full. SLEEP=1: a tab hears nothing for a while, also as with the Back button
 //   UNDO=1      with undo and redo. Then the check is another one: they may only change what this tab did
 //
@@ -13,7 +13,6 @@
 //
 // After each program: do all tabs, the storage and a new tab show the same? Was nothing lost? A value that nobody who saw it has
 // replaced has to be there. Each row that somebody added is there, if nobody took it out. What was taken out is gone.
-import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 
@@ -21,13 +20,7 @@ const here = (path) => fileURLToPath(new URL(path, import.meta.url));
 const out = here("./tabs-jods.mjs");
 const { build } = createRequire(createRequire(here("../../../package.json")).resolve("vite"))("esbuild");
 if (!process.env.KEEP) await build({
-  stdin: { contents: `export { store, json, flush, onUpdate } from "./src/index"; export { history } from "./src/history/index"; export { persist } from "./src/persist/index"`, resolveDir: here("../../.."), loader: "ts" },
-  // Without the names a tab does not see that its change is gone. So only what this turn of the code changed is made on top of what is there
-  plugins: process.env.LAST ? [{ name: "last", setup: (b) => b.onLoad({ filter: /persist.index\.ts$/ }, ({ path }) => {
-    const code = readFileSync(path, "utf8"), way = /const more = .*;/;
-    if (!way.test(code)) throw Error("src/persist/index.ts looks different now: change this comparison too");
-    return { loader: "ts", contents: code.replace(way, "const more = was !== undefined && was !== shown && old !== seen ? mine.slice(-1) : [];") };
-  }) }] : [],
+  stdin: { contents: `export { store, json, flush, onUpdate } from "./src/index"; export { history } from "./src/history/index"; export { persist } from "./src/live/index"`, resolveDir: here("../../.."), loader: "ts" },
   bundle: true, format: "esm", outfile: out, define: { "process.env.NODE_ENV": '"production"' }, logLevel: "error",
 });
 const listeners = new Set();
@@ -43,6 +36,7 @@ globalThis.queueMicrotask = (fn) => fn === flush || later.push(fn); // flush() i
 const seconds = +process.argv[2] || 5, most = +process.argv[3] || 4, one = process.env.SEED;
 const sorted = (v) => Array.isArray(v) ? v.map(sorted) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sorted(v[k])])) : v;
 const same = (a, b) => JSON.stringify(sorted(a)) === JSON.stringify(sorted(b));
+const ours = (name) => /^jods:\w+$/.test(name?.split("/", 1)[0]) && name.slice(name.indexOf("/")) === "/app";
 
 function program(seed) {
   let s = seed * 2654435761 >>> 0 || 1;
@@ -50,7 +44,7 @@ function program(seed) {
   const say = (...x) => process.env.LOG && console.log(...x);
   // Short names for the texts, by the two lines of spaces and tabs at their end
   const called = new Map([["", "nothing"]]), name = (x) => called.get(x) || (called.set(x, "T" + called.size), called.get(x));
-  const brief = (value) => value ? `${value.split("\n").slice(1).map(name)} ${value.split("\n")[0].replace(/"/g, "")}` : value;
+  const brief = (value) => value ? `${String(value).split("\n").slice(1).map(name)} ${String(value).split("\n")[0].replace(/"/g, "")}` : value;
   Math.random = () => (random(4294967295) + 0.5) / 4294967296;
 
   // The clock: tasks in the order of their time
@@ -77,30 +71,44 @@ function program(seed) {
 
   const pause = +process.env.PAUSE, slow = pause ? 5 : [2, 5, 30][random(3)], browser = new Map(), processes = [];
   const start = () => {
-    const p = { copy: new Map(browser), open: 0, tabs: new Set(), up: line(slow), down: line(slow) };
+    const p = { copy: new Map(browser), open: new Map(), tabs: new Set(), up: line(slow), down: line(slow) };
     processes.push(p);
     return p;
   };
-  const write = (tab, value) => {
-    const p = tab.process, old = p.copy.get("app") ?? null;
-    if (old === value) return;
-    p.copy.set("app", value);
-    say(now, tab.name, "saves", brief(value));
-    p.open++;
+  const tell = (tab, key, before, value) => {
+    const p = tab.process;
+    p.open.set(key, (p.open.get(key) || 0) + 1);
     p.up(() => {
-      const before = browser.get("app") ?? null;
-      browser.set("app", value);
+      if (value === null) browser.delete(key);
+      else browser.set(key, value);
       for (const q of processes) q.down(() => {
-        if (q === p) q.open--;
-        else if (!q.open) q.copy.set("app", value);
+        if (q === p) p.open.set(key, (p.open.get(key) || 1) - 1);
+        else if (!(q.open.get(key) > 0)) {
+          if (value === null) q.copy.delete(key);
+          else q.copy.set(key, value);
+        }
         for (const t of q.tabs) if (t !== tab) t.events(() => {
           if (t.closed) return;
-          if (t.asleep) return void t.missed.push([before, value]);
-          say(now, t.name, "hears of", brief(value));
-          for (const fn of listeners) fn({ key: "app", oldValue: before, newValue: value, storageArea: t.storage });
+          if (t.asleep) return void t.missed.push([key, before, value]);
+          say(now, t.name, "hears of", key, brief(value));
+          for (const fn of listeners) fn({ key, oldValue: before, newValue: value, storageArea: t.storage });
         });
       });
     });
+  };
+  const write = (tab, key, value) => {
+    const p = tab.process, old = p.copy.get(key) ?? null;
+    if (old === value) return;
+    p.copy.set(key, value);
+    say(now, tab.name, "saves", key, brief(value));
+    tell(tab, key, old, value);
+  };
+  const drop = (tab, key) => {
+    const p = tab.process, old = p.copy.get(key) ?? null;
+    if (old === null) return;
+    p.copy.delete(key);
+    say(now, tab.name, "drops", key);
+    tell(tab, key, old, null);
   };
   let tabs = [], names = 0, values = 0;
   // Who replaced what: `gone` has all values that somebody saw and replaced. rows: what was added and taken out
@@ -108,7 +116,13 @@ function program(seed) {
   const open = () => {
     const p = processes.length && random(3) ? processes[random(processes.length)] : start();
     const tab = { name: "t" + names++, process: p, events: line(slow) };
-    tab.storage = { getItem: () => p.copy.get("app") ?? null, setItem: (_, value) => { if (tab.full) throw Error('Quota'); write(tab, value); } };
+    tab.storage = {
+      get length() { return p.copy.size; },
+      key: (i) => [...p.copy.keys()][i] ?? null,
+      getItem: (k) => p.copy.get(k) ?? null,
+      setItem: (k, value) => { if (tab.full) throw Error("Quota"); write(tab, k, String(value)); },
+      removeItem: (k) => drop(tab, k),
+    };
     p.tabs.add(tab);
     tab.app = store({ title: "", n: 0, list: [], look: { size: 1, color: "red" }, tags: [] });
     tab.stop = persist(tab.app, "app", tab.storage);
@@ -142,9 +156,26 @@ function program(seed) {
     for (const tag of app.tags) all.set(tag, "is there");
     return all;
   };
+  const storedOf = (tab) => {
+    const copy = tab.process.copy;
+    if (![...copy.keys()].some(ours)) return new Map();
+    const disk = {
+      get length() { return copy.size; },
+      key: (i) => [...copy.keys()][i] ?? null,
+      getItem: (k) => copy.get(k) ?? null,
+      setItem() {},
+      removeItem() {},
+    };
+    const snap = store({ title: "", n: 0, list: [], look: { size: 1, color: "red" }, tags: [] });
+    const stop = persist(snap, "app", disk);
+    flush();
+    const out = things(json(snap));
+    stop();
+    return out;
+  };
   const step = (tab, fn, undo) => {
     // Another tab may have written, and this one sees it only now: that is not from undo either
-    const before = things(json(tab.app)), text = tab.storage.getItem("app"), stored = text ? things(JSON.parse(text)) : new Map();
+    const before = things(json(tab.app)), stored = storedOf(tab);
     fn();
     flush();
     const after = things(json(tab.app));
@@ -163,7 +194,7 @@ function program(seed) {
     tab.asleep = false; const missed = tab.missed; tab.missed = [];
     say(now, tab.name, "wakes up", tab.cache ? "from the cache" : "");
     if (tab.cache) for (const fn of [...shows]) fn({ type: "pageshow", persisted: true });
-    else for (const [oldValue, newValue] of missed) { for (const fn of [...listeners]) fn({ type: "storage", key: "app", oldValue, newValue, storageArea: tab.storage }); flush(); }
+    else for (const [key, oldValue, newValue] of missed) { for (const fn of [...listeners]) fn({ type: "storage", key, oldValue, newValue, storageArea: tab.storage }); flush(); }
   };
   const act = (tab) => {
     if (tab.closed) return;

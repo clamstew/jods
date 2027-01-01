@@ -137,7 +137,7 @@ In the first four, "changes" are moments in which somebody writes something. In 
 
 [`random/every-order.mjs`](./random/every-order.mjs) goes the other way: few changes, but every order in which the messages can arrive, with a server that starts again in between. 250,483 states with two changes and three tabs, all right.
 
-**Only on this device,** `jods/persist`: [`random/tabs.mjs`](./random/tabs.mjs) has a model of the storage of a browser, in which every tab sees the text of another one a little later. [`random/reload.mjs`](./random/reload.mjs) asks after each program whether a reload shows the same. [`random/saving.mjs`](./random/saving.mjs) compares tabs that change one after the other with a plain object, for `jods/live` too. Then four real tabs wrote at the same time, see the next table. 67,819 programs with 914,899 steps, none wrong.
+**Only on this device,** `jods/live`: [`random/tabs.mjs`](./random/tabs.mjs) has a model of the storage of a browser, in which every tab sees the text of another one a little later. [`random/reload.mjs`](./random/reload.mjs) asks after each program whether a reload shows the same. [`random/saving.mjs`](./random/saving.mjs) compares tabs that change one after the other with a plain object. Then four real tabs wrote at the same time, see the next table. 67,819 programs with 914,899 steps, none wrong.
 
 **In real browsers.** Since December 30 the same checks run in Chromium 159, Firefox 162 and WebKit 26.6, the engine of Safari. None of them found a mistake of the library:
 
@@ -146,7 +146,7 @@ In the first four, "changes" are moments in which somebody writes something. In 
 | The browser tests of the repo, `pnpm test:browser` | 35 of 35 | 34 of 34 | 34 of 34 |
 | The 20 checks of the shared list, [`blind/check.mjs`](./blind/check.mjs) | 20 | 20 | 20 |
 | Three people by chance, lines that break, a server that is killed, wrong clocks: [`blind/random.mjs`](./blind/random.mjs) | 180 programs, 0 wrong | 40, 0 wrong | 60, 0 wrong |
-| Four tabs write into one list at the same moment, `jods/persist`: [`random/real-tabs.mjs`](./random/real-tabs.mjs) | 16,048 changes, 0 lost | 7,200, 0 lost | 7,200, 0 lost |
+| Four tabs write into one list at the same moment, `jods/live`: [`random/real-tabs.mjs`](./random/real-tabs.mjs) | 16,048 changes, 0 lost | 7,200, 0 lost | 7,200, 0 lost |
 | The same with 6.2.1 | rows are lost in each round | in each | in each |
 
 A page that comes back with the **Back button** is a case of its own: browsers keep it in memory as it was. Firefox and WebKit do not tell it what was saved meanwhile, so jods looks itself. With a connection to a server it is online again and has everything after about half a second ([`blind/back.mjs`](./blind/back.mjs)).

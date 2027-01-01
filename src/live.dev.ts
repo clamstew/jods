@@ -3,7 +3,7 @@
  * several people work at the same time. Who tries it alone does not see it. A wrong hint is worse than none, see index.dev.ts.
  */
 import { G } from "./core/store/engine";
-import { check, hint, place as at, until } from "./hint.dev";
+import { check, hint, place as at } from "./hint.dev";
 import type { Op } from "./live/changes";
 import { persist as persist0, sync as sync0 } from "./live/index";
 export type * from "./live/index";
@@ -38,12 +38,12 @@ const hints: typeof G.live = {
 /** Set in the call: a bundler can leave out what a module does when it loads. */
 const begin = (call: string, store: any, second: any, what: string): void => {
   G.live = hints;
-  check("live", call, store, typeof second === "string" || typeof second === "function" || !!second?.addEventListener, what);
+  check(call, store, typeof second === "string" || typeof second === "function" || !!second?.addEventListener, what);
 };
 export const persist: typeof persist0 = (store, key, storage) => {
   begin("persist(store, key)", store, key, 'the name that it is saved under, such as "todos"');
   at(String(key), storage);
-  const end = until(store, persist0(store, key, storage));
+  const end = persist0(store, key, storage);
   // jods 6 saved under the key itself, and so did the small jods/persist. A moment later: maybe the app takes it over now
   if (typeof key === "string") setTimeout(() => {
     try {
@@ -55,5 +55,5 @@ export const persist: typeof persist0 = (store, key, storage) => {
 };
 export const sync: typeof sync0 = (store, to) => {
   begin("sync(store, to)", store, to, 'the address of a server, such as "/live", a channel to other tabs, or a function that opens the connection');
-  return until(store, sync0(store, to));
+  return sync0(store, to);
 };

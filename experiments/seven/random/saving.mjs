@@ -1,16 +1,16 @@
-// node experiments/seven/random/saving.mjs [seconds] [small|live|both ...]: persist() with several tabs, one after the other, against a plain object. bundle.mjs first
+// node experiments/seven/random/saving.mjs [seconds] [live|both ...]: persist() with several tabs, one after the other, against a plain object. bundle.mjs first
 //
-//   small   jods/persist       live   jods/live, only on the device       both   jods/live with a server, tabs in two browsers
+//   live   jods/live, only on the device       both   jods/live with a server, tabs in two browsers
 //
 // Nobody does anything at the same moment here: after each change everybody hears of it. So the model is simple: the same change, made to a plain
 // object. After each step each tab, the device, and a new tab have to show exactly that. What people do is written as in an app: with push() and
 // splice(), but also with filter(), map(), { ...row }, a whole new list, and lists without ids. Tabs are closed, opened, stopped and saved again.
 //   SEED=<n> repeats one program, FROM=<n> begins there, LOG=1 prints it. ODD=1: also what is legal, but unusual, such as an id that is gone
-//   With ODD, "small" is not always the same as the model, and does not have to be: a key that the code has and the saved data does not have stays
+//   With ODD, a key that the code has and the saved data does not have stays
 //   CLEAR=1: the storage is emptied now and then, as when somebody signs out. FROZEN=1: with frozen data. EMPTY=1: a new tab begins with {}. NEST=1: the store is in another one. UNDO=1: undo and redo between the steps
 //   A new review of 7.0 wrote this, and it found mistakes that the other programs here did not find
-const { store, json, flush, history, onUpdate, persist, small, sync, serve } = await import(process.env.JODS || "./jods.mjs");
-const [, , seconds = 10, ...chosen] = process.argv, modes = chosen.length ? chosen : ["small", "live", "both"];
+const { store, json, flush, history, onUpdate, persist, sync, serve } = await import(process.env.JODS || "./jods.mjs");
+const [, , seconds = 10, ...chosen] = process.argv, modes = chosen.length ? chosen : ["live", "both"];
 const LOG = process.env.LOG, say = (...x) => LOG && console.log(...x);
 globalThis.document ??= {};
 let listeners = [];
@@ -89,7 +89,7 @@ const wire = () => { const end = () => ({ on: {}, q: [], readyState: 1, addEvent
 
 const run = (mode) => {
   seed = +title.split(" ")[0] * 7919; n = 0; listeners = []; errors.length = 0;
-  const save = mode === "small" ? small : persist, devices = mode === "both" ? [device(), device()] : [device()], tabs = [], wires = [];
+  const save = persist, devices = mode === "both" ? [device(), device()] : [device()], tabs = [], wires = [];
   const server = mode === "both" && store(start()), begin = start();
   const quiet = () => { for (let k = 0, any = true; any; k++) { any = false; flush(); if (k > 500) bad("it never ends"); for (const d of devices) any = d.hear() || any; for (const w of wires) for (const e of w) for (const data of e.q.splice(0)) { any = true; for (const fn of e.on.message || []) fn({ data }); flush(); } } };
   const open = (d) => {
@@ -110,10 +110,6 @@ const run = (mode) => {
     const want = norm(model);
     for (const t of tabs) if (norm(json(t.s)) !== want) bad("a tab shows something else", `\n ${when}\n ${t.name} ${norm(json(t.s))}\n model ${want}`);
     if (server && norm(json(server)) !== want) bad("the server has something else", `\n ${when}\n server ${norm(json(server))}\n model ${want}`);
-    if (mode === "small" && devices[0].data.has("app")) {
-      const { "jods.gone": gone, ...data } = JSON.parse(devices[0].data.get("app")); // gone: start keys that somebody deleted. reload.mjs looks at those
-      if (norm(data) !== want) bad("the device has something else", `\n ${when}\n device ${norm(data)}\n model ${want}`);
-    }
     for (const t of tabs) if (t.sync && t.sync.waiting) bad("something waits", when);
   };
   for (let i = 1 + int(3); i--; ) open(pick(devices));

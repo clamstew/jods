@@ -8,16 +8,28 @@ for (let seed = +first; Date.now() < until; seed++) {
   n = seed * 7919;
   programs++;
   const saved = new Map(), hear = [[], []], log = [];
+  let writer = 0;
+  const tell = (key, newValue) => {
+    const other = 1 - writer;
+    setTimeout(() => hear[other].forEach((fn) => fn({ type: "storage", key, newValue, storageArea: disk })), pick(5));
+  };
+  const disk = {
+    get length() { return saved.size; },
+    key: (i) => [...saved.keys()][i] ?? null,
+    getItem: (key) => saved.get(key) ?? null,
+    setItem(key, newValue) {
+      const text = `${newValue}`;
+      if (saved.get(key) === text) return;
+      saved.set(key, text);
+      tell(key, text);
+    },
+    removeItem(key) {
+      if (!saved.delete(key)) return;
+      tell(key, null);
+    },
+  };
   const tabs = [0, 1].map((me) => {
-    const disk = {
-      getItem: (key) => saved.get(key) ?? null,
-      setItem(key, newValue) {
-        if (saved.get(key) === `${newValue}`) return;
-        saved.set(key, `${newValue}`);
-        setTimeout(() => hear[1 - me].forEach((fn) => fn({ type: "storage", key, newValue: saved.get(key), storageArea: disk })), pick(5));
-      },
-      removeItem: (key) => saved.delete(key),
-    };
+    writer = me;
     globalThis.addEventListener = (type, fn) => type === "storage" && hear[me].push(fn);
     globalThis.removeEventListener = () => {};
     globalThis.localStorage = disk;
@@ -27,6 +39,7 @@ for (let seed = +first; Date.now() < until; seed++) {
   });
   for (let i = 0; i < 25; i++) {
     const me = pick(2), s = tabs[me], at = pick(3), what = pick(4);
+    writer = me;
     log.push(`${me}:${["open", "close", "open.text", "card.text"][what]} ${at}`);
     if (what === 0) s.open = s.cards[at];
     else if (what === 1) s.open = null;
