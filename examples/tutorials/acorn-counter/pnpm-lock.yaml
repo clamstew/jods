@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       jods:
-        specifier: ^5.0.2
-        version: 5.0.2
+        specifier: file:../../..
+        version: file:../../..
     devDependencies:
       typescript:
         specifier: ~5.7.2
@@ -329,11 +329,11 @@ packages:
     engines: {node: ^8.16.0 || ^10.6.0 || >=11.0.0}
     os: [darwin]
 
-  jods@5.0.2:
-    resolution: {integrity: sha512-gbZO1jWpdBMzM+LZwn1FL3bsshM4Le37W2F1oWo6MaOgXUGZ/SrOEkqFbQGwH9t+vhVPSFBrKYuz5T4byUO2ZQ==}
+  jods@file:../../..:
+    resolution: {directory: ../../.., type: directory}
     peerDependencies:
       preact: '>=10.0.0'
-      react: '>=16.8.0'
+      react: '>=18.0.0'
       zod: '>=3.0.0'
     peerDependenciesMeta:
       preact:
@@ -613,7 +613,7 @@ snapshots:
   fsevents@2.3.3:
     optional: true
 
-  jods@5.0.2: {}
+  jods@file:../../..: {}
 
   nanoid@3.3.20: {}
 
