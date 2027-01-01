@@ -57,6 +57,7 @@ export const page = (connect: () => Link, r: Recorder): Stop => {
       const no = (m.no || []).map(done), fix = (m.fix || []).map(([i, n]) => ((done(i)[0] = n), sent[i]));
       r.at = m.at!;
       r.count = Math.max(r.count, m.now!);
+      r.refuse(no); // out before take(): whole() has to carry the refusal
       r.take([...sent.filter((op) => !no.includes(op)), ...m.ops!], side, true, [...no, ...fix]);
       if (no[0]) G.live?.refused(no, (path) => r.place(path)?.o);
       if (m.hi) {

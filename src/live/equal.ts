@@ -8,7 +8,7 @@ export const equal = (link: Link, r: Recorder): (() => void) => {
   let told = 0, server: any; // server: what is saved there is from one. So it stays there what that has decided, also when it starts and nobody comes
   // What came from other tabs up to `r.heard` is not in here. So this does not say that it has all of that
   const post = (m: Message, from = Math.max(told, r.heard)): void => {
-    link.postMessage!(text({ ...m, of: r.root.o![1], from, at: r.at, to: Math.max(r.at, r.heard), ahead: r.ahead }));
+    link.postMessage!(text({ ...m, of: r.root.o![1], from, at: r.at, to: Math.max(r.at, r.heard), ahead: r.ahead, out: r.out[0] ? r.out : undefined }));
     told = r.at;
   };
   const isServer = () => r.host || server;
@@ -28,8 +28,14 @@ export const equal = (link: Link, r: Recorder): (() => void) => {
     if (r.ahead == null && m.ahead != null) r.clock(m.ahead);
     r.right(m.ops);
     r.right(m.sure);
+    r.right(m.out);
     server ||= m.done;
     m.done?.forEach(([who, n]) => r.done.set(who, n));
+    if (m.out) { // out: refused ops. Peers drop them, and a later load does too
+      const had = r.out.length;
+      r.refuse(m.out);
+      if (r.out.length > had || m.out.some((op) => same(r.place(op[2])?.o, op))) r.take([], side, true, m.out);
+    }
     // What the server had before its last start may be gone there. And without a server the oldest start counts
     if (m.of! >= r.root.o![1]) {
       if (m.of !== r.root.o![1]) r.at = r.heard = 0; // of what the new start of the server has, we know nothing yet

@@ -21,6 +21,8 @@ export interface Place {
 
 /** Is it the same change? It can come twice, as another object. */
 export const same = (a: Op | undefined, b: Op) => a?.[0] === b[0] && a[1] === b[1];
+/** The same refused write. Start ops share a number and a name, so the path counts too. */
+const sameOut = (a: Op | undefined, b: Op) => same(a, b) && JSON.stringify(a![2]) === JSON.stringify(b[2]);
 /** Was `a` made after `b`? */
 export const later = (a: Op | undefined, b: Op | undefined): any => a && (!b || a[0] > b[0] || (a[0] === b[0] && a[1] > b[1]));
 /** 2 for a list, 1 for an object. A Date, a Map or an instance is one value. */
@@ -155,6 +157,9 @@ export interface Recorder {
   under: Set<Op>;
   /** By whom, and up to which number: the server has decided about these. It did not take that one, or gave it another number. */
   done: Map<string, number>;
+  /** out: changes the server refused. Other tabs drop these, also after a reload. */
+  out: Op[];
+  refuse(ops?: Op[]): void;
   /** The highest number that we know. The next change gets a higher one, so it counts as later than all that is known here. */
   count: number;
   /**
@@ -297,6 +302,8 @@ const make = (store: any): Recorder => {
     sides: new Set(),
     under: new Set(),
     done: new Map(),
+    out: [],
+    refuse: (ops) => ops?.forEach((op) => r.out.some((had) => sameOut(had, op)) || r.out.push(op)),
     count: 0,
     at: 0,
     heard: 0,
@@ -562,12 +569,15 @@ const make = (store: any): Recorder => {
       collect();
       if (all) ops = replace(ops as Op[]);
       for (const op of no) {
-        const p = r.place(op[2]);
-        if (p?.o === op) delete p.o;
-        wait.delete(op);
+        const p = r.place(op[2]); // same(): the refused change can be another object, from another tab
+        if (same(p?.o, op)) {
+          wait.delete(p!.o!);
+          delete p!.o;
+        }
+        for (const had of wait) if (sameOut(had, op)) wait.delete(had);
       }
       for (const op of ops) {
-        if (op[2].includes("__proto__")) continue;
+        if (op[2].includes("__proto__") || r.out.some((had) => sameOut(had, op))) continue;
         const old = r.place(op[2])?.o;
         if (put(op)) {
           fresh.push(op);
