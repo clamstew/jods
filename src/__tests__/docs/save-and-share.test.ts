@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { computed, flush, json, onUpdate, store } from "../../index";
+import { computed, flush, json, onUpdate, store, type Store } from "../../index";
 import { JodsElement } from "../../element";
 import { history } from "../../history";
 import { html } from "../../html";
@@ -63,7 +63,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 /** `persist()` of the server, with its files in a folder of this test. */
-const inDir = (list: object, name: string) => keep(list, join(dir, name));
+const inDir = (list: Store<any>, name: string) => keep(list, join(dir, name));
 
 /** `to` gets the server's end of each new connection. */
 function person<T extends object>(first: T, to: (socket: any) => void) {

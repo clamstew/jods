@@ -1,4 +1,5 @@
 import { closeSync, fstatSync, fsyncSync, openSync, readFileSync, readSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import type { Store } from "../core/store";
 import { record } from "./changes";
 import { equal } from "./equal";
 import type { Link } from "./index";
@@ -10,7 +11,7 @@ import { isWhole, quiet } from "./saved";
  * Its next start knows what is in the file, and the pages send the rest again. It is the same when a second server starts with
  * this file, for example the next version. Instead of a path: another place to keep it.
  */
-export function persist(store: object, path: string | Link): () => void {
+export function persist(store: Store<any>, path: string | Link): () => void {
   const r = record(store), end = equal(typeof path === "string" ? file(path) : path, r), { tell } = r;
   r.tell = (...change) => {
     try {

@@ -1,4 +1,4 @@
-import { flush, store } from "../../index";
+import { flush, store, type Store } from "../../index";
 import { persist } from "../../live";
 
 /** A device: what is on it stays, and every tab has a storage object of its own for it, as in a browser. limit: so many characters fit. */
@@ -36,7 +36,7 @@ export const device = (limit = Infinity) => {
   return d;
 };
 /** Opens an app in a tab: a store that is saved, with `jods/live` or with `save`. */
-export const open = <T extends object>(d: ReturnType<typeof device>, start: T, key = "app", save: (store: object, key: string, storage?: Storage) => (() => void) & { readonly open: boolean } = persist) => {
+export const open = <T extends object>(d: ReturnType<typeof device>, start: T, key = "app", save: (store: Store<any>, key: string, storage?: Storage) => (() => void) & { readonly open: boolean } = persist) => {
   const t = d.tab(), s: any = store(start), stop = save(s, key, t.storage);
   opened.push(stop);
   return { ...t, s, stop };

@@ -1,6 +1,6 @@
 // The code of a server can know less than the code of a page: `store({})`, or the version before. Then the page gives it what it begins with
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { flush, json, store } from "../..";
+import { flush, json, store, type Store } from "../..";
 import { persist, sync } from "../../live";
 import { serve } from "../../live/server";
 
@@ -25,7 +25,7 @@ const page = (data: object, saved?: boolean) => {
       old.readyState = 3;
       old.on.close();
     },
-    meet(server: object) {
+    meet(server: Store<any>) {
       vi.advanceTimersByTime(8000); // so it has dialled again
       const mine = here, there = line();
       mine.send = (data: string) => there.on.message({ data });

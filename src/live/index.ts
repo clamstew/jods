@@ -42,7 +42,7 @@ export interface Stop {
  * What should not be saved goes into a store of its own. Returns a function that ends it. Its `open` is false while the device
  * is full or does not allow it. Subscribers and `render()` can follow that.
  */
-export function persist(store: object, key: string | Link, storage?: Storage): (() => void) & { readonly open: boolean } {
+export function persist(store: import("../core/store").Store<any>, key: string | Link, storage?: Storage): (() => void) & { readonly open: boolean } {
   const link: Link & { state?: { open: boolean; waiting: number } } = typeof key === "string" ? saved(key, storage) : key;
   return stop(link.state || { open: true, waiting: 0 }, equal(link, record(store)));
 }
@@ -52,7 +52,7 @@ export function persist(store: object, key: string | Link, storage?: Storage): (
  *
  * Without a connection all goes on, and what was changed arrives later. With `persist()` also after a reload.
  */
-export function sync(store: object, to: string | Link | (() => Link)): Stop {
+export function sync(store: import("../core/store").Store<any>, to: string | Link | (() => Link)): Stop {
   const r = record(store), link = to as Link;
   if (link.postMessage) return stop({ open: true, waiting: 0 }, equal(link, r));
   return page(typeof to === "string" ? () => new WebSocket(new URL(to, globalThis.location?.href).href.replace(/^http/, "ws")) : typeof to === "function" ? to : () => link, r);

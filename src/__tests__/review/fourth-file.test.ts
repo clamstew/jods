@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, it, vi } from "vitest";
-import { flush, json, store } from "../..";
+import { flush, json, store, type Store } from "../..";
 import { persist, serve } from "../../live/server";
 
 it("a server to which nobody has come yet, and one that started after it with the same file: what the second one has said yes to stays", () => {
@@ -14,7 +14,7 @@ it("a server to which nobody has come yet, and one that started after it with th
     persist(s, join(folder, "list.jsonl"));
     return s;
   };
-  const page = (s: object) => {
+  const page = (s: Store<any>) => {
     const said: any[] = [];
     let hear: any;
     serve(s, { readyState: 1, send: (text: string) => void said.push(JSON.parse(text)), addEventListener: (type: string, fn: any) => type === "message" && (hear = fn) } as any);

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { flush, store } from "../../index";
+import { flush, store, type Store } from "../../index";
 import { sync, type Link } from "../../live";
 import { serve } from "../../live/server";
 
@@ -18,7 +18,7 @@ afterEach(() => stops.splice(0).forEach((stop) => stop()));
  * A line that carries `speed` characters a second. dead: nothing arrives any more, and nobody hears of that, like in a tunnel. A connection
  * that begins then never opens. stopped: the page has stopped and reads nothing, so all waits on the server.
  */
-const line = (server: object, speed: number) => {
+const line = (server: Store<any>, speed: number) => {
   const net = { speed, dials: 0, dead: false, stopped: false, closed: 0, sent: 0 };
   const dial = (): Link => {
     net.dials++;
@@ -67,7 +67,7 @@ const line = (server: object, speed: number) => {
     }, 100);
     return page as any;
   };
-  const connect = (mine: object) => {
+  const connect = (mine: Store<any>) => {
     const stop = sync(mine, dial);
     stops.push(stop);
     return stop;

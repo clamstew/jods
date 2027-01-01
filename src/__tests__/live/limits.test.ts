@@ -4,13 +4,13 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it, vi } from "vitest";
-import { flush, json, store } from "../../index";
+import { flush, json, store, type Store } from "../../index";
 import { persist, serve, type ServeOptions } from "../../live/server";
 
 const dir = mkdtempSync(join(tmpdir(), "limits-"));
 afterAll(() => rmSync(dir, { recursive: true }));
 /** A page by hand. `say` gives back what the server sends to it. */
-const page = (list: object, options?: ServeOptions, send?: (text: string) => void) => {
+const page = (list: Store<any>, options?: ServeOptions, send?: (text: string) => void) => {
   let hear!: (event: { data: string }) => void, got: any[] = [];
   serve(list, { send: send || ((text: string) => got.push(JSON.parse(text))), close() {}, addEventListener: (type: string, fn: any) => type === "message" && (hear = fn) } as any, options);
   const say = (message: object) => ((got = []), hear({ data: JSON.stringify(message) }), got);

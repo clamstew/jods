@@ -4,6 +4,8 @@ import { batch } from "../../batch";
 import { useJods } from "../../frameworks/react/useJods";
 import { history } from "../../history";
 import { onUpdate, store } from "../../index";
+import { persist, sync } from "../../live";
+import { persist as save, serve } from "../../live/server";
 
 it("only a store is a store", () => {
   const s = store({ user: { name: "Ann" }, list: [1], n: 5 });
@@ -16,12 +18,24 @@ it("only a store is a store", () => {
     batch(5, () => {});
     // @ts-expect-error an object that is no store
     history({ n: 1 });
+    // @ts-expect-error a plain object is no store
+    persist({ a: 1 }, "k");
+    // @ts-expect-error a plain object is no store
+    sync({ a: 1 }, "/live");
+    // @ts-expect-error a plain object is no store
+    serve({ a: 1 }, { addEventListener() {} });
+    // @ts-expect-error a plain object is no store
+    save({ a: 1 }, "board.jsonl");
   };
   // These are right
   const fine = (): void => {
     useJods(s).user.name.trim();
     useJods(s, (state) => state.n).toFixed();
     history(s).undo();
+    persist(s, "k");
+    sync(s, "/live");
+    serve(s, { addEventListener() {} });
+    save(s, "board.jsonl");
     batch(s, () => 1).toFixed();
     onUpdate(s, () => s.n);
     onUpdate(s.list, () => s.list.length);
