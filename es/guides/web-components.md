@@ -274,7 +274,7 @@ La página no se recarga: `@submit` en un formulario sin `action` ni `method` ll
 
 ### Campos que solo lees al enviar {#form-fields}
 
-`.value=` pone el valor del campo en cada render. Si el store no lo sigue con `@input` o `@change`, el siguiente render vuelve a poner el valor anterior, y un `<select>` salta a su opción anterior.
+`.value=` pone el valor del campo en cada render. Mientras el campo tiene el foco, el texto que da el mismo número (`1.`, `1.0`) se queda, y también una entrada sin terminar como `-` cuando el store tiene NaN. Un número distinto, o cualquier valor que no es un número, se escribe como siempre. Hay algunas excepciones mientras el campo tiene el foco. Un campo numérico que muestra `-` puede conservarlo cuando otra parte de la aplicación pone el store a 0. Un campo de texto conserva el texto escrito que no es un número, como `abc`, mientras el store es `NaN`. Un campo de texto que solo contiene espacios los conserva mientras el store es `0`. Quitar el foco del campo no escribe nada. El siguiente render, cuando el campo ya no tiene el foco, muestra el valor del store. Si el store no lo sigue con `@input` o `@change`, el siguiente render vuelve a poner el valor anterior, y un `<select>` salta a su opción anterior.
 
 En un formulario con un botón Guardar, pon solo el valor inicial, con `value=` y `?selected=`, y lee los campos al enviar. Así el formulario también puede mostrar otras cosas que cambian:
 

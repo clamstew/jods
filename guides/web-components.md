@@ -274,7 +274,7 @@ The page does not reload: `@submit` on a form without `action` or `method` calls
 
 ### Fields you read only on submit {#form-fields}
 
-`.value=` sets the field at every render. If the store does not follow with `@input` or `@change`, the next render puts the old value back, and a `<select>` jumps to its old choice.
+`.value=` sets the field on each render. While the field has focus, text that parses to the same number (`1.`, `1.0`) stays, and so does an unfinished entry like `-` when the store holds NaN. A different number, or any non-number value, is written as usual. There are a few exceptions while the field has focus. A number field that shows `-` can keep it when another part of the app sets the store to 0. A text field keeps typed text that is not a number, such as `abc`, while the store is `NaN`. A text field that contains only spaces keeps them while the store is `0`. Blurring the field writes nothing. The next render after the field loses focus shows the store value. If the store does not follow with `@input` or `@change`, the next render puts the old value back, and a `<select>` jumps to its old choice.
 
 For a form with a Save button, set only the start value, with `value=` and `?selected=`, and read the fields on submit. Then the form can also show other things that change:
 

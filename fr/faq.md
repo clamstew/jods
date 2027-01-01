@@ -381,7 +381,7 @@ Cherchez d'abord les objets et listes copiés, car tout ce qui les lit refait un
 
 ### Comment faire un formulaire avec un bouton Enregistrer ? Ce que je tape disparaît, ou un select revient en arrière. {#forms}
 
-`.value=${...}` remet la valeur du champ à chaque rendu. Pour un formulaire avec un bouton Enregistrer, utilisez `value=` et lisez les champs à l'envoi. Le texte tapé reste alors, même quand un autre onglet change l'élément :
+`.value=${...}` définit le champ à chaque rendu. Tant qu'un input a le focus et que la valeur liée est un nombre, jods garde le texte tapé quand ce texte est encore le même nombre. Une valeur qui n'est pas un nombre définit encore le champ. Une autre valeur du store remplace en général le champ. Pour un formulaire avec un bouton Enregistrer, utilisez `value=` et lisez les champs à l'envoi. Le texte tapé reste alors, même quand un autre onglet change l'élément :
 
 ```js
 function save(event) {

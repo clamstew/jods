@@ -3777,7 +3777,7 @@ Zonas de inserción:
 | `` attr=${v} `` / `` attr="${v}" `` | Atributo de valor completo. `null` / `undefined` / `false` lo quitan; `true` asigna `""`. Un atributo `aria-` escribe `true` y `false` como `"true"` y `"false"`; `null` / `undefined` siguen quitándolo. |
 | `` class="card ${active ? "on" : ""}" `` | Atributo parcial / con varios huecos. Segmentos estáticos + valores convertidos a string; `null` / `undefined` / `false` se convierten en `""`. También `style="width:${w}%"` y `href="/items/${id}/${slug}"`. |
 | `` ?disabled=${cond} `` | Atributo booleano. Un valor truthy asigna `""`; un valor falsy lo quita. |
-| `` .value=${v} `` / `` .checked=${v} `` | Propiedad DOM, aplicada después de los hijos (`<select .value=${v}>`). Revierte ediciones de usuario rechazadas en re-render conservando el foco, y deja el cursor detrás de la misma letra cuando cambia el texto. Un cursor al final se queda al final. Las formas de atributo (`value=${v}`) dejan las ediciones del usuario en paz. |
+| `` .value=${v} `` / `` .checked=${v} `` | Propiedad DOM, aplicada después de los hijos (`<select .value=${v}>`). `.value=` pone el valor del campo en cada render. Mientras el campo tiene el foco, el texto que da el mismo número (`1.`, `1.0`) se queda, y también una entrada sin terminar como `-` cuando el store tiene NaN. Un número distinto, o cualquier valor que no es un número, se escribe como siempre. Revierte ediciones de usuario rechazadas en re-render conservando el foco, y deja el cursor detrás de la misma letra cuando cambia el texto. Un cursor al final se queda al final. Las formas de atributo (`value=${v}`) dejan las ediciones del usuario en paz. |
 | `` @click=${fn} `` | Listener de evento. Una función nueva en cada `render()` no cuesta nada: el listener se queda y llama a la nueva. `null`, `undefined` o `false` lo quita. En un `<form>` sin `action` ni `method`, `@submit` también evita que la página se recargue; escribe `action=""` para conservar la recarga. |
 
 Los arrays hijos se reconcilian **por posición**, salvo que la plantilla de la fila tenga un `key`. Pon `key=${id}` en el primer elemento de la fila y esta conserva sus nodos DOM al reordenar, insertar y borrar:
@@ -4656,7 +4656,7 @@ La página no se recarga: `@submit` en un formulario sin `action` ni `method` ll
 
 #### Campos que solo lees al enviar {#form-fields}
 
-`.value=` pone el valor del campo en cada render. Si el store no lo sigue con `@input` o `@change`, el siguiente render vuelve a poner el valor anterior, y un `<select>` salta a su opción anterior.
+`.value=` pone el valor del campo en cada render. Mientras el campo tiene el foco, el texto que da el mismo número (`1.`, `1.0`) se queda, y también una entrada sin terminar como `-` cuando el store tiene NaN. Un número distinto, o cualquier valor que no es un número, se escribe como siempre. Hay algunas excepciones mientras el campo tiene el foco. Un campo numérico que muestra `-` puede conservarlo cuando otra parte de la aplicación pone el store a 0. Un campo de texto conserva el texto escrito que no es un número, como `abc`, mientras el store es `NaN`. Un campo de texto que solo contiene espacios los conserva mientras el store es `0`. Quitar el foco del campo no escribe nada. El siguiente render, cuando el campo ya no tiene el foco, muestra el valor del store. Si el store no lo sigue con `@input` o `@change`, el siguiente render vuelve a poner el valor anterior, y un `<select>` salta a su opción anterior.
 
 En un formulario con un botón Guardar, pon solo el valor inicial, con `value=` y `?selected=`, y lee los campos al enviar. Así el formulario también puede mostrar otras cosas que cambian:
 
@@ -6248,7 +6248,7 @@ Busca primero objetos y listas copiados, porque todo lo que los lee se renderiza
 
 #### ¿Cómo hago un formulario con un botón Guardar? Lo que escribo desaparece, o un select vuelve atrás. {#forms}
 
-`.value=${...}` vuelve a poner el valor del campo en cada render. En un formulario con un botón Guardar, usa `value=` y lee los campos al enviar. Así el texto escrito se queda, también cuando otra pestaña cambia el elemento:
+`.value=${...}` pone el valor del campo en cada render. Mientras un input tiene el foco y el valor enlazado es un número, jods conserva el texto escrito cuando ese texto sigue siendo el mismo número. Un valor que no es un número sigue poniendo el valor del campo. Un valor distinto del store suele sustituir el campo. En un formulario con un botón Guardar, usa `value=` y lee los campos al enviar. Así el texto escrito se queda, también cuando otra pestaña cambia el elemento:
 
 ```js
 function save(event) {

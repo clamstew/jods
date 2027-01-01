@@ -274,7 +274,7 @@ La page ne se recharge pas : `@submit` sur un formulaire sans `action` ni `metho
 
 ### Les champs lus seulement à l'envoi {#form-fields}
 
-`.value=` remet la valeur du champ à chaque rendu. Si le store ne suit pas avec `@input` ou `@change`, le rendu suivant remet l'ancienne valeur, et un `<select>` revient à son ancien choix.
+`.value=` définit le champ à chaque rendu. Tant que le champ a le focus, le texte qui donne le même nombre (`1.`, `1.0`) reste, et aussi une saisie inachevée comme `-` quand le store vaut NaN. Un autre nombre, ou toute valeur qui n'est pas un nombre, est écrit comme d'habitude. Il y a quelques exceptions tant que le champ a le focus. Un champ numérique qui montre `-` peut le garder quand une autre partie de l'application met le store à 0. Un champ texte garde le texte tapé qui n'est pas un nombre, comme `abc`, tant que le store vaut `NaN`. Un champ texte qui ne contient que des espaces les garde tant que le store vaut `0`. Quitter le champ n'écrit rien. Le rendu suivant, quand le champ n'a plus le focus, montre la valeur du store. Si le store ne suit pas avec `@input` ou `@change`, le rendu suivant remet l'ancienne valeur, et un `<select>` revient à son ancien choix.
 
 Pour un formulaire avec un bouton Enregistrer, ne donnez que la valeur de départ, avec `value=` et `?selected=`, et lisez les champs à l'envoi. Le formulaire peut alors aussi afficher d'autres choses qui changent :
 

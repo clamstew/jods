@@ -3777,7 +3777,7 @@ Zones d'insertion :
 | `` attr=${v} `` / `` attr="${v}" `` | Attribut à valeur entière. `null` / `undefined` / `false` le retirent ; `true` définit `""`. Un attribut `aria-` écrit `true` et `false` comme `"true"` et `"false"` ; `null` / `undefined` le retirent encore. |
 | `` class="card ${active ? "on" : ""}" `` | Attribut partiel / à plusieurs trous. Segments statiques + valeurs converties en chaîne ; `null` / `undefined` / `false` deviennent `""`. Aussi `style="width:${w}%"` et `href="/items/${id}/${slug}"`. |
 | `` ?disabled=${cond} `` | Attribut booléen. Une valeur truthy définit `""` ; une valeur falsy le retire. |
-| `` .value=${v} `` / `` .checked=${v} `` | Propriété DOM, appliquée après les enfants (`<select .value=${v}>`). Annule les modifications utilisateur rejetées au re-rendu tout en conservant le focus, et garde le curseur derrière la même lettre quand le texte change. Un curseur à la fin reste à la fin. Les formes d'attribut (`value=${v}`) laissent les modifications utilisateur intactes. |
+| `` .value=${v} `` / `` .checked=${v} `` | Propriété DOM, appliquée après les enfants (`<select .value=${v}>`). `.value=` définit le champ à chaque rendu. Tant que le champ a le focus, le texte qui donne le même nombre (`1.`, `1.0`) reste, et aussi une saisie inachevée comme `-` quand le store vaut NaN. Un autre nombre, ou toute valeur qui n'est pas un nombre, est écrit comme d'habitude. Annule les modifications utilisateur rejetées au re-rendu tout en conservant le focus, et garde le curseur derrière la même lettre quand le texte change. Un curseur à la fin reste à la fin. Les formes d'attribut (`value=${v}`) laissent les modifications utilisateur intactes. |
 | `` @click=${fn} `` | Écouteur d'événement. Une nouvelle fonction à chaque `render()` ne coûte rien : l'écouteur reste et appelle la nouvelle. `null`, `undefined` ou `false` le retire. Sur un `<form>` sans `action` ni `method`, `@submit` empêche aussi le rechargement de la page ; écrivez `action=""` pour le garder. |
 
 Les tableaux enfants se réconcilient **par position**, sauf si le template de la ligne a un `key`. Mettez `key=${id}` sur le premier élément de la ligne et elle garde ses nœuds DOM lors d'un réordonnancement, d'une insertion ou d'une suppression :
@@ -4656,7 +4656,7 @@ La page ne se recharge pas : `@submit` sur un formulaire sans `action` ni `metho
 
 #### Les champs lus seulement à l'envoi {#form-fields}
 
-`.value=` remet la valeur du champ à chaque rendu. Si le store ne suit pas avec `@input` ou `@change`, le rendu suivant remet l'ancienne valeur, et un `<select>` revient à son ancien choix.
+`.value=` définit le champ à chaque rendu. Tant que le champ a le focus, le texte qui donne le même nombre (`1.`, `1.0`) reste, et aussi une saisie inachevée comme `-` quand le store vaut NaN. Un autre nombre, ou toute valeur qui n'est pas un nombre, est écrit comme d'habitude. Il y a quelques exceptions tant que le champ a le focus. Un champ numérique qui montre `-` peut le garder quand une autre partie de l'application met le store à 0. Un champ texte garde le texte tapé qui n'est pas un nombre, comme `abc`, tant que le store vaut `NaN`. Un champ texte qui ne contient que des espaces les garde tant que le store vaut `0`. Quitter le champ n'écrit rien. Le rendu suivant, quand le champ n'a plus le focus, montre la valeur du store. Si le store ne suit pas avec `@input` ou `@change`, le rendu suivant remet l'ancienne valeur, et un `<select>` revient à son ancien choix.
 
 Pour un formulaire avec un bouton Enregistrer, ne donnez que la valeur de départ, avec `value=` et `?selected=`, et lisez les champs à l'envoi. Le formulaire peut alors aussi afficher d'autres choses qui changent :
 
@@ -6248,7 +6248,7 @@ Cherchez d'abord les objets et listes copiés, car tout ce qui les lit refait un
 
 #### Comment faire un formulaire avec un bouton Enregistrer ? Ce que je tape disparaît, ou un select revient en arrière. {#forms}
 
-`.value=${...}` remet la valeur du champ à chaque rendu. Pour un formulaire avec un bouton Enregistrer, utilisez `value=` et lisez les champs à l'envoi. Le texte tapé reste alors, même quand un autre onglet change l'élément :
+`.value=${...}` définit le champ à chaque rendu. Tant qu'un input a le focus et que la valeur liée est un nombre, jods garde le texte tapé quand ce texte est encore le même nombre. Une valeur qui n'est pas un nombre définit encore le champ. Une autre valeur du store remplace en général le champ. Pour un formulaire avec un bouton Enregistrer, utilisez `value=` et lisez les champs à l'envoi. Le texte tapé reste alors, même quand un autre onglet change l'élément :
 
 ```js
 function save(event) {
