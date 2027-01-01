@@ -134,6 +134,7 @@ Un turno de tu código es un paso, y también lo es escribir en un campo sin pau
 | Añadir una fila cada una | Ambas filas |
 | Mover una fila y cambiarla | Ambos |
 | Borrar una fila y cambiarla | La fila ya no está. Deshacer la trae de vuelta con el cambio |
+| Borrar una fila y deshacer un cambio en ella | El cambio se queda en la fila borrada. Deshacer sigue con lo que se ve |
 | Añadir una etiqueta cada una, en una lista de textos | Ambas etiquetas |
 
 "El último" es lo que se escribió más tarde, no lo que llegó más tarde: un teléfono que estaba sin conexión envía sus cambios con su hora. Cuenta el reloj del servidor, así que un dispositivo con la hora mal puesta no cambia nada de esto.

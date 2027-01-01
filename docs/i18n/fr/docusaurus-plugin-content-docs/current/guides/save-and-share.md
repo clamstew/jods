@@ -134,6 +134,7 @@ Un tour de votre code est une étape, et taper dans un champ sans pause aussi.
 | Ajouter chacune une ligne | Les deux lignes |
 | Déplacer une ligne, et la changer | Les deux |
 | Supprimer une ligne, et la changer | La ligne n'est plus là. Annuler la ramène avec le changement |
+| Supprimer une ligne, et annuler un changement dedans | Le changement reste dans la ligne supprimée. Annuler passe à ce qui est visible |
 | Ajouter chacune une étiquette, dans une liste de textes | Les deux étiquettes |
 
 « Le dernier », c'est ce qui a été écrit le plus tard, pas ce qui est arrivé le plus tard : un téléphone qui était hors connexion envoie ses changements avec leur heure. C'est l'horloge du serveur qui compte, donc un appareil mal réglé n'y change rien.

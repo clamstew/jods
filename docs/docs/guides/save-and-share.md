@@ -134,6 +134,7 @@ One turn of your code is one step, and so is typing in one field without a pause
 | Add a row each | Both rows |
 | Move a row, and change it | Both |
 | Delete a row, and change it | The row is gone. Undo brings it back with the change |
+| Delete a row, and undo a change in it | The change stays in the row that is gone. Undo goes on to what can be seen |
 | Add a tag each, to a list of texts | Both tags |
 
 "Later" is about when it was written, not when it arrived: a phone that was offline sends its changes with their time. The clock of the server counts, so a device with a wrong clock changes nothing about that.

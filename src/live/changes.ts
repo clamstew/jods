@@ -623,7 +623,8 @@ const make = (store: any): Recorder => {
         let mine = op, to = path, first: any, again = old;
         while (stands.has(mine)) mine = stands.get(mine)!;
         const [p, v, fits] = walk(thing(path));
-        if (!fits) continue;
+        // It is in something that somebody else deleted. Nobody can see it now, and who takes that back wants all that was in it
+        if (!fits || thing(path).slice(0, -1).some((_, i) => gone(r.place(path.slice(0, i + 1))))) continue;
         // We deleted it, and what is there is older: forget() took it away. So it is put back as it was
         if (isEnd(mine) && later(mine, latest(path))) [...row, mine].forEach(put);
         if (latest(path) !== mine) continue;
