@@ -110,7 +110,10 @@ const run = (mode) => {
     const want = norm(model);
     for (const t of tabs) if (norm(json(t.s)) !== want) bad("a tab shows something else", `\n ${when}\n ${t.name} ${norm(json(t.s))}\n model ${want}`);
     if (server && norm(json(server)) !== want) bad("the server has something else", `\n ${when}\n server ${norm(json(server))}\n model ${want}`);
-    if (mode === "small" && devices[0].data.has("app") && norm(JSON.parse(devices[0].data.get("app"))) !== want) bad("the device has something else", `\n ${when}\n device ${norm(JSON.parse(devices[0].data.get("app")))}\n model ${want}`);
+    if (mode === "small" && devices[0].data.has("app")) {
+      const { "jods.gone": gone, ...data } = JSON.parse(devices[0].data.get("app")); // gone: start keys that somebody deleted. reload.mjs looks at those
+      if (norm(data) !== want) bad("the device has something else", `\n ${when}\n device ${norm(data)}\n model ${want}`);
+    }
     for (const t of tabs) if (t.sync && t.sync.waiting) bad("something waits", when);
   };
   for (let i = 1 + int(3); i--; ) open(pick(devices));
