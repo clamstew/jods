@@ -1,5 +1,11 @@
 # jods
 
+## 6.2.6
+
+### Patch Changes
+
+- [#715](https://github.com/clamstew/jods/pull/715) [`5a9f833`](https://github.com/clamstew/jods/commit/5a9f83394cf17add486b8edd5251d3e3a937e008) Thanks [@clamstew](https://github.com/clamstew)! - `.value=${s.n}` in a number field keeps what somebody types while it is that number. Before, `-0.5` became `0.5`, and `1.05` became `15` when something else in the component changed in between.
+
 ## 6.2.5
 
 ### Patch Changes
