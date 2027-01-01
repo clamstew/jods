@@ -58,7 +58,7 @@ TodoApp.define("todo-app");
 <todo-app></todo-app>
 ```
 
-Eso es una aplicación completa. Añade una tarea y solo cambia la lista. No hay acciones, reducers ni setters que aprender, y no tienes que suscribirte ni limpiar nada. El marcado es `jods/html`. Para un paquete más pequeño, [`jods/h`](./guides/web-components#when-to-use-which) escribe la misma página con `h()`. `jods/element` es la clase debajo de los dos. Para compartir la lista con otras personas, añade `sync()` de `jods/live`.
+Eso es una aplicación completa. Añade una tarea, y cambian la lista, el recuento y Deshacer. No hay acciones, reducers ni setters que aprender, y no tienes que suscribirte ni limpiar nada. El marcado es `jods/html`. Para un paquete más pequeño, [`jods/h`](./guides/web-components#when-to-use-which) escribe la misma página con `h()`. `jods/element` es la clase debajo de los dos. Para compartir la lista con otras personas, añade `sync()` de `jods/live`.
 
 `crypto.randomUUID()` necesita HTTPS o localhost, y un entorno reciente. Si no: `Math.random().toString(36).slice(2)`.
 

@@ -58,7 +58,7 @@ TodoApp.define("todo-app");
 <todo-app></todo-app>
 ```
 
-C'est une application complète. Ajoutez une tâche, et seule la liste change. Il n'y a ni actions, ni reducers, ni setters à apprendre, et vous n'avez ni abonnement à gérer, ni nettoyage à faire. Le balisage est `jods/html`. Pour un paquet plus petit, [`jods/h`](./guides/web-components#when-to-use-which) écrit la même page avec `h()`. `jods/element` est la classe sous les deux. Pour partager la liste avec d'autres personnes, ajoutez `sync()` de `jods/live`.
+C'est une application complète. Ajoutez une tâche, et la liste, le compte et Annuler changent. Il n'y a ni actions, ni reducers, ni setters à apprendre, et vous n'avez ni abonnement à gérer, ni nettoyage à faire. Le balisage est `jods/html`. Pour un paquet plus petit, [`jods/h`](./guides/web-components#when-to-use-which) écrit la même page avec `h()`. `jods/element` est la classe sous les deux. Pour partager la liste avec d'autres personnes, ajoutez `sync()` de `jods/live`.
 
 `crypto.randomUUID()` demande HTTPS ou localhost, et un environnement récent. Sinon : `Math.random().toString(36).slice(2)`.
 

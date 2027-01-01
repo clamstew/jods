@@ -58,7 +58,7 @@ TodoApp.define("todo-app");
 <todo-app></todo-app>
 ```
 
-That is a complete app. Add a todo, and only the list changes. There are no actions, reducers or setters to learn, and you do not subscribe or clean up. The markup is `jods/html`. For a smaller bundle, [`jods/h`](./guides/web-components#when-to-use-which) writes the same page with `h()`. `jods/element` is the class under both. To share the list with other people, add `sync()` from `jods/live`.
+That is a complete app. Add a todo, and the list, the count and Undo change. There are no actions, reducers or setters to learn, and you do not subscribe or clean up. The markup is `jods/html`. For a smaller bundle, [`jods/h`](./guides/web-components#when-to-use-which) writes the same page with `h()`. `jods/element` is the class under both. To share the list with other people, add `sync()` from `jods/live`.
 
 `crypto.randomUUID()` needs HTTPS or localhost, and a recent runtime. Else: `Math.random().toString(36).slice(2)`.
 
