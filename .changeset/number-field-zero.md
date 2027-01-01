@@ -2,18 +2,19 @@
 "jods": patch
 ---
 
-A focused number field that shows `-` or `1e` now takes an external write of `0` when the previous bound value was not `0`. The same preserve rule applies only to `type="number"` and `type="range"`.
+A focused field keeps what is typed when its own `input` or `change` handler writes the store. An outside write, including `0`, updates the field even while it is focused.
 
 Before:
 
 ```js
-html`<input type="number" .value=${n} @input=${(e) => (n = e.target.valueAsNumber)} />`;
-// the field shows "-", then n = 0: the "-" stays
+html`<input type="number" .value=${n} @input=${(e) => (n = +e.target.value)} />`;
+// the field shows 5, then somebody types "-": the field becomes 0
 ```
 
 After:
 
 ```js
-html`<input type="number" .value=${n} @input=${(e) => (n = e.target.valueAsNumber)} />`;
-// the field shows "-", then n = 0: the field shows 0
+html`<input type="number" .value=${n} @input=${(e) => (n = +e.target.value)} />`;
+// the field shows 5, then somebody types "-": the "-" stays
+// a button that writes 0 still shows 0
 ```
