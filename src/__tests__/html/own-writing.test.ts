@@ -94,3 +94,20 @@ it("a list in the text of a field follows push(), until someone types", () => {
   draw();
   expect(input.value).toBe("mine");
 });
+
+it("a property of an app with the name of an attribute follows, and so does the `.search` of a link", () => {
+  const root = place(), draw = (m: string) => render(root, html`<div mode=${m} .mode=${m}></div><p state="open" .state=${m}></p><a href="/x" .search=${"?q=1"}></a>`);
+  draw("a");
+  draw("b");
+  const [div, p] = [root.querySelector("div") as any, root.querySelector("p") as any];
+  expect([div.mode, div.getAttribute("mode"), p.state]).toEqual(["b", "b", "b"]);
+  draw("open");
+  expect([div.mode, p.state]).toEqual(["open", "open"]);
+  expect(root.querySelector("a")!.search).toBe("?q=1");
+});
+
+it("a text that comes again after something else is there again", () => {
+  const root = place(), draw = (m: any) => render(root, html`<form .method=${m}></form>`), form = () => root.querySelector("form")!.getAttribute("method");
+  const seen = ["bad", 0, "bad"].map((m) => (draw(m), form()));
+  expect(seen).toEqual(["bad", "0", "bad"]);
+});
