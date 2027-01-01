@@ -5,7 +5,6 @@ import { JodsElement } from "../../element";
 import { html } from "../../html";
 import { html as adopt } from "../../html/hydrate";
 import { persist } from "../../live";
-import { persist as small } from "../../persist";
 
 // The part "From version 6" of docs/docs/upgrading.md. The code comes from the page, so the two stay together.
 const page = readFileSync("docs/docs/upgrading.md", "utf8");
@@ -57,14 +56,14 @@ it("follows a store from another library until the element is gone", () => {
 it("one call of 6.x with validate and onError", () => {
   const open = (text: string) => {
     localStorage.setItem("board", text);
-    const { board, saved } = run("save-and-share", { store, persist: small }, "board, saved") as any;
+    const { board, saved } = run("save-and-share", { store, persist, localStorage }, "board, saved") as any;
     flush();
     return [json(board), saved.open];
   };
   expect(open('{"cards":[{"id":1}],"view":"list"}')).toEqual([{ cards: [{ id: 1 }], view: "list" }, true]);
   expect(open('{"cards":"no","view":"list"}')).toEqual([{ cards: [], view: "board" }, true]);
   vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("full"); });
-  const { board, saved } = run("save-and-share", { store, persist: small }, "board, saved") as any;
+  const { board, saved } = run("save-and-share", { store, persist, localStorage }, "board, saved") as any;
   board.view = "list";
   flush();
   expect(saved.open).toBe(false);

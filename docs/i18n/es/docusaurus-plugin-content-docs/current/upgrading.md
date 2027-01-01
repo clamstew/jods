@@ -80,12 +80,12 @@ class CartCount extends JodsElement {
 
 ### Guardar y compartir {#save-and-share}
 
-`jods/persist` tiene ahora una sola función, `persist(store, key)`, y `jods/live` ocupa el lugar de `jods/sync`:
+La 7.0 trae `jods/live` para guardar y compartir. Un store que solo está en este dispositivo usa `persist(store, key)` de `jods/live`. Medido con el script de tamaños, `jods/live` añade 7,13 kB a un store. El `jods/persist` pequeño añade 1,87 kB, así que `jods/live` ocupa 5,27 kB más.
 
 | En la 6.x | En la 7.0 |
 | --- | --- |
-| `persist(todos, "todos")` de `jods/persist/local` | Lo mismo desde `jods/persist`. Para un store que se comparte, desde `jods/live` |
-| `jods/persist/session` | `persist(todos, "todos", sessionStorage)` |
+| `persist(todos, "todos")` de `jods/persist/local` | Lo mismo desde `jods/live` |
+| `jods/persist/session` | `persist(todos, "todos", sessionStorage)` de `jods/live` |
 | `jods/persist/indexeddb`, o un almacenamiento de `jods/persist/adapters` | `localStorage`, si son menos de 5 MB. Para tu propio servidor, `sync()` |
 | `persist(localStorage, [user, cart], { key })` de `jods/persist` | `persist(user, "user")` y `persist(cart, "cart")` |
 | `usePersist()` | `persist()` junto al store. Si tu servidor genera el HTML: `useEffect(() => persist(todos, "todos"), [])` |
@@ -93,7 +93,7 @@ class CartCount extends JodsElement {
 | `version` y `migrate` | [Cambia los datos](./guides/save-and-share#on-this-device) después de `persist()` |
 | `validate` | Pon los valores iniciales en una función y comprueba después de `persist()`: `if (!Array.isArray(board.cards)) Object.assign(board, start())` |
 | La copia de datos dañados, `todos.backup` | Ya no hay ninguna. Un texto que no es JSON se queda ahí hasta el siguiente cambio |
-| Sin clave, como `persist(todos)` | Hace falta una clave. La versión 6 usaba `"jods"`, así que `persist(todos, "jods")` lo carga |
+| Sin clave, como `persist(todos)` | Hace falta una clave. La versión 6 usaba `"jods"`. `persist(todos, "jods")` de `jods/live` no carga ese JSON. [Tómalo](#saved-data) |
 | `debounceMs`, `throttleMs` | Nada. Se guarda cuando termina el código que cambia algo |
 | `onError` | [`open`](./guides/save-and-share#on-this-device) de lo que devuelve `persist()` es `false` mientras no se puede guardar nada |
 | `clearPersisted()` | `localStorage.clear()`, y después `location.reload()`. Si el mismo clic también cambia datos, llama antes a `flush()` |
@@ -106,21 +106,26 @@ Una llamada de 6.x con `validate` y `onError`, escrita para 7.0:
 
 ```js
 import { store } from "jods";
-import { persist } from "jods/persist";
+import { persist } from "jods/live";
 
 const start = () => ({ cards: [], view: "board" });
 const board = store(start());
 
 const saved = persist(board, "board"); // antes: persist(board, "board", { validate, onError, debounceMs: 300 })
+const old = localStorage.getItem("board");
+if (old) {
+  Object.assign(board, JSON.parse(old));
+  localStorage.removeItem("board");
+}
 if (!Array.isArray(board.cards)) Object.assign(board, start()); // antes: validate
 // antes: onError. En render(): saved.open ? "" : "No guardado"
 ```
 
 #### Lo que guardó la versión 6 {#saved-data}
 
-`persist()` de `jods/persist` lo carga, si le das la misma clave. Dos cosas no las carga: dos stores que se guardaron con una sola clave, y lo que guardó `jods/persist/indexeddb`. Si usaste `version`, el store la tiene ahora como una clave. Una clave con la que empieza el código y que alguien borró no vuelve después de recargar. En la versión 6 volvía.
+`persist()` de `jods/live` no carga lo que la versión 6 guardó como JSON con la misma clave. Tampoco carga dos stores que se guardaron con una sola clave, ni lo que guardó `jods/persist/indexeddb`. Si usaste `version`, el store la tiene ahora como una clave. Una clave con la que empieza el código y que alguien borró no vuelve después de recargar. En la versión 6 volvía.
 
-`persist()` de `jods/live` guarda de otra forma. Esto toma una vez lo que guardó la versión 6 o `jods/persist`:
+Esto toma una vez lo que guardó la versión 6 o el `jods/persist` pequeño:
 
 ```js
 import { store } from "jods";

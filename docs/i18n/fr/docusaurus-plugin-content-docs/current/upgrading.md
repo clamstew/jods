@@ -80,12 +80,12 @@ class CartCount extends JodsElement {
 
 ### Enregistrer et partager {#save-and-share}
 
-`jods/persist` a maintenant une seule fonction, `persist(store, key)`, et `jods/live` prend la place de `jods/sync` :
+La 7.0 fournit `jods/live` pour enregistrer et partager. Un store qui n'est que sur cet appareil utilise `persist(store, key)` de `jods/live`. Mesuré avec le script des tailles, `jods/live` ajoute 7,13 ko à un store. Le petit `jods/persist` ajoute 1,87 ko, donc `jods/live` fait 5,27 ko de plus.
 
 | En 6.x | En 7.0 |
 | --- | --- |
-| `persist(todos, "todos")` de `jods/persist/local` | Pareil depuis `jods/persist`. Pour un store partagé, depuis `jods/live` |
-| `jods/persist/session` | `persist(todos, "todos", sessionStorage)` |
+| `persist(todos, "todos")` de `jods/persist/local` | Pareil depuis `jods/live` |
+| `jods/persist/session` | `persist(todos, "todos", sessionStorage)` de `jods/live` |
 | `jods/persist/indexeddb`, ou un stockage de `jods/persist/adapters` | `localStorage`, si c'est moins de 5 Mo. Pour votre propre serveur, `sync()` |
 | `persist(localStorage, [user, cart], { key })` de `jods/persist` | `persist(user, "user")` et `persist(cart, "cart")` |
 | `usePersist()` | `persist()` à côté du store. Si votre serveur produit le HTML : `useEffect(() => persist(todos, "todos"), [])` |
@@ -93,7 +93,7 @@ class CartCount extends JodsElement {
 | `version` et `migrate` | [Changez les données](./guides/save-and-share#on-this-device) après `persist()` |
 | `validate` | Mettez les valeurs de départ dans une fonction, et vérifiez après `persist()` : `if (!Array.isArray(board.cards)) Object.assign(board, start())` |
 | La copie des données abîmées, `todos.backup` | Il n'y en a plus. Un texte qui n'est pas du JSON reste là jusqu'au prochain changement |
-| Pas de clé, comme `persist(todos)` | Il faut une clé. La version 6 prenait `"jods"`, donc `persist(todos, "jods")` le charge |
+| Pas de clé, comme `persist(todos)` | Il faut une clé. La version 6 prenait `"jods"`. `persist(todos, "jods")` de `jods/live` ne charge pas ce JSON. [Reprenez-le](#saved-data) |
 | `debounceMs`, `throttleMs` | Rien. Il est enregistré quand le code qui change quelque chose a fini |
 | `onError` | [`open`](./guides/save-and-share#on-this-device) de ce que `persist()` rend vaut `false` tant que rien ne peut être enregistré |
 | `clearPersisted()` | `localStorage.clear()`, puis `location.reload()`. Si le même clic change aussi des données, appelez d'abord `flush()` |
@@ -106,21 +106,26 @@ Un appel de 6.x avec `validate` et `onError`, écrit pour 7.0 :
 
 ```js
 import { store } from "jods";
-import { persist } from "jods/persist";
+import { persist } from "jods/live";
 
 const start = () => ({ cards: [], view: "board" });
 const board = store(start());
 
 const saved = persist(board, "board"); // avant : persist(board, "board", { validate, onError, debounceMs: 300 })
+const old = localStorage.getItem("board");
+if (old) {
+  Object.assign(board, JSON.parse(old));
+  localStorage.removeItem("board");
+}
 if (!Array.isArray(board.cards)) Object.assign(board, start()); // avant : validate
 // avant : onError. Dans render() : saved.open ? "" : "Non enregistré"
 ```
 
 #### Ce que la version 6 a enregistré {#saved-data}
 
-`persist()` de `jods/persist` le charge, si vous lui donnez la même clé. Il ne charge pas deux choses : deux stores enregistrés sous une seule clé, et ce que `jods/persist/indexeddb` a enregistré. Si vous utilisiez `version`, le store l'a maintenant comme une clé. Une clé avec laquelle le code commence et que quelqu'un a supprimée ne revient pas après un rechargement. Dans la version 6, elle revenait.
+`persist()` de `jods/live` ne charge pas ce que la version 6 a enregistré en JSON sous la même clé. Il ne charge pas non plus deux stores enregistrés sous une seule clé, ni ce que `jods/persist/indexeddb` a enregistré. Si vous utilisiez `version`, le store l'a maintenant comme une clé. Une clé avec laquelle le code commence et que quelqu'un a supprimée ne revient pas après un rechargement. Dans la version 6, elle revenait.
 
-`persist()` de `jods/live` enregistre autrement. Ceci reprend une fois ce que la version 6 ou `jods/persist` a enregistré :
+Ceci reprend une fois ce que la version 6 ou le petit `jods/persist` a enregistré :
 
 ```js
 import { store } from "jods";

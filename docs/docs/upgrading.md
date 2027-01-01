@@ -80,12 +80,12 @@ class CartCount extends JodsElement {
 
 ### Save and share {#save-and-share}
 
-`jods/persist` has one function now, `persist(store, key)`, and `jods/live` takes the place of `jods/sync`:
+7.0 ships `jods/live` for saving and sharing. A store that is only on this device uses `persist(store, key)` from `jods/live`. Measured with the size script, `jods/live` adds 7.13 kB to a store. The small `jods/persist` adds 1.87 kB, so `jods/live` is 5.27 kB more.
 
 | In 6.x | In 7.0 |
 | --- | --- |
-| `persist(todos, "todos")` from `jods/persist/local` | The same from `jods/persist`. For a store that is shared, from `jods/live` |
-| `jods/persist/session` | `persist(todos, "todos", sessionStorage)` |
+| `persist(todos, "todos")` from `jods/persist/local` | The same from `jods/live` |
+| `jods/persist/session` | `persist(todos, "todos", sessionStorage)` from `jods/live` |
 | `jods/persist/indexeddb`, or a storage from `jods/persist/adapters` | `localStorage`, if it is less than 5 MB. For your own server, `sync()` |
 | `persist(localStorage, [user, cart], { key })` from `jods/persist` | `persist(user, "user")` and `persist(cart, "cart")` |
 | `usePersist()` | `persist()` next to the store. If your server makes the HTML: `useEffect(() => persist(todos, "todos"), [])` |
@@ -93,7 +93,7 @@ class CartCount extends JodsElement {
 | `version` and `migrate` | [Change the data](./guides/save-and-share#on-this-device) after `persist()` |
 | `validate` | Put the start values into a function, and check after `persist()`: `if (!Array.isArray(board.cards)) Object.assign(board, start())` |
 | The copy of damaged data, `todos.backup` | There is none any more. A text that is no JSON stays there until the next change |
-| No key, as in `persist(todos)` | A key is needed. Version 6 took `"jods"`, so `persist(todos, "jods")` loads that |
+| No key, as in `persist(todos)` | A key is needed. Version 6 took `"jods"`. `persist(todos, "jods")` from `jods/live` does not load that JSON. [Take it over](#saved-data) |
 | `debounceMs`, `throttleMs` | Nothing. It is saved when the code that changes something is done |
 | `onError` | [`open`](./guides/save-and-share#on-this-device) of what `persist()` gives back is `false` while nothing can be saved |
 | `clearPersisted()` | `localStorage.clear()`, and then `location.reload()`. If the same click changes data too, call `flush()` first |
@@ -106,21 +106,26 @@ One call of 6.x with `validate` and `onError`, written for 7.0:
 
 ```js
 import { store } from "jods";
-import { persist } from "jods/persist";
+import { persist } from "jods/live";
 
 const start = () => ({ cards: [], view: "board" });
 const board = store(start());
 
 const saved = persist(board, "board"); // was: persist(board, "board", { validate, onError, debounceMs: 300 })
+const old = localStorage.getItem("board");
+if (old) {
+  Object.assign(board, JSON.parse(old));
+  localStorage.removeItem("board");
+}
 if (!Array.isArray(board.cards)) Object.assign(board, start()); // was: validate
 // was: onError. In render(): saved.open ? "" : "Not saved"
 ```
 
 #### What version 6 has saved {#saved-data}
 
-`persist()` from `jods/persist` loads it, if you give it the same key. Two things it does not load: two stores that were saved under one key, and what `jods/persist/indexeddb` has saved. If you used `version`, the store has it as a key now. A key that the code begins with and somebody has deleted stays away after a reload. In version 6 it came back.
+`persist()` from `jods/live` does not load what version 6 saved as JSON under the same key. Two stores that were saved under one key, and what `jods/persist/indexeddb` saved, are not loaded either. If you used `version`, the store has it as a key now. A key that the code begins with and somebody has deleted stays away after a reload. In version 6 it came back.
 
-`persist()` from `jods/live` saves in another way. This takes over what version 6 or `jods/persist` has saved, once:
+This takes over what version 6 or the small `jods/persist` has saved, once:
 
 ```js
 import { store } from "jods";
