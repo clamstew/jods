@@ -84,6 +84,18 @@ export function pages({ sizes, limits }) {
       { row: compared("store + jods/element"), section: "web-components", values: [size(element)] },
     ]);
 
+    add(`${folder}/api-reference.md`, language, (size) => [
+      {
+        text:
+          language === "es"
+            ? "con tu store suma {size}, frente a {size} con `jods/html`"
+            : language === "fr"
+              ? "avec votre store, cela fait {size}, contre {size} pour `jods/html`"
+              : "with your store it totals {size}, vs {size} for `jods/html`",
+        values: [size(withH), size(withHtml)],
+      },
+    ]);
+
     add(`${folder}/benchmarks.md`, language, (size) => [
       { text: "({date})", values: [sizes.measured] },
       { text: onlyConfigureStore, values: [size(configureStore)] },
