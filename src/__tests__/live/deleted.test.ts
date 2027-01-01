@@ -198,7 +198,7 @@ describe("the server", () => {
     // Ann does not know what is in there any more
     expect(ann.said.map((m) => m.ops)).toEqual([[again, old, text]]);
     // Bob said it, and does not know either what Tim wrote
-    expect(bob.said.map((m) => m.ops)).toEqual([[old, text], []]);
+    expect(bob.said.map((m) => m.ops)).toEqual([[old, text]]); // with the answer, not before it: see fourth-live.test.ts
     // Each says from now on that it knows all up to here
     expect(new Set([...ann.said, ...bob.said].map((m) => m.at)).size).toBe(1);
   });

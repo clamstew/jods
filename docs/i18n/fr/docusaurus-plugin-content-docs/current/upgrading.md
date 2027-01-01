@@ -85,20 +85,34 @@ class CartCount extends JodsElement {
 | `usePersist()` | `persist()` à côté du store. Si votre serveur produit le HTML : `useEffect(() => persist(todos, "todos"), [])` |
 | `include`, `exclude`, `filter`, `NEVER_PERSIST` | Un store à part pour [ce qui ne doit pas être enregistré](./guides/save-and-share#on-this-device) |
 | `version` et `migrate` | [Changez les données](./guides/save-and-share#on-this-device) après `persist()` |
-| `validate` | Regardez `localStorage.getItem("todos")` avant d'appeler `persist()`, et supprimez-le s'il ne vous convient pas |
+| `validate` | Mettez les valeurs de départ dans une fonction, et vérifiez après `persist()` : `if (!Array.isArray(board.cards)) Object.assign(board, start())` |
 | La copie des données abîmées, `todos.backup` | Il n'y en a plus. Un texte qui n'est pas du JSON reste là jusqu'au prochain changement |
 | Pas de clé, comme `persist(todos)` | Il faut une clé. La version 6 prenait `"jods"`, donc `persist(todos, "jods")` le charge |
 | `debounceMs`, `throttleMs` | Rien. Il est enregistré quand le code qui change quelque chose a fini |
 | `onError` | [`open`](./guides/save-and-share#on-this-device) de ce que `persist()` rend vaut `false` tant que rien ne peut être enregistré |
 | `clearPersisted()` | `localStorage.clear()`, puis `location.reload()`. Si le même clic change aussi des données, appelez d'abord `flush()` |
-| Un test dans Node qui enregistre | Il lui faut une page, par exemple de `jsdom`. Sans `document`, `persist()` ne fait rien |
+| Un test dans Node qui enregistre | Il lui faut une page, par exemple de `jsdom` ou `linkedom`. Sans `document`, `persist()` ne fait rien |
 | `sync(socket, todos)` de `jods/sync`, et un serveur qui transmet les messages | `sync(todos, "/live")` sur la page, et `serve(todos, socket)` de `jods/live/server` sur le serveur |
 | `protect`, `allowKeys`, `validateSchema` | [`canWrite`](./guides/save-and-share#who-may) sur le serveur. Ce que les autres ne doivent pas voir va dans un autre store |
 | `sync(new BroadcastChannel("todos"), todos)`, `syncWithBroadcastChannel()` | `persist()` seul le fait déjà, ou `sync(todos, new BroadcastChannel("todos"))` |
 
+Un appel de 6.x avec `validate` et `onError`, écrit pour 7.0 :
+
+```js
+import { store } from "jods";
+import { persist } from "jods/persist";
+
+const start = () => ({ cards: [], view: "board" });
+const board = store(start());
+
+const saved = persist(board, "board"); // avant : persist(board, "board", { validate, onError, debounceMs: 300 })
+if (!Array.isArray(board.cards)) Object.assign(board, start()); // avant : validate
+// avant : onError. Dans render() : saved.open ? "" : "Non enregistré"
+```
+
 #### Ce que la version 6 a enregistré {#saved-data}
 
-`persist()` de `jods/persist` le charge, si vous lui donnez la même clé. Il ne charge pas deux choses : deux stores enregistrés sous une seule clé, et ce que `jods/persist/indexeddb` a enregistré. Si vous utilisiez `version`, le store l'a maintenant comme une clé.
+`persist()` de `jods/persist` le charge, si vous lui donnez la même clé. Il ne charge pas deux choses : deux stores enregistrés sous une seule clé, et ce que `jods/persist/indexeddb` a enregistré. Si vous utilisiez `version`, le store l'a maintenant comme une clé. Une clé avec laquelle le code commence et que quelqu'un a supprimée ne revient pas après un rechargement. Dans la version 6, elle revenait.
 
 `persist()` de `jods/live` enregistre autrement. Ceci reprend une fois ce que la version 6 ou `jods/persist` a enregistré :
 
@@ -116,9 +130,12 @@ if (old) {
 
 **Mieux en 7.0, sans rien changer :**
 
-- `store` est un tiers plus petit. Une page avec des composants et des modèles est 15 % plus petite.
+- `store` est plus petit d'un cinquième, et une page avec des composants et des modèles de 9 %. Avec l'annulation, elle a la même taille qu'avant.
 - Une erreur dans un abonné n'empêche plus les autres de s'exécuter.
 - Ce qu'un clic change est dessiné une fois, sans `batch()`.
+- Dans React et Preact, `useJods(todos)` donne les mêmes objets jusqu'à ce que change quelque chose que le composant lit. Un effet avec `[rows]` qui change l'état ne s'exécute donc plus sans fin.
+- Une page que le navigateur traduit continue de changer. En version 6, ses textes ne bougeaient plus à partir de là.
+- `rows.sort((a, b) => a.total - b.total)` fonctionne quand `total` est un `computed()` dans chaque ligne.
 - Annuler ne retire que ce qui a été fait sur cette page, pas ce qui est venu d'autres onglets ou personnes.
 - Deux onglets peuvent changer la même liste au même moment, et les deux changements restent. Dans la version 6, l'un d'eux pouvait se perdre.
 

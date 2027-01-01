@@ -26,11 +26,12 @@ persist(settings, "settings");
 settings.theme = "dark"; // toujours sombre après un rechargement
 ```
 
-- **La ligne suivante a déjà ce qui était enregistré.** Cela compte plus que ce qui est dans le code. Une clé qui est nouvelle dans le code reste. Celle avec laquelle le code commence revient donc après `delete` et un rechargement : mettez-la à `null`.
+- **La ligne suivante a déjà ce qui était enregistré.** Cela compte plus que ce qui est dans le code. Une clé qui est nouvelle dans le code reste, et une clé que quelqu'un a supprimée ne revient pas.
 - **Dès le premier changement, tout le store est enregistré.** Si vous changez plus tard `size: 16` dans le code, ceux qui ont déjà changé quelque chose gardent 16. Les textes et les options qui appartiennent à votre code restent donc hors du store.
 - **Les onglets avec le même nom se suivent tout de suite.** Si deux d'entre eux changent des choses différentes, [les deux changements restent](#two-people).
-- **C'est du JSON que vous pouvez lire,** sous ce nom : `JSON.parse(localStorage.settings)`. Un test peut l'y écrire avant d'ouvrir la page. Ce que la version 6 a enregistré est chargé aussi.
-- Les fonctions ne sont pas enregistrées, et les valeurs de `computed()` sont recalculées. Une date revient en texte.
+- **C'est du JSON que vous pouvez lire,** sous ce nom : `JSON.parse(localStorage.settings)`. Un test peut l'y écrire avant d'ouvrir la page. S'il manque quelque chose avec quoi le code commence, `jods.gone` y dit quoi. Ce que la version 6 a enregistré est chargé aussi.
+- Les fonctions ne sont pas enregistrées. Un `computed()` que votre code met dans le store est de nouveau là après un rechargement, mais pas celui d'une ligne que quelqu'un a ajoutée. Pour une valeur de chaque ligne, écrivez une fonction, `const total = line => line.price * line.count`, et affichez `total(line)`.
+- Une date revient en texte.
 - Il utilise `localStorage`, qui contient environ 5 Mo. Seulement jusqu'à la fermeture de l'onglet : `persist(draft, "draft", sessionStorage)`.
 - Chaque changement écrit tout le store. Avec 1 000 lignes, cela prend environ une demi-milliseconde, avec 10 000 lignes 6.
 - `persist()` rend une fonction qui l'arrête. Ce que vous avez changé juste avant est encore enregistré.
@@ -134,6 +135,7 @@ Un tour de votre code est une étape, et taper dans un champ sans pause aussi.
 | Ajouter chacune une ligne | Les deux lignes |
 | Déplacer une ligne, et la changer | Les deux |
 | Supprimer une ligne, et la changer | La ligne n'est plus là. Annuler la ramène avec le changement |
+| Supprimer une ligne, et annuler un changement dedans | Le changement reste dans la ligne supprimée. Annuler passe à ce qui est visible |
 | Ajouter chacune une étiquette, dans une liste de textes | Les deux étiquettes |
 
 « Le dernier », c'est ce qui a été écrit le plus tard, pas ce qui est arrivé le plus tard : un téléphone qui était hors connexion envoie ses changements avec leur heure. C'est l'horloge du serveur qui compte, donc un appareil mal réglé n'y change rien.
@@ -147,7 +149,7 @@ Un tour de votre code est une étape, et taper dans un champ sans pause aussi.
 
 ## Qui peut voir et faire quoi {#who-may}
 
-Qui se connecte reçoit tout le store. Utilisez donc un store par salle, et vérifiez de qui il s'agit avant d'appeler `serve()` :
+Qui se connecte reçoit tout le store, aussi ce qui a été changé ou supprimé depuis le démarrage du serveur. Utilisez donc un store par salle, et vérifiez de qui il s'agit avant d'appeler `serve()` :
 
 ```js
 const rooms = new Map();

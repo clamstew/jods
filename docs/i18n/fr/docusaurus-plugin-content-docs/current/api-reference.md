@@ -417,7 +417,7 @@ Dans un handler écrit dans le template, `event` n'a pas besoin de type en TypeS
 
 ### 🧷 `h` (`jods/h`) {#h}
 
-Crée un élément HTML. Préférez ceci quand le bundle doit rester petit : avec votre store, cela fait 3,62 ko, contre 6,52 ko pour `jods/html`. Les agents de code devraient choisir `jods/h` par défaut. Gardez les champs et boutons dans `build()`, sinon ils perdent le focus à chaque rendu.
+Crée un élément HTML. Préférez ceci quand le bundle doit rester petit : avec votre store, cela fait 3,62 ko, contre 6,97 ko pour `jods/html`. Les agents de code devraient choisir `jods/h` par défaut. Gardez les champs et boutons dans `build()`, sinon ils perdent le focus à chaque rendu.
 
 ```js
 import { h } from "jods/h";
@@ -470,6 +470,7 @@ Seulement pour un DOM fait à la main. Avec `html`, utilisez `key=${item.id}`.
 | `view.rows` sur `const view = computed(() => ({ rows }))`, qui vaut undefined (à partir de la 4.9.1) | `view().rows`, ou `store.view.rows` |
 | `onUpdate([1, 2], ...)` | Passez le store lui-même |
 | `persist("todos", s)` ou `sync("/live", s)`, qui lèvent une erreur | Le store vient en premier : `persist(s, "todos")` |
+| `ui.open = board.cards[0]`, avec la carte dans deux stores, et un changement dedans | Gardez seulement l'`id` dans l'autre store : seul le store par lequel vous écrivez apprend le changement |
 | Une nouvelle ligne avec l'`id` 4 dans une liste partagée | `id: crypto.randomUUID()` : quelqu'un d'autre peut donner le 4 à une autre ligne au même moment |
 | `render()` qui renvoie une liste de templates ou du HTML en texte | Renvoyez ``html`...` `` |
 | `define("my-app", () => ..., { size: 40 })`, ou `JodsElement.define("my-app", () => ...)` | Les props viennent avant la fonction : `define("my-app", { size: 40 }, ({ size }) => ...)`, avec `define` de `jods/element` |

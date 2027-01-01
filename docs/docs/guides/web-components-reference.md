@@ -170,7 +170,7 @@ XCounter.define("x-counter");
 
 ## `static props` {#static-props}
 
-Declare per-instance props with a plain object of default values. Types come from `typeof` on each default. Primitive keys become reactive instance properties and kebab-case observed attributes. Object, `null`, `undefined`, and function keys stay JS-only. Use this for parent-to-child prop passing.
+Declare per-instance props with a plain object of default values. Types come from `typeof` on each default. Primitive keys become reactive instance properties and kebab-case observed attributes. Object, `null`, `undefined`, and function keys stay JS-only. Use this for parent-to-child prop passing. The element itself renders again when a prop changes. Another element that reads it, for example through `ancestor()`, does not: what both need goes into a store.
 
 ```js
 // badge-card.ts

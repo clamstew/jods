@@ -81,7 +81,7 @@ export const saved = (key: string, storage?: Storage): Link & { state: { open: b
         fail(e);
         try {
           for (const [line, text] of old) if (text && !lines.has(line)) {
-            disk().setItem(line, text);
+            disk().setItem(line, quiet(text)); // or the others answer that, have no place for it either, and so on without end
             lines.add(line);
           }
         } catch {} // another tab took the place

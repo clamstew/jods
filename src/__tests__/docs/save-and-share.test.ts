@@ -92,7 +92,7 @@ describe.each([["jods/persist", small as typeof persist], ["jods/live", persist]
     expect(json(next)).toEqual({ theme: "dark", size: 16, sound: true });
   });
 
-  it("a key that the code begins with is back after delete, and null stays", () => {
+  it("a key that the code begins with stays away after delete, and null stays", () => {
     const old = store<any>({ a: 1, b: 1 });
     persist(old, "gone");
     delete old.a;
@@ -100,7 +100,7 @@ describe.each([["jods/persist", small as typeof persist], ["jods/live", persist]
     flush();
     const next = store<any>({ a: 1, b: 1 });
     persist(next, "gone");
-    expect(json(next)).toEqual(isLive ? { b: null } : { a: 1, b: null });
+    expect(json(next)).toEqual({ b: null });
   });
 
   it.runIf(!isLive)("is JSON that you can read and write, and nothing is there before the first change", () => {

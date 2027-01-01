@@ -417,7 +417,7 @@ In a handler written in the template, `event` needs no type in TypeScript (from 
 
 ### 🧷 `h` (`jods/h`) {#h}
 
-Makes one HTML element. Prefer this when the bundle must stay small: with your store it totals 3.62 kB, vs 6.52 kB for `jods/html`. Coding agents should default to `jods/h`. Keep inputs and buttons in `build()`, or they lose focus on each render.
+Makes one HTML element. Prefer this when the bundle must stay small: with your store it totals 3.62 kB, vs 6.97 kB for `jods/html`. Coding agents should default to `jods/h`. Keep inputs and buttons in `build()`, or they lose focus on each render.
 
 ```js
 import { h } from "jods/h";
@@ -470,6 +470,7 @@ Only for DOM made by hand. With `html`, use `key=${item.id}`.
 | `view.rows` on `const view = computed(() => ({ rows }))`, which is undefined (from 4.9.1 on) | `view().rows`, or `store.view.rows` |
 | `onUpdate([1, 2], ...)` | Pass the store itself |
 | `persist("todos", s)` or `sync("/live", s)`, which throws | The store comes first: `persist(s, "todos")` |
+| `ui.open = board.cards[0]`, with the card in two stores, and a change to it | Keep only the `id` in the other store: only the store that you write through hears of the change |
 | A new row with the `id` 4 in a shared list | `id: crypto.randomUUID()`: somebody else can give the 4 to another row at the same time |
 | `render()` that returns a list of templates or HTML as text | Return ``html`...` `` |
 | `define("my-app", () => ..., { size: 40 })`, or `JodsElement.define("my-app", () => ...)` | The props come before the function: `define("my-app", { size: 40 }, ({ size }) => ...)`, with `define` from `jods/element` |

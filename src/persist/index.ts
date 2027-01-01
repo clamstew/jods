@@ -3,8 +3,8 @@
  *
  * Saving on this device. For a store that others change too, use `persist()` and `sync()` of `jods/live`.
  */
-import { createStore, flush, NODE, outside, top, untracked } from "../core/store/engine";
-import { also, follow, text } from "./follow";
+import { bare, createStore, flush, NODE, outside, top, untracked } from "../core/store/engine";
+import { also, follow, kind, text } from "./follow";
 
 // The storage has no lock: when two tabs write at the same moment, one text replaces the other. So after the JSON come the names of
 // the last texts that are in it, one of each tab. They are lines of spaces and tabs, which mean nothing in JSON. A tab that does
@@ -14,6 +14,20 @@ import { also, follow, text } from "./follow";
 const most = 32;
 const line = (n: number) => (2 ** 48 + n).toString(2).slice(1).replace(/0/g, " ").replace(/1/g, "\t");
 const names = (saved: string): string[] => saved.match(/^[ \t]{48}$/gm) || [];
+
+// A key of the code that is not saved is new, or somebody took it away here. For the second, the JSON has this key too, with what is gone
+const GONE = "jods.gone";
+const gone = (code: any, now: any): any => {
+  let out: any;
+  if (kind(code) * kind(now) === 1) {
+    now = bare(now); // with 10,000 keys it takes a third of the time
+    for (const k in code) {
+      const less = !Object.hasOwn(now, k) || now[k] === undefined || gone(code[k], now[k]); // each object has "constructor" too
+      if (less) (out ||= {})[k] = less;
+    }
+  }
+  return out;
+};
 
 /**
  * Keeps a store on this device: `persist(todos, "todos")`. What was saved is there on the next line, and from then on each
@@ -28,9 +42,16 @@ export function persist(store: object, key: string, storage?: Storage): (() => v
   // known: what is in the storage, and base: the JSON in it. shown: what the store had when we looked last, and seen: its number then
   // mine: the last changes that were made here: a name, the store before and after, and when it was saved. busy: we load
   // all: the last names that were there. What they stand for is here too, so they are in our next text, also when the storage was emptied since
-  let known = "", base: string | undefined, shown: string | undefined, seen = 0, mine: [name: string, was: string, now: string, at?: number][] = [], all: string[] = [], count = 0, last = false, busy = false;
+  let code: any, less: any, known = "", base: string | undefined, shown: string | undefined, seen = 0, mine: [name: string, was: string, now: string, at?: number][] = [], all: string[] = [], count = 0, last = false, busy = false;
+  const read = (json: string) => {
+    const data = JSON.parse(json);
+    less = gone(data[GONE], data); // version 6 gives this key on as it is, also when what was gone is there again
+    delete data[GONE];
+    return data;
+  };
   const show = () => {
     shown = text(store);
+    code ||= JSON.parse(shown!);
     seen = top(source).t!;
   };
   const look = () => untracked(() => {
@@ -56,17 +77,17 @@ export function persist(store: object, key: string, storage?: Storage): (() => v
         known = saved;
         let to: any;
         try {
-          to = saved && JSON.parse(saved);
+          to = saved && read(saved);
         } catch (e) {
           console.error(`[jods] What is saved as "${key}" is no JSON. The next change replaces it.`, e);
         }
-        if (to) {
+        if (kind(to)) {
           for (const [, was, now] of more) follow(to, JSON.parse(was), JSON.parse(now));
           busy = true;
           try {
             outside(() => {
               // From what was there before to what is there now. So a key that is only in the code stays
-              follow(store, base && JSON.parse(base), to);
+              follow(store, base ? read(base) : less, to);
               show();
             }, also);
           } finally {
@@ -77,7 +98,8 @@ export function persist(store: object, key: string, storage?: Storage): (() => v
       }
       // If the store answered to that, it is saved already
       if (known === saved && more[0]) {
-        const next = [shown, more[more.length - 1][0], ...all.filter((name) => !isOurs(name))].slice(0, most + 1).join("\n");
+        const less = gone(code, store);
+        const next = [less ? shown!.slice(0, -1) + (shown![2] ? "," : "") + text({ [GONE]: less }).slice(1) : shown, more[more.length - 1][0], ...all.filter((name) => !isOurs(name))].slice(0, most + 1).join("\n");
         disk().setItem(key, next);
         known = next;
         base = shown;

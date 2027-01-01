@@ -69,9 +69,10 @@ const spot = (p: Place | undefined, v: any, id: any): [number, string] => {
   return [q?.c?.get(null)?.o?.[3] ?? q?.o?.[4] ?? (names(v) as any).get(id), typeof id + id];
 };
 const before = (a: [number, string], b: [number, string]) => a[0] < b[0] || (a[0] === b[0] && a[1] < b[1]);
-/** All changes in this place. hide: not what was inside of something that is gone. */
-export const all = (p?: Place, hide?: 1, out: Op[] = []): Op[] => {
-  if (hide && gone(p)) out.push(p!.c!.get(true)!.o!);
+/** All changes in this place. hide: not what was inside of something that is gone. But with a set, if that is not in there: the server can still refuse that it is gone. */
+export const all = (p?: Place, hide?: 1 | Set<Op>, out: Op[] = []): Op[] => {
+  const end = p?.c?.get(true)?.o;
+  if (hide && end?.[3] === 0 && (hide === 1 || !hide.has(end))) out.push(end);
   else {
     if (p?.o) out.push(p.o);
     for (const m of [p?.c, p?.r]) m?.forEach((q) => all(q, hide, out));
@@ -289,7 +290,8 @@ const make = (store: any): Recorder => {
   const now = () => (round++, copy(store, own));
   let last = now();
   const begin = start(), root: Place = { o: [0, begin, [], last] };
-  let who = "~" + Math.random().toString(36).slice(2, 10); // the name in our changes. Without the "~" as soon as we know what time it is
+  const name = () => Math.random().toString(36).slice(2, 10);
+  let who = "~" + name(); // the name in our changes. Without the "~" as soon as we know what time it is
   const r: Recorder = {
     root, wait, take,
     sides: new Set(),
@@ -316,7 +318,8 @@ const make = (store: any): Recorder => {
     },
     clock(ahead) {
       r.ahead = ahead;
-      who = who.replace("~", "");
+      // Our next number can be lower than one that the server has changed, when a clock was wrong for some time. By the same name it would count as old
+      who = r.done.has(who) ? name() : who.replace("~", "");
       r.count = 0;
       r.right(all(root));
     },
@@ -394,7 +397,7 @@ const make = (store: any): Recorder => {
       if (p?.o) v = p.o[3];
       const step = path[i];
       fits &&= isRow(step) ? names(v) : typeof step === "number" ? step < v?.length && !names(v) && shape(v) : shape(v) === 1;
-      if (!fits || !shape(bare(l))) l = 0;
+      if (!fits || shape(bare(l)) !== shape(v)) l = 0; // another kind: the store still has the one before, and all of it is put in new
       if (i > path.length - 2) return [p, v, fits, l];
       l = l && (isRow(step) ? find!(l, step[0]) : l[step]);
       v = fits && inner(v, step);
@@ -531,10 +534,10 @@ const make = (store: any): Recorder => {
       }
     }
     for (const [l, [p, v, fresh]] of lists) {
-      // The other rows stand right. These are put between them, from the end on. Many of them: all is put in order
-      const n = l[NODE], { o } = n, had = new Map<any, any>(), many = fresh.has(0) || fresh.size > o.length / 9, tail: any[] = [];
+      // The other rows stand right. These are put between them, from the end on. Many of them: all that is there is put in order, without a look at all that was ever there
+      const n = l[NODE], { o } = n, had = new Map<any, any>(), every = fresh.has(0), many = every || fresh.size > o.length / 9, tail: any[] = [];
       let next = o.filter((x: any) => (!many && !fresh.has(idOf(x))) || !had.set(idOf(x), x));
-      for (const [at, id] of rows(p, v, many ? undefined : fresh.keys()).reverse()) {
+      for (const [at, id] of rows(p, v, every ? undefined : new Set([...had.keys(), ...fresh.keys()])).reverse()) {
         while (next[0] && before(at, spot(p, v, idOf(next.at(-1))))) tail.push(next.pop());
         tail.push((!fresh.get(id) && had.get(id)) || value(p, v, [id]));
       }
@@ -623,7 +626,8 @@ const make = (store: any): Recorder => {
         let mine = op, to = path, first: any, again = old;
         while (stands.has(mine)) mine = stands.get(mine)!;
         const [p, v, fits] = walk(thing(path));
-        if (!fits) continue;
+        // It is in something that somebody else deleted. Nobody can see it now, and who takes that back wants all that was in it
+        if (!fits || thing(path).slice(0, -1).some((_, i) => gone(r.place(path.slice(0, i + 1))))) continue;
         // We deleted it, and what is there is older: forget() took it away. So it is put back as it was
         if (isEnd(mine) && later(mine, latest(path))) [...row, mine].forEach(put);
         if (latest(path) !== mine) continue;
