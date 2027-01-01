@@ -85,20 +85,34 @@ class CartCount extends JodsElement {
 | `usePersist()` | `persist()` next to the store. If your server makes the HTML: `useEffect(() => persist(todos, "todos"), [])` |
 | `include`, `exclude`, `filter`, `NEVER_PERSIST` | A store of its own for [what should not be saved](./guides/save-and-share#on-this-device) |
 | `version` and `migrate` | [Change the data](./guides/save-and-share#on-this-device) after `persist()` |
-| `validate` | Look at `localStorage.getItem("todos")` before you call `persist()`, and remove it if it is not what you need |
+| `validate` | Put the start values into a function, and check after `persist()`: `if (!Array.isArray(board.cards)) Object.assign(board, start())` |
 | The copy of damaged data, `todos.backup` | There is none any more. A text that is no JSON stays there until the next change |
 | No key, as in `persist(todos)` | A key is needed. Version 6 took `"jods"`, so `persist(todos, "jods")` loads that |
 | `debounceMs`, `throttleMs` | Nothing. It is saved when the code that changes something is done |
 | `onError` | [`open`](./guides/save-and-share#on-this-device) of what `persist()` gives back is `false` while nothing can be saved |
 | `clearPersisted()` | `localStorage.clear()`, and then `location.reload()`. If the same click changes data too, call `flush()` first |
-| A test in Node that saves | It needs a page, for example from `jsdom`. Where there is no `document`, `persist()` does nothing |
+| A test in Node that saves | It needs a page, for example from `jsdom` or `linkedom`. Where there is no `document`, `persist()` does nothing |
 | `sync(socket, todos)` from `jods/sync`, and a server that passes messages on | `sync(todos, "/live")` on the page, and `serve(todos, socket)` from `jods/live/server` on the server |
 | `protect`, `allowKeys`, `validateSchema` | [`canWrite`](./guides/save-and-share#who-may) on the server. What others should not see goes into another store |
 | `sync(new BroadcastChannel("todos"), todos)`, `syncWithBroadcastChannel()` | `persist()` alone does that, or `sync(todos, new BroadcastChannel("todos"))` |
 
+One call of 6.x with `validate` and `onError`, written for 7.0:
+
+```js
+import { store } from "jods";
+import { persist } from "jods/persist";
+
+const start = () => ({ cards: [], view: "board" });
+const board = store(start());
+
+const saved = persist(board, "board"); // was: persist(board, "board", { validate, onError, debounceMs: 300 })
+if (!Array.isArray(board.cards)) Object.assign(board, start()); // was: validate
+// was: onError. In render(): saved.open ? "" : "Not saved"
+```
+
 #### What version 6 has saved {#saved-data}
 
-`persist()` from `jods/persist` loads it, if you give it the same key. Two things it does not load: two stores that were saved under one key, and what `jods/persist/indexeddb` has saved. If you used `version`, the store has it as a key now.
+`persist()` from `jods/persist` loads it, if you give it the same key. Two things it does not load: two stores that were saved under one key, and what `jods/persist/indexeddb` has saved. If you used `version`, the store has it as a key now. A key that the code begins with and somebody has deleted stays away after a reload. In version 6 it came back.
 
 `persist()` from `jods/live` saves in another way. This takes over what version 6 or `jods/persist` has saved, once:
 
@@ -116,9 +130,12 @@ if (old) {
 
 **Better in 7.0, with nothing to change:**
 
-- `store` is a third smaller. A page with components and templates is 15% smaller.
+- `store` is a fifth smaller, and a page with components and templates 9%. With undo it is as big as before.
 - An error in one subscriber no longer keeps the others from running.
 - What one click changes is drawn once, without `batch()`.
+- In React and Preact, `useJods(todos)` gives the same objects until something changes that the component reads. So an effect with `[rows]` that sets state does not run without end any more.
+- A page that the browser translates goes on changing. In version 6 its texts stood still from then on.
+- `rows.sort((a, b) => a.total - b.total)` works when `total` is a `computed()` in each row.
 - Undo takes back only what was done on this page, not what came from other tabs or people.
 - Two tabs can change the same list at the same moment, and both changes stay. In version 6 one of them could be lost.
 

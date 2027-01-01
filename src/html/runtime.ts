@@ -39,7 +39,7 @@ type Part = {
   i: number; // i: the number of the value
   t: string; // t: what it is: "" content, "." property, "@" event, "?" boolean attribute, any other letter an attribute
   n: any; // n: the name. For content: is it in an <svg>?
-  g?: any; // g: makes the value out of all values. For several of them, for a text around one, and for an element with a key
+  g?: any; // g: makes the value out of all values. For several of them, for a text around one, and for an element with a key. lists: is one of them a list?
   live?: any; // live: what the field shows for a value, until someone types
   el: any; // el: its node in the template
   at?: boolean[]; // at: the way to its node in a clone. true: down to the first child, false: on to the next node
@@ -48,7 +48,7 @@ export type Template = {
   root: any; // root: is cloned for each use. An element, or a fragment when there are none or several nodes
   key: number; // key: the number of the value that is the key, or one that no value has
   parts: Part[]; // parts: properties are last, as `.value` of a <select> needs its options
-  up: boolean; // up: it has a component
+  up: boolean; // up: it has a component, also one like <button is="my-button">
   field: boolean; // field: it has a field that follows the store until someone types
 };
 /** What a hole shows, one by one: an Inst, or { n: [node], root: node } for a node of the app. */
@@ -98,7 +98,7 @@ const parse = (strings: TemplateStringsArray, svg: boolean): Template => {
     .replace(/(<!--[^]*?-->)|<\w(?:(["'])[^]*?\2|[^>])*|jods:\d+_/g, (x, off) =>
       off ? x.replace(MARK, "") : x[0] === "<" ? x.replace(/(jods:\S*)\/$/, "$1 /") : `<!--${x}-->`
     );
-  const up = /<\w[^\s>]*-/.test(code), all = document.createElement("template");
+  const up = /<\w[^\s>]*-|\sis=/.test(code), all = document.createElement("template");
   all.innerHTML = svg ? `<svg>${code}</svg>` : code;
 
   /** Makes a Template of what is in `from`. */
@@ -123,9 +123,9 @@ const parse = (strings: TemplateStringsArray, svg: boolean): Template => {
             parent.replaceChild(hole(0, parent, (v) => new Result(inner, v)), node);
             continue;
           }
-          for (const { name, value } of [...node.attributes]) {
+          for (const name of node.getAttributeNames()) { // not `attributes`: in a form that can be the field with that name
             if (name.includes("jods:")) throw new TypeError("html: a value cannot be an attribute name");
-            const b = value.split(MARK), i = +b[1], t = name[0]; // b: texts and numbers of values in turns
+            const b = node.getAttribute(name).split(MARK), i = +b[1], t = name[0]; // b: texts and numbers of values in turns
             if (!b[1]) continue;
             node.removeAttribute(name);
             if (name === "key" && first && !b[3]) key = i;
@@ -137,8 +137,8 @@ const parse = (strings: TemplateStringsArray, svg: boolean): Template => {
                 i,
                 t,
                 n: real.replace(/^[.?@]/, ""),
-                g: b.join("") !== b[1] && ((v: any) => b.reduce((all: string, x: any, i: number) => all + `${i % 2 ? text(v[x]) : x}`, "")),
-                live: field ? (x: any) => "" + text(x) : /^\?(checked|selected)$/.test(name) && Boolean,
+                g: b.join("") !== b[1] && ((v: any, lists?: number) => (lists ? b.some((x: any, i: number) => i % 2 && Array.isArray(v[x])) : b.reduce((all: string, x: any, i: number) => all + `${i % 2 ? text(v[x]) : x}`, ""))),
+                live: field ? (x: any) => `${text(x)}` : /^\?(checked|selected)$/.test(name) && Boolean,
                 el: node,
               });
             }
@@ -212,30 +212,31 @@ export class Inst {
   // One listener for all its events, which calls the function of the last drawing.
   handleEvent(e: any): void {
     const el = e.currentTarget, by = e.submitter;
-    // A form that does not say where or how to send would only load the page again.
-    if (by !== undefined && e.target == el && !el.matches("[action],[method]") && !by?.matches("[formaction],[formmethod]")) e.preventDefault();
+    // A form that does not say where or how to send would only load the page again. `form.matches` can be its field with that name.
+    if (by !== undefined && e.target == el && !["action", "method"].some((x) => el.hasAttribute(x) || by?.hasAttribute("form" + x))) e.preventDefault();
     this.v[this.t.parts.find((p, i) => p.t === "@" && this.at[i] === el && p.n === e.type)!.i].call(el, e);
   }
-  /** Draws the values that are not the same as before. first: all of them. typed: for the HTML of a server. Did somebody type into this field before our script was there? */
-  set(v: readonly any[], first?: number, typed?: (el: any, n: string) => boolean): void {
+  /** Draws the values that are not the same as before. Gives 1 when it cannot, and then this has to be made again. first: all of them. typed: for the HTML of a server. Did somebody type into this field before our script was there? */
+  set(v: readonly any[], first?: number, typed?: (el: any, n: string) => boolean): unknown {
     const old = this.v, w = (this.w ||= []), { parts, field } = this.t, all = first || this.e; // e: it ended with an error, so not every place shows what is in `v`
     // had: what the fields show now. Later the options of a <select> can be others, and then the browser chooses one of them by itself
     const had = field && !first && (this.e || v.some((x, i) => typeof x !== "function" && (x !== old[i] || Array.isArray(x)))) && parts.map((p, i) => p.live && this.at[i][p.n]);
     this.v = v;
     this.e = 1;
     for (let i = 0; i < parts.length; i++) {
-      const { i: hole, t, n, g, live } = parts[i], el = this.at[i], was = g ? g(old) : old[hole];
+      const { i: hole, t, n, g, live } = parts[i], el = this.at[i], was = !all && (g ? g(old) : old[hole]); // was: not after an error, as the text of the old value can be the error
       let x = g ? g(v) : v[hole];
       const one = had && live && el.type === "select-one"; // where several can be chosen, `value` is only the first of them
       // A property is compared with what the element has now: someone may have typed. A list can have changed inside
-      if (!all && t !== "." && x === was && !Array.isArray(x) && !one && (!g || live)) continue; // g: a list in the middle of a text is in `was` as it is now
+      if (!all && t !== "." && x === was && !Array.isArray(x) && !(x && x.strings) && !one && !(g && g(v, 1))) continue; // a list in the middle of a text is in `was` as it is now. A template can have a list in it, also one that is made only once
       if (t === "@") {
         const is = typeof x === "function";
         if (all || is !== (typeof was === "function")) el[is ? "addEventListener" : "removeEventListener"](n, this);
         continue;
       }
       if (!t) {
-        content(el, x, n);
+        if (!all && !el.parentNode) mend(this, parts[i], el);
+        if (content(el, x, n) || !(all || el.parentNode)) return 1;
         continue;
       }
       if (t !== ".") {
@@ -243,7 +244,7 @@ export class Inst {
         if (typeof a === "boolean" && !/^aria-/i.test(n)) a = a ? "" : null; // in aria-hidden, "true" and "false" are texts
         const stay = live && typed?.(el, n); // asked before the attribute is written
         if (a == null) el.removeAttribute(n);
-        else if (el.getAttribute(n) !== "" + a) el.setAttribute(n, a); // the same address again would load a video or a frame again
+        else if (el.getAttribute(n) !== `${a}`) el.setAttribute(n, a); // the same address again would load a video or a frame again
         // What the field shows follows the store until someone types. It does again when the store has that text.
         // The browser can write a value in its own way, for example a colour in small letters, or an option can be missing. w: what it made of ours
         if (!live) continue;
@@ -255,13 +256,19 @@ export class Inst {
         }
         x = live(x);
         if (el.localName === "textarea") el.defaultValue = x;
-      } else if (n === "value" && "defaultValue" in el) x ??= ""; // not the word "undefined" in a field
-      const has = el[n];
-      // The browser can write our text in its own way, for example HTML or an address. If that is still there, it stays: all of the HTML would be new, and a frame loads again
-      if (has !== x && !(t === "." && n !== "value" && w[i]?.[0] === x && has === w[i][1])) {
+      } else if (n === "value" && ("defaultValue" in el || el.localName === "select")) {
+        x ??= ""; // not the word "undefined" in a field. In a <select>, this is the option for nobody
+        // On the way to 1.05 there is "1." or "1.0", and -5 begins with a "-" that is no number. Who is in the field goes on from there, so it stays
+        const now = el.value;
+        if (typeof x === "number" && el.getRootNode().activeElement === el && (now ? Object.is(+now + 0, x + 0) : !x && (isNaN(x) || (was === was && el.validity?.badInput)))) x = now; // for "-" the value is "". A handler makes NaN or 0 of it. After NaN, a 0 comes from other code
+      }
+      const has = el[n], our = t === "." && n !== "value" && typeof x === "string" && typeof has === "string" && !el.localName.includes("-");
+      // The browser can write our text in its own way, for example HTML or an address. If that is still there, it stays: all of the HTML would be new, and a frame loads again. An element of an app gets it each time
+      if (has !== x && (has === has || x === x || el.getRootNode().activeElement !== el) && !(our && (((all || x === was) && el.getAttribute(n) === x) || (w[i] && w[i][0] === x && has === w[i][1])))) {
         if (n === "value") setValue(el, x);
         else el[n] = x;
-        if (t === "." && typeof x === "string") w[i] = [x, el[n]]; // our text, and what became of it
+        const now = our && el[n];
+        w[i] = our && now !== x && now !== has && [x, now]; // our text, and what became of it. Not if the setter did nothing: `.hash` of a link, before the link is on the page
       }
       if (live) w[i] = el[n];
     }
@@ -295,7 +302,7 @@ const flat = (v: any): any[] =>
 /** If `c` is what shows `v` already, it gets the new values. */
 const update = (c: Shown, v: any): any =>
   v.nodeType ? v[HOME] === c && v.parentNode
-  : c.s === v.strings && Object.is(c.k, v.values[c.t.key] ?? undefined) && (c.set(v.values), 1);
+  : c.s === v.strings && Object.is(c.k, v.values[c.t.key] ?? undefined) && !c.set(v.values);
 const first = (c: Shown): any => c.n[0];
 /**
  * Calls `fn` with the nodes of `c`: with those in `parent`, as a component can take itself away, or
@@ -312,15 +319,22 @@ const nodes = (c: Shown, fn: (n: any) => void, parent?: any): void => {
       if ((!parent || n.parentNode === parent) && (n[HOME] || c) === c) fn(n);
     }
 };
+/**
+ * A browser that translates the page puts a <font> in the place of each text, and nobody sees what we write into our text node then.
+ * So the one of a hole goes back. The way to it is the same as in the template, without what the holes show.
+ */
+const mend = ({ t, n, at }: Inst, p: Part, end: any): void => {
+  const shown = new Set(), own = (x: any): any => (shown.has(x) ? own(x.nextSibling) : x);
+  for (const x of at) x[SHOWN]?.forEach((c: Shown) => nodes(c, (x) => shown.add(x)));
+  const font = p.at!.reduce((x: any, down) => own(down ? x?.firstChild : x?.nextSibling), t.root.nodeType === 11 ? { firstChild: n[0] } : n[0]);
+  if (font?.localName === "font") font.replaceWith(end);
+};
 /** Shows `value` in front of `end`, the text node of a hole. */
-const content = (end: any, value: any, svg: boolean): void => {
-  let old: Shown[] = end[SHOWN];
-  if (!old) {
-    if (value == null || typeof value !== "object") return void (end.data = value === true ? "" : text(value));
-    end.data = "";
-    old = [];
-  }
-  const list = flat(value), parent = end.parentNode;
+const content = (end: any, value: any, svg: boolean): unknown => {
+  const old: Shown[] = end[SHOWN] || [], one = value == null || typeof value !== "object";
+  if (one && !old[0]) return void (end.data = value === true ? "" : text(value));
+  end.data = "";
+  const list = one ? [] : flat(value), parent = end.parentNode;
   let a = 0, b = old.length, e = list.length;
   // What is the same at the start and at the end stays where it is.
   while (a < b && a < e && update(old[a], list[a])) a++;
@@ -329,6 +343,7 @@ const content = (end: any, value: any, svg: boolean): void => {
     e--;
   }
   if (a === b && a === e) return;
+  if (!parent) return 1; // someone took the text node away, for example a browser that translates the page
   for (; old[b] && first(old[b]).parentNode !== parent; b++) e++; // it took itself away
   const left = old.slice(a, b), byKey = new Map<any, number>(), places: number[] = [];
   // From the end: the first row with a key gets it. A node of the app has none: what shows it is its key.
@@ -345,6 +360,7 @@ const content = (end: any, value: any, svg: boolean): void => {
   for (const c of left) if (c) nodes(c, (n) => (c.s?.parts ? n.replaceWith() : n.remove()));
   end[SHOWN] = [...old.slice(0, a), ...next, ...old.slice(b)];
   arrange(parent, places, next, old[b] ? first(old[b]) : end, first, nodes);
+  if (one) content(end, value, svg);
 };
 
 // A call from inside a drawing of the same root waits for it; the last one wins.
@@ -357,7 +373,7 @@ export function render(root: any, result: any): void {
   if (root[BUSY]) return void (root[BUSY] = result);
   root[BUSY] = result;
   try {
-    if (!(i?.n[0] && i.n.every((n: Node) => n.parentNode === root) && update(i, result))) {
+    if (!(i?.n[0] && i.n.every((n: any) => n.parentNode === root || n.data) && update(i, result))) {
       root[ROOT] = null; // the new one can take a node of the app out of this one
       i = new Inst(result, inSvg(root), 1);
       // A setter may have asked for another template meanwhile: do not show this one first.

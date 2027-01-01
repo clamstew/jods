@@ -46,7 +46,7 @@ export function Profile() {
 - **Key lists.** `Object.keys()`, `in`, and a spread follow string keys that are added or deleted. Symbol keys do not count. See [Symbol keys](../api-reference#store).
 - **Every change.** With `const state = useJods(user)`, `json(state)` reads everything, so the component re-renders after any change, nested ones too. Use it only when you want that.
 - **Only during render.** A read in an effect or a click handler does not add a tracked key.
-- **`React.memo` and lists:** `user.tags.push("new")` keeps the same array, so a `memo` child that gets `tags` does not render. Pass it the values it shows, or give it its own `useJods()` with a selector.
+- **`React.memo` and effects:** `useJods(user)` gives the same objects and lists until something changes that the component reads. So an effect with `[tags]` can set state, and a `memo` child that gets `tags` draws only after a change. Then all of them are new, also those in which nothing changed. Use a selector for what only the effect reads, or if the effect changes what its component reads: `useJods(user, u => u.tags)` gives the same list until something in it changes.
 
 To save the store, call [`persist()`](./save-and-share) next to it. React 18 or later (`useSyncExternalStore` from `"react"`).
 
@@ -93,6 +93,5 @@ jods is made for the browser. A store in a module on a server is shared by every
 
 1. The component reads the store directly, without `useJods()`.
 2. The store is made inside the component.
-3. A child in `React.memo` gets a list that was changed in place.
-4. A child draws later on its own, and then reads something new of a row that it got as a prop: it opens details with a `useState`, it comes with `lazy()`, or a list draws only the rows in view. Give that child its own `useJods()`.
-5. A row is kept in `useState`. It is the one of an earlier render. Keep its id, and look for the row in what `useJods()` returns.
+3. A child draws later on its own, and then reads something new of a row that it got as a prop: it opens details with a `useState`, it comes with `lazy()`, or a list draws only the rows in view. Give that child its own `useJods()`.
+4. A row is kept in `useState`. It is the one of an earlier render. Keep its id, and look for the row in what `useJods()` returns.

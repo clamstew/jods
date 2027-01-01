@@ -5,6 +5,7 @@ import { JodsElement } from "../../element";
 import { html } from "../../html";
 import { html as adopt } from "../../html/hydrate";
 import { persist } from "../../live";
+import { persist as small } from "../../persist";
 
 // The part "From version 6" of docs/docs/upgrading.md. The code comes from the page, so the two stay together.
 const page = readFileSync("docs/docs/upgrading.md", "utf8");
@@ -53,19 +54,35 @@ it("follows a store from another library until the element is gone", () => {
   expect(heard.size).toBe(0);
 });
 
+it("one call of 6.x with validate and onError", () => {
+  const open = (text: string) => {
+    localStorage.setItem("board", text);
+    const { board, saved } = run("save-and-share", { store, persist: small }, "board, saved") as any;
+    flush();
+    return [json(board), saved.open];
+  };
+  expect(open('{"cards":[{"id":1}],"view":"list"}')).toEqual([{ cards: [{ id: 1 }], view: "list" }, true]);
+  expect(open('{"cards":"no","view":"list"}')).toEqual([{ cards: [], view: "board" }, true]);
+  vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("full"); });
+  const { board, saved } = run("save-and-share", { store, persist: small }, "board, saved") as any;
+  board.view = "list";
+  flush();
+  expect(saved.open).toBe(false);
+});
+
 it("takes over what version 6 has saved, once", () => {
   // What persist(todos, "todos") of 6.2.1 writes
   localStorage.setItem("todos", '{"list":[{"id":"1","text":"old","done":false}],"title":"mine"}');
   const start = () => store({ list: [] as { id: string; text: string; done: boolean }[], title: "" });
   const todos = start();
-  run("save-and-share", { todos, persist, localStorage });
+  run("saved-data", { todos, persist, localStorage });
   flush();
   expect(localStorage.getItem("todos")).toBe(null);
   todos.list[0].done = true;
   flush();
 
   const later = start();
-  run("save-and-share", { todos: later, persist, localStorage });
+  run("saved-data", { todos: later, persist, localStorage });
   expect(json(later)).toEqual({ list: [{ id: "1", text: "old", done: true }], title: "mine" });
 });
 

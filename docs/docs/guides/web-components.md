@@ -306,6 +306,8 @@ The page does not reload: `@submit` on a form without `action` or `method` calls
 
 `.value=` sets the field at every render. If the store does not follow with `@input` or `@change`, the next render puts the old value back, and a `<select>` jumps to its old choice. In a `<select multiple>`, each option has its own: `<option .selected=${s.tags.includes(tag)}>`, and `@change` takes `Array.from(event.target.selectedOptions, (o) => o.value)`.
 
+**A write that changes nothing renders nothing.** With `s.count = Math.min(10, event.target.valueAsNumber)` and 10 in the store already, the field keeps the 500 that somebody typed. Write `event.target.value = s.count` after it.
+
 For a form with a Save button, set only the start value, with `value=` and `?selected=`, and read the fields on submit. Then the form can also show other things that change:
 
 ```js
@@ -483,10 +485,10 @@ Start with `jods/html`. The others are for when size matters more.
 
 | Choice | Total size (gzip), with your store | Use when |
 | --- | ---: | --- |
-| `jods/html` | **6.52 kB** | You want normal HTML. The best choice for most apps. |
-| `jods/h` | **3.65 kB** | You want the smallest bundle. You write `h("b", null, text)`. It makes new elements on each render, so keep inputs, buttons and links in `build()`, or they lose focus. |
-| `jods/element` | **3.38 kB** | You change the page yourself. |
-| `jods/list` | **+458 B** | Extra. Keyed rows for `jods/h`, or for lists you build yourself. |
+| `jods/html` | **6.97 kB** | You want normal HTML. The best choice for most apps. |
+| `jods/h` | **3.77 kB** | You want the smallest bundle. You write `h("b", null, text)`. It makes new elements on each render, so keep inputs, buttons and links in `build()`, or they lose focus. |
+| `jods/element` | **3.51 kB** | You change the page yourself. |
+| `jods/list` | **+454 B** | Extra. Keyed rows for `jods/h`, or for lists you build yourself. |
 
 **Why do some components have `build()`?** `jods/html` updates the elements in place, so `render()` is all you need. With the other two, you keep the elements yourself: `build(root)` runs once and makes them, and `render()` runs on every change and updates them.
 
@@ -576,7 +578,7 @@ Sizes below are minified + gzip from [Comparison](../comparison#web-components).
 
 | Library | Programming model | Rendering | Shared store | State syntax | Size |
 | --- | --- | --- | --- | --- | --- |
-| jods | class + `render()` | no VDOM with `jods/html` | first-class `store()` | plain object | 6.52 kB with `jods/html` |
+| jods | class + `render()` | no VDOM with `jods/html` | first-class `store()` | plain object | 6.97 kB with `jods/html` |
 | [Lit](https://lit.dev) | class + `render()` | no VDOM | bring your own, or `@lit/context` | element props | 5.75 kB |
 | [FAST Element](https://www.fast.design) | class + template | no VDOM | observables | element fields | 14.98 kB |
 | [Hybrids](https://hybrids.js.org) | plain object + `define` | no VDOM | built-in `store` | descriptors | 10.10 kB |
@@ -585,7 +587,7 @@ Sizes below are minified + gzip from [Comparison](../comparison#web-components).
 | [Lume Element](https://github.com/lume/element) | class + template | no VDOM | signals | `@signal` fields | 17.88 kB |
 | [Web Component Base](https://webcomponent.io) | class + `template` | VDOM with `html` | bring your own | `this.props` | not listed |
 
-`store` + `jods/element` is 3.38 kB without templates. Lit 3.3.3 is 5.75 kB for `LitElement` + `html`, with no shared store in that figure. Hybrids with its `store` is 16.36 kB. Lume's size includes `solid-js/html`. Stencil's size is a compiled counter without `@stencil/store`.
+`store` + `jods/element` is 3.51 kB without templates. Lit 3.3.3 is 5.75 kB for `LitElement` + `html`, with no shared store in that figure. Hybrids with its `store` is 16.36 kB. Lume's size includes `solid-js/html`. Stencil's size is a compiled counter without `@stencil/store`.
 
 Lit and FAST lead on ecosystem size, maturity, SSR tooling and component catalogs. Stencil offers a compiler-first workflow. It can generate wrappers for React, Vue and Angular. jods is younger. It focuses on a shared plain-object store with no build step.
 

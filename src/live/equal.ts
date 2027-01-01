@@ -15,7 +15,7 @@ export const equal = (link: Link, r: Recorder): (() => void) => {
   const done = (ops?: Op[]) => (isServer() ? [...r.done].filter(([who]) => !ops || ops.some((op) => op[1] === who)) : undefined);
   // What was in something that is gone leaves the device. Not the file of a server: somebody can take it back. And not what a server still has to hear of
   const whole = (hi?: 1): void => {
-    const ops = all(r.root, isServer() ? undefined : 1), wait = shared(r) ? [...r.wait] : ops.filter((op) => r.wait.has(op));
+    const ops = all(r.root, isServer() ? undefined : shared(r) ? r.wait : 1), wait = shared(r) ? [...r.wait] : ops.filter((op) => r.wait.has(op));
     post({ hi, all: 1, sure: [...ops.filter((op) => !r.wait.has(op)), ...r.under], ops: wait, done: done() }, r.from);
   };
   const side: Side = (ops, sure, again) => {

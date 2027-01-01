@@ -90,7 +90,7 @@ describe("jods/persist", () => {
   it("2f rows without an id: an example row in the code gives nothing to the saved row at its place", () => {
     const d = device(), start = () => ({ notes: [{ text: "Hello", color: "red" }, { text: "Bye" }], opts: { size: 1, fresh: true } }) as any, a = open(d, start());
     a.s.notes = [{ text: "mine" }, { text: "Bye" }]; a.s.opts = { size: 2 }; flush();
-    expect(json(open(d, start()).s)).toEqual({ notes: [{ text: "mine" }, { text: "Bye" }], opts: { size: 2, fresh: true } });
+    expect(json(open(d, start()).s)).toEqual({ notes: [{ text: "mine" }, { text: "Bye" }], opts: { size: 2 } }); // `fresh` was there, and then it was not: it is not new
   });
   it("3 a key that is new in the code stays when a tab with the old code saves", () => {
     const d = device(), old = open(d, { theme: "light" }); old.s.theme = "dark"; flush();

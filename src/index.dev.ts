@@ -16,7 +16,7 @@ import {
   onUpdate as onUpdate0,
   store as store0,
 } from "./index";
-import { bare, G, storeOf, untracked as quietly } from "./core/store/engine";
+import { bare, G, storeOf, top, untracked as quietly, valueAt } from "./core/store/engine";
 
 export { flush, isComputed, json } from "./index";
 export type * from "./index";
@@ -76,9 +76,50 @@ G.hint = (w) => {
   });
 };
 
+const homes = new WeakMap<object, any[]>(); // homes: which stores have given out this object
+/** Where an object is in a store: `cards[1]`. */
+const where = (s: any, o: object): string | undefined => {
+  const seen = new Set(), look = (x: any, at: string): string | undefined => {
+    if (x === o) return at;
+    if (typeof x !== "object" || !x || seen.has(x) || storeOf(x)) return;
+    seen.add(x);
+    for (const k of Object.keys(x)) {
+      const found = look(valueAt(x, k), Array.isArray(x) ? `${at}[${k}]` : at ? `${at}.${k}` : k);
+      if (found) return found;
+    }
+  };
+  return look(s.x.o, "");
+};
+/** An object that is in two stores: the one that does not write shows the old state, and does not save the new one. */
+function watchHomes(s: any): void {
+  const { wrap } = s;
+  s.wrap = (o: any) => {
+    const x = wrap(o), from = typeof x === "object" && x ? bare(x) : x;
+    if (typeof x === "object" && from !== x && !storeOf(x)) {
+      const all = homes.get(from);
+      if (!all) homes.set(from, [s]);
+      else if (!all.includes(s)) all.push(s);
+    }
+    return x;
+  };
+  // Before each write
+  (s.i ||= new Set()).add(({ o, s }: any) => {
+    const all = homes.get(o);
+    if (!all?.[1]) return;
+    homes.set(o, [s]); // this is looked for once
+    untracked(() => {
+      const here = where(s, o), other = all.map((x) => top(x) !== top(s) && where(x, o)).find(Boolean);
+      if (here && other)
+        hint(`One object is in two stores, as "${here}" and as "${other}". It is changed through the first one, and the second one does not hear of that. Keep only the id there, or a copy.`);
+    });
+  });
+}
+
 export const store = ((initial: any) => {
   untracked(() => checkRoot(initial));
-  return store0(initial);
+  const made = store0(initial);
+  untracked(() => watchHomes(storeOf(made)));
+  return made;
 }) as typeof store0;
 
 /**

@@ -28,7 +28,16 @@ export interface Step {
   back(undo: boolean): void;
 }
 
-const copy = (o: any): any => (Array.isArray(o) ? [...o] : Object.defineProperties({}, Object.getOwnPropertyDescriptors(o)));
+/** Puts these keys of `from` into `to`. It runs no getter. One by one is four times as fast as with all descriptors at once. */
+const put = (to: any, from: any, keys: string[]): any => {
+  for (const k of keys) {
+    const d = Object.getOwnPropertyDescriptor(from, k)!;
+    if (d.writable && k !== "__proto__") to[k] = d.value;
+    else Object.defineProperty(to, k, d);
+  }
+  return to;
+};
+const copy = (o: any, keys = Object.keys(o)): any => (Array.isArray(o) ? o.slice() : put({}, o, keys));
 const list = (v: any) => typeof v === "object" && v && !v[NODE] && isPlain(v);
 /** A Date as the text that is saved of it. */
 const day = (v: any) => (v instanceof Date ? v.toJSON() || v + "" : v);
@@ -37,21 +46,29 @@ const stays = (was: any, now: any) => typeof now === "function" && (was === unde
 
 /** Each object that was written, with its node, a copy from before, and the keys that it had then. */
 class Turn extends Map<any, [node: any, was: any, had: string[]]> implements Step {
+  /** The keys that were written, as long as this turn goes on. 0: it can be any of them. So not all of 10,000 keys are compared for one. */
+  wrote?: Map<any, Set<string> | 0> = new Map();
   constructor(private root: any) {
     super();
   }
-  note(n: any) {
-    if (this.has(n.o)) return;
-    const was = copy(n.o);
-    this.set(n.o, [n, was, Object.keys(was)]);
+  note(n: any, key?: string) {
+    const { o } = n, keys = this.wrote!.get(o);
+    if (!this.has(o)) {
+      const had = Object.keys(o);
+      this.set(o, [n, copy(o, had), had]);
+    }
+    if (key === undefined || key === "length") this.wrote!.set(o, 0); // length: what is behind it is gone too
+    else if (keys) keys.add(key);
+    else if (keys !== 0) this.wrote!.set(o, new Set([key]));
   }
   /** The keys that are different in `b`, or only the first one. It runs no getter. before: `a` is as it was before this turn. */
   differ(a: any, b: any, one?: number, before?: boolean, deep = 0): string[] {
     const out: string[] = [];
     // Two lists of another length are different, whatever is in them. In an object, `length` is a key like any other
-    for (const k of new Set(Array.isArray(a) && a.length !== b.length ? ["length"] : [...Object.keys(a), ...Object.keys(b)])) {
+    const keys = this.wrote?.get(b);
+    for (const k of Array.isArray(a) && a.length !== b.length ? ["length"] : keys && this.get(b)![1] === a ? keys : Object.keys(a).concat(Object.keys(b).filter((k) => !Object.hasOwn(a, k)))) {
       const x = raw(valueAt(a, k)), y = raw(valueAt(b, k));
-      if (!(k in a && k in b && this.same(x, y, before, deep)) && (!stays(x, y) || (!(k in a) && before && this.get(b)?.[2].includes(k))) && out.push(k) && one) break;
+      if ((k in a || k in b) && !(k in a && k in b && this.same(x, y, before, deep)) && (!stays(x, y) || (!(k in a) && before && this.get(b)?.[2].includes(k))) && out.push(k) && one) break;
     }
     return out;
   }
@@ -67,11 +84,13 @@ class Turn extends Map<any, [node: any, was: any, had: string[]]> implements Ste
     return [...this].flatMap(([o, [, was]]) => this.differ(was, o).map((k): [any, any, any] => [o, k, valueAt(o, k)]));
   }
   /** old: what was in the place of `v` before this turn, if `v` came in this turn. The two are compared then, not `v` with how it came. */
-  shows(v = this.root, old = v, seen = new Map<any, Set<any>>()): any {
-    const o = bare(v), from = bare(old), was = this.get(from)?.[1] || from, olds = seen.get(o); // seen: what it was compared with. It can be at two places
-    if (!list(o) || olds?.has(from)) return;
-    if (olds) olds.add(from);
-    else seen.set(o, new Set([from]));
+  shows(v = this.root, old = v, seen = new Map<any, any[]>()): any {
+    if (!v || typeof v !== "object") return;
+    const o = bare(v), from = bare(old), olds = seen.get(o); // seen: what it was compared with. It can be at two places
+    if (!list(o) || olds?.includes(from)) return;
+    if (olds) olds.push(from);
+    else seen.set(o, [from]);
+    const was = this.get(from)?.[1] || from;
     if (was !== o && this.differ(was, o, 1, true).length) return 1;
     return Object.keys(o).some((k) => this.shows(valueAt(o, k), valueAt(was, k), seen));
   }
@@ -96,14 +115,28 @@ class Turn extends Map<any, [node: any, was: any, had: string[]]> implements Ste
       const [n, was] = had;
       before(n); // for another history, this is a write like any other
       had[1] = copy(o);
-      if (Array.isArray(o)) o.length = 0;
-      for (const k in o) {
-        const now = valueAt(o, k);
-        if (stays(valueAt(was, k), now) && (undo || k in was || !had[2].includes(k))) was[k] = now;
-        delete o[k]; // all of them, for the same order as before
+      if (Array.isArray(o)) {
+        o.length = 0; // an empty place stays empty
+        o.length = was.length;
+        Object.assign(o, was);
+        wake(n);
+        continue;
       }
-      Object.defineProperties(o, Object.getOwnPropertyDescriptors(was));
-      wake(n);
+      const now = Object.keys(o);
+      for (const k of now) {
+        const v = valueAt(o, k);
+        if (stays(valueAt(was, k), v) && (undo || k in was || !had[2].includes(k))) was[k] = v;
+      }
+      const keys = Object.keys(was), at = now.findIndex((k, i) => k !== keys[i]), same = at < 0 ? now.length : at; // same: so many keys stand where they stood before
+      for (const k of now.slice(same)) delete o[k]; // for the same order as before
+      put(o, was, keys.slice(same));
+      for (const k of keys.slice(0, same)) {
+        const a = Object.getOwnPropertyDescriptor(was, k)!, b = Object.getOwnPropertyDescriptor(o, k)!;
+        if (Object.is(a.value, b.value) && a.get === b.get && a.set === b.set) continue;
+        Object.defineProperty(o, k, a);
+        wake(n, k);
+      }
+      if (same < now.length || same < keys.length) wake(n);
     }
   }
 }
@@ -151,7 +184,7 @@ export class History<T = any> {
     const open = () => +!!(now && !G.out && now.open());
     /** Who reads `canUndo` and so on has to look again. */
     const news = () => (G.gen++, due(cell));
-    const note = (n: any) => {
+    const note = (n: any, key?: string) => {
       if (going && !G.out) return; // what a subscriber writes in answer to undo() is no step
       if (!outwards(n.s, (x) => x === s)) return; // it is only near this store, in a larger one
       if (!now) {
@@ -159,7 +192,7 @@ export class History<T = any> {
         kind = input?.eventPhase ? "di".indexOf(input.inputType?.[0]) + 1 : 0;
         news();
       }
-      now.note?.(n);
+      now.note?.(n, key);
     };
     /** Everybody has heard of this turn. */
     const end = () => {
@@ -197,6 +230,7 @@ export class History<T = any> {
         steps[at - 1]?.join(turn);
         steps[at]?.join(turn);
       }
+      turn.wrote = undefined; // jods/persist can change a step, and another turn can come to it
       now = 0;
       news();
     };

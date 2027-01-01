@@ -500,6 +500,8 @@ D'autres fenêtres, iframes et workers marchent sans serveur, avec un `Broadcast
 
 `jods/i18n` : gardez la langue et les textes dans un store, et appelez `t("hello")` pendant le rendu. Il met aussi en forme les dates, l'argent et les pluriels. Un texte manquant vient de la langue `fallback`, ou affiche sa clé. [Plus](./i18n)
 
+**Quand le navigateur traduit la page,** comme le propose Chrome, tout continue comme avant : les textes changent et le focus reste. Seule une liste de textes, `${s.tags}`, reste comme elle était : écrivez `${s.tags.join(", ")}`, ou un élément pour chacun. Pour un nom ou un code, utilisez `translate="no"`.
+
 ### Comment utiliser jods avec les loaders, les actions et les formulaires de React Router ou Remix ? {#loaders}
 
 Ce qui est sur le serveur passe par le `loader` et l'`action` d'une route, sans jods. Un brouillon, ou ce qui est ouvert sur la page, va dans un `store()`, et `useJods()` de `jods/react` le lit. [Un formulaire avec brouillon, et un store pour plusieurs pages](./guides/remix-react-router). À partir de la 5.0, `jods/react-router` et `jods/remix` n'existent plus : [quoi utiliser maintenant](./guides/remix-react-router#from-version-4)

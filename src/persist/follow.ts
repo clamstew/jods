@@ -3,7 +3,7 @@ import { bare, NODE, raw, valueAt, wake } from "../core/store/engine";
 
 export const text = JSON.stringify;
 /** 1: an object, 2: a list, 0: anything else */
-const kind = (v: any) => (v && typeof v === "object" ? 1 + +Array.isArray(v) : 0);
+export const kind = (v: any) => (v && typeof v === "object" ? 1 + +Array.isArray(v) : 0);
 
 /** The list `mine` with what was changed from `was` to `now`: what came, what went, and the new order if there is one. */
 const both = (mine: any[], was: any[], now: any[]): any[] => {
@@ -52,7 +52,7 @@ export const also = (step: any, turn: any, steps: any[]): void => {
 
 /**
  * Changes in `to` what is different between `was` and `now`. What is the same in both stays there as it is, so what was changed
- * there since stays too. Without `was`, a key that `now` does not have stays: it can be new in the code.
+ * there since stays too. Without `was`, a key that `now` does not have stays: it can be new in the code. Not in the rows of a list.
  * flat: only in `to` itself. What is inside may be in use somewhere else.
  */
 export const follow = (to: any, was: any, now: any, flat?: boolean): void => {
@@ -64,7 +64,7 @@ export const follow = (to: any, was: any, now: any, flat?: boolean): void => {
     const [here, had, is] = rows;
     is.forEach((row, id) => {
       if (!here.has(id) || text(had.get(id)) === text(row)) return;
-      if (!flat && kind(row) && kind(row) === kind(here.get(id))) follow(here.get(id), was && had.get(id), row);
+      if (!flat && kind(row) && kind(row) === kind(here.get(id))) follow(here.get(id), had.get(id), row);
       else here.set(id, row); // it was a text, and is a row now, or the other way
     });
     now = both([...here.keys()], [...had.keys()], [...is.keys()]).map((id) => here.get(id) ?? is.get(id));
@@ -77,8 +77,9 @@ export const follow = (to: any, was: any, now: any, flat?: boolean): void => {
       const { value, get } = Object.getOwnPropertyDescriptor(bare(to), k) || {}, a = was?.[k], b = now[k];
       // A getter and a computed value are no data. And a place that is gone here stays so, or there would be a gap before it
       if (text(a) === text(b) || (list && was?.length === now.length && +k >= to.length) || get || value?.[COMPUTED_SYMBOL] || k === "__proto__") continue;
-      if (!flat && kind(b) && kind(b) === kind(value)) follow(to[k], a, b);
-      else if (k in now) to[k] = b;
+      // With another id it is another row. The one that is here can be in a list too, so it stays as it is
+      if (!flat && kind(b) && kind(b) === kind(value) && b.id === value.id) follow(to[k], a, b);
+      else if (Object.hasOwn(now, k)) to[k] = b;
       else delete to[k];
     }
   }
