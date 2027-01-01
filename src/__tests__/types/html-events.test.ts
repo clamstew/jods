@@ -22,6 +22,8 @@ describe("html: types of event handlers", () => {
       @keydown=${(e) => e.key === "Enter"}
       @pointerdown=${({ clientX }) => clientX + 1}
       @pick=${(e) => e.detail.id}
+      @input=${(e) => e.data}
+      @submit=${(e) => e.submitter}
       @x=${(e) => expectTypeOf(e.preventDefault).toEqualTypeOf<() => void>()}
     ></form>`;
     const typo = (): void => {

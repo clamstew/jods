@@ -20,7 +20,7 @@ const jodsRender: unique symbol = Symbol.for("jods.render") as never;
  * `e => state.draft = e.target.value`.
  */
 export type HtmlValue =
-  | ((event: Event & KeyboardEvent & PointerEvent & CustomEvent & DragEvent & { target: any; currentTarget: any }) => unknown)
+  | ((event: Event & KeyboardEvent & PointerEvent & CustomEvent & DragEvent & InputEvent & SubmitEvent & { target: any; currentTarget: any }) => unknown)
   // The rest is `unknown`, spelled so that it keeps the type of `event`.
   // eslint-disable-next-line @typescript-eslint/no-empty-object-type
   | {}
