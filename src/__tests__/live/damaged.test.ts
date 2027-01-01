@@ -127,6 +127,27 @@ describe("damaged saved JSON (#748)", () => {
     stop();
   });
 
+  it.each(["{bad", '{"all":1,"ops":0}'])("backs up a damaged storage event %s before the next save", (raw) => {
+    const d = device(), a = open(d, { n: 1 }, key), b = open(d, { n: 1 }, key);
+    a.s.n = 4;
+    flush();
+    d.hear();
+    const [name] = liveLines(d)[0];
+    d.data.set(name, raw);
+    const ev = new StorageEvent("storage", { key: name, newValue: raw });
+    Object.defineProperty(ev, "storageArea", { value: b.storage });
+    window.dispatchEvent(ev);
+    expect(d.data.get(key + ".backup")).toBe(raw);
+    b.s.n = 5;
+    flush();
+    expect(d.data.get(key + ".backup")).toBe(raw);
+    expect(liveLines(d).map(([, value]) => value)).not.toContain(raw);
+    const again: any = store({ n: 1 });
+    const stop = persist(again, key, b.storage);
+    expect(json(again)).toEqual({ n: 5 });
+    stop();
+  });
+
   it("still loads a later line when onError throws", () => {
     const d = device(), a = open(d, { n: 1 }, key);
     a.s.n = 4;
