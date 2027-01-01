@@ -16,7 +16,7 @@ export function arrange<Row>(
 ): void {
   let focused = -1, focus: any; // focused: the row with the focus
   if (places.length && parent.contains((focus = parent.getRootNode().activeElement)))
-    rows.forEach((row, i) => places[i] >= 0 && each(row, (node) => node.contains(focus) && (focused = i), parent));
+    for (let i = 0; i < rows.length; i++) if (places[i] >= 0) each(rows[i], (node) => node.contains(focus) && (focused = i), parent);
   // best[n]: where the best run of n + 1 rows starts, as [row, place, the next one of that run]
   const best: any[] = [];
   for (let i = rows.length; i--; ) {

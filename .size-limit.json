@@ -21,7 +21,7 @@
       "dist/html.js": "{ html }"
     },
     "gzip": true,
-    "limit": "7.15 kB"
+    "limit": "7.14 kB"
   },
   {
     "name": "history entry",
@@ -80,7 +80,7 @@
     "path": "dist/web.js",
     "import": "{ store, JodsElement, html }",
     "gzip": true,
-    "limit": "7.15 kB"
+    "limit": "7.13 kB"
   },
   {
     "name": "element entry",
@@ -125,21 +125,21 @@
     "path": "dist/html.js",
     "import": "{ html, render }",
     "gzip": true,
-    "limit": "3.85 kB"
+    "limit": "3.83 kB"
   },
   {
     "name": "html/hydrate entry",
     "path": "dist/html-hydrate.js",
     "import": "{ html, render }",
     "gzip": true,
-    "limit": "4.88 kB"
+    "limit": "4.87 kB"
   },
   {
     "name": "list entry",
     "path": "dist/list.js",
     "import": "*",
     "gzip": true,
-    "limit": "856 B"
+    "limit": "840 B"
   },
   {
     "name": "batch entry",

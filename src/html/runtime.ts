@@ -380,8 +380,6 @@ const content = (end: any, value: any, svg: boolean): unknown => {
       b--;
       e--;
     } else if (
-      b - a > 1 &&
-      e - a > 1 &&
       old[a].k != null &&
       old[b - 1].k != null &&
       same(old[a], list[e - 1]) &&

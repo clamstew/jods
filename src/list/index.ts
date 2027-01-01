@@ -84,19 +84,11 @@ export function reconcileList<T, N extends Element | Text = Element>(
       tail = tail.previousSibling;
       b--;
     }
-    if (b - a > 1 && nodes[a] === tail && nodes[b - 1] === cur) {
-      let mid: ChildNode | null = cur.nextSibling;
-      let ok = true;
-      for (let i = a + 1; i < b - 1; i++) {
-        if (mid !== nodes[i]) {
-          ok = false;
-          break;
-        }
-        mid = mid.nextSibling;
-      }
-      if (ok && mid === tail) {
-        const afterB = tail.nextSibling;
-        const put = (node: Node, before: Node | null) =>
+    if (nodes[a] === tail && nodes[b - 1] === cur) {
+      let mid: ChildNode | null = cur.nextSibling, i = a + 1; // mid, i: walk the rows between the two swapped ones
+      for (; i < b - 1 && mid === nodes[i]; i++) mid = mid!.nextSibling;
+      if (i === b - 1 && mid === tail) {
+        const afterB = tail.nextSibling, put = (node: Node, before: Node | null) =>
           (parent as any)[(parent as any).moveBefore ? "moveBefore" : "insertBefore"](node, before);
         put(tail, cur);
         if (a + 1 < b - 1) put(cur, afterB);
