@@ -26,22 +26,6 @@ export type { Store, StoreState, StoreData } from "./core";
  *
  * @template T - Type of the store state
  * @param store - Jods store to subscribe to
- * @returns Current state with computed properties available
- *
- * @remarks
- * IMPORTANT: Computed properties are returned as functions that must be
- * called to access their values. For example:
- *
- * ```tsx
- * const state = useJods(userStore);
- *
- * // Access a regular property
- * const name = state.name;
- *
- * // Access a computed property (must be called)
- * const fullName = typeof state.fullName === 'function'
- *   ? state.fullName()
- *   : state.fullName;
- * ```
+ * @returns Tracked store view; read properties and computed values directly (`state.fullName`).
  */
 export { useJods } from "./frameworks/preact/useJodsPreact";
