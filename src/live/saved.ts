@@ -17,23 +17,26 @@ export const saved = (key: string, storage?: Storage, onError?: (error: unknown)
   let hold = 0; // damaged and not written over yet: wait until something is changed here
   const all = () => hear({ data: '{"hi":1}' });
   const hurt = (raw: string, e: unknown): void => {
+    const err = e instanceof Error ? e : Error(typeof e === "string" ? e : "damaged saved line");
     try {
       if (disk().getItem(key + ".backup") == null) disk().setItem(key + ".backup", raw);
     } catch {}
-    console.error(`[jods] "${key}" has a damaged line on this device.`, e);
+    console.error(`[jods] "${key}" has a damaged line on this device.`, err);
     if (process.env.NODE_ENV !== "production") console.warn(`[jods] "${key}.backup"`);
-    if (onError) onError(e);
+    try {
+      if (onError) onError(err);
+    } catch {}
   };
   const broken = (data: string): boolean => {
     try {
       const m = read(data), bad = (ops?: any) => ops && (!Array.isArray(ops) || ops.some((op: any) => !Array.isArray(op) || typeof op[1] !== "string" || !Array.isArray(op[2])));
-      return !m || typeof m !== "object" || Array.isArray(m) || bad(m.ops) || bad(m.sure) || bad(m.out);
+      return !m || typeof m !== "object" || Array.isArray(m) || bad(m.ops) || bad(m.sure) || bad(m.out) || (m.done && (!Array.isArray(m.done) || m.done.some((row: any) => !Array.isArray(row)))) || !(m.hi || m.all || m.ops || m.sure || m.out || m.done || m.of || m.at != null || m.from != null || m.ahead != null);
     } catch {
       return true;
     }
   };
   const take = (data: string): void => {
-    if (broken(data)) throw 0;
+    if (broken(data)) throw Error("damaged saved line");
     hear({ data });
   };
   /** Takes in what is there and not known yet. First what has everything: in the rest can be what that tab did not know. */
@@ -65,12 +68,11 @@ export const saved = (key: string, storage?: Storage, onError?: (error: unknown)
       lines.add(name!);
       const data = emptied ? quiet(newValue) : newValue;
       try {
-        if (broken(data)) throw 0;
+        take(data);
       } catch (e) {
+        if (!broken(data)) throw e; // a valid line that could not be applied still reaches the page
         hurt(newValue, e);
-        return;
       }
-      take(data);
     }
   };
   // Not every browser tells a page in its cache what other pages have saved. So look when it comes back

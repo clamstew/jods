@@ -45,7 +45,7 @@
     "path": "dist/live.js",
     "import": "*",
     "gzip": true,
-    "limit": "9.97 kB"
+    "limit": "10.04 kB"
   },
   {
     "name": "live/server entry",
@@ -66,7 +66,7 @@
       "dist/live.js": "{ persist, sync }"
     },
     "gzip": true,
-    "limit": "12.04 kB"
+    "limit": "12.11 kB"
   },
   {
     "name": "stream entry",

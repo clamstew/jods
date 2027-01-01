@@ -27,6 +27,8 @@ describe("damaged saved JSON (#748)", () => {
     ['"x"', "string"],
     ["true", "boolean"],
     ['{"ops":[{}]}', "bad ops"],
+    ['{"done":123}', "done is not a list"],
+    ["{}", "empty object"],
   ])("backs up %s (%s) and does not overwrite it on load", (raw) => {
     const d = device();
     d.data.set("jods:abc/" + key, raw);
@@ -37,6 +39,7 @@ describe("damaged saved JSON (#748)", () => {
     expect(d.data.get(key + ".backup")).toBe(raw);
     expect(d.data.get("jods:abc/" + key)).toBe(raw); // still there until the user changes something
     expect(errors.length).toBeGreaterThan(0);
+    expect(errors[0]).toBeInstanceOf(Error);
     s.n = 2;
     flush();
     stop();
@@ -60,5 +63,40 @@ describe("damaged saved JSON (#748)", () => {
     flush();
     expect(d.data.get(key + ".backup")).toBe("{bad");
     expect(b.s.n).toBe(4);
+  });
+
+  it("does not throw when a storage event has done that is not a list", () => {
+    const d = device(), a = open(d, { n: 1 }, key), b = open(d, { n: 1 }, key);
+    a.s.n = 4;
+    flush();
+    d.hear();
+    const [name] = liveLines(d)[0];
+    const raw = '{"done":123}';
+    d.data.set(name, raw);
+    const ev = new StorageEvent("storage", { key: name, newValue: raw });
+    Object.defineProperty(ev, "storageArea", { value: b.storage });
+    const seen = vi.fn();
+    window.addEventListener("error", seen);
+    window.dispatchEvent(ev);
+    window.removeEventListener("error", seen);
+    expect(seen).not.toHaveBeenCalled();
+    flush();
+    expect(d.data.get(key + ".backup")).toBe(raw);
+    expect(b.s.n).toBe(4);
+  });
+
+  it("still loads a later line when onError throws", () => {
+    const d = device(), a = open(d, { n: 1 }, key);
+    a.s.n = 4;
+    flush();
+    d.data.set("jods:0/" + key, '{"done":123}');
+    const t = d.tab(), s: any = store({ n: 1 });
+    const stop = persist(s, key, t.storage, () => {
+      throw Error("onError");
+    });
+    expect(json(s)).toEqual({ n: 4 });
+    expect(d.data.get(key + ".backup")).toBe('{"done":123}');
+    expect(d.data.get("jods:0/" + key)).toBe('{"done":123}');
+    stop();
   });
 });
