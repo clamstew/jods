@@ -212,6 +212,7 @@ export const record = (store: any): Recorder => {
 const make = (store: any): Recorder => {
   const own: StoreSource = store[NODE].s, copies = new WeakMap<object, Copy>(), stands = new WeakMap<Op, Op>(); // stands: undo() made this change, to bring that one back
   const wait = new Set<Op>();
+  const kept = new Set<Op>(); // a write of this tab that a later write of this tab replaced, before the server answered
   let queue: Op[] = []; // our own changes that nobody has yet
   let round = 0, marks = 0, turns: Turn[] = [], busy = 0, dry: any[][] | undefined, first: any; // dry: only the places that are different. first: what we began with. A server can know less
 
@@ -369,7 +370,10 @@ const make = (store: any): Recorder => {
       p = kid(p, step);
     }
     if (!later(op, p.o)) return false;
-    if (p.o && (!shared(r) || p.o[1] === op[1])) wait.delete(p.o); // another tab's pending write stays until that later op is confirmed or refused
+    if (p.o && (!shared(r) || p.o[1] === op[1])) {
+      if (shared(r) && wait.has(p.o)) kept.add(p.o); // this tab replaced its own write: put it back if the later one is refused
+      wait.delete(p.o); // another tab's pending write stays until that later op is confirmed or refused
+    }
     p.o = op;
     prune(p, (x) => later(x, op));
     r.count = Math.max(r.count, op[0]);
@@ -579,6 +583,7 @@ const make = (store: any): Recorder => {
           delete p!.o;
         }
         for (const had of wait) if (sameOut(had, op)) wait.delete(had);
+        for (const had of kept) if (sameOut(had, op)) kept.delete(had);
       }
       for (const op of ops) {
         if (op[2].includes("__proto__") || r.out.some((had) => sameOut(had, op))) continue;
@@ -589,7 +594,18 @@ const make = (store: any): Recorder => {
         } else if (sure && (old && !later(old, op) ? wait.delete(old) : wait.size && r.under.add(op))) known.push(op);
         else if (!sure && shared(r) && old && later(old, op) && [...wait].some((had) => same(had, old))) wait.add(op); // keep a pending loser until the later op is confirmed or refused
       }
-      if (no[0]) for (const op of [...wait]) if (put(op)) fresh.push(op); // the refused op is gone: a pending loser can count again
+      if (no[0]) {
+        for (const op of [...kept].sort((a, b) => (later(b, a) ? 1 : -1))) if (put(op)) {
+          fresh.push(op);
+          if (!r.host) wait.add(op);
+          kept.delete(op);
+        }
+        for (const op of [...wait]) if (put(op)) fresh.push(op); // the refused op is gone: a pending loser can count again
+      }
+      if (sure) for (const had of [...kept]) {
+        const now = r.place(had[2])?.o;
+        if (now && !later(had, now) && !wait.has(now)) kept.delete(had); // a later write that is still waiting can still be refused
+      }
       if (sure) for (const had of [...wait]) {
         const now = r.place(had[2])?.o;
         if (now && !later(had, now) && ![...wait].some((op) => same(op, now))) wait.delete(had);
