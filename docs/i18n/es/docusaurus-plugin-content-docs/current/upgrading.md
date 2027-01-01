@@ -34,7 +34,7 @@ Estos lanzan un error, y TypeScript los muestra:
 | Una línea que necesita lo que un suscriptor hizo por la línea anterior | El suscriptor aún no se ha ejecutado. Llama a `flush()` de `jods` en medio. Ejecuta todos los suscriptores y dibuja todos los elementos al momento. Los tests son los que más lo necesitan |
 | `todos.count = 1; stop();` | El suscriptor ya no se entera de ese cambio. Si debe enterarse, llama a `flush()` antes de `stop()` |
 | `try { todos.count = 1 } catch …`, para un error en un suscriptor | La asignación ya no lo lanza. Está en la consola, y los demás suscriptores se ejecutan |
-| Dos suscriptores que escriben lo que el otro lee | Tras 100 ejecuciones cada uno se detienen. Los dos se ejecutan 200 veces en total. La consola muestra `[jods] Subscribers answer each other again and again.` En la versión 6 se detenían sin mensaje |
+| Dos suscriptores que escriben lo que el otro lee | Se detiene después de 100 rondas en un flush e imprime un console.error. En la versión 6 se detenían sin mensaje |
 | Una ejecución de `onUpdate()` que no lee nada, como en `if (paused) return` | Sigue el store entero, así que una escritura posterior aún la ejecuta. En la versión 6 una ejecución posterior así conservaba las claves que había leído antes |
 | `store = todos` o `stores = [todos]` en un elemento | Bórralo. Un elemento sigue lo que lee su `render()` |
 | Una variable normal en `render()`, como en `if (!ready) return null` | Si `render()` no lee nada de un store, nada lo vuelve a dibujar. Pon `ready` en un store, o llama a `this.update()` |

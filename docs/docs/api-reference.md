@@ -98,7 +98,7 @@ const light = store({ on: false });
 - **To see what changed,** keep the last `json()`, as in [this example](/examples#-basic-usage).
 - **An error in one callback** does not stop the others, or the code that made the change. It is in the console.
 - **Something that is not a store:** the callback runs once. If it throws, `onUpdate()` throws at once. Version 6 logged the error instead.
-- **Subscribers that write to each other** stop after 100 runs each. Two that write what the other reads run 200 times in all. Then the console shows `[jods] Subscribers answer each other again and again.`
+- **Subscribers that write to each other** stop after 100 rounds in one flush and print a console.error.
 
 ### ⏱️ `flush()` {#flush}
 

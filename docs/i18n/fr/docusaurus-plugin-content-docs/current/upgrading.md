@@ -34,7 +34,7 @@ Ceux-ci lèvent une erreur, et TypeScript les montre :
 | Une ligne qui a besoin de ce qu'un abonné a fait pour la ligne d'avant | L'abonné ne s'est pas encore exécuté. Appelez `flush()` de `jods` entre les deux. Il exécute tous les abonnés et dessine tous les éléments tout de suite. Ce sont les tests qui en ont le plus besoin |
 | `todos.count = 1; stop();` | L'abonné n'apprend plus ce changement. S'il doit l'apprendre, appelez `flush()` avant `stop()` |
 | `try { todos.count = 1 } catch …`, pour une erreur dans un abonné | L'affectation ne la lève plus. Elle est dans la console, et les autres abonnés s'exécutent |
-| Deux abonnés qui écrivent ce que l'autre lit | Après 100 exécutions chacun, ils s'arrêtent. Les deux s'exécutent 200 fois en tout. La console affiche `[jods] Subscribers answer each other again and again.` Dans la version 6, ils s'arrêtaient sans message |
+| Deux abonnés qui écrivent ce que l'autre lit | S'arrête après 100 tours dans un flush et affiche un console.error. Dans la version 6, ils s'arrêtaient sans message |
 | Une exécution de `onUpdate()` qui ne lit rien, comme dans `if (paused) return` | Elle suit tout le store, donc une écriture plus tard l'exécute encore. En version 6, une exécution plus tardive de ce genre gardait les clés qu'elle avait lues avant |
 | `store = todos` ou `stores = [todos]` dans un élément | Supprimez-le. Un élément suit ce que lit son `render()` |
 | Une variable ordinaire dans `render()`, comme dans `if (!ready) return null` | Si `render()` ne lit rien dans un store, rien ne le redessine. Mettez `ready` dans un store, ou appelez `this.update()` |
