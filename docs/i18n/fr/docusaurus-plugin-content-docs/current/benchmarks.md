@@ -7,7 +7,7 @@ sidebar_position: 3
 Quelle est la vitesse de jods à côté de Preact, Lit, Valtio et Zustand ?
 
 - **Sur la page,** jods dessine 1 000 lignes en 36 ms, Preact en 37 ms et Lit en 36 ms. À la main, cela prend 34 ms. Pour les petits changements, jods prend au plus 0.9 ms de plus que le plus rapide des autres. Quand une ligne sur dix change, il prend 1 ms de plus, et 2 ms de plus pour ajouter 1 000 lignes. Inverser l'ordre prend 38 ms avec jods, et 36 ms avec Preact `memo`, Preact signals et Lit.
-- **Dans le store,** jods est 3,7 fois plus rapide que Valtio pour copier et pour les valeurs calculées, et à peu près aussi rapide pour les changements simples. Valtio est 1,4 fois plus rapide pour les changements en profondeur. Avec 100 abonnés sur un store, jods est le plus lent des quatre, et Valtio est 6 fois plus rapide. Preact signals est le plus rapide pour les valeurs calculées, 13 fois plus que jods, et dans un batch, 6 fois plus.
+- **Dans le store,** les nombres de la 7.0 sont en attente. Dans la mesure précédente, jods est 3,7 fois plus rapide que Valtio pour copier et pour les valeurs calculées, et à peu près aussi rapide pour les changements simples. Valtio est 1,4 fois plus rapide pour les changements en profondeur. Avec 100 abonnés sur un store, jods est le plus lent des quatre, et Valtio est 6 fois plus rapide. Preact signals est le plus rapide pour les valeurs calculées, 13 fois plus que jods, et dans un batch, 6 fois plus.
 - **Zustand et Preact signals** sont encore plus rapides pour les changements simples. Ils en font moins : ils ne suivent pas ce que vous changez dans un objet.
 - **En taille et en mémoire,** le tableau ci-dessous demande 7.48 kB de code avec jods. Preact et signals demandent 8.56 kB. Preact seul demande 5.84 kB et Lit 7.07 kB. Quand il est ouvert, jods prend 0.7 MB et Lit 0.8 MB, le moins de mémoire des bibliothèques.
 
@@ -66,6 +66,8 @@ Cette exécution n'a pas mesuré Firefox, WebKit, la vitesse du store, ni la tai
 
 ## Dans le store {#store}
 
+Les nombres du store de la 7.0 sont en attente. Le tableau ci-dessous reste la mesure précédente.
+
 Seulement l'état, sans page, dans Node. Nombre de fois par seconde. **Plus, c'est mieux.**
 
 |  | jods | Valtio | Zustand | Preact signals |
@@ -88,6 +90,8 @@ Seulement l'état, sans page, dans Node. Nombre de fois par seconde. **Plus, c'e
 - **Avec 100 abonnés,** Zustand, Valtio et Preact signals sont beaucoup plus rapides. jods en fait plus à chaque appel : il note à nouveau ce que lit chaque abonné, pour n'appeler ensuite que ceux qu'un changement concerne. Valtio et Zustand appellent seulement chaque fonction, et Preact signals note seulement que le signal a été lu. Un changement avec 100 abonnés prend environ 0,02 ms avec jods.
 
 ## jods au fil du temps {#versions}
+
+Les nombres du store de la 7.0 sont en attente. Les lignes du store ci-dessous restent la mesure précédente. Les lignes de la page ci-dessous sont aussi cette mesure précédente, pas le tableau de page de la 7.0 ci-dessus.
 
 | | 3.4 | 4.0 | 4.10 | 5.0 |
 | --- | ---: | ---: | ---: | ---: |
