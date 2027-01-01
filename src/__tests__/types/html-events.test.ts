@@ -24,6 +24,15 @@ describe("html: types of event handlers", () => {
       @pick=${(e) => e.detail.id}
       @x=${(e) => expectTypeOf(e.preventDefault).toEqualTypeOf<() => void>()}
     ></form>`;
+    const typo = (): void => {
+      void html`<form
+        @submit=${(e) => {
+          // @ts-expect-error a typing mistake is not a method of the event
+          e.preventDefualt();
+        }}
+      ></form>`;
+    };
+    expect(typeof typo).toBe("function");
   });
 
   it("still takes handlers with a type, and handlers without an event", () => {
