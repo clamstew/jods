@@ -62,8 +62,19 @@ describe("onUpdate", () => {
   });
 
   it("runs once for something that is not a store", () => {
-  const fn = vi.fn();
+    const fn = vi.fn();
     onUpdate({ a: 1 }, fn)();
     expect(fn).toHaveBeenCalledTimes(1);
+  });
+
+  it("throws at once when the callback of something that is not a store throws", () => {
+    const print = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(() => {
+      onUpdate({ a: 1 }, () => {
+        throw new Error("no");
+      });
+    }).toThrow("no");
+    expect(print).not.toHaveBeenCalled();
+    print.mockRestore();
   });
 });
