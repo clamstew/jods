@@ -25,9 +25,10 @@ describe("a number in a field", () => {
     expect(field("", 0, "number", true).sets).toEqual([]);
   });
   it("does not write NaN again, as that takes a minus away in valueAsNumber", () => {
-    const root = document.createElement("div"), sets: number[] = [];
+    const root = document.body.appendChild(document.createElement("div")), sets: number[] = [];
     const view = (n: number) => render(root, html`<input type="number" .valueAsNumber=${n} />`);
     view(1);
+    root.querySelector("input")!.focus();
     let now = NaN; // somebody typed "-"
     Object.defineProperty(root.querySelector("input")!, "valueAsNumber", { get: () => now, set: (n) => sets.push((now = n)) });
     view(NaN);
@@ -35,6 +36,11 @@ describe("a number in a field", () => {
     expect(sets).toEqual([]);
     view(-5);
     expect(sets).toEqual([-5]);
+    view(NaN);
+    root.querySelector("input")!.blur();
+    view(NaN); // a button has emptied it
+    expect(sets).toEqual([-5, NaN, NaN]);
+    root.remove();
   });
   it("shows the number when nobody is in the field: a button has set it to 0", () => {
     expect(field("", 0, "number", true, false).sets).toEqual([0]); // a "-" stands there
