@@ -102,9 +102,9 @@ const parse = (strings: TemplateStringsArray, svg: boolean): Template => {
   all.innerHTML = svg ? `<svg>${code}</svg>` : code;
 
   /** Makes a Template of what is in `from`. */
-  const build = (from: HTMLTemplateElement, svg?: boolean): Template => {
+  const build = (root: any, svg?: boolean): Template => {
     const parts: Part[] = [], late: Part[] = [];
-    let root: any = from.content, key = strings.length, first = true; // first: no element yet
+    let key = strings.length, first = true; // first: no element yet
     const box = svg ? root.firstChild : root;
     const hole = (i: number, parent: Node, g?: (v: readonly unknown[]) => unknown): Text => {
       const el = document.createTextNode("");
@@ -117,10 +117,9 @@ const parse = (strings: TemplateStringsArray, svg: boolean): Template => {
           // The first element has the key of the template. Further inside, a new key makes the element
           // again: it gets a hole and a Template of its own.
           if (!first && node.getAttribute("key")?.replace(MARK, "") === "") {
-            const alone = document.createElement("template");
-            alone.content.append(node.cloneNode(true));
+            const alone = root.cloneNode();
+            alone.append(parent.replaceChild(hole(0, parent, (v) => new Result(inner, v)), node));
             const inner = build(alone);
-            parent.replaceChild(hole(0, parent, (v) => new Result(inner, v)), node);
             continue;
           }
           for (const name of node.getAttributeNames()) { // not `attributes`: in a form that can be the field with that name
@@ -137,8 +136,8 @@ const parse = (strings: TemplateStringsArray, svg: boolean): Template => {
                 i,
                 t,
                 n: real.replace(/^[.?@]/, ""),
-                g: b.join("") !== b[1] && ((v: any, lists?: number) => (lists ? b.some((x: any, i: number) => i % 2 && Array.isArray(v[x])) : b.reduce((all: string, x: any, i: number) => all + `${i % 2 ? text(v[x]) : x}`, ""))),
-                live: field ? (x: any) => `${text(x)}` : /^\?(checked|selected)$/.test(name) && Boolean,
+                g: b.join("") !== b[1] && ((v: any) => b.map((x: any, i: number) => (i % 2 ? text(v[x]) : x)).join("")),
+                live: field ? text : /^\?(checked|selected)$/.test(name) && Boolean,
                 el: node,
               });
             }
@@ -148,7 +147,7 @@ const parse = (strings: TemplateStringsArray, svg: boolean): Template => {
         }
         // Values in a comment are dropped. And in these elements: only text can stand there. In an <svg>,
         // a title and a style are like any other, and their names have small letters.
-        else if (node.nodeType === 8 ? !node.data.startsWith("jods:") : /^(TEXTAREA|TITLE|STYLE|SCRIPT)$/.test(parent.tagName))
+        else if (node.nodeType === 8 ? !node.data.startsWith("jods:") : /^[ST]/.test(parent.tagName))
           node.data = node.data.replace(MARK, "");
         else node.replaceWith(...node.data.split(MARK).flatMap((text: string, i: number) => (i % 2 ? hole(+text, parent) : text || [])));
       }
@@ -160,15 +159,16 @@ const parse = (strings: TemplateStringsArray, svg: boolean): Template => {
     if (root.firstChild?.data === "" && strings !== TEXT) root.prepend("");
     // Most rows are one element, and that is faster to insert than a fragment. Not with a component: it
     // could leave the page while it is inserted.
-    if (!up && root.childNodes.length === 1) root = root.firstChild;
+    const start = root.firstChild;
+    if (!up && root.childNodes.length === 1) root = start;
     parts.push(...late);
     for (const p of parts) {
       p.at = [];
-      for (let n = p.el, before; n !== root; n = before || n.parentNode) p.at.unshift(!(before = n.previousSibling));
+      for (let n = p.el, before; n !== start; n = before || n.parentNode) p.at.unshift(!(before = n.previousSibling));
     }
     return { root, key, parts, up, field: parts.some((p) => p.live) };
   };
-  return build(all, svg);
+  return build(all.content, svg);
 };
 const template = (s: any, svg: boolean): Template => {
   const all = templates[+svg];
@@ -193,14 +193,13 @@ export class Inst {
     const t = (this.t = template(result.strings, svg)), root: any = (this.root = t.root.cloneNode(true));
     this.s = result.strings;
     this.k = result.values[t.key] ?? undefined;
-    this.v = [];
     const own: Node[] = [];
     // One by one is much faster than [...root.childNodes].
     for (let n = root.nodeType === 11 ? root.firstChild : root; n; n = n.nextSibling) own.push(n);
     this.n = own.slice(); // push() makes space for 16 more, and there can be many rows
     // It needs a node to have a place among others.
     if (!top && !this.n[0]) root.append((this.n[0] = document.createTextNode("")));
-    this.at = t.parts.map((p) => p.at!.reduce((n, down) => (down ? n.firstChild : n.nextSibling), root));
+    this.at = t.parts.map((p) => p.at!.reduce((n: any, down) => (down ? n.firstChild : n.nextSibling), this.n[0]));
     // After the nodes are found: an element may add children of its own now.
     if (t.up && document.adoptNode) {
       document.adoptNode(root);
@@ -220,23 +219,23 @@ export class Inst {
   set(v: readonly any[], first?: number, typed?: (el: any, n: string) => boolean): unknown {
     const old = this.v, w = (this.w ||= []), { parts, field } = this.t, all = first || this.e; // e: it ended with an error, so not every place shows what is in `v`
     // had: what the fields show now. Later the options of a <select> can be others, and then the browser chooses one of them by itself
-    const had = field && !first && (this.e || v.some((x, i) => typeof x !== "function" && (x !== old[i] || Array.isArray(x)))) && parts.map((p, i) => p.live && this.at[i][p.n]);
+    const had = field && !first && (all || v.some((x, i) => typeof x !== "function" && (x !== old[i] || Array.isArray(x)))) && parts.map((p, i) => p.live && this.at[i][p.n]);
     this.v = v;
     this.e = 1;
     for (let i = 0; i < parts.length; i++) {
-      const { i: hole, t, n, g, live } = parts[i], el = this.at[i], was = !all && (g ? g(old) : old[hole]); // was: not after an error, as the text of the old value can be the error
-      let x = g ? g(v) : v[hole];
+      const { i: hole, t, n, g, live } = parts[i], el = this.at[i], was = !all && (g ? w[i + parts.length] : old[hole]); // was: not after an error, as the text of the old value can be the error
+      let x = g ? (w[i + parts.length] = g(v)) : v[hole];
       const one = had && live && el.type === "select-one"; // where several can be chosen, `value` is only the first of them
       // A property is compared with what the element has now: someone may have typed. A list can have changed inside
-      if (!all && t !== "." && x === was && !Array.isArray(x) && !(x && x.strings) && !one && !(g && g(v, 1))) continue; // a list in the middle of a text is in `was` as it is now. A template can have a list in it, also one that is made only once
+      if (!all && t !== "." && x === was && !Array.isArray(x) && !x?.strings && !one) continue; // a list in the middle of a text is in `was` as it is now. A template can have a list in it, also one that is made only once
       if (t === "@") {
         const is = typeof x === "function";
         if (all || is !== (typeof was === "function")) el[is ? "addEventListener" : "removeEventListener"](n, this);
         continue;
       }
       if (!t) {
-        if (!all && !el.parentNode) mend(this, parts[i], el);
-        if (content(el, x, n) || !(all || el.parentNode)) return 1;
+        if (!(first || el.parentNode || mend(this, parts[i], el))) return 1;
+        content(el, x, n);
         continue;
       }
       if (t !== ".") {
@@ -262,11 +261,11 @@ export class Inst {
         x ??= ""; // not the word "undefined" in a field. In a <select>, this is the option for nobody
         // On the way to 1.05 there is "1." or "1.0", and -5 begins with a "-" that is no number. Who is in the field goes on from there, so it stays
         const now = el.value;
-        if (typeof x === "number" && el.getRootNode().activeElement === el && (now ? Object.is(+now + 0, x + 0) : !x && (isNaN(x) || (was === was && el.validity?.badInput)))) x = now; // for "-" the value is "". A handler makes NaN or 0 of it. After NaN, a 0 comes from other code
+        if (typeof x === "number" && el.getRootNode().activeElement === el && (now ? "" + +now === "" + x : x !== x || (!x && was === was && el.validity?.badInput))) x = now; // for "-" the value is "". A handler makes NaN or 0 of it. After NaN, a 0 comes from other code
       }
       const has = el[n], our = t === "." && n !== "value" && typeof x === "string" && typeof has === "string" && !el.localName.includes("-");
       // The browser can write our text in its own way, for example HTML or an address. If that is still there, it stays: all of the HTML would be new, and a frame loads again. An element of an app gets it each time
-      if (has !== x && (has === has || x === x || el.getRootNode().activeElement !== el) && !(our && (((all || x === was) && el.getAttribute(n) === x) || (w[i] && w[i][0] === x && has === w[i][1])))) {
+      if (has !== x && (has === has || x === x || el.getRootNode().activeElement !== el) && !(our && (((all || x === was) && el.getAttribute(n) === x) || (w[i]?.[0] === x && has === w[i][1])))) {
         if (n === "value") setValue(el, x);
         else el[n] = x;
         const now = our && el[n];
@@ -277,7 +276,7 @@ export class Inst {
     this.e = 0;
   }
 }
-const text = (v: any): any => (v == null || v === false ? "" : v);
+const text = (v: any): any => (v == null || v === false ? "" : `${v}`);
 const saidAttr = new WeakMap<object, Set<number>>(); // saidAttr: class/style object hints already given, by template site
 /** An object in class= or style= becomes "[object Object]". Say so once per site. */
 function checkAttrObject(strings: object, hole: number, name: string): void {
@@ -298,10 +297,10 @@ const setValue = (el: any, value: any): void => {
   if (a == null || a === old.length || el.getRootNode().activeElement !== el) return;
   // The caret stays behind the same text, or in front of the same text. If both changed, it goes behind the same letters, one by one.
   const now = el.value, move = (at: number): number => {
-    const start = old.slice(0, at);
-    return now.startsWith(start) ? at
-      : now.endsWith(old.slice(at)) ? now.length - old.length + at
-      : start.split("").reduce((to: number, letter: string) => to + (now.slice(to, to + 4).indexOf(letter) + 1 || 1), 0);
+    if (!now.startsWith(old.slice(0, at)) && now.endsWith(old.slice(at))) return now.length - old.length + at;
+    let to = 0;
+    for (let i = 0; i < at; i++) to += now.slice(to, to + 4).indexOf(old[i]) + 1 || 1;
+    return to;
   };
   el.setSelectionRange?.(move(a), move(b), d);
 };
@@ -342,17 +341,17 @@ const nodes = (c: Shown, fn: (n: any) => void, parent?: any): void => {
  * A browser that translates the page puts a <font> in the place of each text, and nobody sees what we write into our text node then.
  * So the one of a hole goes back. The way to it is the same as in the template, without what the holes show.
  */
-const mend = ({ t, n, at }: Inst, p: Part, end: any): void => {
+const mend = ({ n, at }: Inst, p: Part, end: any): unknown => {
   const shown = new Set(), own = (x: any): any => (shown.has(x) ? own(x.nextSibling) : x);
-  for (const x of at) x[SHOWN]?.forEach((c: Shown) => nodes(c, (x) => shown.add(x)));
-  const font = p.at!.reduce((x: any, down) => own(down ? x?.firstChild : x?.nextSibling), t.root.nodeType === 11 ? { firstChild: n[0] } : n[0]);
-  if (font?.localName === "font") font.replaceWith(end);
+  nodes({ n: at }, (x) => at.includes(x) || shown.add(x));
+  const font = p.at!.reduce((x: any, down) => own(down ? x?.firstChild : x?.nextSibling), n[0]);
+  return font?.localName === "font" && !font.replaceWith(end);
 };
 /** Shows `value` in front of `end`, the text node of a hole. */
-const content = (end: any, value: any, svg: boolean): unknown => {
+const content = (end: any, value: any, svg: boolean): void => {
   const old: Shown[] = end[SHOWN] || [], one = value == null || typeof value !== "object";
-  if (one && !old[0]) return void (end.data = value === true ? "" : text(value));
-  end.data = "";
+  end.data = one && value !== true ? text(value) : "";
+  if (one && !old[0]) return;
   const list = one ? [] : flat(value), parent = end.parentNode;
   let a = 0, b = old.length, e = list.length;
   if (!e) {
@@ -407,7 +406,6 @@ const content = (end: any, value: any, svg: boolean): unknown => {
     } else break;
   }
   if (a === b && a === e) return;
-  if (!parent) return 1; // someone took the text node away, for example a browser that translates the page
   for (; old[b] && first(old[b]).parentNode !== parent; b++) e++; // it took itself away
   const left = old.slice(a, b), byKey = new Map<any, number>(), places: number[] = [];
   // From the end: the first row with a key gets it. A node of the app has none: what shows it is its key.
@@ -424,7 +422,6 @@ const content = (end: any, value: any, svg: boolean): unknown => {
   for (const c of left) if (c) nodes(c, (n) => (c.s?.parts ? n.replaceWith() : n.remove()));
   end[SHOWN] = [...old.slice(0, a), ...next, ...old.slice(b)];
   arrange(parent, places, next, old[b] ? first(old[b]) : end, first, nodes);
-  if (one) content(end, value, svg);
 };
 
 // A call from inside a drawing of the same root waits for it; the last one wins.
@@ -453,6 +450,4 @@ export function render(root: any, result: any): void {
   }
 }
 
-/** Parsed call site: clone source, key index, and parts. */
-export const getTemplate = template;
-export { HOME, ROOT, SHOWN, flat, inSvg };
+export { HOME, ROOT, SHOWN, flat, inSvg, text, template as getTemplate };
