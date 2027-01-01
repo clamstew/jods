@@ -6,13 +6,12 @@ import { readFileSync, writeFileSync } from "node:fs";
 const root = new URL("../", import.meta.url);
 const { version } = JSON.parse(readFileSync(new URL("../../package.json", root), "utf8"));
 
-for (const [file, pattern] of [
-  ["src/constants.ts", /(JODS_VERSION = ")[^"]+/],
-  ["package.json", /("jods-latest": "npm:jods@)[^"]+/],
-]) {
-  const path = new URL(file, root);
+execFileSync("node", ["scripts/write-version.mjs"], { cwd: root, stdio: "inherit" });
+{
+  const path = new URL("package.json", root);
   const text = readFileSync(path, "utf8");
-  if (!pattern.test(text)) throw new Error(`No version found in ${file}`);
+  const pattern = /("jods-latest": "npm:jods@)[^"]+/;
+  if (!pattern.test(text)) throw new Error("No version found in package.json");
   writeFileSync(path, text.replace(pattern, `$1${version}`));
 }
 execFileSync("pnpm", ["install", "--no-frozen-lockfile"], { cwd: root, stdio: "inherit" });

@@ -22,10 +22,17 @@ describe("package parity", () => {
     expect([...SUBPATHS].sort()).toEqual(subpathsFromExports(pkg.exports));
   });
 
-  it("matches the jods-latest package that the server names", () => {
+  it("matches the version in the root package.json", () => {
+    expect(JODS_VERSION).toBe(pkg.version);
+  });
+
+  it("pins jods-latest to the installed released package", () => {
     const latest = JSON.parse(
       readFileSync(join(repoRoot, "packages/mcp/node_modules/jods-latest/package.json"), "utf8")
     ) as { version: string };
-    expect(JODS_VERSION).toBe(latest.version);
+    const pinned = JSON.parse(
+      readFileSync(join(repoRoot, "packages/mcp/package.json"), "utf8")
+    ) as { devDependencies: { "jods-latest": string } };
+    expect(pinned.devDependencies["jods-latest"]).toBe(`npm:jods@${latest.version}`);
   });
 });

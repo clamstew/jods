@@ -20,7 +20,7 @@
     "node": ">=18"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json && node ./scripts/finish-build.mjs",
+    "build": "node ./scripts/write-version.mjs && tsc -p tsconfig.json && node ./scripts/finish-build.mjs",
     "type-check": "tsc -p tsconfig.json --noEmit --pretty false",
     "test": "vitest run",
     "start": "node dist/index.js"
@@ -34,7 +34,7 @@
     "@types/node": "^20.17.47",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "jods-latest": "npm:jods@6.0.0",
+    "jods-latest": "npm:jods@6.2.6",
     "jods-repo": "link:../..",
     "jsdom": "^26.1.0",
     "preact": "^10.29.8",

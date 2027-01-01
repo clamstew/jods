@@ -81,6 +81,6 @@ pnpm test
 
 Root `jods` build must exist first (`pnpm build` at the repo root) so API and size tools can read `dist/`.
 
-`run-examples.test.ts` type-checks and runs all code the server returns, with the released jods and with the one in this repo. Snippets that import an entry missing from the released package are checked only against `jods-repo` until the next release bumps `jods-latest`. After a release: `node scripts/use-release.mjs`.
+`run-examples.test.ts` type-checks and runs all code the server returns, with the released jods and with the one in this repo. Snippets that import an entry missing from the released package are checked only against `jods-repo` until the next release bumps `jods-latest`. `JODS_VERSION` comes from the root `package.json` (`node scripts/write-version.mjs`, also run by `pnpm build`). After a release: `node scripts/use-release.mjs`.
 
 That first answer, for the jods in this repo, is also `USAGE.md` in the `jods` package, for agents without this server. After you change it: `pnpm build && node scripts/write-page.mjs`. A test compares the two.
