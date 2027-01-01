@@ -55,7 +55,7 @@
  *   - Reactive getters length, currentIndex, canUndo, canRedo (including
  *     open-turn values before end()/flush()).
  *   - undo(), redo(), travelTo(index) with index clamping and the seen/shows()
- *     loop (lines 141-159).
+ *     loop (lines 141-166).
  *   - maxEntries capping steps.length, future-branch truncation on write after
  *     travel, clear(), destroy(), and options.active = false.
  *   - throttleMs > 0 coalescing via join(last) within an open throttle window
@@ -71,7 +71,7 @@
  *     note that stays() treats plain methods identically to newly added
  *     computed functions when was === undefined).
  *   - DOM input/beforeinput typing-coalescing heuristics (onInput, kind, typed,
- *     cut, 1000 ms typing pause; lines 36-47, 98, 114-124).
+ *     cut, 1000 ms typing pause; lines 36-46, 98, 114-124).
  *   - Subscriber notifications (cell, old, say, going re-entrancy writes).
  *   - Bounded state space (MaxCount, MaxEntries, MaxSteps).
  *)
