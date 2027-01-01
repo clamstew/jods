@@ -199,7 +199,7 @@ La 7.0 fournit `jods/live` pour enregistrer et partager. Un store qui n'est que 
 | La copie des données abîmées, `todos.backup` | `persist()` garde encore `key.backup` quand une ligne enregistrée est abîmée, et n'écrit pas par-dessus cette ligne tant que rien n'a changé. |
 | Pas de clé, comme `persist(todos)` | Il faut une clé. La version 6 prenait `"jods"`. `persist(todos, "jods")` de `jods/live` ne charge pas ce JSON. [Reprenez-le](#saved-data) |
 | `debounceMs`, `throttleMs` | Rien. Il est enregistré quand le code qui change quelque chose a fini |
-| `onError` | [`open`](./guides/save-and-share#on-this-device) de ce que `persist()` rend vaut `false` tant que rien ne peut être enregistré |
+| `onError` | `persist(todos, "todos", localStorage, onError)` de `jods/live`. `onError` est `(error: unknown) => void` et est appelé quand une ligne enregistrée est abîmée. [`open`](./guides/save-and-share#on-this-device) de ce que `persist()` rend vaut `false` tant que rien ne peut être enregistré |
 | `clearPersisted()` | Retirez les clés qui commencent par `jods:` et finissent par `/todos`, puis `location.reload()`. Si le même clic change aussi des données, appelez d'abord `flush()` |
 | Un test dans Node qui enregistre | Il lui faut une page, par exemple de `jsdom` ou `linkedom`. Sans `document`, `persist()` ne fait rien |
 | `sync(socket, todos)` de `jods/sync`, et un serveur qui transmet les messages | `sync(todos, "/live")` sur la page, et `serve(todos, socket)` de `jods/live/server` sur le serveur |

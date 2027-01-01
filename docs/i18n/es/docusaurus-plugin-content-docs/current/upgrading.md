@@ -199,7 +199,7 @@ La 7.0 trae `jods/live` para guardar y compartir. Un store que solo está en est
 | La copia de datos dañados, `todos.backup` | `persist()` sigue guardando `key.backup` cuando una línea guardada está dañada, y no escribe encima de esa línea hasta que algo cambia. |
 | Sin clave, como `persist(todos)` | Hace falta una clave. La versión 6 usaba `"jods"`. `persist(todos, "jods")` de `jods/live` no carga ese JSON. [Tómalo](#saved-data) |
 | `debounceMs`, `throttleMs` | Nada. Se guarda cuando termina el código que cambia algo |
-| `onError` | [`open`](./guides/save-and-share#on-this-device) de lo que devuelve `persist()` es `false` mientras no se puede guardar nada |
+| `onError` | `persist(todos, "todos", localStorage, onError)` de `jods/live`. `onError` es `(error: unknown) => void` y se entera cuando una línea guardada está dañada. [`open`](./guides/save-and-share#on-this-device) de lo que devuelve `persist()` es `false` mientras no se puede guardar nada |
 | `clearPersisted()` | Quita las claves que empiezan por `jods:` y terminan en `/todos`, y después `location.reload()`. Si el mismo clic también cambia datos, llama antes a `flush()` |
 | Una prueba en Node que guarda | Necesita una página, por ejemplo de `jsdom` o `linkedom`. Donde no hay `document`, `persist()` no hace nada |
 | `sync(socket, todos)` de `jods/sync`, y un servidor que reenvía los mensajes | `sync(todos, "/live")` en la página, y `serve(todos, socket)` de `jods/live/server` en el servidor |

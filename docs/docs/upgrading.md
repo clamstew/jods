@@ -199,7 +199,7 @@ class CartCount extends JodsElement {
 | The copy of damaged data, `todos.backup` | `persist()` still keeps `key.backup` when a saved line is damaged, and does not write over that line until something changes. |
 | No key, as in `persist(todos)` | A key is needed. Version 6 took `"jods"`. `persist(todos, "jods")` from `jods/live` does not load that JSON. [Take it over](#saved-data) |
 | `debounceMs`, `throttleMs` | Nothing. It is saved when the code that changes something is done |
-| `onError` | [`open`](./guides/save-and-share#on-this-device) of what `persist()` gives back is `false` while nothing can be saved |
+| `onError` | `persist(todos, "todos", localStorage, onError)` from `jods/live`. `onError` is `(error: unknown) => void` and hears when a saved line is damaged. [`open`](./guides/save-and-share#on-this-device) of what `persist()` gives back is `false` while nothing can be saved |
 | `clearPersisted()` | Take out the keys that begin with `jods:` and end with `/todos`, then `location.reload()`. If the same click changes data too, call `flush()` first |
 | A test in Node that saves | It needs a page, for example from `jsdom` or `linkedom`. Where there is no `document`, `persist()` does nothing |
 | `sync(socket, todos)` from `jods/sync`, and a server that passes messages on | `sync(todos, "/live")` on the page, and `serve(todos, socket)` from `jods/live/server` on the server |
