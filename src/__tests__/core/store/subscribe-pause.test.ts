@@ -96,10 +96,10 @@ describe("a reader hears of an object that it did not look at", () => {
     });
     s.e.v = 2;
     flush();
-    expect(runs).toBe(2);
+    expect(runs).toBe(1); // it read s.e, not s.e.v, and the first run is not asked again
     s.deep.e = 1;
     flush();
-    expect(runs).toBe(2);
+    expect(runs).toBe(1);
   });
 
   it("when a computed value threw meanwhile", () => {

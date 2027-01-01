@@ -162,6 +162,10 @@ export const stop = (w: Watcher, _?: any) => {
 export const changed = ({ l }: { l: Log }): true | undefined => {
   for (let i = 0; i < l.length; i += 3) if (!(l[i].t <= l[i + 2]) && l[i].v(l[i + 1]) > l[i + 2]) return true;
 };
+/** What it wrote itself is no reason to run again. */
+const seen = (l: Log) => {
+  for (let i = 2; i < l.length; i += 3) l[i] = G.gen;
+};
 /** All stores in a list of reads, also those behind computed values. */
 const stores = (l: Log, fn: (s: StoreSource) => void, mark: any = {}): void => {
   for (let i = 0; i < l.length; i += 3) {
@@ -195,7 +199,7 @@ export const due = (s: any = page) => {
  * itself when the code that writes is done, so this is for code that wants to see at once what comes of it, for example a test.
  */
 export const flush = (): void => {
-  if (G.due === 2) return;
+  if (G.due! > 1) return;
   try {
     const heard = new Set<StoreSource>();
     // Two that answer each other for ever are not asked any more after a while. The others still are.
@@ -255,7 +259,7 @@ const ask = (w: Watcher): void => {
       else {
         G.hint?.(w); // this file has one build. The hint comes with the one for development
         w.o = 0;
-        for (let i = 2; i < w.l.length; i += 3) w.l[i] = G.gen;
+        seen(w.l);
       }
   } finally {
     // It ran, or a computed value did: that one can read from another store now, and still give the same
@@ -427,7 +431,10 @@ export const subscribe = (s: StoreSource | undefined, fn: () => void, quiet?: bo
     if (!w.l.length) whole(w, s); // it read nothing: it wants to know about everything
   } };
   if (quiet) whole(w, s);
-  else w.f();
+  else {
+    w.f();
+    seen(w.l); // what the first run wrote itself is already seen, as settle() did in 6.x
+  }
   w.on = 1;
   link(w);
   // It can stop itself, and what it read was written by then

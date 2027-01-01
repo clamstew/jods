@@ -129,7 +129,7 @@ it("who changes what it reads runs two more times at most", () => {
     for (let i = 0; i < 5; i++) flush();
     return [runs, El.runs].map((x) => ((runs = El.runs = 0), x));
   };
-  expect(settle()).toEqual([3, 3]); // the first run, and two more
+  expect(settle()).toEqual([1, 3]); // onUpdate runs once on attach; the element still paints, and two more
   s.n++;
   expect(settle()).toEqual([2, 2]); // one for the change, and one more
 });

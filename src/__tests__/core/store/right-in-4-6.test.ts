@@ -42,11 +42,10 @@ describe("code that is right in 4.6: a subscriber that writes", () => {
     const s = store({ runs: 0, x: 0 });
     onUpdate(s, () => (s.runs = s.runs + 1));
     flush();
-    const first = s.runs;
-    expect(first).toBeLessThan(5);
+    expect(s.runs).toBe(1);
     s.x = 1; // not read
     flush();
-    expect(s.runs).toBe(first);
+    expect(s.runs).toBe(1);
     s.runs = 100;
     flush();
     expect(s.runs).toBe(102);
@@ -62,7 +61,7 @@ describe("code that is right in 4.6: a subscriber that writes", () => {
     onUpdate(s, () => (second++, (s.a = s.b + 1)));
     s.a = 100;
     expect(printed(() => {})).toContain("again and again");
-    expect(first + second).toBeLessThan(500);
+    expect([first, second]).toEqual([100, 100]);
   });
 
   it("runs again with what another one made of its write", () => {
