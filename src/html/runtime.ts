@@ -263,7 +263,7 @@ export class Inst {
       }
       const has = el[n], our = t === "." && n !== "value" && typeof x === "string" && typeof has === "string" && !el.localName.includes("-");
       // The browser can write our text in its own way, for example HTML or an address. If that is still there, it stays: all of the HTML would be new, and a frame loads again. An element of an app gets it each time
-      if (has !== x && (has === has || x === x) && !(our && (((all || x === was) && el.getAttribute(n) === x) || (w[i] && w[i][0] === x && has === w[i][1])))) {
+      if (has !== x && (has === has || x === x || el.getRootNode().activeElement !== el) && !(our && (((all || x === was) && el.getAttribute(n) === x) || (w[i] && w[i][0] === x && has === w[i][1])))) {
         if (n === "value") setValue(el, x);
         else el[n] = x;
         const now = our && el[n];
