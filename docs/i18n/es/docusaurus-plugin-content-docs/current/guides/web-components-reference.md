@@ -537,6 +537,11 @@ Establece `static shadow = true` cuando pretendas renderizar en ese shadow root.
 **¿El HTML ya es correcto y solo cambias partes?** Entonces cambia los elementos que ya están. Conservan el foco y sus listeners:
 
 ```js
+import { store } from "jods";
+import { JodsElement } from "jods/element";
+
+const site = store({ page: "/a" });
+
 class NavLinks extends JodsElement {
   render() {
     for (const link of this.querySelectorAll("a")) {
@@ -554,8 +559,11 @@ NavLinks.define("nav-links");
 ```
 
 ```js
+import { store } from "jods";
 import { JodsElement } from "jods/element";
 import { html } from "jods/html/hydrate";
+
+const post = store({ likes: 3 });
 
 class LikeButton extends JodsElement {
   render() {
@@ -578,6 +586,12 @@ Con un shadow root es igual. Añade `static shadow = true` y deja que el servido
 **Un campo con `.value=${form.name}` muestra lo que dice el store,** también si alguien tecleó antes de que llegara tu script. Así que llévalo primero al store. `onconnect()` se ejecuta antes del primer dibujo:
 
 ```js
+import { store } from "jods";
+import { JodsElement } from "jods/element";
+import { html } from "jods/html/hydrate";
+
+const form = store({ name: "" });
+
 class NameField extends JodsElement {
   onconnect() {
     const field = this.querySelector("input"); // del servidor

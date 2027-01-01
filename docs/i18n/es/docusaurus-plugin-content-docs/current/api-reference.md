@@ -393,8 +393,10 @@ HTML en tu JavaScript. En la página solo se actualiza lo que cambió. Devuélve
 `@submit` evita que la página se recargue, salvo que el formulario tenga un `action` o un `method`.
 
 ```js
-import { onUpdate } from "jods";
+import { onUpdate, store } from "jods";
 import { html, render } from "jods/html";
+
+const counter = store({ count: 0 });
 
 const view = () => html`
   <div class="card ${counter.count > 0 ? "on" : ""}">
@@ -416,7 +418,10 @@ En un handler escrito en la plantilla, `event` no necesita tipo en TypeScript (d
 Crea un elemento HTML. Prefiere esto cuando el paquete deba seguir siendo pequeño: con tu store suma 3,77 kB, frente a 6,97 kB con `jods/html`. Los agentes de código deberían usar `jods/h` por defecto. Deja los inputs y botones en `build()`, o pierden el foco en cada render.
 
 ```js
+import { store } from "jods";
 import { h } from "jods/h";
+
+const counter = store({ count: 0 });
 
 h("button", { type: "button", onclick: () => counter.count++ }, "+");
 h("p", null, "Sin props, solo texto");

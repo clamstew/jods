@@ -393,8 +393,10 @@ Du HTML dans votre JavaScript. Seul ce qui a changé est mis à jour dans la pag
 `@submit` empêche la page de se recharger, sauf si le formulaire a un `action` ou une `method`.
 
 ```js
-import { onUpdate } from "jods";
+import { onUpdate, store } from "jods";
 import { html, render } from "jods/html";
+
+const counter = store({ count: 0 });
 
 const view = () => html`
   <div class="card ${counter.count > 0 ? "on" : ""}">
@@ -416,7 +418,10 @@ Dans un handler écrit dans le template, `event` n'a pas besoin de type en TypeS
 Crée un élément HTML. Préférez ceci quand le bundle doit rester petit : avec votre store, cela fait 3,77 ko, contre 6,97 ko pour `jods/html`. Les agents de code devraient choisir `jods/h` par défaut. Gardez les champs et boutons dans `build()`, sinon ils perdent le focus à chaque rendu.
 
 ```js
+import { store } from "jods";
 import { h } from "jods/h";
+
+const counter = store({ count: 0 });
 
 h("button", { type: "button", onclick: () => counter.count++ }, "+");
 h("p", null, "Sans props, seulement du texte");
