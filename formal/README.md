@@ -5,8 +5,8 @@
 Formal TLA+ specifications, TLC model checking, TLC trace validation against real JavaScript execution, `fast-check` property-based tests, and bug coverage mapping for `clamstew/jods`.
 
 - **Repository:** `clamstew/jods` (default branch `main`)
-- **Pinned Commit SHA:** `8c4d83ea9fa249398cdaaf3d4f3637930dae2123` (`8c4d83ea`, `jods@6.2.1`, tag `v6.2.1`, Release PR #670 on 2026-12-29; previous pin `39b5097f`). Previous baselines `39b5097f`, `68e2f9654`, `e434023bb`, `4edf0dba2`, `c479ad6ff`, `fea769bcf`, `6259ec670`, `c3bacb887`, `8482c1d9d`, `7c170c466`, `9ebb87513`, `6cd65753a`, `97921d84`, `cdc267c0`, `81a06e9c`, `2f11d16d`, `fc01b76f`, `a8e0affb`, `7ba791bd`, `25abae0f`, `a2af28f`, and `40597ec`. JavaScript checkers (trace validation, property tests, reproductions) run against the build of this commit.
-- **TLC mode `main`:** encodes the behaviour of `main` @ `8c4d83ea` (`jods@6.2.1` read-log engine in `src/core/store/engine.ts`, with PR #598 fine-grained `onUpdate()`/`subscribe()` tracking, PR #607 `Symbol.dispose` alias on `api.subscribe`, and PR #682 keeping user Symbol keys out of reactive tracking [outside the string-key TLA+ models]), where empty batches no longer notify (`CE-6` FIXED) and throwing `batch(A, fn)` unwinds cross-store `beginBatch(B)` frames (`FV-500-1` FIXED in PR #559). `HistoryCore.tla` models 6.0/6.1/6.2 change-based `Step[]` undo (`src/history/core.ts:1-205`, default release mode `v610` [aliases `main`, `fixed`, `tla/HistoryCore.cfg`] encoding PR #650's per-step pre-key rule, plus historical modes `v600` [`tla/HistoryCoreV600.cfg`] and `pr650a` [`tla/HistoryCorePr650a.cfg`], with throttled and inactive variants). Historical modes `main_7c170c46` (`jods@5.0.1`, before PR #559) and `main_9ebb8751` (`jods@4.10.0`) are preserved alongside `main_97921d84`, `main_40597ec`, `main_f4c60f9`, `main_a2af28f`, and `main_e857da1` for comparison. See `Checker Results at 8c4d83ea` below.
+- **Pinned Commit SHA:** `f2ed94d8c90e16d0cc9fc73f350edeacd2c599a4` (`f2ed94d8c`, `jods@6.2.7`, tag `v6.2.7`, Release PR #722 on 2027-01-01; previous pin `8c4d83ea`). Previous baselines `8c4d83ea`, `39b5097f`, `68e2f9654`, `e434023bb`, `4edf0dba2`, `c479ad6ff`, `fea769bcf`, `6259ec670`, `c3bacb887`, `8482c1d9d`, `7c170c466`, `9ebb87513`, `6cd65753a`, `97921d84`, `cdc267c0`, `81a06e9c`, `2f11d16d`, `fc01b76f`, `a8e0affb`, `7ba791bd`, `25abae0f`, `a2af28f`, and `40597ec`. JavaScript checkers (trace validation, property tests, reproductions) run against the build of this commit.
+- **TLC mode `main`:** encodes the behaviour of `main` @ `f2ed94d8c` (`jods@6.2.7` read-log engine in `src/core/store/engine.ts`, with PR #598 fine-grained `onUpdate()`/`subscribe()` tracking, PR #607 `Symbol.dispose` alias on `api.subscribe`, PR #682 keeping user Symbol keys out of reactive tracking [outside the string-key TLA+ models], PR #709 `json()` copy invalidation hook, and PR #711 live-wrapped `pop()`/`shift()`/`splice()` return values), where empty batches no longer notify (`CE-6` FIXED) and throwing `batch(A, fn)` unwinds cross-store `beginBatch(B)` frames (`FV-500-1` FIXED in PR #559). `HistoryCore.tla` models 6.0/6.1/6.2 change-based `Step[]` undo (`src/history/core.ts:1-205`, default release mode `v610` [aliases `main`, `fixed`, `tla/HistoryCore.cfg`] encoding PR #650's per-step pre-key rule, plus historical modes `v600` [`tla/HistoryCoreV600.cfg`] and `pr650a` [`tla/HistoryCorePr650a.cfg`], with throttled and inactive variants). Historical modes `main_7c170c46` (`jods@5.0.1`, before PR #559) and `main_9ebb8751` (`jods@4.10.0`) are preserved alongside `main_97921d84`, `main_40597ec`, `main_f4c60f9`, `main_a2af28f`, and `main_e857da1` for comparison. See `Checker Results at f2ed94d8c` below.
 - **TLC Version:** `TLC2 2026.12.16` (`tla2tools.jar`)
 - **Coverage maps:** [COVERAGE.md](./COVERAGE.md), [coverage.json](./coverage.json), [BUG_COVERAGE.md](./BUG_COVERAGE.md), [BUG_COVERAGE.json](./BUG_COVERAGE.json)
 
@@ -27,7 +27,7 @@ Formal TLA+ specifications, TLC model checking, TLC trace validation against rea
 git clone https://github.com/clamstew/jods.git
 cd jods
 git fetch origin
-git checkout --detach 8c4d83ea9fa249398cdaaf3d4f3637930dae2123
+git checkout --detach f2ed94d8c90e16d0cc9fc73f350edeacd2c599a4
 pnpm install
 pnpm build
 
@@ -73,11 +73,11 @@ A trace counts as admitted only if TLC computed at least one initial state, expl
 
 ## Modes
 
-- `main`: behaviour of `main` @ `8c4d83ea` (`jods@6.2.1` read-log engine): `CE-6` fixed (empty batch notifies zero subscribers), `FV-500-1` fixed (throwing `batch(A, fn)` unwinds cross-store `beginBatch(B)` frames), `FV-500-PEEK` fixed, PR #598 fine-grained `subscribe()`/`onUpdate()` tracking (`Slot`/`deep` removed), PR #607 `Symbol.dispose` alias on `api.subscribe` (teardown semantics unchanged). `HistoryCore.tla` models 6.1.0-6.2.1 change-based undo (default mode `v610`, historical `v600` and `pr650a`).
+- `main`: behaviour of `main` @ `f2ed94d8c` (`jods@6.2.7` read-log engine): `CE-6` fixed (empty batch notifies zero subscribers), `FV-500-1` fixed (throwing `batch(A, fn)` unwinds cross-store `beginBatch(B)` frames), `FV-500-PEEK` fixed, PR #598 fine-grained `subscribe()`/`onUpdate()` tracking (`Slot`/`deep` removed), PR #607 `Symbol.dispose` alias on `api.subscribe` (teardown semantics unchanged). `HistoryCore.tla` models 6.1.0-6.2.7 change-based undo (default mode `v610`, historical `v600` and `pr650a`).
 - `main_7c170c46`: `MultiStoreBatch` only; historical behaviour of `main` @ `7c170c466` (`jods@5.0.1`, before PR #559 `FV-500-1` fix), kept for comparison.
 - `main_9ebb8751`: historical `main` @ `9ebb87513` (`jods@4.10.0`, pre-5.0.0 signal core: partial `CE-6` and `computed-registry.ts` `HIST-2..7`).
 - `main_97921d84`: `StoreCore`, `MultiStoreBatch`, and `DynamicDeps`; behaviour of `main` @ `97921d84` (`jods@3.4.0`, before CE-1, CE-8, and BUG-95-2 fixes), kept for comparison.
-- `v610` (aliases `main`, `fixed`): `HistoryCore` only; `jods@6.1.0`-`6.2.1` release behaviour @ `8c4d83ea` (`tla/HistoryCore.cfg`, PR #650 fixing issue #649; unchanged in 6.2.0-6.2.1). Each step records pre-step own keys `had[2] = Object.keys(was)` once in `note()`, `go()` guards `stays()` with `back || k in was || !had[2]?.includes(k)`, and `differ()` shares the same guard. Passes all 7 invariants.
+- `v610` (aliases `main`, `fixed`): `HistoryCore` only; `jods@6.1.0`-`6.2.7` release behaviour @ `f2ed94d8c` (`tla/HistoryCore.cfg`, PR #650 fixing issue #649; unchanged in 6.2.0-6.2.7). Each step records pre-step own keys `had[2] = Object.keys(was)` once in `note()`, `go()` guards `stays()` with `back || k in was || !had[2]?.includes(k)`, and `differ()` shares the same guard. Passes all 7 invariants.
 - `v600`: `HistoryCore` only; historical `jods@6.0.0` behaviour @ `e434023bb` (`tla/HistoryCoreV600.cfg`). Reproduces #649: redo or forward travel across a deleted computed resurrects it.
 - `pr650a`: `HistoryCore` only; historical first attempt of fix PR #650 (`715b4427`, `tla/HistoryCorePr650a.cfg`). Fixes #649 but drops a computed added after `undo()` on redo.
 - `HistoryCore` variants in `checkers/run-all.mjs`: `v610_throttle100`, `v600_throttle100`, and `pr650a_throttle100` (`ThrottleMs = 100`), plus `v610_inactive` and `v600_inactive` (`StartActive = FALSE`). This gives 8 configs x 7 invariants; all use `MaxSteps = 5`, `MaxCount = 3`, and `MaxEntries = 3`.
@@ -272,28 +272,45 @@ In PR #651, the `HistoryCore` matrix went from 10 configs x 5 invariants (50 che
 
 | File | SHA-256 |
 |---|---|
-| `tla/StoreCore.tla` | `a99cb30ff87138f0723eddeebfc9ffcabb2e1eb34868f0c01dd090c9681564d0` |
+| `tla/StoreCore.tla` | `0b6adfc638a16090cecb270a93831336bb561711c9020d019f05d0dd9b6a227f` |
 | `tla/StoreCore.cfg` | `b2d9eaa71bceb3f29d6d2c5b8aa618832b120f4f835d94af479029e98ecf64ae` |
-| `tla/ComputedCore.tla` | `3f4c93279c647a0b0d86b8366cd772ac130fa57193d481618e55c6494d3129af` |
+| `tla/ComputedCore.tla` | `11f32b01bbd0f3e7fc5efd17a6553dee2a7a5da1e0040bc3c160e4971a639b62` |
 | `tla/ComputedCore.cfg` | `c88502604682bbd06abfb5bf9a65b92795052c5a69506d32d67805ec6755de55` |
-| `tla/MultiStoreBatch.tla` | `c71bee7ae35bdd62664f8f7dd6d8d9f1e90b5b33b97a75f94143e1f09ceeae12` |
+| `tla/MultiStoreBatch.tla` | `8cf1cb515cef414ae527c0a8ca660b235aeeafeb97693e4b473193eb749d2aa8` |
 | `tla/MultiStoreBatch.cfg` | `6df4cdfba4b6b31d1fae429e8fdb62fb1f31da0358a9e944d4a6345403f0a7e2` |
-| `tla/NestedAndNotify.tla` | `5d4c8f0b733d8f32822b636ab40288e1919f606254576524b5f1b14fbe39a6f1` |
+| `tla/NestedAndNotify.tla` | `6c4a5ce85b7bb482094e5dc21abdb3295f7666927fb53b10d7990db0566292a2` |
 | `tla/NestedAndNotify.cfg` | `5494416e7602eaf08655bde43864bf2efa2a47956dbbd0f03474bfb1e0956990` |
-| `tla/DynamicDeps.tla` | `589d7e40712df3b8d2d152bdac3ed00421256c141f9060c4887d957a79e92ed3` |
+| `tla/DynamicDeps.tla` | `4c47ca2ffa7eab80502d17caec969139ed95453aeef2e927ae7e2a096f05c608` |
 | `tla/DynamicDeps.cfg` | `43758d4f03713425f32a475595d0605253a822a1e5be603abed50209221dbb3c` |
-| `tla/ComputedEdgeCases.tla` | `6b391df995e10f240fd8e4169bacd51c208e16cea05f74496825235e0a0a8bbf` |
+| `tla/ComputedEdgeCases.tla` | `02f710c21a42be7ebab561fbdd8bdfba81763c44da381aa3e66e526da32cdeca` |
 | `tla/ComputedEdgeCases.cfg` | `ea2435899a5870e6311d2f3ea55a5e271d7c64891279d21b654e6e8198bde5d1` |
-| `tla/ElementBinding.tla` | `2f17e4bad7312fd47a36dbc1cb346c822dbc72f58af75d7fbf88c88821c17a6e` |
+| `tla/ElementBinding.tla` | `e53494ae584f0f274e2818a314fd6e361e3af53a1054446db3cef9c544b3bd33` |
 | `tla/ElementBinding.cfg` | `ea2435899a5870e6311d2f3ea55a5e271d7c64891279d21b654e6e8198bde5d1` |
 | `tla/StoreCoreTrace.tla` | `858b9e9559da9c544a856eb6d3bf288cabb08c0c56fd28d0772154535c79fcfe` |
 | `tla/ComputedCoreTrace.tla` | `2cd0f491f81c8ee0dea83ac717f93e1fc5d3878692af41c7d10c6daba775cf7e` |
 | `tla/MultiStoreBatchTrace.tla` | `ae041b7c633859f42ca9138ce33d2f50626cc1db2fdcea54c974baf064b8d3af` |
-| `tla/HistoryCore.tla` | `4d86cacf77828a3d1d87ecea26cfc6409932e76f94a3ffe928e100646a7d0e53` |
+| `tla/HistoryCore.tla` | `43994be0b846bcb784e3005eaf9a3a0a13da7c0da72924556ff62f10f00f570c` |
 | `tla/HistoryCore.cfg` | `ba2bc669dbc6190e4581a3759aaffcb3a35baa22c56d43e4886d4554fac2efa7` |
 | `tla/HistoryCorePr650a.cfg` | `7bacefecc0771dcbe028ffbf80b548f293796878f9784372d572619e518eda59` |
 | `tla/HistoryCoreV600.cfg` | `88211b70842bb9c0a712662599dd897620d568b734510274e09353d0663a06b2` |
-| `tla/HistoryCoreTrace.tla` | `3be09b82a51bab031e87c0cc66402c703d8bdc4070ab2821cd2fcd783e848903` |
+| `tla/HistoryCoreTrace.tla` | `1b9fb95192bc0e5e291aa88226379f85dea731717168bf04b74e106013c74e1a` |
+
+## Checker Results at f2ed94d8c (`jods@6.2.7`)
+
+- **TLC (`checkers/run-all.mjs`):** **174 checks** (**126 pass**, **48 expected counterexamples**) across all 8 specs (`HistoryCore` default mode `v610` passes 7/7 in base, `throttle100`, and `inactive`; historical `v600` and `pr650a` retain their expected counterexamples).
+- **Trace validation (`checkers/trace-validator.mjs`):** **37/37 traces admitted** (162 total JS transitions), **0 diverged**.
+- **Property-based tests (`checkers/property-tests.mjs`):** **27/29 pass**, 2 expected failures (`PBT-H3`, `PBT-H4`; 200 runs each, reflecting intentional 6.0 `stays()` design).
+- **Bug reproductions (`checkers/repro-bugs.mjs`):** **1/20 reproduced** (only `CE-7`, documented behaviour).
+- **History reproductions (`checkers/repro-history.mjs`):** **2/14 reproduced** (`HIST-2`, `HIST-6`, both intentional 6.0 `stays()` design; 2 controls).
+- **Protocol models (`formal/protocols/`):** `formal/protocols/checkers/all.mjs --self-test` passes **11/11** suites (**80/80** TLC checks, 6/6 `tlc-parser.test.mjs` parser tests) on `f2ed94d8c`; `persist-8` reports `NOT REPRODUCED`.
+
+## Changes from 8c4d83ea to f2ed94d8c (`jods@6.2.7`)
+
+- `src/core/store/engine.ts` (PR #709 `7e4e18161` and PR #711 `d90710d47`, 656 lines unchanged): PR #709 updates the `G.copies` invalidation hook inside `wake()` at line 248 (`copy.old = (copy.of || copy).old = 1`) so mutating a `json()` copy placed into a store invalidates the cached copy. PR #711 updates array mutator return wrapping at line 416 (`return this.s.wrap(out)`) and adds a `nodeOf(o) !== undefined` guard in `s.wrap()` at line 557 so rows returned by `pop()`, `shift()`, and `splice()` stay live store nodes. Zero line shifts in `engine.ts`; no TLA+ transition rule or invariant changes.
+- `src/json/index.ts` (PR #709 `7e4e18161`, 127 -> 134 lines): tracks `Mark` (`by`/`of`) on returned copies so `json()` invalidates cached copies mutated after being placed into a store. Outside `formal/tla/` scope; `CORE-074`..`CORE-076` line ranges refreshed (`clean` 24-32, `json` 37-61, `copy` 64-134).
+- `src/persist/local.ts` (247 -> 248 lines) and `src/persist/session.ts` (108 -> 107 lines) (PR #702 `47af40201`, `jods@6.2.3`): guards `localStorage` / `sessionStorage` access behind `window &&` so persistence is a no-op on servers including Node 25, and cleans up listener/unsubscribe wiring in `session.ts`. PR #702 also added `globalThis.window = globalThis` to the 5 `formal/protocols/checkers/` harnesses. No protocol invariant or tracked bug status changes.
+- `src/html/hydrate.ts` (PR #699 `fdd524cbe`, `jods@6.2.2`, 162 lines) and `src/html/runtime.ts` (PR #708 `149845926`, PR #713 `6164e3963`, PR #715 `5a9f83394`, PR #717 `16645998b`, 381 lines): SSR hydration whitespace handling, `<select>` option syncing, `.innerHTML=` preservation, list interpolation updates, and focused number-input preservation. Outside `formal/tla/` and `formal/protocols/` scope.
+- Zero changes in `src/history/`, `src/batch/`, `src/computed/`, `src/element/`, `src/sync/`, or `src/list/`.
 
 ## Checker Results at 8c4d83ea (`jods@6.2.1`)
 
