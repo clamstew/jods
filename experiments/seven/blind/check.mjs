@@ -1,13 +1,19 @@
-// node check.mjs <folder> [number of one check]: starts `node server.js` in that folder and uses the app like people do (task.md), in Chromium.
+// node check.mjs [folder] [number of one check]: starts `node server.js` in that folder and uses the app like people do (task.md), in Chromium.
+// With no folder, it uses this folder: task.md says to build the app there.
 // It knows nothing about the library that the app was made with. Each check has a new server, new data and new people
 import { spawn } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { gzipSync } from "node:zlib";
 import { launch } from "../browser.mjs";
-const folder = resolve(process.argv[2]), only = +process.argv[3], browser = await launch();
+const folder = resolve(process.argv[2] ?? ".");
+if (!process.env.START && !existsSync(resolve(folder, "server.js"))) {
+  console.error("usage: node check.mjs [folder] [number of one check]");
+  process.exit(1);
+}
+const only = +process.argv[3], browser = await launch();
 // START="/path/bin/jods.mjs todo-app.js --data DATA" for an app without a server.js of its own: DATA is the folder for what has to stay
 // RUN=/path/bun: another program than node
 const start = (data) => process.env.START?.replace("DATA", data).split(" ") ?? ["server.js"];
