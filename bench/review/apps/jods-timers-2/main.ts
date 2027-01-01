@@ -1,7 +1,7 @@
 import { store } from "jods";
 import { JodsElement } from "jods/element";
 import { html } from "jods/html";
-import { persist } from "jods/persist/local";
+import { persist } from "jods/live";
 
 type Status = "running" | "paused" | "done";
 
@@ -53,7 +53,8 @@ function isValid(stored: any): boolean {
   return true;
 }
 
-persist(board, "kitchen-timers", { validate: isValid });
+persist(board, "kitchen-timers");
+if (!isValid(board)) board.items = [];
 
 // A running timer whose end has come is done, even before `tick` has saved it.
 function stateOf(timer: Timer, now: number): Status {

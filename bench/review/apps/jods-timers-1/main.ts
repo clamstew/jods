@@ -1,7 +1,7 @@
 import { store } from "jods";
 import { JodsElement } from "jods/element";
 import { html } from "jods/html";
-import { persist } from "jods/persist/local";
+import { persist } from "jods/live";
 
 type Timer = {
   id: string;
@@ -36,13 +36,10 @@ function isTimer(x: any): boolean {
   );
 }
 
-persist(state, "kitchen-timers", {
-  validate: (data: any) => {
-    if (!Array.isArray(data?.timers) || !data.timers.every(isTimer)) return false;
-    const ids = new Set(data.timers.map((t: Timer) => t.id));
-    return ids.size === data.timers.length;
-  },
-});
+persist(state, "kitchen-timers");
+if (!Array.isArray(state.timers) || !state.timers.every(isTimer) || new Set(state.timers.map((t) => t.id)).size !== state.timers.length) {
+  state.timers = [];
+}
 
 function newId(): string {
   return Date.now().toString(36) + Math.random().toString(36).slice(2);
