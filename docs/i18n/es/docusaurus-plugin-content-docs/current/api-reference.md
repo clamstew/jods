@@ -97,7 +97,7 @@ const light = store({ on: false });
 - **Para ver qué ha cambiado,** guarda el último `json()`, como en [este ejemplo](/examples#-basic-usage).
 - **Un error en un callback** no detiene a los demás, ni al código que hizo el cambio. Sale en la consola.
 - **Algo que no es un store:** el callback se ejecuta una vez. Si lanza un error, `onUpdate()` lo lanza al momento. La versión 6 registraba el error en su lugar.
-- **Los suscriptores que se escriben entre sí** se detienen tras 100 ejecuciones. La consola muestra `[jods] Subscribers answer each other again and again.`
+- **Los suscriptores que se escriben entre sí** se detienen tras 100 ejecuciones cada uno. Dos que escriben lo que el otro lee se ejecutan 200 veces en total. Luego la consola muestra `[jods] Subscribers answer each other again and again.`
 
 ### ⏱️ `flush()` {#flush}
 

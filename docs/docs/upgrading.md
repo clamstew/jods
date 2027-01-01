@@ -34,7 +34,7 @@ These throw, and TypeScript shows them:
 | A line that needs what a subscriber did for the line before it | The subscriber has not run yet. Call `flush()` from `jods` in between. It runs all subscribers and draws all elements at once. Tests need this most |
 | `todos.count = 1; stop();` | The subscriber does not hear of that change any more. If it should, call `flush()` before `stop()` |
 | `try { todos.count = 1 } catch …`, for an error in a subscriber | The assignment no longer throws it. It is in the console, and the other subscribers run |
-| Two subscribers that write what the other reads | After 100 runs they stop. The console shows `[jods] Subscribers answer each other again and again.` In version 6 they stopped without a message |
+| Two subscribers that write what the other reads | After 100 runs each they stop. The two run 200 times in all. The console shows `[jods] Subscribers answer each other again and again.` In version 6 they stopped without a message |
 | `store = todos` or `stores = [todos]` in an element | Delete it. An element follows what its `render()` reads |
 | A plain variable in `render()`, as in `if (!ready) return null` | If `render()` reads nothing from a store, nothing draws it again. Put `ready` into a store, or call `this.update()` |
 | `store = other`, with a store from another library | It is not followed any more. [Listen to it yourself](#other-store) |
