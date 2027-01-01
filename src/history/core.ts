@@ -47,9 +47,12 @@ const stays = (was: any, now: any) => typeof now === "function" && (was === unde
 /** Each object that was written, with its node, a copy from before, and the keys that it had then. */
 class Turn extends Map<any, [node: any, was: any, had: string[]]> implements Step {
   /** The keys that were written, as long as this turn goes on. 0: it can be any of them. So not all of 10,000 keys are compared for one. */
-  wrote?: Map<any, Set<string> | 0> = new Map();
-  constructor(private root: any) {
+  declare wrote: Map<any, Set<string> | 0> | undefined;
+  declare root: any; // root: the store object this turn belongs to
+  constructor(root: any) {
     super();
+    this.root = root;
+    this.wrote = new Map();
   }
   note(n: any, key?: string) {
     const { o } = n, keys = this.wrote!.get(o);
