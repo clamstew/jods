@@ -256,10 +256,12 @@ export class Inst {
       }
       const has = el[n], our = t === "." && n !== "value" && typeof x === "string" && typeof has === "string" && !el.localName.includes("-");
       // The browser can write our text in its own way, for example HTML or an address. If that is still there, it stays: all of the HTML would be new, and a frame loads again. An element of an app gets it each time
-      if (has !== x && !(our && (el.getAttribute(n) === x || (this.w?.[i]?.[0] === x && has === this.w![i][1])))) {
+      if (has !== x && !(our && (((first || x === was) && el.getAttribute(n) === x) || (this.w?.[i]?.[0] === x && has === this.w![i][1])))) {
         if (n === "value") setValue(el, x);
         else el[n] = x;
-        if (our && (x = [x, el[n]])[0] !== x[1]) (this.w ||= [])[i] = x;
+        const now = our && el[n];
+        if (our && now !== x && now !== has) (this.w ||= [])[i] = [x, now]; // our text, and what became of it. Not if the setter did nothing: `.hash` of a link, before the link is on the page
+        else if (this.w) this.w[i] = 0;
       }
       if (live) w[i] = el[n];
     }
