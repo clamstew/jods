@@ -451,6 +451,8 @@ Summary.define("x-summary");
 
 - **`json(store)` dans `render()` lit tout,** donc l'élément se rend après chaque changement de ce store.
 - **Ne changez pas dans `render()` ce qu'il lit,** comme dans `telemetry.renders += 1`. Il s'exécute de nouveau pour cela, deux fois de plus au maximum. Changez les stores dans des gestionnaires d'événements.
+- **Un premier `render()` qui écrit une clé du store qu'il a lue, pose un attribut observé, ou appelle `this.update()` peint 2 ou 3 fois.** En version 6, il peignait une fois.
+- **Un `render()` qui continue de demander à dessiner s'arrête après 3 peintures.** En version 6, il s'arrêtait après 8 peintures, et la console affichait `[jods/element] render spin cap`. La version 7 n'avertit pas en production. En développement, la console affiche `[jods] render() asks for a new drawing each time it runs: with this.update(), or by setting an attribute of observedAttributes. It ran twice and then stopped.`
 - **Il ne suit rien avant d'avoir lu quelque chose.** Si le premier `render()` lève une erreur avant cela, ou s'arrête sur une variable ordinaire, comme dans `if (!ready) return null`, appelez `this.update()` quand il doit s'exécuter de nouveau. Mieux : mettez `ready` dans un store.
 - **Un store d'une autre bibliothèque n'est pas suivi.** [Écoutez-le vous-même](../upgrading#other-store).
 

@@ -38,6 +38,8 @@ These throw, and TypeScript shows them:
 | An `onUpdate()` run that reads nothing, as in `if (paused) return` | It follows the whole store, so a later write still runs it. In version 6 a later run like that kept the keys it had read before |
 | `store = todos` or `stores = [todos]` in an element | Delete it. An element follows what its `render()` reads |
 | A plain variable in `render()`, as in `if (!ready) return null` | If `render()` reads nothing from a store, nothing draws it again. Put `ready` into a store, or call `this.update()` |
+| A first `render()` that writes a store key it read, sets an observed attribute, or calls `this.update()` | It paints 2 or 3 times. In version 6 it painted once |
+| `render()` that keeps asking to draw | It stops after 3 paints. In version 6 it stopped after 8 paints, and the console showed `[jods/element] render spin cap`. Version 7 has no warning in production. The development build shows `[jods] render() asks for a new drawing each time it runs: with this.update(), or by setting an attribute of observedAttributes. It ran twice and then stopped.` |
 | `store = other`, with a store from another library | It is not followed any more. [Listen to it yourself](#other-store) |
 | `static hydrate = true` | Delete it. With `html` from `jods/html/hydrate`, each element takes over the HTML that is there |
 | `batch()`, so that subscribers run once | Not needed for that any more. New: when it returns, the page is drawn too. So use it where the next line needs the new page, for example to focus a new field |

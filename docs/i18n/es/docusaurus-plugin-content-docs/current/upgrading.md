@@ -38,6 +38,8 @@ Estos lanzan un error, y TypeScript los muestra:
 | Una ejecución de `onUpdate()` que no lee nada, como en `if (paused) return` | Sigue el store entero, así que una escritura posterior aún la ejecuta. En la versión 6 una ejecución posterior así conservaba las claves que había leído antes |
 | `store = todos` o `stores = [todos]` en un elemento | Bórralo. Un elemento sigue lo que lee su `render()` |
 | Una variable normal en `render()`, como en `if (!ready) return null` | Si `render()` no lee nada de un store, nada lo vuelve a dibujar. Pon `ready` en un store, o llama a `this.update()` |
+| Un primer `render()` que escribe una clave del store que leyó, pone un atributo observado, o llama a `this.update()` | Pinta 2 o 3 veces. En la versión 6 pintaba una vez |
+| Un `render()` que sigue pidiendo dibujar | Se detiene tras 3 pintados. En la versión 6 se detenía tras 8 pintados, y la consola mostraba `[jods/element] render spin cap`. La versión 7 no avisa en producción. La build de desarrollo muestra `[jods] render() asks for a new drawing each time it runs: with this.update(), or by setting an attribute of observedAttributes. It ran twice and then stopped.` |
 | `store = other`, con un store de otra librería | Ya no se sigue. [Escúchalo tú mismo](#other-store) |
 | `static hydrate = true` | Bórralo. Con `html` de `jods/html/hydrate`, cada elemento adopta el HTML que ya está ahí |
 | `batch()`, para que los suscriptores se ejecuten una vez | Ya no hace falta para eso. Novedad: cuando termina, la página también está dibujada. Úsalo donde la línea siguiente necesita la página nueva, por ejemplo para enfocar un campo nuevo |
