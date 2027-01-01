@@ -18,24 +18,28 @@ it("only a store is a store", () => {
     batch(5, () => {});
     // @ts-expect-error an object that is no store
     history({ n: 1 });
-    // @ts-expect-error a plain object is no store
-    persist({ a: 1 }, "k");
-    // @ts-expect-error a plain object is no store
-    sync({ a: 1 }, "/live");
-    // @ts-expect-error a plain object is no store
-    serve({ a: 1 }, { addEventListener() {} });
-    // @ts-expect-error a plain object is no store
-    save({ a: 1 }, "board.jsonl");
+    // @ts-expect-error a number is no store
+    persist(5, "k");
+    // @ts-expect-error a number is no store
+    sync(5, "/live");
+    // @ts-expect-error a number is no store
+    serve(5, { addEventListener() {} });
+    // @ts-expect-error a number is no store
+    save(5, "board.jsonl");
   };
-  // These are right
+  // These are right. A nested object of a store works at runtime, and TypeScript cannot tell it from a plain object.
   const fine = (): void => {
     useJods(s).user.name.trim();
     useJods(s, (state) => state.n).toFixed();
     history(s).undo();
     persist(s, "k");
+    persist(s.user, "user");
     sync(s, "/live");
+    sync(s.user, "/live");
     serve(s, { addEventListener() {} });
+    serve(s.user, { addEventListener() {} });
     save(s, "board.jsonl");
+    save(s.user, "user.jsonl");
     batch(s, () => 1).toFixed();
     onUpdate(s, () => s.n);
     onUpdate(s.list, () => s.list.length);

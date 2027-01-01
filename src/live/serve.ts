@@ -1,4 +1,3 @@
-import type { Store } from "../core/store";
 import { all, gone, idOf, inside, record, same, type Op, type Recorder, type Side } from "./changes";
 import type { Link } from "./index";
 import { read, text, type Message } from "./message";
@@ -72,7 +71,7 @@ const valid = (op: any): boolean => {
  * The server for one page: `server.on("connection", (socket) => serve(board, socket))`. What is in `board` counts, and the
  * server can change it like everybody else.
  */
-export function serve(store: Store<any>, socket: Link, { canWrite, onError = console.error }: ServeOptions = {}): () => void {
+export function serve(store: object, socket: Link, { canWrite, onError = console.error }: ServeOptions = {}): () => void {
   const r = record(store), h = host(r);
   let most = 4e6;
   const send = (m: Message): void => {
