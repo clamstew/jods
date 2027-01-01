@@ -142,7 +142,6 @@ const hook = (end: Text): void => {
     const obs = new MutationObserver(() => {
       if (el.isConnected) return;
       stopEach(el);
-      el[EACH] = 0;
       obs.disconnect();
     });
     obs.observe(parent, { childList: true });

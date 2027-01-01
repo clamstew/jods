@@ -335,6 +335,7 @@ const content = (end: any, value: any, svg: boolean): void => {
     end.data = "";
     const box = end[BOX] || (end[BOX] = new next.constructor(next.items, next.keyOf, next.renderRow));
     box.draw(end, svg, next);
+    for (let n = end; n; n = n.parentNode || n.host) n[EACH] = 1;
     return;
   }
   if (end[BOX]) {
@@ -387,7 +388,7 @@ export function render(root: any, result: any): void {
   try {
     if (!(i?.n[0] && i.n.every((n: Node) => n.parentNode === root) && update(i, result))) {
       root[ROOT] = null; // the new one can take a node of the app out of this one
-      if (i) stopEach(root);
+      if (i && root[EACH]) stopEach(root);
       i = new Inst(result, inSvg(root), 1);
       // A setter may have asked for another template meanwhile: do not show this one first.
       if (root[BUSY].strings === result.strings) {
