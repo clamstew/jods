@@ -470,6 +470,7 @@ Solo para DOM creado a mano. Con `html`, usa `key=${item.id}`.
 | `view.rows` en `const view = computed(() => ({ rows }))`, que es undefined (desde la 4.9.1) | `view().rows`, o `store.view.rows` |
 | `onUpdate([1, 2], ...)` | Pasa el store completo |
 | `persist("todos", s)` o `sync("/live", s)`, que lanzan un error | El store va primero: `persist(s, "todos")` |
+| `ui.open = board.cards[0]`, con la tarjeta en dos stores, y un cambio en ella | Guarda solo el `id` en el otro store: solo el store por el que escribes se entera del cambio |
 | Una fila nueva con el `id` 4 en una lista compartida | `id: crypto.randomUUID()`: otra persona puede dar el 4 a otra fila al mismo tiempo |
 | `render()` que devuelve una lista de plantillas o HTML como texto | Devuelve ``html`...` `` |
 | `define("my-app", () => ..., { size: 40 })`, o `JodsElement.define("my-app", () => ...)` | Las props van antes de la función: `define("my-app", { size: 40 }, ({ size }) => ...)`, con `define` de `jods/element` |

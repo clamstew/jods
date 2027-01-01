@@ -470,6 +470,7 @@ Only for DOM made by hand. With `html`, use `key=${item.id}`.
 | `view.rows` on `const view = computed(() => ({ rows }))`, which is undefined (from 4.9.1 on) | `view().rows`, or `store.view.rows` |
 | `onUpdate([1, 2], ...)` | Pass the store itself |
 | `persist("todos", s)` or `sync("/live", s)`, which throws | The store comes first: `persist(s, "todos")` |
+| `ui.open = board.cards[0]`, with the card in two stores, and a change to it | Keep only the `id` in the other store: only the store that you write through hears of the change |
 | A new row with the `id` 4 in a shared list | `id: crypto.randomUUID()`: somebody else can give the 4 to another row at the same time |
 | `render()` that returns a list of templates or HTML as text | Return ``html`...` `` |
 | `define("my-app", () => ..., { size: 40 })`, or `JodsElement.define("my-app", () => ...)` | The props come before the function: `define("my-app", { size: 40 }, ({ size }) => ...)`, with `define` from `jods/element` |
