@@ -55,6 +55,17 @@ const LIBRARIES = [
     notes: "Keyed table using store(), JodsElement, and jods/html tagged templates.",
   },
   {
+    id: "jods-html-control",
+    name: "jods (control)",
+    pkg: "jods",
+    entry: "jods + jods/element + jods/html",
+    includes_store: true,
+    control: true,
+    controlOf: "jods-html",
+    fixture: "fixtures/jods-html/index.js",
+    notes: "Identical duplicate of jods-html interleaved as an A/A noise-floor control.",
+  },
+  {
     id: "lit",
     name: "Lit",
     pkg: "lit",
@@ -657,6 +668,8 @@ async function main() {
       ? " Schedules DOM commits on requestAnimationFrame (idle vsync wait excluded)."
       : "";
 
+    if (lib.control) continue;
+
     historyRows.push({
       name: lib.name,
       version: versions[lib.id],
@@ -682,6 +695,33 @@ async function main() {
     });
   }
 
+  // Compute A/A noise floor from interleaved duplicate jods-html control.
+  const controlOps = ["create_1k_ms", "update_1k_ms", "swap_ms", "clear_ms"];
+  const primary = detailedResults.libraries["jods-html"];
+  const control = detailedResults.libraries["jods-html-control"];
+  if (primary?.status === "ok" && control?.status === "ok") {
+    const spread = {};
+    for (const op of controlOps) {
+      const a = primary[op]?.median;
+      const b = control[op]?.median;
+      if (a != null && b != null) {
+        const diff = round2(Math.abs(a - b));
+        const mean = (a + b) / 2;
+        spread[op] = {
+          jods_html_ms: a,
+          control_ms: b,
+          abs_diff_ms: diff,
+          pct_diff: mean > 0 ? round2((diff / mean) * 100) : 0,
+        };
+      }
+    }
+    detailedResults.control_spread = {
+      primary_id: "jods-html",
+      control_id: "jods-html-control",
+      ops: spread,
+    };
+  }
+
   // Print clean summary table.
   console.log("\n=== Results (median ms, lower is faster) ===");
   const table = {};
@@ -700,6 +740,20 @@ async function main() {
         : { version: r.version, status: "not-run", reason: r.reason };
   }
   console.table(table);
+
+  if (detailedResults.control_spread) {
+    console.log("\n=== Noise floor (jods-html vs jods-html-control) ===");
+    const spreadTable = {};
+    for (const [op, s] of Object.entries(detailedResults.control_spread.ops)) {
+      spreadTable[op] = {
+        "jods-html (ms)": s.jods_html_ms,
+        "control (ms)": s.control_ms,
+        "spread (ms)": s.abs_diff_ms,
+        "spread (%)": s.pct_diff + "%",
+      };
+    }
+    console.table(spreadTable);
+  }
 
   if (!NO_WRITE) {
     writeFileSync(join(here, "results.json"), JSON.stringify(detailedResults, null, 2) + "\n");

@@ -71,6 +71,7 @@ External packages are installed into `<tmpdir>/jods-wc-bench-deps` so the reposi
 - Note: Lume Element's fixture uses Solid's `<Index>` and is index-based rather than keyed, so its swap updates the text of existing rows and moves no rows.
 - Fixtures are bundled for production with `esbuild` (minified ESM, `NODE_ENV=production`). Stencil is compiled with `@stencil/core` first, then bundled.
 - Each round opens a fresh headless Chrome page per library in a rotated order to reduce thermal and CPU-drift bias.
+- `jods-html-control` runs an identical copy of the `jods-html` fixture interleaved in every round as an A/A control. The spread between `jods-html` and `jods-html-control` is reported as the run's noise floor in `bench/wc/results.json` (`control_spread`) and console output, and is excluded from `bench/wc-history.json`. Differences smaller than the control spread should be treated as noise.
 - Each page runs 3 discarded warmup iterations of all operations, then measures:
   - `create1k` - render 1,000 rows from empty
   - `update1k` - append `"!"` to every row's label
