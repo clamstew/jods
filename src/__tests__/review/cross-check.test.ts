@@ -42,3 +42,15 @@ it("18 rows that change their places and their content, so that the list is as b
   await turn();
   expect([JSON.stringify(s), h.canUndo, h.length]).toEqual(['{"b":[{"n":1},{"n":2}]}', false, 0]);
 });
+it("19 a property gets undefined, null, a number, an object, and back", () => {
+  const values = [undefined, null, 5, "a", undefined, "<b>x</b>", undefined, "<b>x</b>", null, {}, undefined, true, "", undefined];
+  for (const first of values)
+    for (const then of values) {
+      const root = document.createElement("div"), draw = (x: any) => render(root, html`<p .mine=${x} .title=${x} .innerHTML=${x}></p>`);
+      draw(first);
+      const p: any = root.querySelector("p"), plain: any = document.createElement("p");
+      draw(then);
+      for (const x of [first, then]) { plain.mine = x; plain.title = x; plain.innerHTML = x; }
+      expect([p.mine, p.title, p.innerHTML]).toEqual([plain.mine, plain.title, plain.innerHTML]);
+    }
+});
