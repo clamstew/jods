@@ -15,11 +15,11 @@ Un bundler solo toma lo que importas. Así que empieza con `store` y suma lo que
 | `computed` | +409 B | Valores que siguen a otros valores | `computed` |
 | `json` | +831 B | Una copia simple del store | `json` |
 | `jods/react` | +1,32 kB | React | `useJods` |
-| `jods/preact` | +583 B | Preact | `useJods` |
+| `jods/preact` | +584 B | Preact | `useJods` |
 | `jods/element` | +1,16 kB | Web Components | `JodsElement` |
-| `jods/html` | +3,67 kB | Plantillas HTML para ellos | `html` |
+| `jods/html` | +3,68 kB | Plantillas HTML para ellos | `html` |
 | `jods/history` | +2,15 kB | Deshacer y viajar en el tiempo | `history` |
-| `jods/live` | +7,13 kB | Compartir con todos, y guardar | `persist`, `sync` |
+| `jods/live` | +7,26 kB | Compartir con todos, y guardar | `persist`, `sync` |
 
 Tu framework y Zod no se cuentan, porque tu aplicación ya los tiene.
 
@@ -27,14 +27,14 @@ Todo lo demás:
 
 | Función | Añade (gzip) | Para | Importas |
 | --- | ---: | --- | --- |
-| `onUpdate` | +191 B | Ejecutar código después de un cambio | `onUpdate` |
+| `onUpdate` | +192 B | Ejecutar código después de un cambio | `onUpdate` |
 | `jods/diff` | +1,17 kB | Qué cambió entre dos estados | `diff` |
-| `jods/html/hydrate` | +4,68 kB | Adoptar el HTML del servidor que coincide | `html` |
-| `jods/h` | +287 B | Una forma más pequeña de crear elementos | `h` |
+| `jods/html/hydrate` | +4,69 kB | Adoptar el HTML del servidor que coincide | `html` |
+| `jods/h` | +286 B | Una forma más pequeña de crear elementos | `h` |
 | `jods/list` | +725 B | Listas que conservan sus filas | `reconcileList` |
 | `jods/batch` | +119 B | Cuando termina, la página ya está al día | `batch` |
 | `jods/stream` | +1,60 kB | Eventos de un servidor a un store | `stream` |
-| `jods/i18n` | +743 B | Traducciones | `i18n` |
+| `jods/i18n` | +744 B | Traducciones | `i18n` |
 | `jods/zod` | +26 B | Un nombre corto para Zod | `j` |
 
 `computed`, `json` y `onUpdate` vienen de `jods`, igual que `store`. `diff` viene de `jods/diff`.
@@ -47,10 +47,10 @@ Las funciones comparten código, así que juntas pueden costar un poco menos que
 | --- | ---: |
 | `store` + `jods/element` | 3,51 kB |
 | `store` + `jods/element` + `jods/h` | 3,77 kB |
-| `store` + `jods/element` + `jods/html` | 7,13 kB |
+| `store` + `jods/element` + `jods/html` | 7,14 kB |
 | `store` + `jods/react` | 3,67 kB |
-| `store` + `jods/element` + `jods/html` + `jods/live` + `jods/history` | 16,23 kB |
-| `store` + `jods/react` + `jods/live` + `jods/history` | 12,81 kB |
+| `store` + `jods/element` + `jods/html` + `jods/live` + `jods/history` | 16,37 kB |
+| `store` + `jods/react` + `jods/live` + `jods/history` | 12,95 kB |
 
 ## ¿Es pequeño? {#compared}
 
@@ -72,18 +72,18 @@ La CI falla cuando una entrada supera su límite en [`.size-limit.json`](https:/
 | --- | ---: | ---: |
 | `store` | 2,35 kB | 2,36 kB |
 | `jods` | 3,74 kB | 3,74 kB |
-| `jods/react` | 4,95 kB | 4,99 kB |
+| `jods/react` | 4,96 kB | 4,99 kB |
 | `jods/preact` | 4,32 kB | 4,33 kB |
 | `jods/element` | 2,13 kB | 2,14 kB |
-| `jods/html` | 3,83 kB | 3,85 kB |
-| `jods/html/hydrate` | 4,86 kB | 4,88 kB |
+| `jods/html` | 3,84 kB | 3,85 kB |
+| `jods/html/hydrate` | 4,87 kB | 4,88 kB |
 | `jods/web` | 7,13 kB | 7,15 kB |
 | `jods/h` | 424 B | 442 B |
 | `jods/list` | 848 B | 856 B |
 | `jods/history` | 3,08 kB | 3,21 kB |
-| `jods/batch` | 854 B | 871 B |
-| `jods/live` | 9,51 kB | 9,52 kB |
-| `jods/live/server` | 8,73 kB | 8,88 kB |
+| `jods/batch` | 855 B | 871 B |
+| `jods/live` | 9,65 kB | 9,66 kB |
+| `jods/live/server` | 8,86 kB | 8,88 kB |
 | `jods/stream` | 2,54 kB | 2,58 kB |
 | `jods/i18n` | 907 B | 920 B |
 | `jods/diff` | 1,61 kB | 1,65 kB |
