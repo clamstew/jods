@@ -96,6 +96,20 @@ class CartCount extends JodsElement {
 | `protect`, `allowKeys`, `validateSchema` | [`canWrite`](./guides/save-and-share#who-may) on the server. What others should not see goes into another store |
 | `sync(new BroadcastChannel("todos"), todos)`, `syncWithBroadcastChannel()` | `persist()` alone does that, or `sync(todos, new BroadcastChannel("todos"))` |
 
+One call of 6.x with `validate` and `onError`, written for 7.0:
+
+```js
+import { store } from "jods";
+import { persist } from "jods/persist";
+
+const start = () => ({ cards: [], view: "board" });
+const board = store(start());
+
+const saved = persist(board, "board"); // was: persist(board, "board", { validate, onError, debounceMs: 300 })
+if (!Array.isArray(board.cards)) Object.assign(board, start()); // was: validate
+// was: onError. In render(): saved.open ? "" : "Not saved"
+```
+
 #### What version 6 has saved {#saved-data}
 
 `persist()` from `jods/persist` loads it, if you give it the same key. Two things it does not load: two stores that were saved under one key, and what `jods/persist/indexeddb` has saved. If you used `version`, the store has it as a key now. A key that the code begins with and somebody has deleted stays away after a reload. In version 6 it came back.
@@ -119,6 +133,7 @@ if (old) {
 - `store` is a third smaller. A page with components and templates is 15% smaller.
 - An error in one subscriber no longer keeps the others from running.
 - What one click changes is drawn once, without `batch()`.
+- In React and Preact, `useJods(todos)` gives the same objects until something changes that the component reads. So an effect with `[rows]` that sets state does not run without end any more.
 - Undo takes back only what was done on this page, not what came from other tabs or people.
 - Two tabs can change the same list at the same moment, and both changes stay. In version 6 one of them could be lost.
 

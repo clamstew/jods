@@ -96,6 +96,20 @@ class CartCount extends JodsElement {
 | `protect`, `allowKeys`, `validateSchema` | [`canWrite`](./guides/save-and-share#who-may) en el servidor. Lo que otros no deben ver va en otro store |
 | `sync(new BroadcastChannel("todos"), todos)`, `syncWithBroadcastChannel()` | `persist()` solo ya lo hace, o `sync(todos, new BroadcastChannel("todos"))` |
 
+Una llamada de 6.x con `validate` y `onError`, escrita para 7.0:
+
+```js
+import { store } from "jods";
+import { persist } from "jods/persist";
+
+const start = () => ({ cards: [], view: "board" });
+const board = store(start());
+
+const saved = persist(board, "board"); // antes: persist(board, "board", { validate, onError, debounceMs: 300 })
+if (!Array.isArray(board.cards)) Object.assign(board, start()); // antes: validate
+// antes: onError. En render(): saved.open ? "" : "No guardado"
+```
+
 #### Lo que guardó la versión 6 {#saved-data}
 
 `persist()` de `jods/persist` lo carga, si le das la misma clave. Dos cosas no las carga: dos stores que se guardaron con una sola clave, y lo que guardó `jods/persist/indexeddb`. Si usaste `version`, el store la tiene ahora como una clave. Una clave con la que empieza el código y que alguien borró no vuelve después de recargar. En la versión 6 volvía.
@@ -119,6 +133,7 @@ if (old) {
 - `store` ocupa un tercio menos. Una página con componentes y plantillas ocupa un 15% menos.
 - Un error en un suscriptor ya no impide que se ejecuten los demás.
 - Lo que cambia un clic se dibuja una vez, sin `batch()`.
+- En React y Preact, `useJods(todos)` da los mismos objetos hasta que cambia algo que el componente lee. Así que un efecto con `[rows]` que cambia el estado ya no se ejecuta sin fin.
 - Deshacer quita solo lo que se hizo en esta página, no lo que vino de otras pestañas o personas.
 - Dos pestañas pueden cambiar la misma lista en el mismo momento, y los dos cambios se quedan. En la versión 6 uno de ellos podía perderse.
 

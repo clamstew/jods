@@ -96,6 +96,20 @@ class CartCount extends JodsElement {
 | `protect`, `allowKeys`, `validateSchema` | [`canWrite`](./guides/save-and-share#who-may) sur le serveur. Ce que les autres ne doivent pas voir va dans un autre store |
 | `sync(new BroadcastChannel("todos"), todos)`, `syncWithBroadcastChannel()` | `persist()` seul le fait déjà, ou `sync(todos, new BroadcastChannel("todos"))` |
 
+Un appel de 6.x avec `validate` et `onError`, écrit pour 7.0 :
+
+```js
+import { store } from "jods";
+import { persist } from "jods/persist";
+
+const start = () => ({ cards: [], view: "board" });
+const board = store(start());
+
+const saved = persist(board, "board"); // avant : persist(board, "board", { validate, onError, debounceMs: 300 })
+if (!Array.isArray(board.cards)) Object.assign(board, start()); // avant : validate
+// avant : onError. Dans render() : saved.open ? "" : "Non enregistré"
+```
+
 #### Ce que la version 6 a enregistré {#saved-data}
 
 `persist()` de `jods/persist` le charge, si vous lui donnez la même clé. Il ne charge pas deux choses : deux stores enregistrés sous une seule clé, et ce que `jods/persist/indexeddb` a enregistré. Si vous utilisiez `version`, le store l'a maintenant comme une clé. Une clé avec laquelle le code commence et que quelqu'un a supprimée ne revient pas après un rechargement. Dans la version 6, elle revenait.
@@ -119,6 +133,7 @@ if (old) {
 - `store` est un tiers plus petit. Une page avec des composants et des modèles est 15 % plus petite.
 - Une erreur dans un abonné n'empêche plus les autres de s'exécuter.
 - Ce qu'un clic change est dessiné une fois, sans `batch()`.
+- Dans React et Preact, `useJods(todos)` donne les mêmes objets jusqu'à ce que change quelque chose que le composant lit. Un effet avec `[rows]` qui change l'état ne s'exécute donc plus sans fin.
 - Annuler ne retire que ce qui a été fait sur cette page, pas ce qui est venu d'autres onglets ou personnes.
 - Deux onglets peuvent changer la même liste au même moment, et les deux changements restent. Dans la version 6, l'un d'eux pouvait se perdre.
 

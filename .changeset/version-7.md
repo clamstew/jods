@@ -16,6 +16,8 @@ Version 7: one counter in the core instead of lists of listeners. The store is 0
 
 **A row that `splice()`, `pop()` or `shift()` took out can be changed and put back.** Until now the page showed such a change, but `json()`, undo and saving did not have it. So it is not the plain object any more that you once put in: compare an `id`, and take `json(row)` for a copy.
 
+**`useJods()` gives the same objects until something changes that the component reads,** in React and in Preact. An effect with `[rows]` that sets state ran without end before.
+
 **`batch()` draws the page before it returns.** It is not needed any more for one call instead of many.
 
 **`jods/persist` has one function.** `persist(todos, "todos")` keeps a store on this device, with the same call as in `jods/persist/local`, and what version 6 has saved under that key is loaded. It adds 1.8 kB (gzip). Two tabs can change the same list at the same moment and both changes stay, and `history()` takes back only what was done in this tab:
