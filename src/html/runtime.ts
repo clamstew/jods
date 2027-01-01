@@ -39,7 +39,7 @@ type Part = {
   i: number; // i: the number of the value
   t: string; // t: what it is: "" content, "." property, "@" event, "?" boolean attribute, any other letter an attribute
   n: any; // n: the name. For content: is it in an <svg>?
-  g?: any; // g: makes the value out of all values. For several of them, for a text around one, and for an element with a key
+  g?: any; // g: makes the value out of all values. For several of them, for a text around one, and for an element with a key. lists: is one of them a list?
   live?: any; // live: what the field shows for a value, until someone types
   el: any; // el: its node in the template
   at?: boolean[]; // at: the way to its node in a clone. true: down to the first child, false: on to the next node
@@ -137,7 +137,7 @@ const parse = (strings: TemplateStringsArray, svg: boolean): Template => {
                 i,
                 t,
                 n: real.replace(/^[.?@]/, ""),
-                g: b.join("") !== b[1] && ((v: any) => b.reduce((all: string, x: any, i: number) => all + `${i % 2 ? text(v[x]) : x}`, "")),
+                g: b.join("") !== b[1] && ((v: any, lists?: number) => (lists ? b.some((x: any, i: number) => i % 2 && Array.isArray(v[x])) : b.reduce((all: string, x: any, i: number) => all + `${i % 2 ? text(v[x]) : x}`, ""))),
                 live: field ? (x: any) => "" + text(x) : /^\?(checked|selected)$/.test(name) && Boolean,
                 el: node,
               });
@@ -187,7 +187,7 @@ export class Inst {
   declare root: any; // root: its nodes, until they are on the page
   declare n: Node[]; // n: its own nodes, without what its holes show
   declare at: any[]; // at: the node of each part
-  declare w?: any[]; // w: what each field made of its value. A <select> has "" when no option fits
+  declare w?: any[]; // w: what each field made of its value. A <select> has "" when no option fits. For a text in a property: the text, and what the element made of it
   constructor(result: HtmlResult, svg: boolean, top?: number) {
     const t = (this.t = template(result.strings, svg)), root: any = (this.root = t.root.cloneNode(true));
     this.s = result.strings;
@@ -227,7 +227,7 @@ export class Inst {
       const one = had && live && el.type === "select-one"; // where several can be chosen, `value` is only the first of them
       // A property is compared with what the element has now: someone may have typed.
       // A list can have changed inside, and so can the options of a <select>.
-      if (!first && t !== "." && x === was && !Array.isArray(x) && !one) continue;
+      if (!first && t !== "." && x === was && !Array.isArray(x) && !one && !(g && g(v, 1))) continue; // a list in the middle of a text is in `was` as it is now
       if (t === "@") {
         const is = typeof x === "function";
         if (is !== (typeof was === "function")) el[is ? "addEventListener" : "removeEventListener"](n, this);
@@ -254,9 +254,14 @@ export class Inst {
         x = live(x);
         if (el.localName === "textarea") el.defaultValue = x;
       }
-      if (el[n] !== x) {
+      const has = el[n], our = t === "." && n !== "value" && typeof x === "string" && typeof has === "string" && !el.localName.includes("-");
+      // The browser can write our text in its own way, for example HTML or an address. If that is still there, it stays: all of the HTML would be new, and a frame loads again. An element of an app gets it each time
+      if (has !== x && !(our && (((first || x === was) && el.getAttribute(n) === x) || (this.w?.[i]?.[0] === x && has === this.w![i][1])))) {
         if (n === "value") setValue(el, x);
         else el[n] = x;
+        const now = our && el[n];
+        if (our && now !== x && now !== has) (this.w ||= [])[i] = [x, now]; // our text, and what became of it. Not if the setter did nothing: `.hash` of a link, before the link is on the page
+        else if (this.w) this.w[i] = 0;
       }
       if (live) w[i] = el[n];
     }
