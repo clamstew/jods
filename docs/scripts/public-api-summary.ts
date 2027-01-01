@@ -19,6 +19,7 @@ const ENTRY_FILES: Record<string, string> = {
   "./preact": "preact-integration.ts",
   "./zod": "zod.ts",
   "./history": "history/index.ts",
+  "./persist": "persist/index.ts",
   "./live": "live/index.ts",
   "./live/server": "live/server.ts",
   "./web": "web/index.ts",
