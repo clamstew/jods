@@ -39,10 +39,48 @@ it("unwraps a real module namespace", async () => {
   expect(t("hello")).toBe("Hola");
 });
 
+it("keeps a named-only module namespace", async () => {
+  const settings = store({ locale: "es" });
+  const t = i18n(settings, {
+    en: { hello: "Hello" },
+    es: () => Promise.resolve({ hello: "Hola", [Symbol.toStringTag]: "Module" }),
+  });
+  t("hello");
+  await new Promise((r) => setTimeout(r, 20));
+  flush();
+  expect(t("hello")).toBe("Hola");
+});
+
+it("unwraps a CommonJS interop object", async () => {
+  const settings = store({ locale: "es" });
+  const t = i18n(settings, {
+    en: { hello: "Hello" },
+    es: () => Promise.resolve({ default: { hello: "Hola" }, __esModule: true }),
+  });
+  t("hello");
+  await new Promise((r) => setTimeout(r, 20));
+  flush();
+  expect(t("hello")).toBe("Hola");
+});
+
+it("unwraps a loader whose only key is default", async () => {
+  const settings = store({ locale: "es" });
+  const t = i18n(settings, {
+    en: { hello: "Hello" },
+    es: () => Promise.resolve({ default: { hello: "Hola" } }),
+  });
+  t("hello");
+  await new Promise((r) => setTimeout(r, 20));
+  flush();
+  expect(t("hello")).toBe("Hola");
+});
+
 it("matches a language tag without regard to case", () => {
   const t = i18n(store({ locale: "pt-br" }), { en: { hello: "Hello" }, "pt-BR": { hello: "Olá" } });
   expect(t("hello")).toBe("Olá");
 });
+
+
 
 it("falls back to the language name when Intl rejects the tag", () => {
   const t = i18n(store({ locale: "en-INVALID!!!" }), { en: { hello: "Hello" } });

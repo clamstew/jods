@@ -75,6 +75,12 @@ export type Translator<K extends string = any> = {
 
 const TOKEN = /\{(\w+)\}/g; // TOKEN: interpolation placeholder
 
+/** A loader can give a module, a CommonJS interop object, or the texts themselves. A text key named `default` stays a text. */
+function texts(m: any): any {
+  const d = m?.default; // d: the default export, when the loader wrapped the texts
+  return d && typeof d == "object" && (m[Symbol.toStringTag] == "Module" || m.__esModule || (Object.keys(m).length == 1 && "default" in m)) ? d : m;
+}
+
 function walk(tree: unknown, path: string): unknown {
   // walk: resolve dotted message key
   let cur: any = tree; // cur: current node
@@ -181,7 +187,7 @@ export function i18n(state: any, languages?: any): any {
       own[name] = 0; // on its way
       load().then(
         (m: any) => {
-          own[name] = m?.[Symbol.toStringTag] == "Module" ? m.default : m; // a text can have the key "default"
+          own[name] = texts(m);
           state[Symbol.for("jods.n")]?.wake("locale"); // who read the language is asked again. Nothing was written
         },
         (e: unknown) => {
