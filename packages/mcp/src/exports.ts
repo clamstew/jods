@@ -8,7 +8,6 @@ export const EXPORTS: Record<string, readonly string[]> = {
   "jods/web": "ancestor computed ComputedValue ComputeFunction define flush html HtmlResult HtmlValue isComputed JodsElement JodsElementConstructor JodsRenderChild JodsRenderResult JodsStoreLike json onUpdate render store Store StoreData StoreState Subscriber Unsubscribe UnwrapComputedStore UnwrapComputedValue".split(" "),
   "jods/list": "ListKeyFn ListRenderFn reconcileList".split(" "),
   "jods/history": "history History HistoryOptions".split(" "),
-  "jods/persist": "persist".split(" "),
   "jods/live": "Link persist Stop sync".split(" "),
   "jods/live/server": "persist serve ServeOptions".split(" "),
   "jods/stream": "attachSource fromLineStream SchemaLike stream StreamApply streamFromBroadcastChannel StreamFunctionSource StreamInto StreamOptions StreamSchema StreamSource StreamTeardown".split(" "),

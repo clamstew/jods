@@ -44,7 +44,7 @@ export const persist: typeof persist0 = (store, key, storage) => {
   begin("persist(store, key)", store, key, 'the name that it is saved under, such as "todos"');
   at(String(key), storage);
   const end = until(store, persist0(store, key, storage));
-  // jods 6 saved under the key itself, and so does jods/persist. A moment later: maybe the app takes it over now
+  // jods 6 saved under the key itself, and so did the small jods/persist. A moment later: maybe the app takes it over now
   if (typeof key === "string") setTimeout(() => {
     try {
       const old = JSON.parse((storage || localStorage).getItem(key)!);

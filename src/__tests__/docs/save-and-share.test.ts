@@ -8,7 +8,6 @@ import { history } from "../../history";
 import { html } from "../../html";
 import { persist, sync } from "../../live";
 import { persist as keep, serve } from "../../live/server";
-import { persist as small } from "../../persist";
 
 // docs/docs/guides/save-and-share.md. The code comes from the page, so the two stay together.
 const page = readFileSync("docs/docs/guides/save-and-share.md", "utf8");
@@ -80,8 +79,8 @@ function person<T extends object>(first: T, to: (socket: any) => void) {
 const cut = () => sockets.splice(0).forEach((socket) => socket.close());
 const online = () => void window.dispatchEvent(new Event("online"));
 
-describe.each([["jods/persist", small as typeof persist], ["jods/live", persist]])("on this device, with %s", (from, persist) => {
-  const isLive = from === "jods/live";
+describe("on this device, with jods/live", () => {
+  const isLive = true;
   const start = () => run(block("on-this-device"), { store, persist }, "settings").settings;
 
   it("is still dark after a reload, and a key that is new in the code stays", () => {

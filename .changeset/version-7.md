@@ -24,17 +24,7 @@ Version 7: one counter in the core instead of lists of listeners. The store is 0
 
 **`batch()` draws the page before it returns.** It is not needed any more for one call instead of many.
 
-**`jods/persist` has one function.** `persist(todos, "todos")` keeps a store on this device, with the same call as in `jods/persist/local`, and what version 6 has saved under that key is loaded. It adds 1.8 kB (gzip). Two tabs can change the same list at the same moment and both changes stay, and `history()` takes back only what was done in this tab:
-
-```js
-import { store } from "jods";
-import { persist } from "jods/persist";
-
-const settings = store({ theme: "light" });
-persist(settings, "settings"); // this device, all tabs
-```
-
-**`jods/live` takes the place of `jods/sync`.** `sync(todos, "/live")` shares a store with everybody. It works offline, and two people can change the same list at the same time. For such a store, `persist()` comes from `jods/live` too:
+**`jods/live` takes the place of `jods/persist` and of `jods/sync`.** `persist(todos, "todos")` keeps a store on this device. `sync(todos, "/live")` shares it with everybody. It works offline, and two people can change the same list at the same time. What version 6 has saved under that key is not loaded: the upgrade page has the lines that take it over.
 
 ```js
 import { store } from "jods";
@@ -45,4 +35,4 @@ persist(todos, "todos"); // this device, all tabs, and what the server does not 
 sync(todos, "/live"); // everybody else. On the server: serve(todos, socket) of jods/live/server
 ```
 
-`persist()` has no options, and `usePersist()`, `jods/persist/session`, `/indexeddb`, `/filter` and `/adapters` are gone. The upgrade page has [what to write instead](https://jods.run/upgrading#save-and-share).
+`persist()` has no options, and `jods/persist`, `usePersist()`, `jods/persist/session`, `/indexeddb`, `/filter` and `/adapters` are gone. The upgrade page has [what to write instead](https://jods.run/upgrading#save-and-share).

@@ -25,7 +25,7 @@ describe("AGENTS.d.ts", () => {
     expect(pkg.files).toContain("AGENTS.d.ts");
     expect(pkg["//"]).toContain("AGENTS.d.ts");
     expect(page.length).toBeLessThan(5400);
-    for (const entry of ["index", "element/index", "html/index", "history/index", "live/index", "persist/index"])
+    for (const entry of ["index", "element/index", "html/index", "history/index", "live/index"])
       expect(readFileSync(`src/${entry}.ts`, "utf8").slice(0, 300), entry).toContain("AGENTS.d.ts");
   });
 

@@ -1,7 +1,7 @@
 import { computed, store } from "jods";
 import { batch } from "jods/batch";
 import { history } from "jods/history";
-import { persist } from "jods/persist";
+import { persist } from "jods/live";
 
 export type Item = { id: string; name: string; packed: boolean };
 

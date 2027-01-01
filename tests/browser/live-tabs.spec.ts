@@ -14,8 +14,8 @@ const shows = (page: Page, texts: string[]) =>
 const add = (page: Page, id: string, text: string) =>
   page.evaluate(([id, text]) => void (window as any).__live.todos.items.push({ id, text }), [id, text]);
 
-for (const from of ["jods/persist", "jods/live"]) test.describe(`${from}: saved on this device, in several tabs`, () => {
-  const open = (context: BrowserContext, key: string, more = "") => openTab(context, key, "key", `&from=${from}${more}`);
+test.describe("jods/live: saved on this device, in several tabs", () => {
+  const open = (context: BrowserContext, key: string, more = "") => openTab(context, key, "key", more);
 
   test("what one tab changes is in the other one, and after a reload", async ({ context }) => {
     const key = newKey(), a = await open(context, key), b = await open(context, key);

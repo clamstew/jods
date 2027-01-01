@@ -1,12 +1,11 @@
 // What the code starts with and somebody takes away: it is still gone after a reload, and something new in the code comes
 import { beforeEach, describe, expect, it } from "vitest";
 import { flush, store } from "../../index";
-import { persist as live } from "../../live";
-import { persist as small } from "../../persist";
+import { persist } from "../../live";
 
 beforeEach(() => localStorage.clear());
 
-describe.each([["jods/persist", small], ["jods/live", live]])("%s", (_, persist) => {
+describe("jods/live", () => {
   const load = (start: any) => {
     const s = store<any>(start), end = persist(s, "k");
     return [s, () => (flush(), end())] as const;
@@ -57,34 +56,4 @@ describe.each([["jods/persist", small], ["jods/live", live]])("%s", (_, persist)
     localStorage.clear();
     expect(after(start, (s) => delete s.list[0].note).list).toEqual([{ id: 1 }, { id: 2 }]);
   });
-});
-
-it("another tab hears of it, and its next save keeps it", () => {
-  const start = () => ({ votes: { a: 1, b: 2 } as any, n: 0 });
-  const a = store(start()), b = store(start()), ends = [small(a, "k"), small(b, "k")];
-  const news = () => window.dispatchEvent(new StorageEvent("storage", { key: "k", storageArea: localStorage }));
-  delete a.votes.a;
-  flush();
-  news();
-  expect(b.votes).toEqual({ b: 2 });
-  b.n = 1;
-  flush();
-  news();
-  expect(a).toEqual({ votes: { b: 2 }, n: 1 });
-  ends.forEach((end) => end());
-  const c = store(start());
-  small(c, "k")();
-  expect(c).toEqual({ votes: { b: 2 }, n: 1 });
-});
-
-it("the JSON says what is gone only if something is", () => {
-  const s = store({ a: 1, b: 2 } as any), end = small(s, "k"), saved = () => JSON.parse(localStorage.getItem("k")!);
-  s.b = 3;
-  flush();
-  expect(saved()).toEqual({ a: 1, b: 3 });
-  delete s.a;
-  delete s.b;
-  flush();
-  expect(saved()).toEqual({ "jods.gone": { a: true, b: true } });
-  end();
 });

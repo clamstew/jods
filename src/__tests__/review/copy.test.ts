@@ -36,14 +36,18 @@ it.each(DOCS)("i18n in %s: the saved language is loaded at the start, and a new 
   const loaded: string[] = [];
   const load = async (name: string) => (loaded.push(name), { default: files[name] });
   const run = new Function("store", "i18n", "persist", "en", "load", body + "\nreturn { settings, t };");
-  const { store } = await import("../../index"), { i18n } = await import("../../i18n"), { persist } = await import("../../persist");
-  localStorage.setItem("settings", '{"locale":"es"}');
+  const { store, flush } = await import("../../index"), { i18n } = await import("../../i18n"), { persist } = await import("../../live");
+  const first = store({ locale: "es" }), stop = persist(first, "settings");
+  flush();
+  stop();
   const { settings, t } = run(store, i18n, persist, files.en, load);
   expect(t("hello", { name: "Ada" })).toBe("Hello, Ada!"); // until it is there
   await wait();
   expect([t("hello", { name: "Ada" }), t("cart.items", { count: 2 }), loaded]).toEqual(["¡Hola, Ada!", "2 artículos", ["es"]]);
-  settings.locale = "en"; await wait();
-  expect([t("cart.items", { count: 2 }), localStorage.getItem("settings")!.trim()]).toEqual(["2 items", '{"locale":"en"}']);
+  settings.locale = "en"; flush(); await wait();
+  const again = store({ locale: "fr" });
+  persist(again, "settings")();
+  expect([t("cart.items", { count: 2 }), again.locale]).toEqual(["2 items", "en"]);
   localStorage.clear();
 });
 

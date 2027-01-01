@@ -1,5 +1,5 @@
 import { computed, store } from "jods";
-import { persist } from "jods/persist";
+import { persist } from "jods/live";
 
 /** A running timer has `endsAt`, a paused one has `endsAt: null` and the time in `left`. */
 export type Timer = { id: string; name: string; endsAt: number | null; left: number };

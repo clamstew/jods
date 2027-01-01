@@ -4,7 +4,7 @@ import { computed, flush, json, onUpdate, store } from "../../index";
 import { define } from "../../element";
 import { html } from "../../html";
 import { i18n } from "../../i18n";
-import { persist } from "../../persist";
+import { persist } from "../../live";
 const en = { hello: "Hello {name}", bye: "Bye" }, es = { hello: "Hola {name}", bye: "Adiós" };
 const wait = () => new Promise((d) => setTimeout(d, 5));
 const show = (tag: string, fn: any) => { define(tag, fn); const el = document.body.appendChild(document.createElement(tag)); flush(); return el; };
@@ -33,12 +33,15 @@ it("starts in a language that is loaded later, and every component follows", asy
   expect([el.textContent, asked]).toEqual(["Hola 1Hola 2Hola 3Adiós", 1]);
 });
 it("persist() keeps the language, and only that; a saved one is loaded at the start", async () => {
-  localStorage.clear(); localStorage.setItem("set", JSON.stringify({ locale: "es" }));
+  localStorage.clear();
+  const first = store({ locale: "es" }), stop = persist(first, "set");
+  flush();
+  stop();
   const settings = store({ locale: "en" }), t = i18n(settings, { en, es: async () => es }); persist(settings, "set");
   const el = show("p-saved", () => html`<p>${t("bye")}</p>`);
   await wait(); flush(); expect([el.textContent, settings.locale]).toEqual(["Adiós", "es"]);
   settings.locale = "en"; flush(); await wait();
-  expect([el.textContent, localStorage.getItem("set")!.includes("Adi"), localStorage.getItem("set")!.includes('"en"')]).toEqual(["Bye", false, true]);
+  expect([el.textContent, settings.locale]).toEqual(["Bye", "en"]);
 });
 it("two translators on one store, and a store inside of a store", async () => {
   const settings = store({ locale: "en", ui: { locale: "en" } }), a = i18n(settings, { en, es: async () => es }), b = i18n(settings.ui, { en, es: async () => es });

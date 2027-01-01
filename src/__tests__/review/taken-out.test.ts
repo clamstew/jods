@@ -2,7 +2,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { flush, json, onUpdate, store } from "../../index";
 import { history } from "../../history";
-import { persist as saveHere } from "../../persist";
 import { sync } from "../../live";
 import { closeAll, device, open } from "../helpers/device";
 
@@ -32,11 +31,11 @@ describe("a row that splice(), pop() or shift() took out is changed and put back
     h.redo();
     expect(JSON.parse(JSON.stringify(s)).cards).toEqual(after);
   });
-  it.each(["jods/live", "jods/persist"])("%s: it is there after a reload", (name) => {
-    const d = device(), save: any = name === "jods/persist" ? saveHere : undefined, one = open(d, start(), "app", save);
+  it("jods/live: it is there after a reload", () => {
+    const d = device(), one = open(d, start(), "app");
     move(one.s);
     flush();
-    expect(JSON.parse(JSON.stringify(open(d, start(), "app", save).s)).cards).toEqual(after);
+    expect(JSON.parse(JSON.stringify(open(d, start(), "app").s)).cards).toEqual(after);
   });
   it("another person gets it", async () => {
     const mine: any = store(start()), theirs: any = store(start());

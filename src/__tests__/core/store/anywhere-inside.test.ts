@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it } from "vitest";
 import { history } from "../../../history";
 import { flush, onUpdate, store } from "../../../index";
 import { persist as share } from "../../../live";
-import { persist as save } from "../../../persist";
 
 /** Nobody has read the inner store through the outer one yet. */
 const places: Record<string, (inner: any) => any> = {
@@ -69,15 +68,6 @@ describe.each(Object.keys(places))("a store %s of another store", (place) => {
     expect(inner.n).toBe(0);
     h.redo();
     expect(inner.n).toBe(1);
-  });
-
-  it("is saved with the outer one", () => {
-    const { inner, outer } = both();
-    const off = save(outer, "outer");
-    inner.n++;
-    flush();
-    off();
-    expect(localStorage.getItem("outer")).toContain('"n":1');
   });
 
   it("is saved with the outer one by jods/live", () => {

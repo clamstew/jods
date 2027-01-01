@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { flush, json, onUpdate, store } from "../../index";
 import { history } from "../../history";
-import { persist } from "../../persist";
+import { persist } from "../../live";
 
 const start = () => ({ cards: [{ id: "a", column: "todo" }, { id: "b", column: "todo" }] });
 const move = (s: ReturnType<typeof start>) => {

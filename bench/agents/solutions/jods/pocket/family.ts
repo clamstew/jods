@@ -1,5 +1,5 @@
 import { store } from "jods";
-import { persist } from "jods/persist";
+import { persist } from "jods/live";
 
 /** Cents, below 0 when the money was spent. */
 export type Entry = { id: string; what: string; amount: number };

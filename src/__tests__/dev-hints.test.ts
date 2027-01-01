@@ -5,8 +5,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as main from "../index";
 import * as live from "../live";
 import * as devLive from "../live.dev";
-import * as devPersist from "../persist.dev";
-import * as small from "../persist";
 import { html } from "../html";
 import { store, flush, onUpdate as jodsOnUpdate } from "../index";
 import { readersOf } from "../test/engineTestUtils";
@@ -217,51 +215,6 @@ describe("calls from other libraries", () => {
       expect.stringMatching(/"dev-hint-nothing".*needs a function/),
       expect.stringMatching(/"dev-hint-static".*import \{ define \} from "jods\/element".*MyApp\.define\("dev-hint-static"\)/),
     ]);
-  });
-});
-
-describe("jods/persist", () => {
-  const s = () => main.store({ a: 1 });
-  afterEach(() => localStorage.clear());
-
-  it("exports the same names as the published one, and does the same", () => {
-    expect(Object.keys(devPersist)).toEqual(Object.keys(small));
-    const a = s(), b = s(), stop = devPersist.persist(a, "mine");
-    a.a = 2;
-    main.flush();
-    expect([stop.open, JSON.parse(localStorage.mine)]).toEqual([true, { a: 2 }]);
-    stop();
-    a.a = 3;
-    main.flush();
-    small.persist(b, "mine")();
-    expect([b.a, jodsHints()]).toEqual([2, []]);
-  });
-
-  it.each([
-    [() => ["todos", s()], "the first argument has to be a store"],
-    [() => [s()], 'the second argument has to be the name that it is saved under, such as "todos"'],
-    [() => [s(), { key: "mine" }], "the second argument has to be the name"],
-  ] as [() => any[], string][])("says what is wrong with the arguments", (args, text) => {
-    expect(() => (devPersist.persist as any)(...args())).toThrow(`[jods] persist(store, key): ${text}`);
-  });
-
-  it("with options, as in version 6: it says that nothing is saved, and why", () => {
-    const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    for (const { persist } of [small, devPersist]) (persist as any)(s(), "options", { debounceMs: 9 })();
-    expect(error.mock.calls.map((call) => call[0])).toEqual(Array(2).fill('[jods] "options" cannot be saved or loaded on this device.'));
-    expect(jodsHints()).toEqual([expect.stringContaining("There are no options: what should not be saved goes into a store of its own")]);
-  });
-
-  it("is not for a store that is shared with jods/live. An app can begin to share later", () => {
-    const link = () => ({ send() {}, addEventListener() {} }), a = s(), b = s(), text = 'import { persist, sync } from "jods/live"';
-    const stop = devPersist.persist(a, "a");
-    expect(() => devLive.sync(a, link)).toThrow(text);
-    expect(() => devLive.persist(a, "a")).toThrow(text);
-    stop();
-    const ends = [devLive.persist(a, "shared"), devLive.sync(b, link)];
-    expect(() => devPersist.persist(b, "b")).toThrow(text);
-    for (const end of ends) end();
-    devPersist.persist(b, "b")();
   });
 });
 
@@ -593,7 +546,6 @@ describe.skipIf(!existsSync(resolve(root, "dist/index.dev.js")))("the built pack
       import { store as reactStore } from "jods/react";
       console.warn = (text) => console.log("hint", text.slice(0, 24));
       import * as live from "jods/live";
-      import * as small from "jods/persist";
       const require = createRequire(import.meta.url), cjs = require("jods");
       globalThis.document = {}; // a browser: on a server nothing is saved
       for (const [each, real] of [[live, await import("./dist/live.js")], [require("jods/live"), require("./dist/live.cjs")]]) {
@@ -604,15 +556,6 @@ describe.skipIf(!existsSync(resolve(root, "dist/index.dev.js")))("the built pack
         stop();
         real.persist(b, "k", place)();
         console.log(json(b).n);
-      }
-      for (const [each, real] of [[small, await import("./dist/persist.js")], [require("jods/persist"), require("./dist/persist.cjs")]]) {
-        try { each.persist("todos", store({ a: 1 })); } catch (e) { console.log(String(e).slice(0, 23)); }
-        const data = {}, place = { getItem: (k) => data[k] ?? null, setItem: (k, v) => data[k] = v };
-        const [a, b] = [store({ n: 1 }), store({ n: 1 })], stop = each.persist(a, "k", place);
-        a.n = 2;
-        stop();
-        real.persist(b, "k", place)();
-        console.log(json(b).n, JSON.parse(data.k).n);
       }
       for (const make of [store, cjs.store]) make([1]);
       // Stores work across all entries, whichever build each one is
@@ -628,13 +571,12 @@ describe.skipIf(!existsSync(resolve(root, "dist/index.dev.js")))("the built pack
   it("gives hints with the development condition", () => {
     expect(run(["-C", "development"])).toEqual([
       ...Array(2).fill(["TypeError: [jods] persi", "2"]).flat(),
-      ...Array(2).fill(["TypeError: [jods] persi", "2 2"]).flat(),
       ...Array(2).fill("hint [jods] store() got an ar"),
       ...works,
     ]);
   });
 
   it("has none without it", () => {
-    expect(run([])).toEqual([...["2", "2 2"].flatMap((n) => Array(2).fill([expect.stringMatching(/^TypeError: (?!\[jods\])/), n]).flat()), ...works]);
+    expect(run([])).toEqual([...Array(2).fill([expect.stringMatching(/^TypeError: (?!\[jods\])/), "2"]).flat(), ...works]);
   });
 });

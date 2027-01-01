@@ -16,6 +16,7 @@ it("the llms.txt generator maps every public export", () => {
 
 it("the llms.txt generator does not name removed 6.x entries", () => {
   for (const gone of [
+    "./persist",
     "./persist/local",
     "./persist/session",
     "./persist/indexeddb",

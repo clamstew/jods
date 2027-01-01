@@ -199,7 +199,7 @@ export class History<T = any> {
       const turn = now;
       if (!turn) return;
       turn.only?.(s);
-      // It came from outside. jods/persist puts it into the steps too, or undo would take it back
+      // It came from outside. Saving puts it into the steps too, or undo would take it back
       if (G.out) {
         turn.open();
         const done = at;
@@ -230,7 +230,7 @@ export class History<T = any> {
         steps[at - 1]?.join(turn);
         steps[at]?.join(turn);
       }
-      turn.wrote = undefined; // jods/persist can change a step, and another turn can come to it
+      turn.wrote = undefined; // saving can change a step, and another turn can come to it
       now = 0;
       news();
     };

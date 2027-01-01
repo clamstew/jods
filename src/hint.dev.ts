@@ -1,4 +1,4 @@
-/** What the development builds of `jods/persist` and `jods/live` share. */
+/** What the development build of `jods/live` uses. */
 import { G, NODE } from "./core/store/engine";
 
 const said = new Set<string>();

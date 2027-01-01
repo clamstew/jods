@@ -39,7 +39,6 @@ const FEATURES = {
   "jods/h": "{ h }",
   "jods/list": "{ reconcileList }",
   "jods/history": "{ history }",
-  "jods/persist": "{ persist }",
   "jods/live": "{ persist, sync }",
   // Without jods/live/server: no page loads it.
   "jods/batch": "{ batch }",
@@ -53,10 +52,8 @@ const SETS = [
   ["jods/element"],
   ["jods/element", "jods/h"],
   ["jods/element", "jods/html"],
-  ["jods/element", "jods/html", "jods/persist", "jods/history"],
   ["jods/element", "jods/html", "jods/live", "jods/history"],
   ["jods/react"],
-  ["jods/react", "jods/persist", "jods/history"],
   ["jods/react", "jods/live", "jods/history"],
 ];
 

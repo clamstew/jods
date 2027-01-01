@@ -1,5 +1,5 @@
 import { computed, store } from "jods";
-import { persist } from "jods/persist";
+import { persist } from "jods/live";
 
 export type Product = { id: string; name: string; price: number; stock: number };
 export type Line = { id: string; name: string; price: number; quantity: number };

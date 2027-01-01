@@ -7,7 +7,6 @@
     "src/preact-integration.ts",
     "src/zod.ts",
     "src/history/index.ts",
-    "src/persist/index.ts",
     "src/live/index.ts",
     "src/live/server.ts",
     "src/stream/index.ts",
