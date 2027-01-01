@@ -60,6 +60,32 @@ function follows(runs: string[]) {
 }
 
 describe("a run that reads nothing", () => {
+  it("on the first run follows the whole store, and on a later run hears of every key it read before (#730)", () => {
+    const first = store({ a: 0, b: 0 });
+    let firstCalls = 0;
+    onUpdate(first, () => {
+      firstCalls++;
+    });
+    first.b = 1;
+    flush();
+    expect(firstCalls).toBe(2);
+
+    const later = store({ a: 0, b: 0 });
+    let skip = false, laterCalls = 0;
+    onUpdate(later, () => {
+      laterCalls++;
+      if (skip) return;
+      void later.a;
+    });
+    skip = true;
+    later.a = 1;
+    flush();
+    expect(laterCalls).toBe(2);
+    later.b = 1;
+    flush();
+    expect(laterCalls).toBe(3);
+  });
+
   // Since 7.0 it then hears of everything in the stores that it read before: one run too many, never one too few
   it.each([
     ["nothing from the start", [""], "a b deep"],
