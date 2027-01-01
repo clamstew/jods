@@ -59,7 +59,11 @@ persist(settings, "settings");
 if (typeof settings.size === "string") settings.size = parseInt(settings.size);
 ```
 
-Ce qu'une version plus ancienne de votre application a enregistré est chargé tel quel. Si votre page ne peut pas marcher sans une liste, dites-le au même endroit : `if (!Array.isArray(board.cards)) board.cards = [];`. Si les données enregistrées par jods/live sont abîmées, persist() en garde une copie sous `key.backup`, le dit, et n'écrit pas par-dessus la ligne abîmée tant que rien n'a changé.
+Ce qu'une version plus ancienne de votre application a enregistré est chargé tel quel. Si votre page ne peut pas marcher sans une liste, dites-le au même endroit : `if (!Array.isArray(board.cards)) board.cards = [];`. Si les données enregistrées par jods/live sont abîmées, `persist()` copie d'abord cette ligne sous `<key>.backup`, puis la signale par `onError`. La clé de la copie est la clé de persist plus `.backup`, sans le préfixe `jods:`. Pour `persist(todos, "todos")` cette clé est `todos.backup`. Cela couvre le JSON mauvais, et le JSON valide qui ne peut pas être appliqué, y compris `{}`. `persist()` n'écrit pas par-dessus la ligne abîmée tant que rien n'a changé. Si `onError` lève une erreur, les autres lignes enregistrées se chargent quand même.
+
+```js
+localStorage.getItem("todos.backup")
+```
 
 **Se déconnecter :** retirez les clés qui commencent par `jods:` et finissent par `/settings`, écrivez une clé que seule la déconnexion change, puis `location.reload()`. Le même clic change aussi des données, comme `app.user = null` ? Alors appelez d'abord `flush()`, sinon ce changement enregistre tout de nouveau. Les autres onglets ouverts ont encore les données. Avec cette ligne, une fois dans votre application, ils partent aussi. N'écoutez pas une clé `jods:` retirée : un enregistrement normal retire les anciennes clés quand il les réunit.
 

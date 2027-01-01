@@ -196,10 +196,10 @@ class CartCount extends JodsElement {
 | `isPersistAvailable()` | [`open`](./guides/save-and-share#on-this-device) of what `persist()` gives back is `false` while nothing can be saved |
 | `version` and `migrate` | [Change the data](./guides/save-and-share#on-this-device) after `persist()`. If `version` is in the saved JSON, delete that key after you take the data over |
 | `validate` | Put the start values into a function, and check after `persist()`: `if (!Array.isArray(board.cards)) Object.assign(board, start())` |
-| The copy of damaged data, `todos.backup` | `persist()` still keeps `key.backup` when a saved line is damaged, and does not write over that line until something changes. |
+| The copy of damaged data, `todos.backup` | `persist()` first copies a damaged line to `<key>.backup`, then reports it through `onError`. The copy key is the persist key plus `.backup`, with no `jods:` prefix. Read it with `localStorage.getItem("todos.backup")`. This covers bad JSON, and valid JSON that fails to apply, including `{}`. It does not write over the damaged line until something changes. |
 | No key, as in `persist(todos)` | A key is needed. Version 6 took `"jods"`. `persist(todos, "jods")` from `jods/live` does not load that JSON. [Take it over](#saved-data) |
 | `debounceMs`, `throttleMs` | Nothing. It is saved when the code that changes something is done |
-| `onError` | `persist(todos, "todos", localStorage, onError)` from `jods/live`. `onError` is `(error: unknown) => void` and hears when a saved line is damaged. [`open`](./guides/save-and-share#on-this-device) of what `persist()` gives back is `false` while nothing can be saved |
+| `onError` | `persist(todos, "todos", localStorage, onError)` from `jods/live`. `onError` is `(error: Error) => void` and receives an `Error` when a saved line is damaged. If `onError` throws, the other saved lines still load. [`open`](./guides/save-and-share#on-this-device) of what `persist()` gives back is `false` while nothing can be saved |
 | `clearPersisted()` | Take out the keys that begin with `jods:` and end with `/todos`, then `location.reload()`. If the same click changes data too, call `flush()` first |
 | A test in Node that saves | It needs a page, for example from `jsdom` or `linkedom`. Where there is no `document`, `persist()` does nothing |
 | `sync(socket, todos)` from `jods/sync`, and a server that passes messages on | `sync(todos, "/live")` on the page, and `serve(todos, socket)` from `jods/live/server` on the server |

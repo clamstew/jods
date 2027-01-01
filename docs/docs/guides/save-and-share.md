@@ -59,7 +59,11 @@ persist(settings, "settings");
 if (typeof settings.size === "string") settings.size = parseInt(settings.size);
 ```
 
-What an older version of your app saved is loaded as it is. So if your page cannot work without a list, say so in the same place: `if (!Array.isArray(board.cards)) board.cards = [];`. If the data saved by jods/live is damaged, persist() keeps a copy under `key.backup`, says so, and does not write over the damaged line until something changes.
+What an older version of your app saved is loaded as it is. So if your page cannot work without a list, say so in the same place: `if (!Array.isArray(board.cards)) board.cards = [];`. If the data saved by jods/live is damaged, `persist()` first copies that line to `<key>.backup`, then reports it through `onError`. The copy key is the persist key plus `.backup`, with no `jods:` prefix. For `persist(todos, "todos")` that key is `todos.backup`. This covers bad JSON, and valid JSON that fails to apply, including `{}`. `persist()` does not write over the damaged line until something changes. If `onError` throws, the other saved lines still load.
+
+```js
+localStorage.getItem("todos.backup")
+```
 
 **Sign out:** take out the keys that begin with `jods:` and end with `/settings`, write a key that only sign-out changes, and then `location.reload()`. Does the same click change data too, as `app.user = null`? Then call `flush()` first, or that change saves everything again. Other open tabs still have the data. With this line, once in your app, they go too. Do not listen for a removed `jods:` key: a normal save takes old keys out when it joins them.
 

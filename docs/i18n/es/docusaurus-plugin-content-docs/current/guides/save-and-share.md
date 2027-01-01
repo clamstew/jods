@@ -59,7 +59,11 @@ persist(settings, "settings");
 if (typeof settings.size === "string") settings.size = parseInt(settings.size);
 ```
 
-Lo que guardó una versión anterior de tu aplicación se carga tal cual. Si tu página no puede funcionar sin una lista, dilo en el mismo lugar: `if (!Array.isArray(board.cards)) board.cards = [];`. Si los datos guardados por jods/live están dañados, persist() guarda una copia en `key.backup`, lo dice, y no escribe encima de la línea dañada hasta que algo cambia.
+Lo que guardó una versión anterior de tu aplicación se carga tal cual. Si tu página no puede funcionar sin una lista, dilo en el mismo lugar: `if (!Array.isArray(board.cards)) board.cards = [];`. Si los datos guardados por jods/live están dañados, `persist()` copia primero esa línea en `<key>.backup` y después la informa con `onError`. La clave de la copia es la clave de persist más `.backup`, sin el prefijo `jods:`. Para `persist(todos, "todos")` esa clave es `todos.backup`. Esto cubre el JSON malo, y el JSON válido que no se puede aplicar, incluido `{}`. `persist()` no escribe encima de la línea dañada hasta que algo cambia. Si `onError` lanza un error, las demás líneas guardadas se cargan igual.
+
+```js
+localStorage.getItem("todos.backup")
+```
 
 **Cerrar sesión:** quita las claves que empiezan por `jods:` y terminan en `/settings`, escribe una clave que solo cambia el cierre de sesión, y después `location.reload()`. ¿El mismo clic también cambia datos, como `app.user = null`? Entonces llama antes a `flush()`, o ese cambio lo guarda todo otra vez. Las otras pestañas abiertas aún tienen los datos. Con esta línea, una vez en tu aplicación, también se van. No escuches una clave `jods:` quitada: un guardado normal quita las claves antiguas cuando las junta.
 
