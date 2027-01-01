@@ -25,7 +25,7 @@ These throw, and TypeScript shows them:
 | `todos.getState()` | `json(todos)`. It is a copy, and a `Date` in it comes out as text. Read that from the store, `todos.due` |
 | `createDebugger()` of `jods/react` | Nothing. It only drew an empty `<div>`. To go back and forth through changes, use [`history()`](./time-travel-debugging) |
 
-`onUpdate(plain, fn)` runs `fn` once. If `fn` throws, `onUpdate()` throws. In version 6 the error was in the console. Pass a store from `store({ ... })`.
+`onUpdate(plain, fn)` runs `fn` once. If `fn` throws, `onUpdate()` throws at once. Version 6 logged the error instead. Pass a store from `store({ ... })`.
 
 ### These give no error {#no-error}
 

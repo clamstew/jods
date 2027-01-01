@@ -25,7 +25,7 @@ Estos lanzan un error, y TypeScript los muestra:
 | `todos.getState()` | `json(todos)`. Es una copia, y un `Date` sale en ella como texto. Léelo del store, `todos.due` |
 | `createDebugger()` de `jods/react` | Nada. Solo dibujaba un `<div>` vacío. Para ir adelante y atrás por los cambios, usa [`history()`](./time-travel-debugging) |
 
-`onUpdate(plain, fn)` ejecuta `fn` una vez. Si `fn` lanza un error, `onUpdate()` lo lanza. En la versión 6 el error estaba en la consola. Pasa un store de `store({ ... })`.
+`onUpdate(plain, fn)` ejecuta `fn` una vez. Si `fn` lanza un error, `onUpdate()` lo lanza al momento. La versión 6 registraba el error en su lugar. Pasa un store de `store({ ... })`.
 
 ### Estos no dan error {#no-error}
 

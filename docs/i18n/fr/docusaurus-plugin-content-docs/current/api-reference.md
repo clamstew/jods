@@ -96,7 +96,7 @@ const light = store({ on: false });
 - **Il ne suit que ce qu'il a lu.** Prendre `counter.user` sans lire une clé à l'intérieur n'entend pas `counter.user.name = "Ash"`. Lisez les clés dont vous avez besoin, ou ne lisez rien pour entendre chaque changement. [Ce qu'il faut changer depuis la 5.x](./upgrading#from-version-5)
 - **Pour voir ce qui a changé,** gardez le dernier `json()`, comme dans [cet exemple](/examples#-basic-usage).
 - **Une erreur dans un callback** n'arrête ni les autres, ni le code qui a fait le changement. Elle est dans la console.
-- **Quelque chose qui n'est pas un store :** le callback s'exécute une fois. S'il lève une erreur, `onUpdate()` la lève.
+- **Quelque chose qui n'est pas un store :** le callback s'exécute une fois. S'il lève une erreur, `onUpdate()` la lève tout de suite. La version 6 enregistrait l'erreur à la place.
 - **Les abonnés qui s'écrivent entre eux** s'arrêtent après 100 exécutions. La console affiche `[jods] Subscribers answer each other again and again.`
 
 ### ⏱️ `flush()` {#flush}

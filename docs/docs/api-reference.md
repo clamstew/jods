@@ -96,7 +96,7 @@ const light = store({ on: false });
 - **It follows only what it read.** Taking `counter.user` without reading a key inside it does not hear of `counter.user.name = "Ash"`. Read the keys you need, or read nothing to hear of every change. [What to change from 5.x](./upgrading#from-version-5)
 - **To see what changed,** keep the last `json()`, as in [this example](/examples#-basic-usage).
 - **An error in one callback** does not stop the others, or the code that made the change. It is in the console.
-- **Something that is not a store:** the callback runs once. If it throws, `onUpdate()` throws.
+- **Something that is not a store:** the callback runs once. If it throws, `onUpdate()` throws at once. Version 6 logged the error instead.
 - **Subscribers that write to each other** stop after 100 runs. The console shows `[jods] Subscribers answer each other again and again.`
 
 ### ⏱️ `flush()` {#flush}
