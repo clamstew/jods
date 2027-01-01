@@ -35,15 +35,12 @@ export interface Source {
 export interface StoreSource extends Source {
   x: Node; // x: its root object
   w: Set<Watcher>; // w: subscribers that read something here
-  h?: Set<() => void>; // h: history hook, runs when everybody heard of all that was written
+  h?: Set<(all: Set<any>) => void>; // h: history hook, runs when everybody heard of all that was written. all: everyone who is asked then
   i?: Set<(n: any, key?: any, value?: any, gone?: boolean) => void>; // i: runs in the write, before the object of the node changes
   e?: Set<() => void>; // e: runs in the write, after it. For React: a field that gets its text later moves the caret
-  up?: StoreSource; // up: it is inside of another store, or has that one inside. See top()
   in?: Set<WeakRef<StoreSource>>; // in: the stores that it was put into. ref: this one, for the `in` of others
   ref?: WeakRef<StoreSource>;
-  born: number; // born: which of the stores is older?
   turn?: (s: StoreSource) => any; // turn: jods/live. Gives an undo step of `s`, this one or one inside of it, for the turn that begins now
-  wrap(o: any): any;
 }
 
 export const NODE: any = /*#__PURE__*/ Symbol.for("jods.n");
@@ -59,28 +56,33 @@ export const storeOf = (v: any): StoreSource | undefined => {
  * A store can be inside of another one. Then who follows the outer one as a whole, saves it or has undo for it, wants to
  * hear of both. So the two count as one from there on: they have one number, and the same listeners.
  */
-export const top = (s: StoreSource): StoreSource => {
-  while (s.up) s = s.up;
-  return s;
-};
 /** Can this object not be changed in a store? It is frozen or sealed, or json() gave it out and will give it out again. */
 const cold = (v: any): boolean => !Object.isExtensible(v) || !!G.copies?.get(v)?.out;
-/** `v` is in `s` now, with all that is in it. seen: what was looked at. Gives `v`, or a copy if it is cold: what is in a store can be changed. */
-export const contains = (s: StoreSource, v: any, seen?: Map<any, any>): any => {
+/** All stores that hear of a write to `n`, an object or a store: the one it is in, those that it was put into, and those that one of these is in. */
+export const heard = (n: any, all = new Set<StoreSource>()): Set<StoreSource> => {
+  if (!all.has(n.s)) for (const x of [n, n.s]) {
+    all.add(n.s);
+    x.in?.forEach((ref: WeakRef<StoreSource>) => {
+      const s = ref.deref();
+      if (s) heard(s, all);
+      else x.in.delete(ref);
+    });
+  }
+  return all;
+};
+/** `n`, an object or a store, is in all stores now that `by` is in. */
+const join = (n: any, by: Node): void => {
+  if (n.s !== by.s) (n.in ||= new Set()).add((by.s.ref ||= new WeakRef(by.s)));
+  by.in?.forEach((ref) => (n.in ||= new Set()).add(ref));
+};
+/** `v` is in `by` now, with all that is in it. seen: what was looked at. Gives `v`, or a copy if it is cold: what is in a store can be changed. */
+export const contains = (by: Node, v: any, seen?: Map<any, any>): any => {
   const n = nodeOf(v); // 0: there is nothing in it. undefined: it is new
-  if (n && n.s.x !== n) return cold(n.o) ? contains(s, n.o, seen) : v; // Immer freezes the parts of a store that it did not change, too
-  if (n) {
-    let a: any = top(s), b: any = top(n.s);
-    (n.s.in ||= new Set()).add((s.ref ||= new WeakRef(s)));
-    if (a !== b) {
-      // The older one stands for both. So one that lives long and is put into many others does not hold them, and top() stays short
-      if (a.born > b.born) [a, b] = [b, a];
-      b.up = a;
-      a.t = Math.max(a.t, b.t);
-      b.t = undefined; // changed() has to ask v() then
-      for (const k of "whie") b[k]?.forEach((x: any) => (a[k] ||= new Set()).add(x) && x.q?.add(a)); // q: so that stop() finds it there
-    }
-  } else if (n === undefined && isPlain(v)) {
+  if (n && n.s.x !== n) return cold(n.o) ? contains(by, n.o, seen) : v; // Immer freezes the parts of a store that it did not change, too
+  if (n) join(n.s, by);
+  else if (n === undefined && isPlain(v)) {
+    const was = G.nodes.get(v);
+    if (was) join(was, by);
     const outer = !seen, from = v, list = Array.isArray(v), is = cold(v);
     seen ||= Object.assign(new Map(), { by: {} });
     const had = seen.get(v);
@@ -89,7 +91,7 @@ export const contains = (s: StoreSource, v: any, seen?: Map<any, any>): any => {
     if (is) (thawed ||= new WeakMap()).set(v, (seen as any).by);
     if (is && outer) (seen as any).by.of = new WeakMap([[v, from]]);
     for (const k in v) {
-      const x = list ? v[k as any] : valueAt(v, k), y = contains(s, x, seen); // a getter does not run
+      const x = list ? v[k as any] : valueAt(v, k), y = contains(by, x, seen); // a getter does not run
       if (x !== y) v[k] = y;
     }
   }
@@ -128,11 +130,12 @@ export const G: {
   deep?: number;
   loop?: any[];
   copies?: WeakMap<object, any>;
+  nodes: WeakMap<object, Node>; // nodes: one for each object that somebody read. A row that is in two stores has one, so it is the same in both, and both hear of it
   round: number;
   hint?: (w: Watcher) => void; // hint: in development, a subscriber changes what it reads each time
   kept?: WeakMap<StoreSource, string>; // kept: in development, does jods/persist or jods/live use this store?
   live?: { sent(ops: any[]): void; refused(ops: any[], now: (path: any[]) => any): void; twice(to: any, k: any, from: any): void }; // live: hints of jods/live in development
-} = ((globalThis as any)[Symbol.for("jods.7")] ||= { cur: undefined, gen: 1, turn: 1, made: 1, page: { w: new Set() }, dirty: new Set(), round: 0 });
+} = ((globalThis as any)[Symbol.for("jods.7")] ||= { cur: undefined, gen: 1, turn: 1, made: 1, page: { w: new Set() }, dirty: new Set(), round: 0, nodes: new WeakMap() });
 const { page, dirty } = G;
 /** jods/json: the last copy of each object. A write marks it as old. */
 export const copiesOf = () => (G.copies ||= new WeakMap());
@@ -167,7 +170,7 @@ const stores = (l: Log, fn: (s: StoreSource) => void, mark: any = {}): void => {
   for (let i = 0; i < l.length; i += 3) {
     const from = l[i];
     if (!from.fn) {
-      if (from !== l[i - 3]) fn(top(from.s));
+      if (from !== l[i - 3]) fn(from.s);
     } else if (from.m !== mark) {
       from.m = mark;
       stores(from.l, fn, mark);
@@ -182,10 +185,10 @@ export const link = (w: Watcher): void => {
   w.m = G.made;
 };
 /** Before each write to the object of `n`: of this key, or of all of a list. gone: it is deleted. */
-export const note = (n: any, key?: PropertyKey, value?: any, gone?: boolean) => top(n.s).i?.forEach((f) => f(n, key, value, gone));
+export const note = (n: any, key?: PropertyKey, value?: any, gone?: boolean) => heard(n).forEach((s) => s.i?.forEach((f) => f(n, key, value, gone)));
 /** Without a key everything in it can be new. keys: this one was not there before, or it is gone. */
 export const wake = (n: Node, key?: PropertyKey, keys?: boolean): void => {
-  const s = top(n.s), gen = (n.t = s.t = ++G.gen);
+  const all = heard(n), gen = (n.t = ++G.gen);
   if (key !== undefined) {
     n.k ||= { __proto__: null };
     n.k[key] = gen;
@@ -200,8 +203,11 @@ export const wake = (n: Node, key?: PropertyKey, keys?: boolean): void => {
     copy.old = 1;
     if (copy.up) G.round++;
   }
-  due(s);
-  s.e?.forEach((f) => f());
+  for (const s of all) {
+    s.t = gen;
+    due(s);
+  }
+  for (const s of all) s.e?.forEach((f) => f());
 };
 /** Asks all who listen, once, when the code that writes now is done. */
 export const due = (s: any = page) => {
@@ -217,7 +223,7 @@ export const due = (s: any = page) => {
 export const flush = (): void => {
   if (G.due === 2) return;
   try {
-    const heard = new Set<StoreSource>();
+    const wrote = new Set<StoreSource>();
     // Two that answer each other for ever are not asked any more after a while. The others still are.
     for (let left = 99; dirty.size && left > -9; left--) {
       G.due = 2;
@@ -225,14 +231,14 @@ export const flush = (): void => {
       dirty.clear();
       if (!left) console.error("[jods] Subscribers answer each other again and again.");
       for (const s of now) {
-        heard.add(s);
+        wrote.add(s);
         if (left > 0) each(s.w, ask);
       }
       if (!dirty.size) each(page.w, ask);
       // Here outside() may be used
       if (!dirty.size) {
         G.due = 1;
-        for (const s of heard) each(s.h, (f) => f());
+        done(wrote);
       }
     }
   } finally {
@@ -254,10 +260,16 @@ export const outside = (fn: () => void, out: (step: any, turn: any, steps: any[]
     fn();
     flush();
     // A subscriber loads it, so they are asked already, and will be again. But undo has to hear of this now, as long as `out` is there
-    if (G.due) for (const s of dirty) each(s.h, (f) => f());
+    if (G.due) done(dirty);
   } finally {
     G.out = before;
   }
+};
+/** Undo, saving and sharing hear of what was written in these stores. */
+const done = (wrote: Set<StoreSource>) => {
+  const all = new Set<any>();
+  for (const { h } of wrote) h?.forEach((f) => all.add(f));
+  each(all, (f) => f(all));
 };
 /** An error in one of them is no reason not to ask the others. */
 const each = (all: Set<any> | undefined, fn: (x: any) => void) => all?.forEach((x) => {
@@ -309,7 +321,16 @@ const tidy = (l: any): void => {
   l.max = n + 3e4 + n;
 };
 
-/** What one object of one store needs. It is also the handler of its proxy. */
+/** The node of `o`, which is in `by`. */
+const nodeIn = (o: any, by: Node): Node => {
+  const is = G.nodes.get(o), n = is || new Node(o, by.s), had = n.in?.size;
+  if (!is) G.nodes.set(o, n);
+  join(n, by);
+  if (is && n.in?.size !== had) contains(by, o); // it was put into both before anybody read it. So was all that is in it
+  return n;
+};
+
+/** What one object needs. It is also the handler of its proxy. */
 class Node implements Source {
   declare o: any; // o: the object
   declare s: StoreSource;
@@ -318,6 +339,7 @@ class Node implements Source {
   declare a?: number;
   declare z?: number; // z: how many keys were deleted
   declare x: any; // x: its proxy
+  declare in?: Set<WeakRef<StoreSource>>; // in: other stores that it was put into
   declare l: any; // l, j: who read here last, and which key. See read()
   declare j?: PropertyKey;
   constructor(o: any, s: StoreSource) {
@@ -338,12 +360,12 @@ class Node implements Source {
       if (Array.isArray(o) && mutators.includes(k))
         return (...args: any[]) => {
           // Who compares two rows sees them as everywhere else: a computed value is its result, and `===` works
-          args = args.map((a) => k === "sort" && a ? (x: any, y: any) => a(this.s.wrap(x), this.s.wrap(y)) : contains(this.s, raw(a)));
+          args = args.map((a) => k === "sort" && a ? (x: any, y: any) => a(this.wrap(x), this.wrap(y)) : contains(this, raw(a)));
           if (process.env.NODE_ENV !== "production") args.forEach((a, i) => (k === "splice" && i < 2) || typeof a === "function" || checkStoreStateSerializable(a, path(this.s, o, o.length + i), this.s));
           note(this, undefined, args);
           const out = v.apply(o, args);
           wake(this);
-          return this.s.wrap(out); // what pop(), shift() and splice() take out is often changed and put back
+          return this.wrap(out); // what pop(), shift() and splice() take out is often changed and put back
         };
       // It looks in the objects themselves: a row from useJods() is found too, and through the proxies each look would take 20 times as long
       if (Array.isArray(o) && /ndexOf|includes/.test(String(k))) return (x: any, ...more: any[]) => {
@@ -356,13 +378,19 @@ class Node implements Source {
     // A Symbol key of the app is not reactive, see set(). But who reads one did read something. The built-in ones are called "Symbol.…"
     if (typeof k === "symbol") return k.description?.[6] !== "." && G.cur?.l.push(this, k, G.gen), v;
     if (G.cur) read(this, k);
-    return this.s.wrap(v);
+    return this.wrap(v);
+  }
+  /** The proxy of what is in here. */
+  wrap(o: any) {
+    o = raw(o);
+    const n = nodeOf(o);
+    return n !== undefined || !isPlain(o) ? o : nodeIn(o, this).x; // 0: it is no object. Or it is a store
   }
   set(o: any, k: string, v: any) {
     if (typeof k === "symbol") return Reflect.set(o, k, v); // a Symbol key is not in JSON. So nobody hears of it, and it is not saved, sent or taken back
     const old = Object.getOwnPropertyDescriptor(o, k), c = old?.value, from = raw(v);
     if (from && thawed?.get(c)?.of?.get(c) === from) return true; // the same frozen object again
-    v = contains(this.s, from);
+    v = contains(this, from);
     if (process.env.NODE_ENV !== "production") checkStoreStateSerializable(v, path(this.s, o, k), this.s);
     // c: a computed value is read-only, unless it has a setter
     if (c?.[COMPUTED_SYMBOL] && !v?.[COMPUTED_SYMBOL]) return !!c.set && (c.set.call(this.x, v), true);
@@ -444,17 +472,9 @@ export const assign = (store: any, part: any): void => {
   }
 };
 
-let count = 0;
 export function createStore(initial: any): any {
   if (process.env.NODE_ENV !== "production") checkStoreStateSerializable(initial);
-  const nodes = new WeakMap<object, Node>(), s = { t: 0, born: ++count, w: new Set(), v: () => top(s).t, wrap(o: any) {
-    o = raw(o);
-    let n = nodeOf(o);
-    if (n !== undefined || !isPlain(o)) return o; // 0: it is no object. Or it is a store
-    n = nodes.get(o);
-    if (!n) nodes.set(o, (n = new Node(o, s)));
-    return n.x;
-  } } as unknown as StoreSource;
+  const s = { t: 0, w: new Set(), v: () => s.t } as unknown as StoreSource;
   s.s = s;
   const all: any = Object.getOwnPropertyDescriptors(initial);
   // A `get` is a computed value that keeps no result. So JSON, undo and what loads data leave it alone.
@@ -463,8 +483,8 @@ export function createStore(initial: any): any {
     if (get || !set) all[k] = { value: get ? Object.assign(function (this: any) { return get.call(this); }, { [COMPUTED_SYMBOL]: true, set }) : value, enumerable, configurable: true, writable: true }; // `initial` can be frozen
   }
   s.x = new Node(Object.defineProperties({}, all), s);
-  nodes.set(s.x.o, s.x);
-  contains(s, s.x.o);
+  G.nodes.set(s.x.o, s.x);
+  contains(s.x, s.x.o);
   return s.x.x;
 }
 

@@ -28,7 +28,7 @@ cart.total = computed(() => cart.subtotal * (1 + cart.taxRate));
 
 Divide un store cuando sus partes tienen vidas distintas. Por ejemplo, guarda en su propio store lo que se puede deshacer, porque `history` y `sync` trabajan con el store completo que les das.
 
-Un store también puede contener otro store: `const app = store({ cart, page: 1 })`. Todo lo que lee `app.cart.items` ve un cambio hecho con `cart.items.push(…)`. También lo ven `history(app)` y `persist(app, "app")`, y lo que ellos traen de vuelta está también en `cart`.
+Un store también puede contener otro store: `const app = store({ cart, page: 1 })`. Todo lo que lee `app.cart.items` ve un cambio hecho con `cart.items.push(…)`. También lo ven `history(app)` y `persist(app, "app")`, y lo que ellos traen de vuelta está también en `cart`. Lo mismo vale para una fila: después de `ui.open = board.cards[0]`, las dos son el mismo objeto, y quien la lee en un store ve un cambio hecho a través del otro. Si `ui` se guarda, conserva el `id` de la fila: después de recargar, cada store tiene su propia copia.
 
 ## Deriva, no copies
 

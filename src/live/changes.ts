@@ -3,7 +3,7 @@
 // Every place in the data keeps its last change: the one with the highest number. So it does not matter in which order
 // changes arrive, or how often: all who know the same changes have the same data.
 // An undo is a message to yourself: it is made of new changes, and shown like those of somebody else.
-import { bare, G, isPlain, NODE, note, outside, top, valueAt, wake, type StoreSource } from "../core/store/engine";
+import { bare, G, heard, isPlain, NODE, note, outside, valueAt, wake, type StoreSource } from "../core/store/engine";
 import type { Step } from "../history/core";
 
 /**
@@ -218,8 +218,7 @@ const make = (store: any): Recorder => {
     else if (e.old) (e.old as Copy[]).push(kid);
     else e.old = [kid];
   };
-  const g = top(own);
-  (g.i ||= new Set()).add((n) => spoil(copies.get(n.o)));
+  (own.i ||= new Set()).add((n) => spoil(copies.get(n.o)));
   /** Is it still in the store? */
   const still = (e: Copy): boolean => !e.up || (still(e.up) && (bare(valueAt(e.up.o, e.k)) === e.o || Object.values(e.up.o).some((x) => bare(x) === e.o))); // the list first: when all of it is new, no row has to be looked for
   /** The same data in new objects. It runs no getter */
@@ -274,7 +273,7 @@ const make = (store: any): Recorder => {
       if (d?.old === 2) continue; // it is inside of itself: nobody else gets that
       if (d?.up && (d.up === e ? d.at === round : still(d))) {
         // The same object at a second place. In a store that is shared, each place has its own
-        const n = s.wrap(v)[NODE];
+        const n = s.x.wrap(v)[NODE];
         G.live?.twice(e, k, d);
         note(n, k);
         x = v[k] = fresh(x);
@@ -517,7 +516,7 @@ const make = (store: any): Recorder => {
     const find = (l: any, id: any) => {
       let m = maps.get(l);
       if (!m) maps.set(l, (m = new Map(bare(l).map((x: any) => [idOf(x), x]))));
-      return own.wrap(m.get(id));
+      return own.x.wrap(m.get(id));
     };
     for (const path of paths) {
       const to = thing(path), step = to.at(-1), [p, v, , l] = walk(to, find);
@@ -554,7 +553,7 @@ const make = (store: any): Recorder => {
     queue = [];
     r.tell(ops);
   };
-  (g.h ||= new Set()).add(r.send);
+  (own.h ||= new Set()).add(r.send);
   function take(ops: Iterable<Op>, from?: Side, sure = r.host, no: Op[] = [], only?: any): void {
     const fresh: Op[] = [], known: Op[] = [], more = new Set<Op>(), head = (ops as Op[])[0], all = only || (head && !head[2].length && !same(root.o, head));
     busy++;
@@ -584,7 +583,7 @@ const make = (store: any): Recorder => {
       show(dry || [...no, ...fresh].map((op) => op[2]));
       dry = undefined;
       last = now();
-    }, (step) => step instanceof Turn || ![...step.values()].some(([n]) => n.s === own)); // an undo step from before we were here takes back what others did too
+    }, (step) => step instanceof Turn || ![...step.values()].some(([n]) => heard(n).has(own))); // an undo step from before we were here takes back what others did too
     } finally {
       busy--;
       dry = undefined;

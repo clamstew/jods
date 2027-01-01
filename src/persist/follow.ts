@@ -46,7 +46,7 @@ export const also = (step: any, turn: any, steps: any[]): void => {
     for (let i = 9; i-- && !live.has(b) && old.has(b); ) b = old.get(b);
     if (b !== o || live.has(a)) continue;
     follow(a, was, o, true);
-    wake(n.s.wrap(a)[NODE]);
+    wake(n.wrap(a)[NODE]);
   }
 };
 

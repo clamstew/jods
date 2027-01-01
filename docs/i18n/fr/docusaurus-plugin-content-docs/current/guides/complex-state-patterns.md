@@ -28,7 +28,7 @@ cart.total = computed(() => cart.subtotal * (1 + cart.taxRate));
 
 Découpez un store quand ses parties ont des vies différentes. Par exemple, gardez dans son propre store ce qui peut être annulé, car `history` et `sync` travaillent sur le store entier que vous leur donnez.
 
-Un store peut aussi contenir un autre store : `const app = store({ cart, page: 1 })`. Tout ce qui lit `app.cart.items` voit un changement fait avec `cart.items.push(…)`. `history(app)` et `persist(app, "app")` le voient aussi, et ce qu'ils ramènent est aussi dans `cart`.
+Un store peut aussi contenir un autre store : `const app = store({ cart, page: 1 })`. Tout ce qui lit `app.cart.items` voit un changement fait avec `cart.items.push(…)`. `history(app)` et `persist(app, "app")` le voient aussi, et ce qu'ils ramènent est aussi dans `cart`. Il en va de même pour une ligne : après `ui.open = board.cards[0]`, les deux sont le même objet, et qui la lit dans un store voit un changement fait par l'autre. Si `ui` est enregistré, gardez l'`id` de la ligne : après un rechargement, chaque store a sa propre copie.
 
 ## Dériver plutôt que copier
 

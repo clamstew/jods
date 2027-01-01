@@ -10,7 +10,7 @@ it("a store inside a store counts as one with it", () => {
   onUpdate(inner, () => void log.push("in" + inner.n));
   log.length = 0;
   inner.n++; flush();
-  expect(log).toEqual(["all", '{"inner":{"n":1,"list":[{"t":1}]},"x":0}', 'deep{"a":{"b":[{"n":1,"list":[{"t":1}]}]}}', "in1"]);
+  expect(log).toEqual(["in1", "all", '{"inner":{"n":1,"list":[{"t":1}]},"x":0}', 'deep{"a":{"b":[{"n":1,"list":[{"t":1}]}]}}']); // its own readers first, then those of the stores around it
   expect(sum()).toBe(1);
   log.length = 0;
   inner.list[0].t++; flush();

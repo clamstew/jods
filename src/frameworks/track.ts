@@ -1,4 +1,4 @@
-import { changed, G, link, NODE, stop, storeOf, top, type Watcher } from "../core/store/engine";
+import { changed, G, link, NODE, stop, storeOf, type Watcher } from "../core/store/engine";
 
 /** Plain object or array, also one of a store. */
 export const kind = (v: any) =>
@@ -63,10 +63,10 @@ export function follower(store: any) {
       w.on = 1;
       link(w);
       // Inside of the write too: React puts the old text back into a field when `onChange` is done, and then the caret jumps
-      (top(s).e ||= new Set()).add(hear); // the write asks only the outermost store. See contains()
+      (s.e ||= new Set()).add(hear);
       hear(); // it was written after the drawing
       return () => {
-        for (let x: typeof s | undefined = s; x; x = x.up) x.e?.delete(hear);
+        s.e?.delete(hear);
         stop(w);
       };
     },

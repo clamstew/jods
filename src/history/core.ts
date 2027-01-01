@@ -1,18 +1,7 @@
-import { bare, due, flush as tell, G, isPlain, NODE, note as before, raw, top, valueAt, wake } from "../core/store/engine";
+import { bare, due, flush as tell, G, isPlain, NODE, note as before, raw, heard, valueAt, wake } from "../core/store/engine";
 import { COMPUTED_SYMBOL } from "../core/computed-value";
 import { pulse } from "./pulse";
 import type { HistoryOptions } from "./types";
-
-/** From this store outwards: the first one that `is` says yes to. A store can be in several others, and in a circle. */
-const outwards = (s: any, is: (s: any) => any, seen = new Set()): any => {
-  if (is(s)) return s;
-  if (seen.has(s)) return;
-  seen.add(s);
-  for (const ref of s.in || []) {
-    const up = ref.deref(), found = up ? outwards(up, is, seen) : s.in.delete(ref);
-    if (up && found) return found;
-  }
-};
 
 /** What one turn of the code changed. For a store that is shared, jods/live has its own: it takes back only what was done here. */
 export interface Step {
@@ -105,7 +94,7 @@ class Turn extends Map<any, [node: any, was: any, had: string[]]> implements Ste
       return seen;
     };
     let all: Set<any>[] | undefined;
-    for (const [o, [n]] of this) if (n.s !== s && !(all ||= [inside(1), inside()]).some((x) => x.has(n.s.x.o))) this.delete(o);
+    for (const [o, [n]] of this) if (n.s !== s && !(all ||= [inside(1), inside()]).some((x) => x.has(o))) this.delete(o);
   }
   join(next: any) {
     if (next instanceof Turn) for (const [o, had] of next) if (!this.has(o)) this.set(o, [...had]);
@@ -186,9 +175,8 @@ export class History<T = any> {
     const news = () => (G.gen++, due(cell));
     const note = (n: any, key?: string) => {
       if (going && !G.out) return; // what a subscriber writes in answer to undo() is no step
-      if (!outwards(n.s, (x) => x === s)) return; // it is only near this store, in a larger one
       if (!now) {
-        now = outwards(s, (x) => x.turn)?.turn(s) || new Turn(s.x.o);
+        now = [...heard(s)].find((x) => x.turn)?.turn!(s) || new Turn(s.x.o);
         kind = input?.eventPhase ? "di".indexOf(input.inputType?.[0]) + 1 : 0;
         news();
       }
@@ -275,19 +263,17 @@ export class History<T = any> {
         news();
       },
       destroy() {
-        const g = top(s);
-        g.i?.delete(note);
-        g.h?.delete(end);
+        s.i?.delete(note);
+        s.h?.delete(end);
       },
     };
     // Not in Object.keys(), and an app can replace them
     for (const k in own) Object.defineProperty(this, k, { value: own[k], writable: true, configurable: true });
     if (active) {
-      const g = top(s);
       globalThis.addEventListener?.("beforeinput", onInput, true);
       globalThis.addEventListener?.("input", onInput, true);
-      (g.i ||= new Set()).add(note);
-      (g.h ||= new Set()).add(end);
+      (s.i ||= new Set()).add(note);
+      (s.h ||= new Set()).add(end);
     }
   }
 }

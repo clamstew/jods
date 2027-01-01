@@ -3,7 +3,7 @@
  *
  * Saving on this device. For a store that others change too, use `persist()` and `sync()` of `jods/live`.
  */
-import { bare, createStore, flush, NODE, outside, top, untracked } from "../core/store/engine";
+import { bare, createStore, flush, NODE, outside, untracked } from "../core/store/engine";
 import { also, follow, kind, text } from "./follow";
 
 // The storage has no lock: when two tabs write at the same moment, one text replaces the other. So after the JSON come the names of
@@ -52,7 +52,7 @@ export function persist(store: object, key: string, storage?: Storage): (() => v
   const show = () => {
     shown = text(store);
     code ||= JSON.parse(shown!);
-    seen = top(source).t!;
+    seen = source.t!;
   };
   const look = () => untracked(() => {
     // On a server there is nobody to keep it for. New versions of Node have a storage, and there it would be the same one for all visitors
@@ -114,9 +114,8 @@ export function persist(store: object, key: string, storage?: Storage): (() => v
     }
   });
   // It runs when all that a turn of the code changes is done. First it goes behind the others, because undo has to hear of that before
-  const end = () => {
+  const end = (all: Set<any>) => {
     if (!(last = !last)) return look();
-    const all = top(source).h!;
     all.delete(end);
     all.add(end);
   };
@@ -127,13 +126,13 @@ export function persist(store: object, key: string, storage?: Storage): (() => v
     look();
   };
   look();
-  (top(source).h ||= new Set()).add(end);
+  (source.h ||= new Set()).add(end);
   globalThis.addEventListener?.("storage", news);
   globalThis.addEventListener?.("pageshow", news);
   return Object.defineProperty(() => {
     flush();
     look();
-    top(source).h!.delete(end);
+    source.h!.delete(end);
     globalThis.removeEventListener?.("storage", news);
     globalThis.removeEventListener?.("pageshow", news);
   }, "open", { get: () => state.open }) as any;

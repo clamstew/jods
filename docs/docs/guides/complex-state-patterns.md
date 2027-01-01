@@ -28,7 +28,7 @@ cart.total = computed(() => cart.subtotal * (1 + cart.taxRate));
 
 Split a store when its parts have different lives. For example, keep what can be undone in its own store, because `history` and `sync` work on the whole store you give them.
 
-A store can also hold another store: `const app = store({ cart, page: 1 })`. Everything that reads `app.cart.items` sees a change made with `cart.items.push(…)`. So do `history(app)` and `persist(app, "app")`, and what they bring back is in `cart` too.
+A store can also hold another store: `const app = store({ cart, page: 1 })`. Everything that reads `app.cart.items` sees a change made with `cart.items.push(…)`. So do `history(app)` and `persist(app, "app")`, and what they bring back is in `cart` too. The same goes for a row: after `ui.open = board.cards[0]`, both are the same object, and who reads it in one store sees a change made through the other. If `ui` is saved, keep the `id` of the row: after a reload, each store has a copy of its own.
 
 ## Derive, do not copy
 
