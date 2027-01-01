@@ -266,7 +266,7 @@ ProxySetInsideBatch(k, v) ==
 
 (*
  * SetStateCall(k, v):
- * Models store.setState({ [k]: v }) (src/core/store/engine.ts:538-549).
+ * Models store.setState({ [k]: v }) (src/core/store/engine.ts:539-550).
  * Since PR #323 (commit f2956b61, Mode = "main"), when sc[STORE_QUIET] is true
  * (inside a batch), setState routes writes through the proxy so they join the
  * batch and defer notification until commit (CE-8 fixed).

@@ -5,7 +5,7 @@
  *
  * Source mapping (src/history/core.ts @ f2ed94d8c):
  *   - Step type (gone = Object.keys(was)) : line 6
- *   - stays(was, now)               : lines 13-14 (used in differ:20 and go:158)
+ *   - stays(was, now)               : line 13 (used in differ:20 and go:158)
  *   - differ(a, b, ...)             : lines 15-23 (line 20: !(k in a) && step?.get(b)?.[2]?.includes(k))
  *   - shows(v, step)                : lines 29-33
  *   - History constructor & state   : lines 49-72 (steps, at, now, time, going)

@@ -1,7 +1,7 @@
 # Jods Past Bugs & Formal Verification Coverage
 
 - **Repository:** `clamstew/jods`
-- **Pinned Commit:** `f2ed94d8c90e16d0cc9fc73f350edeacd2c599a4` (`f2ed94d8c`, `jods@6.2.7`, tag `v6.2.7`, Release PR #722 on 2027-01-01; previous pin `f2ed94d8c`)
+- **Pinned Commit:** `f2ed94d8c90e16d0cc9fc73f350edeacd2c599a4` (`f2ed94d8c`, `jods@6.2.7`, tag `v6.2.7`, Release PR #722 on 2027-01-01; previous pin `8c4d83ea`)
 - **Source line numbers:** historical entries labelled `e857da1` cite `e857da1` lines. Live findings (`FV-500-1`, `FV-500-PEEK`, `ISSUE-649`/`HIST-*`, `CE-6`, `ElementBinding`) cite `f2ed94d8c` (`jods@6.2.7`) paths in `src/core/store/engine.ts`, `src/batch/index.ts`, `src/history/core.ts`, `src/element/index.ts`, and `src/element/ancestor.ts`.
 - **Total tracked bugs & findings:** 38
   - **Covered by TLA+ models:** 22

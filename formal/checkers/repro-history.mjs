@@ -84,8 +84,8 @@ await test("HIST-1", "[Fixed in PR #206 / jods@3.1.1] Write synchronously after 
 });
 
 // HIST-2: ComputedMatchesHistoryPosition
-// Note: in jods@6.0.0 (PR #639), stays() at src/history/core.ts:13-14,158 intentionally leaves newly added computed values on the store during undo().
-await test("HIST-2", "undo() to an entry before a computed was defined leaves that computed on the store (intentional stays() design in jods@6.0.0)", "HistoryCore.ComputedMatchesHistoryPosition; src/history/core.ts:13-14,158", async () => {
+// Note: in jods@6.0.0 (PR #639), stays() at src/history/core.ts:13,158 intentionally leaves newly added computed values on the store during undo().
+await test("HIST-2", "undo() to an entry before a computed was defined leaves that computed on the store (intentional stays() design in jods@6.0.0)", "HistoryCore.ComputedMatchesHistoryPosition; src/history/core.ts:13,158", async () => {
   const s = store({ count: 0 });
   const h = history(s);
   s.count = 1; h.flush();                        // idx 1
@@ -100,7 +100,7 @@ await test("HIST-2", "undo() to an entry before a computed was defined leaves th
 });
 
 // HIST-3: deleted computed resurrected by travel across delete s.dbl (REGRESSED in jods@6.0.0 / PR #639)
-// In 6.0, stays(undefined, computedFn) at src/history/core.ts:14,154 returns true during redo/forward travel,
+// In 6.0, stays(undefined, computedFn) at src/history/core.ts:13,158 returns true during redo/forward travel,
 // copying the computed back into was and resurrecting the deleted computed.
 await test("HIST-3", "[Fixed in PR #650 / jods@6.1.0; regressed in PR #639 / jods@6.0.0, issue #649] travelTo() across delete s.dbl resurrects the deleted computed (stays() keeps computed on redo)", "HistoryCore.DeletedComputedNotResurrected; src/history/core.ts:6,13,20,101,158", async () => {
   const s = store({ count: 0 });
@@ -147,7 +147,7 @@ await test("HIST-3b", "Computed or method added after undo() is dropped on redo(
 });
 
 // HIST-4: redefinition at the same index restores the earlier definition
-await test("HIST-4", "[Fixed in PR #530 / jods@5.0.0] Two computed definitions assigned at the same history index: travel restores the earlier one", "src/history/core.ts:13-14,148-166", async () => {
+await test("HIST-4", "[Fixed in PR #530 / jods@5.0.0] Two computed definitions assigned at the same history index: travel restores the earlier one", "src/history/core.ts:13,148-166", async () => {
   const s = store({ count: 1 });
   const h = history(s);
   s.dbl = computed(() => s.count * 2);
@@ -183,7 +183,7 @@ await test("HIST-5", "[Fixed in PR #530 / jods@5.0.0] After clear(), a redefined
 });
 
 // HIST-6: maxEntries trimming keeps computed on older entry (intentional stays() design in jods@6.0.0)
-await test("HIST-6", "After maxEntries trimming, a computed defined at the newest entry survives travelTo() an older entry (intentional stays() design in jods@6.0.0)", "HistoryCore.ComputedMatchesHistoryPosition; src/history/core.ts:13-14,121,158", async () => {
+await test("HIST-6", "After maxEntries trimming, a computed defined at the newest entry survives travelTo() an older entry (intentional stays() design in jods@6.0.0)", "HistoryCore.ComputedMatchesHistoryPosition; src/history/core.ts:13,121,158", async () => {
   const s = store({ count: 0 });
   const h = history(s, { maxEntries: 3 });
   s.count = 1; h.flush();
@@ -244,7 +244,7 @@ await test("HIST-8", "[Fixed in PR #116 / jods@2.4.0] options.throttleMs > 0 doe
 });
 
 // HIST-9: computed assigned inside a batch is tracked and restored when replaced
-await test("HIST-9", "[Fixed in PR #530 / jods@5.0.0] Computed assigned inside batch(store, fn) is not registered for history; replacing it and travelling back does not restore it", "src/history/core.ts:13-14,148-166", async () => {
+await test("HIST-9", "[Fixed in PR #530 / jods@5.0.0] Computed assigned inside batch(store, fn) is not registered for history; replacing it and travelling back does not restore it", "src/history/core.ts:13,148-166", async () => {
   const s = store({ count: 1 });
   const h = history(s);
   batch(s, () => { s.dbl = computed(() => s.count * 3); });
