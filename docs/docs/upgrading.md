@@ -81,6 +81,8 @@ flush();
 | `render()` that keeps asking to draw | It paints at most 3 times. In version 6 it stopped after 8 paints, and the console showed `[jods/element] render spin cap`. Version 7 has no warning in production. The development build shows `[jods] render() asks for a new drawing each time it runs: with this.update(), or by setting an attribute of observedAttributes. It ran twice and then stopped.` |
 | `store = other`, with a store from another library | It is not followed any more. [Listen to it yourself](#other-store) |
 | `static hydrate = true` | Delete it. With `html` from `jods/html/hydrate`, each element takes over the HTML that is there |
+| A composite attribute in `jods/html`, as in `class="row ${names}"` | Objects, arrays and Dates in that attribute cache their last string. A Date changed in place now updates the attribute. If something outside jods changes `class` and the bound array has not changed, jods no longer puts the class back |
+| A Symbol used as text in `jods/html` | It shows as `Symbol(description)` instead of throwing |
 | `batch()`, so that subscribers run once | Not needed for that any more. New: when it returns, the page is drawn too. So use it where the next line needs the new page, for example to focus a new field |
 | `useJods()` or `onUpdate()` that reads one item of a list | It runs when any place of that list changes, so a little more often |
 | `jobs.shift() === job`, or `structuredClone(jobs.shift())` | What `shift()`, `pop()` and `splice()` give out is still a part of the store, as `jobs[0]` is. You can change it and put it back. Compare an `id`, and take `json(row)` for a copy |

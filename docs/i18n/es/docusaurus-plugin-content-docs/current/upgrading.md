@@ -81,6 +81,8 @@ flush();
 | Un `render()` que sigue pidiendo dibujar | Pinta como mucho 3 veces. En la versión 6 se detenía tras 8 pintados, y la consola mostraba `[jods/element] render spin cap`. La versión 7 no avisa en producción. La build de desarrollo muestra `[jods] render() asks for a new drawing each time it runs: with this.update(), or by setting an attribute of observedAttributes. It ran twice and then stopped.` |
 | `store = other`, con un store de otra librería | Ya no se sigue. [Escúchalo tú mismo](#other-store) |
 | `static hydrate = true` | Bórralo. Con `html` de `jods/html/hydrate`, cada elemento adopta el HTML que ya está ahí |
+| Un atributo compuesto en `jods/html`, como `class="row ${names}"` | Los objetos, arrays y Dates de ese atributo guardan su último texto. Un Date cambiado en el sitio ahora actualiza el atributo. Si algo fuera de jods cambia `class` y el array enlazado no ha cambiado, jods ya no vuelve a poner la clase |
+| Un Symbol usado como texto en `jods/html` | Se muestra como `Symbol(description)` en lugar de lanzar un error |
 | `batch()`, para que los suscriptores se ejecuten una vez | Ya no hace falta para eso. Novedad: cuando termina, la página también está dibujada. Úsalo donde la línea siguiente necesita la página nueva, por ejemplo para enfocar un campo nuevo |
 | `useJods()` u `onUpdate()` que lee un elemento de una lista | Se ejecuta cuando cambia cualquier lugar de esa lista, así que algo más a menudo |
 | `jobs.shift() === job`, o `structuredClone(jobs.shift())` | Lo que devuelven `shift()`, `pop()` y `splice()` sigue siendo parte del store, igual que `jobs[0]`. Puedes cambiarlo y volver a ponerlo. Compara un `id`, y usa `json(row)` para una copia |
