@@ -60,8 +60,8 @@ export type TranslateValues = Record<
 >;
 
 /** Callable translator plus Intl format helpers bound to `state.locale`. */
-export type Translator = {
-  (key: string, values?: TranslateValues): string;
+export type Translator<K extends string = string> = {
+  (key: K, values?: TranslateValues): string;
   number(value: number, options?: Intl.NumberFormatOptions): string;
   currency(
     value: number,
@@ -145,47 +145,59 @@ function resolve(
   return undefined;
 }
 
+/** Keys of the texts, with dots: `"hello" | "cart.items"`. */
+type Keys<T> = T extends any // of each language, where several are there
+  ? { [K in keyof T & string]: T[K] extends string | { other: string } ? K : `${K}.${Keys<T[K]>}` }[keyof T & string]
+  : never;
+/** The texts of the languages that are there from the start. */
+type Known<M> = { [L in keyof M]: M[L] extends (...args: any[]) => any ? never : M[L] }[keyof M];
+/** A language, or a function that loads it: `() => import("./locales/es.json")`. */
+export type Language = MessageTree | (() => Promise<any>);
+
 /**
- * Bind a translator to locale + messages state.
+ * `t()` for the language in `settings.locale`. `languages`: the first one is used where a text is missing.
  *
- * Reads `state.locale`, `state.fallback`, and `state.messages` on each call so
- * a jods store proxy tracks those keys during render. Missing keys fall back
- * to `fallback` locale, then to the key string.
+ * Only the language is in the store. The texts are not: they never change one by one, so nobody has to follow them, and they
+ * are not saved, sent or taken back. A new language draws everything again that used `t`.
  */
-export function i18n(state: I18nState): Translator {
-  const t = ((key: string, values?: TranslateValues) => {
-    const loc = state.locale; // loc: active locale
-    const fb = state.fallback; // fb: fallback locale
-    const msgs = state.messages; // msgs: message dictionaries
-    const hit = resolve(msgs?.[loc], key, values, loc); // hit: primary translation
-    if (hit != null) return hit;
-    if (fb && fb !== loc) {
-      const alt = resolve(msgs?.[fb], key, values, fb); // alt: fallback translation
-      if (alt != null) return alt;
+export function i18n<M extends Record<string, Language>>(settings: { locale: string }, languages: M): Translator<Keys<Known<M>>>;
+/** With the texts in the store, as `messages`. */
+export function i18n(state: I18nState): Translator;
+export function i18n(state: any, languages?: any): any {
+  const own = languages && { ...languages }, first = own && Object.keys(own)[0];
+  let shown = first; // shown: the last language that was there. It stays until the next one is loaded
+  /** Which of `own` to show, and the language for `Intl`. With `es` there and no `es-MX`, somebody from Mexico sees the texts of `es`, and the numbers of Mexico. */
+  const now = (): [name: string, tag: string] => {
+    const tag = state.locale;
+    if (!own) return [tag, tag];
+    let name = `${tag}`;
+    while (name && !Object.hasOwn(own, name)) name = name.replace(/-?[^-]*$/, "");
+    const load = own[(name ||= first!)];
+    if (typeof load === "function") {
+      own[name] = 0; // on its way
+      load().then(
+        (m: any) => {
+          own[name] = m.default ?? m;
+          state[Symbol.for("jods.n")]?.wake("locale"); // who read the language is asked again. Nothing was written
+        },
+        (e: unknown) => {
+          own[name] = load; // the next one who asks tries again
+          console.error(e);
+        }
+      );
     }
-    return key;
+    if (own[name]) shown = name;
+    return [shown!, `${tag}-`.startsWith(`${shown}-`) ? tag : shown!];
+  };
+  const t = ((key: string, values?: TranslateValues) => {
+    const [name, tag] = now(), all = own || state.messages, other = own ? first : state.fallback;
+    return resolve(all?.[name], key, values, tag) ?? (other && other !== name ? resolve(all?.[other], key, values, other) : undefined) ?? key;
   }) as Translator;
 
-  t.number = (value, options) =>
-    intl(Intl.NumberFormat, state.locale, options).format(value);
-
-  t.currency = (value, currency, options) =>
-    intl(Intl.NumberFormat, state.locale, {
-      ...options,
-      style: "currency",
-      currency,
-    }).format(value);
-
-  t.date = (value, options) =>
-    intl(Intl.DateTimeFormat, state.locale, options).format(
-      value instanceof Date ? value : new Date(value)
-    );
-
-  t.relativeTime = (value, unit, options) =>
-    intl(Intl.RelativeTimeFormat, state.locale, options).format(value, unit);
-
-  t.list = (values, options) =>
-    intl(Intl.ListFormat, state.locale, options).format(Array.from(values));
-
+  t.number = (value, options) => intl(Intl.NumberFormat, now()[1], options).format(value);
+  t.currency = (value, currency, options) => intl(Intl.NumberFormat, now()[1], { ...options, style: "currency", currency }).format(value);
+  t.date = (value, options) => intl(Intl.DateTimeFormat, now()[1], options).format(value instanceof Date ? value : new Date(value));
+  t.relativeTime = (value, unit, options) => intl(Intl.RelativeTimeFormat, now()[1], options).format(value, unit);
+  t.list = (values, options) => intl(Intl.ListFormat, now()[1], options).format(Array.from(values));
   return t;
 }

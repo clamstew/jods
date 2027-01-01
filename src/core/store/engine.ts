@@ -326,6 +326,10 @@ class Node implements Source {
     this.t = 0;
     this.x = new Proxy(o, this);
   }
+  /** Draws again who read `k`, without a change: nothing is saved, sent or taken back. */
+  wake(k: PropertyKey): void {
+    wake(this, k);
+  }
   v(k: any) {
     return k === ALL ? this.t : this.k?.[k] || this.a;
   }
