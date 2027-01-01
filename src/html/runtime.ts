@@ -235,7 +235,8 @@ export class Inst {
         continue;
       }
       if (!t) {
-        if (content(el, x, n)) return 1;
+        if (!all && !el.parentNode) mend(this, parts[i], el);
+        if (content(el, x, n) || !(all || el.parentNode)) return 1;
         continue;
       }
       if (t !== ".") {
@@ -318,15 +319,22 @@ const nodes = (c: Shown, fn: (n: any) => void, parent?: any): void => {
       if ((!parent || n.parentNode === parent) && (n[HOME] || c) === c) fn(n);
     }
 };
+/**
+ * A browser that translates the page puts a <font> in the place of each text, and nobody sees what we write into our text node then.
+ * So the one of a hole goes back. The way to it is the same as in the template, without what the holes show.
+ */
+const mend = ({ t, n, at }: Inst, p: Part, end: any): void => {
+  const shown = new Set(), own = (x: any): any => (shown.has(x) ? own(x.nextSibling) : x);
+  for (const x of at) x[SHOWN]?.forEach((c: Shown) => nodes(c, (x) => shown.add(x)));
+  const font = p.at!.reduce((x: any, down) => own(down ? x?.firstChild : x?.nextSibling), t.root.nodeType === 11 ? { firstChild: n[0] } : n[0]);
+  if (font?.localName === "font") font.replaceWith(end);
+};
 /** Shows `value` in front of `end`, the text node of a hole. */
 const content = (end: any, value: any, svg: boolean): unknown => {
-  let old: Shown[] = end[SHOWN];
-  if (!old) {
-    if (value == null || typeof value !== "object") return void (end.data = value === true ? "" : text(value));
-    end.data = "";
-    old = [];
-  }
-  const list = flat(value), parent = end.parentNode;
+  const old: Shown[] = end[SHOWN] || [], one = value == null || typeof value !== "object";
+  if (one && !old[0]) return void (end.data = value === true ? "" : text(value));
+  end.data = "";
+  const list = one ? [] : flat(value), parent = end.parentNode;
   let a = 0, b = old.length, e = list.length;
   // What is the same at the start and at the end stays where it is.
   while (a < b && a < e && update(old[a], list[a])) a++;
@@ -352,6 +360,7 @@ const content = (end: any, value: any, svg: boolean): unknown => {
   for (const c of left) if (c) nodes(c, (n) => (c.s?.parts ? n.replaceWith() : n.remove()));
   end[SHOWN] = [...old.slice(0, a), ...next, ...old.slice(b)];
   arrange(parent, places, next, old[b] ? first(old[b]) : end, first, nodes);
+  if (one) content(end, value, svg);
 };
 
 // A call from inside a drawing of the same root waits for it; the last one wins.
@@ -364,7 +373,7 @@ export function render(root: any, result: any): void {
   if (root[BUSY]) return void (root[BUSY] = result);
   root[BUSY] = result;
   try {
-    if (!(i?.n[0] && i.n.every((n: Node) => n.parentNode === root) && update(i, result))) {
+    if (!(i?.n[0] && i.n.every((n: any) => n.parentNode === root || n.data) && update(i, result))) {
       root[ROOT] = null; // the new one can take a node of the app out of this one
       i = new Inst(result, inSvg(root), 1);
       // A setter may have asked for another template meanwhile: do not show this one first.

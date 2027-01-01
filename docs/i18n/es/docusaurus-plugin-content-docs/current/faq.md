@@ -500,6 +500,8 @@ Otras ventanas, iframes y workers funcionan sin servidor, con un `BroadcastChann
 
 `jods/i18n`: guarda el idioma y los textos en un store, y llama a `t("hello")` al renderizar. También da formato a fechas, dinero y plurales. Un texto que falta viene del idioma `fallback`, o muestra su clave. [Más](./i18n)
 
+**Cuando el navegador traduce la página,** como ofrece Chrome, todo sigue como antes: los textos cambian y el foco se queda. Solo una lista de textos, `${s.tags}`, se queda como estaba: escribe `${s.tags.join(", ")}`, o un elemento para cada uno. Para un nombre o un código, usa `translate="no"`.
+
 ### ¿Cómo uso jods con loaders, actions y formularios en React Router o Remix? {#loaders}
 
 Lo que está en el servidor pasa por el `loader` y la `action` de una ruta, sin jods. Un borrador, o lo que está abierto en la página, va en un `store()`, y `useJods()` de `jods/react` lo lee. [Un formulario con borrador, y un store para varias páginas](./guides/remix-react-router). Desde la 5.0, `jods/react-router` y `jods/remix` ya no existen: [qué usar ahora](./guides/remix-react-router#from-version-4)
