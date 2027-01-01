@@ -187,7 +187,7 @@ export class Inst {
   declare root: any; // root: its nodes, until they are on the page
   declare n: Node[]; // n: its own nodes, without what its holes show
   declare at: any[]; // at: the node of each part
-  declare w?: any[]; // w: what each field made of its value. A <select> has "" when no option fits
+  declare w?: any[]; // w: what each field made of its value. A <select> has "" when no option fits. For a text in a property: the text, and what the element made of it
   constructor(result: HtmlResult, svg: boolean, top?: number) {
     const t = (this.t = template(result.strings, svg)), root: any = (this.root = t.root.cloneNode(true));
     this.s = result.strings;
@@ -227,7 +227,7 @@ export class Inst {
       const one = had && live && el.type === "select-one"; // where several can be chosen, `value` is only the first of them
       // A property is compared with what the element has now: someone may have typed.
       // A list can have changed inside, and so can the options of a <select>.
-      if (!first && t !== "." && x === was && !Array.isArray(x) && !one) continue;
+      if (!first && t !== "." && x === was && !Array.isArray(x) && !one && (!g || live)) continue; // g: a list in the middle of a text is in `was` as it is now
       if (t === "@") {
         const is = typeof x === "function";
         if (is !== (typeof was === "function")) el[is ? "addEventListener" : "removeEventListener"](n, this);
@@ -254,9 +254,12 @@ export class Inst {
         x = live(x);
         if (el.localName === "textarea") el.defaultValue = x;
       }
-      if (el[n] !== x) {
+      const has = el[n], our = t === "." && n !== "value" && typeof x === "string";
+      // The browser can write our text in its own way, for example HTML or an address. If that is still there, it stays: all of the HTML would be new, and a frame loads again
+      if (has !== x && !(our && this.w?.[i]?.[0] === x && has === this.w![i][1])) {
         if (n === "value") setValue(el, x);
         else el[n] = x;
+        if (our) (this.w ||= [])[i] = [x, el[n]];
       }
       if (live) w[i] = el[n];
     }
