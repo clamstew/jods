@@ -58,7 +58,7 @@ Layout puts a floor of about 8.8 ms under every library when 1,000 rows are upda
 | Atomico 2.2.0 | 19.8 | 13.5 | 3.6 | 1.9 | 2.9 | 3.4 |
 | Web Component Base 6.2.1 | 22.4 | 14.0 | 6.5 | 2.3 | 6.4 | 13.5 |
 
-jods/html is fastest at creating and clearing rows, close behind the leaders on removing one row, and about 0.5 to 1 ms slower on full updates and swaps. Create: jods/html is fastest at 16.7 ms, ahead of Stencil (17.0) and Lit (17.3). Clear: jods wins. jods/h takes 1.5 ms and jods/html 1.6 ms, the fastest of all 9. Lume is next at 1.7, then Stencil 1.9 and Lit 2.5.
+jods/html is fastest at creating rows, and jods is fastest at clearing (jods/h 1.5 ms, jods/html 1.6 ms), close behind the leaders on removing one row, and about 0.5 to 1 ms slower on full updates and swaps. Create: jods/html is fastest at 16.7 ms, ahead of Stencil (17.0) and Lit (17.3). Clear: jods wins. jods/h takes 1.5 ms and jods/html 1.6 ms, the fastest of all 9. Lume is next at 1.7, then Stencil 1.9 and Lit 2.5.
 
 Remove one row: jods/html takes 2.1 ms, second only to Lit (1.9). It's ahead of Stencil and Hybrids (2.9), FAST (5.7) and Lume (5.9). Update one row: jods takes 2.1 ms. That's slower than Lume (1.4), Lit (1.6) and FAST (1.9), but faster than Stencil (2.2) and Hybrids (2.4). Update 1,000: jods takes 9.9 ms, against FAST and Hybrids 8.9, Stencil 9.1, Lit 9.4 and Lume 9.5. The gaps are within about 1 ms, on top of the 8.8 ms layout floor. Swap: jods takes 2.5 ms, behind Lume (1.5), FAST (1.8), Lit (2.1) and Stencil (2.2). Hybrids takes 18.4 ms. `jods/h` is slower than `jods/html` on create, on updating 1,000 rows, on updating one row, and on removing one row.
 
