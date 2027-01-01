@@ -13,8 +13,7 @@ Une liste de tâches. Elle est enregistrée sur l'appareil, et l'annulation ne r
 ```js
 import { computed, store } from "jods";
 import { JodsElement } from "jods/element";
-import { h } from "jods/h";
-import { reconcileList } from "jods/list";
+import { html } from "jods/html";
 import { history } from "jods/history";
 import { persist } from "jods/live";
 
@@ -36,26 +35,20 @@ function add() {
 }
 
 class TodoApp extends JodsElement {
-  field = h("input", { oninput: event => form.text = event.target.value, onkeydown: event => event.key === "Enter" && add() });
-  list = h("ul");
-  left = h("p");
-  undo = h("button", { type: "button", onclick: () => todosHistory.undo() }, "Undo");
-  redo = h("button", { type: "button", onclick: () => todosHistory.redo() }, "Redo");
-  build(root) {
-    root.append(this.field, h("button", { type: "button", onclick: add }, "Add"), this.list, this.left, this.undo, this.redo);
-  }
   render() {
-    this.field.value = form.text;
-    reconcileList(this.list, todos.items, todo => todo.id, (todo, _i, li = h("li")) => {
-      li.replaceChildren(
-        h("label", null, h("input", { type: "checkbox", ".checked": todo.done, onchange: () => todo.done = !todo.done }), " ", todo.text),
-        h("button", { type: "button", onclick: () => todos.items = todos.items.filter(item => item.id !== todo.id) }, "Remove"),
-      );
-      return li;
-    });
-    this.left.textContent = todos.left + " left";
-    this.undo.disabled = !todosHistory.canUndo;
-    this.redo.disabled = !todosHistory.canRedo;
+    return html`
+      <input .value=${form.text} @input=${event => form.text = event.target.value} @keydown=${event => event.key === "Enter" && add()} />
+      <button type="button" @click=${add}>Add</button>
+      <ul>
+        ${todos.items.map(todo => html`<li key=${todo.id}>
+          <label><input type="checkbox" .checked=${todo.done} @change=${() => todo.done = !todo.done} /> ${todo.text}</label>
+          <button type="button" @click=${() => todos.items = todos.items.filter(item => item.id !== todo.id)}>Remove</button>
+        </li>`)}
+      </ul>
+      <p>${todos.left} left</p>
+      <button type="button" ?disabled=${!todosHistory.canUndo} @click=${todosHistory.undo}>Undo</button>
+      <button type="button" ?disabled=${!todosHistory.canRedo} @click=${todosHistory.redo}>Redo</button>
+    `;
   }
 }
 TodoApp.define("todo-app");
@@ -65,7 +58,7 @@ TodoApp.define("todo-app");
 <todo-app></todo-app>
 ```
 
-C'est une application complète. Ajoutez une tâche, et seule la liste change. Il n'y a ni actions, ni reducers, ni setters à apprendre, et vous n'avez ni abonnement à gérer, ni nettoyage à faire. Le balisage est `jods/h`. `jods/html` écrit la même page avec des modèles. `jods/element` est la classe sous les deux. Pour partager la liste avec d'autres personnes, ajoutez `sync()` de `jods/live`.
+C'est une application complète. Ajoutez une tâche, et seule la liste change. Il n'y a ni actions, ni reducers, ni setters à apprendre, et vous n'avez ni abonnement à gérer, ni nettoyage à faire. Le balisage est `jods/html`. Pour un paquet plus petit, [`jods/h`](./guides/web-components#when-to-use-which) écrit la même page avec `h()`. `jods/element` est la classe sous les deux. Pour partager la liste avec d'autres personnes, ajoutez `sync()` de `jods/live`.
 
 `crypto.randomUUID()` demande HTTPS ou localhost, et un environnement récent. Sinon : `Math.random().toString(36).slice(2)`.
 

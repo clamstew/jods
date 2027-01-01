@@ -1,10 +1,8 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { computed, json, onUpdate, store, flush } from "../../index";
 import { JodsElement } from "../../element";
-import { h } from "../../h";
 import { history } from "../../history";
 import { html } from "../../html";
-import { reconcileList } from "../../list";
 import { persist } from "../../live";
 
 beforeEach(() => localStorage.clear());
@@ -25,26 +23,22 @@ it("the introduction works as written", async () => {
     form.text = "";
   }
   class TodoApp extends JodsElement {
-    field = h("input", { oninput: (event: any) => (form.text = event.target.value), onkeydown: (event: any) => event.key === "Enter" && add() });
-    list = h("ul");
-    left = h("p");
-    undo = h("button", { type: "button", onclick: () => todosHistory.undo() }, "Undo");
-    redo = h("button", { type: "button", onclick: () => todosHistory.redo() }, "Redo");
-    build(root: ParentNode) {
-      root.append(this.field, h("button", { type: "button", onclick: add }, "Add"), this.list, this.left, this.undo, this.redo);
-    }
     render() {
-      this.field.value = form.text;
-      reconcileList(this.list, todos.items, (todo: any) => todo.id, (todo: any, _i: number, li: HTMLLIElement = h("li") as HTMLLIElement) => {
-        li.replaceChildren(
-          h("label", null, h("input", { type: "checkbox", ".checked": todo.done, onchange: () => (todo.done = !todo.done) }), " ", todo.text),
-          h("button", { type: "button", onclick: () => (todos.items = todos.items.filter((item: any) => item.id !== todo.id)) }, "Remove"),
-        );
-        return li;
-      });
-      this.left.textContent = todos.left + " left";
-      this.undo.disabled = !todosHistory.canUndo;
-      this.redo.disabled = !todosHistory.canRedo;
+      return html`
+        <input .value=${form.text} @input=${(event: any) => (form.text = event.target.value)} @keydown=${(event: any) => event.key === "Enter" && add()} />
+        <button type="button" @click=${add}>Add</button>
+        <ul>
+          ${todos.items.map(
+            (todo: any) => html`<li key=${todo.id}>
+              <label><input type="checkbox" .checked=${todo.done} @change=${() => (todo.done = !todo.done)} /> ${todo.text}</label>
+              <button type="button" @click=${() => (todos.items = todos.items.filter((item: any) => item.id !== todo.id))}>Remove</button>
+            </li>`,
+          )}
+        </ul>
+        <p>${todos.left} left</p>
+        <button type="button" ?disabled=${!todosHistory.canUndo} @click=${todosHistory.undo}>Undo</button>
+        <button type="button" ?disabled=${!todosHistory.canRedo} @click=${todosHistory.redo}>Redo</button>
+      `;
     }
   }
   TodoApp.define("todo-app");
