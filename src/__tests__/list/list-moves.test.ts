@@ -229,4 +229,30 @@ describe("jods/list moves", () => {
     reconcileList(root, [1, 2], (k) => k, () => null);
     expect(root.childNodes).toHaveLength(0);
   });
+
+  it("handles in-order update with zero DOM moves, adjacent 2-node swap, and full reverse", () => {
+    const seq = [0, 1, 2, 3, 4, 5, 6, 7];
+    paint(seq);
+    const before = Array.from(root.children);
+
+    // In-order update: 0 moves and identical nodes
+    moves.length = 0;
+    paint(seq);
+    expect(moves).toHaveLength(0);
+    expect(Array.from(root.children)).toEqual(before);
+
+    // Adjacent 2-node swap (2 and 3)
+    moves.length = 0;
+    const adj = [0, 1, 3, 2, 4, 5, 6, 7];
+    paint(adj);
+    expect(ids()).toEqual(adj.map(String));
+    expect(moves).toHaveLength(1);
+    for (const k of seq) expect(root.children[adj.indexOf(k)]).toBe(before[k]);
+
+    // Full reverse
+    const rev = [...adj].reverse();
+    paint(rev);
+    expect(ids()).toEqual(rev.map(String));
+    for (const k of seq) expect(root.children[rev.indexOf(k)]).toBe(before[k]);
+  });
 });
