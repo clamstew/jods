@@ -17,7 +17,7 @@ A bundler takes only what you import. So start with `store`, and add what you us
 | `jods/react` | +1.28 kB | React | `useJods` |
 | `jods/preact` | +504 B | Preact | `useJods` |
 | `jods/element` | +1.43 kB | Web Components | `JodsElement` |
-| `jods/html` | +3.06 kB | HTML templates for them | `html` |
+| `jods/html` | +3.28 kB | HTML templates for them | `html` |
 | `jods/persist/local` | +1.54 kB | Save in `localStorage` | `persist` |
 | `jods/persist` | +3.58 kB | Save in any storage, with versions and more options | `persist` |
 | `jods/history` | +1.52 kB | Undo and time travel | `history` |
@@ -32,7 +32,7 @@ Everything else:
 | `onUpdate` | +44 B | Run code after a change | `onUpdate` |
 | `diff` | +1.16 kB | What changed between two copies | `diff` |
 | `jods/diff` | +1.21 kB | The same `diff`, as its own entry | `diff` |
-| `jods/html/hydrate` | +3.87 kB | Adopt matching server HTML | `html` |
+| `jods/html/hydrate` | +4.10 kB | Adopt matching server HTML | `html` |
 | `jods/h` | +275 B | A smaller way to make elements | `h` |
 | `jods/list` | +445 B | Lists that keep their rows | `reconcileList` |
 | `jods/persist/session` | +643 B | Save in `sessionStorage` | `persist` |
@@ -53,7 +53,7 @@ Features share code, so together they can cost a little less than the sum.
 | --- | ---: |
 | `store` + `jods/element` | 4.42 kB |
 | `store` + `jods/element` + `jods/h` | 4.68 kB |
-| `store` + `jods/element` + `jods/html` | 7.44 kB |
+| `store` + `jods/element` + `jods/html` | 7.65 kB |
 | `store` + `jods/react` | 4.27 kB |
 | `store` + `jods/react` + `jods/persist` + `jods/history` | 9.25 kB |
 
@@ -80,8 +80,8 @@ CI fails when an entry goes over its limit in [`.size-limit.json`](https://githu
 | `jods/react` | 8.67 kB | 8.68 kB |
 | `jods/preact` | 7.90 kB | 7.91 kB |
 | `jods/element` | 2.57 kB | 2.70 kB |
-| `jods/html` | 3.22 kB | 3.70 kB |
-| `jods/html/hydrate` | 4.04 kB | 4.5 kB |
+| `jods/html` | 3.45 kB | 3.70 kB |
+| `jods/html/hydrate` | 4.28 kB | 4.5 kB |
 | `jods/h` | 424 B | 475 B |
 | `jods/list` | 584 B | 600 B |
 | `jods/persist/local` | 2.81 kB | 2.81 kB |
@@ -101,7 +101,7 @@ CI fails when an entry goes over its limit in [`.size-limit.json`](https://githu
 
 ## How we measure {#how}
 
-All sizes on this page come from one run (jods 6.2.4, 2027-01-01). [size-limit](https://github.com/ai/size-limit) bundles and minifies the import with esbuild, then compresses it with gzip. It takes off the 46 B of an empty bundle, the same for every library. Your bundler may give slightly different numbers.
+All sizes on this page come from one run (jods 6.2.6, 2027-01-01). [size-limit](https://github.com/ai/size-limit) bundles and minifies the import with esbuild, then compresses it with gzip. It takes off the 46 B of an empty bundle, the same for every library. Your bundler may give slightly different numbers.
 
 To measure again, and to write the new numbers into the docs:
 

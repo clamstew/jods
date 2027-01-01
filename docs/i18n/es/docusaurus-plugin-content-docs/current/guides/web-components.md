@@ -453,7 +453,7 @@ Empieza con `jods/html`. Los demás son para cuando el tamaño importa más.
 
 | Opción | Tamaño total (gzip), con tu store | Úsalo cuando |
 | --- | ---: | --- |
-| `jods/html` | **7,44 kB** | Quieres HTML normal. La mejor opción para la mayoría de aplicaciones. |
+| `jods/html` | **7,65 kB** | Quieres HTML normal. La mejor opción para la mayoría de aplicaciones. |
 | `jods/h` | **4,68 kB** | Quieres el paquete más pequeño. Escribes `h("b", null, text)`. Crea elementos nuevos en cada render, así que deja los inputs, botones y enlaces en `build()`, o pierden el foco. |
 | `jods/element` | **4,42 kB** | Cambias la página tú mismo. |
 | `jods/list` | **+445 B** | Adicional. Filas con clave para `jods/h` o para listas que construyes tú. |
@@ -546,7 +546,7 @@ Los tamaños de abajo son minificados + gzip de [Comparación](../comparison#web
 
 | Librería | Modelo de programación | Renderizado | Store compartido | Sintaxis de estado | Tamaño |
 | --- | --- | --- | --- | --- | --- |
-| jods | clase + `render()` | sin VDOM con `jods/html` | `store()` de primera clase | objeto normal | 7,44 kB con `jods/html` |
+| jods | clase + `render()` | sin VDOM con `jods/html` | `store()` de primera clase | objeto normal | 7,65 kB con `jods/html` |
 | [Lit](https://lit.dev) | clase + `render()` | sin VDOM | trae el tuyo, o `@lit/context` | props del elemento | 5,75 kB |
 | [FAST Element](https://www.fast.design) | clase + plantilla | sin VDOM | observables | campos del elemento | 14,98 kB |
 | [Hybrids](https://hybrids.js.org) | objeto normal + `define` | sin VDOM | `store` incluido | descriptores | 10,10 kB |
