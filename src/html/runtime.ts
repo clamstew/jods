@@ -257,13 +257,13 @@ export class Inst {
         if (el.localName === "textarea") el.defaultValue = x;
       } else if (n === "value" && ("defaultValue" in el || el.localName === "select")) {
         x ??= ""; // not the word "undefined" in a field. In a <select>, this is the option for nobody
-        // On the way to 1.05 there is "1." or "1.0", and -5 begins with a "-" that is no number. Who types goes on from there, so it stays
+        // On the way to 1.05 there is "1." or "1.0", and -5 begins with a "-" that is no number. Who is in the field goes on from there, so it stays
         const now = el.value;
-        if (typeof x === "number" && (now ? Object.is(+now + 0, x + 0) : !x && (isNaN(x) || el.validity?.badInput))) x = now; // for "-" the value is ""
+        if (typeof x === "number" && el.getRootNode().activeElement === el && (now ? Object.is(+now + 0, x + 0) : !x && (isNaN(x) || el.validity?.badInput))) x = now; // for "-" the value is ""
       }
       const has = el[n], our = t === "." && n !== "value" && typeof x === "string" && typeof has === "string" && !el.localName.includes("-");
       // The browser can write our text in its own way, for example HTML or an address. If that is still there, it stays: all of the HTML would be new, and a frame loads again. An element of an app gets it each time
-      if (!Object.is(has, x) && !(our && (((all || x === was) && el.getAttribute(n) === x) || (w[i] && w[i][0] === x && has === w[i][1])))) {
+      if (has !== x && (has === has || x === x) && !(our && (((all || x === was) && el.getAttribute(n) === x) || (w[i] && w[i][0] === x && has === w[i][1])))) {
         if (n === "value") setValue(el, x);
         else el[n] = x;
         const now = our && el[n];

@@ -12,6 +12,8 @@ describe("a number in a field", () => {
 
   it("keeps what somebody types as long as it is that number", () => {
     const { root, input } = field(1);
+    document.body.append(root);
+    input.focus();
     for (const text of ["1.", "1.0", "01"]) {
       input.value = text;
       draw(root, 1); // somebody else changed something in this component
@@ -27,6 +29,22 @@ describe("a number in a field", () => {
     expect(input.value).toBe("-");
     draw(root, 7);
     expect(input.value).toBe("7");
+    root.remove();
+  });
+
+  it("shows the number when nobody is in the field: a button has set it to 0", () => {
+    const { root, input } = field(1);
+    document.body.append(root);
+    for (const text of ["-", "5-3", " "]) {
+      Object.defineProperty(input, "validity", { configurable: true, value: { badInput: true } });
+      input.value = text;
+      draw(root, 0);
+      expect(input.value).toBe("0");
+    }
+    root.remove();
+    render(root, html`<output .value=${0}>
+    </output>`);
+    expect(root.querySelector("output")!.value).toBe("0");
   });
 
   it("does not write NaN again, as that takes a '-' away in valueAsNumber", () => {
