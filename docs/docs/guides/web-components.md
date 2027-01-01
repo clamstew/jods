@@ -485,10 +485,10 @@ Start with `jods/html`. The others are for when size matters more.
 
 | Choice | Total size (gzip), with your store | Use when |
 | --- | ---: | --- |
-| `jods/html` | **6.97 kB** | You want normal HTML. The best choice for most apps. |
+| `jods/html` | **7.13 kB** | You want normal HTML. The best choice for most apps. |
 | `jods/h` | **3.77 kB** | You want the smallest bundle. You write `h("b", null, text)`. It makes new elements on each render, so keep inputs, buttons and links in `build()`, or they lose focus. |
 | `jods/element` | **3.51 kB** | You change the page yourself. |
-| `jods/list` | **+458 B** | Extra. Keyed rows for `jods/h`, or for lists you build yourself. |
+| `jods/list` | **+725 B** | Extra. Keyed rows for `jods/h`, or for lists you build yourself. |
 
 **Why do some components have `build()`?** `jods/html` updates the elements in place, so `render()` is all you need. With the other two, you keep the elements yourself: `build(root)` runs once and makes them, and `render()` runs on every change and updates them.
 
@@ -578,7 +578,7 @@ Sizes below are minified + gzip from [Comparison](../comparison#web-components).
 
 | Library | Programming model | Rendering | Shared store | State syntax | Size |
 | --- | --- | --- | --- | --- | --- |
-| jods | class + `render()` | no VDOM with `jods/html` | first-class `store()` | plain object | 6.97 kB with `jods/html` |
+| jods | class + `render()` | no VDOM with `jods/html` | first-class `store()` | plain object | 7.13 kB with `jods/html` |
 | [Lit](https://lit.dev) | class + `render()` | no VDOM | bring your own, or `@lit/context` | element props | 5.75 kB |
 | [FAST Element](https://www.fast.design) | class + template | no VDOM | observables | element fields | 14.98 kB |
 | [Hybrids](https://hybrids.js.org) | plain object + `define` | no VDOM | built-in `store` | descriptors | 10.10 kB |
