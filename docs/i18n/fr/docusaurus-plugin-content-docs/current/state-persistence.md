@@ -248,7 +248,7 @@ clearPersisted(localStorage, "app-state"); // les supprime, ainsi que leurs copi
 isPersisted(settings); // ce store est-il enregistré ?
 ```
 
-Pour déconnecter quelqu'un, appelez d'abord la fonction que `persist()` a retournée, puis `clearPersisted()`. Dans cet ordre, plus rien n'est écrit.
+Pour déconnecter quelqu'un, appelez d'abord la fonction que chaque `persist()` de cette clé a retournée, puis `clearPersisted()`. Dans cet ordre, plus rien n'est écrit.
 
 ## Quand quelque chose échoue {#error-handling}
 

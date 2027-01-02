@@ -248,7 +248,7 @@ clearPersisted(localStorage, "app-state"); // los borra, y también sus copias
 isPersisted(settings); // ¿se está guardando este store?
 ```
 
-Para cerrar la sesión de alguien, llama primero a la función que devolvió `persist()` y después a `clearPersisted()`. En ese orden no se vuelve a escribir nada.
+Para cerrar la sesión de alguien, llama primero a la función que devolvió cada `persist()` de esa clave y después a `clearPersisted()`. En ese orden no se vuelve a escribir nada.
 
 ## Cuando algo falla {#error-handling}
 

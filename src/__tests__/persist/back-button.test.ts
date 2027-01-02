@@ -740,6 +740,52 @@ it("async clear after the second read started keeps the clear, saves a pending w
   await run(false);
 });
 
+it("async clear after an idle persist on the same key stops does not restore the first save", async () => {
+  const slow = {
+    getItem: async (k: string) => (await wait(1), localStorage.getItem(k)),
+    setItem: async (k: string, v: string) => (await wait(1), localStorage.setItem(k, v)),
+    removeItem: async (k: string) => (await wait(5), localStorage.removeItem(k)),
+  };
+  const a: any = store({ name: "", address: "" });
+  const stopA = (await persist(slow, a, { key: "k", debounceMs: 80 })) as () => void;
+  const b: any = store({ name: "", address: "" });
+  const stopB = (await persist(slow, b, { key: "k", debounceMs: 80 })) as () => void;
+  a.name = "Ann";
+  await hide();
+  await show();
+  localStorage.setItem("k", '{"name":"Ann","address":"Main Street 1"}');
+  a.name = "Anna";
+  stopA();
+  stopB();
+  await clearPersisted(slow, "k");
+  expect(localStorage.getItem("k")).toBeFalsy();
+  await wait(30);
+  expect(localStorage.getItem("k")).toBeFalsy();
+});
+
+it("async clear after a remount stops does not restore the save from before the remount", async () => {
+  const slow = {
+    getItem: async (k: string) => (await wait(1), localStorage.getItem(k)),
+    setItem: async (k: string, v: string) => (await wait(1), localStorage.setItem(k, v)),
+    removeItem: async (k: string) => (await wait(5), localStorage.removeItem(k)),
+  };
+  const a: any = store({ name: "", address: "" });
+  const stopA = (await persist(slow, a, { key: "k", debounceMs: 80 })) as () => void;
+  a.name = "Ann";
+  await hide();
+  await show();
+  localStorage.setItem("k", '{"name":"Ann","address":"Main Street 1"}');
+  a.name = "Anna";
+  stopA();
+  const b: any = store({ name: "", address: "" });
+  const stopB = (await persist(slow, b, { key: "k", debounceMs: 80 })) as () => void;
+  stopB();
+  await clearPersisted(slow, "k");
+  expect(localStorage.getItem("k")).toBeFalsy();
+  await wait(30);
+  expect(localStorage.getItem("k")).toBeFalsy();
+});
+
 it("async clear with a slow remove does not restore the cleared value", async () => {
   const slow = {
     getItem: async (k: string) => (await wait(1), localStorage.getItem(k)),

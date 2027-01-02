@@ -248,7 +248,7 @@ clearPersisted(localStorage, "app-state"); // removes it, and its backups
 isPersisted(settings); // is this store being saved?
 ```
 
-To sign someone out, first call the function that `persist()` returned, then `clearPersisted()`. In that order nothing is written again.
+To sign someone out, first call the function that each `persist()` on that key returned, then `clearPersisted()`. In that order nothing is written again.
 
 ## When something goes wrong {#error-handling}
 

@@ -165,11 +165,13 @@ export function persist<T extends Record<string, any>>(
     stopped = 1;
     scheduleSave.flush(1);
     // The look may still be reading. A clear before that save must cancel it.
-    deferSave(storage, key, () => {
-      scheduleSave.h = false;
-      scheduleSave.p = false;
-      scheduleSave.flush();
-    });
+    // Only a save that is still pending needs a cancel. Keep earlier ones.
+    if (scheduleSave.p)
+      releaseDrop = deferSave(storage, key, () => {
+        scheduleSave.h = false;
+        scheduleSave.p = false;
+        scheduleSave.flush();
+      });
 
     // Unsubscribe all listeners
     unsubscribes.forEach((unsubscribe) => unsubscribe());
@@ -198,6 +200,7 @@ export function persist<T extends Record<string, any>>(
   // The page came back through the Back button. Another page may have saved.
   // `was` is from before the read: this page can change and save something meanwhile.
   let stopped = 0; // stopped: dispose ran. A save after that must not undo a clear
+  let releaseDrop: (() => void) | undefined; // releaseDrop: forget this instance's cancel once the deferred save ends
   const readKey = (miss: string | null | undefined) => {
     try {
       const got = storage.getItem(key);
@@ -227,7 +230,11 @@ export function persist<T extends Record<string, any>>(
     // A save after dispose lands, unless a key that was stored got cleared
     return after(readKey(last), (stored) => {
       // clearPersisted() may have cancelled this save while the read was in flight
-      if (!scheduleSave.p) return scheduleSave.flush();
+      if (!scheduleSave.p) {
+        scheduleSave.flush();
+        releaseDrop?.();
+        return;
+      }
       if (!last || stored) {
         scheduleSave(current() as any);
         scheduleSave.flush(1);
@@ -235,6 +242,7 @@ export function persist<T extends Record<string, any>>(
         scheduleSave.p = false;
         scheduleSave.flush();
       }
+      releaseDrop?.();
     });
   };
 
