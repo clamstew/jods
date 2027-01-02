@@ -304,6 +304,8 @@ describe("damaged saved JSON (#748)", () => {
       flush();
     }
     expect(liveLines(d).length).toBeLessThan(20);
+    expect(d.data.get("jods:zzz/" + key)).toBeUndefined();
+    expect(liveLines(d).map(([, value]) => value)).not.toContain("{also");
   });
 
   it("drops a later damaged line on the next save when its backup write works", () => {
