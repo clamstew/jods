@@ -165,6 +165,8 @@ export interface Recorder {
   sides: Set<Side>;
   /** The changes that the server does not have yet. */
   wait: Set<Op>;
+  kept: Set<Op>;
+  k?: number;
   /** u: under. What the server said while something later of ours was in that place. It counts if the server does not take ours. */
   u: Set<Op>;
   /** n: done. By whom, and up to which number: the server has decided about these. It did not take that one, or gave it another number. */
@@ -325,6 +327,7 @@ const make = (store: any): Recorder => {
     h: 0,
     f: 0,
     o: false,
+    kept,
     l(ops, from, sure = r.o, again) {
       if (ops[0] || again) for (const side of r.sides) if (side !== from) side(ops, sure, again);
       for (const op of ops) if (isEnd(op)) marks++;
@@ -372,6 +375,7 @@ const make = (store: any): Recorder => {
   const prune = (p: Place, stays: (op: Op) => any): void => {
     for (const m of [p.c, p.r]) m?.forEach((q, name) => {
       if (q.o && !stays(q.o)) {
+        if ((r.k || shared(r)) && wait.has(q.o)) kept.add(q.o);
         wait.delete(q.o);
         delete q.o;
       }
@@ -387,9 +391,12 @@ const make = (store: any): Recorder => {
       p = kid(p, step);
     }
     if (!later(op, p.o)) return false;
-    if (p.o && (!shared(r) || p.o[1] === op[1])) {
-      if (p.o[1] === op[1] && wait.has(p.o)) kept.add(p.o); // this tab replaced its own write: put it back if the later one is refused
-      wait.delete(p.o); // another tab's pending write stays until that later op is confirmed or refused
+    if (p.o) {
+      const hears = r.k || shared(r);
+      if (p.o[1] === op[1]) {
+        if (hears && wait.has(p.o)) kept.add(p.o);
+        wait.delete(p.o);
+      } else if (!hears) wait.delete(p.o);
     }
     p.o = op;
     prune(p, (x) => later(x, op));
@@ -456,16 +463,20 @@ const make = (store: any): Recorder => {
     if (dry) return dry.push(path);
     const old = all(r.place(path)), row = content(path), op = write(path, ...value);
     for (const t of turns) if (t.turn === G.turn) t.all.push([op, old, path, row]);
-    if (loading) held.push(() => {
-      let cur = op;
-      if (r.place(path)?.o?.[1] !== who) {
-        cur = write(path, ...value) || cur;
-        show([path]);
-        last = now();
-        send();
-      }
-      for (const t of turns) if (t.turn === G.turn) for (const e of t.all) if (e[0] === op) e[0] = cur;
-    });
+    if (loading) {
+      const w: typeof turns[0]["all"] = [];
+      for (const t of turns) for (const e of t.all) if (e[0] === op) w.push(e);
+      held.push(() => {
+        let cur = op;
+        if (r.place(path)?.o?.[1] !== who) {
+          cur = write(path, ...value) || cur;
+          show([path]);
+          last = now();
+          send();
+        }
+        for (const e of w) e[0] = cur;
+      });
+    }
   };
   const lost = (path: any[]) => change([...path, true], 0);
   /** All that is in there, if this path is about "is it there". */
@@ -616,7 +627,7 @@ const make = (store: any): Recorder => {
         if (put(op)) {
           fresh.push(op);
           if (!sure) wait.add(op);
-        } else if (sure && (old && !later(old, op) ? wait.delete(old) : wait.size && r.u.add(op))) known.push(op);
+        } else if (sure && (old && !later(old, op) ? (wait.delete(old) || [...wait].some((had) => same(had, op) && wait.delete(had))) : wait.size && r.u.add(op))) known.push(op);
         else if (!sure && old && later(old, op) && [...wait].some((had) => same(had, old))) wait.add(op); // keep a pending loser until the later op is confirmed or refused
       }
       if (no[0]) {

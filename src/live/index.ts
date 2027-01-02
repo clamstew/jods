@@ -54,6 +54,7 @@ export function persist(store: object, key: string | Link, storage?: Storage, on
  */
 export function sync(store: object, to: string | Link | (() => Link)): Stop {
   const r = record(store), link = to as Link;
+  r.k = 1;
   if (link.postMessage) return stop({ open: true, waiting: 0 }, equal(link, r));
   return page(typeof to === "string" ? () => new WebSocket(new URL(to, globalThis.location?.href).href.replace(/^http/, "ws")) : typeof to === "function" ? to : () => link, r);
 }
