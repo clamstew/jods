@@ -1,24 +1,28 @@
 // History reproductions for TLC counterexamples of tla/HistoryCore.tla against
-// clamstew/jods main @ de73658a3aab2b8273f622ab2929c1a42d1112e2 (jods@6.3.0, dist/history.js).
-// Ported to the 6.0 change-based History API (length, currentIndex, travelTo, flush;
-// getEntries() / getCurrentIndex() were removed in PR #639).
-// HistoryCore.tla models 6.0/6.1 change-based Step[] undo (modes v610, v600, pr650a).
-// Each case prints REPRODUCED / NOT_REPRO plus the observed values.
+// clamstew/jods claude/seven @ c870fd0d60dd7eb44608b08bc0d652a8fa6973e0 (jods@7.0.0, dist/history.js).
+// Ported to the 7.0 API: store.getState() was removed in 7.0 (aada4959f); plain data snapshots use
+// cloneData(s) with Object.getOwnPropertyDescriptor(s, k) and computed checks use isComputed().
+// HistoryCore.tla models 6.0/6.1/7.0 change-based Step[] undo (modes v610, v600, pr650a).
+// Each case prints REPRODUCED / NOT_REPRO / ERROR plus the observed values.
+// Exits nonzero if any case throws or if the reproduced set differs from EXPECTED_REPRODUCED.
 import { JODS_INDEX_URL, JODS_HISTORY_URL, JODS_BATCH_URL, resultsFile } from "./paths.mjs";
-const { store, computed } = await import(JODS_INDEX_URL());
+const { store, computed, isComputed: isComputedVal, json } = await import(JODS_INDEX_URL());
 const { history } = await import(JODS_HISTORY_URL());
 const { batch } = await import(JODS_BATCH_URL());
 import { writeFileSync } from "node:fs";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const COMMIT = "de73658a3aab2b8273f622ab2929c1a42d1112e2";
+const COMMIT = "c870fd0d60dd7eb44608b08bc0d652a8fa6973e0";
+const EXPECTED_REPRODUCED = new Set(["HIST-2", "HIST-6"]);
 
-const cloneData = (obj) => {
+const rawProp = (s, k) => Object.getOwnPropertyDescriptor(s, k)?.value;
+
+const cloneData = (s) => {
+  const snap = json(s);
   const out = {};
-  for (const k of Object.keys(obj)) {
-    const v = obj[k];
-    if (typeof v === "function") continue;
-    out[k] = typeof v === "object" && v !== null ? structuredClone(v) : v;
+  for (const k of Object.keys(snap)) {
+    if (typeof rawProp(s, k) === "function") continue;
+    out[k] = structuredClone(snap[k]);
   }
   return out;
 };
@@ -27,26 +31,26 @@ const cloneData = (obj) => {
 const snapshotStates = (s, h) => {
   const cur = h.currentIndex;
   const len = h.length;
-  if (len === 0) return [cloneData(s.getState())];
+  if (len === 0) return [cloneData(s)];
   const states = [];
   for (let i = 0; i <= len; i++) {
     h.travelTo(i);
-    states.push(cloneData(s.getState()));
+    states.push(cloneData(s));
   }
   h.travelTo(cur);
   return states;
 };
 
 const E = (s, h) => JSON.stringify(snapshotStates(s, h)) + "@" + h.currentIndex;
+const isComputed = (s, k = "dbl") => isComputedVal(rawProp(s, k));
 const D = (s, k = "dbl") => {
-  const raw = s.getState()[k];
-  if (typeof raw === "function") {
+  const raw = rawProp(s, k);
+  if (isComputedVal(raw)) {
     const v = s[k];
     return `computed(${s.count ? "x" + v / s.count : "?"})=${v}`;
   }
   return `plain=${String(raw)}`;
 };
-const isComputed = (s, k = "dbl") => typeof s.getState()[k] === "function";
 const mult = (s) => (isComputed(s) && s.count ? s.dbl / s.count : null);
 
 const results = [];
@@ -57,7 +61,7 @@ async function test(id, name, source, fn) {
     console.log(`[${out.reproduced ? "REPRODUCED" : "NOT_REPRO"}] ${id}: ${name}`);
     console.log("   ", out.detail);
   } catch (err) {
-    results.push({ id, name, source, reproduced: false, error: String(err && err.stack || err) });
+    results.push({ id, name, source, status: "ERROR", error: String((err && err.stack) || err) });
     console.log(`[ERROR] ${id}: ${name} -> ${err}`);
   }
 }
@@ -83,8 +87,7 @@ await test("HIST-1", "[Fixed in PR #206 / jods@3.1.1] Write synchronously after 
   };
 });
 
-// HIST-2: ComputedMatchesHistoryPosition
-// Note: in jods@6.0.0 (PR #639), stays() at src/history/core.ts:13,158 intentionally leaves newly added computed values on the store during undo().
+// HIST-2: undo to before computed was defined leaves computed on store (intentional stays() design in jods@6.0.0+)
 await test("HIST-2", "undo() to an entry before a computed was defined leaves that computed on the store (intentional stays() design in jods@6.0.0)", "HistoryCore.ComputedMatchesHistoryPosition; src/history/core.ts:13,158", async () => {
   const s = store({ count: 0 });
   const h = history(s);
@@ -95,13 +98,11 @@ await test("HIST-2", "undo() to an entry before a computed was defined leaves th
   await sleep(20);
   return {
     reproduced: isComputed(s),
-    detail: `dbl defined at index 1; after undo() to index 0: ${D(s)}, idx=${h.currentIndex} (expected plain/absent under 5.x HistoryCore; kept by stays() in 6.0)`
+    detail: `dbl defined at index 1; after undo() to index 0: ${D(s)}, idx=${h.currentIndex} (expected plain/absent under 5.x HistoryCore; kept by stays() in 6.0+)`
   };
 });
 
-// HIST-3: deleted computed resurrected by travel across delete s.dbl (REGRESSED in jods@6.0.0 / PR #639)
-// In 6.0, stays(undefined, computedFn) at src/history/core.ts:13,158 returns true during redo/forward travel,
-// copying the computed back into was and resurrecting the deleted computed.
+// HIST-3: deleted computed resurrected by travel across delete s.dbl (REGRESSED in jods@6.0.0 / PR #639; fixed in PR #650)
 await test("HIST-3", "[Fixed in PR #650 / jods@6.1.0; regressed in PR #639 / jods@6.0.0, issue #649] travelTo() across delete s.dbl resurrects the deleted computed (stays() keeps computed on redo)", "HistoryCore.DeletedComputedNotResurrected; src/history/core.ts:6,13,20,101,158", async () => {
   const s = store({ count: 0 });
   const h = history(s);
@@ -139,10 +140,10 @@ await test("HIST-3b", "Computed or method added after undo() is dropped on redo(
   h.redo();
   await sleep(20);
   const computedSurvived = isComputed(s);
-  const methodSurvived = typeof s.getState().inc === "function";
+  const methodSurvived = typeof rawProp(s, "inc") === "function";
   return {
     reproduced: !computedSurvived || !methodSurvived,
-    detail: `after undo -> add computed & method -> redo: dbl=${D(s)} (survived=${computedSurvived}), inc=${typeof s.getState().inc} (survived=${methodSurvived}), count=${s.count}`
+    detail: `after undo -> add computed & method -> redo: dbl=${D(s)} (survived=${computedSurvived}), inc=${typeof rawProp(s, "inc")} (survived=${methodSurvived}), count=${s.count}`
   };
 });
 
@@ -182,7 +183,7 @@ await test("HIST-5", "[Fixed in PR #530 / jods@5.0.0] After clear(), a redefined
   };
 });
 
-// HIST-6: maxEntries trimming keeps computed on older entry (intentional stays() design in jods@6.0.0)
+// HIST-6: maxEntries trimming keeps computed on older entry (intentional stays() design in jods@6.0.0+)
 await test("HIST-6", "After maxEntries trimming, a computed defined at the newest entry survives travelTo() an older entry (intentional stays() design in jods@6.0.0)", "HistoryCore.ComputedMatchesHistoryPosition; src/history/core.ts:13,121,158", async () => {
   const s = store({ count: 0 });
   const h = history(s, { maxEntries: 3 });
@@ -198,7 +199,7 @@ await test("HIST-6", "After maxEntries trimming, a computed defined at the newes
   const at1 = D(s);
   return {
     reproduced: isComputed(s),
-    detail: `after trim ${trimmed}; dbl defined at head; travelTo(1) -> ${at1} (expected absent under 5.x HistoryCore; kept by stays() in 6.0)`
+    detail: `after trim ${trimmed}; dbl defined at head; travelTo(1) -> ${at1} (expected absent under 5.x HistoryCore; kept by stays() in 6.0+)`
   };
 });
 
@@ -222,7 +223,6 @@ await test("HIST-7", "[Fixed in PR #530 / jods@5.0.0] Computed defined on a futu
 });
 
 // HIST-8: options.throttleMs > 0 coalesces rapid writes across turns within throttleMs
-// Note: in jods@6.0.0 (PR #639), throttleMs merges turns within throttleMs into the last step via join(last) (core.ts:112).
 await test("HIST-8", "[Fixed in PR #116 / jods@2.4.0] options.throttleMs > 0 does not coalesce writes; every write creates an entry", "src/history/core.ts:111-112 (throttleMs merges writes within window via join(last))", async () => {
   const s = store({ count: 0 });
   const h = history(s, { throttleMs: 40 });
@@ -238,7 +238,7 @@ await test("HIST-8", "[Fixed in PR #116 / jods@2.4.0] options.throttleMs > 0 doe
   h.destroy();
   return {
     reproduced: duringWindow !== 1 || afterWindow !== 1 || coalescedCount !== 3,
-    classification: "fixed on main in PR #116 / jods@2.4.0 (7a25a6c0); 6.0 uses join(last) coalescing",
+    classification: "fixed on main in PR #116 / jods@2.4.0 (7a25a6c0); 6.0+ uses join(last) coalescing",
     detail: `throttleMs=40, three turns within window: during window steps=${duringWindow}, after window ${finalState} (expected 1 coalesced step with count=3)`
   };
 });
@@ -285,7 +285,7 @@ await test("HIST-10", "[Fixed in PR #198 / jods@3.1.0] Nested writes, nested del
     await sleep(20);
     stepsOf.nestedWrite = h.length;
     obs.nestedWrite = E(s, h);
-    obs.nestedWriteLive = JSON.stringify(s.getState());
+    obs.nestedWriteLive = JSON.stringify(cloneData(s));
   }
   {
     const s = store({ a: [1] });
@@ -348,12 +348,12 @@ await test("HIST-11", "[Fixed in PR #323 / jods@4.0.0] undo()/travelTo() does no
     await sleep(20);
     h.undo();
     await sleep(20);
-    addedKeySurvives = "extra" in s.getState();
-    obs.addedKey = `${E(s, h)} live=${JSON.stringify(s.getState())}`;
+    addedKeySurvives = "extra" in s;
+    obs.addedKey = `${E(s, h)} live=${JSON.stringify(cloneData(s))}`;
     s.count = 3;
     await sleep(20);
-    leftoverRecorded = "extra" in s.getState();
-    obs.afterNextWrite = `${E(s, h)} live=${JSON.stringify(s.getState())}`;
+    leftoverRecorded = "extra" in s;
+    obs.afterNextWrite = `${E(s, h)} live=${JSON.stringify(cloneData(s))}`;
   }
   let nestedAddedSurvives = false;
   {
@@ -364,7 +364,7 @@ await test("HIST-11", "[Fixed in PR #323 / jods@4.0.0] undo()/travelTo() does no
     h.undo();
     await sleep(20);
     nestedAddedSurvives = "y" in s.o;
-    obs.nestedAddedKey = `${E(s, h)} live=${JSON.stringify(s.getState())}`;
+    obs.nestedAddedKey = `${E(s, h)} live=${JSON.stringify(cloneData(s))}`;
   }
   let deletedKeyRestored = false;
   {
@@ -377,7 +377,7 @@ await test("HIST-11", "[Fixed in PR #323 / jods@4.0.0] undo()/travelTo() does no
     h.undo();
     await sleep(20);
     deletedKeyRestored = "a" in s;
-    obs.deletedKey = `${E(s, h)} live=${JSON.stringify(s.getState())}`;
+    obs.deletedKey = `${E(s, h)} live=${JSON.stringify(cloneData(s))}`;
   }
   return {
     reproduced: addedKeySurvives,
@@ -386,7 +386,7 @@ await test("HIST-11", "[Fixed in PR #323 / jods@4.0.0] undo()/travelTo() does no
   };
 });
 
-// Control checks
+// Control checks (fail if control behavior breaks)
 await test("HIST-C1", "Control: destroy() stops recording while undo() still works", "src/history/core.ts:190-195", async () => {
   const s = store({ count: 0 });
   const h = history(s);
@@ -394,18 +394,37 @@ await test("HIST-C1", "Control: destroy() stops recording while undo() still wor
   s.count = 2; h.flush();
   h.destroy();
   s.count = 3;
+  await sleep(20);
+  const lenAfterDestroy = h.length;
   const a = E(s, h);
   h.undo(); await sleep(20);
-  return { reproduced: false, detail: `after destroy+write ${a}; undo -> ${E(s, h)} count=${s.count}` };
+  const controlOk = lenAfterDestroy === 2 && h.currentIndex === 1 && s.count === 1;
+  return {
+    reproduced: !controlOk,
+    detail: `after destroy+write ${a} (len=${lenAfterDestroy}); undo -> ${E(s, h)} count=${s.count} (controlOk=${controlOk})`
+  };
 });
 await test("HIST-C2", "Control: { active: false } records nothing and travel is disabled", "src/history/core.ts:67,178,199", async () => {
   const s = store({ count: 0 });
   const h = history(s, { active: false });
   s.count = 1;
-  return { reproduced: false, detail: `${E(s, h)}` };
+  await sleep(20);
+  h.undo();
+  const controlOk = h.length === 0 && h.currentIndex === 0 && !h.canUndo && !h.canRedo && s.count === 1;
+  return {
+    reproduced: !controlOk,
+    detail: `${E(s, h)} (len=${h.length}, idx=${h.currentIndex}, controlOk=${controlOk})`
+  };
 });
 
-const repro = results.filter((r) => r.reproduced).length;
-console.log(`
-History summary: ${repro} of ${results.length} reproduced (${results.filter(r=>r.id.startsWith('HIST-C')).length} controls).`);
-writeFileSync(resultsFile("repro-history.json"), JSON.stringify({ commit: COMMIT, results }, null, 2));
+const errors = results.filter((r) => r.status === "ERROR").length;
+const reproIds = new Set(results.filter((r) => r.reproduced).map((r) => r.id));
+const unexpectedRepro = [...reproIds].filter((id) => !EXPECTED_REPRODUCED.has(id));
+const missingRepro = [...EXPECTED_REPRODUCED].filter((id) => !reproIds.has(id));
+console.log(`\nHistory summary: ${reproIds.size} of ${results.length} reproduced (${results.filter((r) => r.id.startsWith("HIST-C")).length} controls, ${errors} errors).`);
+writeFileSync(resultsFile("repro-history.json"), JSON.stringify({ commit: COMMIT, reproduced: reproIds.size, errors, total: results.length, expectedReproduced: [...EXPECTED_REPRODUCED], results }, null, 2));
+
+if (errors > 0 || unexpectedRepro.length > 0 || missingRepro.length > 0) {
+  console.error(`repro-history mismatch: errors=${errors}, unexpectedRepro=${JSON.stringify(unexpectedRepro)}, missingRepro=${JSON.stringify(missingRepro)}`);
+  process.exitCode = 1;
+}

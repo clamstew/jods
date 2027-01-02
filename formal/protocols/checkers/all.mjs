@@ -9,7 +9,7 @@
 // persist-* reproductions in repro.mjs) are retired on 7.0 and still run on
 // main for 6.x. The remaining 6.x jods/sync scripts still import dist/sync.js
 // and dist/sync-protect.js, so this runner skips them with a note.
-// The live model is formal/live/run.mjs, which CI runs next to this file.
+// The live model is formal/live/run.mjs, which CI runs in .github/workflows/formal-live.yml.
 // TLC of the 6.x models still runs: it does not import the build. LazyCore
 // and the stream random test still run.
 import { existsSync } from "node:fs";

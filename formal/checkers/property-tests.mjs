@@ -1,15 +1,21 @@
-// Independent Checker #2: fast-check Property-Based Tests against clamstew/jods main @ de73658a3 (jods@6.3.0; earlier baselines f2ed94d8c, 8c4d83ea, 39b5097f, 68e2f9654, e434023bb, 4edf0dba2, c479ad6ff, fea769bcf, 6259ec670, c3bacb887, 8482c1d9d, 6cd65753a, 97921d84, 81a06e9c, 2f11d16d, fc01b76f, a8e0affb, f4c60f9, e857da1)
+// Independent Checker #2: fast-check Property-Based Tests against clamstew/jods claude/seven @ c870fd0d6 (jods@7.0.0)
+// Ported to 7.0 API: store.subscribe()/getState() removed in aada4959f; uses onUpdate(), flush() for outside-batch
+// microtasks, json(), and Object.getOwnPropertyDescriptor()+isComputed(). PBT-7 (skipInitialCall) is retired.
+// Exits nonzero if any property throws an unexpected error or differs from declared expected pass/fail/retired sets.
 import fc from "fast-check";
 import { writeFileSync } from "node:fs";
 import { JODS_INDEX_URL, JODS_HISTORY_URL, JODS_BATCH_URL, JODS_DIFF_URL, resultsFile } from "./paths.mjs";
-const { store, computed, json, onUpdate } = await import(JODS_INDEX_URL());
+const { store, computed, isComputed, json, onUpdate, flush } = await import(JODS_INDEX_URL());
 const { diff } = await import(JODS_DIFF_URL());
 const { history } = await import(JODS_HISTORY_URL());
 const { batch, beginBatch, commitBatch } = await import(JODS_BATCH_URL());
 /** Several keys in one step. */
 const assign = (s, part) => batch(() => Object.assign(s, part));
 
-const COMMIT = "de73658a3aab2b8273f622ab2929c1a42d1112e2";
+const COMMIT = "c870fd0d60dd7eb44608b08bc0d652a8fa6973e0";
+const EXPECTED_FAILURES = new Set(["PBT-H3", "PBT-H4"]);
+const EXPECTED_RETIRED = new Set(["PBT-7"]);
+const rawProp = (s, k) => Object.getOwnPropertyDescriptor(s, k)?.value;
 const NUM_RUNS = 200;
 const BASE_SEED = 20261218;
 
@@ -20,9 +26,24 @@ const report = {
   properties: [],
 };
 
+function retireProperty(id, name, tlaEquivalent, reason, removingCommit) {
+  const entry = { id, name, tlaEquivalent, retired: true, reason, removingCommit };
+  report.properties.push(entry);
+  console.log(`[RETIRED] ${id}: ${name}`);
+  console.log(`   Retired in ${removingCommit}: ${reason}`);
+}
+
 function runProperty(id, name, tlaEquivalent, property, seedOffset = 0) {
   const seed = BASE_SEED + seedOffset;
-  const res = fc.check(property, { numRuns: NUM_RUNS, seed });
+  let res;
+  try {
+    res = fc.check(property, { numRuns: NUM_RUNS, seed });
+  } catch (err) {
+    const entry = { id, name, tlaEquivalent, passed: false, status: "ERROR", numRuns: 0, numShrinks: 0, seed, errorMessage: String((err && err.stack) || err) };
+    report.properties.push(entry);
+    console.log(`[ERROR] ${id}: ${name} -> ${err}`);
+    return;
+  }
   const entry = {
     id,
     name,
@@ -72,7 +93,7 @@ runProperty(
       if (unsubs[idx]) unsubs[idx]();
       unsubscribed[idx] = false;
       let isInit = true;
-      unsubs[idx] = s.subscribe(() => {
+      unsubs[idx] = onUpdate(s, () => {
         if (depTracked) void s.a;
         if (!isInit && unsubscribed[idx]) violated = true;
       });
@@ -82,7 +103,7 @@ runProperty(
     attach(1, true);
 
     for (const op of ops) {
-      if (op.type === "write") s[op.key] = op.val;
+      if (op.type === "write") { s[op.key] = op.val; flush(); }
       else if (op.type === "batch") batch(() => { s[op.key] = op.val; });
       else if (op.type === "assign") assign(s, { [op.key]: op.val });
       else if (op.type === "unsub") {
@@ -112,13 +133,14 @@ runProperty(
     (depTracked, writes) => {
       const s = store({ a: 0, b: 0 });
       let calls = 0;
-      s.subscribe(() => {
+      onUpdate(s, () => {
         if (depTracked) void s.a;
         calls++;
       });
       for (const w of writes) {
         const before = calls;
         s[w.key] = w.val;
+        flush();
         const delta = calls - before;
         if (delta > 1) {
           throw new Error(`Subscriber fired ${delta} times on single write ${w.key}=${w.val} (depTracked=${depTracked})`);
@@ -138,12 +160,13 @@ runProperty(
   fc.property(fc.boolean(), (depTracked) => {
     const s = store({ a: 0, b: 0 });
     let calls = 0;
-    s.subscribe(() => {
+    onUpdate(s, () => {
       if (depTracked) void s.a;
       calls++;
     });
     const before = calls;
     batch(() => {});
+    flush();
     if (calls !== before) {
       throw new Error(`Empty batch triggered ${calls - before} spurious notification(s)`);
     }
@@ -166,7 +189,7 @@ runProperty(
     const s = store({ a: 0, b: 0 });
     let inBatch = false;
     let notifiedInBatch = false;
-    s.subscribe(() => {
+    onUpdate(s, () => {
       if (inBatch) notifiedInBatch = true;
     });
     batch(() => {
@@ -252,12 +275,13 @@ runProperty(
   fc.property(fc.array(multiOpArb, { minLength: 1, maxLength: 8 }), (ops) => {
     const stores = { A: store({ v: 0 }), B: store({ v: 0 }) };
     const lastSeen = { A: 0, B: 0 };
-    stores.A.subscribe(() => { lastSeen.A = stores.A.v; });
-    stores.B.subscribe(() => { lastSeen.B = stores.B.v; });
+    onUpdate(stores.A, () => { lastSeen.A = stores.A.v; });
+    onUpdate(stores.B, () => { lastSeen.B = stores.B.v; });
 
     for (const op of ops) {
       if (op.type === "write") {
         stores[op.target].v = op.val;
+        flush();
       } else if (op.type === "batch") {
         batch(() => {
           if (op.nestedBatch) {
@@ -280,22 +304,13 @@ runProperty(
   6
 );
 
-// PBT-7: SkipInitialCall receives subsequent proxy set notifications
-runProperty(
+// PBT-7: Retired in 7.0 (store.subscribe and { skipInitialCall: true } removed in aada4959f)
+retireProperty(
   "PBT-7",
   "subscribe(fn, { skipInitialCall: true }) receives subsequent proxy writes",
   "StoreCore.LatestStateWhenIdle (skipInitialCall)",
-  fc.property(fc.integer({ min: 1, max: 5 }), (v) => {
-    const s = store({ a: 0 });
-    const seen = [];
-    s.subscribe(() => seen.push(s.a), { skipInitialCall: true });
-    s.a = v;
-    if (seen.length === 0 || seen[seen.length - 1] !== v) {
-      throw new Error(`skipInitialCall subscriber missed write a=${v}; seen=${JSON.stringify(seen)}`);
-    }
-    return true;
-  }),
-  7
+  "store.subscribe() and { skipInitialCall: true } were removed in 7.0; onUpdate(store, fn) takes no options object",
+  "aada4959f"
 );
 
 
@@ -308,11 +323,19 @@ runProperty(
 // in PBT-H5 which deliberately writes inside the window.
 // ---------------------------------------------------------------------------
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const hval = (s) => (typeof s.getState().dbl === "function" ? `c${s.count ? s.dbl / s.count : "?"}` : "none");
+const hval = (s) => (isComputed(rawProp(s, "dbl")) ? `c${s.count ? s.dbl / s.count : "?"}` : "none");
 
 async function runAsyncProperty(id, name, tlaEquivalent, property, seedOffset) {
   const seed = BASE_SEED + seedOffset;
-  const res = await fc.check(property, { numRuns: NUM_RUNS, seed });
+  let res;
+  try {
+    res = await fc.check(property, { numRuns: NUM_RUNS, seed });
+  } catch (err) {
+    const entry = { id, name, tlaEquivalent, passed: false, status: "ERROR", numRuns: 0, numShrinks: 0, seed, errorMessage: String((err && err.stack) || err) };
+    report.properties.push(entry);
+    console.log(`[ERROR] ${id}: ${name} -> ${err}`);
+    return;
+  }
   const entry = {
     id, name, tlaEquivalent,
     passed: !res.failed,
@@ -342,23 +365,23 @@ const histOpArb = fc.oneof(
 );
 
 // Reference semantics: returns list of violations encountered.
-const clonePlainState = (obj) => {
+const clonePlainState = (s) => {
+  const snap = json(s);
   const out = {};
-  for (const k of Object.keys(obj)) {
-    const v = obj[k];
-    if (typeof v === "function") continue;
-    out[k] = typeof v === "object" && v !== null ? structuredClone(v) : v;
+  for (const k of Object.keys(snap)) {
+    if (typeof rawProp(s, k) === "function") continue;
+    out[k] = structuredClone(snap[k]);
   }
   return out;
 };
 const reconstructStates = (s, h) => {
   const cur = h.currentIndex;
   const len = h.length;
-  if (len === 0) return [clonePlainState(s.getState())];
+  if (len === 0) return [clonePlainState(s)];
   const states = [];
   for (let i = 0; i <= len; i++) {
     h.travelTo(i);
-    states.push(clonePlainState(s.getState()));
+    states.push(clonePlainState(s));
   }
   h.travelTo(cur);
   return states;
@@ -404,7 +427,7 @@ async function runHistory(ops, maxEntries, checkComputed) {
       live = op.m;
       glog.push({ idx: cur, def: op.m });
     } else if (op.type === "del") {
-      if ("dbl" in s.getState()) { delete s.dbl; }
+      if ("dbl" in s) { delete s.dbl; }
       live = null;
       glog.push({ idx: cur, def: null });
     } else if (op.type === "back" || op.type === "forward" || op.type === "travel") {
@@ -574,11 +597,11 @@ await runAsyncProperty(
   17
 );
 
-// PBT-8: Top-level computed() keys are evaluated in subscribe/onUpdate snapshots (PR #199 / jods@3.1.0),
-// prev carries the prior evaluated value, and getState() remains raw.
+// PBT-8: Top-level computed() keys evaluate to numbers in onUpdate() and json() while the raw property descriptor
+// remains a computed function (ported to 7.0 after getState()/subscribe() removal in aada4959f).
 runProperty(
   "PBT-8",
-  "Subscriber snapshots evaluate top-level computed() keys with accurate prev while getState() stays raw",
+  "onUpdate() and json() evaluate top-level computed() keys with accurate prev while descriptor stays computed",
   "ComputedCore.BatchSnapshotFresh / CE-5 (#199)",
   fc.property(
     fc.array(fc.integer({ min: 1, max: 20 }), { minLength: 1, maxLength: 8 }),
@@ -589,7 +612,7 @@ runProperty(
       s.c2 = computed(() => s.c1 * 2);
       const snaps = [];
       let prev = { c1: s.c1, c2: s.c2 }; // what (state, previous) gave until 5.0
-      s.subscribe(() => {
+      onUpdate(s, () => {
         const cur = { c1: s.c1, c2: s.c2 };
         snaps.push({
           curC1: cur.c1,
@@ -601,8 +624,8 @@ runProperty(
         });
         prev = cur;
       });
-      if (typeof s.getState().c1 !== "function") {
-        throw new Error("getState().c1 should stay raw computed function");
+      if (!isComputed(rawProp(s, "c1")) || typeof json(s).c1 !== "number") {
+        throw new Error("c1 descriptor should stay computed while json(s).c1 evaluates to number");
       }
       let expectedPrevX = 0;
       for (const v of vals) {
@@ -612,6 +635,7 @@ runProperty(
           batch(() => { s.x = v; });
         } else {
           s.x = v;
+          flush();
         }
         if (snaps.length !== prevLen + 1) {
           throw new Error(`Expected 1 snapshot for write x=${v}, got ${snaps.length - prevLen}`);
@@ -653,12 +677,12 @@ await runAsyncProperty(
       const h = history(s);
       const expectedStates = [JSON.stringify({ o: { x: 0 }, a: [0] })];
       for (const op of ops) {
-        const before = JSON.stringify(s.getState());
+        const before = JSON.stringify(clonePlainState(s));
         if (op.type === "nestedSet") s.o.x = op.val;
         else if (op.type === "arrayPush") s.a.push(op.val);
         else delete s.o.x;
         h.flush();
-        const after = JSON.stringify(s.getState());
+        const after = JSON.stringify(clonePlainState(s));
         if (after !== before) expectedStates.push(after);
       }
       const recorded = reconstructStates(s, h).map((st) => JSON.stringify(st));
@@ -667,7 +691,7 @@ await runAsyncProperty(
       }
       if (expectedStates.length > 1) {
         h.undo();
-        const afterBack = JSON.stringify(s.getState());
+        const afterBack = JSON.stringify(clonePlainState(s));
         const target = expectedStates[expectedStates.length - 2];
         if (afterBack !== target) {
           throw new Error(`After back(): live=${afterBack}, expected=${target}`);
@@ -785,12 +809,12 @@ runProperty(
       let subCalls = 0;
       let updateCalls = 0;
       let subError = null;
-      const unsub1 = s.subscribe(() => {
+      const unsub1 = onUpdate(s, () => {
         subCalls++;
         const snap = json(s);
         if (snap.count !== expectedCount || snap.label !== expectedLabel) {
           subError ??= new Error(
-            `Stale json(s) in subscribe(): got ${JSON.stringify(snap)}, expected {count:${expectedCount},label:${expectedLabel}}`
+            `Stale json(s) in whole-store onUpdate(): got ${JSON.stringify(snap)}, expected {count:${expectedCount},label:${expectedLabel}}`
           );
         }
       });
@@ -870,7 +894,7 @@ runProperty(
 
       const seenMixed = [];
       let mixedError = null;
-      const unsubMixed = s.subscribe(() => {
+      const unsubMixed = onUpdate(s, () => {
         const cur = s.count;
         const idx = h.currentIndex;
         const len = h.length;
@@ -886,12 +910,12 @@ runProperty(
         len: computed(() => h.length),
       });
       const seenEntriesLen = [];
-      const unsubEntries = entriesOnly.subscribe(() => {
+      const unsubEntries = onUpdate(entriesOnly, () => {
         seenEntriesLen.push(entriesOnly.len);
       });
 
       const seenNav = [];
-      const unsubNav = nav.subscribe(() => {
+      const unsubNav = onUpdate(nav, () => {
         seenNav.push(nav.summary);
       });
 
@@ -907,6 +931,7 @@ runProperty(
           } else if (op.type === "clear") {
             h.clear();
           }
+          flush();
           if (mixedError) throw mixedError;
           const expectedSummary = `${h.currentIndex}/${h.length}:${h.currentIndex > 0 ? 1 : 0}:${h.currentIndex < h.length ? 1 : 0}`;
           if (nav.summary !== expectedSummary) {
@@ -958,25 +983,28 @@ runProperty(
       // Key held by a key-tracking subscriber notifies on delete & re-add, and detaches cleanly on unsubscribe
       s.watched = vals[0];
       const seenWatched = [];
-      const unsub = s.subscribe(() => {
+      const unsub = onUpdate(s, () => {
         seenWatched.push(s.watched);
       });
-      const watchersWhileActive = node.w.size;
+      const watchersWhileActive = node.s.w.size;
       if (watchersWhileActive < 1) throw new Error("Active subscriber not registered on store node");
       delete s.watched;
+      flush();
       if (seenWatched[seenWatched.length - 1] !== undefined) {
         unsub();
         throw new Error(`Deleting watched key did not notify subscriber: seen=${JSON.stringify(seenWatched)}`);
       }
       s.watched = vals[1];
+      flush();
       if (seenWatched[seenWatched.length - 1] !== vals[1]) {
         unsub();
         throw new Error(`Revived watched key did not notify subscriber: seen=${JSON.stringify(seenWatched)}`);
       }
       delete s.watched;
+      flush();
       unsub();
-      if (node.w.size >= watchersWhileActive) {
-        throw new Error(`Unsubscribed watcher was not detached from store node (size=${node.w.size})`);
+      if (node.s.w.size >= watchersWhileActive) {
+        throw new Error(`Unsubscribed watcher was not detached from store node (size=${node.s.w.size})`);
       }
 
       // 2) Object.assign() syncs new and existing keys onto proxy target (68600702)
@@ -1065,12 +1093,13 @@ runProperty(
       const child = store({ n: 0 });
       const parent = store({ child });
       const seen = [];
-      const unsub = parent.subscribe(() => {
+      const unsub = onUpdate(parent, () => {
         seen.push(parent.child.n);
       });
       for (const v of vals) {
         if (child.n !== v) {
           child.n = v;
+          flush();
           if (seen[seen.length - 1] !== v) {
             unsub();
             throw new Error(`Parent subscriber missed child.n=${v}; seen=${JSON.stringify(seen)}`);
@@ -1094,8 +1123,8 @@ runProperty(
     (vals) => {
       const s = store({ a: 0, b: 0 });
       let calls = 0;
-      const unsub = s.subscribe((_state) => {
-        // Deliberately reads no keys on s or _state
+      const unsub = onUpdate(s, () => {
+        // Deliberately reads no keys on s -> whole-store tracking
         calls++;
       });
       const initialCalls = calls;
@@ -1103,6 +1132,7 @@ runProperty(
       for (const v of vals) {
         if (s.a !== v) {
           s.a = v;
+          flush();
           expectedWrites++;
         }
       }
@@ -1126,7 +1156,7 @@ runProperty(
     (vals) => {
       const s = store({ x: 0, y: 0 });
       const seen = [];
-      const unsub = s.subscribe(() => {
+      const unsub = onUpdate(s, () => {
         seen.push(s.x);
       });
       batch(() => {
@@ -1141,6 +1171,7 @@ runProperty(
         if (s.x !== vals[i]) {
           const prevLen = seen.length;
           s.x = vals[i];
+          flush();
           if (seen.length !== prevLen + 1 || seen[seen.length - 1] !== vals[i]) {
             unsub();
             throw new Error(`Post-batch write x=${vals[i]} produced seen=${JSON.stringify(seen)}`);
@@ -1209,7 +1240,7 @@ runProperty(
         }),
       });
       const seen = [];
-      const unsub = s.subscribe(() => {
+      const unsub = onUpdate(s, () => {
         try {
           seen.push(["VAL", s.v]);
         } catch (e) {
@@ -1217,6 +1248,7 @@ runProperty(
         }
       });
       s.fail = false;
+      flush();
       unsub();
       if (seen.length !== 2 || seen[0][0] !== "ERR" || seen[1][0] !== "VAL" || !Object.is(seen[1][1], val)) {
         throw new Error(`Expected ERR then VAL for ${JSON.stringify(val)}, got ${JSON.stringify(seen)}`);
@@ -1239,7 +1271,7 @@ runProperty(
       const a = store({ x: 0 });
       const b = store({ y: 0 });
       const seenB = [];
-      const unsub = b.subscribe(() => seenB.push(b.y));
+      const unsub = onUpdate(b, () => seenB.push(b.y));
       try {
         batch(() => {
           a.x = v1;
@@ -1251,6 +1283,7 @@ runProperty(
         // expected
       }
       b.y = v2;
+      flush();
       const gotV2 = seenB[seenB.length - 1] === v2;
       // Clean up leaked batch frame so subsequent runs stay isolated
       while (seenB[seenB.length - 1] !== v2) {
@@ -1267,6 +1300,30 @@ runProperty(
   32
 );
 
+const retiredIds = new Set(report.properties.filter((p) => p.retired).map((p) => p.id));
+const errorIds = new Set(report.properties.filter((p) => p.status === "ERROR").map((p) => p.id));
+const active = report.properties.filter((p) => !p.retired);
+const passed = active.filter((p) => p.passed).length;
+const failedIds = new Set(active.filter((p) => !p.passed && p.status !== "ERROR").map((p) => p.id));
+
+report.summary = {
+  passed,
+  failed: failedIds.size,
+  errors: errorIds.size,
+  retired: retiredIds.size,
+  activeTotal: active.length,
+  total: report.properties.length,
+  expectedFailures: [...EXPECTED_FAILURES],
+  expectedRetired: [...EXPECTED_RETIRED],
+};
 writeFileSync(resultsFile("property-tests.json"), JSON.stringify(report, null, 2));
-const passed = report.properties.filter((p) => p.passed).length;
-console.log(`\nProperty-based test summary: ${passed}/${report.properties.length} passed, ${report.properties.length - passed} failed (shrunk counterexamples saved to results/property-tests.json).`);
+console.log(`\nProperty-based test summary: ${passed}/${active.length} active passed, ${failedIds.size} failed, ${errorIds.size} errors, ${retiredIds.size} retired (shrunk counterexamples saved to results/property-tests.json).`);
+
+const unexpectedFails = [...failedIds].filter((id) => !EXPECTED_FAILURES.has(id));
+const missingFails = [...EXPECTED_FAILURES].filter((id) => !failedIds.has(id));
+const unexpectedRetired = [...retiredIds].filter((id) => !EXPECTED_RETIRED.has(id));
+const missingRetired = [...EXPECTED_RETIRED].filter((id) => !retiredIds.has(id));
+if (errorIds.size > 0 || unexpectedFails.length > 0 || missingFails.length > 0 || unexpectedRetired.length > 0 || missingRetired.length > 0) {
+  console.error(`property-tests mismatch: errors=${errorIds.size}, unexpectedFails=${JSON.stringify(unexpectedFails)}, missingFails=${JSON.stringify(missingFails)}, unexpectedRetired=${JSON.stringify(unexpectedRetired)}, missingRetired=${JSON.stringify(missingRetired)}`);
+  process.exitCode = 1;
+}

@@ -1,6 +1,6 @@
 # Jods Formal Verification (`formal/`)
 
-> Newer work lives in [`live/`](./live/README.md) (7.0 `jods/live` model) and [`protocols/`](./protocols/README.md). On 7.0, the build-level `jods/persist` and `jods/persist/local` checkers (`replay-persist.mjs`, `replay-persist-sync.mjs`, `replay-versions.mjs`, `random-tabs.mjs`, `persist-*` in `repro.mjs`, and `PBT-11` in `checkers/property-tests.mjs`) are retired because `jods/persist` was removed; they still run on `main` for 6.x.
+> Newer work lives in [`live/`](./live/README.md) (7.0 `jods/live` model) and [`protocols/`](./protocols/README.md). On 7.0 (`claude/seven` @ `c870fd0d6`), the four core JavaScript checkers (`trace-validator.mjs`, `property-tests.mjs`, `repro-bugs.mjs`, `repro-history.mjs`) are ported to the 7.0 API (`onUpdate()`, `json()`, `flush()`, `batch(fn)`) and verified against the 7.0 build. Build-level `jods/persist` and `jods/persist/local` checkers (`replay-persist.mjs`, `replay-persist-sync.mjs`, `replay-versions.mjs`, `random-tabs.mjs`, `persist-*` in `repro.mjs`, and `PBT-11`) were retired when `jods/persist` was removed (`c056e2522`); `CE-10`/`PBT-7` (`subscribe(fn, { skipInitialCall: true })`) are retired (`aada4959f`); and per-store batch traces `M2`/`M3` are retired (`ea7d2abdf`). The TLA+ spec source line maps (`COVERAGE.*`, `BUG_COVERAGE.*`) and `run-all.mjs` retain the `jods@6.3.0` pin `de73658a3`.
 
 Formal TLA+ specifications, TLC model checking, TLC trace validation against real JavaScript execution, `fast-check` property-based tests, and bug coverage mapping for `clamstew/jods`.
 
@@ -294,6 +294,15 @@ In PR #651, the `HistoryCore` matrix went from 10 configs x 5 invariants (50 che
 | `tla/HistoryCorePr650a.cfg` | `7bacefecc0771dcbe028ffbf80b548f293796878f9784372d572619e518eda59` |
 | `tla/HistoryCoreV600.cfg` | `88211b70842bb9c0a712662599dd897620d568b734510274e09353d0663a06b2` |
 | `tla/HistoryCoreTrace.tla` | `7241ee03df1fa1739dd72d16b9034b490e99569edab4c192011eaf17956df59d` |
+
+## Checker Results on claude/seven at c870fd0d6 (`jods@7.0.0`)
+
+- **TLC (`checkers/run-all.mjs`):** **174 checks** (**126 pass**, **48 expected counterexamples**) across all 8 specs (unchanged; TLA+ models remain pinned to `de73658a3`).
+- **Trace validation (`checkers/trace-validator.mjs`):** **35/35 active traces admitted** (152 total JS transitions), **0 diverged**, **0 errors**, **2 retired** (`M2`, `M3`: per-store `batch(store, fn)`/`beginBatch(store)` scoping removed in `ea7d2abdf`).
+- **Property-based tests (`checkers/property-tests.mjs`):** **25/27 active pass**, **2 expected failures** (`PBT-H3`, `PBT-H4`; 200 runs each, reflecting intentional 6.0+ `stays()` design), **0 errors**, **1 retired** (`PBT-7`: `subscribe(fn, { skipInitialCall: true })` removed in `aada4959f`; `PBT-11` for `jods/persist` was previously removed in `c056e2522`).
+- **Bug reproductions (`checkers/repro-bugs.mjs`):** **1/19 active reproduced** (only `CE-7`, documented throwing-batch behavior), **0 errors**, **1 retired** (`CE-10`: `subscribe(fn, { skipInitialCall: true })` removed in `aada4959f`).
+- **History reproductions (`checkers/repro-history.mjs`):** **2/14 reproduced** (`HIST-2`, `HIST-6`, both intentional 6.0+ `stays()` design; 2 controls `HIST-C1` and `HIST-C2` pass), **0 errors**.
+- **Live protocol model (`formal/live/run.mjs`):** **12/12** TLC configurations match expected results (5 `fixed`/`no-refusal` invariant configs + 1 reachability witness + 6 historical pre-fix counterexample checks).
 
 ## Checker Results at de73658a3 (`jods@6.3.0`)
 

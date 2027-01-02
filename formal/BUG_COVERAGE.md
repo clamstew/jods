@@ -1,5 +1,7 @@
 # Jods Past Bugs & Formal Verification Coverage
 
+> **Status on claude/seven (7.0):** The four core JavaScript checkers (`trace-validator.mjs`, `property-tests.mjs`, `repro-bugs.mjs`, `repro-history.mjs`) are ported to the 7.0 API and verified at `c870fd0d6`. On 7.0, `CE-10`/`PBT-7` (`subscribe(fn, { skipInitialCall: true })`) are retired (`aada4959f`), `M2`/`M3` per-store batch scoping traces are retired (`ea7d2abdf`), and `src/persist`/`src/sync` were removed (`c056e2522`). The source line maps below retain the `jods@6.3.0` pin `de73658a3`.
+
 - **Repository:** `clamstew/jods`
 - **Pinned Commit:** `de73658a3aab2b8273f622ab2929c1a42d1112e2` (`de73658a3`, `jods@6.3.0`, tag `v6.3.0`, Release PR #754 on 2027-01-01; previous pin `f2ed94d8c`)
 - **Source line numbers:** historical entries labelled `e857da1` cite `e857da1` lines. Live findings (`FV-500-1`, `FV-500-PEEK`, `ISSUE-649`/`HIST-*`, `CE-6`, `ElementBinding`) cite `de73658a3` (`jods@6.3.0`) paths in `src/core/store/engine.ts`, `src/batch/index.ts`, `src/history/core.ts`, `src/element/index.ts`, and `src/element/ancestor.ts`.
@@ -400,7 +402,7 @@ HIST-11 notes: the added-key case reproduces for top-level keys. In the same che
 - **Source (`e857da1`):** `src/core/store/subscription.ts:51,95-106 (skipInitialCall branch)`
 - **Model:** `tla/StoreCore.tla` | **Actions:** `SubscribeSkipInitial`, `ProxyWriteOutsideBatch`, `EndBatchNormal` | **Properties:** `LatestStateWhenIdle`
 - **TLC Results:** `main_e857da1`: FAIL (gen=134, distinct=114)
-- **Notes:** Modeled in StoreCore.tla and reproduced in CE-10. Batch commit still notifies it on main e857da1, while proxy writes and setState never do.
+- **Notes:** Modeled in StoreCore.tla and reproduced in CE-10. Batch commit still notifies it on main e857da1, while proxy writes and setState never do. **Retired on 7.0 (`aada4959f`):** `store.subscribe()` and `{ skipInitialCall: true }` were removed in 7.0; `CE-10` and `PBT-7` are retired in the 7.0 checkers.
 
 ### ISSUE-84-DOUBLE: First direct proxy write (and s.count++) notifies a key-tracking subscriber twice (PBT-2)
 - **Link:** https://github.com/clamstew/jods/issues/84 (related: https://github.com/clamstew/jods/issues/105, https://github.com/clamstew/jods/pull/97, https://github.com/clamstew/jods/pull/107)
