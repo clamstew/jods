@@ -70,6 +70,29 @@ describe("after the server HTML was taken over", () => {
     expect(two.querySelector("b")).toBe(b);
   });
 
+  it("keeps app nodes when a setter hydrates another root during the outer pass", () => {
+    const inner = document.createElement("div");
+    inner.innerHTML = "<i>Z</i>";
+    const tag = `x-nest-held-${Math.random().toString(36).slice(2)}`;
+    customElements.define(
+      tag,
+      class extends HTMLElement {
+        set go(_v: unknown) {
+          (html`<i>Z</i>` as any)[Symbol.for("jods.render")](inner);
+        }
+      },
+    );
+    const root = document.createElement("div");
+    root.innerHTML = `<ul><${tag}></${tag}><b id="mine">A</b></ul>`;
+    const total = root.querySelector("#mine")!;
+    const strings: any = [`<${tag} .go=`, `></${tag}>`];
+    strings.raw = strings;
+    expect(adopt(root, html`<ul>${html(strings, 1)}${html`<b>A</b>`}${total}</ul>`)).toBe(false);
+    expect(root.innerHTML).toBe(`<ul><${tag}></${tag}><b>A</b><b id="mine">A</b></ul>`);
+    expect(root.querySelector("#mine")).toBe(total);
+    expect(inner.innerHTML).toBe("<i>Z</i>");
+  });
+
   it("replaces a manual tbody when a tr is hydrated into a div", () => {
     const root = document.createElement("div");
     const tbody = document.createElement("tbody");

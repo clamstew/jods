@@ -32,17 +32,17 @@ type Place = { p: any; n: any; b: string; o?: unknown }; // p: parent, n: next n
 const put = (at: Place, node: any): any => at.p.insertBefore(node, at.n);
 
 /** Nodes of the app in this hydrate pass, so that they are not taken for the elements of a template. */
-let held = new WeakSet(); // held: those nodes, only for the pass that is running
+let held: any[] = []; // held: those nodes, only for the pass that is running
 const mine = (v: any): void => {
   if (v instanceof Result) mine((v as any).values);
   else if (Array.isArray(v)) v.forEach(mine);
-  else if (v?.getRootNode) held.add(v); // not by `nodeType`: data can have one, and nothing is written into that
+  else if (v?.getRootNode) held.push(v); // not by `nodeType`: data can have one, and nothing is written into that
 };
 
 /** Takes the texts and the comments of the server away, up to the next element or `stop`. Is all of it known? */
 const clear = (at: Place, stop?: any): unknown => {
   let more = "";
-  for (let n: any; (n = at.n) && n !== stop && n.nodeType !== 1; n.remove()) {
+  for (let n: any; (n = at.n) && n !== stop && n.nodeType - 1; n.remove()) { // not an element: only 1 becomes 0
     at.n = n.nextSibling;
     if (n.nodeType === 3) more += n.data;
   }
@@ -100,7 +100,7 @@ const takeHole = (at: Place, value: any): any => {
 /** Does a field of the server show something else than at the start? Then somebody was faster than our script. */
 // A copy of a <select> has what the browser chooses at the start
 const typed = (el: any, n: string): boolean =>
-  el[n] !== (el.options ? el.cloneNode(true)[n] : el["default" + n[0].toUpperCase() + n.slice(1)] ?? el[n]);
+  el[n] !== (el.options ? el.cloneNode(1)[n] : el["default" + n[0].toUpperCase() + n.slice(1)] ?? el[n]);
 
 /**
  * Makes the Inst of `result` with the elements that the server sent. Everything else is new, so the page is what
@@ -118,7 +118,7 @@ const adopt = (result: any, at: Place, nested?: boolean): any => {
       else {
         // <table>${rows}</table>: the browser puts a <tbody> around the rows that a server sends
         if (p.localName === "tr" && at.p.localName === "table" && clear(at) && at.n?.localName === "tbody" && !at.n.nextElementSibling) at.n = (at.p = at.n).firstChild;
-        if (!clear(at) || (node = at.n)?.localName !== p.localName || held.has(node)) return;
+        if (!clear(at) || (node = at.n)?.localName !== p.localName || held.includes(node)) return;
         // Empty in the template: what the server put into a <textarea> is its value, into a component what that renders, and `.innerHTML=` or `.textContent=` say what is in it
         if ((p.firstChild || !(/-|^textarea$/.test(p.localName) || t.parts.some((x) => x.el === p && x.t === "." && /^inner|^textC/.test(x.n)))) && !walk(p, { p: node, n: node.firstChild, b: "" })) return;
         pass(at);
@@ -131,7 +131,12 @@ const adopt = (result: any, at: Place, nested?: boolean): any => {
   };
   if (!walk(t.root.parentNode || t.root, at, own)) return;
   if (nested && !own[0]) own.push(put(at, document.createTextNode(""))); // it needs a node to have a place among others
-  const inst = Object.assign(Object.create(Inst.prototype), { t, s: strings, k: values[t.key] ?? undefined, n: own, at: els });
+  const inst: any = Object.create(Inst.prototype);
+  inst.t = t;
+  inst.s = strings;
+  inst.k = values[t.key] ?? undefined;
+  inst.n = own;
+  inst.at = els;
   inst.set(values, 1, typed);
   return inst;
 };
@@ -161,9 +166,11 @@ export function html(strings: TemplateStringsArray, ...values: HtmlValue[]): Htm
     if (n) {
       if (root.firstElementChild && early(el)) return void el.update();
       root[ROOT] = null; // once: after an error, or when a setter in here draws this place again, all of it is new
-      held = new WeakSet(); // a new set: a node marked in an earlier root can be kept here
+      const was = held; // a setter can hydrate another root in here: keep the marks of this pass
+      held = []; // a new list: a node marked in an earlier root can be kept here
       mine(r);
       const made = adopt(r, { p: root, n, b: "" });
+      held = was;
       if ((root[ROOT] ||= made)) return;
       if (root.firstElementChild) (html as any).miss?.(root); // see html-hydrate.dev.ts
     }

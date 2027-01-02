@@ -107,7 +107,7 @@ const parse = (strings: TemplateStringsArray, svg: boolean): Template => {
   /** Makes a Template of what is in `from`. */
   const build = (root: any, svg?: boolean): Template => {
     const parts: Part[] = [], late: Part[] = [];
-    let key = strings.length, first = true; // first: no element yet
+    let key = strings.length, first = 1; // first: no element yet
     const box = svg ? root.firstChild : root;
     const hole = (i: number, parent: Node, g?: (v: readonly unknown[]) => unknown): Text => {
       const el = document.createTextNode("");
@@ -145,7 +145,7 @@ const parse = (strings: TemplateStringsArray, svg: boolean): Template => {
               });
             }
           }
-          first = false;
+          first = 0;
           scan(node);
         }
         // Values in a comment are dropped. And in these elements: only text can stand there. In an <svg>,
@@ -193,13 +193,13 @@ export class Inst {
   declare e?: number; // e, w: see set()
   declare w?: any[];
   constructor(result: HtmlResult, svg: boolean, top?: number) {
-    const t = (this.t = template(result.strings, svg)), root: any = (this.root = t.root.cloneNode(true));
+    const t = (this.t = template(result.strings, svg)), root: any = (this.root = t.root.cloneNode(1));
     this.s = result.strings;
     this.k = result.values[t.key] ?? undefined;
     const own: Node[] = [];
     // One by one is much faster than [...root.childNodes].
     for (let n = root.nodeType === 11 ? root.firstChild : root; n; n = n.nextSibling) own.push(n);
-    this.n = own.slice(); // push() makes space for 16 more, and there can be many rows
+    this.n = own; // the nodes of this drawing
     // It needs a node to have a place among others.
     if (!top && !this.n[0]) root.append((this.n[0] = document.createTextNode("")));
     this.at = t.parts.map((p) => p.at!.reduce((n: any, down) => (down ? n.firstChild : n.nextSibling), this.n[0]));
@@ -278,7 +278,7 @@ export class Inst {
     this.e = 0;
   }
 }
-const text = (v: any): any => (v == null || v === false ? "" : String(v));
+const text = (v: any): any => (v == null || v === false ? "" : `${v}`);
 const saidAttr = new WeakMap<object, Set<number>>(); // saidAttr: class/style object hints already given, by template site
 /** An object in class= or style= becomes "[object Object]". Say so once per site. */
 function checkAttrObject(strings: object, hole: number, name: string): void {
@@ -317,7 +317,7 @@ const flat = (v: any): any[] => {
   }
   return v == null || typeof v === "boolean" ? []
     : v.nodeType === 11 ? (v.firstChild ? (v[SHOWN] = [...v.childNodes]) : v[SHOWN] || [])
-    : [v.nodeType > 0 || v instanceof Result ? v : new Result(TEXT, [String(v)])];
+    : [v.nodeType > 0 || v instanceof Result ? v : new Result(TEXT, [`${v}`])];
 };
 const same = (c: Shown, v: any): any =>
   v.nodeType ? v[HOME] === c && v.parentNode : c.s === v.strings && Object.is(c.k, v.values[c.t.key] ?? undefined);
