@@ -91,7 +91,7 @@ flush();
 
 `store()` copie les propriétés de la racine tout de suite. Il inspecte l'état imbriqué au premier usage : une lecture, une écriture, la liste des clés, `in`, `onUpdate()`, `json()` ou `batch()` sur le store. Les erreurs de lecture des propriétés de la racine lèvent encore une erreur dans `store()`.
 
-Si l'inspection lève une erreur, chaque interaction suivante lève cette erreur jusqu'à ce que l'état puisse être inspecté. Le store ne fonctionne jamais à moitié initialisé. Les compilations de production et les compilations de développement publiées se comportent de la même façon : l'erreur apparaît à votre première interaction. Depuis le code source, `store()` lève cette erreur si le contrôle de l'état imbriqué lève une erreur.
+Si l'inspection lève une erreur, chaque interaction suivante lève cette erreur jusqu'à ce que l'état puisse être inspecté. Le store ne fonctionne jamais à moitié initialisé. Les compilations de développement et de production montrent toutes deux l'erreur à la première interaction.
 
 Les getters des index d'un tableau, et des objets gelés ou scellés, s'exécutent au premier usage. Les getters des autres objets ne s'exécutent pas.
 

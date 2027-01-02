@@ -91,7 +91,7 @@ flush();
 
 `store()` copies the root properties right away. It inspects nested state at first use: a read, a write, listing keys, `in`, `onUpdate()`, `json()`, or `batch()` on the store. Errors from reading root properties still throw in `store()`.
 
-If the inspection throws, every later interaction throws that error until the state can be inspected. The store never runs half-initialized. Production builds and published development builds behave the same: the error appears at your first interaction. From source, `store()` throws if the check of the nested state throws.
+If the inspection throws, every later interaction throws that error until the state can be inspected. The store never runs half-initialized. Development and production builds both surface the error at the first interaction.
 
 Getters on array indexes, and on frozen or sealed objects, run at first use. Getters on other objects don't.
 
