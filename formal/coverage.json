@@ -2033,7 +2033,7 @@
       "bugRef": "FV-CE-14"
     }
   ],
-  "previousCommit": "8c4d83ea9fa249398cdaaf3d4f3637930dae2123",
+  "previousCommit": "f2ed94d8c90e16d0cc9fc73f350edeacd2c599a4",
   "historyItems": [
     {
       "id": "HIST-081",
@@ -2129,7 +2129,7 @@
         "DifferForStep"
       ],
       "lineRef": "de73658a3",
-      "notes": "stays(), differ(), and shows() in src/history/core.ts:6,13-33,101,158. Three modes: v610 (default 6.2.7 rule, unchanged from 6.1.0 PR #650, passes all 7 invariants), historical v600 (reproduces issue #649), and historical pr650a (715b4427 overcorrection)."
+      "notes": "stays(), differ(), and shows() in src/history/core.ts:6,13-33,101,158. Three modes: v610 (default 6.3.0 rule, unchanged from 6.1.0 PR #650, passes all 7 invariants), historical v600 (reproduces issue #649), and historical pr650a (715b4427 overcorrection)."
     },
     {
       "id": "HIST-086",
@@ -2429,8 +2429,8 @@
       "lineRef": "de73658a3"
     }
   ],
-  "lineRefCommit": "f2ed94d8c90e16d0cc9fc73f350edeacd2c599a4",
-  "tlcModeMain": "f2ed94d8c90e16d0cc9fc73f350edeacd2c599a4 (jods@6.2.7: read-log engine in src/core/store/engine.ts [656 lines] with PR #598 fine-grained onUpdate/subscribe tracking, PR #607 Symbol.dispose alias on api.subscribe [teardown semantics unchanged], and PR #682 keeping user Symbol keys out of reactive tracking [420-421, 436, 445, 512, 514; outside string-key TLA+ models], PR #650 history redo fix in src/history/core.ts [205 lines], PR #644 ancestor() throw-by-default in src/element/ancestor.ts [47 lines, unmodelled], PR #667/#674 dev-only own-field warning in src/element/hints.ts [252 lines, unmodelled] and src/element/index.ts [441 lines], PR #662 second backup .backup2 in src/persist/ [persist-8 fixed in 6.2.0; PersistVersions.tla models only the first backup], and PR #665 aliased list-item apart() fix in src/diff/apart.ts [78 lines], src/persist/local.ts [247 lines], src/sync/patch.ts [211 lines], and src/sync/computed.ts [127 lines]; CE-6, FV-500-PEEK, FV-500-1, ISSUE-649/HIST-3, and persist-8 are FIXED; HistoryCore.tla default mode v610 encodes exact 6.1.0-6.2.7 PR #650 rule alongside historical v600 and pr650a)",
+  "lineRefCommit": "de73658a3aab2b8273f622ab2929c1a42d1112e2",
+  "tlcModeMain": "de73658a3aab2b8273f622ab2929c1a42d1112e2 (jods@6.3.0: read-log engine in src/core/store/engine.ts [656 lines] with PR #598 fine-grained onUpdate/subscribe tracking, PR #607 Symbol.dispose alias on api.subscribe [teardown semantics unchanged], and PR #682 keeping user Symbol keys out of reactive tracking [420-421, 436, 445, 512, 514; outside string-key TLA+ models], PR #650 history redo fix in src/history/core.ts [205 lines], PR #644 ancestor() throw-by-default in src/element/ancestor.ts [47 lines, unmodelled], PR #667/#674 dev-only own-field warning in src/element/hints.ts [252 lines, unmodelled] and src/element/index.ts [441 lines], PR #662 second backup .backup2 in src/persist/ [persist-8 fixed in 6.2.0; PersistVersions.tla models only the first backup], and PR #665 aliased list-item apart() fix in src/diff/apart.ts [78 lines], src/persist/local.ts [257 lines], src/sync/patch.ts [211 lines], and src/sync/computed.ts [127 lines]; CE-6, FV-500-PEEK, FV-500-1, ISSUE-649/HIST-3, and persist-8 are FIXED; HistoryCore.tla default mode v610 encodes exact 6.1.0-6.3.0 PR #650 rule alongside historical v600 and pr650a)",
   "specKinds": {
     "regressionSketches": "ElementBinding.tla, ComputedEdgeCases.tla, and the mode-toggled parts of DynamicDeps.tla are regression sketches (mode-toggled abstractions, not mechanistic models of src/); they will be deepened into mechanistic models in follow-up PRs."
   },
