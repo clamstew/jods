@@ -181,19 +181,17 @@ export function enqueueSave(
 export function onBack(look: (end?: boolean) => void): () => void {
   const ref = new WeakRef(look);
   let later: any; // later: second look, in case the next page saved after pageshow
-  const stopLook = (event?: any) => {
-    const pending = later;
+  const stopLook = () => {
     clearTimeout(later);
     later = 0;
     globalThis.removeEventListener?.("pagehide", stopLook);
-    if (pending && event) ref.deref()?.(true); // leave during the look: load before a waiting write
   };
   const back = (event: any) => {
     if (event.persisted) {
       ref.deref()?.();
       stopLook();
       later = setTimeout(() => (stopLook(), ref.deref()?.(true)), 200);
-      // Only while the look waits: a pagehide listener all the time would keep the store
+      // Only while the look waits: cancel it if the page leaves. The save path loads.
       globalThis.addEventListener?.("pagehide", stopLook);
     }
   };

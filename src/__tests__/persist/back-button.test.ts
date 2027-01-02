@@ -3,7 +3,7 @@
 import { IDBFactory, IDBObjectStore, forceCloseDatabase } from "fake-indexeddb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { computed, store } from "../../index";
-import { persist } from "../../persist";
+import { clearPersisted, persist } from "../../persist";
 import { persist as persistIndexedDB } from "../../persist/indexeddb";
 import { persist as persistLocal } from "../../persist/local";
 import { persist as persistSession } from "../../persist/session";
@@ -55,6 +55,16 @@ const idb = {
         t.oncomplete = () => ok(r.result.close());
       };
     }),
+  del: () =>
+    new Promise<void>((ok, fail) => {
+      const r = g.indexedDB.open("jods");
+      r.onerror = () => fail(r.error);
+      r.onsuccess = () => {
+        const t = r.result.transaction("persist", "readwrite");
+        t.objectStore("persist").delete("k");
+        t.oncomplete = () => ok(r.result.close());
+      };
+    }),
   get: (key = "k") =>
     new Promise<string | null>((ok, fail) => {
       const r = g.indexedDB.open("jods");
@@ -67,6 +77,7 @@ const idb = {
 };
 const web = (name: "localStorage" | "sessionStorage") => ({
   put: async (text: string) => g[name].setItem("k", text),
+  del: async () => g[name].removeItem("k"),
   get: async (key = "k") => g[name].getItem(key),
 });
 const late = {
@@ -586,3 +597,120 @@ it("jods/persist with several stores: each gets its own keys", async () => {
   await show();
   expect(JSON.parse(JSON.stringify([one, two]))).toEqual([{ a: 1 }, { b: 2, list: [1, 9] }]);
 });
+
+const lateBox = {
+  idb,
+  full: web("localStorage"),
+};
+const lateStart = {
+  idb: (s: any, o: object) => persistIndexedDB(s, "k", o),
+  full: (s: any, o: object) => persist(localStorage, s, { key: "k", ...o }),
+  async: (s: any, o: object) => persist(late, s, { key: "k", ...o }),
+} as const;
+
+/** Back, then a late save from the next page, then a local edit still inside the 200 ms look. */
+const duringLook = async (
+  kind: keyof typeof lateStart,
+  o: object = { debounceMs: 5 }
+) => {
+  const s: any = store({ name: "", address: "" });
+  const stop = await lateStart[kind](s, o);
+  s.name = "Ann";
+  await hide();
+  await show();
+  const box = kind == "idb" ? lateBox.idb : lateBox.full;
+  await box.put('{"name":"Ann","address":"Main Street 1"}');
+  s.name = "Anna";
+  return { s, stop, box };
+};
+
+it.each([
+  ["idb", "pagehide"],
+  ["idb", "hidden"],
+  ["idb", "stop"],
+  ["full", "pagehide"],
+  ["full", "hidden"],
+  ["full", "stop"],
+  ["async", "pagehide"],
+  ["async", "hidden"],
+  ["async", "stop"],
+] as const)("%s loads a late save before %s during the second look", async (kind, how) => {
+  const { s, stop, box } = await duringLook(kind);
+  if (how == "pagehide") window.dispatchEvent(new Event("pagehide"));
+  else if (how == "hidden") hidden(true);
+  else stop();
+  if (how != "stop") stops.push(stop);
+  await wait(40);
+  expect(JSON.parse((await box.get())!)).toMatchObject({
+    name: "Anna",
+    address: "Main Street 1",
+  });
+  if (how != "stop") expect(s).toMatchObject({ name: "Anna", address: "Main Street 1" });
+});
+
+it.each(["full", "async", "idb"] as const)(
+  "%s stop() during the second look, then a clear, stays cleared",
+  async (kind) => {
+    const { stop, box } = await duringLook(kind);
+    stop();
+    if (kind == "idb") await idb.del();
+    else clearPersisted(localStorage, "k");
+    await wait(40);
+    expect(await box.get()).toBeFalsy();
+  }
+);
+
+it.each(["full", "async"] as const)(
+  "%s stop() during the second look with nothing typed does not save again",
+  async (kind) => {
+    const s: any = store({ name: "", address: "" });
+    const stop = (await lateStart[kind](s, { debounceMs: 5 })) as () => void;
+    s.name = "Ann";
+    await hide();
+    await show();
+    localStorage.setItem("k", '{"name":"Ann","address":"Main Street 1"}');
+    const put = vi.spyOn(kind == "async" ? late : localStorage, "setItem");
+    stop();
+    await wait(40);
+    expect(put).not.toHaveBeenCalled();
+    expect(JSON.parse(localStorage.getItem("k")!)).toEqual({
+      name: "Ann",
+      address: "Main Street 1",
+    });
+  }
+);
+
+it("jods/persist with async storage reports a quota error once on pagehide during the second look", async () => {
+  const onError = vi.fn();
+  const { stop } = await duringLook("async", { debounceMs: 5, onError });
+  stops.push(stop);
+  const put = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+    throw new DOMException("full", "QuotaExceededError");
+  });
+  window.dispatchEvent(new Event("pagehide"));
+  await wait(40);
+  put.mockRestore();
+  expect(onError).toHaveBeenCalledTimes(1);
+});
+
+it.each(["idb", "full", "async"] as const)(
+  "%s keeps a later edit when the same key changed during the second look",
+  async (kind) => {
+    const s: any = store({ name: "", address: "" });
+    const stop = await lateStart[kind](s, { debounceMs: 5 });
+    stops.push(stop);
+    s.name = "Ann";
+    await hide();
+    await show();
+    const box = kind == "idb" ? lateBox.idb : lateBox.full;
+    await box.put('{"name":"Bob","address":"Main Street 1"}');
+    s.name = "Anna";
+    if (kind != "idb") window.dispatchEvent(new Event("pagehide"));
+    await wait(kind == "idb" ? 250 : 40);
+    expect(s).toMatchObject({ name: "Anna", address: "Main Street 1" });
+    expect(JSON.parse((await box.get())!)).toMatchObject({
+      name: "Anna",
+      address: "Main Street 1",
+    });
+  }
+);

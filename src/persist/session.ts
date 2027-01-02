@@ -44,7 +44,7 @@ export function persist(
   // page saved. The first call loads.
   const save = (event?: any): void => {
     // Leaving the page ends the look. Load first, or a waiting write can replace a late save
-    if ((event?.type == "pagehide" || event?.type == "visibilitychange") && later) {
+    if (later && event?.type && event.type != "pageshow") {
       later = (clearTimeout(later), 0);
       save({ persisted: 1 });
       if (timer) save();

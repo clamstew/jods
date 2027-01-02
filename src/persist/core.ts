@@ -161,6 +161,7 @@ export function persist<T extends Record<string, any>>(
 
     // Save a waiting write now, so it is neither lost nor saved after the
     // app has moved on, for example to clearPersisted() on logout.
+    stopped = 1;
     scheduleSave.flush(1);
 
     // Unsubscribe all listeners
@@ -189,10 +190,16 @@ export function persist<T extends Record<string, any>>(
 
   // The page came back through the Back button. Another page may have saved.
   // `was` is from before the read: this page can change and save something meanwhile.
-  const look = async (was = !failed && last): Promise<void> => {
+  let stopped = 0; // stopped: dispose ran. A save after that must not undo a clear
+  const look = (was = !failed && last): void | Promise<void> => {
+    const apply = (stored: string | null) => {
+      // dispose empties the listeners before an async read finishes. Still take a late save
+      // when a write is waiting, or that write would put the old keys back.
+      if (stored && stored !== was && (unsubscribes[0] || scheduleSave.pending))
+        take(stored, was);
+    };
     try {
-      const stored = await storage.getItem(key);
-      if (stored && stored !== was && unsubscribes[0]) take(stored, was);
+      return after(storage.getItem(key), apply);
     } catch (err) {
       handleError(err as Error, "load");
     }
@@ -216,16 +223,25 @@ export function persist<T extends Record<string, any>>(
       if (globalThis.WeakRef)
         unsubscribes.push(
           onBack(
-            (scheduleSave.look = (end) => (
-              (scheduleSave.hold = !end),
-              look().then(() => {
-                if (end) {
-                  scheduleSave.hold = false;
+            (scheduleSave.look = (end) => {
+              scheduleSave.hold = true;
+              return after(look(), () => {
+                if (!end) return;
+                scheduleSave.hold = false;
+                // Only a waiting write is saved. Saving the store again would put it
+                // back after dispose, and after clearPersisted() on logout.
+                if (!scheduleSave.pending) return;
+                const save = () => {
                   scheduleSave(current() as any);
                   scheduleSave.flush();
-                }
-              })
-            ))
+                };
+                if (!stopped) return save();
+                return after(storage.getItem(key), (stored) => {
+                  if (stored) save();
+                  else scheduleSave.drop?.();
+                });
+              });
+            })
           )
         );
       debug.log("persist", `Set up subscriptions for ${stores.length} store(s)`);

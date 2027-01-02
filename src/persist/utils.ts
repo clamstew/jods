@@ -314,6 +314,8 @@ export function createDebouncedSave<T>(
   flush: (end?: any) => void;
   look?: (end?: boolean) => void;
   hold?: boolean;
+  pending?: boolean;
+  drop?: () => void;
 } {
   let saveTimer: ReturnType<typeof setTimeout> | undefined;
   let pendingState: VersionedState<T> | null = null;
@@ -360,16 +362,17 @@ export function createDebouncedSave<T>(
   };
 
   const flush = (end?: any): void => {
-    // During the 200 ms look a save would put old keys back over a late save
+    // During the 200 ms look a save would put old keys back over a late save.
+    // The look keeps the hold until the read finishes, then saves a waiting write.
     if (schedule.hold) {
-      if (!end) return;
-      schedule.hold = false;
-      return void Promise.resolve(schedule.look?.(true)).then(() => flush(end));
+      if (end) schedule.look?.(true);
+      return;
     }
     clearTimeout(saveTimer);
     saveTimer = undefined;
     onLeave("removeEventListener");
     if (!pendingState) return;
+    schedule.pending = false;
 
     const state = pendingState;
     pendingState = null;
@@ -384,8 +387,11 @@ export function createDebouncedSave<T>(
     flush: (end?: any) => void;
     look?: (end?: boolean) => void;
     hold?: boolean;
+    pending?: boolean;
+    drop?: () => void;
   } = (state: VersionedState<T>): void => {
     pendingState = state;
+    schedule.pending = true;
 
     // A throttle keeps the first timer, so steady writes can't put off the save
     if (saveTimer && options.throttleMs === debounceMs) return;
@@ -395,6 +401,13 @@ export function createDebouncedSave<T>(
   };
 
   schedule.flush = flush;
+  schedule.drop = () => {
+    clearTimeout(saveTimer);
+    saveTimer = undefined;
+    pendingState = null;
+    schedule.pending = false;
+    onLeave("removeEventListener");
+  };
   return schedule;
 }
 
