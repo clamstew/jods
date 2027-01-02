@@ -5,4 +5,5 @@
 // empty text node: it shows a text itself, and anything else stands in front of it.
 
 export { html, render } from "./runtime";
+export { each } from "./each";
 export type { HtmlValue, HtmlResult } from "./runtime";
