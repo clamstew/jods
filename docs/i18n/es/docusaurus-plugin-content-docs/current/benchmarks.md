@@ -68,7 +68,7 @@ Esta ejecución no midió Firefox, WebKit, la velocidad del store ni el tamaño 
 
 Solo el estado, sin página, en Node. Veces por segundo. **Más es mejor.**
 
-Medido el 2027-01-01 con `bench/store.mjs` adaptado a la 7.0, en `claude/seven` en `ac1f113da` más `2a8b56923`, `27d2e7e01` y `e8d079af3`, frente a jods 6.2.6. Node 24.24.0, Linux x64. Los números son la mediana de operaciones por segundo en 7 rondas intercaladas.
+Medido el 2027-01-01 con `bench/store.mjs`, en `claude/seven` en `ac1f113da` más `2a8b56923`, `27d2e7e01` y `e8d079af3`, frente a jods 6.2.6. Node 24.24.0, Linux x64. Los números son la mediana de operaciones por segundo en 7 rondas intercaladas.
 
 |  | 6.2.6 | 7.0 |
 | --- | ---: | ---: |
@@ -164,7 +164,7 @@ Lo que importas para crear un store de la forma habitual (2027-01-02), minificad
 | Máquina | La ejecución de página de la 7.0: Linux x64 con 8 vCPU. La ejecución del store de la 7.0: Linux x64. La ejecución anterior del store: un servidor en la nube con 4 núcleos a 2,3 GHz |
 | Software | La ejecución de página de la 7.0: Node 24.24.0, Chrome 157.0.8103.78. La ejecución del store de la 7.0: Node 24.24.0. La ejecución anterior del store: Node 22.24.0, Chrome 159 |
 
-- Los números de página de la 7.0 son el valor central de 2 veces 7 rondas, no 15. Los números del store de la 7.0 son la mediana de 7 rondas intercaladas, de `bench/store.mjs` adaptado a la 7.0. Los números anteriores del store siguen siendo el valor central de 15 rondas, cada una en otro orden. Después de cada cambio en la página se comprueba que el resultado es correcto.
+- Los números de página de la 7.0 son el valor central de 2 veces 7 rondas, no 15. Los números del store de la 7.0 son la mediana de 7 rondas intercaladas, de `bench/store.mjs`. Los números anteriores del store siguen siendo el valor central de 15 rondas, cada una en otro orden. Después de cada cambio en la página se comprueba que el resultado es correcto.
 - Todo viene de npm, en la versión que la gente instala. Solo Valtio se queda en la 2.x: npm ya da una alfa de la versión 3, y `valtio-reactive` no funciona con ella.
 - Los números varían de una ronda a otra: el valor más alto es a menudo casi el doble del más bajo. Considera iguales las diferencias de menos de un tercio. La máquina no siempre está igual de tranquila, así que no compares estos números con una versión anterior de esta página. Los valores más bajos y más altos están en [`results.json`](https://github.com/clamstew/jods/blob/main/bench/results.json).
 - La memoria es lo que JavaScript retiene después de una limpieza, sin los elementos de la página. Esos ocupan unos 8 MB con todas las librerías.

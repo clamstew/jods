@@ -68,7 +68,7 @@ This run did not measure Firefox, WebKit, store speed, or the size of these bund
 
 Only the state, without a page, in Node. Times per second. **Higher is better.**
 
-Measured on 2027-01-01 with `bench/store.mjs` adapted for 7.0, on `claude/seven` at `ac1f113da` plus `2a8b56923`, `27d2e7e01` and `e8d079af3`, against jods 6.2.6. Node 24.24.0, Linux x64. The numbers are the median operations per second over 7 interleaved rounds.
+Measured on 2027-01-01 with `bench/store.mjs`, on `claude/seven` at `ac1f113da` plus `2a8b56923`, `27d2e7e01` and `e8d079af3`, against jods 6.2.6. Node 24.24.0, Linux x64. The numbers are the median operations per second over 7 interleaved rounds.
 
 |  | 6.2.6 | 7.0 |
 | --- | ---: | ---: |
@@ -164,7 +164,7 @@ What you import to make a store the usual way (2027-01-02), minified and gzipped
 | Machine | The 7.0 page run: Linux x64 with 8 vCPU. The 7.0 store run: Linux x64. The earlier store run: a cloud server with 4 cores at 2.3 GHz |
 | Software | The 7.0 page run: Node 24.24.0, Chrome 157.0.8103.78. The 7.0 store run: Node 24.24.0. The earlier store run: Node 22.24.0, Chrome 159 |
 
-- The 7.0 page numbers are the middle one of 2 times 7 rounds, not 15. The 7.0 store numbers are the median of 7 interleaved rounds, from `bench/store.mjs` adapted for 7.0. The earlier store numbers are still the middle one of 15 rounds, each in a new order. After each change on the page, a check makes sure the result is right.
+- The 7.0 page numbers are the middle one of 2 times 7 rounds, not 15. The 7.0 store numbers are the median of 7 interleaved rounds, from `bench/store.mjs`. The earlier store numbers are still the middle one of 15 rounds, each in a new order. After each change on the page, a check makes sure the result is right.
 - Everything comes from npm, in the version that people install. Only Valtio is held at 2.x: npm already gives an alpha of version 3, and `valtio-reactive` does not run with it.
 - The numbers move from round to round: the highest value is often almost twice the lowest. Take differences of less than a third as equal. The machine is not always equally quiet, so do not compare these numbers with an older version of this page. The lowest and highest values are in [`results.json`](https://github.com/clamstew/jods/blob/main/bench/results.json).
 - Memory is what JavaScript holds after a cleanup, without the elements of the page. Those take about 8 MB with every library.
