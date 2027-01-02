@@ -1,5 +1,5 @@
 // Standalone reproduction suite for TLC counterexamples & past Jods bugs against
-// clamstew/jods claude/seven @ c870fd0d60dd7eb44608b08bc0d652a8fa6973e0 (jods@7.0.0; earlier 6.x/5.x/4.x baselines omitted).
+// clamstew/jods main @ 795fe5753f573a3cdbe03db1802c6c3251fc431d (jods@7.0.0; earlier baselines de73658a3).
 // Ported to the 7.0 API: store.subscribe() was removed in 7.0 (aada4959f) in favor of onUpdate(store, fn),
 // and ordinary writes outside batch() deliver via microtask; flush() drains queued notifications synchronously.
 // CE-10 (subscribe(fn, { skipInitialCall: true })) is retired because that API was removed in aada4959f.
@@ -9,7 +9,7 @@ import { JODS_INDEX_URL, JODS_BATCH_URL, resultsFile } from "./paths.mjs";
 const { store, computed, json, onUpdate, flush } = await import(JODS_INDEX_URL());
 const { batch, beginBatch, commitBatch } = await import(JODS_BATCH_URL());
 
-const COMMIT = "c870fd0d60dd7eb44608b08bc0d652a8fa6973e0";
+const COMMIT = "795fe5753f573a3cdbe03db1802c6c3251fc431d";
 const EXPECTED_REPRODUCED = new Set(["CE-7"]);
 const EXPECTED_RETIRED = new Set(["CE-10"]);
 

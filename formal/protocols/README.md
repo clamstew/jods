@@ -94,7 +94,7 @@ only another tab changed. The rows `M1` to `M8x` say, for two tabs:
 - A key can be deleted: every tab that saw it stored deletes it too (`M8`,
   and `M8x` for a tab that forgets that it saw the key).
 
-The model has numbers under two keys. `random-tabs.mjs` covers what it leaves
+The model has numbers under two keys. On 6.x, `random-tabs.mjs` (retired in 7.0 when `jods/persist` was removed) covered what it leaves
 out, on the build: lists and nested objects, three tabs, an item whose keys get
 another order, ids that every tab counts itself, `debounceMs: 0`, a tab that
 stops and starts again, and a storage that is cleared, cut off or holds
@@ -148,10 +148,10 @@ other tabs. The server alone carries cross-tab changes; storage still saves.
 
 ## Conformance replay
 
-`replay-sync.mjs`, `replay-list.mjs`, `replay-persist.mjs`,
-`replay-versions.mjs` and `replay-persist-sync.mjs` use fake
-timers, a fake transport or storage, and real stores with the real `sync()`
-and `persist()`, from `jods/persist` and from `jods/persist/local`. For each configuration they take every transition of the
+`replay-sync.mjs` and `replay-list.mjs` (along with the retired 6.x persist replays `replay-persist.mjs`,
+`replay-versions.mjs`, and `replay-persist-sync.mjs`) used fake
+timers, a fake transport or storage, and real stores with `sync()`
+and (on 6.x) `persist()` from `jods/persist` and `jods/persist/local`. For each configuration they take every transition of the
 model's state graph at least once and compare, after every step:
 
 - sync: every peer's store, which throttle and batch timers are pending,
@@ -172,7 +172,7 @@ the code changes:
    row with the old rule.
 3. Delete the reproduction in `repro.mjs`.
 
-To check a fix before changing anything, override the rules for one run:
+To check a fix before changing anything, override the rules for one run (historical 6.x example; `replay-persist.mjs` was retired in 7.0):
 
 ```bash
 JODS_MODEL='{"SaveOnSubscribe":false}' node formal/protocols/checkers/replay-persist.mjs
@@ -210,8 +210,8 @@ caching policy differs from Preact's.
   not modelled. Neither are `receiveOnly` and a change of the socket object.
 - For `jods/persist/local`: nested values, `include` and
   `exclude`, `debounceMs: 0`, clearing the storage, `pagehide` and
-  `pageshow`, and that a tab skips a value it has already seen. The tests in
-  `src/__tests__/persist` and `random-tabs.mjs` cover them. The replay runs
+  `pageshow`, and that a tab skips a value it has already seen. On 6.x, the tests in
+  `src/__tests__/persist` and `random-tabs.mjs` (both retired in 7.0 when `jods/persist` was removed) covered them. The replay runs
   each save whole, because one process cannot stop a save halfway; for that,
   see `persist-7` in `repro.mjs`.
 - `PersistSync` has one key, and a socket that never closes. `PersistVersions`

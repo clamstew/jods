@@ -1,4 +1,4 @@
-// Independent Checker #1: TLC Trace Validation against real clamstew/jods JS execution (7.0 API @ c870fd0d6)
+// Independent Checker #1: TLC Trace Validation against real clamstew/jods JS execution (main @ 795fe5753, jods@7.0.0)
 // Ported to 7.0: store.subscribe()/getState() removed in aada4959f; uses onUpdate(), flush() for outside-batch microtasks,
 // and Object.getOwnPropertyDescriptor()+isComputed() for side-effect-free computed detection.
 // Exits nonzero if any scenario throws, diverges, or differs from expected admitted count.
@@ -20,6 +20,8 @@ const look = (s) => {
 
 const JAR = resolveTla2toolsJar();
 const JAVA = resolveJava();
+// TLC 1.7.4, used by CI, does not support -noGenerateSpecTE.
+let supportsNoGenerateSpecTE = true;
 
 function tlaSet(arr) {
   return "{" + arr.map((x) => JSON.stringify(x)).join(", ") + "}";
@@ -67,7 +69,7 @@ function parseTlcStats(out) {
   };
 }
 
-function runTlcOnce(traceModule, cfgPath) {
+function runTlcOnceRaw(traceModule, cfgPath) {
   try {
     const out = execFileSync(
       JAVA,
@@ -77,7 +79,7 @@ function runTlcOnce(traceModule, cfgPath) {
         JAR,
         "tlc2.TLC",
         "-cleanup",
-        "-noGenerateSpecTE",
+        ...(supportsNoGenerateSpecTE ? ["-noGenerateSpecTE"] : []),
         "-config",
         cfgPath,
         traceModule + ".tla",
@@ -88,6 +90,15 @@ function runTlcOnce(traceModule, cfgPath) {
   } catch (err) {
     return { out: String(err.stdout || "") + String(err.stderr || ""), crashed: true };
   }
+}
+
+function runTlcOnce(traceModule, cfgPath) {
+  const result = runTlcOnceRaw(traceModule, cfgPath);
+  if (supportsNoGenerateSpecTE && result.out.includes("unrecognized option: -noGenerateSpecTE")) {
+    supportsNoGenerateSpecTE = false;
+    return runTlcOnceRaw(traceModule, cfgPath);
+  }
+  return result;
 }
 
 function runTlcTrace(traceModule, dataModule, dataContent, cfgExtra = "") {

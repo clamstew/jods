@@ -1,14 +1,16 @@
-// On claude/seven, this TLC runner retains the jods@6.3.0 pin de73658a3 (the TLA+ models do not import the JS build).
-// Master runner: pins commit SHA + spec SHA-256 hashes, runs TLC on all 8 models (TLC mode main = main @ de73658a3 jods@6.3.0 behaviour; historical modes main_7c170c46, main_9ebb8751, main_97921d84, main_f4c60f9, main_40597ec, main_e857da1, and fixed modes; HistoryCore modes v610, v600, pr650a)
+// Master TLC runner pinned to main @ 795fe5753 (jods@7.0.0; the TLA+ models do not import the JS build).
+// Pins commit SHA + spec SHA-256 hashes and runs TLC on all 8 core models (default mode main; historical modes main_7c170c46, main_9ebb8751, main_97921d84, main_f4c60f9, main_40597ec, main_e857da1, and fixed modes; HistoryCore modes v610, v600, pr650a).
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-const COMMIT = "de73658a3aab2b8273f622ab2929c1a42d1112e2";
+const COMMIT = "795fe5753f573a3cdbe03db1802c6c3251fc431d";
 import { FORMAL_ROOT as ROOT, TLA_DIR, resolveTla2toolsJar, resolveJava, resultsFile } from "./paths.mjs";
 const JAR = resolveTla2toolsJar();
 const JAVA = resolveJava();
+// TLC 1.7.4, used by CI, does not support -noGenerateSpecTE.
+let supportsNoGenerateSpecTE = true;
 
 function sha256(filePath) {
   return createHash("sha256").update(readFileSync(filePath)).digest("hex");
@@ -49,27 +51,34 @@ function runTlcCheck(specName, modeLabel, baseCfg, checkKind, propName) {
   const cfgPath = `/tmp/tlc_pin_${specName}_${safeMode}_${propName}.cfg`;
   writeFileSync(cfgPath, `${baseCfg}\n${checkKind}\n    ${propName}\n`);
   let out = "";
-  try {
-    out = execFileSync(
-      JAVA,
-      [
-        "-XX:+UseParallelGC",
-        "-cp",
-        JAR,
-        "tlc2.TLC",
-        "-deadlock",
-        "-workers",
-        "auto",
-        "-cleanup",
-        "-noGenerateSpecTE",
-        "-config",
-        cfgPath,
-        `${specName}.tla`,
-      ],
-      { cwd: TLA_DIR, encoding: "utf8", stdio: ["pipe", "pipe", "pipe"] }
-    );
-  } catch (err) {
-    out = String(err.stdout || "") + String(err.stderr || "");
+  for (;;) {
+    try {
+      out = execFileSync(
+        JAVA,
+        [
+          "-XX:+UseParallelGC",
+          "-cp",
+          JAR,
+          "tlc2.TLC",
+          "-deadlock",
+          "-workers",
+          "auto",
+          "-cleanup",
+          ...(supportsNoGenerateSpecTE ? ["-noGenerateSpecTE"] : []),
+          "-config",
+          cfgPath,
+          `${specName}.tla`,
+        ],
+        { cwd: TLA_DIR, encoding: "utf8", stdio: ["pipe", "pipe", "pipe"] }
+      );
+    } catch (err) {
+      out = String(err.stdout || "") + String(err.stderr || "");
+    }
+    if (supportsNoGenerateSpecTE && out.includes("unrecognized option: -noGenerateSpecTE")) {
+      supportsNoGenerateSpecTE = false;
+      continue;
+    }
+    break;
   }
   const passed = out.includes("Model checking completed. No error has been found.");
   const m = out.match(/(\d+) states generated, (\d+) distinct states found/);
@@ -322,4 +331,10 @@ for (const [k, v] of Object.entries(specHashes)) {
 console.log(`=== PINNED TLC CHECKS (${tlcChecks.length} total) ===`);
 for (const c of tlcChecks) {
   console.log(`  [${c.passed ? "PASS" : "FAIL"}] ${c.spec}[${c.mode}].${c.property} (gen=${c.statesGenerated}, distinct=${c.distinctStates})`);
+}
+
+const tlcErrors = tlcChecks.filter((c) => !c.passed && !c.error);
+if (tlcErrors.length > 0) {
+  console.error("run-all error: " + tlcErrors.length + " TLC check(s) failed to run or errored without a counterexample.");
+  process.exitCode = 1;
 }
