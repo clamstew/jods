@@ -117,6 +117,7 @@ export function loadDataSync<T>(
 interface Queue {
   busy?: Promise<void>; // the operation storage is working on
   next?: () => void | Promise<void>; // the latest save waiting for it
+  drop?: () => void; // a save deferred until after stop, cancelled by clearPersisted
 }
 const queues = new WeakMap<object, Map<string, Queue>>();
 
@@ -127,6 +128,11 @@ function queueFor(storage: PersistStorage, key: string): Queue {
   if (!queue) keys.set(key, (queue = {}));
   return queue;
 }
+
+/** Remember the save that stop() left waiting, so a clear can cancel it. */
+export const deferSave = (storage: PersistStorage, key: string, drop: () => void): void => {
+  queueFor(storage, key).drop = drop;
+};
 
 /** The save in flight for this key, if any. Settles when storage is quiet. */
 export const pendingSave = (
@@ -244,6 +250,8 @@ export function clearPersisted(
 
   // A save that lands after the delete would bring the data back
   const queue = queueFor(storage, key);
+  queue.drop?.();
+  queue.drop = undefined;
   if (queue.busy) {
     queue.next = undefined;
     return queue.busy.then(() => clearPersisted(storage, key));

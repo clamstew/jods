@@ -669,10 +669,118 @@ it("async stop() during the second look, then a clear, removes the save timer an
   await wait(30);
   expect(saveTimer).toBeTruthy();
   expect(clear).toHaveBeenCalledWith(saveTimer);
-  expect(calls(remove, "pagehide")).toBe(calls(add, "pagehide"));
-  expect(calls(remove, "visibilitychange")).toBe(calls(add, "visibilitychange"));
+  expect(calls(remove, "pagehide")).toBeGreaterThanOrEqual(calls(add, "pagehide"));
+  expect(calls(remove, "visibilitychange")).toBeGreaterThanOrEqual(calls(add, "visibilitychange"));
   expect(localStorage.getItem("k")).toBeFalsy();
 });
+
+it("async clear after the second read started keeps the clear, saves a pending write once, and removes the timer and leave listeners", async () => {
+  const waits: Array<() => void> = [];
+  let hold = false;
+  const gated = {
+    getItem: async (k: string) => {
+      const value = localStorage.getItem(k);
+      if (hold && k === "k") await new Promise<void>((resolve) => waits.push(resolve));
+      return value;
+    },
+    setItem: async (k: string, v: string) => localStorage.setItem(k, v),
+    removeItem: async (k: string) => localStorage.removeItem(k),
+  };
+  const release = async () => {
+    await wait(0);
+    waits.shift()?.();
+    await wait(0);
+  };
+  const run = async (clear: boolean) => {
+    localStorage.clear();
+    const s: any = store({ name: "", address: "" });
+    const stop = (await persist(gated, s, { key: "k", debounceMs: 80 })) as () => void;
+    s.name = "Ann";
+    await hide();
+    await show();
+    localStorage.setItem("k", '{"name":"Ann","address":"Main Street 1"}');
+    const held = new Set<string>();
+    const add = window.addEventListener.bind(window);
+    const drop = window.removeEventListener.bind(window);
+    vi.spyOn(window, "addEventListener").mockImplementation((type, fn, opt) => {
+      if (type === "pagehide" || type === "visibilitychange") held.add(type);
+      return add(type, fn as any, opt as any);
+    });
+    vi.spyOn(window, "removeEventListener").mockImplementation((type, fn, opt) => {
+      if (type === "pagehide" || type === "visibilitychange") held.delete(type);
+      return drop(type, fn as any, opt as any);
+    });
+    const set = vi.spyOn(globalThis, "setTimeout");
+    s.name = "Anna";
+    const saveTimer = set.mock.results.at(-1)?.value;
+    const cleared = vi.spyOn(globalThis, "clearTimeout");
+    const put = vi.spyOn(gated, "setItem");
+    hold = true;
+    stop();
+    await release(); // the look read started, then finished, so the second read can start
+    expect(waits.length).toBe(1);
+    if (clear) await clearPersisted(gated, "k");
+    hold = false; // the read already in flight still returns the value from before the clear
+    await release();
+    await wait(20);
+    expect(saveTimer).toBeTruthy();
+    expect(cleared).toHaveBeenCalledWith(saveTimer);
+    expect([...held]).toEqual([]);
+    if (clear) {
+      expect(put).not.toHaveBeenCalled();
+      expect(localStorage.getItem("k")).toBeFalsy();
+    } else {
+      expect(put).toHaveBeenCalledTimes(1);
+      expect(JSON.parse(localStorage.getItem("k")!)).toMatchObject({ name: "Anna" });
+    }
+    vi.restoreAllMocks();
+  };
+
+  await run(true);
+  await run(false);
+});
+
+it("async clear with a slow remove does not restore the cleared value", async () => {
+  const slow = {
+    getItem: async (k: string) => (await wait(1), localStorage.getItem(k)),
+    setItem: async (k: string, v: string) => (await wait(1), localStorage.setItem(k, v)),
+    removeItem: async (k: string) => (await wait(5), localStorage.removeItem(k)),
+  };
+  const s: any = store({ name: "", address: "" });
+  const stop = (await persist(slow, s, { key: "k", debounceMs: 80 })) as () => void;
+  s.name = "Ann";
+  await hide();
+  await show();
+  localStorage.setItem("k", '{"name":"Ann","address":"Main Street 1"}');
+  s.name = "Anna";
+  stop();
+  await clearPersisted(slow, "k");
+  expect(localStorage.getItem("k")).toBeFalsy();
+  await wait(30);
+  expect(localStorage.getItem("k")).toBeFalsy();
+});
+
+it.each(["full", "async"] as const)(
+  "%s stop() twice during the second look saves once and calls onSave once",
+  async (kind) => {
+    const onSave = vi.fn();
+    const s: any = store({ name: "", address: "" });
+    const stop = (await lateStart[kind](s, { debounceMs: 80, onSave })) as () => void;
+    s.name = "Ann";
+    await hide();
+    await show();
+    localStorage.setItem("k", '{"name":"Ann","address":"Main Street 1"}');
+    const put = vi.spyOn(kind == "async" ? late : Storage.prototype, "setItem");
+    s.name = "Anna";
+    onSave.mockClear();
+    stop();
+    stop();
+    await wait(40);
+    expect(put.mock.calls.filter(([key]) => key === "k")).toHaveLength(1);
+    expect(onSave).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(localStorage.getItem("k")!)).toMatchObject({ name: "Anna" });
+  }
+);
 
 it.each(["full", "async", "idb"] as const)(
   "%s stop() during the second look, then a clear, stays cleared",

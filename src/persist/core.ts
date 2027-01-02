@@ -13,7 +13,7 @@ import {
   markStoresAsPersisted,
   unmarkStoresAsPersisted,
 } from "./utils";
-import { after, backUp, enqueueSave, loadStored, onBack, pendingSave } from "./storage";
+import { after, backUp, deferSave, enqueueSave, loadStored, onBack, pendingSave } from "./storage";
 
 // Where the first store of a call last saved its data, and what all of them held when that stopped.
 // They have seen what is stored there, unless the app changed them since, as after a logout.
@@ -157,12 +157,19 @@ export function persist<T extends Record<string, any>>(
   // Create cleanup function
   let unsubscribes: Array<() => void> = [];
   const cleanup = (): void => {
+    if (stopped) return;
     debug.log("persist", `Cleaning up persistence for key: ${key}`);
 
     // Save a waiting write now, so it is neither lost nor saved after the
     // app has moved on, for example to clearPersisted() on logout.
     stopped = 1;
     scheduleSave.flush(1);
+    // The look may still be reading. A clear before that save must cancel it.
+    deferSave(storage, key, () => {
+      scheduleSave.h = false;
+      scheduleSave.p = false;
+      scheduleSave.flush();
+    });
 
     // Unsubscribe all listeners
     unsubscribes.forEach((unsubscribe) => unsubscribe());
@@ -219,6 +226,8 @@ export function persist<T extends Record<string, any>>(
     }
     // A save after dispose lands, unless a key that was stored got cleared
     return after(readKey(last), (stored) => {
+      // clearPersisted() may have cancelled this save while the read was in flight
+      if (!scheduleSave.p) return scheduleSave.flush();
       if (!last || stored) {
         scheduleSave(current() as any);
         scheduleSave.flush(1);
