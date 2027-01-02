@@ -1,5 +1,5 @@
 // History reproductions for TLC counterexamples of tla/HistoryCore.tla against
-// clamstew/jods main @ de73658a3aab2b8273f622ab2929c1a42d1112e2 (jods@6.3.0, dist/history.js).
+// clamstew/jods main @ 87869954c69813582cca7f749b1e81938f170a9b (jods@6.3.1, dist/history.js).
 // Ported to the 6.0 change-based History API (length, currentIndex, travelTo, flush;
 // getEntries() / getCurrentIndex() were removed in PR #639).
 // HistoryCore.tla models 6.0/6.1 change-based Step[] undo (modes v610, v600, pr650a).
@@ -11,7 +11,7 @@ const { batch } = await import(JODS_BATCH_URL());
 import { writeFileSync } from "node:fs";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const COMMIT = "de73658a3aab2b8273f622ab2929c1a42d1112e2";
+const COMMIT = "87869954c69813582cca7f749b1e81938f170a9b";
 
 const cloneData = (obj) => {
   const out = {};

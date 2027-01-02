@@ -1,6 +1,6 @@
 {
   "repository": "clamstew/jods",
-  "pinnedCommit": "de73658a3aab2b8273f622ab2929c1a42d1112e2",
+  "pinnedCommit": "87869954c69813582cca7f749b1e81938f170a9b",
   "summary": {
     "total": 38,
     "covered": 22,
@@ -997,7 +997,7 @@
       ],
       "status": "fixed_on_main (fixed in PR #559 / 90da6a290; verified NOT_REPRO on e434023bb / jods@6.0.0)",
       "source": {
-        "commit": "de73658a3aab2b8273f622ab2929c1a42d1112e2",
+        "commit": "87869954c69813582cca7f749b1e81938f170a9b",
         "files": [
           "src/batch/index.ts:31-48 (finally unwinds while (batches.length > at) close() on lines 39-40)",
           "src/core/store/engine.ts:91-101, 334-356 (G.batches, open/deliver/close)"
@@ -1031,7 +1031,7 @@
       ],
       "status": "fixed_on_main (fixed before PR #530 merged; verified NOT_REPRO on e434023bb / jods@6.0.0)",
       "source": {
-        "commit": "de73658a3aab2b8273f622ab2929c1a42d1112e2",
+        "commit": "87869954c69813582cca7f749b1e81938f170a9b",
         "files": [
           "src/core/store/engine.ts:176-182 (peek returns n.h || e)",
           "src/core/store/engine.ts:625 (c.h = {} allocated per re-evaluation)"
@@ -1071,7 +1071,7 @@
         "pullRequest": "https://github.com/clamstew/jods/pull/639"
       },
       "source": {
-        "commit": "de73658a3aab2b8273f622ab2929c1a42d1112e2",
+        "commit": "87869954c69813582cca7f749b1e81938f170a9b",
         "files": [
           "src/history/core.ts:6 (Step gone keys)",
           "src/history/core.ts:13 (stays)",
@@ -1127,7 +1127,7 @@
       "explanation": "Introduced by PR #639 (jods@6.0.0, e434023bb) and FIXED in jods@6.1.0 (68e2f9654) via merged PR #650 (7ffe91858). HistoryCore.tla default mode v610 encodes the exact released rule (immutable pre-step keys had[2] = Object.keys(was) in note(), back || k in was || !had[2]?.includes(k) in go(), and differ() guard) and passes all 7 invariants. Verified NOT_REPRO for both HIST-3 and HIST-3b in repro-history.mjs, and trace H8 is admitted against v610 in trace-validator.mjs."
     }
   ],
-  "previousPinnedCommit": "f2ed94d8c90e16d0cc9fc73f350edeacd2c599a4",
+  "previousPinnedCommit": "de73658a3aab2b8273f622ab2929c1a42d1112e2",
   "newFindingsAtF4c60f9": [
     {
       "id": "HIST-1",
@@ -1397,7 +1397,7 @@
     "ISSUE213": "SHIPPED on main @ 81a06e9c (PR #217, commit 36c5088d): zero-config automatic store tracking in JodsElement.render() (src/element/index.ts:264-277, teardown in _q 163-170) when no explicit store/stores are declared. ElementBinding.tla line refs refreshed (connectedCallback 197-234, _paint 245-283); auto-tracking fallback is documented as outside current ElementBinding model scope.",
     "ISSUE218": "FIXED on main @ 81a06e9c (PR #221, commit 145f99a0): bumpStoreGen(sc) moved into setState_impl (src/core/store/state.ts:60-112) before notifying subscribers so json(store) inside subscribe()/onUpdate()/jods/persist/jods/history/jods/sync sees the updated state rather than stale cached JSON. Verified by PBT-10 (PASS, 200/200)."
   },
-  "commit": "de73658a3aab2b8273f622ab2929c1a42d1112e2",
+  "commit": "87869954c69813582cca7f749b1e81938f170a9b",
   "statusAtCdc267c0": {
     "commit": "cdc267c0b12572804d3ed07bcee4762b800dd62e",
     "release": "jods@3.3.0 (Release PR #226)",
@@ -1570,6 +1570,20 @@
     "previousPin": "f2ed94d8c90e16d0cc9fc73f350edeacd2c599a4",
     "auditRange": "f2ed94d8c..de73658a3",
     "bugStatusChanges": "No tracked bug status changes. PR #739 (5a4381c14) adds onSave after successful writes and a 200 ms second look after bfcache pageshow across src/persist/ (core.ts 230 -> 245, indexeddb.ts 247 -> 267, local.ts 248 -> 257, session.ts 107 -> 139, storage.ts 309 -> 326, types.ts 84 -> 91, web-storage.ts 65 -> 70). None of the formal/protocols/ persist models or replay harnesses model onSave or pageshow/bfcache, and no tracked bug in BUG_COVERAGE.json touches src/persist/. Zero changes in src/core, src/history, src/batch, src/computed, src/element, src/json, src/sync, or src/list.",
+    "checkers": {
+      "tlc": "174 checks (126 pass, 48 expected counterexamples)",
+      "traceValidation": "37/37 admitted (162 transitions, 0 diverged)",
+      "propertyTests": "27/29 pass (expected fails: PBT-H3, PBT-H4; 200 runs each)",
+      "coreBugRepros": "1/20 (CE-7)",
+      "historyBugRepros": "2/14 (HIST-2, HIST-6 intentional; 2 controls)",
+      "protocols": "11/11 suites pass (all.mjs --self-test; 80/80 TLC checks, 6/6 tlc-parser.test.mjs)"
+    }
+  },
+  "updatesAt87869954c": {
+    "release": "jods@6.3.1 (tag v6.3.1, Release PR #763)",
+    "previousPin": "de73658a3aab2b8273f622ab2929c1a42d1112e2",
+    "auditRange": "de73658a3..87869954c",
+    "bugStatusChanges": "No tracked bug status changes. PR #755 (72ecb12ce) keeps late saves during the 200 ms look after bfcache pageshow: leaving, hiding, or stopping during that look first reads storage, session and IndexedDB merges keep local edits that are not saved, and clearPersisted() cancels a deferred save left by stop(). stop() is now idempotent. Changed files in src/persist/: core.ts 245 -> 304, indexeddb.ts 267 -> 281, session.ts 139 -> 146, storage.ts 326 -> 342, utils.ts 441 -> 463; local.ts stays 257 lines. Outside that pageshow window, saving, stopping, and clearing behave as before. None of PersistTabs.tla, PersistSync.tla, PersistVersions.tla, or their replay harnesses model pageshow or onSave, so no model, expected checker result, replay harness, or tracked bug status changes. PersistTabs still checks ClearSticks (P5) when clearPersisted() follows a normal stop(). Zero changes in src/core, src/history, src/batch, src/computed, src/element, src/json, src/sync, or src/list.",
     "checkers": {
       "tlc": "174 checks (126 pass, 48 expected counterexamples)",
       "traceValidation": "37/37 admitted (162 transitions, 0 diverged)",

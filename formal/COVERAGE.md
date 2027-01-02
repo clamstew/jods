@@ -1,10 +1,10 @@
 # Jods Core Formal Verification Coverage Map
 
 - **Repository:** `clamstew/jods` (`main`)
-- **Pinned Commit SHA:** `de73658a3aab2b8273f622ab2929c1a42d1112e2` (`de73658a3`, `jods@6.3.0`, tag `v6.3.0`, Release PR #754 on 2027-01-01; previous pin `f2ed94d8c`)
-- **TLC mode `main`:** models `de73658a3` (`jods@6.3.0`) behaviour (including CE-1, CE-8, BUG-95-2, and HIST-11 fixes from 4.x, plus PR #206 synchronous `isTimeTraveling` reset in `HistoryCore`, PR #199 top-level `computed()` subscriber snapshots, PR #198 nested/array history recording, PR #170 `jods/batch` split and `src/` folder cleanup, PR #116 `throttleMs` coalescing in `HistoryCore`, per-store batch scoping (PR #97), and the batch dependency filter); model outcomes quoted below as `main` are outcomes for that mode. Historical mode `main_40597ec` (`StoreCore`, `MultiStoreBatch`) keeps earlier behaviour. `HistoryCore` currently uses `v610` (aliases `main`, `fixed`) as default, plus historical `v600` and `pr650a`, with throttled and inactive variants; see [README.md](./README.md#modes).
-- **Line numbers:** current `file:lines` references in this document are for `de73658a3` (`jods@6.3.0`), except 9 pre-5.0 core items (`CORE-011`, `016`, `023`, `080` removed in 4.x via PRs #327, #286, #459; `CORE-013`, `032`, `069`, `071`, `073` removed in `jods@5.0.0` via PR #530, with `CORE-073` also superseded by PR #639) and `PR107-P12` (removed in `jods@5.0.0` via PR #530) which remain pinned to `a8e0affb` as historical; the update sections below line 238 describe earlier releases.
-- **Source inventory:** independent coverage inventory of `clamstew/jods` @ `f4c60f9`, with all 71 live core items and 8 history items remapped to `de73658a3` and 9 removed pre-5.0 core items kept at `a8e0affb` (125 items; 80 in reactive core across `src/core`, `src/batch`, `src/computed`, `src/diff`, `src/json`, `src/life-cycle`)
+- **Pinned Commit SHA:** `87869954c69813582cca7f749b1e81938f170a9b` (`87869954c`, `jods@6.3.1`, tag `v6.3.1`, Release PR #763 on 2027-01-01; previous pin `de73658a3`)
+- **TLC mode `main`:** models `87869954c` (`jods@6.3.1`) behaviour (including CE-1, CE-8, BUG-95-2, and HIST-11 fixes from 4.x, plus PR #206 synchronous `isTimeTraveling` reset in `HistoryCore`, PR #199 top-level `computed()` subscriber snapshots, PR #198 nested/array history recording, PR #170 `jods/batch` split and `src/` folder cleanup, PR #116 `throttleMs` coalescing in `HistoryCore`, per-store batch scoping (PR #97), and the batch dependency filter); model outcomes quoted below as `main` are outcomes for that mode. Historical mode `main_40597ec` (`StoreCore`, `MultiStoreBatch`) keeps earlier behaviour. `HistoryCore` currently uses `v610` (aliases `main`, `fixed`) as default, plus historical `v600` and `pr650a`, with throttled and inactive variants; see [README.md](./README.md#modes).
+- **Line numbers:** current `file:lines` references in this document are for `87869954c` (`jods@6.3.1`), except 9 pre-5.0 core items (`CORE-011`, `016`, `023`, `080` removed in 4.x via PRs #327, #286, #459; `CORE-013`, `032`, `069`, `071`, `073` removed in `jods@5.0.0` via PR #530, with `CORE-073` also superseded by PR #639) and `PR107-P12` (removed in `jods@5.0.0` via PR #530) which remain pinned to `a8e0affb` as historical; the update sections below line 238 describe earlier releases.
+- **Source inventory:** independent coverage inventory of `clamstew/jods` @ `f4c60f9`, with all 71 live core items and 8 history items remapped to `87869954c` and 9 removed pre-5.0 core items kept at `a8e0affb` (125 items; 80 in reactive core across `src/core`, `src/batch`, `src/computed`, `src/diff`, `src/json`, `src/life-cycle`)
 
 ## Spec kinds
 
@@ -12,7 +12,7 @@
 
 ## Summary
 
-All live line numbers in this document refer to `clamstew/jods` @ `de73658a3aab2b8273f622ab2929c1a42d1112e2` (`jods@6.3.0`). `HistoryCore.tla` models 6.0/6.1/6.2 change-based `Step[]` undo (`src/history/core.ts:1-205`, default mode `v610` for PR #650, plus historical `v600` and `pr650a`). Counts below equal the row counts of the tables that follow and of `coverage.json`.
+All live line numbers in this document refer to `clamstew/jods` @ `87869954c69813582cca7f749b1e81938f170a9b` (`jods@6.3.1`). `HistoryCore.tla` models 6.0/6.1/6.2/6.3 change-based `Step[]` undo (`src/history/core.ts:1-205`, default mode `v610` for PR #650, plus historical `v600` and `pr650a`). Counts below equal the row counts of the tables that follow and of `coverage.json`.
 
 | Scope | Covered | Partly covered | Not covered | Total |
 |---|---:|---:|---:|---:|
@@ -24,7 +24,7 @@ All live line numbers in this document refer to `clamstew/jods` @ `de73658a3aab2
 | **Total inventory** | **39** | **13** | **73** | **125** |
 | PR #107 behaviors (`PR107-P1`..`PR107-P17`, tracked separately, not part of the 125 inventory items) | 0 | 10 | 7 | 17 |
 
-## HistoryCore action -> source mapping (6.3.0 change-based src/history/core.ts:1-205 @ de73658a3)
+## HistoryCore action -> source mapping (6.3.1 change-based src/history/core.ts:1-205 @ 87869954c)
 
 | TLA+ action | Source file & lines | Function(s) | Inventory IDs | Notes |
 |---|---|---|---|---|
@@ -45,7 +45,7 @@ All live line numbers in this document refer to `clamstew/jods` @ `de73658a3aab2
 - Real wall-clock time is abstracted: `throttleMs > 0` is modeled via an open throttle window boolean `inThrottle` closed by `Flush` or `Tick`.
 - Bounded state space: TLC checks `MaxCount = 3`, `MaxEntries = 3`, `MaxSteps = 5` (depth 6, ~40k-53k generated states per check). Properties are proven only within these bounds and for this abstraction.
 
-## Modeled Actions & Interleavings -> Source Code Mapping (jods@6.3.0: line numbers @ de73658a3; TLC mode main = de73658a3 behaviour)
+## Modeled Actions & Interleavings -> Source Code Mapping (jods@6.3.1: line numbers @ 87869954c; TLC mode main = 87869954c behaviour)
 
 | TLA+ Model | Action / Transition | Source File & Lines | Function(s) | Inventory IDs |
 |---|---|---|---|---|
@@ -65,7 +65,7 @@ All live line numbers in this document refer to `clamstew/jods` @ `de73658a3aab2
 | `ComputedCore.tla` | `BeginBatch` / `CommitBatch` | `src/batch/index.ts:8-48`, `src/core/computed-value.ts:1-32`, `src/core/store/engine.ts:262-268, 309-332, 342-356` | `batch`, `deliver`, `tell`, `news` | CORE-008, 009, 058, 065, PR107-P9 |
 | `MultiStoreBatch.tla` | `StartBatch` / `WriteStore` / `EndBatch` | `src/core/store/engine.ts:91-101, 242-269, 334-356`, `src/batch/index.ts:8-48`, `src/core/store/engine.ts:426-439` | `G.batches`, `G.dirty`, `isOpen`, `batch`, `deliver`, `Node.set` | CORE-004, 007, 008, 036, 037, 055, 058..061, PR107-P8 |
 
-### Property notes for TLC mode `main` (models `main` @ `de73658a3`, `jods@6.3.0`; the historical comparison mode `main_f4c60f9` is `ComputedEdgeCases` only)
+### Property notes for TLC mode `main` (models `main` @ `87869954c`, `jods@6.3.1`; the historical comparison mode `main_f4c60f9` is `ComputedEdgeCases` only)
 
 - `StoreCore.LatestStateWhenIdle`: the earlier failure on `main` came from the re-entrant abstraction (a key-tracking subscriber that reverted its own key was not re-notified in the model, while JS re-notifies it through the `__rq` follow-up, `[0,1,0]`). The model now re-notifies such subscribers, notifies the other eligible subscribers of the triggering write, and treats a `skipInitialCall` subscriber as not yet called. A global subscriber is not re-notified by its own re-entrant write in JS; the specification variable `selfReentered` records that case until the subscriber is notified again. With these changes the invariant passes on `main`.
 - `ComputedCore.BatchSnapshotFresh`: previously compared the batch-commit snapshot with `x` after later writes, so it failed on `main` for `BeginBatch -> CommitBatch -> WriteX`. It now compares against `snapX`, the value of `x` at commit time, and passes on `main`. It still fails on `main_e857da1` (CE-3/CE-4 era staleness).
@@ -74,7 +74,7 @@ All live line numbers in this document refer to `clamstew/jods` @ `de73658a3aab2
 
 ## Per-Item Coverage Table (`CORE-001`..`CORE-080`)
 
-| ID | Area | Source (`file:lines` @ de73658a3, jods@6.3.0) | Function | Status | Models / Checkers | Notes |
+| ID | Area | Source (`file:lines` @ 87869954c, jods@6.3.1) | Function | Status | Models / Checkers | Notes |
 |---|---|---|---|---|---|---|
 | CORE-001 | store creation | `src/core/store/index.ts:19-23` | `store` | **covered** | StoreCore, trace-validator, property-tests | Store creation via store() -> createStore(). |
 | CORE-002 | store creation | `src/core/store/engine.ts:552-571` | `createStore` | **covered** | StoreCore, ComputedCore, MultiStoreBatch, trace-validator, property-tests | createStore() creates StoreSource, root Node proxy, WeakMap node cache, and getter-defined computed descriptors. |
@@ -107,7 +107,7 @@ All live line numbers in this document refer to `clamstew/jods` @ `de73658a3aab2
 | CORE-029 | nested proxies | `src/core/store/engine.ts:426-439` | `Node.set (root & nested)` | **not covered** | repro-bugs (CE-12) | Nested set trap not yet modeled in TLA+; nested replace computed freshness tracked in #120/#121. |
 | CORE-030 | nested proxies | `src/core/store/engine.ts:440-450` | `Node.deleteProperty (root & nested)` | **not covered** | - | Nested deleteProperty trap, split into deep vs depth-1 paths on f4c60f9 (PR107-P15). |
 | CORE-031 | nested proxies | `src/core/store/engine.ts:451-463` | `Node.keys / has / getOwnPropertyDescriptor / ownKeys` | **not covered** | - | Nested has/ownKeys/getOwnPropertyDescriptor traps not yet modeled. At 40597ec the nested handler keeps only has(); nested ownKeys/getOwnPropertyDescriptor were removed. |
-| CORE-032 | nested proxies | `src/core/store/proxy.ts:285-287` (at `a8e0affb`, removed in 5.0 via PR #530) | `makeReactiveImpl: eager nested signal init` | **not covered** | - | Removed in jods@5.0.0 via PR #530 (6.3.0 wraps nested plain objects lazily in s.wrap() at src/core/store/engine.ts:554-561). |
+| CORE-032 | nested proxies | `src/core/store/proxy.ts:285-287` (at `a8e0affb`, removed in 5.0 via PR #530) | `makeReactiveImpl: eager nested signal init` | **not covered** | - | Removed in jods@5.0.0 via PR #530 (6.3.1 wraps nested plain objects lazily in s.wrap() at src/core/store/engine.ts:554-561). |
 | CORE-033 | nested proxies | `src/core/store/engine.ts:58-73, 465` | `isPlain / nodeOf / storeOf / valueAt / raw / bare / mutators` | **not covered** | - | Proxy helper utilities (getRawValue, shallowClone, isPlainObject). |
 | CORE-034 | proxy set (root) | `src/core/store/engine.ts:428` | `Node.set: dev serializable check` | **not covered** | - | Dev-only serializable check on setTrap. |
 | CORE-035 | proxy set (root) | `src/core/store/engine.ts:430-431, 437` | `Node.set: computed key / setter in batch` | **not covered** | - | Settable computed assignment during batch not yet modeled. |
@@ -157,7 +157,7 @@ All live line numbers in this document refer to `clamstew/jods` @ `de73658a3aab2
 | CORE-079 | dev checks | `src/core/store/serializable.ts:1-169` | `checkStoreStateSerializable / walk` | **not covered** | - | Dev-only checkStoreStateSerializable. |
 | CORE-080 | test hooks | `src/utils/core/store.test-hook-harness.ts:70-95` (at `a8e0affb`, removed in 4.6.0 via PR #459) | `activeTestHooks` | **not covered** | - | Removed in jods@4.6.0 via PR #459 (af8e09ca0; dev-only activeTestHooks harness deleted; replaced by resetBatchState/readersOf in src/test/engineTestUtils.ts:1-31). |
 
-## History inventory items (jods@6.3.0: line numbers @ de73658a3; TLC mode main = de73658a3 behaviour)
+## History inventory items (jods@6.3.1: line numbers @ 87869954c; TLC mode main = 87869954c behaviour)
 
 | ID | Source (`file:lines`) | Status | Notes |
 |---|---|---|---|
@@ -170,11 +170,11 @@ All live line numbers in this document refer to `clamstew/jods` @ `de73658a3aab2
 | HIST-087 | `src/history/test-adapter.ts:1-18` | **not covered** | Test-only adapter. |
 | HIST-088 | `src/history/types.ts:1-8` | **partly covered** | `HistoryOptions` (`maxEntries`, `throttleMs`, `active`). |
 
-## PR #107 behaviors (jods@6.3.0: line numbers @ de73658a3; TLC mode main = de73658a3 behaviour)
+## PR #107 behaviors (jods@6.3.1: line numbers @ 87869954c; TLC mode main = 87869954c behaviour)
 
 Behaviors added or changed by PR #107. Status is honest: `partial` means some model touches the surrounding behavior; `uncovered` means no model covers it.
 
-| ID | Behavior | Location @ de73658a3, jods@6.3.0 | Status | Notes |
+| ID | Behavior | Location @ 87869954c, jods@6.3.1 | Status | Notes |
 |---|---|---|---|---|
 | PR107-P1 | retrack / restorePrev / detachFx: deps re-collected on every notification; previous own deps and foreign _fx restored on throw; no revival if unsubscribed during run | `src/core/store/engine.ts:106-170`: watch (106-128), again (133-143), relink (164-170) | **partial** | StoreCore and DynamicDeps model conditional re-tracking on notification; throw-restore and foreign _fx handling are not modelled. |
 | PR107-P2 | Empty-read rules: __g (getState read) promotes to global; prior deps restored for deferred UI; snapshot-style subscriber with computed-only _fx becomes global; foreign-only fx never globalizes | `src/core/store/engine.ts:468-520`: api.subscribe empty-read rules (508-520), whole (468-471), api.getState (505) | **uncovered** | Not modelled. |
@@ -207,11 +207,11 @@ The following `src/core` behaviors are explicitly out of scope for this first ve
 
 ---
 
-## Model Permutations -> Source Code (jods@6.3.0: line numbers @ de73658a3; TLC mode main = de73658a3 behaviour)
+## Model Permutations -> Source Code (jods@6.3.1: line numbers @ 87869954c; TLC mode main = 87869954c behaviour)
 
-Outcomes are stated for TLC mode `main` (which models `main` @ de73658a3, `jods@6.3.0`) and, where relevant, the earlier baseline `main_e857da1`. Line numbers are for `de73658a3`.
+Outcomes are stated for TLC mode `main` (which models `main` @ 87869954c, `jods@6.3.1`) and, where relevant, the earlier baseline `main_e857da1`. Line numbers are for `87869954c`.
 
-| Model | Permutation / Interleaving | Source (`file:lines` @ de73658a3, jods@6.3.0) | Property / Outcome | Bug Ref |
+| Model | Permutation / Interleaving | Source (`file:lines` @ 87869954c, jods@6.3.1) | Property / Outcome | Bug Ref |
 |---|---|---|---|---|
 | `StoreCore.tla` | `SubscribeThrows -> idle` | `src/core/store/engine.ts:522-530, 120-127 (initial call in try/catch/finally; stop(w) on throw)` | CleanFlagsWhenIdle (FAIL on main_e857da1; PASS on main) | ISSUE-95-3 / CE-9 |
 | `StoreCore.tla` | `BeginBatch -> EndBatchNormal (0 writes)` | `src/batch/index.ts:31-48, src/core/store/engine.ts:342-351 (deliver)` | NoSpuriousEmptyBatchNotify (FAIL on main_e857da1 and main) | ISSUE-105-BATCH-OVERNOTIFY / CE-6 |
@@ -347,6 +347,13 @@ Outcomes are stated for TLC mode `main` (which models `main` @ de73658a3, `jods@
 - **Protocol models / `src/persist/` (PR #662, `53bb062bb`, fixes #317 / `persist-8`):** `persist-8` is now **fixed in `jods@6.2.0`**. `jods/persist`, `jods/persist/local`, and `jods/persist/indexeddb` keep the first unusable-data backup in `<key>.backup` and write the latest different one to `<key>.backup2`, and `clearPersisted()` clears both (`src/persist/storage.ts:196-212,223-238` [309 lines], `src/persist/core.ts:188` [230 lines], `src/persist/local.ts:19-20,192-193` [243 lines], `src/persist/indexeddb.ts:167-169` [247 lines]). `PersistVersions.tla` still tracks only the first backup (`.backup2` is not re-modeled), so `V2` remains a documented limit.
 - **`src/frameworks/` (PR #654, PR #664):** `useJods` nested-read parity, fine-grained Preact, and `getState()` TypeScript types; outside `formal/tla/` scope. Zero changes in `src/core`, `src/computed`, `src/batch`, `src/history`, `src/element`, `src/sync`, or `src/list`.
 - **Review fixes from #658:** Remapped `PR107-P17` `source` lines in `coverage.json` to `39b5097f`, corrected `removedIn` on 4 pre-5.0 core items (`CORE-011` #327, `CORE-016`/`CORE-023` #286, `CORE-080` #459), repointed `CORE-020` off deleted `get.ts`, and fixed off-by-1 line counts (`engine.ts` 652/655, `history/core.ts` 202/205, `element/index.ts` 438).
+
+## Update at `87869954c` (`jods@6.3.1`, tag `v6.3.1`, Release PR #763)
+
+Audited `de73658a3..87869954c` (release `6.3.1`).
+
+- **Persist late-save fix (PR #755, `72ecb12ce`, `jods@6.3.1`):** PR #755 (72ecb12ce) keeps late saves during the 200 ms look after bfcache pageshow: leaving, hiding, or stopping during that look first reads storage, session and IndexedDB merges keep local edits that are not saved, and clearPersisted() cancels a deferred save left by stop(). stop() is now idempotent. Changed files in src/persist/: `core.ts` 245 -> 304, `indexeddb.ts` 267 -> 281, `session.ts` 139 -> 146, `storage.ts` 326 -> 342, `utils.ts` 441 -> 463; `local.ts` stays 257 lines. Outside that pageshow window, saving, stopping, and clearing behave as before. None of `PersistTabs.tla`, `PersistSync.tla`, `PersistVersions.tla`, or their replay harnesses model pageshow or onSave, so no model, expected checker result, replay harness, or tracked bug status changes. PersistTabs still checks ClearSticks (P5) when clearPersisted() follows a normal stop(). Zero changes in src/core, src/history, src/batch, src/computed, src/element, src/json, src/sync, or src/list.
+- **Verification at `87869954c`:** `run-all.mjs` 174 checks (126 pass, 48 expected CE), `trace-validator.mjs` 37/37 admitted (162 transitions, 0 diverged), `property-tests.mjs` 27/29 pass (expected `PBT-H3`/`PBT-H4`), `repro-bugs.mjs` 1/20 (`CE-7`), `repro-history.mjs` 2/14 (`HIST-2`/`HIST-6`), `protocols/checkers/all.mjs --self-test` 11/11 suites (80/80 TLC checks, 6/6 `tlc-parser.test.mjs`).
 
 ## Update at `de73658a3` (`jods@6.3.0`, tag `v6.3.0`, Release PR #754)
 

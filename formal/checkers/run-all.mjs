@@ -1,13 +1,15 @@
-// Master runner: pins commit SHA + spec SHA-256 hashes, runs TLC on all 8 models (TLC mode main = main @ de73658a3 jods@6.3.0 behaviour; historical modes main_7c170c46, main_9ebb8751, main_97921d84, main_f4c60f9, main_40597ec, main_e857da1, and fixed modes; HistoryCore modes v610, v600, pr650a)
+// Master runner: pins commit SHA + spec SHA-256 hashes, runs TLC on all 8 models (TLC mode main = main @ 87869954c jods@6.3.1 behaviour; historical modes main_7c170c46, main_9ebb8751, main_97921d84, main_f4c60f9, main_40597ec, main_e857da1, and fixed modes; HistoryCore modes v610, v600, pr650a)
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-const COMMIT = "de73658a3aab2b8273f622ab2929c1a42d1112e2";
+const COMMIT = "87869954c69813582cca7f749b1e81938f170a9b";
 import { FORMAL_ROOT as ROOT, TLA_DIR, resolveTla2toolsJar, resolveJava, resultsFile } from "./paths.mjs";
 const JAR = resolveTla2toolsJar();
 const JAVA = resolveJava();
+// TLC 1.7.4, used by the protocol CI workflow, does not support -noGenerateSpecTE.
+let supportsNoGenerateSpecTE = true;
 
 function sha256(filePath) {
   return createHash("sha256").update(readFileSync(filePath)).digest("hex");
@@ -48,27 +50,34 @@ function runTlcCheck(specName, modeLabel, baseCfg, checkKind, propName) {
   const cfgPath = `/tmp/tlc_pin_${specName}_${safeMode}_${propName}.cfg`;
   writeFileSync(cfgPath, `${baseCfg}\n${checkKind}\n    ${propName}\n`);
   let out = "";
-  try {
-    out = execFileSync(
-      JAVA,
-      [
-        "-XX:+UseParallelGC",
-        "-cp",
-        JAR,
-        "tlc2.TLC",
-        "-deadlock",
-        "-workers",
-        "auto",
-        "-cleanup",
-        "-noGenerateSpecTE",
-        "-config",
-        cfgPath,
-        `${specName}.tla`,
-      ],
-      { cwd: TLA_DIR, encoding: "utf8", stdio: ["pipe", "pipe", "pipe"] }
-    );
-  } catch (err) {
-    out = String(err.stdout || "") + String(err.stderr || "");
+  for (;;) {
+    try {
+      out = execFileSync(
+        JAVA,
+        [
+          "-XX:+UseParallelGC",
+          "-cp",
+          JAR,
+          "tlc2.TLC",
+          "-deadlock",
+          "-workers",
+          "auto",
+          "-cleanup",
+          ...(supportsNoGenerateSpecTE ? ["-noGenerateSpecTE"] : []),
+          "-config",
+          cfgPath,
+          `${specName}.tla`,
+        ],
+        { cwd: TLA_DIR, encoding: "utf8", stdio: ["pipe", "pipe", "pipe"] }
+      );
+    } catch (err) {
+      out = String(err.stdout || "") + String(err.stderr || "");
+    }
+    if (supportsNoGenerateSpecTE && out.includes("unrecognized option: -noGenerateSpecTE")) {
+      supportsNoGenerateSpecTE = false;
+      continue;
+    }
+    break;
   }
   const passed = out.includes("Model checking completed. No error has been found.");
   const m = out.match(/(\d+) states generated, (\d+) distinct states found/);

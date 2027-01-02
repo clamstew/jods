@@ -1,14 +1,19 @@
 # Jods Past Bugs & Formal Verification Coverage
 
 - **Repository:** `clamstew/jods`
-- **Pinned Commit:** `de73658a3aab2b8273f622ab2929c1a42d1112e2` (`de73658a3`, `jods@6.3.0`, tag `v6.3.0`, Release PR #754 on 2027-01-01; previous pin `f2ed94d8c`)
-- **Source line numbers:** historical entries labelled `e857da1` cite `e857da1` lines. Live findings (`FV-500-1`, `FV-500-PEEK`, `ISSUE-649`/`HIST-*`, `CE-6`, `ElementBinding`) cite `de73658a3` (`jods@6.3.0`) paths in `src/core/store/engine.ts`, `src/batch/index.ts`, `src/history/core.ts`, `src/element/index.ts`, and `src/element/ancestor.ts`.
+- **Pinned Commit:** `87869954c69813582cca7f749b1e81938f170a9b` (`87869954c`, `jods@6.3.1`, tag `v6.3.1`, Release PR #763 on 2027-01-01; previous pin `de73658a3`)
+- **Source line numbers:** historical entries labelled `e857da1` cite `e857da1` lines. Live findings (`FV-500-1`, `FV-500-PEEK`, `ISSUE-649`/`HIST-*`, `CE-6`, `ElementBinding`) cite `87869954c` (`jods@6.3.1`) paths in `src/core/store/engine.ts`, `src/batch/index.ts`, `src/history/core.ts`, `src/element/index.ts`, and `src/element/ancestor.ts`.
 - **Total tracked bugs & findings:** 38
   - **Covered by TLA+ models:** 22
   - **Partly covered:** 5
   - **Uncovered (modelable runtime bugs):** 2
   - **Outside formal modeling (packaging, types, build, docs, dev warnings):** 9
 
+
+## Update at `87869954c` (`jods@6.3.1`, tag `v6.3.1`, Release PR #763)
+
+- **Audit range `de73658a3..87869954c` (`6.3.1`):** No tracked bug status changes. PR #755 (72ecb12ce) keeps late saves during the 200 ms look after bfcache pageshow: leaving, hiding, or stopping during that look first reads storage, session and IndexedDB merges keep local edits that are not saved, and clearPersisted() cancels a deferred save left by stop(). stop() is now idempotent. Changed files in src/persist/: `core.ts` 245 -> 304, `indexeddb.ts` 267 -> 281, `session.ts` 139 -> 146, `storage.ts` 326 -> 342, `utils.ts` 441 -> 463; `local.ts` stays 257 lines. Outside that pageshow window, saving, stopping, and clearing behave as before. None of `PersistTabs.tla`, `PersistSync.tla`, `PersistVersions.tla`, or their replay harnesses model pageshow or onSave, so no model, expected checker result, replay harness, or tracked bug status changes. PersistTabs still checks ClearSticks (P5) when clearPersisted() follows a normal stop(). Zero changes in src/core, src/history, src/batch, src/computed, src/element, src/json, src/sync, or src/list.
+- **Checkers at `87869954c`:** `run-all.mjs` 174 checks (126 pass, 48 expected CE); `trace-validator.mjs` 37/37 admitted (162 transitions, 0 diverged); `property-tests.mjs` 27/29 pass (expected `PBT-H3`/`PBT-H4`, 200 runs each); `repro-bugs.mjs` 1/20 (`CE-7`); `repro-history.mjs` 2/14 (`HIST-2`/`HIST-6`); `protocols/checkers/all.mjs --self-test` 11/11 suites (80/80 TLC checks, 6/6 `tlc-parser.test.mjs`).
 
 ## Update at `de73658a3` (`jods@6.3.0`, tag `v6.3.0`, Release PR #754)
 
@@ -589,15 +594,15 @@ HIST-11 notes: the added-key case reproduces for top-level keys. In the same che
 ### FV-500-1: Throwing batch(A, fn) after beginBatch(B) leaves store B permanently leaked on G.batches
 - **Link:** https://github.com/clamstew/jods/pull/530#issuecomment-8070531553 (related: https://github.com/clamstew/jods/pull/530, https://github.com/clamstew/jods/pull/550, https://github.com/clamstew/jods/pull/559, https://github.com/clamstew/jods/pull/560)
 - **Status:** `fixed_on_main` (fixed in PR #559 `90da6a290`; verified NOT_REPRO on `e434023bb` / `jods@6.0.0`) | **Coverage:** **covered**
-- **Source (`de73658a3`, `jods@6.3.0`):** `src/batch/index.ts:31-48 (finally unwinds while (batches.length > at) close() on lines 39-40)`; `src/core/store/engine.ts:91-101, 334-356 (G.batches, open/deliver/close)`
+- **Source (`87869954c`, `jods@6.3.1`):** `src/batch/index.ts:31-48 (finally unwinds while (batches.length > at) close() on lines 39-40)`; `src/core/store/engine.ts:91-101, 334-356 (G.batches, open/deliver/close)`
 - **Model:** `tla/MultiStoreBatch.tla` | **Actions:** `StartBatch`, `WriteStore`, `ThrowOuterBatch` | **Properties:** `NoLeakedCrossStoreBatch`
 - **TLC Results:** `main`: PASS (gen=375, distinct=156); `fixed`: PASS (gen=375, distinct=156); `main_7c170c46`: FAIL (gen=149, distinct=87)
 - **Notes:** Found during the PR #530 audit and open in `jods@5.0.0`/`5.0.1`; fixed in PR #559 (`90da6a290`, shipped in `jods@5.0.2`). Verified fixed by trace `M5`, `repro-bugs.mjs` (`FV-500-1` NOT_REPRO), and `PBT-17` (200/200 pass). Model boundary: assumes subscriber callbacks run by `close()` during unwind do not themselves throw.
 
 ### FV-500-PEEK: peek() conflated thrown vs returned identical primitives from computed()
 - **Link:** https://github.com/clamstew/jods/pull/530#issuecomment-8070531553 (related: https://github.com/clamstew/jods/pull/530)
-- **Status:** `fixed_on_main` (fixed before PR #530 merged; verified NOT_REPRO on `de73658a3` / `jods@6.3.0`) | **Coverage:** **partly_covered**
-- **Source (`de73658a3`, `jods@6.3.0`):** `src/core/store/engine.ts:176-182 (peek returns n.h || e), 625 (c.h = {})`
+- **Status:** `fixed_on_main` (fixed before PR #530 merged; verified NOT_REPRO on `87869954c` / `jods@6.3.1`) | **Coverage:** **partly_covered**
+- **Source (`87869954c`, `jods@6.3.1`):** `src/core/store/engine.ts:176-182 (peek returns n.h || e), 625 (c.h = {})`
 - **Model:** `tla/ComputedCore.tla` + `PBT-16` (200/200) + `repro-bugs.mjs` (`FV-500-PEEK`)
 - **Notes:** Reported during the PR #530 audit on `9dbcbddb7` and fixed before #530 merged into `jods@5.0.0`.
 
@@ -606,11 +611,11 @@ HIST-11 notes: the added-key case reproduces for top-level keys. In the same che
 - **Introduced by:** PR #639 (`jods@6.0.0`, `e434023bb`)
 - **Fix:** [PR #650](https://github.com/clamstew/jods/pull/650) (`7ffe91858`, merged in `jods@6.1.0` @ `68e2f9654`)
 - **Related findings:** `HIST-3`
-- **Status:** `fixed_on_main` (fixed in PR #650 / `jods@6.1.0`; verified NOT_REPRO on `de73658a3`) | **Coverage:** **covered**
-- **Source (`de73658a3`, `jods@6.3.0`):** `src/history/core.ts:6 (Step gone keys), 13 (stays), 20 (differ), 31 (shows), 101 (Object.keys(was)), 149 (seen ||= shows), 154 (had[1]=copy(o)), 158 (back || k in was || !had[2]?.includes(k))`
+- **Status:** `fixed_on_main` (fixed in PR #650 / `jods@6.1.0`; verified NOT_REPRO on `87869954c`) | **Coverage:** **covered**
+- **Source (`87869954c`, `jods@6.3.1`):** `src/history/core.ts:6 (Step gone keys), 13 (stays), 20 (differ), 31 (shows), 101 (Object.keys(was)), 149 (seen ||= shows), 154 (had[1]=copy(o)), 158 (back || k in was || !had[2]?.includes(k))`
 - **TLA+ model:** `tla/HistoryCore.tla` (`AssignComputed`, `End`, `DeleteComputed`, `Undo`, `Redo`, `Travel`)
 - **TLC results:**
-  - `v610` (default release mode, `de73658a3`, PR #650): all 7 invariants **PASS** (gen=40719, distinct=8012, depth=6; throttled gen=53512, distinct=10669, depth=6; inactive gen=12358, distinct=1525).
+  - `v610` (default release mode, `87869954c`, PR #650): all 7 invariants **PASS** (gen=40719, distinct=8012, depth=6; throttled gen=53512, distinct=10669, depth=6; inactive gen=12358, distinct=1525).
   - `v600` (historical `e434023bb`): `DeletedComputedNotResurrected` **FAIL** (gen=32833, distinct=6807; 5-step CE: `AssignComputed(2) -> End -> DeleteComputed -> Undo -> Redo`), `AddedFunctionSurvivesTravel` **PASS**.
   - `pr650a` (historical PR #650 `715b4427`): `DeletedComputedNotResurrected` **PASS**, `AddedFunctionSurvivesTravel` **FAIL** (gen=9641, distinct=2470; 4-step CE: `Write(0) -> Undo -> AssignComputed(2) -> Redo` drops the newly added computed).
-- **Notes:** Verified FIXED in JS by `repro-history.mjs` (`HIST-3` NOT_REPRO and inverse control `HIST-3b` NOT_REPRO on `de73658a3`). Trace `H8` in `trace-validator.mjs` is admitted against `v610`, confirming `travelTo(2)` lands on index 2 with the deleted computed staying deleted.
+- **Notes:** Verified FIXED in JS by `repro-history.mjs` (`HIST-3` NOT_REPRO and inverse control `HIST-3b` NOT_REPRO on `87869954c`). Trace `H8` in `trace-validator.mjs` is admitted against `v610`, confirming `travelTo(2)` lands on index 2 with the deleted computed staying deleted.

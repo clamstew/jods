@@ -17,6 +17,8 @@ const look = (s) => {
 
 const JAR = resolveTla2toolsJar();
 const JAVA = resolveJava();
+// TLC 1.7.4, used by the protocol CI workflow, does not support -noGenerateSpecTE.
+let supportsNoGenerateSpecTE = true;
 
 function tlaSet(arr) {
   return "{" + arr.map((x) => JSON.stringify(x)).join(", ") + "}";
@@ -64,7 +66,7 @@ function parseTlcStats(out) {
   };
 }
 
-function runTlcOnce(traceModule, cfgPath) {
+function runTlcOnceRaw(traceModule, cfgPath) {
   try {
     const out = execFileSync(
       JAVA,
@@ -74,7 +76,7 @@ function runTlcOnce(traceModule, cfgPath) {
         JAR,
         "tlc2.TLC",
         "-cleanup",
-        "-noGenerateSpecTE",
+        ...(supportsNoGenerateSpecTE ? ["-noGenerateSpecTE"] : []),
         "-config",
         cfgPath,
         traceModule + ".tla",
@@ -85,6 +87,15 @@ function runTlcOnce(traceModule, cfgPath) {
   } catch (err) {
     return { out: String(err.stdout || "") + String(err.stderr || ""), crashed: true };
   }
+}
+
+function runTlcOnce(traceModule, cfgPath) {
+  const result = runTlcOnceRaw(traceModule, cfgPath);
+  if (supportsNoGenerateSpecTE && result.out.includes("unrecognized option: -noGenerateSpecTE")) {
+    supportsNoGenerateSpecTE = false;
+    return runTlcOnceRaw(traceModule, cfgPath);
+  }
+  return result;
 }
 
 function runTlcTrace(traceModule, dataModule, dataContent, cfgExtra = "") {
@@ -564,7 +575,7 @@ writeFileSync(
   resultsFile("trace-validation.json"),
   JSON.stringify(
     {
-      commit: "de73658a3aab2b8273f622ab2929c1a42d1112e2",
+      commit: "87869954c69813582cca7f749b1e81938f170a9b",
       totalTraces: allResults.length,
       admitted,
       diverged,
