@@ -19,7 +19,7 @@ A bundler takes only what you import. So start with `store`, and add what you us
 | `jods/element` | +1.21 kB | Web Components | `JodsElement` |
 | `jods/html` | +3.67 kB | HTML templates for them | `html` |
 | `jods/history` | +2.11 kB | Undo and time travel | `history` |
-| `jods/live` | +7.76 kB | Share with everybody, and save | `persist`, `sync` |
+| `jods/live` | +7.93 kB | Share with everybody, and save | `persist`, `sync` |
 
 Your framework and Zod are not counted, because your app has them already.
 
@@ -49,8 +49,8 @@ Features share code, so together they can cost a little less than the sum.
 | `store` + `jods/element` + `jods/h` | 4.00 kB |
 | `store` + `jods/element` + `jods/html` | 7.34 kB |
 | `store` + `jods/react` | 3.88 kB |
-| `store` + `jods/element` + `jods/html` + `jods/live` + `jods/history` | 17.03 kB |
-| `store` + `jods/react` + `jods/live` + `jods/history` | 13.63 kB |
+| `store` + `jods/element` + `jods/html` + `jods/live` + `jods/history` | 17.19 kB |
+| `store` + `jods/react` + `jods/live` + `jods/history` | 13.80 kB |
 
 ## Is that small? {#compared}
 
@@ -82,8 +82,8 @@ CI fails when an entry goes over its limit in [`.size-limit.json`](https://githu
 | `jods/list` | 831 B | 840 B |
 | `jods/history` | 3.18 kB | 3.19 kB |
 | `jods/batch` | 894 B | 900 B |
-| `jods/live` | 10.31 kB | 10.32 kB |
-| `jods/live/server` | 9.06 kB | 9.08 kB |
+| `jods/live` | 10.50 kB | 10.50 kB |
+| `jods/live/server` | 9.19 kB | 9.20 kB |
 | `jods/stream` | 2.59 kB | 2590 B |
 | `jods/i18n` | 975 B | 985 B |
 | `jods/diff` | 1.61 kB | 1.65 kB |
