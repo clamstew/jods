@@ -73,31 +73,27 @@ export type Translator<K extends string = any> = {
   list(values: Iterable<string>, options?: Intl.ListFormatOptions): string;
 };
 
-const TOKEN = /\{(\w+)\}/g; // TOKEN: interpolation placeholder
-
 /** A loader can give a module, a CommonJS interop object, or the texts themselves. A text key named `default` stays a text. */
 function texts(m: any): any {
   const d = m?.default; // d: the default export, when the loader wrapped the texts
-  return d && typeof d == "object" && (m[Symbol.toStringTag] == "Module" || m.__esModule || (Object.keys(m).length == 1 && "default" in m)) ? d : m;
+  return d && typeof d == "object" && (m[Symbol.toStringTag] == "Module" || m.__esModule || (Object.keys(m) as any) == "default") ? d : m;
 }
 
 function walk(tree: unknown, path: string): unknown {
   // walk: resolve dotted message key
-  let cur: any = tree; // cur: current node
-  const parts = path.split("."); // parts: key segments
-  for (let i = 0; i < parts.length; i++) {
-    // Own keys only: "constructor.name" is not a message.
-    if (cur == null || typeof cur !== "object" || !Object.hasOwn(cur, parts[i]))
+  for (const part of path.split(".")) {
+    // part: one key segment. Own keys only: "constructor.name" is not a message.
+    if (tree == null || typeof tree !== "object" || !Object.hasOwn(tree, part))
       return undefined;
-    cur = cur[parts[i]];
+    tree = (tree as any)[part];
   }
-  return cur;
+  return tree;
 }
 
 function fill(template: string, values?: TranslateValues): string {
   // fill: replace {name} tokens
   if (!values) return template;
-  return template.replace(TOKEN, (m, name: string) => {
+  return template.replace(/\{(\w+)\}/g, (m, name: string) => {
     // m: full match
     const v = Object.hasOwn(values, name) ? values[name] : null; // v: value for token
     return v == null ? m : String(v);
@@ -171,9 +167,12 @@ export function i18n<M extends Record<string, Language>>(settings: { locale: str
 /** With the texts in the store, as `messages`. */
 export function i18n(state: I18nState): Translator<string>;
 export function i18n(state: any, languages?: any): any {
-  const own = languages && { ...languages }, first = own && Object.keys(own)[0];
-  const low: any = {}; // low: lower-case tag to the name in `own`
-  if (own) for (const k of Object.keys(own)) low[k.toLowerCase()] ??= k; // the first spelling stays, so a later case-duplicate does not hide it
+  const own = languages && { ...languages }, low: any = {}; // own: copy of languages. low: lower-case tag to the name in `own`
+  let first: string | undefined; // first: first language name, used when a text is missing
+  if (own) for (const k in own) { // k: language name. the first spelling stays, so a later case-duplicate does not hide it
+    first ??= k;
+    low[k.toLowerCase()] ??= k;
+  }
   let shown: [name: string, tag: string] = [first!, first!]; // shown: the last language that was there. It stays until the next one is loaded, with its region
   let asked = "", valid = ""; // asked: the last tag Intl was asked about. valid: that tag, or the language name when Intl rejected it
   /** Which of `own` to show, and the language for `Intl`. With `es` there and no `es-MX`, somebody from Mexico sees the texts of `es`, and the numbers of Mexico. */
@@ -201,8 +200,7 @@ export function i18n(state: any, languages?: any): any {
     }
     if (own[name]) {
       let use = `${tag}-`.startsWith(`${name}-`) ? `${tag}` : name; // use: tag for Intl
-      if (use == asked) use = valid;
-      else {
+      if (use != asked) {
         asked = use;
         try {
           Intl.NumberFormat(use);
@@ -210,7 +208,7 @@ export function i18n(state: any, languages?: any): any {
           use = name;
         }
         valid = use;
-      }
+      } else use = valid;
       shown = [name, use];
     }
     return shown;
@@ -220,10 +218,11 @@ export function i18n(state: any, languages?: any): any {
     return resolve(all?.[name], key, values, tag) ?? (other && other !== name ? resolve(all?.[other], key, values, other) : undefined) ?? key;
   }) as Translator;
 
-  t.number = (value, options) => intl(Intl.NumberFormat, now()[1], options).format(value);
-  t.currency = (value, currency, options) => intl(Intl.NumberFormat, now()[1], { ...options, style: "currency", currency }).format(value);
-  t.date = (value, options) => intl(Intl.DateTimeFormat, now()[1], options).format(value instanceof Date ? value : new Date(value));
-  t.relativeTime = (value, unit, options) => intl(Intl.RelativeTimeFormat, now()[1], options).format(value, unit);
-  t.list = (values, options) => intl(Intl.ListFormat, now()[1], options).format(Array.from(values));
+  const fmt = (C: any, args: any[], options?: object) => (intl(C, now()[1], options) as any).format(...args); // fmt: cached Intl format. C: Intl constructor
+  t.number = (value, options) => fmt(Intl.NumberFormat, [value], options);
+  t.currency = (value, currency, options) => fmt(Intl.NumberFormat, [value], { ...options, style: "currency", currency });
+  t.date = (value, options) => fmt(Intl.DateTimeFormat, [value instanceof Date ? value : new Date(value)], options);
+  t.relativeTime = (value, unit, options) => fmt(Intl.RelativeTimeFormat, [value, unit], options);
+  t.list = (values, options) => fmt(Intl.ListFormat, [Array.from(values)], options);
   return t;
 }
