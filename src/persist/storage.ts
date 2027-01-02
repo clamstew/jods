@@ -117,6 +117,7 @@ export function loadDataSync<T>(
 interface Queue {
   busy?: Promise<void>; // the operation storage is working on
   next?: () => void | Promise<void>; // the latest save waiting for it
+  drop?: Set<() => void>; // drop: cancel callbacks for saves deferred until after stop
 }
 const queues = new WeakMap<object, Map<string, Queue>>();
 
@@ -127,6 +128,19 @@ function queueFor(storage: PersistStorage, key: string): Queue {
   if (!queue) keys.set(key, (queue = {}));
   return queue;
 }
+
+/** Remember a save that stop() left waiting, so a clear can cancel it. */
+export const deferSave = (
+  storage: PersistStorage,
+  key: string,
+  drop: () => void // drop: cancel this deferred save
+): (() => void) => {
+  const queue = queueFor(storage, key);
+  (queue.drop ??= new Set()).add(drop);
+  return () => {
+    queue.drop?.delete(drop);
+  };
+};
 
 /** The save in flight for this key, if any. Settles when storage is quiet. */
 export const pendingSave = (
@@ -178,21 +192,20 @@ export function enqueueSave(
  * Calls `look` when the page comes back through the Back button. Holds it weakly:
  * the page's listener must not keep a store in memory.
  */
-export function onBack(look: () => void): () => void {
+export function onBack(look: (end?: boolean) => void): () => void {
   const ref = new WeakRef(look);
   let later: any; // later: second look, in case the next page saved after pageshow
   const stopLook = () => {
     clearTimeout(later);
     later = 0;
-    globalThis.removeEventListener?.("pagehide", stopLook);
   };
+  // The save path calls look(true) when the page leaves, and that ends the wait
+  (look as any).c = stopLook; // c: cancel
   const back = (event: any) => {
     if (event.persisted) {
       ref.deref()?.();
       stopLook();
-      later = setTimeout(() => (stopLook(), ref.deref()?.()), 200);
-      // Only while the look waits: a pagehide listener all the time would keep the store
-      globalThis.addEventListener?.("pagehide", stopLook);
+      later = setTimeout(() => (stopLook(), ref.deref()?.(true)), 200);
     }
   };
   globalThis.addEventListener?.("pageshow", back);
@@ -245,6 +258,9 @@ export function clearPersisted(
 
   // A save that lands after the delete would bring the data back
   const queue = queueFor(storage, key);
+  const drops = queue.drop; // drops: deferred saves still waiting on this key
+  queue.drop = undefined;
+  drops?.forEach((drop) => drop());
   if (queue.busy) {
     queue.next = undefined;
     return queue.busy.then(() => clearPersisted(storage, key));

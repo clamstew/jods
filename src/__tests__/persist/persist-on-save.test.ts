@@ -96,6 +96,28 @@ describe.each(kinds)("%s onSave (#511)", (name, start, box) => {
   });
 });
 
+it("jods/persist/session with debounceMs 0 calls onSave once after the second look", async () => {
+  const onSave = vi.fn();
+  const s: any = store({ name: "", address: "" });
+  const stop = persistSession(s, "k", { debounceMs: 0, onSave });
+  s.name = "Ann";
+  await wait();
+  expect(onSave).toHaveBeenCalledTimes(1);
+  window.dispatchEvent(new Event("pagehide"));
+  Object.defineProperty(document, "hidden", { value: true, configurable: true });
+  document.dispatchEvent(new Event("visibilitychange", { bubbles: true }));
+  await wait();
+  Object.defineProperty(document, "hidden", { value: false, configurable: true });
+  window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true }));
+  sessionStorage.setItem("k", '{"name":"Ann","address":"Main Street 1"}');
+  s.name = "Anna";
+  await wait(250);
+  expect(s).toMatchObject({ name: "Anna", address: "Main Street 1" });
+  expect(onSave).toHaveBeenCalledTimes(2);
+  stop();
+  delete (document as any).hidden;
+});
+
 it("jods/persist with async storage: a throw from onSave is not a failed save", async () => {
   const onSave = vi.fn(() => {
     throw new Error("onSave");

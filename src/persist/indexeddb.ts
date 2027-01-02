@@ -94,6 +94,7 @@ export async function persist<T extends object>(
   let timer: any; // timer: debounce handle, set as long as a change is not saved
   let busy: any; // busy: looking what is stored. A save now could remove what another page saved
   let later: any; // later: second look after Back, in case the next page saved late
+  let dead: any; // dead: dispose ran. Do not write the key back if it was cleared
 
   // snap: JSON text a save writes. Date and similar values become what JSON already stores
   const snap = (): string => {
@@ -108,7 +109,6 @@ export async function persist<T extends object>(
   const load = async (event?: any): Promise<void> => {
     busy = 1; // a waiting change is saved below
     try {
-      const was = event && JSON.parse(text(store)); // was: the values here before it looks
       const d = db || (await ready());
       const t = d.transaction(sn).objectStore(sn); // t: read transaction
       let raw = await done(t.get(key));
@@ -130,15 +130,21 @@ export async function persist<T extends object>(
         if (shape(data) == 1) {
           seen = text(data);
           // A key that did not change there keeps its value here, which can be a waiting change.
-          // So does one that changed here while this page looked
+          // So does one this page changed and has not saved, as after typing during the look
           const waits = timer;
           merge(
             store,
             data,
             event,
-            (k) =>
-              drop(k) ||
-              (event && (text(old[k]) == text(data[k]) || text(was[k]) != text(store[k as keyof T])))
+            (k) => {
+              const was = text(old[k]); // was: value this page last saw for the key
+              return (
+                drop(k) ||
+                (event &&
+                  (was == text(data[k]) ||
+                    (k in old && text(store[k as keyof T]) != was)))
+              );
+            }
           );
           timer = waits; // that is stored already. A save could remove what another page saves now
         }
@@ -165,6 +171,8 @@ export async function persist<T extends object>(
         // d: connection for this save. No await when it is open: the page may be closing.
         const d = db || (await ready());
         const t = d.transaction(sn, "readwrite").objectStore(sn); // t: write transaction
+        // After dispose, skip only if a key that was stored got cleared
+        if (dead && last && !(await done(t.get(key)))) return;
         if (!seen) {
           const bak = key + ".backup"; // bak: backup key. The first one stays, the latest one gets a 2
           const old = await done(t.get(key)); // old: value about to be replaced
@@ -199,9 +207,10 @@ export async function persist<T extends object>(
         }
     })());
 
-  // flush: save a waiting write now
+  // flush: save a waiting write now. Not during the 200 ms look: that save would
+  // put old keys back over a late save
   const flush = (): void => {
-    if (timer && !busy) {
+    if (timer && !busy && !later) {
       timer = 0;
       save();
     }
@@ -209,9 +218,9 @@ export async function persist<T extends object>(
   await load();
   // leave: spill a waiting write with what was stored before it, then flush. WebKit can drop
   // the IndexedDB commit. Not over a text that could not be loaded: that needs its backup
-  const leave = (): void => {
-    clearTimeout(later);
-    later = 0;
+  const leave = (): any => {
+    // Keep `later` until the load finishes, or stop() would flush the old state
+    if (later) return clearTimeout(later), load({ persisted: 1 }).then(() => ((later = 0), leave()));
     try {
       if (timer && seen) sessionStorage[sk] = text(["" + last + id, snap()]);
     } catch {
@@ -238,7 +247,8 @@ export async function persist<T extends object>(
   // Back can show this page before the next page has saved. Look again a moment later.
   const shown = (event?: any) => (
     load(event),
-    event?.persisted && (clearTimeout(later), (later = setTimeout(() => on && load(event), 200)))
+    event?.persisted &&
+      (later = (clearTimeout(later), setTimeout(() => ((later = 0), on && load(event)), 200)))
   );
   const listen = (call: string): void => {
     const g: any = globalThis;
@@ -255,13 +265,17 @@ export async function persist<T extends object>(
 
   return () => {
     listen("removeEventListener");
-    clearTimeout(later);
-    later = 0;
+    const looking = later;
+    later = (clearTimeout(later), 0);
     on = 0;
     unsub();
     busy = 0;
-    flush();
-    if (pending) pending.then(close, close);
-    else close();
+    dead = 1;
+    // Load first when the look is still waiting. save() skips a key that was cleared.
+    const shut = () => (pending ? pending.then(close, close) : close());
+    if (!looking) {
+      flush();
+      shut();
+    } else load({ persisted: 1 }).then(() => (flush(), shut()));
   };
 }

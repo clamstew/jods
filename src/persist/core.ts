@@ -13,7 +13,7 @@ import {
   markStoresAsPersisted,
   unmarkStoresAsPersisted,
 } from "./utils";
-import { after, backUp, enqueueSave, loadStored, onBack, pendingSave } from "./storage";
+import { after, backUp, deferSave, enqueueSave, loadStored, onBack, pendingSave } from "./storage";
 
 // Where the first store of a call last saved its data, and what all of them held when that stopped.
 // They have seen what is stored there, unless the app changed them since, as after a logout.
@@ -157,11 +157,21 @@ export function persist<T extends Record<string, any>>(
   // Create cleanup function
   let unsubscribes: Array<() => void> = [];
   const cleanup = (): void => {
+    if (stopped) return;
     debug.log("persist", `Cleaning up persistence for key: ${key}`);
 
     // Save a waiting write now, so it is neither lost nor saved after the
     // app has moved on, for example to clearPersisted() on logout.
-    scheduleSave.flush();
+    stopped = 1;
+    scheduleSave.flush(1);
+    // The look may still be reading. A clear before that save must cancel it.
+    // Only a save that is still pending needs a cancel. Keep earlier ones.
+    if (scheduleSave.p)
+      releaseDrop = deferSave(storage, key, () => {
+        scheduleSave.h = false;
+        scheduleSave.p = false;
+        scheduleSave.flush();
+      });
 
     // Unsubscribe all listeners
     unsubscribes.forEach((unsubscribe) => unsubscribe());
@@ -189,13 +199,51 @@ export function persist<T extends Record<string, any>>(
 
   // The page came back through the Back button. Another page may have saved.
   // `was` is from before the read: this page can change and save something meanwhile.
-  const look = async (was = !failed && last): Promise<void> => {
+  let stopped = 0; // stopped: dispose ran. A save after that must not undo a clear
+  let releaseDrop: (() => void) | undefined; // releaseDrop: forget this instance's cancel once the deferred save ends
+  const readKey = (miss: string | null | undefined) => {
     try {
-      const stored = await storage.getItem(key);
-      if (stored && stored !== was && unsubscribes[0]) take(stored, was);
+      const got = storage.getItem(key);
+      return (got as any)?.catch?.((err: Error) => (handleError(err, "load"), miss)) ?? got;
     } catch (err) {
       handleError(err as Error, "load");
+      return miss;
     }
+  };
+  const look = (was = !failed && last): void | Promise<void> =>
+    after(readKey(null), (stored) => {
+      // dispose empties the listeners before an async read finishes. Still take a late save
+      // when a write is waiting, or that write would put the old keys back.
+      if (stored && stored !== was && (unsubscribes[0] || scheduleSave.p))
+        take(stored, was);
+    });
+  const finish = () => {
+    (scheduleSave.k as any).c();
+    scheduleSave.h = false;
+    // Only a waiting write is saved. Saving the store again would put it
+    // back after dispose, and after clearPersisted() on logout.
+    if (!scheduleSave.p) return scheduleSave.flush(stopped);
+    if (!stopped) {
+      scheduleSave(current() as any);
+      return scheduleSave.flush();
+    }
+    // A save after dispose lands, unless a key that was stored got cleared
+    return after(readKey(last), (stored) => {
+      // clearPersisted() may have cancelled this save while the read was in flight
+      if (!scheduleSave.p) {
+        scheduleSave.flush();
+        releaseDrop?.();
+        return;
+      }
+      if (!last || stored) {
+        scheduleSave(current() as any);
+        scheduleSave.flush(1);
+      } else {
+        scheduleSave.p = false;
+        scheduleSave.flush();
+      }
+      releaseDrop?.();
+    });
   };
 
   const start = (stored: string | null): (() => void) => {
@@ -213,7 +261,18 @@ export function persist<T extends Record<string, any>>(
       });
       starting = false;
       // By way of the subscription, the store holds `look` as long as it exists
-      if (globalThis.WeakRef) unsubscribes.push(onBack((scheduleSave.look = look)));
+      if (globalThis.WeakRef)
+        unsubscribes.push(
+          onBack(
+            (scheduleSave.k = (end) => {
+              scheduleSave.h = true;
+              if (!end) scheduleSave.a?.(true);
+              return after(look(), () => {
+                if (end) return finish();
+              });
+            })
+          )
+        );
       debug.log("persist", `Set up subscriptions for ${stores.length} store(s)`);
     }
 

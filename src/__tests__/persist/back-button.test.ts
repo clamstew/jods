@@ -3,7 +3,7 @@
 import { IDBFactory, IDBObjectStore, forceCloseDatabase } from "fake-indexeddb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { computed, store } from "../../index";
-import { persist } from "../../persist";
+import { clearPersisted, persist } from "../../persist";
 import { persist as persistIndexedDB } from "../../persist/indexeddb";
 import { persist as persistLocal } from "../../persist/local";
 import { persist as persistSession } from "../../persist/session";
@@ -55,6 +55,16 @@ const idb = {
         t.oncomplete = () => ok(r.result.close());
       };
     }),
+  del: () =>
+    new Promise<void>((ok, fail) => {
+      const r = g.indexedDB.open("jods");
+      r.onerror = () => fail(r.error);
+      r.onsuccess = () => {
+        const t = r.result.transaction("persist", "readwrite");
+        t.objectStore("persist").delete("k");
+        t.oncomplete = () => ok(r.result.close());
+      };
+    }),
   get: (key = "k") =>
     new Promise<string | null>((ok, fail) => {
       const r = g.indexedDB.open("jods");
@@ -67,11 +77,13 @@ const idb = {
 };
 const web = (name: "localStorage" | "sessionStorage") => ({
   put: async (text: string) => g[name].setItem("k", text),
+  del: async () => g[name].removeItem("k"),
   get: async (key = "k") => g[name].getItem(key),
 });
 const late = {
   getItem: async (k: string) => (await wait(1), localStorage.getItem(k)),
   setItem: async (k: string, v: string) => (await wait(1), localStorage.setItem(k, v)),
+  removeItem: async (k: string) => (await wait(1), localStorage.removeItem(k)),
 };
 
 type Start = (s: any, o?: object) => (() => void) | Promise<() => void>;
@@ -124,6 +136,7 @@ describe.each(kinds)("%s after the Back button", (name, start, box) => {
     await show();
     window.dispatchEvent(Object.assign(new Event("pagehide"), { persisted: true }));
     hidden(true);
+    await wait();
     await box.put('{"name":"Ann","address":"Main Street 1"}');
     await wait(250);
     expect(s.address).toBe("");
@@ -134,6 +147,7 @@ describe.each(kinds)("%s after the Back button", (name, start, box) => {
     await hide();
     await show();
     stops.pop()!();
+    await wait();
     await box.put('{"name":"Ann","address":"Oak Street 2"}');
     await wait(250);
     expect(again.address).toBe("");
@@ -150,7 +164,7 @@ describe.each(kinds)("%s after the Back button", (name, start, box) => {
     if (name.endsWith("/local")) expect(s.address).toBe("");
     else expect(s.address).toBe("Main Street 1");
     s.name = "Anna";
-    await wait(name === "jods/persist/session" ? 250 : 30);
+    await wait(name.endsWith("/local") ? 30 : 250);
     if (!name.endsWith("/local"))
       expect(await stored()).toEqual({ name: "Anna", address: "Main Street 1" });
   });
@@ -164,7 +178,7 @@ describe.each(kinds)("%s after the Back button", (name, start, box) => {
     await show();
     expect(s.address).toBe("Main Street 1");
     s.name = "Anna";
-    await wait(name === "jods/persist/session" ? 250 : 30);
+    await wait(name.endsWith("/local") ? 30 : 250);
     expect(await stored()).toEqual({ name: "Anna", address: "Main Street 1" });
   });
 
@@ -175,7 +189,7 @@ describe.each(kinds)("%s after the Back button", (name, start, box) => {
     await show();
     expect(s.address).toBe("Main Street 1");
     s.name = "Ann";
-    await wait(name === "jods/persist/session" ? 250 : 30);
+    await wait(name.endsWith("/local") ? 30 : 250);
     expect(await stored()).toEqual({ name: "Ann", address: "Main Street 1" });
   });
 
@@ -191,7 +205,7 @@ describe.each(kinds)("%s after the Back button", (name, start, box) => {
     const shown = show();
     s.name = "Anna";
     await shown;
-    await wait(name === "jods/persist/session" ? 250 : 30);
+    await wait(name.endsWith("/local") ? 30 : 250);
     expect({ ...s }).toEqual({ name: "Anna", address: "Main Street 1" });
     expect(await stored()).toEqual({ name: "Anna", address: "Main Street 1" });
   });
@@ -300,7 +314,7 @@ describe.each(kinds)("%s after the Back button", (name, start, box) => {
     const back = show();
     for (const end = Date.now() + 20; Date.now() < end; ); // now its timer is due
     await back;
-    await wait();
+    await wait(name.endsWith("/local") || name.endsWith("/session") ? 30 : 250);
     // session saves first, as in 4.9.0
     const address = name === "jods/persist/session" ? "" : "Main Street 1";
     const all = { note: "waits", name: "Ann", address };
@@ -396,7 +410,7 @@ describe.each(kinds)("%s after the Back button", (name, start, box) => {
     await show();
     expect(migrate).not.toHaveBeenCalled();
     s.name = "Anna";
-    await wait(name === "jods/persist/session" ? 250 : 30);
+    await wait(name.endsWith("/local") ? 30 : 250);
     expect(await stored()).toEqual({ name: "Anna", address: "", version: 1 });
     expect(await box.get("k.backup")).toBe('{"names":["Ann"],"version":2}');
   });
@@ -413,6 +427,71 @@ it("jods/persist/session keeps a late save when someone types during the second 
   await wait(250);
   expect(s).toMatchObject({ name: "Anna", address: "Main Street 1" });
   expect(JSON.parse(sessionStorage.getItem("k")!)).toEqual({
+    name: "Anna",
+    address: "Main Street 1",
+  });
+});
+
+/** Leave during the 200 ms look, after a late save and a held write. */
+const leaveDuringLook = async (how: "pagehide" | "hidden" | "stop") => {
+  const s: any = store({ name: "", address: "" });
+  const stop = persistSession(s, "k", { debounceMs: 5 });
+  if (how != "stop") stops.push(stop);
+  s.name = "Ann";
+  await hide();
+  await show();
+  sessionStorage.setItem("k", '{"name":"Ann","address":"Main Street 1"}');
+  s.name = "Anna";
+  if (how == "pagehide") window.dispatchEvent(new Event("pagehide"));
+  else if (how == "hidden") hidden(true);
+  else stop();
+  await wait();
+  return s;
+};
+
+it.each(["pagehide", "hidden", "stop"] as const)(
+  "jods/persist/session loads a late save before %s during the second look",
+  async (how) => {
+    const s = await leaveDuringLook(how);
+    expect(JSON.parse(sessionStorage.getItem("k")!)).toEqual({
+      name: "Anna",
+      address: "Main Street 1",
+    });
+    if (how != "stop") expect(s).toMatchObject({ name: "Anna", address: "Main Street 1" });
+  }
+);
+
+it("jods/persist/session keeps a later edit when the same key changed during the second look", async () => {
+  const s: any = store({ name: "", address: "" });
+  stops.push(persistSession(s, "k", { debounceMs: 5 }));
+  s.name = "Ann";
+  await hide();
+  await show();
+  sessionStorage.setItem("k", '{"name":"Bob","address":"Main Street 1"}');
+  s.name = "Anna";
+  await wait(250);
+  expect(s).toMatchObject({ name: "Anna", address: "Main Street 1" });
+  expect(JSON.parse(sessionStorage.getItem("k")!)).toEqual({
+    name: "Anna",
+    address: "Main Street 1",
+  });
+});
+
+it.each([
+  ["jods/persist/indexeddb", (s: any, o: object) => persistIndexedDB(s, "k", o), idb],
+  ["jods/persist", (s: any, o: object) => persist(localStorage, s, { key: "k", ...o }), web("localStorage")],
+  ["jods/persist, async", (s: any, o: object) => persist(late, s, { key: "k", ...o }), web("localStorage")],
+] as const)("%s keeps a late save when someone types during the second look", async (_name, start, box) => {
+  const s: any = store({ name: "", address: "" });
+  stops.push(await start(s, { debounceMs: 5 }));
+  s.name = "Ann";
+  await hide();
+  await show();
+  await box.put('{"name":"Ann","address":"Main Street 1"}');
+  s.name = "Anna";
+  await wait(250);
+  expect(s).toMatchObject({ name: "Anna", address: "Main Street 1" });
+  expect(JSON.parse((await box.get())!)).toMatchObject({
     name: "Anna",
     address: "Main Street 1",
   });
@@ -452,7 +531,7 @@ it("jods/persist with a slow storage keeps a change made right after Back", asyn
   const back = show();
   s.name = "Anna"; // saved before the storage has answered
   await back;
-  await wait(80);
+  await wait(250);
   expect(s.name).toBe("Anna");
   expect(JSON.parse(localStorage.getItem("k")!).name).toBe("Anna");
 });
@@ -475,7 +554,7 @@ it("jods/persist with a slow storage saves what it took, when it saved old value
   text = '{"name":"Ann","address":"Main Street 1","note":""}'; // by the next page
   ms = 60;
   await show();
-  await wait(120);
+  await wait(250);
   const all = { name: "Ann", address: "Main Street 1", note: "waits" };
   expect(s).toMatchObject(all);
   expect(JSON.parse(text)).toMatchObject(all);
@@ -498,7 +577,7 @@ it("jods/persist with a slow storage adds an item once, when the read already ha
   const back = show();
   s.list.push(7);
   await back;
-  await wait(80);
+  await wait(250);
   expect(s.list).toEqual([7]);
   expect(JSON.parse(text).list).toEqual([7]);
 });
@@ -519,3 +598,409 @@ it("jods/persist with several stores: each gets its own keys", async () => {
   await show();
   expect(JSON.parse(JSON.stringify([one, two]))).toEqual([{ a: 1 }, { b: 2, list: [1, 9] }]);
 });
+
+const lateBox = {
+  idb,
+  full: web("localStorage"),
+};
+const lateStart = {
+  idb: (s: any, o: object) => persistIndexedDB(s, "k", o),
+  full: (s: any, o: object) => persist(localStorage, s, { key: "k", ...o }),
+  async: (s: any, o: object) => persist(late, s, { key: "k", ...o }),
+} as const;
+
+/** Back, then a late save from the next page, then a local edit still inside the 200 ms look. */
+const duringLook = async (
+  kind: keyof typeof lateStart,
+  o: object = { debounceMs: 5 }
+) => {
+  const s: any = store({ name: "", address: "" });
+  const stop = await lateStart[kind](s, o);
+  s.name = "Ann";
+  await hide();
+  await show();
+  const box = kind == "idb" ? lateBox.idb : lateBox.full;
+  await box.put('{"name":"Ann","address":"Main Street 1"}');
+  s.name = "Anna";
+  return { s, stop, box };
+};
+
+it.each([
+  ["idb", "pagehide"],
+  ["idb", "hidden"],
+  ["idb", "stop"],
+  ["full", "pagehide"],
+  ["full", "hidden"],
+  ["full", "stop"],
+  ["async", "pagehide"],
+  ["async", "hidden"],
+  ["async", "stop"],
+] as const)("%s loads a late save before %s during the second look", async (kind, how) => {
+  const { s, stop, box } = await duringLook(kind);
+  if (how == "pagehide") window.dispatchEvent(new Event("pagehide"));
+  else if (how == "hidden") hidden(true);
+  else stop();
+  if (how != "stop") stops.push(stop);
+  await wait(40);
+  expect(JSON.parse((await box.get())!)).toMatchObject({
+    name: "Anna",
+    address: "Main Street 1",
+  });
+  if (how != "stop") expect(s).toMatchObject({ name: "Anna", address: "Main Street 1" });
+});
+
+it("async stop() during the second look, then a clear, removes the save timer and leave listeners", async () => {
+  const s: any = store({ name: "", address: "" });
+  const stop = (await lateStart.async(s, { debounceMs: 80 })) as () => void;
+  s.name = "Ann";
+  await hide();
+  await show();
+  localStorage.setItem("k", '{"name":"Ann","address":"Main Street 1"}');
+  const add = vi.spyOn(window, "addEventListener");
+  const remove = vi.spyOn(window, "removeEventListener");
+  const calls = (spy: { mock: { calls: any[][] } }, type: string) =>
+    spy.mock.calls.filter(([name]) => name === type).length;
+  const set = vi.spyOn(globalThis, "setTimeout");
+  s.name = "Anna";
+  const saveTimer = set.mock.results.at(-1)?.value;
+  const clear = vi.spyOn(globalThis, "clearTimeout");
+  stop();
+  await clearPersisted(late, "k");
+  await wait(30);
+  expect(saveTimer).toBeTruthy();
+  expect(clear).toHaveBeenCalledWith(saveTimer);
+  expect(calls(remove, "pagehide")).toBeGreaterThanOrEqual(calls(add, "pagehide"));
+  expect(calls(remove, "visibilitychange")).toBeGreaterThanOrEqual(calls(add, "visibilitychange"));
+  expect(localStorage.getItem("k")).toBeFalsy();
+});
+
+it("async clear after the second read started keeps the clear, saves a pending write once, and removes the timer and leave listeners", async () => {
+  const waits: Array<() => void> = [];
+  let hold = false;
+  const gated = {
+    getItem: async (k: string) => {
+      const value = localStorage.getItem(k);
+      if (hold && k === "k") await new Promise<void>((resolve) => waits.push(resolve));
+      return value;
+    },
+    setItem: async (k: string, v: string) => localStorage.setItem(k, v),
+    removeItem: async (k: string) => localStorage.removeItem(k),
+  };
+  const release = async () => {
+    await wait(0);
+    waits.shift()?.();
+    await wait(0);
+  };
+  const run = async (clear: boolean) => {
+    localStorage.clear();
+    const s: any = store({ name: "", address: "" });
+    const stop = (await persist(gated, s, { key: "k", debounceMs: 80 })) as () => void;
+    s.name = "Ann";
+    await hide();
+    await show();
+    localStorage.setItem("k", '{"name":"Ann","address":"Main Street 1"}');
+    const held = new Set<string>();
+    const add = window.addEventListener.bind(window);
+    const drop = window.removeEventListener.bind(window);
+    vi.spyOn(window, "addEventListener").mockImplementation((type, fn, opt) => {
+      if (type === "pagehide" || type === "visibilitychange") held.add(type);
+      return add(type, fn as any, opt as any);
+    });
+    vi.spyOn(window, "removeEventListener").mockImplementation((type, fn, opt) => {
+      if (type === "pagehide" || type === "visibilitychange") held.delete(type);
+      return drop(type, fn as any, opt as any);
+    });
+    const set = vi.spyOn(globalThis, "setTimeout");
+    s.name = "Anna";
+    const saveTimer = set.mock.results.at(-1)?.value;
+    const cleared = vi.spyOn(globalThis, "clearTimeout");
+    const put = vi.spyOn(gated, "setItem");
+    hold = true;
+    stop();
+    await release(); // the look read started, then finished, so the second read can start
+    expect(waits.length).toBe(1);
+    if (clear) await clearPersisted(gated, "k");
+    hold = false; // the read already in flight still returns the value from before the clear
+    await release();
+    await wait(20);
+    expect(saveTimer).toBeTruthy();
+    expect(cleared).toHaveBeenCalledWith(saveTimer);
+    expect([...held]).toEqual([]);
+    if (clear) {
+      expect(put).not.toHaveBeenCalled();
+      expect(localStorage.getItem("k")).toBeFalsy();
+    } else {
+      expect(put).toHaveBeenCalledTimes(1);
+      expect(JSON.parse(localStorage.getItem("k")!)).toMatchObject({ name: "Anna" });
+    }
+    vi.restoreAllMocks();
+  };
+
+  await run(true);
+  await run(false);
+});
+
+it("async clear after an idle persist on the same key stops does not restore the first save", async () => {
+  const slow = {
+    getItem: async (k: string) => (await wait(1), localStorage.getItem(k)),
+    setItem: async (k: string, v: string) => (await wait(1), localStorage.setItem(k, v)),
+    removeItem: async (k: string) => (await wait(5), localStorage.removeItem(k)),
+  };
+  const a: any = store({ name: "", address: "" });
+  const stopA = (await persist(slow, a, { key: "k", debounceMs: 80 })) as () => void;
+  const b: any = store({ name: "", address: "" });
+  const stopB = (await persist(slow, b, { key: "k", debounceMs: 80 })) as () => void;
+  a.name = "Ann";
+  await hide();
+  await show();
+  localStorage.setItem("k", '{"name":"Ann","address":"Main Street 1"}');
+  a.name = "Anna";
+  stopA();
+  stopB();
+  await clearPersisted(slow, "k");
+  expect(localStorage.getItem("k")).toBeFalsy();
+  await wait(30);
+  expect(localStorage.getItem("k")).toBeFalsy();
+});
+
+it("async clear after a remount stops does not restore the save from before the remount", async () => {
+  const slow = {
+    getItem: async (k: string) => (await wait(1), localStorage.getItem(k)),
+    setItem: async (k: string, v: string) => (await wait(1), localStorage.setItem(k, v)),
+    removeItem: async (k: string) => (await wait(5), localStorage.removeItem(k)),
+  };
+  const a: any = store({ name: "", address: "" });
+  const stopA = (await persist(slow, a, { key: "k", debounceMs: 80 })) as () => void;
+  a.name = "Ann";
+  await hide();
+  await show();
+  localStorage.setItem("k", '{"name":"Ann","address":"Main Street 1"}');
+  a.name = "Anna";
+  stopA();
+  const b: any = store({ name: "", address: "" });
+  const stopB = (await persist(slow, b, { key: "k", debounceMs: 80 })) as () => void;
+  stopB();
+  await clearPersisted(slow, "k");
+  expect(localStorage.getItem("k")).toBeFalsy();
+  await wait(30);
+  expect(localStorage.getItem("k")).toBeFalsy();
+});
+
+it("async clear with a slow remove does not restore the cleared value", async () => {
+  const slow = {
+    getItem: async (k: string) => (await wait(1), localStorage.getItem(k)),
+    setItem: async (k: string, v: string) => (await wait(1), localStorage.setItem(k, v)),
+    removeItem: async (k: string) => (await wait(5), localStorage.removeItem(k)),
+  };
+  const s: any = store({ name: "", address: "" });
+  const stop = (await persist(slow, s, { key: "k", debounceMs: 80 })) as () => void;
+  s.name = "Ann";
+  await hide();
+  await show();
+  localStorage.setItem("k", '{"name":"Ann","address":"Main Street 1"}');
+  s.name = "Anna";
+  stop();
+  await clearPersisted(slow, "k");
+  expect(localStorage.getItem("k")).toBeFalsy();
+  await wait(30);
+  expect(localStorage.getItem("k")).toBeFalsy();
+});
+
+it.each(["full", "async"] as const)(
+  "%s stop() twice during the second look saves once and calls onSave once",
+  async (kind) => {
+    const onSave = vi.fn();
+    const s: any = store({ name: "", address: "" });
+    const stop = (await lateStart[kind](s, { debounceMs: 80, onSave })) as () => void;
+    s.name = "Ann";
+    await hide();
+    await show();
+    localStorage.setItem("k", '{"name":"Ann","address":"Main Street 1"}');
+    const put = vi.spyOn(kind == "async" ? late : Storage.prototype, "setItem");
+    s.name = "Anna";
+    onSave.mockClear();
+    stop();
+    stop();
+    await wait(40);
+    expect(put.mock.calls.filter(([key]) => key === "k")).toHaveLength(1);
+    expect(onSave).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(localStorage.getItem("k")!)).toMatchObject({ name: "Anna" });
+  }
+);
+
+it.each(["full", "async", "idb"] as const)(
+  "%s stop() during the second look, then a clear, stays cleared",
+  async (kind) => {
+    const { stop, box } = await duringLook(kind);
+    stop();
+    if (kind == "idb") await idb.del();
+    else if (kind == "async") await clearPersisted(late, "k");
+    else clearPersisted(localStorage, "k");
+    await wait(40);
+    expect(await box.get()).toBeFalsy();
+  }
+);
+
+it.each([
+  ["full", "pagehide"],
+  ["full", "hidden"],
+  ["full", "stop"],
+  ["async", "pagehide"],
+  ["async", "hidden"],
+  ["async", "stop"],
+] as const)(
+  "%s %s during the second look with nothing typed does not save again",
+  async (kind, how) => {
+    const s: any = store({ name: "", address: "" });
+    const stop = (await lateStart[kind](s, { debounceMs: 5 })) as () => void;
+    if (how != "stop") stops.push(stop);
+    s.name = "Ann";
+    await hide();
+    await show();
+    localStorage.setItem("k", '{"name":"Ann","address":"Main Street 1"}');
+    const put = vi.spyOn(kind == "async" ? late : localStorage, "setItem");
+    if (how == "pagehide") window.dispatchEvent(new Event("pagehide"));
+    else if (how == "hidden") hidden(true);
+    else stop();
+    await wait(40);
+    expect(put).not.toHaveBeenCalled();
+    expect(JSON.parse(localStorage.getItem("k")!)).toEqual({
+      name: "Ann",
+      address: "Main Street 1",
+    });
+  }
+);
+
+it("jods/persist with async storage reports a quota error once on pagehide during the second look", async () => {
+  const onError = vi.fn();
+  const { stop } = await duringLook("async", { debounceMs: 5, onError });
+  stops.push(stop);
+  const put = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+    throw new DOMException("full", "QuotaExceededError");
+  });
+  window.dispatchEvent(new Event("pagehide"));
+  await wait(40);
+  put.mockRestore();
+  expect(onError).toHaveBeenCalledTimes(1);
+});
+
+it.each([
+  ["idb", "pagehide"],
+  ["idb", "hidden"],
+  ["idb", "stop"],
+  ["idb", "timer"],
+  ["full", "pagehide"],
+  ["full", "hidden"],
+  ["full", "stop"],
+  ["async", "pagehide"],
+  ["async", "hidden"],
+  ["async", "stop"],
+] as const)(
+  "%s keeps a later edit when the same key changed during the second look, then %s",
+  async (kind, how) => {
+    const s: any = store({ name: "", address: "" });
+    const stop = await lateStart[kind](s, { debounceMs: 5 });
+    s.name = "Ann";
+    await hide();
+    await show();
+    const box = kind == "idb" ? lateBox.idb : lateBox.full;
+    await box.put('{"name":"Bob","address":"Main Street 1"}');
+    s.name = "Anna";
+    if (how == "pagehide") window.dispatchEvent(new Event("pagehide"));
+    else if (how == "hidden") hidden(true);
+    else if (how == "stop") stop();
+    if (how != "stop") stops.push(stop);
+    await wait(how == "timer" ? 250 : 40);
+    expect(JSON.parse((await box.get())!)).toMatchObject({
+      name: "Anna",
+      address: "Main Street 1",
+    });
+    if (how != "stop") expect(s).toMatchObject({ name: "Anna", address: "Main Street 1" });
+  }
+);
+
+it.each(["full", "async"] as const)(
+  "%s pagehide during the second look with nothing typed still saves a later edit",
+  async (kind) => {
+    const s: any = store({ name: "", address: "" });
+    const stop = (await lateStart[kind](s, { debounceMs: 5 })) as () => void;
+    stops.push(stop);
+    s.name = "Ann";
+    await hide();
+    await show();
+    localStorage.setItem("k", '{"name":"Ann","address":"Main Street 1"}');
+    window.dispatchEvent(new Event("pagehide"));
+    await wait(40);
+    s.name = "AfterPagehide";
+    await wait(40);
+    expect(JSON.parse(localStorage.getItem("k")!)).toMatchObject({ name: "AfterPagehide" });
+  }
+);
+
+it.each(["full", "async", "idb"] as const)(
+  "%s stop() during the second look on empty storage keeps the first save",
+  async (kind) => {
+    const s: any = store({ name: "", address: "" });
+    const stop = await lateStart[kind](s, { debounceMs: 50 });
+    await hide();
+    await show();
+    s.name = "Ann";
+    stop();
+    await wait(40);
+    const box = kind == "idb" ? lateBox.idb : lateBox.full;
+    expect(JSON.parse((await box.get())!)).toMatchObject({ name: "Ann" });
+  }
+);
+
+it.each(["pagehide", "hidden"] as const)(
+  "idb %s then stop() during the second look keeps the late save",
+  async (how) => {
+    const { s, stop, box } = await duringLook("idb");
+    if (how == "pagehide") window.dispatchEvent(new Event("pagehide"));
+    else hidden(true);
+    stop();
+    await wait(40);
+    expect(JSON.parse((await box.get())!)).toMatchObject({
+      name: "Anna",
+      address: "Main Street 1",
+    });
+    expect(s.name).toBe("Anna");
+  }
+);
+
+it("session stop() during the second look clears the look timer", async () => {
+  const s: any = store({ name: "", address: "" });
+  const stop = persistSession(s, "k", { debounceMs: 5 }) as () => void;
+  s.name = "Ann";
+  await hide();
+  let lookTimer: any;
+  const start = globalThis.setTimeout.bind(globalThis);
+  vi.spyOn(globalThis, "setTimeout").mockImplementation(((fn: any, ms?: any, ...args: any[]) => {
+    const id = start(fn, ms, ...args);
+    if (ms == 200) lookTimer = id;
+    return id;
+  }) as typeof setTimeout);
+  await show();
+  const clear = vi.spyOn(globalThis, "clearTimeout");
+  stop();
+  expect(lookTimer).toBeTruthy();
+  expect(clear).toHaveBeenCalledWith(lookTimer);
+});
+
+it.each(["full", "async"] as const)(
+  "%s hidden during the second look does not look again at 200 ms",
+  async (kind) => {
+    const s: any = store({ name: "", address: "" });
+    const stop = (await lateStart[kind](s, { debounceMs: 5 })) as () => void;
+    stops.push(stop);
+    s.name = "Ann";
+    await hide();
+    await show();
+    localStorage.setItem("k", '{"name":"Ann","address":"Main Street 1"}');
+    hidden(true);
+    await wait(40);
+    localStorage.setItem("k", '{"name":"Later","address":"Oak"}');
+    await wait(250);
+    expect(s).toMatchObject({ name: "Ann", address: "Main Street 1" });
+  }
+);

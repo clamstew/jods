@@ -310,7 +310,13 @@ export function createDebouncedSave<T>(
   options: PersistOptions<T>,
   handleError: (err: Error, op: PersistOperation) => void,
   stores: Store<any>[]
-): ((state: VersionedState<T>) => void) & { flush: () => void; look?: () => void } {
+): ((state: VersionedState<T>) => void) & {
+  flush: (end?: any) => void;
+  k?: (end?: boolean) => void; // short: look
+  h?: boolean; // short: hold
+  p?: boolean; // short: pending
+  a?: (on?: boolean) => void; // a: arm
+} {
   let saveTimer: ReturnType<typeof setTimeout> | undefined;
   let pendingState: VersionedState<T> | null = null;
   const debounceMs = options.debounceMs ?? options.throttleMs ?? 100;
@@ -349,17 +355,25 @@ export function createDebouncedSave<T>(
   // The page may close before the timer fires. A phone can also end a page it
   // has hidden without `pagehide`, so save when it is hidden too. Not when it is shown
   // again: after the Back button it first looks at the storage, or it would save old values.
-  const hide = () => document.hidden && flush();
-  const onLeave = (call: "addEventListener" | "removeEventListener"): void => {
+  const hide = (event?: any) => document.hidden && flush(event);
+  const onLeave = (on?: boolean): void => {
+    const call = on ? "addEventListener" : "removeEventListener";
     globalThis[call]?.("pagehide", flush);
     globalThis[call]?.("visibilitychange", hide);
   };
 
-  const flush = (): void => {
+  const flush = (end?: any): void => {
+    // During the 200 ms look a save would put old keys back over a late save.
+    // The look keeps the hold until the read finishes, then saves a waiting write.
+    if (schedule.h) {
+      if (end) schedule.k?.(true);
+      return;
+    }
     clearTimeout(saveTimer);
     saveTimer = undefined;
-    onLeave("removeEventListener");
-    if (!pendingState) return;
+    onLeave();
+    if (!pendingState || !schedule.p) return;
+    schedule.p = false;
 
     const state = pendingState;
     pendingState = null;
@@ -370,17 +384,25 @@ export function createDebouncedSave<T>(
     }
   };
 
-  const schedule = (state: VersionedState<T>): void => {
+  const schedule: ((state: VersionedState<T>) => void) & {
+    flush: (end?: any) => void;
+    k?: (end?: boolean) => void; // short: look
+    h?: boolean; // short: hold
+    p?: boolean; // short: pending
+    a?: (on?: boolean) => void; // a: arm
+  } = (state: VersionedState<T>): void => {
     pendingState = state;
+    schedule.p = true;
 
     // A throttle keeps the first timer, so steady writes can't put off the save
     if (saveTimer && options.throttleMs === debounceMs) return;
     clearTimeout(saveTimer);
     saveTimer = setTimeout(flush, debounceMs);
-    onLeave("addEventListener");
+    onLeave(true);
   };
 
   schedule.flush = flush;
+  schedule.a = onLeave;
   return schedule;
 }
 
