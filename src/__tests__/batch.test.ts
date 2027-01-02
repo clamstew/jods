@@ -502,15 +502,14 @@ describe("batch operations", () => {
     flush();
     expect(seen).toEqual([0, 1]);
 
+    // Lazy scan moves proxy trap errors from store() to the first interaction,
+    // so beginBatch(manual) throws when it inspects the store root.
     const beginFail = failing();
     const manual = store({ obj: beginFail.obj, x: 0 });
     beginFail.arm();
-    beginBatch(manual);
-    flush();
     expect(() => {
-      manual.obj.a = 2;
+      beginBatch(manual);
     }).toThrow("copy");
-    commitBatch();
     flush();
     expect(isBatchActive()).toBe(false);
     const afterBegin = store({ count: 0 });
@@ -518,9 +517,13 @@ describe("batch operations", () => {
     follow(afterBegin, (state) => {
       beginSeen.push(state.count);
     });
-    afterBegin.count = 1;
+    batch(afterBegin, () => {
+      afterBegin.count = 1;
+    });
+    afterBegin.count = 2;
     flush();
-    expect(beginSeen).toEqual([0, 1]);
+    expect(isBatchActive()).toBe(false);
+    expect(beginSeen).toEqual([0, 1, 2]);
   });
 
   it("keeps notifying after a caught inner batch throw", () => {

@@ -4,13 +4,13 @@
     "path": "dist/index.js",
     "import": "{ store }",
     "gzip": true,
-    "limit": "2.51 kB"
+    "limit": "2.53 kB"
   },
   {
     "name": "full main entry",
     "path": "dist/index.js",
     "gzip": true,
-    "limit": "3.96 kB"
+    "limit": "3.97 kB"
   },
   {
     "name": "a page: store, element and html",
@@ -21,7 +21,7 @@
       "dist/html.js": "{ html }"
     },
     "gzip": true,
-    "limit": "7.33 kB"
+    "limit": "7.35 kB"
   },
   {
     "name": "history entry",
@@ -38,14 +38,14 @@
       "dist/history.js": "*"
     },
     "gzip": true,
-    "limit": "4.67 kB"
+    "limit": "4.70 kB"
   },
   {
     "name": "live entry",
     "path": "dist/live.js",
     "import": "*",
     "gzip": true,
-    "limit": "10.31 kB"
+    "limit": "10.32 kB"
   },
   {
     "name": "live/server entry",
@@ -66,7 +66,7 @@
       "dist/live.js": "{ persist, sync }"
     },
     "gzip": true,
-    "limit": "12.34 kB"
+    "limit": "12.37 kB"
   },
   {
     "name": "stream entry",
@@ -80,7 +80,7 @@
     "path": "dist/web.js",
     "import": "{ store, JodsElement, html }",
     "gzip": true,
-    "limit": "7.32 kB"
+    "limit": "7.35 kB"
   },
   {
     "name": "element entry",
@@ -99,7 +99,7 @@
       "react-dom",
       "react/jsx-runtime"
     ],
-    "limit": "5.17 kB"
+    "limit": "5.19 kB"
   },
   {
     "name": "preact entry",
@@ -111,7 +111,7 @@
       "preact/hooks",
       "preact/jsx-runtime"
     ],
-    "limit": "4.54 kB"
+    "limit": "4.57 kB"
   },
   {
     "name": "h entry",
