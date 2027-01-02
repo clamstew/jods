@@ -18,3 +18,15 @@ it("the Back second look is named 6.2.8 in each language", () => {
     expect(text, file).not.toMatch(/À partir de la 6\.2,.{0,80}200 ms/);
   }
 });
+
+it("the 6.2.9 look-before-leave note is in each language", () => {
+  const pages = [
+    ["docs/docs/state-persistence.md", "From 6.2.9 on"],
+    ["docs/docs/upgrading.md", "From 6.2.9 on"],
+    ["docs/i18n/es/docusaurus-plugin-content-docs/current/state-persistence.md", "Desde la 6.2.9"],
+    ["docs/i18n/es/docusaurus-plugin-content-docs/current/upgrading.md", "Desde la 6.2.9"],
+    ["docs/i18n/fr/docusaurus-plugin-content-docs/current/state-persistence.md", "À partir de la 6.2.9"],
+    ["docs/i18n/fr/docusaurus-plugin-content-docs/current/upgrading.md", "À partir de la 6.2.9"],
+  ] as const;
+  for (const [file, named] of pages) expect(readFileSync(file, "utf8"), file).toContain(named);
+});

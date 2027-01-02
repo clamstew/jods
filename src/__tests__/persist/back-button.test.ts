@@ -124,6 +124,7 @@ describe.each(kinds)("%s after the Back button", (name, start, box) => {
     await show();
     window.dispatchEvent(Object.assign(new Event("pagehide"), { persisted: true }));
     hidden(true);
+    await wait();
     await box.put('{"name":"Ann","address":"Main Street 1"}');
     await wait(250);
     expect(s.address).toBe("");
@@ -134,6 +135,7 @@ describe.each(kinds)("%s after the Back button", (name, start, box) => {
     await hide();
     await show();
     stops.pop()!();
+    await wait();
     await box.put('{"name":"Ann","address":"Oak Street 2"}');
     await wait(250);
     expect(again.address).toBe("");
@@ -150,7 +152,7 @@ describe.each(kinds)("%s after the Back button", (name, start, box) => {
     if (name.endsWith("/local")) expect(s.address).toBe("");
     else expect(s.address).toBe("Main Street 1");
     s.name = "Anna";
-    await wait(name === "jods/persist/session" ? 250 : 30);
+    await wait(name.endsWith("/local") ? 30 : 250);
     if (!name.endsWith("/local"))
       expect(await stored()).toEqual({ name: "Anna", address: "Main Street 1" });
   });
@@ -164,7 +166,7 @@ describe.each(kinds)("%s after the Back button", (name, start, box) => {
     await show();
     expect(s.address).toBe("Main Street 1");
     s.name = "Anna";
-    await wait(name === "jods/persist/session" ? 250 : 30);
+    await wait(name.endsWith("/local") ? 30 : 250);
     expect(await stored()).toEqual({ name: "Anna", address: "Main Street 1" });
   });
 
@@ -175,7 +177,7 @@ describe.each(kinds)("%s after the Back button", (name, start, box) => {
     await show();
     expect(s.address).toBe("Main Street 1");
     s.name = "Ann";
-    await wait(name === "jods/persist/session" ? 250 : 30);
+    await wait(name.endsWith("/local") ? 30 : 250);
     expect(await stored()).toEqual({ name: "Ann", address: "Main Street 1" });
   });
 
@@ -191,7 +193,7 @@ describe.each(kinds)("%s after the Back button", (name, start, box) => {
     const shown = show();
     s.name = "Anna";
     await shown;
-    await wait(name === "jods/persist/session" ? 250 : 30);
+    await wait(name.endsWith("/local") ? 30 : 250);
     expect({ ...s }).toEqual({ name: "Anna", address: "Main Street 1" });
     expect(await stored()).toEqual({ name: "Anna", address: "Main Street 1" });
   });
@@ -300,7 +302,7 @@ describe.each(kinds)("%s after the Back button", (name, start, box) => {
     const back = show();
     for (const end = Date.now() + 20; Date.now() < end; ); // now its timer is due
     await back;
-    await wait();
+    await wait(name.endsWith("/local") || name.endsWith("/session") ? 30 : 250);
     // session saves first, as in 4.9.0
     const address = name === "jods/persist/session" ? "" : "Main Street 1";
     const all = { note: "waits", name: "Ann", address };
@@ -396,7 +398,7 @@ describe.each(kinds)("%s after the Back button", (name, start, box) => {
     await show();
     expect(migrate).not.toHaveBeenCalled();
     s.name = "Anna";
-    await wait(name === "jods/persist/session" ? 250 : 30);
+    await wait(name.endsWith("/local") ? 30 : 250);
     expect(await stored()).toEqual({ name: "Anna", address: "", version: 1 });
     expect(await box.get("k.backup")).toBe('{"names":["Ann"],"version":2}');
   });
@@ -413,6 +415,71 @@ it("jods/persist/session keeps a late save when someone types during the second 
   await wait(250);
   expect(s).toMatchObject({ name: "Anna", address: "Main Street 1" });
   expect(JSON.parse(sessionStorage.getItem("k")!)).toEqual({
+    name: "Anna",
+    address: "Main Street 1",
+  });
+});
+
+/** Leave during the 200 ms look, after a late save and a held write. */
+const leaveDuringLook = async (how: "pagehide" | "hidden" | "stop") => {
+  const s: any = store({ name: "", address: "" });
+  const stop = persistSession(s, "k", { debounceMs: 5 });
+  if (how != "stop") stops.push(stop);
+  s.name = "Ann";
+  await hide();
+  await show();
+  sessionStorage.setItem("k", '{"name":"Ann","address":"Main Street 1"}');
+  s.name = "Anna";
+  if (how == "pagehide") window.dispatchEvent(new Event("pagehide"));
+  else if (how == "hidden") hidden(true);
+  else stop();
+  await wait();
+  return s;
+};
+
+it.each(["pagehide", "hidden", "stop"] as const)(
+  "jods/persist/session loads a late save before %s during the second look",
+  async (how) => {
+    const s = await leaveDuringLook(how);
+    expect(JSON.parse(sessionStorage.getItem("k")!)).toEqual({
+      name: "Anna",
+      address: "Main Street 1",
+    });
+    if (how != "stop") expect(s).toMatchObject({ name: "Anna", address: "Main Street 1" });
+  }
+);
+
+it("jods/persist/session keeps a later edit when the same key changed during the second look", async () => {
+  const s: any = store({ name: "", address: "" });
+  stops.push(persistSession(s, "k", { debounceMs: 5 }));
+  s.name = "Ann";
+  await hide();
+  await show();
+  sessionStorage.setItem("k", '{"name":"Bob","address":"Main Street 1"}');
+  s.name = "Anna";
+  await wait(250);
+  expect(s).toMatchObject({ name: "Anna", address: "Main Street 1" });
+  expect(JSON.parse(sessionStorage.getItem("k")!)).toEqual({
+    name: "Anna",
+    address: "Main Street 1",
+  });
+});
+
+it.each([
+  ["jods/persist/indexeddb", (s: any, o: object) => persistIndexedDB(s, "k", o), idb],
+  ["jods/persist", (s: any, o: object) => persist(localStorage, s, { key: "k", ...o }), web("localStorage")],
+  ["jods/persist, async", (s: any, o: object) => persist(late, s, { key: "k", ...o }), web("localStorage")],
+] as const)("%s keeps a late save when someone types during the second look", async (_name, start, box) => {
+  const s: any = store({ name: "", address: "" });
+  stops.push(await start(s, { debounceMs: 5 }));
+  s.name = "Ann";
+  await hide();
+  await show();
+  await box.put('{"name":"Ann","address":"Main Street 1"}');
+  s.name = "Anna";
+  await wait(250);
+  expect(s).toMatchObject({ name: "Anna", address: "Main Street 1" });
+  expect(JSON.parse((await box.get())!)).toMatchObject({
     name: "Anna",
     address: "Main Street 1",
   });
@@ -452,7 +519,7 @@ it("jods/persist with a slow storage keeps a change made right after Back", asyn
   const back = show();
   s.name = "Anna"; // saved before the storage has answered
   await back;
-  await wait(80);
+  await wait(250);
   expect(s.name).toBe("Anna");
   expect(JSON.parse(localStorage.getItem("k")!).name).toBe("Anna");
 });
@@ -475,7 +542,7 @@ it("jods/persist with a slow storage saves what it took, when it saved old value
   text = '{"name":"Ann","address":"Main Street 1","note":""}'; // by the next page
   ms = 60;
   await show();
-  await wait(120);
+  await wait(250);
   const all = { name: "Ann", address: "Main Street 1", note: "waits" };
   expect(s).toMatchObject(all);
   expect(JSON.parse(text)).toMatchObject(all);
@@ -498,7 +565,7 @@ it("jods/persist with a slow storage adds an item once, when the read already ha
   const back = show();
   s.list.push(7);
   await back;
-  await wait(80);
+  await wait(250);
   expect(s.list).toEqual([7]);
   expect(JSON.parse(text).list).toEqual([7]);
 });

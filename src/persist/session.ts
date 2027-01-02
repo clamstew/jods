@@ -38,15 +38,17 @@ export function persist(
   let seen: any = {}; // seen: what was stored when this page last looked. 0: could not be loaded
   let unsub: any; // unsub: store unsubscribe. Not set yet in the first call, which is not about a change
   let timer: any; // timer: debounce handle, set as long as a change is not saved
-  let later: any; // later: second look after Back, in case the next page saved late
+  let later: any; // later: second look after Back, in case the next page saved late. 1 while merging
 
   // Saves a waiting change. If there is none, a page that comes back takes what another
   // page saved. The first call loads.
   const save = (event?: any): void => {
-    // Leaving the page ends the look, so a waiting write can still be saved
-    if (event && event.type != "pageshow") {
-      clearTimeout(later);
-      later = 0;
+    // Leaving the page ends the look. Load first, or a waiting write can replace a late save
+    if ((event?.type == "pagehide" || event?.type == "visibilitychange") && later) {
+      later = (clearTimeout(later), 0);
+      save({ persisted: 1 });
+      if (timer) save();
+      return;
     }
     const again: any = s;
     let wrote: any; // wrote: this call saved
@@ -73,18 +75,25 @@ export function persist(
           data = again ? 0 : o.migrate ? o.migrate(data) : {}; // no migrate: start fresh
         if (shape(data) == 1) {
           seen = JSON.parse(raw); // not `data`: the store takes the objects in it, and changes them
-          // Only what changed there: a value here can be one that could not be saved
+          // Only what changed there: a value here can be one that could not be saved,
+          // or one this page changed after it came back
+          later = 1; // hold the save that merge would start, or onSave runs twice
           merge(
             store,
             data,
             again,
-            (k) => drop(k) || JSON.stringify(data[k]) == JSON.stringify(old[k])
+            (k) =>
+              drop(k) ||
+              JSON.stringify(data[k]) == JSON.stringify(old[k]) ||
+              (unsub && k in old && JSON.stringify(store[k]) != JSON.stringify(old[k]))
           );
+          later = 0;
           timer = waits; // keep a write that waited for the look. Else a save could drop the next page
         }
       }
     } catch (err) {
       // Cut off, or `migrate` threw. Blocked storage says nothing: `s` is not set
+      if (later == 1) later = 0;
       if (s) {
         say?.(err);
         if (again) say = o.onError!; // the console only once
@@ -130,8 +139,8 @@ export function persist(
   listen(globalThis.addEventListener);
   return () => {
     listen(globalThis.removeEventListener);
-    clearTimeout(later);
-    later = 0;
+    if (later) save({ persisted: 1 });
+    later = (clearTimeout(later), 0);
     unsub();
     unsub = 0;
     save();

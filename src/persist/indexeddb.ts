@@ -138,7 +138,8 @@ export async function persist<T extends object>(
             event,
             (k) =>
               drop(k) ||
-              (event && (text(old[k]) == text(data[k]) || text(was[k]) != text(store[k as keyof T])))
+              (event &&
+                (text(old[k]) == text(data[k]) || text(was[k]) != text(store[k as keyof T])))
           );
           timer = waits; // that is stored already. A save could remove what another page saves now
         }
@@ -199,9 +200,10 @@ export async function persist<T extends object>(
         }
     })());
 
-  // flush: save a waiting write now
+  // flush: save a waiting write now. Not during the 200 ms look: that save would
+  // put old keys back over a late save
   const flush = (): void => {
-    if (timer && !busy) {
+    if (timer && !busy && !later) {
       timer = 0;
       save();
     }
@@ -209,9 +211,8 @@ export async function persist<T extends object>(
   await load();
   // leave: spill a waiting write with what was stored before it, then flush. WebKit can drop
   // the IndexedDB commit. Not over a text that could not be loaded: that needs its backup
-  const leave = (): void => {
-    clearTimeout(later);
-    later = 0;
+  const leave = (): any => {
+    if (later) return (later = (clearTimeout(later), 0)), load({ persisted: 1 }).then(leave, leave);
     try {
       if (timer && seen) sessionStorage[sk] = text(["" + last + id, snap()]);
     } catch {
@@ -238,7 +239,8 @@ export async function persist<T extends object>(
   // Back can show this page before the next page has saved. Look again a moment later.
   const shown = (event?: any) => (
     load(event),
-    event?.persisted && (clearTimeout(later), (later = setTimeout(() => on && load(event), 200)))
+    event?.persisted &&
+      (later = (clearTimeout(later), setTimeout(() => ((later = 0), on && load(event)), 200)))
   );
   const listen = (call: string): void => {
     const g: any = globalThis;
@@ -255,12 +257,13 @@ export async function persist<T extends object>(
 
   return () => {
     listen("removeEventListener");
-    clearTimeout(later);
-    later = 0;
+    const looking = later;
+    later = (clearTimeout(later), 0);
     on = 0;
     unsub();
     busy = 0;
-    flush();
+    if (looking) load({ persisted: 1 }).then(flush, flush);
+    else flush();
     if (pending) pending.then(close, close);
     else close();
   };

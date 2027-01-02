@@ -161,7 +161,7 @@ export function persist<T extends Record<string, any>>(
 
     // Save a waiting write now, so it is neither lost nor saved after the
     // app has moved on, for example to clearPersisted() on logout.
-    scheduleSave.flush();
+    scheduleSave.flush(1);
 
     // Unsubscribe all listeners
     unsubscribes.forEach((unsubscribe) => unsubscribe());
@@ -213,7 +213,21 @@ export function persist<T extends Record<string, any>>(
       });
       starting = false;
       // By way of the subscription, the store holds `look` as long as it exists
-      if (globalThis.WeakRef) unsubscribes.push(onBack((scheduleSave.look = look)));
+      if (globalThis.WeakRef)
+        unsubscribes.push(
+          onBack(
+            (scheduleSave.look = (end) => (
+              (scheduleSave.hold = !end),
+              look().then(() => {
+                if (end) {
+                  scheduleSave.hold = false;
+                  scheduleSave(current() as any);
+                  scheduleSave.flush();
+                }
+              })
+            ))
+          )
+        );
       debug.log("persist", `Set up subscriptions for ${stores.length} store(s)`);
     }
 
