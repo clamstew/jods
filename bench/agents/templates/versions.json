@@ -4,6 +4,8 @@
     "dependencies": { "jods": "4.6.0" },
     "main": "main.ts"
   },
+  "jods-seven": { "dependencies": { "jods": "7.0.0" }, "main": "main.ts" },
+  "jods-seven-h": { "dependencies": { "jods": "7.0.0" }, "main": "main.ts" },
   "jods-both": {
     "extends": "jods",
     "dependencies": { "jods": "4.6.0" },
