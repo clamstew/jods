@@ -21,6 +21,9 @@ export function isBatchActive(): boolean {
 }
 /** Runs `fn` and gives back its result. Everybody who listens hears of the writes in it at its end, and not after all of your code. */
 export function batch<R>(fn: () => R): R {
+  // Source only. The published build bakes NODE_ENV to production and drops this.
+  if (process.env.NODE_ENV !== "production" && typeof fn !== "function")
+    throw TypeError("batch() takes only a function: use batch(fn)");
   beginBatch();
   const mine = open;
   try {

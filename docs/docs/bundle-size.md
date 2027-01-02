@@ -32,9 +32,9 @@ Everything else:
 | `jods/html/hydrate` | +4.70 kB | Adopt matching server HTML | `html` |
 | `jods/h` | +287 B | A smaller way to make elements | `h` |
 | `jods/list` | +712 B | Lists that keep their rows | `reconcileList` |
-| `jods/batch` | +120 B | When it returns, the page is drawn | `batch` |
-| `jods/stream` | +1.60 kB | Events from a server into a store | `stream` |
-| `jods/i18n` | +840 B | Translations | `i18n` |
+| `jods/batch` | +68 B | When it returns, the page is drawn | `batch` |
+| `jods/stream` | +1.55 kB | Events from a server into a store | `stream` |
+| `jods/i18n` | +817 B | Translations | `i18n` |
 | `jods/zod` | +28 B | A short name for Zod | `j` |
 
 `computed`, `json` and `onUpdate` come from `jods`, like `store`. `diff` comes from `jods/diff`.
@@ -81,11 +81,11 @@ CI fails when an entry goes over its limit in [`.size-limit.json`](https://githu
 | `jods/h` | 424 B | 442 B |
 | `jods/list` | 831 B | 840 B |
 | `jods/history` | 3.18 kB | 3.19 kB |
-| `jods/batch` | 982 B | 993 B |
+| `jods/batch` | 894 B | 900 B |
 | `jods/live` | 10.31 kB | 10.32 kB |
 | `jods/live/server` | 9.06 kB | 9.08 kB |
-| `jods/stream` | 2.67 kB | 2.68 kB |
-| `jods/i18n` | 1.00 kB | 1020 B |
+| `jods/stream` | 2.59 kB | 2590 B |
+| `jods/i18n` | 975 B | 985 B |
 | `jods/diff` | 1.61 kB | 1.65 kB |
 | `jods/zod` | 100 B | none |
 

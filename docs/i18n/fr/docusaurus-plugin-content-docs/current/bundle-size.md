@@ -32,9 +32,9 @@ Tout le reste :
 | `jods/html/hydrate` | +4,70 ko | Adopter le HTML serveur correspondant | `html` |
 | `jods/h` | +287 o | Une façon plus petite de créer des éléments | `h` |
 | `jods/list` | +712 o | Des listes qui gardent leurs lignes | `reconcileList` |
-| `jods/batch` | +120 o | Quand il se termine, la page est à jour | `batch` |
-| `jods/stream` | +1,60 ko | Les événements d'un serveur vers un store | `stream` |
-| `jods/i18n` | +840 o | Traductions | `i18n` |
+| `jods/batch` | +68 o | Quand il se termine, la page est à jour | `batch` |
+| `jods/stream` | +1,55 ko | Les événements d'un serveur vers un store | `stream` |
+| `jods/i18n` | +817 o | Traductions | `i18n` |
 | `jods/zod` | +28 o | Un nom court pour Zod | `j` |
 
 `computed`, `json` et `onUpdate` viennent de `jods`, comme `store`. `diff` vient de `jods/diff`.
@@ -81,11 +81,11 @@ La CI échoue quand une entrée dépasse sa limite dans [`.size-limit.json`](htt
 | `jods/h` | 424 o | 442 o |
 | `jods/list` | 831 o | 840 o |
 | `jods/history` | 3,18 ko | 3,19 ko |
-| `jods/batch` | 982 o | 993 o |
+| `jods/batch` | 894 o | 900 o |
 | `jods/live` | 10,31 ko | 10,32 ko |
 | `jods/live/server` | 9,06 ko | 9,08 ko |
-| `jods/stream` | 2,67 ko | 2,68 ko |
-| `jods/i18n` | 1,00 ko | 1020 o |
+| `jods/stream` | 2,59 ko | 2590 o |
+| `jods/i18n` | 975 o | 985 o |
 | `jods/diff` | 1,61 ko | 1,65 ko |
 | `jods/zod` | 100 o | aucune |
 

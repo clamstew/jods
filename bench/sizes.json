@@ -16,9 +16,9 @@
     "jods/list": 712,
     "jods/history": 2107,
     "jods/live": 7760,
-    "jods/batch": 120,
-    "jods/stream": 1604,
-    "jods/i18n": 840,
+    "jods/batch": 68,
+    "jods/stream": 1552,
+    "jods/i18n": 817,
     "jods/zod": 28
   },
   "apps": {
@@ -35,7 +35,7 @@
     "jods/history": 3178,
     "jods/live": 10313,
     "jods/live/server": 9059,
-    "jods/stream": 2667,
+    "jods/stream": 2587,
     "jods/web": 7338,
     "jods/element": 2309,
     "jods/react": 5182,
@@ -44,9 +44,9 @@
     "jods/html": 3818,
     "jods/html/hydrate": 4876,
     "jods/list": 831,
-    "jods/batch": 982,
+    "jods/batch": 894,
     "jods/diff": 1612,
-    "jods/i18n": 1001,
+    "jods/i18n": 975,
     "jods/zod": 100
   },
   "others": {

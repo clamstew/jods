@@ -193,7 +193,7 @@ function isMade({ declared, isJods }: Snippet, id: string): boolean {
 }
 
 /** Functions of jods that take a store. */
-const TAKES_STORE = ["onUpdate", "json", "persist", "history", "sync", "serve", "batch"];
+const TAKES_STORE = ["onUpdate", "json", "persist", "history", "sync", "serve"];
 
 /**
  * The names that are surely a store of jods: made with its store(), or given to one of its

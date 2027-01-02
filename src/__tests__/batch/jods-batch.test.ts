@@ -18,6 +18,19 @@ describe("jods/batch", () => {
     vi.clearAllMocks();
   });
 
+  it("throws when the old batch(store, fn) call is used", () => {
+    const s = store({ count: 0 });
+    const fn = vi.fn();
+    expect(() => (batch as (store: unknown, fn: () => void) => void)(s, fn)).toThrow(
+      TypeError,
+    );
+    expect(() => (batch as (store: unknown, fn: () => void) => void)(s, fn)).toThrow(
+      "batch() takes only a function: use batch(fn)",
+    );
+    expect(fn).not.toHaveBeenCalled();
+    expect(isBatchActive()).toBe(false);
+  });
+
   it("coalesces writes in batch(fn) and returns the callback value", () => {
     const s = store({ count: 0, label: "a" });
     const sub = vi.fn();

@@ -180,9 +180,9 @@ More: [Bundle size](https://jods.run/bundle-size) · [API reference](https://jod
 | Subpath | Key exports | Adds (gzip) | Docs |
 | --- | --- | ---: | --- |
 | `jods` | `{ store }`, `computed`, `json`, `onUpdate` | **2.52 kB** with only `store` | [API](https://jods.run/api-reference) |
-| `jods/batch` | `batch`, `beginBatch`, `commitBatch` | +120 B | [Batch](https://jods.run/batch) |
+| `jods/batch` | `batch`, `beginBatch`, `commitBatch` | +68 B | [Batch](https://jods.run/batch) |
 | `jods/diff` | `diff` | +1.18 kB | [API](https://jods.run/api-reference#diff) |
-| `jods/i18n` | `i18n` | +840 B | [Localization](https://jods.run/i18n) |
+| `jods/i18n` | `i18n` | +817 B | [Localization](https://jods.run/i18n) |
 | `jods/element` | `JodsElement`, `define`, `ancestor` | +1.21 kB | [Web Components](https://jods.run/guides/web-components) |
 | `jods/html` | `html` | +3.67 kB | [Web Components](https://jods.run/guides/web-components) |
 | `jods/html/hydrate` | `html`, `render` | +4.70 kB | [Web Components](https://jods.run/guides/web-components-reference#static-hydrate) |
@@ -190,7 +190,7 @@ More: [Bundle size](https://jods.run/bundle-size) · [API reference](https://jod
 | `jods/list` | `reconcileList` | +712 B | [Web Components](https://jods.run/guides/web-components#lists-and-inputs) |
 | `jods/history` | `history` | +2.11 kB | [Time-travel](https://jods.run/time-travel-debugging) |
 | `jods/live` | `persist`, `sync` | +7.76 kB | [Share](https://jods.run/guides/save-and-share#with-everybody-else) |
-| `jods/stream` | `stream` | +1.60 kB | [Streaming](https://jods.run/streaming) |
+| `jods/stream` | `stream` | +1.55 kB | [Streaming](https://jods.run/streaming) |
 | `jods/zod` | `j`, `jod` (peer: `zod`) | +28 B | [Zod](https://jods.run/zod-integration) |
 | `jods/react` | `useJods` | +1.36 kB | [Frameworks](https://jods.run/guides/framework-integrations) |
 | `jods/preact` | `useJods` | +592 B | [Frameworks](https://jods.run/guides/framework-integrations) |
