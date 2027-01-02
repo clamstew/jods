@@ -89,26 +89,6 @@ flush();
 | `jobs.shift() === job`, ou `structuredClone(jobs.shift())` | Ce que renvoient `shift()`, `pop()` et `splice()` fait toujours partie du store, comme `jobs[0]`. Vous pouvez le modifier et le remettre. Comparez un `id`, et prenez `json(row)` pour une copie |
 | `store()` avec un Proxy imbriqué dont les pièges lèvent une erreur | Dans la compilation de production, `store()` revient. L'erreur vient du premier usage du store |
 
-### `batch()` et `beginBatch()` ne prennent pas de store {#batch-no-store}
-
-Dans la version 6, `batch()` et `beginBatch()` prenaient un store. Cet argument était seulement vérifié. Il devait être la racine d'un store. Un lot couvrait déjà tous les stores écrits dedans. Retirer l'argument ne change rien à l'exécution. Le TypeError `batch expects a jods store root` a disparu. `commitBatch()` n'a jamais pris de store.
-
-```js
-// version 6
-batch(cart, () => {
-  cart.items = [];
-});
-beginBatch(cart);
-```
-
-```js
-// 7.0
-batch(() => {
-  cart.items = [];
-});
-beginBatch();
-```
-
 En production, `store()` copie les propriétés de la racine et attend le premier usage, comme une lecture, une écriture, `onUpdate()` ou `json()`, pour inspecter l'état imbriqué tel qu'il est alors. Le premier usage copie les objets gelés ou scellés et lie les stores imbriqués, et c'est alors que sortent les erreurs d'inspection des proxies imbriqués, tandis que les erreurs de lecture des propriétés de la racine se produisent encore dans `store()`. Les getters des index d'un tableau, et des objets gelés ou scellés, s'exécutent au premier usage. Les getters des autres objets ne s'exécutent pas. Dans une compilation qui garde les contrôles de développement, le contrôle de sérialisation s'exécute dans `store()`, et un piège imbriqué ou un getter de tableau qu'il lit peut y lever une erreur. Les compilations publiées n'incluent pas ce contrôle.
 
 Dans la compilation de développement, `store()` regarde le nouveau store, et ce regard est le premier usage. Si l'inspection lève une erreur, ce regard ne la relève pas.
@@ -190,6 +170,26 @@ todos.a = 1;
 flush();
 todos.b = 1; // n'exécute pas le callback : cette exécution ne lit que a
 flush();
+```
+
+### `batch()` et `beginBatch()` ne prennent pas de store {#batch-no-store}
+
+Dans la version 6, `batch()` et `beginBatch()` prenaient un store. Cet argument était seulement vérifié. Il devait être la racine d'un store. Un lot couvrait déjà tous les stores écrits dedans. Retirer l'argument ne change rien à l'exécution. Le TypeError `batch expects a jods store root` a disparu. `commitBatch()` n'a jamais pris de store.
+
+```js
+// version 6
+batch(cart, () => {
+  cart.items = [];
+});
+beginBatch(cart);
+```
+
+```js
+// 7.0
+batch(() => {
+  cart.items = [];
+});
+beginBatch();
 ```
 
 ### Sauter la première exécution {#skip-first}
