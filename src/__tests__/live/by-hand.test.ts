@@ -16,3 +16,9 @@ for (const [script, least] of [["by-hand.mjs", 24], ["connection.mjs", 100]] as 
     for (const line of lines) it(line.split("\n")[0].replace(/^(ok|WRONG)\s+/, ""), () => void expect(line).toMatch(/^ok /));
   });
 }
+
+it("keeps the later write when the reconnect clock does not move", () => {
+  const lines = spawnSync("node", ["--input-type=module", "-e", 'Date.now = () => 1800000000000; await import("./connection.mjs");'], { cwd: dir, encoding: "utf8", maxBuffer: 1e8 }).stdout.split(/\n(?=ok |WRONG )/);
+  const line = lines.find((text) => text.includes("then it is there again: everybody has the same, also what was written into it meanwhile"));
+  expect(line).toMatch(/^ok /);
+});

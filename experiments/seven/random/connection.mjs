@@ -203,7 +203,8 @@ for (const which of [0, 1, 2]) { // One line on the device is damaged. The other
     const server = store(structuredClone(start)), net = { up: true, server }, late = { up: true, server }, a = page(net, start), b = page(late, start); run();
     const back = async (x) => { while (!x.link.open) await wait(50), run(); };
     net.up = false; cut(); delete server.user; await back(b); late.up = false; cut();
-    b.s.user = { name: "Dewey", city: "Elm" }; flush(); await wait(2); a.s.user.name = "Ada"; flush();
+    b.s.user = { name: "Dewey", city: "Elm" }; flush();
+    const was = Date.now, later = Math.max(Date.now(), record(b.s).c) + 1; Date.now = () => later; a.s.user.name = "Ada"; flush(); Date.now = was;
     net.up = true; await back(a); const c = page(net, start); run(); is("a page comes while it is gone", [c.s.user, server.user], [undefined, undefined]);
     late.up = true; await back(b);
     is("then it is there again: everybody has the same, also what was written into it meanwhile", [a.s, b.s, c.s, server].map((s) => s.user), Array(4).fill({ name: "Ada", city: "Elm" }));
