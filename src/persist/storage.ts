@@ -184,15 +184,14 @@ export function onBack(look: (end?: boolean) => void): () => void {
   const stopLook = () => {
     clearTimeout(later);
     later = 0;
-    globalThis.removeEventListener?.("pagehide", stopLook);
   };
+  // The save path calls look(true) when the page leaves, and that ends the wait
+  (look as any).cancel = stopLook;
   const back = (event: any) => {
     if (event.persisted) {
       ref.deref()?.();
       stopLook();
       later = setTimeout(() => (stopLook(), ref.deref()?.(true)), 200);
-      // Only while the look waits: cancel it if the page leaves. The save path loads.
-      globalThis.addEventListener?.("pagehide", stopLook);
     }
   };
   globalThis.addEventListener?.("pageshow", back);

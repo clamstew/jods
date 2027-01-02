@@ -85,7 +85,7 @@ export function persist(
             (k) =>
               drop(k) ||
               JSON.stringify(data[k]) == JSON.stringify(old[k]) ||
-              (unsub && k in old && JSON.stringify(store[k]) != JSON.stringify(old[k]))
+              (again && k in old && JSON.stringify(store[k]) != JSON.stringify(old[k]))
           );
           later = 0;
           timer = waits; // keep a write that waited for the look. Else a save could drop the next page
@@ -139,10 +139,8 @@ export function persist(
   listen(globalThis.addEventListener);
   return () => {
     listen(globalThis.removeEventListener);
-    if (later) save({ persisted: 1 });
-    later = (clearTimeout(later), 0);
     unsub();
     unsub = 0;
-    save();
+    save({ type: 1 });
   };
 }

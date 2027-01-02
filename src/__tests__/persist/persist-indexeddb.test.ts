@@ -476,6 +476,8 @@ describe("jods/persist/indexeddb", () => {
     stop();
     await Promise.resolve();
     await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
     expect(JSON.parse(idb.read("jods", "persist", "debounce") as string).count).toBe(
       3
     );

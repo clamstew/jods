@@ -83,6 +83,7 @@ const web = (name: "localStorage" | "sessionStorage") => ({
 const late = {
   getItem: async (k: string) => (await wait(1), localStorage.getItem(k)),
   setItem: async (k: string, v: string) => (await wait(1), localStorage.setItem(k, v)),
+  removeItem: async (k: string) => (await wait(1), localStorage.removeItem(k)),
 };
 
 type Start = (s: any, o?: object) => (() => void) | Promise<() => void>;
@@ -654,23 +655,34 @@ it.each(["full", "async", "idb"] as const)(
     const { stop, box } = await duringLook(kind);
     stop();
     if (kind == "idb") await idb.del();
+    else if (kind == "async") await clearPersisted(late, "k");
     else clearPersisted(localStorage, "k");
     await wait(40);
     expect(await box.get()).toBeFalsy();
   }
 );
 
-it.each(["full", "async"] as const)(
-  "%s stop() during the second look with nothing typed does not save again",
-  async (kind) => {
+it.each([
+  ["full", "pagehide"],
+  ["full", "hidden"],
+  ["full", "stop"],
+  ["async", "pagehide"],
+  ["async", "hidden"],
+  ["async", "stop"],
+] as const)(
+  "%s %s during the second look with nothing typed does not save again",
+  async (kind, how) => {
     const s: any = store({ name: "", address: "" });
     const stop = (await lateStart[kind](s, { debounceMs: 5 })) as () => void;
+    if (how != "stop") stops.push(stop);
     s.name = "Ann";
     await hide();
     await show();
     localStorage.setItem("k", '{"name":"Ann","address":"Main Street 1"}');
     const put = vi.spyOn(kind == "async" ? late : localStorage, "setItem");
-    stop();
+    if (how == "pagehide") window.dispatchEvent(new Event("pagehide"));
+    else if (how == "hidden") hidden(true);
+    else stop();
     await wait(40);
     expect(put).not.toHaveBeenCalled();
     expect(JSON.parse(localStorage.getItem("k")!)).toEqual({
@@ -693,24 +705,123 @@ it("jods/persist with async storage reports a quota error once on pagehide durin
   expect(onError).toHaveBeenCalledTimes(1);
 });
 
-it.each(["idb", "full", "async"] as const)(
-  "%s keeps a later edit when the same key changed during the second look",
-  async (kind) => {
+it.each([
+  ["idb", "pagehide"],
+  ["idb", "hidden"],
+  ["idb", "stop"],
+  ["idb", "timer"],
+  ["full", "pagehide"],
+  ["full", "hidden"],
+  ["full", "stop"],
+  ["async", "pagehide"],
+  ["async", "hidden"],
+  ["async", "stop"],
+] as const)(
+  "%s keeps a later edit when the same key changed during the second look, then %s",
+  async (kind, how) => {
     const s: any = store({ name: "", address: "" });
     const stop = await lateStart[kind](s, { debounceMs: 5 });
-    stops.push(stop);
     s.name = "Ann";
     await hide();
     await show();
     const box = kind == "idb" ? lateBox.idb : lateBox.full;
     await box.put('{"name":"Bob","address":"Main Street 1"}');
     s.name = "Anna";
-    if (kind != "idb") window.dispatchEvent(new Event("pagehide"));
-    await wait(kind == "idb" ? 250 : 40);
-    expect(s).toMatchObject({ name: "Anna", address: "Main Street 1" });
+    if (how == "pagehide") window.dispatchEvent(new Event("pagehide"));
+    else if (how == "hidden") hidden(true);
+    else if (how == "stop") stop();
+    if (how != "stop") stops.push(stop);
+    await wait(how == "timer" ? 250 : 40);
     expect(JSON.parse((await box.get())!)).toMatchObject({
       name: "Anna",
       address: "Main Street 1",
     });
+    if (how != "stop") expect(s).toMatchObject({ name: "Anna", address: "Main Street 1" });
+  }
+);
+
+it.each(["full", "async"] as const)(
+  "%s pagehide during the second look with nothing typed still saves a later edit",
+  async (kind) => {
+    const s: any = store({ name: "", address: "" });
+    const stop = (await lateStart[kind](s, { debounceMs: 5 })) as () => void;
+    stops.push(stop);
+    s.name = "Ann";
+    await hide();
+    await show();
+    localStorage.setItem("k", '{"name":"Ann","address":"Main Street 1"}');
+    window.dispatchEvent(new Event("pagehide"));
+    await wait(40);
+    s.name = "AfterPagehide";
+    await wait(40);
+    expect(JSON.parse(localStorage.getItem("k")!)).toMatchObject({ name: "AfterPagehide" });
+  }
+);
+
+it.each(["full", "async", "idb"] as const)(
+  "%s stop() during the second look on empty storage keeps the first save",
+  async (kind) => {
+    const s: any = store({ name: "", address: "" });
+    const stop = await lateStart[kind](s, { debounceMs: 50 });
+    await hide();
+    await show();
+    s.name = "Ann";
+    stop();
+    await wait(40);
+    const box = kind == "idb" ? lateBox.idb : lateBox.full;
+    expect(JSON.parse((await box.get())!)).toMatchObject({ name: "Ann" });
+  }
+);
+
+it.each(["pagehide", "hidden"] as const)(
+  "idb %s then stop() during the second look keeps the late save",
+  async (how) => {
+    const { s, stop, box } = await duringLook("idb");
+    if (how == "pagehide") window.dispatchEvent(new Event("pagehide"));
+    else hidden(true);
+    stop();
+    await wait(40);
+    expect(JSON.parse((await box.get())!)).toMatchObject({
+      name: "Anna",
+      address: "Main Street 1",
+    });
+    expect(s.name).toBe("Anna");
+  }
+);
+
+it("session stop() during the second look clears the look timer", async () => {
+  const s: any = store({ name: "", address: "" });
+  const stop = persistSession(s, "k", { debounceMs: 5 }) as () => void;
+  s.name = "Ann";
+  await hide();
+  let lookTimer: any;
+  const start = globalThis.setTimeout.bind(globalThis);
+  vi.spyOn(globalThis, "setTimeout").mockImplementation(((fn: any, ms?: any, ...args: any[]) => {
+    const id = start(fn, ms, ...args);
+    if (ms == 200) lookTimer = id;
+    return id;
+  }) as typeof setTimeout);
+  await show();
+  const clear = vi.spyOn(globalThis, "clearTimeout");
+  stop();
+  expect(lookTimer).toBeTruthy();
+  expect(clear).toHaveBeenCalledWith(lookTimer);
+});
+
+it.each(["full", "async"] as const)(
+  "%s hidden during the second look does not look again at 200 ms",
+  async (kind) => {
+    const s: any = store({ name: "", address: "" });
+    const stop = (await lateStart[kind](s, { debounceMs: 5 })) as () => void;
+    stops.push(stop);
+    s.name = "Ann";
+    await hide();
+    await show();
+    localStorage.setItem("k", '{"name":"Ann","address":"Main Street 1"}');
+    hidden(true);
+    await wait(40);
+    localStorage.setItem("k", '{"name":"Later","address":"Oak"}');
+    await wait(250);
+    expect(s).toMatchObject({ name: "Ann", address: "Main Street 1" });
   }
 );

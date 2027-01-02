@@ -312,10 +312,10 @@ export function createDebouncedSave<T>(
   stores: Store<any>[]
 ): ((state: VersionedState<T>) => void) & {
   flush: (end?: any) => void;
-  look?: (end?: boolean) => void;
-  hold?: boolean;
-  pending?: boolean;
-  drop?: () => void;
+  k?: (end?: boolean) => void; // short: look
+  h?: boolean; // short: hold
+  p?: boolean; // short: pending
+  arm?: (call: "addEventListener" | "removeEventListener") => void;
 } {
   let saveTimer: ReturnType<typeof setTimeout> | undefined;
   let pendingState: VersionedState<T> | null = null;
@@ -364,15 +364,15 @@ export function createDebouncedSave<T>(
   const flush = (end?: any): void => {
     // During the 200 ms look a save would put old keys back over a late save.
     // The look keeps the hold until the read finishes, then saves a waiting write.
-    if (schedule.hold) {
-      if (end) schedule.look?.(true);
+    if (schedule.h) {
+      if (end) schedule.k?.(true);
       return;
     }
     clearTimeout(saveTimer);
     saveTimer = undefined;
     onLeave("removeEventListener");
-    if (!pendingState) return;
-    schedule.pending = false;
+    if (!pendingState || !schedule.p) return;
+    schedule.p = false;
 
     const state = pendingState;
     pendingState = null;
@@ -385,13 +385,13 @@ export function createDebouncedSave<T>(
 
   const schedule: ((state: VersionedState<T>) => void) & {
     flush: (end?: any) => void;
-    look?: (end?: boolean) => void;
-    hold?: boolean;
-    pending?: boolean;
-    drop?: () => void;
+    k?: (end?: boolean) => void; // short: look
+    h?: boolean; // short: hold
+    p?: boolean; // short: pending
+    arm?: (call: "addEventListener" | "removeEventListener") => void;
   } = (state: VersionedState<T>): void => {
     pendingState = state;
-    schedule.pending = true;
+    schedule.p = true;
 
     // A throttle keeps the first timer, so steady writes can't put off the save
     if (saveTimer && options.throttleMs === debounceMs) return;
@@ -401,13 +401,7 @@ export function createDebouncedSave<T>(
   };
 
   schedule.flush = flush;
-  schedule.drop = () => {
-    clearTimeout(saveTimer);
-    saveTimer = undefined;
-    pendingState = null;
-    schedule.pending = false;
-    onLeave("removeEventListener");
-  };
+  schedule.arm = onLeave;
   return schedule;
 }
 

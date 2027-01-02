@@ -94,7 +94,6 @@ export async function persist<T extends object>(
   let timer: any; // timer: debounce handle, set as long as a change is not saved
   let busy: any; // busy: looking what is stored. A save now could remove what another page saved
   let later: any; // later: second look after Back, in case the next page saved late
-  let stop: any; // stop: dispose is loading. A save then must not undo a clear
   let dead: any; // dead: dispose ran. Do not write the key back if it was cleared
 
   // snap: JSON text a save writes. Date and similar values become what JSON already stores
@@ -137,11 +136,15 @@ export async function persist<T extends object>(
             store,
             data,
             event,
-            (k) =>
-              drop(k) ||
-              (event &&
-                (text(old[k]) == text(data[k]) ||
-                  (k in old && text(store[k as keyof T]) != text(old[k]))))
+            (k) => {
+              const was = text(old[k]); // was: value this page last saw for the key
+              return (
+                drop(k) ||
+                (event &&
+                  (was == text(data[k]) ||
+                    (k in old && text(store[k as keyof T]) != was)))
+              );
+            }
           );
           timer = waits; // that is stored already. A save could remove what another page saves now
         }
@@ -164,14 +167,12 @@ export async function persist<T extends object>(
     (pending = (async () => {
       let wrote: any; // wrote: this save stored the snapshot
       try {
-        if (dead && last) {
-          const d0 = db || (await ready());
-          if (!(await done(d0.transaction(sn).objectStore(sn).get(key)))) return;
-        }
         const raw = snap();
         // d: connection for this save. No await when it is open: the page may be closing.
         const d = db || (await ready());
         const t = d.transaction(sn, "readwrite").objectStore(sn); // t: write transaction
+        // After dispose, skip only if a key that was stored got cleared
+        if (dead && last && !(await done(t.get(key)))) return;
         if (!seen) {
           const bak = key + ".backup"; // bak: backup key. The first one stays, the latest one gets a 2
           const old = await done(t.get(key)); // old: value about to be replaced
@@ -209,7 +210,7 @@ export async function persist<T extends object>(
   // flush: save a waiting write now. Not during the 200 ms look: that save would
   // put old keys back over a late save
   const flush = (): void => {
-    if (timer && !busy && !later && !stop) {
+    if (timer && !busy && !later) {
       timer = 0;
       save();
     }
@@ -218,7 +219,8 @@ export async function persist<T extends object>(
   // leave: spill a waiting write with what was stored before it, then flush. WebKit can drop
   // the IndexedDB commit. Not over a text that could not be loaded: that needs its backup
   const leave = (): any => {
-    if (later) return (later = (clearTimeout(later), 0)), load({ persisted: 1 }).then(leave);
+    // Keep `later` until the load finishes, or stop() would flush the old state
+    if (later) return clearTimeout(later), load({ persisted: 1 }).then(() => ((later = 0), leave()));
     try {
       if (timer && seen) sessionStorage[sk] = text(["" + last + id, snap()]);
     } catch {
@@ -268,24 +270,12 @@ export async function persist<T extends object>(
     on = 0;
     unsub();
     busy = 0;
-    dead = looking;
-    stop = looking;
-    // Load first when the look is still waiting. Save only if the key is still there:
-    // dispose then a clear must not write the data back.
-    const done = () => (pending ? pending.then(close) : close());
+    dead = 1;
+    // Load first when the look is still waiting. save() skips a key that was cleared.
+    const shut = () => (pending ? pending.then(close, close) : close());
     if (!looking) {
       flush();
-      done();
-    } else
-      load({ persisted: 1 }).then(() => {
-        stop = 0;
-        const d = db;
-        if (!d) return done();
-        const q = d.transaction(sn).objectStore(sn).get(key);
-        q.onsuccess = () => {
-          if (q.result) flush();
-          done();
-        };
-      });
+      shut();
+    } else load({ persisted: 1 }).then(() => (flush(), shut()));
   };
 }

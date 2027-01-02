@@ -192,14 +192,17 @@ export function persist<T extends Record<string, any>>(
   // `was` is from before the read: this page can change and save something meanwhile.
   let stopped = 0; // stopped: dispose ran. A save after that must not undo a clear
   const look = (was = !failed && last): void | Promise<void> => {
-    const apply = (stored: string | null) => {
-      // dispose empties the listeners before an async read finishes. Still take a late save
-      // when a write is waiting, or that write would put the old keys back.
-      if (stored && stored !== was && (unsubscribes[0] || scheduleSave.pending))
-        take(stored, was);
-    };
     try {
-      return after(storage.getItem(key), apply);
+      const got = storage.getItem(key);
+      return after(
+        (got as any)?.catch?.((err: Error) => (handleError(err, "load"), null)) ?? got,
+        (stored) => {
+          // dispose empties the listeners before an async read finishes. Still take a late save
+          // when a write is waiting, or that write would put the old keys back.
+          if (stored && stored !== was && (unsubscribes[0] || scheduleSave.p))
+            take(stored, was);
+        }
+      );
     } catch (err) {
       handleError(err as Error, "load");
     }
@@ -223,23 +226,41 @@ export function persist<T extends Record<string, any>>(
       if (globalThis.WeakRef)
         unsubscribes.push(
           onBack(
-            (scheduleSave.look = (end) => {
-              scheduleSave.hold = true;
+            (scheduleSave.k = (end) => {
+              scheduleSave.h = true;
+              if (!end) scheduleSave.arm?.("addEventListener");
               return after(look(), () => {
                 if (!end) return;
-                scheduleSave.hold = false;
+                (scheduleSave.k as any).cancel();
+                scheduleSave.h = false;
                 // Only a waiting write is saved. Saving the store again would put it
                 // back after dispose, and after clearPersisted() on logout.
-                if (!scheduleSave.pending) return;
-                const save = () => {
+                if (!scheduleSave.p)
+                  return void (stopped
+                    ? scheduleSave.flush(1)
+                    : scheduleSave.arm?.("removeEventListener"));
+                if (!stopped) {
                   scheduleSave(current() as any);
                   scheduleSave.flush();
-                };
-                if (!stopped) return save();
-                return after(storage.getItem(key), (stored) => {
-                  if (stored) save();
-                  else scheduleSave.drop?.();
-                });
+                  return;
+                }
+                // A save after dispose lands, unless a key that was stored got cleared
+                try {
+                  const got = storage.getItem(key);
+                  return after(
+                    (got as any)?.catch?.((err: Error) => (handleError(err, "load"), last)) ?? got,
+                    (stored) => {
+                      if (!last || stored) {
+                        scheduleSave(current() as any);
+                        scheduleSave.flush(1);
+                      } else scheduleSave.p = false;
+                    }
+                  );
+                } catch (err) {
+                  handleError(err as Error, "load");
+                  scheduleSave(current() as any);
+                  scheduleSave.flush(1);
+                }
               });
             })
           )
