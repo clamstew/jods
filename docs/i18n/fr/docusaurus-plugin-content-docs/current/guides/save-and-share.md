@@ -24,7 +24,7 @@ persist(settings, "settings");
 settings.theme = "dark"; // toujours sombre après un rechargement
 ```
 
-- **La ligne suivante a déjà ce qui était enregistré.** Cela compte plus que ce qui est dans le code. Une clé qui est nouvelle dans le code reste, et une clé que quelqu'un a supprimée ne revient pas.
+- **La ligne suivante a déjà ce qui était enregistré.** Cela compte plus que ce qui est dans le code. Une clé qui est nouvelle dans le code reste, et une clé que quelqu'un a supprimée ne revient pas. Un changement fait pendant la lecture de ces lignes enregistrées, y compris quand la page revient du cache, est gardé.
 - **Dès le premier changement, chaque changement est enregistré.** Si vous changez plus tard `size: 16` dans le code, ceux qui ont déjà changé quelque chose gardent 16. Les textes et les options qui appartiennent à votre code restent donc hors du store.
 - **Les onglets avec le même nom se suivent tout de suite.** Si deux d'entre eux changent des choses différentes, [les deux changements restent](#two-people).
 - **Chaque changement est enregistré à part,** sous des clés qui commencent par `jods:`. Ce que la version 6 a enregistré en JSON sous la même clé n'est pas chargé. [Reprenez-le](../upgrading#saved-data) une fois si vous en avez besoin.

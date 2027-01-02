@@ -6,6 +6,17 @@
 import { bare, G, isPlain, NODE, note, outside, top, valueAt, type StoreSource } from "../core/store/engine";
 import type { Step } from "../history/core";
 
+/** While persist() is reading saved lines, a write here is kept and written again after that read. */
+let loading = 0;
+const held: (() => void)[] = [], bases = new Map<string, Op>();
+export const holdWrites = (on: 0 | 1): void => {
+  if (on) loading++;
+  else if (!--loading) {
+    for (const again of held.splice(0)) again();
+    bases.clear();
+  }
+};
+
 /**
  * A new value, for a row of a list with its position. In a path, `[7]` is the row with the id 7, and `["red"]` the text "red". At the end there can be also:
  * - `true`: is it there? 0 when somebody deleted it. That only hides it: who takes it back gets all that was inside, also what others changed in it since
@@ -442,6 +453,24 @@ const make = (store: any): Recorder => {
     if (dry) return dry.push(path);
     const old = all(r.place(path)), row = content(path), op = write(path, ...value);
     for (const t of turns) if (t.turn === G.turn) t.all.push([op, old, path, row]);
+    if (loading) {
+      const mine = turns.filter((t) => t.turn === G.turn);
+      held.push(() => {
+        const from = bases.get(path + "");
+        let cur = op;
+        if (!same(r.place(path)?.o, op)) {
+          change(path, ...value);
+          cur = latest(path);
+          show([path]);
+          last = now();
+          send();
+        }
+        for (const t of mine) for (const e of t.all) if (e[0] === op) {
+          e[0] = cur;
+          if (from) e[1] = [from];
+        }
+      });
+    }
   };
   const lost = (path: any[]) => change([...path, true], 0);
   /** All that is in there, if this path is about "is it there". */
@@ -572,6 +601,7 @@ const make = (store: any): Recorder => {
   (g.h ||= new Set()).add(r.e);
   function take(ops: Iterable<Op>, from?: Side, sure = r.o, no: Op[] = [], only?: any): void {
     const fresh: Op[] = [], known: Op[] = [], more = new Set<Op>(), head = (ops as Op[])[0], all = only || (head && !head[2].length && !same(root.o, head));
+    if (loading) for (const op of ops) if (later(op, bases.get(op[2] + ""))) bases.set(op[2] + "", op);
     busy++;
     try { outside(() => {
       collect();

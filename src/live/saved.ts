@@ -1,5 +1,6 @@
 import { createStore } from "../core/store/engine";
 import type { Link } from "./index";
+import { holdWrites } from "./changes";
 import { read } from "./message";
 
 /**
@@ -49,6 +50,7 @@ export const saved = (key: string, storage?: Storage, onError?: (error: Error) =
   };
   /** Takes in what is there and not known yet. First what has everything: in the rest can be what that tab did not know. */
   const look = (): void => {
+    holdWrites(1);
     try {
       const found = Array.from(disk(), (_, i) => disk().key(i)!).filter((name) => isOurs(name) && !lines.has(name)).sort().map((line) => [line, disk().getItem(line)!]);
       for (const whole of [true, false]) for (const [line, raw] of found) if (isWhole(quiet(raw)) === whole) {
@@ -64,6 +66,8 @@ export const saved = (key: string, storage?: Storage, onError?: (error: Error) =
       }
     } catch (e) {
       fail(e);
+    } finally {
+      holdWrites(0);
     }
   };
   const news = ({ key: name, newValue, storageArea }: StorageEvent): void => {

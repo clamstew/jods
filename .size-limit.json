@@ -45,7 +45,7 @@
     "path": "dist/live.js",
     "import": "*",
     "gzip": true,
-    "limit": "10.32 kB"
+    "limit": "10.50 kB"
   },
   {
     "name": "live/server entry",
@@ -55,7 +55,7 @@
     "ignore": [
       "node:fs"
     ],
-    "limit": "9.08 kB"
+    "limit": "9.20 kB"
   },
   {
     "name": "{ store } + history + live",
@@ -66,7 +66,7 @@
       "dist/live.js": "{ persist, sync }"
     },
     "gzip": true,
-    "limit": "12.37 kB"
+    "limit": "12.55 kB"
   },
   {
     "name": "stream entry",

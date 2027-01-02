@@ -24,7 +24,7 @@ persist(settings, "settings");
 settings.theme = "dark"; // sigue oscuro después de recargar
 ```
 
-- **La línea siguiente ya tiene lo guardado.** Eso cuenta más que lo que está en el código. Una clave que es nueva en el código se queda, y una que alguien borró no vuelve.
+- **La línea siguiente ya tiene lo guardado.** Eso cuenta más que lo que está en el código. Una clave que es nueva en el código se queda, y una que alguien borró no vuelve. Un cambio hecho mientras se leen esas líneas guardadas, también cuando la página vuelve de la caché, se queda.
 - **Desde el primer cambio se guarda cada cambio.** Si más tarde cambias `size: 16` en el código, quien ya cambió algo antes sigue con 16. Por eso los textos y las opciones que pertenecen a tu código se quedan fuera del store.
 - **Las pestañas con el mismo nombre se siguen al momento.** Si dos de ellas cambian cosas distintas, [los dos cambios se quedan](#two-people).
 - **Cada cambio se guarda por separado,** con claves que empiezan por `jods:`. Lo que la versión 6 guardó como JSON con la misma clave no se carga. [Tómalo](../upgrading#saved-data) una vez si lo necesitas.

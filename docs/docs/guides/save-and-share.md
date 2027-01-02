@@ -24,7 +24,7 @@ persist(settings, "settings");
 settings.theme = "dark"; // still dark after a reload
 ```
 
-- **The next line already has what was saved.** That counts more than what stands in the code. A key that is new in the code stays, and one that somebody has deleted stays away.
+- **The next line already has what was saved.** That counts more than what stands in the code. A key that is new in the code stays, and one that somebody has deleted stays away. A change made while those saved lines are read, including when the page comes back from the cache, is kept.
 - **From the first change on, each change is saved.** If you change `size: 16` in the code later, whoever has changed something before keeps 16. So texts and options that belong to your code stay outside of the store.
 - **Tabs with the same name follow each other at once.** If two of them change different things, [both stay](#two-people).
 - **Each change is saved by itself,** under keys that begin with `jods:`. What version 6 saved as JSON under the same key is not loaded. [Take it over](../upgrading#saved-data) once if you need it.
