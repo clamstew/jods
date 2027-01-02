@@ -28,8 +28,6 @@
   </picture>
 </div>
 
-> ⚠️ **Use version 6 (or 5.x / 4.x), not 3.4 or older.** In older versions, `sync` can send keys you marked as private, and opening a second tab can make `persist` lose an edit. [Details](https://github.com/clamstew/jods/issues/340)
->
 > jods is young and largely written by AI agents.
 
 **jods is a Web Components abstraction with a real store.** Components react to a shared, plain-object, JSON-serializable store, so app state does not have to be threaded through element properties. The same store also works from React and Preact.
