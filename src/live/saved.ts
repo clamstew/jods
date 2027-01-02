@@ -15,15 +15,16 @@ export const saved = (key: string, storage?: Storage, onError?: (error: Error) =
   let hear: any, time = 0, failed = 0; // failed: what was written last is not there. The next one has to have all
   let emptied = false; // by another tab, for example to sign out. Then nobody gets it back from here, until something is changed here
   let hold = 0; // damaged and not written over yet: wait until something is changed here
-  let bare = 0; // the backup could not be written: the damaged line stays
+  const kept = new Set<string>(); // damaged keys whose text is not in the backup
   const all = () => hear({ data: '{"hi":1}' });
-  const hurt = (raw: string, e: unknown): void => {
+  const hurt = (raw: string, e: unknown, line: string): void => {
     const err = e instanceof Error ? e : Error(typeof e === "string" ? e : "damaged saved line");
     try {
       if (disk().getItem(key + ".backup") == null) disk().setItem(key + ".backup", raw);
-      if (disk().getItem(key + ".backup") == null) bare = 1;
+      if (disk().getItem(key + ".backup") === raw) kept.delete(line);
+      else kept.add(line);
     } catch (fail) {
-      bare = 1;
+      kept.add(line);
       const why = fail instanceof Error ? fail : Error("backup");
       try {
         onError?.(why);
@@ -58,7 +59,7 @@ export const saved = (key: string, storage?: Storage, onError?: (error: Error) =
           take(data);
         } catch (e) {
           // The others still count. A line that threw is kept until something is changed here
-          hurt(raw, e);
+          hurt(raw, e, line);
           hold = 1;
         }
       }
@@ -77,7 +78,7 @@ export const saved = (key: string, storage?: Storage, onError?: (error: Error) =
       try {
         take(data);
       } catch (e) {
-        hurt(newValue, e);
+        hurt(newValue, e, name!);
         hold = 1;
       }
     }
@@ -97,7 +98,7 @@ export const saved = (key: string, storage?: Storage, onError?: (error: Error) =
       const old: [string, string | null][] = [], write = () => disk().setItem(name, data);
       try {
         const resume = hold;
-        if ((hold || bare) && whole) return; // damaged data stays until something is changed here, and longer if the backup could not be written
+        if (hold && whole) return; // damaged data stays until something is changed here
         hold = 0;
         if (!whole) {
           // Somebody emptied the storage: what we know is only here
@@ -109,7 +110,7 @@ export const saved = (key: string, storage?: Storage, onError?: (error: Error) =
         }
         // It has all that was in the others
         for (const line of lines) old.push([line, disk().getItem(line)]);
-        const drop = () => old.forEach(([line]) => (disk().removeItem(line), lines.delete(line)));
+        const drop = () => old.forEach(([line]) => kept.has(line) || (disk().removeItem(line), lines.delete(line)));
         try {
           write();
           drop();

@@ -192,6 +192,120 @@ describe("damaged saved JSON (#748)", () => {
     expect(b.s.n).toBe(4);
   });
 
+  const failBackup = (storage: Storage) => {
+    const set = storage.setItem.bind(storage);
+    storage.setItem = (name: string, value: string) => {
+      if (name === key + ".backup") throw Error("quota");
+      set(name, value);
+    };
+    return () => {
+      storage.setItem = set;
+    };
+  };
+
+  it("still saves later edits after a failed backup when storage is cleared", () => {
+    const d = device();
+    d.data.set("jods:abc/" + key, "{bad");
+    const t = d.tab();
+    failBackup(t.storage);
+    const s: any = store({ n: 1 });
+    const stop = persist(s, key, t.storage);
+    t.storage.clear();
+    s.n = 3;
+    flush();
+    stop();
+    const again: any = store({ n: 1 });
+    const stopAgain = persist(again, key, t.storage);
+    expect(json(again)).toEqual({ n: 3 });
+    stopAgain();
+  });
+
+  it("still saves later edits after a failed backup when a delta write fails", () => {
+    const d = device();
+    d.data.set("jods:abc/" + key, "{bad");
+    const t = d.tab();
+    failBackup(t.storage);
+    const s: any = store({ n: 1 });
+    const stop = persist(s, key, t.storage);
+    const set = t.storage.setItem.bind(t.storage);
+    let fail = 1;
+    t.storage.setItem = (name: string, value: string) => {
+      if (fail && name.startsWith("jods:")) {
+        fail = 0;
+        throw Error("quota");
+      }
+      set(name, value);
+    };
+    s.n = 2;
+    flush();
+    stop();
+    const again: any = store({ n: 1 });
+    const stopAgain = persist(again, key, t.storage);
+    expect(json(again)).toEqual({ n: 2 });
+    stopAgain();
+  });
+
+  it("still saves later edits after a failed backup when the first key is missing", () => {
+    const d = device();
+    d.data.set("jods:abc/" + key, "{bad");
+    const t = d.tab();
+    failBackup(t.storage);
+    const s: any = store({ n: 1 });
+    const stop = persist(s, key, t.storage);
+    d.data.delete("jods:abc/" + key);
+    s.n = 2;
+    flush();
+    stop();
+    const again: any = store({ n: 1 });
+    const stopAgain = persist(again, key, t.storage);
+    expect(json(again)).toEqual({ n: 2 });
+    stopAgain();
+  });
+
+  it("compacts after 110 edits even when the backup write failed", () => {
+    const d = device();
+    d.data.set("jods:abc/" + key, "{bad");
+    const t = d.tab();
+    failBackup(t.storage);
+    const s: any = store({ n: 1 });
+    const stop = persist(s, key, t.storage);
+    for (let i = 0; i < 110; i++) {
+      s.n = i;
+      flush();
+    }
+    expect(liveLines(d).length).toBeLessThan(20);
+    expect(d.data.get("jods:abc/" + key)).toBe("{bad");
+    stop();
+    const again: any = store({ n: 1 });
+    const stopAgain = persist(again, key, t.storage);
+    expect(json(again)).toEqual({ n: 109 });
+    stopAgain();
+  });
+
+  it("compacts again after a later backup write succeeds", () => {
+    const d = device(), a = open(d, { n: 1 }, key);
+    a.s.n = 4;
+    flush();
+    d.hear();
+    const allow = failBackup(a.storage);
+    const [name] = liveLines(d)[0];
+    d.data.set(name, "{bad");
+    const ev = new StorageEvent("storage", { key: name, newValue: "{bad" });
+    Object.defineProperty(ev, "storageArea", { value: a.storage });
+    window.dispatchEvent(ev);
+    allow();
+    d.data.set("jods:zzz/" + key, "{also");
+    const later = new StorageEvent("storage", { key: "jods:zzz/" + key, newValue: "{also" });
+    Object.defineProperty(later, "storageArea", { value: a.storage });
+    window.dispatchEvent(later);
+    expect(d.data.get(key + ".backup")).toBe("{also");
+    for (let i = 0; i < 110; i++) {
+      a.s.n = i;
+      flush();
+    }
+    expect(liveLines(d).length).toBeLessThan(20);
+  });
+
   it("still loads a later line when onError throws", () => {
     const d = device(), a = open(d, { n: 1 }, key);
     a.s.n = 4;
