@@ -89,7 +89,7 @@ flush();
 | `jobs.shift() === job`, or `structuredClone(jobs.shift())` | What `shift()`, `pop()` and `splice()` give out is still a part of the store, as `jobs[0]` is. You can change it and put it back. Compare an `id`, and take `json(row)` for a copy |
 | `store()` with a nested Proxy whose traps throw | In the production build, `store()` returns. The error comes from the first use of the store |
 
-`store()` copies the root properties right away. It inspects nested state at first use: a read, a write, listing keys, `in`, `onUpdate()`, `json()`, or `batch()` on the store. Errors from reading root properties still throw in `store()`.
+`store()` copies the root properties right away. It inspects nested state at first use: a read, a write, listing keys, `in`, `onUpdate()`, `json()`, or a read or write inside `batch()`. Errors from reading root properties still throw in `store()`.
 
 If the inspection throws, every later interaction throws that error until the state can be inspected. The store never runs half-initialized. Development and production builds both surface the error at the first interaction.
 
