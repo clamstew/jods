@@ -1,10 +1,17 @@
 import type { Config } from "@docusaurus/types";
 import type * as Preset from "@docusaurus/preset-classic";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { buildPublicApiRootContent } from "./scripts/public-api-summary";
 
 // This runs in Node.js - Don't use client-side code here (browser APIs, JSX...)
 
+const jodsVersion = JSON.parse(readFileSync(path.resolve(__dirname, "../package.json"), "utf8")).version as string;
+
 const config: Config = {
+  customFields: {
+    jodsVersion,
+  },
   title: "{ jods }",
   tagline: "JSON Dynamics System - Set it and forget it!",
   favicon: "img/favicon/light/favicon-light-32.png", // Default favicon, will be replaced by JS

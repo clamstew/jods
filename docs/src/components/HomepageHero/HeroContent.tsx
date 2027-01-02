@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "@docusaurus/Link";
 import Translate, { translate } from "@docusaurus/Translate";
+import useDocusaurusContext from "@docusaurus/useDocusaurusContext";
 import { sizes, useFormatSize } from "../../sizes";
 import styles from "./HeroContent.module.css";
 
@@ -21,6 +22,7 @@ interface Props {
 
 export default function HeroContent({ announce }: Props): React.ReactElement {
   const formatSize = useFormatSize();
+  const version = String(useDocusaurusContext().siteConfig.customFields?.jodsVersion ?? "");
   const labels = {
     idle: translate({ id: "homepage.hero.install.copy", message: "Copy", description: "Install copy button" }),
     copied: translate({ id: "homepage.hero.install.copied", message: "Copied!", description: "Install copy success" }),
@@ -43,8 +45,8 @@ export default function HeroContent({ announce }: Props): React.ReactElement {
   return (
     <div className={styles.copy}>
       <div className={styles.badges}>
-        <p className={styles.celebrate} aria-label={`jods version ${sizes.version}`}>
-          <span aria-hidden="true">🎉</span> jods@{sizes.version}
+        <p className={styles.celebrate} aria-label={`jods version ${version}`}>
+          <span aria-hidden="true">🎉</span> jods@{version}
         </p>
         <a href="#agents" className={`${styles.celebrate} ${styles.agentBadge}`}>
           <span aria-hidden="true">🤖</span>{" "}<Translate id="homepage.hero.agents" description="Homepage agents: badge">Built for agents</Translate>
