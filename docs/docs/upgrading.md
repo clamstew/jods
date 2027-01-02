@@ -88,7 +88,7 @@ flush();
 | `jobs.shift() === job`, or `structuredClone(jobs.shift())` | What `shift()`, `pop()` and `splice()` give out is still a part of the store, as `jobs[0]` is. You can change it and put it back. Compare an `id`, and take `json(row)` for a copy |
 | `store()` with a nested Proxy whose traps throw | In the production build, `store()` returns. The error comes from the first use of the store |
 
-`store()` now inspects the initial state on first use, not inside `store()`. First use is the first read or write of a property, `onUpdate()`, `json()`, `storeOf()`, `beginBatch()` or `batch()`. Copying frozen nested objects and linking nested stores happen then too. If the initial state contains a nested Proxy whose `ownKeys`, `getOwnPropertyDescriptor` or `get` trap throws, the error comes from that first use, not from `store()`. The store is not inspected again, so fix the state instead of retrying. Getters on a nested object are not run, except when a frozen nested object is copied. After first use, the store behaves as before.
+`store()` now inspects the initial state on first use, not inside `store()`. First use is the first read or write of a property, `onUpdate()`, `json()`, `storeOf()`, `beginBatch()` or `batch()`. Copying frozen nested objects and linking nested stores happen then too. If the initial state contains a Proxy whose traps throw, the error comes from the first use, not from `store()`. Getters on a nested object are not run, except when a frozen nested object is copied. After first use, the store behaves as before.
 
 In the development build, `store()` looks at the new store, and that look is the first use. If the inspection throws, that look does not throw it on.
 
