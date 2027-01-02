@@ -1,0 +1,66 @@
+.section {
+  scroll-margin-top: 5.5rem;
+}
+
+.title {
+  text-wrap: balance;
+}
+
+.intro {
+  max-width: 42rem;
+  margin: 0 auto 2rem;
+  text-align: center;
+  color: var(--muted);
+  font-size: 1.1rem;
+  line-height: 1.5;
+}
+
+.grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.card:hover {
+  transform: none;
+  box-shadow: 4px 4px 0 var(--offset);
+}
+
+.card h3 {
+  margin: 0;
+  font: 800 1.3rem/1.2 var(--jods-font-display);
+}
+
+.card p {
+  overflow-wrap: break-word;
+}
+
+.card p a code {
+  white-space: nowrap;
+}
+
+.code {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin-top: 0.5rem;
+}
+
+.links {
+  grid-column: 1 / -1;
+  align-self: end;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin-top: 0.5rem;
+  font-weight: 700;
+}
+
+.more {
+  margin: 2rem 0 0;
+  text-align: center;
+  font-weight: 800;
+}
+
+@media (max-width: 768px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

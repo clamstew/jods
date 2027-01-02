@@ -185,3 +185,31 @@
     animation: none;
   }
 }
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  margin: 0 0 10px;
+}
+
+.badges .celebrate {
+  margin: 0;
+}
+
+.agentBadge,
+.agentBadge:hover {
+  color: var(--badge-text);
+  text-decoration: none;
+  animation: none;
+}
+
+.agentBadge:hover {
+  text-decoration: underline;
+}
+
+.agentBadge:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
