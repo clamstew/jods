@@ -14,10 +14,10 @@ async function openHome(page: Page) {
   await page.locator("html[data-has-hydrated=true]").waitFor();
 }
 
-test("components come right after the header, then frameworks, then cards", async ({ page }) => {
+test("agents come right after the header, then components, frameworks and cards", async ({ page }) => {
   await openHome(page);
   const order = await page.locator("section").evaluateAll((all) => all.map((one) => one.id));
-  expect(order.slice(1, 6)).toEqual(["web-components", "framework-showcase", "features", "try-jods-live", "compare"]);
+  expect(order.slice(1, 7)).toEqual(["agents", "web-components", "framework-showcase", "features", "try-jods-live", "compare"]);
   // Screen readers and reader views look for the main part of the page.
   await expect(page.locator("main > section")).toHaveCount(order.length);
   await expect(components(page).getByRole("tab")).toHaveCount(0);
@@ -66,8 +66,32 @@ for (const width of [320, 390, 768, 1280]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
     // The body hides what is too wide, so look at the parts themselves.
     const right = await page
-      .locator("#web-components .container > *, #framework-showcase .container > *, #features .container > *, #try-jods-live .container > *")
+      .locator("#agents .container > *, #web-components .container > *, #framework-showcase .container > *, #features .container > *, #try-jods-live .container > *")
       .evaluateAll((all) => Math.max(...all.map((one) => one.getBoundingClientRect().right)));
     expect(right).toBeLessThanOrEqual(width);
+  });
+}
+
+for (const [path, text] of [
+  ["/", "Built for agents"],
+  ["/es", "Hecho para agentes"],
+  ["/fr", "Conçu pour les agents"],
+]) {
+  test("the agents badge of " + path + " leads to the agents section", async ({ page }) => {
+    await page.addInitScript(() => {
+      HTMLCanvasElement.prototype.getContext = () => null;
+    });
+    await page.goto(path);
+    await page.locator("html[data-has-hydrated=true]").waitFor();
+    const badge = page.getByTestId("jods-hero-section").getByRole("link", { name: text });
+    await expect(badge).toHaveAttribute("href", "#agents");
+    await badge.click();
+    await expect(page).toHaveURL(/#agents$/);
+    const section = page.getByTestId("jods-agents-section");
+    await expect(section.getByRole("heading", { level: 2 })).toBeInViewport();
+    await expect(section.locator("h3")).toHaveCount(4);
+    await expect(section.locator("pre")).toContainText('import { store } from "jods";');
+    const prefix = path === "/" ? "" : path;
+    await expect(section.locator('a[href="' + prefix + '/faq#agents"]')).toBeVisible();
   });
 }

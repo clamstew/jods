@@ -61,6 +61,13 @@
   white-space: nowrap;
 }
 
+@media (min-width: 961px) {
+  /* Keep the longer agent pitch above the hills in every language. */
+  .grid {
+    padding-bottom: 84px;
+  }
+}
+
 @media (max-width: 960px) {
   /* The text is far above. Wider than the window, or the hills would be steep. */
   .hills {
