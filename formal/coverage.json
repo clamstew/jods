@@ -1,18 +1,18 @@
 {
-  "commit": "f2ed94d8c90e16d0cc9fc73f350edeacd2c599a4",
+  "commit": "de73658a3aab2b8273f622ab2929c1a42d1112e2",
   "inventorySource": "Independent coverage inventory of clamstew/jods @ f4c60f9 (124 items; 80 in src/core)",
   "specHashes": {
-    "tla/ComputedCore.tla": "11f32b01bbd0f3e7fc5efd17a6553dee2a7a5da1e0040bc3c160e4971a639b62",
+    "tla/ComputedCore.tla": "9c9692c8b1d77ad38a5a910297c5c2870627c95b1368e262e1259ab3b3c3c97e",
     "tla/ComputedCoreTrace.tla": "2cd0f491f81c8ee0dea83ac717f93e1fc5d3878692af41c7d10c6daba775cf7e",
-    "tla/ComputedEdgeCases.tla": "02f710c21a42be7ebab561fbdd8bdfba81763c44da381aa3e66e526da32cdeca",
-    "tla/DynamicDeps.tla": "4c47ca2ffa7eab80502d17caec969139ed95453aeef2e927ae7e2a096f05c608",
-    "tla/ElementBinding.tla": "c86cdc13b556634982fecda2489b58f8f0eece2868d900d737bb76cb283adfef",
-    "tla/HistoryCore.tla": "7e48a6394a1af7f6d410668f66aa4c25bd1e37e5516c937a94f6cfb796d2cc71",
-    "tla/HistoryCoreTrace.tla": "1b9fb95192bc0e5e291aa88226379f85dea731717168bf04b74e106013c74e1a",
-    "tla/MultiStoreBatch.tla": "8cf1cb515cef414ae527c0a8ca660b235aeeafeb97693e4b473193eb749d2aa8",
+    "tla/ComputedEdgeCases.tla": "64b63febdbed4fa268b082178b496ea692b6c3c2516070d894dc99d7ae295175",
+    "tla/DynamicDeps.tla": "2d81d5db35efbfd539239f5b064bc094ead96509c3bd973451cee4966eb3807c",
+    "tla/ElementBinding.tla": "5cca29bf053843f800e9de83e039321dfd4608e02b419a92903472f3619c1a9d",
+    "tla/HistoryCore.tla": "f3e96bbff6d96964a8a4cde4448c9da241118577b8064920e71696a484fdc998",
+    "tla/HistoryCoreTrace.tla": "7241ee03df1fa1739dd72d16b9034b490e99569edab4c192011eaf17956df59d",
+    "tla/MultiStoreBatch.tla": "52dfd0e47d93b52da89cbd7c1842fa5885fbea83696285ad47ce5de6c54163ed",
     "tla/MultiStoreBatchTrace.tla": "ae041b7c633859f42ca9138ce33d2f50626cc1db2fdcea54c974baf064b8d3af",
-    "tla/NestedAndNotify.tla": "6c4a5ce85b7bb482094e5dc21abdb3295f7666927fb53b10d7990db0566292a2",
-    "tla/StoreCore.tla": "ac52d77fca95a3fa50a392e8503e282b75932766f33c45838d38308731a49454",
+    "tla/NestedAndNotify.tla": "6915d95e578a7a09b27ec9a8407389d758a358c7db548199de3712514414f203",
+    "tla/StoreCore.tla": "e1aaa34a6d303112111248ab80d2e32de2d66e427a3702ad306f8946148b3a84",
     "tla/StoreCoreTrace.tla": "858b9e9559da9c544a856eb6d3bf288cabb08c0c56fd28d0772154535c79fcfe",
     "tla/ComputedCore.cfg": "c88502604682bbd06abfb5bf9a65b92795052c5a69506d32d67805ec6755de55",
     "tla/ComputedEdgeCases.cfg": "ea2435899a5870e6311d2f3ea55a5e271d7c64891279d21b654e6e8198bde5d1",
@@ -91,7 +91,7 @@
         "property-tests"
       ],
       "notes": "Store creation via store() -> createStore().",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-002",
@@ -116,7 +116,7 @@
         "property-tests"
       ],
       "notes": "createStore() creates StoreSource, root Node proxy, WeakMap node cache, and getter-defined computed descriptors.",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-003",
@@ -140,7 +140,7 @@
         "repro-bugs"
       ],
       "notes": "Plain keys & computed() keys covered; getter-defined keys converted to COMPUTED_SYMBOL wrappers at lines 563-568 (not separately branched in TLA+).",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-004",
@@ -171,7 +171,7 @@
         "repro-bugs"
       ],
       "notes": "Global write counter G.gen and per-store counter s.n modeled; G.copies/G.round json() cache epoch not yet modeled.",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-005",
@@ -203,7 +203,7 @@
         "repro-bugs"
       ],
       "notes": "Shared G.cur active watcher tracking via watch() and untracked(); try/finally prevents leak on throw (CE-9 fixed).",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-006",
@@ -231,7 +231,7 @@
         "property-tests"
       ],
       "notes": "Property read records [node, key, value] in G.cur.l via read().",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-007",
@@ -262,7 +262,7 @@
         "repro-bugs"
       ],
       "notes": "Object.is no-op check in Node.set (432); immediate news() vs deferred G.dirty queuing in wake() (262-268).",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-008",
@@ -295,7 +295,7 @@
         "property-tests"
       ],
       "notes": "Per-store batch stack G.batches and G.dirty shared on globalThis via Symbol.for('jods.6').",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-009",
@@ -323,7 +323,7 @@
         "repro-bugs"
       ],
       "notes": "Deferred batch queuing in G.dirty and outer-batch delivery via deliver()/close()/news().",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-010",
@@ -350,7 +350,7 @@
         "repro-bugs"
       ],
       "notes": "Shallow copy snapshot { ...s.x.o }; subscribes G.cur to whole store via whole().",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-011",
@@ -385,7 +385,7 @@
       "actions": [],
       "checkers": [],
       "notes": "store.getState() / store.toJSON() proxy dispatch and serialization path not modeled.",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-013",
@@ -434,7 +434,7 @@
         "repro-bugs"
       ],
       "notes": "Bulk assign(store, part) opens a batch and writes changed keys through the proxy, respecting batching (CE-8 and CE-12 fixed).",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-015",
@@ -452,7 +452,7 @@
       "actions": [],
       "checkers": [],
       "notes": "NODE symbol and generic symbol key passthrough in Node.get.",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-016",
@@ -494,7 +494,7 @@
         "repro-bugs"
       ],
       "notes": "Evaluates COMPUTED_SYMBOL functions on read with root proxy as `this` and logs [this, k, v].",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-018",
@@ -512,7 +512,7 @@
       "actions": [],
       "checkers": [],
       "notes": "Read-log engine has no per-key signals; reading a missing key logs [this, k, undefined] via read() at line 422 (fixes BUG-95-2).",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-019",
@@ -537,7 +537,7 @@
         "repro-bugs"
       ],
       "notes": "Computed stored in signal evaluated on get.",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-020",
@@ -564,7 +564,7 @@
         "repro-bugs"
       ],
       "notes": "Dependency recording on get via read(this, k, v) (src/core/store/engine.ts:359-372, called at 422); cross-store reads share G.cur (engine.ts:91-128), superseding pre-5.0 foreign ._j tracker registration (PR107-P4).",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-021",
@@ -583,8 +583,8 @@
       "checkers": [
         "repro-bugs (CE-12)"
       ],
-      "notes": "Top-level object/array wrapping via makeReactive not modeled in TLA+; nested write + setState tested in CE-12.",
-      "lineRef": "f2ed94d8c"
+      "notes": "Top-level object/array wrapping via s.wrap() (src/core/store/engine.ts:423-424, 554-561; pre-5.0 makeReactive superseded in PR #530) not modeled in TLA+; nested write + assign() (formerly setState) tested in CE-12.",
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-022",
@@ -608,7 +608,7 @@
         "trace-validator"
       ],
       "notes": "Root get/set/delete traps covered; has/ownKeys/getOwnPropertyDescriptor not modeled.",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-023",
@@ -647,7 +647,7 @@
         "repro-bugs (CE-12)"
       ],
       "notes": "notifyRootKeySubscribers bubbling not modeled in TLA+; probed in CE-12.",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-025",
@@ -663,7 +663,7 @@
       "actions": [],
       "checkers": [],
       "notes": "Nested proxy WeakMap cache (keyed by raw object) and non-plain-object guards (Date/Map/class) not yet modeled.",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-026",
@@ -681,7 +681,7 @@
       "actions": [],
       "checkers": [],
       "notes": "Nested per-property signals not yet modeled.",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-027",
@@ -699,7 +699,7 @@
       "actions": [],
       "checkers": [],
       "notes": "Array mutator interception (push/pop/splice/etc.) not yet modeled (array length computed freshness tracked in #120/#121).",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-028",
@@ -715,7 +715,7 @@
       "actions": [],
       "checkers": [],
       "notes": "Nested get trap (including nested computed); records dependency reads at src/core/store/engine.ts:422 in the current watcher G.cur (src/core/store/engine.ts:359-360), which is shared across stores (PR107-P4; pre-5.0 foreign ._j tracker registration superseded in PR #530).",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-029",
@@ -733,7 +733,7 @@
         "repro-bugs (CE-12)"
       ],
       "notes": "Nested set trap not yet modeled in TLA+; nested replace computed freshness tracked in #120/#121.",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-030",
@@ -749,7 +749,7 @@
       "actions": [],
       "checkers": [],
       "notes": "Nested deleteProperty trap, split into deep vs depth-1 paths on f4c60f9 (PR107-P15).",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-031",
@@ -765,7 +765,7 @@
       "actions": [],
       "checkers": [],
       "notes": "Nested has/ownKeys/getOwnPropertyDescriptor traps not yet modeled. At 40597ec the nested handler keeps only has(); nested ownKeys/getOwnPropertyDescriptor were removed.",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-032",
@@ -780,7 +780,7 @@
       "models": [],
       "actions": [],
       "checkers": [],
-      "notes": "Removed in jods@5.0.0 via PR #530 (6.2.7 wraps nested plain objects lazily in s.wrap() at src/core/store/engine.ts:554-561).",
+      "notes": "Removed in jods@5.0.0 via PR #530 (6.3.0 wraps nested plain objects lazily in s.wrap() at src/core/store/engine.ts:554-561).",
       "lineRef": "a8e0affb",
       "removedIn": "5.0.0 (PR #530)"
     },
@@ -800,7 +800,7 @@
       "actions": [],
       "checkers": [],
       "notes": "Proxy helper utilities (getRawValue, shallowClone, isPlainObject).",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-034",
@@ -816,7 +816,7 @@
       "actions": [],
       "checkers": [],
       "notes": "Dev-only serializable check on setTrap.",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-035",
@@ -834,7 +834,7 @@
       "actions": [],
       "checkers": [],
       "notes": "Settable computed assignment during batch not yet modeled.",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-036",
@@ -863,7 +863,7 @@
         "property-tests"
       ],
       "notes": "Batched regular key set writes through the proxy immediately (src/core/store/engine.ts:434) and defers notify in G.dirty (src/core/store/engine.ts:262-268); tombstone revive and queueStoreTrackersForKey were superseded by the read-log engine in PR #530.",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-037",
@@ -891,7 +891,7 @@
         "repro-bugs"
       ],
       "notes": "STORE_QUIET notify guard in setTrap (prevQuiet save/restore removed at 40597ec).",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-038",
@@ -909,7 +909,7 @@
       "actions": [],
       "checkers": [],
       "notes": "Settable computed / replacing computed key outside batch not yet modeled.",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-039",
@@ -936,7 +936,7 @@
         "property-tests"
       ],
       "notes": "Regular key non-batch write: Object.is check (src/core/store/engine.ts:432), computed-key handling (src/core/store/engine.ts:430-431), write through the proxy (src/core/store/engine.ts:434), and wake() (src/core/store/engine.ts:437). Tombstone revive was superseded by the read-log engine in PR #530.",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-040",
@@ -963,7 +963,7 @@
         "repro-bugs"
       ],
       "notes": "Post-write notify modeled; first-write double-notify (gen 0->1 bump order) caught by JS verification & PBT-2.",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-041",
@@ -981,7 +981,7 @@
       "actions": [],
       "checkers": [],
       "notes": "Batched deletePropertyTrap not modelled in TLA+; deletes the property and calls wake() (src/core/store/engine.ts:442-447), which queues the change in G.dirty during a batch (src/core/store/engine.ts:262-268). The former tombstoned signal __del and queueStoreTrackersForKey were superseded in PR #530.",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-042",
@@ -1004,7 +1004,7 @@
         "repro-bugs (CE-13)"
       ],
       "notes": "Non-batch root key delete modeled for subscribers; deletes existing properties and calls wake() (src/core/store/engine.ts:442-447), refreshing computed readers (CE-13 fixed on f4c60f9). The former tombstoned signal __del was superseded in PR #530.",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-043",
@@ -1020,7 +1020,7 @@
       "actions": [],
       "checkers": [],
       "notes": "Deleting unknown key fallback.",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-044",
@@ -1036,7 +1036,7 @@
       "actions": [],
       "checkers": [],
       "notes": "Root hasTrap.",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-045",
@@ -1052,7 +1052,7 @@
       "actions": [],
       "checkers": [],
       "notes": "Root ownKeysTrap.",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-046",
@@ -1068,7 +1068,7 @@
       "actions": [],
       "checkers": [],
       "notes": "Root getOwnPropertyDescriptorTrap.",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-047",
@@ -1092,8 +1092,8 @@
         "trace-validator",
         "property-tests"
       ],
-      "notes": "subscribe_impl setup of active, sd, busy, cbs.",
-      "lineRef": "f2ed94d8c"
+      "notes": "api.subscribe creates Watcher w (on, l, d, f) and runs watch() (src/core/store/engine.ts:507-520); pre-5.0 subscribe_impl setup of active, sd, busy, and cbs was superseded in PR #530.",
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-048",
@@ -1123,7 +1123,7 @@
         "repro-bugs (CE-12, CE-14)"
       ],
       "notes": "run() returns if the subscriber is already running and performs one follow-up run if the generation changed and changed() detects a change (src/core/store/engine.ts:191-205); settle() refreshes the subscriber after changes (src/core/store/engine.ts:207-211). The former __rq and __gen mechanics were superseded in PR #530.",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-049",
@@ -1147,7 +1147,7 @@
         "repro-bugs (CE-9, CE-11)"
       ],
       "notes": "Initial synchronous call wrapped in try/catch/finally on f4c60f9; on error the subscriber is unsubscribed and the error rethrown (src/core/store/engine.ts:527-530). CE-9 fixed.",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-050",
@@ -1171,7 +1171,7 @@
         "repro-bugs (CE-10)"
       ],
       "notes": "skipInitialCall subscribes to the whole store through whole() (src/core/store/engine.ts:521), so later writes notify it. CE-10 fixed.",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-051",
@@ -1197,7 +1197,7 @@
         "property-tests (PBT-1)"
       ],
       "notes": "Unsubscribe cleanup verified by TLC (PASS) and 200 fast-check runs (PASS).",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-052",
@@ -1223,8 +1223,8 @@
         "trace-validator",
         "property-tests"
       ],
-      "notes": "notifySubscribersForProxySet dep + global dispatch and busy/active filtering.",
-      "lineRef": "f2ed94d8c"
+      "notes": "news() and tell() dispatch to dependent and whole-store watchers with w.on and w.b filtering (src/core/store/engine.ts:270-296, 309-332); pre-5.0 notifySubscribersForProxySet was superseded in PR #530.",
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-053",
@@ -1248,7 +1248,7 @@
         "trace-validator"
       ],
       "notes": "Object.is(current, previous) check for globals modeled for primitive values; nested object reference identity not modeled. At 40597ec the Object.is(current, previous) guard before notifying globals was removed; globals are notified via notifyOne at subscription.ts:384.",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-054",
@@ -1264,7 +1264,7 @@
       "actions": [],
       "checkers": [],
       "notes": "onUpdate lifecycle helper not modeled.",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-055",
@@ -1294,7 +1294,7 @@
         "repro-bugs (CE-1, CE-2)"
       ],
       "notes": "Global batchStack (shared on globalThis via Symbol.for('jods.bh') in jods@3.0.0) and global isBatchActive() cross-store interference.",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-056",
@@ -1321,7 +1321,7 @@
         "trace-validator"
       ],
       "notes": "recordBatchChange into top global batch frame.",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-057",
@@ -1337,7 +1337,7 @@
       "actions": [],
       "checkers": [],
       "notes": "Test-only resetBatchState (commits any open batches via commitBatch/isBatchActive).",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-058",
@@ -1365,7 +1365,7 @@
         "repro-bugs (CE-3, CE-5, CE-6)"
       ],
       "notes": "deliver(s) drains G.dirty.get(s) and invokes news() once on outer batch close; empty batches do not notify (CE-6 fixed).",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-059",
@@ -1394,7 +1394,7 @@
         "repro-bugs (CE-1, CE-6, CE-7)"
       ],
       "notes": "jods/batch batch(store, fn) nesting, throwing-batch unwind (FV-500-1 fixed in PR #559), notify on throw (CE-7 documented).",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-060",
@@ -1419,7 +1419,7 @@
         "trace-validator"
       ],
       "notes": "Manual beginBatch().",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-061",
@@ -1445,7 +1445,7 @@
         "trace-validator"
       ],
       "notes": "Manual commitBatch().",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-062",
@@ -1471,7 +1471,7 @@
         "trace-validator"
       ],
       "notes": "In the read-log engine writes apply immediately and G.dirty defers delivery until deliver(s); settable computed setter path not yet modeled.",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-063",
@@ -1496,7 +1496,7 @@
         "property-tests"
       ],
       "notes": "Standalone jods/batch entry resolving StoreSource via storeOf(x) and opening a batch frame.",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-064",
@@ -1522,7 +1522,7 @@
         "repro-bugs (CE-3, CE-4)"
       ],
       "notes": "computed() memoization, lazy evaluation, dirty flag, chaining.",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-065",
@@ -1549,7 +1549,7 @@
         "repro-bugs (CE-3, CE-4)"
       ],
       "notes": "tell() stamps c.z = G.gen and c.u() checks changed(c) and G.gen so chained computeds stay fresh across batches (CE-3/CE-4 fixed).",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-066",
@@ -1567,7 +1567,7 @@
       "actions": [],
       "checkers": [],
       "notes": "computed getter `this` / GLOBAL_ROOT / storeRef context resolution.",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-067",
@@ -1594,7 +1594,7 @@
         "trace-validator"
       ],
       "notes": "Outer subscriber registration on computed getter.",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-068",
@@ -1617,7 +1617,7 @@
         "trace-validator"
       ],
       "notes": "Recompute on changed(c) modeled; re-entrant self-read cycle guard (c.on/c.x at lines 581-597, 627-642) not modeled.",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-069",
@@ -1657,7 +1657,7 @@
         "trace-validator"
       ],
       "notes": "isComputed runtime check.",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-071",
@@ -1710,7 +1710,7 @@
         "trace-validator"
       ],
       "notes": "Pre-write history hook StoreSource.h invoked by note(); modeled by HistoryCore.",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-073",
@@ -1754,7 +1754,7 @@
       "actions": [],
       "checkers": [],
       "notes": "json() snapshot API with G.gen / G.copies structural sharing (verified by PBT-9; TLA+ model planned for next phase).",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-075",
@@ -1772,7 +1772,7 @@
       "actions": [],
       "checkers": [],
       "notes": "clean() and copy() build structurally-shared snapshots and evaluate live computed/getter keys.",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-076",
@@ -1788,7 +1788,7 @@
       "actions": [],
       "checkers": [],
       "notes": "copy() clones plain objects/arrays with cycle handling and Date.toJSON().",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-077",
@@ -1804,7 +1804,7 @@
       "actions": [],
       "checkers": [],
       "notes": "diff() API (planned for next phase).",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-078",
@@ -1824,7 +1824,7 @@
       "actions": [],
       "checkers": [],
       "notes": "diffSnapshots(), eq(), and walk() with ancestor-pair cycle detection.",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-079",
@@ -1840,7 +1840,7 @@
       "actions": [],
       "checkers": [],
       "notes": "Dev-only checkStoreStateSerializable.",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "CORE-080",
@@ -2033,7 +2033,7 @@
       "bugRef": "FV-CE-14"
     }
   ],
-  "previousCommit": "8c4d83ea9fa249398cdaaf3d4f3637930dae2123",
+  "previousCommit": "f2ed94d8c90e16d0cc9fc73f350edeacd2c599a4",
   "historyItems": [
     {
       "id": "HIST-081",
@@ -2044,7 +2044,7 @@
       ],
       "status": "partly covered",
       "notes": "history() factory wrapper in src/history/index.ts; delegates to new History(store, options).",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "HIST-082",
@@ -2065,7 +2065,7 @@
         "LiveCur",
         "LiveLen"
       ],
-      "lineRef": "f2ed94d8c",
+      "lineRef": "de73658a3",
       "notes": "History class constructor, Step[]/at/now/time state, open(), and reactive live getters (canUndo, canRedo, currentIndex, length); re-modeled for 6.0."
     },
     {
@@ -2088,7 +2088,7 @@
         "Flush",
         "Tick"
       ],
-      "lineRef": "f2ed94d8c",
+      "lineRef": "de73658a3",
       "notes": "note/join/end/flush turn-based microtask coalescing, throttleMs join(last), future-branch truncation, and maxEntries step cap; re-modeled for 6.0 (DOM typing heuristics not modeled)."
     },
     {
@@ -2108,7 +2108,7 @@
         "Redo",
         "Travel"
       ],
-      "lineRef": "f2ed94d8c",
+      "lineRef": "de73658a3",
       "notes": "go(by, to) time-travel loop with flush(), natural index clamping, in-place step swap, stays(), and seen/shows() loop; re-modeled for 6.0."
     },
     {
@@ -2128,8 +2128,8 @@
         "Differ",
         "DifferForStep"
       ],
-      "lineRef": "f2ed94d8c",
-      "notes": "stays(), differ(), and shows() in src/history/core.ts:6,13-33,101,158. Three modes: v610 (default 6.2.7 rule, unchanged from 6.1.0 PR #650, passes all 7 invariants), historical v600 (reproduces issue #649), and historical pr650a (715b4427 overcorrection)."
+      "lineRef": "de73658a3",
+      "notes": "stays(), differ(), and shows() in src/history/core.ts:6,13-33,101,158. Three modes: v610 (default 6.3.0 rule, unchanged from 6.1.0 PR #650, passes all 7 invariants), historical v600 (reproduces issue #649), and historical pr650a (715b4427 overcorrection)."
     },
     {
       "id": "HIST-086",
@@ -2150,7 +2150,7 @@
         "Clear",
         "Destroy"
       ],
-      "lineRef": "f2ed94d8c",
+      "lineRef": "de73658a3",
       "notes": "own methods undo/redo/travelTo/flush/clear/destroy; re-modeled for 6.0."
     },
     {
@@ -2162,7 +2162,7 @@
       ],
       "status": "not covered",
       "notes": "Test-only adapter.",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "HIST-088",
@@ -2182,7 +2182,7 @@
         "Tick"
       ],
       "notes": "HistoryOptions (maxEntries, throttleMs, active); re-modeled for 6.0.",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     }
   ],
   "pr107Behaviors": [
@@ -2197,7 +2197,7 @@
       ],
       "status": "partial",
       "notes": "StoreCore and DynamicDeps model conditional re-tracking on notification; throw-restore and foreign _fx handling are not modelled.",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "PR107-P2",
@@ -2210,20 +2210,20 @@
       ],
       "status": "uncovered",
       "notes": "Not modelled.",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "PR107-P3",
       "behavior": "trackingCallback: busy -> queue __rq; __pc cleared; __gen dedupe only when STORE_SNAP set, not __fxn, gen != 0; ownedSnap cleared in finally; one follow-up re-notify guarded by __rd; __gen refreshed at end",
       "file": "src/core/store/engine.ts",
-      "location": "run (191-205), settle (207-211), changed (184-189)",
+      "location": "run (191-205), settle (207-211), changed (184-189); pre-5.0 trackingCallback (__rq, __pc, __gen, __rd) superseded in PR #530",
       "lines": [
         184,
         211
       ],
       "status": "partial",
-      "notes": "StoreCore models busy/__rq re-entrant follow-up for key-tracking subscribers; NestedAndNotify models __gen dedupe. Other details not modelled.",
-      "lineRef": "f2ed94d8c"
+      "notes": "StoreCore models re-entrant follow-up (now w.b / G.gen !== w.g / changed(w) in run() at src/core/store/engine.ts:191-205; pre-5.0 busy/__rq superseded in PR #530); NestedAndNotify models generation dedupe (pre-5.0 __gen superseded in PR #530). Other details not modelled.",
+      "lineRef": "de73658a3"
     },
     {
       "id": "PR107-P4",
@@ -2236,7 +2236,7 @@
       ],
       "status": "uncovered",
       "notes": "Cross-store computed/subscriber tracking not modelled.",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "PR107-P5",
@@ -2249,7 +2249,7 @@
       ],
       "status": "partial",
       "notes": "StoreCore models the fixed leak behaviour (SubscribeThrows) and skipInitialCall -> globals.",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "PR107-P6",
@@ -2264,20 +2264,20 @@
       ],
       "status": "partial",
       "notes": "StoreCore models unsubscribe of own-store deps/globals; foreign _fx/__fw cleanup not modelled.",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "PR107-P7",
       "behavior": "notifySubscribersForProxySet: active.size === 0 still flushes __pc; notifyOne isolates errors and rethrows first; flushes __pc trackers; STORE_SNAP cleared in finally",
       "file": "src/core/store/engine.ts",
-      "location": "news (270-296), tell (309-332)",
+      "location": "news (270-296), tell (309-332); pre-5.0 notifySubscribersForProxySet (__pc, STORE_SNAP) superseded in PR #530",
       "lines": [
         270,
         332
       ],
       "status": "partial",
-      "notes": "Dep + global dispatch modelled by StoreCore; __pc flushing and error isolation not modelled.",
-      "lineRef": "f2ed94d8c"
+      "notes": "Dep + whole-store dispatch modelled by StoreCore; error isolation in news() (src/core/store/engine.ts:286-295) and computed-subscriber fanout (pre-5.0 __pc flushing superseded in PR #530) not modelled.",
+      "lineRef": "de73658a3"
     },
     {
       "id": "PR107-P8",
@@ -2290,7 +2290,7 @@
       ],
       "status": "partial",
       "notes": "MultiStoreBatch models the CE-2 fix outcome (peer write notified at outer commit), not the queue itself.",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "PR107-P9",
@@ -2307,7 +2307,7 @@
       ],
       "status": "partial",
       "notes": "ComputedCore models dirty propagation through batches on f4c60f9; the pending-set mechanics are not modelled.",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "PR107-P10",
@@ -2324,13 +2324,13 @@
       ],
       "status": "uncovered",
       "notes": "Not modelled.",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "PR107-P11",
       "behavior": "computed.markDirty flags ._j trackers __pc instead of calling them; deferred non-__m skipped; snapshot iteration; _c tag; getter records ._j into _fx; __miss keeps computed dirty",
       "file": "src/core/store/engine.ts",
-      "location": "computed (574-656), tell computed branch (324-327)",
+      "location": "computed (574-656), tell computed branch (324-327); pre-5.0 computed.markDirty (__pc, __miss, _c, _fx) superseded in PR #530",
       "lines": [
         324,
         327,
@@ -2338,8 +2338,8 @@
         656
       ],
       "status": "partial",
-      "notes": "ComputedCore models dirty marking; __pc/__miss details not modelled.",
-      "lineRef": "f2ed94d8c"
+      "notes": "ComputedCore models dirty marking (now w.z = G.gen in tell() at src/core/store/engine.ts:324-327); pre-5.0 __pc/__miss mechanics (superseded in PR #530) and read-log cache checks (src/core/store/engine.ts:610-628) not modelled.",
+      "lineRef": "de73658a3"
     },
     {
       "id": "PR107-P12",
@@ -2365,7 +2365,7 @@
       ],
       "status": "partial",
       "notes": "CE-13 (delete leaves computed stale) no longer reproduces on f4c60f9 and DeleteRefreshesComputed passes; tombstone mechanics not modelled directly.",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "PR107-P14",
@@ -2380,7 +2380,7 @@
       ],
       "status": "uncovered",
       "notes": "Not modelled.",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "PR107-P15",
@@ -2395,7 +2395,7 @@
       ],
       "status": "uncovered",
       "notes": "Nested proxies not modelled.",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "PR107-P16",
@@ -2410,7 +2410,7 @@
       ],
       "status": "uncovered",
       "notes": "Not modelled.",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     },
     {
       "id": "PR107-P17",
@@ -2426,11 +2426,11 @@
       "status": "partial",
       "notes": "Since PR #108 (merged in 9cd55ec), connectedCallback collects the connect-time subscriptions in a subscriber bag and calls _paint() once after subscribing. ElementBinding is a regression sketch: on mode main it now records one initial paint and no stale branch paints.",
       "source": "src/element/index.ts:167-405 (static define 167-218, disconnectedCallback 244-252, _end 253-259, connectedCallback 263-342, DSD warning 278-284, static styles warning 301-303, static hydrate first-connect 331-337, update 343-355, _paint 356-405, auto-tracking fallback 371-375, hydrate mismatch warning 377-380, Node/Node[] mount 382-383); src/core/store/engine.ts:44-64, 105-128, 574-656",
-      "lineRef": "f2ed94d8c"
+      "lineRef": "de73658a3"
     }
   ],
-  "lineRefCommit": "f2ed94d8c90e16d0cc9fc73f350edeacd2c599a4",
-  "tlcModeMain": "f2ed94d8c90e16d0cc9fc73f350edeacd2c599a4 (jods@6.2.7: read-log engine in src/core/store/engine.ts [656 lines] with PR #598 fine-grained onUpdate/subscribe tracking, PR #607 Symbol.dispose alias on api.subscribe [teardown semantics unchanged], and PR #682 keeping user Symbol keys out of reactive tracking [420-421, 436, 445, 512, 514; outside string-key TLA+ models], PR #650 history redo fix in src/history/core.ts [205 lines], PR #644 ancestor() throw-by-default in src/element/ancestor.ts [47 lines, unmodelled], PR #667/#674 dev-only own-field warning in src/element/hints.ts [252 lines, unmodelled] and src/element/index.ts [441 lines], PR #662 second backup .backup2 in src/persist/ [persist-8 fixed in 6.2.0; PersistVersions.tla models only the first backup], and PR #665 aliased list-item apart() fix in src/diff/apart.ts [78 lines], src/persist/local.ts [247 lines], src/sync/patch.ts [211 lines], and src/sync/computed.ts [127 lines]; CE-6, FV-500-PEEK, FV-500-1, ISSUE-649/HIST-3, and persist-8 are FIXED; HistoryCore.tla default mode v610 encodes exact 6.1.0-6.2.7 PR #650 rule alongside historical v600 and pr650a)",
+  "lineRefCommit": "de73658a3aab2b8273f622ab2929c1a42d1112e2",
+  "tlcModeMain": "de73658a3aab2b8273f622ab2929c1a42d1112e2 (jods@6.3.0: read-log engine in src/core/store/engine.ts [656 lines] with PR #598 fine-grained onUpdate/subscribe tracking, PR #607 Symbol.dispose alias on api.subscribe [teardown semantics unchanged], and PR #682 keeping user Symbol keys out of reactive tracking [420-421, 436, 445, 512, 514; outside string-key TLA+ models], PR #650 history redo fix in src/history/core.ts [205 lines], PR #644 ancestor() throw-by-default in src/element/ancestor.ts [47 lines, unmodelled], PR #667/#674 dev-only own-field warning in src/element/hints.ts [252 lines, unmodelled] and src/element/index.ts [441 lines], PR #662 second backup .backup2 in src/persist/ [persist-8 fixed in 6.2.0; PersistVersions.tla models only the first backup], and PR #665 aliased list-item apart() fix in src/diff/apart.ts [78 lines], src/persist/local.ts [257 lines], src/sync/patch.ts [211 lines], and src/sync/computed.ts [127 lines]; CE-6, FV-500-PEEK, FV-500-1, ISSUE-649/HIST-3, and persist-8 are FIXED; HistoryCore.tla default mode v610 encodes exact 6.1.0-6.3.0 PR #650 rule alongside historical v600 and pr650a)",
   "specKinds": {
     "regressionSketches": "ElementBinding.tla, ComputedEdgeCases.tla, and the mode-toggled parts of DynamicDeps.tla are regression sketches (mode-toggled abstractions, not mechanistic models of src/); they will be deepened into mechanistic models in follow-up PRs."
   },
@@ -2845,6 +2845,20 @@
     "previousPin": "8c4d83ea9fa249398cdaaf3d4f3637930dae2123",
     "auditRange": "8c4d83ea..f2ed94d8c",
     "majorChanges627": "PR #709 (7e4e18161) updates src/core/store/engine.ts:248 (1-for-1 replacement, stays 656 lines) and src/json/index.ts (127 -> 134 lines; CORE-074..CORE-076 refreshed to clean 24-32, json 37-61, copy 64-134) for json() copy invalidation when placed into a store. PR #711 (d90710d47) updates engine.ts:416 and 557 (1-for-1 replacements, stays 656 lines) so pop()/shift()/splice() return live wrapped rows. PR #702 (47af40201) adds window && guards in src/persist/local.ts (247 -> 248 lines) and src/persist/session.ts (108 -> 107 lines) for Node 25 SSR safety plus globalThis.window in 5 protocol checkers. PRs #699, #708, #713, #715, #717 update src/html/hydrate.ts (162 lines) and src/html/runtime.ts (381 lines), outside formal/tla/ and formal/protocols/ scope. Zero changes in src/history, src/batch, src/computed, src/element, src/sync, or src/list.",
+    "checkers": {
+      "tlc": "174 checks (126 pass, 48 expected counterexamples)",
+      "traceValidation": "37/37 admitted (162 transitions, 0 diverged)",
+      "propertyTests": "27/29 pass (expected fails: PBT-H3, PBT-H4; 200 runs each)",
+      "coreBugRepros": "1/20 (CE-7)",
+      "historyBugRepros": "2/14 (HIST-2, HIST-6 intentional; 2 controls)",
+      "protocols": "11/11 suites pass (all.mjs --self-test; 80/80 TLC checks, 6/6 tlc-parser.test.mjs)"
+    }
+  },
+  "updatesAtDe73658a3": {
+    "release": "jods@6.3.0 (tag v6.3.0, Release PR #754)",
+    "previousPin": "f2ed94d8c90e16d0cc9fc73f350edeacd2c599a4",
+    "auditRange": "f2ed94d8c..de73658a3",
+    "majorChanges630": "PR #739 (5a4381c14) adds onSave after successful writes and a 200 ms second look after bfcache pageshow across src/persist/ (core.ts 230 -> 245, indexeddb.ts 247 -> 267, local.ts 248 -> 257, session.ts 107 -> 139, storage.ts 309 -> 326, types.ts 84 -> 91, web-storage.ts 65 -> 70). None of the formal/protocols/ persist models (PersistTabs, PersistSync, PersistVersions) or replay harnesses model onSave or pageshow/bfcache, and no tracked bug in BUG_COVERAGE.json touches src/persist/, so no model rule or bug status changes. Zero changes in src/core, src/history, src/batch, src/computed, src/element, src/json, src/sync, or src/list.",
     "checkers": {
       "tlc": "174 checks (126 pass, 48 expected counterexamples)",
       "traceValidation": "37/37 admitted (162 transitions, 0 diverged)",
