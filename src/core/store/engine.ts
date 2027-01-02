@@ -39,10 +39,10 @@ export interface StoreSource extends Source {
   i?: Set<(n: any, key?: any, value?: any, gone?: boolean) => void>; // i: runs in the write, before the object of the node changes
   e?: Set<() => void>; // e: runs in the write, after it. For React: a field that gets its text later moves the caret
   up?: StoreSource; // up: it is inside of another store, or has that one inside. See top()
-  in?: Set<WeakRef<StoreSource>>; // in: the stores that it was put into. ref: this one, for the `in` of others
-  ref?: WeakRef<StoreSource>;
-  born: number; // born: which of the stores is older?
-  lazy?: number;
+  in?: Set<WeakRef<StoreSource>>; // in: the stores that it was put into. f: ref, this one, for the `in` of others
+  f?: WeakRef<StoreSource>; // f: ref
+  b: number; // b: born, which of the stores is older?
+  r?: number; // r: lazy, initial state still needs inspecting
   turn?: (s: StoreSource) => any; // turn: jods/live. Gives an undo step of `s`, this one or one inside of it, for the turn that begins now
   wrap(o: any): any;
 }
@@ -72,10 +72,10 @@ export const contains = (s: StoreSource, v: any, seen?: Map<any, any>): any => {
   if (n && n.s.x !== n) return cold(n.o) ? contains(s, n.o, seen) : v; // Immer freezes the parts of a store that it did not change, too
   if (n) {
     let a: any = top(s), b: any = top(n.s);
-    (n.s.in ||= new Set()).add((s.ref ||= new WeakRef(s)));
+    (n.s.in ||= new Set()).add((s.f ||= new WeakRef(s)));
     if (a !== b) {
       // The older one stands for both. So one that lives long and is put into many others does not hold them, and top() stays short
-      if (a.born > b.born) [a, b] = [b, a];
+      if (a.b > b.b) [a, b] = [b, a];
       b.up = a;
       a.t = Math.max(a.t, b.t);
       b.t = undefined; // changed() has to ask v() then
@@ -87,8 +87,10 @@ export const contains = (s: StoreSource, v: any, seen?: Map<any, any>): any => {
     const had = seen.get(v);
     if (had) return had;
     seen.set(v, (v = is ? (list ? [...v] : { ...v }) : v));
-    if (is) (thawed ||= new WeakMap()).set(v, (seen as any).by);
-    if (is && outer) (seen as any).by.of = new WeakMap([[v, from]]);
+    if (is) {
+      (thawed ||= new WeakMap()).set(v, (seen as any).by);
+      if (outer) (seen as any).by.of = new WeakMap([[v, from]]);
+    }
     let x, y;
     for (const k in v) if (typeof (x = list ? v[k as any] : valueAt(v, k)) === "object" && x && (y = contains(s, x, seen)) !== x) v[k] = y; // a getter does not run
   }
@@ -361,7 +363,7 @@ class Node implements Source {
     return k === ALL ? this.t : this.k?.[k] || this.a;
   }
   get(o: any, k: any, me: any): any {
-    if (this.s.lazy) ready(this.s);
+    if (this.s.r) ready(this.s);
     if (k === NODE) return this;
     if (k === "toJSON" && this.s.x === this && !(k in o)) return () => stateOf(this.s); // JSON.stringify(store) asks for it
     const v: any = Array.isArray(o) ? (o as any)[k] : Reflect.get(o, k, me); // me: for a getter
@@ -391,7 +393,7 @@ class Node implements Source {
     return this.s.wrap(v);
   }
   set(o: any, k: string, v: any) {
-    if (this.s.lazy) ready(this.s);
+    if (this.s.r) ready(this.s);
     if (typeof k === "symbol") return Reflect.set(o, k, v); // a Symbol key is not in JSON. So nobody hears of it, and it is not saved, sent or taken back
     const old = Object.getOwnPropertyDescriptor(o, k), c = old?.value, from = raw(v);
     if (from && thawed?.get(c)?.of?.get(c) === from) return true; // the same frozen object again
@@ -407,7 +409,7 @@ class Node implements Source {
     return true;
   }
   deleteProperty(o: any, k: string) {
-    if (this.s.lazy) ready(this.s);
+    if (this.s.r) ready(this.s);
     const had = typeof k !== "symbol" && Object.hasOwn(o, k);
     if (had) note(this, k, undefined, true);
     if (!Reflect.deleteProperty(o, k)) return false;
@@ -416,25 +418,30 @@ class Node implements Source {
     return true;
   }
   has(o: any, k: PropertyKey) {
-    if (this.s.lazy) ready(this.s);
+    if (this.s.r) ready(this.s);
     if (G.cur) read(this, k);
     return k in o;
   }
   getOwnPropertyDescriptor(o: any, k: PropertyKey) {
-    if (this.s.lazy) ready(this.s);
+    if (this.s.r) ready(this.s);
     if (G.cur) read(this, KEYS); // Object.keys() asks for each key
     return Reflect.getOwnPropertyDescriptor(o, k);
   }
   ownKeys(o: any) {
-    if (this.s.lazy) ready(this.s);
+    if (this.s.r) ready(this.s);
     if (G.cur) read(this, KEYS);
     return Reflect.ownKeys(o);
   }
 }
 /** The first use of a store inspects its initial state. */
 const ready = (s: StoreSource) => {
-  s.lazy = 0;
-  contains(s, s.x.o);
+  s.r = 0;
+  try {
+    contains(s, s.x.o);
+  } catch (e) {
+    s.r = 1;
+    throw e;
+  }
 };
 const mutators = ["push", "pop", "shift", "unshift", "splice", "sort", "reverse", "fill", "copyWithin"];
 
@@ -495,7 +502,7 @@ export const assign = (store: any, part: any): void => {
 let count = 0;
 export function createStore(initial: any): any {
   if (process.env.NODE_ENV !== "production") checkStoreStateSerializable(initial);
-  const nodes = new WeakMap<object, Node>(), s = { t: 0, born: ++count, lazy: 1, w: new Set(), v: () => top(s).t, wrap(o: any) {
+  const nodes = new WeakMap<object, Node>(), s = { t: 0, b: ++count, r: 1, w: new Set(), v: () => top(s).t, wrap(o: any) {
     o = raw(o);
     let n = nodeOf(o);
     if (n !== undefined || !isPlain(o)) return o; // 0: it is no object. Or it is a store
