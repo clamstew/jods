@@ -204,7 +204,10 @@ export const link = (w: Watcher): void => {
   w.m = G.made;
 };
 /** Before each write to the object of `n`: of this key, or of all of a list. gone: it is deleted. */
-export const note = (n: any, key?: PropertyKey, value?: any, gone?: boolean) => top(n.s).i?.forEach((f) => f(n, key, value, gone));
+export const note = (n: any, key?: PropertyKey, value?: any, gone?: boolean) => {
+  const i = top(n.s).i; // i: history hook, runs before the object of the node changes
+  if (i) i.forEach((f) => f(n, key, value, gone));
+};
 /** Asks all who listen, once, when the code that writes now is done. */
 export const due = (s: any = page) => {
   dirty.add(s);
@@ -321,6 +324,7 @@ export const tidy = (l: any): void => {
 };
 
 /** What one object of one store needs. It is also the handler of its proxy. */
+// g: getter, 1 when o has an own getter or setter
 class Node implements Source {
   declare o: any; // o: the object
   declare s: StoreSource;
@@ -331,11 +335,13 @@ class Node implements Source {
   declare x: any; // x: its proxy
   declare l: any; // l, j: who read here last, and which key. See read()
   declare j?: PropertyKey;
+  declare g?: number;
   constructor(o: any, s: StoreSource) {
     this.o = o;
     this.s = s;
     this.t = 0;
     this.x = new Proxy(o, this);
+    for (const key of Reflect.ownKeys(o)) if (!("value" in Object.getOwnPropertyDescriptor(o, key)!)) this.g = 1;
   }
   /** Who read `key` is asked again. Without a key everything in it can be new. keys: this one was not there before, or it is gone. */
   wake(key?: PropertyKey, keys?: boolean): void {
@@ -364,7 +370,7 @@ class Node implements Source {
     if (this.s.lazy) ready(this.s);
     if (k === NODE) return this;
     if (k === "toJSON" && this.s.x === this && !(k in o)) return () => stateOf(this.s); // JSON.stringify(store) asks for it
-    const v: any = Array.isArray(o) ? (o as any)[k] : Reflect.get(o, k, me); // me: for a getter
+    const v: any = Array.isArray(o) || (!this.g && Object.hasOwn(o, k)) ? o[k] : Reflect.get(o, k, me); // me: for a getter
     if (typeof v === "function") {
       if (v[COMPUTED_SYMBOL]) return G.cur?.l.push(this, k, G.gen), v.call(this.s.x.x);
       if (Array.isArray(o) && mutators.includes(k))
@@ -393,18 +399,27 @@ class Node implements Source {
   set(o: any, k: string, v: any) {
     if (this.s.lazy) ready(this.s);
     if (typeof k === "symbol") return Reflect.set(o, k, v); // a Symbol key is not in JSON. So nobody hears of it, and it is not saved, sent or taken back
-    const old = Object.getOwnPropertyDescriptor(o, k), c = old?.value, from = raw(v);
+    const from = raw(v);
+    // Own data, no accessors: skip the descriptor. __proto__ stays on Reflect.set.
+    const fast = !this.g && k !== "__proto__" && Object.hasOwn(o, k);
+    const old = fast ? undefined : Object.getOwnPropertyDescriptor(o, k), c = fast ? o[k] : old?.value;
     if (from && thawed?.get(c)?.of?.get(c) === from) return true; // the same frozen object again
     v = contains(this.s, from);
     if (process.env.NODE_ENV !== "production") checkStoreStateSerializable(v, path(this.s, o, k), this.s);
     // c: a computed value is read-only, unless it has a setter
     if (c?.[COMPUTED_SYMBOL] && !v?.[COMPUTED_SYMBOL]) return !!c.set && (c.set.call(this.x, v), true);
-    if (old && !old.get && !old.set && Object.is(c, v)) return true;
+    if ((fast || (old && !old.get && !old.set)) && Object.is(c, v)) return true;
+    if (old?.get || old?.set) this.g = 1;
     note(this, k, v);
     if (old?.set) old.set.call(this.x, v); // it can write other keys too
+    else if (fast) o[k] = v;
     else if (!Reflect.set(o, k, v)) return false;
-    this.wake(k, !old);
+    this.wake(k, !fast && !old);
     return true;
+  }
+  defineProperty(o: any, k: PropertyKey, d: PropertyDescriptor) {
+    if (d.get || d.set) this.g = 1;
+    return Reflect.defineProperty(o, k, d);
   }
   deleteProperty(o: any, k: string) {
     if (this.s.lazy) ready(this.s);
