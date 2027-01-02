@@ -4,11 +4,11 @@
 //   --plan round-7.json    another round, see ROUND-7.md
 //   node bench/agents/least/run.mjs --order                             writes round.json, once, before the first run
 import { spawn, spawnSync } from "node:child_process";
-import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, writeFileSync } from "node:fs";
+import { closeSync, existsSync, openSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { random } from "./summary.mjs";
-import { here, readJson, tasks, work, writeJson } from "../lib.mjs";
+import { cache, here, readJson, readLedger, tasks, work, writeJson } from "../lib.mjs";
 
 const { values } = parseArgs({
   options: { model: { type: "string" }, effort: { type: "string" }, score: { type: "boolean" }, order: { type: "boolean" }, plan: { type: "string", default: "round.json" } },
@@ -47,7 +47,6 @@ if (values.score) {
 }
 
 if (!round.model || !round.effort) throw new Error("Give a model and an effort");
-const apps = "/srv/apps"; // nothing of ours is above it
 // The builder gets no variable that names our folders.
 const blind = Object.fromEntries(Object.entries(process.env).filter(([, value]) => !/jods|scratchpad|agent-bench/.test(value)));
 for (const key of [
@@ -56,10 +55,7 @@ for (const key of [
 ]) delete blind[key];
 
 async function build(run) {
-  // A parent of its own, so that "../" shows no other app.
-  mkdirSync(apps, { recursive: true });
-  const parent = mkdtempSync(`${apps}/`);
-  const made = spawnSync("node", [join(here, "new-run.mjs"), run.version, run.task], { env: { ...env, TMPDIR: parent }, encoding: "utf8" });
+  const made = spawnSync("node", [join(here, "new-run.mjs"), run.version, run.task], { env, encoding: "utf8" });
   if (made.status) throw new Error(made.stderr);
   run.id = made.stderr.match(/^run (\w+):/)[1];
   run.started = new Date().toISOString();
@@ -74,11 +70,16 @@ async function build(run) {
     "--allowedTools", "Read,Write,Edit,Glob,Grep,Bash(npm run *)",
     "--verbose", "--output-format", "stream-json",
   ];
-  const child = spawn("claude", args, { cwd: `${parent}/app-${run.id}`, env: blind, stdio: ["ignore", out, err] });
+  const { folder } = readLedger().find(({ id }) => id === run.id);
+  const child = spawn("claude", args, { cwd: folder, env: blind, stdio: ["ignore", out, err] });
   const limit = setTimeout(() => ((run.timeLimit = true), child.kill()), 40 * 60_000);
   run.exit = await new Promise((done) => child.on("close", (code) => done(code)));
   clearTimeout(limit);
   run.ended = new Date().toISOString();
+  // Scoring needs the packages, but 36 copies fill the disk
+  const packages = join(folder, "node_modules");
+  rmSync(packages, { recursive: true, force: true });
+  symlinkSync(join(cache, run.version, "node_modules"), packages);
   save();
   closeSync(out);
   closeSync(err);

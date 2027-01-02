@@ -16,8 +16,10 @@ import type { HistoryOptions } from "./types";
  * notesHistory.undo(); // both are back
  * ```
  *
- * What one turn of your code writes is one step. Text typed into one field is one step, until a
- * pause of a second or another write. `render()` follows `canUndo` and `canRedo`.
+ * What one turn of your code writes is one step. What somebody types into a field is one step until
+ * they leave the field, with all corrections and however long it takes: nothing to do for that on
+ * focus or blur. Only text that is replaced in one go (select and type, paste) can be taken back on
+ * its own, and in a `<textarea>` a pause of a second begins a new step. `render()` follows `canUndo` and `canRedo`.
  * `batch(fn)` from `jods/batch` runs `fn`, then `flush()`: every store.
  */
 export function history<T extends StoreState>(

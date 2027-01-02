@@ -12,6 +12,7 @@ describe("public exports", () => {
       "flush",
       "isComputed",
       "json",
+      "listOf",
       "onUpdate",
       "store",
     ]);

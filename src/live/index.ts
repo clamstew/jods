@@ -39,8 +39,11 @@ export interface Stop {
  * Keeps a store on this device: `persist(todos, "todos")`. What is saved is there before it returns, and from then on each
  * change is saved. Tabs with the same key follow each other. `sessionStorage` as the third argument: only for this tab.
  *
- * What should not be saved goes into a store of its own. Returns a function that ends it. Its `open` is false while the device
- * is full or does not allow it. Subscribers and `render()` can follow that.
+ * Nothing has to be checked or caught. Damaged data is skipped, and the page begins with the first values. In a list made with
+ * `listOf()` every saved row is whole. When the device is full or does not allow it, all goes on without saving, and `open` is
+ * false: `const saved = persist(...)`, `saved.open`. Subscribers and `render()` can follow that. `saved()` ends it.
+ *
+ * What should not be saved goes into a store of its own.
  */
 export function persist(store: object, key: string | Link, storage?: Storage, onError?: (error: Error) => void): (() => void) & { readonly open: boolean } {
   const link: Link & { state?: { open: boolean; waiting: number } } = typeof key === "string" ? saved(key, storage, onError) : key;

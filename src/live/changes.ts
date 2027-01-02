@@ -595,7 +595,10 @@ const make = (store: any): Recorder => {
       if (next.length === o.length && next.every((x: any, i: number) => x === o[i])) continue;
       note(n);
       o.length = 0;
-      for (const x of next) o.push(x);
+      for (const x of next) {
+        const row = G.rows?.get(o), is = row ? row.whole(x) : x;
+        if (!row || is) o.push(is);
+      }
       n.wake();
     }
   };

@@ -145,12 +145,14 @@ class Turn extends Map<any, [node: any, was: any, had: string[]]> implements Ste
 }
 
 // The last `input` event, seen before any handler. While it runs it has an `eventPhase`, and only typing in a text has an `inputType`.
-let input: any, size = 0, cut = false; // size: how long the text was before. cut: it pasted, or took more than one letter away
+let input: any, size = 0, cut = false, line = false, visit = 0; // size: how long the text was before. cut: it pasted, or took more than one letter away. line: it is a field of one line. visit: counts how often somebody left a field
 const onInput = (event: any) => {
   const field = event.composedPath()[0], length = (field.value ?? field.textContent ?? "").length;
-  if (event.type === "beforeinput") size = length;
+  if (event.type === "focusout") visit++;
+  else if (event.type === "beforeinput") size = length;
   else {
     input = event;
+    line = field.localName === "input";
     // An IME replaces what it shows all the time: that is still the same word
     cut = !event.isComposing && (event.inputType?.includes("From") || size + (event.data?.length || 0) - length > 1);
     size = 0;
@@ -166,7 +168,7 @@ export class History<T = any> {
   /** The number of all steps, also of those that can be redone: `travelTo(length)` goes to the last one. */
   declare readonly length: number;
   /**
-   * Takes back what one turn of your code wrote, or what was typed into one field without a pause of a second.
+   * Takes back what one turn of your code wrote, or what was typed into one field until it was left.
    * In a store that is shared with jods/live, what others did stays.
    */
   declare undo: () => void;
@@ -183,7 +185,7 @@ export class History<T = any> {
     const { s } = (store as any)[NODE];
     // steps, at: the turns, and how many of them are done. now: the open turn. time: when the last step was written. places: what it changed, if someone typed.
     // kind, typed: how this turn and the last step are typed. 1: letters go, 2: letters come, 0: not typed. going: undo() or redo() writes, or somebody in answer to it
-    let steps: Step[] = [], at = 0, now: any, time = 0, places: any[] = [], kind = 0, typed = 0, going = 0;
+    let steps: Step[] = [], at = 0, now: any, time = 0, places: any[] = [], stay = -1, kind = 0, typed = 0, going = 0;
     const open = () => +!!(now && !G.out && now.open());
     /** Who reads `canUndo` and so on has to look again. */
     const news = () => (G.gen++, due(cell));
@@ -215,7 +217,8 @@ export class History<T = any> {
         else {
           const all = kind ? turn.at() : [], again = ([o, k]: any) => places.some((x) => x[0] === o && x[1] === k);
           // Someone goes on typing, in the same place
-          if (last && !throttleMs && typed && typed <= kind && !cut && t - time < 1000 && all.every(again)) last.join(turn);
+          // In a field of one line until it is left. In a longer text a pause ends the step, and so does a change of direction. Text that is replaced in one go can always be taken back
+          if (last && !throttleMs && time && typed && kind && all.every(again) && !cut && (line ? stay === visit : typed <= kind && t - time < 1000)) last.join(turn);
           else {
             steps.length = at;
             steps.push(turn);
@@ -224,6 +227,7 @@ export class History<T = any> {
             // A comma that makes a tag of the text ends the text: the next letter is another step
             typed = kind > 1 && all.some((x: any) => x[2] === "" && again(x)) ? 0 : kind;
             places = all;
+            stay = visit;
           }
           time = t;
         }
@@ -289,6 +293,7 @@ export class History<T = any> {
       const g = top(s);
       globalThis.addEventListener?.("beforeinput", onInput, true);
       globalThis.addEventListener?.("input", onInput, true);
+      globalThis.addEventListener?.("focusout", onInput, true);
       (g.i ||= new Set()).add(note);
       (g.h ||= new Set()).add(end);
     }

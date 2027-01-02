@@ -18,7 +18,8 @@ import {
 } from "./index";
 import { bare, G, storeOf, top, untracked as quietly, valueAt } from "./core/store/engine";
 
-export { flush, isComputed, json } from "./index";
+export { flush, isComputed, json, listOf } from "./index";
+export type { ListOf, Row } from "./index";
 export type * from "./index";
 
 const said = new Set<string>();

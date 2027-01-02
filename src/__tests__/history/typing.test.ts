@@ -19,9 +19,13 @@ function setup(options?: HistoryOptions) {
   return { list, h: history(list, options) };
 }
 
+/** "textarea" for a longer text. */
+let tag = "input";
+afterEach(() => void (tag = "input"));
+
 /** An input event like the one for a key in a text field. Others have no `inputType`. */
 function fire(change: () => void, event: Event = new InputEvent("input", { inputType: "insertText", bubbles: true })) {
-  const input = document.createElement("input");
+  const input = document.createElement(tag);
   document.body.append(input);
   flush();
   input.addEventListener(event.type, change);
@@ -90,7 +94,28 @@ describe("typing and undo", () => {
     expect(seen).toEqual(["Tentabef,Soapcd", "Tentab,Soapcd", "Tentab,Soap", "Tent,Soap"]);
   });
 
-  it("a pause starts a new step, slow typing does not", async () => {
+  it("in a field of one line, all is one step until somebody leaves it", async () => {
+    const { list, h } = setup();
+    for (const letter of "abcd") {
+      await type(list.items[0], letter);
+      await tick();
+      vi.advanceTimersByTime(60_000);
+    }
+    expect(h.currentIndex).toBe(1);
+    const field = document.body.appendChild(document.createElement("input"));
+    field.focus();
+    field.blur();
+    field.remove();
+    await type(list.items[0], "e");
+    expect(h.currentIndex).toBe(2);
+    h.undo();
+    expect(list.items[0].name).toBe("Tentabcd");
+    h.undo();
+    expect(list.items[0].name).toBe("Tent");
+  });
+
+  it("in a longer text, a pause starts a new step, slow typing does not", async () => {
+    tag = "textarea";
     const { list, h } = setup();
     for (const letter of "abcd") {
       await type(list.items[0], letter);
@@ -357,7 +382,20 @@ describe("typing and undo", () => {
     expect(seen).toEqual([`cd|${start}ab`, `|${start}ab`, `${start}ab|`, `${start}|`]);
   });
 
-  it("deleting letters begins a new step, as with Ctrl+Z in a plain field", async () => {
+  it("a typing mistake that is corrected makes no step in a field of one line", async () => {
+    const { list, h } = setup();
+    const item = list.items[0];
+    await type(item, "xyz");
+    fire(() => (item.name = item.name.slice(0, -1)), new InputEvent("input", { inputType: "deleteContentBackward", bubbles: true }));
+    await tick();
+    await type(item, "a");
+    expect([item.name, h.currentIndex]).toEqual(["Tentxya", 1]);
+    h.undo();
+    expect([item.name, h.canUndo]).toEqual(["Tent", false]);
+  });
+
+  it("in a longer text, deleting letters begins a new step, as with Ctrl+Z in a plain field", async () => {
+    tag = "textarea";
     const { list, h } = setup();
     const item = list.items[0];
     await type(item, " xyz");
@@ -376,7 +414,8 @@ describe("typing and undo", () => {
     expect([item.name, h.canUndo]).toEqual(["Tent", false]);
   });
 
-  it("holding Backspace until the field is empty leaves the text to undo", async () => {
+  it("in a longer text, holding Backspace until it is empty leaves the text to undo", async () => {
+    tag = "textarea";
     const form = store({ text: "" });
     const h = history(form);
     const back = () =>

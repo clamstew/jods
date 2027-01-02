@@ -5,7 +5,7 @@
 //   node bench/agents/setup.mjs --round 2 <jods.tgz>  only the two of round 2, see README.md
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { allVersions, apps, cache, here, pageVersions, proofVersions, readRound, work, writeTemplate } from "./lib.mjs";
@@ -45,6 +45,22 @@ for (const version of pair || (wanted.length ? wanted : [...allVersions, ...proo
     rmSync(jods, { recursive: true });
     mkdirSync(jods);
     execFileSync("tar", ["xzf", packed, "-C", jods, "--strip-components=1"]);
+  }
+  // jods 8 is on no registry: JODS_EIGHT is the file that `pnpm pack` made
+  if (version === "jods-eight") {
+    rmSync(jods, { recursive: true });
+    mkdirSync(jods);
+    execFileSync("tar", ["xzf", resolve(process.env.JODS_EIGHT), "-C", jods, "--strip-components=1"]);
+  }
+  // jods 7.0.0 with more text in the types, and the same code
+  if (version === "jods-told") {
+    const tell = (file, from, to) => {
+      const path = join(jods, "dist", file), text = readFileSync(path, "utf8");
+      if (text.split(from).length !== 2) stop(`${file} has changed`);
+      writeFileSync(path, text.replace(from, () => to));
+    };
+    tell("live.d.ts", " * What should not be saved goes", " * Nothing has to be caught. Damaged data is skipped, and the page begins with the first values. What was saved with another shape is\n * taken as it is: look whether a list is a list. When the device is full or does not allow it, all goes on without saving.\n *\n * What should not be saved goes");
+    tell("history.d.ts", " * pause of a second or another write.", " * pause of a second or another write. To make one step of all that is typed until a field is left: keep it in\n * a store of its own while it is typed, and write it on `blur`.");
   }
   // Not in the round: a finished small app with saving and undo. No other package brings one, see README.md.
   if (!pair) rmSync(join(jods, "USAGE.md"), { force: true });

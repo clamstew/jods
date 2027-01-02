@@ -39,7 +39,7 @@ if (followup) {
 copy(join(cache, version, "node_modules"), join(folder, "node_modules"));
 
 const names = { preact: "Preact", react: "React", svelte: "Svelte", vue: "Vue", angular: "Angular", solid: "Solid" };
-for (const same of ["jods-both", "jods-seven", "jods-seven-h", ...pageVersions, ...roundVersions]) names[same] = "jods";
+for (const same of ["jods-both", "jods-seven", "jods-seven-h", "jods-eight", "jods-told", ...pageVersions, ...roundVersions]) names[same] = "jods";
 const prompt = readFileSync(join(here, followup ? "prompt-followup.md" : "prompt.md"), "utf8")
   // The new tasks name elements by role and label.
   .replace("the `data-testid` names", newTasks.includes(task) ? "the names for the elements" : "$&")

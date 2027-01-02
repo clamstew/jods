@@ -6,6 +6,8 @@
  */
 // Named one by one, so nothing internal becomes public by accident.
 export { store } from "./core";
+export { listOf } from "./core/list-of";
+export type { ListOf, Row } from "./core/list-of";
 export { computed, isComputed } from "./computed";
 export { json } from "./json";
 
