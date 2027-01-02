@@ -33,7 +33,14 @@ const idOf = (text: string): string => {
   }
   return (a >>> 0).toString(36) + (b >>> 0).toString(36);
 };
-const idsOf = (of: any[]): Taken => new Map(of.map((x) => [x?.id, x]));
+/** Which of the ids of `more` are in the list `o` already? Nothing when they have none, as new rows do. */
+const idsOf = (o: any[], more: any[]): Taken | undefined => {
+  const ids = new Set(more.map((x) => raw(x)?.id).filter((id) => id != null)), one = ids.size === 1 ? [...ids][0] : undefined;
+  if (!ids.size) return;
+  const taken: Taken = new Map();
+  for (const x of o) if (one === undefined ? ids.has(x?.id) : x?.id === one) taken.set(x.id, x);
+  return taken;
+};
 
 /** What the store asks before it writes. Here, and not there, so that a page without `listOf()` does not have it. */
 const fit = {
@@ -41,7 +48,7 @@ const fit = {
   args(o: any[], k: string, args: any[]): any[] {
     const own = lists.get(o), from = k === "splice" ? 2 : 0;
     if (!own || !/^(push|unshift|splice|fill)$/.test(k)) return args;
-    const taken: Taken | undefined = args.slice(from).some((x) => raw(x)?.id) ? idsOf(o) : undefined;
+    const taken = idsOf(o, args.slice(from));
     if (taken && from) for (const x of [...o].splice(args[0], args[1])) taken.delete(x?.id); // these leave the list now
     return args.map((x, i) => (i < from || typeof x !== "object" ? x : own.row(raw(x), taken) || x));
   },
@@ -50,7 +57,7 @@ const fit = {
     const own = old && lists.get(old), list = lists.get(o);
     if (own) return own.list(v);
     if (!list || typeof v !== "object") return fit.same(old, v);
-    const taken = v?.id ? idsOf(o) : undefined;
+    const taken = idsOf(o, [v]);
     taken?.delete(old?.id);
     return list.row(v, taken) || v;
   },
