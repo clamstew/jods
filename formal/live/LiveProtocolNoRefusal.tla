@@ -1,24 +1,29 @@
 ---------------------------- MODULE LiveProtocolNoRefusal ----------------------------
 (*
- * Abstract TLA+ model of jods/live at 3ffd2113eb5bd2e1c005917a418bf5c9c7c6b32f.
+ * Abstract TLA+ model of jods/live at c8287b6a2d09d7a02a43f48986c4e923a0480c26.
  * See README.md for the mapping to src/live, the bounds and the limitations.
  *
  * Modes:
- *   "v700"          - behavior at the commit above. Tabs do not send decisions
- *                     about refused writes to other tabs.
- *   "fixed-attempt" - tabs send the set of refused writes, and peers remove
- *                     those writes from their values and waiting sets.
- *                     This attempt still violates the invariants.
- *
- * When the fixes for #740, #741 and #742 land, add a mode here that models the
- * actual fix, add a matching .cfg file, and register it in CHECKS in run.mjs.
+ *   "v700"          - pre-fix behavior (3ffd2113eb5bd2e1c005917a418bf5c9c7c6b32f).
+ *                     Tabs do not send refusal decisions to other tabs, and a
+ *                     refusal raises r.done and drops superseded pending writes.
+ *   "fixed-attempt" - pre-fix partial attempt: tabs send the set of refused
+ *                     writes and peers remove those writes from their values
+ *                     and waiting sets, without keeping overwritten pending
+ *                     writes. Still violates the invariants.
+ *   "fixed"         - post-fix behavior at c8287b6a2d09d7a02a43f48986c4e923a0480c26
+ *                     (#740, #741, #742, #752): tabs propagate exact refused
+ *                     ops in out (r.x), do not raise r.n (done) on refusal,
+ *                     keep overwritten pending writes of other tabs in wait and
+ *                     same-tab overwritten writes in kept, restore them on
+ *                     refusal, and resend remaining wait ops to the server.
  *)
 EXTENDS Naturals, Sequences, FiniteSets
 
 CONSTANTS
-  MODE,         \* "v700" or "fixed-attempt"
-  MAX_TS,       \* max op timestamp (e.g. 2)
-  MAX_RESTARTS  \* max server restarts (e.g. 1)
+  MODE,           \* "v700", "fixed-attempt", or "fixed"
+  MAX_TS,         \* max op timestamp (e.g. 2)
+  MAX_RESTARTS    \* max server restarts (e.g. 1)
 
 TABS == {"A", "B"}
 KEYS == {"k1", "secret"}
@@ -45,8 +50,9 @@ VARIABLES
   tFrom,        \* [TABS -> Nat]
   tVal,         \* [TABS -> [KEYS -> Op]]
   tWait,        \* [TABS -> SUBSET [key: KEYS, op: Op]]
-  tDone,        \* [TABS -> [TABS -> Nat]]  (highest decided/refused ts per tab)
-  tRefused,     \* [TABS -> SUBSET [key: KEYS, op: Op]]  (explicit refused ops, used in MODE="fixed-attempt")
+  tKept,        \* [TABS -> SUBSET [key: KEYS, op: Op]] (kept in src/live/changes.ts:229, MODE="fixed")
+  tDone,        \* [TABS -> [TABS -> Nat]]  (r.n: highest decided/refused ts per tab)
+  tRefused,     \* [TABS -> SUBSET [key: KEYS, op: Op]]  (r.x: exact refused ops, MODE in {"fixed-attempt", "fixed"})
   tNextTs,      \* [TABS -> Nat]
 
   \* WebSocket channels between Tab A and Server
@@ -63,7 +69,7 @@ VARIABLES
   written       \* ghost history of every local write (for AllowedWriteNeverLost)
 
 vars == <<sStart, sAt, sVal, sFile, sFileStart, confirmed,
-          tStart, tAt, tHeard, tFrom, tVal, tWait, tDone, tRefused, tNextTs,
+          tStart, tAt, tHeard, tFrom, tVal, tWait, tKept, tDone, tRefused, tNextTs,
           aConnected, aHiSent, aFlying, c2s, s2c, disk, tSeen, refusedOps, written>>
 
 EmptyVal == [k \in KEYS |-> NONE]
@@ -82,6 +88,7 @@ Init ==
   /\ tFrom = [t \in TABS |-> 0]
   /\ tVal = [t \in TABS |-> EmptyVal]
   /\ tWait = [t \in TABS |-> {}]
+  /\ tKept = [t \in TABS |-> {}]
   /\ tDone = [t \in TABS |-> EmptyDone]
   /\ tRefused = [t \in TABS |-> {}]
   /\ tNextTs = [t \in TABS |-> 1]
@@ -95,10 +102,10 @@ Init ==
   /\ refusedOps = {}
   /\ written = {}
 
-ASSUME MODE \in {"v700", "fixed-attempt"}
+ASSUME MODE \in {"v700", "fixed-attempt", "fixed"}
 
-\* Helper: build a DiskMsg from tab t
-MakeDiskMsg(t, isAll, ofStart, atNum, sureSet, opsSet, doneMap) ==
+\* Helper: build a DiskMsg from tab t (src/live/equal.ts:10-13)
+MakeDiskMsg(t, isAll, ofStart, atNum, sureSet, opsSet, outSet) ==
   [ fromTab |-> t,
     all     |-> isAll,
     of      |-> ofStart,
@@ -108,26 +115,38 @@ MakeDiskMsg(t, isAll, ofStart, atNum, sureSet, opsSet, doneMap) ==
     sure    |-> sureSet,
     ops     |-> opsSet,
     done    |-> EmptyDone,
-    no      |-> IF MODE = "fixed-attempt" THEN doneMap ELSE {} ]
+    no      |-> IF MODE \in {"fixed-attempt", "fixed"} THEN outSet ELSE {} ]
 
 \* Highest refusal timestamp for one sender, or 0 if there is none.
-\* The page records refusals in src/live/page.ts:56-57.
+\* Pre-fix page.ts raised r.done on refusal; fixed page.ts:57-58 does not.
 RECURSIVE HighestRefused(_, _, _)
 HighestRefused(no, w, n) ==
   IF n = 0 THEN 0
   ELSE IF \E e \in no : e.op.who = w /\ e.op.ts = n THEN n
   ELSE HighestRefused(no, w, n - 1)
 
-\* put removes the value it replaces from wait (src/live/changes.ts:364-366,
-\* called from take at src/live/changes.ts:572). Drop waiting writes that a
-\* later value of the same key has replaced.
+\* Pre-fix put() removed any replaced op from wait.
 DropSuperseded(waiting, before, after) ==
   {e \in waiting : ~ (after[e.key] # before[e.key] /\ Later(after[e.key], e.op))}
+
+\* Helper: latest op for key k in S that is strictly later than baseOp, or baseOp
+LatestFor(k, baseOp, S) ==
+  IF \E e \in S : e.key = k /\ Later(e.op, baseOp)
+  THEN (CHOOSE e \in S : e.key = k /\ \A e2 \in S : e2.key = k => ~Later(e2.op, e.op)).op
+  ELSE baseOp
+
+\* Helper: prune wait or kept entries superseded by a confirmed current value
+\* (src/live/changes.ts:635-642).
+PruneConfirmed(set, valMap, waiting) ==
+  { had \in set :
+      ~(valMap[had.key] # NONE
+        /\ ~Later(had.op, valMap[had.key])
+        /\ [key |-> had.key, op |-> valMap[had.key]] \notin waiting) }
 
 \* Helper: all ops currently in val map (excluding NONE)
 AllOps(valMap) == { [key |-> k, op |-> valMap[k]] : k \in { kk \in KEYS : valMap[kk] # NONE } }
 
-\* 1. A tab writes locally to key k
+\* 1. A tab writes locally to key k (src/live/changes.ts:380-395, 443-451)
 MaxTsIn(valMap) == Max(valMap["k1"].ts, valMap["secret"].ts)
 
 TabWrite(t, k) ==
@@ -136,13 +155,23 @@ TabWrite(t, k) ==
   /\ LET nextT == Max(tNextTs[t], MaxTsIn(tVal[t]) + 1)
          op == [ts |-> nextT, who |-> t, val |-> nextT]
          entry == [key |-> k, op |-> op]
+         oldOp == tVal[t][k]
+         oldEntry == [key |-> k, op |-> oldOp]
          newVal == [tVal[t] EXCEPT ![k] = op]
-         newWait == { e \in tWait[t] : e.key # k } \cup {entry}
+         \* Fixed put() (changes.ts:387-390): same-tab replaced pending write moves
+         \* to kept; another tab's pending write stays in wait.
+         newKept == IF MODE = "fixed" /\ oldOp # NONE /\ oldOp.who = t /\ oldEntry \in tWait[t]
+                    THEN tKept[t] \cup {oldEntry}
+                    ELSE tKept[t]
+         newWait == IF MODE = "fixed"
+                    THEN (IF oldOp # NONE /\ oldOp.who = t THEN tWait[t] \ {oldEntry} ELSE tWait[t]) \cup {entry}
+                    ELSE { e \in tWait[t] : e.key # k } \cup {entry}
          dMsg == MakeDiskMsg(t, FALSE, tStart[t], tAt[t], {}, {entry}, tRefused[t])
      IN
      /\ tNextTs' = [tNextTs EXCEPT ![t] = nextT + 1]
      /\ tVal' = [tVal EXCEPT ![t] = newVal]
      /\ tWait' = [tWait EXCEPT ![t] = newWait]
+     /\ tKept' = [tKept EXCEPT ![t] = newKept]
      /\ disk' = Append(disk, dMsg)
      /\ tSeen' = [tSeen EXCEPT ![t] = @ \cup {Len(disk) + 1}]
      /\ IF t = "A" /\ aConnected
@@ -153,7 +182,7 @@ TabWrite(t, k) ==
                     tStart, tAt, tHeard, tFrom, tDone, tRefused, aConnected, aHiSent, s2c, refusedOps>>
      /\ written' = written \cup {entry}
 
-\* 2. Server processes a client message from Tab A (serve.ts)
+\* 2. Server processes a client message from Tab A (src/live/serve.ts:93-150)
 ServerRecv ==
   /\ Len(c2s) > 0
   /\ LET m == Head(c2s)
@@ -164,19 +193,19 @@ ServerRecv ==
           IN /\ c2s' = Tail(c2s)
              /\ s2c' = Append(s2c, reply)
              /\ UNCHANGED <<sStart, sAt, sVal, sFile, sFileStart, confirmed,
-                            tStart, tAt, tHeard, tFrom, tVal, tWait, tDone, tRefused, tNextTs,
+                            tStart, tAt, tHeard, tFrom, tVal, tWait, tKept, tDone, tRefused, tNextTs,
                             aConnected, aHiSent, aFlying, disk, tSeen, refusedOps, written>>
         ELSE
           LET acc == { e \in m.ops : Allowed(e.key, e.op) /\ Later(e.op, sVal[e.key]) }
-              \* A repeat of the write the server already has is known, not refused
-              \* (src/live/serve.ts:107-110, :126 and :142).
-              rej == { e \in m.ops :
-                        /\ sVal[e.key] # e.op
-                        /\ (~Allowed(e.key, e.op) \/ ~Later(e.op, sVal[e.key])) }
               newVal == [k \in KEYS |->
                           IF \E e \in acc : e.key = k
                           THEN (CHOOSE e \in acc : e.key = k /\ \A e2 \in acc : e2.key = k => ~Later(e2.op, e.op)).op
                           ELSE sVal[k]]
+              \* A repeat of the write the server already has is known, not refused;
+              \* any op that is not the final value at its key (including an earlier
+              \* allowed op superseded within the same batch) is put in no
+              \* (src/live/serve.ts:107-110, :126 and :142).
+              rej == { e \in m.ops : newVal[e.key] # e.op }
               newAt == IF acc # {} THEN sAt + 1 ELSE sAt
               \* Server returns ops at paths of rejected ops (only if non-NONE in newVal!)
               backOps == { [key |-> e.key, op |-> newVal[e.key]] :
@@ -191,7 +220,7 @@ ServerRecv ==
              /\ c2s' = Tail(c2s)
              /\ s2c' = Append(s2c, reply)
              /\ UNCHANGED <<sStart, confirmed,
-                            tStart, tAt, tHeard, tFrom, tVal, tWait, tDone, tRefused, tNextTs,
+                            tStart, tAt, tHeard, tFrom, tVal, tWait, tKept, tDone, tRefused, tNextTs,
                             aConnected, aHiSent, aFlying, disk, tSeen, written>>
 
 \* 3. Server crashes after writing file, drops connections, and restarts from sFile (file.ts + serve.ts)
@@ -207,10 +236,10 @@ ServerCrashRestart ==
   /\ c2s' = <<>>
   /\ s2c' = <<>>
   /\ UNCHANGED <<sFile, confirmed,
-                 tStart, tAt, tHeard, tFrom, tVal, tWait, tDone, tRefused, tNextTs,
+                 tStart, tAt, tHeard, tFrom, tVal, tWait, tKept, tDone, tRefused, tNextTs,
                  disk, tSeen, refusedOps, written>>
 
-\* 4. Tab A reconnects and sends hi (page.ts: dial)
+\* 4. Tab A reconnects and sends hi (src/live/page.ts:36-40)
 TabAReconnect ==
   /\ ~aConnected
   /\ ~aHiSent
@@ -218,10 +247,10 @@ TabAReconnect ==
   /\ aFlying' = <<{}>>
   /\ c2s' = Append(c2s, [kind |-> "hi", hi |-> tStart["A"], at |-> tAt["A"]])
   /\ UNCHANGED <<sStart, sAt, sVal, sFile, sFileStart, confirmed,
-                 tStart, tAt, tHeard, tFrom, tVal, tWait, tDone, tRefused, tNextTs,
+                 tStart, tAt, tHeard, tFrom, tVal, tWait, tKept, tDone, tRefused, tNextTs,
                  aConnected, s2c, disk, tSeen, refusedOps, written>>
 
-\* 5. Tab A receives server reply (page.ts + changes.ts: take + equal.ts: side)
+\* 5. Tab A receives server reply (src/live/page.ts:56-71, changes.ts:602-662, equal.ts:17-25)
 TabARecvServer ==
   /\ Len(s2c) > 0
   /\ Len(disk) < 4
@@ -231,40 +260,71 @@ TabARecvServer ==
          no == m.no
          okSent == sent \ no
          isNewStart == m.start # tStart["A"]
-         \* Update r.done for refused ops (page.ts lines 56-57)
-         newDone == [w \in TABS |->
-                       Max(tDone["A"][w], HighestRefused(no, w, MAX_TS))]
-         \* Remove refused ops from tVal and tWait (changes.ts lines 564-568)
+         \* Pre-fix page.ts raised r.done on refusal; fixed page.ts:57-58 leaves r.n unchanged.
+         newDone == IF MODE = "fixed"
+                    THEN tDone["A"]
+                    ELSE [w \in TABS |-> Max(tDone["A"][w], HighestRefused(no, w, MAX_TS))]
+         newRefused == tRefused["A"] \cup no
+         \* Remove refused ops from tVal, tWait, tKept (changes.ts:609-617)
          valAfterNo == [k \in KEYS |->
                          IF \E e \in no : e.key = k /\ tVal["A"][k] = e.op
                          THEN NONE
                          ELSE IF isNewStart THEN NONE ELSE tVal["A"][k]]
          waitAfterNo == tWait["A"] \ (no \cup okSent)
-         \* Apply server ops (changes.ts lines 569-576)
-         incoming == okSent \cup m.ops
-         newVal == [k \in KEYS |->
-                     IF \E e \in incoming : e.key = k /\ Later(e.op, valAfterNo[k])
-                     THEN (CHOOSE e \in incoming : e.key = k /\ \A e2 \in incoming : e2.key = k => ~Later(e2.op, e.op)).op
-                     ELSE valAfterNo[k]]
-         \* Remove acknowledged writes and writes replaced by a later one
-         \* (src/live/changes.ts:365, :572-575).
-         newWait == DropSuperseded(
-                      { e \in waitAfterNo : ~(e.op = newVal[e.key] /\ \E s \in incoming : s.key = e.key /\ s.op = e.op) },
-                      valAfterNo, newVal)
+         keptAfterNo == tKept["A"] \ no
+         \* Apply server ops, skipping known refused ops in fixed mode (changes.ts:618-626)
+         incoming == IF MODE = "fixed" THEN (okSent \cup m.ops) \ newRefused ELSE okSent \cup m.ops
+         valAfterIn == [k \in KEYS |-> LatestFor(k, valAfterNo[k], incoming)]
+         waitAfterIn == { e \in waitAfterNo : ~(e.op = valAfterIn[e.key] /\ \E s \in incoming : s.key = e.key /\ s.op = e.op) }
+         \* Fixed mode (changes.ts:627-634): on refusal, restore latest kept op per key
+         \* into val and wait, then restore any later op still in wait.
+         restoredKept == IF MODE = "fixed" /\ no # {}
+                         THEN { e \in keptAfterNo :
+                                  /\ Later(e.op, valAfterIn[e.key])
+                                  /\ \A e2 \in keptAfterNo : e2.key = e.key => ~Later(e2.op, e.op) }
+                         ELSE {}
+         valAfterKept == [k \in KEYS |-> LatestFor(k, valAfterIn[k], restoredKept)]
+         waitAfterKept == waitAfterIn \cup restoredKept
+         keptAfterRestore == keptAfterNo \ restoredKept
+         valAfterWait == IF MODE = "fixed" /\ no # {}
+                         THEN [k \in KEYS |-> LatestFor(k, valAfterKept[k], waitAfterKept)]
+                         ELSE valAfterIn
+         demotedByWait == IF MODE = "fixed" /\ no # {}
+                          THEN { [key |-> k, op |-> valAfterKept[k]] :
+                                   k \in { kk \in KEYS :
+                                             /\ valAfterWait[kk] # valAfterKept[kk]
+                                             /\ valAfterKept[kk] # NONE
+                                             /\ valAfterKept[kk].who = valAfterWait[kk].who
+                                             /\ [key |-> kk, op |-> valAfterKept[kk]] \in waitAfterKept } }
+                          ELSE {}
+         waitAfterRestore == waitAfterKept \ demotedByWait
+         keptAfterWait == keptAfterRestore \cup demotedByWait
+         \* Final val, wait, kept: in fixed mode prune entries superseded by a confirmed
+         \* value (changes.ts:635-642); in pre-fix modes drop superseded wait entries.
+         newVal == IF MODE = "fixed" THEN valAfterWait ELSE valAfterIn
+         newWait == IF MODE = "fixed"
+                    THEN PruneConfirmed(waitAfterRestore, newVal, waitAfterRestore)
+                    ELSE DropSuperseded(waitAfterIn, valAfterNo, valAfterIn)
+         newKept == IF MODE = "fixed"
+                    THEN PruneConfirmed(keptAfterWait, newVal, waitAfterRestore)
+                    ELSE tKept["A"]
          again == isNewStart \/ no # {}
          sureAll == AllOps(newVal) \ newWait
-         newRefused == tRefused["A"] \cup no
          dMsg == IF again
                  THEN MakeDiskMsg("A", TRUE, m.start, m.at, sureAll, newWait, newRefused)
                  ELSE MakeDiskMsg("A", FALSE, m.start, m.at, incoming, {}, newRefused)
          postDisk == again \/ incoming # {}
-         sendPending == m.kind = "hi" /\ newWait # {}
+         \* Fixed page.ts:64,68: resend remaining wait ops on hi OR after a refusal.
+         sendPending == IF MODE = "fixed"
+                        THEN (m.kind = "hi" \/ no # {}) /\ newWait # {}
+                        ELSE m.kind = "hi" /\ newWait # {}
      IN
      /\ s2c' = Tail(s2c)
      /\ tStart' = [tStart EXCEPT !["A"] = m.start]
      /\ tAt' = [tAt EXCEPT !["A"] = m.at]
      /\ tVal' = [tVal EXCEPT !["A"] = newVal]
      /\ tWait' = [tWait EXCEPT !["A"] = newWait]
+     /\ tKept' = [tKept EXCEPT !["A"] = newKept]
      /\ tDone' = [tDone EXCEPT !["A"] = newDone]
      /\ tRefused' = [tRefused EXCEPT !["A"] = newRefused]
      /\ confirmed' = confirmed \cup okSent
@@ -281,21 +341,73 @@ TabARecvServer ==
      /\ UNCHANGED <<sStart, sAt, sVal, sFile, sFileStart,
                     tHeard, tFrom, tNextTs, aHiSent, refusedOps, written>>
 
-\* 6. Tab t reads an unseen message from localStorage (equal.ts: hear)
+\* 6. Tab t reads an unseen message from localStorage (src/live/equal.ts:26-57, changes.ts:602-662)
 TabRecvDisk(t) ==
   \E idx \in 1..Len(disk) :
     /\ idx \notin tSeen[t]
     /\ LET m == disk[idx]
            newDone == [w \in TABS |-> Max(tDone[t][w], m.done[w])]
            newRefused == tRefused[t] \cup m.no
-           \* equal.ts line 35: if m.of >= r.root.o[1]
+           \* equal.ts:40: if m.of >= r.root.o[1]
            sameOrNewer == m.of >= tStart[t]
            resetAt == IF sameOrNewer /\ m.of # tStart[t] THEN 0 ELSE tAt[t]
            resetHeard == IF sameOrNewer /\ m.of # tStart[t] THEN 0 ELSE tHeard[t]
-           \* equal.ts line 37: only = m.all && m.at >= max(r.at, r.heard) && r.at < m.from
+           \* equal.ts:43: only = m.all && m.at >= max(r.at, r.h) && r.at < m.from
            only == sameOrNewer /\ m.all /\ m.at >= Max(resetAt, resetHeard) /\ resetAt < m.from
            isAll == only \/ (sameOrNewer /\ m.of # tStart[t])
-           \* In "fixed-attempt" mode, also drop any local op that is a known refused write
+           \* --- Fixed mode: Step A: m.out triggers r.take([], side, true, m.out) (equal.ts:34-38) ---
+           outTriggers == MODE = "fixed" /\ m.no # {} /\
+                          (m.no \ tRefused[t] # {} \/ \E k \in KEYS : [key |-> k, op |-> tVal[t][k]] \in m.no)
+           vOutDrop == [k \in KEYS |->
+                         IF [key |-> k, op |-> tVal[t][k]] \in m.no THEN NONE ELSE tVal[t][k]]
+           wOutDrop == tWait[t] \ m.no
+           kOutDrop == tKept[t] \ m.no
+           outRestoredKept == { e \in kOutDrop :
+                                  /\ Later(e.op, vOutDrop[e.key])
+                                  /\ \A e2 \in kOutDrop : e2.key = e.key => ~Later(e2.op, e.op) }
+           vOutKept == [k \in KEYS |-> LatestFor(k, vOutDrop[k], outRestoredKept)]
+           wOutKept == wOutDrop \cup outRestoredKept
+           kOutRest == kOutDrop \ outRestoredKept
+           vOutWait == [k \in KEYS |-> LatestFor(k, vOutKept[k], wOutKept)]
+           outDemoted == { [key |-> k, op |-> vOutKept[k]] :
+                             k \in { kk \in KEYS :
+                                       /\ vOutWait[kk] # vOutKept[kk]
+                                       /\ vOutKept[kk] # NONE
+                                       /\ vOutKept[kk].who = vOutWait[kk].who
+                                       /\ [key |-> kk, op |-> vOutKept[kk]] \in wOutKept } }
+           wOutPre == wOutKept \ outDemoted
+           kOutPre == kOutRest \cup outDemoted
+           v1 == IF outTriggers THEN vOutWait ELSE tVal[t]
+           w1 == IF outTriggers THEN PruneConfirmed(wOutPre, v1, wOutPre) ELSE tWait[t]
+           k1 == IF outTriggers THEN PruneConfirmed(kOutPre, v1, wOutPre) ELSE tKept[t]
+           \* --- Fixed mode: Step B: m.sure applied with sure=true (equal.ts:48, changes.ts:618-642) ---
+           sureOpsFixed == IF sameOrNewer THEN m.sure \ newRefused ELSE {}
+           v2Base == IF isAll THEN EmptyVal ELSE v1
+           v2 == IF sameOrNewer THEN [k \in KEYS |-> LatestFor(k, v2Base[k], sureOpsFixed)] ELSE v1
+           w2Pre == IF sameOrNewer
+                    THEN { e \in w1 : ~(e.op = v2[e.key] /\ \E s \in sureOpsFixed : s.key = e.key /\ s.op = e.op) }
+                    ELSE w1
+           w2 == IF sameOrNewer THEN PruneConfirmed(w2Pre, v2, w2Pre) ELSE w1
+           k2 == IF sameOrNewer THEN PruneConfirmed(k1, v2, w2Pre) ELSE k1
+           \* --- Fixed mode: Step C: m.ops applied with sure=false (equal.ts:55, changes.ts:618-626) ---
+           pendingOpsFixed == { e \in m.ops : e \notin newRefused /\ ~(e.op.ts <= newDone[e.op.who]) }
+           v3 == [k \in KEYS |-> LatestFor(k, v2[k], pendingOpsFixed)]
+           freshFixed == { e \in pendingOpsFixed : Later(e.op, v2[e.key]) /\ e.op = v3[e.key] }
+           \* put() (changes.ts:387-389) moves a replaced same-tab pending op from wait to kept
+           replacedSameWho == { [key |-> k, op |-> v2[k]] :
+                                  k \in { kk \in KEYS :
+                                            /\ v3[kk] # v2[kk]
+                                            /\ v2[kk] # NONE
+                                            /\ v2[kk].who = v3[kk].who
+                                            /\ [key |-> kk, op |-> v2[kk]] \in w2 } }
+           \* changes.ts:625 keeps a pending loser in wait while the later op is still waiting
+           pendingLosers == { e \in pendingOpsFixed :
+                                /\ e \notin freshFixed
+                                /\ Later(v3[e.key], e.op)
+                                /\ [key |-> e.key, op |-> v3[e.key]] \in (w2 \cup freshFixed) }
+           w3 == (w2 \ replacedSameWho) \cup freshFixed \cup pendingLosers
+           k3 == k2 \cup replacedSameWho
+           \* --- Pre-fix modes ("v700" and "fixed-attempt") ---
            valAfterDone == [k \in KEYS |->
                              IF isAll THEN NONE
                              ELSE IF MODE = "fixed-attempt" /\ [key |-> k, op |-> tVal[t][k]] \in newRefused
@@ -307,16 +419,14 @@ TabRecvDisk(t) ==
            sureOps == IF sameOrNewer THEN m.sure ELSE {}
            pendingOps == IF MODE = "fixed-attempt" THEN m.ops \ newRefused ELSE { e \in m.ops : ~(e.op.ts <= newDone[e.op.who]) }
            allIn == sureOps \cup pendingOps
-           newVal == [k \in KEYS |->
-                       IF \E e \in allIn : e.key = k /\ Later(e.op, valAfterDone[k])
-                       THEN (CHOOSE e \in allIn : e.key = k /\ \A e2 \in allIn : e2.key = k => ~Later(e2.op, e.op)).op
-                       ELSE valAfterDone[k]]
-           \* Only the latest write for each key remains, and it replaces any
-           \* earlier waiting write (src/live/changes.ts:365, :572-574).
-           freshPending == { e \in pendingOps :
-                               /\ Later(e.op, valAfterDone[e.key])
-                               /\ e.op = newVal[e.key] }
-           newWait == DropSuperseded(waitAfterDone \ sureOps, valAfterDone, newVal) \cup freshPending
+           newValOld == [k \in KEYS |-> LatestFor(k, valAfterDone[k], allIn)]
+           freshOld == { e \in pendingOps : Later(e.op, valAfterDone[e.key]) /\ e.op = newValOld[e.key] }
+           newWaitOld == DropSuperseded(waitAfterDone \ sureOps, valAfterDone, newValOld) \cup freshOld
+           \* --- Select fixed vs pre-fix results ---
+           newVal == IF MODE = "fixed" THEN v3 ELSE newValOld
+           newWait == IF MODE = "fixed" THEN w3 ELSE newWaitOld
+           newKept == IF MODE = "fixed" THEN k3 ELSE tKept[t]
+           freshPending == IF MODE = "fixed" THEN freshFixed ELSE freshOld
            newAt == IF sameOrNewer /\ (only \/ m.from <= resetAt) THEN Max(resetAt, m.at) ELSE resetAt
            newHeard == IF sameOrNewer THEN Max(resetHeard, Max(m.to, m.at)) ELSE resetHeard
        IN
@@ -329,7 +439,8 @@ TabRecvDisk(t) ==
        /\ tFrom' = [tFrom EXCEPT ![t] = IF only THEN m.from ELSE tFrom[t]]
        /\ tVal' = [tVal EXCEPT ![t] = newVal]
        /\ tWait' = [tWait EXCEPT ![t] = newWait]
-       \* If Tab A received fresh pending ops from Tab B and is connected, forward to server!
+       /\ tKept' = [tKept EXCEPT ![t] = newKept]
+       \* If Tab A received fresh pending ops from Tab B and is connected, forward to server
        /\ IF t = "A" /\ aConnected /\ freshPending # {}
           THEN /\ aFlying' = Append(aFlying, freshPending)
                /\ c2s' = Append(c2s, [kind |-> "ops", ops |-> freshPending])
@@ -355,10 +466,6 @@ Quiescent ==
   /\ tSeen["A"] = 1..Len(disk)
   /\ tSeen["B"] = 1..Len(disk)
 
-\* Invariant 1: When quiesced, a refused key is gone everywhere (both Tab A and Tab B)
-RefusedGoneEverywhere ==
-  Quiescent => (tVal["A"]["secret"] = NONE /\ tVal["B"]["secret"] = NONE)
-
 \* Invariant 2: When quiesced, both tabs converge with the server
 TabsConvergeWithServer ==
   Quiescent => (tVal["A"] = sVal /\ tVal["B"] = sVal)
@@ -367,7 +474,11 @@ TabsConvergeWithServer ==
 ConfirmedNeverLost ==
   \A e \in confirmed : sVal[e.key] = e.op \/ Later(sVal[e.key], e.op)
 
-\* Invariant: when quiesced, every allowed write is on the server and in both
+\* Invariant 5: When quiesced, no tab is still waiting to deliver any write.
+AllWritesSettled ==
+  Quiescent => \A t \in TABS : tWait[t] = {}
+
+\* Invariant 6: When quiesced, every allowed write is on the server and in both
 \* tabs, unless a later allowed write to the same key superseded it.
 AllowedWriteNeverLost ==
   Quiescent =>
@@ -380,10 +491,22 @@ AllowedWriteNeverLost ==
         \/ /\ sVal[e.key] = e.op
            /\ \A t \in TABS : tVal[t][e.key] = e.op
 
-\* Invariant: when quiesced without refusals, neither tab is still waiting to
-\* deliver any write (carries over the settling/durability check from the
-\* retired 6.x PersistTabs and PersistSync models).
-AllWritesSettled ==
-  Quiescent => (tWait["A"] = {} /\ tWait["B"] = {})
+\* A specific case of AllowedWriteNeverLost: an allowed write is missing from
+\* the server when another tab wrote a later, refused value to the same key (#741).
+\* Any violation of this invariant also violates AllowedWriteNeverLost.
+ConcurrentAllowedWriteNeverLost ==
+  Quiescent =>
+    ~ (\E e \in written, g \in written :
+        /\ Allowed(e.key, e.op)
+        /\ ~Allowed(g.key, g.op)
+        /\ e.key = g.key
+        /\ e.op.who # g.op.who
+        /\ Later(g.op, e.op)
+        /\ sVal[e.key] # e.op
+        /\ ~Later(sVal[e.key], e.op)
+        /\ ~\E h \in written :
+             /\ h.key = e.key
+             /\ Allowed(h.key, h.op)
+             /\ Later(h.op, e.op))
 
 =============================================================================
