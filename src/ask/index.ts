@@ -121,7 +121,7 @@ export function ask<T>(fn: (get: Get, last: T | undefined) => Promise<T> | T, { 
   }
   const state: { value: T | undefined; busy: boolean; error: Error | undefined } = store({ value: undefined, busy: false, error: undefined } as any) as any,
     turn = store({ n: 0 });
-  let last: AbortController | undefined, text: unknown, timer: any, quick = false, quiet = false;
+  let last: AbortController | undefined, text: unknown, timer: any, quick = false, quiet = false, own = false;
   const off = subscribe(undefined, () => {
     void turn.n;
     last?.abort();
@@ -130,9 +130,12 @@ export function ask<T>(fn: (get: Get, last: T | undefined) => Promise<T> | T, { 
     quick = quiet = false;
     let answer: Promise<T>;
     try {
+      own = true; // it can read its last answer, and does not ask again because of the next one
       answer = Promise.resolve(fn(get, untracked(() => state.value)));
     } catch (error) {
       answer = Promise.reject(error);
+    } finally {
+      own = false;
     }
     if (!silent) untracked(() => ((state.busy = true), (state.error = undefined)));
     const end = (write: () => void) => {
@@ -160,7 +163,7 @@ export function ask<T>(fn: (get: Get, last: T | undefined) => Promise<T> | T, { 
     );
   });
   return Object.defineProperties({} as Ask<T>, {
-    value: { get: () => state.value, enumerable: true },
+    value: { get: () => (own ? untracked(() => state.value) : state.value), enumerable: true },
     busy: { get: () => state.busy, enumerable: true },
     error: { get: () => state.error, enumerable: true },
     again: { value: () => ((quick = true), (quiet = false), untracked(() => void turn.n++)) },

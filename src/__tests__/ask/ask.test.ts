@@ -164,6 +164,16 @@ test("it can go on from its last answer, and does not ask again because of its o
   await calls[1].answer(2);
   await settle();
   expect([all.value, calls.length]).toEqual([[1, 2], 2]);
+
+  const app: { more?: { readonly value: number[] | undefined } } = {};
+  app.more = ask(async (get) => [...(app.more?.value ?? []), await get<number>(`/more/${page.n}`)]);
+  await calls[2].answer(1);
+  await settle();
+  page.n = 3;
+  await settle();
+  await calls.find((c) => c.url === "/more/3")!.answer(2);
+  await settle();
+  expect([app.more.value, calls.filter((c) => c.url.startsWith("/more")).length]).toEqual([[1, 2], 2]);
 });
 
 test("every goes on when an answer never comes, and the same answer again is no news", async () => {

@@ -53,7 +53,7 @@ Only "packing" and "timers":
 - An app with `jods-one` has 47% fewer lines than one with Svelte, and 27% fewer tokens of code. Lines flatter jods, as templates have long ones. Tokens are the fair number
 - A builder costs 1.97 US cents with `jods-one`, 1.88 with Svelte (1.05 times, range 0.98 to 1.12), and 2.53 with 7.0.0. Most tokens are the same text, read again in each round, and that is cheap
 - It is the rounds: 9.2 with `jods-one`, 6.4 with Svelte. Who knows Svelte looks nothing up
-- All 16 apps with a list use `listOf()`, and none of them makes an id or catches an error of the storage by hand
+- All 20 apps use `listOf()`, and none of them makes an id or catches an error of the storage by hand. Of the four "orders", three ask with `ask()` for both, the products and the stock. One wrote the repeated question about the stock by hand
 
 **What it costs:** pages with these parts are 6% bigger than with 7.0.0, and "orders" is 1.9 kB bigger, for `ask()` and `action()`.
 
