@@ -7,7 +7,7 @@ sidebar_position: 3
 How fast is jods next to Preact, Lit, Valtio and Zustand?
 
 - **On the page,** jods draws 1,000 rows in 36 ms, Preact in 37 ms and Lit in 36 ms. By hand takes 34 ms. In small changes, jods takes at most 0.9 ms more than the fastest of the others. When every tenth row changes it takes 1 ms more, and adding 1,000 rows 2 ms more. Turning the order around takes 38 ms with jods, and 36 ms with Preact `memo`, Preact signals and Lit.
-- **In the store,** the 7.0 numbers are pending. In the earlier measurement, jods is 3.7 times as fast as Valtio at copying and at computed values, and about as fast at plain changes. Valtio is 1.4 times as fast at changes deep inside. With 100 subscribers on one store, jods is the slowest of the four, and Valtio is 6 times as fast. Preact signals are the fastest at computed values, 13 times as fast as jods, and in a batch, 6 times.
+- **In the store,** measured on 2027-01-01 against jods 6.2.6, 7.0 is faster at creating a store, at a batch, at copying, at computed values, and with 100 subscribers. It is slower at a plain write and at a deep write in `bench/store.mjs`: 3.06 million to 2.49 million, and 1.38 million to 1.23 million. In `pnpm bench:runtime` from the same runs, a shallow write went from 1.31 million to 1.44 million, a deep write from 727,000 to 770,000, and fan-out from 66,000 to 213,000. `store()` went from 150,000 to 148,000. The Valtio, Zustand and Preact signals columns in the store table are still the earlier measurement.
 - **Zustand and Preact signals** are faster still at plain changes. They do less: they do not follow what you change inside an object.
 - **On size and memory,** the table below needs 7.48 kB of code with jods. Preact and signals need 8.56 kB. Plain Preact needs 5.84 kB and Lit 7.07 kB. While it is open, jods takes 0.7 MB and Lit 0.8 MB, the least memory of the libraries.
 
@@ -66,51 +66,67 @@ This run did not measure Firefox, WebKit, store speed, or the size of these bund
 
 ## In the store {#store}
 
-The 7.0 store numbers are pending. The table below is still the earlier measurement.
-
 Only the state, without a page, in Node. Times per second. **Higher is better.**
+
+Measured on 2027-01-01 with `bench/store.mjs` adapted for 7.0, on `claude/seven` at `ac1f113da` plus `2a8b56923`, `27d2e7e01` and `e8d079af3`, against jods 6.2.6. Node 24.24.0, Linux x64. The numbers are the median operations per second over 7 interleaved rounds.
+
+|  | 6.2.6 | 7.0 |
+| --- | ---: | ---: |
+| Create a store | 146,000 | 152,000 |
+| Change a value | 3.06 million | 2.49 million |
+| Change a value four levels deep | 1.38 million | 1.23 million |
+| Change a value 1,000 times in a batch | 5,600 | 7,400 |
+| Change a value and copy the store | 407,000 | 586,000 |
+| Change a value and read a computed one | 1.45 million | 2.23 million |
+| Change a value with 100 subscribers | 81,000 | 237,000 |
+
+7.0 is faster at creating a store, at a batch, at copying, at computed values, and with 100 subscribers. It is slower at a plain write and at a deep write in this micro bench. `pnpm bench:runtime` from the same runs: a shallow write went from 1.31 million to 1.44 million, a deep write from 727,000 to 770,000, fan-out from 66,000 to 213,000, and `store()` from 150,000 to 148,000. So the runtime writes are on par or faster, and `store()` is a little slower.
+
+The table below keeps the earlier comparison with other libraries. Only the jods column is updated, and only where this run has a 7.0 number. The Valtio, Zustand and Preact signals numbers are still the earlier measurement, so do not read a winner from a row that mixes the two.
 
 |  | jods | Valtio | Zustand | Preact signals |
 | --- | ---: | ---: | ---: | ---: |
-| Create a store | 230,000 | 2,700 | **340,000** | **370,000** |
-| Create a store and read everything in it | 8,700 | 2,300 | 110,000 | **160,000** |
-| Change a value | 2.7 million | 2.7 million | 5.9 million | **11 million** |
-| Change a value four levels deep | 1.1 million | 1.6 million | **4.6 million** | **4.7 million** |
-| Change a value 1,000 times in a batch | 5,200 | 2,900 | 6,200 | **31,000** |
-| Change a value and copy the store | **740,000** | 200,000 | - | - |
-| Change a value and read a computed one | 1.9 million | 520,000 | - | **26 million** |
-| Change a value with 100 subscribers | 50,000 | 300,000 | **950,000** | 260,000 |
+| Create a store | 152,000 | 2,700 | 340,000 | 370,000 |
+| Create a store and read everything in it | no 7.0 data | 2,300 | 110,000 | 160,000 |
+| Change a value | 2.49 million | 2.7 million | 5.9 million | 11 million |
+| Change a value four levels deep | 1.23 million | 1.6 million | 4.6 million | 4.7 million |
+| Change a value 1,000 times in a batch | 7,400 | 2,900 | 6,200 | 31,000 |
+| Change a value and copy the store | 586,000 | 200,000 | - | - |
+| Change a value and read a computed one | 2.23 million | 520,000 | - | 26 million |
+| Change a value with 100 subscribers | 237,000 | 300,000 | 950,000 | 260,000 |
 
 - **Valtio** is the closest relative: you change values directly in both, also deep inside.
 - **Zustand and Preact signals** keep plain objects here. You replace what changed, copying each level on the way. Preact signals can also hold one signal per value, which would be faster still.
-- **Creating:** jods prepares the values inside when you first read them, and Valtio prepares all of them at once. So the second line is the fairer one. There, Zustand and Preact signals are 13 to 18 times as fast as jods.
+- **Creating:** jods prepares the values inside when you first use the store, and Valtio prepares all of them at once. The line that creates a store and reads everything has no 7.0 data. In the earlier measurement, Zustand and Preact signals were 13 to 18 times as fast as jods on that line.
 - **Copying** is `json()` in jods and `snapshot()` in Valtio. The other two do not need it: their state is replaced, never changed, so it already is a copy.
 - **Computed values** in Valtio come from its extra package `valtio-reactive`. Zustand has none.
 - **Subscribers** are told at once in every library. For Valtio we had to ask for that: normally it tells them a moment later, once for all changes. The batch test uses that normal way. Zustand has no batch and tells them 1,000 times.
-- **With 100 subscribers,** Zustand, Valtio and Preact signals are much faster. jods does more for each call: it notes again what each subscriber reads, so that later it calls only those a change is for. Valtio and Zustand only call each function, and Preact signals only notes that the signal was read. One change with 100 subscribers takes jods about 0.02 ms.
+- **With 100 subscribers,** the 7.0 run is 237,000, against 81,000 for 6.2.6 in the same run. The other library numbers on that line are the earlier measurement. jods does more for each call: it notes again what each subscriber reads, so that later it calls only those a change is for. Valtio and Zustand only call each function, and Preact signals only notes that the signal was read.
 
 ## jods over time {#versions}
 
-The 7.0 store numbers are pending. The store rows below are still the earlier measurement. The page rows below are also that earlier measurement, not the 7.0 page table above.
+The page rows below are still the earlier measurement, not the 7.0 page table above. The store rows add 6.2.6 and 7.0 from the store run on 2027-01-01. A row with no number from that run says so.
 
-| | 3.4 | 4.0 | 4.10 | 5.0 |
-| --- | ---: | ---: | ---: | ---: |
-| Draw 1,000 rows (ms) | 57 | 41 | 43 | 33 |
-| Add 1,000 more (ms) | 72 | 60 | 58 | 59 |
-| Change the text in one row (ms) | 7.3 | 5.7 | 5.3 | 3.9 |
-| Select a row (ms) | 3.6 | 2.8 | 3.2 | 1.3 |
-| Swap rows 2 and 999 (ms) | 6.6 | 41 | 6.2 | 5.2 |
-| Turn the order around (ms) | 31 | 36 | 38 | 34 |
-| Remove a row (ms) | 23 | 6.1 | 6.8 | 4.9 |
-| JavaScript memory with 1,000 rows | 2.2 MB | 2.3 MB | 2.3 MB | 0.8 MB |
-| Create a store (per second) | 220,000 | 170,000 | 270,000 | 230,000 |
-| Create a store and read everything in it (per second) | 10,000 | 5,900 | 7,800 | 8,700 |
-| Change a value (per second) | 1.2 million | 1.9 million | 2.0 million | 2.7 million |
-| Change a value four levels deep (per second) | 530,000 | 1.1 million | 1.1 million | 1.1 million |
-| Change a value 1,000 times in a batch (per second) | 4,300 | 6,200 | 6,800 | 5,200 |
-| Change a value and copy the store (per second) | 1.2 million | 860,000 | 930,000 | 740,000 |
-| Change a value and read a computed one (per second) | 2.1 million | 1.4 million | 1.8 million | 1.9 million |
-| Change a value with 100 subscribers (per second) | 22,000 | 21,000 | 27,000 | 50,000 |
+| | 3.4 | 4.0 | 4.10 | 5.0 | 6.2.6 | 7.0 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Draw 1,000 rows (ms) | 57 | 41 | 43 | 33 | no data from this run | no data from this run |
+| Add 1,000 more (ms) | 72 | 60 | 58 | 59 | no data from this run | no data from this run |
+| Change the text in one row (ms) | 7.3 | 5.7 | 5.3 | 3.9 | no data from this run | no data from this run |
+| Select a row (ms) | 3.6 | 2.8 | 3.2 | 1.3 | no data from this run | no data from this run |
+| Swap rows 2 and 999 (ms) | 6.6 | 41 | 6.2 | 5.2 | no data from this run | no data from this run |
+| Turn the order around (ms) | 31 | 36 | 38 | 34 | no data from this run | no data from this run |
+| Remove a row (ms) | 23 | 6.1 | 6.8 | 4.9 | no data from this run | no data from this run |
+| JavaScript memory with 1,000 rows | 2.2 MB | 2.3 MB | 2.3 MB | 0.8 MB | no data from this run | no data from this run |
+| Create a store (per second) | 220,000 | 170,000 | 270,000 | 230,000 | 146,000 | 152,000 |
+| Create a store and read everything in it (per second) | 10,000 | 5,900 | 7,800 | 8,700 | no data from this run | no data from this run |
+| Change a value (per second) | 1.2 million | 1.9 million | 2.0 million | 2.7 million | 3.06 million | 2.49 million |
+| Change a value four levels deep (per second) | 530,000 | 1.1 million | 1.1 million | 1.1 million | 1.38 million | 1.23 million |
+| Change a value 1,000 times in a batch (per second) | 4,300 | 6,200 | 6,800 | 5,200 | 5,600 | 7,400 |
+| Change a value and copy the store (per second) | 1.2 million | 860,000 | 930,000 | 740,000 | 407,000 | 586,000 |
+| Change a value and read a computed one (per second) | 2.1 million | 1.4 million | 1.8 million | 1.9 million | 1.45 million | 2.23 million |
+| Change a value with 100 subscribers (per second) | 22,000 | 21,000 | 27,000 | 50,000 | 81,000 | 237,000 |
+
+The 6.2.6 and 7.0 store numbers come from one run on 2027-01-01. They are not the same measurement as the 3.4 to 5.0 columns.
 
 **Version 5 has a new core.** Next to 4.10, it selects a row in less than half of the time, needs about a third of the JavaScript memory, and is almost twice as fast with 100 subscribers. Drawing 1,000 rows, changing one and removing one took about a quarter less time, and plain changes are 1.4 times as fast.
 
@@ -142,12 +158,12 @@ What you import to make a store the usual way (2027-01-02), minified and gzipped
 
 | | |
 | --- | --- |
-| Date | 2027-01-01 for the 7.0 page speeds and the 7.0 code sizes. 2026-12-25 for the store speeds |
-| Versions | jods `e579cf771` for the 7.0 page speeds. jods `5.0.1`, `4.10.0`, `4.0.1` and `3.4.0` for the store speeds. The 7.0 build on this branch for the code sizes. Preact `11.3.0`, `@preact/signals` `2.12.0`, Lit `3.3.3`, Valtio `2.3.2`, `valtio-reactive` `0.2.1`, Zustand `5.1.1`, `@preact/signals-core` `1.15.0` |
-| Machine | The 7.0 page run: Linux x64 with 8 vCPU. The store run: a cloud server with 4 cores at 2.3 GHz |
-| Software | The 7.0 page run: Node 24.24.0, Chrome 157.0.8103.78. The store run: Node 22.24.0, Chrome 159 |
+| Date | 2027-01-01 for the 7.0 page speeds, the 7.0 store speeds and the 7.0 code sizes. 2026-12-25 for the earlier store speeds |
+| Versions | jods `e579cf771` for the 7.0 page speeds. jods 6.2.6, and `claude/seven` at `ac1f113da` plus `2a8b56923`, `27d2e7e01` and `e8d079af3`, for the 7.0 store speeds. jods `5.0.1`, `4.10.0`, `4.0.1` and `3.4.0` for the earlier store speeds. The 7.0 build on this branch for the code sizes. Preact `11.3.0`, `@preact/signals` `2.12.0`, Lit `3.3.3`, Valtio `2.3.2`, `valtio-reactive` `0.2.1`, Zustand `5.1.1`, `@preact/signals-core` `1.15.0` |
+| Machine | The 7.0 page run: Linux x64 with 8 vCPU. The 7.0 store run: Linux x64. The earlier store run: a cloud server with 4 cores at 2.3 GHz |
+| Software | The 7.0 page run: Node 24.24.0, Chrome 157.0.8103.78. The 7.0 store run: Node 24.24.0. The earlier store run: Node 22.24.0, Chrome 159 |
 
-- The 7.0 page numbers are the middle one of 2 times 7 rounds, not 15. The store numbers are still the middle one of 15 rounds, each in a new order. After each change on the page, a check makes sure the result is right.
+- The 7.0 page numbers are the middle one of 2 times 7 rounds, not 15. The 7.0 store numbers are the median of 7 interleaved rounds, from `bench/store.mjs` adapted for 7.0. The earlier store numbers are still the middle one of 15 rounds, each in a new order. After each change on the page, a check makes sure the result is right.
 - Everything comes from npm, in the version that people install. Only Valtio is held at 2.x: npm already gives an alpha of version 3, and `valtio-reactive` does not run with it.
 - The numbers move from round to round: the highest value is often almost twice the lowest. Take differences of less than a third as equal. The machine is not always equally quiet, so do not compare these numbers with an older version of this page. The lowest and highest values are in [`results.json`](https://github.com/clamstew/jods/blob/main/bench/results.json).
 - Memory is what JavaScript holds after a cleanup, without the elements of the page. Those take about 8 MB with every library.
