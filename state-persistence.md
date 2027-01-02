@@ -26,6 +26,7 @@ Start with `jods/persist/local`. Use the full `jods/persist` for what only it ca
 | `version`, `migrate` | yes | yes | yes | yes |
 | `validate` | yes | no | no | yes |
 | `onError` | yes | from 4.9 on | from 4.9 on | yes |
+| `onSave` | yes | yes | yes | yes |
 | Several stores in one key | no | no | no | yes |
 
 **Mind the order:** the small ones take the store first. The full one takes the storage first. See [what each one adds to your app](https://jods.run/bundle-size.md#adds).
@@ -37,7 +38,7 @@ Start with `jods/persist/local`. Use the full `jods/persist` for what only it ca
 - **A key that is deleted or `undefined` is not saved,** so after a reload it has its start value again. Use `null` for "nothing".
 - **Changes are saved together,** after 100 ms without a change. `debounceMs` sets another time.
 - **When the page is closed or hidden,** a waiting change is saved at once. That is certain only for `localStorage` and `sessionStorage`. `jods/persist/indexeddb` also copies a waiting change to `sessionStorage` on `pagehide`, so the next page of the same tab can recover it if IndexedDB did not finish. That copy is dropped when another tab saved something since. Closing the tab still depends on IndexedDB finishing in time.
-- **After the Back button,** the browser can show a page again just as you left it, with its old values. From 4.9.1 on, that page then takes each top-level key that another page saved since, and leaves the others alone. If someone goes back within about 100 ms after a change, the page can look too early: it keeps the old value, and its next change saves that. In `jods/persist/session` the same happens when the page has a change that was not saved before it went away. `jods/persist/local` follows other pages all the time.
+- **After the Back button,** the browser can show a page again just as you left it, with its old values. From 4.9.1 on, that page then takes each top-level key that another page saved since, and leaves the others alone. From 6.2.8 on, `jods/persist/session`, `jods/persist/indexeddb` and the full `jods/persist` look once more 200 ms later, so a Back within about 100 ms after a change still sees what the next page saved. In `jods/persist/session` a change that was not saved before the page went away is saved first, and can still replace what the next page saved. A change typed during those 200 ms waits until the look, then is saved. `jods/persist/local` follows other pages all the time.
 - **The keys `__proto__`, `constructor` and `prototype`** are skipped when loading.
 - **Symbol keys are not saved,** including a key named like `Symbol(jods.neverPersist)`.
 - **Do not save passwords or tokens.** Every script on the page can read them.
@@ -76,6 +77,7 @@ persist(settings, "app-settings", {
 | `debounceMs` | How long to wait before saving. 100 by default, 0 saves at once |
 | `validate` | Only in `jods/persist/local`: see below |
 | `onError` | `(error) => void`. A save failed, for example because the storage is full, or `migrate` threw. See [Error handling](#error-handling) |
+| `onSave` | `() => void`. A save worked. Use it to take away a warning that `onError` showed. Write to another store: `onSave: () => (settings.savedAt = Date.now())` on the store that is saved would save forever |
 | `dbName`, `storeName` | Only in `jods/persist/indexeddb`. `"jods"` and `"persist"` by default |
 
 `persist()` returns a function that saves a waiting change and then stops. Call it when an element or view that made its own store goes away. Otherwise the store stays in memory: about 2 to 3 kB for a small one with `jods/persist/local`, about 8 kB with `jods/persist/session` or `jods/persist/indexeddb`. The full `jods/persist` does not hold it. If the browser blocks storage, `persist()` does nothing and your app works as usual.
@@ -165,6 +167,7 @@ The first argument can be `localStorage`, `sessionStorage` or a [storage adapter
 | `throttleMs` | Save at this interval, also while changes keep coming |
 | `loadOnlyMode` | Load, but never save |
 | `onError` | `(error, operation) => void`, with `"load"` or `"save"` |
+| `onSave` | `() => void`. A save worked |
 | `serialize`, `deserialize` | Your own format instead of JSON |
 
 ### Choose nested keys {#selective-persistence}
@@ -247,6 +250,7 @@ To sign someone out, first call the function that `persist()` returned, then `cl
 
 - **Data that can't be loaded is kept.** If it is cut off, or `migrate` or `validate` fails, it stays in storage. The first change in the app copies it to `<key>.backup` before saving. The first backup is never replaced. From 6.2 on, a later one goes to `<key>.backup2`, which holds the latest. The small versions do the same, only `jods/persist/session` keeps just the first. There, a new `version` without `migrate` starts fresh and makes no backup.
 - **If a save fails,** for example because the storage is full, your app keeps working and the next change tries again. The full version calls `onError(error, "save")`, and the small versions call `onError(error)`: `jods/persist/local` from 4.8 on, `jods/persist/session` and `jods/persist/indexeddb` from 4.9 on. Without `onError`, the first error goes to the console. The full version, `session` and `indexeddb` do the same when loading fails. If the browser blocks the storage, the small versions do nothing and say nothing.
+- **If a save works,** `onSave()` runs. Use it with `onError` so a line such as "Not saved" can go away: `persist(todos, "todos", { onError: () => (page.warning = "Not saved"), onSave: () => (page.warning = "") })`, with `page` as a store that is not saved. If `onSave` throws, the save still counts as done: the error goes to the console, and `onError` is not called.
 - **If storage can't be read at all,** for example because a server is down, `jods/persist` saves nothing until a read works. A store that has already read this key keeps saving.
 - **Nothing is written until the app changes the store,** or until a filter or `migrate` changes what was loaded.
 

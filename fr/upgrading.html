@@ -23,7 +23,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/fr/assets/css/styles.30f65dd1.css">
-<script src="/fr/assets/js/runtime~main.63dfecfa.js" defer="defer"></script>
+<script src="/fr/assets/js/runtime~main.53c08cf0.js" defer="defer"></script>
 <script src="/fr/assets/js/main.ec573d8d.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -85,7 +85,7 @@
 <li>Avec <code>jods/persist/local</code>, deux onglets peuvent modifier des éléments différents d&#x27;une même liste, et les deux modifications restent. Une modification peut encore être perdue si les deux modifient le même élément ou en ajoutent un, si l&#x27;un ajoute, retire ou déplace un élément devant celui que l&#x27;autre modifie, ou si les deux enregistrent au même moment. <a href="/fr/state-persistence#two-tabs-with-jodspersistlocal">Détails</a></li>
 <li>En développement, <code>persist(storage, [a, b], { key })</code> signale que deux de ses stores ont <a href="/fr/state-persistence#multiple-stores">la même clé</a> avec des valeurs différentes. Une seule des deux est enregistrée.</li>
 <li>Le paquet contient 41 fichiers de types au lieu de 263. Les types sont les mêmes.</li>
-<li>À partir de la 4.9.1, une page réaffichée après le bouton Retour prend ce que la page suivante a enregistré, aussi avec <code>jods/persist/session</code>, <code>jods/persist/indexeddb</code> et le <code>jods/persist</code> complet, <a href="/fr/state-persistence#what-is-saved">mais pas dans tous les cas</a>. <code>batch()</code> est plus rapide, tout comme chaque écriture après le premier <code>batch()</code>.</li>
+<li>À partir de la 4.9.1, une page réaffichée après le bouton Retour prend ce que la page suivante a enregistré, aussi avec <code>jods/persist/session</code>, <code>jods/persist/indexeddb</code> et le <code>jods/persist</code> complet. À partir de la 6.2.8, ces trois-là regardent encore 200 ms plus tard, pour qu&#x27;un Retour dans les 100 ms environ après un changement voie encore cet enregistrement. Avec <code>jods/persist/session</code>, un changement qui n&#x27;a pas été enregistré avant de quitter la page peut encore le remplacer. Un changement tapé pendant ces 200 ms attend ce regard, puis est enregistré. <a href="/fr/state-persistence#what-is-saved">Détails</a>. <code>batch()</code> est plus rapide, tout comme chaque écriture après le premier <code>batch()</code>.</li>
 </ul>
 <h2 class="anchor anchorWithStickyNavbar_gDIi" id="from-version-3">Depuis la version 3<a href="#from-version-3" class="hash-link" aria-label="Lien direct vers Depuis la version 3" title="Lien direct vers Depuis la version 3">​</a></h2>
 <p><strong>Utilisiez-vous <code>sync</code> avec <code>sensitiveKeys</code>, <code>allowPaths</code> ou <code>validateSchema</code> ?</strong> Avant la version 4, ces options étaient ignorées : des clés privées ont donc pu être envoyées. Si un mot de passe ou un jeton se trouvait dans un tel store, changez-le. <a href="https://github.com/clamstew/jods/issues/340" target="_blank" rel="noopener noreferrer">Détails</a></p>
