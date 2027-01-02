@@ -73,7 +73,7 @@ Medido el 2027-01-01 con `bench/store.mjs` adaptado a la 7.0, en `claude/seven` 
 |  | 6.2.6 | 7.0 |
 | --- | ---: | ---: |
 | Crear un store | 146.000 | 152.000 |
-| Crear un store y leer todo lo que contiene | 5.636 | 5.468 |
+| Crear un store y leer todo lo que contiene | 5.468 | 5.636 |
 | Cambiar un valor | 3,06 M | 2,49 M |
 | Cambiar un valor a cuatro niveles | 1,38 M | 1,23 M |
 | Cambiar un valor 1.000 veces en un batch | 5.600 | 7.400 |
@@ -88,7 +88,7 @@ La tabla de abajo conserva la comparación anterior con otras librerías. Solo s
 |  | jods | Valtio | Zustand | Preact signals |
 | --- | ---: | ---: | ---: | ---: |
 | Crear un store | 152.000 | 2.700 | 340.000 | 370.000 |
-| Crear un store y leer todo lo que contiene | 5.468 | 2.300 | 110.000 | 160.000 |
+| Crear un store y leer todo lo que contiene | 5.636 | 2.300 | 110.000 | 160.000 |
 | Cambiar un valor | 2,49 M | 2,7 M | 5,9 M | 11 M |
 | Cambiar un valor a cuatro niveles | 1,23 M | 1,6 M | 4,6 M | 4,7 M |
 | Cambiar un valor 1.000 veces en un batch | 7.400 | 2.900 | 6.200 | 31.000 |
@@ -119,7 +119,7 @@ Las filas de la página de abajo siguen siendo la medición anterior, no la tabl
 | Quitar una fila (ms) | 23 | 6,1 | 6,8 | 4,9 | sin datos de esta ejecución | sin datos de esta ejecución |
 | Memoria de JavaScript con 1.000 filas | 2,2 MB | 2,3 MB | 2,3 MB | 0,8 MB | sin datos de esta ejecución | sin datos de esta ejecución |
 | Crear un store (por segundo) | 220.000 | 170.000 | 270.000 | 230.000 | 146.000 | 152.000 |
-| Crear un store y leer todo lo que contiene (por segundo) | 10.000 | 5.900 | 7.800 | 8.700 | 5.636 | 5.468 |
+| Crear un store y leer todo lo que contiene (por segundo) | 10.000 | 5.900 | 7.800 | 8.700 | 5.468 | 5.636 |
 | Cambiar un valor (por segundo) | 1,2 M | 1,9 M | 2,0 M | 2,7 M | 3,06 M | 2,49 M |
 | Cambiar un valor a cuatro niveles (por segundo) | 530.000 | 1,1 M | 1,1 M | 1,1 M | 1,38 M | 1,23 M |
 | Cambiar un valor 1.000 veces en un batch (por segundo) | 4.300 | 6.200 | 6.800 | 5.200 | 5.600 | 7.400 |

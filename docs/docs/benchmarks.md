@@ -73,7 +73,7 @@ Measured on 2027-01-01 with `bench/store.mjs` adapted for 7.0, on `claude/seven`
 |  | 6.2.6 | 7.0 |
 | --- | ---: | ---: |
 | Create a store | 146,000 | 152,000 |
-| Create a store and read everything in it | 5,636 | 5,468 |
+| Create a store and read everything in it | 5,468 | 5,636 |
 | Change a value | 3.06 million | 2.49 million |
 | Change a value four levels deep | 1.38 million | 1.23 million |
 | Change a value 1,000 times in a batch | 5,600 | 7,400 |
@@ -88,7 +88,7 @@ The table below keeps the earlier comparison with other libraries. Only the jods
 |  | jods | Valtio | Zustand | Preact signals |
 | --- | ---: | ---: | ---: | ---: |
 | Create a store | 152,000 | 2,700 | 340,000 | 370,000 |
-| Create a store and read everything in it | 5,468 | 2,300 | 110,000 | 160,000 |
+| Create a store and read everything in it | 5,636 | 2,300 | 110,000 | 160,000 |
 | Change a value | 2.49 million | 2.7 million | 5.9 million | 11 million |
 | Change a value four levels deep | 1.23 million | 1.6 million | 4.6 million | 4.7 million |
 | Change a value 1,000 times in a batch | 7,400 | 2,900 | 6,200 | 31,000 |
@@ -119,7 +119,7 @@ The page rows below are still the earlier measurement, not the 7.0 page table ab
 | Remove a row (ms) | 23 | 6.1 | 6.8 | 4.9 | no data from this run | no data from this run |
 | JavaScript memory with 1,000 rows | 2.2 MB | 2.3 MB | 2.3 MB | 0.8 MB | no data from this run | no data from this run |
 | Create a store (per second) | 220,000 | 170,000 | 270,000 | 230,000 | 146,000 | 152,000 |
-| Create a store and read everything in it (per second) | 10,000 | 5,900 | 7,800 | 8,700 | 5,636 | 5,468 |
+| Create a store and read everything in it (per second) | 10,000 | 5,900 | 7,800 | 8,700 | 5,468 | 5,636 |
 | Change a value (per second) | 1.2 million | 1.9 million | 2.0 million | 2.7 million | 3.06 million | 2.49 million |
 | Change a value four levels deep (per second) | 530,000 | 1.1 million | 1.1 million | 1.1 million | 1.38 million | 1.23 million |
 | Change a value 1,000 times in a batch (per second) | 4,300 | 6,200 | 6,800 | 5,200 | 5,600 | 7,400 |

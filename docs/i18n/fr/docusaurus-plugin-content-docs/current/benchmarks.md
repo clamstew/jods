@@ -73,7 +73,7 @@ Mesuré le 2027-01-01 avec `bench/store.mjs` adapté à la 7.0, sur `claude/seve
 |  | 6.2.6 | 7.0 |
 | --- | ---: | ---: |
 | Créer un store | 146 000 | 152 000 |
-| Créer un store et lire tout son contenu | 5 636 | 5 468 |
+| Créer un store et lire tout son contenu | 5 468 | 5 636 |
 | Changer une valeur | 3,06 M | 2,49 M |
 | Changer une valeur à quatre niveaux | 1,38 M | 1,23 M |
 | Changer une valeur 1 000 fois dans un batch | 5 600 | 7 400 |
@@ -88,7 +88,7 @@ Le tableau ci-dessous garde la comparaison précédente avec d'autres bibliothè
 |  | jods | Valtio | Zustand | Preact signals |
 | --- | ---: | ---: | ---: | ---: |
 | Créer un store | 152 000 | 2 700 | 340 000 | 370 000 |
-| Créer un store et lire tout son contenu | 5 468 | 2 300 | 110 000 | 160 000 |
+| Créer un store et lire tout son contenu | 5 636 | 2 300 | 110 000 | 160 000 |
 | Changer une valeur | 2,49 M | 2,7 M | 5,9 M | 11 M |
 | Changer une valeur à quatre niveaux | 1,23 M | 1,6 M | 4,6 M | 4,7 M |
 | Changer une valeur 1 000 fois dans un batch | 7 400 | 2 900 | 6 200 | 31 000 |
@@ -119,7 +119,7 @@ Les lignes de la page ci-dessous restent la mesure précédente, pas le tableau 
 | Retirer une ligne (ms) | 23 | 6,1 | 6,8 | 4,9 | pas de données de cette exécution | pas de données de cette exécution |
 | Mémoire JavaScript avec 1 000 lignes | 2,2 Mo | 2,3 Mo | 2,3 Mo | 0,8 Mo | pas de données de cette exécution | pas de données de cette exécution |
 | Créer un store (par seconde) | 220 000 | 170 000 | 270 000 | 230 000 | 146 000 | 152 000 |
-| Créer un store et lire tout son contenu (par seconde) | 10 000 | 5 900 | 7 800 | 8 700 | 5 636 | 5 468 |
+| Créer un store et lire tout son contenu (par seconde) | 10 000 | 5 900 | 7 800 | 8 700 | 5 468 | 5 636 |
 | Changer une valeur (par seconde) | 1,2 M | 1,9 M | 2,0 M | 2,7 M | 3,06 M | 2,49 M |
 | Changer une valeur à quatre niveaux (par seconde) | 530 000 | 1,1 M | 1,1 M | 1,1 M | 1,38 M | 1,23 M |
 | Changer une valeur 1 000 fois dans un batch (par seconde) | 4 300 | 6 200 | 6 800 | 5 200 | 5 600 | 7 400 |
