@@ -32,6 +32,7 @@
     },
     "./history": { "import": "./dist/history.js", "require": "./dist/history.cjs" },
     "./diff": { "import": "./dist/diff.js", "require": "./dist/diff.cjs" },
+    "./ask": { "import": "./dist/ask.js", "require": "./dist/ask.cjs" },
     "./batch": {
       "import": { "types": "./dist/batch.d.ts", "development": "./dist/batch.dev.js", "default": "./dist/batch.js" },
       "require": { "types": "./dist/batch.d.cts", "development": "./dist/batch.dev.cjs", "default": "./dist/batch.cjs" }
@@ -68,7 +69,7 @@
       "stream": ["dist/stream.d.ts"],
       "element": ["dist/element.d.ts"], "h": ["dist/h.d.ts"], "html": ["dist/html.d.ts"],
       "html/hydrate": ["dist/html-hydrate.d.ts"],
-      "list": ["dist/list.d.ts"], "batch": ["dist/batch.d.ts"], "diff": ["dist/diff.d.ts"], "i18n": ["dist/i18n.d.ts"],
+      "list": ["dist/list.d.ts"], "batch": ["dist/batch.d.ts"], "diff": ["dist/diff.d.ts"], "ask": ["dist/ask.d.ts"], "i18n": ["dist/i18n.d.ts"],
       "web": ["dist/web.d.ts"], "live": ["dist/live.d.ts"], "live/server": ["dist/live-server.d.ts"]
     }
   },

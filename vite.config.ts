@@ -47,6 +47,7 @@ export default defineConfig(({ command }) => ({
         list: resolve(__dirname, "src/list/index.ts"),
         diff: resolve(__dirname, "src/diff/index.ts"),
         batch: resolve(__dirname, "src/batch/index.ts"),
+        ask: resolve(__dirname, "src/ask/index.ts"),
         i18n: resolve(__dirname, "src/i18n/index.ts"),
         // The core is one file with a fixed name and all its exports, so that element.dev and index.dev can share it.
         // It is not in "exports" of package.json.
