@@ -1,0 +1,10 @@
+// node rules.mjs <ms> <file> <which third> [0: only the unbroken apps]: one version alone. What breaks a rule that holds for every app?
+import { createRequire } from "node:module"; import { readFileSync, readdirSync, writeFileSync } from "node:fs"; import { join } from "node:path"; import { serve, words } from "./play/serve.mjs";
+import { work } from "./mutants.mjs";
+const { chromium } = createRequire("/")("playwright"), E = work, dir = process.env.APPS ?? "apps3", [time, file, part, zero] = process.argv.slice(2);
+let list = JSON.parse(readFileSync(join(E, dir, "list.json"), "utf8")); if (zero) list = [...new Set(list.map((x) => x.app))].map((app) => ({ app, n: 0 })); list = list.filter((x, i) => i % 3 === +part);
+const s = await serve(join(E, dir), join(import.meta.dirname, "play")), b = await chromium.launch(), got = {}; let p; const fresh = async () => { await p?.close(); p = await b.newPage(); await p.goto(s.url + "/play/index.html"); await p.waitForFunction(() => window.ready && window.apis); };
+for (const [i, x] of list.entries()) { if (i % 15 === 0) await fresh(); const src = join(E, dir, x.app, "src"), w = words(readdirSync(src).filter((f) => f.endsWith(".ts")).map((f) => readFileSync(join(src, f), "utf8"))), n = JSON.parse(readFileSync(join(E, dir, x.app, String(x.n), "places.json"), "utf8")).length;
+  const r = await p.evaluate(({ x, w, time, n }) => alone({ page: `/${x.app}/${x.n}/`, api: apis[x.app], words: w, time: +time, branches: n }), { x, w, time, n }).catch((e) => ({ found: [], died: e.message.slice(0, 200) })); if (r.died) await fresh();
+  got[`${x.app}/${x.n}`] = { ...x, found: r.found, steps: r.steps, all: n, ran: r.ran?.length }; writeFileSync(join(E, file), JSON.stringify(got)); console.log(x.app, x.n, r.died ?? `${r.steps} steps, ${r.ran.length} of ${n} branches ran`, r.found.map((f) => `\n    ${f.rule.slice(0, 130)} | ${f.again ? f.steps.map((s) => s.what === "type" ? `${s.key ?? JSON.stringify(s.text)} into ${s.name}` : `${s.twice ? "2x " : ""}${s.what} ${s.name ?? s.ms ?? s.to ?? ""}`).join(" > ").slice(0, 200) : "NOT AGAIN"}`).join("")); }
+await b.close(); s.close(); console.log("end");

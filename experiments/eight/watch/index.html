@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Watch a change</title>
+<meta name="claude:search" content="A tool page that compares two versions of a small web app. It plays both with random people in the browser, lists what is different, and replays each difference in the old and the new app side by side. Black and white with a mint field. Other names: behaviour diff, visual code review, regression test without tests.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b0b0b);--ink:light-dark(#0b0b0b,#f4f4f4);--mint:light-dark(#b8f5d0,#1d5c3a);--soft:light-dark(#555,#aaa);--line:light-dark(#0b0b0b,#555)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.08;margin:0}h1{font-size:clamp(32px,5vw,48px)}h2{font-size:22px}h3{font-size:17px}
+header{background:var(--mint);padding:28px 20px 24px}main,header>div{max-width:1240px;margin:auto}main{padding:24px 20px 60px}
+p{margin:8px 0;max-width:70ch}button{font:600 16px Inter,sans-serif;min-height:44px;padding:8px 16px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible{outline:3px solid #0a5cff;outline-offset:2px}button[aria-pressed=true],#go{background:var(--ink);color:var(--bg)}button:disabled{opacity:.45;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.pane{border:2px solid var(--line);background:#fff;overflow:hidden;position:relative;height:min(56vw,460px)}.pane iframe{transform-origin:0 0;position:absolute;inset:0 auto auto 0}
+.finger{position:absolute;width:34px;height:34px;margin:-17px;border-radius:50%;background:#0a5cff66;border:2px solid #0a5cff;pointer-events:none;opacity:0;transition:left .25s,top .25s,opacity .25s;z-index:2}
+ol{padding:0;list-style:none;margin:16px 0}li{border-top:2px solid var(--line);padding:14px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;align-items:start}
+li.on{background:var(--mint);padding-inline:12px}.said{grid-column:1/-1;display:grid;grid-template-columns:5em minmax(0,1fr);gap:2px 10px;font-size:15px}.said b{font-weight:600}.said span{white-space:pre-line;overflow-wrap:anywhere}
+#now{min-height:3em;font-weight:600;margin:12px 0}#count{font:700 clamp(32px,6vw,56px)/1 "Space Grotesk",sans-serif}.soft{color:var(--soft);font-size:15px}#stage{position:fixed;left:-3000px;top:0;width:900px;height:900px;overflow:hidden}
+pre{white-space:pre-wrap;font:14px/1.5 ui-monospace,monospace;margin:8px 0;overflow-wrap:anywhere}details{margin:12px 0}summary{cursor:pointer;min-height:32px}
+@media(max-width:600px){.two{gap:8px}.pane{height:64vw}li{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.finger{transition:none}}
+</style></head><body>
+<header><div><h1>Watch a change instead of reading it</h1>
+<p>Two versions of the same app. The page plays with both, as people do: types, clicks, waits, opens a second tab, loses the network. Then it lists what is different. Nobody has written a test.</p></div></header>
+<main>
+<h2>1. Choose a change</h2><div class="row" id="cases"></div><p id="about"></p><details><summary>The code that changed</summary><pre id="code"></pre></details>
+<h2 style="margin-top:28px">2. Play</h2><div class="row"><button id="go">Play for 10 seconds</button></div>
+<div id="count">0</div><p class="soft" id="state">steps so far, in your browser.</p>
+<ol id="list"></ol>
+<section id="show" hidden><h2>3. Watch it</h2><p id="now" aria-live="polite"></p><div class="two"><div><h3>Before</h3><div class="pane" id="a"><div class="finger"></div></div></div><div><h3>After</h3><div class="pane" id="b"><div class="finger"></div></div></div></div><div class="row"><button id="again">Once more</button><button id="slow" aria-pressed="false">Slower</button></div></section>
+</main><div id="stage" aria-hidden="true"></div>
+<script type="module">
+import { World } from "./play/world.js"; import { acts } from "./play/see.js"; import { apis } from "./play/api.js"; import "./play/play.js";
+const $ = (id) => document.getElementById(id), cases = await (await fetch("./cases.json")).json(); let chosen = cases[0], last, run = 0;
+World.prototype.into = $("stage");
+const say = (x) => x.what === "type" ? (x.key ? `Press ${x.key} in “${x.name}”` : `Type “${x.text}” into “${x.name}”`) : x.what === "click" ? `${x.twice ? "Click twice on" : "Click"} “${x.name}”${x.nth ? ` (number ${x.nth + 1})` : ""}` : x.what === "choose" ? `Choose another “${x.name}”` : x.what === "wait" ? `Wait ${x.ms / 1000} seconds` : x.what === "net" ? { ok: "The network is fine again", slow: "The network gets slow", broken: "The server answers with an error", offline: "Go offline" }[x.to] : x.what === "tab" ? "Go to the other tab" : x.what === "full" ? "The storage of the browser is full" : x.what === "damage" ? "The saved data is damaged, reload" : x.what === "press" ? `Press ${x.ctrl ? "Ctrl + " : ""}${x.key}` : x.what === "reload" ? "Reload the page" : x.what === "drag" ? "Draw a line" : x.what;
+const choose = (c) => { chosen = c; run++; for (const b of $("cases").children) b.setAttribute("aria-pressed", b.textContent === c.name); $("about").textContent = c.about; $("code").textContent = c.code; $("list").textContent = ""; $("show").hidden = true; $("count").textContent = "0"; $("state").textContent = "steps so far, in your browser."; };
+for (const c of cases) { const b = document.createElement("button"); b.textContent = c.name; b.onclick = () => choose(c); $("cases").append(b); } choose(chosen);
+const el = (tag, text, cls) => { const n = document.createElement(tag); n.textContent = text; if (cls) n.className = cls; return n; };
+function item(f) {
+  const li = el("li", ""), b = el("button", "Show me"); li.append(el("div", f.steps.length ? f.steps.map(say).join(". ") + "." : "Open the page."), b); b.onclick = () => { for (const x of $("list").children) x.classList.toggle("on", x === li); last = f; watch(f); };
+  const d = el("div", "", "said"), few = (l) => l.slice(0, 4).join("\n") + (l.length > 4 ? `\n… ${l.length - 4} more` : "") || "nothing"; if (f.only) d.append(el("b", "Only"), el("span", `the ${f.only} version has: ${f.what}`)); else if (f.looks) d.append(el("b", "Looks"), el("span", few(f.looks))); else if (f.order) d.append(el("b", "Order"), el("span", "The same lines, in another order")); else d.append(el("b", "Before"), el("span", few(f.before)), el("b", "After"), el("span", few(f.now)));
+  li.append(d); $("list").append(li);
+}
+$("go").onclick = async () => {
+  const me = ++run, c = chosen; $("go").disabled = true; $("list").textContent = ""; $("show").hidden = true; let n = 0; const old = window.onStep; window.onStep = () => { if (me === run) $("count").textContent = (++n).toLocaleString(); };
+  const r = await differences({ pages: [`./apps/${c.id}/0/index.html`, `./apps/${c.id}/1/index.html`], api: apis[c.api], words: c.words, branches: c.branches, time: 10000, most: 8 }).catch((e) => ({ found: [], error: e })); window.onStep = old; $("go").disabled = false; if (me !== run) return;
+  $("count").textContent = (n || r.steps || 0).toLocaleString(); const never = c.changed.filter(([line, n]) => !r.ran?.[1].includes(n)).map(([l]) => l);
+  $("state").textContent = r.error ? `It stopped: ${r.error.message}` : `steps in ${r.sessions} sessions. ${r.found.length ? `${r.found.length} ${r.found.length === 1 ? "difference" : "differences"}.` : "No difference seen."} ${never.length ? `${never.length} changed ${never.length === 1 ? "line has" : "lines have"} never run.` : "All changed lines have run."}`; r.found.forEach(item);
+};
+let pace = 900; $("slow").onclick = (e) => { pace = pace === 900 ? 1800 : 900; e.target.setAttribute("aria-pressed", pace > 900); }; $("again").onclick = () => last && watch(last);
+let worlds = [];
+async function watch(f) {
+  const me = ++run, c = chosen; worlds.forEach((w) => w.close()); $("show").hidden = false; $("show").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" }); const panes = [$("a"), $("b")], fingers = panes.map((p) => p.querySelector(".finger")), sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  worlds = panes.map((p, i) => { const w = new World(`./apps/${c.id}/${i}/index.html`, apis[c.api]); w.into = p; return w; }); const fit = () => worlds.forEach((w, i) => w.tabs.forEach((t, k) => { const s = panes[i].clientWidth / 620; t.frame.style.width = "620px"; t.frame.style.height = panes[i].clientHeight / s + "px"; t.frame.style.transform = `scale(${s})`; t.frame.style.display = k === w.on ? "" : "none"; }));
+  $("now").textContent = "Open the page"; for (const w of worlds) await w.open(); fit(); await sleep(pace);
+  for (const [i, s] of f.steps.entries()) { if (me !== run) return; $("now").textContent = `${i + 1} of ${f.steps.length}: ${say(s)}`;
+    worlds.forEach((w, k) => { const t = w.tabs[w.on], n = acts(t.win, t).find((a) => a.what === s.what && a.name === s.name && a.nth === s.nth)?.el; if (!n) return void (fingers[k].style.opacity = 0); n.scrollIntoView({ block: "nearest" }); const r = n.getBoundingClientRect(), z = panes[k].clientWidth / 620; Object.assign(fingers[k].style, { opacity: 1, left: (r.left + Math.min(r.width / 2, 80)) * z + "px", top: (r.top + r.height / 2) * z + "px" }); });
+    await sleep(pace / 2); if (me !== run) return; for (const w of worlds) await act(w, s); fit(); await sleep(pace / 2); }
+  fingers.forEach((x) => (x.style.opacity = 0)); $("now").textContent = f.steps.length ? `After ${f.steps.length} ${f.steps.length === 1 ? "step" : "steps"}: look at the difference` : "Look at the difference";
+}
+</script></body></html>

@@ -1,0 +1,5 @@
+import { createRequire } from "node:module"; import { readFileSync } from "node:fs"; import { join } from "node:path"; import { serve, words } from "./play/serve.mjs"; import { root, work, bundle } from "./mutants.mjs";
+import { shared } from "./shared/apps.mjs";
+const { chromium } = createRequire("/")("playwright"), E = work, [time = 15000, count = 2, seed = 1] = process.argv.slice(2).map(Number), out = join(E, "shared/out"); for (const x of ["board", "server"]) await bundle(shared(x), join(out, x));
+const s = await serve(out, join(import.meta.dirname, "play")), b = await chromium.launch(), p = await b.newPage(); p.on("pageerror", (e) => console.log("page:", e.message.slice(0, 300))); await p.goto(s.url + "/play/index.html"); await p.waitForFunction(() => window.ready);
+const r = await p.evaluate((x) => people({ page: "/board/", server: "/server/", ...x }), { time, count, seed, words: words([readFileSync(join(shared("board"), "main.ts"), "utf8")]) }); console.log(r.sessions, "sessions", r.steps, "steps", r.bad ?? r.first ?? "all see the same", r.best ? "\n" + r.best.map((x) => JSON.stringify(x)).join("\n") : ""); await b.close(); s.close();
