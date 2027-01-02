@@ -32,9 +32,7 @@ export interface Place {
 }
 
 /** Is it the same change? It can come twice, as another object. */
-export const same = (a: Op | undefined, b: Op) => a?.[0] === b[0] && a[1] === b[1];
-/** The same refused write. Start ops share a number and a name, so the path counts too. */
-const sameOut = (a: Op | undefined, b: Op) => same(a, b) && JSON.stringify(a![2]) === JSON.stringify(b[2]);
+export const same = (a: Op | undefined, b: Op) => !!a && a[0] === b[0] && a[1] === b[1] && JSON.stringify(a[2]) === JSON.stringify(b[2]);
 /** Was `a` made after `b`? */
 export const later = (a: Op | undefined, b: Op | undefined): any => a && (!b || a[0] > b[0] || (a[0] === b[0] && a[1] > b[1]));
 /** 2 for a list, 1 for an object. A Date, a Map or an instance is one value. */
@@ -165,8 +163,10 @@ export interface Recorder {
   sides: Set<Side>;
   /** The changes that the server does not have yet. */
   wait: Set<Op>;
+  /** Replaced or pruned pending writes kept until the server answers, in case a later write is refused. */
   kept: Set<Op>;
-  k?: number;
+  /** k: syncs. Active server sync connections on this store. */
+  k: number;
   /** u: under. What the server said while something later of ours was in that place. It counts if the server does not take ours. */
   u: Set<Op>;
   /** n: done. By whom, and up to which number: the server has decided about these. It did not take that one, or gave it another number. */
@@ -229,7 +229,7 @@ export const record = (store: any): Recorder => {
 const make = (store: any): Recorder => {
   const own: StoreSource = store[NODE].s, copies = new WeakMap<object, Copy>(), stands = new WeakMap<Op, Op>(); // stands: undo() made this change, to bring that one back
   const wait = new Set<Op>();
-  const kept = new Set<Op>(); // a write of this tab that a later write of this tab replaced, before the server answered
+  const kept = new Set<Op>(); // replaced own writes and pruned pending writes (including from other tabs), kept until the server answers
   let queue: Op[] = []; // our own changes that nobody has yet
   let round = 0, marks = 0, turns: Turn[] = [], busy = 0, dry: any[][] | undefined, first: any; // dry: only the places that are different. first: what we began with. A server can know less
 
@@ -321,13 +321,14 @@ const make = (store: any): Recorder => {
     u: new Set(),
     n: new Map(),
     x: [],
-    y: (ops) => ops?.forEach((op) => r.x.some((had) => sameOut(had, op)) || r.x.push(op)),
+    y: (ops) => ops?.forEach((op) => r.x.some((had) => same(had, op)) || r.x.push(op)),
     c: 0,
     at: 0,
     h: 0,
     f: 0,
     o: false,
     kept,
+    k: 0, // k: syncs
     l(ops, from, sure = r.o, again) {
       if (ops[0] || again) for (const side of r.sides) if (side !== from) side(ops, sure, again);
       for (const op of ops) if (isEnd(op)) marks++;
@@ -375,7 +376,7 @@ const make = (store: any): Recorder => {
   const prune = (p: Place, stays: (op: Op) => any): void => {
     for (const m of [p.c, p.r]) m?.forEach((q, name) => {
       if (q.o && !stays(q.o)) {
-        if ((r.k || shared(r)) && wait.has(q.o)) kept.add(q.o);
+        if (r.k && wait.has(q.o)) kept.add(q.o);
         wait.delete(q.o);
         delete q.o;
       }
@@ -392,11 +393,10 @@ const make = (store: any): Recorder => {
     }
     if (!later(op, p.o)) return false;
     if (p.o) {
-      const hears = r.k || shared(r);
       if (p.o[1] === op[1]) {
-        if (hears && wait.has(p.o)) kept.add(p.o);
+        if (r.k && wait.has(p.o)) kept.add(p.o);
         wait.delete(p.o);
-      } else if (!hears) wait.delete(p.o);
+      } else if (!r.k) wait.delete(p.o);
     }
     p.o = op;
     prune(p, (x) => later(x, op));
@@ -605,6 +605,12 @@ const make = (store: any): Recorder => {
     r.l(ops);
   };
   (g.h ||= new Set()).add(r.e);
+  const has = (op: Op) => [...wait].some((had) => same(had, op));
+  const drop = (op: Op): boolean => {
+    let hit = false;
+    for (const had of wait) if (same(had, op)) hit = wait.delete(had);
+    return hit;
+  };
   function take(ops: Iterable<Op>, from?: Side, sure = r.o, no: Op[] = [], only?: any): void {
     const fresh: Op[] = [], known: Op[] = [], more = new Set<Op>(), head = (ops as Op[])[0], all = only || (head && !head[2].length && !same(root.o, head));
     busy++;
@@ -617,20 +623,21 @@ const make = (store: any): Recorder => {
           wait.delete(p!.o!);
           delete p!.o;
         }
-        for (const had of wait) if (sameOut(had, op)) wait.delete(had);
-        for (const had of kept) if (sameOut(had, op)) kept.delete(had);
+        drop(op);
+        for (const had of kept) if (same(had, op)) kept.delete(had);
       }
       for (const op of ops) {
-        if (op[2].includes("__proto__") || r.x.some((had) => sameOut(had, op))) continue;
+        if (op[2].includes("__proto__") || r.x.some((had) => same(had, op))) continue;
         if (loading) for (const t of turns) for (const e of t.all) if (JSON.stringify(e[2]) === JSON.stringify(op[2]) && later(op, e[1][0])) e[1] = [op];
         const old = r.place(op[2])?.o;
         if (put(op)) {
           fresh.push(op);
           if (!sure) wait.add(op);
-        } else if (sure && (old && !later(old, op) ? (wait.delete(old) || [...wait].some((had) => same(had, op) && wait.delete(had))) : wait.size && r.u.add(op))) known.push(op);
-        else if (!sure && old && later(old, op) && [...wait].some((had) => same(had, old))) wait.add(op); // keep a pending loser until the later op is confirmed or refused
+        } else if (sure && (old && !later(old, op) ? drop(op) : wait.size && r.u.add(op))) known.push(op);
+        else if (!sure && old && later(old, op) && has(old)) wait.add(op); // keep a pending loser until the later op is confirmed or refused
       }
       if (no[0]) {
+        for (const op of r.u) if (put(op)) fresh.push(op);
         for (const op of [...kept].sort((a, b) => (later(b, a) ? 1 : -1))) if (put(op)) {
           fresh.push(op);
           if (!r.o) wait.add(op);
@@ -638,13 +645,17 @@ const make = (store: any): Recorder => {
         }
         for (const op of [...wait]) if (put(op)) fresh.push(op); // the refused op is gone: a pending loser can count again
       }
-      if (sure) for (const had of [...kept]) {
-        const now = r.place(had[2])?.o;
-        if (now && !later(had, now) && !wait.has(now)) kept.delete(had); // a later write that is still waiting can still be refused
-      }
-      if (sure) for (const had of [...wait]) {
-        const now = r.place(had[2])?.o;
-        if (now && !later(had, now) && ![...wait].some((op) => same(op, now))) wait.delete(had);
+      if (sure) {
+        for (const had of kept) {
+          let p: Place | undefined = root;
+          for (let i = 0; p; p = i < had[2].length ? at(p, had[2][i++]) : undefined) {
+            if (p.o && !later(had, p.o) && !has(p.o)) { kept.delete(had); break; } // a later write that is still waiting can still be refused
+          }
+        }
+        for (const had of wait) {
+          const now = r.place(had[2])?.o;
+          if (now && !later(had, now) && !has(now)) wait.delete(had);
+        }
       }
       // Another tab brought something back. Then the server may not know any more what was in there: see back()
       if (!sure) for (const op of fresh) if (op[2].at(-1) === true && op[3]) content(op[2], 1).forEach((x) => wait.has(x) || (wait.add(x), more.add(x)));
@@ -663,7 +674,7 @@ const make = (store: any): Recorder => {
     }
     if (!r.o) last = now();
     r.l([...fresh, ...known, ...more], from, sure, all || !!no[0]); // more: that tab may not know all of it, so it is sent from here
-    if (!wait.size) r.u.clear();
+    if (!wait.size) { r.u.clear(); kept.clear(); }
     send();
   }
 

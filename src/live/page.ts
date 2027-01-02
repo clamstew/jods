@@ -90,10 +90,11 @@ export const page = (connect: () => Link, r: Recorder): Stop => {
   globalThis.addEventListener?.("online", online);
   dial();
   r.sides.add(side);
+  r.k++; // k: syncs
   count();
   return stop(state, () => {
     r.e();
-    r.sides.delete(side);
+    if (r.sides.delete(side)) r.k--;
     globalThis.removeEventListener?.("online", online);
     clearInterval(beat);
     lost();
