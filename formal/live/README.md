@@ -55,6 +55,8 @@ node formal/live/run.mjs --keep      # keep temporary TLC logs
 
 The runner uses a fresh temporary directory and `-metadir` per configuration, compares each run against its expected outcome in `CHECKS`, and exits non-zero if any result differs.
 
+CI runs `node formal/live/run.mjs` with TLC 1.7.4 and `TLC_WORKERS=2` in [`.github/workflows/formal-live.yml`](../../.github/workflows/formal-live.yml) for pushes and pull requests that change `src/live/**`, `formal/live/**` or that workflow, on the branches listed there.
+
 ## Recorded results
 
 Run with TLC2 Version 2.19 (v1.7.4, `TLC_WORKERS=2`) on `c8287b6a2`:
