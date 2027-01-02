@@ -20,6 +20,7 @@ const entries = [
   join(root, "dist", "web.dev.js"),
   join(root, "dist", "html.dev.js"),
   join(root, "dist", "batch.dev.js"),
+  join(root, "dist", "stream.dev.js"),
   join(root, "dist", "html-hydrate.dev.js"),
   join(root, "dist", "engine.js"),
 ];

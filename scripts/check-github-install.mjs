@@ -62,6 +62,8 @@ const required = [
   join("dist", "html.dev.cjs"),
   join("dist", "batch.dev.js"),
   join("dist", "batch.dev.cjs"),
+  join("dist", "stream.dev.js"),
+  join("dist", "stream.dev.cjs"),
   join("dist", "html-hydrate.dev.js"),
   join("dist", "html-hydrate.dev.cjs"),
   join("dist", "element.dev.js"),
