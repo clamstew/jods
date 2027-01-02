@@ -174,7 +174,9 @@ flush();
 
 ### `batch()` et `beginBatch()` ne prennent pas de store {#batch-no-store}
 
-Dans la version 6, `batch()` et `beginBatch()` prenaient un store. Cet argument était seulement vérifié. Il devait être la racine d'un store. Un lot couvrait déjà tous les stores écrits dedans. Retirer l'argument ne change rien à l'exécution. Le TypeError `batch expects a jods store root` a disparu. `commitBatch()` n'a jamais pris de store.
+Dans la version 6, `batch()` et `beginBatch()` prenaient un store. Cet argument était seulement vérifié. Il devait être la racine d'un store. Un lot couvrait déjà tous les stores écrits dedans. Le TypeError `batch expects a jods store root` a disparu. `commitBatch()` n'a jamais pris de store.
+
+Le code source garde un contrôle sur `batch()` quand `NODE_ENV` n'est pas `production`. Appeler `batch(store, fn)` lève alors `TypeError: batch() takes only a function: use batch(fn)`. `jods/batch` n'a pas de compilation de développement publiée. La compilation publiée saute ce contrôle. `batch(store, fn)` utilise le store comme fonction. Un store n'est pas une fonction, donc l'appel lève un TypeError. La fonction passée après le store ne s'exécute pas. `beginBatch(store)` ignore le store et ouvre un lot.
 
 ```js
 // version 6
