@@ -262,4 +262,154 @@ describe("jods/live Critic fcc0d5182 follow-up", () => {
     r.take([aCopy], undefined, true);
     expect(r.wait.has(b)).toBe(true);
   });
+
+  const makeRooms = () => {
+    const backing = new Map<string, string>(), listeners = new Map<string, (e: any) => void>(), storages = new Map<string, Storage>(), muted = new Set<string>();
+    const pageshow = new Map<string, (e: any) => void>();
+    let current = "";
+    const add = globalThis.addEventListener, remove = globalThis.removeEventListener;
+    globalThis.addEventListener = ((type: string, fn: any, opt?: any) => {
+      if (type === "storage") listeners.set(current, fn);
+      else if (type === "pageshow") pageshow.set(current, fn);
+      else add.call(globalThis, type, fn, opt);
+    }) as any;
+    globalThis.removeEventListener = ((type: string, fn: any, opt?: any) => {
+      if (type === "storage") {
+        for (const [k, v] of listeners) if (v === fn) listeners.delete(k);
+      } else if (type === "pageshow") {
+        for (const [k, v] of pageshow) if (v === fn) pageshow.delete(k);
+      } else remove.call(globalThis, type, fn, opt);
+    }) as any;
+    const make = (tab: string): Storage => {
+      const st: any = {
+        get length() { return backing.size; },
+        key: (i: number) => [...backing.keys()][i] ?? null,
+        getItem: (k: string) => (backing.has(k) ? backing.get(k)! : null),
+        setItem(k: string, v: string) {
+          backing.set(k, String(v));
+          const ev = { key: k, newValue: String(v) };
+          queueMicrotask(() => {
+            for (const [other, fn] of listeners) if (other !== tab && !muted.has(other)) fn({ ...ev, storageArea: storages.get(other) });
+          });
+        },
+        removeItem(k: string) {
+          backing.delete(k);
+          const ev = { key: k, newValue: null };
+          queueMicrotask(() => {
+            for (const [other, fn] of listeners) if (other !== tab && !muted.has(other)) fn({ ...ev, storageArea: storages.get(other) });
+          });
+        },
+      };
+      storages.set(tab, st);
+      return st;
+    };
+    return {
+      tab(id: string) { current = id; return storages.get(id) || make(id); },
+      mute(id: string, on: boolean) { if (on) muted.add(id); else muted.delete(id); },
+      pageshow(id: string) { pageshow.get(id)?.({ persisted: true }); },
+      restore() { globalThis.addEventListener = add; globalThis.removeEventListener = remove; },
+    };
+  };
+
+  it("persist-only tab restores last confirmed value when synced tab's later write is refused", async () => {
+    const room = makeRooms();
+    const hold = { server: false, held: [] as (() => void)[] };
+    const serverStore: any = store({ k1: 0 });
+    const opts = { canWrite: (path: any[], value: any) => !(path[0] === "k1" && value > 1) };
+
+    const storeA: any = store({ k1: 0 });
+    const stopPA = persist(storeA, "confirmed-refusal", room.tab("A"));
+    const stopSA = sync(storeA, () => {
+      const { client, serverSock } = pair(hold);
+      serve(serverStore, serverSock, opts);
+      return client;
+    });
+    await settle();
+
+    const storeB: any = store({ k1: 0 });
+    const stopPB = persist(storeB, "confirmed-refusal", room.tab("B"));
+    await settle();
+
+    try {
+      storeA.k1 = 1;
+      flush();
+      await settle();
+      expect(json(serverStore)).toEqual({ k1: 1 });
+      expect(json(storeA)).toEqual({ k1: 1 });
+      expect(json(storeB)).toEqual({ k1: 1 });
+
+      hold.server = true;
+      storeA.k1 = 2;
+      flush();
+      await settle();
+      expect(json(storeB)).toEqual({ k1: 2 });
+
+      hold.server = false;
+      while (hold.held.length) hold.held.shift()!();
+      await settle();
+
+      expect(json(serverStore)).toEqual({ k1: 1 });
+      expect(json(storeA)).toEqual({ k1: 1 });
+      expect(json(storeB)).toEqual({ k1: 1 });
+      expect(record(storeB).u.size).toBe(0);
+    } finally {
+      stopPB();
+      stopSA();
+      stopPA();
+      room.restore();
+    }
+  });
+
+  it("persist-only tab repairs on persisted pageshow when it missed the refusal storage event", async () => {
+    const room = makeRooms();
+    const hold = { server: false, held: [] as (() => void)[] };
+    const serverStore: any = store({ k1: 0 });
+    const opts = { canWrite: (path: any[], value: any) => !(path[0] === "k1" && value > 1) };
+
+    const storeA: any = store({ k1: 0 });
+    const stopPA = persist(storeA, "pageshow-refusal", room.tab("A"));
+    const stopSA = sync(storeA, () => {
+      const { client, serverSock } = pair(hold);
+      serve(serverStore, serverSock, opts);
+      return client;
+    });
+    await settle();
+
+    const storeB: any = store({ k1: 0 });
+    const stopPB = persist(storeB, "pageshow-refusal", room.tab("B"));
+    await settle();
+
+    try {
+      storeA.k1 = 1;
+      flush();
+      await settle();
+      expect(json(storeB)).toEqual({ k1: 1 });
+
+      hold.server = true;
+      storeA.k1 = 2;
+      flush();
+      await settle();
+      expect(json(storeB)).toEqual({ k1: 2 });
+
+      // Simulate tab B in bfcache missing the refusal storage event
+      room.mute("B", true);
+      hold.server = false;
+      while (hold.held.length) hold.held.shift()!();
+      await settle();
+      expect(json(serverStore)).toEqual({ k1: 1 });
+      expect(json(storeA)).toEqual({ k1: 1 });
+      expect(json(storeB)).toEqual({ k1: 2 });
+
+      room.mute("B", false);
+      room.pageshow("B");
+      await settle();
+      expect(json(storeB)).toEqual({ k1: 1 });
+      expect(record(storeB).u.size).toBe(0);
+    } finally {
+      stopPB();
+      stopSA();
+      stopPA();
+      room.restore();
+    }
+  });
 });

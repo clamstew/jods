@@ -372,12 +372,17 @@ const make = (store: any): Recorder => {
     },
   };
 
+  /** Keeps a replaced or pruned op until the server decides: pending ones in kept, confirmed ones in r.u. */
+  const hold = (op: Op): void => {
+    if (wait.has(op)) { if (r.k) kept.add(op); }
+    else if (shared(r) && !r.o) r.u.add(op);
+    wait.delete(op);
+  };
   /** Forgets changes inside of `p`. */
   const prune = (p: Place, stays: (op: Op) => any): void => {
     for (const m of [p.c, p.r]) m?.forEach((q, name) => {
       if (q.o && !stays(q.o)) {
-        if (r.k && wait.has(q.o)) kept.add(q.o);
-        wait.delete(q.o);
+        hold(q.o);
         delete q.o;
       }
       prune(q, stays);
@@ -392,12 +397,7 @@ const make = (store: any): Recorder => {
       p = kid(p, step);
     }
     if (!later(op, p.o)) return false;
-    if (p.o) {
-      if (p.o[1] === op[1]) {
-        if (r.k && wait.has(p.o)) kept.add(p.o);
-        wait.delete(p.o);
-      } else if (!r.k) wait.delete(p.o);
-    }
+    if (p.o && (!wait.has(p.o) || p.o[1] === op[1] || !r.k)) hold(p.o);
     p.o = op;
     prune(p, (x) => later(x, op));
     r.c = Math.max(r.c, op[0]);
@@ -646,10 +646,10 @@ const make = (store: any): Recorder => {
         for (const op of [...wait]) if (put(op)) fresh.push(op); // the refused op is gone: a pending loser can count again
       }
       if (sure) {
-        for (const had of kept) {
+        for (const set of [kept, r.u]) for (const had of set) {
           let p: Place | undefined = root;
           for (let i = 0; p; p = i < had[2].length ? at(p, had[2][i++]) : undefined) {
-            if (p.o && !later(had, p.o) && !has(p.o)) { kept.delete(had); break; } // a later write that is still waiting can still be refused
+            if (p.o && !later(had, p.o) && !has(p.o)) { set.delete(had); break; } // a later write that is still waiting can still be refused
           }
         }
         for (const had of wait) {
