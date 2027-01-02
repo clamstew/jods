@@ -412,4 +412,21 @@ describe("jods/live Critic fcc0d5182 follow-up", () => {
       room.restore();
     }
   });
+
+  it("filters refused ops out of r.u before restoring on refusal", () => {
+    const s: any = store({ k1: 0 });
+    const r = record(s);
+    const allowed: Op = [10, "tab1", ["k1"], 1];
+    const refusedUnder: Op = [15, "tab1", ["k1"], 2];
+    const refusedTop: Op = [20, "tab1", ["k1"], 3];
+    r.take([allowed], undefined, true);
+    r.u.add(allowed);
+    r.u.add(refusedUnder);
+    r.take([refusedTop], undefined, false);
+    expect(s.k1).toBe(3);
+
+    r.take([], undefined, true, [refusedUnder, refusedTop]);
+    expect(s.k1).toBe(1);
+    expect(r.u.size).toBe(0);
+  });
 });

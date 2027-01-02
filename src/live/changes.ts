@@ -606,9 +606,9 @@ const make = (store: any): Recorder => {
   };
   (g.h ||= new Set()).add(r.e);
   const has = (op: Op) => [...wait].some((had) => same(had, op));
-  const drop = (op: Op): boolean => {
+  const drop = (op: Op, from = wait): boolean => {
     let hit = false;
-    for (const had of wait) if (same(had, op)) hit = wait.delete(had);
+    for (const had of from) if (same(had, op)) hit = from.delete(had);
     return hit;
   };
   function take(ops: Iterable<Op>, from?: Side, sure = r.o, no: Op[] = [], only?: any): void {
@@ -624,7 +624,8 @@ const make = (store: any): Recorder => {
           delete p!.o;
         }
         drop(op);
-        for (const had of kept) if (same(had, op)) kept.delete(had);
+        drop(op, kept);
+        drop(op, r.u);
       }
       for (const op of ops) {
         if (op[2].includes("__proto__") || r.x.some((had) => same(had, op))) continue;

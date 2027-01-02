@@ -83,7 +83,7 @@ La CI échoue quand une entrée dépasse sa limite dans [`.size-limit.json`](htt
 | `jods/history` | 3,18 ko | 3,19 ko |
 | `jods/batch` | 893 o | 900 o |
 | `jods/live` | 10,64 ko | 10,65 ko |
-| `jods/live/server` | 9,34 ko | 9,34 ko |
+| `jods/live/server` | 9,33 ko | 9,34 ko |
 | `jods/stream` | 2,59 ko | 2590 o |
 | `jods/i18n` | 975 o | 985 o |
 | `jods/diff` | 1,61 ko | 1,65 ko |
@@ -93,7 +93,7 @@ La CI échoue quand une entrée dépasse sa limite dans [`.size-limit.json`](htt
 
 ## Comment nous mesurons {#how}
 
-Toutes les tailles de cette page viennent d'une seule mesure (jods 6.3.0, 2027-01-02). [size-limit](https://github.com/ai/size-limit) regroupe et minifie l'import avec esbuild, puis le compresse avec gzip. Il retire les 46 o d'un bundle vide, les mêmes pour chaque bibliothèque. Votre bundler peut donner des chiffres légèrement différents.
+Toutes les tailles de cette page viennent d'une seule mesure (jods 6.3.1, 2027-01-02). [size-limit](https://github.com/ai/size-limit) regroupe et minifie l'import avec esbuild, puis le compresse avec gzip. Il retire les 46 o d'un bundle vide, les mêmes pour chaque bibliothèque. Votre bundler peut donner des chiffres légèrement différents.
 
 Pour mesurer à nouveau et écrire les nouveaux chiffres dans la documentation :
 

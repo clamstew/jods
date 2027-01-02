@@ -83,7 +83,7 @@ La CI falla cuando una entrada supera su límite en [`.size-limit.json`](https:/
 | `jods/history` | 3,18 kB | 3,19 kB |
 | `jods/batch` | 893 B | 900 B |
 | `jods/live` | 10,64 kB | 10,65 kB |
-| `jods/live/server` | 9,34 kB | 9,34 kB |
+| `jods/live/server` | 9,33 kB | 9,34 kB |
 | `jods/stream` | 2,59 kB | 2590 B |
 | `jods/i18n` | 975 B | 985 B |
 | `jods/diff` | 1,61 kB | 1,65 kB |
@@ -93,7 +93,7 @@ La CI falla cuando una entrada supera su límite en [`.size-limit.json`](https:/
 
 ## Cómo medimos {#how}
 
-Todos los tamaños de esta página vienen de una sola medición (jods 6.3.0, 2027-01-02). [size-limit](https://github.com/ai/size-limit) empaqueta y minifica la importación con esbuild y luego la comprime con gzip. Resta los 46 B de un paquete vacío, lo mismo para cada biblioteca. Tu bundler puede dar números ligeramente distintos.
+Todos los tamaños de esta página vienen de una sola medición (jods 6.3.1, 2027-01-02). [size-limit](https://github.com/ai/size-limit) empaqueta y minifica la importación con esbuild y luego la comprime con gzip. Resta los 46 B de un paquete vacío, lo mismo para cada biblioteca. Tu bundler puede dar números ligeramente distintos.
 
 Para medir de nuevo y escribir los números nuevos en la documentación:
 

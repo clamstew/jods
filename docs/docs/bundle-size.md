@@ -83,7 +83,7 @@ CI fails when an entry goes over its limit in [`.size-limit.json`](https://githu
 | `jods/history` | 3.18 kB | 3.19 kB |
 | `jods/batch` | 893 B | 900 B |
 | `jods/live` | 10.64 kB | 10.65 kB |
-| `jods/live/server` | 9.34 kB | 9.34 kB |
+| `jods/live/server` | 9.33 kB | 9.34 kB |
 | `jods/stream` | 2.59 kB | 2590 B |
 | `jods/i18n` | 975 B | 985 B |
 | `jods/diff` | 1.61 kB | 1.65 kB |
@@ -93,7 +93,7 @@ CI fails when an entry goes over its limit in [`.size-limit.json`](https://githu
 
 ## How we measure {#how}
 
-All sizes on this page come from one run (jods 6.3.0, 2027-01-02). [size-limit](https://github.com/ai/size-limit) bundles and minifies the import with esbuild, then compresses it with gzip. It takes off the 46 B of an empty bundle, the same for every library. Your bundler may give slightly different numbers.
+All sizes on this page come from one run (jods 6.3.1, 2027-01-02). [size-limit](https://github.com/ai/size-limit) bundles and minifies the import with esbuild, then compresses it with gzip. It takes off the 46 B of an empty bundle, the same for every library. Your bundler may give slightly different numbers.
 
 To measure again, and to write the new numbers into the docs:
 
