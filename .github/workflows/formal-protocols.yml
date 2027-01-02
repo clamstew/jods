@@ -1,70 +1,85 @@
-name: Formal verification
+name: Formal protocols
 
+# TLC models of 6.x sync and persist, plus the core JS checkers
+# (bug and history repros, property tests, TLC trace validation).
+# 7.0 no longer builds dist/sync.js, dist/sync-protect.js or dist/persist-local.js.
+# all.mjs skips the 6.x replay scripts that import those files, with a note.
 on:
   push:
-    branches: [main, next]
+    branches: [main, next, claude/seven]
     paths:
-      - 'src/**'
-      - 'formal/**'
-      - '.github/workflows/formal-protocols.yml'
+      - "src/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "vite*.js"
+      - "vite.config.*"
+      - "formal/protocols/**"
+      - "formal/checkers/**"
+      - "formal/tla/**"
+      - "formal/package.json"
+      - ".github/workflows/formal-protocols.yml"
   pull_request:
     branches: [main, next]
     paths:
-      - 'src/**'
-      - 'formal/**'
-      - '.github/workflows/formal-protocols.yml'
-  workflow_dispatch:
+      - "src/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "vite*.js"
+      - "vite.config.*"
+      - "formal/protocols/**"
+      - "formal/checkers/**"
+      - "formal/tla/**"
+      - "formal/package.json"
+      - ".github/workflows/formal-protocols.yml"
 
+# One group per workflow and ref. Cancel an older run only when a newer
+# push lands on claude/seven, so a burst of commits builds the newest one.
+# main, next, and pull requests keep running.
 concurrency:
-  group: formal-protocols-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'push' && github.ref == 'refs/heads/claude/seven' }}
+
+permissions:
+  contents: read
 
 jobs:
   protocols:
-    name: TLA+ protocols, conformance replays, and self-test
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 
-      - uses: pnpm/action-setup@v4
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
         with:
-          version: 9
+          version: 10.11.0
 
-      - uses: actions/setup-node@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
-          node-version: 22
-          cache: pnpm
+          node-version: 20
+          cache: "pnpm"
 
-      - uses: actions/setup-java@v4
+      - name: Setup Java
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 21
+          java-version: 17
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: pnpm install
 
-      - name: Build jods
+      - name: Build
         run: pnpm build
 
-      - name: Cache TLC (tla2tools 1.7.4)
-        id: cache-tlc
-        uses: actions/cache@v4
-        with:
-          path: /tmp/tla2tools.jar
-          key: tla2tools-v1.7.4-936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88
-
-      - name: Fetch TLC (tla2tools 1.7.4)
-        if: steps.cache-tlc.outputs.cache-hit != 'true'
+      - name: Fetch TLC
         run: |
-          curl -fsSL -o /tmp/tla2tools.jar \
-            https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar
-          echo "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88  /tmp/tla2tools.jar" | sha256sum -c -
+          mkdir -p formal/tools
+          # v1.7.4 never changes. The file under v1.8.0 is rebuilt after every commit.
+          curl -sSL -o formal/tools/tla2tools.jar https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar
+          echo "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88  formal/tools/tla2tools.jar" | sha256sum -c -
 
-      - name: Run protocol checks and self-test
-        env:
-          TLA2TOOLS_JAR: /tmp/tla2tools.jar
-          TLC_WORKERS: 2
+      - name: Check models, reproductions and conformance
         run: node formal/protocols/checkers/all.mjs --self-test
 
   core-checkers:
@@ -74,46 +89,42 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: pnpm/action-setup@v4
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
         with:
-          version: 9
+          version: 10.11.0
 
-      - uses: actions/setup-node@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
-          node-version: 22
-          cache: pnpm
+          node-version: 20
+          cache: "pnpm"
 
-      - uses: actions/setup-java@v4
+      - name: Setup Java
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 21
+          java-version: 17
 
-      - name: Install root and formal dependencies
-        run: |
-          pnpm install --frozen-lockfile
-          pnpm --dir formal install
+      - name: Install dependencies
+        run: pnpm install
 
-      - name: Build jods
+      # formal/ has its own package.json (fast-check) and no lockfile.
+      - name: Install formal dependencies
+        run: pnpm --dir formal install --no-frozen-lockfile
+
+      - name: Build
         run: pnpm build
 
-      - name: Cache TLC (tla2tools 1.7.4)
-        id: cache-tlc
-        uses: actions/cache@v4
-        with:
-          path: /tmp/tla2tools.jar
-          key: tla2tools-v1.7.4-936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88
-
-      - name: Fetch TLC (tla2tools 1.7.4)
-        if: steps.cache-tlc.outputs.cache-hit != 'true'
+      - name: Fetch TLC
         run: |
-          curl -fsSL -o /tmp/tla2tools.jar \
-            https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar
-          echo "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88  /tmp/tla2tools.jar" | sha256sum -c -
+          mkdir -p formal/tools
+          # v1.7.4 never changes. The file under v1.8.0 is rebuilt after every commit.
+          curl -sSL -o formal/tools/tla2tools.jar https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar
+          echo "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88  formal/tools/tla2tools.jar" | sha256sum -c -
 
-      - name: Run core JS checkers
-        env:
-          TLA2TOOLS_JAR: /tmp/tla2tools.jar
-          TLC_WORKERS: 2
+      # Each checker exits 1 on a thrown case or a result that differs from its declared expectation.
+      - name: Check repros, properties and traces
         run: |
           node formal/checkers/repro-bugs.mjs
           node formal/checkers/repro-history.mjs
