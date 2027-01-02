@@ -390,7 +390,7 @@ The buttons change the object directly. There are no actions or setters to write
 :::
 
 :::note 🛠️ No-build HTML
-To try it in one HTML file without Vite, use the [import map with jods@6.2.6](#no-build-html-note) at the end of this page.
+To try it in one HTML file without Vite, use the [import map with jods@7.0.0](#no-build-html-note) at the end of this page.
 :::
 
 ### 👉 Step 4. Mount the component
@@ -452,9 +452,9 @@ Save this as an `.html` file and open it:
     <script type="importmap">
       {
         "imports": {
-          "jods": "https://cdn.jsdelivr.net/npm/jods@6.2.6/dist/index.js",
-          "jods/element": "https://cdn.jsdelivr.net/npm/jods@6.2.6/dist/element.js",
-          "jods/html": "https://cdn.jsdelivr.net/npm/jods@6.2.6/dist/html.js"
+          "jods": "https://cdn.jsdelivr.net/npm/jods@7.0.0/dist/index.js",
+          "jods/element": "https://cdn.jsdelivr.net/npm/jods@7.0.0/dist/element.js",
+          "jods/html": "https://cdn.jsdelivr.net/npm/jods@7.0.0/dist/html.js"
         }
       }
     </script>
@@ -4881,7 +4881,7 @@ What you import to make a store the usual way (2027-01-02), minified and gzipped
 
 | Library | Version | Import | Gzipped |
 | --- | --- | --- | ---: |
-| jods | 6.3.1 | `{ store }` | 2.53 kB |
+| jods | 7.0.0 | `{ store }` | 2.53 kB |
 | valtio | 2.3.2 | `{ proxy }` | 964 B |
 | zustand | 5.1.0 | `{ createStore }` | 209 B |
 | @preact/signals-core | 1.15.0 | `{ signal }` | 1.60 kB |
@@ -5011,7 +5011,7 @@ CI fails when an entry goes over its limit in [`.size-limit.json`](https://githu
 
 ### How we measure {#how}
 
-All sizes on this page come from one run (jods 6.3.1, 2027-01-02). [size-limit](https://github.com/ai/size-limit) bundles and minifies the import with esbuild, then compresses it with gzip. It takes off the 46 B of an empty bundle, the same for every library. Your bundler may give slightly different numbers.
+All sizes on this page come from one run (jods 7.0.0, 2027-01-02). [size-limit](https://github.com/ai/size-limit) bundles and minifies the import with esbuild, then compresses it with gzip. It takes off the 46 B of an empty bundle, the same for every library. Your bundler may give slightly different numbers.
 
 To measure again, and to write the new numbers into the docs:
 
@@ -5082,7 +5082,7 @@ Sizes below are minified + gzip, measured with size-limit 11 and `@size-limit/pr
 
 | Library | Programming model | Reactivity | VDOM | Build step | Shared state | Size |
 | --- | --- | --- | --- | --- | --- | --- |
-| jods (`store` + `jods/element` + `jods/html`) | class + `render()` | shared `store()` reads | no | no | first-class store | 7.35 kB (bench/sizes.json, jods 6.3.1) |
+| jods (`store` + `jods/element` + `jods/html`) | class + `render()` | shared `store()` reads | no | no | first-class store | 7.35 kB (bench/sizes.json, jods 7.0.0) |
 | jods (`store` + `jods/element` + `jods/h`) | class + `build()` + `render()` | shared `store()` reads | no | no | first-class store | 4.00 kB |
 | jods (`store` + `jods/element`) | class + `build()` + `render()` | shared `store()` reads | no | no | first-class store | 3.73 kB |
 | [Lit](https://lit.dev) 3.3.3 | class + `render()` | `@state` / `static properties` | no | no for JS | bring your own, or `@lit/context` | 5.75 kB (`LitElement` + `html`) |
