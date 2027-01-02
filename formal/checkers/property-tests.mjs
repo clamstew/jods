@@ -1,4 +1,4 @@
-// Independent Checker #2: fast-check Property-Based Tests against clamstew/jods main @ f2ed94d8c (jods@6.2.7; earlier baselines 8c4d83ea, 39b5097f, 68e2f9654, e434023bb, 4edf0dba2, c479ad6ff, fea769bcf, 6259ec670, c3bacb887, 8482c1d9d, 6cd65753a, 97921d84, 81a06e9c, 2f11d16d, fc01b76f, a8e0affb, f4c60f9, e857da1)
+// Independent Checker #2: fast-check Property-Based Tests against clamstew/jods main @ de73658a3 (jods@6.3.0; earlier baselines de73658a3, 8c4d83ea, 39b5097f, 68e2f9654, e434023bb, 4edf0dba2, c479ad6ff, fea769bcf, 6259ec670, c3bacb887, 8482c1d9d, 6cd65753a, 97921d84, 81a06e9c, 2f11d16d, fc01b76f, a8e0affb, f4c60f9, e857da1)
 import fc from "fast-check";
 import { writeFileSync } from "node:fs";
 import { JODS_INDEX_URL, JODS_HISTORY_URL, JODS_BATCH_URL, JODS_PERSIST_URL, JODS_PERSIST_LOCAL_URL, JODS_DIFF_URL, resultsFile } from "./paths.mjs";
@@ -11,7 +11,7 @@ const assign = (s, part) => batch(s, () => Object.assign(s, part));
 const { persist: persistCore } = await import(JODS_PERSIST_URL());
 const { persist: persistLocal } = await import(JODS_PERSIST_LOCAL_URL());
 
-const COMMIT = "f2ed94d8c90e16d0cc9fc73f350edeacd2c599a4";
+const COMMIT = "de73658a3aab2b8273f622ab2929c1a42d1112e2";
 const NUM_RUNS = 200;
 const BASE_SEED = 20261218;
 
@@ -497,7 +497,7 @@ await runAsyncProperty(
 await runAsyncProperty(
   "PBT-H5",
   "A write issued synchronously right after back() is recorded as a new entry",
-  "HistoryCore.StateMatchesCurrentEntry (isTimeTraveling 10 ms window)",
+  "HistoryCore.StateMatchesCurrentEntry (going counter cleared synchronously in go(); replaces pre-6.0 isTimeTraveling 10 ms window)",
   fc.asyncProperty(fc.integer({ min: 2, max: 5 }), fc.integer({ min: 6, max: 9 }), async (a, b) => {
     const s = store({ count: 1 });
     const h = history(s);
