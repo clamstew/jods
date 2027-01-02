@@ -549,7 +549,7 @@ We wrote three components both ways (a counter, a todo list and a user card) and
 | | By hand | jods |
 | --- | ---: | ---: |
 | Lines of code | 227 to 252 | **93 to 109** |
-| Size (gzip), all three | **1.8 kB** | 7.52 kB |
+| Size (gzip), all three | **1.8 kB** | 7.73 kB |
 | Change one of 1,000 rows | **0.7 ms** | 3 to 6 ms |
 | The same, when each row is its own element | - | **0.6 ms** |
 

@@ -114,10 +114,10 @@ CI enforces gzip budgets in `.size-limit.json`. Boundaries Clay set:
 
 | Entry | CI limit |
 | --- | --- |
-| gzipped `{ store }` from the main entry | **5 kB** |
-| `jods/element` | **2.1 kB** |
-| `jods/list` | **600 B** |
-| `jods/i18n` | **1 kB** |
+| gzipped `{ store }` from the main entry | **2.53 kB** |
+| `jods/element` | **2.33 kB** |
+| `jods/list` | **840 B** |
+| `jods/i18n` | **985 B** |
 
 Do not type a size into the docs. `node scripts/sizes/write.mjs` measures all of them, writes `bench/sizes.json`, and updates the Markdown pages by the rules in `scripts/sizes/pages.mjs`. Components and scripts read the JSON file. After a merge conflict in a size, take either side and run it again.
 

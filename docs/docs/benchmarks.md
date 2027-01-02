@@ -9,7 +9,7 @@ How fast is jods next to Preact, Lit, Valtio and Zustand?
 - **On the page,** jods draws 1,000 rows in 36 ms, Preact in 37 ms and Lit in 36 ms. By hand takes 34 ms. In small changes, jods takes at most 0.9 ms more than the fastest of the others. When every tenth row changes it takes 1 ms more, and adding 1,000 rows 2 ms more. Turning the order around takes 38 ms with jods, and 36 ms with Preact `memo`, Preact signals and Lit.
 - **In the store,** measured on 2027-01-01 against jods 6.2.6, 7.0 is faster at creating a store, at a batch, at copying, at computed values, and with 100 subscribers. Creating a store and reading everything in it is about the same in the two versions, within the noise from one run to the next. It is slower at a plain write and at a deep write in `bench/store.mjs`: 3.06 million to 2.49 million, and 1.38 million to 1.23 million. In a separate `pnpm bench:runtime` run, a shallow write went from 1.31 million to 1.44 million, a deep write from 727,000 to 770,000, and fan-out from 66,000 to 213,000. `store()` went from 150,000 to 148,000. The Valtio, Zustand and Preact signals columns in the store table are still the earlier measurement.
 - **Zustand and Preact signals** are faster still at plain changes. They do less: they do not follow what you change inside an object.
-- **On size and memory,** the table below needs 7.48 kB of code with jods. Preact and signals need 8.56 kB. Plain Preact needs 5.84 kB and Lit 7.07 kB. While it is open, jods takes 0.7 MB and Lit 0.8 MB, the least memory of the libraries.
+- **On size and memory,** the table below needs 7.68 kB of code with jods. Preact and signals need 8.56 kB. Plain Preact needs 5.84 kB and Lit 7.07 kB. While it is open, jods takes 0.7 MB and Lit 0.8 MB, the least memory of the libraries.
 
 You will not see most of these differences. A screen shows a new picture every 16.7 ms. Changing, selecting, swapping or removing a row takes less than half of that in every library.
 
@@ -30,7 +30,7 @@ Measured on 2027-01-01 with `bench/run.mjs` on `claude/seven` at `e579cf771`, in
 | Turn the order around | 38 | 37 | 36 | 36 | 36 | 39 | 38 |
 | Remove a row | 3.2 | 3.8 | 2.9 | 3.1 | 4.1 | 3.5 | 2.6 |
 | JavaScript memory with 1,000 rows | 0.7 MB | 1.3 MB | 1.9 MB | 4.0 MB | 0.8 MB | 1.2 MB | 0.2 MB |
-| Code to load, gzipped | 7.48 kB | 5.84 kB | 7.26 kB | 8.56 kB | 7.07 kB | 7.53 kB | 571 B |
+| Code to load, gzipped | 7.68 kB | 5.84 kB | 7.26 kB | 8.56 kB | 7.07 kB | 7.73 kB | 571 B |
 
 "By hand" uses no library, only what the browser has.
 

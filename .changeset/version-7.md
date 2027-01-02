@@ -2,7 +2,7 @@
 "jods": major
 ---
 
-Version 7: one counter in the core instead of lists of listeners. The store is 0.6 kB smaller (gzip), and a page with elements and templates 0.7 kB. [Upgrading to version 7](https://jods.run/upgrading) has every difference with an example.
+Version 7: one counter in the core instead of lists of listeners. Compared with 6.3.1, the store is about 0.46 kB smaller (gzip), and a page with elements and templates about 0.31 kB. [Upgrading to version 7](https://jods.run/upgrading) has every difference with an example.
 
 **Who listens hears once, when your code is done.** `s.first = "Ada"; s.last = "Lovelace"` calls a subscriber once, a moment later, and not twice inside of the assignments. Is the next line of your code in need of it, for example in a test? Call `flush()` from `jods`. An error in a subscriber is printed, and the assignment goes on.
 
@@ -18,7 +18,7 @@ Version 7: one counter in the core instead of lists of listeners. The store is 0
 
 **`useJods()` gives the same objects until something changes that the component reads,** in React and in Preact. An effect with `[rows]` that sets state ran without end before.
 
-**A translation keeps only the language in the store.** `i18n(settings, { en, es: () => import("./es.json") })` of `jods/i18n` loads a language when somebody asks for it, and then draws everything that used `t()` once. Keys have types. `i18n(state)` with the texts in the store works as before. The entry is 0.2 kB larger.
+**A translation keeps only the language in the store.** `i18n(settings, { en, es: () => import("./es.json") })` of `jods/i18n` loads a language when somebody asks for it, and then draws everything that used `t()` once. Keys have types. `i18n(state)` with the texts in the store works as before. The entry is 351 B larger than in 6.3.1.
 
 **`createDebugger()` of `jods/react` is gone.** It only drew an empty `<div>`.
 

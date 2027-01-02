@@ -9,7 +9,7 @@ Quelle est la vitesse de jods à côté de Preact, Lit, Valtio et Zustand ?
 - **Sur la page,** jods dessine 1 000 lignes en 36 ms, Preact en 37 ms et Lit en 36 ms. À la main, cela prend 34 ms. Pour les petits changements, jods prend au plus 0.9 ms de plus que le plus rapide des autres. Quand une ligne sur dix change, il prend 1 ms de plus, et 2 ms de plus pour ajouter 1 000 lignes. Inverser l'ordre prend 38 ms avec jods, et 36 ms avec Preact `memo`, Preact signals et Lit.
 - **Dans le store,** mesuré le 2027-01-01 face à jods 6.2.6, la 7.0 est plus rapide pour créer un store, pour un batch, pour copier, pour les valeurs calculées et avec 100 abonnés. Créer un store et lire tout son contenu est à peu près pareil dans les deux versions, dans le bruit d'une exécution à l'autre. Elle est plus lente pour un changement simple et pour un changement en profondeur dans `bench/store.mjs` : de 3,06 millions à 2,49 millions, et de 1,38 million à 1,23 million. Dans une exécution séparée de `pnpm bench:runtime`, un changement superficiel est passé de 1,31 million à 1,44 million, un changement en profondeur de 727 000 à 770 000, et la diffusion de 66 000 à 213 000. `store()` est passé de 150 000 à 148 000. Les colonnes Valtio, Zustand et Preact signals du tableau du store restent la mesure précédente.
 - **Zustand et Preact signals** sont encore plus rapides pour les changements simples. Ils en font moins : ils ne suivent pas ce que vous changez dans un objet.
-- **En taille et en mémoire,** le tableau ci-dessous demande 7.48 kB de code avec jods. Preact et signals demandent 8.56 kB. Preact seul demande 5.84 kB et Lit 7.07 kB. Quand il est ouvert, jods prend 0.7 MB et Lit 0.8 MB, le moins de mémoire des bibliothèques.
+- **En taille et en mémoire,** le tableau ci-dessous demande 7.68 kB de code avec jods. Preact et signals demandent 8.56 kB. Preact seul demande 5.84 kB et Lit 7.07 kB. Quand il est ouvert, jods prend 0.7 MB et Lit 0.8 MB, le moins de mémoire des bibliothèques.
 
 Vous ne verrez pas la plupart de ces différences. Un écran affiche une nouvelle image toutes les 16,7 ms. Changer, sélectionner, échanger ou retirer une ligne prend moins de la moitié avec chaque bibliothèque.
 
@@ -30,7 +30,7 @@ Mesuré le 2027-01-01 avec `bench/run.mjs` sur `claude/seven` à `e579cf771`, da
 | Inverser l’ordre | 38 | 37 | 36 | 36 | 36 | 39 | 38 |
 | Retirer une ligne | 3.2 | 3.8 | 2.9 | 3.1 | 4.1 | 3.5 | 2.6 |
 | Mémoire JavaScript avec 1 000 lignes | 0.7 MB | 1.3 MB | 1.9 MB | 4.0 MB | 0.8 MB | 1.2 MB | 0.2 MB |
-| Code à charger, avec gzip | 7.48 kB | 5.84 kB | 7.26 kB | 8.56 kB | 7.07 kB | 7.53 kB | 571 B |
+| Code à charger, avec gzip | 7.68 kB | 5.84 kB | 7.26 kB | 8.56 kB | 7.07 kB | 7.73 kB | 571 B |
 
 « À la main » n'utilise aucune bibliothèque, seulement ce que le navigateur propose.
 

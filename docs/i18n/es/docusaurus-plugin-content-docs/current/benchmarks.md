@@ -9,7 +9,7 @@ sidebar_position: 3
 - **En la página,** jods dibuja 1.000 filas en 36 ms, Preact en 37 ms y Lit en 36 ms. A mano tarda 34 ms. En los cambios pequeños, jods tarda como mucho 0,9 ms más que el más rápido de los demás. Cuando cambia una de cada diez filas tarda 1 ms más, y al añadir 1.000 filas, 2 ms más. Invertir el orden tarda 38 ms con jods, y 36 ms con Preact `memo`, Preact signals y Lit.
 - **En el store,** medido el 2027-01-01 frente a jods 6.2.6, la 7.0 es más rápida al crear un store, en un batch, al copiar, con valores calculados y con 100 suscriptores. Crear un store y leer todo lo que contiene queda casi igual en las dos versiones, dentro del ruido de una ejecución a otra. Es más lenta en un cambio simple y en un cambio profundo en `bench/store.mjs`: de 3,06 millones a 2,49 millones, y de 1,38 millones a 1,23 millones. En una ejecución aparte de `pnpm bench:runtime`, un cambio superficial pasó de 1,31 millones a 1,44 millones, un cambio profundo de 727.000 a 770.000, y el abanico de 66.000 a 213.000. `store()` pasó de 150.000 a 148.000. Las columnas de Valtio, Zustand y Preact signals de la tabla del store siguen siendo la medición anterior.
 - **Zustand y Preact signals** son aún más rápidos en los cambios simples. Hacen menos: no siguen lo que cambias dentro de un objeto.
-- **En tamaño y memoria,** la tabla de abajo necesita 7.48 kB de código con jods. Preact y signals necesitan 8.56 kB. Preact solo necesita 5.84 kB y Lit 7.07 kB. Mientras está abierta, jods ocupa 0.7 MB y Lit 0.8 MB, la menor memoria de las librerías.
+- **En tamaño y memoria,** la tabla de abajo necesita 7.68 kB de código con jods. Preact y signals necesitan 8.56 kB. Preact solo necesita 5.84 kB y Lit 7.07 kB. Mientras está abierta, jods ocupa 0.7 MB y Lit 0.8 MB, la menor memoria de las librerías.
 
 No verás la mayoría de estas diferencias. Una pantalla muestra una imagen nueva cada 16,7 ms. Cambiar, seleccionar, intercambiar o quitar una fila tarda menos de la mitad en todas las librerías.
 
@@ -30,7 +30,7 @@ Medido el 2027-01-01 con `bench/run.mjs` en `claude/seven` en `e579cf771`, en Ch
 | Invertir el orden | 38 | 37 | 36 | 36 | 36 | 39 | 38 |
 | Quitar una fila | 3.2 | 3.8 | 2.9 | 3.1 | 4.1 | 3.5 | 2.6 |
 | Memoria de JavaScript con 1.000 filas | 0.7 MB | 1.3 MB | 1.9 MB | 4.0 MB | 0.8 MB | 1.2 MB | 0.2 MB |
-| Código que se carga, con gzip | 7.48 kB | 5.84 kB | 7.26 kB | 8.56 kB | 7.07 kB | 7.53 kB | 571 B |
+| Código que se carga, con gzip | 7.68 kB | 5.84 kB | 7.26 kB | 8.56 kB | 7.07 kB | 7.73 kB | 571 B |
 
 "A mano" no usa ninguna librería, solo lo que tiene el navegador.
 

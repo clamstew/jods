@@ -549,7 +549,7 @@ Nous avons écrit trois composants des deux façons (un compteur, une liste de t
 | | À la main | jods |
 | --- | ---: | ---: |
 | Lignes de code | 227 à 252 | **93 à 109** |
-| Taille (gzip), les trois | **1,8 ko** | 7,52 ko |
+| Taille (gzip), les trois | **1,8 ko** | 7,73 ko |
 | Changer une ligne sur 1 000 | **0,7 ms** | 3 à 6 ms |
 | Pareil, si chaque ligne est un élément à part | - | **0,6 ms** |
 

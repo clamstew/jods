@@ -549,7 +549,7 @@ Escribimos tres componentes de las dos maneras (un contador, una lista de tareas
 | | A mano | jods |
 | --- | ---: | ---: |
 | Líneas de código | 227 a 252 | **93 a 109** |
-| Tamaño (gzip), los tres | **1,8 kB** | 7,52 kB |
+| Tamaño (gzip), los tres | **1,8 kB** | 7,73 kB |
 | Cambiar una de 1000 filas | **0,7 ms** | de 3 a 6 ms |
 | Lo mismo, si cada fila es un elemento propio | - | **0,6 ms** |
 
