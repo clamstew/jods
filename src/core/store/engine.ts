@@ -88,13 +88,8 @@ export const contains = (s: StoreSource, v: any, seen?: Map<any, any>): any => {
     seen.set(v, (v = is ? (list ? [...v] : { ...v }) : v));
     if (is) (thawed ||= new WeakMap()).set(v, (seen as any).by);
     if (is && outer) (seen as any).by.of = new WeakMap([[v, from]]);
-    for (const k in v) {
-      const x = list ? v[k as any] : valueAt(v, k); // a getter does not run
-      if (typeof x === "object" && x) {
-        const y = contains(s, x, seen);
-        if (x !== y) v[k] = y;
-      }
-    }
+    let x, y;
+    for (const k in v) if (typeof (x = list ? v[k as any] : valueAt(v, k)) === "object" && x && (y = contains(s, x, seen)) !== x) v[k] = y; // a getter does not run
   }
   return v;
 };
@@ -127,7 +122,7 @@ export const G: {
   page: { w: Set<Watcher> };
   dirty: Set<any>;
   due?: number;
-  queued?: number;
+  q?: number; // q: queued microtask for flush()
   out?: (step: any, turn: any, steps: any[]) => any;
   deep?: number;
   loop?: any[];
@@ -174,8 +169,8 @@ export const stop = (w: Watcher, _?: any) => {
 /** Was something that `w` read written since? */
 export const changed = ({ l }: { l: Log }): true | undefined => {
   for (let i = 0; i < l.length; i += 3) {
-    const s = l[i], g = l[i + 2];
-    if (!(s.t <= g) && ((s.t && l[i + 1] === 0) || s.v(l[i + 1]) > g)) return true;
+    const s = l[i], k = l[i + 1], g = l[i + 2];
+    if (!(s.t <= g) && ((s.t && k === 0) || s.v(k) > g)) return true;
   }
 };
 /** What it wrote itself is no reason to run again. */
@@ -208,23 +203,19 @@ export const link = (w: Watcher): void => {
   w.m = G.made;
 };
 /** Before each write to the object of `n`: of this key, or of all of a list. gone: it is deleted. */
-export const note = (n: any, key?: PropertyKey, value?: any, gone?: boolean) => {
-  const i = top(n.s).i;
-  if (i) for (const f of i) f(n, key, value, gone);
-};
+export const note = (n: any, key?: PropertyKey, value?: any, gone?: boolean) => top(n.s).i?.forEach((f) => f(n, key, value, gone));
 /** Asks all who listen, once, when the code that writes now is done. */
 export const due = (s: any = page) => {
   dirty.add(s);
   if (G.due) return;
   G.due = 1;
-  if (!G.queued) {
-    G.queued = 1;
-    queueMicrotask(later);
+  if (!G.q) {
+    G.q = 1;
+    queueMicrotask(() => {
+      G.q = 0;
+      flush();
+    });
   }
-};
-const later = () => {
-  G.queued = 0;
-  if (G.due) flush();
 };
 /**
  * Asks all who listen now: subscribers, then elements, then undo and sync, until nothing is written any more. It happens by
