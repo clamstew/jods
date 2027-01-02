@@ -11,7 +11,7 @@ Un bundler ne prend que ce que vous importez. Commencez donc par `store`, puis a
 
 | Fonction | Ajoute (gzip) | Pour | Vous importez |
 | --- | ---: | --- | --- |
-| `store` | **2,52 ko** | Votre état | `store` |
+| `store` | **2,53 ko** | Votre état | `store` |
 | `computed` | +452 o | Des valeurs qui suivent d'autres valeurs | `computed` |
 | `json` | +835 o | Une copie simple du store | `json` |
 | `jods/react` | +1,36 ko | React | `useJods` |
@@ -70,7 +70,7 @@ La CI échoue quand une entrée dépasse sa limite dans [`.size-limit.json`](htt
 
 | Entrée | Tout son contenu (gzip) | Limite |
 | --- | ---: | ---: |
-| `store` | 2,52 ko | 2,53 ko |
+| `store` | 2,53 ko | 2,53 ko |
 | `jods` | 3,96 ko | 3,97 ko |
 | `jods/react` | 5,18 ko | 5,19 ko |
 | `jods/preact` | 4,56 ko | 4,57 ko |

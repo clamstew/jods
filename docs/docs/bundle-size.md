@@ -11,7 +11,7 @@ A bundler takes only what you import. So start with `store`, and add what you us
 
 | Feature | Adds (gzip) | For | You import |
 | --- | ---: | --- | --- |
-| `store` | **2.52 kB** | Your state | `store` |
+| `store` | **2.53 kB** | Your state | `store` |
 | `computed` | +452 B | Values that follow other values | `computed` |
 | `json` | +835 B | A plain copy of the store | `json` |
 | `jods/react` | +1.36 kB | React | `useJods` |
@@ -70,7 +70,7 @@ CI fails when an entry goes over its limit in [`.size-limit.json`](https://githu
 
 | Entry | Everything in it (gzip) | Limit |
 | --- | ---: | ---: |
-| `store` | 2.52 kB | 2.53 kB |
+| `store` | 2.53 kB | 2.53 kB |
 | `jods` | 3.96 kB | 3.97 kB |
 | `jods/react` | 5.18 kB | 5.19 kB |
 | `jods/preact` | 4.56 kB | 4.57 kB |

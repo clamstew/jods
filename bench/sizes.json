@@ -1,7 +1,7 @@
 {
   "measured": "2027-01-02",
   "version": "6.3.0",
-  "store": 2522,
+  "store": 2526,
   "adds": {
     "computed": 452,
     "json": 835,
@@ -30,8 +30,8 @@
     "store + jods/react + jods/live + jods/history": 13800
   },
   "entries": {
-    "store": 2522,
-    "jods": 3963,
+    "store": 2526,
+    "jods": 3964,
     "jods/history": 3178,
     "jods/live": 10495,
     "jods/live/server": 9191,
