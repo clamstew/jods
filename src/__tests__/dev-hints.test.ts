@@ -619,6 +619,39 @@ describe.skipIf(!existsSync(resolve(root, "dist/index.dev.js")))("serializabilit
   });
 
   it.each([
+    ["index.dev.js", false],
+    ["index.dev.cjs", true],
+    ["web.dev.js", false],
+    ["web.dev.cjs", true],
+  ])("warns once per kind in dist/%s for 100 rows with Dates", (entry, commonjs) => {
+    const warnings = JSON.parse(
+      execFileSync(process.execPath, [
+        "--input-type=module",
+        "-e",
+        `
+          import { createRequire } from "node:module";
+          import { pathToFileURL } from "node:url";
+          globalThis.HTMLElement ??= class {};
+          const require = createRequire(import.meta.url);
+          const [path, commonjs] = process.argv.slice(1);
+          const { store } = commonjs === "true" ? require(path) : await import(pathToFileURL(path).href);
+          const warnings = [];
+          console.warn = (...args) => warnings.push(args.join(" "));
+          store({ rows: Array.from({ length: 100 }, () => ({ at: new Date(0), map: new Map() })) });
+          console.log(JSON.stringify(warnings));
+        `,
+        "--",
+        resolve(root, "dist", entry),
+        String(commonjs),
+      ], { cwd: root, encoding: "utf8" })
+    ) as string[];
+    expect(warnings).toEqual([
+      expect.stringContaining('"rows[0].at": Date is not JSON-serializable (use an ISO string) (99 more with the same problem)'),
+      expect.stringContaining('"rows[0].map": Map is not JSON-serializable (99 more with the same problem)'),
+    ]);
+  });
+
+  it.each([
     ["index.js", false],
     ["index.cjs", true],
   ])("does not warn in production dist/%s", (entry, commonjs) => {

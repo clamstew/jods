@@ -210,6 +210,30 @@ describe("store serializability guards (dev)", () => {
     expectWarnAt('"nested.fn"');
   });
 
+  it("warns once per kind for 100 rows with Dates, with the first path and a count", () => {
+    const rows = Array.from({ length: 100 }, (_, id) => ({
+      id,
+      at: new Date(0),
+      tags: new Set<string>(),
+    }));
+    const s = store<any>({ rows });
+
+    expect(warnSpy.mock.calls.map((call: unknown[]) => String(call[0]))).toEqual([
+      '[jods:store] Non-serializable value at "rows[0].at": Date is not JSON-serializable (use an ISO string) (99 more with the same problem). jods store state should be JSON-serializable (or a computed() value).',
+      '[jods:store] Non-serializable value at "rows[0].tags": Set is not JSON-serializable (99 more with the same problem). jods store state should be JSON-serializable (or a computed() value).',
+    ]);
+    expect(s.rows).toHaveLength(100);
+
+    // A later check still reports its own values.
+    warnSpy.mockClear();
+    s.other = [new Date(0), new Date(1)];
+    s.single = new Date(2);
+    expect(warnSpy.mock.calls.map((call: unknown[]) => String(call[0]))).toEqual([
+      '[jods:store] Non-serializable value at "other[0]": Date is not JSON-serializable (use an ISO string) (1 more with the same problem). jods store state should be JSON-serializable (or a computed() value).',
+      '[jods:store] Non-serializable value at "single": Date is not JSON-serializable (use an ISO string). jods store state should be JSON-serializable (or a computed() value).',
+    ]);
+  });
+
   it("does not throw, store still works with warned values", () => {
     const s = store<{ fn?: () => string }>({ fn: () => "hi" });
     expect(typeof s.fn).toBe("function");

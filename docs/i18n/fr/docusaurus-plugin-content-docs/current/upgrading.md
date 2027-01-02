@@ -95,7 +95,7 @@ Si l'inspection lève une erreur, chaque interaction suivante lève cette erreur
 
 Les getters des index d'un tableau, et des objets gelés ou scellés, s'exécutent au premier usage. Les getters des autres objets ne s'exécutent pas.
 
-Les compilations de développement avertissent des valeurs imbriquées que JSON ne peut pas garder, comme un `Map` ou un `Set`. Les compilations de production sautent ce contrôle.
+Les compilations de développement avertissent des valeurs imbriquées que JSON ne peut pas garder, comme un `Map` ou un `Set`. Les compilations de production sautent ce contrôle. Lorsque la vérification s'exécute, elle émet un avertissement par type de valeur non sérialisable trouvée. L'avertissement indique le premier chemin et compte les autres valeurs du même type.
 
 Avant, dans la version 6, `store()` revenait, et lire une autre clé n'inspectait pas le Proxy imbriqué. Lister ses clés, si :
 

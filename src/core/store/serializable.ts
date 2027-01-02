@@ -11,10 +11,20 @@ import { bare, isPlain, storeOf, untracked } from "./engine";
  * `vite.strip-debug.js` also strips any leftover call sites.
  */
 
-function warnNonSerializable(path: string, reason: string): void {
+type Warnings = Map<string, { first: string; more: number }>;
+
+/** Keep the first path for each reason and count the rest. */
+function warnNonSerializable(warnings: Warnings, path: string, reason: string): void {
+  const seen = warnings.get(reason);
+  if (seen) seen.more++;
+  else warnings.set(reason, { first: path, more: 0 });
+}
+
+function report(path: string, reason: string, more: number): void {
+  const suffix = more ? ` (${more} more with the same problem)` : "";
   debug.warn(
     "store",
-    `Non-serializable value at "${path}": ${reason}. jods store state should be JSON-serializable (or a computed() value).`
+    `Non-serializable value at "${path}": ${reason}${suffix}. jods store state should be JSON-serializable (or a computed() value).`
   );
 }
 
@@ -37,8 +47,9 @@ function walk(
   value: unknown,
   path: string,
   visited: WeakSet<object>,
-  sc?: object, // sc: context of the store that `value` goes into
-  seen?: Set<object> // seen: what holds() has already looked at
+  sc: object | undefined, // sc: context of the store that `value` goes into
+  seen: Set<object>, // seen: what holds() has already looked at
+  warnings: Warnings
 ): void {
   if (value === null) return;
 
@@ -48,29 +59,29 @@ function walk(
 
   if (valueType === "number") {
     if (!Number.isFinite(value as number)) {
-      warnNonSerializable(path, `number is ${String(value)}`);
+      warnNonSerializable(warnings, path, `number is ${String(value)}`);
     }
     return;
   }
 
   if (valueType === "undefined") {
-    warnNonSerializable(path, "undefined is not JSON-serializable");
+    warnNonSerializable(warnings, path, "undefined is not JSON-serializable");
     return;
   }
 
   if (valueType === "bigint") {
-    warnNonSerializable(path, "BigInt is not JSON-serializable");
+    warnNonSerializable(warnings, path, "BigInt is not JSON-serializable");
     return;
   }
 
   if (valueType === "symbol") {
-    warnNonSerializable(path, "Symbol is not JSON-serializable");
+    warnNonSerializable(warnings, path, "Symbol is not JSON-serializable");
     return;
   }
 
   if (valueType === "function") {
     if (isComputed(value)) return;
-    warnNonSerializable(path, "functions are not JSON-serializable");
+    warnNonSerializable(warnings, path, "functions are not JSON-serializable");
     return;
   }
 
@@ -80,42 +91,43 @@ function walk(
   // that ends up inside itself is a circle.
   if (storeOf(value)) {
     if (sc && holds(value, sc, seen!))
-      warnNonSerializable(path, "circular reference (the store is inside itself)");
+      warnNonSerializable(warnings, path, "circular reference (the store is inside itself)");
     return;
   }
 
   // Unwrap nested jods proxies so we inspect the raw value
   const raw = bare(value);
   if (raw !== value) {
-    walk(raw, path, visited, sc, seen);
+    walk(raw, path, visited, sc, seen, warnings);
     return;
   }
 
   if (visited.has(value as object)) {
-    warnNonSerializable(path, "circular reference");
+    warnNonSerializable(warnings, path, "circular reference");
     return;
   }
   visited.add(value as object);
 
   if (Array.isArray(value)) {
     for (let i = 0; i < value.length; i++) {
-      walk(value[i], `${path}[${i}]`, visited, sc, seen);
+      walk(value[i], `${path}[${i}]`, visited, sc, seen, warnings);
     }
     return;
   }
 
   if (value instanceof Map) {
-    warnNonSerializable(path, "Map is not JSON-serializable");
+    warnNonSerializable(warnings, path, "Map is not JSON-serializable");
     return;
   }
 
   if (value instanceof Set) {
-    warnNonSerializable(path, "Set is not JSON-serializable");
+    warnNonSerializable(warnings, path, "Set is not JSON-serializable");
     return;
   }
 
   if (value instanceof Date) {
     warnNonSerializable(
+      warnings,
       path,
       "Date is not JSON-serializable (use an ISO string)"
     );
@@ -126,6 +138,7 @@ function walk(
     const ctor = (value as object).constructor;
     const name = ctor?.name ? ctor.name : "object";
     warnNonSerializable(
+      warnings,
       path,
       `class instance (${name}) is not JSON-serializable`
     );
@@ -135,6 +148,7 @@ function walk(
   for (const key of Reflect.ownKeys(value as object)) {
     if (typeof key === "symbol") {
       warnNonSerializable(
+      warnings,
         `${path}[${String(key)}]`,
         "Symbol keys are not JSON-serializable"
       );
@@ -150,7 +164,8 @@ function walk(
       path === "state" ? key : `${path}.${key}`,
       visited,
       sc,
-      seen
+      seen,
+      warnings
     );
   }
 }
@@ -165,5 +180,12 @@ export function checkStoreStateSerializable(
   sc?: object
 ): void {
   if (process.env.NODE_ENV === "production") return;
-  untracked(() => walk(value, path, new WeakSet(), sc, new Set()));
+  const warnings: Warnings = new Map();
+  try {
+    untracked(() => walk(value, path, new WeakSet(), sc, new Set(), warnings));
+  } finally {
+    for (const [reason, warning] of warnings) {
+      report(warning.first, reason, warning.more);
+    }
+  }
 }

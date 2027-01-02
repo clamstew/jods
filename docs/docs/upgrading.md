@@ -95,7 +95,7 @@ If the inspection throws, every later interaction throws that error until the st
 
 Getters on array indexes, and on frozen or sealed objects, run at first use. Getters on other objects don't.
 
-Development builds warn about nested values JSON can't hold, such as a `Map` or `Set`. Production builds skip this check.
+Development builds warn about nested values JSON can't hold, such as a `Map` or `Set`. Production builds skip this check. When the check runs, it warns once for each kind of non-serializable value it finds. The warning names the first path and counts the other values of the same kind.
 
 Before, in version 6, `store()` returned, and reading another key did not inspect the nested Proxy. Listing its keys did:
 

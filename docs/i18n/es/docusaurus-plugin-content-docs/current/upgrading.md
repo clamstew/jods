@@ -95,7 +95,7 @@ Si la inspección lanza un error, cada interacción posterior lanza ese error ha
 
 Los getters de los índices de un array, y de los objetos congelados o sellados, se ejecutan en el primer uso. Los getters de los demás objetos no.
 
-Las compilaciones de desarrollo avisan de valores anidados que JSON no puede guardar, como un `Map` o un `Set`. Las compilaciones de producción omiten esta comprobación.
+Las compilaciones de desarrollo avisan de valores anidados que JSON no puede guardar, como un `Map` o un `Set`. Las compilaciones de producción omiten esta comprobación. Cuando se ejecuta la comprobación, se muestra una advertencia por cada tipo de valor no serializable que encuentra. La advertencia indica la primera ruta y cuenta los demás valores del mismo tipo.
 
 Antes, en la versión 6, `store()` volvía, y leer otra clave no inspeccionaba el Proxy anidado. Listar sus claves sí:
 
