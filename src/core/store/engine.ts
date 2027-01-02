@@ -89,8 +89,11 @@ export const contains = (s: StoreSource, v: any, seen?: Map<any, any>): any => {
     if (is) (thawed ||= new WeakMap()).set(v, (seen as any).by);
     if (is && outer) (seen as any).by.of = new WeakMap([[v, from]]);
     for (const k in v) {
-      const x = list ? v[k as any] : valueAt(v, k), y = contains(s, x, seen); // a getter does not run
-      if (x !== y) v[k] = y;
+      const x = list ? v[k as any] : valueAt(v, k); // a getter does not run
+      if (typeof x === "object" && x) {
+        const y = contains(s, x, seen);
+        if (x !== y) v[k] = y;
+      }
     }
   }
   return v;
@@ -124,6 +127,7 @@ export const G: {
   page: { w: Set<Watcher> };
   dirty: Set<any>;
   due?: number;
+  queued?: number;
   out?: (step: any, turn: any, steps: any[]) => any;
   deep?: number;
   loop?: any[];
@@ -137,11 +141,15 @@ const { page, dirty } = G;
 export const copiesOf = () => (G.copies ||= new WeakMap());
 
 /** Runs `fn` and writes down on `w` what it reads. Without `w` nothing is written down. */
+let emptyLog: Log | 0; // emptyLog: cached empty read log reused when a watcher reads nothing
 export const watch = <T>(w: Watcher | 0, fn: () => T): T => {
   const before = G.cur, old = w && w.l;
   let done;
   G.cur = w || null;
-  if (w) w.l = [];
+  if (w) {
+    w.l = emptyLog || [];
+    emptyLog = 0;
+  }
   try {
     const out = fn();
     done = 1;
@@ -149,7 +157,13 @@ export const watch = <T>(w: Watcher | 0, fn: () => T): T => {
   } finally {
     G.cur = before;
     // It failed, or read nothing, for example because of `if (paused) return`: it hears of everything in the stores that it read before
-    if (w && !(done && (w.l[0] || (w as any).fn))) stores(old as Log, (s) => whole(w, s));
+    if (w && !(done && (w.l[0] || (w as any).fn))) {
+      if (done && (old as Log).length === 3 && (old as Log)[1] === 0 && !(old as Log)[0].fn) {
+        emptyLog = w.l;
+        (old as Log)[2] = G.gen;
+        w.l = old as Log;
+      } else stores(old as Log, (s) => whole(w, s));
+    }
   }
 };
 export const stop = (w: Watcher, _?: any) => {
@@ -159,7 +173,10 @@ export const stop = (w: Watcher, _?: any) => {
 };
 /** Was something that `w` read written since? */
 export const changed = ({ l }: { l: Log }): true | undefined => {
-  for (let i = 0; i < l.length; i += 3) if (!(l[i].t <= l[i + 2]) && l[i].v(l[i + 1]) > l[i + 2]) return true;
+  for (let i = 0; i < l.length; i += 3) {
+    const s = l[i], g = l[i + 2];
+    if (!(s.t <= g) && ((s.t && l[i + 1] === 0) || s.v(l[i + 1]) > g)) return true;
+  }
 };
 /** What it wrote itself is no reason to run again. */
 const seen = (l: Log) => {
@@ -179,46 +196,66 @@ const stores = (l: Log, fn: (s: StoreSource) => void, mark: any = {}): void => {
 };
 /** `w` hears of writes to all stores that it read from, and to no others. */
 export const link = (w: Watcher): void => {
-  const { q } = w, now = (w.q = new Set<StoreSource>());
-  if (w.on) stores(w.l, (s) => now.add(s) && s.w.add(w));
-  q?.forEach((s) => now.has(s) || s.w.delete(w));
+  const { q, l } = w;
+  let i = 0;
+  if (w.on && q?.size === 1)
+    for (let x; i < l.length && !(x = l[i]).fn && ((i && x === l[i - 3]) || q.has(top(x.s))); i += 3);
+  if (!i || i < l.length) {
+    const now = (w.q = new Set<StoreSource>());
+    if (w.on) stores(l, (s) => now.add(s) && s.w.add(w));
+    q?.forEach((s) => now.has(s) || s.w.delete(w));
+  }
   w.m = G.made;
 };
 /** Before each write to the object of `n`: of this key, or of all of a list. gone: it is deleted. */
-export const note = (n: any, key?: PropertyKey, value?: any, gone?: boolean) => top(n.s).i?.forEach((f) => f(n, key, value, gone));
+export const note = (n: any, key?: PropertyKey, value?: any, gone?: boolean) => {
+  const i = top(n.s).i;
+  if (i) for (const f of i) f(n, key, value, gone);
+};
 /** Asks all who listen, once, when the code that writes now is done. */
 export const due = (s: any = page) => {
   dirty.add(s);
   if (G.due) return;
   G.due = 1;
-  queueMicrotask(flush);
+  if (!G.queued) {
+    G.queued = 1;
+    queueMicrotask(later);
+  }
+};
+const later = () => {
+  G.queued = 0;
+  if (G.due) flush();
 };
 /**
  * Asks all who listen now: subscribers, then elements, then undo and sync, until nothing is written any more. It happens by
  * itself when the code that writes is done, so this is for code that wants to see at once what comes of it, for example a test.
  */
+const one: StoreSource[] = [0 as any]; // one: reusable 1-element array for single-dirty-store flush
 export const flush = (): void => {
-  if (G.due! > 1) return;
+  if (G.due! > 1 || !dirty.size) return;
   try {
-    const heard = new Set<StoreSource>();
+    let heard: Set<StoreSource> | undefined;
     // Two that answer each other for ever are not asked any more after a while. The others still are.
     for (let left = 99; dirty.size && left > -9; left--) {
       G.due = 2;
-      const now = [...dirty];
-      dirty.clear();
       if (!left) console.error("[jods] Subscribers answer each other again and again.");
+      let now: StoreSource[] = one;
+      if (dirty.size > 1) now = [...dirty];
+      else for (one[0] of dirty) break;
+      dirty.clear();
       for (const s of now) {
-        heard.add(s);
         if (left > 0) each(s.w, ask);
+        if (s.h) (heard ||= new Set()).add(s);
       }
       if (!dirty.size) each(page.w, ask);
       // Here outside() may be used
-      if (!dirty.size) {
+      if (!dirty.size && heard) {
         G.due = 1;
         for (const s of heard) each(s.h, (f) => f());
       }
     }
   } finally {
+    one[0] = 0 as any;
     dirty.clear();
     G.due = 0;
     G.turn++;
@@ -249,8 +286,11 @@ const each = (all: Set<any> | undefined, fn: (x: any) => void) => {
 const ask = (w: Watcher): void => {
   try {
     // It can change what it read. Then it runs once more, and waits for the next write.
-    for (let n = 2; w.o || changed(w); )
-      if (n--) w.f();
+    for (let n = 2, g = 0; w.o || (G.gen !== g && changed(w)); )
+      if (n--) {
+        g = G.gen;
+        w.f();
+      }
       else {
         G.hint?.(w); // this file has one build. The hint comes with the one for development
         w.o = 0;
@@ -421,9 +461,12 @@ export const stateOf = (s: StoreSource) => (G.cur && whole(G.cur, followed(G.cur
 /** What onUpdate() does. */
 export const subscribe = (s: StoreSource | undefined, fn: () => void, quiet?: boolean): any => {
   const w: Watcher = { l: [], d: s, f() {
-    w.m = 0;
+    const old = w.l;
     watch(w, fn);
-    if (!w.l.length) whole(w, s); // it read nothing: it wants to know about everything
+    if (w.l !== old) {
+      w.m = 0;
+      if (!w.l.length) whole(w, s); // it read nothing: it wants to know about everything
+    }
   } };
   if (quiet) whole(w, s);
   else {
