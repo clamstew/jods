@@ -278,7 +278,7 @@ export class Inst {
     this.e = 0;
   }
 }
-const text = (v: any): any => (v == null || v === false ? "" : `${v}`);
+const text = (v: any): any => (v == null || v === false ? "" : String(v));
 const saidAttr = new WeakMap<object, Set<number>>(); // saidAttr: class/style object hints already given, by template site
 /** An object in class= or style= becomes "[object Object]". Say so once per site. */
 function checkAttrObject(strings: object, hole: number, name: string): void {
@@ -317,7 +317,7 @@ const flat = (v: any): any[] => {
   }
   return v == null || typeof v === "boolean" ? []
     : v.nodeType === 11 ? (v.firstChild ? (v[SHOWN] = [...v.childNodes]) : v[SHOWN] || [])
-    : [v.nodeType > 0 || v instanceof Result ? v : new Result(TEXT, [`${v}`])];
+    : [v.nodeType > 0 || v instanceof Result ? v : new Result(TEXT, [String(v)])];
 };
 const same = (c: Shown, v: any): any =>
   v.nodeType ? v[HOME] === c && v.parentNode : c.s === v.strings && Object.is(c.k, v.values[c.t.key] ?? undefined);

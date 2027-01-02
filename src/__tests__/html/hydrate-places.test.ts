@@ -93,6 +93,37 @@ describe("after the server HTML was taken over", () => {
     expect(inner.innerHTML).toBe("<i>Z</i>");
   });
 
+  it("keeps outer marks when a nested hydrate throws and the setter catches it", () => {
+    const inner = document.createElement("div");
+    inner.innerHTML = "<i>Z</i>";
+    const boom = {
+      get getRootNode() {
+        throw new Error("inner");
+      },
+    };
+    const tag = `x-nest-throw-${Math.random().toString(36).slice(2)}`;
+    customElements.define(
+      tag,
+      class extends HTMLElement {
+        set go(_v: unknown) {
+          try {
+            (html`<i>${boom}</i>` as any)[Symbol.for("jods.render")](inner);
+          } catch {
+            /* the outer pass goes on */
+          }
+        }
+      },
+    );
+    const root = document.createElement("div");
+    root.innerHTML = `<ul><${tag}></${tag}><b id="mine">A</b></ul>`;
+    const total = root.querySelector("#mine")!;
+    const strings: any = [`<${tag} .go=`, `></${tag}>`];
+    strings.raw = strings;
+    expect(adopt(root, html`<ul>${html(strings, 1)}${html`<b>A</b>`}${total}</ul>`)).toBe(false);
+    expect(root.innerHTML).toBe(`<ul><${tag}></${tag}><b>A</b><b id="mine">A</b></ul>`);
+    expect(root.querySelector("#mine")).toBe(total);
+  });
+
   it("replaces a manual tbody when a tr is hydrated into a div", () => {
     const root = document.createElement("div");
     const tbody = document.createElement("tbody");

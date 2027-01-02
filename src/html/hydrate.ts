@@ -32,11 +32,11 @@ type Place = { p: any; n: any; b: string; o?: unknown }; // p: parent, n: next n
 const put = (at: Place, node: any): any => at.p.insertBefore(node, at.n);
 
 /** Nodes of the app in this hydrate pass, so that they are not taken for the elements of a template. */
-let held: any[] = []; // held: those nodes, only for the pass that is running
+let held = new WeakSet(); // held: those nodes, only for the pass that is running
 const mine = (v: any): void => {
   if (v instanceof Result) mine((v as any).values);
   else if (Array.isArray(v)) v.forEach(mine);
-  else if (v?.getRootNode) held.push(v); // not by `nodeType`: data can have one, and nothing is written into that
+  else if (v?.getRootNode) held.add(v); // not by `nodeType`: data can have one, and nothing is written into that
 };
 
 /** Takes the texts and the comments of the server away, up to the next element or `stop`. Is all of it known? */
@@ -118,7 +118,7 @@ const adopt = (result: any, at: Place, nested?: boolean): any => {
       else {
         // <table>${rows}</table>: the browser puts a <tbody> around the rows that a server sends
         if (p.localName === "tr" && at.p.localName === "table" && clear(at) && at.n?.localName === "tbody" && !at.n.nextElementSibling) at.n = (at.p = at.n).firstChild;
-        if (!clear(at) || (node = at.n)?.localName !== p.localName || held.includes(node)) return;
+        if (!clear(at) || (node = at.n)?.localName !== p.localName || held.has(node)) return;
         // Empty in the template: what the server put into a <textarea> is its value, into a component what that renders, and `.innerHTML=` or `.textContent=` say what is in it
         if ((p.firstChild || !(/-|^textarea$/.test(p.localName) || t.parts.some((x) => x.el === p && x.t === "." && /^inner|^textC/.test(x.n)))) && !walk(p, { p: node, n: node.firstChild, b: "" })) return;
         pass(at);
@@ -167,10 +167,14 @@ export function html(strings: TemplateStringsArray, ...values: HtmlValue[]): Htm
       if (root.firstElementChild && early(el)) return void el.update();
       root[ROOT] = null; // once: after an error, or when a setter in here draws this place again, all of it is new
       const was = held; // a setter can hydrate another root in here: keep the marks of this pass
-      held = []; // a new list: a node marked in an earlier root can be kept here
-      mine(r);
-      const made = adopt(r, { p: root, n, b: "" });
-      held = was;
+      let made: any;
+      try {
+        held = new WeakSet(); // a new set: a node marked in an earlier root can be kept here
+        mine(r);
+        made = adopt(r, { p: root, n, b: "" });
+      } finally {
+        held = was;
+      }
       if ((root[ROOT] ||= made)) return;
       if (root.firstElementChild) (html as any).miss?.(root); // see html-hydrate.dev.ts
     }
